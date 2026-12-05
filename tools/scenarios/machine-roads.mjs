@@ -62,7 +62,7 @@ export async function run(context) {
   await waitFor(context, 'window.__qaApp.isYardHomeActive()&&document.querySelector("[data-action=yard-the-dig]")', 'yard', 60000);
   await context.evaluate('document.querySelector("[data-action=yard-the-dig]").click()');
   await waitFor(context, 'window.__theDig?.simulation?.activeMachine==="excavator"', 'machine yard', 60000);
-  assert.equal(await context.evaluate('window.__theDig.failed'), false);
+  assert.equal(await context.evaluate('document.body.textContent.includes("The machine yard could not open.")'), false);
   for (const machine of ['dumpTruck','trencher','drill','dozer']) {
     await press(context, 'KeyQ');
     await waitFor(context, `window.__theDig.simulation.activeMachine===${JSON.stringify(machine)}`, machine, 10000);

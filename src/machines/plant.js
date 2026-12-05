@@ -193,6 +193,8 @@ function pileUnder(plant, point) {
   return null;
 }
 
+export const LOADER_PUSH_HINT = 'Push into the pile with {driveForward} to fill the bucket.';
+
 /** Drive, scoop from a pile by pushing into it, and lift and tip into the bins. */
 export function stepLoader(plant, controls = {}, dtSeconds = 0) {
   if (!finite(dtSeconds) || dtSeconds < 0) throw new TypeError('Plant time must be non-negative.');
@@ -231,7 +233,7 @@ export function stepLoader(plant, controls = {}, dtSeconds = 0) {
         events.push({type:'scoop', cue:'plant.scoop', material, kg});
       }
     } else if (loader.lift < 0.05) {
-      events.push({type:'plant-hint', message:'Push into the pile with W to fill the bucket.'});
+      events.push({type:'plant-hint', message:LOADER_PUSH_HINT});
     }
   }
   if (controls.tip && bucket.kg > EPS && loader.lift >= 0.9) {

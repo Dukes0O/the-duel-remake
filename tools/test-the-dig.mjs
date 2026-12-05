@@ -11,6 +11,7 @@ import {closeDigSandbox,createDigSandbox,createPendingDigActions,DIG_HEAP,digSan
 import {machineLoadVolume} from '../src/machines/tools.js';
 import {machineToolPosition} from '../src/machines/machine.js';
 import {machineDefinition} from '../src/machines/content/machines.js';
+import {PLANT_CONTENT} from '../src/machines/content/plant.js';
 import {scablandsGroundEdit,scablandsNaturalHeightAt} from '../src/world/scablands-ground.js';
 import {MACHINE_SOUND_CUES} from '../src/machines/view.js';
 import {DIG_MACHINE_TONES,SOUND_BANK} from '../src/sound-bank.js';
@@ -79,7 +80,7 @@ for (const type of ['keydown', 'keyup']) {
 async function withDigPage(run) {
   const saved = new Map(), hosts = [], frames = new Map(), pads = [];
   const originals = Object.fromEntries(['document', 'window', 'navigator', 'localStorage', 'devicePixelRatio',
-    'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame', '__theDigGroundMemory']
+    'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame', '__theDigGroundMemory', '__theDigRoadMemory', '__theDigPlantMemory']
     .map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
   const set = (name, value) => Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
   function node() {
@@ -102,6 +103,8 @@ async function withDigPage(run) {
   set('navigator', {getGamepads: () => pads});
   set('localStorage', {getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value)});
   set('__theDigGroundMemory', {});
+  set('__theDigRoadMemory', {});
+  set('__theDigPlantMemory', {});
   set('devicePixelRatio', 1);
   set('ResizeObserver', class { observe() {} disconnect() {} });
   let nextFrame = 0;
@@ -119,7 +122,8 @@ async function withDigPage(run) {
     controllerSetup: {open: false, show() { this.open = true; }},
   };
   const scene = new Group();
-  for (const name of ['excavator', 'dump-truck', 'trencher', 'drill-rig', 'dozer', 'borer']) {
+  for (const name of ['excavator', 'dump-truck', 'trencher', 'drill-rig', 'dozer', 'borer', 'roller', 'paver',
+    'loader', 'mixer-truck', 'crusher', 'conveyor', 'conveyor-end', 'batch-plant', 'formwork-1']) {
     const group = new Group(); group.name = name; scene.add(group);
   }
   const originalTexture = TextureLoader.prototype.load, originalModel = GLTFLoader.prototype.loadAsync;
@@ -212,6 +216,46 @@ await test('the borer takes the device selected in setup as soon as setup closes
       const after = dig.simulation.borer;
       assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 0,
         'the newly selected device drives without a storage event on the first frame after setup');
+    } finally { dig.stop(); }
+  }));
+
+await test('the mounted loader changes its pile hint and controls after a rebind or disconnect',
+  () => withDigPage(async ({app, renderer, pads, frame, keyboard}) => {
+    app._switches = () => ({enabled: name => name === 'wasteland-town'});
+    const wheel = {id: 'Test wheel', index: 0, connected: true, mapping: '', axes: [0],
+      buttons: Array.from({length: 8}, () => ({pressed: false, value: 0}))};
+    let bindings = {'car.throttle': {kind: 'axis', index: 0, center: 0, positive: 1},
+      'car.boost': {kind: 'button', index: 4}};
+    app.controllerSetup.bindingsFor = id => id === wheel.id ? bindings : undefined;
+    const dig = await startTheDig({app, createRenderer: () => renderer});
+    try {
+      const tap = code => { keyboard('keydown', code); keyboard('keyup', code); frame(); };
+      for (let index = 0; index < 8; index++) tap('KeyQ');
+      assert.equal(dig.simulation.activeMachine, 'loader');
+      const plant = dig.simulation.plant;
+      const pile = plant.layout.sandPile;
+      Object.assign(plant.loader.machine, {x: pile.x + PLANT_CONTENT.loader.reachM + .5,
+        z: pile.z, heading: -Math.PI / 2, speedMps: 0});
+      plant.loader.lift = 0;
+      const message = dig.host.querySelector('.the-dig-message');
+      const card = dig.host.querySelector('.the-dig-controls').querySelector('.the-dig-control-content');
+      keyboard('keydown', 'Space'); frame(); keyboard('keyup', 'Space');
+      assert.equal(message.textContent, 'Push into the pile with W to fill the bucket.');
+      assert.match(card.innerHTML, /W \/ S/);
+
+      pads.push(wheel);
+      wheel.buttons[4] = {pressed: true, value: 1};
+      frame();
+      assert.equal(message.textContent, 'Use Accelerator to push into the pile and fill the bucket.');
+      assert.match(card.innerHTML, /Accelerator/);
+      bindings = {...bindings, 'machine.driveForward': {kind: 'button', index: 6}};
+      frame();
+      assert.equal(message.textContent, 'Use Wheel button 7 to push into the pile and fill the bucket.');
+      assert.match(card.innerHTML, /Wheel button 7/);
+      pads.length = 0;
+      frame();
+      assert.equal(message.textContent, 'Push into the pile with W to fill the bucket.');
+      assert.match(card.innerHTML, /W \/ S/);
     } finally { dig.stop(); }
   }));
 

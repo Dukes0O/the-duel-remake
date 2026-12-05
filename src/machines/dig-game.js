@@ -6,7 +6,8 @@ import {updateMachineCamera} from './camera.js';
 import {DIG_MACHINE_HELP, digMachineControls, digMachineIds, machineControlName} from './controls-view.js';
 import {inputActions, keyboardAction} from '../input-contexts.js';
 import {connectedControllers, controllerSlot, migrateMachineInput, CONTROLLER_INPUT_STORAGE_KEY} from '../input-setup.js';
-import {controlsHelpOptions} from '../controls-help.js';
+import {cacheControlWords, controlsHelpOptions} from '../controls-help.js';
+import {LOADER_PUSH_HINT} from './plant.js';
 import {digStepControls, machineControllerEdges, readMachineInput} from './input.js';
 import {borerHasFace, createBorerSurveyCache} from './borer.js';
 import {boreBoard,boreBoardWords,borerWatchingWords,canSendBorer,sendBorer,closeDigSandbox,createDigBorer,createDigSandboxForApp, createPendingDigActions, cycleDigCamera, digBoreSurveyPosition, digSandboxMachineState, PARKED_DOZER, stepDigSandbox, switchDigMachine, teachBorerForCheck, toggleBoreLever, visitBore} from './dig-sandbox.js';
@@ -403,7 +404,21 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
   // both lose early taps and treat the first fresh held button as the opener.
   let buttons = machineControllerEdges(controllersFor(connectedControllers()), new Map(), true).current;
   const contextBefore = app?.inputContext ?? null;
-  let promptOptions = {};
+  const controlsFor = cacheControlWords((options, machine) => {
+    const names = new Map();
+    const label = action => {
+      const key = Array.isArray(action) ? action.join('/') : action;
+      if (!names.has(key)) names.set(key, machineControlName(action, options));
+      return names.get(key);
+    };
+    return {
+      label, card: digMachineControls(machine, options, label),
+      hint: `Change machine with ${label('machine-switch')}. Change view with ${label('camera-cycle')}.`,
+      close: `${label('pause')} · Yard`,
+      push: options.device ? `Use ${label('driveForward')} to push into the pile and fill the bucket.` :
+        LOADER_PUSH_HINT.replace('{driveForward}', label('driveForward')),
+    };
+  });
   let shownMessage='',messageUntil=0, muckUntil=0, borerFxAfter=0, previousCameraMachine='', sampleCentre=false, checkOverview=false, checkFarMouth=false;
   const keys=Object.create(null),pending=createPendingDigActions(),scene=new THREE.Scene();scene.background=new THREE.Color(0xb4a286);scene.fog=new THREE.Fog(0xb4a286,90,260);
   scene.add(new THREE.HemisphereLight(0xb2cde0,0x714226,1.65));
@@ -449,7 +464,7 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
   const roadView=createRoadWorkView(world,(x,z)=>sim.ground.heightAt(x,z),true), roadPose=createRoadMachinePose();
   defer(() => roadView.dispose());
   defer(() => roadPose.dispose());
-  let controlsMachine=null;
+  let shownControls = null;
   const effects=createDigFx({group:world,seed:1});
   defer(() => effects.dispose());
   // The machines-2 file is fetched once: the road machines, the drill and the plant's loader and mixer all come from it.
@@ -594,8 +609,7 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
       sim.activeMachine === 'borer' ? setupDeviceId : null);
     if (sample.device && !Object.values(sample.keyboard).some(Boolean)) promptDevice = sample.device;
     const activePad = pads.find(pad => promptDevice && controllerSlot(pad) === controllerSlot(promptDevice));
-    promptOptions = activePad ? controlsHelpOptions({_controllerFrame: pads, controllerSetup: {bindingsFor}}, activePad) : {};
-    const label = action => machineControlName(action, promptOptions);
+    const promptOptions = activePad ? controlsHelpOptions({_controllerFrame: pads, controllerSetup: {bindingsFor}}, activePad) : {};
     // Material loading is one clear action. It transfers real bucket contents to the truck.
     const frameEvents=[], previousBoreDistance=sim.borer.distanceM;
     while(accumulator>=1/60){
@@ -609,6 +623,8 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
       if (!blocked) sim = stepDigSandbox(sim, {controls, action, borerSurvey: !surveyPanel.hidden ? surveyLine : null}, 1 / 60);
       frameEvents.push(...sim.events);accumulator-=1/60;
     }
+    const controls = controlsFor(promptOptions, sim.activeMachine);
+    const {label} = controls;
     if(drillView && machineViews.has('drill'))drillView.update(sim.drill,machineViews.get('drill').body,elapsed);
     if(sim.activeMachine==='drill'){
       if(Math.abs(sim.drill.machine.speedMps)>.05 || frameEvents.some(event=>event.type==='drill-cuttings'))drillSounds.play('drill-engine');
@@ -678,13 +694,11 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
     plantView?.update(sim,elapsed,frameEvents);
     wellheadView.update(sim.drill.wellheads,elapsed,sim.drill);
     cuttingsView.update(sim.drill.hole,elapsed,sim.drill.machine.heading);
-    const card = digMachineControls(sim.activeMachine, promptOptions);
-    if (controlsMachine !== card) {
-      controlsMachine = card;
-      controlsPanel.querySelector('.the-dig-control-content').innerHTML = card;
-      host.querySelector('.the-dig-hint').textContent =
-        `Change machine with ${label('machine-switch')}. Change view with ${label('camera-cycle')}.`;
-      host.querySelector('.the-dig-close').textContent = `${label('pause')} · Yard`;
+    if (shownControls !== controls) {
+      shownControls = controls;
+      controlsPanel.querySelector('.the-dig-control-content').innerHTML = controls.card;
+      host.querySelector('.the-dig-hint').textContent = controls.hint;
+      host.querySelector('.the-dig-close').textContent = controls.close;
     }
     const active=digSandboxMachineState(sim),definition=machineDefinition(sim.activeMachine==='dumpTruck'?'dumpTruck':sim.activeMachine);
     for(const id of digMachineIds(sim.town)){
@@ -723,7 +737,8 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
       nearGround.refreshBounds(expanded); yardFloor.userData.refreshGround(expanded);
     }
     effects.update(elapsed);
-    const name=sim.activeMachine==='borer'?sim.borer.name:LABELS[sim.activeMachine],load=plantYardWords(sim, label)?.load ?? (sim.activeMachine==='borer'?`${sim.borer.distanceM.toFixed(1)} m cut.`:sim.roadMachines[sim.activeMachine] ? roadYardWords(sim.activeMachine, sim.roadWork, sim.roadMachines[sim.activeMachine].machine, label).load : sim.activeMachine==='drill'?drillDepthWords(sim.drill.hole) : sim.activeMachine==='trencher'?`${sim.trencher.cutVolumeM3.toFixed(1)} m³ cut · ${sim.trencher.ridgeLooseVolumeM3.toFixed(1)} m³ in the ridge`:
+    const plantWords = plantYardWords(sim, label);
+    const name=sim.activeMachine==='borer'?sim.borer.name:LABELS[sim.activeMachine],load=plantWords?.load ?? (sim.activeMachine==='borer'?`${sim.borer.distanceM.toFixed(1)} m cut.`:sim.roadMachines[sim.activeMachine] ? roadYardWords(sim.activeMachine, sim.roadWork, sim.roadMachines[sim.activeMachine].machine, label).load : sim.activeMachine==='drill'?drillDepthWords(sim.drill.hole) : sim.activeMachine==='trencher'?`${sim.trencher.cutVolumeM3.toFixed(1)} m³ cut · ${sim.trencher.ridgeLooseVolumeM3.toFixed(1)} m³ in the ridge`:
       sim.activeMachine==='excavator'?`${Object.values(sim.haul.machines.excavator.load).reduce((a,b)=>a+b,0).toFixed(1)} m³ in bucket · ${Object.values(sim.haul.machines.dumpTruck.load).reduce((a,b)=>a+b,0).toFixed(1)} m³ in truck`:
       `${Object.values(sim.haul.machines.dumpTruck.load).reduce((a,b)=>a+b,0).toFixed(1)} m³ in truck`);
     host.querySelector('.the-dig-machine').textContent=`${name.toUpperCase()} · ${sim.mode.toUpperCase()} MODE`;
@@ -750,7 +765,7 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
       sendButton.dataset.offerKey=offerKey;sendOffered=canSendBorer(sim,surveyLine);
     }
     sendButton.hidden=!sendOffered;
-    if(sendOffered)sendButton.textContent=`F: Send ${sim.apprenticeTown.people[0].name}${sim.boreOrders.some(order=>order.status!=='finished')?' here next':''}`;
+    if(sendOffered)sendButton.textContent=`${label('machine-send')}: Send ${sim.apprenticeTown.people[0].name}${sim.boreOrders.some(order=>order.status!=='finished')?' here next':''}`;
     const board=boreBoard(sim), boardWords=board.map(boreBoardWords);
     borePanel.hidden=boardWords.length===0;
     boreWords.textContent=boardWords.length ? `Bore board. ${boardWords.join(' ')}` : '';
@@ -758,7 +773,7 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
     visitButton.hidden=!workingBore;
     if(workingBore)visitButton.textContent=`Go and see bore ${workingBore.id.replace(/^bore-/, '')}.`;
     leverButton.hidden=!workingBore || sim.activeMachine!=='borer';
-    leverButton.textContent=sim.borePlayerAtLever?'V: Hand back the lever.':'V: Take the lever.';
+    leverButton.textContent = `${label('machine-lever')}: ${sim.borePlayerAtLever ? 'Hand back the lever.' : 'Take the lever.'}`;
     watchingPanel.hidden=sim.activeMachine!=='borer';
     if (!watchingPanel.hidden) watchingPanel.textContent=borerWatchingWords(sim).join(' ');
     if(!surveyPanel.hidden) updateBorerSurvey(surveyPanel,surveyDisplayCache,displayedSurvey,{...b,daylightMessage:sim.daylightMessage || (b.finished ? sim.borerDaylightMessage : '')});
@@ -770,8 +785,8 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
     if(machineNotice){shownMessage=machineNotice.message;messageUntil=now+4000;}
     const boreNotice=frameEvents.find(event=>event.type==='bore-call'||event.type==='bore-daylight');
     if(boreNotice){shownMessage=boreNotice.message;messageUntil=now+8000;}
-    if(now<messageUntil)message.textContent=shownMessage;
-    else if(plantYardWords(sim, label))message.textContent=plantYardWords(sim, label).hint;
+    if(now<messageUntil)message.textContent=shownMessage === LOADER_PUSH_HINT ? controls.push : shownMessage;
+    else if(plantWords)message.textContent=plantWords.hint;
     else if(sim.activeMachine==='excavator'){
       const tip=machineToolPosition(machineDefinition('excavator'),digSandboxMachineState(sim,'excavator'),'bucket');
       const full=Object.values(sim.haul.machines.excavator.load).reduce((a,b)=>a+b,0)>=machineDefinition('excavator').tools.bucket.capacityM3-.01;
