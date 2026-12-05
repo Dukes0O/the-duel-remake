@@ -1,3 +1,4 @@
+import {townClearLine} from './foot-reach.js';
 import {nearbyTownAsk, settleDunkDuty, townDunkOnDuty} from './wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from './content/wall-town-people.js';
 import {townGuard, townSees} from './wall-town-notice-rule.js';
@@ -82,7 +83,13 @@ export function takeTownFirework(kept, stack, night, visit) {
 
 export const CAMP_CRATES = Object.freeze(['glasshouse', 'mall-road']);
 const CAMP_MARKS = Object.freeze({glasshouse: 'the Glasshouse’s', 'mall-road': 'the Mall Road’s'});
-const FIXTURES = Object.freeze([
+export function townFixtureOwner(id) {
+  if (id === 'wrench') return 'ratchet/bell';
+  if (id === 'hook') return 'ratchet/hook-crane';
+  if (id.startsWith('lead/') || id.startsWith('pin/')) return 'ratchet/buggy-line/buggy-' + id.split('/')[1];
+  if (id === 'apron') return 'ratchet/buggy-line/apron-1';
+}
+export const TOWN_KEPT_FIXTURES = Object.freeze([
   ['apron', 'Take the works apron and tool.', 132, -64.5],
   ['jacket', 'Take the jacket from the washing line.', 34, -53],
   ['bikes', 'Let down the bike tyres.', 148, -35, 0, 5],
@@ -122,6 +129,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     say(id, words);
     cue('find');
   };
+  const handAt = (at, radius, owner) => near(feet, at, radius) && townClearLine(view, feet, at, owner);
   const room = town.roomAt(feet);
   const roomId = room?.id.slice(8);
   const chairDuty = townDunkOnDuty(next.asks, night, seconds + (visit.darkSeconds ?? 0));
@@ -143,8 +151,8 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   for (const way of ways) {
     const opening = kept.openings[way.id];
     const finder = way.id.endsWith('/roof-hatch');
-    const fromInside = room?.id === way.building && near(feet, way.inside, 2.8);
-    const fromOutside = near(feet, way.side === 'roof' ? {...way.at, x: way.at.x + 1.4} : way.outside, 2.8);
+    const fromInside = room?.id === way.building && handAt(way.inside, 2.8);
+    const fromOutside = handAt(way.side === 'roof' ? {...way.at, x: way.at.x + 1.85} : way.outside, 2.8);
     if (finder && fromOutside) find('hatch');
     const onRound = person => {
       const at = person.position ?? person.target;
@@ -160,12 +168,12 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     const id = way.id.slice(8), needs = townKeptWay(way, availableKept, dress);
     if (opening) {
       offer('pass/' + id, 'Go through the opening.', () => move(fromInside
-        ? way.side === 'roof' ? {...way.at, x: way.at.x + 1.4} : way.outside : way.inside));
+        ? way.side === 'roof' ? {...way.at, x: way.at.x + 1.85} : way.outside : way.inside));
       offer('close/' + id, 'Close the opening behind you.', () => {delete kept.openings[way.id]; cue('door');}, 2);
     } else if (needs) offer('open/' + id, 'Use this way to ' + needs.label + '.', () => {
       kept.openings[way.id] = 'open';
       cue(needs.cue);
-      move(fromInside ? way.side === 'roof' ? {...way.at, x: way.at.x + 1.4} : way.outside : way.inside);
+      move(fromInside ? way.side === 'roof' ? {...way.at, x: way.at.x + 1.85} : way.outside : way.inside);
     }, needs.seconds);
   }
 
@@ -179,16 +187,16 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   if (roomId === 'flat-tyre' && feet.y < town.floor - 1) find('arch');
   if (roomId === 'house-of-doors') {
     find('doors');
-    if (near(feet, local(town, 135, 67, 8), 3) && !kept.keys.includes('loot-store'))
+    if (handAt(local(town, 135, 67, 8), 3, 'ratchet/house-of-doors/spare-keys') && !kept.keys.includes('loot-store'))
       offer('keys', 'Take the spare keys from the wall.', () => {
         kept.keys = [...new Set([...kept.keys, 'armoury', 'loot-store'])];
         cue('lock');
       });
   }
-  if (kept.found.includes('doors') && roomId === 'house-of-doors' && near(feet, local(town, 144, 68, 8), 3)) {
+  if (kept.found.includes('doors') && roomId === 'house-of-doors' && handAt(local(town, 144, 68, 8), 3)) {
     offer('slide', 'Slide down to the street.', () => move(local(town, 145, 59)));
   }
-  if (near(feet, local(town, 36, 27, -4), 2) || near(feet, local(town, 66, 28), 2) && roomId === 'loot-store') {
+  if (handAt(local(town, 36, 27, -4), 2) || handAt(local(town, 66, 28), 2) && roomId === 'loot-store') {
     find('ladder');
     offer('ladder', 'Climb the ladder by the drain.', () => move(feet.y < town.floor - 2
       ? local(town, 66, 28) : local(town, 36, 27, -4)));
@@ -210,7 +218,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
   };
   if (roomId === 'show-night-box' && canCarry) {
     kept.fireworks.forEach((stock, stack) => {
-      if (stock && near(feet, local(town, stack < 5 ? 76.5 : 85.5, 46 + stack % 5 * 1.5), 2.7))
+      if (stock && handAt(local(town, stack < 5 ? 76.5 : 85.5, 46 + stack % 5 * 1.5), 2.7, 'ratchet/show-night-box/firework-stack-' + stack))
         offerAmount('fireworks/' + stack, 'Lift fireworks from stack ' + (stack + 1),
           () => Math.min(space(), kept.fireworks[stack]), amount => {
             for (let unit = 0; unit < amount; unit++) takeTownFirework(kept, stack, night, record.visits);
@@ -218,7 +226,7 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
           });
     });
   }
-  if (roomId === 'armoury' && kept.rockets && canCarry && near(feet, local(town, 49.5, 44), 3))
+  if (roomId === 'armoury' && kept.rockets && canCarry && handAt(local(town, 49.5, 44), 3))
     offerAmount('rockets', 'Lift crates of rockets', () => Math.min(space(), kept.rockets), amount => {
       kept.rockets -= amount;
       countRow(kept, 'morning', night + 1, record.visits).missing = true;
@@ -227,13 +235,13 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     });
 
   if (roomId === 'loot-store') {
-    if (near(feet, local(town, 65, 30.7), 3)) take('panels', 'Lift your tin panels.', 'panels');
+    if (handAt(local(town, 65, 30.7), 3, 'ratchet/loot-store/own-tin-panels')) take('panels', 'Lift your tin panels.', 'panels');
     CAMP_CRATES.forEach((camp, index) => {
-      if (near(feet, local(town, 73, 23.8 + index * 2.6), 2.6))
+      if (handAt(local(town, 73, 23.8 + index * 2.6), 2.6))
         take('camp/' + camp, 'Lift the crate with ' + CAMP_MARKS[camp] + ' mark.', camp);
     });
   }
-  const atWhistler = near(feet, local(town, 138, 71, 11), 5);
+  const atWhistler = handAt(local(town, 138, 71, 11), 5, 'ratchet/house-of-doors/whistler');
   if (atWhistler && canCarry && !kept.cargo.length && !kept.taken.includes('whistler') && (spinach || friend))
     offer('whistler', 'Lower the Whistler on the rope.', () => {
       kept.taken.push('whistler');
@@ -247,11 +255,11 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     const readBook = () => find('book', world.open.home?.mule?.pell === 'home'
       ? 'Mr Pell reads a date, a camp and a payment on every line. The water company paid Sump to raid your fence, too.'
       : 'The book is full of columns you cannot follow. Take it to someone who reads accounts.');
-    if (!kept.taken.includes('book') && near(feet, local(town, 91.5, 25.5), 2.8)) {
+    if (!kept.taken.includes('book') && handAt(local(town, 91.5, 25.5), 2.8, 'ratchet/counting-house/account-book')) {
       if (!kept.found.includes('book')) offer('read-book', 'Read the account book.', readBook);
       offer('take-book', 'Take the account book.', () => {kept.taken.push('book'); markNoon(); readBook(); cue('lift');});
     }
-    if (!kept.taken.includes('scrap') && near(feet, local(town, 96, 25.7), 2.8))
+    if (!kept.taken.includes('scrap') && handAt(local(town, 96, 25.7), 2.8, 'ratchet/counting-house/scrap-box'))
       offer('scrap', 'Take sixty scrap from the box.', () => {
         kept.taken.push('scrap');
         markNoon();
@@ -260,8 +268,8 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
       });
   }
 
-  for (const [id, label, x, z, rise, hold] of FIXTURES) {
-    if (!near(feet, local(town, x, z, rise), 2) || kept.spoiled.includes(id) || kept.dresses.includes(id) ||
+  for (const [id, label, x, z, rise, hold] of TOWN_KEPT_FIXTURES) {
+    if (!handAt(local(town, x, z, rise), 2, townFixtureOwner(id)) || kept.spoiled.includes(id) || kept.dresses.includes(id) ||
         id.startsWith('pin/') && !kept.found.includes(WALL_ASKS_KEPT.tappetPin)) continue;
     offer(id, label, () => {
       if (id === 'apron' || id === 'jacket') {
@@ -282,8 +290,8 @@ export function stepWallTownKept(previous = {}, record, notice, visit, context, 
     events.push({type: 'wallTownWant', goods: 'fuel', amount: 1});
   }
 
-  const drain = near(feet, local(town, 36, 79, -4), 2.5);
-  const gate = near(feet, town.spots['guard-gate'], 4) && day(part) && dress === 'tag';
+  const drain = handAt(local(town, 36, 79, -4), 2.5);
+  const gate = handAt(town.spots['guard-gate'], 4) && day(part) && dress === 'tag';
   const send = amount => {
     const loads = kept.cargo.splice(0, amount);
     for (const kind of loads) kept.left[kind] = (kept.left[kind] ?? 0) + 1;

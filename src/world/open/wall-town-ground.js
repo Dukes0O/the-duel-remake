@@ -1,3 +1,4 @@
+import {canUseFrom} from '../jobs/steps/reach.js';
 import {KEPT_BUILDINGS} from './wall-town-kept-rule.js';
 import {WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
 import {RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
@@ -52,12 +53,17 @@ export function createWallTown(origin, naturalAt) {
     // neighbouring home's alley with a long ramp.
     if (!row.room) addClimb(row.id + '/ladder', {x, z: z + d / 2 + 1.4, y: floor},
       {x, z: z + d / 2 - 1.4, y: floor + h});
+    if (row.id === 'ratchet/magpie-shed' || row.id === 'ratchet/house-of-doors') {
+      // Magpie's sleeping post and the Whistler both have a roof appointment.
+      addClimb(row.id + '/roof-ladder', {x: x + w / 2 + 1.6, z, y: row.floor},
+        {x: x + w / 2 - 1.6, z, y: row.floor + h});
+    }
     for (const way of row.ways ?? []) {
       const id = row.id + '/' + way.id;
       if (way.side === 'roof') {
         const p = {x: x + way.x, z: z + way.z, y: row.floor + h};
         // The descent lands one metre inside the room, clear of the hatch rim.
-        addClimb(id + '/inside', {...p, y: row.floor}, {...p, x: p.x + 1.4}, 'hatch');
+        addClimb(id + '/inside', {...p, y: row.floor}, {...p, x: p.x + 1.85}, 'hatch');
         const side = {x: x + w / 2 + 1.4, z, y: floor};
         addClimb(id + '/outside', side, {x: x + w / 2 - 1.4, z, y: row.floor + h});
         ways.push({id, building: row.id, kind: way.kind, side: way.side, at: world(p),
@@ -83,7 +89,8 @@ export function createWallTown(origin, naturalAt) {
       const normal = {x: across ? sign : 0, z: across ? 0 : sign};
       const p = {x: px, z: pz, y: row.floor + way.bottom};
       const exterior = {x: px + normal.x * 3, z: pz + normal.z * 3, y: row.floor};
-      const insideDistance = row.id === 'ratchet/chain-hut' && way.id === 'door' ? 1.2 : 3;
+      const insideDistance = row.id === 'ratchet/chain-hut' && way.id === 'door' ? 1.2 :
+        row.id === 'ratchet/flat-tyre' && way.id === 'yard-door' ? 1.8 : 3;
       const interior = {x: px - normal.x * insideDistance, z: pz - normal.z * insideDistance, y: row.floor};
       if (row.id === 'ratchet/flat-tyre' && way.id === 'loft-window') {
         exterior.y = interior.y = row.floor + row.loft;
@@ -267,11 +274,12 @@ export function createWallTown(origin, naturalAt) {
 
 // The game's existing F climb convention, with a height check so a person below
 // a roof cannot use its rope. The adapter plays the existing landing cue.
-export function wallTownClimb(town, point, {keptDoors = false} = {}) {
+export function wallTownClimb(town, point, {keptDoors = false, walkingGrid} = {}) {
   if (!town || !point) return null;
   for (const link of town.climbs.filter(row => !keptDoors || !row.id.endsWith('/inside') ||
     !KEPT_BUILDINGS.includes(row.id.split('/')[1]))) for (const [a, b] of [[link.from, link.to], [link.to, link.from]])
-    if (Math.hypot(point.x - a.x, point.z - a.z) <= 1.5 && Math.abs(point.y - a.y) <= .65)
+    if (Math.hypot(point.x - a.x, point.z - a.z) <= 1.5 && Math.abs(point.y - a.y) <= .65 &&
+        canUseFrom(point, a, Infinity, walkingGrid))
       return {id: link.id, position: b, cue: 'vehicle.landing'};
   return null;
 }
