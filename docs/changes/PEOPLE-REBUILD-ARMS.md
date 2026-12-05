@@ -1,3 +1,17 @@
+# PEOPLE-REBUILD-ARMS round 4 — work in progress
+
+The source for Rook, Cinder and Dune is checkpointed at `d9167d72b`. Their nine registered colour regions come from the rebuilt crew bodies at `a6de21698`. The meshes, photographs and sample rectangles are identified in `tools/blender/people-arm-colours.json`.
+Rook's native geometry fit reduced his resting fingertip span from 80.5 mm to 47.5 mm. His first cloth export has 3,449 triangles and is 1,948,432 bytes. The new gathered-hand fit still needs export and a photograph. Cinder and Dune still need their trial exports and photographed fitting rounds.
+Native checks still due on all three are the side-by-side sleeve, wrap and glove RGB readings, the pot's resting hand, near-side fingers, forearm angles and all 16 held poses with repair and reload. The affected suites, four guards, production build and three final review sheets still need the picked assets. The first camera was interrupted before producing a usable picture.
+**Changed assertions** — For ordinary open-air released fingertips, the check is within 8 mm of the released end. On-tool released tips retain the 0.3 mm surface check. The released hammer's lower bounds are 12.7, 12.5, 9.2 and 8.4 mm. The remaining grip limits still run.
+**Removed** — The answered round-three question was removed. Production continues to load the eight released hand files.
+## For Claude to review
+
+The three sheets will come back together after native checks. The current source checkpoint is awaiting disk space for the next camera. R4 working evidence is in `.evidence/2026-12-04/people-arms-r4`. The previous review receipts remain in `.evidence/2026-12-04/people-arms-r3`.
+## For Claude to run
+
+The builder is holding the native checks until the laptop has 20 GB free for each export and private camera. The R3 handoff below records checks of the previous assets.
+
 # PEOPLE-REBUILD-ARMS round 3 — Rook
 Rook has seven new photographed fits. The first two restored the released fingertips and cleared the inner finger pads. The third added leather grain and cloth weave. The fourth rolled the wrist for the fixed pot. The fifth relieved fingertip pressure. The sixth wrist weighting increased overlap, so the seventh kept the wrist weights and reshaped the inner glove.
 The trial has 3,449 triangles, one draw and 2,103,352 bytes against 3,656 and 3,942,036 released. It keeps both mounts, 30 finger joints and eight movements. All eight original files supplied frozen references for 16 holds apiece.
