@@ -11,6 +11,7 @@ import {arenaHud, arenaResultsScreen} from '../src/screen-arena.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, REMADE_EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
+import {FOOT_FIGHT_RULE as FIGHT} from '../src/world/jobs/foot-fight-rule.js';
 
 const dt = 1 / 120;
 for (const job of [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS]) for (const step of job.steps)
@@ -249,7 +250,7 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   const place = (id, x, z) => ({id, position: {x, y: 0, z}});
   const hearth = place('hearth', 0, 0);
   const lamps = [place('pump', 20, 0), place('tower', 40, 0), place('mast', 60, 0)];
-  const job = {id: 'test-town-brand', steps: [{kind: 'onfoot', brand: true, hearth, hearthFront:place('hearth-front',0,2.8),
+  const job = {id: 'test-town-brand', steps: [{kind: 'onfoot', brand: true, townEnding: true, hearth, hearthFront:place('hearth-front',0,2.8),
     places: lamps, auntie: place('town-auntie-solder', 5, 5), ashEntries: [place('west', -100, 0), place('east', 100, 0)]}]};
   const {app} = start({job});
   const duel = app.duel, state = duel.state, worldJob = state.arena.worldJob;
@@ -262,7 +263,7 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   duel.emit = event => { if (event.arenaTell) ashTells.push(event.arenaTell); originalEmit(event); };
   worldJob.job.stepState = {brandsUsed: 1, brandSeconds: 90, lamps: {pump: true}};
   state.onFoot = true;
-  state.fighter = {x: 20, y: 0, z: 0, speed: 0, s: state.s,
+  state.fighter = {x: 20, y: 0, z: 0, groundY: 0, speed: 0, s: state.s,
     maxHealth: 100, health: 100, respawns: 0, yaw: 0, pitch: 0};
   const originalZones = state.raids?.zones.length ?? 0;
   stepWorldJob(duel, 0);
@@ -277,43 +278,83 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   const before = ash.x;
   stepWorldJob(duel, .1);
   assert(ash.x > before, 'the ordinary foot mover carries out the request');
-  assert(ash.x - before <= BRAND_RULE.ashWalkMps * .1 + 1e-8);
-  Object.assign(ash, {x: 20, y: 0, z: 1, approachTarget: null});
+  assert(ash.x - before <= FIGHT.kinds['ash-smotherer'].pace * .1 + 1e-8);
+  state.fighter.z = 4;
+  Object.assign(ash, {x: 20, y: 0, z: 5.1, approachTarget: null});
+  const walkingPeople = () => worldJob.solidGrid.walking.near(20, 0, 20, 10, 1);
+  assert(walkingPeople().some(solid => solid.id === ash.id), 'a standing Ash Man is solid for the player');
+  assert(worldJob.footFightMovers.walking.near(20, 0, 20, 10, 1).some(solid => solid.id === 'player'),
+    'the Ash Men cannot walk through the player either');
   state.footWeapons.selected = 'wrench'; state.fighterInput.fire = true;
   stepWorldJob(duel, 0);
-  assert.equal(worldJob.job.stepState.brandAsh.men[ash.id].fleeing, true,
-    'the existing on-foot attack key drives him off without damage');
-  assert.equal(ash.health, ash.maxHealth);
-  Object.assign(ash,worldJob.job.stepState.brandAsh.men[ash.id].wall.position);
-  stepWorldJob(duel, 0);
-  assert(!worldJob.actors.includes(ash), 'a fleeing man is removed at the wall');
-  // One swing per press; holding fire while changing range is no extra swing.
+  assert.equal(ash.health, ash.maxHealth - FIGHT.brand.damage, 'one brand strike hurts the man in front');
+  assert.equal(state.fighter.health, 100, 'the Ash Man gives a windup before hitting back');
+  stepWorldJob(duel, FIGHT.strikeWindup);
+  assert.equal(ash.health, ash.maxHealth - FIGHT.brand.damage, 'holding fire does not swing again');
+  assert(state.fighter.health < 100, 'the shared strike can hurt the player on a real arena tick');
+
+  state.fighterInput.fire = false;
+  Object.assign(state.fighter, {z: 10, health: 100});
   worldJob.job.stepState.lamps.tower = true;
   stepWorldJob(duel, 0);
-  const thrower = worldJob.actors.find(actor => actor.brandAsh);
-  Object.assign(thrower, {x: 20, y: 0, z: 1, approachTarget: null});
+  const throwers = worldJob.actors.filter(actor => actor.footFightKind === 'ash-thrower');
+  assert.equal(throwers.length, 2);
+  const [thrower, otherThrower] = throwers;
+  Object.assign(thrower, {x: 20, y: 0, z: 16, approachTarget: null});
+  Object.assign(otherThrower, {x: 20, y: 0, z: 30, approachTarget: null});
   stepWorldJob(duel, 0);
-  assert.equal(worldJob.job.stepState.brandAsh.men[thrower.id].fleeing, undefined);
-  assert.equal(ashTells.filter(tell => tell.cue === 'world.ash.throw').length, 1);
-  assert.equal(ashTells.find(tell => tell.cue === 'world.ash.throw').position.x, state.fighter.x);
-  state.footWeapons.selected = 'hand-flamer'; state.fighter.flaming = true;
-  Object.assign(thrower, {x: 20, y: 0, z: -1});
+  const throwSound = ashTells.filter(tell => tell.cue === 'world.ash.throw');
+  assert.equal(throwSound.length, 1, 'one warning per thrown sack');
+  assert.deepEqual(throwSound[0].position, {x: 20, y: 0, z: 16}, 'sack sounds from its thrower');
+  stepWorldJob(duel, FIGHT.kinds['ash-thrower'].throws.flightSeconds);
+  assert(state.fighter.health < 100, 'a sack can hurt the player');
+  assert.equal(worldJob.job.stepState.brandSeconds, 0, 'a landed sack puts out the brand');
+  assert.equal(ashTells.filter(tell => tell.cue === 'world.bridge.ash').length, 1,
+    'Everburn alone plays the existing Everburn ash impact');
+  assert.equal(ashTells.filter(tell => tell.cue === 'night.lamp.sack').length, 0);
+
+  // The second thrower misses after the shared story sounds are enabled.
+  duel.featureFlags = createFeatureFlags({storage: null, overrides: {...flags, 'story-choices': true}});
+  worldJob.job.stepState.brandSeconds = BRAND_RULE.burnSeconds;
+  Object.assign(otherThrower, {x: 20, y: 0, z: 17, approachTarget: null});
   stepWorldJob(duel, 0);
-  assert.equal(worldJob.job.stepState.brandAsh.men[thrower.id].fleeing, undefined,
-    'flame aimed away cannot drive an opponent off');
-  Object.assign(thrower, {x: 20, y: 0, z: 6, approachTarget: null});
+  state.fighter.z = 8;
+  stepWorldJob(duel, FIGHT.kinds['ash-thrower'].throws.flightSeconds);
+  assert.equal(ashTells.filter(tell => tell.cue === 'world.bridge.ash').length, 1);
+  assert.equal(ashTells.filter(tell => tell.cue === 'night.lamp.sack').length, 1,
+    'with shared story sounds enabled the landing plays the shared cue once');
+  state.fighter.z = 10;
+  worldJob.job.stepState.brandSeconds = 0;
+
+  state.footWeapons.selected = 'hand-flamer'; state.fighter.flaming = true; state.fighterInput.fire = true;
+  Object.assign(thrower, {x: 20, y: 0, z: 9, approachTarget: null});
   stepWorldJob(duel, 0);
-  assert.equal(worldJob.job.stepState.brandAsh.men[thrower.id].fleeing, true,
-    'the existing Hand Flamer cone drives an opponent off at six metres');
-  assert.equal(thrower.health, thrower.maxHealth);
+  assert(thrower.health > 0, 'flame aimed away cannot drop the Ash Man');
+  Object.assign(thrower, {x: 20, y: 0, z: 16, approachTarget: null});
+  stepWorldJob(duel, 0);
+  assert.equal(thrower.health, 0, 'the existing Hand Flamer cone drops an opponent at six metres');
+  assert.equal(thrower.knockedDown, true);
+  assert(!walkingPeople().some(solid => solid.id === thrower.id), 'the downed opponent no longer blocks the player');
   state.fighterInput.fire = false;
   worldJob.job.stepState.lastLamp = 'pump';
   for (const difficulty of ['easy','medium','hard']) {
     state.cpuDifficulty = difficulty;
     const fighter = state.fighter, respawns = fighter.respawns;
     const start = {x:fighter.x,z:fighter.z};
-    Object.assign(fighter, {knockedDown:true, health:0});
-    stepWorldJob(duel, 0);
+    if (difficulty === 'easy') {
+      fighter.health = 1;
+      Object.assign(ash, {x: fighter.x, y: fighter.y, z: fighter.z + 1});
+      const man = worldJob.job.stepState.brandAsh.men[ash.id];
+      Object.assign(man, {attackWait: 0, strike: null});
+      stepWorldJob(duel, 0);
+      stepWorldJob(duel, FIGHT.strikeWindup);
+      assert(fighter.knockedDown, 'a shared melee strike can knock the player down');
+      Object.assign(ash, {health: 0, knockedDown: true});
+      worldJob.job.stepState.brandAsh.men[ash.id].health = 0;
+    } else {
+      Object.assign(fighter, {knockedDown:true, health:0});
+      stepWorldJob(duel, 0);
+    }
     const reason = worldReturnNotice(state), reading = captionSeconds(reason);
     assert.match(reason, difficulty === 'easy' ? /down.*lamp/i : /down.*hearth/i);
     assert.equal(worldJob.job.stepState.returnNotice.remaining, reading);

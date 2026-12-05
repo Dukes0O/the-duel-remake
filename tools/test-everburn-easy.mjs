@@ -12,7 +12,8 @@ import {Duel} from '../src/game.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
 import {furnaceDoorSpot, furnacePace, furnaceSpeed} from '../src/world/jobs/old-smoke.js';
 import {GAS_RUN_ROADS, fieldBattleJob, gasRunJob} from '../src/world/jobs/gas-run.js';
-import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
+import {BRAND_RULE, brandSwingReady} from '../src/world/jobs/brand-rule.js';
+import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {bellowsRoadFacts} from '../src/world/jobs/bellows-rule.js';
 
 // SCABLANDS-LAND round 4: the limit was 720 s; the roads and the furnace's path are ten times as long (the chase alone is 1,042 s at child pace).
@@ -346,12 +347,18 @@ function walkLightTheTown(duel, step) {
     return;
   }
   const fighter = state.fighter;
-  const enemy = world.actors.filter(actor => actor.brandAsh &&
-    !rule.brandAsh?.men?.[actor.id]?.fleeing && !rule.brandAsh?.men?.[actor.id]?.gone)
+  if (fighter.knockedDown) {
+    walk.goal = null;
+    return;
+  }
+  const enemy = world.actors.filter(actor => actor.brandAsh && actor.health > 0 &&
+    canUseFrom(fighter, actor, BRAND_RULE.handFlamerRadius, world.footFightWalking))
     .sort((a,b)=>Math.hypot(a.x-fighter.x,a.z-fighter.z)-Math.hypot(b.x-fighter.x,b.z-fighter.z))[0];
-  if (enemy && Math.hypot(enemy.x-fighter.x,enemy.z-fighter.z) <= BRAND_RULE.handFlamerRadius) {
+  if (enemy) {
     const turn = wrap(Math.atan2(enemy.x-fighter.x,enemy.z-fighter.z)-fighter.yaw);
-    duel.setFighterInput({turnLeft:turn>.03,turnRight:turn<-.03,aim:true,fire:Math.abs(turn)<.15});
+    const brand = brandSwingReady(state);
+    const ready = !brand || (!world.brandSwingHeld && rule.brandAsh.swingWait <= DT);
+    duel.setFighterInput({turnLeft:turn>.03,turnRight:turn<-.03,aim:true,fire:ready && Math.abs(turn)<.15});
     return;
   }
   const sources = [step.hearth,...step.places.filter(lamp=>rule.lamps?.[lamp.id])];
@@ -649,15 +656,13 @@ function play(definition, seed) {
       const world = duel.state.arena.worldJob, rule = world.job.stepState;
       if (!rule.townEnding) for (const actor of world.actors.filter(actor => actor.brandAsh)) {
         const man = rule.brandAsh?.men?.[actor.id];
-        const smothering = !man?.fleeing && man?.role === 'smother' &&
-          definition.steps[0].places.some(lamp => rule.lamps?.[lamp.id] &&
-            Math.hypot(actor.x-lamp.position.x,actor.z-lamp.position.z)<=BRAND_RULE.smotherRadius);
+        const busy = actor.knockedDown || man?.smotherSeconds > 0 || man?.strike != null || man?.attackWait > 0 || man?.ash;
         const previous = ashMotion.get(actor.id);
-        const stopped = previous && !smothering &&
+        const stopped = previous && !busy &&
           Math.hypot(actor.x-previous.x,actor.z-previous.z)<1e-6 ? previous.stopped+DT : 0;
         ashMotion.set(actor.id,{x:actor.x,z:actor.z,stopped});
         longestAshStop = Math.max(longestAshStop,stopped);
-        assert(stopped<=3,`${actor.id} stood still for ${stopped} seconds without smothering.`);
+        assert(stopped<=3,`${actor.id} stood still for ${stopped} seconds without smothering, striking, or throwing.`);
       }
     }
   }
