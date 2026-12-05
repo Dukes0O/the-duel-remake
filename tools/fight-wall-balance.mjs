@@ -31,7 +31,7 @@ export function startWestGap({seed = 37, count = 4, difficulty = 'medium', offse
 // A stationary brand player faces the nearest searcher. Each swing has a seeded
 // reaction delay and aim error. The arena applies the real terrain, reach and
 // hits, including the old stand when this file is run in the baseline checkout.
-function playStand(seed, difficulty, count) {
+export function playStand(seed, difficulty, count) {
   const rng = makeRng(seed);
   const offset = {x: rng.range(-2, 2), z: rng.range(-2, 2)};
   const duel = startWestGap({seed, count, difficulty, offset, belt: true});

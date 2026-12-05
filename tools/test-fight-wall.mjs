@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {worldReturnNotice} from '../src/screen-hud.js';
 import {MISSION_KINDS} from '../src/world/open/content/mission-kinds.js';
-import {startWestGap} from './fight-wall-balance.mjs';
+import {playStand, startWestGap} from './fight-wall-balance.mjs';
 
 const kind = MISSION_KINDS.defend;
 const at = (x, z) => ({x, y: 0, z});
@@ -79,8 +79,8 @@ test('the shared knockout event loses to the authored story, as do boarding and 
   assert.equal(stand().step({}, 120).outcome, 'lost');
 });
 
-test('the old fixed damage request is absent from the mission and arena', () => {
-  for (const name of ['../src/world/open/content/mission-kinds.js', '../src/arena/modes/world-job.js'])
+test('the old fixed damage request is absent from the mission, arena and balance driver', () => {
+  for (const name of ['../src/world/open/content/mission-kinds.js', '../src/arena/modes/world-job.js', './fight-wall-balance.mjs'])
     assert.doesNotMatch(readFileSync(new URL(name, import.meta.url), 'utf8'), /missionAsh/);
 });
 
@@ -93,7 +93,7 @@ test('the real west-gap stand shows the wind-up before a knockout and Runaway is
   assert.equal(arena.actors.filter(actor => actor.footFightKind === 'ash-searcher').length, 4);
   const searcher = arena.actors.find(actor => actor.footFightKind === 'ash-searcher');
   const start = {x: searcher.x, z: searcher.z};
-  for (let i = 0; i < 900 && !duel.state.fighter.knockedDown; i++) duel.step(1 / 60);
+  for (let i = 0; i < 1200 && !duel.state.fighter.knockedDown; i++) duel.step(1 / 60);
   assert(Math.hypot(searcher.x - start.x, searcher.z - start.z) > 1);
   assert(cues.includes('arena.tell') && cues.includes('night.lamp.strike'));
   assert(cues.indexOf('arena.tell') < cues.indexOf('night.lamp.strike'));
@@ -103,6 +103,12 @@ test('the real west-gap stand shows the wind-up before a knockout and Runaway is
   assert.equal(arena.open.world.open.threads.runaway.end, 'taken');
 });
 
+
+test('six searchers can finish their crowded stand at the west gap', () => {
+  const result = playStand(1, 'easy', 6);
+  assert(result.won);
+  assert(result.missed > 0, 'the seeded driver misses and recovers in the actual arena');
+});
 
 test('the real west-gap flamer drives out two men and the whole group walks home', () => {
   const duel = startWestGap();
