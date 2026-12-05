@@ -1,9 +1,8 @@
-import {captionControlText, controlKey} from '../control-text.js';
+import {controlCaption as line, controlKey} from '../control-text.js';
 // Railway strand captions (docs/story/there-is-no-2-15.md section 4).
 // Captions use the radio click; no voice file or new sound cue.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 
 export const RAIL_CAPTIONS = Object.freeze({
   "rail.1.report": line("Pim", "Report, after the Mule is yours", "A railway is not a train. A train is only a large thing that has got away. Come to the Halt. I wish to see you stop."),

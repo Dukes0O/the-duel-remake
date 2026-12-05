@@ -1,4 +1,4 @@
-import {captionControlText, controlKey} from '../control-text.js';
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Far Side's words (docs/story/the-far-side.md section 4), word for word. Captions use the radio click; no voice
 // file and no new sound cue. The ids are the story page's own (`far.*`), so they register as town captions, as the
 // railway strand's do (src/story/rail-lines.js). The caller fills the placeholders: {machine} is the name the player
@@ -7,7 +7,6 @@ import {captionControlText, controlKey} from '../control-text.js';
 // race, a job or a save.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 
 export const FAR_CAPTIONS = Object.freeze({
   // Job 1: Whose Goat Is This?

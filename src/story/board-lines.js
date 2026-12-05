@@ -1,9 +1,8 @@
-import {captionControlText, controlKey} from '../control-text.js';
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Notice Board's words (docs/story/the-notice-board.md section 3).
 // Captions use the radio click; no voice file or new sound cue.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 
 export const BOARD_CAPTIONS = Object.freeze({
   "board.rook.card": line("Card, on the board", "The board",

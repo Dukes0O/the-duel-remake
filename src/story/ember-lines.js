@@ -1,10 +1,9 @@
-import {captionControlText, controlKey} from '../control-text.js';
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Everburn's words (docs/WASTELAND_WORLD.md section 5). Captions use the
 // radio click; no voice file or new sound cue. Hollis's opening note is never
 // spoken. Words only: nothing here changes a race, a fight or a save.
 import {registerStoryLines} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 const note = (id, who, where, text) => Object.freeze({id, who, where, spoken: false, text});
 
 export const EMBER_NOTE_ID = 'story.ember.hollis.note';

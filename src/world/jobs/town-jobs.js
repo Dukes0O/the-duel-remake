@@ -56,7 +56,7 @@ export function townSteelShortage(town) {
 
 // The words the job says, with the speaker in front, as every World Job caption is.
 function captionsFor(ids, town) {
-  return Object.fromEntries(ids.filter(Boolean).map(id => [id, `${TOWN_CAPTIONS[id].who}: ${townCaptionText(id, town, true)}`]));
+  return Object.fromEntries(ids.filter(Boolean).map(id => [id, `${TOWN_CAPTIONS[id].who}: ${townCaptionText(id, town)}`]));
 }
 
 // TOWN-HAUL-JOB, Director's review of 20 November 2026: Chapter 3's first haul is short. The Boneyard's wreck fields begin 4.2 km

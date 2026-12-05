@@ -1,8 +1,7 @@
-import {captionControlText, controlKey} from '../../control-text.js';
+import {controlCaption as caption, controlKey} from '../../control-text.js';
 
 import {registerTownCaptions} from '../../story/story-lines.js';
 
-const caption = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 
 // The Long Dry section 10. Lines stay data so other town strands can register
 // their own captions without changing the radio.

@@ -1,4 +1,4 @@
-import {formatControlText, keyboardControlName} from './control-text.js';
+import {keyboardControlName} from './control-text.js';
 import {createCaptionQueue} from './story/caption-queue.js';
 import {worldJobMapRoad} from './route-map.js';
 import {DRIVE, LIVES} from './config.js';
@@ -154,11 +154,11 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
   let lastWorldJob=false, lastJobHeading='CIRCUIT / LIVE';
   const captions = createCaptionQueue();
   let captionJob = null;
-  app.duel.onStoryCaption = (line, urgent, state, fixedTime) => {
+  app.duel.onStoryCaption = (line, urgent, state, fixedTime, controlText) => {
     const job = state.arena?.mode === 'world-job' ? state.arena.worldJob : null;
     if (!job) return;
     if (job !== captionJob) { captions.clear(state.stageTimeSec); captionJob = job; }
-    captions.add(line, urgent, state.stageTimeSec, fixedTime, jobCrashShown(state) || !!worldReturnNotice(state), formatControlText(line));
+    captions.add(controlText ?? line, urgent, state.stageTimeSec, fixedTime, jobCrashShown(state) || !!worldReturnNotice(state), line);
   };
   function updateHud(s) {
     const worldJob=s.arena?.mode==='world-job';

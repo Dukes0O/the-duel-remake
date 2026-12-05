@@ -97,6 +97,13 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
   const boardHowText = `Choose a note to read all of it. Press ${controlKey('menu', 'menu-back', 'KeyB')} to step back.`;
   const readWords = cacheControlWords((options, onFoot) => text => renderControlText(text, options, onFoot));
   let display = readWords({}, true);
+  const controlNodes = new Map();
+  const setWords = (node, text) => {
+    node.textContent = display(text);
+    if (text.includes('[[control:')) controlNodes.set(node, text);
+    else controlNodes.delete(node);
+    return node;
+  };
   const boardHand = create('aside', 'story-board-hand');
   boardHand.setAttribute('aria-live', 'polite');
   boardHand.setAttribute('aria-label', 'The note in your hand');
@@ -174,7 +181,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     if (selected >= 0) optionButtons[selected]?.classList.remove('weighing');
     selected = option ? index : -1;
     if (selected >= 0) optionButtons[selected]?.classList.add('weighing');
-    hint.textContent = display(option?.thought ?? '');
+    setWords(hint, option?.thought ?? '');
     hint.hidden = !option?.thought;
     for (const [stock, counter] of stockCounters) {
       const plain = option?.plain?.stock === stock ? option.plain : null;
@@ -398,6 +405,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
   thoughts.addEventListener('click', advance);
   recall.addEventListener('click', toggleHistory);
   function draw(page) {
+    controlNodes.clear();
     held = selected = -1;
     history.hidden = true;
     recall.setAttribute('aria-expanded', 'false');
@@ -413,7 +421,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     speech.classList.toggle('low', drawnLine?.low === true);
     if (drawnLine) {
       spokenBy.textContent = (drawnLine.radio ? 'Radio · ' : '') + speakerName(drawnLine.speaker);
-      words.textContent = display(drawnLine.words);
+      setWords(words, drawnLine.words);
     }
     next.hidden = ['options', 'amounts'].includes(page.phase);
     recall.disabled = !page.history.length;
@@ -426,11 +434,11 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
         note.append(doc.createTextNode(text.slice(0, -6)), create('span', 'story-note-signature', text.slice(-6)));
         return note;
       }
-      return create('p', 'story-cloud', text);
+      return setWords(create('p', 'story-cloud'), line);
     }));
     history.replaceChildren(...page.history.map(line => {
       const li = create('li', '');
-      li.append(create('b', '', speakerName(line.speaker)), doc.createTextNode(' ' + display(line.words)));
+      li.append(create('b', '', speakerName(line.speaker)), setWords(doc.createTextNode(''), ' ' + line.words));
       return li;
     }));
     optionButtons = page.options.map((option, index) => {
@@ -447,14 +455,14 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
       // The words alone, with the number key small beside them (Kyle, 19 November 2026: no SAY or ASK label).
       const number = option.number ?? index + 1;
       if (number <= 10) button.append(create('small', 'story-option-key', String(number % 10)));
-      button.append(option.note ? create('strong', 'story-board-title', option.note.title) : doc.createTextNode(display(option.words)));
+      button.append(option.note ? create('strong', 'story-board-title', option.note.title) : setWords(doc.createTextNode(''), option.words));
       if (option.note) {
         // On the board a note is its title, its one sentence, its danger and how long it takes. The rest is read in his hand.
         const note = option.note;
         button.setAttribute('aria-label', note.op === 'leave' ? option.words
           : `${note.fresh && note.op === 'take' ? 'New. ' : ''}${note.title}. ${note.summary} ${note.time}`);
         if (note.fresh && note.op === 'take') button.append(create('em', 'story-board-new', 'New'));
-        if (note.summary) button.append(create('span', 'story-board-what', display(note.summary)));
+        if (note.summary) button.append(setWords(create('span', 'story-board-what'), note.summary));
         if (note.op !== 'leave') {
           const foot = create('span', 'story-board-foot');
           if (option.danger) foot.append(skulls(option.danger));
@@ -511,8 +519,8 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
       for (const id of amountRows.keys()) if (!page.amounts.some(row => row.id === id)) amountRows.delete(id);
     } else amountRows.clear();
     options.replaceChildren(...nodes);
-    boardNews.textContent = display((page.news ?? []).join(' '));
-    boardHow.textContent = display(boardHowText);
+    setWords(boardNews, (page.news ?? []).join(' '));
+    setWords(boardHow, boardHowText);
     boardNews.hidden = !page.news?.length;
     // The board's parts belong to every conversation's page, so the page itself keeps them out of sight elsewhere.
     boardHead.hidden = boardHow.hidden = !readingBoard();
@@ -535,10 +543,15 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     const nextDisplay = page ? readWords(controlOptions(), onFoot) : display;
     const controlsChanged = nextDisplay !== display;
     display = nextDisplay;
-    if (page !== current || controlsChanged) {
+    if (controlsChanged && page === current && current) {
+      for (const [node, text] of controlNodes) node.textContent = display(text);
+      const option = current.options[opened];
+      if (handText && option) handText.replaceChildren(...(option.detail ?? '').split('\n').map(line => sheetLine(line, option.danger)));
+    }
+    if (page !== current) {
       const opening = !current;
       const sameAmounts = page?.phase === 'amounts' && current?.phase === 'amounts' && root.dataset.scene === (scene ?? '');
-      const onlyQuantity = !controlsChanged && sameAmounts && current.history.length === page.history.length &&
+      const onlyQuantity = sameAmounts && current.history.length === page.history.length &&
         current.amountSummary === page.amountSummary && JSON.stringify(current.options) === JSON.stringify(page.options) &&
         current.amounts.length === page.amounts.length && current.amounts.every((row, i) =>
           row.id === page.amounts[i].id && row.words === page.amounts[i].words && row.max === page.amounts[i].max);

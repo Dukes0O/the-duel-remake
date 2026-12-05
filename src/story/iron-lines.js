@@ -1,9 +1,8 @@
-import {captionControlText, controlKey} from '../control-text.js';
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Iron Mule's words (docs/story/iron-mule.md section 3). Captions use the
 // radio click; notes and letters stay unspoken. No voice file or new cue.
 import {registerStoryLines} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 const note = (who, where, text) => Object.freeze({who, where, spoken: false, text});
 
 export const IRON_CAPTIONS = Object.freeze({

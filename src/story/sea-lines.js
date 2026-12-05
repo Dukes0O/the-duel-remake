@@ -1,4 +1,4 @@
-import {captionControlText, controlKey} from '../control-text.js';
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Day the Sea Came Back: every line of Act 5 (docs/story/the-sea-works.md
 // section 4), word for word, built as ember-lines.js. Captions use the radio
 // click, with no voice file and no new cue; the one sound is the Deck Folk's
@@ -9,7 +9,6 @@ import {captionControlText, controlKey} from '../control-text.js';
 // Words only: nothing here changes a race, a fight, the town or a save.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 
 export const SEA_CAPTIONS = Object.freeze({
   // The start, and the Fund

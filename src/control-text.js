@@ -34,6 +34,15 @@ export function captionControlText(text) {
   return keyboard === text ? {text} : {text: keyboard, controlText: text};
 }
 
+// Keep the authored keyboard caption as the public record. The live view
+// can read the control instructions without changing exports or save data.
+export function controlCaption(who, where, authored) {
+  const {text, controlText} = captionControlText(authored);
+  const record = {who, where, text, captionOnly: true};
+  if (controlText) Object.defineProperty(record, 'controlText', {value: controlText});
+  return Object.freeze(record);
+}
+
 // A missing control replaces only the instruction that depends on it.
 const missingControl = /\[\[missing:([^\]]+)\]\]/g;
 export function missingControlName(task) {
