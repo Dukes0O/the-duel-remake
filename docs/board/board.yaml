@@ -1344,7 +1344,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 5 December 2026"
     # Source checkpoint 12e45aa8f. C has 26 GB free since 08:28 on 5 December; native work can resume.
     claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
