@@ -95,11 +95,14 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None):
         best=min([best+(i-5)*.012 for i in range(11)],key=error)
         pb.rotation_euler.x=best
     for clip, duration in durations.items():
-        frames=[1+round(duration*24*i/8) for i in range(9)]
+        # Key the smotherer's staggered joints and brief strike on actual frames.
+        # The released crew retains its original nine support samples.
+        samples = round(duration*24) if pose else 8
+        frames = [1+round(duration*24*i/samples) for i in range(samples+1)]
         action=bpy.data.actions.new(clip)
         rig.animation_data.action=action
         for i,frame in enumerate(frames):
-            p=i/8
+            p=i/samples
             wave=math.sin(p*math.tau)
             for pb in rig.pose.bones:
                 pb.rotation_euler=(0,0,0)
