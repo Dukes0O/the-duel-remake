@@ -10,7 +10,7 @@ import {missionsPart, abandonOpenMission} from '../src/world/open/parts/missions
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {openMapMarks} from '../src/world/open/map-marks.js';
 import {MARKET_PLACES} from '../src/world/open/content/market-day-places.js';
-import {lightsPlaces} from '../src/world/open/content/lights-on-the-whites-places.js';
+import {lightsPlaces, lightsWeather} from '../src/world/open/content/lights-on-the-whites-places.js';
 import {siteSpot, sitePosition} from '../src/world/open/site-rule.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {namedThrow} from '../src/story/ledger.js';
@@ -79,6 +79,10 @@ let open=step(step(begin(flare),bell,{},2),bell);
 assert.ok(open.world.open.found.includes('bell-buoy'));
 open=step(open,bell);
 assert.equal(open.parts.missions.active.id,id+'/guide-in');
+// The night storm's look draws this haze, and it builds a lighthouse beam unless the haze says not to.
+const guideHaze=lightsWeather(open);
+assert.ok(guideHaze,'the walk in has its haze');
+assert.ok(guideHaze.beam===false||guideHaze.lamp,'a haze with no lighthouse lamp asks for no beam');
 const lost=step(open,ashore);
 assert.ok(has(lost,'walked-in-cold'));
 open=step(open,bell,{},35);

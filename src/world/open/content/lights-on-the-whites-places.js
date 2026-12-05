@@ -154,13 +154,12 @@ export const LIGHTS_HAZE = Object.freeze({
   fogNear: 6, fogFar: story.notes.haze.sightMetres, fogColor: 0xd7d4c8, exposure: .67,
   domeRadius: 4500, dustBox: 46, dustCount: 900, windX: 5.5, windZ: 2, beam: false,
 });
-const GUIDE_HAZE = Object.freeze({...LIGHTS_HAZE, beam:true});
 const onSalt = new Set(['salt', 'crew', 'crew-after-sounding', 'buoy', 'sounding', 'back-to-cart', 'two-trips', 'walk-in']);
 export function lightsWeather(open) {
   if (!open?.parts?.threads?.places?.checkpointsEnabled) return null;
   const rule = open.parts.missions?.active?.mission.rule;
   if (rule?.lamps === false) return LIGHTS_HAZE;
-  if (rule?.saltHaze) return GUIDE_HAZE;
+  if (rule?.saltHaze) return LIGHTS_HAZE;
   const record = open.world.open.threads[LIGHTS_ID];
   const offAt = open.parts.threads.beatSeconds?.[LIGHTS_ID]?.salt;
   return record && !record.end && onSalt.has(record.beat) &&
