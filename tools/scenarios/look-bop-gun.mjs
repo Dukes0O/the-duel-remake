@@ -108,11 +108,17 @@ export async function run(context) {
     const {world,state,aim,fire,events}=window.bopLook;
     world.night2.night=true;world.night2.camera=null;
     const actor=world.actors.find(a=>a.id==='night-2-scout');
-    aim(actor,2.95,0,-1);fire(true,42);fire(false,75);
+    aim(actor,2.95,0,-1);
+    for (let i=0; i<42 && !actor.knockedDown; i++) fire(true,1);
+    window.bopLook.app._footPointer.fire=false;
     return {id:actor.id,down:actor.knockedDown,bopped:world.night2.scoutBopped,burned:world.night2.scoutBurned,
       ammo:state.footWeapons.ammo,events};
   });
   assert(scout.down && scout.bopped && !scout.burned,JSON.stringify(scout));
-  await context.screenshot('07-scout-down');
-  return {men:[...two.ids,scout.id],cues:two.events.slice(0,3),friend,scout};
+  await context.screenshot('07-scout-contact');
+  await call(()=>window.bopLook.fire(false,100));
+  await context.screenshot('08-dace');
+  const proof={men:[...two.ids,scout.id],cues:two.events.slice(0,3),friend,scout};
+  await writeFile(join(context.outputDir,'interactions.json'),JSON.stringify(proof,null,2)+'\n');
+  return proof;
 }
