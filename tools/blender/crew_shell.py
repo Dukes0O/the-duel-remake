@@ -123,6 +123,115 @@ def clip_trunk_outline(obj, mask, centre, sole, scale, height):
     obj.data.update()
 
 
+def projected_crossings(profile, edges, row):
+    a, b = profile[edges[:,0]], profile[edges[:,1]]
+    crosses = (a[:,1] <= row) != (b[:,1] <= row)
+    a, b = a[crosses], b[crosses]
+    t = (row-a[:,1]) / (b[:,1]-a[:,1])
+    return edges[crosses], t, a[:,0]*(1-t) + b[:,0]*t
+
+
+def photo_edge_fit(level, front, seams, spec):
+    """Fit the inner sleeve and belt outline, keeping the studio between them open."""
+    mesh = level.data
+    mesh.calc_loop_triangles()
+    position = np.array([tuple(v.co) for v in mesh.vertices])
+    projected = np.column_stack((front.centre + position[:,0]/front.scale,
+                                 front.ground - position[:,2]/front.scale))
+    original = projected.copy()
+    groups = [next((level.vertex_groups[g.group].name[-1] for g in v.groups if g.weight > .001
+                    and level.vertex_groups[g.group].name.startswith(('upper_arm.','forearm.','hand.'))),
+                   'trunk') for v in mesh.vertices]
+    faces = np.array([tuple(tri.vertices) for tri in mesh.loop_triangles])
+    pieces = {}
+    for part in ('L','R','trunk'):
+        picked = faces[np.array([groups[i] == part for i in faces[:,0]])]
+        pairs = np.concatenate([picked[:,[0,1]],picked[:,[1,2]],picked[:,[2,0]]])
+        pieces[part] = np.unique(np.sort(pairs,axis=1),axis=0)
+    columns = np.arange(front.mask.shape[1])
+    band = {side:np.arange(spec['arms'][side]['armpit'][1]-8,spec['tip_row']+3) for side in 'LR'}
+
+    # A coarse triangle spans several photo rows. Revisit its interpolated rim
+    # as the sleeves and fittings approach the independently measured outline.
+    for _ in range(3):
+        reference = projected.copy()
+        for side, sign in [('L',-1),('R',1)]:
+            rows = band[side]
+            for part in (side,'trunk'):
+                rim = []
+                push = []
+                direction = sign if part == 'trunk' else -sign
+                for row in rows:
+                    _, _, x = projected_crossings(reference,pieces[part],row)
+                    seam = seams[side][row]
+                    selected = columns[front.mask[row]]
+                    sleeve = selected[(selected-seam)*sign > 0]
+                    belt = selected[(selected-seam)*sign <= 0]
+                    if not len(x) or not len(sleeve) or not len(belt):
+                        rim.append((np.nan,np.nan))
+                        push.append(np.nan)
+                        continue
+                    lo, hi = x.min(), x.max()
+                    arm_edge = sleeve.max() if sign < 0 else sleeve.min()
+                    cloth_edge = belt.min() if sign < 0 else belt.max()
+                    target = arm_edge if part == side else cloth_edge
+                    # Contacting layers share a little depth around the limb.
+                    # A separately visible edge stops at its antialiased rim.
+                    target += direction*(1.6 if abs(arm_edge-cloth_edge)<2 else .3)
+                    distance = (target-(hi if direction>0 else lo))*direction
+                    rim.append((lo,hi))
+                    push.append(direction*max(0.,distance))
+                lo, hi = np.array(rim).T
+                good = np.isfinite(lo)
+                if not np.any(good):
+                    continue
+                shifts = np.interp(rows,rows[good],np.array(push)[good])
+                shifts = np.convolve(np.pad(shifts,2,mode='edge'),[.1,.2,.4,.2,.1],mode='valid')
+                ix = np.unique(pieces[part])
+                x, y = reference[ix].T
+                low = np.interp(y,rows[good],lo[good])
+                high = np.interp(y,rows[good],hi[good])
+                if part == 'trunk':
+                    edge = low if sign < 0 else high
+                    share = np.clip((x-front.centre)*sign / np.maximum(1.,abs(edge-front.centre)),0,1)**2.5
+                else:
+                    across = (x-low) if sign < 0 else (high-x)
+                    share = np.clip(across/np.maximum(3.,high-low),0,1)**1.6
+                fade = np.clip((y-rows[0])/9,0,1)*np.clip((rows[-1]-y)/9,0,1)
+                projected[ix,0] += np.clip(np.interp(y,rows,shifts),-10,12)*share*fade
+
+    # A finger-width opening can be a single source pixel. Find every
+    # originally open studio pixel between the two parts, including those a
+    # majority filter erased. Limit the two endpoints of any crossing edge.
+    delta = projected[:,0]-original[:,0]
+    fraction = np.ones(len(delta))
+    for side, sign in [('L',-1),('R',1)]:
+        for row in band[side]:
+            section = {p:projected_crossings(original,pieces[p],row) for p in (side,'trunk')}
+            arm, cloth = section[side][2], section['trunk'][2]
+            if not len(arm) or not len(cloth):
+                continue
+            left, right = (arm.max(),cloth.min()) if sign < 0 else (cloth.max(),arm.min())
+            light = columns[front.studio_air[row] & (columns>left+.01) & (columns<right-.01)
+                            & (abs(columns-seams[side][row])<18)]
+            if not len(light):
+                continue
+            for part,(pairs,t,x) in section.items():
+                direction = sign if part == 'trunk' else -sign
+                limit = light.min()-.65 if direction>0 else light.max()+.65
+                travel = (delta[pairs[:,0]]*(1-t)+delta[pairs[:,1]]*t)*direction
+                room = (limit-x)*direction
+                crossed = (travel>0)&(travel>room)
+                if np.any(crossed):
+                    share = np.clip(room[crossed]/travel[crossed],0,1)
+                    for ends in pairs[crossed].T:
+                        np.minimum.at(fraction,ends,share)
+    strength = spec.get('garment_edge_share',1.)
+    for vertex,shift,weight in zip(mesh.vertices,delta,fraction):
+        vertex.co.x += shift*weight*front.scale*strength
+    mesh.update()
+
+
 def solid_arm(mesh, tree, points, step=.003):
     """Enclose the fitted sleeve and curled fingers between their two outer surfaces."""
     from hull_model import largest_part, voxel_surface

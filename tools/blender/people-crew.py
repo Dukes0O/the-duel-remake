@@ -101,6 +101,7 @@ def work_clothes(collar, hem, jaw, hip, separate, sole, waist_tuck=None):
 
 
 CREW['rook'] = {
+    'garment_edge_share':.86,  # His diagonal holster strap crosses the hip outline.
     'out':'rook.glb','base':'Male',
     'base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
     'tolerance':26,'rim_tolerance':42,'floor':(17,4),
@@ -168,6 +169,7 @@ CREW['nell'] = {
 }
 
 CREW['odessa'] = {
+    'garment_edge_share':.45,  # The loose apron pockets extend beyond the trousers.
     'collar_bind':True, 'out':'odessa.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
     'tolerance':26,'rim_tolerance':42,'floor':(17,5),
     'arms':{'L':{'seam':(1626,177),'armpit':(1616,275),'bend':(1609,293),'gap':(1598,350)},
@@ -464,7 +466,6 @@ if args.paths_only:
                       'textures':[str(EDITABLE / (name+'-'+role+'.png')) for name in names
                                   for role in ['color','surface']]}))
     raise SystemExit(0)
-started = time.time()
 
 # The story person's builder is the library. It builds only the people named in --only, so a name it
 # does not hold makes it define everything and build nobody.
@@ -602,6 +603,8 @@ def read_sheet(spec):
         if name == 'left' and spec.get('reverse_profile'):
             rgb, mask = rgb[:,::-1].copy(), mask[:,::-1].copy()
         shots[name] = CrewShot(name, rgb, mask, centre - left, spec)
+        if name == 'front':
+            shots[name].studio_air = apart[:,left:right] <= spec['tolerance']
     return shots
 
 
@@ -1233,6 +1236,7 @@ def fit_photo_bind(target, person):
 
 
 def build(key, spec):
+    started = time.time()
     spec = front_coordinates(spec)
     print(f'{key}: way B on today\'s crew skeleton, from {spec["sheet"]}')
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1369,7 +1373,7 @@ def build(key, spec):
     body = objects[0]
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.join()
-    from crew_shell import clip_trunk_outline, levels
+    from crew_shell import clip_trunk_outline, levels, photo_edge_fit
     body, far = levels(body, key, spec['height'], spec['rig_width'],
                        {i:part['rigid'] for i, part in enumerate(person.parts) if 'rigid' in part},
                        spec.get('fitting_falloff', 2.), spec.get('solid_limbs', ()),
@@ -1381,6 +1385,11 @@ def build(key, spec):
         for level in (body, far):
             clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
             fit_bracer_return(level, front, spec)
+    if hasattr(front,'studio_air'):
+        for level in (body, far):
+            photo_edge_fit(level,front,lines,spec)
+            if spec.get('fit_final_outline'):
+                clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
 
     # Each shoulder joint moves to the middle of its arm. The bone keeps its direction, so every movement
     # keyed on it turns the arm the same way as before.

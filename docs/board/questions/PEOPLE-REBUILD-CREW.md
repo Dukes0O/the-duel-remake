@@ -23,6 +23,21 @@ The installed nine-body commit `d0dfe75d6` ran the full crew suite. It passed 67
 
 I also checked every missed near ray against the original full-colour front photograph. With a strict RGB distance above 42 from the row’s studio colour, visibly different pixels account for Rook 64/79, Nell 20/67, Jax 68/76, Odessa 30/53, Cinder 49/62, Dune 14/30, Wren 37/44 and Tusk 27/34. The misses include real belt, pouch, sleeve and glove pixels as well as grey background. All eight native skins sit within 0.002 mm of their photographed bind coordinates. Four sampled triplets alone do not protect the full run of garment edges. I recommend retaining dense coverage of actual foreground and excluding only source-confirmed studio. The four triplets independently guard the opening and which body part the ray hits. The eight photographed overlays are in the laptop evidence folder `arm-contact-source.jpg`.
 
+The next fit traced the hanging sleeve and belt through the full front photograph and limited each edge to keep the original studio openings clear. All 384 independent source probes, at both distances and from both directions, still pass. These are the samples that the unchanged older grid still misses. The entries give clearly foreground-coloured, studio-coloured and boundary-coloured pixels, in that order. The laptop files are `fixed-rays-final.log` and `arm-contact-final.jpg`.
+
+| Fighter | Near | Far |
+| --- | --- | --- |
+| Cinder | 30/12/1 | 40/10/1 |
+| Rook | 20/14/1 | 56/14/1 |
+| Nell | 8/44/3 | 13/45/2 |
+| Odessa | 13/22/1 | 28/22/1 |
+| Wren | 15/5/2 | 17/5/1 |
+| Dune | 11/14/2 | 14/15/3 |
+| Jax | 20/5/3 | 27/5/3 |
+| Tusk | 6/7/0 | 22/9/0 |
+
+A separate full-row comparison looked at 25,407 definite foreground pixels and 1,517 definite studio pixels around the sleeves and belts. The near model now misses 844 foreground pixels, down from 2,870, and covers 77 studio pixels, down from 116. The far model misses 1,833, down from 3,114, and covers 81, up from 80. This comparison only counts pixels whose five-by-five neighbourhood has a consistent classification. A colour near the boundary alone cannot identify cloth or air.
+
 ## Vesper’s native checks
 
 Vesper’s first jointed candidate has three closed pieces at each distance, but in the native aim pose her waist measures 36.77 cm and her chest 35.19 cm. Her previous suit used Odessa’s body. Her new source is her own five registered photographs.
