@@ -1,3 +1,4 @@
+import {renderControlText} from '../controls-help.js';
 import {missionSkull, noteStock} from './mission-board-look.js';
 import {missionBriefing} from './mission-board-briefing.js';
 import {savedLedger} from './ledger-save.js';
@@ -14,7 +15,7 @@ export function boardForYard(profile, flags) {
   if (flags?.enabled('mission-board') !== true || !missionBoardWritable(profile)) return null;
   return refreshMissionBoard(savedMissionBoard(profile), missionFacts(profile, flags));
 }
-export function missionBoardMarkup(profile, flags, escapeHTML) {
+export function missionBoardMarkup(profile, flags, escapeHTML, promptOptions = {}) {
   const board = boardForYard(profile, flags);
   if (!board) return '<article><h3>The board in Tin Town</h3><p>This board needs a newer game.</p></article>';
   const facts = missionFacts(profile, flags);
@@ -34,7 +35,8 @@ export function missionBoardMarkup(profile, flags, escapeHTML) {
       // MISSION-BOARD-READ (Kyle, 2 December 2026): a slip shows its title, its one sentence, its danger and its time.
       // Opening the slip shows the whole note, each fact with its label in bold.
       const skulls = '<span class="mission-danger">' + missionSkull.repeat(row.danger) + '</span>';
-      const whole = lines.map(line => {
+      const whole = lines.map(raw => {
+        const line = renderControlText(raw, promptOptions);
         const label = /^([A-Z][A-Za-z ]{2,22}:) (.+)$/s.exec(line) ?? /^(.{2,24}?) (asks, .+)$/s.exec(line);
         const words = label ? `<b>${escapeHTML(label[1])}</b> ${escapeHTML(label[2])}` : escapeHTML(line);
         return `<p>${words}${line.startsWith('Danger:') ? ' ' + skulls : ''}</p>`;

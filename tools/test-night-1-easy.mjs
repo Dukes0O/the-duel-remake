@@ -14,7 +14,8 @@ import {NIGHT_1_ROAD_RISK, nearNight1Sand} from '../src/world/jobs/night-1-rule.
 import {bridgeAshFall} from '../src/world/jobs/ember-rule.js';
 import {RIDER_RULE} from '../src/world/jobs/rider-rule.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
+const configuredSeeds = process.env.NIGHT_1_EASY_SEEDS;
+const seedCount = Number(configuredSeeds ?? 10);
 const difficulty = process.env.NIGHT_1_EASY_DIFFICULTY ?? 'easy';
 function run(route, seed, steadyKmh = null, driver = 'plain') {
   const responsive = driver !== 'plain';
@@ -415,18 +416,30 @@ function defendLamp(seed, cpuDifficulty) {
       waypoint = 0;
     }
     const ending = world.job.events.find(event => event.type === 'night1Lamp');
-    if (ending) return {held: ending.held, carried: ending.carried === true, retreats};
+    if (ending) {
+      const carried = ending.carried === true;
+      // A dark lamp at dawn was either never lit or put out again by the smotherer.
+      const smothered = !ending.held && !carried && (Boolean(current.lastLamp) ||
+        world.job.events.some(event => event.type === 'lampSmothered'));
+      return {held: ending.held, carried, smothered, retreats};
+    }
   }
   throw Error('A started lamp fight always ends by dawn.');
 }
 
 if (routes.includes('lamp')) {
-  const total = Math.max(seedCount, 40);
+  const total = configuredSeeds === undefined ? 100 : Math.max(seedCount, 40);
   const results = Object.fromEntries(['easy', 'medium'].map(level =>
     [level, Array.from({length: total}, (_, i) => defendLamp(i + 1, level))]));
   const wins = level => results[level].filter(result => result.held).length;
-  console.log(JSON.stringify({lamp: {easy: wins('easy'), medium: wins('medium'), total},
-    easyRetreats: results.easy.filter(result => result.retreats > 0).length, easyKnockouts: results.easy.filter(result => result.carried).length}));
+  const outcomes = Object.fromEntries(Object.entries(results).map(([difficulty, fights]) => [difficulty, {
+    held: wins(difficulty),
+    clockLosses: fights.filter(fight => !fight.held && !fight.carried && !fight.smothered).length,
+    smothererLosses: fights.filter(fight => fight.smothered).length,
+    knockouts: fights.filter(fight => fight.carried).length,
+  }]));
+  console.log(JSON.stringify({lamp: {easy: wins('easy'), medium: wins('medium'), total}, outcomes,
+    easyRetreats: results.easy.filter(result => result.retreats > 0).length, easyKnockouts: outcomes.easy.knockouts}));
   assert(wins('easy') / total >= .5 && wins('easy') / total <= .7, 'the Easy lamp is held 50 to 70 times in 100');
   assert(wins('medium') < wins('easy'), 'the same player holds the Medium lamp less often');
 }

@@ -459,6 +459,7 @@ export function stepCpuCrew(duel, actor, dt, {enabled = false} = {}) {
     crew.fighter.knockdownRemaining = Math.max(0, crew.respawnAt - s.stageTimeSec);
     if (s.stageTimeSec + GEAR_EPSILON >= crew.respawnAt) {
       const replacement = besideCar(duel, actor, crew);
+      if (crew.fighter.launch?.bounded) { crew.fighter.launch.hidden = true; delete crew.fighter.launch; }
       Object.assign(crew.fighter, replacement, {respawns: crew.fighter.respawns + 1});
       crew.fighter.presentation = {clip: 'get-up', startedAt: s.stageTimeSec, duration: .8};
       crew.phase = crew.resumePhase;

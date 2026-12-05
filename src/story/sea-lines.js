@@ -1,3 +1,4 @@
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Day the Sea Came Back: every line of Act 5 (docs/story/the-sea-works.md
 // section 4), word for word, built as ember-lines.js. Captions use the radio
 // click, with no voice file and no new cue; the one sound is the Deck Folk's
@@ -8,7 +9,6 @@
 // Words only: nothing here changes a race, a fight, the town or a save.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, text, captionOnly: true});
 
 export const SEA_CAPTIONS = Object.freeze({
   // The start, and the Fund
@@ -111,7 +111,7 @@ export const SEA_CAPTIONS = Object.freeze({
   "sea.pour.why": line("Isolde", "Straight after",
     "That's the weight Kestrel One can carry on her hook. I did the sum before I drew it. Your Auntie Solder asked me if I wanted a medal."),
   "sea.pour.exit": line("Auntie Solder", "Still in the car",
-    "You can't pour steel from inside a car. I've seen it tried. Hold F."),
+    `You can't pour steel from inside a car. I've seen it tried. Hold ${controlKey('car', 'interact')}.`),
   "sea.pour.lever1": line("Auntie Solder", "First lever",
     "Tip the ladle. Slowly. Steel at this heat doesn't forgive anybody."),
   "sea.pour.lever2": line("Auntie Solder", "Second lever",

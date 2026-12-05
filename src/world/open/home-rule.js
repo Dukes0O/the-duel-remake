@@ -1392,8 +1392,9 @@ export function awayWords(seconds) {
 }
 // Three or four plain sentences: how long he was away, what the hens laid, the boxes, and his store. `opened` is what
 // the outing found when it opened: {away (seconds counted), long (the clock said more than AWAY_LONGEST), laid}.
+// A control's name is written as [[control:set.action]] until it is drawn; the full stop inside it ends no sentence.
 export function shortBoardLines(lines) {
-  return [...new Set(lines.filter(Boolean).flatMap(line => line.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [line]).map(line => line.trim()))].slice(0, 5);
+  return [...new Set(lines.filter(Boolean).flatMap(line => line.match(/(?:\[\[control:[^\]]*\]\]|[^.!?])+[.!?]+(?=\s|$)/g) ?? [line]).map(line => line.trim()))].slice(0, 5);
 }
 export function boardLines(opened, home) {
   const lines = [apprenticeNews(home), ...(opened?.news ?? [])];

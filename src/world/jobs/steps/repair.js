@@ -10,6 +10,7 @@
 // Real numbers, and where they come from:
 // - A seized pipe union or flange takes a fitter a few minutes with a long wrench. The game's clock runs each joint in
 //   `seconds` (2 by default, 1.5 on Easy), as building runs faster than life (section 2: "nothing makes you wait around").
+import {controlKey, formatControlText} from '../../../control-text.js';
 import {stepRats, dismissRats} from '../town-rats.js';
 
 export const REPAIR_RULE = Object.freeze({seconds:2, easySeconds:1.5, jointRadius:3, carRadius:14, stillKmh:1.5});
@@ -30,14 +31,15 @@ export function repairSeconds(step, difficulty = 'medium') {
 }
 
 /** What the screen line asks for in each part of the repair. */
-export function repairLine(step, state = {}) {
+export function repairLine(step, state = {}, render = formatControlText) {
   const joints = step.joints ?? [], index = state.index ?? 0, left = joints.length - index, noun = step.jointName ?? 'joint';
-  if (state.phase === 'drive' || state.phase === undefined) return step.what ?? 'Drive to the ring and stop.';
+  if (state.phase === 'drive' || state.phase === undefined) return render(step.controlWhat ?? step.what ?? 'Drive to the ring and stop.');
   if (state.phase === 'exit') return 'Get out and walk to the marker.';
   if (state.stopped === 'rats') return 'Road Rats are shooting. Get them, or wait until they give up.';
   if (left <= 0) return 'That is the last one done.';
   const count = `${(NUMBER[left] ?? String(left)).replace(/^./, letter => letter.toUpperCase())} ${noun}${left === 1 ? '' : 's'} to go.`;
-  return state.working ? `Keep holding F. ${count}` : `Walk to the next ${noun} and hold F. ${count}`;
+  const use = controlKey('foot', 'use');
+  return render(state.working ? `Keep holding ${use}. ${count}` : `Walk to the next ${noun} and hold ${use}. ${count}`);
 }
 
 export function stepRepair(step, state, view, dt = 0) {

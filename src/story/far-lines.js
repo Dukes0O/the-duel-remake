@@ -1,3 +1,4 @@
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Far Side's words (docs/story/the-far-side.md section 4), word for word. Captions use the radio click; no voice
 // file and no new sound cue. The ids are the story page's own (`far.*`), so they register as town captions, as the
 // railway strand's do (src/story/rail-lines.js). The caller fills the placeholders: {machine} is the name the player
@@ -6,7 +7,6 @@
 // race, a job or a save.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, text, captionOnly: true});
 
 export const FAR_CAPTIONS = Object.freeze({
   // Job 1: Whose Goat Is This?
@@ -66,7 +66,7 @@ export const FAR_CAPTIONS = Object.freeze({
   "far.4.won": line("Odessa", "Job won", "That's a real tunnel, driver. Drive your car in there, with the lights on. Go on. Nobody's stopping you. Nobody's ever stopping you."),
   // Job 5: Lunch Tin
   "far.5.report": line("{apprentice}", "Report, about 640 m in", "She's stopped. It's not rock. There's a noise on the cutter I've not heard before. It's steel on steel. I've shut her down. I think you'd better come."),
-  "far.5.start": line("Odessa", "Job starts", "We've broken into something. There's a hole, and it's not ours. Hold F to step out, and take a lamp. Don't touch anything until I've seen it. Touch something, if you must. Tell me what it was."),
+  "far.5.start": line("Odessa", "Job starts", `We've broken into something. There's a hole, and it's not ours. Hold ${controlKey('car', 'interact')} to step out, and take a lamp. Don't touch anything until I've seen it. Touch something, if you must. Tell me what it was.`),
   "far.5.hole": line("Odessa", "First place", "That's someone else's tunnel. Old. Look at the rings, they've been put in by hand. Who'd be digging out here?"),
   "far.5.machine": line("Odessa", "Second place", "There's a boring machine in here. Bigger than ours. It's all still bolted together. The name's painted on the side. It says PRUDENCE."),
   "far.5.tin": line("Odessa", "Third place", "There's a lunch tin on the driver's seat, with the lid still on. They all just walked out. Who walks away from all this and leaves a lunch behind?"),
@@ -129,7 +129,7 @@ export const FAR_CAPTIONS = Object.freeze({
   "far.10.pipe": line("Odessa", "Report: pipe through the tunnel finished", "There it is, a two-hundred-mil pipe through the whole mountain, from Maud's pond to our tower. She says we can have all we want. She thinks it's the funniest thing she's ever heard. Open the valve."),
   "far.10.boom": line("Odessa", "Job starts", "Who opened it all the way? I SAID A BIT! Every tap in town's gone off! The bathhouse has lost its roof! There's a child on top of a fountain, and it's Bo, or someone like him!"),
   "far.10.why": line("Brian", "Straight after", "Ten metres of height is one bar. I believe Odessa told you that years ago. That pond is a hundred and twenty metres above you. So, you tell me. A house tap wants about three."),
-  "far.10.fix": line("Odessa", "Straight after", "Reducing valves. High pressure in, low pressure out. There's three to fit, in three streets, and you're the one who opened it. Hold F. You'll get wet. I want you to get wet."),
+  "far.10.fix": line("Odessa", "Straight after", `Reducing valves. High pressure in, low pressure out. There's three to fit, in three streets, and you're the one who opened it. Hold ${controlKey('foot', 'use')}. You'll get wet. I want you to get wet.`),
   "far.10.one": line("Odessa", "First valve", "That's one street. They've stopped screaming, and they've started washing."),
   "far.10.two": line("Odessa", "Second valve", "Second street. Somebody's washing a dog in it. There's a whole family in it."),
   "far.10.wet": line("Hollis", "In the spray", "I've kept a dry gate for most of my life. Now look at me. Don't look at me."),

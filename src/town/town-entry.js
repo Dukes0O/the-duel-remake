@@ -1,3 +1,4 @@
+import {promptControlOptions} from '../controls-help.js';
 import * as THREE from 'three';
 import {createTown, stepTown} from './index.js';
 import {TOWN_DEEDS} from './content/deeds.js';
@@ -179,7 +180,8 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
         const selected=[...reports.querySelectorAll('.town-report')].find(article=>article.dataset.townReport===selectedReportId);
         selected?.classList.add('is-selected');
       }
-      const mission=townMissionCardModel(town,{readOnly:visiting});
+      const mission=townMissionCardModel(town,{readOnly:visiting,
+        controlOptions:app?.duel?.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {}});
       if(mission&&reports&&missionCard!=='open')
         reports.insertAdjacentHTML('afterbegin',`<button type="button" data-town-mission-open>JOB: ${safeText(mission.title.toUpperCase())}</button>`);
       if(mission&&(missionCard==='open'||missionCard==='auto'&&!visiting&&mission.jobId!=='town-salvage-run'))

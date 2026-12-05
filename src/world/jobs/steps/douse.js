@@ -1,3 +1,4 @@
+import {controlKey, formatControlText} from '../../../control-text.js';
 // TOWN-FIRE-JOB: the douse step, a fire call (docs/WASTELAND_TOWN.md sections 3, 7 and 11). Fire on the town's real buildings,
 // with the town's wind in it; the fire truck's 3,000 L tank at 1,000 L a minute; refill at a well, a tap or the Water Road's
 // tap at the gate, each at the flow it really gives; hold H to spray at the nearest flames in front. Pure: no DOM, no Three.js,
@@ -199,7 +200,7 @@ export function douseSentence(saved, lost, usedL) {
 }
 
 /** What the screen line asks for now. */
-export function douseLine(step, state = {}, spray = 'hold H to spray') {
+export function douseLine(step, state = {}, spray = formatControlText(`hold ${controlKey('firetruck', 'spray')} to spray`)) {
   const fires = state.fires ?? {}, byId = id => (step.buildings ?? []).find(building => building.id === id);
   if (state.filling) {
     const point = (step.water ?? []).find(row => row.id === state.filling);
@@ -208,9 +209,11 @@ export function douseLine(step, state = {}, spray = 'hold H to spray') {
   if (!(state.tankL > 0)) return 'The tank is empty. Drive into a blue ring at a tap or a well and hold still to fill up.';
   if (state.spraying && state.targetId) return `Keep the water on ${byId(state.targetId)?.name ?? 'the fire'}.`;
   const burning = (step.buildings ?? []).filter(building => fires[building.id]?.state === 'burning');
-  if (burning.length > 1) return 'The fire has spread. Put out whatever is downwind first, and ' + spray + '.';
+  const command = typeof spray === 'string' ? ` and ${spray}.` : `. ${spray.missing}`;
+  if (burning.length > 1) return 'The fire has spread. Put out whatever is downwind first' +
+    (typeof spray === 'string' ? ',' : '') + command;
   const main = burning[0] ?? byId(step.mainId);
-  return `Drive up to ${main?.name ?? 'the fire'}, face the flames and ${spray}.`;
+  return `Drive up to ${main?.name ?? 'the fire'}, face the flames${command}`;
 }
 
 export function stepDouse(step, state, view, dt = 0) {

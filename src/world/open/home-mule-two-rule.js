@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {collectionMissing} from './content/home-collection.js';
 import {createJob, stepJob} from '../jobs/job-engine.js';
 import {sampleIronLine, ironLineLength} from '../iron-line.js';
@@ -127,18 +128,18 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
   const target = next.job ? null : muleTwoTarget(home, view);
   if (target) {
     const kind = target.kind;
-    const offers = {lookout: 'Press F to give ten timber bundles and one hour of Rook and Wren to the bridge lookout.',
-      chase: 'Press F to take Jax beside the Mule before the bridge.', steel: 'Tap F to load twenty kilograms of steel for Nell.',
-      forge: 'Tap F to give Nell the steel. Her charge will be ready next sitting.', board: 'Press F to catch the slow Mule and board her roof.',
-      hitch: 'Press F to hitch the Longhaul to the cab.', tow: 'Press F to leave the cab at the Halt.',
-      plate: 'Press F to load two tonnes of boiler plate onto the Longhaul.', unplate: 'Press F to unload the plate at the Halt.',
-      tanks: 'Tap F to collect two old tanks on flat wagons from the Boneyard.', untanks: 'Tap F to leave the wagons at the Halt.',
-      men: 'Press F to ask Imre to send men to hold one side of the Halt.', defend: 'Press F to hold the Yellow Line through three lots of raiders.',
-      drive: 'Press F to take the token and drive the Mule. W gives throttle. S brakes. Space blows the whistle.',
-      teach: m.milk.running && m.milk.driver === target.driver ? 'Press F to ask your driver to leave the Milk Run to you again.' :
-        `Press F to teach ${target.driver === 'jax' ? 'Jax' : HOME_FOLK.find(r => r.id === target.driver)?.name ?? 'your person'} the Milk Run and set it running.`,
-      milk: `Press F to drive water to ${target.destination === 'deck-town' ? 'Deck Town' : 'Tin Town'} for ${MILK_PAY} scrap.`,
-      boiler: 'Press F to give Rook and Wren the boiler. Odessa needs two real days.', wagons: 'Press F to give Rook and Wren the wagons for two real days.'};
+    const offers = {lookout: `Press ${controlKey('play', 'interact')} to give ten timber bundles and one hour of Rook and Wren to the bridge lookout.`,
+      chase: `Press ${controlKey('play', 'interact')} to take Jax beside the Mule before the bridge.`, steel: `Tap ${controlKey('play', 'interact')} to load twenty kilograms of steel for Nell.`,
+      forge: `Tap ${controlKey('play', 'interact')} to give Nell the steel. Her charge will be ready next sitting.`, board: `Press ${controlKey('play', 'interact')} to catch the slow Mule and board her roof.`,
+      hitch: `Press ${controlKey('play', 'interact')} to hitch the Longhaul to the cab.`, tow: `Press ${controlKey('play', 'interact')} to leave the cab at the Halt.`,
+      plate: `Press ${controlKey('play', 'interact')} to load two tonnes of boiler plate onto the Longhaul.`, unplate: `Press ${controlKey('play', 'interact')} to unload the plate at the Halt.`,
+      tanks: `Tap ${controlKey('play', 'interact')} to collect two old tanks on flat wagons from the Boneyard.`, untanks: `Tap ${controlKey('play', 'interact')} to leave the wagons at the Halt.`,
+      men: `Press ${controlKey('play', 'interact')} to ask Imre to send men to hold one side of the Halt.`, defend: `Press ${controlKey('play', 'interact')} to hold the Yellow Line through three lots of raiders.`,
+      drive: `Press ${controlKey('play', 'interact')} to take the token and drive the Mule. ${controlKey('car', 'throttle', 'KeyW')} gives throttle. ${controlKey('car', 'brake', 'KeyS')} brakes. ${controlKey('car', 'boost')} blows the whistle.`,
+      teach: m.milk.running && m.milk.driver === target.driver ? `Press ${controlKey('play', 'interact')} to ask your driver to leave the Milk Run to you again.` :
+        `Press ${controlKey('play', 'interact')} to teach ${target.driver === 'jax' ? 'Jax' : HOME_FOLK.find(r => r.id === target.driver)?.name ?? 'your person'} the Milk Run and set it running.`,
+      milk: `Press ${controlKey('play', 'interact')} to drive water to ${target.destination === 'deck-town' ? 'Deck Town' : 'Tin Town'} for ${MILK_PAY} scrap.`,
+      boiler: `Press ${controlKey('play', 'interact')} to give Rook and Wren the boiler. Odessa needs two real days.`, wagons: `Press ${controlKey('play', 'interact')} to give Rook and Wren the wagons for two real days.`};
     prompt = offers[kind];
     const cargo = ['steel', 'forge', 'tanks', 'untanks'].includes(kind);
     if (cargo ? loadTap : tap) {
@@ -190,7 +191,7 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
       const wave = before.wave ?? 0, waves = view.difficulty === 'easy' ? step.easyWaves : step.waves;
       next.battle ??= muleHaltBattle(home, seed, wave, waves[wave].count, view.difficulty);
       if (next.restart) {
-        prompt = 'Press F to start that lot again. Nobody has lost anything.';
+        prompt = `Press ${controlKey('play', 'interact')} to start that lot again. Nobody has lost anything.`;
         if (tap && !view.homeTalking) { next.battle = muleHaltBattle(home, seed, wave, waves[wave].count, view.difficulty); next.restart = false; requests.push({type: 'muleRecover'}); }
         else return {home, state: next, events, requests, lines, prompt, used};
       }
@@ -208,7 +209,7 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
       next.battle = {...next.battle, boilerHealth: Math.max(0, next.battle.boilerHealth - nearBoiler * fightDt * 6)};
       if (next.battle.outcome === 'lost' || next.battle.boilerHealth <= 0) {
         next.restart = true; say('odessa', 'story.iron.5.restart');
-        return {home, state: next, events, requests, lines, prompt: 'Press F to start that lot again.', used};
+        return {home, state: next, events, requests, lines, prompt: `Press ${controlKey('play', 'interact')} to start that lot again.`, used};
       }
       jobView = {...jobView, waveCleared: next.battle.riders.every(r => r.health <= 0), placeHealth: next.battle.boilerHealth};
     }
@@ -232,8 +233,8 @@ export function stepMuleTwo(home, state = {}, view, dt, {tap = false, loadTap = 
         for (const id of ids) say(speaker, 'story.iron.6.' + id);
     }
     prompt = next.kind === 'chase' ? 'Stay right beside the Mule so Jax can study her coupling.' : next.kind === 'board' ?
-      next.job.stepState.stage === 'clear' ? 'Jump clear of the cab.' : 'Step out with F. Grapple to the roof, walk the marked plates, then hold F at the coupling.' :
-      next.kind === 'defend' ? "Keep Mr Crisp's people off the boiler. Your friends will help." : 'W gives throttle. S brakes. Space blows the whistle. Start braking at the white board.';
+      next.job.stepState.stage === 'clear' ? 'Jump clear of the cab.' : `Step out with ${controlKey('car', 'interact')}. Grapple to the roof, walk the marked plates, then hold ${controlKey('play', 'interact')} at the coupling.` :
+      next.kind === 'defend' ? "Keep Mr Crisp's people off the boiler. Your friends will help." : `${controlKey('car', 'throttle', 'KeyW')} gives throttle. ${controlKey('car', 'brake', 'KeyS')} brakes. ${controlKey('car', 'boost')} blows the whistle. Start braking at the white board.`;
     if (next.job.done) {
       if (next.kind === 'milk') {
         home = finishMilkRun(home); say(next.destination === 'deck-town' ? 'captain-imre' : 'auntie-solder', next.destination === 'deck-town' ? 'story.iron.6.imre' : 'story.iron.milk.won');

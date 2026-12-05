@@ -1,4 +1,4 @@
-import {controlsHelp} from './controls-help.js';
+import {controlsHelp, promptControlOptions} from './controls-help.js';
 import {cupResultPanel} from './screen-trophies.js';
 import {isSummitAttack} from './summit-attack.js';
 import {raceDistanceLabel} from './lap-choice.js';
@@ -41,7 +41,8 @@ function modalScreen(s) {
   const r = s.results || {};
   const scrapResult = Number.isSafeInteger(r.scrapEarned);
   let eyebrow='',title='',description='',metrics='',combatMetrics='',actions='',arenaExtra='',arenaClosing=[];
-  const arenaScreen=s.arena&&(s.paused?arenaPauseScreen(s,{metric,action,time,escapeHTML,featureFlags:app._switches?.()}):s.status==='arena_result'?arenaResultsScreen(s,{metric,action,escapeHTML}):s.status==='warlord_intro'?warlordIntroScreen(s,{metric,action,escapeHTML}):null);
+  const arenaScreen=s.arena&&(s.paused?arenaPauseScreen(s,{metric,action,time,escapeHTML,featureFlags:app._switches?.()}):s.status==='arena_result'?arenaResultsScreen(s,{metric,action,escapeHTML,
+    promptOptions:app._switches?.()?.enabled?.('controls-setup') ? promptControlOptions(app) : {}}):s.status==='warlord_intro'?warlordIntroScreen(s,{metric,action,escapeHTML}):null);
   if (arenaScreen) ({eyebrow,title,description,metrics,actions,extra:arenaExtra,closing:arenaClosing=[]}=arenaScreen);
   else if (s.paused && s.status === 'heli') {
     // The helicopter (docs/HELICOPTER.md): no run to restart, only back to

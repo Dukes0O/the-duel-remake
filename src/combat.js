@@ -83,7 +83,7 @@ export function stepCombat(duel, dt) {
     opponent.combatShield = Math.max(0, (opponent.combatShield || 0) - dt);
   }
   combat.aiShieldCooldown = Math.max(0, (combat.aiShieldCooldown || 0) - dt);
-  combat.bursts = combat.bursts.filter(burst => (burst.age += dt) < COMBAT_TUNING.effects.lifetime);
+  combat.bursts = combat.bursts.filter(burst => (burst.age += dt) < (burst.kind === 'fight-ash' ? 1.5 : COMBAT_TUNING.effects.lifetime));
   combat.blastSound = Math.max(0, (combat.blastSound || 0) - dt);
 
   if (arsenalEnabled(duel)) for (const actor of state.opponents)

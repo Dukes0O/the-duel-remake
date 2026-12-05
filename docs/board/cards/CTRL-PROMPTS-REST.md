@@ -2,6 +2,37 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 20:42 (Claude): the story and world screens merged (pull request 189 at `fc703058e`); the last
+area is the helicopter's words.** A keyboard player reads the same words as before, except the three Ambush Alley
+sentences the note listed. The hammer meter now has its own row above the "YOUR CAR" strip. One fault was cured at
+the merge: Home Ground's board cuts its lines into sentences at each full stop, the new control placeholder carries
+a full stop (`[[control:play.interact]]`), and a keyboard player read "interact]] there to buy a bottle for two
+scrap." `shortBoardLines` in `src/world/open/home-rule.js` now steps over a placeholder, with a test that failed
+first. The keyboard comparison of 1,127 snapshots did not reach that board, so for the last area compare what is
+drawn, not only the strings. For the last pull request, with the helicopter's words:
+(1) **Places where a changed binding or a gamepad is still not shown,** because the text is made once with the
+keyboard's names: `HOME_WORDS` in `src/world/open/content/home-ground.js` (the carters' line on the board, and its
+uses in `home-digger.js` and `home-raid-rule.js`); the closing lines of a job's results (`endLines` in
+`src/arena/modes/world-job.js`); `townCaptionText` where it is called without the control names
+(`src/story/story-radio.js`, `src/world/jobs/town-jobs.js`); and `_storyCallout` in `src/game.js`.
+(2) A sentence that begins with a control's name begins with a small letter on a wheel or a gamepad ("the
+accelerator gives throttle.", "wheel button 5 blows the whistle."). Begin it with a capital.
+(3) The sentence for a control with no binding takes the task as its subject, and most tasks are orders: "Take the
+lever has no control on this device yet." Write it so that every task reads as English, for example "No control is
+set to take the lever on this device yet. Set one in Controls.", once, in the formatter, and bring the tests that
+pin the old sentence up to date.
+(4) A control name that is misspelt in the code gives an empty name ("Press  to read the board."). Add a check to
+`tools/test-prompt-names.mjs` that every `controlKey(set, action)` in `src/` names an action of that set, or gives
+its own key.
+(5) The flight controls on the results screen (`src/screen-results.js`) print an empty name for a row with no
+binding. Use the sentence of item 3 there.
+(6) `tools/scenarios/story-talk-look.mjs` puts stand-ins in place of the formatter, so its pictures do not show the
+new names. Let it use the real formatter.
+(7) Still fixed key names: 16 in 9 files (`tools/test-prompt-names.mjs` prints them). They belong to this card until
+the table is empty or each remaining row has a reason written beside it.
+(8) Not checked by hand at this merge: a gamepad, a wheel and a joystick on the story and world screens, a changed
+binding and an unplugged device. Claude owes those with `CTRL-RELEASE`'s hand play.
+
 **4 December 2026, 18:15 (Claude): Home Ground and the machines merged (pull request 185 at `fc0a489c7`); the next
 area is the story and world screens, then the helicopter's words last.** A keyboard player reads the same words on
 Home Ground and in the machine yard as before (the overhead line still reads "Move the outline with W, A, S and D.

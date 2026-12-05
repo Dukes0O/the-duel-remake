@@ -1,3 +1,4 @@
+import {promptControlOptions} from './controls-help.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {night1Carry} from './world/night-1-presentation.js';
 import {night1HearthReachable} from './world/jobs/night-1-rule.js';
@@ -643,7 +644,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       fuelArrow.querySelector('span').style.transform = `rotate(${fuelPointer.angle}deg)`;
       setText(fuelArrow.querySelector('b'), fuelPointer.text);
     }
-    const prompt = convoyPrompt(app.duel);
+    const prompt = convoyPrompt(app.duel, app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
     convoyBanner.hidden = !prompt;
     if (prompt) {
       const arrow = convoyBanner.querySelector('span');

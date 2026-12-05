@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {canRunTimber} from './home-offers.js';
 export {canRunTimber};
 // Food is reserved in the existing store until spent. A timber crate carries its tender until home.
@@ -204,7 +205,7 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
       const options = timberFoodChoices(home, next), food = options[next.packIndex % options.length];
       const room = next.cargo.length < TIMBER.maxCrates &&
         timberLoadKg(next) + homeLoadKg(home) + TIMBER.crateKg <= workVehicleDefinition('flatbed').maxLoadKg;
-      next.prompt = food && room ? `Tap F to pack ${food.count} ${food.name}. The truck has ${next.cargo.length} food ${next.cargo.length === 1 ? 'crate' : 'crates'}.`
+      next.prompt = food && room ? `Tap ${controlKey('play', 'interact')} to pack ${food.count} ${food.name}. The truck has ${next.cargo.length} food ${next.cargo.length === 1 ? 'crate' : 'crates'}.`
         : 'The food is packed. Follow the timber posts to the edge of the Scablands.';
       if (loadTap && stopped) next = packTimberFood(home, next);
     }
@@ -214,7 +215,7 @@ export function stepTimberRun(home, run, view, dt, {tap = false, loadTap = false
     return {home, run: next, events, lines};
   }
   if (next.stage === 'sawpit') {
-    next.prompt = next.cargo.some(row => row.kind === 'food') ? 'Park beside the saw bench, then press F beside Agnes to trade a food crate.' : TIMBER_WORDS.return;
+    next.prompt = next.cargo.some(row => row.kind === 'food') ? `Park beside the saw bench, then press ${controlKey('play', 'interact')} beside Agnes to trade a food crate.` : TIMBER_WORDS.return;
     if (view.onFoot && tap && !view.homeTalking) {
       const person = SAWPIT_PEOPLE.find(row => distance(where, {x: TIMBER.sawpit.x + row.x, z: TIMBER.sawpit.z + row.z}) < 3);
       if (person?.id === 'agnes' && distance(car, TIMBER.agnes) < 12) {
