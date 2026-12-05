@@ -18,6 +18,8 @@ import {cpuCrewAimPoint} from './crew-gear/cpu-crews.js';
 import {isConvoyRig} from './arena/modes/convoy-raid.js';
 import {convoyBlastDistance} from './arena/convoy.js';
 import {ambushFortTargets, damageAmbushFort} from './arena/modes/ambush-alley.js';
+import {livePeopleForHarm, peopleHarmSolidGrid, reportPeopleBlast,
+  reportPeopleBolt} from './world/jobs/people-harm-runtime.js';
 import {reportWorldJobThingHit, worldJobHitTargets} from './arena/modes/world-job.js';
 
 const T = COMBAT_TUNING;
@@ -272,6 +274,29 @@ function stepNight1Overflight(bolt, dt) {
   return false;
 }
 
+function tracePeopleShot(world, projectile, old, firstContact) {
+  if (!world?.peopleHarmOn || projectile.enemy || projectile.raid ||
+      (projectile.kind !== 'rpg' && projectile.kind !== 'crossbow')) return null;
+  let contact = null;
+  for (const person of livePeopleForHarm(world)) {
+    const center = {...person.position, y: person.position.y + person.height / 2};
+    const hit = sweptVehicleContact(projectile, old, center, center, person.radius, person.height / 2);
+    if (!hit || hit.fraction >= firstContact) continue;
+    firstContact = hit.fraction;
+    contact = {...hit, person};
+  }
+  const solids = peopleHarmSolidGrid(world)?.near(old.x, old.z, projectile.x, projectile.z, .08) ?? [];
+  for (const wall of solids) {
+    if (wall.kind === 'person' || wall.kind === 'vehicle') continue;
+    const hit = sweepObstacle(old, projectile, wall, 0, {halfWidth: .04, halfLength: .04, height: .08});
+    if (!hit || hit.t >= firstContact) continue;
+    firstContact = hit.t;
+    // Leave the detonation on the side the shot reached.
+    contact = {fraction: Math.max(0, hit.t - .05 / Math.hypot(projectile.x - old.x, projectile.z - old.z))};
+  }
+  return contact;
+}
+
 export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
   const state = duel.state;
   const combat = state.combat;
@@ -420,7 +445,12 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
         continue;
       }
     }
-    const contact = !!target || !!raiderTarget || !!fighterTarget || !!fortTarget;
+    const localShot = tracePeopleShot(state.arena?.worldJob, projectile, old, firstContact);
+    if (localShot) {
+      firstContact = localShot.fraction;
+      target = raiderTarget = fighterTarget = fortTarget = null;
+    }
+    const contact = !!localShot || !!target || !!raiderTarget || !!fighterTarget || !!fortTarget;
     const rpgLifetime = (Number.isInteger(projectile.targetIndex) || projectile.homeTower === true) &&
       Number.isFinite(projectile.lifetimeSeconds)
       ? clamp(projectile.lifetimeSeconds, T.foot.rpgLifetimeSeconds,
@@ -471,7 +501,7 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
       continue;
     }
 
-    if (raiderTarget || fighterTarget || fortTarget || target && isConvoyRig(duel, target)) {
+    if (localShot || raiderTarget || fighterTarget || fortTarget || target && isConvoyRig(duel, target)) {
       projectile.x = old.x + (projectile.x - old.x) * firstContact;
       projectile.y = old.y + (projectile.y - old.y) * firstContact;
       projectile.z = old.z + (projectile.z - old.z) * firstContact;
@@ -492,6 +522,11 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
         x: projectile.x, y: projectile.y, z: projectile.z}});
       combat.blastSound = T.bomb.soundCooldown;
     }
+    if (!projectile.enemy && !projectile.raid && (projectile.kind === 'bomb' || projectile.kind === 'rpg')) {
+      const at = {...projectile, y: Math.max(floor + T.projectileBurstFloorClearance, projectile.y)};
+      reportPeopleBlast(duel, at, projectile.kind === 'rpg' ? rpgSplashRadius : bombRadius, projectile.kind, localShot?.person);
+    }
+    if (projectile.kind === 'crossbow' && localShot?.person) reportPeopleBolt(duel, localShot.person);
     if (projectile.kind === 'bomb') {
       const thrower = projectile.enemy
         ? state.opponents[projectile.sourceIndex] || state.rival

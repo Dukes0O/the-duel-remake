@@ -22,7 +22,7 @@ export function createBrandAuntie() {
         const name = node.name.replace(/_/g, ' ');
         const index = FOLK.findIndex(person => name === person + ' root');
         if (index < 0) return;
-        villagers.push({node, index, home: node.position.clone()});
+        villagers.push({node, index, home: node.position.clone(), visible: node.visible});
         if (index === 0) source = node;
       });
       if (!source) throw new Error('The folk kit has no Auntie Solder figure.');
@@ -60,18 +60,20 @@ export function createBrandAuntie() {
     },
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
-      for (const {node, index, home} of villagers) {
+      for (const {node, index, home, visible} of villagers) {
         const pose = worldJob?.solidGrid?.walkPose?.('tin-town-folk-' + index);
         node.position.copy(home);
+        node.visible = visible && !worldJob?.peopleHarmTown;
         if (pose) {
           node.position.x += pose.position.x - pose.home.x;
           node.position.y += pose.position.y - pose.home.y;
           node.position.z += pose.position.z - pose.home.z;
         }
       }
-      group.visible = Boolean(model && step?.brand && step.auntie);
-      // Nights 1 and 2 place Auntie Solder themselves as a story person, so her standing copy is not drawn as well.
-      if (source) source.visible = !(group.visible || worldJob?.night1 || worldJob?.night2);
+      const storyAuntie = worldJob?.peopleHarmPlaced === 'auntie-solder';
+      group.visible = Boolean(model && step?.brand && step.auntie && !storyAuntie);
+      // Authored chapters place Auntie Solder as a story person and hide her standing copy.
+      if (source) source.visible = !(group.visible || storyAuntie || worldJob?.peopleHarmTown || worldJob?.night1 || worldJob?.night2);
       if (!group.visible) return;
       const at = step.auntie.position, bay = step.meeting.position;
       group.position.set(at.x, at.y, at.z);

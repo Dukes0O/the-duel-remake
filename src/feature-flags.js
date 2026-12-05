@@ -81,6 +81,7 @@ export const FEATURE_STATES = Object.freeze({
   // MISSION-BOARD-RULES: Tin Town notes and the shared Yard list; off for players.
   'mission-board': 'dev',
   'save-points': 'dev',
+  'people-harm': 'dev',
   // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run on the story wall once Everburn job 6 is won, and the Ash Men's feud. Needs story-everburn. Off for players since 14 November 2026, with the story.
   'scablands-runs': 'dev',
   // SCABLANDS-LAND, "Kyle on realism": the realism trial on the Scablands (light and air first, then photographed surfaces, then things at every size). Off in the game.
