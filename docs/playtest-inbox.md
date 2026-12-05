@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: HARM lane checks, Codex HARM-PEOPLE-RULE, 06:49
+None.
 
 ## Questions with no card
 
