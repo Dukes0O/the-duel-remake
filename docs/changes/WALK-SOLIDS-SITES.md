@@ -1,15 +1,15 @@
-# WALK-SOLIDS-SITES
+# WALK-SOLIDS-SITES · Round 2
 
-Checked source `00a1fe7d72e9f32a961e7dfcc975fb133729ccd2` with memory saves. All five card suites, all four guards and the build passed. Of 121 distinct suites, 120 passed. The remaining suite passed 68/69 checks on Linux and needs a Windows junction.
-One cutter fits seven camp placements, five outposts, three hulls, the lighthouse, both boat pads, the lockup and the dam complex. The cart and residents use their drawn poses.
-Seen failing first — the 0.34 m stage-4 door probe, two-sided latch and Kept panel closures, the sealed overlap and independent 5 cm wall, reverse roof reach, the 1 ms hammer bound and the cold Ratchet loader. The 0.12 m probe also runs at stages 2–4. The lifted eave is in `src/world/open/looks/home-ground-look.js`.
-Seen failing first — installed geometry at all four families, stale cuts from every family, camp speech and repairs through a sheet, ladder F through steel, all-state approach checks, moving actors and cart, and the missing home boat cut. The PR distinguishes branch failures from injected controls.
-Seen failing first — Bern’s bed, Pim’s platform, the protected watch positions, the three ship landing faults, both dam-crest walks and the bridge approach, the closed-gate control, Bo’s crossing and the animals’ response. The unchanged save-point test caught a missing camp shift on arrival at Radio Hill and passed with the daytime fallback.
-Changed assertions — the return proof includes every named room and roof. Elevated outpost residents stand on their measured triangles. Market camp speakers are approached from clear standing room with the original talk outcomes. Ship checks include both boat pads and retain the car baseline. Cold-load, Kept-panel and hammer bounds are enforced.
-Removed — separate walker envelopes for the four named families. Non-site jobs and landmarks still read authored hulls. The exact readers are in `docs/board/questions/WALK-SOLIDS-SITES.md`.
+Checked source `290a9e97be94f1cebfba03ccc680a87e31fd1032` includes integration `2e474b722`. 74/74 suites and the build (6.12 s) passed on that SHA, including the five card checks, four guards and real-input reach suite. The earlier story-fix revision passed 70/70 and built in 5.82 s.
+Seen failing first with fitted geometry — Dry Pump’s return missed the walking Marigold after the twelve-second repair. Radio Hill’s return line hit Bern inside the hut. The real-input suite now completes both original endings.
+The suite checks free standing room at every camp placement, routine stop and shift, repair and story uses, outpost residents, ship ladders, deck and shore speakers and both dam states. The occupied doorway and Kedge’s former post also failed first.
+Changed assertions — Dry Pump checks Marigold’s occupied position. Radio Hill checks the porch for on-foot decisions and keeps the hut for vehicle delivery. The world-job entry must decline cold Ratchet geometry. A zero-budget searcher moved 2.49 m before the merge fix. It now stays put. [Round-one assertions and seven Ratchet checks](https://github.com/Dukes0O/the-duel-remake/blob/343bbeb4d617b49135ad110ea0ba07daae45fbc3/docs/changes/WALK-SOLIDS-SITES.md).
+The raised hut eave is in `src/world/open/looks/home-ground-look.js`. The front beam rose from 2.05 to 2.25 m and the front roof edge from 2.03 to 2.23 m.
+Removed — the scenario’s clock-only meeting spot, the interior hut talk anchor, Kedge’s formation offset on deck and the path that continued after a refused Ratchet install. Claude assigned remaining walker tables to this card after Round 2. Automatic approval review blocked deletion of the answered question file.
 ## For Claude to review
 
-Check the gallery and three watch positions, Radio Hill lintel, shifted camp stands, Finch’s tiller, lighthouse handrail, bridge approach boards and buggy-line roof pitch. Review saved camp arrivals and the remaining whole-world criterion.
+Watch Marigold’s approach, Hetty in the doorway and Bern at the cot. Check Kedge, Wick and Fathom against the deck fittings. The PR lists the remaining walker tables for this same card after Round 2.
 ## For Claude to run
 
-With a memory save, walk Glasshouse and Radio Hill, Rail Halt and the Deck Town outpost, Marigold and the lighthouse, and both the dam gate and the rail bridge. Inspect the changed art in Blender and run the real Windows junction fixture.
+`open-dry-pump` (stand 1 m beside Marigold) and `open-radio-hill-voice` (stand 2 m outside the door), plus `open-find-camp`, `open-burned-camp`, `open-market-day`, `open-whose-tools`, `open-night-mail`, `open-the-beacon`, `open-lights-on-the-whites`, `ships-decks` and `town-outposts`.
+`look-glasshouse`, `look-bus-ring`, `look-radio-hill`, `look-deck-town`, `look-iron-line`, `look-night-1-lamp` and `open-home-ground`. For Ratchet/Nest run `look-wall-town`, `look-wall-town-people`, `look-wall-room-cutaway`, `look-rats-nest`, `open-burned-pen`, `open-burned-rescue` and `open-burned-scout`. After merge, walk two sites per family and inspect the art in Blender. The real Windows junction fixture remains a laptop check.
