@@ -71,4 +71,41 @@ export async function run(context) {
   })()`);
   if (Object.values(restarted).some(value => value !== true)) throw Error('Restart carried consequences: ' + JSON.stringify(restarted));
   await context.screenshot('03-last-save');
+
+  await context.evaluate(`(() => {
+    const {duel} = window.__qaApp, {state} = duel;
+    const person = state.arena.worldJob.storyPeople.find(actor => actor.id === 'auntie-solder');
+    if (!person) throw Error('Missing main character after restart.');
+    for (let i = 1; i <= 3; i++) {
+      duel.emit({personInjured: {personId: person.id, cause: 'blast', item: 'rpg', damage: 40,
+        at: i, position: person.position}});
+      duel.step(1 / 120);
+    }
+    return true;
+  })()`);
+  await context.waitFor("!!document.querySelector('.mission-failed')", 'the second failed outing', 30_000);
+  await context.evaluate(`(() => {
+    localStorage.setItem(${JSON.stringify(playersKey)}, '{');
+    document.querySelector('.mission-failed [data-action="world-job-retry"]').click();
+    return true;
+  })()`);
+  await context.waitFor("!!document.querySelector('.mission-failed [data-action=arena-yard]')",
+    'the yard action after a refused restart', 10_000);
+  const refused = await context.evaluate(`(() => {
+    const panel = document.querySelector('.mission-failed');
+    return {refusal: panel.querySelector('[role=status]').textContent,
+      actions: [...panel.querySelectorAll('button')].map(button => button.textContent.trim())};
+  })()`);
+  if (refused.refusal !== 'The last save is unavailable. Try again.' ||
+      refused.actions.join() !== 'Restart from the last save,Back to the yard') throw Error('Wrong refused-restart actions.');
+  await context.screenshot('04-refused-restart');
+  await context.evaluate(`document.querySelector('.mission-failed [data-action="arena-yard"]').click()`);
+  await context.waitFor("window.__qaApp.isYardHomeActive() && !document.querySelector('.mission-failed')",
+    'the yard after a refused restart', 30_000);
+  const yard = await context.evaluate(`(() => ({
+    yardSaveUntouched: localStorage.getItem(${JSON.stringify(playersKey)}) === '{',
+    ownerPreserved: window.__qaApp.player.id === ${JSON.stringify(fixture[playersKey].activePlayerId)}
+  }))()`);
+  if (!yard.yardSaveUntouched || !yard.ownerPreserved) throw Error('Returning to the yard changed the refused career.');
+  await context.screenshot('05-back-to-yard');
 }
