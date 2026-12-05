@@ -1,3 +1,4 @@
+import {checkLowHeadroom} from './walk-low-headroom-check.mjs';
 import {checkHomeFenceRing} from './home-fence-ring-check.mjs';
 import {checkHomeWalking} from './home-walk-checks.mjs';
 import assert from 'node:assert/strict';
@@ -372,4 +373,5 @@ for (let frame = 0; frame < 180 && camp.job.steps[camp.job.stepIndex].id === 'wa
 assert(steppedAside, 'the Night 2 villager stepped clear');
 assert.equal(camp.job.steps[camp.job.stepIndex].id, 'gate');
 
+await checkLowHeadroom();
 checkHomeFenceRing();

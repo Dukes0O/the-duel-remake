@@ -9,12 +9,31 @@ import {beginLedger} from '../src/story/ledger-save.js';
 import {worldForProfile} from '../src/world/open/open-world.js';
 import {settleOpenWorld} from '../src/world/open/open-save.js';
 import {groundPoint, newHome} from '../src/world/open/home-rule.js';
-import {createFighter} from '../src/onfoot.js';
+import {createFighter, FIGHTER_RULES, FIGHTER_STEP_SECONDS, stepFighter} from '../src/onfoot.js';
 import {sweepObstacle} from '../src/collision.js';
 import {homeFenceRing, laneRefusalStand, walkToHomeTarget} from './scenarios/home-fence-ring.mjs';
 
-// Verify the original direct walk really crosses both visible gate leaves.
-function checkGateCrossing(job, start, end) {
+// Repeat the rejected shortcut from the same built record, without moving the
+// scenario's fighter away from panel 7. Identify the cell on the contact step.
+function checkGateCrossing(duel, start, end) {
+  const job = duel.state.arena.worldJob;
+  const probe = {...duel.state.fighter};
+  let firstLeaf;
+  for (let frame = 0; frame < 40 / FIGHTER_STEP_SECONDS; frame++) {
+    probe.yaw = Math.atan2(end.x - probe.x, end.z - probe.z);
+    const before = {...probe};
+    stepFighter(duel.course, duel.state, probe, {forward: true});
+    if (firstLeaf || probe.contacts === before.contacts) continue;
+    const step = FIGHTER_RULES.walkMetersPerSecond * FIGHTER_STEP_SECONDS;
+    const aimed = {...before, x:before.x + step*Math.sin(before.yaw), z:before.z + step*Math.cos(before.yaw)};
+    firstLeaf = job.solidGrid.walking.near(before.x,before.z,aimed.x,aimed.z,FIGHTER_RULES.radius).find(s =>
+      s.walkState === 'gate-leaf/0' && sweepObstacle(before,aimed,s,0,
+        {halfWidth:FIGHTER_RULES.radius,halfLength:FIGHTER_RULES.radius,height:2}));
+  }
+  assert(firstLeaf, 'the original walk from panel 7 hits the west gate leaf');
+  assert(probe.x < (start.x+end.x)/2, 'the original walk stops on the west side of the lane');
+  console.log('Direct walk to panel 8 hit '+firstLeaf.id+' and stopped at '+[probe.x,probe.z].map(n=>n.toFixed(3)).join(', '));
+
   const look = createHomeGroundView();
   try {
     look.update(job, null, 0);
@@ -81,7 +100,7 @@ export function checkHomeFenceRing() {
     advance(3.3); app.keys.KeyB=false; advance(.05);
     assert.equal(record().pieces.length,1,'holding B cannot raise the refused panel');
     for(const [index,{stand,yaw,piece,via=[]}] of homeFenceRing.entries()) {
-      if (index === 8) checkGateCrossing(job,homeFenceRing[index-1].stand,stand);
+      if (index === 8) checkGateCrossing(app.duel,homeFenceRing[index-1].stand,stand);
       for(const waypoint of via) walk(waypoint,.12,'the route to panel '+index);
       walk(stand,.12,'panel '+index); feet.yaw=yaw; advance(.05);
       if(!part().outline) {hold('KeyR',.1); hold('KeyR',.1);}
