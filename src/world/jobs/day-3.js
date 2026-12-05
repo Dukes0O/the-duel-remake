@@ -1,5 +1,5 @@
 import {DAY_3_SCENES, DAY_3_WAYS, day3Bridge, day3Forge, day3FordEnd, day3Kiln, day3Ships} from '../../story/scenes/day-3.js';
-import {applyChoice, bankHearth, extraHeatTonight, ledgerPageData} from '../../story/ledger.js';
+import {applyChoice, extraHeatTonight, ledgerPageData} from '../../story/ledger.js';
 import {replaceLedgerNight, savedLedger} from '../../story/ledger-save.js';
 import {day3LedgerMemories} from '../../story/ledger-ui.js';
 import {replayTelling} from '../../story/ledger-replay.js';
@@ -165,7 +165,8 @@ function advanceDay3(worldJob, previous, next) {
     }
     if (upcoming.id === 'mesa-bore') worldJob.mesaGround = createMesaGround(chapter.opening.seed);
     if (upcoming.id === 'mesa-dusk') {
-      upcoming = {...upcoming, scene: mesaDusk(bankHearth(chapter.ledger).ledger.stocks.embers),
+      const dusk = finishDay3(chapter, chapter, {holds: worldJob.open?.holds});
+      upcoming = {...upcoming, scene: mesaDusk(dusk.ledger.stocks.embers),
         chapterStage: stage([person('auntie-solder', hearth(), .9, 2)], 'dusk', null, pose(hearth()))};
     }
     if (upcoming.id === 'kiln-count') {

@@ -782,12 +782,15 @@ export class App {
     const timberOuting = vehicle === 'timber';
     if (!this._canTakeOpenVehicle(vehicle, savedOpenRecord(profile)?.home)) return false;
     if (timberOuting) vehicle = 'flatbed';
-    const routineRoads = night2Banked(savedLedger(profile)) && this.gasRunAvailable(profile) ?
-      (emberBattleOpen(profile) ? ['long'] : GAS_RUN_ROADS) : [];
+    const ledger = savedLedger(profile), mesaEnabled = this._switches().enabled('story-day-3') === true;
+    const mesaTunnel = mesaEnabled && ledger?.marks.includes('tunnel-open');
+    const routineRoads = night2Banked(ledger) && this.gasRunAvailable(profile) ?
+      (emberBattleOpen(profile) && !mesaTunnel ? ['long'] : GAS_RUN_ROADS) : [];
     // HOME-GROUND-2: the one reading of the laptop's clock for the player's ground, as the outing opens.
     const homeClock = this._switches().enabled('home-ground') === true ? Date.now() / 1000 : undefined;
     const job = openRoamJob(profile, this.seed, {
       playerName: this.player.name, legacyHandRuns: emberRuns(profile), routineRoads, homeClock, vehicle, arrival,
+      mesaEnabled,
       ...(timberOuting ? {timberOuting: true} : {}),
     });
     if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun, restartOwner})) return false;

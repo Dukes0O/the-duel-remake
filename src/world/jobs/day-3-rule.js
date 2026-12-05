@@ -60,7 +60,7 @@ export function finishDay3(state, trip, {holds} = {}) {
   ];
   const made = applyChoice(state.ledger, {id: 'day-3/kiln', effects}).ledger;
   const open = outcome.wrecked ? {...state.world.open, car: {...state.world.open.car, armour: 0}} : state.world.open;
-  const world = bankStoryOpenWorld({...state.world, ledger: made, open}, {storyChoices: true, holds});
+  const world = bankStoryOpenWorld({...state.world, ledger: made, open}, {storyChoices: true, holds, mesaEnabled: true});
   return {...state, completed: true, world, ledger: world.ledger, outcome};
 }
 

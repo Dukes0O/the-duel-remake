@@ -12,6 +12,8 @@ import {day3Job, day3Page, settleDay3} from '../src/world/jobs/day-3.js';
 import {keepRoutine, routineFor} from '../src/world/open/routine-run-rule.js';
 import {takeHold} from '../src/world/open/holds.js';
 import {ledgerPageMarkup} from '../src/story/ledger-ui.js';
+import {EMBER_JOBS} from '../src/story/ember-save.js';
+import {mesaMouth, mesaStartedEffects, mesaTrouble} from '../src/world/jobs/day-3-mesa-rule.js';
 
 const night3 = () => newWorld({seed: 37, night: 3, embers: 2});
 const effect = (world, effects) => ({...world, ledger: applyChoice(world.ledger, {id: 'fixture/' + world.ledger.history.length, effects}).ledger});
@@ -318,4 +320,42 @@ test('a refused toll does not clear the bridge and the Story Wall describes Day 
   const markup = ledgerPageMarkup(day3Page(world.ledger), String);
   assert.equal(day3Page(world.ledger).memories.length, ids.length);
   for (const line of day3Page(world.ledger).memories) assert(markup.includes(line));
+});
+
+test('the Day 4 radio interrupts Bess and saves the solo delivery with the chosen rescue', () => {
+  const taught = Array.from({length: 80}, (_, seed) => {
+    const world = newWorld({seed, night: 3, embers: 2});
+    const known = effect(world, [{type: 'mark', id: 'dace-kept-watch'}, {type: 'mark', id: 'scout-escaped'}]);
+    const started = effect(known, mesaStartedEffects(known.ledger, {errorM: .2, stallsPer100M: 0, pace: .8}));
+    return {...started, ledger: {...started.ledger, night: 4}};
+  }).find(world => mesaTrouble(world.ledger));
+  assert(taught);
+  withDay3(() => taught, ({app, world, stepId, flags, tell, choose, tick, endRoad}) => {
+    flags.add('story-everburn');
+    flags.add('scablands-runs');
+    app.profile = {...app.profile, story: {...app.profile.story, ember: {read: true, jobs: EMBER_JOBS, feud: 1}}};
+    assert(app._saveProfile());
+    assert(app.gasRun('long'));
+    tick(12);
+    app.duel.state.stageTimeSec = 71;
+    tick();
+    assert.equal(stepId(), 'day-4/mesa-radio');
+    tell(1);
+    choose('Go to the tunnel now.');
+    assert.equal(stepId(), undefined);
+    const near = app.duel.course.nearest(mesaMouth.x, mesaMouth.z);
+    Object.assign(app.duel.state, {s: near.s, lateral: near.lateral, speedMph: 0});
+    tick();
+    assert.equal(world().mesaReached, true);
+    endRoad();
+    tick(8);
+    const ledger = savedLedger(app.profile);
+    assert(ledger.marks.includes('mesa-radio-answered'));
+    assert(ledger.marks.includes('mesa-rescue-on-the-road'));
+    const record = savedOpenRecord(app.profile).routines['gas-run'];
+    assert.equal(record.deliveredNight, 4);
+    assert.equal(record.handRuns, 1);
+    assert.equal(ledger.stocks.embers, 4);
+    assert.equal(ledger.stocks.gas, 12);
+  });
 });

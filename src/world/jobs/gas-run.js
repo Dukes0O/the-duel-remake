@@ -129,7 +129,7 @@ export const GAS_RUN_LINES = Object.freeze({start: START_LINE, raid: 'story.embe
 
 // The job definition of one run, from the road, the feud (1 to 4), the number of runs already arrived and the difficulty.
 // `furnaceDead` (the battle has been won): a Boneyard run carries `wreck`, where the scene draws the dead furnace.
-export function gasRunJob({road, feud = 2, runs = 0, difficulty = 'medium', furnaceDead = false, routineRun = null, mesaTunnel = false} = {}) {
+export function gasRunJob({road, feud = 2, runs = 0, difficulty = 'medium', furnaceDead = false, routineRun = null, mesaTunnel = false, mesaRadio = null} = {}) {
   if (!validRoad(road)) throw new RangeError(`There is no gas road called ${JSON.stringify(road)}.`);
   const normal = GAS_RUN_PATHS[road];
   const route = mesaTunnel ? mesaGasPath(GAS_RUN_PATHS.boneyard[0], GAS_RUN_PATHS.boneyard.at(-1)) : normal;
@@ -155,6 +155,7 @@ export function gasRunJob({road, feud = 2, runs = 0, difficulty = 'medium', furn
   return Object.freeze({id: `gas-run-${road}`, storyId: 'everburn', run: true, road, name: 'Gas Run', kind: 'escort',
     feud: clampFeud(feud), runs, difficulty, shares: GAS_RUN_SHARES[road],
     ...(mesaTunnel ? {groundTunnels: mesaTunnelSegments()} : {}),
+    ...(mesaRadio ? {mesaRadio} : {}),
     ...(routineRun ? {routineRun} : {}),
     // What the child-pace Easy rule gives: the raids' raiders, one fewer on Easy (never fewer than one).
     raids: Object.freeze(ambushes.map(item => Object.freeze({id: item.id, count: ambushRaiders(item, difficulty)}))),

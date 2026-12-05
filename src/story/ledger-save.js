@@ -95,15 +95,15 @@ export function bankOpenHearth(world, night, {storyChoices, featureFlags, holds 
   const current = chapterForNight(world.ledger, featureFlags, storyChoices);
   if (current && !current.finished) return null;
   if (!['dusk', 'dark'].includes(partOfDay(daySecondsOf(world)))) return null;
-  return bankStoryOpenWorld(world, {storyChoices, holds, view});
+  return bankStoryOpenWorld(world, {storyChoices, holds, view, mesaEnabled: featureFlags?.enabled('story-day-3') === true});
 }
 
-export function bankStoryOpenWorld(world, {storyChoices, holds = [], view} = {}) {
+export function bankStoryOpenWorld(world, {storyChoices, holds = [], view, mesaEnabled = false} = {}) {
   const delivered = runBankedRoutines(world, {held: isHeld(holds, 'routines')});
-  const {ledger} = bankHearth(settleMesaAtDusk(delivered.ledger));
+  const {ledger} = bankHearth(mesaEnabled ? settleMesaAtDusk(delivered.ledger) : delivered.ledger);
   const open = {...delivered.open, resting: [], day: {night: ledger.night, seconds: 0}};
   const dawn = {...delivered, ledger, open};
-  const worldAtDawn = mesaNeedsSecondOuting(ledger) ? reserveOuting(dawn) : dawn;
+  const worldAtDawn = mesaEnabled && mesaNeedsSecondOuting(ledger) ? reserveOuting(dawn) : dawn;
   return directBankedOpenWorld(worldAtDawn, {storyChoices, holds,
     view: {...view, partOfDay: 'dawn', outingAvailable: outingAvailable(worldAtDawn)}});
 }

@@ -865,6 +865,9 @@ the Ash Men may find the cut. Then, the next day, in the middle of whatever you 
 > spanner. There's no hurry. Well, there's some hurry.
 
 The three answers, and what each costs, are in section 8: go yourself, send friends, or tell him to cut his way out.
+If the apprentice is caught, Auntie Solder hears what happened:
+
+> **Auntie Solder (radio):** The Ash Men have our apprentice and Mabel. We'll have to go and get them.
 
 ### How the day closes, on every way that brought gas home
 

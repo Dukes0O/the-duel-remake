@@ -34,7 +34,10 @@ function placeAtApproach() {
   const height = duel.course.groundAt(nearest.s, nearest.lateral).y;
   const truck = world.actors.find(actor => actor.id === 'big-bess');
   if (start < 0 || !truck || !duel.course.groundTunnels) throw Error('Tunnel route, truck or ground is missing.');
-  Object.assign(truck, {position: {...at, y: height}, pathIndex: start + 1, reachedEnd: false, atDestination: false});
+  const truckPosition = {x: at.x + (mouth.x - at.x) * .76, z: at.z + (mouth.z - at.z) * .76};
+  const truckPlace = duel.course.nearest(truckPosition.x, truckPosition.z);
+  truckPosition.y = duel.course.groundAt(truckPlace.s, truckPlace.lateral).y;
+  Object.assign(truck, {position: truckPosition, pathIndex: start + 1, reachedEnd: false, atDestination: false});
   const state = duel.state;
   Object.assign(state, {s: nearest.s, lateral: nearest.lateral, prevS: nearest.s, prevLateral: nearest.lateral,
     headingError: ahead - duel.course.at(nearest.s).heading, speedMph: 0, groundHeight: height, _jumpY: height,
@@ -53,7 +56,9 @@ const atTunnel = script(() => {
   const car = course.worldAt(state.s, state.lateral);
   const y = state.groundHeight;
   if (!Number.isFinite(y) || !course.groundTunnels.tubeAt({...car, y}, y, .6)) return false;
-  return !!window.__render.scene.getObjectByName('Tunnel lining');
+  const {start, end} = course.groundTunnels.segments[0];
+  const measured = (car.x - start.x) * (end.x - start.x) + (car.z - start.z) * (end.z - start.z);
+  return measured >= 4800 && !!window.__render.scene.getObjectByName('Tunnel lining');
 });
 
 const pastTunnel = script(() => {
@@ -67,6 +72,7 @@ export async function run(context) {
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,story-day-3,scablands-runs,story-everburn&harness=story-day-3-mesa');
   await context.waitFor(story('ready'), 'memory-only Mesa chapter controls', 90000);
   await context.evaluate(script(prepare));
+  await context.evaluate("document.querySelector('details')?.removeAttribute('open')");
   await context.waitFor(story('control', 'story-day-3'), 'Day 3 at the yard', 90000);
   await context.evaluate(story('control', 'story-day-3', true));
   await advanceNight2Dialogue(context, 'forge', 'lines', 4);
@@ -105,4 +111,9 @@ export async function run(context) {
   await context.waitFor(pastTunnel, 'the car driving out through the open mouth', 90000);
   await key('keyUp');
   await context.screenshot('mesa-daylight');
+  await context.waitFor(script(() => {
+    const {duel} = window.__qaApp, world = duel.state.arena.worldJob;
+    const truck = world.actors.find(actor => actor.id === 'big-bess');
+    return truck?.pathIndex > world.job.steps[0].path.findIndex(row => row.id === 'mesa-exit');
+  }), 'Big Bess comes out of the same tunnel', 90000);
 }

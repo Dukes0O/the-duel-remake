@@ -7,10 +7,11 @@ const BORE_METRES = 120;
 const TRAIN_METRES = 40;
 const RADIUS = 3;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const heading = Math.PI * 33 / 48;
-const origin = {x: 2431, z: 59}; // The small mesa west and north of Girder Bridge.
+const heading = Math.PI * 21 / 32;
+const origin = {x: 2429, z: 42}; // The small mesa west and north of Girder Bridge.
 export const MESA_TUNNEL_ID = 'tunnel-under-mesa';
 export const MESA_RADIO_ID = 'day-4/mesa-radio';
+export const MESA_RESERVE_GAS_LOSS = 8;
 const point = metres => ({x: origin.x + Math.sin(heading) * metres, z: origin.z + Math.cos(heading) * metres});
 export const mesaMouth = Object.freeze({...origin, heading});
 export const mesaExit = Object.freeze(point(BORE_METRES));
@@ -20,8 +21,10 @@ const knows = (ledger, id) => ledger.marks.includes(id);
 const debtIds = ['walkers-great-favour', 'walkers-watch'];
 
 export function mesaFinisher(ledger) {
-  if (knows(ledger, 'dace-runner') || knows(ledger, 'dace-kept-watch') ||
-      ledger.obligations.some(debt => debt.person === 'dace' && debt.owedBy === 'dace')) return 'dace';
+  const keptWatch = knows(ledger, 'dace-kept-watch') ||
+    ledger.history.some(change => change.night === 2 && change.choiceId === 'watch');
+  if (!knows(ledger, 'dace-sent-away') && (knows(ledger, 'dace-runner') || keptWatch ||
+      ledger.obligations.some(debt => debt.person === 'dace' && debt.owedBy === 'dace'))) return 'dace';
   return ['Friendly', 'Sworn'].includes(ledger.words.walkers) ? 'hesp' : 'player';
 }
 
@@ -56,7 +59,7 @@ export function mesaTrouble(ledger) {
   const who = apprentice(ledger);
   if (!who || ledger.night !== 4 || !ledger.made.includes(MESA_TUNNEL_ID) || knows(ledger, 'mesa-radio-answered'))
     return null;
-  const chance = {Raiding: .55, Hunting: .7, 'War party': .8}[ledger.feud] ?? (scoutEscaped(ledger) ? .5 : 0);
+  const chance = {Raiding: .55, Hunting: .7, 'War party': .8}[ledger.feud] ?? (scoutEscaped(ledger) || knows(ledger, 'dace-sent-away') ? .5 : 0);
   return chance && namedThrow(ledger, 'night-4/ash-finds-mesa', chance) ? who : null;
 }
 

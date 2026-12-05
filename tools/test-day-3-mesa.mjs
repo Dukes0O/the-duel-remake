@@ -59,7 +59,8 @@ test('the three finishers, kiln bill and opening evening come from the ledger', 
   assert(!outingAvailable(closeSolo.world));
   assert(outingAvailable(close(dace).world));
   assert(!closeSolo.ledger.marks.includes('tunnel-open'));
-  assert(bankStoryOpenWorld(closeSolo.world, {storyChoices: true}).ledger.marks.includes('tunnel-open'));
+  assert(!bankStoryOpenWorld(closeSolo.world, {storyChoices: true}).ledger.marks.includes('tunnel-open'));
+  assert(bankStoryOpenWorld(closeSolo.world, {storyChoices: true, mesaEnabled: true}).ledger.marks.includes('tunnel-open'));
 });
 
 test('the cut is found repeatably, and each radio answer pays its own price', () => {

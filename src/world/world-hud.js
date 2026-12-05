@@ -214,6 +214,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
     found, stepState: job?.stepState, spray, render}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
+  if (worldJob?.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached && step?.kind === 'escort')
+    next.line = 'Go to the mesa. Moss will take Bess home.';
   const openMission = worldJob?.open?.parts.missions?.active;
   if (openMission?.mission.kind === 'escort') next.line = 'There are ' + openMission.state.tyres + ' ' +
     (openMission.mission.rule.load.what ?? 'items') + ' on the cart.';
