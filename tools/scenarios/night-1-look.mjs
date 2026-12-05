@@ -16,8 +16,8 @@ const call = (context, fn, ...args) => {
 // compared. `noise` is the same count between two drawings that both have it (moving flames and the like).
 // It counts the whole drawing, so a thing seen only in the rear-view mirror or lying under a HUD panel counts too:
 // aim the eye so that the thing is ahead and in the open.
-export function drawnPixels(name, uuid = null) {
-  const {renderer, scene} = window.__render;
+export function drawnPixels(name, uuid = null, mainOnly = false) {
+  const {renderer, scene, camera: chaseCamera} = window.__render;
   const node = uuid ? scene.getObjectByProperty('uuid', uuid) : scene.getObjectByName(name);
   if (!node) throw Error(name + ' is not in the scene');
   const gl = renderer.getContext(), width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
@@ -34,7 +34,7 @@ export function drawnPixels(name, uuid = null) {
   };
   const shown = grab(), again = grab(), original = renderer.render;
   renderer.render = function (current, camera) {
-    if (current !== scene) return original.call(this, current, camera);
+    if (current !== scene || (mainOnly && camera !== chaseCamera)) return original.call(this, current, camera);
     const was = node.visible;
     node.visible = false;
     try { return original.call(this, current, camera); } finally { node.visible = was; }
@@ -43,8 +43,8 @@ export function drawnPixels(name, uuid = null) {
   try { hidden = grab(); } finally { renderer.render = original; }
   return {visible: node.visible, count: differ(shown, hidden), noise: differ(shown, again), pixels: width * height};
 }
-function specimen(id, car, carried) {
-  const definition = night1Job(29), job = createJob(definition);
+function specimen(id, car, carried, seed = 29) {
+  const definition = night1Job(seed), job = createJob(definition);
   const world = {definition, job, night1: createNight1(definition), specimenCar: car ?? null};
   job.stepIndex = job.steps.findIndex(step => step.id === id);
   if (['dot', 'dot-oven', 'give-dot', 'promise-dot', 'pass-dot'].includes(id))
@@ -63,6 +63,92 @@ function specimen(id, car, carried) {
     world.storySpeaker = step.scene.lines?.[0]?.speaker;
   }
   return world;
+}
+
+// Set the East road and its riders up close to the camera, then brake through
+// the game's normal input and step. The CPU still warns and releases its bolt.
+function brakeForEastBolt(bridge, road) {
+  const app = window.__qaApp, duel = app.duel, state = duel.state, world = state.arena.worldJob;
+  const place = (actor, where, heading) => {
+    const {s, lateral} = duel.course.nearest(where.x, where.z);
+    const floor = duel.course.groundAt(s, lateral).y;
+    Object.assign(actor, {s, lateral, prevS: s, prevLateral: lateral, groundHeight: floor,
+      prevGroundHeight: floor, speedMph: 0, headingError: heading - duel.course.at(s).heading, airHeight: 0});
+  };
+  Object.assign(state, {onFoot: false, paused: false, status: 'racing', cpuDifficulty: 'easy', stageTimeSec: 12,
+    opponents: [], opponentCount: 0});
+  state.arena.participants = state.arena.participants.filter(actor => actor.id === 'player');
+  Object.assign(world, bridge);
+  delete world.riderFight;
+  state.combat.projectiles = [];
+  const step = world.job.steps[world.job.stepIndex];
+  const {tx, tz} = step.bridgeAsh;
+  world.night1.ledger.feud = 'Raiding';
+  place(state, step.path.at(-1).position, Math.atan2(tx, tz));
+  const dt = 1 / 60;
+  duel.setInput({throttle: 0, brake: 0, steer: 0});
+  duel.step(dt);
+  const [shooter, rammer] = state.opponents;
+  if (shooter?.roadRider?.weapon !== 'crossbow' || !rammer?.roadRider)
+    throw Error('The East road needs its native crossbow rider and rammer');
+  world.job = road.job;
+  const heading = -4.008, start = {x: 3639.5, z: -74.3}, hornKmh = 95;
+  const aheadX = Math.sin(heading), aheadZ = Math.cos(heading);
+  for (const car of state.opponents) car.roadRider.approach = false;
+  place(state, start, heading);
+  state.speedMph = hornKmh / 1.609344;
+  place(shooter, {x: start.x - aheadX * 6, z: start.z - aheadZ * 6}, heading);
+  shooter.speedMph = state.speedMph;
+  place(rammer, {x: start.x - aheadX * 120, z: start.z - aheadZ * 120}, heading);
+  rammer.weaponsDisabledUntil = state.stageTimeSec + 10;
+  state.combat.aiTimer = 0;
+  state.combat.aiTurn = 0;
+  const startedAt = state.stageTimeSec;
+  let warnedAt, releaseAt, fired, releaseKmh;
+  const unlisten = duel.onChange((_, event) => {
+    if (event.night1RiderWarning?.kind === 'crossbow' && releaseAt === undefined) {
+      warnedAt = state.stageTimeSec;
+      releaseAt = event.night1RiderWarning.releaseAt;
+    }
+    if (event.weaponFired === 'crossbow' && event.actor === shooter && !fired) {
+      fired = state.combat.projectiles.at(-1);
+      releaseKmh = Math.abs(state.speedMph) * 1.609344;
+    }
+  });
+  try {
+    for (let tick = 0; tick < 240; tick++) {
+      const now = state.stageTimeSec;
+      const lane = duel.course.worldAt(state.s, state.lateral);
+      const facing = lane.heading + (state.headingError || 0);
+      const bend = heading - facing;
+      const brake = releaseAt !== undefined && now >= warnedAt + 1 && now < releaseAt - 1e-9;
+      duel.setInput({throttle: !brake && state.speedMph * 1.609344 < hornKmh ? 1 : 0,
+        brake: Number(brake), steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
+      if (releaseAt !== undefined && releaseAt - now <= dt + 1e-9 && !fired && shooter.roadRider.attack) {
+        // Keep the specimen's muzzle lined up so the trajectory is the one that crosses the car.
+        const {aim} = shooter.roadRider.attack;
+        const dx = aim.x - lane.x, dz = aim.z - lane.z;
+        const line = Math.hypot(dx, dz) > 6 ? Math.atan2(dx, dz) : heading;
+        place(shooter, {x: lane.x - Math.sin(line) * 5.5, z: lane.z - Math.cos(line) * 5.5}, line);
+      }
+      duel.step(dt);
+      if (fired && state.stageTimeSec >= releaseAt + .25) break;
+    }
+  } finally {
+    unlisten();
+  }
+  if (!(fired?.night1Overflight && releaseKmh < hornKmh / 2 &&
+    Math.abs(releaseAt - warnedAt - 2) < .001 &&
+    !state.combat.projectiles.includes(fired)))
+    throw Error('The native bolt did not warn, overfly and land: ' +
+      JSON.stringify({startedAt, warnedAt, releaseAt, releaseKmh, flight: fired?.night1Overflight,
+        shooter: shooter.roadRider, checkpoint: world.checkpointRoad?.id}));
+  app.inspectionCamera = null;
+  app.cameraMode = 'chase';
+  app.onFrame?.(state);
+  for (let frame = 0; frame < 15; frame++) window.__render.renderFrame();
+  return {releaseKmh, delay: state.stageTimeSec - releaseAt,
+    line: document.querySelector('.world-hud-line span')?.textContent};
 }
 
 export async function run(context) {
@@ -378,6 +464,14 @@ export async function run(context) {
     if (after.plates !== before.plates || after.state !== before.state)
       throw Error('Showing and closing the Night 1 result changed the conversation or game state');
     snapshots.push({quality, name: 'result', fits, visiblePlates, restoredPlates: after.plates, stateUnchanged: true});
+
+    const brake = await call(context, brakeForEastBolt, specimen('cross-bridge', null, undefined, 3), specimen('east-home', null, undefined, 3));
+    const trail = await call(context, drawnPixels, 'Night 1 brake bolt trail', null, true);
+    if (!trail.visible || trail.count <= trail.noise + 10 ||
+        brake.line !== 'You braked in time and the bolt went over the car.')
+      throw Error(quality + ' chase camera did not show the braked bolt: ' + JSON.stringify({brake, trail}));
+    snapshots.push({quality, name: 'east-braked-bolt', ...brake, trail});
+    await context.screenshot(quality + '-east-braked-bolt');
   }
   await writeFile(join(context.outputDir, 'night-1-look.json'), JSON.stringify(snapshots, null, 2));
 }

@@ -17,6 +17,7 @@ import {Duel} from '../src/game.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob,
   worldJobHitTargets, worldJobPilotGoal, brandCombatView} from '../src/arena/modes/world-job.js';
 import {worldHudFrameModel, worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
+import {createCombatScene} from '../src/combat-scene.js';
 import {createBrandAshView} from '../src/world/brand-ash-view.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
@@ -1839,6 +1840,27 @@ for (const [kmh, brakeAtMeeting] of [[55, false], [84, false], [84, true], [95, 
   assert.equal(pair[1].roadRider.phase, 'withdrawing', 'a driver who makes a gap can outrun the other rider');
 }
 
+function sampleBrakeLine(duel, state, seconds, loss = null) {
+  const road = state.arena.worldJob.night1;
+  const {lumpLoss} = road, {stageTimeSec} = state;
+  try {
+    state.stageTimeSec += seconds;
+    if (loss) road.lumpLoss = {text: loss, until: road.roadClock + seconds + 1};
+    return worldHudFrameModel(duel, state, {}).line;
+  } finally {
+    state.stageTimeSec = stageTimeSec;
+    road.lumpLoss = lumpLoss;
+  }
+}
+
+function assertBrakeLineForTwoSeconds(duel, state, text) {
+  const loss = 'A rider knocked a lump out of the pot.';
+  assert.equal(sampleBrakeLine(duel, state, 0), text, 'the native miss reports how braking worked');
+  assert.equal(sampleBrakeLine(duel, state, 1.99), text, 'the brake feedback lasts two seconds');
+  assert.notEqual(sampleBrakeLine(duel, state, 2.01), text, 'the brake feedback expires after two seconds');
+  assert.equal(sampleBrakeLine(duel, state, .5, loss), loss, 'a lost lump takes priority over brake feedback');
+}
+
 function driveEastRam(response) {
   const late = response === 'late-brake';
   const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, late ? 1 : 29);
@@ -1894,6 +1916,10 @@ function driveEastRam(response) {
     if (releaseKmh === undefined && releaseAt !== undefined && state.stageTimeSec >= releaseAt) {
       releaseKmh = state.speedMph * 1.609344;
       armedAtRelease = night1RiderRamReady(duel, rammer);
+      if (late) assertBrakeLineForTwoSeconds(duel, state, 'You braked in time and the rider swung past.');
+      if (response === 'steer' || response === 'plain' || response === 'stationary')
+        assert.notEqual(sampleBrakeLine(duel, state, 0), 'You braked in time and the rider swung past.',
+          'a driver who did not brake earns no ram feedback');
     }
     if (worldJob.night1EastAttack?.kind === 'ram' && worldJob.night1EastAttack.at === state.stageTimeSec &&
       rammer.roadRider.attack?.releaseAt === releaseAt) {
@@ -2021,6 +2047,32 @@ function driveWarnedEastBolt(seed, hornKmh, brakeTick = Infinity) {
     }
   }
   listen();
+  if (fired?.night1Overflight && seed === 3) {
+    assertBrakeLineForTwoSeconds(duel, state, 'You braked in time and the bolt went over the car.');
+    const scene = createCombatScene();
+    try {
+      scene.update(duel);
+      const trail = scene.group.getObjectByName('Night 1 brake bolt trail');
+      assert(trail?.visible, 'the renderer draws the pale trail for the native bolt that has landed');
+      const flight = fired.night1Overflight, path = trail.geometry.parameters.path;
+      const muzzle = path.getPoint(0), apex = path.getPoint(.5), landing = path.getPoint(1);
+      assert.deepEqual(muzzle.toArray(), [flight.fromX, flight.fromY, flight.fromZ]);
+      assert(Math.abs(apex.y - ((flight.fromY + flight.y) / 2 + flight.lift / 4)) < 1e-9);
+      assert.deepEqual(landing.toArray(), [fired.x, fired.y, fired.z]);
+      const landedAt = state.stageTimeSec;
+      state.stageTimeSec = landedAt + 2;
+      try {
+        scene.update(duel);
+        assert.equal(trail.visible, false, 'the trail clears from the renderer');
+      } finally {
+        state.stageTimeSec = landedAt;
+      }
+    } finally {
+      scene.dispose();
+    }
+  }
+  if (brakeTick === Infinity) assert(!sampleBrakeLine(duel, state, 0).startsWith('You braked in time'),
+    'a bolt that hits the ordinary driver earns no brake feedback');
   return {seed, hornKmh, brakeTick, fired, releaseKmh, heat, height, aim};
 }
 
