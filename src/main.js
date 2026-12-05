@@ -1,3 +1,4 @@
+import {prepareRatchetWalking} from './world/ratchet-walking-loader.js';
 import {App} from './app.js';
 import {kelpCoastProvider} from './deep/zones/kelp-coast.js';
 import {mountScreenRouter} from './screen-router.js';
@@ -82,7 +83,7 @@ await (async()=>{
   throw error;
 });
 // Load the enabled story data before the synchronous game can start its first job.
-await Promise.all([prepareShipsSolids(), prepareScablandsStory()]);
+await Promise.all([prepareShipsSolids(), prepareScablandsStory(), prepareRatchetWalking()]);
 export const app = new App({deepProviders:[kelpCoastProvider]});
 const screens = mountScreenRouter(app, downloadCareer, {budgetStorage, backupStore});
 export const refreshRaceSetup = screens.refreshRaceSetup;

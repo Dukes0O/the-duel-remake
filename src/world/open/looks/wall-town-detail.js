@@ -66,6 +66,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
         .035 * Math.sin(px * 24 + seed) + .13 * Math.sin(px * 5 + seed) * drop);
     }
     g.computeVertexNormals(); g.translate(x, y, z);
+    g.userData.walkThrough = 'hanging washing cloth';
     add('cloth', tint(g, [0xd6d1ba, 0x777b75, 0x7d6858, 0xa3a99a][seed % 4]));
     beam('wood', [x - w / 2, y + h / 2, z], [x - w / 2, y + h / 2 - .11, z], .025);
     beam('wood', [x + w / 2, y + h / 2, z], [x + w / 2, y + h / 2 - .11, z], .025);
@@ -391,7 +392,9 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
         for (let dx = -w / 2 + .45; dx < w / 2; dx += .8)
           if (!obstructs(face, dx, .4)) panel('steel', x + dx, y + 1.25, z + side * (d / 2 + .13), .78, .22, 0, 0x7b8177);
       }
-      box('steel', x - w / 2 - .04, y + .55, z, .12, .18, d - .4);
+      const rearWindow = row.ways?.find(way => way.side === 'west' && way.kind === 'window');
+      // The steel strip below Nan's window ends level with its walking sill.
+      box('steel', x - w / 2 - .04, y + (rearWindow ? rearWindow.bottom - .12 : .55), z, .12, .18, d - .4);
     }
     if (row.style === 'lean-to' && !bus) {
       for (const side of [-1, 1]) beam('wood', [x - w / 2, y + .15, z + side * d / 2], [x + w / 2, y + h - .15, z + side * d / 2], .055);
@@ -430,6 +433,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
       const porch = new THREE.PlaneGeometry(w + .6, 2.4, 10, 2).rotateX(-Math.PI / 2 - .13).translate(x, y + 3.15, z - d / 2 - 1);
       add('tin', tint(porch, 0x7d867c));
       for (const dx of [-9.6, -3, 3, 9.6]) beam('wood', [x + dx, y, z - d / 2 - 2], [x + dx, y + 3, z - d / 2 - 2], .08);
+      setThing(row, 'whistler');
       // Whistler: steel turntable, fork, breech, ribbed air receiver and long horn.
       add('steel', new THREE.CylinderGeometry(1.25, 1.25, .22, 24).translate(x, y + h + .18, z));
       add('rust', new THREE.TorusGeometry(1.15, .07, 6, 24).rotateX(Math.PI / 2).translate(x, y + h + .31, z));
@@ -439,6 +443,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
       add('black', new THREE.CircleGeometry(.43, 16).translate(x, y + h + 1.2, z - 2.69));
       tube('rust', x + .9, y + h + .6, z + .8, .32, 1.1);
       for (let dy = .18; dy < 1; dy += .14) tube('steel', x + .9, y + h + dy, z + .8, .35, .035);
+      setThing(null);
     }
   }
 

@@ -1,0 +1,53 @@
+import {createSolidGrid} from './scablands-solids.js';
+import {stageOf} from './open/open-record.js';
+import {missingTownThings} from './open/wall-town-missing.js';
+import {RATCHET_WALK} from './ratchet-walk-outlines.js';
+
+let measured;
+function ratchetGrid() {
+  if (measured) return measured;
+  const rows = [];
+  for (const [walkState, packed] of Object.entries(RATCHET_WALK)) {
+    const crate = /^ratchet\/show-night-box\/firework-crate-(\d+)$/.exec(walkState);
+    const ownerId = crate ? 'ratchet/show-night-box/firework-stack-' + Math.floor((Number(crate[1]) - 1) / 4) : walkState;
+    for (let i=0;i<packed.length;i+=6) {
+      const [west,bottom,north,east,top,south] = packed.slice(i,i+6);
+      rows.push({id:'ratchet-walk/'+walkState+'/'+i, ownerId, walkState, kind:'walk-cell',
+        shape:'box', heading:0, x:(east+west)/2000, z:(south+north)/2000, halfX:(east-west)/2000, halfZ:(south-north)/2000,
+        minY:bottom/1000, y:bottom/1000, maxY:top/1000, height:(top-bottom)/1000, verticalClearance:true});
+    }
+  }
+  return measured = createSolidGrid(rows,null,2);
+}
+
+export function installRatchetWalking(grid, job, initialClosed) {
+  const cells = ratchetGrid();
+  const empty = {near:()=>[]}, replaced = ()=>false;
+  let priorKept, priorAsks, missing = new Set();
+  const walking = {contains(point) {
+    const site = job.wallTown?.clearing;
+    return !!site && Math.hypot(point.x - site.x, point.z - site.z) <= site.radius;
+  }, near(...args) {
+    const nearby = cells.near(...args);
+    if (!nearby.length) return nearby;
+    const world = job.open?.world ?? job.definition.open.world;
+    const visit = job.open?.parts?.people?.townVisit;
+    const {kept,asks} = world.open.wallTown ?? {};
+    if (kept !== priorKept || asks !== priorAsks) {
+      missing = missingTownThings(kept, asks);
+      priorKept = kept;
+      priorAsks = asks;
+    }
+    return nearby.filter(s => {
+      const id = s.walkState;
+      if (id === 'gate-latch') return visit?.chainClosed ?? initialClosed;
+      if (id === 'pen-chair') return !!visit?.notice?.bell?.inPen;
+      if (id === 'nest') return job.open?.parts?.sites?.marketSites !== false && stageOf(world,'rats-nest') === 'den';
+      if (id.endsWith('/panel')) return !kept?.openings?.[id.slice(0,-6)];
+      return !missing.has(id);
+    });
+  }};
+  grid.setOpenWalking('ratchet',walking,replaced);
+  // The car retains its gate, closed sheets and the original Nest hulls.
+  for (const id of ['ratchet/kept','ratchet/gate-chain','rats-nest']) grid.setOpenWalking(id,empty,replaced);
+}

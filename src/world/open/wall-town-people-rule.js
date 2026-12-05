@@ -1,4 +1,6 @@
+import {townClearLine} from './foot-reach.js';
 import {townGateChainRequest} from './wall-town-bell-rule.js';
+import {TOWN_MARKET_TRACK} from './content/wall-town-way-in.js';
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {townAskBandTime, townDunkOnDuty} from './wall-town-asks-rule.js';
 import {stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
@@ -134,9 +136,9 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
       scene: {lines: lines.map(words => ({speaker: 'chain', words})), choices: options, autoAdvance: !options.length}});
   };
   const gate = town.spots['guard-gate'];
-  const atGate = feet && near(feet, gate) <= 3 && Math.abs(feet.y - (gate.y ?? town.floor)) < 2;
+  const atGate = feet && near(feet, gate) <= 3 && townClearLine(view, feet, gate, 'chain', true) && Math.abs(feet.y - (gate.y ?? town.floor)) < 2;
   state.gateArrival = !!(atGate && isDay(part));
-  const atChain = atGate || part === 'dusk' && near(feet, local(town, -33, 35)) <= 3;
+  const atChain = atGate || part === 'dusk' && near(feet, local(town, -33, 35)) <= 3 && townClearLine(view, feet, local(town, -33, 35), 'chain', true);
   const storedBasket = world.open.wallTown?.trade?.basket;
   const cargo = storedBasket ?? previous.trade?.basket ?? {};
   const hasCargo = Object.entries(cargo).some(([id, n]) => id !== 'scrap' && n > 0);
@@ -172,7 +174,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   }
   if (state.escort && feet) {
     const gateExit = [local(town, -43, 32.3), local(town, -47, 32.3), local(town, -56, 29)];
-    const yard = [local(town, 32, -16), local(town, 14, -16), local(town, 14, 18), local(town, 12, 29)];
+    const yard = [local(town, 32, -16), ...TOWN_MARKET_TRACK.slice(2).reverse().map(([x, z]) => local(town, x, z))];
     const exit = state.escort.fromGate ? gateExit : [local(town, -39, 29), ...gateExit];
     const legInYard = !state.escort.fromGate && state.escort.leg < yard.length;
     const route = state.escort.fromGate ? exit : [...yard, ...exit];

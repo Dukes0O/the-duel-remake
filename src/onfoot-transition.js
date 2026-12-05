@@ -65,7 +65,8 @@ export function fighterCanReachCar(duel) {
   if (fighterDistanceToCar(duel) > T.reentryRangeMeters) return false;
   const {state, course} = duel;
   const world = state.arena?.worldJob;
-  return !(world?.night2 || world?.solidGrid?.inWalkingTown?.(state.fighter)) || canUseFrom(state.fighter, course.groundAt(state.s, state.lateral),
+  return !(world?.night2 || world?.solidGrid?.inWalkingTown?.(state.fighter)) || canUseFrom(state.fighter, {position:course.groundAt(state.s, state.lateral),
+    useSolidId:world.parkedHomeMachine ? 'home-parked-machine' : undefined},
     T.reentryRangeMeters, world.solidGrid.walking);
 }
 
@@ -118,7 +119,7 @@ function stepFighterInFixedTime(duel, dt) {
     // Climbing consumes one input press on a fixed tick, before movement.
     // Doing it after the frame's batch loses different movement at each FPS.
     const climb = state.input.interact && !transition.needsRelease && !fighter.knockedDown
-      ? wallTownClimb(wallTown, fighter, {keptDoors: true}) : null;
+      ? wallTownClimb(wallTown, fighter, {keptDoors: true, walkingGrid: state.arena.worldJob.solidGrid?.walking}) : null;
     if (climb) {
       const p = climb.position, pose = duel.course.nearest(p.x, p.z);
       Object.assign(fighter, p, {s: pose.s, lateral: pose.lateral, groundY: p.y, airHeight: 0, verticalSpeed: 0});

@@ -1,3 +1,4 @@
+import {townClearLine} from './foot-reach.js';
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {applyTownAsk, nearbyTownAsk, townAskWords} from './wall-town-asks-rule.js';
 import {armedTradeRefusal} from './town-armed-rule.js';
@@ -173,9 +174,10 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     !(next.lamps >= 3 && shop.id === 'outside') && !(next.lamps >= 2 && (view.daySeconds ?? 0) >= 780 && ['parts', 'dough'].includes(shop.id)) &&
     (!shop.friendly || friendly(world.ledger.words[shop.group])) && townPriceMultiplier(world.ledger.words[shop.group], next.lamps) !== null &&
     (visit.tag || visit.notice?.worn === 'jacket' || visit.notice?.worn === 'apron' || friendly(world.ledger.words['ratchet-market']));
-  const shopAt = shop => near(feet, point(town, shop.at)) <= 3 && Math.abs(feet.y - town.floor) < 2.5;
+  const speaksTo = person => townClearLine(view, feet, person.position ?? person.target, person.id, true);
+  const shopAt = shop => near(feet, point(town, shop.at)) <= 3 && townClearLine(view, feet, point(town, shop.at), shop.person, true) && Math.abs(feet.y - town.floor) < 2.5;
   const helpShop = (shop, person) => shop.person === person && townPeople.some(row => row.id === person &&
-    near(feet, row.position ?? row.target) <= 3);
+    near(feet, row.position ?? row.target) <= 3 && speaksTo(row));
   const equipped = id => id === 'tag' ? !!visit.tag?.owned : id === (state.dress ?? visit.notice?.worn);
   const stockAt = shop => townShopStock(shop, {...next, marketWord: ledger.words['ratchet-market']}, home, world.seed);
   const sellLimit = (shop, goods) => goods !== 'scrap' && Object.hasOwn(TOWN_GOODS, goods) &&
@@ -389,7 +391,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
           if (!['done', 'refused'].includes(t.asks.jinx)) askMenu('jinx');
         } else if (id === 'kite' && t.kite && t.asks.jinx === 'accepted') done('jinx');
         else if (id === 'belt' && basket.fanBelt > 0 && t.asks.jinx === 'accepted') { basket.fanBelt--; t.kite = true; done('jinx'); }
-      } else if (t && menu.kind === 'yard' && townCanUseYard(next) && near(feet, point(town, [163, -7])) < 3) {
+      } else if (t && menu.kind === 'yard' && townCanUseYard(next) && near(feet, point(town, [163, -7])) < 3 && townClearLine(view, feet, point(town, [163, -7]))) {
         if (id === 'yard') { requests.push({type: 'threadFootPosition', place: point(town, [163, feet.z > town.origin.z - 7 ? -8.5 : -5.5])}); cue('loft'); }
       } else if (t && menu.kind === 'basket') {
         if (id === 'throw' && basket.firecrackers > 0) {
@@ -416,7 +418,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
       say('magpie', 'The lamps are going up. You should go.', 'magpie/lamps/' + next.visits);
     state.lamps = next.lamps;
     if (tap && !visit.notice?.challenge && !visit.notice?.help) {
-      const people = townPeople.filter(person => person.task !== 'sleep' && near(feet, person.position ?? person.target) < 3);
+      const people = townPeople.filter(person => person.task !== 'sleep' && near(feet, person.position ?? person.target) < 3 && speaksTo(person));
       if (!visit.tag && !['jacket', 'apron'].includes(visit.notice?.worn)) {
         const seller = people.find(person => person.id.includes('stallholder'));
         if (seller) sayAsk(seller.id, 'stallholder');
@@ -444,7 +446,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
         if (line.id === 'ride') t.earlyRaid = true;
       }
     }
-    if (t.asks.jinx === 'accepted' && feet && near(feet, point(town, [54, 47])) < 6 && feet.y >= town.floor + 3.5 && !t.kite) { t.kite = true; cue('kite'); say('you', 'You have the kite. Bring it back.', 'kite/found'); }
+    if (t.asks.jinx === 'accepted' && feet && near(feet, point(town, [54, 47])) < 6 && feet.y >= town.floor + 3.5 && townClearLine(view, feet, point(town, [54, 47], 3.6), 'ratchet/armoury/jinx-kite') && !t.kite) { t.kite = true; cue('kite'); say('you', 'You have the kite. Bring it back.', 'kite/found'); }
     if (t.asks.jinx === 'done') {
       const guard = townPeople.find(p => (p.id === 'sump' || p.id.includes('guard')) && near(p.position ?? p.target, feet) < 12);
       if (guard && state.warned !== guard.id) { state.warned = guard.id; cue('whistle'); if (guard.id === 'sump') cue('whistle'); say('jinx', guard.id === 'sump' ? 'Two whistles.' : 'One whistle.', 'whistle/' + guard.id); }
@@ -459,10 +461,10 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
     else if (atHome) packMenu();
     else if (!atShop && openNewAsk()) { /* The named person owns this interaction. */ }
     else if (usable) {
-      const chain = near(feet, town.spots['guard-gate']) < 3;
-      const child = townPeople.find(p => p.id === 'jinx' && near(p.position ?? p.target, feet) < 3);
+      const chain = near(feet, town.spots['guard-gate']) < 3 && townClearLine(view, feet, town.spots['guard-gate'], 'chain', true);
+      const child = townPeople.find(p => p.id === 'jinx' && near(p.position ?? p.target, feet) < 3 && speaksTo(p));
       const shop = atShop;
-      if (townCanUseYard(next) && near(feet, point(town, [163, -7])) < 3)
+      if (townCanUseYard(next) && near(feet, point(town, [163, -7])) < 3 && townClearLine(view, feet, point(town, [163, -7])))
         talk('yard', 'ma-clutch', '', [{id: 'yard', words: "Use Ma Clutch's yard door."}, {id: 'leave', words: 'Leave.'}]);
       else if (chain && townAskReady('chain', next)) askMenu('chain');
       else if (child) {
@@ -472,7 +474,7 @@ export function stepWallTownTrade(previous = {}, visit, context, dt, record) {
           ...(t.kite && t.asks.jinx === 'accepted' ? [{id: 'kite', words: 'Give back the kite.'}] : []),
           {id: 'leave', words: 'Leave.'},
         ]);
-      } else if (t.asks.jinx === 'accepted' && basket.fanBelt > 0 && near(feet, point(town, [54, 39])) < 4)
+      } else if (t.asks.jinx === 'accepted' && basket.fanBelt > 0 && near(feet, point(town, [54, 39])) < 4 && townClearLine(view, feet, point(town, [54, 39])))
         talk('child', 'jinx', '', [{id: 'belt', words: 'Lift the kite down with the fan belt.'}, {id: 'leave', words: 'Leave.'}]);
       else if (shop) menuShop(shop);
       else if (context.dressSheltered || !townPeople.some(p => near(p.position ?? p.target, feet) < 3)) talk('basket', 'you', 'Your basket: ' + townBasketWords(basket) + '.', [

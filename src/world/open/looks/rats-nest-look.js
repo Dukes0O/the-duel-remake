@@ -598,7 +598,7 @@ function tyreSmoke(index, wind, night) {
 
 // ---- Drawing: the site --------------------------------------------------------------------------------------------------------
 /** The Rats' Nest as a `THREE.Group` in the site's metres. `heightAt(x, z)` gives the ground under each thing (the land less `ratsNestGround`). */
-export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlacement, inspectParts, underTheWall=false}={}){
+export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlacement, inspectParts, inspectWalkingPart, underTheWall=false}={}){
   if(!RATS_NEST_STAGES.includes(stage))throw new RangeError(`The Rats' Nest has no stage called ${JSON.stringify(stage)}.`);
   PALETTE??=makePalette();
   const L=RATS_NEST_LAYOUT,night=stage==='night',ground=heightAt??((x,z)=>-ratsNestGround(x,z));
@@ -665,7 +665,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     }
     if(!indices.length)return;
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);keep('earth',geometry);
+    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.userData.walkThrough='terrain supplies the cutting and road slopes';keep('earth',geometry);
   };
   // Round the rim: the straight sides and the four corners, a column about every 1.4 m.
   const rimPoints=[];
@@ -1286,9 +1286,12 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
   for(const [kind,list] of Object.entries(kit.lists)){
     if(!list.length)continue;
     if(kind==='sheet'||kind==='frame')wear.apply(materials[kind]);
+    for (const geometry of list) inspectWalkingPart?.(geometry, kind);
     const merged=mergeGeometries(list);for(const geometry of list)geometry.dispose();
     const mesh=new THREE.Mesh(merged,materials[kind]);mesh.name=`The Rats' Nest, ${materials[kind].name}`;
     mesh.castShadow=kind==='wreck'||kind==='sheet'||kind==='frame'||kind==='earth';mesh.receiveShadow=mesh.castShadow;
+    const pass = {glow:'flame and emitted light',marks:'marks on the ground',pools:'light on the ground'}[kind];
+    if(pass)mesh.userData.walkThrough=pass;
     if(kind==='marks')mesh.renderOrder=1;if(kind==='pools'||kind==='glass')mesh.renderOrder=2;
     group.add(mesh);
   }
@@ -1312,11 +1315,12 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     });
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
     geometry.setAttribute('aFoot',new THREE.Float32BufferAttribute(feet,3));geometry.setAttribute('aSeed',new THREE.Float32BufferAttribute(seeds,1));geometry.setIndex(indices);
-    const mesh=new THREE.Mesh(geometry,flameMaterial);mesh.name='The Rats\' Nest, tyre fires';mesh.frustumCulled=false;mesh.renderOrder=3;group.add(mesh);
+    const mesh=new THREE.Mesh(geometry,flameMaterial);mesh.name='The Rats\' Nest, tyre fires';mesh.userData.walkThrough='flame';mesh.frustumCulled=false;mesh.renderOrder=3;group.add(mesh);
   }
   // Black tyre smoke from each fire, tall enough to stand over the rim from far off, leaning with the wind.
   const columns=L.fires.map((fire,index)=>{
     const column = tyreSmoke(index, wind, night);
+    column.userData.walkThrough='smoke';
     column.name=`The Rats' Nest, smoke of tyre fire ${index+1}`;column.position.set(fire.x,ground(fire.x,fire.z)+1.5,fire.z);group.add(column);return column;
   });
   const lights=[];

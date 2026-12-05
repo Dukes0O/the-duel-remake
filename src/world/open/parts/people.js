@@ -346,7 +346,8 @@ export const peoplePart = {
         !context.events?.some(event => event.type === 'routineInteraction')) {
       const nearest = cast.filter(person => {
         const atHome = view.homeGround && world.open.home && outsideBy(person.position.x, person.position.z, world.open.home) <= TALK_RANGE;
-        if (!view.walkingGrid || (!atHome && !inTinTown(person.position))) return distanceToPerson(person, driver) <= TALK_RANGE;
+        const atRatchet = view.wallTown && vaneRows.some(row => row.id === person.id && row.townPerson);
+        if (!view.walkingGrid || (!atRatchet && !atHome && !inTinTown(person.position))) return distanceToPerson(person, driver) <= TALK_RANGE;
         const at = peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
         return canTalkFrom(driver, {position: at, useSolidId: person.id}, TALK_RANGE, view.walkingGrid);
       })

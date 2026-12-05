@@ -290,7 +290,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       walkPoses.set(home.id, {home, solid, position, goal, distance});
     },
     inWalkingTown(point) {
-      return !!townJob && townGrid.near(point.x, point.z, point.x, point.z, 14).length > 0;
+      return !!openWalking.get('ratchet')?.grid.contains?.(point) ||
+        !!townJob && townGrid.near(point.x, point.z, point.x, point.z, 14).length > 0;
     },
     setWalkingTown(job, measuredGrid, visible) {
       townJob = job;
