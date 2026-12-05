@@ -1,9 +1,6 @@
 import {night1Job, night1Page} from '../world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './night-1-save.js';
 import {createRadioChain} from '../lessons/radio-voice.js';
-import {rememberDeep} from '../deep/deep-discovery.js';
-import {raiseFind, raiseJoke, JOKE_FIND} from '../deep/deep-sirena.js';
-import {recordLogged, recordPearl, phoneLineFor} from '../deep/deep-log.js';
 import {heliOf} from '../heli/heli-save.js';
 import {koganeStep, storyOf, readKoganeLetter, markKoganeLesson, markKoganeAna, KOGANE_SKYLINE} from './story-save.js';
 import {koganeDuelStart, levelStart, KOGANE_DUEL_MARK, KOGANE_DUEL_COURSE} from './kogane-duel.js';
@@ -33,13 +30,14 @@ import {matchesSaveOwner, readPlayerRegistry, validPlayerRegistry} from '../prof
 import {loadPlayers, savePlayers, activePlayer, replacePlayerProfile, isCarUnlocked} from '../progression.js';
 import {isCourseUnlocked} from '../course-access.js';
 
-export function createStoryController(app) {
-  return new StoryController(app);
+export function createStoryController(app, deepStory) {
+  return new StoryController(app, deepStory);
 }
 
 class StoryController {
-  constructor(app) {
+  constructor(app, deepStory) {
     this.app = app;
+    this.deepStory = deepStory;
   }
 
   // ---- The Kogane Invitation (STORY-KOGANE-HOOKS; docs/story/kogane-invitation.md) --------------------------------
@@ -403,6 +401,7 @@ class StoryController {
 
   _settleDeepStory(event,state) {
     const app = this.app;
+    const {rememberDeep, raiseFind, raiseJoke, JOKE_FIND, recordLogged, recordPearl, phoneLineFor} = this.deepStory;
     const journey=state?.deepJourney;
     if(!app.runId||state!==app.duel.state||!journey?.committed||state.playerId!==app._runPlayerId||app._runPlayerId!==app.player?.id||
       !app._switches().enabled('the-deep'))return false;

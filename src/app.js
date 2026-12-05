@@ -20,7 +20,8 @@ import {seedStockLaps, settleTunedLap, ruleSetOf} from './lab/lab-tune.js'; // L
 import {usableTune} from './lab/tune-view.js'; // LAB-TUNE-VIEW
 import {deepDiscoverySnapshot,rememberDeep,rememberChart,normalizeDeep} from './deep/deep-discovery.js'; // DEEP-EXPLORER: chart save hook
 // DEEP-SIRENA-VIEW: the story's finds, logs and pearls are paid and saved here.
-import {DEEP_CREATURES} from './deep/deep-log.js';
+import {raiseFind, raiseJoke, JOKE_FIND} from './deep/deep-sirena.js';
+import {recordLogged,recordPearl,phoneLineFor,DEEP_CREATURES} from './deep/deep-log.js';
 import {createDeepAudio} from './deep/deep-audio.js';
 import {createHeliSession, courseSite} from './heli/heli-session.js';
 import {skiKeys, skiPadInput, SKI_CAMERA_VIEWS, skiDeepSnow} from './ski/ski-view.js'; // SKI-VIEW: the ski keys and cameras
@@ -125,6 +126,9 @@ const warlordHold = (profile, id) => {
   return Number.isSafeInteger(hold) ? Math.max(0, Math.min(100, hold)) : 0;
 };
 
+// App is The Deep's approved import boundary. The Story controller receives
+// these existing save and results operations through its host.
+const DEEP_STORY = {rememberDeep, raiseFind, raiseJoke, JOKE_FIND, recordLogged, recordPearl, phoneLineFor};
 const SIMULATION_STEP = 1 / 120;
 const footMouseActive = state => state.onFoot && !state.paused && ['racing', 'countdown', 'exploring'].includes(state.status);
 const footMouseLocked = () => !!globalThis.document?.pointerLockElement?.closest?.('#view3d canvas');
@@ -646,7 +650,7 @@ export class App {
     this._racePaintCar = car;
   }
 
-  get _story() { return this._storyController ??= createStoryController(this); }
+  get _story() { return this._storyController ??= createStoryController(this, DEEP_STORY); }
   get storyCaption() { return this._story.storyCaption; }
   set storyCaption(caption) { this._story.storyCaption = caption; }
   // Existing browser scenarios and tests read these properties on App.
