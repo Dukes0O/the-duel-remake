@@ -1,4 +1,5 @@
 import {stepCarriedFootFighter} from './foot-fight-rule.js';
+import {stepTownRaid} from './town-raid-rule.js';
 import {stepRiderJob} from './rider-rule.js';
 import {stepNight1Drive, stepNight1Lamp, stepNight1Hearth} from './night-1-rule.js';
 import {stepDay3Kiln, stepDay3Ride, stepDay3Road} from './day-3-rule.js';
@@ -31,7 +32,7 @@ import { stepLines, stepLineTriggers } from './step-lines.js';
 import { stepRoam } from '../open/roam-step.js';
 
 const runners = {'day-3-road': stepDay3Road, 'day-3-kiln': stepDay3Kiln, 'day-3-ride': stepDay3Ride, 'night-1-hearth': stepNight1Hearth, 'night-1-drive': stepNight1Drive, 'night-1-lamp': stepNight1Lamp, 'night-1-carried': stepCarriedFootFighter, 'night-2-carried': stepCarriedFootFighter,  'rider-fight': stepRiderJob, reach: stepReach, carry: stepCarry, chase: stepChase, escort: stepEscort,
-  onfoot: stepOnFoot, heist: stepHeist, rescue: stepRescue, defend: stepDefend, explore: stepExplore,
+  'town-raid': stepTownRaid, onfoot: stepOnFoot, heist: stepHeist, rescue: stepRescue, defend: stepDefend, explore: stepExplore,
   board: stepBoard, drivetrain: stepDrivetrain, runaway: stepRunaway, dig: stepDig, whistle: stepWhistle, haul: stepHaul, douse: stepDouse, talk: stepTalk, 'night-2-action': stepNight2Action,
   roam: stepRoam, dispatch:stepDispatch, heliceiling:stepHeliceiling,
   // TOWN-JOBS-2: the town's jobs that are not fights (docs/WASTELAND_TOWN.md section 11).

@@ -15,6 +15,10 @@
 //        hold:Mouse2:300                              on foot: one click first to capture the mouse, then the button held
 //                                                     (since LAMP-HANDS the capturing click does nothing else, and each pause lets the mouse go)
 //      Keys: the arrows, Space, Escape, Enter, Tab, ShiftLeft and the letters W A S D Q P C F E H M V G R X Z B N, the two brackets (BracketLeft, BracketRight) and the digits 1 to 4 (as ArrowUp, KeyW, Digit4 and so on).
+//   Raid QA: from the memory-only menu above, include story-choices and crew-gear in flags, then run:
+//        node tools/hand-drive.mjs raid watching
+//   Other named ledgers: hunting, dark, hunting-dark and witnesses. Use a dedicated Chrome port.
+//   Set HAND_DRIVE_AUDIO=1 before start to hear the game during a sound review.
 //   4. node tools/hand-drive.mjs stop       closes that Chrome and deletes its throwaway profile
 // Pictures are saved as .evidence/hand-drive/<name>.jpg under the folder the tool is run from, and are deleted after the review.
 // Two sessions driving at once: each gives its own Chrome a port of its own, HAND_DRIVE_PORT=9341 before every command (the
@@ -28,6 +32,7 @@
 import {spawn} from 'node:child_process';
 import {writeFile, readFile, rm, mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
+import {townRaidTrial} from '../src/world/jobs/town-raid.js';
 
 const here = join(process.cwd(), '.evidence', 'hand-drive'), PORT = Number(process.env.HAND_DRIVE_PORT) || 9333, profile = join(here, 'chrome-profile'), pidFile = join(here, 'chrome.pid');
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -68,18 +73,46 @@ async function connect() {
 }
 
 const [command, ...steps] = process.argv.slice(2);
-if (command === 'start' && /:5174/.test(steps[0] ?? '')) throw Error('Port 5174 is the live game. Use a private port.');
+if (command === 'start' && /:5174\b/.test(steps[0] ?? '')) throw Error('Port 5174 is the live game. Use a private port.');
 if (command === 'start' || command === 'do') await mkdir(here, {recursive: true});
 if (command === 'start') {
   await mkdir(profile, {recursive: true});
   const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', ['--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions', '--mute-audio',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions',
+    ...(process.env.HAND_DRIVE_AUDIO === '1' ? [] : ['--mute-audio']),
     `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--window-size=1296,810', steps[0]], {detached: true, stdio: 'ignore'});
   chrome.unref(); await writeFile(pidFile, String(chrome.pid)); await page(); console.log('chrome', chrome.pid);
 } else if (command === 'stop') {
   const pid = Number(await readFile(pidFile, 'utf8'));
   try { const browser = await connect(); await browser.send('Browser.close'); browser.close(); } catch { try { process.kill(pid); } catch { /* gone */ } }
   await sleep(1500); await rm(profile, {recursive: true, force: true}); await rm(pidFile, {force: true}); console.log('stopped', pid);
+} else if (command === 'raid') {
+  const job = townRaidTrial(steps[0] ?? 'watching');
+  const browser = await connect();
+  try {
+    await browser.evaluate(`(${(async job => {
+      if (location.port === '5174' || location.pathname !== '/tools/menu-check.html' ||
+          !window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Open the memory-only menu on a private port first.');
+      const app = window.__qaApp;
+      if (!app?.duel.featureFlags.enabled('story-choices')) throw Error('Enable story-choices on the QA page.');
+      if (!app.isYardHomeActive()) {
+        if (app.duel.state.status !== 'menu') app.returnToYard();
+        if (!app.isYardHomeActive()) {
+          app.profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
+          document.querySelector('#wasteland-visit').click();
+        }
+      }
+      for (let i = 0; i < 100 && !app.isYardHomeActive(); i++) await new Promise(done => setTimeout(done, 200));
+      document.querySelector('.qa-temporary-saves')?.removeAttribute('open');
+      app.cpuDifficulty = 'medium';
+      if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job}))
+        throw Error('The named raid did not start from the wasteland yard.');
+      app.setFootCamera('first-person');
+    }).toString()})(${JSON.stringify(job)})`);
+    console.log('raid', steps[0] ?? 'watching');
+  } finally {
+    browser.close();
+  }
 } else if (command === 'do') {
   const browser = await connect();
   const key = (type, code) => browser.send('Input.dispatchKeyEvent', {type, code, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Digit') ? code.slice(5) : code === 'Space' ? ' ' : code, windowsVirtualKeyCode: VK[code], nativeVirtualKeyCode: VK[code]});

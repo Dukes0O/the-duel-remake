@@ -25,6 +25,7 @@ import {repairLine} from './jobs/steps/repair.js';
 import {fenceLine} from './jobs/steps/fence.js';
 import {clearLine} from './jobs/steps/clear.js';
 import {holdLine} from './jobs/steps/hold.js';
+import {townRaidHud} from './jobs/town-raid.js';
 import {BRAND_RULE, BRAND_LINES} from './jobs/brand-rule.js';
 import {FOOT_FIGHT_RULE} from './jobs/foot-fight-rule.js';
 import {BELLOWS_RULE, bellowsSentence} from './jobs/bellows-rule.js';
@@ -208,14 +209,20 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const openMission = worldJob?.open?.parts.missions?.active;
   if (openMission?.mission.kind === 'escort') next.line = 'There are ' + openMission.state.tyres + ' ' +
     (openMission.mission.rule.load.what ?? 'items') + ' on the cart.';
-  if (step?.brand) {
+  const raid = step?.kind === 'town-raid' ? townRaidHud(step, job.stepState, player) : null;
+  if (raid) {
+    next.line = raid.line;
+    next.target = markerOf(raid.target, places);
+  } else if (step?.brand) {
     const brand = brandHudStep(step, job.stepState, player);
     next.line = brand.line;
     next.target = markerOf(brand.target, places);
   }
   const deadline = FOOT_FIGHT_RULE.lamp.deadline;
-  const dawn = step?.kind === 'night-1-lamp' && step.attacked
-    ? {value: Math.max(0, deadline - (job.stepState?.elapsed ?? 0)), max: deadline} : null;
+  const dawn = raid && job.stepState.phase === 'fight'
+    ? {value: Math.max(0, step.seconds - job.stepState.elapsed), max: step.seconds}
+    : step?.kind === 'night-1-lamp' && step.attacked
+      ? {value: Math.max(0, deadline - (job.stepState?.elapsed ?? 0)), max: deadline} : null;
   // Run Him Down starts inside Tin Town's fence with the thief beyond it: until the car is through the gate the arrow
   // leads to the gate (it pointed at the thief through the fence, and Claude's car met a gate post; 17 November 2026).
   if (step?.bellows && step.townGate && !onFoot && finitePoint(player) && !job.stepState?.thiefStopped) {
@@ -385,12 +392,12 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
       fightLine || worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt ||
       renderControlText(next.line, controlOptions, onFoot), kind: next.kind, target, bearing,
-    dawn, dawnLine: dawn && dawn.value <= 30 ? 'Dawn is close.' : '',
+    raidCount: raid?.count, dawn, dawnLine: dawn && dawn.value <= 30 ? 'Dawn is close.' : '',
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
       potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
-      night1Bank || renderControlText(worldJob?.open?.parts.missionBoard?.prompt, controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
+      night1Bank || renderControlText(raid?.prompt, controlOptions, onFoot) || renderControlText(worldJob?.open?.parts.missionBoard?.prompt, controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
       (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
         (onFoot ? entry && `HOLD ${entry} TO RETURN TO YOUR CAR` : exit && `HOLD ${exit} TO GET OUT`) : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
@@ -867,8 +874,9 @@ export function createWorldHud({host, app = null, picture = null}) {
       const top = kiln?.kind === 'day-3-kiln'
         ? `Embers baked: ${chapterJob.stepState.baked ?? 0} of ${kiln.embers}` : model.line;
       topLine.textContent = top;
-      if (dawnLine.textContent !== model.dawnLine) dawnLine.textContent = model.dawnLine;
-      dawnLine.hidden = !model.dawnLine;
+      const dawnText = [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');
+      if (dawnLine.textContent !== dawnText) dawnLine.textContent = dawnText;
+      dawnLine.hidden = !dawnText;
       line.hidden = !top;
       const nextPocket = model.pocket.map(row => row.id).join('|');
       pocket.hidden = !nextPocket;
