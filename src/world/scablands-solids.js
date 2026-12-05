@@ -218,23 +218,21 @@ export function siteSolidRows(id, at, stage) {
 
 // The kit is fixed on the Ridge. Share its measured grid across outings that have walking enabled.
 let ridgeSkin;
-function ridgeWalkingGrid(baseGrid) {
+function ridgeWalkingGrid() {
+  if (ridgeSkin) return ridgeSkin;
   const at = LAND.place('ridge');
-  if (!baseGrid.near(at.x,at.z,at.x,at.z,12).some(solid => solid.id === 'ridge-kit-1')) return null;
   const packed = siteWalkData.ridge?.ridge;
   if (!packed) throw Error('Await prepareSitesWalking(flags) before starting Ridge walking.');
-  if (!ridgeSkin) {
-    const cells = placeWalkCells(packed, {...at, y:scablandsSurfaceHeightAt(at.x,at.z)}, 'ridge');
-    const grid = createSolidGrid(cells,null,2);
-    const west = Math.min(...cells.map(s => s.x-s.halfX)), east = Math.max(...cells.map(s => s.x+s.halfX));
-    const north = Math.min(...cells.map(s => s.z-s.halfZ)), south = Math.max(...cells.map(s => s.z+s.halfZ));
-    // Sight lines can cross the whole land. Only visit the part that overlaps the kit.
-    ridgeSkin = {near(ax,az,bx,bz,pad=6) {
-      const left = Math.max(west, Math.min(ax,bx)-pad), right = Math.min(east, Math.max(ax,bx)+pad);
-      const front = Math.max(north, Math.min(az,bz)-pad), back = Math.min(south, Math.max(az,bz)+pad);
-      return left <= right && front <= back ? grid.near(left,front,right,back,0) : [];
-    }};
-  }
+  const cells = placeWalkCells(packed, {...at, y:scablandsSurfaceHeightAt(at.x,at.z)}, 'ridge');
+  const grid = createSolidGrid(cells,null,2);
+  const west = Math.min(...cells.map(s => s.x-s.halfX)), east = Math.max(...cells.map(s => s.x+s.halfX));
+  const north = Math.min(...cells.map(s => s.z-s.halfZ)), south = Math.max(...cells.map(s => s.z+s.halfZ));
+  // Sight lines can cross the whole land. Only visit the part that overlaps the kit.
+  ridgeSkin = {near(ax,az,bx,bz,pad=6) {
+    const left = Math.max(west, Math.min(ax,bx)-pad), right = Math.min(east, Math.max(ax,bx)+pad);
+    const front = Math.max(north, Math.min(az,bz)-pad), back = Math.min(south, Math.max(az,bz)+pad);
+    return left <= right && front <= back ? grid.near(left,front,right,back,0) : [];
+  }};
   return ridgeSkin;
 }
 
@@ -344,7 +342,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
-      if (!this.walking) ridgeGrid = ridgeWalkingGrid(baseGrid);
+      if (!this.walking) ridgeGrid = ridgeWalkingGrid();
       this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
         let top = null;
         for (const grid of walkingFloors.values()) {

@@ -1,6 +1,7 @@
 import {checkCampApproaches,clearWalk} from './site-path-checks.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createJobSolidGrid,createSolidGrid} from '../src/world/scablands-solids.js';
 import {createFighter,stepFighter} from '../src/onfoot.js';
 import {stepMover,FOOT_GRADE} from '../src/world/scablands-movers.js';
 import {Duel} from '../src/game.js';
@@ -51,6 +52,10 @@ test('Ridge walkers meet the kit and can cross its gaps in both directions', () 
   const bounds = [ridge.x-12,ridge.z-12,ridge.x+12,ridge.z+12,0];
   const old = solid => solid.id.startsWith('ridge-kit-');
   assert.equal(grid.near(...bounds).filter(old).length,3,'cars retain all three original boxes');
+  const withoutCarRows = createJobSolidGrid(createSolidGrid([]));
+  withoutCarRows.enableWalking();
+  assert.ok(withoutCarRows.walking.near(...bounds).some(solid => solid.ownerId === 'ridge'),
+    'the drawn kit is solid even if its old car table is absent');
   const stop = savedRoamPoint({savePointId:'ridge'}, {enabled:id=>['save-points','story-choices'].includes(id)});
   const road = {...stop.footStart, y:scablandsSurfaceHeightAt(stop.footStart.x,stop.footStart.z)};
   const route = [road,point(8.8,4),point(8.8,-4),point(1.4,-4)];
