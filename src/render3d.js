@@ -1396,8 +1396,9 @@ export function attachRenderer(host, app) {
       else if(!worldJob?.forgeFire)world.userData.emberPotAt=null;
     }
     world.userData.updatePitCrew?.(st);
-    lighting.updateVehicles({course,position:pp,player,police,distance,tall,now:ambientNow,high:app.ambientOcclusionEnabled!==false,menu});
-    lighting.updateCar(player, !!braking && !menu);
+    const darkHeadlamps = !menu && st.arena?.worldJob?.open?.parts.missions?.active?.mission.rule?.lamps === false;
+    lighting.updateVehicles({course,position:pp,player,police,distance,tall,now:ambientNow,high:app.ambientOcclusionEnabled!==false,menu,darkHeadlamps});
+    lighting.updateCar(player, !!braking && !menu, darkHeadlamps);
     if (!convoy) lighting.updateCar(rival, !!st.rival?.braking);
     for (let index = 0; index < extraOpponents.length; index++) {
       const entry = extraOpponents[index];

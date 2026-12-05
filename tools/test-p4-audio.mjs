@@ -43,6 +43,11 @@ const EMBER_CUES = new Set(['world.lamp.lighting', 'world.ember.spark', 'world.e
   // Five Cold Nights adds three composed conversation cues to the same Wasteland bank.
   'story.talk.line', 'story.thought', 'story.talk.choose',
   'world.gas.flash', 'world.bess.plug', 'world.bess.leak', 'world.bridge.ash', 'world.salt.horn', 'world.brand.catch', 'world.brand.out', 'world.ash.throw', 'world.town.wake', 'world.thief.ash', 'world.bellows.load']);
+for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
+  ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
+  EMBER_CUES.add(id);
+  assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'});
+}
 // SCABLANDS-LAND round 4, slice 2a: one cue for each ground of the Scablands, new cues left out of the old pin as the ember's three were.
 const GROUND_CUES = new Set(['road', 'flats', 'salt-pan', 'river-bed', 'river-soft', 'sand', 'wreck-fields', 'burn'].map(id => 'world.ground.' + id));
 // SCABLANDS-LAND realism step 3: a fence post knocked down by a car. One new cue, left out of the old pin as the ember's three were.

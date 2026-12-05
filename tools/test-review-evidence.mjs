@@ -68,7 +68,7 @@ test('Blender path plans keep all four raw capture families in dated evidence wi
   delete env.DUEL_EVIDENCE_DIR;
   try {
     for (const [script, family, round] of [['test-fighter.py', 'test-fighter', 1],
-      ['crew-fighters.py', 'crew', 3], ['first-person-gear.py', 'first-person', 3],
+      ['people-crew.py', 'crew', 3], ['first-person-gear.py', 'first-person', 3],
       ['rustwall.py', 'rustwall', 3]]) {
       const run = spawnSync('python', [join(root, 'tools', 'blender', script), '--', '--root', fixtureRoot,
         ...(script === 'test-fighter.py' ? [] : ['--round', String(round)]), '--paths-only'],
@@ -93,7 +93,7 @@ test('browser, Blender and fidelity rounds plan the same raw evidence directory'
   const plainEnv = { ...process.env, DUEL_EVIDENCE_NOW: evidenceClockText(now) };
   delete plainEnv.DUEL_EVIDENCE_DIR;
   const families = [
-    { scenario: 'crew-fighters', family: 'crew', key: 'GFX_CREW_ROUND', mode: '--crew-round', script: 'crew-fighters.py' },
+    { scenario: 'crew-fighters', family: 'crew', key: 'GFX_CREW_ROUND', mode: '--crew-round', script: 'people-crew.py' },
     { scenario: 'first-person-gear', family: 'first-person', key: 'GFX_FIRST_PERSON_ROUND',
       mode: '--first-person-round', script: 'first-person-gear.py' },
     { scenario: 'rustwall', family: 'rustwall', key: 'EGG_RUSTWALL_ROUND', mode: '--rustwall-round', script: 'rustwall.py' },
@@ -177,7 +177,7 @@ test('Blender, browser and round planner name one folder across midnight with an
   const plainEnv = { ...process.env };
   delete plainEnv.DUEL_EVIDENCE_DIR;
   for (const key of ['GFX_CREW_ROUND', 'GFX_FIRST_PERSON_ROUND', 'EGG_RUSTWALL_ROUND']) delete plainEnv[key];
-  const scripts = [['test-fighter.py', 'test-fighter', 'rigged-fighter'], ['crew-fighters.py', 'crew', 'crew-fighters'],
+  const scripts = [['test-fighter.py', 'test-fighter', 'rigged-fighter'], ['people-crew.py', 'crew', 'crew-fighters'],
     ['first-person-gear.py', 'first-person', 'first-person-gear'], ['rustwall.py', 'rustwall', 'rustwall']];
   const older = ['2026-11-18', '2026-11-19'].flatMap(day => scripts.map(([, family]) => join('.evidence', day, family, 'round-1')));
   try {
@@ -206,7 +206,7 @@ test('Blender, browser and round planner name one folder across midnight with an
     }
     const days = readdirSync(join(fixtureRoot, '.evidence')).sort();
     check(JSON.stringify(days) === JSON.stringify(['2026-11-18', '2026-11-19']), `--paths-only must create no day folder: ${days}`);
-    const refused = spawnSync('python', [join(root, 'tools', 'blender', 'crew-fighters.py'), '--', '--root', fixtureRoot,
+    const refused = spawnSync('python', [join(root, 'tools', 'blender', 'people-crew.py'), '--', '--root', fixtureRoot,
       '--paths-only'], { cwd: root, env: { ...plainEnv, DUEL_EVIDENCE_NOW: 'not a date' }, encoding: 'utf8', windowsHide: true,
       timeout: 10_000 });
     check(refused.status !== 0 && /DUEL_EVIDENCE_NOW/.test(refused.stderr), 'Blender refuses a clock it cannot read, as Node does');

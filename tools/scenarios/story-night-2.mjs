@@ -156,7 +156,10 @@ export const pageFunctions = {
     const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
     for (let i = 0; i < 48 && world.job.steps[world.job.stepIndex]?.id === 'chase'; i++) app.advance(5, .1);
   },
-  fightLoan: () => window.__qaApp.duel.state.arena.worldJob.activeLoan === 'cinders-hand-flamer',
+  washLoanStowed: () => {
+    const {state} = window.__qaApp.duel, {worldJob} = state.arena;
+    return !state.onFoot && worldJob.activeLoan === null && state.crewId === worldJob.originalCrewId;
+  },
   handFlamerDrawn: () => {
     const gear = window.__render.scene.getObjectByName('First-person hands and gear');
     return gear?.visible && gear.userData.assetStatus === 'ready' && gear.userData.presentation.weapon === 'hand-flamer' &&
@@ -482,6 +485,6 @@ export async function run(context) {
   await evaluate('carAt', sites.washApproach.position);
   await wait('step', 'wash-fight');
   await wait('washBattle');
-  await wait('fightLoan');
+  await wait('washLoanStowed');
   await context.screenshot('night-2-wash-fight');
 }

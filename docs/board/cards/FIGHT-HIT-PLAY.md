@@ -2,6 +2,15 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Added 07:52, 5 December 2026 (`FIGHT-WALL`). Also to play by hand:** Runaway's stand at the west gap on Medium
+(the searchers' wind-up, two brand hits or one flamer burst to drive a man out, the knockout and Runaway taken),
+and Night 2's Wash with the flamer lent on stepping out of the car.
+
+**Added 01:59, 5 December 2026 (`PEOPLE-REBUILD-CREW`). Also owed by Claude, before the next release:** the nine
+rebuilt crew together on Performance at the busiest fight view, with the graphics card free (a frame check by
+rule 8); and Clinker, Dot and Auntie in the game in the four sun and shade views, since photographed bodies now
+take less light.
+
 **Added 23:32, 4 December 2026 (`FIGHT-NIGHT-2-LOOK`). Also to play by hand:** Night 2's scout at the pump with
 the brand and with the hand flamer, listening to the thump and the ash on the laptop's speakers; the pursuer in the
 chase; a crew at the Wash.

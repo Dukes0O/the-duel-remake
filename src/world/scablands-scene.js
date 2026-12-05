@@ -1,4 +1,5 @@
 import {CAST_BODIES} from './cast.js';
+import {shadePhotographedBody} from '../photographed-body.js';
 import {createNight1Look} from './night-1-look.js';
 import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
@@ -51,7 +52,7 @@ import {lightsWeather} from './open/content/lights-on-the-whites-places.js';
 import {saltLeanToShape} from './salt-lean-to-look.js';
 import {BARRICADE_LENGTH} from './jobs/barricade.js';
 import {createEverburnProps} from './everburn-props.js';
-import {createBraziers,brazierSpotsFor,createCinderFigure} from './ember-pot.js';
+import {createBraziers,brazierSpotsFor} from './ember-pot.js';
 import {createGasLoadView} from './gas-load-view.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scablandsSolids,SCABLANDS_SOLIDS} from './scablands-solids.js';
@@ -735,7 +736,10 @@ export function createScablandsScene(course,options={}){
     lean.name = 'Lean-to, windbreak and horn'; lean.castShadow = true; lean.receiveShadow = true;
     saltShelter.add(lean);
   }
-  const cinder=createCinderFigure();group.add(cinder);
+  const cinder = new THREE.Group();
+  cinder.name = 'Cinder at the yard gate';
+  cinder.visible = false;
+  group.add(cinder);
   const gasLoadView=createGasLoadView();group.add(gasLoadView.group);
   const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
   const storyPeople = createStoryPeopleView(loadAsset);
@@ -773,7 +777,7 @@ export function createScablandsScene(course,options={}){
       const feet=new THREE.Box3().setFromObject(visibleModel).min.y;
       model.position.y-=feet;
       model.name='Cinder crew model';
-      for(const child of [...cinder.children])child.visible=false;
+      shadePhotographedBody(model, true);
       cinder.add(model);
     }).catch(error=>{cinder.userData.loadError=String(error?.message||error);});
   }
@@ -837,7 +841,7 @@ export function createScablandsScene(course,options={}){
           for(const node of slabs)node.removeFromParent();
         }
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
-        if(key==='folk')brandAuntie.install(model, auntie.scene);
+        if(key==='folk')brandAuntie.install(model, auntie.scene, town => tintArt(town,place.id));
         if(key==='mall'){
           removeSandDrifts(model);
           if(featureFlags.enabled('story-choices'))model.position.y-=MALL_FOUNDATION_DEPTH;

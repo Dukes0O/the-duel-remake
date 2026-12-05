@@ -1,3 +1,4 @@
+import {shadePhotographedBody} from './photographed-body.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
@@ -103,6 +104,7 @@ export function createRiggedFighterFigures({
       if (disposed) { disposeFigureAsset(loaded); return; }
       try {
         validateAsset(loaded);
+        shadePhotographedBody(loaded.scene, true);
         // Prepare bounded pools when each asset resolves, never during frames.
         for (let index = 0; index < MAX_FIGHTER_FIGURES; index++)
           record.figures.push(makeFigure(id, index, loaded));

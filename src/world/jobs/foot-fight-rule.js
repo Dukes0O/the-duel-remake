@@ -8,6 +8,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
     'night-2-scout': Object.freeze({pace: 2.4, health: 40, reach: 1.2, damage: 25, throws: null}),
     'night-2-pursuer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
     'night-2-wash-crew': Object.freeze({pace: RIDER_RULE.crewMps, health: 40, reach: 1.2, damage: 20, throws: null}),
+    'ash-searcher': Object.freeze({pace: 3.2, health: 40, reach: 1.2, damage: 20, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
   }),
   difficulty: Object.freeze({
@@ -164,7 +165,7 @@ export function stepFootFight(state, view, orders, dt) {
     }
     // A thrower stays at the release point until this sack lands.
     if (man.ash || inReach) continue;
-    if (kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
+    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
       man.ash = {from: {...point}, position: {...here}, remaining: kind.throws.flightSeconds,
         flightSeconds: kind.throws.flightSeconds};
       man.throwWait = kind.throws.cooldown;
