@@ -1,3 +1,4 @@
+import {keyboardControlName} from '../control-text.js';
 // The pilot's map screen (docs/PILOT_MAP.md sections 2 and 3, card MAP-VIEW):
 // a chart drawn in the page from pilot-map-data.js and the generated course
 // outlines. Drawing only, with one action: a click on a place sets the
@@ -17,7 +18,7 @@ import {carAt} from './heli-save.js';
 import {SECRET_SIGNS, TABLE_ID} from './map-secrets.js';
 import {STORY_COURSE, STORY_NIGHT, STORY_NIGHT_NAME} from './heli-story.js';
 
-export const MAP_KEY = 'N';
+export const MAP_KEY = keyboardControlName('heli', 'heli-map');
 const SKI_COURSE = 'summit-run';
 const SKI_PAD_LABELS = Object.freeze({devils: 'Devils Playground', summit: 'Summit pad', pickup: 'Pickup pad'});
 const chartOutlines = {...traced, outlines: {...traced.outlines,
@@ -348,7 +349,7 @@ export function createPilotMapUi({host, app, navigation = false}) {
   section.setAttribute('role', 'dialog'); section.setAttribute('aria-label', "Pilot's map");
   if (navigation) section.setAttribute('aria-modal', 'true');
   const hint = navigation ? 'Choose a place to set your destination' : 'Click a place to fly there';
-  const legacyKeys = navigation ? '' : ` · <kbd>${MAP_KEY}</kbd> or <kbd>ESC</kbd> to close`;
+  const legacyKeys = navigation ? '' : ` · <kbd>${MAP_KEY}</kbd> or <kbd>${keyboardControlName('menu', 'menu-back').slice(0, 3).toUpperCase()}</kbd> to close`;
   const chart = `<canvas class="pilot-map-canvas" width="${SIZE}" height="${SIZE}" aria-label="Chart of the region"></canvas>`;
   section.innerHTML = `<header><b>PILOT'S MAP</b><span class="pilot-map-hint">${hint}${legacyKeys}</span>
     <button type="button" class="pilot-map-close" data-pilot-map="close">CLOSE</button></header>
@@ -376,7 +377,7 @@ export function createPilotMapUi({host, app, navigation = false}) {
     if (!place.isDestination || place.isHere) {
       message = place.isHere ? `You are at ${place.name}.` : place.noLanding ? `${place.name}: the search found no landing zone, so it is not a destination.` : `${place.name} is not a destination yet.`;
     } else if (app.heliMapPick?.(place.destination)) {
-      const instruction = navigation ? 'Fly clear of the area to cruise.' : 'Fly clear of the area and press ENTER to cruise.';
+      const instruction = navigation ? 'Fly clear of the area to cruise.' : `Fly clear of the area and press ${keyboardControlName('heli', 'heli-cruise').toUpperCase()} to cruise.`;
       message = `Destination: ${place.name}${place.legKg !== null ? ` · ${place.legKg} kg of fuel` : ''}${place.reachable ? '' : ' · more than your tank holds'}. ${instruction}`;
     } else message = 'You can set a destination while flying.';
     if (navigation) info.textContent = message;

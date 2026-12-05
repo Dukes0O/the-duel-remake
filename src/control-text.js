@@ -18,15 +18,17 @@ export function keyboardControlName(context, action, keyCode) {
 
 export function formatControlText(text, resolve = (_, __, keyboard) => keyboard) {
   if (typeof text !== 'string' || !text.includes('[[control:')) return text;
-  return text.replace(controlToken, (_, context, action, keyCode, upper) => {
+  return text.replace(controlToken, (_, context, action, keyCode, upper, offset) => {
     const keyboard = keyboardControlName(context, action, keyCode);
     const label = resolve(context, action, keyboard, keyCode);
-    return upper ? label.toUpperCase() : label;
+    if (upper) return label.toUpperCase();
+    const startsSentence = /(?:^|[.!?][”’"]?|^[\p{L} ()-]+:)\s*[“‘"(]?$/u.test(text.slice(0, offset));
+    return startsSentence ? label.charAt(0).toUpperCase() + label.slice(1) : label;
   });
 }
 
 export function unassignedControlText(task) {
-  return `${task} has no control on this device yet. Set one in Controls.`;
+  return `No control is set for “${task}” on this device yet. Set one in Controls.`;
 }
 
 export function captionControlText(text) {

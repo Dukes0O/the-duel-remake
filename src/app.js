@@ -750,7 +750,7 @@ export class App {
           return this._storyRadioChain??=createRadioChain(this.audio.context,target);
         }catch{return null;}
       },
-      show:(id,text,readMs)=>{this.storyCaption={id,text,readMs};this.duel.emit({storyCaption:id});},
+      show:(id,text,readMs,controlText)=>{this.storyCaption={id,text,readMs,...(controlText && {controlText})};this.duel.emit({storyCaption:id});},
       hide:id=>{if(this.storyCaption?.id===id){this.storyCaption=null;this.duel.emit({storyCaption:null});}},
       isMuted:()=>this._storyQuiet===true||!this.audio.context||this.audio.muted===true||this.audio.paused===true,
       schedule:(callback,ms)=>this._storyTimer(callback,ms),cancel:handle=>this._storyUntimer(handle)});
@@ -2645,16 +2645,17 @@ export class App {
     return true;
   }
   _heliEvents(events) {
-    if (this.controlCourse?.flight) {
+    const practice = this.controlCourse?.flight;
+    if (practice) {
       observeFlightPracticeEvents(this.controlCourse, events);
-      events = events.filter(event => event.type !== 'radio');
+      events = events.filter(event => event.type !== 'radio' || event.line === 'heli.radio.fuel.out');
     }
     for (const event of events) {
       if (event.type === 'cue') { if (event.pitch > 0) this.heliAudio.play(event.id, {rate: event.pitch / 1000}); else this.heliAudio.play(event.id); }
       else if (event.type === 'fireHiss') this.heliAudio.play('heli.fire.hiss', {scale: Math.min(1, .3 + event.litres / 150)});
-      else if (event.type === 'radio') this.heliAudio.say(event.line);
+      else if (event.type === 'radio') { if (!practice) this.heliAudio.say(event.line); }
       else this.heliAudio.event(event);
-      if (event.type === 'crashed') this.heliAudio.say('heli.radio.crash');
+      if (event.type === 'crashed' && !practice) this.heliAudio.say('heli.radio.crash');
       // STORY-KOGANE-HOOKS: Roger's offer as words when the job is taken (Brian's recorded line plays); the chime and Daichi's thanks
       // when the crate is down (after Brian's recorded "Delivered" line).
       if (event.type === 'jobTaken' && event.job?.story === 'kogane') this._storySay('story.kogane.roger.offer', {quiet: true});

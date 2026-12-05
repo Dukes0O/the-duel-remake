@@ -301,7 +301,8 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     // EVERBURN-PLAY-FIXES: the story lines said as the job was decided, in order, "Who: words", above the result line. A line the result
     // line already shows is not said twice.
     const closing = won ? [...new Set((arena.worldJob?.endLines ?? []).filter(line => line.lineId !== lineId &&
-      !(EMBER_CAPTIONS[line.lineId]?.text && description.includes(EMBER_CAPTIONS[line.lineId].text))).map(line => line.text))] : [];
+      !(EMBER_CAPTIONS[line.lineId]?.text && description.includes(renderControlText(
+        captionWithControls(line.lineId, EMBER_CAPTIONS[line.lineId].text), promptOptions, state.onFoot)))).map(line => renderControlText(line.controlText ?? captionWithControls(line.lineId, line.text), promptOptions, state.onFoot)))] : [];
     const rewards = won && result.settlementSaved ? metric('SCRAP EARNED', `+${Number.isSafeInteger(result.scrapEarned) ? result.scrapEarned : 0}`, true) : '';
     if (worldJob?.townSaveStale) return {
       eyebrow: 'THE TOWN', title: escapeHTML(String(job?.name ?? 'TOWN JOB').toUpperCase()),

@@ -12,7 +12,7 @@ import {homeMachineWords, machineHomeActions, readMachineInput} from '../../mach
 import {clearToolLine} from '../jobs/steps/reach.js';
 import {stepMover} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
-import {HOME_CUES, HOME_DIG, HOME_WORDS, homeTowerHeight} from './content/home-ground.js';
+import {HOME_CUES, HOME_DIG, HOME_CONTROL_WORDS as HOME_WORDS, homeTowerHeight} from './content/home-ground.js';
 import {buildBounds, canBorrowDigger, digCellar, digDitch, digPond, ditchRefusal, homeSolids, homeWalkOwner,
   pondRefusal, tearHomeBuild, tearRefusal, toGrid} from './home-rule.js';
 

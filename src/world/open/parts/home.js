@@ -955,7 +955,7 @@ export const homePart = {
           catchUp(); record = handToCrew(record, offer, record.lastSeen);
           choices.push(choice('crew-hand', record)); events.push(cue(HOME_CUES.crewArrive));
         }
-        next.board = {lines: shortBoardLines([...(view.missionBoard ? [BOARD_POINTER] : vaneBoardLines(record, world)), ...boardLines(next.opened, record), ...folkLines]), until: now + BOARD_SECONDS};
+        next.board = {lines: shortBoardLines([...(view.missionBoard ? [BOARD_POINTER] : vaneBoardLines(record, world)), ...boardLines(next.opened, record, true), ...folkLines]), until: now + BOARD_SECONDS};
         events.push(cue(HOME_CUES.boardRead));
       } else if (atBoard) Object.assign(next, {naming: true, namingHen: null, namingKey: 'ground'});
       else if (atCrate && !state.crateTalk) {
@@ -1275,7 +1275,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.missionBoard ? [BOARD_POINTER, ...(record.collection?.ending ? collectionNews(record) : []), ...(view.ironLine && record.mule.met ? muleNews(record) : []), ...(record.filter.plan ? filterBoardLines(record) : []), ...deedNews(record), ...(record.vane.land ? vaneBoardLines(record, world) : [])] : [...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world)]), ...boardLines(next.opened, record), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.missionBoard ? [BOARD_POINTER, ...(record.collection?.ending ? collectionNews(record) : []), ...(view.ironLine && record.mule.met ? muleNews(record) : []), ...(record.filter.plan ? filterBoardLines(record) : []), ...deedNews(record), ...(record.vane.land ? vaneBoardLines(record, world) : [])] : [...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world)]), ...boardLines(next.opened, record, true), ...folkLines])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
