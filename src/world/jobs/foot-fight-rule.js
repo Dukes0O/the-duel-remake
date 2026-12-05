@@ -16,7 +16,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   strikeWindup: .5,
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
-  down: Object.freeze({seconds: 2.5, healthShare: .5, notice: 'Down. Returning to the hearth.'}),
+  down: Object.freeze({seconds: 2.5, notice: 'You are knocked out. Your night ends here.'}),
   // clearSeconds: with the lamp lit and every attacker down, the lamp counts as held after this long.
   // Kyle, 4 December 2026, after his own try: lighting the lamp again from its ring, out of the smotherer's reach,
   // stays. "It's not a cheat because the lamp relights, but then he puts it out", and the other clocks end the fight.
@@ -158,5 +158,8 @@ export function stepFootFight(state, view, orders, dt) {
     missSeconds: here ? missSeconds : 0,
     hurtSeconds: here ? hurtSeconds : 0,
     hurtArmed: hurtArmed && !badlyHurt};
-  return {state: {swingWait, men, strikeCues}, events, requests, health, brandAshed, missed};
+  const knockedOut = Boolean(fighter && (fighter.knockedDown || health === 0));
+  if (knockedOut && !state.knockedOut) events.push({type: 'footKnockout'});
+  return {state: {swingWait, men, strikeCues, knockedOut: knockedOut || state.knockedOut},
+    events, requests, health, brandAshed, missed};
 }

@@ -78,8 +78,12 @@ export function night1Arrival(count, reserve = false) {
   if (reserve) return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}.`));
   return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${count > 1 ? countWord(count - 1) + ' left' : 'none left'}.`));
 }
-export function night1Closing(count, {held, reserve} = {}) {
+export function night1Closing(count, {held, reserve, carried} = {}) {
   const lines = [];
+  if (carried === true)
+    lines.push(auntie('Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'));
+  if (carried === false)
+    lines.push(auntie('Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'));
   if (held === true)
     lines.push(auntie('You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'));
   if (held === false) {

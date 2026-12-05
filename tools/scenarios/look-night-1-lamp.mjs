@@ -12,6 +12,15 @@ const script = (fn, ...args) => {
 
 export function pose(label, fight, lamp, entries, maxHealth, deadline, before = false) {
   const app = window.__qaApp, state = app.duel.state, world = state.arena.worldJob;
+  if (label.startsWith('carried-')) {
+    world.job.stepIndex = world.job.steps.findIndex(step => step.id === 'light-gate');
+    world.night1.night = true;
+    world.night1.ledger.feud = 'Raiding';
+    world.night1.ledger.stocks.embers = 3;
+    if (!world.night1.ledger.marks.includes('ash-saw-pot')) world.night1.ledger.marks.push('ash-saw-pot');
+    delete world.night1.bank;
+    world.night1.lamps = {};
+  }
   const step = world.job.steps[world.job.stepIndex], light = step.places[0].id;
   const at = (x, z) => ({x: lamp.x + x, y: lamp.y, z: lamp.z + z});
   const make = (i, position) => ({id: 'night-1-thrower-' + i, ...position, yaw: Math.PI,
@@ -43,6 +52,17 @@ export function pose(label, fight, lamp, entries, maxHealth, deadline, before = 
     state.fighter.health = maxHealth - 24; world.lampHurtAt = 11.86; pitch = -.34;
   } else if (label === 'fallen') {
     thrower.knockedDown = true; thrower.fellAt = 11.3; hand.health = 0; pitch = -.38;
+  } else if (label.startsWith('carried-')) {
+    Object.assign(guard, step.places[0].smotherFoot);
+    if (label === 'carried-held') {
+      fight.men[guard.id].health = guard.health = 0;
+      guard.knockedDown = true;
+      guard.fellAt = 11;
+    }
+    eye = at(3, -2); aim = guard;
+    hand.ash = {from: {...thrower}, position: eye, remaining: 1 / 120, flightSeconds: 1};
+    state.fighter.health = 1;
+    state.cpuDifficulty = 'easy';
   } else if (label.startsWith('strike-')) {
     Object.assign(guard, step.places[0].smotherFoot);
     Object.assign(thrower, {x: guard.x - 100});
@@ -80,6 +100,12 @@ export function pose(label, fight, lamp, entries, maxHealth, deadline, before = 
   const near = app.duel.course.nearest(eye.x, eye.z);
   Object.assign(state.fighter, {s: near.s, lateral: near.lateral});
   state.paused = false; state.onFoot = true; state.status = 'racing';
+  if (label.startsWith('carried-')) {
+    app.duel.setFighterInput({fire: false});
+    app.duel.step(1 / 120);
+    if (!state.fighter.knockedDown || world.job.steps[world.job.stepIndex].id !== 'carried-in')
+      throw Error('The native sack did not end the fight');
+  }
   if (!before && label.startsWith('strike-')) {
     app.duel.setFighterInput({fire: label !== 'strike-wounded'});
     app.duel.step(1 / 120);
@@ -216,5 +242,37 @@ export async function run(context) {
       duel.setFighterInput({fire: false});
       if (before - guard.health !== 20) throw Error('One swing took ' + (before - guard.health));
     });
+  }
+  for (const [label, words] of [
+    ['carried-held', 'Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'],
+    ['carried-dark', 'Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'],
+  ]) {
+    await call(pose, label, createFootFight(foes), lamp, entries, maxHealth, FOOT_FIGHT_RULE.lamp.deadline);
+    await call(seconds => {
+      const app = window.__qaApp, {duel} = app;
+      for (let i = 0; i < Math.round(seconds * 60); i++) duel.step(1 / 120);
+      app.onFrame(duel.state);
+      window.__render.renderFrame();
+      const stage = document.querySelector('#stage');
+      const opacity = Number(getComputedStyle(stage, '::after').opacity);
+      if (!duel.state.fighter.knockedDown || !(opacity > .49 && opacity < .51) ||
+          document.querySelector('#callout-text')?.textContent !== 'You are knocked out. Your night ends here.')
+        throw Error('Expected the halfway blackout and knockout notice');
+    }, FOOT_FIGHT_RULE.down.seconds);
+    await context.screenshot(label + '-blackout');
+    await call((seconds, words) => {
+      const app = window.__qaApp, {duel} = app, state = duel.state, world = state.arena.worldJob;
+      for (let i = 0; i <= Math.round(seconds * 60); i++) duel.step(1 / 120);
+      const hearth = world.job.steps.find(step => step.id === 'light-gate').hearth.position;
+      if (world.job.steps[world.job.stepIndex].id !== 'close' || !state.onFoot ||
+          state.fighter.knockedDown || state.fighter.health !== state.fighter.maxHealth ||
+          Math.hypot(state.fighter.x - hearth.x, state.fighter.z - hearth.z) > .01)
+        throw Error('The player did not wake at the hearth');
+      app.onFrame(state);
+      window.__render.renderFrame();
+      const speech = document.querySelector('.story-words');
+      if (!speech?.checkVisibility() || speech.textContent !== words) throw Error('Expected the waking line: ' + words);
+    }, FOOT_FIGHT_RULE.down.seconds, words);
+    await context.screenshot(label + '-waking-line');
   }
 }

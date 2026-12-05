@@ -1506,18 +1506,6 @@ function footFightWalkingGrid(worldJob, base, duel) {
   }};
 }
 
-function tickFootFightRecovery(duel, worldJob, dt) {
-  const recovery = worldJob.footFightRecovery;
-  if (!recovery) return false;
-  recovery.remaining -= dt;
-  if (recovery.remaining > 1e-9) return false;
-  worldJob.footFightRecovery = null;
-  const {step} = recovery;
-  applyBrandRequest(duel, worldJob, {type: 'brandRecovery', step, place: step.hearth,
-    healthShare: FOOT_FIGHT_RULE.down.healthShare});
-  return true;
-}
-
 // Light the Town reuses a factory raider and the ordinary job foot mover.
 // These actors stay out of the roadside rocket zones: their rule throws ash.
 export function applyBrandRequest(duel, worldJob, request) {
@@ -1565,12 +1553,8 @@ export function applyBrandRequest(duel, worldJob, request) {
     // Ash sacks keep their warning. A melee hit already has its own single, motion-aware impact frame.
     if (request.health < fighter.health && !worldJob.job?.events?.some(event => event.type === 'footPlayerHit'))
       worldJob.lampHurtAt = worldJob.clockSec;
-    fighter.health = request.recovery ? 0 : request.health;
-    if (request.recovery) {
-      knockdownFighter(fighter);
-      const {seconds, notice} = FOOT_FIGHT_RULE.down;
-      worldJob.footFightRecovery = {step: request.recovery, remaining: seconds, notice};
-    }
+    fighter.health = request.health;
+    if (request.knockout) knockdownFighter(fighter);
     return true;
   }
   if (request.type === 'brandRecovery') {
@@ -1583,7 +1567,7 @@ export function applyBrandRequest(duel, worldJob, request) {
     const y = scablandsActorHeightAt(x, z, at.y);
     Object.assign(fighter, {x, y, z, yaw, s: ground.s, lateral: ground.lateral,
       groundY: y, airHeight: 0, verticalSpeed: 0, speed: 0,
-      knockedDown: false, knockdownRemaining: 0, health: fighter.maxHealth * (request.healthShare ?? 1),
+      knockedDown: false, knockdownRemaining: 0, health: fighter.maxHealth,
       locomotion: 'idle', jumpHeld: false});
     delete fighter.boardingAnchor;
     fighter.respawns++;
@@ -1919,7 +1903,7 @@ function enterNight2(duel, worldJob) {
 
 function enterWorldNight1(duel, worldJob) {
   const step = worldJob.job.steps[worldJob.job.stepIndex];
-  if (step?.kind !== 'night-1-lamp' && worldJob.footFightWalking)
+  if (step?.kind !== 'night-1-lamp' && step?.kind !== 'night-1-carried' && worldJob.footFightWalking)
     worldJob.actors = worldJob.actors.filter(actor => !actor.footFightKind);
   if (step?.id === 'bridge') {
     const crossing = worldJob.job.steps.find(step => step.id === 'cross-bridge');
@@ -2255,10 +2239,19 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
   return true;
 }
 
-export function stepWorldJob(duel, dt, recoveryDt = dt) {
+export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
-  const footFightWoke = tickFootFightRecovery(duel, worldJob, recoveryDt);
+  if (worldJob.job.steps[worldJob.job.stepIndex]?.kind === 'night-1-carried') {
+    worldJob.clockSec = state.stageTimeSec;
+    const previous = worldJob.job.stepIndex;
+    const next = stepJob(worldJob.job, {}, dt);
+    routeNight1(worldJob, previous, next);
+    worldJob.job = next;
+    applyRequests(duel, worldJob, next.requests);
+    if (next.stepIndex !== previous) enterWorldNight1(duel, worldJob);
+    return null;
+  }
   let roadLine = null;
   if (worldJob.night1 && !state.onFoot && !state.paused) {
     roadLine = followNight1Road(worldJob, {...worldPose(duel, state), y: position(duel, state).y});
@@ -2616,7 +2609,6 @@ export function stepWorldJob(duel, dt, recoveryDt = dt) {
     ...night1Road,
     walkingGrid: worldJob.night1 || worldJob.night2 && state.onFoot
       ? worldJob.footFightWalking ?? worldJob.solidGrid.walking : undefined,
-    footFightWoke,
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],

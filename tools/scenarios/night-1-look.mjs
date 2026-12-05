@@ -43,12 +43,19 @@ export function drawnPixels(name, uuid = null) {
   try { hidden = grab(); } finally { renderer.render = original; }
   return {visible: node.visible, count: differ(shown, hidden), noise: differ(shown, again), pixels: width * height};
 }
-function specimen(id, car) {
+function specimen(id, car, carried) {
   const definition = night1Job(29), job = createJob(definition);
   const world = {definition, job, night1: createNight1(definition), specimenCar: car ?? null};
   job.stepIndex = job.steps.findIndex(step => step.id === id);
   if (['dot', 'dot-oven', 'give-dot', 'promise-dot', 'pass-dot'].includes(id))
     world.night1.route = world.night1.plannedRoute = 'boneyard';
+  if (carried !== undefined) {
+    world.night1.ledger.feud = 'Raiding';
+    world.night1.ledger.marks.push('ash-saw-pot');
+    world.night1.ledger.stocks.embers = 2;
+    world.night1.carriedFromGate = true;
+    world.night1.lamps[NIGHT_1_SITES.lamp.id] = carried;
+  }
   enterNight1(world, car);
   const step = job.steps[job.stepIndex];
   if (step.kind === 'talk') {
@@ -173,6 +180,14 @@ export async function run(context) {
     });
     if (dotClearance <= 0) throw Error('The plate overlaps her scarf by ' + (-dotClearance) + ' px');
     snapshots.push({quality, name:'dot-close', scarfClearancePx:dotClearance});
+    for (const held of [true, false]) {
+      const world = specimen('close', null, held);
+      await shot(held ? 'waking-gate-held' : 'waking-gate-dark', world, NIGHT_1_SITES.hearth.position);
+      await call(context, words => {
+        const line = document.querySelector('.story-words');
+        if (!line?.checkVisibility() || line.textContent !== words) throw Error('Missing waking line: ' + words);
+      }, world.job.stepState.screen.line.words);
+    }
     const gateOptions = specimen('gate');
     const gateStep = gateOptions.job.steps[gateOptions.job.stepIndex];
     let gateTalk = startTalk(gateStep.scene);

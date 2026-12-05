@@ -415,7 +415,7 @@ function defendLamp(seed, cpuDifficulty) {
       waypoint = 0;
     }
     const ending = world.job.events.find(event => event.type === 'night1Lamp');
-    if (ending) return {held: ending.held, retreats};
+    if (ending) return {held: ending.held, carried: ending.carried === true, retreats};
   }
   throw Error('A started lamp fight always ends by dawn.');
 }
@@ -426,7 +426,7 @@ if (routes.includes('lamp')) {
     [level, Array.from({length: total}, (_, i) => defendLamp(i + 1, level))]));
   const wins = level => results[level].filter(result => result.held).length;
   console.log(JSON.stringify({lamp: {easy: wins('easy'), medium: wins('medium'), total},
-    easyRetreats: results.easy.filter(result => result.retreats > 0).length}));
+    easyRetreats: results.easy.filter(result => result.retreats > 0).length, easyKnockouts: results.easy.filter(result => result.carried).length}));
   assert(wins('easy') / total >= .5 && wins('easy') / total <= .7, 'the Easy lamp is held 50 to 70 times in 100');
   assert(wins('medium') < wins('easy'), 'the same player holds the Medium lamp less often');
 }

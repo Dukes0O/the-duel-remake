@@ -175,6 +175,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       talk('company', 'light-gate'),
       {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth, hearthFront: hearth, places: [lamp], braziers: hot.braziers, then: 'walkers',
         what: 'Carry the brand to the gate lamp and stand in the circle around it.'},
+      {id: 'carried-in', kind: 'night-1-carried', hearth, hearthFront: hearth, then: 'close'},
       talk('walkers'), talk('close', 'done'),
     ]};
 }
@@ -261,6 +262,7 @@ export function enterNight1(worldJob, carAt) {
       // The gate's result changes the store and the marks only when the Ash Men saw the pot (routeNight1).
       held: chapter.ledger.feud === 'Raiding' && chapter.ledger.marks.includes('ash-saw-pot') ? chapter.lamps[lamp.id] : undefined,
       reserve: chapter.ledger.marks.includes('night-1-reserve'),
+      carried: chapter.carriedFromGate ? chapter.lamps[lamp.id] : undefined,
     });
   }
   let cast = [], focus;
@@ -409,14 +411,16 @@ export function routeNight1(worldJob, previous, next) {
   if (step.id === 'count' && !chapter.pie) next.stepIndex = next.steps.findIndex(s => s.id === 'moss');
   if (step.id === 'lamp' && chapter.ledger.feud !== 'Raiding') next.stepIndex = next.steps.findIndex(s => s.id === 'light-gate');
   const lampResult = next.events.find(e => e.type === 'night1Lamp');
+  if (step.id === 'carried-in') chapter.night = false;
   if (lampResult) {
+    if (lampResult.carried) chapter.carriedFromGate = true;
     chapter.lamps = {...worldJob.job.stepState.lamps, [lamp.id]: lampResult.held};
     if (chapter.ledger.marks.includes('ash-saw-pot')) {
       const effects = lampResult.held ? [mark('held-town-gate'), {type: 'word', person: 'auntie-solder', set: 'Friendly'}] : [];
       if (!lampResult.held && !chapter.ledger.marks.includes('night-1-reserve'))
         effects.push({type: 'stock', stock: 'embers', by: -1});
       record(chapter, 'gate', effects);
-      next.stepIndex = next.steps.findIndex(s => s.id === 'close');
+      if (!lampResult.carried) next.stepIndex = next.steps.findIndex(s => s.id === 'close');
     }
   }
   next.done = next.stepIndex >= next.steps.length;
