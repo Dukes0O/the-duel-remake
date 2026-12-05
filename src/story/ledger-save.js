@@ -1,5 +1,6 @@
 // The ledger is optional even in a profile which already has other stories.
 import {applyChoice, bankHearth, createLedger} from './ledger.js';
+import {chapterForNight} from './chapters.js';
 import {replayTelling} from './ledger-replay.js';
 import {registerStory, writeStory} from './story-save.js';
 import {threadsAtBankedHearth} from '../world/open/parts/threads.js';
@@ -86,10 +87,12 @@ export function directBankedOpenWorld(world, {storyChoices, holds, view} = {}) {
 }
 
 
-// Night 2 has its own authored bank and replay. Later banks are part of the
-// open-world settlement, so the ledger and routine record move together.
-export function bankOpenHearth(world, night, {storyChoices, holds = [], view} = {}) {
-  if (storyChoices !== true || world.ledger.night !== night || night <= 2) return null;
+// A chapter banks its own night. Otherwise the open-world settlement moves
+// the ledger and routine record together.
+export function bankOpenHearth(world, night, {storyChoices, featureFlags, holds = [], view} = {}) {
+  if (storyChoices !== true || world.ledger.night !== night) return null;
+  const current = chapterForNight(world.ledger, featureFlags, storyChoices);
+  if (current && !current.finished) return null;
   if (!['dusk', 'dark'].includes(partOfDay(daySecondsOf(world)))) return null;
   const delivered = runBankedRoutines(world, {held: isHeld(holds, 'routines')});
   const {ledger} = bankHearth(delivered.ledger);

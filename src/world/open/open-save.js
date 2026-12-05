@@ -249,10 +249,10 @@ export function settleOpenSavePoint(profile, world, {pointId, daySeconds, atStar
   return {...updated, atStart: {...world, ledger, open: record}, savedAtStart: {ledger, open: record}};
 }
 
-export function settleOpenHearth(profile, world, {night, storyChoices, holds, view, ...settlement} = {}) {
+export function settleOpenHearth(profile, world, {night, storyChoices, featureFlags, holds, view, ...settlement} = {}) {
   const kept = savedLedger(profile);
   if ((kept && kept.night !== night) || !readable(world?.open)) return failure(profile, 'That night cannot be banked.');
-  const banked = bankOpenHearth(world, night, {storyChoices, holds, view});
+  const banked = bankOpenHearth(world, night, {storyChoices, featureFlags, holds, view});
   if (!banked) return failure(profile, 'That night cannot be banked.');
   return settleOpenWorld(profile, banked, {...settlement, atBank: true});
 }

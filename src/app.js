@@ -70,9 +70,9 @@ import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicle
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {emberBattleOpen, emberFurnaceDead, emberOf, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
-import {NIGHT_2_ID, night2Banked} from './world/jobs/night-2.js';
+import {night2Banked} from './world/jobs/night-2.js';
+import {FIRST_NIGHT, SECOND_NIGHT, chapterById, chapterEnabled, chapterForJob} from './story/chapters.js';
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
-import {night1Job} from './world/jobs/night-1.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
@@ -706,8 +706,10 @@ export class App {
     finishArenaEvent(this.duel,'job-quit','raiders');
     return true;
   }
-  startNight1(...args) { return this._story.startNight1(...args); }
-  startNight2(...args) { return this._story.startNight2(...args); }
+  startChapter(id) { return this._story.startChapter(id); }
+  startNight1() { return this.startChapter(FIRST_NIGHT.id); }
+  startNight2() { return this.startChapter(SECOND_NIGHT.id); }
+  chapterPage(job, options) { return this._story.chapterPage(job, options); }
 
   // OPEN-SHARED: out in the open with no mission (docs/story/open-scablands.md, section 14).
   startOpenRoam(vehicle) {
@@ -808,14 +810,14 @@ export class App {
       };
       return restarted?.then ? restarted.then(report) : report(restarted);
     }
-    if (arena?.worldJob?.night1) return this.restart();
+    if (chapterForJob(arena?.worldJob)?.retryInPlace) return this.restart();
     if (arena?.worldJob?.definition.id === OPEN_ROAM_ID && !arena.result?.openExit &&
         this._switches().enabled('save-points') === true) return this.restartOpenRoamFromSave();
     this.leaveWorldJob();
     const state = this.duel.state, job = state.arena?.worldJob, result = state.arena?.result;
     const definition = job?.definition;
     if(!definition)return false;
-    if (job.night2) return this._story.restartNight2(definition);
+    if (chapterById(definition.id)) return this._story.restartChapter(definition);
     if (definition.id === OPEN_ROAM_ID) {
       if (result?.openSaveIssue && !this._settleArenaResult({result}, state)) return false;
       if (result?.openExit?.to === 'gas-run') return this.gasRun(result.openExit.road);
@@ -844,12 +846,7 @@ export class App {
     const {definition} = job;
     if (definition.id === OPEN_ROAM_ID)
       return this._startOpenRoam(undefined, {savedProfile, replaceOpenRun: true, restartOwner});
-    if (job.night1) {
-      const dotFriend = ['Friendly', 'Sworn'].includes(savedLedger(savedProfile)?.words.dot);
-      return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-        job: night1Job(definition.seed, {dotFriend}), restartOwner});
-    }
-    if (job.night2) return this._story.restartNight2(definition, restartOwner);
+    if (chapterById(definition.id)) return this._story.restartChapter(definition, restartOwner);
     if (definition.run === true) return this.gasRun(definition.road, restartOwner);
     if (definition.kind === 'town-drive') return this._startTownDriveLayout(definition.layout, definition.seed, restartOwner);
     if (definition.kind === 'town-job')
@@ -1006,7 +1003,7 @@ export class App {
     }
     if (this.duel.state.arena?.result?.reason === 'people-harm-failed' && this._switches().enabled('people-harm') === true)
       return this.worldJobAgain();
-    if (this._story.restartNight1()) return true;
+    if (this._story.restartChapterInPlace()) return true;
     if(this.duel.drivingLesson)return this.nextLessonAttempt();
     if(this.duel.state.bowlNight)return this.duel.retryBowlEvent(); // BOWL-HOOKS: the same event again
     // A helicopter visit has no run to restart; the pause menu leaves it.
@@ -1553,7 +1550,7 @@ export class App {
     // owned in-session profile until the gas run can verify a durable owner.
     if (!keepGasResult) this._refreshPlayer();
     if(this._runPlayerId!==this.player.id||state.playerId!==this.player.id)return false;
-    const chapter = job?.night1 ?? job?.night2;
+    const chapter = chapterForJob(job);
     if (chapter) return this._story.settleNight(result, job, chapter);
     if (job?.open) {
       if (this._switches().enabled('story-choices') !== true || result.settlementSaved) return false;
@@ -1588,7 +1585,7 @@ export class App {
       const exit = completed && roam ? job.roamExit : null;
       if (exit) result.openExit = exit;
       const updated = exit?.to === 'hearth-bank' ? settleOpenHearth(previous, {...world, open},
-        {...options, night: exit.night, storyChoices: true, holds: job.open.holds,
+        {...options, night: exit.night, storyChoices: true, featureFlags: this._switches(), holds: job.open.holds,
           view: {sitePositions: job.openSitePositions?.withSpots}}) :
         settleOpenWorld(previous, {...world, open}, options);
       const candidate = updated.changed ? replacePlayerProfile(registry, owner.id, updated.profile) : null;
@@ -2107,8 +2104,10 @@ export class App {
         return false;
       this._adoptWarlordRegistry(registry, true);
     }
+    const chapter = mode === 'world-job' ? chapterById(job?.id) : null;
     const available = mode==='world-job' ? this.wastelandUnlocked()&&!!job&&
-      (job.id === 'story-night-1' || job.id === NIGHT_2_ID || job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
+      (chapter ? chapterEnabled(chapter, this._switches()) :
+        job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
@@ -2481,7 +2480,8 @@ export class App {
     if (!this.duel.state.arena) return false;
     // STORY-NIGHT-2-FLOW: from a story night the way back to the yard skips the Wasteland arrival.
     const world = this.duel.state.arena.worldJob;
-    const storyNight = !!(world?.night1 || world?.night2) && this._switches().enabled('story-choices') === true;
+    const chapter = chapterForJob(world);
+    const storyNight = !!chapter && chapterEnabled(chapter, this._switches());
     this.returnToMenu();
     return this.visitWasteland({arrived: storyNight});
   }

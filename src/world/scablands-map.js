@@ -588,7 +588,7 @@ export function drawBigMap(ctx, frame, {width, height}) {
   const threadPlaces = frame.worldJob?.open?.parts?.threads?.places;
   const marks = landMarks({base: picture.marks, world: frame.worldJob?.open?.world,
     partOfDay: threadPlaces?.partOfDay, storyChoices: threadPlaces?.checkpointsEnabled,
-    beaconTrial: beaconTrialLit(frame.worldJob?.open),
+    beaconTrial: beaconTrialLit(frame.worldJob?.open), featureFlags: frame.worldJob?.chapterFlags,
     homeGround: frame.worldJob?.open?.parts?.home?.on === true, serviceSheds: frame.worldJob?.serviceSheds, havens: frame.worldJob?.threadDestinations, positionOf: frame.positionOf});
   drawGround(ctx, picture, frame.canvas, view);
   if (marks.driven) drawUndrivenGround(ctx, view, picture, marks.driven);
