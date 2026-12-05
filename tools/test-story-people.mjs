@@ -68,7 +68,7 @@ for (const [id, person] of Object.entries(CAST)) {
   assert.ok(!body?.donor, id + ' canonically owns a borrowed body');
   assigned.set(identity, id);
 }
-// OPEN-WRITE-5 registers these people before OPEN-T-HANGAR and OPEN-T-DOG give them their figures.
+// OPEN-WRITE-5 registers these people before OPEN-T-FINDS gives them their figures.
 const writtenOnly = new Set(['maud-bolt', 'kit-bolt', 'vera-spoke', 'ned-spoke']);
 for (const id of writtenOnly)
   assert.ok(!Object.hasOwn(CAST, id), id + ' has a figure now and must leave writtenOnly');
