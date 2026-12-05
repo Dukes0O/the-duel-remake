@@ -45,7 +45,7 @@ export function mesaStartedEffects(ledger, lesson) {
 }
 
 export function mesaLesson(ledger) {
-  const id = ledger.marks.find(value => /^mesa-cut\/\d+\/\d+\/\d+$/.test(value));
+  const id = ledger.marks.find(value => typeof value === 'string' && /^mesa-cut\/\d+\/\d+\/\d+$/.test(value));
   if (!id) return null;
   const [, error, stalls, pace] = id.split('/').map(Number);
   return {errorM: clamp(error / 1000, 0, 10), stallsPer100M: clamp(stalls / 10, 0, 100), pace: clamp(pace / 1000, 0, 1)};

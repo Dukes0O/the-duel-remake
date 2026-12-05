@@ -80,6 +80,8 @@ test('the cut is found repeatably, and each radio answer pays its own price', ()
   assert(!sent.obligations.some(debt => debt.id === 'walkers-watch'));
   assert(settleMesaAtDusk(sent).marks.includes('tunnel-open'));
   assert(!answerMesaRadio({...found, obligations: []}, 'send-friends'));
+  const damaged = {...found, marks: [{toString: null}, ...found.marks]};
+  assert.deepEqual(answerMesaRadio(damaged, 'cut-out'), answerMesaRadio(found, 'cut-out'));
   const attempts = pool.filter(ledger => mesaTrouble(ledger)).map(ledger => {
     const effect = answerMesaRadio(ledger, 'cut-out').effects;
     assert.deepEqual(effect, answerMesaRadio(night(ledger.seed), 'cut-out').effects);

@@ -538,14 +538,17 @@ class StoryController {
       if (trip) {
         const world = {...worldForProfile(previous, app.seed), legacyHandRuns: emberRuns(previous)};
         const measured = job.routineGasArrival;
-        const answer = job.mesaRadioAnswer && answerMesaRadio(world.ledger, job.mesaRadioAnswer);
+        const validMeasurement = typeof measured?.clean === 'boolean' && Number.isSafeInteger(measured.load) &&
+          measured.load >= 0 && measured.load <= GAS_ROUTINE.fullLoad;
+        const answer = validMeasurement && job.mesaRadioAnswer && answerMesaRadio(world.ledger, job.mesaRadioAnswer);
         let ledger = answer ? applyChoice(world.ledger, {id: MESA_RADIO_ID + '/' + job.mesaRadioAnswer, effects: answer.effects}).ledger : world.ledger;
-        if (job.mesaReached) ledger = applyChoice(ledger, {id: 'day-4/mesa-reached', effects: mesaRescueEffects(ledger)}).ledger;
-        const tripMeasurement = answer?.mossAlone && measured
+        if (answer && job.mesaReached) ledger = applyChoice(ledger, {id: 'day-4/mesa-reached', effects: mesaRescueEffects(ledger)}).ledger;
+        const candidate = {...world, ledger};
+        const tripMeasurement = answer?.mossAlone
           ? {...measured, load: Math.max(0, measured.load - MESA_RESERVE_GAS_LOSS), clean: false} : measured;
-        const delivery = arrived?.ok && typeof tripMeasurement?.clean === 'boolean' && world.ledger.night === trip.night &&
-          arriveHandRun({...world, ledger}, {...tripMeasurement, passenger: trip.passenger?.id});
-        const kept = delivery && delivery.world !== world && settleOpenWorld(arrived.profile, reserveOuting(delivery.world), {
+        const delivery = arrived?.ok && validMeasurement && world.ledger.night === trip.night &&
+          arriveHandRun(candidate, {...tripMeasurement, passenger: trip.passenger?.id});
+        const kept = delivery && delivery.world !== candidate && settleOpenWorld(arrived.profile, reserveOuting(delivery.world), {
           atStart: world, savedAtStart: job.savedRoutineAtStart,
         });
         if (kept?.ok) {

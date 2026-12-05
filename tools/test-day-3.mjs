@@ -322,15 +322,39 @@ test('a refused toll does not clear the bridge and the Story Wall describes Day 
   for (const line of day3Page(world.ledger).memories) assert(markup.includes(line));
 });
 
-test('the Day 4 radio interrupts Bess and saves the solo delivery with the chosen rescue', () => {
+function worldWithMesaTrouble() {
   const taught = Array.from({length: 80}, (_, seed) => {
     const world = newWorld({seed, night: 3, embers: 2});
-    const known = effect(world, [{type: 'mark', id: 'dace-kept-watch'}, {type: 'mark', id: 'scout-escaped'}]);
-    const started = effect(known, mesaStartedEffects(known.ledger, {errorM: .2, stallsPer100M: 0, pace: .8}));
-    return {...started, ledger: {...started.ledger, night: 4}};
+    const known = effect(withWalkers(world), [{type: 'mark', id: 'dace-kept-watch'}, {type: 'mark', id: 'scout-escaped'}]);
+    const cut = effect(known, mesaStartedEffects(known.ledger, {errorM: .2, stallsPer100M: 0, pace: .8}));
+    return {...cut, ledger: {...cut.ledger, night: 4}};
   }).find(world => mesaTrouble(world.ledger));
   assert(taught);
-  withDay3(() => taught, ({app, world, stepId, flags, tell, choose, tick, endRoad}) => {
+  return taught;
+}
+
+test('an invalid gas load keeps the rescue and an owed favour available', () => {
+  withDay3(worldWithMesaTrouble, ({app, flags}) => {
+    flags.add('story-everburn');
+    flags.add('scablands-runs');
+    const profile = {...app.profile, story: {...app.profile.story, ember: {read: true, jobs: EMBER_JOBS, feud: 1}}};
+    const applyRun = (load, mesaRadioAnswer, mesaReached) => {
+      const result = {winnerId: 'player'};
+      const awarded = app._story.awardEmberResult({previous: profile, awardedProfile: profile, result,
+        state: {arena: {mode: 'world-job', worldJob: {}}}, gasRun: true, runDefinition: {road: 'long'},
+        trip: {night: 4, passenger: null}, job: {routineGasArrival: {load, clean: true}, mesaRadioAnswer, mesaReached}});
+      assert(result.gasRun);
+      assert.equal(result.routineGas, undefined);
+      assert.equal(savedOpenRecord(awarded).outingNight, undefined);
+      assert.deepEqual(savedLedger(awarded), savedLedger(profile));
+    };
+    applyRun(64, 'go-now', true);
+    applyRun(999, 'send-friends', false);
+  });
+});
+
+test('the Day 4 radio interrupts Bess and saves the solo delivery with the chosen rescue', () => {
+  withDay3(worldWithMesaTrouble, ({app, world, stepId, flags, tell, choose, tick, endRoad}) => {
     flags.add('story-everburn');
     flags.add('scablands-runs');
     app.profile = {...app.profile, story: {...app.profile.story, ember: {read: true, jobs: EMBER_JOBS, feud: 1}}};
