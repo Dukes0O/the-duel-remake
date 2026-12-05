@@ -912,6 +912,8 @@ const thrownSack = sacks[0];
 assert.equal(sacks.filter(node => node.visible).length, 1);
 assert.equal(warningDrawing.visible, true);
 assert(Math.abs(thrownSack.position.x - 10.35) < 1e-8);
+assert(Math.abs(thrownSack.position.y - (3 + BRAND_RULE.ashReleaseHeight + .04)) < 1e-8);
+assert(Math.abs(thrownSack.position.z - 19.55) < 1e-8);
 assert.deepEqual(ashMark.position.toArray(), [18, 4 + BRAND_RULE.ashMarkLift, 20]);
 const release = thrownSack.position.clone();
 ashViewDrawing.update(drawingWorld, () => .8);

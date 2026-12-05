@@ -16,7 +16,7 @@ import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {keepNight2Replay, settleNight2} from './night-2-save.js';
-import {savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
+import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 import {worldForProfile} from '../world/open/open-world.js';
 import {outingAvailable, reserveOuting} from '../world/open/day-rule.js';
 import {GAS_ROUTINE, learnerOf} from '../world/open/content/routines.js';
@@ -448,14 +448,17 @@ class StoryController {
       playLedgerPageTurn(app.audio);
       return false;
     }
-    if (updated.changed) {
-      app.profile = updated.profile;
+    const harm = updated.changed && job.peopleHarmOn
+      ? keepPeopleHarmAtStorySave(updated.profile, job.peopleHarm, job.peopleHarmAtStart, chapter.opening.seed)
+      : {ok: true, profile: updated.profile};
+    if (updated.changed && harm.ok) {
+      app.profile = harm.profile;
       result.settlementSaved = app._saveShopProfile(previous);
     }
     result.night2Page = chapter.page;
     // STORY-NIGHT-2-FLOW: the night ends in the world with one line of what people remember, not the journal page.
     result.night2Remembered = chapter.remembered ?? night2Remembered(chapter.ledger);
-    result.night2SaveIssue = updated.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
+    result.night2SaveIssue = updated.reason || harm.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
     playJournalNote(app.audio);
     return result.settlementSaved;
   }
