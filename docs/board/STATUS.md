@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-05T23:01:00.028Z
+Observed at: 2026-12-05T23:46:26.098Z
 
-Observation commit: 6bd876fbbae0cb7f2340f260b52d0cad98387302
+Observation commit: 158339c466373abcefb45376339ad4d08061c7c5
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 6bd876fbbae0cb7f2340f260b52d0cad98387302
+Integration HEAD: 158339c466373abcefb45376339ad4d08061c7c5
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -135,7 +135,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/bowl-art-rex | 30 | unknown | false | false | unknown |
 | codex/bowl-batch3-fix | 14 | true | true | false | .lanes/bowl-batch3-fix |
 | codex/car-art-bully | 29 | unknown | false | false | unknown |
-| codex/ctrl-actions-car | 1 | unknown | true | false | unknown |
+| codex/ctrl-actions-car | 2 | unknown | true | false | unknown |
 | codex/ctrl-actions-foot | 1 | unknown | true | false | unknown |
 | codex/ctrl-actions-heli | 1 | unknown | true | false | unknown |
 | codex/ctrl-card | 1 | unknown | true | false | unknown |
@@ -145,7 +145,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/ctrl-two-sets | 1 | unknown | true | false | unknown |
 | codex/ctrl-wheel-basic | 1 | unknown | true | false | unknown |
 | codex/ctrl-wheel-rest | 1 | unknown | true | false | unknown |
-| codex/day-3-mesa | 0 | true | true | false | outside day-3-mesa |
+| codex/day-3-mesa | 0 | false | false | false | outside day-3-mesa |
 | codex/day-3-roads | 0 | false | true | true | outside day-3-roads |
 | codex/fight-everburn-town | 0 | unknown | true | false | unknown |
 | codex/fight-hit-feel | 0 | unknown | true | false | unknown |
@@ -158,14 +158,15 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/lamp-hands | 2 | unknown | true | false | unknown |
 | codex/lamp-reach | 1 | unknown | true | false | unknown |
 | codex/lamp-smother-place | 1 | unknown | true | false | unknown |
-| codex/lamp-walk-solids | 1 | unknown | true | false | unknown |
+| codex/lamp-walk-solids | 2 | unknown | true | false | unknown |
 | codex/lesson-either-set | 1 | unknown | true | false | unknown |
 | codex/menu-directions | 1 | unknown | true | false | unknown |
 | codex/menu-directions-proof | 1 | unknown | true | false | unknown |
 | codex/menu-directions-rest | 1 | unknown | true | false | unknown |
 | codex/menu-stay-put | 2 | unknown | true | false | unknown |
 | codex/night-1-brake-seen | 0 | unknown | true | false | unknown |
-| codex/night-1-risk-tune | 0 | unknown | true | false | unknown |
+| codex/night-1-risk-tune | 1 | unknown | true | false | unknown |
+| codex/night-5-gate | 0 | false | false | false | outside night-5-gate |
 | codex/nights-groundwork | 0 | false | true | true | outside nights-groundwork |
 | codex/nights-raid | 0 | false | true | true | outside nights-raid |
 | codex/people-photos-night-1 | 1 | unknown | true | false | unknown |
@@ -176,7 +177,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/perf-high-night | 51 | unknown | false | false | unknown |
 | codex/save-points-places | 1 | unknown | true | false | unknown |
 | codex/save-points-return | 1 | unknown | true | false | unknown |
-| codex/save-points-rule | 1 | unknown | true | false | unknown |
+| codex/save-points-rule | 2 | unknown | true | false | unknown |
 | codex/tunnel-trial | 30 | unknown | false | false | unknown |
 | codex/wall-asks | 2 | unknown | true | false | unknown |
 | codex/wall-bell-pen | 2 | unknown | true | false | unknown |
@@ -197,7 +198,9 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | --- | --- | --- | ---: | --- | --- |
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 30 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
 | codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 29 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/people-rebuild-arms | unknown | 2026-12-05T15:59:30-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/ART_LINE.md, docs/board/looks/people-trial/armscinder.jpg, docs/board/looks/people-trial/armsdune.jpg, docs/board/looks/people-trial/armsrook.jpg, docs/board/questions/PEOPLE-REBUILD-ARMS.md |
+| codex/day-3-mesa | DAY-3 | 2026-12-05T16:33:56-07:00 | 0 | last commit 2026-12-05T16:33:56-07:00 | docs/story/five-cold-nights.md, src/app.js, src/arena/modes/world-job.js, src/audio.js, src/game.js |
+| codex/night-5-gate | NIGHT-5 | 2026-12-05T16:44:13-07:00 | 0 | last commit 2026-12-05T16:44:13-07:00 | docs/changes/NIGHT-5-GATE.md, src/arena/modes/world-job.js, tools/hand-drive.mjs, tools/scenarios/look-town-raid.mjs, tools/test-town-raid-walking.mjs |
+| codex/people-rebuild-arms | unknown | 2026-12-05T16:42:52-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/ART_LINE.md, docs/board/looks/people-trial/armscinder.jpg, docs/board/looks/people-trial/armsdune.jpg, docs/board/looks/people-trial/armsrook.jpg, docs/board/questions/PEOPLE-REBUILD-ARMS.md |
 | codex/people-rebuild-ash-men | unknown | 2026-12-05T13:01:06-07:00 | 0 | last commit 2026-12-05T13:01:06-07:00 | docs/ART_LINE.md, docs/board/looks/people-trial/smotherer.jpg, docs/changes/PEOPLE-REBUILD-ASH-MEN.md, public/assets/models/CREDITS.md, public/assets/models/wasteland/trial/ash-smotherer.glb |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 51 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 30 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
@@ -219,9 +222,9 @@ Targets are advisory. Change compares with the previous status observation when 
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
 | Review `looks/` | 115,531,626 B | +0 B | 20,000,000 B |
-| Added bytes in last merge | 2,108,690 B | +1,345,083 B | 5,000,000 B |
+| Added bytes in last merge | 2,108,690 B | +0 B | 5,000,000 B |
 | All `public/` | 476,394,282 B | +0 B | unavailable |
-| Git objects | 1,310,214,144 B | +1,274,880 B | unavailable |
+| Git objects | 1,318,319,104 B | +8,104,960 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -230,7 +233,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 6bd876fbbae0cb7f2340f260b52d0cad98387302
+- Local integration/wasteland: 158339c466373abcefb45376339ad4d08061c7c5
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -238,4 +241,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 6bd876fbbae0cb7f2340f260b52d0cad98387302.
+- Remote origin/integration/wasteland: matches local; cached commit 158339c466373abcefb45376339ad4d08061c7c5.
