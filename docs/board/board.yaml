@@ -1436,7 +1436,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 5 December 2026"
     needs: [PEOPLE-REBUILD-CREW]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-ASH-MEN.md"
