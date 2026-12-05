@@ -61,6 +61,8 @@ BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .29, 'nell': .56, 'odessa': .78
 # Brass rims at photo rows 282, 301 and 321, between the upper and lower
 # edges of Jax's right guard. The left guard is worn leather.
 JAX_RIMS = [(.37,.003), (.575,.0025), (.795,.003)]
+# Nell's leather straps sit at different heights on the two photographed guards.
+NELL_STRAPS = {'l': (.49,.65), 'r': (.61,.73)}
 FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.34,
                  'jax': 1.34, 'nell': 1.27, 'odessa': .98}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff = PEOPLE[args.person]
@@ -197,6 +199,9 @@ for suffix in ('l','r'):
         cuts.extend([-.12, .68])
     elif args.person == 'dune':
         cuts.extend([.59, .81])
+    if args.person == 'nell':
+        for strap in NELL_STRAPS[suffix]:
+            cuts.extend((strap-.022,strap,strap+.022))
     if args.person == 'nell' and suffix == 'l':
         cuts.extend([-.40,-.32])
     if args.person == 'jax' and suffix == 'r':
@@ -457,8 +462,10 @@ for suffix, letter in sorted(letters.items()):
         polygon.use_smooth = True
     if args.person == 'nell':
         lift[sleeve[keep]] = 0
+        station = down_forearm[keep]
+        for strap in NELL_STRAPS[suffix]:
+            lift += .0025*np.maximum(0,1-abs(station-strap)/.022)*(on_hand[keep]<.1)
         if letter == 'L':
-            station = down_forearm[keep]
             lift += .0016*((station>=-.40)&(station<=-.32)&(on_hand[keep]<.1))
     if args.person == 'jax' and letter == 'R':
         station = down_forearm[keep]
