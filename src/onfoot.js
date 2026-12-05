@@ -287,7 +287,7 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
   if (walking) {
     const prior = lastClearWalk.get(fighter);
     const approach = prior && Math.hypot(fighter.x-prior.x,fighter.z-prior.z)<.5 && (prior.dx || prior.dz) ? prior : null;
-    const free = nearestFreeWalkPoint(walking, fighter, T.radius, undefined, approach);
+    const free = nearestFreeWalkPoint(walking, fighter, T.radius, undefined, undefined, approach);
     if (free !== null) {
       let point;
       if (free) {

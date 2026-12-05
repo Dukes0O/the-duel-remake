@@ -379,14 +379,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     // The town is place 0 (no turn), and the folk kit is its second asset,
     // drawn 18 m east of its centre. Cars read these original poses;
     // a Night 1 walker reads the same bodies with any active yield pose.
-    setTownPeople(enabled, auntieVisible = true) {
+    setTownPeople(enabled, auntieVisible = true, keepFrom = 0) {
       const town = LAND.at('tin-town');
       const people = enabled ? Array.from({length: 7}, (_, i) => make({
         id: 'tin-town-folk-' + i, kind: 'person', shape: 'ellipse',
         x: town.x + 18 + (i - 3) * 1.65, z: town.z,
         base: scablandsSurfaceHeightAt(town.x, town.z),
         halfX: .5, halfZ: .5, height: 2.2, verticalClearance: true,
-      })).filter((_, i) => i !== 0 || auntieVisible) : [];
+      })).filter((_, i) => i >= keepFrom && (i !== 0 || auntieVisible)) : [];
       for (const home of this.townPeople) {
         const pose = walkPoses.get(home.id), replacement = people.find(solid => solid.id === home.id);
         if (pose && replacement)
@@ -442,7 +442,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
 // recovery never crosses a different wall to reach an otherwise empty endpoint.
 const LOCAL_ESCAPE_METRES = 8;
 const LOCAL_ESCAPE_CANDIDATES = 1024;
-export function nearestFreeWalkPoint(grid, start, radius, moverId, approach) {
+export function nearestFreeWalkPoint(grid, start, radius, moverId, maxCandidates = LOCAL_ESCAPE_CANDIDATES, approach) {
   const body = {halfWidth: radius, halfLength: radius, height: 2};
   function overlap(point) {
     for (const solid of grid.near(point.x, point.z, point.x, point.z, radius)) {
@@ -501,7 +501,8 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId, approach) {
   }
   exits(start, first);
   let nearest;
-  for (let attempts=0; queue.length && attempts<LOCAL_ESCAPE_CANDIDATES; attempts++) {
+  const limit = Math.min(maxCandidates, LOCAL_ESCAPE_CANDIDATES);
+  for (let attempts = 0; queue.length && attempts < limit; attempts++) {
     queue.sort((a, b) => b.distance - a.distance);
     const point = queue.pop();
     // A closing sheet prefers the clear side from which the fighter walked

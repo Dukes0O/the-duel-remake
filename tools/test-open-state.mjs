@@ -10,10 +10,12 @@ import {directThreads} from '../src/story/threads/director.js';
 import {threadRule} from '../src/story/threads/thread-rule.js';
 import {NIGHT_2_CHOICES, NIGHT_2_QUESTIONS} from '../src/story/scenes/night-2.js';
 import {night2Opening} from '../src/world/jobs/night-2.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {NIGHT_2_SITES as sites} from '../src/world/jobs/night-2-sites.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
-import {compactOpenJournal, OPEN_JOURNAL_LIMIT, savedOpenRecord, settleOpenWorld, spendScrap} from '../src/world/open/open-save.js';
+import {compactOpenJournal, keepPeopleHarmAtStorySave, OPEN_JOURNAL_LIMIT, savedOpenRecord, settleOpenWorld, spendScrap} from '../src/world/open/open-save.js';
+import {applyPeopleInjuries} from '../src/world/jobs/people-harm.js';
 import {OPEN_RECORD_VERSION} from '../src/world/open/open-record.js';
 import {worldForProfile} from '../src/world/open/open-world.js';
 import {checkpointsPart} from '../src/world/open/parts/checkpoints.js';
@@ -37,6 +39,46 @@ function reload(profile) {
   return profileOf(store);
 }
 
+// Optional harm changes join the same candidate save. An older record is not filled in on read.
+{
+  const profile = profileOf(memoryStorage(newFixture));
+  const savedBytes = JSON.stringify(profile);
+  const start = worldForProfile(profile);
+  const night = start.ledger.night;
+  const person = {id: 'tin-cook'};
+  const hit = {personId: person.id, cause: 'blow', item: 'bop-gun', damage: 20, position: {x: 1, y: 0, z: 2}};
+  assert(!Object.hasOwn(start.open, 'peopleHarm'));
+  const {harm} = applyPeopleInjuries(null, [person], [hit], night);
+  const live = {...start, open: {...start.open, peopleHarm: harm}};
+  assert.deepEqual(worldForProfile(profile), start, 'Quitting discards the running injury.');
+  const mark = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
+  const written = settleOpenWorld(profile, live, {atStart: start, savedAtStart: mark});
+  assert(written.ok && written.changed);
+  assert.equal(JSON.stringify(profile), savedBytes, 'Constructing a candidate leaves the old save byte-for-byte unchanged.');
+  const returned = savedOpenRecord(reload(written.profile));
+  assert.deepEqual(returned.peopleHarm, harm);
+  assert.deepEqual({...returned, peopleHarm: undefined}, {...mark.open, peopleHarm: undefined});
+  assert(!settleOpenWorld(written.profile, live, {atStart: start, savedAtStart: mark}).ok,
+    'A later save cannot overwrite the injury using a stale mark.');
+  const bad = {...live, open: {...live.open, peopleHarm: {...harm, killings: 5}}};
+  assert.equal(settleOpenWorld(profile, bad).profile, profile, 'A malformed harm record cannot replace a sound save.');
+  for (const kind of [{toString: null, valueOf: null}, ['resident'], 'resident', 'main']) {
+    const wrong = {version: 1, people: {'auntie-solder': {kind, health: 0, night}}, killings: 1, warned: true};
+    const malformed = {...profile, story: {...profile.story, open: {...mark.open, peopleHarm: wrong}}};
+    assert.equal(savedOpenRecord(malformed), null, 'A malformed row cannot make Auntie permanently dead.');
+    assert.equal(settleOpenWorld(malformed, live, {atStart: start, savedAtStart: mark}).profile, malformed);
+  }
+  for (const id of ['pen/finch', 'rescued/grower-5', 'ratchet/prisoner/0', 'pen/guard']) {
+    const wrong = {version: 1, people: {[id]: {kind: 'resident', health: 0, night}}, killings: 1, warned: true};
+    const malformed = {...profile, story: {...profile.story, open: {...mark.open, peopleHarm: wrong}}};
+    assert.equal(savedOpenRecord(malformed), null, id + ' cannot add a casualty to the saved record.');
+  }
+  const bankStory = keepPeopleHarmAtStorySave(profile, harm, null, start.seed);
+  assert(bankStory.ok);
+  assert.deepEqual(savedOpenRecord(reload(bankStory.profile)).peopleHarm, harm);
+  assert.equal(keepPeopleHarmAtStorySave(bankStory.profile, {...harm, warned: true}, null, start.seed).profile,
+    bankStory.profile, 'A bad authored candidate leaves the durable record in force.');
+}
 // OPEN-JOURNAL-SIZE: fixtures are generated in memory, never from player storage.
 {
   const auditRows = length => Array.from({length}, (_, i) => ({type: 'scrap', key: 'scrap',
@@ -344,6 +386,169 @@ function chooseInOpen(app, id, effects) {
   const job = runningJob(app);
   job.open.world = applyEffects(job.open.world, {id, effects}).world;
 }
+// The real App's one save-point write owns the injury with the rest of the stop.
+{
+  const flags = {enabled: id => on.enabled(id) || id === 'save-points' || id === 'people-harm'};
+  const app = appAtYard(newFixture, flags);
+  const store = localStorage;
+  let refuse = true, attempts = 0, writes = 0;
+  globalThis.localStorage = {...store, setItem(key, value) {
+    if (key !== PLAYERS_KEY) return store.setItem(key, value);
+    attempts++;
+    if (refuse) throw new Error('Storage is temporarily unavailable.');
+    writes++;
+    store.setItem(key, value);
+  }};
+  assert(app.startOpenRoam());
+  const state = app.duel.state, job = runningJob(app);
+  state.countdown = 0;
+  for (let i = 0; i < 3; i++) app.duel.step(1 / 60);
+  assert(job.peopleHarmOn && job.open);
+  const patient = job.storyPeople.find(person => person.id === 'tin-cook');
+  assert(patient, 'The game cast includes a Tin Town resident: ' + job.storyPeople.map(person => person.id).join(', '));
+  assert.equal(job.storyPeople.filter(person => person.id === patient.id).length, 1);
+  assert.deepEqual(job.solidGrid.townPeople.map(person => person.id), ['tin-town-folk-5', 'tin-town-folk-6'],
+    'HARM uses the live villagers in place of the five duplicate scenic colliders.');
+  const before = store.getItem(PLAYERS_KEY), mark = job.savedOpenAtStart;
+  const injury = {personId: patient.id, cause: 'blow', item: 'bop-gun', damage: 20,
+    position: patient.position, at: state.stageTimeSec};
+  app.duel.emit({personInjured: injury});
+  app.duel.emit({personInjured: injury});
+  app.duel.step(1 / 60);
+  assert.equal(job.open.world.open.peopleHarm.people[patient.id].health, 80);
+  assert.equal(attempts, 0, 'The runtime impact does not write the registry.');
+  assert.equal(store.getItem(PLAYERS_KEY), before);
+
+  assert.equal(app._writeOpenSavePoint(state, job, 'glasshouse', flags), false);
+  assert.equal(job.savedOpenAtStart, mark, 'A refused write leaves the live save baseline in force.');
+  assert.equal(store.getItem(PLAYERS_KEY), before);
+  assert.equal(attempts, 1);
+
+  refuse = false;
+  assert.equal(app._writeOpenSavePoint(state, job, 'glasshouse', flags), true);
+  const kept = store.getItem(PLAYERS_KEY);
+  assert.equal(writes, 1, 'The established save point writes the whole profile once.');
+  assert.equal(savedOpenRecord(profileOf(store)).peopleHarm.people[patient.id].health, 80);
+  assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'glasshouse');
+
+  app.duel.emit({personInjured: {...injury, at: state.stageTimeSec}});
+  app.duel.step(1 / 60);
+  assert.equal(job.open.world.open.peopleHarm.people[patient.id].health, 60);
+  assert(app.leaveWorldJob());
+  assert.equal(store.getItem(PLAYERS_KEY), kept, 'Quitting discards injuries since the accepted save.');
+  assert.equal(writes, 1);
+  assert(app.returnToYard());
+  assert(app.startOpenRoam());
+  assert.equal(app.openRoamReturnPrompt()?.id, 'glasshouse');
+  assert(app.chooseOpenRoamReturn('saved'));
+  assert.equal(runningJob(app).peopleHarm.people[patient.id].health, 80);
+  assert.equal(writes, 1, 'Reopening an accepted save is read-only.');
+
+  const resumed = app.duel.state;
+  resumed.countdown = 0;
+  for (let i = 0; i < 3; i++) app.duel.step(1 / 120);
+  for (let i = 0; i < 4; i++) {
+    app.duel.emit({personInjured: {...injury, at: resumed.stageTimeSec}});
+    app.duel.step(1 / 120);
+  }
+  assert.equal(runningJob(app).peopleHarm.people[patient.id].health, 0);
+  assert.equal(runningJob(app).peopleHarm.killings, 1);
+  assert(app._writeOpenSavePoint(resumed, runningJob(app), 'ridge', flags));
+  assert.equal(writes, 2, 'A new accepted stop saves the death and warning together.');
+  assert(app.leaveWorldJob());
+  assert(app.returnToYard());
+  assert(app.startOpenRoam());
+  assert(app.chooseOpenRoamReturn('saved'));
+  app.duel.state.countdown = 0;
+  for (let i = 0; i < 3; i++) app.duel.step(1 / 120);
+  assert.equal(runningJob(app).peopleHarm.warned, true);
+  assert(!runningJob(app).storyPeople.some(person => person.id === patient.id), 'A resident stays absent after returning to the save.');
+  assert.equal(writes, 2);
+}
+
+// A normal trigger feeds the existing RPG, explosion and world tick. Cover stays solid.
+for (const covered of [false, true]) {
+  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'story-everburn'].includes(id)};
+  const app = appAtYard(newFixture, flags), duel = app.duel;
+  const point = (x, z) => ({x, y: scablandsSurfaceHeightAt(x, z), z});
+  const start = point(sites.hearthApproach.position.x + 120, sites.hearthApproach.position.z);
+  const target = point(start.x + 22, start.z);
+  const definition = {id: 'proof/harm-rpg', seed: app.seed, storyPeople: [{id: 'tin-cook', position: target}],
+    steps: [{kind: 'reach', onFoot: true, carStart: {...start, z: start.z - 12},
+      footStart: {...start, heading: Math.PI / 2}, place: {position: point(start.x + 80, start.z)}}]};
+  assert(app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: definition}));
+  const state = duel.state, job = runningJob(app);
+  const impacts = [];
+  duel.onChange((_state, event) => { if (event.personInjured) impacts.push(event.personInjured); });
+  const wall = {...point(start.x + 15, start.z), kind: 'wall', shape: 'box', height: 3, halfX: .5, halfZ: 8, heading: 0};
+  wall.base = wall.y;
+  job.footFightWalking = {near: () => covered ? [wall] : []};
+  state.countdown = 0;
+  for (let i = 0; i < 3; i++) duel.step(1 / 120);
+  assert(state.onFoot && state.footWeapons);
+  assert(duel.selectFootGear(1));
+  const shooter = state.fighter;
+  shooter.yaw = Math.atan2(target.x - shooter.x, target.z - shooter.z);
+  shooter.pitch = Math.atan2(target.y + .9 - shooter.y - 1.62, Math.hypot(target.x - shooter.x, target.z - shooter.z));
+  const ammo = state.footWeapons.ammo, before = localStorage.getItem(PLAYERS_KEY);
+  duel.setFighterInput({fire: true});
+  duel.step(1 / 120);
+  duel.setFighterInput({fire: false});
+  for (let i = 0; i < 80; i++) duel.step(1 / 120);
+  assert.equal(state.footWeapons.ammo, ammo - 1, 'The ordinary trigger spends one rocket.');
+  assert.equal(impacts.filter(event => event.personId === 'tin-cook' && event.item === 'rpg').length, covered ? 0 : 1);
+  assert.equal(job.peopleHarm?.people['tin-cook']?.health ?? 100, covered ? 100 : 60);
+  assert.equal(localStorage.getItem(PLAYERS_KEY), before);
+}
+
+// A warning speaks from the right source, and the two later consequences leave explicit events.
+for (const auntieNear of [true, false]) {
+  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'story-everburn'].includes(id)};
+  const app = appAtYard(newFixture, flags), duel = app.duel;
+  const start = sites.hearthApproach.position;
+  const definition = {id: 'proof/harm-warning', seed: app.seed, storyPeople: [
+    {id: 'tin-cook', position: {...start, x: start.x + 5}},
+    {id: 'tin-porter', position: {...start, x: start.x + 8}},
+    {id: 'auntie-solder', position: {...start, x: start.x + (auntieNear ? 10 : 25)}},
+  ], steps: [{kind: 'reach', onFoot: true, footStart: {...start, heading: Math.PI / 2}, carStart: sites.car,
+    place: {position: {...start, x: start.x + 200}}}]};
+  assert(app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: definition}));
+  const state = duel.state, job = runningJob(app), warning = [], exile = [], failed = [], captions = [];
+  duel.onStoryCaption = text => captions.push(text);
+  duel.onChange((_state, event) => {
+    if (event.peopleHarmWarning) warning.push(event);
+    if (event.peopleHarmExile) exile.push(event.peopleHarmExile);
+    if (event.peopleHarmMissionFailed) failed.push(event.peopleHarmMissionFailed);
+  });
+  state.countdown = 0;
+  for (let i = 0; i < 3; i++) duel.step(1 / 120);
+  const before = localStorage.getItem(PLAYERS_KEY);
+  const strike = personId => {
+    const person = job.storyPeople.find(item => item.id === personId);
+    for (let i = 0; i < 3; i++) {
+      duel.emit({personInjured: {personId, cause: 'blast', item: 'rpg', damage: 40, at: state.stageTimeSec,
+        position: person.position}});
+      duel.step(1 / 120);
+    }
+  };
+  strike('tin-cook');
+  assert.equal(warning.length, 1);
+  assert.equal(warning[0].peopleHarmWarning.speaker, auntieNear ? 'auntie-solder' : 'cinder');
+  assert.equal(warning[0].peopleHarmWarning.radio, !auntieNear);
+  assert.equal(warning[0].arenaTell.cue, auntieNear ? 'world.harm.warning.aloud' : 'world.harm.warning.radio');
+  assert(captions.some(line => line.includes(auntieNear ? 'the gate is shut to you' : 'you are out of Tin Town')));
+  strike('tin-porter');
+  assert.equal(warning.length, 1);
+  assert.deepEqual(exile.map(({personId, killings}) => [personId, killings]), [['tin-porter', 2]]);
+  assert(!job.storyPeople.some(person => ['tin-cook', 'tin-porter'].includes(person.id)));
+  strike('auntie-solder');
+  assert.equal(state.arena.result.reason, 'people-harm-failed');
+  assert.equal(failed.length, 1);
+  assert.equal(failed[0].personId, 'auntie-solder');
+  assert.equal(job.peopleHarm.people['auntie-solder'].health, 40);
+  assert.equal(localStorage.getItem(PLAYERS_KEY), before, 'Failing this outing loses its unbanked changes.');
+}
+
 function tellNight2(app, extraQuestion = false) {
   assert(app.startNight2());
   const duel = app.duel, worldJob = runningJob(app);

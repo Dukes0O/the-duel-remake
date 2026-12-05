@@ -60,7 +60,7 @@ export function createCarriedBrand() {
       // The rag itself stays black: only a dull glow shows where it burns.
       rag.emissiveIntensity = burning ? .35 : 0;
       if (!group.visible) return;
-      const age = worldJob.clockSec - worldJob.brandSwungAt;
+      const age = worldJob?.clockSec - worldJob?.brandSwungAt;
       const swing = step?.townEnding && age >= 0 && age < .43 ? Math.sin(Math.PI * age / .43) : 0;
       const yaw = (fighter.yaw || 0) + .85 * swing;
       // Held on the left, leaving the Hand Flamer on the right.

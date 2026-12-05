@@ -55,6 +55,9 @@ import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
+import {isAuthoredAppointment, stepPeopleCare} from '../../world/jobs/people-harm-care.js';
+import {createRoutineRouteStep} from '../../world/open/routine-rule.js';
+import {applyQueuedPeopleInjuries, beginPeopleHarm, peopleHarmNight, reportPeopleBrand, syncPeopleHarmTown, tagHarmedPerson} from '../../world/jobs/people-harm-runtime.js';
 import {canUseFrom} from '../../world/jobs/steps/reach.js';
 import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE, footFightBody, isCarriedFootFighter} from '../../world/jobs/foot-fight-rule.js';
@@ -571,6 +574,7 @@ export function initializeWorldJob(duel, definition) {
   }
   syncIronLine(duel, worldJob);
   syncDeckTown(duel, worldJob);
+  beginPeopleHarm(duel, worldJob);
   return true;
 }
 
@@ -1833,8 +1837,9 @@ export function moveJobRaiders(duel, worldJob, dt) {
     const grid = actor.footFightKind ? worldJob.footFightMovers : worldJob.solidGrid?.movers ?? worldJob.solidGrid;
     if (scablands) {
       const at = stepMover(from, actor, {radius: actor.footFightKind ? FOOT_FIGHT_RULE.bodyRadius : .4, grade: FOOT_GRADE,
-        grid,
-        height: actor.y, moverId: actor.id});
+        grid, height: actor.y, moverId: actor.id,
+        // In a packed stand, a searcher can wait for room instead of searching an entire crowd.
+        walkCandidates: actor.footFightKind === 'ash-searcher' ? 128 : undefined});
       actor.x = at.x; actor.z = at.z; actor.y = at.y;
       if (actor.bellowsThief && (from.x !== at.x || from.z !== at.z))
         worldJob.solidGrid?.setPeople([{id:actor.id, position:actor, floorHeight:actor.y}]);
@@ -2196,22 +2201,34 @@ function syncOpenPeople(worldJob) {
   const cast = worldJob.open.parts.people?.cast ?? [];
   // A storyline may take someone from a fixed post for a scene (Dace's morning takes Moss from his shed): while the moving
   // cast holds that person, the post stands empty, so nobody is placed twice (OPEN-DACE-MOSS-TWICE).
-  const fixed = (worldJob.fixedOpenPeople ?? []).filter(post => !cast.some(person => person.id === post.id));
+  const fixed = (worldJob.fixedOpenPeople ?? []).filter(post => !cast.some(person => person.id === post.id) &&
+    (!worldJob.peopleHarmOn || !worldJob.peopleHarm?.people[post.id] || worldJob.peopleHarm.people[post.id].health > 0));
   let people = worldJob.storyPeople;
   // OPEN-DOORS: people at fixed posts (the shed staff) stand after the routine cast and are not moved here.
-  const changed = !people || cast.length + fixed.length !== people.length || cast.some((person, i) => person.id !== people[i].id);
-  if (changed) worldJob.storyPeople = people = createStoryPeople([...cast, ...fixed]);
+  const changed = !people || cast.length + fixed.length !== people.length ||
+    cast.some((person, i) => person.id !== people[i].id || worldJob.peopleHarmOn && person.harmId !== people[i].harmId);
+  if (changed) {
+    // The live routine owns a patient's route. The story figure only copies its pose.
+    const placements = worldJob.peopleHarmOn ? cast.map(person => ({...person, action: 'stand'})) : cast;
+    worldJob.storyPeople = people = createStoryPeople([...placements, ...fixed]);
+  }
   let moved = changed;
   cast.forEach((person, i) => {
     if (people[i].position !== person.position &&
         (people[i].position.x !== person.position.x || people[i].position.y !== person.position.y ||
          people[i].position.z !== person.position.z)) moved = true;
     Object.assign(people[i], {position: person.position, action: person.task, yaw: person.yaw, distance: person.distance});
+    if (worldJob.peopleHarmOn) {
+      const {health, maxHealth, injured, bandaged, tendedBy, harmId} = person;
+      Object.assign(people[i], {health, maxHealth, injured, bandaged, tendedBy, harmId});
+    }
     if (worldJob.wallTown) {
       const notice = worldJob.open.parts.people?.townVisit?.notice?.people?.[person.id];
       people[i].holdsRatchetPost = townGuard(person.id) || !!notice?.retreat || notice?.step >= 2;
     }
   });
+  if (worldJob.peopleHarmOn)
+    for (const person of people.slice(cast.length)) tagHarmedPerson(worldJob, person);
   if (moved) worldJob.solidGrid.setStoryPeople(people);
 }
 
@@ -2339,6 +2356,12 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
 export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
+  if (worldJob.peopleHarmOn) {
+    syncPeopleHarmTown(worldJob);
+    const listener = state.onFoot ? state.fighter : position(duel, state);
+    applyQueuedPeopleInjuries(duel, worldJob, listener);
+    if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+  }
   if (isCarriedFootFighter(worldJob.job.steps[worldJob.job.stepIndex])) {
     worldJob.clockSec = state.stageTimeSec;
     const previous = worldJob.job.stepIndex;
@@ -2510,8 +2533,20 @@ export function stepWorldJob(duel, dt) {
     stepSitePeople(worldJob,point,state.onFoot,dt,{camps: duel.featureFlags?.enabled('story-choices'),
       outposts: duel.featureFlags?.enabled('wasteland-town')});
   const currentStep = worldJob.job.steps[worldJob.job.stepIndex];
-  if (worldJob.storyPeople && currentStep?.kind !== 'roam' && currentStep?.kind !== 'talk' &&
-      advanceStoryPeople(worldJob.storyPeople, dt, scablandsActorHeightAt)) {
+  let peopleMoved = false;
+  if (worldJob.peopleHarmOn && !worldJob.open && worldJob.storyPeople?.length) {
+    const before = worldJob.storyPeople;
+    const after = stepPeopleCare(before, before, worldJob.peopleHarm, peopleHarmNight(worldJob), point, dt, {
+      grid: worldJob.solidGrid, routeStep: createRoutineRouteStep(worldJob.clockSec),
+      isAppointment: person => isAuthoredAppointment(person, currentStep),
+    });
+    peopleMoved = before.length !== after.length || after.some((person, index) => person.position !== before[index]?.position);
+    if (before.length !== after.length) worldJob.storyPeople = after;
+    else for (let i = 0; i < before.length; i++) Object.assign(before[i], after[i]);
+  }
+  if (worldJob.storyPeople && currentStep?.kind !== 'roam' && currentStep?.kind !== 'talk')
+    peopleMoved = advanceStoryPeople(worldJob.storyPeople, dt, scablandsActorHeightAt) || peopleMoved;
+  if (peopleMoved) {
     worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
     // Carts that move take their solids with them (STORY-NIGHT-2-FLOW: the Walkers leaving a taken camp).
     if (worldJob.night2) worldJob.solidGrid.setCamp?.(night2CampSolids(worldJob.night2, worldJob.storyPeople));
@@ -2785,6 +2820,7 @@ export function stepWorldJob(duel, dt) {
         friendScenes: worldJob.open.parts.threads?.friends}),
       missionBoard: duel.featureFlags?.enabled('mission-board') === true,
       openRoam, peopleGrid: openRoam ? worldJob.solidGrid : undefined,
+      peopleHarm: worldJob.peopleHarmOn, fixedPeople: worldJob.fixedOpenPeople,
       campSiteState: worldJob.open.parts.sites,
       serviceSheds: worldJob.serviceSheds, wallTown: worldJob.wallTown,
       ...(worldJob.wallTown ? {wallTownDress: worldJob.definition.open.wallTownDress,
@@ -2829,6 +2865,12 @@ export function stepWorldJob(duel, dt) {
         worldJob.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
     }
     worldJob.open = openStep.open;
+    if (worldJob.peopleHarmOn && missionDefence.brandSwing && missionDefence.brandSwingHot !== false &&
+        worldJob.threadDefence?.weapons?.includes('brand')) {
+      reportPeopleBrand(duel, worldJob, view.fighter, openStep.requests, true);
+      applyQueuedPeopleInjuries(duel, worldJob, point);
+      if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+    }
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
     view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave, deckTown: !!worldJob.deckTown,
@@ -2878,6 +2920,11 @@ export function stepWorldJob(duel, dt) {
   // FIELD-BATTLE-ASH: how the battle ended, fixed by the escort step the moment Big Bess arrived ('won' or 'arrived').
   if (next.stepState.ending) worldJob.battleEnding = next.stepState.ending;
   state.worldJobThingsHit = [];
+  if (worldJob.peopleHarmOn && view.brandSwing && previousStepState.brandSeconds > 0) {
+    reportPeopleBrand(duel, worldJob, view.fighter, next.events, true);
+    applyQueuedPeopleInjuries(duel, worldJob, point);
+    if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+  }
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
   if (currentStep?.gasLoad) applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'follow'));
@@ -2916,9 +2963,9 @@ export function stepWorldJob(duel, dt) {
         foe.approachTarget = null;
       } else if (foe) foe.health = event.health;
     }
-    // Men who are driven off use the existing brand impact, without a fall or body thump.
-    const impact = event.type !== 'footEnemyDown' ? event : event.cause === 'hand-flamer' ? null
-      : {...event, type: 'footEnemyHit', cue: 'night.lamp.strike'};
+    // Both weapons use the existing strike cue for a searcher who turns to run.
+    const impact = event.type === 'footEnemyDown'
+      ? {...event, type: 'footEnemyHit', cue: 'night.lamp.strike'} : event;
     const hit = fightImpact(impact);
     if (hit) duel.emit({fightImpact: hit});
     if (impact?.cue && ['footEnemyHit', 'footPlayerHit', 'footStrikeWindup'].includes(impact.type))

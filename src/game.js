@@ -1,3 +1,4 @@
+import {queuePersonInjury} from './world/jobs/people-harm-runtime.js';
 import {formatControlText} from './control-text.js';
 import {waterRacePace} from './story/water-easy.js';
 import {createDriveLesson,stepDriveLesson,DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS} from './lessons/drive-lessons.js';
@@ -154,6 +155,7 @@ export class Duel {
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit(ev) {
+    if (ev.personInjured) queuePersonInjury(this, ev.personInjured);
     if(this.drivingLesson&&(ev.crash||ev.scrape||ev.boundaryReset||ev.checkpointReset||ev.terrainRescue))this.drivingLesson.wallHit=true;
     ev = qualifyingLapEvent(this, ev);
     if (!ev.controlCourseEnded && (ev.stageResult || ev.gameover || ev.arenaResult || ev.menu || ev.complete))

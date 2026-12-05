@@ -14,6 +14,8 @@ export function checkWalkRecovery(course) {
   const body = {halfWidth:.34,halfLength:.34,height:2};
   const fill = box('closing-panel',-.65,0,1.5,3), wall = box('independent-thin-wall',.5,0,.025,10);
   const thin = createSolidGrid([fill,wall]);
+  // A searcher can exhaust its per-step budget without treating the overlap as clear.
+  assert.equal(nearestFreeWalkPoint(thin, point, .34, 'searcher', 0), undefined);
   const escape = nearestFreeWalkPoint(thin,point,.34);
   assert(escape && !sweepObstacle(point,escape,wall,0,body),'escape must stay on the near side of the independent thin wall');
 

@@ -75,7 +75,7 @@ import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
-import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
+import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
 import {playJournalNote, playLedgerChoice} from './story/ledger-ui.js';
 import {savedLedger} from './story/ledger-save.js';
 import {settleArenaResult} from './arena/arena-settlement.js';
@@ -1500,6 +1500,7 @@ export class App {
       !this.runId||
       this._runPlayerId!==this.player.id||state.playerId!==this._runPlayerId)return false;
     const job = state.arena.worldJob;
+    if (job?.peopleHarmFailure) return false;
     const runDefinition = state.arena.mode === 'world-job' ? job?.definition : null;
     const {gasRun, keepGasResult} = this._story.gasSettlementMode(runDefinition);
     // A failed read can make loadPlayers return a default Player 1. Use the
@@ -1531,6 +1532,11 @@ export class App {
       const previous = this.profileSaved === false ? this.profile : owner.profile;
       const world = job.open.world;
       const open = {...world.open, car: {...world.open.car, armour: state.armor}};
+      if (keepOnQuit && job.peopleHarmOn) {
+        const savedHarm = job.savedOpenAtStart?.open?.peopleHarm;
+        if (savedHarm) open.peopleHarm = savedHarm;
+        else delete open.peopleHarm;
+      }
       if (roam && job.open.daySeconds > 0) open.day = {night: world.ledger.night, seconds: job.open.daySeconds};
       const options = {atStart: job.definition.open.world, savedAtStart: job.savedOpenAtStart};
       const exit = completed && roam ? job.roamExit : null;
@@ -1563,6 +1569,11 @@ export class App {
     let awardedProfile=water?.profile??settled.profile;
     if(water)result.waterJob=water.mark;
     awardedProfile = this._story.awardEmberResult({state, result, job, gasRun, runDefinition, trip, previous, awardedProfile});
+    if (job?.peopleHarmOn) {
+      const harm = keepPeopleHarmAtStorySave(awardedProfile, job.peopleHarm, job.peopleHarmAtStart, runDefinition.seed);
+      if (!harm.ok) { result.openSaveIssue = harm.reason; return false; }
+      awardedProfile = harm.profile;
+    }
     if (!keepGasResult) {
       this.profile=awardedProfile;
       if(!this._saveShopProfile(previous))return false;
@@ -2088,6 +2099,10 @@ export class App {
       combatCarbonPlates: carbonPlatesOwned(this.profile, this._switches()),
       combatRoofLook: getEquippedRoofLook(this.profile, car),
       crewId: selectedCrewId(this.profile,{warlordCardsEnabled:this._switches().enabled('warlord-cards') && this._switches().enabled('crew-gear')}), ...(mode==='world-job'?{job}:{})};
+    if (mode === 'world-job' && this._switches().enabled('people-harm') === true) {
+      options.job = {...job, peopleHarmAtStart: savedOpenRecord(this.profile)?.peopleHarm ?? null,
+        peopleHarmNight: savedLedger(this.profile)?.night ?? 1};
+    }
     // WATER-HOOKS: a Water Road game, asked for by the Story card (or a rematch of one), and its radio line.
     const waterLine = this._story.waterArenaStarted(mode, venueId, warlordId, state);
     // Vesper speaks after the Baron's first defeat only, never after a rematch.
