@@ -6,6 +6,8 @@
 // subject is a story person, a crew fighter (her crew rows) or `hands` (Rook's arms, belt off). Published, the sheet
 // goes to docs/board/looks/people-trial/<clinker|cinder|arms>.jpg and leaves the current sheets alone.
 import {existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {mkdir, readFile, writeFile, rename} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -423,12 +425,12 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
       marker.onBeforeCompile=shader=>{
         shader.vertexShader='attribute vec4 capMask; varying vec4 capView;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapView=capMask;');
         shader.fragmentShader='varying vec4 capView;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
-          float surface=224.;${isTrial?'if(vMapUv.x>=.75 && vMapUv.y<.375) surface=96.; else if(vMapUv.x>=.75 && vMapUv.y>=.375 && vMapUv.y<.625) surface=32.;':''}
+          float surface=224.;${isTrial?'if(vMapUv.x>=.75 && vMapUv.y<.375) surface=96.; else if(vMapUv.x>=.75 && vMapUv.y>=.375 && vMapUv.y<.625) surface=32.; else if(vMapUv.y>=.625) surface=160.;':''}
           float digit=capView.r>.45?48.:(capView.g>.45?96.:(capView.b>.45?144.:(capView.a>.45?192.:0.)));
           gl_FragColor=vec4(surface/255.,digit/255.,234./255.,1.);`);
       };
       marker.customProgramCacheKey=()=>isTrial?'trial-hand-coverage':'released-hand-coverage';
-      const sums={glove:[0,0,0,0],forearm:[0,0,0,0]},caps=[0,0,0,0];
+      const sums={glove:[0,0,0,0],forearm:[0,0,0,0],sleeve:[0,0,0,0]},caps=[0,0,0,0];
       try {
         geometry.setAttribute('capMask',new attrs.position.constructor(mask,4));
         current.material=marker;
@@ -439,12 +441,12 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
         const marked=ctx.getImageData(0,0,q.width,q.heightPx).data;
         for(let k=0;k<marked.length;k+=4) {
           if(Math.abs(marked[k+2]-234)>1) continue;
-          const owner=[32,96,224].find(n=>Math.abs(marked[k]-n)<=1);
+          const owner=[32,96,160,224].find(n=>Math.abs(marked[k]-n)<=1);
           if(!owner) continue;
           const finger=[48,96,144,192].findIndex(n=>Math.abs(marked[k+1]-n)<=2);
           if(finger>=0) caps[finger]++;
           if(owner===224) continue;
-          const sum=owner===32?sums.glove:sums.forearm;
+          const sum=owner===32?sums.glove:owner===96?sums.forearm:sums.sleeve;
           for(let c=0;c<3;c++) sum[c]+=actual[k+c];
           sum[3]++;
         }
@@ -525,6 +527,91 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
   return q.handOwner && kind==='hands' ? {angle:q.measuredAngle,...q.surfaceReadings} : null;
 }
 
+// Use the already-lit game scene for both pictures. The colour mask is a
+// second draw of the body, used only to locate its registered fabric pixels.
+async function photographArmReference(bytes, reg, row, column) {
+  const q = window.peopleStand;
+  const {scene, camera, renderer} = q.api;
+  const {GLTFLoader} = window.P4KitsQa;
+  const array = Uint8Array.from(atob(bytes), value => value.charCodeAt(0));
+  const {scene: body} = await new GLTFLoader().parseAsync(array.buffer, '');
+  const meshes = [];
+  body.traverse(node => {
+    if (!node.isSkinnedMesh) return;
+    node.visible = node.userData.lod === 'near' || /near/.test(node.name);
+    if (node.visible) meshes.push(node);
+  });
+  if (meshes.length !== 1) throw Error('Expected one near crew body for the arm reference');
+  const mesh = meshes[0], original = mesh.material, marker = original.clone();
+  const scale = reg.height / (reg.sole - reg.crown);
+  const palette = ['sleeve', 'wrap', 'glove'];
+  const roles = palette.map((id, index) => {
+    const [left, top, right, bottom] = reg.regions[id];
+    return 'if (photo.x >= '+left+'. && photo.x < '+right+'. && photo.y >= '+top+
+      '. && photo.y < '+bottom+'.) id = '+(index+1)+'.;';
+  }).join(' ');
+  marker.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 sourcePoint; varying float frontFacingPhoto;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nsourcePoint = position; frontFacingPhoto = normal.z;');
+    shader.fragmentShader = 'varying vec3 sourcePoint; varying float frontFacingPhoto;\n'+shader.fragmentShader.replace(
+      '#include <dithering_fragment>', 'vec2 photo = vec2('+reg.center+'. + sourcePoint.x/'+scale+
+      ', '+reg.sole+'. - sourcePoint.y/'+scale+'); float id=0.; if(frontFacingPhoto > .10){'+roles+
+      '} gl_FragColor = vec4(id*48./255., 77./255., 231./255., 1.);');
+  };
+  marker.customProgramCacheKey = () => 'body-arm-surfaces-'+q.handOwner;
+  const cameraPosition = camera.position.clone(), rotation = camera.quaternion.clone(), fov = camera.fov;
+  const oldTarget = renderer.getRenderTarget(), visible = q.actor.visible;
+  const cell = document.createElement('canvas');
+  cell.width = 390; cell.height = 239;
+  const ctx = cell.getContext('2d', {willReadFrequently:true});
+  const g = q.canvas.getContext('2d'), y = q.canvas.height - 152;
+  g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif';
+  g.fillText('Rebuilt crew body', 447, y-7); g.fillText('First-person arm in the same light', 886, y-7);
+  g.drawImage(q.canvas, (column+q.shift)*q.width, 61+row*(q.heightPx+23), q.width, q.heightPx, 885,y,235,144);
+  function draw() {
+    renderer.clear(); renderer.render(scene,camera);
+    const view=renderer.domElement, crop=Math.min(view.width,view.height*cell.width/cell.height);
+    ctx.drawImage(view,(view.width-crop)/2,0,crop,view.height,0,0,cell.width,cell.height);
+    return ctx.getImageData(0,0,cell.width,cell.height).data;
+  }
+  try {
+    q.actor.visible = false;
+    body.position.set(q.at.x,q.at.y,q.at.z);
+    scene.add(body); body.updateMatrixWorld(true);
+    const center=mesh.localToWorld(camera.position.clone().set((37-reg.center)*scale,(reg.sole-280)*scale,0));
+    camera.position.copy(center); camera.position.z += .79;
+    camera.lookAt(center); camera.fov=41; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+    renderer.setRenderTarget(null);
+    const rgb = draw();
+    g.drawImage(cell,447,y,235,144);
+    mesh.material = marker;
+    const labels = draw(), result = {};
+    for (const [i, role] of palette.entries()) {
+      const sum = [0,0,0]; let count = 0;
+      for (let p=0; p<labels.length; p+=4) {
+        if (Math.abs(labels[p]-48*(i+1))>1 || Math.abs(labels[p+1]-77)>1 || Math.abs(labels[p+2]-231)>1) continue;
+        for (let k=0;k<3;k++) sum[k]+=rgb[p+k];
+        count++;
+      }
+      if (!count) throw Error('No body pixels for '+q.handOwner+' '+role);
+      const hands = q.surfaceReadings[role === 'wrap' ? 'forearm' : role];
+      const bodyRgb=sum.map(n=>Math.round(n/count));
+      const difference=hands?.rgb.map((value,c)=>value-bodyRgb[c]) ?? null;
+      result[role]={body:{rgb:bodyRgb,pixels:count},hands,difference};
+    }
+    return result;
+  } finally {
+    q.actor.visible=visible; mesh.material=original; body.removeFromParent(); marker.dispose();
+    const resources=new Set();
+    body.traverse(n=>{if(n.geometry) resources.add(n.geometry); for(const m of [].concat(n.material||[])) {
+      resources.add(m); for(const tex of Object.values(m)) if(tex?.isTexture) resources.add(tex);
+    }});
+    for(const resource of resources) resource.dispose();
+    camera.position.copy(cameraPosition); camera.quaternion.copy(rotation); camera.fov=fov;
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); renderer.setRenderTarget(oldTarget);
+  }
+}
+
 function sheet() {
   const canvas=window.peopleStand.canvas;
   for (const quality of [.86,.78,.68,.55,.43,.32,.25,.20]) {
@@ -548,7 +635,19 @@ export async function run(context) {
   const trials=(process.env.PEOPLE_STAND_TRIAL??'').split(',').map(name=>name.trim()).filter(Boolean);
   const trial=trials.length>0;
   const handOwner=process.env.PEOPLE_STAND_HANDS;
-  let photo=null;
+  let photo=null, bodyReference=null;
+  if (handOwner && trials.includes('arms-'+handOwner)) {
+    const palette = JSON.parse(await readFile(new URL('../blender/people-arm-colours.json',import.meta.url),'utf8'));
+    const reg = palette.people[handOwner];
+    if (reg) {
+      const path = 'public/assets/models/wasteland/crew/'+handOwner+'.glb';
+      let bytes = await readFile(new URL('../../'+path,import.meta.url));
+      const hash = value => createHash('sha256').update(value).digest('hex');
+      if (hash(bytes) !== reg.bodySha256) bytes = execFileSync('git',['show',palette.bodySource+':'+path],{maxBuffer:4e6});
+      if (hash(bytes) !== reg.bodySha256) throw Error('Crew reference differs from the reviewed '+handOwner+' body');
+      bodyReference = {reg,bytes:bytes.toString('base64')};
+    }
+  }
   if (handOwner) {
     if (selection!=='hands' || !trial || !Object.hasOwn(CREW,handOwner)) throw Error('Choose one crew member with hands and a trial arm file');
     const reference={
@@ -599,7 +698,7 @@ export async function run(context) {
     const showSheet=()=>call(setSubject,id,actor,actor?.height??1.78,rows,titles,handOwner,photo);
     await showSheet();
     let activeBelt=false;
-    const angles=[];
+    const angles=[]; let sameLight=null;
     // A trial sheet runs the rows once for each body: today's, then the same subject wearing each trial body.
     const bodies=trial?[null,...trials]:[null];
     for (const [n,row] of bodies.flatMap(()=>rows).entries()) {
@@ -624,7 +723,9 @@ export async function run(context) {
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         const angle=await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
-        if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,glove:angle.glove,forearm:angle.forearm,charge:angle.charge});
+        if(bodyReference && body==='arms-'+handOwner && row.action==='wrench' && !row.belt && j===0)
+          sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg,i,j);
+        if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,glove:angle.glove,forearm:angle.forearm,sleeve:angle.sleeve,charge:angle.charge});
       }
     }
     const jpg=Buffer.from(await call(sheet),'base64');
@@ -632,13 +733,19 @@ export async function run(context) {
     const output=join(context.outputDir,name+'.jpg');
     await writeFile(output,jpg);
     context.screenshots.push(output);
-    if (publish) {
+    const colourMisses = bodyReference ? ['sleeve','wrap','glove'].filter(role=>
+      !sameLight?.[role]?.difference?.every(delta=>Math.abs(delta)<=15)) : [];
+    if (publish && !colourMisses.length) {
       const current=join(root,trial?name+'.jpg':id+'.sheet.jpg'), temporary=current+'.'+process.pid+'.tmp';
       await writeFile(temporary,jpg);
       await rename(temporary,current);
     }
-    report.sheets.push({id,storyFigure:person?.figure??null,...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length,...(angles.length?{angles}:{})});
+    report.sheets.push({id,storyFigure:person?.figure??null,...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length,...(angles.length?{angles}:{}),...(bodyReference?{sameLight,colourMisses}:{})});
     console.log(id+': '+rows.length+' strips, '+jpg.length+' bytes at '+output);
   }
   await writeFile(join(context.outputDir,'cast-photos.json'),JSON.stringify(report,null,2)+'\n');
+  if (bodyReference) {
+    const misses=report.sheets[0].colourMisses;
+    if (misses.length) throw Error(handOwner+' exceeds the matched body colour by more than 15, or has no visible sample: '+misses.join(', '));
+  }
 }

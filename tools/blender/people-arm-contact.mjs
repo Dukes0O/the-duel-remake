@@ -215,10 +215,12 @@ function palmGaps(side,mount,faces) {
     return Math.sqrt(best)*1000;
   });
 }
-// The front photograph's bare forearm spans 26 pixels (184..210 at row
-// 293), and the glove spans 29 (183..212 at row 361), perpendicular to the limb.
+// Each front-photo measurement gives a row and its two visible cloth edges.
+const registrations = JSON.parse(await readFile(new URL('./people-arm-colours.json',import.meta.url),'utf8')).people;
 function photographedBreadth() {
-  if(owner!=='rook' || !skins[0].userData.crewPhoto) return null;
+  const bounds = registrations[owner]?.photoBreadth;
+  if(!bounds || !skins[0].userData.crewPhoto) return null;
+  const span = row => row[2]-row[1];
   const mesh=skins[0], {position,skinWeight,skinIndex,uv}=mesh.geometry.attributes;
   const bone=n=>asset.scene.getObjectByName(n).getWorldPosition(new Vector3());
   const across=bone('finger_index_0_R').sub(bone('finger_pinky_0_R')).normalize();
@@ -239,7 +241,7 @@ function photographedBreadth() {
     if(Math.abs(along)<=.012) diameter=Math.max(diameter,Math.sqrt(Math.max(0,delta.lengthSq()-along*along)));
   }
   const breadth=Math.max(...hand)-Math.min(...hand), ratio=diameter/breadth;
-  return {forearmMm:Math.round(diameter*1e5)/100,handMm:Math.round(breadth*1e5)/100,ratio,sourceRatio:26/29};
+  return {forearmMm:Math.round(diameter*1e5)/100,handMm:Math.round(breadth*1e5)/100,ratio,sourceRatio:span(bounds.forearm)/span(bounds.palm),photoRows:bounds};
 }
 const breadth=photographedBreadth();
 const round = v => Math.round(v*10)/10;
@@ -604,6 +606,36 @@ function jointOffsets(tool, mount, side, shapes, solids) {
   return result;
 }
 
+// The left hand rests beside one-handed tools. Keep it loose, with the
+// four fingers following the middle finger instead of fanning away.
+function restingLeftHand() {
+  const offsets = {};
+  const direction = digit => {
+    const first = asset.scene.getObjectByName('finger_'+digit+'_0_L');
+    const next = asset.scene.getObjectByName('finger_'+digit+'_1_L');
+    return next.getWorldPosition(new Vector3()).sub(first.getWorldPosition(new Vector3())).normalize();
+  };
+  const middle = direction('middle');
+  for (const digit of digits) {
+    const flex = digit === 'thumb' ? [26, 32, 23] : [47, 53, 33];
+    for (const [joint, wanted] of flex.entries()) {
+      const name = 'finger_'+digit+'_'+joint+'_L';
+      const bone = asset.scene.getObjectByName(name);
+      const {bend, spread, restFlex} = hinges['L'+digit][joint];
+      const offset = new Quaternion();
+      if (joint === 0 && digit !== 'thumb') {
+        const axis = spread.clone().applyQuaternion(bone.getWorldQuaternion(new Quaternion()));
+        const along = direction(digit);
+        const turn = Math.atan2(axis.dot(along.clone().cross(middle)), along.dot(middle));
+        offset.setFromAxisAngle(spread, Math.max(-14/degrees, Math.min(14/degrees, turn)));
+      }
+      offset.multiply(new Quaternion().setFromAxisAngle(bend, wanted/degrees-restFlex));
+      offsets[name] = offset.normalize().toArray().map(number => +number.toFixed(7));
+    }
+  }
+  return offsets;
+}
+
 const sectionCentre=ring=>ring.reduce((s,{mesh,i})=>s.add(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))),new Vector3()).multiplyScalar(1/ring.length);
 const wrist=asset.scene.getObjectByName('wrist_R');
 const rollAxis=sectionCentre(forearmSections[1]).sub(sectionCentre(forearmSections[0])).normalize()
@@ -800,9 +832,42 @@ for (const tool of selectedTool?[selectedTool]:tools) {
         const mm=point=>point.toArray().map(v=>round(v*1000));
         result[side+' '+digit+' closest']={padMm:mm(padAt),handleMm:mm(handleAt),padToHandleMm:mm(handleAt.clone().sub(padAt))};
       }
-      if(gap>.0003) failures.push(tool+' '+side+' '+digit+' gap '+round(gap*1000)+' mm');
+      const potPad = tool === 'ember-pot' && digit !== 'thumb';
+      // Blocked original endpoints were projected to the grip by targetTip.
+      // A released endpoint in free air is checked against its original reach.
+      const onSurface = targetDistance <= .3;
+      const contactLimit = potPad ? .002 : .0003;
+      result[key+' tip'].criterion = potPad ? 'bail against middle pad' : onSurface ? 'tool contact' : 'released open-air end';
+      if ((potPad || onSurface) && gap > contactLimit)
+        failures.push(tool+' '+key+' contact gap '+round(gap*1000)+' mm');
+      if (digit === 'thumb') {
+        // Mount-space depth separates the thumb on the near side from the
+        // four fingers curling around the far side in the released grip.
+        const other = targetTip(tool, side+'index', faces, solids);
+        const near = Math.sign(expected.z - other.z);
+        const above = near * (tip.z - (expected.z + other.z) / 2);
+        result[key+' tip'].nearSideMm = round(above*1000);
+        if (above <= 0) failures.push(tool+' '+key+' misses the near side');
+        if (tool === 'ember-pot' && gap > .0003)
+          failures.push(tool+' '+key+' misses the bail by '+round(gap*1000)+' mm');
+      }
       if(maximum!=null && maximum+error>.002) failures.push(tool+' '+side+' '+digit+' penetration '+round(maximum*1000)+' mm');
     }
+  }
+  if (!sides.includes('L')) {
+    if (fit) Object.assign(grips[tool], restingLeftHand());
+    const fingers = ['index', 'middle', 'ring', 'pinky'];
+    const tips = fingers.map(digit => patchCentre('L'+digit,mount));
+    const knuckles = fingers.map(digit => mount.worldToLocal(asset.scene.getObjectByName(
+      'finger_'+digit+'_0_L').getWorldPosition(new Vector3())));
+    const axis = knuckles[0].clone().sub(knuckles[3]).normalize();
+    const wrist = mount.worldToLocal(asset.scene.getObjectByName('wrist_L').getWorldPosition(new Vector3()));
+    result.restingLeft = {
+      widthAcrossKnucklesMm: round(knuckles[0].distanceTo(knuckles[3])*1000),
+      tipSpreadAcrossPalmMm: round(Math.abs(tips[0].clone().sub(tips[3]).dot(axis))*1000),
+      wristToTipsMm: tips.map(tip => round(tip.distanceTo(wrist)*1000)),
+      adjacentTipsMm: tips.slice(1).map((tip,i) => round(tip.distanceTo(tips[i])*1000)),
+    };
   }
   measurements[tool]=result; item.scene.removeFromParent(); action.stop();
 }

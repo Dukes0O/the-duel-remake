@@ -47,7 +47,7 @@ FINGERS = ('index', 'middle', 'ring', 'pinky', 'thumb')
 # supplies his skin colour, with his own coat and glove from the same costume.
 PEOPLE = {
     'rook': ('Male', 1, (279, 299, 290, 320), (287, 338, 307, 371), (247, 178, 283, 236), 0.63, False),
-    'cinder': ('Female', 2, (248, 178, 273, 232), (267, 342, 292, 374), (294, 189, 309, 214), -0.60, False),
+    'cinder': ('Female', 2, (248, 178, 273, 232), (267, 342, 292, 374), (294, 189, 309, 214), 0.36, False),
     'dune': ('Male', 2, (791, 303, 802, 320), (792, 348, 815, 376), (763, 177, 797, 241), 0.52, False),
     'jax': ('Male', 1, (1196, 374, 1199, 378), (1199, 333, 1218, 358), (1247, 179, 1287, 242), 0.93, True),
     'nell': ('Female', 1, (751, 195, 774, 244), (766, 337, 786, 376), (786, 190, 801, 223), -0.60, False),
@@ -170,7 +170,7 @@ for suffix in ('l','r'):
     elbow=to_mesh @ base_rig.data.bones[f'lowerarm_{suffix}'].head_local
     line=wrist-elbow
     direction=line.normalized()
-    for at in (cuff-.10,cuff,.86):
+    for at in ((-.12,cuff-.10,cuff,.68,.86) if args.person == 'cinder' else (cuff-.10,cuff,.86)):
         center=elbow+line*at
         local=[face for face in edit.faces if (face.calc_center_median()-center).length < .19]
         geometry=set(local)
@@ -385,7 +385,13 @@ for suffix, letter in sorted(letters.items()):
             hand_weight = on_hand[corners].mean()
             is_cloth = station < person['cuff'] and hand_weight < .1
             is_glove = station > .86 if hand_weight < .1 else glove[corners].mean() > .5
-            kinds.append(2 if is_cloth else 1 if is_glove else 0)
+            kind = 2 if is_cloth else 1 if is_glove else 0
+            if args.person == 'cinder' and hand_weight < .1:
+                # The upper arm is bare. A sleeve circles her elbow and a
+                # separate leather bracer starts below the exposed forearm.
+                if station < -.12 or person['cuff'] <= station < .68:
+                    kind = 3
+            kinds.append(kind)
             tiles.append((letter, 'hand' if on_hand[corners].mean() >= .5 else 'arm'))
         offset += len(face)
     mesh = bpy.data.meshes.new(f'arm-{letter}')
@@ -467,6 +473,16 @@ for suffix, letter in sorted(letters.items()):
 WIDE, HIGH = 1024, 1024
 PLACES = {('L', 'hand'): (0, 0, 384, 640), ('R', 'hand'): (384, 0, 384, 640),
           ('L', 'arm'): (768, 0, 256, 192), ('R', 'arm'): (768, 192, 256, 192), 'glove': (768, 384, 256, 256)}
+# Body colours are sampled from the registered, front-facing triangles of the
+# selected crew GLB. Blender's image buffer takes linear RGB.
+colour_file = root / 'tools/blender/people-arm-colours.json'
+colour_registration = json.loads(colour_file.read_text())['people'].get(args.person)
+def body_tone(region, fallback):
+    if not colour_registration:
+        return fallback
+    rgb = np.array(colour_registration['unlitRGB'][region], dtype=float) / 255
+    return np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+
 light = box('forearm_skin').reshape(-1, 3)
 tone = np.median(light, axis=0)     # the skin between the tattoo's lines
 rows, cols = skin_whole.shape[:2]
@@ -494,7 +510,7 @@ gy, gx = np.mgrid[:h,:w]
 u = (gx % (w//2))/(w//2-1)
 v = gy/(h-1)
 back = gx < w//2
-glove_tone = box('glove').mean(axis=(0,1))
+glove_tone = body_tone('glove', box('glove').mean(axis=(0,1)))
 grain = rng.normal(0,.045,(h,w)) + resized(rng.normal(0,.055,(55,63,1)),h,w)[:,:,0]
 knuckles = sum(np.exp(-((u-k)/.085)**2-((v-.86)/.12)**2) for k in (.26,.44,.60,.76))
 seam_at = .14+.07*np.cos((v-.10)*np.pi)
@@ -509,13 +525,23 @@ weave = np.sin(cx*1.22+.30*np.sin(cy*.38))*np.cos(cy*1.37)
 thread = .045*weave+.020*np.sin(cy*.46)+rng.normal(0,.022,weave.shape)
 side_seam = np.exp(-((cx/WIDE-.76-.018*np.cos(cy/110))/.004)**2)
 cloth = 1+thread-.16*side_seam+.09*side_seam*(np.sin(cy*.53)>.05)
-picture[640:] = box('cloth').mean(axis=(0,1))*cloth[:,:,None]
+picture[640:] = body_tone('sleeve', box('cloth').mean(axis=(0,1)))*cloth[:,:,None]
+if colour_registration:
+    for side in ('L', 'R'):
+        x, y, w, h = PLACES[(side, 'arm')]
+        wy, wx = np.mgrid[:h, :w]
+        # Narrow diagonal folds and thread run around the forearm wrap.
+        grain = thread[:h, :w]
+        fold = (wy + .23 * wx) % 34
+        wrap = 1 + grain - .22 * np.exp(-((fold-2)/2.0)**2) + .09 * np.exp(-((fold-6)/2.6)**2)
+        picture[y:y+h, x:x+w] = body_tone('wrap', tone) * wrap[:,:,None]
 
 # The in-game sun lifts the photographed reds and greens above the source.
 # These per-channel scales come from the normal camera's visible surface pixels.
 picture[:640,:768] *= (.84,.81,.81)
-picture[:384,768:] *= (.84,.81,.81)
-picture[384:640,768:] *= (.963,.94,1.02)
+if not colour_registration:
+    picture[:384,768:] *= (.84,.81,.81)
+    picture[384:640,768:] *= (.963,.94,1.02)
 skin_material = material_for(f'{args.person} skin and glove', new_image(f'{args.person}-arms-skin', picture))
 # Keep the broad photographed light in colour. Only small fabric and leather
 # variations carry into the normal map, so a crease does not become a printed shadow.
@@ -545,8 +571,9 @@ for obj in arms:
     for polygon, kind, tile in zip(obj.data.polygons, kinds_of[obj.name], tiles_of[obj.name]):
         for loop in polygon.loop_indices:
             u, v = layer.data[loop].uv
-            if kind == 0:
-                (u0, u1, v0, v1), (x, y, w, h) = bounds[tile], PLACES[tile]
+            if kind in (0, 3):
+                paint_tile = (tile[0], 'hand') if kind == 3 else tile
+                (u0, u1, v0, v1), (x, y, w, h) = bounds[tile], PLACES[paint_tile]
                 layer.data[loop].uv = ((x + (u - u0) / (u1 - u0) * w) / WIDE, 1 - (y + (v1 - v) / (v1 - v0) * h) / HIGH)
             elif kind == 1:    # v = 0 at the wrist, which is the patch's top row
                 x, y, w, h = PLACES['glove']

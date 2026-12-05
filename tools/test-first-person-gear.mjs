@@ -106,25 +106,30 @@ function checkItemGrips(mesh) {
     }
   }
 }
-check('Rook jointed trial hands have all thirty weighted finger joints and both tool sockets', async () => {
-  const path='public/assets/models/wasteland/trial/arms-rook.glb';
-  const hands=await asset(path);
-  const skins=meshes(hands.scene).filter(mesh=>mesh.isSkinnedMesh);
-  assert.equal(skins.length,1,'one skinned mesh and one colour atlas');
-  assert.equal(skins[0].userData.crewPhoto,'rook');
-  checkItemGrips(skins[0]);
-  assert.ok(glb(path).length<=3942036,'larger than the previous Rook hands');
-  assert.ok(triangles(skins[0])<=3656,'more triangles than the previous Rook hands');
-  const weighted=new Set(), {skinIndex, skinWeight}=skins[0].geometry.attributes;
-  for(let i=0;i<skinWeight.count;i++) for(let k=0;k<4;k++) {
-    if(skinWeight.getComponent(i,k)>.05)
-      weighted.add(skins[0].skeleton.bones[skinIndex.getComponent(i,k)].name);
-  }
-  for(const side of ['L','R']) for(const finger of ['thumb','index','middle','ring','pinky'])
-    for(let i=0;i<3;i++) assert.ok(weighted.has('finger_'+finger+'_'+i+'_'+side));
-  assert.deepEqual(hands.animations.map(a=>a.name).sort(),[...CLIPS].sort());
-  for(const socket of ['rpg-mount','wrench-mount']) assert.ok(hands.scene.getObjectByName(socket));
-});
+for (const [owner, maximumBytes] of [['rook',3942036], ['cinder',3882936], ['dune',3944780]]) {
+  check(owner+' jointed trial hands have all thirty weighted finger joints and both tool sockets', async () => {
+    const path='public/assets/models/wasteland/trial/arms-'+owner+'.glb';
+    const hands=await asset(path);
+    const skins=meshes(hands.scene).filter(mesh=>mesh.isSkinnedMesh);
+    assert.equal(skins.length,1,'one skinned mesh and one colour atlas');
+    assert.equal(skins[0].userData.crewPhoto,owner);
+    checkItemGrips(skins[0]);
+    assert.ok(glb(path).length<=maximumBytes,'larger than the previous '+owner+' hands');
+    assert.ok(triangles(skins[0])<=3656,'more triangles than the previous '+owner+' hands');
+    const weighted=new Set(), {skinIndex, skinWeight}=skins[0].geometry.attributes;
+    for(let i=0;i<skinWeight.count;i++) for(let k=0;k<4;k++) {
+      if(skinWeight.getComponent(i,k)>.05)
+        weighted.add(skins[0].skeleton.bones[skinIndex.getComponent(i,k)].name);
+    }
+    for(const side of ['L','R']) for(const finger of ['thumb','index','middle','ring','pinky'])
+      for(let i=0;i<3;i++) assert.ok(weighted.has('finger_'+finger+'_'+i+'_'+side));
+    assert.deepEqual(hands.animations.map(a=>a.name).sort(),[...CLIPS].sort());
+    for(const socket of ['rpg-mount','wrench-mount']) assert.ok(hands.scene.getObjectByName(socket));
+    const grip=skins[0].userData.itemGrips['ember-pot'];
+    for (const digit of ['index','middle','ring','pinky']) for (let joint=0;joint<3;joint++)
+      assert.ok(grip['finger_'+digit+'_'+joint+'_L'], owner+' needs the relaxed left finger rotations');
+  });
+}
 for (const id of CREW) {
   check(`${id}: retained bound hands and actual combined geometry/material budget`, async () => {
     assert.ok(!existsSync(file(`public/assets/models/wasteland/first-person/hands/${id}.blend`)), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');

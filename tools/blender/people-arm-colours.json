@@ -1,0 +1,74 @@
+{
+  "bodySource": "a6de216980267831b61f1a31399e6d6741ec2f8b",
+  "people": {
+    "rook": {
+      "sheet": 1,
+      "crop": 0,
+      "center": 112,
+      "sole": 650,
+      "crown": 62,
+      "height": 1.83,
+      "regions": {
+        "sleeve": [32, 220, 45, 241],
+        "wrap": [28, 277, 42, 287],
+        "glove": [19, 332, 32, 353]
+      },
+      "unlitRGB": {
+        "sleeve": [80, 82, 76],
+        "wrap": [104, 102, 92],
+        "glove": [79, 66, 55]
+      },
+      "bodySha256": "87c16502383758878bab8adc5bf8392c6b443c3020db1a0690890f15bc1db56e",
+      "photoBreadth": {
+        "forearm": [293, 184, 210],
+        "palm": [361, 183, 212]
+      }
+    },
+    "cinder": {
+      "sheet": 2,
+      "crop": 0,
+      "center": 111,
+      "sole": 650,
+      "crown": 44,
+      "height": 1.76,
+      "regions": {
+        "sleeve": [34, 253, 48, 270],
+        "wrap": [26, 320, 38, 336],
+        "glove": [23, 349, 36, 367]
+      },
+      "unlitRGB": {
+        "sleeve": [53, 48, 43],
+        "wrap": [69, 57, 50],
+        "glove": [85, 74, 64]
+      },
+      "bodySha256": "4f913c934df66f5da5b6ce79d987cf9e0d6120471cabfdf89e2002dc360b34e4",
+      "photoBreadth": {
+        "forearm": [288, 26, 50],
+        "palm": [359, 15, 42]
+      }
+    },
+    "dune": {
+      "sheet": 2,
+      "crop": 539,
+      "center": 117,
+      "sole": 652,
+      "crown": 54,
+      "height": 1.85,
+      "regions": {
+        "sleeve": [38, 217, 49, 236],
+        "wrap": [33, 271, 45, 282],
+        "glove": [35, 337, 43, 352]
+      },
+      "unlitRGB": {
+        "sleeve": [90, 87, 84],
+        "wrap": [53, 54, 55],
+        "glove": [94, 77, 61]
+      },
+      "bodySha256": "1054fdc3b5ff790bd2c79c126a8ae71c1e810ffc098f36574e0aa773691e0421",
+      "photoBreadth": {
+        "forearm": [295, 24, 51],
+        "palm": [357, 22, 53]
+      }
+    }
+  }
+}
