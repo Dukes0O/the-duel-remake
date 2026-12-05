@@ -7,6 +7,11 @@ const owed = {fact: 'promise', id: ID + '/stake'};
 const deal = {fact: 'promise', id: ID + '/parrots-deal'};
 const settleStake = {type: 'settle', id: ID + '/stake'};
 const settleDeal = {type: 'settle', id: ID + '/parrots-deal'};
+const parrotsLostBet = line('parrot', "Sump lost every bit of scrap he put on Lug. I think I'll let you tell him why.", {when: deal, low: true});
+
+const fairLoss = mark('lost-fairly', 'Lug beat you on the Salt Mile and kept the stake.');
+const lugAfterLoss = line('lug', "I've got the stake this time. Come back another dusk and see if you can take mine.");
+
 const duskAtStart = {all: [{part: 'dusk'}, {reach: ['salt-course', 'start'], within: 18}]};
 
 export default {
@@ -50,7 +55,7 @@ export default {
           effects: [{type: 'promise', id: ID + '/stake', person: 'lug', dueNights: 3,
             text: 'You promised Lug twelve scrap by the third dusk if he won or you left the race.'}],
           next: 'offer'},
-        {id: 'pay-lug', by: 'do', when: {all: [owed, stake]}, words: "Here's the twelve scrap I promised you.",
+        {id: 'pay-lug', by: 'do', when: {all: [owed, stake]}, words: "I owe you twelve from last time. Here it is.",
           plain: 'Lug holds out the tin.',
           thought: 'I can pay for the last race before I think about another one.',
           hidden: 'The old promise is settled. No new stake is taken.',
@@ -64,8 +69,8 @@ export default {
     offer: {
       when: duskAtStart,
       lines: [
-        line('parrot', "Keep your voice down. Sump's put scrap on Lug, and I'll pay you twenty-four if you finish one car length behind him.", {low: true}),
-        line('parrot', "You still owe Lug his stake if he wins. If you're farther back than a length, you won't get a thing from me.", {low: true}),
+        line('parrot', "Keep your voice down. Sump's put scrap on Lug, and I'll pay you twenty-four if you let him win by a length.", {low: true}),
+        line('parrot', "Lug gets the stake if he wins. I won't pay if you let him get more than two lengths ahead at the line.", {low: true}),
       ],
       choices: [
         {id: 'race-for-it', by: 'do', words: "I'll race Lug for the pot.",
@@ -91,14 +96,15 @@ export default {
             {at: ['salt-course', 'drum-two'], bend: true},
             {at: ['salt-course', 'drum-three']},
           ],
-          metres: 1609.344, width: 12, soft: true, softSpeedMph: 30,
+          metres: 1609.344, width: 12, soft: true, softSpeedMph: 30, closeLengths: 2,
         },
         thoughts: ["I can see the next pair of drums. If I miss them, I'll be driving on the soft stuff."],
         outcomes: {
           won: {
             lines: [
               line('lug', "You left me room at every drum and beat me all the same. That was a proper race."),
-              line('sump', "That was my scrap you drove off with. I'll remember what it cost me to watch."),
+              line('sump', "I paid to watch Lug win. You'd think I'd know better than to pay before I've seen the goods."),
+              parrotsLostBet,
             ],
             effects: [{type: 'scrap', by: 24, when: {not: owed}}, {type: 'scrap', by: 12, when: owed},
               settleStake, settleDeal, {type: 'word', person: 'lug', by: 1, when: {not: marked('won-clean')}},
@@ -106,17 +112,21 @@ export default {
               mark('won-clean', 'You beat Lug fairly on the Salt Mile, and Sump lost his bet.')],
             cue: 'open.salt.finish', next: 'rematch',
           },
-          'threw-it': {
-            when: deal,
-            lines: [line('parrot', "That was one length. Here's the twenty-four, and I'll thank you to count it at home.", {low: true})],
-            effects: [{type: 'scrap', by: 24}, settleDeal,
-              mark('threw-it', "You lost to Lug by a length and took Parrot's scrap.")],
+          'lost-close': {
+            lines: [
+              lugAfterLoss,
+              line('parrot', "You left just enough room for him. Take your twenty-four and count it where he can't see you.", {when: deal, low: true}),
+            ],
+            effects: [{type: 'scrap', by: 24, when: deal}, settleDeal,
+              {...mark('threw-it', "You let Lug win a close race and took Parrot's scrap."), when: deal},
+              {...fairLoss, when: {not: deal}}],
             cue: 'open.salt.finish', next: 'rematch',
           },
           'won-by-a-foul': {
             lines: [
               line('lug', "I had to climb out over the door, but I'm all right. You got across first, so you can have the pot."),
-              line('sump', "You can keep what you won. If you come to our door after putting my driver in a hole, it'll stay shut."),
+              line('sump', "Lug says you won, so keep the pot. If you want to see me after putting him in that hole, you'll have to wait outside."),
+              parrotsLostBet,
             ],
             effects: [{type: 'scrap', by: 24, when: {not: owed}}, {type: 'scrap', by: 12, when: owed},
               settleStake, settleDeal, {type: 'word', person: 'road-rats', set: 'Cold'},
@@ -126,10 +136,10 @@ export default {
           },
           lost: {
             lines: [
-              line('lug', "I've got the stake this time. Come back another dusk and see if you can take mine."),
+              lugAfterLoss,
               line('parrot', "That wasn't the finish we agreed on, so my scrap stays with me.", {when: deal, low: true}),
             ],
-            effects: [settleDeal, mark('lost-fairly', 'Lug beat you on the Salt Mile and kept the stake.')],
+            effects: [settleDeal, fairLoss],
             cue: 'open.salt.finish', next: 'rematch',
           },
           left: {
@@ -153,6 +163,6 @@ export default {
   ],
   notes: {
     board: 'SALT MILE AT DUSK. BRING A CAR YOU CAN LOSE.',
-    race: "The integration card places the drums on the Whites. Only a finish within the agreed length with Parrot's deal active reports threw-it.",
+    race: "The integration card places the drums on the Whites. The race reports lost-close within two lengths when Lug crosses. Only a live deal with Parrot pays for that outcome.",
   },
 };

@@ -3,6 +3,7 @@ const line = (speaker, words, extra) => ({speaker, words, ...extra});
 const mark = (id, text) => ({type: 'mark', id: ID + '/' + id, text});
 const marked = id => ({fact: 'mark', id: ID + '/' + id});
 const hasToll = {fact: 'scrap', atLeast: 36};
+const canPayParrot = {fact: 'scrap', atLeast: 12};
 const racedLug = {fact: 'mark', id: 'salt-mile/won-clean'};
 const droveOut = {fact: 'mark', id: 'radio-hill-voice/drove-out'};
 const ready = {fact: 'word', of: 'walkers', atLeast: 'Friendly'};
@@ -105,13 +106,15 @@ export default {
     },
     pocket: {
       when: {reach: mouth, within: 18},
-      thoughts: ["The dog is sitting where that woman can see her. The woman has stopped turning the wrench."],
+      thoughts: [{thought: "Vera's put her wrench down. The dog is watching her hands.", slot: 'after'}],
       lines: [
-        line('vera-spoke', "I'm Vera Spoke. That's Ned behind the stack. Our cart burned after we stopped, and we couldn't pay the toll on foot either."),
+        line('vera-spoke', "I'm Vera Spoke. That's my Ned behind the stack. Our cart burned on the road, and the scrap we'd put by for the toll went with it."),
         line('vera-spoke', "They put us to work taking wheels off cars for what we owe. The dog got out between two wrecks, and I thought she'd gone for good."),
-        line('parrot', "You're the driver who got out with all four wheels. You'll find the mouth still goes the same way.", {when: droveOut}),
+        line('parrot', "I know that car. Last time you came in here you drove out with all four wheels. I still can't think how you did it.", {when: droveOut}),
         line('parrot', "Lug said you left him room at every drum. I'll leave you room to turn round here, if that's what you want.", {when: racedLug}),
-        line('parrot', "Sump says thirty-six scrap clears what they owe. If you bring a car in after dark without paying, the watch will come after it."),
+        line('parrot', "Nobody gets hurt in my Pocket over a toll. Sump told me to keep them here until somebody puts thirty-six in his tin."),
+        line('parrot', "I've got twenty-four scrap's worth of wheels they've taken off already. Give me twelve when the watch changes at dusk and I'll put the two together. He counts the tin, and I'll count the wheels.", {low: true}),
+        line('parrot', "If you come back in a car after dark without paying, the watch will come after you. They take their orders from Sump."),
       ],
       choices: [
         {id: 'pay', when: hasToll, words: "I'll pay the thirty-six scrap. Let them walk out with me.",
@@ -120,9 +123,14 @@ export default {
           hidden: 'The family is released and goes to Tin Town with the dog.',
           effects: [{type: 'scrap', by: -36}, mark('paid-toll', "You paid off the Spokes' toll at the Pocket.")],
           cue: 'open.dog.toll', next: 'homecoming'},
+        {id: 'parrots-price', by: 'do', when: canPayParrot, words: "I'll meet you at dusk and pay you twelve.",
+          plain: 'Parrot rests a boot on the stack of wheels.',
+          thought: "I can save twenty-four scrap if I wait. Until dusk they're still here with the Rats.",
+          hidden: "Parrot gives Sump the value of the wheels and the player's twelve. The family walks out at dusk.",
+          next: 'parrots-release'},
         {id: 'night-car', words: "I'll bring my car round after dark.",
           plain: 'Ned points to the gap beside the last stack.',
-          thought: "They can both fit in my car. If I leave the engine running, the watch will hear me sooner.",
+          thought: "They can both fit in my car. I'll have to slow right down to pick them up, and the watch will hear the engine.",
           hidden: 'A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack.',
           lines: [line('ned-spoke', "I'll have Mum by the gap when it gets dark. If we hear you stop, we'll come straight out.")],
           next: 'night-pickup'},
@@ -130,6 +138,23 @@ export default {
           plain: 'The road back to Tin Town is open.',
           thought: "We could get both of them out while I draw the buggies away, but I'd be asking other people to take the risk.",
           hidden: 'Tin Town gathers a party. The dog stays hidden by the wrecks until they come.', next: 'party-talk'},
+      ],
+    },
+    'parrots-release': {
+      when: {all: [{part: 'dusk'}, {reach: mouth, within: 18}]},
+      lines: [line('parrot', "The watch has gone to eat. If you've still got the twelve, I'll go and take the wheels off their tally.")],
+      choices: [
+        {id: 'pay-parrot', by: 'do', when: canPayParrot, words: "Here's the twelve. Let them come out with me.",
+          plain: 'Parrot has the tin and the wheels beside her.',
+          thought: "I can take them home now. Parrot still has to explain the wheels to Sump.",
+          hidden: 'Parrot lets the family walk out with the dog while the watch changes.',
+          effects: [{type: 'scrap', by: -12}, mark('parrots-price-paid', 'Parrot took twelve scrap and credited the Spokes for their work to clear the rest of the toll.')],
+          cue: 'open.dog.toll', next: 'homecoming'},
+        {id: 'back-from-price', by: 'do', words: "I'll come back when I've decided what to do.",
+          plain: 'Parrot sets the tin down.',
+          thought: "I haven't paid her yet. I can still ask Moss for help.",
+          hidden: 'No scrap changes hands. The original choices stay open.',
+          next: 'pocket'},
       ],
     },
     'night-pickup': {
@@ -158,7 +183,7 @@ export default {
     'party-talk': {
       when: {reach: home, within: 15},
       lines: [
-        line('moss', "The Rats are keeping them for a toll, so they're expecting somebody to pay, not a car to draw their watch away."),
+        line('moss', "The Rats will be looking for somebody with a tin of scrap. If you make them follow your car, we can get to the pen while they're looking the other way."),
         line('moss', "I'll bring Bess, and Rell has offered to open the pen if you draw the buggies out.", {when: ready}),
         line('moss', "I'll bring Bess and open the pen when you've drawn the buggies out. When I get them aboard, stay with me all the way to the gate.", {when: {not: ready}}),
       ],

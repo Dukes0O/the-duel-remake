@@ -14,10 +14,16 @@ nights. She has no name in the player's thoughts or in anybody's talk until the 
 
 ## Cast
 
-The stranger is **the dog**. The lost travellers are **Vera Spoke** and **Ned Spoke**, a mother and son. The keeper of
-the Pocket is **Parrot**, who can bargain for Sump without bringing her set. **Moss** keeps the gate, gives the dog a
-place to sleep or brings Bess on a rescue. **Rell** helps if the Walkers are Friendly. **Dot** hears about the cart
-if nobody followed the dog. Those are fixed parts. The Walkers' help is optional.
+| Role | Who fills it |
+| --- | --- |
+| Stranger and guide | The camp dog, whose name the player learns from the family. |
+| Travellers at the wheel stack | Vera Spoke and Ned Spoke. |
+| Keeper of the Pocket and go-between for the toll | Parrot, who can bargain for Sump without bringing her set. |
+| Gatekeeper and rescue driver | Moss, who beds the dog at the gate or drives Bess out with the party. |
+| Person who opens the pen | Rell if the Walkers are Friendly. Otherwise Moss opens it. |
+| Person who hears about the cart if it is ignored | Dot. |
+
+The people are fixed. The Walkers' word decides who opens the pen.
 
 ## Where things stand, in this example
 
@@ -70,22 +76,27 @@ wrecks still stand three high, with one mouth wide enough for a car. A wheel bra
 At the mouth you can see where the dog has stopped. Parrot is close enough to speak to without shouting. If you
 have been here before, or if Lug told her about a fair race, she speaks of what she knows.
 
-> **Vera Spoke:** I'm Vera Spoke. That's Ned behind the stack. Our cart burned after we stopped, and we couldn't pay the toll on foot either.
+> **Vera Spoke:** I'm Vera Spoke. That's my Ned behind the stack. Our cart burned on the road, and the scrap we'd put by for the toll went with it.
 
 > **Vera Spoke:** They put us to work taking wheels off cars for what we owe. The dog got out between two wrecks, and I thought she'd gone for good.
 
-> **Parrot:** You're the driver who got out with all four wheels. You'll find the mouth still goes the same way.
+> **Parrot:** I know that car. Last time you came in here you drove out with all four wheels. I still can't think how you did it.
 
 > **Parrot:** Lug said you left him room at every drum. I'll leave you room to turn round here, if that's what you want.
 
-> **Parrot:** Sump says thirty-six scrap clears what they owe. If you bring a car in after dark without paying, the watch will come after it.
+> **Parrot:** Nobody gets hurt in my Pocket over a toll. Sump told me to keep them here until somebody puts thirty-six in his tin.
 
-> *The dog is sitting where that woman can see her. The woman has stopped turning the wrench.*
+> **Parrot:** *(low)* I've got twenty-four scrap's worth of wheels they've taken off already. Give me twelve when the watch changes at dusk and I'll put the two together. He counts the tin, and I'll count the wheels.
+
+> **Parrot:** If you come back in a car after dark without paying, the watch will come after you. They take their orders from Sump.
+
+> *Vera's put her wrench down. The dog is watching her hands.*
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
 | “I'll pay the thirty-six scrap. Let them walk out with me.” | Parrot holds out the tin. | *They can leave in daylight if I pay, but Sump will have my scrap.* | The family is released and goes to Tin Town with the dog. |
-| “I'll bring my car round after dark.” | Ned points to the gap beside the last stack. | *They can both fit in my car. If I leave the engine running, the watch will hear me sooner.* | A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack. |
+| “I'll meet you at dusk and pay you twelve.” | Parrot rests a boot on the stack of wheels. | *I can save twenty-four scrap if I wait. Until dusk they're still here with the Rats.* | Parrot gives Sump the value of the wheels and the player's twelve. The family walks out at dusk. |
+| “I'll bring my car round after dark.” | Ned points to the gap beside the last stack. | *They can both fit in my car. I'll have to slow right down to pick them up, and the watch will hear the engine.* | A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack. |
 | “I'll go home and ask for people to come with me.” | The road back to Tin Town is open. | *We could get both of them out while I draw the buggies away, but I'd be asking other people to take the risk.* | Tin Town gathers a party. The dog stays hidden by the wrecks until they come. |
 
 **If you choose “I'll bring my car round after dark.”**
@@ -93,9 +104,26 @@ have been here before, or if Lug told her about a fair race, she speaks of what 
 > **Ned Spoke:** I'll have Mum by the gap when it gets dark. If we hear you stop, we'll come straight out.
 
 **The ledger when you leave.** The Pocket is found. Paying takes thirty-six scrap and sends the family home in
-daylight. The night drive waits on the dark. Going home to Moss now gets the party ready.
+daylight. Taking Parrot's offer moves the meeting to dusk and costs nothing until you pay. The night drive
+waits on the dark. Going home to Moss now gets the party ready.
 
-### Scene 4. The night pickup
+### Scene 4. Parrot's price
+
+At dusk the watch goes to eat. Parrot rolls the wheels over beside her tin. The dog has stayed by the wrecks
+and is watching Vera from the gap.
+
+> **Parrot:** The watch has gone to eat. If you've still got the twelve, I'll go and take the wheels off their tally.
+
+| You do | Plain to see | Your thought | Kept out of sight |
+| --- | --- | --- | --- |
+| “Here's the twelve. Let them come out with me.” | Parrot has the tin and the wheels beside her. | *I can take them home now. Parrot still has to explain the wheels to Sump.* | Parrot lets the family walk out with the dog while the watch changes. |
+| “I'll come back when I've decided what to do.” | Parrot sets the tin down. | *I haven't paid her yet. I can still ask Moss for help.* | No scrap changes hands. The original choices stay open. |
+
+**The ledger when you leave.** Take twelve scrap only if paid at dusk. Parrot credits the family for their work
+and clears the toll. All three leave for Tin Town. If you change your mind, the Spokes are still at the wheel stack
+and the original choices are there on your return.
+
+### Scene 5. The night pickup
 
 Go in by car after dark. Stop by the last stack, close enough for both people to get in. They won't board a moving
 car. Keep the way back to the mouth clear, then take them to the gate. The watch is guarding the people who owe
@@ -115,12 +143,12 @@ the family goes back to the stack. The dog keeps clear of the buggies on a track
 **The ledger when you leave.** A successful pickup records how you drove them out. On a failure Tin Town's party
 can still go, and no toll is paid. The dog has gone to ground by the wrecks until the next try.
 
-### Scene 5. Going out with a party
+### Scene 6. Going out with a party
 
 At the gate, Moss loads blankets into Bess and leaves the rear seat clear. If the Walkers are Friendly, Rell offers
 to help at the pen. Moss will go himself as the opener if they are strangers.
 
-> **Moss:** The Rats are keeping them for a toll, so they're expecting somebody to pay, not a car to draw their watch away.
+> **Moss:** The Rats will be looking for somebody with a tin of scrap. If you make them follow your car, we can get to the pen while they're looking the other way.
 
 > **Moss:** I'll bring Bess, and Rell has offered to open the pen if you draw the buggies out.
 
@@ -157,7 +185,7 @@ but she can still bring both people home. The dog stays clear until the cars hav
 **The ledger when you leave.** If the party gets both out, the Rats' feud goes up one step. If the party cannot get
 out together the Spokes return to the stack. Moss brings you and your car home, and you can ask again.
 
-### Scene 6. Her name
+### Scene 7. Her name
 
 The same homecoming follows a paid toll or either rescue. Ned squats to let the dog put both paws on his knees.
 Vera checks how much dry ground there is beside the gate.
@@ -176,7 +204,7 @@ She goes with them at first light. There is no second dog left behind at the gat
 ## How you can lose and what lasts
 
 A failed pickup or party leaves the two travellers taking wheels off cars and gives you a reason to come back.
-Paying Sump brings them home without a run, at the cost he set. The choice at the cart costs something either way.
+Paying Sump brings them home without a run, at the cost he set. Parrot will take twelve and count their work as the rest if you leave them there until dusk. The choice at the cart costs something either way.
 If you give her a bed and ask no questions, she is a good dog to have at the gate, but her people are still at the
 Pocket. If you bring her family home, she leaves with them. The dog is never hit or hurt.
 
@@ -194,7 +222,7 @@ Dot hears about the cart from a trader. After either ending, Moss says what he s
 | The fact it reads | When nobody wrote it |
 | --- | --- |
 | Night and a named draw | The ledger supplies the night. The seed draws from the second night. |
-| Scrap for Parrot | Under thirty-six, Parrot says the price but you cannot pay it. The other two ways stay open. |
+| Scrap for Parrot | Under thirty-six, the full toll is out of reach. From twelve, Parrot's price is possible at dusk. With less than twelve, the two rescues stay open. |
 | The Walkers' word | They are Strangers and Moss brings the party. |
 | Driving out of the Pocket | Parrot has no reason to recognize the driver. The dog still leads to her. |
 | A clean win over Lug | Parrot has heard nothing of a race and just says what the family owes. |
@@ -244,3 +272,4 @@ stacks, Pocket, Tin Town gate, Bess and riders. The dog uses a safe path anywher
 | `dog-came-back/party-drove` | “You rode with the party that brought the Spokes home.” |
 | `dog-came-back/family-home` | “You brought the Spokes to Tin Town and learned that their dog is called Spoon.” |
 | `dog-came-back/left-cart` | “You drove past the burnt cart without stopping for the dog.” |
+| `dog-came-back/parrots-price-paid` | “Parrot took twelve scrap and credited the Spokes for their work to clear the rest of the toll.” |

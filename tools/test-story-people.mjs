@@ -70,6 +70,8 @@ for (const [id, person] of Object.entries(CAST)) {
 }
 // OPEN-WRITE-5 registers these people before OPEN-T-HANGAR and OPEN-T-DOG give them their figures.
 const writtenOnly = new Set(['maud-bolt', 'kit-bolt', 'vera-spoke', 'ned-spoke']);
+for (const id of writtenOnly)
+  assert.ok(!Object.hasOwn(CAST, id), id + ' has a figure now and must leave writtenOnly');
 for (const id of [...PERSONS.filter(id => !id.startsWith('grower-') && !writtenOnly.has(id)), ...Object.keys(CREW), VESPER.id])
   assert.ok(Object.hasOwn(CAST, id), 'Missing named character ' + id);
 for (const id of ['nell', 'odessa', 'wren', 'cinder', 'vesper', 'gasket', 'bern']) assert.equal(CAST[id].sex, 'female', id);

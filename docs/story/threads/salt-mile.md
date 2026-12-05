@@ -14,10 +14,14 @@ the crust holds under a car. The crust breaks just off that line, as it does out
 
 ## Cast
 
-The rival is **Lug**, the Road Rat who needed a fan belt at the market. He keeps his word about the finish even when
-a driver forces him off the line. The bookmaker's go-between is **Parrot**. She can keep business quiet without
-her radio. The backer is **Sump**, who notices when his scrap goes to somebody else. **Dot** is the person who
-hears about the deal later. These are fixed parts, with nobody drawn from the ledger.
+| Role | Who fills it |
+| --- | --- |
+| Rival | Lug of the Road Rats. He needed a fan belt at the market and keeps his word about the finish even after a foul. |
+| Go-between at the start | Parrot. She can keep business quiet without her radio. |
+| Backer at the finish | Sump. He notices when his scrap goes to somebody else. |
+| Person who hears about the deal later | Dot. |
+
+The roles are fixed. Lug is the named rival in the race row.
 
 ## Where things stand, in this example
 
@@ -52,7 +56,7 @@ There's an open tin on his bonnet, with his twelve scrap inside.
 | --- | --- | --- | --- |
 | “I'll put my twelve scrap in the tin.” | Lug puts twelve scrap in the tin first. | *I can afford one race, but I could use that scrap back at home.* | Twelve scrap goes into the pot. |
 | “I'll put up my word for twelve scrap.” | Lug leaves his twelve scrap in the tin. | *I can race now, but I could be paying for it three dusks from now.* | The promise stands if Lug wins or the driver leaves. |
-| “Here's the twelve scrap I promised you.” | Lug holds out the tin. | *I can pay for the last race before I think about another one.* | The old promise is settled. No new stake is taken. |
+| “I owe you twelve from last time. Here it is.” | Lug holds out the tin. | *I can pay for the last race before I think about another one.* | The old promise is settled. No new stake is taken. |
 | “I'll take my car home tonight.” | The two cars are still on the hard ground. | *I could be back at the gate before it gets dark.* | No new stake is taken and this storyline ends. |
 
 **The ledger when you leave.** Take the scrap bet and 32 becomes 20. Put up your word and it stays 32, but you
@@ -65,9 +69,9 @@ Declining before a new stake goes in costs nothing.
 Parrot waits beside your door until Lug goes to his own car. She holds her scrap below the window line. You can
 hear Lug's starter in the pause between her two sentences. Sump is out by the finish, where he can see the race.
 
-> **Parrot:** *(low)* Keep your voice down. Sump's put scrap on Lug, and I'll pay you twenty-four if you finish one car length behind him.
+> **Parrot:** *(low)* Keep your voice down. Sump's put scrap on Lug, and I'll pay you twenty-four if you let him win by a length.
 
-> **Parrot:** *(low)* You still owe Lug his stake if he wins. If you're farther back than a length, you won't get a thing from me.
+> **Parrot:** *(low)* Lug gets the stake if he wins. I won't pay if you let him get more than two lengths ahead at the line.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
@@ -76,7 +80,8 @@ hear Lug's starter in the pause between her two sentences. Sump is out by the fi
 
 **The ledger when you leave.** The stake is unchanged. Take the deal and the promise reads, “You told Parrot you
 would finish one car length behind Lug.” She pays twenty-four scrap, twice the twelve at stake, if you finish at the
-agreed gap. The original stake still goes to Lug when he beats you.
+agreed gap. In play that means within two car lengths at the instant Lug crosses first. The original stake
+still goes to Lug when he beats you.
 
 ### Scene 4. The marked mile
 
@@ -93,19 +98,29 @@ while it runs.
 
 > **Lug:** You left me room at every drum and beat me all the same. That was a proper race.
 
-> **Sump:** That was my scrap you drove off with. I'll remember what it cost me to watch.
+> **Sump:** I paid to watch Lug win. You'd think I'd know better than to pay before I've seen the goods.
 
-**Lost by the agreed length.**
+If you took Parrot's deal and won, she speaks out of Lug's hearing.
 
-> **Parrot:** *(low)* That was one length. Here's the twenty-four, and I'll thank you to count it at home.
+> **Parrot:** *(low)* Sump lost every bit of scrap he put on Lug. I think I'll let you tell him why.
+
+**Lug wins with you within two lengths.**
+
+> **Lug:** I've got the stake this time. Come back another dusk and see if you can take mine.
+
+Parrot pays if you made the deal.
+
+> **Parrot:** *(low)* You left just enough room for him. Take your twenty-four and count it where he can't see you.
 
 **Won by a foul.**
 
 > **Lug:** I had to climb out over the door, but I'm all right. You got across first, so you can have the pot.
 
-> **Sump:** You can keep what you won. If you come to our door after putting my driver in a hole, it'll stay shut.
+> **Sump:** Lug says you won, so keep the pot. If you want to see me after putting him in that hole, you'll have to wait outside.
 
-**Lost fairly.**
+If you took Parrot's deal, she says the same thing about Sump's bet as after a clean win.
+
+**Lost by more than two lengths.**
 
 > **Lug:** I've got the stake this time. Come back another dusk and see if you can take mine.
 
@@ -119,8 +134,9 @@ while it runs.
 With a promise it pays Lug's twelve and cancels the promise. On the first clean win Lug goes up a word and the
 Rats' feud rises one step, because Sump lost his own bet. A foul pays the same pot but makes the Rats Cold and
 raises the feud. You keep the car and the win. On an ordinary loss or after leaving, the stake is gone or the
-promise remains due. If you made the agreed finish, Parrot pays twenty-four and Lug keeps the stake. Every result
-closes Parrot's agreement. The mark says how it went.
+promise remains due. If you made the deal and Lug crossed with your car within two lengths, Parrot pays
+twenty-four and Lug keeps the stake. The same gap without a deal counts as a fair loss. A win stands even
+after a deal. Every result closes Parrot's agreement. The mark says how it went.
 
 On the dusk after a clean win, a loss, a deal, or an abandoned run, Lug has his tin out again. A race already
 started uses that day's large outing in an act with a clock. The board can be read and the tin can be approached
@@ -185,7 +201,7 @@ salt by `land.at('ships-in-sand', ...)` when the site is placed. Keep it clear o
 | Lug's stake (`salt-mile/stake`) | The promise to pay twelve scrap by the third dusk if you lose or leave. |
 | Parrot's deal (`salt-mile/parrots-deal`) | The promise to finish one car length behind Lug for twenty-four scrap. |
 | `salt-mile/won-clean` | “You beat Lug fairly on the Salt Mile, and Sump lost his bet.” |
-| `salt-mile/threw-it` | “You lost to Lug by a length and took Parrot's scrap.” |
+| `salt-mile/threw-it` | “You let Lug win a close race and took Parrot's scrap.” |
 | `salt-mile/won-by-a-foul` | “You pushed Lug into soft salt and won, and Sump shut the Road Rats' door to you.” |
 | `salt-mile/lost-fairly` | “Lug beat you on the Salt Mile and kept the stake.” |
 | `salt-mile/left-mile` | “You left the Salt Mile before the finish and forfeited the stake.” |
