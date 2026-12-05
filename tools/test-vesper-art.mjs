@@ -10,16 +10,19 @@ import {createRiggedFighterFigures} from '../src/rigged-fighter.js';
 
 // Private artifact acceptance. No install, reveal, real storage or renderer-state writes.
 const root = fileURLToPath(new URL('../', import.meta.url));
-const SOURCE = 'public/assets/models/wasteland/crew/odessa.glb';
+const SOURCE = 'tools/blender/references/shared/vesper-front.jpg';
+const RELEASED = 'public/assets/models/wasteland/crew/vesper.glb';
 const RECIPE = 'tools/blender/vesper-blackiron.py';
 const CONFIG = 'tools/art/vesper-fit.json';
 const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up', 'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
 const SOURCES = Object.freeze({
-  [SOURCE]: '5f4075a82b6ea674095035db0d6fc6d5a768aba30840bb252751fa11867e4768',
-  // CREW-BODY-RECIPE fits Vesper's costume on the repaired shared Odessa body.
-  'tools/blender/crew-fighters.py': '19ad028ede4ebe6d9c451352448fef708343629d6106943db5e291c06ade466a',
-  'tools/blender/references/shared/wasteland-crew-1.png': 'af27e7925f95972c5ec842f5573640f2b8d36aece5429c0357325f7c28078058',
-  'tools/blender/references/shared/CREDITS.md': '9b1dacf07ece530454902040f5d021a0d192567d28d74b5a1a8a707e9ad96cd2',
+  'tools/blender/references/shared/vesper-front.jpg': '0c949bdde043c11f09aa77cb9026f553d61140877a5ab953c0e7f8784fee3db0',
+  'tools/blender/references/shared/vesper-left.jpg': 'b27fdc4e08642eae5c3d188f3f40e47fe93a17a967fcae2ff2be9c1d51d519ae',
+  'tools/blender/references/shared/vesper-rear.jpg': '0f7d57b57ecc4f5e21282c4e82e82f7da016809ff17ed7855c6f801933f39b69',
+  'tools/blender/references/shared/vesper-head-front.jpg': '21b91c693b8355c1da8067651014152c016f85a0c9bba9339f69e60253566d09',
+  'tools/blender/references/shared/vesper-head-left.jpg': '66cdb1caa43d3cc34fda805e837c6eb4d1e7506cfb8bd8dfc9016388dee027a1',
+  'tools/blender/references/shared/vesper-photos.md': 'fe83e78e759b32937d788ae444f582755f14841b875cfb6dccb1b30b817283d8',
+  'tools/blender/references/shared/CREDITS.md': '29e40e972969876b7210434886bc756f0296499bfd720836a0f9bd57efde2b47',
 });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const checks = [];
@@ -105,10 +108,35 @@ function textureAudit(raw) {
     eq(png.readUInt32BE(16), 1024, '1024 atlas width'); eq(png.readUInt32BE(20), 1024, '1024 atlas height');
   }
 }
+function photographedSilhouette(mesh) {
+  // Front photograph, crown at 72 and soles at 1464 on a 1.77 m figure.
+  // Each triplet is a visible arm, its clear opening and the adjoining waist.
+  const samples = [[555,275,352,420],[555,733,650,595],[612,236,319,417],[612,777,688,595]];
+  const scale = 1.77 / (1464 - 72);
+  const proxy = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({side:THREE.FrontSide}));
+  proxy.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(), weights = mesh.geometry.attributes.skinWeight;
+  const joints = mesh.geometry.attributes.skinIndex;
+  for (const [row, arm, air, waist] of samples) for (const direction of [1,-1]) {
+    for (const [part, column] of Object.entries({arm, air, waist})) {
+      ray.set(new THREE.Vector3((column-511)*scale,(1464-row)*scale,direction*2),new THREE.Vector3(0,0,-direction));
+      const hit = ray.intersectObject(proxy, false)[0];
+      if (part === 'air') {
+        ok(!hit, `${mesh.name}: clear photographed arm opening at ${column},${row}`);
+      } else {
+        ok(hit, `${mesh.name}: photographed ${part} at ${column},${row}`);
+        const attached = [0,1,2,3].some(k => weights.getComponent(hit.face.a,k)>0 &&
+          /arm|hand/.test(mesh.skeleton.bones[joints.getComponent(hit.face.a,k)].name));
+        eq(attached,part==='arm',`${mesh.name}: correct joint for photographed ${part}`);
+      }
+    }
+  }
+  proxy.material.dispose();
+}
 function geometryAudit(asset) {
   const meshes = skins(asset.scene);
   const measured = {};
-  for (const [level, limit] of [['near', 6500], ['far', 2000]]) {
+  for (const [level, limit] of [['near', 6500], ['far', 1740]]) {
     const at = meshes.filter(m => detail(m) === level);
     ok(at.length > 0, `${level}: genuine bound LOD is required`);
     measured[level] = {triangles: at.reduce((n, m) => n + (m.geometry.index?.count || m.geometry.attributes.position.count) / 3, 0),
@@ -118,6 +146,7 @@ function geometryAudit(asset) {
     // are two draws; hidden detail must not be counted as a visible fighter.
     eq(measured[level].draws, 1, `${level}: one skinned draw per figure`);
     for (const m of at) {
+      photographedSilhouette(m);
       eq(m.skeleton.bones.length, 17, `${level}: retain approved seventeen-joint rig`);
       for (const a of Object.values(m.geometry.attributes)) ok(Array.from(a.array).every(Number.isFinite), 'finite native attributes');
       const w = m.geometry.attributes.skinWeight, j = m.geometry.attributes.skinIndex, uv = m.geometry.attributes.uv;
@@ -150,15 +179,56 @@ async function animationAudit(asset) {
     mixer.stopAllAction(); mixer.uncacheRoot(asset.scene);
   }
 }
-const sourceRaw = () => glb(required(SOURCE, 'Approved Odessa baseline'));
+// Frozen from the released Vesper before the jointed fit.
+const ORIGINAL_MOTION = Object.freeze({
+  "idle": "d34e188ab98f9dcb13eb48f61d6f054f054e085ea9f1183259370f6109b5f271",
+  "walk": "6212b6cf96eb1fbe39102704d122dc754132e0f5b211602d812dc74a41efa0f5",
+  "sprint": "8029be53dcaa94bf7a1fac4a4522835cf7211f82534d88087b424fb7dd23ac62",
+  "jump": "9aff846a2fc9ff1e747182e9638cb6e0d0d2ca80e74184ba0d9ec77d77767e99",
+  "knockdown": "c352e2ad91d60da87703cef34d1f600f61ce090a61a41f43a9bb782df0075ea4",
+  "get-up": "d113c55f4e2074261871180258e790b48b83fc12e13216dc4a0ccbc02e3340b9",
+  "aim": "31602184cc0eaadf1944703ca266185a7a27109959453ae808cf3fcfb7c58a27",
+  "fire": "db6fab637165b26f2f001011ffe8643aae260ce708a77f6948e1e8494042866b",
+  "reload": "7c9b205d64be5807b71f6fa0d20151d820fb0a39c2336e1fa54259a9042d2323",
+  "repair": "de9e1cbe5cc5d5431b3c37f3ca565f8d4f67e32173d19bd89269f8abc271893e",
+  "enter": "61c423c33d6ec09419b697a803685f192b6bf308a3661e3884a56e2af18acade",
+  "exit": "4d52fdeee1dc2103eb9871f94c879cdd1718a29aa4bb548d2bf4e0962e6a757b"
+});
+function authoredMotion(raw) {
+  const {json, binary}=raw;
+  function floats(index) {
+    const a=json.accessors[index], v=json.bufferViews[a.bufferView];
+    const width={SCALAR:1,VEC3:3,VEC4:4}[a.type], start=(v.byteOffset||0)+(a.byteOffset||0);
+    return Array.from({length:a.count},(_,i)=>Array.from({length:width},(_,j)=>
+      binary.readFloatLE(start+i*(v.byteStride||4*width)+j*4)));
+  }
+  return Object.fromEntries(json.animations.map(clip=>{
+    const tracks=clip.channels.map(channel=>{
+      const s=clip.samplers[channel.sampler], name=json.nodes[channel.target.node].name, kind=channel.target.path;
+      const samples=floats(s.output), times=floats(s.input).flat();
+      // Vertical root correction and four recovery joints are planted on the
+      // fitted hands and boots. Their complete key times remain part of the fingerprint.
+      const grounded=(name==='root'&&kind==='translation') ||
+        (clip.name==='get-up'&&kind==='rotation'&&/^(foot|upper_arm)[.]/.test(name));
+      const values=grounded?[]:samples.flatMap(frame=>frame.map((v,i)=>{
+        const value=kind==='translation'?v-samples[0][i]:v;
+        return Math.round(value*1000);
+      }));
+      return [name,kind,times,values];
+    }).sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1],'en'));
+    return [clip.name,hash(Buffer.from(JSON.stringify(tracks)))];
+  }));
+}
+
+const sourceRaw = () => glb(required(RELEASED, 'Released Vesper baseline'));
 const candidateRaw = () => {
-  ok(existsSync(join(output, 'vesper.glb')), 'Vesper costume candidate is missing from private output; unchanged Odessa is not a completed fit');
+  ok(existsSync(join(output, 'vesper.glb')), 'Vesper costume candidate is missing from private output; private build must produce the photographed figure');
   return glb(readFileSync(join(output, 'vesper.glb')));
 };
 function config() {
   const fit = JSON.parse(required(CONFIG, 'Vesper source-bound fit configuration'));
   eq(fit.id, 'vesper', 'private identity');
-  same(fit.source, {path: SOURCE, sha256: SOURCES[SOURCE]}, 'the approved actual Odessa GLB is the only donor');
+  same(fit.source, {path: SOURCE, sha256: SOURCES[SOURCE]}, 'the registered front photograph binds the identity');
   same(fit.provenance, Object.entries(SOURCES).map(([path, sha256]) => ({path, sha256})), 'source recipe/reference/rights remain bound to their actual bytes');
   return fit;
 }
@@ -215,16 +285,16 @@ async function lifecycle(bytes) {
 check('baseline: approved source, original recipe and original generated-reference rights are intact', () => {
   for (const [name, expected] of Object.entries(SOURCES)) eq(hash(required(name, 'Approved source')), expected, `${name}: approved checksum`);
   const credits = readFileSync(path('tools/blender/references/shared/CREDITS.md'), 'utf8');
-  ok(credits.includes('wasteland-crew-1.png') && credits.includes('original') && credits.includes('Codex'), 'original generated source rights; no CC0 donor attribution invented');
+  ok(credits.includes('vesper-photos.md') && credits.includes('original') && credits.includes('Codex'), 'original generated source rights; no CC0 donor attribution invented');
 });
-check('baseline: actual Odessa both LODs, bound weights, atlas and geometry budgets', async () => {
+check('baseline: actual released Vesper both LODs, bound weights, atlas and geometry budgets', async () => {
   const raw = sourceRaw(); textureAudit(raw);
   const measured = geometryAudit(await parse(raw.bytes));
-  // Separate arm/flank UV seams need a smaller far mesh to keep Odessa's vertex budget.
-  same(measured, {near: {triangles: 4200, draws: 1}, far: {triangles: 1780, draws: 1}}, 'native source geometry, not combined-LOD metadata guess');
+  // Read both exported meshes separately, including each level's effective draw count.
+  same(measured, {near: {triangles: 4200, draws: 1}, far: {triangles: 1780, draws: 1}}, 'native release geometry, counted per visible level');
 });
-check('baseline: all twelve genuine Odessa actions deform the skin', async () => animationAudit(await parse(sourceRaw().bytes)));
-check('baseline: genuine Odessa loads, switches detail, clones twelve figures and disposes', async () => lifecycle(sourceRaw().bytes));
+check('baseline: all twelve genuine Vesper actions deform the skin', async () => animationAudit(await parse(sourceRaw().bytes)));
+check('baseline: genuine Vesper loads, switches detail, clones twelve figures and disposes', async () => lifecycle(sourceRaw().bytes));
 check('preservation: existing source/public/crew/roster/save code and every replay stay byte exact', protectedFiles);
 check('private recipe: a separate costume-fitting recipe exists before export', () => required(RECIPE, 'Vesper costume-fitting recipe'));
 check('private fit: exact existing-source and rights binding', config);
@@ -269,21 +339,28 @@ check('private recipe: a genuine private candidate is rebuilt from the bound ori
   required(RECIPE, 'Vesper costume-fitting recipe'); config();
   const blender = process.env.BLENDER_BIN || join(process.env.LOCALAPPDATA || '', 'Programs/Blender/current/blender.exe');
   ok(existsSync(blender), 'actual local Blender is required; no fake exporter');
-  const run = spawnSync(blender, ['-b', '--python-exit-code', '1', '--python', path(RECIPE), '--',
+  const run = spawnSync(blender, ['-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '--python', path(RECIPE), '--',
     '--root', root, '--fit-config', path(CONFIG), '--output-dir', output],
     {cwd: root, encoding: 'utf8', timeout: 180000, windowsHide: true, maxBuffer: 8 * 1024 * 1024});
   ok(!run.error, `actual private Blender export starts: ${run.error?.message}`); eq(run.status, 0, run.stderr);
   candidateRaw(); protectedFiles();
 });
 check('candidate: actual distinct private model, both LODs and embedded costume atlas', async () => {
-  const raw = candidateRaw(); ok(hash(raw.bytes) !== SOURCES[SOURCE], 'unchanged donor cannot stand in for Vesper');
+  const raw = candidateRaw();
+  const odessa = glb(required('public/assets/models/wasteland/crew/odessa.glb', 'Independent Odessa body'));
+  ok(hash(raw.bytes) !== hash(odessa.bytes), 'Odessa cannot stand in for Vesper');
+  const shapes = model => model.json.meshes.flatMap(mesh => mesh.primitives.map(p => {
+    const a=model.json.accessors[p.attributes.POSITION], v=model.json.bufferViews[a.bufferView];
+    return hash(model.binary.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));
+  }));
+  ok(shapes(raw).every(h => !shapes(odessa).includes(h)), 'both LODs have Vesper’s own vertex positions');
   textureAudit(raw); geometryAudit(await parse(raw.bytes));
 });
 check('candidate: retained bones/bind pose, topology, normalized weights and UV layout', async () => {
   const original = await parse(sourceRaw().bytes), candidate = await parse(candidateRaw().bytes);
   for (const level of ['near', 'far']) {
     const a = skins(original.scene).filter(m => detail(m) === level), b = skins(candidate.scene).filter(m => detail(m) === level);
-    eq(b.length, a.length, `${level}: retain approved topology, not replacement anatomy`);
+    eq(b.length, a.length, `${level}: the private build reproduces the approved Vesper topology`);
     for (let i = 0; i < a.length; i++) {
       same(b[i].skeleton.bones.map(n => n.name), a[i].skeleton.bones.map(n => n.name), 'retained joint names/order');
       same(b[i].skeleton.bones.map(n => n.parent?.name), a[i].skeleton.bones.map(n => n.parent?.name), 'retained bone parenting');
@@ -293,13 +370,15 @@ check('candidate: retained bones/bind pose, topology, normalized weights and UV 
       same(Array.from(b[i].geometry.index.array), Array.from(a[i].geometry.index.array), 'retained actual triangle indices');
       for (const key of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) {
         eq(b[i].geometry.attributes[key].itemSize, a[i].geometry.attributes[key].itemSize, `${key}: retained attribute shape`);
-        near(Array.from(b[i].geometry.attributes[key].array), Array.from(a[i].geometry.attributes[key].array), `${key}: costume-only retained native geometry/UV/skin`);
+        near(Array.from(b[i].geometry.attributes[key].array), Array.from(a[i].geometry.attributes[key].array), `${key}: reproduced native Vesper geometry/UV/skin`);
       }
     }
   }
 });
 check('candidate: all twelve original action tracks/times/values remain and visibly deform', async () => {
-  const a = await parse(sourceRaw().bytes), b = await parse(candidateRaw().bytes);
+  const raw=candidateRaw();
+  same(authoredMotion(raw), ORIGINAL_MOTION, 'all original key times and authored joint motion survive the fit');
+  const a = await parse(sourceRaw().bytes), b = await parse(raw.bytes);
   for (const name of CLIPS) {
     const old = a.animations.find(c => c.name === name), current = b.animations.find(c => c.name === name);
     ok(current, `${name}: retained action`); eq(current.duration, old.duration, `${name}: duration`);
@@ -309,12 +388,13 @@ check('candidate: all twelve original action tracks/times/values remain and visi
   await animationAudit(b);
 });
 check('candidate: blackened-steel/dark-red costume evidence refers to actual materials and changed embedded color', () => {
-  const raw = candidateRaw(), original = sourceRaw();
+  const raw = candidateRaw(), original = glb(required('public/assets/models/wasteland/crew/odessa.glb','Independent Odessa body'));
   const manifest = JSON.parse(required(relative(root, join(output, 'manifest.json')), 'Vesper private fit manifest'));
   eq(manifest.id, 'vesper', 'private manifest identity'); same(manifest.source, {path: SOURCE, sha256: SOURCES[SOURCE]}, 'manifest source lineage');
   eq(manifest.modelSha256, hash(raw.bytes), 'manifest binds the actual candidate');
   for (const role of ['blackenedSteel', 'darkRed']) {
     const indices = manifest.costume?.[role]?.materialIndices;
+    ok(manifest.costume[role].texels >= 100, `${role}: embedded atlas has photographed surface samples`);
     ok(Array.isArray(indices) && indices.length > 0, `${role}: nonempty actual costume material evidence`);
     for (const index of indices) {
       const material = raw.json.materials?.[index]; ok(material, `${role}: references a real exported material`);
@@ -337,7 +417,7 @@ check('private recipe: two genuine exports are repeatable and preserve source/ru
   const session = mkdtempSync(join(scratch, 'run-')), hashes = [];
   for (const name of ['first', 'second']) {
     const at = join(session, name);
-    const run = spawnSync(blender, ['-b', '--python-exit-code', '1', '--python', path(RECIPE), '--', '--root', root, '--fit-config', path(CONFIG), '--output-dir', at],
+    const run = spawnSync(blender, ['-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '--python', path(RECIPE), '--', '--root', root, '--fit-config', path(CONFIG), '--output-dir', at],
       {cwd: root, encoding: 'utf8', timeout: 180000, windowsHide: true, maxBuffer: 8 * 1024 * 1024});
     ok(!run.error, `actual Blender export starts: ${run.error?.message}`); eq(run.status, 0, run.stderr);
     const bytes = readFileSync(join(at, 'vesper.glb')); geometryAudit(await parse(bytes)); hashes.push(hash(bytes));

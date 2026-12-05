@@ -73,6 +73,10 @@ def matched_views(root, shots, name, spec, rig, body, far, actions, support, mod
     reference = root / spec['sheet']
     crops = [{'view':view, 'crop':[left, spec['crown']-12, right, spec['sole']+2]}
              for view, (left, right, _) in zip(('front','side','back'), spec['crops'].values())]
+    if 'photos' in spec:
+        for crop, direction in zip(crops, ('front', 'left', 'rear')):
+            photo = root / 'tools/blender/references' / spec['photos'].format(direction)
+            crop.update(path=photo.relative_to(root).as_posix(), sha256=digest(photo))
     files = [model, editable/(name+'.blend'), editable/(name+'-color.png'), editable/(name+'-surface.png')]
     report = dict(crew=name, round=round_number, blender=bpy.app.version_string, triangles=counts,
         materials=1, texture=[1024,1024], height=spec['height'], clips=list(actions),

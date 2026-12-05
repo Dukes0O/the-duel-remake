@@ -370,7 +370,56 @@ CREW['tusk'] = {
     'atlas':1024,'max_triangles':8000,'max_bytes':1931372,
 }
 
+CREW['vesper'] = {
+    'out':'vesper.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
+    'photos':'shared/vesper-{}.jpg','sheet':'tools/blender/references/shared/vesper-front.jpg',
+    'collar_bind':True,'crown':72,'sole':1464,'height':1.77,'rig_width':.98,'reverse_profile':True,
+    'crops':{'front':(0,1024,511),'left':(0,1024,513),'rear':(0,1024,508)},
+    'arms':{'L':{'seam':(394,319),'armpit':(379,479),'bend':(339,531),'gap':(265,664)},
+            'R':{'seam':(633,319),'armpit':(637,479),'bend':(656,529),'gap':(725,664)}},
+    'reach':18,'arm_rows_to':850,'tip_row':819,
+    'arm_depth':[(345,537,434),(378,535,426),(402,532,431),(435,516,433),(462,516,436),
+                 (494,516,438),(528,515,439),(552,510,445),(585,508,446),(610,516,455),
+                 (641,517,464),(676,530,476),(704,536,472),(737,546,460),(778,545,461),(818,544,462)],
+    'rest_arm_degrees':{'L':19.,'R':-19.},
+    'armband':('R',447,682,33,44,21),
+    'arm_centres':{'L':[(365,358),(406,341),(458,325),(494,307),(558,273),(612,233),(695,174),(742,153),(821,122)],
+                   'R':[(365,662),(406,682),(458,689),(494,698),(558,730),(612,770),(695,835),(742,853),(821,883)]},
+    'trunk_back':[(267,452),(310,434),(339,427),(400,427),(462,433),(527,442),(592,448),(638,452),(692,444)],
+    'torso_depth':[(270,452,558),(311,435,558),(340,430,575),(370,426,593),(410,426,623),(450,427,633),
+                   (500,437,629),(552,439,628),(602,446,626),(637,448,629),(676,441,620)],
+    'hip_outline':[(620,377,629),(650,369,637),(676,360,648),(706,357,652),(756,348,660),(808,346,661)],
+    'underarm_fit':[(306,1),(350,1.05),(393,1.14),(423,1.22),(463,1.25),(490,1.08),(558,.99),(628,.99),(682,1)],
+    'fit_final_outline':True,'fitting_falloff':1.,'even':(848,9),
+    'head':{'density':2.65,'oval':.992,'chin':256,'neck_to':304,'close':{'front':(519,27,913),'side':(548,39,838)}},
+    'hands':{'scale':1.,'curl':.76,'glove':.002,'photo':{
+        'front':{'L':(106,703,185,826),'R':(828,704,901,826)},
+        'rear':{'L':(838,704,910,831),'R':(106,703,180,828)},'left':(461,694,545,823)}},
+    'shells':work_clothes(279,666,248,626,838,1455,waist_tuck=(3,.94)),
+    'metal_fittings':('left-pauldron','right-pauldron','breast-plate','back-plate','strap-buckle'),
+    'fittings':[
+        ('left-pauldron',373,362,82,82,429,539,2.4,'upper_arm.L'),
+        ('right-pauldron',654,361,80,82,429,539,2.4,'upper_arm.R'),
+        ('strap-buckle',467,425,35,31,612,632,2.7,'chest')],
+    'bib':{
+        'front':[(361,459,562,583,573),(383,430,589,607,581),(418,410,605,627,582),
+                 (457,395,616,638,581),(503,392,615,632,578),(550,388,614,631,571),
+                 (594,387,619,631,567),(627,388,623,633,567),(644,437,594,635,577)],
+        'rear':[(354,441,576,426,456),(384,422,594,419,454),(432,408,608,418,453),
+                (491,402,611,435,460),(547,398,614,434,464),(593,394,622,448,467),
+                (623,410,611,460,476)]},
+    'harness':{
+        'front':[(304,408,29,534),(333,414,32,572),(365,425,34,592),(399,440,36,611),
+                 (438,462,33,630),(481,483,31,641),(532,515,31,640),(578,545,30,639),
+                 (615,569,28,636),(637,594,28,631)],
+        'rear':[(305,407,32,475),(341,422,33,448),(383,435,34,431),(425,462,37,417),
+                (476,488,33,423),(528,521,32,434),(585,554,30,445),(623,583,28,455)]},
+    'atlas':1024,'max_triangles':8000,'max_bytes':2343052,
+}
+
 for name, spec in CREW.items():
+    if 'photos' in spec:
+        continue
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
     # All profile dimensions in the fitting table face forward to the right.
     if spec.get('reverse_profile'):
@@ -568,6 +617,15 @@ def crew_views(spec):
         start, end, sample = [width-1-(c-spec['crops']['left'][0]) for c in (right_col,left_col,fabric_col)]
         for i in range(start, end+1):
             photo.rgb[top:bottom,i] = photo.rgb[top:bottom,sample+(i-start)%5]
+    if spec.get('armband'):
+        # The left photograph shows the single red band. The opposite sleeve
+        # borrows only its shirt cloth, sampled just above the band.
+        borrowed = shots['left'].rgb
+        patch = borrowed[417:469,423:540]
+        red = (patch[:,:,0] > patch[:,:,1]*1.28) & (patch[:,:,0] > patch[:,:,2]*1.15)
+        cloth = borrowed[391:412,423:540]
+        replacement = cloth[np.arange(len(patch))%len(cloth)]
+        patch[red] = replacement[red]
     return shots
 
 
@@ -710,8 +768,13 @@ def lay_arms(person, spec, arms):
     moves = {}
     for side in 'LR':
         def on_arm(z, x, side=side):
+            row = front.ground - z / front.scale
+            col = front.centre + x / front.scale
+            if 'arm_centres' in spec:
+                marks = np.transpose(spec['arm_centres'][side])
+                col = np.interp(row, *marks) - spec['crops']['front'][0]
             with person.measured_on({'front': arms[side]}):
-                run = front.run(front.ground - z / front.scale, front.centre + x / front.scale, 14)
+                run = front.run(row, col, 14)
             assert run, f'no arm {side} on the front photograph at height {z:.3f}'
             return np.array((((run[0] + run[1]) / 2 - front.centre) * front.scale, float(person.arm_depth[0](z)), z))
         was = person.joints['shoulder' + side]
@@ -824,6 +887,60 @@ def fit_hardware(person, item):
         person.parts[-1]['surface'] = (.93,0.)
     else:
         person.parts[-1]['surface'] = (.48,.55) if name.endswith(('filter','-goggle')) else (.74,.08)
+
+
+def sleeve_band(person, marks):
+    """The stitched band turns around the left upper arm at its photographed slope."""
+    side,row,centre,width,depth,thickness=marks
+    shot=person.shots['front']
+    arm=unit(person.joints['elbow'+side]-person.joints['shoulder'+side])
+    across=unit(np.cross(arm,Y))
+    deep=unit(np.cross(arm,across))
+    z=person.z(row)
+    point=np.array([(centre-shot.centre)*shot.scale,person.arm_depth[0](z),z])
+    rings = [section(point+arm*shift*thickness*shot.scale,across,deep,
+                     width*shot.scale*rim,depth*shot.scale*rim,18,2.1)
+             for shift,rim in [(-.5,.96),(-.42,1),(.42,1),(.5,.96)]]
+    add_shell(person,'left sleeve band',np.array(rings),{'upper_arm.'+side:1},
+              {'top':(.86,0),'bottom':(.86,0)})
+    person.parts[-1].update(surface=(.88,.02), scarf=shot)
+
+
+def steel_bib(person, name, rows, back=False):
+    """Follow the domed middle and side returns visible in the two elevations."""
+    shot = person.shots['front']
+    origin = person.spec['crops']['left'][2]
+    rings = []
+    for row, lo, hi, middle_col, side_col in rows:
+        centre = (lo+hi)*.5
+        top = []
+        for t in np.linspace(-1,1,17):
+            x = (centre+(hi-lo)*.5*t-shot.centre)*shot.scale
+            profile = middle_col + (side_col-middle_col)*abs(t)**2.4
+            top.append([x,(origin-profile)*shot.scale,person.z(row)])
+        outer = np.array(top)
+        inner = outer.copy()
+        inner[:,1] += -.019 if back else .019
+        rings.append(np.concatenate((outer,inner[::-1])))
+    add_shell(person,name,np.array(rings),{'chest':1},{'top':(.95,0),'bottom':(.95,0)})
+    person.parts[-1].update(surface=(.65,.68),rigid='chest')
+
+
+def harness(person, rows, back=False):
+    """A narrow leather strip follows the breastplate from shoulder to hip."""
+    shot = person.shots['front']
+    origin = person.spec['crops']['left'][2]
+    rings=[]
+    for row, col, width, profile in rows:
+        x=(col-shot.centre)*shot.scale
+        y=(origin-profile)*shot.scale
+        inside=-.008 if back else .008
+        half=width*shot.scale*.5
+        rings.append([[x-half,y,person.z(row)],[x+half,y,person.z(row)],
+                      [x+half,y+inside,person.z(row)],[x-half,y+inside,person.z(row)]])
+    label='rear harness' if back else 'red harness'
+    add_shell(person,label,np.array(rings),{'chest':1},{'top':(.90,0),'bottom':(.90,0)})
+    person.parts[-1].update(surface=(.80,.03),scarf=person.shots['rear' if back else 'front'])
 
 
 def coat_skirts(person, rows):
@@ -982,8 +1099,8 @@ def arm(person, spec, side):
         step /= np.linalg.norm(step)
         found = []
         for sign in (1, -1):
-            reach = 30.
-            for k in range(1, 60):
+            reach = max(30., .105 / front.scale) if 'photos' in person.spec else 30.
+            for k in range(1, round(2*reach)):
                 c, r = int(round(col + sign * step[0] * k / 2)), int(round(row + sign * step[1] * k / 2))
                 if not (0 <= r < high and 0 <= c < wide) or not mask[r, c]:
                     reach = (k - 1) / 2
@@ -1051,6 +1168,68 @@ def front_coordinates(spec):
     legs = [(row, *(col-offset for col in edges)) for row,*edges in spec.get('leg_outline',[])]
     return {**spec,'arms':arms,'hands':{**spec['hands'],'photo':photos},'hip_outline':outline,
             'leg_outline':legs,'fittings':fittings}
+
+
+def arm_rest_fit(person, side):
+    """Map the photographed A pose into the fighter's relaxed arm position."""
+    angle = math.radians(person.spec['rest_arm_degrees'][side])
+    c,s = math.cos(angle),math.sin(angle)
+    rotation = np.array([[c,-s,0],[s,c,0],[0,0,1]],dtype=float)
+    x,y,z = person.joints['shoulder'+side]
+    pivot = np.array([x,z,-y])
+    transform = np.eye(4)
+    transform[:3,:3] = rotation
+    transform[:3,3] = pivot-rotation@pivot
+    return transform
+
+
+def rest_meshes(person, levels):
+    """Keep both the measured photo mesh and the editable fighter rest mesh."""
+    pairs=[]
+    for level in levels:
+        photo = np.empty(len(level.data.vertices)*3,dtype=np.float32)
+        level.data.vertices.foreach_get('co',photo)
+        neutral = photo.copy().reshape(-1,3)
+        for side in 'LR':
+            indices = [v.index for v in level.data.vertices if any(
+                g.weight>0 and level.vertex_groups[g.group].name in
+                ('upper_arm.'+side,'forearm.'+side,'hand.'+side) for g in v.groups)]
+            xyz = neutral[indices]
+            gltf = np.column_stack((xyz[:,0],xyz[:,2],-xyz[:,1],np.ones(len(xyz))))
+            fitted = gltf @ arm_rest_fit(person,side).T
+            neutral[indices] = np.column_stack((fitted[:,0],-fitted[:,2],fitted[:,1]))
+        neutral = neutral.ravel()
+        level.data.vertices.foreach_set('co',neutral)
+        level.data.update()
+        pairs.append((level,photo,neutral))
+    return pairs
+
+
+def fit_photo_bind(target, person):
+    """Keep photo-space vertices and bind them to the neutral animated skeleton."""
+    import struct
+    data = bytearray(target.read_bytes())
+    length = struct.unpack_from('<I',data,12)[0]
+    doc = json.loads(data[20:20+length])
+    binary = 28+length
+    done = set()
+    for skin in doc['skins']:
+        index = skin['inverseBindMatrices']
+        if index in done:
+            continue
+        done.add(index)
+        accessor = doc['accessors'][index]
+        view = doc['bufferViews'][accessor['bufferView']]
+        assert accessor['type'] == 'MAT4' and accessor['componentType'] == 5126
+        for i,node in enumerate(skin['joints']):
+            name = doc['nodes'][node]['name']
+            if not name.startswith(('upper_arm.','forearm.','hand.')):
+                continue
+            at=binary+view.get('byteOffset',0)+accessor.get('byteOffset',0)+i*view.get('byteStride',64)
+            matrix=np.array(struct.unpack_from('<16f',data,at)).reshape(4,4).T
+            fitted=matrix@arm_rest_fit(person,name[-1])
+            struct.pack_into('<16f',data,at,*fitted.T.ravel())
+    target.write_bytes(data)
 
 
 def build(key, spec):
@@ -1139,6 +1318,12 @@ def build(key, spec):
         grappling_hook(person, spec['grapnel'])
     for item in spec.get('fittings', []):
         fit_hardware(person, item)
+    if spec.get('armband'):
+        sleeve_band(person,spec['armband'])
+    for direction, rows in spec.get('bib', {}).items():
+        steel_bib(person,direction+' bib',rows,back=direction=='rear')
+    for direction, rows in spec.get('harness', {}).items():
+        harness(person,rows,back=direction=='rear')
     if 'canister' in spec:
         rear_col, top, bottom, profile_col, radius = spec['canister']
         rear = shots['rear']
@@ -1205,12 +1390,26 @@ def build(key, spec):
     for side, move in moves.items():
         bone = rig.data.edit_bones['upper_arm.' + side]
         bone.head, bone.tail = bone.head + Vector(move), bone.tail + Vector(move)
+    if 'arm_centres' in spec:
+        # The open A pose has its elbows and wrists farther from the torso.
+        # Move the pivots while retaining every original bone direction and key.
+        for side in 'LR':
+            for guide, name in [('elbow','forearm.'),('wrist','hand.')]:
+                bone = rig.data.edit_bones[name+side]
+                x,y,z = person.joints[guide+side]
+                if 'rest_arm_degrees' in spec:
+                    x,z,back,_ = arm_rest_fit(person,side) @ np.array([x,z,-y,1])
+                    y = -back
+                delta = Vector((x,y,z)) - bone.head
+                bone.head, bone.tail = bone.head + delta, bone.tail + delta
     bpy.ops.object.mode_set(mode='OBJECT')
     missing = [g.name for g in body.vertex_groups if g.name not in rig.data.bones]
     assert not missing, f'weights for joints the skeleton does not have: {missing}'
     for level in (body, far):
         level.parent = rig
         level.modifiers.new('joints', 'ARMATURE').object = rig
+    # Author the ground contacts on the body as it stands in the game.
+    rest_pairs = rest_meshes(person,(body,far)) if 'rest_arm_degrees' in spec else []
     actions, support = animate(rig, body, spec['height'])
 
     # The arm check of tools/test-people-bodies.mjs, at the source: no point of the trunk, legs, head or hair
@@ -1238,10 +1437,18 @@ def build(key, spec):
         obj.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.context.scene.frame_set(1)
+    for level,photo,_ in rest_pairs:
+        level.data.vertices.foreach_set('co',photo)
+        level.data.update()
     bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', use_selection=True, export_yup=True,
                               export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True,
                               export_skins=True, export_materials='EXPORT', export_extras=True,
                               export_image_format='AUTO')
+    if 'rest_arm_degrees' in spec:
+        fit_photo_bind(target,person)
+        for level,_,neutral in rest_pairs:
+            level.data.vertices.foreach_set('co',neutral)
+            level.data.update()
     # The editable atlases are the exact PNGs drawn by the game. Only their
     # embedded versions belong under public/. Keep the editable scene outside it.
     EDITABLE.mkdir(parents=True, exist_ok=True)

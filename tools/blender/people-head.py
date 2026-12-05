@@ -142,7 +142,7 @@ def add(person, shot_type, make_object, wrap, root):
                           np.zeros((sum(len(f) for f in faces), 2)))
         centre = np.array([0., .002, 0.])
         size = wrap(obj, centre, np.array([0.,0.,1.]), np.array([1.,0.,0.]), np.array([0.,-1.,0.]), 1.1)
-        person.parts.append({'name': name, 'object': obj, 'size': size, 'density': 2.3,
+        person.parts.append({'name': name, 'object': obj, 'size': size, 'density': head.get('density', 2.3),
                              'span': 1.1, 'shots': shots})
 
     if person.key == 'dot':
