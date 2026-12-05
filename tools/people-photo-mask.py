@@ -139,13 +139,8 @@ def reference_for(file, name, size):
         return lambda x,y,rgb: similar(im.getpixel((x,y)), sky) and similar(rgb, sky)
     # Only the carved figures store three full elevations side by side. The
     # jointed bodies pack their sleeves and clothing into individual islands.
-    if file == "scablands/folk" or (file.startswith("crew/") and name.endswith("-color")):
-        if file == "scablands/folk":
-            sheet, crown, sole, _, _, crops = recipe_table("scablands_folk_body.py", "DONOR_PHOTO")
-        else:
-            ident = file.split("/")[-1]
-            ident = "odessa" if ident == "vesper" else ident
-            sheet, crown, sole, _, _, crops = recipe_table("people-crew.py", "CREW_PHOTOS")[ident]
+    if file == "scablands/folk":
+        sheet, crown, sole, _, _, crops = recipe_table("scablands_folk_body.py", "DONOR_PHOTO")
         im = photo(f"shared/wasteland-crew-{sheet}.png")
         studio = 1010 if sheet == 1 else 535
         bounds = [round(i*size[0]/3) for i in range(4)]
@@ -233,9 +228,9 @@ if __name__ == "__main__":
         for i, value in enumerate(studio.tobytes()):
             if value and not mask[i]:
                 mask[i] = 2
-    # The cook's and smith's elevations use a saturated studio blue.
+    # The cook, smith and Vesper have individual photographs on this blue.
     # Their registered backdrop is (32,88,213); filtering can soften the exact colour at a cut.
-    if file in ('trial/auntie-solder', 'trial/dot', 'people/auntie-solder', 'people/dot'):
+    if file in ('trial/auntie-solder', 'trial/dot', 'people/auntie-solder', 'people/dot', 'trial/vesper', 'crew/vesper'):
         blue = ImageChops.multiply(ImageChops.subtract(b,r).point(lambda c: 255 if c >= 115 else 0),
                                    ImageChops.subtract(b,g).point(lambda c: 255 if c >= 85 else 0))
         for i, value in enumerate(blue.tobytes()):

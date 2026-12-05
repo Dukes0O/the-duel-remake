@@ -189,7 +189,7 @@ def bind_knee_plate(level, tree, labels, label, joint):
                 group.add([vertex.index],w/total,'REPLACE')
 
 
-def bind_carved_neck(level, panels, fittings, chin, collar):
+def bind_carved_neck(level, panels, fittings, chin, collar, mask_return):
     """Transfer the carved neck and jaw back through the reduced surface."""
     def smooth(t):
         t = max(0., min(1., t))
@@ -203,7 +203,11 @@ def bind_carved_neck(level, panels, fittings, chin, collar):
         if fittings:
             clearance = min(tree.find_nearest(p)[3] for tree,_ in fittings)
             # Preserve the hard surface of a mask, lens or strap.
-            if clearance < gap:
+            if mask_return:
+                # The chin meets the gas mask. Ease the scarf into the chest
+                # mount across the photographed return behind its filters.
+                share *= smooth((clearance-.002)/mask_return)
+            elif clearance < gap:
                 share *= smooth((clearance-.003)/.025)
         if share < 1.e-5:
             continue
@@ -291,9 +295,9 @@ def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=(), n
                         continue
                     bind_knee_plate(level,tree,labels,label,joint)
             if piece == 'trunk' and neck_fit:
-                keys,chin,collar = neck_fit
+                keys,chin,collar,mask_return = neck_fit
                 bind_carved_neck(level,[panel_trees[key][0] for key in keys if key in panel_trees],
-                                 fittings,chin,collar)
+                                 fittings,chin,collar,mask_return)
             level.data.materials.clear()
             level.data.materials.append(material)
             lods[lod].append(level)

@@ -1,7 +1,7 @@
 // PEOPLE_STAND=clinker,cinder,hands (default), a single ID, or all.
 // The full run reads the named cast when available. Unbuilt story roles are listed in the evidence.
 // The harness writes evidence by default. PEOPLE_STAND_PUBLISH=1 updates the current sheets in docs/board/looks/people/.
-// PEOPLE_STAND_TRIAL=cinder-b,cinder-c with PEOPLE_STAND=cinder puts today's body (left) and each named trial body
+// PEOPLE_STAND_TRIAL=arms-b with PEOPLE_STAND=hands puts today's body (left) and each named trial body
 // from public/assets/models/wasteland/trial/ beside it in the same rows on one sheet, three pictures a body. The one
 // subject is a story person, a crew fighter (her crew rows) or `hands` (Rook's arms, belt off). Published, the sheet
 // goes to docs/board/looks/people-trial/<clinker|cinder|arms>.jpg and leaves the current sheets alone.
@@ -105,7 +105,7 @@ function trialRows(id, person, rebuilt = false) {
     ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
 }
 const trialTitle = name => name.endsWith('-b') ? 'Way B: on the jointed base body'
-  : name.endsWith('-c') ? 'Way B with the head carved from the photographs' : 'Rebuilt body / carved head';
+  : 'Rebuilt body / carved head';
 
 const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
 
@@ -410,7 +410,7 @@ export async function run(context) {
   const trials=(process.env.PEOPLE_STAND_TRIAL??'').split(',').map(name=>name.trim()).filter(Boolean);
   const trial=trials.length>0;
   for (const name of trials) {
-    if (!/^[a-z0-9-]+$/.test(name)) throw Error('PEOPLE_STAND_TRIAL names files in the trial folder, such as cinder-b,cinder-c');
+    if (!/^[a-z0-9-]+$/.test(name)) throw Error('PEOPLE_STAND_TRIAL names files in the trial folder, such as arms-b');
     if (!existsSync(new URL('../../public/assets/models/wasteland/trial/'+name+'.glb',import.meta.url)))
       throw Error('No trial body named '+name);
   }
@@ -500,7 +500,9 @@ export async function run(context) {
       await writeFile(temporary,jpg);
       await rename(temporary,current);
     }
-    report.sheets.push({id,storyFigure:person?.figure??null,...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length});
+    report.sheets.push({id,storyFigure:person?.figure??null,
+      ...(trial&&process.env.PEOPLE_STAND_BASELINE_FIGURE?{baselineStoryFigure:process.env.PEOPLE_STAND_BASELINE_FIGURE}:{}),
+      ...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length});
     console.log(id+': '+rows.length+' strips, '+jpg.length+' bytes at '+output);
   }
   await writeFile(join(context.outputDir,'cast-photos.json'),JSON.stringify(report,null,2)+'\n');

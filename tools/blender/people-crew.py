@@ -25,7 +25,7 @@ CREW_PHOTOS = {
 
 CREW = {
     'cinder': {
-        'collar_bind':True, 'out': 'cinder.glb', 'base': 'Female', 'tolerance': 26, 'rim_tolerance': 42,
+        'collar_bind':True,'mask_return':.046, 'out': 'cinder.glb', 'base': 'Female', 'tolerance': 26, 'rim_tolerance': 42,
         # The floor's shadow reaches this many rows above the sole. A boot is this many pixels wider at the sole
         # than it is just above the shadow.
         'floor': (22, 4),
@@ -1375,7 +1375,7 @@ def build(key, spec):
                        spec.get('fitting_falloff', 2.), spec.get('solid_limbs', ()),
                        spec.get('near_parts', (4260,1040)),
                        neck_fit=({i for i,part in enumerate(person.parts) if part['name'] in ('head','inner neck')},
-                                 person.z(spec['head']['chin']), person.z(spec['head']['neck_to']))
+                                 person.z(spec['head']['chin']), person.z(spec['head']['neck_to']),spec.get('mask_return'))
                        if spec.get('collar_bind') else None)
     if spec.get('fit_final_outline'):
         for level in (body, far):

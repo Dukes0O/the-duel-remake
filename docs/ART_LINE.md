@@ -1030,6 +1030,7 @@ Cinder's respirator, belt pouches and cylinder now project from her clothes. The
 - **The neck is a plain column inside the collar.** A strong library body's shoulder muscle climbs beside the neck
   to above the chin's height. Cut off at one height, it stands out over the collar as a frill. Ease the column in
   over three centimetres from just above the chin.
+- Fit the carved throat into the reduced story mesh and turn the head through its talking motion. Where a scarf meets a rigid mask, ease the weights through the cloth behind the mount. Cinder's direct chest-to-head join stretched a 3.47 mm edge to 2.407 times its length in repair.
 - **A collar's edge is one sloping plane,** low at the throat and high at the nape, drawn in to the neck behind. An
   edge raised only at the back shows sky between neck and collar from the side.
 - **Look with back faces hidden as well as shown.** A plain render draws both sides of every face, and that hides
