@@ -1,10 +1,10 @@
 # OPEN-WRITE-5
 
-## How does The Salt Mile tell whether Parrot owes the player?
+## Where does the bought load spill?
 
-OPEN-MISSION-RACE reports `lost` as soon as Lug crosses. It cannot yet distinguish losing by the agreed length from falling behind or going off the line. The story's stake and Dot's response depend on the difference.
+The Hangar needs a place the player can return to after a tow and a banked night. The current drive rule reports a wreck without its coordinates, and the thread record has no field for a dropped load's position.
 
-- The race can continue timing the player's finish after Lug crosses and report a separate close-loss result when the player took Parrot's deal.
-- The story can treat any loss after accepting the deal as deliberate, which would pay for missing the agreed finish.
+- Stage the spill at one authored bend. The engines stay in that ditch across nights and the Rats' tracks close in on it.
+- Drop the engines at an arbitrary crash point. OPEN-T-HANGAR would need a supported way to retain that position across nights, including after reloading.
 
-I picked the first. The data writes a conditional `threw-it` outcome alongside the four planned race outcomes. The race or the Salt Mile integration card needs to emit it only for an accepted deal and a finish one car length behind Lug, with a small tolerance to be set in the hand drive. Ordinary losses stay `lost`.
+I picked the authored spill at the culvert on the Boneyard road. The recovery beat names that spot and the story stages the wreck there. Please confirm that placement for OPEN-T-HANGAR.
