@@ -1,6 +1,7 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
-import {checkWalkSurface} from './town-walk-checks.mjs';
+import {checkWalkOpening, checkWalkSurface} from './town-walk-checks.mjs';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
@@ -14,6 +15,7 @@ import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
+import {createSignView} from '../src/world/open/sign-view.js';
 import {createBuildingView} from '../src/world/open/building-view.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob} from '../src/world/jobs/job-engine.js';
@@ -24,6 +26,18 @@ import {App} from '../src/app.js';
 import {pageFunctions, pageSource} from './scenarios/open-forge-shed.mjs';
 
 const [forge, shed] = BUILDINGS, world = sampleWorld('first-night');
+{
+  const signs = createSignView();
+  const here = pointInBuilding(forge);
+  const job = {serviceSheds: true, open: beginOpenLand({id: 'open-roam', open: {world}, steps: [{kind: 'roam'}]})};
+  for (const inside of [null, forge.id, shed.id, null]) {
+    job.open.parts.buildings = {inside};
+    signs.update(job, here, 0);
+    for (const [id, name] of [[forge.id, 'FORGE'], [shed.id, 'WASH']])
+      assert.equal(signs.group.getObjectByName(name + ' painted shed sign').visible, id !== inside);
+  }
+  signs.dispose?.();
+}
 const car = {armour: 44, maxArmour: 100};
 assert.deepEqual(['Wary','Strangers','Friendly','Sworn','Cold'].map(word => servicePrice('repair', word, car)),
   [15,12,9,6,null]);
@@ -36,7 +50,7 @@ assert.equal(dirtAfter(.99,10000,'burn',false),1);
 
 const grid = createJobSolidGrid();
 grid.openBuildingShells(BUILDINGS,BUILDINGS.flatMap(buildingWalls));
-grid.setWalkingTown({serviceSheds: true});
+installWalkingTown(grid, {serviceSheds: true});
 for (const row of BUILDINGS) {
   const [w,d] = row.size, centre = pointInBuilding(row);
   function walk(from,to,radius) {
@@ -217,6 +231,8 @@ const tick = () => duel.step(1/120);
 job.open.daySeconds = 2 * 60;
 app.advance(4);
 for (const row of BUILDINGS) {
+  const threshold = side => pointInBuilding(row, [side*row.door.width/2, row.size[1]/2]);
+  checkWalkOpening(duel, row.id, threshold(-1), threshold(1), 1);
   const centre = pointInBuilding(row, [0, .6]), outside = pointInBuilding(row, [0, row.size[1]/2 + 1]);
   const ground = scablandsSurfaceHeightAt(centre.x, centre.z);
   const worker = {position: {...pointInBuilding(row, row.room.spots.work), y: ground}, useSolidId: row.services[0].by};
@@ -242,6 +258,26 @@ for (const row of BUILDINGS) {
     assert.ok(fighter.contacts > contacts);
     assert.ok(walkTo(centre) && walkTo(outside), row.id + ' exits to street, sprint=' + sprint);
   }
+}
+{
+  const wall = pointInBuilding(shed, [0,shed.size[1]/2]);
+  const approach = {x:wall.x-.15,z:wall.z+.42};
+  pageFunctions.park(approach,scablandsSurfaceHeightAt(approach.x,approach.z),pointInBuilding(shed,shed.carBay.at));
+  duel.setFighterInput({forward:true,back:false});
+  const moss = job.storyPeople.find(person => person.id === 'moss');
+  assert.ok(moss && Math.abs(moss.position.z - wall.z + 1.5) < .1, 'Moss is at his wash post');
+  let contact, passed, yieldFrame;
+  for (let i=0;i<180;i++) {
+    const before = duel.state.fighter.contacts;
+    tick();
+    if (contact === undefined && duel.state.fighter.contacts !== before) contact = i;
+    if (yieldFrame === undefined && job.solidGrid.walkPose('moss')) yieldFrame = i;
+    if (passed === undefined && duel.state.fighter.z < moss.position.z) passed = i;
+  }
+  duel.setFighterInput({forward:false});
+  assert.ok(passed !== undefined && contact !== undefined && yieldFrame !== undefined &&
+    yieldFrame <= contact+60 && passed <= contact+60,
+    'Moss yields and the offset walker passes his post within half a second of contact: ' + [contact,yieldFrame,passed]);
 }
 pageFunctions.park(street,scablandsSurfaceHeightAt(street.x,street.z),pointInBuilding(forge,forge.carBay.at));
 pageFunctions.walk(true);

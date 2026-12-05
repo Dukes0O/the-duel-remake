@@ -1,7 +1,7 @@
 import {writeFileSync} from 'node:fs';
 import {Group} from 'three';
 import {loadGeometry, walkingOutline} from './world-outlines.mjs';
-import {SCABLANDS_ASSETS, removeSandDrifts} from '../src/world/scablands-scene.js';
+import {SCABLANDS_ASSETS, MALL_FOUNDATION_DEPTH, removeSandDrifts} from '../src/world/scablands-scene.js';
 import {scablandsSurfaceHeightAt as floor} from '../src/world/scablands-ground.js';
 import {LAND} from '../src/world/scablands-names.js';
 import {createTinTownGate, TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
@@ -14,7 +14,7 @@ import {BUILDINGS} from '../src/world/open/content/buildings.js';
 import {SERVICE_LANDMARKS} from '../src/world/open/building-rule.js';
 import {makeDryPumpLook} from '../src/world/open/looks/dry-pump-look.js';
 import {marketStall, wreckageGate, paintedSign, lookoutHeap} from '../src/world/open/sign-view.js';
-import {MARKET_PLACES} from '../src/world/open/content/market-day-places.js';
+import {marketPitchPosition} from '../src/world/open/content/market-day-places.js';
 import {tollPlace, TOLL_GATE} from '../src/world/open/content/mall-road-toll-places.js';
 import {createMissionBoardView} from '../src/world/open/mission-board-view.js';
 
@@ -37,7 +37,7 @@ function compact(rows) {
     }
     return result;
   }
-  return join(join(rows.map(([state,z,y,west,east]) => [state,west,y,z,east,y+1,z+1]), 2), 3);
+  return join(join(rows.map(([state,z,y,west,east,south = z+1,top = y+1]) => [state,west,y,z,east,top,south]), 2), 3);
 }
 
 const place = (node, at) => node.position.set(at.x, floor(at.x, at.z), at.z);
@@ -52,6 +52,7 @@ export async function cutTinTown() {
       if (/patched-washing-cloth/.test(node.name)) node.userData.walkThrough = 'washing cloth';
     });
     place(model, LAND.place(id));
+    if (id === 'dead-mall') model.position.y -= MALL_FOUNDATION_DEPTH;
     model.rotation.y = (LAND.table.findIndex(p => p.id === id) % 4) * Math.PI / 2;
     add(model, state);
   }
@@ -82,8 +83,7 @@ export async function cutTinTown() {
   for (const pitch of ['gate', 'beside-the-gate', 'the-pump', 'the-sunny-wall', 'the-forge-wall', 'bess-shed', 'news']) {
     for (const stake of ['gate', 'news'].includes(pitch) ? [false] : [true, false]) {
       const shop = marketStall(pitch, 0, stake);
-      place(shop, MARKET_PLACES[pitch]);
-      if (!stake) shop.position.z -= 1.7;
+      place(shop, marketPitchPosition(pitch));
       add(shop, (stake ? 'stake/' : 'stall/') + pitch);
     }
   }
@@ -110,7 +110,9 @@ export async function cutTinTown() {
     if (!heights.has(key)) heights.set(key, floor(x,z));
     return heights.get(key);
   };
-  const {rows, exceptions} = walkingOutline(group, ground);
+  const {rows, exceptions} = walkingOutline(group, ground, {fitJamb: (mesh, state) =>
+    mesh.parent?.userData.doorPanel || state === 'dry-pump' && mesh.name.startsWith('dry-pump/') ||
+    state === 'mall' && /half-buried-mall-front-wall|mall-perimeter-pier/.test(mesh.name)});
   nightOne.dispose(); nightTwo.dispose(); rooms.dispose(); board.dispose(); forge.dispose(); gate.userData.dispose(); shacks.userData.dispose();
   return {boxes: compact(rows), exceptions};
 }

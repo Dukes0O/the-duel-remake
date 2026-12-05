@@ -1,3 +1,4 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import {validateTalkScene} from '../src/story/talk.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -131,7 +132,7 @@ for (const choice of step.choices) world = applyEffects(world, choice).world;
 assert.ok(world.missionBoardActive);
 assert.ok(step.events.some(event => event.cue === BOARD_CUES.new));
 const boardGrid = createJobSolidGrid();
-boardGrid.setWalkingTown({open: {parts: {missionBoard: {on: true}}}});
+installWalkingTown(boardGrid, {open: {parts: {missionBoard: {on: true}}}});
 const boardUse = offset => ({interact: true, walkingGrid: boardGrid.walking, fighter: {position: {
   x: BOARD_PLACE.x, y: scablandsSurfaceHeightAt(BOARD_PLACE.x, BOARD_PLACE.z), z: BOARD_PLACE.z + offset}}});
 const behindBoard = tick(step.state, boardUse(-1.5), 2);

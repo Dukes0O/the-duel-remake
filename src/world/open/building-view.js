@@ -209,11 +209,14 @@ export function createBuildingView() {
     const walls = buildingWalls(row).map(wall => {
       const side = wall.side === 'west' || wall.side === 'east', span = side ? wall.halfZ*2 : wall.halfX*2;
       const panel = new THREE.Group();
+      panel.userData.doorPanel = wall.side === row.door.side;
       panel.position.set(wall.x-p.x,0,wall.z-p.z);
       if (side) panel.rotation.y = Math.PI/2;
       root.add(panel);
       const sheet = mesh(panel, stripOfSheet(span,h), [0,0,0], 'sheet');
-      for (const x of [-span/2,span/2]) box(panel,[x,h/2,0],[.09,h,.09],'iron');
+      // Keep the iron edge posts inside the two panels flanking the specified clear opening.
+      const postOffset = span / 2 - (panel.userData.doorPanel ? .045 : 0);
+      for (const x of [-postOffset, postOffset]) box(panel,[x,h/2,0],[.09,h,.09],'iron');
       box(panel,[0,.35,0],[span,.08,.12],'wood');
       return {side: wall.side, panel, sheet};
     });

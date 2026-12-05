@@ -1,3 +1,4 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import assert from 'node:assert/strict';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import story from '../src/story/threads/content/mall-road-toll.js';
@@ -159,7 +160,7 @@ assert.equal(permanent.world.scrap, 48);
 permanent = step(permanent, spot('sump'));
 assert.equal(permanent.parts.threads.tollGate, 'open');
 const tollGrid = createJobSolidGrid(), tollJob = {open: permanent};
-tollGrid.setWalkingTown(tollJob);
+installWalkingTown(tollGrid, tollJob);
 function crossPole() {
   const from = tollPosition(0, -3), to = tollPosition(0, 3);
   let feet = from;

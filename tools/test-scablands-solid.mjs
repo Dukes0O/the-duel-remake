@@ -1,3 +1,4 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 // SCABLANDS-LAND round 4, slice 2b: the land's shape is solid, and every drawn thing is solid. The card's "Proved by driving at each": into a bank
 // from the bed; off a lip at 30, 100 and 200 km/h; up the Steps at 20 and at 60 km/h; off the side of the bridge; into a shack, a wreck, a gate post
 // and a girder, head on and at a glance; every crossing by its road at the road's top speed; each of the four ways from the yard to Tin Town end to end
@@ -34,7 +35,7 @@ import {tinTownFence} from '../src/world/tin-town-shacks.js';
 import {SALT_RIDERS} from '../src/world/jobs/ember-rule.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {fieldBattleJob} from '../src/world/jobs/gas-run.js';
-import {SCABLANDS_ASSETS} from '../src/world/scablands-scene.js';
+import {MALL_FOUNDATION_DEPTH, SCABLANDS_ASSETS} from '../src/world/scablands-scene.js';
 import {openRoamJob} from '../src/world/open/roam-job.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {stageOf} from '../src/world/open/open-record.js';
@@ -468,13 +469,14 @@ test('Tin Town and the Mall cover the walking band, and the car solids still cov
   // A point counts as inside a box within 0.3 m of it (the boxes are cut from cells of 1 and 2 m).
   const covered = (list, slack = .3) => list.filter(point => SCABLANDS_SOLIDS.some(solid => inside(solid, point.x, point.z, -slack)));
   const walkGrid = createJobSolidGrid();
-  walkGrid.setWalkingTown({});
+  installWalkingTown(walkGrid, {});
   for (const [placeId, asset, skip] of [['tin-town', 'tintown'], ['dead-mall', 'mall', /^sand[- ]drift/], ['ridge', 'kit', /^$/]]) {
     const model = (await parse(SCABLANDS_ASSETS[asset])).scene, list = points(model, placeId, skip ?? ignore);
     assert.ok(list.length > 500, `${asset}: the model has parts above a wheel (${list.length} points)`);
     if (placeId === 'tin-town' || placeId === 'dead-mall') {
       const base = LAND.at(placeId), floor = scablandsSurfaceHeightAt(base.x, base.z);
       const states = [placeId === 'tin-town' ? 'town' : 'mall'];
+      if (placeId === 'dead-mall') model.position.y -= MALL_FOUNDATION_DEPTH;
       const samples = points(model, placeId, placeId === 'dead-mall' ? /^sand[- ]drift/i : /patched[- ]washing[- ]cloth/i, true);
       let total = 0, low = 0;
       for (const p of samples) {

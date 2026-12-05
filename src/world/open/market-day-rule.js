@@ -1,4 +1,4 @@
-import {canUseFrom} from '../jobs/steps/reach.js';
+import {onFootWithinReach, onFootWithinTalk} from './foot-reach.js';
 // Adapts the authored Market Day scenes to the open roam talk and mission contracts.
 import marketDay from '../../story/threads/content/market-day.js';
 import {distanceBetween} from '../../story/threads/cast.js';
@@ -81,21 +81,21 @@ export function marketPeople(world, view) {
       {kind: 'wander', around: at, radius: 1.7, pause: [2, 4]} : {kind: 'post', at, task: 'stand'}}};
   };
   if (record.beat === 'sign' || record.beat === 'asking') {
-    const rows = [post('dot', dotPosition(view))];
+    const rows = [post('dot', dotPosition(view), {dx: -1})];
     const hearth = world.ledger.marks.includes(threadMark(id, 'entered', 'hearth'));
-    if (record.beat === 'asking' && !hearth) rows.push(post('auntie-solder', MARKET_PLACES.hearth));
+    if (record.beat === 'asking' && !hearth) rows.push(post('auntie-solder', MARKET_PLACES.hearth, {dz: 1}));
     if (record.beat === 'asking') for (const role of MARKET_GUESTS) {
       if (!upcoming(world, record, role)) continue;
       const person = leader(record.cast[role]), home = MARKET_HOME[record.cast[role]];
-      if (home) rows.push(post(person, home));
-      if (person === 'rell' && !world.ledger.marks.includes('walkers-inside')) rows.push(post('rell', MARKET_PLACES.walkers));
+      if (home) rows.push(post(person, home, {dx: -1}));
+      if (person === 'rell' && !world.ledger.marks.includes('walkers-inside')) rows.push(post('rell', MARKET_PLACES.walkers, {dx: -1}));
     }
     return rows;
   }
-  if (record.beat === 'stakes') return [post('auntie-solder', MARKET_PLACES.yard)];
+  if (record.beat === 'stakes') return [post('auntie-solder', MARKET_PLACES.yard, {dx: -1})];
   if (!['day', 'rider', 'yard-quarrel', 'glass', 'dusk'].includes(record.beat) ||
       !world.ledger.marks.includes(threadMark(id, 'entered', 'day'))) return [];
-  const rows = [post('dot', MARKET_PLACES.gate)];
+  const rows = [post('dot', MARKET_PLACES.gate, {dx: -1})];
   const companions = {glasshouse: ['marigold', 'finch'], walkers: ['rell', 'dace', 'wim'],
     'radio-hill': [marked(world, 'bern-came') ? 'bern' : 'hetty']};
   marketStalls(world, record).forEach(({people, pitch}, stall) => {
@@ -103,8 +103,9 @@ export function marketPeople(world, view) {
     const speaker = people === 'glasshouse' && record.beat === 'yard-quarrel' ?
       MARKET_PLACES[marketPitch(world, 'bus-ring')] : point;
     const residents = companions[people] ?? [leader(people)];
+    const firstX = speaker === point ? -1 : 1.3;
     residents.forEach((person, index) => rows.push(post(person, index ? point : speaker,
-      {dx: index * 2.1 + (people === 'glasshouse' && speaker !== point ? 1.3 : 0), dz: index ? stall * .8 : 0, wander: !!index})));
+      {dx: firstX + index * 2.1, dz: index ? stall * .8 : 0, wander: !!index})));
   });
   if (record.beat === 'rider' || marked(world, 'rider-served') || marked(world, 'rider-at-the-fence'))
     rows.push(post('lug', MARKET_PLACES.gate, {dx: 1.2, dz: marked(world, 'rider-served') ? -2 : 0}));
@@ -168,9 +169,7 @@ const neighbours = (a, b) => distanceBetween(a, b) <= range;
 function arrived(view, point, speaker) {
   const from = playerAt(view);
   if (!view.onFoot || !neighbours(from, point)) return false;
-  if (!view.walkingGrid) return true;
-  const target = view.peopleGrid?.walkPose?.(speaker)?.position ?? placed(point);
-  return canUseFrom(from, {position: target, useSolidId: speaker}, range, view.walkingGrid);
+  return speaker ? onFootWithinTalk(view, point, range, speaker) : onFootWithinReach(view, point, range);
 }
 
 function conditionWithQuestions(rule, when, questions) {

@@ -1,4 +1,4 @@
-import {canUseFrom} from '../../jobs/steps/reach.js';
+import {canTalkFrom} from '../../jobs/steps/reach.js';
 import {townPenChair, townPenPlace} from '../wall-town-bell-rule.js';
 import {collectionTarget, collectionStations} from '../home-collection-rule.js';
 import {muleGreeting, mulePeopleRows, muleTarget} from '../home-mule-rule.js';
@@ -22,7 +22,7 @@ import {TOWN_SCENES} from '../content/talk-town.js';
 import {runawayPeople} from '../content/runaway-places.js';
 import {runawayTalkScene} from '../content/talk-threads.js';
 import {routineFor} from '../routine-run-rule.js';
-import {marketPeople} from '../market-day-rule.js';
+import {marketRules} from '#scablands-story';
 import {scoutPeople} from '../content/burned-scout.js';
 import {penPeople} from '../content/burned-pen.js';
 import {heldGrowers, GROWERS} from '../burned-rescue-rule.js';
@@ -160,7 +160,7 @@ export const peoplePart = {
     const pump = view.checkpointsEnabled && world.open.threads['dry-pump'];
     const mallPeople = pump && (pump.beat !== 'sign' || pump.end) ? DRY_PUMP_CAST.filter(row =>
       (row.id === 'nan-tallow' ? pump.end === 'gone' : !pump.end || row.id === 'mr-penny') && !tollPeople.some(person => person.id === row.id)) : [];
-    const market = view.checkpointsEnabled ? marketPeople(world, view) : [];
+    const market = view.checkpointsEnabled ? marketRules.marketPeople(world, view) : [];
     const staged = Object.fromEntries(market.map(row => [row.id, (row.routine.day.at ?? row.routine.day.around).join('/')]));
     const stageAt = row => Object.hasOwn(staged, row.id) ? staged[row.id] : null;
     const ships = LAND.at('ships-in-sand');
@@ -347,7 +347,7 @@ export const peoplePart = {
       const nearest = cast.filter(person => {
         if (!view.walkingGrid || !inTinTown(person.position)) return distanceToPerson(person, driver) <= TALK_RANGE;
         const at = peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
-        return canUseFrom(driver, {position: at, useSolidId: person.id}, TALK_RANGE, view.walkingGrid);
+        return canTalkFrom(driver, {position: at, useSolidId: person.id}, TALK_RANGE, view.walkingGrid);
       })
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));
       for (const person of nearest) {

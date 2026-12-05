@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createFighter, FIGHTER_RULES, FIGHTER_STEP_SECONDS, stepFighter} from '../src/onfoot.js';
 import {createBrandWays} from '../src/world/jobs/brand-ways.js';
 import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
@@ -37,4 +38,45 @@ export function checkTownApproaches(grid, start, entries, radius) {
     }
     assert.ok(usable(feet, place), place.id + ' has clear reach at the end of its route');
   }
+}
+
+
+// Trace the line joining the two drawn jambs through the runtime solids. Then
+// hold forward across that line: no steering, snapping or route search.
+export function checkWalkOpening(duel, name, left, right, distance = 1.5) {
+  const width = Math.hypot(right.x - left.x, right.z - left.z);
+  const tx = (right.x-left.x)/width, tz = (right.z-left.z)/width;
+  const x = (left.x+right.x)/2, z = (left.z+right.z)/2;
+  const ground = scablandsSurfaceHeightAt(x,z);
+  const grid = duel.state.arena.worldJob.solidGrid.walking;
+  let low = -Infinity, high = Infinity;
+  function slab(c, step, centre, half) {
+    if (Math.abs(step) < 1e-8) return Math.abs(c-centre) <= half ? [-Infinity, Infinity] : [Infinity,-Infinity];
+    const a = (centre-half-c)/step, b = (centre+half-c)/step;
+    return [Math.min(a,b), Math.max(a,b)];
+  }
+  for (const solid of grid.near(left.x,left.z,right.x,right.z,1)) {
+    if (solid.kind !== 'walk-cell' || solid.maxY <= ground+.2 || solid.minY >= ground+2) continue;
+    const a = slab(x,tx,solid.x,solid.halfX), b = slab(z,tz,solid.z,solid.halfZ);
+    const from = Math.max(a[0],b[0]), to = Math.min(a[1],b[1]);
+    if (from > to) continue;
+    if (to < 0) low = Math.max(low,to);
+    else if (from > 0) high = Math.min(high,from);
+    else assert.fail(name + ' is blocked by ' + solid.id);
+  }
+  const clear = high - low;
+  assert.ok(Math.abs(clear-width) <= .1, name + ': drawn ' + width + ', clear ' + clear);
+  for (const offset of [-.25,.25]) for (const direction of [-1,1]) {
+    const dx = tz*direction, dz = -tx*direction;
+    const start = {x:x+offset*tx-dx*distance/2, z:z+offset*tz-dz*distance/2};
+    const fighter = createFighter(duel.course,duel.state,duel.course.nearest(start.x,start.z));
+    fighter.yaw = Math.atan2(dx,dz);
+    const steps = Math.ceil(distance/(FIGHTER_RULES.walkMetersPerSecond*FIGHTER_STEP_SECONDS));
+    for (let i=0;i<steps;i++) stepFighter(duel.course,duel.state,fighter,{forward:true});
+    const along = (fighter.x-x)*dx+(fighter.z-z)*dz;
+    const across = (fighter.x-x)*tx+(fighter.z-z)*tz;
+    assert.ok(along >= distance/2-.01 && Math.abs(across-offset) < .01,
+      name + ' straight crossing at ' + offset + ' did not clear both jambs: ' + [along,across]);
+  }
+  console.log(name + ' doorway: drawn ' + width.toFixed(3) + ' m, clear ' + clear.toFixed(3) + ' m');
 }

@@ -39,6 +39,7 @@ import {ROAD_NET, roadPointFrom} from '../../world/scablands-road.js';
 import {nearestOnLine, sees} from '../../world/scablands-ways.js';
 import {MPH_TO_KMH, EMBER_RULE, emberLoss, SALT_RIDERS, saltIntercept, saltRiderSpeed, saltRidersTurnHome, emberSentence, EMBER_CAPTION_SECONDS} from '../../world/jobs/ember-rule.js';
 import {stepMover, FOOT_GRADE, TRUCK_GRADE} from '../../world/scablands-movers.js';
+import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
@@ -474,7 +475,7 @@ export function initializeWorldJob(duel, definition) {
   }
   if (duel.featureFlags?.enabled('story-choices') === true) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
-    if (duel.course.def?.scablands) worldJob.solidGrid.setWalkingTown(worldJob);
+    if (duel.course.def?.scablands) installWalkingTown(worldJob.solidGrid, worldJob);
     worldJob.solidGrid.setTownPeople(true, definition.id !== NIGHT_2_ID &&
       !(definition.steps[0]?.brand && definition.steps[0]?.auntie));
   }

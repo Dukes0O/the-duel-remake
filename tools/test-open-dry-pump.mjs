@@ -1,3 +1,4 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import assert from 'node:assert/strict';
 import {Duel} from '../src/game.js';
 import {activeTalkStep} from '../src/world/jobs/steps/talk.js';
@@ -17,7 +18,7 @@ import {LAND} from '../src/world/scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {run as scenario, pageFunctions, pageSource} from './scenarios/open-dry-pump.mjs';
-import {checkTownApproaches} from './town-walk-checks.mjs';
+import {checkTownApproaches, checkWalkOpening} from './town-walk-checks.mjs';
 import {walkThread} from './thread-crossings.mjs';
 
 const cast = {camp: 'glasshouse', friend: 'walkers'};
@@ -298,7 +299,7 @@ assert.equal(heist.step(pursuit, chase.state, {carPosition: {x: spots['car-park'
 const grid = createJobSolidGrid();
 grid.setOpenSolids(id, DRY_PUMP_SOLIDS);
 const mallJob = {open: hall.open};
-grid.setWalkingTown(mallJob);
+installWalkingTown(grid, mallJob);
 const propsAtShop = () => grid.walking.near(spots['shoe-shop'].x, spots['shoe-shop'].z,
   spots['shoe-shop'].x, spots['shoe-shop'].z, 3);
 assert.ok(propsAtShop().some(solid => solid.walkState === 'dry-pump/valve'), 'the brass valve stands on the counter');
@@ -315,6 +316,22 @@ const nearPenny = (x, z) => {
 assert.equal(nearPenny(43, 6), false, 'the staff wall blocks speaking to Penny from within 3.5 m');
 assert.ok(nearPenny(40, 9), 'Penny answers on the open side of the staff door');
 mallJob.open = hall.open;
+// The intact landmark's paired piers and the separate Dry Pump expedition's broken walls.
+const expedition = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true}});
+expedition.state.wastelandGateDiscovered = true;
+assert.ok(expedition.startArenaEvent({venueId:'scablands', mode:'world-job', opponents:[], job:openRoamJob({})}));
+const expeditionJob = expedition.state.arena.worldJob;
+expeditionJob.open = hall.open;
+for (const [name,left,right] of [
+  ['Mall front piers', [-6.35,9.8], [6.35,9.8]],
+  ['east front doors', [54,-22.45], [63.4,-18]],
+  ['north entrance to gallery', [25.6,-23], [36,-23]],
+  ['gallery to hall', [40.8,-19], [47.2,-19]],
+  ['shoe shop', [52.8,-18.5], [63.4,-18]],
+  ['staff room', [38.55,7.1], [42,7.1]],
+  ['staff room to tunnel', [38.55,17], [47.45,17]],
+  ['south lorry tunnel', [36.85,26], [44.65,26]],
+]) checkWalkOpening(expedition,name,LAND.at('dead-mall',...left),LAND.at('dead-mall',...right));
 checkTownApproaches(grid, spots['car-park'], ['east-front', 'north-side', 'south-side', 'gallery', 'hall', 'fountain',
   'staff-door', 'penny-pipe', 'shoe-shop', 'tunnel-door'].map(name => [name, spots[name]]), 2.4);
 for (const [name, point] of Object.entries(spots)) {

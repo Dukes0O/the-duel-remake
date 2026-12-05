@@ -15,6 +15,12 @@ export const MARKET_PLACES = Object.freeze({
   walkers: LAND.at('tin-town', -601, 250),
 });
 
+// The standing point is in front of the pitch, clear of its stake and counter.
+export function marketPitchPosition(pitch) {
+  const point = MARKET_PLACES[pitch];
+  return {x: point.x, z: point.z - 1.7};
+}
+
 export const MARKET_HOME = Object.freeze({
   'deck-folk': LAND.at('ships-in-sand', 25, 18),
   'ash-men': LAND.at('everburn', 35, 10),

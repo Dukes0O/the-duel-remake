@@ -1,3 +1,4 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 ﻿import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -745,7 +746,7 @@ const roadPieces=roadsDraw.group.children.filter(mesh=>mesh.visible);
   const distanceToLine=(x,z,[a,b])=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);};
   let nearestCentre=1e9,nearestRoad=1e9,nearestBay=1e9,vertices=0;
   const jobGrid = createJobSolidGrid();
-  jobGrid.setWalkingTown({});
+  installWalkingTown(jobGrid, {});
   const vertex = new THREE.Vector3();
   town.updateMatrixWorld(true);
   let walkingVertices = 0, lowVertices = 0;

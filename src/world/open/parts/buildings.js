@@ -1,4 +1,4 @@
-import {canUseFrom} from '../../jobs/steps/reach.js';
+import {canTalkFrom} from '../../jobs/steps/reach.js';
 import {armedTradeRefusal} from '../town-armed-rule.js';
 import {BUILDINGS} from '../content/buildings.js';
 import {forgeLine, WIM_CLEAN} from '../content/talk-forge.js';
@@ -121,7 +121,7 @@ function serviceReach(row, view, feet, service) {
   if (!person) return false;
   if (!view.walkingGrid || !BUILDINGS.includes(row)) return distance(feet, person.position) <= 2.5;
   const at = view.peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
-  return canUseFrom(feet, {position: at, useSolidId: person.id}, 2.5, view.walkingGrid);
+  return canTalkFrom(feet, {position: at, useSolidId: person.id}, 2.5, view.walkingGrid);
 }
 
 export const buildingsPart = {

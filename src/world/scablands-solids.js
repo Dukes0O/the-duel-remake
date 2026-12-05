@@ -10,8 +10,6 @@
 // The job grid supplies standing people while story-choices is on. Big Bess and the furnace move and are targets. Other non-solids: the gate's beam and lamps and the
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
-import {TIN_TOWN_WALK} from './tin-town-walk-outlines.js';
-import {townWalkVisible} from './tin-town-walk.js';
 import {sweepObstacle} from '../collision.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
 import {LAND} from './scablands-names.js';
@@ -217,23 +215,13 @@ export function siteSolidRows(id, at, stage) {
 }
 
 // Each job owns its temporary solids and its query result. The fixed grid never changes.
-let townWalkingGrid;
-function measuredTown() {
-  return townWalkingGrid ??= createSolidGrid(TIN_TOWN_WALK.map(([walkState,x0,y0,z0,x1,y1,z1], i) => ({
-    id: 'town-walk-' + i, kind: 'walk-cell', walkState, shape: 'box', heading: 0,
-    ownerId: walkState.startsWith('lamp/') ? 'town-lamp-' + walkState.slice(5) : walkState === 'toll/buggy' ? walkState : undefined,
-    x: (x0+x1)/8, z: (z0+z1)/8, y: y0/4, halfX: (x1-x0)/8, halfZ: (z1-z0)/8,
-    height: (y1-y0)/4, minY: y0/4, maxY: y1/4, verticalClearance: true,
-  })), null, 2);
-}
-
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
   const openSolids = new Map();
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
-  let walkProps, townJob, townVisible;
+  let walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   const grid = {
@@ -266,7 +254,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (walkProps) found.push(...walkProps.near(ax, az, bx, bz, pad));
       } else for (const solid of this.camp) found.push(solid);
       if (measured) {
-        for (const solid of measuredTown().near(ax, az, bx, bz, pad))
+        for (const solid of townGrid.near(ax, az, bx, bz, pad))
           if (townVisible(solid.walkState)) found.push(solid);
       }
       for (const [id, grid] of openSolids) {
@@ -301,11 +289,12 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       walkPoses.set(home.id, {home, solid, position, goal, distance});
     },
     inWalkingTown(point) {
-      return !!townJob && measuredTown().near(point.x, point.z, point.x, point.z, 14).length > 0;
+      return !!townJob && townGrid.near(point.x, point.z, point.x, point.z, 14).length > 0;
     },
-    setWalkingTown(job) {
+    setWalkingTown(job, measuredGrid, visible) {
       townJob = job;
-      townVisible = townWalkVisible(job);
+      townGrid = measuredGrid;
+      townVisible = visible;
       this.enableWalking();
     },
     enableWalking() {
@@ -318,10 +307,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       presentOnFoot = isPersonPresent;
       if (rows === walkRows) return;
       walkRows = rows;
-      walkCamp = createSolidGrid(rows.map(([walkState, z, y, west, east], index) => ({
+      walkCamp = createSolidGrid(rows.map(([walkState, z, y, west, east, south = z + 1, top = y + 1], index) => ({
         id: prefix + index, kind: 'walk-cell', shape: 'box', heading: 0, walkState,
-        x: (west + east) / 8, z: (z + .5) / 4, halfX: (east - west) / 8, halfZ: .125,
-        y: y / 4, height: .25, minY: y / 4, maxY: (y + 1) / 4, verticalClearance: true,
+        x: (west + east) / 8, z: (z + south) / 8, halfX: (east - west) / 8, halfZ: (south - z) / 8,
+        y: y / 4, height: (top - y) / 4, minY: y / 4, maxY: top / 4, verticalClearance: true,
       })), null, 2);
       this.enableWalking();
     },

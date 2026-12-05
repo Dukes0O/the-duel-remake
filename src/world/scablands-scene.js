@@ -205,6 +205,10 @@ function tintArt(scene, placeId, wear=null){
   });
 }
 
+// The landmark has a 0.5 m concrete foundation under its tile floor. In the
+// walking town the foundation is buried and its tiles meet the outside ground.
+export const MALL_FOUNDATION_DEPTH = .5;
+
 // The mall's four sand drifts at the entrance are not drawn (SCABLANDS-LAND round 3, fix 3): as modelled they were beige pillows of
 // their own flat colour, and flattened onto the ground's own material they still read as cushions and barrels.
 export function removeSandDrifts(model){
@@ -834,7 +838,11 @@ export function createScablandsScene(course,options={}){
         }
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
         if(key==='folk')brandAuntie.install(model, auntie.scene);
-        if(key==='mall'){removeSandDrifts(model);mergeBySurface(model,'Dead Mall');}
+        if(key==='mall'){
+          removeSandDrifts(model);
+          if(featureFlags.enabled('story-choices'))model.position.y-=MALL_FOUNDATION_DEPTH;
+          mergeBySurface(model,'Dead Mall');
+        }
         if(key==='furnace'){
           model.traverse(node=>{
             // Six armour plates; two fall off the furnace with each hit.

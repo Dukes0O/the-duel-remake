@@ -9,7 +9,7 @@ import {stageOf} from '../open-record.js';
 import {campPeople} from '../content/people-sites.js';
 import {STORY_FIGURES} from '../../jobs/story-people.js';
 import {distanceToPerson, TALK_RANGE} from './people.js';
-import {onFootWithinReach} from '../foot-reach.js';
+import {onFootWithinReach, onFootWithinTalk} from '../foot-reach.js';
 import {isHeld} from '../holds.js';
 import {DRY_PUMP_MISSIONS, DRY_PUMP_SOLIDS, DRY_PUMP_SPOTS, DRY_PUMP_TALK} from '../content/dry-pump-places.js';
 import {inheritThreadMission, prepareThreadMission} from './missions.js';
@@ -211,7 +211,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
         if (row.id === 'the-hearth-that-night' && (!spentOuting(view) || (view.partOfDay ?? 'day') === 'day')) continue;
         const position = row.at ? at(row.at) : view.people?.find(person => person.id === by)?.position ??
           (row.id === 'the-hearth-that-night' ? at(['tin-town', 'hearth']) : null);
-        const near = by === leader ? nearLeader : onFootWithinReach(view, position, 3, by);
+        const near = by === leader ? nearLeader : onFootWithinTalk(view, position, 3, by);
         if (near && talk(`${ID}/later/${row.id}`, by, {openingLines: row.lines}))
           state.later = `${ID}/later/${row.id}`;
         if (talkEvents.some(event => event.type === 'openTalkClosed' && event.finished && event.scene === `${ID}/later/${row.id}`))
@@ -332,7 +332,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
     mend(wrench, beatId === 'fitting' ? pump : spot, after);
     return out;
   }
-  const near = campTalk.has(beatId) ? nearLeader : onFootWithinReach(view, spot, 3.5, person);
+  const near = campTalk.has(beatId) ? nearLeader : onFootWithinTalk(view, spot, 3.5, person);
   if (beatId === 'fitting' && !rule.has('entered', beatId))
     choice('fitting-word', [remembered('entered', beatId), ...rule.effects(beat.effects)]);
   if (near && beatId === 'promise-broken' && !rule.has('entered', beatId))

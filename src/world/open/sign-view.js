@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MARKET_PLACES} from './content/market-day-places.js';
-import {marketDisplay} from './market-day-rule.js';
+import {marketPitchPosition} from './content/market-day-places.js';
+import {marketRules} from '#scablands-story';
 import {isHeld} from './holds.js';
 import {openThreadSigns} from './parts/threads.js';
 import {placeForThread} from '../../story/scenes/burned-camp.js';
@@ -379,7 +379,8 @@ export function createSignView() {
     group,
     update(worldJob, here, seconds, drawnShift) {
       for (const {sign, landmark} of sheds) {
-        sign.visible = !!worldJob?.serviceSheds && distanceBetween(here, landmark) < 550;
+        sign.visible = !!worldJob?.serviceSheds && worldJob.open?.parts.buildings?.inside !== landmark.id &&
+          distanceBetween(here, landmark) < 550;
         if (sign.visible) {
           positionAt(sign, landmark, drawnShift);
           sign.position.y += landmark.height;
@@ -387,18 +388,17 @@ export function createSignView() {
       }
       const open = worldJob?.open;
       radio.update(open, here, drawnShift);
-      const {placing, rows: marketRows} = marketDisplay(open);
+      const {placing, rows: marketRows} = marketRules?.marketDisplay(open) ?? {rows: []};
       const keys = new Set(marketRows.map(({people, pitch}) => (placing ? 'stake/' : 'stall/') + people + '/' + pitch));
       for (const [key, stall] of stalls) if (!keys.has(key)) { disposeMeshes(stall); stalls.delete(key); }
       marketRows.forEach(({people, pitch}, index) => {
         const key = (placing ? 'stake/' : 'stall/') + people + '/' + pitch;
         let stall = stalls.get(key);
         if (!stall) { stall = marketStall(pitch, index, placing); stalls.set(key, stall); group.add(stall); }
-        const point = MARKET_PLACES[pitch];
+        const point = marketPitchPosition(pitch);
         stall.visible = distanceBetween(here, point) < 180;
         if (stall.visible) {
           positionAt(stall, point, drawnShift);
-          if (!placing) stall.position.z -= 1.7;
         }
       });
 
