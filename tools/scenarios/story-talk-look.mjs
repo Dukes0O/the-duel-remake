@@ -179,8 +179,8 @@ export async function run(context) {
                 throw Error('Wrong delivery trim: ' + scene);
               const speech = root.querySelector('.story-speech');
               if (scene === 'control-in-speech' && root.querySelector('.story-words').textContent !== 'Hold F to step out.')
-              throw Error('The production formatter did not draw the keyboard binding.');
-            const last = page.history.findLast(line => line.speaker !== 'you');
+                throw Error('The production formatter did not draw the keyboard binding.');
+              const last = page.history.findLast(line => line.speaker !== 'you');
               if (page.phase === 'options' && last && (speech.hidden ||
                   !speech.textContent.includes(scene === 'control-in-speech' ? 'Hold F to step out.' : last.words)))
                 throw Error('The last spoken line is missing above the answers');
