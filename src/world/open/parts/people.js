@@ -35,6 +35,7 @@ import {POCKET_ID, radioPeople, PARROT_TALK, PARROT_SCENE} from '../content/radi
 import {sitePosition} from '../site-rule.js';
 import {dacePeople} from '../content/dace-goes-looking-places.js';
 import {daceSignIsOut} from '../content/dace-goes-looking-rule.js';
+import {friendsPeople} from '../content/friends-threads.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
@@ -130,8 +131,9 @@ export const peoplePart = {
       return true;
     }) : [];
     const dace = view.checkpointsEnabled ? dacePeople(world, daceSignIsOut(context), view.threadMission) : [];
-    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople].filter(row =>
-      !dace.some(person => person.id === row.id)).concat(dace) : [];
+    const friends = view.checkpointsEnabled ? friendsPeople(world, view) : [];
+    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...dace].filter(row =>
+      !friends.some(person => person.id === row.id) && (dace.includes(row) || !dace.some(person => person.id === row.id))).concat(friends) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;
     const burnt = world.open.threads['burned-camp'];
     const remaining = convoy && !convoy.truck ? (convoy.allFreed ? GROWERS : heldGrowers(world)) : [];

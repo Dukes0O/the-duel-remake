@@ -58,7 +58,7 @@ export function witnessSign(entry, view, elapsed, dt) {
 export function witnessThing({sign, at}, view, elapsed, dt) {
   const player = view.player?.position ?? view.player;
   const visible = player && at && distanceBetween(player, at) <= (sign.seenWithin ?? Infinity) &&
-    sees(player, at, {eye: view.onFoot ? 1.6 : 2.5, target: sign.at?.checkpoint ? 2.8 : 24, heightAt: view.signHeightAt ?? view.missionHeightAt});
+    sees(player, at, {eye: view.onFoot ? 1.6 : 2.5, target: sign.targetHeight ?? (sign.at?.checkpoint ? 2.8 : 24), heightAt: view.signHeightAt ?? view.missionHeightAt});
   const seconds = visible ? elapsed + dt : 0;
   return {seconds, witnessed: seconds >= 3 - 1e-9};
 }

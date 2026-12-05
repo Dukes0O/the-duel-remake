@@ -701,7 +701,11 @@ const heist = {
     // A guard's lamp is where his round has him on the land's clock, drawn as a search lamp is.
     const clock = (seconds ?? next.elapsed) - dt / 2;
     const guards = (route.guards ?? []).map(guard => heistGuardPose(guard, clock));
-    if (guards.length) requests.push(guardsCast(mission, view, view.onFoot ? point : null, guards));
+    const lampPoses = rule.footAction ? route.lamps.map(lamp => ({...lamp.position,
+      heading: heistLampPose(lamp, next.elapsed).heading, range: rule.range,
+      halfAngle: rule.coneDegrees * Math.PI / 360})) : [];
+    if (guards.length || lampPoses.length)
+      requests.push(guardsCast(mission, view, view.onFoot ? point : null, [...guards, ...lampPoses]));
     if (!point || !view.onFoot) {
       if (route.delivery && point && isNear(point, route.destination, rule.within * 2) && (state.carrying || state.seen)) {
         next.delivering = true;
@@ -711,7 +715,7 @@ const heist = {
     }
     // The rim blocks the cones. No exposure accumulates in the staff corridor.
     const covered = route.cover && isNear(point, route.cover, rule.coverRadius);
-    const inLight = !covered && !isNear(point, route.destination, rule.within) && (route.lamps.some(lamp => {
+    const inLight = !covered && (rule.exposeDestination || !isNear(point, route.destination, rule.within)) && (route.lamps.some(lamp => {
       const {heading} = heistLampPose(lamp, state.elapsed + dt / 2);
       const at = {...lamp.position, heading, range: rule.range, halfAngle: rule.coneDegrees * Math.PI / 360};
       return lookoutSees(at, point, view.missionHeightAt);
@@ -739,7 +743,7 @@ const heist = {
       if (route.eject) requests.push({type: 'threadFootPosition', place: route.eject});
       return finish(rule.caught);
     }
-    const reachable = place => mission.id?.startsWith('dry-pump/') ? onFootWithinReach(view, place, rule.within)
+    const reachable = place => rule.footAction || mission.id?.startsWith('dry-pump/') ? onFootWithinReach(view, place, rule.within, rule.useSolidId)
       : isNear(point, place, rule.within);
     if (rule.escape && next.seen && reachable(route.retreat)) return finish(rule.escape);
     // Waving along: each hiding place passed within reach, up to the most that may come.
@@ -759,7 +763,7 @@ const heist = {
         requests.push({type: 'say', lineId: mission.id + '/pickup/' + index, text: (nameOf(row.speaker) ?? row.speaker) + ': ' + row.words});
     }
     const returned = (!route.pickup || next.carrying) && reachable(route.destination);
-    next.wrench = returned && view.wrench ? state.wrench + dt : 0;
+    next.wrench = returned && (view.wrench || rule.footAction && view.interact) ? state.wrench + dt : 0;
     if (returned && route.delivery) {
       next.delivering = true;
       requests.push(marker(view, route.delivery, rule.deliveryWithin));
@@ -772,7 +776,7 @@ const heist = {
 
   end(mission, state, view) {
     return [{type: 'marker', place: null},
-      ...(state.route.guards?.length ? [{type: 'searchCast', id: mission.id, target: null, lamps: []}] : []),
+      ...(state.route.guards?.length || mission.rule.footAction && state.route.lamps.length ? [{type: 'searchCast', id: mission.id, target: null, lamps: []}] : []),
       ...(state.route.delivery ? [lookoutsRequest(mission, [])] : []),
       ...(view.road?.id === mission.id ? [{type: ROAD_REQUEST, action: 'leave', id: mission.id}] : [])];
   },
@@ -961,9 +965,19 @@ const drive = {
   },
 };
 
+// The search and the on-foot work both run under the same mission kind. Work at
+// a spot shares the walking, tool and visibility rules of the existing heist.
+const footRule = mission => mission.rule?.footAction ? heist : search;
+const onfoot = {
+  prepare: (mission, ...args) => footRule(mission).prepare(mission, ...args),
+  begin: (mission, ...args) => footRule(mission).begin(mission, ...args),
+  step: (mission, ...args) => footRule(mission).step(mission, ...args),
+  end: (mission, ...args) => footRule(mission).end(mission, ...args),
+};
+
 export const MISSION_KINDS = Object.freeze({
   reach: Object.freeze(reach),
-  onfoot: Object.freeze(search),
+  onfoot: Object.freeze(onfoot),
   defend: Object.freeze(defend),
   'rider-fight': Object.freeze(riderFight),
   outrun: Object.freeze(outrun),
