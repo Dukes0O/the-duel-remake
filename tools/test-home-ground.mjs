@@ -119,6 +119,54 @@ const equal = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
 const DT = 1 / 60;
 const parts = [homePart];
 
+// Use the scenario's level boom and aim the real bucket, including its load and
+// discharge controls. Each call installs the car and walking solids for that record.
+function digWithWalkingSolids(home, kind, at, heading = 0, scoops = 1) {
+  const grid = createJobSolidGrid(), definition = machineDefinition('excavator');
+  const machine = createMachineState(definition, {x: 0, z: 0, heading});
+  machine.jointAngles.boom = 0;
+  const tip = machineToolPosition(definition, machine, 'bucket');
+  machine.x = at.x - tip.x; machine.z = at.z - tip.z;
+  let state = {machine, mode: 'work', kind, seconds: 0, targetKey: null};
+  const view = {carPosition: {x: machine.x, z: machine.z}, homeCarHeading: heading, onFoot: false, peopleGrid: grid};
+  function step(keys, seconds) {
+    for (let t = 0; t < seconds - 1e-9; t += DT) {
+      const out = stepHomeDigger(state, home, {...view, homeMachineInput: {drive: {}, joints: {}, ...keys}}, DT);
+      state = out.state; home = out.home;
+    }
+  }
+  for (let n = 0; n < scoops; n++) {
+    grid.setOpenSolids('home-ground', homeSolids(home, {heightAt: scablandsSurfaceHeightAt}));
+    installHomeWalking(grid, home);
+    step({work: true}, 3);
+    step({unload: true}, 1.2);
+  }
+  return {home, reason: state.target.reason};
+}
+
+{
+  const shed = {kind: 'shed', i: 2, j: 7, turn: 0, stage: 4};
+  const tower = {kind: 'tower', i: 13, j: 7, turn: 0, stage: 4};
+  let home = {...newHome('Digger check', 1000), pieces: [{kind: 'gate', i: 8, j: 0, axis: 'x'}],
+    builds: [{kind: 'tank', i: 15, j: 15, turn: 0, stage: 4, litres: 0, filled: null}, shed,
+      {kind: 'coop', i: 2, j: 13, turn: 0, stage: 4}, tower]};
+  home = giveHens(home);
+  home.boxes = coopBoxes(home).map(cell => ({...cell, eggs: 0}));
+  home = fitHomePump(drillHomeWell(markWell(home, {i: 12, j: 12}, 42), 42, {mastDown: true, feed: .5}, 2000).home);
+  home = digWithWalkingSolids(home, 'tear', buildInLand(tower), 0, 4).home;
+  check(!home.builds.some(row => row.kind === 'tower'), 'four bites remove the tower at the scenario stand');
+  home = digWithWalkingSolids(home, 'ditch', groundPoint(-1, 6)).home;
+  equal(home.ditch, [{i: -1, j: 6}], 'the scenario ditch takes a real scoop');
+  const withFence = {...home, pieces: [...home.pieces, {kind: 'panel', i: 3, j: 6, axis: 'x'}]};
+  const blocked = digWithWalkingSolids(withFence, 'cellar', buildInLand(shed));
+  equal(blocked.reason, 'digReach', 'a separate panel across the cellar approach stops the arm');
+  equal(blocked.home.cellar.dug, 0, 'the blocked arm removes no earth');
+  const cellar = digWithWalkingSolids(home, 'cellar', buildInLand(shed), 0, 4);
+  equal(cellar.home.cellar.dug, 4, 'four scoops below the finished shed (' + cellar.reason + ')');
+  const pond = digWithWalkingSolids(home, 'pond', groundPoint(12.5, 10.5)).home.pond;
+  equal([pond?.i, pond?.j, pond?.scoops], [12, 10, 1], 'the pond takes a real scoop at its marked cell');
+}
+
 // FIX-C: deliver from every outside edge, including rotated and boundary footprints.
 {
   for (const turn of [0,1,2,3]) {
@@ -3575,6 +3623,9 @@ const memory = values => {
     const patch = growthPatches(h)[0], machine = machineDefinition('excavator');
     const state = createMachineState(machine, {x: 0, z: 0, heading: 0}), tip = machineToolPosition(machine, state, 'bucket');
     check(homeDigTarget(h, {...state, x: patch.x - tip.x, z: patch.z - tip.z}, 'rubble', () => 0).patch, 'the bucket finds the patch');
+    const approach = {north: 0, east: -Math.PI / 2, south: Math.PI, west: Math.PI / 2}[side];
+    const scooped = digWithWalkingSolids(h, 'rubble', patch, approach);
+    equal(scooped.home.growth.job.cleared.length, 1, 'the bucket clears the first marked patch from outside the ' + side + ' fence');
     h = clear(h);
     equal(h.growth.job.cleared.length, 20, 'twenty scoops clear a forty-metre side');
     equal(h.loot.reduce((n, row) => n + row.worth, 0), 4, 'salvaged scrap and parts enter the existing pile for less than six scrap');

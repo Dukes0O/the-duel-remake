@@ -4,7 +4,7 @@ import {syncHomeGround} from '../src/arena/modes/home-ground.js';
 import {homeGroundOutline} from './home-ground-outlines.mjs';
 import {HOME_WALK} from '../src/world/home-walk-outlines.js';
 import {checkWalkOpening} from './town-walk-checks.mjs';
-import {createJobSolidGrid, nearestFreeWalkPoint} from '../src/world/scablands-solids.js';
+import {createJobSolidGrid, nearestFreeWalkPoint, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {scablandsSurfaceHeightAt as ground} from '../src/world/scablands-ground.js';
 import {newHome, homeSolids, buildInLand, pieceInLand, wellInLand, groundPoint} from '../src/world/open/home-rule.js';
 
@@ -60,7 +60,17 @@ export async function checkHomeWalking(duel) {
         assert(occupied(place(at,-1.3,front),.34),kind+' has solid wall or wire beside the opening');
       }
     }
-    home.pieces=[];
+    // The fighter fits a two-metre doorway. Shared placement queries still
+    // reserve 2.5 m, including when the candidate is a measured walking cell.
+    const shed = {kind:'shed',i:5,j:5,turn:0,stage:4};
+    home.pieces=[]; home.builds=[shed]; install();
+    const [left,right,front] = jambs.get('shed');
+    const door = place(buildInLand(shed),(left+right)/2,front);
+    const feet = {...door,y:ground(door.x,door.z)};
+    assert.equal(nearestFreeWalkPoint(grid.walking,feet,.34),null,'the fighter fits beneath the shed lintel');
+    const lintel = pushOutOfSolids(feet.x,feet.z,.34,grid.walking,feet.y).hit;
+    assert.equal(lintel?.ownerId,'home/shed/5/5','the shared 2.5 m placement rule sees the overhead shed');
+    assert(lintel.minY-feet.y > 2 && lintel.minY-feet.y <= 2.5,'the shed opening exercises the 2–2.5 m interval');
     const tank={kind:'tank',turn:1,i:6,j:5,stage:0,level:1};
     home.builds=[tank]; const at=buildInLand(tank);
     for(let stage=0;stage<=4;stage++) {

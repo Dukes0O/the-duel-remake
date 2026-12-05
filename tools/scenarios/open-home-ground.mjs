@@ -7,6 +7,7 @@
 //
 // Keys go to the page as the browser's own key events. Between them the page's simulation is stepped with
 // window.__qaApp.advance, and the walker is turned to face where he is going (the mouse's job in play).
+import {homeFenceRing, laneRefusalStand, walkToHomeTarget} from './home-fence-ring.mjs';
 import {HOME_CORNER, HOME_STEP, HOME_WORDS, HOME_LOAD_STACK} from '../../src/world/open/content/home-ground.js';
 import {boxInLand, buildInLand, crateSpot, newsBoardSpot} from '../../src/world/open/home-rule.js';
 
@@ -42,20 +43,7 @@ export const pageFunctions = {
     for (let t = 0; t < seconds - 1e-9; t += .05) window.__qaApp.advance(.05);
     return true;
   },
-  // Walk (W is held by the caller) toward a point, turning to face it as he goes; a person's id follows that person.
-  walkTo: (target, within, limitSeconds = 40) => {
-    const app = window.__qaApp, {fighter, arena} = app.duel.state;
-    const where = () => typeof target === 'string'
-      ? arena.worldJob.storyPeople.find(person => person.id === target).position : target;
-    for (let t = 0; t < limitSeconds; t += .05) {
-      const to = where(), distance = Math.hypot(to.x - fighter.x, to.z - fighter.z);
-      if (distance <= within) return distance;
-      fighter.yaw = Math.atan2(to.x - fighter.x, to.z - fighter.z);
-      app.advance(Math.min(.05, Math.max(.01, (distance - within) / 9)));
-    }
-    const to = where();
-    return Math.hypot(to.x - fighter.x, to.z - fighter.z);
-  },
+  walkTo: walkToHomeTarget,
   camera: mode => { window.__qaApp.setFootCamera(mode); return window.__qaApp.footCameraMode; },
   driving: target => {
     const {duel} = window.__qaApp, state = duel.state, at = duel.course.worldAt(state.s, state.lateral);
@@ -292,7 +280,7 @@ export async function run(context) {
   if (now.record.name !== 'G-Town') fail('The name he typed was not kept.', now.record.name);
 
   // ---- The lane: a panel across it is refused, with a sentence. --------------------------------------------------
-  if (await walk(point(10.5, 5.8), .2) > .4) fail('He could not walk into the lane.');
+  if (await walk(laneRefusalStand, .2) > .4) fail('He could not walk into the lane.');
   await evaluate('face', Math.PI);
   // HOME-GROUND-FIX-B: a refusal sentence shows only while B is held on the refused place, so B stays down through the reading.
   await key('keyDown', 'KeyB');
@@ -306,14 +294,8 @@ export async function run(context) {
   if ((await home()).record.pieces.length !== 1) fail('Holding B across the lane built something.');
 
   // ---- The whole edge, a panel at a time. ------------------------------------------------------------------------
-  const ring = [
-    ...[...Array(8).keys()].map(i => ({stand: point(i + .5, .8), yaw: Math.PI, piece: {kind: 'panel', i, j: 0, axis: 'x'}})),
-    ...[...Array(8).keys()].map(n => n + 12).map(i => ({stand: point(i + .5, .8), yaw: Math.PI, piece: {kind: 'panel', i, j: 0, axis: 'x'}})),
-    ...[...Array(20).keys()].map(j => ({stand: point(19.2, j + .5), yaw: Math.PI / 2, piece: {kind: 'panel', i: 20, j, axis: 'z'}})),
-    ...[...Array(20).keys()].reverse().map(i => ({stand: point(i + .5, 19.2), yaw: 0, piece: {kind: 'panel', i, j: 20, axis: 'x'}})),
-    ...[...Array(20).keys()].reverse().map(j => ({stand: point(.8, j + .5), yaw: -Math.PI / 2, piece: {kind: 'panel', i: 0, j, axis: 'z'}})),
-  ];
-  for (const [index, {stand, yaw, piece}] of ring.entries()) {
+  for (const [index, {stand, yaw, piece, via=[]}] of homeFenceRing.entries()) {
+    for (const waypoint of via) if (await walk(waypoint,.12) > .3) fail('He could not go round the open gate.', waypoint);
     if (await walk(stand, .12) > .3) fail('He could not reach the stand for panel ' + index + '.', piece);
     await evaluate('face', yaw);
     if (!(await home()).outline) await tap('KeyR'), await tap('KeyR');

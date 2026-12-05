@@ -48,7 +48,7 @@ export function homeDigTarget(home, machine, kind, heightAt = scablandsSurfaceHe
   const touches = tip.y <= top + definition.tools.bucket.radiusM && tip.y >= ground - HOME_DIG.depth - .8;
   if (!reason && !touches) reason = tip.y > top + definition.tools.bucket.radiusM ? 'digLower' : 'digAim';
   if (!reason && walkingGrid) {
-    const targetSolid = kind === 'tear' ? kiosk ? 'home/vane-kiosk' : homeWalkOwner(row) : null;
+    const targetSolid = kiosk ? 'home/vane-kiosk' : ['tear', 'cellar'].includes(kind) ? homeWalkOwner(row) : null;
     if (path.slice(1).some((point, i) => !clearToolLine(path[i], point, walkingGrid, targetSolid))) reason = 'digReach';
   }
   return {kind, row, cell, tip, reason, kiosk, patch, key: `${kind}/${row && ['tear', 'cellar'].includes(kind) ? `${row.i}/${row.j}` : `${cell.i}/${cell.j}`}`};
