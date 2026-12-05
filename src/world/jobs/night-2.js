@@ -447,6 +447,16 @@ export function enterNight2Step(worldJob, car, {belt = false} = {}) {
   return {scout: step.id === 'scout', riders: ['tower', 'tower-outcome', 'pot', 'delivery', 'wash-get-car', 'wash-drive'].includes(step.id) ? riders : []};
 }
 
+export function recordNight2Wash(chapter, outcome, wrecked) {
+  // Rell's word has already dropped if the crews reached the camp.
+  if (outcome === 'won') recordNight2(chapter, 'wash-fight-won', chapter.campTaken
+    ? NIGHT_2_EFFECTS['wash-fight-won'].filter(effect => effect.type !== 'word') : NIGHT_2_EFFECTS['wash-fight-won']);
+  if (wrecked || outcome === 'lost') {
+    chapter.washCarUnavailable = true;
+    recordNight2(chapter, 'wash-car-towed', NIGHT_2_EFFECTS['wash-car-towed']);
+  }
+}
+
 function stageAfter(chapter, step, result, cue, wrecked) {
   if (result.events.some(event => event.type === 'footKnockout')) return 'carried-in';
   const selected = result.events.find(event => event.type === 'talkChoice');
@@ -493,14 +503,7 @@ function stageAfter(chapter, step, result, cue, wrecked) {
     case 'wash-fight': {
       const outcome = result.storyMarks?.riderFight?.outcome;
       const won = outcome === 'won';
-      // A camp taken by the crews is not a night Rell thanks you for: the riders still count as driven off, but the
-      // Walkers' word has already dropped for the camp, so the win does not set it again.
-      if (won) recordNight2(chapter, 'wash-fight-won', chapter.campTaken
-        ? NIGHT_2_EFFECTS['wash-fight-won'].filter(effect => effect.type !== 'word') : NIGHT_2_EFFECTS['wash-fight-won']);
-      if (wrecked || outcome === 'lost') {
-        chapter.washCarUnavailable = true;
-        recordNight2(chapter, 'wash-car-towed', NIGHT_2_EFFECTS['wash-car-towed']);
-      }
+      recordNight2Wash(chapter, outcome, wrecked);
       if (won && !chapter.campTaken) return 'wash-fight-won';
       return chapter.washCarUnavailable ? 'wash-walk-to-cut' : 'wash-drive-home';
     }

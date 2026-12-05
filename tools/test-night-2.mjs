@@ -24,6 +24,7 @@ import {sweepObstacle} from '../src/collision.js';
 import {applyArmorDamage} from '../src/combat-armor.js';
 import {worldPose} from '../src/arena/arena-floor.js';
 import {FOOT_FIGHT_RULE} from '../src/world/jobs/foot-fight-rule.js';
+import {settleNight2Knockout} from '../src/world/jobs/night-2-fight.js';
 import {RIDER_RULE} from '../src/world/jobs/rider-rule.js';
 import {createCombatHud} from '../src/combat-hud.js';
 import {createHudScreen, worldKnockoutFade} from '../src/screen-hud.js';
@@ -1084,6 +1085,11 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
   const at = worldPose(duel, state);
   assert(Math.hypot(at.x - sites.washApproach.position.x, at.z - sites.washApproach.position.z) < sites.washApproach.radius);
   if (result === 'knockout') {
+    const aftermath = {night2: {...view, journal: [...view.journal]}, riderFight: {outcome: 'won'}};
+    settleNight2Knockout(aftermath, {id: 'wash-fight'}, null, true);
+    assert(aftermath.night2.ledger.history.some(change => change.choiceId === 'wash-fight-won'));
+    assert(aftermath.night2.ledger.marks.includes('wash-car-towed-at-dawn'));
+    assert.match(aftermath.night2.carriedOutcome, /drove the riders off/);
     state.cpuDifficulty = 'medium';
     duel.setInput({throttle: 0, brake: 1, interact: true});
     for (let i = 0; i < 120 && !state.onFoot; i++) run.tick();

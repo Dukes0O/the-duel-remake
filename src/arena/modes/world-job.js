@@ -2780,7 +2780,7 @@ export function stepWorldJob(duel, dt) {
   const next = night2Knockout
     ? {...worldJob.job, stepIndex: previousStep + 1, events: [night2Knockout], requests: []}
     : stepJob(worldJob.job, view, dt);
-  if (night2Knockout) settleNight2Knockout(worldJob, currentStep, view.night2Action);
+  if (night2Knockout) settleNight2Knockout(worldJob, currentStep, view.night2Action, state.combatWrecking);
   if (worldJob.open) {
     worldJob.openJobEvents = roadResult ? [...next.events, roadResult] : next.events;
     const fall = next.stepState.bridgeAsh?.hitFall;

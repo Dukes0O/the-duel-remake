@@ -1,5 +1,5 @@
 import {createFootFight, FOOT_FIGHT_RULE, footFightGap, stepFootFight} from './foot-fight-rule.js';
-import {NIGHT_2_PURSUER, NIGHT_2_SCOUT, night2ScoutDestination, recordNight2} from './night-2.js';
+import {NIGHT_2_PURSUER, NIGHT_2_SCOUT, night2ScoutDestination, recordNight2, recordNight2Wash} from './night-2.js';
 import {NIGHT_2_SITES as sites} from './night-2-sites.js';
 import {NIGHT_2_EFFECTS} from '../../story/scenes/night-2.js';
 import {canUseFrom} from './steps/reach.js';
@@ -29,7 +29,7 @@ export function stepNight2FootFight(worldJob, step, view, foes, dt) {
 
 // Read story facts at the end of the last playable tick, before the carried
 // scene freezes the job. Only ordinary story consequences enter the ledger.
-export function settleNight2Knockout(worldJob, step, action) {
+export function settleNight2Knockout(worldJob, step, action, wrecked) {
   const chapter = worldJob.night2;
   if (step.id === 'scout') {
     if (chapter.scoutDowned) chapter.carriedOutcome = 'The scout went down before he could get over the wall.';
@@ -39,10 +39,15 @@ export function settleNight2Knockout(worldJob, step, action) {
       chapter.carriedOutcome = 'The scout got away with his count.';
     }
   } else if (step.id === 'chase') {
-    if (action?.arrival === 'escaped') recordNight2(chapter, 'escaped', NIGHT_2_EFFECTS.escaped);
-    chapter.carriedOutcome = 'Dace still had the embers when we found you.';
+    if (action?.arrival === 'escaped') {
+      recordNight2(chapter, 'escaped', NIGHT_2_EFFECTS.escaped);
+      chapter.carriedOutcome = 'Dace reached the Walkers’ camp with the embers.';
+    } else chapter.carriedOutcome = 'Dace still had the embers when we found you.';
   } else if (step.id === 'wash-fight') {
-    chapter.carriedOutcome = chapter.campTaken
-      ? 'The Ash Men took the Walkers’ camp.' : 'The Walkers still held their camp.';
+    const outcome = worldJob.riderFight?.outcome;
+    recordNight2Wash(chapter, outcome, wrecked);
+    chapter.carriedOutcome = chapter.campTaken ? 'The Ash Men took the Walkers’ camp.'
+      : outcome === 'won' ? 'You drove the riders off. The Walkers kept their camp.'
+      : 'The Walkers still held their camp.';
   }
 }
