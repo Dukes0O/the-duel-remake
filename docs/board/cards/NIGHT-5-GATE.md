@@ -2,6 +2,50 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**16:02, 5 December 2026 (Claude): played by hand, the raid stalls. Hand this fix back alone, before any of the
+gate.** Two hand plays on Medium in a real browser (`tools/hand-drive.mjs raid watching` and `raid hunting`, gate,
+pump and forge yard lamps lit) gave the same result:
+
+- The first raider walks to the forge yard lamp, the nearest, and smothers it within ten seconds.
+- From then on, with the gate lamp (5983, 60) and the pump lamp (5985, -40) still lit, every raider stands still.
+  His `approachTarget` is his own position: at Hunting, 45 seconds in, raider 1 stood at (6037, 19), raider 2 at his
+  landing (6045, 57) and raider 3 at his landing (6029, -65), and none had moved for 24 to 32 seconds.
+- At Watching, raider 2 stood at his landing for 15 seconds and began to walk the moment the forge yard lamp was
+  lit again.
+
+`brandAshAim` (`src/world/jobs/brand-sites.js`) returns the actor himself when `alleyRouteSearch` gives an empty
+route, so the likely cause is that Light the Town's alleys do not reach the gate lamp or the pump lamp. The mast and
+west fence lamps were not tried. What done looks like:
+
+1. A raider landed at any entry walks to any of the five lamps, to the store, to the gate and to his way out. A new
+   test walks one raider from every entry (the eight, the three western and the four dark ones) to each of the five
+   lamps and the store with the real walking data, and fails when a route is empty or a raider's place does not
+   change for five seconds.
+2. `look-town-raid` gains one unscripted minute: three lamps lit, nobody placed by script, and the picture is taken
+   when the second lamp is smothered.
+3. `tools/hand-drive.mjs raid` starts as its own comment says. Today it needs `story-everburn` in the page's flags
+   and a saved temporary player before the yard opens (`app._saveProfile()` after the gate is marked found), as
+   `look-town-raid` does.
+
+What the hand play could judge: a thrower turned after about one second in the flame, and the second raider took
+52 health from the player who burned him at arm's length; the night, the lamps, the count on the screen and the relight in the lamp's ring all read well. The
+length of the raid and the time a raider stands in the fire cannot be judged until the raiders walk, so that hand
+play is still owed by Claude after this fix.
+
+**15:50, 5 December 2026 (Claude): `NIGHTS-RAID` is merged, so this card can start in the same session, from
+`integration/wasteland` as merged.** `DAY-3-ROADS` merged the same hour, and the two met in
+`src/world/jobs/job-engine.js` and `src/world/world-hud.js`; the join is in the merge. One thing from the raid's
+review, to do in this card's first hand-over:
+
+- **A thief who is caught gives the ember back.** Today a raider who reaches the store takes one ember at once, and
+  the ember stays lost even when the player turns him with fire before he reaches the wall. Count the ember as
+  carried while he walks: if he is turned before he is over the wall, the ember goes back into the store and the
+  count on the screen rises again, with a cue the bank already has. An ember is lost only when its carrier is gone.
+  `test-town-raid` gains the case.
+
+Owed by Claude: the raid by hand on Medium at Watching and at Hunting, with three lamps lit and with none, to judge
+how long a raider stands in the fire and whether four minutes is right.
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: the gate, the bridge and the tower are seen in a real
 browser.
 **Session:** the session that built `NIGHTS-RAID`, starting from that merge. It goes on to `NIGHT-5-LAST`.

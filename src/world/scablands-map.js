@@ -6,6 +6,7 @@
 //                  to the job's place that the way-finder worked out (src/world/scablands-ways.js).
 // Nothing here changes a job: the maps read the car, the job's step and what the picture holds. A job's own line from point to point
 // is not drawn; a way is the player's choice.
+import {townRaidMapMarks} from './jobs/town-raid.js';
 import {GROUND_COLUMNS, GROUND_ROWS, GROUND_SQUARE} from './open/open-record.js';
 import {SCABLANDS_SOLIDS} from './scablands-scene.js';
 import {beaconTrialLit} from './open/content/the-beacon-places.js';
@@ -400,11 +401,14 @@ export function brandTownMap(frame, {width, height} = SMALL_MAP) {
   if (!frame.racing || !frame.onFoot || !step?.brand) return null;
   const point = place => place.position ?? place;
   const fires = [step.hearth, ...(step.places ?? [])].filter(Boolean).map(place => ({
-    ...point(place), id: place.id,
-    lit: place === step.hearth || job.stepState?.lamps?.[place.id] === true,
+    ...point(place), id: place.id, ...(step.kind === 'town-raid' && {name: place.name}),
+    lit: place === step.hearth || (job.stepState?.lamps ?? step.initialLamps)?.[place.id] === true,
   }));
-  const men = (frame.worldJob.actors ?? []).filter(actor => actor.brandAsh);
-  const points = [...fires, ...men, ...(step.ashEntries ?? []).map(point), frame.car];
+  const actors = frame.worldJob.actors ?? [];
+  const raid = step.kind === 'town-raid';
+  const men = raid ? townRaidMapMarks(step, job.stepState, actors).map(mark => mark.position) : actors.filter(actor => actor.brandAsh);
+  const points = [...fires, ...men, ...(step.ashEntries ?? []).map(point), frame.car,
+    ...(raid ? [point(step.store), point(step.gate)] : [])];
   const minX = Math.min(...points.map(at => at.x)), maxX = Math.max(...points.map(at => at.x));
   const minZ = Math.min(...points.map(at => at.z)), maxZ = Math.max(...points.map(at => at.z));
   const padding = BRAND_RULE.mapPaddingMetres * 2;
@@ -420,7 +424,7 @@ function drawTownFires(ctx, town) {
     ctx.beginPath(); ctx.arc(at.x, at.y, BRAND_RULE.mapFireRadiusPixels, 0, Math.PI * 2);
     ctx.fillStyle = fire.lit ? '#ffbc72' : '#252e34'; ctx.fill();
     ctx.strokeStyle = INK.pale; ctx.lineWidth = BRAND_RULE.mapFireStrokePixels; ctx.stroke();
-    const label = fire.id === 'town-hearth' ? 'HEARTH' : fire.id.toUpperCase();
+    const label = fire.name?.replace(/ lamp$/, '').toUpperCase() ?? (fire.id === 'town-hearth' ? 'HEARTH' : fire.id.toUpperCase());
     text(ctx, label, at.x, at.y - BRAND_RULE.mapLabelOffsetPixels, {size: BRAND_RULE.mapLabelSizePixels});
   }
 }

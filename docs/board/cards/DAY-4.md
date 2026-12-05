@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**16:02, 5 December 2026 (Claude): start this card from `integration/wasteland` after the raid's walking fix is
+merged.** Played by hand, the raiders of `NIGHTS-RAID` stand still once the nearest lamp is out. The fix is the
+first hand-over of `NIGHT-5-GATE`, handed back alone. Day 4's night is that raid, so it is not judged before then.
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: the day is seen and driven in a real browser.
 **Session:** the session that built `DAY-3-MESA`, starting from that merge. It is the last card of the line
 "Five Cold Nights, the days".

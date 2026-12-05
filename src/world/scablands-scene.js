@@ -757,6 +757,7 @@ export function createScablandsScene(course,options={}){
   const brandAuntie=createBrandAuntie();group.add(brandAuntie.group);
   const carriedBrand=createCarriedBrand();group.add(carriedBrand.group);
   const brandAshView=createBrandAshView();group.add(brandAshView.group);
+  let townRaidAshView;
   let roadRidersView;
   const brandThief=createBrandThief();group.add(brandThief.group);
   const bellowsView=createBellowsView(course);group.add(bellowsView.group);
@@ -1111,7 +1112,17 @@ export function createScablandsScene(course,options={}){
         dustHere.y = fighter?.y ?? scablandsSurfaceHeightAt(dustHere.x, dustHere.z);
         dustNight.update(storm, dustSeconds, dustHere);
       }
-      brandAshView.update(worldJob, drawnShift, brandLamps.firstLantern, state?.onFoot ? state.fighter : here);
+      const raidStep = worldJob?.job?.steps[worldJob.job.stepIndex];
+      const inRaid = raidStep?.kind === 'town-raid';
+      if (inRaid && (!townRaidAshView || townRaidAshView.capacity < raidStep.count)) {
+        if (townRaidAshView) { group.remove(townRaidAshView.view.group); townRaidAshView.view.dispose(); }
+        const view = createBrandAshView({raidCapacity: raidStep.count});
+        group.add(view.group);
+        townRaidAshView = {capacity: raidStep.count, view};
+      }
+      const walker = state?.onFoot ? state.fighter : here;
+      brandAshView.update(inRaid ? null : worldJob, drawnShift, brandLamps.firstLantern, walker);
+      townRaidAshView?.view.update(inRaid ? worldJob : null, drawnShift, brandLamps.firstLantern, walker);
       if (worldJob?.riderFight && !roadRidersView) {
         roadRidersView = createBrandAshView({road:true});
         group.add(roadRidersView.group);
@@ -1141,7 +1152,8 @@ export function createScablandsScene(course,options={}){
         }
       } else glassBeam.group.visible = false;
       const gasStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
-      const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers;
+      const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
+        (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined);
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
         gasStep?.gasLoad ? GAS_LOAD_RULE.forgeBeforeGasShare +
           (1 - GAS_LOAD_RULE.forgeBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : null);
@@ -1238,7 +1250,7 @@ export function createScablandsScene(course,options={}){
           mist.add(sheet);
         }
       }
-      townDoor.visible=Boolean(worldJob?.night1 || worldJob?.night2)||worldJob?.definition?.id==='everburn-hot-delivery';
+      townDoor.visible=Boolean(worldJob?.night1 || worldJob?.night2 || inRaid)||worldJob?.definition?.id==='everburn-hot-delivery';
       const doorPose=tinTownDoorPose(TIN_TOWN_GATE,worldJob?.tinTownGateProgress??0);
       townDoor.rotation.y=doorPose.angle;
       townDoor.position.set(doorPose.localX,1.5,doorPose.localZ);
@@ -1341,7 +1353,7 @@ export function createScablandsScene(course,options={}){
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
-    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
+    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();

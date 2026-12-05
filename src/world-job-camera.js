@@ -84,6 +84,7 @@ export function townEveningAmount(state) {
   if (chapter) return chapter.evening;
   const job = state?.arena?.mode === 'world-job' ? state.arena.worldJob?.job : null, step = job?.steps?.[job.stepIndex];
   if (!step?.brand) return 0;
+  if (step.kind === 'town-raid') return 1;
   const rule = job.stepState ?? {};
   const before = Math.max(0, Math.min(1, Math.max(rule.dusk ?? 0, (rule.brandAsh?.seen?.length ?? 0) * TOWN_EVENING.perLamp)));
   if (!rule.townEnding) return before;

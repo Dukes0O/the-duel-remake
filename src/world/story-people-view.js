@@ -650,6 +650,10 @@ const WORK_POSES = {
   },
   'hold-coil'(arm) { arm('R', .34, .07, -2.63, -.26); },
   'carry-lamp'(arm, joints, clock, stride) { arm('R', -.16 + .025*stride, .24, -1.22, -.18); },
+  point(arm, joints) {
+    arm('R', -1.42, .14, -.18, -.08);
+    poseBone(joints.head, .17, -.22);
+  },
   lookout(arm, joints, clock) {
     arm('R', -1.73, .12, -1.77, -.84);
     poseBone(joints.neck, -.05, .31 * Math.sin(clock * .63));
