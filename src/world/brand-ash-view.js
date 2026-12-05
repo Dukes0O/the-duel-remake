@@ -106,7 +106,8 @@ export function createBrandAshView({road = false} = {}) {
   group.name = road ? 'Road riders and ash sacks' : 'Town Ash Men';
   group.visible = false;
   const capacity = road ? RIDER_RULE.maximumField : R.ashWaves.reduce((sum, count) => sum + count, 0);
-  const figures = createOnFootFigures({capacity:road ? capacity * RIDER_RULE.crewPerCar : capacity});
+  const figureCapacity = road ? capacity * RIDER_RULE.crewPerCar : capacity;
+  const figures = createOnFootFigures({capacity: figureCapacity});
   group.add(figures.group);
   const ashShape = new THREE.SphereGeometry(R.ashDrawingRadius, 8, 6);
   const ashMaterial = new THREE.MeshStandardMaterial({color: 0xaaa291, roughness: 1});
@@ -129,7 +130,9 @@ export function createBrandAshView({road = false} = {}) {
     update(worldJob, drawnShift, burner, player) {
       const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
       const fight = worldJob?.riderFight, state = job?.stepState;
-      const footFight = !road && state?.brandAsh?.strikeCues ? state.brandAsh : null;
+      const night2Fight = worldJob?.night2?.footFight;
+      const footFight = night2Fight && (step?.id === 'wash-fight') === road ? night2Fight
+        : !road && state?.brandAsh?.strikeCues ? state.brandAsh : null;
       // A scout knocked down by the car stays on the ground where he fell for the rest of the night's scenes.
       // OPEN-CHECKPOINTS: use the standing figure rig for the driver even before the road fight view exists.
       const driver = worldJob?.checkpointRoad?.driver;
@@ -143,7 +146,7 @@ export function createBrandAshView({road = false} = {}) {
         lampPose: lampFighterPose(fighter, state, worldJob.clockSec, burner)})) : actors;
       figures.update(roster, {active: group.visible, drawnShift});
       if (footFight && !healthBars) {
-        healthBars = createAshHealthBars(capacity);
+        healthBars = createAshHealthBars(figureCapacity);
         group.add(healthBars.group);
       }
       if (healthBars) healthBars.group.visible = Boolean(footFight);
