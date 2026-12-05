@@ -130,6 +130,8 @@ function turnAndDrive(r, id) {
   assert.equal(r.state.phase, 'closing');
   assert.equal(r.state.result.outcome, 'broken');
   assert.deepEqual(r.state.result.lampsStillLit, [west]);
+  const written = applyChoice(makeLedger(), {id: 'town-raid', effects: townRaidEffects(r.state.result)}).ledger;
+  assert.ok(written.marks.includes('ash-raid-lamp/4/west-fence'));
 }
 
 function witness(options = {}) {

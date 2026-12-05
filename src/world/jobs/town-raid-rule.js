@@ -94,7 +94,7 @@ function startClosing(step, next, outcome, events) {
     ...(towerBurned ? [called('tower', step.hearth)] : []),
   ];
   if (outcome === 'broken') events.push({type: 'raidBroken', id: 'broken', position: at(step.gate), cue: 'world.town.wake'});
-  next.result = {outcome, embersTaken: next.embersTaken, embersPaid: next.embersPaid, embersLeft: next.embers,
+  next.result = {outcome, night: step.night, embersTaken: next.embersTaken, embersPaid: next.embersPaid, embersLeft: next.embers,
     embersAfterBank, lampsStillLit, towerBurned, familiesLeft: families ? 2 : 0,
     marks: [...(outcome === 'paid' ? ['paid-over-wall'] : ['ash-raid']), ...(families ? ['families-left'] : [])]};
   next.phase = 'closing';
@@ -297,5 +297,6 @@ export function townRaidEffects(result) {
   const spent = result.embersTaken + result.embersPaid;
   return [...(spent ? [{type: 'stock', stock: 'embers', by: -spent}] : []),
     ...result.marks.map(id => ({type: 'mark', id})),
+    ...result.lampsStillLit.map(lamp => ({type: 'mark', id: `ash-raid-lamp/${result.night}/${lamp}`})),
     ...(result.towerBurned ? [{type: 'mark', id: result.towerBurned + '/burned'}] : [])];
 }
