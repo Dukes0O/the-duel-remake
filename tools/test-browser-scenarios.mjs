@@ -68,7 +68,7 @@ test('WALL-KEPT look sends valid page programs without starting a browser', asyn
   assert(shots.includes('gate-chained') && shots.includes('sump-in-the-pen'));
 });
 
-test('The mission failure scenario uses the native result and all three proof frames', async () => {
+test('The mission failure scenario proves restart and refusal using the native result', async () => {
   const {run} = await import('./scenarios/harm-mission-failed.mjs');
   const parse = source => { new Function('return (' + source + ')'); };
   const frames = [], sent = [];
@@ -80,6 +80,9 @@ test('The mission failure scenario uses the native result and all three proof fr
     evaluate: async source => {
       parse(source);
       if (source.includes('sameStop:')) return {sameStop: true, sameBytes: true, forgotten: true, citizen: true};
+      if (source.includes('refusal:')) return {refusal: 'The last save is unavailable. Try again.',
+        actions: ['Restart from the last save', 'Back to the yard']};
+      if (source.includes('yardSaveUntouched:')) return {yardSaveUntouched: true, ownerPreserved: true};
       if (!source.includes('animation.currentTime')) return true;
       const color = ['rgb(57, 13, 16)', 'rgb(50, 24, 28)', 'rgb(40, 40, 40)'][frame++];
       return {color, opacity: frame === 1 ? '0' : '1', heading: 'You have failed your mission.',
@@ -88,7 +91,7 @@ test('The mission failure scenario uses the native result and all three proof fr
     screenshot: async name => frames.push(name),
   });
   assert.equal(sent[0][0], 'Emulation.setEmulatedMedia');
-  assert.deepEqual(frames, ['01-dark-red', '02-grey-failure', '03-last-save']);
+  assert.deepEqual(frames, ['01-dark-red', '02-grey-failure', '03-last-save', '04-refused-restart', '05-back-to-yard']);
 });
 
 test('Night 2 captures the approved pose in a fresh or pre-staged scenario directory', async () => {
