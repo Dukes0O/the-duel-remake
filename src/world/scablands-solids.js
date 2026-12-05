@@ -10,6 +10,8 @@
 // The job grid supplies standing people while story-choices is on. Big Bess and the furnace move and are targets. Other non-solids: the gate's beam and lamps and the
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
+import {siteWalkData} from '#sites-walk-data';
+import {placeWalkCells} from './site-walk-cells.js';
 import {sweepObstacle} from '../collision.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
 import {LAND} from './scablands-names.js';
@@ -52,7 +54,7 @@ const MALL_BOXES = Object.freeze([
   [-8, 9, -6, 10, 8.6], [-5, 9, -2, 10, 8.4], [-1, 9, 2, 10, 8.6], [6, 9, 9, 10, 8.6], [12, 8, 15, 10, 8.6], [-15, 10, -9, 11, 8.6],
   [-8, 10, 8, 11, 8.6], [9, 10, 15, 11, 8.6],
 ]);
-const KIT_BOXES = Object.freeze([[-8, -4, -3, -2, 3.3], [-7, -2, -4, -1, 2.6], [-4, -1, 10, 1, 5.7]]);
+const RIDGE_CAR_BOXES = Object.freeze([[-8, -4, -3, -2, 3.3], [-7, -2, -4, -1, 2.6], [-4, -1, 10, 1, 5.7]]);
 // The well: one flare stack 8.5 m tall with its braces, cap and hand wheel, in a footprint of 4 by 2 m round the place's middle (a round post 2.3 m across
 // its radius holds all of it).
 const WELL_POST = Object.freeze({radius: 2.3, height: 8.5});
@@ -136,7 +138,7 @@ export function scablandsSolids(land = LAND) {
   const turns = id => land.table.findIndex(place => place.id === id) % 4;
   model('tin-town', turns('tin-town'), TIN_TOWN_BOXES, 'tin-town-block');
   model('dead-mall', turns('dead-mall'), MALL_BOXES, 'dead-mall-wall');
-  model('ridge', turns('ridge'), KIT_BOXES, 'ridge-kit');
+  model('ridge', turns('ridge'), RIDGE_CAR_BOXES, 'ridge-kit');
   const well = land.place('everburn');
   rows.push({id: 'everburn-well', placeId: 'everburn', kind: 'post', shape: 'ellipse', x: well.x, z: well.z, halfX: WELL_POST.radius, halfZ: WELL_POST.radius,
     heading: 0, height: WELL_POST.height, base: well.height});
@@ -214,6 +216,28 @@ export function siteSolidRows(id, at, stage) {
   return local.map(row => ({...row, x: at.x + row.x, z: at.z + row.z, placeId: id}));
 }
 
+// The kit is fixed on the Ridge. Share its measured grid across outings that have walking enabled.
+let ridgeSkin;
+function ridgeWalkingGrid(baseGrid) {
+  const at = LAND.place('ridge');
+  if (!baseGrid.near(at.x,at.z,at.x,at.z,12).some(solid => solid.id === 'ridge-kit-1')) return null;
+  const packed = siteWalkData.ridge?.ridge;
+  if (!packed) throw Error('Await prepareSitesWalking(flags) before starting Ridge walking.');
+  if (!ridgeSkin) {
+    const cells = placeWalkCells(packed, {...at, y:scablandsSurfaceHeightAt(at.x,at.z)}, 'ridge');
+    const grid = createSolidGrid(cells,null,2);
+    const west = Math.min(...cells.map(s => s.x-s.halfX)), east = Math.max(...cells.map(s => s.x+s.halfX));
+    const north = Math.min(...cells.map(s => s.z-s.halfZ)), south = Math.max(...cells.map(s => s.z+s.halfZ));
+    // Sight lines can cross the whole land. Only visit the part that overlaps the kit.
+    ridgeSkin = {near(ax,az,bx,bz,pad=6) {
+      const left = Math.max(west, Math.min(ax,bx)-pad), right = Math.min(east, Math.max(ax,bx)+pad);
+      const front = Math.max(north, Math.min(az,bz)-pad), back = Math.min(south, Math.max(az,bz)+pad);
+      return left <= right && front <= back ? grid.near(left,front,right,back,0) : [];
+    }};
+  }
+  return ridgeSkin;
+}
+
 // Each job owns its temporary solids and its query result. The fixed grid never changes.
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
@@ -222,7 +246,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
   let sitePeople = new Map();
-  let walkProps, townJob, townGrid, townVisible;
+  let ridgeGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   const grid = {
@@ -243,9 +267,11 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       const measured = walking && townJob;
       for (const solid of baseGrid.near(ax, az, bx, bz, pad)) {
         if (solid.kind === 'boulder' && inSiteClearing(this.siteClearings, solid.x, solid.z, solid.halfX)) continue;
+        if (walking && ridgeGrid && solid.placeId === 'ridge' && solid.id.startsWith('ridge-kit-')) continue;
         if (measured && (solid.placeId === 'tin-town' || solid.placeId === 'dead-mall')) continue;
         if (!roomShells?.has(solid.id)) found.push(solid);
       }
+      if (walking && ridgeGrid) found.push(...ridgeGrid.near(ax,az,bx,bz,pad));
       for (const solid of this.braziers) found.push(solid);
       for (const solid of this.barricades) found.push(solid);
       for (const solid of this.shelter) found.push(solid);
@@ -318,6 +344,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
+      if (!this.walking) ridgeGrid = ridgeWalkingGrid(baseGrid);
       this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
         let top = null;
         for (const grid of walkingFloors.values()) {

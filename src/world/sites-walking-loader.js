@@ -8,7 +8,8 @@ const families = [
   ['iron-line','iron',()=>import('./iron-site-walk.js')],
 ];
 export function prepareSitesWalking(flags = featureFlags) {
-  return Promise.all(families.filter(([flag])=>flags.enabled(flag)).map(async ([,key,load])=>{
-    siteWalkData[key] = (await load()).default;
-  }));
+  const enabled = families.filter(([flag]) => flags.enabled(flag));
+  const loads = enabled.map(async ([,key,load]) => { siteWalkData[key] = (await load()).default; });
+  if (enabled.length) loads.push(import('./ridge-site-walk.js').then(module => { siteWalkData.ridge = module.default; }));
+  return Promise.all(loads);
 }

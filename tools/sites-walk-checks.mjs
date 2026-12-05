@@ -1,21 +1,29 @@
 import {checkCampApproaches,clearWalk} from './site-path-checks.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createFighter,stepFighter} from '../src/onfoot.js';
+import {stepMover,FOOT_GRADE} from '../src/world/scablands-movers.js';
 import {Duel} from '../src/game.js';
 import {openRoamJob} from '../src/world/open/roam-job.js';
 import {prepareShipsSolids} from '../src/world/ships-solids.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
 import {townOutpostWorld} from '../src/town/town-outpost-world.js';
 import {IRON_DAM} from '../src/world/iron-line-layout.js';
+import {LAND} from '../src/world/scablands-names.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
+import {savedRoamPoint} from '../src/world/open/save-point-places.js';
 import {SHIPS} from '../src/world/ships-layout.js';
 
-function outing(flags, definition) {
+function startOuting(flags, definition) {
   const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, ...flags}});
   duel.state.wastelandGateDiscovered = true;
   assert.ok(duel.startArenaEvent({venueId:'scablands', mode:'world-job', opponents:[], job:definition}));
   duel.state.countdown = 0;
   for (let i = 0; i < 3; i++) duel.step(1 / 60);
-  return duel.state.arena.worldJob.solidGrid;
+  return duel;
+}
+function outing(flags, definition) {
+  return startOuting(flags,definition).state.arena.worldJob.solidGrid;
 }
 function measured(grid, at, id) {
   const query = [at.x - 12, at.z - 12, at.x + 12, at.z + 12, 0];
@@ -30,6 +38,63 @@ for (const id of ['glasshouse','radio-hill','bus-ring']) test('camp walker at ' 
   measured(grid,at,id);
   checkCampApproaches(grid.walking,id,at,job.open.world.open.landSeed);
 });
+test('Ridge walkers meet the kit and can cross its gaps in both directions', () => {
+  const duel = startOuting({'story-choices':true},openRoamJob({},29));
+  const grid = duel.state.arena.worldJob.solidGrid;
+  const ridge = LAND.place('ridge');
+  const turn = LAND.table.indexOf(ridge) % 4 * Math.PI / 2;
+  function point(x,z) {
+    const wx = ridge.x + x*Math.cos(turn) + z*Math.sin(turn);
+    const wz = ridge.z - x*Math.sin(turn) + z*Math.cos(turn);
+    return {x:wx, z:wz, y:scablandsSurfaceHeightAt(wx,wz)};
+  }
+  const bounds = [ridge.x-12,ridge.z-12,ridge.x+12,ridge.z+12,0];
+  const old = solid => solid.id.startsWith('ridge-kit-');
+  assert.equal(grid.near(...bounds).filter(old).length,3,'cars retain all three original boxes');
+  const stop = savedRoamPoint({savePointId:'ridge'}, {enabled:id=>['save-points','story-choices'].includes(id)});
+  const road = {...stop.footStart, y:scablandsSurfaceHeightAt(stop.footStart.x,stop.footStart.z)};
+  const route = [road,point(8.8,4),point(8.8,-4),point(1.4,-4)];
+  for (const walker of [grid.walking,grid.movers.walking]) {
+    for (let i=1; i<route.length; i++) {
+      assert.ok(clearWalk(walker,route[i-1],route[i]) && clearWalk(walker,route[i],route[i-1]),
+        'the saved Ridge roadside and both sides of the kit are connected');
+    }
+    assert.ok(!walker.near(...bounds).some(old),'a walker still reads the Ridge car boxes');
+    for (const [name,x,z,open] of [
+      ['flagpole',7,0,false], ['loose flag cloth',8.8,0,true], ['narrow gap between ballast tyres',1.4,0,false],
+      ['gap between lamp and flagpole',6.6,0,true],
+      ['ember pot',5,0,false], ['low roadside basalt',-5,0,false], ['cliff',-5.5,-2.55,false],
+      ['mast',-2.35,0,false], ['lamp post',6.2,0,false], ['road sign',-1.45,0,false],
+      ['whole barricade',0,0,false], ['burnt barricade',2.8,0,false],
+    ]) {
+      const a = point(x,z-1.5), b = point(x,z+1.5);
+      assert.equal(clearWalk(walker,a,b),open,name+' forward');
+      assert.equal(clearWalk(walker,b,a),open,name+' return');
+    }
+  }
+  for (const [x,pass] of [[7,false],[6.6,true]]) {
+    const start = point(x,-1.5), end = point(x,1.5);
+    const fighter = createFighter(duel.course,duel.state,
+      {...duel.course.nearest(start.x,start.z),height:start.y,yaw:turn});
+    let actor = start;
+    for (let i=0; i<120; i++) {
+      stepFighter(duel.course,duel.state,fighter,{forward:true});
+      actor = stepMover(actor,{x:actor.x+Math.sin(turn)*.025,z:actor.z+Math.cos(turn)*.025},
+        {grade:FOOT_GRADE,grid:grid.movers,radius:.34,height:actor.y});
+    }
+    for (const feet of [fighter,actor]) {
+      const progress = (feet.x-start.x)*Math.sin(turn)+(feet.z-start.z)*Math.cos(turn);
+      assert.ok(pass ? progress >= Math.hypot(end.x-start.x,end.z-start.z)-.01 : progress > 0 && progress < 1.5,
+        'fighter and NPC '+(pass ? 'cross the open gap' : 'stop before the pole')+' ('+progress+' m)');
+    }
+  }
+  const off = startOuting({}, {id:'ridge-drive',steps:[{kind:'roam'}]});
+  const released = off.state.arena.worldJob.solidGrid ?? off.course.solidGrid;
+  assert.equal(released.walking,undefined);
+  assert.equal(released.near(...bounds).filter(old).length,3);
+
+});
+
 test('town outpost walkers', () => {
   const outposts = townOutpostWorld();
   const job = {id:'town-drive',kind:'town-drive',layout:{outposts, roads:[], walkers:[], solids:[]},steps:[{kind:'roam'}]};
@@ -92,7 +157,7 @@ test('ships ladders need an unobstructed F approach', async () => {
   assert.ok(!attempt([sheet]).events.some(e=>e.type==='climbed'),'sheet blocks reaching the rungs');
 });
 
-for (const family of ['camps','outposts','ships','iron']) test(family+' matches a new cut of the shipping drawings',async()=>{
+for (const family of ['camps','outposts','ships','iron','ridge']) test(family+' matches a new cut of the shipping drawings',async()=>{
   const {cutSites}=await import('./sites-outlines.mjs');
   const {siteWalkData}=await import('../src/world/sites-walk-data.js');
   const actual=await cutSites(family);
