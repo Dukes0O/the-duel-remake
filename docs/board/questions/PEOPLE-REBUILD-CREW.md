@@ -21,6 +21,8 @@ The independent trial now samples four points of open space on source rows 260 a
 
 The installed nine-body commit `d0dfe75d6` ran the full crew suite. It passed 67 of 83 checks. All sixteen failures are these same two direction checks for the eight original fighters. Near/far misses were Rook 79/79 of 287 rays, Nell 67/67 of 336, Jax 76/76 of 364, Odessa 53/57 of 336, Cinder 62/56 of 350, Dune 30/35 of 364, Wren 44/44 of 244 and Tusk 34/40 of 237. Both directions agree on each count. All eight new 48-sample source checks and the original thigh, flank, waist, motion, closed-part and storage checks passed.
 
+I also checked every missed near ray against the original full-colour front photograph. With a strict RGB distance above 42 from the row’s studio colour, visibly different pixels account for Rook 64/79, Nell 20/67, Jax 68/76, Odessa 30/53, Cinder 49/62, Dune 14/30, Wren 37/44 and Tusk 27/34. The misses include real belt, pouch, sleeve and glove pixels as well as grey background. All eight native skins sit within 0.002 mm of their photographed bind coordinates. Four sampled triplets alone do not protect the full run of garment edges. I recommend retaining dense coverage of actual foreground and excluding only source-confirmed studio. The four triplets independently guard the opening and which body part the ray hits. The eight photographed overlays are in the laptop evidence folder `arm-contact-source.jpg`.
+
 ## Vesper’s native checks
 
 Vesper’s first jointed candidate has three closed pieces at each distance, but in the native aim pose her waist measures 36.77 cm and her chest 35.19 cm. Her previous suit used Odessa’s body. Her new source is her own five registered photographs.
