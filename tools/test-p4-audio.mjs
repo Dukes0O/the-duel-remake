@@ -208,7 +208,7 @@ class CueContext {
   createGain() { return {gain: this.param(), connect() {}, disconnect() {}}; }
   createBiquadFilter() { return {frequency: this.param(), Q: this.param(), connect() {}, disconnect() {}}; }
   createStereoPanner() { return {pan: this.param(), connect() {}, disconnect() {}}; }
-  createOscillator() { return {...this.createBufferSource(), frequency: this.param()}; }
+  createOscillator() { return Object.assign(this.createBufferSource(), {frequency: this.param()}); }
   createBufferSource() {
     const source = {playbackRate: this.param(), connect() {}, disconnect() {},
       start() { this.started = true; }, stop(time) { this.stopAt = time; }};
