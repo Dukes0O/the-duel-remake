@@ -1494,7 +1494,7 @@ for (const [lit, guardDown, reserve, sawPot = true] of [[true, true, false], [tr
   assert.equal(worldReturnNotice(state), '');
   const wake = held
     ? 'Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'
-    : 'Lie still. They carried you in from the gate. The lamp went out after you fell, so we will light it again tomorrow.';
+    : 'Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.';
   stepWorldJob(duel, 0);
   assert.equal(worldJob.job.stepState.screen.line.speaker, 'auntie-solder');
   assert.equal(worldJob.job.stepState.screen.line.words, wake);

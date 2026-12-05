@@ -239,7 +239,7 @@ export async function run(context) {
   }
   for (const [label, words] of [
     ['carried-held', 'Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'],
-    ['carried-dark', 'Lie still. They carried you in from the gate. The lamp went out after you fell, so we will light it again tomorrow.'],
+    ['carried-dark', 'Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'],
   ]) {
     await call(pose, label, createFootFight(foes), lamp, entries, maxHealth, FOOT_FIGHT_RULE.lamp.deadline);
     await call(seconds => {

@@ -83,7 +83,7 @@ export function night1Closing(count, {held, reserve, carried} = {}) {
   if (carried === true)
     lines.push(auntie('Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'));
   if (carried === false)
-    lines.push(auntie('Lie still. They carried you in from the gate. The lamp went out after you fell, so we will light it again tomorrow.'));
+    lines.push(auntie('Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'));
   if (held === true)
     lines.push(auntie('You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'));
   if (held === false) {
