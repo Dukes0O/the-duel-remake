@@ -76,14 +76,17 @@ export function day3FordEnd(hasDebt) {
   ]} : {})};
 }
 
-export function day3Kiln({gas, embers, stopped, wrecked, spent, walkers}) {
+export function day3Kiln({gas, embers, stopped, wrecked, spent, walkers, gaveWalkersEmber}) {
   if (spent) return {lines: [cinder("The kiln stayed cold today. We'll burn one ember tonight and bake none.")]};
   const lines = [];
   if (wrecked) lines.push(moss("Your car can't go any farther. Ride home on Bess's running board."));
   if (stopped) {
     lines.push(cinder("They towed Bess in at dawn, empty. I've got no gas to bake with."));
-    if (walkers) lines.push(rell("We burned the ember you gave us on the night you gave it, so I have nothing to lend you, and I'm sorry."),
-      rell('What I can give you is my people on your fence tonight.'));
+    if (walkers) {
+      if (gaveWalkersEmber)
+        lines.push(rell("We burned the ember you gave us on the night you gave it, so I have nothing to lend you, and I'm sorry."));
+      lines.push(rell('What I can give you is my people on your fence tonight.'));
+    }
   } else if (gas === 100) {
     lines.push(cinder("That's a hundred units of gas, so I'll have five embers baked by dark. Bess came home with a full tank, and I'd stopped believing that could happen."));
   } else {

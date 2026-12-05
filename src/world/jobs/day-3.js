@@ -11,7 +11,7 @@ import {night1Job} from './night-1.js';
 import {GAS_RUN_PATHS, gasRunJob} from './gas-run.js';
 import {GAS_DRY_LINE, GAS_FLASH_LINE, GAS_RAID_LINES} from './gas-load-rule.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
-import {chooseDay3, createDay3, day3HasWatch, day3Outcome, day3RaidCount, day3Roads, finishDay3} from './day-3-rule.js';
+import {chooseDay3, createDay3, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads, finishDay3} from './day-3-rule.js';
 
 const DAY_3_ID = 'story-day-3';
 const mps = 30 / 3.6;
@@ -142,12 +142,16 @@ function advanceDay3(worldJob, previous, next) {
     }
     if (upcoming.id === 'kiln-count') {
       const outcome = day3Outcome(chapter);
-      upcoming = {...upcoming, embers: outcome.embers, seconds: outcome.embers ? 3.5 : 1.25};
+      const stage = upcoming.chapterStage;
+      const withRell = outcome.stopped && day3Roads(chapter.ledger).includes('ford');
+      upcoming = {...upcoming, embers: outcome.embers, seconds: outcome.embers ? 3.5 : 1.25,
+        chapterStage: withRell ? {...stage, positions: [...stage.positions, person('rell', hearth(), 2, 0)]} : stage};
       next.stepState = {...next.stepState, baked: 0};
     }
     if (upcoming.id === 'kiln') {
       const outcome = day3Outcome(chapter);
-      upcoming = {...upcoming, scene: day3Kiln({...outcome, walkers: day3Roads(chapter.ledger).includes('ford')})};
+      upcoming = {...upcoming, scene: day3Kiln({...outcome, walkers: day3Roads(chapter.ledger).includes('ford'),
+        gaveWalkersEmber: day3GaveWalkersEmber(chapter.ledger)})};
     }
     if (upcoming.chapterStage) chapter = {...chapter, night: upcoming.chapterStage.light === 'dark'};
     next.steps = next.steps.map((item, index) => index === next.stepIndex ? upcoming : item);

@@ -6,7 +6,8 @@ import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {applyChoice} from '../src/story/ledger.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {reserveOuting} from '../src/world/open/day-rule.js';
-import {chooseDay3, createDay3, day3HasWatch, day3Outcome, day3RaidCount, day3Roads, finishDay3, stepDay3Road} from '../src/world/jobs/day-3-rule.js';
+import {chooseDay3, createDay3, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads, finishDay3, stepDay3Road} from '../src/world/jobs/day-3-rule.js';
+import {day3Kiln} from '../src/story/scenes/day-3.js';
 import {day3Job} from '../src/world/jobs/day-3.js';
 
 const night3 = () => newWorld({seed: 37, night: 3, embers: 2});
@@ -77,6 +78,18 @@ test('the outing can only be spent once, and kiln counts and failures bank the r
   assert.equal(finishDay3(createDay3(reserveOuting(shared)), {gas: 100}).ledger.stocks.embers, 1);
   assert.equal(finishDay3(createDay3(shared), {gas: 100}).ledger.stocks.embers, 5);
   assert.deepEqual(day3Job(world.seed, {world}), day3Job(world.seed, {world}));
+  const friendly = withWalkers(world);
+  const gift = effect(friendly, [{type: 'mark', id: 'gave-rell-an-ember'}]);
+  const trade = applyChoice({...friendly.ledger, night: 2}, {id: 'watch', effects: [
+    {type: 'stock', stock: 'embers', by: -1},
+  ]}).ledger;
+  const kiln = ledger => day3Kiln({stopped: true, walkers: true, gaveWalkersEmber: day3GaveWalkersEmber(ledger)});
+  const recallsGift = scene => scene.lines.some(line => line.words.includes('the ember you gave us'));
+  assert(recallsGift(kiln(gift.ledger)));
+  assert(recallsGift(kiln(trade)));
+  assert(!recallsGift(kiln(friendly.ledger)));
+  assert(kiln(friendly.ledger).lines.some(line => line.speaker === 'rell' && line.words.includes('my people')));
+  assert(!day3Kiln({stopped: true, walkers: false}).lines.some(line => line.speaker === 'rell'));
 });
 
 test('the ford leaks when Bess drops a wheel and a dry or wrecked escort reports its own ending', () => {

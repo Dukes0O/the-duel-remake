@@ -19,6 +19,9 @@ const choices = {
 };
 
 export const day3Roads = ledger => ['bridge', 'ships', ...(friendly(ledger) ? ['ford'] : [])];
+export const day3GaveWalkersEmber = ledger => ledger.marks.includes('gave-rell-an-ember') ||
+  ledger.history.some(change => change.night === 2 && change.choiceId === 'watch' &&
+    change.type === 'stock' && change.key === 'embers' && change.after < change.before);
 export const day3RaidCount = ledger => Math.min(3, Math.max(1, FEUD_WORDS.indexOf(ledger.feud) + 1));
 export const day3HasWatch = (ledger, dark) => ledger.marks.includes('ships-watch') ||
   !dark && ledger.marks.includes('ships-watch-day');
