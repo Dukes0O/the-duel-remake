@@ -107,7 +107,7 @@ test('the real west-gap stand shows the wind-up before a knockout and Runaway is
 test('six searchers can finish their crowded stand at the west gap', () => {
   const result = playStand(1, 'easy', 6);
   assert(result.won);
-  assert(result.missed > 0, 'the seeded driver misses and recovers in the actual arena');
+  assert(result.swings >= 4, 'the driver uses the brand through the full crowded stand');
 });
 
 test('the real west-gap flamer drives out two men and the whole group walks home', () => {

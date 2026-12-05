@@ -15,7 +15,6 @@ import {NIGHT_2_SITES} from '../../world/jobs/night-2-sites.js';
 import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
 import {fightImpact} from '../../fight-stop.js';
-import {sweepObstacle} from '../../collision.js';
 import {burst} from '../../combat-weapons.js';
 import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
@@ -1804,22 +1803,6 @@ function applyRequests(duel, worldJob, requests) {
   }
 }
 
-// Take only the clear part of a searcher's step through a crowd. An intended
-// step into several people otherwise asks the overlap solver to search past all of them.
-function stopSearcherAtPeople(from, to, walking) {
-  const radius = FOOT_FIGHT_RULE.bodyRadius;
-  const body = {halfWidth: radius, halfLength: radius, height: 2.5};
-  let limit = 1;
-  for (const solid of walking.near(from.x, from.z, to.x, to.z, radius)) {
-    if (solid.kind !== 'person' || solid.id === to.id) continue;
-    const hit = sweepObstacle(from, to, solid, 0, body);
-    if (hit && !hit.inside) limit = Math.min(limit, hit.t);
-  }
-  if (limit === 1) return to;
-  const clear = Math.max(0, limit - .0001);
-  return {x: from.x + (to.x - from.x) * clear, z: from.z + (to.z - from.z) * clear};
-}
-
 export function moveJobRaiders(duel, worldJob, dt) {
   const scablands = !!duel.course.def.scablands;
   for (const actor of worldJob.actors) {
@@ -1837,10 +1820,10 @@ export function moveJobRaiders(duel, worldJob, dt) {
     // A raider on foot obeys the ground and the solids a person does: ground steeper than 40 degrees is not climbed and a building is walked round.
     const grid = actor.footFightKind ? worldJob.footFightMovers : worldJob.solidGrid?.movers ?? worldJob.solidGrid;
     if (scablands) {
-      const to = actor.footFightKind === 'ash-searcher' ? stopSearcherAtPeople(from, actor, grid.walking) : actor;
-      const at = stepMover(from, to, {radius: actor.footFightKind ? FOOT_FIGHT_RULE.bodyRadius : .4, grade: FOOT_GRADE,
-        grid,
-        height: actor.y, moverId: actor.id});
+      const at = stepMover(from, actor, {radius: actor.footFightKind ? FOOT_FIGHT_RULE.bodyRadius : .4, grade: FOOT_GRADE,
+        grid, height: actor.y, moverId: actor.id,
+        // In a packed stand, a searcher can wait for room instead of searching an entire crowd.
+        walkCandidates: actor.footFightKind === 'ash-searcher' ? 128 : undefined});
       actor.x = at.x; actor.z = at.z; actor.y = at.y;
       if (actor.bellowsThief && (from.x !== at.x || from.z !== at.z))
         worldJob.solidGrid?.setPeople([{id:actor.id, position:actor, floorHeight:actor.y}]);
