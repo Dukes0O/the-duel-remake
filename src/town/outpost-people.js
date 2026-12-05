@@ -1,4 +1,6 @@
-import {setStoryPersonAction} from '../world/jobs/story-people.js';
+import {campWaypoint} from '../world/camp-route.js';
+import {scablandsSurfaceHeightAt} from '../world/scablands-ground.js';
+import {advanceStoryPeople, setStoryPersonAction} from '../world/jobs/story-people.js';
 
 // A person steps aside when a car is this close to them (metres), and goes back once it is this far away.
 export const OUTPOST_STEP_ASIDE = Object.freeze({near: 9, clear: 22});
@@ -36,3 +38,29 @@ export function thinkPerson(brain, viewer, dt) {
   }
 }
 
+
+const brains = new WeakMap();
+const groundAt = (x,z) => scablandsSurfaceHeightAt(x,z);
+
+export function advanceOutpostCast(cast, post, grid, viewer, dt) {
+  const budget = {left:48};
+  const scenery = {near:(...args)=>grid.movers.walking.near(...args).filter(s=>s.kind !== 'person')};
+  for (const [i, actor] of cast.entries()) {
+    if (!brains.has(actor)) brains.set(actor,personBrain(post.people[i],actor));
+    if (grid.walkPose(actor.id)) continue;
+    thinkPerson(brains.get(actor),viewer,dt);
+    if (actor.action !== 'walk') continue;
+    const goal = actor.path[actor.nextPoint];
+    const next = grid.movers.walking ? campWaypoint(actor,goal,scenery,post,actor,budget) : goal;
+    if (next === goal) {
+      advanceStoryPeople([actor],dt,groundAt);
+    } else if (next !== actor.position) {
+      // Advance the same body at its normal pace without completing the outing
+      // when it reaches an intermediate turn around a building.
+      const leg = {...actor,path:[next],nextPoint:0};
+      advanceStoryPeople([leg],dt,groundAt);
+      actor.yaw = leg.yaw;
+      actor.distance = leg.distance;
+    }
+  }
+}

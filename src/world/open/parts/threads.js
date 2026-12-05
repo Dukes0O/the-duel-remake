@@ -1,3 +1,4 @@
+import {onFootWithinReach,onFootWithinTalk} from '../foot-reach.js';
 import {checkThread, requireSound} from '../check-tables.js';
 import {homeMachineOwnsUse} from '../home-rule.js';
 import {applyEffects} from '../open-effects.js';
@@ -155,7 +156,7 @@ function radioTalkPoint(beat, {view, placeAt}, {cast}) {
     return distanceBetween(playerPoint(view), placeAt([POCKET_ID, 'mouth'], cast)) <= 42 ? {speaker: 'parrot'} : null;
   if (!['other-voice', 'set-asked', 'on-the-air'].includes(beat) || !view.onFoot) return null;
   const position = placeAt(['radio-hill', 'hut'], cast);
-  if (distanceBetween(playerPoint(view), position) > 2.5) return null;
+  if (!onFootWithinReach(view,position,2.5)) return null;
   const speaker = beat === 'set-asked' ? 'bern' : 'hetty';
   // Use the hut door as the talk anchor even while the sisters follow their routines.
   return {speaker, position: {...position, y: scablandsSurfaceHeightAt(position.x, position.z)}};
@@ -1043,13 +1044,16 @@ export function createThreadsPart(threads) {
           }
           if (thread.id === TOLL_ID) return atTollPerson(threadContext, record, row.by, 2.5);
           const at = row.at ?? (thread.id === FLAG_ID && FLAG_LATER_PLACES[row.by]);
-          if (at) return laterRule.ask({reach: thread.id === RADIO_ID ? ['radio-hill', 'hut'] : at, within: 3});
+          if (at) {
+            if(thread.id===RADIO_ID) return onFootWithinReach(view,threadContext.placeAt(['radio-hill','hut'],record.cast),3);
+            return laterRule.ask({reach:at,within:3});
+          }
           const speaker = laterRule.line(row.by);
           const person = view.people?.find(person => person.id === row.by || nameOf(person.id) === speaker);
           const resident = record.cast.camp && campPeople(record.cast.camp).find(person => person.id === row.by || nameOf(person.id) === speaker);
-          const position = person?.position ?? (resident && residentPose(resident, world,
+          const position = view.walkingGrid?.personPosition?.(resident?.id) ?? person?.position ?? (resident && residentPose(resident, world,
             {partOfDay: view.partOfDay, routineTime: context.seconds}).position);
-          return distanceBetween(playerPoint(view), position) <= 2.5;
+          return resident ? onFootWithinTalk(view,position,2.5,resident.id) : distanceBetween(playerPoint(view), position) <= 2.5;
         });
         if (later && decision.interact) {
           decision.interact = false;

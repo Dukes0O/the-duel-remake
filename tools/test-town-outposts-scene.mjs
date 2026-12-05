@@ -362,6 +362,15 @@ test('the scene draws each outpost on the drawn ground, people step aside, and a
     assert.ok(facing(camp.animals, {x: camp.outpost.x + 30, z: camp.outpost.z}, 20) > 0, 'the goats graze about');
     for (const goat of camp.animals) assert.ok(Math.abs(goat.root.position.y - drawnAt(goat.root.position.x, goat.root.position.z)) < 1e-9, 'a goat stands on the drawn ground');
     assert.ok(facing(halt.animals, {x: halt.outpost.x + 20, z: halt.outpost.z}, 12) > 0, 'Tuesday trots up and down');
+    let clock = 2000;
+    for (const animal of [camp.animals[0],halt.animals[0]]) {
+      const next = animal.plan.wander[1], start = animal.plan.wander[0];
+      Object.assign(animal,{x:start.x,z:start.z,wait:20,next:1});
+      const gap = Math.hypot(next.x-start.x,next.z-start.z);
+      const walker = {x:start.x+(start.x-next.x)*.35/gap,z:start.z+(start.z-next.z)*.35/gap};
+      for (let i=0;i<5;i++) view.update(walker,clock+=.1,undefined,undefined,true);
+      assert.ok(Math.hypot(animal.x-walker.x,animal.z-walker.z)>.55,animal.plan.who+' moves clear of an approaching walker');
+    }
     const tuesday = halt.animals[0];
     assert.ok(Math.abs(tuesday.root.position.y - (halt.site.position.y + .2)) < 1e-9, 'Tuesday stands on the platform');
   } finally {

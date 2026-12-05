@@ -135,7 +135,7 @@ export function createSiteView({loadAsset}) {
           if (glint) glint.visible = phase === 'day';
           updateGlasshouse(camp.node, seconds, {pumpRunning: pumpMended, sun: glint?.visible ? directionToSun() : undefined});
           if (cart && range < 95) {
-            const pose = glasshouseCartPose(world,state,position);
+            const pose = glasshouseCartPose(world,state,position,state.marketSites ? worldJob.campCart??null : undefined);
             cart.position.set(pose.x-position.x,pose.y,pose.z-position.z);
             cart.rotation.y = pose.heading;
           }
@@ -148,7 +148,7 @@ export function createSiteView({loadAsset}) {
         else updateRatsNest(camp.node, seconds);
         if (range < 100 && hasSiteServices(stage)) {
           for (const [index, person] of cast.entries()) {
-            const pose = residentPose(residents[index], world, state, STORY_FIGURES[residents[index].figure].pace);
+            const pose = worldJob.campCast?.get(person.id) ?? residentPose(residents[index], world, state, STORY_FIGURES[residents[index].figure].pace);
             // Finch guides the camp's own water cart, drawn with the camp.
             Object.assign(person, pose, {action: pose.action === 'push-cart' ? 'walk' : pose.action});
           }

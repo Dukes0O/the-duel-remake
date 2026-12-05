@@ -162,3 +162,11 @@ for (const kind of ['camp','outpost']) test(kind+' people occupy their drawn pos
   stepNight1WalkPeople(job.solidGrid,point,{x:0,z:1},.34,1/120);
   assert.ok(job.solidGrid.walkPose(id),id+' stepped out of the way');
 });
+
+for(const [id,seed] of [['glasshouse',1],['glasshouse',2],['glasshouse',7],['radio-hill',1],['radio-hill',3],['radio-hill',4],['bus-ring',1]]) {
+  test(id+' cast follows the installed geometry at placement '+seed,async()=>{
+    const {campMotion,campStages}=await import('./camp-motion-checks.mjs');
+    campMotion(id,seed);
+    campStages(id,seed,checkCampApproaches);
+  });
+}

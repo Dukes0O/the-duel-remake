@@ -3,8 +3,8 @@
 // standing about, Bo going round the school, Tuesday the dog on the platform, Tam's goats, and the fence protection builds.
 //
 // Drawing only. Where each thing stands, and its solids, come from the drive's layout (src/town/town-outpost-world.js), which the job
-// reads too; nothing here changes the race state. People and animals move only in the picture: they step aside when a car comes close,
-// and they are never solid (src/world/scablands-solids.js says why people are not).
+// reads too. During an outing the drawing follows the job's resident and yield positions. Animals stay passable and
+// move along their own paths when a walker approaches. The standalone view also runs the cast for model checks.
 import * as THREE from 'three';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {createStoryPeopleView} from '../../world/story-people-view.js';
@@ -41,12 +41,23 @@ function createAnimal(plan, entry, asset, rng) {
   return {plan, entry, root, mixer, idle, move, x: start.x, z: start.z, yaw: rng.float() * Math.PI * 2, next: 1, wait: rng.range(0, 4), rng};
 }
 
-function stepAnimal(animal, dt) {
-  const {plan} = animal, goal = plan.wander[animal.next % plan.wander.length];
+function stepAnimal(animal, dt, walker) {
+  const {plan} = animal, stops = plan.wander;
+  const close = walker && Math.hypot(walker.x-animal.x,walker.z-animal.z) < 1.8;
+  if (close) {
+    // Stay on the animal's own route. It can turn back along its current
+    // segment or continue to the next stop, whichever takes it farther away.
+    const next = animal.next % stops.length;
+    const previous = (next+stops.length-1) % stops.length;
+    const fromWalker = p => Math.hypot(p.x-walker.x,p.z-walker.z);
+    if (fromWalker(stops[previous]) > fromWalker(stops[next])) animal.next = previous;
+    animal.wait = 0;
+  }
+  const goal = stops[animal.next % stops.length];
   let moving = false;
   if (animal.wait > 0) animal.wait -= dt;
   else {
-    const dx = goal.x - animal.x, dz = goal.z - animal.z, length = Math.hypot(dx, dz), step = (plan.pace ?? 1) * dt;
+    const dx = goal.x - animal.x, dz = goal.z - animal.z, length = Math.hypot(dx, dz), step = (plan.pace ?? 1) * (close ? 2.5 : 1) * dt;
     if (length <= step) {
       animal.x = goal.x; animal.z = goal.z; animal.next++;
       animal.wait = plan.kind === 'goat' ? animal.rng.range(3, 9) : animal.rng.range(1, 4);
@@ -139,7 +150,7 @@ export function createTownOutpostsScene({outposts = [], loadAsset, drawnHeightAt
   group.userData.sites = sites;
 
   // `viewer` is where the car is; `seconds` the presentation clock; `drawnShift` the Scablands scene's feet-on-the-drawn-ground shift.
-  function update(viewer, seconds, drawnShift, job) {
+  function update(viewer, seconds, drawnShift, job, onFoot = false) {
     if (disposed) return;
     const dt = time === null ? 1 / 60 : Math.max(0, Math.min(.2, seconds - time));
     time = seconds;
@@ -165,7 +176,7 @@ export function createTownOutpostsScene({outposts = [], loadAsset, drawnHeightAt
       if (!animalsShown) continue;
       const floor = site.site.position.y;
       for (const animal of site.animals) {
-        stepAnimal(animal, dt);
+        stepAnimal(animal, dt, onFoot ? viewer : null);
         animal.root.position.set(animal.x, animal.plan.lift ? floor + animal.plan.lift : drawnAt(animal.x, animal.z), animal.z);
         animal.root.rotation.y = animal.yaw;
       }

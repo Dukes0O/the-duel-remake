@@ -18,7 +18,8 @@ import {bearing, canFindSite, distance, hasSiteServices, namedPick, residentPose
 const VISIT_RADIUS = 42, REPAIR_RADIUS = 2.25, FAVOUR_RADIUS = 1500;
 const ASH_DUST = .6;
 const OFFER = 'open/need-offered/';
-const repairMarker = (site, world, spot) => ({type: 'marker', place: {...siteSpot(site.id, world.open.landSeed, spot), radius: 1}});
+const repairPlace = (site,world,spot,view) => (spot==='cart' && view.walkingGrid?.cartPosition?.()) || siteSpot(site.id,world.open.landSeed,spot);
+const repairMarker = (site,world,spot,view) => ({type:'marker',place:{...repairPlace(site,world,spot,view),radius:1}});
 const SPEECH_SECONDS = 2.25;
 const CUES = {found: 'open.site.found', mended: 'open.need.mended', rumour: 'open.rumour', voice: 'open.radio.voice'};
 const marked = (world, id) => isTrue({fact: 'mark', id}, world);
@@ -139,9 +140,10 @@ function repairNeed(site, world, state, need, view, point, dt, choices, events, 
   const repair = state.repair ?? {id: need.id, done: []};
   const incomplete = need.targets.filter(target => !repair.done.includes(target));
   const target = incomplete.find(spot => {
-    const at = siteSpot(site.id, world.open.landSeed, spot);
-    return view.checkpointsEnabled && view.walkingGrid ? canUseFrom(point, at, REPAIR_RADIUS, view.walkingGrid) :
-      distance(point, at) <= REPAIR_RADIUS;
+    const at=repairPlace(site,world,spot,view);
+    return view.checkpointsEnabled && view.walkingGrid ? canUseFrom(point,
+      {position:at,useSolidId:spot==='cart'?'glasshouse/cart':undefined},REPAIR_RADIUS,view.walkingGrid) :
+      distance(point,at)<=REPAIR_RADIUS;
   });
   if (!target || !view.onFoot || !view.interact || view.siteInput?.wrench === false) {
     state.repair = repair.done.length ? {id: need.id, done: repair.done} : null;
@@ -154,7 +156,7 @@ function repairNeed(site, world, state, need, view, point, dt, choices, events, 
   }
   if (incomplete.length > 1) {
     state.repair = {id: need.id, done: [...repair.done, target]};
-    requests.push(repairMarker(site, world, incomplete.find(spot => spot !== target)));
+    requests.push(repairMarker(site, world, incomplete.find(spot => spot !== target),view));
     return;
   }
   if (!isTrue({fact: 'scrap', atLeast: need.scrap}, world)) {
@@ -352,7 +354,7 @@ export const sitesPart = {
           queue.push(...speechLines(world, near, need.id + '/ask'));
           events.push({type: 'siteNeed', site: near.id, need: need.id, scene: need.id + '/ask'});
         }
-        if (need.kind === 'mend' && state.need !== need.id) requests.push(repairMarker(near, world, need.targets[0]));
+        if (need.kind === 'mend' && state.need !== need.id) requests.push(repairMarker(near, world, need.targets[0],view));
         state.need = need.id;
         if (need.kind === 'mend') {
           if (state.repair?.id !== need.id) state.repair = null;

@@ -217,7 +217,7 @@ export function siteSolidRows(id, at, stage) {
 // Each job owns its temporary solids and its query result. The fixed grid never changes.
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
-  const openSolids = new Map(), openWalking = new Map();
+  const openSolids = new Map(), openWalking = new Map(), walkingFloors = new Map();
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
@@ -318,7 +318,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
-      this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt: (x,z,y) => openWalking.get('town-outposts')?.grid.floorAt(x,z,y) ?? null, near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
+      this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
+        let top = null;
+        for (const grid of walkingFloors.values()) {
+          const floor = grid.floorAt(x,z,y);
+          if (floor != null) top = Math.max(top ?? -Infinity,floor);
+        }
+        return top;
+      }, near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
       this.movers.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
     },
     setWalkingProps(grid) { walkProps = grid; },
@@ -335,6 +342,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     setOpenWalking(id, grid, keep = () => false) {
+      if (grid?.floorAt) walkingFloors.set(id,grid);
+      else walkingFloors.delete(id);
       if (grid) { openWalking.set(id,{grid,keep}); this.enableWalking(); }
       else openWalking.delete(id);
     },

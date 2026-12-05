@@ -24,14 +24,13 @@ function placed(family, key, at, {heading = 0, scaleX = 1, owner = key} = {}) {
 }
 
 // Use a horizontal index to sample the small set of triangles under the feet.
-function supportTriangles(post) {
-  const packed = siteWalkData.outposts['support/'+post.id] ?? [];
-  const c = Math.cos(post.heading), s = Math.sin(post.heading), triangles = [];
+function supportTriangles(packed, origin, base, heading = 0) {
+  const c = Math.cos(heading), s = Math.sin(heading), triangles = [];
   for (let i = 0; i < packed.length; i += 9) {
     const points = [];
     for (let j = i; j < i+9; j += 3) {
       const x = packed[j]/1000, z = packed[j+2]/1000;
-      points.push({x:post.x+c*x+s*z, z:post.z-s*x+c*z, y:post.base+packed[j+1]/1000});
+      points.push({x:origin.x+c*x+s*z, z:origin.z-s*x+c*z, y:base+packed[j+1]/1000});
     }
     const [a,b,d] = points;
     const west = Math.min(a.x,b.x,d.x), north = Math.min(a.z,b.z,d.z);
@@ -57,8 +56,14 @@ export function installOutpostWalking(grid,layout) {
     for (const piece of post.fence) cells.push(...placed('outposts','outpost/fence',{...piece,y:piece.base},
       {heading:piece.heading,scaleX:piece.length/OUTPOST_FENCE.length,owner:'outpost/'+piece.id}));
   }
+  const triangles = layout.outposts.flatMap(post => supportTriangles(
+    siteWalkData.outposts['support/'+post.id] ?? [],post,post.base,post.heading));
+  grid.setOpenWalking('town-outposts',supportedGrid(cells,triangles));
+}
+
+function supportedGrid(cells,triangles) {
   const walls = createSolidGrid(cells,null,3);
-  const floors = createSolidGrid(layout.outposts.flatMap(supportTriangles),null,3);
+  const floors = createSolidGrid(triangles,null,3);
   walls.floorAt = (x,z,feetY) => {
     let floor = null;
     for (const triangle of floors.near(x,z,x,z,0)) {
@@ -67,24 +72,32 @@ export function installOutpostWalking(grid,layout) {
     }
     return floor;
   };
-  grid.setOpenWalking('town-outposts',walls);
+  return walls;
 }
 
 export function installDamWalking(grid,{gateBroken}) {
   const keys = ['dam','portal',gateBroken?'gate-broken':'gate-whole','bridge'];
   const cells = keys.flatMap(key=>placed('iron',key,key==='bridge'?IRON_BRIDGE:IRON_DAM));
-  grid.setOpenWalking('iron-line',createSolidGrid(cells,null,3));
+  grid.setOpenWalking('iron-line',supportedGrid(cells,[
+    ...supportTriangles(siteWalkData.iron['support/dam'],IRON_DAM,IRON_DAM.y),
+    ...supportTriangles(siteWalkData.iron['support/bridge'],IRON_BRIDGE,IRON_BRIDGE.y),
+  ]));
 }
 
 export function installShipsWalking(grid,{boatHome}) {
   const cells = SHIPS.flatMap(ship=>placed('ships','ship-'+ship.id,{...ship,y:0}));
   cells.push(...placed('ships','lighthouse',{...SHIPS_LIGHTHOUSE,y:0}),
     ...placed('ships','Dome lockup',SHIPS_LOCKUP),
-    ...placed('ships','pilot-boat',boatHome?SHIPS_BOAT_HOME:SHIPS_BOAT_START));
+    ...placed('ships',boatHome ? 'pilot-boat/home' : 'pilot-boat',
+      boatHome ? SHIPS_BOAT_HOME : SHIPS_BOAT_START,{owner:'pilot-boat'}));
   grid.setOpenWalking('deck-town',createSolidGrid(cells,null,3));
 }
 
 export function installCampWalking(grid,job,id,at,stage) {
+  if (id==='glasshouse' && stage!=='camp') {
+    job.campCart=undefined;
+    if(grid.walking) delete grid.walking.cartPosition;
+  }
   if (!stage) { grid.setOpenWalking(id,null); return; }
   const index = landSite(id).where.findIndex(where=>{
     const point = LAND.at(...where.at);
@@ -97,11 +110,12 @@ export function installCampWalking(grid,job,id,at,stage) {
     const cells = fixed.near(ax,az,bx,bz,pad);
     if (Math.min(ax,bx)-pad>at.x+32 || Math.max(ax,bx)+pad<at.x-32 ||
         Math.min(az,bz)-pad>at.z+32 || Math.max(az,bz)+pad<at.z-32) return cells;
-    const pose = glasshouseCartPose(job.open.world,job.open.parts.sites,at);
+    const pose = glasshouseCartPose(job.open.world,job.open.parts.sites,at,job.campCart??null);
     if (!previous || previous.x!==pose.x || previous.z!==pose.z || previous.heading!==pose.heading) {
       cart = createSolidGrid(placed('camps','glasshouse/cart',pose,{heading:pose.heading}),null,2);
       previous = pose;
     }
     return [...cells,...cart.near(ax,az,bx,bz,pad)];
   }});
+  grid.walking.cartPosition = () => glasshouseCartPose(job.open.world,job.open.parts.sites,at,job.campCart??null);
 }

@@ -6,7 +6,7 @@ import {scablandsSurfaceHeightAt as surface} from '../src/world/scablands-ground
 import {canTalkFrom,canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {campPeople} from '../src/world/open/content/people-sites.js';
 import {SITE_NEEDS} from '../src/world/open/content/needs.js';
-import {siteSpot} from '../src/world/open/site-rule.js';
+import {siteSpot,residentStand} from '../src/world/open/site-rule.js';
 
 const radius=FIGHTER_RULES.radius;
 const body={halfWidth:radius,halfLength:radius,height:2};
@@ -33,23 +33,33 @@ function walksFrom(grid,entry,origin,reach,floor=surface,supported=()=>true) {
   }
   return queue;
 }
-export function checkCampApproaches(grid,id,origin,seed) {
+export function checkCampApproaches(grid,id,origin,seed,stage='camp') {
   const entry=siteSpot(id,seed,'car-stop'), points=walksFrom(grid,entry,origin,34);
-  const tasks=new Map();
-  for(const need of SITE_NEEDS.filter(need=>need.site===id))
-    for(const name of need.targets??[]) tasks.set(name,'use');
-  for(const person of campPeople(id)) for(const routine of Object.values(person.routine)) {
-    const positions=[routine.at,routine.around,...(routine.stops??[]).map(stop=>stop.at)].filter(Boolean);
-    for(const [,name] of positions) if(!tasks.has(name)) tasks.set(name,'talk');
-  }
+  assert.ok(points.length>1,id+' road-side entry is free');
   const misses=[];
-  for(const [name,action] of tasks) {
-    const target=siteSpot(id,seed,name);
-    const clear=action==='use'?canUseFrom:canTalkFrom;
-    if(!points.some(p=>clear(p,target,action==='use'?2.25:2.5,grid))) misses.push(name);
+  const handTargets=new Set(SITE_NEEDS.filter(need=>need.site===id).flatMap(need=>need.targets??[]));
+  if(id==='radio-hill') for(const name of ['hut','set','truck']) handTargets.add(name);
+  if(id==='bus-ring') for(const name of ['pump','door','workbench']) handTargets.add(name);
+  if(stage==='burned') {
+    handTargets.clear();
+    for(const name of ['stove','pump','tent'])handTargets.add(name);
   }
-  assert.deepEqual(misses,[],id+' unreachable from car-stop and back');
-  return tasks.size;
+  for(const name of handTargets) {
+    const target=siteSpot(id,seed,name);
+    const cart=name==='cart' && grid.cartPosition?.();
+    if(!points.some(p=>canUseFrom(p,cart?{position:cart,useSolidId:'glasshouse/cart'}:target,2.25,grid))) misses.push('hand '+name);
+  }
+  const stands=new Set();
+  if(stage!=='burned') for(const person of campPeople(id)) for(const plan of Object.values(person.routine))
+    for(const at of [plan.at,plan.around,...(plan.stops??[]).map(s=>s.at)].filter(Boolean)) stands.add(at[1]);
+  for(const name of stands){
+    const target=residentStand(id,seed,name);
+    if(!points.some(p=>Math.hypot(p.x-target.x,p.z-target.z)<1 &&
+      clearWalk(grid,p,target) && clearWalk(grid,target,p))) misses.push('stand '+name);
+    if(!points.some(p=>canTalkFrom(p,target,2.5,grid))) misses.push('speech '+name);
+  }
+  assert.deepEqual(misses,[],id+'/'+seed+'/'+stage+' unreachable from car-stop and back');
+  return stands.size+handTargets.size;
 }
 
 import {SHIPS_LADDERS,SHIPS_PLATES,SHIPS_LIGHTHOUSE,SHIPS} from '../src/world/ships-layout.js';

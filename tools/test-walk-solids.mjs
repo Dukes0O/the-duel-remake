@@ -383,3 +383,4 @@ checkHomeFenceRing();
 
 await import('./site-outpost-checks.mjs');
 await import('./sites-walk-checks.mjs');
+await import('./site-dam-checks.mjs');
