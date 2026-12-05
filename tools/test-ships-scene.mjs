@@ -135,3 +135,18 @@ assert.equal(SCABLANDS_TOWN_REGION.reservedShapes, reservations);
 assert.deepEqual(samples.map(p => scablandsSurfaceHeightAt(p.x, p.z)), natural, 'switch off restores the natural ground exactly');
 assert.deepEqual(fixed.map(p => scablandsSurfaceHeightAt(p.x, p.z)), before);
 console.log(`PASS SHIPS-SCENE: ${SHIPS_OUTLINES.length} art outline cells, ${plateChecks} plate heights, fixed places, rails, climb, beam and boat.`);
+
+// The boat changes pads with its ledger mark. Reinstalling the current state must clear the old hull.
+const {installShipsWalking}=await import('../src/world/sites-walking.js');
+const {siteWalkData}=await import('../src/world/sites-walk-data.js');
+const footGrid=createJobSolidGrid();
+for(const boatHome of [false,true,false]){
+  installShipsWalking(footGrid,{boatHome});
+  const at=boatHome?SHIPS_BOAT_HOME:SHIPS_BOAT_START, away=boatHome?SHIPS_BOAT_START:SHIPS_BOAT_HOME;
+  const boatCells=point=>footGrid.walking.near(point.x-18,point.z-18,point.x+18,point.z+18,0)
+    .filter(cell=>cell.ownerId==='pilot-boat');
+  const key=boatHome?'pilot-boat/home':'pilot-boat';
+  assert.ok(siteWalkData.ships[key]?.length,'the pilot boat was measured on this pad');
+  assert.equal(boatCells(at).length,siteWalkData.ships[key].length/6);
+  assert.equal(boatCells(away).length,0);
+}

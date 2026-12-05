@@ -1,3 +1,4 @@
+import {installCampWalking} from '../sites-walking.js';
 import {OUTPOSTS_WORLD} from '../../town/content/outposts-world.js';
 import {placeOutpost} from '../../town/town-outpost-world.js';
 import {ROAD_NET} from '../scablands-road.js';
@@ -7,7 +8,7 @@ import {HOME_CORNER, HOME_SIZE} from './content/home-ground.js';
 import {CAMP_SITES} from './content/sites.js';
 import {gateOf, groundCentre, pieceInLand} from './home-rule.js';
 import {TOWN_GATE_CHAIN} from './wall-town-bell-rule.js';
-import {sitePosition} from './site-rule.js';
+import {siteLookStage, sitePosition} from './site-rule.js';
 import {wallTownEnabled} from './wall-town-ground.js';
 
 const row = (id, name, radius, positionFor, returnOnly = false) => Object.freeze({
@@ -75,8 +76,12 @@ export function savedRoamPoint(open, flags) {
   const camp = campPoints.includes(point);
   const grid = camp ? createJobSolidGrid() : SOLID_GRID;
   if (camp) grid.setOpenSolids(point.id, siteSolidRows(point.id, position, open.stages[point.id] ?? 'camp'));
-  const clear = (at, radius) => scablandsSurfaceHeightAt(at.x, at.z) > -15 &&
-    !pushOutOfSolids(at.x, at.z, radius, grid).hit;
+  if (camp && flags.enabled('story-choices')) {
+    const stage = siteLookStage(point.id,open.stages[point.id] ?? 'camp');
+    installCampWalking(grid,{open:{world:{open},parts:{}}},point.id,position,stage);
+  }
+  const clear = (at, radius, shapes = grid) => scablandsSurfaceHeightAt(at.x, at.z) > -15 &&
+    !pushOutOfSolids(at.x, at.z, radius, shapes).hit;
   const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
   for (const distance of camp ? [19, 12, 6] : [0, 6, 9]) {
     for (const [dx, dz] of directions) {
@@ -84,7 +89,7 @@ export function savedRoamPoint(open, flags) {
       if (!clear(car, 3)) continue;
       for (const [fx, fz] of directions) {
         const foot = {x: car.x + fx * 3, z: car.z + fz * 3};
-        if (!clear(foot, .4)) continue;
+        if (!clear(foot, .4, grid.walking ?? grid)) continue;
         return {id: point.id, name: point.name,
           carStart: {...car, heading: Math.atan2(dx, dz)},
           footStart: {...foot, heading: Math.atan2(-fx, -fz)}};

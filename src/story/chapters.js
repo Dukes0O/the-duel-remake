@@ -58,7 +58,7 @@ export const SECOND_NIGHT = {
   remembered: (ledger, night, {night2Remembered}) => night2Remembered(ledger, night),
   restartJob: (definition, {night2Job}) => night2Job(definition.seed, {saved: definition.openingLedger ?? null,
     washFight: definition.steps.some(step => step.id === 'wash-fight')}),
-  managesTownPeople: true, pauseJournal: true,
+  managesTownPeople: true, pauseJournal: true, onFootLoans: ['wash-fight'],
   resultCards: {unfinished: 'You left Night 2 unfinished.'},
   setupWorld(duel, worldJob, {createJobSolidGrid, createNight2, enterNight2, NIGHT_2_SITES}) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);

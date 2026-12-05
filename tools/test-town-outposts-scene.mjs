@@ -22,7 +22,8 @@ import {createJobSolidGrid, pushOutOfSolids, SCABLANDS_SOLIDS, WHEEL_HEIGHT} fro
 import {OUTPOSTS_WORLD, OUTPOST_MODEL, OUTPOST_FENCE} from '../src/town/content/outposts-world.js';
 import {TOWN_NEIGHBOURS} from '../src/town/content/neighbours.js';
 import {townOutpostWorld, placeOutpost} from '../src/town/town-outpost-world.js';
-import {thingLocal, thingPoint, footprintSamples, TOWN_THING_SINK} from '../src/town/town-world-things.js';
+import {installOutpostWalking} from '../src/world/sites-walking.js';
+import {thingPoint, footprintSamples, TOWN_THING_SINK} from '../src/town/town-world-things.js';
 import {createTown} from '../src/town/town-state.js';
 import {setTownOutpostProtection} from '../src/town/town-outposts.js';
 import {stepTown} from '../src/town/index.js';
@@ -97,6 +98,8 @@ test('nothing an outpost places stands on a road, a job route, an existing place
 
 test('each outpost takes its height from the real ground: its pad edges in the ground, nothing floating, nothing buried to its roof', () => {
   const world = townOutpostWorld(protectedTown);
+  const grid = createJobSolidGrid();
+  installOutpostWalking(grid,world);
   for (const outpost of world.outposts) {
     const row = OUTPOSTS_WORLD.find(item => item.id === outpost.id);
     const ground = footprintSamples(row.bounds).map(([lx, lz]) => { const p = thingPoint(outpost, lx, lz); return scablandsSurfaceHeightAt(p.x, p.z); });
@@ -115,8 +118,9 @@ test('each outpost takes its height from the real ground: its pad edges in the g
     }
     for (const person of outpost.people) {
       if (person.lift) {
-        const local = thingLocal(outpost, person.home.x, person.home.z), [west, north, east, south] = row.bounds;
-        assert.ok(local.x > west && local.x < east && local.z > north && local.z < south, `${person.who} stands on ${outpost.name}'s own floor`);
+        const floor = grid.walking.floorAt(person.home.x,person.home.z,person.home.y);
+        assert.ok(floor !== null && Math.abs(floor-person.home.y)<.002,
+          `${person.who} stands on ${outpost.name}'s measured floor`);
         assert.ok(Math.abs(person.home.y - outpost.base - person.lift) < 1e-9);
         assert.ok(!person.aside && !person.wander, `${person.who} stays on the floor (the picture moves only people on the ground)`);
       } else {
@@ -358,6 +362,15 @@ test('the scene draws each outpost on the drawn ground, people step aside, and a
     assert.ok(facing(camp.animals, {x: camp.outpost.x + 30, z: camp.outpost.z}, 20) > 0, 'the goats graze about');
     for (const goat of camp.animals) assert.ok(Math.abs(goat.root.position.y - drawnAt(goat.root.position.x, goat.root.position.z)) < 1e-9, 'a goat stands on the drawn ground');
     assert.ok(facing(halt.animals, {x: halt.outpost.x + 20, z: halt.outpost.z}, 12) > 0, 'Tuesday trots up and down');
+    let clock = 2000;
+    for (const animal of [camp.animals[0],halt.animals[0]]) {
+      const next = animal.plan.wander[1], start = animal.plan.wander[0];
+      Object.assign(animal,{x:start.x,z:start.z,wait:20,next:1});
+      const gap = Math.hypot(next.x-start.x,next.z-start.z);
+      const walker = {x:start.x+(start.x-next.x)*.35/gap,z:start.z+(start.z-next.z)*.35/gap};
+      for (let i=0;i<5;i++) view.update(walker,clock+=.1,undefined,undefined,true);
+      assert.ok(Math.hypot(animal.x-walker.x,animal.z-walker.z)>.55,animal.plan.who+' moves clear of an approaching walker');
+    }
     const tuesday = halt.animals[0];
     assert.ok(Math.abs(tuesday.root.position.y - (halt.site.position.y + .2)) < 1e-9, 'Tuesday stands on the platform');
   } finally {

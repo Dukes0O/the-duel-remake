@@ -520,7 +520,9 @@ function drawRock(kit, random, x, y, z, size) {
 }
 
 // ---- The rows ----
-function drawRows(kit, stage) {
+function drawRows(kit, stage, walking) {
+  // Keep the same random draws for the timber, screens and earth around the soft beans.
+  const beanKit = walking ? {...kit, keep: (kind,geometry) => geometry.dispose()} : kit;
   const random = mulberry(0x3be4a5), camp = stage === 'camp';
   const leaves = kit.loose('plain'), splinters = kit.loose('glass');
   GLASSHOUSE_LAYOUT.rows.forEach((row, rowIndex) => {
@@ -609,7 +611,7 @@ function drawRows(kit, stage) {
       const high = crushed ? .03 : (wilt ? .14 : .24) * size, wide = (crushed ? .22 : .2) * size;
       // The bush: one rounded mound of leaf, lumpy, darker underneath and mottled.
       const body = paint(dull(green), .5 + random() * .2);
-      drawMound(kit, random, x, y, pz, wide, high, (top, swell) => { const shade = (.55 + top * .45) * (.75 + swell * .35); return [body.r * shade, body.g * shade, body.b * shade]; }, 7, 3, true);
+      drawMound(beanKit, random, x, y, pz, wide, high, (top, swell) => { const shade = (.55 + top * .45) * (.75 + swell * .35); return [body.r * shade, body.g * shade, body.b * shade]; }, 7, 3, true);
       // Leaves lying on the mound, each a little kite, lighter and darker than it.
       const count = crushed ? 5 : 10 + Math.floor(random() * 4);
       for (let leaf = 0; leaf < count; leaf++) {
@@ -624,7 +626,7 @@ function drawRows(kit, stage) {
       }
     }
   });
-  leaves.keep();
+  if (!walking) leaves.keep();
   splinters.keep();
 }
 
@@ -1342,7 +1344,7 @@ const KINDS = Object.freeze({
 
 // The camp at a stage. `stage` is 'camp' or 'burned'; `fresh` (burned only) is whether the raiders' tracks, the cart's ruts,
 // the footprints and the bean pods are still there; `heightAt(x, z)` is the ground under a point of the site.
-export function buildGlasshouse({stage = 'camp', fresh = true, heightAt = () => 0} = {}) {
+export function buildGlasshouse({stage = 'camp', fresh = true, heightAt = () => 0, walking = false} = {}) {
   if (!GLASSHOUSE_STAGES.includes(stage)) throw new RangeError(`The Glasshouse has no stage called ${JSON.stringify(stage)}.`);
   PALETTE ??= makePalette();
   const camp = stage === 'camp', {things} = GLASSHOUSE_LAYOUT;
@@ -1351,7 +1353,7 @@ export function buildGlasshouse({stage = 'camp', fresh = true, heightAt = () => 
   const kit = createKit(heightAt, KINDS);
 
   drawGround(kit, stage, fresh);
-  drawRows(kit, stage);
+  drawRows(kit, stage, walking);
   const pump = drawPump(kit);
   drawTent(kit, stage);
   const stove = drawStove(kit, stage);
@@ -1414,6 +1416,9 @@ export function buildGlasshouse({stage = 'camp', fresh = true, heightAt = () => 
     if (kind === 'ember') merged.deleteAttribute('color');
     const mesh = new THREE.Mesh(merged, materials[kind]);
     mesh.name = `The Glasshouse, ${KINDS[kind].name}`;
+    if (kind === 'cloth') mesh.userData.walkThrough = 'loose cloth';
+    if (kind === 'ground') mesh.userData.walkThrough = 'marks on the ground';
+    if (kind === 'ember') mesh.userData.walkThrough = 'fire';
     mesh.castShadow = !['glass', 'ground', 'ember'].includes(kind);
     mesh.receiveShadow = kind !== 'ember';
     if (kind === 'ground') mesh.renderOrder = 1;
@@ -1435,9 +1440,9 @@ export function buildGlasshouse({stage = 'camp', fresh = true, heightAt = () => 
     smoke = createSmokeColumn({height: 88, foot: .19, top: 7.8, wind: WIND, lean: .16, colour: 0xbcb1a1, pale: 0xfff5de, strength: .85});
     smoke.name = 'The Glasshouse, stove smoke';
     smoke.position.set(stove.pipe[0], heightAt(things.stove.x, things.stove.z) + stove.pipe[1], stove.pipe[2]);
-    group.add(smoke);
+    smoke.userData.walkThrough = 'smoke'; group.add(smoke);
     glint = createGlint(heightAt);
-    group.add(glint);
+    glint.userData.walkThrough = 'light'; group.add(glint);
   }
   const draws = [];
   group.traverse(node => { if (node.isMesh) draws.push(node.name); });

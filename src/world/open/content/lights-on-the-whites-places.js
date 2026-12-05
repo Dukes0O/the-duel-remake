@@ -21,9 +21,10 @@ const places = {
   'whites-ship-side': home,
   'whites-boat': rail,
   'whites-basket': lifted(LAND.at(ships, 12, 4), 18),
-  'whites-galley': lifted(LAND.at(ships, 4, -3), 4),
-  'whites-chart': lifted(LAND.at(ships, 12, 3), 4),
-  'whites-bridge-wing': lifted(LAND.at(ships, 15, 7), 4),
+  // Clear standing positions beside the galley, chart and bridge-wing fittings on the Patience.
+  'whites-galley': lifted(LAND.at(ships, 3.5, -3), 4),
+  'whites-chart': lifted(LAND.at(ships, 13, 3), 4),
+  'whites-bridge-wing': lifted(LAND.at(ships, 16, 6), 4),
 };
 
 export const lightsRoad = point => story.notes.sign.seenFromRoads.includes(ROAD_NET.nearest(point?.x, point?.z)?.road.id);
@@ -179,14 +180,13 @@ export function lightsCrew(world, active, partOfDay) {
   const p = lightsPlaces(world.open.landSeed);
   const at = p['whites-crew'];
   const role = id => crewIds.indexOf(id);
-  const row = (id, point, aboveDeck = false) => ({id, position: offset(point, (role(id) % 2) * 2.4, Math.floor(role(id) / 2) * 3),
-    ...(aboveDeck && {deckHeight: 4})});
+  const row = (id, point) => ({id, position: offset(point, (role(id) % 2) * 2.4, Math.floor(role(id) / 2) * 3)});
   if (!onSalt.has(record.beat)) {
     return world.ledger.made.includes(LIGHTS_LADDER_MARK) ? [
       {id: 'sprat', position: WHITES_LADDER.top, deckHeight: 4},
       {id: 'wick', position: p['whites-galley'], deckHeight: 4},
       {id: 'fathom', position: p['whites-chart'], deckHeight: 4},
-      row('kedge', p['whites-bridge-wing'], true),
+      {id: 'kedge', position: p['whites-bridge-wing'], deckHeight: 4},
     ] : [];
   }
   if (record.beat === 'walk-in') {

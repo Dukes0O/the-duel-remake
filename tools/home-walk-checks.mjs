@@ -48,7 +48,7 @@ export async function checkHomeWalking(duel) {
   const place = (at,x,z) => ({x:at.x+x*Math.cos(at.heading)+z*Math.sin(at.heading),
     z:at.z-x*Math.sin(at.heading)+z*Math.cos(at.heading)});
   const nearby = at => grid.walking.near(at.x,at.z,at.x,at.z,10);
-  const occupied = (at,radius=.05) => !!nearestFreeWalkPoint(grid.walking,{...at,y:ground(at.x,at.z)},radius);
+  const occupied = (at,radius=.05) => nearestFreeWalkPoint(grid.walking,{...at,y:ground(at.x,at.z)},radius) !== null;
   function install(state={}) {
     grid.setOpenSolids('home-ground',homeSolids(home,{heightAt:ground,gateOpen:state.gateOpen}));
     // Install through the same adapter the arena calls after an open-job step.
@@ -71,7 +71,9 @@ export async function checkHomeWalking(duel) {
           const a=Math.PI*.45/2;
           assert(occupied(place(at,-3.7+2*Math.cos(a),2*Math.sin(a))), 'partly swung gate blocks where its left leaf stands');
         } else {
-          assert(occupied(place(at,stage===2?left-.04:-1.3,front),.12),kind+' has a solid jamb or wall beside the opening');
+          const beside = place(at,stage===2?left-.04:-1.3,front);
+          assert(occupied(beside,.12),kind+' has material beside the opening');
+          if (stage === 4) assert(occupied(beside,.34),kind+' stops the full fighter radius beside the finished doorway');
         }
       }
     }
