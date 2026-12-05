@@ -1143,9 +1143,7 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 4 December 2026"
+    status: "ready"
     needs: [WALK-SOLIDS-TIN-TOWN]
     locks: ["walk-solids", "home-ground"]
     flag: "home-ground"
@@ -1230,6 +1228,215 @@ tasks:
     locks: ["wall-town"]
     flag: "under-the-wall"
     details: "docs/board/cards/FIGHT-WALL.md"
+
+  # The overnight load of 4 December 2026 for Codex's cloud (Kyle: "so we can progress through more than just refining
+  # Night 1"): the second shelf of open Scablands storylines, a race, the Story's move, and what two reviews left.
+  - id: OPEN-WRITE-4
+    title: "Open Scablands, second shelf, written in full: The long haul, The rolling roadblock, The ash wagon"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-WRITE-4.md"
+
+  - id: OPEN-WRITE-5
+    title: "Open Scablands, second shelf, written in full: The Salt Mile, The Hangar, The dog that came back"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-WRITE-5.md"
+
+  - id: OPEN-WRITE-6
+    title: "Open Scablands, second shelf, written in full: Whose tools, The night mail, The beacon"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-WRITE-6.md"
+
+  - id: OPEN-MISSION-RACE
+    title: "Open Scablands: a race against one named rival is a kind of mission"
+    owner: "codex"
+    model: "astra"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-MISSION-RACE.md"
+
+  - id: OPEN-T-LONG-HAUL
+    title: "Open Scablands: The long haul comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-4]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-LONG-HAUL.md"
+
+  - id: OPEN-T-ROADBLOCK
+    title: "Open Scablands: The rolling roadblock comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-4]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-ROADBLOCK.md"
+
+  - id: OPEN-T-ASH-WAGON
+    title: "Open Scablands: The ash wagon comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-4]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-ASH-WAGON.md"
+
+  - id: OPEN-T-SALT-MILE
+    title: "Open Scablands: The Salt Mile comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-5, OPEN-MISSION-RACE]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-SALT-MILE.md"
+
+  - id: OPEN-T-HANGAR
+    title: "Open Scablands: The Hangar comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-5]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-HANGAR.md"
+
+  - id: OPEN-T-DOG
+    title: "Open Scablands: The dog that came back comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-5]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-DOG.md"
+
+  - id: OPEN-T-TOOLS
+    title: "Open Scablands: Whose tools comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-6]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-TOOLS.md"
+
+  - id: OPEN-T-NIGHT-MAIL
+    title: "Open Scablands: The night mail comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-6]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-NIGHT-MAIL.md"
+
+  - id: OPEN-T-BEACON
+    title: "Open Scablands: The beacon comes into the game (its sign, places, people and missions)"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-WRITE-6]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-BEACON.md"
+
+  - id: STORY-OUT-OF-APP
+    title: "The Story moves out of src/app.js into its own controller, with no change in what the game does"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "TOOLS"
+    size: "M"
+    status: "ready"
+    needs: [NIGHT-1-HARD-RIDERS]
+    locks: ["busy-game-files"]
+    details: "docs/board/cards/STORY-OUT-OF-APP.md"
+
+  - id: FIGHT-NIGHT-2-REST
+    title: "Night 2's fights: a weapon in every fight, the pursuer on open ground, a lost chase recorded, and dead steps removed"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [FIGHT-NIGHT-2]
+    locks: ["night-2", "brand-rule"]
+    flag: "story-choices"
+    details: "docs/board/cards/FIGHT-NIGHT-2-REST.md"
+
+  - id: TOWN-RUN-MESSAGES
+    title: "Town jobs: a failed load says so, a retry is checked before the drive, and the pending key is the playing player's"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: [TOWN-RUN-GUARD]
+    locks: ["town-input"]
+    flag: "wasteland-town"
+    details: "docs/board/cards/TOWN-RUN-MESSAGES.md"
 
   - id: FIGHT-HOME-RAIDS
     title: "Home Ground: raiders on foot fight by the same rule"
