@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: Everburn rule 23 gate, Codex FIGHT-EVERBURN-TOWN, 22:34
+None.
 
 ## Questions with no card
 
