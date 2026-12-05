@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import {stunActor} from './taser-contact-fixture.mjs';
 import test from 'node:test';
 import {alleyRouteSearch} from '../src/world/jobs/brand-sites.js';
 import {FOOT_GRADE} from '../src/world/scablands-movers.js';
+import {applyArmorDamage} from '../src/combat-armor.js';
+import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {Duel} from '../src/game.js';
 import {heldFootItem} from '../src/onfoot-weapons.js';
 import {createLedger} from '../src/story/ledger.js';
@@ -56,6 +59,45 @@ for (const id of ['chase', 'wash-fight']) for (const belt of [false, true]) {
       duel.step(.1);
       assert(duel.state.fighter.flaming, 'The loan fires with the ordinary trigger');
     }
+  });
+}
+
+for (const stageId of ['scout', 'wash-fight']) {
+  test(stageId + ' fighters stop their attack until the last tick of stun', () => {
+    const {duel, world} = startAt(stageId, {belt:true});
+    const state = duel.state;
+    if (!state.onFoot) {
+      duel.setInput({interact:true});
+      for (let i=0; i<100 && !state.onFoot; i++) duel.step(tick);
+      duel.setInput({interact:false});
+    }
+    const f=state.fighter, at={x:f.x-1,y:f.y,z:f.z};
+    if (stageId==='wash-fight') {
+      const rider=state.opponents.find(car=>car.roadRider);
+      assert(rider);
+      rider.armor=2;
+      assert(applyArmorDamage(duel,rider,'crossbow',{owner:'player',amount:1}));
+      duel.step(tick);
+    }
+    stepWorldJob(duel,tick);
+    const foe=world.actors.find(a=>a.footFightKind==='night-2-'+(stageId==='scout'?'scout':'wash-crew'));
+    assert(foe);
+    Object.assign(foe,at,{approachTarget:null});
+    const man=()=>world.night2.footFight.men[foe.id];
+    man().strike=tick;
+    const hp=f.health, health=foe.health, until=stunActor(duel,foe);
+    for (const elapsed of [0,.75,1.5,2.25,2.999]) {
+      state.stageTimeSec=until-3+elapsed;
+      stepWorldJob(duel,.25);
+      assert.equal(man().strike,null);
+      assert(!man().ash);
+      assert.equal(f.health,hp); assert.equal(foe.health,health);
+    }
+    state.stageTimeSec=until;
+    stepWorldJob(duel,tick);
+    assert(man().strike>0,'the fighter starts a fresh wind-up at expiry');
+    stepWorldJob(duel,fight.FOOT_FIGHT_RULE.strikeWindup);
+    assert(f.health<hp); assert.equal(foe.health,health);
   });
 }
 
