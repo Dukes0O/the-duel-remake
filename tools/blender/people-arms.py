@@ -42,25 +42,25 @@ CACHE = root / 'art-build/people-arms/_base'      # ignored by git
 FINGERS = ('index', 'middle', 'ring', 'pinky', 'thumb')
 
 # Original pixels (left, top, right, bottom). Skin, glove, upper sleeve, cuff distance
-# from elbow to wrist, and whether the glove covers the fingers. The two sleeveless
-# tops stop above the elbow. Jax's coat covers the forearm; his exposed fingertip
+# from elbow to wrist. All eight photographs show exposed fingertips. The two sleeveless
+# tops stop above the elbow. Jax's coat ends above his bracer. His exposed fingertip
 # supplies his skin colour, with his own coat and glove from the same costume.
 PEOPLE = {
-    'rook': ('Male', 1, (279, 299, 290, 320), (287, 338, 307, 371), (247, 178, 283, 236), 0.63, False),
-    'cinder': ('Female', 2, (248, 178, 273, 232), (267, 342, 292, 374), (294, 189, 309, 214), 0.36, False),
-    'dune': ('Male', 2, (791, 303, 802, 320), (792, 348, 815, 376), (763, 177, 797, 241), 0.52, False),
-    'jax': ('Male', 1, (1196, 374, 1199, 378), (1199, 333, 1218, 358), (1247, 179, 1287, 242), 0.93, True),
-    'nell': ('Female', 1, (751, 195, 774, 244), (766, 337, 786, 376), (786, 190, 801, 223), -0.60, False),
-    'odessa': ('Female', 1, (1799, 284, 1820, 316), (1810, 348, 1831, 378), (1788, 182, 1821, 234), 0.34, False),
-    'tusk': ('Male', 2, (1777, 227, 1807, 263), (1753, 342, 1779, 371), (1784, 187, 1817, 211), 0.18, False),
-    'wren': ('Female', 2, (1255, 284, 1266, 303), (1260, 345, 1286, 373), (1226, 184, 1253, 238), 0.42, False),
+    'rook': ('Male', 1, (279, 299, 290, 320), (287, 338, 307, 371), (247, 178, 283, 236), 0.63),
+    'cinder': ('Female', 2, (248, 178, 273, 232), (267, 342, 292, 374), (294, 189, 309, 214), 0.36),
+    'dune': ('Male', 2, (791, 303, 802, 320), (792, 348, 815, 376), (763, 177, 797, 241), 0.52),
+    'jax': ('Male', 1, (1196, 374, 1199, 378), (1199, 333, 1218, 358), (1247, 179, 1287, 242), 0.24),
+    'nell': ('Female', 1, (751, 195, 774, 244), (766, 337, 786, 376), (786, 190, 801, 223), -0.60),
+    'odessa': ('Female', 1, (1799, 284, 1820, 316), (1810, 348, 1831, 378), (1788, 182, 1821, 234), 0.34),
+    'tusk': ('Male', 2, (1777, 227, 1807, 263), (1753, 342, 1779, 371), (1784, 187, 1817, 211), 0.18),
+    'wren': ('Female', 2, (1255, 284, 1266, 303), (1260, 345, 1286, 373), (1226, 184, 1253, 238), 0.42),
 }
 # Position down the forearm where the photographed wrist leather begins;
 # the broad Tusk gauntlet and Jax's laced forearm guard start farther up.
-BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .38, 'nell': .56, 'odessa': .78}
+BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .29, 'nell': .56, 'odessa': .78}
 FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.34,
                  'jax': 1.22, 'nell': 1.08, 'odessa': .98}
-body_type, sheet_number, skin_box, glove_box, cloth_box, cuff, full_glove = PEOPLE[args.person]
+body_type, sheet_number, skin_box, glove_box, cloth_box, cuff = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else
              'T_Superhero_Female_Dark_BaseColor.png' if args.person=='nell' else 'T_Superhero_Female_Light_BaseColor.png')
 person = {'base':body_type, 'skin':'Textures/' + skin_name,
@@ -385,8 +385,6 @@ for suffix, letter in sorted(letters.items()):
         reach=leaf-end
         part=(points-end) @ reach / max(reach @ reach, 1e-10)
         glove |= (weights.get(f'{n}_03_{suffix}', 0)>.30) & (part < .28)
-    if full_glove:
-        glove |= on_fingers > .1
 
     index = -np.ones(count, int)
     index[keep] = np.arange(keep.sum())
