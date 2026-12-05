@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: Everburn round 2 browser checks, Codex FIGHT-EVERBURN-TOWN, 01:24
+None.
 
 ## Questions with no card
 
