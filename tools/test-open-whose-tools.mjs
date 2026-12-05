@@ -7,7 +7,7 @@ import {missionsPart, abandonOpenMission} from '../src/world/open/parts/missions
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
-import {pageFunctions, pageSource} from './scenarios/open-friends-harness.mjs';
+import {pageFunctions, pageSource} from './open-friends-harness.mjs';
 import {settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
 

@@ -1,8 +1,8 @@
 // Laptop harness. The menu supplies a temporary player and memory-only storage.
-import {pageFunctions as scout} from './open-burned-scout.mjs';
-import {pageFunctions as camp} from './open-burned-camp.mjs';
-import {pageFunctions as toll} from './open-mall-road-toll.mjs';
-import {scablandsFloorsAt, scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
+import {pageFunctions as scout} from './scenarios/open-burned-scout.mjs';
+import {pageFunctions as camp} from './scenarios/open-burned-camp.mjs';
+import {pageFunctions as toll} from './scenarios/open-mall-road-toll.mjs';
+import {scablandsFloorsAt, scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 
 export const pageFunctions = {
   memoryMenu: scout.memoryMenu, temporaryPlayerReady: scout.temporaryPlayerReady, temporaryPlayer: scout.temporaryPlayer,

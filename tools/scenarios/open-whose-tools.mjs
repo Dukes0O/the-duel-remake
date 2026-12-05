@@ -1,7 +1,7 @@
 import {newWorld} from '../../src/world/open/open-record.js';
 import {applyEffects} from '../../src/world/open/open-effects.js';
 import {whoseToolsPlace} from '../../src/world/open/content/whose-tools-places.js';
-import {openFriendsScenario} from './open-friends-harness.mjs';
+import {openFriendsScenario} from '../open-friends-harness.mjs';
 
 export async function run(context) {
   const id = 'whose-tools';
