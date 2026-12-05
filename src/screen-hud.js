@@ -1,5 +1,5 @@
 import {keyboardControlName} from './control-text.js';
-import {FOOT_FIGHT_RULE} from './world/jobs/foot-fight-rule.js';
+import {FOOT_FIGHT_RULE, isCarriedFootFighter} from './world/jobs/foot-fight-rule.js';
 import {createCaptionQueue} from './story/caption-queue.js';
 import {worldJobMapRoad} from './route-map.js';
 import {DRIVE, LIVES} from './config.js';
@@ -139,15 +139,16 @@ const jobCrashShown = s => !walkingFromWash(s) && (s.crashFlash > 0 || s.impactT
   (s.combatWrecking === true || s.catastrophic === true);
 export function worldKnockoutFade(state) {
   const job = state.arena?.worldJob?.job;
-  return job?.steps[job.stepIndex]?.kind === 'night-1-carried'
+  return isCarriedFootFighter(job?.steps[job.stepIndex])
     ? Math.min(1, (job.stepState.elapsed ?? 0) / FOOT_FIGHT_RULE.down.seconds) : null;
 }
 
 export function worldReturnNotice(state) {
-  if (state.arena?.mode !== 'world-job' || walkingFromWash(state)) return '';
+  if (state.arena?.mode !== 'world-job') return '';
   const world = state.arena.worldJob, job = world?.job;
+  if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
+  if (walkingFromWash(state)) return '';
   if (state.onFoot && state.fighter?.knockedDown) {
-    if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
     return job?.stepState?.brandKnockdown && job.stepState.returnNotice
       ? job.stepState.returnNotice.text : 'Down. Getting up by your car.';
   }

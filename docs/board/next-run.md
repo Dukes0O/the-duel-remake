@@ -50,7 +50,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
 
 | Chain | Order | Why they cannot run together |
 | --- | --- | --- |
-| Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE (merged 4 December after ten rounds), then NIGHT-1-BRAKE-SEEN (merged 4 December), then NIGHT-1-HARD-RIDERS (ready), then STORY-OUT-OF-APP (cut 4 December) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
+| Night 1 | NIGHT-1-MARKERS (merged 2 December), then NIGHT-1-RISK-TUNE (merged 4 December after ten rounds), then NIGHT-1-BRAKE-SEEN (merged 4 December), then NIGHT-1-HARD-RIDERS (merged 4 December), then STORY-OUT-OF-APP (cut 4 December) | The first two hold `night-1` and change the same rule file and suite. The third holds `busy-game-files` |
 | Under the Wall, slice 2 | WALL-KEPT (merged), then WALL-KEPT-SAVES (merged), then WALL-ASKS (merged), then WALL-BELL-PEN (merged), then WALL-BELL-CREEP (merged), then WALL-BELL-TIDY (merged), then WALL-TAG-CAUGHT (ready, not started) | Each adds to the same town record and the same suite. Claude writes the next card while the one before is in review |
 | Story people | PEOPLE-REBUILD-NIGHT-1 (Auntie Solder, Dot, Clinker), then PEOPLE-REBUILD-CREW, then PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2 and PEOPLE-REBUILD-BORROWERS, which wait for Claude's lists; PEOPLE-REBUILD-ARMS is ready beside them since Kyle's verdict on the arms (4 December: "We will go with B"). Kyle chose the jointed body with a carved head on 4 December (`docs/ART_LINE.md`); CREW-BODY-TRUE and STORY-PEOPLE-OUTFITS are closed into these | All hold `story-people` or `crew-art`, and only one model job runs on the laptop at a time |
 | Status page | QA-STATUS-LANE-PATHS (the pilot card), then QA-STATUS-SWITCHES: both merged 2 December | Both change `tools/build-status.mjs` |
@@ -85,31 +85,51 @@ after 04:00 waits for the next night's check.
 3. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
-## Codex's cloud, night of 4 to 5 December 2026
+## One session for each line of work (Kyle, 4 December 2026, night)
 
-Kyle, 4 December 2026, evening: "can we get a really solid load to send over to codex' cloud? ... so we can progress
-through more than just refining Night 1." Everything that was designed and not held had been built, so Claude wrote
-a second shelf of nine open Scablands storylines (`docs/story/open-scablands.md`, section 19) and cut these cards.
-The director starts them; Claude reviews each as it is handed back, through the night until 03:45.
+Kyle, 4 December 2026, after an evening in which Claude cut small follow-up cards and each became a new Codex session:
+"a little task that doesn't require it's own session is inefficient, loses context, and results in small bugs that
+require fixing on integration. we must adopt the better practices of only fully unrelated items having their own
+sessions. re-evaluate the current plan to ensure we're taking an approach that allows for continuity in sessions, even
+if it's sequential. This would actually allow us to run parallel threads, get more accomplished, and be easier to
+integrate."
 
-| Start at once, side by side | Then |
-| --- | --- |
-| OPEN-WRITE-4, OPEN-WRITE-5, OPEN-WRITE-6 (Sol; no lock; three storylines each) | The nine OPEN-T cards, each as soon as its writing card has merged: LONG-HAUL, ROADBLOCK, ASH-WAGON, SALT-MILE (also needs the race), HANGAR, DOG, TOOLS, NIGHT-MAIL, BEACON |
-| OPEN-MISSION-RACE (Astra; no lock) | OPEN-T-SALT-MILE |
-| STORY-OUT-OF-APP (Sol; `busy-game-files`) | |
-| FIGHT-NIGHT-2-REST (Sol; `night-2`) | FIGHT-NIGHT-2-LOOK on the laptop |
-| TOWN-RUN-MESSAGES (Sol; `town-input`) | |
-| FIGHT-WALL (Sol; `wall-town`), once FIGHT-NIGHT-2 has merged | |
-| WALK-SOLIDS-HOME-GROUND, round 2 (Astra; `walk-solids`, `home-ground`) | FIGHT-HOME-RAIDS (Sol; `home-ground`), WALK-SOLIDS-RATCHET, then WALK-SOLIDS-SITES |
+So the work is in lines. **A line has one Codex session, which works through its cards in order and keeps what it has
+learnt.** Lines run side by side, because they are unrelated to each other.
 
-Not in the load, because each waits for Kyle: Show Night round 3, Five Cold Nights Day 3 to Night 5, Under the Wall
+| Line | The one session works through, in order | Model and place |
+| --- | --- | --- |
+| Open Scablands, the road | OPEN-WRITE-4 (round 2), then OPEN-T-ROAD: The long haul, The rolling roadblock, The ash wagon | Sol, cloud |
+| Open Scablands, finds | OPEN-WRITE-5 (round 2), then OPEN-T-FINDS: The Hangar, The dog that came back | Sol, cloud |
+| Open Scablands, the race | OPEN-MISSION-RACE (round 2), then OPEN-T-SALT-MILE | Astra, cloud |
+| Open Scablands, friends and the ships | OPEN-WRITE-6 (round 2), then OPEN-T-FRIENDS: Whose tools, The night mail, The beacon | Sol, cloud |
+| Fights on foot | FIGHT-NIGHT-2-REST, FIGHT-WALL and FIGHT-HOME-RAIDS were started as three sessions before this was written and finish as they are. From there one session: FIGHT-EVERBURN-TOWN, HARM-PEOPLE-RULE, HARM-MISSION-FAILED | Sol; the last three on the laptop |
+| Walking solids | WALK-SOLIDS-HOME-GROUND (round 2), WALK-SOLIDS-RATCHET, WALK-SOLIDS-SITES | Astra, cloud |
+| Control names | CTRL-PROMPTS-REST, which stays open for its last items | Sol, cloud |
+| The town's saves | TOWN-RUN-MESSAGES, and whatever its review leaves | Sol, cloud |
+| The Story's own file | STORY-OUT-OF-APP | Sol, cloud |
+| People | PEOPLE-REBUILD-CREW, PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2, PEOPLE-REBUILD-BORROWERS, with PEOPLE-REBUILD-ARMS beside them | Astra, laptop |
+| Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK, WEAPON-BOP-GUN, WEAPON-TASER, HARM-CAR-BUMP | Astra, laptop |
+
+**How a line is worked.**
+
+- The next card of a line is built by the session that built its last one, starting from that merge. A card says so
+  on its **Session** line.
+- What a review leaves goes back to the same session: in the same round when it is small, and otherwise at the top
+  of the line's next card. Claude cuts no new card for a leftover, unless it belongs to no line at all.
+- A card gets a session of its own only when it is unrelated to every open line.
+- A card with several parts (the OPEN-T cards) hands each part over as it passes and goes straight on to the next.
+- Claude checks and merges one line's hand-over at a time, so that a fault in one line does not hold another.
+
+Not in any line, because each waits for Kyle: Show Night round 3, Five Cold Nights Day 3 to Night 5, Under the Wall
 slice 3, the 28 older story cards, and the three storylines that need the join with the town.
 
 ## Who does what
 
 - **Claude:** design, drawing code, story, the first example of each new kind of thing, and every verdict, by looking at
   pictures from the game and by driving by hand.
-- **Codex:** the code of a settled card, its checks and its independent reviews, each card in its own lane. **Each Codex
+- **Codex:** the code of a settled card, its checks and its independent reviews, each line of work in its own
+  session ("One session for each line of work", above). **Each Codex
   card names the model that builds it** (`model:` on the board, and the card's second line): **Astra** for graphics and
   physics, **Sol** for the rest (Kyle, 20 November 2026). Whoever writes a card for Codex sets it. The 55 Codex cards
   written before that day have none yet: set one on each before Codex starts it.
@@ -188,6 +208,8 @@ You are Codex's lead for The Duel. Work in
 C:\Users\kyleb\.codex\worktrees\wasteland-integration\the-duel-remake on
 integration/wasteland. Read AGENTS.md, then docs/board/next-run.md, then run
 node tools/board.mjs. Take the cards under CODEX CAN START NOW from the top,
+one session for each line in "One session for each line of work" (a line's next
+card goes to the session that built its last one, never to a new session),
 audit cards first, and open the next card as soon as a lane merges. Never start
 a card owned by Claude. Stop only when no Codex card is ready, then run the
 janitor sweep and write one handoff line in docs/board/run-log.md.
