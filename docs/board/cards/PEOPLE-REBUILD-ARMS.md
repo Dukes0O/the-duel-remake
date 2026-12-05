@@ -1,5 +1,31 @@
 # PEOPLE-REBUILD-ARMS
 
+**Back to Codex, round 5: the three are accepted (5 December 2026, 12:47).** For the same lane and session, at
+`78144aeb1`. Rook, Cinder and Dune are right. Each arm is that person's own: Rook's denim sleeve and wrapped
+forearm, Cinder's bare forearm and short bracer, Dune's rolled shirt and wrist leather, each within 15 of the
+rebuilt body in the same light. Each arm rises from below within ten degrees of today's. Four fingertips show on the
+near side of the tongs, the brand, the wrench and the launcher's grip, and the resting hand is gathered. On the
+sheets the three read as three different people at a glance, which today's hands never did. Nothing was merged:
+`test-first-person-gear` fails its eight cutover checks until the eight files are replaced, and that is the right
+state for this branch.
+
+Finish the card now, in this order, and hand the eight sheets back together:
+1. **Jax, Nell, Odessa, Tusk and Wren,** by the same method, each from that person's rebuilt body and photographs.
+   Build first the two whose bodies differ most from Rook's in size, so the method is tried at both ends before the
+   other three. Put each new forearm beside Rook's in the comparison strip and give both widths in the note.
+2. **One correction, for all eight, in one fit round and no more:** the off hand beside the shock coil, and the off
+   hand under the launcher at the reload, still hangs as a small dark knot with its fingertips apart. Give it the
+   gathered half-closed pose the resting hand has now.
+3. **The cutover** (steps 2 and 3 of "What to build"): the eight files in `first-person/hands/`, the trial files and
+   their lines removed, every suite that names `first-person/hands` brought up to date, and the card's checks from
+   PowerShell with current `integration/wasteland` merged in.
+
+*Left as measured:* the wrench inside the handle (5.9 / 10.2 / 10.8 mm) and the coil's palm gaps (22.8 / 23 /
+36.7 mm) cannot be seen on the sheets. Mend them only if a fit comes cheaply. The pot hiding some fingers is right.
+
+At the hand-over Claude runs the looks in a real browser with each of the eight chosen, and looks at all eight
+sheets before the merge.
+
 **Back to Codex, round 4: Claude answers (4 December 2026, 23:13).** For the same lane and session, at
 `9abc50778`. Round 3 did what it was sent back for: Rook's hand closes, and four fingertips show on the near side
 of the tongs, the brand, the wrench and the launcher's grip. His shape is accepted. Do not bring Rook back alone:
