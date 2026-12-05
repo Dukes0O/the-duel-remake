@@ -1,4 +1,4 @@
-import {promptControlOptions} from '../controls-help.js';
+import {cacheControlWords, promptControlOptions} from '../controls-help.js';
 import * as THREE from 'three';
 import {createTown, stepTown} from './index.js';
 import {TOWN_DEEDS} from './content/deeds.js';
@@ -179,8 +179,13 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
     ui.querySelector('.town-toolbar')?.insertAdjacentHTML('beforeend', '<button type="button" data-workshop-open>Open the Workshop plans.</button>');
     if (workshopOpen) ui.insertAdjacentHTML('beforeend', workshopMarkup(town, app?.profile, {enabled: true, readOnly: visiting}));
   };
+  const promptRevision = cacheControlWords(() => ({}));
+  const missionOptions = () => app?.duel?.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
+  let paintedPrompts;
   const paint=()=>{
     if(closed||!town)return;
+    const controlOptions = missionOptions();
+    paintedPrompts = promptRevision(controlOptions);
     repaintTownControls(ui, () => {
       renderTownScreen(ui,town,{speed,next:message||'Nothing needs your attention. Make a plan.',tab:selectedBuildTab,visiting,
         owner:ownerName,canFly:!!townHelipad(town)&&app?.heliAvailable?.()===true,canRotate:!!input?.getPlacement().buildingId});
@@ -194,8 +199,7 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
         const selected=[...reports.querySelectorAll('.town-report')].find(article=>article.dataset.townReport===selectedReportId);
         selected?.classList.add('is-selected');
       }
-      const mission=townMissionCardModel(town,{readOnly:visiting,
-        controlOptions:app?.duel?.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {}});
+      const mission=townMissionCardModel(town,{readOnly:visiting,controlOptions});
       if(mission&&reports&&missionCard!=='open')
         reports.insertAdjacentHTML('afterbegin',`<button type="button" data-town-mission-open>JOB: ${safeText(mission.title.toUpperCase())}</button>`);
       if(mission&&(missionCard==='open'||missionCard==='auto'&&!visiting&&mission.jobId!=='town-salvage-run'))
@@ -551,8 +555,8 @@ if(action.type==='yard')void leave();if(action.type==='drive'&&!visiting)void(as
     const cameraKey=[view.target.x,view.target.y,view.target.z,view.zoom,view.heading,camera.position.x,camera.position.y,camera.position.z]
       .map(value=>Math.round(value*100)/100).join(':');
     const tick=String(town.tick);
+    if ((changed && !visiting) || (paintedPrompts !== promptRevision(missionOptions()) && ui.querySelector('.town-mission-card'))) paint();
     if(changed&&!visiting){
-      paint();
       if(tick!==lastMarkerTick){lastMarkerTick=tick;renderMarkers(true);}
       const day=String(town.tick/24n);
       if(day!==saveDay){saveDay=day;void save('game day');}

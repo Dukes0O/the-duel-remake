@@ -1,4 +1,5 @@
 import {cacheControlWords, helpBindingName, promptControlOptions, unassignedControlText} from '../controls-help.js';
+import {inputActions} from '../input-contexts.js';
 import {shelfMarkup} from './heli-logbook-ui.js';
 // Kestrel One's instruments and the helicopter's page parts
 // (docs/HELICOPTER.md section 8). Drawn in the page like the speedometer.
@@ -112,7 +113,10 @@ const flightRadioWords = cacheControlWords(options => {
   const climb = rest => lift('liftUp', 'Climb', 'forward', rest);
   const descend = lift('liftDown', 'Descend', 'back', ' to descend');
   const engineOut = 'Engine out! Lower the lift and glide. ' + climb(' just before the ground');
-  if (!options.device) return {'heli.radio.fuel.out': engineOut};
+  if (!options.device) {
+    const climbKey = options.heliClimbKey ?? inputActions('heli').liftUp.keyboard[0];
+    return {'heli.radio.fuel.out': climbKey === 'KeyW' ? HELI_RADIO_LINES['heli.radio.fuel.out'].text : engineOut};
+  }
   return {
     'heli.radio.fuel.out': engineOut,
     'heli.radio.controls': [climb(' to climb'), descend, command('pitchForward', 'Tilt forward', ' to tilt forward'),
@@ -703,7 +707,7 @@ export function createHeliUi({host, app, onMenu = null, navigation = false}) {
       radio.hidden = !speaking;
       if (speaking) {
         const id = radioLine.id;
-        const options = controlsSetup ? promptControlOptions(app) : {};
+        const options = controlsSetup ? promptControlOptions(app) : {heliClimbKey: app.heliClimbKey};
         const text = view.controlPractice && id === 'heli.radio.crash' ? 'Back to the pad. Try that step again.' :
           (id && flightRadioWords(options)[id]) ?? radioLine.text ?? SKI_RADIO_TEXT[id] ?? HELI_RADIO_LINES[id]?.text;
         if (radio.dataset.text !== text) { radio.dataset.text = text; radio.innerHTML = `<b>RADIO</b> ${escape(text)}`; }
