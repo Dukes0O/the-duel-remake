@@ -129,8 +129,7 @@ export default {
     haul: {
       mission: {
         id: ID + '/haul', kind: 'drive', by: 'car', minutes: 3, outing: true, holds,
-        rule: {routeStops: [{id: 'road', at: ['hangar', 'road'], within: 24},
-          {id: 'yard', at: ['tin-town', 'yard'], within: 40}], success: 'unloaded', wrecked: 'spilled'},
+        rule: {moments: ['road', 'yard'], success: 'unloaded', wrecked: 'spilled'},
         outcomes: {
           unloaded: {
             lines: [
@@ -149,6 +148,10 @@ export default {
           },
         },
       },
+      notes: {routeStops: [
+        {id: 'road', at: ['hangar', 'road'], within: 24},
+        {id: 'yard', at: ['tin-town', 'yard'], within: 40},
+      ]},
     },
     'later-load': {
       when: {all: [{nights: 1}, atBay]},

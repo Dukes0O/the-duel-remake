@@ -11,6 +11,46 @@ const cart = ['spoke-cart', 'roadside'];
 const mouth = ['the-pocket', 'mouth'];
 const home = ['tin-town', 'gate'];
 
+function rescueParty(opener) {
+  return {
+    mission: {
+      id: ID + '/party-rescue-' + opener, kind: 'party-rescue', by: 'car', minutes: 6, outing: true,
+      enemy: 'road-rats', cars: 2, holds,
+      rule: {
+        entrance: mouth, lookout: ['the-pocket', 'watch-car'], pen: ['the-pocket', 'wheel-gap'],
+        drain: ['the-pocket', 'wreck-gap'], chaseTo: ['the-pocket', 'spur'], home,
+        via: ['the-pocket', 'road-home'], riders: [['the-pocket', 'first-buggy'], ['the-pocket', 'second-buggy']],
+        returnRiders: [['the-pocket', 'first-buggy']], carries: true, opening: opener, people: 2,
+        guards: 1, chaseWithin: 140, safeGap: 25, chaseSeconds: 35, opensAfter: 25,
+        fallBackBefore: 60, escortSeconds: 85, moments: ['whistle'],
+      },
+      lines: [line('moss', "The pen is open. They're both in Bess, and I'm taking the road to Tin Town.", {radio: true, moment: 'whistle'})],
+      outcomes: {
+        'all-home': {
+          lines: [line('moss', "They're both here. The dog beat Bess to the gate by a good half a minute.")],
+          effects: [{type: 'feud', of: 'road-rats', by: 1}, mark('party-drove', 'You rode with the party that brought the Spokes home.')],
+          cue: 'open.dog.home', next: 'homecoming',
+        },
+        'bess-holed': {
+          lines: [line('moss', "They're both here. Bess took a knock on the road, but she got them to the gate.")],
+          effects: [{type: 'feud', of: 'road-rats', by: 1}, mark('party-drove', 'You rode with the party that brought the Spokes home.')],
+          cue: 'open.dog.home', next: 'homecoming',
+        },
+        'some-home': {
+          lines: [line('moss', "The family turned back for each other when your car stopped. The dog got clear, and we can try again when you're ready.")],
+          effects: [mark('first-try-failed', 'The Spokes went back to the wheel stack after a failed rescue.')],
+          next: 'party-talk',
+        },
+        'none-home': {
+          lines: [line('moss', "We had to turn back before the pen opened. The dog is clear of the wrecks, and we can try again when you're ready.")],
+          effects: [mark('first-try-failed', 'The Spokes went back to the wheel stack after a failed rescue.')],
+          next: 'party-talk',
+        },
+      },
+    },
+  };
+}
+
 export default {
   id: ID,
   title: 'The dog that came back',
@@ -127,50 +167,15 @@ export default {
           plain: 'Bess is waiting at the gate with room for two passengers.',
           thought: "If I go too far, the buggies can turn back before the pen is open.",
           hidden: 'A party rescue. The dog waits well away from the pursuit.',
-          cue: 'open.dog.party', next: 'party'},
+          cue: 'open.dog.party', next: [{when: ready, to: 'party-with-rell'}, {to: 'party'}]},
         {id: 'put-off', words: "I'll leave Bess at the gate for now.",
           plain: 'Moss takes his hand off the starter.',
           thought: "They're still taking wheels off for the Rats. I could come back when I'm ready to help.",
           hidden: 'Moss waits for the driver to come back.', next: 'party-talk'},
       ],
     },
-    party: {
-      mission: {
-        id: ID + '/party-rescue', kind: 'party-rescue', by: 'car', minutes: 6, outing: true,
-        enemy: 'road-rats', cars: 2, holds,
-        rule: {
-          entrance: mouth, lookout: ['the-pocket', 'watch-car'], pen: ['the-pocket', 'wheel-gap'],
-          drain: ['the-pocket', 'wreck-gap'], chaseTo: ['the-pocket', 'spur'], home,
-          via: ['the-pocket', 'road-home'], riders: [['the-pocket', 'first-buggy'], ['the-pocket', 'second-buggy']],
-          returnRiders: [['the-pocket', 'first-buggy']], carries: true, opening: 'moss', people: 2,
-          guards: 1, chaseWithin: 140, safeGap: 25, chaseSeconds: 35, opensAfter: 25,
-          fallBackBefore: 60, escortSeconds: 85, moments: ['whistle'],
-        },
-        lines: [line('moss', "The pen is open. They're both in Bess, and I'm taking the road to Tin Town.", {radio: true, moment: 'whistle'})],
-        outcomes: {
-          'all-home': {
-            lines: [line('moss', "They're both here. The dog beat Bess to the gate by a good half a minute.")],
-            effects: [{type: 'feud', of: 'road-rats', by: 1}, mark('party-drove', 'You rode with the party that brought the Spokes home.')],
-            cue: 'open.dog.home', next: 'homecoming',
-          },
-          'bess-holed': {
-            lines: [line('moss', "They're both here. Bess took a knock on the road, but she got them to the gate.")],
-            effects: [{type: 'feud', of: 'road-rats', by: 1}, mark('party-drove', 'You rode with the party that brought the Spokes home.')],
-            cue: 'open.dog.home', next: 'homecoming',
-          },
-          'some-home': {
-            lines: [line('moss', "The family turned back for each other when your car stopped. The dog got clear, and we can try again when you're ready.")],
-            effects: [mark('first-try-failed', 'The Spokes went back to the wheel stack after a failed rescue.')],
-            next: 'party-talk',
-          },
-          'none-home': {
-            lines: [line('moss', "We had to turn back before the pen opened. The dog is clear of the wrecks, and we can try again when you're ready.")],
-            effects: [mark('first-try-failed', 'The Spokes went back to the wheel stack after a failed rescue.')],
-            next: 'party-talk',
-          },
-        },
-      },
-    },
+    party: rescueParty('moss'),
+    'party-with-rell': rescueParty('rell'),
     homecoming: {
       when: {reach: home, within: 18},
       lines: [
@@ -188,7 +193,7 @@ export default {
   ignored: {afterNights: 3, effects: [mark('left-cart', 'You drove past the burnt cart without stopping for the dog.')], next: 'missed'},
   later: [
     {id: 'gate-warning', by: 'moss', at: 'tin-town', when: marked('kept-the-dog'),
-      lines: [line('moss', "The dog started barking before I saw the riders. I had time to get everybody away from the gate.")]},
+      lines: [line('moss', "The dog started barking before I saw the riders. I had time to get everybody away from the gate.", {cue: 'open.dog.alert'})]},
     {id: 'left-with-family', by: 'moss', at: 'tin-town', when: marked('family-home'),
       lines: [line('moss', "The Spokes walked out at daylight, and Spoon went with them. I watched her try to carry two sacks and drop both.")]},
     {id: 'empty-road', by: 'dot', at: 'tin-town', when: marked('left-cart'),

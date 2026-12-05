@@ -223,6 +223,7 @@ stacks, Pocket, Tin Town gate, Bess and riders. The dog uses a safe path anywher
 | `open.dog.toll` | The toll clatters in Parrot's tin. |
 | `open.dog.party` | Boots hit the running board as the party leaves. |
 | `open.pen.chain` | The chain falls from the pen. |
+| `night.whistle` | Rell whistles when she opens the pen. |
 | `open.dog.home` | The gate bell sounds for the family. |
 | `open.dog.alert` | The dog barks from the gate ahead of the riders. |
 

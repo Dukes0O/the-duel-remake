@@ -59,7 +59,7 @@ const COUNTS = {
   // OPEN-WRITE-5 adds three second-shelf storylines.
   'salt-mile': {lines: 16, thoughts: 9, questions: 0, choices: 6},
   'the-hangar': {lines: 27, thoughts: 13, questions: 0, choices: 9},
-  'dog-came-back': {lines: 24, thoughts: 14, questions: 0, choices: 7},
+  'dog-came-back': {lines: 29, thoughts: 14, questions: 0, choices: 7},
 };
 
 // These rows moved out of writer notes. The original counts above still account for all other rows.
