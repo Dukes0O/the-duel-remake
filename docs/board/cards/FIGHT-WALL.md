@@ -2,6 +2,28 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Merged; last items for the same session (Claude, 5 December 2026, 07:52)
+
+Pull request 200 at `784297142` is merged. One rule now moves, strikes and fells the searchers of the open land's
+stands, `missionAsh` is gone, and Night 2 lends the Wash flamer when the player steps out of the car, which is
+accepted. On the laptop: the guards, 24 more suites and the build passed, with `open-runaway`,
+`look-night-2-fight`, `look-night-1-lamp` and `story-night-2` in a real browser. The card stays open for these, on
+the same branch from current `integration/wasteland`, in one hand-over:
+
+1. **`story-night-2` stopped once on a busy laptop** ("Runtime.evaluate timed out") and passed when run alone.
+   Its page function `advanceChase` steps up to 240 seconds of the chase inside one call. Cut it into calls of a
+   few seconds each, waited on between, so that the night check's three browsers at once cannot time it out.
+2. **The balance figures say too little.** The note gives 97 of 100 and then 93 of 100 on Easy, Medium and Hard
+   alike, from a scripted player who never misses, with no figure from before the change and no assertion. Say in
+   the note what differs between the three levels at a stand, or that nothing does and why, and pin the measured
+   share in a test with a range, as the town fight's balance does.
+3. `tools/fight-wall-balance.mjs` line 47 still handles a `missionAsh` request, which no longer exists. Remove it.
+4. **A searcher driven out by the hand flamer makes no sound.** Give the retreat the cue the brand's does, or say
+   in the note which cue plays.
+5. The change note uses long dashes after its bold labels. Use plain punctuation (a colon).
+
+Owed by Claude, on `FIGHT-HIT-PLAY`: Runaway's stand at the west gap played by hand on Medium.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rules and their node tests.
 **Session:** the one that built `FIGHT-NIGHT-2` and `FIGHT-NIGHT-2-REST`, which knows the fight rule and the arena's
 brand code (`docs/board/next-run.md`, "One session for each line of work"). No new session.
