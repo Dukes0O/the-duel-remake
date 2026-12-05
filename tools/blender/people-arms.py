@@ -690,6 +690,25 @@ if args.person == 'dune':
             raise ValueError("Dune's upper arms have too few interior edges to meet the released triangle budget")
         bmesh.ops.collapse(edit, edges=[min(candidates,key=lambda e:e.calc_length())], uvs=True)
         edit.normal_update()
+    # The plane cuts interpolate weights from each triangle separately. Fit
+    # the whole cuff at a shared depth so a wrist turn cannot split its folds.
+    deform = edit.verts.layers.deform.active
+    root_group = mesh.vertex_groups['root'].index
+    for vertex in edit.verts:
+        side = 'R' if vertex.co.x > 0 else 'L'
+        wrist_group = mesh.vertex_groups['wrist_'+side].index
+        influence = vertex[deform]
+        finger_bound = any(weight > .0001 and group not in (root_group, wrist_group)
+                           for group, weight in influence.items())
+        if wrist_group not in influence or finger_bound:
+            continue
+        wrist_at = Vector(joint['wrist_'+side])
+        length = (Vector(sleeve_from[side])-wrist_at).dot(depth)
+        station = (vertex.co-wrist_at).dot(depth) / length
+        if station > 0:
+            anchor = min(.52, .44*station)
+            influence[root_group] = anchor
+            influence[wrist_group] = 1-anchor
     edit.to_mesh(mesh.data)
     edit.free()
     mesh.data.update()

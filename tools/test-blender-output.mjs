@@ -56,6 +56,11 @@ function jpegDimensions(bytes, start, length) {
   assert.fail('JPEG has no frame-size marker');
 }
 
+const armPlans = ['rook', 'cinder', 'dune'].map(person => ({
+  script: 'tools/blender/people-arms.py', args: ['--person', person, '--trial'], recipeOnly: true,
+  glb: [`public/assets/models/wasteland/trial/arms-${person}.glb`],
+}));
+
 const generators = [
   {script:'tools/blender/open-figures.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/open-figures.glb']},
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
@@ -63,10 +68,7 @@ const generators = [
   {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb']},
   // The Night 1 cast has its own fitted bodies. Crew and first-person trials still live on the camera stand.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
-  ...['rook','cinder','dune'].map(person=>({
-    script:'tools/blender/people-arms.py', args:['--person',person,'--trial'], recipeOnly:true,
-    glb:[`public/assets/models/wasteland/trial/arms-${person}.glb`],
-  })),
+  armPlans[0],
   {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
   {script:'tools/blender/people-trial-b-crew.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-b.glb']},
   {script:'tools/blender/people-trial-c-head.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/cinder-c.glb']},
@@ -701,7 +703,8 @@ try {
     assert.ok(png.readUInt32BE(16) <= 512 && png.readUInt32BE(20) <= 512, 'at most 512');
     assert.equal(png[25], 6, 'RGBA, transparent where the snow is untouched');
   });
-  for (const generator of generators) {
+  // Count each script once in the inventory above and exercise all three arm CLI plans here.
+  for (const generator of [...generators, ...armPlans.slice(1)]) {
     let plans;
     check(`${generator.script} supports a Blender-free output plan`, () => {
       plans = fixtureRoots.map(fixtureRoot => pathPlan(generator, fixtureRoot));
