@@ -153,7 +153,7 @@ export function createSiteView({loadAsset}) {
             Object.assign(person, pose, {action: pose.action === 'push-cart' ? 'walk' : pose.action});
           }
           const away = new Set(flagPeople(world).map(person => person.id));
-          people.update({storyPeople: cast.filter(person => !away.has(person.id)), storySpeaker: state.speaker}, here, seconds, drawnShift);
+          people.update({solidGrid: worldJob.solidGrid, storyPeople: cast.filter(person => !away.has(person.id)), storySpeaker: state.speaker}, here, seconds, drawnShift);
         } else people.group.visible = false;
       }
     },

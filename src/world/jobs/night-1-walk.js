@@ -8,6 +8,10 @@ const SIDE_SPEED = 2.7;
 const ENEMIES = new Set(['clinker', 'tin-town-folk-5', 'tin-town-folk-6']);
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+function footHeight(grid,x,z,feetY) {
+  return Math.max(scablandsActorHeightAt(x,z,feetY), grid.floorAt?.(x,z,feetY) ?? -Infinity);
+}
+
 function clearStep(grid, from, to, person) {
   const length = gap(from, to);
   if (Math.abs(from.y - to.y) > length * FOOT_GRADE) return false;
@@ -35,7 +39,7 @@ function nearestSideStep(grid, player, direction, person, radius, cross) {
   }
   candidates.sort((a, b) => a.distance - b.distance);
   for (const {x, z} of candidates) {
-    const at = {x, z, y: scablandsActorHeightAt(x, z, person.y)};
+    const at = {x, z, y: footHeight(grid,x,z,person.y)};
     if (gap(at, player) >= clearance && clearStep(grid, person, at, person)) return at;
   }
   return null;
@@ -70,7 +74,7 @@ export function stepNight1WalkPeople(grid, player, direction, radius, dt, cast) 
     const distance = Math.min(length, SIDE_SPEED * dt);
     const x = at.x + (goal.x - at.x) * distance / length;
     const z = at.z + (goal.z - at.z) * distance / length;
-    const next = {x, z, y: scablandsActorHeightAt(x, z, at.y)};
+    const next = {x, z, y: footHeight(grid.walking,x,z,at.y)};
     if (!clearStep(grid.walking, at, next, home)) continue;
     grid.setWalkPose(home, next, goal, (pose?.distance ?? 0) + distance);
   }

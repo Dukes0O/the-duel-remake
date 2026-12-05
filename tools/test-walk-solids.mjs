@@ -380,3 +380,6 @@ const {RATCHET_WALK} = await import('../src/world/ratchet-walk-outlines.js');
 assert.deepEqual(packedRatchet(), RATCHET_WALK, 'Ratchet fittings and each walkable floor match the current drawing');
 await checkLowHeadroom();
 checkHomeFenceRing();
+
+await import('./site-outpost-checks.mjs');
+await import('./sites-walk-checks.mjs');

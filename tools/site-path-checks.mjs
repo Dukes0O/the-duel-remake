@@ -59,13 +59,12 @@ import {stepRoam} from '../src/world/open/roam-step.js';
 export function checkOutpostApproaches(grid,post) {
   const gap=Math.hypot(post.x-post.faces.x,post.z-post.faces.z);
   const x=post.x+(post.faces.x-post.x)*post.reach/gap,z=post.z+(post.faces.z-post.z)*post.reach/gap;
-  const queue=walksFrom(grid,{x,z,y:surface(x,z)},post,post.reach+3);
+  const floor = (x,z) => Math.max(surface(x,z), grid.floorAt?.(x,z,post.base+2) ?? -Infinity);
+  const queue=walksFrom(grid,{x,z,y:floor(x,z)},post,post.reach+3,floor);
   for(const person of post.people){
-    // Residents on elevated decks use the deck. The person's ground-side approaches and
-    // the stops of moving residents can all be reached from the road through the fence.
-    if(person.lift>.6) continue;
+
     for(const p of [person.home,person.aside,...person.wander??[]].filter(Boolean))
-      assert.ok(queue.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<=1 && clearWalk(grid,q,p)),post.id+' route to '+person.who);
+      assert.ok(queue.some(q=>Math.abs(q.y-p.y)<.36 && Math.hypot(q.x-p.x,q.z-p.z)<=1 && canTalkFrom(q,p,1.1,grid)),post.id+' route to '+person.who);
   }
 }
 

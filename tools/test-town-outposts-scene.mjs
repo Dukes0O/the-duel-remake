@@ -22,7 +22,8 @@ import {createJobSolidGrid, pushOutOfSolids, SCABLANDS_SOLIDS, WHEEL_HEIGHT} fro
 import {OUTPOSTS_WORLD, OUTPOST_MODEL, OUTPOST_FENCE} from '../src/town/content/outposts-world.js';
 import {TOWN_NEIGHBOURS} from '../src/town/content/neighbours.js';
 import {townOutpostWorld, placeOutpost} from '../src/town/town-outpost-world.js';
-import {thingLocal, thingPoint, footprintSamples, TOWN_THING_SINK} from '../src/town/town-world-things.js';
+import {installOutpostWalking} from '../src/world/sites-walking.js';
+import {thingPoint, footprintSamples, TOWN_THING_SINK} from '../src/town/town-world-things.js';
 import {createTown} from '../src/town/town-state.js';
 import {setTownOutpostProtection} from '../src/town/town-outposts.js';
 import {stepTown} from '../src/town/index.js';
@@ -97,6 +98,8 @@ test('nothing an outpost places stands on a road, a job route, an existing place
 
 test('each outpost takes its height from the real ground: its pad edges in the ground, nothing floating, nothing buried to its roof', () => {
   const world = townOutpostWorld(protectedTown);
+  const grid = createJobSolidGrid();
+  installOutpostWalking(grid,world);
   for (const outpost of world.outposts) {
     const row = OUTPOSTS_WORLD.find(item => item.id === outpost.id);
     const ground = footprintSamples(row.bounds).map(([lx, lz]) => { const p = thingPoint(outpost, lx, lz); return scablandsSurfaceHeightAt(p.x, p.z); });
@@ -115,8 +118,9 @@ test('each outpost takes its height from the real ground: its pad edges in the g
     }
     for (const person of outpost.people) {
       if (person.lift) {
-        const local = thingLocal(outpost, person.home.x, person.home.z), [west, north, east, south] = row.bounds;
-        assert.ok(local.x > west && local.x < east && local.z > north && local.z < south, `${person.who} stands on ${outpost.name}'s own floor`);
+        const floor = grid.walking.floorAt(person.home.x,person.home.z,person.home.y);
+        assert.ok(floor !== null && Math.abs(floor-person.home.y)<.002,
+          `${person.who} stands on ${outpost.name}'s measured floor`);
         assert.ok(Math.abs(person.home.y - outpost.base - person.lift) < 1e-9);
         assert.ok(!person.aside && !person.wander, `${person.who} stays on the floor (the picture moves only people on the ground)`);
       } else {

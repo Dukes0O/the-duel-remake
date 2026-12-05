@@ -56,6 +56,10 @@ function blockedByScenery(course, car, from, to, fromS, toS, walkingOut = false)
       const after = sweepObstacle(to,to,obstacle,0,body);
       // Only reduce overlap with the material already around the fighter.
       // Contacts with newly reached obstacles still block on their near face.
+      if (!before) {
+        if (!earliest || hit.t < earliest.t) earliest = hit;
+        continue;
+      }
       const away = (to.x-from.x)*before.nx + (to.z-from.z)*before.nz >= 0;
       const centreInside = !away && sweepObstacle(from,from,obstacle,0,{halfWidth:0,halfLength:0,height:body.height})?.inside;
       if ((away || centreInside) && (!after || after.penetration < before.penetration-1e-8)) continue;
@@ -183,15 +187,23 @@ function attemptMovement(course, car, fighter, dx, dz, feetY, airborne, platform
   if (deckY !== null) ground.y = deckY;
   const platformY = deckY === null ? homeFloorAt(platforms, x, z, Math.max(fighter.y, feetY)) : null;
   if (platformY !== null) ground.y = Math.max(ground.y, platformY);
+  const floorAt = car.arena?.worldJob?.solidGrid?.walking?.floorAt;
+  const siteFloor = floorAt?.(x,z,feetY);
+  const previousSiteFloor = floorAt?.(fighter.x,fighter.z,fighter.y);
+  if (siteFloor != null) ground.y = Math.max(siteFloor,ground.y);
+  // A kerb or the join of two deck planks is a step. Ordinary terrain
+  // keeps its grade limit. Stepping off the raised structure is a drop.
+  const onStep = (siteFloor != null || previousSiteFloor != null) && Math.abs(ground.y-fighter.groundY) <= .26;
   const offDeck = !!fighter.deckPlate && deckY === null ||
-    homeFloorAt(platforms, fighter.x, fighter.z, fighter.y) !== null && platformY === null;
+    homeFloorAt(platforms, fighter.x, fighter.z, fighter.y) !== null && platformY === null ||
+    previousSiteFloor != null && siteFloor == null && ground.y < previousSiteFloor;
   const candidate = {...ground, s: nearest.s, lateral: nearest.lateral};
   if (!allowedGround(course, candidate, car)) {
     fighter.boundaryStops++;
     return {moved: false};
   }
   const distance = Math.hypot(dx, dz);
-  if (!offDeck && ((!airborne && Math.abs(ground.y - fighter.groundY) / distance > MAX_GRADE) ||
+  if (!offDeck && ((!airborne && !onStep && Math.abs(ground.y - fighter.groundY) / distance > MAX_GRADE) ||
       (airborne && ground.y > feetY + 1e-8))) {
     fighter.slopeStops++;
     return {moved: false};

@@ -1,5 +1,5 @@
 import {writeFileSync} from 'node:fs';
-import {Box3, Mesh} from 'three';
+import {Box3, Mesh, Vector3} from 'three';
 import {loadGeometry, loadShipsArt, walkingOutline} from './world-outlines.mjs';
 import {compactWalkRows} from './tin-town-outlines.mjs';
 import {createTownModelKit} from '../src/town/view/town-world-models.js';
@@ -8,14 +8,14 @@ import {createIronLineScene} from '../src/world/iron-line-scene.js';
 import {IRON_BRIDGE, IRON_DAM, ironBridgeDeckAt} from '../src/world/iron-line-layout.js';
 import {getScablandsIronLine, getScablandsDeckTown, setScablandsIronLine, setScablandsDeckTown,
   scablandsSurfaceHeightAt as surface} from '../src/world/scablands-ground.js';
-import {shipsFloorsAt} from '../src/world/ships-layout.js';
+import {shipsFloorsAt, SHIPS_LADDERS} from '../src/world/ships-layout.js';
 import {CAMP_SITES} from '../src/world/open/content/sites.js';
 import {siteLook} from '../src/world/open/site-view.js';
 import {LAND} from '../src/world/scablands-names.js';
 
 // Keep each drawing's placement, including rotation, and store millimetres relative to its owner.
 // Flat supports are sampled by the ground/deck solver. Thin walls keep their actual face bounds.
-function measure(root, origin, floor, fitJamb) {
+function measure(root, origin, floor, fitJamb, jambDivisions) {
   root.updateWorldMatrix(true,true);
   const packed = [], heights = new Map();
   function levels(x,z) {
@@ -25,7 +25,7 @@ function measure(root, origin, floor, fitJamb) {
   }
   root.traverseVisible(node => {
     if (!node.isMesh || node.userData.walkThrough) return;
-    const part = new Mesh(node.geometry);
+    const part = new Mesh(node.geometry, node.material);
     part.matrixAutoUpdate = false;
     part.matrix.copy(node.matrixWorld);
     part.matrix.elements[12] -= origin.x;
@@ -33,7 +33,7 @@ function measure(root, origin, floor, fitJamb) {
     part.matrix.elements[14] -= origin.z;
     const bounds = new Box3().setFromObject(part,true);
     const lo = bounds.min.toArray(), hi = bounds.max.toArray();
-    for (const [,x0,y0,z0,x1,y1,z1] of compactWalkRows(walkingOutline(part,levels,{fitJamb}).rows)) {
+    for (const [,x0,y0,z0,x1,y1,z1] of compactWalkRows(walkingOutline(part,levels,{fitJamb,jambDivisions,fillInterior:!node.userData.walkShell}).rows)) {
       const a = [x0,y0,z0].map((v,i)=>Math.floor(1000*Math.max(v/4,lo[i])));
       const b = [x1,y1,z1].map((v,i)=>Math.ceil(1000*Math.min(v/4,hi[i])));
       if (a.every((v,i)=>v<=b[i])) packed.push(...a,...b);
@@ -69,11 +69,37 @@ async function camps(rows) {
     }
   }
 }
+// Keep upward-facing support triangles at model precision. Including the actual triangle
+// vertices preserves the gangway grade and the irregular edges of the photo-shaped deck.
+function supportFaces(mesh) {
+  const packed = [], geom = mesh.geometry;
+  const pos = geom.attributes.position, indices = geom.index;
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  const ab = new Vector3(), ac = new Vector3();
+  const vertex = (v, n) => v.fromBufferAttribute(pos, indices ? indices.getX(n) : n).applyMatrix4(mesh.matrixWorld);
+  for (let i = 0; i < (indices?.count ?? pos.count); i += 3) {
+    vertex(a,i); vertex(b,i+1); vertex(c,i+2);
+    if (ab.subVectors(b,a).cross(ac.subVectors(c,a)).normalize().y < .8) continue;
+    for (const v of [a,b,c]) packed.push(...v.toArray().map(n => Math.round(n*1000)));
+  }
+  return packed;
+}
 async function outposts(rows) {
   const kit = createTownModelKit(loadGeometry);
   try {
     for (const row of OUTPOSTS_WORLD) {
       const root = await kit.part(OUTPOST_MODEL,row.node,{lift:row.lift});
+      root.updateWorldMatrix(true,true);
+      const floors = [];
+      root.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const support = mesh.name === 'rail-haltplatform' || mesh.name.startsWith('deck-town-road-') ||
+          mesh.name.startsWith('deck-townwalkway-') || mesh.material?.name === 'Photo / deck-town-deck-top';
+        if (!support) return;
+        floors.push(...supportFaces(mesh));
+        mesh.userData.walkThrough = true;
+      });
+      if (floors.length) rows['support/'+row.id] = floors;
       const levels = [...new Set([0,...row.people.map(p=>p.lift??0)])];
       rows['outpost/'+row.id] = measure(root,zero,()=>levels);
     }
@@ -85,7 +111,14 @@ async function ships(rows) {
   for (const root of art.group.children) {
     if (root.userData.noSolid || root.userData.plate) continue; // F ladders, beam of light and supporting deck faces.
     const at = root.position;
-    rows[root.name] = measure(root,at,(x,z)=>[surface(at.x+x,at.z+z),...shipsFloorsAt(at.x+x,at.z+z)].map(h=>h-at.y));
+    // Refine only the deck fittings beside these two existing ladder ends.
+    // Their drawn clearance is smaller than one coarse walking cell.
+    const landing = root.name === 'ship-marigold' ? SHIPS_LADDERS.find(l => l.id === 'whites-marigold-side').top :
+      root.name === 'ship-patience' ? SHIPS_LADDERS.find(l => l.id === 'whites-patience-mast').foot : null;
+    const fitLanding = landing && (mesh => /galvanised-tin|rusted-steel/.test(mesh.material.name) &&
+      ((x,z) => Math.abs(at.x+x-landing.x) < 1 && Math.abs(at.z+z-landing.z) < 1));
+    rows[root.name] = measure(root,at,(x,z)=>[surface(at.x+x,at.z+z),...shipsFloorsAt(at.x+x,at.z+z)].map(h=>h-at.y),
+      fitLanding || undefined, root.name === 'ship-patience' ? 32 : 8);
   }
 }
 async function dam(rows) {
@@ -115,10 +148,10 @@ export async function cutSites(family) {
     return rows;
   } finally {setScablandsIronLine(iron);setScablandsDeckTown(deck);}
 }
-export async function writeSites() {
-  for (const family of ['camps','outposts','ships','iron']) {
+export async function writeSites(families = ['camps','outposts','ships','iron']) {
+  for (const family of families) {
     const rows = await cutSites(family);
-    const lines = ['// Generated by node tools/world-outlines.mjs sites --write. Local bounds in millimetres.','export default {'];
+    const lines = ['// Generated by node tools/world-outlines.mjs sites --write. Bounds and support triangles in local millimetres.','export default {'];
     for (const [key,packed] of Object.entries(rows)) {
       if (!packed.length) throw Error('No walking geometry for '+key);
       lines.push('  '+JSON.stringify(key)+': [');
@@ -126,6 +159,7 @@ export async function writeSites() {
       lines.push('  ],');
     }
     writeFileSync(new URL('../src/world/'+family+'-site-walk.js',import.meta.url),lines.concat('};','').join('\n'));
-    console.log(family, Object.keys(rows).length, Object.values(rows).reduce((n,p)=>n+p.length/6,0),'boxes');
+    const count = Object.entries(rows).reduce((n,[key,data])=>n + data.length/(key.startsWith('support/') ? 9 : 6),0);
+    console.log(family, Object.keys(rows).length, 'groups,',count,'boxes and support triangles');
   }
 }

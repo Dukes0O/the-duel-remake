@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {createStoryPeopleView} from '../../world/story-people-view.js';
-import {advanceStoryPeople, createStoryPeople, setStoryPersonAction} from '../../world/jobs/story-people.js';
+import {advanceStoryPeople, createStoryPeople} from '../../world/jobs/story-people.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {WILDLIFE_MODELS, WILDLIFE_MODEL_DIR} from '../../wildlife-models.js';
 import {makeRng} from '../../rng.js';
@@ -16,48 +16,14 @@ import {OUTPOST_ANIMAL_SPECIES, OUTPOST_DRAW_RANGE, OUTPOST_FENCE, OUTPOST_MODEL
 import {thingBase, thingSeed} from '../town-world-things.js';
 import {createTownModelKit} from './town-world-models.js';
 
-// A person steps aside when a car is this close to them (metres), and goes back once it is this far away.
-export const OUTPOST_STEP_ASIDE = Object.freeze({near: 9, clear: 22});
+import {personBrain, thinkPerson} from '../outpost-people.js';
+export {OUTPOST_STEP_ASIDE} from '../outpost-people.js';
 // Animals are drawn and moved only this near the car.
 const ANIMAL_RANGE = 120;
 
 // The species an animal is drawn as: the first of its kind's species that has a model (src/wildlife-models.js), or null.
 export function outpostAnimalSpecies(kind, models = WILDLIFE_MODELS) {
   return (OUTPOST_ANIMAL_SPECIES[kind] ?? []).find(species => Object.hasOwn(models, species)) ?? null;
-}
-
-// What each person is doing, in the picture only. `person` is a story-cast record; `plan` is the outpost's placed person.
-function personBrain(plan, person) {
-  return {plan, person, home: plan.home, aside: plan.aside, wander: plan.wander, next: 1, wait: 0, away: false};
-}
-
-function thinkPerson(brain, viewer, dt) {
-  const {person, plan} = brain, at = person.position;
-  const near = viewer ? Math.hypot(viewer.x - at.x, viewer.z - at.z) : Infinity;
-  const homeNear = viewer ? Math.hypot(viewer.x - brain.home.x, viewer.z - brain.home.z) : Infinity;
-  // A car close by: walk to the aside spot, whatever else was going on.
-  if (brain.aside && !brain.away && near < OUTPOST_STEP_ASIDE.near) {
-    brain.away = true;
-    setStoryPersonAction(person, 'walk', [brain.aside]);
-    return;
-  }
-  if (brain.away) {
-    if (person.action === 'stand' && homeNear > OUTPOST_STEP_ASIDE.clear) {
-      brain.away = false;
-      setStoryPersonAction(person, 'walk', [brain.wander ? brain.wander[brain.next % brain.wander.length] : brain.home]);
-    }
-    return;
-  }
-  if (person.action !== 'stand') return;
-  if (brain.wander) {
-    brain.wait -= dt;
-    if (brain.wait > 0) return;
-    brain.wait = 2 + (brain.next % 3) * 1.5;
-    setStoryPersonAction(person, 'walk', [brain.wander[brain.next % brain.wander.length]]);
-    brain.next++;
-  } else if (Math.hypot(at.x - brain.home.x, at.z - brain.home.z) < .05 && Math.abs(person.yaw - plan.yaw) > 1e-3) {
-    person.yaw = plan.yaw;
-  }
 }
 
 // One animal in the picture: it goes between its spots at its pace, waits, and goes on.
@@ -173,7 +139,7 @@ export function createTownOutpostsScene({outposts = [], loadAsset, drawnHeightAt
   group.userData.sites = sites;
 
   // `viewer` is where the car is; `seconds` the presentation clock; `drawnShift` the Scablands scene's feet-on-the-drawn-ground shift.
-  function update(viewer, seconds, drawnShift) {
+  function update(viewer, seconds, drawnShift, job) {
     if (disposed) return;
     const dt = time === null ? 1 / 60 : Math.max(0, Math.min(.2, seconds - time));
     time = seconds;
@@ -182,8 +148,17 @@ export function createTownOutpostsScene({outposts = [], loadAsset, drawnHeightAt
       const shown = far < OUTPOST_DRAW_RANGE;
       site.site.visible = site.fence.visible = shown;
       if (!shown) { site.people.group.visible = false; if (site.animalGroup) site.animalGroup.visible = false; continue; }
-      for (const brain of site.brains) thinkPerson(brain, viewer, dt);
-      advanceStoryPeople(site.cast, dt, (x, z) => heightAt(x, z));
+      const actors = job?.siteCast?.get(site.outpost.id);
+      if (actors) {
+        for (const [i,actor] of actors.entries()) {
+          const pose = job.solidGrid.walkPose(actor.id);
+          Object.assign(site.cast[i], {position:pose?.position ?? actor.position, yaw:actor.yaw,
+            action:pose ? 'walk' : actor.action, distance:pose?.distance ?? actor.distance});
+        }
+      } else {
+        for (const brain of site.brains) thinkPerson(brain, viewer, dt);
+        advanceStoryPeople(site.cast, dt, (x, z) => heightAt(x, z));
+      }
       site.people.update(site.worldJob, viewer ?? site.outpost, seconds, drawnShift);
       const animalsShown = far < ANIMAL_RANGE;
       if (site.animalGroup) site.animalGroup.visible = animalsShown;

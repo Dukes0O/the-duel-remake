@@ -23,6 +23,33 @@ function placed(family, key, at, {heading = 0, scaleX = 1, owner = key} = {}) {
   return cells;
 }
 
+// Use a horizontal index to sample the small set of triangles under the feet.
+function supportTriangles(post) {
+  const packed = siteWalkData.outposts['support/'+post.id] ?? [];
+  const c = Math.cos(post.heading), s = Math.sin(post.heading), triangles = [];
+  for (let i = 0; i < packed.length; i += 9) {
+    const points = [];
+    for (let j = i; j < i+9; j += 3) {
+      const x = packed[j]/1000, z = packed[j+2]/1000;
+      points.push({x:post.x+c*x+s*z, z:post.z-s*x+c*z, y:post.base+packed[j+1]/1000});
+    }
+    const [a,b,d] = points;
+    const west = Math.min(a.x,b.x,d.x), north = Math.min(a.z,b.z,d.z);
+    const east = Math.max(a.x,b.x,d.x), south = Math.max(a.z,b.z,d.z);
+    triangles.push({heading:0,x:(west+east)/2,z:(north+south)/2,halfX:(east-west)/2,halfZ:(south-north)/2,a,b,d});
+  }
+  return triangles;
+}
+
+function triangleHeight({a,b,d}, x,z) {
+  const det = (b.x-a.x)*(d.z-a.z)-(d.x-a.x)*(b.z-a.z);
+  if (Math.abs(det)<1e-8) return null;
+  const u = ((x-a.x)*(d.z-a.z)-(d.x-a.x)*(z-a.z))/det;
+  const v = ((b.x-a.x)*(z-a.z)-(x-a.x)*(b.z-a.z))/det;
+  if (u < -1e-6 || v < -1e-6 || u+v > 1+1e-6) return null;
+  return a.y+u*(b.y-a.y)+v*(d.y-a.y);
+}
+
 export function installOutpostWalking(grid,layout) {
   const cells = [];
   for (const post of layout.outposts) {
@@ -30,7 +57,17 @@ export function installOutpostWalking(grid,layout) {
     for (const piece of post.fence) cells.push(...placed('outposts','outpost/fence',{...piece,y:piece.base},
       {heading:piece.heading,scaleX:piece.length/OUTPOST_FENCE.length,owner:'outpost/'+piece.id}));
   }
-  grid.setOpenWalking('town-outposts',createSolidGrid(cells,null,3));
+  const walls = createSolidGrid(cells,null,3);
+  const floors = createSolidGrid(layout.outposts.flatMap(supportTriangles),null,3);
+  walls.floorAt = (x,z,feetY) => {
+    let floor = null;
+    for (const triangle of floors.near(x,z,x,z,0)) {
+      const y = triangleHeight(triangle,x,z);
+      if (y !== null && y <= feetY + .26) floor = Math.max(floor ?? -Infinity,y);
+    }
+    return floor;
+  };
+  grid.setOpenWalking('town-outposts',walls);
 }
 
 export function installDamWalking(grid,{gateBroken}) {

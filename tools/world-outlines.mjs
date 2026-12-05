@@ -222,7 +222,7 @@ const ankle = .2, head = 2;
 const cellIndex = metres => Math.floor(metres / WALK_CELL);
 
 
-function cutWalkingMesh(mesh, groundAt, occupied, divisions, include, band) {
+function cutWalkingMesh(mesh, groundAt, occupied, divisions, include, band, fillInterior) {
   const horizontal = WALK_CELL / divisions;
   const columnIndex = metres => Math.floor(metres / horizontal);
   const centre = index => (index + .5) * horizontal;
@@ -262,7 +262,7 @@ function cutWalkingMesh(mesh, groundAt, occupied, divisions, include, band) {
         if (!points.length) continue;
         const col = column(x, z);
         occupy(x, z, Math.min(...points.map(p => p[1])), Math.max(...points.map(p => p[1])), col.floor);
-        if (Math.abs(det) < 1e-12) continue;
+        if (!fillInterior || Math.abs(det) < 1e-12) continue;
         const dx = centre(x) - a[0], dz = centre(z) - a[2];
         const u = (dx * vz - dz * vx) / det, t = (ux * dz - uz * dx) / det;
         if (u >= 0 && t >= 0 && u + t <= 1)
@@ -286,7 +286,7 @@ function cutWalkingMesh(mesh, groundAt, occupied, divisions, include, band) {
   }
 }
 
-export function walkingOutline(group, groundAt, {visibleOnly = false, fitJamb = () => false, band = [ankle, head]} = {}) {
+export function walkingOutline(group, groundAt, {visibleOnly = false, fitJamb = () => false, band = [ankle, head], fillInterior = true, jambDivisions = 8} = {}) {
   const states = new Map(), jambs = new Map(), resolution = new Map(), exceptions = [];
   group.updateMatrixWorld(true);
   function visit(node, state) {
@@ -300,11 +300,11 @@ export function walkingOutline(group, groundAt, {visibleOnly = false, fitJamb = 
       } else if (node.isMesh) {
         // An eighth of a walking cell leaves at most 6.25 cm error across two jambs.
         const fitted = fitJamb(node, state);
-        const divisions = typeof fitted === 'number' ? fitted : 8;
+        const divisions = typeof fitted === 'number' ? fitted : jambDivisions;
         if (fitted) resolution.set(state, divisions);
         function cut(map, divisions, include) {
           if (!map.has(state)) map.set(state, new Set());
-          cutWalkingMesh(node, groundAt, map.get(state), divisions, include, band);
+          cutWalkingMesh(node, groundAt, map.get(state), divisions, include, band, fillInterior);
         }
         if (typeof fitted === 'function') {
           cut(jambs, divisions, fitted);

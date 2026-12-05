@@ -97,7 +97,7 @@ for (const family of ['camps','outposts','ships','iron']) test(family+' matches 
   const {siteWalkData}=await import('../src/world/sites-walk-data.js');
   const actual=await cutSites(family);
   for(const [key,packed] of Object.entries(actual)){
-    assert.ok(packed.length>0 && packed.length%6===0,key+' has complete boxes');
+    assert.ok(packed.length>0 && packed.length%(key.startsWith('support/')?9:6)===0,key+' has complete boxes');
     assert.deepEqual(siteWalkData[family][key],packed,key+' walking bounds changed since the drawing');
   }
   assert.deepEqual(Object.keys(siteWalkData[family]),Object.keys(actual));
@@ -138,4 +138,27 @@ test('the dam gate opens a real foot passage in both directions', async()=>{
       assert.equal(passes,gateBroken,'walking route follows the state of the gate');
     }
   } finally {setScablandsIronLine(false);}
+});
+
+for (const kind of ['camp','outpost']) test(kind+' people occupy their drawn positions and yield to a walker',async()=>{
+  const {stepSitePeople}=await import('../src/world/site-people.js');
+  const {stepNight1WalkPeople}=await import('../src/world/jobs/night-1-walk.js');
+  const {createJobSolidGrid}=await import('../src/world/scablands-solids.js');
+  const {sampleWorld}=await import('../src/world/open/samples.js');
+  const {siteSpot}=await import('../src/world/open/site-rule.js');
+  const posts=townOutpostWorld(), world=sampleWorld('first-night');
+  const job={solidGrid:createJobSolidGrid(),definition:{layout:{outposts:posts}},
+    open:{world,parts:{sites:{marketSites:true,routineTime:0,partOfDay:'day'}}}};
+  const post=posts.outposts.find(p=>p.id==='dot-diner');
+  const anchor=kind==='outpost'?post.people[0].home:siteSpot('radio-hill',world.open.landSeed,'door');
+  const id=kind==='outpost'?post.people[0].id:'hetty';
+  stepSitePeople(job,anchor,true,1/60,{outposts:kind==='outpost',camps:kind==='camp'});
+  const walker=job.solidGrid.walkPeople.find(person=>person.id===id);
+  assert.ok(walker,id+' has a body');
+  const rows=()=>job.solidGrid.walking.near(walker.x,walker.z,walker.x,walker.z,1);
+  assert.ok(rows().some(body=>body.id===id));
+  assert.ok(!job.solidGrid.near(walker.x,walker.z,walker.x,walker.z,1).some(body=>body.id===id));
+  const point={x:walker.x,z:walker.z-.85,y:walker.y};
+  stepNight1WalkPeople(job.solidGrid,point,{x:0,z:1},.34,1/120);
+  assert.ok(job.solidGrid.walkPose(id),id+' stepped out of the way');
 });

@@ -86,7 +86,11 @@ export const OPEN_DECK_PLATES = Object.freeze(DECK_PLATES.map(row => Object.free
   id: whitesId(row.id), structure: whitesId(row.structure), outline: row.outline.map(whitesPoint)})));
 export const OPEN_DECK_LADDERS = Object.freeze(DECK_LADDERS.map(row => Object.freeze({...row,
   id: whitesId(row.id), structure: whitesId(row.structure), from: row.from === 'ground' ? 'ground' : whitesId(row.from),
-  to: whitesId(row.to), foot: whitesPoint(row.foot), top: whitesPoint(row.top)})));
+  to: whitesId(row.to),
+  // The fitted lighthouse's stone entrance projects 12.4 m from the centre.
+  foot: whitesPoint(row.id === 'stairs-1' ? point(LIGHTHOUSE.x, LIGHTHOUSE.z + 12.95) : row.foot),
+  ...(row.id === 'stairs-1' ? {flightFoot: {...whitesPoint(row.foot), y: -.025}} : {}),
+  top: whitesPoint(row.top)})));
 const plateById = new Map([...DECK_PLATES, ...OPEN_DECK_PLATES].map(item => [item.id, item]));
 export const deckPlate = id => plateById.get(id) ?? null;
 

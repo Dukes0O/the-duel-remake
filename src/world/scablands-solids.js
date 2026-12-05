@@ -221,6 +221,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
+  let sitePeople = new Map();
   let walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
@@ -274,6 +275,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (!walking) found.push(solid);
         else if (presentOnFoot(solid.id)) found.push(walkPoses.get(solid.id)?.solid ?? solid);
       }
+      if (walking) for (const home of sitePeople.values()) found.push(walkPoses.get(home.id)?.solid ?? home);
       if (walking) for (const solid of this.townPeople) found.push(walkPoses.get(solid.id)?.solid ?? solid);
       if (!measured) for (const solid of this.brandLamps) found.push(solid);
       if (includeCars) for (const solid of this.cars) found.push(solid);
@@ -283,7 +285,22 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (!found.some(solid => solid.id === wall.id)) found.push(wall);
       return found;
     },
-    get walkPeople() { return [...this.storyPeople.filter(solid => presentOnFoot(solid.id)), ...this.townPeople]; },
+    get walkPeople() { return [...this.storyPeople.filter(solid => presentOnFoot(solid.id)), ...this.townPeople, ...sitePeople.values()]; },
+    setSitePeople(actors) {
+      const next = new Map();
+      for (const {id,position,radius,height} of actors) {
+        const home = sitePeople.get(id);
+        if (home && home.x === position.x && home.y === position.y && home.z === position.z) next.set(id,home);
+        else {
+          walkPoses.delete(id);
+          next.set(id,make({id,kind:"person",shape:"ellipse",x:position.x,z:position.z,base:position.y,
+            halfX:radius,halfZ:radius,height,verticalClearance:true}));
+        }
+      }
+      for (const id of sitePeople.keys()) if (!next.has(id)) walkPoses.delete(id);
+      sitePeople = next;
+      if (next.size) this.enableWalking();
+    },
     walkPose(id) { return walkPoses.get(id); },
     setWalkPose(home, position, goal, distance) {
       if (position === home) { walkPoses.delete(home.id); return; }
@@ -291,7 +308,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       walkPoses.set(home.id, {home, solid, position, goal, distance});
     },
     inWalkingTown(point) {
-      return !!openWalking.get('ratchet')?.grid.contains?.(point) ||
+      return sitePeople.size > 0 || !!openWalking.get('ratchet')?.grid.contains?.(point) ||
         !!townJob && townGrid.near(point.x, point.z, point.x, point.z, 14).length > 0;
     },
     setWalkingTown(job, measuredGrid, visible) {
@@ -301,7 +318,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
-      this.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
+      this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt: (x,z,y) => openWalking.get('town-outposts')?.grid.floorAt(x,z,y) ?? null, near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
       this.movers.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
     },
     setWalkingProps(grid) { walkProps = grid; },
