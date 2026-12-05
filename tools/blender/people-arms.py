@@ -786,6 +786,21 @@ if args.person == 'jax':
         vertex.co -= radial*(.052*min(1.,depth/.05))
         outward = .50 if side == 'R' else -.50
         vertex.co += Vector(gear['bv']((outward*depth,.20*depth,0)))
+    # The cut edge of his left guard shares its bend with the forearm. A
+    # single depth curve keeps the two sides of each narrow leather fold together.
+    wrist_at = Vector(joint['wrist_L'])
+    forearm_length = (Vector(sleeve_from['L'])-wrist_at).dot(depth_axis)
+    root_group, wrist_group = mesh.vertex_groups['root'], mesh.vertex_groups['wrist_L']
+    for vertex in mesh.data.vertices:
+        if vertex.co.x >= 0:
+            continue
+        groups = {g.group for g in vertex.groups if g.weight > .0001}
+        if wrist_group.index not in groups or groups - {wrist_group.index, root_group.index}:
+            continue
+        station = (vertex.co-wrist_at).dot(depth_axis)/forearm_length
+        anchor = min(.52,max(0.,.44*station))
+        root_group.add([vertex.index], anchor, 'REPLACE')
+        wrist_group.add([vertex.index], 1-anchor, 'REPLACE')
     mesh.data.update()
     # These are the actual bind-space limb landmarks. An uneven metal rim can
     # shift the mean of two surface-vertex rings away from this forearm axis.
