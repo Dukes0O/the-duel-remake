@@ -204,6 +204,27 @@ test('a hostile CPU crew takes the bop through its own hit, knockdown and recove
   assert.equal(events.filter(e=>e.fighterKnockdown).length,1);
 });
 
+test('a bop interrupts a hostile CPU ambush lock and an active flame', () => {
+  const duel=race({belt:true}), {state}=duel;
+  leaveCar(duel);
+  const player=state.fighter, owner=state.opponents[0];
+  const fighter={...player,id:'test-ambush-bop',z:player.z+3,health:100,flaming:true};
+  owner.cpuCrew={fighter,phase:'ambush',lockSeconds:1,lockTargetId:'player',flamerSeconds:.8};
+  Object.assign(player,{yaw:0,pitch:0});
+  const cues=[];
+  duel.onChange((_,e)=>{if(e.crewGearCue)cues.push(e.crewGearCue);});
+  duel.footBeltAction('previous');
+  const advance=n=>{for(let i=0;i<n;i++){state.stageTimeSec+=STEP;stepFootWeapons(duel,STEP);}};
+  advance(66);
+  duel.setFighterInput({fire:true});advance(40);
+  assert.equal(fighter.health,86);
+  assert(fighter.bopStaggerUntil>state.stageTimeSec);
+  assert.equal(owner.cpuCrew.lockSeconds,0);
+  assert.equal(owner.cpuCrew.lockTargetId,null);
+  assert.equal(fighter.flaming,false);
+  assert.deepEqual(cues,['crew.flamer.stop']);
+});
+
 test('camp raiders use native hits, and a one-point road crewman survives two bops', () => {
   const {duel,state,world,front,back}=lampFight(), f=state.fighter;
   for (const actor of [front,back]) Object.assign(actor,{x:f.x-60,z:f.z-30});
