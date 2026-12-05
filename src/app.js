@@ -134,6 +134,8 @@ import {createBowlController} from './bowl/bowl-controller.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
+import {hostile} from './combat-teams.js';
+import {FightStop, carFightEnabled, fightImpact} from './fight-stop.js';
 import {collectMuddyHollowHubcap, discoverMuddyHollow,
   muddyHollowSnapshot} from './wasteland-progress.js';
 
@@ -264,7 +266,16 @@ export class App {
     this.skiCamera = 0; this.skiHelp = false; // SKI-VIEW: the ski camera (C) and the ski help (H)
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});
+    this.fightStop = new FightStop();
     this.duel.onChange((state, event) => {
+      // Direct rule and replay drivers own their own time. Only the app's frame loop holds.
+      if (this._frameStepping) {
+        let hit = event.fightImpact;
+        if (event.combatWreck && event.victim === 'rival' && !['ram', 'ram-dv'].includes(event.source) &&
+            carFightEnabled(this.duel) && hostile(this.duel, state, state.opponents[event.opponentIndex]))
+          hit = fightImpact({type: 'enemyWreck', position: event.hitPosition});
+        if (hit) this.fightStop.request(state, hit);
+      }
       if (this.controlCourse || event.controlCourseEnded) {
         this.audio.event(event, state, this.duel.course);
         if (event.controlCourseStep && this.audio.context?.state === 'running' && !this.audio.muted)
@@ -272,7 +283,9 @@ export class App {
         return;
       }
       this._syncHiddenRoadDiscovery();
-      this.audio.event(event,state,this.duel.course);
+      if (event.combatExplosion && this.fightStop.active(state) && this.fightStop.holdingWreck) {
+        this.fightStop.explosions.push(event);
+      } else this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
       this.deepAudio.event(event,state);
       if(event.deepPhase&&state.deepJourney?.controlsLocked)this._clearHiddenRoadInput();
@@ -572,6 +585,11 @@ export class App {
     }
     this._syncHiddenRoadDiscovery();
     if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();return;}
+    seconds = this.fightStop?.consume(this.duel.state, seconds, hit => {
+      this.audio.fightBoof(hit.gain);
+      for (const event of this.fightStop.explosions.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
+    }) ?? seconds;
+    if (seconds <= 1e-10) return;
     this._townJobFrame(seconds);
     this._stepAccumulator += seconds;
     while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP) {
@@ -588,12 +606,15 @@ export class App {
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
-      this.duel.step(SIMULATION_STEP);
+      this._frameStepping = true;
+      try { this.duel.step(SIMULATION_STEP); }
+      finally { this._frameStepping = false; }
       this._checkOpenSavePoint(this.duel.state);
       if(!this.duel.state.bowlNight)this.labLap.step(this.duel.state,this.duel.course); // LAB-VIEW: reads the race, never writes it; a Show Night is not a Lab lap (BOWL-HOOKS)
       this._updateGhost(this.duel.state);this._updateLapTelemetry(this.duel.state);
       this._driveLessonUi?.update();
       this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);
+      if (this.fightStop?.active(this.duel.state)) { this._stepAccumulator = 0; break; }
     }
   }
 

@@ -643,7 +643,14 @@ export function night2Action(worldJob, point, onFoot, car) {
     const goal = chapter.scoutTurned ? sites.scoutGate : sites.scoutWall;
     chapter.routes = [{name: 'Ash scout', point: scout, metres: dist(point, scout)}];
     // One rule for an Ash Man on foot (STORY-NIGHT-2-FLOW item 7): a hit from your car knocks him flat for good, here as at the Wash.
-    if (chapter.scoutDowned) return {arrival: 'scout-downed'};
+    if (chapter.scoutDowned) {
+      // Keep the driver's view through the landing and its settling ash before Dace's cutaway.
+      const flight = scout?.launch;
+      const resolving = flight?.fireworks ? flight.fired < flight.shells.length :
+        flight?.bounded && (!flight.landed || worldJob.clockSec < flight.landedAt + 1.5);
+      return {arrival: (flight?.bounded || flight?.rocketRise) && resolving
+        ? null : 'scout-downed'};
+    }
     return {arrival: dist(scout, at(goal)) <= goal.radius ?
       (chapter.scoutTurned ? 'scout-stopped' : 'scout-escaped') : null};
   }
