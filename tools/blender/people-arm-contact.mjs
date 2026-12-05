@@ -511,6 +511,9 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxe
     const last=Math.max(...patches[key].map(row=>row.fromLastJoint));
     const capIndices=patches[key].filter(row=>row.fromLastJoint>=last-.00025).map(({mesh,i})=>vertex(mesh,i));
     const target=targetTip(tool,key,shapes,solids);
+    const openTarget=tool!=='ember-pot' && digit!=='thumb' &&
+      shapes.every(face=>face.closestPointToPoint(target,new Vector3()).distanceTo(target)>.0003);
+    let excessReachWeight=0;
     const indexTarget = bailPass > 0 && digit === 'thumb' ? targetTip(tool,side+'index',shapes,solids) : null;
     const edges=new Set();
     for(const [a,b,c] of triangles) for(const [i,j] of [[a,b],[b,c],[c,a]])
@@ -520,21 +523,22 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxe
     // The spread magnitude still cannot exceed 15 degrees.
     const spreadAxis=spreadAxes[key];
     const angles=spreadAxis ? [0,0,0,0,0] : [0,0,0,0];
-    const tilt=new Vector3();
+    const tilt=new Vector3(), turn=new Quaternion();
+    const near=new Vector3(), interior=new Vector3(), cap=new Vector3();
     function apply() {
       for(let i=0;i<3;i++) {
         const q=bones[i].quaternion.copy(initial[i]);
         if(i===0) {
           const axis=spreadAxis ? tilt.copy(spreadAxis).applyAxisAngle(hinges[key][0].bend,angles[4]) : hinges[key][0].spread;
-          q.multiply(new Quaternion().setFromAxisAngle(axis,angles[3]));
+          q.multiply(turn.setFromAxisAngle(axis,angles[3]));
         }
-        q.multiply(new Quaternion().setFromAxisAngle(hinges[key][i].bend,angles[i]));
-        bones[i].updateWorldMatrix(true,true);
+        q.multiply(turn.setFromAxisAngle(hinges[key][i].bend,angles[i]));
       }
+      // Updating the knuckle also updates both child finger joints.
+      bones[0].updateWorldMatrix(true,true);
     }
     function cost() {
       let closest=Infinity, deepest=0, sum=0;
-      const near=new Vector3(), interior=new Vector3();
       // The optimizer changes only finger rotations. Keep the rest point in
       // each influencing bone's space; the independent final check skins the GLB normally.
       for(const {point,influences,transform} of skinPoints) {
@@ -581,7 +585,7 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxe
       }
       const palmError=Number.isFinite(palm)?Math.max(0,Math.sqrt(palm)-.0025):0;
       const count=skinPoints.length+edgePairs.length+triangles.length;
-      const cap=new Vector3();
+      cap.set(0,0,0);
       for(const i of capIndices) cap.add(skinPoints[i].point);
       cap.multiplyScalar(1/capIndices.length);
       const displacement=cap.distanceTo(target);
@@ -592,7 +596,7 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxe
       const gapWeight=bailPass > 0 ? 14 : digit==='thumb'||tool==='ember-pot' ? 2 : .55;
       const thumbDepth = indexTarget ? Math.sign(target.z-indexTarget.z)*(cap.z-(target.z+indexTarget.z)/2) : 1;
       const missingThumb = Math.max(0,.001-thumbDepth);
-      return 28*missingThumb**2+capError+gapWeight*closest+130*deepest*deepest+12*sum/count+85*cross*cross+3*palmError*palmError+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
+      return excessReachWeight*Math.max(0,displacement-.0070)**2+28*missingThumb**2+capError+gapWeight*closest+130*deepest*deepest+12*sum/count+85*cross*cross+3*palmError*palmError+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
     }
     // Opening one joint while closing its neighbour rolls a pad along the
     // handle. A single-joint search can stop on the wrong side of a corner.
@@ -608,7 +612,7 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxe
       return Math.max(low,Math.min(high,value));
     };
     let bestAngles=angles.slice(), bestScore=Infinity;
-    for(const start of starts) {
+    function search(start) {
       for(let k=0;k<angles.length;k++) angles[k]=clamp(k,(start[k] ?? 0)/degrees);
       apply();
       let best=cost();
@@ -631,10 +635,22 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxe
         if(best<.0002**2) break;
       }
       if(best<bestScore) {bestAngles=angles.slice();bestScore=best;}
-      if(bestScore<.0002**2) break;
+    }
+    for (const start of starts) {
+      search(start);
+      if (bestScore<.0002**2) break;
     }
     angles.splice(0,angles.length,...bestAngles);
     apply();
+    if (openTarget && patchCentre(key,mount).distanceTo(target)>.008) {
+      // The first fit may sacrifice an open-air endpoint for internal clearance.
+      // Refit only the missed digit from its own pose, with the same bend limits.
+      excessReachWeight=2400;
+      bestScore=Infinity;
+      search(bestAngles.map(a=>a*degrees));
+      angles.splice(0,angles.length,...bestAngles);
+      apply();
+    }
     for(let i=0;i<3;i++) {
       const q=initial[i].clone().invert().multiply(bones[i].quaternion).normalize();
       if(q.angleTo(new Quaternion())>.0001) result[bones[i].name]=q.toArray().map(v=>+v.toFixed(7));

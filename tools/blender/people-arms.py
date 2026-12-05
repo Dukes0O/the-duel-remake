@@ -489,6 +489,12 @@ for suffix, letter in sorted(letters.items()):
                 corners = rest[[mesh.loops[j].vertex_index for j in polygon.loop_indices[:3]]]
                 faces_palm = np.dot(np.cross(corners[1]-corners[0],corners[2]-corners[0]),palm_side)>0
                 layer.data[loop].uv = ((float(faces_palm)+u)*.5, v)
+            elif args.person == 'tusk' and letter == 'R' and kind == 3:
+                # His photograph shows a faded tattoo on the exposed right forearm.
+                local = at-elbow_was
+                fraction = np.clip(((local @ forearm)/np.linalg.norm(wrist_was-elbow_was)-cuff)/(BRACER_START['tusk']-cuff), 0, 1)
+                angle = math.atan2(local @ third, local @ side_axis)
+                layer.data[loop].uv = (.5+.48*math.sin(angle/2), float(fraction))
             else:
                 layer.data[loop].uv = (float(uv[0]), float(uv[1]))
                 tile_uv.setdefault(tile, []).append(uv)
@@ -502,10 +508,24 @@ for suffix, letter in sorted(letters.items()):
 WIDE, HIGH = 1024, 1024
 PLACES = {('L', 'hand'): (0, 0, 384, 640), ('R', 'hand'): (384, 0, 384, 640),
           ('L', 'arm'): (768, 0, 256, 192), ('R', 'arm'): (768, 192, 256, 192), 'glove': (768, 384, 256, 256)}
+if args.person == 'tusk':
+    PLACES[('R', 'hand')] = (384, 0, 256, 640)
+    PLACES['tattoo'] = (640, 0, 128, 160)
 # The colours come from front-facing triangles of the selected crew GLB.
 # new_image writes a byte-backed sRGB image, so supply the encoded texels.
 colour_file = root / 'tools/blender/people-arm-colours.json'
 colour_registration = json.loads(colour_file.read_text())['people'].get(args.person)
+def photographed_strip(stations, h, w, mirror=False):
+    top, bottom = np.array(stations)
+    y, x = np.mgrid[:h, :w]
+    fraction = y / (h-1)
+    left = top[0] + fraction*(bottom[0]-top[0])
+    right = top[1] + fraction*(bottom[1]-top[1])
+    across = 1-x/(w-1) if mirror else x/(w-1)
+    px = np.rint(colour_registration['crop'] + left + across*(right-left)).astype(int)
+    py = np.rint(top[2] + fraction*(bottom[2]-top[2])).astype(int)
+    return sheet[py,px]
+
 def body_tone(region, fallback):
     if not colour_registration:
         return fallback
@@ -583,17 +603,18 @@ if colour_registration:
         if 'wristStrip' in colour_registration:
             # Follow the photographed plate between the two leather edges.
             # Its hammered highlights and band edges survive the game camera.
-            top, bottom = np.array(colour_registration['wristStrip'])
-            fraction = wy / (h-1)
-            left = top[0] + fraction*(bottom[0]-top[0])
-            right = top[1] + fraction*(bottom[1]-top[1])
-            across = wx/(w-1) if side == 'R' else 1-wx/(w-1)
-            source_x = np.rint(colour_registration['crop'] + left + across*(right-left)).astype(int)
-            source_y = np.rint(top[2] + fraction*(bottom[2]-top[2])).astype(int)
-            wear = sheet[source_y,source_x] @ np.array([.2126,.7152,.0722])
+            swatch = photographed_strip(colour_registration['wristStrip'], h, w, side=='L')
+            wear = swatch @ np.array([.2126,.7152,.0722])
             wear = np.clip(wear / max(.001,float(np.mean(wear))),.50,1.60)
             wrap = .43*wrap + .57*wear
         picture[y:y+h, x:x+w] = body_tone('wrap', tone) * wrap[:,:,None]
+
+if 'tattoo' in PLACES:
+    x, y, w, h = PLACES['tattoo']
+    swatch = photographed_strip([[35,57,231], [28,51,269]], h, w)
+    # Blend the edges into his skin. Keep the photographed marks at their own contrast.
+    fade = np.minimum(np.arange(w),np.arange(w)[::-1]).clip(0,16)[None,:,None]/16
+    picture[y:y+h,x:x+w] = fade*swatch + (1-fade)*tone
 
 # The in-game sun lifts the photographed reds and greens above the source.
 # These per-channel scales come from the normal camera's visible surface pixels.
@@ -630,7 +651,10 @@ for obj in arms:
     for polygon, kind, tile in zip(obj.data.polygons, kinds_of[obj.name], tiles_of[obj.name]):
         for loop in polygon.loop_indices:
             u, v = layer.data[loop].uv
-            if kind in (0, 3):
+            if 'tattoo' in PLACES and tile[0] == 'R' and kind == 3:
+                x,y,w,h = PLACES['tattoo']
+                layer.data[loop].uv = ((x+u*w)/WIDE, 1-(y+v*h)/HIGH)
+            elif kind in (0, 3):
                 paint_tile = (tile[0], 'hand') if kind == 3 else tile
                 (u0, u1, v0, v1), (x, y, w, h) = bounds[tile], PLACES[paint_tile]
                 layer.data[loop].uv = ((x + (u - u0) / (u1 - u0) * w) / WIDE, 1 - (y + (v1 - v) / (v1 - v0) * h) / HIGH)
