@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-05T10:56:14.902Z
+Observed at: 2026-12-05T11:13:07.901Z
 
-Observation commit: 78db06ee7eb6772b4a4bd807e8d59066926c27ba
+Observation commit: 131f7cf59cf2b821503f39daf2bb0ef94ee519ed
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 78db06ee7eb6772b4a4bd807e8d59066926c27ba
+Integration HEAD: 131f7cf59cf2b821503f39daf2bb0ef94ee519ed
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -146,7 +146,7 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 | codex/fight-everburn-town | 0 | unknown | true | false | unknown |
 | codex/fight-hit-feel | 0 | unknown | true | false | unknown |
 | codex/fight-night-2-look | 0 | unknown | true | false | unknown |
-| codex/harm-people-rule | 0 | true | false | false | outside harm-people-rule |
+| codex/harm-people-rule | 0 | false | false | false | outside harm-people-rule |
 | codex/lamp-fight-look | 1 | unknown | true | false | unknown |
 | codex/lamp-fight-rule | 1 | unknown | true | false | unknown |
 | codex/lamp-hands | 1 | unknown | true | false | unknown |
@@ -188,7 +188,7 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | --- | --- | --- | ---: | --- | --- |
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 29 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
 | codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 29 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/harm-people-rule | unknown | 2026-12-05T03:54:40-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/board/questions/HARM-PEOPLE-RULE.md, src/app.js, src/arena/modes/world-job.js, src/combat-projectiles.js, src/feature-flags.js |
+| codex/harm-people-rule | unknown | 2026-12-05T04:12:58-07:00 | 0 | last commit 2026-12-05T04:12:58-07:00 | docs/ON_FOOT.md, docs/board/questions/HARM-PEOPLE-RULE.md, src/app.js, src/arena/modes/world-job.js, src/combat-projectiles.js |
 | codex/people-rebuild-arms | unknown | 2026-12-05T00:32:35-07:00 | 0 | last commit 2026-12-05T00:32:35-07:00 | docs/ART_LINE.md, docs/board/looks/people-trial/armsrook.jpg, docs/changes/PEOPLE-REBUILD-ARMS.md, public/assets/models/CREDITS.md, public/assets/models/wasteland/trial/arms-rook.glb |
 | codex/people-rebuild-ash-men | unknown | 2026-12-05T02:20:18-07:00 | 0 | last commit 2026-12-05T02:20:18-07:00 | docs/changes/PEOPLE-REBUILD-ASH-MEN.md, public/assets/models/CREDITS.md, tools/art/catalog.json, tools/blender/ash_smotherer.py, tools/blender/crew_rig.py |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 51 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
@@ -206,15 +206,15 @@ Targets are advisory. Change compares with the previous status observation when 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
 | Build `dist/` | 493,398,341 B | +0 B | 250,000,000 B |
-| Wasteland models | 256,861,997 B | -5,031,976 B | 60,000,000 B |
+| Wasteland models | 256,861,997 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 1,858,353 B | +0 B | 2,000,000 B |
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 115,531,626 B | +3,752,416 B | 20,000,000 B |
-| Added bytes in last merge | 1,539,090 B | -800,379 B | 5,000,000 B |
-| All `public/` | 476,394,282 B | -5,032,161 B | unavailable |
-| Git objects | 1,338,160,128 B | +7,957,504 B | unavailable |
+| Review `looks/` | 115,531,626 B | +0 B | 20,000,000 B |
+| Added bytes in last merge | 1,539,090 B | +0 B | 5,000,000 B |
+| All `public/` | 476,394,282 B | +0 B | unavailable |
+| Git objects | 1,279,592,448 B | -58,567,680 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -223,7 +223,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 78db06ee7eb6772b4a4bd807e8d59066926c27ba
+- Local integration/wasteland: 131f7cf59cf2b821503f39daf2bb0ef94ee519ed
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -231,4 +231,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 78db06ee7eb6772b4a4bd807e8d59066926c27ba.
+- Remote origin/integration/wasteland: matches local; cached commit 131f7cf59cf2b821503f39daf2bb0ef94ee519ed.
