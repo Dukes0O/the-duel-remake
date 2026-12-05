@@ -47,6 +47,12 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const wounded = applyPeopleInjuries(null, cast, [...hit(cook, 2), ...hit(auntie, 2)], 2);
   assert.equal(personCondition(wounded.harm, cook, 2).health, 20);
   assert.equal(personCondition(wounded.harm, auntie, 2).health, 40);
+  for (const person of [cook,auntie]) {
+    const bump={personId:person.id,cause:'bump',item:'car',damage:35,at:0,position:{x:0,y:0,z:0}};
+    const bumps=applyPeopleInjuries(wounded.harm,cast,[bump,bump,bump],2);
+    assert.equal(personCondition(bumps.harm,person,2).health,1,'car bumps leave a wounded person alive');
+    assert(!bumps.events.some(e=>e.type==='personKilled' || e.type==='peopleHarmMissionFailed'));
+  }
   const killed = applyPeopleInjuries(wounded.harm, cast, hit(cook, 2), 2);
   assert.equal(killed.harm.killings, 1);
   assert.equal(killed.events.filter(event => event.type === 'peopleHarmWarning').length, 1);

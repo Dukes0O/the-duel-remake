@@ -552,7 +552,9 @@ export function createStoryPeopleView(loadAsset) {
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
         const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
-        figure.root.rotation.z = Math.PI/2 * fall + .27 * friendlyFlinch(worldJob, person.id);
+        const bump = person.carBump;
+        const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;
+        figure.root.rotation.z = Math.PI/2 * fall + .27 * friendlyFlinch(worldJob, person.id) + .18 * lean;
       }
       // Both skeletons must have reached this frame before fitting a shared pane.
       for (const person of people) {

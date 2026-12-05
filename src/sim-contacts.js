@@ -32,6 +32,7 @@ import {carAlongPush,dampCarAlongPush,addCarAlongPush,clearCarAlongPush} from '.
 import {actorForTarget} from './arsenal/targeting.js';
 import {CONVOY_BODY, isConvoyRig} from './arena/modes/convoy-raid.js';
 import {night1RiderRamReady, noteNight1EastAttack} from './world/jobs/night-1-combat.js';
+import {bumpStoryPerson, clearPassedBumps} from './world/jobs/people-car-bump.js';
 import {scablandsContactObstacles} from './sim-scablands.js';
 
 const BOWL_CONTACT_TURN_SECONDS = .25;
@@ -548,6 +549,8 @@ export function _staticContacts(car, player, journeyColliders = null) {
     useModelBounds: !!(car.airborne || car.airHeight > 0 || car.prevAirHeight > 0)};
   const capability = player ? offroadCapability(this.car) : null;
   const exterior = this.course.features?.bowl?.outside;
+  const bumpContacts = this.state.arena?.worldJob?.carBumpContacts?.get(car);
+  if (bumpContacts?.size) clearPassedBumps(bumpContacts, start, heading, dimensions);
   for (let attempt = 0; attempt < 4; attempt++) {
     let first = null, verticalStart, verticalEnd;
     for (let index = 0; index < nearby.length + (journeyColliders?.length || 0); index++) {
@@ -638,6 +641,12 @@ export function _staticContacts(car, player, journeyColliders = null) {
     const impactMph = Math.max(0, Math.abs(car.speedMph) * incoming +
       Math.max(0, -(car.pushVelocity || 0) * pushNormal) / DRIVE.mphToWorld -
       alongPush * alongNormal / DRIVE.mphToWorld);
+    if (obstacle.kind === 'person' && bumpStoryPerson(this, car, obstacle, start, end, heading, dimensions, impactMph)) {
+      // The old body left this sweep. A wall or another person behind it can still be met.
+      nearby.splice(nearby.indexOf(obstacle), 1);
+      attempt--;
+      continue;
+    }
     if (player && obstacle.jobActor) {
       const rider = obstacle.jobActor, world = this.state.arena.worldJob;
       const riderToward = (Math.sin(rider.heading || 0) * nx + Math.cos(rider.heading || 0) * nz) * (rider.speed || 0);

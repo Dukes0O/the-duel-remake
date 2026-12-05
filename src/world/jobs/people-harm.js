@@ -6,6 +6,7 @@ export const PEOPLE_HARM_RULE = Object.freeze({
   rpgDamage: 40,
   blowDamage: 20,
   boltDamage: 20,
+  carBump: Object.freeze({thresholdMph: 8, damagePerMph: .8, maxDamage: 35, retainedSpeed: .94}),
 });
 
 export const HARM_WARNING = Object.freeze({
@@ -92,7 +93,9 @@ export function applyPeopleInjuries(previous, cast, injuries, night) {
     if (!person || !Number.isFinite(hit.damage) || !(hit.damage > 0) || !validId(harmPersonId(person))) continue;
     const before = personCondition(harm, person, night);
     if (before.dead) continue;
-    const health = Math.max(0, before.health - hit.damage);
+    const floor = hit.item === 'car' && hit.cause === 'bump' ? 1 : 0;
+    const health = Math.max(floor, before.health - hit.damage);
+    if (health === before.health) continue;
     const event = {personId: before.id, position: {...hit.position}, cause: hit.cause, item: hit.item, health};
     if (health === 0 && before.kind === 'main') {
       events.push({type: 'peopleHarmMissionFailed', ...event});
