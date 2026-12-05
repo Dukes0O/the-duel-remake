@@ -1608,7 +1608,7 @@ export function brandCombatView(state, worldJob) {
     }
   }
   const defenceWithBelt = state.footWeapons?.belt && worldJob.threadDefence;
-  return {brandSwing, handFlamerHits, bopHit: worldJob.bopHit, ...(defenceWithBelt && {
+  return {brandSwing, handFlamerHits, ...(worldJob.bopHit && {bopHit:worldJob.bopHit}), ...(defenceWithBelt && {
     brandSwingHot: brandSwing && heldFootItem(state)?.carry?.heat > 0,
   })};
 }

@@ -22,10 +22,15 @@ function tell(duel, cue, position) {
 
 function firstContact(duel, start, end) {
   const {state,course} = duel, world = state.arena?.worldJob;
-  const grid = world?.solidGrid, people = new Map();
+  const grid = world?.solidGrid, people = new Map(), fallen = new Set();
   const add = (actor, kind, at = actor?.position ?? actor) => {
-    if (!actor || actor.knockedDown || actor.health === 0 || actor.launch || people.has(actor.id)) return;
+    if (!actor) return;
     const id = actor.id;
+    if (actor.knockedDown || actor.health === 0 || actor.launch || world?.fallenPeople?.[id]) {
+      fallen.add(id);
+      return;
+    }
+    if (fallen.has(id) || people.has(id)) return;
     people.set(id, {actor, kind, solid: footFightBody(id, at, actor.radius ?? FOOT_FIGHT_RULE.bodyRadius)});
   };
   for (const foe of world?.actors ?? []) {
@@ -45,14 +50,12 @@ function firstContact(duel, start, end) {
   // The road and walking grids can both contain the same person's collision shape.
   // Resolve their hit against the one standing body so a second copy cannot absorb the weight.
   for (const solid of course.obstaclesNear(from-tune.reach,from+tune.reach)) {
-    if (!people.has(solid.id)) test(solid);
+    if (!people.has(solid.id) && !fallen.has(solid.id)) test(solid);
   }
   for (const solid of (grid?.walking ?? grid)?.near?.(start.x,start.z,end.x,end.z,.15) ?? []) {
-    if (!people.has(solid.id)) test(solid);
+    if (!people.has(solid.id) && !fallen.has(solid.id)) test(solid);
   }
-  for (const person of people.values()) {
-    if (!world?.fallenPeople?.[person.actor.id]) test(person.solid,person);
-  }
+  for (const person of people.values()) test(person.solid,person);
   return first;
 }
 

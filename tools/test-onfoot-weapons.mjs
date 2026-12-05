@@ -141,6 +141,24 @@ test('a wall catches the weight before an opponent', () => {
   assert(front.health>0 && !front.knockedDown);
 });
 
+test('a town raider falls and the next shot passes over him', () => {
+  const {duel,state,world,front}=lampFight();
+  const raider=world.solidGrid.walkPeople.find(person=>person.id==='tin-town-folk-5');
+  const at={x:state.fighter.x-1.6,y:state.fighter.y,z:state.fighter.z};
+  world.solidGrid.setWalkPose(raider,at,at,0);
+  duel.setFighterInput({fire:true});ticks(duel,35);
+  assert(world.fallenPeople?.[raider.id]?.knockedDown);
+  assert.equal(world.friendlyBlows?.[raider.id],undefined);
+  assert(!front.knockedDown);
+  duel.setFighterInput({fire:false});ticks(duel,115);
+  const f=state.fighter;
+  const gap=Math.hypot(front.x-f.x,front.z-f.z);
+  f.yaw=Math.atan2(front.x-f.x,front.z-f.z);
+  f.pitch=Math.atan2(front.y-f.y-.3,gap);
+  duel.setFighterInput({fire:true});ticks(duel,30);
+  assert(front.knockedDown);
+});
+
 test('a friendly person in front takes one blow, flinches in memory and shields the man behind', () => {
   const {duel,state,world,front}=lampFight();
   const friend=world.storyPeople.find(person=>person.id==='rell') ?? world.storyPeople[0];
