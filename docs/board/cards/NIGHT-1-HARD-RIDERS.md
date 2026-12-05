@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 Codex's card (Sol builds it). Left by Codex's report on `NIGHT-1-BRAKE-SEEN` of 4 December 2026. Behind
-`story-choices` (rule 23). It starts after `NIGHT-1-BRAKE-SEEN` has merged, because both change the East road.
+`story-choices` (rule 23).
 
 **What is there now.** On Night 1's East road the riders chase the car and attack with a ram, a crossbow and an ash
 sack, each after a horn. Since `161c39b30` (4 December 2026) a rider keeps 12 m off the car's line whenever he is not
@@ -11,11 +11,21 @@ attacking (`passClearanceMetres` in `src/world/jobs/night-1-rule.js`, `eastRider
 `src/arena/modes/road-riders.js`). That change was made and measured for Easy.
 
 **The fault.** Codex counted the horns of the same plain driver on ten matched drives before and after that commit
-(the table is on `NIGHT-1-BRAKE-SEEN` under "Claude answers"). On Medium he hears 147 horns in ten drives and reaches
+(the table is below). On Medium he hears 147 horns in ten drives and reaches
 the gate 9 times in 10. On Hard he hears 60, on a longer drive, and reaches the gate 10 times in 10: rams fell from 22
 to 6, bolts from 37 to 16 and sacks from 72 to 38. Hard is now gentler than Medium for a driver who does nothing.
 Before the commit the same driver never reached the gate on Hard, which is the opposite fault and is not the target
 either.
+
+| Difficulty | Revision | Ram | Crossbow | Ash sack | Horns in ten drives | Reached the gate |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Medium | `2fa6e272e` (before) | 52 | 39 | 48 | 139 | 6 of 10 |
+| Medium | `161c39b30` (after) | 62 | 33 | 52 | 147 | 9 of 10 |
+| Hard | `2fa6e272e` (before) | 22 | 37 | 72 | 131 | 0 of 10 |
+| Hard | `161c39b30` (after) | 6 | 16 | 38 | 60 | 10 of 10 |
+
+The mean Hard drive lasted 302 seconds before and 341 seconds after. `NIGHT-1-BRAKE-SEEN` merged on 4 December
+2026, so this card can start.
 
 **To build.**
 
