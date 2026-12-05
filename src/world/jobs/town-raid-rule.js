@@ -70,6 +70,7 @@ function arrive(step, next, events, requests) {
 function startNight(step, next, events, requests) {
   next.phase = 'gathering';
   next.phaseSeconds = 0;
+  requests.push({type: 'marker', draw: false});
   if (step.tower) {
     const lamp = step.places.find(place => place.id === step.tower.lamp);
     requests.push({type: 'raidStandAt', place: lamp});
@@ -216,12 +217,24 @@ function stepFight(step, next, view, dt, events, requests) {
   else if (next.elapsed + 1e-9 >= step.seconds) startClosing(step, next, 'dawn', events);
 }
 
+function scheduleSpeech(next, events, dt) {
+  next.speechWait = Math.max(0, (next.speechWait ?? 0) - dt);
+  const lines = [...(next.speech ?? []), ...events.filter(event => event.type === 'raidLine')];
+  if (next.speechWait <= 1e-9 && lines.length) {
+    const line = lines.shift();
+    next.speechWait = captionSeconds(line.speaker + ': ' + line.text) + .1;
+    events.push({...line, type: 'raidSpeech'});
+  }
+  next.speech = lines;
+}
+
 export function stepTownRaid(step, state, view, dt = 0) {
   const next = state.phase ? {...state, lamps: {...state.lamps},
     roster: Object.fromEntries(Object.entries(state.roster).map(([id, man]) => [id, {...man}])),
     brandAsh: {...state.brandAsh, men: {...state.brandAsh.men}}} : createTownRaidState(step);
   const live = {...view, ashMen: view.ashMen ?? []};
   const events = [], requests = [];
+  if (!state.phase && step.skipDusk) startNight(step, next, events, requests);
   const fighter = view.onFoot && !view.fighter?.knockedDown ? view.fighter?.position : null;
   const use = view.interact && !next.useHeld;
   next.useHeld = view.interact === true;
@@ -241,6 +254,7 @@ export function stepTownRaid(step, state, view, dt = 0) {
       if (step.memory.offer) {
         next.phase = 'offer';
         next.phaseSeconds = 0;
+        requests.push({type: 'marker', place: step.decline});
         events.push(called('offer', step.wall));
       } else startNight(step, next, events, requests);
     }
@@ -271,12 +285,12 @@ export function stepTownRaid(step, state, view, dt = 0) {
       next.closeWait = captionSeconds(line.text);
       events.push(line);
     }
-    if (!next.closeLines.length && next.closeWait <= 0 && next.phaseSeconds >= TOWN_RAID.retreatSeconds) {
-      events.push({type: 'townRaidResult', result: next.result});
-      return {state: next, complete: true, events, requests};
-    }
   }
-  return {state: next, complete: false, events, requests};
+  scheduleSpeech(next, events, dt);
+  const complete = next.phase === 'closing' && !next.closeLines.length && next.closeWait <= 0 &&
+    next.phaseSeconds >= TOWN_RAID.retreatSeconds && !next.speech.length && next.speechWait <= 1e-9;
+  if (complete) events.push({type: 'townRaidResult', result: next.result});
+  return {state: next, complete, events, requests};
 }
 
 export function townRaidEffects(result) {

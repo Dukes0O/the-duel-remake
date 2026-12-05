@@ -86,6 +86,7 @@ export const SCENARIO_AREAS = [
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-2.js','src/sound-bank.js']},
   {prefixes:['look-taser'], paths:['src/taser.js','src/taser-view.js','src/onfoot-weapons.js','src/world/jobs/foot-fight-rule.js','src/first-person-gear.js']},
   {prefixes:['look-bop-gun'], paths:['src/bop-gun.js','src/bop-view.js','src/first-person-gear.js','src/onfoot-weapons.js','src/world/jobs/foot-fight-rule.js']},
+  {prefixes:['look-town-raid'], paths:['src/world/jobs/town-raid.js','src/world/jobs/town-raid-rule.js','src/world/scablands-map.js','tools/scenarios/look-town-raid.mjs']},
   {prefixes:['look-night-1-lamp','look-night-2-fight','look-town-raid'], paths:['src/world/brand-ash-view.js','src/world/brand-lamps.js','src/world/scablands-scene.js',
     'src/onfoot-figures.js','src/first-person-gear.js','src/first-person-night-1.js','src/world/night-1-presentation.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-1-rule.js','src/arena/modes/world-job.js',

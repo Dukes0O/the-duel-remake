@@ -151,6 +151,9 @@ export function townRaidHud(step, state, player) {
     return {line: state.result.outcome === 'broken' ? 'The raid is broken.' : 'Auntie Solder banks the hearth.',
       target: step.hearth, count};
   }
+  if (state.brandSeconds === 0) {
+    return {line: 'Relight the brand at the hearth or a lit lamp.', target: step.hearth, count};
+  }
   const lamp = state.brandSeconds > 0 && step.places.find(place => state.lightingLamp === place.id);
   return {line: lamp ? 'Stay in the circle to light the ' + lamp.name.toLowerCase() + '.'
     : total > 0 ? 'Keep the lamps alight. Drive the Ash Men back through the gate.' : 'Guard the store. The Ash Men are after the embers.',

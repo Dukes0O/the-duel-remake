@@ -194,11 +194,12 @@ export function stepFootFight(state, view, orders, dt) {
     }
     // A thrower stays at the release point until this sack lands.
     if (man.ash || inReach) continue;
-    const throwTarget = view.throwTargets?.[enemy.id] ?? here;
+    const order = view.throwTargets?.[enemy.id];
+    const throwTarget = order ?? here;
     if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 &&
         canUseFrom(point, throwTarget, kind.throws.reach, view.walkingGrid)) {
       man.ash = {from: {...point}, position: {...at(throwTarget)}, remaining: kind.throws.flightSeconds,
-        flightSeconds: kind.throws.flightSeconds, ...(throwTarget?.id && {targetId: throwTarget.id})};
+        flightSeconds: kind.throws.flightSeconds, ...(order && {targetId: order.id})};
       man.throwWait = kind.throws.cooldown;
       events.push({type: 'ashThrow', id: enemy.id, position: man.ash.from, target: man.ash.position});
       continue;

@@ -3066,7 +3066,11 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       continue;
     }
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);
-    if (event.type === 'raidLine') duel._storyCallout(event.speaker + ': ' + event.text, captionSeconds(event.text));
+    if (event.type === 'raidLine') continue;
+    if (event.type === 'raidSpeech') {
+      const line = event.speaker + ': ' + event.text;
+      duel._storyCallout(line, captionSeconds(line));
+    }
     if (event.type === 'townRaidResult') worldJob.townRaidResult = event.result;
     if ((currentStep?.townEnding || currentStep?.kind === 'night-1-lamp' || currentStep?.footFight) && event.position && event.cue) {
       const burned = event.type === 'footEnemyDown' && event.cause === 'hand-flamer';

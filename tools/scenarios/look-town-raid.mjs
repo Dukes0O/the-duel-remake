@@ -63,17 +63,26 @@ export async function run(context) {
   assert.equal(lamps.length, 5);
   assert.ok(lamps.every(lamp => lamp.exists));
   assert.equal(lamps.filter(lamp => lamp.lit).length, 3);
-  await context.evaluate("document.querySelector('[data-world-map-open]')?.click()");
-  await context.screenshot('five-lamps-at-dusk');
   await call(() => {
+    const {paint} = window.raidLook;
+    paint();
+    const {camera, renderer, scene} = window.__render;
+    camera.position.set(6040, 91, 102);
+    camera.lookAt(6001, 4, 8);
+    camera.updateMatrixWorld(true);
+    renderer.render(scene, camera);
+  });
+  await context.screenshot('five-lamps-at-dusk');
+  await call(async () => {
     const {world, step, forge, put, use, limit, paint, glow} = window.raidLook;
-    document.querySelector('[data-world-map-close]')?.click();
     for (const lamp of step.places.filter(place => ['night-1-gate-lamp', 'pump'].includes(place.id))) use(lamp);
     if (Object.entries(world.job.stepState.lamps).filter(([,lit]) => lit).map(([id]) => id).join() !== forge.id)
       throw Error('The dusk controls did not leave the forge lamp as the sole light.');
     use(step.hearth);
     put({x: forge.position.x + 14, y: forge.position.y, z: forge.position.z + 3}, forge);
     limit(() => world.job.stepState.lamps[forge.id] === false, 50);
+    const until = performance.now() + 4100;
+    while (performance.now() < until) { await new Promise(requestAnimationFrame); paint(); }
     paint();
     if (glow(forge.id)) throw Error('The sack landed but the forge lamp still glows.');
   });

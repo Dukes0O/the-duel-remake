@@ -18,6 +18,7 @@
 //   Raid QA: from the memory-only menu above, include story-choices and crew-gear in flags, then run:
 //        node tools/hand-drive.mjs raid watching
 //   Other named ledgers: hunting, dark, hunting-dark and witnesses. Use a dedicated Chrome port.
+//   Set HAND_DRIVE_AUDIO=1 before start to hear the game during a sound review.
 //   4. node tools/hand-drive.mjs stop       closes that Chrome and deletes its throwaway profile
 // Pictures are saved as .evidence/hand-drive/<name>.jpg under the folder the tool is run from, and are deleted after the review.
 // Two sessions driving at once: each gives its own Chrome a port of its own, HAND_DRIVE_PORT=9341 before every command (the
@@ -77,7 +78,8 @@ if (command === 'start' || command === 'do') await mkdir(here, {recursive: true}
 if (command === 'start') {
   await mkdir(profile, {recursive: true});
   const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', ['--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions', '--mute-audio',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions',
+    ...(process.env.HAND_DRIVE_AUDIO === '1' ? [] : ['--mute-audio']),
     `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--window-size=1296,810', steps[0]], {detached: true, stdio: 'ignore'});
   chrome.unref(); await writeFile(pidFile, String(chrome.pid)); await page(); console.log('chrome', chrome.pid);
 } else if (command === 'stop') {
