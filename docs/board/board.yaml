@@ -1321,11 +1321,9 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    status: "ready"
     needs: [WEAPON-BOP-GUN]
-    locks: ["onfoot-hands", "sound-bank"]
+    locks: ["onfoot-hands"]
     flag: "belt"
     details: "docs/board/cards/WEAPON-TASER.md"
 
