@@ -70,7 +70,7 @@ export function keepPeopleHarmAtStorySave(profile, harm, atStart, seed) {
     return failure(profile, unavailable);
   if (!same(previous?.peopleHarm ?? null, atStart ?? null))
     return failure(profile, 'The saved injuries have changed.');
-  const record = previous ?? newOpenRecord({seed});
+  const record = previous ?? newOpenRecord({seed: savedLedger(profile)?.seed ?? seed});
   return writeStory(profile, 'open', 'settle', {...record, peopleHarm: structuredClone(harm)});
 }
 

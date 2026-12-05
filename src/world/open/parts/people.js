@@ -1,3 +1,4 @@
+import {stepPeopleCare} from '../../jobs/people-harm-care.js';
 import {canTalkFrom} from '../../jobs/steps/reach.js';
 import {townPenChair, townPenPlace} from '../wall-town-bell-rule.js';
 import {collectionTarget, collectionStations} from '../home-collection-rule.js';
@@ -46,6 +47,7 @@ import {ARMED_RETREAT_RANGE, armedRetreat, armedWarning} from '../town-armed-rul
 import {forgePosts} from '../content/people-forge.js';
 
 export const TALK_RANGE = 2.5;
+
 export const distanceToPerson = (person, point) => point ? Math.hypot(
   person.position.x - point.x, person.position.y - (point.y ?? person.position.y), person.position.z - point.z) : Infinity;
 
@@ -364,6 +366,21 @@ export const peoplePart = {
       return {...person, position: {x: moved.x, y: moved.y, z: moved.z}, task: 'walk',
         yaw: Math.atan2(moved.x - driver.x, moved.z - driver.z)};
     });
+    if (view.peopleHarm) {
+      const fixedInNeed = (view.fixedPeople ?? []).filter(person =>
+        world.open.peopleHarm?.people?.[person.id] && !cast.some(actor => actor.id === person.id));
+      const patientsAtPosts = fixedInNeed.map(post =>
+        firstPose({...post, figure: post.id}, {...post.position, yaw: post.yaw ?? 0, task: post.action}, peopleGrid));
+      cast = stepPeopleCare([...cast, ...patientsAtPosts], state.cast, world.open.peopleHarm, world.ledger.night,
+        driver ?? carPosition, dt, {
+          town: view.wallTown, grid: peopleGrid, car: carPosition, routeStep,
+          isAppointment: person => {
+            if (active?.person === person.id) return true;
+            const row = vaneRows.find(item => item.id === person.id);
+            return !!(row && (stageAt(row) || view.threadMission && row.position && !row.townPerson));
+          },
+        });
+    }
     const requests = [...(townVisit?.requests ?? []), ...warnings];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
         !townVisit?.ownsUse &&

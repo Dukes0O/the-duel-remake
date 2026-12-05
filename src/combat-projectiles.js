@@ -18,6 +18,7 @@ import {cpuCrewAimPoint} from './crew-gear/cpu-crews.js';
 import {isConvoyRig} from './arena/modes/convoy-raid.js';
 import {convoyBlastDistance} from './arena/convoy.js';
 import {ambushFortTargets, damageAmbushFort} from './arena/modes/ambush-alley.js';
+import {reportPeopleBlast} from './world/jobs/people-harm-runtime.js';
 import {reportWorldJobThingHit, worldJobHitTargets} from './arena/modes/world-job.js';
 
 const T = COMBAT_TUNING;
@@ -492,6 +493,8 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
         x: projectile.x, y: projectile.y, z: projectile.z}});
       combat.blastSound = T.bomb.soundCooldown;
     }
+    if (!projectile.enemy && !projectile.raid && (projectile.kind === 'bomb' || projectile.kind === 'rpg'))
+      reportPeopleBlast(duel, projectile, projectile.kind === 'rpg' ? rpgSplashRadius : bombRadius, projectile.kind);
     if (projectile.kind === 'bomb') {
       const thrower = projectile.enemy
         ? state.opponents[projectile.sourceIndex] || state.rival

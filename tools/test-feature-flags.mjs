@@ -20,7 +20,7 @@ check(FEATURE_STATES['career-backup'] === 'dev' && !Object.hasOwn(FEATURE_STATES
   && FEATURE_STATES.arsenal === 'on' && FEATURE_STATES['salt-flats'] === 'on'
   && FEATURE_STATES['bounty-hunt'] === 'on' && FEATURE_STATES['crew-gear'] === 'on'
   && ['fight-voices', 'arsenal-wave3', 'convoy-raid', 'tollkeeper', 'cpu-crews', 'ambush-alley', 'gunn', 'blackiron',
-    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 78 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
+    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 79 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
     && FEATURE_STATES['gear-find'] === 'on'
     && FEATURE_STATES['titan-bowl'] === 'on'
     && ['fight-hit-feel', 'raider-flight-seen', 'arena-tricks', 'snow-world', 'rival-voices', 'engine-curve', 'tyre-slip', 'story-everburn', 'story-choices', 'mission-board', 'save-points', 'people-harm', 'road-riders', 'scablands-runs', 'scablands-realism', 'wasteland-town', 'wasteland-cars', 'water-cannon', 'the-dig', 'deep-vasca', 'wildlife-hits', 'far-rain', 'far-jobs', 'bowl-rex-3', 'home-ground', 'iron-line', 'deck-town'].every(name => FEATURE_STATES[name] === 'dev')
