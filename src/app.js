@@ -126,9 +126,9 @@ const warlordHold = (profile, id) => {
   return Number.isSafeInteger(hold) ? Math.max(0, Math.min(100, hold)) : 0;
 };
 
-// App is The Deep's approved import boundary. The Story controller receives
-// these existing save and results operations through its host.
-const DEEP_STORY = {rememberDeep, raiseFind, raiseJoke, JOKE_FIND, recordLogged, recordPearl, phoneLineFor};
+// App is the approved import boundary for The Deep and the helicopter.
+// The Story controller receives only the operations its story hooks use.
+const STORY_PROVIDERS = {heliOf, rememberDeep, raiseFind, raiseJoke, JOKE_FIND, recordLogged, recordPearl, phoneLineFor};
 const SIMULATION_STEP = 1 / 120;
 const footMouseActive = state => state.onFoot && !state.paused && ['racing', 'countdown', 'exploring'].includes(state.status);
 const footMouseLocked = () => !!globalThis.document?.pointerLockElement?.closest?.('#view3d canvas');
@@ -650,7 +650,7 @@ export class App {
     this._racePaintCar = car;
   }
 
-  get _story() { return this._storyController ??= createStoryController(this, DEEP_STORY); }
+  get _story() { return this._storyController ??= createStoryController(this, STORY_PROVIDERS); }
   get storyCaption() { return this._story.storyCaption; }
   set storyCaption(caption) { this._story.storyCaption = caption; }
   // Existing browser scenarios and tests read these properties on App.

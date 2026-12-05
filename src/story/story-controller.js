@@ -1,7 +1,6 @@
 import {night1Job, night1Page} from '../world/jobs/night-1.js';
 import {settleNight1, keepNight1Replay} from './night-1-save.js';
 import {createRadioChain} from '../lessons/radio-voice.js';
-import {heliOf} from '../heli/heli-save.js';
 import {koganeStep, storyOf, readKoganeLetter, markKoganeLesson, markKoganeAna, KOGANE_SKYLINE} from './story-save.js';
 import {koganeDuelStart, levelStart, KOGANE_DUEL_MARK, KOGANE_DUEL_COURSE} from './kogane-duel.js';
 import {createStoryRadio} from './story-radio.js';
@@ -30,14 +29,14 @@ import {matchesSaveOwner, readPlayerRegistry, validPlayerRegistry} from '../prof
 import {loadPlayers, savePlayers, activePlayer, replacePlayerProfile, isCarUnlocked} from '../progression.js';
 import {isCourseUnlocked} from '../course-access.js';
 
-export function createStoryController(app, deepStory) {
-  return new StoryController(app, deepStory);
+export function createStoryController(app, providers) {
+  return new StoryController(app, providers);
 }
 
 class StoryController {
-  constructor(app, deepStory) {
+  constructor(app, providers) {
     this.app = app;
-    this.deepStory = deepStory;
+    this.providers = providers;
   }
 
   // ---- The Kogane Invitation (STORY-KOGANE-HOOKS; docs/story/kogane-invitation.md) --------------------------------
@@ -72,7 +71,7 @@ class StoryController {
     const none={available:false,step:null,read:false,steps:[],fireClosed:null,skylineOwned:false,lead:''};
     if(!app._storyAvailable())return none;
     const profile=app.profile,step=koganeStep(profile),k=storyOf(profile).kogane,won=typeof k.duel==='string';
-    const carryDone=heliOf(profile).lessons.carry===true;
+    const carryDone=this.providers.heliOf(profile).lessons.carry===true;
     const state=(done,open)=>done?'done':open?'open':'locked';
     const steps=[
       {id:'lesson',state:state(k.lesson===true,true),note:'',button:''},
@@ -401,7 +400,7 @@ class StoryController {
 
   _settleDeepStory(event,state) {
     const app = this.app;
-    const {rememberDeep, raiseFind, raiseJoke, JOKE_FIND, recordLogged, recordPearl, phoneLineFor} = this.deepStory;
+    const {rememberDeep, raiseFind, raiseJoke, JOKE_FIND, recordLogged, recordPearl, phoneLineFor} = this.providers;
     const journey=state?.deepJourney;
     if(!app.runId||state!==app.duel.state||!journey?.committed||state.playerId!==app._runPlayerId||app._runPlayerId!==app.player?.id||
       !app._switches().enabled('the-deep'))return false;
