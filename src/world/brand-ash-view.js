@@ -121,7 +121,7 @@ export function createBrandAshView({road = false} = {}) {
   const group = new THREE.Group();
   group.name = road ? 'Road riders and ash sacks' : 'Town Ash Men';
   group.visible = false;
-  const capacity = road ? RIDER_RULE.maximumField : R.ashWaves.reduce((sum, count) => sum + count, 0);
+  const capacity = road ? RIDER_RULE.maximumField : 6;
   const figureCapacity = road ? capacity * RIDER_RULE.crewPerCar : capacity;
   const figures = createOnFootFigures({capacity: figureCapacity});
   group.add(figures.group);
@@ -149,8 +149,10 @@ export function createBrandAshView({road = false} = {}) {
       const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
       const fight = worldJob?.riderFight, state = job?.stepState;
       const night2Fight = worldJob?.night2?.footFight;
-      const footFight = night2Fight && (step?.id === 'wash-fight') === road ? night2Fight
-        : !road && state?.brandAsh?.strikeCues ? state.brandAsh : null;
+      const stand = worldJob?.open?.parts.missions?.active;
+      const defenceFight = !road && stand?.mission.kind === 'defend' ? stand.state.fight : null;
+      const footFight = defenceFight ?? (night2Fight && (step?.id === 'wash-fight') === road ? night2Fight
+        : !road && state?.brandAsh?.strikeCues ? state.brandAsh : null);
       // A scout knocked down by the car stays on the ground where he fell for the rest of the night's scenes.
       // OPEN-CHECKPOINTS: use the standing figure rig for the driver even before the road fight view exists.
       const driver = worldJob?.checkpointRoad?.driver;
@@ -162,7 +164,8 @@ export function createBrandAshView({road = false} = {}) {
         ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver || footFight?.men[actor.id]) : [];
       const actors = participants.filter(actor => !actor.flameAsh || actor.flameAsh.age === 0);
       const townFight = !road && step?.townEnding && !!footFight;
-      const posed = gate || townFight || worldJob?.night2 && actors.some(actor => actor.footFightKind);
+      const posed = gate || townFight || defenceFight || actors.some(actor => actor.footFightKind === 'ash-searcher') ||
+        worldJob?.night2 && actors.some(actor => actor.footFightKind);
       const roster = posed ? actors.map(fighter => fighter.footFightKind ? {fighter,
         lampPose: footFightPose(fighter, footFight?.men[fighter.id] ?? state?.brandAsh?.men?.[fighter.id],
           state, worldJob.clockSec, gate ? burner : null)} : fighter) : actors;

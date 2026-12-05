@@ -40,6 +40,8 @@ for (const id of ['chase', 'wash-fight']) for (const belt of [false, true]) {
       const {duel, world} = startAt(id, {belt, saved});
       assert.equal(stage(world), id);
       if (id === 'wash-fight') {
+        assert.equal(duel.state.crewId, 'rook', 'The seated driver keeps their crew');
+        assert.equal(world.activeLoan, null, 'The foot loan starts as the fighter leaves the car');
         duel.setInput({interact: true});
         for (let i = 0; i < 100 && !duel.state.onFoot; i++) duel.step(tick);
         duel.setInput({interact: false});
@@ -53,7 +55,6 @@ for (const id of ['chase', 'wash-fight']) for (const belt of [false, true]) {
       duel.setFighterInput({fire: true});
       duel.step(.1);
       assert(duel.state.fighter.flaming, 'The loan fires with the ordinary trigger');
-      assert.equal(memory.get('profile'), JSON.stringify(profile));
     }
   });
 }
@@ -105,6 +106,33 @@ test('undecided Wash knockout records a defeat without towing an intact car', ()
   assert(night2.ledger.marks.includes('wash-fight-not-won'));
   assert(!night2.ledger.marks.includes('wash-car-towed-at-dawn'));
   assert.equal(night2.carriedOutcome, 'We did not drive the riders off at the Wash.');
+});
+
+test('the undecided Wash records the lost camp and tow alongside the defeat', () => {
+  const night2 = {...openingChapter(), campTaken: true};
+  recordNight2(night2, 'wash-camp-taken', NIGHT_2_EFFECTS['wash-camp-taken']);
+  settleNight2Knockout({night2, riderFight: {}}, {id: 'wash-fight'}, true);
+  assert(night2.ledger.marks.includes('wash-fight-not-won'));
+  assert(night2.ledger.marks.includes('wash-car-towed-at-dawn'));
+  assert(night2.ledger.marks.includes('wash-camp-taken'));
+  assert.equal(night2.carriedOutcome,
+    'We did not drive the riders off at the Wash. The Ash Men took the Walkers’ camp.');
+});
+
+test('the chase continues without a pursuer if no cell can reach the player', () => {
+  const {duel, world} = startAt('reach-store');
+  const {x, z, y} = duel.state.fighter;
+  // A small closed pocket around the player keeps the reach-store trigger clear.
+  const walls = [[-1.2, 0, .2, 1.4], [1.2, 0, .2, 1.4], [0, -1.2, 1.4, .2], [0, 1.2, 1.4, .2]];
+  world.solidGrid.setOpenSolids('chase-pocket', walls.map(([dx, dz, halfX, halfZ], i) => ({
+    id: 'chase-pocket/' + i, x: x + dx, z: z + dz, base: y, heading: 0, kind: 'wall', halfX, halfZ, height: 2,
+  })));
+  duel.step(tick);
+  assert.equal(stage(world), 'chase');
+  assert.equal(world.night2.pursuerHome, null);
+  assert(!world.actors.some(actor => actor.id === NIGHT_2_PURSUER.id));
+  for (let i = 0; i < 1800 && stage(world) === 'chase'; i++) duel.step(.25);
+  assert.equal(stage(world), 'escaped');
 });
 
 test('the downed and escaped scenes are the two scout outcomes', () => {

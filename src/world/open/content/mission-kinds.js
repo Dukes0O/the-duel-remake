@@ -6,7 +6,7 @@ import {ROAD_REQUEST} from '../encounter-rule.js';
 import {distance} from '../site-rule.js';
 import {onFootWithinReach} from '../foot-reach.js';
 import {sees} from '../../scablands-ways.js';
-import {BRAND_RULE} from '../../jobs/brand-rule.js';
+import {createFootFight, stepFootFight} from '../../jobs/foot-fight-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {nameOf} from '../register.js';
 import {rescueByCar} from './rescue-by-car.js';
@@ -347,34 +347,35 @@ const defend = {
     return {at, entries};
   },
   begin(mission, route, view) {
-    return {state: {route, driven: [], elapsed: 0},
-      requests: [{type: 'missionDefence', id: mission.id, entries: route.entries.map(entry => atGround(view, entry)),
-        weapons: mission.rule.weapons}]};
+    const entries = route.entries.map(entry => atGround(view, entry));
+    const homes = Object.fromEntries(entries.map((entry, index) => [mission.id + '/' + index, entry]));
+    const fight = createFootFight(Object.keys(homes).map(id => ({id, kind: 'ash-searcher'})));
+    return {state: {route, homes, fight, driven: [], elapsed: 0},
+      requests: [{type: 'missionDefence', id: mission.id, entries, weapons: mission.rule.weapons}]};
   },
   step(mission, state, view, dt) {
-    const {rule, id} = mission;
+    const {rule} = mission;
     const elapsed = state.elapsed + dt;
-    const fighter = view.fighter?.position;
-    const standing = (view.actors ?? []).filter(actor => actor.id.startsWith(id + '/') && !state.driven.includes(actor.id));
-    const driven = standing.filter(actor => view.onFoot && ((rule.weapons.includes('brand') && view.brandSwing &&
-        view.brandSwingHot !== false && distance(fighter, actor.position) <= BRAND_RULE.swingRadius) ||
-      (rule.weapons.includes('hand-flamer') && view.handFlamerHits?.includes(actor.id))));
-    const approached = standing.filter(actor => !driven.includes(actor));
-    const throwsAsh = view.onFoot && approached.some(actor => distance(actor.position, fighter) <= 2.2) &&
-      elapsed >= (state.nextThrow ?? 0);
-    const next = {...state, elapsed, driven: [...state.driven, ...driven.map(actor => actor.id)],
-      nextThrow: throwsAsh ? elapsed + 1.5 : state.nextThrow};
-    const requests = [
-      ...driven.map(actor => ({type: 'retreatMissionFighter', id: actor.id, to: state.route.at})),
-      ...approached.filter(() => fighter).map(actor => ({type: 'moveBrandAsh', id: actor.id, place: fighter})),
-      ...(throwsAsh ? [{type: 'missionAsh'}] : []),
-    ];
-    const events = throwsAsh ? [{type: 'threadCue', id, cue: 'world.ash.throw', position: fighter}] : [];
-    const lost = !view.onFoot || view.fighter?.knockedDown || elapsed >= mission.minutes * 60;
-    return {state: next, requests, events, outcome: next.driven.length >= rule.drivenOutEndsIt ? 'won' : lost ? 'lost' : null};
+    const fighter = view.onFoot ? view.fighter : null;
+    const ashMen = (view.actors ?? []).filter(actor => Object.hasOwn(state.homes, actor.id) && !state.driven.includes(actor.id));
+    const orders = Object.fromEntries(ashMen.map(actor => [actor.id, fighter?.position]));
+    const brandSeconds = rule.weapons.includes('brand') && view.brandSwingHot !== false ? view.brandSeconds ?? Infinity : 0;
+    const fight = stepFootFight(state.fight, {...view, fighter, ashMen, brandSeconds,
+      handFlamerHits: rule.weapons.includes('hand-flamer') ? view.handFlamerHits : []}, orders, dt);
+    const driven = fight.events.filter(event => event.type === 'footEnemyDown');
+    const drivenIds = [...state.driven, ...driven.map(event => event.id)];
+    const knockout = fight.events.some(event => event.type === 'footKnockout');
+    const requests = [...fight.requests, ...driven.map(event =>
+      ({type: 'retreatMissionFighter', id: event.id, to: state.homes[event.id]}))];
+    if (knockout || fight.health !== fighter?.health)
+      requests.push({type: 'footFightHealth', health: knockout ? 0 : fight.health, knockout});
+    const lost = !view.onFoot || knockout || fighter?.knockedDown || elapsed >= mission.minutes * 60;
+    const won = !lost && drivenIds.length >= rule.drivenOutEndsIt;
+    return {state: {...state, elapsed, fight: fight.state, driven: drivenIds, won}, requests,
+      events: fight.events, outcome: lost ? 'lost' : won ? 'won' : null};
   },
   end(mission, state) {
-    const retreatTo = state.driven.length >= mission.rule.drivenOutEndsIt ? state.route.at : undefined;
+    const retreatTo = state.won ? state.route.at : undefined;
     return [{type: 'missionDefence', id: mission.id, entries: [], retreatTo}];
   },
 };

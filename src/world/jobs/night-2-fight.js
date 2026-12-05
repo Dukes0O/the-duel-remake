@@ -41,7 +41,8 @@ export function settleNight2Knockout(worldJob, step, wrecked) {
     recordNight2Wash(chapter, outcome, wrecked);
     if (outcome == null) {
       recordNight2(chapter, 'wash-fight-not-won', NIGHT_2_EFFECTS['wash-fight-not-won']);
-      chapter.carriedOutcome = 'We did not drive the riders off at the Wash.';
+      chapter.carriedOutcome = 'We did not drive the riders off at the Wash.' +
+        (chapter.campTaken ? ' The Ash Men took the Walkers’ camp.' : '');
       return;
     }
     chapter.carriedOutcome = chapter.campTaken ? 'The Ash Men took the Walkers’ camp.'
