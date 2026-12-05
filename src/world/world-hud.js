@@ -266,10 +266,11 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (scavengerHolding) next.line = 'A scavenger is hanging on to the car. Swerve hard to shake him off.';
     if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' && roadClock < eastRiderAnnouncementUntil)
       next.line = NIGHT_1_RIDER_ARRIVAL_LINE;
-    if (!onFoot && night1RiderTell) next.line = night1RiderWarningLine(night1RiderTell);
     if (!onFoot && worldJob.checkpointRoad?.id === 'night-1-east-pursuit' &&
         (stageTimeSec ?? roadClock) < brakeFeedback?.until)
       next.line = brakeFeedback.text;
+    // A horn sounded during the brake's reply is the thing to act on, so the warning is written last of the two.
+    if (!onFoot && night1RiderTell) next.line = night1RiderWarningLine(night1RiderTell);
     if (lumpLoss && roadClock < lumpLoss.until) next.line = lumpLoss.text;
     const recover = controlNames?.recover ?? 'R';
     if (fell || job.stepState.stuckSeconds >= 6) {

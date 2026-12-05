@@ -1859,6 +1859,16 @@ function assertBrakeLineForTwoSeconds(duel, state, text) {
   assert.equal(sampleBrakeLine(duel, state, 1.99), text, 'the brake feedback lasts two seconds');
   assert.notEqual(sampleBrakeLine(duel, state, 2.01), text, 'the brake feedback expires after two seconds');
   assert.equal(sampleBrakeLine(duel, state, .5, loss), loss, 'a lost lump takes priority over brake feedback');
+  // A second rider's horn inside the two seconds is the thing to act on, so its warning is the line shown.
+  const rider = state.opponents.find(car => car.roadRider?.eastPursuit && !car.combatWrecking).roadRider;
+  const {phase, attack} = rider;
+  try {
+    Object.assign(rider, {phase: 'fighting', attack: {kind: 'crossbow', releaseAt: state.stageTimeSec + 1.5}});
+    assert.equal(sampleBrakeLine(duel, state, .5), 'A rider is aiming a crossbow. Brake hard.',
+      'a horn sounded during the brake feedback shows its warning');
+  } finally {
+    Object.assign(rider, {phase, attack});
+  }
 }
 
 function driveEastRam(response) {
