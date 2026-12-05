@@ -739,7 +739,11 @@ function renderState(s) {
   const promptOptions = yardActive && yardPanel === 'scrapdome' && app._switches?.().enabled('controls-setup')
     ? promptControlOptions(app) : {};
   const promptDevice = promptOptions.device;
-  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptDevice?.id ?? ''}`;
+  const townJobResult = s.status==='arena_result' ? s.arena?.worldJob : null;
+  const townResultKey = townJobResult?.definition?.kind==='town-job'
+    ? `${townJobResult.townSaveStale ? 'stale' : townJobResult.townSaveMessage ?? ''}:${townJobResult.townRetryMessage ?? ''}`
+    : '';
+  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptDevice?.id ?? ''}:${townResultKey}`;
   if (screen!==lastScreen) {
     const modalLayer = ui['modal-layer'];
     // Invalidating the markup does not mean that the player opened a different panel.

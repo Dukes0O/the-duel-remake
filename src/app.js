@@ -932,7 +932,7 @@ export class App {
         !this._settleArenaResult({result}, state)) return false;
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
-    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id):false; // TOWN-HAUL-JOB
+    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
     const side=sideJobKey(definition);
     if(side)return this.everburnSideJob(side);
     if(definition.steps?.some(step=>step.kind==='rider-fight') && !EVERBURN_JOBS.some(job=>job.id===definition.id))
@@ -2348,20 +2348,43 @@ export class App {
   // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
   // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
   // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId) {
+  async startTownJob(town, jobId, {previousJob} = {}) {
     if(this._switches().enabled('wasteland-town')!==true||!town||!(this.isYardHomeActive()||this.duel.state.arena))return false;
-    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},{saveTownFromDrive}]=await Promise.all([
+    const previousRun=this._townJob, playerId=this.player.id;
+    const stillCurrent=()=>previousRun && this._townJob===previousRun &&
+      this.duel.state.arena?.worldJob===previousJob && this.player.id===playerId;
+    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},
+      {loadTownForDriveRetry,saveTownFromDrive}]=await Promise.all([
       import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js')]);
+    let reloaded=false;
+    if(previousJob){
+      if(!stillCurrent())return false;
+      const save=await (previousRun.settlement??previousRun.settle(previousJob));
+      if(!stillCurrent())return false;
+      reloaded=previousRun.reloaded;
+      if(save.stale || (save.saved && reloaded)){
+        try { town=await loadTownForDriveRetry(town.id,playerId); }
+        catch(error){
+          if(stillCurrent())previousJob.townRetryMessage=error?.message||'Your saved town could not be opened for this run.';
+          return false;
+        }
+        if(!stillCurrent())return false;
+        reloaded=true;
+      }
+    }
     // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
     // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
     const ember=emberOf(this.profile);
     const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
       ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
-    if(!job)return false;
+    if(!job){
+      if(previousJob&&reloaded)previousJob.townRetryMessage='This job is no longer open in your saved town.';
+      return false;
+    }
     setScablandsTownLayout(job.layout);
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
     const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
-    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,save:(target,reason)=>saveTownFromDrive(target,reason)});
+    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,reloaded,save:saveTownFromDrive});
     return true;
   }
   _townJobFrame(seconds){

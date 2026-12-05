@@ -237,6 +237,15 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
   if (arena.mode === 'world-job') {
     const definition = arena.worldJob?.definition ?? arena.worldJob?.job?.definition ?? arena.worldJob?.job;
     const job = definition ?? EVERBURN_JOBS.find(item => item.id === arena.worldJob?.job?.id);
+    const worldJob = definition?.kind === 'town-job' ? arena.worldJob : null;
+    // Claim the shared warning only when these results are drawn.
+    if (typeof worldJob?.townSaveMessage === 'function') worldJob.townSaveMessage = worldJob.townSaveMessage();
+    const townSaveMessage = [worldJob?.townSaveMessage, worldJob?.townRetryMessage].filter(Boolean).join(' ');
+    if (worldJob?.townSaveStale) return {
+      eyebrow: 'THE TOWN', title: escapeHTML(String(job?.name ?? 'TOWN JOB').toUpperCase()),
+      description: escapeHTML(townSaveMessage), metrics: '', extra: '',
+      actions: action('TRY AGAIN', 'world-job-retry', true) + action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu'),
+    };
     const won = result.winnerId === 'player';
     const openExit = result.openExit?.to;
     if (openExit === 'hearth-bank' || openExit === 'gas-run') {
@@ -286,10 +295,7 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
     const fireSentence = won ? arena.worldJob?.fireResult?.sentence : null;
     // TOWN-JOBS-2: a tow, repair, fence, clear or hold says in one sentence how it went.
     const townSentence = won ? arena.worldJob?.townSentence : null;
-    // The job claims the stale town warning only when its results are drawn.
-    const worldJob = arena.worldJob;
-    if (typeof worldJob?.townSaveMessage === 'function') worldJob.townSaveMessage = worldJob.townSaveMessage();
-    const townSaveSentence = worldJob?.townSaveMessage ? ' ' + escapeHTML(worldJob.townSaveMessage) : '';
+    const townSaveSentence = townSaveMessage ? ' ' + escapeHTML(townSaveMessage) : '';
     // EVERBURN-PLAY-FIXES: the story lines said as the job was decided, in order, "Who: words", above the result line. A line the result
     // line already shows is not said twice.
     const closing = won ? [...new Set((arena.worldJob?.endLines ?? []).filter(line => line.lineId !== lineId &&
