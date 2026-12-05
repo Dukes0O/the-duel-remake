@@ -93,7 +93,7 @@ test('the real west-gap stand shows the wind-up before a knockout and Runaway is
   assert.equal(arena.actors.filter(actor => actor.footFightKind === 'ash-searcher').length, 4);
   const searcher = arena.actors.find(actor => actor.footFightKind === 'ash-searcher');
   const start = {x: searcher.x, z: searcher.z};
-  for (let i = 0; i < 1200 && !duel.state.fighter.knockedDown; i++) duel.step(1 / 60);
+  for (let i = 0; i < 900 && !duel.state.fighter.knockedDown; i++) duel.step(1 / 60);
   assert(Math.hypot(searcher.x - start.x, searcher.z - start.z) > 1);
   assert(cues.includes('arena.tell') && cues.includes('night.lamp.strike'));
   assert(cues.indexOf('arena.tell') < cues.indexOf('night.lamp.strike'));
