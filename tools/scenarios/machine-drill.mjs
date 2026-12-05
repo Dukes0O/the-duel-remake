@@ -21,7 +21,7 @@ export async function run(context) {
   await context.waitFor('window.__qaApp.isYardHomeActive()&&document.querySelector("[data-action=yard-the-dig]")', 'yard', 60000);
   await context.evaluate('document.querySelector("[data-action=yard-the-dig]").click()');
   await context.waitFor('window.__theDig?.simulation?.activeMachine==="excavator"', 'machine yard', 60000);
-  assert.equal(await context.evaluate('window.__theDig.failed'), false, 'machine models loaded');
+  assert.equal(await context.evaluate('document.body.textContent.includes("The machine yard could not open.")'), false, 'machine models loaded');
   for (let i=0; i<3; i++) { await press(context, 'KeyQ'); await context.evaluate('new Promise(resolve => setTimeout(resolve, 200))'); }
   await context.waitFor('window.__theDig.simulation.activeMachine==="drill"', 'drill rig', 10000);
   const panel=await context.evaluate('document.querySelector(".the-dig-controls").textContent');

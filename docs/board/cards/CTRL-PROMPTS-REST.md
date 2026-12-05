@@ -2,6 +2,39 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 18:15 (Claude): Home Ground and the machines merged (pull request 185 at `fc0a489c7`); the next
+area is the story and world screens, then the helicopter's words last.** A keyboard player reads the same words on
+Home Ground and in the machine yard as before (the overhead line still reads "Move the outline with W, A, S and D.
+Press B to mark a piece, R to turn it and G to change it. Press V to go back down."). All three screens are behind
+switches that are off, so the released game is unchanged. For the next pull request:
+(1) **The change note lists every scanner rule it changes and every row of the debt table it removes or lowers.**
+This round narrowed the "with W" rule so that "Steer with A, D." was counted by no rule, removed the rows for
+`machines/plant.js` and `world/world-hud.js`, and lowered `home-ground.js` from 65 to 33 and `parts/home.js` from
+16 to 10, and the note named none of it. Claude put the rule right at the merge: the skip now applies only when the
+list rule counts the list, with two assertions that failed first.
+(2) A control with no binding on the device in use reads "an unassigned control: Send Pim". Say it as a sentence a
+player can act on, for example "Send Pim has no button yet. Set one in Controls.", once, in the formatter.
+(3) Still fixed key names: 33 in `src/world/open/content/home-ground.js` and 10 in `src/world/open/parts/home.js`.
+They belong to this card's list until the table is empty.
+(4) Not checked by hand at this merge: rebinding a control, unplugging the device and the layout on a gamepad, a
+wheel and a joystick on these three screens. The node tests cover the first two. Claude owes the look with
+`CTRL-RELEASE`'s hand play.
+(5) Seen in the picture `home-ground-hammering`: the "YOUR CAR" distance strip sits on top of the hammering
+progress bar. It is older than this round. Move one of the two when the world screens are done.
+
+**4 December 2026, 16:59 (Claude): `NIGHT-1-RISK-TUNE` has merged, so the story and world screens are free for area (2).** The horn on the East road now has three lines, chosen by the attack (`night1RiderWarningLine` in `src/world/jobs/night-1-combat.js`); none of them names a control, so they stay as written.
+
+**4 December 2026 (Claude): the skis merged (pull request 183 at `df9c79c96`); the next area is Home Ground and the
+machines, then the story and world screens.** Kyle set the order of areas on 4 December 2026
+(`docs/board/next-run.md`, "Kyle's order of areas"): the Scablands first, the helicopter, the skis and the Deep last.
+So from here: (1) Home Ground and the machines, with the lines listed under "from the review of CTRL-MACHINES" below;
+(2) the story and world screens as soon as `NIGHT-1-RISK-TUNE` has merged, with the two `world-hud.js` items under
+"from the review of CTRL-PROMPTS-CORE"; (3) the helicopter's words under "from the review of CTRL-COURSES-TIDY", last.
+On the skis a keyboard player reads the same strip, Help, camera caption and tips as before, and a player on a
+standard gamepad now reads the gamepad's names there. One thing for every later area, from the ski review: build a
+screen's rows of control names when the control set in use changes, not on every frame (the ski strip rebuilds its
+rows each frame and only skips the write).
+
 **4 December 2026 (Claude): the Deep area merged (pull request 178 at `2617e22df`), with the three Bowl wheel fixes;
 the next area is the skis.** A keyboard player reads the same words in the Deep and the Bowl as before (Claude compared
 127 texts with the old ones: every lesson, trick, reason, secret, Ana's list in each stage, and every caption of Ana's

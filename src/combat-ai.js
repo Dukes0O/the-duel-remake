@@ -1,3 +1,4 @@
+import {eastRiderMayWarn, finishNight1RiderAttack} from './world/jobs/night-1-combat.js';
 import {throwRiderAsh} from './arena/modes/road-riders.js';
 import {CPU_COMBAT, WEAPONS, COMBAT_TUNING} from './wasteland-tuning.js';
 import {point, aimPoint, velocity, fireWeapon, arsenalEnabled} from './combat-weapons.js';
@@ -87,6 +88,26 @@ export function stepCombatAI(duel, dt) {
   const combat = state.combat;
   const cpu = CPU_COMBAT[state.cpuDifficulty] ?? CPU_COMBAT.medium;
   const modernField = wastelandRulesActive(duel.state);
+  for (const opponent of state.opponents) {
+    const attack = opponent.roadRider?.attack;
+    if (!attack || attack.kind === 'ram' || attack.releaseAt > state.stageTimeSec) continue;
+    const sack = attack.kind === 'ash-sack';
+    if (attack.released) {
+      const inFlight = sack
+        ? state.arena?.worldJob?.riderFight?.ash?.some(ash => ash.ownerId === opponent.arenaId)
+        : combat.projectiles.some(projectile => projectile.id === attack.projectileId);
+      if (!inFlight) finishNight1RiderAttack(duel, opponent);
+      continue;
+    }
+    const fired = sack ? throwRiderAsh(duel, opponent, attack) : fireWeapon(duel, attack.kind, true, opponent, attack);
+    if (!fired) {
+      finishNight1RiderAttack(duel, opponent);
+      continue;
+    }
+    attack.released = true;
+    if (!sack) attack.projectileId = combat.projectiles.at(-1)?.id;
+    opponent.arenaTellSec = 0;
+  }
   for (let index = 1; index < state.opponents.length; index++) {
     const opponent = state.opponents[index];
     opponent.aiShieldCooldown = Math.max(0, (opponent.aiShieldCooldown || 0) - dt);
@@ -142,6 +163,7 @@ export function stepCombatAI(duel, dt) {
         break;
       }
     }
+    if (opponent.roadRider?.eastPursuit && !eastRiderMayWarn(duel, opponent)) continue;
     const attacker = point(duel, opponent);
     if (arsenalEnabled(duel)) {
       let usedArsenal = false;
@@ -175,10 +197,11 @@ export function stepCombatAI(duel, dt) {
     const gap = Math.hypot(attacker.x - player.x, attacker.z - player.z);
     if (!(gap < T.cpu.attackRange)) continue;
 
-    let weapon = gap < T.cpu.bombRange ? 'bomb' : 'crossbow';
+    const eastRider = opponent.roadRider?.eastPursuit;
+    let weapon = eastRider ? opponent.roadRider.weapon : gap < T.cpu.bombRange ? 'bomb' : 'crossbow';
     // A collected weapon selects a scheduled attack. It does not add a shot
     // or shorten the difficulty's attack interval.
-    if (state.cpuDifficulty !== 'easy' && gap >= T.cpu.bombRange &&
+    if (!eastRider && state.cpuDifficulty !== 'easy' && gap >= T.cpu.bombRange &&
         gap < T.cpu.pickupBombRange && cpuPickupCharges(state, combat, opponent).bomb) {
       weapon = 'bomb';
     }

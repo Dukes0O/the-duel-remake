@@ -98,15 +98,29 @@ function chapter(seed, startedDuel, embers, belt = false) {
     }
     assert.equal(stage(), next);
   };
-  const footAt = at => {
-    const {x, y, z} = at.position ?? at;
-    const {s, lateral} = duel.course.nearest(x, z);
-    Object.assign(duel.state.fighter, {x, y, z, s, lateral, groundY: y, speed: 0});
+  const follow = (id, limit = 2400) => {
+    assert.equal(stage(), id);
+    followRoute({duel, stage, view, tick}, id, limit, true);
+    duel.setFighterInput({forward: false, sprint: false, lookX: 0});
+    assert.notEqual(stage(), id, 'The fighter follows the route through ' + id);
+  };
+  const approach = (destination, radius, waypoint = () => destination()) => {
+    const fighter = duel.state.fighter;
+    for (let frame = 0; frame < 2400; frame++) {
+      const target = destination();
+      if (Math.hypot(fighter.x - target.x, fighter.z - target.z) <= radius) {
+        duel.setFighterInput({forward: false, sprint: false, lookX: 0});
+        return;
+      }
+      pointAt(duel, waypoint(), {forward: true, sprint: true});
+      tick();
+    }
+    assert.fail('Could not approach ' + JSON.stringify(destination()) + ' from ' + fighter.x + ', ' + fighter.z);
   };
   const openGate = () => {
     tick(2);
     advance('walk-to-gate');
-    footAt(sites.gateTalk);
+    follow('walk-to-gate');
     tick(2);
     assert.equal(stage(), 'gate');
   };
@@ -124,7 +138,7 @@ function chapter(seed, startedDuel, embers, belt = false) {
     assert.equal(view.page.embers, Math.max(0, count - 1));
     assert.equal(Object.hasOwn(view.page, 'feud'), false);
   };
-  return {duel, world, view, tick, stage, screen, say, advance, footAt, openGate, finish, cues};
+  return {duel, world, view, tick, stage, screen, say, advance, follow, approach, openGate, finish, cues};
 }
 
 for (const scene of Object.values(NIGHT_2_SCENES)) validateTalkScene(scene);
@@ -255,10 +269,9 @@ for (const [answer, count, word, mark] of [
   const {x, y, z} = run.duel.state.fighter;
   run.advance('reach-store');
   assert.deepEqual([run.duel.state.fighter.x, run.duel.state.fighter.y, run.duel.state.fighter.z], [x, y, z]);
-  run.footAt(sites.storeApproach);
+  run.follow('reach-store');
   run.tick(2);
   assert.equal(run.stage(), 'chase');
-  const dace = run.world.storyPeople.find(person => person.id === 'dace');
   run.tick();
   assert.equal(run.view.routes.length, 2);
   if (answer === null) {
@@ -303,7 +316,7 @@ for (const [answer, count, word, mark] of [
     assert.match(run.world.job.steps[run.world.job.stepIndex].scene.lines[0].words, /they've burned away/);
     assert(run.view.ledger.obligations.some(item => item.id === 'walkers-great-favour'));
   } else {
-    run.footAt(dace.position);
+    run.follow('chase');
     run.tick(2);
     assert.equal(run.stage(), 'caught');
     run.say(NIGHT_2_SCENES.caught.choices[answer].words);
@@ -367,13 +380,13 @@ for (const stopped of [false, true]) {
   assert.equal(run.view.ledger.words.walkers, 'Friendly');
   assert(run.view.ledger.obligations.some(item => item.id === 'walkers-watch'));
   run.advance('walk-watch-post');
-  run.footAt(sites.watchPost);
+  run.follow('walk-watch-post');
   run.tick(2);
   run.advance('scout');
   assert(run.cues.includes('night.whistle'));
   if (stopped) {
     const scout = run.world.actors.find(actor => actor.brandAsh);
-    run.footAt({x: scout.x, y: scout.y, z: scout.z + 3.5});
+    run.approach(() => ({x: scout.x, z: scout.z + 3.5}), .35);
     Object.assign(run.duel.state.fighter, {yaw: Math.PI, pitch: 0});
     pumpFalloff(findScene(run, 'Town lamp: pump'), 25, 100);
     assert.equal(findScene(run, 'Night 2 hearth light').visible, true);
@@ -406,11 +419,15 @@ for (const stopped of [false, true]) {
   run.openGate();
   run.say(NIGHT_2_CHOICES[1].words);
   run.advance('walk-watch-post');
-  run.footAt(sites.watchPost);
+  run.follow('walk-watch-post');
   run.tick(2);
+  // Park by the watch before the whistle so the scout is still on the road when we board.
+  const parking = {...sites.watchPost.position, z: sites.watchPost.position.z + 5};
+  const spot = run.duel.course.nearest(parking.x, parking.z);
+  Object.assign(run.duel.state, {s: spot.s, lateral: spot.lateral, prevS: spot.s, prevLateral: spot.lateral});
   run.advance('scout');
   const scout = run.world.actors.find(actor => actor.brandAsh);
-  run.footAt(sites.car);
+  run.approach(() => parking, 2.5);
   run.duel.setInput({interact: true});
   for (let i = 0; i < 120 && run.duel.state.onFoot; i++) run.tick();
   run.duel.setInput({interact: false});
@@ -446,7 +463,11 @@ assert.equal(lampHud().line, 'Take a brand from the hearth.');
 assert.equal(lampHud().target.name, 'The hearth');
 const darkLamp = findScene(lamp, 'Town lamp: pump');
 assert.equal(darkLamp.children.find(object => object.isPointLight).intensity, 0);
-lamp.footAt(sites.hearthFront);
+for (let frame = 0; frame < 2400 && !lamp.world.job.stepState.brandSeconds; frame++) {
+  pointAt(lamp.duel, lamp.view.routes[0].point, {forward: true, sprint: true});
+  lamp.tick();
+}
+lamp.duel.setFighterInput({forward: false, sprint: false});
 lamp.tick();
 assert(lamp.world.job.stepState.brandSeconds > 0);
 const guide = lampHud();
@@ -636,7 +657,9 @@ const parked = {x: sites.car.x + 18, y: sites.car.y, z: sites.car.z + 6};
 const relocated = pot.duel.course.nearest(parked.x, parked.z);
 Object.assign(pot.duel.state, {s: relocated.s, lateral: relocated.lateral, prevS: relocated.s,
   prevLateral: relocated.lateral, speedMph: 0});
-pot.footAt({x: parked.x + 2, y: parked.y, z: parked.z});
+pot.approach(() => sites.gateOutside.position, sites.gateOutside.radius,
+  () => pot.view.ways.aim(pot.duel.state.fighter, sites.gateOutside.id));
+pot.approach(() => parked, 2.5);
 pot.tick();
 assert.equal(pot.world.job.stepState.loaded, undefined, 'The parked car needs to be boarded');
 assert(Math.hypot(pot.world.marker.x - parked.x, pot.world.marker.z - parked.z) < .05);
@@ -1195,14 +1218,14 @@ for (const embers of [1, 2, 3, 4]) {
     const stolen = Math.min(2, embers - 1), countWords = stolen === 1 ? 'one ember' : 'two embers';
     assert.match(run.screen().line.words, new RegExp(`taken ${countWords}`));
     assert.equal(run.view.ledger.stocks.embers, embers - 1 - stolen);
-    run.advance('reach-store'); run.footAt(sites.storeApproach); run.tick(2);
+    run.advance('reach-store'); run.follow('reach-store'); run.tick(2);
     if (answer === 'escaped') {
       for (let i = 0; i < 480 && run.stage() === 'chase'; i++) run.duel.step(.5);
       assert.equal(run.stage(), 'escaped');
       if (!run.screen()) run.tick();
       assert.match(run.screen().line.words, new RegExp(`nothing worth ${countWords}`));
     } else {
-      run.footAt(run.world.storyPeople.find(person => person.id === 'dace').position); run.tick(2);
+      run.follow('chase'); run.tick(2);
       assert.equal(run.stage(), 'caught');
       const option = run.world.job.steps[run.world.job.stepIndex].scene.choices.find(choice => choice.id === answer);
       assert.equal(option.plain.after - option.plain.before, answer === 'keep-secret' ? stolen - 1 : stolen);
@@ -1229,7 +1252,7 @@ for (const [index, delay] of reactions.entries()) {
   const run = chapter(theftSeed);
   run.duel.state.cpuDifficulty = 'easy';
   run.openGate(); run.say(NIGHT_2_CHOICES[0].words); run.advance('reach-store');
-  run.footAt(sites.storeApproach); run.tick(2);
+  run.follow('reach-store'); run.tick(2);
   run.tick(delay * 60);
   let movedMark = false, mark = run.world.marker;
   for (let frame = 0; frame < 14400 && run.stage() === 'chase'; frame++) {
@@ -1247,7 +1270,7 @@ assert(catches >= 5 && catches <= 7, `Easy novice profiles catch Dace about six 
 
 const scoutView = chapter(giftSeed);
 scoutView.openGate(); scoutView.say(NIGHT_2_CHOICES[1].words); scoutView.advance('walk-watch-post');
-scoutView.footAt(sites.watchPost); scoutView.tick(2);
+scoutView.follow('walk-watch-post'); scoutView.tick(2);
 const eye = {...scoutView.view.camera.position};
 enterNight2Step(scoutView.world, eye);
 assert(Math.hypot(scoutView.view.camera.position.x - eye.x, scoutView.view.camera.position.z - eye.z) > 5,

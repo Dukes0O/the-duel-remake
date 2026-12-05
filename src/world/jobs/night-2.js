@@ -1,3 +1,5 @@
+import {NIGHT_2_WALK, NIGHT_2_WALK_ATTACHMENTS} from '../night-2-walk-outlines.js';
+import {canUseFrom} from './steps/reach.js';
 import {WIM_CLEAN} from '../open/content/talk-forge.js';
 import {applyChoice, bankHearth, createLedger, ledgerPageData, namedThrow, plainStockChange} from '../../story/ledger.js';
 import {replayTelling} from '../../story/ledger-replay.js';
@@ -31,7 +33,7 @@ const riders = [
   {id: 'wash-rider-2', start: {x: sites.camp.position.x + 31, z: 210}, heading: 2, renderCar: 'falcone_f42'},
   {id: 'wash-rider-3', start: {x: sites.camp.position.x + 48, z: 264}, heading: -.6, renderCar: 'dusthawk_rally'},
 ];
-const points = [sites.hearth, sites.pump, sites.gateTalk, sites.gateOutside, sites.westGap, sites.scoutWall, sites.scoutGate, sites.hearthApproach, sites.watchPost, sites.storeApproach];
+const points = [sites.hearthFront, sites.pump, sites.gateTalk, sites.gateOutside, sites.westGap, sites.scoutWall, sites.scoutGate, sites.hearthApproach, sites.watchPost, sites.storeApproach];
 const at = place => place.position ?? place;
 
 const talk = (id, set, options = {}) => ({id, kind: 'talk', scene: NIGHT_2_SCENES[id], set, ...options});
@@ -144,7 +146,7 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
       {id: 'scout', kind: 'night-2-action', action: 'scout', what: 'Use fire to drive the Ash scout back out through the gate.', lentWeapon: 'cinders-hand-flamer'},
       talk('scout-stopped', 'scout'), talk('scout-downed', 'scout'), talk('scout-escaped', 'scout'),
       talk('inside', 'gate'), talk('lamp', 'gate'),
-      {id: 'light-pump', kind: 'onfoot', brand: true, hearth: sites.hearth,
+      {id: 'light-pump', kind: 'onfoot', brand: true, hearth: sites.hearthFront,
         places: [sites.pump], ashEntries: [], wayAround: sites.around, what: 'Light the pump lamp for the Walkers.'},
       walk('back-to-hearth', sites.hearthApproach, 'Walk back to the hearth.'), talk('at-hearth', 'sleep'),
       talk('refuse', 'gate'), talk('tell-mall', 'gate'), tower,
@@ -156,14 +158,26 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
     ]};
 }
 
-export function createNight2(definition, grid) {
-  const opening = night2Opening(definition.seed);
+function night2Ways(grid, pumpCast) {
   const paths = createJobSolidGrid(grid);
   paths.setTownGate(sites.gate, 1);
   paths.setBrandLamps([...sites.lamps, ...sites.chaseLamps]);
-  const chapter = {opening, ledger: definition.openingLedger ? structuredClone(definition.openingLedger) : createLedger(opening),
+  if (pumpCast) {
+    paths.setWalkingCamp(NIGHT_2_WALK, state => state === 'pump-shelters');
+    paths.setWalkingProps(night2WalkingProps(pumpCast, {}, paths));
+    paths.setStoryPeople(pumpCast);
+  }
+  return createBrandWays({places: points, around: sites.around, grid: paths.walking ?? paths,
+    reach: place => place.radius ?? (place === sites.hearthFront ? BRAND_RULE.relightRadius : BRAND_RULE.lampRadius),
+    canStop: pumpCast && ((stop, place) => canUseFrom({...stop, y: scablandsSurfaceHeightAt(stop.x, stop.z)},
+      place, Infinity, paths.walking)), strict: true});
+}
+
+export function createNight2(definition, grid) {
+  const opening = night2Opening(definition.seed);
+  const chapter = {makePumpWays: cast => night2Ways(grid, cast), opening, ledger: definition.openingLedger ? structuredClone(definition.openingLedger) : createLedger(opening),
     journal: [], set: null, evening: .65, night: false,
-    ways: createBrandWays({places: points, around: sites.around, grid: paths, reach: place => place.radius ?? (place === sites.hearth ? BRAND_RULE.relightRadius : BRAND_RULE.lampRadius), strict: true}),
+    ways: night2Ways(grid),
     lamps: {}, scrap: 0, props: {}, routes: [], washCarUnavailable: false};
   chapter.openingEmbers = chapter.ledger.stocks.embers;
   if (chapter.ledger.history.length)
@@ -297,6 +311,46 @@ export function night2CampSolids(chapter, cast = []) {
   return [...shelters, ...carts, ...fires];
 }
 
+// Keep the fitted cart and ladle spans in their local frame. Only a query
+// near the owner needs world boxes; a parked cart keeps its transformed boxes
+// while Dace runs, and a moving one reads the same axle pose as the drawing.
+// A night entered at a step that sets no scene (the Wash fight) has no cast yet, as night2CampSolids allows.
+function night2WalkingProps(cast = [], props, grid) {
+  const items = [];
+  for (const person of cast) {
+    const key = person.cart ? person.id : props.ladle && person.id === 'dace' ? 'ladle' : null;
+    if (!key) continue;
+    const spans = NIGHT_2_WALK_ATTACHMENTS[key];
+    const radius = Math.max(...spans.map(([, z, , west, east]) =>
+      Math.hypot(Math.max(Math.abs(west), Math.abs(east)), Math.max(Math.abs(z), Math.abs(z + 1))) / 4));
+    items.push({person, key, spans, radius});
+  }
+  const found = [];
+  return {near(ax, az, bx, bz, pad = 6) {
+    found.length = 0;
+    for (const item of items) {
+      const {person, key, radius} = item, cart = person.cart;
+      const at = cart ?? grid.walkPose(person.id)?.position ?? person.position;
+      const heading = cart?.yaw ?? person.yaw;
+      if (at.x < Math.min(ax, bx) - pad - radius || at.x > Math.max(ax, bx) + pad + radius ||
+          at.z < Math.min(az, bz) - pad - radius || at.z > Math.max(az, bz) + pad + radius) continue;
+      if (item.x !== at.x || item.z !== at.z || item.y !== at.y || item.heading !== heading) {
+        const c = Math.cos(heading), s = Math.sin(heading);
+        item.boxes = item.spans.map(([walkState, z, y, west, east], i) => {
+          const across = (west + east) / 8, along = (z + .5) / 4, base = at.y + y / 4;
+          return {id: 'night-2-' + key + '-' + i, kind: 'walk-cell', ownerId: person.id, walkState,
+            x: at.x + across * c + along * s, z: at.z - across * s + along * c, heading,
+            shape: 'box', halfX: (east - west) / 8, halfZ: .125, y: base, height: .25,
+            minY: base, maxY: base + .25, verticalClearance: true};
+        });
+        Object.assign(item, {x: at.x, y: at.y, z: at.z, heading});
+      }
+      found.push(...item.boxes);
+    }
+    return found;
+  }};
+}
+
 function dressing(chapter, step, car) {
   chapter.props.salt = step.id === 'salt';
   chapter.props.ladle = ['chase', 'caught'].includes(step.id);
@@ -357,9 +411,16 @@ export function enterNight2Step(worldJob, car, {belt = false} = {}) {
     chapter.set = set;
     worldJob.storyPeople = createStoryPeople(night2Cast(set, set === 'caught' ? {...dace.position} : at(sites.store)));
     worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
+    if (set === 'pump') chapter.pumpWays = chapter.makePumpWays(worldJob.storyPeople);
   }
   dressing(chapter, step, car);
+  worldJob.solidGrid.setWalkingCamp?.(NIGHT_2_WALK, state => {
+    if (state === 'pump-shelters') return chapter.props.shelter && ['pump', 'sleep'].includes(chapter.set);
+    if (state === 'wash-shelters') return chapter.props.shelter && NIGHT_2_CAMP_SETS.includes(chapter.set);
+    return chapter.props[state];
+  }, undefined, 'night-2-walk-');
   worldJob.solidGrid.setCamp?.(night2CampSolids(chapter, worldJob.storyPeople));
+  worldJob.solidGrid.setWalkingProps?.(night2WalkingProps(worldJob.storyPeople, chapter.props, worldJob.solidGrid));
   // The fight's siege car starts where the rider was on its ring, heading along it, so its lights never jump.
   if (step.id === 'wash-fight' && Number.isFinite(chapter.siegeAngle)) {
     const siege = step.riders.find(rider => rider.id === NIGHT_2_SIEGE.riderId);
@@ -479,7 +540,9 @@ export function watchNight2Camp(worldJob, cue) {
   cue('night.camp.taken');
   for (const person of worldJob.storyPeople ?? []) {
     if (['auntie-solder', 'clinker'].includes(person.id)) continue;
-    const {x, z} = person.position, away = [{x: x - 35, z: z + 6}, {x: x - 90, z: z + 14}];
+    // Clear the east posts and round the south end before turning west.
+    const {x, z} = person.position;
+    const away = [{x: x + 4, z: z + 16}, {x: x - 35, z: z + 16}, {x: x - 90, z: z + 14}];
     if (person.seat) { person.seat = null; person.position.y = scablandsActorHeightAt(x, z); }
     setStoryPersonAction(person, person.cart ? 'push-cart' : 'walk', away);
   }
@@ -518,7 +581,8 @@ function metres(path, from) {
 }
 
 function direction(chapter, from, via, tail = []) {
-  const way = chapter.ways.aim(from, via.id);
+  const ways = ['pump', 'sleep'].includes(chapter.set) ? chapter.pumpWays ?? chapter.ways : chapter.ways;
+  const way = ways.aim(from, via.id);
   return way ? {point: way, metres: way.metres + metres(tail, at(via))} : null;
 }
 
@@ -533,7 +597,7 @@ export function night2DaceVisible(from, dace, grid) {
   if (!sees(from, dace, {heightAt: scablandsSurfaceHeightAt, range, eye: 1.62, target: 1.12, actorFloors: true, step: 2})) return false;
   const eye = {...from, y: from.y + 1.62}, ember = {...dace, y: dace.y + 1.12};
   return !grid.near(eye.x, eye.z, ember.x, ember.z, 1).some(solid =>
-    solid.kind !== 'person' && sweepObstacle(eye, ember, solid, 0, SIGHT_RAY));
+    solid.kind !== 'person' && solid.ownerId !== 'dace' && sweepObstacle(eye, ember, solid, 0, SIGHT_RAY));
 }
 
 export function night2Action(worldJob, point, onFoot, car) {
@@ -549,16 +613,18 @@ export function night2Action(worldJob, point, onFoot, car) {
   }
   if (step.id === 'chase') {
     const dace = worldJob.storyPeople.find(person => person.id === 'dace');
-    const contact = dace.action === 'run' && onFoot && dist(point, dace.position) <= 1.5 && Math.abs(point.y - dace.position.y) < 1.2;
+    const walking = worldJob.solidGrid.walking ?? worldJob.solidGrid;
+    const contact = dace.action === 'run' && onFoot && Math.abs(point.y - dace.position.y) < 1.2 &&
+      canUseFrom(point, {position: dace.position, useSolidId: dace.id}, 1.5, walking);
     const beyondWest = point.x < at(sites.westGap).x - 6;
     const tail = [at(sites.westCut), at(sites.campWalk)];
-    const inSight = night2DaceVisible(point, dace.position, worldJob.solidGrid);
+    const inSight = night2DaceVisible(point, dace.position, walking);
     if (inSight) chapter.daceTrack = {position: {...dace.position}, visible: true};
     else if (chapter.daceTrack) chapter.daceTrack.visible = false;
     const lastDace = chapter.daceTrack?.position;
     const direct = lastDace && dist(point, lastDace) > 1.5 && (beyondWest || inSight &&
-      !worldJob.solidGrid.near(point.x, point.z, lastDace.x, lastDace.z, 1).some(solid =>
-        solid.kind !== 'person' && sweepObstacle(point, lastDace, solid, 0, {halfWidth: .4, halfLength: .4, height: 1.5})));
+      !walking.near(point.x, point.z, lastDace.x, lastDace.z, 1).some(solid =>
+        solid.kind !== 'person' && solid.ownerId !== 'dace' && sweepObstacle(point, lastDace, solid, 0, {halfWidth: .4, halfLength: .4, height: 1.5})));
     const outside = beyondWest || point.z >= sites.gate.z + 11;
     const cut = at(sites.westCut), end = at(sites.campWalk);
     const next = point.x > cut.x + 5 ? cut : end;

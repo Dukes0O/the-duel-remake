@@ -46,7 +46,7 @@ import {openVaneSitting, watchVaneTank, vanePlace, vaneSolids, vaneNoticeSpot, v
 import {TALK_RANGE, distanceToPerson} from './people.js';
 import {AWAY_LONGEST, BOARD_NEAR, BOARD_SECONDS, BUILD_IDLE_SECONDS, FOOT_BURST, HAMMER_STRIKE_SECONDS, HOME_CREW_STROKE_SECONDS, HEN_LOOK, HOME_BOX,
   HOME_CUES, HOME_CURSOR_SPEED, HOME_OFFER, HOME_OFFER_ID, HOME_PIECES, HOME_REACH, HOME_STEP,
-  HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
+  HOME_BUILD_KEYS, HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
   HOME_TOWER_STAGES, HOME_RAID, HOME_TANK_STAGES, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_GLASS_STAGES, HOME_POND, HOME_BRACING} from '../content/home-ground.js';
 import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, boxRefusal, boxRoom, boxSlotInFront, boxesFull, build,
   buildBox, cleanHomeName, crateSpot, cratesLeft, facedThing, gateOf, gatesLeft, gatherBox, giveHens, groundCentre,
@@ -245,7 +245,7 @@ export const homePart = {
     const fighter = view.onFoot ? view.fighter : null;
     const where = fighter?.position ?? view.carPosition ?? null;
     let now = context.seconds ?? 0;
-    let next = {...state, held, on: true, refusal: null, drivingDigger: view.homeVehicle === 'excavator' && !view.onFoot && !view.homeTalking};
+    let next = {...state, held, on: true, refusal: null, abovePrompt: null, drivingDigger: view.homeVehicle === 'excavator' && !view.onFoot && !view.homeTalking};
     if (keys.belt) next.canHammerBuild = false;
     const home = readableHome(world.open.home) ? world.open.home : null;
 
@@ -1046,7 +1046,7 @@ export const homePart = {
         if (offerKey !== state.growOfferKey) { next.growOfferKey = offerKey; next.growRefusal = record.growth.job ? null : growRefusal(record, side, sites); }
         const reason = next.growRefusal;
         next.outline = null; next.hammer = null;
-        next.prompt = record.growth.job ? growthWords(record) : reason ?? 'Grow the ground this way. Press B to buy six panels for six scrap and mark the strip.';
+        next.prompt = record.growth.job ? growthWords(record) : reason ?? `Grow the ground this way. Press ${HOME_BUILD_KEYS.build} to buy six panels for six scrap and mark the strip.`;
         if (pressed('build') && !record.growth.job && !reason) {
           record = startGrowth(record, side, context.seed, sites);
           events.push(cue(GROW_CUES.stake)); next.kind = 'panel'; next.building = false;
@@ -1360,13 +1360,17 @@ export const homePart = {
       const name = HOME_BUILDS[next.kind]?.name ?? HOME_PIECES[next.kind]?.name ?? ({box: 'nest box', well: 'well', bed: 'garden bed', pond: 'pond'})[next.kind] ?? next.kind;
       next.prompt = name[0].toUpperCase() + name.slice(1) + ': ' + next.prompt;
     }
+    if (next.above && (next.prompt === HOME_WORDS.aboveHelp || next.prompt === HOME_WORDS.aboveClear)) {
+      next.abovePrompt = {kind: next.prompt === HOME_WORDS.aboveClear ? 'clear' : 'mark',
+        tool: keys.hammer ? 'hammer' : keys.belt ? 'belt' : 'keyboard'};
+    }
     if (keys.belt && fighter && next.prompt) {
       if (next.prompt === HOME_WORDS.startBuild)
-        next.prompt = 'Press V to look down on your ground.';
+        next.prompt = `Press ${HOME_BUILD_KEYS.view} to look down on your ground.`;
       else if (keys.hammer)
-        next.prompt = next.prompt.replaceAll('Press B to', 'Press fire to').replaceAll('press B to', 'press fire to')
-          .replaceAll('Hold B to', 'Hold fire to').replaceAll('hold B to', 'hold fire to')
-          .replaceAll('holding B to', 'holding fire to');
+        next.prompt = next.prompt.replaceAll(`Press ${HOME_BUILD_KEYS.build} to`, 'Press fire to').replaceAll(`press ${HOME_BUILD_KEYS.build} to`, 'press fire to')
+          .replaceAll(`Hold ${HOME_BUILD_KEYS.build} to`, 'Hold fire to').replaceAll(`hold ${HOME_BUILD_KEYS.build} to`, 'hold fire to')
+          .replaceAll(`holding ${HOME_BUILD_KEYS.build} to`, 'holding fire to');
     }
     // The fence, the gate and the nest boxes are solid; the gate's leaves only while it is shut.
     const solidsKey = JSON.stringify([record.bounds, record.growth, record.pieces, record.boxes.map(box => [box.i, box.j]),

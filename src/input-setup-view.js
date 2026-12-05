@@ -34,6 +34,11 @@ const actionGroups = [
     'heli-cruise': 'Toggle cruise', 'heli-radio': 'Answer radio', 'heli-map': 'Show map',
     pour: 'Pour water', reelIn: 'Reel in', reelOut: 'Reel out', pause: 'Pause', mute: 'Mute',
   }],
+  ['Skiing', 'ski', {
+    turnLeft: 'Turn or spin left', turnRight: 'Turn or spin right',
+    skate: 'Skate or flip forward', skid: 'Skid or flip back', brake: 'Skid',
+    tuck: 'Tuck', pop: 'Pop', 'heli-camera': 'Change camera', pause: 'Pause', mute: 'Mute',
+  }],
   ['Photo mode', 'photo', {
     'photo-exit': 'Exit photo mode', 'photo-capture': 'Take photo', 'photo-forward': 'Move forward',
     'photo-back': 'Move back', 'photo-left': 'Move left', 'photo-right': 'Move right',

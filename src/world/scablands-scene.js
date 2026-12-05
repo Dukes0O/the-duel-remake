@@ -1181,8 +1181,9 @@ export function createScablandsScene(course,options={}){
         group.add(deckAshWarning.mesh);
       }
       // The share of the warning second that has passed: the ash comes down from the truss in that time.
-      const ashShare = ash?.warning ? Math.min(1, (worldJob.job.stepState.bridgeAsh.elapsed % BRIDGE_ASH.fallSeconds) /
-        emberStep.bridgeAsh.warningSeconds) : 1;
+      const ashClock = worldJob?.job.stepState?.bridgeAsh;
+      const ashShare = ash?.warning ? Math.min(1, (ashClock.elapsed % (ashClock.fallSeconds ?? BRIDGE_ASH.fallSeconds)) /
+        (ashClock.warningSeconds ?? emberStep.bridgeAsh.warningSeconds)) : 1;
       deckAshWarning?.update(onDeck ? ash : null, ashShare);
       // NIGHT-1-BRIDGE-LOOK: on Night 1 the ash comes down in the open air onto the deck. For the warning second its
       // ragged front is seen coming down from the truss; then it lies on the stretch. No straight edge anywhere.

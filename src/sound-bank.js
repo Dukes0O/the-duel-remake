@@ -1,4 +1,5 @@
 // Cue data is the single home for assets, routing and authored sound recipes.
+import {NIGHT_1_RIDER_WARNING_SECONDS} from './world/jobs/rider-rule.js';
 import {BRAND_RULE} from './world/jobs/brand-rule.js';
 import {FIGHT_VOICE_LINES} from './fight-voices.js';
 import {HELI_CUES} from './heli/heli-audio.js';
@@ -680,6 +681,9 @@ export const SOUND_BANK = {
     layers: [{...noise(500, .5, .5, 'lowpass'), endFrequency: 1800, attack: .3}, tone(220, .5, .2, 'triangle', .05, 440)]}),
   'world.ashmen.horn': cue('impacts', {flag: 'story-everburn', priority: 85, limit: 1, volume: .6,
     layers: [tone(165, .7, .35, 'sawtooth', 0, 158), tone(247, .7, .2, 'triangle', 0, 237)]}),
+  'night.one.rider.warning': cue('impacts', {flag: 'story-choices', priority: 85, limit: 2, volume: .6,
+    layers: [tone(165, NIGHT_1_RIDER_WARNING_SECONDS, .35, 'sawtooth', 0, 158),
+      tone(247, NIGHT_1_RIDER_WARNING_SECONDS, .2, 'triangle', 0, 237)]}),
   'world.furnace.horn': cue('impacts', {priority: 85, limit: 1, volume: .6,
     layers: [tone(110, 1.4, .35, 'sawtooth', 0, 105), tone(165, 1.4, .2, 'triangle', 0, 158)]}),
   'world.salt.horn': cue('impacts', {flag:'story-everburn', priority:85, limit:1, volume:.6,

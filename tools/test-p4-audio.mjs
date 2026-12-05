@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
 import {SOUND_BANK} from '../src/sound-bank.js';
+import {NIGHT_1_RIDER_WARNING_SECONDS} from '../src/world/jobs/rider-rule.js';
+import {night1Job} from '../src/world/jobs/night-1.js';
 import {HOME_CUES, HOME_CROPS, HOME_BUILDS, HOME_PIECES, HOME_BOX} from '../src/world/open/content/home-ground.js';
 import {TIMBER_CUES, APPRENTICE_CUES} from '../src/world/open/content/home-timber.js';
 import {Duel} from '../src/game.js';
@@ -159,10 +161,16 @@ assert.equal(SOUND_BANK['raider.thump'].flag, 'raider-flight-seen');
 assert.equal(SOUND_BANK['raider.thump'].layers.length, 2);
 assert.equal(SOUND_BANK['raider.fireworks'].flag, 'raider-flight');
 assert.equal(SOUND_BANK['raider.fireworks'].layers.length, 7, 'one bang, one body and five crackles');
+// Night 1 admits just this extra horn behind Story Choices. The older horn
+// remains part of the pinned bank.
+const night1RiderHorn = 'night.one.rider.warning';
+const ashMenHorn = SOUND_BANK['world.ashmen.horn'];
+assert.deepEqual(SOUND_BANK[night1RiderHorn], {...ashMenHorn, flag: 'story-choices', limit: 2,
+  layers: ashMenHorn.layers.map(layer => ({...layer, duration: NIGHT_1_RIDER_WARNING_SECONDS}))});
 assert.equal(SOUND_BANK['fight.boof'].bus, 'impacts');
 assert.equal(SOUND_BANK['fight.boof'].layers.length, 3, 'two falling tones and a short low noise');
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
-assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => !['fight.boof', 'raider.thump', 'raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
+assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => id !== night1RiderHorn && !['fight.boof', 'raider.thump', 'raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
   !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !WALL_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');
@@ -614,10 +622,15 @@ for (const id of CUES) {
 // OPEN-SOUND: use the production loader and scheduler with only story-choices enabled.
 // File reads are local and the audio device is in memory; player storage is never used.
 {
-  const audio = new EngineAudio({flags: {enabled: () => false}});
+  const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, 'story-everburn': true, 'story-choices': false}});
+  duel.state.wastelandGateDiscovered = true;
+  assert.equal(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
+    opponents: [], job: night1Job(29)}), false, 'Night 1 cannot start with Story Choices off');
+  const storyChoiceCues = [...OPEN_BANK_CUES, night1RiderHorn];
+  const audio = new EngineAudio({flags: {enabled: name => name === 'story-everburn'}});
   audio.context = new CueContext(); audio.master = audio.context.createGain();
   audio.noiseBuffer = {duration: 2}; audio.muted = false;
-  for (const id of OPEN_BANK_CUES) assert.equal(audio._playCue(id), null, `${id}: silent with story-choices off`);
+  for (const id of storyChoiceCues) assert.equal(audio._playCue(id), null, `${id}: silent with story-choices off`);
   assert.equal(audio.context.sources.length, 0, 'disabled open-world events schedule nothing');
   const previousFetch = globalThis.fetch;
   const requested = new Set();
@@ -633,7 +646,7 @@ for (const id of CUES) {
   try {
     audio.flags = {enabled: name => name === 'story-choices'};
     await audio._loadCueBuffers();
-    for (const id of OPEN_BANK_CUES) {
+    for (const id of storyChoiceCues) {
       const def = SOUND_BANK[id], files = def.files ?? (def.file ? [def.file] : []);
       for (const file of files) {
         assert.ok(requested.has('/assets/audio/' + file), `${id}: loader admits the alias without its donor switch`);

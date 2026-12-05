@@ -180,10 +180,16 @@ export function createBraziers(count = 3, {smokeLook} = {}) {
     const coals = new THREE.Mesh(coalDisc, coalMaterial); coals.rotation.x = -Math.PI / 2; coals.position.y = 1.07; stand.add(coals);
     const flame = new THREE.Mesh(standing, flameMaterial); flame.position.y = 1.1; flame.scale.set(2.6, 3.2, 1); flame.renderOrder = 3; flame.frustumCulled = false;
     flame.onBeforeRender = () => { flameMaterial.uniforms.uSeed.value = index * .47; flameMaterial.uniformsNeedUpdate = true; };
+    flame.name = 'Brazier flame';
+    flame.userData.walkThrough = 'flame';
     stand.add(flame);
     const glow = new THREE.Mesh(card, glowMaterial); glow.rotation.x = -Math.PI / 2; glow.position.y = .14; glow.scale.setScalar(13); glow.renderOrder = 1; stand.add(glow);
+    glow.name = 'Brazier ground light';
+    glow.userData.walkThrough = 'light';
     const sparks = createSparks(18); sparks.name = 'Sparks from the brazier'; stand.add(sparks);
     const smoke = createSmokeColumn(smokeLook); smoke.name = 'Brazier smoke column'; smoke.position.y = 1.1;
+    smoke.userData.walkThrough = 'smoke';
+    sparks.userData.walkThrough = 'sparks';
     stand.add(smoke);
     group.add(stand); stands.push({stand, flame, sparks, smoke});
   }

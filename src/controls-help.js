@@ -51,12 +51,29 @@ export function controlsHelp(duel, options) {
   return {title: 'CONTROLS', rows};
 }
 
-// SKI-VIEW: the ski keys (docs/HELI_SKIING.md section 4), shown by the ski HUD while skiing (H, since the hook means
-// nothing on skis). The third column is the short word on the HUD's key strip (null: help only).
-export function skiControlsHelp() {
-  return [['A D / LEFT RIGHT', 'Turn (in the air: spin)', 'turn'], ['S / DOWN', 'Skid to slow down (in the air: flip back)', 'skid'],
-    ['SHIFT', 'Tuck (no hard turns)', 'tuck'], ['W / UP', 'Skate on the flat (in the air: flip forward)', 'skate'],
-    ['SPACE', 'Pop', 'pop'], ['C', 'Change camera', 'camera'], ['ESC', 'Pause', null], ['M', 'Mute', null], ['H', 'Show or hide this help', 'help']];
+// The released ski card and strip share the action table and keep their original keyboard wording.
+export function skiControlsHelp(options = {}) {
+  const groups = [
+    [['turnLeft', 'turnRight'], 'Turn (in the air: spin)', 'turn'],
+    [['skid'], 'Skid to slow down (in the air: flip back)', 'skid'],
+    [['tuck'], 'Tuck (no hard turns)', 'tuck'],
+    [['skate'], 'Skate on the flat (in the air: flip forward)', 'skate'],
+    [['pop'], 'Pop', 'pop'], [['heli-camera'], 'Change camera', 'camera'],
+    [['pause'], 'Pause', null], [['mute'], 'Mute', null], [['help'], 'Show or hide this help', 'help'],
+  ];
+  return groups.flatMap(([actions, what, word]) => {
+    if (options.device) {
+      const names = word === 'skid' ? [...actions, 'brake'] : actions;
+      const label = word === 'help' ? standardButtons[inputActions('ski').help.gamepad.button] :
+        helpBindingName('ski', names, options);
+      return label ? [[label, what, word]] : [];
+    }
+    const name = action => helpBindingName('ski', [action], {form: 'arrow-words', controlsSetup: false}).toUpperCase();
+    const keys = actions.map(action => name(action).split(' / '));
+    const [primary, secondary] = keys[0];
+    const label = actions.length === 2 ? `${primary} ${keys[1][0]} / ${secondary} ${keys[1][1]}` : name(actions[0]);
+    return [[label, what, word]];
+  });
 }
 
 const arrows = {ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→'};
@@ -75,13 +92,26 @@ function controllerName(context, name, pad, bindings, motion) {
     return button === null ? null : kind === 'gamepad' ? standardButtons[button] ?? 'Button ' + (button + 1)
       : device + ' button ' + (button + 1);
   }
-  // The ski run uses the ordinary pad controls even when the flying controls
-  // have been learned on other hardware.
   if (name === 'pause' && backPauseBinding(context, pad, bindings)) return 'Back';
-  const direct = context === 'ski' ? null : configuredBinding(context, name, bindings);
-  const binding = context === 'ski' ? null : direct ??
+  const direct = configuredBinding(context, name, bindings);
+  const binding = direct ??
     (context === 'machine' ? machineJointBinding(name, bindings) : undefined) ??
     ((kind === 'wheel' || kind === 'joystick') ? suggestedBinding(context, name, pad, bindings) : null);
+  if (context === 'ski' && binding && !direct) {
+    const job = layoutJob(kind, 'ski.' + name)?.step;
+    if (job?.id === 'car.steering' && binding.kind === 'axis') return 'Wheel';
+    if (job?.id === 'car.throttle' && binding.kind === 'axis') return 'Accelerator';
+    if (job?.id === 'car.brake' && binding.kind === 'axis') return 'Brake pedal';
+    if ((job?.id === 'machine.swing' || job?.id === 'machine.boom') && binding.kind === 'axis') {
+      const direction = {turnLeft: 'left', turnRight: 'right', skate: 'forward', skid: 'back'};
+      return 'Stick ' + direction[name];
+    }
+    if (job?.id === 'foot.fire' && binding.kind === 'button') return 'Trigger';
+    if (job?.id === 'foot.aim' && binding.kind === 'button') return 'Thumb button';
+  }
+  if (context === 'ski' && kind === 'joystick' && direct?.thumbSwitch && name === 'heli-camera') {
+    return 'Thumb switch ' + direct.thumbSwitch;
+  }
   if (context === 'machine' && !direct) {
     const job = layoutJob(kind, context + '.' + name)?.step;
     const direction = {
@@ -102,7 +132,7 @@ function controllerName(context, name, pad, bindings, motion) {
     return (kind === 'wheel' ? 'Wheel' : device + ' axis ' + (steering.index + 1)) + ' ' + motion;
   if (!motion && steering && kind === 'wheel') return 'Wheel';
   if (binding?.kind === 'button') {
-    if (context === 'machine' && kind === 'gamepad' && standardButtons[binding.index]) return standardButtons[binding.index];
+    if ((context === 'machine' || context === 'ski') && kind === 'gamepad' && standardButtons[binding.index]) return standardButtons[binding.index];
     return device + ' button ' + (binding.index + 1);
   }
   if (binding?.kind === 'axis') {
@@ -116,8 +146,7 @@ function controllerName(context, name, pad, bindings, motion) {
   if (pad.mapping !== 'standard') return null;
   const fallback = inputActions(context, true)?.[name]?.gamepad;
   if (fallback?.button != null) {
-    if (fallback.button === controlsHelpButton(pad, bindings) ||
-        context !== 'ski' && !standardButtonBinding(context, name, pad, bindings)) return null;
+    if (fallback.button === controlsHelpButton(pad, bindings) || !standardButtonBinding(context, name, pad, bindings)) return null;
     return standardButtons[fallback.button];
   }
   if (fallback?.axis != null) {
@@ -126,6 +155,7 @@ function controllerName(context, name, pad, bindings, motion) {
       const directions = fallback.axis % 2 === 0 ? ['left', 'right'] : ['up', 'down'];
       return stick + ' ' + directions[Number(fallback.direction > 0)];
     }
+    if (context === 'ski' && fallback.axis === 1) return stick + (fallback.direction < 0 ? ' up' : ' down');
     return motion ? stick + ' ' + motion : stick;
   }
   return null;
@@ -175,6 +205,9 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
   if (kind === 'gamepad' && /^(Left|Right) stick press$/.test(label))
     return gesture === 'release' ? 'let go of the ' + label.toLowerCase().replace(' press', '') :
       (gesture ?? 'press') + ' the ' + label.toLowerCase().replace(' press', '') + ' in';
+  if (context === 'ski' && label === 'Thumb button') return controlGesture('press', 'the thumb button', gesture);
+  if (context === 'ski' && label === 'RT') return controlGesture('press', 'the right trigger', gesture);
+  if (context === 'ski' && label === 'LT') return controlGesture('press', 'the left trigger', gesture);
   if (kind === 'gamepad' && ['Back', 'Start'].includes(label))
     return controlGesture('press', 'the ' + label + ' button', gesture);
   if (label === 'Accelerator fully down')
@@ -188,7 +221,7 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
   return controlGesture(label.includes(' axis ') ? 'move' : 'press', deviceLabel, gesture);
 }
 
-export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion, keyCode} = {}) {
+export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion, keyCode, controlsSetup = true} = {}) {
   const sentence = form === 'sentence';
   const wheelPresent = context === 'machine' && machineWheelDrives(controllers);
   const labels = names.flatMap(name => {
@@ -196,7 +229,7 @@ export function helpBindingName(context, names, {device, controllers = [], form,
       .flatMap(({pad, bindings}) =>
       (sentence ? controllerInSentence(context, name, pad, bindings, gesture, motion) :
         controllerName(context, name, pad, bindings, motion)) ?? []);
-    const binding = inputActions(context, true)?.[name];
+    const binding = inputActions(context, controlsSetup)?.[name];
     if (!binding) return [];
     // Some move diagrams show one of the action's keyboard alternatives.
     const keys = binding.keyboard.includes(keyCode) ? [keyCode] : binding.keyboard;
@@ -226,6 +259,25 @@ export function controlsHelpOptions(app, device = app?.controlsHelpDevice) {
     ['wheel', 'joystick'].includes(kind(device)) && ['wheel', 'joystick'].includes(kind(pad)))
     .map(pad => ({pad, bindings: bindingsFor(pad)}));
   return {device, controllers, skiing: app?.heliSession?.phase === 'skiing'};
+}
+
+// The frame supplies fresh pad snapshots. The active slot and saved binding maps
+// identify the inputs that can change a control label.
+export function cacheControlWords(build) {
+  let previous, previousVariant, value;
+  const sameDevice = (pad, old) => !pad || !old ? pad === old :
+    pad.mapping === old.mapping && controllerSlot(pad) === controllerSlot(old);
+  return (options, variant) => {
+    const controllers = options.controllers ?? [];
+    const prior = previous?.controllers ?? [];
+    if (previous && variant === previousVariant && sameDevice(options.device, previous.device) &&
+        controllers.length === prior.length && controllers.every(({pad, bindings}, index) =>
+          bindings === prior[index].bindings && sameDevice(pad, prior[index].pad))) return value;
+    value = build(options, variant);
+    previous = options;
+    previousVariant = variant;
+    return value;
+  };
 }
 
 // Prompts follow play input. Help itself still describes the set that opened it.

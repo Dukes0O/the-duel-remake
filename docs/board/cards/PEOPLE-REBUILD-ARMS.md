@@ -1,10 +1,11 @@
 # PEOPLE-REBUILD-ARMS
 
-**Back to Codex, round 2 (4 December 2026).** Round 1 (`origin/codex/people-rebuild-arms` at `1edc55380`) is a sound
-first part: Rook's arms fitted to today's movements, the forearm within seven degrees of today's in every row, and a
-measure of each fingertip against the thing held. It asked whether the game may choose a grip for the thing held. The
-answer is yes. The answer, the rules for it and what Rook's first sheet still shows are under "Claude answers, round 1"
-at the foot of this card. Carry on on the same branch with current `integration/wasteland` merged in.
+**Back to Codex, round 3 (4 December 2026).** Round 2 (`origin/codex/people-rebuild-arms` at `d7a0b3283`) built the
+grip function with its tests and cured the grey fingertips. Rook's hand still does not close round a handle: his
+fingertips stop 17 to 44 mm short of where today's end, and in the game no finger shows on the near side of the tongs,
+the brand, the wrench or the launcher's grip. Both questions are answered yes. The answers, the measure of the closed
+hand and what the sheet still shows are under "Claude answers, round 2" at the foot of this card. Carry on on the same
+branch with current `integration/wasteland` merged in, and bring Rook back before building the other seven.
 
 The short board entry controls current state, ownership, dependencies and locks.
 
@@ -86,7 +87,8 @@ grip. The finger turns it stored in the file (`itemGrips`) are the right place f
    joint where one update leaves it, and after the pot is swapped for the wrench the fingers are exactly where they
    are when the pot was never held.
 4. **A file with no `itemGrips` is drawn exactly as today.** Test that on today's files while they last.
-5. **Fingers only.** Every name in `itemGrips` begins `finger_`. Test it on every hands file.
+5. **Fingers only, with one exception.** Every name in `itemGrips` begins `finger_`, except that the ember pot's
+   grip may also turn `wrist_R` ("Claude answers, round 2"). Test it on every hands file.
 6. **One grip for each thing, in all its movements** (hold, blow, repair, fire, reload). If a blow or a reload shows
    a finger through the thing on the sheet, say so in the change note. Do not add a second mechanism for it.
 7. **The measure and the game share the function.** Export it, and have `tools/blender/people-arm-contact.mjs`
@@ -142,3 +144,103 @@ Still wrong. Mend these on Rook before building the other seven:
 The grip function and its tests first. Then Rook finished, photographed and measured. Then the other seven, one at
 a time. Then the eight files take the released path, with every check under "Checks" above, and the trial's arms
 files go. Remove the answered question file (`docs/board/questions/PEOPLE-REBUILD-ARMS.md`) in the next commit.
+
+## Claude answers, round 2 (4 December 2026)
+
+Read at `d7a0b3283`, and photographed by Claude in the running game at twice the sheet's size (cells 780 by 478).
+Nothing was merged: one of eight people is built. The grip function in `src/first-person-gear.js` was read and is
+sound: a file with no grips is left alone, and each joint starts from the movement's own sample.
+
+### The main fault: the hand does not close round the handle
+
+In today's file every hold puts the four fingertips of the holding hand in one place: 39 mm past the handle's axis
+on the far side from the palm, so that the tips come back into view on the near side. The picture shows four
+fingertips left of the shaft. Measured in the mount's own space, in the hold, in mm (x, y, z):
+
+| Right hand, wrench | Today's fingertip | Round 2's fingertip | Apart |
+|---|---|---|---|
+| Index | -39, 40, -19 | -17, 33, -29 | 25 |
+| Middle | -39, 13, -18 | -22, 32, -25 | 26 |
+| Ring | -39, -14, -18 | -14, -5, -28 | 28 |
+| Little finger | -39, -40, -16 | 5, -23, -23 | 48 |
+
+The brand and the launcher measure the same way (23 to 42 mm apart). The little finger's last piece is 26 mm long
+against today's 38 mm. In the game the new hand is a shape beside the shaft with the thumb across it. With the
+launcher the right hand stands open beside the grip. The fingertip measure of rounds 1 and 2 passes all the same,
+because a fingertip that touches the side of a shaft counts as holding it. Moving the fingers 12 mm away from each
+shaft to keep them out of it made this worse.
+
+The measure for round 3, in place of "each fingertip touches":
+
+- **The fingertips end where today's end.** In each hold, each of the four fingertips of a holding hand lies
+  within 8 mm of today's fingertip in the mount's own space. Where the thing held stands in the way of that place
+  (the brand's thick shaft, a belt grip), the fingertip rests on its surface at the nearest point to that place.
+  The thumb closes over the near side as today's does.
+- **The palm lies against the handle.** No gap between the palm and the handle wider than 3 mm along the grip.
+  Take out the 12 mm.
+- **Keep today's fingertip places.** Before the eight files are replaced, write each person's fingertip places in
+  every hold to one small file under `tools/` (from today's files, with the measure), so that the check still has
+  them when today's files are gone.
+- **The fingers are as long as the joints they hang on.** The joints are today's. Each finger's last piece is
+  within 3 mm of today's length. Lengthen the base hand's fingers to the joints. Do not shorten the reach.
+- The limits of round 1 stay: a finger bends as a finger does, and no point of a finger lies more than 2 mm inside
+  the thing held.
+- **The picture decides last.** On the sheet, in the tongs, brand, wrench and hammer rows and on the launcher's
+  grip, the four fingertips show on the near side of the handle, as today's do.
+
+### Question 1: may the shock charge off the belt move into the hand? Yes.
+
+The thumb cannot reach the coil where it hangs (90.2 mm away against 88.9 mm of reach). Give the coil and its light
+one new place and angle together in `loadFootTool`, fitted to the closed hand.
+
+- While today's hands are still drawn, the new place applies only beside a hands file that carries grips, so that
+  the "today" column of the sheet stays today's. In the commit that replaces the eight files, that condition goes.
+- The charge and its light stay whole in the picture of the hold, and no finger covers the light.
+- The belt's own charge is a different model and does not move.
+
+### Question 2: may the hand roll for the ember pot? Yes.
+
+The mounts hang from the root joint, not from the wrist, so the pot stays where it is when the wrist turns.
+
+- The ember pot's grip may turn `wrist_R` about the forearm's own long axis (the turn that brings the palm down
+  over the bail), 90 degrees at most. No other thing held turns a wrist, and no grip moves a wrist.
+- The pot is drawn exactly as today: same place, same angle. The forearm's line on the sheet stays within 10
+  degrees of today's.
+- The hand hangs the bail from hooked fingers with the thumb closed over it, as round 1 asked. The measure for the
+  pot is the bail against the inside of the middle bones of all four fingers, 2 mm at most.
+
+### The surfaces
+
+The fingertips now match the forearm (143, 117, 97 against 140, 115, 95). That fault is cured. Two remain, and
+both come from one cause: Rook's glove is about forty dots across in his photograph, and his sleeve not many more.
+Enlarged to fill the file's picture, the glove is a dark blur with a pale strap across it, and the sleeve is a grey
+blur with one seam. In the game the glove reads as blotched grey and tan, not as leather, and the sleeve as a smear.
+
+- **The photograph gives the colour. A sharp source gives the grain.** Take the glove's and the sleeve's colour
+  from the photograph (the average over the glove, over the cloth). Take the grain, the stitching and the wear
+  from a sharp source: drawn in the builder (fine grain, a seam along the back of the hand, wear on the knuckles),
+  or a leather and a cloth already in the repository, named with its licence in the credits. Never enlarge a piece
+  of a photograph that is under 128 dots across to fill a surface.
+- **Check the brightness in the game.** Batch 1 found that a photographed body draws about 1.6 times as bright in
+  the sun as its photograph (recorded on `PEOPLE-REBUILD-CREW`). Measure the glove's and the forearm's average
+  colour in the sheet's cells against the photograph and bring each within 15 in every channel. Rook's glove is
+  dark brown leather with bare fingers.
+- **The forearm against his photograph.** Measure the forearm's greatest width against the hand's breadth in his
+  photograph and in the file, and bring the file within a tenth of the photograph. Beside today's sleeve the new
+  forearm looks thin. That is a look, and this measure settles it.
+
+### Merging `integration/wasteland` into the branch
+
+Three files conflict, because batch 1 of the rebuild merged today:
+
+- `tools/test-blender-output.mjs`: keep integration's lines (`people-story.py` and the three bodies in `people/`)
+  and add the one line for `people-arms.py`. The line for `people-trial-b.py` is gone.
+- `tools/scenarios/people-stand.mjs`: the sheet's name keeps both, Auntie Solder's name first:
+  `trial && id==='auntie-solder'?'auntie':id==='hands'&&trial?'arms'+(handOwner??''):id`.
+- `docs/ART_LINE.md`: keep both sides' new lines.
+
+### The order for round 3
+
+Rook's closed hand first, measured against today's fingertips and photographed at the sheet's size. Then his
+surfaces. Then the pot and the charge. Hand Rook back for a look before building the other seven. Remove the
+answered question file in the next commit.
