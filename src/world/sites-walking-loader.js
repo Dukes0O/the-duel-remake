@@ -10,6 +10,9 @@ const families = [
 export function prepareSitesWalking(flags = featureFlags) {
   const enabled = families.filter(([flag]) => flags.enabled(flag));
   const loads = enabled.map(async ([,key,load]) => { siteWalkData[key] = (await load()).default; });
-  if (enabled.length) loads.push(import('./ridge-site-walk.js').then(module => { siteWalkData.ridge = module.default; }));
+  if (enabled.length) loads.push(
+    import('./ridge-site-walk.js').then(module => { siteWalkData.ridge = module.default; }),
+    import('./everburn-site-walk.js').then(module => { siteWalkData.everburn = module.default; }),
+  );
   return Promise.all(loads);
 }
