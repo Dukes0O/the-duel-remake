@@ -249,7 +249,7 @@ class StoryController {
   }
 
   // RUN-GAS: the gas run needs both switches (the run's own and the Everburn's) and the sixth Everburn job won.
-  gasRunAvailable(profile = app.profile){
+  gasRunAvailable(profile = this.app.profile){
     const app = this.app;
     return app._switches().enabled('scablands-runs')===true&&app._switches().enabled('story-everburn')===true&&wastelandUnlocked(profile)&&
       EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id));
