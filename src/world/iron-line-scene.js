@@ -354,6 +354,16 @@ export function createIronLineScene({loadAsset = path => new GLTFLoader().loadAs
     group.add(railTiles(mule.scene));
     const bridge = piece(mule.scene, 'mule-bridge-span', -30, 16);
     bridge.name = 'Iron Line bridge'; bridge.position.set(IRON_BRIDGE.x, IRON_BRIDGE.y, IRON_BRIDGE.z);
+    // Two short approach boards join the rail bed to the inspection path between the sleepers.
+    const run = 2.4, rise = .36;
+    for (const end of [-1,1]) {
+      const board = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(run,rise),.09,1.25),crestSteel);
+      board.name = 'Bridge foot approach ' + end;
+      board.userData.walkSupport = true;
+      board.position.set(end*(IRON_BRIDGE.halfLength+run/2-.32),-.365,0);
+      board.rotation.z = -end*Math.atan2(rise,run);
+      bridge.add(board);
+    }
     bridge.rotation.y = IRON_BRIDGE.heading - Math.PI / 2; group.add(bridge);
     train = new THREE.Group(); train.name = 'Iron Mule scenery'; train.visible = false; group.add(train);
     const rows = [['mule-cab', 6], ['cab-coupling', 12], ['mule-tank-wagon-1', MULE_DIMENSIONS.roofBehind['tank-wagon-1']],

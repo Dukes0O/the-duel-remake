@@ -708,6 +708,9 @@ export const SOUND_BANK = {
     layers: [{...noise(600, .5, .4, 'lowpass'), endFrequency: 1800, attack: .12}, tone(220, .4, .12, 'triangle', .05, 440)]}),
   'world.brand.swing': cue('impacts', {flag: 'story-choices', priority: 70, limit: 2, volume: .45,
     layers: [{...noise(1450, .24, .5, 'bandpass'), endFrequency: 600, attack: .035}]}),
+  'bop.shot': cue('weapons', {flag:'belt', priority:71, volume:.57, layers:[tone(380,.095,.52,'triangle',0,110),noise(1040,.08,.44)]}),
+  'bop.hit': cue('impacts', {flag:'belt', priority:85, volume:.70, layers:[tone(132,.14,.62,'sine',0,53),noise(540,.13,.48,'lowpass')]}),
+  'bop.reel': cue('weapons', {flag:'belt', priority:70, volume:.40, layers:[tone(158,.29,.22,'triangle',0,380),{...noise(960,.46,.38),rise:{endFrequency:1520,seconds:.14}}]}),
   'fight.boof': cue('impacts', {priority: 87, limit: 2, volume: .73,
     layers: [tone(148, .14, .82, 'sine', 0, 48), tone(217, .07, .28, 'triangle', 0, 83),
       noise(640, .085, .38, 'lowpass')]}),
@@ -955,6 +958,19 @@ export const SOUND_BANK = {
 // sound the same from the truck as from Kestrel One: a building catching crackles, the cannon opening pours, a fire put out hisses,
 // and filling at a tap is the bucket filling.
 // Race camps reuse the existing person knockdown thud without requiring story mode.
+for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
+  ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'};
+}
+
+SOUND_BANK['world.harm.warning.radio'] = cue('interface', {flag: 'people-harm', priority: 80, limit: 1,
+  volume: .42, loop: false,
+  layers: [tone(640, .07, .3, 'triangle', 0, 410), noise(2000, .24, .34, 'bandpass')]});
+SOUND_BANK['world.harm.warning.aloud'] = {...SOUND_BANK['story.talk.line'], aliasOf: 'story.talk.line', flag: 'people-harm'};
+SOUND_BANK['world.harm.mission-failed'] = cue('interface', {flag: 'people-harm', priority: 84, limit: 1,
+  volume: .42, loop: false,
+  layers: [tone(146, .62, .52, 'triangle', 0, 55), tone(110, .48, .23, 'sine', .12, 43)]});
+
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
 SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,

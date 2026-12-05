@@ -7,6 +7,7 @@ import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
 import {createScablandsDrawnFeet} from './scablands-drawn-feet.js';
 import * as THREE from 'three';
+import {friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_PLACES} from './scablands.js';
@@ -1056,7 +1057,7 @@ export function createScablandsScene(course,options={}){
         return drawnShift(x,z,support,air,object);
       };
       storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, storyShift, worldJob?.night1 ? {...here, stopped: state.onFoot || Math.abs(state.speedMph ?? 0) < .6} : null);
-      if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift);}
+      if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift,worldJob,state.onFoot);}
       townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, group.userData.drawnGroundHeightAt); group.add(night1.group); }
       night1?.update(worldJob, state, here, peopleSeconds);
@@ -1239,11 +1240,13 @@ export function createScablandsScene(course,options={}){
         if(barrier){const at=barrier.position;rig.position.set(at.x,at.y,at.z);rig.rotation.y=barrier.heading+Math.PI;
           rig.scale.set((barrier.halfWidth ?? 6)/6,(barrier.height ?? 2)/2,(barrier.halfDepth ?? .7)/.7);}
       });
-      cinder.visible=worldJob?.definition?.id==='everburn-hot-delivery'&&Boolean(emberStep?.pickup);
+      cinder.visible=worldJob?.definition?.id==='everburn-hot-delivery'&&Boolean(emberStep?.pickup)&&
+        worldJob.peopleHarmPlaced!=='cinder';
       if(cinder.visible){
         const at=(emberStep.pickup.figure??emberStep.pickup.place).position;
         cinder.position.set(at.x,scablandsSurfaceHeightAt(at.x,at.z),at.z);
         cinder.position.y+=group.userData.drawnFeet.shiftFor(cinder,clock,at.x,at.z);
+        cinder.rotation.z=.27*friendlyFlinch(worldJob,'hot-delivery-cinder');
         const start=emberStep.carStart;
         if(start)cinder.rotation.y=Math.atan2(start.x-at.x,start.z-at.z);
         requestCinder();

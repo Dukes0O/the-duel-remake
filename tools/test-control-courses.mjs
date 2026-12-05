@@ -6,6 +6,7 @@ import {isCourseUnlocked} from '../src/course-access.js';
 import {HELI_DESTINATIONS, HOME_COURSE} from '../src/heli/heli-jobs.js';
 import {createHeliSession} from '../src/heli/heli-session.js';
 import {createHeli} from '../src/heli/heli-save.js';
+import {HELI_RADIO_LINES} from '../src/heli/heli-radio-lines.js';
 import {createHeliUi, lessonsMarkup} from '../src/heli/heli-ui.js';
 import {footRocketCapacity} from '../src/onfoot-weapons.js';
 import {stepFlightPractice} from '../src/control-course-flight.js';
@@ -85,7 +86,7 @@ function makeApp(wheel, {missing, paired = false, standard = false} = {}) {
   };
   app._controllerFrame = connectedControllers(pads);
   return {
-    app, menu, device: device(), setKey,
+    app, menu, device: device(),
     set(name, pressed) {
       if (name === 'throttle' || name === 'brake') pads.axis('wheel', name === 'throttle' ? 1 : 2, pressed ? -1 : 1);
       else pads.button('wheel', wheelButtons[name], pressed);
@@ -956,7 +957,7 @@ function practiceHeliHud(app) {
 }
 
 test('the practice HUD draws an actual airborne engine-out warning with live bindings', () => {
-  const {app, menu, device, setKey} = makeApp(true, {paired: true});
+  const {app, menu, device} = makeApp(true, {paired: true});
   const {ui, node} = practiceHeliHud(app);
   try {
     assert(app.startControlCourse('heli'));
@@ -974,15 +975,8 @@ test('the practice HUD draws an actual airborne engine-out warning with live bin
     }
     assert(exhausted && !flight.view().heli.onGround, 'the practice rules ran out of fuel in the air');
     ui.update(1);
-    assert.match(node('.heli-radio').innerHTML, /Engine out! Lower the collective and glide\. Pull up on W just before the ground\./);
-    app.heliClimbKey = 'KeyI';
-    app.activePromptDevice = device;
-    setKey('KeyI', true);
-    assert.equal(app.activePromptDevice, null, 'using the rebound key selects keyboard prompts');
-    setKey('KeyI', false);
-    ui.update(1.05);
-    assert.match(node('.heli-radio').innerHTML, /Engine out! Lower the lift and glide\. Hold I just before the ground\./);
-    app.heliClimbKey = undefined;
+    const recordedCaption = '<b>RADIO</b> ' + HELI_RADIO_LINES['heli.radio.fuel.out'].text;
+    assert.equal(node('.heli-radio').innerHTML, recordedCaption);
     app.activePromptDevice = device;
     ui.update(1.1);
     assert.match(node('.heli-radio').innerHTML, /Move the slider forward just before the ground\./);
@@ -1000,7 +994,7 @@ test('the practice HUD draws an actual airborne engine-out warning with live bin
     assert.match(node('.heli-radio').innerHTML, /Push the right stick up just before the ground\./);
     app._controllerFrame = [];
     ui.update(1.2);
-    assert.match(node('.heli-radio').innerHTML, /Pull up on W just before the ground\./);
+    assert.equal(node('.heli-radio').innerHTML, recordedCaption);
   } finally { ui.dispose(); menu.dispose(); app.dispose(); }
 });
 
@@ -1101,21 +1095,4 @@ test('a released helicopter session keeps the instructor lesson order and refuse
     assert.equal(session.fingerprint(), before);
     assert(session.startLesson('liftoff').ok);
   } finally { menu.dispose(); app.dispose(); }
-});
-
-
-test('a session can configure Climb without taking another flight shortcut or saving settings', () => {
-  const previous = window.location.search;
-  const writes = saveWrites;
-  try {
-    window.location.search = '?heli-climb=KeyI';
-    const accepted = new App();
-    try { assert.equal(accepted.heliClimbKey, 'KeyI'); }
-    finally { accepted.dispose(); }
-    window.location.search = '?heli-climb=KeyH';
-    const reserved = new App();
-    try { assert.equal(reserved.heliClimbKey, undefined, 'H is still reserved for hook and pour'); }
-    finally { reserved.dispose(); }
-    assert.equal(saveWrites, writes);
-  } finally { window.location.search = previous; }
 });

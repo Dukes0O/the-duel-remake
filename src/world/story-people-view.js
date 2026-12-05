@@ -3,6 +3,7 @@ import {NIGHT_1_DINER, NIGHT_1_SITES} from './jobs/night-1.js';
 // Only the world job moves a person's feet across the land. Gaze, weight,
 // breathing, gestures and the point above the head belong to the presentation.
 import * as THREE from 'three';
+import {footFallProgress, friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
@@ -446,6 +447,25 @@ function addRoutineProp(figure, id) {
   figure.routineProp = prop;
 }
 
+function updateBandage(figure, show) {
+  if (show && !figure.bandage) {
+    const forearm = figure.joints.forearmL?.bone, hand = figure.joints.handL?.bone;
+    if (!forearm || !hand) return;
+    const span = forearm.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
+    const length = span.length();
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(length * .25, length * .31, length * .43, 12),
+      new THREE.MeshStandardMaterial({color: 0xded2b3, roughness: .97}));
+    wrap.name = 'story-arm-bandage';
+    wrap.position.copy(span).multiplyScalar(.58);
+    wrap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), span.normalize());
+    wrap.castShadow = wrap.receiveShadow = true;
+    forearm.add(wrap);
+    figure.owned.push(wrap.geometry, wrap.material);
+    figure.bandage = wrap;
+  }
+  if (figure.bandage) figure.bandage.visible = show;
+}
+
 function releaseFigure(figure) {
   figure.cart?.dispose();
   figure.stool?.dispose();
@@ -514,6 +534,7 @@ export function createStoryPeopleView(loadAsset) {
         }
         figure.root.visible = Math.hypot(at.x - viewer.x, at.z - viewer.z) < 95;
         if (!figure.root.visible) continue;
+        updateBandage(figure, person.bandaged === true);
         const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root) ?? 0;
         if (person.action === 'sit' && !person.seat && !figure.stool) {
           figure.stool = createCampStool(person.height);
@@ -530,6 +551,8 @@ export function createStoryPeopleView(loadAsset) {
             action: at.x === yieldPose.goal.x && at.z === yieldPose.goal.z ? 'stand' : 'walk'} : person;
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
+        const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
+        figure.root.rotation.z = Math.PI/2 * fall + .27 * friendlyFlinch(worldJob, person.id);
       }
       // Both skeletons must have reached this frame before fitting a shared pane.
       for (const person of people) {

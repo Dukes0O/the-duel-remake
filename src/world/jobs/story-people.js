@@ -103,7 +103,7 @@ export function setStoryPersonAction(person, action, path = [], loop = false) {
 export function advanceStoryPeople(cast, dt, heightAt) {
   let moved = false;
   for (const person of cast) {
-    if (!MOVING.has(person.action)) continue;
+    if (person.care || !MOVING.has(person.action)) continue;
     // Both ends of a windscreen travel at one pace.
     const usual = STORY_FIGURES[person.figure ?? person.id].pace;
     const speed = person.pace ?? (person.action === 'carry-frame' ? .92 : usual * PACE_FACTOR[person.action]);

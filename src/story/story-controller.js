@@ -16,7 +16,7 @@ import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {keepNight2Replay, settleNight2} from './night-2-save.js';
-import {savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
+import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 import {worldForProfile} from '../world/open/open-world.js';
 import {outingAvailable, reserveOuting} from '../world/open/day-rule.js';
 import {GAS_ROUTINE, learnerOf} from '../world/open/content/routines.js';
@@ -205,14 +205,14 @@ class StoryController {
     const app = this.app;
     return app._waterRoad().step(id);
   }
-  everburnStep(id){
+  everburnStep(id, restartOwner = null){
     const app = this.app;
     if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
     const props=emberStoryProps(app.profile,{available:true});
     if(id==='read'){const marked=markEmberRead(app.profile);if(!marked.ok)return false;app.profile=marked.profile;app._saveProfile();return true;}
     const index=EMBER_JOBS.indexOf(id),open=props.steps.find(step=>step.id===id);
     if(index<0||open?.state!=='open'||props.read!==true)return false;
-    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job:EVERBURN_JOBS[index]});
+    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job:EVERBURN_JOBS[index],restartOwner});
   }
   // The Tin Town notice board (the Story Wall's "Take job"): a side job starts exactly as a story job does, in the same world-job mode.
   // It is on the board once the second story job is won, and it stays on the board: nothing about it is written to the save except the
@@ -222,12 +222,12 @@ class StoryController {
     const props=emberStoryProps(app.profile,{available:true});
     return props.read===true&&props.sideJobs.some(item=>`everburn-${item.id}`===job?.id);
   }
-  everburnSideJob(key){
+  everburnSideJob(key, restartOwner = null){
     const app = this.app;
     if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
     const job=sideJobOf(key);
     if(!job||!app._sideJobOpen(job))return false;
-    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job});
+    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
   }
 
   startNight1() {
@@ -252,7 +252,7 @@ class StoryController {
       EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id));
   }
   // A road button on the Story Wall's gas run: Big Bess drives from the well to Tin Town by that road ('long' or 'boneyard').
-  gasRun(road){
+  gasRun(road, restartOwner = null){
     const app = this.app;
     if(!app.gasRunAvailable()||!GAS_RUN_ROADS.includes(road))return false;
     // FIELD-BATTLE-ASH: at War party, while the furnace is alive, the Boneyard road is the battle (four shares), not an ordinary run.
@@ -275,10 +275,11 @@ class StoryController {
     }
     const job = battle ? fieldBattleJob({runs,difficulty}) :
       gasRunJob({road,feud:emberFeud(app.profile),runs,difficulty,furnaceDead:emberFurnaceDead(app.profile),routineRun});
-    const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job});
+    const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
     if (started && savedAtStart) {
       const keep = app.duel.state.arena.worldJob;
       keep.savedRoutineAtStart = savedAtStart;
+      if (restartOwner) return started;
       // A trip takes the outing when Bess leaves, even if the game closes
       // before an arrival. Retry a refused reservation with the delivery.
       const registry = loadPlayers(), owner = activePlayer(registry);
@@ -421,21 +422,21 @@ class StoryController {
     return result.ok;
   }
 
-  restartNight2(definition) {
+  restartNight2(definition, restartOwner = null) {
     const app = this.app;
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
+    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, restartOwner,
       job: night2Job(definition.seed, {saved: definition.openingLedger ?? null,
         washFight: definition.steps.some(step => step.id === 'wash-fight')})});
   }
 
-  retryEmberJob(definition) {
+  retryEmberJob(definition, restartOwner = null) {
     const app = this.app;
     const side=sideJobKey(definition);
-    if(side)return app.everburnSideJob(side);
+    if(side)return app.everburnSideJob(side, restartOwner);
     if(definition.steps?.some(step=>step.kind==='rider-fight') && !EVERBURN_JOBS.some(job=>job.id===definition.id))
-      return app._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job:definition});
+      return app._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job:definition,restartOwner});
     const id=EMBER_JOBS[definition.number-1];
-    return id?app.everburnStep(id):false;
+    return id?app.everburnStep(id, restartOwner):false;
   }
 
   settleNight(result, job, chapter) {
@@ -448,14 +449,17 @@ class StoryController {
       playLedgerPageTurn(app.audio);
       return false;
     }
-    if (updated.changed) {
-      app.profile = updated.profile;
+    const harm = updated.changed && job.peopleHarmOn
+      ? keepPeopleHarmAtStorySave(updated.profile, job.peopleHarm, job.peopleHarmAtStart, chapter.opening.seed)
+      : {ok: true, profile: updated.profile};
+    if (updated.changed && harm.ok) {
+      app.profile = harm.profile;
       result.settlementSaved = app._saveShopProfile(previous);
     }
     result.night2Page = chapter.page;
     // STORY-NIGHT-2-FLOW: the night ends in the world with one line of what people remember, not the journal page.
     result.night2Remembered = chapter.remembered ?? night2Remembered(chapter.ledger);
-    result.night2SaveIssue = updated.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
+    result.night2SaveIssue = updated.reason || harm.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
     playJournalNote(app.audio);
     return result.settlementSaved;
   }

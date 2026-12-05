@@ -17,11 +17,14 @@ import {initializeCrewGear, crewGearEnabled, crewRpgTiming, selectSignatureGear,
   showSignatureGear, resetCrewGearUser, stepSignatureGear, restoreRpgTiming,
   noteRpgTiming} from './crew-gear/signature.js';
 
+import {stepBopGun} from './bop-gun.js';
+
 const T = COMBAT_TUNING.foot;
 const EPSILON = 1e-8;
 const FOOT_ITEMS = {
   rpg: {name: 'LONGHORN RPG', hold: 'rpg', use: 'rpg', weapon: true},
   wrench: {name: 'WRENCH', hold: 'wrench', use: 'repair'},
+  'bop-gun': {name: 'BOP GUN', hold: 'wrench', use: 'bop', weapon: true},
   hammer: {name: 'HAMMER', hold: 'wrench', use: 'build'},
   'ember-tongs': {name: 'TONGS AND EMBER', hold: 'wrench', use: 'carry'},
   'ember-pot': {name: 'EMBER POT', hold: 'wrench', use: 'carry'},
@@ -66,7 +69,7 @@ function beltItems(state) {
   const signature = state.crewGear?.id;
   const carry = storyCarry(state);
   return ['rpg', 'wrench', ...(signature && signature !== 'rpg' ? [signature] : []),
-    'hammer', ...(carry ? [carry.tool] : [])];
+    'hammer', ...(carry ? [carry.tool] : []), 'bop-gun'];
 }
 
 // A read-only projection used by the action dispatcher, the HUD and the hand model.
@@ -79,7 +82,7 @@ export function heldFootItem(state) {
   const carry = item.use === 'carry' || item.use === 'swing' ? storyCarry(state) : null;
   if ((item.use === 'carry' || item.use === 'swing') && carry?.tool !== id) return null;
   return {id, ...item, carry, name: carry?.name ?? item.name,
-    ammo: id === 'rpg' ? state.footWeapons.ammo : item.weapon ? state.crewGear.ammo : null};
+    ammo: id === 'rpg' ? state.footWeapons.ammo : item.use === 'signature' ? state.crewGear.ammo : null};
 }
 
 export function footItemRaised(weapons, time) {
@@ -117,6 +120,10 @@ export function usingHeldFootItem(state, use) {
 
 function equipBeltItem(duel, id, {quiet = false, fromEmpty = false} = {}) {
   const {state} = duel, {footWeapons: weapons, stageTimeSec: now} = state;
+  if (weapons.bop && weapons.selected !== id) {
+    if (!quiet) return false;
+    weapons.bop = null;
+  }
   if (weapons.selected === id && !fromEmpty) return true;
   const previous = weapons.selected;
   const priorItem = heldFootItem(state) ?? weapons.belt.motion?.incoming ?? null;
@@ -251,6 +258,7 @@ export function resetFootWeaponUser(duel) {
   weapons.lastZ = state.fighter.z;
   resetCrewGearUser(duel);
   if (weapons.belt) {
+    weapons.bop = null;
     const fight = isFootArena(state.arena);
     const lastWeapon = weapons.belt.lastWeapon;
     const arenaWeapon = beltItems(state).includes(lastWeapon) ? lastWeapon : 'rpg';
@@ -528,6 +536,10 @@ export function stepHeldFootItem(duel, dt, heldItem) {
     if (fired || fighter.flaming) belt.lastWeapon = item.id;
   }
   const use = belt ? item?.use : FOOT_ITEMS[weapons.selected]?.use;
+  if (belt && (weapons.bop || use === 'bop')) {
+    const pressed = use === 'bop' && input.fire && !weapons.fireHeld && !fighter.knockedDown && !(fighter.bailTumbleSeconds > 0);
+    if (stepBopGun(duel, dt, pressed, direction)) { reportBeltShot(belt, item.id); belt.lastWeapon = item.id; }
+  }
   if (!signatureSelected && use === 'rpg' && !fighter.knockedDown &&
       !(fighter.bailTumbleSeconds > 0)) {
     advanceLock(duel, fighter, weapons, input, dt, direction);
@@ -538,7 +550,8 @@ export function stepHeldFootItem(duel, dt, heldItem) {
     weapons.lockSeconds = 0;
     if (use === 'repair') stepWrench(duel, weapons, fighter, input, dt, hit || fighter.bailTumbleSeconds > 0);
   }
-  if (use === 'swing' && !job?.night1 && input.fire && !weapons.fireHeld && usingHeldFootItem(state, 'swing'))
+  const townBrand = job?.job?.steps[job.job.stepIndex]?.townEnding;
+  if (use === 'swing' && !job?.night1 && !townBrand && input.fire && !weapons.fireHeld && usingHeldFootItem(state, 'swing'))
     duel.emit({arenaTell: {id: 'brand-swing', cue: 'world.brand.swing', position: fighter}});
   recordFootWeaponFrame(weapons, fighter, state.armor, input.fire);
 }

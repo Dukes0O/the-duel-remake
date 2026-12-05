@@ -43,6 +43,19 @@ const EMBER_CUES = new Set(['world.lamp.lighting', 'world.ember.spark', 'world.e
   // Five Cold Nights adds three composed conversation cues to the same Wasteland bank.
   'story.talk.line', 'story.thought', 'story.talk.choose',
   'world.gas.flash', 'world.bess.plug', 'world.bess.leak', 'world.bridge.ash', 'world.salt.horn', 'world.brand.catch', 'world.brand.out', 'world.ash.throw', 'world.town.wake', 'world.thief.ash', 'world.bellows.load']);
+for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
+  ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
+  EMBER_CUES.add(id);
+  assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'});
+}
+// Only the named Preview cues are absent from the historical bank projection.
+for (const id of ['world.harm.warning.radio', 'world.harm.mission-failed']) {
+  EMBER_CUES.add(id);
+  assert.equal(SOUND_BANK[id].flag, 'people-harm');
+  assert.equal(SOUND_BANK[id].loop, false, id + ' ends on its own');
+}
+EMBER_CUES.add('world.harm.warning.aloud');
+assert.deepEqual(SOUND_BANK['world.harm.warning.aloud'], {...SOUND_BANK['story.talk.line'], aliasOf: 'story.talk.line', flag: 'people-harm'});
 // SCABLANDS-LAND round 4, slice 2a: one cue for each ground of the Scablands, new cues left out of the old pin as the ember's three were.
 const GROUND_CUES = new Set(['road', 'flats', 'salt-pan', 'river-bed', 'river-soft', 'sand', 'wreck-fields', 'burn'].map(id => 'world.ground.' + id));
 // SCABLANDS-LAND realism step 3: a fence post knocked down by a car. One new cue, left out of the old pin as the ember's three were.
@@ -169,10 +182,11 @@ assert.deepEqual(SOUND_BANK[night1RiderHorn], {...ashMenHorn, flag: 'story-choic
   layers: ashMenHorn.layers.map(layer => ({...layer, duration: NIGHT_1_RIDER_WARNING_SECONDS}))});
 assert.equal(SOUND_BANK['night.ash-man.poof']?.bus, 'impacts', 'the flamer ash is heard with the released thump');
 assert.equal(SOUND_BANK['night.ash-man.poof'].flag, 'story-choices');
+for (const id of ['bop.shot','bop.hit','bop.reel']) assert.equal(SOUND_BANK[id].flag, 'belt');
 assert.equal(SOUND_BANK['fight.boof'].bus, 'impacts');
 assert.equal(SOUND_BANK['fight.boof'].layers.length, 3, 'two falling tones and a short low noise');
 // Full pre-P4 objects are pinned; no old record or credit can silently change.
-assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => id !== night1RiderHorn && !['fight.boof', 'raider.thump', 'raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
+assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => id !== night1RiderHorn && !['bop.shot','bop.hit','bop.reel','fight.boof', 'raider.thump', 'raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
   !LEDGER_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !WALL_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
   id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
   'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');

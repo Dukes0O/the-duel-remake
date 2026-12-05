@@ -79,11 +79,24 @@ try {
     assert.ok(switched,`${kind} route crosses a support boundary`);
   }
   const ashView=createBrandAshView(),heightCalls=[];
-  const ashActor={id:'ash-test',brandAsh:true,x:10,y:2,z:20,yaw:0};
-  ashView.update({actors:[ashActor],job:{stepIndex:0,steps:[{brand:true}],stepState:{brandAsh:{men:{
-    'ash-test':{ash:{remaining:.5,position:{x:30,y:3,z:40}}}
-  }}}}},(x,z)=>{heightCalls.push([x,z]);return .8;});
-  assert.deepEqual(heightCalls,[[10,20],[30,40]],'Thrown ash asks each source and target height once.');
+  const ashActor = {id: 'ash-test', brandAsh: true, footFightKind: 'ash-thrower', x: 10, y: 2, z: 20, yaw: 0};
+  const ash = {remaining: .5, flightSeconds: 1, from: {x: 10, y: 2, z: 20}, position: {x: 30, y: 3, z: 40}};
+  const world = {actors: [ashActor], clockSec: 1, job: {
+    stepIndex: 0, steps: [{brand: true, townEnding: true}],
+    stepState: {brandAsh: {strikeCues: {}, men: {[ashActor.id]: {kind: 'ash-thrower', health: 40, ash}}}},
+  }};
+  const update = () => {
+    heightCalls.length = 0;
+    ashView.update(world, (x, z) => { heightCalls.push([x, z]); return .8; });
+  };
+  update();
+  assert.deepEqual(heightCalls, [[10, 20], [30, 40]], 'Thrown ash asks each source and target height once.');
+  ashActor.x = 11;
+  update();
+  assert.deepEqual(heightCalls, [[11, 20], [10, 20], [30, 40]], 'A moving thrower leaves the sack at its fixed release point.');
+  ashActor.flameAsh = {age: .1};
+  update();
+  assert.deepEqual(heightCalls, [[10, 20], [30, 40]], 'A hidden thrower leaves the sack travelling.');
   ashView.dispose();
   const tunnelPoints=[];
   const scratchFeet=createScablandsDrawnFeet({near:{heightAtDrawn:()=>own+.8},gorge:{heightAtDrawn:()=>null},

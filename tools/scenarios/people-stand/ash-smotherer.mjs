@@ -130,7 +130,7 @@ function expose(index, clip, t, health) {
 
 export async function smothererStand(context) {
   const call=(fn,...args)=>context.evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
-  const {foes,lamp,entries,maxHealth}=await prepareLampLook(context,{loadTrial:true});
+  const {foes,lamp,entries,maxHealth}=await prepareLampLook(context, [], {loadTrial:true});
   await call(pose,'approach',createFootFight(foes),lamp,entries,maxHealth,FOOT_FIGHT_RULE.lamp.deadline);
   await call(setStand,rows);
   const home=NIGHT_1_SITES.home.position;

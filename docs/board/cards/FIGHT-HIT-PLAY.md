@@ -2,6 +2,29 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Added 10:34, 5 December 2026 (`WEAPON-BOP-GUN` merged after round 3). To play by hand and judge:** three men
+with the bop alone (14 a hit, half a second of stagger, 0.82 s to reel; three hits for a man of 40 and six for a
+man of 80), then the brand mixed in, then the flame held on Night 2's Wash crew (40 a second). Judge the thump, the
+stagger and the wait for the weight, and whether a player can stand off at 6 m and never be reached. The figures
+are in `FOOT_FIGHT_RULE` to be changed from this play. In the look sheet the reel is a clean yellow drum: judge
+whether it reads as a toy beside the brand.
+
+**Added 09:41, 5 December 2026 (`FIGHT-WALL` closed). To judge in the same hand play:** the scripted player
+wins the west-gap stand 100, 93 and 91 times in 100 against four searchers on Easy, Medium and Hard, and 98, 88
+and 88 against six, after a searcher's blow was lowered from 20 to 16. If Medium is won nearly every time by
+hand as well, the stand is too easy: raise the blow or the number of men on the fight line's next card. Kyle,
+5 December 2026: one strike must never take a man out; `WEAPON-BOP-GUN` round 3 changes the bop and the
+flamer, so play the stand again when it has merged.
+
+**Added 07:52, 5 December 2026 (`FIGHT-WALL`). Also to play by hand:** Runaway's stand at the west gap on Medium
+(the searchers' wind-up, two brand hits or one flamer burst to drive a man out, the knockout and Runaway taken),
+and Night 2's Wash with the flamer lent on stepping out of the car.
+
+**Added 01:59, 5 December 2026 (`PEOPLE-REBUILD-CREW`). Also owed by Claude, before the next release:** the nine
+rebuilt crew together on Performance at the busiest fight view, with the graphics card free (a frame check by
+rule 8); and Clinker, Dot and Auntie in the game in the four sun and shade views, since photographed bodies now
+take less light.
+
 **Added 23:32, 4 December 2026 (`FIGHT-NIGHT-2-LOOK`). Also to play by hand:** Night 2's scout at the pump with
 the brand and with the hand flamer, listening to the thump and the ash on the laptop's speakers; the pursuer in the
 chase; a crew at the Wash.

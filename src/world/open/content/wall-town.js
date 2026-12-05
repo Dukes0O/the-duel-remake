@@ -9,6 +9,19 @@ export const WALL_TOWN = Object.freeze({
   stores: {west: 28, east: 102, north: 16, south: 62, gate: 84, width: 6},
 });
 
+// Finished buggy-line roof, including the overhang at its open end.
+export function buggyLineRoof(row) {
+  const [x,z] = row.at, [width,depth,height] = row.size;
+  return {west:x-width/2-.3, east:x+width/2+2.5, z, halfZ:depth/2+1,
+    eave:row.floor+height+.12, ridge:row.floor+height+1.35};
+}
+
+// The same fires are drawn in Ratchet and used to find treatment.
+export const WALL_TOWN_FIRES = Object.freeze([
+  Object.freeze({x: -30, z: 27, naturalGround: true, approachSouth: 2, caregiver: 'nan-sprocket', alternate: 'ma-clutch'}),
+  Object.freeze({x: 143, z: -10, naturalGround: false, approachSouth: 2, caregiver: 'ma-clutch', alternate: 'nan-sprocket'}),
+]);
+
 const door = (id, side, offset = 0, more = {}) => ({id, side, offset, width: 1.6, bottom: 0, top: 2.7, ...more});
 const window = (id, side, offset = 0) => door(id, side, offset, {kind: 'window', bottom: .6, top: 3.3});
 const roof = (id, x = 0, z = 0) => ({id, side: 'roof', x, z, width: 1.8, depth: 1.8, kind: 'hatch'});

@@ -1,5 +1,6 @@
 // Laptop review of the ordinary Story Wall. Positioning in each branch is
 // for repeatable screenshots. The native scripted watch proves navigation.
+import {setTimeout as delay} from 'node:timers/promises';
 import {NIGHT_2_SITES as sites} from '../../src/world/jobs/night-2-sites.js';
 import {namedThrow, createLedger} from '../../src/story/ledger.js';
 import {night2Opening} from '../../src/world/jobs/night-2.js';
@@ -109,7 +110,13 @@ export const pageFunctions = {
     const {s,lateral} = duel.course.nearest(point.x, point.z);
     Object.assign(duel.state.fighter, point, {s,lateral,groundY: point.y, yaw: Math.PI, pitch: 0});
   },
-  scoutBurned: () => window.__qaApp.duel.state.arena.worldJob.night2.scoutBurned === true,
+  scoutBurned: () => {
+    const {fighter,arena} = window.__qaApp.duel.state;
+    if (arena.worldJob.night2.scoutBurned) return true;
+    const scout = arena.worldJob.actors.find(actor => actor.id === 'night-2-scout');
+    if (scout) fighter.yaw = Math.atan2(scout.x-fighter.x,scout.z-fighter.z);
+    return false;
+  },
   canvasPressPoint: () => {
     const canvas = document.querySelector('#view3d canvas');
     if (!canvas) return false;
@@ -154,9 +161,14 @@ export const pageFunctions = {
   },
   advanceChase: () => {
     const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
-    for (let i = 0; i < 48 && world.job.steps[world.job.stepIndex]?.id === 'chase'; i++) app.advance(5, .1);
+    const inChase = () => world.job.steps[world.job.stepIndex]?.id === 'chase';
+    if (inChase()) app.advance(3, .1);
+    return inChase();
   },
-  fightLoan: () => window.__qaApp.duel.state.arena.worldJob.activeLoan === 'cinders-hand-flamer',
+  washLoanStowed: () => {
+    const {state} = window.__qaApp.duel, {worldJob} = state.arena;
+    return !state.onFoot && worldJob.activeLoan === null && state.crewId === worldJob.originalCrewId;
+  },
   handFlamerDrawn: () => {
     const gear = window.__render.scene.getObjectByName('First-person hands and gear');
     return gear?.visible && gear.userData.assetStatus === 'ready' && gear.userData.presentation.weapon === 'hand-flamer' &&
@@ -277,6 +289,14 @@ export async function advanceNight2Dialogue(context, id, phase, times) {
   }
 }
 
+export async function advanceNight2Chase(context) {
+  for (let batch = 0; batch < 80; batch++) {
+    if (batch > 0) await delay(25);
+    if (!await context.evaluate(pageSource('advanceChase'))) return;
+  }
+  throw Error('The Night 2 chase did not finish after 240 seconds of play.');
+}
+
 export async function run(context) {
   const evaluate = (name, ...args) => context.evaluate(pageSource(name, ...args));
   const wait = (name, ...args) => context.waitFor(pageSource(name, ...args), name + ' ' + args.join(' '), 90000);
@@ -341,7 +361,7 @@ export async function run(context) {
   await wait('handFlamerDrawn');
   await context.waitFor("document.querySelector('.night-2-alternative-route')?.hidden === false", 'both chase routes', 12000);
   await context.screenshot('night-2-chase');
-  await evaluate('advanceChase');
+  await advanceNight2Chase(context);
   await wait('step', 'escaped', 'lines');
   await wait('escapeCamp');
   await context.screenshot('night-2-escape-camp');
@@ -482,6 +502,6 @@ export async function run(context) {
   await evaluate('carAt', sites.washApproach.position);
   await wait('step', 'wash-fight');
   await wait('washBattle');
-  await wait('fightLoan');
+  await wait('washLoanStowed');
   await context.screenshot('night-2-wash-fight');
 }

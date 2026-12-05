@@ -6,7 +6,7 @@ import {ROAD_REQUEST} from '../encounter-rule.js';
 import {distance} from '../site-rule.js';
 import {onFootWithinReach} from '../foot-reach.js';
 import {sees} from '../../scablands-ways.js';
-import {BRAND_RULE} from '../../jobs/brand-rule.js';
+import {createFootFight, stepFootFight} from '../../jobs/foot-fight-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {nameOf} from '../register.js';
 import {rescueByCar} from './rescue-by-car.js';
@@ -347,34 +347,35 @@ const defend = {
     return {at, entries};
   },
   begin(mission, route, view) {
-    return {state: {route, driven: [], elapsed: 0},
-      requests: [{type: 'missionDefence', id: mission.id, entries: route.entries.map(entry => atGround(view, entry)),
-        weapons: mission.rule.weapons}]};
+    const entries = route.entries.map(entry => atGround(view, entry));
+    const homes = Object.fromEntries(entries.map((entry, index) => [mission.id + '/' + index, entry]));
+    const fight = createFootFight(Object.keys(homes).map(id => ({id, kind: 'ash-searcher'})));
+    return {state: {route, homes, fight, driven: [], elapsed: 0},
+      requests: [{type: 'missionDefence', id: mission.id, entries, weapons: mission.rule.weapons}]};
   },
   step(mission, state, view, dt) {
-    const {rule, id} = mission;
+    const {rule} = mission;
     const elapsed = state.elapsed + dt;
-    const fighter = view.fighter?.position;
-    const standing = (view.actors ?? []).filter(actor => actor.id.startsWith(id + '/') && !state.driven.includes(actor.id));
-    const driven = standing.filter(actor => view.onFoot && ((rule.weapons.includes('brand') && view.brandSwing &&
-        view.brandSwingHot !== false && distance(fighter, actor.position) <= BRAND_RULE.swingRadius) ||
-      (rule.weapons.includes('hand-flamer') && view.handFlamerHits?.includes(actor.id))));
-    const approached = standing.filter(actor => !driven.includes(actor));
-    const throwsAsh = view.onFoot && approached.some(actor => distance(actor.position, fighter) <= 2.2) &&
-      elapsed >= (state.nextThrow ?? 0);
-    const next = {...state, elapsed, driven: [...state.driven, ...driven.map(actor => actor.id)],
-      nextThrow: throwsAsh ? elapsed + 1.5 : state.nextThrow};
-    const requests = [
-      ...driven.map(actor => ({type: 'retreatMissionFighter', id: actor.id, to: state.route.at})),
-      ...approached.filter(() => fighter).map(actor => ({type: 'moveBrandAsh', id: actor.id, place: fighter})),
-      ...(throwsAsh ? [{type: 'missionAsh'}] : []),
-    ];
-    const events = throwsAsh ? [{type: 'threadCue', id, cue: 'world.ash.throw', position: fighter}] : [];
-    const lost = !view.onFoot || view.fighter?.knockedDown || elapsed >= mission.minutes * 60;
-    return {state: next, requests, events, outcome: next.driven.length >= rule.drivenOutEndsIt ? 'won' : lost ? 'lost' : null};
+    const fighter = view.onFoot ? view.fighter : null;
+    const ashMen = (view.actors ?? []).filter(actor => Object.hasOwn(state.homes, actor.id) && !state.driven.includes(actor.id));
+    const orders = Object.fromEntries(ashMen.map(actor => [actor.id, fighter?.position]));
+    const brandSeconds = rule.weapons.includes('brand') && view.brandSwingHot !== false ? view.brandSeconds ?? Infinity : 0;
+    const fight = stepFootFight(state.fight, {...view, fighter, ashMen, brandSeconds,
+      handFlamerHits: rule.weapons.includes('hand-flamer') ? view.handFlamerHits : []}, orders, dt);
+    const driven = fight.events.filter(event => event.type === 'footEnemyDown');
+    const drivenIds = [...state.driven, ...driven.map(event => event.id)];
+    const knockout = fight.events.some(event => event.type === 'footKnockout');
+    const requests = [...fight.requests, ...driven.map(event =>
+      ({type: 'retreatMissionFighter', id: event.id, to: state.homes[event.id]}))];
+    if (knockout || fight.health !== fighter?.health)
+      requests.push({type: 'footFightHealth', health: knockout ? 0 : fight.health, knockout});
+    const lost = !view.onFoot || knockout || fighter?.knockedDown || elapsed >= mission.minutes * 60;
+    const won = !lost && drivenIds.length >= rule.drivenOutEndsIt;
+    return {state: {...state, elapsed, fight: fight.state, driven: drivenIds, won}, requests,
+      events: fight.events, outcome: lost ? 'lost' : won ? 'won' : null};
   },
   end(mission, state) {
-    const retreatTo = state.driven.length >= mission.rule.drivenOutEndsIt ? state.route.at : undefined;
+    const retreatTo = state.won ? state.route.at : undefined;
     return [{type: 'missionDefence', id: mission.id, entries: [], retreatTo}];
   },
 };
@@ -399,12 +400,28 @@ function sendRiders(mission, state, view, extra = {}) {
     vehicles: state.route.starts.map(start => ({start: atGround(view, start), home: start}))}];
 }
 
+// Delivery keeps the road encounter and the arrival separate. One can clear the
+// riders early and still reach the receiving deck too late.
+function stepRoadDelivery(mission, state, view, dt) {
+  const {route} = state, {rule} = mission;
+  const next = {...state, elapsed: state.elapsed + dt};
+  const result = riderResult(mission, view) ??
+    (view.missionRoadOutcome?.id === mission.id ? view.missionRoadOutcome.outcome : null);
+  const lost = view.combatWrecking || result === 'lost' || result === 'surrounded';
+  const reached = !view.onFoot && isNear(view.carPosition, route.escape, rule.escapeWithin);
+  const late = rule.lateNight || next.elapsed >= rule.limitSeconds;
+  const requests = lost || reached ? [] : sendRiders(mission, next, view,
+    mission.kind === 'rider-fight' ? {firstCarStanding:true} : {fightToEnd:false});
+  return {state: next, requests, outcome: lost ? rule.wrecked : reached ? late ? rule.late : rule.success : null};
+}
+
 const riderFight = {
   prepare: prepareRiders,
   begin(mission, route, view) {
-    return {state: {route, sentRiders: false}, requests: route.escape ? [marker(view, route.escape, mission.rule.escapeWithin)] : []};
+    return {state: {route, sentRiders: false, ...(mission.rule?.delivery && {elapsed: mission.rule.elapsed ?? 0})}, requests: route.escape ? [marker(view, route.escape, mission.rule.escapeWithin)] : []};
   },
-  step(mission, state, view) {
+  step(mission, state, view, dt) {
+    if (mission.rule?.delivery) return stepRoadDelivery(mission, state, view, dt);
     const {rule = {}} = mission;
     const next = {...state}, requests = sendRiders(mission, next, view, rule.boxedInSeconds ? {missionRule: rule} : {});
     const result = riderResult(mission, view);
@@ -422,9 +439,11 @@ const riderFight = {
 const outrun = {
   prepare: prepareRiders,
   begin(mission, route, view) {
-    return {state: {route, start: {...view.carPosition}, elapsed: 0, sentRiders: false}, requests: []};
+    return {state: {route, start: {...view.carPosition}, elapsed: mission.rule?.delivery ? mission.rule.elapsed ?? 0 : 0, sentRiders: false},
+      requests: mission.rule?.delivery ? [marker(view, route.escape, mission.rule.escapeWithin)] : []};
   },
   step(mission, state, view, dt) {
+    if (mission.rule?.delivery) return stepRoadDelivery(mission, state, view, dt);
     const next = {...state, elapsed: state.elapsed + dt}, requests = sendRiders(mission, next, view);
     const result = riderResult(mission, view);
     return {state: next, requests, outcome: view.combatWrecking || result === 'lost' || result === 'surrounded'
@@ -470,7 +489,7 @@ function stepWalkingEscort(mission, state, view, dt) {
   next.lampsLost = !withinLamps;
   // Each playable stretch is walked at about two knots; the long middle is passed over.
   const stretch = rule.secondsEach, total = rule.stretches * stretch;
-  const length = distance(route.start, route.home);
+  const length = route.length ?? distance(route.start, route.home);
   const pace = Math.min(1, length / total);
   if (withinLamps || rule.guide) next.walked = Math.min(total, state.walked + dt);
   const middle = (length - total * pace) / Math.max(1, rule.stretches - 1);
@@ -701,7 +720,11 @@ const heist = {
     // A guard's lamp is where his round has him on the land's clock, drawn as a search lamp is.
     const clock = (seconds ?? next.elapsed) - dt / 2;
     const guards = (route.guards ?? []).map(guard => heistGuardPose(guard, clock));
-    if (guards.length) requests.push(guardsCast(mission, view, view.onFoot ? point : null, guards));
+    const lampPoses = rule.footAction ? route.lamps.map(lamp => ({...lamp.position,
+      heading: heistLampPose(lamp, next.elapsed).heading, range: rule.range,
+      halfAngle: rule.coneDegrees * Math.PI / 360})) : [];
+    if (guards.length || lampPoses.length)
+      requests.push(guardsCast(mission, view, view.onFoot ? point : null, [...guards, ...lampPoses]));
     if (!point || !view.onFoot) {
       if (route.delivery && point && isNear(point, route.destination, rule.within * 2) && (state.carrying || state.seen)) {
         next.delivering = true;
@@ -711,7 +734,7 @@ const heist = {
     }
     // The rim blocks the cones. No exposure accumulates in the staff corridor.
     const covered = route.cover && isNear(point, route.cover, rule.coverRadius);
-    const inLight = !covered && !isNear(point, route.destination, rule.within) && (route.lamps.some(lamp => {
+    const inLight = !covered && (rule.exposeDestination || !isNear(point, route.destination, rule.within)) && (route.lamps.some(lamp => {
       const {heading} = heistLampPose(lamp, state.elapsed + dt / 2);
       const at = {...lamp.position, heading, range: rule.range, halfAngle: rule.coneDegrees * Math.PI / 360};
       return lookoutSees(at, point, view.missionHeightAt);
@@ -739,7 +762,7 @@ const heist = {
       if (route.eject) requests.push({type: 'threadFootPosition', place: route.eject});
       return finish(rule.caught);
     }
-    const reachable = place => mission.id?.startsWith('dry-pump/') ? onFootWithinReach(view, place, rule.within)
+    const reachable = place => rule.footAction || mission.id?.startsWith('dry-pump/') ? onFootWithinReach(view, place, rule.within, rule.useSolidId)
       : isNear(point, place, rule.within);
     if (rule.escape && next.seen && reachable(route.retreat)) return finish(rule.escape);
     // Waving along: each hiding place passed within reach, up to the most that may come.
@@ -759,7 +782,7 @@ const heist = {
         requests.push({type: 'say', lineId: mission.id + '/pickup/' + index, text: (nameOf(row.speaker) ?? row.speaker) + ': ' + row.words});
     }
     const returned = (!route.pickup || next.carrying) && reachable(route.destination);
-    next.wrench = returned && view.wrench ? state.wrench + dt : 0;
+    next.wrench = returned && (view.wrench || rule.footAction && view.interact) ? state.wrench + dt : 0;
     if (returned && route.delivery) {
       next.delivering = true;
       requests.push(marker(view, route.delivery, rule.deliveryWithin));
@@ -772,7 +795,7 @@ const heist = {
 
   end(mission, state, view) {
     return [{type: 'marker', place: null},
-      ...(state.route.guards?.length ? [{type: 'searchCast', id: mission.id, target: null, lamps: []}] : []),
+      ...(state.route.guards?.length || mission.rule.footAction && state.route.lamps.length ? [{type: 'searchCast', id: mission.id, target: null, lamps: []}] : []),
       ...(state.route.delivery ? [lookoutsRequest(mission, [])] : []),
       ...(view.road?.id === mission.id ? [{type: ROAD_REQUEST, action: 'leave', id: mission.id}] : [])];
   },
@@ -938,32 +961,67 @@ const drive = {
     const moments = rule.moments.map(row => ({...row, point: place(row.at)}));
     if (moments.some(row => !row.id || !row.point || !(row.within > 0)) ||
         new Set(moments.map(row => row.id)).size !== moments.length) return null;
-    return {moments, posts: []};
+    if (rule.followers) {
+      const path = moments.map(row => row.point);
+      const length = path.slice(1).reduce((sum, point, i) => sum + distance(path[i], point), 0);
+      return {start:path[0], home:path.at(-1), path, length, moments, posts:[]};
+    }
+    return {moments, posts: [], nearCue: rule.nearCue && place(rule.nearCue.at)};
   },
   begin(mission, route, view) {
+    if (mission.rule.followers) return {
+      state: {route, walkers: route.start, walked: 0, lampsLost: false, riderPickedUp: false},
+      requests: [marker(view, route.home, mission.rule.homeWithin)],
+    };
     const {point, within} = route.moments[0];
-    return {state: {route, index: 0}, requests: [marker(view, point, within)]};
+    return {state: {route, index: 0, elapsed: mission.rule.elapsed ?? 0},
+      requests: mission.rule.hiddenMoments ? [] : [marker(view, point, within)]};
   },
-  step(mission, state, view) {
+  step(mission, state, view, dt) {
     const {rule, id} = mission;
-    if (view.combatWrecking && rule.wrecked) return {state, outcome: rule.wrecked};
-    const {moments} = state.route;
+    if (rule.followers) {
+      if (view.combatWrecking || view.onFoot || distance(view.carPosition, state.walkers) > rule.followersLoseLampsMetres)
+        return {state, outcome: rule.wrecked};
+      return stepWalkingEscort(mission, state, view, dt);
+    }
+    state = {...state, elapsed: state.elapsed + dt};
+    const brokeCargo = rule.breakAtKmh !== undefined && (view.severeHit || view.hitKmh >= rule.breakAtKmh);
+    if ((view.combatWrecking || brokeCargo) && rule.wrecked) return {state, outcome: rule.wrecked};
+    if (rule.stranded && state.elapsed >= rule.limitSeconds) return {state, outcome: rule.stranded};
+    const {moments, nearCue} = state.route;
+    const events = [];
+    if (nearCue && !state.heard && isNear(view.carPosition, nearCue, rule.nearCue.within)) {
+      state.heard = true;
+      events.push({type:'threadMissionMoment', id, moment:'near', cue:rule.nearCue.cue, position:nearCue});
+    }
     const stop = moments[state.index];
-    if (view.onFoot || !isNear(view.carPosition, stop.point, stop.within)) return {state};
-    const requests = [], events = [{type: 'threadMissionMoment', id, moment: stop.id, position: stop.point}];
+    if (view.onFoot || !isNear(view.carPosition, stop.point, stop.within)) return {state, events};
+    const requests = [];
+    events.push({type: 'threadMissionMoment', id, moment: stop.id, position: stop.point});
     missionMoment(mission, stop.id, requests, events, stop.cue);
     const next = moments[state.index + 1];
-    if (next) requests.push(marker(view, next.point, next.within));
-    return {state: {...state, index: state.index + 1}, requests, events, outcome: next ? null : rule.success};
+    if (next && !rule.hiddenMoments) requests.push(marker(view, next.point, next.within));
+    return {state: {...state, index: state.index + 1}, requests, events,
+      outcome: next ? null : rule.lateNight && rule.late ? rule.late : rule.success};
   },
   end() {
     return [{type: 'marker', place: null}];
   },
 };
 
+// The search and the on-foot work both run under the same mission kind. Work at
+// a spot shares the walking, tool and visibility rules of the existing heist.
+const footRule = mission => mission.rule?.footAction ? heist : search;
+const onfoot = {
+  prepare: (mission, ...args) => footRule(mission).prepare(mission, ...args),
+  begin: (mission, ...args) => footRule(mission).begin(mission, ...args),
+  step: (mission, ...args) => footRule(mission).step(mission, ...args),
+  end: (mission, ...args) => footRule(mission).end(mission, ...args),
+};
+
 export const MISSION_KINDS = Object.freeze({
   reach: Object.freeze(reach),
-  onfoot: Object.freeze(search),
+  onfoot: Object.freeze(onfoot),
   defend: Object.freeze(defend),
   'rider-fight': Object.freeze(riderFight),
   outrun: Object.freeze(outrun),

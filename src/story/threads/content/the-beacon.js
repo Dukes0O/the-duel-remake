@@ -36,7 +36,7 @@ export default {
   reads: ['night', 'mark', 'made', 'found'],
   writes: ['find', 'made', 'mark', 'word'],
   cast: {},
-  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}},
+  starts: {all: [{fact: 'night', atLeast: 3}, {not: {fact: 'thread', id: ID, at: 'any'}},
     {fact: 'draw', name: 'start', chance: .5}]},
   sign: {kind: 'flare', at: buoy, seenWithin: 3800, part: 'dark', lastsNights: 1, cue: 'open.buoy.flare'},
 
@@ -193,7 +193,7 @@ export default {
     },
 
     relight: {
-      when: {all: [{nights: 1, since: 'first-watch'}, {part: 'dark'}, {reach: buoy}]},
+      when: {all: [{nights: 1, since: 'relight'}, {part: 'dark'}, {reach: buoy}]},
       lines: [wick("I walked back out from the ship to meet you. The oil's still here, so we can light the wick when you're ready.")],
       mend: {
         id: ID + '/relight', what: "I'll light the wick again.", wrenchSeconds: 2, cue: 'open.buoy.lit',
@@ -222,7 +222,7 @@ export default {
     },
 
     'on-the-word-watch': {
-      when: {all: [{nights: 1, since: 'keep-a-light'}, {part: 'dark'}]},
+      when: {all: [{nights: 1, since: 'on-the-word-watch'}, {part: 'dark'}]},
       lines: [hetty("Imre says the Patience's boat is late home from the channel. Can you light the lamp at the bell so her crew can see the way in?")],
       next: 'signal-lamp',
     },
@@ -247,7 +247,7 @@ export default {
     },
 
     'dark-flare': {
-      when: {all: [{nights: 1, since: 'keep-a-light'}, {part: 'dark'}]},
+      when: {all: [{nights: 1, since: 'dark-flare'}, {part: 'dark'}]},
       cue: 'open.buoy.flare',
       thoughts: ["That's a flare over the bell again. I said I'd bring the car when I saw one."],
       next: 'dark-guide',
@@ -277,19 +277,37 @@ export default {
     },
   },
 
-  ends: ['nightly-light', 'signal-light', 'dark-buoy', 'watch-suspended', 'passed'],
-  ignored: {afterNights: 1, next: 'passed',
-    effects: [mark('left-the-flare', "You did not follow the boat's flare to the Bell Buoy.")]},
+  ends: ['nightly-light', 'signal-light', 'dark-buoy', 'watch-suspended', 'watch-expired', 'passed'],
+  ignored: [
+    {afterNights: 1, next: 'passed',
+      effects: [mark('left-the-flare', "You did not follow the boat's flare to the Bell Buoy.")]},
+    {afterNights: 3, when: {nights: 3, since: 'relight'}, next: 'watch-expired'},
+    {afterNights: 3, when: {nights: 3}, next: 'watch-expired'},
+  ],
   later: [
-    {id: 'waited-out', by: 'captain-imre', at: ships, when: {ended: 'passed'},
+    {id: 'waited-out', by: 'captain-imre', at: ships, when: marked(ID + '/left-the-flare'),
       lines: [
         {...imre("The lookout brought the boat in from the buoy when he saw the cart's lamp. He stayed at his post until every hand was aboard."), when: mastheadWatch},
         {...imre("The boat's crew waited by the buoy until the sun rose. Everyone came aboard with salt on their boots and no feeling in their toes."), when: {not: mastheadWatch}},
       ]},
-    {id: 'lamp-visible', by: 'wick', at: ships, when: {ended: 'nightly-light'},
+    {id: 'lamp-visible', by: 'wick', at: ships, when: marked(ID + '/held-the-buoy'),
       lines: [wick("Last night the boat came home by our lamp. A buggy came as far as the buoy too, and we heard it turn back.")]},
     {id: 'another-flare', by: 'sprat', at: ships, when: {any: [{ended: 'dark-buoy'}, {ended: 'watch-suspended'}]},
       lines: [sprat("We've packed two flares for the next boat. Will you look for us if you see one go up?")]},
+    {id: 'report-walked-in-cold', by: 'captain-imre', at: 'ships-in-sand', when: marked(ID + '/walked-in-cold'),
+      lines: [line('captain-imre', "I put a kettle on for the crew you met at the buoy. They were too cold to undo their own boots when they came in.")]},
+    {id: 'report-broke-the-glass', by: 'wick', at: 'ships-in-sand', when: marked(ID + '/broke-the-glass'),
+      lines: [line('wick', "My old lantern fits up there better than it ever fitted by the ladder. I'll leave it with you until I find more glass.")]},
+    {id: 'report-oil-withdrawn', by: 'wick', at: 'ships-in-sand', when: marked(ID + '/oil-withdrawn'),
+      lines: [line('wick', "The oil I fetched back is in the masthead tin. I've left the buoy lamp where you fitted it.")]},
+    {id: 'report-crew-saw-the-lamp', by: 'hetty', at: 'radio-hill', when: marked(ID + '/crew-saw-the-lamp'),
+      lines: [line('hetty', "The Patience called to say the crew had seen your light. I waited up until Imre said every hand was aboard.")]},
+    {id: 'report-guided-by-flare', by: 'captain-imre', at: 'ships-in-sand', when: marked(ID + '/guided-by-flare'),
+      lines: [line('captain-imre', "The crew tells me the car had room for the cart to follow it. I've asked them to keep that distance from your lamps next time.")]},
+    {id: 'report-lost-the-car-lamps', by: 'captain-imre', at: 'ships-in-sand', when: marked(ID + '/lost-the-car-lamps'),
+      lines: [line('captain-imre', "When your lamps went out of sight, the crew sat down beside the bell. I've told them to do the same next time.")]},
+    {id: 'report-watch-expired', by: 'wick', at: 'ships-in-sand', when: {ended: 'watch-expired'},
+      lines: [line('wick', "I went back to the Patience after three nights. I left the lamp as you last had it.")]},
   ],
 
   notes: {

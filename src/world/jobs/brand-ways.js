@@ -179,7 +179,7 @@ export function createBrandWays({places, around = [], grid = SOLID_GRID, reach =
   return {
     aim: (from, placeId) => trace(from, placeId, false),
     path: (from, placeId) => trace(from, placeId, true),
-    nearestReachable(from, placeId) {
+    nearestReachable(from, placeId, canOccupy = () => true) {
       const place = byId.get(placeId);
       if (!place) return null;
       const {metres} = fieldFor(place);
@@ -187,7 +187,7 @@ export function createBrandWays({places, around = [], grid = SOLID_GRID, reach =
       for (let index = 0; index < count; index++) {
         if (!Number.isFinite(metres[index])) continue;
         const candidate = centre(index), away = gap(from, candidate);
-        if (away < distance) {
+        if (away < distance && canOccupy(candidate)) {
           nearest = candidate;
           distance = away;
         }

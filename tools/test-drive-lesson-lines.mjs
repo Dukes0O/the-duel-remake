@@ -141,8 +141,6 @@ for (const on of [false, true]) {
   ok(!requested.some(url => driveFiles.has(url)), `start-up loads no driving lesson sound (switch ${on ? 'on' : 'off'})`);
 }
 
-console.log(`test-drive-lesson-lines: ${checks} checks passed (${creditsUsed} voice credits, ${runtimeBytes} bytes)`);
-
 const lessonWithPad = createDriveLesson('corner', {corner:{startS:0, finishS:100, dir:1},
   instructor:{timeSec:10, corners:[target], cones:[], poses:[{s:0,t:0},{s:100,t:10}]}});
 const lessonPad = {id:'Proof gamepad', mapping:'standard'};
@@ -153,3 +151,10 @@ ok(driveLessonBriefingMarkup({lesson:lessonWithPad, playerId:'proof', runPlayerI
     back:helpBindingName('menu', ['menu-back'], lessonControls),
   }}).includes('Choose a run and press A. Press B to leave the lesson.'),
   'the drawn run picker names the active menu actions');
+
+const keyboardBriefing = driveLessonBriefingMarkup({lesson:lessonWithPad, playerId:'proof', runPlayerId:'proof'});
+same(keyboardBriefing.match(/<small class="drive-lesson-run-keys">(.*?)<\/small>/)?.[1],
+  'Press 1 to 4 to start a run, or Enter for the highlighted one. Esc leaves the lesson.',
+  'the keyboard lesson picker keeps its exact run shortcuts and wording');
+
+console.log(`test-drive-lesson-lines: ${checks} checks passed (${creditsUsed} voice credits, ${runtimeBytes} bytes)`);
