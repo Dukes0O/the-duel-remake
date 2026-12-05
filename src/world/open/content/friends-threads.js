@@ -2,6 +2,7 @@ import {whoseTools} from './whose-tools-places.js';
 import {nightMail} from './night-mail-places.js';
 import {theBeacon, beaconFlare} from './the-beacon-places.js';
 import {isHeld, NO_HOLDS} from '../holds.js';
+import {distanceBetween} from '../../../story/threads/cast.js';
 
 const definitions = [whoseTools, nightMail, theBeacon];
 export const FRIEND_STORIES = definitions.map(row => row.story);
@@ -15,10 +16,20 @@ export function friendsPlace(place, world) {
   }
   return null;
 }
-export const friendsPeople = (world, view) => definitions.flatMap(row => {
-  const record = world.open.threads[row.story.id];
-  return record && row.people ? row.people(world, record, view) : [];
-});
+export function friendsPeople(world, view) {
+  const player = view.player?.position ?? view.player;
+  const byPerson = new Map();
+  for (const row of definitions) {
+    const record = world.open.threads[row.story.id];
+    if (!record || !row.people) continue;
+    for (const role of row.people(world, record, view)) {
+      const other = byPerson.get(role.id);
+      if (!other || distanceBetween(player, role.position) < distanceBetween(player, other.position))
+        byPerson.set(role.id, role);
+    }
+  }
+  return [...byPerson.values()];
+}
 
 export function friendsExtraSigns({world, holds = NO_HOLDS, view = {}}) {
   if (isHeld(holds, 'signs') || !beaconFlare(world, view)) return [];

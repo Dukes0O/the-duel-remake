@@ -4,6 +4,7 @@ import {LAND} from '../../scablands-names.js';
 import {WHITES_DECKS, WHITES_LADDER} from '../../deck-plates.js';
 import {localSitePoint, sitePosition} from '../site-rule.js';
 import {DARK_START} from '../day-rule.js';
+import {isHeld} from '../holds.js';
 
 const id = story.id;
 const buoy = spot => ['bell-buoy', spot];
@@ -19,6 +20,16 @@ const nightWait = view => view.partOfDay !== 'dark' && DARK_START;
 const tideNotice = (world, policy) => namedThrow(world, id + '/' + policy + '/night-' + world.ledger.night, .65);
 const NIGHT_DELAY = 1;
 const trialSeconds = 3;
+const signalSeconds = story.beats['signal-return'].when.seconds;
+const sceneAge = (view, beat) => {
+  const scene = view.friendScenes?.[id];
+  return scene?.beat === beat ? Math.max(0, (view.seconds ?? scene.since) - scene.since) : 0;
+};
+const approaching = (at, from, metres) => {
+  const span = Math.hypot(from.x-at.x, from.z-at.z);
+  return {...at, y:undefined, x:at.x+(from.x-at.x)*metres/span, z:at.z+(from.z-at.z)*metres/span,
+    heading:Math.atan2(at.x-from.x, at.z-from.z)};
+};
 const darkEnds = ['dark-buoy', 'watch-suspended'];
 const offsets = {
   'lamp-housing': {x:2.1, z:0}, unload: {x:8, z:6}, 'road-side': {x:9, z:8},
@@ -47,6 +58,12 @@ export function beaconLadder(world) {
 
 function endingNight(world, record) {
   return world.open.journal.findLast(row => row.type === 'thread' && row.key === id && row.after.end === record.end)?.night ?? record.began;
+}
+
+export function beaconTrialLit(open) {
+  const threads = open?.parts.threads;
+  const trialUntil = threads?.friends?.[id]?.trialUntil ?? 0;
+  return threads?.places.checkpointsEnabled && threads.places.partOfDay === 'dark' && open.seconds < trialUntil;
 }
 
 export function beaconLampLit(world, part) {
@@ -88,6 +105,12 @@ export function beaconCart(world, view, mission) {
   const record = world.open.threads[id];
   const walkers = mission?.thread === id && mission.state.walkers;
   if (walkers) return walkers;
+  if (view.partOfDay === 'dark' && record && !record.end && record.beat === 'signal-return') {
+    const travelled = Math.min(sceneAge(view, record.beat), signalSeconds) * 1.6;
+    const bell = beaconPlace('bell-buoy',world);
+    const approach = beaconPlace(buoy('bell-side'),world);
+    return approaching(bell, approach, 16 - travelled);
+  }
   if (beaconFlare(world, view) || record && !record.end &&
       (['at-the-buoy','guide-in','dark-guide'].includes(record.beat) || record.beat === 'flare' && view.partOfDay === 'dark'))
     return beaconPlace('bell-buoy', world);
@@ -141,13 +164,13 @@ export const theBeacon = {
       return {...mission, rule:{...mission.rule, footAction:true, success:'lit', within:2.5}};
     if (mission.kind !== 'drive') return mission;
     if (mission.rule.maxGapMetres) return guide(mission);
-    return {...mission, rule:{...mission.rule, success:'intact', wrecked:'broken', brokenAbove:8,
+    return {...mission, rule:{...mission.rule, success:'intact', wrecked:'broken', breakAtKmh:10,
       moments:glassRoute}};
   },
   afterEnd(context, record, rule, state, decision, observed) {
     const {world, view, holds} = context;
     const night = world.ledger.night;
-    if (isBusy(decision, holds) || view.partOfDay !== 'dark') return null;
+    if (decision.activeMission || isHeld(holds, 'signs') || view.partOfDay !== 'dark') return null;
     if (record.end === 'signal-light' && night > endingNight(world, record) && tideNotice(world, 'radio') &&
         !view.onFoot && !world.ledger.marks.includes(id + '/notice/' + night)) {
       return {notice:story.beats['on-the-word-watch'].lines,
@@ -170,17 +193,25 @@ export const theBeacon = {
     }
     if (['with-wick','lantern'].includes(record.beat))
       return [pose('wick',at(beacon(record.beat === 'lantern' ? 'ladder' : 'galley')))];
-    if (['first-watch','relight','second-watch','keep-a-light','by-hand'].includes(record.beat))
-      return [pose('wick',at(buoy('lamp-housing'))),pose('sprat',at(buoy('bell-side')))];
+    if (['first-watch','relight','second-watch','keep-a-light','by-hand'].includes(record.beat)) {
+      const sprat = pose('sprat',at(buoy('bell-side')));
+      if (record.beat === 'relight' &&
+          (view.partOfDay !== 'dark' || world.ledger.history.findLast(row => row.key === id+'/put-out')?.night === world.ledger.night))
+        return [sprat];
+      const bracket = at(buoy('lamp-housing'));
+      if (['first-watch','relight'].includes(record.beat)) {
+        const remaining = Math.max(0, 9 - sceneAge(view, record.beat) * 1.6);
+        const wick = approaching(bracket,landing,remaining);
+        return [pose('wick',wick,remaining ? 'walk' : 'stand',wick.heading),sprat];
+      }
+      return [pose('wick',bracket),sprat];
+    }
 
-    if (!beaconCart(world, view, view.threadMission) && record.beat !== 'signal-return')
-      return [];
+    const position = beaconCart(world, view, view.threadMission);
+    if (!position) return [];
     const head = world.ledger.marks.includes('lights-on-the-whites/sprat-led') ? 'sprat' : 'fathom';
-    const position = beaconCart(world, view, view.threadMission) ?? at('bell-buoy');
+    const walking = !!view.threadMission?.state.walkers || !record.end && record.beat === 'signal-return';
     return [head, head === 'sprat' ? 'fathom' : 'sprat', 'kedge'].map((id,i) =>
-      pose(id,{...position,x:position.x+i*1.75,z:position.z+i},view.threadMission?.state.walkers ? 'walk' : 'stand',
-        position.heading));
+      pose(id,{...position,x:position.x+i*1.75,z:position.z+i},walking ? 'walk' : 'stand',position.heading));
   },
 };
-
-const isBusy = (decision, holds) => decision.activeMission || holds.some(hold => hold.systems.includes('signs'));

@@ -10,7 +10,7 @@ import {flagStory, FLAG_ID} from './content/somebody-elses-flag-places.js';
 
 import {beaconLampLit} from './content/the-beacon-places.js';
 
-export function openMapMarks(world, positionOf, {partOfDay, storyChoices} = {}) {
+export function openMapMarks(world, positionOf, {partOfDay, storyChoices, beaconTrial} = {}) {
   const sites = [], rumours = [];
   for (const site of SITES) {
     const found = isFound(world, site.id);
@@ -27,7 +27,7 @@ export function openMapMarks(world, positionOf, {partOfDay, storyChoices} = {}) 
       const name = drilling ? flagStory.notes.sign.mapName : broken ? site.name + ' (broken)' :
         stageOf(world, site.id) === 'burned' || site.id === 'glasshouse' && stageOf(world, site.id) === 'empty'
           ? site.name + ' (burned)' : site.name;
-      const beaconLit = storyChoices && site.id === 'bell-buoy' && beaconLampLit(world, partOfDay);
+      const beaconLit = storyChoices && site.id === 'bell-buoy' && (beaconTrial || beaconLampLit(world, partOfDay));
       sites.push({id: site.id, name, x, z, ...(beaconLit && {beaconLit})});
     } else {
       // Each axis is 70 or 135 metres off, so even the longest diagonal is within 200 m.

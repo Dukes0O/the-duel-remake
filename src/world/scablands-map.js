@@ -8,6 +8,7 @@
 // is not drawn; a way is the player's choice.
 import {GROUND_COLUMNS, GROUND_ROWS, GROUND_SQUARE} from './open/open-record.js';
 import {SCABLANDS_SOLIDS} from './scablands-scene.js';
+import {beaconTrialLit} from './open/content/the-beacon-places.js';
 import {createLandPicture, landMarks, REGION_COLOURS} from './scablands-picture.js';
 import {furnaceSighting, hotDeliveryGlass} from './jobs/furnace-sightings.js';
 import {bedMistCorners} from './jobs/ember-rule.js';
@@ -587,6 +588,7 @@ export function drawBigMap(ctx, frame, {width, height}) {
   const threadPlaces = frame.worldJob?.open?.parts?.threads?.places;
   const marks = landMarks({base: picture.marks, world: frame.worldJob?.open?.world,
     partOfDay: threadPlaces?.partOfDay, storyChoices: threadPlaces?.checkpointsEnabled,
+    beaconTrial: beaconTrialLit(frame.worldJob?.open),
     homeGround: frame.worldJob?.open?.parts?.home?.on === true, serviceSheds: frame.worldJob?.serviceSheds, havens: frame.worldJob?.threadDestinations, positionOf: frame.positionOf});
   drawGround(ctx, picture, frame.canvas, view);
   if (marks.driven) drawUndrivenGround(ctx, view, picture, marks.driven);

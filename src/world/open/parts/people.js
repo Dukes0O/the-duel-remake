@@ -131,7 +131,7 @@ export const peoplePart = {
       return true;
     }) : [];
     const dace = view.checkpointsEnabled ? dacePeople(world, daceSignIsOut(context), view.threadMission) : [];
-    const friends = view.checkpointsEnabled ? friendsPeople(world, view) : [];
+    const friends = view.checkpointsEnabled ? friendsPeople(world, {...view, seconds:context.seconds}) : [];
     const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...dace].filter(row =>
       !friends.some(person => person.id === row.id) && (dace.includes(row) || !dace.some(person => person.id === row.id))).concat(friends) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;

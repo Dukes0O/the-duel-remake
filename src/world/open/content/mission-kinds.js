@@ -984,8 +984,8 @@ const drive = {
       return stepWalkingEscort(mission, state, view, dt);
     }
     state = {...state, elapsed: state.elapsed + dt};
-    if ((view.combatWrecking || rule.brokenAbove !== undefined && view.crashSize > rule.brokenAbove) && rule.wrecked)
-      return {state, outcome: rule.wrecked};
+    const brokeCargo = rule.breakAtKmh !== undefined && (view.severeHit || view.hitKmh >= rule.breakAtKmh);
+    if ((view.combatWrecking || brokeCargo) && rule.wrecked) return {state, outcome: rule.wrecked};
     if (rule.stranded && state.elapsed >= rule.limitSeconds) return {state, outcome: rule.stranded};
     const {moments, nearCue} = state.route;
     const events = [];

@@ -84,10 +84,10 @@ const firstPositions = {
 
 // OPEN-SITES joined on 25 November: a site stands where the land's seed puts it; the first positions remain only for a
 // site whose row gives none.
-export function landMarks({base, world, homeGround = false, serviceSheds, havens = [], partOfDay, storyChoices, positionOf = (id, landSeed) => sitePosition(id, landSeed) ?? firstPositions[id], ...options} = {}) {
+export function landMarks({base, world, homeGround = false, serviceSheds, havens = [], partOfDay, storyChoices, beaconTrial, positionOf = (id, landSeed) => sitePosition(id, landSeed) ?? firstPositions[id], ...options} = {}) {
   const fixed = base ?? fixedLandMarks(options);
   if (!world) return fixed;
-  const {sites, rumours, driven} = openMapMarks(world, positionOf, {partOfDay, storyChoices});
+  const {sites, rumours, driven} = openMapMarks(world, positionOf, {partOfDay, storyChoices, beaconTrial});
   const havenMarks = havens.filter(haven => !sites.some(site => site.id === haven.id)).map(haven =>
     ({...haven, name: haven.id === 'nobody' ? 'The Boneyard road' : nameOf(haven.id)}));
   const extraPlaces = [...sites, ...havenMarks].map(site => ({...site, label: site.name, flatRadius: 60, plan: []}));

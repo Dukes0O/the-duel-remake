@@ -127,6 +127,7 @@ export function friendsStep(config, context, record, previous, decision, observe
       if (rule.ask(thought.when)) out.requests.push({type: 'say', lineId: id + '/' + beatId + '/thought/' + index,
         text: rule.line(thought.thought)});
     });
+    if (beat.mend?.what) out.requests.push({type:'say',lineId:id+'/'+beatId+'/work',text:rule.line(beat.mend.what)});
     cue(beatId, beat.cue ?? (opening ? story.sign.cue : undefined), pointOf(view));
     put('enter/' + beatId, beat.choices?.length || beat.mission || beat.mend || follow ? {effects: beat.effects} : beat,
       [once('entered', beatId)]);

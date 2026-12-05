@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {createHandcartView} from '../../handcart-view.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {distance} from '../site-rule.js';
-import {beaconCart, beaconLampLit, beaconPlace} from '../content/the-beacon-places.js';
+import {beaconCart, beaconLampLit, beaconPlace, beaconTrialLit} from '../content/the-beacon-places.js';
 
 export function createBeaconLook(parent) {
   const lamp = new THREE.Group();
@@ -37,15 +37,14 @@ export function createBeaconLook(parent) {
       const world = view?.checkpointsEnabled && open.world;
       const bracket = world && beaconPlace(['bell-buoy','lamp-housing'], world);
       const mission = open?.parts.missions?.active;
-      const trial = world && view.partOfDay === 'dark' && open.seconds < (open.parts.threads.friends?.['the-beacon']?.trialUntil ?? 0);
       lamp.visible = !!bracket && world.ledger.made.includes('the-beacon/lamp') && distance(viewer, bracket) < 1600;
-      flame.visible = light.visible = lamp.visible && (trial || beaconLampLit(world, view.partOfDay));
+      flame.visible = light.visible = lamp.visible && (beaconTrialLit(open) || beaconLampLit(world, view.partOfDay));
       shutter.visible = !flame.visible;
       if (lamp.visible) {
         lamp.position.set(bracket.x - .55, scablandsSurfaceHeightAt(bracket.x, bracket.z) +
           (shift?.(bracket.x, bracket.z) ?? 0) + 1.34, bracket.z);
       }
-      const at = world && beaconCart(world, view, mission);
+      const at = world && beaconCart(world, {...view, seconds:open.seconds, friendScenes:open.parts.threads.friends}, mission);
       cart.root.visible = !!at && distance(viewer, at) < 400;
       cartLamp.visible = view?.partOfDay === 'dark';
       if (cart.root.visible)
