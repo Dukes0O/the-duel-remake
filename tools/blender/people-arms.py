@@ -75,6 +75,9 @@ person = {'base':body_type, 'skin':'Textures/' + skin_name,
 def garment_edges(suffix):
     if args.person == 'jax' and suffix == 'l':
         return .35,.37
+    if args.person == 'nell' and suffix == 'l':
+        # The left guard reaches farther up the bare forearm than the right.
+        return cuff,.39
     return cuff,BRACER_START.get(args.person)
 
 
