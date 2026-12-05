@@ -2,6 +2,56 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Back to Codex, round 3 (Claude, 5 December 2026, 08:32)
+
+For the same lane and the same session, at `5f7361b33`. Round 2's five items are done, the independent review found
+no blocking fault, and its 26 suites passed on the laptop. It does not merge, because the design Claude wrote for it
+is wrong, and Kyle said so on reading it:
+
+> "you wrote somewhere that one strike takes someone out. that's kind of ridiculous. In no game does on strike take
+> someone out except for 007 golden pp7. That's a ridiculously easy and uninteresting game mechanic for the player to
+> one-shot everyone." (Kyle, 5 December 2026, about 08:30)
+
+A weight that never runs out, reaches 6 m and drops any man at the first hit makes the brand and every other weapon
+pointless. The sentence in round 2 that called this "meant" is withdrawn. **From this round no hand weapon ends a man
+who is at full health with one hit.** The rocket launcher and the bombs, which are counted and can be used up, are
+not part of this round.
+
+1. **A bop hurts; it does not drop.** Add `damage: 14` and `staggerSeconds: .5` to `FOOT_FIGHT_RULE.bop`. A bop that
+   lands takes 14 from the man's health by the same arithmetic as a brand swing, so a man of 40 falls to the third
+   bop and a man of 80 to the sixth, and a bop and a brand swing add on the same health. The brand (20, at 1.75 m)
+   stays the harder blow; the bop is the longer and weaker one. The event is `footEnemyHit` with the cause and the
+   health left, and `footEnemyDown` only when the health reaches 0.
+2. **A bop that lands staggers the man.** His wind-up, if one is under way, is cancelled and he cannot begin another
+   for `staggerSeconds`. He is not pushed back. Each hit gets the thump of `FIGHT-HIT-FEEL` and `bop.hit`.
+3. **Everyone else a bop can reach follows the same rule.** A raider and a hostile crew's fighter take the bop's
+   damage through their own calls (`damageRaider`, `damageCpuCrewFighter`), not their whole health; a town enemy
+   among the walking people falls at the third bop, not the first. If 14 would end any of them at full health in
+   fewer than three hits, give that kind its own figure in the table and name it in the note. One of your own people
+   hit by a bop is hurt by the bop's figure too (14, where the branch passes the brand's 20).
+4. **The hand flamer, the same rule, the same line** (`src/world/jobs/foot-fight-rule.js`, where `bopped ||
+   handFlamerHits` sets a man's health to 0). The flame now burns a man down while it is held on him: add
+   `handFlamer: {damagePerSecond: 40}` to the table, so a man of 40 needs one second of flame and a man of 80 two.
+   He keeps walking and striking while he burns. `FIGHT-WALL`'s last items are being built in the cloud now and pin
+   balance figures for the open land's stands: merge `integration/wasteland` first, and where a pinned figure
+   changes because of this rule, change it and list it.
+5. **`world.bopHit` is cleared when it is read,** on every step, not only on a `footEnemyDown` event
+   (`src/arena/modes/world-job.js`, about lines 1963 and 2879). With round 3 most hits do not end a man, so a hit
+   left standing would count again on the next step. Test it: one bop takes 14 once.
+6. `spawnBrandAsh` at `world-job.js` about line 2054 passes no `kind`. Give it one or say in the note why it needs
+   none.
+7. **Tests.** Every assertion that one bop or one touch of flame drops a man changes, because the rule changed: list
+   each in the note. Add: one bop does not drop a searcher and the third does; the sixth drops the smotherer; a bop
+   cancels a wind-up; a bop and a swing add; half a second of flame does not drop a searcher and a full second does.
+   Bring `look-bop-gun`, `look-night-2-fight` and `story-night-2` up to date if they lean on one hit, and run
+   `test-night-2.mjs`, `night-2-rest`, `fight-wall`, `everburn-job2`, `open-runaway` and the suites of round 2.
+8. **The page.** `docs/ON_FOOT.md` says, in one short paragraph with the figures, how many hits each hand weapon
+   needs against each kind of man. The note drops the sentence that one bop drops any raider.
+
+**Claude runs after the merge:** the three looks, and the hand play on `FIGHT-HIT-PLAY`, which now judges the
+figures of items 1, 2 and 4 (three men from the belt with the bop alone, then with the brand, then Night 2's Wash
+with the flame). The figures are in the table so that the hand play can change them.
+
 ## Back to Codex, round 2 (Claude, 5 December 2026, 03:32)
 
 For the same lane and the same session, at `572ff2e31`. The independent review found no blocking fault and no

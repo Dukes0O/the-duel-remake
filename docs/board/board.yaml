@@ -1350,9 +1350,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    status: "ready"
     needs: [BELT-CORE, FIGHT-NIGHT-2]
     locks: ["onfoot-hands", "sound-bank"]
     flag: "belt"
