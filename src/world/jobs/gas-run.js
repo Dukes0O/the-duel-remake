@@ -251,7 +251,6 @@ export function fieldBattleJob({runs = 0, difficulty = 'medium'} = {}) {
     legs: Object.freeze([leg('road-left', 'left'), leg('road-right', 'right'), leg('road-rear', 'rear')]), battle: FIELD_BATTLE.furnace});
   const step = Object.freeze({kind: 'escort', what: 'Get Big Bess to Tin Town on the Boneyard road, and break the furnace’s doors while they glow.',
     actorId: 'big-bess',
-    ...(mesaTunnel ? {mesaTunnel: true} : {}),
     actor: Object.freeze({id: 'big-bess', renderCar: false, escort: true, health: 100, speed: 9, path: route, start: escortTruckStart(route)}),
     furnaceActor: furnace,
     path: route, destination: route.at(-1), speed: 9, health: 100, restLineId: 'story.ember.moss.3', restartFrom: 'last-marker', restSeconds: 3,

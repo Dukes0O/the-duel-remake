@@ -9,7 +9,7 @@ import {day3Job} from '../src/world/jobs/day-3.js';
 import {answerMesaRadio, createMesaGround, mesaFinisher, mesaLesson, mesaRadioAnswers, mesaRescueEffects,
   mesaStart, mesaStartedEffects, mesaTrouble, settleMesaAtDusk, stepMesaBore} from '../src/world/jobs/day-3-mesa-rule.js';
 import {stepMesaRadio} from '../src/world/jobs/day-3-mesa.js';
-import {gasRunJob, gasRunLength} from '../src/world/jobs/gas-run.js';
+import {fieldBattleJob, gasRunJob, gasRunLength} from '../src/world/jobs/gas-run.js';
 import {borerHasFace} from '../src/machines/borer.js';
 import {createGroundTunnels} from '../src/world/ground-tunnels.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
@@ -91,6 +91,14 @@ test('the cut is found repeatably, and each radio answer pays its own price', ()
   const view = {featureFlags: {enabled: key => key === 'story-day-3'}};
   assert.equal(stepMesaRadio(null, {world: {ledger: found}, view, seconds: 10}), null);
   assert(stepMesaRadio(null, {world: {ledger: found}, view, seconds: 85}).requests[0].radio);
+});
+
+test('the ordinary Boneyard battle still loads its furnace without a Mesa crossing', () => {
+  const battle = fieldBattleJob();
+  assert.equal(battle.battle, true);
+  assert(battle.steps[0].furnaceActor);
+  assert.equal(battle.groundTunnels, undefined);
+  assert.equal(battle.steps[0].mesaTunnel, undefined);
 });
 
 test('a later gas run uses a shorter driveable crossing with no raid in the tunnel', () => {
