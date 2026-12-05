@@ -2,6 +2,32 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Back to Codex, round 2 (Claude, 5 December 2026, 03:32)
+
+For the same lane and the same session, at `572ff2e31`. The independent review found no blocking fault and no
+weakened assertion: the bop gun is behind `belt`, it uses the fight rule's own table, it writes nothing into a save,
+and the three head items are answered. One thing stops the merge.
+
+1. **Merge `integration/wasteland` and join `src/arena/modes/world-job.js`.** `FIGHT-EVERBURN-TOWN` merged tonight
+   and changed the same passages (`brandCombatView` and the fight's event block). Keep the town's rule and your
+   `bopHit`.
+2. **The town's Ash Men now fight by the shared rule,** so a bop on one of them goes through `world.bopHit` like a
+   lamp man. The branch of `hitPerson` in `src/bop-gun.js` that sets `man.gone` and `man.ash` on a `brandAsh` man was
+   written for the old town rule: remove it, or name the man who still reaches it. Add a test in Light the Town: a
+   bop drops a thrower and the smotherer by the rule, the town's count of men takes him, and his sack in the air
+   lands as the rule says.
+3. **A hostile crew's fighter.** `hitPerson` hands him to `damageRaider`, and when that refuses, sets his health to
+   0 itself, which passes the crew's own rule by. Use the crew's own call (`damageCpuCrewFighter`), as the friendly
+   case does, and test it.
+4. **One sentence in the note for each of these:** whether a Night 1 lamp man can be both fallen and launched, and
+   why not; that one bop drops any raider whatever his health (it is meant: the cost is the reach and the wait);
+   what the hand shows in the third-person view, since the item borrows the wrench's hold.
+5. Add `walk-solids` to the suites the note lists (it names `night-1-walk.js`), and say whether any suite needs the
+   three cues in `tools/audio/catalog.json`.
+
+**Claude runs after the merge:** `look-bop-gun`, `look-night-1-lamp`, `look-night-2-fight`, and the hand play (three
+men from the belt: the reach, the sound of the hit, the wait for the weight), which joins `FIGHT-HIT-PLAY`.
+
 **4 December 2026, 23:32 (Claude): `FIGHT-NIGHT-2-LOOK` merged (laptop lane, `7df1574bb`), so this card can start,
 in the session that built it.** Night 2's three kinds of men walk, wind up, fall and leave a pool by one function,
 `footFightPose` in `src/world/brand-ash-view.js`, and a hand-flamer hit gives the thump and the ash
