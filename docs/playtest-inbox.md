@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: Rook arms build, Codex PEOPLE-REBUILD-ARMS, 07:00
+None.
 
 ## Questions with no card
 
