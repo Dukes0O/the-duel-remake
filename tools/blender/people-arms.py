@@ -772,7 +772,14 @@ if args.person == 'jax':
     depth_axis = Vector(gear['bv']((0,0,1)))
     for vertex in mesh.data.vertices:
         side = 'R' if vertex.co.x>0 else 'L'
-        depth = max(0., (vertex.co-Vector(joint['wrist_'+side])).dot(depth_axis)-.025)
+        wrist_at = Vector(joint['wrist_'+side])
+        local = vertex.co-wrist_at
+        depth = max(0., local.dot(depth_axis)-.025)
+        # The slice through his photographed bracer row measured 130 mm for a
+        # 122 mm target. Narrow the guard evenly, tapering towards the wrist.
+        centreline = (Vector(sleeve_from[side])-wrist_at).normalized()
+        radial = local-centreline*local.dot(centreline)
+        vertex.co -= radial*(.052*min(1.,depth/.05))
         outward = .50 if side == 'R' else -.50
         vertex.co += Vector(gear['bv']((outward*depth,.20*depth,0)))
     mesh.data.update()

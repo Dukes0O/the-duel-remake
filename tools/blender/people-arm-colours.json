@@ -190,9 +190,9 @@
         "glove": [95, 77, 64]
       },
       "sameLightOffset": {
-        "wrap": [75, 54, 33],
+        "wrap": [113, 83, 54],
         "glove": [29, 21, 16],
-        "sleeve": [9, 7, 6]
+        "sleeve": [20, 15, 11]
       },
       "wristStrip": [
         [23, 50, 275],
