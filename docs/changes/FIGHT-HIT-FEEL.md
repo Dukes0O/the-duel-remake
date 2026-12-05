@@ -11,4 +11,5 @@ The four fail-first tests passed, including car hits at 30/60/120 km/h. Producti
 Review code, the two changed assertions and the six-round look. Story uses `story-choices`. The native race-camp path uses the dev switch pending the release decision. [Race-camp question](../board/questions/FIGHT-HIT-FEEL.md)
 ## For Claude to run
 
-Drive the Easy lamp and the Night 2 road with audio, then ask Kyle to judge. Private evidence is in `.evidence/2026-12-04/fight-round-6/`. The recorded peaks were 0.54/0.94/0.44/0.90. Listening and controller feel await the hand drive. Automatic approval review declined merging integration into this lane. Check the combination and build on the laptop.
+Drive the Easy lamp and the Night 2 road with audio, then ask Kyle to judge. Private evidence is in `.evidence/2026-12-04/fight-round-6/`. The recorded peaks were 0.54/0.94/0.44/0.90. Listening and controller feel await the hand drive.
+The Director found one integration conflict in `tools/test-p4-audio.mjs`. Keep both existing `night.one.rider.warning` checks and the new `fight.boof` bus and layer checks. Exclude both cues from the unchanged pre-P4 fingerprint. After resolving on integration, run `test-p4-audio`, the related audio and guard checks, and `npm run build`.
