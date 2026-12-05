@@ -10,6 +10,9 @@ export async function run(context) {
   await context.waitFor('window.__qaApp?.visualReady === true', 'the native game', 90_000);
   await context.evaluate(`(() => {
     const app = window.__qaApp, duel = app.duel, key = ${JSON.stringify(playersKey)};
+    const proofStyle = document.createElement('style');
+    proofStyle.textContent = '.qa-temporary-saves, details:has(> #performance-results) { display: none !important; }';
+    document.head.append(proofStyle);
     for (const [name, value] of Object.entries(${JSON.stringify(fixture)})) localStorage.setItem(name, JSON.stringify(value));
     if (!app.selectPlayer(${JSON.stringify(fixture[playersKey].activePlayerId)})) throw Error('The memory career was not selected.');
     if (!app.visitWasteland()) throw Error('The memory career did not enter the Wasteland.');
@@ -35,12 +38,6 @@ export async function run(context) {
   })()`);
 
   await context.waitFor("!!document.querySelector('.mission-failed')", 'the failed-mission result', 30_000);
-  await context.evaluate(`(() => {
-    const saveDrawer = document.querySelector('.qa-temporary-saves');
-    const performanceDrawer = document.querySelector('#performance-results')?.closest('details');
-    for (const drawer of [saveDrawer, performanceDrawer]) if (drawer) drawer.style.display = 'none';
-    return true;
-  })()`);
   const frame = ms => context.evaluate(`(() => {
     const panel = document.querySelector('.mission-failed'), content = panel.querySelector('.mission-failed-content');
     for (const node of [panel, content]) for (const animation of node.getAnimations()) {
