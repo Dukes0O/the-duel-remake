@@ -352,14 +352,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     // The town is place 0 (no turn), and the folk kit is its second asset,
     // drawn 18 m east of its centre. Cars read these original poses;
     // a Night 1 walker reads the same bodies with any active yield pose.
-    setTownPeople(enabled, auntieVisible = true) {
+    setTownPeople(enabled, auntieVisible = true, keepFrom = 0) {
       const town = LAND.at('tin-town');
       const people = enabled ? Array.from({length: 7}, (_, i) => make({
         id: 'tin-town-folk-' + i, kind: 'person', shape: 'ellipse',
         x: town.x + 18 + (i - 3) * 1.65, z: town.z,
         base: scablandsSurfaceHeightAt(town.x, town.z),
         halfX: .5, halfZ: .5, height: 2.2, verticalClearance: true,
-      })).filter((_, i) => i !== 0 || auntieVisible) : [];
+      })).filter((_, i) => i >= keepFrom && (i !== 0 || auntieVisible)) : [];
       for (const home of this.townPeople) {
         const pose = walkPoses.get(home.id), replacement = people.find(solid => solid.id === home.id);
         if (pose && replacement)

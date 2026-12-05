@@ -1,4 +1,5 @@
-import {harmPersonId, personCondition} from './people-harm.js';
+import {canHarmOwnPerson, harmPersonId, personCondition} from './people-harm.js';
+import {STORY_FIGURES} from './story-people.js';
 import {NIGHT_2_SITES} from './night-2-sites.js';
 import {WALL_TOWN, WALL_TOWN_FIRES} from '../open/content/wall-town.js';
 import {createRoutineRouteStep, followRoutine} from '../open/routine-rule.js';
@@ -32,10 +33,14 @@ export function careSite(person, town) {
 }
 
 export function stepPeopleCare(cast, previous, harm, night, player, dt,
-    {town, grid, car, isAppointment = () => false, routeStep = createRoutineRouteStep(0)} = {}) {
+    {town, grid, car, callDot = false, isAppointment = () => false, routeStep = createRoutineRouteStep(0)} = {}) {
   const byId = new Map(previous.map(person => [harmPersonId(person), person]));
   const cared = [], tending = new Map();
   for (const person of cast) {
+    if (!canHarmOwnPerson(person)) {
+      cared.push(person);
+      continue;
+    }
     const condition = personCondition(harm, person, night);
     if (condition.dead) continue;
     const {health, maxHealth, injured, bandaged} = condition;
@@ -74,10 +79,30 @@ export function stepPeopleCare(cast, previous, harm, night, player, dt,
     cared.push({...next, ...status, care: {site, retreat, fled}, action: next.task});
   }
   if (!tending.size) return cared;
+  if (callDot && tending.has('dot')) {
+    const index = cared.findIndex(person => person.id === 'dot');
+    const dot = cared[index];
+    if (!dot || !isAppointment(dot)) {
+      const previousDot = byId.get('dot');
+      // During free roam Dot comes out at the hearth. An active scene can keep her at the diner.
+      if (!previousDot || gap(previousDot.position, hearth) > 18) {
+        const {height, radius} = STORY_FIGURES.dot;
+        const x = hearth.x, z = hearth.z + 5;
+        const position = {x, z, y: scablandsActorHeightAt(x, z, hearth.y)};
+        const condition = personCondition(harm, {id: 'dot'}, night);
+        const relief = {...dot, id: 'dot', figure: 'dot', position, height, radius, distance: 0, yaw: Math.PI,
+          task: 'stand', action: 'stand', ...condition};
+        if (index < 0) cared.push(relief);
+        else cared[index] = relief;
+      }
+    }
+  }
   return cared.map(person => {
     const patient = tending.get(person.id);
     if (!patient || person.injured || isAppointment(person)) return person;
-    const position = (byId.get(person.id) ?? person).position;
+    const previous = byId.get(person.id);
+    const position = previous && !(person.id === 'dot' && callDot && gap(previous.position, hearth) > 18)
+      ? previous.position : person.position;
     const yaw = Math.atan2(patient.x - position.x, patient.z - position.z);
     const target = {...patient, x: patient.x - Math.sin(yaw) * 1.25, z: patient.z - Math.cos(yaw) * 1.25,
       task: 'stand', yaw};

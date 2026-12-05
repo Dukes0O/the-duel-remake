@@ -375,7 +375,7 @@ export const peoplePart = {
         firstPose({...post, figure: post.id}, {...post.position, yaw: post.yaw ?? 0, task: post.action}, peopleGrid));
       cast = stepPeopleCare([...cast, ...patientsAtPosts], state.cast, world.open.peopleHarm, world.ledger.night,
         driver ?? carPosition, dt, {
-          town: view.wallTown, grid: peopleGrid, car: carPosition, routeStep,
+          town: view.wallTown, grid: peopleGrid, car: carPosition, routeStep, callDot: true,
           isAppointment: person => {
             if (active?.person === person.id) return true;
             const row = vaneRows.find(item => item.id === person.id);

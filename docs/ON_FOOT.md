@@ -141,8 +141,10 @@ someone, you get a warning ... the warning is that you'll be thrown out of Tin T
 
 In Tin Town people go to the hearth. Auntie Solder tends them, and Dot tends Auntie Solder. In Ratchet people choose the
 nearer of the two tended fires. A survivor returns at full health the next dawn and still wears the bandage that day.
-The chapter keeps the times and places of its appointments. A named person keeps the same health when met again in a
-different scene, even if the person was captive or used another body model.
+During free roam, Dot comes to the hearth when Auntie needs her. In a chapter, the bandage leaves every appointment
+in place. Night 1 keeps Dot's diner, Clinker's bridge encounter and the hearth talks. Night 2 keeps the gate group,
+Dace's run and catch, the Wash camp, the pump and the hearth. A named person carries the same injury into another
+scene, including a captive who later appears at home.
 
 One hit uses the existing shot or strike, including a Bop impact. The warning says “What are you doing? That was one
 of ours. Do that again and you are out of Tin Town.” Cinder speaks on the radio (`world.harm.warning.radio`). If Auntie

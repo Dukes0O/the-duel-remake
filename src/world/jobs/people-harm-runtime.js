@@ -6,6 +6,8 @@ import {canUseFrom, clearToolLine} from './steps/reach.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const validPoint = point => [point?.x, point?.y, point?.z].every(Number.isFinite);
+// The scenic Tin Town kit draws these five people in order before its two Ash Man props.
+const TIN_TOWN_FOLK = ['auntie-solder', 'moss', 'tin-cook', 'tin-porter', 'tin-child'];
 
 export function beginPeopleHarm(duel, world) {
   if (duel.featureFlags?.enabled('people-harm') !== true) return;
@@ -13,12 +15,35 @@ export function beginPeopleHarm(duel, world) {
   world.peopleHarmAtStart = world.open?.world.open.peopleHarm ?? world.definition.peopleHarmAtStart ?? null;
   world.peopleHarm = world.peopleHarmAtStart;
   const appointment = everburnAppointment(world);
-  if (!appointment) return;
-  // Use the same live person for the body, contact and bandage.
-  world.peopleHarmPlaced = appointment.id;
-  world.storyPeople = [...(world.storyPeople ?? []), ...createStoryPeople([appointment])];
-  world.solidGrid.setPeople([]);
-  world.solidGrid.setStoryPeople(world.storyPeople);
+  if (appointment) {
+    // Use the same live person for the body, contact and bandage.
+    world.peopleHarmPlaced = appointment.id;
+    world.storyPeople = [...(world.storyPeople ?? []), ...createStoryPeople([appointment])];
+    world.solidGrid.setPeople([]);
+    world.solidGrid.setStoryPeople(world.storyPeople);
+  }
+  syncPeopleHarmTown(world);
+}
+
+export function syncPeopleHarmTown(world) {
+  const grid = world.solidGrid;
+  if (grid?.townPeople?.length > 2) {
+    world.peopleHarmTown = grid.townPeople.flatMap(solid => {
+      const index = Number(solid.id.slice('tin-town-folk-'.length));
+      return index < TIN_TOWN_FOLK.length ? [{id: TIN_TOWN_FOLK[index], position: {x: solid.x, y: solid.y, z: solid.z}}] : [];
+    });
+    grid.setTownPeople(true, false, TIN_TOWN_FOLK.length);
+  }
+  // In free roam these same people have their own routines. In authored jobs
+  // a current appointment supplies the real body when it names one of them.
+  if (world.open || !world.peopleHarmTown) return;
+  const present = world.storyPeople ?? [];
+  const night = peopleHarmNight(world);
+  const missing = world.peopleHarmTown.filter(person => !present.some(actor => actor.id === person.id) &&
+    !personCondition(world.peopleHarm, person, night).dead);
+  if (!missing.length) return;
+  world.storyPeople = [...present, ...createStoryPeople(missing)];
+  grid.setStoryPeople(world.storyPeople);
 }
 
 export function peopleHarmNight(world) {

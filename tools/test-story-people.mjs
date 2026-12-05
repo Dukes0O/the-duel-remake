@@ -98,6 +98,14 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   assert(cast[0].bandaged);
   assert(cast[1].position.x > auntie.position.x, 'Available Auntie Solder comes over to the resident.');
   assert.equal(careSite(auntie).tendedBy, 'dot');
+  const woundedAuntie = {...auntie, position: offset(1, 0)};
+  const auntieHarm = applyPeopleInjuries(null, [woundedAuntie], [hurt(woundedAuntie)], 2).harm;
+  let atClinic = [woundedAuntie];
+  for (let i = 0; i < 60; i++)
+    atClinic = stepPeopleCare([woundedAuntie], atClinic, auntieHarm, 2, player, .1, {grid, callDot: true});
+  assert.equal(atClinic[0].tendedBy, 'dot');
+  assert(atClinic.some(person => person.id === 'dot' && person.position.z < hearth.z + 5),
+    'Dot arrives and goes to the wounded Auntie Solder in free roam.');
   const morning = stepPeopleCare([cook, auntie], cast, harm, 3, player, .1, {grid});
   assert.equal(morning[0].health, morning[0].maxHealth);
   assert(morning[0].bandaged && !morning[0].injured);
@@ -703,6 +711,27 @@ console.log('Open Scablands figures: ten photographed rigs, work poses, grounded
   bodies.dispose();
 }
 console.log('Story bodies: every profile draws once, joins its head to its neck, plants both boots and leaves state unchanged.');
+
+// The existing rig carries a real bandage and needs no position change to show it.
+{
+  const view = createStoryPeopleView(loadRealAsset);
+  const [auntie] = createStoryPeople([{id: 'auntie-solder', position: {x: 0, y: 0, z: 0}}]);
+  const job = {storyPeople: [auntie]};
+  const eye = {x: 0, z: 4};
+  view.update(job, eye, 0);
+  await view.group.userData.ready;
+  assert.equal(view.group.getObjectByName('story-arm-bandage'), undefined);
+  auntie.bandaged = true;
+  const original = JSON.stringify(job);
+  view.update(job, eye, 1 / 60);
+  const bandage = view.group.getObjectByName('story-arm-bandage');
+  assert(bandage?.visible && bandage.parent.isBone, 'The bandage is visible and moves with Auntie’s arm.');
+  assert.equal(JSON.stringify(job), original, 'Drawing the bandage does not write to the simulation.');
+  auntie.bandaged = false;
+  view.update(job, eye, 2 / 60);
+  assert.equal(bandage.visible, false);
+  view.dispose();
+}
 
 // In Tin Town, the same belt state drives the retreat and caption. A wall blocks both.
 {

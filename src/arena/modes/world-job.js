@@ -56,7 +56,7 @@ import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlace
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
 import {isAuthoredAppointment, stepPeopleCare} from '../../world/jobs/people-harm-care.js';
 import {createRoutineRouteStep} from '../../world/open/routine-rule.js';
-import {applyQueuedPeopleInjuries, beginPeopleHarm, peopleHarmNight, reportPeopleBrand, tagHarmedPerson} from '../../world/jobs/people-harm-runtime.js';
+import {applyQueuedPeopleInjuries, beginPeopleHarm, peopleHarmNight, reportPeopleBrand, syncPeopleHarmTown, tagHarmedPerson} from '../../world/jobs/people-harm-runtime.js';
 import {canUseFrom} from '../../world/jobs/steps/reach.js';
 import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE, footFightBody, isCarriedFootFighter} from '../../world/jobs/foot-fight-rule.js';
@@ -2337,6 +2337,7 @@ export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
   if (worldJob.peopleHarmOn) {
+    syncPeopleHarmTown(worldJob);
     const listener = state.onFoot ? state.fighter : position(duel, state);
     applyQueuedPeopleInjuries(duel, worldJob, listener);
     if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};

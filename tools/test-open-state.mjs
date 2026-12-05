@@ -406,6 +406,9 @@ function chooseInOpen(app, id, effects) {
   assert(job.peopleHarmOn && job.open);
   const patient = job.storyPeople.find(person => person.id === 'tin-cook');
   assert(patient, 'The game cast includes a Tin Town resident: ' + job.storyPeople.map(person => person.id).join(', '));
+  assert.equal(job.storyPeople.filter(person => person.id === patient.id).length, 1);
+  assert.deepEqual(job.solidGrid.townPeople.map(person => person.id), ['tin-town-folk-5', 'tin-town-folk-6'],
+    'HARM uses the live villagers in place of the five duplicate scenic colliders.');
   const before = store.getItem(PLAYERS_KEY), mark = job.savedOpenAtStart;
   const injury = {personId: patient.id, cause: 'blow', item: 'bop-gun', damage: 20,
     position: patient.position, at: state.stageTimeSec};
