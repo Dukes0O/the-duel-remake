@@ -1227,7 +1227,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 4 December 2026"
     needs: [OPEN-WRITE-4]
     locks: []
     flag: "story-choices"
