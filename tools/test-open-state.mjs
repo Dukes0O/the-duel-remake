@@ -13,7 +13,8 @@ import {night2Opening} from '../src/world/jobs/night-2.js';
 import {NIGHT_2_SITES as sites} from '../src/world/jobs/night-2-sites.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
-import {compactOpenJournal, OPEN_JOURNAL_LIMIT, savedOpenRecord, settleOpenWorld, spendScrap} from '../src/world/open/open-save.js';
+import {compactOpenJournal, keepPeopleHarmAtStorySave, OPEN_JOURNAL_LIMIT, savedOpenRecord, settleOpenWorld, spendScrap} from '../src/world/open/open-save.js';
+import {applyPeopleInjuries} from '../src/world/jobs/people-harm.js';
 import {OPEN_RECORD_VERSION} from '../src/world/open/open-record.js';
 import {worldForProfile} from '../src/world/open/open-world.js';
 import {checkpointsPart} from '../src/world/open/parts/checkpoints.js';
@@ -37,6 +38,35 @@ function reload(profile) {
   return profileOf(store);
 }
 
+// Optional harm changes join the same candidate save. An older record is not filled in on read.
+{
+  const profile = profileOf(memoryStorage(newFixture));
+  const savedBytes = JSON.stringify(profile);
+  const start = worldForProfile(profile);
+  const night = start.ledger.night;
+  const person = {id: 'tin-cook'};
+  const hit = {personId: person.id, cause: 'blow', item: 'bop-gun', damage: 20, position: {x: 1, y: 0, z: 2}};
+  assert(!Object.hasOwn(start.open, 'peopleHarm'));
+  const {harm} = applyPeopleInjuries(null, [person], [hit], night);
+  const live = {...start, open: {...start.open, peopleHarm: harm}};
+  assert.deepEqual(worldForProfile(profile), start, 'Quitting discards the running injury.');
+  const mark = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
+  const written = settleOpenWorld(profile, live, {atStart: start, savedAtStart: mark});
+  assert(written.ok && written.changed);
+  assert.equal(JSON.stringify(profile), savedBytes, 'Constructing a candidate leaves the old save byte-for-byte unchanged.');
+  const returned = savedOpenRecord(reload(written.profile));
+  assert.deepEqual(returned.peopleHarm, harm);
+  assert.deepEqual({...returned, peopleHarm: undefined}, {...mark.open, peopleHarm: undefined});
+  assert(!settleOpenWorld(written.profile, live, {atStart: start, savedAtStart: mark}).ok,
+    'A later save cannot overwrite the injury using a stale mark.');
+  const bad = {...live, open: {...live.open, peopleHarm: {...harm, killings: 5}}};
+  assert.equal(settleOpenWorld(profile, bad).profile, profile, 'A malformed harm record cannot replace a sound save.');
+  const bankStory = keepPeopleHarmAtStorySave(profile, harm, null, start.seed);
+  assert(bankStory.ok);
+  assert.deepEqual(savedOpenRecord(reload(bankStory.profile)).peopleHarm, harm);
+  assert.equal(keepPeopleHarmAtStorySave(bankStory.profile, {...harm, warned: true}, null, start.seed).profile,
+    bankStory.profile, 'A bad authored candidate leaves the durable record in force.');
+}
 // OPEN-JOURNAL-SIZE: fixtures are generated in memory, never from player storage.
 {
   const auditRows = length => Array.from({length}, (_, i) => ({type: 'scrap', key: 'scrap',

@@ -5,10 +5,11 @@ import {savedMissionBoard, writeMissionBoard} from '../../story/mission-board-sa
 import {registerStory, writeStory} from '../../story/story-save.js';
 import {bankOpenHearth, savedLedger} from '../../story/ledger-save.js';
 import {rememberWorldFound} from '../world-save.js';
-import {GROUND_COLUMNS, GROUND_ROWS, OPEN_RECORD_VERSION, readableRoutine} from './open-record.js';
+import {GROUND_COLUMNS, GROUND_ROWS, OPEN_RECORD_VERSION, newOpenRecord, readableRoutine} from './open-record.js';
 import {ROUTINES} from './content/routines.js';
 import {DARK_START} from './day-rule.js';
 import {readableHome} from './home-rule.js';
+import {readablePeopleHarm} from '../jobs/people-harm.js';
 import {readableTown} from './wall-town-notice-rule.js';
 
 const MAX_SCRAP = 1_000_000_000; // normalizeWasteland's wallet ceiling
@@ -38,6 +39,7 @@ function readable(entry) {
     // HOME-GROUND-1: the player's own ground, only once he has been given it with the switch on.
     (!Object.hasOwn(entry, 'home') || readableHome(entry.home)) &&
     (!Object.hasOwn(entry, 'wallTown') || readableTown(entry.wallTown)) &&
+    (!Object.hasOwn(entry, 'peopleHarm') || readablePeopleHarm(entry.peopleHarm)) &&
     Array.isArray(entry.driven) && entry.driven.every(square => count(square) && square < GROUND_COLUMNS * GROUND_ROWS) &&
     Array.isArray(entry.journal) && entry.journal.every(object);
 }
@@ -57,6 +59,19 @@ registerStory({
 
 export function savedOpenRecord(profile) {
   return profile?.story?.version === 1 ? migrateOpenRecord(profile.story.open) : null;
+}
+
+// Authored jobs bank their own story. Add harm to that same candidate
+// profile instead of making a storage write or replaying open settlement.
+export function keepPeopleHarmAtStorySave(profile, harm, atStart, seed) {
+  if (!harm || same(harm, atStart)) return {ok: true, profile};
+  const previous = savedOpenRecord(profile);
+  if ((Object.hasOwn(profile.story ?? {}, 'open') && !previous) || !readablePeopleHarm(harm))
+    return failure(profile, unavailable);
+  if (!same(previous?.peopleHarm ?? null, atStart ?? null))
+    return failure(profile, 'The saved injuries have changed.');
+  const record = previous ?? newOpenRecord({seed});
+  return writeStory(profile, 'open', 'settle', {...record, peopleHarm: structuredClone(harm)});
 }
 
 const isBeat = beat => typeof beat === 'string' || beat === null;

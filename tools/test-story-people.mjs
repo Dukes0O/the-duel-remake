@@ -21,6 +21,40 @@ import {armedRetreat} from '../src/world/open/town-armed-rule.js';
 import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
 
+import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, readablePeopleHarm} from '../src/world/jobs/people-harm.js';
+
+{
+  const cast = [{id: 'tin-cook'}, {id: 'tin-porter'}, {id: 'auntie-solder'}];
+  const [cook, porter, auntie] = cast;
+  const hit = (person, count, cause = 'blast') => Array.from({length: count}, (_, at) => ({
+    personId: person.id, cause, item: cause === 'blow' ? 'bop-gun' : 'rpg',
+    damage: cause === 'blow' ? PEOPLE_HARM_RULE.blowDamage : PEOPLE_HARM_RULE.rpgDamage,
+    position: {x: 1, y: 0, z: 2}, at,
+  }));
+  const firstBlow = applyPeopleInjuries(null, cast, hit(cook, 1, 'blow'), 2);
+  assert.equal(firstBlow.harm.people[cook.id].health, 80);
+  assert.equal(firstBlow.events.length, 1, 'One Bop signal applies one blow.');
+  assert.equal(personCondition(firstBlow.harm, cook, 3).health, 100);
+  assert.equal(personCondition(firstBlow.harm, cook, 3).bandaged, true);
+  assert.equal(personCondition(firstBlow.harm, cook, 4).bandaged, false);
+  const wounded = applyPeopleInjuries(null, cast, [...hit(cook, 2), ...hit(auntie, 2)], 2);
+  assert.equal(personCondition(wounded.harm, cook, 2).health, 20);
+  assert.equal(personCondition(wounded.harm, auntie, 2).health, 40);
+  const killed = applyPeopleInjuries(wounded.harm, cast, hit(cook, 2), 2);
+  assert.equal(killed.harm.killings, 1);
+  assert.equal(killed.events.filter(event => event.type === 'peopleHarmWarning').length, 1);
+  assert(personCondition(killed.harm, cook, 20).dead, 'Dawn never revives a resident.');
+  const second = applyPeopleInjuries(killed.harm, cast, hit(porter, 3), 2);
+  assert.deepEqual(second.events.filter(event => event.killings).map(event => event.type), ['peopleHarmExile']);
+  assert.equal(second.harm.killings, 2);
+  assert(readablePeopleHarm(second.harm));
+  const failed = applyPeopleInjuries(wounded.harm, cast, hit(auntie, 2), 2);
+  assert.deepEqual(failed.events.map(event => event.type), ['peopleHarmMissionFailed']);
+  assert.equal(failed.harm, wounded.harm, 'A lethal main-character hit is never written as a corpse or a resident killing.');
+  assert.equal(harmPersonId({id: 'rescued/finch', figure: 'finch'}), 'finch');
+  assert.equal(harmPersonId({id: 'nan-sprocket', figure: 'auntie-solder'}), 'nan-sprocket');
+}
+
 // A fixed allowance for the pre-CAST-LIST debt. Deleting an exception is
 // allowed once its appearance changes. Adding a borrower, or swapping its
 // stand-in for another named person's body, needs a different body instead.

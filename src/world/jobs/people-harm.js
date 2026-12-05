@@ -1,0 +1,81 @@
+// Injuries live beside the open record. Locations, routes and hit queues stay in the job.
+import {CAST} from '../cast.js';
+
+export const PEOPLE_HARM_RULE = Object.freeze({
+  health: Object.freeze({resident: 100, main: 120}),
+  rpgDamage: 40,
+  blowDamage: 20,
+});
+
+export const HARM_WARNING = Object.freeze({
+  cinder: Object.freeze({text: "Cinder: What are you doing? That was one of ours. Do that again and you are out of Tin Town.", cue: 'world.harm.warning.radio'}),
+  auntie: Object.freeze({text: "Auntie Solder: Put that down! You have killed one of our own. Once more and the gate is shut to you.", cue: 'world.harm.warning.aloud'}),
+});
+
+const recordObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const validNight = night => Number.isSafeInteger(night) && night > 0;
+const validId = id => typeof id === 'string' && /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/.test(id) && id.length <= 120;
+const own = (value, key) => value && Object.hasOwn(value, key) ? value[key] : undefined;
+
+export const newPeopleHarm = () => ({version: 1, people: {}, killings: 0, warned: false});
+
+export function readablePeopleHarm(harm) {
+  if (harm?.version !== 1 || !recordObject(harm.people) ||
+      !Number.isSafeInteger(harm.killings) || harm.killings < 0 || harm.warned !== (harm.killings > 0)) return false;
+  let deaths = 0;
+  for (const [id, row] of Object.entries(harm.people)) {
+    const max = own(PEOPLE_HARM_RULE.health, row?.kind);
+    if (!validId(id) || !max || !validNight(row.night) ||
+        !Number.isFinite(row.health) || row.health < 0 || row.health >= max || row.kind === 'main' && row.health === 0)
+      return false;
+    if (row.health === 0) deaths++;
+  }
+  return deaths === harm.killings;
+}
+
+// Scene aliases for a returning person share their injury. A model used as
+// a stand-in for a different named person never gives them the same identity.
+export function harmPersonId(person) {
+  const {id, figure} = person;
+  const borrowedRole = /^(?:rescued\/|checkpoint\/|ratchet\/prisoner\/)/.test(id);
+  return !own(CAST, id) && borrowedRole && own(CAST, figure) ? figure : id;
+}
+
+export function personCondition(harm, person, night) {
+  const id = harmPersonId(person);
+  const row = own(harm?.people, id);
+  const kind = row?.kind ?? (own(CAST, id)?.main ? 'main' : 'resident');
+  const maxHealth = PEOPLE_HARM_RULE.health[kind];
+  const dead = row?.health === 0;
+  const injured = !!row && !dead && row.night >= night;
+  const bandaged = !!row && !dead && row.night + 1 === night;
+  return {id, kind, health: dead || injured ? row.health : maxHealth, maxHealth, dead, injured, bandaged};
+}
+
+export function applyPeopleInjuries(previous, cast, injuries, night) {
+  let harm = previous;
+  const events = [];
+  if (!validNight(night)) return {harm, events};
+  const byId = new Map(cast.map(person => [person.id, person]));
+  for (const hit of injuries) {
+    const person = byId.get(hit.personId);
+    if (!person || !Number.isFinite(hit.damage) || !(hit.damage > 0) || !validId(harmPersonId(person))) continue;
+    const before = personCondition(harm, person, night);
+    if (before.dead) continue;
+    const health = Math.max(0, before.health - hit.damage);
+    const event = {personId: before.id, position: {...hit.position}, cause: hit.cause, item: hit.item, health};
+    if (health === 0 && before.kind === 'main') {
+      events.push({type: 'peopleHarmMissionFailed', ...event});
+      break;
+    }
+
+    const source = harm ?? newPeopleHarm();
+    const killings = source.killings + (health === 0 ? 1 : 0);
+    harm = {...source, killings, warned: killings > 0, people: {...source.people,
+      [before.id]: {kind: before.kind, health, night}}};
+    events.push({type: health === 0 ? 'personKilled' : 'personHurt', ...event});
+    if (health === 0 && killings === 1) events.push({type: 'peopleHarmWarning', ...event, killings});
+    if (health === 0 && killings === 2) events.push({type: 'peopleHarmExile', ...event, killings});
+  }
+  return {harm, events};
+}
