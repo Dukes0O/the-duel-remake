@@ -26,6 +26,9 @@ import {TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
 import {WALL_TOWN} from '../src/world/open/content/wall-town.js';
 import {CAMP_CRATES, KEPT_BUILDINGS, KEPT_CUES, stepWallTownKept, settleTownCounts, takeTownFirework,
   townDressShelter, townKeptWay, grantTownKeptAsk, WALL_ASKS_KEPT} from '../src/world/open/wall-town-kept-rule.js';
+import {checkRatchetState, checkRatchetYield} from './ratchet-state-check.mjs';
+import {checkRatchetReach} from './ratchet-reach-check.mjs';
+import {installRatchetWalking} from '../src/world/ratchet-walking.js';
 import {wallTownEnabled, wallTownClimb} from '../src/world/open/wall-town-ground.js';
 import {RATS_NEST_LAYOUT, ratsNestGround, buildRatsNest} from '../src/world/open/looks/rats-nest-look.js';
 import {buildWallTown} from '../src/world/open/looks/wall-town-look.js';
@@ -250,7 +253,12 @@ const grid = createJobSolidGrid(course.solidGrid);
 grid.siteClearings = [town.clearing, {x: origin.x, z: origin.z, radius: 95}];
 grid.replacedSiteSolids = town.replacedSolids;
 grid.setOpenSolids('ratchet', [...town.solids, ...town.nestSolids]);
-const car = {arena: {worldJob: {solidGrid: grid}}};
+// The open-door geometry walk below opens the kept panels at their own state.
+const walkingRecord = newTownRecord(1);
+for (const way of town.ways) walkingRecord.kept.openings[way.id] = true;
+const walkJob = {solidGrid:grid,open:{world:{open:{wallTown:walkingRecord,stages:{'rats-nest':'den'}}}}};
+installRatchetWalking(grid,walkJob,false);
+const car = {arena: {worldJob: walkJob}};
 function fighterAt(p) {
   return createFighter(course, car, {...course.nearest(p.x, p.z), height: p.y});
 }
@@ -314,7 +322,7 @@ try {
       world(97, -44.5, town.floor + 3.6), world(97, -28, town.floor + 3.6), world(160, -28, town.floor + 4), world(160, -22, town.floor + 4)]],
     ['ledge-stair', [world(98, 48), world(98, 56.5, town.floor + 3.6), world(98, 58, town.floor + 3.6),
       world(99.5, 58, town.floor + 3.6), world(118, 64, town.floor + 8), world(118, 69, town.floor + 8)]],
-    ['pen-to-stores-drain', [world(10, -16, -7.18), world(10, -8, town.floor - 4), world(36, -8, town.floor - 4),
+    ['pen-to-stores-drain', [world(10, -16, -7.18), world(10.65, -15.45, -7.18), world(10.65, -9, town.floor - 4), world(10, -8, town.floor - 4), world(36, -8, town.floor - 4),
       world(36, 28, town.floor - 4), world(48, 28, town.floor - 4), world(60, 28)]],
     ['drain-to-south-rim', [world(36, 28, town.floor - 4), world(36, 88, town.floor - 4), world(36, 112, 2)]],
   ]) check(route[0], () => {
@@ -328,6 +336,21 @@ try {
     assert.ok(Math.abs(fighterAt(link.from).y - link.from.y) < .05, 'climb foot is supported');
     assert.equal(wallTownClimb(town, {...link.from, y: link.from.y - 2}), null, 'wrong floor cannot climb');
     assert.ok(Math.abs(fighterAt(link.to).y - link.to.y) < .05, 'climb top is supported');
+  });
+  check('Ratchet opening state, taken fittings and obstructed F', () => checkRatchetState(town,walkJob));
+  check('Ratchet admitted entrance, floors, climb routes and named posts', () => {
+    const audit = checkRatchetReach(town, grid);
+    console.log(`Ratchet posts: ${audit.targets} targets, ${audit.points} reached poses, ${audit.climbEnds} directed climb endpoints.`);
+    for (const miss of audit.misses) console.log('Ratchet post ' + JSON.stringify(miss));
+    for (const shop of TOWN_SHOPS) {
+      const position = audit.shopApproaches.get(shop.id);
+      assert(position, shop.id + ' has no reachable speech approach');
+      const visit = tradeFixture();
+      visit.world.ledger.words[shop.group] = 'Friendly';
+      const out = visit.step({wallTown:town, walkingGrid:grid.walking, fighter:{position}, interact:true});
+      assert(out.requests.some(row=>row.id==='ratchet/trade/shop/'+shop.id),
+        shop.id + ' F failed from reachable position ' + JSON.stringify(position));
+    }
   });
   for (const ramp of town.ramps) {
     assert.ok(Math.abs(ramp.to.y - ramp.from.y) / near(ramp.from, ramp.to) < Math.tan(40 * Math.PI / 180), 'ramp stays walkable: ' + ramp.id);
@@ -1122,6 +1145,8 @@ check('firecrackers wake and move the entire sleeper cluster within the visible 
 } finally { release(); }
 assert.equal(scablandsGroundEdit.siteGround, null);
 assert.equal(getScablandsSiteInteriors().length, 0);
+
+check('Ratchet trader yields and back-door guard holds his post', checkRatchetYield);
 
 // Exercise the actual outing adapter, not just the builder's optional argument.
 for (const flags of [[], ['under-the-wall'], ['home-ground'], ['under-the-wall', 'home-ground']]) {

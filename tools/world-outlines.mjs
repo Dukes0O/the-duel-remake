@@ -238,6 +238,11 @@ function cutWalkingMesh(mesh, groundAt, occupied, divisions, include, band) {
     return crossings.get(key);
   }
   function occupy(x, z, low, high, floor) {
+    // Ratchet stacks streets, rooms, lofts and roof walks at the same X/Z.
+    if (Array.isArray(floor)) {
+      for (const level of floor) occupy(x, z, low, high, level);
+      return;
+    }
     low = Math.max(low, floor + band[0]);
     high = Math.min(high, floor + band[1]);
     if (low > high) return;
@@ -418,12 +423,14 @@ export async function night2Outline() {
 
 export {cutTinTown as tinTownOutline} from './tin-town-outlines.mjs';
 import {writeTinTown} from './tin-town-outlines.mjs';
+import {writeRatchet} from './ratchet-outlines.mjs';
 import {writeHomeGround} from './home-ground-outlines.mjs';
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const target = process.argv[2];
-  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2|tin-town|home-ground --write');
-  if (target === 'home-ground') await writeHomeGround();
+  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2|tin-town|home-ground|ratchet --write');
+  if (target === 'ratchet') writeRatchet();
+  else if (target === 'home-ground') await writeHomeGround();
   else if (target === 'ships') await writeShips();
   else if (target === 'dam') writeDam();
   else if (target === 'tin-town') {
