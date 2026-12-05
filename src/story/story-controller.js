@@ -209,14 +209,14 @@ class StoryController {
     const app = this.app;
     return app._waterRoad().step(id);
   }
-  everburnStep(id){
+  everburnStep(id, restartOwner = null){
     const app = this.app;
     if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
     const props=emberStoryProps(app.profile,{available:true});
     if(id==='read'){const marked=markEmberRead(app.profile);if(!marked.ok)return false;app.profile=marked.profile;app._saveProfile();return true;}
     const index=EMBER_JOBS.indexOf(id),open=props.steps.find(step=>step.id===id);
     if(index<0||open?.state!=='open'||props.read!==true)return false;
-    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job:EVERBURN_JOBS[index]});
+    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job:EVERBURN_JOBS[index],restartOwner});
   }
   // The Tin Town notice board (the Story Wall's "Take job"): a side job starts exactly as a story job does, in the same world-job mode.
   // It is on the board once the second story job is won, and it stays on the board: nothing about it is written to the save except the
@@ -226,12 +226,12 @@ class StoryController {
     const props=emberStoryProps(app.profile,{available:true});
     return props.read===true&&props.sideJobs.some(item=>`everburn-${item.id}`===job?.id);
   }
-  everburnSideJob(key){
+  everburnSideJob(key, restartOwner = null){
     const app = this.app;
     if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
     const job=sideJobOf(key);
     if(!job||!app._sideJobOpen(job))return false;
-    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job});
+    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
   }
 
   startChapter(id) {
@@ -251,7 +251,7 @@ class StoryController {
       EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id));
   }
   // A road button on the Story Wall's gas run: Big Bess drives from the well to Tin Town by that road ('long' or 'boneyard').
-  gasRun(road){
+  gasRun(road, restartOwner = null){
     const app = this.app;
     if(!app.gasRunAvailable()||!GAS_RUN_ROADS.includes(road))return false;
     // FIELD-BATTLE-ASH: at War party, while the furnace is alive, the Boneyard road is the battle (four shares), not an ordinary run.
@@ -274,10 +274,11 @@ class StoryController {
     }
     const job = battle ? fieldBattleJob({runs,difficulty}) :
       gasRunJob({road,feud:emberFeud(app.profile),runs,difficulty,furnaceDead:emberFurnaceDead(app.profile),routineRun});
-    const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job});
+    const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
     if (started && savedAtStart) {
       const keep = app.duel.state.arena.worldJob;
       keep.savedRoutineAtStart = savedAtStart;
+      if (restartOwner) return started;
       // A trip takes the outing when Bess leaves, even if the game closes
       // before an arrival. Retry a refused reservation with the delivery.
       const registry = loadPlayers(), owner = activePlayer(registry);
@@ -426,20 +427,21 @@ class StoryController {
     return row?.page?.(chapterState(job, row)?.ledger, options, chapterHandlers);
   }
 
-  restartChapter(definition) {
+  restartChapter(definition, restartOwner = null) {
     const app = this.app, row = chapterById(definition.id);
-    const job = row.restartJob ? row.restartJob(definition, chapterHandlers) : definition;
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job});
+    const context = {...chapterHandlers, ledger: savedLedger(app.profile)};
+    const job = row.restartJob ? row.restartJob(definition, context) : definition;
+    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner});
   }
 
-  retryEmberJob(definition) {
+  retryEmberJob(definition, restartOwner = null) {
     const app = this.app;
     const side=sideJobKey(definition);
-    if(side)return app.everburnSideJob(side);
+    if(side)return app.everburnSideJob(side, restartOwner);
     if(definition.steps?.some(step=>step.kind==='rider-fight') && !EVERBURN_JOBS.some(job=>job.id===definition.id))
-      return app._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job:definition});
+      return app._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job:definition,restartOwner});
     const id=EMBER_JOBS[definition.number-1];
-    return id?app.everburnStep(id):false;
+    return id?app.everburnStep(id, restartOwner):false;
   }
 
   settleNight(result, job, row) {

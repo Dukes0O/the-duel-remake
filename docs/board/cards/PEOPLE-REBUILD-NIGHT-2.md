@@ -2,8 +2,57 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Waits for Claude.** Claude writes the list of people and the photographs each needs when
-`PEOPLE-REBUILD-NIGHT-1` has merged, from what that batch taught. Do not start this card before that list is on it.
+## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men
+
+Kyle put the story nights first on 5 December 2026, and the Walkers are in every chapter still to come, so this list
+is written now. The two things this card left to Claude are settled here. Build in this order, and **hand Wim's sheet
+back alone before any other child or youth**: her body is the first child's body in the game, and Bo and Clinker's
+boy (`PEOPLE-REBUILD-LATER-NIGHTS`) are made from it.
+
+**1. How a child's body is made.** Never by making an adult smaller. A child keeps the base body's bones, with the
+same names, so every movement plays on her; the length of each bone and the girth of each part come from a table of
+proportions for an age, and the surface is fitted to that. Three rows of the table are needed now:
+
+| Age | Height | Heads tall | Legs, of the height | What changes besides |
+| --- | --- | --- | --- | --- |
+| 6 (Wim) | 1.16 m, as the cast list has her | 5.5 | 0.45 | A head nearly as large as an adult's, a round belly and no waist, short arms, small hands and feet, narrow shoulders no wider than the head and a half |
+| 9 and 10 (Bo, Clinker's boy; built later from this table) | about 1.32 m and 1.38 m | 6 to 6.25 | 0.47 | Longer legs, the belly gone, knees and elbows that look too big |
+| 14 (Dace) | 1.58 m, as the cast list has him | 7 | 0.5 | A man's length of limb before a man's width: narrow chest, long forearms, large hands and feet |
+
+A child's head is carved from photographs like every other head. No oversized eyes, no smooth round face: a child is
+a small person and not a doll. The table lives beside the recipe (`docs/ART_LINE.md`, "A person on a jointed base
+body"), added in the same commit as Wim's body.
+
+**2. The crowd.** A walker keeps no separate carved body for the crowd. The town draws a walker's lighter level
+(at most 1,740 triangles) whenever she is one of many or more than twelve metres away, and her near body only when
+the player stands beside her. `town/story-walkers.glb`, its recipe and its rows in the list of expected failures are
+deleted when the eighth walker is in.
+
+**3. The people.**
+
+| Who | The body | What reads at a glance |
+| --- | --- | --- |
+| **Wim** (first, alone) | The six-year-old's row of the table, on the female base | The mustard work jacket the cast list gives her, far too big, cuffs turned back twice. A knitted hat with ear flaps. She holds an adult's hand or the side of a handcart, and looks straight at whoever speaks |
+| **Rell** | The female base, lean, about fifty | The rust coat, the scarf and the canvas pack the cast list gives her. Salt has whitened the coat's hem and her boots. A salt rake carried like a staff. She stands square and does not fidget |
+| **Dace** | The fourteen-year-old's row, on the male base | Blue-grey clothes, a patched knee, a hip satchel. Trousers too short at the ankle. He is never quite still. He carries a lantern at the ford, a brand on the last night and a spanner at the tunnel, so his hand closes on each |
+| **Moss** | The male base, 1.89 m, as the cast list has him | One body in place of the three ways he is drawn today. A driver's long oilcloth coat, a flat cap, gauntlets tucked in his belt, a face that has spent years squinting through a windscreen. Sitting at Bess's wheel and standing beside her |
+| **The eight walkers** | Four bodies, two men and two women, at the heights the cast list gives; each body with two heads and two shades of coat set in code | Salt rakers on foot: layers of undyed wool and canvas, wide hats or headscarves, packs, bedrolls. One of the women is **Hesp**, the oldest, who rakes in straight lines. Nobody is clean and nothing is bright |
+
+Each rebuilt person leaves `CAST_STAND_INS`, and Moss's three rows there are deleted with the code that reads them.
+
+**4. The photographs.** None exist for these people. Make one set for each of Wim, Rell, Dace and Moss, and one for
+each of the four walker bodies with both heads, by `tools/blender/references/night-1/people-photos.md`, with the
+same camera, light, canvas and blue field. Credit them where the Night 1 sets are credited and add them to the
+catalogue.
+
+**5. The movements.** Each plays rest, turn, walk and talk. The Walkers also push and pull a handcart, sit by a
+fire, and stand a watch at a fence. Dace runs, whistles with two fingers, and walks ahead holding a lantern up. Wim
+is led by the hand and points. Moss climbs into Bess and drives. A walker who keeps a lamp on a later night lights
+it with a brand, which is the movement the crew already has.
+
+**Hand-overs, in this order, each alone:** Wim; then Rell and Dace; then Moss; then the walkers, two bodies at a
+time. Each hand-over is the built body's sheet beside its photographs, near and far, at the gate at night by lamp
+light and in Tin Town by day.
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: each body takes four to six rounds of building in Blender and looking at pictures of the running game, and a cloud can do neither. A body written blind in the cloud leaves all of that looking to the laptop afterwards, so nothing is gained by splitting the card.
 **Order:** after `PEOPLE-REBUILD-ASH-MEN`.
@@ -12,11 +61,11 @@ The short board entry controls current state, ownership, dependencies and locks.
 Night 2's own people, each on a jointed body with a carved head: the Walkers at their camp (Rell, Dace and Wim
 first, who are main characters, then the eight walkers), and Moss, who today is drawn three different ways
 (`moss-town`, `moss-folk` and a figure drawn in code, in `CAST_STAND_INS`, `src/world/cast.js`). Wim is six and
-Dace is fourteen: a child is not a small adult, so Claude settles how a child's body is made from the base body
-before this card starts. Clinker is already rebuilt by the first batch.
+Dace is fourteen: a child is not a small adult, and the list above settles how a child's body is made. Clinker is
+already rebuilt by the first batch.
 
-The walkers' bodies are also the crowd of the town, where they are seen far off and many at once. Claude settles
-on this card whether a walker keeps a lighter carved body for the crowd.
+The walkers' bodies are also the crowd of the town, where they are seen far off and many at once. The list above
+settles that too.
 
 **Checks, when it starts:** `test-people-bodies`, `test-story-people`, `test-night-2`, `test-blender-output`,
 `test-repo-hygiene`, every older suite that names what the card changes, the four guards and `npm run build`.

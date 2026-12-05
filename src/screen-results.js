@@ -38,6 +38,16 @@ export function createResultsScreen({app, profile, credits, escapeHTML, time, ar
 function modalScreen(s) {
   // The Scablands' big map holds the game still without the pause screen (src/world/world-hud.js).
   if (s.paused && (app.worldMapOpen === true || app.controlsHelpOpen)) return '';
+  if (s.status === 'arena_result' && s.arena?.result?.reason === 'people-harm-failed' &&
+      app._switches?.()?.enabled?.('people-harm') === true) {
+    const issue = s.arena.result.harmRestartIssue;
+    return `<section class="mission-failed${issue ? ' mission-failed--settled' : ''}" role="dialog" aria-modal="true"
+      aria-labelledby="mission-failed-title"><div class="mission-failed-content">
+      <h2 id="mission-failed-title">You have failed your mission.</h2>
+      <div class="result-actions">${action('Restart from the last save', 'world-job-retry', true)}</div>
+      ${issue ? '<p role="status">The last save is unavailable. Try again.</p>' : ''}
+    </div></section>`;
+  }
   const r = s.results || {};
   const scrapResult = Number.isSafeInteger(r.scrapEarned);
   let eyebrow='',title='',description='',metrics='',combatMetrics='',actions='',arenaExtra='',arenaClosing=[];

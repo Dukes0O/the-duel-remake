@@ -18,6 +18,7 @@ export const FIRST_NIGHT = {
   page: (ledger, options, {night1Page}) => night1Page(ledger, options),
   remembered: (ledger, night, {night2Remembered}) => night2Remembered(ledger, night),
   retryInPlace: (duel, {retryWorldNight1}) => retryWorldNight1(duel),
+  restartJob: (definition, context) => FIRST_NIGHT.buildJob(definition.seed, context),
   resultCards: {unfinished: 'You left Night 1 unfinished.', showDawnPage: true},
   pauseHelp: 'Starting again takes you back to the yard with a fresh pot and the same road choice.',
   setupWorld(duel, worldJob, {createJobSolidGrid, createNight1, enterNight1, NIGHT_1_SITES, NIGHT_2_SITES}) {

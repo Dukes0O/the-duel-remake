@@ -963,10 +963,13 @@ for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
   SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'};
 }
 
-for (const [id, source] of [['world.harm.warning.radio', 'heli.radio.hiss'],
-  ['world.harm.warning.aloud', 'story.talk.line']]) {
-  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'people-harm'};
-}
+SOUND_BANK['world.harm.warning.radio'] = cue('interface', {flag: 'people-harm', priority: 80, limit: 1,
+  volume: .42, loop: false,
+  layers: [tone(640, .07, .3, 'triangle', 0, 410), noise(2000, .24, .34, 'bandpass')]});
+SOUND_BANK['world.harm.warning.aloud'] = {...SOUND_BANK['story.talk.line'], aliasOf: 'story.talk.line', flag: 'people-harm'};
+SOUND_BANK['world.harm.mission-failed'] = cue('interface', {flag: 'people-harm', priority: 84, limit: 1,
+  volume: .42, loop: false,
+  layers: [tone(146, .62, .52, 'triangle', 0, 55), tone(110, .48, .23, 'sine', .12, 43)]});
 
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};

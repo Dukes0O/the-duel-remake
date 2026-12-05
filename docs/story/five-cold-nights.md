@@ -1808,7 +1808,7 @@ One Codex session works through each line in order (Kyle, 4 December 2026). The 
 | The last night | `NIGHTS-RAID` | Section 14, "After dark": the raid on the lamps and the store, built so that Night 5 can run it larger; and every cue the three chapters lack |
 | | `NIGHT-5-GATE` | Section 15 as far as midnight: the hearth, the two boys, the bridge road, "one short", the parley, the lights |
 | | `NIGHT-5-LAST` | Section 15 from midnight: two fights and one player, his fire, the four endings, the cold town's road, endings found |
-| People and things | `PEOPLE-REBUILD-LATER-NIGHTS` | Miss Quill, Bo, Clinker's boy, Old Smoke on foot, the line of families, Clinker sitting |
+| People and things | `PEOPLE-REBUILD-NIGHT-2`, then `PEOPLE-REBUILD-LATER-NIGHTS` | The Walkers and Moss; then Miss Quill, Bo, Clinker's boy, Old Smoke on foot, the line of families, Clinker sitting |
 | | `NIGHTS-THINGS` | The men on the girders, plate on Bess, the tower raised and burned, the furnace stopped with its doors open |
 
 ### Playable when

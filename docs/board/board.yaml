@@ -1217,8 +1217,7 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "S"
-    status: "review"
-    waiting_on: "claude"
+    status: "building"
     claimed_by: "Codex (laptop lane), since 5 December 2026"
     needs: [HARM-PEOPLE-RULE]
     locks: ["screen-results"]
@@ -1375,8 +1374,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "backlog"
-    waiting_on: "claude"
+    status: "ready"
     needs: [PEOPLE-REBUILD-ASH-MEN]
     locks: ["story-people"]
     flag: "story-choices"
@@ -1507,7 +1505,7 @@ tasks:
     lane: "ART"
     size: "L"
     status: "ready"
-    needs: [PEOPLE-REBUILD-ASH-MEN]
+    needs: [PEOPLE-REBUILD-NIGHT-2]
     locks: ["story-people"]
     flag: "story-choices"
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"

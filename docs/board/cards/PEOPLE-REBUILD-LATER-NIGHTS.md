@@ -3,11 +3,10 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the bodies are built with Blender and judged on sheets.
-**Session:** the people's session, after `PEOPLE-REBUILD-ASH-MEN`. It goes on to `NIGHTS-THINGS`. This is the first
+**Session:** the people's session, after `PEOPLE-REBUILD-NIGHT-2`. It goes on to `NIGHTS-THINGS`. This is the first
 card cut from the borrowers' batch (`PEOPLE-REBUILD-BORROWERS`), brought forward because Kyle put the story nights
-first on 5 December 2026. If the list for `PEOPLE-REBUILD-NIGHT-2` is on its card when this one could start, Night
-2's people are built first: the Walkers are in these chapters too, and Wim's body is then the child's body this card
-starts from.
+first on 5 December 2026. Night 2's people come before it because the Walkers are in these chapters too, and
+because Wim's body and the table of a child's proportions on that card are what the two boys here are made from.
 **Design:** [Five Cold Nights](../../story/five-cold-nights.md), section 16 ("People"); the method and its limits are in
 [the art line](../../ART_LINE.md), as `PEOPLE-REBUILD-NIGHT-1` and `PEOPLE-REBUILD-CREW` used them.
 
@@ -16,12 +15,12 @@ whatever the cast gives today, and their switches stay off until these bodies ar
 
 ## Claude's list
 
-Build in this order, and **hand the first child's sheet back alone before starting the second**: a child's body is
-the new thing here, and it is cheaper to correct on one than on two.
+Build in this order, and **hand Clinker's boy's sheet back alone before starting Bo**: the two boys are the first
+bodies made from the table's row for nine and ten, and it is cheaper to correct that row on one boy than on two.
 
 | Who | Where | The body | What must read at a glance |
 | --- | --- | --- | --- |
-| **Clinker's boy** (first) | Night 5, the gate and midnight | A child of ten: the jointed body at a child's proportions (a larger head for the height, narrow shoulders, short legs) | Grey with ash to the eyebrows. A man's jacket cut down, sleeves rolled. Hands held away from his sides. No torch |
+| **Clinker's boy** (first) | Night 5, the gate and midnight | A child of ten, from the table of proportions on `PEOPLE-REBUILD-NIGHT-2` | Grey with ash to the eyebrows. A man's jacket cut down, sleeves rolled. Hands held away from his sides. No torch |
 | **Bo** | Day 4, Night 5 | The same child's body, a little smaller: he is nine | A knitted hat, a coat buttoned wrong, mittens on a string. He looks at the car and not at the person speaking, so his head turns to the player's car |
 | **Miss Quill** | Day 4 | The female base body, thin and upright | A coat too light for the cold, a scarf wound twice, chalk on one sleeve, one piece of chalk in her hand |
 | **Old Smoke, on foot** | Night 5, the parley, the tower, the furnace's step, the hearth | The male base body, heavy and slow | A long coat stiff with soot, a wide hat, a face mostly in shadow. He must be read at the edge of lamp light, so his outline matters more than his face. A walk that is slow and certain. A pose sitting on a step, and one asleep on a stool |
