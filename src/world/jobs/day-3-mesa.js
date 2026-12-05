@@ -19,13 +19,15 @@ export function mesaSteps(ledger) {
   foot.y = scablandsSurfaceHeightAt(foot.x, foot.z);
   const who = mesaFinisher(ledger);
   const speaker = who === 'hesp' ? 'rell' : who;
-  const people = [{id: 'odessa', position: {...foot, x: foot.x + 2.2}}];
-  if (speaker !== 'player') people.push({id: speaker, position: {...foot, z: foot.z - 2}});
+  const atGround = (x, z) => ({x, z, y: scablandsSurfaceHeightAt(x, z)});
+  const people = [{id: 'odessa', position: atGround(foot.x + 2.2, foot.z)}];
+  if (speaker !== 'player') people.push({id: speaker, position: atGround(foot.x, foot.z - 2)});
   const site = {chapterStage: {positions: people, light: 'day', footStart: foot, resetActors: true}, showMesa: true};
   return [
     talk('mesa-arrive', [words('odessa', 'You cut the first forty metres yourself, and whoever has been watching you work will learn the rest from that. Nobody learns a machine from being told about it.')],
       'mesa-bore', site),
     {id: 'mesa-bore', kind: 'mesa-bore', then: 'mesa-finisher', stationary: true, showMesa: true,
+      chapterStage: {...site.chapterStage, footStart: null, carStart: foot},
       what: 'Raise the thrust lever to cut, lower it to clear a stall, and use the slope controls to follow the survey.'},
     talk('mesa-finisher', finishers[who], 'mesa-dusk', site),
     talk('mesa-dusk', [], 'done'),

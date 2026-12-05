@@ -5,6 +5,14 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 
 const MODEL = '/assets/models/wasteland/town/borer.glb';
 
+export function mesaCamera(cutter) {
+  const {x, z, heading} = mesaMouth, dx = Math.sin(heading), dz = Math.cos(heading);
+  const floor = scablandsSurfaceHeightAt(x, z), look = Math.min(cutter?.distanceM ?? 0, 12) - 4;
+  const eyeX = x - dx * 23 + dz * 13, eyeZ = z - dz * 23 - dx * 13;
+  return {position: {x: eyeX, y: Math.max(floor + 6.2, scablandsSurfaceHeightAt(eyeX, eyeZ) + 2), z: eyeZ},
+    target: {x: x + dx * look, y: floor + 2.1, z: z + dz * look}, fov: 48};
+}
+
 export function createMesaLook(parent, loadAsset, editedMaterial) {
   const root = new THREE.Group();
   root.name = 'Mabel at the mesa';

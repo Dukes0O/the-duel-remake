@@ -15,7 +15,7 @@ function prepare() {
   if (!app._saveProfile() || !app.visitWasteland()) throw Error('Cannot open the Day 3 yard.');
 }
 
-function placeAtApproach(jobs) {
+function beginTunnelRun(jobs) {
   const app = window.__qaApp;
   if (!app.night2Continue()) throw Error('Day 3 did not reach its saved ending.');
   const story = app.profile.story;
@@ -23,14 +23,17 @@ function placeAtApproach(jobs) {
   app.profile = {...app.profile, story: {...story, ledger: {...story.ledger, night: 5, marks: [...story.ledger.marks, 'tunnel-open']},
     ember: {read: true, jobs, feud: 1}}};
   if (!app._saveProfile() || !app.gasRun('long')) throw Error('The gas run did not admit the saved tunnel.');
-  app.advance(1);
+}
+
+function placeAtApproach() {
+  const app = window.__qaApp;
   const {duel} = app, world = duel.state.arena.worldJob, path = world.job.steps[0].path;
   const start = path.findIndex(row => row.id === 'mesa-approach'), mouth = path[start + 1].position;
   const at = path[start].position;
   const ahead = Math.atan2(mouth.x - at.x, mouth.z - at.z), nearest = duel.course.nearest(at.x, at.z);
   const height = duel.course.groundAt(nearest.s, nearest.lateral).y;
   const truck = world.actors.find(actor => actor.id === 'big-bess');
-  if (!truck || !duel.course.groundTunnels) throw Error('No truck or tunnel loaded.');
+  if (start < 0 || !truck || !duel.course.groundTunnels) throw Error('Tunnel route, truck or ground is missing.');
   Object.assign(truck, {position: {...at, y: height}, pathIndex: start + 1, reachedEnd: false, atDestination: false});
   const state = duel.state;
   Object.assign(state, {s: nearest.s, lateral: nearest.lateral, prevS: nearest.s, prevLateral: nearest.lateral,
@@ -92,7 +95,10 @@ export async function run(context) {
   await advanceNight2Dialogue(context, 'mesa-dusk', 'lines', 1);
   await context.waitFor("window.__qaApp.profile.story.ledger.night === 4 && window.__qaApp.profile.story.ledger.made.includes('tunnel-under-mesa')",
     'the cut banked with no gas baked', 90000);
-  await context.evaluate(script(placeAtApproach, EMBER_JOBS));
+  await context.evaluate(script(beginTunnelRun, EMBER_JOBS));
+  await context.waitFor("window.__qaApp.duel.state.status === 'racing' && window.__qaApp.duel.state.arena.worldJob.actors.some(actor => actor.id === 'big-bess')",
+    'Big Bess clears the gas-run countdown', 90000);
+  await context.evaluate(script(placeAtApproach));
   await key('keyDown');
   await context.waitFor(atTunnel, 'the car driving with headlights inside the bore', 90000);
   await context.screenshot('mesa-tunnel-headlights');

@@ -3,6 +3,7 @@ import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-gr
 import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
 import {heldFootItem} from './onfoot-weapons.js';
 import {createNight1WorldCarry} from './first-person-night-1.js';
+import {mesaCamera} from './world/day-3-mesa-look.js';
 import {forgePlan} from './world/forge-look.js';
 import {solidsNear} from './world/scablands-solids.js';
 import {speedKph} from './speed-format.js';
@@ -1160,6 +1161,14 @@ export function attachRenderer(host, app) {
         firstPersonView = false;
         player.visible = true;
       }
+    }
+    if (townStep?.showMesa && !app.inspectionCamera) {
+      const pose = mesaCamera(townJob.stepState.borer ?? worldJob?.mesaCutter);
+      camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+      lookTarget.set(pose.target.x, pose.target.y, pose.target.z);
+      camera.fov = pose.fov;
+      firstPersonView = false;
+      player.visible = false;
     }
     if (talk && storyCut) {
       camera.position.copy(storyCut.position);
