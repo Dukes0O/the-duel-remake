@@ -127,7 +127,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
     if (!scene.lines.length && !scene.thoughts.length && !scene.choices.length) return false;
     const asked = scene.questions.filter(row => rule.has('asked', row.id)).map(row => row.id);
     out.requests.push({type: 'talk', id, scene, speaker: by, asked, threadPriority: true,
-      ...(by === leader && campSpeaker ? {position: campSpeaker.position} : {})});
+      ...(by === leader && campSpeaker ? {position: leaderAt} : {})});
     decision.interact = false;
     return true;
   }
