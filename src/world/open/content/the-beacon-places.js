@@ -61,9 +61,9 @@ function endingNight(world, record) {
 }
 
 export function beaconTrialLit(open) {
-  const threads = open?.parts.threads;
+  const threads = open?.parts?.threads;
   const trialUntil = threads?.friends?.[id]?.trialUntil ?? 0;
-  return threads?.places.checkpointsEnabled && threads.places.partOfDay === 'dark' && open.seconds < trialUntil;
+  return threads?.places?.checkpointsEnabled && threads.places.partOfDay === 'dark' && open.seconds < trialUntil;
 }
 
 export function beaconLampLit(world, part) {
