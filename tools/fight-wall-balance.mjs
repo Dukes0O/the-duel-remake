@@ -76,6 +76,12 @@ export function playStand(seed, difficulty, count) {
 }
 
 const difficulties = ['easy', 'medium', 'hard'];
+// Bounds from the 100-seed arena replay. The Medium four-searcher floor
+// also preserves the card's ten-win margin against the legacy stand.
+const winRanges = {
+  4: {easy: [95, 100], medium: [90, 98], hard: [86, 96]},
+  6: {easy: [93, 100], medium: [83, 93], hard: [83, 93]},
+};
 
 export function measureStand(difficulty, count) {
   const trials = Array.from({length: 100}, (_, index) => playStand(index + 1, difficulty, count));
@@ -87,8 +93,16 @@ export function measureStand(difficulty, count) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for (const count of [4, 6]) for (const difficulty of difficulties) {
+  const selected = process.argv.find(arg => arg.startsWith('--difficulty='))?.split('=')[1];
+  assert(selected === undefined || difficulties.includes(selected), 'Choose easy, medium or hard');
+  const checking = !process.argv.includes('--measure-only');
+  for (const count of [4, 6]) for (const difficulty of selected ? [selected] : difficulties) {
     const {wins, swings, missed} = measureStand(difficulty, count);
-    console.log(`${count} searchers, ${difficulty}: ${wins}/100, ${swings} swings, ${missed} shared-rule misses`);
+    const trial = `${count} searchers, ${difficulty}`;
+    console.log(`${trial}: ${wins}/100, ${swings} swings, ${missed} shared-rule misses`);
+    if (!checking) continue;
+    const [min, max] = winRanges[count][difficulty];
+    assert(wins >= min && wins <= max, `${trial} won ${wins}/100, expected ${min} to ${max}`);
+    assert(missed > 0 && missed < swings, `${trial} must include hits and misses`);
   }
 }
