@@ -95,7 +95,7 @@ function reload(profile) {
   assert.equal(personCondition(later, {id: 'sprat'}, night).health, 80, 'Promotion retains the forty-point injury.');
   const nextFathom = {...hit, personId: 'fathom'};
   const afterPromotion = applyPeopleInjuries(later, [{id: 'fathom'}], [nextFathom], night).harm;
-  assert.equal(afterPromotion.people.fathom.health, 100);
+  assert.equal(afterPromotion.people.fathom.health, 120 - nextFathom.damage); // 106: a bop takes 14 since WEAPON-BOP-GUN round 3 (Claude, at the merge)
   assert(readablePeopleHarm(afterPromotion), 'A new hit cannot erase a pre-promotion warning.');
   const bankStory = keepPeopleHarmAtStorySave(profile, harm, null, start.seed);
   assert(bankStory.ok);
