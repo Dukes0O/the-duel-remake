@@ -1,4 +1,6 @@
 """Join overlapping pieces of clothing to the trunk or its own arm and keep the photographed surface."""
+import heapq
+
 import bpy
 import bmesh
 import numpy as np
@@ -142,7 +144,86 @@ def solid_arm(mesh, tree, points, step=.003):
     mesh.update()
 
 
-def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=(), near_parts=(4260,1040)):
+def bind_knee_plate(level, tree, labels, label, joint):
+    """Carry the pad on its shin and ease the cloth along its attached backing."""
+    mesh = level.data
+    distances = [float('inf')]*len(mesh.vertices)
+    frontier = []
+    for vertex in mesh.vertices:
+        _,_,face,gap = tree.find_nearest(vertex.co)
+        if labels[face] == label and gap <= .013:
+            distances[vertex.index] = 0.
+            frontier.append((0.,vertex.index))
+    # Follow the cloth and the leather backing. A distance through the air
+    # behind the metal would incorrectly bind all the cloth on the other side.
+    neighbours = [[] for _ in mesh.vertices]
+    for edge in mesh.edges:
+        a,b = edge.vertices
+        length = (mesh.vertices[a].co-mesh.vertices[b].co).length
+        neighbours[a].append((b,length))
+        neighbours[b].append((a,length))
+    heapq.heapify(frontier)
+    reach = .40
+    while frontier:
+        distance,node = heapq.heappop(frontier)
+        if distance != distances[node]:
+            continue
+        for other,length in neighbours[node]:
+            following = distance + length
+            if following < min(distances[other],reach):
+                distances[other] = following
+                heapq.heappush(frontier,(following,other))
+    for vertex, distance in zip(mesh.vertices,distances):
+        if distance >= reach:
+            continue
+        share = (1-distance/reach)**2
+        weights = {level.vertex_groups[g.group].name:g.weight*(1-share) for g in vertex.groups}
+        weights[joint] = weights.get(joint,0.)+share
+        for group in [g.group for g in vertex.groups]:
+            level.vertex_groups[group].remove([vertex.index])
+        kept = sorted(weights.items(),key=lambda item:-item[1])[:4]
+        total = sum(w for _,w in kept)
+        for name,w in kept:
+            if w > 1.e-6:
+                group=level.vertex_groups.get(name) or level.vertex_groups.new(name=name)
+                group.add([vertex.index],w/total,'REPLACE')
+
+
+def bind_carved_neck(level, panels, fittings, chin, collar):
+    """Transfer the carved neck and jaw back through the reduced surface."""
+    def smooth(t):
+        t = max(0., min(1., t))
+        return t*t*(3-2*t)
+    for vertex in level.data.vertices:
+        p = vertex.co
+        if p.z < collar-.033:
+            continue
+        gap = min(tree.find_nearest(p)[3] for tree in panels)
+        share = 1-smooth((gap-.004)/.045)
+        if fittings:
+            clearance = min(tree.find_nearest(p)[3] for tree,_ in fittings)
+            # Preserve the hard surface of a mask, lens or strap.
+            if clearance < gap:
+                share *= smooth((clearance-.003)/.025)
+        if share < 1.e-5:
+            continue
+        share *= smooth((p.z-collar+.033)/.038)
+        # The back of the neck meets the skull higher than the throat.
+        jaw = smooth((p.z-collar-.009-.24*p.y)/max(.025,chin-collar-.009))
+        weights = {level.vertex_groups[g.group].name:g.weight*(1-share) for g in vertex.groups}
+        for group, portion in [('head',jaw),('neck',1-jaw)]:
+            weights[group] = weights.get(group,0)+share*portion
+        for group in [g.group for g in vertex.groups]:
+            level.vertex_groups[group].remove([vertex.index])
+        kept = sorted(weights.items(),key=lambda item:-item[1])[:4]
+        total=sum(x for _,x in kept)
+        for name, amount in kept:
+            if amount > 1.e-6:
+                group = level.vertex_groups.get(name) or level.vertex_groups.new(name=name)
+                group.add([vertex.index],amount/total,'REPLACE')
+
+
+def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=(), near_parts=(4260,1040), neck_fit=None):
     material = source.data.materials[0]
     points = [v.co.copy() for v in source.data.vertices]
     source.data.calc_loop_triangles()
@@ -200,9 +281,19 @@ def levels(source, name, height, rig_width, rigid, falloff=2., solid_limbs=(), n
             if piece != 'trunk':
                 level.vertex_groups.new(name='part_arm.'+piece).add(range(len(level.data.vertices)),1,'REPLACE')
             bind_body(level, height, rig_width, jointed=True)
-            fittings = [(panel_trees[i][0], joint) for i,joint in rigid.items() if i in panel_trees]
+            fittings = [(panel_trees[i][0], joint) for i,joint in rigid.items()
+                        if i in panel_trees and not joint.startswith('shin.')]
             if fittings:
                 rigid_fittings(level, fittings, falloff)
+            if piece == 'trunk':
+                for label,joint in rigid.items():
+                    if not joint.startswith('shin.') or label not in panel_trees:
+                        continue
+                    bind_knee_plate(level,tree,labels,label,joint)
+            if piece == 'trunk' and neck_fit:
+                keys,chin,collar = neck_fit
+                bind_carved_neck(level,[panel_trees[key][0] for key in keys if key in panel_trees],
+                                 fittings,chin,collar)
             level.data.materials.clear()
             level.data.materials.append(material)
             lods[lod].append(level)

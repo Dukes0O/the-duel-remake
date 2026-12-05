@@ -481,6 +481,13 @@ def column(person, spec, side=''):
             axis = person.spec['crops']['left'][2]
             y0 = (axis - np.interp(row, heights, front_edges)) * front.scale
             y1 = (axis - np.interp(row, heights, back_edges)) * front.scale
+        if spec['weights'] == 'leg' and person.spec.get('knee_return'):
+            heights, front_edges = np.transpose(person.spec['knee_return'])
+            if heights[0] <= row <= heights[-1]:
+                # The metal floats ahead of the trousers. Only its leather
+                # backing touches the cloth, as seen on the side photograph.
+                axis = person.spec['crops']['left'][2]
+                y0 = max(y0,(axis-np.interp(row,heights,front_edges))*front.scale)
         middle, half = (y0 + y1) / 2, (y1 - y0) / 2 * spec.get('depth', 1)
         x0, x1 = x0 + shift, x1 + shift
         if spec.get('tuck_at_waist') and row < measured:

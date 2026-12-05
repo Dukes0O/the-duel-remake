@@ -276,6 +276,10 @@ check('headless regeneration source and original GFX-00 source remain available'
 // Source columns well inside the arm, its gap, and the adjacent waist cloth.
 // Read these from the named person's photograph, independently of the mesh.
 const photographedArmGaps = {
+  tusk: [
+    {row:295, arm:39, air:67, waist:88}, {row:295, arm:245, air:219, waist:198},
+    {row:315, arm:36, air:61, waist:87}, {row:315, arm:243, air:221, waist:196},
+  ],
   jax: [
     {row:275, arm:43, air:59, waist:78}, {row:278, arm:42, air:59, waist:80},
     {row:321, arm:192, air:179, waist:162}, {row:333, arm:193, air:182, waist:162},

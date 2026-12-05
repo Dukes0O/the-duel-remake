@@ -25,7 +25,7 @@ CREW_PHOTOS = {
 
 CREW = {
     'cinder': {
-        'out': 'cinder.glb', 'base': 'Female', 'tolerance': 26, 'rim_tolerance': 42,
+        'collar_bind':True, 'out': 'cinder.glb', 'base': 'Female', 'tolerance': 26, 'rim_tolerance': 42,
         # The floor's shadow reaches this many rows above the sole. A boot is this many pixels wider at the sole
         # than it is just above the shadow.
         'floor': (22, 4),
@@ -168,7 +168,7 @@ CREW['nell'] = {
 }
 
 CREW['odessa'] = {
-    'out':'odessa.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
+    'collar_bind':True, 'out':'odessa.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
     'tolerance':26,'rim_tolerance':42,'floor':(17,5),
     'arms':{'L':{'seam':(1626,177),'armpit':(1616,275),'bend':(1609,293),'gap':(1598,350)},
             'R':{'seam':(1709,177),'armpit':(1718,275),'bend':(1723,293),'gap':(1738,351)}},
@@ -213,7 +213,7 @@ CREW['odessa'] = {
 }
 
 CREW['wren'] = {
-    'out':'wren.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
+    'collar_bind':True, 'out':'wren.glb','base':'Female','base_facts':{'chin':1.536,'sides':{'l':'R','r':'L'}},
     'tolerance':26,'rim_tolerance':42,'floor':(17,4),
     'arms':{'L':{'seam':(1080,177),'armpit':(1084,267),'bend':(1077,297),'gap':(1069,361)},
             'R':{'seam':(1175,176),'armpit':(1174,268),'bend':(1182,297),'gap':(1189,360)}},
@@ -248,7 +248,7 @@ CREW['wren'] = {
 }
 
 CREW['dune'] = {
-    'out':'dune.glb','base':'Male','base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
+    'collar_bind':True, 'out':'dune.glb','base':'Male','base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
     'tolerance':26,'rim_tolerance':43,'floor':(26,4),
     'arms':{'L':{'seam':(602,165),'armpit':(604,254),'bend':(600,262),'gap':(588,322)},
             'R':{'seam':(714,167),'armpit':(716,254),'bend':(718,264),'gap':(733,322)}},
@@ -320,8 +320,62 @@ CREW['jax'] = {
     'atlas':1024,'max_triangles':8000,'max_bytes':1836812,
 }
 
+CREW['tusk'] = {
+    'out':'tusk.glb','base':'Male','base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
+    'tolerance':26,'rim_tolerance':42,'floor':(20,4),'reverse_profile':True,
+    'collar_bind':True,
+    'registered_rows':{'left':[(0,0),(37,50),(71,77),(115,122),(153,153),(660,660)],
+                       'rear':[(0,0),(37,50),(85,91),(123,127),(151,151),(660,660)]},
+    'arms':{'L':{'seam':(1555,147),'armpit':(1542,250),'bend':(1541,280),'gap':(1536,324)},
+            'R':{'seam':(1682,146),'armpit':(1688,247),'bend':(1694,279),'gap':(1699,326)}},
+    'reach':10,'arm_rows_to':388,'tip_row':373,
+    'arm_depth':[(149,1844,1764),(172,1842,1756),(193,1841,1758),(218,1835,1761),
+                 (240,1834,1767),(257,1831,1777),(280,1838,1785),(299,1843,1797),
+                 (321,1849,1802),(343,1852,1807),(372,1848,1807)],
+    'trunk_back':[(126,1760),(148,1751),(196,1750),(234,1751),(278,1752),(340,1751)],
+    'torso_depth':[(135,1762,1833),(164,1750,1846),(192,1749,1849),(219,1750,1851),
+                   (244,1752,1850),(268,1754,1847),(289,1750,1845),(332,1751,1843)],
+    'hip_outline':[(263,1550,1687),(287,1551,1689),(310,1545,1689),(339,1542,1693),
+                   (365,1530,1698),(388,1527,1701),(417,1522,1702)],
+    'underarm_fit':[(145,1),(173,1.09),(197,1.25),(221,1.22),(242,1.09),(259,1.01),
+                    (279,.97),(300,.94),(327,.97),(354,1)],
+    'fitting_falloff':1.0,'fit_final_outline':True,'even':(390,7),
+    'leg_outline':[(309,1544,1620,1610,1691),(349,1534,1619,1611,1697),(375,1527,1616,1615,1701),
+                   (395,1524,1612,1622,1700),(417,1521,1603,1627,1703),(430,1520,1603,1628,1701),
+                   (450,1520,1595,1637,1703),(468,1524,1594,1639,1702),(485,1524,1590,1640,1703),
+                   (507,1519,1588,1642,1709),(525,1523,1589,1641,1705),(545,1518,1582,1648,1711),
+                   (565,1521,1575,1653,1708),(585,1525,1573,1655,1704),(607,1519,1571,1659,1706),
+                   (627,1509,1572,1655,1720),(644,1504,1564,1655,1721)],
+    'head':{'oval':.99,'chin':128,'neck_to':150},
+    'hands':{'scale':1.12,'curl':.92,'glove':.004,'photo':{
+        'front':{'L':(1493,323,1538,384),'R':(1696,323,1735,383)},
+        'rear':{'L':(2006,325,2045,382),'R':(1858,325,1886,381)},'left':(1806,325,1854,384)}},
+    'shells':work_clothes(130,348,121,309,389,646,waist_tuck=(2,.88)),
+    'knee_return':[(428,1856),(444,1830),(455,1823),(473,1823),(494,1827),(510,1831),(528,1854)],
+    'flexible_fittings':('left-knee-backing','right-knee-backing'),
+    'metal_fittings':('left-pauldron','right-pauldron','left-lame','right-lame','back-plate','left-knee','right-knee','belt-buckle'),
+    'fittings':[
+        ('left-pauldron',1535,155,54,51,1765,1837,2.25,'upper_arm.L'),
+        ('right-pauldron',1698,154,53,51,1765,1837,2.25,'upper_arm.R'),
+        ('left-lame',1531,174,49,36,1760,1839,2.2,'upper_arm.L'),
+        ('right-lame',1701,174,49,36,1760,1839,2.2,'upper_arm.R'),
+        ('back-plate',1617,196,92,104,1743,1760,3.8,'chest'),
+        ('belt-buckle',1610,286,25,18,1835,1850,3.7,'pelvis'),
+        ('left-knee',1558,474,47,55,1837,1849,2.6,'shin.L'),
+        ('right-knee',1679,473,46,55,1837,1849,2.6,'shin.R'),
+        ('left-knee-backing',1558,468,25,21,1815,1841,3.1,'shin.L'),
+        ('right-knee-backing',1679,468,25,21,1815,1841,3.1,'shin.R'),
+        ('right-belt-pouch',1677,306,24,36,1793,1817,3.6,'pelvis'),
+    ],
+    'atlas':1024,'max_triangles':8000,'max_bytes':1931372,
+}
+
 for name, spec in CREW.items():
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
+    # All profile dimensions in the fitting table face forward to the right.
+    if spec.get('reverse_profile'):
+        left, right, raw_axis = panels[1]
+        panels = [panels[0], (left, right, left + right - 1 - raw_axis), panels[2]]
     studio = 1010 if sheet == 1 else 535
     spec.update(sheet=f'tools/blender/references/shared/wasteland-crew-{sheet}.png',
                 studio=(studio, studio+5), crown=crown, sole=sole, height=height,
@@ -492,6 +546,10 @@ def read_sheet(spec):
         known = inside.copy()
         spread(rgb, known, 24)
         rgb[~known] = rgb[inside].mean(axis=0)
+        if name in spec.get('registered_rows', {}):
+            target_rows, source_rows = np.transpose(spec['registered_rows'][name])
+            remap = np.rint(np.interp(np.arange(len(mask)),target_rows,source_rows)).astype(int)
+            rgb, mask = rgb[remap], mask[remap]
         if name == 'left' and spec.get('reverse_profile'):
             rgb, mask = rgb[:,::-1].copy(), mask[:,::-1].copy()
         shots[name] = CrewShot(name, rgb, mask, centre - left, spec)
@@ -718,6 +776,14 @@ def fit_hardware(person, item):
     # The filters have a rounded lip. The stitched pouches keep their square corners.
     rings = np.array([section(middle + Z * radii[2] * z, X, Y, radii[0] * r, radii[1] * r, 16, power)
                       for z, r in [(1,.68),(.78,1),(-.72,1),(-1,.68)]])
+    if name.endswith(('-pauldron','-lame')):
+        # The domed top seats inside the sleeve. The lower rim flares over
+        # the outside of the upper arm, as it does in the profile.
+        sign = -1 if name.startswith('left') else 1
+        rings = np.array([section(middle + X*sign*radii[0]*offset + Z*radii[2]*z,
+                                  X, Y, radii[0]*width, radii[1]*depth, 20, 2.1)
+                          for z,offset,width,depth in [(1,-.37,.32,.38),(.78,-.2,.67,.74),
+                              (.33,-.03,.9,.94),(-.38,.15,1,1),(-.77,.24,1.02,.99),(-1,.24,.92,.94)]])
     if name.endswith('filter'):
         # These are screw-in respirator cartridges. Their circular grilles
         # face forward on either side of the mask, with a raised retaining rim.
@@ -752,7 +818,9 @@ def fit_hardware(person, item):
         # The front of the lens is visible glass. Extend the photographed
         # face through the ring instead of exposing the dark cap at its centre.
         person.parts[-1]['scarf'] = shot
-    if name in ('hair-knot', 'hip-rag'):
+    if name in person.spec.get('metal_fittings', ()):
+        person.parts[-1]['surface'] = (.48,.72)
+    elif name in ('hair-knot', 'hip-rag'):
         person.parts[-1]['surface'] = (.93,0.)
     else:
         person.parts[-1]['surface'] = (.48,.55) if name.endswith(('filter','-goggle')) else (.74,.08)
@@ -1120,7 +1188,10 @@ def build(key, spec):
     body, far = levels(body, key, spec['height'], spec['rig_width'],
                        {i:part['rigid'] for i, part in enumerate(person.parts) if 'rigid' in part},
                        spec.get('fitting_falloff', 2.), spec.get('solid_limbs', ()),
-                       spec.get('near_parts', (4260,1040)))
+                       spec.get('near_parts', (4260,1040)),
+                       neck_fit=({i for i,part in enumerate(person.parts) if part['name'] in ('head','inner neck')},
+                                 person.z(spec['head']['chin']), person.z(spec['head']['neck_to']))
+                       if spec.get('collar_bind') else None)
     if spec.get('fit_final_outline'):
         for level in (body, far):
             clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
