@@ -2,6 +2,25 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**09:53, 5 December 2026 (Claude): `HARM-PEOPLE-RULE` merged behind its switch `people-harm`, so this card is next for
+the same laptop session.** The independent save review found no blocking fault. It left three things, to be done in
+this card's first hand-over and before the switch is ever turned on:
+1. **A dead resident the story needs.** A resident who is not a main character and is killed is dropped from the
+   cast. List every story step, storyline beat and job that names such a person, and for each either mark the
+   person a main character on the cast list or say what the step does without that person. Test one of each.
+2. **The radio warning may never stop.** `world.harm.warning.radio` copies `heli.radio.hiss`, which loops
+   (`src/heli/heli-audio.js` line 71), and `tools/test-p4-audio.mjs` pins the copied row. Give the warning a cue that
+   ends, and pin that it does not loop.
+3. **One bad row refuses the whole open record.** When a single row of `peopleHarm` is unreadable,
+   `readablePeopleHarm` is false and `open-save.js` (lines 42 to 53) refuses the player's whole open record. Refuse
+   the harm part alone, keep the rest, and test it with a bad row beside a good open record.
+
+**Answers to the questions of `HARM-PEOPLE-RULE`, all accepted as built, for Claude's hand play to judge:** 100
+health for a resident and 120 for a main character; 40 for a rocket or bomb blast and 20 for a bolt or a brand
+swing; injuries kept in the optional open record until a save point or a bank; a bandaged main character keeps
+every appointment and a free resident walks to the nearest tended fire and is well by dawn; Auntie Solder warns
+aloud within 15 m and Cinder by radio beyond. A bop takes its own figure from `WEAPON-BOP-GUN` round 3.
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: the screen has to be seen, and it shares screen files.
 **Order:** after `HARM-PEOPLE-RULE`. It opens `HARM-PLAY`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 4, "Mission failed". Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).
