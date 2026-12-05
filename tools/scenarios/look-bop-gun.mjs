@@ -130,7 +130,10 @@ export async function run(context) {
     const actor=world.actors.find(a=>a.id==='night-2-scout');
     const health=[];
     for (let shot=0;shot<3;shot++) {
-      aim(actor,2.95,0,-1);
+      // 1.85 m keeps every stance on open ground as the scout walks east past the pump house. From 2.95 m the
+      // second and third stances were inside its wall, and since WALK-SOLIDS-SITES round 2 a body placed in a wall
+      // is sent back to where it last stood, three metres from the scout (measured by Claude, 5 December 2026).
+      aim(actor,1.85,0,-1);
       for (let i=0; i<42 && !actor.knockedDown; i++) fire(true,1);
       health.push(actor.health);
       if (shot<2) fire(false,120);
