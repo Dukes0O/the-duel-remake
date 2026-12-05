@@ -339,11 +339,14 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
 
   state.footWeapons.selected = 'hand-flamer'; state.fighter.flaming = true; state.fighterInput.fire = true;
   Object.assign(thrower, {x: 20, y: 0, z: 9, approachTarget: null});
-  stepWorldJob(duel, 0);
-  assert(thrower.health > 0, 'flame aimed away cannot drop the Ash Man');
+  stepWorldJob(duel, .25);
+  assert.equal(thrower.health, 40, 'flame aimed away causes no damage');
   Object.assign(thrower, {x: 20, y: 0, z: 16, approachTarget: null});
-  stepWorldJob(duel, 0);
-  assert.equal(thrower.health, 0, 'the existing Hand Flamer cone drops an opponent at six metres');
+  stepWorldJob(duel, .5);
+  assert.equal(thrower.health, 20, 'half a second of flame reaches the thrower at six metres');
+  state.fighter.yaw=Math.atan2(thrower.x-state.fighter.x,thrower.z-state.fighter.z);
+  stepWorldJob(duel, .5);
+  assert.equal(thrower.health, 0, 'the thrower falls after a full second in the cone');
   assert.equal(thrower.knockedDown, true);
   assert.equal(thrower.flameAsh?.kind, 'fight-ash', 'The town spawns the same ash burst as Night 2.');
   assert.equal(ashTells.filter(tell => tell.cue === 'night.ash-man.poof').length, 1);
