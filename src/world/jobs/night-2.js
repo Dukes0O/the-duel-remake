@@ -5,7 +5,7 @@ import {WIM_CLEAN} from '../open/content/talk-forge.js';
 import {applyChoice, bankHearth, createLedger, ledgerPageData, namedThrow, plainStockChange} from '../../story/ledger.js';
 import {replayTelling} from '../../story/ledger-replay.js';
 import {LEDGER_MARK_LINES} from '../../story/ledger-ui.js';
-import {NIGHT_2_EFFECTS, NIGHT_2_GATE_ENCOUNTER, NIGHT_2_RIDER_LINES, NIGHT_2_SCENES, NIGHT_2_WASH_CHOICE, night2Count, night2OpeningCount, night2TheftCount} from '../../story/scenes/night-2.js';
+import {NIGHT_2_EFFECTS, NIGHT_2_GATE_ENCOUNTER, NIGHT_2_RIDER_LINES, NIGHT_2_SCENES, NIGHT_2_WASH_CHOICE, night2Count, night2OpeningCount, night2TheftCount, night2CarriedScene} from '../../story/scenes/night-2.js';
 import {sweepObstacle} from '../../collision.js';
 import {createJobSolidGrid} from '../scablands-solids.js';
 import {scablandsActorHeightAt, scablandsSurfaceHeightAt} from '../scablands-ground.js';
@@ -144,7 +144,7 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
       talk('caught', 'caught'), talk('take-dace-to-rell', 'rell-at-gate'), talk('send-away', 'rell-at-gate'),
       talk('escaped', 'camp-escape'), talk('watch', 'gate'),
       walk('walk-watch-post', sites.watchPost, 'Walk to the watch post by the pump.'), talk('whistle', 'scout'),
-      {id: 'scout', kind: 'night-2-action', action: 'scout', what: 'Use fire to drive the Ash scout back out through the gate.', lentWeapon: 'cinders-hand-flamer'},
+      {id: 'scout', kind: 'night-2-action', action: 'scout', what: 'Stop the Ash scout before he gets over the wall.', lentWeapon: 'cinders-hand-flamer'},
       talk('scout-stopped', 'scout'), talk('scout-downed', 'scout'), talk('scout-escaped', 'scout'),
       talk('inside', 'gate'), talk('lamp', 'gate'),
       {id: 'light-pump', kind: 'onfoot', brand: true, hearth: sites.hearthFront,
@@ -156,6 +156,8 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
         radius: sites.camp.radius, origin: sites.car, stopAtDestination: true, what: 'Get in the car and take the ember to the Walkers at the Wash.',
         waitingActors: riders, pickup: {atCar: true, place: sites.car, radius: 4, lines: []}, braziers: [{id: 'tin-town-brazier', radius: 5, position: night2Point(sites.car.x + 5, sites.car.z)}]},
       talk('delivery', 'camp'), talk('close', 'hearth'),
+      {id: 'carried-in', kind: 'night-2-carried', hearth: sites.hearthFront, hearthFront: sites.hearthApproach},
+      talk('carried-dawn', 'hearth'),
     ]};
 }
 
@@ -183,7 +185,7 @@ export function createNight2(definition, grid) {
     lamps: {}, scrap: 0, props: {}, routes: [], washCarUnavailable: false};
   chapter.openingEmbers = chapter.ledger.stocks.embers;
   if (chapter.ledger.history.length)
-    record(chapter, START_AFTER_ROAM, [{type: 'read', fact: 'stock', key: 'embers'}]);
+    recordNight2(chapter, START_AFTER_ROAM, [{type: 'read', fact: 'stock', key: 'embers'}]);
   return chapter;
 }
 
@@ -223,7 +225,7 @@ export function night2Remembered(ledger, night = 2) {
 }
 
 const presentPeople = (people, words) => people.map(person => ({type: 'met', person, text: words}));
-function record(chapter, id, effects) {
+export function recordNight2(chapter, id, effects) {
   const choice = {id, effects};
   const next = applyChoice(chapter.ledger, choice);
   chapter.ledger = next.ledger;
@@ -239,6 +241,8 @@ export function night2Odds(chapter) {
 
 function sceneFor(step, chapter) {
   let scene = step.id === 'close' ? night2Count(chapter.ledger.stocks.embers)
+    : step.id === 'carried-dawn' ? night2CarriedScene(chapter.carriedOutcome)
+    : step.id === 'scout-downed' && chapter.scoutBurned ? NIGHT_2_SCENES['scout-burned']
     : step.id === 'tower-outcome' ? NIGHT_2_SCENES[chapter.watchOutcome] : step.scene;
   if (['theft', 'caught', 'escaped'].includes(step.id)) scene = night2TheftCount(scene, chapter.stolenEmbers);
   const options = scene.choices?.map(choice => ({...choice,
@@ -371,7 +375,7 @@ function dressing(chapter, step, car) {
     position: night2Point(fire.x - 3.3, fire.z + 10.2),
     target: {x: (fire.x + speaker.x) / 2, y: fire.y + 1, z: (fire.z + speaker.z) / 2}, fov: 55,
   });
-  if (['hearth', 'at-hearth', 'close'].includes(step.id)) {
+  if (['hearth', 'at-hearth', 'close', 'carried-dawn'].includes(step.id)) {
     chapter.camera = hearthShot(sites.auntie.position);
     chapter.camera.position.y += 2.35;
   } else if (step.id === 'gate') chapter.camera = sites.gateView;
@@ -398,9 +402,14 @@ export function enterNight2Step(worldJob, car, {belt = false} = {}) {
   chapter.routes = [];
   chapter.daceTrack = null;
   if (!step) return {};
-  if (step.id === 'close' && !chapter.bank) {
-    if (chapter.answer !== 'watch') record(chapter, 'unseen-scout', NIGHT_2_EFFECTS['unseen-scout']);
+  if (['close', 'carried-dawn'].includes(step.id) && !chapter.bank) {
+    if (chapter.answer !== 'watch') recordNight2(chapter, 'unseen-scout', NIGHT_2_EFFECTS['unseen-scout']);
     close(chapter);
+    if (step.id === 'carried-dawn') {
+      chapter.night = false;
+      chapter.evening = .27;
+      chapter.dawn = true;
+    }
   }
   if (!belt) chapter.holstered = step.id !== 'scout';
   if (step.kind === 'talk') step.scene = sceneFor(step, chapter);
@@ -429,7 +438,7 @@ export function enterNight2Step(worldJob, car, {belt = false} = {}) {
     if (siege) siege.start = {...siegeAt(chapter.siegeAngle), heading: siegeHeading(chapter.siegeAngle)};
   }
   if (step.id === 'chase') beginChase(worldJob);
-  if (step.id === 'gate') record(chapter, 'meet-walkers',
+  if (step.id === 'gate') recordNight2(chapter, 'meet-walkers',
     presentPeople(['rell', 'dace', 'wim'], NIGHT_2_GATE_ENCOUNTER));
   if (['theft', 'whistle', 'lamp', 'tower'].includes(step.id)) chapter.night = true;
   if (step.id === 'salt' || step.id === 'escaped') {
@@ -439,11 +448,22 @@ export function enterNight2Step(worldJob, car, {belt = false} = {}) {
   return {scout: step.id === 'scout', riders: ['tower', 'tower-outcome', 'pot', 'delivery', 'wash-get-car', 'wash-drive'].includes(step.id) ? riders : []};
 }
 
+export function recordNight2Wash(chapter, outcome, wrecked) {
+  // Rell's word has already dropped if the crews reached the camp.
+  if (outcome === 'won') recordNight2(chapter, 'wash-fight-won', chapter.campTaken
+    ? NIGHT_2_EFFECTS['wash-fight-won'].filter(effect => effect.type !== 'word') : NIGHT_2_EFFECTS['wash-fight-won']);
+  if (wrecked || outcome === 'lost') {
+    chapter.washCarUnavailable = true;
+    recordNight2(chapter, 'wash-car-towed', NIGHT_2_EFFECTS['wash-car-towed']);
+  }
+}
+
 function stageAfter(chapter, step, result, cue, wrecked) {
+  if (result.events.some(event => event.type === 'footKnockout')) return 'carried-in';
   const selected = result.events.find(event => event.type === 'talkChoice');
   if (selected) {
-    record(chapter, 'questions-' + step.id, selected.questionEffects);
-    record(chapter, selected.id, selected.effects);
+    recordNight2(chapter, 'questions-' + step.id, selected.questionEffects);
+    recordNight2(chapter, selected.id, selected.effects);
   }
   const action = result.events.find(event => event.type === 'night2Outcome')?.outcome;
   switch (step.id) {
@@ -456,16 +476,16 @@ function stageAfter(chapter, step, result, cue, wrecked) {
       cue(stolen ? 'luck.unkind' : 'luck.kind');
       const id = stolen ? 'theft' : 'salt';
       if (!stolen) chapter.scrap = 10;
-      record(chapter, id, stolen ? [{type: 'stock', stock: 'embers', by: -chapter.stolenEmbers}] : NIGHT_2_EFFECTS[id]);
+      recordNight2(chapter, id, stolen ? [{type: 'stock', stock: 'embers', by: -chapter.stolenEmbers}] : NIGHT_2_EFFECTS[id]);
       return id;
     }
     case 'chase':
-      if (action === 'escaped') record(chapter, action, NIGHT_2_EFFECTS[action]);
+      if (action === 'escaped') recordNight2(chapter, action, NIGHT_2_EFFECTS[action]);
       else if (action === 'caught') cue('night.whistle');
       return action;
     case 'caught': return selected.id === 'keep-secret' ? 'close' : selected.id;
     case 'scout':
-      if (action === 'scout-escaped') record(chapter, action, NIGHT_2_EFFECTS[action]);
+      if (action === 'scout-escaped') recordNight2(chapter, action, NIGHT_2_EFFECTS[action]);
       return action;
     case 'light-pump':
       chapter.lamps.pump = true;
@@ -477,34 +497,29 @@ function stageAfter(chapter, step, result, cue, wrecked) {
       const refuses = namedThrow(chapter.ledger, 'night-2/clinker-offer', night2Odds(chapter).refuseClinker);
       const id = refuses ? 'walkers-refuse-clinker' : 'walkers-go-with-clinker';
       cue(refuses ? 'luck.kind' : 'luck.unkind');
-      record(chapter, id, NIGHT_2_EFFECTS[id]);
+      recordNight2(chapter, id, NIGHT_2_EFFECTS[id]);
       chapter.watchOutcome = id;
       return 'tower-outcome';
     }
     case 'wash-fight': {
       const outcome = result.storyMarks?.riderFight?.outcome;
       const won = outcome === 'won';
-      // A camp taken by the crews is not a night Rell thanks you for: the riders still count as driven off, but the
-      // Walkers' word has already dropped for the camp, so the win does not set it again.
-      if (won) record(chapter, 'wash-fight-won', chapter.campTaken
-        ? NIGHT_2_EFFECTS['wash-fight-won'].filter(effect => effect.type !== 'word') : NIGHT_2_EFFECTS['wash-fight-won']);
-      if (wrecked || outcome === 'lost') {
-        chapter.washCarUnavailable = true;
-        record(chapter, 'wash-car-towed', NIGHT_2_EFFECTS['wash-car-towed']);
-      }
+      recordNight2Wash(chapter, outcome, wrecked);
       if (won && !chapter.campTaken) return 'wash-fight-won';
       return chapter.washCarUnavailable ? 'wash-walk-to-cut' : 'wash-drive-home';
     }
     case 'wash-fight-won': return chapter.washCarUnavailable ? 'wash-walk-to-cut' : 'wash-drive-home';
     case 'pot':
-      record(chapter, 'delivered-ember', NIGHT_2_EFFECTS['carry-ember']);
+      recordNight2(chapter, 'delivered-ember', NIGHT_2_EFFECTS['carry-ember']);
       return 'delivery';
+    case 'carried-dawn':
     case 'close': return null;
     default: return NEXT[step.id];
   }
 }
 
 const NEXT = {
+  'carried-in': 'carried-dawn',
   hearth: 'walk-to-gate', 'walk-to-gate': 'gate', salt: 'close', theft: 'reach-store', 'reach-store': 'chase',
   escaped: 'close', 'take-dace-to-rell': 'close', 'send-away': 'close', watch: 'walk-watch-post', 'walk-watch-post': 'whistle',
   whistle: 'scout', 'scout-stopped': 'close', 'scout-downed': 'close', 'scout-escaped': 'close', inside: 'lamp',
@@ -538,7 +553,7 @@ export function watchNight2Camp(worldJob, cue) {
   const chapter = worldJob.night2;
   if (!chapter || chapter.campTaken || !worldJob.crewGoalTaken) return false;
   chapter.campTaken = true;
-  record(chapter, 'wash-camp-taken', NIGHT_2_EFFECTS['wash-camp-taken']);
+  recordNight2(chapter, 'wash-camp-taken', NIGHT_2_EFFECTS['wash-camp-taken']);
   cue('night.camp.taken');
   for (const person of worldJob.storyPeople ?? []) {
     if (['auntie-solder', 'clinker'].includes(person.id)) continue;
@@ -561,7 +576,7 @@ export function routeNight2(worldJob, previous, result, cue, wrecked = false) {
   result.stepState = {};
   result.events = result.events.filter(event => event.type !== 'done');
   if (result.done) {
-    chapter.completed = step.id === 'close';
+    chapter.completed = ['close', 'carried-dawn'].includes(step.id);
     // The night ends in the world at dawn (STORY-NIGHT-2-FLOW): the light comes up over the hearth while the one line
     // of what people remember shows at the top of the screen.
     if (chapter.completed) {
@@ -668,7 +683,12 @@ export function night2Action(worldJob, point, onFoot, car) {
   return {};
 }
 
-export const NIGHT_2_SCOUT = {id: 'night-2-scout', from: night2Point(sites.pump.position.x + 1.5, sites.pump.position.z)};
+export const NIGHT_2_SCOUT = {id: 'night-2-scout', kind: 'night-2-scout', from: night2Point(sites.pump.position.x + 1.5, sites.pump.position.z)};
+
+// Dace is still the person to catch. An Ash Man near the west opening can
+// intercept the player without changing Dace's route or the terms of the catch.
+export const NIGHT_2_PURSUER = {id: 'night-2-pursuer', kind: 'night-2-pursuer',
+  from: night2Point(sites.westGap.position.x - 5, sites.westGap.position.z + 8), noticeMetres: 12};
 
 export function night2ScoutDestination(worldJob, turned) {
   const chapter = worldJob.night2;
