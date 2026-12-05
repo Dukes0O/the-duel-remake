@@ -238,8 +238,8 @@
         "glove": [96, 80, 67]
       },
       "sameLightOffset": {
-        "wrap": [49, 36, 24],
-        "glove": [21, 17, 14]
+        "wrap": [81, 55, 23],
+        "glove": [-12, -15, -14]
       },
       "forearmElbow": [0.35, -0.43, -0.27],
       "wristStrip": [
@@ -254,7 +254,8 @@
         [148, 169, 292],
         [161, 180, 342]
       ],
-      "leftWristRGB": [82, 71, 62]
+      "leftWristRGB": [82, 71, 62],
+      "leftBandRGB": [74, 60, 52]
     },
     "odessa": {
       "sheet": 1,

@@ -62,7 +62,7 @@ BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .29, 'nell': .56, 'odessa': .78
 # edges of Jax's right guard. The left guard is worn leather.
 JAX_RIMS = [(.37,.003), (.575,.0025), (.795,.003)]
 FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.34,
-                 'jax': 1.34, 'nell': 1.08, 'odessa': .98}
+                 'jax': 1.34, 'nell': 1.27, 'odessa': .98}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else
              'T_Superhero_Female_Dark_BaseColor.png' if args.person=='nell' else 'T_Superhero_Female_Light_BaseColor.png')
@@ -197,6 +197,8 @@ for suffix in ('l','r'):
         cuts.extend([-.12, .68])
     elif args.person == 'dune':
         cuts.extend([.59, .81])
+    if args.person == 'nell' and suffix == 'l':
+        cuts.extend([-.40,-.32])
     if args.person == 'jax' and suffix == 'r':
         for station, height in JAX_RIMS:
             cuts.extend((station-.022, station, station+.022))
@@ -436,6 +438,8 @@ for suffix, letter in sorted(letters.items()):
                 elif args.person == 'nell' and station < bracer_start:
                     # Her photographed arm is bare from the shoulder to the bracer.
                     kind = 2
+                    if letter == 'L' and -.40 <= station < -.32:
+                        kind = 4
                 elif sleeve_end <= station < bracer_start:
                     kind = 3
             kinds.append(kind)
@@ -453,6 +457,9 @@ for suffix, letter in sorted(letters.items()):
         polygon.use_smooth = True
     if args.person == 'nell':
         lift[sleeve[keep]] = 0
+        if letter == 'L':
+            station = down_forearm[keep]
+            lift += .0016*((station>=-.40)&(station<=-.32)&(on_hand[keep]<.1))
     if args.person == 'jax' and letter == 'R':
         station = down_forearm[keep]
         for centre, height in JAX_RIMS:
@@ -510,7 +517,7 @@ for suffix, letter in sorted(letters.items()):
         palm_side *= -1
     for polygon, own_uv, kind, tile in zip(mesh.polygons, uvs, kinds, tiles):
         polygon.material_index = 1 if kind == 2 else 0
-        if kind == 2:      # cloth: wrapped round the arm, repeating twice round and every 17 cm along
+        if kind in (2,4):      # cloth: wrapped round the arm, repeating twice round and every 17 cm along
             local = [rest[mesh.loops[loop].vertex_index] - elbow_was for loop in polygon.loop_indices]
             round_arm = np.array([.5 + .48 * math.sin(math.atan2(p @ third, p @ side_axis)) for p in local])
             for loop, u, p in zip(polygon.loop_indices, round_arm, local):
@@ -666,6 +673,9 @@ if colour_registration:
             wrap_colour = wrap_colour * np.array(colour_registration['leftWristRGB']) / np.maximum(1,colour_registration['unlitRGB']['wrap'])
         picture[y:y+h, x:x+w] = wrap_colour * wrap[:,:,None]
 
+if args.person == 'nell':
+    band = np.array(colour_registration['leftBandRGB'])/255
+    picture[641:672,990:1024] = band*(1+thread[:31,:34,None]*.55)
 if 'tattoo' in PLACES:
     x, y, w, h = PLACES['tattoo']
     swatch = photographed_strip([[35,57,231], [28,51,269]], h, w)
@@ -732,6 +742,9 @@ for obj in arms:
             elif kind == 1:    # v = 0 at the wrist, which is the patch's top row
                 x, y, w, h = PLACES['glove']
                 layer.data[loop].uv = ((x + u * w) / WIDE, 1 - (y + v * h) / HIGH)
+            elif kind == 4:
+                # Her short leather biceps band takes its own sampled colour.
+                layer.data[loop].uv = ((992+26*u)/WIDE, 1-(643+24*v)/HIGH)
             else:
                 layer.data[loop].uv = (u, v * 384 / HIGH)
         polygon.material_index = 0
