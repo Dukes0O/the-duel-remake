@@ -283,7 +283,7 @@
       "sameLightOffset": {
         "wrap": [55, 44, 31],
         "glove": [9, 2, -2],
-        "sleeve": [22, 7, -3]
+        "sleeve": [38, 13, -7]
       },
       "forearmElbow": [0.35, -0.43, -0.27],
       "sleeveStrip": [

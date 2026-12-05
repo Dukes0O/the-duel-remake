@@ -199,6 +199,9 @@ for suffix in ('l','r'):
         cuts.extend([-.12, .68])
     elif args.person == 'dune':
         cuts.extend([.59, .81])
+    if args.person == 'odessa':
+        # Her shirt has a wide turn-up with two worn, rounded creases.
+        cuts.extend(sleeve_end-offset for offset in (.14,.105,.075,.045,.018))
     if args.person == 'nell':
         for strap in NELL_STRAPS[suffix]:
             cuts.extend((strap-.022,strap,strap+.022))
@@ -460,6 +463,10 @@ for suffix, letter in sorted(letters.items()):
                     np.where(glove, person['glove_thick'], 0))[keep]
     for polygon in mesh.polygons:
         polygon.use_smooth = True
+    if args.person == 'odessa':
+        margin = sleeve_end-down_forearm[keep]
+        for centre in (.105,.045):
+            lift += .003*np.maximum(0,1-abs(margin-centre)/.03)*sleeve[keep]
     if args.person == 'nell':
         lift[sleeve[keep]] = 0
         station = down_forearm[keep]
