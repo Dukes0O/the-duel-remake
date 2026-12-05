@@ -299,8 +299,8 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
   const move = footMovement(fighter.yaw, input);
   const pace = footPace(input, move.length);
   const job = car.arena?.worldJob;
-  if ((job?.night1 || job?.night2) && walking && fighter === car.fighter)
-    stepNight1WalkPeople(job.solidGrid, fighter, move, T.radius, dt, job.night2 && job.storyPeople);
+  if (walking && fighter === car.fighter && (job.night1 || job.night2 || job.solidGrid.inWalkingTown?.(fighter)))
+    stepNight1WalkPeople(job.solidGrid, fighter, move, T.radius, dt, !job.night1 && job.storyPeople);
   if (move.length) {
     const longLeap = airborne && input.homeLeapStrength > 0 ? Math.min(fighter.homeLeap || 0, input.homeLeapStrength) : 0;
     let speed = pace * (input.walkScale ?? 1);

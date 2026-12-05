@@ -44,13 +44,13 @@ function nearestSideStep(grid, player, direction, person, radius, cross) {
 export function stepNight1WalkPeople(grid, player, direction, radius, dt, cast) {
   for (const home of grid.walkPeople) {
     if (ENEMIES.has(home.id)) continue;
-    const person = cast && cast.find(actor => actor.id === home.id);
-    if (person && person.action !== 'stand') continue;
     const pose = grid.walkPose(home.id);
+    if (!pose && (gap(home, player) > YIELD_REACH || Math.abs(home.y - player.y) > 1)) continue;
+    const person = cast && cast.find(actor => actor.id === home.id);
+    if (person && !['stand', 'weld', 'scrub'].includes(person.action)) continue;
     const at = pose?.position ?? home;
     let goal = pose?.goal;
     if (!pose) {
-      if (gap(home, player) > YIELD_REACH || Math.abs(home.y - player.y) > 1) continue;
       const dx = home.x - player.x, dz = home.z - player.z;
       const ahead = dx * direction.x + dz * direction.z;
       const across = dz * direction.x - dx * direction.z;

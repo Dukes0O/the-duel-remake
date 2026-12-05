@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MARKET_PLACES} from './content/market-day-places.js';
-import {marketStalls} from './market-day-rule.js';
+import {marketPitchPosition} from './content/market-day-places.js';
+import {marketRules} from '#scablands-story';
 import {isHeld} from './holds.js';
 import {openThreadSigns} from './parts/threads.js';
 import {placeForThread} from '../../story/scenes/burned-camp.js';
@@ -27,7 +27,7 @@ import {createDaceLook} from './looks/dace-goes-looking-look.js';
 import {DACE_ID, DACE_LANDMARKS} from './content/dace-goes-looking-places.js';
 import {createFlagSiteView} from './looks/somebody-elses-flag-look.js';
 
-function paintedSign({label}) {
+function paintedSignMap(label) {
   const canvas = globalThis.document?.createElement?.('canvas');
   const ink = canvas?.getContext('2d');
   if (!ink) return null;
@@ -54,6 +54,11 @@ function paintedSign({label}) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  return map;
+}
+
+export function paintedSign({label}) {
+  const map = paintedSignMap(label);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.25, .92),
     new THREE.MeshStandardMaterial({map, emissive: 0x584633, emissiveMap: map, roughness: .9}));
   mesh.name = label + ' painted shed sign';
@@ -76,7 +81,7 @@ function falseTrailAsh() {
   return group;
 }
 
-function lookoutHeap(post) {
+export function lookoutHeap(post) {
   const group = new THREE.Group();
   group.name = 'Scouting lookout wreck heap';
   const rust = new THREE.MeshStandardMaterial({color: 0x514034, roughness: 1, metalness: .25});
@@ -128,7 +133,7 @@ function lookoutHeap(post) {
 }
 
 
-function wreckageGate(drawnShift) {
+export function wreckageGate(drawnShift) {
   const root = new THREE.Group();
   root.name = "Sump's Gate wreckage";
   for (const at of TOLL_WRECKS) {
@@ -166,6 +171,8 @@ function wreckageGate(drawnShift) {
   const light = new THREE.PointLight(0xff8732, 25, 11);
   light.position.set(-5.5, 1.15, 8);
   const smoke = createSmokeColumn({height: 12, foot: .7, top: 3, strength: .65});
+  smoke.name = 'Burning toll tyre smoke';
+  smoke.userData.walkThrough = 'smoke';
   smoke.position.copy(light.position);
   const tyre = new THREE.Mesh(new THREE.TorusGeometry(.58, .21, 6, 14), metal);
   tyre.rotation.x = Math.PI / 2;
@@ -275,13 +282,14 @@ function radioBearings(group, positionAt) {
   };
 }
 
-function marketStall(pitch, index, stake) {
+export function marketStall(pitch, index, stake) {
   const group = new THREE.Group();
   group.name = (stake ? 'Market stake ' : 'Market stall ') + pitch;
   const wood = new THREE.MeshStandardMaterial({color: 0x785b42, roughness: .94});
   const cloth = new THREE.MeshStandardMaterial({color: [0x9c4840, 0xaa8a57, 0x5c7d84, 0x6d7e52][index % 4], roughness: 1});
   const box = (material, x, y, z, width, height, depth) => {
     const piece = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+    if (material === cloth) { piece.name = 'Market cloth'; piece.userData.walkThrough = 'cloth'; }
     piece.position.set(x, y, z);
     group.add(piece);
   };
@@ -371,7 +379,8 @@ export function createSignView() {
     group,
     update(worldJob, here, seconds, drawnShift) {
       for (const {sign, landmark} of sheds) {
-        sign.visible = !!worldJob?.serviceSheds && distanceBetween(here, landmark) < 550;
+        sign.visible = !!worldJob?.serviceSheds && worldJob.open?.parts.buildings?.inside !== landmark.id &&
+          distanceBetween(here, landmark) < 550;
         if (sign.visible) {
           positionAt(sign, landmark, drawnShift);
           sign.position.y += landmark.height;
@@ -379,23 +388,17 @@ export function createSignView() {
       }
       const open = worldJob?.open;
       radio.update(open, here, drawnShift);
-      const market = open?.world.open.threads['market-day'];
-      const marketActive = market && open.parts.missions?.active?.thread === 'market-day';
-      const placing = market?.beat === 'stakes' && !market.end && !!open.parts.threads?.market;
-      const marketRows = marketActive ? [{people: 'dot', pitch: 'gate'}, ...marketStalls(open.world, market)] :
-        placing ? ['beside-the-gate', 'the-pump', 'the-sunny-wall', 'the-forge-wall', 'bess-shed']
-          .map(pitch => ({people: pitch, pitch})) : [];
+      const {placing, rows: marketRows} = marketRules?.marketDisplay(open) ?? {rows: []};
       const keys = new Set(marketRows.map(({people, pitch}) => (placing ? 'stake/' : 'stall/') + people + '/' + pitch));
       for (const [key, stall] of stalls) if (!keys.has(key)) { disposeMeshes(stall); stalls.delete(key); }
       marketRows.forEach(({people, pitch}, index) => {
         const key = (placing ? 'stake/' : 'stall/') + people + '/' + pitch;
         let stall = stalls.get(key);
         if (!stall) { stall = marketStall(pitch, index, placing); stalls.set(key, stall); group.add(stall); }
-        const point = MARKET_PLACES[pitch];
+        const point = marketPitchPosition(pitch);
         stall.visible = distanceBetween(here, point) < 180;
         if (stall.visible) {
           positionAt(stall, point, drawnShift);
-          if (!placing) stall.position.z -= 1.7;
         }
       });
 
@@ -555,7 +558,7 @@ export function createSignView() {
       if (tollBuggy) disposeMeshes(tollBuggy);
       if (tollLamp) disposeMeshes(tollLamp);
       if (tollLook) {
-        tollLook.sign?.material.map.dispose();
+        tollLook.sign?.material.map?.dispose();
         disposeMeshes(tollLook.root);
       }
       for (const [id, mesh] of smoke) disposeSmoke(id, mesh);
@@ -571,7 +574,7 @@ export function createSignView() {
       disposeMeshes(campHeap);
       for (const {sign} of sheds) {
         sign.geometry.dispose();
-        sign.material.map.dispose();
+        sign.material.map?.dispose();
         sign.material.dispose();
       }
       ash.userData.dispose();

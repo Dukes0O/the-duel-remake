@@ -12,7 +12,7 @@ export const SERVICE_LANDMARKS = Object.freeze(BUILDINGS.flatMap(row => row.serv
   const sign = serviceSigns[service.id];
   if (!sign) return [];
   const at = pointInBuilding(row, [0, row.size[1] / 2 + .16]);
-  return [Object.freeze({id: row.id, person: service.by, ...at, ...sign, height: row.size[2] - .14})];
+  return [Object.freeze({id: row.id, person: service.by, ...at, ...sign, height: Math.max(2.6, row.size[2] - .14)})];
 })));
 
 export function roomAt(point, rows = BUILDINGS) {

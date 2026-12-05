@@ -1,4 +1,4 @@
-import {NIGHT_2_WALK, NIGHT_2_WALK_ATTACHMENTS} from '../night-2-walk-outlines.js';
+import {installWalkingTown, night2Walking} from '#scablands-story';
 import {canUseFrom} from './steps/reach.js';
 import {WIM_CLEAN} from '../open/content/talk-forge.js';
 import {applyChoice, bankHearth, createLedger, ledgerPageData, namedThrow, plainStockChange} from '../../story/ledger.js';
@@ -160,10 +160,11 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
 
 function night2Ways(grid, pumpCast) {
   const paths = createJobSolidGrid(grid);
+  installWalkingTown(paths, {night2: true});
   paths.setTownGate(sites.gate, 1);
   paths.setBrandLamps([...sites.lamps, ...sites.chaseLamps]);
   if (pumpCast) {
-    paths.setWalkingCamp(NIGHT_2_WALK, state => state === 'pump-shelters');
+    paths.setWalkingCamp(night2Walking().camp, state => state === 'pump-shelters');
     paths.setWalkingProps(night2WalkingProps(pumpCast, {}, paths));
     paths.setStoryPeople(pumpCast);
   }
@@ -320,7 +321,7 @@ function night2WalkingProps(cast = [], props, grid) {
   for (const person of cast) {
     const key = person.cart ? person.id : props.ladle && person.id === 'dace' ? 'ladle' : null;
     if (!key) continue;
-    const spans = NIGHT_2_WALK_ATTACHMENTS[key];
+    const spans = night2Walking().attachments[key];
     const radius = Math.max(...spans.map(([, z, , west, east]) =>
       Math.hypot(Math.max(Math.abs(west), Math.abs(east)), Math.max(Math.abs(z), Math.abs(z + 1))) / 4));
     items.push({person, key, spans, radius});
@@ -414,7 +415,7 @@ export function enterNight2Step(worldJob, car, {belt = false} = {}) {
     if (set === 'pump') chapter.pumpWays = chapter.makePumpWays(worldJob.storyPeople);
   }
   dressing(chapter, step, car);
-  worldJob.solidGrid.setWalkingCamp?.(NIGHT_2_WALK, state => {
+  worldJob.solidGrid.setWalkingCamp?.(night2Walking().camp, state => {
     if (state === 'pump-shelters') return chapter.props.shelter && ['pump', 'sleep'].includes(chapter.set);
     if (state === 'wash-shelters') return chapter.props.shelter && NIGHT_2_CAMP_SETS.includes(chapter.set);
     return chapter.props[state];

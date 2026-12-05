@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import {BoxGeometry, Group, Mesh, MeshBasicMaterial} from 'three';
-import {night1Outline, night2Outline, walkingOutline} from './world-outlines.mjs';
+import {BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three';
+import {night1Outline, night2Outline, tinTownOutline, walkingOutline} from './world-outlines.mjs';
+import {TIN_TOWN_WALK} from '../src/world/tin-town-walk-outlines.js';
+import {checkWalkOpening} from './town-walk-checks.mjs';
+import {createNight2Look} from '../src/world/night-2-look.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {NIGHT_1_WALK} from '../src/world/night-1-walk-outlines.js';
 import {NIGHT_2_WALK, NIGHT_2_WALK_ATTACHMENTS} from '../src/world/night-2-walk-outlines.js';
 import {night2Job, enterNight2Step, watchNight2Camp} from '../src/world/jobs/night-2.js';
@@ -17,6 +21,13 @@ import {thingPoint} from '../src/town/town-world-things.js';
 import {yardPlan} from '../src/world/scablands-yard-look.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 
+const townCut = await tinTownOutline();
+assert.deepEqual(townCut.boxes, TIN_TOWN_WALK, 'fresh cuts of Tin Town, both rooms, the Mall and the road match the shipping collision');
+const townStates = new Set(townCut.boxes.map(([state]) => state));
+for (const state of ['town', 'mall', 'service-shells', 'forge-shed', 'bess-shed', 'dry-pump',
+  'dry-pump/valve', 'dry-pump/lamp-0', 'dry-pump/lamp-1', 'mission-board', 'toll', 'toll/closed', 'toll/open',
+  'toll/buggy', 'stall/gate', 'stake/the-pump']) assert.ok(townStates.has(state), state);
+for (const [name, reason] of townCut.exceptions) console.log(name + ' — ' + reason);
 const {rows, exceptions} = await night1Outline();
 assert.deepEqual(rows, NIGHT_1_WALK, 'the walking list matches a fresh cut of the real Night 1 scene and both models');
 assert.deepEqual(exceptions, [
@@ -245,6 +256,26 @@ stageCamp('salt');
 assert(hasWalkingState(saltSite, 'salt'));
 stageCamp('gate');
 assert(!hasWalkingState(saltSite, 'salt'));
+// Read the drawn inner edges of the shelter's pipe feet throughout ankle-to-head
+// height. Their radius tapers and the Wash ground slopes under the lean-to.
+const shelterLook = createNight2Look();
+function shelterOpening(centre, x, z, tx, tz) {
+  const origin = shifted(centre,x,z);
+  const ground = scablandsSurfaceHeightAt(origin.x,origin.z);
+  const meshes = [];
+  shelterLook.group.traverseVisible(mesh => {
+    if (mesh.isMesh && !mesh.userData.walkThrough) { mesh.material.side = DoubleSide; meshes.push(mesh); }
+  });
+  return [-1,1].map(sign => {
+    let distance = Infinity;
+    const direction = new Vector3(sign*tx,0,sign*tz);
+    for (let cm=20;cm<=200;cm+=2) {
+      const ray = new Raycaster(new Vector3(origin.x,ground+cm/100,origin.z),direction);
+      distance = Math.min(distance,ray.intersectObjects(meshes,false)[0]?.distance ?? Infinity);
+    }
+    return shifted(origin,direction.x*distance,direction.z*distance);
+  });
+}
 for (const {id, cart} of camp.storyPeople.filter(person => person.cart)) {
   assert(camp.solidGrid.walking.near(cart.x, cart.z, cart.x, cart.z, .5)
     .some(solid => solid.ownerId === id && solid.walkState === 'cart'));
@@ -253,8 +284,17 @@ for (const [stage, centre, dx, dz] of [
   ['escaped', town.campShelter.position, 0, 0], ['at-hearth', town.pump.position, -6, 8],
 ]) {
   stageCamp(stage);
+  shelterLook.update(camp,0,()=>0,[]);
+  shelterLook.group.updateMatrixWorld(true);
   for (const offset of [-5, 5]) {
     const roof = shifted(centre, dx, dz + offset);
+    // The second Wash brazier splits its east side into two usable gaps while lit.
+    const east = stage === 'escaped' && offset === 5
+      ? [['east by the windbreak',4,-1,0,1],['east by the front post',4,2,0,1]] : [['east',4,0,0,1]];
+    for (const [side, x, z, tx, tz] of [['front',0,3,1,0],['west',-4,0,0,1],...east]) {
+      const jambs = shelterOpening(roof,x,z,tx,tz);
+      checkWalkOpening(second,stage+' shelter '+offset+' '+side,...jambs,1);
+    }
     for (const sprint of [false, true]) {
       const under = walker(shifted(roof, -1, 4.25));
       walk(under, Math.PI, sprint, 3.5);
@@ -273,6 +313,7 @@ for (const [stage, centre, dx, dz] of [
     assert(!fighterCanReachCar(second), 'F cannot board through the post');
   }
 }
+shelterLook.dispose();
 console.log('Night 2 drawings, both shelters at the Wash and pump, and use lines passed.');
 
 // Trace the authored paths with the foot mover against the fixed scene.
