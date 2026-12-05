@@ -3032,6 +3032,13 @@ export function stepWorldJob(duel, dt) {
         continue;
       } else if (worldJob.wallTown && request.type === 'solids' && request.id === 'ratchet/gate-chain') {
         applyRequests(duel, worldJob, [request]);
+      } else if (checkpointsEnabled && !state.onFoot && request.type === 'threadCarSpeedCap') {
+        const speed = Math.abs(state.speedMph);
+        if (speed > request.mph) {
+          const grip = duel._roadGrip(state.s, state.lateral).grip;
+          const braking = DRIVE.brakeAccel * duel.car.braking * grip;
+          state.speedMph = Math.sign(state.speedMph) * Math.max(request.mph, speed - braking * dt);
+        }
       } else if (request.type === 'threadCarPosition' &&
           (checkpointsEnabled && !state.onFoot || worldJob.wallTown && request.townKept)) {
         placeThreadCar(duel, request.place, request.armour);

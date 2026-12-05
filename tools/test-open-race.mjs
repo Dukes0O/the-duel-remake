@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {Duel} from '../src/game.js';
+import {DRIVE} from '../src/config.js';
+import {sampleWorld} from '../src/world/open/samples.js';
+import {cleanupWorldJobLoan, stepWorldJob} from '../src/arena/modes/world-job.js';
 import {MISSION_KINDS} from '../src/world/open/content/mission-kinds.js';
 import {LAND} from '../src/world/scablands-names.js';
 
@@ -75,4 +79,52 @@ test('push the rival outside the paint and cross first', () => {
   assert.ok(r.state.foul);
   r.tick(.1, mark, 60);
   assert.equal(r.tick(.1, finish, 60).outcome, 'won-by-a-foul');
+});
+
+test('close loss uses the gap when the rival crosses, including the exact bound', () => {
+  const race = MISSION_KINDS.race;
+  function finishWith(gap, closeLengths) {
+    const row = {...mission, rule: {...mission.rule, start: {x:0,z:0}, marks: [], finish: {x:0,z:100}, closeLengths}};
+    const route = race.prepare(row, key => key);
+    // At 20 m/s the rival covers the last ten metres halfway through this tick.
+    const state = {...race.begin(row, route, {}).state, elapsed:5, along:90, pace:20,
+      rival:{x:2,z:90,heading:0}, previous:{x:-2,z:100-gap-6}};
+    return race.step(row, state, {carPosition:{x:-2,z:100-gap+6}, carSpeedMph:27}, 1, {}).outcome;
+  }
+  assert.equal(finishWith(9, 2), 'lost-close');
+  assert.equal(finishWith(8, 2), 'lost-close');
+  assert.equal(finishWith(9.01, 2), 'lost');
+  assert.equal(finishWith(1, undefined), 'lost');
+});
+
+test('the arena brakes on the soft shoulder only while over the row cap', () => {
+  const duel = new Duel({seed: 42});
+  duel.featureFlags = {enabled: id => id === 'story-choices'};
+  duel.state.wastelandGateDiscovered = true;
+  assert.ok(duel.startArenaEvent({venueId:'scablands', mode:'world-job', job:{
+    id:'open-race-check', steps:[{kind:'roam'}], open:{world:sampleWorld('first-night')},
+  }}));
+  const state = duel.state, job = state.arena.worldJob;
+  try {
+    state.status = 'racing';
+    const at = duel.course.worldAt(state.s, state.lateral);
+    function measure(side, speed) {
+      const row = {...mission, rule:{...mission.rule, marks:[], start:{x:at.x+side,z:at.z-50},
+        finish:{x:at.x+side,z:at.z+1000}}};
+      const race = MISSION_KINDS.race, route = race.prepare(row, key => key);
+      const initial = race.begin(row, route, {}).state;
+      job.open.parts.missions = {active:{id:row.id, holder:'test/race', mission:row,
+        state:{...initial, elapsed:5, previous:at}}};
+      state.speedMph = speed;
+      stepWorldJob(duel, .1);
+      return state.speedMph;
+    }
+    const braking = DRIVE.brakeAccel * duel.car.braking * duel._roadGrip(state.s,state.lateral).grip;
+    assert.equal(measure(15, 70), 70 - braking*.1);
+    assert.equal(measure(15, 24.1), 24);
+    assert.equal(measure(15, 18), 18);
+    assert.equal(measure(0, 70), 70);
+  } finally {
+    cleanupWorldJobLoan(duel);
+  }
 });

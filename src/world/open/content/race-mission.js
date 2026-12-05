@@ -2,10 +2,12 @@ import {makeRng} from '../../../rng.js';
 import {PERSONS, nameOf} from '../register.js';
 
 const EPS = 1e-8;
+const CAR_LENGTH = 4.5;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const shift = (p, side) => ({...p, x: p.x + Math.cos(p.heading) * side, z: p.z - Math.sin(p.heading) * side});
 const say = (id, text) => ({type: 'say', lineId: id, text, urgent: true});
 const ends = {won: 'You crossed the line first.', lost: 'Your rival crossed first.',
+  'lost-close': 'Your rival just beat you to the line.',
   'won-by-a-foul': 'You crossed first after pushing your rival off the line.', left: 'You left the race.'};
 
 function project(a, b, p) {
@@ -21,6 +23,21 @@ function crossing(a, b, from, to, width) {
   if (after.along < after.length-EPS || before.along > before.length+EPS || after.along <= before.along) return null;
   const t = Math.max(0, (before.length-before.along)/(after.along-before.along));
   return Math.abs(before.side + t*(after.side-before.side)) <= width/2 ? t : null;
+}
+
+// Sample the player's ordered route progress at the instant the rival finishes.
+function lossAtFinish(state, player, fraction, rule) {
+  if (!player || !Number.isFinite(rule.closeLengths) || rule.closeLengths < 0) return 'lost';
+  const {path, metres} = state.route, from = state.previous;
+  const at = {x: from.x + (player.x - from.x) * fraction, z: from.z + (player.z - from.z) * fraction};
+  let index = state.index;
+  while (index < path.length - 1 && crossing(path[index-1], path[index], from, at, rule.width) !== null) index++;
+  const leg = project(path[index-1], path[index], at);
+  const progress = metres[index-1] + Math.min(leg.along, leg.length);
+  const gap = metres.at(-1) - progress;
+  // A driver already past the gate on its outside missed the finish.
+  if (index === path.length - 1 && leg.along >= leg.length && Math.abs(leg.side) > rule.width / 2) return 'lost';
+  return gap <= rule.closeLengths * CAR_LENGTH + EPS ? 'lost-close' : 'lost';
 }
 
 export function raceMission({escortPoint, marker, lookoutsRequest}) {
@@ -122,13 +139,14 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
       }
       next.stopped = held || (player && Math.abs(view.carSpeedMph) > 1) ? 0 : state.stopped + time;
       if (next.stopped >= 20-EPS) outcome = 'left';
-      const rivalFinish = next.along >= last ? (last-state.along)/speed : Infinity;
+      const rivalFinish = next.along >= last ? dt - time + (last-state.along)/speed : Infinity;
       if (!outcome && Number.isFinite(Math.min(playerFinish,rivalFinish)))
-        outcome = playerFinish <= rivalFinish ? next.foul ? 'won-by-a-foul' : 'won' : 'lost';
+        outcome = playerFinish <= rivalFinish ? (next.foul ? 'won-by-a-foul' : 'won')
+          : lossAtFinish(state, player, rivalFinish / dt, rule);
       if (outcome) requests.push(say(id+'/'+outcome,ends[outcome]));
       else if (player && Math.floor(next.elapsed/2) !== Math.floor(state.elapsed/2)) {
         const progress = metres[next.index-1] + project(path[next.index-1],path[next.index],player).along;
-        const lengths = Math.round((next.along-progress)/4.5);
+        const lengths = Math.round((next.along-progress)/CAR_LENGTH);
         requests.push(say(id+'/gap',nameOf(rule.rival)+' '+Math.abs(lengths)+' lengths '+(lengths>=0?'ahead.':'behind.')));
       }
       return {state:next,requests,events,outcome};
