@@ -27,6 +27,7 @@ const hill = sitePosition('radio-hill', seed), pocket = sitePosition(POCKET_ID, 
 const at = (site, spot) => radioPlace([site, spot], hill, pocket);
 const ramp = radioRamp(hill);
 const foot = ramp[0].point, top = ramp.at(-1).point, hut = at('radio-hill', 'hut');
+const porch = at('radio-hill', 'porch');
 const mouth = at(POCKET_ID, 'mouth'), inside = at(POCKET_ID, 'inside'), park = at(POCKET_ID, 'park');
 const bracket = at(POCKET_ID, 'set'), lamp = at(POCKET_ID, 'lamp');
 const parts = [createThreadsPart([voice]), missionsPart];
@@ -94,7 +95,7 @@ const expired = snap(bank(bank(bank(opening))), start);
 assert.equal(end(expired.open), 'unanswered');
 assert.equal(tell(expired, voice.beats['first-call'].lines[1].words), false);
 const unansweredFound = change(expired.open.world, 'qa/found-later', {type: 'find', site: 'radio-hill'});
-const greeting = snap({...expired.open, world: unansweredFound}, hut, .1, {onFoot: true, interact: true});
+const greeting = snap({...expired.open, world: unansweredFound}, porch, .1, {onFoot: true, interact: true});
 assert.equal(greeting.requests.find(request => request.type === 'talk').scene.lines[0].words,
   voice.later.find(row => row.id === 'called-three-nights').lines[0].words);
 
@@ -153,9 +154,9 @@ assert.equal(missionResult(falling), 'over-the-edge');
 assert.equal(falling.requests.find(row => row.type === 'threadCarPosition').armour, 0);
 assert.equal(beat(snap(falling.open, top).open), 'other-voice');
 assert.ok(has(snap(falling.open, top).open, 'off-the-ramp'));
-assert.equal(beat(snap(step.open, hut, .1, {onFoot: true}).open), 'other-voice');
-assert.ok(!has(snap(step.open, hut, .1, {onFoot: true}).open, 'entered/other-voice'));
-const visited = snap(bank(step.open), hut, .1, {onFoot: true});
+assert.equal(beat(snap(step.open, porch, .1, {onFoot: true}).open), 'other-voice');
+assert.ok(!has(snap(step.open, porch, .1, {onFoot: true}).open, 'entered/other-voice'));
+const visited = snap(bank(step.open), porch, .1, {onFoot: true});
 assert.ok(has(visited.open, 'entered/other-voice'));
 assert.ok(tell(visited, voice.beats['other-voice'].lines[0].words));
 
@@ -198,12 +199,12 @@ const lostWheels = snap(snap(lost.open, inside).open, inside);
 assert.equal(lostWheels.open.world.scrap, 30);
 assert.ok(has(lostWheels.open, 'wheels-taken'));
 
-const asking = choose(visited.open, hut, 'other-voice', 'take-her-set', {onFoot: true});
-const bern = snap(asking.open, hut, .1, {onFoot: true});
+const asking = choose(visited.open, porch, 'other-voice', 'take-her-set', {onFoot: true});
+const bern = snap(asking.open, porch, .1, {onFoot: true});
 assert.equal(beat(bern.open), 'set-asked');
-const notYet = choose(bern.open, hut, 'set-asked', 'not-yet', {onFoot: true});
+const notYet = choose(bern.open, porch, 'set-asked', 'not-yet', {onFoot: true});
 assert.equal(beat(notYet.open), 'other-voice');
-const asked = choose(bern.open, hut, 'set-asked', 'go-tonight', {onFoot: true});
+const asked = choose(bern.open, porch, 'set-asked', 'go-tonight', {onFoot: true});
 assert.equal(beat(asked.open), 'take-set');
 assert.equal(snap(asked.open, park, .1, {outingAvailable: false}).open.holds.length, 0);
 const heist = snap(asked.open, park);
@@ -249,24 +250,24 @@ assert.equal(beat(putBack.open), 'other-voice');
 assert.ok(putBack.open.world.ledger.marks.includes(RADIO_MARK.watched));
 assert.equal(putBack.open.world.scrap, 60);
 
-const microphone = choose(visited.open, hut, 'other-voice', 'the-microphone', {onFoot: true});
-const air = snap(microphone.open, hut, .1, {onFoot: true});
+const microphone = choose(visited.open, porch, 'other-voice', 'the-microphone', {onFoot: true});
+const air = snap(microphone.open, porch, .1, {onFoot: true});
 assert.equal(beat(air.open), 'on-the-air');
 const fightingWorld = change(air.open.world, 'qa/raiding', {type: 'feud', of: 'road-rats', by: 1});
-const refuses = choose({...air.open, world: fightingWorld}, hut, 'on-the-air', 'read-the-news', {onFoot: true});
+const refuses = choose({...air.open, world: fightingWorld}, porch, 'on-the-air', 'read-the-news', {onFoot: true});
 assert.equal(end(refuses.open), null);
 assert.ok(tell(refuses, voice.beats['on-the-air'].choices[0].lines[0].words));
-const threaten = choose(air.open, hut, 'on-the-air', 'threaten', {onFoot: true});
+const threaten = choose(air.open, porch, 'on-the-air', 'threaten', {onFoot: true});
 assert.equal(beat(threaten.open), 'other-voice');
 assert.ok(threaten.open.world.ledger.marks.includes(RADIO_MARK.watched));
-const peace = choose(air.open, hut, 'on-the-air', 'read-the-news', {onFoot: true});
+const peace = choose(air.open, porch, 'on-the-air', 'read-the-news', {onFoot: true});
 assert.equal(end(peace.open), 'two-voices');
 assert.equal(peace.open.world.ledger.roadWord, 1);
 assert.equal(wordOf(peace.open.world, 'radio-hill'), 'Sworn');
 assert.equal(feudOf(peace.open.world, 'road-rats'), 'Watching');
 assert.equal(favoursOf(peace.open.world, 'radio-hill'), 0, 'peace itself grants a word, with no tow or favour added');
 
-const fuel = choose(visited.open, hut, 'other-voice', 'talk-over-her', {onFoot: true});
+const fuel = choose(visited.open, porch, 'other-voice', 'talk-over-her', {onFoot: true});
 assert.equal(beat(fuel.open), 'talking-over');
 assert.equal(fuel.open.world.ledger.obligations[0].due, fuel.open.world.ledger.night + 9);
 const tank = radioFuel(fuel.open.world, {onFoot: true, player: hut, people: [{id: 'moss', position: hut}]},

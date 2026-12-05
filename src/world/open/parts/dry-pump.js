@@ -54,7 +54,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
     ? campPeople(campId).find(row => row.id === leader) : null;
   // The camp layer draws this same routine. Use the last displayed pose, which stays fixed during talk.
   const campSpeaker = resident && residentPose(resident, world, {site: campId, ...view.campSiteState},
-    STORY_FIGURES[resident.figure].pace);
+    STORY_FIGURES[resident.figure].pace, !!view.walkingGrid);
   const leaderAt=view.walkingGrid?.personPosition?.(leader) ?? campSpeaker?.position;
   const nearLeader = campSpeaker && onFootWithinTalk(view,leaderAt,TALK_RANGE,leader);
   const attemptNight = reached(world, 'mall-outside')?.night ?? night;
@@ -127,7 +127,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
     if (!scene.lines.length && !scene.thoughts.length && !scene.choices.length) return false;
     const asked = scene.questions.filter(row => rule.has('asked', row.id)).map(row => row.id);
     out.requests.push({type: 'talk', id, scene, speaker: by, asked, threadPriority: true,
-      ...(by === leader && campSpeaker ? {position: leaderAt} : {})});
+      ...(by === leader && campSpeaker ? {position: leaderAt, anchorPosition: true} : {})});
     decision.interact = false;
     return true;
   }

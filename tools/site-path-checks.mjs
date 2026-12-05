@@ -16,7 +16,7 @@ export function clearWalk(grid,a,b) {
 }
 // Only add a cell that can be entered and left along the same edge. A nearby point across
 // a sheet, or a step reachable by falling, cannot silently become an entrance.
-function walksFrom(grid,entry,origin,reach,floor=surface,supported=()=>true) {
+export function walksFrom(grid,entry,origin,reach,floor=surface,supported=()=>true) {
   const queue=[entry], step=.5, seen=new Map();
   for(let i=0;i<queue.length;i++) {
     const here=queue[i];

@@ -79,9 +79,6 @@ export function pageSource(name, ...args) {
 }
 
 export async function run(context) {
-  const hill = sitePosition('radio-hill', seed);
-  const route = radioRamp(hill).map(row => row.point);
-  const hut = radioPlace(['radio-hill', 'hut'], hill);
   const evaluate = (name, ...args) => context.evaluate(pageSource(name, ...args));
   const wait = (name, ...args) => context.waitFor(pageSource(name, ...args), name, 120000);
   await context.navigate('/tools/menu-check.html?flags=story-choices,crew-gear&seed=' + seed + '&harness=open-radio-hill-voice');
@@ -94,6 +91,14 @@ export async function run(context) {
     if (action === 'wasteland-visit') await wait('yardReady');
   }
   await wait('roamReady');
+  await playRadioHill(evaluate, wait, name => context.screenshot(name));
+}
+
+export async function playRadioHill(evaluate, wait, screenshot) {
+  const hill = sitePosition('radio-hill', seed);
+  const route = radioRamp(hill).map(row => row.point);
+  const porch = radioPlace(['radio-hill', 'porch'], hill);
+  const approach = {...porch, z: porch.z + .8};
   await evaluate('loadNight', world);
   // The Mall approach is on natural ground, clear of river crossings and decks.
   await evaluate('placeCar', start, route[0]);
@@ -113,12 +118,12 @@ export async function run(context) {
   for (const point of route.slice(1)) await evaluate('drive', point, 7, 70);
   await evaluate('advance', .3);
   await wait('climbed');
-  await context.screenshot('radio-hill-climb');
+  await screenshot('radio-hill-climb');
 
   // Supply the banked ledger for the next visit until the shared hearth action lands.
   const next = bankHearth(await evaluate('ledger')).ledger;
   await evaluate('nextVisit', next);
-  await evaluate('walkAt', {...hut, y: scablandsSurfaceHeightAt(hut.x, hut.z)});
+  await evaluate('walkAt', {...approach, y: scablandsSurfaceHeightAt(approach.x, approach.z)});
   await wait('atBeat', 'other-voice', 'entered/other-voice');
   await evaluate('use');
   const microphone = voice.beats['other-voice'].choices.find(row => row.id === 'the-microphone').words;
@@ -132,5 +137,5 @@ export async function run(context) {
   await evaluate('choose', eveningNews);
   await evaluate('advance', .25);
   await wait('peace');
-  await context.screenshot('radio-hill-two-voices');
+  await screenshot('radio-hill-two-voices');
 }

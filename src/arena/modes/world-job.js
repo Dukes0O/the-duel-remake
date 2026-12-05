@@ -428,21 +428,24 @@ export function initializeWorldJob(duel, definition) {
   if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed, undefined, {underTheWall: wallTownEnabled(duel.featureFlags)});
-    endSiteGround.set(worldJob, release);
     if (release.wallTown) {
-      worldJob.wallTown = release.wallTown;
       const grid = worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
-      grid.replacedSiteSolids = release.wallTown.replacedSolids;
-      grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
       const savedWorld = definition.open.world;
       const closed = daySecondsOf(savedWorld) >= DUSK_START ||
         ['dusk', 'dark'].includes(definition.open.partOfDay) || savedWorld.open.wallTown?.bell?.pen?.remaining > 0;
       const chain = townGateChainRequest(release.wallTown, closed);
-      installRatchetWalking(grid, worldJob, closed);
+      if (!installRatchetWalking(grid, worldJob, closed)) {
+        release();
+        throw new Error('Await prepareRatchetWalking(flags) before starting Ratchet');
+      }
+      worldJob.wallTown = release.wallTown;
+      grid.replacedSiteSolids = release.wallTown.replacedSolids;
+      grid.setOpenSolids('ratchet', [...release.wallTown.solids, ...release.wallTown.nestSolids]);
       grid.setOpenSolids(chain.id, chain.solids);
       const openings = definition.open.world.open.wallTown?.kept?.openings;
       grid.setOpenSolids('ratchet/kept', release.wallTown.keptFrames.filter(frame => !openings?.[frame.id]));
     }
+    endSiteGround.set(worldJob, release);
     if (duel.featureFlags?.enabled('home-ground') === true) {
       worldJob.updateHomeGround = release.updateHome;
       worldJob.updateHomeGround?.(definition.open.world.open.home);

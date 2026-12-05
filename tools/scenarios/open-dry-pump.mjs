@@ -34,8 +34,10 @@ export const pageFunctions = {
     app.advance(.12);
   },
   campState: () => {
-    const {open} = window.__qaApp.duel.state.arena.worldJob;
-    return {world: open.world, site: open.parts.sites};
+    const {fighter, arena: {worldJob}} = window.__qaApp.duel.state;
+    return {world: worldJob.open.world, site: worldJob.open.parts.sites,
+      leader: worldJob.solidGrid.walking?.personPosition('marigold'),
+      feet: fighter && {x: fighter.x, z: fighter.z}};
   },
   talkReady: id => {
     const {job} = window.__qaApp.duel.state.arena.worldJob;
@@ -104,16 +106,6 @@ export async function run(context) {
       throw error;
     }
   };
-  const foot = point => evaluate('onFoot', onGround(point));
-  const meetLeader = async () => {
-    const state = await evaluate('campState');
-    await foot(residentPose(leader, state.world, state.site, STORY_FIGURES[leader.figure].pace).position);
-  };
-  const choose = async (id, option) => {
-    await wait('talkReady', id);
-    await wait('decisionReady', id, option);
-    await evaluate('select', option);
-  };
   await context.navigate('/tools/menu-check.html?flags=story-choices,crew-gear&seed=2&harness=open-dry-pump');
   await wait('memoryMenu');
   await wait('temporaryPlayerReady');
@@ -130,6 +122,28 @@ export async function run(context) {
   await wait('roamLoaded');
   await evaluate('advance', 3.2);
   await wait('roamReady');
+  await playDryPump(evaluate, wait);
+  await context.screenshot('dry-pump-water-back');
+}
+
+export async function playDryPump(evaluate, wait) {
+  const foot = point => evaluate('onFoot', onGround(point));
+  const meetLeader = async () => {
+    let state = await evaluate('campState');
+    if (!state.leader) {
+      await foot(residentPose(leader, state.world, state.site, STORY_FIGURES[leader.figure].pace, true).position);
+      state = await evaluate('campState');
+    }
+    const at = state.leader;
+    const dx = state.feet.x - at.x, dz = state.feet.z - at.z;
+    const gap = Math.hypot(dx, dz);
+    await foot({x: at.x + (gap ? dx / gap : 1), z: at.z + (gap ? dz / gap : 0)});
+  };
+  const choose = async (id, option) => {
+    await wait('talkReady', id);
+    await wait('decisionReady', id, option);
+    await evaluate('select', option);
+  };
   await evaluate('loadWorld', world);
   await meetLeader();
   await evaluate('interact');
@@ -161,5 +175,4 @@ export async function run(context) {
   await evaluate('interact');
   await choose('dry-pump/fitting/decision', 'An old man who lives under the Mall gave me the one out of his own pump.');
   await evaluate('returnedWater');
-  await context.screenshot('dry-pump-water-back');
 }

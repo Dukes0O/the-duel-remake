@@ -93,6 +93,15 @@ loads('scablands-switch', `
   assert.ok(TALK_TABLES.lug.some(row => row.scene === 'market-day/rider/lug'));
   for (const off of ['story-choices','home-ground','under-the-wall'])
     assert.equal(await prepareRatchetWalking({enabled: key => key !== off}), false);
+  const {initializeWorldJob} = await import('${url('src/arena/modes/world-job.js')}');
+  const {openRoamJob} = await import('${url('src/world/open/roam-job.js')}');
+  const definition = openRoamJob({}, 2);
+  const coldJob = {};
+  const coldDuel = {featureFlags:{enabled:id=>['story-choices','home-ground','under-the-wall'].includes(id)},
+    state:{arena:{worldJob:coldJob}},course:{def:{scablands:true}}};
+  const startCold = () => initializeWorldJob(coldDuel, definition);
+  assert.throws(startCold, /prepareRatchetWalking/, 'an outing cannot start with unfitted Ratchet walls');
+  assert.equal(coldJob.wallTown, undefined);
   const coldGrid = createJobSolidGrid();
   const coldInstall = () => installRatchetWalking(coldGrid, {}, false);
   assert.equal(coldInstall(), false, 'cold Ratchet installation is declined');

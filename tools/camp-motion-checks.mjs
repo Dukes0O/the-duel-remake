@@ -80,6 +80,6 @@ export function campStages(id,seed,check) {
   grid.siteClearings=siteClearings(world);
   for(const stage of id==='glasshouse'?['camp','burned']:id==='radio-hill'?['camp','second-set']:['camp']){
     installCampWalking(grid,job,id,at,stage);
-    check(grid.walking,id,at,seed,stage);
+    check(grid.walking,id,at,seed,stage,grid,world);
   }
 }

@@ -326,7 +326,7 @@ export const sitesPart = {
       const named = view.siteInput?.person;
       const person = (talk || named) && campPeople(near.id).find(row => {
         if (named && row.id !== named) return false;
-        const at = view.walkingGrid?.personPosition?.(row.id) ?? residentPose(row, world, state, STORY_FIGURES[row.figure].pace).position;
+        const at = view.walkingGrid?.personPosition?.(row.id) ?? residentPose(row, world, state, STORY_FIGURES[row.figure].pace, !!view.walkingGrid).position;
         if (view.checkpointsEnabled && view.walkingGrid)
           return view.onFoot && canTalkFrom(point, {position: at, useSolidId:row.id}, 2.5, view.walkingGrid);
         return named || distance(point, at) <= 2.5;

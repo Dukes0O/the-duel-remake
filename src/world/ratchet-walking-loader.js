@@ -11,6 +11,5 @@ export function prepareRatchetWalking(flags = featureFlags) {
 
 export function installRatchetWalking(grid, job, closed) {
   if (!install) return false;
-  install(grid, job, closed);
-  return true;
+  return install(grid, job, closed);
 }

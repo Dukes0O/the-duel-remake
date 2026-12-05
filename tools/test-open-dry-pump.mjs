@@ -343,6 +343,6 @@ for (const name of Object.keys(pageFunctions)) new Function('return ' + pageSour
 const syntax = source => new Function('return ' + source);
 await scenario({navigate() {}, waitFor: syntax, evaluate(source) {
   syntax(source);
-  if (source === pageSource('campState')) return {world: initial(), site: {site: 'glasshouse'}};
+  if (source === pageSource('campState')) return {world: initial(), site: {site: 'glasshouse'}, leader, feet: pump};
 }, screenshot() {}});
 console.log('The Dry Pump: director, written scenes, holds, outcomes, ledger, terrain and browser source pass.');
