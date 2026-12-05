@@ -269,7 +269,31 @@ check('headless regeneration source and original GFX-00 source remain available'
     assert.ok(readFileSync(file(path)).length > 100, `${path} is empty`);
   }
 });
+// Source columns well inside the arm, its gap, and the adjacent waist cloth.
+// Read these from the named person's photograph, independently of the mesh.
+const photographedArmGaps = {
+  cinder: [
+    {row:260, arm:50, air:64, waist:77}, {row:260, arm:176, air:159, waist:145},
+    {row:270, arm:49, air:62, waist:77}, {row:270, arm:178, air:161, waist:147},
+  ],
+};
 for (const id of CREW) {
+  if (photographedArmGaps[id]) check(`${id}: its photograph separates each arm from the waist`, async () => {
+    const asset = await parseAsset(readGlb(id).bytes), photo = FRONT_MASK[id];
+    for (const detail of ['near', 'far']) {
+      const level = restLevel(asset, detail);
+      for (const {row, arm, air, waist} of photographedArmGaps[id]) {
+        const y = (photo.sole - row) * photo.scale;
+        for (const direction of [-1, 1]) {
+          const hit = column => firstHit(level, (column - photo.centre) * photo.scale, y, direction);
+          const atArm = hit(arm), atWaist = hit(waist);
+          assert.ok(atArm && isArm(atArm.object, atArm.face.a), `${id}/${detail} misses its arm at ${arm},${row}`);
+          assert.equal(Boolean(hit(air)), false, `${id}/${detail} fills the photographed gap at ${air},${row}`);
+          assert.ok(atWaist && !isArm(atWaist.object, atWaist.face.a), `${id}/${detail} misses its waist at ${waist},${row}`);
+        }
+      }
+    }
+  });
   check(`${id}: photographic thigh air stays open from crotch to shins`, async () => {
     const asset = await parseAsset(readGlb(id).bytes), photo = photoMask(id), failures = [];
     let crotch = 0;
