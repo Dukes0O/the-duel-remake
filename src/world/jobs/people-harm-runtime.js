@@ -1,5 +1,6 @@
 // Native impacts enter once and are drained before the world step can save.
-import {applyPeopleInjuries, HARM_WARNING, harmPersonId, PEOPLE_HARM_RULE, personCondition} from './people-harm.js';
+import {applyPeopleInjuries, canHarmOwnPerson, HARM_WARNING, harmPersonId, PEOPLE_HARM_RULE, personCondition} from './people-harm.js';
+import {createStoryPeople} from './story-people.js';
 import {FOOT_FIGHT_RULE} from './foot-fight-rule.js';
 import {canUseFrom, clearToolLine} from './steps/reach.js';
 
@@ -11,6 +12,13 @@ export function beginPeopleHarm(duel, world) {
   world.peopleHarmOn = true;
   world.peopleHarmAtStart = world.open?.world.open.peopleHarm ?? world.definition.peopleHarmAtStart ?? null;
   world.peopleHarm = world.peopleHarmAtStart;
+  const appointment = everburnAppointment(world);
+  if (!appointment) return;
+  // Use the same live person for the body, contact and bandage.
+  world.peopleHarmPlaced = appointment.id;
+  world.storyPeople = [...(world.storyPeople ?? []), ...createStoryPeople([appointment])];
+  world.solidGrid.setPeople([]);
+  world.solidGrid.setStoryPeople(world.storyPeople);
 }
 
 export function peopleHarmNight(world) {
@@ -23,25 +31,58 @@ export function queuePersonInjury(duel, hit) {
   if (!world?.peopleHarmOn || world.peopleHarmFailure || state.status !== 'racing' || state.paused ||
       typeof hit.personId !== 'string' || typeof hit.item !== 'string' || typeof hit.cause !== 'string' ||
       !validPoint(hit.position) || !Number.isFinite(hit.at) || !(hit.damage > 0) || !Number.isFinite(hit.damage)) return;
+  const person = world.storyPeople?.find(actor => actor.id === hit.personId);
+  if (!person || !canHarmOwnPerson(person)) return;
   const contacts = world.lastPeopleImpact ??= new Map();
-  const key = hit.personId + '/' + hit.item;
+  const key = harmPersonId(person) + '/' + hit.item;
   if ((contacts.get(key) ?? -Infinity) >= hit.at) return;
   contacts.set(key, hit.at);
   (world.personInjuries ??= []).push({...hit, position: {...hit.position}});
+}
+
+function everburnAppointment(world) {
+  const step = world.job?.steps[world.job.stepIndex];
+  let id, position, faces;
+  if (world.definition.id === 'everburn-hot-delivery' && step?.pickup) {
+    id = 'cinder';
+    position = (step.pickup.figure ?? step.pickup.place).position;
+    faces = step.carStart;
+  } else if (world.definition.id === 'everburn-get-out-and-walk' && step?.auntie) {
+    id = 'auntie-solder';
+    position = step.auntie.position;
+    faces = step.meeting.position;
+  }
+  if (!position || world.storyPeople?.some(person => person.id === id)) return null;
+  const yaw = Math.atan2(faces.x - position.x, faces.z - position.z);
+  return {id, position, yaw};
+}
+
+export function peopleHarmSolidGrid(world) {
+  return world.footFightWalking ?? world.solidGrid?.walking;
 }
 
 function report(duel, person, item, cause, damage, at) {
   duel.emit({personInjured: {personId: person.id, item, cause, damage, at, position: {...person.position}}});
 }
 
-export function reportPeopleBlast(duel, at, radius, item) {
+export function livePeopleForHarm(world) {
+  const night = peopleHarmNight(world);
+  return (world.storyPeople ?? []).filter(person => canHarmOwnPerson(person) &&
+    !personCondition(world.peopleHarm, person, night).dead);
+}
+
+export function reportPeopleBolt(duel, person) {
+  report(duel, person, 'crossbow', 'shot', PEOPLE_HARM_RULE.boltDamage, duel.state.stageTimeSec);
+}
+
+export function reportPeopleBlast(duel, at, radius, item, direct) {
   const world = duel.state.arena?.worldJob;
   if (!world?.peopleHarmOn || !(radius > 0)) return;
-  const grid = world.footFightWalking ?? world.solidGrid?.walking;
-  for (const person of world.storyPeople ?? []) {
-    if (personCondition(world.peopleHarm, person, peopleHarmNight(world)).dead) continue;
+  const grid = peopleHarmSolidGrid(world);
+  for (const person of livePeopleForHarm(world)) {
     const chest = {...person.position, y: person.position.y + Math.min(.85, person.height / 2)};
-    if (distance(at, chest) > radius || grid && !clearToolLine(at, chest, grid, person.id)) continue;
+    if (person.id !== direct?.id && (distance(at, chest) > radius ||
+        grid && !clearToolLine(at, chest, grid, person.id))) continue;
     report(duel, person, item, 'blast', PEOPLE_HARM_RULE.rpgDamage, duel.state.stageTimeSec);
   }
 }
@@ -55,11 +96,10 @@ export function reportPeopleBrand(duel, world, fighter, events, liveBrand) {
   // Existing fights get the one strike when it already landed on an opponent.
   if (events.some(event => event.type === 'footEnemyHit' ||
       event.type === 'footEnemyDown' && event.cause !== 'hand-flamer')) return;
-  const grid = world.footFightWalking ?? world.solidGrid?.walking;
+  const grid = peopleHarmSolidGrid(world);
   const from = fighter.position;
   let target = null, nearest = reach;
-  for (const person of world.storyPeople ?? []) {
-    if (personCondition(world.peopleHarm, person, peopleHarmNight(world)).dead) continue;
+  for (const person of livePeopleForHarm(world)) {
     const at = person.position, gap = distance(from, at);
     const bearing = Math.atan2(at.x - from.x, at.z - from.z);
     if (gap > nearest || Math.cos(bearing - (fighter.yaw ?? 0)) < Math.cos(halfArc) ||
@@ -74,8 +114,8 @@ function warn(duel, cast, event, listener) {
   const auntie = cast.find(person => harmPersonId(person) === 'auntie-solder');
   const near = auntie && validPoint(listener) && distance(auntie.position, listener) <= 15;
   const warning = near ? HARM_WARNING.auntie : HARM_WARNING.cinder;
-  duel._storyCallout(warning.text, 6, true);
-  duel.emit({peopleHarmWarning: event,
+  duel._storyCallout(warning.text, 6, true, true);
+  duel.emit({peopleHarmWarning: {...event, speaker: near ? 'auntie-solder' : 'cinder', radio: !near},
     arenaTell: {id: warning.cue, cue: warning.cue, seconds: 0, ...(near ? {position: auntie.position} : {})}});
 }
 
@@ -99,8 +139,11 @@ export function applyQueuedPeopleInjuries(duel, world, listener) {
       world.peopleHarmFailure = event;
       duel.emit({peopleHarmMissionFailed: event});
     } else if (event.type === 'peopleHarmExile') duel.emit({peopleHarmExile: event});
-    else duel.emit({[event.type]: event, arenaTell: {id: event.personId, cue: 'fight.boof',
-      position: event.position, seconds: 0}});
+    else {
+      const impact = event.type === 'personKilled' || event.item === 'burning-brand';
+      duel.emit({[event.type]: event, ...(impact && {arenaTell: {id: event.personId, cue: 'fight.boof',
+        position: event.position, seconds: 0}})});
+    }
   }
 }
 

@@ -69,9 +69,10 @@ export function createBrandAuntie() {
           node.position.z += pose.position.z - pose.home.z;
         }
       }
-      group.visible = Boolean(model && step?.brand && step.auntie);
-      // Nights 1 and 2 place Auntie Solder themselves as a story person, so her standing copy is not drawn as well.
-      if (source) source.visible = !(group.visible || worldJob?.night1 || worldJob?.night2);
+      const storyAuntie = worldJob?.peopleHarmPlaced === 'auntie-solder';
+      group.visible = Boolean(model && step?.brand && step.auntie && !storyAuntie);
+      // Authored chapters place Auntie Solder as a story person and hide her standing copy.
+      if (source) source.visible = !(group.visible || storyAuntie || worldJob?.night1 || worldJob?.night2);
       if (!group.visible) return;
       const at = step.auntie.position, bay = step.meeting.position;
       group.position.set(at.x, at.y, at.z);

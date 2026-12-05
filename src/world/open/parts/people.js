@@ -82,7 +82,8 @@ function firstPose(row, target, grid) {
   const {x, y, z} = row.elevation ? {...target, y: scablandsActorHeightAt(target.x, target.z)} :
     stepMover(target, target, {radius, grade: FOOT_GRADE, grid, ...(row.townPerson ? {height: target.y} : {})});
   return {id: row.id, figure: row.figure, position: {x, y: scablandsActorHeightAt(x, z, y) + (row.elevation ?? 0), z},
-    yaw: target.yaw, task: target.travelTask ?? target.task, distance: 0, radius, height};
+    yaw: target.yaw, task: target.travelTask ?? target.task, distance: 0, radius, height,
+    ...(row.harmId ? {harmId: row.harmId} : {})};
 }
 
 export function talkFor(row, world, resolveScene = id => TOWN_SCENES[id], heard = []) {
@@ -229,8 +230,9 @@ export const peoplePart = {
           const position = {...pen, x: pen.x - 1 - index % 4, z: pen.z - 3 - Math.floor(index / 4)};
           const follows = bell?.leading && !bell.inPen && driver;
           const target = follows ? {...driver, z: driver.z - 2 - index, task: 'walk'} : {...position, task: 'sit'};
+          const harmId = index >= figures.length || captive?.prisoner === 'growers' ? figure : 'ratchet/prisoner/tinker';
           townRows.push({id: 'ratchet/prisoner/' + index, figure, position, target,
-            awake: true, pace: 2.5, fixedPenPose: !follows, fromPen: true});
+            awake: true, pace: 2.5, fixedPenPose: !follows, fromPen: true, ...(view.peopleHarm ? {harmId} : {})});
         }
       }
       vaneRows = [...vaneRows.filter(row => !WALL_TOWN_PEOPLE.some(town => town.id === row.id)),
@@ -252,7 +254,7 @@ export const peoplePart = {
         if (row.fixedPenPose) return [firstPose(row, row.target, peopleGrid)];
         const drawn = townVisit.state.trade?.draw?.people?.find(person => person.id === row.id);
         if (drawn) return [drawn];
-        let person = state.cast.find(item => item.id === row.id);
+        let person = state.cast.find(item => item.id === row.id && item.harmId === row.harmId);
         if (!person || townVisit.waitSeconds) person = firstPose(row,
           townVisit.state.notice?.search && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(row.id) ? {...row.target, ...row.position} : row.fromPen ? row.position : row.target, peopleGrid);
         if (!row.awake) return [{...person, position: {...row.target}, task: 'sleep'}];
@@ -377,7 +379,8 @@ export const peoplePart = {
           isAppointment: person => {
             if (active?.person === person.id) return true;
             const row = vaneRows.find(item => item.id === person.id);
-            return !!(row && (stageAt(row) || view.threadMission && row.position && !row.townPerson));
+            return !!(row && (stageAt(row) || row.fixedPenPose || row.id.startsWith('pen/') ||
+              view.threadMission && row.position && !row.townPerson));
           },
         });
     }

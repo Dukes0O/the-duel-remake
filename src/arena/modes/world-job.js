@@ -54,7 +54,7 @@ import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
-import {stepPeopleCare} from '../../world/jobs/people-harm-care.js';
+import {isAuthoredAppointment, stepPeopleCare} from '../../world/jobs/people-harm-care.js';
 import {createRoutineRouteStep} from '../../world/open/routine-rule.js';
 import {applyQueuedPeopleInjuries, beginPeopleHarm, peopleHarmNight, reportPeopleBrand, tagHarmedPerson} from '../../world/jobs/people-harm-runtime.js';
 import {canUseFrom} from '../../world/jobs/steps/reach.js';
@@ -2187,7 +2187,8 @@ function syncOpenPeople(worldJob) {
     (!worldJob.peopleHarmOn || !worldJob.peopleHarm?.people[post.id] || worldJob.peopleHarm.people[post.id].health > 0));
   let people = worldJob.storyPeople;
   // OPEN-DOORS: people at fixed posts (the shed staff) stand after the routine cast and are not moved here.
-  const changed = !people || cast.length + fixed.length !== people.length || cast.some((person, i) => person.id !== people[i].id);
+  const changed = !people || cast.length + fixed.length !== people.length ||
+    cast.some((person, i) => person.id !== people[i].id || worldJob.peopleHarmOn && person.harmId !== people[i].harmId);
   if (changed) {
     // The live routine owns a patient's route. The story figure only copies its pose.
     const placements = worldJob.peopleHarmOn ? cast.map(person => ({...person, action: 'stand'})) : cast;
@@ -2200,8 +2201,8 @@ function syncOpenPeople(worldJob) {
          people[i].position.z !== person.position.z)) moved = true;
     Object.assign(people[i], {position: person.position, action: person.task, yaw: person.yaw, distance: person.distance});
     if (worldJob.peopleHarmOn) {
-      const {health, maxHealth, injured, bandaged, tendedBy} = person;
-      Object.assign(people[i], {health, maxHealth, injured, bandaged, tendedBy});
+      const {health, maxHealth, injured, bandaged, tendedBy, harmId} = person;
+      Object.assign(people[i], {health, maxHealth, injured, bandaged, tendedBy, harmId});
     }
     if (worldJob.wallTown) {
       const notice = worldJob.open.parts.people?.townVisit?.notice?.people?.[person.id];
@@ -2511,10 +2512,9 @@ export function stepWorldJob(duel, dt) {
   let peopleMoved = false;
   if (worldJob.peopleHarmOn && !worldJob.open && worldJob.storyPeople?.length) {
     const before = worldJob.storyPeople;
-    const appointments = person => tagHarmedPerson(worldJob, person).kind === 'main' ||
-      currentStep?.speaker === person.id || !!(person.cart || person.framePartner);
     const after = stepPeopleCare(before, before, worldJob.peopleHarm, peopleHarmNight(worldJob), point, dt, {
-      grid: worldJob.solidGrid, routeStep: createRoutineRouteStep(worldJob.clockSec), isAppointment: appointments,
+      grid: worldJob.solidGrid, routeStep: createRoutineRouteStep(worldJob.clockSec),
+      isAppointment: person => isAuthoredAppointment(person, currentStep),
     });
     peopleMoved = before.length !== after.length || after.some((person, index) => person.position !== before[index]?.position);
     if (before.length !== after.length) worldJob.storyPeople = after;

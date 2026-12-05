@@ -18,6 +18,8 @@ const validNight = night => Number.isSafeInteger(night) && night > 0;
 const validId = id => typeof id === 'string' && /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/.test(id) && id.length <= 120;
 const own = (value, key) => value && Object.hasOwn(value, key) ? value[key] : undefined;
 const kindOf = id => own(CAST, id)?.main ? 'main' : 'resident';
+const hostileStoryId = id => id === 'pen/guard' || /^(?:scout-rat-|scout-lookout-|runaway-searcher-)/.test(id);
+export const canHarmOwnPerson = person => !hostileStoryId(person.id);
 
 export const newPeopleHarm = () => ({version: 1, people: {}, killings: 0, warned: false});
 
@@ -26,7 +28,8 @@ export function readablePeopleHarm(harm) {
       !Number.isSafeInteger(harm.killings) || harm.killings < 0 || harm.warned !== (harm.killings > 0)) return false;
   let deaths = 0;
   for (const [id, row] of Object.entries(harm.people)) {
-    if (!validId(id) || row?.kind !== kindOf(id) || !validNight(row.night)) return false;
+    if (!validId(id) || harmPersonId({id}) !== id || /^ratchet\/prisoner\/\d+$/.test(id) || hostileStoryId(id) ||
+        row?.kind !== kindOf(id) || !validNight(row.night)) return false;
     const max = PEOPLE_HARM_RULE.health[row.kind];
     if (!Number.isFinite(row.health) || row.health < 0 || row.health >= max || row.kind === 'main' && row.health === 0)
       return false;
@@ -35,12 +38,11 @@ export function readablePeopleHarm(harm) {
   return deaths === harm.killings;
 }
 
-// Scene aliases for a returning person share their injury. A model used as
-// a stand-in for a different named person never gives them the same identity.
-export function harmPersonId(person) {
-  const {id, figure} = person;
-  const borrowedRole = /^(?:rescued\/|checkpoint\/|ratchet\/prisoner\/)/.test(id);
-  return !own(CAST, id) && borrowedRole && own(CAST, figure) ? figure : id;
+// Captive and rescued people keep their own names even when they share a model.
+export function harmPersonId({id, harmId}) {
+  if (harmId) return harmId;
+  const at = id.match(/^(?:pen|rescued|checkpoint)\/(finch|marigold|grower-[1-7])$/);
+  return at ? at[1] : id;
 }
 
 export function personCondition(harm, person, night) {
@@ -58,7 +60,7 @@ export function applyPeopleInjuries(previous, cast, injuries, night) {
   let harm = previous;
   const events = [];
   if (!validNight(night)) return {harm, events};
-  const byId = new Map(cast.map(person => [person.id, person]));
+  const byId = new Map(cast.filter(canHarmOwnPerson).map(person => [person.id, person]));
   for (const hit of injuries) {
     const person = byId.get(hit.personId);
     if (!person || !Number.isFinite(hit.damage) || !(hit.damage > 0) || !validId(harmPersonId(person))) continue;

@@ -22,6 +22,11 @@ import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
 
 import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, readablePeopleHarm} from '../src/world/jobs/people-harm.js';
+import {careSite, isAuthoredAppointment, stepPeopleCare} from '../src/world/jobs/people-harm-care.js';
+import {enterNight1, createNight1, night1Job} from '../src/world/jobs/night-1.js';
+import {night2Job} from '../src/world/jobs/night-2.js';
+import {NIGHT_2_SITES, night2Cast} from '../src/world/jobs/night-2-sites.js';
+import {createJob} from '../src/world/jobs/job-engine.js';
 
 {
   const cast = [{id: 'tin-cook'}, {id: 'tin-porter'}, {id: 'auntie-solder'}];
@@ -52,7 +57,82 @@ import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, re
   assert.deepEqual(failed.events.map(event => event.type), ['peopleHarmMissionFailed']);
   assert.equal(failed.harm, wounded.harm, 'A lethal main-character hit is never written as a corpse or a resident killing.');
   assert.equal(harmPersonId({id: 'rescued/finch', figure: 'finch'}), 'finch');
+  const captive = {id: 'pen/finch', figure: 'finch'};
+  assert.equal(applyPeopleInjuries(null, [captive], hit(captive, 3), 2).events.at(-1).type, 'peopleHarmMissionFailed');
+  const grower = {id: 'rescued/grower-5', figure: 'grower-2'};
+  const absent = applyPeopleInjuries(null, [grower], hit(grower, 3), 2).harm;
+  assert(personCondition(absent, {id: 'grower-5'}, 3).dead);
+  assert(!personCondition(absent, {id: 'grower-2'}, 3).dead);
+  const guard = {id: 'pen/guard', figure: 'road-rat-lamp'};
+  assert.equal(harmPersonId(guard), 'pen/guard');
+  const afterGuard = applyPeopleInjuries(null, [guard, cook], [...hit(guard, 3), ...hit(cook, 3)], 2);
+  assert.equal(afterGuard.harm.killings, 1);
+  assert.deepEqual(afterGuard.events.filter(event => event.killings).map(event => event.type), ['peopleHarmWarning']);
+  assert(!Object.hasOwn(afterGuard.harm.people, guard.id), 'The enemy jailer leaves no injury in the friendly ledger.');
+  const tinker = {id: 'ratchet/prisoner/0', harmId: 'ratchet/prisoner/tinker', figure: 'walker-3'};
+  const taken = applyPeopleInjuries(null, [tinker], hit(tinker, 3), 2).harm;
+  const firstGrower = {...tinker, harmId: 'marigold', figure: 'marigold'};
+  assert(personCondition(taken, tinker, 3).dead);
+  assert.equal(personCondition(taken, firstGrower, 3).health, 120, 'Changing the Ratchet cell occupant does not transfer a wound.');
   assert.equal(harmPersonId({id: 'nan-sprocket', figure: 'auntie-solder'}), 'nan-sprocket');
+}
+
+// Use the real hearth and the existing treated fires on both sides of Ratchet.
+{
+  const grid = {walking: createSolidGrid([]), near: () => []};
+  const hearth = NIGHT_2_SITES.hearthApproach.position;
+  const offset = (x, z) => {
+    const at = {x: hearth.x + x, z: hearth.z + z};
+    return {...at, y: scablandsActorHeightAt(at.x, at.z)};
+  };
+  const start = offset(4, 0), player = offset(6, 0);
+  const [cook, auntie] = createStoryPeople([{id: 'tin-cook', position: start},
+    {id: 'auntie-solder', position: offset(-6, 0)}]);
+  const hurt = person => ({personId: person.id, position: person.position, cause: 'blow', item: 'bop-gun', damage: 20});
+  const {harm} = applyPeopleInjuries(null, [cook, auntie], [hurt(cook)], 2);
+  let cast = stepPeopleCare([cook, auntie], [], harm, 2, player, .1, {grid});
+  assert(cast[0].position.x < start.x && cast[0].task === 'run', 'The resident initially runs away from the player.');
+  for (let i = 0; i < 50; i++) cast = stepPeopleCare([cook, auntie], cast, harm, 2, player, .1, {grid});
+  assert.equal(cast[0].task, 'sit');
+  assert.equal(cast[0].tendedBy, 'auntie-solder');
+  assert(cast[0].bandaged);
+  assert(cast[1].position.x > auntie.position.x, 'Available Auntie Solder comes over to the resident.');
+  assert.equal(careSite(auntie).tendedBy, 'dot');
+  const morning = stepPeopleCare([cook, auntie], cast, harm, 3, player, .1, {grid});
+  assert.equal(morning[0].health, morning[0].maxHealth);
+  assert(morning[0].bandaged && !morning[0].injured);
+  const town = {origin: {x: 100, z: 100}, floor: 0};
+  assert.equal(careSite({id: 'sprat', position: {x: 72, z: 127}}, town).tendedBy, 'nan-sprocket');
+  assert.equal(careSite({id: 'sprat', position: {x: 245, z: 90}}, town).tendedBy, 'ma-clutch');
+}
+
+// Audit every authored step and its placed main cast, including Dace's chase and caught poses.
+{
+  const verifyAppointments = (cast, step) => {
+    const main = cast.filter(person => CAST[harmPersonId(person)]?.main);
+    const hits = main.map(person => ({personId: person.id, position: person.position, damage: 40, item: 'rpg', cause: 'blast'}));
+    const {harm} = applyPeopleInjuries(null, main, hits, 1);
+    const after = stepPeopleCare(cast, cast, harm, 1, NIGHT_2_SITES.hearth.position, .1,
+      {isAppointment: person => isAuthoredAppointment(person, step)});
+    for (const before of main) {
+      const actor = after.find(person => person.id === before.id);
+      assert(actor?.bandaged, step.id + ' keeps ' + before.id + ' visibly bandaged');
+      assert.equal(actor.position, before.position, step.id + ' keeps ' + before.id + ' at the appointment');
+      assert.equal(actor.action, before.action, step.id + ' keeps ' + before.id + ' in the authored action');
+      assert.equal(actor.path, before.path, step.id + ' keeps ' + before.id + ' on the authored path');
+    }
+  };
+  const night1 = night1Job(1989);
+  for (const [stepIndex, step] of night1.steps.entries()) {
+    const job = createJob(night1);
+    job.stepIndex = stepIndex;
+    const world = {job, definition: night1, night1: createNight1(night1)};
+    enterNight1(world);
+    verifyAppointments(world.storyPeople, step);
+  }
+  const inferSet = {chase: 'chase', 'walk-to-gate': 'gate', 'walk-watch-post': 'scout', 'light-pump': 'pump'};
+  for (const step of night2Job(1989, {washFight: true}).steps)
+    verifyAppointments(createStoryPeople(night2Cast(step.set ?? inferSet[step.id], NIGHT_2_SITES.store.position)), step);
 }
 
 // A fixed allowance for the pre-CAST-LIST debt. Deleting an exception is

@@ -44,6 +44,10 @@ check(!createFeatureFlags({storage: null, qa: false, search: '?flags=belt'}).ena
   'a production URL cannot open the belt');
 check(createFeatureFlags({storage: null, qa: true, search: '?flags=belt'}).enabled('belt'),
   'Preview can opt into the belt');
+check(!createFeatureFlags({storage: null, qa: false, search: '?flags=people-harm'}).enabled('people-harm'),
+  'a production URL cannot open the injury rule');
+check(createFeatureFlags({storage: null, qa: true, search: '?flags=people-harm'}).enabled('people-harm'),
+  'Preview can opt into the injury rule');
 check(FEATURE_STATES['control-courses'] === 'dev', 'practice courses start in development');
 check(!productionFlags.enabled('control-courses'), 'practice courses stay off in ordinary production');
 check(!createFeatureFlags({storage: null, qa: false, search: '?flags=control-courses'}).enabled('control-courses'),

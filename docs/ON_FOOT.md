@@ -125,3 +125,31 @@ impact frame is left out and the hold stays.
 Story jobs get all of this with `story-choices`. The released race camps keep their long throws and fireworks; the
 short throw is there under the switch `fight-hit-feel`, which is off until Kyle has tried both
 (`docs/board/cards/FIGHT-HIT-PLAY.md`). The settings are in `src/fight-stop.js` and `src/raider-flight.js`.
+
+## Harm and what follows
+
+Kyle, 3 December 2026. “They should actually get injured. If he shoots an RPG, they should be injured, and they have to
+go get medical help.” “They require multiple shots or multiple beatings. They will run away.” “If you actually kill
+someone, you get a warning ... the warning is that you'll be thrown out of Tin Town if you do that again.”
+“If you injure them, they get medical assistance. If you kill them, you just fail and restart.”
+
+| Person | Hurt | At zero health |
+| --- | --- | --- |
+| Opponent | Uses the fight for that opponent | Goes down in that fight |
+| Resident | Runs from the player and goes to a tended fire | Stays dead in the career. A first killing brings the warning and a second sends the exile event |
+| Main character marked on the cast list | Receives care and keeps the story's appointments while bandaged | The outing fails and sends the mission failure event |
+
+In Tin Town people go to the hearth. Auntie Solder tends them, and Dot tends Auntie Solder. In Ratchet people choose the
+nearer of the two tended fires. A survivor returns at full health the next dawn and still wears the bandage that day.
+The chapter keeps the times and places of its appointments. A named person keeps the same health when met again in a
+different scene, even if the person was captive or used another body model.
+
+One hit uses the existing shot or strike, including a Bop impact. The warning says “What are you doing? That was one
+of ours. Do that again and you are out of Tin Town.” Cinder speaks on the radio (`world.harm.warning.radio`). If Auntie
+Solder is within earshot, she says aloud “Put that down! You have killed one of our own. Once more and the gate is shut
+to you.” Its cue is `world.harm.warning.aloud`. A resident's impact uses `fight.boof` when it needs a sound. The mission
+failure and exile events give their later cards the person, contact and count.
+
+Injuries, deaths and the warning are part of the open land's one saved record. They are kept when the existing save
+point or story bank succeeds. Leaving the outing discards anything since the last save. A career from before this
+rule opens unchanged. Preview can turn the rule on with `people-harm`.

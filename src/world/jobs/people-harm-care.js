@@ -1,4 +1,4 @@
-import {personCondition} from './people-harm.js';
+import {harmPersonId, personCondition} from './people-harm.js';
 import {NIGHT_2_SITES} from './night-2-sites.js';
 import {WALL_TOWN, WALL_TOWN_FIRES} from '../open/content/wall-town.js';
 import {createRoutineRouteStep, followRoutine} from '../open/routine-rule.js';
@@ -8,9 +8,14 @@ import {scablandsActorHeightAt} from '../scablands-ground.js';
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const hearth = NIGHT_2_SITES.hearthApproach.position;
 
+export function isAuthoredAppointment(person, step) {
+  return personCondition(null, person, 1).kind === 'main' || step?.scene?.lines?.some(line => line.speaker === person.id) ||
+    !!(person.cart || person.framePartner);
+}
+
 export function careSite(person, town) {
   const {position, id} = person;
-  const x = position.x - town?.origin.x, z = position.z - town?.origin.z;
+  const x = position.x - (town?.origin.x ?? 0), z = position.z - (town?.origin.z ?? 0);
   if (town && x >= WALL_TOWN.west && x <= WALL_TOWN.east && z >= WALL_TOWN.north && z <= WALL_TOWN.south) {
     let nearest, distance = Infinity;
     for (const fire of WALL_TOWN_FIRES) {
@@ -28,8 +33,8 @@ export function careSite(person, town) {
 
 export function stepPeopleCare(cast, previous, harm, night, player, dt,
     {town, grid, car, isAppointment = () => false, routeStep = createRoutineRouteStep(0)} = {}) {
-  const byId = new Map(previous.map(person => [person.id, person]));
-  const cared = [];
+  const byId = new Map(previous.map(person => [harmPersonId(person), person]));
+  const cared = [], tending = new Map();
   for (const person of cast) {
     const condition = personCondition(harm, person, night);
     if (condition.dead) continue;
@@ -41,10 +46,10 @@ export function stepPeopleCare(cast, previous, harm, night, player, dt,
     }
 
     // A story position remains available even when the arriving character needs treatment.
-    const carried = byId.get(person.id);
+    const carried = byId.get(condition.id);
     const site = carried?.care?.site ?? careSite(person, town);
     if (isAppointment(person)) {
-      cared.push({...person, ...status, bandaged: true});
+      cared.push({...person, ...status, bandaged: true, tendedBy: site.tendedBy});
       continue;
     }
     const preserved = carried?.care ? carried : person;
@@ -53,6 +58,7 @@ export function stepPeopleCare(cast, previous, harm, night, player, dt,
     const target = fled ? site.position : retreat;
     const arrived = fled && gap(preserved.position, target) <= 1.2 && Math.abs(preserved.position.y - target.y) <= 1.25;
     if (arrived) {
+      if (!tending.has(site.tendedBy)) tending.set(site.tendedBy, preserved.position);
       cared.push({...preserved, ...status, care: {site, retreat, fled}, action: 'sit', task: 'sit', bandaged: true,
         tendedBy: site.tendedBy});
       continue;
@@ -67,5 +73,15 @@ export function stepPeopleCare(cast, previous, harm, night, player, dt,
       });
     cared.push({...next, ...status, care: {site, retreat, fled}, action: next.task});
   }
-  return cared;
+  if (!tending.size) return cared;
+  return cared.map(person => {
+    const patient = tending.get(person.id);
+    if (!patient || person.injured || isAppointment(person)) return person;
+    const position = (byId.get(person.id) ?? person).position;
+    const yaw = Math.atan2(patient.x - position.x, patient.z - position.z);
+    const target = {...patient, x: patient.x - Math.sin(yaw) * 1.25, z: patient.z - Math.cos(yaw) * 1.25,
+      task: 'stand', yaw};
+    const next = followRoutine({...person, position}, target, dt, {pace: 2.4, radius: person.radius, car, grid, routeStep});
+    return {...next, action: next.task};
+  });
 }
