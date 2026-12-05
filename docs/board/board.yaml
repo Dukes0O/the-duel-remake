@@ -1214,7 +1214,7 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "L"
-    # The night mail is in review at 0f652ca28. The beacon continues on PR 209.
+    # The beacon is in review at f0bc7933b. All three parts have been handed over on PR 209.
     status: "review"
     waiting_on: "claude"
     claimed_by: "Codex (cloud), since 5 December 2026"
