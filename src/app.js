@@ -765,7 +765,7 @@ export class App {
     const vehicle = roam?.open.world.timberOuting ? 'timber' : roam?.vehicle;
     return this._startOpenRoam(this._canTakeOpenVehicle(vehicle, open?.home) ? vehicle : undefined,
       {savedProfile, arrival: savedRoamPoint(open, this._switches()), replaceOpenRun: true,
-        restartOwner: {ownerId: state.playerId, snapshot: JSON.stringify(savedProfile)}});
+        restartOwner: {ownerId: state.playerId, profile: savedProfile, snapshot: JSON.stringify(savedProfile)}});
   }
   _canTakeOpenVehicle(vehicle, home) {
     if (vehicle === undefined) return true;
@@ -776,7 +776,7 @@ export class App {
       home.piles?.some(pile => pile.building.kind === 'tank'));
   }
   _startOpenRoam(vehicle, {savedProfile, arrival, replaceOpenRun = false, restartOwner = null} = {}) {
-    this._refreshPlayer();
+    if (!restartOwner) this._refreshPlayer();
     const profile = savedProfile ?? this.profile;
     // HOME-GROUND-9: use the existing flatbed outing, with a request for its home part.
     const timberOuting = vehicle === 'timber';
@@ -841,8 +841,7 @@ export class App {
     const registry = this._savedRestartRegistry(owner);
     if (!registry) return false;
     const {profile: savedProfile} = activePlayer(registry);
-    const restartOwner = {ownerId: owner, snapshot: JSON.stringify(savedProfile)};
-    this._adoptWarlordRegistry(registry, true);
+    const restartOwner = {ownerId: owner, profile: savedProfile, snapshot: JSON.stringify(savedProfile)};
     const {definition} = job;
     if (definition.id === OPEN_ROAM_ID)
       return this._startOpenRoam(undefined, {savedProfile, replaceOpenRun: true, restartOwner});
@@ -1962,7 +1961,7 @@ export class App {
   startArenaEvent({venueId = 'scrapdome', mode = 'last-car-rolling', opponents = this._arenaOpponents ?? 3,
     job = null, restartOwner = null} = {}) {
     if (!Object.hasOwn(ARENA_VENUES, venueId) || !['last-car-rolling', 'fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley', 'world-job'].includes(mode)) return false;
-    if (mode === 'world-job' && !this._story.canStartEmberJob(venueId, job)) return false;
+    if (mode === 'world-job' && !this._story.canStartEmberJob(venueId, job, restartOwner?.profile)) return false;
     return this._startArenaFight({venueId, mode, opponents, job, restartOwner});
   }
   async startTownDrive(town) {
@@ -2072,9 +2071,10 @@ export class App {
     }
     // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
     // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
-    const ember=emberOf(this.profile);
+    const profile = restartOwner?.profile ?? this.profile;
+    const ember=emberOf(profile);
     const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
-      ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
+      ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(profile)}});
     if(!job)return refuse('This job is no longer open in your saved town.');
     setScablandsTownLayout(job.layout);
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job,restartOwner})){
@@ -2095,17 +2095,10 @@ export class App {
   _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
     replaceOpenRun = false, restartOwner = null}) {
     const state = this.duel.state;
-    // Admission reads the current durable owner before creating any run state.
-    // The existing failed-save guard keeps unsaved session progress intact.
-    this._refreshPlayer();
-    if (restartOwner) {
-      const registry = this._savedRestartRegistry(restartOwner.ownerId);
-      if (!registry || this.player.id !== restartOwner.ownerId || !matchesSaveOwner(activePlayer(registry), restartOwner))
-        return false;
-      this._adoptWarlordRegistry(registry, true);
-    }
+    if (!restartOwner) this._refreshPlayer();
+    const profile = restartOwner?.profile ?? this.profile;
     const chapter = mode === 'world-job' ? chapterById(job?.id) : null;
-    const available = mode==='world-job' ? this.wastelandUnlocked()&&!!job&&
+    const available = mode==='world-job' ? this.wastelandUnlocked(profile)&&!!job&&
       (chapter ? chapterEnabled(chapter, this._switches()) :
         job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
@@ -2119,50 +2112,66 @@ export class App {
         !(this.isYardHomeActive() || state.arena)) return false;
     const count = ambush||mode==='world-job' ? 0 : mode === 'convoy-raid' ? 3 : Math.max(1, Math.min(3, Math.floor(Number(opponents)) || 3));
     // SHIPS-DECKS: a job's `vehicle` may pick one of the player's cars or lend one for this run; a loan writes nothing to the save.
-    const run = mode==='world-job'&&this._switches().enabled('wasteland-town') ? jobForRun(job,{chosenCar:this.menuCar,owns:id=>isCarUnlocked(this.profile,id)}) : null;
+    const run = mode==='world-job'&&this._switches().enabled('wasteland-town') ? jobForRun(job,{chosenCar:this.menuCar,owns:id=>isCarUnlocked(profile,id)}) : null;
     if (run?.refused) return false;
     if (run) job = run.job;
-    const car = run?.car ?? (isCarUnlocked(this.profile, this.menuCar) ? this.menuCar : 'falcone_f42');
+    const car = run?.car ?? (isCarUnlocked(profile, this.menuCar) ? this.menuCar : 'falcone_f42');
     if(CARS[car]?.workshop&&!this._switches().enabled('wasteland-cars'))return false;
     // The Workshop's machines go out only on Wasteland outings and jobs, never into an arena event (Kyle, 27 November 2026).
     if(CARS[car]?.workshop&&mode!=='world-job')return false;
-    if (this._airOnlyRefused(car, venueId)) return false;
-    if (replaceOpenRun && state.status !== 'arena_result') {
-      this.resume();
-      cleanupWorldJobLoan(this.duel);
-    }
+    if (this._airOnlyRefused(car, venueId, profile)) return false;
     const level = {easy: 0, medium: 1, hard: 2}[this.cpuDifficulty] ?? 1;
     const field = ARENA_FIELD.filter(key => key !== car).slice(0, count).map((key, index) => ({car: key, upgradeLevel: level,
       ...(mode === 'fuel-run' ? {brain: ['collector', 'rammer', 'hunter'][index]} : {})}));
-    if (warlordId || ['fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley'].includes(mode)) this._rememberWarlordOwner();
-    this._warlordSettlementRetry = null;
-    this._fuelSettlementRetry = null;
-    this.runId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    this._runPlayerId = this.player.id; this._markedRaceKey = null; this._arenaOpponents = count;
-    this._arenaSerial = (this._arenaSerial || 0) + 1;
-    this.ghostRecorder = this.ghostRecord = this.ghostPose = this.grandPrixLapRecorder = null; this.lapTelemetryRecorder=null;this.ghostStatus = 'none';
-    this.driftNotice = this.checkpointNotice = null;
-    this._clearHiddenRoadInput(); this._stepAccumulator = 0;
-    this._racePaint = getPaintAppearance(this.profile, car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
-    this.audio.unlock(); this.audio.setPaused(false);
-    const options = {mode, venueId, car, driverId: getEquippedDriverId(this.profile),
-      upgrades: getUpgradeLevels(this.profile, car), difficulty: this._raceSettings.difficulty,
-      cpuDifficulty: this.cpuDifficulty, seed: (1989 + this._arenaSerial * 7919) >>> 0,
-      playerId: this.player.id, opponents: field, weaponLevels: getProfileWeapons(this.profile).levels,
-      arsenalRank:this.profile.wasteland?.rank||1,
-      weaponLoadout: getCarLoadout(this.profile,this._arsenalOptions()), combatArmorKit: this._combatArmorKit(car),
-      combatCarbonPlates: carbonPlatesOwned(this.profile, this._switches()),
-      combatRoofLook: getEquippedRoofLook(this.profile, car),
-      crewId: selectedCrewId(this.profile,{warlordCardsEnabled:this._switches().enabled('warlord-cards') && this._switches().enabled('crew-gear')}), ...(mode==='world-job'?{job}:{})};
+    const serial = (this._arenaSerial || 0) + 1;
+    const prepare = () => {
+      if (replaceOpenRun && state.status !== 'arena_result') {
+        this.resume();
+        cleanupWorldJobLoan(this.duel);
+      }
+      if (warlordId || ['fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley'].includes(mode)) this._rememberWarlordOwner();
+      this._warlordSettlementRetry = null;
+      this._fuelSettlementRetry = null;
+      this.runId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      this._runPlayerId = this.player.id; this._markedRaceKey = null; this._arenaOpponents = count;
+      this._arenaSerial = serial;
+      this.ghostRecorder = this.ghostRecord = this.ghostPose = this.grandPrixLapRecorder = null; this.lapTelemetryRecorder=null;this.ghostStatus = 'none';
+      this.driftNotice = this.checkpointNotice = null;
+      this._clearHiddenRoadInput(); this._stepAccumulator = 0;
+      this._racePaint = getPaintAppearance(profile, car,
+        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+      this.audio.unlock(); this.audio.setPaused(false);
+    };
+    if (!restartOwner) prepare();
+    const options = {mode, venueId, car, driverId: getEquippedDriverId(profile),
+      upgrades: getUpgradeLevels(profile, car), difficulty: this._raceSettings.difficulty,
+      cpuDifficulty: this.cpuDifficulty, seed: (1989 + serial * 7919) >>> 0,
+      playerId: this.player.id, opponents: field, weaponLevels: getProfileWeapons(profile).levels,
+      arsenalRank:profile.wasteland?.rank||1,
+      weaponLoadout: getCarLoadout(profile,this._arsenalOptions(profile)), combatArmorKit: this._combatArmorKit(car, profile),
+      combatCarbonPlates: carbonPlatesOwned(profile, this._switches()),
+      combatRoofLook: getEquippedRoofLook(profile, car),
+      crewId: selectedCrewId(profile,{warlordCardsEnabled:this._switches().enabled('warlord-cards') && this._switches().enabled('crew-gear')}), ...(mode==='world-job'?{job}:{})};
     if (mode === 'world-job' && this._switches().enabled('people-harm') === true) {
-      options.job = {...job, peopleHarmAtStart: savedOpenRecord(this.profile)?.peopleHarm ?? null,
-        peopleHarmNight: savedLedger(this.profile)?.night ?? 1};
+      options.job = {...job, peopleHarmAtStart: savedOpenRecord(profile)?.peopleHarm ?? null,
+        peopleHarmNight: savedLedger(profile)?.night ?? 1};
     }
-    // WATER-HOOKS: a Water Road game, asked for by the Story card (or a rematch of one), and its radio line.
-    const waterLine = this._story.waterArenaStarted(mode, venueId, warlordId, state);
-    // Vesper speaks after the Baron's first defeat only, never after a rematch.
-    options.waterRoad = this._story.waterArenaMark(warlordId, waterRoad);
+    // WATER-HOOKS: ordinary starts can carry a Water Road assignment.
+    let waterLine = null;
+    if (restartOwner) {
+      options.onAdmitted = () => {
+        const registry = this._savedRestartRegistry(restartOwner.ownerId);
+        if (!registry || this.player.id !== restartOwner.ownerId || !matchesSaveOwner(activePlayer(registry), restartOwner))
+          return false;
+        this._adoptWarlordRegistry(registry, true);
+        prepare();
+        this._story.waterArenaStarted(mode, venueId, warlordId, state);
+        return true;
+      };
+    } else {
+      waterLine = this._story.waterArenaStarted(mode, venueId, warlordId, state);
+      options.waterRoad = this._story.waterArenaMark(warlordId, waterRoad);
+    }
     const started = warlordId ? startWarlordEvent(this.duel, {...options, warlordId}) :
       this.duel.startArenaEvent(options);
     if (started && mode === 'world-job' && job.open) {
@@ -2180,8 +2189,8 @@ export class App {
   // Special cars travel only by air while the helicopter is on: they drive
   // only on the course where they were last set down (Tremblant Woods until
   // flown), so never into the Wasteland or an arena either.
-  _airOnlyRefused(car, courseId) {
-    if (this._switches().enabled('helicopter') !== true || !isAirOnlyCar(car) || carAt(this.profile, car) === courseId) return false;
+  _airOnlyRefused(car, courseId, profile = this.profile) {
+    if (this._switches().enabled('helicopter') !== true || !isAirOnlyCar(car) || carAt(profile, car) === courseId) return false;
     this.courseAccessMessage = `The ${CARS[car].name} travels only by air. Fly it here from the helipad first.`;
     return true;
   }
@@ -2482,12 +2491,14 @@ export class App {
     const world = this.duel.state.arena.worldJob;
     const chapter = chapterForJob(world);
     const storyNight = !!chapter && chapterEnabled(chapter, this._switches());
-    this.returnToMenu();
-    return this.visitWasteland({arrived: storyNight});
+    const result = this.duel.state.arena.result;
+    const refusedRestart = result?.reason === 'people-harm-failed' && result.harmRestartIssue === true;
+    this.returnToMenu({storyGreeting: !refusedRestart});
+    return this.visitWasteland({arrived: storyNight || refusedRestart, keepProfile: refusedRestart});
   }
-  visitWasteland({arrived = false} = {}) {
+  visitWasteland({arrived = false, keepProfile = false} = {}) {
     if (this.duel.state.status !== 'menu') return false;
-    this._refreshPlayer();
+    if (!keepProfile) this._refreshPlayer();
     const discovery = this.getHiddenRoadDiscovery();
     if (!discovery.enabled || !discovery.discoveredGate) return false;
     if (this._airOnlyRefused(this.menuCar, 'pacific-canyon')) return false;
@@ -2616,8 +2627,8 @@ export class App {
     const visit=state.hiddenRoadVisit;
     return !visit||(visit.playerId===this.player.id&&visit.journeyId===journey.id);
   }
-  wastelandUnlocked(){
-    return wastelandUnlocked(this.profile);
+  wastelandUnlocked(profile = this.profile){
+    return wastelandUnlocked(profile);
   }
   // The released switch states, before the race view narrows the Wasteland rules.
   _switches(){
@@ -2634,8 +2645,8 @@ export class App {
     this._syncHiddenRoadDiscovery();
     return false;
   }
-  _arsenalOptions(){
-    return {wastelandEnabled:this.wastelandUnlocked(),
+  _arsenalOptions(profile = this.profile){
+    return {wastelandEnabled:this.wastelandUnlocked(profile),
       arsenalEnabled:this._switches().enabled('arsenal')===true,
       arsenalWave3Enabled:this._switches().enabled('arsenal-wave3')===true,...this._townGearOptions()};
   }
@@ -2711,8 +2722,8 @@ export class App {
     if(result.ok){this.profile=result.profile;if(!this._saveShopProfile(previous))return {ok:false,reason:'Could not save this purchase.'};this.duel.emit({garage:true});}
     return result;
   }
-  _combatArmorKit(car) {
-    const kit = getEquippedArmorKit(this.profile, car);
+  _combatArmorKit(car, profile = this.profile) {
+    const kit = getEquippedArmorKit(profile, car);
     return kit;
   }
   equipArmorKit(car,id=null){
@@ -2899,7 +2910,7 @@ export class App {
     this.duel.emit({lightingMood:this.lightingMood});return this.lightingMood;
   }
   resume() { if (this.duel.state.paused) this.togglePause(); }
-  returnToMenu() {
+  returnToMenu({storyGreeting = true} = {}) {
     if (this.controlCourse) return this.endControlCourse();
     if(this.duel.drivingLesson||this.driveLessonBoardOpen)this._clearDriveLesson();
     this.helpVisible = false;
@@ -2937,7 +2948,7 @@ export class App {
     if (heliLanding) this.setRaceSettings(heliLanding);
     this._story.menuReturned(); // quitting grants nothing
     this.duel.emit({ menu: true });
-    this.storyMenuOpened(); // Ana's message, the next time the menu opens after the win
+    if (storyGreeting) this.storyMenuOpened(); // Ana's message, the next time the menu opens after the win
     this._bowl.finishMenuReturn();
     if (townFlight) this.visitWasteland();
   }

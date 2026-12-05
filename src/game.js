@@ -552,7 +552,7 @@ export class Duel {
   startArenaEvent({ venueId = 'scrapdome', mode = 'last-car-rolling', car, difficulty,
     cpuDifficulty = DEFAULT_CPU_DIFFICULTY, playerId = null, driverId = DEFAULT_DRIVER, upgrades = {},
     seed, opponents = [], weaponLevels, weaponLoadout, arsenalRank = 1, combatArmorKit = null, combatCarbonPlates = false, combatRoofLook = null, crewId = 'rook',
-    warlordId = null, job = null, waterRoad = null } = {}) {
+    warlordId = null, job = null, waterRoad = null, onAdmitted = null } = {}) {
     const venue = ARENA_VENUES[venueId], rules = ARENA_MODES[mode];
     const ambush = mode === 'ambush-alley';
     const warlord = warlordId === null ? null : WARLORDS[warlordId];
@@ -584,6 +584,8 @@ export class Duel {
       if (!roster) return false;
       opponents = roster;
     }
+    // The app can recheck and adopt a saved career before the run emits events.
+    if (onAdmitted && !onAdmitted()) return false;
     setScablandsOpenMarks([]);
     if (ambush) opponents = [{car: 'dusthawk_rally', brain: 'rammer',
       upgradeLevel: {easy: 0, medium: 1, hard: 2}[cpuDifficulty] ?? 1}];

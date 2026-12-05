@@ -166,9 +166,13 @@ Kyle, 3 December 2026. “It kind of just goes dark red ... fades out gray ... a
 And then you can restart. And there's no memory that's kept of what you've done”.
 
 A lethal hit to a main character gives a short descending cue (`world.harm.mission-failed`). The screen turns dark red,
-then fades to grey and reads “You have failed your mission.” The single choice opens the last accepted save point or
-Tin Town's hearth. When save points are off, the authored outing opens at its start. Leaving through failure discards
-the rest of the outing. This includes a kill, a warning, injuries, scrap and choices made since the save.
+then fades to grey and reads “You have failed your mission.” Restart opens the last accepted save point or Tin Town's
+hearth when story choices and save points are on. That includes Night 1, Night 2, the gas run, and town jobs.
+The saved gas reservation and the town's own saved layout stay as recorded. With save points off, Night 1,
+Night 2, a gas run, Town Drive, a town job, or an Ember job returns to its authored opening when available.
+Open roaming starts at the hearth. If the restart is refused, Back to the yard leaves the player at the
+Scrapdome yard with their working career intact.
+Leaving through failure discards a kill, a warning, injuries, scrap, and choices made since the save.
 A corrupt optional injuries field is ignored on read. The rest of the saved land and ledger remain available.
 An older Preview save keeps its other injuries and warning count when a resident is promoted to the required cast.
 A previously hurt resident carries over the same damage. A required actor whose previous death is already saved can
