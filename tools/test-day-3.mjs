@@ -6,7 +6,7 @@ import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {applyChoice} from '../src/story/ledger.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {reserveOuting} from '../src/world/open/day-rule.js';
-import {chooseDay3, createDay3, day3Outcome, day3Roads, finishDay3} from '../src/world/jobs/day-3-rule.js';
+import {chooseDay3, createDay3, day3HasWatch, day3Outcome, day3RaidCount, day3Roads, finishDay3, stepDay3Road} from '../src/world/jobs/day-3-rule.js';
 import {day3Job} from '../src/world/jobs/day-3.js';
 
 const night3 = () => newWorld({seed: 37, night: 3, embers: 2});
@@ -49,6 +49,10 @@ test('the toll, fight, promise, daylight watch and ford write their own ledger c
   assert(mark(daylight, 'ships-watch-day'));
   assert.equal(daylight.ledger.stocks.embers, 1);
   assert.equal(chooseDay3(ships, 'refuse-imre').ledger.stocks.embers, 2);
+  assert.deepEqual(['Watching', 'Raiding', 'Hunting'].map(feud => day3RaidCount({...world.ledger, feud})), [1, 2, 3]);
+  assert(day3HasWatch(promise.ledger, true));
+  assert(day3HasWatch(daylight.ledger, false));
+  assert(!day3HasWatch(daylight.ledger, true));
   const ford = chooseDay3(chooseDay3(createDay3(world), 'ford'), 'pay-watch');
   assert(!ford.ledger.obligations.some(row => row.id === 'walkers-watch'));
 });
@@ -69,7 +73,28 @@ test('the outing can only be spent once, and kiln counts and failures bank the r
   const used = createDay3(reserveOuting(world));
   assert.equal(chooseDay3(used, 'ships').route, null);
   assert.equal(finishDay3(used, {gas: 100}).ledger.stocks.embers, 1);
+  const shared = {...world, ledger: {...world.ledger, extraHeatFrom: 2}};
+  assert.equal(finishDay3(createDay3(reserveOuting(shared)), {gas: 100}).ledger.stocks.embers, 1);
+  assert.equal(finishDay3(createDay3(shared), {gas: 100}).ledger.stocks.embers, 5);
   assert.deepEqual(day3Job(world.seed, {world}), day3Job(world.seed, {world}));
+});
+
+test('the ford leaks when Bess drops a wheel and a dry or wrecked escort reports its own ending', () => {
+  const definition = day3Job(37, {world: withWalkers(night3())});
+  const step = definition.steps.find(row => row.id === 'road-ford');
+  const truck = {id: 'big-bess', position: step.path[2].position, health: 100, pathIndex: 2, atDestination: false};
+  const ahead = step.path[3].position;
+  const off = {x: ahead.x + 8, z: ahead.z + 8};
+  const view = {actors: [truck], carPosition: off};
+  const slipped = stepDay3Road(step, {gas: 90}, view, 1);
+  assert(slipped.state.fordStuck);
+  assert(slipped.state.gas < 90);
+  assert(slipped.events.some(event => event.type === 'ford-wheel'));
+  const freed = stepDay3Road(step, slipped.state, {...view, carPosition: ahead}, 1);
+  assert(!freed.state.fordStuck);
+  assert(freed.events.some(event => event.type === 'ford-free'));
+  assert.equal(stepDay3Road(step, {gas: 0}, view, 1).events[0].type, 'day3Stopped');
+  assert.equal(stepDay3Road(step, {gas: 80}, {...view, combatWrecking: true}, 1).events[0].type, 'day3Wrecked');
 });
 
 test('the real App keeps an abandoned telling and banks a complete one once', () => {

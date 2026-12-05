@@ -54,7 +54,7 @@ export function finishDay3(state, trip) {
       text: 'The Walkers will watch the fence tonight.'}] : []),
   ];
   const made = applyChoice(state.ledger, {id: 'day-3/kiln', effects}).ledger;
-  const {ledger} = bankHearth(made);
+  const {ledger} = bankHearth(made, {ordinaryHeat: state.spent});
   return {...state, completed: true, ledger, outcome, page: ledgerPageData(ledger)};
 }
 
