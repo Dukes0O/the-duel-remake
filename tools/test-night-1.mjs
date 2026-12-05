@@ -1851,13 +1851,13 @@ for (const [kmh, brakeAtMeeting] of [[55, false], [84, false], [84, true], [95, 
 
 function sampleBrakeLine(duel, state, seconds, loss = null) {
   const road = state.arena.worldJob.night1;
-  const {roadClock, lumpLoss} = road;
+  const {lumpLoss} = road, {stageTimeSec} = state;
   try {
-    road.roadClock += seconds;
-    if (loss) road.lumpLoss = {text: loss, until: road.roadClock + 1};
+    state.stageTimeSec += seconds;
+    if (loss) road.lumpLoss = {text: loss, until: road.roadClock + seconds + 1};
     return worldHudFrameModel(duel, state, {}).line;
   } finally {
-    road.roadClock = roadClock;
+    state.stageTimeSec = stageTimeSec;
     road.lumpLoss = lumpLoss;
   }
 }
