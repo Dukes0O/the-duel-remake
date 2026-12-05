@@ -100,3 +100,20 @@ stay in the report. On the stored numbers the tanker adds 1.5 percent of process
 percent of graphics time on High on 5 December, and a made-up tanker 13 percent over in both orders still fails.
 `p4-daynight` compares pair by pair in the same way and gets the same cure if it fails for this reason. The next
 night check proves the changed scenario in the real frame stage.
+
+## The browser stage of 5 December: 14 of 270 failed, 2 are real (5 December 2026)
+
+The stage ran from 06:32 to 09:59 beside the day's merge checks, which is why it took three and a half hours. Each
+failure was rerun alone on `integration/wasteland` the same morning.
+
+| Scenario | In the night | Alone | What it is |
+| --- | --- | --- | --- |
+| `combat-results`, `onfoot-rpg-wrench`, `raider-flight`, `rescue-finish`, `ski-finish`, `summit-finish-area`, `town-opens`, `audio-baseline`, `menu-front-door` | failed, most on a timed-out picture | passed | load from the checks run beside the stage; nothing to cure in them |
+| `story-night-2` | "Runtime.evaluate timed out" | passed twice on the laptop after the merge | cured by `FIGHT-WALL`'s last items: the chase advances in calls of three seconds |
+| `frame-pacing` | refused, because the frame stage had failed | not rerun | follows from `convoy-frames`, cured above; the next night proves both |
+| `home-fence-ring` | "does not export run(context)" | not a scenario | a helper kept beside the scenarios was run as one. Discovery leaves it out now, and `tools/test-browser-scenarios.mjs` pins that every discovered scenario exports `run` |
+| `look-wall-town-people` | timed out on a picture | "Runtime.evaluate timed out" | standing, on `WALL-PEOPLE-POSTS`, which names it as a check that fails today |
+| `deep-vasca` | "Runtime.evaluate: Object reference chain is too long" | the same | new and not yet cured: a page call hands back something the browser cannot copy. The Deep is last in Kyle's order of areas, so it waits on this card |
+
+The day's merge checks slowed this stage and it slowed them. From the next night, Claude starts no merge check
+before the browser stage has ended.
