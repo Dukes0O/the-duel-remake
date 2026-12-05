@@ -928,3 +928,156 @@ for (const jobFirst of [true, false]) {
     assert.equal(towns.get(home.id).town.name, newerName, 'leaving the job cannot retry the discarded town');
   });
 }
+
+async function refusedHaulFixture() {
+  const {fx, home, store} = await pendingTownFixture();
+  const {App} = await import('../src/app.js');
+  const {finishArenaEvent} = await import('../src/arena/arena-event.js');
+  const {createFeatureFlags} = await import('../src/feature-flags.js');
+  const {createPlayerRegistry, savePlayers} = await import('../src/progression.js');
+  const {arenaResultsScreen} = await import('../src/screen-arena.js');
+  const {screenAction} = await import('../src/screen-results.js');
+
+  const owner = fx.app.player.id;
+  const registry = createPlayerRegistry();
+  registry.players[0].id = registry.activePlayerId = owner;
+  assert.ok(savePlayers(registry));
+  fx.window.location = {search: ''};
+  const app = new App();
+  app.audio.unlock = () => {};
+  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'wasteland-town': true}});
+  app.profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
+  assert.ok(app._saveProfile());
+  const state = app.duel.state;
+  state.status = 'exploring';
+  state.playerId = owner;
+  state.hiddenRoadJourney = {id: 'town-retry-yard', phase: 'arrived', departed: true};
+  state.wastelandGateDiscovered = true;
+  assert.ok(app.isYardHomeActive());
+
+  home.story = {completed: {[TOWN_HAUL_CHAPTER]: true}};
+  const newer = {...structuredClone(home), name: 'Current saved town', till: 777n};
+  await saveTownAfterFlight(newer);
+  assert.ok(await app.startTownJob(home, 'town-salvage-run'));
+
+  async function finish({deliveredKg} = {}) {
+    const {worldJob} = app.duel.state.arena;
+    if (deliveredKg !== undefined) {
+      worldJob.job.done = true;
+      worldJob.job.stepIndex = worldJob.job.steps.length;
+      worldJob.haulResult = {good: 'salvage', deliveredKg, lostKg: 0,
+        sentence: 'The haul reached the town pile.'};
+    }
+    finishArenaEvent(app.duel, deliveredKg === undefined ? 'job-quit' : 'job-complete',
+      deliveredKg === undefined ? 'raiders' : 'player');
+    return app._townJob.settle(worldJob);
+  }
+  const screen = () => arenaResultsScreen(app.duel.state, {metric: (label, value) => label + ' ' + value,
+    action: screenAction, escapeHTML: String});
+  async function tryAgain() {
+    const panel = fx.document.createElement('section');
+    panel.innerHTML = screen().actions;
+    const button = panel.querySelector('[data-action="world-job-retry"]');
+    assert.ok(button, 'the result offers TRY AGAIN through the world-job retry action');
+    assert.match(panel.innerHTML, /TRY AGAIN/);
+    assert.match(router, /case 'world-job-retry':\s*app\.worldJobAgain/);
+    let restart;
+    button.onclick = () => { restart = app.worldJobAgain(); };
+    button.click();
+    return restart;
+  }
+  return {app, fx, home, newer, store, finish, screen, tryAgain};
+}
+
+await test('TRY AGAIN after a refused town job saves the next haul on the current town', async () => {
+  const {app, home, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  try {
+    const firstRunId = app.runId;
+    assert.equal((await finish()).saved, false);
+    assert.ok(screen().description.includes(staleNotice));
+    assert.ok(await tryAgain(), 'TRY AGAIN starts a fresh run');
+    assert.notEqual(app.runId, firstRunId);
+    assert.notEqual(app._townJob.town, home, 'it leaves the discarded object behind');
+    assert.equal(app._townJob.town.name, 'Current saved town');
+    assert.equal((await finish({deliveredKg: 3000})).saved, true);
+    const {town} = await store.load(home.id);
+    assert.equal(town.name, 'Current saved town');
+    assert.equal(town.till, 777n);
+    assert.deepEqual(town.missions.settled, [app.runId]);
+    assert.equal(town.missions.totals.salvage.deliveredKg, 3000);
+  } finally { app.dispose(); }
+});
+
+await test('a later stale haul reports the refusal in its results and leaves the newer town intact', async () => {
+  const {app, home, newer, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  try {
+    assert.equal((await finish()).saved, false);
+    assert.ok(screen().description.includes(staleNotice));
+    assert.ok(await tryAgain());
+    const later = {...structuredClone(newer), name: 'Saved during the new haul', till: 888n};
+    await saveTownAfterFlight(later);
+    assert.equal((await finish({deliveredKg: 5000})).saved, false);
+    const results = screen();
+    assert.equal(results.description.split(staleNotice).length - 1, 1, 'the new run reports its own refusal');
+    assert.doesNotMatch(results.description, /The haul reached the town pile/);
+    assert.match(results.metrics, /SCRAP EARNED/, 'the independently saved wallet result stays visible');
+    assert.match(results.actions, /data-action="world-job-retry"[^>]*><span>TRY AGAIN/);
+    const {town} = await store.load(home.id);
+    assert.equal(town.name, later.name);
+    assert.equal(town.till, 888n);
+    assert.equal(town.missions?.totals?.salvage, undefined);
+    assert.ok(await tryAgain(), 'a later refusal also allows TRY AGAIN');
+    assert.equal(app._townJob.town.name, later.name);
+  } finally { app.dispose(); }
+});
+
+await test('a kept replay saved from town can later start a new job on the same town', async () => {
+  const {app, fx, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  try {
+    assert.equal((await finish()).saved, false);
+    assert.ok(screen().description.includes(staleNotice));
+    assert.ok(await tryAgain());
+    const current = app._townJob.town;
+    const clone = structuredClone;
+    try {
+      globalThis.structuredClone = value => {
+        if (value === current) throw new Error('The drive save was temporarily refused.');
+        return clone(value);
+      };
+      assert.equal((await finish({deliveredKg: 1000})).saved, false);
+    } finally { globalThis.structuredClone = clone; }
+
+    const opened = await fx.open();
+    assert.ok(opened.town === current, 'the town opens the kept job snapshot');
+    await settleTown();
+    await opened.stop();
+    assert.equal((await store.load(current.id)).town.missions.totals.salvage.deliveredKg, 1000);
+    assert.ok(await app.startTownJob(current, 'town-salvage-run'));
+    assert.equal((await finish({deliveredKg: 2000})).saved, true, 'the new job can save over the owner’s own save');
+    assert.equal((await store.load(current.id)).town.missions.totals.salvage.deliveredKg, 3000);
+  } finally { app.dispose(); }
+});
+
+await test('the visit picker starts the visit and shows the warning after a committed save cannot prune', async () => {
+  const {home, other, road, store, mounted, choose, observe} = await visitSaveFixture();
+  for (let i = 0; i < 3; i++) await saveTown(home, {store, reason: 'older copy'});
+  const originalDelete = Map.prototype.delete;
+  const warning = 'The old town copy could not be pruned.';
+  let refused = 0, operations;
+  try {
+    Map.prototype.delete = function (key) {
+      if (typeof key === 'string' && key.startsWith(home.id + ':')) {
+        refused++;
+        throw new Error(warning);
+      }
+      return originalDelete.call(this, key);
+    };
+    operations = await observe(choose);
+  } finally { Map.prototype.delete = originalDelete; }
+  assert.equal(refused, 1);
+  const visiting = mounted();
+  assert.equal(visiting.__town.id, other.id, 'the visit starts on the first choice');
+  assert.deepEqual(operations, ['write owner', 'load visitor']);
+  assert.ok(visiting.querySelector('.town-entry-interface').innerHTML.includes(warning));
+  assert.deepEqual((await store.load(home.id)).town.buildings.map(coords), [road]);
+});
