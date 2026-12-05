@@ -661,13 +661,16 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxe
 
 // The left hand rests beside one-handed tools. Keep it loose, with the
 // four fingers following the middle finger instead of fanning away.
-function restingLeftHand() {
+function restingLeftHand(gatherAtCoil) {
   const offsets = {};
   const knuckle = digit => asset.scene.getObjectByName('finger_'+digit+'_0_L').getWorldPosition(new Vector3());
   const index = knuckle('index'), last = knuckle('pinky');
   const across = index.clone().sub(last).normalize(), centre = index.clone().lerp(last,.5);
   for (const digit of digits) {
-    const flex = digit === 'thumb' ? [26, 32, 23] : [47, 53, 33];
+    // The idle wrist next to the coil and the hand under the reload point
+    // the finger ends more directly at the camera. Open the middle joints
+    // slightly and gather their ends across the palm.
+    const flex = digit === 'thumb' ? [26, 32, 23] : gatherAtCoil ? [41, 44, 28] : [47, 53, 33];
     const bones = flex.map((_,i) => asset.scene.getObjectByName('finger_'+digit+'_'+i+'_L'));
     const initial = bones.map(bone => bone.quaternion.clone());
     const axes = hinges['L'+digit];
@@ -679,7 +682,7 @@ function restingLeftHand() {
     // spread axis runs along a curled tip and barely brings the ends together.
     const spreadAxis = patchCentre('L'+digit).sub(knuckle(digit)).cross(across).normalize()
       .applyQuaternion(rootRotation.invert());
-    const wanted = .60 * knuckle(digit).sub(centre).dot(across);
+    const wanted = (gatherAtCoil ? .42 : .60) * knuckle(digit).sub(centre).dot(across);
     let best = Infinity;
     // Joint positions stay fixed. Choose the small knuckle spread which
     // gathers the tips after applying their actual half-closed curls.
@@ -982,9 +985,10 @@ for (const tool of selectedTool?[selectedTool]:tools) {
       if(maximum!=null && maximum+error>.002) failures.push(tool+' '+side+' '+digit+' penetration '+round(maximum*1000)+' mm');
     }
   }
-  if (!sides.includes('L')) {
-    if (fit) {
-      const rest = restingLeftHand();
+  const reload = tool === 'rpg' && (clip === 'reload' || clip === 'aim-reload');
+  if (!sides.includes('L') || reload) {
+    if (fit && !sides.includes('L')) {
+      const rest = restingLeftHand(tool === 'shock-charge');
       Object.assign(grips[tool], rest);
       for (const [name, q] of Object.entries(rest))
         asset.scene.getObjectByName(name).quaternion.multiply(new Quaternion().fromArray(q));

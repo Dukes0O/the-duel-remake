@@ -271,11 +271,14 @@ export function applyItemGrip(model, source, action, item) {
     grip.clips.set(clip,samples);
   }
   const offsets=grip.items.get(item);
+  const reloading = item === 'rpg' && (clip.name === 'reload' || clip.name === 'aim-reload');
+  const support = reloading ? grip.items.get('shock-charge') : null;
   for (const [name,{bone,rest}] of grip.fingers) {
     const sampled=samples.get(name);
     if (sampled) bone.quaternion.fromArray(sampled.evaluate(action.time));
     else bone.quaternion.copy(rest);
-    const offset=offsets?.get(name);
+    const handPose = support && name.startsWith('finger_') && name.endsWith('_L') ? support : offsets;
+    const offset=handPose?.get(name);
     if (offset) bone.quaternion.multiply(offset);
   }
 }
