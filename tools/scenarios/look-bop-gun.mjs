@@ -10,10 +10,11 @@ function setUpBelt() {
   const app=window.__qaApp, {state,course}=app.duel, world=state.arena.worldJob;
   app.stop(); state.status='racing'; state.paused=false; state.onFoot=true;
   document.querySelector('[data-world-map-close]')?.click();
-  const events=[];
+  const events=[],hurt=[];
   app.duel.onChange((_,e)=>{
     if (e.arenaTell?.cue?.startsWith('bop.')) events.push(e.arenaTell.cue);
     if (e.personInjured) events.push(e.personInjured);
+    if (e.personHurt) hurt.push(e.personHurt);
   });
   const advance=n=>{for(let i=0;i<n;i++) app.advance(1/120);};
   const paint=()=>{app.onFrame(state); window.__render.renderFrame();};
@@ -28,12 +29,12 @@ function setUpBelt() {
   if (state.footWeapons.selected!=='bop-gun') throw Error('Missing belt slot');
   advance(64); paint();
   const fire=(down,n)=>{app._footPointer.fire=down; advance(n); paint();};
-  window.bopLook={app,state,world,aim,advance,paint,fire,events};
+  window.bopLook={app,state,world,aim,advance,paint,fire,events,hurt};
 }
 
 export async function run(context) {
   const call=(fn,...args)=>context.evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
-  const {foes,lamp,entries,maxHealth}=await prepareLampLook(context,['belt','fight-hit-feel']);
+  const {foes,lamp,entries,maxHealth}=await prepareLampLook(context,['belt','fight-hit-feel','people-harm']);
   await call(pose,'approach',createFootFight(foes),lamp,entries,maxHealth,FOOT_FIGHT_RULE.lamp.deadline,true);
   await call(setUpBelt);
   const ready=await call(async()=>{
@@ -97,15 +98,20 @@ export async function run(context) {
   assert.deepEqual(two.events,Array.from({length:9},()=>['bop.shot','bop.hit','bop.reel']).flat());
   await context.screenshot('05-two-down');
   const friend=await call(()=>{
-    const {world,state,aim,fire,events}=window.bopLook;
+    const {world,state,aim,fire,events,hurt}=window.bopLook;
     const person=world.storyPeople.find(p=>p.id==='rell') ?? world.storyPeople[0];
     const at=world.solidGrid.walkPose(person.id)?.position ?? person.position;
+    const before=person.health;
     aim(at,2.1,1,0);fire(true,14);
     const event=events.find(e=>e.personId===person.id);
     const root=window.__render.scene.getObjectByName('story-person-'+person.id);
-    return {event,lean:root?.rotation.z,blows:world.friendlyBlows?.[person.id]?.blows,at:state.stageTimeSec};
+    return {event,before,after:world.peopleHarm?.people?.[person.harmId ?? person.id]?.health,
+      outcomes:hurt.filter(e=>e.personId===(person.harmId ?? person.id)).length,
+      lean:root?.rotation.z,blows:world.friendlyBlows?.[person.id]?.blows,at:state.stageTimeSec};
   });
   assert(friend.event?.damage===14 && friend.blows===1 && friend.lean>.05,JSON.stringify(friend));
+  assert.equal(friend.before-friend.after,14,JSON.stringify(friend));
+  assert.equal(friend.outcomes,1);
   await context.screenshot('06-friend-flinches');
 
   const job=night2Job(29),step=job.steps.find(s=>s.id==='scout'),pump=NIGHT_2_SITES.pump.position;
