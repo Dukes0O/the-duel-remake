@@ -19,7 +19,9 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   bodyRadius: .4,
   bodyHeight: 1.8,
   strikeWindup: .5,
-  bop: Object.freeze({reach: 6, speed: 22, reelSeconds: .82}),
+  bop: Object.freeze({reach: 6, speed: 22, reelSeconds: .82, damage:14, staggerSeconds:.5,
+    townEnemyHealth:40, roadCrewDamage:1/3}),
+  handFlamer: Object.freeze({damagePerSecond:40}),
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
   down: Object.freeze({seconds: 2.5, notice: 'You are knocked out. Your night ends here.'}),
@@ -136,14 +138,22 @@ export function stepFootFight(state, view, orders, dt) {
     if (!man) continue;
     const point = at(enemy), kind = R.kinds[man.kind];
     const bopped = view.bopHit === enemy.id;
-    if (man.health > 0 && (bopped || view.handFlamerHits?.includes(enemy.id))) {
-      man.health = 0;
-      man.strike = null;
-      events.push({type: 'footEnemyDown', id: enemy.id, health: 0, position: {...point},
-        cause: bopped ? 'bop-gun' : 'hand-flamer', cue: bopped ? null : 'night.ash-man.down'});
-    }
+    const burning = dt > 0 && view.handFlamerHits?.includes(enemy.id);
     man.attackWait = countDown(man.attackWait, dt);
     man.throwWait = countDown(man.throwWait, dt);
+    if (man.health > 0 && (bopped || burning)) {
+      const damage = bopped ? R.bop.damage : R.handFlamer.damagePerSecond * dt;
+      man.health = countDown(man.health, damage);
+      if (man.health < 1e-8) man.health = 0;
+      if (bopped || man.health === 0) man.strike = null;
+      if (bopped) {
+        man.attackWait = Math.max(man.attackWait, R.bop.staggerSeconds);
+        man.throwWait = Math.max(man.throwWait, R.bop.staggerSeconds);
+      }
+      events.push({type: man.health === 0 ? 'footEnemyDown' : 'footEnemyHit',
+        id: enemy.id, health: man.health, position: {...point}, cause: bopped ? 'bop-gun' : 'hand-flamer',
+        cue: !bopped && man.health === 0 ? 'night.ash-man.down' : null});
+    }
     if (man.ash) {
       const ash = {...man.ash, remaining: countDown(man.ash.remaining, dt)};
       man.ash = ash.remaining > 0 ? ash : null;

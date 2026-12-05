@@ -53,10 +53,12 @@ test('one hit chooses one man, and two flamed men end the stand and send the res
   const strike = standAtWall.step({brandSwing: true});
   assert.equal(strike.events.filter(row => row.type === 'footEnemyHit').length, 1);
   const [first, second] = standAtWall.view.actors;
-  const burned = standAtWall.step({handFlamerHits: [first.id]});
+  const warm = standAtWall.step({handFlamerHits:[first.id]}, .25);
+  assert.equal(warm.state.fight.men[first.id].health,10);
+  const burned = standAtWall.step({handFlamerHits:[first.id]}, .25);
   assert.equal(burned.outcome, null);
   assert.equal(burned.requests.find(row => row.type === 'retreatMissionFighter')?.id, first.id);
-  const won = standAtWall.step({handFlamerHits: [second.id]});
+  const won = standAtWall.step({handFlamerHits: [second.id]}, 1);
   assert.equal(won.outcome, 'won');
   assert(kind.end(mission, won.state)[0].retreatTo);
 });
@@ -116,18 +118,20 @@ test('the real west-gap flamer drives out two men and the whole group walks home
   const arena = duel.state.arena.worldJob;
   const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const searchers = () => arena.actors.filter(actor => actor.footFightKind === 'ash-searcher');
+  let target;
   for (let i = 0; i < 900 && !arena.open.world.open.threads.runaway.end; i++) {
     const fighter = duel.state.fighter;
-    const nearest = searchers().filter(actor => !actor.missionRetreat)
+    const nearest = target && !target.missionRetreat ? target : searchers().filter(actor => !actor.missionRetreat)
       .sort((a, b) => gap(a, fighter) - gap(b, fighter))[0];
     if (nearest) {
+      target=nearest;
       const yaw = Math.atan2(nearest.x - fighter.x, nearest.z - fighter.z);
       const turn = Math.atan2(Math.sin(fighter.yaw - yaw), Math.cos(fighter.yaw - yaw));
-      duel.setFighterInput({lookX: turn / .0022, lookY: fighter.pitch / .0022, fire: gap(nearest, fighter) < 5});
+      duel.setFighterInput({lookX: turn / .0022, lookY: fighter.pitch / .0022, fire: gap(nearest, fighter) < 6, back: gap(nearest, fighter) < 2.8});
     }
     duel.step(1 / 60);
   }
-  assert.equal(arena.open.world.open.threads.runaway.end, 'kept');
+  assert.equal(arena.open.world.open.threads.runaway.end, 'kept',JSON.stringify(searchers().map(a=>[a.id,a.health,!!a.missionRetreat])));
   assert.equal(searchers().length, 4);
   assert(searchers().every(actor => !actor.knockedDown && actor.missionRetreat === actor.missionHome));
   duel.setFighterInput({fire: false});

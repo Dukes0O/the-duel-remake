@@ -361,7 +361,7 @@ export function stepRaiderAim(duel, zone, dt) {
     const times = member.sightTime ??= new Map();
     for (let index = -1; index < state.opponents.length; index++) {
       const actor = index < 0 ? state : state.opponents[index];
-      let visible = !member.knockedDown && !actor.finished && !actor.crushed && !actor.combatWrecking;
+      let visible = !member.knockedDown && !(member.bopStaggerUntil > state.stageTimeSec) && !actor.finished && !actor.crushed && !actor.combatWrecking;
       if (visible) {
         const at = point(duel, actor, aimScratch);
         at.y = scablandsActorFeet(actor, undefined);
@@ -450,7 +450,7 @@ function stepAmbushRaiders(duel, zone, dt) {
     }
   }
   if (state.stageTimeSec < zone.nextShotAt) return;
-  const raider = zone.raiders.find(member => !member.knockedDown);
+  const raider = zone.raiders.find(member => !member.knockedDown && !(member.bopStaggerUntil > state.stageTimeSec));
   if (!raider || state.combat.projectiles.length >= COMBAT_TUNING.projectileLimit) return;
   const cover = alley.fort.cover.reduce((best, candidate) =>
     Math.hypot(candidate.x - raider.x, candidate.z - raider.z) <
@@ -524,7 +524,7 @@ export function stepRaiders(duel, dt = 0) {
     const targetPoint = point(duel, target.actor);
     if (duel.course.def.scablands) targetPoint.y = scablandsActorFeet(target.actor, undefined);
     const raider = zone.raiders.find(member =>
-      !member.knockedDown && member.firedLap !== state.currentLap &&
+      !member.knockedDown && !(member.bopStaggerUntil > state.stageTimeSec) && member.firedLap !== state.currentLap &&
       (!duel.course.def.scablands || (member.sightTime?.get(target.actor) || 0) >= 1.2) &&
       (!duel.course.def.scablands || Math.hypot(member.x - targetPoint.x, member.z - targetPoint.z) <= FIRE_METERS) &&
       raiderHasClearShot(duel.course, member, targetPoint));

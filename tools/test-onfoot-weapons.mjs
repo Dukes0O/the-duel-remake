@@ -107,12 +107,23 @@ function lampFight() {
   return {duel,state,world,front,back};
 }
 
+function bopStandingTarget(duel,target,distance=2.75) {
+  const f=duel.state.fighter;
+  Object.assign(target,{x:f.x-distance,y:f.y,z:f.z,approachTarget:null});
+  Object.assign(f,{yaw:-Math.PI/2,pitch:0});
+  duel.setFighterInput({fire:true});ticks(duel,38);
+  duel.setFighterInput({fire:false});ticks(duel,115);
+}
+
 test('the first lamp man falls on the spot and leaves his pool even if a car crosses him later', () => {
   const {duel,state,world,front,back}=lampFight();
   const events=[];
   duel.onChange((_,event)=>{if (event.fightImpact) events.push(event.fightImpact);});
-  duel.setFighterInput({fire:true});
-  ticks(duel,40);
+  for(let shot=1;shot<=6;shot++) {
+    bopStandingTarget(duel,front);
+    assert.equal(front.health,Math.max(0,80-14*shot),'one press costs 14, including all the idle ticks after it');
+    assert.equal(world.bopHit,null);
+  }
   assert(front.knockedDown, JSON.stringify({bop:state.footWeapons.bop, front, back, events}));
   assert.equal(world.job.stepState.brandAsh.men[front.id].health,0);
   assert(back.health>0 && !back.knockedDown);
@@ -133,7 +144,7 @@ test('the playable Light the Town belt drops two Ash Men through the town fight'
   const duel=new Duel({seed:1989,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':true,belt:true}});
   const s=duel.state;s.wastelandGateDiscovered=true;
   const job=EVERBURN_JOBS.find(item=>item.id==='everburn-get-out-and-walk');
-  assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:1989,opponents:[],job}));
+  assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:1989,opponents:[],cpuDifficulty:'easy',job}));
   Object.assign(s,{countdown:0,status:'racing'});leaveCar(duel);
   const w=s.arena.worldJob,places=w.job.steps[0].places;
   Object.assign(w.job.stepState,{brandMeeting:true,brandBriefed:true,brandsUsed:1,brandSeconds:90,
@@ -150,15 +161,18 @@ test('the playable Light the Town belt drops two Ash Men through the town fight'
   const hits=[];duel.onChange((_,e)=>{if(e.fightImpact?.cause==='bop-gun')hits.push(e.fightImpact.id);});
   for (const kind of ['ash-thrower','ash-smotherer']) {
     const foe=foes.find(actor=>actor.footFightKind===kind);
-    Object.assign(foe,foot,{x:f.x-2.75,z:f.z,approachTarget:null});
-    duel.setFighterInput({fire:true});ticks(duel,45);
+    const initial=foe.health;
+    for(let shot=1;shot<=Math.ceil(initial/14);shot++) {
+      bopStandingTarget(duel,foe,4.5);
+      assert.equal(foe.health,Math.max(0,initial-shot*14),kind+' hit '+shot);
+    }
     assert(foe.knockedDown && !foe.launch && !foe.flameAsh,kind);
     assert.equal(w.job.stepState.brandAsh.men[foe.id].health,0);
     assert.equal(w.bopHit,null);
     assert.equal(hits.at(-1),foe.id);
     duel.setFighterInput({fire:false});ticks(duel,130);
   }
-  assert.equal(hits.length,2);
+  assert.equal(hits.length,9);
   assert.equal(Object.values(w.job.stepState.brandAsh.men).filter(man=>man.health>0).length,1);
 });
 
@@ -175,14 +189,45 @@ test('a hostile CPU crew takes the bop through its own hit, knockdown and recove
   const events=[];
   duel.onChange((_,e)=>{if(e.cpuCrew && e.source==='bop-gun') events.push(e);});
   const drive=(n)=>{for(let i=0;i<n;i++){state.stageTimeSec+=STEP;stepFootWeapons(duel,STEP);}};
-  drive(66);duel.setFighterInput({fire:true});drive(41);
+  drive(66);
+  for(let shot=1;shot<=6;shot++) {
+    duel.setFighterInput({fire:true});drive(41);
+    assert.equal(fighter.health,Math.max(0,75-shot*14));
+    if(shot<6){assert.equal(owner.cpuCrew.phase,'repair');duel.setFighterInput({fire:false});drive(115);}
+  }
   assert.equal(fighter.health,0);
   assert.equal(owner.cpuCrew.phase,'recovering');
   assert.equal(owner.cpuCrew.resumePhase,'repair');
   assert.equal(fighter.repairing,false);
   assert(owner.cpuCrew.respawnAt>state.stageTimeSec);
-  assert.equal(events.filter(e=>e.fighterHit).length,1);
+  assert.equal(events.filter(e=>e.fighterHit).length,6);
   assert.equal(events.filter(e=>e.fighterKnockdown).length,1);
+});
+
+test('camp raiders use native hits, and a one-point road crewman survives two bops', () => {
+  const {duel,state,world,front,back}=lampFight(), f=state.fighter;
+  for (const actor of [front,back]) Object.assign(actor,{x:f.x-60,z:f.z-30});
+  const camp={id:'camp-member',ambushKey:'camp',health:70,x:f.x-2,y:f.y,z:f.z};
+  state.raids={zones:[{raiders:[camp]}]};
+  world.actors.push(camp); // The same ambush raider is also drawn as a job actor.
+  const nativeHits=[];
+  duel.onChange((_,e)=>{if(e.raiderHit) nativeHits.push(e.raider);});
+  const fire=()=>{
+    duel.setFighterInput({fire:true});for(let i=0;i<38;i++)stepFootWeapons(duel,STEP);
+    duel.setFighterInput({fire:false});for(let i=0;i<115;i++)stepFootWeapons(duel,STEP);
+  };
+  for(let shot=1;shot<=5;shot++) {
+    fire(); assert.equal(camp.health,70-14*shot);
+  }
+  assert(camp.knockedDown);
+  assert.deepEqual(nativeHits,Array(5).fill(camp.id));
+  const road={id:'road-bailer',riderCrew:true,x:camp.x,y:camp.y,z:camp.z,health:1};
+  world.actors.push(road);
+  for(let shot=1;shot<=3;shot++) {
+    fire();
+    assert.equal(!!road.knockedDown,shot===3);
+    assert(Math.abs(road.health-(1-shot/3))<1e-8);
+  }
 });
 
 test('a wall catches the weight before an opponent', () => {
@@ -202,18 +247,24 @@ test('a town raider falls and the next shot passes over him', () => {
   const {duel,state,world,front}=lampFight();
   const raider=world.solidGrid.walkPeople.find(person=>person.id==='tin-town-folk-5');
   const at={x:state.fighter.x-1.6,y:state.fighter.y,z:state.fighter.z};
-  world.solidGrid.setWalkPose(raider,at,at,0);
-  duel.setFighterInput({fire:true});ticks(duel,35);
+  Object.assign(front,{x:front.x-60,z:front.z-20});
+  for(let shot=1;shot<=3;shot++) {
+    world.solidGrid.setWalkPose(raider,at,at,0);
+    duel.setFighterInput({fire:true});ticks(duel,35);
+    assert.equal(world.fallenPeople[raider.id].health,Math.max(0,40-14*shot));
+    duel.setFighterInput({fire:false});ticks(duel,115);
+  }
   assert(world.fallenPeople?.[raider.id]?.knockedDown);
   assert.equal(world.friendlyBlows?.[raider.id],undefined);
   assert(!front.knockedDown);
   duel.setFighterInput({fire:false});ticks(duel,115);
   const f=state.fighter;
+  Object.assign(front,{x:f.x-3,y:f.y,z:f.z});
   const gap=Math.hypot(front.x-f.x,front.z-f.z);
   f.yaw=Math.atan2(front.x-f.x,front.z-f.z);
   f.pitch=Math.atan2(front.y-f.y-.3,gap);
   duel.setFighterInput({fire:true});ticks(duel,30);
-  assert(front.knockedDown);
+  assert.equal(front.health,66);
 });
 
 test('a friendly person in front takes one blow, flinches in memory and shields the man behind', () => {
@@ -230,7 +281,8 @@ test('a friendly person in front takes one blow, flinches in memory and shields 
   assert.equal(events[0].personId,friend.id);
   assert.equal(events[0].cause,'blow');
   assert.equal(events[0].item,'bop-gun');
-  assert(events[0].damage>0 && Number.isFinite(events[0].at));
+  assert.equal(events[0].damage,14);
+  assert(Number.isFinite(events[0].at));
   assert.equal(world.friendlyBlows[friend.id].blows,1);
   assert.equal(world.friendlyBlows[friend.id].totalDamage,events[0].damage);
   assert(!front.knockedDown);

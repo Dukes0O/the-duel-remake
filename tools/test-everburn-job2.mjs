@@ -402,7 +402,12 @@ assert.equal(ashTick(thrown.state, {...throwView, ...foot(throwReleaseX - sack.r
 // Light the Town keeps a released sack in flight even when the belt drops its thrower.
 const guardId = 'town-ash-0-0', throwId = throwView.ashMen[0].id;
 const townBopView = {...throwView, ashMen:[...throwView.ashMen, {id:guardId,position:places[0].position}]};
-const bopThrow = ashTick(thrown.state,{...townBopView,bopHit:throwId},.05);
+// Both have taken earlier bops. Their final hits cannot erase the airborne sack.
+let worn=thrown.state;
+for (const [id,hits] of [[throwId,2],[guardId,5]]) {
+  for (let n=0;n<hits;n++) worn=ashTick(worn,{...townBopView,bopHit:id},0).state;
+}
+const bopThrow=ashTick(worn,{...townBopView,bopHit:throwId},.05);
 assert.deepEqual(bopThrow.events.filter(e=>e.type==='footEnemyDown').map(e=>[e.id,e.cause]),[[throwId,'bop-gun']]);
 assert.equal(bopThrow.state.men[throwId].health,0);
 assert(bopThrow.state.men[throwId].ash.remaining>0);
@@ -480,7 +485,9 @@ const blocked = {...swingView, walkingGrid: {near: () => [{
 }]}};
 assert.equal(ashTick(firstWave.state, blocked).state.men[smotherer.id].health, guardHealth);
 const flamerView = {...swingView, brandSwing: false, handFlamerHits: [smotherer.id]};
-const guardDown = ashTick(firstWave.state, flamerView);
+const halfBurned = ashTick(firstWave.state, flamerView, 1);
+assert.equal(halfBurned.state.men[smotherer.id].health,40);
+const guardDown = ashTick(halfBurned.state, flamerView, 1);
 assert.equal(guardDown.state.men[smotherer.id].health, 0);
 assert(guardDown.events.some(event => event.type === 'footEnemyDown' && event.cause === 'hand-flamer'));
 assert(!ashTick(guardDown.state, smotherView, 4).smotheredLamps.length, 'A downed man leaves the lamp alone.');
@@ -1110,7 +1117,7 @@ for(const lamp of actualStep.places) {
   for(let i=0;i<1200&&!smothered;i++)tick();
   assert(smothered,`${lamp.id}: the farthest-wall smotherer must reach the lamp through alleys`);
   assert(ash.state.men[actor.id].smotherSeconds===0,'smothering still uses the rule clock');
-  tick(true);
+  for(let i=0;i<20;i++) tick(true);
   assert.equal(ash.state.men[actor.id].health, 0, lamp.id + ': the downed smotherer stays down');
   assert(!ash.requests.some(request => request.type === 'moveBrandAsh' && request.id === actor.id));
 }

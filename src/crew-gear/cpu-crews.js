@@ -480,6 +480,7 @@ export function stepCpuCrew(duel, actor, dt, {enabled = false} = {}) {
     crew.repairSeconds += live; crew.repairAmount += amount;
     if (crew.repairSeconds + GEAR_EPSILON >= seconds) finishStop(duel, actor, {repairCompleted: true});
   } else if (crew.phase === 'ambush') {
+    if (crew.fighter.bopStaggerUntil > s.stageTimeSec) return true;
     // Only native lock, reload and active flame are weapon work. Range waiting
     // spends the overhead cap; the player's forced recovery stays three seconds.
     crew.overheadSeconds += dt - ambush(duel, actor, crew, dt);

@@ -69,22 +69,32 @@ export async function run(context) {
   await call(()=>{const {app,paint}=window.bopLook;app.setFootCamera('first-person');paint();});
   const hit=await call(()=>{
     const {fire,guard,thrower,state,events}=window.bopLook; fire(false,30);
-    return {guard:guard.knockedDown,second:!!thrower.knockedDown,phase:state.footWeapons.bop?.phase,events:[...events]};
+    return {health:guard.health,second:thrower.health,phase:state.footWeapons.bop?.phase};
   });
-  assert(hit.guard && !hit.second && hit.phase==='reel',JSON.stringify(hit));
-  await context.screenshot('03-first-down');
+  assert.deepEqual(hit,{health:66,second:40,phase:'reel'});
+  await context.screenshot('03-first-hit');
   await call(()=>{window.bopLook.fire(false,42);});
   await context.screenshot('04-reeling');
   const two=await call(async()=>{
     const {aim,fire,guard,thrower,events,state,rec,recorded}=window.bopLook;
-    fire(false,100);aim(thrower,3.2,1,0);fire(true,45);fire(false,125);
+    fire(false,100);
+    const health=[[guard.health],[]];
+    for (const [i,target] of [guard,thrower].entries()) {
+      const count=i===0?5:3;
+      for (let shot=0;shot<count;shot++) {
+        aim(target,3.1,1,0);
+        fire(true,38);fire(false,115);
+        health[i].push(target.health);
+      }
+    }
     await new Promise(resolve=>setTimeout(resolve,500));rec.stop();
     return {ids:[guard,thrower].filter(a=>a.knockedDown&&!a.launch).map(a=>a.id),
-      events:[...events],docked:!state.footWeapons.bop,audio:await recorded};
+      events:[...events],health,docked:!state.footWeapons.bop,audio:await recorded};
   });
   await writeFile(join(context.outputDir,'shot-hit-reel.webm'),Buffer.from(two.audio,'base64'));
   assert.equal(two.ids.length,2,JSON.stringify(two.events));assert(two.docked);
-  assert.deepEqual(two.events,['bop.shot','bop.hit','bop.reel','bop.shot','bop.hit','bop.reel']);
+  assert.deepEqual(two.health,[[66,52,38,24,10,0],[26,12,0]]);
+  assert.deepEqual(two.events,Array.from({length:9},()=>['bop.shot','bop.hit','bop.reel']).flat());
   await context.screenshot('05-two-down');
   const friend=await call(()=>{
     const {world,state,aim,fire,events}=window.bopLook;
@@ -95,7 +105,7 @@ export async function run(context) {
     const root=window.__render.scene.getObjectByName('story-person-'+person.id);
     return {event,lean:root?.rotation.z,blows:world.friendlyBlows?.[person.id]?.blows,at:state.stageTimeSec};
   });
-  assert(friend.event?.damage>0 && friend.blows===1 && friend.lean>.05,JSON.stringify(friend));
+  assert(friend.event?.damage===14 && friend.blows===1 && friend.lean>.05,JSON.stringify(friend));
   await context.screenshot('06-friend-flinches');
 
   const job=night2Job(29),step=job.steps.find(s=>s.id==='scout'),pump=NIGHT_2_SITES.pump.position;
@@ -112,17 +122,23 @@ export async function run(context) {
     const {world,state,aim,fire,events}=window.bopLook;
     world.night2.night=true;world.night2.camera=null;
     const actor=world.actors.find(a=>a.id==='night-2-scout');
-    aim(actor,2.95,0,-1);
-    for (let i=0; i<42 && !actor.knockedDown; i++) fire(true,1);
+    const health=[];
+    for (let shot=0;shot<3;shot++) {
+      aim(actor,2.95,0,-1);
+      for (let i=0; i<42 && !actor.knockedDown; i++) fire(true,1);
+      health.push(actor.health);
+      if (shot<2) fire(false,120);
+    }
     window.bopLook.app._footPointer.fire=false;
     return {id:actor.id,down:actor.knockedDown,bopped:world.night2.scoutBopped,burned:world.night2.scoutBurned,
-      ammo:state.footWeapons.ammo,events};
+      ammo:state.footWeapons.ammo,health,events};
   });
   assert(scout.down && scout.bopped && !scout.burned,JSON.stringify(scout));
+  assert.deepEqual(scout.health,[26,12,0]);
   await context.screenshot('07-scout-contact');
   await call(()=>window.bopLook.fire(false,100));
   await context.screenshot('08-dace');
-  const proof={men:[...two.ids,scout.id],cues:two.events.slice(0,3),friend,scout};
+  const proof={men:[...two.ids,scout.id],health:two.health,cues:two.events.slice(0,3),friend,scout};
   await writeFile(join(context.outputDir,'interactions.json'),JSON.stringify(proof,null,2)+'\n');
   return proof;
 }
