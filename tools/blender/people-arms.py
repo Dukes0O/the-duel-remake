@@ -58,7 +58,7 @@ PEOPLE = {
 # Position down the forearm where the photographed wrist leather begins;
 # the broad Tusk gauntlet and Jax's laced forearm guard start farther up.
 BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .38, 'nell': .56, 'odessa': .78}
-FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.24,
+FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.34,
                  'jax': 1.22, 'nell': 1.08, 'odessa': .98}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff, full_glove = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else
@@ -225,7 +225,7 @@ bpy.context.view_layer.update()
 world = hands.matrix_world
 joint = {b.name: np.array(world @ b.head_local) for b in hands.data.bones}
 # The released sleeve bends at these elbows, then leaves the bottom corners of the camera.
-elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395}.get(args.person, -.43)
+elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395, 'wren': -.455}.get(args.person, -.43)
 sleeve_from = {side: np.array(gear['bv']((sign * .35, elbow_height, z))) for side, sign, z in [('R', 1, -.27), ('L', -1, -.39)]}
 
 
@@ -586,6 +586,17 @@ elif args.person == 'nell':
 elif args.person == 'dune':
     # Worn shirt twill remains visible between the raised sleeve seams.
     cloth += .030*np.sin(.82*cx+.64*cy) * np.sin(.39*cy)
+if colour_registration and 'sleeveStrip' in colour_registration:
+    # A larger region of the sleeve provides the fold pattern. The base grain
+    # stays sharp and the rolled cuff lines up with its own edge on the mesh.
+    fabric = photographed_strip(colour_registration['sleeveStrip'], cloth.shape[0], WIDE)
+    fabric = fabric @ np.array([.2126,.7152,.0722])
+    native_length = np.linalg.norm(wrist_was-elbow_was)
+    station = ((1-np.arange(cloth.shape[0])/(cloth.shape[0]-1))-.5)*.65/native_length
+    source_row = np.rint(np.clip((station+.55)/(cuff+.55),0,1)*(cloth.shape[0]-1)).astype(int)
+    relief = np.clip(fabric[source_row] / max(.001,float(np.median(fabric))),.65,1.38)
+    cloth *= .48+.52*relief
+
 picture[640:] = body_tone('sleeve', box('cloth').mean(axis=(0,1)))*cloth[:,:,None]
 if colour_registration:
     for side in ('L', 'R'):
