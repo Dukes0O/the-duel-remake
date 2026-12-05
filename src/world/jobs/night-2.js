@@ -11,6 +11,7 @@ import {createJobSolidGrid, pushOutOfSolids} from '../scablands-solids.js';
 import {scablandsActorHeightAt, scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {sees} from '../scablands-ways.js';
 import {createBrandWays, townCarWay} from './brand-ways.js';
+import {FIGHTER_RULES} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE} from './foot-fight-rule.js';
 import {BRAND_RULE} from './brand-rule.js';
 import {EMBER_RULE} from './ember-rule.js';
@@ -702,9 +703,10 @@ function night2PursuerStart(player, grid) {
   const ways = createBrandWays({places: [playerPlace], around: [from, ...sites.around], grid,
     reach: () => reach, strict: true,
     canStop: stop => canUseFrom(night2Point(stop.x, stop.z), player, reach, grid)});
-  if (!pushOutOfSolids(from.x, from.z, FOOT_FIGHT_RULE.bodyRadius, grid, from.y).hit &&
+  const canOccupy = candidate => dist(candidate, player) >= FOOT_FIGHT_RULE.bodyRadius + FIGHTER_RULES.radius;
+  if (canOccupy(from) && !pushOutOfSolids(from.x, from.z, FOOT_FIGHT_RULE.bodyRadius, grid, from.y).hit &&
       ways.path(from, playerPlace.id)) return from;
-  const nearest = ways.nearestReachable(from, playerPlace.id);
+  const nearest = ways.nearestReachable(from, playerPlace.id, canOccupy);
   return nearest && night2Point(nearest.x, nearest.z);
 }
 
