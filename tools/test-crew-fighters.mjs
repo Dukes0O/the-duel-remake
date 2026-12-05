@@ -12,6 +12,9 @@ const CREW = ['rook', 'nell', 'jax', 'odessa', 'cinder', 'dune', 'wren', 'tusk']
 // Exported POSITION counts on integration before the connected-body repair (near, far).
 const vertexBudget = {rook:[4511,1654], nell:[3961,1620], jax:[4160,1591], odessa:[3537,1536],
   cinder:[3674,1520], dune:[3448,1452], wren:[4151,1673], tusk:[4294,1740]};
+// The jointed file must fit in the storage it replaces.
+const byteBudget = {rook:1809328, nell:1787092, jax:1836812, odessa:1777472,
+  cinder:1783380, dune:1855404, wren:1770920, tusk:1931372};
 // Fixed front-mask contact grid measured before the round 3 repair (ed45f6fa0).
 // Each side samples every 2 cm from 5 cm below its armpit to the hand tip.
 // Rows with photographed air within 8 mm of the seam are excluded. Round 4
@@ -263,7 +266,8 @@ check('photographic outline references retain their approved source bytes', () =
 check('headless regeneration source and original GFX-00 source remain available', () => {
   // SPEC 0.7: the Blender scripts are the committed source; .blend files are rebuilt, not shipped.
   assert.ok(!existsSync(file('public/assets/models/wasteland/test-fighter.blend')), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
-  for (const path of ['tools/blender/crew-fighters.py', 'tools/blender/test-fighter.py',
+  for (const path of ['tools/blender/people-crew.py', 'tools/blender/people-head.py',
+    'tools/blender/crew_shell.py', 'tools/blender/crew_rig.py', 'tools/blender/test-fighter.py',
     'public/assets/models/wasteland/test-fighter.glb']) {
     assert.ok(existsSync(file(path)), `${path} is missing`);
     assert.ok(readFileSync(file(path)).length > 100, `${path} is empty`);
@@ -272,6 +276,10 @@ check('headless regeneration source and original GFX-00 source remain available'
 // Source columns well inside the arm, its gap, and the adjacent waist cloth.
 // Read these from the named person's photograph, independently of the mesh.
 const photographedArmGaps = {
+  rook: [
+    {row:305, arm:30, air:48, waist:67}, {row:305, arm:198, air:183, waist:161},
+    {row:325, arm:26, air:41, waist:65}, {row:325, arm:201, air:188, waist:165},
+  ],
   cinder: [
     {row:260, arm:50, air:64, waist:77}, {row:260, arm:176, air:159, waist:145},
     {row:270, arm:49, air:62, waist:77}, {row:270, arm:178, air:161, waist:147},
@@ -408,6 +416,7 @@ for (const id of CREW) {
   check(`${id}: self-contained rig, both geometry budgets and 1024 texture set`, async () => {
     assert.ok(!existsSync(file(`public/assets/models/wasteland/crew/${id}.blend`)), `${id}: SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/`);
     const {bytes, json, binary} = readGlb(id);
+    assert.ok(bytes.length <= byteBudget[id], `${id} exceeds the released ${byteBudget[id]}-byte file`);
     for (const item of [...(json.buffers || []), ...(json.images || [])])
       assert.ok(!item.uri || item.uri.startsWith('data:'), `${id}: asset requires an external resource`);
     assert.ok(json.images?.length > 0, `${id}: no texture set is embedded`);
@@ -436,7 +445,7 @@ for (const id of CREW) {
       assert.equal(png.readUInt32BE(16), 1024); assert.equal(png.readUInt32BE(20), 1024);
     }
     const asset = await parseAsset(bytes), skins = meshes(asset.scene);
-    for (const [detail, limit] of [['near', 8000], ['far', 2000]]) {
+    for (const [detail, limit] of [['near', 8000], ['far', 1740]]) {
       const level = skins.filter(mesh => detailOf(mesh) === detail);
       assert.ok(level.length, `${id}: ${detail} bound geometry is missing`);
       const triangles = level.reduce((sum, mesh) => sum +

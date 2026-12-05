@@ -9,16 +9,26 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+# Front, profile and rear crops and their vertical axes in the two approved
+# sheets. Axes follow the hips and ankles, not an asymmetric nose or pack.
+# sheet, crown, sole, standing height, rig width, three (left, right, axis) panels.
+CREW_PHOTOS = {
+    'rook':   (1,62,650,1.83,1.00, [(0,215,112),(215,333,265),(333,534,437)]),
+    'nell':   (1,77,650,1.73,.91,  [(539,730,639),(730,833,773),(833,1012,924)]),
+    'jax':    (1,68,650,1.86,.98,  [(1014,1222,1123),(1222,1350,1277),(1350,1549,1446)]),
+    'odessa': (1,76,650,1.77,.98,  [(1553,1758,1667),(1758,1879,1808),(1879,2067,1971)]),
+    'cinder': (2,44,650,1.76,.91,  [(0,216,111),(216,342,262),(342,535,439)]),
+    'dune':   (2,54,652,1.85,.96,  [(539,750,656),(750,844,784),(844,1020,932)]),
+    'wren':   (2,70,652,1.65,.88,  [(1025,1212,1129),(1212,1310,1249),(1310,1473,1390)]),
+    'tusk':   (2,37,652,1.94,1.24, [(1475,1741,1616),(1741,1858,1802),(1858,2048,1942)]),
+}
+
 CREW = {
     'cinder': {
-        'out': 'cinder.glb', 'base': 'Female', 'rig_width': .91,
-        'sheet': 'tools/blender/references/shared/wasteland-crew-2.png',
-        'studio': (535, 540), 'tolerance': 26, 'rim_tolerance': 42, 'crown': 44, 'sole': 650, 'height': 1.76,
+        'out': 'cinder.glb', 'base': 'Female', 'tolerance': 26, 'rim_tolerance': 42,
         # The floor's shadow reaches this many rows above the sole. A boot is this many pixels wider at the sole
         # than it is just above the shadow.
         'floor': (22, 4),
-        # View: first column, one past the last column, and the column of her centre line.
-        'crops': {'front': (0, 216, 111), 'left': (216, 342, 262), 'rear': (342, 535, 439)},
         # What is known of the base body: the chin's height, and which way its side names run.
         'base_facts': {'chin': 1.536, 'sides': {'l': 'R', 'r': 'L'}},
         # The line between each arm and the trunk on the front photograph: the top of the sleeve seam, the
@@ -76,16 +86,93 @@ CREW = {
     },
 }
 
+def work_clothes(collar, hem, jaw, hip, separate, sole, waist_tuck=None):
+    """Three measured shells for a fitted work jacket, its sleeves, and the trousers."""
+    return [
+        {'name':'top', 'kind':'column', 'rows':(collar, hem), 'around':24, 'power':2.55,
+         'limit':'armpits','collar':(0,.018,0),'weights':'trunk','vent':.025,'follow':(1.,.65),
+         'neck_ring':(.046,.006,jaw),'tuck':(.040,(.93,.84))},
+        {'name':'arm','kind':'arm','sides':True,'extend':.006,'around':12,'deepest':1.4,'weights':'arm',
+         'ball':((.044,.19),(.039,.55),(.027,.83),(.014,.97)),'caps':{'top':(.5,0),'bottom':(.86,.02)}},
+        {'name':'leg','kind':'column','sides':True,'rows':(hip,sole),'guide':('hip','knee','ankle'),
+         'hold_above':separate,'tuck_at_waist':waist_tuck,'around':12,'power':2.3,'depth':.94,'weights':'leg','sole':True,
+         'caps':{'top':(.9,0),'bottom':(.92,0)}},
+    ]
+
+
+CREW['rook'] = {
+    'out':'rook.glb','base':'Male',
+    'base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
+    'tolerance':26,'rim_tolerance':42,'floor':(17,4),
+    'arms':{'L':{'seam':(57,162),'armpit':(50,254),'bend':(43,300),'gap':(44,376)},
+            'R':{'seam':(178,164),'armpit':(178,254),'bend':(183,301),'gap':(183,378)}},
+    'arm_rows_to':397,'tip_row':381,'reach':11,
+    'arm_depth':[(169,291,249),(192,294,241),(228,290,247),(254,289,245),
+                 (278,294,252),(301,296,262),(326,301,272),(351,311,282),(376,307,286)],
+    'trunk_back':[(146,236),(170,235),(222,234),(274,237),(302,236),(344,235),(366,239)],
+    'underarm_fit':[(151,1),(175,1.01),(208,1.04),(235,1.05),(257,1.04),(279,1.01),(300,.99),(329,.95),(355,1)],
+    # The front pockets lie only a handspan above the belt. Spread their
+    # differing movements through the intervening cloth.
+    'fitting_falloff':1.05, 'fit_final_outline':True,
+    # The khaki vest matches the grey studio beside the blue sleeve. These are
+    # the occupied cloth columns on the front, inside its photographed seams.
+    'torso_solid':[(145,92,137),(155,68,161),(170,57,178),(191,54,174),
+                   (211,52,176),(232,51,176),(250,52,176),(275,53,173),(290,56,168),
+                   (318,56,166),(343,54,167),(354,54,166)],
+    'hip_outline':[(291,55,167),(313,53,168),(335,52,170),(361,52,169),(389,54,169)],
+    'even':(402,7),'head':{'oval':.997,'chin':145,'neck_to':164},
+    'hands':{'scale':1.04,'curl':.95,'glove':.004,'photo':{
+        'front':{'L':(17,336,46,394),'R':(183,336,213,396)},
+        'rear':{'L':(496,337,524,395),'R':(342,337,379,394)},'left':(279,334,317,392)}},
+    'shells':work_clothes(145,362,142,333,399,646,waist_tuck=(3,.82)),
+    'single_side':[(221,244,280,345,262)],
+    'fittings':[
+        ('buckled-vest-pocket',65,264,25,46,292,303,3.3,'chest'),
+        ('right-vest-pocket',159,264,23,48,293,304,3.3,'chest'),
+        ('belt-buckle',114,314,15,11,296,308,3.8,'pelvis'),
+        ('left-hip-holster',49,380,9,77,253,273,3.6,'pelvis'),
+        ('rear-left-pouch',73,315,29,37,222,244,3.5,'pelvis'),
+        ('rear-belt-case',112,310,30,35,225,245,3.6,'pelvis'),
+        ('rear-right-pouch',150,320,25,34,225,245,3.5,'pelvis'),
+    ],
+    'atlas':1024,'max_triangles':8000,'max_bytes':1809328,
+}
+
+for name, spec in CREW.items():
+    sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
+    studio = 1010 if sheet == 1 else 535
+    spec.update(sheet=f'tools/blender/references/shared/wasteland-crew-{sheet}.png',
+                studio=(studio, studio+5), crown=crown, sole=sole, height=height,
+                rig_width=rig_width, crops=dict(zip(('front','left','rear'), panels)))
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--root', type=Path, required=True)
 parser.add_argument('--paths-only', action='store_true')
 parser.add_argument('--only', default='')
+parser.add_argument('--crew', choices=['all', *CREW])
+parser.add_argument('--round', type=int)
+parser.add_argument('--skip-renders', action='store_true')
 parser.add_argument('--render', default='')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = args.root.resolve()
 OUT = root / 'public/assets/models/wasteland/trial'
+EDITABLE = root / 'art-build/crew'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from evidence_date import evidence_date
+legacy_review = args.crew is not None or args.round is not None
+if args.crew and args.crew != 'all':
+    args.only = args.crew
+round_number = args.round or 1
+evidence_folder = Path(os.environ.get('DUEL_EVIDENCE_DIR') or root / '.evidence' / evidence_date() / 'crew' / f'round-{round_number}')
+if not evidence_folder.is_absolute():
+    evidence_folder = root / evidence_folder
 if args.paths_only:
-    print(json.dumps({'blend': [], 'glb': [str(OUT / row['out']) for row in CREW.values()]}))
+    names = [name for name in CREW if not args.only or name in args.only.split(',')]
+    print(json.dumps({'blend':[str(EDITABLE / (name+'.blend')) for name in names],
+                      'glb':[str(OUT / CREW[name]['out']) for name in names], 'evidence':[str(evidence_folder)],
+                      'textures':[str(EDITABLE / (name+'-'+role+'.png')) for name in names
+                                  for role in ['color','surface']]}))
     raise SystemExit(0)
 started = time.time()
 
@@ -175,7 +262,14 @@ def read_sheet(spec):
     sole, (floor, slack) = spec['sole'], spec['floor']
     apart = np.linalg.norm(sheet - studio[:, None, :], axis=2)
     for name, (left, right, centre) in spec['crops'].items():
-        plain = tidy(hers[:, left:right], 1)
+        silhouette = hers[:, left:right].copy()
+        if name == 'front' and spec.get('torso_solid'):
+            row_axis, minimum, maximum = np.transpose(spec['torso_solid'])
+            for row in range(int(row_axis[0]), int(row_axis[-1])+1):
+                a = int(np.interp(row, row_axis, minimum))-left
+                b = int(np.interp(row, row_axis, maximum))-left
+                silhouette[row,a:b+1] = True
+        plain = tidy(silhouette, 1)
         mask = close_specks(plain, 40)
         if name != 'left':
             # The floor's shadow joins the boots along the ground. Near the sole keep only what stands under the boots.
@@ -676,9 +770,13 @@ def build(key, spec):
     body = objects[0]
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.join()
-    from crew_shell import levels
+    from crew_shell import clip_trunk_outline, levels
     body, far = levels(body, key, spec['height'], spec['rig_width'],
-                       {i:part['rigid'] for i, part in enumerate(person.parts) if 'rigid' in part})
+                       {i:part['rigid'] for i, part in enumerate(person.parts) if 'rigid' in part},
+                       spec.get('fitting_falloff', 2.))
+    if spec.get('fit_final_outline'):
+        for level in (body, far):
+            clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
 
     # Each shoulder joint moves to the middle of its arm. The bone keeps its direction, so every movement
     # keyed on it turns the arm the same way as before.
@@ -694,7 +792,7 @@ def build(key, spec):
     for level in (body, far):
         level.parent = rig
         level.modifiers.new('joints', 'ARMATURE').object = rig
-    animate(rig, body, spec['height'])
+    actions, support = animate(rig, body, spec['height'])
 
     # The arm check of tools/test-people-bodies.mjs, at the source: no point of the trunk, legs, head or hair
     # follows an arm joint, and no point of an arm or a hand follows anything else.
@@ -725,6 +823,30 @@ def build(key, spec):
                               export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True,
                               export_skins=True, export_materials='EXPORT', export_extras=True,
                               export_image_format='AUTO')
+    # The editable atlases are the exact PNGs drawn by the game. Only their
+    # embedded versions belong under public/. Keep the editable scene outside it.
+    EDITABLE.mkdir(parents=True, exist_ok=True)
+    with target.open('rb') as model:
+        model.seek(12)
+        length = int.from_bytes(model.read(4),'little')
+        assert model.read(4) == b'JSON'
+        gltf = json.loads(model.read(length))
+        model.seek(8, 1)
+        binary_start = model.tell()
+        pbr = gltf['materials'][0]['pbrMetallicRoughness']
+        for role, link in [('color','baseColorTexture'), ('surface','metallicRoughnessTexture')]:
+            texture = gltf['textures'][pbr[link]['index']]
+            image = gltf['images'][texture['source']]
+            assert image['mimeType'] == 'image/png'
+            view = gltf['bufferViews'][image['bufferView']]
+            model.seek(binary_start + view.get('byteOffset',0))
+            (EDITABLE / (key+'-'+role+'.png')).write_bytes(model.read(view['byteLength']))
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(EDITABLE / (key+'.blend')), compress=True)
+    if legacy_review:
+        from crew_review import matched_views
+        matched_views(root, evidence_folder, key, spec, rig, body, far, actions, support, target,
+                      EDITABLE, round_number, args.skip_renders)
     size = target.stat().st_size
     print('CREW BODY', json.dumps({
         'subject': key, 'file': str(target), 'bytes': size, 'nearTriangles': count, 'farTriangles': far_count, 'height': round(tall, 3),

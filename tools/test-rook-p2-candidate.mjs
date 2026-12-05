@@ -218,7 +218,7 @@ test('face-paint calibration validates source identity and ordered landmarks bef
 test('optional face paint changes only the exported face atlas and records exact provenance', () => {
   const {source,sourceHash,calibration}=paintFixture();
   const frozen=Object.fromEntries([...crew.map(id=>`public/assets/models/wasteland/crew/${id}.glb`),
-    'tools/blender/crew-fighters.py'].map(path=>[path,fileHash(path)]));
+    'tools/blender/people-crew.py'].map(path=>[path,fileHash(path)]));
   const blender=process.env.BLENDER_BIN||'C:/Users/kyleb/AppData/Local/Programs/Blender/current/blender.exe';
   const control=join(output,'paint-test','control'),painted=join(output,'paint-test','painted');
   const artTrial=join(output,'paint-1','rook-p2-candidate.glb');
@@ -306,7 +306,7 @@ test('optional garment source paints only its calibrated roles and embeds exact 
   assert.ok(sourcePixels.pixels.some((value,index)=>index%4===3&&value<255),
     'fixture exercises source alpha below fully opaque');
   const frozen=Object.fromEntries([...crew.map(id=>`public/assets/models/wasteland/crew/${id}.glb`),
-    'tools/blender/crew-fighters.py'].map(path=>[path,fileHash(path)]));
+    'tools/blender/people-crew.py'].map(path=>[path,fileHash(path)]));
   const reviewed=['paint-1','paint-2','paint-3','paint-4'].map(name=>
     join(output,name,outputNames.glb));
   const reviewedHashes=reviewed.map(path=>existsSync(path)?sha(readFileSync(path)):null);
@@ -371,7 +371,7 @@ test('optional garment source paints only its calibrated roles and embeds exact 
 
 test('candidate rebuild exports bounded skinned near/far Rook, painted atlas and twelve deforming clips without altering crew', async () => {
   const frozen = Object.fromEntries([...crew.map(id=>`public/assets/models/wasteland/crew/${id}.glb`),
-    'tools/blender/crew-fighters.py'].map(path=>[path,fileHash(path)]));
+    'tools/blender/people-crew.py'].map(path=>[path,fileHash(path)]));
   const blender=process.env.BLENDER_BIN||'C:/Users/kyleb/AppData/Local/Programs/Blender/current/blender.exe';
   execFileSync(blender,['-b','--python-exit-code','1','--python',script,'--',
     '--root',root,'--stage','candidate'],{cwd:root,timeout:300_000,maxBuffer:20*1024*1024});

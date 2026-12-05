@@ -474,7 +474,22 @@ def column(person, spec, side=''):
         last = (x0, x1, y0, y1)
         shift = 0 if spec.get('behind_apron') else guide_at(z)[0] - gx
         middle, half = (y0 + y1) / 2, (y1 - y0) / 2 * spec.get('depth', 1)
-        rows.append((z, x0 + shift, x1 + shift, middle - half, middle + half))
+        x0, x1 = x0 + shift, x1 + shift
+        if spec.get('tuck_at_waist') and row < measured:
+            # The thigh was measured below the hanging glove. Its full width
+            # and depth cannot continue straight up through the waistband.
+            outline = person.spec['hip_outline']
+            heights, left_edges, right_edges = np.transpose(outline)
+            fade = (measured - row) / (measured - spec['rows'][0])
+            inset, depth = spec['tuck_at_waist']
+            if side == 'L':
+                edge = (np.interp(row, heights, left_edges) + inset - front.centre) * front.scale
+                x0 += fade * max(0., edge - x0)
+            else:
+                edge = (np.interp(row, heights, right_edges) - inset - front.centre) * front.scale
+                x1 -= fade * max(0., x1 - edge)
+            half *= 1 - fade * (1 - depth)
+        rows.append((z, x0, x1, middle - half, middle + half))
     if spec.get('behind_apron'):
         # The near hand crosses the hip in profile. Remove the isolated one-row
         # jumps at its outline before deciding which rings the trousers need.
@@ -504,7 +519,14 @@ def column(person, spec, side=''):
     if spec.get('front_panel'):
         # An apron has a front and two edges tied at the hip. The trousers are visible behind it.
         rings[:, :, 1] -= .012
-        skip.update(range(around // 2))
+        if person.key == 'dot':
+            # Her waist apron wraps behind the hip seams. Carry the side returns
+            # past the trouser outline as the advancing thigh raises the panel.
+            rings[:,:,0] *= 1.055
+            rings[:,:,1] -= .009
+            skip.update(range(2, around // 2 - 2))
+        else:
+            skip.update(range(around // 2))
     for k in range(around):
         columns.append(k)
         if k in slits and slits[k][0] in spec['slits']:
@@ -988,7 +1010,9 @@ def fit_rest_pose(person, caps):
         for part in person.parts:
             if part['name'] == 'coat':
                 for v in part['object'].data.vertices:
-                    v.co.x *= 1.11
+                    height = v.co.z
+                    upper = smooth(person.joints['pelvis'][2] - .08, person.joints['chest'][2], height)
+                    v.co.x *= .87 + .24 * upper
         for v in caps.data.vertices:
             names = {caps.vertex_groups[g.group].name for g in v.groups}
             if names & {'chest','pelvis'}:

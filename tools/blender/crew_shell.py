@@ -1,6 +1,7 @@
 """Join overlapping pieces of clothing to the trunk or its own arm and keep the photographed surface."""
 import bpy
 import bmesh
+import numpy as np
 from mathutils import Vector, geometry
 from mathutils.bvhtree import BVHTree
 from crew_rig import bind_body
@@ -65,7 +66,7 @@ def bake_lod(obj, source, points, triangles, labels, tree, panel_trees):
     mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
 
 
-def rigid_fittings(level, fittings):
+def rigid_fittings(level, fittings, falloff):
     """Keep the hard surface on its joint and blend the cloth around its fastening."""
     for v in level.data.vertices:
         distances = [(tree.find_nearest(v.co)[3], bone) for tree, bone in fittings]
@@ -82,7 +83,7 @@ def rigid_fittings(level, fittings):
             around[bone] = 1.
         else:
             for d, joint in distances:
-                value = max(0., .344-d)**2 / max(.0001, d-.004)**2
+                value = (max(0., .344-d) / max(.0001, d-.004)) ** falloff
                 around[joint] = around.get(joint, 0.) + value
         amount = sum(around.values())
         for joint, value in around.items():
@@ -97,7 +98,30 @@ def rigid_fittings(level, fittings):
                 group.add([v.index], w/total, 'REPLACE')
 
 
-def levels(source, name, height, rig_width, rigid):
+def clip_trunk_outline(obj, mask, centre, sole, scale, height):
+    """Keep voxel rounding and LOD reduction inside the source silhouette."""
+    for vertex in obj.data.vertices:
+        if any(('arm' in obj.vertex_groups[g.group].name or 'hand' in obj.vertex_groups[g.group].name)
+               and g.weight>0 for g in vertex.groups):
+            continue
+        if not .45 <= vertex.co.z <= 1.32*height/1.83:
+            continue
+        row=int(np.clip(round(sole-vertex.co.z/scale),1,len(mask)-2))
+        # One source pixel in from the edge prevents a rounded voxel corner
+        # or a reduced triangle from intruding into photographed thigh air.
+        inside=mask[row].copy()
+        if abs(vertex.co.x)<.10 and vertex.co.z<.90*height/1.83:
+            inside &= np.roll(mask[row],1) & np.roll(mask[row],-1)
+        columns=np.flatnonzero(inside)
+        if not len(columns): continue
+        px=centre+vertex.co.x/scale
+        col=int(round(px))
+        if col<0 or col>=len(inside) or not inside[col]:
+            vertex.co.x=(columns[np.argmin(abs(columns-px))]-centre)*scale
+    obj.data.update()
+
+
+def levels(source, name, height, rig_width, rigid, falloff=2.):
     material = source.data.materials[0]
     points = [v.co.copy() for v in source.data.vertices]
     source.data.calc_loop_triangles()
@@ -146,7 +170,7 @@ def levels(source, name, height, rig_width, rigid):
             bind_body(level, height, rig_width, jointed=True)
             fittings = [(panel_trees[i][0], joint) for i,joint in rigid.items() if i in panel_trees]
             if fittings:
-                rigid_fittings(level, fittings)
+                rigid_fittings(level, fittings, falloff)
             level.data.materials.clear()
             level.data.materials.append(material)
             lods[lod].append(level)

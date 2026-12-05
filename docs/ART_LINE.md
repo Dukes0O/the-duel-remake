@@ -144,7 +144,7 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
    | Subject | Kit | Worked example |
    | --- | --- | --- |
    | Vehicles, buildings, anything that curves every way | **`carve_object` in `photo_carve.py`: fill in a table, write no carving code** | Dot's Diner in `town-outposts.py`; the table at the top of `photo_carve.py` |
-   | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-story.py`, `people-trial-b-crew.py` with `people-trial-c-head.py`, `people-trial-b-arms.py` |
+   | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-story.py`, `people-crew.py` with `people-head.py`, `people-trial-b-arms.py` |
    | A person's head, a crowd figure far off, and anything `carve_object` cannot reach | `hull_model.py` directly | `town-walkers.py`, `rattler-photo.py` |
    | Lattices, booms, masts, anything with open holes | `trace` and `slab` in `photo_model.py` | the tow rig's boom in `town-trucks-1.py` |
    | Plate-work, planks, drums, a steam engine | `photo_model.py` flat parts and lathes | `rail-trains.py` |
@@ -950,21 +950,22 @@ and chose it for the player's own arms the same day ("We will go with B"). Every
    the trunk. The loop from the belt to the cylinder’s shoulder keeps it attached. Hold a fitting on its joint,
    then blend that motion into the surrounding cloth. Picking joint weights independently from the nearest piece
    stretched a trouser edge at her hip when she entered the car. Check that movement as well as the raised arms.
+   Compare the front mask to the photograph at each shoulder. Rook's pale vest matched the studio wall,
+   and the automatic outline found an armpit inside his chest. Mark the occupied cloth between the
+   vest seams by hand. Keep the air beside the arms open.
 4. *The checks.* `tools/test-people-bodies.mjs`: no edge outside the shoulder stretches more than 1.6 times when the
    arm turns, the arm travels, and no patch of backdrop is left. Then the camera stand, beside what the game draws
-   today: `PEOPLE_STAND=cinder PEOPLE_STAND_TRIAL=cinder-c node tools/browser-harness.mjs scenario people-stand`.
+   today: `PEOPLE_STAND=cinder PEOPLE_STAND_TRIAL=cinder node tools/browser-harness.mjs scenario people-stand`.
 
 **The three worked examples.** Give a builder the one nearest to its person, and few pieces at a time.
 
 | Kind of person | Builder | What a new person needs |
 | --- | --- | --- |
 | A story person, who stands, sits, walks and talks | `tools/blender/people-story.py` (Clinker) | One row of `PEOPLE`: the crops, the joints read off the front photograph, the hand boxes, the rows where each garment starts and ends. Four to six rounds of pictures. |
-| A crew fighter, with today's skeleton and its twelve movements | `tools/blender/people-trial-b-crew.py` (Cinder), then `people-trial-c-head.py` for her carved head | One row for the body and one for the head. The shoulder joint moves to the middle of the arm. A second, lighter level for far off is still to be built. |
+| A crew fighter with the twelve released movements | `tools/blender/people-crew.py` and `people-head.py` (Cinder) | One fitting per person. Place the shoulder joint in the middle of the sleeve. The near and far models each draw three closed parts in one draw. |
 | The player's own arms | `tools/blender/people-trial-b-arms.py` (Rook) | One row: three boxes on the photographs (bare forearm, glove, sleeve cloth) and the length of the rolled sleeve. |
 
-**Still to mend, from the trial's sheets:** a fighter's chest painted flat where a mask and pouches should stand off it; no lighter
-level for fighters far off; the player's fingers do not close fully round a handle. The first batch that meets each
-fault mends it in the builder and writes the cure here.
+Cinder's respirator, belt pouches and cylinder now project from her clothes. The far version reduces the same three closed surfaces to 1,720 triangles. The trial of the player's hands also showed that the fingers did not close fully round a handle. The hands batch records that result.
 
 **How a batch of the rebuild runs** (every `PEOPLE-REBUILD-*` card; the card names the people).
 
