@@ -23,7 +23,7 @@ export default {
   reads: ['night', 'found', 'mark', 'feud'],
   writes: ['find', 'word', 'mark'],
   cast: {},
-  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}},
+  starts: {all: [{fact: 'night', atLeast: 3}, {not: {fact: 'thread', id: ID, at: 'any'}},
     {fact: 'draw', name: 'start', chance: .5}]},
   sign: {kind: 'call', at: 'radio-hill', part: 'dark', lastsNights: 1, cue: 'open.night-mail.call'},
 
@@ -246,7 +246,7 @@ export default {
   ignored: {afterNights: 1, next: 'unanswered',
     effects: [mark('left-the-mail', "You left Radio Hill's spare valve on the hill."), missed]},
   later: [
-    {id: 'one-answer', by: 'hetty', at: 'radio-hill', when: {ended: 'unanswered'},
+    {id: 'one-answer', by: 'hetty', at: 'radio-hill', when: marked(ID + '/left-the-mail'),
       lines: [hetty("Wick got word to the other ships with our spare battery. It's flat now, and there's still a sock with a good valve in it on the shelf here.")]},
     {id: 'tin-town-watch', by: 'hetty', at: 'tin-town', when: {all: [delivered, marked(ID + '/town-alone')]},
       lines: [hetty("Imre says Tin Town has the listening watch. He wanted me to tell you there's no one to take over if your town forgets.")],
@@ -255,11 +255,17 @@ export default {
       lines: [imre("We called to ask if anybody had seen our boat. A friend answered from the salt road, and by supper a trader knew where the crew had been.")]},
     {id: 'private-watch', by: 'captain-imre', at: ships, when: {all: [delivered, marked(ID + '/channel-kept')]},
       lines: [imre("Our boat was late again last night. We kept the watch ourselves, and we were still listening when the lookout called them home.")]},
+    {id: 'report-valve-broken', by: 'wick', at: 'ships-in-sand', when: marked(ID + '/valve-broken'),
+      lines: [line('wick', "The sock is still beside the set with the glass inside. We watch the other ships' lamps until I can fit another valve.")]},
+    {id: 'report-channel-shared', by: 'hetty', at: 'radio-hill', when: {all: [delivered, marked(ID + '/channel-shared')]},
+      lines: [line('hetty', "Imre has started telling people where to listen. He asked me to remind you that anyone who knows can hear him.")]},
+    {id: 'report-dawn-missed', by: 'hetty', at: 'radio-hill', when: marked(ID + '/dawn-missed'),
+      lines: [line('hetty', "Wick is sending the flat battery back to us. If Bern can't charge it today, you'll hear nothing from us when the generator stops.")]},
   ],
 
   notes: {
     routeChoice: 'Choose the lit road or the Whites by driving onto it at the fork. Take the safe option by joining Rell on foot and leaving the car behind.',
-    deadline: 'Start at the handoff at Radio Hill on the night of the call. Banking that night or passing the route deadline with a sound valve gives the late outcome.',
+    deadline: 'Start at the handoff at Radio Hill on the night of the call. Banking, leaving the outing after the handoff, or passing the route deadline with a sound valve gives the late outcome.',
     walkers: 'Walk behind Rell on the first night and rest by day. Follow her to the ships on the second night. Give the driver a ride back to the parked car after the meeting.',
     fallback: "Before the sign, Wick takes Radio Hill's spare battery aboard the Patience. Bern tells him to use the battery to heat the old valve for one more call. Wick uses it at dawn if the spare was ignored, late or broken. The radio stays quiet after that call until a good valve is fitted.",
   },

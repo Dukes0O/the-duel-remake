@@ -91,6 +91,8 @@ Gasket is still at the Ring. At the Glasshouse, Marigold holds the gate with one
 
 > **Marigold** *(the word for The Bus Ring is Friendly or above)* I heard you were at the Ring. A friend of theirs can leave the car outside my glass until I know where we stand.
 
+> **Marigold** *(`whose-tools/ring-overrun` is recorded)* I heard the riders took Gasket's tools when you stood with her. Is she finishing that buggy to get them back?
+
 > **Marigold** *(the Ring's word is below Friendly)* What have you come to tell me about the tinkers?
 
 **The ledger when you leave.** Put the Glasshouse on the map. The Glasshouse goes to Wary if the Ring calls you Friendly or Sworn and the Glasshouse's word is above Cold. Continue to `say-it`.
@@ -154,7 +156,7 @@ Marigold will hear Gasket there in person.
 
 ### Scene 7. Back to the bench
 
-At the Ring, ask Gasket to walk to the gate with you. If the family occupies the Hangar's east bay, Gasket says why she cannot move a bench there.
+Gasket sets down her tools and walks with the driver to the gate. If the family occupies the Hangar's east bay, Gasket says why she cannot move a bench there.
 
 > **Gasket** I'll walk up with you. I can mend her cart, but I won't tell her I've shut my doors to anybody when I haven't.
 
@@ -190,7 +192,7 @@ After dark, the buggy is still on its blocks. The driver leaves the car and walk
 
 ### Scene 10. An empty bench
 
-Return in daylight. A bench has been cleared and the buggy is gone. If the Hangar's east bay is occupied, Gasket keeps the closed bench at the Ring. Otherwise she can try making a living with one bench at the Hangar, for passing haulers. The Ring has already lost the Rats' trade either way.
+The driver comes back in daylight. A bench has been cleared and the buggy is gone. If the Hangar's east bay is occupied, Gasket keeps the closed bench at the Ring. Otherwise she can try making a living with one bench at the Hangar, for passing haulers. The Ring has already lost the Rats' trade either way.
 
 > **Gasket** The buggy wouldn't move out of the yard. They took it away on a rope and said they'd take all their work somewhere else.
 
@@ -216,13 +218,33 @@ Sump's riders can take the tools. Gasket finishes their buggy to get them back. 
 
 At the Ring, a closed bench means fewer days of walk-in work. If trade restarts, the growers bring their cart to the Ring and pay Gasket for her labour.
 
-**When the ending is `passed`**
+**When `whose-tools/left-the-buggy` is recorded**
 
 > **Gasket** The Rats collected their buggy. The growers are still fixing their own cart.
 
 **When `whose-tools/spoiled-the-buggy` is recorded**
 
 > **Gasket** We don't take walk-in work every day now. There aren't enough jobs to pay someone to wait by the bench.
+
+**When `whose-tools/ring-overrun` is recorded**
+
+> **Gasket** The chest is back where it belongs. I had to finish the Rats' buggy before they let me have it.
+
+**When `whose-tools/spoke-for-gasket` is recorded**
+
+> **Gasket** Marigold told me what you said at her gate. Those were my words, and I'm glad you let her hear them.
+
+**When `whose-tools/kept-both-and-said-so` is recorded**
+
+> **Marigold** You told me you were Gasket's friend too. I'll remember that you had the nerve to tell me to my face.
+
+**When `whose-tools/trade-again` is recorded**
+
+> **Marigold** The cart came back from the Ring this morning. I paid Gasket, and the wheel is still on it.
+
+**When `whose-tools/caught-at-the-buggy` is recorded**
+
+> **Gasket** I still remember finding you beside that buggy. If you want work done here, you'll have to ask me at the bench.
 
 ## When nobody wrote the fact
 
