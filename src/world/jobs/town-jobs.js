@@ -164,7 +164,7 @@ export function townJobResult(worldJob, runId) {
  * except that a save refused for a temporary error is tried again.
  */
 export function createTownJobRun({town, runId, save = async () => true, step = target => stepTown(target), secondsPerTick = 10,
-  radioGapSeconds = 60, holdFires = [], reloaded = false} = {}) {
+  radioGapSeconds = 60, holdFires = [], saveGuard} = {}) {
   if (!town || typeof town !== 'object' || typeof runId !== 'string' || !runId) throw new TypeError('A town job run needs its town and run id.');
   const clock = createTownMissionClock(town, {step:holdFires.length ? holdingFires(step, holdFires) : step, secondsPerTick, radioGapSeconds});
   let settling = null, outcome = null;
@@ -174,7 +174,7 @@ export function createTownJobRun({town, runId, save = async () => true, step = t
       error => {
         if (error instanceof StaleTownSaveError) {
           return {...outcome, saved:false, stale:true, takeSaveMessage:() => error.takeNotice?.() ??
-            (reloaded ? 'This run was not saved because the town has a newer save.' : undefined)};
+            (saveGuard ? 'This run was not saved because the town has a newer save.' : undefined)};
         }
         return {...outcome, saved:error instanceof TownSavePruningError,
           saveMessage:error?.message || 'The town could not be saved.'};
@@ -191,7 +191,7 @@ export function createTownJobRun({town, runId, save = async () => true, step = t
     return settling;
   };
   return Object.freeze({
-    town, runId, reloaded,
+    town, runId, saveGuard,
     get settlement() { return settling; },
     frame:seconds => clock.advance(seconds).radio,
     settle(worldJob) {

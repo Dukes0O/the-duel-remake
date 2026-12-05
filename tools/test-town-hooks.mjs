@@ -984,7 +984,7 @@ async function refusedHaulFixture() {
     button.click();
     return restart;
   }
-  return {app, home, newer, store, finish, screen, tryAgain};
+  return {app, fx, home, newer, store, finish, screen, tryAgain};
 }
 
 await test('TRY AGAIN after a refused town job saves the next haul on the current town', async () => {
@@ -1025,6 +1025,33 @@ await test('a later stale haul reports the refusal in its results and leaves the
     assert.equal(town.missions?.totals?.salvage, undefined);
     assert.ok(await tryAgain(), 'a later refusal also allows TRY AGAIN');
     assert.equal(app._townJob.town.name, later.name);
+  } finally { app.dispose(); }
+});
+
+await test('a kept replay saved from town can later start a new job on the same town', async () => {
+  const {app, fx, store, finish, screen, tryAgain} = await refusedHaulFixture();
+  try {
+    assert.equal((await finish()).saved, false);
+    assert.ok(screen().description.includes(staleNotice));
+    assert.ok(await tryAgain());
+    const current = app._townJob.town;
+    const clone = structuredClone;
+    try {
+      globalThis.structuredClone = value => {
+        if (value === current) throw new Error('The drive save was temporarily refused.');
+        return clone(value);
+      };
+      assert.equal((await finish({deliveredKg: 1000})).saved, false);
+    } finally { globalThis.structuredClone = clone; }
+
+    const opened = await fx.open();
+    assert.ok(opened.town === current, 'the town opens the kept job snapshot');
+    await settleTown();
+    await opened.stop();
+    assert.equal((await store.load(current.id)).town.missions.totals.salvage.deliveredKg, 1000);
+    assert.ok(await app.startTownJob(current, 'town-salvage-run'));
+    assert.equal((await finish({deliveredKg: 2000})).saved, true, 'the new job can save over the owner’s own save');
+    assert.equal((await store.load(current.id)).town.missions.totals.salvage.deliveredKg, 3000);
   } finally { app.dispose(); }
 });
 

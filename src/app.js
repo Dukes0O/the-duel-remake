@@ -2356,20 +2356,20 @@ export class App {
     const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},
       {loadTownForDriveRetry,saveTownFromDrive}]=await Promise.all([
       import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js')]);
-    let reloaded=false;
+    let saveGuard;
     if(previousJob){
       if(!stillCurrent())return false;
       const save=await (previousRun.settlement??previousRun.settle(previousJob));
       if(!stillCurrent())return false;
-      reloaded=previousRun.reloaded;
-      if(save.stale || (save.saved && reloaded)){
-        try { town=await loadTownForDriveRetry(town.id,playerId); }
+      saveGuard=previousRun.saveGuard;
+      if(save.stale || (save.saved && saveGuard)){
+        try { saveGuard=await loadTownForDriveRetry(town.id,playerId); }
         catch(error){
           if(stillCurrent())previousJob.townRetryMessage=error?.message||'Your saved town could not be opened for this run.';
           return false;
         }
         if(!stillCurrent())return false;
-        reloaded=true;
+        town=saveGuard.town;
       }
     }
     // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
@@ -2378,13 +2378,14 @@ export class App {
     const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
       ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
     if(!job){
-      if(previousJob&&reloaded)previousJob.townRetryMessage='This job is no longer open in your saved town.';
+      if(previousJob&&saveGuard)previousJob.townRetryMessage='This job is no longer open in your saved town.';
       return false;
     }
     setScablandsTownLayout(job.layout);
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
     const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
-    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,reloaded,save:saveTownFromDrive});
+    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
+      save:(target,reason)=>saveTownFromDrive(target,reason,saveGuard)});
     return true;
   }
   _townJobFrame(seconds){

@@ -31,7 +31,6 @@ const safeText=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','
 // and saves it from there: a haul is never lost to a busy or full store.
 let driveSave=Promise.resolve();
 const savedTownRecords = new WeakMap();
-const driveSaveRecords = new WeakMap();
 
 export function loadTownForDriveRetry(townId, playerId) {
   return withTownSaveLock(async () => {
@@ -41,26 +40,21 @@ export function loadTownForDriveRetry(townId, playerId) {
       throw new Error('Your saved town could not be opened for this run.');
     }
     // The run mutates its own copy. The saved row remains the guard on the eventual write.
-    const town = structuredClone(record.town);
-    driveSaveRecords.set(town, {town, record});
-    return town;
+    return {town:structuredClone(record.town), record};
   });
 }
 
-export function saveTownFromDrive(town,reason='mission'){
+export function saveTownFromDrive(town,reason='mission',saveGuard){
   const store=pageTownStore();
   const playerId=town.mayors?.[0];
   const saving=driveSave.catch(()=>{}).then(async()=>{
     const pending=store.townSaveRetry(playerId,town);
-    const saved=driveSaveRecords.get(town);
-    const retry=pending??saved;
+    const retry=pending??saveGuard;
     try {
-      const record=await saveTown(town,{store,reason,retry,keepOnFailure:pending?undefined:{playerId,reason:'after a drive'}});
-      if(saved)saved.record=record;
+      await saveTown(town,{store,reason,retry,keepOnFailure:pending?undefined:{playerId,reason:'after a drive'}});
       return true;
     } catch(error) {
       if(error instanceof StaleTownSaveError) error.takeNotice=store.discardStaleTownSave(playerId,town,retry);
-      if(error instanceof TownSavePruningError&&saved)saved.record=error.record;
       throw error;
     }
   });
