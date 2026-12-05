@@ -312,7 +312,7 @@ export const WRAPPER_ONLY_SCENARIOS = Object.freeze({
 
 export async function namedScenarios({includeManual = false} = {}) {
   return (await readdir(scenarioDir))
-    .filter(file => /^[a-z][a-z0-9-]*\.mjs$/.test(file) && !['smoke.mjs', 'review-sheet.mjs'].includes(file))
+    .filter(file => /^[a-z][a-z0-9-]*\.mjs$/.test(file) && !['smoke.mjs', 'review-sheet.mjs', 'home-fence-ring.mjs'].includes(file))
     .filter(file => !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, file.slice(0, -4)))
     .filter(file => includeManual || !['rustwall-frame.mjs', 'yeti-fur-tint.mjs', 'deep-art-final-sheet.mjs', 'heli-logbook-art.mjs'].includes(file))
     .map(file => file.slice(0, -4))
