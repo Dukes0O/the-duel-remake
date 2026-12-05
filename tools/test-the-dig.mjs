@@ -88,6 +88,7 @@ async function withDigPage(run) {
   function node(tag) {
     const children = new Map(), events = new EventTarget();
     const element = {tag, style: {}, dataset: {}, append() {}, after() {}, setAttribute() {}, clientWidth: 800, clientHeight: 600,
+      getContext: () => ({clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, fill() {}, stroke() {}, fillRect() {}}),
       remove() { this.removed = true; },
       addEventListener: events.addEventListener.bind(events),
       dispatchEvent: events.dispatchEvent.bind(events),
@@ -415,7 +416,7 @@ await test('the mounted Dig puts a missing lever instruction beside the button',
       Object.assign(sim, teachBorerForCheck(sim));
       Object.assign(sim.borer, {x:0, y:0, z:0, heading:0});
       sim.ground = {...sim.ground, heightAt:(x, z) => z >= 1 && z <= 120 ? 10 : 0, refusal:() => null};
-      Object.assign(sim, sendBorer(sim, {x:0, y:0, z:0, heading:0, distanceM:120, riseM:6}));
+      Object.assign(sim, sendBorer(sim, {x:0, y:0, z:0, heading:0, distanceM:120, riseM:6, heights:[0, 6]}));
       assert.equal(sim.boreOrders.length, 1);
       frame();
       pads.push(wheel);
