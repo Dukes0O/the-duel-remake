@@ -1,0 +1,6 @@
+// Native games start synchronously. The browser prepares only the enabled families before play.
+import camps from './camps-site-walk.js';
+import outposts from './outposts-site-walk.js';
+import ships from './ships-site-walk.js';
+import iron from './iron-site-walk.js';
+export const siteWalkData = {camps, outposts, ships, iron};

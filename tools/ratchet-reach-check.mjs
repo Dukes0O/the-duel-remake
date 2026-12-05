@@ -3,7 +3,7 @@ import {sweepObstacle} from '../src/collision.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
 import {TALK_RANGE} from '../src/world/open/parts/people.js';
-import {FIGHTER_RULES} from '../src/onfoot.js';
+import {FIGHTER_RULES, createFighter, stepFighter} from '../src/onfoot.js';
 import {createSolidGrid} from '../src/world/scablands-solids.js';
 import {FOOT_GRADE} from '../src/world/scablands-movers.js';
 import {scablandsActorHeightAt} from '../src/world/scablands-ground.js';
@@ -12,7 +12,7 @@ import {TOWN_KEPT_FIXTURES, townFixtureOwner, CAMP_CRATES, KEPT_BUILDINGS, stepW
 import {TOWN_SHOPS, TOWN_HEARD} from '../src/world/open/content/wall-town-trade.js';
 import {TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
 import {DUSK_START} from '../src/world/open/day-rule.js';
-import {wallTownClimb} from '../src/world/open/wall-town-ground.js';
+import {wallTownSupportHeight, wallTownClimb} from '../src/world/open/wall-town-ground.js';
 import {wallTownSchedule} from '../src/world/open/wall-town-people-rule.js';
 
 // Exact authored footprints reached in this card's one admitted outing. The
@@ -192,6 +192,19 @@ function flood(town, grid) {
   const {origin} = town;
   const cells = new Map(), queue = [];
   const key = (i,j) => 1000*i + j;
+  // Record the direction actually traversed. A return edge at an off-grid
+  // connector is added only after checking the opposite sweep and support.
+  const incoming = new Map();
+  function edge(from,to) {
+    if (from===to) return;
+    if (!incoming.has(to)) incoming.set(to,[]);
+    incoming.get(to).push(from);
+  }
+  function walkEdge(from,to,checkReturn=false) {
+    edge(from,to);
+    if (checkReturn && Math.abs(scablandsActorHeightAt(from.x,from.z,to.y)-from.y)<.02 &&
+        !obstruction(grid,to,from)) edge(to,from);
+  }
   const climbAt = new Map(), usedClimbs = new Set();
   const world = sampleWorld('first-night');
   const openRecord = world.open.wallTown = newTownRecord();
@@ -236,18 +249,20 @@ function flood(town, grid) {
     if (!c.heights.has(feet)) c.heights.set(feet, scablandsActorHeightAt(c.x,c.z,feet));
     return c.heights.get(feet);
   }
-  function enter(from,i,j) {
+  function enter(from,i,j,connector=false) {
     if (i < -112 || i > 180 || j < -80 || j > 80) return;
     const c = cell(i,j), y = height(c,from.y);
-    if (c.reached.some(p => Math.abs(y-p.y)<.01) || y <= FIGHTER_RULES.seaLevel) return;
+    if (y <= FIGHTER_RULES.seaLevel) return;
     if (Math.abs(y-from.y) > FOOT_GRADE*Math.hypot(c.x-from.x,c.z-from.z)+1e-5) return;
-    const p = {x:c.x, y, z:c.z};
+    const existing = c.reached.find(p=>Math.abs(y-p.y)<.01);
+    const p = existing ?? {x:c.x,y,z:c.z};
     if (obstruction(grid,from,p)) return;
-    c.reached.push(p); queue.push({c,p});
+    walkEdge(from,p,connector);
+    if (!existing) { c.reached.push(p); queue.push({c,p}); }
   }
   function joinLattice(p) {
     const a = Math.round(p.x-origin.x), b = Math.round(p.z-origin.z);
-    for (let i=a-1;i<=a+1;i++) for (let j=b-1;j<=b+1;j++) enter(p,i,j);
+    for (let i=a-1;i<=a+1;i++) for (let j=b-1;j<=b+1;j++) enter(p,i,j,true);
   }
   // Doors and the eroded cutting do not always line up with a metre grid.
   // Enter only via a collision-tested approach, then follow the measured centre
@@ -271,6 +286,7 @@ function flood(town, grid) {
         const x=start.x+(dest.x-start.x)*n/count, z=start.z+(dest.z-start.z)*n/count;
         const to={x,z,y:scablandsActorHeightAt(x,z,p.y)};
         if (Math.abs(to.y-p.y) > FOOT_GRADE*span/count+.00001 || obstruction(grid,p,to)) return;
+        walkEdge(p,to,true);
         p=to;
       }
       joinLattice(p);
@@ -283,12 +299,14 @@ function flood(town, grid) {
   let seed = {x:origin.x+gateX-2,z:origin.z+gateZ};
   seed.y = scablandsActorHeightAt(seed.x,seed.z);
   assert(!obstruction(grid,seed,seed),'Ratchet exterior gate approach is occupied');
+  const outside = seed;
   for (let step=1;step<=40;step++) {
     const to={x:origin.x+gateX-2+step*.1,z:seed.z};
     to.y=scablandsActorHeightAt(to.x,to.z,seed.y);
     const hit=obstruction(grid,seed,to);
     assert(!hit && Math.abs(to.y-seed.y)<=FOOT_GRADE*.1+1e-5,
       'Admitted gate blocked at '+[to.x-origin.x,to.z-origin.z]+' by '+(hit?.id ?? 'slope'));
+    walkEdge(seed,to,true);
     seed=to;
   }
   joinLattice(seed);
@@ -300,6 +318,7 @@ function flood(town, grid) {
       const approach={x:dest.x,z:dest.z,y:scablandsActorHeightAt(dest.x,dest.z,p.y)};
       if (Math.abs(approach.y-p.y) <= FOOT_GRADE*Math.hypot(approach.x-p.x,approach.z-p.z)+.00001 &&
           !obstruction(grid,p,approach)) {
+        walkEdge(p,approach,true);
         pathsUsed.add(path); follow(approach,path);
       }
     }
@@ -308,24 +327,58 @@ function flood(town, grid) {
       if (link) {
         const end = link.position, side = [link.id,end.x,end.y,end.z].join('/');
         if (!usedClimbs.has(side) && !obstruction(grid,end,end)) {
-          usedClimbs.add(side); joinLattice(end);
+          usedClimbs.add(side); edge(p,end); joinLattice(end);
         }
       }
     }
     for (const [di,dj] of [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]])
       enter(p,c.i+di,c.j+dj);
   }
-  return {cells,key,usedClimbs,points:queue.length};
+  const returned = new Set([outside]), back = [outside];
+  for (let i=0;i<back.length;i++) for (const earlier of incoming.get(back[i]) ?? []) {
+    if (!returned.has(earlier)) { returned.add(earlier); back.push(earlier); }
+  }
+  const oneWay = queue.filter(({p})=>!returned.has(p));
+  assert.equal(oneWay.length,0,'Outward poses without a verified return: '+
+    JSON.stringify(oneWay.slice(0,5).map(({p})=>[p.x-origin.x,p.y-town.floor,p.z-origin.z])));
+  return {cells,key,usedClimbs,points:queue.length,returned};
+
+}
+
+// Some roofs have no ladder up. From a real, supported roof stand, use
+// the ordinary jump and forward controls until the fighter lands on a
+// supported pose with a checked walking connection back to the gate.
+function leaveRoof(plate,town,course,jobGrid,grid,cells,key,returned) {
+  for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for (const along of [0,.35,-.35,.7,-.7]) {
+    const x = plate.x+dx*(plate.halfX-.8)+dz*along*plate.halfX;
+    const z = plate.z+dz*(plate.halfZ-.8)+dx*along*plate.halfZ;
+    const roofY = wallTownSupportHeight(plate,z);
+    const from = {x,y:roofY,z};
+    if (Math.abs(scablandsActorHeightAt(x,z,roofY)-roofY)>.02 || obstruction(grid,from,from)) continue;
+    const at = course.nearest(x,z), car = {...at,arena:{worldJob:{solidGrid:jobGrid}}};
+    const fighter = createFighter(course,car,{...at,height:roofY,yaw:Math.atan2(dx,dz)});
+    for (let tick=0;tick<360;tick++) {
+      stepFighter(course,car,fighter,{jump:tick===0,forward:true,sprint:true});
+      if (fighter.respawns || fighter.airHeight || fighter.y>roofY-.5) continue;
+      const a=Math.round(fighter.x-town.origin.x), b=Math.round(fighter.z-town.origin.z);
+      for (let i=a-1;i<=a+1;i++) for(let j=b-1;j<=b+1;j++) for(const p of cells.get(key(i,j))?.reached ?? []) {
+        const distance=Math.hypot(p.x-fighter.x,p.z-fighter.z);
+        if (returned.has(p) && Math.abs(p.y-fighter.y)<=FOOT_GRADE*distance+.00001 &&
+            Math.abs(scablandsActorHeightAt(p.x,p.z,fighter.y)-p.y)<.02 && !obstruction(grid,fighter,p))
+          return {from,landing:{x:fighter.x,y:fighter.y,z:fighter.z}};
+      }
+    }
+  }
 }
 
 // Caller installs the real seeded town and its walking grid with admitted gate and open kept panels.
 // Snapshot that outing once, so repeated local flood queries do not reevaluate the same lock state.
-export function checkRatchetReach(town, jobGrid) {
+export function checkRatchetReach(town, jobGrid, course) {
   const {origin} = town;
   const solids = [...jobGrid.walking.near(origin.x-115,origin.z-83,origin.x+183,origin.z+83,0)];
   assert(solids.some(s=>s.id.startsWith('ratchet-walk/')),'Ratchet measured walking cells must be installed');
   const grid = createSolidGrid(solids,null,2);
-  const {cells,key,usedClimbs,points} = flood(town,grid);
+  const {cells,key,usedClimbs,points,returned} = flood(town,grid);
 
   assert(points>1000, 'Ratchet flood must enter the town from the market approach');
   const missingClimbs = [];
@@ -338,15 +391,24 @@ export function checkRatchetReach(town, jobGrid) {
   assert(cells.get(key(ix,iz))?.reached.some(p=>Math.abs(p.y-town.spots['guard-back-door'].y)<.1),
     'The exterior-only flood must enter through to the interior back-door landing');
   const reachedFloors = town.platforms.map(plate => {
-    let count=0;
+    let count=0, returnsToGate=0;
     for(let x=Math.ceil(plate.x-plate.halfX);x<=plate.x+plate.halfX;x++)
-      for(let z=Math.ceil(plate.z-plate.halfZ);z<=plate.z+plate.halfZ;z++)
-        if(!plate.holes?.some(h=>Math.abs(h.x-x)<=h.halfX&&Math.abs(h.z-z)<=h.halfZ) &&
-            cells.get(key(x-origin.x,z-origin.z))?.reached.some(p=>Math.abs(p.y-plate.y)<.02)) count++;
-    return {id:plate.id,reached:count};
+      for(let z=Math.ceil(plate.z-plate.halfZ);z<=plate.z+plate.halfZ;z++) {
+        if (plate.holes?.some(h=>Math.abs(h.x-x)<=h.halfX&&Math.abs(h.z-z)<=h.halfZ)) continue;
+        const level = cells.get(key(x-origin.x,z-origin.z))?.reached.find(p=>Math.abs(p.y-wallTownSupportHeight(plate,z))<.02);
+        if (level) { count++; if (returned.has(level)) returnsToGate++; }
+      }
+    let descent;
+    if (plate.roof && !returnsToGate) {
+      descent = leaveRoof(plate,town,course,jobGrid,grid,cells,key,returned);
+      if (descent) returnsToGate++;
+    }
+    return {id:plate.id,reached:count,returnsToGate,...(descent && {descent})};
   });
   for (const room of town.rooms)
     assert(reachedFloors.some(p=>p.id===room.id+'/floor' && p.reached>0),'No accessible room floor for '+room.id);
+  for (const plate of reachedFloors.filter(p=>p.id.endsWith('/floor') || p.id.endsWith('/roof')))
+    assert(plate.returnsToGate > 0,'No demonstrated return to the exterior gate from '+plate.id);
   const misses = [], shopApproaches = new Map(), targets = posts(town);
   for (const row of targets) {
     const to = row.position, i = Math.round(to.x-origin.x), j = Math.round(to.z-origin.z);

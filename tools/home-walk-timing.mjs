@@ -53,6 +53,7 @@ export function checkHomeWalkTiming() {
   }
   const assembly = median(assemblies), hammer = median(strokes);
   console.log('Home walking median of nine runs: '+assembly.toFixed(3)+' ms to assemble, '+hammer.toFixed(4)+' ms per hammer tick');
+  assert(hammer < 1,'hammer and local foot query take under 1 ms per tick, median of nine six-second strokes');
   assert(assembly < 100,'complete fenced settlement assembles in under 100 ms, median of nine cold grids');
 }
 

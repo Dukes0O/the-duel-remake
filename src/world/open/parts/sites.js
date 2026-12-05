@@ -1,3 +1,4 @@
+import {canTalkFrom, canUseFrom} from '../../jobs/steps/reach.js';
 // This part posts choices and requests through the open-land host. Events carry the inputs and outputs for the
 // shared talk, inventory, audio and encounter adapters. Interact is the on-foot repair input until the wrench joins it.
 import {siteSolidRows} from '../../scablands-solids.js';
@@ -17,7 +18,8 @@ import {bearing, canFindSite, distance, hasSiteServices, namedPick, residentPose
 const VISIT_RADIUS = 42, REPAIR_RADIUS = 2.25, FAVOUR_RADIUS = 1500;
 const ASH_DUST = .6;
 const OFFER = 'open/need-offered/';
-const repairMarker = (site, world, spot) => ({type: 'marker', place: {...siteSpot(site.id, world.open.landSeed, spot), radius: 1}});
+const repairPlace = (site,world,spot,view) => (spot==='cart' && view.walkingGrid?.cartPosition?.()) || siteSpot(site.id,world.open.landSeed,spot);
+const repairMarker = (site,world,spot,view) => ({type:'marker',place:{...repairPlace(site,world,spot,view),radius:1}});
 const SPEECH_SECONDS = 2.25;
 const CUES = {found: 'open.site.found', mended: 'open.need.mended', rumour: 'open.rumour', voice: 'open.radio.voice'};
 const marked = (world, id) => isTrue({fact: 'mark', id}, world);
@@ -137,7 +139,12 @@ function meet(site, world, state, person, sign, choices, events, requests, queue
 function repairNeed(site, world, state, need, view, point, dt, choices, events, requests, queue) {
   const repair = state.repair ?? {id: need.id, done: []};
   const incomplete = need.targets.filter(target => !repair.done.includes(target));
-  const target = incomplete.find(spot => distance(point, siteSpot(site.id, world.open.landSeed, spot)) <= REPAIR_RADIUS);
+  const target = incomplete.find(spot => {
+    const at=repairPlace(site,world,spot,view);
+    return view.checkpointsEnabled && view.walkingGrid ? canUseFrom(point,
+      {position:at,useSolidId:spot==='cart'?'glasshouse/cart':undefined},REPAIR_RADIUS,view.walkingGrid) :
+      distance(point,at)<=REPAIR_RADIUS;
+  });
   if (!target || !view.onFoot || !view.interact || view.siteInput?.wrench === false) {
     state.repair = repair.done.length ? {id: need.id, done: repair.done} : null;
     return;
@@ -149,7 +156,7 @@ function repairNeed(site, world, state, need, view, point, dt, choices, events, 
   }
   if (incomplete.length > 1) {
     state.repair = {id: need.id, done: [...repair.done, target]};
-    requests.push(repairMarker(site, world, incomplete.find(spot => spot !== target)));
+    requests.push(repairMarker(site, world, incomplete.find(spot => spot !== target),view));
     return;
   }
   if (!isTrue({fact: 'scrap', atLeast: need.scrap}, world)) {
@@ -291,7 +298,7 @@ export const sitesPart = {
     for (const [index, site] of CAMP_SITES.entries()) {
       const position = sitePosition(site.id, world.open.landSeed);
       if (lastLayout?.[index] !== layout[index] && (lastLayout?.[index] || layout[index]))
-        requests.push({type: 'solids', id: site.id, solids: siteSolidRows(site.id, position, layout[index])});
+        requests.push({type: 'solids', id: site.id, camp: {at:position, stage:layout[index]}, solids: siteSolidRows(site.id, position, layout[index])});
       if ((site.storyChoices || site.storyOnly) && !enabled) continue;
       const found = isFound(world, site.id);
       if (!found && discover(site, world, view.onFoot, point, position, choices, events, requests))
@@ -316,8 +323,14 @@ export const sitesPart = {
     }
     if (!busy && near) {
       const talk = view.onFoot && view.interact && !previous.interact;
-      const person = view.siteInput?.person ?? (talk ? campPeople(near.id).find(row =>
-        distance(point, residentPose(row, world, state, STORY_FIGURES[row.figure].pace).position) <= 2.5)?.id : null);
+      const named = view.siteInput?.person;
+      const person = (talk || named) && campPeople(near.id).find(row => {
+        if (named && row.id !== named) return false;
+        const at = view.walkingGrid?.personPosition?.(row.id) ?? residentPose(row, world, state, STORY_FIGURES[row.figure].pace, !!view.walkingGrid).position;
+        if (view.checkpointsEnabled && view.walkingGrid)
+          return view.onFoot && canTalkFrom(point, {position: at, useSolidId:row.id}, 2.5, view.walkingGrid);
+        return named || distance(point, at) <= 2.5;
+      })?.id;
       const need = visitNeed(near, world);
       const met = marked(world, meetingMark(near.id));
       if (person && need?.kind === 'supply' && person === need.by && met &&
@@ -341,7 +354,7 @@ export const sitesPart = {
           queue.push(...speechLines(world, near, need.id + '/ask'));
           events.push({type: 'siteNeed', site: near.id, need: need.id, scene: need.id + '/ask'});
         }
-        if (need.kind === 'mend' && state.need !== need.id) requests.push(repairMarker(near, world, need.targets[0]));
+        if (need.kind === 'mend' && state.need !== need.id) requests.push(repairMarker(near, world, need.targets[0],view));
         state.need = need.id;
         if (need.kind === 'mend') {
           if (state.repair?.id !== need.id) state.repair = null;

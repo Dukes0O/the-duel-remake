@@ -1,0 +1,196 @@
+import {writeFileSync} from 'node:fs';
+import {Box3, Mesh, Vector3} from 'three';
+import {loadGeometry, loadShipsArt, walkingOutline} from './world-outlines.mjs';
+import {compactWalkRows} from './tin-town-outlines.mjs';
+import {createTownModelKit} from '../src/town/view/town-world-models.js';
+import {OUTPOSTS_WORLD, OUTPOST_FENCE, OUTPOST_MODEL} from '../src/town/content/outposts-world.js';
+import {createIronLineScene} from '../src/world/iron-line-scene.js';
+import {IRON_BRIDGE, IRON_DAM, ironBridgeDeckAt} from '../src/world/iron-line-layout.js';
+import {getScablandsIronLine, getScablandsDeckTown, setScablandsIronLine, setScablandsDeckTown,
+  scablandsSurfaceHeightAt as surface} from '../src/world/scablands-ground.js';
+import {shipsFloorsAt, SHIPS_BOAT_HOME, SHIPS_LADDERS} from '../src/world/ships-layout.js';
+import {CAMP_SITES} from '../src/world/open/content/sites.js';
+import {siteLook} from '../src/world/open/site-view.js';
+import {LAND} from '../src/world/scablands-names.js';
+
+// Keep each drawing's placement, including rotation, and store millimetres relative to its owner.
+// Flat supports are sampled by the ground/deck solver. Thin walls keep their actual face bounds.
+function measure(root, origin, floor, fitJamb, jambDivisions) {
+  root.updateWorldMatrix(true,true);
+  const packed = [], heights = new Map();
+  function levels(x,z) {
+    const key = x + ',' + z;
+    if (!heights.has(key)) heights.set(key, floor(x,z));
+    return heights.get(key);
+  }
+  root.traverseVisible(node => {
+    if (!node.isMesh || node.userData.walkThrough) return;
+    const part = new Mesh(node.geometry, node.material);
+    part.matrixAutoUpdate = false;
+    part.matrix.copy(node.matrixWorld);
+    part.matrix.elements[12] -= origin.x;
+    part.matrix.elements[13] -= origin.y;
+    part.matrix.elements[14] -= origin.z;
+    const bounds = new Box3().setFromObject(part,true);
+    const lo = bounds.min.toArray(), hi = bounds.max.toArray();
+    for (const [,x0,y0,z0,x1,y1,z1] of compactWalkRows(walkingOutline(part,levels,{fitJamb,jambDivisions,fillInterior:!node.userData.walkShell}).rows)) {
+      const a = [x0,y0,z0].map((v,i)=>Math.floor(1000*Math.max(v/4,lo[i])));
+      const b = [x1,y1,z1].map((v,i)=>Math.ceil(1000*Math.min(v/4,hi[i])));
+      if (a.every((v,i)=>v<=b[i])) packed.push(...a,...b);
+    }
+  });
+  return packed;
+}
+const zero = {x:0,y:0,z:0};
+async function camps(rows) {
+  for (const site of CAMP_SITES) for (const [index, where] of site.where.entries()) {
+    const at = LAND.at(...where.at);
+    const heightAt = (x,z)=>surface(at.x+x, at.z+z);
+    const stages = site.id === 'glasshouse' ? ['camp','burned'] : site.id === 'radio-hill' ? ['camp','second-set'] : ['camp'];
+    for (const stage of stages) {
+      const group = siteLook(site.id,stage,{heightAt,walking:true});
+      try {
+        const cart = group.userData.cart;
+        if (cart) {
+          if (!rows['glasshouse/cart']) {
+            cart.updateWorldMatrix(true,true);
+            const centred = cart.clone();
+            centred.position.set(0,0,0);
+            centred.rotation.y = 0;
+            rows['glasshouse/cart'] = measure(centred,zero,()=>0);
+          }
+          cart.visible = false;
+        }
+        const y = heightAt(0,0);
+        // Preserve both jamb faces of the 90 cm Radio Hill door.
+        const fitJamb = site.id==='radio-hill' ? () => (x,z)=>Math.abs(x+7)<.8 && Math.abs(z-6)<.65 : undefined;
+        rows[site.id+'/'+index+'/'+stage] = measure(group,{x:0,y,z:0},(x,z)=>heightAt(x,z)-y,fitJamb);
+      } finally {group.userData.dispose?.();}
+    }
+  }
+}
+// Keep upward-facing support triangles at model precision. Including the actual triangle
+// vertices preserves the gangway grade and the irregular edges of the photo-shaped deck.
+function supportFaces(mesh, origin = zero) {
+  const packed = [], geom = mesh.geometry;
+  const pos = geom.attributes.position, indices = geom.index;
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  const ab = new Vector3(), ac = new Vector3();
+  const vertex = (v, n) => v.fromBufferAttribute(pos, indices ? indices.getX(n) : n).applyMatrix4(mesh.matrixWorld);
+  for (let i = 0; i < (indices?.count ?? pos.count); i += 3) {
+    vertex(a,i); vertex(b,i+1); vertex(c,i+2);
+    if (ab.subVectors(b,a).cross(ac.subVectors(c,a)).normalize().y < .8) continue;
+    for (const v of [a,b,c]) packed.push(Math.round((v.x-origin.x)*1000),Math.round((v.y-origin.y)*1000),Math.round((v.z-origin.z)*1000));
+  }
+  return packed;
+}
+async function outposts(rows) {
+  const kit = createTownModelKit(loadGeometry);
+  try {
+    for (const row of OUTPOSTS_WORLD) {
+      const root = await kit.part(OUTPOST_MODEL,row.node,{lift:row.lift});
+      root.updateWorldMatrix(true,true);
+      const floors = [];
+      root.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const support = mesh.name === 'rail-haltplatform' || mesh.name.startsWith('deck-town-road-') ||
+          mesh.name.startsWith('deck-townwalkway-') || mesh.material?.name === 'Photo / deck-town-deck-top';
+        if (!support) return;
+        floors.push(...supportFaces(mesh));
+        mesh.userData.walkThrough = true;
+      });
+      if (floors.length) rows['support/'+row.id] = floors;
+      const levels = [...new Set([0,...row.people.map(p=>p.lift??0)])];
+      rows['outpost/'+row.id] = measure(root,zero,()=>levels);
+    }
+    rows['outpost/fence'] = measure(await kit.part(OUTPOST_FENCE.model,OUTPOST_FENCE.node),zero,()=>0);
+  } finally {kit.dispose();}
+}
+async function ships(rows) {
+  const art = await loadShipsArt();
+  for (const root of art.group.children) {
+    if (root.userData.noSolid || root.userData.plate) continue; // F ladders, beam of light and supporting deck faces.
+    const at = root.position;
+    // Refine only the deck fittings beside these two existing ladder ends.
+    // Their drawn clearance is smaller than one coarse walking cell.
+    const landing = root.name === 'ship-marigold' ? SHIPS_LADDERS.find(l => l.id === 'whites-marigold-side').top :
+      root.name === 'ship-patience' ? SHIPS_LADDERS.find(l => l.id === 'whites-patience-mast').foot : null;
+    const fitLanding = landing && (mesh => /galvanised-tin|rusted-steel/.test(mesh.material.name) &&
+      ((x,z) => Math.abs(at.x+x-landing.x) < 1 && Math.abs(at.z+z-landing.z) < 1));
+    rows[root.name] = measure(root,at,(x,z)=>[surface(at.x+x,at.z+z),...shipsFloorsAt(at.x+x,at.z+z)].map(h=>h-at.y),
+      fitLanding || undefined, root.name === 'ship-patience' ? 32 : 8);
+    if (root === art.boat) {
+      root.position.copy(SHIPS_BOAT_HOME);
+      rows['pilot-boat/home'] = measure(root,SHIPS_BOAT_HOME,(x,z)=>
+        surface(SHIPS_BOAT_HOME.x+x,SHIPS_BOAT_HOME.z+z)-SHIPS_BOAT_HOME.y);
+    }
+  }
+}
+async function dam(rows) {
+  const scene = createIronLineScene({loadAsset:loadGeometry});
+  try {
+    await scene.ready;
+    for (const [name,key,at] of [['Dry Dam','dam',IRON_DAM],['Dam foot rail portal','portal',IRON_DAM],
+      ['Iron Line bridge','bridge',IRON_BRIDGE],['Iron Line rail gate','gate-whole',IRON_DAM],['Iron Line rail gate','gate-broken',IRON_DAM]]) {
+      scene.update({gateBroken:key==='gate-broken'},null,0);
+      const root = scene.group.getObjectByName(name);
+      const walks = [];
+      if (key === 'bridge') {
+        root.updateWorldMatrix(true,true);
+        const faces = [];
+        root.traverse(node => {
+          if (!node.isMesh || !(node.userData.walkSupport || node.material?.name === 'Photo / mule-track-top')) return;
+          faces.push(...supportFaces(node,at));
+          node.userData.walkThrough = true;
+        });
+        rows['support/bridge'] = faces;
+      }
+      if (key === 'dam') {
+        root.updateWorldMatrix(true,true);
+        const faces = [];
+        root.traverse(node => {
+          if (!node.isMesh || !node.name.startsWith('crest-walk-')) return;
+          walks.push(new Box3().setFromObject(node,true));
+          faces.push(...supportFaces(node,at));
+          node.userData.walkThrough = true;
+        });
+        rows['support/dam'] = faces;
+      }
+      rows[key] = measure(root,at,(x,z)=>{
+        const wx=at.x+x,wz=at.z+z, levels=[surface(wx,wz)-at.y];
+        const deck = key==='bridge' ? ironBridgeDeckAt(wx,wz) : null;
+        if (deck!==null) levels.push(deck-at.y);
+        for (const {min,max} of walks) {
+          if (wx >= min.x-.5 && wx <= max.x+.5 && wz >= min.z-.5 && wz <= max.z+.5)
+            levels.push(max.y-at.y);
+        }
+        return levels;
+      });
+    }
+  } finally {scene.dispose();}
+}
+
+export async function cutSites(family) {
+  const rows = {}, iron=getScablandsIronLine(), deck=getScablandsDeckTown();
+  try {
+    setScablandsIronLine(family==='iron');
+    setScablandsDeckTown(family==='ships');
+    await ({camps,outposts,ships,iron:dam})[family](rows);
+    return rows;
+  } finally {setScablandsIronLine(iron);setScablandsDeckTown(deck);}
+}
+export async function writeSites(families = ['camps','outposts','ships','iron']) {
+  for (const family of families) {
+    const rows = await cutSites(family);
+    const lines = ['// Generated by node tools/world-outlines.mjs sites --write. Bounds and support triangles in local millimetres.','export default {'];
+    for (const [key,packed] of Object.entries(rows)) {
+      if (!packed.length) throw Error('No walking geometry for '+key);
+      lines.push('  '+JSON.stringify(key)+': [');
+      for (let i=0;i<packed.length;i+=60) lines.push('    '+packed.slice(i,i+60).join(',')+',');
+      lines.push('  ],');
+    }
+    writeFileSync(new URL('../src/world/'+family+'-site-walk.js',import.meta.url),lines.concat('};','').join('\n'));
+    const count = Object.entries(rows).reduce((n,[key,data])=>n + data.length/(key.startsWith('support/') ? 9 : 6),0);
+    console.log(family, Object.keys(rows).length, 'groups,',count,'boxes and support triangles');
+  }
+}

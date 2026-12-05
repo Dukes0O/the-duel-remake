@@ -8,7 +8,7 @@ import {distance, hasSiteServices, residentPose, siteSpot} from '../site-rule.js
 import {stageOf} from '../open-record.js';
 import {campPeople} from '../content/people-sites.js';
 import {STORY_FIGURES} from '../../jobs/story-people.js';
-import {distanceToPerson, TALK_RANGE} from './people.js';
+import {TALK_RANGE} from './people.js';
 import {onFootWithinReach, onFootWithinTalk} from '../foot-reach.js';
 import {isHeld} from '../holds.js';
 import {DRY_PUMP_MISSIONS, DRY_PUMP_SOLIDS, DRY_PUMP_SPOTS, DRY_PUMP_TALK} from '../content/dry-pump-places.js';
@@ -21,7 +21,7 @@ const campTalk = new Set(['asking', 'fitting', 'promise-broken']);
 const entrances = {'front-doors': DRY_PUMP_SPOTS['east-front'], roof: DRY_PUMP_SPOTS['north-side'], tunnel: DRY_PUMP_SPOTS['tunnel-door']};
 const reached = (world, beat) => world.open.journal.findLast(row => row.key === ID && row.type === 'thread' && row.after.beat === beat);
 const opening = firstBeat(dryPump);
-const nearCampSpot = (view, point, within) => view.onFoot && distance(view.fighter?.position ?? view.player?.position, point) <= within;
+const nearCampSpot = (view, point, within) => onFootWithinReach(view,point,within);
 const bankedSinceVisit = (world, id) => !world.ledger.marks.includes(visitId(id, world.ledger.night));
 const owing = (world, id) => world.ledger.obligations.find(row => row.type === 'promise' && row.id === `${ID}/${id}`);
 const atCampPump = (world, record, placeAt) => siteSpot(record.cast.camp, world.open.landSeed, 'pump') ?? placeAt('@camp', record.cast);
@@ -54,8 +54,9 @@ export function dryPumpStep(context, record, previous, dt, decision) {
     ? campPeople(campId).find(row => row.id === leader) : null;
   // The camp layer draws this same routine. Use the last displayed pose, which stays fixed during talk.
   const campSpeaker = resident && residentPose(resident, world, {site: campId, ...view.campSiteState},
-    STORY_FIGURES[resident.figure].pace);
-  const nearLeader = campSpeaker && distanceToPerson(campSpeaker, view.fighter?.position ?? point) <= TALK_RANGE;
+    STORY_FIGURES[resident.figure].pace, !!view.walkingGrid);
+  const leaderAt=view.walkingGrid?.personPosition?.(leader) ?? campSpeaker?.position;
+  const nearLeader = campSpeaker && onFootWithinTalk(view,leaderAt,TALK_RANGE,leader);
   const attemptNight = reached(world, 'mall-outside')?.night ?? night;
   const talkEvents = view.jobEvents ?? [];
   const viewReady = view.openRoam && !view.missionLeaving && !context.leave;
@@ -126,7 +127,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
     if (!scene.lines.length && !scene.thoughts.length && !scene.choices.length) return false;
     const asked = scene.questions.filter(row => rule.has('asked', row.id)).map(row => row.id);
     out.requests.push({type: 'talk', id, scene, speaker: by, asked, threadPriority: true,
-      ...(by === leader && campSpeaker ? {position: campSpeaker.position} : {})});
+      ...(by === leader && campSpeaker ? {position: leaderAt, anchorPosition: true} : {})});
     decision.interact = false;
     return true;
   }
