@@ -65,9 +65,15 @@ for (const win of [true, false]) {
   const start = step(begin(from('hold-the-ring')), bench, {partOfDay:'dusk'});
   const active = start.parts.missions.active;
   assert.equal(active.id, id + '/hold-the-ring');
-  const view = win ? {fighter:{position:bench}, brandSwing:true, actors:['1','2'].map(n => ({id:active.id+'/'+n, position:bench}))} :
-    {fighter:{position:bench, knockedDown:true}};
-  const finish = frame(start, bench, {partOfDay:'dusk', ...view});
+  // A stand is won through the shared foot fight (FIGHT-WALL): two hot swings drive a man out, and one swing never ends it.
+  const actors = Object.keys(active.state.homes).map((actorId, i) => ({id:actorId, position:{...bench, z:bench.z + .95 + .2 * i}}));
+  const swing = open => frame(open, bench, {partOfDay:'dusk', actors, brandSwing:true, fighter:{position:bench, yaw:0, health:100}}, .6);
+  let finish = win ? swing(start) : frame(start, bench, {partOfDay:'dusk', fighter:{position:bench, knockedDown:true}});
+  if (win) {
+    assert.equal(finish.open.parts.missions.active?.id, active.id, 'one swing does not win the stand');
+    assert.equal(finish.events.find(event => event.type === 'footEnemyHit')?.health, 20, 'a hot swing takes half of one man');
+    for (let swings = 1; swings < 8 && finish.open.parts.missions.active?.id === active.id; swings++) finish = swing(finish.open);
+  }
   assert.equal(record(finish.open).beat, 'at-the-glass');
   assert.equal(has(finish.open, win ? 'ring-refused-the-rats' : 'ring-overrun'), true);
   assert.equal(finish.open.holds.length, 0);

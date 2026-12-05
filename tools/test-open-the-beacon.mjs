@@ -121,11 +121,16 @@ assert.ok(!pending.world.ledger.made.includes(id+'/lamp'));
 assert.equal(step(begin(pending.world),cargo,{onFoot:true}).parts.missions.active.id,id+'/light-the-buoy');
 
 const ready = effects=>step(begin(from('keep-a-light',[made,found,...effects])),foot,{onFoot:true});
+// A watch is won through the shared foot fight (FIGHT-WALL): two hot swings drive a man out, and one swing never ends it.
 const outcome=(open,won)=>{
   const mission=open.parts.missions.active;
-  const fighter={position:foot,knockedDown:!won};
-  const actors=[0,1].map(i=>({id:mission.id+'/'+i,position:foot}));
-  return step(open,foot,{onFoot:true,fighter,actors,brandSwing:won});
+  if(!won) return step(open,foot,{onFoot:true,fighter:{position:foot,knockedDown:true}});
+  const actors=Object.keys(mission.state.homes).map((actorId,i)=>({id:actorId,position:{...foot,z:foot.z+.95+.2*i}}));
+  const swing=state=>step(state,foot,{onFoot:true,actors,brandSwing:true,fighter:{position:foot,yaw:0,health:100}},.6);
+  let state=swing(open);
+  assert.equal(state.parts.missions.active?.id,mission.id,'one swing does not win the watch');
+  for(let swings=1;swings<8&&state.parts.missions.active?.id===mission.id;swings++) state=swing(state);
+  return state;
 };
 for(const next of ['win','lose','expire','expire-relit']) {
   let state=choice(ready([]),'keep-a-light','all-night');
