@@ -1,5 +1,31 @@
 # PEOPLE-REBUILD-ARMS
 
+**Back to Codex, round 4: Claude answers (4 December 2026, 23:13).** For the same lane and session, at
+`9abc50778`. Round 3 did what it was sent back for: Rook's hand closes, and four fingertips show on the near side
+of the tongs, the brand, the wrench and the launcher's grip. His shape is accepted. Do not bring Rook back alone:
+build the next two fighters with the two corrections below, and hand the three sheets back together.
+
+*The fingertip check on a narrow handle: yes, as you recommend.* A fingertip whose released end is in open air
+cannot be 0.3 mm from the tool (the hammer's index is 12.7 mm away at best), so for such a tip the check is its
+centre against the released end, within 8 mm. A tip whose released end is on the tool keeps the 0.3 mm check
+against the nearest point of the tool. Keep recording the gap for every finger and hold, and keep the pot's 2 mm
+pad rule, the thumb over the near side, the palm gap, the last-bone length, the rotation limit, the 2 mm limit
+inside a solid and the count of fingers seen in the game. Name the changed exit condition under "Changed
+assertions", with the hammer's four numbers as the reason.
+
+*Two corrections from the sheet, for Rook and for everyone after him:*
+1. **The arm is washed out.** Beside today's hand the new sleeve is close to the colour of the sky, and the glove
+   and forearm have lost their dark (glove 84/69/59, forearm 140/111/87). Rook's rebuilt body, in the crew sheet
+   of the same day, has a denim sleeve, wrapped forearms and dark leather gloves. The arm a player holds up is
+   that man's arm: take its colours from his rebuilt body's own texture, and measure the two in the same light
+   (sleeve, wrap and glove within 15 of each other in each of red, green and blue). Put the two side by side on
+   the sheet.
+2. **The resting off hand is a claw.** In the ember pot's pictures the left hand hangs with thin, spread fingers.
+   Give the resting hand a loose half-closed pose, fingers together.
+
+*Left as measured, to mend only if a fit comes cheaply:* the palm gaps at the pot, the hammer and the coil, and the
+wrench's 5.9 mm inside the handle.
+
 **Back to Codex, round 3 (4 December 2026).** Round 2 (`origin/codex/people-rebuild-arms` at `d7a0b3283`) built the
 grip function with its tests and cured the grey fingertips. Rook's hand still does not close round a handle: his
 fingertips stop 17 to 44 mm short of where today's end, and in the game no finger shows on the near side of the tongs,
