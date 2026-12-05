@@ -1,17 +1,9 @@
-# OPEN-T-FRIENDS
+# OPEN-T-FRIENDS round 2
 
-## Mission actions the existing kinds do not yet expose
+## Resuming the night mail
 
-The existing onfoot searches do not carry parts or hold a wrench at a work spot. The ordered drive has no timer or crew following the car. The road fights can settle before the driver gets the valve to the ship.
+The ledger keeps the night of Hetty's handoff, but the saved daylight clock stops at dusk's end. There is no saved count of seconds after dark. The choices are to reopen the dawn window on a same-night load or treat leaving after the handoff as an interrupted delivery. I will keep the valve and route available on load and use the late arrival when the original timer is gone. A save made before the handoff still gets the full window. This uses the existing handoff and route rows and needs no change to the save format.
 
-The choices are to change the authored missions to heist and escort, or to keep their kinds and share the existing foot-action, escort and road rules through explicit mission options.
+## Unfinished beacon work
 
-I will keep the authored kinds. The Ring and buoy can use the existing foot-action logic. The timed drives and crew drives can opt into the needed behavior, and the two road missions can wait for delivery. Existing missions keep their present rules.
-
-## Night 2 and the Walkers' shelter
-
-The open-land bank deliberately refuses Night 2. Either the mail can begin once the player can bank a night in the open land, or the main story must allow a new way to bank Night 2. I will begin the mail from Night 3 so every driver offered the valve can choose the two-night walk with ordinary saved progress.
-
-## Beacon watches and the lookout
-
-The beacon also needs the later-night bank for every choice. I will use the same Night 3 eligibility until Night 2 can bank through ordinary open-land play. The page lists a lookout, and the thread data makes that the existing Patience masthead assignment. I will use that assignment for the flare bearing and straggler calls.
+An unfinished Beacon blocks another build story and can keep Wick away from his other scenes. I will close abandoned stages after three nights on the same beat, keep the last lamp state, and use the existing expiry ending. The first flare keeps its one-night window. Short automatic scenes still finish normally.
