@@ -243,11 +243,21 @@ try {
     ui.update(app.heliView());
     ok(hint.innerHTML.includes('<kbd>Start</kbd>'), 'the map shows the gamepad close control');
     ok(info.textContent.includes('press A to cruise'), 'the drawn selection names the controller’s cruise action');
+    const proofWheel = {id:'Proof wheel', mapping:'', index:1, connected:true};
+    const setup = app.controllerSetup;
+    app.controllerSetup = {bindingsFor:() => ({'heli.heli-map':{kind:'button', index:5},
+      'heli.heli-cruise':{kind:'button', index:6}, 'heli.pause':{kind:'button', index:7}})};
+    app._controllerFrame = [proofWheel];
+    app.activePromptDevice = proofWheel;
+    ui.update(app.heliView());
+    ok(hint.innerHTML.includes('<kbd>Wheel button 6</kbd> or <kbd>Wheel button 8</kbd>'), 'rebound close labels refresh while the map is open');
+    ok(info.textContent.includes('press Wheel button 7 to cruise'), 'rebound cruise refreshes without choosing again');
     app._controllerFrame = [];
     ui.update(app.heliView());
     ok(hint.innerHTML.includes('<kbd>N</kbd> or <kbd>ESC</kbd>'), 'disconnect restores the keyboard map shortcuts');
     ok(info.textContent.includes('press ENTER to cruise'), 'disconnect refreshes the already drawn selection');
     app.activePromptDevice = null;
+    app.controllerSetup = setup;
     click({target: canvas, clientX: 5, clientY: 5});
     equal(app.heliView().destination, 'tremblant-snow', 'a click on open sea changes nothing');
     click({target: {closest: selector => selector === '[data-pilot-map="close"]' ? {} : null}});

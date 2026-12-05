@@ -956,7 +956,7 @@ function practiceHeliHud(app) {
 }
 
 test('the practice HUD draws an actual airborne engine-out warning with live bindings', () => {
-  const {app, menu, device} = makeApp(true, {paired: true});
+  const {app, menu, device, setKey} = makeApp(true, {paired: true});
   const {ui, node} = practiceHeliHud(app);
   try {
     assert(app.startControlCourse('heli'));
@@ -976,6 +976,10 @@ test('the practice HUD draws an actual airborne engine-out warning with live bin
     ui.update(1);
     assert.match(node('.heli-radio').innerHTML, /Engine out! Lower the collective and glide\. Pull up on W just before the ground\./);
     app.heliClimbKey = 'KeyI';
+    app.activePromptDevice = device;
+    setKey('KeyI', true);
+    assert.equal(app.activePromptDevice, null, 'using the rebound key selects keyboard prompts');
+    setKey('KeyI', false);
     ui.update(1.05);
     assert.match(node('.heli-radio').innerHTML, /Engine out! Lower the lift and glide\. Hold I just before the ground\./);
     app.heliClimbKey = undefined;
@@ -996,7 +1000,7 @@ test('the practice HUD draws an actual airborne engine-out warning with live bin
     assert.match(node('.heli-radio').innerHTML, /Push the right stick up just before the ground\./);
     app._controllerFrame = [];
     ui.update(1.2);
-    assert.match(node('.heli-radio').innerHTML, /Hold W just before the ground\./);
+    assert.match(node('.heli-radio').innerHTML, /Pull up on W just before the ground\./);
   } finally { ui.dispose(); menu.dispose(); app.dispose(); }
 });
 
@@ -1097,4 +1101,21 @@ test('a released helicopter session keeps the instructor lesson order and refuse
     assert.equal(session.fingerprint(), before);
     assert(session.startLesson('liftoff').ok);
   } finally { menu.dispose(); app.dispose(); }
+});
+
+
+test('a session can configure Climb without taking another flight shortcut or saving settings', () => {
+  const previous = window.location.search;
+  const writes = saveWrites;
+  try {
+    window.location.search = '?heli-climb=KeyI';
+    const accepted = new App();
+    try { assert.equal(accepted.heliClimbKey, 'KeyI'); }
+    finally { accepted.dispose(); }
+    window.location.search = '?heli-climb=KeyH';
+    const reserved = new App();
+    try { assert.equal(reserved.heliClimbKey, undefined, 'H is still reserved for hook and pour'); }
+    finally { reserved.dispose(); }
+    assert.equal(saveWrites, writes);
+  } finally { window.location.search = previous; }
 });

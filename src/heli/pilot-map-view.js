@@ -1,4 +1,5 @@
 import {keyboardControlName} from '../control-text.js';
+import {cacheControlWords, helpBindingName, promptControlOptions} from '../controls-help.js';
 // The pilot's map screen (docs/PILOT_MAP.md sections 2 and 3, card MAP-VIEW):
 // a chart drawn in the page from pilot-map-data.js and the generated course
 // outlines. Drawing only, with one action: a click on a place sets the
@@ -349,9 +350,22 @@ export function createPilotMapUi({host, app, navigation = false}) {
   section.setAttribute('role', 'dialog'); section.setAttribute('aria-label', "Pilot's map");
   if (navigation) section.setAttribute('aria-modal', 'true');
   const hint = navigation ? 'Choose a place to set your destination' : 'Click a place to fly there';
-  const legacyKeys = navigation ? '' : ` · <kbd>${MAP_KEY}</kbd> or <kbd>${keyboardControlName('menu', 'menu-back').slice(0, 3).toUpperCase()}</kbd> to close`;
+  const mapWords = cacheControlWords((options, paused) => {
+    const name = (context, action) => helpBindingName(context, [action], options);
+    const back = keyboardControlName('menu', 'menu-back').slice(0, 3).toUpperCase();
+    const close = options.device ? (paused && navigation ? [name('menu', 'menu-back')]
+      : [name('heli', 'heli-map'), name('heli', 'pause')]) : navigation ? [] : [MAP_KEY, back];
+    const keys = [...new Set(close.filter(Boolean))].map(key => `<kbd>${escape(key)}</kbd>`);
+    const cruise = options.device ? name('heli', 'heli-cruise')
+      : navigation ? '' : keyboardControlName('heli', 'heli-cruise').toUpperCase();
+    return {
+      heading: hint + (keys.length ? ' · ' + keys.join(' or ') + ' to close' : ''),
+      destination: cruise ? `Fly clear of the area and press ${cruise} to cruise.` : 'Fly clear of the area to cruise.',
+    };
+  });
+  const words = () => mapWords(promptControlOptions(app), app.duel?.state?.paused === true);
   const chart = `<canvas class="pilot-map-canvas" width="${SIZE}" height="${SIZE}" aria-label="Chart of the region"></canvas>`;
-  section.innerHTML = `<header><b>PILOT'S MAP</b><span class="pilot-map-hint">${hint}${legacyKeys}</span>
+  section.innerHTML = `<header><b>PILOT'S MAP</b><span class="pilot-map-hint">${words().heading}</span>
     <button type="button" class="pilot-map-close" data-pilot-map="close">CLOSE</button></header>
     ${navigation ? `<div class="pilot-map-chart">${chart}<div class="pilot-map-places"></div></div>` : chart}
     <p class="pilot-map-info" role="status"></p>
@@ -359,6 +373,7 @@ export function createPilotMapUi({host, app, navigation = false}) {
       <li><i class="pump"></i> fuel, credits a kg</li><li><i class="reach"></i> your tank's reach</li><li><i class="job"></i> today's jobs</li></ul>`;
   host.append(section);
   // A page without graphics (the graphics-free tests' stand-in panel) has no canvas: the map then keeps its words and never draws.
+  const heading = section.querySelector('.pilot-map-hint');
   const canvas = section.querySelector('canvas'), info = section.querySelector('.pilot-map-info') ?? {textContent: ''};
   const ctx = canvas?.getContext?.('2d') ?? null;
   const places = navigation ? section.querySelector('.pilot-map-places') : null;
@@ -366,7 +381,8 @@ export function createPilotMapUi({host, app, navigation = false}) {
   card.className = 'pilot-map-logbook'; card.hidden = true;
   card.innerHTML = `<b>${escape(LOGBOOK_CARD.title)}</b><p>“${escape(LOGBOOK_CARD.text)}”</p>`;
   host.append(card);
-  let model = null, hover = null, lastKey = null, placeKey = '', message = '', disposed = false;
+  let model = null, hover = null, lastKey = null, placeKey = '', message = '', selection = false, lastMessage = '', disposed = false;
+  const infoMessage = () => selection ? message + ' ' + words().destination : message;
   const frame = chartFrame(SIZE, SIZE);
   const pointOf = event => {
     const rect = canvas.getBoundingClientRect(), px = (event.clientX - rect.left) * SIZE / Math.max(1, rect.width), py = (event.clientY - rect.top) * SIZE / Math.max(1, rect.height);
@@ -374,13 +390,14 @@ export function createPilotMapUi({host, app, navigation = false}) {
   };
   const pick = place => {
     if (!place) return;
+    selection = false;
     if (!place.isDestination || place.isHere) {
       message = place.isHere ? `You are at ${place.name}.` : place.noLanding ? `${place.name}: the search found no landing zone, so it is not a destination.` : `${place.name} is not a destination yet.`;
     } else if (app.heliMapPick?.(place.destination)) {
-      const instruction = navigation ? 'Fly clear of the area to cruise.' : `Fly clear of the area and press ${keyboardControlName('heli', 'heli-cruise').toUpperCase()} to cruise.`;
-      message = `Destination: ${place.name}${place.legKg !== null ? ` · ${place.legKg} kg of fuel` : ''}${place.reachable ? '' : ' · more than your tank holds'}. ${instruction}`;
+      selection = true;
+      message = `Destination: ${place.name}${place.legKg !== null ? ` · ${place.legKg} kg of fuel` : ''}${place.reachable ? '' : ' · more than your tank holds'}.`;
     } else message = 'You can set a destination while flying.';
-    if (navigation) info.textContent = message;
+    info.textContent = lastMessage = infoMessage();
     lastKey = null;
   };
   const onClick = event => {
@@ -396,13 +413,13 @@ export function createPilotMapUi({host, app, navigation = false}) {
   const onFocus = event => {
     const place = model?.places.find(place => place.id === event.target.dataset?.pilotPlace);
     hover = null;
-    info.textContent = place ? placeNote(model, place) : message;
+    info.textContent = place ? placeNote(model, place) : infoMessage();
   };
   const onMove = event => {
     if (!model) return;
     const {point, pxPerKm} = pointOf(event), place = hitPlace(model, point, pxPerKm);
     hover = place ?? null;
-    const text = place ? placeNote(model, place) : message;
+    const text = place ? placeNote(model, place) : infoMessage();
     if (info.textContent !== text) info.textContent = text;
     lastKey = null;
   };
@@ -418,6 +435,12 @@ export function createPilotMapUi({host, app, navigation = false}) {
       // The Table's logbook, once found, shows as a card while the helicopter is on the Table.
       card.hidden = !(view?.courseId === TABLE_ID && view?.secrets?.table === true);
       if (!open) { lastKey = null; hover = null; return; }
+      const title = words().heading;
+      if (heading && heading.innerHTML !== title) heading.innerHTML = title;
+      const nextMessage = infoMessage();
+      if (!hover && (!doc.activeElement?.dataset?.pilotPlace || info.textContent === lastMessage) &&
+          info.textContent !== nextMessage) info.textContent = nextMessage;
+      lastMessage = nextMessage;
       const session = app.heliSession;
       const profile = {...app.profile, ...(session?.profile?.heli ? {heli: session.profile.heli} : {})};
       model = mapModel({view, profile, jobs: session?.boardJobs?.() ?? [], movingMap: app.heliMovingMap?.() === true});
@@ -450,7 +473,6 @@ export function createPilotMapUi({host, app, navigation = false}) {
       if (key === lastKey || !ctx) return;
       lastKey = key;
       drawChart(ctx, model, {width: SIZE, height: SIZE, hover});
-      if (!hover && !doc.activeElement?.dataset?.pilotPlace && info.textContent !== message) info.textContent = message;
     },
     dispose() {
       if (disposed) return;

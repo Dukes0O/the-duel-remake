@@ -17,11 +17,13 @@ const machineTasks = {
   driveForward: 'Drive forward', driveBack: 'Reverse', driveLeft: 'Steer left',
   swingLeft: 'Swing', boomUp: 'Move the boom', armIn: 'Move the arm', bucketCurl: 'Curl the bucket',
   drillReverse: 'Reverse the drill', drillFast: 'Feed the drill faster', chuteLeft: 'Swing the chute',
+  slow: 'Slow down',
 };
 
 export function machineInstructionName(action) {
   const first = Array.isArray(action) ? action[0] : action;
-  return missingControlName(machineTasks[first] ?? 'Use this machine control');
+  const task = machineTasks[first] ?? first.replace(/-/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+  return missingControlName(task[0].toUpperCase() + task.slice(1));
 }
 
 const escape = text => text.replace(/[&<>]/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[char]);

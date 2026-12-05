@@ -51,7 +51,7 @@ for (const type of ['keydown', 'keyup']) {
   const originals = {document: globalThis.document, window: globalThis.window, localStorage: globalThis.localStorage};
   const listeners = new Map(), nodes = [];
   let reads = 0;
-  const makeNode = () => ({style:{}, append() {}, after() {}, remove() { this.removed = true; },
+  const makeNode = () => ({style:{}, append() {}, after() {}, setAttribute() {}, remove() { this.removed = true; },
     querySelector() { return makeNode(); }});
   globalThis.document = {createElement: makeNode, body:{append(node) { nodes.push(node); }}};
   globalThis.window = {addEventListener(type, fn) { listeners.set(type, fn); },
