@@ -242,7 +242,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     'machine.boom': {kind: 'axis', index: 1, center: 0, positive: 1, negative: -1},
     'machine.arm': {kind: 'axis', index: 2, center: 0, positive: 1, negative: -1},
     'machine.bucket': {kind: 'axis', index: 3, center: -1, positive: 1},
-    'foot.fire': {kind: 'button', index: 0}, 'foot.aim': {kind: 'button', index: 6},
+    'foot.fire': {kind: 'button', index: 0}, 'foot.aim': {kind: 'button', index: 6, thumbButton: true},
     'heli.heli-camera': {kind: 'button', index: 16, thumbSwitch: 'up'},
     'menu.menu-right': {kind: 'button', index: 17}, 'menu.menu-down': {kind: 'button', index: 18},
     'menu.menu-left': {kind: 'button', index: 19},
