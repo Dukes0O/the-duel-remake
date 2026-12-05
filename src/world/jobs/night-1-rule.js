@@ -24,7 +24,7 @@ export const NIGHT_1_ROAD_RISK = Object.freeze({
     outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
     matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, passClearanceMetres: 12, stationMetres: 8, slowBelowKmh: 20, slowSeconds: 2, slowAttackMetres: 12,
     ramSeconds: 1, ramPastMetres: 6, brakeAtKmh: 20, brakeSpeedRatio: .5, riderRestSeconds: 6,
-    easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyBoltHeat: 60, easyRamHeat: 90},
+    easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyBoltHeat: 60, easyRamHeat: 90, hardBoltHeatCap: 31},
   wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
   boneyard: {range: 60, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
@@ -167,6 +167,10 @@ export function stepNight1Drive(step, state, view, dt = 0) {
       hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap,
       landedHitHeat: view.night1EastRiderHit === 'ram' ? NIGHT_1_ROAD_RISK.pursuit.easyRamHeat
         : NIGHT_1_ROAD_RISK.pursuit.easyBoltHeat} : {}),
+    // A Hard station rider can land repeated bolts. Keep the pot loss tied to
+    // a real hit without charging the full speed shed by each bolt.
+    ...(view.night1EastRiderHit === 'bolt' && view.difficulty === 'hard' ? {
+      hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hardBoltHeatCap} : {}),
     grabLoss: (view.night1ScavengerGrabs?.length ?? 0) * NIGHT_1_ROAD_RISK.boneyard.grabHeat,
     bogLoss: bogged ? view.difficulty === 'easy' ? washRule.easyBogHeat : washRule.bogHeat : 0, ashLoss: ash.loss > 0
       ? view.difficulty === 'easy' ? deckAshHeat / 2 : step.escape ? NIGHT_1_BREAKOUT.ash : deckAshHeat : 0}, dt);
@@ -326,13 +330,6 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   return {complete, ...(knockout && {goto: 'carried-in'}), state: {...outcome.state, elapsed, defendersStarted: true,
     smothering: smothering && !smothered, smotherSeconds: smothered ? 0 : smotherSeconds, clearSeconds,
     brandAsh: fight.state}, events, requests};
-}
-
-export function stepNight1Carried(step, state, _view, dt = 0) {
-  const elapsed = (state.elapsed ?? 0) + dt;
-  const complete = elapsed + 1e-9 >= FIGHT.down.seconds;
-  const requests = complete ? [{type: 'brandRecovery', place: step.hearth, step}] : [];
-  return {state: {elapsed}, complete, requests};
 }
 
 export function night1HearthReachable(step, here, walkingGrid) {
