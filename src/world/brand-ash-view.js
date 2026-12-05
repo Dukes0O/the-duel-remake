@@ -203,7 +203,7 @@ export function createBrandAshView({road = false} = {}) {
       if (showSacks) lampEffects.update(worldJob, drawnShift);
       let flightIndex = 0;
       for (let index = 0; index < capacity; index++) {
-        const man = footFight?.men[participants[index]?.id];
+        const actor = participants[index], man = footFight?.men[actor?.id];
         const ash = road ? fight?.ash?.[index] : showSacks ? man?.ash : null;
         const {warning, roadAsh, mark} = warnings[index];
         warning.visible = Boolean(group.visible && ash?.from);
@@ -212,7 +212,10 @@ export function createBrandAshView({road = false} = {}) {
         const flightSeconds = road ? RIDER_RULE.ashFlightSec : ash.flightSeconds;
         const share = THREE.MathUtils.clamp(1 - ash.remaining / flightSeconds, 0, 1);
         const figure = roadAsh ?? lampEffects.sacks[flightIndex++];
-        const sourceShift = drawnShift?.(source.x, source.z, source.y, undefined, figure) ?? 0;
+        const atRelease = !road && actor.x === source.x && actor.y === source.y && actor.z === source.z;
+        const drawIndex = atRelease ? actors.indexOf(actor) : -1;
+        const sourceShift = drawIndex >= 0 ? figures.drawnShiftAt(drawIndex)
+          : drawnShift?.(source.x, source.z, source.y, undefined, figure) ?? 0;
         const targetShift = drawnShift?.(target.x, target.z, target.y, undefined, mark) ?? 0;
         figure.position.set(THREE.MathUtils.lerp(source.x, target.x, share),
           THREE.MathUtils.lerp(source.y + sourceShift + R.ashReleaseHeight, target.y + targetShift, share) +
