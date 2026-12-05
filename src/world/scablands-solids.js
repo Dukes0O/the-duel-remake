@@ -412,7 +412,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
 // Resolve an overlap against the whole walking grid. Leaving the nearest face
 // of one cell can land inside its neighbour. Try the faces in order of total
 // distance from the start, accepting a position only when the whole body fits.
-export function nearestFreeWalkPoint(grid, start, radius, moverId) {
+// A bounded caller gets undefined when an overlap cannot be resolved within its budget.
+export function nearestFreeWalkPoint(grid, start, radius, moverId, maxCandidates = Infinity) {
   const body = {halfWidth: radius, halfLength: radius, height: 2};
   function overlap(point) {
     for (const solid of grid.near(point.x, point.z, point.x, point.z, radius)) {
@@ -450,13 +451,13 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
     }
   }
   exits(start, first);
-  while (queue.length) {
+  for (let visited = 0; queue.length && visited < maxCandidates; visited++) {
     queue.sort((a, b) => b.distance - a.distance);
     const point = queue.pop(), hit = overlap(point);
     if (!hit) return point;
     exits(point, hit);
   }
-  return null;
+  return maxCandidates === Infinity ? null : undefined;
 }
 
 // ---- A round thing against the solids ----------------------------------------------------------------------------------------------------------
