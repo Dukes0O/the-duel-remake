@@ -1128,9 +1128,7 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (cloud), since 5 December 2026"
+    status: "ready"
     needs: [WALK-SOLIDS-RATCHET]
     locks: ["walk-solids"]
     flag: "story-choices"
