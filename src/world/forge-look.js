@@ -224,12 +224,16 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   const flames = [[-.7, .1], [0, .35], [.7, 0]].map(([x, z], index) => {
     const flame = new THREE.Mesh(standing, flameMaterial); flame.name = 'Forge flame'; flame.position.set(x, FORGE.pit.y - .1, z); flame.renderOrder = 3; flame.frustumCulled = false; flame.visible = false;
     flame.onBeforeRender = () => { flameMaterial.uniforms.uSeed.value = .19 + index * .41; flameMaterial.uniformsNeedUpdate = true; };
+    flame.userData.walkThrough = 'flame';
     group.add(flame); return flame;
   });
   const glowMaterial = createGroundGlowMaterial(), glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial);
   glow.name = 'Firelight at the forge mouth'; glow.rotation.x = -Math.PI / 2; glow.position.set(0, local(0, 3.2) + .08, 3.2); glow.renderOrder = 1; glow.visible = false; group.add(glow);
   const sparks = createSparks(36); sparks.name = 'Sparks from the forge'; sparks.visible = false; group.add(sparks);
   const smoke = createSmokeColumn({height: 30, foot: .55, top: 8, strength: 0}); smoke.name = 'Forge chimney smoke';
+  glow.userData.walkThrough = 'light';
+  sparks.userData.walkThrough = 'sparks';
+  smoke.userData.walkThrough = 'smoke';
   smoke.position.set(FORGE.chimney.x, FORGE.chimney.y, FORGE.chimney.z); smoke.visible = false; group.add(smoke);
 
   // What the crane is doing. `bearing` is the arm's turn (0 points south, along +z), `reach` the trolley's distance from the

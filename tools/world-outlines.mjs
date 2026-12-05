@@ -220,9 +220,13 @@ export function writeDam() {
 const WALK_CELL = .25;
 const ankle = .2, head = 2;
 const cellIndex = metres => Math.floor(metres / WALK_CELL);
-const cellCentre = index => (index + .5) * WALK_CELL;
 
-function cutWalkingMesh(mesh, groundAt, occupied) {
+
+function cutWalkingMesh(mesh, groundAt, occupied, divisions, include) {
+  const horizontal = WALK_CELL / divisions;
+  const columnIndex = metres => Math.floor(metres / horizontal);
+  const centre = index => (index + .5) * horizontal;
+  const groundSample = index => (Math.floor(index / divisions) + .5) * WALK_CELL;
   const pos = mesh.geometry.attributes.position, index = mesh.geometry.index;
   const vertices = Array.from({length: pos.count}, (_, i) =>
     new Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).toArray());
@@ -230,7 +234,7 @@ function cutWalkingMesh(mesh, groundAt, occupied) {
   function column(x, z) {
     const key = x + ',' + z;
     if (!crossings.has(key)) crossings.set(key, {x, z, hits: [],
-      floor: groundAt(cellCentre(x), cellCentre(z))});
+      floor: groundAt(groundSample(x), groundSample(z))});
     return crossings.get(key);
   }
   function occupy(x, z, low, high, floor) {
@@ -244,16 +248,17 @@ function cutWalkingMesh(mesh, groundAt, occupied) {
     const b = bounds(tri), [a, v, w] = tri;
     const ux = v[0] - a[0], uz = v[2] - a[2], vx = w[0] - a[0], vz = w[2] - a[2];
     const det = ux * vz - uz * vx;
-    for (let x = cellIndex(b[0]); x <= cellIndex(b[3]); x++) {
-      const strip = clip(clip(tri, 0, x * WALK_CELL, true), 0, (x + 1) * WALK_CELL, false);
+    for (let x = columnIndex(b[0]); x <= columnIndex(b[3]); x++) {
+      const strip = clip(clip(tri, 0, x * horizontal, true), 0, (x + 1) * horizontal, false);
       if (!strip.length) continue;
-      for (let z = cellIndex(b[2]); z <= cellIndex(b[5]); z++) {
-        const points = clip(clip(strip, 2, z * WALK_CELL, true), 2, (z + 1) * WALK_CELL, false);
+      for (let z = columnIndex(b[2]); z <= columnIndex(b[5]); z++) {
+        if (include && !include(groundSample(x), groundSample(z))) continue;
+        const points = clip(clip(strip, 2, z * horizontal, true), 2, (z + 1) * horizontal, false);
         if (!points.length) continue;
         const col = column(x, z);
         occupy(x, z, Math.min(...points.map(p => p[1])), Math.max(...points.map(p => p[1])), col.floor);
         if (Math.abs(det) < 1e-12) continue;
-        const dx = cellCentre(x) - a[0], dz = cellCentre(z) - a[2];
+        const dx = centre(x) - a[0], dz = centre(z) - a[2];
         const u = (dx * vz - dz * vx) / det, t = (ux * dz - uz * dx) / det;
         if (u >= 0 && t >= 0 && u + t <= 1)
           col.hits.push([a[1] + u * (v[1] - a[1]) + t * (w[1] - a[1]), Math.sign(det)]);
@@ -276,8 +281,8 @@ function cutWalkingMesh(mesh, groundAt, occupied) {
   }
 }
 
-export function walkingOutline(group, groundAt, {visibleOnly = false} = {}) {
-  const states = new Map(), exceptions = [];
+export function walkingOutline(group, groundAt, {visibleOnly = false, fitJamb = () => false} = {}) {
+  const states = new Map(), jambs = new Map(), resolution = new Map(), exceptions = [];
   group.updateMatrixWorld(true);
   function visit(node, state) {
     if (visibleOnly && !node.visible) return;
@@ -288,8 +293,19 @@ export function walkingOutline(group, groundAt, {visibleOnly = false} = {}) {
         if (typeof reason !== 'string' || !reason.trim()) throw Error('Missing walk-through reason on ' + node.name);
         exceptions.push([node.name, reason]);
       } else if (node.isMesh) {
-        if (!states.has(state)) states.set(state, new Set());
-        cutWalkingMesh(node, groundAt, states.get(state));
+        // An eighth of a walking cell leaves at most 6.25 cm error across two jambs.
+        const fitted = fitJamb(node, state);
+        const divisions = typeof fitted === 'number' ? fitted : 8;
+        if (fitted) resolution.set(state, divisions);
+        function cut(map, divisions, include) {
+          if (!map.has(state)) map.set(state, new Set());
+          cutWalkingMesh(node, groundAt, map.get(state), divisions, include);
+        }
+        if (typeof fitted === 'function') {
+          cut(jambs, divisions, fitted);
+          cut(states, 1, (x,z) => !fitted(x,z));
+        } else if (fitted) cut(jambs, divisions);
+        else cut(states, 1);
       }
     }
     for (const child of node.children) visit(child, state);
@@ -306,7 +322,37 @@ export function walkingOutline(group, groundAt, {visibleOnly = false} = {}) {
       else { last = [state, z, y, x, x + 1]; rows.push(last); }
     }
   }
-  return {rows, exceptions};
+  // For fitted edges, join identical x spans along z before storing them. These
+  // narrow columns still use the same quarter-metre vertical slices as the room.
+  for (const [state, cells] of [...jambs].sort(([a], [b]) => a.localeCompare(b))) {
+    const divisions = resolution.get(state);
+    const sorted = [...cells].map(key => key.split(',').map(Number))
+      .sort((a,b) => a[1]-b[1] || a[0]-b[0] || a[2]-b[2]);
+    const spans = new Map();
+    for (let i = 0; i < sorted.length;) {
+      const [z, y, left] = sorted[i++];
+      let right = left + 1;
+      while (i < sorted.length && sorted[i][0] === z && sorted[i][1] === y && sorted[i][2] === right) { right++; i++; }
+      const key = [y, left, right].join(',');
+      const last = spans.get(key);
+      if (last && last[5] === z / divisions) last[5] = (z + 1) / divisions;
+      else {
+        const row = [state, z / divisions, y, left / divisions, right / divisions, (z + 1) / divisions];
+        rows.push(row);
+        spans.set(key, row);
+      }
+    }
+  }
+  const merged = [], columns = new Map();
+  for (const row of rows) {
+    if (row.length === 5) { merged.push(row); continue; }
+    const [state, z, y, west, east, south] = row;
+    const key = [state,z,west,east,south].join(',');
+    const last = columns.get(key);
+    if (last && (last[6] ?? last[2]+1) === y) last[6] = y+1;
+    else { merged.push(row); columns.set(key,row); }
+  }
+  return {rows: merged, exceptions};
 }
 
 export async function night1Outline() {
@@ -332,7 +378,13 @@ export async function night2Outline() {
     storyPeople: cast, actors: [{id: 'wash-rider-1', position: origin, heading: 0}]};
   const exceptions = new Map();
   const collect = (root, floor) => {
-    const cut = walkingOutline(root, floor, {visibleOnly: true});
+    const cut = walkingOutline(root, floor, {visibleOnly: true, fitJamb: (node, state) => {
+      if (state === 'campLights') return 16; // The second brazier splits an opening at the Wash.
+      if (!state.endsWith('-shelters')) return false;
+      // Only the corner posts and the rake on the front post frame the open sides.
+      const centre = node.getWorldPosition(new Vector3());
+      return (x,z) => Math.abs(Math.abs(x-centre.x)-4) <= 1 && Math.abs(Math.abs(z-centre.z)-3) <= .8;
+    }});
     for (const entry of cut.exceptions) exceptions.set(entry[0], entry);
     return cut.rows;
   };
@@ -364,16 +416,22 @@ export async function night2Outline() {
   } finally { people.dispose(); look.dispose(); }
 }
 
+export {cutTinTown as tinTownOutline} from './tin-town-outlines.mjs';
+import {writeTinTown} from './tin-town-outlines.mjs';
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const target = process.argv[2];
-  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2 --write');
+  if (!process.argv.includes('--write')) throw Error('Usage: node tools/world-outlines.mjs ships|dam|night-1|night-2|tin-town --write');
   if (target === 'ships') await writeShips();
   else if (target === 'dam') writeDam();
+  else if (target === 'tin-town') {
+    await writeTinTown();
+  }
   else if (target === 'night-1' || target === 'night-2') {
     const {rows, exceptions, attachments} = target === 'night-1' ? await night1Outline() : await night2Outline();
     const name = target === 'night-1' ? 'NIGHT_1_WALK' : 'NIGHT_2_WALK';
     const source = '// Generated by node tools/world-outlines.mjs ' + target + ' --write. Units are quarter metres.\n' +
-      '// Each row stores the visible state, z, y and the first and past-last x cell.\n' +
+      '// Each row stores the visible state, z, y and the first and past-last x cell. Fitted rows also store their past-last z and, for taller spans, past-last y.\n' +
       'export const ' + name + ' = [\n' + rows.map(row => '  ' + JSON.stringify(row) + ',').join('\n') + '\n];\n';
     const local = attachments ? '\nexport const ' + name + '_ATTACHMENTS = {\n' +
       Object.entries(attachments).map(([key, spans]) => '  ' + JSON.stringify(key) + ': [\n' +

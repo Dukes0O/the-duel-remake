@@ -203,16 +203,20 @@ export function createBuildingView() {
   const rooms = BUILDINGS.map(row => {
     const root = new THREE.Group(), p = pointInBuilding(row), [w,d,h] = row.size;
     root.name = row.id;
+    root.userData.walkState = row.id;
     root.position.set(p.x, scablandsSurfaceHeightAt(p.x,p.z), p.z);
     group.add(root);
     const walls = buildingWalls(row).map(wall => {
       const side = wall.side === 'west' || wall.side === 'east', span = side ? wall.halfZ*2 : wall.halfX*2;
       const panel = new THREE.Group();
+      panel.userData.doorPanel = wall.side === row.door.side;
       panel.position.set(wall.x-p.x,0,wall.z-p.z);
       if (side) panel.rotation.y = Math.PI/2;
       root.add(panel);
       const sheet = mesh(panel, stripOfSheet(span,h), [0,0,0], 'sheet');
-      for (const x of [-span/2,span/2]) box(panel,[x,h/2,0],[.09,h,.09],'iron');
+      // Keep the iron edge posts inside the two panels flanking the specified clear opening.
+      const postOffset = span / 2 - (panel.userData.doorPanel ? .045 : 0);
+      for (const x of [-postOffset, postOffset]) box(panel,[x,h/2,0],[.09,h,.09],'iron');
       box(panel,[0,.35,0],[span,.08,.12],'wood');
       return {side: wall.side, panel, sheet};
     });
@@ -244,6 +248,8 @@ export function createBuildingView() {
       fire.position.set(.19,.69,0);
       stove.add(fire);
       sparks = createSparks(8);
+      sparks.name = 'Forge shed sparks';
+      sparks.userData.walkThrough = 'sparks';
       sparks.position.set(.04,.51,0);
       sparks.scale.set(.14,.27,.14);
       stove.add(sparks);

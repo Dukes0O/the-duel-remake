@@ -1,3 +1,4 @@
+import {canUseFrom} from '../../jobs/steps/reach.js';
 import {missionBriefing} from '../../../story/mission-board-briefing.js';
 import {BOARD_CUES, BOARD_THIN, changeMissionNote, missionBoardList, missionNote, missionNoteWords,
   refreshMissionBoard} from '../../../story/mission-board.js';
@@ -39,7 +40,8 @@ export const missionBoardPart = {
       const carried = missionBoardList(board, 'carried');
       if (carried.length) requests.push({type: 'marker', place: {...missionPlace(carried[0], facts), radius: 6}});
     }
-    const near = distance(point, BOARD_PLACE) <= 4;
+    const near = distance(point, BOARD_PLACE) <= 4 && (!view.onFoot || !view.walkingGrid ||
+      canUseFrom(point, {x: BOARD_PLACE.x, y: point.y, z: BOARD_PLACE.z + .3}, 4, view.walkingGrid));
     const inTown = distance(point, LAND.at('tin-town')) < 120;
     const newPins = missionBoardList(board, 'pinned').filter(row => world.missionBoard?.entries[row.id]?.status !== 'pinned');
     if (newPins.length) events.push(cue(BOARD_CUES.pin));

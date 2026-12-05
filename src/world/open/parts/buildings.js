@@ -1,3 +1,4 @@
+import {canTalkFrom} from '../../jobs/steps/reach.js';
 import {armedTradeRefusal} from '../town-armed-rule.js';
 import {BUILDINGS} from '../content/buildings.js';
 import {forgeLine, WIM_CLEAN} from '../content/talk-forge.js';
@@ -115,6 +116,14 @@ function deliver(state, changes, choices, requests) {
   requests.push(bubble(offer.who, [forgeLine(offer.who, 'done')]));
 }
 
+function serviceReach(row, view, feet, service) {
+  const person = view.people?.find(p => p.id === service.by);
+  if (!person) return false;
+  if (!view.walkingGrid || !BUILDINGS.includes(row)) return distance(feet, person.position) <= 2.5;
+  const at = view.peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
+  return canTalkFrom(feet, {position: at, useSolidId: person.id}, 2.5, view.walkingGrid);
+}
+
 export const buildingsPart = {
   id: 'buildings',
   begin: () => ({inside: null, held: false, dustSeconds: 0, looseDust: 0, ash: false}),
@@ -146,8 +155,7 @@ export const buildingsPart = {
         choices.push({id: find.id, effects: [...(find.gives ?? []), {type: 'mark', id: 'found/' + find.id}]});
         return {state, choices, requests};
       }
-      const service = row.services.find(service => distance(feet,
-        view.people?.find(p => p.id === service.by)?.position) <= 2.5);
+      const service = row.services.find(service => serviceReach(row, view, feet, service));
       if (service && !isHeld(holds, 'services')) {
         const person = service.by;
         if (view.weaponDrawn && wordOf(world, row.place) !== 'Sworn') armedTradeRefusal('tin-town', person, requests);
