@@ -250,7 +250,7 @@ assert.match(checkEffect({type: 'site', id: '@camp', stage: 'burned'})[0], /only
   // A role's own condition is asked of every candidate without a throw, whatever the order of its parts.
   const friendly = {any: [{fact: 'word', atLeast: 'Friendly'}, {fact: 'favour'}, {fact: 'stage', is: 'ruin'}]};
   const world21 = sampleWorld('helped-camp');
-  assert.deepEqual(SITES.filter(row => isTrue(friendly, world21, subjectFor('sites', row.id))).map(row => row.id), ['glasshouse', 'hangar']);
+  assert.deepEqual(SITES.filter(row => isTrue(friendly, world21, subjectFor('sites', row.id))).map(row => row.id), ['glasshouse', 'hangar', 'spoke-cart']);
   assert.deepEqual(subjectFor('sites', 'crows-step'), {site: 'crows-step', of: null});
   assert.deepEqual(subjectFor('groups', 'road-rats'), {of: 'road-rats'});
   assert.equal(placeOfRole('@camp', cast), 'glasshouse');

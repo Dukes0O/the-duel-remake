@@ -42,6 +42,12 @@ export const NAMES = Object.freeze([
   person('mr-penny', 'seaview'),
   people('travellers', {group: true}),
   person('sumps-rider', 'road-rats'),
+  people('east-bay-family', {leader: 'maud-bolt'}),
+  person('maud-bolt', 'east-bay-family'),
+  person('kit-bolt', 'east-bay-family'),
+  people('cart-family', {leader: 'vera-spoke'}),
+  person('vera-spoke', 'cart-family'),
+  person('ned-spoke', 'cart-family'),
 ]);
 const byId = new Map(NAMES.map(row => [row.id, row]));
 // tools/test-open-shared.mjs holds this list to src/story/people.js, name for name.
@@ -75,6 +81,8 @@ export const SITES = Object.freeze([
   site('sumps-gate', "Sump's Gate", 'den', 'road-rats'),
   site('the-pocket', 'The Pocket', 'den', 'road-rats'),
   site('bell-buoy', 'The Bell Buoy', 'lookout'),
+  site('salt-course', 'The Salt Mile', 'lookout'),
+  site('spoke-cart', 'The burnt cart', 'ruin', 'cart-family'),
 ]);
 const siteById = new Map(SITES.map(row => [row.id, row]));
 
