@@ -1,14 +1,14 @@
 # CTRL-PROMPTS-REST
 
-The 22:16 follow-up resolves all seven review items. Each had a failing check on the claim's source, with mounted radio, chart, mission and Dig output among the proofs. Cloud checks use in-memory saves.
-- **Keyboard wording** Default W matches the recorded engine-out sentence. Another key or controller reads “Engine out! Lower the lift and glide.” and names its climb control. Unbound flight pour says “Pour water”. The Dig draws “Not set” on the button and the task sentence beside it. The keyboard menu, lesson picker and douse markup match the claim.
-- **Changed assertions** Default and rebound Climb, map close/cruise with a hovered pin, chapter spray/fire-truck bell/douse, menu and lesson names, missing task and Dig label, bad action with valid override, and the old/shared versus guided thumb binding. The ski fixture keeps the guided label and checks numeric fallback.
-- **Removed** The always-reworded default engine-out caption, the assumption that Back identifies the thumb button, and the scanner exceptions in `drive-lesson-ui.js` (1 → 0) and `screen-menu.js` (3 → 0). Explicit keys now require valid actions. Eleven exceptions in six files remain documented.
-- **Cloud at `1647707cb`** Node 22.14.0 lane 176/177; `test-ski-view` passed with its fixture update at `d65071a92`. All four guards, eight supplemental suites and both builds passed. Combined checks passed at `368d9c207` (five) and `34f633d43` (four).
+The practice-race briefing uses the same control wording as town sentences. Keyboard W shows the recorded engine-out caption, and a controller names the active climb control.
+- **Changed assertions** The real practice briefing says “hold wheel button 5” and restores “hold SPACE” on disconnect. The menu strip, lesson-picker hint and “Machine send” fallback are pinned word for word. The engine-out fixture compares the exact transcript before using a controller and after disconnect. Build-update and lesson counts include the new checks.
+- **Removed** The Climb URL and App overrides, their input and prompt plumbing, and the tests written for them.
+- **Cloud at `6a3d4e68b`** Node 22.14.0 lane 163/163, all four guards, six supplemental suites and both builds passed. Course eligibility passed with the fixture correction at `0667e068b`.
 
 ## For Claude to review
 
-Codex chose a session-only Climb override such as `?heli-climb=KeyI`. Reserved flight keys including H stay assigned. The exported keyboard fire facts are a test reference. The chapter getter has no production caller and accepts the live renderer. Verify the physical thumb label on guided setup.
+The numbered ski label for an inherited, unmarked Back binding is intentional. The saved binding supplies the button number. Guided thumb bindings supply the physical name. The existing ski fixture verifies both labels.
+
 ## For Claude to run
 
-Run `controls-help,control-course-yard,heli-first-flight,map-view,town-fire-save,drive-lesson-either-set,the-dig` with memory-only saves. Listen to the recorded W line and check the rebound caption, map controls and physical thumb button on gamepad, wheel and joystick for CTRL-RELEASE. The PR lists the laptop-only suites selected by the lane.
+Check `controls-help,control-course-yard,heli-first-flight,ski-view` with memory-only saves. Listen to the keyboard engine-out line and verify the device caption and practice briefing with physical controls. The PR lists the laptop-only suites.

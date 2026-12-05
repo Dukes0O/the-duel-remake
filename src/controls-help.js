@@ -35,8 +35,8 @@ export function controlsHelp(duel, options) {
   }
   // MAP-VIEW: Kestrel One's keys, with the pilot's map when it is on (the helicopter view carries `secrets` only then).
   if (state?.status === 'heli') {
-    const climb = keyboardControlName('heli', 'liftUp', options?.heliClimbKey);
-    const heliRows = [[climb + ' / S', 'Collective, up and down'], ['ARROWS', 'Cyclic, tilt and bank'], ['A / D', 'Pedals, turn'],
+    const lift = helpBindingName('heli', ['liftUp', 'liftDown']);
+    const heliRows = [[lift, 'Collective, up and down'], ['ARROWS', 'Cyclic, tilt and bank'], ['A / D', 'Pedals, turn'],
       ['H', 'Hook (hold to pour the bucket)'], ['P', 'Autopilot'], ['ENTER', 'Cruise to the destination'], ['R', 'Answer the radio'], ['C', 'Change camera']];
     if (duel?.featureFlags?.enabled?.('pilot-map') === true) heliRows.push(['N', "The pilot's map: click a place to fly there"]);
     heliRows.push(['ESC', 'Pause'], ['M', 'Mute']);
@@ -254,7 +254,7 @@ export function renderControlText(text, options = {}, onFoot = true) {
   });
 }
 
-export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion, keyCode, heliClimbKey, controlsSetup = true} = {}) {
+export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion, keyCode, controlsSetup = true} = {}) {
   const sentence = form === 'sentence';
   const prose = form === 'prose';
   const wheelPresent = context === 'machine' && machineWheelDrives(controllers);
@@ -267,8 +267,7 @@ export function helpBindingName(context, names, {device, controllers = [], form,
     const binding = inputActions(context, controlsSetup)?.[name];
     if (!binding) return [];
     // Some move diagrams show one of the action's keyboard alternatives.
-    const keys = heliClimbKey && context === 'heli' && name === 'liftUp' ? [heliClimbKey]
-      : binding.keyboard.includes(keyCode) ? [keyCode] : binding.keyboard;
+    const keys = binding.keyboard.includes(keyCode) ? [keyCode] : binding.keyboard;
     const mouseButton = ({0: 'the left mouse button', 2: 'the right mouse button'})[binding.mouse?.button];
     if (sentence) {
       const keyboard = [...new Set(keys.map(keyInSentence))].join(' or ');
@@ -294,7 +293,7 @@ export function controlsHelpOptions(app, device = app?.controlsHelpDevice) {
   const controllers = pads.filter(pad => controllerSlot(pad) === selected ||
     ['wheel', 'joystick'].includes(kind(device)) && ['wheel', 'joystick'].includes(kind(pad)))
     .map(pad => ({pad, bindings: bindingsFor(pad)}));
-  return {device, controllers, skiing: app?.heliSession?.phase === 'skiing', heliClimbKey: app?.heliClimbKey};
+  return {device, controllers, skiing: app?.heliSession?.phase === 'skiing'};
 }
 
 // The frame supplies fresh pad snapshots. The active slot and saved binding maps
@@ -306,7 +305,7 @@ export function cacheControlWords(build) {
   return (options, variant) => {
     const controllers = options.controllers ?? [];
     const prior = previous?.controllers ?? [];
-    if (previous && variant === previousVariant && options.heliClimbKey === previous.heliClimbKey && sameDevice(options.device, previous.device) &&
+    if (previous && variant === previousVariant && sameDevice(options.device, previous.device) &&
         controllers.length === prior.length && controllers.every(({pad, bindings}, index) =>
           bindings === prior[index].bindings && sameDevice(pad, prior[index].pad))) return value;
     value = build(options, variant);
@@ -319,11 +318,10 @@ export function cacheControlWords(build) {
 // Prompts follow play input. Help itself still describes the set that opened it.
 export function promptControlOptions(app) {
   const device = app?.activePromptDevice;
-  const keyboard = app?.heliClimbKey ? {heliClimbKey: app.heliClimbKey} : {};
-  if (!device) return keyboard;
+  if (!device) return {};
   const pads = app._controllerFrame ?? connectedControllers();
   const connected = pads.find(pad => controllerSlot(pad) === controllerSlot(device));
-  return connected ? controlsHelpOptions(app, connected) : keyboard;
+  return connected ? controlsHelpOptions(app, connected) : {};
 }
 
 function previewHelp(duel, options = {}) {
