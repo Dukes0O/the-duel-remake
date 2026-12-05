@@ -1,70 +1,94 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {Duel} from '../src/game.js';
 import {makeRng} from '../src/rng.js';
-import runaway from '../src/story/threads/content/runaway.js';
-import {MISSION_KINDS} from '../src/world/open/content/mission-kinds.js';
+import {heldFootItem} from '../src/onfoot-weapons.js';
 import {RUNAWAY_PLACES} from '../src/world/open/content/runaway-places.js';
-import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
-import {FOOT_FIGHT_RULE, footFightGap} from '../src/world/jobs/foot-fight-rule.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
+import {newWorld} from '../src/world/open/open-record.js';
 
-const defence = runaway.beats['wall-fight'].mission;
-const kind = MISSION_KINDS.defend;
-const ticksPerSecond = 60;
-const dt = 1 / ticksPerSecond;
-const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const dt = 1 / 30;
+const playerReach = 1.75;
+const playerCooldown = .6;
+const wallId = 'runaway/the-wall-fight';
 
-function stand(seed, difficulty, count) {
-  const rng = makeRng(seed);
-  const route = {
-    at: RUNAWAY_PLACES['west-entry'],
-    entries: Array.from({length: count}, (_, i) => RUNAWAY_PLACES['defence-' + (i + 1)]),
-  };
-  // Vary where the player stands and how quickly they see the first blow.
-  // Use the same authored formation and driver before and after the change.
-  const position = {x: route.at.x + rng.range(-4, 4), y: 0, z: route.at.z + rng.range(-4, 4)};
-  const fighter = {position, health: 100, maxHealth: 100};
-  const mission = {...defence, rule: {...defence.rule, count}};
-  const view = {onFoot: true, fighter, difficulty, missionHeightAt: () => 0};
-  const start = kind.begin(mission, route, view);
-  const actors = start.requests[0].entries.map((entry, i) => ({
-    id: mission.id + '/' + i, position: entry, health: 100,
-  }));
-  let state = start.state;
-  let canSwingAt = Math.floor(rng.range(0, 30));
-  for (let tick = 0; tick <= mission.minutes * 60 * ticksPerSecond; tick++) {
-    const targets = actors.filter(actor => actor.health > 0);
-    const nearest = targets.reduce((best, actor) =>
-      !best || distance(actor.position, position) < distance(best.position, position) ? actor : best, null);
-    if (nearest) fighter.yaw = Math.atan2(nearest.position.x - position.x, nearest.position.z - position.z);
-    const brandSwing = tick >= canSwingAt && footFightGap(position, nearest?.position) <= FOOT_FIGHT_RULE.brand.reach;
-    if (brandSwing) canSwingAt = tick + Math.ceil(FOOT_FIGHT_RULE.brand.cooldown * ticksPerSecond) + 1;
-    const next = kind.step(mission, state, {...view, actors, brandSwing, brandSwingHot: true}, dt);
-    if (next.outcome) return next.outcome;
-    state = next.state;
-    for (const event of next.events ?? []) {
-      if (event.type === 'footEnemyHit') actors.find(actor => actor.id === event.id).health = event.health;
-    }
-    for (const request of next.requests ?? []) {
-      if (request.type === 'retreatMissionFighter') actors.find(actor => actor.id === request.id).health = 0;
-      if (request.type === 'missionAsh') fighter.health -= 25; // Protocol of the measured baseline.
-      if (request.type === 'footFightHealth') fighter.health = request.health;
-      if (request.type !== 'moveBrandAsh') continue;
-      const actor = actors.find(row => row.id === request.id);
-      const gap = distance(actor.position, request.place);
-      if (!gap) continue;
-      const stride = Math.min(gap, (FOOT_FIGHT_RULE.kinds['ash-searcher']?.pace ?? BRAND_RULE.ashWalkMps) * dt);
-      const x = actor.position.x + (request.place.x - actor.position.x) * stride / gap;
-      const z = actor.position.z + (request.place.z - actor.position.z) * stride / gap;
-      const room = distance({x, z}, position) >= FOOT_FIGHT_RULE.bodyRadius * 2 &&
-        targets.every(other => other === actor || other.health <= 0 ||
-          distance({x, z}, other.position) >= FOOT_FIGHT_RULE.bodyRadius * 2);
-      if (room) actor.position = {x, y: 0, z};
-    }
-    fighter.knockedDown = fighter.health <= 0;
-  }
-  throw new Error('The stand did not finish');
+export function startWestGap({seed = 37, count = 4, difficulty = 'medium', offset = {x: 0, z: 0}, belt = false} = {}) {
+  const effects = [{type: 'thread', id: 'runaway', to: 'wall-fight'}];
+  if (count === 6) effects.push({type: 'mark', id: 'runaway/raiding-at-gate'});
+  const {world} = applyEffects(newWorld({night: 3, seed}), {id: 'test/stand', effects});
+  const flags = ['hidden-road', 'crew-gear', 'story-choices', ...(belt ? ['belt'] : [])];
+  const duel = new Duel({seed, featureFlags: {enabled: id => flags.includes(id)}});
+  duel.state.wastelandGateDiscovered = true;
+  const {x, z} = RUNAWAY_PLACES['west-entry'];
+  const footStart = {x: x + offset.x, z: z + offset.z, heading: 0};
+  const carStart = {...RUNAWAY_PLACES.gate, heading: 0};
+  const job = {id: 'open-roam', startsAtOnce: true, open: {world}, steps: [{kind: 'roam', footStart, carStart}]};
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
+    cpuDifficulty: difficulty, opponents: [], job}));
+  return duel;
 }
 
-for (const count of [4, 6]) for (const difficulty of ['easy', 'medium', 'hard']) {
-  const wins = Array.from({length: 100}, (_, index) => stand(index + 1, difficulty, count))
-    .filter(outcome => outcome === 'won').length;
-  console.log(`${count} searchers, ${difficulty}: ${wins}/100`);
+// A stationary brand player faces the nearest searcher. Each swing has a seeded
+// reaction delay and aim error. The arena applies the real terrain, reach and
+// hits, including the old stand when this file is run in the baseline checkout.
+function playStand(seed, difficulty, count) {
+  const rng = makeRng(seed);
+  const offset = {x: rng.range(-2, 2), z: rng.range(-2, 2)};
+  const duel = startWestGap({seed, count, difficulty, offset, belt: true});
+  const {state} = duel, arena = state.arena.worldJob;
+  const wallActors = () => arena.actors.filter(actor => actor.id.startsWith(wallId + '/'));
+  duel.step(dt);
+  duel.step(dt);
+  assert.equal(wallActors().length, count);
+  assert.equal(heldFootItem(state)?.id, 'burning-brand');
+  let readyAt = 2, swingAt = null, swings = 0, missed = 0;
+  for (let tick = 2; tick <= 121 / dt; tick++) {
+    const fighter = state.fighter;
+    let nearest, gap = Infinity;
+    for (const foe of wallActors()) {
+      if (foe.missionRetreat) continue;
+      const distance = Math.hypot(foe.x - fighter.x, foe.y - fighter.y, foe.z - fighter.z);
+      if (distance < gap) { nearest = foe; gap = distance; }
+    }
+    if (tick >= readyAt && gap <= playerReach) swingAt ??= tick + Math.ceil(rng.range(.03, .18) / dt);
+    const fire = swingAt !== null && tick >= swingAt && gap <= playerReach;
+    if (gap > playerReach) swingAt = null;
+    if (nearest) {
+      let yaw = Math.atan2(nearest.x - fighter.x, nearest.z - fighter.z);
+      if (fire) yaw += rng.range(-1.35, 1.35);
+      const turn = Math.atan2(Math.sin(fighter.yaw - yaw), Math.cos(fighter.yaw - yaw));
+      duel.setFighterInput({lookX: turn / .0022, fire: Boolean(fire)});
+    } else duel.setFighterInput({fire: false});
+    if (fire) {
+      swings++;
+      swingAt = null;
+      readyAt = tick + Math.ceil(playerCooldown / dt) + 1;
+    }
+    duel.step(dt);
+    if (fire && arena.open.parts.missions.active?.state.fight?.strikeCues.missed) missed++;
+    const ending = arena.open.world.open.threads.runaway.end;
+    if (ending) {
+      assert(['kept', 'taken'].includes(ending));
+      return {won: ending === 'kept', swings, missed};
+    }
+  }
+  throw Error('Runaway’s stand did not finish for seed ' + seed);
+}
+
+const difficulties = ['easy', 'medium', 'hard'];
+
+export function measureStand(difficulty, count) {
+  const trials = Array.from({length: 100}, (_, index) => playStand(index + 1, difficulty, count));
+  return {
+    wins: trials.filter(trial => trial.won).length,
+    swings: trials.reduce((total, trial) => total + trial.swings, 0),
+    missed: trials.reduce((total, trial) => total + trial.missed, 0),
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (const count of [4, 6]) for (const difficulty of difficulties) {
+    const {wins, swings, missed} = measureStand(difficulty, count);
+    console.log(`${count} searchers, ${difficulty}: ${wins}/100, ${swings} swings, ${missed} shared-rule misses`);
+  }
 }

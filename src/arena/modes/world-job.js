@@ -2901,9 +2901,9 @@ export function stepWorldJob(duel, dt) {
         foe.approachTarget = null;
       } else if (foe) foe.health = event.health;
     }
-    // Men who are driven off use the existing brand impact, without a fall or body thump.
-    const impact = event.type !== 'footEnemyDown' ? event : event.cause === 'hand-flamer' ? null
-      : {...event, type: 'footEnemyHit', cue: 'night.lamp.strike'};
+    // Both weapons use the existing strike cue for a searcher who turns to run.
+    const impact = event.type === 'footEnemyDown'
+      ? {...event, type: 'footEnemyHit', cue: 'night.lamp.strike'} : event;
     const hit = fightImpact(impact);
     if (hit) duel.emit({fightImpact: hit});
     if (impact?.cue && ['footEnemyHit', 'footPlayerHit', 'footStrikeWindup'].includes(impact.type))
