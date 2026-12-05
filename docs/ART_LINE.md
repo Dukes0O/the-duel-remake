@@ -996,6 +996,7 @@ Cinder's respirator, belt pouches and cylinder now project from her clothes. The
    placement check takes a hyphen there for a raw photograph), 500 KB at most. Look at the sheet, and write in the change note
    what is still wrong on it, in plain words, with the measures: bytes, triangles, seam, arm travel, backdrop, and
    the minutes the person took.
+   For a story row, capture the actor that the released location actually loads. Odessa’s old welding-bench body and Wren’s old Dace body differed from their crew bodies. Keep the same camera, action and tools on both sides of the comparison.
 5. *The move, as a second commit on the same branch.* The body goes to its own place (a story person to
    `public/assets/models/wasteland/people/<id>.glb`, a crew fighter to `crew/<id>.glb`, a player's arms to
    `first-person/hands/<id>.glb`). The cast list points at it, and that person's stand-in rows and exceptions are
