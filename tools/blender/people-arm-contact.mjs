@@ -261,11 +261,13 @@ function forearmAngle(tool) {
   return round(Math.atan2(-delta.y,delta.x)*180/Math.PI);
 }
 const tools = [...new Set(['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer','shock-charge',
-  'hand-flamer', ...Object.values(SIGNATURE_GEAR).map(g=>g.id), 'belt-shock-charge','belt-hand-flamer'])];
+  'hand-flamer','taser','bop-gun', ...Object.values(SIGNATURE_GEAR).map(g=>g.id), 'belt-shock-charge','belt-hand-flamer'])];
 function isGripMesh(tool, mesh) {
   if (tool==='ember-pot') return mesh.name==='Iron pot';
   if (tool==='ember-tongs') return mesh.material.metalness>.6;
   if (tool==='burning-brand') return mesh.geometry.type==='CylinderGeometry' && mesh.geometry.parameters.height>.5;
+  if (tool==='taser') return mesh.name==='Wrap grip';
+  if (tool==='bop-gun') return mesh.parent?.name==='Bop gun' && mesh.geometry.type==='BoxGeometry';
   if (tool==='hammer') return ['hammer handle','hammer grip'].includes(mesh.material.name);
   if (tool.endsWith('hand-flamer')) return mesh.name==='Flamer grip';
   if (tool==='shock-charge') return mesh.geometry.type==='TorusGeometry';
@@ -468,20 +470,34 @@ if(breadth && Math.abs(breadth.ratio-breadth.sourceRatio)>.1) failures.push('For
 const stored = process.argv.includes('--stored');
 if (fit && stored) throw Error('Choose fitting or measuring stored rotations, not both');
 const grips = {};
-function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0) {
+function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0, spreadAxes = {}) {
   const result={};
   for(const digit of digits) {
     const key=side+digit, patch=contactPatch(tool,key);
     const bones=[0,1,2].map(i=>asset.scene.getObjectByName('finger_'+digit+'_'+i+'_'+side));
     const initial=bones.map(b=>b.quaternion.clone());
-    const indices=new Map(), skinPoints=[], triangles=[];
+    const indices=new Map(), skinPoints=[], triangles=[], toMount=new Map();
+    const unitPoint = new Vector3();
     function vertex(mesh,i) {
       if(!indices.has(mesh)) indices.set(mesh,new Map());
       const lookup=indices.get(mesh);
-      if(!lookup.has(i)) {lookup.set(i,skinPoints.length);skinPoints.push({mesh,i,point:new Vector3()});}
+      if(!lookup.has(i)) {
+        const attrs = mesh.geometry.attributes, influences = [];
+        const original = new Vector3().fromBufferAttribute(attrs.position,i).applyMatrix4(mesh.bindMatrix);
+        for (let j=0;j<4;j++) {
+          const weight = attrs.skinWeight.getComponent(i,j);
+          if (!weight) continue;
+          const index = attrs.skinIndex.getComponent(i,j);
+          const local = original.clone().applyMatrix4(mesh.skeleton.boneInverses[index]);
+          influences.push({local,weight,bone:mesh.skeleton.bones[index]});
+        }
+        if (!toMount.has(mesh)) toMount.set(mesh,mount.matrixWorld.clone().invert().multiply(mesh.matrixWorld).multiply(mesh.bindMatrixInverse));
+        lookup.set(i,skinPoints.length);
+        skinPoints.push({mesh,i,point:new Vector3(),influences,transform:toMount.get(mesh)});
+      }
       return lookup.get(i);
     }
-    for(const {mesh,tri} of fingerFaces[key]) triangles.push(tri.map(i=>vertex(mesh,i)));
+    if (solids.length) for(const {mesh,tri} of fingerFaces[key]) triangles.push(tri.map(i=>vertex(mesh,i)));
     const padIndices=patch.map(({mesh,i})=>vertex(mesh,i));
     const palmBand=digit==='thumb'?[]:palmSamples[side][{pinky:0,ring:1,middle:1,index:2}[digit]];
     const palmPoints=palmBand.filter((_,i)=>i%Math.max(1,Math.floor(palmBand.length/14))===0)
@@ -500,11 +516,18 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0) {
     for(const [a,b,c] of triangles) for(const [i,j] of [[a,b],[b,c],[c,a]])
       edges.add(Math.min(i,j)+','+Math.max(i,j));
     const edgePairs=[...edges].map(pair=>pair.split(',').map(Number));
-    const angles=[0,0,0,0]; // three curls and knuckle spread
+    // The second bail fit can also aim the knuckle spread within its permitted cone.
+    // The spread magnitude still cannot exceed 15 degrees.
+    const spreadAxis=spreadAxes[key];
+    const angles=spreadAxis ? [0,0,0,0,0] : [0,0,0,0];
+    const tilt=new Vector3();
     function apply() {
       for(let i=0;i<3;i++) {
         const q=bones[i].quaternion.copy(initial[i]);
-        if(i===0) q.multiply(new Quaternion().setFromAxisAngle(hinges[key][0].spread,angles[3]));
+        if(i===0) {
+          const axis=spreadAxis ? tilt.copy(spreadAxis).applyAxisAngle(hinges[key][0].bend,angles[4]) : hinges[key][0].spread;
+          q.multiply(new Quaternion().setFromAxisAngle(axis,angles[3]));
+        }
         q.multiply(new Quaternion().setFromAxisAngle(hinges[key][i].bend,angles[i]));
         bones[i].updateWorldMatrix(true,true);
       }
@@ -512,8 +535,14 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0) {
     function cost() {
       let closest=Infinity, deepest=0, sum=0;
       const near=new Vector3(), interior=new Vector3();
-      for(const {mesh,i,point} of skinPoints)
-        mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,point)));
+      // The optimizer changes only finger rotations. Keep the rest point in
+      // each influencing bone's space; the independent final check skins the GLB normally.
+      for(const {point,influences,transform} of skinPoints) {
+        point.set(0,0,0);
+        for (const {local,weight,bone} of influences)
+          point.addScaledVector(unitPoint.copy(local).applyMatrix4(bone.matrixWorld),weight);
+        point.applyMatrix4(transform);
+      }
       for(const index of padIndices) {
         const point=skinPoints[index].point;
         for(const face of shapes) closest=Math.min(closest,face.closestPointToPoint(point,near).distanceToSquared(point));
@@ -569,16 +598,18 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0) {
     // handle. A single-joint search can stop on the wrong side of a corner.
     const turns=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1],
       [1,-1,0,0],[0,1,-1,0],[1,0,-1,0],[1,0,0,-1],[1,0,0,1]];
+    if (spreadAxis) turns.push([0,0,0,0,2], [1,0,0,0,1], [0,1,0,0,-1]);
     const starts=[[0,0,0,0],[15,55,30,-12],[15,55,30,12],[55,15,40,0],[-15,80,10,0]];
     if(bailPass===2) starts.push([75,25,45,-15],[75,25,45,15],[35,75,60,-15],[35,75,60,15]);
     const clamp=(k,value)=>{
+      if (k===4) return Math.max(-Math.PI/2,Math.min(Math.PI/2,value));
       const low=k===3?-15/degrees:-hinges[key][k].restFlex;
       const high=k===3?15/degrees:105/degrees-hinges[key][k].restFlex;
       return Math.max(low,Math.min(high,value));
     };
     let bestAngles=angles.slice(), bestScore=Infinity;
     for(const start of starts) {
-      for(let k=0;k<4;k++) angles[k]=clamp(k,start[k]/degrees);
+      for(let k=0;k<angles.length;k++) angles[k]=clamp(k,(start[k] ?? 0)/degrees);
       apply();
       let best=cost();
       for(const step of [15,8,4,2,1,.5,.25]) {
@@ -587,12 +618,12 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0) {
           for(const turn of turns) {
             const old=angles.slice(); let pick=old;
             for(const sign of [-1,1]) {
-              for(let k=0;k<4;k++) angles[k]=clamp(k,old[k]+sign*turn[k]*step/degrees);
+              for(let k=0;k<angles.length;k++) angles[k]=clamp(k,old[k]+sign*(turn[k] ?? 0)*step/degrees);
               apply();
               const score=cost();
               if(score<best-1e-12) {best=score;pick=angles.slice();improved=true;}
             }
-            angles.splice(0,4,...pick);
+            angles.splice(0,angles.length,...pick);
             apply();
           }
           if(!improved || best<.0002**2) break;
@@ -602,7 +633,7 @@ function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0) {
       if(best<bestScore) {bestAngles=angles.slice();bestScore=best;}
       if(bestScore<.0002**2) break;
     }
-    angles.splice(0,4,...bestAngles);
+    angles.splice(0,angles.length,...bestAngles);
     apply();
     for(let i=0;i<3;i++) {
       const q=initial[i].clone().invert().multiply(bones[i].quaternion).normalize();
@@ -669,11 +700,11 @@ function fitPotRoll(mount,faces,solids,bailPass = 0) {
   const thumbTarget=targetTip('ember-pot','Rthumb',faces,solids);
   const indexTarget=targetTip('ember-pot','Rindex',faces,solids);
   let best=null;
-  function tryRoll(deg) {
+  function tryRoll(deg, spreadAxes) {
     restore();
     const offset=new Quaternion().setFromAxisAngle(rollAxis,deg/degrees);
     wrist.quaternion.multiply(offset);wrist.updateWorldMatrix(true,true);
-    const joints=jointOffsets('ember-pot',mount,'R',faces,solids,bailPass);
+    const joints=jointOffsets('ember-pot',mount,'R',faces,solids,bailPass,spreadAxes);
     const gaps=digits.map(digit=>{
       let gap=Infinity;
       for(const {mesh,i} of contactPatch('ember-pot','R'+digit)) {
@@ -695,6 +726,43 @@ function fitPotRoll(mount,faces,solids,bailPass = 0) {
   for(const step of [12,5,2]) {
     const start=best.deg;
     for(const sign of [-1,1]) if(Math.abs(start+sign*step)<=90) tryRoll(start+sign*step);
+  }
+  if (bailPass === 2 && best.padGap > 2) {
+    // A wide hand can reach the bail in the bend plane yet miss it across
+    // the palm. Aim the permitted knuckle spread at the already-curled pad.
+    restore();
+    wrist.quaternion.multiply(best.offset);
+    bones.forEach((bone,i) => {
+      if (best.joints[bone.name]) bone.quaternion.copy(initial[i]).multiply(new Quaternion().fromArray(best.joints[bone.name]));
+    });
+    wrist.updateWorldMatrix(true,true);
+    const spreadAxes = {};
+    const mountRotation = mount.getWorldQuaternion(new Quaternion());
+    for (const digit of digits.filter(name => name !== 'thumb')) {
+      const key = 'R'+digit, joint = asset.scene.getObjectByName('finger_'+digit+'_0_R');
+      const pivot = mount.worldToLocal(joint.getWorldPosition(new Vector3()));
+      let nearest = Infinity, across;
+      for (const {mesh,i} of contactPatch('ember-pot',key)) {
+        const pad = mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3())));
+        for (const face of faces) {
+          const handle = face.closestPointToPoint(pad,new Vector3());
+          const gap = pad.distanceToSquared(handle);
+          if (gap >= nearest) continue;
+          nearest = gap;
+          across = pad.clone().sub(pivot).cross(handle.sub(pivot));
+        }
+      }
+      if (!across || nearest < .002**2) continue;
+      const neutral = joint.parent.getWorldQuaternion(new Quaternion()).multiply(initial[bones.indexOf(joint)]);
+      across.applyQuaternion(mountRotation).applyQuaternion(neutral.invert());
+      const bend = hinges[key][0].bend;
+      across.addScaledVector(bend,-across.dot(bend));
+      if (across.lengthSq() > 1e-12) spreadAxes[key] = across.normalize();
+    }
+    const roll = best.deg;
+    for (const change of [0,-12,12,-24,24]) {
+      if (Math.abs(roll+change) <= 90) tryRoll(roll+change,spreadAxes);
+    }
   }
   restore();
   // A touching thumb may still be on the far side. Refit that pose against

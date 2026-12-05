@@ -94,7 +94,7 @@ check('shared tools are textured and RPG has an independently hideable loaded ro
 // Test the candidate at the camera stand before it takes the released path.
 function checkItemGrips(mesh) {
   const keys=new Set(['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer','shock-charge','hand-flamer',
-    'belt-shock-charge','belt-hand-flamer',...Object.values(SIGNATURE_GEAR).map(item=>item.id)]);
+    'belt-shock-charge','belt-hand-flamer','taser','bop-gun',...Object.values(SIGNATURE_GEAR).map(item=>item.id)]);
   assert.deepEqual(new Set(Object.keys(mesh.userData.itemGrips)),keys);
   const bones=new Set(mesh.skeleton.bones.map(bone=>bone.name));
   for (const [tool,grip] of Object.entries(mesh.userData.itemGrips)) {

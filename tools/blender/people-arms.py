@@ -55,6 +55,11 @@ PEOPLE = {
     'tusk': ('Male', 2, (1777, 227, 1807, 263), (1753, 342, 1779, 371), (1784, 187, 1817, 211), 0.18, False),
     'wren': ('Female', 2, (1255, 284, 1266, 303), (1260, 345, 1286, 373), (1226, 184, 1253, 238), 0.42, False),
 }
+# Position down the forearm where the photographed wrist leather begins;
+# the broad Tusk gauntlet and Jax's laced forearm guard start farther up.
+BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .38, 'nell': .56, 'odessa': .78}
+FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': .94,
+                 'jax': 1.22, 'nell': 1.08, 'odessa': .98}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff, full_glove = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else
              'T_Superhero_Female_Dark_BaseColor.png' if args.person=='nell' else 'T_Superhero_Female_Light_BaseColor.png')
@@ -171,6 +176,8 @@ for suffix in ('l','r'):
     line=wrist-elbow
     direction=line.normalized()
     cuts = [cuff-.10, cuff, .86]
+    if args.person in BRACER_START:
+        cuts.append(BRACER_START[args.person])
     if args.person == 'cinder':
         cuts.extend([-.12, .68])
     elif args.person == 'dune':
@@ -218,7 +225,7 @@ bpy.context.view_layer.update()
 world = hands.matrix_world
 joint = {b.name: np.array(world @ b.head_local) for b in hands.data.bones}
 # The released sleeve bends at these elbows, then leaves the bottom corners of the camera.
-elbow_height = {'cinder': -.49, 'dune': -.394}.get(args.person, -.43)
+elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395}.get(args.person, -.43)
 sleeve_from = {side: np.array(gear['bv']((sign * .35, elbow_height, z))) for side, sign, z in [('R', 1, -.27), ('L', -1, -.39)]}
 
 
@@ -280,7 +287,7 @@ for suffix, letter in sorted(letters.items()):
     along = turn_between(turn @ (wrist_was - elbow_was), wrist - sleeve_from[letter]) @ turn
     fore_scale = np.linalg.norm(wrist - sleeve_from[letter]) / np.linalg.norm(wrist_was - elbow_was)
     # Dune's 27-pixel forearm sits beside a 31-pixel palm in the photograph.
-    forearm_width = {'cinder': 1.15, 'dune': .945}.get(args.person, 1.085)
+    forearm_width = FOREARM_WIDTH.get(args.person, 1.085)
     moves[f'lowerarm_{suffix}'] = similarity(along @ stretch(wrist_was - elbow_was, fore_scale, forearm_width * size), wrist_was, wrist)
     # A hand held out in front is further from the eye than an arm is long. The upper arm, which
     # is all sleeve, is drawn out until its cut end is past the end of today's sleeve, out of view.
@@ -402,6 +409,15 @@ for suffix, letter in sorted(letters.items()):
             elif args.person == 'dune' and hand_weight < .1 and .59 <= station < .81:
                 # Bare skin separates the rolled shirt and leather wrist wrap.
                 kind = 3
+            elif args.person in BRACER_START and hand_weight < .1:
+                start = BRACER_START[args.person]
+                if start <= station < .86:
+                    kind = 0
+                elif args.person == 'nell' and station < start:
+                    # Her photographed arm is bare from the shoulder to the bracer.
+                    kind = 2
+                elif person['cuff'] <= station < start:
+                    kind = 3
             kinds.append(kind)
             tiles.append((letter, 'hand' if on_hand[corners].mean() >= .5 else 'arm'))
         offset += len(face)
@@ -415,6 +431,8 @@ for suffix, letter in sorted(letters.items()):
                     np.where(glove, person['glove_thick'], 0))[keep]
     for polygon in mesh.polygons:
         polygon.use_smooth = True
+    if args.person == 'nell':
+        lift[sleeve[keep]] = 0
     # The base body stores a point twice wherever its picture has a seam. Both copies take one
     # shared direction, so that lifting the cloth opens no crack and the light shows no line.
     twins = {}
@@ -542,6 +560,9 @@ if args.person == 'cinder':
     # Her elbow binding overlaps in broad dark turns, above the leather bracer.
     edge = (cy + .18*cx) % 67
     cloth = 1 + .55*thread-.24*np.exp(-((edge-3)/3.5)**2)+.12*np.exp(-((edge-9)/4.2)**2)
+elif args.person == 'nell':
+    # Use skin grain over the exposed upper arm; the woven material begins on her vest.
+    cloth = 1 + rng.normal(0,.012,weave.shape) + .014*np.cos(cy/48)
 elif args.person == 'dune':
     # Worn shirt twill remains visible between the raised sleeve seams.
     cloth += .030*np.sin(.82*cx+.64*cy) * np.sin(.39*cy)
@@ -554,7 +575,7 @@ if colour_registration:
         grain = thread[:h, :w]
         fold = (wy + .23 * wx) % 34
         wrap = 1 + grain - .22 * np.exp(-((fold-2)/2.0)**2) + .09 * np.exp(-((fold-6)/2.6)**2)
-        if args.person == 'cinder':
+        if args.person in ('cinder', 'tusk', 'jax', 'nell', 'odessa', 'wren'):
             edge = np.minimum(wx, w-1-wx)
             seam = np.exp(-((edge-12)/2.3)**2)
             rivet = np.exp(-((edge-22)/3.2)**2 - (((wy+20)%79-39)/3.2)**2)
@@ -634,7 +655,7 @@ fixed = mesh.vertex_groups.new(name='detail weighting')
 # The elbow binding and the short wrist bracer have distinct edges. A
 # collapse across an atlas boundary makes a triangular point of cloth.
 seam = set()
-if args.person in ('cinder', 'dune'):
+if args.person in ('cinder', 'dune') or args.person in BRACER_START:
     uv_layer = mesh.data.uv_layers.active.data
     surfaces = {}
     for polygon in mesh.data.polygons:

@@ -33,7 +33,7 @@ const first = NIGHT_1_SITES.home.position;
 const at = {x:first.x, y:first.y, z:first.z - 6};
 const releasedTools = ['ember-pot', 'ember-tongs', 'burning-brand', 'rpg', 'wrench', 'shock-charge', 'hand-flamer', 'hammer'];
 const handOwners = Object.fromEntries(Object.entries(SIGNATURE_GEAR).map(([id, gear]) => [gear.id, id]));
-const weapons = ['ember-pot', 'ember-tongs', 'burning-brand', 'wrench', 'hammer', ...Object.keys(handOwners), 'rpg-reload'];
+const weapons = ['ember-pot', 'ember-tongs', 'burning-brand', 'wrench', 'hammer', ...Object.keys(handOwners), 'taser', 'bop-gun', 'rpg-reload'];
 
 
 function castList(catalogue) {
@@ -101,9 +101,9 @@ function trialRows(id, person, handOwner, rebuilt = false) {
   const rows = rowsFor(id, person);
   if (id === 'hands') {
     if (!handOwner) return rows.filter(row=>!row.belt && TRIAL_HAND_ROWS.includes(row.action));
-    return rows.filter(row=>!row.belt || row.action===SIGNATURE_GEAR[handOwner].id || row.action==='rpg-reload')
+    return rows.filter(row=>!row.belt || row.action===SIGNATURE_GEAR[handOwner].id || ['rpg-reload','taser','bop-gun'].includes(row.action))
       .map(row=>{
-        if (row.action==='rpg-reload') return {...row,owner:handOwner};
+        if (['rpg-reload','taser','bop-gun'].includes(row.action)) return {...row,owner:handOwner};
         // These two released off-belt views select their original owner in the game.
         if (!row.belt && row.action==='shock-charge') return {...row,label:row.label+' (released Odessa hands)'};
         if (!row.belt && row.action==='hand-flamer') return {...row,label:row.label+' (released Cinder hands)'};
@@ -423,11 +423,11 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
       }
       const marker=original.clone(), isTrial=!!current.userData.crewPhoto;
       marker.onBeforeCompile=shader=>{
-        shader.vertexShader='attribute vec4 capMask; varying vec4 capView;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapView=capMask;');
-        shader.fragmentShader='varying vec4 capView;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
+        shader.vertexShader='attribute vec4 capMask; varying vec4 capView; varying float nearArm;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapView=capMask; nearArm=position.x;');
+        shader.fragmentShader='varying vec4 capView; varying float nearArm;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
           float surface=224.;${isTrial?'if(vMapUv.x>=.75 && vMapUv.y<.375) surface=96.; else if(vMapUv.x>=.75 && vMapUv.y>=.375 && vMapUv.y<.625) surface=32.; else if(vMapUv.y>=.625) surface=160.;':''}
           float digit=capView.r>.45?48.:(capView.g>.45?96.:(capView.b>.45?144.:(capView.a>.45?192.:0.)));
-          gl_FragColor=vec4(surface/255.,digit/255.,234./255.,1.);`);
+          gl_FragColor=vec4(surface/255.,digit/255.,(nearArm>0.?234.:214.)/255.,1.);`);
       };
       marker.customProgramCacheKey=()=>isTrial?'trial-hand-coverage':'released-hand-coverage';
       const sums={glove:[0,0,0,0],forearm:[0,0,0,0],sleeve:[0,0,0,0]},caps=[0,0,0,0];
@@ -441,15 +441,18 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
         ctx.drawImage(view,(view.width-crop)/2,0,crop,view.height,0,0,q.width,q.heightPx);
         const marked=ctx.getImageData(0,0,q.width,q.heightPx).data;
         for(let k=0;k<marked.length;k+=4) {
-          if(Math.abs(marked[k+2]-234)>1) continue;
+          const rightArm=Math.abs(marked[k+2]-234)<=1;
+          if(!rightArm && Math.abs(marked[k+2]-214)>1) continue;
           const owner=[32,96,160,224].find(n=>Math.abs(marked[k]-n)<=1);
           if(!owner) continue;
           const finger=[48,96,144,192].findIndex(n=>Math.abs(marked[k+1]-n)<=2);
           if(finger>=0) caps[finger]++;
           if(owner===224) continue;
           const px = (k/4) % q.width, py = Math.floor(k/(4*q.width));
-          bounds[0] = Math.min(bounds[0],px); bounds[1] = Math.min(bounds[1],py);
-          bounds[2] = Math.max(bounds[2],px+1); bounds[3] = Math.max(bounds[3],py+1);
+          if (rightArm) {
+            bounds[0] = Math.min(bounds[0],px); bounds[1] = Math.min(bounds[1],py);
+            bounds[2] = Math.max(bounds[2],px+1); bounds[3] = Math.max(bounds[3],py+1);
+          }
           const sum=owner===32?sums.glove:owner===96?sums.forearm:sums.sleeve;
           for(let c=0;c<3;c++) sum[c]+=actual[k+c];
           sum[3]++;
@@ -534,7 +537,7 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
 
 // Use the already-lit game scene for both pictures. The colour mask is a
 // second draw of the body, used only to locate its registered fabric pixels.
-async function photographArmReference(bytes, reg) {
+async function photographArmReference(bytes, reg, rookSheet) {
   const q = window.peopleStand;
   const {scene, camera, renderer} = q.api;
   const {GLTFLoader} = window.P4KitsQa;
@@ -566,12 +569,14 @@ async function photographArmReference(bytes, reg) {
   marker.customProgramCacheKey = () => 'body-arm-surfaces-'+q.handOwner;
   const cameraPosition = camera.position.clone(), rotation = camera.quaternion.clone(), fov = camera.fov;
   const oldTarget = renderer.getRenderTarget(), visible = q.actor.visible;
+  const fieldFighters=scene.getObjectByName('Rigged on-foot fighters');
+  const fieldVisible=fieldFighters?.visible;
   const cell = document.createElement('canvas');
   cell.width = 390; cell.height = 239;
   const ctx = cell.getContext('2d', {willReadFrequently:true});
   const g = q.canvas.getContext('2d'), y = q.canvas.height - 152;
   g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif';
-  g.fillText('Rebuilt crew body', 447, y-7); g.fillText('First-person arm in the same light', 886, y-7);
+  g.fillText('Rebuilt crew body', 447, y-7); g.fillText('First-person arm', 886, y-7);
   // Crop the original camera pixels to the arm itself. The uncropped tool and
   // the normal camera angle are already shown in the matching full-frame row of the sheet.
   const [left, top, right, bottom] = q.armBounds;
@@ -582,6 +587,13 @@ async function photographArmReference(bytes, reg) {
   renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene,camera);
   g.drawImage(view,(view.width-crop)/2+x*crop/q.width,armY*view.height/q.heightPx,
     w*crop/q.width,h*view.height/q.heightPx,885,y,235,144);
+  if (rookSheet) {
+    const image = new Image();
+    image.src = 'data:image/jpeg;base64,'+rookSheet;
+    await image.decode();
+    g.fillText('Rook · 102.4 mm forearm',1143,y-7);
+    g.drawImage(image,885,image.height-152,235,144,1143,y,235,144);
+  }
   function draw() {
     renderer.clear(); renderer.render(scene,camera);
     const view=renderer.domElement, crop=Math.min(view.width,view.height*cell.width/cell.height);
@@ -590,6 +602,9 @@ async function photographArmReference(bytes, reg) {
   }
   try {
     q.actor.visible = false;
+    // A Night 1 carry pose also draws its field fighter on this spot.
+    // Hide that duplicate while photographing the registered body in the same light.
+    if (fieldFighters) fieldFighters.visible=false;
     body.position.set(q.at.x,q.at.y,q.at.z);
     scene.add(body); body.updateMatrixWorld(true);
     const center=mesh.localToWorld(camera.position.clone().set((37-reg.center)*scale,(reg.sole-280)*scale,0));
@@ -607,7 +622,10 @@ async function photographArmReference(bytes, reg) {
         for (let k=0;k<3;k++) sum[k]+=rgb[p+k];
         count++;
       }
-      if (!count) throw Error('No body pixels for '+q.handOwner+' '+role);
+      if (count < 12) {
+        q.failedBodyMask=cell.toDataURL('image/png').split(',')[1];
+        throw Error('Too few body pixels for '+q.handOwner+' '+role+' ('+count+')');
+      }
       const hands = q.surfaceReadings[role === 'wrap' ? 'forearm' : role];
       const bodyRgb=sum.map(n=>Math.round(n/count));
       const difference=hands?.rgb.map((value,c)=>value-bodyRgb[c]) ?? null;
@@ -615,7 +633,9 @@ async function photographArmReference(bytes, reg) {
     }
     return result;
   } finally {
-    q.actor.visible=visible; mesh.material=original; body.removeFromParent(); marker.dispose();
+    q.actor.visible=visible;
+    if (fieldFighters) fieldFighters.visible=fieldVisible;
+    mesh.material=original; body.removeFromParent(); marker.dispose();
     const resources=new Set();
     body.traverse(n=>{if(n.geometry) resources.add(n.geometry); for(const m of [].concat(n.material||[])) {
       resources.add(m); for(const tex of Object.values(m)) if(tex?.isTexture) resources.add(tex);
@@ -673,7 +693,9 @@ export async function run(context) {
       const hash = value => createHash('sha256').update(value).digest('hex');
       if (hash(bytes) !== reg.bodySha256) bytes = execFileSync('git',['show',palette.bodySource+':'+path],{maxBuffer:4e6});
       if (hash(bytes) !== reg.bodySha256) throw Error('Crew reference differs from the reviewed '+handOwner+' body');
-      bodyReference = {reg,bytes:bytes.toString('base64')};
+      const compareRook = ['tusk','wren','jax','nell','odessa'].includes(handOwner);
+      const rookSheet = compareRook ? await readFile(new URL('../../docs/board/looks/people-trial/armsrook.jpg',import.meta.url)) : null;
+      bodyReference = {reg,bytes:bytes.toString('base64'),rookSheet:rookSheet?.toString('base64')};
     }
   }
   if (handOwner) {
@@ -729,8 +751,11 @@ export async function run(context) {
     const angles=[]; let sameLight=null;
     // A trial sheet runs the rows once for each body: today's, then the same subject wearing each trial body.
     const bodies=trial?[null,...trials]:[null];
-    for (const [n,row] of bodies.flatMap(()=>rows).entries()) {
-      const i=n%rows.length, body=bodies[Math.floor(n/rows.length)];
+    const shots=bodies.flatMap(body=>rows.map((row,i)=>({body,row,i})));
+    // Both arm columns use the same normal scene. Finish their belt-off views
+    // before reopening the native menu with the belt switched on.
+    if (handOwner) shots.sort((a,b)=>Number(!!a.row.belt)-Number(!!b.row.belt));
+    for (const {body,row,i} of shots) {
       if (!!row.belt!==activeBelt) {
         const saved=await call(()=>window.peopleStand.canvas.toDataURL('image/png'));
         activeBelt=!!row.belt;
@@ -756,8 +781,15 @@ export async function run(context) {
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         const angle=await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
-        if(bodyReference && body==='arms-'+handOwner && row.action===(bodyReference.reg.comparisonItem ?? 'wrench') && !row.belt && j===0)
-          sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg);
+        if(bodyReference && body==='arms-'+handOwner && row.action===(bodyReference.reg.comparisonItem ?? 'wrench') && !row.belt && j===0) {
+          try {
+            sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg,bodyReference.rookSheet ?? null);
+          } catch (error) {
+            const mask=await call(()=>window.peopleStand.failedBodyMask);
+            if (mask) await writeFile(join(context.outputDir,'body-arm-mask.png'),Buffer.from(mask,'base64'));
+            throw error;
+          }
+        }
         if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,glove:angle.glove,forearm:angle.forearm,sleeve:angle.sleeve,charge:angle.charge});
       }
     }

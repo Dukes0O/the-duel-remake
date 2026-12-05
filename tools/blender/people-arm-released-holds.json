@@ -10,6 +10,8 @@
     "hammer": "ember-pot",
     "shock-charge": "shock-charge",
     "hand-flamer": "ember-pot",
+    "taser": "ember-pot",
+    "bop-gun": "ember-pot",
     "sticky-bomb": "ember-pot",
     "grapple": "ember-pot",
     "scrap-turret": "ember-pot",
