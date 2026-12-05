@@ -71,7 +71,7 @@ const added = new Set(CUES);
 // STORY-NIGHT-2 adds four chapter-only cues. The pre-P4 bank pin is unchanged.
 // STORY-NIGHT-2-FLOW adds three more: the Remembered notice, an Ash Man run down, and the camp taken.
 const NIGHT_2_CUES = new Set(['night.one.grey', 'night.one.lamp', 'night.one.oven', 'town.gate.bell', 'night.whistle', 'luck.kind', 'luck.unkind',
-  'story.journal.note', 'night.ash-man.down', 'night.camp.taken',
+  'story.journal.note', 'night.ash-man.down', 'night.ash-man.poof', 'night.camp.taken',
   // NIGHT-1-BRIDGE-CHOICE: exactly these later aliases leave the historical projection;
   // their complete definitions are checked below. The pre-P4 hash stays exact.
   'night.one.rider.crew-bail', 'night.one.world.ash.throw', 'night.one.rider.breaks-off',
@@ -167,6 +167,8 @@ const night1RiderHorn = 'night.one.rider.warning';
 const ashMenHorn = SOUND_BANK['world.ashmen.horn'];
 assert.deepEqual(SOUND_BANK[night1RiderHorn], {...ashMenHorn, flag: 'story-choices', limit: 2,
   layers: ashMenHorn.layers.map(layer => ({...layer, duration: NIGHT_1_RIDER_WARNING_SECONDS}))});
+assert.equal(SOUND_BANK['night.ash-man.poof']?.bus, 'impacts', 'the flamer ash is heard with the released thump');
+assert.equal(SOUND_BANK['night.ash-man.poof'].flag, 'story-choices');
 assert.equal(SOUND_BANK['fight.boof'].bus, 'impacts');
 assert.equal(SOUND_BANK['fight.boof'].layers.length, 3, 'two falling tones and a short low noise');
 // Full pre-P4 objects are pinned; no old record or credit can silently change.

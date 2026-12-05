@@ -7,8 +7,8 @@ import {BRAND_RULE as R} from './jobs/brand-rule.js';
 import {FOOT_FIGHT_RULE as F, footFightGap} from './jobs/foot-fight-rule.js';
 import {RIDER_RULE} from './jobs/rider-rule.js';
 
-function lampFighterPose(actor, state, now, burner) {
-  const man = state.brandAsh?.men?.[actor.id], age = now - actor.walkedAt;
+function footFightPose(actor, man, state, now, burner) {
+  const age = now - actor.walkedAt;
   const gait = age >= 0 && age < .12
     ? Math.sin((actor.walkedMetres ?? 0) * Math.PI / .72) * .30 * (1 - age / .12) : 0;
   const fall = actor.knockedDown
@@ -19,18 +19,41 @@ function lampFighterPose(actor, state, now, burner) {
     climb: THREE.MathUtils.smoothstep(actor.fellFromLamp || state.smotherSeconds || 0, 0, .35) * (1 - fall)};
 }
 
-// The two ash fighters share a sack, a short-lived landing cloud and two matte ground marks.
-function createLampEffects() {
+function createFightStains(capacity) {
   const group = new THREE.Group();
-  group.name = 'Gate lamp fight';
   const stainShape = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2);
   const stainMat = new THREE.MeshBasicMaterial({color: 0x6e0a0a, transparent: true, opacity: .85,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
-  const stains = Array.from({length: 2}, (_, i) => {
+  const stains = Array.from({length: capacity}, (_, i) => {
     const stain = new THREE.Mesh(stainShape, stainMat);
     stain.name = 'Small ground stain ' + (i + 1); stain.renderOrder = 2; stain.visible = false; group.add(stain);
     return stain;
   });
+  return {group,
+    update(actors, now, figures) {
+      for (const [i, stain] of stains.entries()) {
+        const actor = actors[i], age = now - actor?.fellAt;
+        // A plain true or false: the renderer draws anything whose flag is not exactly false, and a man who has not
+        // been hit yet has no knockedDown at all.
+        stain.visible = Boolean(actor?.footFightKind && actor.knockedDown && !actor.launch && !actor.flameAsh && (age >= .2 || actor.fellAt == null));
+        if (!stain.visible) continue;
+        const amount = actor.fellAt == null ? 1 : THREE.MathUtils.smoothstep(age, .18, .55);
+        stain.scale.set(.48 * amount, 1, .55 * amount);
+        stain.rotation.y = actor.yaw;
+        // Above the road strip laid 6 cm over the terrain at the gate.
+        const behind = actor.fellFromLamp ? 0 : .92;
+        stain.position.set(actor.x - behind * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .085,
+          actor.z - behind * Math.cos(actor.yaw));
+      }
+    },
+    dispose() { stainShape.dispose(); stainMat.dispose(); },
+  };
+}
+
+// The lamp thrower also needs his sack and its landing puff.
+function createLampEffects() {
+  const group = new THREE.Group();
+  group.name = 'Gate lamp sack';
   const cloth = new THREE.MeshStandardMaterial({color: 0x9b9383, roughness: 1, flatShading: true});
   const bagShape = new THREE.DodecahedronGeometry(.20);
   const neckShape = new THREE.ConeGeometry(.086, .14, 7);
@@ -48,22 +71,8 @@ function createLampEffects() {
   }
   group.add(puff);
   return {group, sack,
-    update(actors, world, drawnShift, figures) {
+    update(world, drawnShift) {
       const now = world.clockSec;
-      for (const [i, stain] of stains.entries()) {
-        const actor = actors[i], age = now - actor?.fellAt;
-        // A plain true or false: the renderer draws anything whose flag is not exactly false, and a man who has not
-        // been hit yet has no knockedDown at all.
-        stain.visible = Boolean(actor?.footFightKind && actor.knockedDown && (age >= .2 || actor.fellAt == null));
-        if (!stain.visible) continue;
-        const amount = actor.fellAt == null ? 1 : THREE.MathUtils.smoothstep(age, .18, .55);
-        stain.scale.set(.48 * amount, 1, .55 * amount);
-        stain.rotation.y = actor.yaw;
-        // Above the road strip laid 6 cm over the terrain at the gate.
-        const behind = actor.fellFromLamp ? 0 : .92;
-        stain.position.set(actor.x - behind * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .085,
-          actor.z - behind * Math.cos(actor.yaw));
-      }
       const landed = world.sackLanding, age = now - landed?.at;
       puff.visible = age >= 0 && age < .53;
       if (!puff.visible) return;
@@ -78,7 +87,7 @@ function createLampEffects() {
         cloud.scale.setScalar(.48 + .85 * t + .11 * (i % 3));
       }
     },
-    dispose() { for (const item of [stainShape, stainMat, bagShape, neckShape, cloth, ashShape, dust]) item.dispose(); },
+    dispose() { for (const item of [bagShape, neckShape, cloth, ashShape, dust]) item.dispose(); },
   };
 }
 
@@ -125,7 +134,7 @@ export function createBrandAshView({road = false} = {}) {
     group.add(warning);
     return {warning, ash, mark};
   });
-  let lampEffects, healthBars;
+  let lampEffects, healthBars, groundStains;
   return {group, figures,
     update(worldJob, drawnShift, burner, player) {
       const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
@@ -140,10 +149,13 @@ export function createBrandAshView({road = false} = {}) {
         (step?.kind === 'night-1-carried' || step?.kind === 'night-1-lamp' && step.attacked);
       group.visible = road ? Boolean(fight) :
         Boolean(gate || footFight || driver || worldJob?.threadDefence || worldJob?.actors?.some(actor => actor.missionRetreat)) || step?.brand === true || worldJob?.night2 != null && (step?.id === 'scout' || worldJob.night2.scoutDowned === true);
-      const actors = group.visible ? (worldJob.actors ?? []).filter(actor => road
-        ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver || footFight?.men[actor.id]) : [];
-      const roster = gate ? actors.map(fighter => ({fighter,
-        lampPose: lampFighterPose(fighter, state, worldJob.clockSec, burner)})) : actors;
+      const actors = group.visible ? (worldJob.actors ?? []).filter(actor =>
+        (!actor.flameAsh || actor.flameAsh.age === 0) &&
+        (road ? actor.riderCrew && actor.id !== driver : actor.brandAsh || actor.id === driver || footFight?.men[actor.id])) : [];
+      const nightCrew = worldJob?.night2 && actors.some(actor => actor.footFightKind);
+      const posed = gate || nightCrew;
+      const roster = posed ? actors.map(fighter => fighter.footFightKind ? {fighter,
+        lampPose: footFightPose(fighter, footFight?.men[fighter.id] ?? state?.brandAsh?.men?.[fighter.id], state, worldJob.clockSec, burner)} : fighter) : actors;
       figures.update(roster, {active: group.visible, drawnShift});
       if (footFight && !healthBars) {
         healthBars = createAshHealthBars(figureCapacity);
@@ -163,9 +175,15 @@ export function createBrandAshView({road = false} = {}) {
         fill.scale.set(.64 * Math.min(1, man.health / full), .048, 1);
         fill.center.x = .32 / fill.scale.x;
       }
+      if (posed && !groundStains) { groundStains = createFightStains(figureCapacity); group.add(groundStains.group); }
+      if (groundStains) {
+        groundStains.group.name = gate ? 'Gate lamp fight' : 'Night 2 ground stains';
+        groundStains.group.visible = Boolean(posed);
+        groundStains.update(actors, worldJob?.clockSec, figures);
+      }
       if (gate && !lampEffects) { lampEffects = createLampEffects(); group.add(lampEffects.group); }
-      if (lampEffects) { lampEffects.group.visible = !!gate; lampEffects.sack.visible = false; }
-      if (gate) lampEffects.update(actors, worldJob, drawnShift, figures);
+      if (lampEffects) { lampEffects.group.visible = Boolean(gate); lampEffects.sack.visible = false; }
+      if (gate) lampEffects.update(worldJob, drawnShift);
       for (let index = 0; index < capacity; index++) {
         const actor = actors[index], ash = road ? fight?.ash?.[index] : job?.stepState?.brandAsh?.men?.[actor?.id]?.ash;
         const source = road || gate ? ash?.from : actor;
@@ -197,6 +215,7 @@ export function createBrandAshView({road = false} = {}) {
       }
     },
     dispose() {
+      groundStains?.dispose();
       lampEffects?.dispose();
       healthBars?.dispose();
       figures.dispose();

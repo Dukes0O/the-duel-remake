@@ -15,7 +15,13 @@ arena's speed cap harmless to every other job. Before the Salt Mile's own work, 
    route.
 4. Two tests the review asked for: past the finish plane but outside the gate is a plain `lost`; and the 100-seed
    measure run once more with `closeLengths: 2`, with the shares of `lost-close` in the change note.
-Cues owed, from that card's note: `open.race.count` and `open.race.go`, for whoever next holds the sound table.
+`open.race.count` and `open.race.go` are registered since 23:32 with stand-in sounds (a radio click and
+a horn). This session may give the count and the start sounds of their own.
+
+**Sound rows (23:32, 4 December 2026).** Every cue name a storyline or a mission declares needs a row in
+`OPEN_SOUND_ALIASES` (`src/sound-bank.js`) in the same hand-over, and `p4-audio` and `sound-bank` are among this
+line's checks. Three merges of 4 December left 32 names without a row and `test-p4-audio` failed on integration
+until Claude gave each a stand-in sound.
 
 **4 December 2026, 22:32 (Claude): `OPEN-WRITE-5` merged (pull request 197), with The Salt Mile written in full.**
 Its race row sets `closeLengths: 2`: a close loss with Parrot's deal taken is `threw-it`, and otherwise a fair

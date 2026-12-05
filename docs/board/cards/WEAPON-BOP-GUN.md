@@ -2,6 +2,17 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 23:32 (Claude): `FIGHT-NIGHT-2-LOOK` merged (laptop lane, `7df1574bb`), so this card can start,
+in the session that built it.** Night 2's three kinds of men walk, wind up, fall and leave a pool by one function,
+`footFightPose` in `src/world/brand-ash-view.js`, and a hand-flamer hit gives the thump and the ash
+(`night.ash-man.poof`). Its review left three small things for this session:
+1. The scenario `look-night-2-fight` has no row in `SCENARIO_AREAS` (`tools/run-browser-scenarios.mjs`), so it runs
+   in every full pass. Give it the row the lamp's look has.
+2. A fallen man who is also launched shows no pool since the stains were split out (`!actor.launch`). Say whether a
+   lamp man can be both, and test the answer.
+3. The dark ring on the aim mark (`src/combat-hud.css`) shows wherever a strike is ready, Night 1 included. That is
+   accepted; name it in this card's note, since the look card's note did not.
+
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: its flight and its look are judged on the laptop.
 **Order:** after `BELT-CORE` and `FIGHT-NIGHT-2`. It opens `WEAPON-TASER`.
 **Design:** [the plan of 3 December 2026](../plan-2026-12-03-foundations.md), step 7. Facts and file lists: [the audit of the same day](../audit-2026-12-03-player-actions.md).

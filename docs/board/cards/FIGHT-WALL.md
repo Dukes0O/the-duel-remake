@@ -29,6 +29,21 @@ they are brought in.
 health from the player with nothing to see coming. A hot swing within the brand's reach sends the man home at once.
 His health never changes.
 
+## First, from the review of FIGHT-NIGHT-2-REST (23:04, 4 December 2026)
+
+`FIGHT-NIGHT-2-REST` merged (pull request 202 at `aea473451`) with no blocking fault. Its independent review left
+these for the same session, each with a node test seen failing first:
+1. **A knock-out at the Wash while the fight is undecided, on a night the Ash Men took the Walkers' camp.** The
+   waking line says only "We did not drive the riders off at the Wash.", because the new branch returns before
+   the check for the camp. Say both sentences.
+2. **The loan at the Wash is made while the player is still in the car,** and the loan sets the crew to Cinder.
+   Show in a test that the car's weapons, its HUD and its voice are what they were before the step, or make the
+   loan at the moment he steps out.
+3. Tests the review asked for: the undecided knock-out with the car wrecked (the tow and the new mark are both
+   written), and a chase where no free cell with a path exists for the pursuer (say what the chase does then).
+4. The last assertion of the weapon test compares a map that nothing writes to. Make it check something real, or
+   remove it and say so in the change note.
+
 ## What to build
 
 1. **The men of a `defend` mission are men of the shared fight** (`createFootFight` in

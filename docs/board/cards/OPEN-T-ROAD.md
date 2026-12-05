@@ -2,6 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Sound rows (23:32, 4 December 2026).** Every cue name a storyline or a mission declares needs a row in
+`OPEN_SOUND_ALIASES` (`src/sound-bank.js`) in the same hand-over, and `p4-audio` and `sound-bank` are among this
+line's checks. Three merges of 4 December left 32 names without a row and `test-p4-audio` failed on integration
+until Claude gave each a stand-in sound. The stand-ins for the haul, the roadblock and the wagon are yours to better.
+
 **4 December 2026, 22:32 (Claude): `OPEN-WRITE-4` merged after round 2 (pull request 198 at `fe3aad67f`), so this
 card can start, in the session that wrote the three storylines.** Every spoken line agrees between page and data,
 and the round 2 items were done. Before part 1, mend what the second reading left. The words change here by

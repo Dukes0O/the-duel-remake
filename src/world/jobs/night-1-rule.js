@@ -2,7 +2,7 @@
 import {EMBER_RULE, EMBER_SCOOP, emberLoss, stepBridgeAsh, BRIDGE_ASH} from './ember-rule.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
-import {createFootFight, FOOT_FIGHT_RULE as FIGHT, footFightGap, stepFootFight} from './foot-fight-rule.js';
+import {createFootFight, FOOT_FIGHT_RULE as FIGHT, footFightGap, stepFootFight, warmFootFighter} from './foot-fight-rule.js';
 import {canUseFrom} from './steps/reach.js';
 import {distanceToRoad, ROAD_NET} from '../scablands-road.js';
 import {scablandsDriveAt} from '../scablands-regions.js';
@@ -299,10 +299,7 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
     outcome.state.lamps[lamp.id] = false;
     outcome.events.push({type: 'lampSmothered', id: lamp.id});
   }
-  let health = fight.health;
-  if (here && !down && Number.isFinite(health) && Number.isFinite(fighter.maxHealth) &&
-      warmth.some(place => canUseFrom(here, place, FIGHT.warmth.reach, view.walkingGrid)))
-    health = Math.min(fighter.maxHealth, health + FIGHT.warmth.healthPerSecond * dt);
+  const health = warmFootFighter(fighter, fight.health, warmth, view.walkingGrid, dt);
   const healthChanged = health !== fighter?.health;
   // With nobody left to fight, the lamp is held: the player does not wait out the clock beside two fallen men.
   const held = knockout
