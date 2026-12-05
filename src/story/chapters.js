@@ -78,7 +78,30 @@ export const SECOND_NIGHT = {
   },
 };
 
-export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT];
+const DAY_3 = {
+  id: 'story-day-3', night: 3, switch: 'story-day-3', label: 'Day 3', title: 'Bess goes for gas',
+  nextUp: 'Meet Moss and Cinder in the forge yard. Bess is ready to go for gas.',
+  opening: 'forge',
+  firstScene: {name: 'The forge yard', position: {x: 5980, z: 12}, mapMarker: true, enter: true},
+  hearthLine: "Go and see Moss in the forge yard. We'll bank the hearth when you get back.",
+  buildJob: (seed, context) => context.day3FromProfile(seed, context.profile),
+  restartJob: (definition, context) => context.day3FromProfile(definition.seed, context.profile),
+  settle: (profile, chapter, {settleDay3}) => settleDay3(profile, chapter),
+  keepReplay: (profile, chapter, expected, {keepDay3Replay}) => keepDay3Replay(profile, chapter, expected),
+  page: (ledger, options, {day3Page}) => day3Page(ledger),
+  remembered: (ledger, night, {day3Remembered}) => day3Remembered(ledger),
+  resultCards: {unfinished: 'You left Day 3 unfinished.', showDawnPage: true},
+  missionNote: {
+    id: 'day-3', title: 'Day 3, Bess goes for gas', duration: 'About 10 minutes.',
+    what: 'Escort Big Bess from the well and bring gas back to Tin Town.',
+    text: "Meet Moss and Cinder at the forge yard. Bess can bring back enough gas to bake five embers if her tank stays full. Choose a road and keep the Ash Men off her.",
+    asker: 'Moss', voice: "Bess is ready. You'll have to keep the riders off us.",
+    where: 'The forge yard in Tin Town.', worth: 'Gas bakes embers to keep the town warm.',
+    lead: 'The people you meet on the road will remember what you do.',
+  },
+};
+
+export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT, DAY_3];
 export const chapterById = id => CHAPTERS.find(row => row.id === id);
 export const chapterForJob = job => chapterById(job?.definition?.id ?? job?.job?.definition?.id ?? job?.job?.id);
 export const chapterState = (job, row = chapterForJob(job)) => row && job[row.stateKey ?? 'chapter'];

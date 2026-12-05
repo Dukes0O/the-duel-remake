@@ -26,7 +26,7 @@ export const routinesPart = {
     const feet = view.onFoot ? view.fighter?.position : null;
     const atHearth = near(feet, NIGHT_2_SITES.hearthFront.position);
     const evening = partOfDay === 'dusk' || partOfDay === 'dark';
-    const current = atHearth && evening ? chapterForNight(world.ledger, view.featureFlags, true) : null;
+    const current = chapterForNight(world.ledger, view.featureFlags, true);
     const chapter = current && !current.finished ? current.chapter : null;
     const interact = feet && state.held && !previous.held;
     const record = routineFor(world), person = learnerOf(GAS_ROUTINE, record.learner);
@@ -81,6 +81,11 @@ export const routinesPart = {
     }
     if (!feet || isHeld(holds, 'routines') || view.missionActive) return {state};
 
+    const opening = chapter?.firstScene;
+    if (opening?.enter && near(feet, opening.position)) {
+      if (interact) return {state, leave: {to: 'story-chapter', id: chapter.id}};
+      requests.push({type: 'marker', place: {id: chapter.id, name: opening.name, position: opening.position, radius: 2}});
+    }
     const arrival = morningDelivery(world);
     if (atHearth && partOfDay === 'dawn' && person && arrival && !state.morning) {
       state.morning = true;

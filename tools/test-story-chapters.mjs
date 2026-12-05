@@ -16,7 +16,7 @@ const available = new Set(['hidden-road', 'story-choices', 'chapter-check']);
 const flags = {enabled: id => available.has(id)};
 const off = {enabled: id => id === 'story-choices'};
 const firstScene = {name: 'The forge', position: {x: 102, z: 206}, mapMarker: true};
-const night = 3;
+const night = 6;
 const fixture = {
   id: 'story-chapter-check', night, switch: 'chapter-check', title: 'Chapter check',
   firstScene, nextUp: 'Meet the crew at the forge.', hearthLine: "Go and see the crew at the forge. We'll bank the hearth when you get back.",
@@ -27,7 +27,7 @@ const fixture = {
 };
 
 test('the existing nights are dispatched by their chapter rows', () => {
-  assert.deepEqual(CHAPTERS.map(row => [row.id, row.night]), [['story-night-1', 1], ['story-night-2', 2]]);
+  assert.deepEqual(CHAPTERS.map(row => [row.id, row.night]), [['story-night-1', 1], ['story-night-2', 2], ['story-day-3', 3]]);
   for (const path of ['story/story-controller.js', 'app.js', 'screen-router.js', 'screen-yard-home.js',
     'story/mission-board.js', 'screen-arena.js', 'arena/modes/world-job.js']) {
     const source = readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');

@@ -98,7 +98,17 @@ function chapterNote(row) {
     done: facts => chapterFinished(row, facts.ledger),
   };
 }
-export const missionNotes = () => [...CHAPTERS.filter(row => row.missionNote).map(chapterNote), ...otherNotes];
+let catalogChapters = [];
+let catalog;
+export function missionNotes() {
+  // Conditions read the current switches when evaluated. All switch sets can
+  // therefore share the same immutable catalog.
+  if (CHAPTERS.length !== catalogChapters.length || CHAPTERS.some((row, index) => row !== catalogChapters[index])) {
+    catalogChapters = CHAPTERS.slice();
+    catalog = Object.freeze([...CHAPTERS.filter(row => row.missionNote).map(row => Object.freeze(chapterNote(row))), ...otherNotes]);
+  }
+  return catalog;
+}
 export const missionNote = id => missionNotes().find(row => row.id === id);
 export const newMissionBoard = () => ({version: 1, serial: 0, entries: {}, notices: []});
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);

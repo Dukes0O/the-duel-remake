@@ -13,6 +13,7 @@ import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnd
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world/jobs/everburn.js';
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
 import {night1Job, night1Page} from '../world/jobs/night-1.js';
+import {day3Job, day3Page, day3Remembered, keepDay3Replay, settleDay3} from '../world/jobs/day-3.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {keepNight1Replay, settleNight1} from './night-1-save.js';
@@ -31,7 +32,13 @@ import {loadPlayers, savePlayers, activePlayer, replacePlayerProfile, isCarUnloc
 import {isCourseUnlocked} from '../course-access.js';
 
 const chapterHandlers = {night1Job, night1Page, keepNight1Replay, settleNight1, retryWorldNight1,
-  night2Job, night2Page, night2Remembered, keepNight2Replay, settleNight2};
+  night2Job, night2Page, night2Remembered, keepNight2Replay, settleNight2,
+  day3FromProfile, day3Page, day3Remembered, keepDay3Replay, settleDay3};
+
+function day3FromProfile(seed, profile) {
+  return day3Job(seed, {world: worldForProfile(profile, seed),
+    snapshot: {ledger: savedLedger(profile), open: savedOpenRecord(profile)}});
+}
 
 export function createStoryController(app, providers) {
   return new StoryController(app, providers);
@@ -235,7 +242,10 @@ class StoryController {
 
   startChapter(id) {
     const app = this.app, row = chapterById(id);
-    if (!row || !app.isYardHomeActive() || app._switches().enabled('story-choices') !== true) return false;
+    const arena = app.duel.state.arena, exit = arena?.result?.openExit;
+    const arrived = row?.firstScene?.enter && exit?.to === 'story-chapter' && exit.id === row.id &&
+      arena.result.settlementSaved === true;
+    if (!row || !(app.isYardHomeActive() || arrived) || app._switches().enabled('story-choices') !== true) return false;
     app._refreshPlayer();
     const flags = app._switches(), ledger = savedLedger(app.profile);
     if (!chapterOffered(row, ledger, flags)) return false;
@@ -429,8 +439,9 @@ class StoryController {
 
   restartChapter(definition, restartOwner = null) {
     const app = this.app, row = chapterById(definition.id);
-    // A restart after a failed mission is built from the saved career it was admitted with (HARM-MISSION-FAILED round 2).
-    const context = {...chapterHandlers, ledger: savedLedger(restartOwner?.profile ?? app.profile)};
+    // A restart after a failed mission uses the saved career it was admitted with.
+    const profile = restartOwner?.profile ?? app.profile;
+    const context = {...chapterHandlers, profile, ledger: savedLedger(profile)};
     const job = row.restartJob ? row.restartJob(definition, context) : definition;
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner});
   }

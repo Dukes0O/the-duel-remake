@@ -1,4 +1,4 @@
-import {chapterForJob, chapterLabel} from './story/chapters.js';
+import {chapterById, chapterForJob, chapterLabel} from './story/chapters.js';
 import {keyboardControlName} from './control-text.js';
 import {captionWithControls} from './story/story-lines.js';
 import {helpBindingName, renderControlText} from './controls-help.js';
@@ -250,6 +250,13 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     const townSaveMessage = [worldJob?.townSaveMessage, worldJob?.townRetryMessage].filter(Boolean).join(' ');
     const won = result.winnerId === 'player';
     const openExit = result.openExit?.to;
+    if (openExit === 'story-chapter') {
+      const opening = chapterById(result.openExit.id);
+      return {eyebrow: 'FIVE COLD NIGHTS', title: escapeHTML((opening?.firstScene.name ?? 'Next chapter').toUpperCase()),
+        description: escapeHTML(result.openSaveIssue || opening?.nextUp || ''),
+        metrics: '', extra: '', actions: action(result.openSaveIssue ? 'TRY SAVING AGAIN' : 'BEGIN THE CHAPTER', 'world-job-retry', true) +
+          action('BACK TO THE YARD', 'arena-yard')};
+    }
     if (openExit === 'hearth-bank' || openExit === 'gas-run') {
       const banked = openExit === 'hearth-bank';
       const issue = result.openSaveIssue;
