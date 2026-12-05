@@ -16,7 +16,8 @@ import {RIDER_RULE} from '../src/world/jobs/rider-rule.js';
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const seedCount = Number(process.env.NIGHT_1_EASY_SEEDS ?? 10);
 const difficulty = process.env.NIGHT_1_EASY_DIFFICULTY ?? 'easy';
-function run(route, seed, steadyKmh = null, driver = 'plain') {
+const hardRiders = process.argv.includes('--hard-riders');
+function run(route, seed, steadyKmh = null, driver = 'plain', level = difficulty) {
   const responsive = driver !== 'plain';
   const bridgeChoice = ['break-out', 'tip-half'].includes(route);
   const child = childFor(seed), duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, arsenal: true, 'arsenal-wave3': true}});
@@ -32,7 +33,7 @@ function run(route, seed, steadyKmh = null, driver = 'plain') {
     definition.steps = [{...greeting, then: 'surround', carStart: {x: bank.x - Math.sin(heading) * 8,
       z: bank.z - Math.cos(heading) * 8, heading}}, ...definition.steps.filter(step => step !== greeting)];
   }
-  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: difficulty, job: definition}));
+  assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', opponents: [], seed, cpuDifficulty: level, job: definition}));
   let carried = null, elapsed = 0, lastDrive, watch, reverse = 0, grace = 0, side = 1;
   let nextFlame = 0, brokeOut = false;
   let fightGoal, nextDecision = 0, fightSeconds = 0;
@@ -50,6 +51,9 @@ function run(route, seed, steadyKmh = null, driver = 'plain') {
     riderResponses: 0, riderBrakeFrames: 0, riderSteerFrames: 0,
     riderStations: [], riderCrossbowShots: 0, riderRamHits: 0,
     riderImpacts: Object.fromEntries(['ram', 'bolt', 'sack', 'touch'].map(kind => [kind, {hits: 0, heat: 0, cost: false}]))};
+  const station = hardRiders ? {chaseFrames: 0, slowFrames: 0, riderFrames: 0, stationFrames: 0,
+    aheadFrames: 0, overspeedFrames: 0} : null;
+  if (station) measurements.station = station;
   duel.onChange((state, event) => {
     if (event.night1RiderWarning) measurements.riderWarnings[event.night1RiderWarning.kind]++;
     if (event.weaponFired === 'crossbow' && event.actor?.roadRider?.eastPursuit) measurements.riderCrossbowShots++;
@@ -100,6 +104,21 @@ function run(route, seed, steadyKmh = null, driver = 'plain') {
         const m = measurements.chase;
         m.seconds += DT; m.speedSum += speed * DT; m.min = Math.min(m.min, speed); m.max = Math.max(m.max, speed);
         m.cleanLongest = Math.max(m.cleanLongest, w.riderFight?.cleanRun ?? 0);
+        if (station) {
+          const slow = w.riderFight.slowSeconds >= NIGHT_1_ROAD_RISK.pursuit.slowSeconds;
+          const player = worldPose(duel, state);
+          station.chaseFrames++;
+          if (slow) station.slowFrames++;
+          for (const rider of state.opponents) {
+            if (!rider.roadRider?.eastPursuit || rider.roadRider.phase !== 'fighting' || rider.roadRider.approach) continue;
+            const pose = worldPose(duel, rider);
+            station.riderFrames++;
+            if (eastRiderAtStation(duel, rider)) station.stationFrames++;
+            if ((pose.x - player.x) * Math.sin(player.heading) + (pose.z - player.z) * Math.cos(player.heading) > 1)
+              station.aheadFrames++;
+            if (rider.speedMph - state.speedMph > 5) station.overspeedFrames++;
+          }
+        }
         for (const rider of state.opponents) {
           if (!rider.roadRider?.eastPursuit || rider.roadRider.phase !== 'fighting' ||
               measurements.riderStations.includes(rider.arenaId)) continue;
@@ -295,6 +314,37 @@ function run(route, seed, steadyKmh = null, driver = 'plain') {
   }
   const w = duel.state.arena.worldJob; return {ok:false, step:w.job.steps[w.job.stepIndex]?.id, at:duel.course.groundAt(duel.state.s,duel.state.lateral), lumps:w.night1.pot.lumps, dangerMet, dangerCost, safety, elapsed};
 }
+function measureEastRiders(level, driver) {
+  const total = 10;
+  const drives = Array.from({length: total}, (_, i) => run('east', i + 1, null, driver, level));
+  assert(drives.every(drive => drive.measurements), level + ' ' + driver + ' drives must reach a terminal road outcome');
+  const sum = pick => drives.reduce((count, drive) => count + pick(drive), 0);
+  const warnings = Object.fromEntries(['ram', 'crossbow', 'ash-sack'].map(kind =>
+    [kind, sum(drive => drive.measurements.riderWarnings[kind])]));
+  const station = Object.fromEntries(Object.keys(drives[0].measurements.station).map(key =>
+    [key, sum(drive => drive.measurements.station[key])]));
+  const row = {level, driver, ...warnings, horns: Object.values(warnings).reduce((a, b) => a + b, 0),
+    lumps: sum(drive => drive.lumps), arrivals: drives.filter(drive => drive.ok).length,
+    elapsed: sum(drive => drive.elapsed) / total, station,
+    unsafe: drives.filter(drive => drive.safety.length).length,
+    seeds: drives.map(drive => ({horns: drive.measurements.riderWarnings, lumps: drive.lumps, arrived: drive.ok}))};
+  console.log(JSON.stringify(row));
+  return row;
+}
+
+if (hardRiders) {
+  const medium = measureEastRiders('medium', 'plain');
+  const hard = measureEastRiders('hard', 'plain');
+  const brake = measureEastRiders('hard', 'brake');
+  const failures = [];
+  if (hard.horns < medium.horns) failures.push('Hard plain must hear at least as many horns as Medium plain');
+  if (hard.lumps >= medium.lumps) failures.push('Hard plain must keep fewer lumps than Medium plain');
+  if (hard.arrivals < 3 || hard.arrivals > 8) failures.push('Hard plain must reach the gate in 3–8 of 10 drives');
+  if (brake.lumps <= hard.lumps) failures.push('Braking at horns on Hard must keep more lumps than plain driving');
+  if (hard.unsafe || brake.unsafe) failures.push('Hard East drives must preserve the existing lump-loss safety bound');
+  assert.deepEqual(failures, [], 'Night 1 Hard rider acceptance');
+  console.log('PASS Night 1 Hard rider proof.');
+} else {
 const acceptance = [];
 const routes = process.env.NIGHT_1_EASY_ROUTE?.split(',') ?? ['east', 'wash', 'boneyard', 'break-out', 'tip-half', 'lamp'];
 for (const route of routes.filter(route => route !== 'lamp')) {
@@ -433,3 +483,4 @@ if (routes.includes('lamp')) {
 
 assert.deepEqual(acceptance, [], 'Night 1 road risk acceptance');
 console.log('PASS Night 1 Easy proof.');
+}
