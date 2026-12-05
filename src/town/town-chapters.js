@@ -1,6 +1,6 @@
 import {ACT1_CHAPTERS} from './content/chapters-act1.js';
 import {OUTPOST_CHAPTERS} from './content/neighbours.js';
-import {renderControlText} from '../controls-help.js';
+import {formatControlText} from '../control-text.js';
 import {townCaptionText} from './content/lines.js';
 
 function valueAt(root, path) {
@@ -37,9 +37,9 @@ export function getTownNext(town, chapters = [...ACT1_CHAPTERS, ...OUTPOST_CHAPT
   return Object.freeze({chapter:null, sentence, mapTarget:null});
 }
 
-export function getTownChapterLines(town, chapter, controlOptions = {}) {
+export function getTownChapterLines(town, chapter, render = formatControlText) {
   if (!chapter || !Array.isArray(chapter.lineIds)) return [];
-  return chapter.lineIds.map(id => Object.freeze({id, text:renderControlText(townCaptionText(id, town, true), controlOptions)}));
+  return chapter.lineIds.map(id => Object.freeze({id, text:render(townCaptionText(id, town, true))}));
 }
 
 export {ACT1_CHAPTERS};

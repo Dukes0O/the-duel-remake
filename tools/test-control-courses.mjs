@@ -85,7 +85,7 @@ function makeApp(wheel, {missing, paired = false, standard = false} = {}) {
   };
   app._controllerFrame = connectedControllers(pads);
   return {
-    app, menu, device: device(),
+    app, menu, device: device(), setKey,
     set(name, pressed) {
       if (name === 'throttle' || name === 'brake') pads.axis('wheel', name === 'throttle' ? 1 : 2, pressed ? -1 : 1);
       else pads.button('wheel', wheelButtons[name], pressed);

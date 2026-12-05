@@ -7,6 +7,7 @@ import {createDriveLesson, stepDriveLesson, DRIVE_LESSON_STEPS, driveLessonResul
 import {DRIVE_LESSON_VIEW, driveLessonBriefingMarkup} from '../src/lessons/drive-lesson-ui.js';
 import {HELI_RADIO_VOICE, createRadioChain} from '../src/lessons/radio-voice.js';
 import {SOUND_BANK, BUS_NAMES} from '../src/sound-bank.js';
+import {helpBindingName} from '../src/controls-help.js';
 import {EngineAudio} from '../src/audio.js';
 
 let checks = 0;
@@ -145,6 +146,10 @@ console.log(`test-drive-lesson-lines: ${checks} checks passed (${creditsUsed} vo
 const lessonWithPad = createDriveLesson('corner', {corner:{startS:0, finishS:100, dir:1},
   instructor:{timeSec:10, corners:[target], cones:[], poses:[{s:0,t:0},{s:100,t:10}]}});
 const lessonPad = {id:'Proof gamepad', mapping:'standard'};
+const lessonControls = {device:lessonPad, controllers:[{pad:lessonPad}]};
 ok(driveLessonBriefingMarkup({lesson:lessonWithPad, playerId:'proof', runPlayerId:'proof', controlsMenu:true,
-  controlOptions:{device:lessonPad, controllers:[{pad:lessonPad}]}}).includes('Choose a run and press A. Press B to leave the lesson.'),
+  menuControls:{
+    confirm:helpBindingName('menu', ['menu-confirm'], lessonControls),
+    back:helpBindingName('menu', ['menu-back'], lessonControls),
+  }}).includes('Choose a run and press A. Press B to leave the lesson.'),
   'the drawn run picker names the active menu actions');

@@ -1,5 +1,4 @@
 import {keyboardControlName} from '../control-text.js';
-import {helpBindingName, promptControlOptions} from '../controls-help.js';
 import {DRIVE_RADIO_LINES, driveRadioId} from './drive-radio-lines.js';
 import {speedKph, formatSpeed} from '../speed-format.js';
 import {lessonBoardMarkup} from './lesson-board.js';
@@ -208,7 +207,7 @@ export function driveLessonBriefingMarkup(props = {}) {
   const lesson = currentLesson(props);
   if (!lesson) return '';
   const info = DRIVE_LESSON_VIEW[lesson.id];
-  return `<section class="drive-lesson-briefing" aria-label="Lesson briefing"><header><small>BRIAN'S DRIVING SCHOOL / LESSON ${info.n}</small><h2>${escape(info.title)}</h2><p>${lessonIdeas[lesson.id]}</p></header>${runPicker(lesson, props.controlsMenu, props.controlOptions)}<div class="drive-lesson-brief-grid"><div>${driveLessonMapMarkup(lesson.instructor)}<p class="drive-lesson-map-key"><span>Green: accelerate</span> / White: coast / <b>Red: brake</b> / Yellow: lift</p><ol class="drive-lesson-map-corners">${lesson.instructor.corners.map(c => `<li>${escape(c.name)} / ${formatSpeed(c.targetMph)}</li>`).join('')}</ol></div><div>${wordPicture('brake', 'Brake zone', 'The box where you brake, while the car is straight.')}${wordPicture('apex', 'Apex', 'The inside of the corner. Aim for the cone.')}${wordPicture('line', 'Racing line', 'The widest, gentlest curve through the corners.')}${lesson.id === 'gears' ? wordPicture('revs', 'Revs', 'How fast the engine spins. The lights show when to change up.') : lesson.id === 'snow' ? wordPicture('grip', 'Grip', 'How well the tyres hold the road. Ice leaves much less grip.') : wordPicture('lift', 'Lift and coast', 'Ease off the accelerator. Coast means use neither pedal.')}</div></div><p class="drive-lesson-clean-rule">Clean means no wall hit, no more than 1 s off the road, and less than 0.3 s of tyre screech. Each corner checks braking, speed within ${formatSpeed(5)} and quiet tyres.</p><p class="drive-lesson-intro">Brian: ${escape(DRIVE_RADIO_LINES[info.intro].text)}</p><button type="button" data-drive-action="leave">Leave lesson</button></section>`;
+  return `<section class="drive-lesson-briefing" aria-label="Lesson briefing"><header><small>BRIAN'S DRIVING SCHOOL / LESSON ${info.n}</small><h2>${escape(info.title)}</h2><p>${lessonIdeas[lesson.id]}</p></header>${runPicker(lesson, props.controlsMenu, props.menuControls)}<div class="drive-lesson-brief-grid"><div>${driveLessonMapMarkup(lesson.instructor)}<p class="drive-lesson-map-key"><span>Green: accelerate</span> / White: coast / <b>Red: brake</b> / Yellow: lift</p><ol class="drive-lesson-map-corners">${lesson.instructor.corners.map(c => `<li>${escape(c.name)} / ${formatSpeed(c.targetMph)}</li>`).join('')}</ol></div><div>${wordPicture('brake', 'Brake zone', 'The box where you brake, while the car is straight.')}${wordPicture('apex', 'Apex', 'The inside of the corner. Aim for the cone.')}${wordPicture('line', 'Racing line', 'The widest, gentlest curve through the corners.')}${lesson.id === 'gears' ? wordPicture('revs', 'Revs', 'How fast the engine spins. The lights show when to change up.') : lesson.id === 'snow' ? wordPicture('grip', 'Grip', 'How well the tyres hold the road. Ice leaves much less grip.') : wordPicture('lift', 'Lift and coast', 'Ease off the accelerator. Coast means use neither pedal.')}</div></div><p class="drive-lesson-clean-rule">Clean means no wall hit, no more than 1 s off the road, and less than 0.3 s of tyre screech. Each corner checks braking, speed within ${formatSpeed(5)} and quiet tyres.</p><p class="drive-lesson-intro">Brian: ${escape(DRIVE_RADIO_LINES[info.intro].text)}</p><button type="button" data-drive-action="leave">Leave lesson</button></section>`;
 }
 // The four runs, on the opening screen and again after every run (Kyle, 28 October). Any run can be started at any time.
 // A mark shows what this visit has done: a finished practice run, or a passed scored run with its best margin.
@@ -216,12 +215,10 @@ const runMark = (run, step) => !run?.done ? ''
   : step.rule === 'none' ? 'Done'
     : 'Passed' + (run.margin > 0 ? `, best ${seconds(run.margin)} faster` : '') + (step.id === 'beat' && driveLessonGold(run.margin) ? ', Gold' : '');
 const lessonKey = action => keyboardControlName('lesson', action);
-function runPicker(lesson, controlsMenu, options = {}) {
+function runPicker(lesson, controlsMenu, {confirm, back} = {}) {
   const suggested = suggestedDriveLessonRun(lesson);
   const directKeys = DRIVE_LESSON_STEPS.map(step => lessonKey('lesson-run:' + step.id));
-  const confirm = helpBindingName('menu', ['menu-confirm'], options);
-  const back = helpBindingName('menu', ['menu-back'], options);
-  const menuHint = options.device && confirm && back
+  const menuHint = confirm && back
     ? `Choose a run and press ${confirm}. Press ${back} to leave the lesson.` : 'Choose a run and confirm.';
   const hint = controlsMenu ? menuHint :
     `Press ${directKeys[0]} to ${directKeys.at(-1)} to start a run, or ${lessonKey('menu-confirm')} for the highlighted one. ${lessonKey('menu-back').slice(0, 3)} leaves the lesson.`;
@@ -265,7 +262,7 @@ export function driveLessonResultMarkup(props = {}) {
   return `<section class="drive-lesson-result" aria-label="Attempt result" aria-live="polite">
     <h2>${scoredRunPassed(lesson) && result.lessonPassed === true ? 'Lesson passed' : result.passed ? 'Run passed' : lesson.failed ? 'Try again' : 'Practice complete'}</h2>
     <p>${result.finished ? 'You ' + seconds(result.elapsedSeconds) : 'Did not finish'}. Instructor ${seconds(lesson.instructor.timeSec)}</p>
-    ${runPicker(lesson, props.controlsMenu, props.controlOptions)}
+    ${runPicker(lesson, props.controlsMenu, props.menuControls)}
     <div class="drive-lesson-results-scroll"><table><thead><tr><th>Corner</th><th>Braking</th><th>Speed / target</th><th>Tyres</th></tr></thead><tbody>${rows(result.corners).map(c => `<tr><th>${escape(c.name)}</th><td>${c.checks?.brake == null ? 'n/a' : c.checks.brake ? '✓' : '✗'} ${c.kind === 'flat' ? 'No brake needed' : c.kind === 'lift' ? 'Lift only' : c.brakeDeltaM == null ? 'No brake press' : Math.abs(c.brakeDeltaM).toFixed(0) + ' m ' + (c.brakeDeltaM > 0 ? 'late' : 'early')}</td><td>${c.checks?.speed ? '✓' : '✗'} ${c.minMph == null ? 'Not reached' : speedKph(c.minMph) + ' / ' + formatSpeed(c.targetMph)}</td><td>${c.checks?.quiet ? '✓ Quiet' : '✗ Slid'} / ${(c.screechSeconds ?? 0).toFixed(1)} s</td></tr>`).join('')}</tbody></table></div><p class="drive-lesson-advice">${escape(driveLessonDisplayAdvice(result.corners))}</p>
     ${driveLessonGold(lesson.bestMargin) ? '<p>Gold</p>' : ''}
     ${props.lessonSaveFailed ? '<button type="button" data-drive-action="retry-save">Retry save</button>' : ''}
@@ -335,7 +332,7 @@ function patchChildren(from, to) {
   for (let index = old.length - 1; index >= next.length; index--) old[index].remove();
 }
 // This owns only its DOM surface. Race and save actions remain App verbs.
-export function mountDriveLessonUi(app,host){
+export function mountDriveLessonUi(app,host,readMenuControls=()=>undefined){
   const boardProps=()=>app.driveLessonBoardProps?.()??app.driveLessonProps(); // an app without lessons 2 to 4 shows lesson 1 alone
   const root=host.ownerDocument.createElement('div');
   root.className='drive-lesson-host';root.tabIndex=-1;root.hidden=true;host.append(root);
@@ -391,7 +388,7 @@ export function mountDriveLessonUi(app,host){
     const speed=host.ownerDocument.getElementById?.('speed-value');
     if(root.hidden){speed?.classList.remove('drive-lesson-speed-green','drive-lesson-speed-red');return;}
     const briefing=run&&(props.lesson.phase==='ready'||props.briefing);
-    const viewProps={...props,controlsMenu:!!app.menuNavigation,controlOptions:promptControlOptions(app),distanceS:app.duel.state.s,speedMph:app.duel.state.speedMph,watchClip:app.duel.drivingLesson?.watchClip,radioText:app.driveLessonRadioText};
+    const viewProps={...props,controlsMenu:!!app.menuNavigation,menuControls:readMenuControls(),distanceS:app.duel.state.s,speedMph:app.duel.state.speedMph,watchClip:app.duel.drivingLesson?.watchClip,radioText:app.driveLessonRadioText};
     const markup=briefing?driveLessonBriefingMarkup(viewProps):run?driveLessonPanelMarkup(viewProps)+driveLessonResultMarkup(viewProps):driveLessonBoardMarkup(props);
     root.classList.toggle('drive-lesson-host-briefing',!!briefing);
     const target=run&&!briefing?driveLessonTarget(props.lesson,app.duel.state.s,app.duel.state.speedMph):null;

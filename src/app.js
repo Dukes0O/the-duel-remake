@@ -154,6 +154,11 @@ const MENU_DIRECTIONS = new Set(['menu-up', 'menu-down', 'menu-left', 'menu-righ
 const MENU_REPEAT_DELAY_MS = 400;
 const MENU_REPEAT_INTERVAL_MS = 120;
 
+const driveLessonMenuControls = cacheControlWords(options => options.device ? {
+  confirm: helpBindingName('menu', ['menu-confirm'], options),
+  back: helpBindingName('menu', ['menu-back'], options),
+} : undefined);
+
 export class App {
   constructor({deepProviders=[], heliClimbKey}={}) {
     const url = (typeof window !== 'undefined') ? new URLSearchParams(window.location.search) : new URLSearchParams('');
@@ -583,7 +588,8 @@ export class App {
     if(this.duel.drivingLesson&&this.driveLessonBriefing)return;
     if(typeof document!=='undefined'){
       const host=document.querySelector('#stage');
-      if(host&&!this._driveLessonUi)this._driveLessonUi=mountDriveLessonUi(this,host);
+      if (host && !this._driveLessonUi) this._driveLessonUi = mountDriveLessonUi(this, host,
+        () => driveLessonMenuControls(promptControlOptions(this)));
       this._driveLessonUi?.update();
     }
     this._syncHiddenRoadDiscovery();
