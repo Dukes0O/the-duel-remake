@@ -218,7 +218,8 @@ bpy.context.view_layer.update()
 world = hands.matrix_world
 joint = {b.name: np.array(world @ b.head_local) for b in hands.data.bones}
 # The released sleeve bends at these elbows, then leaves the bottom corners of the camera.
-sleeve_from = {side: np.array(gear['bv']((sign * .35, -.43, z))) for side, sign, z in [('R', 1, -.27), ('L', -1, -.39)]}
+elbow_height = {'cinder': -.49, 'dune': -.394}.get(args.person, -.43)
+sleeve_from = {side: np.array(gear['bv']((sign * .35, elbow_height, z))) for side, sign, z in [('R', 1, -.27), ('L', -1, -.39)]}
 
 
 def hand_frame(wrist, knuckles):
@@ -278,7 +279,9 @@ for suffix, letter in sorted(letters.items()):
     # The forearm leaves the wrist along today's sleeve, and the upper arm carries straight on.
     along = turn_between(turn @ (wrist_was - elbow_was), wrist - sleeve_from[letter]) @ turn
     fore_scale = np.linalg.norm(wrist - sleeve_from[letter]) / np.linalg.norm(wrist_was - elbow_was)
-    moves[f'lowerarm_{suffix}'] = similarity(along @ stretch(wrist_was - elbow_was, fore_scale, 1.085 * size), wrist_was, wrist)
+    # Dune's 27-pixel forearm sits beside a 31-pixel palm in the photograph.
+    forearm_width = {'cinder': 1.15, 'dune': .945}.get(args.person, 1.085)
+    moves[f'lowerarm_{suffix}'] = similarity(along @ stretch(wrist_was - elbow_was, fore_scale, forearm_width * size), wrist_was, wrist)
     # A hand held out in front is further from the eye than an arm is long. The upper arm, which
     # is all sleeve, is drawn out until its cut end is past the end of today's sleeve, out of view.
     shoulder_was = head[f'upperarm_{suffix}']
@@ -556,6 +559,19 @@ if colour_registration:
             seam = np.exp(-((edge-12)/2.3)**2)
             rivet = np.exp(-((edge-22)/3.2)**2 - (((wy+20)%79-39)/3.2)**2)
             wrap = 1 + .45*grain - .23*seam + .42*rivet
+        if 'wristStrip' in colour_registration:
+            # Follow the photographed plate between the two leather edges.
+            # Its hammered highlights and band edges survive the game camera.
+            top, bottom = np.array(colour_registration['wristStrip'])
+            fraction = wy / (h-1)
+            left = top[0] + fraction*(bottom[0]-top[0])
+            right = top[1] + fraction*(bottom[1]-top[1])
+            across = wx/(w-1) if side == 'R' else 1-wx/(w-1)
+            source_x = np.rint(colour_registration['crop'] + left + across*(right-left)).astype(int)
+            source_y = np.rint(top[2] + fraction*(bottom[2]-top[2])).astype(int)
+            wear = sheet[source_y,source_x] @ np.array([.2126,.7152,.0722])
+            wear = np.clip(wear / max(.001,float(np.mean(wear))),.50,1.60)
+            wrap = .43*wrap + .57*wear
         picture[y:y+h, x:x+w] = body_tone('wrap', tone) * wrap[:,:,None]
 
 # The in-game sun lifts the photographed reds and greens above the source.
@@ -615,16 +631,68 @@ mesh.name = mesh.data.name = f'{args.person} sleeves gloves fingers'
 mesh['crewPhoto'] = args.person
 # Preserve the finger joints and glove silhouette; simplify the broad sleeve and forearm first.
 fixed = mesh.vertex_groups.new(name='detail weighting')
+# The elbow binding and the short wrist bracer have distinct edges. A
+# collapse across an atlas boundary makes a triangular point of cloth.
+seam = set()
+if args.person in ('cinder', 'dune'):
+    uv_layer = mesh.data.uv_layers.active.data
+    surfaces = {}
+    for polygon in mesh.data.polygons:
+        xy = np.mean([uv_layer[i].uv[:] for i in polygon.loop_indices], axis=0)
+        kind = 'cloth' if xy[1] >= .625 else 'skin' if xy[0] < .75 else 'wrap' if xy[1] < .375 else 'glove'
+        for index in polygon.vertices:
+            if index in surfaces and surfaces[index] != kind:
+                seam.add(index)
+            surfaces[index] = kind
 for vertex in mesh.data.vertices:
     finger = sum(g.weight for g in vertex.groups if mesh.vertex_groups[g.group].name.startswith('finger_'))
-    fixed.add([vertex.index], min(1.0, finger), 'REPLACE')
+    fixed.add([vertex.index], 1.0 if vertex.index in seam else min(1.0, finger), 'REPLACE')
 simplify = mesh.modifiers.new('Reduced arm mesh', 'DECIMATE')
-simplify.ratio = min(1., 3450 / sum(len(p.vertices) - 2 for p in mesh.data.polygons))
+triangle_target = 3090 if args.person == 'dune' else 3450
+simplify.ratio = min(1., triangle_target / sum(len(p.vertices) - 2 for p in mesh.data.polygons))
 simplify.vertex_group = fixed.name
 simplify.invert_vertex_group = True
 simplify.vertex_group_factor = 2.0
 bpy.ops.object.modifier_apply(modifier=simplify.name)
 mesh.vertex_groups.remove(mesh.vertex_groups['detail weighting'])
+if args.person == 'dune':
+    # Four bands distribute the bend through Dune's bare forearm and cuff.
+    # His decimated sleeve had only eight vertices in its elbow section and
+    # rolled the wrist towards the sleeve edge instead of along the arm.
+    edit = bmesh.new()
+    edit.from_mesh(mesh.data)
+    depth = Vector(gear['bv']((0, 0, 1)))
+    for side, sign in [('R', 1), ('L', -1)]:
+        wrist_at = Vector(joint['wrist_'+side])
+        length = (Vector(sleeve_from[side])-wrist_at).dot(depth)
+        for fraction in (.2, .4, .6, .8):
+            section = wrist_at + depth*(length*fraction)
+            faces = [f for f in edit.faces if sign*f.calc_center_median().x > 0]
+            geometry = set(faces)
+            geometry.update(edge for f in faces for edge in f.edges)
+            geometry.update(v for f in faces for v in f.verts)
+            bmesh.ops.bisect_plane(edit, geom=list(geometry), plane_co=section, plane_no=depth, dist=.000001)
+    bmesh.ops.triangulate(edit, faces=list(edit.faces))
+    # Keep the photographed cuff and all finger surfaces. The covered upper
+    # arms behind the elbow have room to give back the new rings' triangles.
+    edit.normal_update()
+    while len(edit.faces) > 3656:
+        candidates = []
+        for edge in edit.edges:
+            if len(edge.link_faces) != 2 or edge.calc_face_angle(0) > .8:
+                continue
+            a, b = edge.verts
+            side = 'R' if a.co.x > 0 else 'L'
+            wrist_at = Vector(joint['wrist_'+side])
+            if min((v.co-wrist_at).dot(depth) for v in (a,b)) > .22:
+                candidates.append(edge)
+        if not candidates:
+            raise ValueError("Dune's upper arms have too few interior edges to meet the released triangle budget")
+        bmesh.ops.collapse(edit, edges=[min(candidates,key=lambda e:e.calc_length())], uvs=True)
+        edit.normal_update()
+    edit.to_mesh(mesh.data)
+    edit.free()
+    mesh.data.update()
 mesh.parent = hands
 mesh.matrix_parent_inverse = world.inverted()
 mesh.modifiers.new('Armature', 'ARMATURE').object = hands

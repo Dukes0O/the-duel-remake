@@ -573,7 +573,7 @@ async function photographArmReference(bytes, reg) {
   g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif';
   g.fillText('Rebuilt crew body', 447, y-7); g.fillText('First-person arm in the same light', 886, y-7);
   // Crop the original camera pixels to the arm itself. The uncropped tool and
-  // the normal camera angle are already shown in the wrench row of the sheet.
+  // the normal camera angle are already shown in the matching full-frame row of the sheet.
   const [left, top, right, bottom] = q.armBounds;
   const aspect = 235/144, h = Math.min(q.heightPx, Math.max(bottom-top+12, (right-left+12)/aspect));
   const w = h*aspect, x = Math.max(0,Math.min(q.width-w,(left+right-w)/2));
@@ -737,7 +737,7 @@ export async function run(context) {
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         const angle=await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
-        if(bodyReference && body==='arms-'+handOwner && row.action==='wrench' && !row.belt && j===0)
+        if(bodyReference && body==='arms-'+handOwner && row.action===(bodyReference.reg.comparisonItem ?? 'wrench') && !row.belt && j===0)
           sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg);
         if(Number.isFinite(angle?.angle)) angles.push({body:body??'current',item:row.action,belt:row.belt,time:t,degrees:+angle.angle.toFixed(2),visibleTipPixels:angle.visibleTipPixels,glove:angle.glove,forearm:angle.forearm,sleeve:angle.sleeve,charge:angle.charge});
       }
@@ -754,7 +754,7 @@ export async function run(context) {
       await writeFile(temporary,jpg);
       await rename(temporary,current);
     }
-    report.sheets.push({id,storyFigure:person?.figure??null,...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length,...(angles.length?{angles}:{}),...(bodyReference?{sameLight,colourMisses}:{})});
+    report.sheets.push({id,storyFigure:person?.figure??null,...(trial?{trialBodies:trials}:{}),rows:rows.map(row=>row.label),bytes:jpg.length,...(angles.length?{angles}:{}),...(bodyReference?{sameLight,colourMisses,sameLightPose:bodyReference.reg.comparisonItem ?? 'wrench'}:{})});
     console.log(id+': '+rows.length+' strips, '+jpg.length+' bytes at '+output);
   }
   await writeFile(join(context.outputDir,'cast-photos.json'),JSON.stringify(report,null,2)+'\n');

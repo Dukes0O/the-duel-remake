@@ -42,6 +42,9 @@
         "wrap": [69, 57, 50],
         "glove": [85, 74, 64]
       },
+      "comparisonItem": "rpg",
+      "wristStrip": [[26, 43, 309], [19, 35, 338]],
+      "sameLightOffset": {"wrap": [65, 48, 25], "glove": [30, 20, 14]},
       "bodySha256": "4f913c934df66f5da5b6ce79d987cf9e0d6120471cabfdf89e2002dc360b34e4",
       "photoBreadth": {
         "forearm": [288, 26, 50],
@@ -65,6 +68,9 @@
         "wrap": [102, 90, 80],
         "glove": [94, 77, 61]
       },
+      "comparisonItem": "rpg",
+      "wristStrip": [[30, 44, 327], [27, 41, 339]],
+      "sameLightOffset": {"wrap": [64, 45, 21], "glove": [14, 8, 7]},
       "bodySha256": "1054fdc3b5ff790bd2c79c126a8ae71c1e810ffc098f36574e0aa773691e0421",
       "photoBreadth": {
         "forearm": [295, 24, 51],

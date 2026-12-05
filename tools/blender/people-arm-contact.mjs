@@ -468,7 +468,7 @@ if(breadth && Math.abs(breadth.ratio-breadth.sourceRatio)>.1) failures.push('For
 const stored = process.argv.includes('--stored');
 if (fit && stored) throw Error('Choose fitting or measuring stored rotations, not both');
 const grips = {};
-function jointOffsets(tool, mount, side, shapes, solids) {
+function jointOffsets(tool, mount, side, shapes, solids, bailPass = 0) {
   const result={};
   for(const digit of digits) {
     const key=side+digit, patch=contactPatch(tool,key);
@@ -495,6 +495,7 @@ function jointOffsets(tool, mount, side, shapes, solids) {
     const last=Math.max(...patches[key].map(row=>row.fromLastJoint));
     const capIndices=patches[key].filter(row=>row.fromLastJoint>=last-.00025).map(({mesh,i})=>vertex(mesh,i));
     const target=targetTip(tool,key,shapes,solids);
+    const indexTarget = bailPass > 0 && digit === 'thumb' ? targetTip(tool,side+'index',shapes,solids) : null;
     const edges=new Set();
     for(const [a,b,c] of triangles) for(const [i,j] of [[a,b],[b,c],[c,a]])
       edges.add(Math.min(i,j)+','+Math.max(i,j));
@@ -557,14 +558,19 @@ function jointOffsets(tool, mount, side, shapes, solids) {
       const displacement=cap.distanceTo(target);
       const capError=tool==='ember-pot'?0:digit==='thumb'?.10*displacement*displacement:
         .14*displacement*displacement+12*Math.max(0,displacement-.0055)**2;
-      const gapWeight=digit==='thumb'||tool==='ember-pot'?2:.55;
-      return capError+gapWeight*closest+130*deepest*deepest+12*sum/count+85*cross*cross+3*palmError*palmError+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
+      // The fixed thin bail hangs from the finger pads. A refit whose
+      // pads still miss it gives their measured separation first priority.
+      const gapWeight=bailPass > 0 ? 14 : digit==='thumb'||tool==='ember-pot' ? 2 : .55;
+      const thumbDepth = indexTarget ? Math.sign(target.z-indexTarget.z)*(cap.z-(target.z+indexTarget.z)/2) : 1;
+      const missingThumb = Math.max(0,.001-thumbDepth);
+      return 28*missingThumb**2+capError+gapWeight*closest+130*deepest*deepest+12*sum/count+85*cross*cross+3*palmError*palmError+1e-9*angles.reduce((sum,ang)=>sum+ang*ang,0);
     }
     // Opening one joint while closing its neighbour rolls a pad along the
     // handle. A single-joint search can stop on the wrong side of a corner.
     const turns=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1],
       [1,-1,0,0],[0,1,-1,0],[1,0,-1,0],[1,0,0,-1],[1,0,0,1]];
     const starts=[[0,0,0,0],[15,55,30,-12],[15,55,30,12],[55,15,40,0],[-15,80,10,0]];
+    if(bailPass===2) starts.push([75,25,45,-15],[75,25,45,15],[35,75,60,-15],[35,75,60,15]);
     const clamp=(k,value)=>{
       const low=k===3?-15/degrees:-hinges[key][k].restFlex;
       const high=k===3?15/degrees:105/degrees-hinges[key][k].restFlex;
@@ -652,7 +658,7 @@ const wrist=asset.scene.getObjectByName('wrist_R');
 const rollAxis=sectionCentre(forearmSections[1]).sub(sectionCentre(forearmSections[0])).normalize()
   .applyQuaternion(wrist.getWorldQuaternion(new Quaternion()).invert());
 
-function fitPotRoll(mount,faces,solids) {
+function fitPotRoll(mount,faces,solids,bailPass = 0) {
   const bones=digits.flatMap(d=>[0,1,2].map(i=>asset.scene.getObjectByName('finger_'+d+'_'+i+'_R')));
   const initial=bones.map(b=>b.quaternion.clone()), wristRest=wrist.quaternion.clone();
   function restore() {
@@ -660,12 +666,14 @@ function fitPotRoll(mount,faces,solids) {
     bones.forEach((b,i)=>b.quaternion.copy(initial[i]));
     wrist.updateWorldMatrix(true,true);
   }
+  const thumbTarget=targetTip('ember-pot','Rthumb',faces,solids);
+  const indexTarget=targetTip('ember-pot','Rindex',faces,solids);
   let best=null;
   function tryRoll(deg) {
     restore();
     const offset=new Quaternion().setFromAxisAngle(rollAxis,deg/degrees);
     wrist.quaternion.multiply(offset);wrist.updateWorldMatrix(true,true);
-    const joints=jointOffsets('ember-pot',mount,'R',faces,solids);
+    const joints=jointOffsets('ember-pot',mount,'R',faces,solids,bailPass);
     const gaps=digits.map(digit=>{
       let gap=Infinity;
       for(const {mesh,i} of contactPatch('ember-pot','R'+digit)) {
@@ -674,15 +682,25 @@ function fitPotRoll(mount,faces,solids) {
       }
       return gap*1000;
     });
-    const score=4*Math.max(...gaps)**2+gaps.reduce((sum,d)=>sum+d*d,0)+.0001*deg*deg;
-    if(!best || score<best.score) best={score,deg,joints,offset};
+    const thumb=patchCentre('Rthumb',mount);
+    const nearMm=1000*Math.sign(thumbTarget.z-indexTarget.z)*(thumb.z-(thumbTarget.z+indexTarget.z)/2);
+    const missingThumb=bailPass ? Math.max(0,1-nearMm) : 0;
+    const padGap=Math.max(...gaps.slice(1));
+    const limitError=bailPass===2 ? Math.max(0,padGap-1.8,gaps[0]-.2) : 0;
+    const score=200*limitError**2+28*missingThumb**2+4*Math.max(...gaps)**2+gaps.reduce((sum,d)=>sum+d*d,0)+.0001*deg*deg;
+    if(!best || score<best.score) best={score,deg,joints,offset,nearMm,padGap,thumbGap:gaps[0]};
   }
-  for(const deg of [-90,-60,-30,0,30,60,90]) tryRoll(deg);
+  const stride = [30,15,10][bailPass];
+  for(let deg=-90;deg<=90;deg+=stride) tryRoll(deg);
   for(const step of [12,5,2]) {
     const start=best.deg;
     for(const sign of [-1,1]) if(Math.abs(start+sign*step)<=90) tryRoll(start+sign*step);
   }
-  restore();wrist.quaternion.multiply(best.offset);
+  restore();
+  // A touching thumb may still be on the far side. Refit that pose against
+  // the hand's original near side before accepting it as a hooked grip.
+  if(bailPass<2 && (best.nearMm<=0 || best.padGap>2 || best.thumbGap>.3)) return fitPotRoll(mount,faces,solids,bailPass+1);
+  wrist.quaternion.multiply(best.offset);
   for(const bone of bones) if(best.joints[bone.name]) bone.quaternion.multiply(new Quaternion().fromArray(best.joints[bone.name]));
   wrist.updateWorldMatrix(true,true);
   return {...best.joints,wrist_R:best.offset.toArray().map(v=>+v.toFixed(7))};
