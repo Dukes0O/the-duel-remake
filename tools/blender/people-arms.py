@@ -64,7 +64,7 @@ JAX_RIMS = [(.37,.003), (.575,.0025), (.795,.003)]
 # Nell's leather straps sit at different heights on the two photographed guards.
 NELL_STRAPS = {'l': (.49,.65), 'r': (.61,.73)}
 FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.34,
-                 'jax': 1.34, 'nell': 1.27, 'odessa': .98}
+                 'jax': 1.34, 'nell': 1.27, 'odessa': 1.36}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else
              'T_Superhero_Female_Dark_BaseColor.png' if args.person=='nell' else 'T_Superhero_Female_Light_BaseColor.png')
