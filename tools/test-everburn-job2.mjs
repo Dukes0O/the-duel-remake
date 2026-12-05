@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {BRAND_RULE, BRAND_LINES, brandPay, brandSentence, stepBrandAsh} from '../src/world/jobs/brand-rule.js';
 import {HAND_FLAME, handFlameAimsAt, handFlameMuzzle} from '../src/world/jobs/hand-flame.js';
+import {createFootFight, FOOT_FIGHT_RULE as FIGHT} from '../src/world/jobs/foot-fight-rule.js';
 import {stepOnFoot} from '../src/world/jobs/steps/onfoot.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {brandSites} from '../src/world/jobs/brand-sites.js';
@@ -117,6 +118,35 @@ closeState.fighter.knockedDown=false;
 closeState.status='countdown';
 assert.equal(brandSwingReady(closeState),false);
 
+// The town's legacy controls still give a ranged shot to the selected flamer.
+const townWorld = {actors: [], job: {stepIndex: 0, steps: [{brand: true, townEnding: true}],
+  stepState: {brandsUsed: 1, brandSeconds: 90}}};
+Object.assign(toolDuel.state, {status: 'racing', onFoot: true, fighter: {x: 0, y: 0, z: 0,
+  yaw: 0, pitch: 0, health: 100}, arena: {mode: 'world-job', worldJob: townWorld}});
+toolDuel.state.footWeapons.selected = 'hand-flamer';
+const fireTown = aim => {
+  toolDuel.setFighterInput({fire: false, aim: false});
+  stepFootWeapons(toolDuel, 1 / 120);
+  brandCombatView(toolDuel.state, townWorld);
+  toolDuel.setFighterInput({fire: true, aim});
+  stepFootWeapons(toolDuel, 1 / 120);
+  return brandCombatView(toolDuel.state, townWorld);
+};
+assert.deepEqual(fireTown(false), {brandSwing: true, handFlamerHits: []}, 'The carried brand swings into empty air.');
+const townFoe = {id: 'town-ash-range', brandAsh: true, footFightKind: 'ash-thrower', x: 0, y: 0, z: 1.5, health: 40};
+townWorld.actors.push(townFoe);
+assert.deepEqual(fireTown(true), {brandSwing: true, handFlamerHits: []}, 'The same click still chooses the brand up close.');
+townFoe.z = 6;
+assert.deepEqual(fireTown(true), {brandSwing: false, handFlamerHits: [townFoe.id]}, 'The flamer reaches six metres.');
+townFoe.y = -1.99;
+assert.deepEqual(fireTown(true), {brandSwing: false, handFlamerHits: [townFoe.id]},
+  'Flame reach is measured over the ground, with a separate height limit.');
+townFoe.y = -2;
+assert.deepEqual(fireTown(true), {brandSwing: false, handFlamerHits: []}, 'A height difference of two metres blocks the flamer.');
+townFoe.y = 0;
+townFoe.z = 6.01;
+assert.deepEqual(fireTown(true), {brandSwing: false, handFlamerHits: []}, 'A man outside the six metre limit is clear.');
+
 const hintStep={brand:true,places:[],ashEntries:[]};
 const hintView={onFoot:true,fighter:{position:{x:0,y:0,z:0}},
   ashMen:[{id:'near',position:{x:0,y:0,z:12}}]};
@@ -142,7 +172,7 @@ const places = ['pump', 'tower', 'mast'].map((id, index) =>
   ({id, position: {x: 60 + index * 40, y: 0, z: 0}}));
 const step = {kind: 'onfoot', brand: true, hearth, places};
 const foot = (x, extras = {}) => ({onFoot: true,
-  fighter: {position: {x, y: 0, z: 0}}, ...extras});
+  fighter: {position: {x, y: 0, z: 0}, yaw: Math.PI / 2, health: 100}, ...extras});
 const tick = (state, view, dt = 0) => stepOnFoot(step, state, view, dt);
 
 // Job 2.2: a car cannot take a brand; the hearth's boundary is inclusive.
@@ -188,9 +218,9 @@ assert.equal(tick(taken.state, foot(10), 89).state.brandSeconds, 1);
   assert.ok(tells.some(tell => tell?.cue === 'world.brand.swing'), 'a spent brand still makes the swish');
   const swing = brandCombatView(state, worldJob);
   assert.equal(swing.brandSwing, true, 'Light the Town still swings its spent brand');
-  const ashStep = stepBrandAsh(step, {men: {near: {role: 'throw', throwWait: 0}}},
-    foot(10, {...swing, brandSeconds: 0, ashMen: [ash]}), .1);
-  assert.equal(ashStep.state.men.near.fleeing, undefined, 'the spent brand does not drive the Ash Man away');
+  const fight = createFootFight([{id: ash.id, kind: 'ash-thrower'}]);
+  const ashStep = stepBrandAsh(step, fight, foot(10, {...swing, brandSeconds: 0, ashMen: [ash]}), .1);
+  assert.equal(ashStep.state.men.near.health, fight.men.near.health, 'the spent brand does not hurt the Ash Man');
   assert.equal(ash.health, 100);
   assert.equal(ash.knockedDown, false);
 }
@@ -301,7 +331,7 @@ const ashStep = {...step, ashEntries: [
   {id: 'west', position: {x: -100, y: 0, z: 0}},
   {id: 'east', position: {x: 200, y: 0, z: 0}},
 ]};
-const ashView = {...foot(60), lamps: {pump: true}, brandSeconds: 90};
+const ashView = {...foot(56), lamps: {pump: true}, brandSeconds: 90};
 const ashTick = (state, view = ashView, dt = 0) => stepBrandAsh(ashStep, state, view, dt);
 const firstWave = ashTick({});
 // Slice 11.4: wall crossings and lamp arrivals are separate warnings.
@@ -339,7 +369,7 @@ assert(Math.hypot(waveEntries[0].x-waveEntries[1].x,
   waveEntries[0].z-waveEntries[1].z) >= 20, 'The second group enters at least 20 m apart.');
 
 assert.equal(Object.keys(secondWave.state.men).length, 3);
-assert.equal(Object.values(secondWave.state.men).filter(man => man.role === 'smother').length, 1);
+assert.equal(Object.values(secondWave.state.men).filter(man => man.kind === 'ash-smotherer').length, 1);
 const darkAgain = ashTick(secondWave.state, {...ashView, lamps: {}});
 assert.equal(ashTick(darkAgain.state, {...ashView, lamps: {pump: true, tower: true, mast: true}}).requests.length, 0);
 assert.equal(firstWave.state.men['town-ash-0-0'].lamp, undefined);
@@ -355,20 +385,26 @@ const steppedAway = ashTick(threat.state, {...smotherView, ashMen: [
 ]}, 1);
 assert.deepEqual(ashTick(steppedAway.state, smotherView, 1).smotheredLamps, []);
 
-// Ash aims at the player's position at release. The one-second tell permits
-// a dodge; a landing exactly two metres away still puts the brand out.
-const throwView = {...ashView, ashMen: [{id: 'town-ash-1-0', position: {x: 68, y: 0, z: 0}}]};
+// A sack has fixed endpoints, a visible dodge window, and the shared impact rules.
+const sack = FIGHT.kinds['ash-thrower'].throws;
+const throwReleaseX = 56;
+const throwView = {...ashView, ...foot(throwReleaseX), ashMen: [{id: 'town-ash-1-0', position: {x: throwReleaseX + sack.reach, y: 0, z: 0}}]};
 const thrown = ashTick(secondWave.state, throwView);
-assert.equal(thrown.events[0].type, 'ashThrow');
-assert.equal(thrown.brandAshed, false);
-assert.equal(ashTick(thrown.state, throwView, .99).brandAshed, false);
-assert.equal(ashTick(thrown.state, throwView, 1).brandAshed, true);
-assert.equal(ashTick(thrown.state, {...throwView, ...foot(62)}, 1).brandAshed, true);
-assert.equal(ashTick(thrown.state, {...throwView, ...foot(62.01)}, 1).brandAshed, false);
-const landed = ashTick(thrown.state, throwView, 1);
-assert.equal(ashTick(landed.state, throwView, 3.99).events.length, 0);
-assert.equal(ashTick(landed.state, throwView, 4).events[0].type, 'ashThrow');
-assert.equal(ashTick(secondWave.state, {...throwView, ...foot(59.99)}).events.length, 0);
+const throwEvent = thrown.events.find(event => event.type === 'ashThrow');
+assert.deepEqual(throwEvent?.position, throwView.ashMen[0].position);
+assert.deepEqual(throwEvent?.target, throwView.fighter.position);
+assert.equal(thrown.health, 100);
+assert.equal(ashTick(thrown.state, throwView, sack.flightSeconds - .01).brandAshed, false);
+const landed = ashTick(thrown.state, throwView, sack.flightSeconds);
+assert.equal(landed.brandAshed, true);
+assert.equal(landed.health, 100 - sack.damage * FIGHT.difficulty.medium.damage);
+assert.equal(ashTick(thrown.state, {...throwView, ...foot(throwReleaseX - sack.radius + 1e-9)}, sack.flightSeconds).brandAshed, true);
+const dodged = ashTick(thrown.state, {...throwView, ...foot(throwReleaseX - sack.radius - .01)}, sack.flightSeconds);
+assert.equal(dodged.brandAshed, false);
+assert.equal(dodged.health, 100);
+assert(!ashTick(landed.state, throwView, sack.cooldown - sack.flightSeconds - .01).events.some(event => event.type === 'ashThrow'));
+assert(ashTick(landed.state, throwView, sack.cooldown - sack.flightSeconds).events.some(event => event.type === 'ashThrow'));
+assert(!ashTick(secondWave.state, {...throwView, ...foot(throwReleaseX - .01)}).events.some(event => event.type === 'ashThrow'));
 
 // Slice 13: while the brand is out a thrower has nothing to throw at, so he goes for a lit lamp as the smotherer does
 // (each man a lamp of his own while there is one) and smothers it in the same four seconds; with the brand burning
@@ -406,34 +442,42 @@ assert.equal(ashTick(secondWave.state, {...throwView, ...foot(59.99)}).events.le
   const dark = ashTick(first.state, {...beside, lamps: {}});
   assert.deepEqual(dark.events, []);
   assert.deepEqual(ashTick(dark.state, beside).events, [{type: 'lampThreatened', id: 'pump'}]);
-  // No lamp alight and no brand: a thrower keeps by the player.
-  assert.deepEqual(moves(ashTick(secondWave.state, {...outView, lamps: {}})), [['town-ash-1-0', undefined], ['town-ash-1-1', undefined]]);
+  // With no lamp alight and no brand, the men still approach the player.
+  assert.deepEqual(moves(ashTick(secondWave.state, {...outView, lamps: {}})), [['town-ash-0-0', undefined], ['town-ash-1-0', undefined], ['town-ash-1-1', undefined]]);
 }
 
-// Job 2.5: a burning swing at two metres or a confirmed Hand Flamer hit at
-// six metres causes permanent retreat. Neither damages or kills a fighter.
-const swingView = {...ashView, ...foot(58), brandSwing: true, ashMen: smotherView.ashMen};
-const fleeing = ashTick(firstWave.state, swingView);
-assert.equal(fleeing.state.men['town-ash-0-0'].fleeing, true);
-assert.deepEqual(fleeing.events, [{type: 'ashFled', id: 'town-ash-0-0'}]);
-assert.equal(ashTick(firstWave.state, {...swingView, brandSeconds: 0}).state.men['town-ash-0-0'].fleeing, undefined);
-assert.equal(ashTick(firstWave.state, {...swingView, ...foot(57.99)}).state.men['town-ash-0-0'].fleeing, undefined);
-const flamerView = {...smotherView, ...foot(54), handFlamerHits: ['town-ash-0-0']};
-assert.equal(ashTick(firstWave.state, flamerView).state.men['town-ash-0-0'].fleeing, true);
-assert.equal(ashTick(firstWave.state, {...flamerView, ...foot(53.99)}).state.men['town-ash-0-0'].fleeing, undefined);
-// The rule's own test of the flamer's reach is over the ground too (a review of the cure found it still counted height):
-// a walker 5.8 m from the man over the ground and 1.9 m above him burns him back.
-{
-  const man = places[0].position, raised = foot(54);
-  const view = {...flamerView, fighter:{...raised.fighter, position:{x:man.x + 5.8, y:man.y + 1.9, z:man.z}}};
-  assert.equal(ashTick(firstWave.state, view).state.men['town-ash-0-0'].fleeing, true);
+// At arm's length, a hot forward swing damages one man at a time. He can strike back.
+const smotherer = smotherView.ashMen[0];
+const swingView = {...smotherView, ...foot(60 - FIGHT.brand.reach), brandSwing: true};
+const hit = ashTick(firstWave.state, swingView);
+const guardHealth = FIGHT.kinds['ash-smotherer'].health;
+assert.equal(hit.state.men[smotherer.id].health, guardHealth - FIGHT.brand.damage);
+assert(hit.events.some(event => event.type === 'footEnemyHit'));
+assert.equal(ashTick(firstWave.state, {...swingView, brandSeconds: 0}).state.men[smotherer.id].health, guardHealth);
+assert.equal(ashTick(firstWave.state, {...swingView, ...foot(60 - FIGHT.brand.reach - .01)}).state.men[smotherer.id].health, guardHealth);
+assert.equal(ashTick(hit.state, swingView, FIGHT.brand.cooldown - .01).state.men[smotherer.id].health,
+  guardHealth - FIGHT.brand.damage, 'An early second swing cannot land.');
+const behind = {...swingView, fighter: {...swingView.fighter, yaw: -Math.PI / 2}};
+assert.equal(ashTick(firstWave.state, behind).state.men[smotherer.id].health, guardHealth);
+const blocked = {...swingView, walkingGrid: {near: () => [{
+  id: 'fence', shape: 'box', kind: 'walk-cell', x: 59, y: 0, z: 0, heading: 0, halfX: .1, halfZ: .5,
+  minY: 0, maxY: 2, height: 2, verticalClearance: true,
+}]}};
+assert.equal(ashTick(firstWave.state, blocked).state.men[smotherer.id].health, guardHealth);
+const flamerView = {...swingView, brandSwing: false, handFlamerHits: [smotherer.id]};
+const guardDown = ashTick(firstWave.state, flamerView);
+assert.equal(guardDown.state.men[smotherer.id].health, 0);
+assert(guardDown.events.some(event => event.type === 'footEnemyDown' && event.cause === 'hand-flamer'));
+assert(!ashTick(guardDown.state, smotherView, 4).smotheredLamps.length, 'A downed man leaves the lamp alone.');
+for (const [difficulty, tuning] of Object.entries(FIGHT.difficulty)) {
+  const melee = {...smotherView, ...foot(59), difficulty};
+  const windup = ashTick(firstWave.state, melee);
+  assert(windup.events.some(event => event.type === 'footStrikeWindup'));
+  assert.equal(windup.health, 100);
+  assert.equal(ashTick(windup.state, melee, FIGHT.strikeWindup).health,
+    100 - FIGHT.kinds['ash-smotherer'].damage * tuning.damage);
+  assert.equal(ashTick(windup.state, {...melee, ...foot(57)}, FIGHT.strikeWindup).health, 100);
 }
-const overWall = ashTick(fleeing.state, {...ashView, ashMen: [
-  {id: 'town-ash-0-0', position: {x: 200, y: 0, z: 0}},
-]});
-assert.deepEqual(overWall.requests, [{type: 'removeBrandAsh', id: 'town-ash-0-0'}]);
-assert.deepEqual(ashTick(overWall.state, smotherView).requests, []);
-assert.equal(fleeing.state.men['town-ash-0-0'].gone, undefined);
 
 // The existing onfoot step consumes smothering and ash impacts directly.
 const integratedSmother = stepOnFoot(ashStep,
@@ -445,7 +489,7 @@ const integratedAsh = stepOnFoot(ashStep,
   {...taken.state, lamps: {}, brandAsh: thrown.state}, throwView, 1);
 assert.equal(integratedAsh.state.brandSeconds, 0);
 assert(integratedAsh.events.some(event => event.type === 'brandOut'));
-console.log('PASS Light the Town: Ash Men waves, smothering, ash tells, dodging and permanent retreat.');
+console.log('PASS Light the Town: Ash Men waves, smothering, damaging strikes and sacks, and dodging.');
 
 // Job 2.3: actual town places, ground-level tower access, and a way a walker can follow from each place to each other
 // (the marker's way, src/world/jobs/brand-ways.js). Geometry samples do not move a player.
@@ -803,6 +847,12 @@ assert.equal(brandFlame.visible, true);
 assert.equal(brandLight.intensity, BRAND_RULE.brandLightIntensity);
 assert.equal(brandLight.distance, BRAND_RULE.brandLightRadius);
 assert.equal(JSON.stringify(brandState), brandBefore, 'The load view only reads the fighter and job.');
+Object.assign(brandState.arena.worldJob, {clockSec: 2.2, brandSwungAt: 2});
+brandView.update(brandState);
+assert(brandView.group.rotation.z < -.9, 'An empty-air swing visibly sweeps the carried brand.');
+brandState.arena.worldJob.clockSec = 2.5;
+brandView.update(brandState);
+assert.equal(Math.abs(brandView.group.rotation.z), 0, 'The brand returns to its carrying pose.');
 brandView.update(brandState,()=>.8);
 assert.ok(Math.abs(brandView.group.position.y-(3+BRAND_RULE.brandHandHeight+.8))<1e-8,'The carried fire follows the drawn fighter.');
 brandState.fighter.yaw = Math.PI / 2;
@@ -837,10 +887,13 @@ console.log('PASS Light the Town: carried brand, flame, ground light, burnout an
 // Job 2.4: opponents outside the rocket zones are drawn at the ordinary foot
 // mover's positions. The warning follows the rule's second, including pauses.
 const ashViewDrawing = createBrandAshView();
-const drawingActor = {id: 'town-ash-1-0', brandAsh: true, x: 10, y: 3, z: 20, yaw: 0};
-const drawingWorld = {actors: [drawingActor, {...drawingActor, id: 'other', brandAsh: false}],
-  job: {...actualJob, stepState: {brandAsh: {men: {[drawingActor.id]: {
-    ash: {position: {x: 18, y: 4, z: 20}, remaining: 1},
+const drawingActor = {id: 'town-ash-1-0', brandAsh: true, footFightKind: 'ash-thrower',
+  x: 10, y: 3, z: 20, yaw: 0};
+const drawingFrom = {x: drawingActor.x, y: drawingActor.y, z: drawingActor.z};
+const drawingWorld = {clockSec: 1, actors: [drawingActor, {...drawingActor, id: 'other', brandAsh: false}],
+  job: {...actualJob, stepState: {brandAsh: {strikeCues: {}, men: {[drawingActor.id]: {
+    kind: 'ash-thrower', health: FIGHT.kinds['ash-thrower'].health,
+    ash: {from: drawingFrom, position: {x: 18, y: 4, z: 20}, remaining: 1, flightSeconds: 1},
   }}}}}};
 const drawingBefore = JSON.stringify(drawingWorld);
 ashViewDrawing.update(drawingWorld);
@@ -852,35 +905,56 @@ ashViewDrawing.figures.meshes.plates.getMatrixAt(0, ashMatrix);
 assert(Math.abs(ashMatrix.elements[12] - drawingActor.x) < 1e-6);
 assert(Math.abs(ashMatrix.elements[13] - (drawingActor.y + 1.12)) < 1e-6);
 const warningDrawing = ashViewDrawing.group.children[1];
-const [ashBall, ashMark] = warningDrawing.children;
+const [ashMark] = warningDrawing.children;
+const sacks = [];
+ashViewDrawing.group.traverse(node => { if (node.name === 'Knotted ash sack') sacks.push(node); });
+const thrownSack = sacks[0];
+assert.equal(sacks.filter(node => node.visible).length, 1);
 assert.equal(warningDrawing.visible, true);
-assert.deepEqual(ashBall.position.toArray(), [10, 3 + BRAND_RULE.ashReleaseHeight, 20]);
+assert(Math.abs(thrownSack.position.x - 10.35) < 1e-8);
 assert.deepEqual(ashMark.position.toArray(), [18, 4 + BRAND_RULE.ashMarkLift, 20]);
-ashViewDrawing.update(drawingWorld,()=>.8);
-ashViewDrawing.figures.meshes.plates.getMatrixAt(0,ashMatrix);
-assert.ok(Math.abs(ashMatrix.elements[13]-(drawingActor.y+1.12+.8))<1e-6,'The walking Ash Man receives the ground correction.');
-assert.ok(Math.abs(ashBall.position.y-(3+BRAND_RULE.ashReleaseHeight+.8))<1e-8,'The thrown ash starts at the drawn hand.');
-assert.ok(Math.abs(ashMark.position.y-(4+BRAND_RULE.ashMarkLift+.8))<1e-8,'The warning lies on the drawn target ground.');
+const release = thrownSack.position.clone();
+ashViewDrawing.update(drawingWorld, () => .8);
+ashViewDrawing.figures.meshes.plates.getMatrixAt(0, ashMatrix);
+assert(Math.abs(ashMatrix.elements[13] - (drawingActor.y + 1.12 + .8)) < 1e-6, 'The town fighter receives the ground correction.');
+assert(Math.abs(thrownSack.position.y - (release.y + .8)) < 1e-8, 'The sack is lifted from its drawn release point.');
+assert(Math.abs(ashMark.position.y - (4 + BRAND_RULE.ashMarkLift + .8)) < 1e-8, 'The warning lies on the drawn target ground.');
 ashViewDrawing.update(drawingWorld);
-assert.equal(ashMark.geometry.parameters.outerRadius, BRAND_RULE.ashRadius);
-ashViewDrawing.update(drawingWorld);
-assert.deepEqual(ashBall.position.toArray(), [10, 3 + BRAND_RULE.ashReleaseHeight, 20], 'A pause holds the throw.');
+assert.equal(ashMark.geometry.parameters.outerRadius * ashMark.scale.x, sack.radius);
+assert(thrownSack.position.equals(release), 'A pause holds the throw.');
 assert.equal(JSON.stringify(drawingWorld), drawingBefore, 'Drawing cannot change ash or fighters.');
 const drawingThrow = drawingWorld.job.stepState.brandAsh.men[drawingActor.id];
 drawingThrow.ash.remaining = .5;
 ashViewDrawing.update(drawingWorld);
-assert.equal(ashBall.position.x, 14);
-assert.equal(ashBall.position.y, (3 + BRAND_RULE.ashReleaseHeight + 4) / 2 + BRAND_RULE.ashArcHeight);
+const halfway = thrownSack.position.clone();
+assert(Math.abs(halfway.x - 14.175) < 1e-8);
+// The merged sack eases its extra lift from .04 m to .12 m over the flight.
+assert(Math.abs(halfway.y - ((3 + BRAND_RULE.ashReleaseHeight + 4) / 2 + BRAND_RULE.ashArcHeight + .08)) < 1e-8);
+const secondActor = {...drawingActor, id: 'town-ash-1-1', x: 22};
+drawingWorld.actors.push(secondActor);
+drawingWorld.job.stepState.brandAsh.men[secondActor.id] = {...drawingThrow,
+  ash: {...drawingThrow.ash, from: {x: secondActor.x, y: secondActor.y, z: secondActor.z}}};
+Object.assign(drawingActor, {x: 12, knockedDown: true, fellAt: 0, flameAsh: {age: .1}});
+ashViewDrawing.update(drawingWorld);
+const stains = ashViewDrawing.group.getObjectByName('Town fight ground stains');
+assert.equal(ashViewDrawing.figures.meshes.plates.count, 12, 'The flamed man leaves the roster while his sack is still in flight.');
+assert(stains.children.every(stain => !stain.visible), 'Flamer ash leaves no brand-hit stain.');
+assert.equal(sacks.filter(node => node.visible).length, 2, 'both throwers can have a visible sack at once');
+assert(thrownSack.position.equals(halfway), 'the in-flight sack keeps its original release point');
+delete drawingActor.flameAsh;
+ashViewDrawing.update(drawingWorld);
+assert(stains.children[0].visible, 'An Ash Man knocked down by the brand leaves the shared stain.');
 drawingThrow.ash = null;
 ashViewDrawing.update(drawingWorld);
 assert.equal(warningDrawing.visible, false);
+assert.equal(sacks.filter(node => node.visible).length, 1, 'The other sack stays in flight.');
 drawingWorld.actors = [];
 ashViewDrawing.update(drawingWorld);
-assert.equal(ashViewDrawing.figures.group.visible, false, 'Fled opponents leave no figure.');
+assert.equal(ashViewDrawing.figures.group.visible, false, 'An empty roster leaves no figure.');
 ashViewDrawing.update(null);
 assert.equal(ashViewDrawing.group.visible, false);
 let disposedAshParts = 0;
-for (const part of [ashBall.geometry, ashBall.material, ashMark.geometry, ashMark.material])
+for (const part of [thrownSack.children[0].geometry, thrownSack.children[0].material, ashMark.geometry, ashMark.material])
   part.addEventListener('dispose', () => disposedAshParts++);
 ashViewDrawing.dispose();
 assert.equal(disposedAshParts, 4);
@@ -994,27 +1068,26 @@ for (const [brandsUsed, pay, sentence] of [
 }
 console.log('PASS Light the Town: brand payment, result sentence, unchanged save shape and one payment per run.');
 
-// A rule/mover check, not a player walk: the smotherer must reach each lamp
-// from the wall point the rule chooses, then return to a wall when driven off.
+// The smotherer still reaches each lamp from the selected wall entry and stops when down.
 const {brandAshAim}=await import('../src/world/jobs/brand-sites.js');
 const {stepMover,FOOT_GRADE}=await import('../src/world/scablands-movers.js');
 for(const lamp of actualStep.places) {
   const grid=createJobSolidGrid();grid.setBrandLamps(actualStep.places);
-  const view={onFoot:true,fighter:{position:lamp.position},lamps:{[lamp.id]:true},brandSeconds:90};
+  const view={onFoot:false,player:lamp,lamps:{[lamp.id]:true},brandSeconds:90,walkingGrid:grid.walking};
   let ash=stepBrandAsh(actualStep,{},view,0);
   const spawn=ash.requests.find(request=>request.type==='spawnBrandAsh');
   const actor={id:spawn.id,...spawn.from.position};
   let smothered=false;
-  const tick=(flee=false)=>{
+  const tick=(flame=false)=>{
     ash=stepBrandAsh(actualStep,ash.state,{...view,ashMen:[{id:actor.id,position:{...actor}}],
-      handFlamerHits:flee?[actor.id]:[]},.1);
+      handFlamerHits:flame?[actor.id]:[]},.1);
     smothered ||= ash.smotheredLamps.includes(lamp.id);
     const move=ash.requests.find(request=>request.type==='moveBrandAsh'&&request.id===actor.id);
     if(move) {
       const goal=move.place.position??move.place;
-      const target=brandAshAim(actor,goal,actualStep.ashEntries,grid.movers);
+      const target=brandAshAim(actor,goal,actualStep.ashEntries,grid.movers,{grade:FOOT_GRADE,exact:false});
       const distance=Math.hypot(target.x-actor.x,target.z-actor.z);
-      const share=Math.min(1,BRAND_RULE.ashWalkMps*.1/(distance||1));
+      const share=Math.min(1,FIGHT.kinds[spawn.kind].pace*.1/(distance||1));
       const to={x:actor.x+(target.x-actor.x)*share,z:actor.z+(target.z-actor.z)*share};
       Object.assign(actor,stepMover(actor,to,{radius:BRAND_RULE.ashRadiusMetres,grade:FOOT_GRADE,grid:grid.movers,height:actor.y}));
     }
@@ -1023,10 +1096,10 @@ for(const lamp of actualStep.places) {
   assert(smothered,`${lamp.id}: the farthest-wall smotherer must reach the lamp through alleys`);
   assert(ash.state.men[actor.id].smotherSeconds===0,'smothering still uses the rule clock');
   tick(true);
-  for(let i=0;i<1200&&!ash.state.men[actor.id].gone;i++)tick();
-  assert(ash.state.men[actor.id].gone,`${lamp.id}: the driven-off smotherer must reach the wall through alleys`);
+  assert.equal(ash.state.men[actor.id].health, 0, lamp.id + ': the downed smotherer stays down');
+  assert(!ash.requests.some(request => request.type === 'moveBrandAsh' && request.id === actor.id));
 }
-console.log('PASS Light the Town: pump, tower and far smotherers reach lamps and flee through town solids with the existing foot mover.');
+console.log('PASS Light the Town: pump, tower and far smotherers reach lamps through town solids with the existing foot mover.');
 
 // Review cure: recovery uses the existing request handler and real town solids.
 const {applyBrandRequest} = await import('../src/arena/modes/world-job.js');
@@ -1156,7 +1229,7 @@ for (const [start, end] of passingStretches) {
         const goal = ends[1-index];
         arrived[index] ||= Math.hypot(actor.x-goal.x,actor.z-goal.z)<.5;
         actor.approachTarget = arrived[index] ? null :
-          brandAshAim(actor,goal,actualStep.ashEntries,grid.movers);
+          brandAshAim(actor,goal,actualStep.ashEntries,grid.movers,{grade:FOOT_GRADE,exact:false});
       }
       moveJobRaiders({course:{def:{scablands:true}}},world,.1);
       assert(Math.hypot(actors[0].x-actors[1].x,actors[0].z-actors[1].z)>=1.2);

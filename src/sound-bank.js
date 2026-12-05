@@ -955,6 +955,11 @@ export const SOUND_BANK = {
 // sound the same from the truck as from Kestrel One: a building catching crackles, the cannon opening pours, a fire put out hisses,
 // and filling at a tap is the bucket filling.
 // Race camps reuse the existing person knockdown thud without requiring story mode.
+for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
+  ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'};
+}
+
 SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
 SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,

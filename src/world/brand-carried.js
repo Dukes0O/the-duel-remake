@@ -60,13 +60,15 @@ export function createCarriedBrand() {
       // The rag itself stays black: only a dull glow shows where it burns.
       rag.emissiveIntensity = burning ? .35 : 0;
       if (!group.visible) return;
-      const yaw = fighter.yaw || 0;
+      const age = worldJob.clockSec - worldJob.brandSwungAt;
+      const swing = step?.townEnding && age >= 0 && age < .43 ? Math.sin(Math.PI * age / .43) : 0;
+      const yaw = (fighter.yaw || 0) + .85 * swing;
       // Held on the left, leaving the Hand Flamer on the right.
       group.position.set(fighter.x - Math.cos(yaw) * R.brandHandSide + Math.sin(yaw) * R.brandHandForward,
         fighter.y + R.brandHandHeight,
         fighter.z + Math.sin(yaw) * R.brandHandSide + Math.cos(yaw) * R.brandHandForward);
       group.position.y += drawnShift?.(fighter.x, fighter.z, fighter.groundY ?? fighter.y - (fighter.airHeight || 0), fighter.airHeight > 0 ? fighter.y : undefined, group) ?? 0;
-      group.rotation.set(fighter.pitch || 0, yaw, 0, 'YXZ');
+      group.rotation.set(fighter.pitch || 0, yaw, -1.1 * swing, 'YXZ');
       pool.position.y = .06 - R.brandHandHeight;
       // A brand in its last fifteen seconds burns low.
       const share = burning ? Math.min(1, brandSeconds / 15) : 0;
