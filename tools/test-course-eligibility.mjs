@@ -117,7 +117,8 @@ try{
   app.activePromptDevice=wheel;
   const priorSetup=app.controllerSetup;
   app.controllerSetup={bindingsFor:()=>({'car.boost':{kind:'button',index:4}})};
-  const practiceDetails='even off-road or in the air. Turn right from the starting area for the 4 km drag strip. Orange markings show the 600 m braking area. No timer or race rewards.';
+  const practiceDetails='even off-road or in the air. Turn right from the starting area for the 4 km drag strip. ' +
+    'Orange markings show the 600 m braking area. No timer or race rewards. Titan recommended: lighter cars cannot crush wrecks.';
   try {
     menu.updateMenuScene();
     same(values['event-brief'], 'Unlimited nitro everywhere: hold wheel button 5, '+practiceDetails,
