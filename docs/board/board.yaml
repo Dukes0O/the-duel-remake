@@ -1373,8 +1373,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "backlog"
-    waiting_on: "claude"
+    status: "ready"
     needs: [PEOPLE-REBUILD-ASH-MEN]
     locks: ["story-people"]
     flag: "story-choices"
@@ -1505,7 +1504,7 @@ tasks:
     lane: "ART"
     size: "L"
     status: "ready"
-    needs: [PEOPLE-REBUILD-ASH-MEN]
+    needs: [PEOPLE-REBUILD-NIGHT-2]
     locks: ["story-people"]
     flag: "story-choices"
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
