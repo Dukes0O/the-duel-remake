@@ -18,3 +18,11 @@ Round six passes 73 of 75 existing crew checks. These two fail at the same spots
 **Alternative.** Preserve both original fixed grids. Identify the samples that truly represent cloth in each person's source and fit their sleeves and belt against those rays. Please identify the intended answer before the assertions are changed. Both original checks remain active on the branch.
 
 The independent trial now samples four points of open space on source rows 260 and 270, with an occupied arm and a separate occupied waist point beside each opening. Both viewing directions and both mesh levels must match. The released model fails the first open-space sample at column 64, row 260. The rebuilt model passes all 48 samples and both old contact failures remain visible. Logs in the card's evidence directory are `photographed-arm-gap-original.log` and `photographed-arm-gap-after.log`.
+
+## Vesper’s native checks
+
+Vesper’s first jointed candidate has three closed pieces at each distance, but in the native aim pose her waist measures 36.77 cm and her chest 35.19 cm. Her previous suit used Odessa’s body. Her new source is her own five registered photographs.
+
+Please record whether the two existing crew assertions for aiming width and maximum edge stretch should also run on Vesper. The eight original fighters keep every existing check. Also proposed for Vesper are the existing three-closed-parts assertion at both distances and a 2,343,052-byte ceiling measured from the released Vesper GLB. Her private build still proves the two exact mesh inventories and all twelve clips against her shipped fit. The two previous donor counts of 4,200/1,780 would become the exact fitted counts, retaining the stricter 6,500/1,740 ceilings.
+
+I recommend these additions. The first Vesper trial exposes the waist defect, and her old Odessa body misses a photographed arm at column 275 on row 555 from both levels. Her original action key times and authored motion stay pinned independently of the private fit. [Five registered photographs and rights](../../../tools/blender/references/shared/vesper-photos.md)
