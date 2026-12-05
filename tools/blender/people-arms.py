@@ -59,7 +59,7 @@ PEOPLE = {
 # the broad Tusk gauntlet and Jax's laced forearm guard start farther up.
 BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .29, 'nell': .56, 'odessa': .78}
 FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.34,
-                 'jax': 1.22, 'nell': 1.08, 'odessa': .98}
+                 'jax': 1.59, 'nell': 1.08, 'odessa': .98}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else
              'T_Superhero_Female_Dark_BaseColor.png' if args.person=='nell' else 'T_Superhero_Female_Light_BaseColor.png')
@@ -67,6 +67,14 @@ person = {'base':body_type, 'skin':'Textures/' + skin_name,
           'sheet':f'tools/blender/references/shared/wasteland-crew-{sheet_number}.png',
           'forearm_skin':skin_box, 'glove':glove_box, 'cloth':cloth_box, 'cuff':cuff,
           'sleeve':.007, 'cuff_roll':.012, 'glove_thick':.0025, 'finger_thick':1.12}
+# Left and right are the wearer's sides. Jax wears a brass guard on his
+# right and a shorter, dark leather guard below a longer left sleeve.
+def garment_edges(suffix):
+    if args.person == 'jax' and suffix == 'l':
+        return .35,.37
+    return cuff,BRACER_START.get(args.person)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -175,9 +183,10 @@ for suffix in ('l','r'):
     elbow=to_mesh @ base_rig.data.bones[f'lowerarm_{suffix}'].head_local
     line=wrist-elbow
     direction=line.normalized()
-    cuts = [cuff-.10, cuff, .86]
-    if args.person in BRACER_START:
-        cuts.append(BRACER_START[args.person])
+    sleeve_end, bracer_start = garment_edges(suffix)
+    cuts = [sleeve_end-.10, sleeve_end, .86]
+    if bracer_start is not None:
+        cuts.append(bracer_start)
     if args.person == 'cinder':
         cuts.extend([-.12, .68])
     elif args.person == 'dune':
@@ -225,7 +234,7 @@ bpy.context.view_layer.update()
 world = hands.matrix_world
 joint = {b.name: np.array(world @ b.head_local) for b in hands.data.bones}
 # The released sleeve bends at these elbows, then leaves the bottom corners of the camera.
-elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395, 'wren': -.455}.get(args.person, -.43)
+elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395, 'wren': -.455, 'jax': -.49}.get(args.person, -.43)
 sleeve_from = {side: np.array(gear['bv']((sign * .35, elbow_height, z))) for side, sign, z in [('R', 1, -.27), ('L', -1, -.39)]}
 
 
@@ -266,6 +275,7 @@ skin_whole = pixels_of(bpy.data.images.load(str(skin_file)))
 
 report, arms, tiles_of, kinds_of, tile_uv = {}, [], {}, {}, {}
 for suffix, letter in sorted(letters.items()):
+    sleeve_end, bracer_start = garment_edges(suffix)
     chain = [f'upperarm_{suffix}', f'lowerarm_{suffix}', f'hand_{suffix}'] + [
         f'{n}_0{i}_{suffix}' for n in FINGERS for i in (1, 2, 3)] + [f'{n}_04_leaf_{suffix}' for n in FINGERS]
     chain = [name for name in chain if name in weights]
@@ -371,7 +381,7 @@ for suffix, letter in sorted(letters.items()):
     palm_pad *= np.clip((weights[f'hand_{suffix}']-.35)/.6, 0, 1)*(1-on_fingers)**2
     moved += towards_grip*(palm_pad*np.clip(radius-.020, 0, .015))[:, None]
 
-    sleeve = (down_forearm < person['cuff']) & (on_hand < .1)
+    sleeve = (down_forearm < sleeve_end) & (on_hand < .1)
     glove = (weights[f'hand_{suffix}'] >= .35) | ((down_forearm > .86) & (on_hand < .5))
     # Rook's glove covers the palm and first two finger bones. Only the photographed
     # ends of the digits show skin; a glove cut at the first joint reads as a bare hand.
@@ -396,25 +406,24 @@ for suffix, letter in sorted(letters.items()):
             uvs.append(base_uv[offset:offset + len(face)])
             station = down_forearm[corners].mean()
             hand_weight = on_hand[corners].mean()
-            is_cloth = station < person['cuff'] and hand_weight < .1
+            is_cloth = station < sleeve_end and hand_weight < .1
             is_glove = station > .86 if hand_weight < .1 else glove[corners].mean() > .5
             kind = 2 if is_cloth else 1 if is_glove else 0
             if args.person == 'cinder' and hand_weight < .1:
                 # The upper arm is bare. A sleeve circles her elbow and a
                 # separate leather bracer starts below the exposed forearm.
-                if station < -.12 or person['cuff'] <= station < .68:
+                if station < -.12 or sleeve_end <= station < .68:
                     kind = 3
             elif args.person == 'dune' and hand_weight < .1 and .59 <= station < .81:
                 # Bare skin separates the rolled shirt and leather wrist wrap.
                 kind = 3
-            elif args.person in BRACER_START and hand_weight < .1:
-                start = BRACER_START[args.person]
-                if start <= station < .86:
+            elif bracer_start is not None and hand_weight < .1:
+                if bracer_start <= station < .86:
                     kind = 0
-                elif args.person == 'nell' and station < start:
+                elif args.person == 'nell' and station < bracer_start:
                     # Her photographed arm is bare from the shoulder to the bracer.
                     kind = 2
-                elif person['cuff'] <= station < start:
+                elif sleeve_end <= station < bracer_start:
                     kind = 3
             kinds.append(kind)
             tiles.append((letter, 'hand' if on_hand[corners].mean() >= .5 else 'arm'))
@@ -425,7 +434,7 @@ for suffix, letter in sorted(letters.items()):
     obj = bpy.data.objects.new(f'arm-{letter}', mesh)
     bpy.context.scene.collection.objects.link(obj)
     # Cloth and leather stand off the skin; the rolled cuff stands off furthest.
-    lift = np.where(sleeve, np.where(down_forearm > person['cuff'] - .14, person['cuff_roll'], person['sleeve']),
+    lift = np.where(sleeve, np.where(down_forearm > sleeve_end - .14, person['cuff_roll'], person['sleeve']),
                     np.where(glove, person['glove_thick'], 0))[keep]
     for polygon in mesh.polygons:
         polygon.use_smooth = True
@@ -630,11 +639,17 @@ if colour_registration:
         if 'wristStrip' in colour_registration:
             # Follow the photographed plate between the two leather edges.
             # Its hammered highlights and band edges survive the game camera.
-            swatch = photographed_strip(colour_registration['wristStrip'], h, w, side=='L')
+            own_left = side == 'L' and 'leftWristStrip' in colour_registration
+            strip = colour_registration['leftWristStrip' if own_left else 'wristStrip']
+            swatch = photographed_strip(strip, h, w, side=='L')
             wear = swatch @ np.array([.2126,.7152,.0722])
             wear = np.clip(wear / max(.001,float(np.mean(wear))),.50,1.60)
             wrap = .43*wrap + .57*wear
-        picture[y:y+h, x:x+w] = body_tone('wrap', tone) * wrap[:,:,None]
+        wrap_colour = body_tone('wrap', tone)
+        if side == 'L' and 'leftWristRGB' in colour_registration:
+            # Both colours come from the corresponding surfaces of the same crew GLB.
+            wrap_colour = wrap_colour * np.array(colour_registration['leftWristRGB']) / np.maximum(1,colour_registration['unlitRGB']['wrap'])
+        picture[y:y+h, x:x+w] = wrap_colour * wrap[:,:,None]
 
 if 'tattoo' in PLACES:
     x, y, w, h = PLACES['tattoo']

@@ -178,7 +178,7 @@
         "wrap": [27, 302, 42, 313],
         "glove": [29, 344, 44, 357]
       },
-      "comparisonItem": "rpg",
+      "comparisonItem": "ember-pot",
       "photoBreadth": {
         "forearm": [292, 18, 52],
         "palm": [351, 23, 53]
@@ -191,8 +191,18 @@
       },
       "sameLightOffset": {
         "wrap": [49, 36, 24],
-        "glove": [21, 17, 14]
-      }
+        "glove": [21, 17, 14],
+        "sleeve": [9, 7, 6]
+      },
+      "wristStrip": [
+        [23, 50, 275],
+        [24, 47, 327]
+      ],
+      "leftWristStrip": [
+        [174, 194, 283],
+        [184, 201, 334]
+      ],
+      "leftWristRGB": [60, 56, 52]
     },
     "nell": {
       "sheet": 1,
