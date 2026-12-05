@@ -28,8 +28,8 @@ export function createHangarLook(positionAt) {
   arch(roof, steel, 22, 0);
   for (const z of [-10.9, -5, 0, 5, 10.9]) arch(roof, frame, .12, z);
   for (const x of [-15, 15]) box(roof, steel, .65, 3.7, 22, x, 1.85, 0);
-  box(roof, steel, 30, 4.2, .65, 0, 2.1, -11);
-  for (const x of [7, 11]) box(roof, cloth, 1.65, .32, 2.5, x, .16, -3);
+  box(roof, steel, 30, 4.2, .65, 0, 2.1, 11);
+  for (const x of [7, 11]) box(roof, cloth, 1.65, .32, 2.5, x, .16, 3);
   const covered = (parent, count) => {
     for (let i = 0; i < count; i++) {
       const x = (i % 3 - 1) * 2.25, z = Math.floor(i / 3) * 2.1;
@@ -65,7 +65,7 @@ export function createHangarLook(positionAt) {
       glow.scale.setScalar(1 + Math.min(8, distanceBetween(here, HANGAR_PLACES['east-lamp']) / 180));
       if (stand) {
         positionAt(roof, HANGAR_PLACES.roof, shift);
-        positionAt(engines, {x: HANGAR_PLACES.roof.x, z: HANGAR_PLACES.roof.z - 7}, shift);
+        positionAt(engines, {x: HANGAR_PLACES.roof.x, z: HANGAR_PLACES.roof.z + 5}, shift);
         positionAt(lamp.group, HANGAR_PLACES['east-lamp'], shift);
       }
       if (spill.visible) positionAt(spill, HANGAR_PLACES['spill-culvert'], shift);

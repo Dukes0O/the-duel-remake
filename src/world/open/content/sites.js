@@ -3,7 +3,7 @@ import {siteRow} from '../register.js';
 import {POCKET_ID, POCKET_POSITIONS} from './radio-hill-voice-places.js';
 import {TOLL_SITE} from './mall-road-toll-places.js';
 import {SITE_NEEDS} from './needs.js';
-import {HANGAR_POSITION} from './the-hangar-places.js';
+import {HANGAR_POSITION} from './finds-sites.js';
 
 const site = (id, positions, rules) => ({
   ...siteRow(id),

@@ -1,3 +1,4 @@
+import {HANGAR_POSITION} from './finds-sites.js';
 import story from '../../../story/threads/content/the-hangar.js';
 import {LAND} from '../../scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
@@ -9,7 +10,7 @@ import {ROAD_REQUEST} from '../encounter-rule.js';
 
 export const HANGAR_ID = story.id;
 export const HANGAR_SITE = 'hangar';
-export const HANGAR_POSITION = ['boneyard', 400, 120];
+
 const at = (x, z) => LAND.at(HANGAR_POSITION[0], HANGAR_POSITION[1] + x, HANGAR_POSITION[2] + z);
 const boneyard = LAND.at('boneyard');
 const culvert = roadPointFrom(ROAD_NET.road('boneyard-road'), boneyard.x, boneyard.z, -430);
@@ -17,9 +18,9 @@ const ditch = LAND.at('boneyard', culvert.x - boneyard.x, culvert.z - boneyard.z
 const close = (x, z) => LAND.at('boneyard', ditch.x - boneyard.x + x, ditch.z - boneyard.z + z);
 
 export const HANGAR_PLACES = Object.freeze({
-  roof: at(0, 0), 'east-lamp': at(9, 4), 'east-bay': at(9, 2), 'west-bay': at(-8, 2),
-  'kit-post': at(12, 4), 'car-stop': at(12, 25), approach: at(12, 95), road: LAND.at('boneyard', -120, 20),
-  'left-door': at(4, 10), 'right-door': at(14, 10), 'rider-first': at(-46, 14),
+  roof: at(0, 0), 'east-lamp': at(9, -4), 'east-bay': at(9, -2), 'west-bay': at(-8, 2),
+  'kit-post': at(12, -4), 'car-stop': at(12, -25), approach: at(12, -95), road: LAND.at('boneyard', -120, 20),
+  'left-door': at(4, -10), 'right-door': at(14, -10), 'rider-first': at(-46, -14),
   'rider-second': at(-56, -24), 'rider-third': at(-60, -34),
   'spill-culvert': ditch, 'spill-watch-ridge': close(-85, 30), 'spill-watch-crossing': close(-56, -18),
   'spill-watch-culvert': close(-23, 15),
@@ -92,8 +93,8 @@ export function hangarAtBankedHearth(world) {
 }
 
 export const HANGAR_SOLIDS = [
-  ['west-wall', -15, 0, .4, 11, 4], ['east-wall', 15, 0, .4, 11, 4], ['rear-wall', 0, -11, 15, .4, 4],
-  ['engines', 0, -5, 10, 1.75, 1.45],
+  ['west-wall', -15, 0, .4, 11, 4], ['east-wall', 15, 0, .4, 11, 4], ['rear-wall', 0, 11, 15, .4, 4],
+  ['engines', 0, 5, 10, 1.75, 1.45],
 ].map(([id, x, z, halfX, halfZ, height]) => {
   const p = at(x, z);
   return {...p, id: HANGAR_ID + '/' + id, kind: 'prop', shape: 'box', heading: 0,
