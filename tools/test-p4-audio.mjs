@@ -682,6 +682,34 @@ for (const id of CUES) {
     assert.equal(audio.activeShots.size, 0, 'all open-world event sources release on end');
   } finally { globalThis.fetch = previousFetch; }
 }
+// Day 3 uses the gas run's existing sound recipes without requiring its switch.
+{
+  const cueIds = ['world.ashmen.horn', 'world.bess.leak', 'world.bess.plug', 'world.gas.flash'];
+  const flags = new Set();
+  const audio = new EngineAudio({flags: {enabled: name => flags.has(name)}});
+  audio.context = new CueContext();
+  audio.master = audio.context.createGain();
+  audio.noiseBuffer = {duration: 2};
+  audio.muted = false;
+  const activeJob = id => ({arena: {mode: 'world-job', worldJob: {definition: {id}}}});
+  const plays = (cue, id) => {
+    const start = audio.context.sources.length;
+    audio.event({arenaTell: {cue}}, activeJob(id));
+    return audio.context.sources.slice(start).some(source => source.started);
+  };
+  flags.add('story-choices');
+  for (const cue of cueIds) assert(!plays(cue, 'story-day-3'), `${cue}: Day 3 switch still gates its road`);
+  flags.add('story-day-3');
+  for (const cue of cueIds) {
+    assert(plays(cue, 'story-day-3'), `${cue}: Day 3 schedules a playable voice with Everburn off`);
+    assert(!plays(cue, 'gas-run'), `${cue}: a Day 3 switch leaves the old gas run gated`);
+  }
+  assert(!plays('world.bridge.ash', 'story-day-3'), 'other Everburn cues keep their existing gate');
+  flags.clear();
+  flags.add('story-everburn');
+  for (const cue of cueIds) assert(plays(cue, 'gas-run'), `${cue}: the old gas run still schedules audio alone`);
+  for (const source of audio.context.sources) source.onended?.();
+}
 console.log('P4, Home Ground and open-world audio: native cues, recorded assets, source credits and unchanged pre-P4 pins pass.');
 
 for (const [id, source] of [['board.pin', 'home.fence.hammer'], ['board.take', 'story.ledger.open'], ['board.new', 'town.gate.bell']]) {
