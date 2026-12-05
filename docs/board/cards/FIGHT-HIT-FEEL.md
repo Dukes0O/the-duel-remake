@@ -2,6 +2,18 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Back to Codex, round 2 (4 December 2026, 18:43).** Not merged: `codex/fight-hit-feel` at `5360b4f50`. The hold, the four
+impact frames and the boof are built as designed and the look sheet reads well. One thing is broken and holds the
+merge; the rest is small and goes in the same round. Details under "Claude answers".
+1. **Night 2's chase lost its fireworks, and the browser scenario `raider-flight` fails** ("Night 2 run-over did not
+   launch its seeded night shell"). The recorded rule stays (`docs/board/decisions.md`, "Over the top on purpose":
+   "On the Night 2 chase, some raiders disappear into the dark and others burst into fireworks. A rocket raider can
+   be sent skyward."), and his words of 4 December keep both endings ("pow, either into a sack of ash dust or into an
+   explosion"). Build the car's strike so that the ending is chosen as it is today and only the flight is bounded.
+2. Four small things from the review, listed below.
+3. Merge current `integration/wasteland` first. `LAMP-OUT-ENDS-NIGHT` changes the same lines of
+   `applyBrandRequest`; how to keep both is written below.
+
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: a hit that feels heavy is judged in the running game,
 by eye and by ear, over several rounds of building and looking.
 **Order:** after `LAMP-STRIKE-CUES` (both read the event of a landed blow). `FIGHT-NIGHT-2-LOOK` follows this card, so
@@ -80,3 +92,50 @@ impact frame is not drawn; replay fingerprints unchanged.
 **Looks:** a strip of the frames across each of the four hits, from the player's eye, in
 `docs/board/looks/fight-hit-feel/`. **For Claude to run:** the lamp fight by hand on Easy and a car driven into an
 Ash Man on Night 2's road, listening to the sound; then Kyle tries it, because the feel is his to judge.
+
+## Claude answers
+
+**4 December 2026, 18:43: round 2.** Checked on a merge with `integration/wasteland` at `4725e565b`: the four guards and 75
+node suites passed, the build passed (97 files), and the scenarios `look-fight-hit-feel`, `look-night-1-lamp`,
+`story-night-2` and `night-1-look` passed. `raider-flight` failed. An independent review found no released screen or
+sound changed with both switches off, no save or pay touched and no weakened assertion.
+
+**1. The endings on Night 2's chase.** With `story-choices` on, `launchRaider` now returns the bounded flight for
+every car strike in a story job, before the seeded roll for fireworks is made, so no raider on the chase bursts into
+fireworks any more and the rocket carrier is no longer sent up. Keep the roll and the two endings; bound the flight:
+- The seeded roll (`rng.chance(...)` in `src/raider-flight.js`) is made exactly as today, so the same seeds give
+  the same endings and the replays' fingerprints stay.
+- No fireworks on the roll: the bounded throw as built, ending in the ash cloud for an Ash Man and in dust for
+  anyone else.
+- Fireworks on the roll: the man is thrown within the same bounds (14 m/s, 2.5 m up, 18 m along), and his shells
+  burst from where he comes down, at night with the night's count of shells. The flight object still says
+  `fireworks` and `night`, so `raider-flight` passes with its assertions as they are.
+- The rocket carrier on a fireworks roll keeps his old ending, straight up, as the recorded rule says. He is the one
+  exception to the 2.5 m bound, and the look sheet shows him.
+- The hold, the impact frame and the boof come first in every case.
+The ending is Claude's reading of that rule beside Kyle's words of 4 December; Kyle judges it when he tries the chase.
+
+**2. From the review.**
+- When a stronger hold replaces a weaker one, the weaker hit's picture stays on screen for one frame
+  (`fightView.before` returns without removing the sheet). Remove it at the replacement.
+- `hit.explosion = event` keeps only the last explosion event of a wreck's hold. Keep them all in order.
+- A crew fighter thrown by the car in a race camp (`src/onfoot-race.js`): show in a test that he is drawn once, in
+  flight, and not also lying where he was struck.
+- `tools/test-fight-hit-feel.mjs` gains two tests the card's list implies: a destroyed opponent vehicle asks for 4
+  frames and its explosion sounds when the hold ends; a man put down by the brand is not thrown.
+
+**3. Merging with `LAMP-OUT-ENDS-NIGHT`** (pull request 188, which Claude is merging next). In `applyBrandRequest`
+(`src/arena/modes/world-job.js`) keep this card's guard on `lampHurtAt` and that card's two lines
+(`fighter.health = request.health;` and `if (request.knockout) knockdownFighter(fighter);`); the recovery block is
+gone. In `tools/scenarios/look-night-1-lamp.mjs` keep that card's carried poses and this card's `prepareLampLook`.
+In `tools/test-p4-audio.mjs` keep integration's whole text, add the two `fight.boof` assertions, and write the
+filter as `id !== night1RiderHorn && !['fight.boof', 'raider.thump', ...`; the pinned hash does not change.
+
+**The question about the race camps: yes, as built.** The released race camps keep their long throws and fireworks.
+The bounded throw is available there under the switch `fight-hit-feel`, which stays off, and story jobs get it with
+`story-choices`. Whether the released race changes is Kyle's to say after he has tried both. Delete
+`docs/board/questions/FIGHT-HIT-FEEL.md` on the branch.
+
+**Checks for round 2.** This is a laptop lane, so run the browser scenarios before handing back: `raider-flight`,
+`story-night-2`, `look-fight-hit-feel`, `look-night-1-lamp`, `night-1-look`. List them under "For Claude to run"
+too. Claude's hand play of the lamp and of the chase, and Kyle's try, follow the merge.

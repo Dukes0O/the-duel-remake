@@ -1,4 +1,5 @@
 import {keyboardControlName} from './control-text.js';
+import {FOOT_FIGHT_RULE} from './world/jobs/foot-fight-rule.js';
 import {createCaptionQueue} from './story/caption-queue.js';
 import {worldJobMapRoad} from './route-map.js';
 import {DRIVE, LIVES} from './config.js';
@@ -136,11 +137,17 @@ export function presentJumpHeight(readout, s, app, ui, text) {
 const walkingFromWash = state => state.onFoot && state.arena?.worldJob?.night2?.washCarUnavailable === true;
 const jobCrashShown = s => !walkingFromWash(s) && (s.crashFlash > 0 || s.impactTimer > 0) &&
   (s.combatWrecking === true || s.catastrophic === true);
+export function worldKnockoutFade(state) {
+  const job = state.arena?.worldJob?.job;
+  return job?.steps[job.stepIndex]?.kind === 'night-1-carried'
+    ? Math.min(1, (job.stepState.elapsed ?? 0) / FOOT_FIGHT_RULE.down.seconds) : null;
+}
+
 export function worldReturnNotice(state) {
   if (state.arena?.mode !== 'world-job' || walkingFromWash(state)) return '';
   const world = state.arena.worldJob, job = world?.job;
   if (state.onFoot && state.fighter?.knockedDown) {
-    if (world?.footFightRecovery) return world.footFightRecovery.notice;
+    if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
     return job?.stepState?.brandKnockdown && job.stepState.returnNotice
       ? job.stepState.returnNotice.text : 'Down. Getting up by your car.';
   }
@@ -166,6 +173,9 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     const jobRoad=worldJob ? worldJobMapRoad(s) : null;
     if (!worldJob || s.arena.worldJob.job?.done || !['countdown', 'racing'].includes(s.status)) { captions.clear(s.stageTimeSec); captionJob = null; }
     const returnNotice = worldReturnNotice(s);
+    const knockoutFade = worldKnockoutFade(s);
+    ui.stage.classList.toggle('foot-knockout', knockoutFade !== null);
+    if (knockoutFade !== null) ui.stage.style.setProperty('--foot-knockout-fade', String(knockoutFade));
     const machineOwnsUse = worldJob && s.arena.worldJob.open?.parts.home?.machineOwnsUse;
     const rocketsRefilled = worldJob && s.arena.worldJob.open?.parts.home?.on &&
       s.calloutTimer > 0 && s.callout === HOME_ROCKET_REFILL_WORDS;

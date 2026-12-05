@@ -47,7 +47,7 @@ copied to Night 2 as it stands, with the cues of `LAMP-STRIKE-CUES`. His words, 
   are other timers. So I think that's a fine thing to leave in." Keep the same behaviour wherever Night 2 has a
   thing to keep alight.
 - **Being knocked out.** Kyle answered on 4 December 2026: a knock-out ends the player's part in the night
-  ("Yes, it ends"). `LAMP-OUT-ENDS-NIGHT` builds the shared rule and Night 1's ending, and this card waits for it.
+  ("Yes, it ends"). `LAMP-OUT-ENDS-NIGHT` built the shared rule and Night 1's ending (merged 4 December 2026): the rule sends `footKnockout` once, and Night 1's own step `night-1-carried` darkens the screen for 2.5 seconds and wakes the player at the hearth.
   In each of Night 2's foot fights a knocked-out player does not get up: the fight is decided at that moment by
   what is already true (a thing kept alight counts only if it is lit and the man who puts it out is down), the
   player wakes at the hearth at dawn with one line from Auntie Solder that says he was carried in and what became
