@@ -1389,8 +1389,7 @@ tasks:
     lane: "ART"
     size: "M"
     status: "building"
-    # Source checkpoint 12e45aa8f. Native work resumes when C has 20 GB free.
-    waiting_on: "kyle"
+    # Source checkpoint 12e45aa8f. C has 26 GB free since 08:28 on 5 December; native work can resume.
     claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: []
     locks: ["crew-art"]
@@ -1404,8 +1403,7 @@ tasks:
     lane: "ART"
     size: "L"
     status: "building"
-    # Smotherer source checkpoint ba3d71f84. Native work resumes when C has 20 GB free.
-    waiting_on: "kyle"
+    # Smotherer source checkpoint ba3d71f84. C has 26 GB free since 08:28 on 5 December; native work can resume.
     claimed_by: "Codex (laptop lane), since 5 December 2026"
     needs: [PEOPLE-REBUILD-CREW]
     locks: ["story-people"]
