@@ -58,8 +58,11 @@ PEOPLE = {
 # Position down the forearm where the photographed wrist leather begins;
 # the broad Tusk gauntlet and Jax's laced forearm guard start farther up.
 BRACER_START = {'tusk': .46, 'wren': .80, 'jax': .29, 'nell': .56, 'odessa': .78}
+# Brass rims at photo rows 282, 301 and 321, between the upper and lower
+# edges of Jax's right guard. The left guard is worn leather.
+JAX_RIMS = [(.37,.003), (.575,.0025), (.795,.003)]
 FOREARM_WIDTH = {'cinder': 1.15, 'dune': .945, 'tusk': 1.54, 'wren': 1.34,
-                 'jax': 1.59, 'nell': 1.08, 'odessa': .98}
+                 'jax': 1.34, 'nell': 1.08, 'odessa': .98}
 body_type, sheet_number, skin_box, glove_box, cloth_box, cuff = PEOPLE[args.person]
 skin_name = ('T_Superhero_Male_Ligh.png' if body_type=='Male' else
              'T_Superhero_Female_Dark_BaseColor.png' if args.person=='nell' else 'T_Superhero_Female_Light_BaseColor.png')
@@ -191,6 +194,9 @@ for suffix in ('l','r'):
         cuts.extend([-.12, .68])
     elif args.person == 'dune':
         cuts.extend([.59, .81])
+    if args.person == 'jax' and suffix == 'r':
+        for station, height in JAX_RIMS:
+            cuts.extend((station-.022, station, station+.022))
     for at in sorted(cuts):
         center=elbow+line*at
         local=[face for face in edit.faces if (face.calc_center_median()-center).length < .19]
@@ -234,7 +240,7 @@ bpy.context.view_layer.update()
 world = hands.matrix_world
 joint = {b.name: np.array(world @ b.head_local) for b in hands.data.bones}
 # The released sleeve bends at these elbows, then leaves the bottom corners of the camera.
-elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395, 'wren': -.455, 'jax': -.49}.get(args.person, -.43)
+elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395, 'wren': -.455, 'jax': -.471}.get(args.person, -.43)
 sleeve_from = {side: np.array(gear['bv']((sign * .35, elbow_height, z))) for side, sign, z in [('R', 1, -.27), ('L', -1, -.39)]}
 
 
@@ -440,6 +446,10 @@ for suffix, letter in sorted(letters.items()):
         polygon.use_smooth = True
     if args.person == 'nell':
         lift[sleeve[keep]] = 0
+    if args.person == 'jax' and letter == 'R':
+        station = down_forearm[keep]
+        for centre, height in JAX_RIMS:
+            lift += height*np.maximum(0,1-abs(station-centre)/.022)*(on_hand[keep]<.1)
     # The base body stores a point twice wherever its picture has a seam. Both copies take one
     # shared direction, so that lifting the cloth opens no crack and the light shows no line.
     twins = {}
@@ -686,8 +696,22 @@ roughness=np.full_like(height,.8)
 roughness[640:]=.94
 roughness[384:640,768:]=np.clip(.70-(height-smooth)[384:640,768:]*1.4,.53,.83)
 rough_tex=nodes.new('ShaderNodeTexImage')
-rough_tex.image=new_image(f'{args.person}-arms-finish',np.repeat(roughness[...,None],3,axis=2),True)
-skin_material.node_tree.links.new(rough_tex.outputs['Color'],shader.inputs['Roughness'])
+surface = np.repeat(roughness[...,None],3,axis=2)
+if args.person == 'jax':
+    x,y,w,h = PLACES[('R','arm')]
+    source_y = np.linspace(275,327,h)[:,None]
+    brass = np.maximum.reduce([np.exp(-((source_y-row)/2.1)**2) for row in (282,301,321)])
+    surface[:,:,2] = 0
+    surface[y:y+h,x:x+w,1] = roughness[y:y+h,x:x+w]*(1-.48*brass)
+    surface[y:y+h,x:x+w,2] = .62*brass
+rough_tex.image=new_image(f'{args.person}-arms-finish',surface,True)
+if args.person == 'jax':
+    split=nodes.new('ShaderNodeSeparateColor')
+    skin_material.node_tree.links.new(rough_tex.outputs['Color'],split.inputs['Color'])
+    skin_material.node_tree.links.new(split.outputs['Green'],shader.inputs['Roughness'])
+    skin_material.node_tree.links.new(split.outputs['Blue'],shader.inputs['Metallic'])
+else:
+    skin_material.node_tree.links.new(rough_tex.outputs['Color'],shader.inputs['Roughness'])
 for obj in arms:
     layer = obj.data.uv_layers[0]
     for polygon, kind, tile in zip(obj.data.polygons, kinds_of[obj.name], tiles_of[obj.name]):
