@@ -128,6 +128,16 @@ const eq = (actual, expected, label) => { assert.equal(actual, expected, label);
     const html = screen(app.duel.state);
     ok(html.includes('W / S: Collective') && html.includes('P: Autopilot'), 'pause uses helicopter help');
     ok(!html.includes('ARROWS TO DRIVE') && !html.includes('SPACE TO BOOST'), 'no car footer during flight');
+    app.duel.featureFlags = createFeatureFlags({storage, qa: true, overrides: {'controls-setup': true}});
+    const wheel = {id: 'Proof wheel', mapping: '', index: 0, connected: true};
+    app._controllerFrame = [wheel];
+    app.activePromptDevice = wheel;
+    app.controllerSetup = {bindingsFor: () => ({'heli.heli-hook': {kind: 'button', index: 4}})};
+    const preview = screen(app.duel.state);
+    ok(preview.includes('Wheel button 5: Hook or release a load'), 'flight pause names the bound button');
+    ok(preview.includes('No control is set for “Hold to pour” on this device yet. Set one in Controls.'),
+      'flight pause gives a whole sentence for unassigned controls');
+    ok(!preview.includes(' · : '), 'flight pause draws no empty control names');
   } finally {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous); else delete globalThis.localStorage;
   }

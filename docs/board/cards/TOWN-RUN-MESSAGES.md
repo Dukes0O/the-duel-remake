@@ -2,6 +2,31 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:41 (Claude): the five items merged (pull request 203 at `42a107696`). The card stays open for
+one last round, in the same session and on the same branch.** The independent save review found no way to lose,
+hide or write over a saved town on the branch, and no old pending job that the new key cannot find, since a pending
+job is kept in memory only. **Claude's answer on pay:** scrap earned on a drive stays paid when the town's save is
+refused as stale. The drive was driven, and the next TRY AGAIN is an ordinary run from the stored town. Pay does
+not change. Left for this round, each with a memory-only test seen failing first:
+1. **The helicopter's return can write over a newer town.** `saveTownAfterFlight` (`src/town/town-page-store.js`,
+   called twice from `src/app.js`) is a plain save with no guard. It is the one writer left that can put an older
+   copy over a newer stored town. Guard it as the drive's save is guarded, with the record read at take-off, and
+   say what the player reads when it is refused. Claude arranges the save review again.
+2. **A start that is refused for another reason says nothing.** When `startTownJob` returns false because the job
+   is no longer offered, or there is no yard or arena, the town now stays open with no message, where it closed
+   before. Say why in one whole sentence, in the same place as the other refusals.
+3. **Leaving after a refused start.** `leaveForMission` now keeps its promise in `leavePromise`, and `leave()`
+   returns that promise while a start is in flight. Show that the player can still leave the town after a start
+   was refused.
+4. **The test helper changed.** `finish()` in the haul fixture returns `app._townJob.settlement`, where it called
+   `settle(worldJob)`, which could run a failed save again. About fifteen older tests use it. Name in the change
+   note each test that relied on the second save, and show that it still proves what its name says.
+5. The sentence "This run was not saved because the town has a newer save." is written out twice (`src/app.js`
+   and `src/world/jobs/town-jobs.js`). Keep it in one place.
+
+For Claude to run at that merge: `town-opens`, `town-haul-save`, `town-fire-save`, `town-heli-rustwall`, and the
+save review.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rules and their node tests.
 **Order:** after `TOWN-RUN-GUARD`. Left by its independent save review of 4 December 2026. Behind
 `wasteland-town`, which is off for players (rule 23). It touches a player's saved town, so Claude arranges a

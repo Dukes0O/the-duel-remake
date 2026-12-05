@@ -283,8 +283,8 @@ export class App {
         return;
       }
       this._syncHiddenRoadDiscovery();
-      if (event.combatExplosion && this.fightStop.active(state) && this.fightStop.holdingWreck) {
-        this.fightStop.explosions.push(event);
+      if ((event.afterFightHold || event.combatExplosion && this.fightStop.holdingWreck) && this.fightStop.active(state)) {
+        this.fightStop.afterSounds.push(event);
       } else this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
       this.deepAudio.event(event,state);
@@ -587,7 +587,7 @@ export class App {
     if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();return;}
     seconds = this.fightStop?.consume(this.duel.state, seconds, hit => {
       this.audio.fightBoof(hit.gain);
-      for (const event of this.fightStop.explosions.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
+      for (const event of this.fightStop.afterSounds.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
     }) ?? seconds;
     if (seconds <= 1e-10) return;
     this._townJobFrame(seconds);
@@ -750,7 +750,7 @@ export class App {
           return this._storyRadioChain??=createRadioChain(this.audio.context,target);
         }catch{return null;}
       },
-      show:(id,text,readMs)=>{this.storyCaption={id,text,readMs};this.duel.emit({storyCaption:id});},
+      show:(id,text,readMs,controlText)=>{this.storyCaption={id,text,readMs,...(controlText && {controlText})};this.duel.emit({storyCaption:id});},
       hide:id=>{if(this.storyCaption?.id===id){this.storyCaption=null;this.duel.emit({storyCaption:null});}},
       isMuted:()=>this._storyQuiet===true||!this.audio.context||this.audio.muted===true||this.audio.paused===true,
       schedule:(callback,ms)=>this._storyTimer(callback,ms),cancel:handle=>this._storyUntimer(handle)});
@@ -2371,29 +2371,38 @@ export class App {
   // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
   // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
   // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId, {previousJob} = {}) {
-    if(this._switches().enabled('wasteland-town')!==true||!town||!(this.isYardHomeActive()||this.duel.state.arena))return false;
+  async startTownJob(town, jobId, {previousJob, departureRecord, onRefused} = {}) {
+    const arena=this.duel.state.arena;
+    if(this._switches().enabled('wasteland-town')!==true||!town||!(this.isYardHomeActive()||arena))return false;
     const previousRun=this._townJob, playerId=this.player.id;
-    const stillCurrent=()=>previousRun && this._townJob===previousRun &&
-      this.duel.state.arena?.worldJob===previousJob && this.player.id===playerId;
+    const stillCurrent=()=>this.player.id===playerId && this.duel.state.arena===arena &&
+      (previousJob ? previousRun && this._townJob===previousRun && arena?.worldJob===previousJob : arena || this.isYardHomeActive());
     const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},
-      {loadTownForDriveRetry,saveTownFromDrive}]=await Promise.all([
-      import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js')]);
-    let saveGuard;
+      {loadTownForDriveRetry,saveTownFromDrive},{StaleTownSaveError}]=await Promise.all([
+      import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js'),import('./town/town-store.js')]);
+    if(!stillCurrent())return false;
+    let saveGuard=departureRecord ? {town,record:departureRecord} : undefined;
     if(previousJob){
-      if(!stillCurrent())return false;
       const save=await (previousRun.settlement??previousRun.settle(previousJob));
       if(!stillCurrent())return false;
-      saveGuard=previousRun.saveGuard;
-      if(save.stale || (save.saved && saveGuard)){
-        try { saveGuard=await loadTownForDriveRetry(town.id,playerId); }
-        catch(error){
-          if(stillCurrent())previousJob.townRetryMessage=error?.message||'Your saved town could not be opened for this run.';
-          return false;
-        }
+      // A temporary write failure still has unsaved work and the guard for that snapshot.
+      saveGuard=save.saved || save.stale || previousJob.townSaveStale ? undefined : previousRun.saveGuard;
+    }
+    if(previousJob||!saveGuard){
+      try { saveGuard=await loadTownForDriveRetry(town.id,playerId,saveGuard); }
+      catch(error){
         if(!stillCurrent())return false;
-        town=saveGuard.town;
+        const refusal='Your saved town could not be opened for this run.';
+        if(!previousJob)onRefused?.(refusal);
+        else if(error instanceof StaleTownSaveError){
+          previousJob.townSaveStale=true;
+          previousJob.townSaveMessage=()=>error.takeNotice?.()||'This run was not saved because the town has a newer save.';
+          delete previousJob.townRetryMessage;
+        } else previousJob.townRetryMessage=error?.message||refusal;
+        return false;
       }
+      if(!stillCurrent())return false;
+      town=saveGuard.town;
     }
     // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
     // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
@@ -2408,7 +2417,7 @@ export class App {
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
     const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
     this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
-      save:(target,reason)=>saveTownFromDrive(target,reason,saveGuard)});
+      save:(target,reason)=>saveTownFromDrive(target,reason,{playerId,saveGuard})});
     return true;
   }
   _townJobFrame(seconds){
@@ -2639,16 +2648,17 @@ export class App {
     return true;
   }
   _heliEvents(events) {
-    if (this.controlCourse?.flight) {
+    const practice = this.controlCourse?.flight;
+    if (practice) {
       observeFlightPracticeEvents(this.controlCourse, events);
-      events = events.filter(event => event.type !== 'radio');
+      events = events.filter(event => event.type !== 'radio' || event.line === 'heli.radio.fuel.out');
     }
     for (const event of events) {
       if (event.type === 'cue') { if (event.pitch > 0) this.heliAudio.play(event.id, {rate: event.pitch / 1000}); else this.heliAudio.play(event.id); }
       else if (event.type === 'fireHiss') this.heliAudio.play('heli.fire.hiss', {scale: Math.min(1, .3 + event.litres / 150)});
-      else if (event.type === 'radio') this.heliAudio.say(event.line);
+      else if (event.type === 'radio') { if (!practice) this.heliAudio.say(event.line); }
       else this.heliAudio.event(event);
-      if (event.type === 'crashed') this.heliAudio.say('heli.radio.crash');
+      if (event.type === 'crashed' && !practice) this.heliAudio.say('heli.radio.crash');
       // STORY-KOGANE-HOOKS: Roger's offer as words when the job is taken (Brian's recorded line plays); the chime and Daichi's thanks
       // when the crate is down (after Brian's recorded "Delivered" line).
       if (event.type === 'jobTaken' && event.job?.story === 'kogane') this._storySay('story.kogane.roger.offer', {quiet: true});

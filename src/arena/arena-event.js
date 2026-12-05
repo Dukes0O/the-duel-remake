@@ -20,6 +20,7 @@ import {AMBUSH_RULES, stepAmbushAlley, ambushBuggySpawn, ambushFortTargets,
   damageAmbushFort} from './modes/ambush-alley.js';
 import {keepSiteGroundForResults} from '../world/open/site-ground.js';
 import {activeTalkStep, walkDuringTalk} from '../world/jobs/steps/talk.js';
+import {isCarriedFootFighter} from '../world/jobs/foot-fight-rule.js';
 import {createWorldJob, cleanupWorldJobLoan, initializeWorldJob, stepWorldJob, worldJobPilotGoal, prepareWorldJobControls} from './modes/world-job.js';
 import {stepRaiders} from '../raiders.js';
 import {sweepObstacle} from '../collision.js';
@@ -322,6 +323,12 @@ export function stepArenaEvent(duel, dt) {
   const scablands = !!duel.course.def.scablands;
   const talk = activeTalkStep(state);
   if (talk) {
+    // Dialogue freezes the combat clock. Let only the flamer's closing puff finish in this shot.
+    const bursts = state.combat?.bursts;
+    for (let i = (bursts?.length ?? 0) - 1; i >= 0; i--) {
+      const puff = bursts[i];
+      if (puff.fromHandFlamer && (puff.age += dt) >= 1.5) bursts.splice(i, 1);
+    }
     if (walkDuringTalk(state)) {
       const input = state.fighterInput, interact = state.input.interact;
       state.fighterInput = {...input, fire: false, aim: false, interact: false};
@@ -339,7 +346,7 @@ export function stepArenaEvent(duel, dt) {
   state.stageTimeSec += dt; state.totalTimeSec += dt;
   const job = arena.worldJob?.job;
   if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || job?.stepState.townEnding ||
-      job?.steps[job.stepIndex]?.kind === 'night-1-carried')) {
+      isCarriedFootFighter(job?.steps[job.stepIndex]))) {
     state.speedMph = 0; state.pushVelocity = 0;
     if (arena.worldJob.job.stepState.townEnding && state.fighter) {
       state.fighter.speed = 0;

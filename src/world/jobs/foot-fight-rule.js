@@ -1,9 +1,13 @@
+import {RIDER_RULE} from './rider-rule.js';
 import {canUseFrom} from './steps/reach.js';
 
 const sack = Object.freeze({reach: 8, damage: 24, flightSeconds: 1, radius: 1.4, cooldown: 3.2});
 export const FOOT_FIGHT_RULE = Object.freeze({
   kinds: Object.freeze({
     'ash-smotherer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
+    'night-2-scout': Object.freeze({pace: 2.4, health: 40, reach: 1.2, damage: 25, throws: null}),
+    'night-2-pursuer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
+    'night-2-wash-crew': Object.freeze({pace: RIDER_RULE.crewMps, health: 40, reach: 1.2, damage: 20, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
   }),
   difficulty: Object.freeze({
@@ -33,6 +37,23 @@ const countDown = (remaining, dt) => Math.max(0, remaining - dt);
 export function createFootFight(foes) {
   return {swingWait: 0, strikeCues: {}, men: Object.fromEntries(foes.map(({id, kind}) =>
     [id, {kind, health: R.kinds[kind].health, strike: null, attackWait: 0, ash: null, throwWait: 0}]))};
+}
+
+export const isCarriedFootFighter = step => step?.kind === 'night-1-carried' || step?.kind === 'night-2-carried';
+
+export function stepCarriedFootFighter(step, state, _view, dt = 0) {
+  const elapsed = (state.elapsed ?? 0) + dt;
+  const complete = elapsed + 1e-9 >= R.down.seconds;
+  const requests = complete ? [{type: 'brandRecovery', place: step.hearth, step}] : [];
+  return {state: {elapsed}, complete, requests};
+}
+
+export function warmFootFighter(fighter, health, sources, walkingGrid, dt) {
+  if (!fighter?.position || fighter.knockedDown || !Number.isFinite(health) || health <= 0 ||
+      !Number.isFinite(fighter.maxHealth)) return health;
+  const {reach, healthPerSecond} = R.warmth;
+  return sources.some(source => canUseFrom(fighter.position, source, reach, walkingGrid))
+    ? Math.min(fighter.maxHealth, health + healthPerSecond * dt) : health;
 }
 
 export function footFightBody(id, position, radius = R.bodyRadius) {
@@ -101,6 +122,12 @@ export function stepFootFight(state, view, orders, dt) {
     const man = men[enemy.id];
     if (!man) continue;
     const point = at(enemy), kind = R.kinds[man.kind];
+    if (man.health > 0 && view.handFlamerHits?.includes(enemy.id)) {
+      man.health = 0;
+      man.strike = null;
+      events.push({type: 'footEnemyDown', id: enemy.id, health: 0, position: {...point},
+        cause: 'hand-flamer', cue: 'night.ash-man.down'});
+    }
     man.attackWait = countDown(man.attackWait, dt);
     man.throwWait = countDown(man.throwWait, dt);
     if (man.ash) {
@@ -115,7 +142,7 @@ export function stepFootFight(state, view, orders, dt) {
       }
     }
     if (health === 0) here = null;
-    if (man.health === 0) continue;
+    if (man.health === 0 || enemy.health === 0) continue;
     const inReach = canUseFrom(point, meleeTarget(enemy.id, here, view.onPost), kind.reach, view.walkingGrid);
     if (man.strike !== null) {
       man.strike = countDown(man.strike, dt);

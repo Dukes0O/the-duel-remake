@@ -20,7 +20,7 @@ export function mountStoryCaption(app, doc = typeof document !== 'undefined' ? d
     const caption = app.storyCaption;
     line.hidden = !caption;
     const options = app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
-    const text = caption && captionWithControls(caption.id, caption.text);
+    const text = caption && (caption.controlText ?? captionWithControls(caption.id, caption.text));
     const shown = caption ? renderControlText(text, options) : '';
     if (line.textContent !== shown) line.textContent = shown;
   };

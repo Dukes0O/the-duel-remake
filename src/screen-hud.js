@@ -1,5 +1,5 @@
 import {keyboardControlName} from './control-text.js';
-import {FOOT_FIGHT_RULE} from './world/jobs/foot-fight-rule.js';
+import {FOOT_FIGHT_RULE, isCarriedFootFighter} from './world/jobs/foot-fight-rule.js';
 import {createCaptionQueue} from './story/caption-queue.js';
 import {worldJobMapRoad} from './route-map.js';
 import {DRIVE, LIVES} from './config.js';
@@ -139,15 +139,16 @@ const jobCrashShown = s => !walkingFromWash(s) && (s.crashFlash > 0 || s.impactT
   (s.combatWrecking === true || s.catastrophic === true);
 export function worldKnockoutFade(state) {
   const job = state.arena?.worldJob?.job;
-  return job?.steps[job.stepIndex]?.kind === 'night-1-carried'
+  return isCarriedFootFighter(job?.steps[job.stepIndex])
     ? Math.min(1, (job.stepState.elapsed ?? 0) / FOOT_FIGHT_RULE.down.seconds) : null;
 }
 
 export function worldReturnNotice(state) {
-  if (state.arena?.mode !== 'world-job' || walkingFromWash(state)) return '';
+  if (state.arena?.mode !== 'world-job') return '';
   const world = state.arena.worldJob, job = world?.job;
+  if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
+  if (walkingFromWash(state)) return '';
   if (state.onFoot && state.fighter?.knockedDown) {
-    if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
     return job?.stepState?.brandKnockdown && job.stepState.returnNotice
       ? job.stepState.returnNotice.text : 'Down. Getting up by your car.';
   }
@@ -324,7 +325,10 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     const trafficWreckCrash=crash&&s.combat&&s.calloutTimer>0&&s.callout?.startsWith('TRAFFIC WRECKED / IMPACT');
     // DEEP-RAMP-2: the concrete ramp has its own calm guidance, not a loose-surface warning.
     const boatRamp=!!app.duel.course.deepRamp&&!!app.duel.course.surfaceAt(s.s,s.lateral).deepRamp;
-    const callout=crash?(s.combatWrecking?'WRECKED / RECOVERING':s.catastrophic?'CATASTROPHIC IMPACT':trafficWreckCrash?s.callout:s.lastCrashReason==='engine_blew'?'ENGINE BLOWN':s.lastCrashReason==='rock'?'ROCK IMPACT':'COLLISION'):worldJob?storyCaption:s.calloutTimer>0?s.callout:boatRamp?'BOAT RAMP':s.boundaryWarning?'RETURN TO THE ROUTE':s.preparedGravel&&!s.arena?'GRAVEL TRACK':s.offRoad?'LOOSE SURFACE':s.drifting?'DRIFT':'';
+    const storyWords = app.duel.storyCalloutWords;
+    const liveCallout = storyWords?.keyboard === s.callout
+      ? renderControlText(storyWords.authored, controlsSetup ? promptControlOptions(app) : {}, s.onFoot) : s.callout;
+    const callout=crash?(s.combatWrecking?'WRECKED / RECOVERING':s.catastrophic?'CATASTROPHIC IMPACT':trafficWreckCrash?s.callout:s.lastCrashReason==='engine_blew'?'ENGINE BLOWN':s.lastCrashReason==='rock'?'ROCK IMPACT':'COLLISION'):worldJob?storyCaption:s.calloutTimer>0?liveCallout:boatRamp?'BOAT RAMP':s.boundaryWarning?'RETURN TO THE ROUTE':s.preparedGravel&&!s.arena?'GRAVEL TRACK':s.offRoad?'LOOSE SURFACE':s.drifting?'DRIFT':'';
     ui['race-callout'].hidden=!callout||(!!s.paused && !(worldJob && app.worldMapOpen));
     text('callout-kicker',worldJob&&!crash?'':s.combatWrecking?'ARMOR GONE. RECOVERY IN PROGRESS.':s.catastrophic?'FIVE HITS. END OF THE ROAD.':crash?persistent?'THE CAR SURVIVES. THE CLOCK KEEPS RUNNING.':s.combat?'ARMOR HIT. AUTO RECOVERY.':hits===limit-1?'CHASSIS CRITICAL. NEXT CRASH ENDS RACE.':'SHAKE IT OFF. KEEP DRIVING.':boatRamp?'SLOW ROLL. STEER TO THE WATER. BRAKE TO BACK UP.':s.boundaryWarning?'COURSE BOUNDARY · RESET AHEAD':s.preparedGravel?'KEEP YOUR LINE':s.offRoad?dirtCourse?'CONTROL THE SLIDE':'FIND THE TARMAC':s.boosting?'FULL SEND':'MAKE EVERY MOVE COUNT');
     if (returnNotice) {
