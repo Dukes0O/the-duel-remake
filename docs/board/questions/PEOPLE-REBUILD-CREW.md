@@ -19,6 +19,8 @@ Round six passes 73 of 75 existing crew checks. These two fail at the same spots
 
 The independent trial now samples four points of open space on source rows 260 and 270, with an occupied arm and a separate occupied waist point beside each opening. Both viewing directions and both mesh levels must match. The released model fails the first open-space sample at column 64, row 260. The rebuilt model passes all 48 samples and both old contact failures remain visible. Logs in the card's evidence directory are `photographed-arm-gap-original.log` and `photographed-arm-gap-after.log`.
 
+The installed nine-body commit `d0dfe75d6` ran the full crew suite. It passed 67 of 83 checks. All sixteen failures are these same two direction checks for the eight original fighters. Near/far misses were Rook 79/79 of 287 rays, Nell 67/67 of 336, Jax 76/76 of 364, Odessa 53/57 of 336, Cinder 62/56 of 350, Dune 30/35 of 364, Wren 44/44 of 244 and Tusk 34/40 of 237. Both directions agree on each count. All eight new 48-sample source checks and the original thigh, flank, waist, motion, closed-part and storage checks passed.
+
 ## Vesper’s native checks
 
 Vesper’s first jointed candidate has three closed pieces at each distance, but in the native aim pose her waist measures 36.77 cm and her chest 35.19 cm. Her previous suit used Odessa’s body. Her new source is her own five registered photographs.
