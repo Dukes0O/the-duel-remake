@@ -367,7 +367,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const dz = target && position ? target.z - position.z : 0;
   const bearing = target && position ? (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360 : null;
   const finds = [...(worldJob?.definition?.finds ?? []), ...(job?.steps ?? []).flatMap(item => item.finds ?? [])];
-  const strikeCues = onFoot ? job?.stepState?.brandAsh?.strikeCues : null;
+  const strikeCues = onFoot ? (chapter?.footFight ?? job?.stepState?.brandAsh)?.strikeCues : null;
   const fightLine = strikeCues?.hurtSeconds > 0 ? 'You are badly hurt. The hearth will warm you.'
     : strikeCues?.missSeconds > 0 ? {
       far: 'Too far. Step closer to strike.',

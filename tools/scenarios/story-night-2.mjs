@@ -109,7 +109,7 @@ export const pageFunctions = {
     const {s,lateral} = duel.course.nearest(point.x, point.z);
     Object.assign(duel.state.fighter, point, {s,lateral,groundY: point.y, yaw: Math.PI, pitch: 0});
   },
-  scoutTurned: () => window.__qaApp.duel.state.arena.worldJob.night2.scoutTurned === true,
+  scoutBurned: () => window.__qaApp.duel.state.arena.worldJob.night2.scoutBurned === true,
   canvasPressPoint: () => {
     const canvas = document.querySelector('#view3d canvas');
     if (!canvas) return false;
@@ -370,9 +370,9 @@ export async function run(context) {
   await captureMouse(scoutPoint);
   await evaluate('scoutAim');
   await leftMouse('mousePressed', scoutPoint);
-  await wait('scoutTurned');
+  await wait('scoutBurned');
   await leftMouse('mouseReleased', scoutPoint);
-  await advance('scout-stopped', 1);
+  await advance('scout-downed', 1);
   await advance('close', 1);
   await wait('dawn', "Remembered: the Walkers owe you two nights' watch.");
   await context.screenshot('night-2-dawn');

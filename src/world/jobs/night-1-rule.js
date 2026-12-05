@@ -328,13 +328,6 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
     brandAsh: fight.state}, events, requests};
 }
 
-export function stepNight1Carried(step, state, _view, dt = 0) {
-  const elapsed = (state.elapsed ?? 0) + dt;
-  const complete = elapsed + 1e-9 >= FIGHT.down.seconds;
-  const requests = complete ? [{type: 'brandRecovery', place: step.hearth, step}] : [];
-  return {state: {elapsed}, complete, requests};
-}
-
 export function night1HearthReachable(step, here, walkingGrid) {
   return canUseFrom(here, step.hearth, step.hearth.radius, walkingGrid);
 }
