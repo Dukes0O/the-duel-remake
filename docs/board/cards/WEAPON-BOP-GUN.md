@@ -27,7 +27,8 @@ not part of this round.
 3. **Everyone else a bop can reach follows the same rule.** A raider and a hostile crew's fighter take the bop's
    damage through their own calls (`damageRaider`, `damageCpuCrewFighter`), not their whole health; a town enemy
    among the walking people falls at the third bop, not the first. If 14 would end any of them at full health in
-   fewer than three hits, give that kind its own figure in the table and name it in the note. Friends are unchanged.
+   fewer than three hits, give that kind its own figure in the table and name it in the note. One of your own people
+   hit by a bop is hurt by the bop's figure too (14, where the branch passes the brand's 20).
 4. **The hand flamer, the same rule, the same line** (`src/world/jobs/foot-fight-rule.js`, where `bopped ||
    handFlamerHits` sets a man's health to 0). The flame now burns a man down while it is held on him: add
    `handFlamer: {damagePerSecond: 40}` to the table, so a man of 40 needs one second of flame and a man of 80 two.
