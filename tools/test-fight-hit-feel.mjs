@@ -115,6 +115,9 @@ test('story car strikes keep each seeded ending and the night shell count', () =
           const first = trial.state.combat.bursts.find(b => b.kind === 'raider-fireworks');
           assert.equal(first?.x, flight.x + flight.dx); assert.equal(first?.z, flight.z + flight.dz);
           assert.equal(first?.y, flight.figure.groundY);
+          stepRaiderFlights(trial, 2.5);
+          assert.equal(flight.fired, old.shells.length);
+          assert.equal(trial.state.combat.bursts.filter(b=>b.kind==='raider-fireworks').length, old.shells.length);
         }
       }
       trial.state.combat.raiderFlights = []; control.state.combat.raiderFlights = [];

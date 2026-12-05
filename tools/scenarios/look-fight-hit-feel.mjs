@@ -89,6 +89,8 @@ export async function run(context) {
   job.steps = [scoutStep, ...job.steps.filter(step => step !== scoutStep)];
   await call(job => {
     const app = window.__qaApp; app.returnToYard();
+    // The first native outing (9908) rolls ash for this scout. Raider-flight covers the night shells.
+    app._arenaSerial = 0;
     if (!app._startArenaFight({venueId:'scablands', mode:'world-job', opponents:0, job})) throw Error('Scout failed to start');
     app.setCamera('hood');
   }, job);
