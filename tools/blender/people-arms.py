@@ -240,8 +240,12 @@ bpy.context.view_layer.update()
 world = hands.matrix_world
 joint = {b.name: np.array(world @ b.head_local) for b in hands.data.bones}
 # The released sleeve bends at these elbows, then leaves the bottom corners of the camera.
-elbow_height = {'cinder': -.49, 'dune': -.394, 'tusk': -.395, 'wren': -.455, 'jax': -.471}.get(args.person, -.43)
-sleeve_from = {side: np.array(gear['bv']((sign * .35, elbow_height, z))) for side, sign, z in [('R', 1, -.27), ('L', -1, -.39)]}
+colour_file = root / 'tools/blender/people-arm-colours.json'
+colour_registration = json.loads(colour_file.read_text())['people'].get(args.person)
+elbow_height = {'cinder': -.49, 'dune': -.394, 'jax': -.471}.get(args.person, -.43)
+right_elbow = (colour_registration or {}).get('forearmElbow', [.35,elbow_height,-.27])
+sleeve_from = {'R': np.array(gear['bv'](right_elbow)),
+               'L': np.array(gear['bv']((-right_elbow[0],right_elbow[1],-.39)))}
 
 
 def hand_frame(wrist, knuckles):
@@ -541,8 +545,6 @@ if args.person == 'tusk':
     PLACES['tattoo'] = (640, 0, 128, 160)
 # The colours come from front-facing triangles of the selected crew GLB.
 # new_image writes a byte-backed sRGB image, so supply the encoded texels.
-colour_file = root / 'tools/blender/people-arm-colours.json'
-colour_registration = json.loads(colour_file.read_text())['people'].get(args.person)
 def photographed_strip(stations, h, w, mirror=False):
     top, bottom = np.array(stations)
     y, x = np.mgrid[:h, :w]
@@ -740,6 +742,8 @@ bpy.ops.object.join()
 mesh = arms[0]
 mesh.name = mesh.data.name = f'{args.person} sleeves gloves fingers'
 mesh['crewPhoto'] = args.person
+if colour_registration and 'forearmElbow' in colour_registration:
+    mesh['forearmElbow'] = right_elbow
 # Preserve the finger joints and glove silhouette; simplify the broad sleeve and forearm first.
 fixed = mesh.vertex_groups.new(name='detail weighting')
 # The elbow binding and the short wrist bracer have distinct edges. A

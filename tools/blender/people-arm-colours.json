@@ -123,7 +123,8 @@
       "wristStrip": [
         [21, 60, 273],
         [20, 48, 318]
-      ]
+      ],
+      "forearmElbow": [0.35, -0.395, -0.27]
     },
     "wren": {
       "sheet": 2,
@@ -164,7 +165,8 @@
       "gloveStrip": [
         [23, 38, 340],
         [22, 41, 352]
-      ]
+      ],
+      "forearmElbow": [0.35, -0.455, -0.27]
     },
     "jax": {
       "sheet": 1,
@@ -238,7 +240,8 @@
       "sameLightOffset": {
         "wrap": [49, 36, 24],
         "glove": [21, 17, 14]
-      }
+      },
+      "forearmElbow": [0.35, -0.43, -0.27]
     },
     "odessa": {
       "sheet": 1,
@@ -266,7 +269,8 @@
       "sameLightOffset": {
         "wrap": [49, 36, 24],
         "glove": [21, 17, 14]
-      }
+      },
+      "forearmElbow": [0.35, -0.43, -0.27]
     }
   }
 }

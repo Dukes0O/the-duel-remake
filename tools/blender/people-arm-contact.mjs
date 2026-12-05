@@ -702,7 +702,10 @@ function restingLeftHand() {
 
 const sectionCentre=ring=>ring.reduce((s,{mesh,i})=>s.add(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3()))),new Vector3()).multiplyScalar(1/ring.length);
 const wrist=asset.scene.getObjectByName('wrist_R');
-const elbow = skins[0].userData.forearmElbow;
+// Existing fitting models can try their recorded bind landmark before a new
+// export. A stored-grip measurement always uses the landmark in its own file.
+const elbow = skins[0].userData.forearmElbow ??
+  (fit && skins[0].userData.crewPhoto ? registrations[owner]?.forearmElbow : null);
 const forearmDirection = elbow
   ? new Vector3().fromArray(elbow).sub(wrist.getWorldPosition(new Vector3()))
   : sectionCentre(forearmSections[1]).sub(sectionCentre(forearmSections[0]));
