@@ -61,7 +61,7 @@ export function createBrandAuntie() {
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
       for (const {node, index, home} of villagers) {
-        const pose = worldJob?.night1 && worldJob.solidGrid?.walkPose?.('tin-town-folk-' + index);
+        const pose = worldJob?.solidGrid?.walkPose?.('tin-town-folk-' + index);
         node.position.copy(home);
         if (pose) {
           node.position.x += pose.position.x - pose.home.x;

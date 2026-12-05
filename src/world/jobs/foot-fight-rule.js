@@ -1,22 +1,26 @@
+import {RIDER_RULE} from './rider-rule.js';
 import {canUseFrom} from './steps/reach.js';
 
 const sack = Object.freeze({reach: 8, damage: 24, flightSeconds: 1, radius: 1.4, cooldown: 3.2});
 export const FOOT_FIGHT_RULE = Object.freeze({
   kinds: Object.freeze({
     'ash-smotherer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
+    'night-2-scout': Object.freeze({pace: 2.4, health: 40, reach: 1.2, damage: 25, throws: null}),
+    'night-2-pursuer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
+    'night-2-wash-crew': Object.freeze({pace: RIDER_RULE.crewMps, health: 40, reach: 1.2, damage: 20, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
   }),
   difficulty: Object.freeze({
-    easy: Object.freeze({damage: 1, recoverySeconds: 1.05}),
-    medium: Object.freeze({damage: 1.2, recoverySeconds: .72}),
-    hard: Object.freeze({damage: 1.25, recoverySeconds: .55}),
+    easy: Object.freeze({damage: 1.1, recoverySeconds: 1.05}),
+    medium: Object.freeze({damage: 1.3, recoverySeconds: .72}),
+    hard: Object.freeze({damage: 1.35, recoverySeconds: .55}),
   }),
   bodyRadius: .4,
   bodyHeight: 1.8,
   strikeWindup: .5,
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
-  down: Object.freeze({seconds: 2.5, healthShare: .5, notice: 'Down. Returning to the hearth.'}),
+  down: Object.freeze({seconds: 2.5, notice: 'You are knocked out. Your night ends here.'}),
   // clearSeconds: with the lamp lit and every attacker down, the lamp counts as held after this long.
   // Kyle, 4 December 2026, after his own try: lighting the lamp again from its ring, out of the smotherer's reach,
   // stays. "It's not a cheat because the lamp relights, but then he puts it out", and the other clocks end the fight.
@@ -24,14 +28,24 @@ export const FOOT_FIGHT_RULE = Object.freeze({
 });
 
 const R = FOOT_FIGHT_RULE;
+const STRIKE_CUES = Object.freeze({noticeReach: 5, missSeconds: 2, hurtBelow: 40, rearmAbove: 60, hurtSeconds: 3});
 const at = value => value?.position ?? value;
 export const footFightGap = (a, b) => a && b
   ? Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z) : Infinity;
 const countDown = (remaining, dt) => Math.max(0, remaining - dt);
 
 export function createFootFight(foes) {
-  return {swingWait: 0, men: Object.fromEntries(foes.map(({id, kind}) =>
+  return {swingWait: 0, strikeCues: {}, men: Object.fromEntries(foes.map(({id, kind}) =>
     [id, {kind, health: R.kinds[kind].health, strike: null, attackWait: 0, ash: null, throwWait: 0}]))};
+}
+
+export const isCarriedFootFighter = step => step?.kind === 'night-1-carried' || step?.kind === 'night-2-carried';
+
+export function stepCarriedFootFighter(step, state, _view, dt = 0) {
+  const elapsed = (state.elapsed ?? 0) + dt;
+  const complete = elapsed + 1e-9 >= R.down.seconds;
+  const requests = complete ? [{type: 'brandRecovery', place: step.hearth, step}] : [];
+  return {state: {elapsed}, complete, requests};
 }
 
 export function footFightBody(id, position, radius = R.bodyRadius) {
@@ -45,19 +59,31 @@ function meleeTarget(id, position, onPost) {
   return position && onPost?.id === id ? {position, useSolidId: onPost.useSolidId} : position;
 }
 
-function brandTarget(view, fighter, men) {
-  let nearest = R.brand.reach;
-  let target;
+function brandAim(view, fighter, men, swinging) {
+  let nearest = R.brand.reach, noticeGap = Infinity, target, reason, reachable = 0;
+  const origin = fighter.position;
+  const noticeReach = swinging ? STRIKE_CUES.noticeReach : R.brand.reach;
+  const arc = Math.cos(R.brand.halfArc);
   for (const enemy of view.ashMen ?? []) {
-    const point = at(enemy), gap = footFightGap(fighter.position, point);
-    if (!(men[enemy.id]?.health > 0) || gap > nearest ||
-        !canUseFrom(fighter.position, meleeTarget(enemy.id, point, view.onPost), R.brand.reach, view.walkingGrid)) continue;
-    const bearing = Math.atan2(point.x - fighter.position.x, point.z - fighter.position.z);
-    if (Math.cos(bearing - (fighter.yaw ?? 0)) < Math.cos(R.brand.halfArc)) continue;
-    target = enemy;
-    nearest = gap;
+    const point = at(enemy), gap = footFightGap(origin, point);
+    if (!(men[enemy.id]?.health > 0) || gap > noticeReach) continue;
+    const bearing = Math.atan2(point.x - origin.x, point.z - origin.z);
+    if (Math.cos(bearing - (fighter.yaw ?? 0)) < arc) continue;
+    // Use the same line to judge a hit and explain a miss, including the exception for a man on a post.
+    const reach = gap <= R.brand.reach ? R.brand.reach : noticeReach;
+    const clear = canUseFrom(origin, meleeTarget(enemy.id, point, view.onPost), reach, view.walkingGrid);
+    if (clear && gap <= R.brand.reach) {
+      reachable++;
+      if (gap <= nearest) {
+        target = enemy;
+        nearest = gap;
+      }
+    } else if (gap < noticeGap) {
+      noticeGap = gap;
+      reason = clear ? 'far' : 'blocked';
+    }
   }
-  return target;
+  return {target, reachable, missed: swinging && !target ? reason : undefined};
 }
 
 // Combat owns hit points, strike clocks and the fixed endpoints of each sack.
@@ -71,9 +97,11 @@ export function stepFootFight(state, view, orders, dt) {
   const events = [], requests = [];
   const men = Object.fromEntries(Object.entries(state.men).map(([id, man]) => [id, {...man}]));
   let swingWait = countDown(state.swingWait, dt);
-  if (here && view.brandSwing && view.brandSeconds > 0 && swingWait === 0) {
+  const brandLive = here && view.brandSeconds > 0;
+  const swinging = brandLive && view.brandSwing && swingWait === 0;
+  const {target, reachable, missed} = brandLive ? brandAim(view, fighter, men, swinging) : {};
+  if (swinging) {
     swingWait = R.brand.cooldown;
-    const target = brandTarget(view, fighter, men);
     if (target) {
       const man = men[target.id];
       man.health = countDown(man.health, R.brand.damage);
@@ -86,6 +114,12 @@ export function stepFootFight(state, view, orders, dt) {
     const man = men[enemy.id];
     if (!man) continue;
     const point = at(enemy), kind = R.kinds[man.kind];
+    if (man.health > 0 && view.handFlamerHits?.includes(enemy.id)) {
+      man.health = 0;
+      man.strike = null;
+      events.push({type: 'footEnemyDown', id: enemy.id, health: 0, position: {...point},
+        cause: 'hand-flamer', cue: 'night.ash-man.down'});
+    }
     man.attackWait = countDown(man.attackWait, dt);
     man.throwWait = countDown(man.throwWait, dt);
     if (man.ash) {
@@ -100,7 +134,7 @@ export function stepFootFight(state, view, orders, dt) {
       }
     }
     if (health === 0) here = null;
-    if (man.health === 0) continue;
+    if (man.health === 0 || enemy.health === 0) continue;
     const inReach = canUseFrom(point, meleeTarget(enemy.id, here, view.onPost), kind.reach, view.walkingGrid);
     if (man.strike !== null) {
       man.strike = countDown(man.strike, dt);
@@ -132,5 +166,19 @@ export function stepFootFight(state, view, orders, dt) {
     const place = orders[enemy.id];
     if (place) requests.push({type: 'moveBrandAsh', id: enemy.id, place});
   }
-  return {state: {swingWait, men}, events, requests, health, brandAshed};
+  const cues = state.strikeCues ?? {};
+  const hurtArmed = cues.hurtArmed !== false || fighter?.health > STRIKE_CUES.rearmAbove;
+  const badlyHurt = here && hurtArmed && fighter.health >= STRIKE_CUES.hurtBelow && health < STRIKE_CUES.hurtBelow;
+  // A blow that lands takes the reason for the miss before it off the screen.
+  const missSeconds = missed ? STRIKE_CUES.missSeconds : swinging && target ? 0 : countDown(cues.missSeconds ?? 0, dt);
+  const hurtSeconds = badlyHurt ? STRIKE_CUES.hurtSeconds : countDown(cues.hurtSeconds ?? 0, dt);
+  const strikeCues = {ready: Boolean(here && reachable > 0 && (reachable > 1 || men[target.id].health > 0)),
+    missed: missSeconds > 0 ? missed ?? cues.missed : undefined,
+    missSeconds: here ? missSeconds : 0,
+    hurtSeconds: here ? hurtSeconds : 0,
+    hurtArmed: hurtArmed && !badlyHurt};
+  const knockedOut = Boolean(fighter && (fighter.knockedDown || health === 0));
+  if (knockedOut && !state.knockedOut) events.push({type: 'footKnockout'});
+  return {state: {swingWait, men, strikeCues, knockedOut: knockedOut || state.knockedOut},
+    events, requests, health, brandAshed, missed};
 }

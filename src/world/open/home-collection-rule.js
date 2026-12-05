@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {collectionRecoveryTarget, stepCollectionRecovery} from './home-collection-recovery.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {COLLECTION as R, COLLECTION_CUES as C, COLLECTION_WORDS as W} from './content/home-collection.js';
@@ -57,7 +58,7 @@ export function collectionNews(home) {
     c.ending === 'taken' ? ['Your collected load is home again.'] : []),
     ...(c.ending === 'voided' ? [`They cannot return before sitting ${c.holdUntil}.`] : [])];
   return [W.notice, W[c.target], `The appointment is sitting ${c.sitting}. Mr Crisp waits there from dawn with the order.`,
-    'Press F at Mr Crisp for the order. Mr Pell can read it at his desk. Auntie Solder can read it before noon.',
+    `Press ${controlKey('play', 'interact')} at Mr Crisp for the order. Mr Pell can read it at his desk. Auntie Solder can read it before noon.`,
     'His payment tray accepts sixty scrap. The cannon uses stored water. The thrower uses an egg. Three dropped forms send them home.'];
 }
 export function collectionTarget(home, view) {
@@ -137,10 +138,10 @@ export function stepCollection(home, previous, view, dt, {tap = false, seed = 1,
   if (!view.homeGround || !c) return {home, state, events, lines, prompt, used};
   const speak = (speaker, words) => lines.push({speaker, words});
   if (target) {
-    prompt = ({pell: 'Press F to ask Mr Pell to read the collection order.',
-      auntie: 'Press F to ask Auntie Solder to read the collection order before noon.',
-      order: 'Press F to take the collection order from Mr Crisp.', pay: `Press F at the tray to pay sixty scrap. You have ${home.scrap} scrap.`,
-      cannon: 'Press F to fire the water cannon at the approaching clerks.', thrower: 'Press F to throw an egg at the tow truck windscreen.'})[target];
+    prompt = ({pell: `Press ${controlKey('play', 'interact')} to ask Mr Pell to read the collection order.`,
+      auntie: `Press ${controlKey('play', 'interact')} to ask Auntie Solder to read the collection order before noon.`,
+      order: `Press ${controlKey('play', 'interact')} to take the collection order from Mr Crisp.`, pay: `Press ${controlKey('play', 'interact')} at the tray to pay sixty scrap. You have ${home.scrap} scrap.`,
+      cannon: `Press ${controlKey('play', 'interact')} to fire the water cannon at the approaching clerks.`, thrower: `Press ${controlKey('play', 'interact')} to throw an egg at the tow truck windscreen.`})[target];
     if (tap) {
       used = true;
       if (target === 'order') {

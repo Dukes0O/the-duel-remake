@@ -1,3 +1,6 @@
+import {promptControlOptions, renderControlText} from '../controls-help.js';
+import {captionWithControls} from './story-lines.js';
+
 // The story's caption line (docs/story/kogane-invitation.md section 6): the words of a radio caption, at the top of the screen, for
 // their reading time. Words only: nothing here changes a race, a flight or a save. Browser only; a game with no page does not call it.
 // The app keeps the current caption in `app.storyCaption` ({id, text, readMs} or null) and says so with a `storyCaption` event.
@@ -16,9 +19,14 @@ export function mountStoryCaption(app, doc = typeof document !== 'undefined' ? d
   const draw = () => {
     const caption = app.storyCaption;
     line.hidden = !caption;
-    line.textContent = caption ? caption.text : '';
+    const options = app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
+    const text = caption && (caption.controlText ?? captionWithControls(caption.id, caption.text));
+    const shown = caption ? renderControlText(text, options) : '';
+    if (line.textContent !== shown) line.textContent = shown;
   };
-  const stop = app.duel.onChange((state, event) => { if (event && Object.hasOwn(event, 'storyCaption')) draw(); });
+  const stop = app.duel.onChange((state, event) => {
+    if (app.storyCaption || event && Object.hasOwn(event, 'storyCaption')) draw();
+  });
   draw();
   return {dispose() { stop(); line.remove(); }};
 }

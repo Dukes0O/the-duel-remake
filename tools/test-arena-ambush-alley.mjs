@@ -661,9 +661,10 @@ test('the entry panel teaches the active Ambush controls before its start button
   ]};
   const proofs = [
     [panel(false), ['Q / E', 'A / D', 'separate click', 'Hold F', 'H for help']],
-    [panel(true), ['Step sideways with Q / E', 'Turn with A / ← / D / →', 'Use Left click once for each rocket', 'Hold F', 'Show Help with / or H']],
-    [panel(true, options), ['Aim with Joystick button 2', 'Use Joystick button 1 once for each rocket',
-      'Hold Wheel button 5', 'Show Help with Joystick button 9']],
+    [panel(true), ['Step sideways with Q / E', 'Turn with A / ← / D / →', 'Aim with the right mouse button',
+      'Use the left mouse button once for each rocket', 'and hold the left mouse button to repair', 'Hold F', 'Show Help with / or H']],
+    [panel(true, options), ['Aim with joystick button 2', 'Use joystick button 1 once for each rocket',
+      'Hold Wheel button 5', 'Show Help with joystick button 9']],
   ];
   for (const [html, controls] of proofs) {
     for (const words of ['20 seconds', '40 health', ...controls]) {

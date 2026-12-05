@@ -1,7 +1,17 @@
+import {checkLowHeadroom} from './walk-low-headroom-check.mjs';
+import {checkHomeFenceRing} from './home-fence-ring-check.mjs';
+import {checkHomeWalking} from './home-walk-checks.mjs';
 import assert from 'node:assert/strict';
-import {BoxGeometry, Group, Mesh, MeshBasicMaterial} from 'three';
-import {night1Outline, walkingOutline} from './world-outlines.mjs';
+import {BoxGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three';
+import {night1Outline, night2Outline, tinTownOutline, walkingOutline} from './world-outlines.mjs';
+import {TIN_TOWN_WALK} from '../src/world/tin-town-walk-outlines.js';
+import {checkWalkOpening} from './town-walk-checks.mjs';
+import {createNight2Look} from '../src/world/night-2-look.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {NIGHT_1_WALK} from '../src/world/night-1-walk-outlines.js';
+import {NIGHT_2_WALK, NIGHT_2_WALK_ATTACHMENTS} from '../src/world/night-2-walk-outlines.js';
+import {night2Job, enterNight2Step, watchNight2Camp} from '../src/world/jobs/night-2.js';
+import {fighterCanReachCar} from '../src/onfoot-transition.js';
 import {Duel} from '../src/game.js';
 import {FIGHTER_RULES, FIGHTER_STEP_SECONDS, createFighter, stepFighter} from '../src/onfoot.js';
 import {night1Job, enterNight1, NIGHT_1_SITES, NIGHT_1_DINER} from '../src/world/jobs/night-1.js';
@@ -14,10 +24,18 @@ import {thingPoint} from '../src/town/town-world-things.js';
 import {yardPlan} from '../src/world/scablands-yard-look.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 
+const townCut = await tinTownOutline();
+assert.deepEqual(townCut.boxes, TIN_TOWN_WALK, 'fresh cuts of Tin Town, both rooms, the Mall and the road match the shipping collision');
+const townStates = new Set(townCut.boxes.map(([state]) => state));
+for (const state of ['town', 'mall', 'service-shells', 'forge-shed', 'bess-shed', 'dry-pump',
+  'dry-pump/valve', 'dry-pump/lamp-0', 'dry-pump/lamp-1', 'mission-board', 'toll', 'toll/closed', 'toll/open',
+  'toll/buggy', 'stall/gate', 'stake/the-pump']) assert.ok(townStates.has(state), state);
+for (const [name, reason] of townCut.exceptions) console.log(name + ' — ' + reason);
 const {rows, exceptions} = await night1Outline();
 assert.deepEqual(rows, NIGHT_1_WALK, 'the walking list matches a fresh cut of the real Night 1 scene and both models');
 assert.deepEqual(exceptions, [
   ['Night 1 brazier stop circle', 'mark on the ground'],
+  ['Night 1 Boneyard door skin', 'moving road obstacle'],
   ['Oven flame 1', 'flame'], ['Oven flame 2', 'flame'], ['Oven flame 3', 'flame'],
   ['Smoke from the oven chimney', 'smoke'],
   ['Wash wheel mark left', 'mark on the ground'], ['Wash wheel mark right', 'mark on the ground'],
@@ -39,6 +57,7 @@ const duel = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true
 duel.state.wastelandGateDiscovered = true;
 assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night1Job(29)}));
 const {course, state} = duel, world = state.arena.worldJob, grid = world.solidGrid;
+await checkHomeWalking(duel);
 function enter(id) {
   world.job.stepIndex = world.job.steps.findIndex(step => step.id === id);
   assert(world.job.stepIndex >= 0);
@@ -196,7 +215,163 @@ assert(!grid.walkPose('door-villager'), 'the villager has gone back once the pla
 assert(grid.near(door.x, door.z, door.x, door.z).some(solid => solid.id === 'door-villager' && solid.z === doorPosition.z),
   'the car hull keeps the original story collision');
 
-// Night 2 and the other jobs never set a walking camp, and their state is still written out as text (found at the merge).
+// Jobs without a walking camp still serialize for the HUD.
 const {createJobSolidGrid} = await import('../src/world/scablands-solids.js');
 assert.doesNotThrow(() => JSON.stringify(createJobSolidGrid()), 'a job grid with no walking camp can be written out as text');
 console.log('Night 1 drawing, walk grid, recovery, wall reach and doorway yielding passed.');
+
+const night2Cut = await night2Outline();
+assert.deepEqual(night2Cut.rows, NIGHT_2_WALK);
+assert.deepEqual(night2Cut.attachments, NIGHT_2_WALK_ATTACHMENTS);
+assert.deepEqual(night2Cut.exceptions, [
+  ['Auntie’s shawl cloth', 'cloth'], ['Brazier flame', 'flame'], ['Brazier ground light', 'light'],
+  ['Sparks from the brazier', 'sparks'], ['Brazier smoke column', 'smoke'],
+  ['Wash rider roof light', 'light'],
+]);
+const second = new Duel({featureFlags: {'hidden-road': true, 'story-choices': true}});
+second.state.wastelandGateDiscovered = true;
+assert(second.startArenaEvent({venueId: 'scablands', mode: 'world-job', opponents: [], job: night2Job(29)}));
+const camp = second.state.arena.worldJob;
+function stageCamp(id) {
+  camp.job.stepIndex = camp.job.steps.findIndex(step => step.id === id);
+  assert(camp.job.stepIndex >= 0);
+  camp.job.stepState = {};
+  enterNight2Step(camp);
+}
+function walker(at) {
+  return createFighter(second.course, second.state, second.course.nearest(at.x, at.z));
+}
+function walk(fighter, yaw, sprint, metres) {
+  fighter.yaw = yaw;
+  const speed = sprint ? FIGHTER_RULES.sprintMetersPerSecond : FIGHTER_RULES.walkMetersPerSecond;
+  for (let i = 0; i < Math.ceil(metres / speed / FIGHTER_STEP_SECONDS); i++)
+    stepFighter(second.course, second.state, fighter, {forward: true, sprint});
+}
+function hasWalkingState(at, name) {
+  return camp.solidGrid.walking.near(at.x, at.z, at.x, at.z, .5).some(solid => solid.walkState === name);
+}
+const fireSite = shifted(town.camp.position, -5, -5);
+stageCamp('escaped');
+assert(hasWalkingState(fireSite, 'campLights'));
+stageCamp('tower');
+assert(!hasWalkingState(fireSite, 'campLights'));
+const saltSite = shifted(town.gate, -2.8, 9.4);
+stageCamp('salt');
+assert(hasWalkingState(saltSite, 'salt'));
+stageCamp('gate');
+assert(!hasWalkingState(saltSite, 'salt'));
+// Read the drawn inner edges of the shelter's pipe feet throughout ankle-to-head
+// height. Their radius tapers and the Wash ground slopes under the lean-to.
+const shelterLook = createNight2Look();
+function shelterOpening(centre, x, z, tx, tz) {
+  const origin = shifted(centre,x,z);
+  const ground = scablandsSurfaceHeightAt(origin.x,origin.z);
+  const meshes = [];
+  shelterLook.group.traverseVisible(mesh => {
+    if (mesh.isMesh && !mesh.userData.walkThrough) { mesh.material.side = DoubleSide; meshes.push(mesh); }
+  });
+  return [-1,1].map(sign => {
+    let distance = Infinity;
+    const direction = new Vector3(sign*tx,0,sign*tz);
+    for (let cm=20;cm<=200;cm+=2) {
+      const ray = new Raycaster(new Vector3(origin.x,ground+cm/100,origin.z),direction);
+      distance = Math.min(distance,ray.intersectObjects(meshes,false)[0]?.distance ?? Infinity);
+    }
+    return shifted(origin,direction.x*distance,direction.z*distance);
+  });
+}
+for (const {id, cart} of camp.storyPeople.filter(person => person.cart)) {
+  assert(camp.solidGrid.walking.near(cart.x, cart.z, cart.x, cart.z, .5)
+    .some(solid => solid.ownerId === id && solid.walkState === 'cart'));
+}
+for (const [stage, centre, dx, dz] of [
+  ['escaped', town.campShelter.position, 0, 0], ['at-hearth', town.pump.position, -6, 8],
+]) {
+  stageCamp(stage);
+  shelterLook.update(camp,0,()=>0,[]);
+  shelterLook.group.updateMatrixWorld(true);
+  for (const offset of [-5, 5]) {
+    const roof = shifted(centre, dx, dz + offset);
+    // The second Wash brazier splits its east side into two usable gaps while lit.
+    const east = stage === 'escaped' && offset === 5
+      ? [['east by the windbreak',4,-1,0,1],['east by the front post',4,2,0,1]] : [['east',4,0,0,1]];
+    for (const [side, x, z, tx, tz] of [['front',0,3,1,0],['west',-4,0,0,1],...east]) {
+      const jambs = shelterOpening(roof,x,z,tx,tz);
+      checkWalkOpening(second,stage+' shelter '+offset+' '+side,...jambs,1);
+    }
+    for (const sprint of [false, true]) {
+      const under = walker(shifted(roof, -1, 4.25));
+      walk(under, Math.PI, sprint, 3.5);
+      assert(under.z < roof.z + 1 && !under.contacts, stage + ': walk under the roof');
+    }
+    const post = shifted(roof, -4, 3);
+    const before = walker(shifted(post, 0, 1.8));
+    walk(before, Math.PI, true, 2.8);
+    assert(before.contacts && before.z > post.z, stage + ': the drawn post stops a sprint');
+    const otherSide = {...post, y: before.y, z: post.z - .9};
+    assert(canUseFrom(before, otherSide, 3));
+    assert(!canUseFrom(before, otherSide, 3, camp.solidGrid.walking), 'the post interrupts the use line');
+    second.state.fighter = before;
+    const parked = second.course.nearest(otherSide.x, otherSide.z);
+    Object.assign(second.state, {s: parked.s, lateral: parked.lateral});
+    assert(!fighterCanReachCar(second), 'F cannot board through the post');
+  }
+}
+shelterLook.dispose();
+console.log('Night 2 drawings, both shelters at the Wash and pump, and use lines passed.');
+
+// Trace the authored paths with the foot mover against the fixed scene.
+// The escaping group and its carts are moving together, not parked at their starting spots.
+function walkPath(person, movingIds) {
+  const fixed = {walking: {near: (...args) => camp.solidGrid.movers.walking.near(...args)
+    .filter(solid => !movingIds.has(solid.ownerId) && !movingIds.has(solid.id))}};
+  let from = {...person.position};
+  for (const goal of person.path) {
+    const distance = Math.hypot(goal.x - from.x, goal.z - from.z);
+    const steps = Math.max(1, Math.ceil(distance / .2));
+    const start = from;
+    for (let i = 1; i <= steps; i++) {
+      const to = {x: start.x + (goal.x - start.x) * i / steps, z: start.z + (goal.z - start.z) * i / steps};
+      const next = stepMover(from, to, {radius: person.radius, grade: FOOT_GRADE, grid: fixed, height: from.y});
+      assert.equal(next.blocked, false, person.id + ' path blocked at ' + to.x + ', ' + to.z);
+      from = next;
+    }
+  }
+}
+stageCamp('chase');
+const runner = camp.storyPeople.find(person => person.id === 'dace');
+assert(runner.path.length);
+walkPath(runner, new Set([runner.id]));
+stageCamp('tower');
+camp.crewGoalTaken = true;
+assert(watchNight2Camp(camp, () => {}));
+const escaping = camp.storyPeople.filter(person => person.path.length);
+assert.equal(escaping.length, 11);
+const movingIds = new Set(escaping.map(person => person.id));
+for (const person of escaping) walkPath(person, movingIds);
+console.log('Dace and all eleven Walkers have clear fixed paths.');
+
+// At the real gate-talk target, range alone qualifies. The villager blocks the
+// use line until the player walks towards them and they step clear.
+stageCamp('walk-to-gate');
+const gateTalk = town.gateTalk.position;
+const villager = createStoryPeople([{id: 'gate-villager', figure: 'moss', position: {...gateTalk}}])[0];
+camp.storyPeople = [villager];
+camp.solidGrid.setStoryPeople(camp.storyPeople);
+const waiting = walker(shifted(gateTalk, 0, -1.9));
+waiting.yaw = 0;
+Object.assign(second.state, {onFoot: true, fighter: waiting, status: 'racing', countdown: 0});
+assert(canUseFrom(waiting, town.gateTalk, town.gateTalk.radius));
+stepWorldJob(second, 1 / 60);
+assert.equal(camp.job.steps[camp.job.stepIndex].id, 'walk-to-gate');
+let steppedAside = false;
+for (let frame = 0; frame < 180 && camp.job.steps[camp.job.stepIndex].id === 'walk-to-gate'; frame++) {
+  stepFighter(second.course, second.state, waiting, {forward: true});
+  steppedAside ||= !!camp.solidGrid.walkPose(villager.id);
+  stepWorldJob(second, FIGHTER_STEP_SECONDS);
+}
+assert(steppedAside, 'the Night 2 villager stepped clear');
+assert.equal(camp.job.steps[camp.job.stepIndex].id, 'gate');
+
+await checkLowHeadroom();
+checkHomeFenceRing();

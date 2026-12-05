@@ -5,7 +5,7 @@ import {makeRng} from './rng.js';
 import {WEAPONS, CPU_COMBAT, COMBAT_TUNING} from './wasteland-tuning.js';
 import {arenaTargetOf, arenaTargetOutOfPlay, combatOwnerId} from './combat-teams.js';
 import {carEffect,clearCarAlongPush} from './arsenal/car-effects.js';
-import {point, aimPoint, velocity, predictedPoint, burst} from './combat-actors.js';
+import {combatCarGround, point, aimPoint, velocity, predictedPoint, burst} from './combat-actors.js';
 import {deployOil} from './arsenal/oil.js';
 import {deploySmoke} from './arsenal/smoke.js';
 import {deployCaltrops} from './arsenal/caltrops.js';
@@ -21,7 +21,8 @@ import {startWaterCannon} from './arsenal/water-cannon.js';
 import {targetFor, targetIdentity} from './arsenal/targeting.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {warlordFight} from './warlords/index.js';
-import {night1BoltTarget, night1Combat} from './world/jobs/night-1-combat.js';
+import {eastRiderBraked, night1BoltTarget, night1Combat, warnNight1RiderAttack,
+  NIGHT_1_RIDER_WARNING_SECONDS} from './world/jobs/night-1-combat.js';
 
 const cpuCooldowns = new WeakMap();
 const boltLaunchSpeeds = new WeakMap();
@@ -243,7 +244,23 @@ function fireCpuUfo(duel, actor, departure) {
   return true;
 }
 
-export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.rival) {
+function loftNight1Bolt(duel, bolt, aim) {
+  const target = duel.state, car = combatCarGround(duel, target), height = duel._vehicleSpec(target).height;
+  const dx = aim.x - bolt.x, dz = aim.z - bolt.z, span = Math.hypot(dx, dz);
+  const duration = Math.max(1 / 60, span / Math.hypot(bolt.vx, bolt.vz));
+  const projection = ((car.x - bolt.x) * dx + (car.z - bolt.z) * dz) / Math.max(1, span ** 2);
+  const nearCar = Math.max(.1, Math.min(.9, projection));
+  const straightHeight = bolt.y + (aim.groundY - bolt.y) * nearCar;
+  const aboveRoof = car.y + (target.airHeight || 0) + 1.25 * height;
+  const lift = Math.max(4 * height, (aboveRoof - straightHeight) / (nearCar * (1 - nearCar)));
+  bolt.night1Overflight = {x: aim.x, y: aim.groundY, z: aim.z,
+    fromX: bolt.x, fromY: bolt.y, fromZ: bolt.z, duration, lift};
+  bolt.vx = dx / duration;
+  bolt.vz = dz / duration;
+  bolt.vy = (aim.groundY - bolt.y + lift) / duration;
+}
+
+export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.rival, warnedAttack = null) {
   const state = duel.state;
   if (!enemy && state.arena?.worldJob?.arrivalHold) return false;
   if (state.onFoot && !enemy) return false;
@@ -264,6 +281,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
   if (!enemy && state.onFoot) return false;
   const arsenal = arsenalEnabled(duel);
   const nightBolt = weapon === 'crossbow' && night1Combat(duel);
+  const eastRider = enemy && actor.roadRider?.eastPursuit;
   let straightShot = false;
   const rearHazard = ['oil', 'smoke', 'caltrops'].includes(weapon);
   const waveTwo = ['rockets', 'flamethrower', 'magnet'].includes(weapon);
@@ -282,7 +300,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
     if (!cooldowns) cpuCooldowns.set(actor, cooldowns = {});
   }
   if ((!enemy || arsenal) && cooldowns[weapon] > 0) return false;
-  if (arsenal && weapon === 'crossbow') {
+  if ((arsenal || eastRider) && weapon === 'crossbow' && !warnedAttack) {
     const origin = point(duel, actor);
     const level = enemy ? 0 : combat.levels.crossbow || 0;
     const carry = enemy ? null : velocity(actor, origin);
@@ -299,6 +317,16 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
   }
 
   const at = point(duel, actor);
+  if (warnedAttack && (warnedAttack !== actor.roadRider?.attack || warnedAttack.releaseAt > state.stageTimeSec)) return false;
+  if (eastRider && weapon === 'crossbow' && !warnedAttack) {
+    if (!target) return false;
+    const from = aimPoint(duel, target);
+    const prediction = predictedPoint(duel, target, NIGHT_1_RIDER_WARNING_SECONDS);
+    const aim = {...prediction, groundY: prediction.y,
+      y: prediction.y + (target.airHeight || 0) + duel._vehicleSpec(target).height / 2};
+    const across = (from.x - at.x) * Math.cos(at.heading) - (from.z - at.z) * Math.sin(at.heading);
+    return warnNight1RiderAttack(duel, actor, weapon, at, across > 0 ? -1 : 1, aim);
+  }
   const level = enemy ? 0 : combat.levels[weapon] || 0;
   const object = nightBolt && !enemy ? night1BoltTarget(duel, at,
     at.heading + (actor.headingError || 0), (T.crossbow.baseSpeed + T.crossbow.speedPerLevel * level) * T.crossbow.lifetime) : null;
@@ -385,7 +413,8 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
         dz = Math.cos(angle);
         speed = T.bomb.launchSpeed;
       } else {
-        const aim = crossbowAim(duel, actor, target, at, level, straightShot, enemy || modernProjectile, object);
+        const aim = crossbowAim(duel, actor, target, at, level, straightShot,
+          !warnedAttack && (enemy || modernProjectile), warnedAttack?.aim ?? object);
         const {goal, length} = aim;
         ({dx, dz, speed} = aim);
         if (enemy) {
@@ -395,7 +424,7 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
             ? baseSpread * T.roadside.mediumAimErrorMultiplier : baseSpread;
           const error = makeRng((duel.seed ^
             (state.stageIndex * T.cpu.aimSeedStageSalt) ^
-            (combat.aiShot * T.cpu.aimSeedShotSalt)) >>> 0).range(-spread, spread);
+            ((warnedAttack?.shot ?? combat.aiShot) * T.cpu.aimSeedShotSalt)) >>> 0).range(-spread, spread);
           aimBias = error;
           const x = dx * Math.cos(error) + dz * Math.sin(error);
           dz = dz * Math.cos(error) - dx * Math.sin(error);
@@ -415,7 +444,8 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
         vx: dx * speed + carryX,
         vz: dz * speed + carryZ,
         vy, age: 0,
-        ...(modernProjectile && weapon === 'crossbow' && !straightShot ? {
+        ...(eastRider && warnedAttack && weapon === 'crossbow' ? {night1WarnedBolt: true} : {}),
+        ...(modernProjectile && weapon === 'crossbow' && !straightShot && !warnedAttack ? {
           targetIndex: enemy ? (state.arena && target !== state ? state.opponents.indexOf(target) : -1)
             : state.opponents.indexOf(target),
           ...(arsenal ? {targetId: targetIdentity(duel, target),
@@ -427,6 +457,8 @@ export function fireWeapon(duel, weapon, enemy = false, cpuActor = duel.state.ri
         ...(state.arena ? {ownerId: combatOwnerId(duel, actor)} : {}),
       };
       if (modernProjectile && weapon === 'crossbow') boltLaunchSpeed(projectile);
+      if (projectile.night1WarnedBolt && eastRiderBraked(state, warnedAttack))
+        loftNight1Bolt(duel, projectile, warnedAttack.aim);
       combat.projectiles.push(projectile);
     }
   }

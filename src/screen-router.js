@@ -29,7 +29,7 @@ import {createBowlScreens} from './bowl/bowl-screens.js'; // BOWL-HOOKS: Show Ni
 import {bindLedgerReplayKeys, handleLedgerMenuAction, ledgerPageMarkup, ledgerReplayMarkup, night2DawnMarkup, night2JournalMarkup, playLedgerPageTurn} from './story/ledger-ui.js';
 import {night2Page} from './world/jobs/night-2.js';
 import {OPEN_ROAM_ID} from './world/open/roam-job.js';
-import {promptControlOptions} from './controls-help.js';
+import {cacheControlWords, promptControlOptions} from './controls-help.js';
 import {arenaYardPanel} from './screen-arena.js';
 import {EMBER_JOBS} from './story/ember-save.js';
 import {finishArenaEvent} from './arena/arena-event.js';
@@ -169,7 +169,8 @@ const choices = app.getRaceChoices();
 let uiDisposed=false,lastScreen, garageOpen = false, armoryOpen = false, garageCar = choices.car, armoryCar = choices.car, garageMessage = '', playersOpen=false,playerMessage='',backupMessage='',leaderboardOpen=false;
 let journalOpen=false,coursesOpen=false,courseMessage='',yardPanel='home',arenaOpponents=3,arenaMode='last-car-rolling',arenaVenue='scrapdome';
 let cardArt=null;
-let lastModalScope;
+let lastModalScope, promptRevision = 0;
+const readPromptRevision = cacheControlWords(() => ++promptRevision);
 let heliBoardOpen = false;
 const domEvents=new AbortController();
 const boardFilter={stage:choices.startStage,car:'',driverId:getEquippedDriverId(app.profile)};
@@ -736,10 +737,16 @@ function renderState(s) {
   if (s.status !== 'heli' || !s.paused) heliBoardOpen = false;
   const heliPanelOpen = !!menuNavigation && s.status === 'heli' && s.paused && !app.controlsHelpOpen &&
     (app.heliMapOpen || (heliBoardOpen && !!heliUi.dispatchBoard()));
-  const promptOptions = yardActive && yardPanel === 'scrapdome' && app._switches?.().enabled('controls-setup')
+  const bindingPanel = (yardActive && ['scrapdome', 'cards'].includes(yardPanel)) ||
+    (s.paused && s.status === 'heli') || s.status === 'arena_result';
+  const promptOptions = bindingPanel && app._switches?.().enabled('controls-setup')
     ? promptControlOptions(app) : {};
-  const promptDevice = promptOptions.device;
-  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptDevice?.id ?? ''}`;
+  const promptKey = readPromptRevision(promptOptions);
+  const townJobResult = s.status==='arena_result' ? s.arena?.worldJob : null;
+  const townResultKey = townJobResult?.definition?.kind==='town-job'
+    ? `${townJobResult.townSaveStale ? 'stale' : townJobResult.townSaveMessage ?? ''}:${townJobResult.townRetryMessage ?? ''}`
+    : '';
+  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptKey}:${townResultKey}`;
   if (screen!==lastScreen) {
     const modalLayer = ui['modal-layer'];
     // Invalidating the markup does not mean that the player opened a different panel.
@@ -759,7 +766,7 @@ function renderState(s) {
       : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, ...(s.arena?.worldJob?.night1 ? {page: night2Result.night2Page} : {})}, escapeHTML)
       : journalOpen ? night2JournalMarkup(night2Page(night2Chapter.ledger, {inNight: true}), escapeHTML) : null;
     ui.stage.classList.toggle('story-dawn-active', dawn);
-    const modal=practice ? controlCourseModal(practiceScreen) : heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
+    const modal=practice ? controlCourseModal(practiceScreen) : heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,promptOptions,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
     modalLayer.innerHTML = modal;
     if (menuNavigation && journalOpen)
       modalLayer.querySelector('.story-journal .yard-home-content')?.setAttribute('tabindex', '0');

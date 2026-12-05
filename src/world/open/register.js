@@ -42,6 +42,12 @@ export const NAMES = Object.freeze([
   person('mr-penny', 'seaview'),
   people('travellers', {group: true}),
   person('sumps-rider', 'road-rats'),
+  people('east-bay-family', {leader: 'maud-bolt'}),
+  person('maud-bolt', 'east-bay-family'),
+  person('kit-bolt', 'east-bay-family'),
+  people('cart-family', {leader: 'vera-spoke'}),
+  person('vera-spoke', 'cart-family'),
+  person('ned-spoke', 'cart-family'),
 ]);
 const byId = new Map(NAMES.map(row => [row.id, row]));
 // tools/test-open-shared.mjs holds this list to src/story/people.js, name for name.
@@ -75,6 +81,8 @@ export const SITES = Object.freeze([
   site('sumps-gate', "Sump's Gate", 'den', 'road-rats'),
   site('the-pocket', 'The Pocket', 'den', 'road-rats'),
   site('bell-buoy', 'The Bell Buoy', 'lookout'),
+  site('salt-course', 'The Salt Mile', 'lookout'),
+  site('spoke-cart', 'The burnt cart', 'ruin', 'cart-family'),
 ]);
 const siteById = new Map(SITES.map(row => [row.id, row]));
 
@@ -96,8 +104,19 @@ export const isPerson = id => byId.get(id)?.kind === 'person';
 export const isGroup = id => byId.get(id)?.group === true;
 export const keepsFeud = id => byId.get(id)?.feud === true;
 export const isSite = id => siteById.has(id);
-export const isPlace = id => PLACES.includes(id);
+export const isPlace = id => PLACES.includes(id) || Object.hasOwn(THREAD_PLACES, id);
 // The name a player reads, for a people, a person, a site or a place.
 export function nameOf(id) {
-  return byId.get(id)?.name ?? siteById.get(id)?.name ?? SCABLANDS_PLACES.find(place => place.id === id)?.name ?? null;
+  return byId.get(id)?.name ?? siteById.get(id)?.name ?? SCABLANDS_PLACES.find(place => place.id === id)?.name ??
+    (Object.hasOwn(THREAD_PLACES, id) ? THREAD_PLACES[id] : null);
 }
+
+// A storyline stages these places when it comes into the land. They are not sites the director can draw for a cast.
+const THREAD_PLACES = Object.freeze({
+  'haul-axle-bend': 'The Axle Bend',
+  'bean-cart-ditch': 'The Bean Cart Ditch',
+  'wreck-gap': 'The Wreck Gap',
+  'burn-edge-turn': 'The Burn Edge Turn',
+  'ash-wagon-ruts': 'The Ash Wagon Ruts',
+  'ash-wagon-crossing': 'The Ash Wagon Crossing',
+});

@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {canPlanHomeRaid} from './home-offers.js';
 export {canPlanHomeRaid};
 // A raid led by the player. Saved consequences are applied only once, at his gate.
@@ -211,13 +212,13 @@ export function stepHomeRaidOut(home, raid, view, dt, {tap = false, loadTap = fa
     next.seen ? 'Your friends are beside you. Take a crate and get back to your gate.' :
       'Go in after dark on foot to stay unseen. Finch knows the back way.';
   if (view.onFoot && next.heldCrate) {
-    next.prompt = 'Carry the crate to your car, then press F to load it.';
+    next.prompt = `Carry the crate to your car, then press ${controlKey('play', 'interact')} to load it.`;
     if (tap && view.carPosition && gap(where, view.carPosition) <= 4 && loaded < capacity) {
       const crate = next.crates.find(row => row.id === next.heldCrate);
       crate.carried = false; crate.loaded = true; next.heldCrate = null; events.push(cue(HOME_CUES.raidoutCrate));
     }
   } else if (nearby && room) {
-    next.prompt = view.onFoot ? 'Press F to carry this crate to your car.' : 'Tap F to load this crate onto the flatbed.';
+    next.prompt = view.onFoot ? `Press ${controlKey('play', 'interact')} to carry this crate to your car.` : `Tap ${controlKey('play', 'interact')} to load this crate onto the flatbed.`;
     if (view.onFoot && tap) { nearby.carried = true; next.heldCrate = nearby.id; events.push(cue(HOME_CUES.raidoutCrate)); }
     else if (!view.onFoot && next.vehicle === 'flatbed' && loadTap && Math.abs(view.speedKmh ?? 0) < 2) {
       nearby.loaded = true; events.push(cue(HOME_CUES.raidoutCrate));

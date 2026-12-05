@@ -2,7 +2,7 @@
 import {LAND} from '../../scablands-names.js';
 // The hearth, gate, pump and Walkers' camp reuse the Night 2 yard. Dot's other post is at her outpost door.
 export const MARKET_PLACES = Object.freeze({
-  yard: LAND.at('tin-town', 11, 11),
+  yard: LAND.at('tin-town', 11, 11.5),
   hearth: LAND.at('tin-town', 27.25, 7.375),
   gate: LAND.at('tin-town', -22.85, 52.6),
   diner: LAND.at('boneyard', -804.71, -157.73),
@@ -14,6 +14,12 @@ export const MARKET_PLACES = Object.freeze({
   news: LAND.at('tin-town', 3, -21),
   walkers: LAND.at('tin-town', -601, 250),
 });
+
+// The standing point is in front of the pitch, clear of its stake and counter.
+export function marketPitchPosition(pitch) {
+  const point = MARKET_PLACES[pitch];
+  return {x: point.x, z: point.z - 1.7};
+}
 
 export const MARKET_HOME = Object.freeze({
   'deck-folk': LAND.at('ships-in-sand', 25, 18),

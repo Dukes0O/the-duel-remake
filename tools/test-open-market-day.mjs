@@ -1,8 +1,13 @@
+import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import assert from 'node:assert/strict';
 import {createFeatureFlags} from '../src/feature-flags.js';
+import {canTalkFrom, canUseFrom} from '../src/world/jobs/steps/reach.js';
+import {Duel} from '../src/game.js';
+import {openRoamJob} from '../src/world/open/roam-job.js';
+import {activeTalkStep} from '../src/world/jobs/steps/talk.js';
 import market from '../src/story/threads/content/market-day.js';
 import {startTalk, actOnTalk} from '../src/story/talk.js';
-import {MARKET_PLACES} from '../src/world/open/content/market-day-places.js';
+import {MARKET_HOME, MARKET_PLACES} from '../src/world/open/content/market-day-places.js';
 import {MISSION_KINDS} from '../src/world/open/content/mission-kinds.js';
 import {isHeld, takeHold} from '../src/world/open/holds.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
@@ -11,9 +16,10 @@ import {favoursOf, isFound, newWorld, wordOf} from '../src/world/open/open-recor
 import {openThreadSigns, threadsAtBankedHearth, threadsPart} from '../src/world/open/parts/threads.js';
 import {missionsPart} from '../src/world/open/parts/missions.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
-import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
+import {createJobSolidGrid, nearestFreeWalkPoint, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {sitePosition, siteSpot} from '../src/world/open/site-rule.js';
 import {pageFunctions, pageSource, run} from './scenarios/open-market-day.mjs';
+import {checkTownApproaches} from './town-walk-checks.mjs';
 import {walkThread} from './thread-crossings.mjs';
 
 const id = market.id, missionId = market.beats.day.mission.id;
@@ -68,9 +74,22 @@ const answer = ({open, scene}, point, ids = [], extra = {}) => {
 };
 const speak = (open, point, ids, extra) => answer(sceneAt(open, point, extra), point, ids, extra);
 
+// With the same endpoints, only the hand hits the low barrier. A wall blocks both.
+for (const [height, hand, speech] of [[1, true, true], [1.3, false, true], [2, false, false]]) {
+  const solid = {id: 'barrier', kind: 'walk-cell', shape: 'box', x: 0, y: 0, z: 0, heading: 0,
+    halfX: .25, halfZ: 1, minY: 0, maxY: height, height, verticalClearance: true};
+  const args = [{x: -1, y: 0, z: 0}, {x: 1, y: 0, z: 0}, 2.5, {near: () => [solid]}];
+  assert.equal(canUseFrom(...args), hand);
+  assert.equal(canTalkFrom(...args), speech);
+}
 const grid = createJobSolidGrid();
+const marketJob = {serviceSheds: true, open: sign()};
+installWalkingTown(grid, marketJob);
+const inTown = Object.entries(MARKET_PLACES).filter(([, p]) =>
+  Math.hypot(p.x - MARKET_PLACES.yard.x, p.z - MARKET_PLACES.yard.z) < 120);
+checkTownApproaches(grid, MARKET_PLACES.gate, inTown, 2.5);
 for (const [spot, {x, z}] of Object.entries(MARKET_PLACES))
-  assert.equal(pushOutOfSolids(x, z, .4, grid, scablandsSurfaceHeightAt(x, z)).hit, null, spot + ' is clear on foot');
+  assert.equal(pushOutOfSolids(x, z, .4, grid, scablandsSurfaceHeightAt(x, z)).hit, null, spot + ' keeps its clearance in the car grid');
 
 assert.equal(createFeatureFlags({qa: false, storage: null, search: ''}).enabled('story-choices'), false);
 assert.equal(frame(sign(), MARKET_PLACES.gate, {checkpointsEnabled: false, interact: true}).requests.length, 0);
@@ -156,6 +175,11 @@ assert.equal(held(frame(tomorrow, MARKET_PLACES.gate, dawn).open), false);
 assert.equal(held(frame(tomorrow, MARKET_PLACES.yard, morning).open), false);
 const started = frame(tomorrow, MARKET_PLACES.yard, dawn);
 assert.ok(held(started.open));
+marketJob.open = started.open;
+const gateStall = MARKET_PLACES.gate;
+assert.ok(grid.walking.near(gateStall.x, gateStall.z, gateStall.x, gateStall.z, 4)
+  .some(solid => solid.walkState === 'stall/gate'), 'Dot’s market stall stands at the gate during the market');
+checkTownApproaches(grid, MARKET_PLACES.gate, inTown, 2.5);
 assert.equal(started.open.parts.missions.active.id, missionId);
 assert.deepEqual(started.events.filter(row => row.type === 'threadCue').map(row => row.cue), market.beats.day.cues);
 const nearNoon = frame(started.open, MARKET_PLACES.yard, morning, 239);
@@ -164,6 +188,63 @@ const noon = frame(frame(nearNoon.open, MARKET_PLACES.yard, midday).open);
 assert.equal(record(noon.open).beat, 'rider');
 assert.ok(held(noon.open));
 assert.ok(noon.events.some(row => row.cue === 'open.market.hush'));
+// Start outside the named spot. Use the live roam's cast, collisions, use key and talk selection.
+function walkMarket(open, point, expected, {dx = 0, dz = 2, seconds = 240, line = false, scenario = false} = {}) {
+  const {world} = open;
+  const duel = new Duel({seed: world.seed, featureFlags: {'hidden-road': true, 'story-choices': true}});
+  const definition = openRoamJob({}, world.seed);
+  const footStart = {...point, x: point.x + dx, z: point.z + dz, heading: Math.atan2(-dx, -dz)};
+  duel.state.wastelandGateDiscovered = true;
+  assert.ok(duel.startArenaEvent({seed: world.seed, venueId: 'scablands', mode: 'world-job',
+    car: 'falcone_f42', opponents: [], job: {...definition, open: {...definition.open, world},
+      steps: [{...definition.steps[0], footStart}]}}));
+  const tick = () => duel.step(1 / 60);
+  while (duel.state.status === 'countdown') tick();
+  const {worldJob} = duel.state.arena;
+  worldJob.open = {...worldJob.open, ...open, parts: {...worldJob.open.parts, ...open.parts}, daySeconds: seconds};
+  duel.state.stageTimeSec = seconds;
+  const {fighter} = duel.state;
+  const distance = () => Math.hypot(fighter.x - point.x, fighter.z - point.z);
+  assert.ok(distance() > 1, expected + ' starts outside the standing point');
+  if (scenario) {
+    // Also reproduce open-market-day's gate placement and nine settling ticks before F.
+    for (let i = 0; i < 9; i++) tick();
+    const floor = scablandsSurfaceHeightAt(point.x, point.z);
+    Object.assign(fighter, duel.course.nearest(point.x, point.z), point, {y: floor, groundY: floor});
+    for (let i = 0; i < 9; i++) tick();
+  } else {
+    duel.setFighterInput({forward: true});
+    for (let i = 0; i < 90 && distance() > .075; i++) tick();
+    duel.setFighterInput({forward: false});
+  }
+  const use = () => {
+    duel.setInput({interact: true});
+    for (let i = 0; i < 4; i++) tick();
+    duel.setInput({interact: false});
+    tick();
+  };
+  if (line) {
+    assert.ok(marked(worldJob.open, 'line/' + expected), 'heard ' + expected + ' at the pitch');
+  } else {
+    use();
+    // The browser scenario also answers Dot's one-time aside before speaking again.
+    if (activeTalkStep(duel.state)?.id === 'stranded-hauler/later/dot-on-tallys-late-flour') {
+      for (let i = 0; activeTalkStep(duel.state) && i < 30; i++) {
+        worldJob.talkAction = worldJob.job.stepState.screen.phase === 'options'
+          ? {type: 'select', index: 0} : {type: 'advance'};
+        tick();
+      }
+      for (let i = 0; i < 18; i++) tick();
+      use();
+    }
+    const actual = activeTalkStep(duel.state);
+    assert.equal(actual?.id, 'market-day/' + expected, expected + ' at ' +
+      [fighter.x, fighter.z].map(v => v.toFixed(2)) + ', ' + distance().toFixed(2) + ' m from standing point');
+  }
+  assert.ok(distance() < .15, expected + ' has free standing ground (' + distance().toFixed(2) + ' m off)');
+  duel.state.arena = null;
+  duel.emit({});
+}
 const rider = (from, choice) => speak(from, MARKET_PLACES.gate, [choice]).open;
 assert.ok(marked(rider(noon.open, 'turn-him-away'), 'rider-turned-away'));
 assert.ok(marked(rider(noon.open, 'let-him-in'), 'rider-served'));
@@ -255,6 +336,47 @@ assert.equal(MISSION_KINDS.market.prepare({by: 'car'}, () => MARKET_PLACES.yard)
 assert.equal(isFound(askedOdd.world, 'bus-ring'), true);
 const discovery = frame(begin(noRing), sitePosition('bus-ring', seedWorld.open.landSeed), {}, .1, undefined);
 assert.equal(discovery.open.world.open.found.includes('bus-ring'), false, 'the thread part does not discover sites');
+
+const farQuarrel = rider(toRider(staged('far')), 'at-the-fence');
+const farPitch = MARKET_PLACES['bess-shed'];
+const farReady = frame(frame(farQuarrel, farPitch, {}, 60).open, farPitch).open;
+for (const [open, point, scene, approach] of [
+  [noon.open, MARKET_PLACES.gate, 'rider/lug', {seconds: 542}],
+  [noon.open, MARKET_PLACES.gate, 'rider/lug', {seconds: 542, scenario: true}],
+  [sign(), MARKET_PLACES.gate, 'sign/dot'],
+  [sign(), MARKET_PLACES.diner, 'sign/dot'],
+  [accepted, MARKET_PLACES.hearth, 'hearth/auntie-solder', {dx: 2, dz: 0}],
+  [hearth.open, glasshousePoint, 'asking/marigold'],
+  [askedGrowers, MARKET_PLACES.walkers, 'asking/rell'],
+  [askedWalkers, radioPoint, 'asking/hetty'],
+  [askedRadio, pose('bus-ring', 'workbench'), 'asking/gasket'],
+  [askedOdd, MARKET_PLACES.gate, 'asking/dot'],
+  [stakes, MARKET_PLACES.yard, 'stakes/auntie-solder', {seconds: 965}],
+  [ready, forge, 'yard-quarrel/gasket', {seconds: 609}],
+  [farReady, farPitch, 'yard-quarrel/gasket', {seconds: 609}],
+  [alone, pose('bus-ring', 'workbench'), 'later/gasket'],
+  [ignored, glasshousePoint, 'later/marigold'],
+  [started.open, MARKET_PLACES['beside-the-gate'], 'wim', {line: true}],
+  [started.open, MARKET_PLACES['the-sunny-wall'], 'finch', {line: true}],
+  [launch(staged('shade')), MARKET_PLACES['the-pump'], 'finch', {line: true}],
+  [started.open, MARKET_PLACES.news, 'hetty', {line: true}],
+  [started.open, MARKET_PLACES.yard, 'cinder', {line: true}],
+]) walkMarket(open, point, scene, approach);
+
+for (const [guest, leader] of Object.entries({'deck-folk': 'captain-imre', 'ash-men': 'old-smoke',
+  'road-rats': 'sump', 'water-men': 'mrs-vane', seaview: 'mr-penny'})) {
+  const alternate = begin(changed(seedWorld, guest, [thread('asking', {...cast, first: guest})]));
+  walkMarket(alternate, MARKET_HOME[guest], 'asking/' + leader);
+}
+
+for (const state of [stakes, started.open, launch(staged('shade')), launch(staged('far'))]) {
+  marketJob.open = state;
+  for (const [name, point] of Object.entries(MARKET_PLACES)) {
+    const floor = {...point, y: scablandsSurfaceHeightAt(point.x, point.z)};
+    assert.equal(nearestFreeWalkPoint(grid.walking, floor, .34), null,
+      name + ' is free standing ground during ' + record(state).beat);
+  }
+}
 
 assert.deepEqual(walkThread(market).faults, []);
 for (const name of Object.keys(pageFunctions)) new Function('return ' + pageSource(name, 'test'));

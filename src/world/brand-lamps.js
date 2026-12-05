@@ -63,6 +63,7 @@ export function createBrandLamps({surface = null} = {}) {
         (places ?? []).forEach((place, index) => {
           const lamp = new THREE.Group();
           lamp.name = `Town lamp: ${place.id}`;
+          lamp.userData.walkState = 'lamp/' + place.id;
           lamp.position.set(place.position.x, place.position.y, place.position.z);
           // Each lamp's arm points a different way, as lamps put up by hand over the years would.
           const turn = index * 2.1 + .4;
@@ -86,6 +87,7 @@ export function createBrandLamps({surface = null} = {}) {
           ring.name = `Lighting circle: ${place.id}`;
           ring.position.y = BRAND_RULE.lampRingLift;
           ring.visible = false;
+          ring.userData.walkThrough = 'light';
           lamp.add(ring);
           group.add(lamp);
           const burner = glow.position.clone().add(lamp.position);

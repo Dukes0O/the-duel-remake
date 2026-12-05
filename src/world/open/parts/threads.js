@@ -11,8 +11,7 @@ import {COMBAT_TUNING} from '../../../wasteland-tuning.js';
 import {applyThreadDirector, directThreads, visitId} from '../../../story/threads/director.js';
 import {isFresh, liveSigns, witnessSign, signRecord} from '../../../story/threads/signs.js';
 import {firstBeat, mark, threadMark, threadRule} from '../../../story/threads/thread-rule.js';
-import {allowsMarketCast, marketDayStep, marketSignReady} from '../market-day-rule.js';
-import marketDay from '../../../story/threads/content/market-day.js';
+import {marketDay, marketRules, onMarketReady} from '#scablands-story';
 import runaway from '../../../story/threads/content/runaway.js';
 import {RUNAWAY_GATE_RIDERS, RUNAWAY_SIGN, runawayBeat, runawayCanStart, runawayPlace} from '../content/runaway-places.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
@@ -43,7 +42,7 @@ import {MALL_ROAD_TALK} from '../content/talk-threads.js';
 import {campPeople} from '../content/people-sites.js';
 import mallRoadToll from '../../../story/threads/content/mall-road-toll.js';
 import {TOLL_GATE, TOLL_ID, TOLL_SITE, stagedToll, tollPlace, tollTalk, tollOffer, tollMissionResult,
-  tollGateStanding, tollGateSolids, tollIgnored, tollPoleUp, atTollPerson,
+  tollGateStanding, tollGateSolids, tollIgnored, tollPoleUp, atTollPerson, atTollBuggy,
   tollAfterEnd, tollParkedCars, unusedTollPass, pastTollPole} from '../content/mall-road-toll-places.js';
 
 import {lightsLater} from '../content/talk-lights.js';
@@ -53,7 +52,11 @@ import daceStory from '../../../story/threads/content/dace-goes-looking.js';
 import {DACE_ID, DACE_PLACES} from '../content/dace-goes-looking-places.js';
 import {daceCanCast, daceSignIsOut, daceStep} from '../content/dace-goes-looking-rule.js';
 
-export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, marketDay, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory], checkThread, 'Open Scablands storylines');
+export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory], checkThread, 'Open Scablands storylines');
+onMarketReady(story => {
+  requireSound([...OPEN_THREADS, story], checkThread, 'Open Scablands storylines');
+  OPEN_THREADS.splice(OPEN_THREADS.indexOf(runaway), 0, story);
+});
 const regionId = view => view.regionId ?? view.groundRegion;
 const playerPoint = view => view.player?.position ?? view.player;
 const trackId = (thread, record) => `thread:${thread.id}/${record.beat}`;
@@ -93,7 +96,7 @@ function withPlaces(context) {
       !view.onFoot && view.onRoad && witnessSign({sign: thread.sign, at: position('radio-hill'), call: {range: thread.notes.sign.onRoadWithin}}, view, 0, 0).witnessed),
     dormant: (thread, record) => thread.id === LIGHTS_ID && record?.beat === 'shelved',
     signFor: thread => thread === runaway ? RUNAWAY_SIGN : thread.sign,
-    allowsCast: (thread, role, id, cast) => thread.id === DACE_ID ? daceCanCast(id, world) : thread === marketDay ? allowsMarketCast(role, id, cast, world) :
+    allowsCast: (thread, role, id, cast) => thread.id === DACE_ID ? daceCanCast(id, world) : thread === marketDay ? marketRules.allowsMarketCast(role, id, cast, world) :
       role === 'camp' && thread === dryPump ?
       dryPumpAllowsCamp(world, id, playerPoint(view), placeForThread(id, {}, view)) : thread !== burnedCamp || role !== 'camp' ||
       (!world.ledger.marks.includes(visitId(id, world.ledger.night)) &&
@@ -131,7 +134,7 @@ export function openThreadSigns(context) {
     (thread.id !== HAULER_ID || context.view?.checkpointsEnabled !== false) &&
     (thread.id !== TOLL_ID || context.view?.checkpointsEnabled === true) &&
     (thread !== marketDay ||
-      (context.world.open.threads[marketDay.id] && marketSignReady(context.world, context.world.open.threads[marketDay.id]))));
+      (context.world.open.threads[marketDay.id] && marketRules.marketSignReady(context.world, context.world.open.threads[marketDay.id]))));
   return liveSigns(threads, withPlaces(context));
 }
 
@@ -562,7 +565,7 @@ function outputFor(thread, context, record, state, observed, decision, dt) {
     if (hill ? !view.onFoot || !rule.ask({reach: [POCKET_ID, item.id], within: 4}) :
       hauling ? !haulerReading(beat, item, context, state, dt) : !view.onFoot) continue;
     if (rule.has('found', item.id) || !rule.ask(item.when) ||
-        toll && distanceBetween(playerPoint(view), tollPlace([TOLL_GATE, 'buggy'])) > 3) continue;
+        toll && !atTollBuggy(view)) continue;
     once('found', item.id, rule.effects(item.effects));
     if (item.thought) text(`clue/${item.id}`, item.thought);
     cue(item.id, item.cue ?? beat.cue);
@@ -602,8 +605,7 @@ function outputFor(thread, context, record, state, observed, decision, dt) {
       move('choice/' + option.id + '/' + count + '/' + occurrence, option, [remember('chose', option.id),
         ...(option.id === 'send-word' ? [mark(TOLL_ID + '/stood-called')] : [])]);
     }
-    if (beatId === 'round' && view.onFoot && view.wrench &&
-        distanceBetween(playerPoint(view), tollPlace([TOLL_GATE, 'buggy'])) <= 3) {
+    if (beatId === 'round' && view.wrench && atTollBuggy(view)) {
       state.wrench = (state.wrench ?? 0) + dt;
       const strip = beat.choices.find(row => row.id === 'strip');
       if (state.wrench >= beat.notes.choiceNumbers.strip.wrenchSeconds && rule.ask(strip.when)) {
@@ -966,7 +968,7 @@ export function createThreadsPart(threads) {
         }
         if (thread === marketDay) {
           if (!view.openRoam) continue;
-          const out = marketDayStep(context, record, previous.market, decision.interact, state.mission);
+          const out = marketRules.marketDayStep(context, record, previous.market, decision.interact, state.mission);
           state.market = out.state;
           choices.push(...out.choices);
           events.push(...out.events);

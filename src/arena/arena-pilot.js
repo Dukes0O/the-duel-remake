@@ -71,7 +71,15 @@ export function pilotStep(duel, actor, goal, dt) {
     const reach = Math.max(minimum, metres * seconds);
     return course.nearest(pose.x + Math.sin(heading) * reach, pose.z + Math.cos(heading) * reach, actor.s);
   };
-  const oil=arsenalEnabled(duel) ? oilThreat(duel,actor,duel.state.cpuDifficulty) : null;
+  // The East ram uses the pilot's steering and tyres on its authored line.
+  // Terrain and body contact still resolve after the move.
+  const fixedLine = goal.fixedLine === true;
+  if (fixedLine) {
+    actor._arenaUTurn = 0;
+    actor._arenaReverseSec = 0;
+    actor._arenaWatch = null;
+  }
+  const oil=!fixedLine && arsenalEnabled(duel) ? oilThreat(duel,actor,duel.state.cpuDifficulty) : null;
   if(oil){
     const dx=oil.x-pose.x,dz=oil.z-pose.z;
     const side=dx*Math.cos(pose.heading)-dz*Math.sin(pose.heading);
@@ -81,7 +89,7 @@ export function pilotStep(duel, actor, goal, dt) {
   // A U-turn is a commitment: pick the side with more room once, then keep
   // turning that way, braking near walls, until the car faces its goal.
   if (actor._arenaUTurn && Math.abs(turn) < PILOT.uTurnDoneRadians) actor._arenaUTurn = 0;
-  if (!actor._arenaUTurn && Math.abs(turn) > PILOT.uTurnRadians) {
+  if (!fixedLine && !actor._arenaUTurn && Math.abs(turn) > PILOT.uTurnRadians) {
     const left = probe(pose.heading + 1, .6, 10), right = probe(pose.heading - 1, .6, 10);
     actor._arenaUTurn = Math.abs(left.lateral) <= Math.abs(right.lateral) ? 1 : -1;
   }
@@ -90,7 +98,7 @@ export function pilotStep(duel, actor, goal, dt) {
     const ahead = probe(pose.heading, .45, 6);
     speedScale = Math.abs(ahead.lateral) > margin ? PILOT.uTurnWallShare : PILOT.uTurnShare;
   }
-  for (const [seconds, minimum] of actor._arenaUTurn ? [] : PILOT.probes) {
+  for (const [seconds, minimum] of fixedLine || actor._arenaUTurn ? [] : PILOT.probes) {
     const ahead = probe(pose.heading, seconds, minimum);
     const over = Math.abs(ahead.lateral) - margin;
     if (over <= 0) continue;
@@ -104,7 +112,7 @@ export function pilotStep(duel, actor, goal, dt) {
   }
 
   // Junk on the line: turn away from it, harder the closer it is.
-  if (!actor._arenaUTurn) {
+  if (!fixedLine && !actor._arenaUTurn) {
     const reach = Math.max(PILOT.junkReachMinimum, metres * PILOT.junkReachSeconds);
     const hx = Math.sin(pose.heading), hz = Math.cos(pose.heading);
     let nearest = null;
@@ -136,7 +144,7 @@ export function pilotStep(duel, actor, goal, dt) {
   } else if ((actor._arenaGraceSec || 0) > 0) {
     actor._arenaGraceSec = Math.max(0, actor._arenaGraceSec - dt);
     actor._arenaWatch = null;
-  } else if (goal.speedMph > PILOT.stuckGoalMph) {
+  } else if (!fixedLine && goal.speedMph > PILOT.stuckGoalMph) {
     const watch = actor._arenaWatch;
     if (!watch) actor._arenaWatch = {x: pose.x, z: pose.z, sec: 0};
     else if ((watch.sec += dt) >= PILOT.stuckSeconds) {

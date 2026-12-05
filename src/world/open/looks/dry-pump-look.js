@@ -44,6 +44,7 @@ export function makeDryPumpLook(group) {
   box(mall, 'Shoe shop counter', {...valveAt, z: valveAt.z + 1.25, y: floor(valveAt) + .54}, 2, 1.08, .6, rust);
   const valve = box(mall, 'Brass valve', {...valveAt, z: valveAt.z + 1.25, y: floor(valveAt) + 1.13}, .31, .13, .25, brass);
   box(mall, 'Ash sacks and blanket rolls', {...valveAt, x: valveAt.x + 2, y: floor(valveAt) + .65}, 1.05, 1.3, 2.1, metal);
+  valve.userData.walkState = 'dry-pump/valve';
   const lamps = [0, 1].map(i => {
     const p = DRY_PUMP_SPOTS[i ? 'lamp-east' : 'lamp-west'];
     const rig = new THREE.Group();
@@ -53,6 +54,8 @@ export function makeDryPumpLook(group) {
     const fan = new THREE.Mesh(new THREE.CircleGeometry(1, 16, Math.PI / 2 - 30 * Math.PI / 360, 30 * Math.PI / 180),
       new THREE.MeshBasicMaterial({color: 0xf1d091, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide}));
     fan.name = 'Sweeping lamp beam';
+    fan.userData.walkThrough = 'light';
+    rig.userData.walkState = 'dry-pump/lamp-' + i;
     fan.rotation.x = Math.PI / 2;
     fan.position.y = .065;
     const rotating = new THREE.Group();

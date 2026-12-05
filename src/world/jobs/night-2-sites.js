@@ -74,7 +74,7 @@ export function night2Cast(set, daceAt) {
     return people;
   };
   const campPeople = () => {
-    const people = walkerGroupAt(night2Point(camp.position.x + 2, camp.position.z), Math.PI / 2, heightAt);
+    const people = walkerGroupAt(night2Point(camp.position.x + 4, camp.position.z), Math.PI / 2, heightAt);
     sitWimOnCart(people);
     return people;
   };

@@ -4,7 +4,8 @@ import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {stepBrand} from './brand-rule.js';
 import {createFootFight, FOOT_FIGHT_RULE as FIGHT, footFightGap, stepFootFight} from './foot-fight-rule.js';
 import {canUseFrom} from './steps/reach.js';
-import {distanceToRoad} from '../scablands-road.js';
+import {distanceToRoad, ROAD_NET} from '../scablands-road.js';
+import {scablandsDriveAt} from '../scablands-regions.js';
 const at = p => p?.position ?? p;
 const gap = (a, b) => a && b ? Math.hypot(a.x - at(b).x, a.z - at(b).z) : Infinity;
 export const NIGHT_1_BRAZIER_NOTICE_METRES = 60;
@@ -20,10 +21,15 @@ export const NIGHT_1_BREAKOUT = Object.freeze({ash: 35, flameCooldown: 4, minimu
 const deckAshHeat = 50;
 export const NIGHT_1_ROAD_RISK = Object.freeze({
   pursuit: {mph: {easy: 42, medium: 56, hard: 63}, shotRange: {easy: 42, medium: 55, hard: 70},
-    outrunMetres: 80, outrunSeconds: 2.5},
-  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeatPerSecond: 4,
-    crawlKmh: 8, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
-  boneyard: {range: 100, approachBelow: 30, chaseSpeed: 4, grabRange: 2.4},
+    outrunMetres: 80, outrunSeconds: 2.5, cleanSeconds: 20, cleanAboveKmh: 65,
+    matchSeconds: 30, closingSeconds: 20, closingGainKmh: 25, passClearanceMetres: 12, stationMetres: 8, slowBelowKmh: 20, slowSeconds: 2, slowAttackMetres: 12,
+    ramSeconds: 1, ramPastMetres: 6, brakeAtKmh: 20, brakeSpeedRatio: .5, riderRestSeconds: 6,
+    easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyBoltHeat: 60, easyRamHeat: 90, hardBoltHeatCap: 31},
+  wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
+    crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
+  boneyard: {range: 60, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
+    sheetWidth: 3.2, sheetStart: 3.7, sheetEnd: .55, knockKmh: 20,
+    chaseSpeed: 22 / 3.6, grabRange: 2.4, grabSeconds: 2, grabHeat: 8},
 });
 // Shared approaches do not choose a road. The wide gap between the thresholds
 // keeps a driver on one road while crossing a junction or cutting a corner.
@@ -32,15 +38,23 @@ export function night1RoadAt(here, route, ways, yard, home) {
   const distances = ways.map(way => ({id: way.id, distance: distanceToRoad(here.x, here.z, way.points)}));
   const current = distances.find(way => way.id === route);
   const nearby = distances.filter(way => way.id !== route).sort((a, b) => a.distance - b.distance);
-  return current?.distance >= 45 && nearby[0]?.distance <= 18 && (nearby[1]?.distance ?? Infinity) >= 45
-    ? nearby[0].id : null;
+  const candidate = nearby[0];
+  if (!(current?.distance >= 45 && candidate?.distance <= 14 && (nearby[1]?.distance ?? Infinity) >= 45)) return null;
+  const road = ROAD_NET.nearest(here.x, here.z)?.road.id;
+  const terrain = scablandsDriveAt(here.x, here.z).id;
+  if (candidate.id === 'east') return road === 'east-road' ? 'east' : null;
+  if (candidate.id === 'boneyard') return ['mall-road', 'mall-boneyard-road', 'boneyard-road', 'tin-road'].includes(road) ? 'boneyard' : null;
+  return terrain === 'river-bed' || terrain === 'steps' || road === 'boneyard-road' ? 'wash' : null;
 }
 export function coolNight1Pot(previous, input, dt) {
   const pot = {...previous, scoopedBraziers: [...previous.scoopedBraziers]};
   const loss = emberLoss(NIGHT_1_POT_RULE, {...input, dt});
+  const hitHeat = input.landedHitHeat ??
+    Math.min(loss.hit * 6 * (input.hitHeatScale ?? 1), input.hitHeatCap ?? Infinity);
   // emberLoss measures the whole pot (100 units). Each of six
   // lumps owns one sixth of that heat; its displayed bar is still 0 to 100.
-  let heat = pot.ember - loss.total * 6 - (input.ashLoss ?? 0) - (input.bogLoss ?? 0);
+  let heat = pot.ember - (loss.cold + loss.rough) * 6 - hitHeat -
+    (input.ashLoss ?? 0) - (input.bogLoss ?? 0) - (input.grabLoss ?? 0);
   const events = [];
   while (heat <= 0 && pot.lumps > 0) {
     pot.lumps--;
@@ -49,8 +63,8 @@ export function coolNight1Pot(previous, input, dt) {
   }
   pot.ember = pot.lumps ? Math.max(0, heat) : 0;
   pot.out = !pot.lumps;
-  pot.rate = dt > 0 ? (loss.rough + loss.hit) * 6 / dt : 0;
-  if (loss.hit) pot.joltCount++;
+  pot.rate = dt > 0 ? (loss.rough * 6 + hitHeat) / dt : 0;
+  if (hitHeat > 0) pot.joltCount++;
   return {pot, events};
 }
 export function onNight1Bridge(step, here) {
@@ -87,47 +101,104 @@ export function night1Recovery(step, state, here) {
   // Recover at the last marker, facing forward through the crossing.
   return {...((state.index ?? 0) > 0 ? p : step.bridgeStart), heading: Math.atan2(step.bridgeAsh.tx, step.bridgeAsh.tz)};
 }
+export function nearNight1Sand(step, here) {
+  const wash = NIGHT_1_ROAD_RISK.wash;
+  const danger = step.washDanger;
+  if (!danger || !here || gap(here, danger.sand) > wash.noticeMetres + wash.sandRadius) return false;
+  const along = (here.x - danger.sand.x) * (danger.sandExit?.x ?? 0) +
+    (here.z - danger.sand.z) * (danger.sandExit?.z ?? 0);
+  return along <= wash.sandRadius;
+}
+
+// A positive lateral offset is to the driver's left.
+export function night1SheetPosition(passage, progress) {
+  const {sheetStart, sheetEnd} = NIGHT_1_ROAD_RISK.boneyard;
+  const across = sheetStart + (sheetEnd - sheetStart) * progress;
+  return {x: passage.x + passage.tz * across, z: passage.z - passage.tx * across};
+}
+
+export function stepNight1Sheet(passage, previous, car, speed, dt) {
+  const risk = NIGHT_1_ROAD_RISK.boneyard;
+  const dx = car.x - passage.x, dz = car.z - passage.z;
+  const along = dx * passage.tx + dz * passage.tz;
+  if (previous?.hit || !previous && (along > 0 || Math.hypot(dx, dz) > risk.range))
+    return {state: previous, hit: false};
+  const progress = Math.min(1, (previous?.progress ?? 0) + dt / risk.dragSeconds);
+  const sheet = night1SheetPosition(passage, progress);
+  const across = (car.x - sheet.x) * passage.tz - (car.z - sheet.z) * passage.tx;
+  // Front of the car meets the sheet first. Its width leaves the right passage open.
+  const hit = speed > .5 && Math.abs(along) <= 2.5 &&
+    Math.abs(across) <= risk.sheetWidth / 2 + .95;
+  return {state: {progress, hit}, hit};
+}
+
 export function stepNight1Drive(step, state, view, dt = 0) {
   const here = view.carPosition ?? view.player?.position;
-  let pot = state.pot ?? step.pot ?? freshNight1Pot();
+  const priorPot = state.pot ?? step.pot ?? freshNight1Pot();
+  let pot = priorPot;
   const wash = step.washDanger, washRule = NIGHT_1_ROAD_RISK.wash;
   const speed = Math.abs(view.speedKmh ?? 0);
   const driving = !view.onFoot && dt > 0;
   const softSand = wash && (view.softGround || gap(here, wash.sand) <= washRule.sandRadius && view.groundRegion === 'river-bed');
-  const bogged = driving && softSand && speed > washRule.bogAbove && !(state.bogSeconds > 0);
-  const bogRemaining = bogged ? washRule.bogSeconds : state.bogSeconds ?? 0;
-  const bogSeconds = bogged ? bogRemaining : Math.max(0, bogRemaining - dt);
+  const bogged = driving && softSand && speed > washRule.bogAbove && !(state.bogSeconds > 0) &&
+    !(view.difficulty === 'easy' && state.boggedThisCrossing);
+  const bogRemaining = state.bogSeconds ?? 0;
+  const bogSeconds = bogged ? washRule.bogSeconds : Math.max(0, bogRemaining - dt);
+  const bogEntryKmh = bogged ? speed : state.bogEntryKmh;
+  const boggedThisCrossing = Boolean(softSand && (bogged || state.boggedThisCrossing));
   const makingDust = driving && wash && gap(here, wash.scout) <= washRule.scoutRange &&
     speed >= washRule.dustAbove && view.washScoutCanSee;
   const dustSeconds = makingDust ? (state.dustSeconds ?? 0) + dt : 0;
   const scoutSaw = !view.washScoutSaw && dustSeconds >= washRule.dustSeconds;
   const onBridge = onNight1Bridge(step, here);
-  const ash = stepBridgeAsh(state.bridgeAsh, step.bridgeAsh, {car: here, loaded: true, inBed: onBridge}, dt);
+  // Keep the fall on screen for half a second after the longer Easy warning.
+  const ashPlan = step.bridgeAsh && !step.escape && view.difficulty === 'easy'
+    ? {...step.bridgeAsh, warningSeconds: 2, fallSeconds: 2.5} : step.bridgeAsh;
+  const ash = stepBridgeAsh(state.bridgeAsh, ashPlan, {car: here, loaded: true, inBed: onBridge}, dt);
   const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
-  const coolingFast = !step.reserveTrip && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
+  const coolingFast = !step.reserveTrip && bogSeconds === 0 && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
     kmh: view.speedKmh ?? 0, safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
-  const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: view.hitKmh ?? 0,
+  const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: Math.max(view.hitKmh ?? 0, view.night1SheetHit ?? 0),
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
     difficulty: view.difficulty, severeHit: view.severeHit,
-    bogLoss: Math.min(bogRemaining, dt) * washRule.bogHeatPerSecond, ashLoss: ash.loss > 0
+    ...(view.night1EastRiderHit && view.difficulty === 'easy' ? {
+      hitHeatScale: NIGHT_1_ROAD_RISK.pursuit.easyHitHeatScale,
+      hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap,
+      landedHitHeat: view.night1EastRiderHit === 'ram' ? NIGHT_1_ROAD_RISK.pursuit.easyRamHeat
+        : NIGHT_1_ROAD_RISK.pursuit.easyBoltHeat} : {}),
+    // A Hard station rider can land repeated bolts. Keep the pot loss tied to
+    // a real hit without charging the full speed shed by each bolt.
+    ...(view.night1EastRiderHit === 'bolt' && view.difficulty === 'hard' ? {
+      hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hardBoltHeatCap} : {}),
+    grabLoss: (view.night1ScavengerGrabs?.length ?? 0) * NIGHT_1_ROAD_RISK.boneyard.grabHeat,
+    bogLoss: bogged ? view.difficulty === 'easy' ? washRule.easyBogHeat : washRule.bogHeat : 0, ashLoss: ash.loss > 0
       ? view.difficulty === 'easy' ? deckAshHeat / 2 : step.escape ? NIGHT_1_BREAKOUT.ash : deckAshHeat : 0}, dt);
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events];
-  if (bogged) events.push({type: 'night1Danger', cue: 'world.ground.river-soft',
-    text: 'The wheels have dug into soft sand. Ease off and let the car crawl out.'});
+  if (pot.lumps < priorPot.lumps) {
+    const cause = ash.loss > 0 ? 'Ash knocked a lump out of the pot.'
+      : bogged ? 'The bog took a lump from the pot.'
+        : view.night1SheetHit ? 'The door knocked a lump out of the pot.'
+          : view.night1RiderHit ? 'A rider knocked a lump out of the pot.'
+            : view.night1ScavengerGrabs?.length ? 'A scavenger shook a lump out of the pot.'
+              : view.hitKmh > EMBER_RULE.hitFreeKmh ? 'A knock cost you a lump from the pot.' : null;
+    if (cause) events.push({type: 'night1LumpLost', text: cause});
+  }
+  if (bogged) events.push({type: 'night1Cue', cue: 'world.ground.river-soft'});
   if (scoutSaw) events.push({type: 'night1ScoutSaw'});
   for (const id of view.night1ScavengerTakes ?? []) {
     if (!(pot.lumps > 0)) break;
     pot = {...pot, lumps: pot.lumps - 1, ember: pot.lumps > 1 ? pot.ember : 0, out: pot.lumps === 1};
-    events.push({type: 'night1Danger', cue: 'world.ember.spark', text: 'A scavenger took a lump from the pot.', id});
+    events.push({type: 'night1LumpLost', cue: 'world.ember.spark', text: 'A scavenger took a lump from the pot.', id});
   }
   if (coolingFast && !state.coolingFast) events.push({type: 'night1Cooling', cue: 'night.one.grey',
     text: 'Slow down. The pot is losing heat at this speed.'});
   const recoveryAnchor = state.recoveryAnchor ?? here;
   const moved = here && recoveryAnchor && gap(here, recoveryAnchor) >= 2;
   const brazier = night1BrazierAt(step, here);
-  const stuckSeconds = moved || !here || view.onFoot || brazier ? 0 : (state.stuckSeconds ?? 0) + dt;
+  const stuckSeconds = moved || !here || view.onFoot || brazier ? 0 :
+    (state.stuckSeconds ?? 0) + (view.night1RoadRunning === false ? 0 : dt);
   const stopping = pot.lumps > 0 && brazier && !view.onFoot && speed < EMBER_SCOOP.stoppedKmh;
   const sameStop = stopping && state.scoopBrazier === brazier.id;
   const scoopTime = stopping ? (sameStop ? state.scoopTime ?? 0 : 0) + dt : 0;
@@ -179,7 +250,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     (!step.stopAtDestination || speed < 1 && gap(here, points.at(-1)) <= points.at(-1).radius);
   const complete = Boolean(destination || townArrival || yardArrival || markersComplete);
   if (complete) events.push({type: 'night1Drive', pot, ...(escapeLost ? {lost: true} : {})});
-  return {state: {...state, bogSeconds, dustSeconds,
+  return {state: {...state, bogSeconds, bogEntryKmh, boggedThisCrossing, inSoftSand: Boolean(softSand), passedSand: state.passedSand || state.inSoftSand && !softSand, dustSeconds,
     pot, ember: pot.ember, lumps: pot.lumps, out: pot.out === true, rate: pot.rate ?? 0, joltCount: pot.joltCount, loaded: true, index, elapsed,
     stalled, rough, coolingFast, stuckSeconds, recoveryAnchor: moved ? {...here} : recoveryAnchor, bridgeAsh: ash.state, scoopTime, scoopBrazier: stopping ? brazier.id : null},
     complete, ...(destination ? {goto: destination} : {}), events,
@@ -212,13 +283,13 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
   const onPost = state.lamps?.[lamp.id] && atFoot ? {id: guard.id, useSolidId: lamp.useSolidId} : null;
   const fight = stepFootFight(state.brandAsh ?? createFootFight(foes),
     {...view, brandSeconds: state.brandSeconds, onPost}, orders, dt);
-  const smothering = Boolean(onPost && fight.state.men[guard.id]?.health > 0);
+  const knockout = fight.events.some(event => event.type === 'footKnockout');
+  const smothering = Boolean(!knockout && onPost && fight.state.men[guard.id]?.health > 0);
   const smotherSeconds = smothering ? (state.smotherSeconds ?? 0) + dt : 0;
   const smothered = smotherSeconds + 1e-9 >= FIGHT.lamp.smotherSeconds;
   const warmth = [step.hearth, ...(step.braziers ?? []),
     ...(state.lamps?.[lamp.id] && !smothering ? [lamp] : [])];
   const down = Boolean(fighter?.knockedDown || fight.health === 0);
-  const justDown = down && !state.brandKnockdown;
   const prior = {...state, brandKnockdown: false};
   if (down) prior.brandSeconds = 0;
   const outcome = stepBrand({...step, ashEntries: []}, prior,
@@ -229,35 +300,36 @@ export function stepNight1Lamp(step, state, view, dt = 0) {
     outcome.events.push({type: 'lampSmothered', id: lamp.id});
   }
   let health = fight.health;
-  if (here && !down && !view.footFightWoke && Number.isFinite(health) && Number.isFinite(fighter.maxHealth) &&
+  if (here && !down && Number.isFinite(health) && Number.isFinite(fighter.maxHealth) &&
       warmth.some(place => canUseFrom(here, place, FIGHT.warmth.reach, view.walkingGrid)))
     health = Math.min(fighter.maxHealth, health + FIGHT.warmth.healthPerSecond * dt);
   const healthChanged = health !== fighter?.health;
   // With nobody left to fight, the lamp is held: the player does not wait out the clock beside two fallen men.
-  const held = Boolean(outcome.state.lamps[lamp.id]);
+  const held = knockout
+    ? Boolean(state.lamps?.[lamp.id] && fight.state.men[guard?.id]?.health === 0)
+    : Boolean(outcome.state.lamps[lamp.id]);
+  if (knockout) outcome.state.lamps[lamp.id] = held;
   const clear = held && foes.length > 0 && foes.every(foe => fight.state.men[foe.id]?.health === 0);
   const clearSeconds = clear ? (state.clearSeconds ?? 0) + dt : 0;
-  const complete = Boolean(elapsed + 1e-9 >= FIGHT.lamp.deadline ||
+  const complete = Boolean(knockout || elapsed + 1e-9 >= FIGHT.lamp.deadline ||
     clearSeconds + 1e-9 >= FIGHT.lamp.clearSeconds);
   const events = [...outcome.events, ...fight.events, ...swing];
   if (starting) events.push({type: 'night1Cue', cue: 'night.whistle'});
-  if (justDown && state.brandSeconds > 0) events.push({type: 'brandOut'});
+  if (knockout && state.brandSeconds > 0) events.push({type: 'brandOut'});
   if (smothering) events.push({type: 'lampSmothering', id: lamp.id, actorId: guard.id,
     position: lamp.position, seconds: smotherSeconds, duration: FIGHT.lamp.smotherSeconds,
     ...(state.smothering ? {} : {cue: 'night.lamp.gutter'})});
-  if (complete) events.push({type: 'night1Lamp', held});
+  if (complete) events.push({type: 'night1Lamp', held, ...(knockout && {carried: true})});
   const requests = [...outcome.requests];
   if (!complete) {
     requests.push(...fight.requests);
     if (starting) requests.push(...foes.map(({id, kind}, index) =>
       ({type: 'spawnBrandAsh', id, kind, from: step.ashEntries[index]})));
   }
-  if (justDown || healthChanged) requests.push({type: 'footFightHealth', health,
-    ...(justDown ? {recovery: {hearth: step.hearth, hearthFront: step.hearthFront}} : {})});
-  return {complete, state: {...outcome.state, elapsed, defendersStarted: true,
+  if (knockout || healthChanged) requests.push({type: 'footFightHealth', health: knockout ? 0 : health, knockout});
+  return {complete, ...(knockout && {goto: 'carried-in'}), state: {...outcome.state, elapsed, defendersStarted: true,
     smothering: smothering && !smothered, smotherSeconds: smothered ? 0 : smotherSeconds, clearSeconds,
-    brandAsh: fight.state, brandKnockdown: down,
-    returnNotice: down ? {text: FIGHT.down.notice} : null}, events, requests};
+    brandAsh: fight.state}, events, requests};
 }
 
 export function night1HearthReachable(step, here, walkingGrid) {

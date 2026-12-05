@@ -32,7 +32,7 @@ export async function run(context) {
   await context.waitFor('window.__qaApp.isYardHomeActive()&&document.querySelector("[data-action=yard-the-dig]")', 'yard', 60000);
   await context.evaluate('document.querySelector("[data-action=yard-the-dig]").click()');
   await context.waitFor(`window.__theDig?.simulation?.activeMachine==="excavator"&&!!${sim}.plant`, 'machine yard with the plant', 60000);
-  assert.equal(await context.evaluate('window.__theDig.failed'), false, 'machine models loaded');
+  assert.equal(await context.evaluate('document.body.textContent.includes("The machine yard could not open.")'), false, 'machine models loaded');
   await context.waitFor('!!window.__theDig.viewForCheck.world.getObjectByName("Crusher")', 'the plant is drawn', 60000);
 
   // The dump truck backs its bed over the hopper and tips four bucket loads of rock.

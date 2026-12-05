@@ -1,3 +1,4 @@
+import {canTalkFrom} from '../../jobs/steps/reach.js';
 import {townPenChair, townPenPlace} from '../wall-town-bell-rule.js';
 import {collectionTarget, collectionStations} from '../home-collection-rule.js';
 import {muleGreeting, mulePeopleRows, muleTarget} from '../home-mule-rule.js';
@@ -21,7 +22,7 @@ import {TOWN_SCENES} from '../content/talk-town.js';
 import {runawayPeople} from '../content/runaway-places.js';
 import {runawayTalkScene} from '../content/talk-threads.js';
 import {routineFor} from '../routine-run-rule.js';
-import {marketPeople} from '../market-day-rule.js';
+import {marketRules} from '#scablands-story';
 import {scoutPeople} from '../content/burned-scout.js';
 import {penPeople} from '../content/burned-pen.js';
 import {heldGrowers, GROWERS} from '../burned-rescue-rule.js';
@@ -36,7 +37,7 @@ import {dacePeople} from '../content/dace-goes-looking-places.js';
 import {daceSignIsOut} from '../content/dace-goes-looking-rule.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
-import {buildInLand, outsideGarlic, powerStrength} from '../home-rule.js';
+import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
 import {stepWallTownVisit, wallTownRows, wallTownGreeting} from '../wall-town-people-rule.js';
 import {townAskBandTime} from '../wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
@@ -159,7 +160,7 @@ export const peoplePart = {
     const pump = view.checkpointsEnabled && world.open.threads['dry-pump'];
     const mallPeople = pump && (pump.beat !== 'sign' || pump.end) ? DRY_PUMP_CAST.filter(row =>
       (row.id === 'nan-tallow' ? pump.end === 'gone' : !pump.end || row.id === 'mr-penny') && !tollPeople.some(person => person.id === row.id)) : [];
-    const market = view.checkpointsEnabled ? marketPeople(world, view) : [];
+    const market = view.checkpointsEnabled ? marketRules.marketPeople(world, view) : [];
     const staged = Object.fromEntries(market.map(row => [row.id, (row.routine.day.at ?? row.routine.day.around).join('/')]));
     const stageAt = row => Object.hasOwn(staged, row.id) ? staged[row.id] : null;
     const ships = LAND.at('ships-in-sand');
@@ -343,7 +344,12 @@ export const peoplePart = {
         !townVisit?.ownsUse &&
         !collectionTarget(world.open.home, {...view, people: cast}) && !muleTarget(world.open.home, {...view, people: cast}) && !filterOwnsUse(world.open.home, view) && !deedTarget(world.open.home, {...view, people: cast}) &&
         !context.events?.some(event => event.type === 'routineInteraction')) {
-      const nearest = cast.filter(person => distanceToPerson(person, driver) <= TALK_RANGE)
+      const nearest = cast.filter(person => {
+        const atHome = view.homeGround && world.open.home && outsideBy(person.position.x, person.position.z, world.open.home) <= TALK_RANGE;
+        if (!view.walkingGrid || (!atHome && !inTinTown(person.position))) return distanceToPerson(person, driver) <= TALK_RANGE;
+        const at = peopleGrid?.walkPose?.(person.id)?.position ?? person.position;
+        return canTalkFrom(driver, {position: at, useSolidId: person.id}, TALK_RANGE, view.walkingGrid);
+      })
         .sort((a, b) => distanceToPerson(a, driver) - distanceToPerson(b, driver));
       for (const person of nearest) {
         if (person.armedRetreat || townVisit?.state.notice?.people[person.id]?.retreat) continue;

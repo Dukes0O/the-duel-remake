@@ -68,12 +68,32 @@ for (const [name, modules] of Object.entries(ENTRIES)) {
 // first, and each course file loads first on its own. Each in a fresh process: a module graph is decided once.
 const circuitFiles = readdirSync(join(root, 'src/circuits')).filter(name => name.endsWith('.js')).sort();
 const url = file => pathToFileURL(join(root, file)).href;
-const loads = (name, source) => {
+const loads = (name, source, flags = []) => {
   const file = join(scratch, `manifest-await.order.${name}.mjs`);
   writeFileSync(file, source);
-  const run = spawnSync(process.execPath, [file], {encoding: 'utf8', timeout: LIMIT_MS});
+  const run = spawnSync(process.execPath, [...flags, file], {encoding: 'utf8', timeout: LIMIT_MS});
   ok(run.status === 0, `${name}: loads in a fresh process (${(run.stderr || '').split('\n').find(line => /Error/.test(line)) ?? run.error ?? 'no output'})`);
 };
+// Resolve the browser's package entry in a fresh process with no DOM or player save.
+loads('scablands-switch', `
+  import assert from 'node:assert/strict';
+  import {prepareScablandsStory, marketDay, installWalkingTown} from '#scablands-story';
+  import {OPEN_THREADS} from '../src/world/open/parts/threads.js';
+  import {TALK_TABLES} from '../src/world/open/content/talk-tables.js';
+  import {createJobSolidGrid} from '../src/world/scablands-solids.js';
+  assert.equal(await prepareScablandsStory({enabled: () => false}), false);
+  assert.equal(marketDay, undefined);
+  assert.ok(!OPEN_THREADS.some(row => row.id === 'market-day'));
+  const switches = {enabled: name => name === 'story-choices'};
+  const loading = prepareScablandsStory(switches);
+  assert.equal(loading, prepareScablandsStory(switches));
+  await loading;
+  assert.equal(OPEN_THREADS.filter(row => row === marketDay).length, 1);
+  assert.ok(TALK_TABLES.lug.some(row => row.scene === 'market-day/rider/lug'));
+  const grid = createJobSolidGrid();
+  installWalkingTown(grid, {serviceSheds: true});
+  assert.ok(grid.inWalkingTown({x: 6026, z: 47}));
+`, ['--conditions=browser']);
 for (const name of circuitFiles) {
   const circuit = url('src/circuits/' + name);
   loads(`${name}.alone`, `await import(${JSON.stringify(circuit)});`);

@@ -1,3 +1,5 @@
+import {keyboardControlName} from './control-text.js';
+import {FOOT_FIGHT_RULE, isCarriedFootFighter} from './world/jobs/foot-fight-rule.js';
 import {createCaptionQueue} from './story/caption-queue.js';
 import {worldJobMapRoad} from './route-map.js';
 import {DRIVE, LIVES} from './config.js';
@@ -5,7 +7,7 @@ import {speedKph, formatSpeed} from './speed-format.js';
 import {arenaHud, arenaBoardMarkup} from './screen-arena.js';
 import {onFootHint} from './onfoot-hints.js';
 import {HOME_ROCKET_REFILL_WORDS} from './onfoot-transition.js';
-import {controlsHelpMarkup, controlsHelpOptions, helpBindingName} from './controls-help.js';
+import {controlsHelpMarkup, controlsHelpOptions, helpBindingName, promptControlOptions, renderControlText} from './controls-help.js';
 import {drivingFireTruck} from './arena/modes/world-job.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {fieldHudMarkup, presentField} from './screen-field.js';
@@ -78,11 +80,11 @@ export function hudMarkup({controlsSetup = false} = {}) {
     </div>
     <div class="boost-readout"><span class="field-label">NITRO</span>
     <div class="boost-track"><i id="boost-fill"></i>
-    </div>${controlsSetup ? '' : '<kbd>SPACE</kbd>'}
+    </div>${controlsSetup ? '' : `<kbd>${keyboardControlName('car', 'boost').toUpperCase()}</kbd>`}
     </div>
     <div id="pit-readout" class="grip-readout" role="status" hidden></div>
     <div id="grip-readout" class="grip-readout" role="status" aria-label="Tyres and road surface" hidden><b id="tyre-icon" aria-hidden="true"></b><span id="tyre-name"></span><span id="surface-hint"></span></div>
-    <div class="speed-footer"><span id="camera-label">CHASE CAM</span>${controlsSetup ? '' : '<span><kbd>ESC</kbd> PAUSE · <kbd>H</kbd> HELP</span>'}
+    <div class="speed-footer"><span id="camera-label">CHASE CAM</span>${controlsSetup ? '' : `<span><kbd>${keyboardControlName('car', 'pause', 'Escape').slice(0, 3).toUpperCase()}</kbd> PAUSE · <kbd>${keyboardControlName('car', 'help', 'KeyH')}</kbd> HELP</span>`}
     </div>
     </div>
     <div id="style-score-panel" class="style-score"><b id="style-score">0000</b><span class="field-label">STYLE POINTS</span><span id="combo-label"></span>
@@ -135,11 +137,18 @@ export function presentJumpHeight(readout, s, app, ui, text) {
 const walkingFromWash = state => state.onFoot && state.arena?.worldJob?.night2?.washCarUnavailable === true;
 const jobCrashShown = s => !walkingFromWash(s) && (s.crashFlash > 0 || s.impactTimer > 0) &&
   (s.combatWrecking === true || s.catastrophic === true);
+export function worldKnockoutFade(state) {
+  const job = state.arena?.worldJob?.job;
+  return isCarriedFootFighter(job?.steps[job.stepIndex])
+    ? Math.min(1, (job.stepState.elapsed ?? 0) / FOOT_FIGHT_RULE.down.seconds) : null;
+}
+
 export function worldReturnNotice(state) {
-  if (state.arena?.mode !== 'world-job' || walkingFromWash(state)) return '';
+  if (state.arena?.mode !== 'world-job') return '';
   const world = state.arena.worldJob, job = world?.job;
+  if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
+  if (walkingFromWash(state)) return '';
   if (state.onFoot && state.fighter?.knockedDown) {
-    if (world?.footFightRecovery) return world.footFightRecovery.notice;
     return job?.stepState?.brandKnockdown && job.stepState.returnNotice
       ? job.stepState.returnNotice.text : 'Down. Getting up by your car.';
   }
@@ -153,11 +162,11 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
   let lastWorldJob=false, lastJobHeading='CIRCUIT / LIVE';
   const captions = createCaptionQueue();
   let captionJob = null;
-  app.duel.onStoryCaption = (line, urgent, state, fixedTime) => {
+  app.duel.onStoryCaption = (line, urgent, state, fixedTime, controlText) => {
     const job = state.arena?.mode === 'world-job' ? state.arena.worldJob : null;
     if (!job) return;
     if (job !== captionJob) { captions.clear(state.stageTimeSec); captionJob = job; }
-    captions.add(line, urgent, state.stageTimeSec, fixedTime, jobCrashShown(state) || !!worldReturnNotice(state));
+    captions.add(controlText ?? line, urgent, state.stageTimeSec, fixedTime, jobCrashShown(state) || !!worldReturnNotice(state), line);
   };
   function updateHud(s) {
     const worldJob=s.arena?.mode==='world-job';
@@ -165,12 +174,16 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     const jobRoad=worldJob ? worldJobMapRoad(s) : null;
     if (!worldJob || s.arena.worldJob.job?.done || !['countdown', 'racing'].includes(s.status)) { captions.clear(s.stageTimeSec); captionJob = null; }
     const returnNotice = worldReturnNotice(s);
+    const knockoutFade = worldKnockoutFade(s);
+    ui.stage.classList.toggle('foot-knockout', knockoutFade !== null);
+    if (knockoutFade !== null) ui.stage.style.setProperty('--foot-knockout-fade', String(knockoutFade));
     const machineOwnsUse = worldJob && s.arena.worldJob.open?.parts.home?.machineOwnsUse;
     const rocketsRefilled = worldJob && s.arena.worldJob.open?.parts.home?.on &&
       s.calloutTimer > 0 && s.callout === HOME_ROCKET_REFILL_WORDS;
     const queuedCaption = worldJob ? captions.advance(s.stageTimeSec,
       jobCrashShown(s) || !!returnNotice || machineOwnsUse || rocketsRefilled) : '';
-    const storyCaption = rocketsRefilled ? HOME_ROCKET_REFILL_WORDS : machineOwnsUse ? '' : queuedCaption;
+    const captionOptions = queuedCaption.includes('[[control:') && app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
+    const storyCaption = rocketsRefilled ? HOME_ROCKET_REFILL_WORDS : machineOwnsUse ? '' : renderControlText(queuedCaption, captionOptions, s.onFoot);
     if(worldJob!==lastWorldJob) {
       if(positionPanel && positionPanel.hidden!==worldJob) positionPanel.hidden=worldJob;
       lastWorldJob=worldJob;
@@ -312,7 +325,10 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     const trafficWreckCrash=crash&&s.combat&&s.calloutTimer>0&&s.callout?.startsWith('TRAFFIC WRECKED / IMPACT');
     // DEEP-RAMP-2: the concrete ramp has its own calm guidance, not a loose-surface warning.
     const boatRamp=!!app.duel.course.deepRamp&&!!app.duel.course.surfaceAt(s.s,s.lateral).deepRamp;
-    const callout=crash?(s.combatWrecking?'WRECKED / RECOVERING':s.catastrophic?'CATASTROPHIC IMPACT':trafficWreckCrash?s.callout:s.lastCrashReason==='engine_blew'?'ENGINE BLOWN':s.lastCrashReason==='rock'?'ROCK IMPACT':'COLLISION'):worldJob?storyCaption:s.calloutTimer>0?s.callout:boatRamp?'BOAT RAMP':s.boundaryWarning?'RETURN TO THE ROUTE':s.preparedGravel&&!s.arena?'GRAVEL TRACK':s.offRoad?'LOOSE SURFACE':s.drifting?'DRIFT':'';
+    const storyWords = app.duel.storyCalloutWords;
+    const liveCallout = storyWords?.keyboard === s.callout
+      ? renderControlText(storyWords.authored, controlsSetup ? promptControlOptions(app) : {}, s.onFoot) : s.callout;
+    const callout=crash?(s.combatWrecking?'WRECKED / RECOVERING':s.catastrophic?'CATASTROPHIC IMPACT':trafficWreckCrash?s.callout:s.lastCrashReason==='engine_blew'?'ENGINE BLOWN':s.lastCrashReason==='rock'?'ROCK IMPACT':'COLLISION'):worldJob?storyCaption:s.calloutTimer>0?liveCallout:boatRamp?'BOAT RAMP':s.boundaryWarning?'RETURN TO THE ROUTE':s.preparedGravel&&!s.arena?'GRAVEL TRACK':s.offRoad?'LOOSE SURFACE':s.drifting?'DRIFT':'';
     ui['race-callout'].hidden=!callout||(!!s.paused && !(worldJob && app.worldMapOpen));
     text('callout-kicker',worldJob&&!crash?'':s.combatWrecking?'ARMOR GONE. RECOVERY IN PROGRESS.':s.catastrophic?'FIVE HITS. END OF THE ROAD.':crash?persistent?'THE CAR SURVIVES. THE CLOCK KEEPS RUNNING.':s.combat?'ARMOR HIT. AUTO RECOVERY.':hits===limit-1?'CHASSIS CRITICAL. NEXT CRASH ENDS RACE.':'SHAKE IT OFF. KEEP DRIVING.':boatRamp?'SLOW ROLL. STEER TO THE WATER. BRAKE TO BACK UP.':s.boundaryWarning?'COURSE BOUNDARY · RESET AHEAD':s.preparedGravel?'KEEP YOUR LINE':s.offRoad?dirtCourse?'CONTROL THE SLIDE':'FIND THE TARMAC':s.boosting?'FULL SEND':'MAKE EVERY MOVE COUNT');
     if (returnNotice) {

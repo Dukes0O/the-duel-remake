@@ -1,3 +1,4 @@
+import {promptControlOptions} from './controls-help.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {night1Carry} from './world/night-1-presentation.js';
 import {night1HearthReachable} from './world/jobs/night-1-rule.js';
@@ -51,6 +52,14 @@ export function footBrandDirection(state) {
   return {name, distance: metres < BRAND_RULE.lampDistanceDecimalsBelow ? metres.toFixed(1) : Math.round(metres),
     atLamp,
     angle: Math.round(Math.atan2(Math.sin(bearing), Math.cos(bearing)) * 180 / Math.PI)};
+}
+
+export function footStrikeReady(state) {
+  const job = state.arena?.mode === 'world-job' && state.arena.worldJob?.job;
+  const step = job?.stepState, fighter = state.fighter;
+  return Boolean(state.onFoot && fighter && !fighter.knockedDown && !(fighter.bailTumbleSeconds > 0) &&
+    step?.brandSeconds > 0 && step.brandAsh?.strikeCues?.ready && (!state.footWeapons?.belt ||
+      heldFootItem(state)?.id === 'burning-brand' && footItemRaised(state.footWeapons, state.stageTimeSec)));
 }
 
 export function footLampProgress(state) {
@@ -495,7 +504,8 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     if (host.hidden === (active && !watching)) host.hidden = !active || watching;
     if (playerArmor.hidden === (active && !onFoot)) playerArmor.hidden = !active || onFoot;
     const night = state.arena?.worldJob;
-    const lampFight = night?.night1 && night.job?.steps?.[night.job.stepIndex]?.kind === 'night-1-lamp';
+    const lampFight = night?.night2?.footFight ||
+      night?.night1 && night.job?.steps?.[night.job.stepIndex]?.kind === 'night-1-lamp';
     const showHealth = onFoot && !watching && (!lampFight || state.fighter.health < state.fighter.maxHealth);
     footHealth.hidden = !showHealth;
     const hurtAge = night?.clockSec - night?.lampHurtAt;
@@ -579,6 +589,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       const action = footActionPresentation(state);
       setText(footAction, action.text);
       footReticle.classList.toggle('is-locked', action.locked);
+      footReticle.classList.toggle('can-strike', footStrikeReady(state));
       const aim=projectFootAim();
       footReticle.hidden=holstered || !handsReady || state.footWeapons?.lowered === true || aim?.visible===false;
       const left=`${((aim?.x??.5)*100).toFixed(3)}%`,top=`${((aim?.y??.5)*100).toFixed(3)}%`;
@@ -634,7 +645,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       fuelArrow.querySelector('span').style.transform = `rotate(${fuelPointer.angle}deg)`;
       setText(fuelArrow.querySelector('b'), fuelPointer.text);
     }
-    const prompt = convoyPrompt(app.duel);
+    const prompt = convoyPrompt(app.duel, app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
     convoyBanner.hidden = !prompt;
     if (prompt) {
       const arrow = convoyBanner.querySelector('span');

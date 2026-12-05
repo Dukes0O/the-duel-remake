@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-04T22:16:59.953Z
+Observed at: 2026-12-05T05:25:13.951Z
 
-Observation commit: d3cf3c56d10b7eee691c57ae101e8a54e0e9de16
+Observation commit: 7a25fa217511d04320281872a0cf998969604dce
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: d3cf3c56d10b7eee691c57ae101e8a54e0e9de16
+Integration HEAD: 7a25fa217511d04320281872a0cf998969604dce
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -24,6 +24,7 @@ Latest nightly check: 2026-12-03; commit 1f4f5d1a7cfa8457648703352c39f2d1fb69fc7
 
 | Switch | State |
 | --- | --- |
+| fight-hit-feel | dev |
 | raider-flight-seen | dev |
 | raider-flight | on |
 | gear-find | on |
@@ -123,52 +124,57 @@ Age is whole days since the last branch commit. Removal candidates are suggestio
 
 | Branch | Age (days) | Dirty | Merged | Removable | Folder |
 | --- | --- | --- | --- | --- | --- |
-| codex/belt-core | 0 | unknown | true | false | unknown |
+| codex/belt-core | 1 | unknown | true | false | unknown |
 | codex/belt-holds-look | 0 | unknown | true | false | unknown |
 | codex/belt-holds-switch | 0 | unknown | true | false | unknown |
-| codex/belt-noticed | 0 | unknown | true | false | unknown |
+| codex/belt-noticed | 1 | unknown | true | false | unknown |
 | codex/belt-noticed-friends | 0 | unknown | true | false | unknown |
-| codex/belt-tells | 0 | unknown | true | false | unknown |
+| codex/belt-tells | 1 | unknown | true | false | unknown |
 | codex/bowl-art-rex | 29 | unknown | false | false | unknown |
 | codex/bowl-batch3-fix | 13 | true | true | false | .lanes/bowl-batch3-fix |
-| codex/car-art-bully | 28 | unknown | false | false | unknown |
-| codex/ctrl-actions-car | 0 | unknown | true | false | unknown |
-| codex/ctrl-actions-foot | 0 | unknown | true | false | unknown |
-| codex/ctrl-actions-heli | 0 | unknown | true | false | unknown |
+| codex/car-art-bully | 29 | unknown | false | false | unknown |
+| codex/ctrl-actions-car | 1 | unknown | true | false | unknown |
+| codex/ctrl-actions-foot | 1 | unknown | true | false | unknown |
+| codex/ctrl-actions-heli | 1 | unknown | true | false | unknown |
 | codex/ctrl-card | 0 | unknown | true | false | unknown |
-| codex/ctrl-setup-guided | 0 | unknown | true | false | unknown |
+| codex/ctrl-setup-guided | 1 | unknown | true | false | unknown |
 | codex/ctrl-setup-learns | 0 | unknown | true | false | unknown |
-| codex/ctrl-setup-screen | 0 | unknown | true | false | unknown |
+| codex/ctrl-setup-screen | 1 | unknown | true | false | unknown |
 | codex/ctrl-two-sets | 0 | unknown | true | false | unknown |
-| codex/ctrl-wheel-basic | 0 | unknown | true | false | unknown |
+| codex/ctrl-wheel-basic | 1 | unknown | true | false | unknown |
 | codex/ctrl-wheel-rest | 0 | unknown | true | false | unknown |
-| codex/lamp-fight-look | 0 | unknown | true | false | unknown |
-| codex/lamp-fight-rule | 0 | unknown | true | false | unknown |
-| codex/lamp-hands | 0 | unknown | true | false | unknown |
-| codex/lamp-reach | 0 | unknown | true | false | unknown |
+| codex/fight-everburn-town | 0 | true | true | false | outside fight-everburn-town |
+| codex/fight-hit-feel | 0 | unknown | true | false | unknown |
+| codex/fight-night-2-look | 0 | false | false | false | outside fight-night-2-look |
+| codex/lamp-fight-look | 1 | unknown | true | false | unknown |
+| codex/lamp-fight-rule | 1 | unknown | true | false | unknown |
+| codex/lamp-hands | 1 | unknown | true | false | unknown |
+| codex/lamp-reach | 1 | unknown | true | false | unknown |
 | codex/lamp-smother-place | 0 | unknown | true | false | unknown |
-| codex/lamp-walk-solids | 0 | unknown | true | false | unknown |
-| codex/lesson-either-set | 0 | unknown | true | false | unknown |
-| codex/menu-directions | 0 | unknown | true | false | unknown |
-| codex/menu-directions-proof | 0 | unknown | true | false | unknown |
-| codex/menu-directions-rest | 0 | unknown | true | false | unknown |
-| codex/menu-stay-put | 0 | unknown | true | false | unknown |
-| codex/night-1-risk-tune | 0 | unknown | false | false | unknown |
+| codex/lamp-walk-solids | 1 | unknown | true | false | unknown |
+| codex/lesson-either-set | 1 | unknown | true | false | unknown |
+| codex/menu-directions | 1 | unknown | true | false | unknown |
+| codex/menu-directions-proof | 1 | unknown | true | false | unknown |
+| codex/menu-directions-rest | 1 | unknown | true | false | unknown |
+| codex/menu-stay-put | 1 | unknown | true | false | unknown |
+| codex/night-1-brake-seen | 0 | unknown | true | false | unknown |
+| codex/night-1-risk-tune | 0 | unknown | true | false | unknown |
 | codex/people-photos-night-1 | 0 | unknown | true | false | unknown |
-| codex/people-rebuild-arms | 0 | true | false | false | outside people-rebuild-arms |
+| codex/people-rebuild-arms | 0 | false | false | false | outside people-rebuild-arms |
+| codex/people-rebuild-crew | 0 | unknown | false | false | unknown |
 | codex/people-rebuild-night-1 | 0 | unknown | true | false | unknown |
 | codex/perf-high-night | 50 | unknown | false | false | unknown |
-| codex/save-points-places | 0 | unknown | true | false | unknown |
-| codex/save-points-return | 0 | unknown | true | false | unknown |
-| codex/save-points-rule | 0 | unknown | true | false | unknown |
+| codex/save-points-places | 1 | unknown | true | false | unknown |
+| codex/save-points-return | 1 | unknown | true | false | unknown |
+| codex/save-points-rule | 1 | unknown | true | false | unknown |
 | codex/tunnel-trial | 29 | unknown | false | false | unknown |
 | codex/wall-asks | 1 | unknown | true | false | unknown |
 | codex/wall-bell-pen | 1 | unknown | true | false | unknown |
 | codex/wall-kept-saves | 1 | unknown | true | false | unknown |
 | codex/wall-way-in-look | 0 | unknown | true | false | unknown |
-| codex/wild-art-city | 28 | unknown | false | false | unknown |
+| codex/wild-art-city | 29 | unknown | false | false | unknown |
 | codex/wild-art-desert | 29 | unknown | false | false | unknown |
-| codex/wild-art-waste | 28 | unknown | false | false | unknown |
+| codex/wild-art-waste | 29 | unknown | false | false | unknown |
 | codex/ww-art-mule | 29 | unknown | false | false | unknown |
 
 ## Unmerged branches for idle review
@@ -178,14 +184,15 @@ These branches stay in place. Uncommitted changes may be newer than the last com
 | Branch | Card | Last commit | Age (days) | Activity | Holds |
 | --- | --- | --- | ---: | --- | --- |
 | codex/bowl-art-rex | unknown | 2026-11-05T13:45:30-07:00 | 29 | last commit 2026-11-05T13:45:30-07:00 | docs/board/cards/BOWL-ART-REX.md, docs/board/looks/bowl-art-rex/round-1-review.md, docs/board/looks/bowl-art-rex/round-1.jpg, docs/board/looks/bowl-art-rex/round-4-review.md, docs/board/looks/bowl-art-rex/round-4.jpg |
-| codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 28 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
-| codex/night-1-risk-tune | NIGHT-1 | 2026-12-04T15:12:59-07:00 | 0 | last commit 2026-12-04T15:12:59-07:00 | docs/board/questions/NIGHT-1-RISK-TUNE.md, docs/changes/NIGHT-1-RISK-TUNE.md, src/arena/arena-pilot.js, src/arena/modes/road-riders.js, src/arena/modes/world-job.js |
-| codex/people-rebuild-arms | unknown | 2026-12-04T15:13:16-07:00 | 0 | uncommitted changes; exact activity time unknown | docs/ART_LINE.md, docs/board/looks/people-trial/armsrook.jpg, docs/board/questions/PEOPLE-REBUILD-ARMS.md, docs/changes/PEOPLE-REBUILD-ARMS.md, public/assets/models/CREDITS.md |
+| codex/car-art-bully | unknown | 2026-11-05T21:10:43-07:00 | 29 | last commit 2026-11-05T21:10:43-07:00 | docs/WASTELAND_ART.md, docs/board/looks/car-art-bully/round-1-review.md, docs/board/looks/car-art-bully/round-1.jpg, docs/board/looks/car-art-bully/round-5-review.md, docs/board/looks/car-art-bully/round-5.jpg |
+| codex/fight-night-2-look | unknown | 2026-12-04T22:24:00-07:00 | 0 | last commit 2026-12-04T22:24:00-07:00 | docs/board/looks/fight-night-2/round-1-review.md, docs/board/looks/fight-night-2/round-1.jpg, docs/changes/FIGHT-NIGHT-2-LOOK.md, src/app.js, src/arena/arena-event.js |
+| codex/people-rebuild-arms | unknown | 2026-12-04T22:21:57-07:00 | 0 | last commit 2026-12-04T22:21:57-07:00 | docs/ART_LINE.md, docs/board/looks/people-trial/armsrook.jpg, docs/board/questions/PEOPLE-REBUILD-ARMS.md, docs/changes/PEOPLE-REBUILD-ARMS.md, public/assets/models/CREDITS.md |
+| codex/people-rebuild-crew | unknown | 2026-12-04T21:20:50-07:00 | 0 | last commit 2026-12-04T21:20:50-07:00 | docs/ART_LINE.md, docs/board/looks/people-trial/cinder.jpg, docs/board/looks/people-trial/dune.jpg, docs/board/looks/people-trial/jax.jpg, docs/board/looks/people-trial/nell.jpg |
 | codex/perf-high-night | PERF-HARBOUR-AO-HALF | 2026-10-15T00:10:54-07:00 | 50 | last commit 2026-10-15T00:10:54-07:00 | docs/changes/PERF-HIGH-NIGHT.md, src/ambient-shading.js, tools/full-check.mjs, tools/scenarios/frame-pacing.mjs, tools/test-full-check.mjs |
 | codex/tunnel-trial | unknown | 2026-11-05T15:01:02-07:00 | 29 | last commit 2026-11-05T15:01:02-07:00 | docs/board/cards/TUNNEL-TRIAL.md, docs/changes/TUNNEL-TRIAL.md, src/app.js, src/course.js, src/feature-flags.js |
-| codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 28 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
+| codex/wild-art-city | unknown | 2026-11-05T21:24:09-07:00 | 29 | last commit 2026-11-05T21:24:09-07:00 | docs/board/looks/wild-art-city/round-1-review.md, docs/board/looks/wild-art-city/round-1.jpg, docs/board/looks/wild-art-city/round-2-review.md, docs/board/looks/wild-art-city/round-2.jpg, docs/changes/WILD-ART-CITY.md |
 | codex/wild-art-desert | unknown | 2026-11-05T13:54:29-07:00 | 29 | last commit 2026-11-05T13:54:29-07:00 | docs/board/looks/wild-art-desert/round-1-review.md, docs/board/looks/wild-art-desert/round-1.jpg, docs/changes/WILD-ART-DESERT.md, public/assets/wildlife/collared-lizard.glb, public/assets/wildlife/condor.glb |
-| codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 28 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
+| codex/wild-art-waste | unknown | 2026-11-05T21:14:21-07:00 | 29 | last commit 2026-11-05T21:14:21-07:00 | docs/board/cards/WILD-ART-WASTE.md, docs/board/looks/wild-art-waste/round-2-review.md, docs/board/looks/wild-art-waste/round-2.jpg, docs/board/looks/wild-art-waste/round-3-review.md, docs/board/looks/wild-art-waste/round-3.jpg |
 | codex/ww-art-mule | unknown | 2026-11-05T00:56:46-07:00 | 29 | last commit 2026-11-05T00:56:46-07:00 | docs/board/cards/WW-ART-MULE.md, docs/board/looks/ww-art-mule/round-1-review.md, docs/board/looks/ww-art-mule/round-1.jpg, docs/changes/WW-ART-MULE.md, public/assets/models/wasteland/scablands/mule.glb |
 
 ## Size targets
@@ -195,15 +202,15 @@ Targets are advisory. Change compares with the previous status observation when 
 | Item | Current | Change | Target |
 | --- | ---: | ---: | ---: |
 | Build `dist/` | 493,398,341 B | +0 B | 250,000,000 B |
-| Wasteland models | 261,893,973 B | +395,120 B | 60,000,000 B |
+| Wasteland models | 261,893,973 B | +0 B | 60,000,000 B |
 | Largest runtime file | 28,308,656 B | +0 B | 8,000,000 B |
 | Largest ordinary tracked file | 1,858,353 B | +0 B | 2,000,000 B |
 | Largest art source file | 3,822,567 B | +0 B | 8,000,000 B |
 | Largest review sheet | 499,162 B | +0 B | 500,000 B |
-| Review `looks/` | 111,133,761 B | +956,218 B | 20,000,000 B |
-| Added bytes in last merge | 75,927 B | -4,726,544 B | 5,000,000 B |
-| All `public/` | 481,426,443 B | +395,054 B | unavailable |
-| Git objects | 1,246,454,784 B | +7,715,840 B | unavailable |
+| Review `looks/` | 111,585,225 B | +451,464 B | 20,000,000 B |
+| Added bytes in last merge | 5,000,234 B | +2,315,701 B | 5,000,000 B |
+| All `public/` | 481,426,443 B | +0 B | unavailable |
+| Git objects | 1,313,575,936 B | +23,099,392 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -212,7 +219,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: d3cf3c56d10b7eee691c57ae101e8a54e0e9de16
+- Local integration/wasteland: 7a25fa217511d04320281872a0cf998969604dce
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -220,4 +227,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit d3cf3c56d10b7eee691c57ae101e8a54e0e9de16.
+- Remote origin/integration/wasteland: matches local; cached commit 7a25fa217511d04320281872a0cf998969604dce.

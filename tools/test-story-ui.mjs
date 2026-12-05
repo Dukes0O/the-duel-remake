@@ -4,6 +4,7 @@
 // written. The app's story object is a stub of the shape section 12.1 gives, because the hooks card writes the real one.
 // The Skyline is in the released roster (29 October 2026), so its checks run in this same process.
 import assert from 'node:assert/strict';
+import {captionControlText, controlKey} from '../src/control-text.js';
 import {readFileSync} from 'node:fs';
 
 globalThis.localStorage = {getItem: () => null, setItem() {}};
@@ -439,3 +440,20 @@ ok(picker(owned, false).values.includes(KOGANE_SKYLINE), 'menu: joins the picker
 }
 
 console.log(`Story screens: ${checks} checks passed.`);
+
+{
+  const definition = {id: 'proof-job', name: 'Proof job', steps: []};
+  const ending = `Cinder: Hold ${controlKey('car', 'interact')} to step out.`;
+  const state = {status: 'arena_result', stageIndex: 0, arena: {mode: 'world-job', result: {winnerId: 'player'},
+    worldJob: {definition, endLines: [{lineId: 'proof', ...captionControlText(ending)}]}}};
+  const app = {duel: {state}, _switches: () => ({enabled: name => name === 'controls-setup'})};
+  const render = createResultsScreen({app, profile: createProfile, credits: String, escapeHTML, time: String});
+  const closing = () => render(state).match(/class="result-closing"[^>]*><p>([^<]+)/)?.[1];
+  eq(closing(), 'Cinder: Hold F to step out.', 'the actual closing panel keeps the keyboard line');
+  const pad = {id: 'Proof gamepad', index: 0, mapping: 'standard', connected: true};
+  app.activePromptDevice = pad;
+  app._controllerFrame = [pad];
+  eq(closing(), 'Cinder: Hold X to step out.', 'the actual closing panel reads the active pad');
+  app._controllerFrame = [];
+  eq(closing(), 'Cinder: Hold F to step out.', 'disconnect restores the keyboard result');
+}

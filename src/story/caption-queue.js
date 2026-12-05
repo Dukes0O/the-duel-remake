@@ -75,11 +75,11 @@ export function createCaptionQueue() {
     return current?.text ?? '';
   }
   return {
-    add(text, urgent, time, fixedTime, paused = false) {
+    add(text, urgent, time, fixedTime, paused = false, readingText = text) {
       advance(time, paused);
       if (!text) return;
       const fixed = Number.isFinite(fixedTime) ? Math.max(INTERRUPT_AFTER_SECONDS, fixedTime) : undefined;
-      const line = present({text, urgent: !!urgent, fixed: fixed !== undefined, duration: fixed ?? captionSeconds(text),
+      const line = present({text, urgent: !!urgent, fixed: fixed !== undefined, duration: fixed ?? captionSeconds(readingText),
         deadline: fixed === undefined ? undefined : time + fixed, waited: 0});
       if (urgent) {
         const index = waiting.findIndex(item => !item.urgent);

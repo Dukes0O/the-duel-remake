@@ -20,6 +20,7 @@ import {AMBUSH_RULES, stepAmbushAlley, ambushBuggySpawn, ambushFortTargets,
   damageAmbushFort} from './modes/ambush-alley.js';
 import {keepSiteGroundForResults} from '../world/open/site-ground.js';
 import {activeTalkStep, walkDuringTalk} from '../world/jobs/steps/talk.js';
+import {isCarriedFootFighter} from '../world/jobs/foot-fight-rule.js';
 import {createWorldJob, cleanupWorldJobLoan, initializeWorldJob, stepWorldJob, worldJobPilotGoal, prepareWorldJobControls} from './modes/world-job.js';
 import {stepRaiders} from '../raiders.js';
 import {sweepObstacle} from '../collision.js';
@@ -332,13 +333,14 @@ export function stepArenaEvent(duel, dt) {
       state.fighterInput = input;
       state.input.interact = interact;
     }
-    // A fight can end and open a talk while the player is still down.
-    const decision = stepWorldJob(duel, talk.scene.autoAdvance ? dt : 0, dt);
+    const decision = stepWorldJob(duel, talk.scene.autoAdvance ? dt : 0);
     if (decision) finish(duel, decision.reason, decision.winnerId);
     return;
   }
   state.stageTimeSec += dt; state.totalTimeSec += dt;
-  if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || arena.worldJob?.job.stepState.townEnding)) {
+  const job = arena.worldJob?.job;
+  if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || job?.stepState.townEnding ||
+      isCarriedFootFighter(job?.steps[job.stepIndex]))) {
     state.speedMph = 0; state.pushVelocity = 0;
     if (arena.worldJob.job.stepState.townEnding && state.fighter) {
       state.fighter.speed = 0;

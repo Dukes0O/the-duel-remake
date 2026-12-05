@@ -2,6 +2,101 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:16 (Claude): the helicopter's words and the eight listed items merged (pull request 195 at
+`de2d16b37`). The card stays open for one last round, in the same session and on the same branch.** The independent
+review found no weakened assertion. Seven things are left. This card is not behind a switch, so each change has a
+test seen failing first:
+1. **The engine-out caption is the spoken sentence for a keyboard player.** The recording says "Engine out! Lower the
+   collective and glide. Pull up on W just before the ground." (`src/heli/heli-radio-lines.js`). Since this slice
+   every player reads "Engine out! Lower the lift and glide. Hold W just before the ground." while hearing the
+   other (`flightRadioWords` in `src/heli/heli-ui.js` returns it even with no device). When no controller is in use
+   and Climb is on its first key, W, show the recorded sentence word for word. With any other control, keep the
+   new sentence with the live name, since no recording can say it. Tests for both, and for a keyboard player who
+   moved Climb to another key.
+2. **Three places still show a fixed key:** `townCaptionText(id, town)` in `src/town/town-chapters.js` (line 41), the
+   default of `douseLine`, and `src/town/town-mission-card.js` (line 34). For each, show the live control, or say in
+   the change note why no player can reach it with another device.
+3. **The pilot's map** says "N or ESC to close" and "press ENTER to cruise" to a player on a gamepad
+   (`src/heli/pilot-map-view.js` reads the keyboard table). Show the control in use.
+4. **The sentence for a task with no control** reads badly for two tasks: "Hold to pour" (say "Pour water") and
+   "Use this machine control" (name the task). On the Dig's button the whole two-sentence text is the button's
+   label: the button says "Not set" and the sentence stands beside it.
+5. **Four exceptions have weak reasons** in the scanner's table: one in `drive-lesson-ui` and three in
+   `screen-menu`. Draw each from the live control, or give a reason that says what the player would lose.
+6. **The scanner** passes a `controlKey` call whose action is misspelt when a known key code is given beside it.
+   Check the action whenever one is given.
+7. **The thumb button.** `input-setup-view.js` now writes `thumbButton: true` into a saved controller setup when a
+   binding is taken through the guide, and `controls-help.js` names the aim button "Thumb button" when its binding
+   equals the saved Back binding. Tests: a saved setup without the field loads and is written back unchanged; a
+   setup where aim and Back share a button that is not the thumb button is not named "Thumb button".
+
+For Claude to run at that merge: the browser scenarios `controls-help`, `control-course-yard` and
+`heli-first-flight`. The hand checks with a gamepad, the wheel and the joystick are on `CTRL-RELEASE`.
+
+**4 December 2026, 20:42 (Claude): the story and world screens merged (pull request 189 at `fc703058e`); the last
+area is the helicopter's words.** A keyboard player reads the same words as before, except the three Ambush Alley
+sentences the note listed. The hammer meter now has its own row above the "YOUR CAR" strip. One fault was cured at
+the merge: Home Ground's board cuts its lines into sentences at each full stop, the new control placeholder carries
+a full stop (`[[control:play.interact]]`), and a keyboard player read "interact]] there to buy a bottle for two
+scrap." `shortBoardLines` in `src/world/open/home-rule.js` now steps over a placeholder, with a test that failed
+first. The keyboard comparison of 1,127 snapshots did not reach that board, so for the last area compare what is
+drawn, not only the strings. For the last pull request, with the helicopter's words:
+(1) **Places where a changed binding or a gamepad is still not shown,** because the text is made once with the
+keyboard's names: `HOME_WORDS` in `src/world/open/content/home-ground.js` (the carters' line on the board, and its
+uses in `home-digger.js` and `home-raid-rule.js`); the closing lines of a job's results (`endLines` in
+`src/arena/modes/world-job.js`); `townCaptionText` where it is called without the control names
+(`src/story/story-radio.js`, `src/world/jobs/town-jobs.js`); and `_storyCallout` in `src/game.js`.
+(2) A sentence that begins with a control's name begins with a small letter on a wheel or a gamepad ("the
+accelerator gives throttle.", "wheel button 5 blows the whistle."). Begin it with a capital.
+(3) The sentence for a control with no binding takes the task as its subject, and most tasks are orders: "Take the
+lever has no control on this device yet." Write it so that every task reads as English, for example "No control is
+set to take the lever on this device yet. Set one in Controls.", once, in the formatter, and bring the tests that
+pin the old sentence up to date.
+(4) A control name that is misspelt in the code gives an empty name ("Press  to read the board."). Add a check to
+`tools/test-prompt-names.mjs` that every `controlKey(set, action)` in `src/` names an action of that set, or gives
+its own key.
+(5) The flight controls on the results screen (`src/screen-results.js`) print an empty name for a row with no
+binding. Use the sentence of item 3 there.
+(6) `tools/scenarios/story-talk-look.mjs` puts stand-ins in place of the formatter, so its pictures do not show the
+new names. Let it use the real formatter.
+(7) Still fixed key names: 16 in 9 files (`tools/test-prompt-names.mjs` prints them). They belong to this card until
+the table is empty or each remaining row has a reason written beside it.
+(8) Not checked by hand at this merge: a gamepad, a wheel and a joystick on the story and world screens, a changed
+binding and an unplugged device. Claude owes those with `CTRL-RELEASE`'s hand play.
+
+**4 December 2026, 18:15 (Claude): Home Ground and the machines merged (pull request 185 at `fc0a489c7`); the next
+area is the story and world screens, then the helicopter's words last.** A keyboard player reads the same words on
+Home Ground and in the machine yard as before (the overhead line still reads "Move the outline with W, A, S and D.
+Press B to mark a piece, R to turn it and G to change it. Press V to go back down."). All three screens are behind
+switches that are off, so the released game is unchanged. For the next pull request:
+(1) **The change note lists every scanner rule it changes and every row of the debt table it removes or lowers.**
+This round narrowed the "with W" rule so that "Steer with A, D." was counted by no rule, removed the rows for
+`machines/plant.js` and `world/world-hud.js`, and lowered `home-ground.js` from 65 to 33 and `parts/home.js` from
+16 to 10, and the note named none of it. Claude put the rule right at the merge: the skip now applies only when the
+list rule counts the list, with two assertions that failed first.
+(2) A control with no binding on the device in use reads "an unassigned control: Send Pim". Say it as a sentence a
+player can act on, for example "Send Pim has no button yet. Set one in Controls.", once, in the formatter.
+(3) Still fixed key names: 33 in `src/world/open/content/home-ground.js` and 10 in `src/world/open/parts/home.js`.
+They belong to this card's list until the table is empty.
+(4) Not checked by hand at this merge: rebinding a control, unplugging the device and the layout on a gamepad, a
+wheel and a joystick on these three screens. The node tests cover the first two. Claude owes the look with
+`CTRL-RELEASE`'s hand play.
+(5) Seen in the picture `home-ground-hammering`: the "YOUR CAR" distance strip sits on top of the hammering
+progress bar. It is older than this round. Move one of the two when the world screens are done.
+
+**4 December 2026, 16:59 (Claude): `NIGHT-1-RISK-TUNE` has merged, so the story and world screens are free for area (2).** The horn on the East road now has three lines, chosen by the attack (`night1RiderWarningLine` in `src/world/jobs/night-1-combat.js`); none of them names a control, so they stay as written.
+
+**4 December 2026 (Claude): the skis merged (pull request 183 at `df9c79c96`); the next area is Home Ground and the
+machines, then the story and world screens.** Kyle set the order of areas on 4 December 2026
+(`docs/board/next-run.md`, "Kyle's order of areas"): the Scablands first, the helicopter, the skis and the Deep last.
+So from here: (1) Home Ground and the machines, with the lines listed under "from the review of CTRL-MACHINES" below;
+(2) the story and world screens as soon as `NIGHT-1-RISK-TUNE` has merged, with the two `world-hud.js` items under
+"from the review of CTRL-PROMPTS-CORE"; (3) the helicopter's words under "from the review of CTRL-COURSES-TIDY", last.
+On the skis a keyboard player reads the same strip, Help, camera caption and tips as before, and a player on a
+standard gamepad now reads the gamepad's names there. One thing for every later area, from the ski review: build a
+screen's rows of control names when the control set in use changes, not on every frame (the ski strip rebuilds its
+rows each frame and only skips the write).
+
 **4 December 2026 (Claude): the Deep area merged (pull request 178 at `2617e22df`), with the three Bowl wheel fixes;
 the next area is the skis.** A keyboard player reads the same words in the Deep and the Bowl as before (Claude compared
 127 texts with the old ones: every lesson, trick, reason, secret, Ana's list in each stage, and every caption of Ana's

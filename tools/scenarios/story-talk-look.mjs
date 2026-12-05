@@ -10,6 +10,7 @@ import {night2DawnMarkup, ledgerReplayMarkup} from '../../src/story/ledger-ui.js
 import {createLedger} from '../../src/story/ledger.js';
 import {night1Page, night1Job} from '../../src/world/jobs/night-1.js';
 import {missionSkull} from '../../src/story/mission-board-look.js';
+import {controlKey} from '../../src/control-text.js';
 
 const base = 'a3b03e6cc';
 const cinder = night1Job(29).steps.find(step => step.id === 'gate').scene;
@@ -26,6 +27,9 @@ const specimens = [
     options: [{kind: 'say', words: 'Pack a dozen eggs'}, {kind: 'say', words: 'Pack one egg'},
       {kind: 'say', words: 'Carry the basket back into store.'}, {kind: 'say', words: 'Take the basket and go.'}],
   }},
+  {id: 'control-in-speech', scene: 'control-in-speech', currentOnly: true, page: {
+    ...answerPage([{kind: 'say', words: 'I am ready.'}], [{speaker: 'cinder', words: `Hold ${controlKey('car', 'interact')} to step out.`}]),
+  }},
   {id: 'note', scene: 'note', page: talkScreen(NIGHT_1_SCENES.note, startTalk(NIGHT_1_SCENES.note))},
   {id: 'wash-thought', scene: 'tracks', page: talkScreen(NIGHT_1_SCENES.tracks, startTalk(NIGHT_1_SCENES.tracks))},
   {id: 'cinder', scene: 'gate', page: talkScreen(cinder, cinderTalk)},
@@ -40,13 +44,12 @@ const specimens = [
 export async function run(context) {
   const currentCss = await readFile('src/story/talk-view.css', 'utf8');
   const oldCss = execFileSync('git', ['show', base + ':src/story/talk-view.css'], {encoding: 'utf8'});
-  // The photographed specimens use the view and its skull value without mounting the shared menu navigator.
+  // Only the historical snapshot needs its imports inlined. The current specimen mounts the production component.
   const plain = text => text
     .replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';')
     .replace(/^import \{registerMenuScope\} from '\.\.\/menu-navigation\.js';$/m, 'const registerMenuScope = () => {};');
-  const currentView = plain(await readFile('src/story/talk-view.js', 'utf8'));
   const oldView = plain(execFileSync('git', ['show', base + ':src/story/talk-view.js'], {encoding: 'utf8'}));
-  for (const view of [currentView, oldView]) new Function(view.replaceAll('export function ', 'function ') + ';return mountTalkView;');
+  new Function(oldView.replaceAll('export function ', 'function ') + ';return mountTalkView;');
   const call = (fn, ...args) => {
     const source = '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
     new Function('return ' + source);
@@ -129,15 +132,18 @@ export async function run(context) {
     }
     for (const [width, height] of [[1280, 720], [1920, 1080]]) {
       await context.command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
-      for (const [look, css, view] of [['before', oldCss, oldView], ['after', currentCss, currentView]]) {
+      for (const [look, css, view] of [['before', oldCss, oldView], ['after', currentCss, null]]) {
         await call(async (css, view) => {
           window.__talkLook?.dispose();
-          window.__talkLook = new Function(view.replaceAll('export function ', 'function ') + ';return mountTalkView;')()(document.querySelector('#talk-look-stand'), () => {});
+          const stage = document.querySelector('#talk-look-stand');
+          window.__talkLook = view
+            ? new Function(view.replaceAll('export function ', 'function ') + ';return mountTalkView;')()(stage, () => {})
+            : await window.__qaMountTalkView(stage);
           document.querySelector('#talk-look-style').textContent = css;
           await Promise.all(['17px "Special Elite"', '17px "Black Ops One"', '24px "VT323"'].map(font => document.fonts.load(font)));
           await document.fonts.ready;
         }, css, view);
-        for (const specimen of specimens.filter(row => look === 'after' || row.page.phase !== 'amounts')) {
+        for (const specimen of specimens.filter(row => look === 'after' || !row.currentOnly && row.page.phase !== 'amounts')) {
           const bounds = await call(({page, scene}, look) => {
             const unchanged = JSON.stringify(page);
             window.__talkLook.update(page, {x: .5, y: .43}, scene);
@@ -172,8 +178,11 @@ export async function run(context) {
               if ((root.querySelectorAll('.story-radio-tab').length > 0) !== (scene === 'radio-look'))
                 throw Error('Wrong delivery trim: ' + scene);
               const speech = root.querySelector('.story-speech');
+              if (scene === 'control-in-speech' && root.querySelector('.story-words').textContent !== 'Hold F to step out.')
+                throw Error('The production formatter did not draw the keyboard binding.');
               const last = page.history.findLast(line => line.speaker !== 'you');
-              if (page.phase === 'options' && last && (speech.hidden || !speech.textContent.includes(last.words)))
+              if (page.phase === 'options' && last && (speech.hidden ||
+                  !speech.textContent.includes(scene === 'control-in-speech' ? 'Hold F to step out.' : last.words)))
                 throw Error('The last spoken line is missing above the answers');
               if (scene === 'note' && (root.querySelector('.story-note')?.textContent !== page.thoughts[0] ||
                   root.querySelector('.story-note-signature')?.textContent !== 'Hollis')) throw Error('The note lost its words or signature');

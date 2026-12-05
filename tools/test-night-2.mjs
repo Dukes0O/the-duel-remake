@@ -23,9 +23,11 @@ import {sees} from '../src/world/scablands-ways.js';
 import {sweepObstacle} from '../src/collision.js';
 import {applyArmorDamage} from '../src/combat-armor.js';
 import {worldPose} from '../src/arena/arena-floor.js';
+import {FOOT_FIGHT_RULE} from '../src/world/jobs/foot-fight-rule.js';
+import {settleNight2Knockout} from '../src/world/jobs/night-2-fight.js';
 import {RIDER_RULE} from '../src/world/jobs/rider-rule.js';
 import {createCombatHud} from '../src/combat-hud.js';
-import {createHudScreen} from '../src/screen-hud.js';
+import {createHudScreen, worldKnockoutFade} from '../src/screen-hud.js';
 import {arenaPauseScreen} from '../src/screen-arena.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
 import {createFirstPersonGear} from '../src/first-person-gear.js';
@@ -98,15 +100,29 @@ function chapter(seed, startedDuel, embers, belt = false) {
     }
     assert.equal(stage(), next);
   };
-  const footAt = at => {
-    const {x, y, z} = at.position ?? at;
-    const {s, lateral} = duel.course.nearest(x, z);
-    Object.assign(duel.state.fighter, {x, y, z, s, lateral, groundY: y, speed: 0});
+  const follow = (id, limit = 2400) => {
+    assert.equal(stage(), id);
+    followRoute({duel, stage, view, tick}, id, limit, true);
+    duel.setFighterInput({forward: false, sprint: false, lookX: 0});
+    assert.notEqual(stage(), id, 'The fighter follows the route through ' + id);
+  };
+  const approach = (destination, radius, waypoint = () => destination()) => {
+    const fighter = duel.state.fighter;
+    for (let frame = 0; frame < 2400; frame++) {
+      const target = destination();
+      if (Math.hypot(fighter.x - target.x, fighter.z - target.z) <= radius) {
+        duel.setFighterInput({forward: false, sprint: false, lookX: 0});
+        return;
+      }
+      pointAt(duel, waypoint(), {forward: true, sprint: true});
+      tick();
+    }
+    assert.fail('Could not approach ' + JSON.stringify(destination()) + ' from ' + fighter.x + ', ' + fighter.z);
   };
   const openGate = () => {
     tick(2);
     advance('walk-to-gate');
-    footAt(sites.gateTalk);
+    follow('walk-to-gate');
     tick(2);
     assert.equal(stage(), 'gate');
   };
@@ -124,7 +140,7 @@ function chapter(seed, startedDuel, embers, belt = false) {
     assert.equal(view.page.embers, Math.max(0, count - 1));
     assert.equal(Object.hasOwn(view.page, 'feud'), false);
   };
-  return {duel, world, view, tick, stage, screen, say, advance, footAt, openGate, finish, cues};
+  return {duel, world, view, tick, stage, screen, say, advance, follow, approach, openGate, finish, cues};
 }
 
 for (const scene of Object.values(NIGHT_2_SCENES)) validateTalkScene(scene);
@@ -255,17 +271,16 @@ for (const [answer, count, word, mark] of [
   const {x, y, z} = run.duel.state.fighter;
   run.advance('reach-store');
   assert.deepEqual([run.duel.state.fighter.x, run.duel.state.fighter.y, run.duel.state.fighter.z], [x, y, z]);
-  run.footAt(sites.storeApproach);
+  run.follow('reach-store');
   run.tick(2);
   assert.equal(run.stage(), 'chase');
-  const dace = run.world.storyPeople.find(person => person.id === 'dace');
   run.tick();
   assert.equal(run.view.routes.length, 2);
   if (answer === null) {
     let lastSeen, disappeared = false;
-    // Standing by the store leaves time for Dace to turn the corner.
-    for (let i = 0; i < 480 && run.stage() === 'chase'; i++) {
-      run.duel.step(.5);
+    // Observe each simulation tick: Dace can briefly cross a visible gap between two posts.
+    for (let i = 0; i < 4800 && run.stage() === 'chase'; i++) {
+      run.duel.step(.05);
       const track = run.view.daceTrack;
       if (track?.visible) lastSeen = null;
       else if (track) {
@@ -303,7 +318,7 @@ for (const [answer, count, word, mark] of [
     assert.match(run.world.job.steps[run.world.job.stepIndex].scene.lines[0].words, /they've burned away/);
     assert(run.view.ledger.obligations.some(item => item.id === 'walkers-great-favour'));
   } else {
-    run.footAt(dace.position);
+    run.follow('chase');
     run.tick(2);
     assert.equal(run.stage(), 'caught');
     run.say(NIGHT_2_SCENES.caught.choices[answer].words);
@@ -367,13 +382,15 @@ for (const stopped of [false, true]) {
   assert.equal(run.view.ledger.words.walkers, 'Friendly');
   assert(run.view.ledger.obligations.some(item => item.id === 'walkers-watch'));
   run.advance('walk-watch-post');
-  run.footAt(sites.watchPost);
+  run.follow('walk-watch-post');
   run.tick(2);
   run.advance('scout');
   assert(run.cues.includes('night.whistle'));
   if (stopped) {
     const scout = run.world.actors.find(actor => actor.brandAsh);
-    run.footAt({x: scout.x, y: scout.y, z: scout.z + 3.5});
+    const falls = [];
+    run.duel.onChange((_state, event) => { if (event.footEnemyDown) falls.push(event.footEnemyDown); });
+    run.approach(() => ({x: scout.x, z: scout.z + 3.5}), .35);
     Object.assign(run.duel.state.fighter, {yaw: Math.PI, pitch: 0});
     pumpFalloff(findScene(run, 'Town lamp: pump'), 25, 100);
     assert.equal(findScene(run, 'Night 2 hearth light').visible, true);
@@ -389,12 +406,19 @@ for (const stopped of [false, true]) {
     assert.equal(run.view.scoutReach, 'aim', 'Facing him with the barrel off his chest');
     Object.assign(run.duel.state.fighter, {yaw: Math.PI, pitch: 0});
     withMouse(run, () => run.tick(12));
-    assert(run.view.scoutTurned, 'The canvas press works with the loaned hand flamer');
-    assert.equal(run.view.scoutReach, null, 'A turned scout needs no more fire');
+    assert(run.view.scoutTurned && run.view.scoutDowned && scout.knockedDown,
+      'The canvas press stops the scout on the spot with the loaned hand flamer');
+    assert.equal(scout.health, 0);
+    assert.equal(falls.length, 1, 'The look gets one fall event');
+    assert.equal(falls[0].cause, 'hand-flamer');
+    assert.deepEqual(falls[0].position, {x: scout.x, y: scout.y, z: scout.z});
+    assert.equal(run.view.scoutReach, null, 'A fallen scout needs no more fire');
+    assert.equal(run.world.job.steps[run.world.job.stepIndex].scene.lines[0].words,
+      NIGHT_2_SCENES['scout-burned'].lines[0].words);
     run.duel.setFighterInput({fire: false});
   }
   for (let i = 0; i < 750 && run.stage() === 'scout'; i++) run.tick(7);
-  assert.equal(run.stage(), stopped ? 'scout-stopped' : 'scout-escaped');
+  assert.equal(run.stage(), stopped ? 'scout-downed' : 'scout-escaped');
   assert.equal(run.view.ledger.feud, stopped ? 'Watching' : 'Raiding');
   run.advance('close');
   run.finish(3);
@@ -406,11 +430,15 @@ for (const stopped of [false, true]) {
   run.openGate();
   run.say(NIGHT_2_CHOICES[1].words);
   run.advance('walk-watch-post');
-  run.footAt(sites.watchPost);
+  run.follow('walk-watch-post');
   run.tick(2);
+  // Park by the watch before the whistle so the scout is still on the road when we board.
+  const parking = {...sites.watchPost.position, z: sites.watchPost.position.z + 5};
+  const spot = run.duel.course.nearest(parking.x, parking.z);
+  Object.assign(run.duel.state, {s: spot.s, lateral: spot.lateral, prevS: spot.s, prevLateral: spot.lateral});
   run.advance('scout');
   const scout = run.world.actors.find(actor => actor.brandAsh);
-  run.footAt(sites.car);
+  run.approach(() => parking, 2.5);
   run.duel.setInput({interact: true});
   for (let i = 0; i < 120 && run.duel.state.onFoot; i++) run.tick();
   run.duel.setInput({interact: false});
@@ -422,7 +450,7 @@ for (const stopped of [false, true]) {
   assert(run.cues.includes('night.ash-man.down'));
   run.tick();
   // Changed assertion (NIGHT-2-AND-TRUCK-POLISH, fix 4): a scout run down by the car has his own step, 'scout-downed', so Dace's
-  // line says what happened ('scout-stopped' stays for a scout turned back with fire).
+  // line says what happened. A flamer knockdown uses its own line in the same step.
   assert.equal(run.stage(), 'scout-downed');
   assert.equal(run.view.ledger.feud, 'Watching');
   assert(run.world.actors.some(actor => actor.id === 'night-2-scout' && actor.knockedDown), 'He stays down on the ground where he fell');
@@ -430,6 +458,45 @@ for (const stopped of [false, true]) {
   assert(run.world.actors.some(actor => actor.id === 'night-2-scout' && actor.knockedDown), 'and stays there while the scene is told');
   assert(!/run/.test(NIGHT_2_SCENES['scout-downed'].lines[0].words), 'Dace does not say the man ran');
   console.log('PASS Night 2 scout run down by the car.');
+}
+
+// Run from the watch post to the actual parked car using the walk and board controls.
+{
+  const run = chapter(giftSeed);
+  const {duel} = run;
+  duel.state.cpuDifficulty = 'easy';
+  run.openGate();
+  run.say(NIGHT_2_CHOICES[1].words);
+  run.advance('walk-watch-post');
+  run.follow('walk-watch-post');
+  run.tick(2);
+  run.advance('scout');
+  const startedAt = duel.state.stageTimeSec;
+  const car = worldPose(duel, duel.state);
+  assert(Math.hypot(car.x - sites.car.x, car.z - sites.car.z) < .5, 'The car starts at home');
+  const path = run.view.ways.path(duel.state.fighter, sites.gateOutside.id);
+  assert(path?.length, 'The gate route is walkable');
+  const waypoints = [...path, car];
+  let target = 0;
+  let scoutEndedAt, boardedAt;
+  for (let frame = 0; frame < 4200 && (boardedAt === undefined || scoutEndedAt === undefined); frame++) {
+    if (run.stage() === 'scout-escaped') {
+      scoutEndedAt ??= duel.state.stageTimeSec;
+      if (boardedAt === undefined) run.advance('close');
+    }
+    if (boardedAt === undefined && duel.state.onFoot) {
+      const fighter = duel.state.fighter;
+      const gap = point => Math.hypot(point.x - fighter.x, point.z - fighter.z);
+      if (target < waypoints.length - 1 && gap(waypoints[target]) < 1.5) target++;
+      const boarding = target === waypoints.length - 1 && gap(car) < 2.5;
+      pointAt(duel, waypoints[target], {forward: !boarding, sprint: true});
+      duel.setInput({interact: boarding});
+    }
+    run.tick();
+    if (!duel.state.onFoot) boardedAt ??= duel.state.stageTimeSec;
+  }
+  assert(boardedAt !== undefined && scoutEndedAt !== undefined, 'Measure both the boarding and the unopposed escape');
+  console.log(`Easy watch post to car: ${(boardedAt - startedAt).toFixed(2)} s, ${(scoutEndedAt - boardedAt).toFixed(2)} s before the scout escaped.`);
 }
 
 const lamp = chapter(23);
@@ -446,7 +513,11 @@ assert.equal(lampHud().line, 'Take a brand from the hearth.');
 assert.equal(lampHud().target.name, 'The hearth');
 const darkLamp = findScene(lamp, 'Town lamp: pump');
 assert.equal(darkLamp.children.find(object => object.isPointLight).intensity, 0);
-lamp.footAt(sites.hearthFront);
+for (let frame = 0; frame < 2400 && !lamp.world.job.stepState.brandSeconds; frame++) {
+  pointAt(lamp.duel, lamp.view.routes[0].point, {forward: true, sprint: true});
+  lamp.tick();
+}
+lamp.duel.setFighterInput({forward: false, sprint: false});
 lamp.tick();
 assert(lamp.world.job.stepState.brandSeconds > 0);
 const guide = lampHud();
@@ -608,7 +679,7 @@ for (let i = 0; i < 3600 && drive.stage() === 'scout'; i++) {
   });
   drive.tick();
 }
-assert.equal(drive.stage(), 'scout-stopped');
+assert.equal(drive.stage(), 'scout-downed');
 drive.advance('close');
 drive.finish(3);
 assert.equal(savedLedger(app.profile).night, 3);
@@ -619,7 +690,7 @@ assert.equal(app.duel.state.arena.result.night2Remembered, "Remembered: the Walk
 assert(app.duel.state.arena.result.night2Page, 'The journal stays, for the pause card and the Story Wall');
 assert.equal(drive.view.night, false, 'Dawn comes up over the hearth');
 assert.equal(drive.view.evening, .27);
-console.log('PASS Night 2 scripted play: the watch, hearth to close, scout driven out by the gate.');
+console.log('PASS Night 2 scripted play: the watch, hearth to close, scout downed by the hand flamer.');
 
 // The carry uses the ordinary pot from pickup to arrival. Set the car's
 // position only to isolate the cost and delivery rule from the scripted play.
@@ -636,7 +707,9 @@ const parked = {x: sites.car.x + 18, y: sites.car.y, z: sites.car.z + 6};
 const relocated = pot.duel.course.nearest(parked.x, parked.z);
 Object.assign(pot.duel.state, {s: relocated.s, lateral: relocated.lateral, prevS: relocated.s,
   prevLateral: relocated.lateral, speedMph: 0});
-pot.footAt({x: parked.x + 2, y: parked.y, z: parked.z});
+pot.approach(() => sites.gateOutside.position, sites.gateOutside.radius,
+  () => pot.view.ways.aim(pot.duel.state.fighter, sites.gateOutside.id));
+pot.approach(() => parked, 2.5);
 pot.tick();
 assert.equal(pot.world.job.stepState.loaded, undefined, 'The parked car needs to be boarded');
 assert(Math.hypot(pot.world.marker.x - parked.x, pot.world.marker.z - parked.z) < .05);
@@ -905,9 +978,35 @@ function inspectWashHud(duel, check) {
   }
 }
 
+function checkCarriedDawn(run, words) {
+  const {duel, view} = run;
+  const {fighter} = duel.state;
+  assert.equal(run.stage(), 'carried-in');
+  assert(run.cues.includes('night.lamp.strike'));
+  assert.equal(fighter.health, 0);
+  assert.equal(worldKnockoutFade(duel.state), 0);
+  const fadeTicks = Math.round(FOOT_FIGHT_RULE.down.seconds * 60);
+  run.tick(fadeTicks - 1);
+  assert.equal(run.stage(), 'carried-in');
+  assert(fighter.knockedDown && worldKnockoutFade(duel.state) > .98, 'The fighter stays down during the fade');
+  run.tick(2);
+  assert.equal(run.stage(), 'carried-dawn');
+  assert(view.dawn && !view.night);
+  assert.equal(fighter.respawns, 1);
+  assert.equal(fighter.health, fighter.maxHealth);
+  assert(Math.hypot(fighter.x - sites.hearthApproach.position.x, fighter.z - sites.hearthApproach.position.z) < .5);
+  run.tick();
+  assert.equal(run.screen().line.speaker, 'auntie-solder');
+  assert.match(run.screen().line.words, words);
+  assert.equal(run.world.job.steps[run.world.job.stepIndex].scene.lines.length, 1);
+  assert(!JSON.stringify(view.ledger).includes('health'));
+  run.advance(undefined);
+  assert.equal(view.ledger.night, 3);
+}
+
 // Use a fresh memory profile for each outcome so the existing replay policy
 // can never mask an incorrect durable Wash result.
-for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken']) {
+for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken', 'knockout']) {
   // STORY-NIGHT-2-FLOW: 'camp-taken' beats the riders but lets their crews run on into the Walkers' camp.
   const campTaken = result === 'camp-taken';
   const won = result.startsWith('win'), surrounded = result === 'surrounded', towed = result.includes('wreck');
@@ -985,6 +1084,39 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
     sites.campShelter.position.x, sites.campShelter.position.z, 1).some(solid => solid.id === 'walkers-lean-to--5'));
   const at = worldPose(duel, state);
   assert(Math.hypot(at.x - sites.washApproach.position.x, at.z - sites.washApproach.position.z) < sites.washApproach.radius);
+  if (result === 'knockout') {
+    const aftermath = {night2: {...view, journal: [...view.journal]}, riderFight: {outcome: 'won'}};
+    settleNight2Knockout(aftermath, {id: 'wash-fight'}, null, true);
+    assert(aftermath.night2.ledger.history.some(change => change.choiceId === 'wash-fight-won'));
+    assert(aftermath.night2.ledger.marks.includes('wash-car-towed-at-dawn'));
+    assert.match(aftermath.night2.carriedOutcome, /drove the riders off/);
+    state.cpuDifficulty = 'medium';
+    duel.setInput({throttle: 0, brake: 1, interact: true});
+    for (let i = 0; i < 120 && !state.onFoot; i++) run.tick();
+    assert(state.onFoot, 'The Wash can be fought on foot');
+    duel.setInput({interact: false});
+    const rider = state.opponents.find(car => !car.roadRider.circle);
+    rider.armor = 1;
+    assert(applyArmorDamage(duel, rider, 'crossbow', {owner: 'player'}));
+    run.tick();
+    const man = world.actors.find(actor => actor.riderCrew);
+    assert(man);
+    const fighter = state.fighter;
+    Object.assign(man, {x: fighter.x, y: fighter.y, z: fighter.z + 1});
+    // Test the real hit path at the first landed blow, with the other rider
+    // still in the fight and the crew well outside the camp.
+    fighter.health = FOOT_FIGHT_RULE.kinds['night-2-wash-crew'].damage;
+    for (let i = 0; i < 180 && run.stage() === 'wash-fight'; i++) run.tick();
+    checkCarriedDawn(run, /We carried you in.*Walkers still held their camp/);
+    const kept = savedLedger(washApp.profile);
+    assert.equal(kept.night, 3);
+    assert(!kept.history.some(change => change.choiceId === 'wash-fight-won'));
+    assert(!kept.marks.includes('wash-camp-taken'));
+    assert(!JSON.stringify(kept).includes('health'));
+    washApp.dispose();
+    console.log('PASS Wash outcome knockout');
+    continue;
+  }
   let wreckAt;
   const finishFight = (afterOutcome = () => {}) => {
     if (surrounded) {
@@ -1195,14 +1327,14 @@ for (const embers of [1, 2, 3, 4]) {
     const stolen = Math.min(2, embers - 1), countWords = stolen === 1 ? 'one ember' : 'two embers';
     assert.match(run.screen().line.words, new RegExp(`taken ${countWords}`));
     assert.equal(run.view.ledger.stocks.embers, embers - 1 - stolen);
-    run.advance('reach-store'); run.footAt(sites.storeApproach); run.tick(2);
+    run.advance('reach-store'); run.follow('reach-store'); run.tick(2);
     if (answer === 'escaped') {
       for (let i = 0; i < 480 && run.stage() === 'chase'; i++) run.duel.step(.5);
       assert.equal(run.stage(), 'escaped');
       if (!run.screen()) run.tick();
       assert.match(run.screen().line.words, new RegExp(`nothing worth ${countWords}`));
     } else {
-      run.footAt(run.world.storyPeople.find(person => person.id === 'dace').position); run.tick(2);
+      run.follow('chase'); run.tick(2);
       assert.equal(run.stage(), 'caught');
       const option = run.world.job.steps[run.world.job.stepIndex].scene.choices.find(choice => choice.id === answer);
       assert.equal(option.plain.after - option.plain.before, answer === 'keep-secret' ? stolen - 1 : stolen);
@@ -1229,7 +1361,7 @@ for (const [index, delay] of reactions.entries()) {
   const run = chapter(theftSeed);
   run.duel.state.cpuDifficulty = 'easy';
   run.openGate(); run.say(NIGHT_2_CHOICES[0].words); run.advance('reach-store');
-  run.footAt(sites.storeApproach); run.tick(2);
+  run.follow('reach-store'); run.tick(2);
   run.tick(delay * 60);
   let movedMark = false, mark = run.world.marker;
   for (let frame = 0; frame < 14400 && run.stage() === 'chase'; frame++) {
@@ -1240,14 +1372,40 @@ for (const [index, delay] of reactions.entries()) {
     mark = run.world.marker;
   }
   if (run.stage() === 'caught') { catches++; assert(movedMark, 'The chase marker moves with the route'); }
-  else assert.equal(run.stage(), 'escaped');
+  else if (run.stage() === 'carried-in') {
+    assert.equal(run.duel.state.fighter.health, 0, 'A chase lost to the Ash Man ends with a knockout');
+    assert.match(run.view.carriedOutcome, /Dace still had the embers/);
+  } else assert.equal(run.stage(), 'escaped');
   console.log(`Easy chase: ${delay}s reaction, route ${index % 2 + 1}: ${run.stage()}`);
 }
 assert(catches >= 5 && catches <= 7, `Easy novice profiles catch Dace about six in ten (${catches}/10)`);
 
+for (const route of ['scout', 'chase']) {
+  const run = chapter(route === 'scout' ? giftSeed : theftSeed);
+  const {duel} = run;
+  duel.state.cpuDifficulty = 'medium';
+  run.openGate();
+  run.say(NIGHT_2_CHOICES[route === 'scout' ? 1 : 0].words);
+  const approach = route === 'scout' ? 'walk-watch-post' : 'reach-store';
+  run.advance(approach);
+  run.follow(approach);
+  run.tick(2);
+  if (route === 'scout') run.advance('scout');
+  assert.equal(run.stage(), route);
+  const foe = run.world.actors.find(actor => actor.footFightKind);
+  const fighter = duel.state.fighter;
+  const x = foe.x, z = foe.z + 1, y = scablandsSurfaceHeightAt(x, z);
+  Object.assign(fighter, duel.course.nearest(x, z), {x, y, z, groundY: y});
+  assert.equal(fighter.health, fighter.maxHealth);
+  for (let frame = 0; frame < 480 && run.stage() === route; frame++) run.tick();
+  assert.equal(run.stage(), 'carried-in', `Medium ${route}: the unopposed foe can knock the fighter out`);
+  checkCarriedDawn(run, route === 'scout' ? /We carried you in.*scout got away/ : /We carried you in.*Dace still had the embers/);
+  console.log(`PASS Night 2 Medium ${route}: damage, knockout, and one line at dawn.`);
+}
+
 const scoutView = chapter(giftSeed);
 scoutView.openGate(); scoutView.say(NIGHT_2_CHOICES[1].words); scoutView.advance('walk-watch-post');
-scoutView.footAt(sites.watchPost); scoutView.tick(2);
+scoutView.follow('walk-watch-post'); scoutView.tick(2);
 const eye = {...scoutView.view.camera.position};
 enterNight2Step(scoutView.world, eye);
 assert(Math.hypot(scoutView.view.camera.position.x - eye.x, scoutView.view.camera.position.z - eye.z) > 5,

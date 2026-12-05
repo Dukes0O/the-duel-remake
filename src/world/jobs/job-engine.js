@@ -1,3 +1,4 @@
+import {stepCarriedFootFighter} from './foot-fight-rule.js';
 import {stepRiderJob} from './rider-rule.js';
 import {stepNight1Drive, stepNight1Lamp, stepNight1Hearth} from './night-1-rule.js';
 import { stepReach } from './steps/reach.js';
@@ -28,7 +29,7 @@ import {stepHold} from './steps/hold.js';
 import { stepLines, stepLineTriggers } from './step-lines.js';
 import { stepRoam } from '../open/roam-step.js';
 
-const runners = {'night-1-hearth': stepNight1Hearth, 'night-1-drive': stepNight1Drive, 'night-1-lamp': stepNight1Lamp,  'rider-fight': stepRiderJob, reach: stepReach, carry: stepCarry, chase: stepChase, escort: stepEscort,
+const runners = {'night-1-hearth': stepNight1Hearth, 'night-1-drive': stepNight1Drive, 'night-1-lamp': stepNight1Lamp, 'night-1-carried': stepCarriedFootFighter, 'night-2-carried': stepCarriedFootFighter,  'rider-fight': stepRiderJob, reach: stepReach, carry: stepCarry, chase: stepChase, escort: stepEscort,
   onfoot: stepOnFoot, heist: stepHeist, rescue: stepRescue, defend: stepDefend, explore: stepExplore,
   board: stepBoard, drivetrain: stepDrivetrain, runaway: stepRunaway, dig: stepDig, whistle: stepWhistle, haul: stepHaul, douse: stepDouse, talk: stepTalk, 'night-2-action': stepNight2Action,
   roam: stepRoam, dispatch:stepDispatch, heliceiling:stepHeliceiling,

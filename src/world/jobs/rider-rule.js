@@ -1,5 +1,7 @@
 import {MPH_TO_KMH} from '../scablands-ground-rules.js';
 
+export const NIGHT_1_RIDER_WARNING_SECONDS = 2;
+
 export const RIDER_RULE = Object.freeze({
   wash: Object.freeze({
     bankOffset: 250, scatter: 9, homeScale: 3, roadblockScatter: 1.5, approachMph: 22,
