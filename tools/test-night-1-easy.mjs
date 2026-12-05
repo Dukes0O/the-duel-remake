@@ -327,6 +327,10 @@ function measureEastRiders(level, driver) {
     lumps: sum(drive => drive.lumps), arrivals: drives.filter(drive => drive.ok).length,
     elapsed: sum(drive => drive.elapsed) / total, station,
     unsafe: drives.filter(drive => drive.safety.length).length,
+    boltHeat: Math.round(sum(drive => drive.measurements.riderImpacts.bolt.heat)),
+    ramHeat: Math.round(sum(drive => drive.measurements.riderImpacts.ram.heat)),
+    boltHits: sum(drive => drive.measurements.riderImpacts.bolt.hits),
+    ramHits: sum(drive => drive.measurements.riderImpacts.ram.hits),
     seeds: drives.map(drive => ({horns: drive.measurements.riderWarnings, lumps: drive.lumps, arrived: drive.ok}))};
   console.log(JSON.stringify(row));
   return row;
