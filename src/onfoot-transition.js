@@ -118,7 +118,7 @@ function stepFighterInFixedTime(duel, dt) {
     const fighter = state.fighter, wasOnRoof = state.boarding?.phase === 'roof';
     // Climbing consumes one input press on a fixed tick, before movement.
     // Doing it after the frame's batch loses different movement at each FPS.
-    const climb = state.input.interact && !transition.needsRelease && !fighter.knockedDown
+    const climb = wallTown && state.input.interact && !transition.needsRelease && !fighter.knockedDown
       ? wallTownClimb(wallTown, fighter, {keptDoors: true, walkingGrid: state.arena.worldJob.solidGrid?.walking}) : null;
     if (climb) {
       const p = climb.position, pose = duel.course.nearest(p.x, p.z);
