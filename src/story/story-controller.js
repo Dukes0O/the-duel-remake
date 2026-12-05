@@ -421,9 +421,9 @@ class StoryController {
     return result.ok;
   }
 
-  restartNight2(definition) {
+  restartNight2(definition, restartOwnerId = null) {
     const app = this.app;
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
+    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, restartOwnerId,
       job: night2Job(definition.seed, {saved: definition.openingLedger ?? null,
         washFight: definition.steps.some(step => step.id === 'wash-fight')})});
   }

@@ -48,3 +48,43 @@
 .earned-car-card>p{margin:0;font-size:12px;color:#c4c9b9}
 .earned-car-card>p.medal-progress{font-size:10px;letter-spacing:.8px;color:#e4bd82}
 .result-bonuses.medal-progress{color:#c9b48c}
+
+.mission-failed {
+  position: absolute;
+  inset: 0;
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 6vw, 80px);
+  background: #282828;
+  color: #f4f2ee;
+  animation: mission-failed-fade 950ms ease-out both;
+}
+.mission-failed-content {
+  width: min(760px, 100%);
+  animation: mission-failed-reveal 260ms 690ms ease-out both;
+}
+.mission-failed h2 {
+  margin: 0 0 32px;
+  font-size: clamp(38px, 7vw, 88px);
+  font-weight: 900;
+  letter-spacing: -.055em;
+  line-height: .98;
+}
+.mission-failed .result-actions { max-width: 350px; }
+.mission-failed .start-button {
+  background: #d9d7d3;
+  border-color: #d9d7d3;
+  color: #181818;
+}
+.mission-failed .start-button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.mission-failed p { margin: 16px 0 0; color: #e5e2dd; }
+@keyframes mission-failed-fade {
+  0%, 16% { background: #390d10; }
+  100% { background: #282828; }
+}
+@keyframes mission-failed-reveal { from { opacity: 0; } to { opacity: 1; } }
+.mission-failed--settled, .mission-failed--settled .mission-failed-content { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mission-failed, .mission-failed .mission-failed-content { animation: none; }
+}

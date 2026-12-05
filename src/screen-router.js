@@ -742,8 +742,9 @@ function renderState(s) {
   if (s.status !== 'heli' || !s.paused) heliBoardOpen = false;
   const heliPanelOpen = !!menuNavigation && s.status === 'heli' && s.paused && !app.controlsHelpOpen &&
     (app.heliMapOpen || (heliBoardOpen && !!heliUi.dispatchBoard()));
+  const failedMission = s.arena?.result?.reason === 'people-harm-failed';
   const bindingPanel = (yardActive && ['scrapdome', 'cards'].includes(yardPanel)) ||
-    (s.paused && s.status === 'heli') || s.status === 'arena_result';
+    (s.paused && s.status === 'heli') || s.status === 'arena_result' && !failedMission;
   const promptOptions = bindingPanel && app._switches?.().enabled('controls-setup')
     ? promptControlOptions(app) : {};
   const promptKey = readPromptRevision(promptOptions);
