@@ -13,7 +13,6 @@ import {NIGHT_2_ID, NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Ste
 import {stepNight2FootFight, settleNight2Knockout, NIGHT_2_WASH_CREW} from '../../world/jobs/night-2-fight.js';
 import {NIGHT_2_SITES} from '../../world/jobs/night-2-sites.js';
 import {createJob, stepJob} from '../../world/jobs/job-engine.js';
-import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
 import {fightImpact} from '../../fight-stop.js';
 import {burst} from '../../combat-weapons.js';
@@ -49,7 +48,7 @@ import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
 import {TIN_TOWN_SWING_SECONDS} from '../../world/tin-town-gate.js';
-import {BRAND_RULE, brandSwingReady} from '../../world/jobs/brand-rule.js';
+import {BRAND_RULE, brandSwingReady, defenceBrandSeconds} from '../../world/jobs/brand-rule.js';
 import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
@@ -610,7 +609,8 @@ export function cleanupWorldJobLoan(duel) {
 function applyStepLoan(duel, worldJob) {
   const state = duel.state;
   const step = worldJob.job.steps[worldJob.job.stepIndex];
-  const loan = step?.lentWeapon ?? (worldJob.job.stepIndex === 0 ? worldJob.definition.lend?.[0] : null);
+  const seatedAtWash = worldJob.definition.id === NIGHT_2_ID && step?.id === 'wash-fight' && !state.onFoot;
+  const loan = seatedAtWash ? null : step?.lentWeapon ?? (worldJob.job.stepIndex === 0 ? worldJob.definition.lend?.[0] : null);
   worldJob.activeLoan = typeof loan === 'string' ? loan : null;
   state.weaponLoadout = [...(worldJob.originalWeaponLoadout || [])];
   if (worldJob.activeLoan === 'flamethrower') {
@@ -653,6 +653,8 @@ export function prepareWorldJobControls(duel) {
   }
   // Conversation choices and other external job transitions can enter a fight between simulation ticks.
   if (step?.kind === 'rider-fight' && worldJob.riderReserve) startRoadFight(duel,worldJob);
+  if (worldJob.night2 && step?.id === 'wash-fight' &&
+      worldJob.activeLoan !== (duel.state.onFoot ? step.lentWeapon : null)) applyStepLoan(duel, worldJob);
   const input=duel.state.input??{};
   const mule = homeMuleJob(worldJob), muleCrew = mule?.steps[mule.stepIndex]?.lentCrew;
   if (muleCrew && duel.state.crewId !== muleCrew) {
@@ -1609,14 +1611,14 @@ export function brandCombatView(state, worldJob) {
     const yaw = fighter.yaw || 0, direction = {x: Math.sin(yaw), z: Math.cos(yaw)}, gear = signatureFor('cinder');
     for (const actor of worldJob.actors) {
       if ((!actor.brandAsh && !(worldJob.night2 && actor.footFightKind)) ||
-          (actor.footFightKind && actor.knockedDown)) continue;
+          (actor.footFightKind && actor.knockedDown) || actor.missionRetreat) continue;
       const dx = actor.x - fighter.x, dz = actor.z - fighter.z;
       const distance = Math.hypot(dx, dz);
       if (distance > 0 && distance <= BRAND_RULE.handFlamerRadius &&
           Math.abs(actor.y - fighter.y) < 2 &&
           (dx * direction.x + dz * direction.z) / distance >= Math.cos(gear.cone / 2) &&
           handFlameAimsAt(fighter, actor) &&
-          (!worldJob.job.steps[worldJob.job.stepIndex]?.townEnding ||
+          (!(worldJob.threadDefence || worldJob.job.steps[worldJob.job.stepIndex]?.townEnding) ||
             canUseFrom(fighter, actor, Math.hypot(dx, actor.y - fighter.y, dz), worldJob.footFightWalking)))
         handFlamerHits.push(actor.id);
     }
@@ -1804,6 +1806,8 @@ function applyRequests(duel, worldJob, requests) {
 export function moveJobRaiders(duel, worldJob, dt) {
   const scablands = !!duel.course.def.scablands;
   for (const actor of worldJob.actors) {
+    if (actor.footFightKind === 'ash-searcher' && actor.missionRetreat && !actor.missionDeparted)
+      applyBrandRequest(duel, worldJob, {type: 'moveBrandAsh', id: actor.id, place: actor.missionRetreat});
     if (!actor.approachTarget || actor.knockedDown || !(actor.approachSpeed > 0)) continue;
     const dx = actor.approachTarget.x - actor.x, dz = actor.approachTarget.z - actor.z;
     const gap = Math.hypot(dx, dz), travel = actor.approachSpeed * dt, from = {x: actor.x, y: actor.y, z: actor.z};
@@ -2267,7 +2271,7 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
   } else if (request.type === 'missionDefence') {
     if (request.entries.length) {
       // A loaned brand burns for the whole fight, with the belt or without it: this fight has nowhere to relight
-      // one. `brandBurnsUntil` stays in the rule for a fight that sets it (FIGHT-WALL decides).
+      // one. `brandBurnsUntil` is available to missions that specify a time.
       worldJob.threadDefence = {id: request.id, weapons: request.weapons,
         crew: state.crewId, selected: state.footWeapons?.selected};
       if (request.weapons.includes('hand-flamer')) {
@@ -2275,13 +2279,17 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
         initializeCrewGear(duel);
         if (state.footWeapons && !state.footWeapons.belt) state.footWeapons.selected = 'hand-flamer';
       }
-      request.entries.forEach((from, index) =>
-        applyBrandRequest(duel, worldJob, {type: 'spawnBrandAsh', id: request.id + '/' + index, from}));
+      request.entries.forEach((from, index) => {
+        const id = request.id + '/' + index;
+        applyBrandRequest(duel, worldJob, {type: 'spawnBrandAsh', id, kind: 'ash-searcher', from});
+        worldJob.actors.find(actor => actor.id === id).missionHome = from;
+      });
     } else if (worldJob.threadDefence?.id === request.id) {
       const {crew, selected} = worldJob.threadDefence;
       if (request.retreatTo) {
         for (const actor of worldJob.actors.filter(row => row.id?.startsWith(request.id + '/')))
-          applyOpenFootMissionRequest(duel, worldJob, {type: 'retreatMissionFighter', id: actor.id, to: request.retreatTo});
+          applyOpenFootMissionRequest(duel, worldJob, {type: 'retreatMissionFighter',
+            id: actor.id, to: actor.missionHome ?? request.retreatTo});
       } else worldJob.actors = worldJob.actors.filter(actor => !actor.id?.startsWith(request.id + '/'));
       state.crewId = crew;
       if (state.footWeapons && selected && !state.footWeapons.belt) state.footWeapons.selected = selected;
@@ -2296,8 +2304,6 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
       actor.approachSpeed = 4.5;
       actor.missionRetreat = request.to;
     }
-  } else if (request.type === 'missionAsh') {
-    if (state.onFoot && state.fighter) damageFighter(state.fighter, 25);
   } else if (request.type === 'threadTaken') {
     // OPEN-BURNED-PEN: the player taken to a pen, on foot, with the car held where they put it, and let go again.
     if (request.parkOnly) {
@@ -2745,7 +2751,9 @@ export function stepWorldJob(duel, dt) {
     const deferCheckpointRecovery = checkpointsEnabled && ((!runawayRecord?.end &&
       (threadMission?.state.route.road || ['surrounded', 'breakout'].includes(runawayRecord?.beat))) || penTaking);
     if (deferCheckpointRecovery && state.combatWrecking) state.combatWreckTimer = state.impactTimer = 1;
-    const missionDefence = checkpointsEnabled && worldJob.threadDefence ? brandCombatView(state, worldJob) : {};
+    const missionDefence = checkpointsEnabled && worldJob.threadDefence ? {
+      ...brandCombatView(state, worldJob), brandSeconds: defenceBrandSeconds(worldJob.threadDefence, state.stageTimeSec),
+    } : {};
     const missionRidersFighting = worldJob.riderFight?.checkpointStep?.id === road.road?.id &&
       worldJob.riderFight?.outcome === null;
     openStep = stepOpenLand(worldJob.open, {...view, ...road,
@@ -2882,6 +2890,24 @@ export function stepWorldJob(duel, dt) {
           foe.fellFromLamp = previousStepState.smotherSeconds;
       }
     }
+  }
+  if (worldJob.threadDefence) for (const event of openStep?.events ?? []) {
+    if (event.type === 'footKnockout' && state.fighter)
+      worldJob.defenceKnockout = {fighter: state.fighter, respawns: state.fighter.respawns};
+    if (event.type === 'footStrikeWindup' || event.type === 'footEnemyHit' || event.type === 'footEnemyDown') {
+      const foe = worldJob.actors.find(actor => actor.id === event.id);
+      if (foe && event.type === 'footStrikeWindup') {
+        foe.yaw = Math.atan2(event.target.x - foe.x, event.target.z - foe.z);
+        foe.approachTarget = null;
+      } else if (foe) foe.health = event.health;
+    }
+    // Men who are driven off use the existing brand impact, without a fall or body thump.
+    const impact = event.type !== 'footEnemyDown' ? event : event.cause === 'hand-flamer' ? null
+      : {...event, type: 'footEnemyHit', cue: 'night.lamp.strike'};
+    const hit = fightImpact(impact);
+    if (hit) duel.emit({fightImpact: hit});
+    if (impact?.cue && ['footEnemyHit', 'footPlayerHit', 'footStrikeWindup'].includes(impact.type))
+      duel.emit({arenaTell: {id: impact.id, cue: impact.cue, position: impact.position, seconds: 0}});
   }
   if (!night2Knockout) moveJobRaiders(duel, worldJob, dt);
   if (worldJob.actors.some(actor => actor.missionDeparted))
