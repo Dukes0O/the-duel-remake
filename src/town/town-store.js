@@ -39,7 +39,7 @@ function sameTownRecord(left, right) {
     JSON.stringify(left, encodeTownFileValue) === JSON.stringify(right, encodeTownFileValue);
 }
 
-function expectTownRecord(retry, current) {
+export function expectTownRecord(retry, current) {
   if (retry && (retry.stale || !sameTownRecord(retry.record, current))) throw new StaleTownSaveError();
 }
 
@@ -73,7 +73,8 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
     if (pending) {
       pending.stale = true;
       pending.notice = notice;
-      discarded.set(pending.town, pending);
+      if (!discarded.has(pending.town)) discarded.set(pending.town, new Map());
+      discarded.get(pending.town).set(playerId, pending);
     }
     return notice;
   }
@@ -222,7 +223,7 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
     pendingTownSave(playerId) { return saves.get(playerId); },
     townSaveRetry(playerId, town) {
       const pending = saves.get(playerId);
-      return pending?.town === town ? pending : discarded.get(town);
+      return pending?.town === town ? pending : discarded.get(town)?.get(playerId);
     },
     keepTownSave(playerId, town, record, reason) {
       if (!playerId) return;

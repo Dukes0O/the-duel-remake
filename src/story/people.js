@@ -53,6 +53,12 @@ export const STORY_PEOPLE = Object.freeze({
   'mr-penny': 'Mr Penny',
   slack: 'Slack',   // his own name is Nat, which he gives if he is asked (docs/story/threads/runaway.md)
   'sumps-rider': "Sump's rider",
+  'east-bay-family': 'The east bay family',
+  'maud-bolt': 'Maud Bolt',
+  'kit-bolt': 'Kit Bolt',
+  'cart-family': 'The cart family',
+  'vera-spoke': 'Vera Spoke',
+  'ned-spoke': 'Ned Spoke',
 });
 
 export const FEUD_WORDS = Object.freeze(['Watching', 'Raiding', 'Hunting', 'War party']);

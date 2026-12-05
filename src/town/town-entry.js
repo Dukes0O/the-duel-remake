@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {createTown, stepTown} from './index.js';
 import {TOWN_DEEDS} from './content/deeds.js';
 import {cellIsReserved, getTownChunk} from './town-world-data.js';
-import {createTownStore, readTownPointer, saveTown, withTownSaveLock, backupTownFile, StaleTownSaveError, TownSavePruningError, STALE_TOWN_SAVE_NOTICE} from './town-store.js';
+import {createTownStore, readTownPointer, saveTown, withTownSaveLock, expectTownRecord, backupTownFile, StaleTownSaveError, TownSavePruningError, STALE_TOWN_SAVE_NOTICE} from './town-store.js';
 import {createTownScene} from './view/town-scene.js';
 import {TOWN_ZOOM} from './view/town-camera.js';
 import {renderTownScreen} from './ui/town-screen.js';
@@ -33,22 +33,35 @@ const safeText=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','
 let driveSave=Promise.resolve();
 const savedTownRecords = new WeakMap();
 
-export function loadTownForDriveRetry(townId, playerId) {
+export function loadTownForDriveRetry(townId, playerId, saveGuard) {
   return withTownSaveLock(async () => {
-    const record = await pageTownStore().townRecordForSave(townId);
+    const store = pageTownStore();
+    const record = await store.townRecordForSave(townId);
     if (!readTownPointer().includes(townId) || record?.town?.id !== townId ||
         !Array.isArray(record.town.mayors) || !record.town.mayors.includes(playerId)) {
       throw new Error('Your saved town could not be opened for this run.');
+    }
+    if (saveGuard) {
+      const {town} = saveGuard;
+      const retry = store.townSaveRetry(playerId, town) ?? saveGuard;
+      try { expectTownRecord(retry, record); }
+      catch (error) {
+        if (error instanceof StaleTownSaveError) error.takeNotice = store.discardStaleTownSave(playerId, town, retry);
+        throw error;
+      }
+      return saveGuard;
     }
     // The run mutates its own copy. The saved row remains the guard on the eventual write.
     return {town:structuredClone(record.town), record};
   });
 }
 
-export function saveTownFromDrive(town,reason='mission',saveGuard){
+export function saveTownFromDrive(town,reason='mission',{playerId,saveGuard}={}){
   const store=pageTownStore();
-  const playerId=town.mayors?.[0];
   const saving=driveSave.catch(()=>{}).then(async()=>{
+    if(!playerId||!Array.isArray(town?.mayors)||!town.mayors.includes(playerId)){
+      throw new Error('Only a mayor can save this town job.');
+    }
     const pending=store.townSaveRetry(playerId,town);
     const retry=pending??saveGuard;
     try {
@@ -401,11 +414,14 @@ async function openTown({app,onExit=()=>{},onOpenError,townId=null,returnTownSna
   const zoomTown=event=>{event.preventDefault();zoomBy(Math.sign(event.deltaY));};
   markerLayer.addEventListener('wheel',zoomTown,{passive:false});
   markerLayer.addEventListener('pointermove',()=>{flight=null;});host.addEventListener('pointermove',()=>{flight=null;},true);
-  const leaveForMission=async jobId=>{
-    if(!await save('leaving'))return;
-    const departureRecord=savedTownRecords.get(town);
-    dispose();
-    await app?.startTownJob?.(town,jobId,{departureRecord});
+  const leaveForMission=jobId=>{
+    if(leavePromise||closed)return;
+    leavePromise=(async()=>{
+      if(!await save('leaving')||closed)return;
+      const departureRecord=savedTownRecords.get(town);
+      const onRefused=refusal=>{message=refusal;paint();};
+      if(await app?.startTownJob?.(town,jobId,{departureRecord,onRefused}))dispose();
+    })().finally(()=>{leavePromise=null;});
   };
   ui.addEventListener('click',event=>{const tillIn=event.target.closest?.('[data-town-till-in]'),tillOut=event.target.closest?.('[data-town-till-out]');if(tillIn||tillOut){if(!visiting)command({type:tillIn?'tillIn':'tillOut',amount:Number((tillIn||tillOut).dataset[tillIn?'townTillIn':'townTillOut'])});return;}if(event.target.closest?.('[data-town-ledger-close]')){ledgerOpen=false;paint();return;}const missionGo=event.target.closest?.('[data-town-mission-go]');if(missionGo){if(!visiting)void leaveForMission(missionGo.dataset.townMissionGo);return;}if(event.target.closest?.('[data-town-mission-later]')){missionCard='hidden';paint();return;}if(event.target.closest?.('[data-town-mission-open]')){missionCard='open';paint();return;}const answer=event.target.closest?.('[data-town-report-answer]');if(answer){if(visiting){event.preventDefault();return;}command({type:'answerReport',reportId:answer.dataset.townReportId,answerId:answer.dataset.townReportAnswer});return;}const focus=event.target.closest?.('[data-town-focus-report]');if(focus){const marker=markerRecords.find(row=>row.id===`report:${focus.dataset.townFocusReport}`);if(marker)startFlight(marker);}});
   const session=createTownSession({

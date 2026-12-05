@@ -323,6 +323,12 @@ export function stepArenaEvent(duel, dt) {
   const scablands = !!duel.course.def.scablands;
   const talk = activeTalkStep(state);
   if (talk) {
+    // Dialogue freezes the combat clock. Let only the flamer's closing puff finish in this shot.
+    const bursts = state.combat?.bursts;
+    for (let i = (bursts?.length ?? 0) - 1; i >= 0; i--) {
+      const puff = bursts[i];
+      if (puff.fromHandFlamer && (puff.age += dt) >= 1.5) bursts.splice(i, 1);
+    }
     if (walkDuringTalk(state)) {
       const input = state.fighterInput, interact = state.input.interact;
       state.fighterInput = {...input, fire: false, aim: false, interact: false};

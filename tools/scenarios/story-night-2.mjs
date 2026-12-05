@@ -156,7 +156,8 @@ export const pageFunctions = {
     const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
     for (let i = 0; i < 48 && world.job.steps[world.job.stepIndex]?.id === 'chase'; i++) app.advance(5, .1);
   },
-  scoutGear: () => {
+  fightLoan: () => window.__qaApp.duel.state.arena.worldJob.activeLoan === 'cinders-hand-flamer',
+  handFlamerDrawn: () => {
     const gear = window.__render.scene.getObjectByName('First-person hands and gear');
     return gear?.visible && gear.userData.assetStatus === 'ready' && gear.userData.presentation.weapon === 'hand-flamer' &&
       gear.getObjectByName('Cinder hand flamer')?.visible;
@@ -337,6 +338,7 @@ export async function run(context) {
   await wait('step', 'reach-store');
   await evaluate('at', sites.storeApproach);
   await wait('step', 'chase');
+  await wait('handFlamerDrawn');
   await context.waitFor("document.querySelector('.night-2-alternative-route')?.hidden === false", 'both chase routes', 12000);
   await context.screenshot('night-2-chase');
   await evaluate('advanceChase');
@@ -354,7 +356,7 @@ export async function run(context) {
   await context.screenshot('night-2-scout-watch');
   await advance('whistle', 1);
   await wait('step', 'scout');
-  await wait('scoutGear');
+  await wait('handFlamerDrawn');
   await context.screenshot('night-2-scout');
   // The journal opens from the pause card, and Esc goes back to the card.
   await wait('pause');
@@ -480,5 +482,6 @@ export async function run(context) {
   await evaluate('carAt', sites.washApproach.position);
   await wait('step', 'wash-fight');
   await wait('washBattle');
+  await wait('fightLoan');
   await context.screenshot('night-2-wash-fight');
 }

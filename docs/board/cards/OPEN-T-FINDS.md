@@ -2,6 +2,28 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 22:32 (Claude): `OPEN-WRITE-5` merged after round 2 (pull request 197 at `6d64e0937`), so this
+card can start, in the session that wrote the storylines.** Every spoken line agrees between page and data, and the
+round 2 items were done. **The spill is confirmed as you picked it:** the bought load spills at the culvert on the
+Boneyard road, an authored place, and stays there across nights. Before part 1, mend what the second reading left.
+The words change here by Claude's order, so bring the counts in `tools/test-thread-shape.mjs` up to date:
+1. Parrot, `dog-came-back.js` line 116: "Give me twelve when the watch changes at dusk and I'll put the two
+   together." Nothing says which two. Say what she will do for the twelve.
+2. Odessa, `the-hangar.js` line 58: "I hope nobody pays us to mend their buggies with them." is hard to follow.
+   And on the way back with the load the player is chased, not towed, yet Odessa speaks of "the tow driver".
+3. Dot, `the-hangar.js` line 294: "somebody was living under the Hangar roof ... I hope they found a place". Say
+   "a family", so that "they" is more than one person.
+4. The Hangar's page, lines 57 and 203: label the lines that are spoken only when the Rats are Raiding.
+5. **A bought load that is never fetched stays in the ditch for ever,** though the note says the Rats seize it.
+   After the third banked night unfetched the Rats have it: `lost-bought-load`, with one line that says so.
+6. **Leaving the Hangar alone leaves no trace.** Give `leave` a mark and one later line.
+7. **The dog: the four ways out of the Pocket end the same,** and nothing reads their four marks. Give paying the
+   toll and driving them out a later line each (from Parrot, Sump or Vera), and give the Pocket a way to leave for
+   tonight that costs the family one more night there.
+8. Moss says "The dog beat Bess to the gate by a good half a minute", and the page says the dog stays clear until
+   the cars have passed. Make the two agree; the dog is never where a car can hit her.
+9. Show in each part's test that the engine reads the new key `since:`.
+
 **Builder:** Codex, model Sol. **Cloud:** yes: rows, rules and node checks; the browser scenarios are written here and run by Claude.
 **Session:** the one that wrote these storylines on `OPEN-WRITE-5`. It goes on here, with what it already knows of
 their people, marks and missions (Kyle, 4 December 2026: one session for each line of work). No new session.
