@@ -1183,7 +1183,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 4 December 2026"
     needs: [FIGHT-NIGHT-2]
     locks: ["brand-rule", "everburn"]
     flag: "story-everburn"
@@ -1243,8 +1244,7 @@ tasks:
     cloud: "yes"
     lane: "DESIGN"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
+    status: "building"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: []
@@ -1258,52 +1258,12 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
+    status: "building"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: []
     locks: []
     flag: "story-choices"
     details: "docs/board/cards/OPEN-MISSION-RACE.md"
-
-  - id: OPEN-T-LONG-HAUL
-    title: "Open Scablands: The long haul comes into the game (its sign, places, people and missions)"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: [OPEN-WRITE-4]
-    locks: []
-    flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-LONG-HAUL.md"
-
-  - id: OPEN-T-ROADBLOCK
-    title: "Open Scablands: The rolling roadblock comes into the game (its sign, places, people and missions)"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: [OPEN-WRITE-4]
-    locks: []
-    flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-ROADBLOCK.md"
-
-  - id: OPEN-T-ASH-WAGON
-    title: "Open Scablands: The ash wagon comes into the game (its sign, places, people and missions)"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: [OPEN-WRITE-4]
-    locks: []
-    flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-ASH-WAGON.md"
 
   - id: OPEN-T-SALT-MILE
     title: "Open Scablands: The Salt Mile comes into the game (its sign, places, people and missions)"
@@ -1318,70 +1278,44 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/OPEN-T-SALT-MILE.md"
 
-  - id: OPEN-T-HANGAR
-    title: "Open Scablands: The Hangar comes into the game (its sign, places, people and missions)"
+  - id: OPEN-T-ROAD
+    title: "Open Scablands, the road: The long haul, The rolling roadblock, The ash wagon come into the game, one after another, in the session that wrote them"
     owner: "codex"
     model: "sol"
     cloud: "yes"
     lane: "SIM"
-    size: "M"
+    size: "L"
+    status: "ready"
+    needs: [OPEN-WRITE-4]
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/OPEN-T-ROAD.md"
+
+  - id: OPEN-T-FINDS
+    title: "Open Scablands, finds: The Hangar, The dog that came back come into the game, one after another, in the session that wrote them"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "L"
     status: "ready"
     needs: [OPEN-WRITE-5]
     locks: []
     flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-HANGAR.md"
+    details: "docs/board/cards/OPEN-T-FINDS.md"
 
-  - id: OPEN-T-DOG
-    title: "Open Scablands: The dog that came back comes into the game (its sign, places, people and missions)"
+  - id: OPEN-T-FRIENDS
+    title: "Open Scablands, friends and the ships: Whose tools, The night mail, The beacon come into the game, one after another, in the session that wrote them"
     owner: "codex"
     model: "sol"
     cloud: "yes"
     lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: [OPEN-WRITE-5]
-    locks: []
-    flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-DOG.md"
-
-  - id: OPEN-T-TOOLS
-    title: "Open Scablands: Whose tools comes into the game (its sign, places, people and missions)"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
+    size: "L"
     status: "ready"
     needs: [OPEN-WRITE-6]
     locks: []
     flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-TOOLS.md"
-
-  - id: OPEN-T-NIGHT-MAIL
-    title: "Open Scablands: The night mail comes into the game (its sign, places, people and missions)"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: [OPEN-WRITE-6]
-    locks: []
-    flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-NIGHT-MAIL.md"
-
-  - id: OPEN-T-BEACON
-    title: "Open Scablands: The beacon comes into the game (its sign, places, people and missions)"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: [OPEN-WRITE-6]
-    locks: []
-    flag: "story-choices"
-    details: "docs/board/cards/OPEN-T-BEACON.md"
+    details: "docs/board/cards/OPEN-T-FRIENDS.md"
 
   - id: STORY-OUT-OF-APP
     title: "The Story moves out of src/app.js into its own controller, with no change in what the game does"
@@ -1403,7 +1337,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: [FIGHT-NIGHT-2]
     locks: ["night-2", "brand-rule"]
@@ -1417,7 +1352,8 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: [TOWN-RUN-GUARD]
     locks: ["town-input"]
@@ -1431,7 +1367,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Codex (cloud), since 4 December 2026"
     needs: [FIGHT-NIGHT-2]
     locks: ["home-ground"]
