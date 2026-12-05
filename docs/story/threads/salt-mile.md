@@ -29,7 +29,7 @@ The wind has laid down enough to see the drums. Nothing came of the market or th
 Stop on the firm shoulder and read the board. The wind rattles its wire against a post. The paint is fresh enough
 to run down the wood. The two sentences on the board are Lug's boast. No car changes hands.
 
-> *The board says, “SALT MILE AT DUSK. BRING A CAR YOU CAN LOSE.”*
+> *The board says, "SALT MILE AT DUSK. BRING A CAR YOU CAN LOSE."*
 
 > *There are oil drums all the way out across the salt. I could come back at dusk and see who's racing.*
 

@@ -23,7 +23,7 @@ export default {
     board: {
       when: 'sign-seen',
       thoughts: [
-        'The board says, “SALT MILE AT DUSK. BRING A CAR YOU CAN LOSE.”',
+        'The board says, "SALT MILE AT DUSK. BRING A CAR YOU CAN LOSE."',
         "There are oil drums all the way out across the salt. I could come back at dusk and see who's racing.",
       ],
       effects: [{type: 'find', site: 'salt-course'}],
