@@ -16,12 +16,13 @@ import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
 import {recoverNight1Bridge, moveJobRaiders, applyBrandRequest, prepareWorldJobControls, stepWorldJob,
   worldJobHitTargets, worldJobPilotGoal, brandCombatView} from '../src/arena/modes/world-job.js';
-import {worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
+import {worldHudFrameModel, worldHudModel, worldMapWays, worldMapFrame, waysMarkup} from '../src/world/world-hud.js';
 import {createBrandAshView} from '../src/world/brand-ash-view.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {createDeckAshWarning, createNight1Bridge} from '../src/world/night-1-bridge.js';
 import {bridgeAshFall, EMBER_SCOOP} from '../src/world/jobs/ember-rule.js';
-import {night1BridgeLaneGoal} from '../src/world/jobs/night-1-combat.js';
+import {eastRiderAtStation, night1BridgeLaneGoal, night1RiderRamReady,
+  NIGHT_1_RIDER_ARRIVAL_LINE, NIGHT_1_RIDER_WARNING_SECONDS} from '../src/world/jobs/night-1-combat.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {NIGHT_1_SCENES, NIGHT_1_CUES, night1Arrival, night1Closing} from '../src/story/scenes/night-1.js';
@@ -55,7 +56,12 @@ import {missionBoardMarkup} from '../src/story/mission-board-ui.js';
 import {ROAD_NET, distanceToRoad} from '../src/world/scablands-road.js';
 import {telegraphCandidates} from '../src/world/scablands-things.js';
 import {scablandsFloorsAt} from '../src/world/scablands-ground.js';
+import {predictedPoint} from '../src/combat-actors.js';
+import {stepCombatAI} from '../src/combat-ai.js';
+import {fireWeapon} from '../src/combat-weapons.js';
+import {throwRiderAsh, updateRoadFight} from '../src/arena/modes/road-riders.js';
 import {stepProjectiles} from '../src/combat-projectiles.js';
+import {stepMortars} from '../src/arsenal/mortar.js';
 import {armorDamageFor} from '../src/combat-armor.js';
 import {worldPose} from '../src/arena/arena-floor.js';
 import {EngineAudio} from '../src/audio.js';
@@ -448,6 +454,8 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   const beforeRecover = structuredClone(w.night1.pot);
   const fallenPose = app.duel.course.nearest(centre.x, centre.z);
   Object.assign(app.duel.state, {s: fallenPose.s, lateral: fallenPose.lateral, groundHeight: below.y});
+  assert.equal(worldHudFrameModel(app.duel, app.duel.state).line,
+    'Press R to put the car back on the bridge. The pot keeps its lumps.');
   assert(recoverNight1Bridge(app.duel));
   const car = app.duel.course.groundAt(app.duel.state.s, app.duel.state.lateral);
   assert(Math.hypot(car.x - p.x, car.z - p.z) < .1, 'R returns to the last bridge marker');
@@ -751,8 +759,15 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   w.job.stepIndex = w.job.steps.findIndex(s => s.id === 'cross-bridge');
   enterNight1(w);
   const cross = w.job.steps[w.job.stepIndex], plan = cross.bridgeAsh, patch = plan.gaps[0];
+  for (const bank of cross.barriers) for (const gap of plan.gaps) {
+    const separation = Math.abs((gap.x - bank.position.x) * plan.tx + (gap.z - bank.position.z) * plan.tz);
+    assert(separation > gap.halfLength + bank.halfDepth, 'the open side of each bank is clear of ash');
+  }
   const view = {carPosition: patch, speedKmh: 10};
-  const warning = stepNight1Drive(cross, {}, view, .999);
+  const mediumWarning = stepNight1Drive(cross, {}, {...view, difficulty: 'medium'}, plan.warningSeconds - .001);
+  const warning = stepNight1Drive(cross, {}, {...view, difficulty: 'easy'}, 1.999);
+  assert.equal(warning.state.bridgeAsh.warningSeconds, 2);
+  assert.equal(warning.state.bridgeAsh.fallSeconds, 2.5);
   assert(warning.events.some(event => event.type === 'bridgeAshWarning' && /Cinder/.test(event.text)));
   assert(!warning.events.some(event => event.type === 'bridgeAshFall'));
   const before = bridgeAshFall(warning.state.bridgeAsh, plan);
@@ -761,11 +776,12 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
   drawing.update(before);
   assert(drawing.mesh.visible);
   const easy = stepNight1Drive(cross, warning.state, {...view, difficulty: 'easy'}, .001);
-  const medium = stepNight1Drive(cross, warning.state, {...view, difficulty: 'medium'}, .001);
+  const medium = stepNight1Drive(cross, mediumWarning.state, {...view, difficulty: 'medium'}, .001);
   const after = bridgeAshFall(easy.state.bridgeAsh, plan);
   assert.equal(after.warning, false);
   assert.equal(after.fall, before.fall);
-  assert.equal(easy.state.pot.ember - medium.state.pot.ember, 25);
+  assert.equal(Math.round(easy.state.pot.ember - medium.state.pot.ember), 25);
+  assert.equal(bridgeAshFall(stepNight1Drive(cross, easy.state, {...view, difficulty: 'easy'}, .5).state.bridgeAsh, plan).fall, 1);
   assert(easy.events.some(event => event.type === 'bridgeAshFall'));
   drawing.update(after);
   assert(!drawing.mesh.visible);
@@ -1103,12 +1119,12 @@ for (const id of ['east-home', 'wash-home', 'bone-home', 'reserve-home']) {
 
 // NIGHT-1-COMBAT. Use the native world-job entry point and its actual
 // crossing, then isolate weapon updates from driving.
-function combatFixture(id, belt = false) {
-  const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, 'story-choices': true, belt,
-    arsenal: true, 'arsenal-wave3': true}});
+function combatFixture(id, belt = false, arsenal = true, seed = 29) {
+  const duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-choices': true, belt,
+    arsenal, 'arsenal-wave3': arsenal}});
   duel.state.wastelandGateDiscovered = true;
   assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
-    opponents: [], job: night1Job(29)}));
+    opponents: [], job: night1Job(seed)}));
   const state = duel.state, worldJob = state.arena.worldJob;
   const atStep = next => {
     worldJob.job.stepIndex = worldJob.job.steps.findIndex(step => step.id === next);
@@ -1604,10 +1620,65 @@ for (const loseWhileDown of [false, true]) {
   assert.equal(cross.id, 'cross-bridge');
   const nearBank = cross.path[0].position;
   const model = here => worldHudModel({worldJob, player: here});
-  assert.equal(model(nearBank).line, 'An ash bank blocks the right side. Pass it on the left.');
+  assert.equal(model(nearBank).line, 'Ash falls on the dark patches. Cross each one just after its ash has come down.');
+  assert.equal(model(nearBank).prompt, 'An ash bank blocks the right side. Pass it on the left.');
   assert.doesNotMatch(model(cross.bridgeStart).line, /back on the bridge/);
+  assert.equal(worldJob.job.stepState.stuckSeconds ?? 0, 0, 'Clinker closing the talk takes no road time');
   const centre = NIGHT_1_SITES.bridge.position;
   assert.match(model({...centre, y: centre.y - 8}).line, /back on the bridge/);
+}
+
+// Use the arena's fixed-step pilot, real driver input and swept vehicle bodies
+// for the first meeting. Stopping the test at a position would miss the turn.
+function drivePastEastRiders(kmh, brakeAtFirstMeeting) {
+  const {duel, state, worldJob, step, place} = combatFixture('east-home');
+  worldJob.night1.ledger.feud = 'Raiding';
+  const {pursuitStart: start, direction: {tx, tz}} = step.eastPursuit;
+  place(state, {x: start.x + tx, z: start.z + tz}, Math.atan2(tx, tz));
+  state.speedMph = kmh / 1.609344;
+  const dt = 1 / 60;
+  let passedAt, touched = false;
+  for (let tick = 0; tick < 30 / dt; tick++) {
+    const at = worldPose(duel, state);
+    const across = (at.x - start.x) * tz - (at.z - start.z) * tx;
+    const next = worldJob.job.steps[worldJob.job.stepIndex].path?.[worldJob.job.stepState.index ?? 0]?.position;
+    const desired = passedAt !== undefined && next ? Math.atan2(next.x - at.x, next.z - at.z)
+      : Math.atan2(tx * 20 - tz * across, tz * 20 + tx * across);
+    const bend = desired - at.heading;
+    const speed = state.speedMph * 1.609344;
+    const braking = brakeAtFirstMeeting && state.stageTimeSec >= 1.2 && state.stageTimeSec < 2.2;
+    duel.setInput({throttle: !braking && speed < kmh ? 1 : 0, brake: braking || speed > kmh + .8 ? 1 : 0,
+      steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
+    duel.step(dt);
+    const player = worldPose(duel, state);
+    if (passedAt === undefined && state.opponents.length === 2) {
+      touched ||= [...duel._combatRamIncidents].some(pair => pair.startsWith('-1:'));
+      if (state.opponents.every(rider => {
+        const at = worldPose(duel, rider);
+        return (at.x - player.x) * tx + (at.z - player.z) * tz < 0;
+      })) passedAt = state.stageTimeSec;
+    }
+    if (passedAt !== undefined && (kmh !== 84 || state.stageTimeSec >= passedAt + 20)) {
+      const riders = state.opponents.filter(rider => !rider.combatWrecking).map(rider => {
+        const at = worldPose(duel, rider);
+        return {speed: rider.speedMph * 1.609344, gap: Math.hypot(at.x - player.x, at.z - player.z)};
+      });
+      return {passed: true, touched, riders, playerKmh: state.speedMph * 1.609344};
+    }
+  }
+  return {passed: false, touched};
+}
+
+for (const [kmh, brakeAtMeeting] of [[55, false], [84, false], [84, true], [95, false]]) {
+  const meeting = drivePastEastRiders(kmh, brakeAtMeeting);
+  assert(meeting.passed && !meeting.touched,
+    'the driver in the middle passes both East riders without contact at ' + kmh + ' km/h: ' + JSON.stringify(meeting));
+  if (kmh === 84) {
+    assert(Math.abs(meeting.playerKmh - 84) < 2, 'the native chase holds 84 km/h after the pass');
+    assert.equal(meeting.riders.length, 2, 'both riders survive the native encounter');
+    assert(meeting.riders.every(rider => rider.speed > 0 && rider.gap <= 60),
+      'twenty seconds after passing, every unwrecked rider is moving within 60 m: ' + JSON.stringify(meeting.riders));
+  }
 }
 
 {
@@ -1615,18 +1686,146 @@ for (const loseWhileDown of [false, true]) {
   worldJob.night1.ledger.feud = 'Raiding';
   const {tx, tz} = step.bridgeAsh, exit = step.path.at(-1).position;
   place(state, exit, Math.atan2(tx, tz));
+  const riderCaptions = [];
+  duel.onStoryCaption = line => riderCaptions.push(line);
   stepWorldJob(duel, 0);
+  assert.equal(worldHudFrameModel(duel, state, {}).line, NIGHT_1_RIDER_ARRIVAL_LINE);
+  assert(!riderCaptions.includes(NIGHT_1_RIDER_ARRIVAL_LINE), 'the arrival line cannot be replayed by the caption queue');
   const pair = [...state.opponents];
+  for (const car of pair) car.roadRider.approach = false; // This fixture starts at the attack station.
   assert.equal(pair.length, 2);
   assert(pair.every(car => car.roadRider.phase === 'fighting'));
+  assert(pair.every(car => car.roadRider.shotRange === NIGHT_1_ROAD_RISK.pursuit.easyEastShotRange),
+    'only the Easy East pursuit uses the closer shot range');
   atStep('east-home');
   const clear = {x: exit.x + tx * 245, z: exit.z + tz * 245};
   place(state, clear, Math.atan2(tx, tz));
   stepWorldJob(duel, 0);
   assert.deepEqual(state.opponents, pair, 'the crossing riders stay in the native roster beyond the bridge');
+  worldJob.night1.route = 'east';
+  const wash = NIGHT_1_WAYS.find(way => way.id === 'wash');
+  const ownGround = wash.points.find(point => night1RoadAt(point, 'east', NIGHT_1_WAYS, NIGHT_1_SITES.yard, NIGHT_1_SITES.home) === 'wash');
+  place(state, ownGround);
+  stepWorldJob(duel, 0);
+  assert.equal(worldJob.night1.route, 'wash', 'the player can enter the Wash during a chase');
+  assert.deepEqual(state.opponents, pair, 'changing roads does not end the chase');
+  atStep('east-home');
+  worldJob.night1.route = 'east';
+  place(state, clear, Math.atan2(tx, tz));
   const car = pair[0], before = worldPose(duel, car);
   const goal = worldJobPilotGoal(duel, car, 1 / 60);
   assert(goal.speedMph > 0 && Math.hypot(goal.x - before.x, goal.z - before.z) > 10);
+  state.speedMph = 80;
+  worldJob.riderFight.elapsed = NIGHT_1_ROAD_RISK.pursuit.matchSeconds;
+  worldJob.riderFight.cleanRun = 0;
+  car.roadRider.approach = false;
+  assert(worldJobPilotGoal(duel, car, 1 / 60).speedMph <= NIGHT_1_ROAD_RISK.pursuit.mph.easy,
+    'a hit resetting the clean timer cannot restart pace matching');
+  worldJob.riderFight.elapsed = 0;
+  const pursuit = NIGHT_1_ROAD_RISK.pursuit;
+  const forward = Math.atan2(tx, tz);
+  place(car, {x: clear.x - tx * 40, z: clear.z - tz * 40}, forward);
+  state.speedMph = 60;
+  const closing = worldJobPilotGoal(duel, car, 1 / 60);
+  assert(Math.abs(closing.speedMph - state.speedMph - pursuit.closingGainKmh / 1.609344) < .001);
+  worldJob.riderFight.elapsed = pursuit.closingSeconds;
+  assert.equal(worldJobPilotGoal(duel, car, 1 / 60).speedMph, state.speedMph, 'closing gain ends at twenty seconds');
+  worldJob.riderFight.elapsed = 0;
+  place(car, {x: clear.x - tx * 3 + tz * 3, z: clear.z - tz * 3 - tx * 3}, forward);
+  assert(eastRiderAtStation(duel, car));
+  assert(worldJobPilotGoal(duel, car, 1 / 60).speedMph <= state.speedMph, 'a rider at station cannot keep accelerating past the car');
+
+  const events = [];
+  const stopListening = duel.onChange((_, event) => { events.push(event); });
+  const heading = Math.atan2(-tx, -tz);
+  const rammer = pair[1];
+  place(rammer, {x: clear.x - tx * 3 + tz * 3, z: clear.z - tz * 3 - tx * 3}, forward);
+  state.speedMph = 0;
+  const swing = worldJobPilotGoal(duel, rammer, 1 / 60);
+  const across = (point) => (point.x - clear.x) * tz - (point.z - clear.z) * tx;
+  assert(Math.abs(across(swing)) > Math.abs(across(worldPose(duel, rammer))), 'the warned rider swings away from the lane');
+  const ram = events.find(event => event.night1RiderWarning?.kind === 'ram');
+  assert.equal(ram?.arenaTell.cue, 'night.one.rider.warning');
+  assert.equal(ram.arenaTell.seconds, NIGHT_1_RIDER_WARNING_SECONDS);
+  assert(SOUND_BANK[ram.arenaTell.cue].layers.every(layer => layer.duration === NIGHT_1_RIDER_WARNING_SECONDS),
+    'the horn sounds for the whole warning');
+  const savedRamPoint = predictedPoint(duel, state, NIGHT_1_RIDER_WARNING_SECONDS);
+  const ramClock = rammer.roadRider.attack.releaseAt;
+  assert.deepEqual(rammer.roadRider.attack.aim, savedRamPoint, 'the ram saves the same point as a bolt');
+  assert.equal(worldHudFrameModel(duel, state, {}).line, 'A rider is swinging in. Brake or steer away.');
+  assert.equal(night1RiderRamReady(duel, rammer, ramClock - .001), false, 'the ram cannot land during the warning');
+  state.stageTimeSec = ramClock;
+  assert.notEqual(worldHudFrameModel(duel, state, {}).line, NIGHT_1_RIDER_ARRIVAL_LINE,
+    'the first attack warning consumes the one-time arrival line');
+  const inward = worldJobPilotGoal(duel, rammer, 1 / 60);
+  assert.equal(night1RiderRamReady(duel, rammer), true, 'the ram is armed when the full warning ends');
+  assert(Math.abs(across(inward)) < Math.abs(across(swing)), 'the armed ram actually turns inward');
+  place(state, {x: clear.x - tx * 60, z: clear.z - tz * 60}, forward);
+  assert.deepEqual(worldJobPilotGoal(duel, rammer, 1 / 60), inward, 'the released line ignores where the driver moves');
+  place(state, clear, forward);
+  const chargeEnd = ramClock + 1;
+  assert.equal(night1RiderRamReady(duel, rammer, chargeEnd - .001), true);
+  assert.equal(night1RiderRamReady(duel, rammer, chargeEnd), false, 'the ram expires at one second');
+  const line = rammer.roadRider.attack.ramHeading;
+  function placePastPoint(past) {
+    place(rammer, {x: savedRamPoint.x + Math.sin(line) * past, z: savedRamPoint.z + Math.cos(line) * past}, line);
+  }
+  placePastPoint(5.99);
+  assert.equal(night1RiderRamReady(duel, rammer), true);
+  placePastPoint(6.01);
+  assert.equal(night1RiderRamReady(duel, rammer), false, 'passing the saved point by six metres also spends the attack');
+  worldJobPilotGoal(duel, rammer, 1 / 60);
+  assert.equal(rammer.roadRider.attack, undefined, 'a spent rider returns to station');
+  assert.equal(rammer.roadRider.restUntil, state.stageTimeSec + 6, 'the spent rammer begins a six-second rest');
+
+  for (const [rider, kind, queue] of [[car, 'crossbow', () => fireWeapon(duel, 'crossbow', true, car)],
+     [pair[1], 'ash-sack', () => throwRiderAsh(duel, pair[1])]]) {
+    place(rider, {x: clear.x + tx * 13, z: clear.z + tz * 13}, heading);
+    const prior = kind === 'crossbow' ? state.combat.projectiles.length : worldJob.riderFight.ash.length;
+    state.speedMph = 38;
+    const predicted = predictedPoint(duel, state, NIGHT_1_RIDER_WARNING_SECONDS);
+    assert(queue(), kind + ' is scheduled in its real combat caller');
+    if (kind === 'crossbow') {
+      const {aim} = rider.roadRider.attack;
+      assert.deepEqual({x: aim.x, z: aim.z}, {x: predicted.x, z: predicted.z},
+        'the aimed point is where the car would be at the end of the warning');
+    }
+    assert.equal(queue(), false, kind + ' cannot schedule twice during the same warning');
+    const tell = events.filter(event => event.night1RiderWarning?.kind === kind);
+    assert.equal(tell.length, 1);
+    assert.equal(tell[0].arenaTell.cue, 'night.one.rider.warning');
+    assert.equal(tell[0].arenaTell.seconds, NIGHT_1_RIDER_WARNING_SECONDS);
+    // The words fit the attack: braking answers a bolt and steering does not, and a thrown sack is steered round.
+    assert.equal(worldHudFrameModel(duel, state, {}).line, kind === 'crossbow'
+      ? 'A rider is aiming a crossbow. Brake hard.' : 'A rider is about to throw ash. Steer away.');
+    state.combat.aiTimer = 20;
+    state.stageTimeSec = tell[0].night1RiderWarning.releaseAt - .001;
+    stepCombatAI(duel, 1 / 60);
+    const count = () => kind === 'crossbow' ? state.combat.projectiles.length : worldJob.riderFight.ash.length;
+    assert.equal(count(), prior, kind + ' stays queued until the whole warning passes');
+    state.stageTimeSec += .001;
+    place(state, {x: clear.x - tx * 60, z: clear.z - tz * 60}, forward);
+    stepCombatAI(duel, 1 / 60);
+    assert.equal(count(), prior + 1, kind + ' releases its committed attack even after the driver leaves the aim line');
+    if (kind === 'crossbow') assert.equal(state.combat.projectiles.at(-1).targetIndex, undefined,
+      'a warned bolt has no tracking target');
+    place(state, clear, forward);
+    stepCombatAI(duel, 1 / 60);
+    assert.equal(count(), prior + 1, kind + ' does not fire a second time on the same warning');
+    assert.equal(rider.roadRider.attack?.released, true, kind + ' is still the live attack while in flight');
+    for (let tick = 0; rider.roadRider.attack && tick < 240; tick++) {
+      state.stageTimeSec += 1 / 60;
+      if (kind === 'crossbow') stepProjectiles(duel, 1 / 60);
+      else updateRoadFight(duel, worldJob, 1 / 60);
+      stepCombatAI(duel, 1 / 60);
+    }
+    assert.equal(rider.roadRider.attack, undefined, kind + ' ends when its flight ends');
+    assert.equal(rider.roadRider.restUntil, state.stageTimeSec + 6, kind + ' rests for six seconds after flight');
+    state.stageTimeSec = Math.max(rammer.roadRider.restUntil, state.stageTimeSec);
+  }
+  stopListening();
+  state.combat.projectiles.length = 0;
+  worldJob.riderFight.ash.length = 0;
   place(car, {x: clear.x + tx * 28, z: clear.z + tz * 28}, Math.atan2(-tx, -tz));
   place(pair[1], {x: clear.x + tx * 120, z: clear.z + tz * 120});
   const armor = car.armor;
@@ -1641,22 +1840,433 @@ for (const loseWhileDown of [false, true]) {
   assert.equal(car.roadRider.phase, 'withdrawing', 'the normal rider rule drives a damaged rider away');
   const {outrunMetres, outrunSeconds} = NIGHT_1_ROAD_RISK.pursuit;
   place(pair[1], {x: clear.x - tx * (outrunMetres + 10), z: clear.z - tz * (outrunMetres + 10)});
+  state.speedMph = 55;
+  stepWorldJob(duel, outrunSeconds);
+  assert.equal(pair[1].roadRider.phase, 'fighting', 'a gap alone cannot end the first twenty seconds');
+  stepWorldJob(duel, NIGHT_1_ROAD_RISK.pursuit.cleanSeconds - outrunSeconds);
   stepWorldJob(duel, outrunSeconds);
   assert.equal(pair[1].roadRider.phase, 'withdrawing', 'a driver who makes a gap can outrun the other rider');
+}
+
+function driveEastRam(response) {
+  const late = response === 'late-brake';
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, late ? 1 : 29);
+  worldJob.night1.ledger.feud = 'Raiding';
+  const {tx, tz} = step.bridgeAsh;
+  const exit = step.path.at(-1).position, heading = late ? -4.220684522 : Math.atan2(tx, tz);
+  place(state, exit, heading);
+  stepWorldJob(duel, 0);
+  const [shooter, rammer] = state.opponents;
+  for (const car of [shooter, rammer]) car.roadRider.approach = false;
+  // The seed 1 warning on the real East Road, with the rider still catching up.
+  const clear = late ? {x: 3753.794309, z: -151.403255}
+    : {x: exit.x + tx * 245, z: exit.z + tz * 245};
+  atStep('east-home');
+  place(state, clear, heading);
+  const kmh = late ? 60.94 : response === 'stationary' ? 0 : 84;
+  state.speedMph = kmh / 1.609344;
+  const back = response === 'stationary' ? 6 : 4;
+  const side = response === 'stationary' ? 1.5 : 4;
+  const start = {x: clear.x - tx * back + tz * side, z: clear.z - tz * back - tx * side};
+  const facing = response === 'stationary' ? Math.atan2(clear.x - start.x, clear.z - start.z) : heading;
+  place(rammer, late ? {x: 3748.489472, z: -151.371257} : start, late ? -4.495110782 : facing);
+  rammer.speedMph = late ? 84.57 / 1.609344 : state.speedMph;
+  rammer.roadRider.ashWait = 10;
+  place(shooter, {x: clear.x - tx * 120, z: clear.z - tz * 120}, heading);
+  shooter.weaponsDisabledUntil = 10;
+  const dt = 1 / 60;
+  const roadX = late ? Math.sin(heading) : tx, roadZ = late ? Math.cos(heading) : tz;
+  let releaseAt, hornKmh, hit, releaseKmh, armedAtRelease, answerTick, steerTicks = 0;
+  const stopListening = duel.onChange((_, event) => {
+    if (event.night1RiderWarning?.kind !== 'ram' || releaseAt !== undefined) return;
+    releaseAt = event.night1RiderWarning.releaseAt;
+    hornKmh = state.speedMph * 1.609344;
+  });
+  for (let tick = 0; tick < 6 / dt; tick++) {
+    const now = state.stageTimeSec;
+    if (hit || releaseAt !== undefined && now >= releaseAt + 3.3) break;
+    const at = worldPose(duel, state), speed = state.speedMph * 1.609344;
+    const across = (at.x - clear.x) * roadZ - (at.z - clear.z) * roadX;
+    const backToRoad = Math.atan2(roadX * 30 - roadZ * across, roadZ * 30 + roadX * across) - at.heading;
+    const answeredAt = releaseAt === undefined ? Infinity
+      : releaseAt - NIGHT_1_RIDER_WARNING_SECONDS + (late ? 50 * dt : .7) - (late ? 1e-9 : 0);
+    const braking = (response === 'brake' || late) && now >= answeredAt && now < releaseAt;
+    const steering = response === 'steer' && now >= answeredAt && now < answeredAt + .25 - 1e-9;
+    if (steering) steerTicks++;
+    if (braking) answerTick ??= Math.round((now - releaseAt + NIGHT_1_RIDER_WARNING_SECONDS) / dt);
+    duel.setInput({throttle: !braking && speed < kmh - .5 ? 1 : 0,
+      brake: braking && (late || speed > .2) || !steering && speed > kmh + .5 ? 1 : 0,
+      steer: steering ? 1 : response === 'steer' && now >= answeredAt ? 0
+        : Math.max(-1, Math.min(1, -Math.atan2(Math.sin(backToRoad), Math.cos(backToRoad)) * 2.8))});
+    const before = worldJob.night1.pot;
+    duel.step(dt);
+    if (releaseKmh === undefined && releaseAt !== undefined && state.stageTimeSec >= releaseAt) {
+      releaseKmh = state.speedMph * 1.609344;
+      armedAtRelease = night1RiderRamReady(duel, rammer);
+    }
+    if (worldJob.night1EastAttack?.kind === 'ram' && worldJob.night1EastAttack.at === state.stageTimeSec &&
+      rammer.roadRider.attack?.releaseAt === releaseAt) {
+      const after = worldJob.night1.pot;
+      hit = {delay: state.stageTimeSec - releaseAt, heat: (before.lumps - after.lumps) * 100 + before.ember - after.ember};
+    }
+  }
+  stopListening();
+  return {response, warned: releaseAt !== undefined, hornKmh, releaseKmh, armedAtRelease, answerTick, steerTicks, hit};
+}
+
+{
+  const results = ['brake', 'steer', 'plain', 'stationary'].map(driveEastRam);
+  assert(results.every(result => result.warned), 'each input sees the native ram warning');
+  assert(Math.abs(results[0].releaseKmh) < 1 && Math.abs(results[3].releaseKmh) < 1,
+    'the brake and stationary controls are at rest at release: ' + JSON.stringify(results));
+  assert.equal(results[1].steerTicks, 15, 'full steering lasts a quarter of a second');
+  assert.deepEqual(results.map(result => !!result.hit), [false, false, true, true],
+    'braking and steering clear a ram, while a straight drive and a stationary car are charged: ' + JSON.stringify(results));
+  for (const result of results.filter(result => result.hit)) {
+    assert(result.hit.delay <= 1 && Math.abs(result.hit.heat - 90) < .02,
+      'an armed native hit lands inside the attack window and costs the configured heat');
+  }
+}
+
+
+{
+  const result = driveEastRam('late-brake');
+  assert(result.warned && Math.abs(result.hornKmh - 61) < 2, 'seed 1 warns near 61 km/h: ' + JSON.stringify(result));
+  assert.equal(result.answerTick, 50, 'the seed 1 brake starts 0.833 seconds after the horn');
+  assert(Math.abs(result.releaseKmh) < result.hornKmh / 2, 'braking from tick 50 cuts speed by half before release');
+  assert.equal(result.armedAtRelease, false, 'seed 1 spends its ram at release: ' + JSON.stringify(result));
+  assert.equal(result.hit, undefined, 'seed 1 can brake late and drive on without a ram charge: ' + JSON.stringify(result));
+}
+
+
+{
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, 6);
+  const {tx, tz} = step.bridgeAsh;
+  const heading = Math.atan2(tx, tz), exit = step.path.at(-1).position;
+  worldJob.night1.ledger.feud = 'Raiding';
+  place(state, exit, heading);
+  stepWorldJob(duel, 0);
+  atStep('east-home');
+  const clear = {x: exit.x + tx * 245, z: exit.z + tz * 245};
+  place(state, clear, heading);
+  worldJob.night1.pot.lumps = 3;
+  for (const [i, car] of state.opponents.entries()) {
+    const side = i ? 1 : -1;
+    place(car, {x: clear.x - tx * 6 + tz * side * 2, z: clear.z - tz * 6 - tx * side * 2}, heading);
+    car.roadRider.approach = false;
+  }
+  const rams = [], overlap = [];
+  let lastThree = state.stageTimeSec, collapsed = false;
+  const stopListening = duel.onChange((_, event) => {
+    const warning = event.night1RiderWarning;
+    if (!warning) return;
+    const other = state.opponents.find(car => car.arenaId !== warning.rider && car.roadRider.attack);
+    if (other) overlap.push({warning, other: other.arenaId});
+  });
+  for (let tick = 0; tick < 1800; tick++) {
+    duel.setInput({throttle: 0, brake: state.speedMph > .1 ? 1 : 0, steer: 0});
+    duel.step(1 / 60);
+    const now = state.stageTimeSec, attack = worldJob.night1EastAttack;
+    if (attack?.kind === 'ram' && attack.at === now) rams.push(now);
+    if (worldJob.night1.pot.lumps >= 3) lastThree = now;
+    if (!worldJob.night1.pot.lumps && now - lastThree < 10) collapsed = true;
+  }
+  stopListening();
+  assert(rams.length, 'the parked car meets at least one native ram');
+  assert(!collapsed, 'the parked car never falls from three lumps to none in ten seconds');
+  assert(rams.every((at, i) => i === 0 || at - rams[i - 1] >= 6 - 1e-9),
+    'the parked car takes at most one ram every six seconds: ' + JSON.stringify(rams));
+  assert.deepEqual(overlap, [], 'both riders cannot sound horns while the other attack is live');
+}
+
+
+function driveWarnedEastBolt(seed, hornKmh, brakeTick = Infinity) {
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, seed);
+  const {tx, tz} = step.bridgeAsh;
+  const exit = step.path.at(-1).position;
+  worldJob.night1.ledger.feud = 'Raiding';
+  place(state, exit, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0);
+  atStep('east-home');
+  const heading = -4.008, start = {x: 3639.5, z: -74.3};
+  const aheadX = Math.sin(heading), aheadZ = Math.cos(heading);
+  const [shooter, rammer] = state.opponents;
+  for (const car of state.opponents) car.roadRider.approach = false;
+  place(state, start, heading);
+  state.speedMph = hornKmh / 1.609344;
+  place(shooter, {x: start.x - aheadX * 7, z: start.z - aheadZ * 7}, heading);
+  place(rammer, {x: start.x - aheadX * 120, z: start.z - aheadZ * 120}, heading);
+  rammer.weaponsDisabledUntil = 20;
+  assert(fireWeapon(duel, 'crossbow', true, shooter), 'the East bolt sounds its native horn');
+  const {aim, releaseAt} = shooter.roadRider.attack;
+  const dt = 1 / 60;
+  let fired, releaseKmh, heat, height = -Infinity;
+  const listen = duel.onChange((_, event) => {
+    if (event.weaponFired === 'crossbow' && event.actor === shooter && !fired) {
+      fired = state.combat.projectiles.at(-1);
+      releaseKmh = Math.abs(state.speedMph) * 1.609344;
+    }
+  });
+  for (let tick = 0; tick < 270; tick++) {
+    const before = worldJob.night1.pot;
+    const now = state.stageTimeSec;
+    if (fired && !state.combat.projectiles.includes(fired)) break;
+    const driver = worldPose(duel, state);
+    const brake = tick >= brakeTick && now < releaseAt - 1e-9;
+    const bend = heading - driver.heading;
+    duel.setInput({throttle: !brake && state.speedMph * 1.609344 < hornKmh ? 1 : 0,
+      brake: brake ? 1 : 0, steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
+    if (releaseAt - now <= dt + 1e-9 && !fired) {
+      // Put the real shooter on a line that would cross this car on the way to the saved point.
+      const dx = aim.x - driver.x, dz = aim.z - driver.z;
+      const line = Math.hypot(dx, dz) > 6 ? Math.atan2(dx, dz) : heading;
+      place(shooter, {x: driver.x - Math.sin(line) * 5.5, z: driver.z - Math.cos(line) * 5.5}, line);
+    }
+    duel.step(dt);
+    if (fired) height = Math.max(height, fired.y);
+    if (worldJob.night1EastAttack?.kind === 'bolt' && worldJob.night1EastAttack.at === state.stageTimeSec) {
+      const after = worldJob.night1.pot;
+      heat = (before.lumps - after.lumps) * 100 + before.ember - after.ember;
+    }
+  }
+  listen();
+  return {seed, hornKmh, brakeTick, fired, releaseKmh, heat, height, aim};
+}
+
+{
+  for (const [seed, tick] of [[3, 65], [8, 57]]) {
+    const result = driveWarnedEastBolt(seed, 95, tick);
+    assert(result.fired && result.releaseKmh < 47.5, 'the real brake cuts release speed in half');
+    assert.equal(result.heat, undefined, 'the warned bolt cannot charge the braking driver in seed ' + seed);
+    assert(result.height > result.aim.y + 1, 'the bolt is flown over the car');
+    assert(Math.hypot(result.fired.x - result.aim.x, result.fired.z - result.aim.z) < .01,
+      'the lofted shot comes down at the saved point');
+  }
+  for (const hornKmh of [95, 0]) {
+    const result = driveWarnedEastBolt(3, hornKmh);
+    assert(result.fired && Math.abs(result.releaseKmh - hornKmh) < 4, 'the straight or still driver keeps the horn speed');
+    assert(Math.abs(result.heat - NIGHT_1_ROAD_RISK.pursuit.easyBoltHeat) < .02,
+      'the ordinary warned bolt still hits the straight or still driver: ' + JSON.stringify(result));
+  }
+}
+
+function drivePastSpentShooter(seed, lead, side, speedKmh = 0) {
+  const {duel, state, worldJob, step, atStep, place} = combatFixture('cross-bridge', false, true, seed);
+  const {tx, tz} = step.bridgeAsh;
+  const heading = Math.atan2(tx, tz), exit = step.path.at(-1).position;
+  worldJob.night1.ledger.feud = 'Raiding';
+  place(state, exit, heading);
+  stepWorldJob(duel, 0);
+  atStep('east-home');
+  const clear = {x: 3698, z: -119}, roadHeading = -4.14;
+  const x = Math.sin(roadHeading), z = Math.cos(roadHeading);
+  const fromCar = (ahead, side) => ({x: clear.x + x * ahead + z * side, z: clear.z + z * ahead - x * side});
+  const [shooter, rammer] = state.opponents;
+  for (const car of state.opponents) car.roadRider.approach = false;
+  place(state, clear, roadHeading);
+  state.speedMph = 57 / 1.609344;
+  place(shooter, fromCar(-5, -3), roadHeading);
+  place(rammer, fromCar(-120, 0), roadHeading);
+  assert(fireWeapon(duel, 'crossbow', true, shooter), 'a native bolt saves the moving driver’s aim');
+  const releaseAt = shooter.roadRider.attack.releaseAt;
+
+  // The driver has stopped. The shooter is ahead and wants to turn back for his station.
+  state.speedMph = 0;
+  place(shooter, fromCar(lead, side), roadHeading - .15);
+  shooter.speedMph = 67 / 1.609344;
+  state.stageTimeSec = releaseAt;
+  state.combat.aiTimer = 20;
+  stepCombatAI(duel, 1 / 60);
+  if (speedKmh) {
+    // Seed 10 held road pace. The shooter turned across the lane after its rest ended.
+    for (let tick = 0; shooter.roadRider.attack && tick < 240; tick++) {
+      state.stageTimeSec += 1 / 60;
+      stepProjectiles(duel, 1 / 60);
+      stepCombatAI(duel, 1 / 60);
+    }
+    assert(shooter.roadRider.restUntil, 'the shooter completed its native attack');
+    state.stageTimeSec = shooter.roadRider.restUntil;
+    state.combat.aiTimer = 20;
+    place(state, clear, roadHeading);
+    place(shooter, fromCar(lead, side), roadHeading);
+    state.speedMph = speedKmh / 1.609344;
+    shooter.speedMph = state.speedMph;
+  }
+  const pass = worldJobPilotGoal(duel, shooter, 1 / 60);
+  assert.equal(pass.fixedLine, true, 'seed ' + seed + ' shooter continues past the car before turning back');
+  let touched = false;
+  for (let tick = 0; tick < 120; tick++) {
+    const road = worldPose(duel, state);
+    const bend = roadHeading - road.heading;
+    const speed = state.speedMph * 1.609344;
+    duel.setInput({throttle: !speedKmh || speed < speedKmh ? 1 : 0, brake: speedKmh && speed > speedKmh + .8 ? 1 : 0,
+      steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(bend), Math.cos(bend)) * 2.8))});
+    duel.step(1 / 60);
+    touched ||= duel._combatRamIncidents.has('-1:0');
+  }
+  assert.equal(touched, false, 'seed ' + seed + ' shooter does not touch the restarting car');
+}
+
+// Seed 6 turned 12 m ahead. Seed 8 began the same turn about 27 m ahead.
+drivePastSpentShooter(6, 12, -11);
+drivePastSpentShooter(8, 27, -11.6);
+drivePastSpentShooter(10, 21.5, -11.6, 95);
+
+function eastRamFixture() {
+  const {duel, state, worldJob, step, place, atStep} = combatFixture('cross-bridge');
+  worldJob.night1.ledger.feud = 'Raiding';
+  const {tx, tz} = step.bridgeAsh;
+  const exit = step.path.at(-1).position;
+  place(state, exit, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0);
+  const [, rider] = state.opponents;
+  rider.roadRider.approach = false;
+  atStep('east-home');
+  const clear = {x: exit.x + tx * 245, z: exit.z + tz * 245};
+  const heading = Math.atan2(tx, tz);
+  place(state, clear, heading);
+  place(rider, {x: clear.x - tx * 3 + tz * 3, z: clear.z - tz * 3 - tx * 3}, heading);
+  worldJobPilotGoal(duel, rider, 1 / 60);
+  const releaseAt = rider.roadRider.attack.releaseAt;
+  function touchAt(seconds, kmh = 0) {
+    state.stageTimeSec = seconds;
+    place(state, clear, heading);
+    state.speedMph = kmh / 1.609344;
+    place(rider, {x: clear.x + tx * 3, z: clear.z + tz * 3}, heading + Math.PI);
+    for (const actor of [rider, state]) Object.assign(actor, {knock: null, tumble: null, impactTimer: 0, invulnerableSec: 0});
+    duel._combatRamIncidents.clear();
+    rider.speedMph = 45;
+    worldJobPilotGoal(duel, rider, 1 / 60);
+    assert(duel._vehicleContact(state, rider, 'rival'), 'the native bumpers meet in both timings');
+  }
+  return {duel, state, worldJob, rider, releaseAt, touchAt};
+}
+
+{
+  for (const offset of [-.001, 1]) {
+    const ordinary = eastRamFixture();
+    ordinary.touchAt(ordinary.releaseAt + offset, 84);
+    assert.equal(ordinary.state.armor, ordinary.state.maxArmor, 'a touch outside the live ram window deals no attack damage');
+    const contact = worldPose(ordinary.duel, ordinary.state), ground = scablandsDriveAt(contact.x, contact.z);
+    const rough = ['river-bed', 'scab-plates'].includes(ground.id);
+    const kmh = Math.abs(ordinary.state.speedMph) * 1.609344;
+    const expected = coolNight1Pot(ordinary.worldJob.night1.pot, {kmh, lostKmh: Math.max(0, 84 - kmh),
+      safeKmh: rough ? Math.min(ground.safeKmh ?? Infinity, 45) : ground.safeKmh, difficulty: 'easy'}, 1 / 60);
+    ordinary.worldJob.lastKmh = 84;
+    stepWorldJob(ordinary.duel, 1 / 60);
+    assert.equal(ordinary.worldJob.night1.pot.ember, expected.pot.ember, 'a real early or late bump uses the ordinary pot jolt');
+  }
+
+  const {duel, state, worldJob, rider, releaseAt, touchAt} = eastRamFixture();
+  const armor = state.armor;
+  touchAt(releaseAt);
+  assert(state.armor < armor, 'the same native contact after the full tell deals rider armor damage');
+  assert.equal(rider.roadRider.attack.hit, true, 'a landed ram spends its single warning');
+  const heat = worldJob.night1.pot.ember;
+  stepWorldJob(duel, 1 / 60);
+  assert(Math.abs(heat - worldJob.night1.pot.ember - 90) < .02,
+    'the actual armed ram takes its configured heat through the live pot caller');
+}
+
+{
+  const {duel, state, worldJob, step, place} = combatFixture('cross-bridge', false, false);
+  worldJob.night1.ledger.feud = 'Raiding';
+  const exit = step.path.at(-1).position;
+  const {tx, tz} = step.bridgeAsh;
+  place(state, exit, Math.atan2(tx, tz));
+  stepWorldJob(duel, 0);
+  const [shooter, rammer] = state.opponents;
+  for (const rider of [shooter, rammer]) rider.roadRider.approach = false;
+  const pursuit = NIGHT_1_ROAD_RISK.pursuit;
+  const range = pursuit.easyEastShotRange;
+  function pilotedShot(metres) {
+    place(shooter, {x: exit.x - tx * metres, z: exit.z - tz * metres}, Math.atan2(tx, tz));
+    state.combat.aiTimer = 0;
+    state.combat.aiTurn = 0;
+    stepCombatAI(duel, 1 / 60);
+    return shooter.roadRider.attack;
+  }
+  assert.equal(pilotedShot(range + 2), undefined, 'the East bolt stays quiet out of range with Arsenal off');
+  assert.equal(pilotedShot(range - 2), undefined, 'the scheduled bolt waits for a real station beside the car');
+  const gap = pursuit.slowAttackMetres - 1;
+  updateRoadFight(duel, worldJob, 1.99);
+  assert.equal(pilotedShot(gap), undefined, 'one moment short of two seconds still needs the ordinary station');
+  state.speedMph = (pursuit.slowBelowKmh + 1) / 1.609344;
+  updateRoadFight(duel, worldJob, 1 / 60);
+  state.speedMph = 0;
+  updateRoadFight(duel, worldJob, .1);
+  assert.equal(pilotedShot(gap), undefined, 'speeding up breaks the two-second window');
+  updateRoadFight(duel, worldJob, 1.91);
+  assert.equal(pilotedShot(pursuit.slowAttackMetres + 1), undefined, 'a stopped car does not increase the range beyond 12 m');
+  assert.equal(pilotedShot(gap)?.kind, 'crossbow', 'after two slow seconds the native AI warns just outside the station');
+  delete shooter.roadRider.attack;
+  place(rammer, {x: exit.x + tx * gap, z: exit.z + tz * gap}, Math.atan2(-tx, -tz));
+  worldJobPilotGoal(duel, rammer, 1 / 60);
+  assert.equal(rammer.roadRider.attack?.kind, 'ram', 'the stopped-car radius lets the native pilot warn from ahead');
+  delete rammer.roadRider.attack;
+  const bolt = pilotedShot(NIGHT_1_ROAD_RISK.pursuit.stationMetres - 1);
+  assert.equal(bolt?.kind, 'crossbow', 'the scheduled attack warns for the armed crossbow with Arsenal off');
+  assert.equal(state.combat.projectiles.length, 0);
+  state.stageTimeSec = bolt.releaseAt;
+  stepCombatAI(duel, 1 / 60);
+  assert.equal(state.combat.projectiles.length, 1);
+}
+
+{
+  const {step} = combatFixture('east-home');
+  const view = {difficulty: 'easy', hitKmh: 200, severeHit: true};
+  const ordinary = stepNight1Drive(step, {}, view, 1 / 60);
+  const quiet = stepNight1Drive(step, {}, {difficulty: 'easy'}, 1 / 60);
+  const touch = {difficulty: 'easy', speedKmh: 27, hitKmh: 57};
+  const eastTouch = stepNight1Drive(step, {}, {...touch, night1EastPursuit: true}, 1 / 60);
+  assert.deepEqual(eastTouch.state.pot, stepNight1Drive(step, {}, touch, 1 / 60).state.pot,
+    'an unwarned East touch costs the ordinary Night 1 jolt even while a rider chases');
+  assert.equal(NIGHT_1_ROAD_RISK.pursuit.easyRamHeat, 90);
+  assert.equal(NIGHT_1_ROAD_RISK.pursuit.easyBoltHeat, 60);
+  for (const attack of ['ram', 'bolt']) {
+    const landed = stepNight1Drive(step, {}, {...view, night1EastRiderHit: attack}, 1 / 60);
+    const heat = quiet.state.pot.ember - landed.state.pot.ember;
+    assert(heat <= 90, 'a warned Easy East attack can take at most ninety heat');
+    assert.equal(landed.state.pot.lumps, 6, 'one capped hit cannot take two lumps');
+    const expected = attack === 'ram' ? 90 : 60;
+    assert(Math.abs(heat - expected) < 1e-8, 'each landed Easy East attack uses its own heat');
+  }
+  const starting = {pot: {...freshNight1Pot(), ember: 10}};
+  const lost = stepNight1Drive(step, starting,
+    {...view, night1RiderHit: true, night1EastRiderHit: 'ram'}, 1 / 60);
+  assert.equal(lost.state.pot.lumps, 5, 'a landed Easy East attack can take only one lump');
+  assert.match(lost.events.find(event => event.type === 'night1LumpLost')?.text, /A rider/);
+  assert.equal(ordinary.state.pot.lumps, 5, 'a hit outside the East pursuit keeps its existing rule');
 }
 
 {
   const {duel, state, step, worldJob, place, atStep} = combatFixture('wash-road');
   const {wash} = NIGHT_1_ROAD_RISK;
+  assert.equal(worldHudModel({worldJob, player: step.washDanger.sand}).line,
+    'There is soft sand ahead. Keep your speed under 65 km/h.');
   place(state, step.washDanger.sand);
   state.speedMph = (wash.bogAbove + 4) / 1.609344;
   const inSand = stepNight1Drive(step, {}, {carPosition: step.washDanger.sand, speedKmh: wash.bogAbove + 4,
-    groundRegion: 'river-bed', softGround: true}, 1 / 60);
+    groundRegion: 'river-bed', softGround: true, difficulty: 'easy'}, 1 / 60);
   assert.equal(inSand.state.bogSeconds, wash.bogSeconds);
-  assert(inSand.state.pot.ember < 100 - wash.bogHeatPerSecond / 60);
+  assert(inSand.events.some(event => event.cue === 'world.ground.river-soft'));
   worldJob.job.stepState = inSand.state;
   prepareWorldJobControls(duel);
+  assert(state.speedMph * 1.609344 > wash.crawlKmh, 'entering sand does not drop speed in one frame');
+  worldJob.job.stepState.bogSeconds -= wash.slowSeconds;
+  prepareWorldJobControls(duel);
   assert(state.speedMph * 1.609344 <= wash.crawlKmh);
+  const inSandView = {carPosition: step.washDanger.sand, speedKmh: wash.bogAbove + 4,
+    groundRegion: 'river-bed', softGround: true, difficulty: 'easy'};
+  const free = stepNight1Drive(step, inSand.state, inSandView, wash.bogSeconds);
+  assert.equal(free.state.bogSeconds, 0);
+  const pastSand = {x: step.washDanger.sand.x + step.washDanger.sandExit.x * 100,
+    z: step.washDanger.sand.z + step.washDanger.sandExit.z * 100};
+  assert.doesNotMatch(worldHudModel({worldJob, player: pastSand}).line, /There is soft sand ahead/);
+  const noBog = stepNight1Drive({...step, washDanger: null}, {}, inSandView, 1 / 60);
+  assert.equal(noBog.state.pot.ember - inSand.state.pot.ember, wash.easyBogHeat);
+  const stillInside = stepNight1Drive(step, free.state, inSandView, 1 / 60);
+  assert.equal(stillInside.state.bogSeconds, 0, 'Easy cannot bog twice in one crossing');
   atStep('wash-road');
   worldJob.night1.route = 'wash';
   place(state, {x: 2676, z: 2262}); // The stones on the near side of the real bend.
@@ -1672,20 +2282,127 @@ for (const loseWhileDown of [false, true]) {
   place(state, camp.path[0].position);
   stepWorldJob(duel, 0);
   assert.equal(state.opponents.length, 2, 'the sighting brings two real riders at the camp');
+  assert(state.opponents.every(car => car.roadRider.shotRange === 42), 'the Wash keeps its existing Easy shot range');
 }
 
 {
-  const {duel, state, step, worldJob, place} = combatFixture('bone-home');
-  place(state, step.scavengers);
+  const {duel, state, step, worldJob, place, atStep} = combatFixture('bone-home');
+  const passage = step.scavengers, tune = NIGHT_1_ROAD_RISK.boneyard;
+  const along = (forward, across = 0) => ({x: passage.x + passage.tx * forward + passage.tz * across,
+    z: passage.z + passage.tz * forward - passage.tx * across});
+  const driveAt = (point, speed) => {
+    place(state, point, Math.atan2(passage.tx, passage.tz));
+    state.speedMph = speed / 1.609344;
+  };
+  driveAt(along(-61), 75);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.wreckSheet, undefined, 'the door is still beside the road out of range');
+  const start = along(-59);
+  driveAt(start, 75);
   stepWorldJob(duel, 1 / 60);
   const zone = state.raids.zones.find(zone => zone.night1Scavengers);
-  assert.equal(zone.raiders.length, 2);
+  assert.equal(zone.raiders.length, 3, 'two scavengers drag the door and one waits beside it');
+  assert.match(worldHudModel({worldJob, player: start}).line, /go round it on the right/);
+  stepWorldJob(duel, tune.dragSeconds);
+  assert.equal(worldJob.night1.wreckSheet.progress, 1);
+  driveAt(along(0, -3.4), 75);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.wreckSheet.hit, false, 'the gap on the right clears the car');
+  driveAt(along(0), 75);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.wreckSheet.hit, true, 'the middle of the road hits the door');
+  assert.equal(state.speedMph * 1.609344, tune.knockKmh);
+  assert(worldJob.night1.pot.ember < 75, 'the knock uses the pot jolt rule and the grab shakes eight more heat');
+  const guard = zone.raiders[2];
+  assert(guard.grabTime > 0 && !zone.raiders[0].grabTime && !zone.raiders[1].grabTime);
+  stepWorldJob(duel, .5);
+  assert.equal(worldJob.night1.pot.lumps, 6, 'half a second of hands on the car does not cost a lump');
+  stepWorldJob(duel, .5);
+  assert.equal(worldJob.night1.pot.lumps, 6, 'the warning still leaves time to read and swerve after a second');
+  stepWorldJob(duel, 1);
+  assert.equal(worldJob.night1.pot.lumps, 5, 'the waiting scavenger takes one lump after two seconds');
+  assert.match(worldHudModel({worldJob, player: passage}).line, /A scavenger took a lump/);
+  stepWorldJob(duel, 1 / 60);
+  assert.equal(worldJob.night1.pot.lumps, 5, 'the scavenger takes one lump at most');
+  state.stageTimeSec += 3.1;
+  stepWorldJob(duel, 1 / 60);
+  assert.doesNotMatch(worldHudModel({worldJob, player: passage}).line, /took a lump/);
+  const diner = atStep('boneyard-road').dinerStop;
+  assert.equal(worldHudModel({worldJob, player: {...diner, x: diner.x + 149}}).line, "Stop beside Dot's diner.");
+  assert.notEqual(worldHudModel({worldJob, player: {...diner, x: diner.x + 151}}).line, "Stop beside Dot's diner.");
+}
+
+// Use the same signed steering input that the game's left and right controls send.
+function drivePastNight1Door(sideFromLine) {
+  const {duel, state, step, worldJob, place} = combatFixture('bone-home');
+  const passage = step.scavengers, heading = Math.atan2(passage.tx, passage.tz);
+  const along = distance => ({x: passage.x + passage.tx * distance, z: passage.z + passage.tz * distance});
+  place(state, along(-58), heading);
+  stepWorldJob(duel, NIGHT_1_ROAD_RISK.boneyard.dragSeconds);
+  const line = worldHudFrameModel(duel, state, {}).line;
+  const named = /go round it on the (left|right)/.exec(line)?.[1];
+  assert(named, 'the actual top line tells the driver which side is open');
+  const side = sideFromLine ? named : named === 'left' ? 'right' : 'left';
+  const steer = side === 'left' ? -1 : 1;
+
+  place(state, along(-15), heading);
+  state.speedMph = 55 / 1.609344;
+  const coords = point => ({forward: (point.x - passage.x) * passage.tx + (point.z - passage.z) * passage.tz,
+    across: (point.x - passage.x) * passage.tz - (point.z - passage.z) * passage.tx});
+  let near = coords(worldPose(duel, state));
+  for (let frame = 0; frame < 180 && near.forward < 4 && !worldJob.night1.wreckSheet.hit; frame++) {
+    duel.setInput({throttle: 0, brake: 0, steer: frame < 6 ? steer : 0, boost: false});
+    duel.step(1 / 60);
+    near = coords(worldPose(duel, state));
+  }
+  assert(near.forward >= 4 || worldJob.night1.wreckSheet.hit, 'the car reaches the door');
+  assert.equal(Math.sign(near.across), -steer, 'the real steering input moves toward the selected side');
+  return {hit: worldJob.night1.wreckSheet.hit, side, across: near.across};
+}
+const namedDoorSide = drivePastNight1Door(true);
+const otherDoorSide = drivePastNight1Door(false);
+assert(!namedDoorSide.hit && otherDoorSide.hit,
+  'the side named by the HUD must clear the door, and the other side must hit it: ' +
+    JSON.stringify({namedDoorSide, otherDoorSide}));
+
+for (const [id, expected] of [['cross-bridge', 50], ['escape-bridge', 35]]) {
+  const {step} = combatFixture(id);
+  const {x, z} = step.bridgeAsh.gaps[0];
+  const here = {x, z, y: scablandsSurfaceHeightAt(x, z)};
+  assert(onNight1Bridge(step, here));
+  const view = {carPosition: here, difficulty: 'medium'};
+  const dt = step.bridgeAsh.warningSeconds;
+  const sheltered = stepNight1Drive({...step, bridgeAsh: null, bridge: false}, {}, view, dt);
+  const exposed = stepNight1Drive(step, {}, view, dt);
+  assert.equal(sheltered.state.pot.ember - exposed.state.pot.ember, expected, id + ' Medium ash loss');
+}
+
+for (const weapon of ['crossbow', 'mortar', 'rockets', 'bomb']) {
+  const {duel, state, step, place} = combatFixture('bone-home');
+  const start = {...step.scavengers, x: step.scavengers.x - step.scavengers.tx * 40,
+    z: step.scavengers.z - step.scavengers.tz * 40};
+  place(state, start);
+  stepWorldJob(duel, 1 / 60);
+  const [raider, ...others] = state.raids.zones.find(zone => zone.night1Scavengers).raiders;
+  // This is a single-target weapon check. Another scavenger must not intercept
+  // the shot before it reaches the target whose health the assertion watches.
+  for (const other of others) Object.assign(other, {knockedDown: true, health: 0});
   const at = worldPose(duel, state);
-  for (const raider of zone.raiders) Object.assign(raider, {x: at.x, z: at.z});
-  stepWorldJob(duel, 1 / 60);
-  assert.equal(worldJob.night1.pot.lumps, 4);
-  stepWorldJob(duel, 1 / 60);
-  assert.equal(worldJob.night1.pot.lumps, 4, 'each scavenger takes one lump');
+  const x = at.x + 24 * Math.sin(at.heading), z = at.z + 24 * Math.cos(at.heading);
+  Object.assign(raider, {x, z, y: scablandsSurfaceHeightAt(x, z)});
+  // The mortar and bolt use course heading plus heading error for this aim.
+  const health = raider.health;
+  assert(duel.fireWeapon(weapon), weapon + ' launches with a scavenger ahead');
+  if (weapon === 'bomb') {
+    // Put the live bomb just above the actual ground beside the target.
+    // The game still resolves the ground impact and the splash damage.
+    Object.assign(state.combat.projectiles[0], {x: x + 1, y: raider.y + .1, z, vx: 0, vy: -8, vz: 0});
+  }
+  for (let i = 0; i < 180 && raider.health === health; i++) {
+    stepProjectiles(duel, 1 / 60);
+    stepMortars(duel, 1 / 60);
+  }
+  assert(raider.health < health, weapon + ' damages a scavenger on Scablands ground');
 }
 
 {

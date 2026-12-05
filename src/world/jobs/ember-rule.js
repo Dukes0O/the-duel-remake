@@ -34,10 +34,12 @@ export function bridgeAshPlan(bridge, road, steps) {
 
 export function bridgeAshFall(state, plan) {
   if (!state?.started || state.done) return null;
-  const fall = Math.floor(state.elapsed / BRIDGE_ASH.fallSeconds);
+  const interval = state.fallSeconds ?? BRIDGE_ASH.fallSeconds;
+  const warning = state.warningSeconds ?? plan.warningSeconds;
+  const fall = Math.floor(state.elapsed / interval);
   return {...plan.gaps[fall % plan.gaps.length], tx:plan.tx, tz:plan.tz,
     halfWidth:BRIDGE_ASH.deckHalfWidth, fall,
-    ...(plan.warningSeconds ? {warning: state.elapsed % BRIDGE_ASH.fallSeconds < plan.warningSeconds} : {})};
+    ...(warning ? {warning: state.elapsed % interval < warning} : {})};
 }
 
 export function stepBridgeAsh(previous, plan, {car, loaded, inBed}, dt) {
@@ -47,6 +49,8 @@ export function stepBridgeAsh(previous, plan, {car, loaded, inBed}, dt) {
     if (!inBed || Math.hypot(car.x - plan.x, car.z - plan.z) > BRIDGE_ASH.warningMetres)
       return {state, events, loss:0};
     state.started = true;
+    if (plan.fallSeconds) state.fallSeconds = plan.fallSeconds;
+    if (plan.fallSeconds && plan.warningSeconds) state.warningSeconds = plan.warningSeconds;
     state.elapsed = 0;
     events.push({type:'bridgeAshWarning', text: plan.warningText ??
       "Rook: They're on the bridge with ash. Watch the gaps and go through the one that has just emptied."});
@@ -56,7 +60,9 @@ export function stepBridgeAsh(previous, plan, {car, loaded, inBed}, dt) {
     state.done = true;
     return {state, events, loss:0};
   }
-  const landedFall = elapsed => Math.floor((elapsed - (plan.warningSeconds ?? 0)) / BRIDGE_ASH.fallSeconds);
+  const interval = state.fallSeconds ?? BRIDGE_ASH.fallSeconds;
+  const warning = state.warningSeconds ?? plan.warningSeconds ?? 0;
+  const landedFall = elapsed => Math.floor((elapsed - warning) / interval);
   const oldFall = landedFall(state.elapsed);
   state.elapsed += Math.max(0, dt);
   const ash = bridgeAshFall(state, plan);

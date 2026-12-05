@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**4 December 2026, 16:59 (Claude): `NIGHT-1-RISK-TUNE` has merged, so the story and world screens are free for area (2).** The horn on the East road now has three lines, chosen by the attack (`night1RiderWarningLine` in `src/world/jobs/night-1-combat.js`); none of them names a control, so they stay as written.
+
 **4 December 2026 (Claude): the skis merged (pull request 183 at `df9c79c96`); the next area is Home Ground and the
 machines, then the story and world screens.** Kyle set the order of areas on 4 December 2026
 (`docs/board/next-run.md`, "Kyle's order of areas"): the Scablands first, the helicopter, the skis and the Deep last.

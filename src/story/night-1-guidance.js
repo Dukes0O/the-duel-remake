@@ -10,7 +10,7 @@ export const NIGHT_1_ROAD_HEADING = 'Choose your road';
 export const NIGHT_1_CHOICE_DETAILS = {
   east: 'Start on the fast road. The Ash Men watch the bridge and can follow.',
   wash: 'Start through the Wash. Keep to the stones and keep your dust down.',
-  boneyard: "Start past Dot's diner. Keep moving by the wrecks so the scavengers cannot reach you.",
+  boneyard: "Start past Dot's diner. Watch for scavengers dragging scrap into the road.",
   'tip-half': 'Give Clinker half your remaining lumps and drive on.',
   'break-out': 'Fight the four riders and cross the bridge before time runs out.',
   'give-dot': 'Get out and carry one lump to the oven. Bring a pie to Tin Town.',
@@ -20,5 +20,5 @@ export const NIGHT_1_CHOICE_DETAILS = {
 export const NIGHT_1_ROAD_RADIO = {
   east: 'You are on the East Road now; follow it towards Tin Town.',
   wash: 'You have turned into the Wash. Keep to the stones and hold a steady pace.',
-  boneyard: "You have taken the Boneyard road. Keep moving when you reach the wrecks.",
+  boneyard: "You have taken the Boneyard road. Watch for scavengers dragging scrap into the road.",
 };
