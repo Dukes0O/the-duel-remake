@@ -1,7 +1,7 @@
+import {controlCaption as caption, controlKey} from '../../control-text.js';
 
 import {registerTownCaptions} from '../../story/story-lines.js';
 
-const caption = (who, where, text) => Object.freeze({who, where, text, captionOnly:true});
 
 // The Long Dry section 10. Lines stay data so other town strands can register
 // their own captions without changing the radio.
@@ -46,7 +46,7 @@ export const TOWN_CAPTIONS = Object.freeze({
   'town.6.late': caption('Hollis', 'Not all under tin', "Some of them spent that winter in canvas. They got through it. They'll remember that too."),
   // TOWN-FIRE-JOB: the fire report and the end line say the same as before in whole sentences.
   'town.7.fire': caption('Odessa', 'The fire report', "The soup kitchen is on fire! There's an old fire engine in the truck bay, and she started last Tuesday, so take her and go!"),
-  'town.7.spray': caption('Odessa', 'First in the truck', 'Drive right up to it. Hold H to spray. She holds three minutes of water. When the tank runs dry, stop at any tap to fill up.'),
+  'town.7.spray': caption('Odessa', 'First in the truck', `Drive right up to it. Hold ${controlKey('firetruck', 'spray')} to spray. She holds three minutes of water. When the tank runs dry, stop at any tap to fill up.`),
   'town.7.won': caption('Odessa', 'Fire out', "It's still standing. You smell terrible, and you did well."),
   'town.7.burnt': caption('Odessa', 'Fire out, the soup kitchen burnt down', "We've lost the kitchen, but everyone got out. We'll build it again, and next time we'll be quicker."),
   'town.7.ash': caption('Hollis', 'After the fire', "There's ash on the ground, and it isn't from the fire. Somebody started this. There's a woman named Cinder who knows about ash."),
@@ -158,8 +158,9 @@ function founderNames(town) {
   return names.length ? names.join(', ') : 'the twelve founders';
 }
 
-export function townCaptionText(id, town = {}) {
-  let text = TOWN_CAPTIONS[id]?.text ?? null;
+export function townCaptionText(id, town = {}, withControls = false) {
+  const record = TOWN_CAPTIONS[id];
+  let text = (withControls ? record?.controlText : null) ?? record?.text ?? null;
   if (text === null) return null;
   if (id === 'town.bo.16' || id === 'town.bo.grown') {
     const bo=(town.people||[]).find(person=>person.name==='Bo');

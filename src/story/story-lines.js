@@ -141,3 +141,9 @@ export const storySequence = (key, name) => TABLES.get(key)?.sequences[name] ?? 
 export const STORY_LINE_IDS = Object.freeze([...Object.keys(STORY_CAPTIONS), STORY_LETTER_ID]);
 
 registerStoryLines('kogane', {captions: STORY_CAPTIONS, letter: STORY_LETTER, sequences: {ana: STORY_ANA_SEQUENCE}});
+
+// A job can supply its own speaker prefix or an alternate line.
+export function captionWithControls(id, text) {
+  const record = captionRecord(id);
+  return record?.controlText && text ? text.replace(record.text, record.controlText) : text;
+}

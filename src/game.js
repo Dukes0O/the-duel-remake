@@ -1,3 +1,4 @@
+import {formatControlText} from './control-text.js';
 import {waterRacePace} from './story/water-easy.js';
 import {createDriveLesson,stepDriveLesson,DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS} from './lessons/drive-lessons.js';
 // DRIVE-LESSONS-VIEW-2: each lesson's course rows, the box the gearbox lesson forces, and the winter-tyre run's tyre.
@@ -935,8 +936,11 @@ export class Duel {
   // ---- input helpers ---------------------------------------------------
   _callout(text, seconds = 2.2) { this.state.callout = text; this.state.calloutTimer = seconds; }
   _storyCallout(text, seconds = 2.2, urgent = false, fixedTime = false) {
-    this._callout(text, seconds);
-    this.onStoryCaption?.(text, urgent, this.state, fixedTime ? seconds : undefined);
+    const keyboard = formatControlText(text);
+    this._callout(keyboard, seconds);
+    const duration = fixedTime ? seconds : undefined;
+    if (text === keyboard) this.onStoryCaption?.(keyboard, urgent, this.state, duration);
+    else this.onStoryCaption?.(keyboard, urgent, this.state, duration, text);
   }
   // Accept one action for the displayed screen. A click from an old bubble cannot answer a new question.
   talkInput(action, screen) {

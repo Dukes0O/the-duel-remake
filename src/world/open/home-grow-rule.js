@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 // Growth uses the same grid, salvage, crew clock and fence rules as the earlier steps.
 import {LAND} from '../scablands-names.js';
 import {distanceToNet, ROAD_HALF_WIDTH} from '../scablands-road.js';
@@ -79,5 +80,5 @@ export function growthWords(home) {
   if (!j) return '';
   return !j.marked.every(Boolean) ? GROW_WORDS.mark : j.cleared.length < j.marked.length - 1 ?
     j.began !== null ? 'Rook and Wren are clearing this strip. They need one real hour. You will move the fence yourself.' :
-      GROW_WORDS.clear + (home.growth.done ? ' Press F at the stakes to ask Rook and Wren to clear it in one real hour.' : '') : GROW_WORDS.move;
+      GROW_WORDS.clear + (home.growth.done ? ` Press ${controlKey('play', 'interact')} at the stakes to ask Rook and Wren to clear it in one real hour.` : '') : GROW_WORDS.move;
 }

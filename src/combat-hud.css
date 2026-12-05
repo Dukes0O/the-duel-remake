@@ -92,4 +92,7 @@
 .combat-home-leaf.is-ending i{background:#b29a58}
 .combat-home-powers[hidden],.combat-home-leaf[hidden]{display:none}
 
+#stage:has(>#view3d.fight-silhouette){z-index:1000}
+#view3d.fight-silhouette{z-index:1000}
+#view3d.fight-silhouette ~ #overlay,#view3d.fight-silhouette .rear-view-frame{visibility:hidden}
 .combat-upgraded-hud.lamp-hurt::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(126,24,15,.68) 100%);pointer-events:none}

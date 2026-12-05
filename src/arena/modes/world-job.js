@@ -14,6 +14,7 @@ import {NIGHT_2_SITES} from '../../world/jobs/night-2-sites.js';
 import {createJob, stepJob} from '../../world/jobs/job-engine.js';
 import {damageFighter} from '../../onfoot.js';
 import {createRaidZones, damageRaider} from '../../raiders.js';
+import {fightImpact} from '../../fight-stop.js';
 import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
@@ -27,7 +28,8 @@ import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliver
 import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS, REST_HEALTH_MINIMUM} from '../../world/jobs/steps/escort.js';
 import {nearestIronLineDistance, sampleIronLine, MULE_DIMENSIONS} from '../../world/iron-line.js';
 import {groundBeside, DECK_CUES} from '../../world/deck-plates.js';
-import {captionRecord} from '../../story/story-lines.js';
+import {captionRecord, captionWithControls} from '../../story/story-lines.js';
+import {formatControlText} from '../../control-text.js';
 import {applyArmorDamage} from '../../combat-armor.js';
 import {startKnock} from '../../vehicle-knock.js';
 import {DRIVE} from '../../config.js';
@@ -190,9 +192,9 @@ const FURNACE_LOG_LIMIT = 80;
 // A line's words: the job's own captions, then any registered story's captions.
 function captionFor(worldJob, lineId) {
   const own = worldJob.definition.captions?.[lineId];
-  if (own) return own;
+  if (own) return captionWithControls(lineId, own);
   const story = captionRecord(lineId);
-  return story ? `${story.who}: ${story.text}` : '';
+  return story ? `${story.who}: ${story.controlText ?? story.text}` : '';
 }
 // The screen uses this only for presentation; the job's own line sequencing is unchanged.
 function urgentCaption(worldJob, lineId, marked = false) {
@@ -209,7 +211,7 @@ function rememberEndLine(worldJob, lineId, text) {
   if (!text || job.stepIndex !== last || job.stepState?.linesClosing !== true) return;
   if (![...(step.closing ?? []), ...(job.stepState.closingLines ?? [])].includes(lineId)) return;
   worldJob.endLines ??= [];
-  if (!worldJob.endLines.some(line => line.lineId === lineId)) worldJob.endLines.push({lineId, text});
+  if (!worldJob.endLines.some(line => line.lineId === lineId)) worldJob.endLines.push({lineId, text: formatControlText(text)});
 }
 // A line the job says: the screen gets it as a caption, and the list above keeps it if the job is ending.
 function sayLine(duel, worldJob, lineId, marked) {
@@ -1551,7 +1553,9 @@ export function applyBrandRequest(duel, worldJob, request) {
   if (request.type === 'footFightHealth') {
     const fighter = duel.state.onFoot && duel.state.fighter;
     if (!fighter) return true;
-    if (request.health < fighter.health) worldJob.lampHurtAt = worldJob.clockSec;
+    // Ash sacks keep their warning. A melee hit already has its own single, motion-aware impact frame.
+    if (request.health < fighter.health && !worldJob.job?.events?.some(event => event.type === 'footPlayerHit'))
+      worldJob.lampHurtAt = worldJob.clockSec;
     fighter.health = request.health;
     if (request.knockout) knockdownFighter(fighter);
     return true;
@@ -2777,6 +2781,10 @@ export function stepWorldJob(duel, dt) {
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
   if (currentStep?.gasLoad) applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'follow'));
+  if (duel.featureFlags?.enabled('story-choices')) for (const event of next.events) {
+    const hit = fightImpact(event);
+    if (hit) duel.emit({fightImpact: hit});
+  }
   if (currentStep?.kind === 'night-1-lamp') for (const event of next.events) {
     if (event.cue === 'world.brand.swing') worldJob.brandSwungAt = worldJob.clockSec;
     if (event.type === 'footSackLanded') worldJob.sackLanding = {at: worldJob.clockSec, position: event.position};
@@ -2943,7 +2951,7 @@ export function stepWorldJob(duel, dt) {
   if (openStep) {
     // A part's line brings its own caption.
     for (const request of openStep.requests) if (request.type === 'say' && request.lineId && typeof request.text === 'string')
-      worldJob.definition.captions = {...worldJob.definition.captions, [request.lineId]: request.text};
+      worldJob.definition.captions = {...worldJob.definition.captions, [request.lineId]: request.controlText ?? request.text};
     // OPEN-ROAM: a proximity talk inserts one temporary step before roam. The shared request is {type: 'talk'};
     // 'openTalk' is the name the people part used before the contract named it.
     const isTalk = request => request.type === 'talk' || request.type === 'openTalk';

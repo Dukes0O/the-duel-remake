@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 // TOWN-JOBS-2: the town's jobs that are not fights, as data (docs/WASTELAND_TOWN.md sections 7, 10 and 11; the story is
 // docs/story/the-long-dry.md, Act 2). One row a job: who asks, what the mission card says, what is driven, the numbers the
 // steps run on, and what the town gets. src/world/jobs/town-jobs.js turns a row into a job for the World Job engine, and
@@ -37,7 +38,7 @@ export const TOWN_CHAPTER_JOBS = list([
   row({id:'town-dot-fire', kind:'outpost-fire', name:"Dot's Is on Fire", neighbourId:'dot', outpostId:'dot-diner', chapter:'town.act2.dot-fire',
     needsFact:null, setsFact:'dotFireOut', completes:false, vehicle:'fire-truck',
     card:row({lineId:'dot.fire.fire', later:'If you leave it for now, the fire waits until you go.', facts:list([
-      "Drive the fire truck to Dot's diner on the Boneyard Road, face the flames and hold H to spray.",
+      `Drive the fire truck to Dot's diner on the Boneyard Road, face the flames and hold ${controlKey('firetruck', 'spray')} to spray.`,
       "The tank holds 3,000 litres, which is three minutes of spraying. Dot's well is in the blue ring beside the diner, and it fills the tank while you hold still there.",
       'When the fire is out, park by her door and stay there. The Road Rats who started it are still about.',
       'Drive at a Rat to knock him down, or wait and they give up.',
@@ -106,7 +107,7 @@ export const TOWN_CHAPTER_JOBS = list([
     card:row({lineId:'pim.pim', later:LATER, facts:list([
       "Drive out along the West Road to Pim's Rail Halt, about six kilometres, and stop in the ring.",
       'Get out and walk to the water crane. There are three seized bolts on its swing arm.',
-      'Stand at each bolt and hold F until it turns. What you have done to a bolt is kept if you let go.',
+      `Stand at each bolt and hold ${controlKey('foot', 'use')} until it turns. What you have done to a bolt is kept if you let go.`,
       'Nobody is in a hurry here. Pim has not been in a hurry for thirty years.',
     ])}),
     bolts:3, seconds:2, parkMetres:26, craneMetres:15,
@@ -132,7 +133,7 @@ export const TOWN_REPEAT_JOBS = list([
     opens:row({fact:'towerRunning', everyDays:90}),
     card:row({lineId:'town.patch.card', later:'If you leave it, the main keeps leaking a little.', facts:list([
       "Drive to the ring by the Water Road's tap at the gate and get out. The leak is on the main beside it.",
-      'There are three joints to tighten. Stand at each one and hold F until it is done. What you have done to a joint is kept if you let go.',
+      `There are three joints to tighten. Stand at each one and hold ${controlKey('foot', 'use')} until it is done. What you have done to a joint is kept if you let go.`,
       'Road Rats come when you start. No wrench turns while one of them is close.',
       'If they knock you down you get up at the same joint, and the joints you have finished stay finished.',
     ])}),

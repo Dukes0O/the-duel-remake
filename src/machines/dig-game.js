@@ -1,9 +1,10 @@
+import {finishControlInstructions, unassignedControlText} from '../control-text.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {machineDefinition} from './content/machines.js';
 import {createMachineView, MACHINE_SOUND_CUES} from './view.js';
 import {updateMachineCamera} from './camera.js';
-import {DIG_MACHINE_HELP, digMachineControls, digMachineIds, machineControlName} from './controls-view.js';
+import {DIG_MACHINE_HELP, digMachineControls, digMachineIds, machineControlName, machineInstructionName} from './controls-view.js';
 import {inputActions, keyboardAction} from '../input-contexts.js';
 import {connectedControllers, controllerSlot, migrateMachineInput, CONTROLLER_INPUT_STORAGE_KEY} from '../input-setup.js';
 import {cacheControlWords, controlsHelpOptions} from '../controls-help.js';
@@ -406,15 +407,16 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
   const contextBefore = app?.inputContext ?? null;
   const controlsFor = cacheControlWords((options, machine) => {
     const names = new Map();
-    const label = action => {
+    const bindingName = action => {
       const key = Array.isArray(action) ? action.join('/') : action;
       if (!names.has(key)) names.set(key, machineControlName(action, options));
       return names.get(key);
     };
+    const label = action => bindingName(action) || machineInstructionName(action);
     return {
-      label, card: digMachineControls(machine, options, label),
-      hint: `Change machine with ${label('machine-switch')}. Change view with ${label('camera-cycle')}.`,
-      close: `${label('pause')} · Yard`,
+      label, bindingName, card: digMachineControls(machine, options, bindingName),
+      hint: finishControlInstructions(`Change machine with ${label('machine-switch')}. Change view with ${label('camera-cycle')}.`),
+      close: bindingName('pause') ? `${bindingName('pause')} · Yard` : 'Yard',
       push: options.device ? `Use ${label('driveForward')} to push into the pile and fill the bucket.` :
         LOADER_PUSH_HINT.replace('{driveForward}', label('driveForward')),
     };
@@ -765,7 +767,11 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
       sendButton.dataset.offerKey=offerKey;sendOffered=canSendBorer(sim,surveyLine);
     }
     sendButton.hidden=!sendOffered;
-    if(sendOffered)sendButton.textContent=`${label('machine-send')}: Send ${sim.apprenticeTown.people[0].name}${sim.boreOrders.some(order=>order.status!=='finished')?' here next':''}`;
+    if (sendOffered) {
+      const action = `Send ${sim.apprenticeTown.people[0].name}${sim.boreOrders.some(order => order.status !== 'finished') ? ' here next' : ''}`;
+      const binding = controls.bindingName('machine-send');
+      sendButton.textContent = binding ? `${binding}: ${action}` : unassignedControlText(action);
+    }
     const board=boreBoard(sim), boardWords=board.map(boreBoardWords);
     borePanel.hidden=boardWords.length===0;
     boreWords.textContent=boardWords.length ? `Bore board. ${boardWords.join(' ')}` : '';
@@ -773,7 +779,9 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
     visitButton.hidden=!workingBore;
     if(workingBore)visitButton.textContent=`Go and see bore ${workingBore.id.replace(/^bore-/, '')}.`;
     leverButton.hidden=!workingBore || sim.activeMachine!=='borer';
-    leverButton.textContent = `${label('machine-lever')}: ${sim.borePlayerAtLever ? 'Hand back the lever.' : 'Take the lever.'}`;
+    const leverAction = sim.borePlayerAtLever ? 'Hand back the lever' : 'Take the lever';
+    const leverBinding = controls.bindingName('machine-lever');
+    leverButton.textContent = leverBinding ? `${leverBinding}: ${leverAction}.` : unassignedControlText(leverAction);
     watchingPanel.hidden=sim.activeMachine!=='borer';
     if (!watchingPanel.hidden) watchingPanel.textContent=borerWatchingWords(sim).join(' ');
     if(!surveyPanel.hidden) updateBorerSurvey(surveyPanel,surveyDisplayCache,displayedSurvey,{...b,daylightMessage:sim.daylightMessage || (b.finished ? sim.borerDaylightMessage : '')});
@@ -785,29 +793,32 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
     if(machineNotice){shownMessage=machineNotice.message;messageUntil=now+4000;}
     const boreNotice=frameEvents.find(event=>event.type==='bore-call'||event.type==='bore-daylight');
     if(boreNotice){shownMessage=boreNotice.message;messageUntil=now+8000;}
-    if(now<messageUntil)message.textContent=shownMessage === LOADER_PUSH_HINT ? controls.push : shownMessage;
-    else if(plantWords)message.textContent=plantWords.hint;
+    let instruction;
+    if(now<messageUntil)instruction=shownMessage === LOADER_PUSH_HINT ? controls.push : shownMessage;
+    else if(plantWords)instruction=plantWords.hint;
     else if(sim.activeMachine==='excavator'){
       const tip=machineToolPosition(machineDefinition('excavator'),digSandboxMachineState(sim,'excavator'),'bucket');
       const full=Object.values(sim.haul.machines.excavator.load).reduce((a,b)=>a+b,0)>=machineDefinition('excavator').tools.bucket.capacityM3-.01;
-      message.textContent = full ? `The bucket is full. Use ${label('unload')} over the truck bed to load it.` :
+      instruction = full ? `The bucket is full. Use ${label('unload')} over the truck bed to load it.` :
         tip && tip.y > sim.ground.heightAt(tip.x, tip.z) + .05 ? 'Lower the boom until the bucket touches the ground.' :
         `The bucket is on the ground. Hold ${label('work')} to dig.`;
     } else if (sim.activeMachine === 'borer' && sim.activeBoreId && sim.boreOrders.some(order => order.id === sim.activeBoreId && order.status !== 'finished'))
-      message.textContent = sim.borePlayerAtLever ? `You have the lever. Use ${label('machine-lever')} to hand it back.` :
+      instruction = sim.borePlayerAtLever ? `You have the lever. Use ${label('machine-lever')} to hand it back.` :
         `Pim is cutting. Use ${label('machine-lever')} to take the lever.`;
-    else if (sim.activeMachine === 'borer') message.textContent = sim.mode === 'drive' ?
+    else if (sim.activeMachine === 'borer') instruction = sim.mode === 'drive' ?
       `Drive to the rock. Use ${label('machine-mode-toggle')} to start work.` :
       `Use ${label('driveForward')} to push the lever forward and ${label('driveBack')} to pull it back. Keep the head turning.`;
-    else if (sim.activeMachine === 'drill') message.textContent = sim.drill.hole?.jammed ?
+    else if (sim.activeMachine === 'drill') instruction = sim.drill.hole?.jammed ?
       `The bit is jammed. Hold ${label('drillReverse')} to back it out.` : sim.drill.hole?.struckWater ?
         `Water reached. Use ${label('machine-mode-toggle')} to lay the mast down before driving on.` :
         `Drive to a spot. Use ${label('machine-mode-toggle')} to stand the mast up. Hold ${label('work')} to drill. Add ${label('drillFast')} for a harder feed. Hold ${label('drillReverse')} to reverse.`;
     else if (sim.roadMachines[sim.activeMachine])
-      message.textContent = roadYardWords(sim.activeMachine, sim.roadWork, sim.roadMachines[sim.activeMachine].machine, label).hint;
-    else message.textContent = sim.activeMachine === 'dumpTruck' ?
+      instruction = roadYardWords(sim.activeMachine, sim.roadWork, sim.roadMachines[sim.activeMachine].machine, label).hint;
+    else instruction = sim.activeMachine === 'dumpTruck' ?
       `Park the truck. Use ${label('machine-mode-toggle')}, then hold ${label('work')} to tip the load.` :
       `Use ${label('machine-mode-toggle')}, then hold ${label('work')} to lower the chain and cut a ditch while you drive.`;
+    const prompt = finishControlInstructions(instruction);
+    if (message.textContent !== prompt) message.textContent = prompt;
     renderer.render(scene,camera);
     // Read immediately after drawing, before the browser clears the drawing buffer.
     if(sampleCentre) {

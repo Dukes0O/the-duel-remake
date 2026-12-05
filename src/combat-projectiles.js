@@ -4,7 +4,7 @@ import {contactZone, sweepObstacle} from './collision.js';
 import {point, aimPoint, predictedPoint, burst, arsenalEnabled, boltLaunchSpeed} from './combat-weapons.js';
 import {applyArmorDamage, combatArmorEnabled} from './combat-armor.js';
 import {combatCarGround} from './combat-actors.js';
-import {night1BridgeBodies, night1Combat, noteNight1EastAttack} from './world/jobs/night-1-combat.js';
+import {night1BridgeBodies, night1Combat, noteNight1BrakeSuccess, noteNight1EastAttack} from './world/jobs/night-1-combat.js';
 import {COMBAT_TUNING} from './wasteland-tuning.js';
 import {tickCombatScoring} from './combat-scoring.js';
 import {damageRaider} from './raiders.js';
@@ -283,6 +283,7 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
   for (const projectile of combat.projectiles) {
     if (projectile.night1Overflight) {
       if (stepNight1Overflight(projectile, dt)) live.push(projectile);
+      else noteNight1BrakeSuccess(duel, 'bolt', projectile.night1Overflight);
       continue;
     }
     if (projectile.crewGearShot) {

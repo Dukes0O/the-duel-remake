@@ -134,6 +134,8 @@ import {createBowlController} from './bowl/bowl-controller.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
+import {hostile} from './combat-teams.js';
+import {FightStop, carFightEnabled, fightImpact} from './fight-stop.js';
 import {collectMuddyHollowHubcap, discoverMuddyHollow,
   muddyHollowSnapshot} from './wasteland-progress.js';
 
@@ -260,11 +262,20 @@ export class App {
     // one source of instructor lines.
     this.heliSession = null; this.heliLog = []; this.heliCamera = 0; this.heliMapOpen = false; // MAP-VIEW: whether the pilot's map is open
     this._homeMachineLabels = cacheControlWords(options => homeMachineLabels(
-      name => helpBindingName('machine', [name], options) || 'an unassigned control', !!options.device));
+      name => helpBindingName('machine', [name], options), !!options.device));
     this.skiCamera = 0; this.skiHelp = false; // SKI-VIEW: the ski camera (C) and the ski help (H)
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});
+    this.fightStop = new FightStop();
     this.duel.onChange((state, event) => {
+      // Direct rule and replay drivers own their own time. Only the app's frame loop holds.
+      if (this._frameStepping) {
+        let hit = event.fightImpact;
+        if (event.combatWreck && event.victim === 'rival' && !['ram', 'ram-dv'].includes(event.source) &&
+            carFightEnabled(this.duel) && hostile(this.duel, state, state.opponents[event.opponentIndex]))
+          hit = fightImpact({type: 'enemyWreck', position: event.hitPosition});
+        if (hit) this.fightStop.request(state, hit);
+      }
       if (this.controlCourse || event.controlCourseEnded) {
         this.audio.event(event, state, this.duel.course);
         if (event.controlCourseStep && this.audio.context?.state === 'running' && !this.audio.muted)
@@ -272,7 +283,9 @@ export class App {
         return;
       }
       this._syncHiddenRoadDiscovery();
-      this.audio.event(event,state,this.duel.course);
+      if (event.combatExplosion && this.fightStop.active(state) && this.fightStop.holdingWreck) {
+        this.fightStop.explosions.push(event);
+      } else this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
       this.deepAudio.event(event,state);
       if(event.deepPhase&&state.deepJourney?.controlsLocked)this._clearHiddenRoadInput();
@@ -572,6 +585,11 @@ export class App {
     }
     this._syncHiddenRoadDiscovery();
     if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();return;}
+    seconds = this.fightStop?.consume(this.duel.state, seconds, hit => {
+      this.audio.fightBoof(hit.gain);
+      for (const event of this.fightStop.explosions.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
+    }) ?? seconds;
+    if (seconds <= 1e-10) return;
     this._townJobFrame(seconds);
     this._stepAccumulator += seconds;
     while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP) {
@@ -588,12 +606,15 @@ export class App {
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
-      this.duel.step(SIMULATION_STEP);
+      this._frameStepping = true;
+      try { this.duel.step(SIMULATION_STEP); }
+      finally { this._frameStepping = false; }
       this._checkOpenSavePoint(this.duel.state);
       if(!this.duel.state.bowlNight)this.labLap.step(this.duel.state,this.duel.course); // LAB-VIEW: reads the race, never writes it; a Show Night is not a Lab lap (BOWL-HOOKS)
       this._updateGhost(this.duel.state);this._updateLapTelemetry(this.duel.state);
       this._driveLessonUi?.update();
       this._stepAccumulator = Math.max(0, this._stepAccumulator - SIMULATION_STEP);
+      if (this.fightStop?.active(this.duel.state)) { this._stepAccumulator = 0; break; }
     }
   }
 
@@ -934,7 +955,7 @@ export class App {
         !this._settleArenaResult({result}, state)) return false;
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
-    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id):false; // TOWN-HAUL-JOB
+    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
     const side=sideJobKey(definition);
     if(side)return this.everburnSideJob(side);
     if(definition.steps?.some(step=>step.kind==='rider-fight') && !EVERBURN_JOBS.some(job=>job.id===definition.id))
@@ -2350,20 +2371,44 @@ export class App {
   // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
   // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
   // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId) {
+  async startTownJob(town, jobId, {previousJob} = {}) {
     if(this._switches().enabled('wasteland-town')!==true||!town||!(this.isYardHomeActive()||this.duel.state.arena))return false;
-    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},{saveTownFromDrive}]=await Promise.all([
+    const previousRun=this._townJob, playerId=this.player.id;
+    const stillCurrent=()=>previousRun && this._townJob===previousRun &&
+      this.duel.state.arena?.worldJob===previousJob && this.player.id===playerId;
+    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},
+      {loadTownForDriveRetry,saveTownFromDrive}]=await Promise.all([
       import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js')]);
+    let saveGuard;
+    if(previousJob){
+      if(!stillCurrent())return false;
+      const save=await (previousRun.settlement??previousRun.settle(previousJob));
+      if(!stillCurrent())return false;
+      saveGuard=previousRun.saveGuard;
+      if(save.stale || (save.saved && saveGuard)){
+        try { saveGuard=await loadTownForDriveRetry(town.id,playerId); }
+        catch(error){
+          if(stillCurrent())previousJob.townRetryMessage=error?.message||'Your saved town could not be opened for this run.';
+          return false;
+        }
+        if(!stillCurrent())return false;
+        town=saveGuard.town;
+      }
+    }
     // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
     // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
     const ember=emberOf(this.profile);
     const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
       ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
-    if(!job)return false;
+    if(!job){
+      if(previousJob&&saveGuard)previousJob.townRetryMessage='This job is no longer open in your saved town.';
+      return false;
+    }
     setScablandsTownLayout(job.layout);
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
     const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
-    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,save:(target,reason)=>saveTownFromDrive(target,reason)});
+    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
+      save:(target,reason)=>saveTownFromDrive(target,reason,saveGuard)});
     return true;
   }
   _townJobFrame(seconds){

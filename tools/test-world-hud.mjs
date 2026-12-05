@@ -1,3 +1,4 @@
+import {controlKey} from '../src/control-text.js';
 import assert from 'node:assert/strict';
 import {createWorldHud, worldHudModel, worldHudStep} from '../src/world/world-hud.js';
 import {EMBER_SCOOP, EMBER_RULE} from '../src/world/jobs/ember-rule.js';
@@ -118,12 +119,14 @@ console.log('PASS world-hud: next lines, goal markers, compass bearing, and read
   const worldJob = {open: {parts: {home}, world: {open: {home: {}}}}, definition: {id: 'open-roam'},
     job: {steps: [{kind: 'roam'}], stepIndex: 0, stepState: {}}};
   const state = {status: 'racing', arena: {mode: 'world-job', worldJob}};
-  const duel = {state, course: {worldAt: () => ({x: 0, z: 0})}};
+  const duel = {state, featureFlags: {enabled: name => name === 'controls-setup'}, course: {worldAt: () => ({x: 0, z: 0})}};
   const app = {duel, _controllerFrame: []};
   const picture = {done: true, width: 1, height: 1, pixels: [0, 0, 0, 255], marks: {crossings: []}};
   const hud = createWorldHud({host, app, picture});
   const rowHost = host.children[0].children.find(node => node.className === 'world-hud-home-keys');
-  const prompt = host.children[0].children.find(node => node.className === 'world-hud-home');
+  const root = host.children[0];
+  const stack = root.children.find(node => node.className === 'world-hud-home-stack');
+  const [prompt, progress] = stack.children;
   const frame = () => { app._controllerFrame = pads.getGamepads().filter(Boolean); hud.update(state, duel); };
   const rows = () => rowHost.children.map(row => row.textContent);
   try {
@@ -140,7 +143,7 @@ console.log('PASS world-hud: next lines, goal markers, compass bearing, and read
     const button = index => ({kind: 'button', index});
     let wheelBindings = {'car.throttle': axis(0), 'car.brake': axis(1), 'car.steering': axis(2),
       'machine.machine-mode-toggle': button(2), 'machine.machine-home-job': button(3),
-      'machine.work': button(4), 'machine.unload': button(5)};
+      'machine.work': button(4), 'machine.unload': button(5), 'foot.use': button(8), 'firetruck.spray': button(9)};
     const stickBindings = {'machine.swing': axis(0), 'machine.boom': axis(1), 'machine.arm': axis(2),
       'machine.bucket': axis(3), 'foot.fire': button(4)};
     app.controllerSetup = {bindingsFor: id => id === wheel.id ? wheelBindings : stickBindings};
@@ -177,6 +180,33 @@ console.log('PASS world-hud: next lines, goal markers, compass bearing, and read
     assert.equal(prompt.textContent, 'Press Joystick button 5 to clear this mark.');
     pads.disconnect('wheel'); pads.disconnect('joystick'); frame();
     assert.equal(prompt.textContent, 'Press fire to clear this mark.');
+
+    Object.assign(home, {above: false, abovePrompt: null, hammer: true, tool: 'hammer', outline: {progress: .55},
+      prompt: 'Press F to start building.', controlPrompt: `Press ${controlKey('play', 'interact')} to start building.`});
+    pads.connect('wheel'); pads.connect('joystick'); frame();
+    assert.equal(prompt.textContent, 'Press wheel button 9 to start building.');
+    assert.equal(progress.hidden, false);
+    assert.equal(progress.value, .55);
+    assert.equal(stack.children[1], progress, 'hammer progress gets a separate row beneath the Home prompt');
+
+    const building = {id: 'diner', name: 'Dot’s diner', x: 6, z: 0};
+    worldJob.job.steps = [{kind: 'douse', mainId: building.id, buildings: [building]}];
+    worldJob.job.stepState = {tankL: 2000, fires: {diner: {state: 'burning'}}};
+    const next = root.querySelector('.world-hud-line').children[0];
+    frame();
+    assert.match(next.textContent, /hold wheel button 10 to spray/);
+    assert.equal(prompt.textContent, 'Press wheel button 9 to start building.', 'other prompts still use the active set on a douse frame');
+    wheelBindings = {...wheelBindings, 'foot.use': button(10), 'firetruck.spray': button(11)};
+    frame();
+    assert.match(next.textContent, /hold wheel button 12 to spray/);
+    assert.match(prompt.textContent, /wheel button 11/);
+    delete wheelBindings['firetruck.spray'];
+    wheelBindings = {...wheelBindings};
+    frame();
+    assert.match(next.textContent, /Spray water has no control on this device yet\. Set one in Controls\./);
+    pads.disconnect('wheel'); pads.disconnect('joystick'); frame();
+    assert.match(next.textContent, /hold H to spray/);
+    assert.equal(prompt.textContent, 'Press F to start building.');
   } finally {
     hud.dispose();
     if (savedImageData) Object.defineProperty(globalThis, 'ImageData', savedImageData); else delete globalThis.ImageData;

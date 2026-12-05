@@ -5,6 +5,8 @@ import {openDeedSitting, earnDeedWords, buyHomeDeed, findDeedStone, voidHomeDeed
 // lifting, the lane from the gate, marks made from above, the solids, the burst, a save and a reload, the save made
 // before this card, and the switch off. Memory-only storage: no real save is read or written.
 import assert from 'node:assert/strict';
+import {controlKey, formatControlText} from '../src/control-text.js';
+import {shortBoardLines} from '../src/world/open/home-rule.js';
 import {HOME_SIDES, homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
 import {startGrowth, markGrowth, scoopGrowth, growthPatches, handGrowthToCrew, finishGrowth, growRefusal} from '../src/world/open/home-grow-rule.js';
 import {fenceClosed, toGrid, outsideBy, groundCentre} from '../src/world/open/home-rule.js';
@@ -460,6 +462,9 @@ const homeOf = open => open.world.open.home;
   check(crowded.length <= 5 && new Set(crowded).size === crowded.length, 'even a busy news board has at most five distinct lines');
   equal(crowded[0], 'The latest raid ended.', 'the latest event leads the board');
   check(!crowded.some(line => /0 portions|no eggs|empty|0 scrap/.test(line)), 'news leaves empty stores out');
+  // The full stop inside a control's own name ends no sentence, so a line that names a control is kept whole.
+  equal(shortBoardLines(['A white kiosk sells water. Press ' + controlKey('play', 'interact') + ' there to buy a bottle.']).map(line => formatControlText(line)),
+    ['A white kiosk sells water.', 'Press F there to buy a bottle.'], 'a board line that names a control is not cut inside the name');
   const sameVisit = advance(away.open, null, {}, 1);
   equal(boardLines(sameVisit.open.parts.home.opened, homeOf(sameVisit.open)).filter(line => line.includes('while you were gone')), news.filter(line => line.includes('while you were gone')),
     'arrival news remains stable while he reads it');

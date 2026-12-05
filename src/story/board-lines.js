@@ -1,8 +1,8 @@
+import {controlCaption as line, controlKey} from '../control-text.js';
 // The Notice Board's words (docs/story/the-notice-board.md section 3).
 // Captions use the radio click; no voice file or new sound cue.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, text, captionOnly: true});
 
 export const BOARD_CAPTIONS = Object.freeze({
   "board.rook.card": line("Card, on the board", "The board",
@@ -48,7 +48,7 @@ export const BOARD_CAPTIONS = Object.freeze({
   "board.nell.1.won": line("Nell", "Set down",
     "Lovely. Nobody's ever brought one back with the paint still on. Stay there. Don't go anywhere. Get out of the car."),
   "board.nell.2.start": line("Nell", "Job 2 starts",
-    "Now the fun bit. It wants blowing up, out here, on purpose. Hold F to step out. Lay the charge on the box, and I'll hand you the fuse."),
+    `Now the fun bit. It wants blowing up, out here, on purpose. Hold ${controlKey('car', 'interact')} to step out. Lay the charge on the box, and I'll hand you the fuse.`),
   "board.nell.2.fuse": line("Nell", "Charge laid",
     "Now walk the fuse back to the flag. That's six metres, and about ten minutes of burning. Why so long? Because then nobody has to run."),
   "board.nell.2.walk": line("Nell", "Fuse lit, walking away",
@@ -60,7 +60,7 @@ export const BOARD_CAPTIONS = Object.freeze({
   "board.odessa.card": line("Card, on the board", "The board",
     "You've driven a thousand miles and you don't know how it goes. I can't stand it. Come here. Odessa."),
   "board.odessa.1.start": line("Odessa", "Job starts",
-    "There's a good dead engine in the Boneyard, with its head off, so you can see in. It only does four things, over and over. It's dying because each of them's gone wrong. Hold F to step out."),
+    `There's a good dead engine in the Boneyard, with its head off, so you can see in. It only does four things, over and over. It's dying because each of them's gone wrong. Hold ${controlKey('car', 'interact')} to step out.`),
   "board.odessa.1.hint1": line("Odessa", "Heading for the first",
     "First the air filter. Suck. The piston drops and pulls in air and a mist of fuel. This one's solid with sand. Knock it clean."),
   "board.odessa.1.done1": line("Odessa", "Done",
@@ -140,7 +140,7 @@ export const BOARD_CAPTIONS = Object.freeze({
   "board.tusk.2.start": line("Auntie Solder", "Job 2 starts",
     "Tusk Brannigan, what is that? You've brought me WHAT? That alley's as wide as my shoulders. Go and look for another way. Go on, the pair of you."),
   "board.tusk.2.aunt": line("Tusk", "Straight after",
-    "She's my auntie. Yes. I know. Don't say anything. Hold F to step out, and walk the alleys. See if there's a gap."),
+    `She's my auntie. Yes. I know. Don't say anything. Hold ${controlKey('car', 'interact')} to step out, and walk the alleys. See if there's a gap.`),
   "board.tusk.2.one": line("Tusk", "First alley",
     "Too narrow. That's my shoulder. It went in, but it won't come out."),
   "board.tusk.2.two": line("Tusk", "Second alley",

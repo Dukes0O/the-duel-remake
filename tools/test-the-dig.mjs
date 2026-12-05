@@ -248,6 +248,7 @@ await test('the mounted loader changes its pile hint and controls after a rebind
       frame();
       assert.equal(message.textContent, 'Use Accelerator to push into the pile and fill the bucket.');
       assert.match(card.innerHTML, /Accelerator/);
+      assert.match(card.innerHTML, /Steer left and right has no control on this device yet\. Set one in Controls\./);
       bindings = {...bindings, 'machine.driveForward': {kind: 'button', index: 6}};
       frame();
       assert.equal(message.textContent, 'Use Wheel button 7 to push into the pile and fill the bucket.');

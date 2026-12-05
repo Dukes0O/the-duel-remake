@@ -1,4 +1,5 @@
 import {homeGateAngle, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from '../home-walk-stage.js';
+import {keyboardControlName} from '../../../control-text.js';
 import {createHomeCollectionLook} from './home-collection-look.js';
 import {createHomeMuleLook} from './home-mule-look.js';
 import {homeBounds, workingBounds, panelSupply} from '../content/home-bounds.js';
@@ -113,7 +114,7 @@ export function newsTexture(orders = false, missions = false) {
     draw.fillStyle = '#e8e2d0'; draw.textAlign = 'center'; draw.textBaseline = 'middle';
     draw.font = 'bold 46px Impact, "Arial Black", sans-serif'; draw.fillText(missions ? 'TIN TOWN WORK' : orders ? 'REQUESTS AT THE GATE' : 'WHILE YOU WERE AWAY', 256, 70);
     draw.font = 'bold 60px Impact, "Arial Black", sans-serif';
-    draw.fillText(missions ? 'PRESS F TO READ' : orders ? 'THREE REQUESTS' : hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
+    draw.fillText(missions ? `PRESS ${keyboardControlName('foot', 'use')} TO READ` : orders ? 'THREE REQUESTS' : hens ? `${eggs} EGG${eggs === 1 ? '' : 'S'} IN STORE` : 'NO HENS YET', 256, 160);
     texture.needsUpdate = true;
   }};
 }

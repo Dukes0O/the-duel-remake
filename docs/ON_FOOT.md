@@ -58,18 +58,23 @@ The thrower stays near the gate and aims an ash sack where the player stands at 
 at arm's length. A burning brand hurts the nearest opponent in front of the player when it connects.
 
 At the hearth, a brazier or an unthreatened lit lamp, the brand relights and health comes back
-within 3 m. At zero health the player goes down and wakes at the hearth with half health.
+within 3 m. At zero health the player is knocked out and his part in the night ends (Kyle, 4 December 2026: "Yes, it
+ends"): the screen darkens over 2.5 seconds, and he wakes at the hearth at full health to one line from Auntie Solder.
+The lamp counts as held only if it was lit and the guard was down when he fell.
 The lamp's clock and the Ash Men keep going, including when the player leaves to heal.
-The fight ends when the guard smothers a lit lamp for four seconds, when the lamp is lit and both Ash Men have been
-down for two seconds, or when the two-minute clock runs out.
-If the lamp goes dark before the player wakes, they still return to the hearth during the closing conversation.
+The guard puts a lit lamp out by smothering it for four seconds, and the player may light it again. The fight ends
+when the lamp is lit and both Ash Men have been down for two seconds, when the player is knocked out, or when the
+90-second clock runs out.
 
 | Ash Man | Walk | Health | Strike | Throws |
 | --- | --- | --- | --- | --- |
-| Smotherer | 3.2 m/s | 60 | 25 at 1.2 m | |
+| Smotherer | 3.2 m/s | 80 | 25 at 1.2 m | |
 | Thrower | 3.5 m/s | 40 | 20 at 1.2 m | A sack that takes 1 second to land |
 
-Both wind up for half a second. Easy gives the player more time between strikes than Medium.
+Both wind up for half a second. Easy gives the player more time between strikes than Medium (1.05 seconds, 0.72 on
+Medium and 0.55 on Hard). A blow is multiplied by 1.1 on Easy, 1.3 on Medium and 1.35 on Hard. With those numbers the
+scripted player of `tools/test-night-1-easy.mjs` held the Easy lamp in 64 fights of 100 and the Medium lamp in 49
+(4 December 2026), with no knock-out. The target for Easy is about six in ten. Nothing measures Hard at the lamp.
 A brand swing carries the gloved hand across the view. The burning tip leaves a short amber arc and makes a swish
 (`world.brand.swing`). The men's footsteps follow the distance they walk. Before a strike, the right hand draws back.
 A landed blow makes a short knock (`night.lamp.strike`). The tied sack leaves the thrower's hand, then bursts into
@@ -81,3 +86,42 @@ and cups his hands around the lantern. Its light sputters across the ground with
 A hit shades the edge of the player's view red for a moment. The health gauge stays visible until health is full.
 
 The fight table in `src/world/jobs/foot-fight-rule.js` holds the settings.
+
+### A blow that feels heavy
+
+Kyle, 4 December 2026, after his own try of Night 1's lamp: "Those couple frames that slow things down when you
+finally knock the guy out... I think it's called hit stop. Like the game freezes for a few seconds when a hit lands,
+so the hit feels heavy, and an impact frame, like that exaggerated frame the moment of a hit, like a flash or a smear
+or an inverted color that really sells the force. I think that's something we should integrate for man-to-man, like
+individual combat. And probably even the impact frame for when the car strikes an ashman or an opponent. Maybe hit
+stop for that too. Doesn't need that many frames, but it's just a couple. And really get that boof. And then the guy,
+he doesn't just go zinging at 100 meters per second through the air, but you hit it and it's kind of like just a
+pause and then a boof. The guy kind of zogs off into the distance and pow, either into a sack of ash dust or into an
+explosion."
+
+The whole game holds still for a few frames when a blow lands, and then goes on. It is a hold and not slow motion:
+no clock of the game runs during it, so a hold never costs the player time, and a key held through it is still held
+when it ends. A longer hold wins over a shorter one, and holds never add up past 10 frames.
+
+| The hit | Hold | Impact frame |
+| --- | --- | --- |
+| The brand lands and the man stays up | 3 frames | the man is drawn pale for 1 frame, with a short smear along the swing |
+| The brand's last blow, which puts him down | 8 frames | the scene goes dark and flat for 2 frames; only the man and the arc of the brand are drawn, in orange and white |
+| A man's blow lands on the player | 2 frames | the edge of the screen darkens for 1 frame |
+| The car strikes a man on foot who is an enemy, or destroys an opponent's vehicle | 4 frames | 1 frame as for the last blow |
+
+One low, short sound, the boof (`fight.boof`), plays on the frame the hold ends, louder for the last blow and for the
+car. A destroyed vehicle's explosions sound in their order after its hold.
+
+After the car's strike the man is thrown along the car's line at no more than 14 m/s, rises no more than 2.5 m and
+travels no more than 18 m. Where he comes down an Ash Man bursts into a cloud of ash dust and anyone else into dust.
+On Night 2's chase the seeded roll still chooses the ending: on a fireworks roll the man is thrown within the same
+bounds and his shells burst where he lands, and a rocket carrier goes straight up, the one exception to the 2.5 m.
+A man put down by the brand is not thrown; he lies where he fell.
+
+No frame is a white screen and nothing flashes twice in one second. Under the system's reduced-motion setting the
+impact frame is left out and the hold stays.
+
+Story jobs get all of this with `story-choices`. The released race camps keep their long throws and fireworks; the
+short throw is there under the switch `fight-hit-feel`, which is off until Kyle has tried both
+(`docs/board/cards/FIGHT-HIT-PLAY.md`). The settings are in `src/fight-stop.js` and `src/raider-flight.js`.

@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {captionSeconds} from '../../story/caption-queue.js';
 import {canUseFrom} from './steps/reach.js';
 
@@ -117,7 +118,7 @@ export function brandThiefPose(step, state) {
 export const BRAND_LINES = Object.freeze({
   lamps: "Auntie Solder: The fire is in. Now the lamps. Three of them, dark a year.",
   alleys: "Auntie Solder: You can't get that car down my alleys. You've legs, haven't you?",
-  brand: 'Cinder: Hold F to step out. Take a brand from the hearth.',
+  brand: `Cinder: Hold ${controlKey('car', 'interact')} to step out. Take a brand from the hearth.`,
   awake: 'Auntie Solder: Three lamps. Now we can see how bad it is.',
   thief: "Auntie Solder: Thief! He's got my bellows!",
   wallFirst: "Auntie Solder: One's over the wall!",

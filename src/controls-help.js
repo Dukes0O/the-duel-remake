@@ -1,3 +1,5 @@
+import {formatControlText, keyboardControlName, unassignedControlText} from './control-text.js';
+export {unassignedControlText} from './control-text.js';
 import {borrowedMachine, machineHelpGroups, machineJointBinding, machineUsesBinding, machineWheelDrives} from './machines/input.js';
 import {controllerLayout, layoutJob} from './controller-layout.js';
 import {canLeaveCar} from './onfoot-transition.js';
@@ -28,7 +30,7 @@ export function controlsHelp(duel, options) {
         ['4  5  6', 'Eat from your lunch tin.'],
       ] : []),
       ['F', 'Climb aboard the stopped tanker'],
-      ['HOLD F', 'Get back in your car'],
+      ['HOLD ' + keyboardControlName('foot', 'enter-car'), 'Get back in your car'],
       ['C', 'Change camera'], ['ESC / P', 'Pause'], ['H', 'Hide this help']]};
   }
   // MAP-VIEW: Kestrel One's keys, with the pilot's map when it is on (the helicopter view carries `secrets` only then).
@@ -45,7 +47,7 @@ export function controlsHelp(duel, options) {
   // DEEP-SIRENA-VIEW / DEEP-EXPLORER: dive controls, including Surface on U.
   if (state?.deepJourney?.phase === 'underwater') rows.push(['U', 'Surface (return to the ramp)'], ['R', 'Sonar ping'], ['F', 'Lift bag (stop beside a part)']);
   rows.push(['C', 'Change camera']);
-  if (duel && canLeaveCar(duel)) rows.push(['HOLD F',
+  if (duel && canLeaveCar(duel)) rows.push(['HOLD ' + keyboardControlName('car', 'interact'),
     'Step out or bail out']);
   rows.push(['ESC / P', 'Pause'], ['M', 'Mute'], ['H', 'Hide this help']);
   return {title: 'CONTROLS', rows};
@@ -221,21 +223,51 @@ function controllerInSentence(context, name, pad, bindings, gesture, motion) {
   return controlGesture(label.includes(' axis ') ? 'move' : 'press', deviceLabel, gesture);
 }
 
+function controllerNameInProse(label) {
+  if (!label) return label;
+  if (label === 'Accelerator' || label === 'Brake pedal') return 'the ' + label.toLowerCase();
+  return label.replace(/^(Wheel|Joystick|Gamepad|Controller|Button) (?=button |axis |\d)/, word => word.toLowerCase());
+}
+
+export function controlInstruction(task, label, sentence) {
+  return label ? sentence(label) : unassignedControlText(task);
+}
+
+const proseControlNames = cacheControlWords(options => {
+  const names = new Map();
+  return (context, action) => {
+    const key = context + '.' + action;
+    if (!names.has(key)) names.set(key, helpBindingName(context, [action], {...options, form: 'prose'}));
+    return names.get(key);
+  };
+});
+
+export function renderControlText(text, options = {}, onFoot = true) {
+  if (!options.device) return formatControlText(text);
+  return formatControlText(text, (context, action, keyboard) => {
+    const mode = context === 'play' ? (onFoot ? 'foot' : 'car') : context;
+    const name = context === 'play' && onFoot ? 'use' : action;
+    return proseControlNames(options)(mode, name) || `the keyboard’s ${keyboard}`;
+  });
+}
+
 export function helpBindingName(context, names, {device, controllers = [], form, gesture, motion, keyCode, controlsSetup = true} = {}) {
   const sentence = form === 'sentence';
+  const prose = form === 'prose';
   const wheelPresent = context === 'machine' && machineWheelDrives(controllers);
   const labels = names.flatMap(name => {
     if (device) return controllers.filter(({pad, bindings}) => context !== 'machine' || machineUsesBinding(pad, bindings, name, wheelPresent))
       .flatMap(({pad, bindings}) =>
       (sentence ? controllerInSentence(context, name, pad, bindings, gesture, motion) :
-        controllerName(context, name, pad, bindings, motion)) ?? []);
+        prose ? controllerNameInProse(controllerName(context, name, pad, bindings, motion)) :
+          controllerName(context, name, pad, bindings, motion)) ?? []);
     const binding = inputActions(context, controlsSetup)?.[name];
     if (!binding) return [];
     // Some move diagrams show one of the action's keyboard alternatives.
     const keys = binding.keyboard.includes(keyCode) ? [keyCode] : binding.keyboard;
+    const mouseButton = ({0: 'the left mouse button', 2: 'the right mouse button'})[binding.mouse?.button];
     if (sentence) {
       const keyboard = [...new Set(keys.map(keyInSentence))].join(' or ');
-      const mouseButton = ({0: 'the left mouse button', 2: 'the right mouse button'})[binding.mouse?.button];
       return [
         ...(keyboard ? [controlGesture('press', keyboard, gesture)] : []),
         ...(mouseButton ? [controlGesture('click', mouseButton, gesture)] : []),
@@ -243,7 +275,7 @@ export function helpBindingName(context, names, {device, controllers = [], form,
       ];
     }
     const mouse = binding.mouse?.delta ? 'Mouse' :
-      ({0: 'Left click', 2: 'Right click'})[binding.mouse?.button];
+      (prose ? mouseButton : ({0: 'Left click', 2: 'Right click'})[binding.mouse?.button]);
     return [...keys.map(code => form === 'arrow-words' && arrowWords[code] ? code.slice(5) : keyboardName(code)),
       ...(mouse ? [mouse] : [])];
   });
@@ -361,7 +393,7 @@ function previewHelp(duel, options = {}) {
   groups.unshift(['Show or hide this card', 'help']);
   groups.push(context === 'machine' ? ['Pause', 'pause', 'home-machine-pause'] : ['Pause', 'pause']);
   return {title, rows: groups.map(([label, ...names]) =>
-    [helpBindingName(context, names, options) || 'No control set', label])};
+    [helpBindingName(context, names, options), label])};
 }
 
 function escape(text) {
@@ -371,5 +403,6 @@ function escape(text) {
 export function controlsHelpMarkup(duel, options) {
   const {title, rows} = controlsHelp(duel, options);
   return `<h3>${title}</h3><dl>${rows.map(([keys, what]) =>
-    `<div><dt>${escape(keys)}</dt><dd>${escape(what)}</dd></div>`).join('')}</dl>`;
+    keys ? `<div><dt>${escape(keys)}</dt><dd>${escape(what)}</dd></div>` :
+      `<div><dt>${escape(what)}</dt><dd>${escape(unassignedControlText(what))}</dd></div>`).join('')}</dl>`;
 }

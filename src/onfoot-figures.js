@@ -41,6 +41,8 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     group.add(mesh);
     return [kind, mesh];
   }));
+  const visibleIds = [];
+  for (const [kind, mesh] of Object.entries(meshes)) mesh.userData.fightSlots = {ids: visibleIds, parts: PARTS[kind]};
   const actorShifts=new Float64Array(capacity);
   const feetRigs=Array.from({length:capacity},()=>({userData:{}}));
   const color = new THREE.Color();
@@ -213,6 +215,7 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     const ordered = valid.filter(entry => !entry.local).slice(0, capacity - (local ? 1 : 0));
     if (local) ordered.push(local);
     actorCount = active ? ordered.length : 0;
+    visibleIds.length = actorCount;
     localFighter = active ? local?.fighter || local : null;
     localShift=0;
     group.visible = actorCount > 0;
@@ -220,6 +223,7 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     if (!group.visible) return 0;
     ordered.forEach((entry, index) => {
       const fighter=entry.fighter||entry;
+      visibleIds[index] = fighter.id;
       paint(index,fighter.crewId||entry.crewId||'rook');
       pose(fighter,index,drawnShift,entry.lampPose);
     });

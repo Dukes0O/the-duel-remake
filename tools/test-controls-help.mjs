@@ -136,9 +136,19 @@ check('Preview uses the reserved wheel and joystick buttons and does not list ke
   const result = controlsHelp({state: {onFoot: true}, featureFlags: preview}, options);
   assert.deepEqual(result.rows[0], ['Wheel button 11 / Joystick button 8', 'Show or hide this card']);
   assert.ok(result.rows.some(([key, name]) => key === 'Wheel button 1' && name === 'Jump'));
-  assert.ok(result.rows.some(([key, name]) => key === 'No control set' && name === 'Sprint'));
+  assert.ok(result.rows.some(([key, name]) => key === '' && name === 'Sprint'));
+  assert.match(controlsHelpMarkup({state: {onFoot: true}, featureFlags: preview}, options),
+    /Sprint has no control on this device yet\. Set one in Controls\./);
   assert.equal(controlsHelpButton({id: 'Standard', mapping: 'standard'}, {}), 8);
   assert.equal(controlsHelpButton(wheel, {'controller.help': {kind: 'axis', index: 10}}), null);
+});
+
+check('mouse names keep a short row and one shared sentence form', () => {
+  assert.equal(helpBindingName('foot', ['fire']), 'Left click');
+  assert.equal(helpBindingName('foot', ['aim']), 'Right click');
+  assert.equal(helpBindingName('foot', ['fire'], {form: 'prose'}), 'the left mouse button');
+  assert.equal(helpBindingName('foot', ['aim'], {form: 'prose'}), 'the right mouse button');
+  assert.equal(helpBindingName('foot', ['fire'], {form: 'sentence'}), 'click the left mouse button');
 });
 
 check('the fire truck sprays from B on a standard pad, without accelerating and with the steering thumb free', () => {
