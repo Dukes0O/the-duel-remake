@@ -232,6 +232,11 @@ test('HARM-MISSION-FAILED: protect the exact Preview bytes before promoting Town
   const backup = await backupBeforeMigration(storage, store);
   assert.equal((await store.load(backup.id)).entries[PLAYERS_KEY], original);
   const normalized = savedOpenRecord(loadPlayers(storage).players[0].profile);
+  for (let start = 0; start < 3; start++) {
+    assert.deepEqual(await backupBeforeMigration(storage, store), backup);
+    assert.equal(store.records.size, 1, 'reopening the same Preview career reuses its verified backup');
+    assert.equal(storage.getItem(PLAYERS_KEY), original);
+  }
   assert.equal(storage.getItem(PLAYERS_KEY), original, 'loading does not rewrite the protected source');
   assert.deepEqual(normalized.peopleHarm, {version: 1, people: {
     'former-resident/fathom': {kind: 'resident', health: 0, night: 2},

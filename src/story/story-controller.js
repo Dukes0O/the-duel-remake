@@ -206,9 +206,9 @@ class StoryController {
     return app._waterRoad().step(id);
   }
   everburnStep(id, restartOwner = null){
-    const app = this.app;
-    if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
-    const props=emberStoryProps(app.profile,{available:true});
+    const app = this.app, profile = restartOwner?.profile ?? app.profile;
+    if(app._switches().enabled('story-everburn')!==true||!wastelandUnlocked(profile))return false;
+    const props=emberStoryProps(profile,{available:true});
     if(id==='read'){const marked=markEmberRead(app.profile);if(!marked.ok)return false;app.profile=marked.profile;app._saveProfile();return true;}
     const index=EMBER_JOBS.indexOf(id),open=props.steps.find(step=>step.id===id);
     if(index<0||open?.state!=='open'||props.read!==true)return false;
@@ -217,16 +217,15 @@ class StoryController {
   // The Tin Town notice board (the Story Wall's "Take job"): a side job starts exactly as a story job does, in the same world-job mode.
   // It is on the board once the second story job is won, and it stays on the board: nothing about it is written to the save except the
   // scrap the settlement pays for any finished world job.
-  _sideJobOpen(job){
-    const app = this.app;
-    const props=emberStoryProps(app.profile,{available:true});
+  _sideJobOpen(job, profile = this.app.profile){
+    const props=emberStoryProps(profile,{available:true});
     return props.read===true&&props.sideJobs.some(item=>`everburn-${item.id}`===job?.id);
   }
   everburnSideJob(key, restartOwner = null){
-    const app = this.app;
-    if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
+    const app = this.app, profile = restartOwner?.profile ?? app.profile;
+    if(app._switches().enabled('story-everburn')!==true||!wastelandUnlocked(profile))return false;
     const job=sideJobOf(key);
-    if(!job||!app._sideJobOpen(job))return false;
+    if(!job||!app._sideJobOpen(job, profile))return false;
     return app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
   }
 
@@ -253,28 +252,29 @@ class StoryController {
   }
   // A road button on the Story Wall's gas run: Big Bess drives from the well to Tin Town by that road ('long' or 'boneyard').
   gasRun(road, restartOwner = null){
-    const app = this.app;
-    if(!app.gasRunAvailable()||!GAS_RUN_ROADS.includes(road))return false;
+    const app = this.app, savedProfile = restartOwner?.profile;
+    if(!app.gasRunAvailable(savedProfile)||!GAS_RUN_ROADS.includes(road))return false;
     // FIELD-BATTLE-ASH: at War party, while the furnace is alive, the Boneyard road is the battle (four shares), not an ordinary run.
     // Once the furnace is dead a Boneyard run is the ordinary run again, with the wreck on the road.
     const tracksRoutine = app._switches().enabled('story-choices') === true;
-    if (tracksRoutine) {
+    if (tracksRoutine && !restartOwner) {
       app._refreshPlayer();
       if (!app.gasRunAvailable()) return false;
     }
-    const runs=emberRuns(app.profile),difficulty=app.cpuDifficulty;
-    const battle = road === 'boneyard' && emberBattleOpen(app.profile);
+    const profile = savedProfile ?? app.profile;
+    const runs=emberRuns(profile),difficulty=app.cpuDifficulty;
+    const battle = road === 'boneyard' && emberBattleOpen(profile);
     let routineRun = null, atStart = null, savedAtStart = null;
-    if (tracksRoutine && !battle && night2Banked(savedLedger(app.profile))) {
-      atStart = {...worldForProfile(app.profile, app.seed), legacyHandRuns: runs};
+    if (tracksRoutine && !battle && night2Banked(savedLedger(profile))) {
+      atStart = {...worldForProfile(profile, app.seed), legacyHandRuns: runs};
       const record = routineFor(atStart), night = atStart.ledger.night;
       if (record.deliveredNight === night || (!outingAvailable(atStart) && record.handNight !== night)) return false;
       const passenger = record.lessonPending ? learnerOf(GAS_ROUTINE, record.learner) : null;
       routineRun = {night, passenger: passenger ? {id: passenger.id, name: passenger.name} : null};
-      savedAtStart = {ledger: savedLedger(app.profile), open: savedOpenRecord(app.profile)};
+      savedAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
     }
     const job = battle ? fieldBattleJob({runs,difficulty}) :
-      gasRunJob({road,feud:emberFeud(app.profile),runs,difficulty,furnaceDead:emberFurnaceDead(app.profile),routineRun});
+      gasRunJob({road,feud:emberFeud(profile),runs,difficulty,furnaceDead:emberFurnaceDead(profile),routineRun});
     const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
     if (started && savedAtStart) {
       const keep = app.duel.state.arena.worldJob;
@@ -544,13 +544,13 @@ class StoryController {
     return {gasRun, keepGasResult};
   }
 
-  canStartEmberJob(venueId, job) {
+  canStartEmberJob(venueId, job, profile = this.app.profile) {
     const app = this.app;
     // A gas run is the one job here that is not one of the six: it is allowed only when gasRunAvailable() says so.
     // A notice-board job is the other job allowed here (the very definition the board hands over): only once the board is open and the note is read.
-    return !(app._switches().enabled('story-everburn')!==true||venueId!=='scablands'||(isGasRun(job)?!app.gasRunAvailable():
-      EVERBURN_SIDE_JOBS.includes(job)?!app._sideJobOpen(job):
-      !EVERBURN_JOBS.includes(job)||emberStoryProps(app.profile,{available:true}).steps.find(step=>step.id===EMBER_JOBS[job.number-1])?.state!=='open'));
+    return !(app._switches().enabled('story-everburn')!==true||venueId!=='scablands'||(isGasRun(job)?!app.gasRunAvailable(profile):
+      EVERBURN_SIDE_JOBS.includes(job)?!app._sideJobOpen(job, profile):
+      !EVERBURN_JOBS.includes(job)||emberStoryProps(profile,{available:true}).steps.find(step=>step.id===EMBER_JOBS[job.number-1])?.state!=='open'));
   }
 
   restartNight1() {
