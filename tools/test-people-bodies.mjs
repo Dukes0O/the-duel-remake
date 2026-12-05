@@ -27,7 +27,7 @@ const bodyFile = path => path.replace(wasteland,'').replace(/\.glb$/,'');
 // Trial arms use the same wrist joints as the player's hands. A fighter's near and far levels are drawn separately.
 const crewIds = new Set(models(wasteland + 'crew/').map(path => bodyFile(path).replace('crew/','')));
 const ownArms = file => file.includes('/hands/') || /^trial\/arms-[a-z0-9]+$/.test(file);
-const crewBody = file => file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
+const crewBody = file => file === 'trial/ash-smotherer' || file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
 const only = process.argv[2] ?? '';
 const chosen = paths.filter(path => path.includes(only));
 assert.ok(chosen.length, 'no body file has "'+only+'" in its path');

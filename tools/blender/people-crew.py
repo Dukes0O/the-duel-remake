@@ -452,11 +452,20 @@ if 'private_directories' in globals():
     OUT, EDITABLE = private_directories
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence_date import evidence_date
+# The first Ash Man is a trial on the crew skeleton. Keep him out of normal crew regeneration.
+if args.only == 'ash-smotherer':
+    if not args.trial:
+        parser.error('The smotherer needs an approved trial before installing him in the game')
+    from ash_smotherer import fitting as smotherer_fitting, pose as smotherer_pose, DURATIONS as SMOTHERER_DURATIONS
+    limit = (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
+    CREW = {'ash-smotherer': smotherer_fitting(work_clothes, limit)}
+    EDITABLE = root / 'art-build/ash-men'
 legacy_review = args.crew is not None or args.round is not None
 if args.crew and args.crew != 'all':
     args.only = args.crew
 round_number = args.round or 1
-evidence_folder = Path(os.environ.get('DUEL_EVIDENCE_DIR') or root / '.evidence' / evidence_date() / 'crew' / f'round-{round_number}')
+evidence_subject = 'PEOPLE-REBUILD-ASH-MEN' if args.only == 'ash-smotherer' else 'crew'
+evidence_folder = Path(os.environ.get('DUEL_EVIDENCE_DIR') or root / '.evidence' / evidence_date() / evidence_subject / f'round-{round_number}')
 if not evidence_folder.is_absolute():
     evidence_folder = root / evidence_folder
 if args.paths_only:
@@ -842,6 +851,13 @@ def fit_hardware(person, item):
     # The filters have a rounded lip. The stitched pouches keep their square corners.
     rings = np.array([section(middle + Z * radii[2] * z, X, Y, radii[0] * r, radii[1] * r, 16, power)
                       for z, r in [(1,.68),(.78,1),(-.72,1),(-1,.68)]])
+    if name == 'wet sack roll':
+        # The spiral end faces the left-side camera. The rope compresses the
+        # wet fabric just inside each end; the crown follows the shoulder slope.
+        rings = np.array([section(middle + X*radii[0]*axial + Z*radii[2]*axial*.13, Y, Z,
+                                  radii[1]*radius, radii[2]*radius, 20, 2.05)
+                          for axial,radius in [(-1,.62),(-.86,.90),(-.70,.94),(-.64,.82),(-.55,.96),
+                                               (.36,1.),(.49,.85),(.60,.96),(.84,.90),(1.,.66)]])
     if name.endswith(('-pauldron','-lame')):
         # The domed top seats inside the sleeve. The lower rim flares over
         # the outside of the upper arm, as it does in the profile.
@@ -886,6 +902,8 @@ def fit_hardware(person, item):
         person.parts[-1]['scarf'] = shot
     if name in person.spec.get('metal_fittings', ()):
         person.parts[-1]['surface'] = (.48,.72)
+    elif name == 'wet sack roll':
+        person.parts[-1]['surface'] = (.72,0.)
     elif name in ('hair-knot', 'hip-rag'):
         person.parts[-1]['surface'] = (.93,0.)
     else:
@@ -1437,7 +1455,10 @@ def build(key, spec):
         level.modifiers.new('joints', 'ARMATURE').object = rig
     # Author the ground contacts on the body as it stands in the game.
     rest_pairs = rest_meshes(person,(body,far)) if 'rest_arm_degrees' in spec else []
-    actions, support = animate(rig, body, spec['height'])
+    if key == 'ash-smotherer':
+        actions, support = animate(rig, body, spec['height'], SMOTHERER_DURATIONS, smotherer_pose)
+    else:
+        actions, support = animate(rig, body, spec['height'])
 
     # The arm check of tools/test-people-bodies.mjs, at the source: no point of the trunk, legs, head or hair
     # follows an arm joint, and no point of an arm or a hand follows anything else.

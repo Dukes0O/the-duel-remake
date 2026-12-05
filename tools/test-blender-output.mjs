@@ -465,7 +465,7 @@ function beaverPlanCall(fixtureRoot, output, model = 'beaver', viewOnly = false,
 check('all Blender asset generators are covered', () => {
   assert.ok(readFileSync(join(root,'tools/blender/people-story.py'),'utf8').includes("'tools/blender/people-head.py'"),
     'the registered story generator loads its head-carving library');
-  const crewLibraries = {'people-crew.py':['crew_rig','crew_shell','crew_review'],
+  const crewLibraries = {'people-crew.py':['crew_rig','crew_shell','crew_review','ash_smotherer'],
     'scablands-folk.py':['scablands_folk_body']};
   for (const [script, modules] of Object.entries(crewLibraries)) {
     const source = readFileSync(join(root,'tools/blender',script),'utf8');

@@ -397,6 +397,10 @@ function sheet(inspection = false) {
 }
 
 export async function run(context) {
+  if (process.env.PEOPLE_STAND === 'ash-smotherer') {
+    const {smothererStand} = await import('./people-stand/ash-smotherer.mjs');
+    return smothererStand(context);
+  }
   const catalogueUrl=new URL('../../src/world/cast.js',import.meta.url);
   const catalogue=existsSync(catalogueUrl)?await import(catalogueUrl.href):null;
   const cast=castList(catalogue);
