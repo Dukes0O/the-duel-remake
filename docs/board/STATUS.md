@@ -1,12 +1,12 @@
 # Build status
 
-Observed at: 2026-12-05T20:16:28.208Z
+Observed at: 2026-12-05T20:16:46.491Z
 
-Observation commit: 6c23a2a690e04729d34748aa5426b23741466f05
+Observation commit: b789732ed079bdd743a6f16e382e01a1e0e2a2ee
 
 This snapshot applies only to the observation commit and source state shown below. A later commit, including a metadata commit, does not inherit its full-run result.
 
-Integration HEAD: 6c23a2a690e04729d34748aa5426b23741466f05
+Integration HEAD: b789732ed079bdd743a6f16e382e01a1e0e2a2ee
 
 Integration source: dirty (only the full-tier evidence ledger is excluded).
 
@@ -219,7 +219,7 @@ Targets are advisory. Change compares with the previous status observation when 
 | Review `looks/` | 115,531,626 B | +0 B | 20,000,000 B |
 | Added bytes in last merge | 1,900,312 B | +0 B | 5,000,000 B |
 | All `public/` | 476,394,282 B | +0 B | unavailable |
-| Git objects | 1,304,660,992 B | +2,681,856 B | unavailable |
+| Git objects | 1,304,686,592 B | +25,600 B | unavailable |
 | Lane folders | 1 | +0 | unavailable |
 
 ## Backups
@@ -228,7 +228,7 @@ Local branch refs preserve committed history in this repository; they are not a 
 
 - Local master: 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce
 - Local main: missing
-- Local integration/wasteland: 6c23a2a690e04729d34748aa5426b23741466f05
+- Local integration/wasteland: b789732ed079bdd743a6f16e382e01a1e0e2a2ee
 
 Local rollback build (dist-previous): not checked. Manifest presence does not verify the full rollback build.
 
@@ -236,4 +236,4 @@ Remote-tracking refs are cached locally; no fetch or remote verification was per
 
 - Remote origin/master: matches local; cached commit 4b666e3c2276ebcd13d0816dd6ef921d6524c5ce.
 - Remote origin/main: missing; cached commit missing.
-- Remote origin/integration/wasteland: matches local; cached commit 6c23a2a690e04729d34748aa5426b23741466f05.
+- Remote origin/integration/wasteland: matches local; cached commit b789732ed079bdd743a6f16e382e01a1e0e2a2ee.
