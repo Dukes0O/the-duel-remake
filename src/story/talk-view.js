@@ -1,3 +1,5 @@
+import {controlKey} from '../control-text.js';
+import {cacheControlWords, renderControlText} from '../controls-help.js';
 import {registerMenuScope} from '../menu-navigation.js';
 import {missionSkull} from './mission-board-look.js';
 // The scene rule hands this view a public page and accepts input for that exact page.
@@ -61,7 +63,7 @@ export function speechPlacement(point, width, height, bubbleWidth, bubbleHeight)
   return {left, top, below, tail: clamp(x - left, 4, bubbleWidth - 4)};
 }
 
-export function mountTalkView(stage, send) {
+export function mountTalkView(stage, send, controlOptions = () => ({})) {
   const doc = stage.ownerDocument, win = doc.defaultView;
   const gameCanvas = stage.querySelector('#view3d canvas');
   const create = (tag, cls, words) => {
@@ -91,7 +93,17 @@ export function mountTalkView(stage, send) {
   const body = create('div', 'story-talk-body');
   // MISSION-BOARD-READ: the board's head, its chalked news and the note in his hand. Styled in mission-board-read.css.
   const boardHead = create('h2', 'story-board-head', 'Work in Tin Town'), boardNews = create('p', 'story-board-news');
-  const boardHow = create('p', 'story-board-how', 'Choose a note to read all of it. Press B to step back.');
+  const boardHow = create('p', 'story-board-how');
+  const boardHowText = `Choose a note to read all of it. Press ${controlKey('menu', 'menu-back', 'KeyB')} to step back.`;
+  const readWords = cacheControlWords((options, onFoot) => text => renderControlText(text, options, onFoot));
+  let display = readWords({}, true);
+  const controlNodes = new Map();
+  const setWords = (node, text) => {
+    node.textContent = display(text);
+    if (text.includes('[[control:')) controlNodes.set(node, text);
+    else controlNodes.delete(node);
+    return node;
+  };
   const boardHand = create('aside', 'story-board-hand');
   boardHand.setAttribute('aria-live', 'polite');
   boardHand.setAttribute('aria-label', 'The note in your hand');
@@ -122,6 +134,7 @@ export function mountTalkView(stage, send) {
   // A fact keeps its label in bold ("Where:", "Danger:"), and a spoken line the name of the one who asks.
   function sheetLine(line, danger) {
     const field = create('p', '');
+    line = display(line);
     const label = /^([A-Z][A-Za-z ]{2,22}:) (.+)$/s.exec(line), asks = /^(.{2,24}?) (asks, .+)$/s.exec(line);
     if (label ?? asks) field.append(create('b', '', (label ?? asks)[1]), doc.createTextNode(' ' + (label ?? asks)[2]));
     else field.textContent = line;
@@ -168,7 +181,7 @@ export function mountTalkView(stage, send) {
     if (selected >= 0) optionButtons[selected]?.classList.remove('weighing');
     selected = option ? index : -1;
     if (selected >= 0) optionButtons[selected]?.classList.add('weighing');
-    hint.textContent = option?.thought ?? '';
+    setWords(hint, option?.thought ?? '');
     hint.hidden = !option?.thought;
     for (const [stock, counter] of stockCounters) {
       const plain = option?.plain?.stock === stock ? option.plain : null;
@@ -392,6 +405,7 @@ export function mountTalkView(stage, send) {
   thoughts.addEventListener('click', advance);
   recall.addEventListener('click', toggleHistory);
   function draw(page) {
+    controlNodes.clear();
     held = selected = -1;
     history.hidden = true;
     recall.setAttribute('aria-expanded', 'false');
@@ -407,11 +421,12 @@ export function mountTalkView(stage, send) {
     speech.classList.toggle('low', drawnLine?.low === true);
     if (drawnLine) {
       spokenBy.textContent = (drawnLine.radio ? 'Radio · ' : '') + speakerName(drawnLine.speaker);
-      words.textContent = drawnLine.words;
+      setWords(words, drawnLine.words);
     }
     next.hidden = ['options', 'amounts'].includes(page.phase);
     recall.disabled = !page.history.length;
-    thoughts.replaceChildren(...page.thoughts.map(text => {
+    thoughts.replaceChildren(...page.thoughts.map(line => {
+      const text = display(line);
       // Hollis signs the authored note in its last word. Move that same text
       // to the foot of the scrap, without inventing a label or changing a line.
       if (root.dataset.scene === 'note' && text.endsWith(' Hollis')) {
@@ -419,11 +434,11 @@ export function mountTalkView(stage, send) {
         note.append(doc.createTextNode(text.slice(0, -6)), create('span', 'story-note-signature', text.slice(-6)));
         return note;
       }
-      return create('p', 'story-cloud', text);
+      return setWords(create('p', 'story-cloud'), line);
     }));
     history.replaceChildren(...page.history.map(line => {
       const li = create('li', '');
-      li.append(create('b', '', speakerName(line.speaker)), doc.createTextNode(' ' + line.words));
+      li.append(create('b', '', speakerName(line.speaker)), setWords(doc.createTextNode(''), ' ' + line.words));
       return li;
     }));
     optionButtons = page.options.map((option, index) => {
@@ -440,14 +455,14 @@ export function mountTalkView(stage, send) {
       // The words alone, with the number key small beside them (Kyle, 19 November 2026: no SAY or ASK label).
       const number = option.number ?? index + 1;
       if (number <= 10) button.append(create('small', 'story-option-key', String(number % 10)));
-      button.append(option.note ? create('strong', 'story-board-title', option.note.title) : doc.createTextNode(option.words));
+      button.append(option.note ? create('strong', 'story-board-title', option.note.title) : setWords(doc.createTextNode(''), option.words));
       if (option.note) {
         // On the board a note is its title, its one sentence, its danger and how long it takes. The rest is read in his hand.
         const note = option.note;
         button.setAttribute('aria-label', note.op === 'leave' ? option.words
           : `${note.fresh && note.op === 'take' ? 'New. ' : ''}${note.title}. ${note.summary} ${note.time}`);
         if (note.fresh && note.op === 'take') button.append(create('em', 'story-board-new', 'New'));
-        if (note.summary) button.append(create('span', 'story-board-what', note.summary));
+        if (note.summary) button.append(setWords(create('span', 'story-board-what'), note.summary));
         if (note.op !== 'leave') {
           const foot = create('span', 'story-board-foot');
           if (option.danger) foot.append(skulls(option.danger));
@@ -504,7 +519,8 @@ export function mountTalkView(stage, send) {
       for (const id of amountRows.keys()) if (!page.amounts.some(row => row.id === id)) amountRows.delete(id);
     } else amountRows.clear();
     options.replaceChildren(...nodes);
-    boardNews.textContent = (page.news ?? []).join(' ');
+    setWords(boardNews, (page.news ?? []).join(' '));
+    setWords(boardHow, boardHowText);
     boardNews.hidden = !page.news?.length;
     // The board's parts belong to every conversation's page, so the page itself keeps them out of sight elsewhere.
     boardHead.hidden = boardHow.hidden = !readingBoard();
@@ -523,7 +539,15 @@ export function mountTalkView(stage, send) {
     preview(-1);
   }
   let turn = 0;
-  function update(page, point, scene) {
+  function update(page, point, scene, onFoot = true) {
+    const nextDisplay = page ? readWords(controlOptions(), onFoot) : display;
+    const controlsChanged = nextDisplay !== display;
+    display = nextDisplay;
+    if (controlsChanged && page === current && current) {
+      for (const [node, text] of controlNodes) node.textContent = display(text);
+      const option = current.options[opened];
+      if (handText && option) handText.replaceChildren(...(option.detail ?? '').split('\n').map(line => sheetLine(line, option.danger)));
+    }
     if (page !== current) {
       const opening = !current;
       const sameAmounts = page?.phase === 'amounts' && current?.phase === 'amounts' && root.dataset.scene === (scene ?? '');

@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {installWalkingTown, night2Walking} from '#scablands-story';
 import {canUseFrom} from './steps/reach.js';
 import {WIM_CLEAN} from '../open/content/talk-forge.js';
@@ -116,7 +117,7 @@ export function night2Job(seed, {washFight = false, saved = null} = {}) {
     tower.scene = {...tower.scene, choices: [watch, NIGHT_2_WASH_CHOICE, ember]};
   }
   const washSteps = washFight ? [
-    {id: 'wash-get-car', kind: 'night-2-action', action: 'board', what: 'Find your car and hold F to get in.'},
+    {id: 'wash-get-car', kind: 'night-2-action', action: 'board', what: `Find your car and hold ${controlKey('foot', 'enter-car')} to get in.`},
     drive('wash-drive', sites.washApproach, 'Drive out to the Walkers’ camp at the Wash.'),
     {id: 'wash-fight', kind: 'rider-fight', riders: washRiders.map(rider => ({...rider})), onLost: 'continue', crewGoal: washCrewGoal,
       getawayMetres: NIGHT_2_GETAWAY_METRES,

@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {muleDeskReady, muleNextBid} from './content/home-mule.js';
 import {makeRng} from '../../rng.js';
 import {LAND} from '../scablands-names.js';
@@ -175,15 +176,15 @@ export function stepDeeds(home, view, tap = false) {
   const emit = key => events.push({type: 'homeCue', cue: C[key]});
   if (kind === 'slot') {
     const price = deedOutbidPrice(home, side);
-    prompt = r.bad || holds(r) ? `Press F to read the ${side} deed and its three stone hints.` : r.holder === 'vane' ?
+    prompt = r.bad || holds(r) ? `Press ${controlKey('play', 'interact')} to read the ${side} deed and its three stone hints.` : r.holder === 'vane' ?
       `Mrs Vane holds the ${side} deed. It is settled.` : r.bid || !DEED_NEIGHBOURS[side] ?
-        `Press F to buy the ${side} deed for ${price} scrap. You have ${home.scrap} scrap.` :
+        `Press ${controlKey('play', 'interact')} to buy the ${side} deed for ${price} scrap. You have ${home.scrap} scrap.` :
         `Earn the neighbour's word for the ${side} deed.`;
     prompt += ' ' + DEED_WORD_HINTS[side];
     if (tap && (r.bad || holds(r))) { home = set(home, side, {read: true}); lines.push(...deedHints(home, side)); emit('cabinet'); }
     else if (tap) { const bought = buyHomeDeed(home, side); if (bought !== home) { home = bought; lines.push(W.bought); emit('won'); } }
   } else if (kind === 'stone' || kind === 'old') {
-    prompt = kind === 'old' ? 'Press F to turn over the old stone. The moss is underneath.' : `Press F to mark stone ${index + 1} on the ${side} side.`;
+    prompt = kind === 'old' ? `Press ${controlKey('play', 'interact')} to turn over the old stone. The moss is underneath.` : `Press ${controlKey('play', 'interact')} to mark stone ${index + 1} on the ${side} side.`;
     if (tap) {
       home = kind === 'old' ? voidHomeDeed(home, side) : findDeedStone(home, side, index);
       emit(kind === 'old' ? 'void' : 'stone');
@@ -192,7 +193,7 @@ export function stepDeeds(home, view, tap = false) {
       else if (home.deeds[side].walked) { lines.push(W.walked); emit('won'); }
     }
   } else if (kind === 'can') {
-    prompt = `Press F to fill a twenty-litre can of clean water. You have ${home.filter.cans} of ten.`;
+    prompt = `Press ${controlKey('play', 'interact')} to fill a twenty-litre can of clean water. You have ${home.filter.cans} of ten.`;
     if (tap && target.tank.litres >= 20) {
       home = {...home, filter: {...home.filter, cans: home.filter.cans + 1},
         builds: home.builds.map(b => b === target.tank ? {...b, litres: b.litres - 20} : b)};
@@ -201,8 +202,8 @@ export function stepDeeds(home, view, tap = false) {
   } else if (kind === 'water' || kind === 'food') {
     const food = kind === 'food' && ['vegetables', 'foods'].flatMap(store => Object.keys(home[store]).map(id => ({store, id})))
       .find(({store, id}) => home[store][id] >= 6);
-    prompt = kind === 'water' ? 'Press F to give Captain Imre ten twenty-litre cans of clean water.' :
-      'Press F to give Marigold a crate of six portions of one green or power food from your beds.';
+    prompt = kind === 'water' ? `Press ${controlKey('play', 'interact')} to give Captain Imre ten twenty-litre cans of clean water.` :
+      `Press ${controlKey('play', 'interact')} to give Marigold a crate of six portions of one green or power food from your beds.`;
     if (tap && (kind === 'water' ? home.filter.cans === 10 : food)) {
       home = kind === 'water' ? {...home, filter: {...home.filter, cans: 0, favour: true}} :
         {...home, [food.store]: {...home[food.store], [food.id]: home[food.store][food.id] - 6}};
@@ -211,7 +212,7 @@ export function stepDeeds(home, view, tap = false) {
       lines.push(kind === 'water' ? W.imre : W.marigold, W.word); emit('won');
     }
   } else {
-    prompt = 'Press F to hear the Tollkeeper. Stand by a labelled deed slot to read it or buy it.';
+    prompt = `Press ${controlKey('play', 'interact')} to hear the Tollkeeper. Stand by a labelled deed slot to read it or buy it.`;
     if (tap) { lines.push(W.cabinet, W.first); emit('cabinet'); }
   }
   return {home: finishDeeds(home), prompt, used: tap, events, lines};

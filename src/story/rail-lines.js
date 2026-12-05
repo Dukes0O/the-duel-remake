@@ -1,8 +1,8 @@
+import {controlCaption as line, controlKey} from '../control-text.js';
 // Railway strand captions (docs/story/there-is-no-2-15.md section 4).
 // Captions use the radio click; no voice file or new sound cue.
 import {registerTownCaptions} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, text, captionOnly: true});
 
 export const RAIL_CAPTIONS = Object.freeze({
   "rail.1.report": line("Pim", "Report, after the Mule is yours", "A railway is not a train. A train is only a large thing that has got away. Come to the Halt. I wish to see you stop."),
@@ -35,11 +35,11 @@ export const RAIL_CAPTIONS = Object.freeze({
   "rail.3.odessa": line("Odessa", "Report", "Thirty tonnes, one small boiler, and every pipe\u0027s full of sand. Three of mine and a tonne and a half of steel. A month or so. She\u0027s the size of a shed and I love her. Don\u0027t tell anyone."),
   "rail.3.ready": line("Odessa", "Wednesday mended", "Wednesday\u0027s in steam. She goes about as fast as a man who has somewhere to be but isn\u0027t sure about it."),
   "rail.4.start": line("Pim", "Job starts", "One track and two trains. You are going east. Bo is coming west with Wednesday. If you both set off at once, there is a word for what happens next, and it is not on my timetable."),
-  "rail.4.loop": line("Pim", "Straight after", "The loop at Deck Town has two tracks, so that is where you pass. Only the driver with the token may leave. Stop on the mark, hand it to Bo, and he hands you his. Hold F. Nobody moves without one."),
+  "rail.4.loop": line("Pim", "Straight after", `The loop at Deck Town has two tracks, so that is where you pass. Only the driver with the token may leave. Stop on the mark, hand it to Bo, and he hands you his. Hold ${controlKey('car', 'interact')}. Nobody moves without one.`),
   "rail.4.without": line("Pim", "You try to leave without it", "You have no token. You may not leave. I do not care how nice a day it is."),
   "rail.4.bo": line("Bo", "Bo pulls in", "Is that your real token? I\u0027ve got one too. Mine\u0027s better. Here."),
   "rail.4.imre": line("Captain Imre", "Swap made", "Deck Town, afternoon watch. Two trains in the loop, on purpose. Bell rung twice. Nothing to report."),
-  "rail.4.hoop": line("Pim", "Second run", "Very good, and very slow. Now a real one. Bo will hold the hoop out as you go by. Hold F as you reach him and take it. Under forty kilometres an hour, or it will take your arm with it."),
+  "rail.4.hoop": line("Pim", "Second run", `Very good, and very slow. Now a real one. Bo will hold the hoop out as you go by. Hold ${controlKey('car', 'interact')} as you reach him and take it. Under forty kilometres an hour, or it will take your arm with it.`),
   "rail.4.miss": line("Bo", "Hoop missed", "You missed! I held it right out! Back her up. I won\u0027t tell anyone. I\u0027m writing it down."),
   "rail.4.fast": line("Pim", "Too fast for the hoop", "That was fifty. Do you have a spare arm? Back up and go again."),
   "rail.4.won": line("Pim", "Hoop taken", "There. Two trains and one track, and nobody has hit anybody. That is the whole trick, and it has been working since the 1870s. It only ever stops working when somebody decides the rule is for other people."),
@@ -59,7 +59,7 @@ export const RAIL_CAPTIONS = Object.freeze({
   "rail.6.letter": line("Mrs Vane (letter)", "The letter, very nice paper, very old", "Dear Mr Pim, please note that there is no 2:15, and that there has never been one. Kindly amend your timetable. Do let me know if I can help in any way. Kind regards."),
   "rail.6.board": line("Pim", "Straight after", "I amended nothing. It is on the board. It has always been on the board. The works train, down from the salt, every day at 2:15. There was a storm. It has not come in."),
   "rail.6.rule": line("Pim", "Straight after", "The rule says a station stays open until the last train is in. So I have stayed open. It is not complicated. Tuesday knows the way. Tuesday\u0027s grandmother walked it with me, the week after, as far as the sand."),
-  "rail.6.exit": line("Pim", "Still in the car", "You will not see a buried rail from a car. Hold F to step out."),
+  "rail.6.exit": line("Pim", "Still in the car", `You will not see a buried rail from a car. Hold ${controlKey('car', 'interact')} to step out.`),
   "rail.6.points": line("Pim", "First find", "That is the lever for the old points, under that heap. It still moves. I have been coming out here to grease it. Do not tell anyone."),
   "rail.6.post1": line("Pim", "Second find", "A post with a number on it. There is a post every two hundred metres. Tuesday stops at each one. It is a very old habit in that family."),
   "rail.6.post2": line("Pim", "Third find", "Now the rail goes under. The sand starts here and it does not stop, for seven hundred metres."),
@@ -78,7 +78,7 @@ export const RAIL_CAPTIONS = Object.freeze({
   "rail.8.storm": line("Odessa", "Reaching the bank", "That\u0027s salt, that white stuff in the wind. When a sea dries out, the wind picks up what\u0027s left. It gets in everything. That\u0027s why nobody comes here. Mind your eyes."),
   "rail.8.lights": line("Odessa", "On the bank", "I can\u0027t see a thing. Keep it slow. There\u0027s still a good bank under you, whatever else there isn\u0027t. Listen for the rail."),
   "rail.8.see": line("Odessa", "The train comes out of the white", "Stop. Stop her. There\u0027s something on the line. There. Oh, look at that."),
-  "rail.8.foot": line("Pim", "Stopped", "Is she there? I can hear that she is. Would you go and look, please? Hold F. Start at the cab. That is where a driver leaves things."),
+  "rail.8.foot": line("Pim", "Stopped", `Is she there? I can hear that she is. Would you go and look, please? Hold ${controlKey('car', 'interact')}. Start at the cab. That is where a driver leaves things.`),
   "rail.8.cab": line("Odessa", "Find: the cab", "Brake\u0027s hard on, and tied off with a bit of rope. Nobody leaves a brake like that in a hurry. Whoever drove this was angry, and careful, and there\u0027s a log on the shelf."),
   "rail.8.log": line("The log", "Straight after", "Night. Sand over rail. Cannot move her. 212 aboard, no water after morning. Tin Town is about a kilometre. All walking, on the rope, children in the middle. Counted twice. Token with me. Will report to P. Eleven minutes late. T."),
   "rail.8.coach": line("Odessa", "Find: a carriage", "Hats on the racks. Lunch tins. There\u0027s a book open, face down, as if someone\u0027s only gone to look out of the window. They just got up and went."),
@@ -135,7 +135,7 @@ export const RAIL_CAPTIONS = Object.freeze({
   "rail.12.signal": line("Pim", "At the signal", "My signal is at stop. It stays at stop. You have done everything right. The rule is that the driver of a train brings it in. You are not the driver of the 2:15."),
   "rail.12.why": line("Odessa", "Straight after", "Pim. Pim, he isn\u0027t coming. You know he isn\u0027t. Let them in."),
   "rail.12.no": line("Pim", "Straight after", "I have a rule. It is a very good rule. I have kept it open for {since215} years."),
-  "rail.12.whistle": line("Screen", "Straight after", "Hold Space to blow the whistle."),
+  "rail.12.whistle": line("Screen", "Straight after", `Hold ${controlKey('car', 'boost')} to blow the whistle.`),
   "rail.12.one": line("Bo", "First whistle", "That\u0027s loud. They\u0027ll hear that on the Ridge. Oh."),
   "rail.12.two": line("Pim", "Second whistle", "I do not know what you are doing. There is no need to do that again."),
   "rail.12.three": line("Bo", "Third whistle", "There\u0027s a goat on the line. It\u0027s got a bell on it. There\u0027s another goat. There\u0027s a lot of goats."),

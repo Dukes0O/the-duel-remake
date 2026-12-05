@@ -1,3 +1,4 @@
+import {controlKey} from '../src/control-text.js';
 import assert from 'node:assert/strict';
 import {App} from '../src/app.js';
 import {Duel} from '../src/game.js';
@@ -143,7 +144,9 @@ assert.deepEqual(actions.at(-1), {action: {type: 'select', index: 1}, page: numb
 openView.dispose();
 
 // The choice page's retained line is drawing only: input receives the original page.
-const drawingActions = [], drawingView = mountTalkView(stage, (...args) => drawingActions.push(args));
+const drawingActions = [];
+let storyControls = {};
+const drawingView = mountTalkView(stage, (...args) => drawingActions.push(args), () => storyControls);
 const choicePage = {...options, history: [{speaker: 'cinder', words: 'Drive gently.'}, {speaker: 'you', words: 'Which road?'}]};
 const snapshot = JSON.stringify(choicePage);
 drawingView.update(choicePage, null, 'gate');
@@ -181,6 +184,22 @@ press('keydown', 'Enter', 'Enter');
 assert.equal(drawingActions.at(-1)[0].index, 1, 'a heading cannot offset the focused decision');
 press('keydown', 'Digit2', '2'); press('keyup', 'Digit2', '2');
 assert.equal(drawingActions.at(-1)[0].index, 1, 'number keys keep the decision index');
+const wheel = {id: 'Test wheel', index: 1, mapping: ''};
+const spokenPage = {...notePage, phase: 'line', thoughts: [], line: {speaker: 'cinder',
+  words: `Hold ${controlKey('foot', 'use')} to take a brand.`}};
+drawingView.update(spokenPage);
+assert.equal(speech.children[1].textContent, 'Hold F to take a brand.');
+const setUse = index => {
+  storyControls = {device: wheel, controllers: [{pad: wheel, bindings: {'foot.use': {kind: 'button', index}}}]};
+  drawingView.update(spokenPage);
+};
+setUse(4);
+assert.equal(speech.children[1].textContent, 'Hold wheel button 5 to take a brand.');
+setUse(8);
+assert.equal(speech.children[1].textContent, 'Hold wheel button 9 to take a brand.');
+storyControls = {};
+drawingView.update(spokenPage);
+assert.equal(speech.children[1].textContent, 'Hold F to take a brand.');
 drawingView.dispose();
 
 // MISSION-BOARD-READ (Kyle, 2 December 2026: summaries first, the detail after a note is chosen). At the board a

@@ -10,6 +10,7 @@ import {night2DawnMarkup, ledgerReplayMarkup} from '../../src/story/ledger-ui.js
 import {createLedger} from '../../src/story/ledger.js';
 import {night1Page, night1Job} from '../../src/world/jobs/night-1.js';
 import {missionSkull} from '../../src/story/mission-board-look.js';
+import {controlKey, formatControlText} from '../../src/control-text.js';
 
 const base = 'a3b03e6cc';
 const cinder = night1Job(29).steps.find(step => step.id === 'gate').scene;
@@ -40,8 +41,13 @@ const specimens = [
 export async function run(context) {
   const currentCss = await readFile('src/story/talk-view.css', 'utf8');
   const oldCss = execFileSync('git', ['show', base + ':src/story/talk-view.css'], {encoding: 'utf8'});
-  // The photographed specimens use the view and its skull value without mounting the shared menu navigator.
+  // The photo stand uses keyboard specimens. Format their control names before sending them to the isolated view.
+  const boardBack = formatControlText(controlKey('menu', 'menu-back', 'KeyB'));
+  const keyboardSpecimen = specimen => JSON.parse(JSON.stringify(specimen, (_, value) => formatControlText(value)));
   const plain = text => text
+    .replace(/^import \{controlKey\} from '\.\.\/control-text\.js';$/m, 'const controlKey = () => ' + JSON.stringify(boardBack) + ';')
+    .replace(/^import \{cacheControlWords, renderControlText\} from '\.\.\/controls-help\.js';$/m,
+      'const cacheControlWords = build => build; const renderControlText = value => value;')
     .replace(/^import \{missionSkull\} from '\.\/mission-board-look\.js';$/m, 'const missionSkull = ' + JSON.stringify(missionSkull) + ';')
     .replace(/^import \{registerMenuScope\} from '\.\.\/menu-navigation\.js';$/m, 'const registerMenuScope = () => {};');
   const currentView = plain(await readFile('src/story/talk-view.js', 'utf8'));
@@ -190,7 +196,7 @@ export async function run(context) {
               .filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect());
             const x = Math.min(...panels.map(p => p.left)), y = Math.min(...panels.map(p => p.top));
             return {x, y, width: Math.max(...panels.map(p => p.right)) - x, height: Math.max(...panels.map(p => p.bottom)) - y};
-          }, specimen, look).catch(async error => {
+          }, keyboardSpecimen(specimen), look).catch(async error => {
             await context.screenshot(`${specimen.id}-${width}-${look}-failed`);
             throw error;
           });

@@ -1,6 +1,7 @@
+import {finishControlInstructions} from '../../control-text.js';
 import {helpBindingName} from '../../controls-help.js';
 import {machineKeyboardLabel} from '../../machines/input.js';
-import {machineControlName} from '../../machines/controls-view.js';
+import {machineControlName, machineInstructionName} from '../../machines/controls-view.js';
 import {HOME_BUILD_KEYS} from './content/home-ground.js';
 
 function keyboardList(...actions) {
@@ -10,13 +11,13 @@ function keyboardList(...actions) {
 
 export function homeDiggerControlRows(mode, options) {
   if (!mode) return [];
-  const label = (...actions) => machineControlName(actions, options);
+  const label = (...actions) => machineControlName(actions, options) || machineInstructionName(actions);
   const modeButton = label(options.device ? 'machine-mode-toggle' : 'home-machine-mode');
   if (mode === 'drive') {
     const drive = options.device
       ? `Drive with ${label('driveForward', 'driveBack')}. Steer with ${label('driveLeft', 'driveRight')}.`
       : `Use ${keyboardList('driveForward', 'driveLeft', 'driveBack', 'driveRight')} to drive.`;
-    return [drive, `Press ${modeButton} to work the bucket.`];
+    return [drive, `Press ${modeButton} to work the bucket.`].map(finishControlInstructions);
   }
   const pair = (a, b) => options.device ? label(a, b) : keyboardList(a, b);
   return [
@@ -26,7 +27,7 @@ export function homeDiggerControlRows(mode, options) {
     `Use ${pair('bucketCurl', 'bucketDump')} to curl the bucket.`,
     `Hold ${label('work')} to dig. Press ${label('unload')} to empty.`,
     `Press ${label('machine-home-job')} to choose the job. Press ${modeButton} to drive.`,
-  ];
+  ].map(finishControlInstructions);
 }
 
 export function homeOverheadControlWords(options, kind, tool) {

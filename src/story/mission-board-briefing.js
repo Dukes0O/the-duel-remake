@@ -1,3 +1,4 @@
+import {controlKey} from '../control-text.js';
 // Keep the existing letters and progress instructions with their mission notes.
 import {VANE_WORDS} from '../world/open/content/home-vane.js';
 import {vaneBoardLines} from '../world/open/home-vane-rule.js';
@@ -9,7 +10,7 @@ export function missionBriefing(row, facts) {
   const home = facts.open?.home;
   if (!home || !facts.homeGround) return [];
   switch (row.id) {
-    case 'kiosk': return [VANE_WORDS.note, VANE_WORDS.auntie, VANE_WORDS.wren, ...vaneBoardLines(home, facts).map(line => line.replace('Press F again at this board', 'Press F at your home news board'))];
+    case 'kiosk': return [VANE_WORDS.note, VANE_WORDS.auntie, VANE_WORDS.wren, ...vaneBoardLines(home, facts).map(line => line.replace(`Press ${controlKey('play', 'interact')} again at this board`, `Press ${controlKey('play', 'interact')} at your home news board`))];
     case 'water': return filterBoardLines(home);
     case 'deeds': return deedNews(home);
     case 'train': case 'milk': return facts.ironLine ? muleNews(home) : [];
