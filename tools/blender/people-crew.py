@@ -457,7 +457,7 @@ if args.only == 'ash-smotherer':
     if not args.trial:
         parser.error('The smotherer needs an approved trial before installing him in the game')
     from ash_smotherer import fitting as smotherer_fitting, pose as smotherer_pose, DURATIONS as SMOTHERER_DURATIONS
-    limit = (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
+    limit = None if args.paths_only else (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
     CREW = {'ash-smotherer': smotherer_fitting(work_clothes, limit)}
     EDITABLE = root / 'art-build/ash-men'
 legacy_review = args.crew is not None or args.round is not None
