@@ -297,7 +297,7 @@ export function buildEverburn(land) {
         // EVERBURN-PLAY-FIXES: a wave comes from the one of four places, a compass apart 64 m from the well, that is farthest from the player's car,
         // so that no raider appears within 60 m of the car (the first wave used to appear 6 m from it); it walks in at 3 m a second (a quick walk,
         // so that it arrives about as soon as before: 21 s for the 62 m, where it was 18 s for 27 m). The first wave comes after Cinder's opening line.
-        raiderEntries:wellRaiderEntries, raiderHold:wellRaidersHold, approachSpeed:3, firstWaveAfterSec:2.4,
+        raiderEntries:wellRaiderEntries, raiderHold:wellRaidersHold, walkingStopDistance:4, approachSpeed:3, firstWaveAfterSec:2.4,
         refill:{place:well,crateId:'hollis-well-supply',carWeapon:'flamethrower',footAmmo:'rpg'},
         lentWeapon:'flamethrower',
         restartLineId:'story.ember.cinder.26',

@@ -1,7 +1,7 @@
 // Things that stand beside the Everburn well (SCABLANDS-LAND round 3, fix 7): fire pots, tyre-and-slat barricades, a signpost,
 // basalt rocks and a radio mast, all cut from pieces of the Ridge's kit model that the Scablands already loads (no new
 // model). They stand in one cluster north of the apron, away from the raiders' way in (-448, 288), the furnace's parking
-// place (-406, 304), the car's start at the well and the road in from the south-east. Drawing only: nothing here has a solid.
+// place (-406, 304), the car's start at the well and the road in from the south-east. Cars use the wheel-height forms below. Walkers use the measured drawing.
 import * as THREE from 'three';
 
 // Where the cluster stands, in metres from the well, and which pieces of the kit make each prop.
