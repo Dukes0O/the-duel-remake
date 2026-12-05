@@ -1062,13 +1062,24 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "review"
-    waiting_on: "claude"
-    claimed_by: "Codex (laptop lane), since 4 December 2026"
+    status: "ready"
     needs: []
     locks: ["night-1-road"]
     flag: "story-choices"
     details: "docs/board/cards/NIGHT-1-BRAKE-SEEN.md"
+
+  - id: NIGHT-1-HARD-RIDERS
+    title: "On Hard the East road's riders attack at least as often as on Medium: find why Hard fell to six horns a drive and put it right"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [NIGHT-1-BRAKE-SEEN]
+    locks: ["night-1-road"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHT-1-HARD-RIDERS.md"
 
   # Codex's cloud, night of 2 to 3 December 2026 (docs/board/next-run.md): cards cut from designs already settled.
   - id: GEARBOX-KICKDOWN-DRIVE
