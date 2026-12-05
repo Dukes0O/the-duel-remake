@@ -538,6 +538,15 @@ for suffix, letter in sorted(letters.items()):
                 corners = rest[[mesh.loops[j].vertex_index for j in polygon.loop_indices[:3]]]
                 faces_palm = np.dot(np.cross(corners[1]-corners[0],corners[2]-corners[0]),palm_side)>0
                 layer.data[loop].uv = ((float(faces_palm)+u)*.5, v)
+            elif args.person == 'nell' and kind == 0 and tile[1] == 'arm':
+                # Line the photographed leather and buckle wear up with the end
+                # of each guard. The source body's skin UV winds round the elbow.
+                local = at-elbow_was
+                station = (local @ forearm)/np.linalg.norm(wrist_was-elbow_was)
+                fraction = np.clip((station-bracer_start)/(.86-bracer_start),0,1)
+                angle = math.atan2(local @ third,local @ side_axis)
+                layer.data[loop].uv = (.5+.48*math.sin(angle),float(fraction))
+                tile_uv.setdefault(tile, []).append(uv)
             elif args.person == 'tusk' and letter == 'R' and kind == 3:
                 # His photograph shows a faded tattoo on the exposed right forearm.
                 local = at-elbow_was
@@ -751,6 +760,9 @@ for obj in arms:
             if 'tattoo' in PLACES and tile[0] == 'R' and kind == 3:
                 x,y,w,h = PLACES['tattoo']
                 layer.data[loop].uv = ((x+u*w)/WIDE, 1-(y+v*h)/HIGH)
+            elif args.person == 'nell' and kind == 0 and tile[1] == 'arm':
+                x,y,w,h = PLACES[tile]
+                layer.data[loop].uv = ((x+u*w)/WIDE,1-(y+v*h)/HIGH)
             elif kind in (0, 3):
                 paint_tile = (tile[0], 'hand') if kind == 3 else tile
                 (u0, u1, v0, v1), (x, y, w, h) = bounds[tile], PLACES[paint_tile]
