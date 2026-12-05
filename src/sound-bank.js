@@ -708,6 +708,8 @@ export const SOUND_BANK = {
     layers: [{...noise(600, .5, .4, 'lowpass'), endFrequency: 1800, attack: .12}, tone(220, .4, .12, 'triangle', .05, 440)]}),
   'world.brand.swing': cue('impacts', {flag: 'story-choices', priority: 70, limit: 2, volume: .45,
     layers: [{...noise(1450, .24, .5, 'bandpass'), endFrequency: 600, attack: .035}]}),
+  'taser.spark': cue('weapons', {flag:'belt', priority:72, volume:.30, layers:[
+    {...noise(2450,.072,.52,'bandpass'),endFrequency:970}, tone(540,.055,.22,'triangle',.018,180)]}),
   'bop.shot': cue('weapons', {flag:'belt', priority:71, volume:.57, layers:[tone(380,.095,.52,'triangle',0,110),noise(1040,.08,.44)]}),
   'bop.hit': cue('impacts', {flag:'belt', priority:85, volume:.70, layers:[tone(132,.14,.62,'sine',0,53),noise(540,.13,.48,'lowpass')]}),
   'bop.reel': cue('weapons', {flag:'belt', priority:70, volume:.40, layers:[tone(158,.29,.22,'triangle',0,380),{...noise(960,.46,.38),rise:{endFrequency:1520,seconds:.14}}]}),

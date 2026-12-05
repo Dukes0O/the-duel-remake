@@ -21,6 +21,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   strikeWindup: .5,
   bop: Object.freeze({reach: 6, speed: 22, reelSeconds: .82, damage:14, staggerSeconds:.5,
     townEnemyHealth:40, roadCrewDamage:1/3}),
+  taser: Object.freeze({reach:1.35, damage:0, stunSeconds:3, rechargeSeconds:8, sparkSeconds:.16}),
   handFlamer: Object.freeze({damagePerSecond:40}),
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
@@ -167,6 +168,10 @@ export function stepFootFight(state, view, orders, dt) {
     }
     if (health === 0) here = null;
     if (man.health === 0 || enemy.health === 0) continue;
+    if (view.stunnedId === enemy.id) {
+      man.strike = null;
+      continue;
+    }
     const inReach = canUseFrom(point, meleeTarget(enemy.id, here, view.onPost), kind.reach, view.walkingGrid);
     if (man.strike !== null) {
       man.strike = countDown(man.strike, dt);

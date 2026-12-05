@@ -300,7 +300,8 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
   const pace = footPace(input, move.length);
   const job = car.arena?.worldJob;
   if (walking && fighter === car.fighter && (job.night1 || job.night2 || job.solidGrid.inWalkingTown?.(fighter)))
-    stepNight1WalkPeople(job.solidGrid, fighter, move, T.radius, dt, !job.night1 && job.storyPeople);
+    stepNight1WalkPeople(job.solidGrid, fighter, move, T.radius, dt, !job.night1 && job.storyPeople,
+      job.taserStun?.until > car.stageTimeSec ? job.taserStun.id : undefined);
   if (move.length) {
     const longLeap = airborne && input.homeLeapStrength > 0 ? Math.min(fighter.homeLeap || 0, input.homeLeapStrength) : 0;
     let speed = pace * (input.walkScale ?? 1);

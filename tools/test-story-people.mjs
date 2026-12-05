@@ -150,11 +150,11 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const position = {x: 0, y: 0, z: 0};
   const fighter = {position, yaw: 0};
   const storyPeople = createStoryPeople([{id: 'tin-cook', position: {...position, z: 1}}]);
-  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, null]) {
+  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, {type: 'footEnemyHit', cause: 'hand-flamer'}, {type:'footEnemyDown',cause:'hand-flamer'}, null]) {
     const world = {peopleHarmOn: true, definition: {}, storyPeople};
     const emitted = [], duel = {state: {stageTimeSec: 4}, emit: signal => emitted.push(signal)};
     reportPeopleBrand(duel, world, fighter, event ? [event] : [], true);
-    if (event) assert.equal(emitted.length, 0);
+    if (event && !event.cause) assert.equal(emitted.length, 0);
     else assert.deepEqual(emitted.map(signal => [signal.personInjured.personId, signal.personInjured.damage]),
       [['tin-cook', 20]]);
   }

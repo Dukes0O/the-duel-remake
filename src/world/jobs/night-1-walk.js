@@ -42,9 +42,9 @@ function nearestSideStep(grid, player, direction, person, radius, cross) {
   return null;
 }
 
-export function stepNight1WalkPeople(grid, player, direction, radius, dt, cast) {
+export function stepNight1WalkPeople(grid, player, direction, radius, dt, cast, stunnedId) {
   for (const home of grid.walkPeople) {
-    if (isTownEnemy(home.id)) continue;
+    if (isTownEnemy(home.id) || home.id === stunnedId) continue;
     const pose = grid.walkPose(home.id);
     if (!pose && (gap(home, player) > YIELD_REACH || Math.abs(home.y - player.y) > 1)) continue;
     const person = cast && cast.find(actor => actor.id === home.id);

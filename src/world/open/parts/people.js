@@ -390,6 +390,11 @@ export const peoplePart = {
           },
         });
     }
+    if (view.stunnedId) {
+      const previous = state.cast.find(person => person.id === view.stunnedId);
+      if (previous) cast = cast.map(person => person.id === previous.id
+        ? {...person,position:previous.position,yaw:previous.yaw,distance:previous.distance,task:'stand'} : person);
+    }
     const requests = [...(townVisit?.requests ?? []), ...warnings];
     if (!active && !view.threadSearchCast?.target && onFoot && interact && !state.useHeld &&
         !townVisit?.ownsUse &&

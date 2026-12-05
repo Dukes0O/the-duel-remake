@@ -234,7 +234,7 @@ export function stepBrandAsh(step, state, view, dt = 0) {
       if (!warnedBefore.has(lamp.id) && !atLamps.has(lamp.id)) events.push({type: 'lampThreatened', id: lamp.id});
       atLamps.add(lamp.id);
     }
-    const seconds = lamp && !man.strike && canUseFrom(spot(actor), lamp, BRAND_RULE.smotherRadius, view.walkingGrid)
+    const seconds = lamp && view.stunnedId !== actor.id && !man.strike && canUseFrom(spot(actor), lamp, BRAND_RULE.smotherRadius, view.walkingGrid)
       ? (man.lamp === lamp.id ? man.smotherSeconds ?? 0 : 0) + dt : 0;
     man.lamp = lamp?.id ?? null;
     man.smotherSeconds = seconds >= BRAND_RULE.smotherSeconds ? 0 : seconds;

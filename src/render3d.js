@@ -1377,7 +1377,7 @@ export function attachRenderer(host, app) {
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);
     if (st.footWeapons?.bop && !bopCord) { bopCord=createBopCord(); scene.add(bopCord.group); }
-    const worldCarry = heldItem && !heldItem.carry ? {tool: heldItem.id, heat: 0}
+    const worldCarry = heldItem && !heldItem.carry ? {tool: heldItem.id, heat: 0, charge:heldItem.charge}
       : firstPersonEntry.night1Carry;
     night1WorldCarry.update(worldCarry, st.fighter,
       {active:firstPersonOptions.active&&!firstPersonView,time:st.stageTimeSec,drawnShift});

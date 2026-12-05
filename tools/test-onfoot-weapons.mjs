@@ -115,6 +115,59 @@ function bopStandingTarget(duel,target,distance=2.75) {
   duel.setFighterInput({fire:false});ticks(duel,115);
 }
 
+test('a typed searcher retreating outside the shared fight still takes one bop', () => {
+  const {duel,state,world,front,back}=lampFight();
+  for (const actor of [front,back]) actor.x-=60;
+  const f=state.fighter, searcher={id:'west-gap/searcher',footFightKind:'ash-searcher',
+    health:40,x:f.x-2,y:f.y,z:f.z,missionRetreat:{x:f.x-20,y:f.y,z:f.z}};
+  world.actors.push(searcher);
+  bopStandingTarget(duel,searcher);
+  assert.equal(searcher.health,26);
+});
+
+test('the charged belt taser interrupts one strike at arm’s length and must refill before another press', () => {
+  const {duel,state,world,front,back}=lampFight(), f=state.fighter;
+  duel.footBeltAction('previous');
+  assert.equal(heldFootItem(state).id,'taser');
+  ticks(duel,66);
+  front.x=f.x-1.1;front.y=f.y;front.z=f.z;
+  back.x=f.x-10;
+  const man=world.job.stepState.brandAsh.men[front.id];
+  man.strike=.02;
+  const cues=[];duel.onChange((_,e)=>{if(e.arenaTell?.cue==='taser.spark')cues.push(e.arenaTell.cue);});
+  duel.setFighterInput({fire:true});ticks(duel,1);
+  assert.equal(world.taserStun?.id,front.id);
+  assert.equal(state.footWeapons.belt.shot.weapon,'taser');
+  assert.equal(heldFootItem(state).charge,0);
+  const hp=f.health;
+  duel.setFighterInput({fire:false});ticks(duel,90);
+  assert.equal(world.job.stepState.brandAsh.men[front.id].strike,null);
+  assert.equal(f.health,hp);assert.equal(front.health,80);
+  const charge=heldFootItem(state).charge;
+  assert(charge>0 && charge<1);
+  state.paused=true;ticks(duel,60);assert.equal(heldFootItem(state).charge,charge);state.paused=false;
+  duel.setFighterInput({fire:true});ticks(duel,1);
+  assert.equal(cues.length,1);
+});
+
+test('arm’s-length contact stops at a wall and never reaches a distant man', () => {
+  for(const covered of [false,true]) {
+    const {duel,state,world,front,back}=lampFight(), f=state.fighter;
+    duel.footBeltAction('previous');ticks(duel,66);
+    Object.assign(front,{x:f.x-(covered?1.5:3),y:f.y,z:f.z,approachTarget:null});
+    back.x-=50;
+    if(covered) {
+      const obstacles=duel.course.obstaclesNear.bind(duel.course);
+      const wall={id:'cover',kind:'wall',shape:'box',x:f.x-.7,z:f.z,halfX:.08,halfZ:1,
+        minY:f.y,maxY:f.y+3,verticalClearance:true};
+      duel.course.obstaclesNear=(...args)=>[wall,...obstacles(...args)];
+    }
+    duel.setFighterInput({fire:true});ticks(duel,1);
+    assert.equal(heldFootItem(state).charge,0);
+    assert.equal(world.taserStun,undefined);assert.equal(front.health,80);
+  }
+});
+
 test('the first lamp man falls on the spot and leaves his pool even if a car crosses him later', () => {
   const {duel,state,world,front,back}=lampFight();
   const events=[];
@@ -231,7 +284,9 @@ test('camp raiders use native hits, and a one-point road crewman survives two bo
   const camp={id:'camp-member',ambushKey:'camp',health:70,x:f.x-2,y:f.y,z:f.z};
   state.raids={zones:[{raiders:[camp]}]};
   world.actors.push(camp); // The same ambush raider is also drawn as a job actor.
-  const nativeHits=[];
+  const nativeHits=[], callouts=[], downs=[];
+  duel._callout = message => callouts.push(message);
+  duel.onChange((_,e)=>{if(e.fightImpact?.kind==='down') downs.push(e.fightImpact.id);});
   duel.onChange((_,e)=>{if(e.raiderHit) nativeHits.push(e.raider);});
   const fire=()=>{
     duel.setFighterInput({fire:true});for(let i=0;i<38;i++)stepFootWeapons(duel,STEP);
@@ -241,6 +296,8 @@ test('camp raiders use native hits, and a one-point road crewman survives two bo
     fire(); assert.equal(camp.health,70-14*shot);
   }
   assert(camp.knockedDown);
+  assert.deepEqual(downs,[camp.id]);
+  assert(!callouts.some(text=>text.startsWith('RAIDER DOWN')));
   assert.deepEqual(nativeHits,Array(5).fill(camp.id));
   const road={id:'road-bailer',riderCrew:true,x:camp.x,y:camp.y,z:camp.z,health:1};
   world.actors.push(road);
@@ -494,6 +551,8 @@ test('belt draws, stows and cycles one held item; a held trigger cannot fire on 
   assert.equal(heldFootItem(state).id, 'wrench');
   assert.equal(duel.footBeltAction('next'), true);
   assert.equal(presentation().weapon, 'hammer');
+  assert.equal(duel.footBeltAction('next'), true);
+  assert.equal(heldFootItem(state).id, 'taser');
   assert.equal(duel.footBeltAction('next'), true);
   assert.equal(heldFootItem(state).id, 'bop-gun');
   assert.equal(duel.footBeltAction('next'), true);
