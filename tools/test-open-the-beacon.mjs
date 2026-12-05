@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import {Group} from 'three';
+import story from '../src/story/threads/content/the-beacon.js';
+import {OPEN_THREADS, createThreadsPart, openThreadSigns} from '../src/world/open/parts/threads.js';
+import {missionsPart, abandonOpenMission} from '../src/world/open/parts/missions.js';
+import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
+import {openMapMarks} from '../src/world/open/map-marks.js';
+import {sitePosition} from '../src/world/open/site-rule.js';
+import {newWorld} from '../src/world/open/open-record.js';
+import {namedThrow} from '../src/story/ledger.js';
+import {bankOpenHearth, savedLedger} from '../src/story/ledger-save.js';
+import {DARK_START} from '../src/world/open/day-rule.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
+import {settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
+import {pageFunctions,pageSource} from './open-friends-harness.mjs';
+import {run as scenario} from './scenarios/open-the-beacon.mjs';
+
+const id=story.id;
+assert.ok(OPEN_THREADS.includes(story),'the open-land roster includes The beacon');
+const {beaconPlace,beaconLampLit}=await import('../src/world/open/content/the-beacon-places.js');
+const base=()=>newWorld({seed:1234,night:7,embers:8});
+const apply=(world,effects,id='fixture')=>applyEffects(world,{id,effects}).world;
+const from=(beat,effects=[])=>apply(base(),[{type:'thread',id,to:beat},...effects]);
+const point=(place)=>beaconPlace(place,base());
+const foot=point(['bell-buoy','lamp-housing']), cargo=point(['bell-buoy','unload']),
+  bell=point('bell-buoy'), galley=point([id,'galley']), ashore=point([id,'landing']), salt=point([id,'firm-salt']);
+const parts=[createThreadsPart([story]),missionsPart];
+const begin=world=>beginOpenLand({id:'roam',steps:[{kind:'roam'}],open:{world}});
+const frame=(open,at,extra={},dt=.1)=>stepOpenLand(open,{openRoam:true,checkpointsEnabled:true,partOfDay:'dark',
+  player:{position:at},carPosition:at,missionHeightAt:()=>0,...extra},dt,parts);
+const step=(...args)=>frame(...args).open;
+const record=open=>open.world.open.threads[id];
+const has=(open,name)=>open.world.ledger.marks.includes(id+'/'+name);
+const day=(open,night)=>({...open,world:{...open.world,ledger:{...open.world.ledger,night}}});
+const choice=(open,beat,pick)=>{
+  const scene=id+'/'+beat+'/decision';
+  return step(open,foot,{onFoot:true,jobEvents:[{type:'talkChoice',scene,id:scene+'/'+pick}]});
+};
+const made={type:'made',id:id+'/lamp'}, found={type:'find',site:'bell-buoy'}, valve={type:'mark',id:'night-mail/valve-delivered'};
+const flare=from('flare');
+assert.ok(!openThreadSigns({world:flare,view:{checkpointsEnabled:false,partOfDay:'dark'}}).some(row=>row.id===id));
+assert.ok(!openThreadSigns({world:flare,view:{checkpointsEnabled:true,partOfDay:'day'}}).some(row=>row.id===id));
+assert.equal(record(step(begin(flare),{x:bell.x+3900,z:bell.z}, {},2)).beat,'flare');
+assert.equal(record(step(begin(flare),bell,{},2)).beat,'at-the-buoy');
+const ignored=step(day(begin(flare),8),bell);
+assert.ok(has(ignored,'left-the-flare'));
+assert.equal(record(ignored).end,'passed');
+const turnedAway=step(begin(flare),bell,{},2);
+assert.equal(record(step(day(turnedAway,8),bell)).end,'passed','seeing the flare without following it can still expire');
+const blocked=frame(begin(flare),bell,{checkpointsEnabled:false},2);
+assert.equal(record(blocked.open).beat,'flare');
+assert.equal(blocked.requests.length,0);
+const far={x:bell.x + 3000, z:bell.z};
+const visible=step(begin(flare),far,{},2);
+assert.equal(record(visible).beat,'at-the-buoy');
+const ridge=(x,z)=>Math.abs(x-(bell.x+1500)) < 40 ? 80 : 0;
+assert.equal(record(step(begin(flare),far,{missionHeightAt:ridge},2)).beat,'flare');
+
+let open=step(step(begin(flare),bell,{},2),bell);
+assert.ok(open.world.open.found.includes('bell-buoy'));
+open=step(open,bell);
+assert.equal(open.parts.missions.active.id,id+'/guide-in');
+const lost=step(open,ashore);
+assert.ok(has(lost,'walked-in-cold'));
+open=step(open,bell,{},35);
+const walkers=open.parts.missions.active.state.walkers;
+open=step(open,walkers,{},35);
+assert.equal(record(open).beat,'with-wick');
+assert.equal(open.world.ledger.words['deck-folk'],'Friendly');
+
+open=step(open,galley,{onFoot:true});
+let drive=step(open,ashore);
+let broke=step(drive,salt,{crashSize:9});
+assert.ok(has(broke,'broke-the-glass'));
+assert.equal(record(broke).beat,'lantern');
+broke=step(broke,point([id,'ladder']),{onFoot:true});
+assert.equal(record(broke).beat,'lantern');
+broke=step(broke,ashore);
+assert.equal(broke.parts.missions.active.id,id+'/drive-the-lantern');
+for(const at of [ashore,salt,cargo]) broke=step(broke,at);
+assert.equal(record(broke).beat,'by-hand');
+for(const at of [ashore,salt,cargo]) drive=step(drive,at);
+assert.equal(record(drive).beat,'by-hand');
+const hand=step(drive,cargo,{onFoot:true});
+assert.equal(hand.parts.missions.active.id,id+'/light-the-buoy');
+let build=step(step(hand,cargo,{onFoot:true,interact:true}),foot,{onFoot:true,interact:true},5);
+assert.equal(record(build).beat,'keep-a-light');
+assert.ok(build.world.ledger.made.includes(id+'/lamp'));
+const saved=settleOpenWorld({},build.world);
+assert.ok(saved.ok,saved.reason);
+assert.deepEqual(savedOpenRecord(JSON.parse(JSON.stringify(saved.profile))).threads[id],record(build));
+const pending=abandonOpenMission(hand);
+assert.ok(!pending.world.ledger.made.includes(id+'/lamp'));
+assert.equal(step(begin(pending.world),cargo,{onFoot:true}).parts.missions.active.id,id+'/light-the-buoy');
+
+const ready = effects=>step(begin(from('keep-a-light',[made,found,...effects])),foot,{onFoot:true});
+const outcome=(open,won)=>{
+  const mission=open.parts.missions.active;
+  const fighter={position:foot,knockedDown:!won};
+  const actors=[0,1].map(i=>({id:mission.id+'/'+i,position:foot}));
+  return step(open,foot,{onFoot:true,fighter,actors,brandSwing:won});
+};
+for(const next of ['win','lose','expire','expire-relit']) {
+  let state=choice(ready([]),'keep-a-light','all-night');
+  assert.ok(beaconLampLit(state.world,'dark'));
+  state=outcome(step(state,foot,{onFoot:true}),false);
+  assert.ok(has(state,'put-out') && !has(state,'left-dark'));
+  assert.ok(!beaconLampLit(state.world,'dark'));
+  assert.equal(record(step(state,foot,{onFoot:true,interact:true},5)).beat,'relight');
+  if(next==='expire') state=step(day(state,10),foot);
+  else {
+    state=step(day(state,8),foot,{onFoot:true});
+    state=step(state,foot,{onFoot:true,interact:true},2);
+    assert.equal(record(state).beat,'second-watch');
+    state=next==='expire-relit' ? step(day(state,10),foot) : outcome(step(state,foot,{onFoot:true}),next==='win');
+  }
+  assert.equal(record(state).end,next==='win'?'nightly-light':next==='lose'?'watch-suspended':'watch-expired');
+  assert.equal(beaconLampLit(state.world,'dark'),['win','expire-relit'].includes(next));
+  assert.equal(!!openMapMarks(state.world,sitePosition,{partOfDay:'dark',storyChoices:true}).sites.find(row=>row.id==='bell-buoy').beaconLit,
+    ['win','expire-relit'].includes(next));
+  assert.ok(!beaconLampLit(state.world,'day'));
+}
+assert.equal(record(choice(ready([]),'keep-a-light','on-the-word')).beat,'keep-a-light');
+let signal=choice(ready([valve]),'keep-a-light','on-the-word');
+signal=step(day(signal,8),bell);
+signal=step(signal,foot,{onFoot:true});
+signal=step(signal,foot,{onFoot:true,interact:true},2);
+assert.ok(beaconLampLit(signal.world,'dark'));
+signal=step(step(signal,foot,{onFoot:true}),foot,{onFoot:true},15);
+assert.equal(record(signal).end,'signal-light');
+assert.ok(has(signal,'crew-saw-the-lamp') && !beaconLampLit(signal.world,'dark'));
+const calledNight=policy=>{
+  for (let night=9;night<50;night++) {
+    const world=day(signal,night).world;
+    if (namedThrow(world,id+'/'+policy+'/night-'+night,.65)) return night;
+  }
+  throw Error('No scheduled boat in the fixture.');
+};
+const futureSignal=day(signal,calledNight('radio'));
+const heard=frame(futureSignal,bell);
+assert.ok(heard.requests.some(row=>row.text?.includes("the Patience's boat is late")));
+assert.ok(beaconLampLit(heard.open.world,'dark'));
+assert.ok(!frame(heard.open,bell).requests.some(row=>row.text?.includes("the Patience's boat is late")));
+const lateWick=outcome(step(choice(ready([]),'keep-a-light','all-night'),foot,{onFoot:true}),false);
+const banked=bankOpenHearth({...lateWick.world,open:{...lateWick.world.open,day:{night:7,seconds:DARK_START}}},
+  7,{storyChoices:true});
+assert.equal(banked.ledger.night,8);
+const afterBank=settleOpenWorld({},banked,{atBank:true});
+assert.ok(afterBank.ok,afterBank.reason);
+const profile=JSON.parse(JSON.stringify(afterBank.profile));
+const reopened=begin({...banked,ledger:savedLedger(profile),open:savedOpenRecord(profile)});
+assert.equal(record(reopened).beat,'relight');
+assert.equal(record(step(step(reopened,foot,{onFoot:true}),foot,{onFoot:true,interact:true},2)).beat,'second-watch');
+
+let dark=choice(ready([]),'keep-a-light','leave-dark');
+dark=step(day(dark,8),bell,{},2);
+dark=step(dark,bell);
+dark=step(dark,bell,{},35);
+dark=step(dark,dark.parts.missions.active.state.walkers,{},35);
+assert.equal(record(dark).end,'dark-buoy');
+assert.ok(has(dark,'left-dark') && has(dark,'guided-by-flare'));
+assert.ok(!beaconLampLit(dark.world,'dark'));
+const later=day(dark,calledNight('flare'));
+const repeat=step(later,bell,{},2);
+assert.ok(repeat.parts.missions.active.id.startsWith(id+'/guide-by-flare/'));
+const repeatLost=step(repeat,ashore);
+assert.ok(has(repeatLost,'lost-the-car-lamps'));
+assert.equal(record(repeatLost).end,'dark-buoy');
+assert.ok(!openThreadSigns({world:repeatLost.world,view:{checkpointsEnabled:true,partOfDay:'dark'}}).some(row=>row.id===id));
+const lookReport=frame(repeatLost,point([id,'ladder']),{onFoot:true,interact:true});
+assert.ok(lookReport.requests.some(row=>row.text?.includes('two flares')));
+const {createBeaconLook}=await import('../src/world/open/looks/the-beacon-look.js');
+const root=new Group(), look=createBeaconLook(root);
+look.update({...dark,parts:{threads:{places:{checkpointsEnabled:true,partOfDay:'dark'}}}},null,bell);
+assert.equal(root.getObjectByName('Bell Buoy lamp flame').visible,false);
+look.update({...heard.open,parts:{threads:{places:{checkpointsEnabled:true,partOfDay:'dark'}}}},null,bell);
+assert.equal(root.getObjectByName('Bell Buoy lamp flame').visible,true);
+look.dispose();
+const parse = source => new Function('return (' + source + ')');
+const captures = [];
+await scenario({navigate:async path => assert.match(path,/harness=open-the-beacon/), command:async () => {},
+  evaluate:async source=>parse(source), waitFor:async source=>parse(source), screenshot:async name=>captures.push(name)});
+assert.equal(captures.length,2);
+for(const name of Object.keys(pageFunctions)) new Function('return '+pageSource(name,'sample'));
+console.log('The beacon: flare, journeys, lamp policies, both retries, map marks and memory saves passed.');

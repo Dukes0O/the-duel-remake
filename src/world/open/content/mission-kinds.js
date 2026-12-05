@@ -488,7 +488,7 @@ function stepWalkingEscort(mission, state, view, dt) {
   next.lampsLost = !withinLamps;
   // Each playable stretch is walked at about two knots; the long middle is passed over.
   const stretch = rule.secondsEach, total = rule.stretches * stretch;
-  const length = distance(route.start, route.home);
+  const length = route.length ?? distance(route.start, route.home);
   const pace = Math.min(1, length / total);
   if (withinLamps || rule.guide) next.walked = Math.min(total, state.walked + dt);
   const middle = (length - total * pace) / Math.max(1, rule.stretches - 1);
@@ -960,17 +960,32 @@ const drive = {
     const moments = rule.moments.map(row => ({...row, point: place(row.at)}));
     if (moments.some(row => !row.id || !row.point || !(row.within > 0)) ||
         new Set(moments.map(row => row.id)).size !== moments.length) return null;
+    if (rule.followers) {
+      const path = moments.map(row => row.point);
+      const length = path.slice(1).reduce((sum, point, i) => sum + distance(path[i], point), 0);
+      return {start:path[0], home:path.at(-1), path, length, moments, posts:[]};
+    }
     return {moments, posts: [], nearCue: rule.nearCue && place(rule.nearCue.at)};
   },
   begin(mission, route, view) {
+    if (mission.rule.followers) return {
+      state: {route, walkers: route.start, walked: 0, lampsLost: false, riderPickedUp: false},
+      requests: [marker(view, route.home, mission.rule.homeWithin)],
+    };
     const {point, within} = route.moments[0];
     return {state: {route, index: 0, elapsed: mission.rule.elapsed ?? 0},
       requests: mission.rule.hiddenMoments ? [] : [marker(view, point, within)]};
   },
   step(mission, state, view, dt) {
     const {rule, id} = mission;
+    if (rule.followers) {
+      if (view.combatWrecking || view.onFoot || distance(view.carPosition, state.walkers) > rule.followersLoseLampsMetres)
+        return {state, outcome: rule.wrecked};
+      return stepWalkingEscort(mission, state, view, dt);
+    }
     state = {...state, elapsed: state.elapsed + dt};
-    if (view.combatWrecking && rule.wrecked) return {state, outcome: rule.wrecked};
+    if ((view.combatWrecking || rule.brokenAbove !== undefined && view.crashSize > rule.brokenAbove) && rule.wrecked)
+      return {state, outcome: rule.wrecked};
     if (rule.stranded && state.elapsed >= rule.limitSeconds) return {state, outcome: rule.stranded};
     const {moments, nearCue} = state.route;
     const events = [];

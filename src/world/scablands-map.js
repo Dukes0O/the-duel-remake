@@ -584,7 +584,9 @@ function textAlong(ctx, view, boxes, points, string, options, fractions = [.5, .
 // `frame` as for the small map, with `ways` [{id, name, points}] to draw and `title`.
 export function drawBigMap(ctx, frame, {width, height}) {
   const {picture, car, target, knowledge, actors = [], ways = []} = frame, view = wholeView(picture, {width, height});
+  const threadPlaces = frame.worldJob?.open?.parts?.threads?.places;
   const marks = landMarks({base: picture.marks, world: frame.worldJob?.open?.world,
+    partOfDay: threadPlaces?.partOfDay, storyChoices: threadPlaces?.checkpointsEnabled,
     homeGround: frame.worldJob?.open?.parts?.home?.on === true, serviceSheds: frame.worldJob?.serviceSheds, havens: frame.worldJob?.threadDestinations, positionOf: frame.positionOf});
   drawGround(ctx, picture, frame.canvas, view);
   if (marks.driven) drawUndrivenGround(ctx, view, picture, marks.driven);
@@ -599,6 +601,12 @@ export function drawBigMap(ctx, frame, {width, height}) {
   const boxes = [];
   for (const [index, place] of marks.places.entries()) {
     drawPlace(ctx, view, place, {minimum: 4, foundSite: index >= picture.marks.places.length});
+    if (place.beaconLit) {
+      const at = toScreen(view, place.x, place.z);
+      ctx.beginPath(); ctx.arc(at.x, at.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#f6c47f'; ctx.fill();
+      ctx.strokeStyle = INK.pale; ctx.lineWidth = 1.5; ctx.stroke();
+    }
   }
   for (const camp of marks.camps) drawPlace(ctx, view, {...camp, flatRadius: 18, plan: []}, {minimum: 3});
   drawBarricades(ctx, view, knowledge, 9);

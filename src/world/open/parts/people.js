@@ -166,7 +166,7 @@ export const peoplePart = {
     const staged = Object.fromEntries(market.map(row => [row.id, (row.routine.day.at ?? row.routine.day.around).join('/')]));
     const stageAt = row => Object.hasOwn(staged, row.id) ? staged[row.id] : null;
     const ships = LAND.at('ships-in-sand');
-    const lightsRows = view.checkpointsEnabled ? lightsCrew(world, view.threadMission, partOfDay).map(({id, position, deckHeight}) => {
+    const lightsRows = view.checkpointsEnabled ? lightsCrew(world, view.threadMission, partOfDay).filter(row => !friends.some(person => person.id === row.id)).map(({id, position, deckHeight}) => {
       const row = LIGHTS_CAST.find(person => person.id === id);
       return {...row, elevation: deckHeight === undefined ? undefined : deckHeight - scablandsActorHeightAt(position.x, position.z),
         routine: {day: {kind: 'post', at: ['ships-in-sand', position.x - ships.x, position.z - ships.z], action: 'stand'}}};

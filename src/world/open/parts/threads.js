@@ -51,7 +51,7 @@ import {LIGHTS_ID, lightsStory, lightsPlace, lightsRoad, lightsGo, lightsMission
 import daceStory from '../../../story/threads/content/dace-goes-looking.js';
 import {DACE_ID, DACE_PLACES} from '../content/dace-goes-looking-places.js';
 import {daceCanCast, daceSignIsOut, daceStep} from '../content/dace-goes-looking-rule.js';
-import {FRIEND_STORIES, friendStory, friendsPlace} from '../content/friends-threads.js';
+import {FRIEND_STORIES, friendStory, friendsPlace, friendsExtraSigns} from '../content/friends-threads.js';
 import {friendsStep} from '../content/friends-thread-rule.js';
 
 export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory, ...FRIEND_STORIES], checkThread, 'Open Scablands storylines');
@@ -142,7 +142,7 @@ export function openThreadSigns(context) {
     (!friendStory(thread.id) || context.view?.checkpointsEnabled === true) &&
     (thread !== marketDay ||
       (context.world.open.threads[marketDay.id] && marketRules.marketSignReady(context.world, context.world.open.threads[marketDay.id]))));
-  return liveSigns(threads, withPlaces(context));
+  return [...liveSigns(threads, withPlaces(context)), ...friendsExtraSigns(context)];
 }
 
 function localCampVisit({world, view, placeAt}) {
@@ -950,8 +950,9 @@ export function createThreadsPart(threads) {
       state.tollParked = !!showParked;
       const pass = gateStanding && unusedTollPass(world);
       if (pass && !view.onFoot && pastTollPole(view.carPosition)) choices.push({id: pass, effects: [mark(pass)]});
-      const signs = liveSigns(availableThreads.filter(thread => thread !== runaway || runawayVisible),
-        {...context, view: {...view, partOfDay: view.partOfDay === 'dawn' ? 'day' : view.partOfDay}});
+      const signs = [...liveSigns(availableThreads.filter(thread => thread !== runaway || runawayVisible),
+        {...context, view: {...view, partOfDay: view.partOfDay === 'dawn' ? 'day' : view.partOfDay}}),
+        ...friendsExtraSigns(context)];
       const decision = {interact: state.interact && !previous.interact, activeMission: previous.mission, journey: enabled && previous.journey};
       let waitSeconds;
       const settled = input.previousEvents.some(event => event.id === previous.mission &&

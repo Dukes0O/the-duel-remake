@@ -70,6 +70,7 @@ import {RATS_NEST_LAYOUT} from '../../world/open/looks/rats-nest-look.js';
 import {BURNED_SCOUT} from '../../world/open/content/burned-scout.js';
 import {BURNED_PEN} from '../../world/open/content/burned-pen.js';
 import {abandonOpenMission} from '../../world/open/parts/missions.js';
+import {beaconLadder} from '../../world/open/content/the-beacon-places.js';
 import {installSiteGround} from '../../world/open/site-ground.js';
 import {townGateChainRequest} from '../../world/open/wall-town-bell-rule.js';
 import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
@@ -2788,7 +2789,7 @@ export function stepWorldJob(duel, dt) {
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
     view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave, deckTown: !!worldJob.deckTown,
-      ...(checkpointsEnabled && openRoam && {lightsLadder: worldJob.open.world.ledger.made.includes('way/patience-ladder')})};
+      ...(checkpointsEnabled && openRoam && {lightsLadder: worldJob.open.world.ledger.made.includes('way/patience-ladder') || beaconLadder(worldJob.open.world)})};
   }
   const next = night2Knockout
     ? {...worldJob.job, stepIndex: previousStep + 1, events: [night2Knockout], requests: []}

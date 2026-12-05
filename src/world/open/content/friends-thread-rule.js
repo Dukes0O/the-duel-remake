@@ -22,7 +22,7 @@ export function friendsStep(config, context, record, previous, decision, observe
 
   const beatId = record.beat;
   const beat = story.beats[beatId];
-  const staging = config.scenes[beatId] ?? {};
+  const scene = config.scenes[beatId] ?? {};
   if (state.beat !== beatId) {
     state.beat = beatId;
     state.since = seconds;
@@ -48,9 +48,25 @@ export function friendsStep(config, context, record, previous, decision, observe
       state.marker = key;
     }
   };
+  const start = (mission, runAfterEnd = false) => {
+    const route = prepareThreadMission(mission, place => placeAt(place, record.cast));
+    if (!route) return;
+    const holder = 'thread:' + id + '/' + beatId;
+    out.mission = decision.activeMission = mission.id;
+    out.hold = {holder, systems: mission.holds};
+    out.events.push({type: 'threadMission', id: mission.id, thread: id, beat: beatId, holder, mission, route,
+      outcomeEnds: story.ends, runAfterEnd});
+    state.marker = null;
+  };
   const ended = record.end;
   if (ended) {
     show();
+    const followUp = config.afterEnd?.(context, record, rule, state, decision, observed);
+    if (followUp) {
+      say('night/' + world.ledger.night, followUp.notice);
+      out.choices.push(...(followUp.choices ?? []));
+      if (followUp.mission) start(followUp.mission, true);
+    }
     const report = decision.interact && !decision.activeMission && story.later?.find(row =>
       !rule.has('later', row.id) && rule.ask(row.when) &&
       (row.lines?.every(line => line.radio) ? !view.onFoot : view.onFoot) &&
@@ -73,13 +89,17 @@ export function friendsStep(config, context, record, previous, decision, observe
     put('expired/' + beatId, expiry);
     return out;
   }
-  const finished = beat.mission && previousEvents.some(event =>
-    event.id === beat.mission.id && ['threadMissionCancelled', 'threadMissionOutcome'].includes(event.type));
+  const entered = rule.has('entered', beatId);
+  const follow = config.follow?.[beatId];
+  const staging = entered && follow ? follow.scene : scene;
+  const mission = beat.mission ? (config.mission?.(beat.mission, context, record, rule, state) ?? beat.mission) :
+    entered ? follow?.mission : null;
+  const finished = mission && previousEvents.some(event =>
+    event.id === mission.id && ['threadMissionCancelled', 'threadMissionOutcome'].includes(event.type));
   if (finished || decision.activeMission || isHeld(holds, 'signs')) return out;
   const staged = config.before?.(record, context, staging, rule, state, decision);
   if (staged) return {...out, ...staged};
 
-  const entered = rule.has('entered', beatId);
   if (entered || !opening) {
     show(staging.marker ?? staging.at);
     if (staging.wait && near(staging.at, staging.within ?? 15) && decision.interact &&
@@ -88,14 +108,17 @@ export function friendsStep(config, context, record, previous, decision, observe
       if (out.waitSeconds) decision.interact = false;
     }
   }
-  if ((!entered || beat.mission) && !rule.ask(beat.when)) return out;
+  if ((!entered || beat.mission) && (!rule.ask(beat.when) || staging.witness && !observed)) return out;
   const destinations = staging.destinations ?? {};
   const atDestination = row => destinations[row.id] && near(destinations[row.id].at, destinations[row.id].within) &&
     inMode(destinations[row.id].by, view);
   const visiting = entered && beat.choices?.find(row => rule.ask(row.when) && atDestination(row));
   if ((!opening || entered) && !visiting && (!inMode(staging.by, view) || staging.at && !near(staging.at, staging.within ?? 12))) return out;
 
-  if (beat.mission && !inMode(beat.mission.by, view)) return out;
+  const point = pointOf(view);
+  if (staging.minHeight !== undefined &&
+      (!point || (point.y ?? 0) - (view.missionHeightAt?.(point.x, point.z) ?? 0) < staging.minHeight)) return out;
+  if (mission && !inMode(mission.by, view)) return out;
   if (!entered) {
     config.onEntry?.(beatId, context, state);
     say(beatId, beat.lines);
@@ -105,21 +128,13 @@ export function friendsStep(config, context, record, previous, decision, observe
         text: rule.line(thought.thought)});
     });
     cue(beatId, beat.cue ?? (opening ? story.sign.cue : undefined), pointOf(view));
-    put('enter/' + beatId, beat.choices?.length || beat.mission || beat.mend ? {effects: beat.effects} : beat,
+    put('enter/' + beatId, beat.choices?.length || beat.mission || beat.mend || follow ? {effects: beat.effects} : beat,
       [once('entered', beatId)]);
     if (opening && staging.at) show(staging.at);
     if (!beat.mission && !staging.automatic) return out;
   }
-  if (beat.mission) {
-    const mission = config.mission ? config.mission(beat.mission, context, record, rule, state) : beat.mission;
-    const route = prepareThreadMission(mission, place => placeAt(place, record.cast));
-    if (!route) return out;
-    const holder = 'thread:' + id + '/' + beatId;
-    out.mission = decision.activeMission = mission.id;
-    out.hold = {holder, systems: mission.holds};
-    out.events.push({type: 'threadMission', id: mission.id, thread: id, beat: beatId, holder, mission, route,
-      outcomeEnds: story.ends});
-    state.marker = null;
+  if (mission) {
+    start(mission);
     return out;
   }
 

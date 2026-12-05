@@ -9,6 +9,11 @@ export const pageFunctions = {
   actionReady: scout.actionReady, click: scout.click, roamReady: scout.roamReady, loadWorld: scout.loadWorld,
   placeCar: scout.placeCar, advance: camp.advance, walkAt: camp.walkAt, choose: toll.choose,
   setClock: seconds => { window.__qaApp.duel.state.arena.worldJob.open.daySeconds = seconds; },
+  nextNight: seconds => {
+    const {open} = window.__qaApp.duel.state.arena.worldJob;
+    open.world.ledger.night++;
+    open.daySeconds = seconds;
+  },
   phase: (id, beat, end) => {
     const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.threads[id];
     return end ? record?.end === end : record?.beat === beat && !record.end;
@@ -22,11 +27,13 @@ export function pageSource(name, ...args) {
 export async function openFriendsScenario(context, id, world, start, destination) {
   const evaluate = (name, ...args) => context.evaluate(pageSource(name, ...args));
   const wait = (name, ...args) => context.waitFor(pageSource(name, ...args), name, 120000);
-  const use = async () => {
-    for (const type of ['keyDown', 'keyUp']) {
-      await context.command('Input.dispatchKeyEvent', {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
-      await evaluate('advance', 1 / 30);
-    }
+  const use = async (seconds = 1 / 30) => {
+    const interact = type => context.command('Input.dispatchKeyEvent',
+      {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
+    await interact('keyDown');
+    await evaluate('advance', seconds);
+    await interact('keyUp');
+    await evaluate('advance', 1 / 30);
   };
   const walk = async point => {
     await evaluate('walkAt', {...point, y: point.y ?? scablandsSurfaceHeightAt(point.x, point.z)});
