@@ -381,7 +381,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "building"
-    claimed_by: "Claude (design lead), since 18 November 2026: design only until Kyle has read it"
+    claimed_by: "Claude (design lead), since 18 November 2026: Nights 1 and 2 are built; Day 3, Day 4 and Night 5 were cut into nine cards on 5 December 2026; owed: the hand play of each chapter"
     needs: []
     details: "docs/board/cards/STORY-CHOICES.md"
 
@@ -1403,3 +1403,122 @@ tasks:
     needs: [RAIDER-FLIGHT-SEEN, BELT-CORE, BELT-TELLS, BELT-HOLDS-LOOK, BELT-ACTS-WHEN-RAISED, BELT-OFF-PROOF, HARM-PLAY, SAVE-POINTS-PLAY, PEOPLE-REBUILD]
     locks: ["release"]
     details: "docs/board/cards/FOUNDATIONS-FINISH.md"
+
+  # Five Cold Nights, Day 3 to Night 5 (Kyle, 5 December 2026: "we need the game nights built"). Three lines of work,
+  # one continuing Codex session each: the days, the last night, people and things. docs/story/five-cold-nights.md, section 17.
+  - id: NIGHTS-GROUNDWORK
+    title: "Five Cold Nights, groundwork: chapters registered in one table, and the open land's bank standing aside for a chapter"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["story-nights", "busy-game-files"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHTS-GROUNDWORK.md"
+
+  - id: DAY-3-ROADS
+    title: "Day 3, Bess goes for gas: the forge yard, the map of four ways, the bridge, the long road, the ford, the kiln"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [NIGHTS-GROUNDWORK]
+    locks: ["story-days"]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-ROADS.md"
+
+  - id: DAY-3-MESA
+    title: "Day 3, under the mesa: Mabel at the mesa, the first cut, who finishes it, the radio call, the tunnel as a road"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [DAY-3-ROADS]
+    locks: ["story-days"]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-MESA.md"
+
+  - id: DAY-4
+    title: "Day 4, Word gets round: the queue at the gate, five asks, one outing of three, the town's rule, and the raid at night"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [DAY-3-MESA, NIGHTS-RAID]
+    locks: ["story-days"]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4.md"
+
+  - id: NIGHTS-RAID
+    title: "They come over the wall: the raid on Tin Town's five lamps and its store, for Day 4 and Night 5"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [NIGHTS-GROUNDWORK]
+    locks: ["story-last-night", "sound-bank"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHTS-RAID.md"
+
+  - id: NIGHT-5-GATE
+    title: "Night 5, The Long Cold, to midnight: two boys at the gate, the bridge road, one short, the parley, the lights from the tower"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [NIGHTS-RAID]
+    locks: ["story-last-night"]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-GATE.md"
+
+  - id: NIGHT-5-LAST
+    title: "Night 5 from midnight: two fights and one player, his fire, four endings, the cold town's road, endings found"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [NIGHT-5-GATE]
+    locks: ["story-last-night", "save-shape"]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-LAST.md"
+
+  - id: PEOPLE-REBUILD-LATER-NIGHTS
+    title: "The rebuild, for Day 3 to Night 5: Clinker's boy, Bo, Miss Quill, Old Smoke on foot, the line of families"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "ready"
+    needs: [PEOPLE-REBUILD-ASH-MEN]
+    locks: ["story-people"]
+    flag: "story-choices"
+    details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
+
+  - id: NIGHTS-THINGS
+    title: "What Day 3 to Night 5 show: the men on the girders, plate on Bess, the tower raised and burned, the furnace with its doors open"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "ready"
+    needs: [PEOPLE-REBUILD-LATER-NIGHTS]
+    locks: ["story-things"]
+    flag: "story-choices"
+    details: "docs/board/cards/NIGHTS-THINGS.md"
