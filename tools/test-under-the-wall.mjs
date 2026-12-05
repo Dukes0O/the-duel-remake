@@ -1177,7 +1177,7 @@ check('Ratchet hears each belt launch once whether the job steps before or after
       for (let i=0;i<8 && state.footWeapons.selected!=='taser';i++) game.footBeltAction('next');
       assert.equal(state.footWeapons.selected,'taser');
     } else assert(game.selectFootGear(slot));
-    state.stageTimeSec += .5;
+    state.stageTimeSec += slot === 'taser' ? .5 : .26;
     if (jobFirst) stepWorldJob(game, dt);
     game.setFighterInput({fire: true});
     stepFootWeapons(game, dt);

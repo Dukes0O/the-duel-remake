@@ -4,7 +4,8 @@ import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs'
 import {Duel} from '../src/game.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {night1Job, enterNight1} from '../src/world/jobs/night-1.js';
-import {stepWorldJob} from '../src/arena/modes/world-job.js';
+import {applyBrandRequest, stepWorldJob} from '../src/arena/modes/world-job.js';
+import {sampleWorld} from '../src/world/open/samples.js';
 import {createBrandAshView} from '../src/world/brand-ash-view.js';
 import {createFighter, damageFighter} from '../src/onfoot.js';
 import {footItemRaised, heldFootItem, resetFootWeaponUser, stepFootWeapons, usingHeldFootItem} from '../src/onfoot-weapons.js';
@@ -116,11 +117,24 @@ function bopStandingTarget(duel,target,distance=2.75) {
 }
 
 test('a typed searcher retreating outside the shared fight still takes one bop', () => {
-  const {duel,state,world,front,back}=lampFight();
-  for (const actor of [front,back]) actor.x-=60;
-  const f=state.fighter, searcher={id:'west-gap/searcher',footFightKind:'ash-searcher',
-    health:40,x:f.x-2,y:f.y,z:f.z,missionRetreat:{x:f.x-20,y:f.y,z:f.z}};
-  world.actors.push(searcher);
+  const duel=new Duel({seed:29,featureFlags:{'hidden-road':true,'story-choices':true,belt:true}});
+  const state=duel.state;
+  state.wastelandGateDiscovered=true;
+  assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',opponents:[],seed:29,
+    job:{id:'free-roam-after-stand',steps:[{kind:'roam'}],open:{world:sampleWorld('first-night')}}}));
+  Object.assign(state,{status:'racing',countdown:0});leaveCar(duel);
+  for(let i=0;i<8 && state.footWeapons.selected!=='bop-gun';i++) duel.footBeltAction('next');
+  ticks(duel,64);
+  const world=state.arena.worldJob,f=state.fighter;
+  const spot=night1Job(29).steps.find(step=>step.id==='light-gate').places[0].smotherFoot;
+  const from={...spot,x:spot.x+4.5},near=duel.course.nearest(from.x,from.z);
+  Object.assign(f,from,{s:near.s,lateral:near.lateral,groundY:from.y});
+  const id='west-gap/2';
+  applyBrandRequest(duel,world,{type:'spawnBrandAsh',id,kind:'ash-searcher',from:spot});
+  const searcher=world.actors.find(actor=>actor.id===id);
+  searcher.missionRetreat={x:f.x-20,y:f.y,z:f.z};
+  assert.equal(world.job.steps[world.job.stepIndex].kind,'roam');
+  assert(!world.threadDefence);
   bopStandingTarget(duel,searcher);
   assert.equal(searcher.health,26);
 });
