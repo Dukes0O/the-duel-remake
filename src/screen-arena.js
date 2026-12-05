@@ -1,4 +1,6 @@
-import {helpBindingName} from './controls-help.js';
+import {keyboardControlName} from './control-text.js';
+import {captionWithControls} from './story/story-lines.js';
+import {helpBindingName, renderControlText} from './controls-help.js';
 import {AMBUSH_RULES} from './arena/modes/ambush-alley.js';
 import {arenaTeams} from './arena/arena-event.js';
 import {teamTotal} from './arena/warlord-event.js';
@@ -137,7 +139,7 @@ export function arenaBoardMarkup(hud, escapeHTML) {
 
 // The SCRAPDOME panel inside the yard.
 function ambushControls(options) {
-  const name = (...actions) => helpBindingName('foot', actions, options);
+  const name = (...actions) => helpBindingName('foot', actions, {...options, form: 'prose'});
   const change = (task, ...actions) => {
     const control = name(...actions);
     return control ? `${task} with ${control}. ` : '';
@@ -183,15 +185,19 @@ export function arenaYardPanel({opponents = 3, difficulty = 'medium', mode = 'la
     <p class="arena-yard-mode">CONVOY RAID · SALT FLATS · 5:00</p>
     <p class="arena-yard-difficulty">TANKER + TWO ESCORTS · ${String(difficulty).toUpperCase()}</p>
     <button type="button" class="start-button arena-start" data-action="arena-start"><span>ENTER THE SALT FLATS</span></button></div>`;
+  const foot = (name, code) => keyboardControlName('foot', name, code);
+  const f = foot('enter-car');
+  const rightClick = helpBindingName('foot', ['aim'], {controlsSetup: false}).replace(' ', '-');
+  const leftClick = helpBindingName('foot', ['fire'], {controlsSetup: false}).replace(' ', '-');
   if (ambush) return `<div class="yard-home-intro arena-yard">${modes}${venueChoice}
     <p class="arena-yard-mode">AMBUSH ALLEY / FIVE WAVES</p>
     <p class="arena-yard-difficulty">Difficulty ${String(difficulty).toUpperCase()}</p>
     <ul class="arena-yard-rules">
       <li>Defend the fort on foot through five waves. Wave one gives you ${AMBUSH_RULES.firstWaveApproachSec} seconds before raiders damage it. Shoot them while they approach.</li>
-      ${namedPrompts ? ambushControls(promptOptions) : `<li>W / S: move. A / D: turn. Q / E: sidestep. Shift: sprint. Mouse: look.</li>
-      <li>1: RPG. Right-click: aim. Left-click: fire, with a separate click for each rocket. Reload is automatic.</li>
-      <li>2: wrench. Stand beside scrap cover and hold left-click to repair ${AMBUSH_RULES.repairAmount} health over ${AMBUSH_RULES.repairSeconds} seconds. Use the ten-second breaks between waves.</li>
-      <li>Hold F beside your parked car to get in and refill ammunition; hold F again to get out. 3: crew gear. H for help; Esc / P to pause.</li>`}
+      ${namedPrompts ? ambushControls(promptOptions) : `<li>${foot('forward', 'KeyW')} / ${foot('back', 'KeyS')}: move. ${foot('turnLeft', 'KeyA')} / ${foot('turnRight', 'KeyD')}: turn. ${foot('left', 'KeyQ')} / ${foot('right', 'KeyE')}: sidestep. ${foot('sprint')}: sprint. Mouse: look.</li>
+      <li>1: RPG. ${rightClick}: aim. ${leftClick}: fire, with a separate click for each rocket. Reload is automatic.</li>
+      <li>2: wrench. Stand beside scrap cover and hold ${leftClick.toLowerCase()} to repair ${AMBUSH_RULES.repairAmount} health over ${AMBUSH_RULES.repairSeconds} seconds. Use the ten-second breaks between waves.</li>
+      <li>Hold ${f} beside your parked car to get in and refill ammunition; hold ${f} again to get out. 3: crew gear. ${foot('help', 'KeyH')} for help; Esc / ${foot('pause', 'KeyP')} to pause.</li>`}
     </ul>
     <button type="button" class="start-button arena-start" data-action="arena-start"><span>${enterLabel}</span></button></div>`;
   if (bounty) return `<div class="yard-home-intro arena-yard">${modes}${venueChoice}
@@ -231,7 +237,7 @@ export function arenaYardPanel({opponents = 3, difficulty = 'medium', mode = 'la
 const REASONS = Object.freeze({fuel: 'First to five deliveries.', 'three-wrecks': 'First to three wrecks.', time: 'Decided when the clock ran out.',
   'sudden-death': 'Decided in sudden death.', damage: 'No wreck in sudden death: decided on damage dealt.'});
 
-export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
+export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOptions = {}}) {
   const arena = state.arena, result = arena?.result;
   if (!result) return null;
   if (arena.mode === 'world-job') {
@@ -266,7 +272,8 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML}) {
     const bellows = arena.worldJob?.bellowsResult;
     // TOWN-FIRE-JOB: a fire call's line follows what was saved.
     const lineId = bellows ? bellowsClosingLineId(bellows.bellows) : arena.worldJob?.fireResult?.lineId ?? job?.resultLineId ?? job?.steps?.at(-1)?.arrivalLineId ?? job?.steps?.at(-1)?.wonLineId;
-    const storyLine = lineId ? (job?.captions?.[lineId] ?? EMBER_CAPTIONS[lineId]?.text) : null;
+    const storyLine = lineId ? renderControlText(
+      captionWithControls(lineId, job?.captions?.[lineId] ?? EMBER_CAPTIONS[lineId]?.text), promptOptions, state.onFoot) : null;
     // FIELD-BATTLE-ASH: the battle's result says in one sentence which ending it was.
     const riderOutcome = result.reason === 'rider-fight-lost' && arena.worldJob?.job?.storyMarks?.riderFight?.outcome;
     const riderLine = riderOutcome && (job?.riderResultLines?.[riderOutcome] ||

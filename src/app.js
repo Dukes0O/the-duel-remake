@@ -260,7 +260,7 @@ export class App {
     // one source of instructor lines.
     this.heliSession = null; this.heliLog = []; this.heliCamera = 0; this.heliMapOpen = false; // MAP-VIEW: whether the pilot's map is open
     this._homeMachineLabels = cacheControlWords(options => homeMachineLabels(
-      name => helpBindingName('machine', [name], options) || 'an unassigned control', !!options.device));
+      name => helpBindingName('machine', [name], options), !!options.device));
     this.skiCamera = 0; this.skiHelp = false; // SKI-VIEW: the ski camera (C) and the ski help (H)
     this.heliAudio = createHeliAudio({audio: this.audio, autoRadio: false,
       enabled: () => this._switches().enabled('helicopter') === true});

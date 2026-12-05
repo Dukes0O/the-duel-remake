@@ -1,8 +1,9 @@
+import {captionControlText, controlKey} from '../control-text.js';
 // The Iron Mule's words (docs/story/iron-mule.md section 3). Captions use the
 // radio click; notes and letters stay unspoken. No voice file or new cue.
 import {registerStoryLines} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, text, captionOnly: true});
+const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 const note = (who, where, text) => Object.freeze({who, where, spoken: false, text});
 
 export const IRON_CAPTIONS = Object.freeze({
@@ -13,7 +14,7 @@ export const IRON_CAPTIONS = Object.freeze({
   "story.iron.1.tuesday": line("Pim", "Straight after",
     "Tuesday knows where they are. Tuesday goes slower these days, so you will too. Do not give Tuesday your sandwich."),
   "story.iron.1.exit": line("Pim", "Still in the car",
-    "You can't throw a switch from inside a car. Hold F to step out."),
+    `You can't throw a switch from inside a car. Hold ${controlKey('car', 'interact')} to step out.`),
   "story.iron.1.switch1": line("Pim", "Heading for switch 1",
     "First switch is by the water crane. Long red handle. Walk up and lean on it."),
   "story.iron.1.switch2": line("Pim", "Heading for switch 2",
@@ -51,9 +52,9 @@ export const IRON_CAPTIONS = Object.freeze({
   "story.iron.4.bank": line("Pim", "Job starts",
     "That bank climbs one metre in every fifty. With two hundred tonnes behind her she can't do better than thirty kilometres an hour. I would call that a fair chance."),
   "story.iron.4.start": line("Jax", "Straight after",
-    "Drive up beside her. Hold F to step out, press 3 for my grapple and point it at her roof. It pulls you up. Mind your head on the way."),
+    `Drive up beside her. Hold ${controlKey('car', 'interact')} to step out, press ${controlKey('foot', 'gear:3')} for my grapple and point it at her roof. It pulls you up. Mind your head on the way.`),
   "story.iron.4.nell": line("Nell", "On the roof",
-    "I made you a charge. It's only a small one. Put it on the coupling, that's the big steel fist holding the cab to the wagons. Hold F to plant it."),
+    `I made you a charge. It's only a small one. Put it on the coupling, that's the big steel fist holding the cab to the wagons. Hold ${controlKey('foot', 'use')} to plant it.`),
   "story.iron.4.walk": line("Jax", "Walking the roof",
     "Keep walking. The gaps are small. If you fall off, you're only on the ground, and she's not going anywhere fast."),
   "story.iron.4.guard": line("Mr Crisp", "A guard on the roof",

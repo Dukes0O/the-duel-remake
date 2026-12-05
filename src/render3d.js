@@ -1,3 +1,4 @@
+import {promptControlOptions} from './controls-help.js';
 import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
 import {heldFootItem} from './onfoot-weapons.js';
@@ -1200,8 +1201,9 @@ export function attachRenderer(host, app) {
         talkProjection.project(camera);
         projected = {x: .5 + talkProjection.x * .5, y: .5 - talkProjection.y * .5};
       }
-      talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen));
-      talkView.update(talk, projected, townStep.id);
+      talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
+        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
+      talkView.update(talk, projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
     daceMarker.hidden = true;

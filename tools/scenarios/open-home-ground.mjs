@@ -90,6 +90,13 @@ export const pageFunctions = {
     frames.seen = frames.drawn;
     return true;
   },
+  hammerHud: () => {
+    const meter = document.querySelector('.world-hud-home-progress:not([hidden])');
+    const car = document.querySelector('.combat-foot-car');
+    const m = meter?.getBoundingClientRect(), c = car?.getBoundingClientRect();
+    if (!m?.height || !c?.height || getComputedStyle(car).visibility === 'hidden') return null;
+    return {meterBottom: m.bottom, carTop: c.top};
+  },
   talk: () => {
     const talk = document.querySelector('.story-talk:not([hidden])');
     return talk ? {phase: talk.dataset.phase, words: talk.textContent} : null;
@@ -320,6 +327,9 @@ export async function run(context) {
       if (now.tool !== 'hammer' || now.strike === null || !(now.outline.progress > .4)) fail('Hammering showed no hammer or no rising panel.', now);
       if (now.aimWords) fail('The car-aim words showed on his ground.', now.aimWords);
       await wait('hudShows', '.world-hud-home', true);
+      const hammerHud = await evaluate('hammerHud');
+      if (!hammerHud || hammerHud.meterBottom >= hammerHud.carTop)
+        fail('The hammer progress should sit above the YOUR CAR distance strip.', hammerHud);
       await context.screenshot('home-ground-hammering');
       await evaluate('advance', 1.6);
       await key('keyUp', 'KeyB');

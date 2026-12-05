@@ -1,3 +1,4 @@
+import {finishControlInstructions, missingControlName} from '../control-text.js';
 import {actionAmount, availablePauseBinding, configuredAmount, configuredBinding, configuredControllerKind,
   inputActions, suggestedBinding} from '../input-contexts.js';
 import {controllerActionAmount, controllerSlot} from '../input-setup.js';
@@ -76,8 +77,12 @@ export function homeMachineLabels(label, controller = false) {
     mode: label('machine-mode-toggle')};
 }
 
+const homeMachineTasks = {mode: 'Change work mode', work: 'Work the machine', unload: 'Unload', lower: 'Lower the boom',
+  fast: 'Feed the drill faster', reverse: 'Reverse the drill', interact: 'Use the machine'};
+
 export function homeMachineWords(text, labels) {
-  return (text ?? '').replace(/\{(mode|work|unload|lower|fast|reverse|interact)\}/g, (_, key) => (labels ?? homeDefaults)[key]);
+  return finishControlInstructions((text ?? '').replace(/\{(mode|work|unload|lower|fast|reverse|interact)\}/g,
+    (_, key) => (labels ?? homeDefaults)[key] || missingControlName(homeMachineTasks[key])));
 }
 
 export function machineButtons(pad, bindings) {

@@ -1,3 +1,4 @@
+import {formatControlText} from '../control-text.js';
 import {registerMenuScope} from '../menu-navigation.js';
 import {night1BrazierCircle, night1CarPot} from './night-1-presentation.js';
 import {night1GatePrompt, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
@@ -17,7 +18,7 @@ import {scablandsDriveAt} from './scablands-regions.js';
 import {EMBER_SCOOP} from './jobs/ember-rule.js';
 import {groupKg, haulLine} from './jobs/steps/haul.js';
 import {homeDiggerControlRows, homeOverheadControlWords} from './open/home-controls-view.js';
-import {cacheControlWords, helpBindingName, promptControlOptions} from '../controls-help.js';
+import {cacheControlWords, helpBindingName, promptControlOptions, renderControlText, unassignedControlText} from '../controls-help.js';
 import {douseLine, groupLitres} from './jobs/steps/douse.js';
 import {towLine} from './jobs/steps/tow.js';
 import {repairLine} from './jobs/steps/repair.js';
@@ -31,7 +32,7 @@ import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {passengerLine} from '../story/scenes/routine-offer.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {FURNACE_PATIENCE_SECONDS, pathShare} from './jobs/furnace-sightings.js';
-import {HOME_NAME_LONGEST, HOME_WORDS} from './open/content/home-ground.js';
+import {HOME_NAME_LONGEST, HOME_WORDS, HOME_CONTROL_WORDS} from './open/content/home-ground.js';
 import {timberFade} from './open/home-timber-rule.js';
 
 const pointOf = value => value?.position ?? value;
@@ -81,7 +82,7 @@ export function brandHudStep(step, state = {}, player = null) {
   return {target, line};
 }
 
-export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, spray} = {}, places = SCABLANDS_PLACES) {
+export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, spray, render = formatControlText} = {}, places = SCABLANDS_PLACES) {
   if (!step) return {kind: null, line: 'Drive the Scablands', target: null};
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
@@ -112,7 +113,7 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
       break;
     case 'repair':
       target = stepState.phase === 'drive' || stepState.phase === undefined && step.carPlace ? step.carPlace : step.joints?.[stepState.index ?? 0] ?? step.carPlace;
-      line = repairLine(step, stepState);
+      line = repairLine(step, stepState, render);
       break;
     case 'fence':
       target = step.stops?.[stepState.index ?? 0] ?? step.stops?.at(-1);
@@ -179,7 +180,7 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
       target = step.place ?? step.destination ?? null;
       line = step.what ?? 'Keep going';
   }
-  return {kind: step.kind, line, target: markerOf(target, places)};
+  return {kind: step.kind, line: render(line), target: markerOf(target, places)};
 }
 
 export const TOWN_GATE_ARROW = Object.freeze({pastMetres: 2});
@@ -189,18 +190,20 @@ export const TOWN_GATE_ARROW = Object.freeze({pastMetres: 2});
 function homeHudOf(worldJob) {
   const home = worldJob.open.parts.home, record = worldJob.open.world.open.home;
   const hen = Number.isSafeInteger(home.namingHen) ? record?.hens?.[home.namingHen] : null;
-  return {prompt: home.prompt || '', abovePrompt: home.above ? home.abovePrompt : null, buildProgress: home.hammer ? home.outline?.progress ?? null : null,
+  return {prompt: home.prompt || '', controlPrompt: home.controlPrompt, abovePrompt: home.above ? home.abovePrompt : null, buildProgress: home.hammer ? home.outline?.progress ?? null : null,
     diggerKeys: home.digger && home.drivingDigger ? home.digger.mode : null, travelFade: timberFade(home.timberRun), burst: home.burst?.shown ? {share: home.burst.charge, spent: home.burst.spent} : null,
     naming: home.naming === true, namingKey: home.naming === true ? home.namingKey || 'ground' : '',
     ask: hen ? HOME_WORDS.henAsk : HOME_WORDS.nameAsk, name: hen ? hen.name : record?.name ?? '',
-    nameHint: hen ? HOME_WORDS.henNameHint : HOME_WORDS.nameHint, building: home.tool === 'hammer' || home.tool === 'wrench',
-    board: home.board?.lines?.length ? home.board.lines : null};
+    nameHint: hen ? HOME_WORDS.henNameHint : HOME_WORDS.nameHint,
+    controlNameHint: hen ? HOME_CONTROL_WORDS.henNameHint : HOME_CONTROL_WORDS.nameHint, building: home.tool === 'hammer' || home.tool === 'wrench',
+    board: home.board?.lines?.length ? home.board.controlLines ?? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, controlOptions = {}, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
+  const render = line => renderControlText(line, controlOptions, onFoot);
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
-    found, stepState: job?.stepState, spray}, places);
+    found, stepState: job?.stepState, spray, render}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
   const openMission = worldJob?.open?.parts.missions?.active;
   if (openMission?.mission.kind === 'escort') next.line = 'There are ' + openMission.state.tyres + ' ' +
@@ -376,13 +379,14 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   return {
     pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
-      fightLine || worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt || next.line, kind: next.kind, target, bearing,
+      fightLine || worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt ||
+      renderControlText(next.line, controlOptions, onFoot), kind: next.kind, target, bearing,
     dawn, dawnLine: dawn && dawn.value <= 30 ? 'Dawn is close.' : '',
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
       potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
-      night1Bank || worldJob?.open?.parts.missionBoard?.prompt || hearthPrompt || townGatePrompt ||
+      night1Bank || renderControlText(worldJob?.open?.parts.missionBoard?.prompt, controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
       (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
         (onFoot ? entry && `HOLD ${entry} TO RETURN TO YOUR CAR` : exit && `HOLD ${exit} TO GET OUT`) : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
@@ -657,6 +661,13 @@ export function moveMapCaption(caption, map, original = null) {
   return place;
 }
 
+const readWorldControlNames = cacheControlWords(options => {
+  const name = (context, action, form) => helpBindingName(context, [action], {...options, form});
+  return {exit: name('car', 'interact', 'prose'), entry: name('foot', 'enter-car', 'prose'), use: name('foot', 'use', 'prose'),
+    fire: name('foot', 'fire', 'prose'), recover: name('car', 'deep-ping'),
+    flame: name('car', 'weapon:star'), spray: name('firetruck', 'spray', 'prose')};
+});
+
 export function worldHudFrameModel(duel, state, profile, app = null) {
   const actor = state.onFoot && state.fighter ? state.fighter : state;
   const flat = state.onFoot && state.fighter ? state.fighter : duel.course?.worldAt?.(actor.s, actor.lateral);
@@ -665,22 +676,14 @@ export function worldHudFrameModel(duel, state, profile, app = null) {
     ? {...flat, y: state.groundHeight + (state.airHeight || 0)} : flat;
   const job = state.arena.worldJob?.job;
   const douse = job?.steps[job.stepIndex]?.kind === 'douse';
-  let spray, controlNames;
-  if (duel.featureFlags?.enabled?.('controls-setup')) {
-    const options = promptControlOptions(app);
-    const name = (context, action) => helpBindingName(context, [action], options);
-    if (douse) {
-      const control = name('firetruck', 'spray');
-      spray = control ? `hold ${control} to spray` : 'use the water cannon';
-    } else {
-      controlNames = {exit: name('car', 'interact'), entry: name('foot', 'enter-car'),
-        use: name('foot', 'use'), fire: name('foot', 'fire'),
-        recover: name('car', 'deep-ping'), flame: name('car', 'weapon:star')};
-    }
-  }
+  const named = duel.featureFlags?.enabled?.('controls-setup');
+  const options = named ? promptControlOptions(app) : {};
+  const controlNames = named ? readWorldControlNames(options) : undefined;
+  const spray = named && douse ? (controlNames.spray ? `hold ${controlNames.spray} to spray` :
+    {missing: unassignedControlText('Spray water')}) : undefined;
   const night1RiderTell = activeNight1RiderWarning(state)?.roadRider.attack.kind ?? false;
   return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell});
+    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell, controlOptions: options});
 }
 
 export function createWorldHud({host, app = null, picture = null}) {
@@ -726,7 +729,10 @@ export function createWorldHud({host, app = null, picture = null}) {
   // HOME-GROUND-2: the board at the gate, in three or four sentences.
   const boardCard = doc.createElement('section'); boardCard.className = 'world-hud-board'; boardCard.hidden = true;
   boardCard.setAttribute('role', 'status'); boardCard.setAttribute('aria-label', 'The board at your gate');
-  root.append(homeLine, buildMeter, diggerKeys, burstGauge, nameBox, boardCard);
+  const homeStack = doc.createElement('div');
+  homeStack.className = 'world-hud-home-stack';
+  homeStack.append(homeLine, buildMeter);
+  root.append(homeStack, diggerKeys, burstGauge, nameBox, boardCard);
   const nameInput = nameBox.querySelector('input'), nameAsk = nameBox.querySelector('b'), nameHint = nameBox.querySelector('p'), burstBar = burstGauge.querySelector('i');
   let naming = '', boardText = '', shownDiggerRows;
   const diggerRows = cacheControlWords((options, mode) => homeDiggerControlRows(mode, options));
@@ -916,10 +922,10 @@ export function createWorldHud({host, app = null, picture = null}) {
       travelFade.hidden = !(home?.travelFade > 0);
       travelFade.style.opacity = String(home?.travelFade ?? 0);
       root.classList.toggle('is-home-building', home?.building === true);
-      const homeOptions = home?.diggerKeys || home?.abovePrompt ? promptControlOptions(app) : {};
+      const homeOptions = home && duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
       const homePrompt = homeOptions.device && home?.abovePrompt
         ? overheadWords(homeOptions, home.abovePrompt.kind + '/' + home.abovePrompt.tool)
-        : home?.prompt;
+        : renderControlText(home?.controlPrompt ?? home?.prompt, homeOptions, state.onFoot);
       homeLine.textContent = home && !home.naming ? homePrompt : '';
       homeLine.hidden = !homeLine.textContent;
       buildMeter.hidden = home?.buildProgress == null || home?.naming;
@@ -935,16 +941,17 @@ export function createWorldHud({host, app = null, picture = null}) {
       burstGauge.hidden = !home?.burst;
       if (home?.burst) { burstBar.style.width = `${(home.burst.share * 100).toFixed(1)}%`; burstGauge.classList.toggle('is-spent', home.burst.spent); }
       const lines = home?.board && !home.naming && app?.footCameraMode !== 'overhead' ? home.board : null;
-      const nextBoard = lines ? lines.join('|') : '';
+      const boardLines = (lines ?? []).map(text => renderControlText(text, homeOptions, state.onFoot));
+      const nextBoard = boardLines.join('|');
       if (nextBoard !== boardText) {
         boardText = nextBoard; boardCard.hidden = !lines;
-        boardCard.replaceChildren(...(lines ?? []).map(text => { const line = doc.createElement('p'); line.textContent = text; return line; }));
+        boardCard.replaceChildren(...boardLines.map(text => { const line = doc.createElement('p'); line.textContent = text; return line; }));
       }
+      if (home?.namingKey) nameHint.textContent = renderControlText(home.controlNameHint, homeOptions, true);
       if ((home?.namingKey ?? '') !== naming) {
         naming = home?.namingKey ?? ''; nameBox.hidden = !naming;
         if (naming) {
           nameAsk.textContent = home.ask;
-          nameHint.textContent = home.nameHint;
           nameInput.value = home.name;
           if (namePresets) {
             const names = naming.startsWith('hen-') ? ['Pip', 'Clover', 'Pebble'] : ['Juniper Rest', 'Copper Patch', 'Windmill Yard'];

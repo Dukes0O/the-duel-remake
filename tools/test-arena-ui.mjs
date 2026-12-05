@@ -70,6 +70,14 @@ test('the display shows time left, placing, names and who is hunting the player'
 });
 
 test('the yard panel offers one to three computer cars and an entry button', () => {
+  const ambush = {mode: 'ambush-alley', profile: {wasteland: {discoveredGate: true, rank: 12}}};
+  const switches = enabled => ({enabled: name => name === 'controls-setup' ? enabled : true});
+  const keyboard = arenaYardPanel({...ambush, featureFlags: switches(false)});
+  assert.match(keyboard, /Right-click: aim\. Left-click: fire/);
+  assert.match(keyboard, /Hold F beside your parked car to get in and refill ammunition; hold F again to get out/);
+  const preview = arenaYardPanel({...ambush, featureFlags: switches(true)});
+  assert.match(preview, /Aim with the right mouse button\. Use the left mouse button once for each rocket\./);
+  assert.match(preview, /and hold the left mouse button to repair/);
   const panel = arenaYardPanel({opponents: 2, difficulty: 'hard'});
   assert.equal((panel.match(/data-arena-opponents=/g) || []).length, 3);
   assert.match(panel, /data-arena-opponents="2" aria-pressed="true"/);

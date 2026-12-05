@@ -1,9 +1,10 @@
+import {captionControlText, controlKey} from '../control-text.js';
 // The Everburn's words (docs/WASTELAND_WORLD.md section 5). Captions use the
 // radio click; no voice file or new sound cue. Hollis's opening note is never
 // spoken. Words only: nothing here changes a race, a fight or a save.
 import {registerStoryLines} from './story-lines.js';
 
-const line = (who, where, text) => Object.freeze({who, where, text, captionOnly: true});
+const line = (who, where, text) => Object.freeze({who, where, ...captionControlText(text), captionOnly: true});
 const note = (id, who, where, text) => Object.freeze({id, who, where, spoken: false, text});
 
 export const EMBER_NOTE_ID = 'story.ember.hollis.note';
@@ -23,7 +24,7 @@ export const EMBER_CAPTIONS = Object.freeze({
   'story.ember.auntie-solder.1': line('Auntie Solder', 'Tin Town in sight', 'Is that smoke coming from your roof, or are you just pleased to see us?'),
   'story.ember.auntie-solder.2': line('Auntie Solder', 'Job 1 won', 'A live ember. I haven\'t seen one in a year. Bring it in.'),
   'story.ember.auntie-solder.3': line('Auntie Solder', 'Job 2 start', 'You can\'t get that car down my alleys. You\'ve legs, haven\'t you?'),
-  'story.ember.cinder.5': line('Cinder', 'Job 2 start', 'Hold F to step out. Take my Hand Flamer. It only reaches six metres, so get close.'),
+  'story.ember.cinder.5': line('Cinder', 'Job 2 start', `Hold ${controlKey('car', 'interact')} to step out. Take my Hand Flamer. It only reaches six metres, so get close.`),
   'story.ember.cinder.6': line('Cinder', 'First lamp', 'One lit. Two more. Watch your eyebrows.'),
   'story.ember.cinder.7': line('Cinder', 'Raiders', 'Ash Men on the walkway. Fire works on them too.'),
   'story.ember.auntie-solder.4': line('Auntie Solder', 'Job 2 won', 'Three lamps. Now we can see how bad it is. The board\'s by the door if you want work.'),
@@ -82,13 +83,13 @@ registerStoryLines('ember', {captions: EMBER_CAPTIONS, letter: EMBER_NOTE});
 
 // Ships in the Sand (docs/story/ships-in-the-sand.md section 4), word for word.
 // Captions use the radio click; letters stay unspoken. No voice file or new cue.
-const shipsLine = (who, where, text) => Object.freeze({who, where, text, captionOnly: true});
 const shipsLetter = (id, who, where, text) => Object.freeze({id, who, where, spoken: false, text});
 
+const shipsLine = line;
 export const SHIPS_CAPTIONS = Object.freeze({
   "story.ships.next": shipsLine("Screen (NEXT line)", "Chapter 23 opens", "Take Vesper to see the Baron."),
   "story.ships.1.start": shipsLine("Vesper", "Job starts", "I want to see my father. It's been years. Drive me round the back of the Dome. If I say turn round, don't listen."),
-  "story.ships.1.exit": shipsLine("Vesper", "Arrived", "Hold F to step out. Walk me to the door. I'll be fine after that. I'll be fine anyway."),
+  "story.ships.1.exit": shipsLine("Vesper", "Arrived", `Hold ${controlKey('car', 'interact')} to step out. Walk me to the door. I'll be fine after that. I'll be fine anyway.`),
   "story.ships.1.baron": shipsLine("The Baron", "At the cell door", "Daughter. You've come to gloat at last. Do sit down. I would offer you the chair, but I'm chained to it."),
   "story.ships.1.vesper": shipsLine("Vesper", "Straight after", "What's the book, Father? You've had it under your arm since we locked you up."),
   "story.ships.1.rent": shipsLine("The Baron", "Straight after", "My logbook. Years and years of rent, paid on time. I was an excellent tenant. Ask anyone. I was robbed. By my landlord."),
@@ -97,8 +98,8 @@ export const SHIPS_CAPTIONS = Object.freeze({
   "story.ships.1.won": shipsLine("Vesper", "Back at the car", "The oil goes through Deck Town. Let's go and ask a man who has never reported anything in his life."),
   "story.ships.2.start": shipsLine("Captain Imre", "Job starts", "Deck Town, forenoon watch. Lamp oil goes out on the first of every month. Standing orders: leave the barrel, take the empty, don't knock. Nothing to report."),
   "story.ships.2.vesper": shipsLine("Vesper", "Straight after", "And the barrels come back empty? All these years? You didn't think that was worth writing down?"),
-  "story.ships.2.imre": shipsLine("Captain Imre", "Straight after", "Not under the heading of weather. It's all in the ships' logs, if you care to climb for them. One press of F takes you up a ladder. Three ships. Mind the gaps."),
-  "story.ships.2.exit": shipsLine("Captain Imre", "Still in the car", "Nobody boards my ships in a car. Hold F to step out."),
+  "story.ships.2.imre": shipsLine("Captain Imre", "Straight after", `Not under the heading of weather. It's all in the ships' logs, if you care to climb for them. One press of ${controlKey('foot', 'use')} takes you up a ladder. Three ships. Mind the gaps.`),
+  "story.ships.2.exit": shipsLine("Captain Imre", "Still in the car", `Nobody boards my ships in a car. Hold ${controlKey('car', 'interact')} to step out.`),
   "story.ships.2.log1.go": shipsLine("Captain Imre", "Heading for log 1", "First log's in the chart room on the Good Hope. Up the ladder on her near side."),
   "story.ships.2.log1": shipsLine("Vesper", "Reading log 1", "The first book. \"Morning watch, tide out as normal. Afternoon watch, tide has not come back.\" Next day, \"Tide late.\" Next day, \"Tide late.\""),
   "story.ships.2.log2.go": shipsLine("Captain Imre", "Heading for log 2", "Second is on the Marigold. Don't lean on her rail. She sold the other half of it."),
@@ -118,7 +119,7 @@ export const SHIPS_CAPTIONS = Object.freeze({
   "story.ships.3.one": shipsLine("First lookout", "Picked up", "Bless you. We've been walking in a circle since supper. We passed this rock four times. It's a good rock."),
   "story.ships.3.two": shipsLine("Second lookout", "Picked up", "Forenoon lookout, reporting for rescue. Is it still forenoon? It has felt like forenoon for some time."),
   "story.ships.3.won": shipsLine("Vesper", "At the lighthouse door", "The door's not locked. There's fresh oil on the step and one clean cup. Stay close, driver."),
-  "story.ships.4.start": shipsLine("Vesper", "Job starts", "Hold F to step out, and F again at the foot of the stairs. Stay behind me. If it's Vane's people, I'm going to be rude to them."),
+  "story.ships.4.start": shipsLine("Vesper", "Job starts", `Hold ${controlKey('car', 'interact')} to step out, and ${controlKey('foot', 'use')} again at the foot of the stairs. Stay behind me. If it's Vane's people, I'm going to be rude to them.`),
   "story.ships.4.drawings": shipsLine("Vesper", "First landing", "Drawings, all the way up the wall. Those are gates. That's the Dry Dam, every bolt of it."),
   "story.ships.4.letters": shipsLine("Vesper", "Second landing", "A box of letters. They've all got my name on. Nobody ever posted them."),
   "story.ships.4.isolde": shipsLine("Isolde", "Top of the stairs", "I heard you on the gravel. You drive like your father. Shut that door, there's a storm on, and I have only just swept."),

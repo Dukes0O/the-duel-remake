@@ -1,3 +1,4 @@
+import {controlKey} from '../../control-text.js';
 import {collectionMissing} from './content/home-collection.js';
 import {homePointInside} from './content/home-bounds.js';
 // Plain rules and supplied clocks. The view only reads their result.
@@ -144,11 +145,11 @@ export function filterBoardLines(home) {
   if (f.letter !== null) return [...(home.vane.closed != null && home.vane.torn === null ? [W.closed] : []), W.letter, 'Mrs Vane has turned her attention to the deeds of the land.'];
   if (!f.plan) return [(f.reason === 'standing' ? 'Wren says, "' : 'Auntie Solder says, "') +
     (W[f.reason] ?? 'Come and see me about your water.') + '"'];
-  if (!filterBuild(home)) return ['Auntie Solder has drawn the Filter House plan. Press G to find its mark. Bring shed tin and two timber bundles.'];
+  if (!filterBuild(home)) return [`Auntie Solder has drawn the Filter House plan. Press ${controlKey('foot', 'homePiece')} to find its mark. Bring shed tin and two timber bundles.`];
   return [`The Filter House has ${f.bags} of four sand bags, ${f.pipe} of six pipes, ${f.salt ? 'a five-kilo salt sack' : 'no salt yet'}, and ${f.crank ? 'a working salt cell' : 'a crank waiting to be wound'}.`,
     filterWater(home) === 'dry' ? 'Dig the marked trench with the digger. Sand and joined pipe start the water.' :
       filterWater(home) === 'nearly' ? 'The water is nearly clean. The living skin is still growing. Auntie Solder can explain why.' :
-        filterWater(home) === 'trickle' ? 'The Wash sand has clogged. Hold F at the sand box for five seconds to scrape its top.' : W.clean];
+        filterWater(home) === 'trickle' ? `The Wash sand has clogged. Hold ${controlKey('play', 'interact')} at the sand box for five seconds to scrape its top.` : W.clean];
 }
 export function filterMarks(home) {
   return [home.filter?.clean !== null && home.filter?.clean !== undefined && 'home/water-clean',
@@ -197,7 +198,7 @@ export function stepFilter(home, previous, view, dt, {tap = false, loadTap = fal
   const change = (next, sound, words) => { if (next !== home) { home = next; if (sound) emit(sound); if (words) lines.push(words); } used = true; };
   if (!home.filter.plan) {
     if (active && home.filter.invited !== null && far(point, P.auntie) <= 3) {
-      prompt = 'Press F to hear Auntie Solder\'s Filter House plan.';
+      prompt = `Press ${controlKey('play', 'interact')} to hear Auntie Solder's Filter House plan.`;
       if (tap) change(readFilterPlan(home), 'build', W.plan + ' ' + W.sources);
     }
     return {home, state, prompt, used, events, lines};
@@ -208,41 +209,41 @@ export function stepFilter(home, previous, view, dt, {tap = false, loadTap = fal
   const row = filterBuild(home), at = row && buildInLand(row);
   const truck = !view.onFoot && view.homeVehicle === 'flatbed';
   const near = target => far(point, target) <= 4;
-  if (near(P.auntie)) { prompt = 'Press F to ask why the sand needs time.'; if (tap) { lines.push(W.fact); used = true; } }
+  if (near(P.auntie)) { prompt = `Press ${controlKey('play', 'interact')} to ask why the sand needs time.`; if (tap) { lines.push(W.fact); used = true; } }
   const tin = {...P.shore, x: P.shore.x - 5};
   if (near(tin)) {
-    prompt = !home.filter.favour ? W.favour + ' Press F here to hand over the water or pay four scrap.' :
-      home.filter.salt ? 'Captain Imre has put your good turn in the log.' : 'Press F to buy five kilos of salt for two scrap.';
+    prompt = !home.filter.favour ? W.favour + ` Press ${controlKey('play', 'interact')} here to hand over the water or pay four scrap.` :
+      home.filter.salt ? 'Captain Imre has put your good turn in the log.' : `Press ${controlKey('play', 'interact')} to buy five kilos of salt for two scrap.`;
     if (tap) { if (!home.filter.favour) change(favourFilter(home), 'sand'); else change(buyFilterSalt(home), 'crank', W.salt); }
   } else if (truck && (near(P.shore) || near(P.wash))) {
     const source = near(P.shore) ? 'shore' : 'wash';
     prompt = home.filter.cargo.length >= 2 ? 'Two bags weigh eight hundred kilos. Take these home before loading more.' :
       source === 'shore' && home.filter.shoreTaken > 0 && !home.filter.favour ? W.favour :
-        `Tap F to load one four-hundred-kilo bag of ${source === 'shore' ? 'clean shore' : 'Wash'} sand.`;
+        `Tap ${controlKey('play', 'interact')} to load one four-hundred-kilo bag of ${source === 'shore' ? 'clean shore' : 'Wash'} sand.`;
     if (loadTap) change(loadFilterSand(home, source), 'sand', source === 'shore' ? W.imre : null);
   } else if (truck && row?.stage === 4 && far(point, at) <= 5 && home.filter.cargo.length) {
-    prompt = 'Tap F to lower one bulk bag into the sand box.';
+    prompt = `Tap ${controlKey('play', 'interact')} to lower one bulk bag into the sand box.`;
     if (loadTap) { const dirty = home.filter.cargo[0] === 'wash'; change(tipFilterSand(home, moment), 'sand', dirty ? W.dirty : null); }
   } else if (truck && row?.stage === 0 && far(point, at) <= 5 && home.filter.load === 'bed') {
-    prompt = 'Tap F to set down the Filter House tin.';
+    prompt = `Tap ${controlKey('play', 'interact')} to set down the Filter House tin.`;
     if (loadTap) change(set(home, {load: {i: row.i, j: row.j}}), 'build');
   } else if (truck && row?.stage === 0 && home.filter.load !== 'used' && home.filter.load !== 'bed' &&
       near(home.filter.load === 'stack' ? HOME_LOAD_STACK : groundPoint(home.filter.load.i, home.filter.load.j)) && homeLoadKg(home) + 440 <= 9000) {
-    prompt = 'Tap F to load the Filter House tin. It is the same load as a shed.';
+    prompt = `Tap ${controlKey('play', 'interact')} to load the Filter House tin. It is the same load as a shed.`;
     if (loadTap) change(set(home, {load: 'bed'}), 'build');
   } else if (view.onFoot && near(P.penny) && !hasHomeFolk(home, 'mr-penny') && !home.filter.lengths) {
-    prompt = 'Press F to collect six three-metre pipes from Mr Penny.';
+    prompt = `Press ${controlKey('play', 'interact')} to collect six three-metre pipes from Mr Penny.`;
     if (tap) change(set(home, {lengths: true}), 'pipe', W.store);
   } else {
     const tank = home.builds.find(b => b.kind === 'tank' && b.stage === 4 && near(buildInLand(b)));
     if (tank && !home.filter.favour && home.filter.cans < 10) {
-      prompt = `Press F to fill a twenty-litre can for Deck Town. You have ${home.filter.cans} of ten.`;
+      prompt = `Press ${controlKey('play', 'interact')} to fill a twenty-litre can for Deck Town. You have ${home.filter.cans} of ten.`;
       if (tap) change(fillFilterCan(home, tank), 'sand');
     }
     const route = filterPipeRoute(home), pipeAt = route[Math.min(route.length - 1, Math.floor(home.filter.pipe * route.length / 6))];
     if (view.onFoot && pipeAt && near(groundPoint(pipeAt.i + .5, pipeAt.j + .5)) && home.filter.pipe < 6) {
       prompt = !filterTrenchReady(home) ? 'Use the digger to cut the marked pipe trench first.' : hasHomeFolk(home, 'mr-penny') ?
-        'Mr Penny is laying the pipe. It takes one real hour.' : !home.filter.lengths ? 'Mr Penny has six pipes at his Dead Mall store.' : 'Press F to lay the next three-metre pipe in the trench.';
+        'Mr Penny is laying the pipe. It takes one real hour.' : !home.filter.lengths ? 'Mr Penny has six pipes at his Dead Mall store.' : `Press ${controlKey('play', 'interact')} to lay the next three-metre pipe in the trench.`;
       if (tap && !hasHomeFolk(home, 'mr-penny')) change(layFilterPipe(home, moment), 'pipe');
     }
     if (view.onFoot && row?.stage === 4) {
@@ -250,7 +251,7 @@ export function stepFilter(home, previous, view, dt, {tap = false, loadTap = fal
       const action = far(point, crank) <= 1.8 && home.filter.salt && !home.filter.crank ? 'crank' :
         far(point, sand) <= 1.8 && filterWater(home, moment) === 'trickle' ? 'scrape' : null;
       if (action) {
-        prompt = action === 'crank' ? 'Hold F for ten seconds to wind the salt cell.' : 'Hold F for five seconds to scrape two centimetres off the sand.';
+        prompt = action === 'crank' ? `Hold ${controlKey('play', 'interact')} for ten seconds to wind the salt cell.` : `Hold ${controlKey('play', 'interact')} for five seconds to scrape two centimetres off the sand.`;
         state = {action, held: view.interact ? (previous?.action === action ? previous.held ?? 0 : 0) + dt : 0};
         used = !!view.interact;
         if (state.held >= (action === 'crank' ? 10 : 5)) {

@@ -1,3 +1,4 @@
+import {captionControlText, controlKey} from '../../../control-text.js';
 import {homeMachineLabels, machineHomeActions, readMachineInput} from '../../../machines/input.js';
 import {RANSOM_CAR_NEWS} from '../content/wall-town-bell.js';
 import {BOARD_POINTER} from '../../../story/mission-board.js';
@@ -46,7 +47,7 @@ import {openVaneSitting, watchVaneTank, vanePlace, vaneSolids, vaneNoticeSpot, v
 import {TALK_RANGE, distanceToPerson} from './people.js';
 import {AWAY_LONGEST, BOARD_NEAR, BOARD_SECONDS, BUILD_IDLE_SECONDS, FOOT_BURST, HAMMER_STRIKE_SECONDS, HOME_CREW_STROKE_SECONDS, HEN_LOOK, HOME_BOX,
   HOME_CUES, HOME_CURSOR_SPEED, HOME_OFFER, HOME_OFFER_ID, HOME_PIECES, HOME_REACH, HOME_STEP,
-  HOME_BUILD_KEYS, HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
+  HOME_BUILD_KEYS, HOME_CONTROL_WORDS as HOME_WORDS, MOSS_HENS_ID, MOSS_TALK, defaultHomeName, HOME_BUILDS, HOME_STAGES, HOME_LOAD_STACK, HOME_CREW_TALK,
   HOME_TOWER_STAGES, HOME_RAID, HOME_TANK_STAGES, HOME_TANK, HOME_WELL, HOME_BED, HOME_CROPS, HOME_GLASS_STAGES, HOME_POND, HOME_BRACING} from '../content/home-ground.js';
 import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, boxRefusal, boxRoom, boxSlotInFront, boxesFull, build,
   buildBox, cleanHomeName, crateSpot, cratesLeft, facedThing, gateOf, gatesLeft, gatherBox, giveHens, groundCentre,
@@ -89,7 +90,7 @@ const BUILD_NEAR = 4, GATE_OPENS = 7, PROMPT_NEAR = 14, BOARD_REACH = 2.5, CRATE
 // From above, a mark may be made where only the missing piece stops the building.
 const MARK_ANYWAY = ['noPanels', 'noGate'];
 const KEY_NAMES = ['build', 'turn', 'piece', 'view', 'burst', 'sprint', 'fire', 'interact', 'eat1', 'eat2', 'eat3', 'protein'];
-const say = (key, text) => ({type: 'say', lineId: 'open/home-ground/' + key, text});
+const say = (key, text) => ({type: 'say', lineId: 'open/home-ground/' + key, ...captionControlText(text)});
 const words = (key, fill = {}) => {
   const values = {...fill, storeEggs: fill.store === 1 ? 'egg' : 'eggs'};
   return HOME_WORDS[key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
@@ -451,8 +452,8 @@ export const homePart = {
     const auntieAt = view.people?.find(row => row.id === 'auntie-solder');
     const nearAuntie = where && auntieAt && distance(where, auntieAt.position) <= TALK_RANGE && (view.onFoot || Math.abs(view.speedKmh ?? 0) < 1);
     if (nearKiosk) vanePrompt = record.vane.bottle === 'carried' ? VANE_WORDS.carry :
-      record.scrap < 2 ? 'A bottle costs two scrap. Bring two scrap from your store.' : 'Press F to buy a bottle of clear water for two scrap.';
-    if (nearAuntie && record.vane.bottle === 'carried') vanePrompt = 'Press F to give Auntie Solder the bottle.';
+      record.scrap < 2 ? 'A bottle costs two scrap. Bring two scrap from your store.' : `Press ${controlKey('play', 'interact')} to buy a bottle of clear water for two scrap.`;
+    if (nearAuntie && record.vane.bottle === 'carried') vanePrompt = `Press ${controlKey('play', 'interact')} to give Auntie Solder the bottle.`;
     const vaneTap = pressed('interact') && !fighter?.knockedDown && !next.above && !next.naming && !view.homeTalking;
     if (vaneTap && nearAuntie && record.vane.bottle === 'carried') {
       const talk = vaneTalk('auntie-solder', {...world, open: {...world.open, home: record}});
@@ -784,7 +785,7 @@ export const homePart = {
       row.kind === 'shed' && row.stage === 4 && distance(record.flatbed, buildingDoor(row)) <= 4);
     const invitation = folkInvitation(world, record), hut = spareHomeHut(record);
     const folkLines = invitation ? [invitation.name + ': ' + invitation.offer, hut ?
-      'Press F to mark the empty hut for ' + invitation.name + '.' : 'Build a hut, then press F here to mark it for ' + invitation.name + '.'] : [];
+      `Press ${controlKey('play', 'interact')} to mark the empty hut for ` + invitation.name + '.' : `Build a hut, then press ${controlKey('play', 'interact')} here to mark it for ` + invitation.name + '.'] : [];
     const workPrompt = sendWren ? APPRENTICE_WORDS.send : invitation ? folkLines.join(' ') : collect ? HOME_WORDS.cartersOffer : offer ? words('crewHand', {piece: offer.kind}) :
       cartersBusy(record) ? HOME_WORDS.cartersBusy : record.crew.job?.kind === 'growth' ? growthWords(record) : record.crew.job ? words('crewBusy', {piece: record.crew.job.kind}) : HOME_WORDS.boardHint;
     const mayPlan = canPlanHomeRaid(record) && !next.raid && !next.raidOut && !next.timberRun && !view.missionActive;
@@ -793,7 +794,7 @@ export const homePart = {
     const vanePage = record.deeds?.letter != null ? 'third-letter' : record.filter.letter !== null ? 'second-letter' : record.vane.land ? 'letter' : record.vane.note.posted !== null ? 'note' : null;
     const collectionPage = record.collection && next.collectionRead !== JSON.stringify([record.collection.notice, record.collection.ending, record.collection.where]);
     const mulePage = view.ironLine && record.mule.opened !== null && !next.muleRead;
-    const newsPrompt = view.missionBoard ? BOARD_POINTER + ' ' + workPrompt : collectionPage ? "Press F to read Mrs Vane's collection notice." : mulePage ? "Press F to hear Auntie Solder's invitation to the Rail Halt." : vanePage && next.vaneRead !== vanePage && !atVaneNotice ? 'Press F to read the cream card and hear what your people think.' : atVaneNotice ? 'Press F to tell everyone not to buy her water.' : sendWren ? workPrompt : mayPlan ? "Press F to plan a raid on the Rats' Nest or read your news." : workPrompt;
+    const newsPrompt = view.missionBoard ? BOARD_POINTER + ' ' + workPrompt : collectionPage ? `Press ${controlKey('play', 'interact')} to read Mrs Vane's collection notice.` : mulePage ? `Press ${controlKey('play', 'interact')} to hear Auntie Solder's invitation to the Rail Halt.` : vanePage && next.vaneRead !== vanePage && !atVaneNotice ? `Press ${controlKey('play', 'interact')} to read the cream card and hear what your people think.` : atVaneNotice ? `Press ${controlKey('play', 'interact')} to tell everyone not to buy her water.` : sendWren ? workPrompt : mayPlan ? `Press ${controlKey('play', 'interact')} to plan a raid on the Rats' Nest or read your news.` : workPrompt;
     // Keep the target tied to the same nest or coop while the quantity is being set.
     const eggScene = 'home-ground/gather-eggs';
     const coop = buildingAt?.kind === 'coop' && buildingAt.stage === 4 ? buildingAt : null;
@@ -1192,7 +1193,7 @@ export const homePart = {
     if (atNews && !next.naming && !next.above) next.prompt = newsPrompt;
     if (atOrders && !next.naming && !next.above) next.prompt = note ||
       (record.orders.some((_, slot) => canFillHomeOrder(record, slot)) ?
-        'Press F to hand over the first request your store can fill.' : 'Bring the things these people need, then press F to hand them over.');
+        `Press ${controlKey('play', 'interact')} to hand over the first request your store can fill.` : `Bring the things these people need, then press ${controlKey('play', 'interact')} to hand them over.`);
     if (canUsePower && next.powers.superSpinach > 0 && !next.building)
       next.prompt = next.fenceBundle ? HOME_WORDS.fenceCarry : HOME_WORDS.spinachUse;
     for (const event of view.jobEvents ?? []) {
@@ -1379,6 +1380,13 @@ export const homePart = {
     if (solidsKey !== state.solidsKey) {
       next.solidsKey = solidsKey;
       requests.push({type: 'solids', id: 'home-ground', solids: [...homeSolids(record, {gateOpen: next.gateOpen, heightAt: scablandsSurfaceHeightAt}), ...vaneSolids(record, scablandsSurfaceHeightAt)]});
+    }
+    const {text: prompt, controlText: controlPrompt} = captionControlText(next.prompt);
+    next.prompt = prompt;
+    next.controlPrompt = controlPrompt ?? null;
+    if (next.board) {
+      const lines = next.board.lines.map(captionControlText);
+      next.board = {...next.board, lines: lines.map(line => line.text), controlLines: lines.map(line => line.controlText ?? line.text)};
     }
     // Keep all play seconds, even if this is the last tick before leaving. No wall time enters this counter.
     choices.push(choice('play-clock', record));

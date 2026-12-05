@@ -1,3 +1,4 @@
+import {controlKey} from '../../../control-text.js';
 import {missionBriefing} from '../../../story/mission-board-briefing.js';
 import {BOARD_CUES, BOARD_THIN, changeMissionNote, missionBoardList, missionNote, missionNoteWords,
   refreshMissionBoard} from '../../../story/mission-board.js';
@@ -83,7 +84,7 @@ export const missionBoardPart = {
       requests.push({type: 'talk', id: sceneId, speaker: 'you', radio: true, threadPriority: true, scene: missionBoardScene(board, facts)});
       for (const entry of Object.values(board.entries)) if (entry.status === 'pinned') entry.seen = true;
     }
-    state.prompt = near && !state.reading ? 'Press F to read the board in Tin Town.' : '';
+    state.prompt = near && !state.reading ? `Press ${controlKey('play', 'interact')} to read the board in Tin Town.` : '';
     board = refreshMissionBoard(board, facts);
     if (!world.missionBoardActive || JSON.stringify(board) !== JSON.stringify(world.missionBoard)) choices.push({id: 'mission-board/' + Math.round(seconds * 1000), // whole milliseconds: a choice id takes no decimal point
       effects: [{type: 'missionBoard', record: board}]});
