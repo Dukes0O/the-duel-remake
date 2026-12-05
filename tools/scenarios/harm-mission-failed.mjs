@@ -81,6 +81,10 @@ export async function run(context) {
         at: i, position: person.position}});
       duel.step(1 / 120);
     }
+    return true;
+  })()`);
+  await context.waitFor("!!document.querySelector('.mission-failed')", 'the second failed outing', 30_000);
+  await context.evaluate(`(() => {
     localStorage.setItem(${JSON.stringify(playersKey)}, '{');
     document.querySelector('.mission-failed [data-action="world-job-retry"]').click();
     return true;
