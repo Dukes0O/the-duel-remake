@@ -22,8 +22,9 @@ export function carFightEnabled(duel) {
 export class FightStop {
   active(state) { return state === this.owner && this.remaining > 0; }
   request(state, impact) {
-    if (this.owner !== state) { this.owner = state; this.remaining = 0; this.cooldown = 0; }
+    if (this.owner !== state) { this.owner = state; this.remaining = 0; this.cooldown = 0; this.explosions = []; this.holdingWreck = false; }
     const seconds = Math.min(10, impact.frames) / 60;
+    if (impact.kind === 'wreck' && seconds > 0) this.holdingWreck = true;
     if (!(seconds > this.remaining)) return;
     const simultaneous = this.remaining > 0;
     this.show = !!impact.pictureFrames && (simultaneous ? this.show : this.cooldown <= 0);
@@ -43,7 +44,7 @@ export class FightStop {
     const held = Math.min(this.remaining, dt);
     this.remaining -= held;
     this.elapsed += held;
-    if (this.remaining < 1e-9) { this.remaining = 0; release(this.hit); }
+    if (this.remaining < 1e-9) { this.remaining = 0; this.holdingWreck = false; release(this.hit); }
     return dt - held;
   }
 }

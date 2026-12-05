@@ -692,7 +692,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
         const showReturn = departed && s.stageTimeSec >= departed.presentation.startedAt &&
           s.stageTimeSec < departed.presentation.startedAt + departed.presentation.duration;
         const fighter = crew?.fighter || showReturn && departed.fighter;
-        if (!fighter || fighterCount >= fighterCapacity) continue;
+        if (!fighter || fighter.launch || fighterCount >= fighterCapacity) continue;
         const entry = cpuEntries[fighterCount];
         entry.fighter = fighter;
         entry.presentation = crew.fighter ? fighter.presentation : departed.presentation;

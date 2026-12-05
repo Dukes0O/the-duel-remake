@@ -645,7 +645,9 @@ export function night2Action(worldJob, point, onFoot, car) {
     if (chapter.scoutDowned) {
       // Keep the driver's view through the landing and its settling ash before Dace's cutaway.
       const flight = scout?.launch;
-      return {arrival: flight?.bounded && (!flight.landed || worldJob.clockSec < flight.landedAt + 1.5)
+      const resolving = flight?.fireworks ? flight.fired < flight.shells.length :
+        flight?.bounded && (!flight.landed || worldJob.clockSec < flight.landedAt + 1.5);
+      return {arrival: (flight?.bounded || flight?.rocketRise) && resolving
         ? null : 'scout-downed'};
     }
     return {arrival: dist(scout, at(goal)) <= goal.radius ?

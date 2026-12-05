@@ -94,7 +94,10 @@ export function createFightImpactView(host, renderer) {
         if (held) { normal?.remove(); sheet?.remove(); host.classList.remove('fight-silhouette'); held = null; }
         return false;
       }
-      if (held !== stop.hit) return stop.hit.kind === 'wreck';
+      if (held !== stop.hit) {
+        sheet?.remove(); host.classList.remove('fight-silhouette');
+        return stop.hit.kind === 'wreck';
+      }
       if (!stop.picture(state, motion.matches)) { sheet?.remove(); host.classList.remove('fight-silhouette'); }
       return true;
     },

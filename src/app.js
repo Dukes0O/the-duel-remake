@@ -283,8 +283,8 @@ export class App {
         return;
       }
       this._syncHiddenRoadDiscovery();
-      if (event.combatExplosion && this.fightStop.active(state) && this.fightStop.hit.kind === 'wreck') {
-        this.fightStop.hit.explosion = event;
+      if (event.combatExplosion && this.fightStop.active(state) && this.fightStop.holdingWreck) {
+        this.fightStop.explosions.push(event);
       } else this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
       this.deepAudio.event(event,state);
@@ -587,7 +587,7 @@ export class App {
     if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();return;}
     seconds = this.fightStop?.consume(this.duel.state, seconds, hit => {
       this.audio.fightBoof(hit.gain);
-      if (hit.explosion) this.audio.event(hit.explosion, this.duel.state, this.duel.course);
+      for (const event of this.fightStop.explosions.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
     }) ?? seconds;
     if (seconds <= 1e-10) return;
     this._townJobFrame(seconds);
