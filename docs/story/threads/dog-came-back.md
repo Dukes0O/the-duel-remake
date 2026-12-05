@@ -86,7 +86,7 @@ have been here before, or if Lug told her about a fair race, she speaks of what 
 
 > **Parrot:** Nobody gets hurt in my Pocket over a toll. Sump told me to keep them here until somebody puts thirty-six in his tin.
 
-> **Parrot:** *(low)* I've got twenty-four scrap's worth of wheels they've taken off already. Give me twelve when the watch changes at dusk and I'll put the two together. He counts the tin, and I'll count the wheels.
+> **Parrot:** *(low)* I've got twenty-four scrap's worth of wheels they've taken off already. Bring me twelve when the watch changes at dusk. I'll count those wheels against the rest of their toll and let them walk out.
 
 > **Parrot:** If you come back in a car after dark without paying, the watch will come after you. They take their orders from Sump.
 
@@ -97,15 +97,20 @@ have been here before, or if Lug told her about a fair race, she speaks of what 
 | “I'll pay the thirty-six scrap. Let them walk out with me.” | Parrot holds out the tin. | *They can leave in daylight if I pay, but Sump will have my scrap.* | The family is released and goes to Tin Town with the dog. |
 | “I'll meet you at dusk and pay you twelve.” | Parrot rests a boot on the stack of wheels. | *I can save twenty-four scrap if I wait. Until dusk they're still here with the Rats.* | Parrot gives Sump the value of the wheels and the player's twelve. The family walks out at dusk. |
 | “I'll bring my car round after dark.” | Ned points to the gap beside the last stack. | *They can both fit in my car. I'll have to slow right down to pick them up, and the watch will hear the engine.* | A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack. |
+| “I'll come back tomorrow.” | Vera puts her wrench down and waits for your answer. | *They'll spend another night taking wheels off if I go home now.* | The Pocket choices reopen after a banked night. |
 | “I'll go home and ask for people to come with me.” | The road back to Tin Town is open. | *We could get both of them out while I draw the buggies away, but I'd be asking other people to take the risk.* | Tin Town gathers a party. The dog stays hidden by the wrecks until they come. |
 
 **If you choose “I'll bring my car round after dark.”**
 
 > **Ned Spoke:** I'll have Mum by the gap when it gets dark. If we hear you stop, we'll come straight out.
 
+**If you leave for tonight.**
+
+> **Vera Spoke:** We'll be here in the morning. I just hope somebody brings another blanket.
+
 **The ledger when you leave.** The Pocket is found. Paying takes thirty-six scrap and sends the family home in
 daylight. Taking Parrot's offer moves the meeting to dusk and costs nothing until you pay. The night drive
-waits on the dark. Going home to Moss now gets the party ready.
+waits on the dark. Going home to Moss now gets the party ready. Leaving for tonight keeps Vera and Ned at the wheel stack until you bank another night and come back.
 
 ### Scene 4. Parrot's price
 
@@ -168,7 +173,7 @@ but she can still bring both people home. The dog stays clear until the cars hav
 
 **Both people reach the gate.**
 
-> **Moss:** They're both here. The dog beat Bess to the gate by a good half a minute.
+> **Moss:** They're both here. The dog came up the bank after we'd parked Bess, and she hasn't left Vera's side.
 
 **Bess is hit, and both people reach the gate.**
 
@@ -210,6 +215,12 @@ Pocket. If you bring her family home, she leaves with them. The dog is never hit
 
 Ignore the cart for three nights and the dog goes back toward the wrecks. Nobody brings the travellers to town.
 Dot hears about the cart from a trader. After either ending, Moss says what he saw at the gate.
+
+After the full toll or the night drive, Vera has a word for the driver at the gate.
+
+> **Vera Spoke:** You paid Sump what he asked. I'll know where to find you if I ever have a cart worth lending.
+
+> **Vera Spoke:** I thought the watch would hear you stop. Ned had his hand on the door before I'd let go of the wrench.
 
 > **Moss:** The dog started barking before I saw the riders. I had time to get everybody away from the gate.
 
@@ -273,3 +284,4 @@ stacks, Pocket, Tin Town gate, Bess and riders. The dog uses a safe path anywher
 | `dog-came-back/family-home` | “You brought the Spokes to Tin Town and learned that their dog is called Spoon.” |
 | `dog-came-back/left-cart` | “You drove past the burnt cart without stopping for the dog.” |
 | `dog-came-back/parrots-price-paid` | “Parrot took twelve scrap and credited the Spokes for their work to clear the rest of the toll.” |
+| `dog-came-back/left-for-tonight` | “You left the Spokes at the Pocket for another night.” |

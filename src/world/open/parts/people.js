@@ -1,3 +1,4 @@
+import {hangarPeople} from '../content/the-hangar-places.js';
 import {canTalkFrom} from '../../jobs/steps/reach.js';
 import {townPenChair, townPenPlace} from '../wall-town-bell-rule.js';
 import {collectionTarget, collectionStations} from '../home-collection-rule.js';
@@ -130,7 +131,7 @@ export const peoplePart = {
       return true;
     }) : [];
     const dace = view.checkpointsEnabled ? dacePeople(world, daceSignIsOut(context), view.threadMission) : [];
-    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople].filter(row =>
+    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...hangarPeople(world, sitePosition('bus-ring', world.open.landSeed))].filter(row =>
       !dace.some(person => person.id === row.id)).concat(dace) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;
     const burnt = world.open.threads['burned-camp'];
