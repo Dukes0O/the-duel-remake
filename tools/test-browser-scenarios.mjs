@@ -226,6 +226,15 @@ test('scenario crashes and report defects all fail without weakening acceptance 
 });
 
 
+// A helper kept beside the scenarios is not a scenario. The night check of 5 December ran home-fence-ring as one.
+test('every discovered scenario exports run', async () => {
+  const {readFile} = await import('node:fs/promises');
+  for (const name of await suite.namedScenarios({includeManual: true})) {
+    const source = await readFile(new URL('./scenarios/' + name + '.mjs', import.meta.url), 'utf8');
+    assert.match(source, /export\s+(async\s+)?function\s+run\b|export\s+const\s+run\b|export\s*\{[^}]*\brun\b/, name + ' has no run(context)');
+  }
+});
+
 test('default discovery retires consumed art but retains current Salt and explicit manual frames',async()=>{
   const ordinary=await suite.namedScenarios(),manual=await suite.namedScenarios({includeManual:true});
   assert.ok(ordinary.includes('salt-flats'),'reachable Salt gameplay stays in all');
