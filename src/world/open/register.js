@@ -96,8 +96,19 @@ export const isPerson = id => byId.get(id)?.kind === 'person';
 export const isGroup = id => byId.get(id)?.group === true;
 export const keepsFeud = id => byId.get(id)?.feud === true;
 export const isSite = id => siteById.has(id);
-export const isPlace = id => PLACES.includes(id);
+export const isPlace = id => PLACES.includes(id) || Object.hasOwn(THREAD_PLACES, id);
 // The name a player reads, for a people, a person, a site or a place.
 export function nameOf(id) {
-  return byId.get(id)?.name ?? siteById.get(id)?.name ?? SCABLANDS_PLACES.find(place => place.id === id)?.name ?? null;
+  return byId.get(id)?.name ?? siteById.get(id)?.name ?? SCABLANDS_PLACES.find(place => place.id === id)?.name ??
+    (Object.hasOwn(THREAD_PLACES, id) ? THREAD_PLACES[id] : null);
 }
+
+// A storyline stages these places when it comes into the land. They are not sites the director can draw for a cast.
+const THREAD_PLACES = Object.freeze({
+  'haul-axle-bend': 'The Axle Bend',
+  'bean-cart-ditch': 'The Bean Cart Ditch',
+  'wreck-gap': 'The Wreck Gap',
+  'burn-edge-turn': 'The Burn Edge Turn',
+  'ash-wagon-ruts': 'The Ash Wagon Ruts',
+  'ash-wagon-crossing': 'The Ash Wagon Crossing',
+});
