@@ -14,7 +14,7 @@ import {mountStoryCaption} from './story-caption-view.js';
 import {createWaterRoad} from './water-road.js';
 import {courseClosed, CLOSURE, daysSinceBurn} from '../course-closures.js';
 import {wastelandUnlocked} from '../wasteland-access.js';
-import {recoverNight1Bridge, retryWorldNight1} from '../arena/modes/world-job.js';
+import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world/jobs/everburn.js';
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
@@ -624,8 +624,6 @@ class StoryController {
     const app = this.app;
     return this._storyRace?.runId === app.runId && app.runId ? KOGANE_DUEL_MARK : undefined;
   }
-
-  recoverNight1Bridge() { return recoverNight1Bridge(this.app.duel); }
 
   waterRaceStarted(stage, mode, options) {
     const app = this.app;

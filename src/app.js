@@ -65,7 +65,7 @@ import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUn
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, worldJobPosition} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {emberBattleOpen, emberFurnaceDead, emberOf, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
@@ -2911,7 +2911,7 @@ export class App {
     }
     if (!action) return;
     if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
-    if (action === 'deep-ping' && this._story.recoverNight1Bridge()) return;
+    if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
     if (action === 'pause' && this.heliMapOpen && !this.controlsHelpOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();
