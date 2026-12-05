@@ -23,7 +23,7 @@ action even inside its marker. The existing arrival and lighting clocks still ap
 
 ## Hits on foot
 
-From full health, a searcher, thrower, Night 2 scout or Wash fighter (40 health) takes two brand swings, three bops or one second of steady flame. A smotherer or Night 2 pursuer (80) takes four swings, six bops or two seconds of flame. The brand deals 20 within 1.75 m. The bop deals 14 within 6 m and interrupts an attack for half a second. Walking town enemies fall on the third bop, road crews with one health point take three hits of one third each, and a camp raider with 70 health takes five bops. Other crew fighters use their own health and take 14 per hit. A friendly bop also deals 14.
+From full health, a searcher, thrower, Night 2 scout or Wash fighter (40 health) takes two brand swings, three bops or one second of steady flame. A smotherer or Night 2 pursuer (80) takes four swings, six bops or two seconds of flame. The brand deals 20 within 1.75 m. The bop deals 14 within 6 m and interrupts an attack for half a second. Walking town enemies fall on the third bop, road crews with one health point take three hits of one third each, and a camp raider with 70 health takes five bops. A rival crew fighter has 100 health, or 110 with the crew bonus. Both take eight bops. A friendly bop also deals 14.
 
 ## People in the way
 
