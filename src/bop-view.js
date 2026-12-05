@@ -39,11 +39,12 @@ export function createBopCord() {
   group.add(...segments,head);group.visible=false;
   const start=new THREE.Vector3(),end=new THREE.Vector3(),last=new THREE.Vector3(),next=new THREE.Vector3();
   const axis=new THREE.Vector3(0,1,0),delta=new THREE.Vector3();
-  return {group, update(state,hands,firstPerson,groundShift) {
+  return {group, update(state,hands,groundShift) {
     const shot=state.footWeapons?.bop;
     group.visible=!!(state.onFoot && shot && state.fighter);
+    const mouth=hands.visible && state.footWeapons?.selected==='bop-gun' && hands.getObjectByName('Bop cord mouth');
+    if (mouth) mouth.getObjectByName('Bop docked weight').visible=!shot;
     if (!group.visible) return;
-    const mouth=firstPerson && hands.visible && hands.getObjectByName('Bop cord mouth');
     const shift=groundShift?.forActor?.(state.fighter) ?? 0;
     if (mouth) mouth.getWorldPosition(start);
     else {start.copy(bopHand(state.fighter));start.y+=shift;}

@@ -63,6 +63,10 @@ export async function run(context) {
   });
   assert.deepEqual(flight,{phase:'out',cord:true});
   await context.screenshot('02-cord-out');
+  await call(()=>{const {app,paint}=window.bopLook;app.setFootCamera('overhead');paint();});
+  await context.waitFor("(()=>{window.bopLook.paint();const hand=window.__render.scene.getObjectByName('Night 1 overhead carried tool');return hand?.visible && hand.getObjectByName('Bop docked weight')?.visible===false && window.__render.scene.getObjectByName('Bop cord and weight')?.visible})()", 'one weight out from the overhead hand',15000);
+  await context.screenshot('02-overhead-cord');
+  await call(()=>{const {app,paint}=window.bopLook;app.setFootCamera('first-person');paint();});
   const hit=await call(()=>{
     const {fire,guard,thrower,state,events}=window.bopLook; fire(false,30);
     return {guard:guard.knockedDown,second:!!thrower.knockedDown,phase:state.footWeapons.bop?.phase,events:[...events]};

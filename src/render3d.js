@@ -1377,11 +1377,11 @@ export function attachRenderer(host, app) {
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);
     if (st.footWeapons?.bop && !bopCord) { bopCord=createBopCord(); scene.add(bopCord.group); }
-    bopCord?.update(st,firstPersonGear.group,firstPersonView,drawnShift);
     const worldCarry = heldItem && !heldItem.carry ? {tool: heldItem.id, heat: 0}
       : firstPersonEntry.night1Carry;
     night1WorldCarry.update(worldCarry, st.fighter,
       {active:firstPersonOptions.active&&!firstPersonView,time:st.stageTimeSec,drawnShift});
+    bopCord?.update(st,firstPersonView ? firstPersonGear.group : night1WorldCarry.group,drawnShift);
     roadsideDebris.update(st);
     if(!st.paused)chickens.update(menu?{status:'menu',s:172,collectedFlocks:[]}:st,menu?presentationSeconds:st.totalTimeSec);
     lastSaltHeatEnabled = setSaltFlatsHeatEnabled(world,presentation.saltHeatEnabled !== false);

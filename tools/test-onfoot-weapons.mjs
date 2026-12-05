@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
 import {Duel} from '../src/game.js';
+import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {night1Job, enterNight1} from '../src/world/jobs/night-1.js';
 import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {createBrandAshView} from '../src/world/brand-ash-view.js';
@@ -126,6 +127,62 @@ test('the first lamp man falls on the spot and leaves his pool even if a car cro
     view.update(world);
     assert(view.group.children.some(child=>child.children.some(node=>node.name.startsWith('Small ground stain') && node.visible)));
   } finally {view.dispose();}
+});
+
+test('the playable Light the Town belt drops two Ash Men through the town fight', () => {
+  const duel=new Duel({seed:1989,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':true,belt:true}});
+  const s=duel.state;s.wastelandGateDiscovered=true;
+  const job=EVERBURN_JOBS.find(item=>item.id==='everburn-get-out-and-walk');
+  assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:1989,opponents:[],job}));
+  Object.assign(s,{countdown:0,status:'racing'});leaveCar(duel);
+  const w=s.arena.worldJob,places=w.job.steps[0].places;
+  Object.assign(w.job.stepState,{brandMeeting:true,brandBriefed:true,brandsUsed:1,brandSeconds:90,
+    lamps:{[places[0].id]:true,[places[1].id]:true}});
+  ticks(duel,3);
+  const foes=w.actors.filter(foe=>foe.footFightKind);
+  assert.equal(foes.length,3);
+  for(let i=0;i<8 && s.footWeapons.selected!=='bop-gun';i++) duel.footBeltAction('next');
+  ticks(duel,66);
+  assert.equal(s.footWeapons.selected,'bop-gun');
+  const foot=night1Job(29).steps.find(step=>step.id==='light-gate').places[0].smotherFoot;
+  const f=s.fighter,from={...foot,x:foot.x+4.5},near=duel.course.nearest(from.x,from.z);
+  Object.assign(f,from,{s:near.s,lateral:near.lateral,groundY:from.y,yaw:-Math.PI/2,pitch:0});
+  const hits=[];duel.onChange((_,e)=>{if(e.fightImpact?.cause==='bop-gun')hits.push(e.fightImpact.id);});
+  for (const kind of ['ash-thrower','ash-smotherer']) {
+    const foe=foes.find(actor=>actor.footFightKind===kind);
+    Object.assign(foe,foot,{x:f.x-2.75,z:f.z,approachTarget:null});
+    duel.setFighterInput({fire:true});ticks(duel,45);
+    assert(foe.knockedDown && !foe.launch && !foe.flameAsh,kind);
+    assert.equal(w.job.stepState.brandAsh.men[foe.id].health,0);
+    assert.equal(w.bopHit,null);
+    assert.equal(hits.at(-1),foe.id);
+    duel.setFighterInput({fire:false});ticks(duel,130);
+  }
+  assert.equal(hits.length,2);
+  assert.equal(Object.values(w.job.stepState.brandAsh.men).filter(man=>man.health>0).length,1);
+});
+
+test('a hostile CPU crew takes the bop through its own hit, knockdown and recovery rules', () => {
+  const duel=race({belt:true}), {state}=duel;
+  leaveCar(duel);
+  const player=state.fighter, owner=state.opponents[0];
+  const fighter={...player};
+  Object.assign(fighter,{id:'test-crew-bop',x:player.x,y:player.y,z:player.z+3,groundY:player.y,
+    health:75,maxHealth:75,repairing:true});
+  owner.cpuCrew={fighter,phase:'repair'};
+  Object.assign(player,{yaw:0,pitch:0});
+  duel.footBeltAction('previous');
+  const events=[];
+  duel.onChange((_,e)=>{if(e.cpuCrew && e.source==='bop-gun') events.push(e);});
+  const drive=(n)=>{for(let i=0;i<n;i++){state.stageTimeSec+=STEP;stepFootWeapons(duel,STEP);}};
+  drive(66);duel.setFighterInput({fire:true});drive(41);
+  assert.equal(fighter.health,0);
+  assert.equal(owner.cpuCrew.phase,'recovering');
+  assert.equal(owner.cpuCrew.resumePhase,'repair');
+  assert.equal(fighter.repairing,false);
+  assert(owner.cpuCrew.respawnAt>state.stageTimeSec);
+  assert.equal(events.filter(e=>e.fighterHit).length,1);
+  assert.equal(events.filter(e=>e.fighterKnockdown).length,1);
 });
 
 test('a wall catches the weight before an opponent', () => {

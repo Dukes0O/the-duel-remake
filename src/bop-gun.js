@@ -33,11 +33,13 @@ function firstContact(duel, start, end) {
     if (fallen.has(id) || people.has(id)) return;
     people.set(id, {actor, kind, solid: footFightBody(id, at, actor.radius ?? FOOT_FIGHT_RULE.bodyRadius)});
   };
+  for (const {actor,fighter} of cpuCrewFighters(duel)) {
+    add(fighter, hostile(duel,state,actor) ? 'hostile-crew' : 'crew');
+  }
   for (const foe of world?.actors ?? []) {
     if (foe.footFightKind || foe.brandAsh || foe.riderCrew || foe.ambushKey) add(foe,'opponent');
   }
   for (const zone of state.raids?.zones ?? []) for (const raider of zone.raiders) add(raider,'raider');
-  for (const {actor,fighter} of cpuCrewFighters(duel)) add(fighter,hostile(duel,state,actor)?'raider':'crew');
   for (const person of grid?.people ?? []) add(person,'friend');
   for (const person of grid?.walkPeople ?? world?.storyPeople ?? [])
     add(person,isTownEnemy(person.id) ? 'town-enemy' : 'friend',grid?.walkPose?.(person.id)?.position ?? person.position ?? person);
@@ -77,13 +79,13 @@ function hitPerson(duel, person, at) {
     // The chapter's shared fight rule owns health, endings, impact holds and poses.
     world.bopHit = actor.id;
   } else {
-    if (kind === 'town-enemy') {
+    if (kind === 'hostile-crew') {
+      if (!damageCpuCrewFighter(duel,actor,actor.health,{owner:'player',source:'bop-gun'})) return;
+    } else if (kind === 'town-enemy') {
       world.fallenPeople ??= {};
       world.fallenPeople[actor.id] = {fellAt:state.stageTimeSec, knockedDown:true};
     } else if (!damageRaider(duel,actor,actor.health,{source:'bop-gun',owner:'player'})) {
       Object.assign(actor,{health:0,knockedDown:true,fellAt:state.stageTimeSec,approachTarget:null});
-      const man = actor.brandAsh && world?.job?.stepState?.brandAsh?.men?.[actor.id];
-      if (man) { man.gone = true; man.ash = null; }
     }
     duel.emit({fightImpact:fightImpact({type:'footEnemyDown',id:actor.id,position:{...at},cause:'bop-gun'})});
   }
