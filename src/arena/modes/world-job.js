@@ -1787,8 +1787,12 @@ function applyRequests(duel, worldJob, requests) {
     else if (request.type === 'clearWave') clearAmbush(duel, worldJob, request.key);
     else if (request.type === 'spawnWave') {
       const key = `${worldJob.job.stepIndex}:${worldJob.job.stepState.wave ?? 0}`;
-      const entries = worldJob.job.steps[worldJob.job.stepIndex]?.raiderEntries;
-      spawnWave(duel, worldJob, entries?.length ? {...request, from: farthestEntry(duel, entries)} : request, key);
+      const step = worldJob.job.steps[worldJob.job.stepIndex];
+      const entries = step?.raiderEntries;
+      const wave = entries?.length ? {...request, from: farthestEntry(duel, entries)} : request;
+      // At the fitted well, stop on the entry side so the raider never has to cross the casing to hold position.
+      const useEntrySide = worldJob.solidGrid?.walking && step?.walkingStopDistance != null;
+      spawnWave(duel, worldJob, useEntrySide ? {...wave, hold:null, stopDistance:step.walkingStopDistance} : wave, key);
     }
     else if (request.type === 'say' && request.lineId) sayLine(duel, worldJob, request.lineId, request.urgent);
     else if (request.type === 'lendWeapon' && typeof request.weapon === 'string') {
