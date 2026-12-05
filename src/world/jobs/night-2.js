@@ -697,6 +697,7 @@ export const NIGHT_2_PURSUER = {id: 'night-2-pursuer', kind: 'night-2-pursuer',
   from: night2Point(sites.westGap.position.x - 5, sites.westGap.position.z + 8), noticeMetres: 12};
 
 function night2PursuerStart(player, grid) {
+  if (!player) return null;
   const {from, kind} = NIGHT_2_PURSUER;
   const playerPlace = {id: 'chase-player', position: player};
   const {reach} = FOOT_FIGHT_RULE.kinds[kind];
