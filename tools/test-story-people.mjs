@@ -59,12 +59,19 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   assert.deepEqual(failed.events.map(event => event.type), ['peopleHarmMissionFailed']);
   assert.equal(failed.harm, wounded.harm, 'A lethal main-character hit is never written as a corpse or a resident killing.');
   assert.equal(harmPersonId({id: 'rescued/finch', figure: 'finch'}), 'finch');
+  const needsAppointment = {id: 'fathom', figure: 'walker-1'};
+  assert.equal(personCondition(null, needsAppointment, 2).maxHealth, 120);
+  const sounding = applyPeopleInjuries(null, [needsAppointment], hit(needsAppointment, 3), 2);
+  assert.equal(sounding.events.at(-1).type, 'peopleHarmMissionFailed',
+    'The sounding route keeps its required speaker through failure and restart.');
+  assert.equal(sounding.harm.killings, 0);
   const captive = {id: 'pen/finch', figure: 'finch'};
   assert.equal(applyPeopleInjuries(null, [captive], hit(captive, 3), 2).events.at(-1).type, 'peopleHarmMissionFailed');
   const grower = {id: 'rescued/grower-5', figure: 'grower-2'};
-  const absent = applyPeopleInjuries(null, [grower], hit(grower, 3), 2).harm;
-  assert(personCondition(absent, {id: 'grower-5'}, 3).dead);
-  assert(!personCondition(absent, {id: 'grower-2'}, 3).dead);
+  const captiveHealth = applyPeopleInjuries(null, [grower], hit(grower, 1), 2).harm;
+  assert.equal(personCondition(captiveHealth, {id: 'grower-5'}, 2).health, 80);
+  assert.equal(personCondition(captiveHealth, {id: 'grower-2'}, 2).health, 120);
+  assert.equal(applyPeopleInjuries(captiveHealth, [grower], hit(grower, 2), 2).events.at(-1).type, 'peopleHarmMissionFailed');
   const guard = {id: 'pen/guard', figure: 'road-rat-lamp'};
   assert.equal(harmPersonId(guard), 'pen/guard');
   const afterGuard = applyPeopleInjuries(null, [guard, cook], [...hit(guard, 3), ...hit(cook, 3)], 2);
@@ -72,10 +79,10 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   assert.deepEqual(afterGuard.events.filter(event => event.killings).map(event => event.type), ['peopleHarmWarning']);
   assert(!Object.hasOwn(afterGuard.harm.people, guard.id), 'The enemy jailer leaves no injury in the friendly ledger.');
   const tinker = {id: 'ratchet/prisoner/0', harmId: 'ratchet/prisoner/tinker', figure: 'walker-3'};
-  const taken = applyPeopleInjuries(null, [tinker], hit(tinker, 3), 2).harm;
+  const taken = applyPeopleInjuries(null, [tinker], hit(tinker, 1), 2).harm;
   const firstGrower = {...tinker, harmId: 'marigold', figure: 'marigold'};
-  assert(personCondition(taken, tinker, 3).dead);
-  assert.equal(personCondition(taken, firstGrower, 3).health, 120, 'Changing the Ratchet cell occupant does not transfer a wound.');
+  assert.equal(personCondition(taken, tinker, 2).health, 80, 'Ratchet keeps the required prisoner injured and present.');
+  assert.equal(personCondition(taken, firstGrower, 2).health, 120, 'Changing the Ratchet cell occupant does not transfer a wound.');
   assert.equal(harmPersonId({id: 'nan-sprocket', figure: 'auntie-solder'}), 'nan-sprocket');
 }
 

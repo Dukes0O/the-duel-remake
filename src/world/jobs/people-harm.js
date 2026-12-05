@@ -1,5 +1,5 @@
 // Injuries live beside the open record. Locations, routes and hit queues stay in the job.
-import {CAST} from '../cast.js';
+import {CAST, HARM_REQUIRED_CAST} from '../cast.js';
 
 export const PEOPLE_HARM_RULE = Object.freeze({
   health: Object.freeze({resident: 100, main: 120}),
@@ -18,6 +18,8 @@ const validNight = night => Number.isSafeInteger(night) && night > 0;
 const validId = id => typeof id === 'string' && /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/.test(id) && id.length <= 120;
 const own = (value, key) => value && Object.hasOwn(value, key) ? value[key] : undefined;
 const kindOf = id => own(CAST, id)?.main ? 'main' : 'resident';
+const promoted = new Set(HARM_REQUIRED_CAST);
+const formerResident = 'former-resident/';
 const hostileStoryId = id => id === 'pen/guard' || /^(?:scout-rat-|scout-lookout-|runaway-searcher-)/.test(id);
 export const canHarmOwnPerson = person => !hostileStoryId(person.id);
 
@@ -30,12 +32,36 @@ export function readablePeopleHarm(harm) {
   for (const [id, row] of Object.entries(harm.people)) {
     if (!validId(id) || harmPersonId({id}) !== id || /^ratchet\/prisoner\/\d+$/.test(id) || hostileStoryId(id) ||
         row?.kind !== kindOf(id) || !validNight(row.night)) return false;
+    if (id.startsWith(formerResident) && (!promoted.has(id.slice(formerResident.length)) || row.health !== 0))
+      return false;
     const max = PEOPLE_HARM_RULE.health[row.kind];
     if (!Number.isFinite(row.health) || row.health < 0 || row.health >= max || row.kind === 'main' && row.health === 0)
       return false;
     if (row.health === 0) deaths++;
   }
   return deaths === harm.killings;
+}
+
+// Earlier Preview careers may have already harmed someone who now has an
+// appointment. Keep the injury amount and the warning count from their save.
+export function promoteSavedHarm(harm) {
+  if (harm?.version !== 1 || !recordObject(harm.people)) return harm;
+  let people = null;
+  for (const [id, row] of Object.entries(harm.people)) {
+    if (!promoted.has(id) || row?.kind !== 'resident' || !validNight(row.night) ||
+        !Number.isFinite(row.health) || row.health < 0 || row.health >= PEOPLE_HARM_RULE.health.resident) continue;
+    people ??= {...harm.people};
+    if (row.health === 0) {
+      const historicalId = formerResident + id;
+      if (Object.hasOwn(people, historicalId)) return harm;
+      people[historicalId] = row;
+      delete people[id];
+    } else {
+      const damage = PEOPLE_HARM_RULE.health.resident - row.health;
+      people[id] = {...row, kind: 'main', health: PEOPLE_HARM_RULE.health.main - damage};
+    }
+  }
+  return people ? {...harm, people} : harm;
 }
 
 // Captive and rescued people keep their own names even when they share a model.

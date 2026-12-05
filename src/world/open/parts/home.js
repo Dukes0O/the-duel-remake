@@ -1293,7 +1293,8 @@ export const homePart = {
     }
 
     if (next.timberRun) {
-      const stepped = stepTimberRun(record, next.timberRun, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
+      const stepped = stepTimberRun(record, next.timberRun, {...view, homePowers: next.powers, leaving: !!context.leave,
+        timberHarm: view.peopleHarm ? world.open.peopleHarm : null, timberNight: world.ledger.night}, dt,
         {tap: pressed('interact') && !powerUsed && !view.homeTalking && !next.above, loadTap});
       record = stepped.home; next.timberRun = stepped.run; events.push(...stepped.events);
       next.prompt = stepped.run.prompt;

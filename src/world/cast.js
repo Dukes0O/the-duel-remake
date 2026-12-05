@@ -115,6 +115,14 @@ const characters = {
   spanner: character('female', 'about 13', null, null, true),
   tappet: character('male', null, null, null, true),
 
+  // These assigned roles also carry a required scene, route or rescue.
+  'walker-1': character(null, null, null, null),
+  'ratchet/prisoner/tinker': character(null, null, null, null),
+  'ratchet-stores-guard': character(null, null, null, null),
+  'ratchet-lamp-guard': character(null, null, null, null),
+  ...Object.fromEntries(Array.from({length: 7}, (_, index) => ['grower-' + (index + 1),
+    character(null, null, null, null)])),
+
   // Other named figures called for by the written story.
   brian: character('male', null, null, null, true),
   'clinkers-boy': character('male', 10, null, null, true),
@@ -122,8 +130,15 @@ const characters = {
   isolde: character('female', 'about 83 in Year 22', null, null, true),
 };
 
+export const HARM_REQUIRED_CAST = Object.freeze([
+  'agnes', 'fathom', 'jinx', 'kedge', 'miss-pell', 'parrot', 'sprat', 'sumps-rider', 'walker-1',
+  'ratchet/prisoner/tinker', 'ratchet-stores-guard', 'ratchet-lamp-guard',
+  ...Array.from({length: 7}, (_, index) => 'grower-' + (index + 1)),
+]);
+const harmRequired = new Set(HARM_REQUIRED_CAST);
+
 export const CAST = Object.freeze(Object.fromEntries(Object.entries(characters).map(
-  ([id, entry]) => [id, Object.freeze({...entry, body: id})],
+  ([id, entry]) => [id, Object.freeze({...entry, body: id, main: entry.main || harmRequired.has(id)})],
 )));
 
 export const STORY_SOURCES = Object.freeze({
