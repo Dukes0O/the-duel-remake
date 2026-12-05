@@ -214,8 +214,6 @@ check(qa.indexOf('installIsolatedStorage();')<qa.indexOf("await import('../src/m
 check(/url.origin!==expected.origin \|\| url.pathname!==expected.pathname/.test(qa),'QA transport interception is limited to the exact same-origin version manifest');
 check(!main.includes('update-check')&&!main.includes('qa-storage'),'production entry has no QA transport or save overrides');
 
-console.log(`Build updates: ${checks} identity, cache, menu-only reload, lifecycle, failure and accessibility checks passed.`);
-
 const proofPad = {id:'Proof wheel', mapping:'', index:0};
 const proofBindings = {'car.boost':{kind:'button', index:4}, 'car.camera-cycle':{kind:'button', index:5},
   'car.pause':{kind:'button', index:6}};
@@ -224,3 +222,12 @@ const proofMenu = screenMarkup({choices:{car:'falcone_f42'}, arrow:'', sound:'',
 check(proofMenu.includes('<kbd>Wheel button 5</kbd> BOOST'), 'the menu names the active boost button');
 check(proofMenu.includes('<kbd>Wheel button 6</kbd> CHANGE CAMERA'), 'the menu names the active camera button');
 check(proofMenu.includes('<kbd>Wheel button 7</kbd> PAUSE'), 'the menu names the active pause button');
+
+const keyboardStrip = menu.match(/<div class="controls-strip" id="menu-controls-strip">([\s\S]*?)<\/div>/)?.[1];
+equal(keyboardStrip,
+  '<span title="Hold S / Down / LT at rest to reverse. W / Up / RT brakes reverse and returns to first gear."><kbd>ARROWS</kbd> DRIVE / REVERSE</span>' +
+  '<span><kbd>SPACE</kbd> BOOST</span><span><kbd>C</kbd> CHANGE CAMERA</span><span><kbd>Q / E</kbd> MANUAL SHIFT</span>' +
+  '<span><kbd>ESC</kbd> PAUSE</span>',
+  'the menu draws the original keyboard strip word for word');
+
+console.log(`Build updates: ${checks} identity, cache, menu-only reload, lifecycle, failure and accessibility checks passed.`);
