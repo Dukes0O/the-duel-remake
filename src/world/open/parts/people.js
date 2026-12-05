@@ -30,7 +30,7 @@ import {haulerPeople} from '../content/stranded-hauler-places.js';
 import {lightsTalkScene} from '../content/talk-lights.js';
 import {haulerTalkScene} from '../content/talk-hauler.js';
 import {LAND} from '../../scablands-names.js';
-import {lightsCrew} from '../content/lights-on-the-whites-places.js';
+import {LIGHTS_ID, lightsCrew} from '../content/lights-on-the-whites-places.js';
 import {POCKET_ID, radioPeople, PARROT_TALK, PARROT_SCENE} from '../content/radio-hill-voice-places.js';
 import {sitePosition} from '../site-rule.js';
 import {dacePeople} from '../content/dace-goes-looking-places.js';
@@ -149,7 +149,12 @@ export const peoplePart = {
       return true;
     }) : [];
     const dace = view.checkpointsEnabled ? dacePeople(world, daceSignIsOut(context), view.threadMission) : [];
-    const friends = view.checkpointsEnabled ? friendsPeople(world, {...view, seconds:context.seconds}) : [];
+    const lights = view.checkpointsEnabled ? lightsCrew(world, view.threadMission, partOfDay) : [];
+    const market = view.checkpointsEnabled ? marketRules.marketPeople(world, view) : [];
+    const lightsPlaying = world.open.threads[LIGHTS_ID] && !world.open.threads[LIGHTS_ID].end;
+    const friends = view.checkpointsEnabled ? friendsPeople(world, {...view, seconds:context.seconds}).filter(person =>
+      !person.afterStory || !(lightsPlaying && lights.some(actor => actor.id === person.id) ||
+        market.some(actor => actor.id === person.id))) : [];
     const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...dace].filter(row =>
       !friends.some(person => person.id === row.id) && (dace.includes(row) || !dace.some(person => person.id === row.id))).concat(friends) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;
@@ -180,15 +185,14 @@ export const peoplePart = {
     const pump = view.checkpointsEnabled && world.open.threads['dry-pump'];
     const mallPeople = pump && (pump.beat !== 'sign' || pump.end) ? DRY_PUMP_CAST.filter(row =>
       (row.id === 'nan-tallow' ? pump.end === 'gone' : !pump.end || row.id === 'mr-penny') && !tollPeople.some(person => person.id === row.id)) : [];
-    const market = view.checkpointsEnabled ? marketRules.marketPeople(world, view) : [];
     const staged = Object.fromEntries(market.map(row => [row.id, (row.routine.day.at ?? row.routine.day.around).join('/')]));
     const stageAt = row => Object.hasOwn(staged, row.id) ? staged[row.id] : null;
     const ships = LAND.at('ships-in-sand');
-    const lightsRows = view.checkpointsEnabled ? lightsCrew(world, view.threadMission, partOfDay).filter(row => !friends.some(person => person.id === row.id)).map(({id, position, deckHeight}) => {
+    const lightsRows = lights.filter(row => !friends.some(person => person.id === row.id)).map(({id, position, deckHeight}) => {
       const row = LIGHTS_CAST.find(person => person.id === id);
       return {...row, elevation: deckHeight === undefined ? undefined : deckHeight - scablandsActorHeightAt(position.x, position.z),
         routine: {day: {kind: 'post', at: ['ships-in-sand', position.x - ships.x, position.z - ships.z], action: 'stand'}}};
-    }) : [];
+    });
     const rows = homeFolkRows(world, view, [...residents.filter(row => (standsHere(row, world) || row.id === learner) && !stageAt(row) &&
       !storyPeople.some(person => person.id === row.id)), ...[...extras, ...mallPeople, ...lightsRows].filter(row => !stageAt(row)), ...market, ...runaways]);
     let crispDone = state.crispDone ?? false;

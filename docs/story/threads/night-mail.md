@@ -10,7 +10,7 @@ A need in [the open Scablands](../open-scablands.md), with the same lines in `sr
 
 ## When it begins and what you notice
 
-From Night 2, the named draw can offer the **call** on the car radio after dark. It stands for one night. The red lamp on Radio Hill shows the driver where the valve is waiting. The driver can reach the hill on the ordinary ramp without having heard of Hetty, Bern or the false voice beforehand.
+From Night 3, the named draw can offer the **call** on the car radio after dark. It stands for one night. The red lamp on Radio Hill shows the driver where the valve is waiting. The driver can reach the hill on the ordinary ramp without having heard of Hetty, Bern or the false voice beforehand.
 
 ## The cast
 
@@ -51,6 +51,8 @@ At the hut, Hetty hands the driver a valve wrapped in a sock. Bern is at the set
 > **Rell** My people can walk the valve in with you. We'll stop at first light and walk on tomorrow night, so we won't make their call.
 
 > **Bern** Wick's aboard the Patience with our spare battery, and he'll use it to heat the old valve until it works long enough for one call. That'll drain the battery, so we'll have no set up here if our generator stops.
+
+The time to reach the ships before dawn begins when Hetty hands over the spare. If the driver leaves the outing after taking it, the valve is still available to deliver after the dawn call.
 
 **The ledger on arrival.** Put Radio Hill on the map.
 
@@ -291,13 +293,13 @@ With a good valve, the ships can call Radio Hill when a boat goes out. Tin Town 
 
 **When `night-mail/dawn-missed` is recorded**
 
-> **Hetty** The battery we lent Wick is back on the shelf. If Bern can't charge it today, you'll hear nothing from us when the generator stops.
+> **Hetty** Wick is sending the flat battery back to us. If Bern can't charge it today, you'll hear nothing from us when the generator stops.
 
 ## When nobody wrote the fact
 
 | It reads | If the fact is missing |
 | --- | --- |
-| Night and the thread's own start record | Night 2 or later. The radio need is drawn independently. |
+| Night and the thread's own start record | Night 3 or later. The radio need is drawn independently. |
 | The Bell Buoy was found | Without the map entry, follow the ships' lamps and stop for the haze to thin. The salt route is still available. |
 | Two voices were heard on Radio Hill | Without that mark, the player will hear the request and can remember Bern's warning, but cannot identify the engine by memory. |
 | Parrot lost her radio or joined Hetty | If neither happened, Parrot makes the call. Otherwise one of Sump's riders uses the borrowed voice. |

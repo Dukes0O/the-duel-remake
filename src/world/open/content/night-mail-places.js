@@ -13,6 +13,12 @@ const ship = LAND.at('ships-in-sand');
 const mix = (a, b, t) => LAND.at('ships-in-sand', a.x - ship.x + (b.x - a.x) * t, a.z - ship.z + (b.z - a.z) * t);
 const landing = LAND.at('ships-in-sand', 38, 22);
 const ladder = WHITES_LADDER.foot;
+const besideLadder = (x, z) => LAND.at('ships-in-sand', ladder.x - ship.x + x, ladder.z - ship.z + z);
+const shipSpots = {
+  imre:besideLadder(-2.6,2), channel:besideLadder(-2.6,3.4),
+  wick:besideLadder(1.4,2.6), sprat:besideLadder(.1,4.8),
+};
+const choiceNight = (world, choice) => world.ledger.history.find(row => row.choiceId === here+'/'+choice)?.night;
 const shore = LAND.at('ships-in-sand', 66, 53);
 
 export function nightMailPlace(place, world) {
@@ -25,6 +31,7 @@ export function nightMailPlace(place, world) {
   if (spot === 'landing') return landing;
   if (spot === 'ladder') return ladder;
   if (spot === 'shore') return shore;
+  if (Object.hasOwn(shipSpots,spot)) return shipSpots[spot];
   if (spot === 'park') return siteSpot('radio-hill', seed, 'car-stop');
   if (spot === 'hut') return siteSpot('radio-hill', seed, 'door');
   const centre = sitePosition('radio-hill', seed);
@@ -50,7 +57,6 @@ export const nightMail = {
   story,
   place: nightMailPlace,
   call: {anywhere: true},
-  allowsStart: world => world.ledger.night > 2,
   scenes: {
     'the-spare': {at:mail('hut'), by:'foot', within:9, speaker:'hetty',
       destinations:{
@@ -63,11 +69,17 @@ export const nightMail = {
     walkers: {at:mail('shelter'), by:'foot', within:15},
     'walk-in-at-dawn': {...atShip, wait: view => view.partOfDay !== 'dark' && DARK_START},
     'before-dawn': {...atShip, speaker:'wick'}, 'late-with-valve': {...atShip, speaker:'wick'},
-    'broken-valve': {...atShip, speaker:'wick'}, 'the-channel': atShip,
+    'broken-valve': {...atShip, speaker:'wick'}, 'the-channel': {
+      ...atShip, marker:mail('channel'), talkAt:mail('imre'), talkWithin:2.5,
+    },
   },
   reports: {'radio-hill':mail('hut'), 'ships-in-sand':mail('ladder'), 'tin-town':['tin-town','gate']},
   mission(mission, context, record, rule, state) {
-    const lateNight = rule.ask({nights:1, since:'the-spare'});
+    const handoffNight = choiceNight(context.world,'enter/the-spare');
+    // The ledger keeps the handoff night; the saved day clock has no seconds after dark.
+    // A loaded delivery still runs, but it cannot open a fresh window for the dawn call.
+    const lateNight = handoffNight === undefined ? rule.ask({nights:1, since:'the-spare'}) :
+      context.world.ledger.night > handoffNight || state.handedOff == null;
     const elapsed = state.handedOff == null ? 0 : context.seconds - state.handedOff;
     const delay = {elapsed, lateNight, late:'late'};
     if (mission.kind === 'drive') return {...mission, rule: {...mission.rule, ...delay,
@@ -82,25 +94,27 @@ export const nightMail = {
   onEntry(beatId, context, state) {
     if (beatId === 'the-spare') state.handedOff = context.seconds;
   },
-  before(record, context, staging, rule, state, decision) {
+  before(record, context, staging, rule, _state, decision) {
+    if (!['walkers','walk-in-at-dawn'].includes(record.beat)) return null;
     const {view, world} = context;
-    if (record.beat === 'walkers' && !rule.ask({nights:1}) && view.partOfDay === 'dark' && decision.interact && view.onFoot &&
+    const walkedNight = choiceNight(world,'choice/walk');
+    const nextNight = walkedNight === undefined ? rule.ask({nights:1}) : world.ledger.night > walkedNight;
+    if (record.beat === 'walkers' && !nextNight && view.partOfDay === 'dark' && decision.interact && view.onFoot &&
         rule.ask({reach: staging.at, within: staging.within})) {
       decision.interact = false;
       return {leave:{to:'hearth-bank', night:world.ledger.night}};
     }
-    if (record.beat === 'walkers' && rule.ask({nights:1}) && !state.walkResumed) {
-      state.walkResumed = true;
+    const stageWalk = (key, out) => ({...out, choices:[{id:here+'/'+key,effects:[{type:'mark',id:here+'/'+key}]}]});
+    if (record.beat === 'walkers' && nextNight && !world.ledger.marks.includes(here+'/walk-resumed')) {
       const car = nightMailPlace(mail('park'), world), foot = nightMailPlace(mail('shelter'), world);
-      return {requests:[
+      return stageWalk('walk-resumed',{requests:[
         {type:'threadTaken', id:here, held:true, car, foot},
         {type:'threadTaken', id:here, held:false},
-      ], waitSeconds: DARK_START};
+      ], waitSeconds: DARK_START});
     }
-    if (record.beat === 'walk-in-at-dawn' && !state.farLeg && !rule.has('entered', record.beat)) {
-      state.farLeg = true;
+    if (record.beat === 'walk-in-at-dawn' && !world.ledger.marks.includes(here+'/second-leg') && !rule.has('entered', record.beat)) {
       const foot = nightMailPlace(mail('far-shelter'), world);
-      return {requests:[{type:'threadFootPosition', place:foot}]};
+      return stageWalk('second-leg',{requests:[{type:'threadFootPosition', place:foot}]});
     }
     return null;
   },
@@ -119,6 +133,6 @@ export const nightMail = {
     if (record.beat === 'the-spare') return [guest('rell', at('walk-start'))];
     if (record.beat === 'walkers' || record.beat === 'walk-in-at-dawn')
       return [guest('rell', at(record.beat === 'walkers' ? 'shelter' : 'ladder'), 'walk')];
-    return ['wick','sprat','captain-imre'].map((id,i) => guest(id, {...at('ladder'), x:at('ladder').x + i * 2}));
+    return [guest('wick',at('wick')),guest('sprat',at('sprat')),guest('captain-imre',at('imre'))];
   },
 };

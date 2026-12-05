@@ -14,7 +14,7 @@ export async function run(context) {
   await evaluate('setClock',DARK_START);
   await evaluate('advance',.25);
   await wait('phase',id,'the-spare');
-  await use();
+  await use(.6);
   await walk(point('hut'));
   await evaluate('placeCar',point('salt-fork'),point('bearing'));
   await evaluate('advance',.5);
@@ -26,9 +26,9 @@ export async function run(context) {
     await evaluate('advance',.25);
   }
   await wait('phase',id,'before-dawn');
-  await use();
-  await walk(point('ladder'));
-  await evaluate('advance',.35);
+  await use(.6);
+  await walk(point('channel'));
+  await wait('phase',id,'the-channel');
   await use();
   await wait('choose','Keep it to your ships');
   await evaluate('advance',.25);

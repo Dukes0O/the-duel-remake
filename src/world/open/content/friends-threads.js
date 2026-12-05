@@ -31,8 +31,10 @@ export function friendsPeople(world, view) {
     if (!record || !row.people) continue;
     for (const role of row.people(world, record, view)) {
       const other = byPerson.get(role.id);
-      if (!other || distanceBetween(player, role.position) < distanceBetween(player, other.position))
-        byPerson.set(role.id, {...role, figure: figures[role.id] ?? role.figure});
+      const afterStory = !!record.end && view.threadMission?.thread !== row.story.id;
+      if (!other || (other.afterStory === afterStory ?
+        distanceBetween(player, role.position) < distanceBetween(player, other.position) : !afterStory))
+        byPerson.set(role.id, {...role, afterStory, figure: figures[role.id] ?? role.figure});
     }
   }
   return [...byPerson.values()];

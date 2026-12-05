@@ -10,7 +10,7 @@ A thing to build in [the open Scablands](../open-scablands.md). The companion da
 
 ## When it begins and what you notice
 
-From Night 2, a named draw can put a **flare** above the Bell Buoy after dark. It is seen from within 3,800 metres. The sign stands for that night. The boat's crew is waiting by the buoy, which can still be unknown to the driver.
+From Night 3, a named draw can put a **flare** above the Bell Buoy after dark. It is seen from within 3,800 metres. The sign stands for that night. The boat's crew is waiting by the buoy, which can still be unknown to the driver.
 
 ## The cast
 
@@ -191,7 +191,7 @@ The driver may return after dark within three nights of the lost watch. Wick has
 
 **The ledger.** `the-beacon/oil-withdrawn` reads "After the second raid Wick took the Bell Buoy's oil back for the masthead lamp." The nightly watch is suspended. The lamp stays dark and crews use a flare and a car. This records Wick taking back the oil, while the original choice stays in the ledger.
 
-If the retry is still undone three nights after the first watch, Wick stops waiting at the buoy. The shutter stays as the driver left it. The nightly choice is still in the ledger.
+If the retry is still undone three nights after the first watch, Wick stops waiting at the buoy. The shutter stays as the driver left it. The nightly choice is still in the ledger. Apart from the first flare, unfinished work also closes after three nights without reaching its next scene. The lamp stays as the driver left it.
 
 ### Scene 9. A light on Hetty's word
 
@@ -283,7 +283,7 @@ The installed lamp is drawn at the bracket on the land and as a light on the big
 
 | It reads | If the fact is missing |
 | --- | --- |
-| Night and the thread's own start record | The named draw runs from Night 2. |
+| Night and the thread's own start record | The named draw runs from Night 3. |
 | The Bell Buoy was found | The player comes upon the bell and bracket while following the flare, and the site joins the map. |
 | All hands came home the earlier time | The driver fetches the full oil tin from the galley and trims the wick at the buoy. |
 | Sprat led the sounding crew | Fathom leads the boat's crew and Sprat helps him. |

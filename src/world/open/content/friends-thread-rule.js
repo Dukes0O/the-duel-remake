@@ -1,4 +1,5 @@
 import {firstBeat, mark, threadMark, threadRule} from '../../../story/threads/thread-rule.js';
+import {onFootWithinTalk} from '../foot-reach.js';
 import {isHeld} from '../holds.js';
 import {nameOf} from '../register.js';
 import {prepareThreadMission} from '../parts/missions.js';
@@ -166,10 +167,12 @@ export function friendsStep(config, context, record, previous, decision, observe
     out.requests.push(...(config.afterChoice?.(beatId, accepted, context, rule) ?? []));
     show();
   } else if (spoken.length && (decision.interact || staging.automatic && !state.offered)) {
+    const at = staging.talkAt && placeAt(staging.talkAt, record.cast);
+    if (at && !onFootWithinTalk(view, at, staging.talkWithin, staging.speaker)) return out;
     decision.interact = false;
     state.offered = true;
     out.requests.push({type: 'talk', threadPriority: true, id: sceneId, speaker: staging.speaker ?? 'you',
-      ...(staging.radio ? {radio: true} : {}),
+      ...(staging.radio ? {radio: true} : {}), ...(at && {at}),
       scene: {id: sceneId, choices: spoken.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});
   }
   return out;

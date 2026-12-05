@@ -23,7 +23,7 @@ export default {
   reads: ['night', 'found', 'mark', 'feud'],
   writes: ['find', 'word', 'mark'],
   cast: {},
-  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}},
+  starts: {all: [{fact: 'night', atLeast: 3}, {not: {fact: 'thread', id: ID, at: 'any'}},
     {fact: 'draw', name: 'start', chance: .5}]},
   sign: {kind: 'call', at: 'radio-hill', part: 'dark', lastsNights: 1, cue: 'open.night-mail.call'},
 
@@ -260,12 +260,12 @@ export default {
     {id: 'report-channel-shared', by: 'hetty', at: 'radio-hill', when: {all: [delivered, marked(ID + '/channel-shared')]},
       lines: [line('hetty', "Imre has started telling people where to listen. He asked me to remind you that anyone who knows can hear him.")]},
     {id: 'report-dawn-missed', by: 'hetty', at: 'radio-hill', when: marked(ID + '/dawn-missed'),
-      lines: [line('hetty', "The battery we lent Wick is back on the shelf. If Bern can't charge it today, you'll hear nothing from us when the generator stops.")]},
+      lines: [line('hetty', "Wick is sending the flat battery back to us. If Bern can't charge it today, you'll hear nothing from us when the generator stops.")]},
   ],
 
   notes: {
     routeChoice: 'Choose the lit road or the Whites by driving onto it at the fork. Take the safe option by joining Rell on foot and leaving the car behind.',
-    deadline: 'Start at the handoff at Radio Hill on the night of the call. Banking that night or passing the route deadline with a sound valve gives the late outcome.',
+    deadline: 'Start at the handoff at Radio Hill on the night of the call. Banking, leaving the outing after the handoff, or passing the route deadline with a sound valve gives the late outcome.',
     walkers: 'Walk behind Rell on the first night and rest by day. Follow her to the ships on the second night. Give the driver a ride back to the parked car after the meeting.',
     fallback: "Before the sign, Wick takes Radio Hill's spare battery aboard the Patience. Bern tells him to use the battery to heat the old valve for one more call. Wick uses it at dawn if the spare was ignored, late or broken. The radio stays quiet after that call until a good valve is fitted.",
   },

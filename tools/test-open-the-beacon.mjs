@@ -1,19 +1,24 @@
 import assert from 'node:assert/strict';
 import {Group} from 'three';
 import story from '../src/story/threads/content/the-beacon.js';
+import market from '../src/story/threads/content/market-day.js';
+import toolsStory from '../src/story/threads/content/whose-tools.js';
+import {directThreads} from '../src/story/threads/director.js';
 import {OPEN_THREADS, createThreadsPart, openThreadSigns, threadsAtBankedHearth} from '../src/world/open/parts/threads.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {missionsPart, abandonOpenMission} from '../src/world/open/parts/missions.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {openMapMarks} from '../src/world/open/map-marks.js';
-import {sitePosition} from '../src/world/open/site-rule.js';
+import {MARKET_PLACES} from '../src/world/open/content/market-day-places.js';
+import {lightsPlaces} from '../src/world/open/content/lights-on-the-whites-places.js';
+import {siteSpot, sitePosition} from '../src/world/open/site-rule.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {namedThrow} from '../src/story/ledger.js';
 import {bankOpenHearth, savedLedger} from '../src/story/ledger-save.js';
 import {DARK_START} from '../src/world/open/day-rule.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
-import {pageFunctions,pageSource} from './open-friends-harness.mjs';
+import {playFriendsHeadless,pageFunctions,pageSource} from './open-friends-harness.mjs';
 import {run as scenario} from './scenarios/open-the-beacon.mjs';
 
 const id=story.id;
@@ -45,6 +50,13 @@ const eligible=newWorld({seed:readySeed,night:7,embers:8});
 const direct=checkpointsEnabled=>threadsAtBankedHearth({world:eligible,view:{checkpointsEnabled}},[story]);
 assert.equal(direct(true).open.threads[id].beat,'flare');
 assert.equal(direct(false).open.threads[id],undefined);
+for(const night of [2,3]) {
+  const seed=Array.from({length:50},(_,n)=>n).find(n=>namedThrow({seed:n},id+'/night-'+night+'/start',.5));
+  const nightWorld=newWorld({seed,night,embers:8});
+  const directed=threadsAtBankedHearth({world:nightWorld,view:{checkpointsEnabled:true}},[story]);
+  assert.equal(directed.open.threads[id]?.beat,night===2 ? undefined : 'flare');
+  assert.equal(directed.ledger.marks.includes(id+'/director/eligible-'+night),night===3);
+}
 assert.ok(!openThreadSigns({world:flare,view:{checkpointsEnabled:false,partOfDay:'dark'}}).some(row=>row.id===id));
 assert.ok(!openThreadSigns({world:flare,view:{checkpointsEnabled:true,partOfDay:'day'}}).some(row=>row.id===id));
 assert.equal(record(step(begin(flare),{x:bell.x+3900,z:bell.z}, {},2)).beat,'flare');
@@ -210,10 +222,80 @@ for (const person of ['wick','sprat','captain-imre'])
   assert.equal(shipCast.filter(row=>row.id===person).length,1,person+' keeps one visible figure by the ships');
 assert.ok(Math.hypot(cast.find(row=>row.id==='wick').position.x-foot.x,
   cast.find(row=>row.id==='wick').position.z-foot.z) < 4,'Wick stands at the nearer scene');
+const occupied = apply(base(),[
+  {type:'thread',id,to:'first-watch'}, {type:'thread',id,end:'nightly-light'},
+  {type:'thread',id:'lights-on-the-whites',to:'walk-in'},
+  {type:'mark',id:'lights-on-the-whites/sprat-led'},
+  {type:'thread',id:'market-day',to:'day',cast:{first:'deck-folk'}},
+  {type:'mark',id:'market-day/entered/day'}, {type:'mark',id:'market-day/comes-first'},
+]);
+const castNear = (position, threadMission) => stepOpenLand(begin(occupied),{player:{position},carPosition:position,
+  checkpointsEnabled:true,openRoam:true,onFoot:true,partOfDay:'dark',threadMission},.1,[peoplePart]).open.parts.people.cast;
+const walkersAt = lightsPlaces(occupied.open.landSeed)['whites-crew'];
+const crewMission = {thread:'lights-on-the-whites',state:{walkers:walkersAt}};
+for(const person of ['wick','sprat']) {
+  const actor = castNear(walkersAt,crewMission).find(row=>row.id===person);
+  assert.ok(Math.hypot(actor.position.x-walkersAt.x,actor.position.z-walkersAt.z)<10,person+' walks with the sounding crew');
+}
+const imres = castNear(MARKET_PLACES.yard).filter(row=>row.id==='captain-imre');
+assert.equal(imres.length,1);
+assert.ok(Math.hypot(imres[0].position.x-MARKET_PLACES.yard.x,imres[0].position.z-MARKET_PLACES.yard.z)<80,'Imre is at the market');
+
+for(const beat of ['first-watch','keep-a-light','by-hand','on-the-word-watch','signal-lamp','dark-flare',
+  'guide-in','with-wick','drive-the-glass','lantern','dark-guide']) {
+  const waiting = begin(from(beat,[found,...(beat==='by-hand' ? [] : [made])]));
+  const afterTwo = day(waiting,9);
+  assert.equal(record(step(afterTwo,ashore,{partOfDay:'day'})).end,null,beat+' stays available for two nights');
+  const expired=step(day(waiting,10),ashore,{partOfDay:'day'});
+  assert.equal(record(expired).end,'watch-expired',beat+' expires at three nights');
+  assert.equal(beaconLampLit(expired.world,'dark'),beaconLampLit(waiting.world,'dark'),beat+' keeps the lamp state');
+  const saved=settleOpenWorld({},expired.world);
+  assert.ok(saved.ok,saved.reason);
+  assert.deepEqual(savedOpenRecord(JSON.parse(JSON.stringify(saved.profile))).threads[id],record(expired));
+}
+const waitingWick = begin(from('with-wick',[
+  ...['glasshouse','walkers','deck-folk'].map(person=>({type:'word',person,set:'Friendly'})),
+  {type:'thread',id:toolsStory.id,to:'blocks'}, {type:'thread',id:toolsStory.id,end:'passed'},
+]));
+const marketOffer = world => directThreads([story,toolsStory,market],{world,placeAt:()=>ashore},'hearth')
+  .flatMap(choice=>choice.effects).find(effect=>effect.type==='thread' && effect.id===market.id);
+assert.equal(marketOffer(day(waitingWick,10).world),undefined,'an unfinished build holds the Market Day offer');
+const leftWick=step(day(waitingWick,10),ashore,{partOfDay:'day'});
+assert.equal(marketOffer(leftWick.world)?.to,'sign','the expiry frees the build slot');
+
+const ladder=point([id,'ladder']);
+const radio=siteSpot('radio-hill',base().open.landSeed,'door');
+for(const [report,name,at,end,masthead] of [
+  ['waited-out','left-the-flare',ladder,'passed',false],
+  ['waited-out','left-the-flare',ladder,'passed',true],
+  ['lamp-visible','held-the-buoy',ladder,'passed'],
+  ['report-walked-in-cold','walked-in-cold',ladder,'passed'],
+  ['report-broke-the-glass','broke-the-glass',ladder,'passed'],
+  ['report-oil-withdrawn','oil-withdrawn',ladder,'passed'],
+  ['report-crew-saw-the-lamp','crew-saw-the-lamp',radio,'passed'],
+  ['report-guided-by-flare','guided-by-flare',ladder,'passed'],
+  ['report-lost-the-car-lamps','lost-the-car-lamps',ladder,'passed'],
+  ['report-watch-expired',null,ladder,'watch-expired'],
+]) {
+  const heard = (mark,ending) => frame(begin(apply(base(),[{type:'thread',id,to:'by-hand'},{type:'thread',id,end:ending},
+    ...(mark?[{type:'mark',id:id+'/'+mark}]:[]),...(masthead?[{type:'made',id:'watch/ships-salt-pan'}]:[])])),at,
+    {onFoot:true,interact:true}).requests.find(row=>row.lineId?.startsWith(id+'/later/'+report+'/'));
+  assert.equal(heard(null,'passed'),undefined);
+  const authored=story.later.find(row=>row.id===report).lines[masthead===false?1:0].words;
+  assert.ok(heard(name,end)?.text.endsWith(authored),report);
+}
+
 const parse = source => new Function('return (' + source + ')');
 const captures = [];
 await scenario({navigate:async path => assert.match(path,/harness=open-the-beacon/), command:async () => {},
   evaluate:async source=>parse(source), waitFor:async source=>parse(source), screenshot:async name=>captures.push(name)});
 assert.equal(captures.length,2);
+const played = await playFriendsHeadless(scenario);
+assert.equal(played.open.threads[id].end,'signal-light');
+assert.equal(played.ledger.words['deck-folk'],'Friendly','the car guided the crew home');
+assert.equal(played.open.threads['night-mail'].end,'ships-listen');
+assert.ok(!played.ledger.marks.includes('night-mail/entered/call'));
+for(const beat of ['flare','guide-in','with-wick','drive-the-glass','by-hand','signal-lamp'])
+  assert.ok(played.ledger.marks.includes(id+'/entered/'+beat),beat+' played through the browser script');
 for(const name of Object.keys(pageFunctions)) new Function('return '+pageSource(name,'sample'));
 console.log('The beacon: flare, journeys, lamp policies, both retries, map marks and memory saves passed.');

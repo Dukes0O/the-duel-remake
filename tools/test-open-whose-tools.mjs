@@ -71,6 +71,9 @@ for (const win of [true, false]) {
   assert.equal(record(finish.open).beat, 'at-the-glass');
   assert.equal(has(finish.open, win ? 'ring-refused-the-rats' : 'ring-overrun'), true);
   assert.equal(finish.open.holds.length, 0);
+  const told=frame(finish.open,gate);
+  assert.equal(told.requests.some(row => row.text?.includes("I heard the riders took Gasket's tools")), !win);
+  assert.equal(record(told.open).beat,'say-it');
 }
 for (const seen of [false, true]) {
   const start = step(begin(from('night-at-the-ring')), ring, {partOfDay:'dark'});
@@ -111,6 +114,35 @@ cold = choice(cold, 'say-it', 'give-her-words', gate);
 assert.equal(record(cold).beat, 'cold-answer');
 cold = step(cold, gate);
 assert.equal(record(cold).end, 'words-left');
+const refusedWords = begin(from('wary-answer',[{type:'word',person:'glasshouse',set:'Wary'}]));
+const leavesWords = choice(step(refusedWords,gate),'wary-answer','leave-words',gate);
+assert.equal(record(leavesWords).end,'words-left');
+assert.equal(leavesWords.world.ledger.words.glasshouse,'Wary');
+
+let undo = choice(step(begin(from('say-it')),gate),'say-it','undo',gate);
+assert.equal(record(undo).beat,'night-at-the-ring');
+undo = step(undo,ring,{partOfDay:'dark'});
+const buggy = undo.parts.missions.active.state.route.destination;
+undo = step(undo,buggy,{partOfDay:'dark',wrench:true},5);
+undo = step(undo,bench);
+assert.equal(record(undo).end,'spoiled');
+
+for (const [report, name, at] of [
+  ['report-ring-overrun','ring-overrun',bench],
+  ['report-spoke-for-gasket','spoke-for-gasket',bench],
+  ['report-kept-both-and-said-so','kept-both-and-said-so',gate],
+  ['report-trade-again','trade-again',gate],
+  ['report-caught-at-the-buggy','caught-at-the-buggy',bench],
+  ['the-same-bench','left-the-buggy',bench], ['the-empty-bench','spoiled-the-buggy',bench],
+]) {
+  const played = effects => frame(begin(apply(base(),[{type:'thread',id,to:'say-it'},
+    {type:'thread',id,end:'passed'},...effects])),at,{interact:true});
+  const line = result => result.requests.find(row => row.lineId?.startsWith(id+'/later/'+report+'/'));
+  assert.equal(line(played([])),undefined,report+' requires its mark');
+  const known = played([{type:'mark',id:id+'/'+name}]);
+  assert.ok(line(known)?.text.endsWith(story.later.find(row => row.id === report).lines[0].words),report);
+}
+
 const older = base();
 assert.ok(!step(begin(older), sitePosition('bus-ring', seed), {checkpointsEnabled:false}).world.open.threads[id]);
 assert.ok(readFileSync('docs/story/threads/whose-tools.md', 'utf8').includes('I heard the riders took Gasket'));

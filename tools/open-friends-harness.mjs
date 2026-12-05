@@ -9,6 +9,11 @@ export const pageFunctions = {
   actionReady: scout.actionReady, click: scout.click, roamReady: scout.roamReady, loadWorld: scout.loadWorld,
   placeCar: scout.placeCar, advance: camp.advance, walkAt: camp.walkAt, choose: toll.choose,
   setClock: seconds => { window.__qaApp.duel.state.arena.worldJob.open.daySeconds = seconds; },
+  focusGame: () => document.activeElement?.blur?.(),
+  mission: (id, carrying) => {
+    const active = window.__qaApp.duel.state.arena.worldJob.open.parts.missions?.active;
+    return active?.id === id && (carrying === undefined || active.state.carrying === carrying);
+  },
   nextNight: seconds => {
     const {open} = window.__qaApp.duel.state.arena.worldJob;
     open.world.ledger.night++;
@@ -30,9 +35,10 @@ export async function openFriendsScenario(context, id, world, start, destination
   const use = async (seconds = 1 / 30) => {
     const interact = type => context.command('Input.dispatchKeyEvent',
       {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
+    await evaluate('focusGame');
     await interact('keyDown');
-    await evaluate('advance', seconds);
-    await interact('keyUp');
+    try { await evaluate('advance', seconds); }
+    finally { await interact('keyUp'); }
     await evaluate('advance', 1 / 30);
   };
   const walk = async point => {
@@ -53,4 +59,71 @@ export async function openFriendsScenario(context, id, world, start, destination
     throw Error('The car must start clear of bridges and decks.');
   await evaluate('placeCar', start, destination);
   return {evaluate, wait, use, walk};
+}
+
+// Run the scenario's placements and key events through the production game with
+// memory storage. The laptop still supplies the menu, talk DOM and screenshots.
+export async function playFriendsHeadless(run) {
+  const [{App}, {beginLedger}, {activeTalkStep}] = await Promise.all([
+    import('../src/app.js'), import('../src/story/ledger-save.js'), import('../src/world/jobs/steps/talk.js'),
+  ]);
+  const globals = ['localStorage', 'cancelAnimationFrame', 'window', 'Element'];
+  const original = globals.map(key => Object.getOwnPropertyDescriptor(globalThis,key));
+  const memory = new Map();
+  let app;
+  try {
+    globalThis.localStorage = {getItem:key=>memory.get(key)??null, setItem:(key,value)=>memory.set(key,String(value)),
+      removeItem:key=>memory.delete(key)};
+    globalThis.cancelAnimationFrame = () => {};
+    app = new App();
+    app.audio.unlock = () => {};
+    app.duel.featureFlags = {enabled:id=>['hidden-road','story-choices','crew-gear','warlord-cards'].includes(id)};
+    app.profile = beginLedger({...app.profile,wasteland:{...app.profile.wasteland,discoveredGate:true}},
+      {seed:1234,night:7,embers:8}).profile;
+    if (!app._saveProfile() || !app.visitWasteland()) throw Error('Could not start the memory-only yard.');
+    app.advance(8);
+    if (!app.startOpenRoam()) throw Error('Could not start the open land.');
+    app.advance(5);
+    if (app.duel.state.status !== 'racing') throw Error('The roam clock did not start.');
+    globalThis.window = Object.assign(new EventTarget(),{__qaApp:app});
+    globalThis.Element = class {};
+    app._bindKeys();
+    const {duel} = app;
+    const job = duel.state.arena.worldJob;
+    const navigate = async () => {};
+    const evaluate = async source => {
+      const program = new Function('return '+source);
+      if ([pageFunctions.click,pageFunctions.temporaryPlayer,pageFunctions.focusGame].some(fn=>source.startsWith('('+fn+')(')))
+        return true;
+      return program();
+    };
+    const waitFor = async (source, name) => {
+      const program = new Function('return '+source);
+      if (['memoryMenu','temporaryPlayerReady','actionReady','roamReady'].includes(name)) return;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (name === 'choose') {
+          const words = JSON.parse(source.slice(source.lastIndexOf(')(')+2,-1));
+          const options = job.job.stepState.screen?.options ?? [];
+          const index = options.findIndex(row=>row.words.includes(words));
+          if (activeTalkStep(duel.state) && index >= 0 &&
+              duel.talkInput({type:'select',index},job.job.stepState.screen)) return;
+        } else if (program()) return;
+        app.advance(.25);
+      }
+      throw Error('Headless scenario stopped waiting for '+name+' '+JSON.stringify(job.open.world.open.threads));
+    };
+    const command = async (name,{type,code}) => {
+      if (name !== 'Input.dispatchKeyEvent') throw Error('Unexpected scenario command '+name);
+      const event = Object.assign(new Event(type.toLowerCase(),{cancelable:true}),{code,repeat:false});
+      window.dispatchEvent(event);
+    };
+    await run({navigate,evaluate,waitFor,command,screenshot:async()=>{}});
+    return job.open.world;
+  } finally {
+    app?._inputEvents?.abort();
+    for (const [index,key] of globals.entries()) {
+      if (original[index]) Object.defineProperty(globalThis,key,original[index]);
+      else delete globalThis[key];
+    }
+  }
 }

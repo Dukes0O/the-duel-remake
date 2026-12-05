@@ -36,7 +36,7 @@ export default {
   reads: ['night', 'mark', 'made', 'found'],
   writes: ['find', 'made', 'mark', 'word'],
   cast: {},
-  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}},
+  starts: {all: [{fact: 'night', atLeast: 3}, {not: {fact: 'thread', id: ID, at: 'any'}},
     {fact: 'draw', name: 'start', chance: .5}]},
   sign: {kind: 'flare', at: buoy, seenWithin: 3800, part: 'dark', lastsNights: 1, cue: 'open.buoy.flare'},
 
@@ -282,6 +282,7 @@ export default {
     {afterNights: 1, next: 'passed',
       effects: [mark('left-the-flare', "You did not follow the boat's flare to the Bell Buoy.")]},
     {afterNights: 3, when: {nights: 3, since: 'first-watch'}, next: 'watch-expired'},
+    {afterNights: 3, when: {nights: 3}, next: 'watch-expired'},
   ],
   later: [
     {id: 'waited-out', by: 'captain-imre', at: ships, when: marked(ID + '/left-the-flare'),
