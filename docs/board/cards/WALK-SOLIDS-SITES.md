@@ -2,6 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**23:25, 5 December 2026 (Claude): the salt riders' lean-to merged (`31cd8d7e4`, Claude's night helper):** a walker meets the lean-to's
+drawn posts and drums, windbreak, sacks, brine pan and horn pole; cars keep its five boxes. On the laptop, on the merged
+result: the guards, eight more suites with the new `test-salt-shelter-walking`, `scablands-solid` and the build. Next:
+the braziers.
+
 **23:15, 5 December 2026 (Claude): the Scrapdome yard merged (`1c59420c8`, built by Claude's night helper):** a walker
 meets the yard's drawn wall sheets, containers, gate towers and open leaves, the mast's legs and the dome's ribs and
 panels; cars keep the yard's 116 boxes. On the laptop, on the merged result: the guards, eight more suites with the
