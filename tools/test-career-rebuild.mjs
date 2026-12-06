@@ -142,6 +142,25 @@ await test('a player who is there is updated, not doubled, and everyone else is 
   assert.equal(gratian.deep.logged[0], 'octopus');
 });
 
+await test('a higher figure already saved is never lowered', async () => {
+  const rich = {...createProfile(), credits: 250_000, wasteland: {...createProfile().wasteland, xp: 60_000, scrap: 90_000}};
+  const storage = memoryStorage({[PLAYERS_KEY]: registry({id: 'x', name: 'dukes00', profile: rich})});
+  await rebuild(storage);
+  const kyle = byName(storage, 'dukes00');
+  assert.deepEqual([kyle.credits, kyle.wasteland.scrap, kyle.wasteland.xp], [250_000, 90_000, 60_000]);
+  assert.equal(kyle.wasteland.rank, rankForXp(60_000));
+  assert.ok(kyle.wasteland.rank > 10);
+});
+
+await test('a failed first write of a mark is tried once more', async () => {
+  const storage = memoryStorage();
+  const write = storage.setItem.bind(storage);
+  let refused = 0;
+  storage.setItem = (key, value) => { if (key === REBUILD_MARKER_KEY && refused++ === 0) throw new Error('quota'); write(key, value); };
+  await rebuild(storage);
+  assert.equal(storage.getItem(REBUILD_MARKER_KEY), 'rebuilt');
+});
+
 await test('a failure leaves the career as it was and tries again next start', async () => {
   const start = registry({id: 'player-1', name: 'Player 1', profile: createProfile()});
   const refusedBackup = {async save() { throw new Error('no room'); }, async load() {}};
@@ -181,7 +200,9 @@ await test('start-up runs it only in the live game or when the address asks, and
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /if\(copyOn\|\|new URLSearchParams\(location\.search\)\.has\('rebuild-careers'\)\)/);
   assert.match(main, /rebuildCareers\(\{storage:budgetStorage\.storage,backupStore\}\)/);
-  assert.match(main, /if\(copyOn&&result\.rebuilt\)await sendCareerCopy\(/);
+  assert.match(main, /if\(copyOn&&result\.rebuilt\)void createCareerCopy\(/, 'the copy never holds the game up');
+  assert.match(main, /isWriterError=error=>typeof error\?\.code==='string'/, 'a browser error with a number code cannot stop start-up');
+  assert.doesNotMatch(main, /error\.code\?\.startsWith/);
   assert.ok(main.indexOf('grantCareer({') < main.indexOf('rebuildCareers({'), 'after the 16 November grant');
   assert.ok(main.indexOf('hasCareerData(budgetStorage.storage)') < main.indexOf('rebuildCareers({'), 'after the copy offer');
 });

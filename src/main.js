@@ -21,6 +21,8 @@ const backupStore=qaBackupStore??createIndexedDbBackupStore();
 // Ask the browser to keep the game's storage when the disk fills up. Start-up never waits for the answer.
 void requestPersistentStorage();
 let budgetStorage=null,grantNotice=null,rebuildNotice=null,writerLease=null;
+// A browser's own errors carry a number in `code` (a full disk is 22, a timeout 23); only the writer lock's are text.
+const isWriterError=error=>typeof error?.code==='string'&&error.code.startsWith('CAREER_WRITER_');
 // SAVE-COPY-FILES: only the built game on localhost:5174 keeps a copy of the career in a file on this laptop.
 const copyOn=careerCopyAllowed();
 // Shows the copy found on this laptop. Nothing changes until its button is pressed; the page then reloads.
@@ -81,7 +83,7 @@ await (async()=>{
   // only when the address asks for it. A failure leaves the career as it was and tries again next start.
   if(!qaBuild&&!import.meta.env?.DEV||new URLSearchParams(location.search).has('grant-career')){
     try{const result=await grantCareer({storage:budgetStorage.storage,backupStore});if(result.granted)grantNotice=grantNoticeText(result);}
-    catch(error){if(error.code?.startsWith('CAREER_WRITER_'))throw error;console.warn('Career grant skipped: '+error.message);}
+    catch(error){if(isWriterError(error))throw error;console.warn('Career grant skipped: '+error.message);}
     writer.assertActive();
   }
   // One-time rebuild of the two careers the browser lost (SAVE-COPY-FILES; CAREER-REBUILD-REMOVE deletes this block).
@@ -90,15 +92,17 @@ await (async()=>{
     try{
       const result=await rebuildCareers({storage:budgetStorage.storage,backupStore});
       if(result.rebuilt)rebuildNotice=rebuildNoticeText(result);
-      if(copyOn&&result.rebuilt)await sendCareerCopy(await createCareerCopy(budgetStorage.storage));
-    }catch(error){if(error.code?.startsWith('CAREER_WRITER_'))throw error;console.warn('Career rebuild or its copy skipped: '+error.message);}
+      // The copy is sent in the background, so a slow server never delays the game.
+      if(copyOn&&result.rebuilt)void createCareerCopy(budgetStorage.storage).then(text=>sendCareerCopy(text))
+        .catch(error=>console.warn('The copy after the rebuild was not saved: '+error.message));
+    }catch(error){if(isWriterError(error))throw error;console.warn('Career rebuild skipped: '+error.message);}
     writer.assertActive();
   }
 })().catch(async error=>{
   const lost=copyOn&&error.code===LOST_CODE?await fetchLatestCopy():null;
   // Wait here for the button: the game does not start without a career.
   if(lost?.status==='found'&&offerCopy(lost))await new Promise(()=>{});
-  if(error.code?.startsWith('CAREER_WRITER_')){
+  if(isWriterError(error)){
     root.innerHTML='<section class="backup-blocked" role="alert"><p class="eyebrow">CAREER STORAGE</p><h1 id="writer-title"></h1><p id="writer-error"></p></section>';
     root.querySelector('#writer-title').textContent=error.code==='CAREER_WRITER_BUSY'?'THE DUEL IS ALREADY OPEN.':'RELOAD BEFORE PLAYING.';
     root.querySelector('#writer-error').textContent=error.message;

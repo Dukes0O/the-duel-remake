@@ -29,22 +29,23 @@ From Kyle's memory, 5 December 2026. `src/career-rebuild-2026-12-05.js`, run onc
 saves a copy of the career in the browser first, writes the player list once, then sends a laptop copy at once. A list
 it cannot read whole, or a newer game's career, is left alone. A test page runs it only with `?rebuild-careers`.
 Players are found by name (spaces and capitals aside), then by the old id, and are updated, never doubled. Progress is
-added and never taken away; credits, scrap and notoriety are set to the figures named. Other players are untouched.
+added and never taken away; credits, scrap and notoriety are raised to the figures named, and a higher figure already
+saved stays. Other players are untouched.
 
 | Kyle said | Save field | Value |
 | --- | --- | --- |
 | SpikeyFerns, dukes00 | player `name` (ids `player-spikey-ferns`, `player-dukes00`) | as written |
-| Notoriety rank 12 and 10 | `wasteland.xp`, `rank` | `xpForRank(12)`, `xpForRank(10)` |
+| Notoriety rank 12 and 10 | `wasteland.xp`, `rank` | at least `xpForRank(12)`, `xpForRank(10)` |
 | Wasteland open | `wasteland.discoveredGate`, `pacificFinishes` | true, 10 |
-| Story: finished (SpikeyFerns) | The Water Road: `wasteland.warlords`, `territories`, `story.water` | all nine fights, Magnus included; note read, jobs, 7 notes, `end` |
-| Story: two thirds (dukes00) | the same | the first six of nine fights (to the Twin Vultures); not `end` |
+| Story: finished (SpikeyFerns) | The Water Road: `wasteland.warlords`, `territories`, `story.water` | all nine fights, Magnus included; note read, 7 jobs, 7 notes, `end` |
+| Story: two thirds (dukes00) | the same | the first six of nine fights (to the Twin Vultures); note read, 6 jobs, 6 notes; not `end` |
 | (what a win saves) | claims, story cards, reward kits, weapons, Tusk, the title | the game's own settlement, Easy |
-| Armour (SpikeyFerns) | `wasteland.kits[car]` | every kit on every car owned, Warlord plating fitted |
+| Armour (SpikeyFerns) | `wasteland.kits[car]` | every kit on every car owned; Warlord plating fitted, whatever was fitted before |
 | Weapons at maximum (SpikeyFerns) | `wasteland.weapons.unlocked`, `levels` | all 15 car weapons at 3; the town's water cannon left out |
 | Every primary car, Enzo, Koenigsegg | `unlockedCars` | the 8 cars with no earning rule, `ferrari_enzo`, `koenigsegg_jesko` |
 | Every car's upgrades maximum | `upgrades[car]` | all seven at 3 on every car owned |
 | Every course that can be bought | `courses.unlocked` | every released course with a price (free variants follow by themselves) |
-| 40,000 credits, 30,000 scrap | `credits`, `wasteland.scrap` | set |
+| 40,000 credits, 30,000 scrap | `credits`, `wasteland.scrap` | at least these |
 | Medals about half, all colours, earliest first | `medals.cars[car]` | see below |
 | Helicopter training passed | `heli.lessons` liftoff, hover, landing, carry | all true |
 | Deep: every piece of the car (SpikeyFerns) | `deep.raised`, `kit`, `sonar`, `found` | badge, wheel, road wheel, bonnet, door, car; Kelp Coast |

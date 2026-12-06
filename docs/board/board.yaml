@@ -7,7 +7,8 @@ tasks:
     owner: "claude"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "claude"
     claimed_by: "Claude, 5 December 2026, branch c/save-files-94d7de"
     needs: []
     locks: [career-storage]

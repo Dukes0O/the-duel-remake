@@ -9,7 +9,6 @@ import {GRANT_MARKER_KEY} from './career-grant-2026-11-16.js';
 import {CIRCUIT_MANIFESTS} from './circuit-manifests.js';
 import {CARS, COURSE} from './config.js';
 import {COURSE_PRICES, courseUnlockRequirement, normalizeCourseAccess} from './course-access.js';
-import {SIRENA_FINDS} from './deep/deep-sirena.js';
 import {createFeatureFlags} from './feature-flags.js';
 import {HELI_LESSONS, heliOf} from './heli/heli-save.js';
 import {MEDAL_LEVELS, MEDAL_ROWS} from './medals.js';
@@ -30,6 +29,10 @@ export const REBUILT_CARS = Object.freeze([...PRIMARY_CARS, 'ferrari_enzo', 'koe
 // Medal boxes of those ten cars: about half of the 60, the first cars first. For each row, how many cars from the
 // start of the list get Easy (bronze), Medium (silver) and Hard (gold).
 export const MEDAL_PLAN = Object.freeze({duel: Object.freeze([10, 7, 3]), grandprix: Object.freeze([5, 3, 2])});
+// The six finds of the Falcone Sirena: the badge, the steering wheel, the wheel, the bonnet, the door and the car itself.
+// Written out here because the Deep's folder admits no other importers (tools/test-deep-look.mjs).
+export const SIRENA_PIECES = Object.freeze(['sirena-badge', 'sirena-steering-wheel', 'sirena-wheel', 'sirena-bonnet',
+  'sirena-door', 'sirena-car']);
 // The Deep's six animals, in the order Kyle named them and then the next two of the Kelp Coast's own list.
 export const ANIMALS = Object.freeze(['crab', 'whale', 'otter', 'silver-school', 'turtle', 'ray']);
 // The Water Road's nine fights in order. Two thirds of nine is six.
@@ -95,8 +98,8 @@ function withMedals(profile) {
   return {version: 1, cars};
 }
 
-// The player's profile with everything Kyle named. Progress is added, never taken away; credits, scrap and notoriety
-// are set to the figures named.
+// The player's profile with everything Kyle named. Progress is added, never taken away: credits, scrap and notoriety
+// are raised to the figures named, and a higher figure already saved stays.
 export function rebuildProfile(current, player, playerId, {courses = buyableCourses()} = {}) {
   const base = normalizeProfile(current);
   if (base.wasteland?.version !== 1) throw new Error('This career needs a newer game build.');
@@ -120,7 +123,8 @@ export function rebuildProfile(current, player, playerId, {courses = buyableCour
   const jobs = WATER_CHAPTERS.filter(chapter => chapter.job && player.fights.includes(chapter.warlordId))
     .map(chapter => chapter.warlordId);
   const xp = xpForRank(player.rank);
-  let wasteland = {...profile.wasteland, xp, rank: rankForXp(xp), scrap: SCRAP};
+  const kept = Math.max(xp, base.wasteland.xp || 0);
+  let wasteland = {...profile.wasteland, xp: kept, rank: rankForXp(kept), scrap: Math.max(SCRAP, base.wasteland.scrap || 0)};
   if (player.allWeapons) {
     const saved = getSavedProfileWeapons(profile);
     const owned = union(saved.unlocked, WEAPON_IDS,
@@ -133,14 +137,14 @@ export function rebuildProfile(current, player, playerId, {courses = buyableCour
           equipped: 'warlord'}];
       }))}};
   }
-  profile = {...profile, credits: CREDITS, wasteland,
+  profile = {...profile, credits: Math.max(CREDITS, base.credits || 0), wasteland,
     story: {...profile.story, version: 1, water: {...water, read: true, jobs: union(water.jobs, jobs),
       notes: Math.max(water.notes || 0, Math.min(7, player.fights.length)),
       ...(player.storyDone ? {end: true} : {})}}};
   if (player.deep) {
     const deep = profile.deep ?? {};
     profile = {...profile, deep: {...deep, kit: true, sonar: true,
-      found: union(deep.found, ['kelp-coast']), raised: union(deep.raised, SIRENA_FINDS),
+      found: union(deep.found, ['kelp-coast']), raised: union(deep.raised, SIRENA_PIECES),
       logged: union(deep.logged, ANIMALS), pacificFinishes: Math.max(10, deep.pacificFinishes || 0)}};
   }
   return normalizeProfile(profile);
@@ -184,9 +188,11 @@ export async function rebuildCareers({storage, backupStore, courses} = {}) {
   const next = rebuildRegistry(readRegistry(storage), courses ? {courses} : undefined);
   await backupCareer(storage, backupStore, 'before-career-rebuild');
   if (!savePlayers(next, storage)) throw new Error('The rebuilt careers could not be saved.');
-  storage.setItem(REBUILD_MARKER_KEY, 'rebuilt');
-  // The 16 November scrap grant must not be added again on top of the figures set here.
-  if (storage.getItem(GRANT_MARKER_KEY) === null) storage.setItem(GRANT_MARKER_KEY, 'rebuilt');
+  // Both marks, or the rebuild would run again. Running again only raises figures to the same minimums, never lowers them.
+  const mark = (key, value) => { try { storage.setItem(key, value); } catch { storage.setItem(key, value); } };
+  // The 16 November scrap grant must not be added again on top of the figures set here, so its mark comes first.
+  if (storage.getItem(GRANT_MARKER_KEY) === null) mark(GRANT_MARKER_KEY, 'rebuilt');
+  mark(REBUILD_MARKER_KEY, 'rebuilt');
   await storage.flush?.();
   return {rebuilt: true, reason: 'rebuilt', names: PLAYERS.map(player => player.name)};
 }
