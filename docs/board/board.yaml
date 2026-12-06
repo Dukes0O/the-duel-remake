@@ -1128,8 +1128,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "building"
-    claimed_by: "Codex (cloud), since 5 December 2026"
+    status: "review"
+    waiting_on: "claude"
     needs: [WALK-SOLIDS-RATCHET]
     locks: ["walk-solids"]
     flag: "story-choices"
@@ -1328,16 +1328,30 @@ tasks:
 
   - id: PEOPLE-REBUILD-NIGHT-2
     title: "The rebuild, batch 5: Night 2's people (Rell, Dace, Wim, the walkers, Moss)"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (an Opus session on the laptop), since 5 December 2026"
+    needs: []
+    locks: ["walkers-art"]
+    flag: "story-choices"
+    details: "docs/board/cards/PEOPLE-REBUILD-NIGHT-2.md"
+
+  - id: PEOPLE-PHOTOS-NIGHT-2
+    title: "Photographs of Night 2's people for the rebuild: Wim first, then Rell, Dace and Moss, then four walker bodies with two heads each"
     owner: "codex"
     model: "astra"
     cloud: "no"
     lane: "ART"
-    size: "L"
-    status: "ready"
-    needs: [PEOPLE-REBUILD-ASH-MEN]
-    locks: ["story-people"]
-    flag: "story-choices"
-    details: "docs/board/cards/PEOPLE-REBUILD-NIGHT-2.md"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    needs: []
+    locks: ["people-photos"]
+    details: "docs/board/cards/PEOPLE-PHOTOS-NIGHT-2.md"
 
   - id: PEOPLE-REBUILD-BORROWERS
     title: "The rebuild, last batch: every named person who borrows a body gets their own; the stand-in list and the trial folder are deleted"
@@ -1400,7 +1414,6 @@ tasks:
     size: "L"
     status: "building"
     claimed_by: "Codex (laptop lane), since 5 December 2026"
-    waiting_on: "claude"
     needs: [NIGHTS-RAID]
     locks: ["story-last-night"]
     flag: "story-night-5"
