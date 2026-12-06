@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None. Codex released the laptop at 22:08. Both Night 5 solo checks and the Ash Men river measurement are finished. The people session can review PEOPLE-REBUILD-ASH-MEN.
+None.
 
 ## Questions with no card
 
