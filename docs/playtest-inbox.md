@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-FRAME CHECK: DAY-4-DOT-VAN, reserved at 03:21. Let existing jobs finish. Leave the laptop clear until the gate frame check exits (about one minute after admission).
+None.
 
 ## Questions with no card
 
