@@ -9,7 +9,8 @@ const word = (person, set) => ({type: 'word', person, set});
 const ledgers = {
   four: [mark('dot-pies'), mark('school-fire-long-cold'), mark('rule-fire-for-anyone'),
     mark('paid-ash-toll'), word('walkers', 'Sworn'), word('deck-folk', 'Sworn')],
-  two: [mark('school-fire-one-night'), mark('rule-fire-for-work'),
+  two: [mark('school-fire-one-night'), mark('rule-fire-for-work'), mark('ships-watch'),
+    mark('ash-raid-lamp/4/pump'), mark('ash-raid-lamp/4/forge-yard'), mark('ash-raid-lamp/4/night-1-gate-lamp'),
     word('walkers', 'Friendly'), word('deck-folk', 'Sworn')],
   none: [],
   alone: [mark('paid-ash-toll'), mark('paid-over-wall')],
