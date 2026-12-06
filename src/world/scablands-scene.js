@@ -36,6 +36,7 @@ import {createTinTownGate,TIN_TOWN_GATE,tinTownDoorPose} from './tin-town-gate.j
 import {createTinTownShacks,createTinTownChimneySmoke} from './tin-town-shacks.js';
 import {createForge} from './forge-look.js';
 import {createDay4Look} from './day-4-look.js';
+import {createFurnaceOpenLook} from './furnace-open-look.js';
 import {createBrandLamps} from './brand-lamps.js';
 import {createBrandAuntie} from './brand-auntie.js';
 import {createCarriedBrand} from './brand-carried.js';
@@ -706,7 +707,7 @@ export function createScablandsScene(course,options={}){
     townArtReplan?.(lifeTown.buildings);
   };
   const furnaceVents=[],furnacePlates=[];
-  let furnaceEffects=null, furnaceRig=null, furnaceModel=null, furnacePlace=null;
+  let furnaceEffects=null, furnaceRig=null, furnaceModel=null, furnacePlace=null, furnaceOpen=null, lastFurnaceClock=null;
   // The furnace's surfaces are photos, which carry their own rust and soot; the code adds only the road dust.
   const furnaceWear=createScrapWear({paint:0});
   const furnaceTravel=createTravelMeter(),furnaceWheels=[];
@@ -968,6 +969,8 @@ export function createScablandsScene(course,options={}){
           furnaceEffects=addFurnaceFire(furnaceRig,place,1.5);
           furnaceWheels.push(...wheelsOf(model,FURNACE_WHEEL));
           furnaceEffects.effects.add(furnaceEffects.dust=createDustTrail());
+          // NIGHTS-THINGS: the furnace stopped with its doors open and its step let down (src/world/furnace-open-look.js).
+          furnaceOpen=createFurnaceOpenLook();furnaceRig.add(furnaceOpen.group);
           return;
         }
         if(key==='bess'){
@@ -1097,6 +1100,8 @@ export function createScablandsScene(course,options={}){
       furnaceEffects.placeSmoke(seconds,furnaceDrift);
       furnaceEffects.flame.uniforms.uTime.value=seconds;furnaceEffects.glowMaterial.uniforms.uTime.value=seconds;
       furnaceEffects.flames.forEach((flame,index)=>{flame.scale.y=3.8*(.85+.25*Math.abs(Math.sin(seconds*5.3+index*1.9)));});
+      if(furnaceOpen?.group.visible){furnaceOpen.follow(furnaceRig);furnaceOpen.animate(seconds,lastFurnaceClock===null?0:Math.max(0,Math.min(.2,seconds-lastFurnaceClock)));}
+      lastFurnaceClock=seconds;
       // The last fire sinks as it burns out.
       furnaceEffects.lastFire.forEach((flame,index)=>{flame.scale.y=Math.max(.01,flame.userData.tall*lastFire*(.8+.3*Math.abs(Math.sin(seconds*5.9+index*2.7))));});
       const door=FURNACE_DOORS[furnaceEffects.glowingDoor];
@@ -1256,7 +1261,7 @@ export function createScablandsScene(course,options={}){
         day4Look = createDay4Look();
         group.add(day4Look.group);
       }
-      day4Look?.update(worldJob, day4Enabled);
+      day4Look?.update(worldJob, day4Enabled, clock);
       forge.towerWork(gasStep?.craneControls ? worldJob.job.stepState : null);
       const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
         (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined);
@@ -1435,8 +1440,10 @@ export function createScablandsScene(course,options={}){
       }
       const exposed = stepNow?.furnaceOpen === true;
       if (furnaceRig) furnaceRig.userData.doorsOpen = exposed;
-      const glowingDoor = exposed ? (stepNow.furnaceQuenched ? null : 'rear')
-        : actor && furnace ? furnaceGlowingDoor(furnace) : null;
+      // NIGHTS-THINGS: stopped with its doors open, the furnace's rear firebox is drawn by its own look, and the barred door's
+      // lights and tongues stay hidden behind it; put out, the same doors stand open on a black firebox.
+      furnaceOpen?.update({doors: exposed ? 1 : 0, fire: stepNow?.furnaceQuenched ? 'out' : 'roaring', step: exposed});
+      const glowingDoor = exposed ? null : actor && furnace ? furnaceGlowingDoor(furnace) : null;
       for(const flame of furnaceEffects?.flames??[])flame.visible=flame.userData.door===glowingDoor;
       if(furnaceEffects)furnaceEffects.glowingDoor=glowingDoor;
       for(const vent of furnaceVents)vent.mesh.visible=vent.door===glowingDoor;
