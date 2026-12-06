@@ -35,8 +35,11 @@ export function day3Forge(embers, roads) {
     line('auntie-solder', "We'll burn what we need at the hearth tonight. Cinder won't have gas to bake with today."),
   ]};
   const count = ['no embers', 'one ember', 'two embers'][embers] ?? `${embers} embers`;
+  const hearth = embers === 0
+    ? "There are no embers in the store, so the hearth has nothing to burn tonight unless Bess comes home with gas. So please don't dawdle out there."
+    : `There ${embers === 1 ? 'is' : 'are'} ${count} in the store, and tonight will burn one of them whatever you do. So please don't dawdle out there.`;
   return {lines: [...morning,
-    line('auntie-solder', `There ${embers === 1 ? 'is' : 'are'} ${count} in the store, and tonight will burn one of them whatever you do. So please don't dawdle out there.`),
+    line('auntie-solder', hearth),
     moss("Bess only does thirty kilometres an hour, and that's downhill with the wind behind us. You'll have to keep the riders off us."),
   ], questions: questions.filter(row => row.id !== 'ford-question' || roads.includes('ford')),
   choices: DAY_3_WAYS.filter(way => roads.includes(way.id)).map(way => choice(way.id, way.name))};
@@ -76,10 +79,11 @@ export function day3FordEnd(hasDebt) {
   ]} : {})};
 }
 
-export function day3Kiln({gas, embers, stopped, wrecked, spent, walkers, gaveWalkersEmber}) {
-  if (spent) return {lines: [cinder("The kiln stayed cold today. We'll burn one ember tonight and bake none.")]};
+export function day3Kiln({gas, embers, stopped, spent, extraHeat, walkers, gaveWalkersEmber}) {
+  if (spent) return {lines: [cinder(extraHeat
+    ? "The kiln stayed cold today. We'll burn two embers tonight and bake none."
+    : "The kiln stayed cold today. We'll burn one ember tonight and bake none.")]};
   const lines = [];
-  if (wrecked) lines.push(moss("Your car can't go any farther. Ride home on Bess's running board."));
   if (stopped) {
     lines.push(cinder("They towed Bess in at dawn, empty. I've got no gas to bake with."));
     if (walkers) {
@@ -102,4 +106,5 @@ export const DAY_3_SCENES = {
   refused: {lines: [imre("Understood. I've written it in the log.")]},
   ford: {lines: [line('dace', "Wherever the lantern goes, the ground is hard. Everywhere else is a hole with sand over the top. I'm not joking, so follow the lantern.")]},
   watch: {lines: [rell('You can have it once. My people will come to your fence tonight.')]},
+  wrecked: {lines: [line('moss', "Your car can't go any farther. Ride home on Bess's running board.", {radio: true})]},
 };

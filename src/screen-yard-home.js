@@ -11,7 +11,7 @@ import {emberNextUp, emberWallMarkup} from './story/ember-ui.js';
 import {savedLedger} from './story/ledger-save.js';
 import {CHAPTERS, chapterForNight, chapterOffered, chapterTitle} from './story/chapters.js';
 import {night2Page} from './world/jobs/night-2.js';
-import {ledgerPageMarkup} from './story/ledger-ui.js';
+import {day3LedgerMemories, ledgerPageMarkup} from './story/ledger-ui.js';
 import {yardThingsToTry} from './yard-things-to-try.js';
 import {savedOpenRecord} from './world/open/open-save.js';
 import {canBorrowDrill, canBorrowDigger} from './world/open/home-rule.js';
@@ -127,7 +127,9 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
       button('What people remember', 'yard-ledger') + '</article>' : '') +
       emberWallMarkup(ember) + waterWallMarkup(water) + (storyWall ? cardWallScreen(profile,escapeHTML) : '');
   } else if (panel === 'ledger' && ledgerAvailable) {
-    content = ledgerPageMarkup(night2Page(savedLedger(profile)), escapeHTML) + button('Back to Story Wall', 'yard-cards');
+    const ledger = savedLedger(profile), page = night2Page(ledger);
+    if (page) page.memories.push(...day3LedgerMemories(ledger));
+    content = ledgerPageMarkup(page, escapeHTML) + button('Back to Story Wall', 'yard-cards');
   }
   else if (panel === 'crew') content = crewPanel(profile, escapeHTML,{gearEnabled:featureFlags?.enabled('crew-gear')===true,warlordCardsEnabled:featureFlags?.enabled('warlord-cards')===true && featureFlags?.enabled('crew-gear')===true});
   else if (panel === 'armory') content = armoryMarkup;
