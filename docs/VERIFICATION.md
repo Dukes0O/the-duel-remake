@@ -2155,3 +2155,26 @@ on the 29 November commit too and stays behind `story-choices` (QA-MALL-TOLL-CHO
 failed once in the night and passed alone. No save shape change in what goes live. Everything else merged since
 22 November (Home Ground, the Iron Line, Deck Town, Night 1, the mission board, the open Scablands) stays behind switches
 that are off or dev for players.
+
+
+## Release, 6 December 2026 (Claude, Release Manager)
+
+Released, none behind a switch, as the merge records give them: SAVE-COPY-FILES (`390f5766b`, with the helicopter
+save fix `82b6d81ae`): copies of the career in `Documents\The Duel\saves` through the live server's own
+`tools/career-copy-plugin.mjs`, the recovery screen, and the one rebuild of SpikeyFerns and dukes00
+(`src/career-rebuild-2026-12-05.js`, after a backup; CAREER-REBUILD-REMOVE takes it out once it has run).
+PEOPLE-REBUILD-ARMS (`564e95192`) with PEOPLE-ARMS-SKIN (`c1d3bda95`, Kyle's yes of 6 December on the pictures).
+ENGINE-SOUND-NITRO and GEARBOX-KICKDOWN-PULL (the heard gear only). LESSON-PASS-YOUR-TURN and LESSON-BEAT-PASSES (the
+pass is written at "Your turn" or at a clean win; old passes, margins and rewards are kept). MENU-STAY-PUT,
+QA-MENU-FIRST-FRAME, LAMP-HANDS (the capturing click only; Night 1's rules stay behind `story-choices`),
+CTRL-ACTIONS-HELI (the winch keys; the Helipad question stays behind `heli-real-mode`) and CTRL-ACTIONS-FOOT (the
+stick's amount on foot). The audits that moved Blender sources and portable exports out of the build. No switch
+changed for players: every switch added since 30 November is `dev`.
+
+Checks: the night full check of 6 December on `6cfbb7469` (suites 820 of 822, both failures cured that morning;
+combat balance passed; Windows stopped it at six hours before it wrote its record, QA-NIGHT-TIME-LIMIT, so Claude read
+its logs; the run log has every failure and its cure). On the release commit `0d78fa889` the suites that the changes since the night check pick all passed (`--tier lane --changed --since 6cfbb7469`), and so did 44 of the first 45 browser scenes; `bowl-night-pay` failed once on a zero-size resize that nothing changed since the night check touches, and it is rerun alone. Kyle, 6 December, about 11:35, when Chrome had lost the career storage a third time and the released game could not open: "we cannot open the game! ... that is a high priority item right now." So the release went out before the other 277 scenes, which run on the same commit afterwards; anything they find is cured forward. The frame stage was not run before the release, for the same reason; it runs afterwards on the same commit. Kyle, 6 December, on the three failures that stand every
+night (High 18.6 ms against 18.5 in tremblant-snow and frame-pacing, and the audio-baseline control): "Those are fine.
+0.1 is within tolerance." So this release passed with those three, as the 30 November one did. The save copies and the
+rebuild had one independent review in three rounds; the arms had Kyle's look.
+
