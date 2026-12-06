@@ -1,4 +1,4 @@
-"""GFX-02 authored first-person hands and practical gear, Blender 4.5 LTS.
+"""GFX-02 practical gear, game-hand photographs and isolated Rook proofs, Blender 4.5 LTS.
 
 blender -b --python tools/blender/first-person-gear.py -- --root REPO --round 1
 All design coordinates below are camera local: X right, Y up, forward -Z.
@@ -32,7 +32,9 @@ p.add_argument('--p2-paint')
 p.add_argument('--p2-paint-sha256')
 p.add_argument('--p2-cloth-paint')
 p.add_argument('--p2-cloth-paint-sha256')
-args = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
+# The jointed arm recipe imports the original skeleton and its eight movements.
+args = p.parse_args(sys.argv[sys.argv.index('--') + 1:] if __name__ == '__main__'
+                    else ['--root', str(Path(__file__).resolve().parents[2]), '--round', '1'])
 root = Path(args.root).resolve()
 if args.p1_rook and args.p2_rook:
     p.error('P1 and P2 Rook modes are mutually exclusive')
@@ -69,7 +71,7 @@ if args.p2_cloth_paint or args.p2_cloth_paint_sha256:
     if hashlib.sha256(cloth_bytes).hexdigest() != args.p2_cloth_paint_sha256.lower():
         p.error('P2 cloth paint source SHA-256 mismatch')
     if cloth_bytes[:8] != b'\x89PNG\r\n\x1a\n':
-        p.error('P2 cloth paint must be a square PNG')
+        p.error('P2 cloth paint must be a 1024–2048 square RGB/RGBA PNG')
     cloth_dimensions = (int.from_bytes(cloth_bytes[16:20], 'big'),
                         int.from_bytes(cloth_bytes[20:24], 'big'))
     if (cloth_dimensions[0] != cloth_dimensions[1] or
@@ -144,32 +146,29 @@ shots = Path(os.environ.get('DUEL_EVIDENCE_DIR') or
 if not shots.is_absolute():
     shots = root / shots
 if args.paths_only:
-    print(json.dumps({'blend': [str(tool_blend(name)) for name in ('rpg', 'wrench')]
-                               + [str(hands_blend(name)) for name in selected_names],
-                      'glb': [str(tool_glb(name)) for name in ('rpg', 'wrench')]
-                             + [str(hands_glb(name)) for name in selected_names],
-                      'textures': [str(tool_texture(name, label)) for name in ('rpg', 'wrench')
-                                   for label in ('color', 'surface', 'normal')]
-                                  + [str(hands_texture(name, label)) for name in selected_names
-                                     for label in ('color', 'surface', 'normal')],
-                      'evidence': [str(shots)]}))
+    names = ('rpg','wrench')
+    print(json.dumps({'blend':[str(tool_blend(n)) for n in names],
+                      'glb':[str(tool_glb(n)) for n in names],
+                      'textures':[str(tool_texture(n,k)) for n in names for k in ('color','surface','normal')],
+                      'evidence':[str(shots)]}))
     sys.exit(0)
 
 import bpy
 import numpy as np
 from mathutils import Vector, Matrix, Euler
 
-if proof_mode:
-    out = candidate_dir
-    blend_dir = candidate_dir
-    selected_names = ['rook']
-    out.mkdir(parents=True, exist_ok=True)
-else:
-    out.mkdir(parents=True, exist_ok=True)
-(out/'hands').mkdir(exist_ok=True)
-blend_dir.mkdir(parents=True, exist_ok=True)
-(blend_dir/'hands').mkdir(exist_ok=True)
-shots.mkdir(parents=True, exist_ok=True)
+if __name__ == '__main__':
+    if proof_mode:
+        out = candidate_dir
+        blend_dir = candidate_dir
+        selected_names = ['rook']
+        out.mkdir(parents=True, exist_ok=True)
+    else:
+        out.mkdir(parents=True, exist_ok=True)
+    (out/'hands').mkdir(exist_ok=True)
+    blend_dir.mkdir(parents=True, exist_ok=True)
+    (blend_dir/'hands').mkdir(exist_ok=True)
+    shots.mkdir(parents=True, exist_ok=True)
 
 CREW = {
     'rook': dict(sleeve=(.25,.32,.32),skin=(.52,.35,.24),leather=(.19,.14,.10),scale=1,roll=.65,sheet=1,crop=[0,40,510,675]),
@@ -665,35 +664,58 @@ def build_tool(name):
 def triangles(obj):
     obj.data.calc_loop_triangles();return len(obj.data.loop_triangles)
 
-def hand_geometry(name,cfg):
-    g=Geometry();definitions=[('root',(0,0,0),None),('rpg-mount',RPG_GRIP,'root'),('wrench-mount',WRENCH_GRIP,'root')]
-    p1 = proof_mode and name == 'rook'
-    anatomy = json.loads(source_json.read_text(encoding='utf-8')) if p1 else None
-    for side,sign,grip in [('R',1,RPG_GRIP),('L',-1,RPG_GRIP+Vector((0,0,-.34)))]:
+def hand_sides():
+    return [('R',1,RPG_GRIP),('L',-1,RPG_GRIP+Vector((0,0,-.34)))]
+
+
+def finger_paths(grip,sign,scale):
+    angles = [0,.38,.82,1.26,1.72,2.22,2.60,2.80]
+    return {digit: [grip+Vector((sign*.038*math.cos(a),yy*scale,-.006-.035*math.sin(a)*length)) for a in angles]
+            for digit,yy,length in [('index',.040,1.),('middle',.013,1.06),('ring',-.014,.99),('pinky',-.040,.84)]}
+
+
+def thumb_path(grip,sign):
+    return [grip+Vector((sign*x,y,z)) for x,y,z in
+            [(.048,-.036,.028),(.046,-.017,.036),(.026,.008,.039),(.007,.021,.023),(.002,.020,.018)]]
+
+
+def hand_definitions(cfg):
+    bones=[('root',(0,0,0),None),('rpg-mount',RPG_GRIP,'root'),('wrench-mount',WRENCH_GRIP,'root')]
+    for side,sign,grip in hand_sides():
+        hand='wrist_'+side
+        bones.append((hand,grip+Vector((sign*.065,-.045,.070)),'root'))
+        paths=finger_paths(grip,sign,cfg['scale'])
+        paths['thumb']=thumb_path(grip,sign)
+        for digit,path in paths.items():
+            labels=[f'finger_{digit}_{i}_{side}' for i in range(3)]
+            stride=1 if digit=='thumb' else 2
+            for i,label in enumerate(labels):
+                bones.append((label,path[i*stride],hand if i==0 else labels[i-1]))
+    return bones
+
+
+def rook_proof_geometry(cfg):
+    g=Geometry()
+    anatomy=json.loads(source_json.read_text(encoding='utf-8'))
+    for side,sign,grip in hand_sides():
         hand='wrist_'+side;s=cfg['scale']
         wrist=grip+Vector((sign*.065,-.045,.070))
-        definitions.append((hand,wrist,'root'))
         # A shaped forearm has a muscle belly, a tapered wrist and asymmetric
         # rolled folds. Several rings replace the previous long straight cone.
         elbow=Vector((sign*.35,-.43,-.27 if side=='R' else -.39))
         start=Vector((sign*.46,-.63,-.18 if side=='R' else -.28))
-        sleeve_end={'rook':.82,'nell':0,'jax':.95,'odessa':.60,
-                    'cinder':0,'dune':.84,'wren':.60,'tusk':0}[name]
+        sleeve_end=.82
         centres=[start];radii=[(.088*s,.076*s)];weights=[{'root':1}];tiles=[]
         samples=[0,.15,.28,.40,.52,.60,.69,.77,.82,.88,.94,1]
-        for i,t in enumerate(samples):
+        for t in samples:
             centre=elbow.lerp(wrist,t)+Vector((sign*.015*math.sin(t*math.pi),.012*math.sin(t*math.pi),0))
             base=.079*(1-t)+.035*t+.009*math.sin(t*math.pi)
-            fold=(.006 if i%2==0 else -.003)*math.sin(t*math.pi) if t<sleeve_end and not p1 else 0
-            centres.append(centre);radii.append(((base+fold)*s,(base*.82+fold*.7)*s))
+            centres.append(centre);radii.append((base*s,base*.82*s))
             w=min(1,.25+t*.95);weights.append({hand:w,'root':1-w})
-            tiles.append(0 if t<=sleeve_end and sleeve_end else 2)
+            tiles.append(0 if t<=sleeve_end else 2)
         centres.extend([grip+Vector((sign*.053,-.020,.030)),grip+Vector((sign*.050,.006,.003)),grip+Vector((sign*.043,.027,-.014))])
         radii.extend([(.046*s,.034*s),(.061*s,.033*s),(.055*s,.028*s)])
         weights.extend([{hand:1}]*3);tiles.extend([1,1,1])
-        def sleeve_folds(i,theta):
-            if not 1<=i<=len(samples) or not sleeve_end or samples[i-1]>=sleeve_end:return 1
-            return 1+.105*math.sin(theta*3+i*.83)+.04*math.sin(theta*5-i*.4)
         def authored_fold(i,theta):
             if not 1<=i<=len(samples):return 0
             t=samples[i-1]
@@ -787,75 +809,53 @@ def hand_geometry(name,cfg):
             if seam_distance<half_width:
                 result+=p2_source['sleeves']['seamRidgeMetres']*(1-seam_distance/half_width)
             return result
-        palm_rings=g.loft(centres,radii,tiles,weights,20 if p1 else 16,
-            axes=((0,1,0),(1,0,0)),warp=None if p1 else sleeve_folds,
-            displace=p2_displace if args.p2_rook else (authored_fold if p1 else None),
-            ring_angles=p2_angles if args.p2_rook else None,closed=not p1)
-        if sleeve_end:
-            cuff=elbow.lerp(wrist,sleeve_end)+Vector((sign*.015*math.sin(sleeve_end*math.pi),.012*math.sin(sleeve_end*math.pi),0))
-            radius=(.079*(1-sleeve_end)+.035*sleeve_end+.009*math.sin(sleeve_end*math.pi))*s
-            tangent=(wrist-elbow).normalized()
-            cw=min(1,.25+sleeve_end*.95)
-            if not p1:
-                g.loft([cuff-tangent*.015,cuff-tangent*.010,cuff+tangent*.007,cuff+tangent*.014],
-                    [(radius+.003,radius*.82+.003),(radius+.006,radius*.82+.005),
-                     (radius+.006,radius*.82+.005),(radius+.003,radius*.82+.002)],
-                    7,[{hand:cw,'root':1-cw}]*4,16,
-                    axes=((0,1,0),(1,0,0)),closed=False,warp=lambda i,a:1+.065*math.sin(a*3+i*.4))
+        palm_rings=g.loft(centres,radii,tiles,weights,20,
+            axes=((0,1,0),(1,0,0)),
+            displace=p2_displace if args.p2_rook else authored_fold,
+            ring_angles=p2_angles if args.p2_rook else None,closed=False)
         # Fitted glove cuff has open ends over the continuous wrist.
         g.loft([wrist+Vector((0,0,.012)),wrist-Vector((0,0,.010))],
             [(.041*s,.037*s)]*2,9,[{hand:1}]*2,16,axes=((0,1,0),(1,0,0)),closed=False)
-        if p1:
-            clothing=anatomy['clothing'][side]
-            g.wrist_wrap(clothing['sleeveHem'],clothing['gloveEdge'],hand,sign)
-        for digit,yy,length in [('index',.040,1.),('middle',.013,1.06),('ring',-.014,.99),('pinky',-.040,.84)]:
-            angles=[0,.38,.82,1.26,1.72,2.22,2.60,2.80]
-            path=[grip+Vector((sign*(.038*math.cos(a)),yy*s,-.006-.035*math.sin(a)*length)) for a in angles]
+        clothing=anatomy['clothing'][side]
+        g.wrist_wrap(clothing['sleeveHem'],clothing['gloveEdge'],hand,sign)
+        for digit,path in finger_paths(grip,sign,s).items():
             labels=[f'finger_{digit}_{i}_{side}' for i in range(3)]
-            for i,label in enumerate(labels):definitions.append((label,path[i*2],hand if i==0 else labels[i-1]))
             ws=[{labels[min(2,i//2)]:1} for i in range(len(path))]
             ws[1]={labels[0]:.5,labels[1]:.5};ws[3]={labels[1]:.5,labels[2]:.5}
             rr=[.014*s,.015*s,.0135*s,.013*s,.0115*s,.0105*s,.009*s,.004*s]
             # Fingerless glove ends reveal small natural fingertips, as on crew sheets.
-            if p1:
-                marks=anatomy['hands'][side]['landmarks']
-                end=Vector(marks['fingertips'][digit]);penultimate=Vector(marks['distalStations'][digit][0])
-                path[-2:]=[penultimate,end]
-                path.append(end+(end-penultimate).normalized()*.003)
-                rr[-2:]=[.007*s,.004*s];rr.append(.0015*s)
-                ws[-2:]=[{labels[2]:1},{labels[2]:1}];ws.append({labels[2]:1})
-                finger_tiles=[1,1,1,1,2,2,2,2]
-                finger_rings=g.loft(path,rr,finger_tiles,ws,12,cap_tile=2,cap_start=False)
-                # Broad palm/finger bridge is actual shared indexed geometry,
-                # not a coincident decorative tube. The transition has a
-                # finite four-face web around the proximal finger socket.
-                palm=palm_rings[-1]
-                root_ring=finger_rings[0]
-                offset={'index':0,'middle':4,'ring':8,'pinky':12}[digit]
-                for j in range(12):
-                    a=palm[offset+j//3];b=palm[(offset+(j+1)//3)%20]
-                    quad=[a,b,root_ring[(j+1)%12],root_ring[j]]
-                    g.face(quad if a!=b else [a,root_ring[(j+1)%12],root_ring[j]],1)
-            else:
-                g.loft(path,rr,[1,1,1,1,1 if name in ['jax','cinder'] else 2,1 if name in ['jax','cinder'] else 2,1 if name in ['jax','cinder'] else 2],ws,12)
-        path=[grip+Vector((sign*.048,-.036,.028)),grip+Vector((sign*.046,-.017,.036)),grip+Vector((sign*.026,.008,.039)),grip+Vector((sign*.007,.021,.023)),grip+Vector((sign*.002,.020,.018))]
-        labels=[f'finger_thumb_{i}_{side}' for i in range(3)]
-        for i,label in enumerate(labels):definitions.append((label,path[i],hand if i==0 else labels[i-1]))
-        if p1:
             marks=anatomy['hands'][side]['landmarks']
-            thumb_end=Vector(marks['thumbTip']);thumb_prev=Vector(marks['distalStations']['thumb'][0])
-            path[-2:]=[thumb_prev,thumb_end]
-            path.append(thumb_end+(thumb_end-thumb_prev).normalized()*.003)
-            thumb_rings=g.loft(path,[.022*s,.020*s,.017*s,.011*s,.005*s,.0015*s],
-                [1,1,1,2,2],[{labels[min(i,2)]:1} for i in range(6)],12,
-                cap_tile=2,cap_start=False)
-            palm=palm_rings[-1];root_ring=thumb_rings[0]
+            end=Vector(marks['fingertips'][digit]);penultimate=Vector(marks['distalStations'][digit][0])
+            path[-2:]=[penultimate,end]
+            path.append(end+(end-penultimate).normalized()*.003)
+            rr[-2:]=[.007*s,.004*s];rr.append(.0015*s)
+            ws[-2:]=[{labels[2]:1},{labels[2]:1}];ws.append({labels[2]:1})
+            finger_tiles=[1,1,1,1,2,2,2,2]
+            finger_rings=g.loft(path,rr,finger_tiles,ws,12,cap_tile=2,cap_start=False)
+            # Broad palm/finger bridge is actual shared indexed geometry,
+            # not a coincident decorative tube. The transition has a
+            # finite four-face web around the proximal finger socket.
+            palm=palm_rings[-1]
+            root_ring=finger_rings[0]
+            offset={'index':0,'middle':4,'ring':8,'pinky':12}[digit]
             for j in range(12):
-                a=palm[16+j//3];b=palm[(16+(j+1)//3)%20]
+                a=palm[offset+j//3];b=palm[(offset+(j+1)//3)%20]
                 quad=[a,b,root_ring[(j+1)%12],root_ring[j]]
                 g.face(quad if a!=b else [a,root_ring[(j+1)%12],root_ring[j]],1)
-        else:
-            g.loft(path,[.022*s,.020*s,.017*s,.012*s,.006*s],[1,1,1 if name in ['jax','cinder'] else 2,1 if name in ['jax','cinder'] else 2],[{labels[min(i,2)]:1} for i in range(5)],12)
+        path=thumb_path(grip,sign)
+        labels=[f'finger_thumb_{i}_{side}' for i in range(3)]
+        marks=anatomy['hands'][side]['landmarks']
+        thumb_end=Vector(marks['thumbTip']);thumb_prev=Vector(marks['distalStations']['thumb'][0])
+        path[-2:]=[thumb_prev,thumb_end]
+        path.append(thumb_end+(thumb_end-thumb_prev).normalized()*.003)
+        thumb_rings=g.loft(path,[.022*s,.020*s,.017*s,.011*s,.005*s,.0015*s],
+            [1,1,1,2,2],[{labels[min(i,2)]:1} for i in range(6)],12,
+            cap_tile=2,cap_start=False)
+        palm=palm_rings[-1];root_ring=thumb_rings[0]
+        for j in range(12):
+            a=palm[16+j//3];b=palm[(16+(j+1)//3)%20]
+            quad=[a,b,root_ring[(j+1)%12],root_ring[j]]
+            g.face(quad if a!=b else [a,root_ring[(j+1)%12],root_ring[j]],1)
         # Thenar pad rounds the thumb root into the palm instead of a thin stem.
         pad=grip+Vector((sign*.052,-.025,.027))
         g.loft([pad+Vector((0,-.013,0)),pad,pad+Vector((0,.015,0))],
@@ -865,24 +865,12 @@ def hand_geometry(name,cfg):
             pad=grip+Vector((sign*.073,yy*s,-.001))
             g.loft([pad-Vector((sign*.006,0,0)),pad,pad+Vector((sign*.007,0,0))],
                 [(.012*s,.018),(.014*s,.020),(.006*s,.012)],9,[{hand:1}]*3,8,axes=((0,1,0),(0,0,1)))
-        if name=='tusk':
-            g.box(wrist+Vector((sign*.042,.005,.01)),(.018,.078,.075),13,hand)
-            for yy in [-.024,.026]:g.box(wrist+Vector((sign*.053,yy,.01)),(.009,.009,.065),11,hand)
         for yy in [-.048,.047]:
             seam=[grip+Vector((sign*.077,yy,.015)),grip+Vector((sign*.079,yy,-.003)),grip+Vector((sign*.064,yy,-.020))]
             g.loft(seam,[.0018]*3,7,[{hand:1}]*3,5)
-        if name in ['nell','cinder']:
-            for t in [.57,.69,.81]:
-                at=elbow.lerp(wrist,t)+Vector((sign*.015*math.sin(t*math.pi),.012*math.sin(t*math.pi),0));tangent=(wrist-elbow).normalized()
-                radius=(.079*(1-t)+.035*t+.009*math.sin(t*math.pi))*s
-                wrap_weight=min(1,.25+t*.95)
-                g.loft([at-tangent*.010,at+tangent*.010],[(radius+.004,radius*.83+.004)]*2,
-                    6 if name=='cinder' else 1,[{hand:wrap_weight,'root':1-wrap_weight}]*2,16,
-                    axes=((0,1,0),(1,0,0)),closed=False)
-        if p1:
-            if g.close_palm_web(grip,hand)!=1:
-                raise RuntimeError(f'{side} expected one bounded palm web opening')
-    return g,definitions
+        if g.close_palm_web(grip,hand)!=1:
+            raise RuntimeError(f'{side} expected one bounded palm web opening')
+    return g,hand_definitions(cfg)
 
 def hands_pose(rig,label,p):
     root_bone=rig.pose.bones['root'];wave=math.sin(p*math.tau)
@@ -937,25 +925,7 @@ def import_tool(name):
     rig=next(obj for obj in new if obj.type=='ARMATURE')
     return new,roots,rig
 
-def build_hands(name,cfg):
-    started=time.perf_counter();scene=fresh()
-    mat=texture_material(name,cfg,blend_dir/'hands')
-    g,definitions=hand_geometry(name,cfg);rig=armature(name+' first-person hands',definitions)
-    mesh=g.build(name+' sleeves gloves fingers',mat,rig)
-    if proof_mode:
-        marks=json.loads(source_json.read_text(encoding='utf-8'))['hands']
-        regions={}
-        for side in ('R','L'):
-            points=marks[side]['landmarks']
-            for label,key in [('palm','palm'),('thumbWeb','thumbWeb'),('thumbTip','thumbTip')]:
-                regions[f'{side}:{label}']={'center':points[key],
-                    'radiusMetres':.015 if label=='palm' else (.023 if label=='thumbWeb' else .012)}
-            for digit in ('index','middle','ring','pinky'):
-                regions[f'{side}:{digit}Tip']={'center':points['fingertips'][digit],'radiusMetres':.013}
-            regions[f'{side}:cuffSeam']={'center':points['wrist'],'radiusMetres':.035}
-        mesh['handRegions']=regions
-    actions={label:add_action(rig,label,duration,lambda phase,label=label:hands_pose(rig,label,phase),32 if label=='repair' else 16) for label,duration in CLIPS.items()}
-    export(rig,[mesh],hands_glb(name))
+def capture_hand_poses(name,scene,rig,actions):
     camera_lights(scene)
     imported={tool:import_tool(tool) for tool in ['rpg','wrench']}
     captures=[]
@@ -983,6 +953,58 @@ def build_hands(name,cfg):
             path=shots/f'blender-{name}-{clip}-{t:.2f}.png';scene.render.filepath=str(path)
             bpy.ops.render.render(write_still=True)
             captures.append(dict(path=path.relative_to(root).as_posix(),sha256=digest(path),crew=name,clip=clip,time=t,tool=tool))
+    return captures
+
+
+def photograph_game_hands(name,cfg):
+    # The fidelity sheet still photographs the game rig with both original tool sockets.
+    started=time.perf_counter()
+    scene=fresh()
+    path=hands_glb(name)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    rig=next(obj for obj in scene.objects if obj.type=='ARMATURE')
+    # The glTF importer also creates a hidden bone-display mesh. Only rigged
+    # skin is drawn by the game.
+    meshes=[obj for obj in scene.objects if obj.type=='MESH' and obj.find_armature()==rig]
+    if len(meshes)!=1:
+        raise ValueError(f'{name} needs one rigged hand mesh, found {len(meshes)}')
+    tracks=rig.animation_data.nla_tracks
+    actions={track.name:track.strips[0].action for track in tracks if track.strips}
+    for track in tracks:
+        track.mute=True
+    missing=set(CLIPS)-actions.keys()
+    if missing:
+        raise ValueError(f'{name} lacks game clips {sorted(missing)}')
+    source=root/f'tools/blender/references/shared/wasteland-crew-{cfg["sheet"]}.png'
+    captures=capture_hand_poses(name,scene,rig,actions) if not args.skip_renders else []
+    report=dict(id=name,triangles=sum(triangles(obj) for obj in meshes),draws=len(meshes),
+                seconds=time.perf_counter()-started,clips=CLIPS,
+                reference=dict(path=source.relative_to(root).as_posix(),sha256=digest(source),crop=cfg['crop']),
+                files={path.name:digest(path)},captures=captures)
+    (shots/f'blender-{name}.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8',newline='\n')
+    return report
+
+
+def build_hands(name,cfg):
+    started=time.perf_counter();scene=fresh()
+    mat=texture_material(name,cfg,blend_dir/'hands')
+    g,definitions=rook_proof_geometry(cfg);rig=armature(name+' first-person hands',definitions)
+    mesh=g.build(name+' sleeves gloves fingers',mat,rig)
+    if proof_mode:
+        marks=json.loads(source_json.read_text(encoding='utf-8'))['hands']
+        regions={}
+        for side in ('R','L'):
+            points=marks[side]['landmarks']
+            for label,key in [('palm','palm'),('thumbWeb','thumbWeb'),('thumbTip','thumbTip')]:
+                regions[f'{side}:{label}']={'center':points[key],
+                    'radiusMetres':.015 if label=='palm' else (.023 if label=='thumbWeb' else .012)}
+            for digit in ('index','middle','ring','pinky'):
+                regions[f'{side}:{digit}Tip']={'center':points['fingertips'][digit],'radiusMetres':.013}
+            regions[f'{side}:cuffSeam']={'center':points['wrist'],'radiusMetres':.035}
+        mesh['handRegions']=regions
+    actions={label:add_action(rig,label,duration,lambda phase,label=label:hands_pose(rig,label,phase),32 if label=='repair' else 16) for label,duration in CLIPS.items()}
+    export(rig,[mesh],hands_glb(name))
+    captures=capture_hand_poses(name,scene,rig,actions)
     rig.animation_data.action=actions['idle'];scene.frame_set(16)
     bpy.ops.wm.save_as_mainfile(filepath=str(hands_blend(name)))
     source=root/f'tools/blender/references/shared/wasteland-crew-{cfg["sheet"]}.png'
@@ -995,62 +1017,64 @@ def build_hands(name,cfg):
     print('HANDS_ASSET '+json.dumps({'id':name,'triangles':report['triangles'],'seconds':report['seconds']}),flush=True)
     return report
 
-started=time.perf_counter()
-tools=[] if proof_mode else [build_tool(name) for name in ['rpg','wrench']]
-hands=[build_hands(name,CREW[name]) for name in selected_names]
-if proof_mode:
-    anatomy=json.loads(source_json.read_text(encoding='utf-8'))
-    def rel(path):return Path(path).relative_to(root).as_posix()
-    paths=[hands_texture('rook',kind) for kind in ('color','surface','normal')]
-    textures={kind:{'path':rel(path),'sha256':digest(path)}
-              for kind,path in zip(('color','surface','normal'),paths)}
-    asset=hands_glb('rook')
-    proof=dict(schemaVersion=1,mode='p2-rook' if args.p2_rook else 'p1-rook',
-        source=dict(path=rel(p2_source_json if args.p2_rook else source_json),
-            sha256=digest(p2_source_json if args.p2_rook else source_json),
-            referencePath=anatomy['reference']['path'],
-            referenceSha256=anatomy['reference']['sha256'],
-            rpgArmReferencePath=anatomy['rpgArmReference']['path'],
-            rpgArmReferenceSha256=anatomy['rpgArmReference']['sha256']),
-        asset=dict(path=rel(asset),sha256=digest(asset),
-            triangles=hands[0]['triangles'],draws=1,
-            textureBytes=sum(path.stat().st_size for path in paths)),
-        textures=textures,regions=hands[0]['regions'],
-        charts=anatomy['atlas'],clips=CLIPS,
-        sockets={'rpg-mount':list(RPG_GRIP),'wrench-mount':list(WRENCH_GRIP)},
-        captures=hands[0]['captures'])
-    if paint_input:
-        paint_contract=anatomy['paintSource']
-        proof['paintSource']=dict(path=str(paint_input),sha256=paint_hash.lower(),
-            crops=paint_contract['crops'],method=paint_contract['method'],
-            selectedArtwork=paint_hash.lower()==paint_contract['selectedSha256'])
-    if args.p2_rook:
-        proof['parentRecipe']=p2_source['parentRecipe']
-        proof['sleeves']=p2_source['sleeves']
-        if cloth_input:
-            proof['clothPaintSource']=dict(path=str(cloth_input),
-                sha256=args.p2_cloth_paint_sha256.lower(),
-                width=cloth_dimensions[0],height=cloth_dimensions[1],
-                crop=[0,0,cloth_dimensions[0],cloth_dimensions[1]],
-                method='full-square-box-filter-to-240',
-                selectedArtwork=args.p2_cloth_paint_sha256.lower()==p2_source['selectedClothSha256'])
-    (candidate_dir/'manifest.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8',newline='\n')
-    review=dict(family='first-person-p2' if args.p2_rook else 'first-person-p1',round=args.round,
-        scope='Blender source module at authored camera',candidateSha256=digest(asset),
+if __name__ == '__main__':
+    started=time.perf_counter()
+    tools=[] if proof_mode else [build_tool(name) for name in ['rpg','wrench']]
+    hand_record = build_hands if proof_mode else photograph_game_hands
+    hands=[hand_record(name,CREW[name]) for name in selected_names]
+    if proof_mode:
+        anatomy=json.loads(source_json.read_text(encoding='utf-8'))
+        def rel(path):return Path(path).relative_to(root).as_posix()
+        paths=[hands_texture('rook',kind) for kind in ('color','surface','normal')]
+        textures={kind:{'path':rel(path),'sha256':digest(path)}
+                  for kind,path in zip(('color','surface','normal'),paths)}
+        asset=hands_glb('rook')
+        proof=dict(schemaVersion=1,mode='p2-rook' if args.p2_rook else 'p1-rook',
+            source=dict(path=rel(p2_source_json if args.p2_rook else source_json),
+                sha256=digest(p2_source_json if args.p2_rook else source_json),
+                referencePath=anatomy['reference']['path'],
+                referenceSha256=anatomy['reference']['sha256'],
+                rpgArmReferencePath=anatomy['rpgArmReference']['path'],
+                rpgArmReferenceSha256=anatomy['rpgArmReference']['sha256']),
+            asset=dict(path=rel(asset),sha256=digest(asset),
+                triangles=hands[0]['triangles'],draws=1,
+                textureBytes=sum(path.stat().st_size for path in paths)),
+            textures=textures,regions=hands[0]['regions'],
+            charts=anatomy['atlas'],clips=CLIPS,
+            sockets={'rpg-mount':list(RPG_GRIP),'wrench-mount':list(WRENCH_GRIP)},
+            captures=hands[0]['captures'])
+        if paint_input:
+            paint_contract=anatomy['paintSource']
+            proof['paintSource']=dict(path=str(paint_input),sha256=paint_hash.lower(),
+                crops=paint_contract['crops'],method=paint_contract['method'],
+                selectedArtwork=paint_hash.lower()==paint_contract['selectedSha256'])
+        if args.p2_rook:
+            proof['parentRecipe']=p2_source['parentRecipe']
+            proof['sleeves']=p2_source['sleeves']
+            if cloth_input:
+                proof['clothPaintSource']=dict(path=str(cloth_input),
+                    sha256=args.p2_cloth_paint_sha256.lower(),
+                    width=cloth_dimensions[0],height=cloth_dimensions[1],
+                    crop=[0,0,cloth_dimensions[0],cloth_dimensions[1]],
+                    method='full-square-box-filter-to-240',
+                    selectedArtwork=args.p2_cloth_paint_sha256.lower()==p2_source['selectedClothSha256'])
+        (candidate_dir/'manifest.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8',newline='\n')
+        review=dict(family='first-person-p2' if args.p2_rook else 'first-person-p1',round=args.round,
+            scope='Blender source module at authored camera',candidateSha256=digest(asset),
+            camera=dict(position=[0,0,0],target=[0,0,-1],verticalFov=72,near=.15,width=1280,height=720),
+            references=dict(crew=anatomy['reference'],rpgArm=anatomy['rpgArmReference']),
+            tools={name:dict(path=rel(tool_glb(name)),sha256=digest(tool_glb(name)))
+                   for name in ('rpg','wrench')},
+            captures=[{**entry,'scope':'Blender source module'} for entry in hands[0]['captures']])
+        (shots/'blender-manifest.json').write_text(json.dumps(review,indent=2)+'\n',
+            encoding='utf-8',newline='\n')
+        print('GFX-02-P2 ROOK PROOF COMPLETE' if args.p2_rook else 'GFX-02-P1 ROOK PROOF COMPLETE',flush=True)
+        sys.exit(0)
+    manifest=dict(round=args.round,blender=bpy.app.version_string,seconds=time.perf_counter()-started,
+        command='blender -b --python tools/blender/first-person-gear.py -- --root REPO --round '+str(args.round)+' --crew '+args.crew,
+        scriptSha256=digest(__file__),axis='Camera-local glTF: +X right, +Y up, -Z forward. Identity camera attachment; socket axes identity in rest pose.',
         camera=dict(position=[0,0,0],target=[0,0,-1],verticalFov=72,near=.15,width=1280,height=720),
-        references=dict(crew=anatomy['reference'],rpgArm=anatomy['rpgArmReference']),
-        tools={name:dict(path=rel(tool_glb(name)),sha256=digest(tool_glb(name)))
-               for name in ('rpg','wrench')},
-        captures=[{**entry,'scope':'Blender source module'} for entry in hands[0]['captures']])
-    (shots/'blender-manifest.json').write_text(json.dumps(review,indent=2)+'\n',
-        encoding='utf-8',newline='\n')
-    print('GFX-02-P2 ROOK PROOF COMPLETE' if args.p2_rook else 'GFX-02-P1 ROOK PROOF COMPLETE',flush=True)
-    sys.exit(0)
-manifest=dict(round=args.round,blender=bpy.app.version_string,seconds=time.perf_counter()-started,
-    command='blender -b --python tools/blender/first-person-gear.py -- --root REPO --round '+str(args.round)+' --crew '+args.crew,
-    scriptSha256=digest(__file__),axis='Camera-local glTF: +X right, +Y up, -Z forward. Identity camera attachment; socket axes identity in rest pose.',
-    camera=dict(position=[0,0,0],target=[0,0,-1],verticalFov=72,near=.15,width=1280,height=720),
-    materials='Authored padded 1024 islands for cloth, leather, skin and steel; seeded grain and localized wear. No reference image projection. Original sheets untouched.',
-    tools=tools,hands=hands,toolReferences=[dict(path='tools/blender/references/shared/wasteland-'+name+'.png',sha256=digest(root/'tools/blender/references/shared'/('wasteland-'+name+'.png'))) for name in ['rpg','wrench']])
-(shots/'blender-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
-print('GFX-02 FIRST PERSON EXPORT COMPLETE',flush=True)
+        materials='Game hands from the selected crew model. Both tools retain their authored material islands.',
+        tools=tools,hands=hands,toolReferences=[dict(path='tools/blender/references/shared/wasteland-'+name+'.png',sha256=digest(root/'tools/blender/references/shared'/('wasteland-'+name+'.png'))) for name in ['rpg','wrench']])
+    (shots/'blender-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
+    print('GFX-02 FIRST PERSON EXPORT COMPLETE',flush=True)

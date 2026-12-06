@@ -1,7 +1,9 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {SIGNATURE_GEAR} from '../src/crew-gear/gear.js';
 import {footBeltAction, heldFootItem, selectFootGear, stepFootWeapons} from '../src/onfoot-weapons.js';
 
 // Structural budgets and lifecycle behavior do not establish visual fidelity.
@@ -78,7 +80,7 @@ check('headless source and both retained shared tool sources exist', () => {
   // SPEC 0.7: the Blender script is the committed source; .blend files are rebuilt, not shipped.
   for (const tool of ['rpg', 'wrench'])
     assert.ok(!existsSync(file(`public/assets/models/wasteland/first-person/${tool}.blend`)), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
-  for (const path of ['tools/blender/first-person-gear.py']) {
+  for (const path of ['tools/blender/first-person-gear.py','tools/blender/people-arms.py']) {
     assert.ok(existsSync(file(path)), `${path} is missing`);
     assert.ok(readFileSync(file(path)).length > 100, `${path} is empty`);
   }
@@ -90,12 +92,34 @@ check('shared tools are textured and RPG has an independently hideable loaded ro
   assert.ok(rockets.length, 'last-rocket state needs a separate loaded-rocket mesh');
   assert.ok(meshes(rpg.scene).some(mesh => !rockets.includes(mesh)), 'empty launcher stays present');
 });
+// Every crew model has a separate pose for each held item.
+function checkItemGrips(mesh) {
+  const keys=new Set(['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer','shock-charge','hand-flamer',
+    'belt-shock-charge','belt-hand-flamer','taser','bop-gun',...Object.values(SIGNATURE_GEAR).map(item=>item.id)]);
+  assert.deepEqual(new Set(Object.keys(mesh.userData.itemGrips)),keys);
+  const bones=new Set(mesh.skeleton.bones.map(bone=>bone.name));
+  for (const [tool,grip] of Object.entries(mesh.userData.itemGrips)) {
+    assert.ok(Object.keys(grip).length,tool+' needs finger rotations');
+    for (const [name,offset] of Object.entries(grip)) {
+      const potWrist=tool==='ember-pot' && name==='wrist_R';
+      assert.ok((name.startsWith('finger_') || potWrist) && bones.has(name),tool+' must use a permitted real joint: '+name);
+      if(potWrist) assert.ok(2*Math.acos(Math.min(1,Math.abs(offset[3])))<=Math.PI/2+.00001,'the pot wrist roll stays within 90 degrees');
+    }
+  }
+}
 for (const id of CREW) {
   check(`${id}: retained bound hands and actual combined geometry/material budget`, async () => {
     assert.ok(!existsSync(file(`public/assets/models/wasteland/first-person/hands/${id}.blend`)), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
     const hands = await asset(modelPath(`hands/${id}`));
     const skins = meshes(hands.scene).filter(mesh => mesh.isSkinnedMesh);
-    assert.ok(skins.length, 'hands need actual bound skin');
+    assert.equal(skins.length, 1, 'one skinned mesh and one colour atlas');
+    const limits = {rook:3942036, cinder:3882936, dune:3944780, jax:3651732,
+      nell:3947652, odessa:3994156, tusk:3957548, wren:3996288};
+    assert.ok(glb(modelPath(`hands/${id}`)).length <= limits[id], `${id}: larger than its previous hands`);
+    assert.ok(skins.reduce((sum, mesh) => sum + triangles(mesh), 0) <= (id === 'tusk' ? 3536 : 3656),
+      `${id}: more triangles than its previous hands`);
+    assert.equal(skins[0].userData.crewPhoto, id, `${id}: missing the person's photographed arm`);
+    checkItemGrips(skins[0]);
     for (const tool of ['rpg', 'wrench']) {
       const loaded = await asset(modelPath(tool)), combined = [...meshes(hands.scene), ...meshes(loaded.scene)];
       assert.ok(combined.reduce((sum, mesh) => sum + triangles(mesh), 0) <= 8000,
@@ -119,8 +143,16 @@ for (const id of CREW) {
         assert.ok(Math.abs(total - 1) < .001, 'bound weights must be normalized');
       }
     }
-    for (const side of ['L', 'R']) assert.ok([...weightedFingers].filter(name =>
-      name.endsWith(`_${side}`)).length >= 5, `${side} hand needs five visibly weighted finger chains`);
+    assert.deepEqual(hands.animations.map(clip => clip.name).sort(), [...CLIPS].sort());
+    const potGrip = skins[0].userData.itemGrips['ember-pot'];
+    for (const side of ['L','R']) for (const digit of ['thumb','index','middle','ring','pinky']) {
+      for (let joint = 0; joint < 3; joint++) {
+        const name = 'finger_'+digit+'_'+joint+'_'+side;
+        assert.ok(weightedFingers.has(name), id+' needs a weighted '+name);
+        if (side === 'L' && digit !== 'thumb')
+          assert.ok(potGrip[name], id+' needs the relaxed left finger rotation '+name);
+      }
+    }
   });
   check(`${id}: aim, recoil, reload and repair deform bound hand vertices`, async () => {
     const hands = await asset(modelPath(`hands/${id}`));
@@ -198,6 +230,60 @@ function drawn(view, camera) {
 const bones = root => nodes(root, node => node.isBone);
 const pose = root => {root.updateMatrixWorld(true); return bones(root).flatMap(bone => bone.matrixWorld.toArray());};
 
+check('item grips start from the movement or rest on every frame and clear on a tool swap', async () => {
+  const {applyItemGrip}=await import('../src/first-person-gear.js');
+  assert.equal(typeof applyItemGrip,'function');
+  const unfitted = fixture('hands', 'historical').scene;
+  const finger = unfitted.getObjectByProperty('isBone',true);
+  const before = finger.quaternion.toArray();
+  applyItemGrip(unfitted, unfitted, {getClip: () => new THREE.AnimationClip('idle',1,[])}, 'ember-pot');
+  assert.deepEqual(finger.quaternion.toArray(), before);
+  const source=new THREE.Group(), tracked=new THREE.Bone(), untracked=new THREE.Bone();
+  tracked.name='finger_index_2_R'; untracked.name='finger_middle_1_R';
+  tracked.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),.12);
+  untracked.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),.21);
+  source.add(tracked,untracked);
+  const mesh=new THREE.SkinnedMesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());
+  mesh.userData.itemGrips={'ember-pot':{[tracked.name]:[0,.1,0,Math.sqrt(.99)],
+    [untracked.name]:[0,.2,0,Math.sqrt(.96)]}};
+  source.add(mesh);
+  const track=new THREE.QuaternionKeyframeTrack(tracked.name+'.quaternion',[0,1],
+    [0,0,0,1,.4,0,0,Math.sqrt(.84)]);
+  const movement=new THREE.AnimationClip('wrench-idle',1,[track]);
+  function sample(withPot) {
+    const model=source.clone(), mixer=new THREE.AnimationMixer(model), action=mixer.clipAction(movement);
+    action.play();
+    const update=item=>{mixer.setTime(.25); applyItemGrip(model,source,action,item);};
+    const pose=()=>[tracked,untracked].map(b=>model.getObjectByName(b.name).quaternion.toArray());
+    if(withPot) {
+      update('ember-pot'); const first=pose();
+      assert.notDeepEqual(first[1],untracked.quaternion.toArray());
+      for(let i=0;i<100;i++) update('ember-pot');
+      assert.deepEqual(pose(),first);
+    }
+    update('wrench'); return pose();
+  }
+  assert.deepEqual(sample(true),sample(false));
+});
+check('off-belt coil sits across the palm and pot and belt retain every released part placement', async () => {
+  const {loadFootTool} = await import('../src/first-person-gear.js');
+  const [coil,light] = loadFootTool('shock-charge').scene.children;
+  assert.deepEqual(coil.position.toArray(),[-.078,-.012,.069]);
+  const normal=new THREE.Vector3(0,0,1).applyQuaternion(coil.quaternion);
+  assert.ok(normal.distanceTo(new THREE.Vector3(.660,-.274,-.699).normalize())<1e-6);
+  assert.deepEqual(light.position.toArray(),coil.position.toArray());
+  assert.deepEqual(light.quaternion.toArray(),coil.quaternion.toArray());
+  const retained = {
+    'belt-shock-charge':'e73de2df9b876a5ead9735fe1805fb6a01cdc5330d156a30183da2008309356b',
+    'ember-pot':'94f4ee658b027ea086df7c4cd84c6676c803f0288d233f8392e2aa9ffcdef27f',
+  };
+  for(const [item,expected] of Object.entries(retained)) {
+    const {scene}=loadFootTool(item);
+    scene.updateMatrixWorld(true);
+    const poses=meshes(scene).map(mesh=>[mesh.name,...mesh.matrixWorld.toArray().map(value=>+value.toFixed(8))]);
+    assert.equal(createHash('sha256').update(JSON.stringify(poses)).digest('hex'),expected,item);
+  }
+});
 check('requests and draws require explicit enabled, active first-person view and matching camera', async () => {
   const create = await factory(), calls = [], camera = new THREE.PerspectiveCamera();
   const view = create({loadAsset: async (kind, id) => {calls.push([kind, id]); return fixture(kind, id);}});
@@ -434,6 +520,55 @@ check('late resolutions after disposal release resources once and cannot resurre
   await settle(); await settle(); view.update(entry(), options(camera));
   assert.equal(view.group.children.length, 0); assert.equal(drawn(view, camera), 0);
   for (const request of pending) assert.deepEqual(request.asset.disposed, {geometry: 1, material: 1});
+});
+
+check('the launcher support fingers gather on both reloads and take the grip again on hold', async () => {
+  const {applyItemGrip}=await import('../src/first-person-gear.js');
+  const source=new THREE.Group(), mesh=new THREE.SkinnedMesh();
+  const left='finger_index_0_L', right='finger_index_0_R';
+  for (const name of [left,right]) {
+    const bone=new THREE.Bone();
+    bone.name=name;
+    source.add(bone);
+  }
+  source.add(mesh);
+  const turn=angle=>new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle);
+  const held=turn(.23), gathered=turn(.54), trigger=turn(.31);
+  mesh.userData.itemGrips={rpg:{[left]:held.toArray(),[right]:trigger.toArray()},
+    'shock-charge':{[left]:gathered.toArray(),[right]:turn(.71).toArray()}};
+  const model=source.clone(), motion=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.12);
+  const tracks=[left,right].map(name=>new THREE.QuaternionKeyframeTrack(name+'.quaternion',[0],motion.toArray()));
+  for (const name of ['idle','reload','aim-reload','idle']) {
+    const clip=new THREE.AnimationClip(name,1,tracks);
+    applyItemGrip(model,source,{getClip:()=>clip,time:.25},'rpg');
+    for (const [joint,offset] of [[left,name==='idle'?held:gathered],[right,trigger]]) {
+      const expected=motion.clone().multiply(offset);
+      const actual=model.getObjectByName(joint).quaternion.clone().normalize();
+      assert.ok(actual.angleTo(expected.normalize())<.0001,name+' '+joint);
+    }
+  }
+});
+
+check('the little-finger web relaxes when the Taser is put away', async () => {
+  const {applyItemGrip}=await import('../src/first-person-gear.js');
+  const {clone}=await import('three/addons/utils/SkeletonUtils.js');
+  for (const who of CREW) {
+    const source=await asset(modelPath('hands/'+who)), model=clone(source.scene);
+    const skin=model.getObjectByProperty('isSkinnedMesh',true);
+    const channel=skin.morphTargetDictionary?.['taser-pinky-web'];
+    if (!['tusk','wren','jax'].includes(who)) {
+      assert.equal(channel,undefined,who);
+      continue;
+    }
+    assert.equal(typeof channel,'number',who);
+    const mixer=new THREE.AnimationMixer(model);
+    const action=mixer.clipAction(source.animations.find(c=>c.name==='wrench-idle')).play();
+    mixer.setTime(.25);
+    for(const item of ['taser','bop-gun','taser','wrench']) {
+      applyItemGrip(model,source.scene,action,item);
+      assert.equal(skin.morphTargetInfluences[channel],item==='taser'?1:0,who+' '+item);
+    }
+  }
 });
 
 let failures = 0;

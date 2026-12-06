@@ -56,14 +56,19 @@ function jpegDimensions(bytes, start, length) {
   assert.fail('JPEG has no frame-size marker');
 }
 
+const armPlans = ['rook', 'cinder', 'dune', 'tusk', 'wren', 'jax', 'nell', 'odessa'].map(person => ({
+  script: 'tools/blender/people-arms.py', args: ['--person', person], recipeOnly: true,
+  glb: [`public/assets/models/wasteland/first-person/hands/${person}.glb`],
+}));
+
 const generators = [
   {script:'tools/blender/open-figures.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/open-figures.glb']},
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
   {script:'tools/blender/story-walkers.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/story-walkers.glb']},
   {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb']},
-  // The Night 1 cast and crew have their own fitted bodies. The first-person trial lives on the camera stand.
+  // The Night 1 cast and crew have their own fitted bodies. Each crew member also has a separate first-person arm recipe.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
-  {script:'tools/blender/people-trial-b-arms.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/trial/arms-b.glb']},
+  armPlans[0],
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,
     glb:['public/assets/models/wasteland/town/works.glb'],budget:100000,maxBytes:8000000},
@@ -179,7 +184,6 @@ const generators = [
   { script: 'tools/blender/first-person-gear.py', args: ['--round', '1'], glb: [
     'public/assets/models/wasteland/first-person/wrench.glb',
     'public/assets/models/wasteland/first-person/rpg.glb',
-    ...['rook', 'nell', 'jax', 'odessa', 'cinder', 'dune', 'wren', 'tusk'].map(name => `public/assets/models/wasteland/first-person/hands/${name}.glb`),
   ] },
   { script: 'tools/blender/rustwall.py', args: ['--round', '1'], glb: ['wall', 'wash'].map(name => `public/assets/models/wasteland/rustwall/${name}.glb`) },
   { script: 'tools/blender/big-bess-photo.py', args: [], glb: ['public/assets/models/wasteland/scablands/big-bess.glb'] },
@@ -704,7 +708,8 @@ try {
     assert.ok(png.readUInt32BE(16) <= 512 && png.readUInt32BE(20) <= 512, 'at most 512');
     assert.equal(png[25], 6, 'RGBA, transparent where the snow is untouched');
   });
-  for (const generator of generators) {
+  // Count each script once in the inventory above and exercise all three arm CLI plans here.
+  for (const generator of [...generators, ...armPlans.slice(1)]) {
     let plans;
     check(`${generator.script} supports a Blender-free output plan`, () => {
       plans = fixtureRoots.map(fixtureRoot => pathPlan(generator, fixtureRoot));

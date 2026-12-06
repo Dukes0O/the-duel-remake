@@ -144,7 +144,7 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
    | Subject | Kit | Worked example |
    | --- | --- | --- |
    | Vehicles, buildings, anything that curves every way | **`carve_object` in `photo_carve.py`: fill in a table, write no carving code** | Dot's Diner in `town-outposts.py`; the table at the top of `photo_carve.py` |
-   | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-story.py`, `people-crew.py` with `people-head.py`, `people-trial-b-arms.py` |
+   | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-story.py`, `people-crew.py` with `people-head.py`, `people-arms.py` |
    | A person's head, a crowd figure far off, and anything `carve_object` cannot reach | `hull_model.py` directly | `town-walkers.py`, `rattler-photo.py` |
    | Lattices, booms, masts, anything with open holes | `trace` and `slab` in `photo_model.py` | the tow rig's boom in `town-trucks-1.py` |
    | Plate-work, planks, drums, a steam engine | `photo_model.py` flat parts and lathes | `rail-trains.py` |
@@ -981,9 +981,15 @@ and chose it for the player's own arms the same day ("We will go with B"). Every
 | --- | --- | --- |
 | A story person, who stands, sits, walks and talks | `tools/blender/people-story.py` (Clinker) | One row of `PEOPLE`: the crops, the joints read off the front photograph, the hand boxes, the rows where each garment starts and ends. Four to six rounds of pictures. |
 | A crew fighter with the twelve released movements | `tools/blender/people-crew.py` and `people-head.py` (Cinder) | One fitting per person. Place the shoulder joint in the middle of the sleeve. The near and far models each draw three closed parts in one draw. |
-| The player's own arms | `tools/blender/people-trial-b-arms.py` (Rook) | One row: three boxes on the photographs (bare forearm, glove, sleeve cloth) and the length of the rolled sleeve. |
+| The player's own arms | `tools/blender/people-arms.py` (all eight crew) | One row: three boxes on the photographs (bare forearm, glove, sleeve cloth) and the length of the rolled sleeve. |
 
 Cinder's respirator, belt pouches and cylinder now project from her clothes. The far version reduces the same three closed surfaces to 1,720 triangles. The trial of the player's hands also showed that the fingers did not close fully round a handle. The hands batch records that result.
+
+For a first-person arm with a heavy wrist guard, take the wrist-to-elbow line from the fitted joints. On Tusk, the plate pulled one wrist turn flat in the game. Two cross-sections through the forearm let the plate turn with his hand while his elbow held its angle. A stray finger weight on a vertex 180 mm behind the wrist stretched a sleeve edge. Check the posed mesh and the game picture after cutting those sections.
+
+At a held item, measure the skin on the fingers and the heel of the hand separately. A triangle at the base of a finger can take most of its weight from the wrist. Record the finger weights and the item's closed surfaces before deciding what a finger rotation can fix. Measure a free hand in its wrist frame when comparing two clips that carry the wrist to different places.
+
+When hand models replace the game files, keep the old camera positions and the old pictures for comparison. Read each new hand through the normal crew selector as well as the art stand. Check the model hash at both equipment-camera entries: an empty evidence folder, which uses the last reviewed shot list, and a freshly written manifest. In Blender, count the meshes driven by the exported armature. Import can also create a hidden bone-display mesh; that mesh never reaches the game.
 
 **How a batch of the rebuild runs** (every `PEOPLE-REBUILD-*` card; the card names the people).
 
@@ -1045,6 +1051,13 @@ Cinder's respirator, belt pouches and cylinder now project from her clothes. The
 - **Look with back faces hidden as well as shown.** A plain render draws both sides of every face, and that hides
   the cracks and open lids a one-sided view shows.
 
+- **Measure where a fingertip ends as well as what it touches.** A cap touching the side of a handle can disappear behind it in the game. Before replacing an arm, record the old mesh’s visible cap in the mount’s space. Fit the new skin to that endpoint. The base figure’s last joint marker may end before the skin does. Check the whole posed finger surface, including triangles shared with the palm, for overlap. Confirm the four cap patches are still visible in the ordinary camera with the prop drawn.
+- **Check the joint weights of the skin that enters a handle.** On Tusk, a corner below the little finger followed the wrist by 99%. Curling the little finger left that corner inside the Taser. A small shape change at that grip cleared it. Swap to another item in the ordinary game and check that the hand returns to its usual shape.
+- **Count what the hand covers.** Photograph the ordinary hold first. In the same frame, count the visible pixels of a small light with the hand drawn and with it hidden. Keep the prop in both passes so its own rim casts the same outline. Rook’s coil looked clear on the sheet while his hand still covered 77 of 344 light pixels.
+- **A small photograph gives colour, not a close-up texture.** Take the colour of the actual glove and sleeve from the crew photograph. Draw leather grain, knuckle wear and cloth threads at the atlas size. Read the final screen colour from pixels occupied by that material with the game’s lights and camera still in place.
+- **Match the arm the player sees to the body they meet.** Sample the sleeve, forearm wrap and glove on the person's rebuilt body. Photograph those same surfaces on the body and the player's arm under the same game lights. Compare each colour channel only where that surface is visible. Put the two pictures beside each other so a dark cuff cannot stand in for the sleeve. Count the visible pixels when choosing the pose. Cinder's wrench showed two sleeve pixels, while her launcher showed more than 200. If the game arm is unexpectedly dark, read the exported texture as well. Converting Rook's sRGB samples twice wrote 20/14/10 into the glove where the source was 79/66/55. Tusk’s reference initially showed only two sleeve pixels because the yard fighter stood in front of his photographed body. Hide that fighter for the reference exposure, restore its previous visibility, and keep the surface mask whenever a measured patch falls below 12 visible pixels.
+- **Check a resting hand from its curled pose.** Measure fingertip spacing across the palm after the fingers have curled. Rook's fingers drew closer to the wrist while their tips stayed 80 mm apart. Adjust the sideways angle at the first knuckle, then check the ember pot picture for a loose, gathered hand.
+- **Check the wrist after reducing the mesh.** Rook's wrist grew 25 open edges when the reducer treated UV seams as separate pieces. Import the base with `merge_vertices=True`, then reduce it. Cut rings at the photographed cuff and glove edge before assigning materials. A long triangle spanning the edge paints a point of leather down bare skin. When adding rings through a sleeve, give vertices at the same depth the same share of wrist movement. Separate face cuts on Dune gave neighbouring vertices different weights, stretching a 5.4 mm edge to 22.1 mm during a wrist turn.
 - **Rest the arms after painting.** Project the sleeves while the arms expose their sides in the photograph. Rotate
   each sleeve, its hand and its joint centres together about the shoulder before export. Curl each successive finger
   joint towards the palm with a smaller bend at the thumb. Ease the index finger open a little more than the ring finger.
