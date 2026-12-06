@@ -1398,8 +1398,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "L"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    status: "review"
+    waiting_on: "claude"
     needs: [NIGHTS-RAID]
     locks: ["story-last-night"]
     flag: "story-night-5"
