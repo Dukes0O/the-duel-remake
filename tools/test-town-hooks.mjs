@@ -1390,7 +1390,8 @@ await test('the visit picker starts the visit and shows the warning after a comm
   assert.deepEqual((await store.load(home.id)).town.buildings.map(coords), [road]);
 });
 
-await test('mission failure leaves the saved town layout intact and resumes at Glasshouse', async () => {
+for (const savePoints of [true, false]) await test(
+  'mission failure leaves the town layout intact with save points ' + (savePoints ? 'on' : 'off'), async () => {
   const {App} = await import('../src/app.js');
   const {PLAYERS_KEY} = await import('../src/progression.js');
   const {createTownWorld} = await import('../src/town/town-world.js');
@@ -1408,12 +1409,14 @@ await test('mission failure leaves the saved town layout intact and resumes at G
   const app = new App();
   app.audio.unlock = () => {};
   app.duel.featureFlags = {enabled: flag =>
-    ['hidden-road', 'story-choices', 'save-points', 'people-harm', 'wasteland-town'].includes(flag)};
+    flag === 'save-points' && savePoints || ['hidden-road', 'story-choices', 'people-harm', 'wasteland-town'].includes(flag)};
   assert(app.visitWasteland());
   const jobId = 'town-haul-salvage';
   assert(await app.startTownJob(fx.town, jobId));
   const {duel} = app, {state} = duel, job = state.arena.worldJob;
   assert.equal(job.definition.id, jobId);
+  const carAt = () => duel.course.worldAt(duel.state.s, duel.state.lateral);
+  const openedAt = carAt();
   const layout = createTownWorld(departure.town);
   assert.deepEqual(job.definition.layout, layout);
   const savedBytes = localStorage.getItem(PLAYERS_KEY);
@@ -1429,7 +1432,20 @@ await test('mission failure leaves the saved town layout intact and resumes at G
   }
   assert.equal(state.arena.result?.reason, 'people-harm-failed');
   assert.equal(await app.worldJobAgain(), true);
-  assert.equal(duel.state.arena.worldJob.savePointVisit.id, 'glasshouse');
+  const resumed = duel.state.arena.worldJob;
+  if (savePoints) {
+    const {savedRoamPoint} = await import('../src/world/open/save-point-places.js');
+    const {savedOpenRecord} = await import('../src/world/open/open-save.js');
+    const expected = savedRoamPoint(savedOpenRecord(app.profile), duel.featureFlags).footStart;
+    assert.equal(resumed.savePointVisit.id, 'glasshouse');
+    assert(Math.hypot(duel.state.fighter.x - expected.x, duel.state.fighter.z - expected.z) < 1);
+  } else {
+    const at = carAt();
+    assert.equal(resumed.definition.id, jobId);
+    assert.deepEqual(resumed.definition.layout, layout);
+    assert(Math.hypot(at.x - openedAt.x, at.z - openedAt.z) < 1);
+  }
+  assert.equal(resumed.peopleHarm, null);
   assert.equal(localStorage.getItem(PLAYERS_KEY), savedBytes);
   assert.deepEqual(await store.townRecordForSave(fx.town.id), departure);
   assert(app.returnToYard());

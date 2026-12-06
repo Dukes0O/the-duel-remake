@@ -16,12 +16,13 @@ import {savedLedger} from '../src/story/ledger-save.js';
 import {settleNight2} from '../src/story/night-2-save.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {night2Opening} from '../src/world/jobs/night-2.js';
-import {daySecondsOf, outingAvailable} from '../src/world/open/day-rule.js';
+import {daySecondsOf, DUSK_START, outingAvailable} from '../src/world/open/day-rule.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from '../src/world/open/open-save.js';
 import {worldForProfile} from '../src/world/open/open-world.js';
 import {openRoamJob} from '../src/world/open/roam-job.js';
 import {routineFor} from '../src/world/open/routine-run-rule.js';
+import {EXILE_CAMP, insideTinTown} from '../src/world/tin-town-exile-places.js';
 
 const flags = createFeatureFlags({storage: null, qa: true,
   search: '?flags=save-points,story-choices,story-everburn,scablands-runs'});
@@ -147,17 +148,49 @@ test('starting again keeps the finished beat and plays the next step again', () 
   assert.equal(savedOpenRecord(final).threads['burned-camp'].beat, 'rim');
 });
 
-test.skip('after exile, Start in Tin Town resumes the same save outside the gate (HARM-THROWN-OUT)', () => {
+test('after exile, Start in Tin Town resumes the same save outside the gate (HARM-THROWN-OUT)', () => {
   const store = memoryStorage(currentFixture);
-  // HARM-THROWN-OUT adds exile to this memory fixture before opening the career.
-  const saved = profileOf(store), app = appAtYard(store);
+  const original = profileOf(store);
+  const night = savedLedger(original).night;
+  const people = Object.fromEntries(['tin-cook', 'tin-porter'].map(id => [id, {kind: 'resident', health: 0, night}]));
+  const amends = Object.keys(people).map(personId => ({personId, deliveredKg: 0}));
+  const data = {...savedOpenRecord(original), peopleHarm: {version: 1, people, killings: 2, warned: true},
+    tinTownExile: {version: 1, gateClosed: true, amends}};
+  assert(commit(store, {...original, story: {...original.story, open: data}}));
+  const app = appAtYard(store), saved = profileOf(store);
+  app.duel.featureFlags = {enabled: id => id === 'people-harm' || flags.enabled(id)};
   assert(app.startOpenRoam(), 'open the return choice');
+  assert.equal(app.openRoamReturnPrompt().id, 'glasshouse', 'an outside save remains a valid separate choice');
   assert(app.chooseOpenRoamReturn('tin-town'), 'choose Start in Tin Town');
   const {fighter} = app.duel.state;
-  assert(fighter.z > NIGHT_2_SITES.gate.z, 'the player arrives on the outside of the gate');
+  assert(!insideTinTown(fighter), 'the player arrives on the outside of the gate');
+  assert(Math.hypot(fighter.x - EXILE_CAMP.footStart.x, fighter.z - EXILE_CAMP.footStart.z) < 1);
   const {open, ledger, scrap} = jobOf(app).open.world;
   assert.deepEqual({open, ledger, scrap}, {open: savedOpenRecord(saved), ledger: savedLedger(saved), scrap: saved.wasteland.scrap});
   assert.deepEqual(profileOf(store), saved, 'returning in another place keeps the same saved progress');
+});
+
+test('the camp banks free roam at dusk and keeps an unfinished chapter at its opening', () => {
+  const base = profileOf(memoryStorage(currentFixture));
+  const harmFlags = {enabled: id => ['story-choices', 'people-harm'].includes(id)};
+  for (const night of [2, 6]) {
+    const ledger = {...savedLedger(base), night};
+    const start = worldForProfile({...base, story: {...base.story, ledger}});
+    const people = {'tin-cook': {kind: 'resident', health: 0, night}, 'tin-porter': {kind: 'resident', health: 0, night}};
+    const peopleHarm = {version: 1, people, killings: 2, warned: true};
+    const tinTownExile = {version: 1, gateClosed: true, amends: Object.keys(people).map(personId => ({personId, deliveredKg: 0}))};
+    const open = {...start.open, peopleHarm, tinTownExile, savePointId: EXILE_CAMP.id, day: {night, seconds: DUSK_START + 1}};
+    const profile = {...base, story: {...base.story, ledger, open}};
+    const kept = settleOpenHearth(profile, {...start, open}, {night, storyChoices: true, featureFlags: harmFlags});
+    assert(kept.ok && kept.changed, kept.reason);
+    const record = savedOpenRecord(kept.profile);
+    assert.equal(record.savePointId, EXILE_CAMP.id);
+    assert.deepEqual(record.day, {night: night === 2 ? night : night + 1, seconds: 0});
+    assert.deepEqual(record.tinTownExile, tinTownExile);
+    assert.deepEqual(record.peopleHarm, peopleHarm);
+    assert.equal(savedLedger(kept.profile).night, record.day.night);
+    if (night === 2) assert.deepEqual(savedLedger(kept.profile), ledger);
+  }
 });
 
 test('Bess uses the outing once on departure and quitting pays no delivery', () => {

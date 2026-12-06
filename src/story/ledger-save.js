@@ -1,4 +1,5 @@
 // The ledger is optional even in a profile which already has other stories.
+import {tinTownGateShut} from '../world/open/tin-town-exile.js';
 import {applyChoice, bankHearth, createLedger} from './ledger.js';
 import {chapterForNight} from './chapters.js';
 import {replayTelling} from './ledger-replay.js';
@@ -93,8 +94,12 @@ export function directBankedOpenWorld(world, {storyChoices, holds, view} = {}) {
 export function bankOpenHearth(world, night, {storyChoices, featureFlags, holds = [], view} = {}) {
   if (storyChoices !== true || world.ledger.night !== night) return null;
   const current = chapterForNight(world.ledger, featureFlags, storyChoices);
-  if (current && !current.finished) return null;
   if (!['dusk', 'dark'].includes(partOfDay(daySecondsOf(world)))) return null;
+  if (current && !current.finished) {
+    // The camp advances to dawn without banking or skipping an unfinished chapter.
+    if (!tinTownGateShut(world.open, featureFlags)) return null;
+    return {...world, open: {...world.open, day: {night, seconds: 0}}};
+  }
   return bankStoryOpenWorld(world, {storyChoices, holds, view, mesaEnabled: featureFlags?.enabled('story-day-3') === true});
 }
 

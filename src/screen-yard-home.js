@@ -15,17 +15,19 @@ import {night2Page} from './world/jobs/night-2.js';
 import {day3LedgerMemories, ledgerPageMarkup} from './story/ledger-ui.js';
 import {yardThingsToTry} from './yard-things-to-try.js';
 import {savedOpenRecord} from './world/open/open-save.js';
+import {EXILE_REFUSAL, tinTownGateShut} from './world/open/tin-town-exile.js';
+import {tinTownChapterUsesGate} from './world/tin-town-exile-places.js';
 import {canBorrowDrill, canBorrowDigger} from './world/open/home-rule.js';
 import {canRunTimber} from './world/open/home-timber-rule.js';
 import {apprenticeAway} from './world/open/content/home-timber.js';
 
 const button = (label, action) => `<button type="button" data-action="${action}">${label}</button>`;
-function nightsFound(profile, ledger) {
+function nightsFound(profile, ledger, exiled) {
   const count = night5Count(profile);
   const replay = night5ReplayAvailable(profile, ledger);
   return '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
     '<p>Endings found: ' + count.endings + ' of 4. Choices seen: ' + count.choices + ' of 36.</p>' +
-    (replay ? button('Play Night 5 again', 'story-night-5') : '') + '</article>';
+    (replay ? exiled ? '<p>' + EXILE_REFUSAL + '</p>' : button('Play Night 5 again', 'story-night-5') : '') + '</article>';
 }
 const courseNames = new Map(COURSE.map(course => [course.id, course.name]));
 const defeated = (career, id) => career?.warlords?.[id]?.defeated === true ||
@@ -106,9 +108,12 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   const ledger = ledgerAvailable ? savedLedger(profile) : null;
   const current = ledgerAvailable ? chapterForNight(ledger, featureFlags) : null;
   const chapter = current && !current.finished ? current.chapter : null;
-  const chapterButton = row => button(chapterTitle(row), row.id);
+  const exiled = tinTownGateShut(savedOpenRecord(profile), featureFlags);
+  const blocked = row => exiled && tinTownChapterUsesGate(row.id);
+  const chapterButton = row => blocked(row)
+    ? '<p>' + escapeHTML(chapterTitle(row)) + '. ' + EXILE_REFUSAL + '</p>' : button(chapterTitle(row), row.id);
   const story = ledgerAvailable ? chapter ? {
-    text: chapter.nextUp, button: chapterButton(chapter),
+    text: blocked(chapter) ? EXILE_REFUSAL : chapter.nextUp, button: blocked(chapter) ? '' : chapterButton(chapter),
   } : {
     text: 'Read the mission board and see what people remember before you go out again.',
     button: button('Read the mission board', 'yard-cards'),
@@ -133,7 +138,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
       (featureFlags?.enabled('home-ground') === true && canBorrowDigger(savedOpenRecord(profile)?.home) ?
         button("Go out in Tin Town's digger", 'story-open-digger') : '') +
       button('What people remember', 'yard-ledger') + '</article>' : '') +
-      (ledgerAvailable && featureFlags?.enabled('story-night-5') === true ? nightsFound(profile, ledger) : '') +
+      (ledgerAvailable && featureFlags?.enabled('story-night-5') === true ? nightsFound(profile, ledger, exiled) : '') +
       emberWallMarkup(ember) + waterWallMarkup(water) + (storyWall ? cardWallScreen(profile,escapeHTML) : '');
   } else if (panel === 'ledger' && ledgerAvailable) {
     const ledger = savedLedger(profile), page = night2Page(ledger);

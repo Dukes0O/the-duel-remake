@@ -10,6 +10,10 @@ import {savedLedger} from '../src/story/ledger-save.js';
 import {EMBER_JOBS} from '../src/story/ember-save.js';
 import {CAST} from '../src/world/cast.js';
 import {savedRoamPoint} from '../src/world/open/save-point-places.js';
+import {EXILE_CAMP, EXILE_GATE_DROP, EXILE_OPENINGS, EXILE_PILES, insideTinTown} from '../src/world/tin-town-exile-places.js';
+import {EXILE_REFUSAL, currentAmends} from '../src/world/open/tin-town-exile.js';
+import {sweepObstacle} from '../src/collision.js';
+import {stepFighter} from '../src/onfoot.js';
 import {routineFor} from '../src/world/open/routine-run-rule.js';
 import {settleNight2} from '../src/story/night-2-save.js';
 import {directThreads} from '../src/story/threads/director.js';
@@ -752,6 +756,220 @@ for (const [jobId, start] of [
   assert.equal(app.profile.credits, profileOf(localStorage).credits);
   assert.equal(seenProfile, app.profile, 'The accepted career is in place before the synchronous load event.');
   assert.equal(localStorage.getItem(PLAYERS_KEY), savedBytes);
+}
+
+// Black-box starts for the earlier failed-mission paths the card promised to cover.
+// An opening and the entire accepted career must survive each different result path.
+for (const [jobId, points, start] of [
+  ['story-night-2', false, app => app.startNight2()],
+  ['gas-run-long', false, app => app.gasRun('long')],
+  ['everburn-get-out-and-walk', false, app => app.everburnStep('get-out-and-walk')],
+  ['open-roam', false, app => app.startOpenRoam()],
+  ['town-drive', true, app => app.startTownDrive(createTown(67, 'Failure fixture'))],
+  ['everburn-get-out-and-walk', true, app => app.everburnStep('get-out-and-walk')],
+]) {
+  const flags = {enabled: id => on.enabled(id) || id === 'save-points' && points ||
+    ['people-harm', 'story-everburn', 'scablands-runs', 'wasteland-town'].includes(id)};
+  const fixture = loadFixture('27-story-save-point.json');
+  fixture[PLAYERS_KEY].players[0].profile.story.ember = {read: true, jobs: jobId === 'gas-run-long' ? [...EMBER_JOBS] : [EMBER_JOBS[0]]};
+  const app = appAtYard(fixture, flags);
+  assert(await start(app), jobId + ' starts with save-points ' + points);
+  const started = runningJob(app), {state, course} = app.duel;
+  assert.equal(started.definition.kind === 'town-drive' ? 'town-drive' : started.definition.id, jobId);
+  const openingAt = state.onFoot ? {...state.fighter} : course.worldAt(state.s, state.lateral);
+  const before = localStorage.getItem(PLAYERS_KEY);
+  started.tinTownExile = {version: 1, gateClosed: true, amends: [{personId: 'tin-cook', deliveredKg: 400}]};
+  if (started.night2) started.night2.ledger.marks.push('unsaved-night-2');
+  if (started.open) started.open.world.open.car.dirt = .72;
+  failCurrentMission(app);
+  assert(await app.worldJobAgain(), jobId + ' restarts with save-points ' + points);
+  const resumed = runningJob(app), next = app.duel.state;
+  assert.equal(resumed.tinTownExile, null);
+  assert.equal(resumed.peopleHarm, null);
+  assert(!resumed.night2?.ledger.marks.includes('unsaved-night-2'));
+  assert.notEqual(resumed.open?.world.open.car.dirt, .72);
+  assert.equal(localStorage.getItem(PLAYERS_KEY), before);
+  const at = next.onFoot ? next.fighter : app.duel.course.worldAt(next.s, next.lateral);
+  const expected = points ? savedRoamPoint(savedOpenRecord(profileOf(localStorage)), flags).footStart : openingAt;
+  assert(Math.hypot(at.x - expected.x, at.z - expected.z) < 1.5, jobId + ' starts where the accepted save puts the player');
+  if (points) assert.equal(resumed.savePointVisit.id, 'glasshouse');
+  else assert.equal(resumed.definition.id, started.definition.id);
+}
+
+// One memory-only career follows the exile from the ordinary impact event through real hauling.
+{
+  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'story-everburn', 'scablands-runs'].includes(id)};
+  const app = appAtYard(loadFixture('27-story-save-point.json'), flags);
+  const before = localStorage.getItem(PLAYERS_KEY);
+  assert.equal(savedOpenRecord(app.profile).tinTownExile, undefined);
+  assert(app.startOpenRoam());
+  const {duel} = app, {state} = duel;
+  const job = runningJob(app);
+  assert.equal(job.tinTownExile, null, 'an older save starts with the gate open');
+  state.countdown = 0;
+  const tick = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) duel.step(dt); };
+  tick(3);
+  let at = 0;
+  const kill = id => {
+    for (let i = 0; i < 3; i++) {
+      const person = job.storyPeople.find(actor => actor.id === id);
+      assert(person, id + ' is a live resident until the killing');
+      duel.emit({personInjured: {personId: id, cause: 'blast', item: 'rpg', damage: 40,
+        at: ++at, position: person.position}});
+      tick();
+    }
+  };
+  kill('tin-cook');
+  assert.equal(localStorage.getItem(PLAYERS_KEY), before, 'the first harm is still unbanked');
+  kill('tin-porter');
+  await Promise.resolve();
+  assert.equal(runningJob(app), job, 'open roaming stays in the same world when the player is ejected');
+  assert(state.onFoot && !insideTinTown(state.fighter));
+  assert(Math.hypot(state.fighter.x - EXILE_CAMP.footStart.x, state.fighter.z - EXILE_CAMP.footStart.z) < 1);
+  const kept = savedOpenRecord(profileOf(localStorage));
+  assert.equal(kept.savePointId, EXILE_CAMP.id);
+  assert.equal(kept.peopleHarm.killings, 2);
+  assert.deepEqual(kept.tinTownExile.amends, ['tin-cook', 'tin-porter'].map(personId => ({personId, deliveredKg: 0})));
+  assert.equal(kept.tinTownExile.gateClosed, true);
+
+  const standAt = (point, yaw = 0) => {
+    const near = duel.course.nearest(point.x, point.z);
+    Object.assign(state.fighter, {x: point.x, y: point.y, z: point.z, s: near.s, lateral: near.lateral, yaw,
+      groundY: point.y, airHeight: 0, verticalSpeed: 0, speed: 0});
+    state.onFoot = true;
+  };
+  for (const {id, from, to} of EXILE_OPENINGS) {
+    const heading = Math.atan2(to.x - from.x, to.z - from.z);
+    const hit = job.solidGrid.near(from.x, from.z, to.x, to.z, 4).some(solid =>
+      (solid.id.startsWith('exile-') || solid.id === 'hot-delivery-town-door') && sweepObstacle(from, to, solid, heading));
+    assert(hit, id + ' catches a car at the physical closure');
+    standAt(from, heading);
+    for (let i = 0; i < 450; i++) stepFighter(duel.course, state, state.fighter, {forward: true, sprint: true});
+    assert(!insideTinTown(state.fighter), id + ' catches a sprinting walker');
+  }
+
+  standAt(EXILE_CAMP.flatbed);
+  duel.setInput({interact: true});
+  tick(3);
+  duel.setInput({interact: false});
+  assert.equal(job.vehicle.id, 'flatbed', 'the normal use control borrows the camp vehicle');
+  const placeDrive = ({x, y, z}, mph = 0) => {
+    const near = duel.course.nearest(x, z);
+    Object.assign(state, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral,
+      groundHeight: y, prevGroundHeight: y, speedMph: mph, pushVelocity: 0, airHeight: 0, verticalSpeed: 0});
+    state.onFoot = false;
+  };
+  const haul = (material, seconds) => {
+    const {position} = EXILE_PILES[material];
+    assert.equal(currentAmends(job.tinTownExile).material, material);
+    placeDrive(position);
+    tick(1);
+    tick(Math.ceil(seconds * 4), .25);
+    assert(job.vehicle.loadKg > 0);
+    placeDrive(position, 5);
+    tick(2);
+    placeDrive(EXILE_GATE_DROP.position);
+    tick(2);
+    tick(40, .25);
+    assert.equal(job.vehicle.loadKg, 0, 'unload removes the matching weight from the actual truck');
+  };
+  haul('steel', 3.25);
+  const short = job.tinTownExile.amends[0].deliveredKg;
+  assert(short > 0 && short < 2000);
+  assert.equal(job.tinTownExile.amends[1].deliveredKg, 0);
+  haul('steel', 24);
+  assert.equal(job.tinTownExile.amends[0].deliveredKg, 2000);
+  haul('timber', 15);
+  assert.equal(job.tinTownExile.gateClosed, false);
+  assert.equal(job.tinTownExile.amends[1].deliveredKg, 2000);
+  tick(8, .25);
+  assert.equal(job.tinTownGateProgress, 1);
+  const mainGate = EXILE_OPENINGS[0];
+  assert(!job.solidGrid.townGate.some(solid => sweepObstacle(mainGate.from, mainGate.to, solid, Math.PI)));
+  assert(!job.solidGrid.near(5904, 0, 5922, 0, 2).some(row => row.id.startsWith('exile-')));
+  placeDrive(EXILE_GATE_DROP.position);
+  kill('tin-child');
+  await Promise.resolve();
+  assert.equal(job.tinTownExile.gateClosed, true);
+  assert.equal(currentAmends(job.tinTownExile).personId, 'tin-child');
+  assert.equal(currentAmends(job.tinTownExile).material, 'steel');
+  assert.equal(savedOpenRecord(profileOf(localStorage)).peopleHarm.killings, 3);
+  assert.equal(app.courseAccessMessage === EXILE_REFUSAL, false, 'roaming did not refuse the player');
+  assert(!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: {id: 'story-night-1'}}));
+  assert.equal(app.courseAccessMessage, EXILE_REFUSAL);
+}
+
+// A chapter has no open save boundary of its own. The same owner goes to a fresh camp
+// outing, and a refused write leaves the old story untouched until the camp can retry.
+{
+  const flags = {enabled: id => on.enabled(id) || id === 'people-harm'};
+  const app = appAtYard(loadFixture('27-story-save-point.json'), flags), {duel} = app;
+  assert(app.startNight2());
+  const chapter = runningJob(app), oldArena = duel.state.arena;
+  const before = localStorage.getItem(PLAYERS_KEY), keptLedger = savedLedger(app.profile);
+  {
+    const {state} = duel;
+    state.countdown = 0;
+    for (let i = 0; i < 4; i++) duel.step(1 / 60);
+    chapter.night2.ledger.marks.push('discarded-chapter-choice');
+    let seconds = 0;
+    for (const id of ['tin-cook', 'tin-porter']) {
+      const actor = chapter.storyPeople.find(person => person.id === id);
+      assert(actor, 'the authored chapter has ' + id);
+      for (let i = 0; i < 3; i++) {
+        duel.emit({personInjured: {personId: id, cause: 'blast', item: 'rpg', damage: 40,
+          at: ++seconds, position: actor.position}});
+        duel.step(1 / 60);
+      }
+    }
+  }
+  const write = localStorage.setItem;
+  localStorage.setItem = () => { throw Error('Fixture quota refusal'); };
+  try { await Promise.resolve(); } finally { localStorage.setItem = write; }
+  const camp = runningJob(app);
+  assert.notEqual(duel.state.arena, oldArena);
+  assert.equal(camp.definition.id, 'open-roam');
+  assert.equal(camp.savePointVisit.saved, false);
+  assert(!insideTinTown(duel.state.fighter));
+  assert.equal(localStorage.getItem(PLAYERS_KEY), before);
+  assert.deepEqual(camp.open.world.ledger, keptLedger);
+  assert(!camp.open.world.ledger.marks.includes('discarded-chapter-choice'));
+  assert.equal(camp.peopleHarm.killings, 2);
+  app.advance(2.2);
+  assert.equal(camp.savePointVisit.saved, true);
+  const accepted = profileOf(localStorage);
+  assert.equal(savedOpenRecord(accepted).savePointId, EXILE_CAMP.id);
+  assert.equal(savedOpenRecord(accepted).peopleHarm.killings, 2);
+  assert.equal(savedOpenRecord(accepted).tinTownExile.gateClosed, true);
+  const after = savedLedger(accepted);
+  assert.equal(after.night, keptLedger.night);
+  assert.deepEqual(after.stocks, keptLedger.stocks);
+  assert.deepEqual(after.words, keptLedger.words);
+  assert(!after.marks.includes('discarded-chapter-choice'));
+}
+
+// A corrupted optional debt cannot hide the previous career or settle a different household.
+{
+  const base = profileOf(memoryStorage(newFixture));
+  const start = worldForProfile(base), night = start.ledger.night;
+  const people = {'tin-cook': {kind: 'resident', health: 0, night}, 'tin-porter': {kind: 'resident', health: 0, night}};
+  const peopleHarm = {version: 1, people, killings: 2, warned: true};
+  const good = {version: 1, gateClosed: true, amends: [
+    {personId: 'tin-cook', deliveredKg: 630}, {personId: 'tin-porter', deliveredKg: 0}]};
+  const record = {...start.open, peopleHarm, tinTownExile: good};
+  const owner = {...base, story: {...base.story, open: record}};
+  assert.equal(savedOpenRecord(owner), record);
+  for (const amends of [
+    [{personId: 'tin-child', deliveredKg: 0}],
+    [{personId: 'tin-cook', deliveredKg: 8000}],
+    [{personId: 'tin-cook', deliveredKg: 1}, {personId: 'tin-cook', deliveredKg: 1}],
+    [{personId: 'tin-cook', deliveredKg: 1}, {personId: 'tin-porter', deliveredKg: 1}],
+  ]) {
+    const bad = {...record, tinTownExile: {...good, amends}};
+    const malformed = {...owner, story: {...owner.story, open: bad}};
+    assert.deepEqual(savedOpenRecord(malformed), {...start.open, peopleHarm});
+    assert.equal(settleOpenWorld(owner, {...start, open: bad}).profile, owner);
+  }
 }
 
 function tellNight2(app, extraQuestion = false) {

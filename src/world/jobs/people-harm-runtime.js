@@ -3,6 +3,8 @@ import {applyPeopleInjuries, canHarmOwnPerson, HARM_WARNING, harmPersonId, PEOPL
 import {createStoryPeople} from './story-people.js';
 import {FOOT_FIGHT_RULE} from './foot-fight-rule.js';
 import {canUseFrom, clearToolLine} from './steps/reach.js';
+import {EXILE_GATE_DROP, insideTinTown} from '../tin-town-exile-places.js';
+import {chapterForJob} from '../../story/chapters.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const validPoint = point => [point?.x, point?.y, point?.z].every(Number.isFinite);
@@ -14,6 +16,8 @@ export function beginPeopleHarm(duel, world) {
   world.peopleHarmOn = true;
   world.peopleHarmAtStart = world.open?.world.open.peopleHarm ?? world.definition.peopleHarmAtStart ?? null;
   world.peopleHarm = world.peopleHarmAtStart;
+  world.tinTownExileAtStart = world.open?.world.open.tinTownExile ?? world.definition.tinTownExileAtStart ?? null;
+  world.tinTownExile = world.tinTownExileAtStart;
   const appointment = everburnAppointment(world);
   if (appointment) {
     // Use the same live person for the body, contact and bandage.
@@ -150,26 +154,46 @@ export function applyQueuedPeopleInjuries(duel, world, listener) {
   world.personInjuries = [];
   const cast = world.storyPeople ?? [];
   if (!listener && duel.state.onFoot) listener = duel.state.fighter;
-  const {harm, events} = applyPeopleInjuries(world.peopleHarm, cast, hits, peopleHarmNight(world));
-  if (harm !== world.peopleHarm) {
-    world.peopleHarm = harm;
-    if (world.open) {
-      const live = world.open.world;
-      world.open = {...world.open, world: {...live, open: {...live.open, peopleHarm: harm}}};
-    }
+  const {harm, exile, events} = applyPeopleInjuries(world.peopleHarm, cast, hits, peopleHarmNight(world), world.tinTownExile);
+  if (harm !== world.peopleHarm) world.peopleHarm = harm;
+  if (exile !== world.tinTownExile) setTinTownExile(world, exile);
+  if (world.open && events.length) {
+    const live = world.open.world;
+    world.open = {...world.open, world: {...live, open: {...live.open, peopleHarm: harm}}};
   }
+  const failed = events.some(event => event.type === 'peopleHarmMissionFailed');
   for (const event of events) {
     if (event.type === 'peopleHarmWarning') warn(duel, cast, event, listener);
     else if (event.type === 'peopleHarmMissionFailed') {
       world.peopleHarmFailure = event;
       duel.emit({peopleHarmMissionFailed: event,
         arenaTell: {id: 'people-harm-failed', cue: 'world.harm.mission-failed', seconds: 0}});
-    } else if (event.type === 'peopleHarmExile') duel.emit({peopleHarmExile: event});
-    else {
+    } else if (event.type === 'peopleHarmExile') {
+      if (failed) continue;
+      const chapter = !!chapterForJob(world);
+      const ejected = chapter || insideTinTown(event.position) || (validPoint(listener) && insideTinTown(listener));
+      const warning = ejected ? HARM_WARNING.auntie : HARM_WARNING.cinder;
+      const text = ejected
+        ? 'I warned you, and you did it again. The gate is shut to you until you have made it right with the families of the people you killed. You can sleep at the camp outside the wall.'
+        : 'Auntie Solder has shut the gate to you. Nobody in Tin Town will let you in until you have made amends to the families. There is a camp outside the gate where you can sleep and save.';
+      const auntie = cast.find(person => harmPersonId(person) === 'auntie-solder');
+      duel._storyCallout(text, 9, true, true);
+      duel.emit({peopleHarmExile: {...event, ejected, chapter, text},
+        arenaTell: {id: warning.cue, cue: warning.cue, seconds: 0, ...(ejected && auntie && {position: auntie.position})}});
+      duel.emit({arenaTell: {id: 'tin-town-exile-gate', cue: 'world.tintown.gate', position: EXILE_GATE_DROP.position, seconds: 0}});
+    } else {
       const impact = event.type === 'personKilled' || event.item === 'burning-brand';
       duel.emit({[event.type]: event, ...(impact && {arenaTell: {id: event.personId, cue: 'fight.boof',
         position: event.position, seconds: 0}})});
     }
+  }
+}
+
+export function setTinTownExile(world, exile) {
+  world.tinTownExile = exile;
+  if (world.open) {
+    const live = world.open.world;
+    world.open = {...world.open, world: {...live, open: {...live.open, tinTownExile: exile}}};
   }
 }
 

@@ -3,6 +3,8 @@ import {missionSkull, noteStock} from './mission-board-look.js';
 import {missionBriefing} from './mission-board-briefing.js';
 import {savedLedger} from './ledger-save.js';
 import {savedOpenRecord} from '../world/open/open-save.js';
+import {EXILE_REFUSAL, tinTownGateShut} from '../world/open/tin-town-exile.js';
+import {tinTownChapterUsesGate} from '../world/tin-town-exile-places.js';
 import {savedMissionBoard, missionBoardWritable, writeMissionBoard} from './mission-board-save.js';
 import {BOARD_CUES, BOARD_THIN, missionNoteWords, changeMissionNote, missionBoardList, missionNote, refreshMissionBoard} from './mission-board.js';
 
@@ -30,7 +32,8 @@ export function missionBoardMarkup(profile, flags, escapeHTML, promptOptions = {
       const pick = status === 'filed' ? '' : status === 'carried'
         ? actionButton('mission-board-return', 'Put this note back', row.id)
         : actionButton('mission-board-take', 'Take this note', row.id);
-      const start = status === 'pinned' ? '' : actionButton(row.action,
+      const blocked = tinTownGateShut(facts.open, flags) && tinTownChapterUsesGate(row.action);
+      const start = blocked ? '<p>' + EXILE_REFUSAL + '</p>' : status === 'pinned' ? '' : actionButton(row.action,
         row.id === 'memories' ? 'Read what people remember' : 'Go to this work');
       // MISSION-BOARD-READ (Kyle, 2 December 2026): a slip shows its title, its one sentence, its danger and its time.
       // Opening the slip shows the whole note, each fact with its label in bold.

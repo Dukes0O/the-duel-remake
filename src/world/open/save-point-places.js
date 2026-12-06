@@ -10,6 +10,8 @@ import {gateOf, groundCentre, pieceInLand} from './home-rule.js';
 import {TOWN_GATE_CHAIN} from './wall-town-bell-rule.js';
 import {siteLookStage, sitePosition} from './site-rule.js';
 import {wallTownEnabled} from './wall-town-ground.js';
+import {EXILE_CAMP, insideTinTown} from '../tin-town-exile-places.js';
+import {tinTownGateShut} from './tin-town-exile.js';
 
 const row = (id, name, radius, positionFor, returnOnly = false) => Object.freeze({
   id, name, radius, returnOnly, positionFor,
@@ -60,16 +62,21 @@ export const ROAD_SAVE_POINTS = Object.freeze([
   {id: 'dead-mall', name: 'The Dead Mall', roads: ['mall-road']},
 ].map(point => Object.freeze({...point, roads: Object.freeze(point.roads)})));
 
-export const SAVE_POINT_PLACES = Object.freeze([home, ratchet, ...outpostPoints, ...campPoints,
+const exileCamp = row(EXILE_CAMP.id, EXILE_CAMP.name, EXILE_CAMP.radius, (open, {flags}) =>
+  tinTownGateShut(open, flags) ? EXILE_CAMP.fire : null);
+
+export const SAVE_POINT_PLACES = Object.freeze([home, ratchet, exileCamp, ...outpostPoints, ...campPoints,
   ...ROAD_SAVE_POINTS.map(({id, name, roads, returnOnly}) =>
     row(id, name, 18, () => ROAD_NET.road(roads[0]).points.at(-1), returnOnly)),
 ]);
 
 export function savedRoamPoint(open, flags) {
-  if (!open?.savePointId || flags?.enabled('save-points') !== true) return null;
+  const exile = tinTownGateShut(open, flags);
+  if (!open?.savePointId || flags?.enabled('save-points') !== true) return exile ? EXILE_CAMP : null;
   const point = SAVE_POINT_PLACES.find(point => point.id === open.savePointId);
   const position = point?.positionFor(open, {home: flags.enabled('home-ground') === true,
     ratchet: wallTownEnabled(flags) ? sitePosition('rats-nest', open.landSeed) : null, flags});
+  if (exile && (!position || point === exileCamp || insideTinTown(position))) return EXILE_CAMP;
   if (!position) return null;
 
   // Park outside camp buildings. Look for dry ground with room to board the car.
@@ -102,6 +109,7 @@ export function savedRoamPoint(open, flags) {
 export function savePointAt(job, player, currentId, flags) {
   let nearest = null, best = Infinity;
   for (const point of SAVE_POINT_PLACES) {
+    if (flags?.enabled('save-points') !== true && point !== exileCamp) continue;
     const position = point.position(job, flags);
     if (!position) continue;
     const current = point.id === currentId;
