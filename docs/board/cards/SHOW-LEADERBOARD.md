@@ -23,20 +23,24 @@ by repeating one. A night total was left out: a night's events change from night
 total, which reads worse than the best of each event. Ties go to whoever set the score first.
 
 **How a new player registers.** Automatically, and the name is the one on the player's career. Nothing to press, so
-nothing for a twelve-year-old to miss or forget: the first time a player finishes a Show Night event, the name goes on
-the board with that score, and every later best replaces it. A player who already has Show Night records is added the
-first time the board is opened or a score is saved. Before that the board says so in one line ("Finish an event and your
-name goes on the board."). The same name, in any capitals and spacing, is the same player, so a career that is made
-again with the same name keeps its place. Two people who pick the same name share a row (named in the card's leftovers).
+nothing for a twelve-year-old to miss or forget: the first time a Show Night score is saved to the player's records (a
+won night, or any go in a Turn Show), the name goes on the board with the player's bests, and every later best replaces
+the old one. A player who already has Show Night records is added the first time the board is opened. Until then the
+board says so in one line ("Win a night, or take a go in a Turn Show, and your name goes on the board."). The same name,
+in any capitals and spacing, is the same player, so a career that is made again with the same name keeps its place. Two
+people who pick the same name share a row (named in the leftovers).
 
-**Where it is seen.** In the Bowl: a **The board** button on the night picker opens the board (event buttons across the
+**Where it is seen.** In the Bowl: a **THE BOARD** button on the night picker opens the board (event buttons across the
 top, the player's own row marked), and the card after a night or a go in a Turn Show says where the player now stands
-on the board for each event just played. Beside the race leaderboard: that screen gains a **Show Night board** button,
-only for a player who has found the Wasteland, so it is not seen by anyone who has not.
+on the board for each event just played. Beside the race leaderboard: that screen gains a **SHOW NIGHT BOARD** button
+whenever Show Night itself is on.
 
-**The Wasteland stays the only way in.** The Bowl is reached only from the Wasteland's yard, and the board screens are
-reached only from the Bowl or from the race leaderboard for a player who found the gate (`wastelandUnlocked`). No menu
-entry, hint or new path is added anywhere else, and the board's words never mention the Wasteland or how to find it.
+**Who can reach it.** Found while checking: in the released game the menu's **SHOW NIGHT** button is on for every
+player (the `titan-bowl` switch is `on`; a driver with no Titan is lent the show's truck). So a new player can already
+play Show Night and register without finding the Wasteland. The board follows the same switch and nothing more: it adds
+no route to the Wasteland and its words never mention the Wasteland or how to find it, so the easter egg stays the only
+way into the Wasteland, as Kyle asked. Whether Show Night should itself wait behind the egg is Kyle's call; this card
+leaves it as released.
 
 **Where scores come from.** The game sends the player's whole set of Show Night bests (name and the best of each
 event) after a Bowl save and when the board is opened. The server keeps the higher score per event, so the same message
@@ -52,7 +56,7 @@ session and every check uses it. Nothing is written to a browser store or a real
 ## Done when
 
 - The server answers `GET` and `PUT` at `/__duel/show-board` as above, with its tests.
-- The Bowl's picker, the night and go cards, and the race leaderboard (for a player who found the gate) show the board,
+- The Bowl's picker, the night and go cards, and the race leaderboard show the board,
   with tests of the words and the rows.
 - A real browser trial on a private port: two players finish an event, both appear, the file holds both, a restart of
   the server keeps them.

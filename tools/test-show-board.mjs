@@ -397,6 +397,30 @@ try {
     failing._shareBests(true);
     createBowlController({player: {name: 'Kyle'}, profile: {bowl: {bestScores: {freestyle: 1}}}})._shareBests(true);
   });
+
+  await test('a won night puts the player on the board and the night card says where they stand', async () => {
+    const showBoard = createShowBoard();
+    const state = {playerId: 'p1'};
+    const host = {showBoard, runId: 1, duel: {state}, player: {id: 'p1', name: 'Kyle'}, profile: {wasteland: {version: 1, scrap: 0}},
+      _refreshPlayer() {}, _saveProfile: () => true, _showNightCue() {}};
+    const controller = createBowlController(host);
+    controller._bowlRun = {runId: 1, playerId: 'p1', settled: null};
+    assert.equal(controller._settleShowNight({night: 1, won: true, playerId: 'p1', bests: {freestyle: 700, carCrush: 40}}, state), true);
+    await new Promise(done => setTimeout(done, 0));
+    const settled = controller._bowlRun.settled;
+    assert.deepEqual(settled.bests.sort(), ['carCrush', 'freestyle']);
+    assert.deepEqual(showBoard.board.players.map(row => [row.name, row.events.freestyle?.score, row.events['car-crush']?.score]), [['Kyle', 700, 40]]);
+    const lines = boardStandingLines(showBoard, 'Kyle', settled.bests);
+    assert.equal(lines.length, 2);
+    assert.ok(lines.includes(`You are first on the ${BOWL_EVENT_NAMES.freestyle} board.`));
+    assert.ok(lines.includes(`You are first on the ${BOWL_EVENT_NAMES.carCrush} board.`));
+    // The same night again pays and records nothing, and the board does not change.
+    const before = showBoard.version;
+    controller._bowlRun = {runId: 1, playerId: 'p1', settled: null};
+    controller._settleShowNight({night: 1, won: true, playerId: 'p1', bests: {freestyle: 700}}, state);
+    await new Promise(done => setTimeout(done, 0));
+    assert.equal(showBoard.version, before);
+  });
 } finally {
   for (const server of servers) server.close();
   await rm(root, {recursive: true, force: true});

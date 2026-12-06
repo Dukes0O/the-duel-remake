@@ -50,6 +50,13 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     if (opened?.resume && app.duel.state === opened.state && opened.state.paused) app.togglePause();
   }
   ui.stage.ownerDocument.defaultView.addEventListener('keydown', event => {
+    // SHOW-LEADERBOARD: Escape closes the board first and nothing behind it.
+    if (boardView && event.code === 'Escape') {
+      boardView = null;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     const state = app.duel.state;
     const showing = help?.state === state && state.paused;
     const legacyHelp = event.code === 'KeyH' && !app.duel.featureFlags?.enabled?.('controls-setup');
@@ -231,7 +238,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     key(state) {
       const show = night();
       const prompts = openingNight || help?.state === state ? promptKey(promptOptions()) : '';
-      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${boardView ? app.showBoard.version : ''}`;
+      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}`;
     },
     modal(state, {yardActive = false} = {}) {
       if (state.status === 'bowl_weapon_pick') {

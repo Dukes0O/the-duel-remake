@@ -182,6 +182,21 @@ Explorer. `DUEL_SAVES_DIR` chooses another folder (tests use a temporary one). N
   changes `tools/career-copy-plugin.mjs`, close the black game window and start the game again. Other releases need no
   restart: each check reads the game's current rules.
 
+### The Show Night board
+
+Everyone who plays on this laptop shares one Show Night board, the best score of each player in each Bowl event
+(`docs/board/cards/SHOW-LEADERBOARD.md`). It is the file `show-night-board.json` in the same saves folder, kept by the
+same live server (`tools/show-board-plugin.mjs`), so it survives Chrome losing its storage and is not part of any
+career. A name goes on the board when the player's Show Night score is first saved (the player's whole set of bests is
+sent), and the board is seen in the Bowl's night picker and on the race leaderboard screen, wherever Show Night is on. The same name in other capitals is the same player. Nothing removes a name: edit the file by hand
+when one must go (close the game window first).
+
+- A file that cannot be read is renamed `show-night-board-unreadable-<UTC time>-<code>.json` and a new board starts. A
+  board from a newer game is left as it is and the server answers an error.
+- Outside the live game (dev server, QA, the Preview) the board lives in memory for the session and writes nothing.
+- A release that adds or changes `tools/show-board-plugin.mjs` needs the black game window closed and the game started
+  again, as for the career copies.
+
 ## Forward fixes and saves
 
 Correct faults and release a new tested build. Do not restore a prior release
