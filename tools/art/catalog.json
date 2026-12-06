@@ -3987,6 +3987,96 @@
       ]
     },
     {
+      "id": "rell-night-2",
+      "character": "Rell",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/rell-front.jpg",
+          "sha256": "1d7a5f7064aee37eea1291f786df102b0149084efdbe02836fa823c44e103874"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-left.jpg",
+          "sha256": "699d072859b1903a159d4957ee2ee7755980e122af8fd75d13f722056cf8dc60"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-rear.jpg",
+          "sha256": "3f69b16a2400984bdad1af2318f1e34544b0e5df6ad80257cecc02035658df8c"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-head-front.jpg",
+          "sha256": "65490b2d3f813565486440401560d75c9fc2e2c6324967a838937b74f35c763a"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-head-left.jpg",
+          "sha256": "1dac4073fa880ed99a39725fc26b45cfde2d17ab9d953311293581c7e8fe46d5"
+        }
+      ]
+    },
+    {
+      "id": "dace-night-2",
+      "character": "Dace",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/dace-front.jpg",
+          "sha256": "f932693075e0ba5242de849189c49c33617d73402cb856a35f5d5f5a5b566ddf"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-left.jpg",
+          "sha256": "22b6ea2c224754b9d533771b1e447ace3d951158deef0282dd199fd412c87993"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-rear.jpg",
+          "sha256": "4b1d2a2b55184b7b36c876baac432253ffefc7fac8f54fa8d81bbe138f0779c0"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-head-front.jpg",
+          "sha256": "c3dcb3e3c98b584f20220417f6bc98d3e91b6178c4e2e73749c1734902e8bb79"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-head-left.jpg",
+          "sha256": "1999a6782627c3bc312bb223800dc23e7d6fca834a7a9d552c892cbea9dffd84"
+        }
+      ]
+    },
+    {
+      "id": "moss-night-2",
+      "character": "Moss",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/moss-front.jpg",
+          "sha256": "3283dccbe01df5f3ac82537b7021c62499e2c61ddcaf6f17cb5de1d95ae3a811"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-left.jpg",
+          "sha256": "ae165e8c5c3caaaa20c21b4047a41f895319754af2ee748321aad9ef7d10fc6c"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-rear.jpg",
+          "sha256": "b895544fc1fdbd0dfcac6c1131f2e8b06f5f58a2ac0a369441ab55ae4b8123fe"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-head-front.jpg",
+          "sha256": "36f20ec89d266115f4a7996496affdabfbecfee2c7cafbcdfb2e617efc8a845c"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-head-left.jpg",
+          "sha256": "242a917f8176467fa4f68da7dcfa562e8aaadcf0348402132995930d7aef333a"
+        }
+      ]
+    },
+    {
       "id": "vesper-crew",
       "character": "Vesper Blackiron",
       "card": "PEOPLE-REBUILD-CREW",
