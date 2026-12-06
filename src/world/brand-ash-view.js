@@ -2,7 +2,7 @@
 // rule positions and ash countdown; it never moves or attacks for them.
 import * as THREE from 'three';
 import {createSmokeMaterial} from './scrap-look.js';
-import {createOnFootFigures} from '../onfoot-figures.js';
+import {createAshFigures} from './ash-bodies.js';
 import {BRAND_RULE as R} from './jobs/brand-rule.js';
 import {FOOT_FIGHT_RULE as F, footFightGap, footFallProgress} from './jobs/foot-fight-rule.js';
 import {RIDER_RULE} from './jobs/rider-rule.js';
@@ -117,13 +117,13 @@ function createAshHealthBars(capacity) {
   return {group, bars, dispose() { materials.forEach(material => material.dispose()); }};
 }
 
-export function createBrandAshView({road = false, raidCapacity = 6} = {}) {
+export function createBrandAshView({road = false, raidCapacity = 6, loadAsset} = {}) {
   const group = new THREE.Group();
   group.name = road ? 'Road riders and ash sacks' : 'Town Ash Men';
   group.visible = false;
   const capacity = road ? RIDER_RULE.maximumField : raidCapacity;
   const figureCapacity = road ? capacity * RIDER_RULE.crewPerCar : capacity;
-  const figures = createOnFootFigures({capacity: figureCapacity});
+  const figures = createAshFigures({capacity:figureCapacity,loadAsset});
   group.add(figures.group);
   // Road riders keep their ash ball. Foot fighters draw the knotted sack.
   const roadAshShape = road ? new THREE.SphereGeometry(.25, 8, 6) : null;
@@ -167,9 +167,12 @@ export function createBrandAshView({road = false, raidCapacity = 6} = {}) {
       const posed = gate || townFight || defenceFight || actors.some(actor => actor.footFightKind === 'ash-searcher') ||
         worldJob?.night2 && actors.some(actor => actor.footFightKind);
       const roster = posed ? actors.map(fighter => fighter.footFightKind ? {fighter,
+        fightState: footFight?.men[fighter.id] ?? state?.brandAsh?.men?.[fighter.id],
         lampPose: footFightPose(fighter, footFight?.men[fighter.id] ?? state?.brandAsh?.men?.[fighter.id],
           state, worldJob.clockSec, gate ? burner : null)} : fighter) : actors;
-      figures.update(roster, {active: group.visible, drawnShift});
+      const checkpoint = worldJob?.checkpointRoad?.external ?? worldJob?.open?.parts?.checkpoints?.encounter;
+      figures.update(roster, {active:group.visible, drawnShift, time:worldJob?.clockSec, player,
+        raid:step?.kind==='town-raid', keepRoadCrew:worldJob?.night2 || checkpoint && checkpoint.group!=='ash-men'});
       if (footFight && !healthBars) {
         healthBars = createAshHealthBars(figureCapacity);
         group.add(healthBars.group);

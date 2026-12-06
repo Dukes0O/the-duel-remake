@@ -242,3 +242,10 @@ export function allowsCastBody(id, body) {
   // Named identities are stable. Unnamed extras can reuse a stock figure.
   return !Object.hasOwn(CAST, id) || CAST[id].body === body || standInPairs.has(id + '/' + body);
 }
+
+// Each Ash role has one photographed body with both distance levels.
+export const ASH_BODIES = Object.freeze({
+  smotherer:'/assets/models/wasteland/people/ash-smotherer.glb',
+  thrower:'/assets/models/wasteland/people/ash-thrower.glb',
+  raider:'/assets/models/wasteland/people/ash-raider.glb',
+});

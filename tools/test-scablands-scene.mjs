@@ -1,3 +1,4 @@
+import {loadGeometry} from './world-outlines.mjs';
 import {installWalkingTown} from '../src/world/scablands-story-data.js';
 ﻿import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -60,8 +61,14 @@ function addFolkFixture(root,path){
   body.position.y=1;auntie.add(body);root.add(auntie);
 }
 const loaded=[];
+let townThrowerReady;
 const scene=createScablandsScene(course,{loadAsset:async path=>{
-  loaded.push(path);const root=new THREE.Group();root.name=path;
+  loaded.push(path);
+  if (path.endsWith('/people/ash-thrower.glb')) {
+    townThrowerReady = loadGeometry(path);
+    return townThrowerReady;
+  }
+  const root=new THREE.Group();root.name=path;
   if(path===SCABLANDS_ASSETS.bess||path===SCABLANDS_ASSETS.furnace){
     for(const name of ['Big Bess gas truck',"Old Smoke's rolling furnace"]){
       const part=new THREE.Group();part.name=name;root.add(part);
@@ -820,10 +827,19 @@ const townAshAt = townLampJob.steps[0].hearth.position;
 const townThrower = {id: 'town-ash-1-0', brandAsh: true, footFightKind: 'ash-thrower', ...townAshAt, yaw: 0};
 const townFight = {strikeCues: {}, men: {[townThrower.id]: {kind: 'ash-thrower', health: 40,
   ash: {from: townAshAt, position: {...townAshAt, z: townAshAt.z + 4}, remaining: .5, flightSeconds: 1}}}};
-syncScene(scene.group, {arena: {mode: 'world-job', worldJob: {definition: townLampJob, clockSec: 0,
-  job: {stepIndex: 0, steps: townLampJob.steps, stepState: {brandAsh: townFight}}, actors: [townThrower]}}});
+const throwingState = {arena: {mode: 'world-job', worldJob: {definition: townLampJob, clockSec: 0,
+  job: {stepIndex: 0, steps: townLampJob.steps, stepState: {brandAsh: townFight}}, actors: [townThrower]}}};
+syncScene(scene.group, throwingState);
+await Promise.resolve();
+assert.ok(townThrowerReady, 'The ordinary scene requests the installed thrower.');
+await townThrowerReady;
+await new Promise(resolve => setImmediate(resolve));
+syncScene(scene.group, throwingState);
 assert.equal(townAsh.visible,true,'town foot opponents are connected to the scene');
-assert.equal(townAsh.getObjectByName('fighter-plates').count,12);
+const man = townAsh.getObjectByName('Ash thrower · grey');
+assert.equal(man?.userData.fightActor, townThrower.id);
+assert.equal(man.userData.clip, 'throw');
+assert.equal(man.getObjectsByProperty('isSkinnedMesh', true).filter(mesh => mesh.visible).length, 1);
 assert.equal(townAsh.children[1].visible,true,'the scene shows the ash warning');
 assert.equal(townAsh.getObjectByName('Knotted ash sack')?.visible, true, 'the scene shows the shared fight sack');
 syncScene(scene.group,{});
