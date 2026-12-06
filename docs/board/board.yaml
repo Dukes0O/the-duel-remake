@@ -1372,8 +1372,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 6 December 2026"
+    status: "review"
+    waiting_on: "claude"
     # For the same Codex session that built PEOPLE-REBUILD-ASH-MEN (one session for each line); merged 6 December 2026.
     needs: [PEOPLE-REBUILD-ASH-MEN]
     locks: ["story-people"]
