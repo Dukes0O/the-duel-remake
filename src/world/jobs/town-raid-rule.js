@@ -6,7 +6,7 @@ import {createFootFight, FOOT_FIGHT_RULE, footFightGap, stepFootFight, warmFootF
 import {canUseFrom} from './steps/reach.js';
 
 export const TOWN_RAID = Object.freeze({
-  seconds: 240, warningSeconds: 20, wallToll: 2, fighters: [4, 6, 8, 10],
+  seconds: 240, warningSeconds: 20, quietSeconds: 4, wallToll: 2, fighters: [4, 6, 8, 10],
   entrySpacing: 34, lastArrival: 136, lightRange: 34, exitReach: 2.5, retreatSeconds: 9,
 });
 
@@ -32,6 +32,13 @@ const requestMove = (id, place) => ({type: 'moveBrandAsh', id, place});
 const theNearest = (point, places) => places.reduce((best, place) =>
   footFightGap(point, at(place)) < footFightGap(point, at(best)) ? place : best, null);
 const litLamps = (step, state) => step.places.filter(lamp => state.lamps[lamp.id]);
+
+export function townRaidDawnClock(step, state) {
+  const quiet = state.emptyTown;
+  if (!quiet) return {value: Math.max(0, step.seconds - state.elapsed), max: step.seconds};
+  return {value: Math.max(0, quiet.at + TOWN_RAID.quietSeconds - state.elapsed),
+    max: TOWN_RAID.quietSeconds / Math.max(Number.EPSILON, (step.seconds - quiet.at) / step.seconds)};
+}
 
 export function createTownRaidState(step) {
   return {phase: step.skipDusk ? 'gathering' : 'dusk', phaseSeconds: 0, elapsed: 0,
@@ -93,10 +100,12 @@ function startClosing(step, next, outcome, events) {
     returnCarriedEmber(step, next, id, man, events);
     man.phase = 'retreating';
   }
-  const lampsStillLit = litLamps(step, next).map(lamp => lamp.id);
+  const snapshot = outcome === 'dawn' ? next.emptyTown : null;
+  const lampsStillLit = snapshot?.lamps ?? litLamps(step, next).map(lamp => lamp.id);
+  const embersLeft = snapshot?.embers ?? next.embers;
   const families = lampsStillLit.length === 0;
   const towerBurned = outcome !== 'paid' && step.tower && !step.tower.keeper ? step.tower.id : null;
-  const embersAfterBank = Math.max(0, next.embers - step.bankCost);
+  const embersAfterBank = Math.max(0, embersLeft - step.bankCost);
   const namedCount = ['no', 'one', 'two', 'three', 'four', 'five'];
   const count = n => namedCount[n] ?? n;
   const lines = [
@@ -105,7 +114,7 @@ function startClosing(step, next, outcome, events) {
     ...(towerBurned ? [called('tower', step.hearth)] : []),
   ];
   if (outcome === 'broken') events.push({type: 'raidBroken', id: 'broken', position: at(step.gate), cue: 'world.town.wake'});
-  next.result = {outcome, night: step.night, embersTaken: next.embersTaken, embersPaid: next.embersPaid, embersLeft: next.embers,
+  next.result = {outcome, night: step.night, embersTaken: next.embersTaken, embersPaid: next.embersPaid, embersLeft,
     embersAfterBank, lampsStillLit, towerBurned, familiesLeft: families ? 2 : 0,
     marks: [...(outcome === 'paid' ? ['paid-over-wall'] : ['ash-raid']), ...(families ? ['families-left'] : [])]};
   next.phase = 'closing';
@@ -214,6 +223,10 @@ function stepFight(step, next, view, dt, events, requests) {
     next.watchLamp = null;
   }
   const fight = runFighters(step, next, view, dt, events, requests);
+  if (!next.emptyTown && next.arrived === step.count &&
+      Object.values(next.roster).every(man => man.phase === 'driven' || man.phase === 'gone')) {
+    next.emptyTown = {at: next.elapsed, lamps: litLamps(step, next).map(lamp => lamp.id), embers: next.embers};
+  }
   const sources = [step.hearth, ...litLamps(step, next)];
   const brand = stepBrand({...step, ashEntries: []}, next,
     {...view, brandWarmth: {sources, reach: FOOT_FIGHT_RULE.warmth.reach}, brandAshed: fight.brandAshed}, dt);
@@ -227,7 +240,8 @@ function stepFight(step, next, view, dt, events, requests) {
     requests.push({type: 'footFightHealth', health, knockout: health === 0});
   const driven = Object.values(next.roster).filter(man => man.phase === 'driven').length;
   if (driven * 2 >= step.count) startClosing(step, next, 'broken', events);
-  else if (next.elapsed + 1e-9 >= step.seconds) startClosing(step, next, 'dawn', events);
+  else if (next.elapsed + 1e-9 >= (next.emptyTown ? next.emptyTown.at + TOWN_RAID.quietSeconds : step.seconds))
+    startClosing(step, next, 'dawn', events);
 }
 
 function scheduleSpeech(next, events, dt) {

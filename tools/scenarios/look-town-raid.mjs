@@ -48,6 +48,42 @@ export async function run(context) {
   });
   await writeFile(join(context.outputDir, 'natural-minute.json'), JSON.stringify({secondLamp, minute}, null, 2));
 
+  const departure = await call(() => {
+    const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
+    app.stop();
+    const quiet = () => world.job.stepState.emptyTown;
+    for (let i = 0; i < 18000 && !quiet() && world.job.stepState.phase === 'fight'; i++)
+      app.advance(1 / 120);
+    if (!quiet()) throw Error('The four native raiders did not all leave: ' + JSON.stringify(world.job.stepState.roster));
+    app.onFrame(app.duel.state, 0);
+    window.__render.renderFrame();
+    const meter = document.querySelector('.world-hud-dawn');
+    return {at: quiet().at, lamps: quiet().lamps, embers: quiet().embers,
+      taken: world.job.stepState.embersTaken, shown: meter?.querySelector('em')?.textContent,
+      fill: parseFloat(meter?.querySelector('i')?.style.width ?? '')};
+  });
+  assert.equal(departure.taken, 4);
+  assert.equal(departure.shown, '4 s');
+  assert.deepEqual(departure.lamps, []);
+  await context.screenshot('dawn-after-the-last-thief');
+  const doneAtDawn = await call(() => {
+    const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
+    const read = () => parseFloat(document.querySelector('.world-hud-dawn i')?.style.width ?? '');
+    const paint = () => { app.onFrame(app.duel.state, 0); window.__render.renderFrame(); };
+    for (let i = 0; i < 240; i++) app.advance(1 / 120);
+    paint();
+    const half = read();
+    for (let i = 0; i < 241 && world.job.stepState.phase !== 'closing'; i++) app.advance(1 / 120);
+    const {elapsed, result} = world.job.stepState;
+    app.start();
+    return {elapsed, half, result};
+  });
+  assert.equal(doneAtDawn.result.outcome, 'dawn');
+  assert.ok(Math.abs(doneAtDawn.elapsed - departure.at - 4) < .03);
+  assert.ok(Math.abs(doneAtDawn.half - departure.fill * .5) < 1);
+  assert.deepEqual(doneAtDawn.result.lampsStillLit, []);
+  await writeFile(join(context.outputDir, 'empty-town-dawn.json'), JSON.stringify({departure, doneAtDawn}, null, 2));
+
   await call(job => {
     const app = window.__qaApp;
     app.returnToYard();

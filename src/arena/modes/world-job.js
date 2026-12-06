@@ -1771,6 +1771,10 @@ function applyRequests(duel, worldJob, requests) {
       worldJob.open = {...worldJob.open, world: washed.world};
       continue;
     }
+    if (request.type === 'chapterCue') {
+      duel.emit({arenaTell: {id: request.id, cue: request.cue, position: request.position, seconds: 0}});
+      continue;
+    }
     if (worldJob.serviceSheds && request.type === 'shedCue') { night2Cue(duel, request.cue); continue; }
     if (applyBellowsRestart(duel, worldJob, request)) continue;
     if (applyBellowsFurnaceLeave(duel, worldJob, request)) continue;
@@ -2521,6 +2525,8 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     routeWorldNight2(duel, worldJob, previousStep, next);
     worldJob.job = next;
     if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
+    if (worldJob.definition.chapterLifecycle && next.requests.length)
+      applyRequests(duel, worldJob, next.requests.filter(request => request.type === 'chapterCue'));
     if (!before) duel.emit({talkOpened: true});
     const screen = next.stepState.screen;
     const chosen = next.events.find(event => event.type === 'talkChoice');
