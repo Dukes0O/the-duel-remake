@@ -122,5 +122,7 @@ export async function run(context) {
   await advance('meet-ford', 1);
   await waitRoad('road-ford');
   await context.waitFor("!!window.__qaApp.duel.state.arena.worldJob.chapter.lantern", 'Dace’s moving lantern', 90000);
+  const fordStarted = await context.evaluate("window.__qaApp.duel.state.stageTimeSec");
+  await context.waitFor("window.__qaApp.duel.state.stageTimeSec >= " + (fordStarted + 10), 'ten seconds into the dark ford', 90000);
   await context.screenshot('day-3-ford-lantern');
 }

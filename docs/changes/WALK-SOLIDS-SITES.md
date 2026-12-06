@@ -1,13 +1,15 @@
-# WALK-SOLIDS-SITES · Everburn well and props
+# WALK-SOLIDS-SITES · Boneyard wrecks
 
-Checked `91a84757a849e61a3d4a547917649403c40da0f6` from claim `a717b1f81`. All 85 suites passed, including five card checks, four guards and 80 direct readers with overlap. Node 22 build passed in 3.98 s. Memory-only Easy finished all nine jobs 10/10, 80/80 gas deliveries and 10/10 battles.
-The shared cutter produced 139 boxes from the drawn well and 523 from its eleven placed props. It uses the real quarter turn, terrain, prop scales and headings. Flame and smoke stay passable.
-Seen failing first — walkers read car rows, empty ground inside the old well cylinder was blocked, the low fourth rock could be crossed, and the old raider hold had no clear approach. The old cutter also had no Everburn family.
-Changed assertions — added a fresh shipping-model cut, both walker grids, car and switch-off checks, roadside access and return, two hand-wheel rim approaches and all eleven props. Real defence waves now hold 4 m from the casing on their entry side with walking enabled. Switch-off waves still use their original post.
-Removed — active walking no longer uses the well’s car cylinder or the ten wheel-height prop envelopes. Cars keep all eleven. Still open: Boneyard wrecks, Iron Line mast, bridge/pipe/Steps, yard, salt shelter, braziers, barricades, conditional town/Vane and Home Ground ditch/kiosk.
+Checked `7b0c4fb6869bfc8e30c13ce2e30d694f0529fa1a` from the Boneyard claim `a2d99fd13`. All 61 native suites passed, including the five card checks, four guards and affected older suites. Node 22 built in 3.94 s. Memory-only Easy completed nine jobs 10/10 each, 80/80 gas deliveries and 10/10 battles.
+The shipping model produced 981 north, 2,346 east, 228 rolled south and 47 loose-scrap boxes. The cutter shares the scene’s placement and dirt-slab removal. Torn fuselage, wing and tail sheets retain their open air.
+Changed assertions — the fresh model cut and disabled/prepared loader checks now include the Boneyard. New tests cover both walking grids, all 15 car boxes, fighter and mover approaches, and return walks from the save to each wreck, Moss, both prospectors, the survey flag, salvage pile and tank-loading spot.
+Seen failing on the claim — walkers received car boxes, the fighter could not start at the open nose gap, and the roadside walk could not reach that gap. The prior cutter and loader also lacked this family.
+Removed — walking queries dropped all 15 hand-fitted Boneyard wreck boxes. Vehicles and the switch-off outing retain them. The Iron Line mast is next, followed by bridge/pipe/Steps, yard, salt shelter, braziers, barricades, conditional town/Vane and Home Ground ditch/kiosk.
+
 ## For Claude to review
 
-Check the hand wheel, low rock and four entry-side posts. Item 6’s cold Ratchet refusal still passes. Item 7’s raised eave is the front beam (2.25 m) and roof edge (2.23 m) in `src/world/open/looks/home-ground-look.js`.
+Compare the two level aircraft with the rolled south wing, underwing clearance, low scrap and the hose approach. Prior item 6 is covered by the Ratchet cold-start refusal. Item 7’s front beam and roof edge are 2.25 m and 2.23 m in `src/world/open/looks/home-ground-look.js`.
+
 ## For Claude to run
 
-Use a memory career. Run `scablands-solid`, `scablands-regions`, `scablands-things` and `open-market-day`. Walk from the Everburn roadside to both sides of the hand wheel, then to the low rock and through the gaps by the northern barricades. Inspect the shipping well and placed kit in Blender. The two Ridge hand walks are also still owed.
+Use a memory career for `scablands-solid` (stop-wreck), `everburn-job3`, `everburn-job4`, `run-gas` and `field-battle`. Walk from the save around both level noses to Moss and back. At the south wreck, bump the grounded tip and pass beneath the raised wing. Check the placed GLB and loose scrap in Blender. The Ridge and Everburn hand walks are also owed.

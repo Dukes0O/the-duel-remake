@@ -725,6 +725,16 @@ text: leaving the well, the crossing, and the last kilometre to the gate. About 
 > **Moss:** Bess only does thirty kilometres an hour, and that's downhill with the wind behind us. You'll have to
 > keep the riders off us.
 
+With an empty store, Auntie Solder says instead:
+
+> **Auntie Solder:** There are no embers in the store, so the hearth has nothing to burn tonight unless Bess comes home with gas. So please don't dawdle out there.
+
+If the day's outing is spent, Bess stays in:
+
+> **Moss:** Bess stays in today. You've already made a run, and we'll need her ready for the morning.
+>
+> **Auntie Solder:** We'll burn what we need at the hearth tonight. Cinder won't have gas to bake with today.
+
 The map of the Scablands opens. Four ways are drawn on it, each with what is known of it beside it.
 
 ### You may ask before you choose. Asking is free
@@ -747,7 +757,11 @@ The map of the Scablands opens. Four ways are drawn on it, each with what is kno
 
 ### 1. The Girder Bridge
 
-Leaving the well is the first stretch: nobody troubles you. The bridge is the second. There is ash heaped across it in
+Leaving the well is the first stretch: nobody troubles you.
+
+> **Moss (radio):** Bess is full. Stay with us until we are clear of the well.
+
+The bridge is the second. There is ash heaped across it in
 two banks, men on the girders above with sacks, and Clinker standing in the middle of the road.
 
 > **Clinker:** That's a lot of gas for such a small town. This is Old Smoke's bridge, and crossing it costs something.
@@ -809,6 +823,15 @@ you have pulled her out. There are lanterns on the far bank, and for a moment th
 Bess comes home with no fight behind her, and with about three quarters of her gas at best: she weeps all the way.
 The watch the Walkers owed is counted as paid, unless you ask for it as well, which Rell allows once.
 
+| You can say | Rell's reply |
+| --- | --- |
+| Count this crossing as the watch you owe us. | |
+| Could we still ask for your watch tonight? | You can have it once. My people will come to your fence tonight. |
+
+> **Moss (radio), if Bess drops a wheel:** She's dropped a wheel. Show me the lantern line again and I'll pull her out.
+>
+> **Moss (radio), once Bess is free:** She's free. Keep to the lantern this time.
+
 ### 4. Under the mesa: dig, or fight it out
 
 No run today. Odessa has Mabel on a trailer at the foot of the mesa north of the bridge by mid-morning.
@@ -842,14 +865,24 @@ the Ash Men may find the cut. Then, the next day, in the middle of whatever you 
 > spanner. There's no hurry. Well, there's some hurry.
 
 The three answers, and what each costs, are in section 8: go yourself, send friends, or tell him to cut his way out.
+If the apprentice is caught, Auntie Solder hears what happened:
+
+> **Auntie Solder (radio):** The Ash Men have our apprentice and Mabel. We'll have to go and get them.
 
 ### How the day closes, on every way that brought gas home
+
+> **Moss (radio), on the last stretch:** There is nothing moving on the empty road. We are coming up to the last kilometre.
 
 The kiln is lit at the gate. The count rises while you watch. In the example Bess came home by the long road with the
 ships' watch calling the riders early, and with a full tank.
 
 > **Cinder:** That's a hundred units of gas, so I'll have five embers baked by dark. Bess came home with a full tank,
 > and I'd stopped believing that could happen.
+
+When the load is short, Cinder gives the count: “Bess brought home {gas} units of gas. I'll have {count} baked by dark.” The count says “one ember” for one and “{number} embers” for the other amounts.
+
+After an outing already spent, Cinder says: “The kiln stayed cold today. We'll burn one ember tonight and bake none.”
+If the Walkers need the extra heat, the line is: “The kiln stayed cold today. We'll burn two embers tonight and bake none.”
 
 ### How you can lose today
 
@@ -859,11 +892,15 @@ ships' watch calling the riders early, and with a full tank.
   can lend one, and an ember burns one night, so the Walkers can never lend back the one you gave them. Friendly
   Walkers give what they have instead.
 
+  > **Cinder:** They towed Bess in at dawn, empty. I've got no gas to bake with.
+  >
   > **Rell:** We burned the ember you gave us on the night you gave it, so I have nothing to lend you, and I'm sorry.
   > What I can give you is my people on your fence tonight.
 
   A player who gave nothing has nobody to ask, and goes into the fourth night with what is in the store.
-- **Your car is wrecked.** You ride home on Bess's running board. No car for the night's alarm, if there is one.
+- **Your car is wrecked.** You ride home on Bess's running board. No car for the night's alarm, if there is one. Bess keeps the gas she still has.
+
+  > **Moss (radio), before the ride:** Your car can't go any farther. Ride home on Bess's running board.
 - **You break your word to Captain Imre later.** The watch ends on the very night you most want it.
 
 ### What today changes later
@@ -1370,6 +1407,11 @@ Auntie Solder banks the hearth and says the count, and what is still lit.
 > **Auntie Solder:** We have three lamps still lit and two embers in the store, and nobody has stolen the soup. I'll
 > call that a win. I've called worse nights than this a win.
 
+When the load is short, Cinder gives the count: “Bess brought home {gas} units of gas. I'll have {count} baked by dark.” The count says “one ember” for one and “{number} embers” for the other amounts.
+
+After an outing already spent, Cinder says: “The kiln stayed cold today. We'll burn one ember tonight and bake none.”
+If the Walkers need the extra heat, the line is: “The kiln stayed cold today. We'll burn two embers tonight and bake none.”
+
 ### How you can lose today
 
 - **The store is raided.** Embers are carried over the wall, on the night before the Long Cold burns two.
@@ -1555,11 +1597,17 @@ in the Boneyard, the galley lamp on the ships, the Walkers' camp. They are the l
 
   You may say **"There's room for you at our hearth."** If the rule is not "Fire for Tin Town", he comes in and sits down at a
   fire that is not his. That is ending 3.
+  If the rule is "Fire for Tin Town", he answers and goes back to the furnace:
+  > **Old Smoke:** Your rule says fire for Tin Town, and I'm not Tin Town. You wrote that rule, and I only read it.
 - **One or two.**
   > **Old Smoke:** Two lights in all that dark aren't a world. They're only a candle. I'm sorry, and I mean it, a
   > little.
 
+  With one light he says "One light in all that dark isn't a world. It's only a candle", and the rest as written.
+
   He goes back to the furnace. Some of his people stood near enough to see the lights, and two raiders fewer come.
+  The same two stay away whenever at least one fire is alight and he does not come in: under the Tin Town rule, or
+  when you go back to the hearth without asking him.
 - **None.** He does not need to say anything, and does not.
 
 You may also refuse the parley: **"Get off my road."** Then it is the last night, with nothing changed.
@@ -1743,7 +1791,7 @@ off until each has been played by hand.
   Night 2's does. On a night whose chapter is switched on and not finished, the open land's evening talk with Auntie
   Solder sends the player to the chapter and does not bank.
 - **One large outing a day.** The chapter's drive is the day's outing. If the outing was already spent in the open
-  land (a rescue, a supply run), Bess does not go on Day 3, and the day closes with one ember burned and none baked.
+  land (a rescue, a supply run), Bess does not go on Day 3. She bakes none, and the hearth burns what it needs as usual.
 - **A ledger already past a chapter's night is not offered that chapter.** Playing it again is section 9's matter.
 
 ### No gate from another story
@@ -1771,6 +1819,7 @@ its `word`.
 | `imre-two-embers` | promise, due night 4 | Day 3, the long road, answer a | Day 4, the ships; "one short" on Night 5 |
 | `ships-watch` | mark | Day 3 (the promise), kept by Day 4 | Riders marked early on every run and on the last night |
 | `ships-watch-day` | mark | Day 3, one ember given now | Riders marked early by day only |
+| `day-3-player-car-wrecked` | mark | Day 3, the car is wrecked | The car is unavailable at the night's alarm. Bess keeps the gas she still has |
 | `deck-folk` | word | Day 3 and Day 4 | Who keeps a tower, who can lend an ember, who stands with you |
 | `tunnel-under-mesa` | made | Day 3, under the mesa (begun) | Every later run's crossing; the last night |
 | `tunnel-open` | mark | The evening the cut is finished | The same |

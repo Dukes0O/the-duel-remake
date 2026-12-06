@@ -1,6 +1,7 @@
-import {applyChoice, bankHearth, FEUD_WORDS, ledgerPageData} from '../../story/ledger.js';
+import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 import {stepEscort, alongPath} from './steps/escort.js';
+import {mesaCanStart} from './day-3-mesa-rule.js';
 
 const DAY = 3;
 const friendly = ledger => ['Friendly', 'Sworn'].includes(ledger.words.walkers);
@@ -18,7 +19,7 @@ const choices = {
   'keep-watch': [],
 };
 
-export const day3Roads = ledger => ['bridge', 'ships', ...(friendly(ledger) ? ['ford'] : [])];
+export const day3Roads = ledger => ['bridge', 'ships', ...(friendly(ledger) ? ['ford'] : []), ...(mesaCanStart(ledger) ? ['mesa'] : [])];
 export const day3GaveWalkersEmber = ledger => ledger.marks.includes('gave-rell-an-ember') ||
   ledger.history.some(change => change.night === 2 && change.choiceId === 'watch' &&
     change.type === 'stock' && change.key === 'embers' && change.after < change.before);
@@ -45,20 +46,6 @@ export function chooseDay3(state, id) {
 export function day3Outcome({gas, stopped = false, wrecked = false, spent = false}) {
   const delivered = stopped || spent ? 0 : Math.max(0, Math.min(100, Math.floor(gas)));
   return {gas: delivered, embers: Math.floor(delivered / 20), stopped, wrecked, spent};
-}
-
-export function finishDay3(state, trip) {
-  if (state.completed) return state;
-  const outcome = day3Outcome({...trip, spent: state.spent});
-  const effects = [
-    {type: 'stock', stock: 'embers', by: outcome.embers},
-    ...(outcome.wrecked ? [mark('day-3-player-car-wrecked')] : []),
-    ...(outcome.stopped && friendly(state.ledger) ? [{type: 'debt', id: 'walkers-watch', person: 'walkers',
-      text: 'The Walkers will watch the fence tonight.'}] : []),
-  ];
-  const made = applyChoice(state.ledger, {id: 'day-3/kiln', effects}).ledger;
-  const {ledger} = bankHearth(made, {ordinaryHeat: state.spent});
-  return {...state, completed: true, ledger, outcome, page: ledgerPageData(ledger)};
 }
 
 const fordLine = (step, state, view, dt) => {

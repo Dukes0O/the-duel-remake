@@ -4,7 +4,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 ## Built by a Claude session on Opus, beside the Ash Men (Kyle, 5 December 2026)
 
-Kyle, 5 December 2026, 18:05: "For some of the people, I'm wondering if you might be able to kick those off yourself
+Kyle, 5 December 2026, about 18:00: "For some of the people, I'm wondering if you might be able to kick those off yourself
 in an Opus session. You can put it on high effort, maybe even extra effort, if that's what it takes." This card is
 the one: its list is written, the Walkers are in every chapter still to come, and the two boys of
 `PEOPLE-REBUILD-LATER-NIGHTS` wait for Wim's body.
@@ -16,10 +16,16 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   `tools/blender/crew_rig.py` or `tools/blender/people-crew.py`. Lines added to the shared lists (the catalogue, the
   credits, `test-people-bodies`, `test-blender-output`, `people-stand.mjs`, `src/world/cast.js`, `CAST_STAND_INS`)
   go in at a hand-over, after current `integration/wasteland` is merged in.
-- **The photographs come from Codex's picture tool, which a Claude session does not have.** Until a person's set is
-  on `integration/wasteland`, the session builds what needs no photograph: Wim's body from the table (the
-  bones, the lengths and girths, the base surface fitted to them), shown plain beside an adult and beside the table's
-  numbers, and the movements. Clothes, head and surfaces follow when her set arrives.
+- **The photographs are all in** (`tools/blender/references/night-2/`, made by Codex's picture tool on the closed
+  card `PEOPLE-PHOTOS-NIGHT-2`, 5 December 2026): five views each of Wim, Rell, Dace and Moss, and four walker
+  bodies with two heads each. The sheets are in `docs/board/looks/people-photos/`.
+- **Wim's plain body is accepted (Claude, 5 December 2026, 19:05, the helper's commit `3cfef6839`).** Measured in
+  the running game: 1.16 m, 5.47 heads tall, legs 0.45 of her height, shoulders 1.34 heads. Beside a grown woman she
+  reads as a child of six and not as a small adult. Next for her: the neck measured against the head and corrected
+  if it is thin, then her clothes, carved head and surfaces from her photographs, handed back alone.
+- **Found on the way, not this card's:** in the game's own walk a planted foot slides about 45 cm for each metre
+  walked, on Wim and on a grown woman alike, and every figure on the stand sinks 2.5 cm into the ground. To be
+  confirmed and carded for the session that keeps `src/world/story-people-view.js`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own.
 - **Left for after the Ash Men merge:** Night 2's scout, pursuer and Wash crews, which reuse those three bodies.
@@ -63,10 +69,10 @@ deleted when the eighth walker is in.
 
 Each rebuilt person leaves `CAST_STAND_INS`, and Moss's three rows there are deleted with the code that reads them.
 
-**4. The photographs.** None exist for these people. Make one set for each of Wim, Rell, Dace and Moss, and one for
-each of the four walker bodies with both heads, by `tools/blender/references/night-1/people-photos.md`, with the
-same camera, light, canvas and blue field. Credit them where the Night 1 sets are credited and add them to the
-catalogue.
+**4. The photographs.** None exist for these people. Card `PEOPLE-PHOTOS-NIGHT-2` makes one set for each of Wim,
+Rell, Dace and Moss, and one for each of the four walker bodies with both heads, by
+`tools/blender/references/night-1/people-photos.md`, with the same camera, light, canvas and blue field, credited
+where the Night 1 sets are credited and added to the catalogue.
 
 **5. The movements.** Each plays rest, turn, walk and talk. The Walkers also push and pull a handcart, sit by a
 fire, and stand a watch at a fence. Dace runs, whistles with two fingers, and walks ahead holding a lantern up. Wim

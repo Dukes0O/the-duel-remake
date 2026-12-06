@@ -1,8 +1,10 @@
 import {stepCarriedFootFighter} from './foot-fight-rule.js';
+import {stepNight5Action, stepNight5Road} from './night-5-rule.js';
 import {stepTownRaid} from './town-raid-rule.js';
 import {stepRiderJob} from './rider-rule.js';
 import {stepNight1Drive, stepNight1Lamp, stepNight1Hearth} from './night-1-rule.js';
 import {stepDay3Kiln, stepDay3Ride, stepDay3Road} from './day-3-rule.js';
+import {stepMesaBore} from './day-3-mesa-rule.js';
 import { stepReach } from './steps/reach.js';
 import { stepCarry } from './steps/carry.js';
 import { stepChase } from './steps/chase.js';
@@ -31,7 +33,8 @@ import {stepHold} from './steps/hold.js';
 import { stepLines, stepLineTriggers } from './step-lines.js';
 import { stepRoam } from '../open/roam-step.js';
 
-const runners = {'day-3-road': stepDay3Road, 'day-3-kiln': stepDay3Kiln, 'day-3-ride': stepDay3Ride, 'night-1-hearth': stepNight1Hearth, 'night-1-drive': stepNight1Drive, 'night-1-lamp': stepNight1Lamp, 'night-1-carried': stepCarriedFootFighter, 'night-2-carried': stepCarriedFootFighter,  'rider-fight': stepRiderJob, reach: stepReach, carry: stepCarry, chase: stepChase, escort: stepEscort,
+const runners = {'mesa-bore': stepMesaBore, 'day-3-road': stepDay3Road, 'day-3-kiln': stepDay3Kiln, 'day-3-ride': stepDay3Ride, 'night-1-hearth': stepNight1Hearth, 'night-1-drive': stepNight1Drive, 'night-1-lamp': stepNight1Lamp, 'night-1-carried': stepCarriedFootFighter, 'night-2-carried': stepCarriedFootFighter,  'rider-fight': stepRiderJob, reach: stepReach, carry: stepCarry, chase: stepChase, escort: stepEscort,
+  'night-5-road': stepNight5Road, 'night-5-action': stepNight5Action,
   'town-raid': stepTownRaid, onfoot: stepOnFoot, heist: stepHeist, rescue: stepRescue, defend: stepDefend, explore: stepExplore,
   board: stepBoard, drivetrain: stepDrivetrain, runaway: stepRunaway, dig: stepDig, whistle: stepWhistle, haul: stepHaul, douse: stepDouse, talk: stepTalk, 'night-2-action': stepNight2Action,
   roam: stepRoam, dispatch:stepDispatch, heliceiling:stepHeliceiling,

@@ -16,6 +16,7 @@ import {scablandsSurfaceHeightAt, scablandsFloorsAt, scablandsActorFeet, scablan
 import {IRON_GROUND_PATCHES} from './iron-line-layout.js';
 import {pipeMouths} from './open/pipe-rule.js';
 import {createGroundView} from './ground-view.js';
+import {createMesaLook} from './day-3-mesa-look.js';
 import {createNearGround,createSiteUnderlay,nearGroundHeightAt,NEAR_GROUND} from './near-ground.js';
 import {createGroundLook,createHillField,createRoadLook,loadGroundPhotos,createTunnelMesh} from './scablands-ground-look.js';
 import {HILLS,scablandsTerrainHeightAt} from './scablands-height.js';
@@ -53,11 +54,98 @@ import {lightsWeather} from './open/content/lights-on-the-whites-places.js';
 import {saltLeanToShape} from './salt-lean-to-look.js';
 import {BARRICADE_LENGTH} from './jobs/barricade.js';
 import {createEverburnProps} from './everburn-props.js';
-import {createBraziers,brazierSpotsFor} from './ember-pot.js';
+import {createBraziers,brazierSpotsFor,createLoosePot} from './ember-pot.js';
+import {NIGHT_5_ID, NIGHT_5_FIRE_PLACES, NIGHT_5_PLACES} from './jobs/night-5.js';
 import {createGasLoadView} from './gas-load-view.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scablandsSolids,SCABLANDS_SOLIDS} from './scablands-solids.js';
 import {SCARPS, SCARP, preparedScarps} from './scablands-scarps.js';
+
+function createLongColdView(group) {
+  const size = 32;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+    const r = Math.hypot(x + .5 - size / 2, z + .5 - size / 2) / (size / 2);
+    const at = (z * size + x) * 4;
+    pixels.set([255, 224, 171, Math.round(255 * Math.max(0, 1 - r) ** 2.6)], at);
+  }
+  const halo = new THREE.DataTexture(pixels, size, size);
+  halo.needsUpdate = true;
+  const lights = new Map();
+  Object.entries(NIGHT_5_FIRE_PLACES).forEach(([id, point], index) => {
+    const material = new THREE.SpriteMaterial({map: halo, transparent: true, depthTest: false,
+      depthWrite: false, fog: false, toneMapped: false, color: 0xffb967});
+    const sprite = new THREE.Sprite(material);
+    sprite.name = 'Long Cold fire / ' + id;
+    const eye = NIGHT_5_PLACES.towerEye;
+    const distance = Math.hypot(point.x - eye.x, point.z - eye.z);
+    const shownAt = Math.min(1500, distance);
+    const share = shownAt / distance;
+    // Keep the bearing of each real site even when it is beyond the camera's far plane.
+    sprite.position.set(eye.x + (point.x - eye.x) * share, eye.y + (point.y - eye.y) * share,
+      eye.z + (point.z - eye.z) * share);
+    sprite.visible = false;
+    sprite.renderOrder = 8;
+    group.add(sprite);
+    lights.set(id, {sprite, index, scale: shownAt * (index === 3 ? .009 : .011)});
+  });
+  const pot = createLoosePot();
+  pot.visible = false;
+  group.add(pot);
+  const blanketGeometry = new THREE.BufferGeometry();
+  blanketGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
+    -.48, .45, .48, -.45, .83, .11, -.39, .95, -.22,
+    .12, .41, .59, .12, .90, .15, .12, .99, -.16,
+    .46, .38, .48, .45, .75, .09, .37, .9, -.18,
+  ], 3));
+  blanketGeometry.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7]);
+  blanketGeometry.computeVertexNormals();
+  const blanket = new THREE.Mesh(blanketGeometry,
+    new THREE.MeshStandardMaterial({color: 0x625340, roughness: 1, side: THREE.DoubleSide}));
+  blanket.name = "Clinker's sack blanket";
+  blanket.visible = false;
+  group.add(blanket);
+  const lamp = new THREE.PointLight(0xffb168, 0, 17, 2);
+  lamp.name = 'Long Cold near light';
+  group.add(lamp);
+  return {
+    update(chapter, clock, deckAt) {
+      for (const [id, {sprite, index, scale}] of lights) {
+        sprite.visible = chapter?.farFires?.includes(id) === true;
+        if (!sprite.visible) continue;
+        const flicker = Math.sin(clock * .93 + index * 2.7) * .13 + Math.sin(clock * 1.39 + index) * .08;
+        sprite.material.opacity = .86 + flicker * .6;
+        sprite.scale.setScalar(scale * (1 + flicker));
+      }
+      pot.visible = !!chapter?.pot;
+      if (pot.visible) {
+        const {x, y, z} = chapter.pot;
+        pot.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
+        pot.userData.update(clock, .92);
+      }
+      blanket.visible = !!chapter?.blanket;
+      if (blanket.visible) {
+        const {x, y, z, yaw} = chapter.blanket;
+        blanket.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
+        blanket.rotation.y = yaw;
+      }
+      lamp.visible = !!chapter?.sceneLight;
+      if (lamp.visible) {
+        const {x, y, z, intensity} = chapter.sceneLight;
+        lamp.position.set(x, y, z);
+        lamp.intensity = intensity;
+      }
+    },
+    dispose() {
+      for (const {sprite} of lights.values()) sprite.material.dispose();
+      halo.dispose();
+      pot.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
+      blanketGeometry.dispose();
+      blanket.material.dispose();
+      lamp.dispose();
+    },
+  };
+}
 
 export const SCABLANDS_ASSETS = Object.freeze({
   tintown: '/assets/models/wasteland/scablands/tintown.glb',
@@ -249,11 +337,16 @@ function mergeBySurface(model,label){
   }
 }
 
+export function removeBoneyardGround(model){
+  const slabs=[];model.traverse(node=>{if(/^Boneyard ground/.test(plainName(node.name)))slabs.push(node);});
+  for(const node of slabs)node.removeFromParent();
+}
+
 // The Boneyard's three aircraft are lifted out of the model and set down again as BONEYARD_WRECKS says: each with its own
 // heading, at its own place, one rolled onto a wing. `full` holds the model at the place's own origin. Every part of a wreck
 // carries its name ("North Wreck ..."); the broken landing gear is buried on purpose and does not count when a wreck is
-// set on the ground. Nothing here is read by a rule: the solids come from the same table.
-function arrangeWrecks(full,model,place,placeGround){
+// set on the ground. The walking outline cutter uses these same placed meshes.
+export function arrangeWrecks(full,model,place,placeGround){
   full.updateMatrixWorld(true);
   const corner=new THREE.Vector3();
   const extent=(nodes,test=()=>true)=>{
@@ -642,14 +735,14 @@ export function createScablandsScene(course,options={}){
   // The ground, the road and the edited chunks share one look, drawn in code over their plain colours (SCABLANDS-LAND).
   // Each region has its own ground, drawn from the same data the driving reads (src/world/scablands-ground-look.js).
   const riverField=createRiverField({halfWidth:SCABLANDS_LAYOUT.halfWidth,halfDepth:SCABLANDS_LAYOUT.halfDepth});
-  const tunnels=featureFlags.enabled('wasteland-town')?course.groundTunnels:null;
+  const tunnels=course.groundTunnels;
   const groundPhotos=(options.groundPhotos??(typeof document!=='undefined'&&!!course.realismThings))?loadGroundPhotos():null;
   // Hill country's own surface (beds of rock, rills) is drawn where the land stands above its old ground.
   const hillField=createHillField({halfWidth:SCABLANDS_LAYOUT.halfWidth,halfDepth:SCABLANDS_LAYOUT.halfDepth,raised:(x,z)=>scablandsTerrainHeightAt(x,z)-scablandsTerrainHeightAt(x,z,NO_HILLS),
     spots:HILLS.map(hill=>({x:hill.x,z:hill.z,reach:(hill.radius+(hill.ramp??0))*1.3+40}))});
   const groundLook=createGroundLook({tunnels,regions:{areas:GROUND_AREAS,field:riverField.texture,box:riverField.box,burn:LAND.place('everburn'),hills:hillField},photos:groundPhotos});
   const syncSiteMouths=()=>groundLook.setTunnelMouths([
-    ...(featureFlags.enabled('wasteland-town')?course.groundTunnels?.mouths??[]:[]), ...pipeMouths(getScablandsSiteInteriors())]);
+    ...(course.groundTunnels?.mouths ?? []), ...pipeMouths(getScablandsSiteInteriors())]);
   syncSiteMouths();
   const groundMaterial=groundLook.apply(new THREE.MeshStandardMaterial({color:0x76624b,roughness:1}));
   const roadLook = createRoadLook({photo: groundPhotos?.road ?? null, gate: course.realismThings ? TIN_TOWN_GATE : null});
@@ -659,9 +752,9 @@ export function createScablandsScene(course,options={}){
   const ground=new THREE.Group();ground.name='Scablands ground chunks';group.add(ground);
   let tunnelLining=tunnels?.segments.length?createTunnelMesh(tunnels):null;
   if(tunnelLining)ground.add(tunnelLining);
-  let tunnelRevision=course.groundTunnelsRevision;
+  let tunnelRevision=course.groundTunnelsRevision, mesaLook;
   const syncTunnels=()=>{
-    if(!featureFlags.enabled('wasteland-town')||tunnelRevision===course.groundTunnelsRevision)return;
+    if(tunnelRevision===course.groundTunnelsRevision)return;
     tunnelRevision=course.groundTunnelsRevision;
     const current=course.groundTunnels;
     syncSiteMouths();
@@ -743,7 +836,7 @@ export function createScablandsScene(course,options={}){
   group.add(cinder);
   const gasLoadView=createGasLoadView();group.add(gasLoadView.group);
   const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
-  let chapterLamp;
+  let chapterLamp, longCold;
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
   let night1, night2, night1Bridge;
@@ -839,10 +932,7 @@ export function createScablandsScene(course,options={}){
         }
         // The Boneyard's flat dirt slab is not drawn: laid flat over rising and falling ground it showed as hard-edged brown pieces
         // (SCABLANDS-LAND round 3), and the ground is drawn in code already.
-        if(key==='boneyard'){
-          const slabs=[];model.traverse(node=>{if(/^Boneyard ground/.test(plainName(node.name)))slabs.push(node);});
-          for(const node of slabs)node.removeFromParent();
-        }
+        if(key==='boneyard')removeBoneyardGround(model);
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
         if(key==='folk')brandAuntie.install(model, auntie.scene, town => tintArt(town,place.id));
         if(key==='mall'){
@@ -1039,7 +1129,15 @@ export function createScablandsScene(course,options={}){
       tinTownShacks.userData.occupied.visible = !worldJob?.serviceSheds;
       brandLamps.update(worldJob);
       brandAuntie.update(worldJob);
+      const inLongCold = worldJob?.definition?.id === NIGHT_5_ID;
+      if (inLongCold && !longCold) longCold = createLongColdView(group);
+      const longColdBridge = inLongCold && worldJob.chapter?.blanket
+        ? crossings.made.find(item => item.crossing.id === 'girder-bridge')?.mesh : null;
+      const longColdDeck = longColdBridge ? drawnDeckHeight(longColdBridge) : null;
+      longCold?.update(inLongCold ? worldJob.chapter : null, peopleSeconds, longColdDeck);
       const chapterStep = worldJob?.job.steps[worldJob.job.stepIndex];
+      if (chapterStep?.showMesa) mesaLook ??= createMesaLook(group, loadAsset, editedMaterial);
+      mesaLook?.update(worldJob, chapterStep, clock, presentationDt);
       const litAt = worldJob?.chapter?.lantern ?? chapterStep?.signalLamp;
       if (litAt && !chapterLamp) {
         chapterLamp = new THREE.Mesh(new THREE.SphereGeometry(.46, 10, 6), new THREE.MeshBasicMaterial({color: 0xffc267}));
@@ -1059,6 +1157,7 @@ export function createScablandsScene(course,options={}){
       carriedBrand.update(state,drawnShift);
       if (worldJob?.storyPeople) peopleSeconds += Math.max(0, presentationDt);
       const storyShift = (x,z,support,air,object) => {
+        if (longColdDeck && object?.name === 'story-person-clinker') return longColdDeck(x, z) - support + .03;
         if(worldJob?.night1 && object?.name==='story-person-clinker') {
           const deck=crossings.made.find(item=>item.crossing.id==='girder-bridge')?.mesh;
           if(deck) {
@@ -1178,7 +1277,8 @@ export function createScablandsScene(course,options={}){
       // The furnace follows its actor in Old Smoke's chase and in the battle on the Boneyard road (FIELD-BATTLE-ASH), where it stays
       // where it stopped or turned away when the job is over.
       const chasing=worldJob?.definition?.storyId==='everburn'&&(stepNow?.kind==='chase'||worldJob.definition.battle===true);
-      const actor=chasing?worldJob.actors?.find(item=>item.id==='old-smoke-furnace'):null;
+      const furnaceId = worldJob?.definition?.furnaceActor;
+      const actor = chasing || furnaceId ? worldJob.actors?.find(item => item.id === (furnaceId ?? 'old-smoke-furnace')) : null;
       // After the battle is won, a Boneyard run shows the dead furnace as a wreck at the place the run's definition names.
       const wreck=!actor&&worldJob?.definition?.run===true?worldJob.definition.wreck??null:null;
       if(furnaceRig&&furnaceModel&&furnacePlace){
@@ -1347,8 +1447,8 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
-    deckAshWarning?.dispose(); ashBanks?.dispose();
-    chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose();
+    deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
+    chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();

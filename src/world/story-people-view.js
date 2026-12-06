@@ -281,7 +281,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   if (tinCast.has(person.id) || person.action === 'cook' || person.action === 'bank-kiln' || carrying.has(person.action))
     poseTinTask(figure, person, clock);
   if (figure.routineProp) figure.routineProp.visible = carrying.has(person.action);
-  if (figure.work) poseWork(figure, person, clock, stride);
+  if (figure.work || person.action === 'show-hands') poseWork(figure, person, clock, stride);
   // Home builders use the same rig-space posing as every other person. Their work clock belongs to the rule.
   if (person.action === 'home-carry-sheet' && person.carrying) {
     for (const [side,sign] of SIDES) {
@@ -643,6 +643,9 @@ const WORK_POSES = {
   },
   'hands-on-hips'(arm) {
     for (const [side, sign] of SIDES) arm(side, -.29, sign*1.01, -.34, -sign*1.69);
+  },
+  'show-hands'(arm) {
+    for (const [side, sign] of SIDES) arm(side, -.19, sign * .42, -.55, 0);
   },
   'hold-ledger'(arm, joints) {
     arm('L', .53, -.55, -2.11, .55);

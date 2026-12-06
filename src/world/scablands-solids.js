@@ -267,6 +267,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       for (const solid of baseGrid.near(ax, az, bx, bz, pad)) {
         if (solid.kind === 'boulder' && inSiteClearing(this.siteClearings, solid.x, solid.z, solid.halfX)) continue;
         if (walking && landmarkGrids && (solid.placeId === 'ridge' && solid.id.startsWith('ridge-kit-') ||
+            solid.placeId === 'boneyard' && solid.kind === 'wreck' ||
             solid.placeId === 'everburn' && (solid.id === 'everburn-well' || solid.id.startsWith('everburn-prop-')))) continue;
         if (measured && (solid.placeId === 'tin-town' || solid.placeId === 'dead-mall')) continue;
         if (!roomShells?.has(solid.id)) found.push(solid);
@@ -344,7 +345,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
-      if (!this.walking) landmarkGrids = [landmarkWalkingGrid('ridge'),landmarkWalkingGrid('everburn')];
+      if (!this.walking) landmarkGrids = [landmarkWalkingGrid('ridge'),landmarkWalkingGrid('everburn'),landmarkWalkingGrid('boneyard')];
       this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
         let top = null;
         for (const grid of walkingFloors.values()) {

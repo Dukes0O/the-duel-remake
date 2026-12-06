@@ -162,7 +162,7 @@ test('ships ladders need an unobstructed F approach', async () => {
   assert.ok(!attempt([sheet]).events.some(e=>e.type==='climbed'),'sheet blocks reaching the rungs');
 });
 
-for (const family of ['camps','outposts','ships','iron','ridge','everburn']) test(family+' matches a new cut of the shipping drawings',async()=>{
+for (const family of ['camps','outposts','ships','iron','ridge','everburn','boneyard']) test(family+' matches a new cut of the shipping drawings',async()=>{
   const {cutSites}=await import('./sites-outlines.mjs');
   const {siteWalkData}=await import('../src/world/sites-walk-data.js');
   const actual=await cutSites(family);

@@ -2,6 +2,54 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**18:50, 5 December 2026 (Claude): Night 5 to midnight is merged (`origin/codex/night-5-gate` at `57092ec29`),
+and this card starts from that merge in the same session.** On the laptop, on the merged result: the guards,
+`test-night-5`, `test-town-raid` and the other suites the card named, `story-night-5` and `look-town-raid` in a
+real browser, the build, and an independent review of the save code, which found nothing that blocks. The raid's
+closing (dawn four seconds after the last raider leaves, counted at that moment) and the returned ember are as
+asked.
+
+**Five conflicts with Day 3's Mesa route were resolved at the merge by keeping both sides.** The one to know is in
+`src/render3d.js`: the evening light restarts once for each job, keyed by Night 5's `opening` for the Long Cold and
+by the job itself for every other chapter. The Mesa camera runs before the story cut, whose condition is Night 5's
+(`storyCut && (talk || storyCut.keepFrame)`).
+
+**First on this card, before the last night's fights, from the pictures of the gate story:**
+
+1. **Clinker is lying down under the sacks.** The boy says "He's lying on the bridge and he can't get up", and the
+   picture shows his father sitting upright on a camp stool with a blade across his knees. Lay him on the deck
+   against the girder (the `sleep` pose), with the sacks over him to the chest, no stool and no blade, and keep the
+   pot's light on his face. The camera may come lower and closer.
+2. **The tower's view has to carry the story's central moment.** In `tower-four-fires` the fires are dots of two or
+   three pixels and the back of the gate sign fills the right of the frame. Turn or raise the camera so that no
+   sign or post crosses the horizon, draw each fire as a warm point with a soft glow about four times as wide as
+   now (still small and far off, and each one apart from the next), and put Old Smoke's head and shoulder at one
+   edge of the frame so the player sees who is counting. Send the four, two and none frames again.
+3. **The name plate reads "CLINKERS BOY".** It should read "Clinker's boy" as `src/story/people.js` has it.
+
+**Two lines added to the design today, in section 15 of Five Cold Nights, for the tower:**
+
+- With one fire alight Old Smoke says "One light in all that dark isn't a world. It's only a candle. I'm sorry, and
+  I mean it, a little." The line with "Two lights" is for exactly two.
+- With three or more alight and the rule "Fire for Tin Town", the player may still say "There's room for you at our
+  hearth", and he answers: "Your rule says fire for Tin Town, and I'm not Tin Town. You wrote that rule, and I only
+  read it." Then he goes back to the furnace. Whenever at least one fire is alight and he does not come in (one or
+  two fires, the Tin Town rule, or the player choosing to return to the hearth), two raiders fewer come.
+
+**Three small things from the save review:**
+
+1. `advanceNight5` calls `redirect(job, nextFromGate(state))` after the gate. If `chooseNight5` refuses the choice
+   (for example "I'll carry it to him myself" when the car check fails between the offer and the answer),
+   `gateAnswer` stays empty and `redirect` throws. Stay on the gate talk in that case, and add the case to
+   `test-night-5`.
+2. In `runFighters`, `footEnemyDown` sets a raider to `turned` whatever his phase. Ignore it for a man who is
+   already `gone` or `driven`, so that he cannot hold up the early dawn.
+3. Night 5 to midnight writes nothing to the save, as designed: this card's ending is the one write. Until it
+   lands, a player who quits at midnight has spent nothing, so `story-night-5` stays a dev switch.
+
+*Owed by Claude, holding nothing:* the three gate answers, the bridge road and the parley by hand with sound, with
+a full and an empty ledger, and the raid at Hunting, Dark and Hunting in the dark.
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: both fights and every ending are seen in a real browser.
 **Session:** the session that built `NIGHT-5-GATE`, starting from that merge. It is the last card of the line
 "Five Cold Nights, the last night".
