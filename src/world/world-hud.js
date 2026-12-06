@@ -1,5 +1,7 @@
 import {formatControlText} from '../control-text.js';
 import {registerMenuScope} from '../menu-navigation.js';
+import {LONG_COLD_LINE} from './jobs/night-5-rule.js';
+import {townRaidDawnClock} from './jobs/town-raid-rule.js';
 import {night1BrazierCircle, night1CarPot} from './night-1-presentation.js';
 import {day4CraneLine, day4HaulLine, GIRDER_KG} from './jobs/day-4-outing.js';
 import {night1GatePrompt, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
@@ -239,7 +241,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   }
   const deadline = FOOT_FIGHT_RULE.lamp.deadline;
   const dawn = raid && job.stepState.phase === 'fight'
-    ? {value: Math.max(0, step.seconds - job.stepState.elapsed), max: step.seconds}
+    ? townRaidDawnClock(step, job.stepState)
     : step?.kind === 'night-1-lamp' && step.attacked
       ? {value: Math.max(0, deadline - (job.stepState?.elapsed ?? 0)), max: deadline} : null;
   // Run Him Down starts inside Tin Town's fence with the thief beyond it: until the car is through the gate the arrow
@@ -412,6 +414,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
       fightLine || worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt ||
       renderControlText(next.line, controlOptions, onFoot), kind: next.kind, target, bearing,
+    longCold: worldJob?.definition?.id === 'story-night-5' && worldJob.chapter
+      ? {count: 'EMBERS ' + worldJob.chapter.ledger.stocks.embers, heat: LONG_COLD_LINE} : null,
     raidCount: raid?.count, dawn, dawnLine: dawn && dawn.value <= 30 ? 'Dawn is close.' : '',
     // While the town's ending is watched there is nothing to do, so nothing is asked.
     night1Handoff: !!night1Handoff,
@@ -894,14 +898,17 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (landCanvas && landCanvas.update()) lastSmall = -Infinity;
       const model = worldHudFrameModel(duel, state, profile, app);
       const chapterJob = state.arena.worldJob?.job;
-      const kiln = chapterJob?.steps[chapterJob.stepIndex];
-      const top = kiln?.kind === 'day-3-kiln'
-        ? `Embers baked: ${chapterJob.stepState.baked ?? 0} of ${kiln.embers}` : model.line;
+      const chapterStep = chapterJob?.steps[chapterJob.stepIndex];
+      const top = chapterStep?.kind === 'day-3-kiln'
+        ? `Embers baked: ${chapterJob.stepState.baked ?? 0} of ${chapterStep.embers}` : model.line;
       topLine.textContent = top;
-      const dawnText = [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');
+      const dawnText = model.longCold ? [model.longCold.count, model.longCold.heat].join('\n')
+        : [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');
+      line.classList.toggle('is-long-cold', model.longCold !== null);
+      line.classList.toggle('is-long-cold-hearth', model.longCold !== null && chapterStep?.id === 'hearth');
       if (dawnLine.textContent !== dawnText) dawnLine.textContent = dawnText;
       dawnLine.hidden = !dawnText;
-      line.hidden = !top;
+      line.hidden = !top && !model.longCold;
       const nextPocket = model.pocket.map(row => row.id).join('|');
       pocket.hidden = !nextPocket;
       root.classList.toggle('has-mission-pocket', !!nextPocket);

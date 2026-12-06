@@ -125,7 +125,30 @@ const DAY_4 = {
   },
 };
 
-export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT, DAY_3, DAY_4];
+const NIGHT_5 = {
+  id: 'story-night-5', night: 5, switch: 'story-night-5', title: 'The Long Cold',
+  firstScene: {name: 'Tin Town’s hearth', position: {x: 6027.25, z: 7.375}, mapMarker: true, enter: true},
+  nextUp: 'Meet Cinder and Auntie Solder at the hearth for The Long Cold.',
+  opening: 'hearth',
+  hearthLine: 'Go to the hearth. The Long Cold burns two.',
+  buildJob: (seed, context) => context.night5FromProfile(seed, context.profile),
+  restartJob: (definition, context) => context.night5FromProfile(definition.seed, context.profile),
+  // The two cards share one night. At midnight the running job still owns the ledger.
+  settle: profile => ({ok: true, changed: false, profile}),
+  page: (ledger, options, {night5Page}) => night5Page(ledger),
+  remembered: (ledger, night, {night5Remembered}) => night5Remembered(ledger),
+  resultCards: {unfinished: 'You left The Long Cold unfinished.'},
+  missionNote: {
+    id: 'night-5', title: 'Night 5, The Long Cold', place: 'tin-town',
+    what: 'Tend the hearth and answer the gate bell.',
+    text: 'Tonight the hearth needs two embers. Go to the hearth at dusk, before the cold comes in.',
+    asker: 'Cinder', voice: 'Tonight the hearth needs two embers to stay alight, because the cold is that hard.',
+    where: 'Tin Town’s hearth.', worth: 'Keep the hearth alight through The Long Cold.',
+    lead: 'Someone is ringing the gate bell.',
+  },
+};
+
+export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT, DAY_3, DAY_4, NIGHT_5];
 export const chapterById = id => CHAPTERS.find(row => row.id === id);
 export const chapterForJob = job => chapterById(job?.definition?.id ?? job?.job?.definition?.id ?? job?.job?.id);
 export const chapterState = (job, row = chapterForJob(job)) => row && job[row.stateKey ?? 'chapter'];

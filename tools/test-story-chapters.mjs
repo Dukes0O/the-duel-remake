@@ -27,7 +27,7 @@ const fixture = {
 };
 
 test('the existing nights are dispatched by their chapter rows', () => {
-  assert.deepEqual(CHAPTERS.map(row => [row.id, row.night]), [['story-night-1', 1], ['story-night-2', 2], ['story-day-3', 3], ['story-day-4', 4]]);
+  assert.deepEqual(CHAPTERS.map(row => [row.id, row.night]), [['story-night-1', 1], ['story-night-2', 2], ['story-day-3', 3], ['story-day-4', 4], ['story-night-5', 5]]);
   for (const path of ['story/story-controller.js', 'app.js', 'screen-router.js', 'screen-yard-home.js',
     'story/mission-board.js', 'screen-arena.js', 'arena/modes/world-job.js']) {
     const source = readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');

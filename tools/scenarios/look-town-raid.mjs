@@ -48,6 +48,42 @@ export async function run(context) {
   });
   await writeFile(join(context.outputDir, 'natural-minute.json'), JSON.stringify({secondLamp, minute}, null, 2));
 
+  const departure = await call(() => {
+    const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
+    app.stop();
+    const quiet = () => world.job.stepState.emptyTown;
+    for (let i = 0; i < 18000 && !quiet() && world.job.stepState.phase === 'fight'; i++)
+      app.advance(1 / 120);
+    if (!quiet()) throw Error('The four native raiders did not all leave: ' + JSON.stringify(world.job.stepState.roster));
+    app.onFrame(app.duel.state, 0);
+    window.__render.renderFrame();
+    const meter = document.querySelector('.world-hud-dawn');
+    return {at: quiet().at, lamps: quiet().lamps, embers: quiet().embers,
+      taken: world.job.stepState.embersTaken, shown: meter?.querySelector('em')?.textContent,
+      fill: parseFloat(meter?.querySelector('i')?.style.width ?? '')};
+  });
+  assert.equal(departure.taken, 4);
+  assert.equal(departure.shown, '4 s');
+  assert.deepEqual(departure.lamps, []);
+  await context.screenshot('dawn-after-the-last-thief');
+  const doneAtDawn = await call(() => {
+    const app = window.__qaApp, {worldJob: world} = app.duel.state.arena;
+    const read = () => parseFloat(document.querySelector('.world-hud-dawn i')?.style.width ?? '');
+    const paint = () => { app.onFrame(app.duel.state, 0); window.__render.renderFrame(); };
+    for (let i = 0; i < 240; i++) app.advance(1 / 120);
+    paint();
+    const half = read();
+    for (let i = 0; i < 241 && world.job.stepState.phase !== 'closing'; i++) app.advance(1 / 120);
+    const {elapsed, result} = world.job.stepState;
+    app.start();
+    return {elapsed, half, result};
+  });
+  assert.equal(doneAtDawn.result.outcome, 'dawn');
+  assert.ok(Math.abs(doneAtDawn.elapsed - departure.at - 4) < .03);
+  assert.ok(Math.abs(doneAtDawn.half - departure.fill * .5) < 1);
+  assert.deepEqual(doneAtDawn.result.lampsStillLit, []);
+  await writeFile(join(context.outputDir, 'empty-town-dawn.json'), JSON.stringify({departure, doneAtDawn}, null, 2));
+
   await call(job => {
     const app = window.__qaApp;
     app.returnToYard();
@@ -137,38 +173,46 @@ export async function run(context) {
     const {world, step, events, put, limit, paint, hud} = window.raidLook;
     const store = step.store.position;
     put({x: store.x + 9, y: store.y, z: store.z + 3}, store);
-    limit(() => world.job.stepState.embersTaken > 0, 35);
-    const event = events.find(item => item.type === 'storeRobbed');
+    const storeRobbed = () => events.find(item => item.type === 'storeRobbed');
+    limit(storeRobbed, 35);
+    const event = storeRobbed();
     const raider = world.actors.find(actor => actor.id === event.id);
     put({x: raider.x + 5, y: raider.y, z: raider.z + 3}, raider);
     paint();
-    return {event, stock: world.job.stepState.embers, hud: hud()};
+    return {event, stock: world.job.stepState.embers, carried: world.job.stepState.roster[event.id]?.phase,
+      lost: world.job.stepState.embersTaken, hud: hud()};
   });
   assert.equal(theft.event.cue, 'story.store.robbed');
   assert.equal(theft.stock, 5);
+  assert.equal(theft.carried, 'carrying');
+  assert.equal(theft.lost, 0);
   assert.match(theft.hud, /5 embers in the store/);
   await context.screenshot('raider-at-the-store');
 
   const ending = await call(() => {
     const {app, fighter, world, step, events, advance, put, limit, paint} = window.raidLook;
-    const hostile = () => world.actors.find(actor => world.job.stepState.roster[actor.id]?.phase === 'in');
+    const active = actor => ['in', 'carrying'].includes(world.job.stepState.roster[actor.id]?.phase);
+    const hostile = () => world.actors.find(active);
+    const thief = world.actors.find(actor => world.job.stepState.roster[actor.id]?.phase === 'carrying');
+    if (!thief) throw Error('The store close-up lost the carrying thief.');
     const burn = actor => {
-      const fight = () => world.job.stepState.roster[actor.id].phase;
       const aim = () => {fighter.yaw = Math.atan2(actor.x - fighter.x, actor.z - fighter.z);};
       for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-        if (fight() !== 'in') break;
+        if (!active(actor)) break;
         put({x: actor.x + Math.sin(angle) * 4.4, y: actor.y, z: actor.z + Math.cos(angle) * 4.4}, actor);
         aim();
         app._footPointer.fire = true;
-        for (let i = 0; i < 290 && fight() === 'in'; i++) { aim(); advance(); }
+        for (let i = 0; i < 290 && active(actor); i++) { aim(); advance(); }
         app._footPointer.fire = false;
         advance();
       }
-      if (fight() === 'in') throw Error('The loaned, aimed flamer did not turn ' + actor.id + ', health ' + actor.health);
+      if (active(actor)) throw Error('The loaned, aimed flamer did not turn ' + actor.id + ', health ' + actor.health);
       return actor.id;
     };
-    const turned = [];
-    for (let i = 0; i < 2; i++) {
+    const turned = [burn(thief)];
+    const returned = events.find(event => event.type === 'storeEmberReturned' && event.id === thief.id);
+    const stockAfterReturn = world.job.stepState.embers;
+    for (let i = 1; i < 2; i++) {
       limit(hostile, 50);
       turned.push(burn(hostile()));
     }
@@ -176,8 +220,10 @@ export async function run(context) {
     put({x: gate.x - 4, y: gate.y, z: gate.z - 4}, gate);
     limit(() => world.job.stepState.phase === 'closing', 50);
     paint();
-    return {turned, result: world.job.stepState.result, gate, events: events.map(e => e.type)};
+    return {turned, returned, stockAfterReturn, result: world.job.stepState.result, gate, events: events.map(e => e.type)};
   });
+  assert.equal(ending.returned?.cue, 'world.ember.scoop');
+  assert.equal(ending.stockAfterReturn, theft.stock + 1);
   assert.equal(ending.result.outcome, 'broken');
   assert.ok(ending.events.includes('raidBroken'));
   await context.screenshot('raid-broken-at-the-gate');

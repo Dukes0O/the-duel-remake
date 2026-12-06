@@ -130,8 +130,9 @@ export function townRaidTrial(name) {
 const use = controlKey('foot', 'use');
 export function townRaidHud(step, state, player) {
   const lamps = state.lamps ?? step.initialLamps;
-  const total = step.places.filter(lamp => lamps[lamp.id]).length;
-  const stock = state.phase === 'closing' ? state.result.embersAfterBank : state.embers ?? step.embers;
+  const closing = state.phase === 'closing';
+  const total = closing ? state.result.lampsStillLit.length : step.places.filter(lamp => lamps[lamp.id]).length;
+  const stock = closing ? state.result.embersAfterBank : state.embers ?? step.embers;
   const count = `${stock} ${stock === 1 ? 'ember' : 'embers'} in the store · ${total} of ${step.places.length} lamps lit`;
   if (!state.phase || state.phase === 'dusk') {
     const lamp = step.places.find(place => footFightGap(player, place.position) <= BRAND_RULE.lampRadius);

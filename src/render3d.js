@@ -895,7 +895,9 @@ export function attachRenderer(host, app) {
     yardPresentation?.setRexOrnament?.(app.bowlRexInYard?.() === true); // BOWL-REX-FIGHT
     const worldJob = !menu ? st.arena?.worldJob : null;
     const chapter = worldJob?.night1 ?? worldJob?.night2 ?? worldJob?.chapter;
-    const lightJob = chapter ? worldJob : null;
+    const longCold = st.arena?.worldJob?.definition?.id === 'story-night-5';
+    // The light restarts once for each job: Night 5 keys it by its opening, every other chapter by its job.
+    const lightJob = longCold ? chapter?.opening : chapter ? worldJob : null;
     if (litChapter !== lightJob) { litChapter = lightJob; chapterNightShare = 0; }
     const raidJob = worldJob?.job;
     const raidPhase = raidJob?.steps?.[raidJob.stepIndex]?.kind === 'town-raid' ? raidJob.stepState.phase : null;
@@ -908,7 +910,7 @@ export function attachRenderer(host, app) {
       (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
     chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
-        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : townEveningAmount(st),
+        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? 1 : townEveningAmount(st),
       chapterNight: chapterNightShare,
       blend: 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
@@ -1147,7 +1149,8 @@ export function attachRenderer(host, app) {
     // Keep the player's view through the scout's poof. The story still enters its normal downed scene.
     const watchingAsh = townStep?.id === 'scout-downed' && st.combat?.bursts.some(puff => puff.fromHandFlamer);
     const talk = !watchingAsh && townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
-    const storyCut = (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2)?.camera;
+    const chapterCamera = app.inspectionCamera ? null : townStep?.sceneCamera;
+    const storyCut = chapter?.camera ?? (chapterCamera && {...chapterCamera, keepFrame: true});
     let head = null;
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
@@ -1170,15 +1173,7 @@ export function attachRenderer(host, app) {
       firstPersonView = false;
       player.visible = false;
     }
-    const chapterCamera = app.inspectionCamera ? null : townStep?.sceneCamera;
-    if (chapterCamera) {
-      camera.position.copy(chapterCamera.position);
-      lookTarget.copy(chapterCamera.target);
-      camera.fov = chapterCamera.fov;
-      firstPersonView = false;
-      player.visible = false;
-    }
-    if (talk && storyCut) {
+    if (storyCut && (talk || storyCut.keepFrame)) {
       camera.position.copy(storyCut.position);
       lookTarget.copy(storyCut.target);
       camera.fov = storyCut.fov;
@@ -1197,7 +1192,7 @@ export function attachRenderer(host, app) {
     }
     // Apply after chapter and indoor cuts so all shared talks reserve the same room.
     // Walking talk keeps the player's own camera available.
-    if (talk && head && !talk.walking && !chapterCamera && townStep.id !== 'mission-board/read') {
+    if (talk && head && !talk.walking && !storyCut?.keepFrame && townStep.id !== 'mission-board/read') {
       if (['options', 'amounts'].includes(talk.phase) || townStep.id === 'note') {
         const room = talkRoomPose(camera.position, head, camera.aspect, camera.fov);
         lookTarget.copy(room.target);
@@ -1394,7 +1389,8 @@ export function attachRenderer(host, app) {
       (!!belt || !st.arena?.worldJob?.night2?.holstered);
     if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
     // MISSION-BOARD-READ: nothing is held up in front of the board while it is read.
-    if(talk&&townStep.id==='mission-board/read')firstPersonOptions.active=false;
+    if ((talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
+      firstPersonOptions.active = false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);

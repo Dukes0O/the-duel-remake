@@ -24,7 +24,7 @@ export const SCENARIO_AREAS = [
     'src/world/night-1-presentation.js','src/first-person-gear.js','src/rigged-fighter.js','src/world/open/content/',
     'public/assets/models/wasteland/']},
   {prefixes:['lab-'], paths:['src/lab/']},
-  {prefixes:['story-night-2','story-day-3','story-plate-reference','story-talk','story-ledger','story-people'], paths:['src/story/','src/world/jobs/',
+  {prefixes:['story-night-2','story-day-3','story-night-5','story-plate-reference','story-talk','story-ledger','story-people'], paths:['src/story/','src/world/jobs/',
     'src/world/story-people-view.js','src/world/night-2-look.js','src/screen-yard-home.js',
     'tools/art/story-plates/','public/assets/fonts/']},
   {prefixes:['deep-'], paths:['src/deep/']},
@@ -202,7 +202,7 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-the-beacon.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
-export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','open-apprentice-run'].includes(name) ||
+export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||
   /save|storage|backup|restore|archive|migrat|pay|reward/.test(name);
 const shared = new Set(['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js']);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;

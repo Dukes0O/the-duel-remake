@@ -1597,11 +1597,17 @@ in the Boneyard, the galley lamp on the ships, the Walkers' camp. They are the l
 
   You may say **"There's room for you at our hearth."** If the rule is not "Fire for Tin Town", he comes in and sits down at a
   fire that is not his. That is ending 3.
+  If the rule is "Fire for Tin Town", he answers and goes back to the furnace:
+  > **Old Smoke:** Your rule says fire for Tin Town, and I'm not Tin Town. You wrote that rule, and I only read it.
 - **One or two.**
   > **Old Smoke:** Two lights in all that dark aren't a world. They're only a candle. I'm sorry, and I mean it, a
   > little.
 
+  With one light he says "One light in all that dark isn't a world. It's only a candle", and the rest as written.
+
   He goes back to the furnace. Some of his people stood near enough to see the lights, and two raiders fewer come.
+  The same two stay away whenever at least one fire is alight and he does not come in: under the Tin Town rule, or
+  when you go back to the hearth without asking him.
 - **None.** He does not need to say anything, and does not.
 
 You may also refuse the parley: **"Get off my road."** Then it is the last night, with nothing changed.
