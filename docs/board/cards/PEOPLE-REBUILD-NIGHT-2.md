@@ -2,6 +2,29 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Built by a Claude session on Opus, beside the Ash Men (Kyle, 5 December 2026)
+
+Kyle, 5 December 2026, 18:05: "For some of the people, I'm wondering if you might be able to kick those off yourself
+in an Opus session. You can put it on high effort, maybe even extra effort, if that's what it takes." This card is
+the one: its list is written, the Walkers are in every chapter still to come, and the two boys of
+`PEOPLE-REBUILD-LATER-NIGHTS` wait for Wim's body.
+
+- **It builds while Codex builds the Ash Men**, so it has its own lock (`walkers-art`) and keeps to its own files:
+  one recipe file a person (as `tools/blender/ash_smotherer.py` is one man's), one new file for the table of a
+  child's proportions, each person's stand file under `tools/scenarios/people-stand/`, the photographs, and the
+  built bodies under `public/assets/models/wasteland/trial/` until a person is accepted. It changes no line of
+  `tools/blender/crew_rig.py` or `tools/blender/people-crew.py`. Lines added to the shared lists (the catalogue, the
+  credits, `test-people-bodies`, `test-blender-output`, `people-stand.mjs`, `src/world/cast.js`, `CAST_STAND_INS`)
+  go in at a hand-over, after current `integration/wasteland` is merged in.
+- **The photographs come from Codex's picture tool, which a Claude session does not have.** Until a person's set is
+  on `integration/wasteland`, the session builds what needs no photograph: Wim's body from the table (the
+  bones, the lengths and girths, the base surface fitted to them), shown plain beside an adult and beside the table's
+  numbers, and the movements. Clothes, head and surfaces follow when her set arrives.
+- **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
+  blender and waits while one runs that is not its own.
+- **Left for after the Ash Men merge:** Night 2's scout, pursuer and Wash crews, which reuse those three bodies.
+- The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
+
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men
 
 Kyle put the story nights first on 5 December 2026, and the Walkers are in every chapter still to come, so this list
@@ -54,8 +77,8 @@ it with a brand, which is the movement the crew already has.
 time. Each hand-over is the built body's sheet beside its photographs, near and far, at the gate at night by lamp
 light and in Tin Town by day.
 
-**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: each body takes four to six rounds of building in Blender and looking at pictures of the running game, and a cloud can do neither. A body written blind in the cloud leaves all of that looking to the laptop afterwards, so nothing is gained by splitting the card.
-**Order:** after `PEOPLE-REBUILD-ASH-MEN`.
+**Builder:** a Claude session on Opus, on the laptop (see the head of this card). **Cloud:** no: each body takes four to six rounds of building in Blender and looking at pictures of the running game, and a cloud can do neither. A body written blind in the cloud leaves all of that looking to the laptop afterwards, so nothing is gained by splitting the card.
+**Order:** beside `PEOPLE-REBUILD-ASH-MEN`, in its own files.
 **Design:** the recipe and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body".
 
 Night 2's own people, each on a jointed body with a carved head: the Walkers at their camp (Rell, Dace and Wim

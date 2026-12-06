@@ -1328,14 +1328,15 @@ tasks:
 
   - id: PEOPLE-REBUILD-NIGHT-2
     title: "The rebuild, batch 5: Night 2's people (Rell, Dace, Wim, the walkers, Moss)"
-    owner: "codex"
-    model: "astra"
+    owner: "claude"
+    model: "opus"
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
-    needs: [PEOPLE-REBUILD-ASH-MEN]
-    locks: ["story-people"]
+    status: "building"
+    claimed_by: "Claude (an Opus session on the laptop), since 5 December 2026"
+    needs: []
+    locks: ["walkers-art"]
     flag: "story-choices"
     details: "docs/board/cards/PEOPLE-REBUILD-NIGHT-2.md"
 
