@@ -53,11 +53,17 @@ function fixture(shadowMap={enabled:true,autoUpdate:true,needsUpdate:false}){
 {
   const f=fixture(),readBuffer=new THREE.WebGLRenderTarget(1,1),writeBuffer=new THREE.WebGLRenderTarget(1,1);
   const original=f.excluded.map(object=>object.visible);
+  // A job can create its lamp halo after the last scene refresh.
+  const lateHalo = new THREE.Sprite(), darkHalo = new THREE.Sprite();
+  darkHalo.visible = false;
+  f.scene.add(lateHalo, darkHalo);
+  f.renderer.onNormal = () => equal([lateHalo.visible, darkHalo.visible], [false, false], 'late lamp sprites cast no contact shading');
   for(let frame=0;frame<3;frame++){
     f.renderer.render(f.scene,f.camera); // Composer's preceding colour RenderPass.
     f.pass.render(f.renderer,writeBuffer,readBuffer);
     equal(f.shadowUpdates,frame+1,'one shadow update per colour frame, none for normals');
     equal(f.excluded.map(object=>object.visible),original,'excluded visibility restores after every complete AO pass');
+    equal([lateHalo.visible, darkHalo.visible], [true, false], 'each lamp sprite retains its colour-pass visibility');
     equal([f.points.visible,f.lines.visible],[true,true],'Three restores points and lines after the normal pass');
     equal(f.renderer.shadowMap,{enabled:true,autoUpdate:true,needsUpdate:false},'normal pass restores automatic shadow updates');
     equal(f.scene.overrideMaterial,null,'normal material does not leak into the colour scene');
@@ -87,11 +93,15 @@ for(const enabled of [false,true])for(const autoUpdate of [false,true])for(const
 for(const failurePoint of ['normal-render','clear']){
   const initial={enabled:true,autoUpdate:false,needsUpdate:true},f=fixture({...initial});
   const original=f.excluded.map(object=>object.visible),error=new Error(`expected ${failurePoint} failure`);
+  const lateHalo = new THREE.Sprite();
+  f.scene.add(lateHalo);
+  f.pass.overrideVisibility();
   if(failurePoint==='normal-render')f.renderer.onNormal=()=>{throw error;};
   else f.renderer.clear=()=>{throw error;};
   assert.throws(()=>f.pass.renderOverride(f.renderer,f.pass.normalMaterial,f.pass.normalRenderTarget,0x7777ff,1),value=>value===error);checks++;
   equal(f.renderer.shadowMap,initial,'a failed normal pass restores both shadow update flags');
   equal(f.excluded.map(object=>object.visible),original,'a failed normal pass restores excluded surface visibility');
+  equal([lateHalo.visible, f.points.visible, f.lines.visible], [true, true, true], 'a failed draw restores its dynamic effects');
   equal(f.shadowUpdates,0,'a failed normal pass still avoids updating shadows');
   f.dispose();
 }

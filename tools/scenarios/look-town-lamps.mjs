@@ -20,6 +20,43 @@ const measure = `(() => { const scene = window.__render.scene, shown = node => {
     return {id, found: !!lamp, pool: shown(lamp?.getObjectByName("The lamp's pool of light")), ash: shown(lamp?.getObjectByName('Ash on the smothered lamp')),
       light: +(lamp?.children.find(node => node.isPointLight)?.intensity ?? 0).toFixed(1)}; }); })()`;
 
+// Draw the settled High-quality view twice without advancing the sky, camera or lamp flicker.
+// Up close compare bare sky in the corner of the halo. At 80 m compare the lantern and its halo.
+function compareGlow(acrossTown) {
+  const {renderer, scene, camera, composer} = window.__render;
+  const lamp = scene.getObjectByName('Town lamp: west-fence');
+  const halo = lamp.getObjectByName('Glow of the town lamp: west-fence');
+  const gl = renderer.getContext();
+  if (gl.drawingBufferWidth !== 1280 || gl.drawingBufferHeight !== 720 ||
+      !composer.passes.find(pass => pass.name === 'Contact shading')?.enabled) {
+    throw Error('Expected the native 1280 x 720 lamp view with contact shading');
+  }
+  const centre = halo.getWorldPosition(camera.position.clone());
+  const distance = centre.distanceTo(camera.position);
+  centre.project(camera);
+  const size = acrossTown ? 32 : 12;
+  const left = acrossTown ? Math.round((centre.x + 1) * 640) - 16 : 552;
+  const bottom = acrossTown ? Math.round((centre.y + 1) * 360) - 16 : 720 - 214 - size;
+  const sample = () => {
+    composer.render(0);
+    const pixels = new Uint8Array(size * size * 4);
+    gl.readPixels(left, bottom, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return pixels;
+  };
+  const lit = sample();
+  const hidden = acrossTown ? halo : lamp, wasVisible = hidden.visible;
+  hidden.visible = false;
+  try {
+    const out = sample();
+    let darkestChannel = 0, warmPixels = 0;
+    for (let i = 0; i < lit.length; i += 4) {
+      darkestChannel = Math.max(darkestChannel, out[i] - lit[i], out[i + 1] - lit[i + 1], out[i + 2] - lit[i + 2]);
+      if (lit[i] - out[i] >= 16) warmPixels++;
+    }
+    return {distance, darkestChannel, warmPixels};
+  } finally { hidden.visible = wasVisible; }
+}
+
 export async function run(context) {
   await startNight5(context, nightLedger([]), 'Lamps look');
   const fence = at('west-fence'), mast = at('mast');
@@ -35,6 +72,8 @@ export async function run(context) {
     assert.equal(lamp.ash, false);
   }
   await context.screenshot('west-fence-lamp-lit');
+  const nearSky = await context.evaluate('(' + compareGlow.toString() + ')(false)');
+  assert.equal(nearSky.darkestChannel, 0, 'Lighting the west fence must never subtract from the surrounding sky');
 
   await context.evaluate(call('patch', {dawnLamps: all.filter(id => id !== 'west-fence')}));
   await settle(context, 3);
@@ -55,5 +94,11 @@ export async function run(context) {
   const mastOut = await context.evaluate(measure);
   assert.equal(mastOut.find(lamp => lamp.id === 'mast').ash, true, 'the mast lamp smothered');
   await context.screenshot('mast-lamp-smothered');
-  await writeFile(join(context.outputDir, 'town-lamps.json'), JSON.stringify({lit, fenceOut, mastOut}, null, 2));
+  await context.evaluate(call('patch', {dawnLamps: all}));
+  await context.evaluate(camera(cut(raise(near(fence, 78, -18), 8), raise(fence, 3), 55)));
+  await settle(context, 3);
+  await context.screenshot('west-fence-lamp-across-town');
+  const across = await context.evaluate('(' + compareGlow.toString() + ')(true)');
+  assert.ok(across.distance >= 75 && across.warmPixels >= 8, 'The halo is visible across town: ' + JSON.stringify(across));
+  await writeFile(join(context.outputDir, 'town-lamps.json'), JSON.stringify({lit, fenceOut, mastOut, nearSky, across}, null, 2));
 }
