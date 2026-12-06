@@ -8,4 +8,5 @@ import everburn from './everburn-site-walk.js';
 import boneyard from './boneyard-site-walk.js';
 import mast from './mast-site-walk.js';
 import crossings from './crossings-site-walk.js';
-export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings};
+import yard from './yard-site-walk.js';
+export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard};

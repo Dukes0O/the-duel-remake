@@ -1,15 +1,15 @@
-# WALK-SOLIDS-SITES · Girder Bridge, Pipe and Steps
+# WALK-SOLIDS-SITES · the Scrapdome yard
 
-Checked `25d2e5e648ac3521aeefc8921fd6b525ea2abb47` from claim `6e7955347`. Runtime `14d5c2444`. All 88 native suites passed, including the five card checks, four guards and 71 direct readers with overlap. Node 22 built in 4.86 s. Memory-only Everburn Easy completed nine jobs 10/10 each, all 80 gas deliveries and all ten battles.
-The cutter measured 1,192 bridge boxes, 975 pipe boxes, 310 Steps boxes and four deck triangles. The drawn deck at midspan is 0.55 m above the vehicle surface on the bridge and 1.54 m below it at the Pipe.
-Changed assertions — Night 1’s barricaded bridge escape flood now follows the fitted deck. Added exact recuts, cold/prepared loading, both walking grids and both terrain levels. A fighter and foot mover crossed and returned using real inputs. Checks cover kerbs, truss gaps, piers, pipe flanges, 26 cairns, four posts, Clinker, Old Smoke and the ember’s bed route.
-Seen failing on the claim — walking returned a vehicle truss, the fighter stood at the wrong height on both decks, and the first Steps cairn was passable. The old loader and cutter lacked the family.
-Removed — active walkers no longer use the five bridge, twelve pipe and four Steps vehicle shapes. Cars and switch-off outings keep all 21.
+Checked on `integration/wasteland` at `82f32cbbf` plus this commit (built by Claude on the night of 5 December). Guards `core`, `test-replays`, `test-combat-replays` and `test-world-composition`, the new `test-yard-walking`, the four older walking suites (`test-river-crossings-walking`, `test-iron-mast-walking`, `test-boneyard-walking`, `test-everburn-walking`), `test-walk-solids`, `test-site-reach`, `test-scablands-solid`, `test-manifest-await` and every older suite that names `scablands-solids.js` or the yard's drawing: 45 suites, all passed. The build passed.
+The cutter measured 3,352 boxes from the yard's drawing: the 98 wall sheets with their posts, rails and props, the four containers set in the wall and the 10 road-side posts, the gate's towers, lookouts, truss and two open leaves, the mast's four legs and braces, and the dome's ribs and hung panels. The name plate hangs 5.8 m up and is marked as not walkable.
+Changed assertions: none. Added `test-yard-walking`, the exact recut of the yard in `sites-walk-checks.mjs` and the cold and prepared loading of the yard in `test-manifest-await.mjs`.
+Seen failing before the change: a walker got the 116 car boxes of the yard (the dome as one round shape 19 m across, the mast as one solid block 5.2 m square, the gate towers as two boxes), so the fighter was stopped 10.65 m into a 24 m walk through the dome's doorway and a clear walk from the road into the dome was refused. All three tests failed on the unchanged code.
+Removed: a walker on foot no longer meets any of the 116 yard car boxes. Cars, raiders in cars and the switch-off game keep them unchanged. With no yard in the job nothing of it is walkable, as nothing of it is drawn.
 
 ## For Claude to review
 
-Review the underside clearance at the banks, the lane through the cairns and the bridge conversation positions. The yard is next, followed by the salt shelter, braziers, barricades, conditional town/Vane and Home Ground ditch/kiosk.
+The yard's cells are cut in the world's directions from a ring of sheets that lean and turn a little, so a sheet is a few centimetres thicker than drawn. The walls stay closed. Look at the gate: the two open leaves now stop a person who walks across them, where a car never met them. The door of the dome and the gap between the mast's legs are open to a person.
 
 ## For Claude to run
 
-Use memory saves for `scablands-solid`, `scablands-regions`, `everburn-job1` and `story-night-5`. Walk each deck and its bed passage, bump a kerb and a pipe post, and take the Steps lane both ways past the cairns and posts. Prior mast, wreck, well and Ridge hand walks are also owed.
+Use memory saves for `scablands-solid` and `everburn-job1`. Walk in through the dome's doorway and out again, walk between the mast's legs, take the gate's middle and bump one of the two open leaves. Prior mast, wreck, well, Ridge and river hand walks are also owed.

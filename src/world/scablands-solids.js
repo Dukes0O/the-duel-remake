@@ -247,7 +247,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
   let sitePeople = new Map();
-  let landmarkGrids, riverFloors, walkProps, townJob, townGrid, townVisible;
+  let landmarkGrids, riverFloors, yardGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   const grid = {
@@ -295,7 +295,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         for (const solid of grid.near(ax, az, bx, bz, pad))
           if (!this.replacedSiteSolids?.has(solid.id) && (!walking || !openWalking.has(id) || openWalking.get(id).keep(solid))) found.push(solid);
       }
-      for (const solid of this.yard) found.push(solid);
+      // A walker meets the yard's drawing. Cars keep its boxes, rings and round posts.
+      if (walking && yardGrid) {
+        if (this.yard.length) found.push(...yardGrid.near(ax,az,bx,bz,pad));
+      } else for (const solid of this.yard) found.push(solid);
       if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery')
         for (const solid of this.townGate) found.push(solid);
       // The town's things in the land (the neighbours' outposts, TOWN-OUTPOST-SCENE): many, so asked of their own grid.
@@ -360,6 +363,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
           landmarkGrids.push(landmarkWalkingGrid(id,id,0,{[id]:data[id]},heading));
         }
         riverFloors = riverWalkFloors(data);
+        yardGrid = landmarkWalkingGrid('yard','yard',0);
       }
       this.walking ??= {crossingGroundAt:riverFloors.groundAt, personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
         let top = riverFloors.floorAt(x,z,y);
