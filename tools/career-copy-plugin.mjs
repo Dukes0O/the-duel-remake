@@ -63,7 +63,7 @@ async function copyNames(folder) {
 }
 
 // A copy is complete or absent: it is written under another name, flushed to the disk and then renamed.
-async function writeWhole(folder, name, bytes, files) {
+export async function writeWhole(folder, name, bytes, files) {
   await files.mkdir(folder, {recursive: true});
   const temporary = join(folder, '.' + name + '.tmp');
   try {
@@ -81,7 +81,7 @@ async function writeWhole(folder, name, bytes, files) {
   }
 }
 
-const stamp = date => date.toISOString().replace(/[:.]/g, '-');
+export const stamp = date => date.toISOString().replace(/[:.]/g, '-');
 
 // The same rules the game uses to accept a career file. Each check loads them afresh in its own thread, so a release
 // that adds a car or a story step is accepted by a game server that was never restarted.
@@ -97,11 +97,24 @@ export function freshGameCheck(text, module = new URL('../src/career-backup.js',
   });
 }
 
+// The page this server served, on this laptop, and nothing else. Returns why a request is refused, or ''.
+export function sameLaptopRefusal(request, port = LIVE_PORT) {
+  const host = 'localhost:' + port, origin = 'http://' + host;
+  if (!LOOPBACK.has(request.socket?.remoteAddress)) return 'not this laptop';
+  if (String(request.headers.host).toLowerCase() !== host) return 'wrong host';
+  const from = request.headers.origin;
+  if (from !== undefined && from !== origin) return 'wrong origin';
+  // Browsers leave Origin off a same-origin read, never off a write.
+  if (from === undefined && !['GET', 'HEAD'].includes(request.method)) return 'no origin';
+  const site = request.headers['sec-fetch-site'];
+  if (site !== undefined && site !== 'same-origin' && site !== 'none') return 'another site';
+  return '';
+}
+
 export function careerCopyMiddleware({
   folder = savesFolder(), port = LIVE_PORT, maxBytes = MAX_COPY_BYTES, now = () => new Date(), parse,
   files = {mkdir, open, rename, unlink}, log = message => console.warn(message),
 } = {}) {
-  const host = 'localhost:' + port, origin = 'http://' + host;
   let queue = Promise.resolve();
   const check = async text => (parse ?? freshGameCheck)(text);
   // One write at a time, so write numbers never repeat.
@@ -118,17 +131,7 @@ export function careerCopyMiddleware({
     response.end(JSON.stringify(body));
   };
 
-  function refusal(request) {
-    if (!LOOPBACK.has(request.socket?.remoteAddress)) return 'not this laptop';
-    if (String(request.headers.host).toLowerCase() !== host) return 'wrong host';
-    const from = request.headers.origin;
-    if (from !== undefined && from !== origin) return 'wrong origin';
-    // Browsers leave Origin off a same-origin read, never off a write.
-    if (from === undefined && !['GET', 'HEAD'].includes(request.method)) return 'no origin';
-    const site = request.headers['sec-fetch-site'];
-    if (site !== undefined && site !== 'same-origin' && site !== 'none') return 'another site';
-    return '';
-  }
+  const refusal = request => sameLaptopRefusal(request, port);
 
   function body(request) {
     return new Promise((resolvePromise, reject) => {

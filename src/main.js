@@ -10,6 +10,7 @@ import {prepareScablandsStory} from './world/scablands-story-loader.js';
 import {prepareShipsSolids} from './world/ships-solids.js';
 import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, createBudgetCareerExport, ORIGIN_POINTER_KEY} from './career-budget.js';
 import {careerCopyAllowed, createCareerCopy, fetchLatestCopy, hasCareerData, sendCareerCopy, startCareerCopies} from './career-copy.js';
+import {createShowBoard} from './show-board-client.js';
 import {addStartNewCareer, copySentence, loadSavedCopy, LOST_CODE, showCopyCheckFailed, showCopyFound, startNewCareer} from './career-recovery.js';
 
 const root = document.querySelector('#app');
@@ -125,7 +126,8 @@ await (async()=>{
 });
 // Load the enabled story data before the synchronous game can start its first job.
 await Promise.all([prepareShipsSolids(), prepareScablandsStory(), prepareRatchetWalking(), prepareSitesWalking()]);
-export const app = new App({deepProviders:[kelpCoastProvider]});
+// SHOW-LEADERBOARD: in the live game the Show Night board is a file on this laptop; elsewhere it lasts for the session.
+export const app = new App({deepProviders:[kelpCoastProvider],showBoard:createShowBoard({live:copyOn})});
 const screens = mountScreenRouter(app, downloadCareer, {budgetStorage, backupStore});
 export const refreshRaceSetup = screens.refreshRaceSetup;
 // A copy waits while the player is driving or flying and not paused.
