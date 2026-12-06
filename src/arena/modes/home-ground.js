@@ -15,7 +15,7 @@ import {selectFootGear} from '../../onfoot-weapons.js';
 import {DRIVE} from '../../config.js';
 import {wrapHeading} from '../../offroad-physics.js';
 import {startWorkVehicle} from '../../town/work-vehicles.js';
-import {damageFighter, knockdownFighter} from '../../onfoot.js';
+import {damageFighter, knockdownFighter, respawnFighter} from '../../onfoot.js';
 import {homeRaidNestSolids} from '../../world/open/home-raidout-rule.js';
 import {sawpitSolids} from '../../world/open/content/home-timber.js';
 
@@ -111,6 +111,21 @@ export function syncHomeGround(duel, world, dt = 0) {
       }
     }
   }
+  if (state.onFoot && state.fighter) {
+    const fighter = state.fighter, raid = home.raid;
+    if (Number.isFinite(raid?.fighterHealth) && raid.fighterHealth < fighter.health) {
+      fighter.health = raid.fighterHealth;
+      if (!fighter.health) knockdownFighter(fighter);
+    }
+    if (raid?.knockout !== undefined) fighter.knockdownRemaining = Math.max(fighter.knockdownRemaining, .15);
+    if (home.raidWake && world.homeRaidWoke !== home.raidWake.id) {
+      world.homeRaidWoke = home.raidWake.id;
+      const {x, z} = home.raidWake.at;
+      const {s, lateral} = duel.course.nearest(x, z, fighter.s);
+      respawnFighter(duel.course, state, fighter, {x, z, s, lateral, y: scablandsSurfaceHeightAt(x, z), heading: fighter.yaw});
+      world.homeTower = null;
+    }
+  }
   const outing = timber ?? home.raidOut ?? home.muleWork?.battle ?? home.collectionWork?.returnChase;
   if (outing && world.homeRaidDamageTick !== outing.id + '/' + outing.seconds) {
     world.homeRaidDamageTick = outing.id + '/' + outing.seconds;
@@ -186,16 +201,18 @@ export function syncHomeGround(duel, world, dt = 0) {
     world.actors.push(...zone.raiders);
     world.homeRaidZone = zone;
   }
-  if (raid && world.homeRaidZone) for (const row of raid.riders) {
+  const liveRaidBodies = raid ? [...raid.riders, ...(raid.sneaks ?? [])] : [];
+  if (raid && world.homeRaidZone) for (const row of liveRaidBodies) {
     if (world.homeRaidZone.raiders.some(body => body.id === row.id)) continue;
     const actor = {...world.homeRaidZone.raiders[0], id: row.id, health: row.health, knockedDown: false, knockdownRemaining: 0};
     delete actor.launch;
     delete actor.launchCount;
+    if (row.kind === 'home-sneak') actor.homeSneak = true;
     world.homeRaidZone.raiders.push(actor); world.actors.push(actor);
   }
-  if (raid) for (const row of raid.riders) {
+  if (raid) for (const row of liveRaidBodies) {
     const actor = world.homeRaidZone.raiders.find(body => body.id === row.id);
-    const {x, z} = row.position, y = scablandsSurfaceHeightAt(x, z) + (row.hop ?? 0), near = duel.course.nearest(x, z);
+    const {x, z} = row.position, y = scablandsSurfaceHeightAt(x, z) + (row.hop ?? 0) + (row.climb ? Math.sin(Math.PI * row.climb.elapsed / 3) * 1.8 : 0), near = duel.course.nearest(x, z);
     Object.assign(actor, {x, y, z, yaw: row.yaw, s: near.s, lateral: near.lateral,
       health: Math.min(actor.health, row.health), knockedDown: row.health <= 0 || row.fled});
     delete actor.groundY;

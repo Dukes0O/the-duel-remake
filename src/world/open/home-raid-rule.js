@@ -1,3 +1,5 @@
+import {homeLampPoints, stepHomeSneaks} from './home-sneak-rule.js';
+import {FOOT_FIGHT_RULE} from '../jobs/foot-fight-rule.js';
 import {homeBounds, growthStakes} from './content/home-bounds.js';
 import {vaneRaidExtra} from './home-vane-rule.js';
 import {openHomeDitches} from './content/home-filter.js';
@@ -10,7 +12,7 @@ import {sweepObstacle} from '../../collision.js';
 import {stepMover, TRUCK_GRADE} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {ratsGiveUpSeconds} from '../jobs/town-rats.js';
-import {HOME_RAID as R, HOME_CUES, HOME_CONTROL_WORDS as HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, homeTowerHeight} from './content/home-ground.js';
+import {HOME_RAID as R, HOME_CUES, HOME_CONTROL_WORDS as HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, HOME_SNEAK, homeTowerHeight} from './content/home-ground.js';
 import {groundPoint, groundCentre, outsideBy, buildInLand, buildingDoor, pieceInLand, homeSolids, powerStrength, outsideGarlic, cellarStored, toGrid} from './home-rule.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -48,7 +50,7 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium') {
     return {id: id + '/' + index, kind, position, yaw: Math.atan2(centre.x - position.x, centre.z - position.z),
       health, maxHealth: health, entered: false, retreat: false, fled: false, blocked: 0, travel: 0};
   });
-  return {id, test, side, entry, normal, riders, seconds: 0, outcome: null, rattled: false};
+  return {id, test, side, entry, normal, riders, sneaks: [], sacks: [], forcedDoors: [], seconds: 0, outcome: null, rattled: false};
 }
 
 // Magpie's oldest sale comes back at the fence, never on the harmless test lap.
@@ -206,20 +208,21 @@ export function useHomeFightPowers(raid, fighter, powers, pairs, {shove = false,
   if (!raid || raid.outcome || !fighter || fighter.knockedDown) return {raid, used: false};
   const strength = powerStrength(powers.superSpinach), thump = landed && powerStrength(pairs.thump);
   const p = fighter.position, eyeY = p.y ?? 0;
-  const close = raid.riders.filter(row => row.health > 0 && !row.fled &&
+  const close = [...raid.riders, ...(raid.sneaks ?? [])].filter(row => row.health > 0 && !row.fled &&
     Math.abs(eyeY - scablandsSurfaceHeightAt(row.position.x, row.position.z)) < 2.2 &&
     (shove && strength > 0 && gap(p, row.position) <= 2.8 * strength ||
       thump > 0 && row.kind === 'bike' && gap(p, row.position) <= 6 * thump));
   const touched = thump ? close : close.sort((a, b) => gap(p, a.position) - gap(p, b.position)).slice(0, 1);
   if (!touched.length) return {raid, used: false};
-  return {raid: {...raid, riders: raid.riders.map(row => {
+  const topple = row => {
     if (!touched.includes(row)) return row;
-    const thrown = row.kind === 'bike' && !thump;
+    const thrown = (row.kind === 'bike' || row.kind === 'home-sneak') && !thump;
     const yaw = Math.atan2(row.position.x - p.x, row.position.z - p.z);
     const position = thrown ? {x: row.position.x + Math.sin(yaw) * 4 * strength,
       z: row.position.z + Math.cos(yaw) * 4 * strength} : row.position;
     return {...row, position, health: 0, toppled: {at: now, thrown, from: row.position}};
-  })}, used: true};
+  };
+  return {raid: {...raid, riders: raid.riders.map(topple), ...(raid.sneaks && {sneaks: raid.sneaks.map(topple)})}, used: true};
 }
 
 export function finishHomeRaid(home, raid, outcome, seed) {
@@ -267,7 +270,7 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
     return {...row, health, ...(row.foodLeft !== undefined ? {foodLeft: Math.max(0, row.foodLeft - dt)} : {}), retreat: row.retreat || chased || (raid.test && health < row.health) ||
       health <= row.maxHealth * tune.retreatHealth};
   });
-  let next = {...raid, seconds, riders}, events = [];
+  let next = {...raid, seconds, riders, fighterHealth: null}, events = [];
   const towerFire = fireHomeTower(home, next, view, seconds, raid.seconds);
   next = towerFire.raid; events.push(...towerFire.events);
   if (raid.test && !raid.rattled && seconds >= 5) {
@@ -286,6 +289,20 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
   const allGone = next.riders.every(row => row.health <= 0 || row.fled);
   const timedOut = seconds >= (raid.test ? R.testSeconds : R.seconds);
   if (raid.collectionTarget) return {home, raid: {...next, outcome: allGone || timedOut ? 'won' : null}, events};
+  if (!raid.test) {
+    const changed = stepHomeSneaks(home, next, view, seconds - raid.seconds, events);
+    home = changed.home; next = changed.raid;
+    const down = view.onFoot && (view.fighter?.knockedDown || view.fighter?.health === 0 || next.fighterHealth === 0);
+    if (raid.knockout !== undefined || down) {
+      const knockout = (raid.knockout ?? 0) + (next.fighterHealth === 0 && !view.fighter?.knockedDown ? 0 : Math.max(0, dt));
+      next = {...next, knockout};
+      if (knockout + 1e-9 < FOOT_FIGHT_RULE.down.seconds) return {home, raid: next, events};
+      const shed = home.builds.find(row => row.kind === 'shed' && row.stage === 4);
+      next = {...next, sneaks: [], forcedDoors: [], wakeAt: shed ? buildingDoor(shed) : groundCentre(home)};
+      const done = finishHomeRaid(home, next, allGone ? 'won' : 'lost', seed);
+      return {...done, events: [...events, ...done.events, cue(HOME_CUES.raidWake)]};
+    }
+  }
   if (!allGone && !timedOut) return {home, raid: next, events};
   const inside = next.riders.some(row => row.health > 0 && !row.fled && outsideBy(row.position.x, row.position.z, home) === 0);
   const done = finishHomeRaid(home, next, !raid.test && !allGone && inside ? 'lost' : 'won', seed);
@@ -324,10 +341,13 @@ export function fireHomeTower(home, raid, view, seconds, previousSeconds) {
   const occupied = tower && (view.homeTower && view.homeTower.row.i === tower.i && view.homeTower.row.j === tower.j ||
     player && Math.abs(player.x - post.x) <= post.width / 2 && Math.abs(player.z - post.z) <= post.depth / 2 &&
       player.y >= scablandsSurfaceHeightAt(post.x, post.z) + homeTowerHeight(tower) - .3);
+  const lamps = !raid.collectionTarget ? homeLampPoints(home, view.partOfDay) : [];
+  const night = !raid.collectionTarget && view.partOfDay === 'dark';
   if (tower && !raid.test && !occupied) {
     const shots = Math.floor(seconds / HOME_CROSSBOW.seconds) - Math.floor(previousSeconds / HOME_CROSSBOW.seconds);
     for (let n = 0; n < shots; n++) {
-      const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat && gap(post, row.position) <=
+      const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat &&
+        (!night || lamps.some(lamp => gap(lamp, row.position) <= HOME_SNEAK.lampReach)) && gap(post, row.position) <=
         (tower.level === 2 ? HOME_BRACING.crossbowReach : HOME_CROSSBOW.reach))
         .sort((a, b) => gap(post, a.position) - gap(post, b.position) || a.id.localeCompare(b.id))[0];
       if (!target) break;
