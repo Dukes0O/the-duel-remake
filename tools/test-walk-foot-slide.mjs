@@ -2,13 +2,20 @@
 // metres on flat ground through the game's own walk and measure how far a planted foot moves over the ground.
 // A foot counts as planted while its sole is within 1 cm of where it stands at rest. Both feet's movement while
 // planted, added together, must stay within 5 cm for each metre walked.
-// node tools/test-walk-foot-slide.mjs [--old]   (--old only prints, for the before-and-after sheet)
+// node tools/test-walk-foot-slide.mjs [--view <module path>] [--trace <file.json>]
+// --view measures another copy of the view (for a before-and-after sheet) and only prints; --trace writes each
+// foot's path over the ground.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
 import {advanceStoryPeople, createStoryPeople, setStoryPersonAction} from '../src/world/jobs/story-people.js';
-import {createStoryPeopleView} from '../src/world/story-people-view.js';
+
+const option = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
+const other = option('--view');
+const {createStoryPeopleView} = await import(other ? pathToFileURL(resolve(other)).href : '../src/world/story-people-view.js');
 
 const LIMIT = .05, WALKED = 3, PLANTED = .01, STEP = 1 / 120;
 const SUBJECTS = [
@@ -66,7 +73,7 @@ for (const subject of SUBJECTS) {
   assert.equal(person.action, 'walk', subject.label + ' is walking');
   const start = {...person.position};
   const last = {L: centre('L'), R: centre('R')};
-  const slide = {L: 0, R: 0};
+  const slide = {L: 0, R: 0}, trace = {L: [], R: []};
   let lowestSole = Infinity;
   while (Math.hypot(person.position.x - start.x, person.position.z - start.z) < WALKED) {
     advanceStoryPeople(people, STEP, flat);
@@ -74,6 +81,8 @@ for (const subject of SUBJECTS) {
     draw();
     for (const side of ['L', 'R']) {
       const now = centre(side);
+      trace[side].push([+Math.hypot(now.x - start.x, now.z - start.z).toFixed(4), +(now.y - rest[side]).toFixed(4),
+        +Math.hypot(person.position.x - start.x, person.position.z - start.z).toFixed(4)]);
       lowestSole = Math.min(lowestSole, now.y - rest[side]);
       if (now.y - rest[side] < PLANTED && last[side].y - rest[side] < PLANTED)
         slide[side] += Math.hypot(now.x - last[side].x, now.z - last[side].z);
@@ -82,12 +91,14 @@ for (const subject of SUBJECTS) {
   }
   const walked = Math.hypot(person.position.x - start.x, person.position.z - start.z);
   const perMetre = (slide.L + slide.R) / walked;
-  results.push({subject, perMetre, slide, walked, lowestSole});
+  results.push({subject, perMetre, slide, walked, lowestSole, trace});
   console.log(`${subject.label}: planted feet moved ${(perMetre * 100).toFixed(1)} cm for each metre walked ` +
     `(left ${(slide.L * 100).toFixed(1)} cm, right ${(slide.R * 100).toFixed(1)} cm over ${walked.toFixed(2)} m)`);
   view.dispose();
 }
-if (!process.argv.includes('--old')) {
+if (option('--trace')) await writeFile(option('--trace'), JSON.stringify(results.map(({subject, perMetre, trace}) =>
+  ({label: subject.label, perMetre, trace}))));
+if (!other) {
   for (const {subject, perMetre} of results)
     assert.ok(perMetre <= LIMIT, `${subject.label}'s planted feet move ${(perMetre * 100).toFixed(1)} cm for each ` +
       `metre walked, more than ${LIMIT * 100} cm`);

@@ -1,0 +1,113 @@
+// Do the game's own scenes stand story people into the drawn ground? (PEOPLE-REBUILD-NIGHT-2: the camera stand's
+// figures stand 2.5 cm into it.) Night 2's people at the gate, at the camp and at the pump, as the game places them,
+// and one person on the stand's own spot. For each person: the lowest point of the soles, and the ground the game
+// draws under that point, found by a ray down onto everything drawn except the people. Measures only.
+import {writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
+import {createStoryPeople} from '../../src/world/jobs/story-people.js';
+import {night2Cast} from '../../src/world/jobs/night-2-sites.js';
+import {pageFunctions as yard} from './everburn-job2.mjs';
+
+const first = NIGHT_1_SITES.home.position;
+const standSpot = {x: first.x, y: first.y, z: first.z - 6};
+const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
+
+function prepare() {
+  const app = window.__qaApp, s = app.duel.state;
+  if (!window.name.startsWith('__duel_qa_tab_v2:') || !Object.getOwnPropertyDescriptor(window, 'localStorage')?.value)
+    throw Error('Memory-only tab required');
+  app.stop();
+  const w = s.arena.worldJob;
+  app.setFootCamera('first-person');
+  Object.assign(s, {onFoot: true, paused: false});
+  w.job.stepState = {};
+  w.night1 = null; w.night2 = null; w.open = null;
+  window.groundCheck = {w, s, app, api: window.__render};
+}
+
+function place(people) {
+  const q = window.groundCheck, f = q.s.fighter, p = people[0].position;
+  q.w.storyPeople = people;
+  q.w.storySpeaker = null;
+  // The viewer stands a few metres off, so every person is drawn.
+  Object.assign(f, {x: p.x + 4, z: p.z + 4, y: p.y, groundY: p.y, speed: 0, locomotion: 'idle'});
+}
+
+function loaded(ids) {
+  const api = window.groundCheck.api;
+  api.renderFrame();
+  const group = api.scene.getObjectByName('Wasteland story people');
+  if (group?.userData.loadError) throw Error(group.userData.loadError);
+  return ids.every(id => group?.getObjectByName('story-person-' + id)?.visible);
+}
+
+function measure(ids) {
+  const q = window.groundCheck, {Raycaster, Vector3} = window.P4KitsQa, scene = q.api.scene;
+  for (let i = 0; i < 3; i++) q.api.renderFrame();
+  const people = scene.getObjectByName('Wasteland story people');
+  const land = scene.getObjectByName('The Scablands').userData;
+  const meshes = [];
+  scene.traverseVisible(n => {
+    if (n.isMesh && !n.isSkinnedMesh && !/sky/i.test(n.name) && n.geometry?.attributes.position) meshes.push(n);
+  });
+  const skip = new Set();
+  people.traverse(n => skip.add(n));
+  const ground = meshes.filter(n => !skip.has(n));
+  const ray = new Raycaster();
+  ray.camera = q.api.camera;
+  const point = new Vector3();
+  return ids.map(id => {
+    const actor = people.getObjectByName('story-person-' + id);
+    let low = null;
+    actor.traverse(n => {
+      if (!n.isSkinnedMesh || !n.visible) return;
+      const count = n.geometry.attributes.position.count;
+      for (let i = 0; i < count; i++) {
+        n.getVertexPosition(i, point).applyMatrix4(n.matrixWorld);
+        if (!low || point.y < low.y) low = point.clone();
+      }
+    });
+    ray.set(new Vector3(low.x, low.y + 3, low.z), new Vector3(0, -1, 0));
+    ray.far = 6;
+    const hit = ray.intersectObjects(ground, false)[0];
+    const drawn = land.drawnGroundHeightAt(low.x, low.z);
+    return {id, sole: +low.y.toFixed(4), seen: hit ? +hit.point.y.toFixed(4) : null, seenOn: hit?.object.name ?? null,
+      drawn: +drawn.toFixed(4), intoSeenCm: hit ? +((hit.point.y - low.y) * 100).toFixed(1) : null,
+      intoDrawnCm: +((drawn - low.y) * 100).toFixed(1)};
+  });
+}
+
+export async function run(context) {
+  const call = (fn, ...args) => context.evaluate(script(fn, ...args));
+  await context.command('Emulation.setDeviceMetricsOverride', {width: 800, height: 540, deviceScaleFactor: 1, mobile: false});
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
+  await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu', 90000);
+  await call(yard.prepare);
+  await context.waitFor(script(yard.yard), 'yard', 60000);
+  const job = night1Job(29);
+  const start = job.steps.find(s => s.id === 'walk-hearth');
+  Object.assign(start, {carStart: {x: standSpot.x + 12, z: standSpot.z - 10, heading: 0}, footStart: {...standSpot, heading: 0}});
+  job.steps = [start, ...job.steps.filter(s => s !== start)];
+  await call(job => { if (!window.__qaApp._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job})) throw Error('World job did not start'); }, job);
+  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'", 'on foot in the Scablands', 120000);
+  await call(prepare);
+  const sets = {
+    'Night 2, the gate': night2Cast('gate'),
+    'Night 2, the camp': night2Cast('camp'),
+    'Night 2, the pump': night2Cast('pump'),
+    "the camera stand's spot": [{id: 'rell', position: standSpot}],
+  };
+  const report = {};
+  for (const [name, rows] of Object.entries(sets)) {
+    const people = createStoryPeople(rows).filter(p => p.action !== 'sleep' && p.action !== 'sit' && !p.seat);
+    await call(place, people);
+    const ids = people.map(p => p.id);
+    await context.waitFor(script(loaded, ids), name, 60000);
+    report[name] = await call(measure, ids);
+    const into = report[name].map(r => r.intoSeenCm).filter(v => v !== null);
+    console.log(`${name}: soles into the drawn ground ${into.map(v => v.toFixed(1)).join(', ')} cm ` +
+      `(${report[name].map(r => r.id).join(', ')})`);
+  }
+  await writeFile(join(context.outputDir, 'people-ground.json'), JSON.stringify(report, null, 2) + '\n');
+}
