@@ -67,7 +67,9 @@ const legAt = (sx, sz, y) => {
 };
 // The four faces of the frame: the outward normal (leaning out as the legs lean in) and the two legs it spans.
 const lean = (FOOT - HEAD) / (HEAD_Y - FOOT_Y);
-const FACES = [
+// Made when the first tower is drawn, as the three directions above are.
+let FACES = null;
+const faces = () => FACES ??= [
   {normal: new THREE.Vector3(1, lean, 0).normalize(), legs: [[1, -1], [1, 1]], out: .11},
   {normal: new THREE.Vector3(-1, lean, 0).normalize(), legs: [[-1, 1], [-1, -1]], out: .11},
   {normal: new THREE.Vector3(0, lean, 1).normalize(), legs: [[1, 1], [-1, 1]], out: .13},
@@ -110,7 +112,7 @@ function frameShape(kit) {
     girder(kit, legAt(sx, sz, FOOT_Y).toArray(), legAt(sx, sz, HEAD_Y).toArray(), key++ * 11);
     kit.box(.34, .03, .34, pick(DARK, key), new THREE.Matrix4().makeTranslation(...legAt(sx, sz, HEAD_Y + .015).toArray()));
   }
-  for (const face of FACES) {
+  for (const face of faces()) {
     const offset = (sx, sz, y) => legAt(sx, sz, y).addScaledVector(face.normal, face.out);
     const [[ax, az], [bx, bz]] = face.legs;
     GIRTS.forEach((y, row) => {
