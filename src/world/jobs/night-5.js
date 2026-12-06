@@ -192,7 +192,8 @@ function advanceNight5(worldJob, previous, job) {
   } else if (before.id === 'bridge-talk') {
     state = deliverClinkerEmber(state);
     const returning = job.steps[job.stepIndex];
-    job.steps[job.stepIndex] = {...returning, chapterStage: stage(atHearth(), pose(hearth, offset(hearth, 1, 1)))};
+    const returnWalk = pose(offset(hearth, -5, 5), hearth);
+    job.steps[job.stepIndex] = {...returning, chapterStage: stage(atHearth(), returnWalk)};
     queueCue(job, 'set-pot-down', 'world.ember.scoop', potAtBridge);
   } else if (before.id === 'one-short') {
     if (choice?.id === 'light-long-cold-hearth') redirect(job, 'light-hearth');

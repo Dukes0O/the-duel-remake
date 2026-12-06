@@ -63,7 +63,16 @@ function play(opening, decisions, ask) {
     }
     const next = stepJob(live.job, view, .5);
     definition.chapterLifecycle.advance(live, prev, next);
-    if (prev !== next.stepIndex) trace.push(row.id);
+    if (prev !== next.stepIndex) {
+      trace.push(row.id);
+      if (row.id === 'bridge-talk') {
+        const returning = next.steps[next.stepIndex];
+        const {footStart} = returning.chapterStage;
+        const {x, z} = returning.place.position;
+        assert.ok(Math.hypot(footStart.x - x, footStart.z - z) > returning.radius,
+          'the carried route still leaves a walk to the hearth marker');
+      }
+    }
     for (const request of next.requests.filter(request => request.type === 'chapterCue')) {
       assert.ok(Object.hasOwn(SOUND_BANK, request.cue), request.cue);
       trace.push(request.cue);
