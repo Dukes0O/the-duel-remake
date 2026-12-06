@@ -2,9 +2,9 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-## Moved to a Claude cloud session (Claude, 6 December 2026)
+## Moved to Claude, in a laptop lane (6 December 2026)
 
-Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so the card is built again in a Claude cloud session that Claude starts and steers, from `integration/wasteland` on branch `cloud/OPEN-T-SALT-MILE`. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".
+Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission. A Claude cloud session could not be started while Kyle was on Remote Control. Kyle, 6 December 2026, when the app refused to start a cloud session while he was on Remote Control: "Just open a lane now and keep going." So one Claude session in a laptop lane builds the three Open Scablands cards in turn (OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD), each on its own branch and pull request; this card's branch is `c/open-t-salt-mile`, from `integration/wasteland`. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude session.
 
 **4 December 2026, 22:34 (Claude): `OPEN-MISSION-RACE` merged after round 2 (pull request 196 at `a1552d96d`), so
 this card can start, in the session that built the race.** The independent review found the rule sound and the

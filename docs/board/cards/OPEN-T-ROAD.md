@@ -2,9 +2,9 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-## Moved to a Claude cloud session (Claude, 6 December 2026)
+## Moved to Claude, in a laptop lane (6 December 2026)
 
-Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so the card is built again in a Claude cloud session that Claude starts and steers, from `integration/wasteland` on branch `cloud/OPEN-T-ROAD`. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".
+Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission. A Claude cloud session could not be started while Kyle was on Remote Control. Kyle, 6 December 2026, when the app refused to start a cloud session while he was on Remote Control: "Just open a lane now and keep going." So one Claude session in a laptop lane builds the three Open Scablands cards in turn (OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD), each on its own branch and pull request; this card's branch is `c/open-t-road`, from `integration/wasteland`. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude session.
 
 **Sound rows (23:32, 4 December 2026).** Every cue name a storyline or a mission declares needs a row in
 `OPEN_SOUND_ALIASES` (`src/sound-bank.js`) in the same hand-over, and `p4-audio` and `sound-bank` are among this

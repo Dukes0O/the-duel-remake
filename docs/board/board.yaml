@@ -1206,12 +1206,12 @@ tasks:
   # Night 1"): the second shelf of open Scablands storylines, a race, the Story's move, and what two reviews left.
   - id: OPEN-T-SALT-MILE
     title: "Open Scablands: The Salt Mile comes into the game (its sign, places, people and missions)"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "SIM"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud), since 6 December 2026"
+    claimed_by: "Claude (laptop lane), since 6 December 2026: one session builds OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD"
     needs: [OPEN-WRITE-5, OPEN-MISSION-RACE]
     locks: []
     flag: "story-choices"
@@ -1219,12 +1219,12 @@ tasks:
 
   - id: OPEN-T-ROAD
     title: "Open Scablands, the road: The long haul, The rolling roadblock, The ash wagon come into the game, one after another, in the session that wrote them"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "SIM"
     size: "L"
     status: "building"
-    claimed_by: "Claude (cloud), since 6 December 2026"
+    claimed_by: "Claude (laptop lane), since 6 December 2026: one session builds OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD"
     needs: [OPEN-WRITE-4]
     locks: []
     flag: "story-choices"
@@ -1232,12 +1232,12 @@ tasks:
 
   - id: OPEN-T-FINDS
     title: "Open Scablands, finds: The Hangar, The dog that came back come into the game, one after another, in the session that wrote them"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "SIM"
     size: "L"
     status: "building"
-    claimed_by: "Claude (cloud), since 6 December 2026"
+    claimed_by: "Claude (laptop lane), since 6 December 2026: one session builds OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD"
     needs: [OPEN-WRITE-5]
     locks: []
     flag: "story-choices"
