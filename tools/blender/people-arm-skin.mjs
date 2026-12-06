@@ -6,7 +6,8 @@
 // colour, keeps the colour of the glove and the wrist leather that was matched to that body before, and draws
 // everything else in code: one even skin tone with soft darkening where skin meets glove, leather or sleeve, at the
 // finger joints and between the fingers, faint nails and a fine grain; plain worn leather for the glove; leather for
-// the wrist guard. The sleeve's cloth rows and the shape, joints, grips and movements of the hand stay as they are.
+// the wrist guard, or Rook's linen wrap. The sleeve's cloth rows and the shape, joints, grips and movements of the hand
+// stay as they are.
 // The fingertips are given their own place in the picture, so no texel is shared by a fingertip and the forearm.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {inflateSync, deflateSync} from 'node:zlib';
@@ -21,8 +22,9 @@ export const SIZE = 1024;
 // leather or bare forearm, the glove, and the sleeve's cloth below row 640.
 export const AREAS = {skinRight: 768, wrapBottom: 384, gloveBottom: 640, gloveLeft: 768};
 const MARK = 'PEOPLE-ARMS-SKIN';
-// Rook's forearm below his rolled sleeve is bare (tattooed) skin; every other crew member wears a leather guard there.
-const BARE_FOREARM = new Set(['rook']);
+// Rook wears a cream linen wrap at the wrist, between his rolled sleeve and the glove; every other crew member wears
+// a leather guard there.
+const LINEN_WRAP = new Set(['rook']);
 // The fingertips are packed into the bottom of each skin patch; the forearm keeps the rows above.
 const TIP_BAND = 472;
 
@@ -525,7 +527,6 @@ export function paint(bytes, {root = ROOT, log = () => {}} = {}) {
   const picture = decodePng(imageBytes(glb, colourImage)).rgb, before = Uint8Array.from(picture);
   const relief = decodePng(imageBytes(glb, reliefImage)).rgb, finish = decodePng(imageBytes(glb, finishImage)).rgb;
   let tris = triangles(hand);
-  const bareForearm = BARE_FOREARM.has(person);
   // The colours matched to the body before: the visible mean of the glove and of each wrist piece today.
   const own = surface => { const m = rasterize(hand, tris, tri => tri.surface === surface); return m.owner; };
   const keepMean = (owner, x0, x1, y0, y1) => {
@@ -548,7 +549,7 @@ export function paint(bytes, {root = ROOT, log = () => {}} = {}) {
     uvAccessor.min = mn; uvAccessor.max = mx;
   }
   tris = triangles(hand);
-  const isSkin = tri => tri.surface === 'skin' || (bareForearm && tri.surface === 'wrap');
+  const isSkin = tri => tri.surface === 'skin';
   const raster = rasterize(hand, tris, isSkin);
   const {tips, cuff} = gloveCuffs(hand, tris), {role} = skinPieces(tris);
   const onFingertip = tri => tri.surface === 'skin' && role.get(tri.ids[0]) === 'hand';
@@ -572,7 +573,7 @@ export function paint(bytes, {root = ROOT, log = () => {}} = {}) {
   const leather = new Float32Array(SIZE * SIZE), leatherLight = new Float32Array(SIZE * SIZE);
   // Pores and fine lines: a small height for the light to catch, so the skin does not read as plastic.
   const pores = new Float32Array(SIZE * SIZE).fill(NaN);
-  const area = (x, y) => (x < AREAS.skinRight && y < AREAS.gloveBottom) || (bareForearm && x >= AREAS.gloveLeft && y < AREAS.wrapBottom);
+  const area = (x, y) => x < AREAS.skinRight && y < AREAS.gloveBottom;
   for (let y = 0; y < AREAS.gloveBottom; y++) for (let x = 0; x < SIZE; x++) {
     const k = y * SIZE + x;
     if (!area(x, y) || raster.owner[k] < 0) continue;
@@ -642,7 +643,8 @@ export function paint(bytes, {root = ROOT, log = () => {}} = {}) {
     }
   }
   paintGlove(out, gloveMean, gloveMask);
-  if (!bareForearm) paintWrap(out, wrapMeans, person, wrapMask, before);
+  if (LINEN_WRAP.has(person)) paintLinen(out, hand, tris, tips, wrapMeans, wrapMask);
+  else paintWrap(out, wrapMeans, person, wrapMask, before);
   // The leather at the fingertips takes the colour the glove's own fingers show in its picture.
   const onFingerBone = tris.map(tri => tri.surface === 'glove' && tri.ids.some(i => {
     for (let s = 0; s < 4; s++) if (hand.W.values[i * 4 + s] > .5 && /^finger_[a-z]+_[12]_/.test(hand.names[hand.J.values[i * 4 + s]])) return true;
@@ -782,6 +784,114 @@ function paintWrap(out, means, person, mask, before) {
         const base = near ? broad[i * 3 + c] / weight[i] : lin[c];
         out[k * 3 + c] = Math.round(clamp(linearToSrgb(base * values[i] * scale), 0, 255));
       }
+    }
+  }
+}
+
+// The line through the middle of the wrap on each side, found as a tube: its direction is the one most nearly at right
+// angles to every corner's normal, and its centre the middle of the circle that best fits the corners seen end on.
+// It points at the hand, starts level with the wrist, and takes the back of the hand as the first direction round it.
+function det3(m) {
+  return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+    m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+}
+export function forearmFrames(hand, tris, tips) {
+  const frames = {}, P = hand.P.values, N = hand.N.values;
+  for (const side of ['L', 'R']) {
+    const ids = [];
+    for (const tri of tris) if (tri.side === side && tri.surface === 'wrap') ids.push(...tri.ids);
+    if (ids.length < 12) continue;
+    const at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+    const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const i of ids) { const n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) M[a][b] += n[a] * n[b]; }
+    const trace = M[0][0] + M[1][1] + M[2][2];
+    let axis = [1, .3, .2];
+    for (let pass = 0; pass < 200; pass++) axis = unit([0, 1, 2].map(a => trace * axis[a] - dot(M[a], axis)));
+    const e1 = unit(cross(axis, Math.abs(axis[1]) < .9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross(axis, e1);
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], B = [0, 0, 0];
+    for (const i of ids) {
+      const q = at(i), r = [dot(q, e1), dot(q, e2), 1], z = -(r[0] ** 2 + r[1] ** 2);
+      for (let a = 0; a < 3; a++) { B[a] += r[a] * z; for (let b = 0; b < 3; b++) A[a][b] += r[a] * r[b]; }
+    }
+    const d = det3(A), solution = [0, 1, 2].map(c => det3(A.map((row, r) => row.map((v, j) => j === c ? B[r] : v))) / d);
+    const centre = add(mul(e1, -solution[0] / 2), mul(e2, -solution[1] / 2));
+    const knuckles = ['index', 'middle', 'ring', 'pinky'].map(dg => hand.joints[`finger_${dg}_0_${side}`]);
+    const k = mul(knuckles.reduce((a, q) => add(a, q), [0, 0, 0]), .25);
+    if (dot(sub(k, centre), axis) < 0) axis = mul(axis, -1);
+    const wrist = hand.joints['wrist_' + side], origin = add(centre, mul(axis, dot(sub(wrist, centre), axis)));
+    const back = tips['middle' + side].dorsal, first = unit(sub(back, mul(axis, dot(back, axis))));
+    frames[side] = {origin, axis, first, second: cross(axis, first)};
+  }
+  return frames;
+}
+
+// Rook's cream linen wrap, drawn from where each texel lies on the forearm: turns of a strip about 24 mm wide wound
+// round the arm at a slant, each overlapping the one below with a thin dark edge and a soft shade beneath it, a
+// slightly lighter raised edge, the streaky weave of the cloth, a little dirt (most near the hand),
+// and the tucked end of the last turn with a few loose threads. Its texels average to the colour that was matched to
+// his body's forearm before.
+function paintLinen(out, hand, tris, tips, means, mask) {
+  const frames = forearmFrames(hand, tris, tips);
+  const raster = rasterize(hand, tris, tri => tri.surface === 'wrap');
+  const PITCH = .024, STRANDS = 3;
+  for (const [side, top] of [['L', 0], ['R', 192]]) {
+    const frame = frames[side];
+    if (!means[side] || !frame) continue;
+    const x0 = AREAS.gloveLeft, w = SIZE - x0, h = 192;
+    const values = new Float32Array(w * h).fill(1), dirt = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = (top + y) * SIZE + x0 + x;
+      if (raster.owner[k] < 0) continue;
+      const {p} = raster.point(k);
+      const q = sub(p, frame.origin), along = dot(q, frame.axis);
+      const r = sub(q, mul(frame.axis, along)), radius = Math.max(len(r), .01);
+      const angle = Math.atan2(dot(r, frame.second), dot(r, frame.first));
+      // Place on the strip: phase across the turns, and the distance along the strip round the arm.
+      const phase = along / PITCH + STRANDS * angle / (2 * Math.PI), f = phase - Math.floor(phase), turn = Math.floor(phase);
+      const across = f * PITCH, round = angle * radius;
+      let L = 1;
+      // The free edge of the turn above lies at f = 0: a thin dark line, the shade it casts on this turn, and a
+      // slightly raised, lighter band just inside the edge of the turn above.
+      const edge = Math.min(across, PITCH - across);
+      L -= .26 * Math.exp(-((edge / .0007) ** 2));
+      L -= .20 * Math.exp(-((across / .0045) ** 2));
+      L += .08 * Math.exp(-((((PITCH - across) - .0016) / .0012) ** 2));
+      // Gentle rounding of each turn across its width.
+      L += .04 * Math.sin(Math.PI * f);
+      // Weave: streaks along the strip, a finer grain, and threads that wander.
+      const strip = [round / .006, across / .0009, turn * 7.1];
+      L += .05 * noise3(strip, 1, 52) + .03 * (hash3(x, y + top, 0, 53) * 2 - 1);
+      L += .025 * noise3([round / .0016, across / .0016, turn], 1, 54);
+      // The tucked end of the last turn near the top of the arm, about 45 mm short of the wrist.
+      const endTurn = Math.round(-.045 / PITCH);
+      if (turn === endTurn && Math.abs(angle) < 1.2) {
+        const endAt = .10 * radius + .45 * (across - PITCH / 2), past = round - endAt;
+        L -= .30 * Math.exp(-((past / .0014) ** 2));
+        const lane = Math.floor(across / .0012), length = .0015 + .0045 * hash3(lane, endTurn, side === 'L' ? 1 : 2, 55);
+        if (past > 0 && past < length && hash3(lane, 0, side === 'L' ? 1 : 2, 56) > .4 && (across / .0012) % 1 < .55) L += .20;
+        else if (past > 0) L -= .14 * Math.exp(-((past / .005) ** 2));
+      }
+      // A little dirt: broad patches, more towards the hand and in the shade under each edge.
+      const near = smooth(along, -.09, -.01);
+      dirt[y * w + x] = clamp(.45 * smooth(noise3(p, .022, 57), -.1, .8) + .35 * near * smooth(noise3(p, .008, 58), -.3, .6) +
+        .25 * Math.exp(-((across / .003) ** 2)));
+      values[y * w + x] = L * (1 - .30 * dirt[y * w + x]);
+    }
+    // Hold the cloth's texels at the measured colour, with the dirt a little browner than the linen.
+    const lin = means[side].map(srgbToLinear), gain = [1, 1, 1], tint = [1, .94, .84];
+    for (let pass = 0; pass < 3; pass++) {
+      const sum = [0, 0, 0]; let n = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x, k = (top + y) * SIZE + x0 + x;
+        for (let c = 0; c < 3; c++) {
+          const brown = 1 - dirt[i] * (1 - tint[c]);
+          out[k * 3 + c] = Math.round(clamp(linearToSrgb(lin[c] * gain[c] * values[i] * brown), 0, 255));
+          if (mask[k]) sum[c] += out[k * 3 + c];
+        }
+        if (mask[k]) n++;
+      }
+      if (!n) break;
+      for (let c = 0; c < 3; c++) gain[c] *= srgbToLinear(means[side][c]) / Math.max(1e-6, srgbToLinear(sum[c] / n));
     }
   }
 }

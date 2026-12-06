@@ -575,15 +575,14 @@ check('the little-finger web relaxes when the Taser is put away', async () => {
 // of a hand's colour picture is one even tone: no step in brightness between neighbouring texels larger than a
 // fine grain makes, no run of identical 8 by 8 blocks (an enlarged photograph or a flat bake patch), and its mean
 // within 15 of the rebuilt body's skin in the same game light (the body's own picture over its face, plus the
-// recorded same-light difference). Rook's forearm below his sleeve is bare skin too. Every glove is fingerless:
-// the skin faces of a fingertip short of the glove's ring (gloveCuffs in the painter) are leather, not skin.
+// recorded same-light difference). Rook's wrist wears a linen wrap, which is cloth, not skin. Every glove is
+// fingerless: the skin faces of a fingertip short of the glove's ring (gloveCuffs in the painter) are leather.
 const SKIN_STEP = 14, SKIN_COLOUR = 15;
 for (const id of CREW) check(`${id}: bare skin is one even tone, the colour of the rebuilt body's skin`, async () => {
   const skin = await import('./blender/people-arm-skin.mjs');
   const doc = skin.readGlb(glb(modelPath(`hands/${id}`))), hand = skin.handMesh(doc), tris = skin.triangles(hand);
   assert.equal(hand.person, id);
-  const bareForearm = id === 'rook';
-  const raster = skin.rasterize(hand, tris, tri => tri.surface === 'skin' || (bareForearm && tri.surface === 'wrap'));
+  const raster = skin.rasterize(hand, tris, tri => tri.surface === 'skin');
   const {owner} = raster, leather = skin.fingertipLeather(hand, tris, raster);
   const info = hand.material.pbrMetallicRoughness.baseColorTexture;
   const {rgb} = skin.decodePng(skin.imageBytes(doc, doc.json.images[doc.json.textures[info.index].source]));

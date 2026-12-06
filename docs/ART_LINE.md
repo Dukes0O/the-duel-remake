@@ -1059,11 +1059,13 @@ When hand models replace the game files, keep the old camera positions and the o
   own rows first. A glove chosen face by face ends in a zigzag across the finger's last bone (here from a quarter
   short of the joint to two thirds of the way to the tip): draw the skin faces short of the glove's furthest corner
   as the glove's leather, so each finger ends in one clean ring, and start the nail past it. `test-first-person-gear`
-  fails any hard step or identical 8 by 8 block inside the bare skin. A tattooed forearm on the body reads greyer
-  and paler than plain skin in the face's colour, so `people-stand` fails the forearm of a person whose body shows a
-  tattoo there (Rook: 5, 35 and 33 low). A same-light difference for the skin (`sameLightOffset.skin`) closes the gap
-  but turns the first-person hand pale cream; decide the colour by looking at the first-person frames, not by the
-  number alone. Rook's code-drawn tattoo (soft blue-grey bands) read as veins on pale skin.
+  fails any hard step or identical 8 by 8 block inside the bare skin. Before drawing a wrist piece as skin, look at
+  today's frames: Rook wears a cloth wrap at the wrist, and drawing it as bare skin turned his forearm a flat doll
+  pink at game size. Draw a cloth wrap in code from each texel's place on the arm: turns of a strip about 24 mm wide
+  wound round the arm at a slant, a thin dark edge and a soft shade under each overlapping turn, a streaky weave, a little dirt and a
+  tucked end. The arm has no forearm joint and the wrist bends, so find the forearm's line from the wrap itself, as a
+  tube: its direction is the one most nearly at right angles to every corner's normal, and its centre the middle of
+  the circle that best fits the corners seen end on. A line through the wrist and knuckles lies 30 degrees off.
 - **A small photograph gives colour, not a close-up texture.** Take the colour of the actual glove and sleeve from the crew photograph. Draw leather grain, knuckle wear and cloth threads at the atlas size. Read the final screen colour from pixels occupied by that material with the game’s lights and camera still in place.
 - **Match the arm the player sees to the body they meet.** Sample the sleeve, forearm wrap and glove on the person's rebuilt body. Photograph those same surfaces on the body and the player's arm under the same game lights. Compare each colour channel only where that surface is visible. Put the two pictures beside each other so a dark cuff cannot stand in for the sleeve. Count the visible pixels when choosing the pose. Cinder's wrench showed two sleeve pixels, while her launcher showed more than 200. If the game arm is unexpectedly dark, read the exported texture as well. Converting Rook's sRGB samples twice wrote 20/14/10 into the glove where the source was 79/66/55. Tusk’s reference initially showed only two sleeve pixels because the yard fighter stood in front of his photographed body. Hide that fighter for the reference exposure, restore its previous visibility, and keep the surface mask whenever a measured patch falls below 12 visible pixels.
 - **Check a resting hand from its curled pose.** Measure fingertip spacing across the palm after the fingers have curled. Rook's fingers drew closer to the wrist while their tips stayed 80 mm apart. Adjust the sideways angle at the first knuckle, then check the ember pot picture for a loose, gathered hand.
