@@ -63,7 +63,7 @@ function bikeShell(stations, dent = false) {
   return geometry;
 }
 
-export function drawRaidBike(f, root, wheels, keep, rubber, rim) {
+export function drawRaidBike(f, root, wheels, keep, rubber, rim, {jerrycan = true} = {}) {
   const add = (geometry, color) => { f.add(geometry, color); geometry.dispose(); };
   const tube = (a, b, radius = .016, color = 0x343735) => add(bikeTube(a, b, radius), color);
   const round = (r, length, x, y, z, color, axis = 'x') => {
@@ -170,6 +170,7 @@ export function drawRaidBike(f, root, wheels, keep, rubber, rim) {
   tube([-.085,.88,.45],[.085,.88,.45],.018,0x777d72);
   // Small battered jerrycan on the rear rack, tied down with wire.
   for(const side of [-1,1]) tube([side*.12,.78,-.61],[side*.12,.81,-.90],.012,0x75796c);
+  if (jerrycan) {
   add(bikeShell([[-.94,.80,.99,.07],[-.91,.80,1.025,.105],[-.80,.80,1.02,.10],[-.77,.81,.99,.07]],true),0x625e41);
   for(const x of [-.045,.045]) tube([x,1.018,-.9],[x,1.055,-.85],.008,0x31392e);
   tube([-.045,1.055,-.85],[.045,1.055,-.85],.008,0x31392e);
@@ -179,6 +180,7 @@ export function drawRaidBike(f, root, wheels, keep, rubber, rim) {
     tube([side*.104,.96,-.89],[side*.104,.85,-.82],.004,0x454b3c);
   }
   for(const x of [-.075,.075]) tube([x,.79,-.96],[x,1.03,-.8],.0035,0x8d8975);
+  }
   // Brake and throttle cables loop into real fittings, not into the sky.
   const cable = [[-.23,1.17,.29],[-.13,1.04,.37],[-.12,.86,.48],[-.10,.35,.68]];
   for(let n=1;n<cable.length;n++) tube(cable[n-1],cable[n],.004,0x242820);
@@ -186,7 +188,7 @@ export function drawRaidBike(f, root, wheels, keep, rubber, rim) {
 
 const mountedJoints = new WeakMap();
 // Fit the existing seated Rat to the bike's real grips and pegs. Only the skin moves.
-export function fitBikeRider(root, bike) {
+export function fitBikeRider(root, bike, {hand = [.29, 1.18, .245], foot = [.255, .60, -.10], wristTilt = 0} = {}) {
   let joints = mountedJoints.get(root);
   if (!joints) {
     joints = {};
@@ -225,11 +227,18 @@ export function fitBikeRider(root, bike) {
   };
   for (const [side, sign] of [['L', -1], ['R', 1]]) {
     limb(joints['upper_arm' + side], joints['forearm' + side], joints['hand' + side],
-      bike.localToWorld(new THREE.Vector3(sign * .29, 1.18, .245)),
+      bike.localToWorld(new THREE.Vector3(sign * hand[0], hand[1], hand[2])),
       new THREE.Vector3(sign * .3, -1, -.2).applyQuaternion(bike.quaternion));
     limb(joints['thigh' + side], joints['shin' + side], joints['foot' + side],
-      bike.localToWorld(new THREE.Vector3(sign * .255, .60, -.10)),
+      bike.localToWorld(new THREE.Vector3(sign * foot[0], foot[1], foot[2])),
       new THREE.Vector3(sign * .6, .1, 1).applyQuaternion(bike.quaternion));
+    if (wristTilt && joints['hand' + side]) {
+      const wrist = joints['hand' + side], frame = bike.getWorldQuaternion(new THREE.Quaternion());
+      const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0).applyQuaternion(frame),wristTilt);
+      const parent = wrist.parent.getWorldQuaternion(new THREE.Quaternion());
+      wrist.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+      wrist.updateMatrixWorld(true);
+    }
   }
 }
 

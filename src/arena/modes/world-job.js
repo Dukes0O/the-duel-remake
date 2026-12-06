@@ -1219,7 +1219,9 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
     const start = named ?? actorDef.path?.[0]?.position ?? actorDef.path?.[0];
     if (!start) return;
     actor = {id: actorDef.id, position: {...start}, ...(Number.isFinite(actorDef.heading) ? {heading:actorDef.heading} : {}), health: actorDef.health ?? 100,
-      pathProgress: 0, speed: 0, renderCar: actorDef.renderCar ?? null, stretchHealth: actorDef.health ?? 100,
+      pathProgress: 0, speed: 0,
+      renderCar: (duel.featureFlags?.enabled('ash-vehicles') && actorDef.physicsCar) || actorDef.renderCar || null,
+      stretchHealth: actorDef.health ?? 100,
       ...(actorDef.vehicleLook && {vehicleLook: actorDef.vehicleLook}),
       ...(actorDef.plated && {plated: true}),
       ...(actorDef.lastNightRider && {lastNightRider: true}),
