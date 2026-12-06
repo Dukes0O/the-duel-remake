@@ -103,6 +103,8 @@ function rulesAndRoster() {
     branches:{back:job.steps[0].id}});
   const sim = runEvent({job,flags:{...FLAGS,'story-choices':true}});
   assert.equal(sim.state.opponents.length,2);
+  assert.ok(sim.state.opponents.every(car => car.car === 'dusthawk_rally' && car.vehicleLook === 'ash-raider-buggy'),
+    'the native Wash opponents use the buggy appearance with their original rally physics');
   assert.equal(sim.world.riderReserve.length,2);
   assert.equal(sim.state.arena.participants.length,3);
   const firstIds = [...sim.fight.riders];

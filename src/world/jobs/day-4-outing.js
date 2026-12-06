@@ -43,7 +43,7 @@ export function day4ShipsStep(ledger) {
     const angle = Math.atan2(end.x - at.x, end.z - at.z);
     return Array.from({length: 2 + Number(feud >= 2)}, (_, rider) => {
       const side = rider % 2 === 0 ? -1 : 1;
-      return {id: 'day-4-ships-rider-' + index + '-' + rider, renderCar: 'dusthawk_rally', health: 100,
+      return {id: 'day-4-ships-rider-' + index + '-' + rider, renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health: 100,
         start: {position: night2Point(at.x + Math.cos(angle) * side * 62 + rider * 12,
           at.z - Math.sin(angle) * side * 62)}, stationSide: side};
     });
