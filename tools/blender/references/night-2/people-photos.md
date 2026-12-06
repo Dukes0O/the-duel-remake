@@ -12,10 +12,21 @@ A six-year-old with brown eyes, wind-chapped cheeks and brown hair under a knitt
 
 ## Rell, Dace and Moss
 
-For these three, photograph the face, torso and boots in true left-facing profile. Open the arms in the image plane for the cutting view. The near hand extends behind the body and the farther hand ahead of it. The front and rear retain the straight, square A-pose. Each person took six photographs: five kept, with a second left-body take to open the sleeve silhouettes.
+For these three, photograph the face, torso and boots in true left-facing profile. Open the arms in the image plane for the cutting view. The near hand extends behind the body and the farther hand ahead of it. The front and rear retain the straight, square A-pose. Dace and Moss each took six photographs, with a second left-body take to open the sleeve silhouettes. Rell took seven. Her third left-body take uses the accepted front to show the open coat, charcoal trousers and salt at the hem and boots.
 
 **Rell, 1.78 m.** A lean leader of about fifty with grey-streaked hair in a knotted headscarf. Show the rectangular canvas pack, two straps, rust coat with elbow repairs, and salt on the hem and boots. The pack stays between the shoulders. Leave the hands empty.
 
 **Dace, 1.58 m.** A slight boy of fourteen with untidy hair, long forearms and large hands and feet. The blue-grey overshirt is frayed. The small dark satchel rests at his right hip. The light patch sits on his left knee. Leave the ankles showing above the worn russet boots.
 
 **Moss, 1.89 m.** A tall driver with squint lines, coarse stubble and a flat cap. Show the creased dark oilcloth coat, the pair of gauntlets tucked under the left front of his belt and the heavy lace-up boots. His own hands stay bare.
+
+## The Walkers
+
+Each base has three registered body views and two large head views. The two `alt-head` files show a second person in the same clothes and headgear. The profile opens the arms as in Rell's sheet. Walkers 1 and 5 took seven photographs together. Each of the other pairs took eight: the alternate profile was photographed twice to keep the travel pack visible behind the shoulder. The adult photos share the Night 1 adult registration; use each cast height below when fitting the body in metres.
+
+| Body and second head | Cast heights | Clothing, pack and face |
+| --- | --- | --- |
+| Walker 1 / Walker 5 | 1.75 m / 1.73 m | Wiry man, dark broad-brim hat, brown-grey short coat and sandy waistcoat. Tan pack with a brown roll across the bottom. The first head has a dark pointed goatee. The second has freckled cheeks, light curls and a russet moustache. |
+| Walker 2 / Walker 6 | 1.63 m / 1.61 m | Sturdy woman, charcoal headscarf, belted oatmeal tabard and patched grey sleeves. Grey roll across the top of a dark pack. The first head has olive skin, thick brows and a curly fringe. The second has deep brown skin, high cheeks and a close dark curl at the temple. |
+| Walker 3 / Walker 7 | 1.83 m / 1.81 m | Tall man, dented tan field hat, pocketed canvas vest, dark wool sleeves and russet trousers. The oatmeal roll hangs vertically on his right side of the pack. The first face has a large grey moustache. The alternate is younger with a long, clean-shaven chin. |
+| Hesp (Walker 4) / Walker 8 | 1.69 m / 1.68 m | Thin, upright woman in a pale knotted headscarf, linen sleeves and a long dark smock. Horizontal brown roll below a two-pocket pack. Hesp has silver hair and deeply lined cheeks. The alternate has auburn hair, freckles and a square jaw. |
