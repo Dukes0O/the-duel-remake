@@ -1,15 +1,15 @@
-# WALK-SOLIDS-SITES · Iron Line radio mast
+# WALK-SOLIDS-SITES · Girder Bridge, Pipe and Steps
 
-Checked `270ddf4c926778b7b5be6aef08e68e8e91725cf4` from claim `a598e0337`. All 62 native suites passed, including five card checks, four guards and affected older suites. Node 22 built in 3.81 s.
-Memory-only Easy completed all nine Everburn jobs 10/10 each, 80/80 deliveries and 10/10 battles. Iron Mule Easy completed Points Failure 10/10 and The Wrong Wagon 10/10.
-The walking cutter uses the scene’s placed mast, both rail terrain heights and its fixed world elevation. It fits the eight faces with 61 boxes. The lowest ring is 9 m up.
-Changed assertions — added an exact recut and disabled/prepared loader checks. Three new tests failed on the claim: walking returned the car cylinder, the side lane was blocked, and the saved roadside could not reach the mast’s edge. Vehicle assertions and existing thresholds are retained.
-Removed — the vehicle mast cylinder from walking queries. Fighters and foot movers use the measured pole. The original cylinder still stops cars and remains in the switch-off game.
+Checked `25d2e5e648ac3521aeefc8921fd6b525ea2abb47` from claim `6e7955347`. Runtime `14d5c2444`. All 88 native suites passed, including the five card checks, four guards and 71 direct readers with overlap. Node 22 built in 4.86 s. Memory-only Everburn Easy completed nine jobs 10/10 each, all 80 gas deliveries and all ten battles.
+The cutter measured 1,192 bridge boxes, 975 pipe boxes, 310 Steps boxes and four deck triangles. The drawn deck at midspan is 0.55 m above the vehicle surface on the bridge and 1.54 m below it at the Pipe.
+Changed assertions — Night 1’s barricaded bridge escape flood now follows the fitted deck. Added exact recuts, cold/prepared loading, both walking grids and both terrain levels. A fighter and foot mover crossed and returned using real inputs. Checks cover kerbs, truss gaps, piers, pipe flanges, 26 cairns, four posts, Clinker, Old Smoke and the ember’s bed route.
+Seen failing on the claim — walking returned a vehicle truss, the fighter stood at the wrong height on both decks, and the first Steps cairn was passable. The old loader and cutter lacked the family.
+Removed — active walkers no longer use the five bridge, twelve pipe and four Steps vehicle shapes. Cars and switch-off outings keep all 21.
 
 ## For Claude to review
 
-Check contact on both rail grades, the 1.31 m side lanes, Pim’s platform and the three switches. The next family is bridge/pipe/Steps, followed by the yard, salt shelter, braziers, barricades, conditional town/Vane and Home Ground ditch/kiosk. Ratchet item 6’s cold start and item 7’s eave in `src/world/open/looks/home-ground-look.js` were covered earlier.
+Review the underside clearance at the banks, the lane through the cairns and the bridge conversation positions. The yard is next, followed by the salt shelter, braziers, barricades, conditional town/Vane and Home Ground ditch/kiosk.
 
 ## For Claude to run
 
-Use a memory career for `look-iron-line`, `look-home-fix-d` and `scablands-solid`. From the Iron Line save, walk both sides of the pole and bump it head-on. Then speak to Pim, work the three switches and return to the car. The mast is drawn in code. The Boneyard, Ridge and well hand walks remain owed.
+Use memory saves for `scablands-solid`, `scablands-regions`, `everburn-job1` and `story-night-5`. Walk each deck and its bed passage, bump a kerb and a pipe post, and take the Steps lane both ways past the cairns and posts. Prior mast, wreck, well and Ridge hand walks are also owed.
