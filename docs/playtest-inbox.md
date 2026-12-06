@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+FRAME CHECK: ASH-VEHICLES round 2. Let current jobs finish. Hold new heavy jobs until the four-buggy night timing ends.
 
 ## Questions with no card
 
