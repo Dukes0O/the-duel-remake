@@ -3,7 +3,8 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {DAY_4_TOWER_PLACES} from './jobs/day-4-outing.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 
-import {createDay4TowerFrame, day4ViewPieces} from './day-4-tower-look.js';
+import {day4ViewPieces} from './day-4-tower-look.js';
+import {createWatchtower} from './watchtower-look.js';
 
 const steel = 0x555654, pale = 0xbaa381;
 
@@ -51,14 +52,15 @@ export function createDay4Look() {
   }
   group.add(bedding);
   const towers = Object.fromEntries(Object.entries(DAY_4_TOWER_PLACES).map(([id, place]) => {
-    const tower = createDay4TowerFrame();
+    const tower = createWatchtower();
     tower.group.name = id;
     ground(tower.group, place.position.x, place.position.z);
     group.add(tower.group);
     return [id, tower];
   }));
   group.visible = false;
-  return {group, update(job, enabled) {
+  // `seconds` is the scene's clock, for a tower's fire and smoke.
+  return {group, update(job, enabled, seconds = 0) {
     group.visible = enabled;
     if (!enabled) return;
     const ledger = job?.chapter?.ledger ?? job?.open?.world?.ledger ?? job?.definition?.chapterWorld?.ledger;
@@ -68,8 +70,19 @@ export function createDay4Look() {
       'ships-radio', 'outing', 'tower-site', 'tower-keeper', 'friend'].includes(step?.id);
     van.visible = atGate && queue.van;
     bedding.visible = atGate && queue.families;
-    for (const [id, tower] of Object.entries(towers))
-      tower.group.visible = ledger?.made.includes(id) === true && !ledger.marks.includes(id + '/burned');
+    // NIGHTS-THINGS: a tower made stands at its place; it burns while the raid's result says the Ash Men burned it, and once
+    // the ledger marks it burned it stands black (src/world/watchtower-look.js). A tower built again on its black girders
+    // (`<id>/raised-again`, for the chapter that lets a burned tower be rebuilt) stands with new wood on sooted steel.
+    const raid = job?.job?.stepState?.result;
+    for (const [id, tower] of Object.entries(towers)) {
+      const made = ledger?.made.includes(id) === true, burned = made && ledger.marks.includes(id + '/burned');
+      const again = burned && ledger.marks.includes(id + '/raised-again');
+      tower.group.visible = made;
+      if (!made) continue;
+      tower.update({fire: again ? 'none' : burned ? 'out' : raid?.towerBurned === id ? 'burning' : 'none', scorched: again});
+      tower.follow();
+      tower.animate(seconds);
+    }
   }, dispose() {
     parts.dispose();
     for (const tower of Object.values(towers)) tower.dispose();
