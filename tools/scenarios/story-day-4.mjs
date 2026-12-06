@@ -41,9 +41,16 @@ function jobField(kind, detail) {
   const job = world?.job;
   const step = job?.steps?.[job.stepIndex];
   switch (kind) {
-    case 'family': return ['odessa', 'miss-quill', 'bo', 'day-4-family-4'].every(id =>
-      window.__render.scene.getObjectByName('story-person-' + id)?.visible === true) &&
-      window.__render.scene.getObjectByName("Dot's bakery van")?.visible === true;
+    case 'family': {
+      const scene = window.__render.scene;
+      const cast = scene.getObjectByName('Wasteland story people');
+      const bodies = cast?.children.filter(object => object.visible).map(object => object.name) ?? [];
+      return ['odessa', 'miss-quill', 'bo', 'day-4-family-4'].every(id => world.storyPeople.some(person => person.id === id)) &&
+        ['story-person-walker-6', 'story-person-wim'].every(name => bodies.includes(name)) &&
+        bodies.filter(name => name === 'story-person-odessa').length === 2 &&
+        scene.getObjectByName("Dot's bakery van")?.visible === true &&
+        scene.getObjectByName('Bedding by the families')?.visible === true;
+    }
     case 'load': return world.vehicle?.id === 'flatbed' && job.stepState.loaded === 4 &&
       !!window.__render.scene.getObjectByName('work-vehicle:flatbed');
     case 'crane': return step?.id === 'raise-tower' && job.stepState.lift >= detail &&
