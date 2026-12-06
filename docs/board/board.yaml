@@ -281,6 +281,16 @@ tasks:
     locks: []
     details: "docs/board/cards/QA-STORY-DAY-4-LAMP-FLAKY.md"
 
+  - id: QA-CONTROLS-FIRST-USE-FLAKY
+    title: "controls-first-use chose the wrong joystick action once in the night check, three browsers at once"
+    owner: "claude"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/QA-CONTROLS-FIRST-USE-FLAKY.md"
+
   - id: EIFEL-CROWN-C6
     title: "Eifel Crown: C6 finishing pass"
     owner: "claude"
