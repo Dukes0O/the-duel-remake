@@ -1,0 +1,97 @@
+// HOME-SNEAKS: the live rule chooses the route and advances all three poses in a memory-only outing.
+import {DUSK_START} from '../../src/world/open/day-rule.js';
+import {HOME_CROPS} from '../../src/world/open/content/home-ground.js';
+import {newHome, greenhousePots, groundPoint, readableHome} from '../../src/world/open/home-rule.js';
+import {newWorld} from '../../src/world/open/open-record.js';
+import {pageSource} from './open-home-ground.mjs';
+
+const source = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
+const seed = 37;
+
+export async function run(context) {
+  await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
+  const greenhouse = {kind: 'greenhouse', i: 8, j: 8, turn: 0, stage: 4};
+  const tower = {kind: 'tower', i: 13, j: 12, turn: 0, stage: 4};
+  const panels = Array.from({length: 7}, (_, n) => n + 6).flatMap(i => [
+    {kind: 'panel', i, j: 6, axis: 'x', level: 2}, {kind: 'panel', i, j: 13, axis: 'x', level: i === 9 ? 1 : 2},
+    {kind: 'panel', i: 6, j: i, axis: 'z', level: 2}, {kind: 'panel', i: 13, j: i, axis: 'z', level: 2},
+  ]);
+  const home = newHome('Greenhouse raid');
+  Object.assign(home, {builds: [greenhouse, tower], pots: greenhousePots(greenhouse).map((row, n) =>
+    n < 3 ? {...row, crop: 'firePeppers', grown: HOME_CROPS.firePeppers.seconds} : row),
+    raids: {...home.raids, sittings: 5, nextDue: 0, testDone: true}, eggs: 24, scrap: 30});
+  if (!readableHome(home) || !readableHome({...home, pieces: panels})) throw Error('Invalid greenhouse raid record');
+
+  await context.navigate('/tools/menu-check.html?seed=' + seed +
+    '&flags=hidden-road,story-choices,crew-gear,warlord-cards,home-ground&harness=story-night-2');
+  await context.waitFor(pageSource('prepare'), 'memory player', 90000);
+  await context.waitFor(pageSource('control', 'wasteland-visit', true), 'home yard', 90000);
+  await context.waitFor(pageSource('control', 'yard-cards', true), 'yard ready', 90000);
+  await context.evaluate(source(open => {
+    if (!window.name.startsWith('__duel_qa_tab_v2:') || !Object.getOwnPropertyDescriptor(window, 'localStorage')?.value)
+      throw Error('Memory-only storage required');
+    const app = window.__qaApp;
+    open.home.lastSeen = Date.now() / 1000;
+    app.profile = {...app.profile, story: {...app.profile.story, version: 1, open}};
+    app._saveProfile();
+    if (!app.startOpenRoam()) throw Error('Home outing refused');
+    app.advance(4); app.audio.setMuted(true);
+  }, {...newWorld({seed}).open, home}));
+  await context.waitFor('window.__qaApp.visualReady && window.__qaApp.duel.state.arena?.worldJob?.open?.parts.home?.on',
+    'loaded Home Ground', 90000);
+
+  const cases = [
+    {name: 'climb-tin-at-dusk', home: {...home, pieces: panels}, field: 'climb'},
+    {name: 'at-the-greenhouse-latch', home: {...home, builds: [{...greenhouse, latch: true}, tower]}, field: 'latch'},
+    {name: 'turned-back-by-lamplight', home: {...home, lamps: [{i: 8, j: 12}]}, field: 'waited', tower},
+  ];
+  for (const scenario of cases) {
+    const sample = await context.evaluate(source((scenario, playerAt, dusk) => {
+      const app = window.__qaApp, {duel} = app, {state, course} = duel;
+      const job = state.arena.worldJob;
+      delete app.inspectionCamera;
+      state.paused = true;
+      const home = structuredClone(scenario.home);
+      home.lastSeen = Date.now() / 1000;
+      // Return to the last daylight tick so that the normal raid scheduler issues the dusk call.
+      job.open.world = {...job.open.world, open: {...job.open.world.open, home}};
+      job.open.parts.home = {...job.open.parts.home, on: true, raid: null, lastDay: 'day',
+        tower: scenario.tower ? {row: scenario.tower, progress: 1, direction: 0} : null};
+      job.open.daySeconds = dusk - .05;
+      job.open.partOfDay = job.definition.open.partOfDay = 'day';
+      const {x, z} = playerAt, {s, lateral} = course.nearest(x, z);
+      let land; window.__render.scene.traverse(node => { if (node.name === 'The Scablands') land = node; });
+      const y = land.userData.drawnGroundHeightAt(x, z);
+      Object.assign(state.fighter, {x, y, z, s, lateral, groundY: y, yaw: 0, health: state.fighter.maxHealth, knockedDown: false});
+      state.paused = false;
+      const read = () => job.open.parts.home.raid;
+      const seen = row => scenario.field === 'climb' ? row.climb?.elapsed > 1.1 : scenario.field === 'latch' ?
+        row.latch?.elapsed > .5 : row.waited > 1 && !row.reachable;
+      let raid, rat;
+      for (let n = 0; n < 900; n++) {
+        app.advance(.1, .05);
+        raid = read();
+        if (raid) {
+          rat = raid.sneaks.find(seen);
+          if (rat) break;
+        }
+      }
+      state.paused = true;
+      if (!rat) return {phase: job.open.partOfDay, raid, prompt: job.open.parts.home.prompt, minutes: job.open.daySeconds};
+      const target = rat.position, ox = scenario.field === 'waited' ? 6 : 4;
+      const eye = {x: target.x + ox, z: target.z + (scenario.field === 'climb' ? 4.5 : 5.5)};
+      const ground = (at) => land.userData.drawnGroundHeightAt(at.x, at.z);
+      app.inspectionCamera = {position: [eye.x, ground(eye) + 2.4, eye.z],
+        target: [target.x, ground(target) + (scenario.field === 'climb' ? 1.8 : .95), target.z]};
+      window.__render.renderFrame();
+      return {seen: true, seconds: raid.seconds, rat, phase: job.open.partOfDay};
+    }, scenario, groundPoint(2, 16), DUSK_START), {timeoutMs: 90000});
+    if (!sample?.seen) throw Error(scenario.name + ' did not occur: ' + JSON.stringify(sample));
+    await context.waitFor(source(() => {
+      window.__render.renderFrame();
+      const figures = window.__render.scene.getObjectByName('home-sneaks')?.getObjectByName('Wasteland story people');
+      return figures?.children.some(row => row.visible);
+    }), 'visible foot Rat at ' + scenario.field, 30000);
+    await context.screenshot(scenario.name);
+  }
+}

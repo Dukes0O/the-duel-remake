@@ -1,3 +1,4 @@
+import {greenhouseLatchSolid} from './open/home-sneak-rule.js';
 import {HOME_WALK} from './home-walk-outlines.js';
 import {createSolidGrid} from './scablands-solids.js';
 import {scablandsSurfaceHeightAt as ground} from './scablands-ground.js';
@@ -117,6 +118,10 @@ function fixedParts(home) {
 
 function movingParts(home,state,pose) {
   const rows=[], gate=gateOf(home);
+  for (const row of home.builds) if (row.kind === 'greenhouse' && row.stage === 4 && row.latch) {
+    const solid = greenhouseLatchSolid(row);
+    if (!state.sneakDoors?.includes(solid.id)) rows.push({...solid, ownerId: homeWalkOwner(row)});
+  }
   if(gate) {
     const at=pieceInLand(gate), angle=homeGateAngle(state.gateSwing ?? Number(!!state.gateOpen));
     for (const [index,sign] of [-1,1].entries()) {
@@ -184,6 +189,7 @@ export function installHomeWalking(grid,home,state={}) {
   cache.pose.scale=homeHammerScale(progress,built);
   cache.pose.postScale=Math.min(1,cache.pose.scale*3);
   const movingKey=[state.gateSwing??Number(!!state.gateOpen),shape?.piece?.kind,shape?.piece?.axis,shape?.piece?.turn,
-    shape?.piece?.i,shape?.piece?.j,shape?.mode,Number(progress>0),state.above].join('/');
+    shape?.piece?.i,shape?.piece?.j,shape?.mode,Number(progress>0),state.above,state.sneakDoors?.join(',') ?? '',
+    home.builds.filter(row => row.latch).map(row => homeWalkOwner(row)).join(',')].join('/');
   if(cache.movingKey!==movingKey) {cache.moving=movingParts(home,state,cache.pose);cache.movingKey=movingKey;}
 }

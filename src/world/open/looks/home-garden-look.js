@@ -78,10 +78,14 @@ export function createHomeGardenLook(group, ground) {
     }
     mesh(stages[2], box, materials.glass, 0, 1.18, -d / 2, w - .12, 2.05, .025);
     beam(stages[3], [-.7, 2.2, d / 2], [.7, 2.2, d / 2], .08);
-    for (const z of [d / 2, d / 2 - 1.35]) beam(stages[3], [.73, .12, z], [.73, 2.17, z], .06);
-    for (const y of [.12, 2.17]) beam(stages[3], [.73, y, d / 2], [.73, y, d / 2 - 1.35], .06);
-    mesh(stages[3], box, materials.glass, .73, 1.14, d / 2 - .675, .025, 1.96, 1.25);
-    mesh(stages[3], box, materials.rust, .79, 1, d / 2 - 1.18, .09, .12, .035);
+    const door = new THREE.Group(); door.name = 'home-glass-door';
+    door.position.set(.73, 0, d / 2); stages[3].add(door);
+    for (const z of [0, -1.35]) beam(door, [0, .12, z], [0, 2.17, z], .06);
+    for (const y of [.12, 2.17]) beam(door, [0, y, 0], [0, y, -1.35], .06);
+    mesh(door, box, materials.glass, 0, 1.14, -.675, .025, 1.96, 1.25);
+    mesh(door, box, materials.rust, .06, 1, -1.18, .09, .12, .035);
+    const latch = mesh(stages[3], box, materials.iron, -.63, 1.05, d / 2 + .055, .36, .135, .11);
+    latch.name = 'home-glass-latch'; latch.visible = false;
   }
   const draws = new Map();
   function planting(key, pot) {
