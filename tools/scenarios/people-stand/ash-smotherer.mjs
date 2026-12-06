@@ -211,13 +211,23 @@ function placeSix() {
   drawing.userData.releasedStudy=false;
   const basis=w.actors[0], fight=w.job.stepState.brandAsh;
   const kinds=['ash-smotherer','ash-smotherer','ash-thrower','ash-thrower','ash-searcher','ash-searcher'];
+  const land=window.__render.scene.getObjectByName('The Scablands');
+  const {Raycaster,Vector3}=window.P4KitsQa;
+  const surfaces=[];
+  land.traverseVisible(node=>{
+    if(node.isMesh && !node.isSkinnedMesh && !node.isSprite) surfaces.push(node);
+  });
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,1.1);
   w.actors=kinds.map((kind,i)=>{
     const x=at.x+(i-2.5)*1.12, z=at.z, id='ash-sheet-'+i;
-    const land=window.__render.scene.getObjectByName('The Scablands');
-    const y=land.userData.drawnGroundHeightAt(x,z);
+    const terrain=land.userData.drawnGroundHeightAt(x,z);
+    ray.ray.origin.set(x,terrain+.55,z);
+    const hit=ray.intersectObjects(surfaces,false).find(hit=>hit.normal?.y>.7 && hit.point.y>=terrain-.15);
+    const groundY=hit?.point.y ?? terrain;
+    const y=groundY-land.userData.drawnFeet.shift(x,z,groundY);
     const health=kind==='ash-smotherer' ? 80 : 40;
     fight.men[id]={kind,health,strike:null,ash:null};
-    return {...basis,id,x,y,z,yaw:0,footFightKind:kind,health,knockedDown:false,flameAsh:null,fellAt:undefined};
+    return {...basis,id,x,y,z,groundY,yaw:0,footFightKind:kind,health,knockedDown:false,flameAsh:null,fellAt:undefined};
   });
   w.job.stepState.smothering=false;
   app.onFrame(state);
@@ -262,7 +272,7 @@ function photographSix() {
     g.fillText(man.name.replace(/^Ash /,''),(point.x+1)*w/2,h+411);
   }
   q.canvas=combined;renderer.setRenderTarget(old);
-  return men.map(man=>({id:man.userData.fightActor,appearance:man.name,clip:man.userData.clip}));
+  return men.map(man=>({id:man.userData.fightActor,appearance:man.name,clip:man.userData.clip,rootY:man.position.y,groundY:window.__qaApp.duel.state.arena.worldJob.actors.find(a=>a.id===man.userData.fightActor).groundY}));
 }
 
 
