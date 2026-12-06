@@ -114,15 +114,15 @@ async function begin(context, after) {
 export async function run(context) {
   const settle = () => new Promise(resolve=>setTimeout(resolve,3800));
   const ids = JSON.stringify(riders.map(r=>r.id)), records = [];
-  for (const after of [true]) {
+  for (const after of timing ? [true] : [false,true]) {
     const key=await begin(context,after);
     for (const night of timing ? [true] : [false,true]) {
       await context.evaluate('Object.assign(window.__qaApp.duel.state.arena.worldJob.chapter,'+JSON.stringify({night, dawn:!night})+');true');
       // A fresh headless WebGL program can take longer to compile than the
       // whole four-second dusk transition. Wait for the rendered night.
-      if (night) await context.waitFor("window.__render.scene.getObjectByName('Ash firepot')?.visible && window.__render.scene.getObjectByName('Glowing coal bed')?.material.opacity >= .995", 'full night on the ember bed',120000);
+      if (night && after) await context.waitFor("window.__render.scene.getObjectByName('Ash firepot')?.visible && window.__render.scene.getObjectByName('Glowing coal bed')?.material.opacity >= .995", 'full night on the ember bed',120000);
       for (const [name,camera] of Object.entries(cameras)) {
-        if (timing && name !== 'road' || !night && ['encounter','wash'].includes(name)) continue;
+        if (timing && name !== 'road' || (!night || !after) && ['encounter','wash'].includes(name)) continue;
         await context.evaluate(call('patch',{camera, sceneCamera:camera}));
         // The story takes its cut on entering the step. A later camera in the
         // same held step must also reach the live chapter.
@@ -145,7 +145,9 @@ export async function run(context) {
           api.renderer.render(api.scene,api.camera);
           const capture=()=>api.renderer.domElement.toDataURL('image/png').split(',')[1];
           const result={live:capture()};
-          if (${!timing && night && (name==='road'||name==='alongside')}) {
+          if (${after && !night} && ${ids}.some(id=>api.scene.getObjectByName('World job actor: '+id).getObjectByName('Ash firepot').visible))
+            throw Error('The firepot changed the photographed daytime buggy');
+          if (${!timing && after && night && (name==='road'||name==='alongside')}) {
             const pots=${ids}.map(id=>api.scene.getObjectByName('World job actor: '+id).getObjectByName('Ash firepot'));
             for(const pot of pots) pot.visible=false;
             api.renderer.render(api.scene,api.camera); result.round1=capture();
@@ -164,7 +166,7 @@ export async function run(context) {
           const prefix=kind==='live'?'':kind+'-';
           await writeFile(join(context.outputDir,prefix+filename+'.png'),Buffer.from(data,'base64'));
         }
-        if (!night || name === 'alongside') continue;
+        if (!after || !night || name === 'alongside') continue;
         const before = await context.evaluate('('+firePixels.toString()+')('+ids+')');
         await context.evaluate('('+moveRiders.toString()+')('+ids+',true)');
         if (!timing) {
