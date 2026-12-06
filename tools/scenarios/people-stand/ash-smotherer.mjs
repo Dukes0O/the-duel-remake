@@ -322,3 +322,91 @@ export async function smothererStand(context,role='smotherer') {
   await writeFile(path,Buffer.from(jpg,'base64')); context.screenshots.push(path);
   await writeFile(join(context.outputDir,role+'-poses.json'),JSON.stringify(measurements,null,2)+'\n');
 }
+
+// Lamp portraits use the installed actors and the chapter's normal exposure.
+async function clothPortraits(references) {
+  const {camera,renderer,scene}=window.__render;
+  const q=window.smothererStand, group=scene.getObjectByName('Town Ash Men').getObjectByName('Ash body drawings');
+  const men=group.children.filter(node=>node.userData.fightActor?.startsWith('ash-sheet-'));
+  const canvas=document.createElement('canvas'), width=360, height=355;
+  canvas.width=4*width; canvas.height=3*(height+34);
+  const g=canvas.getContext('2d');
+  g.fillStyle='#17191e';g.fillRect(0,0,canvas.width,canvas.height);
+  const hidden=[];
+  scene.traverse(node=>{
+    if(node.visible && ['Rigged on-foot fighters','First-person hands and gear','Ash Man health bars'].includes(node.name)) hidden.push(node);
+  });
+  const previous=renderer.getRenderTarget(), measurements=[];
+  const lampPosition=men.find(node=>node.name==='Ash smotherer · grey').position.clone();
+  try {
+    for(const node of hidden) node.visible=false;
+    renderer.setRenderTarget(null);
+    for(const [i,ref] of references.entries()){
+      const man=men.find(node=>node.name==='Ash '+ref.role+' · grey');
+      if(!man) throw Error('Missing ordinary '+ref.role);
+      const original=man.position.clone();
+      man.position.copy(lampPosition);
+      const top=i*(height+34), at=man.position, eye={smotherer:1.52,thrower:1.34,raider:1.43}[ref.role];
+      g.fillStyle='white';g.font='bold 18px sans-serif';
+      ['Front photo','Lamp · front','Lamp · three-quarters','Left photo'].forEach((label,j)=>
+        g.fillText(ref.role+' · '+label,j*width+6,top+24));
+      for(const [j,key] of [[0,'front'],[3,'left']]){
+        const photo=new Image();photo.src='data:image/jpeg;base64,'+ref[key];await photo.decode();
+        g.drawImage(photo,125,35,775,765,j*width,top+34,width,height);
+      }
+      for(const node of men) node.visible=node===man;
+      for(const [column,angle] of [[1,0],[2,.84]]){
+        const yaw=man.rotation.y+angle;
+        camera.position.set(at.x+1.63*Math.sin(yaw),at.y+eye+.05,at.z+1.63*Math.cos(yaw));
+        camera.lookAt(at.x,at.y+eye,at.z);camera.fov=31;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+        renderer.clear();renderer.render(scene,camera);
+        const view=renderer.domElement, crop=Math.min(view.width,view.height*width/height);
+        g.drawImage(view,(view.width-crop)/2,0,crop,view.height,column*width,top+34,width,height);
+      }
+      measurements.push({role:ref.role,body:man.name,actor:man.userData.fightActor,clip:man.userData.clip,eye,lampPosition:at.toArray()});
+      man.position.copy(original);
+    }
+  } finally {
+    for(const node of [...men,...hidden]) node.visible=true;
+    renderer.setRenderTarget(previous);
+  }
+  q.canvas=canvas;
+  return measurements;
+}
+
+export async function ashClothStand(context) {
+  const call=(fn,...args)=>context.evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
+  const {foes,lamp,entries,maxHealth}=await prepareLampLook(context,[],{loadTrial:true});
+  await call(pose,'approach',createFootFight(foes),lamp,entries,maxHealth,FOOT_FIGHT_RULE.lamp.deadline);
+  await call(setStand,rows,'smotherer');
+  const gate=await call(()=>{const w=window.__qaApp.duel.state.arena.worldJob;return w.job.steps[w.job.stepIndex].places[0].smotherFoot;});
+  await call(place,true,gate);
+  await call(placeSix);
+  await context.waitFor('('+sixInGame.toString()+')()', 'all six ordinary Ash bodies under the lamp',60000);
+  const references=[];
+  for(const role of ['smotherer','thrower','raider']){
+    const ref={role};
+    for(const side of ['front','left']){
+      const source=new URL('../../blender/references/night-1/ash-'+role+'-'+side+'.jpg',import.meta.url);
+      ref[side]=(await readFile(source)).toString('base64');
+    }
+    references.push(ref);
+  }
+  const close=await call(clothPortraits,references);
+  const home=NIGHT_1_SITES.home.position;
+  await call(place,false,{...home,z:home.z-6});
+  await call(placeSix);
+  await context.waitFor('('+sixInGame.toString()+')()', 'six loaded bodies in the Tin Town yard',60000);
+  const six=await call(photographSix);
+  const jpg=await call(()=>{
+    const canvas=window.smothererStand.canvas;
+    for(const quality of [.92,.87,.82,.77,.72,.65]){
+      const jpg=canvas.toDataURL('image/jpeg',quality).split(',')[1];
+      if(jpg.length*.75<500000) return jpg;
+    }
+    throw Error('Ash lamp sheet exceeds 500 KB');
+  });
+  const path=join(context.outputDir,'ash-cloth.jpg');
+  await writeFile(path,Buffer.from(jpg,'base64'));context.screenshots.push(path);
+  await writeFile(join(context.outputDir,'ash-cloth.json'),JSON.stringify({close,six},null,2)+'\n');
+}

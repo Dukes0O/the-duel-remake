@@ -860,25 +860,43 @@ def fit_hardware(person, item):
                               (.65,.88,.84,.06),(.54,.83,.78,.08),(.38,.96,.94,.08),
                               (.23,1,1,.13),(.07,.88,.83,.16),(-.09,.98,.93,.19),
                               (-.27,.91,.85,.23),(-.45,.74,.74,.29),(-.68,.55,.56,.33),(-1,.26,.36,.37)]])
+        # The wrap sits high at the back. The loose front corner drops into the
+        # collar instead of leaving a level rim standing out above the sleeves.
+        for ring in rings:
+            for point in ring:
+                forward = max(0., (middle[1]-point[1])/radii[1])
+                low = float(np.clip((middle[2]+radii[2]-point[2])/(2*radii[2]),0.,1.))
+                point[2] -= (.010 + .039*forward)*low
+                point[0] = middle[0]+(point[0]-middle[0])*(1.-.14*low)
     if name.startswith('ash sack '):
         # A tied cloth sack pinches below the knot and carries most of its mass low.
         rings = np.array([section(middle + Z*radii[2]*z, X, Y, radii[0]*w, radii[1]*d, 16, 2.)
                           for z,w,d in [(1,.30,.24),(.90,.36,.28),(.75,.16,.17),(.55,.51,.55),
                                         (.21,.80,.82),(-.32,1,1),(-.70,.92,.89),(-.97,.63,.59),(-1,.28,.31)]])
     if name == 'wet sack roll':
-        # The spiral end faces the left-side camera. The rope compresses the
-        # wet fabric just inside each end; the crown follows the shoulder slope.
-        rings = np.array([section(middle + X*radii[0]*axial + Z*radii[2]*axial*.13, Y, Z,
-                                  radii[1]*radius, radii[2]*radius, 20, 2.05)
-                          for axial,radius in [(-1,.62),(-.86,.90),(-.70,.94),(-.64,.82),(-.55,.96),
-                                               (.36,1.),(.49,.85),(.60,.96),(.84,.90),(1.,.78),
-                                               (1.02,.64),(.98,.49),(1.01,.36),(.97,.22),(1.,.035)]])
-        # Only the end faces the profile camera. Use the ordinary multi-view
-        # projection along the barrel so the coiled end does not stripe its sides.
-        for label, shell in [(name, rings[:9]), ('wet sack spiral', rings[8:])]:
-            add_shell(person, label, shell, {joint:1}, {'top':(.04,0),'bottom':(.04,0)})
-            person.parts[-1].update(rigid=joint, surface=(.83,0.))
-        person.parts[-1]['scarf'] = person.shots['left']
+        from copy import copy
+        # A wet roll sags between its rope bindings. Fit the side and its spiral
+        # to their own photographed patches even after moving it behind the arm.
+        rings = []
+        for axial,radius in [(-1,.56),(-.90,.83),(-.74,.96),(-.66,.79),(-.55,.95),
+                             (.02,1.),(.39,.99),(.49,.81),(.61,.98),(.84,.91),(1.,.80),
+                             (1.02,.65),(.95,.51),(1.01,.37),(.94,.22),(.99,.04)]:
+            centre = middle + X*radii[0]*axial + Z*radii[2]*(.16*axial-.10*(1-axial*axial))
+            ring = section(centre,Y,Z,radii[1]*radius,radii[2]*radius,24,2.08)
+            for i,point in enumerate(ring):
+                angle = 2*math.pi*i/len(ring)
+                point[:] = centre + (point-centre)*(1+.047*math.sin(3*angle+axial)+.027*math.sin(7*angle))
+            rings.append(ring)
+        for label,shell,view,col,row,span in [
+                (name,rings[:10],'rear',320,322,150),
+                ('wet sack spiral',rings[9:],'left',389,321,143)]:
+            add_shell(person,label,np.asarray(shell),{joint:1},{'top':(.04,0),'bottom':(.04,0)})
+            source=copy(person.shots[view])
+            source.scale=height*shot.scale/span
+            across=-middle[0] if view=='rear' else -middle[1]
+            source.centre=col-across/source.scale
+            source.ground=row+middle[2]/source.scale
+            person.parts[-1].update(rigid=joint,surface=(.95,0.),scarf=source)
         return
     if name.endswith(('-pauldron','-lame')):
         # The domed top seats inside the sleeve. The lower rim flares over
@@ -1167,6 +1185,21 @@ def arm(person, spec, side):
         station[4] = float(a)
         # A raised arm shows its depth as its height: an arm much deeper than it is wide reads as a slab.
         station[5] = float(np.clip(half(station[1][2]), a * .9, a * spec['deepest']))
+    if 'drape' in spec:
+        distance, widths, depths = np.transpose(spec['drape'])
+        for station in stations:
+            arc, centre, tangent = station[:3]
+            if arc > distance[-1] + .055:
+                continue
+            influence = float(np.clip((distance[-1]+.055-arc)/.055,0.,1.))
+            axis = points[0] + tangent*arc
+            # Put the crown inside the coat's armhole. The cloth then falls away
+            # from the upper arm to a slightly wider hem over the wrapped elbow.
+            axis[0] *= 1. - .10*max(0.,1.-arc/.16)
+            centre[0] += influence*(axis[0]-centre[0])
+            centre[2] -= influence*.012*max(0.,1.-arc/.16)
+            station[4] += influence*(np.interp(arc,distance,widths)-station[4])
+            station[5] += influence*(np.interp(arc,distance,depths)-station[5])
     stations = thin(stations, .003, .05, lambda st: (st[0], st[4], st[5], *st[1]))
     # The arm ends in a ball at the shoulder. Her top is sleeveless, so the ball is her bare shoulder: it
     # shows above the armhole and turns with the arm.

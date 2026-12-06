@@ -6,6 +6,12 @@ def fitting(work_clothes, byte_limit):
     # Rows and front/rear columns are in the registered JPEGs. Profile columns in
     # this table face right, as the crew fitter expects (1023 minus the source x).
     shells = work_clothes(304, 1038, 273, 710, 1080, 1458)
+    # Set the short sleeve from its own upper-arm cloth. On the sack side the
+    # front silhouette also contains the roll and must not set the sleeve width.
+    shells[1].update(ball=((.032,.20),(.026,.52),(.015,.80),(.006,.95)),
+                     drape=((0,.050,.044),(.065,.055,.049),(.135,.058,.052),
+                            (.205,.062,.054),(.255,.067,.058),(.28,.061,.054)),
+                     deepest=1.20)
     coat = shells[0]
     coat.update(tuck=(.012, (.995, .995)), slits={'back': 900}, vent=.014)
     return {
@@ -39,11 +45,18 @@ def fitting(work_clothes, byte_limit):
             'rear': {'L': (843,682,941,817), 'R': (82,684,176,817)},
             'left': (505,688,623,819)}},
         'shells': shells,
-        'fittings': [('wet sack roll', 680, 328, 162, 177, 314, 512, 2., 'chest')],
-        # The upper loop crosses the wet roll and meets the knot below the left shoulder.
-        # The coordinates follow the rear photograph from the neck across its visible spiral.
-        'rope': [([(424,298,491),(387,319,451),(329,342,378),(278,359,340),(248,362,350)], .008),
-                 ([(418,315,492),(373,350,445),(322,380,388),(272,398,370),(253,382,353)], .007)],
+        'fittings': [('wet sack roll', 610, 373, 177, 147, 302, 454, 2., 'chest')],
+        'ash_shades': {'top':.66, 'armL':.71, 'armR':.71, 'legL':.76,
+                       'legR':.76, 'head':.79, 'wet sack roll':.54, 'wet sack spiral':.64},
+        # Rear-photo x, height row and forward-facing profile x follow the rope
+        # from the knot across the wet sack, over the shoulder and down the chest.
+        'rope': [([(463,327,477),(437,320,435),(402,317,388),(355,321,355),
+                   (323,344,361),(318,369,388)], .007),
+                 ([(459,341,485),(425,354,438),(387,376,393),(348,390,365),
+                   (321,389,369),(315,375,394)], .007),
+                 ([(444,329,471),(417,304,517),(402,304,558),(403,324,598),
+                   (420,361,623),(452,425,645),(491,500,661),(525,561,658),
+                   (553,626,660)], .006)],
         'solid_limbs': ('L', 'R'), 'near_parts': (4090, 1080), 'atlas': 1024,
         'max_triangles': 6500, 'max_bytes': byte_limit,
     }
@@ -53,7 +66,11 @@ def thrower_fitting(work_clothes, byte_limit):
     # Coordinates come from the registered elevations. Profile x increases towards the nose.
     top = work_clothes(301, 842, 256, 735, 942, 1459)
     top[0].update(tuck=(.018, (.995, .99)), vent=.010)
-    top[1]['ball'] = ((.071,.22),(.057,.57),(.038,.85),(.017,.97))
+    # His knitted shirt disappears inside the quilted vest at the shoulder.
+    # Keep the outer shirt's bulk down at the elbow, where the cloth bunches.
+    top[1].update(ball=((.029,.13),(.021,.49),(.013,.77),(.005,.94)),
+                  drape=((0,.047,.044),(.055,.057,.052),(.115,.065,.056),
+                         (.16,.067,.058)), deepest=1.28)
     return {
         'out': 'ash-thrower.glb', 'base': 'Male',
         'base_facts': {'chin': 1.575, 'sides': {'l': 'R', 'r': 'L'}},
@@ -100,6 +117,9 @@ def raider_fitting(work_clothes, byte_limit):
     # Front, left and rear are this rider's registered 1,392-pixel elevations.
     jacket = work_clothes(301, 695, 248, 666, 814, 1457)
     jacket[0].update(tuck=(.015,(.98,.98)), vent=.006)
+    jacket[1].update(ball=((.030,.16),(.021,.49),(.014,.78),(.006,.95)),
+                     drape=((0,.046,.042),(.065,.052,.047),(.12,.055,.049),
+                            (.155,.056,.051)))
     return {
         'out':'ash-raider.glb', 'base':'Male', 'base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
         'photos':'night-1/ash-raider-{}.jpg', 'sheet':'tools/blender/references/night-1/ash-raider-front.jpg',
@@ -126,7 +146,7 @@ def raider_fitting(work_clothes, byte_limit):
         'shells':jacket, 'goggle_surface':(.84,.04),
         'ash_shades':{'top':.71,'armL':.73,'armR':.73,'legL':.71,'legR':.71,'head':.60,'rider scarf':.60,
                       'left-goggle':.29,'right-goggle':.29,'left-knee':.72,'right-knee':.72},
-        'fittings':[('rider scarf',514,311,165,117,416,580,2.1,'chest'),
+        'fittings':[('rider scarf',514,302,138,110,427,577,2.1,'chest'),
                     ('left-goggle',488,160,42,44,550,573,2.,'head'),
                     ('right-goggle',545,160,42,44,550,573,2.,'head'),
                     ('left-knee',413,1012,96,121,534,565,2.45,'shin.L'),
