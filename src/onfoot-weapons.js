@@ -17,6 +17,7 @@ import {initializeCrewGear, crewGearEnabled, crewRpgTiming, selectSignatureGear,
   showSignatureGear, resetCrewGearUser, stepSignatureGear, restoreRpgTiming,
   noteRpgTiming} from './crew-gear/signature.js';
 
+import {fireTaser, taserCharge} from './taser.js';
 import {stepBopGun} from './bop-gun.js';
 
 const T = COMBAT_TUNING.foot;
@@ -24,6 +25,7 @@ const EPSILON = 1e-8;
 const FOOT_ITEMS = {
   rpg: {name: 'LONGHORN RPG', hold: 'rpg', use: 'rpg', weapon: true},
   wrench: {name: 'WRENCH', hold: 'wrench', use: 'repair'},
+  taser: {name:'TASER', hold:'wrench', use:'stun', weapon:true},
   'bop-gun': {name: 'BOP GUN', hold: 'wrench', use: 'bop', weapon: true},
   hammer: {name: 'HAMMER', hold: 'wrench', use: 'build'},
   'ember-tongs': {name: 'TONGS AND EMBER', hold: 'wrench', use: 'carry'},
@@ -69,7 +71,7 @@ function beltItems(state) {
   const signature = state.crewGear?.id;
   const carry = storyCarry(state);
   return ['rpg', 'wrench', ...(signature && signature !== 'rpg' ? [signature] : []),
-    'hammer', ...(carry ? [carry.tool] : []), 'bop-gun'];
+    'hammer', ...(carry ? [carry.tool] : []), 'taser', 'bop-gun'];
 }
 
 // A read-only projection used by the action dispatcher, the HUD and the hand model.
@@ -81,7 +83,7 @@ export function heldFootItem(state) {
   if (!item || (item.use === 'signature' && state.crewGear?.id !== id)) return null;
   const carry = item.use === 'carry' || item.use === 'swing' ? storyCarry(state) : null;
   if ((item.use === 'carry' || item.use === 'swing') && carry?.tool !== id) return null;
-  return {id, ...item, carry, name: carry?.name ?? item.name,
+  return {id, ...item, carry, ...(id === 'taser' && {charge:taserCharge(state.footWeapons.belt,state.stageTimeSec)}), name: carry?.name ?? item.name,
     ammo: id === 'rpg' ? state.footWeapons.ammo : item.use === 'signature' ? state.crewGear.ammo : null};
 }
 
@@ -536,6 +538,10 @@ export function stepHeldFootItem(duel, dt, heldItem) {
     if (fired || fighter.flaming) belt.lastWeapon = item.id;
   }
   const use = belt ? item?.use : FOOT_ITEMS[weapons.selected]?.use;
+  if (use === 'stun' && input.fire && !weapons.fireHeld && !fighter.knockedDown && !(fighter.bailTumbleSeconds > 0) && fireTaser(duel,direction)) {
+    reportBeltShot(belt, item.id);
+    belt.lastWeapon = item.id;
+  }
   if (belt && (weapons.bop || use === 'bop')) {
     const pressed = use === 'bop' && input.fire && !weapons.fireHeld && !fighter.knockedDown && !(fighter.bailTumbleSeconds > 0);
     if (stepBopGun(duel, dt, pressed, direction)) { reportBeltShot(belt, item.id); belt.lastWeapon = item.id; }

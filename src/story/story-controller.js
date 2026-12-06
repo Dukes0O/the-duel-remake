@@ -1,5 +1,4 @@
-import {night1Job, night1Page} from '../world/jobs/night-1.js';
-import {settleNight1, keepNight1Replay} from './night-1-save.js';
+import {chapterById, chapterForJob, chapterOffered, chapterState} from './chapters.js';
 import {createRadioChain} from '../lessons/radio-voice.js';
 import {koganeStep, storyOf, readKoganeLetter, markKoganeLesson, markKoganeAna, KOGANE_SKYLINE} from './story-save.js';
 import {koganeDuelStart, levelStart, KOGANE_DUEL_MARK, KOGANE_DUEL_COURSE} from './kogane-duel.js';
@@ -10,11 +9,14 @@ import {mountStoryCaption} from './story-caption-view.js';
 import {createWaterRoad} from './water-road.js';
 import {courseClosed, CLOSURE, daysSinceBurn} from '../course-closures.js';
 import {wastelandUnlocked} from '../wasteland-access.js';
-import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world/jobs/everburn.js';
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
+import {night1Job, night1Page} from '../world/jobs/night-1.js';
+import {day3Job, day3Page, day3Remembered, keepDay3Replay, settleDay3} from '../world/jobs/day-3.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
+import {retryWorldNight1} from '../arena/modes/world-job.js';
+import {keepNight1Replay, settleNight1} from './night-1-save.js';
 import {keepNight2Replay, settleNight2} from './night-2-save.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 import {worldForProfile} from '../world/open/open-world.js';
@@ -28,6 +30,15 @@ import {COURSE} from '../config.js';
 import {matchesSaveOwner, readPlayerRegistry, validPlayerRegistry} from '../profile-store.js';
 import {loadPlayers, savePlayers, activePlayer, replacePlayerProfile, isCarUnlocked} from '../progression.js';
 import {isCourseUnlocked} from '../course-access.js';
+
+const chapterHandlers = {night1Job, night1Page, keepNight1Replay, settleNight1, retryWorldNight1,
+  night2Job, night2Page, night2Remembered, keepNight2Replay, settleNight2,
+  day3FromProfile, day3Page, day3Remembered, keepDay3Replay, settleDay3};
+
+function day3FromProfile(seed, profile) {
+  return day3Job(seed, {world: worldForProfile(profile, seed),
+    snapshot: {ledger: savedLedger(profile), open: savedOpenRecord(profile)}});
+}
 
 export function createStoryController(app, providers) {
   return new StoryController(app, providers);
@@ -206,9 +217,9 @@ class StoryController {
     return app._waterRoad().step(id);
   }
   everburnStep(id, restartOwner = null){
-    const app = this.app;
-    if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
-    const props=emberStoryProps(app.profile,{available:true});
+    const app = this.app, profile = restartOwner?.profile ?? app.profile;
+    if(app._switches().enabled('story-everburn')!==true||!wastelandUnlocked(profile))return false;
+    const props=emberStoryProps(profile,{available:true});
     if(id==='read'){const marked=markEmberRead(app.profile);if(!marked.ok)return false;app.profile=marked.profile;app._saveProfile();return true;}
     const index=EMBER_JOBS.indexOf(id),open=props.steps.find(step=>step.id===id);
     if(index<0||open?.state!=='open'||props.read!==true)return false;
@@ -217,32 +228,29 @@ class StoryController {
   // The Tin Town notice board (the Story Wall's "Take job"): a side job starts exactly as a story job does, in the same world-job mode.
   // It is on the board once the second story job is won, and it stays on the board: nothing about it is written to the save except the
   // scrap the settlement pays for any finished world job.
-  _sideJobOpen(job){
-    const app = this.app;
-    const props=emberStoryProps(app.profile,{available:true});
+  _sideJobOpen(job, profile = this.app.profile){
+    const props=emberStoryProps(profile,{available:true});
     return props.read===true&&props.sideJobs.some(item=>`everburn-${item.id}`===job?.id);
   }
   everburnSideJob(key, restartOwner = null){
-    const app = this.app;
-    if(app._switches().enabled('story-everburn')!==true||!app.wastelandUnlocked())return false;
+    const app = this.app, profile = restartOwner?.profile ?? app.profile;
+    if(app._switches().enabled('story-everburn')!==true||!wastelandUnlocked(profile))return false;
     const job=sideJobOf(key);
-    if(!job||!app._sideJobOpen(job))return false;
+    if(!job||!app._sideJobOpen(job, profile))return false;
     return app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
   }
 
-  startNight1() {
-    const app = this.app;
-    if (!app.isYardHomeActive() || app._switches().enabled('story-choices') !== true) return false;
+  startChapter(id) {
+    const app = this.app, row = chapterById(id);
+    const arena = app.duel.state.arena, exit = arena?.result?.openExit;
+    const arrived = row?.firstScene?.enter && exit?.to === 'story-chapter' && exit.id === row.id &&
+      arena.result.settlementSaved === true;
+    if (!row || !(app.isYardHomeActive() || arrived) || app._switches().enabled('story-choices') !== true) return false;
     app._refreshPlayer();
+    const flags = app._switches(), ledger = savedLedger(app.profile);
+    if (!chapterOffered(row, ledger, flags)) return false;
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night1Job(app.seed, {dotFriend: ['Friendly', 'Sworn'].includes(savedLedger(app.profile)?.words.dot)})});
-  }
-  startNight2() {
-    const app = this.app;
-    if (!app.isYardHomeActive() || app._switches().enabled('story-choices') !== true) return false;
-    app._refreshPlayer();
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night2Job(app.seed, {washFight: app._switches().enabled('road-riders'), saved: savedLedger(app.profile)})});
+      job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile})});
   }
 
   // RUN-GAS: the gas run needs both switches (the run's own and the Everburn's) and the sixth Everburn job won.
@@ -253,28 +261,29 @@ class StoryController {
   }
   // A road button on the Story Wall's gas run: Big Bess drives from the well to Tin Town by that road ('long' or 'boneyard').
   gasRun(road, restartOwner = null){
-    const app = this.app;
-    if(!app.gasRunAvailable()||!GAS_RUN_ROADS.includes(road))return false;
+    const app = this.app, savedProfile = restartOwner?.profile;
+    if(!app.gasRunAvailable(savedProfile)||!GAS_RUN_ROADS.includes(road))return false;
     // FIELD-BATTLE-ASH: at War party, while the furnace is alive, the Boneyard road is the battle (four shares), not an ordinary run.
     // Once the furnace is dead a Boneyard run is the ordinary run again, with the wreck on the road.
     const tracksRoutine = app._switches().enabled('story-choices') === true;
-    if (tracksRoutine) {
+    if (tracksRoutine && !restartOwner) {
       app._refreshPlayer();
       if (!app.gasRunAvailable()) return false;
     }
-    const runs=emberRuns(app.profile),difficulty=app.cpuDifficulty;
-    const battle = road === 'boneyard' && emberBattleOpen(app.profile);
+    const profile = savedProfile ?? app.profile;
+    const runs=emberRuns(profile),difficulty=app.cpuDifficulty;
+    const battle = road === 'boneyard' && emberBattleOpen(profile);
     let routineRun = null, atStart = null, savedAtStart = null;
-    if (tracksRoutine && !battle && night2Banked(savedLedger(app.profile))) {
-      atStart = {...worldForProfile(app.profile, app.seed), legacyHandRuns: runs};
+    if (tracksRoutine && !battle && night2Banked(savedLedger(profile))) {
+      atStart = {...worldForProfile(profile, app.seed), legacyHandRuns: runs};
       const record = routineFor(atStart), night = atStart.ledger.night;
       if (record.deliveredNight === night || (!outingAvailable(atStart) && record.handNight !== night)) return false;
       const passenger = record.lessonPending ? learnerOf(GAS_ROUTINE, record.learner) : null;
       routineRun = {night, passenger: passenger ? {id: passenger.id, name: passenger.name} : null};
-      savedAtStart = {ledger: savedLedger(app.profile), open: savedOpenRecord(app.profile)};
+      savedAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
     }
     const job = battle ? fieldBattleJob({runs,difficulty}) :
-      gasRunJob({road,feud:emberFeud(app.profile),runs,difficulty,furnaceDead:emberFurnaceDead(app.profile),routineRun});
+      gasRunJob({road,feud:emberFeud(profile),runs,difficulty,furnaceDead:emberFurnaceDead(profile),routineRun});
     const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
     if (started && savedAtStart) {
       const keep = app.duel.state.arena.worldJob;
@@ -325,7 +334,8 @@ class StoryController {
   chooseNight2Replay(action) {
     const app = this.app;
     const state = app.duel.state, result = state.arena?.result;
-    const replay = result?.night2Replay, chapter = state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2;
+    const job = state.arena?.worldJob, row = chapterForJob(job);
+    const replay = result?.night2Replay, chapter = chapterState(job, row);
     if (state.status !== 'arena_result' || !replay || !chapter?.completed ||
         !app.runId || app._runPlayerId !== app.player.id || state.playerId !== app._runPlayerId) return false;
     if (action === 'review' && !replay.confirming) {
@@ -342,7 +352,7 @@ class StoryController {
     if (action === 'keep' && !replay.confirming) {
       playLedgerChoice(app.audio);
       app._refreshPlayer();
-      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(app.profile)) : night2Page(savedLedger(app.profile));
+      result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
     } else if (action === 'replace' && replay.confirming) {
       const durable = readPlayerRegistry();
       const registry = durable.registry;
@@ -368,7 +378,7 @@ class StoryController {
           return false;
         }
       }
-      const updated = state.arena.worldJob.night1 ? keepNight1Replay(profile, chapter, replay.expected) : keepNight2Replay(profile, chapter, replay.expected);
+      const updated = row.keepReplay(profile, chapter, replay.expected, chapterHandlers);
       if (!updated.ok) {
         replay.issue = updated.reason;
         return false;
@@ -379,12 +389,12 @@ class StoryController {
         return false;
       }
       app._adoptWarlordRegistry(candidate, true);
-      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(app.profile)) : night2Page(savedLedger(app.profile));
+      result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
       result.settlementSaved = true;
     } else return false;
     if (result.night2Page) result.night2Page.saltScrap = 0;
     // The telling that stands is the one remembered.
-    result.night2Remembered = night2Remembered(savedLedger(app.profile), chapter.opening.night);
+    result.night2Remembered = row.remembered?.(savedLedger(app.profile), row.night, chapterHandlers);
     playJournalNote(app.audio);
     delete result.night2Replay;
     return true;
@@ -394,7 +404,7 @@ class StoryController {
   night2Continue() {
     const app = this.app;
     const state = app.duel.state, result = state.arena?.result;
-    if (state.status !== 'arena_result' || !(state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2)?.completed || !result?.night2Page || result.night2Replay)
+    if (state.status !== 'arena_result' || !chapterState(state.arena?.worldJob)?.completed || !result?.night2Page || result.night2Replay)
       return false;
     return app.returnToYard();
   }
@@ -422,11 +432,18 @@ class StoryController {
     return result.ok;
   }
 
-  restartNight2(definition, restartOwner = null) {
-    const app = this.app;
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, restartOwner,
-      job: night2Job(definition.seed, {saved: definition.openingLedger ?? null,
-        washFight: definition.steps.some(step => step.id === 'wash-fight')})});
+  chapterPage(job, options) {
+    const row = chapterForJob(job);
+    return row?.page?.(chapterState(job, row)?.ledger, options, chapterHandlers);
+  }
+
+  restartChapter(definition, restartOwner = null) {
+    const app = this.app, row = chapterById(definition.id);
+    // A restart after a failed mission uses the saved career it was admitted with.
+    const profile = restartOwner?.profile ?? app.profile;
+    const context = {...chapterHandlers, profile, ledger: savedLedger(profile)};
+    const job = row.restartJob ? row.restartJob(definition, context) : definition;
+    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner});
   }
 
   retryEmberJob(definition, restartOwner = null) {
@@ -439,11 +456,11 @@ class StoryController {
     return id?app.everburnStep(id, restartOwner):false;
   }
 
-  settleNight(result, job, chapter) {
-    const app = this.app;
-    if (!chapter.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
+  settleNight(result, job, row) {
+    const app = this.app, chapter = chapterState(job, row);
+    if (!chapter?.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
     const previous = app.profile;
-    const updated = job.night1 ? settleNight1(previous, chapter) : settleNight2(previous, chapter);
+    const updated = row.settle(previous, chapter, chapterHandlers);
     if (updated.replay) {
       result.night2Replay = updated.replay;
       playLedgerPageTurn(app.audio);
@@ -458,7 +475,7 @@ class StoryController {
     }
     result.night2Page = chapter.page;
     // STORY-NIGHT-2-FLOW: the night ends in the world with one line of what people remember, not the journal page.
-    result.night2Remembered = chapter.remembered ?? night2Remembered(chapter.ledger);
+    result.night2Remembered = chapter.remembered ?? row.remembered?.(chapter.ledger, undefined, chapterHandlers);
     result.night2SaveIssue = updated.reason || harm.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
     playJournalNote(app.audio);
     return result.settlementSaved;
@@ -544,18 +561,19 @@ class StoryController {
     return {gasRun, keepGasResult};
   }
 
-  canStartEmberJob(venueId, job) {
+  canStartEmberJob(venueId, job, profile = this.app.profile) {
     const app = this.app;
     // A gas run is the one job here that is not one of the six: it is allowed only when gasRunAvailable() says so.
     // A notice-board job is the other job allowed here (the very definition the board hands over): only once the board is open and the note is read.
-    return !(app._switches().enabled('story-everburn')!==true||venueId!=='scablands'||(isGasRun(job)?!app.gasRunAvailable():
-      EVERBURN_SIDE_JOBS.includes(job)?!app._sideJobOpen(job):
-      !EVERBURN_JOBS.includes(job)||emberStoryProps(app.profile,{available:true}).steps.find(step=>step.id===EMBER_JOBS[job.number-1])?.state!=='open'));
+    return !(app._switches().enabled('story-everburn')!==true||venueId!=='scablands'||(isGasRun(job)?!app.gasRunAvailable(profile):
+      EVERBURN_SIDE_JOBS.includes(job)?!app._sideJobOpen(job, profile):
+      !EVERBURN_JOBS.includes(job)||emberStoryProps(profile,{available:true}).steps.find(step=>step.id===EMBER_JOBS[job.number-1])?.state!=='open'));
   }
 
-  restartNight1() {
+  restartChapterInPlace() {
     const app = this.app;
-    if (!app.duel.state.arena?.worldJob?.night1 || !retryWorldNight1(app.duel)) return false;
+    const row = chapterForJob(app.duel.state.arena?.worldJob);
+    if (!row?.retryInPlace?.(app.duel, chapterHandlers)) return false;
     app.keys = {}; app._resetKeyboardInput(); app._stepAccumulator = 0;
     app.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
     app.resume();

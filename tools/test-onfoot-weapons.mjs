@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import {stunActor} from './taser-contact-fixture.mjs';
 import test from 'node:test';
 import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
 import {Duel} from '../src/game.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {night1Job, enterNight1} from '../src/world/jobs/night-1.js';
-import {stepWorldJob} from '../src/arena/modes/world-job.js';
+import {applyBrandRequest, stepWorldJob} from '../src/arena/modes/world-job.js';
+import {sampleWorld} from '../src/world/open/samples.js';
 import {createBrandAshView} from '../src/world/brand-ash-view.js';
 import {createFighter, damageFighter} from '../src/onfoot.js';
 import {footItemRaised, heldFootItem, resetFootWeaponUser, stepFootWeapons, usingHeldFootItem} from '../src/onfoot-weapons.js';
@@ -115,6 +117,85 @@ function bopStandingTarget(duel,target,distance=2.75) {
   duel.setFighterInput({fire:false});ticks(duel,115);
 }
 
+test('a typed searcher retreating outside the shared fight still takes one bop', () => {
+  const duel=new Duel({seed:29,featureFlags:{'hidden-road':true,'story-choices':true,belt:true}});
+  const state=duel.state;
+  state.wastelandGateDiscovered=true;
+  assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',opponents:[],seed:29,
+    job:{id:'free-roam-after-stand',steps:[{kind:'roam'}],open:{world:sampleWorld('first-night')}}}));
+  Object.assign(state,{status:'racing',countdown:0});leaveCar(duel);
+  for(let i=0;i<8 && state.footWeapons.selected!=='bop-gun';i++) duel.footBeltAction('next');
+  ticks(duel,64);
+  const world=state.arena.worldJob,f=state.fighter;
+  const spot=night1Job(29).steps.find(step=>step.id==='light-gate').places[0].smotherFoot;
+  const from={...spot,x:spot.x+4.5},near=duel.course.nearest(from.x,from.z);
+  Object.assign(f,from,{s:near.s,lateral:near.lateral,groundY:from.y});
+  const id='west-gap/2';
+  applyBrandRequest(duel,world,{type:'spawnBrandAsh',id,kind:'ash-searcher',from:spot});
+  const searcher=world.actors.find(actor=>actor.id===id);
+  searcher.missionRetreat={x:f.x-20,y:f.y,z:f.z};
+  assert.equal(world.job.steps[world.job.stepIndex].kind,'roam');
+  assert(!world.threadDefence);
+  bopStandingTarget(duel,searcher);
+  assert.equal(searcher.health,26);
+  const staleHits=[];
+  duel.onChange((_,event)=>{if(event.fightImpact?.id===id) staleHits.push(event.fightImpact);});
+  searcher.missionDeparted=true;
+  const replacement={...searcher,health:40,missionDeparted:false,missionRetreat:null};
+  world.actors.push(replacement);
+  world.bopHit=id;
+  stepWorldJob(duel,STEP);
+  assert(!world.actors.includes(searcher));
+  assert.equal(world.actors.find(actor=>actor.id===id),replacement);
+  assert.equal(replacement.health,40,'a successor with the same ID did not receive the old contact');
+  assert.equal(searcher.health,26,'the outgoing actor never receives fallback damage');
+  assert.deepEqual(staleHits,[]);
+  assert.equal(world.bopHit,null);
+});
+
+test('the charged belt taser interrupts one strike at arm’s length and must refill before another press', () => {
+  const {duel,state,world,front,back}=lampFight(), f=state.fighter;
+  duel.footBeltAction('previous');
+  assert.equal(heldFootItem(state).id,'taser');
+  ticks(duel,66);
+  front.x=f.x-1.1;front.y=f.y;front.z=f.z;
+  back.x=f.x-10;
+  const man=world.job.stepState.brandAsh.men[front.id];
+  man.strike=.02;
+  const cues=[];duel.onChange((_,e)=>{if(e.arenaTell?.cue==='taser.spark')cues.push(e.arenaTell.cue);});
+  duel.setFighterInput({fire:true});ticks(duel,1);
+  assert.equal(world.taserStun?.id,front.id);
+  assert.equal(state.footWeapons.belt.shot.weapon,'taser');
+  assert.equal(heldFootItem(state).charge,0);
+  const hp=f.health;
+  duel.setFighterInput({fire:false});ticks(duel,90);
+  assert.equal(world.job.stepState.brandAsh.men[front.id].strike,null);
+  assert.equal(f.health,hp);assert.equal(front.health,80);
+  const charge=heldFootItem(state).charge;
+  assert(charge>0 && charge<1);
+  state.paused=true;ticks(duel,60);assert.equal(heldFootItem(state).charge,charge);state.paused=false;
+  duel.setFighterInput({fire:true});ticks(duel,1);
+  assert.equal(cues.length,1);
+});
+
+test('arm’s-length contact stops at a wall and never reaches a distant man', () => {
+  for(const covered of [false,true]) {
+    const {duel,state,world,front,back}=lampFight(), f=state.fighter;
+    duel.footBeltAction('previous');ticks(duel,66);
+    Object.assign(front,{x:f.x-(covered?1.5:3),y:f.y,z:f.z,approachTarget:null});
+    back.x-=50;
+    if(covered) {
+      const obstacles=duel.course.obstaclesNear.bind(duel.course);
+      const wall={id:'cover',kind:'wall',shape:'box',x:f.x-.7,z:f.z,halfX:.08,halfZ:1,
+        minY:f.y,maxY:f.y+3,verticalClearance:true};
+      duel.course.obstaclesNear=(...args)=>[wall,...obstacles(...args)];
+    }
+    duel.setFighterInput({fire:true});ticks(duel,1);
+    assert.equal(heldFootItem(state).charge,0);
+    assert.equal(world.taserStun,undefined);assert.equal(front.health,80);
+  }
+});
+
 test('the first lamp man falls on the spot and leaves his pool even if a car crosses him later', () => {
   const {duel,state,world,front,back}=lampFight();
   const events=[];
@@ -122,6 +203,8 @@ test('the first lamp man falls on the spot and leaves his pool even if a car cro
   for(let shot=1;shot<=6;shot++) {
     bopStandingTarget(duel,front);
     assert.equal(front.health,Math.max(0,80-14*shot),'one press costs 14, including all the idle ticks after it');
+    assert.equal(world.job.stepState.brandAsh.men[front.id].health,front.health);
+    assert.equal(events.filter(e=>e.id===front.id && e.cause==='bop-gun').length,shot);
     assert.equal(world.bopHit,null);
   }
   assert(front.knockedDown, JSON.stringify({bop:state.footWeapons.bop, front, back, events}));
@@ -231,7 +314,9 @@ test('camp raiders use native hits, and a one-point road crewman survives two bo
   const camp={id:'camp-member',ambushKey:'camp',health:70,x:f.x-2,y:f.y,z:f.z};
   state.raids={zones:[{raiders:[camp]}]};
   world.actors.push(camp); // The same ambush raider is also drawn as a job actor.
-  const nativeHits=[];
+  const nativeHits=[], callouts=[], downs=[];
+  duel._callout = message => callouts.push(message);
+  duel.onChange((_,e)=>{if(e.fightImpact?.kind==='down') downs.push(e.fightImpact.id);});
   duel.onChange((_,e)=>{if(e.raiderHit) nativeHits.push(e.raider);});
   const fire=()=>{
     duel.setFighterInput({fire:true});for(let i=0;i<38;i++)stepFootWeapons(duel,STEP);
@@ -241,6 +326,8 @@ test('camp raiders use native hits, and a one-point road crewman survives two bo
     fire(); assert.equal(camp.health,70-14*shot);
   }
   assert(camp.knockedDown);
+  assert.deepEqual(downs,[camp.id]);
+  assert(!callouts.some(text=>text.startsWith('RAIDER DOWN')));
   assert.deepEqual(nativeHits,Array(5).fill(camp.id));
   const road={id:'road-bailer',riderCrew:true,x:camp.x,y:camp.y,z:camp.z,health:1};
   world.actors.push(road);
@@ -262,6 +349,30 @@ test('a wall catches the weight before an opponent', () => {
   assert.equal(state.footWeapons.bop.phase,'reel');
   assert(state.footWeapons.bop.distance<1);
   assert(front.health>0 && !front.knockedDown);
+});
+
+test('stunning a town enemy among the walkers keeps its health and standing pose', () => {
+  const {duel,state,world}=lampFight(), f=state.fighter;
+  const grid=world.solidGrid, enemy=grid.walkPeople.find(p=>p.id==='tin-town-folk-5');
+  const at={x:f.x-1.1,y:f.y,z:f.z};
+  for (const actor of world.actors.filter(a=>a.footFightKind)) Object.assign(actor,{x:f.x-50,z:f.z+20,approachTarget:null});
+  grid.setWalkPose(enemy,at,at,0);
+  duel.setFighterInput({fire:true}); ticks(duel,30);
+  duel.setFighterInput({fire:false}); ticks(duel,115);
+  assert.equal(world.fallenPeople[enemy.id].health,26);
+  grid.setWalkPose(enemy,at,at,0);
+  const until=stunActor(duel,enemy,at);
+  const attacks=[];
+  duel.onChange((_,e)=>{if(e.footPlayerHit?.id===enemy.id || e.ashThrow?.id===enemy.id) attacks.push(e);});
+  for(const elapsed of [0,1,2,2.999,3]) {
+    state.stageTimeSec=until-3+elapsed;
+    stepWorldJob(duel,.25);
+    assert.deepEqual(grid.walkPose(enemy.id).position,at);
+    assert.equal(world.fallenPeople[enemy.id].health,26);
+    assert(!world.fallenPeople[enemy.id].knockedDown);
+    assert.equal(world.taserStun.until>state.stageTimeSec,elapsed<3);
+  }
+  assert.deepEqual(attacks,[]);
 });
 
 test('a town raider falls and the next shot passes over him', () => {
@@ -494,6 +605,8 @@ test('belt draws, stows and cycles one held item; a held trigger cannot fire on 
   assert.equal(heldFootItem(state).id, 'wrench');
   assert.equal(duel.footBeltAction('next'), true);
   assert.equal(presentation().weapon, 'hammer');
+  assert.equal(duel.footBeltAction('next'), true);
+  assert.equal(heldFootItem(state).id, 'taser');
   assert.equal(duel.footBeltAction('next'), true);
   assert.equal(heldFootItem(state).id, 'bop-gun');
   assert.equal(duel.footBeltAction('next'), true);

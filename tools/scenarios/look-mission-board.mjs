@@ -5,11 +5,12 @@ import {startTalk, talkScreen} from '../../src/story/talk.js';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {BOARD_PLACE} from '../../src/story/mission-board-places.js';
-import {MISSION_NOTES} from '../../src/story/mission-board.js';
+import {missionNotes} from '../../src/story/mission-board.js';
 import {pageSource as roam} from './open-roam.mjs';
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 
 export async function run(context) {
+  const MISSION_NOTES = missionNotes();
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,mission-board,warlord-cards&harness=look-mission-board');
   await context.waitFor(roam('prepare'), 'memory player', 90000);

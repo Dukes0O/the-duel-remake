@@ -22,8 +22,9 @@ import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
 
 import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, readablePeopleHarm} from '../src/world/jobs/people-harm.js';
+import {bumpStoryPerson} from '../src/world/jobs/people-car-bump.js';
 import {reportPeopleBrand} from '../src/world/jobs/people-harm-runtime.js';
-import {FOOT_FIGHT_RULE} from '../src/world/jobs/foot-fight-rule.js';
+import {createFootFight, FOOT_FIGHT_RULE, stepFootFight} from '../src/world/jobs/foot-fight-rule.js';
 import {careSite, isAuthoredAppointment, stepPeopleCare} from '../src/world/jobs/people-harm-care.js';
 import {enterNight1, createNight1, night1Job} from '../src/world/jobs/night-1.js';
 import {night2Job} from '../src/world/jobs/night-2.js';
@@ -47,6 +48,15 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const wounded = applyPeopleInjuries(null, cast, [...hit(cook, 2), ...hit(auntie, 2)], 2);
   assert.equal(personCondition(wounded.harm, cook, 2).health, 20);
   assert.equal(personCondition(wounded.harm, auntie, 2).health, 40);
+  for (const person of [cook,auntie]) {
+    const bump={personId:person.id,cause:'bump',item:'car',damage:35,at:0,position:{x:0,y:0,z:0}};
+    const bumps=applyPeopleInjuries(wounded.harm,cast,[bump,bump,bump],2);
+    assert.equal(personCondition(bumps.harm,person,2).health,1,'car bumps leave a wounded person alive');
+    assert(!bumps.events.some(e=>e.type==='personKilled' || e.type==='peopleHarmMissionFailed'));
+    const low={...bumps.harm, people:{...bumps.harm.people,[person.id]:{...bumps.harm.people[person.id],health:.5}}};
+    assert(readablePeopleHarm(low));
+    assert.deepEqual(applyPeopleInjuries(low,cast,[bump],2),{harm:low,events:[]},'a valid fractional-health save stays injured');
+  }
   const killed = applyPeopleInjuries(wounded.harm, cast, hit(cook, 2), 2);
   assert.equal(killed.harm.killings, 1);
   assert.equal(killed.events.filter(event => event.type === 'peopleHarmWarning').length, 1);
@@ -157,11 +167,18 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   const position = {x: 0, y: 0, z: 0};
   const fighter = {position, yaw: 0};
   const storyPeople = createStoryPeople([{id: 'tin-cook', position: {...position, z: 1}}]);
-  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, null]) {
+  const other = {id:'other',kind:'ash-searcher',position:{x:3,y:0,z:0}};
+  const burning = stepFootFight(createFootFight([other]), {ashMen:[other],onFoot:true,fighter,
+    brandSeconds:10,brandSwing:true,handFlamerHits:[other.id]}, {}, .1);
+  assert.equal(burning.state.men.other.health,36);
+  const flame = burning.events.find(event => event.type === 'footEnemyHit');
+  assert.equal(flame.cause,'hand-flamer');
+  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, flame,
+    {type:'footEnemyDown',cause:'hand-flamer'}, null]) {
     const world = {peopleHarmOn: true, definition: {}, storyPeople};
     const emitted = [], duel = {state: {stageTimeSec: 4}, emit: signal => emitted.push(signal)};
     reportPeopleBrand(duel, world, fighter, event ? [event] : [], true);
-    if (event) assert.equal(emitted.length, 0);
+    if (event && !event.cause) assert.equal(emitted.length, 0);
     else assert.deepEqual(emitted.map(signal => [signal.personInjured.personId, signal.personInjured.damage]),
       [['tin-cook', 20]]);
   }
@@ -262,6 +279,28 @@ for (const action of ['sit', 'sleep', 'stand']) {
   const before = {...wim.position};
   advanceStoryPeople(cast, 1, flat);
   assert.deepEqual(wim.position, before);
+}
+
+{
+  const x=5975, z=112, y=scablandsSurfaceHeightAt(x,z);
+  const family=createStoryPeople([{id:'walker-1',cart:true,position:{x,y,z}},
+    {id:'wim',action:'sit',seat:'handcart',position:{x,y:y+.2,z:z+2}}]);
+  const [adult,child]=family, grid=createJobSolidGrid({near:()=>[]});
+  const state={stageTimeSec:1,speedMph:12,arena:{worldJob:{peopleHarmOn:true,storyPeople:family,solidGrid:grid}}};
+  grid.setStoryPeople(family);
+  const wall=side=>({id:'side-'+side,kind:'wall',shape:'box',x:x+side*1.1,z,base:y,halfX:.1,halfZ:5,height:3});
+  const contact=person=>bumpStoryPerson({state,emit:()=>{}},state,grid.storyPeople.find(p=>p.id===person.id),
+    {x:person.position.x,y,z:person.position.z-4},{x:person.position.x,y,z:person.position.z+1},
+    0,{halfWidth:1,halfLength:2,height:1.5},12);
+  const cart={...adult.cart}, seat={...child.position};
+  grid.setOpenSolids('side-walls',[wall(-1),wall(1)]);
+  assert.equal(contact(adult),false,'a boxed-in person stays clear of both walls');
+  assert.deepEqual(adult.position,{x,y,z});
+  grid.setOpenSolids('side-walls',[wall(-1)]);
+  assert(contact(adult)); assert(adult.position.x>x+1,'the free side is used');
+  assert.deepEqual(adult.cart,cart); assert.deepEqual(child.position,seat,'the passenger stays with the parked cart');
+  assert(contact(child)); assert.equal(child.action,'stand'); assert.equal(child.seat,undefined);
+  assert.deepEqual(adult.cart,cart,'a bump cannot move a solid cart through a wall');
 }
 
 const finish = {x: 11, z: 8};
@@ -467,7 +506,7 @@ const walker = createFighter(duel.course,duel.state,{...near(-2),yaw:0});
 for (let i=0;i<160;i++) stepFighter(duel.course,duel.state,walker,{forward:true},1/120);
 assert.ok(walker.z < stop.z -.35 && walker.z > stop.z - 1.4, 'Actual player walker stopped at the figure');
 assert.deepEqual(duel.state.arena.worldJob.storyPeople[0].position,stop);
-console.log('Story people: the game car and a fighter on foot both stop short in the real world job.');
+console.log('Story people: with people harm off, the game car and a fighter on foot both stop short in the real world job.');
 
 const tinTasks = {
   odessa:['weld','inspect','carry'], moss:['scrub','carry-bucket','sit'],

@@ -62,6 +62,20 @@ test('bops share brand health, interrupt a windup and leave a full half-second t
   assert.equal(fightImpact({...heat,health:0}).kind,'brand');
 });
 
+test('a stunned thrower cannot release a new sack, but an airborne sack still reaches the ground', () => {
+  const foe={id:'ash',kind:'ash-thrower',position:{x:0,y:0,z:4}};
+  const view={onFoot:true,ashMen:[foe],fighter:{health:100,yaw:0,position:{x:0,y:0,z:0}}};
+  const initial=createFootFight([foe]);
+  const quiet=stepFootFight(initial,{...view,stunnedId:'ash'},{},2.99);
+  assert.deepEqual(quiet.events,[]);
+  assert.equal(quiet.state.men.ash.health,40);
+  const ready=stepFootFight(quiet.state,view,{},.01);
+  assert(ready.events.some(e=>e.type==='ashThrow'));
+  const landing=stepFootFight(ready.state,{...view,stunnedId:'ash'},{},1);
+  assert(landing.events.some(e=>e.type==='footSackLanded'));
+  assert(landing.health<100);
+});
+
 test('the longest hold wins, stops clocks, fighters and the car, then sounds once and keeps held keys', () => {
   const app = new App(), stop = app.fightStop, state = app.duel.state;
   app.keys.KeyW = true;

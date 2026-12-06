@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {townRaidTrial} from '../../src/world/jobs/town-raid.js';
+import {pageFunctions as yard} from './everburn-job2.mjs';
+
+export async function run(context) {
+  const call = (fn, ...args) => context.evaluate('(' + fn.toString() + ')(...' + JSON.stringify(args) + ')');
+  await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,crew-gear');
+  await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#wasteland-visit')", 'memory-only menu', 90000);
+  await call(yard.prepare);
+  await context.waitFor('(' + yard.yard.toString() + ')()', 'yard', 60000);
+  await call(job => {
+    const app = window.__qaApp;
+    if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job}))
+      throw Error('The named raid did not start.');
+    app.setFootCamera('first-person');
+  }, townRaidTrial('watching'));
+  const raidReady = "window.__qaApp.visualReady && window.__qaApp.duel.state.status === 'racing' && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'";
+  await context.waitFor(raidReady, 'Tin Town at dusk', 120000);
+  const liveRaid = 'window.__qaApp.duel.state.arena.worldJob.job.stepState';
+  const countLit = `Object.values(${liveRaid}.lamps ?? {}).filter(Boolean).length`;
+  await context.waitFor(`${liveRaid}.phase === 'dusk' && ${countLit} === 3`, 'three lamps lit at dusk');
+  const useKey = {key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70, nativeVirtualKeyCode: 70};
+  await context.command('Input.dispatchKeyEvent', {type: 'rawKeyDown', ...useKey});
+  try {
+    await context.waitFor(`${liveRaid}.phase === 'fight'`, 'the walk begins with the normal Use input', 15000);
+  } finally {
+    await context.command('Input.dispatchKeyEvent', {type: 'keyUp', ...useKey});
+  }
+  await context.waitFor(`${countLit} < 2 || ${liveRaid}.elapsed >= 60`, 'the second lamp within the first natural minute', 165000);
+  const secondLamp = await call(() => {
+    const {job, actors} = window.__qaApp.duel.state.arena.worldJob;
+    return {elapsed: job.stepState.elapsed, lamps: job.stepState.lamps,
+      raiders: actors.map(({id, x, z, walkedMetres}) => ({id, x, z, walkedMetres}))};
+  });
+  assert.equal(secondLamp.lamps['forge-yard'], false);
+  assert.equal(Object.values(secondLamp.lamps).filter(Boolean).length, 1);
+  assert.ok(secondLamp.elapsed < 60, 'the second lamp was smothered by native movement before the minute ended');
+  assert.ok(secondLamp.raiders.some(man => man.walkedMetres > 5));
+  await context.screenshot('second-lamp-natural-watching');
+  await context.waitFor(`${liveRaid}.elapsed >= 60`, 'one full minute of live raid play', 165000);
+  const minute = await call(() => {
+    const {job, actors} = window.__qaApp.duel.state.arena.worldJob;
+    return {elapsed: job.stepState.elapsed, lamps: job.stepState.lamps,
+      raiders: actors.map(({id, x, z, walkedMetres}) => ({id, x, z, walkedMetres}))};
+  });
+  await writeFile(join(context.outputDir, 'natural-minute.json'), JSON.stringify({secondLamp, minute}, null, 2));
+
+  await call(job => {
+    const app = window.__qaApp;
+    app.returnToYard();
+    if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job}))
+      throw Error('Could not restart for the close-up raid checks.');
+    app.setFootCamera('first-person');
+  }, townRaidTrial('watching'));
+  await context.waitFor(raidReady, 'Tin Town reset for the close-up checks', 120000);
+  const lamps = await call(() => {
+    const app = window.__qaApp, {state, course} = app.duel, world = state.arena.worldJob, fighter = state.fighter;
+    if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('The raid needs memory-only storage.');
+    if (!state.onFoot || state.footWeapons.selected !== 'hand-flamer') throw Error('The raid did not loan the Hand Flamer.');
+    app.stop();
+    document.querySelector('[data-world-map-close]')?.click();
+    document.querySelector('.qa-temporary-saves')?.setAttribute('hidden', '');
+    const step = world.job.steps[world.job.stepIndex];
+    const events = [];
+    const advance = () => {
+      const before = world.job;
+      app.advance(1 / 120);
+      if (world.job !== before) events.push(...world.job.events.filter(event => event.type !== 'footEnemyHit'));
+    };
+    const put = (place, aim, pitch = -.06) => {
+      const point = place.position ?? place, target = aim?.position ?? aim;
+      const {x, y, z} = point, near = course.nearest(x, z, fighter.s);
+      Object.assign(fighter, {x, y, z, s: near.s, lateral: near.lateral, groundY: y, speed: 0,
+        verticalSpeed: 0, airHeight: 0, deckPlate: null, pitch});
+      if (target) fighter.yaw = Math.atan2(target.x - x, target.z - z);
+    };
+    const limit = (test, seconds) => {
+      for (let i = 0; i < seconds * 120 && !test(); i++) advance();
+      if (!test()) throw Error('Timed out at ' + JSON.stringify({phase: world.job.stepState.phase, elapsed: world.job.stepState.elapsed,
+        lamps: world.job.stepState.lamps, men: world.actors.map(({id, x, z, health}) => [id, x, z, health]),
+        roster: world.job.stepState.roster, brand: world.job.stepState.brandSeconds}));
+    };
+    const paint = () => { app.onFrame(state, 0); window.__render.renderFrame(); };
+    const use = place => {
+      const p = place.position;
+      put({...p, z: p.z + 2}, place);
+      app.keys.KeyF = true; advance();
+      app.keys.KeyF = false; advance();
+    };
+    const glow = id => !!window.__render.scene.getObjectByName('Glow of the town lamp: ' + id)?.visible;
+    const forge = step.places.find(place => place.id === 'forge-yard');
+    const hud = () => document.querySelector('.world-hud-dawn-line')?.textContent;
+    window.raidLook = {app, state, fighter, world, step, forge, events, advance, put, limit, paint, use, glow, hud};
+    paint();
+    return step.places.map(place => ({id: place.id, exists: !!window.__render.scene.getObjectByName('Town lamp: ' + place.id),
+      lit: glow(place.id)}));
+  });
+  assert.equal(lamps.length, 5);
+  assert.ok(lamps.every(lamp => lamp.exists));
+  assert.equal(lamps.filter(lamp => lamp.lit).length, 3);
+  await call(() => {
+    const {paint} = window.raidLook;
+    paint();
+    const {camera, renderer, scene} = window.__render;
+    camera.position.set(6040, 91, 102);
+    camera.lookAt(6001, 4, 8);
+    camera.updateMatrixWorld(true);
+    renderer.render(scene, camera);
+  });
+  await context.screenshot('five-lamps-at-dusk');
+  await call(async () => {
+    const {world, step, forge, put, use, limit, paint, glow} = window.raidLook;
+    for (const lamp of step.places.filter(place => ['night-1-gate-lamp', 'pump'].includes(place.id))) use(lamp);
+    if (Object.entries(world.job.stepState.lamps).filter(([,lit]) => lit).map(([id]) => id).join() !== forge.id)
+      throw Error('The dusk controls did not leave the forge lamp as the sole light.');
+    use(step.hearth);
+    put({x: forge.position.x + 14, y: forge.position.y, z: forge.position.z + 3}, forge);
+    limit(() => world.job.stepState.lamps[forge.id] === false, 50);
+    const until = performance.now() + 4100;
+    while (performance.now() < until) { await new Promise(requestAnimationFrame); paint(); }
+    paint();
+    if (glow(forge.id)) throw Error('The sack landed but the forge lamp still glows.');
+  });
+  await context.screenshot('forge-lamp-smothered');
+  await call(() => {
+    const {world, forge, put, limit, paint, glow} = window.raidLook;
+    put({x: forge.position.x + 1, y: forge.position.y, z: forge.position.z + 2.3}, forge);
+    limit(() => world.job.stepState.lamps[forge.id] === true, 4);
+    paint();
+    if (!glow(forge.id)) throw Error('The relit forge lamp does not glow.');
+  });
+  await context.screenshot('forge-lamp-relit');
+  const theft = await call(() => {
+    const {world, step, events, put, limit, paint, hud} = window.raidLook;
+    const store = step.store.position;
+    put({x: store.x + 9, y: store.y, z: store.z + 3}, store);
+    limit(() => world.job.stepState.embersTaken > 0, 35);
+    const event = events.find(item => item.type === 'storeRobbed');
+    const raider = world.actors.find(actor => actor.id === event.id);
+    put({x: raider.x + 5, y: raider.y, z: raider.z + 3}, raider);
+    paint();
+    return {event, stock: world.job.stepState.embers, hud: hud()};
+  });
+  assert.equal(theft.event.cue, 'story.store.robbed');
+  assert.equal(theft.stock, 5);
+  assert.match(theft.hud, /5 embers in the store/);
+  await context.screenshot('raider-at-the-store');
+
+  const ending = await call(() => {
+    const {app, fighter, world, step, events, advance, put, limit, paint} = window.raidLook;
+    const hostile = () => world.actors.find(actor => world.job.stepState.roster[actor.id]?.phase === 'in');
+    const burn = actor => {
+      const fight = () => world.job.stepState.roster[actor.id].phase;
+      const aim = () => {fighter.yaw = Math.atan2(actor.x - fighter.x, actor.z - fighter.z);};
+      for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        if (fight() !== 'in') break;
+        put({x: actor.x + Math.sin(angle) * 4.4, y: actor.y, z: actor.z + Math.cos(angle) * 4.4}, actor);
+        aim();
+        app._footPointer.fire = true;
+        for (let i = 0; i < 290 && fight() === 'in'; i++) { aim(); advance(); }
+        app._footPointer.fire = false;
+        advance();
+      }
+      if (fight() === 'in') throw Error('The loaned, aimed flamer did not turn ' + actor.id + ', health ' + actor.health);
+      return actor.id;
+    };
+    const turned = [];
+    for (let i = 0; i < 2; i++) {
+      limit(hostile, 50);
+      turned.push(burn(hostile()));
+    }
+    const gate = step.gate.position;
+    put({x: gate.x - 4, y: gate.y, z: gate.z - 4}, gate);
+    limit(() => world.job.stepState.phase === 'closing', 50);
+    paint();
+    return {turned, result: world.job.stepState.result, gate, events: events.map(e => e.type)};
+  });
+  assert.equal(ending.result.outcome, 'broken');
+  assert.ok(ending.events.includes('raidBroken'));
+  await context.screenshot('raid-broken-at-the-gate');
+  await writeFile(join(context.outputDir, 'town-raid.json'), JSON.stringify({lamps, theft, ending}, null, 2));
+}

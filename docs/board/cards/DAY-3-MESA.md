@@ -2,6 +2,38 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**15:35, 5 December 2026 (Claude): `DAY-3-ROADS` is merged behind `story-day-3`, so this card can start in the same
+session, from `integration/wasteland` as merged.** What its review left, to do in this card's first hand-over:
+
+1. **The ford and the dark last kilometre are never dark.** `src/render3d.js` sets the night share back to nothing
+   whenever `worldJob.chapter` is a new object, and `advanceDay3` makes a new object on every step. Reset on a new
+   job and not on a new object, and take the ford's picture ten seconds into the crossing so the dark is seen.
+2. **The hearth burns the same whether or not Bess ran.** Remove `ordinaryHeat` from `bankHearth`: on a day with the
+   outing already spent, the night burns what any other night burns, the Walkers' extra ember included. "One ember
+   burned and none baked" on the roads card meant the ordinary night's burn.
+3. **The close runs what the open land's bank runs.** `settleDay3` skips `runBankedRoutines` and the held routines
+   that `bankOpenHearth` passes (`src/story/ledger-save.js`), so a job that an apprentice is running delivers
+   nothing on the night Day 3 closes. Run them, with a test that an apprentice's run is paid once at Day 3's close.
+4. **Two lines.** With no ember in the store Auntie Solder says: "There are no embers in the store, so the hearth
+   has nothing to burn tonight unless Bess comes home with gas. So please don't dawdle out there." And Moss's "Your
+   car can't go any farther. Ride home on Bess's running board." is said on the road when the car is wrecked, before
+   the ride, and not at the kiln afterwards.
+5. **The lines the scenes speak that section 12 does not hold** are accepted as written (the day Bess stays in, the
+   kiln's counts, the tow at dawn, Rell's "You can have it once", the two answers at the ford's end, Moss's four
+   captions on the road). Add each to section 12 under its scene, word for word, with the two corrections of item 4.
+6. **Section 17** gains the mark `day-3-player-car-wrecked`. The wreck costs the car for the night's alarm and no gas
+   beyond what Bess had lost by then: that is accepted as built.
+7. **`advanceDay3` sets `tollPaid` only when `chooseDay3` took the ember,** so a toll offered by a later scene with
+   an empty store cannot clear the bridge for nothing.
+8. **The Story Wall's page** shows a sentence for each mark Day 3 writes (`paid-ash-toll`, `fought-the-bridge`,
+   `ships-watch`, `ships-watch-day`, `day-3-player-car-wrecked`); check `src/story/ledger-ui.js` and add what is
+   missing.
+9. **Tests the review found missing:** a failed save at the kiln leaves the career as it was; a second settle banks
+   nothing more; a wrecked close and a towed close through the App; a day with the outing spent through the App; a
+   restart after a wreck.
+
+Owed by Claude: each of the three roads by hand on Medium with sound.
+
 **Builder:** Codex, model Sol. **Cloud:** no, a laptop lane: the cut and the tunnel are seen in a real browser.
 **Session:** the session that built `DAY-3-ROADS`, starting from that merge. It goes on to `DAY-4`.
 **Design:** [Five Cold Nights](../../story/five-cold-nights.md), section 12 ("Under the mesa: dig, or fight it out"),

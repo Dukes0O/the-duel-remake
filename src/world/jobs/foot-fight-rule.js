@@ -21,6 +21,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   strikeWindup: .5,
   bop: Object.freeze({reach: 6, speed: 22, reelSeconds: .82, damage:14, staggerSeconds:.5,
     townEnemyHealth:40, roadCrewDamage:1/3}),
+  taser: Object.freeze({reach:1.35, damage:0, stunSeconds:3, rechargeSeconds:8, sparkSeconds:.16}),
   handFlamer: Object.freeze({damagePerSecond:40}),
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
@@ -158,7 +159,8 @@ export function stepFootFight(state, view, orders, dt) {
       const ash = {...man.ash, remaining: countDown(man.ash.remaining, dt)};
       man.ash = ash.remaining > 0 ? ash : null;
       if (!man.ash) {
-        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'night.lamp.sack'});
+        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'night.lamp.sack',
+          ...(ash.targetId && {targetId: ash.targetId})});
         if (canUseFrom(ash.position, here, kind.throws.radius, view.walkingGrid)) {
           if (Number.isFinite(health)) health = countDown(health, kind.throws.damage * difficulty.damage);
           brandAshed = true;
@@ -167,6 +169,10 @@ export function stepFootFight(state, view, orders, dt) {
     }
     if (health === 0) here = null;
     if (man.health === 0 || enemy.health === 0) continue;
+    if (view.stunnedId === enemy.id) {
+      man.strike = null;
+      continue;
+    }
     const inReach = canUseFrom(point, meleeTarget(enemy.id, here, view.onPost), kind.reach, view.walkingGrid);
     if (man.strike !== null) {
       man.strike = countDown(man.strike, dt);
@@ -188,9 +194,12 @@ export function stepFootFight(state, view, orders, dt) {
     }
     // A thrower stays at the release point until this sack lands.
     if (man.ash || inReach) continue;
-    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
-      man.ash = {from: {...point}, position: {...here}, remaining: kind.throws.flightSeconds,
-        flightSeconds: kind.throws.flightSeconds};
+    const order = view.throwTargets?.[enemy.id];
+    const throwTarget = order ?? here;
+    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 &&
+        canUseFrom(point, throwTarget, kind.throws.reach, view.walkingGrid)) {
+      man.ash = {from: {...point}, position: {...at(throwTarget)}, remaining: kind.throws.flightSeconds,
+        flightSeconds: kind.throws.flightSeconds, ...(order && {targetId: order.id})};
       man.throwWait = kind.throws.cooldown;
       events.push({type: 'ashThrow', id: enemy.id, position: man.ash.from, target: man.ash.position});
       continue;

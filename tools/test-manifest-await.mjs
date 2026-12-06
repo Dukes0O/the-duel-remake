@@ -77,6 +77,7 @@ const loads = (name, source, flags = []) => {
 // Resolve the browser's package entry in a fresh process with no DOM or player save.
 loads('scablands-switch', `
   import assert from 'node:assert/strict';
+  import {prepareSitesWalking, siteWalkData} from '#sites-walk-data';
   import {prepareScablandsStory, marketDay, installWalkingTown} from '#scablands-story';
   import {prepareRatchetWalking, installRatchetWalking} from '#ratchet-walking';
   import {OPEN_THREADS} from '../src/world/open/parts/threads.js';
@@ -85,7 +86,15 @@ loads('scablands-switch', `
   assert.equal(await prepareScablandsStory({enabled: () => false}), false);
   assert.equal(marketDay, undefined);
   assert.ok(!OPEN_THREADS.some(row => row.id === 'market-day'));
+  await prepareSitesWalking({enabled: () => false});
+  assert.equal(siteWalkData.ridge, undefined, 'released startup leaves the kit unloaded');
+  assert.equal(siteWalkData.everburn, undefined, 'released startup leaves the well unloaded');
   const switches = {enabled: name => name === 'story-choices'};
+  const ridgeLoad = prepareSitesWalking(switches);
+  assert.throws(() => createJobSolidGrid().enableWalking(), /prepareSitesWalking/, 'cold Ridge solids are refused');
+  await ridgeLoad;
+  assert.ok(siteWalkData.ridge.ridge.length, 'walking geometry was prepared before the outing');
+  assert.ok(siteWalkData.everburn['everburn/well'].length, 'the well was prepared before the outing');
   const loading = prepareScablandsStory(switches);
   assert.equal(loading, prepareScablandsStory(switches));
   await loading;

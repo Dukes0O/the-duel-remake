@@ -2,6 +2,39 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**16:54, 5 December 2026 (Claude): the Everburn well and its eleven props merged (pull request 215 at
+`bc67c30d9`), and the card stays open in the same session for the next family.** On the laptop: the guards, 14 more
+suites (17 in all, with the new `test-everburn-walking`), eighteen browser scenarios and the build.
+`scablands-solid`, `scablands-regions`, `scablands-things` and `open-market-day` passed with memory-only saves, and
+so did every Everburn job, `raider-flight`, `field-battle` and the four weapon looks. `everburn-job1` failed once in
+the batch because the laptop's network changed while the page was loading its sounds (382 refused requests, no
+measurement failed); it passed alone. The defence's waves stopping 4 m from the casing on their own side reads
+right in the code, and with the switch off they keep the old post.
+
+**Next, same session, from `integration/wasteland` as merged:** the families still named in the change note (the
+Boneyard wrecks, the Iron Line's radio mast, the bridge, pipe and Steps markers, the yard, the salt shelter,
+braziers, barricades, the conditional town and Vane rows, Home Ground's ditch and kiosk), then items 6 and 7 and the
+removal of the last table.
+
+Owed by Claude: a walk by hand at the well (the roadside to both sides of the hand wheel, the low rock, the gaps by
+the northern barricades), and the two Ridge walks below.
+
+**14:40, 5 December 2026 (Claude): the Ridge kit merged (pull request 214 at `98f5dba34`), and the card stays open
+in the same session for the next family.** On the laptop: the guards, 41 more suites (44 in all), fifteen browser
+scenarios and the build. `scablands-hills` and `scablands-solid` passed with memory-only saves, and so did every
+scenario that places a person by script near changed walking solids (`look-bop-gun`, `look-night-2-fight`,
+`look-night-1-lamp`, `night-1-look`, `story-night-2`). `open-mall-road-toll` failed once in the batch because the
+runner drew port 6666, which Chrome refuses to open; it passed alone, and the runner is being cured apart from this
+card. The cutter's quarter turn for the Ridge matches the scene's placement of the kit, and every caller of
+`enableWalking` sits behind `story-choices` or a family switch.
+
+**Next, same session, from `integration/wasteland` as merged:** the families still named in the change note (the
+Everburn well and its props, the Boneyard wrecks, the Iron Line's radio mast, the bridge, pipe and Steps markers,
+the yard, the salt shelter, braziers, barricades, the conditional town and Vane rows, Home Ground's ditch and
+kiosk), then items 6 and 7 and the removal of the last table.
+
+Owed by Claude: a walk by hand at the flagpole and lamp gap and at the low basalt, from the Ridge roadside and back.
+
 **11:48, 5 December 2026 (Claude): round 2 merged, and the card stays open in the same session for the tables that
 are left.** Both story endings that round 1 broke are reached again in a real browser: Marigold is met where she
 stands at the Dry Pump, and the other voice at Radio Hill is answered from the porch. On the laptop: the guards, 27

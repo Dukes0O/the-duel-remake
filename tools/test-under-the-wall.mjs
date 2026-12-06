@@ -1161,7 +1161,7 @@ for (const flags of [[], ['under-the-wall'], ['home-ground'], ['under-the-wall',
 }
 check('Ratchet hears each belt launch once whether the job steps before or after the weapons', () => {
   const dt = 1 / 120;
-  for (const slot of [3, 1]) for (const jobFirst of [false, true]) {
+  for (const slot of [3, 1, 'taser']) for (const jobFirst of [false, true]) {
     const game = new Duel({seed: 42});
     game.featureFlags = {enabled: name => ['belt', 'crew-gear', 'story-choices', 'home-ground',
       'under-the-wall', 'combat-armor', 'on-foot'].includes(name)};
@@ -1174,12 +1174,15 @@ check('Ratchet hears each belt launch once whether the job steps before or after
     Object.assign(state, {status: 'racing', paused: false, onFoot: true, stageTimeSec: 1});
     state.fighter = createFighter(game.course, state, {...game.course.nearest(p.x, p.z),
       height: scablandsSurfaceHeightAt(p.x, p.z), yaw: Math.PI});
-    assert(game.selectFootGear(slot));
-    state.stageTimeSec += .26;
+    if (slot === 'taser') {
+      for (let i=0;i<8 && state.footWeapons.selected!=='taser';i++) game.footBeltAction('next');
+      assert.equal(state.footWeapons.selected,'taser');
+    } else assert(game.selectFootGear(slot));
+    state.stageTimeSec += slot === 'taser' ? .5 : .26;
     if (jobFirst) stepWorldJob(game, dt);
     game.setFighterInput({fire: true});
     stepFootWeapons(game, dt);
-    assert.deepEqual(state.footWeapons.belt.shot, {serial: 1, weapon: slot === 1 ? 'rpg' : 'sticky-bomb'});
+    assert.deepEqual(state.footWeapons.belt.shot, {serial: 1, weapon: slot === 1 ? 'rpg' : slot === 3 ? 'sticky-bomb' : 'taser'});
     if (jobFirst) state.stageTimeSec += dt;
     stepWorldJob(game, dt);
     const notice = job.open.parts.people.townVisit.notice;

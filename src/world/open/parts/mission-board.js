@@ -31,7 +31,7 @@ export const missionBoardPart = {
   step(previous, {world, view, seconds}) {
     if (!view.openRoam || !view.missionBoard || world.missionBoardBlocked) return;
     const facts = {gate: true, storyChoices: true, homeGround: view.homeGround === true, ironLine: view.ironLine === true,
-      ledger: world.ledger, open: world.open};
+      featureFlags: view.featureFlags, ledger: world.ledger, open: world.open};
     let board = refreshMissionBoard(world.missionBoard, facts);
     if (!board) return;
     const state = {...previous, on: true, held: !!view.interact};

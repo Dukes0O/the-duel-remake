@@ -58,11 +58,20 @@ never build at the same time; the board shows the second as waiting.
 | `bowl-night` | `src/bowl/bowl-night.js`, `src/bowl/bowl-show.js` | BOWL-FINISH |
 | `bowl-screens` | `src/bowl/bowl-screens.js`, `src/bowl/bowl-screens.css` | BOWL-FINISH |
 | `bowl-rivals` | `src/bowl/bowl-rivals.js` | BOWL-FINISH |
+| `walk-solids` | `src/world/scablands-solids.js`, the walking outlines and loaders under `src/world/` (`*-walk*.js`), the rule that frees a walker from a wall | stays; one card fitting walking solids at a time |
 
 After FAC-04, a new course holds only `release`, and only at release time.
 
 `src/bowl/bowl-lines.js` has no lock: each Bowl card adds its own lines and cue names there, and two cards' additions
 are joined at the merge.
+
+A merge under `walk-solids` also runs every browser scenario that places a person by script at a changed site
+(`git grep -l` in `tools/scenarios/` for the site's name and its table of positions), and the weapon looks
+`look-bop-gun`, `look-taser`, `look-night-2-fight` and `look-fight-hit-feel`. On 5 December 2026 a round that
+returns a body placed inside a wall to where it last stood was merged without `look-bop-gun`, whose stance was
+inside the pump house wall, and the failure first showed two hours later inside another card's check. A scenario
+that fails only because its scripted stance is now inside a wall is corrected at the merge by moving the stance to
+open ground, with its expected numbers unchanged.
 
 ## 3. The production lines
 
@@ -265,6 +274,14 @@ these before any lane starts, so builders never stop to ask:
 
 The first packets written this way: `docs/FACTORY.md` itself (FAC cards)
 and `docs/THE_DEEP.md` section 10.
+
+Under item 9, for enemies that walk (Claude, 5 December 2026): a card for a fight, a raid or anything where enemies
+walk to targets asks for a test that walks one enemy from every entry to every target with the real walking data,
+failing when a route is empty or a place does not change for five seconds, and for one unscripted minute in its
+browser scenario with nobody placed by script. Claude plays the merged step by hand (`tools/hand-drive.mjs`) in the
+hour it merges, before the next card builds on it, printing each enemy's place and walking target every few seconds.
+`NIGHTS-RAID` passed 148 suites and its look scenario, which placed every raider by script, and in the hand play
+every raider stood still once the nearest lamp was out.
 
 ## 7. Who runs which session
 

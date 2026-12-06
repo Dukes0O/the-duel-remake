@@ -5,6 +5,7 @@ import {sweepObstacle} from '../src/collision.js';
 import {onFootHint} from '../src/onfoot-hints.js';
 import {worldKnockoutFade, worldReturnNotice} from '../src/screen-hud.js';
 import assert from 'node:assert/strict';
+import {stunActor} from './taser-contact-fixture.mjs';
 import {readFileSync} from 'node:fs';
 import {night1Job, followNight1Road, talkCamera, NIGHT_1_WAYS, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
 import {freshNight1Pot, night1RoadAt, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery,
@@ -2396,6 +2397,30 @@ function eastRamFixture() {
   const diner = atStep('boneyard-road').dinerStop;
   assert.equal(worldHudModel({worldJob, player: {...diner, x: diner.x + 149}}).line, "Stop beside Dot's diner.");
   assert.notEqual(worldHudModel({worldJob, player: {...diner, x: diner.x + 151}}).line, "Stop beside Dot's diner.");
+}
+
+{
+  const {duel,state,step,worldJob,place}=combatFixture('bone-home',true);
+  const door=step.scavengers, dt=1/60;
+  place(state,{x:door.x-door.tx*58,z:door.z-door.tz*58});
+  stepWorldJob(duel,NIGHT_1_ROAD_RISK.boneyard.dragSeconds);
+  place(state,door);
+  stepWorldJob(duel,dt);
+  const guard=state.raids.zones.find(zone=>zone.night1Scavengers).raiders[2];
+  place(state,guard);
+  stepWorldJob(duel,dt);
+  assert(guard.grabTime>0);
+  const hp=guard.health, lumps=worldJob.night1.pot.lumps;
+  const until=stunActor(duel,guard);
+  for(const elapsed of [0,1,2,2.999]) {
+    state.stageTimeSec=until-3+elapsed;
+    stepWorldJob(duel,.75);
+    assert.equal(guard.grabTime,0); assert.equal(guard.health,hp);
+    assert.equal(worldJob.night1.pot.lumps,lumps);
+  }
+  state.stageTimeSec=until;
+  stepWorldJob(duel,dt);
+  assert(guard.grabTime>0); assert.equal(guard.health,hp);
 }
 
 // Use the same signed steering input that the game's left and right controls send.

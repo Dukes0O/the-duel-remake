@@ -9,7 +9,7 @@ import {BOARD_CUES, BOARD_THIN, missionNoteWords, changeMissionNote, missionBoar
 export function missionFacts(profile, flags) {
   return {gate: profile?.wasteland?.discoveredGate === true, storyChoices: flags?.enabled('story-choices') === true,
     homeGround: flags?.enabled('home-ground') === true, ironLine: flags?.enabled('iron-line') === true,
-    ledger: savedLedger(profile), open: savedOpenRecord(profile)};
+    featureFlags: flags, ledger: savedLedger(profile), open: savedOpenRecord(profile)};
 }
 export function boardForYard(profile, flags) {
   if (flags?.enabled('mission-board') !== true || !missionBoardWritable(profile)) return null;

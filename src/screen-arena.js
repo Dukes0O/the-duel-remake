@@ -1,3 +1,4 @@
+import {chapterById, chapterForJob, chapterLabel} from './story/chapters.js';
 import {keyboardControlName} from './control-text.js';
 import {captionWithControls} from './story/story-lines.js';
 import {helpBindingName, renderControlText} from './controls-help.js';
@@ -249,6 +250,13 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     const townSaveMessage = [worldJob?.townSaveMessage, worldJob?.townRetryMessage].filter(Boolean).join(' ');
     const won = result.winnerId === 'player';
     const openExit = result.openExit?.to;
+    if (openExit === 'story-chapter') {
+      const opening = chapterById(result.openExit.id);
+      return {eyebrow: 'FIVE COLD NIGHTS', title: escapeHTML((opening?.firstScene.name ?? 'Next chapter').toUpperCase()),
+        description: escapeHTML(result.openSaveIssue || opening?.nextUp || ''),
+        metrics: '', extra: '', actions: action(result.openSaveIssue ? 'TRY SAVING AGAIN' : 'BEGIN THE CHAPTER', 'world-job-retry', true) +
+          action('BACK TO THE YARD', 'arena-yard')};
+    }
     if (openExit === 'hearth-bank' || openExit === 'gas-run') {
       const banked = openExit === 'hearth-bank';
       const issue = result.openSaveIssue;
@@ -260,9 +268,9 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     if (definition?.kind === 'town-drive') return {eyebrow: 'THE TOWN',
       title: 'THE DRIVE', description: 'You drove round the town. Nothing was lost.',
       metrics: '', extra: '', actions: action('BACK TO THE YARD', 'arena-yard', true) + action('MAIN MENU', 'menu')};
-    if (arena.worldJob?.night1) return {eyebrow: 'FIVE COLD NIGHTS', title: 'CARRY IT IN', description: 'You left Night 1 unfinished.', metrics: '', extra: '', actions: action('BACK TO THE YARD', 'arena-yard', true) + action('MAIN MENU', 'menu')};
-    if (arena.worldJob?.night2) return {eyebrow: 'FIVE COLD NIGHTS',
-      title: 'STRANGERS AT THE GATE', description: 'You left Night 2 unfinished.',
+    const chapter = chapterForJob(arena.worldJob);
+    if (chapter) return {eyebrow: 'FIVE COLD NIGHTS', title: chapter.title.toUpperCase(),
+      description: chapter.resultCards?.unfinished ?? `You left ${chapterLabel(chapter)} unfinished.`,
       metrics: '', extra: '', actions: action('BACK TO THE YARD', 'arena-yard', true) + action('MAIN MENU', 'menu')};
     const storyIndex = EVERBURN_JOBS.findIndex(item => item.id === job?.id);
     // Only an authored Everburn chapter can follow a rider fight.
@@ -389,6 +397,7 @@ export function arenaPauseScreen(state, {metric, action, time, escapeHTML = Stri
   // what it asks, shows the time spent on it, and offers BACK TO THE JOB, START AGAIN (the action TRY AGAIN uses on the results screen) and the yard.
   if (state.arena?.mode === 'world-job') {
     const worldJob = state.arena.worldJob, step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+    const chapter = chapterForJob(worldJob);
     if (worldJob?.open && worldJob.definition?.steps[0]?.kind === 'roam') {
       const savePoints = featureFlags?.enabled('save-points') === true;
       const lastSave = savedRoamPoint(worldJob.savedOpenAtStart?.open, featureFlags);
@@ -408,9 +417,9 @@ export function arenaPauseScreen(state, {metric, action, time, escapeHTML = Stri
     return {eyebrow: 'THE SCABLANDS / PAUSED', title: 'JOB<br>ON HOLD.',
       description: escapeHTML(step?.what ? `${name}${place}. ${step.what}` : `${name}${place}.`),
       metrics: metric('TIME ON THE JOB', time(Math.max(0, state.stageTimeSec ?? 0)), true),
-      extra: worldJob?.night1 ? '<p>Starting again takes you back to the yard with a fresh pot and the same road choice.</p>' : '',
-      ...(worldJob?.night1 ? {showPauseHelp: false} : {}),
-      actions: action('BACK TO THE JOB', 'resume', true) + action('START AGAIN', 'world-job-retry') + (worldJob?.night2 ? action('THE JOURNAL', 'story-journal') : '') + action('BACK TO THE YARD', 'arena-yard')};
+      extra: chapter?.pauseHelp ? `<p>${chapter.pauseHelp}</p>` : '',
+      ...(chapter?.pauseHelp ? {showPauseHelp: false} : {}),
+      actions: action('BACK TO THE JOB', 'resume', true) + action('START AGAIN', 'world-job-retry') + (chapter?.pauseJournal ? action('THE JOURNAL', 'story-journal') : '') + action('BACK TO THE YARD', 'arena-yard')};
   }
   const hud = arenaHud(state);
   if (!hud) return null;
