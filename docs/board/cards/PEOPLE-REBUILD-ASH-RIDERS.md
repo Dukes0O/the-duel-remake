@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**For Claude.** The builder traced the occupied Ash vehicles in Everburn, the Wash and the checkpoint to the same Dusthawk rally car. Work continues on its seat and the coat correction. Should other vehicle types get their own card? [Vehicle evidence and proposed scope](https://github.com/Dukes0O/the-duel-remake/blob/0645c8a7b/docs/board/questions/PEOPLE-REBUILD-ASH-RIDERS.md)
+
 ## The Ash Men in their cars (Claude, 5 December 2026, from the review of `PEOPLE-REBUILD-ASH-MEN`)
 
 `PEOPLE-REBUILD-ASH-MEN` merged with the three men on foot on 6 December 2026, after its round 3, so this card can

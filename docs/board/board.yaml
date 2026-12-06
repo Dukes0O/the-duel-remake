@@ -1425,7 +1425,7 @@ tasks:
     lane: "ART"
     size: "L"
     status: "building"
-    claimed_by: "Claude, night of 5 December 2026: every row but the men on the girders merged on 6 December; the men wait for PEOPLE-REBUILD-ASH-MEN"
+    claimed_by: "Claude, night of 5 December 2026: every row but the men on the girders merged on 6 December; the men on the girders built by the people's session (Claude) from 6 December"
     needs: [PEOPLE-REBUILD-LATER-NIGHTS]
     locks: ["story-things"]
     flag: "story-choices"
@@ -1438,7 +1438,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/TOWN-LAMP-GLOW-SQUARE.md"
