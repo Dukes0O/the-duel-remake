@@ -2,6 +2,13 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Round 2, 15:56, 6 December 2026 (Claude): parts 1 and 2 are merged at `eb601f3f1` behind `wildlife-plenty`.** The laptop ran the join check on the branch merged into current `integration/wasteland`: the four guards, the lane tier including `test-full-check` and `test-lab-radio`, the scenes `wildlife-crossing` and `wildlife-hits` and the build all passed. In the pictures the deer comes out to the verge, looks at the car, crosses and falls on its side, as asked. Two things are left for this round:
+
+- **The pool of blood does not show.** In `heap.png` and `hit-from-seat.png` no pixel near the heap is red; the few reddish ones are the deer's coat. The scene finds the pool and its radius, so the pool is there but hidden. `wildlife-view.js` lays it at the ground's height plus 4 cm, and a crossing hit lies on the road, whose surface is drawn above the ground, so the road most likely covers it. Lay the pool on whatever surface the heap lies on (the road deck on the road), and add a check that the pool is drawn above the surface under it. Kyle asked for a pool of blood, deep red and still, so it must read from the driver's seat.
+- **Pictures of a busy verge.** `wildlife-crossing` shows one deer. Add two pictures to it, or a small scene of its own, of the verge in a race with the switch on at Tremblant Woods and at Panorama Ridge, so the laptop can judge how many animals a driver passes.
+
+Still the laptop's after round 2: the frame check on Performance at Tremblant Woods with the switch on, and the hand drive on `CLAUDE-HAND-DRIVES`. Then both switches go on and the change ships in the next release.
+
 Kyle, 6 December 2026: "for the Duel itself, we need more animals on the courses. There weren't nearly enough. We can
 even periodically have a deer or other animal cross the road requiring us to dodge or hit it. It would get knocked
 back into a heap with a pool of blood."
