@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+NEXT HEAVY SLOT: manifest check and build, DAY-4, 20:16.
 
 ## Questions with no card
 
