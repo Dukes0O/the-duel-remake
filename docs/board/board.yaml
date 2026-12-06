@@ -1128,7 +1128,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (cloud), since 5 December 2026"
     needs: [WALK-SOLIDS-RATCHET]
     locks: ["walk-solids"]
     flag: "story-choices"
@@ -1370,8 +1371,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "L"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    status: "ready"
     needs: [DAY-3-ROADS]
     locks: ["story-days"]
     flag: "story-day-3"
@@ -1397,8 +1397,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "L"
-    status: "review"
-    waiting_on: "claude"
+    status: "building"
     claimed_by: "Codex (laptop lane), since 5 December 2026"
     needs: [NIGHTS-RAID]
     locks: ["story-last-night"]

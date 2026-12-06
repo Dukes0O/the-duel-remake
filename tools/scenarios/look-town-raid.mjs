@@ -17,7 +17,45 @@ export async function run(context) {
       throw Error('The named raid did not start.');
     app.setFootCamera('first-person');
   }, townRaidTrial('watching'));
-  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status === 'racing' && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'", 'Tin Town at dusk', 120000);
+  const raidReady = "window.__qaApp.visualReady && window.__qaApp.duel.state.status === 'racing' && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'";
+  await context.waitFor(raidReady, 'Tin Town at dusk', 120000);
+  const liveRaid = 'window.__qaApp.duel.state.arena.worldJob.job.stepState';
+  const countLit = `Object.values(${liveRaid}.lamps ?? {}).filter(Boolean).length`;
+  await context.waitFor(`${liveRaid}.phase === 'dusk' && ${countLit} === 3`, 'three lamps lit at dusk');
+  const useKey = {key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70, nativeVirtualKeyCode: 70};
+  await context.command('Input.dispatchKeyEvent', {type: 'rawKeyDown', ...useKey});
+  try {
+    await context.waitFor(`${liveRaid}.phase === 'fight'`, 'the walk begins with the normal Use input', 15000);
+  } finally {
+    await context.command('Input.dispatchKeyEvent', {type: 'keyUp', ...useKey});
+  }
+  await context.waitFor(`${countLit} < 2 || ${liveRaid}.elapsed >= 60`, 'the second lamp within the first natural minute', 165000);
+  const secondLamp = await call(() => {
+    const {job, actors} = window.__qaApp.duel.state.arena.worldJob;
+    return {elapsed: job.stepState.elapsed, lamps: job.stepState.lamps,
+      raiders: actors.map(({id, x, z, walkedMetres}) => ({id, x, z, walkedMetres}))};
+  });
+  assert.equal(secondLamp.lamps['forge-yard'], false);
+  assert.equal(Object.values(secondLamp.lamps).filter(Boolean).length, 1);
+  assert.ok(secondLamp.elapsed < 60, 'the second lamp was smothered by native movement before the minute ended');
+  assert.ok(secondLamp.raiders.some(man => man.walkedMetres > 5));
+  await context.screenshot('second-lamp-natural-watching');
+  await context.waitFor(`${liveRaid}.elapsed >= 60`, 'one full minute of live raid play', 165000);
+  const minute = await call(() => {
+    const {job, actors} = window.__qaApp.duel.state.arena.worldJob;
+    return {elapsed: job.stepState.elapsed, lamps: job.stepState.lamps,
+      raiders: actors.map(({id, x, z, walkedMetres}) => ({id, x, z, walkedMetres}))};
+  });
+  await writeFile(join(context.outputDir, 'natural-minute.json'), JSON.stringify({secondLamp, minute}, null, 2));
+
+  await call(job => {
+    const app = window.__qaApp;
+    app.returnToYard();
+    if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job}))
+      throw Error('Could not restart for the close-up raid checks.');
+    app.setFootCamera('first-person');
+  }, townRaidTrial('watching'));
+  await context.waitFor(raidReady, 'Tin Town reset for the close-up checks', 120000);
   const lamps = await call(() => {
     const app = window.__qaApp, {state, course} = app.duel, world = state.arena.worldJob, fighter = state.fighter;
     if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('The raid needs memory-only storage.');
