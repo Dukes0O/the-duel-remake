@@ -12,17 +12,26 @@ const source = (fn, ...args) => {
 };
 
 async function lookKept(context) {
-  const put = (x, z, rise, seconds) => source((x, z, rise, seconds) => {
+  // Since WALK-SOLIDS-RATCHET a walker put inside a solid (a stack, a counter) is set back where he last stood clear.
+  // With a reach, he stands at the first clear place within that many metres of the spot, as a player does; either
+  // way, a walker who was set back stops the outing here with the spot named.
+  const put = (x, z, rise, seconds, reach = 0) => source((x, z, rise, seconds, reach) => {
     const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
-    const town = job.wallTown;
+    const town = job.wallTown, f = state.fighter, spots = [[0, 0]];
     state.onFoot = true;
     job.open.daySeconds = seconds;
-    Object.assign(state.fighter, {x: town.origin.x + x, z: town.origin.z + z,
-      y: town.floor + rise, groundY: town.floor + rise, yaw: 0, airHeight: 0});
+    for (let r = .6; r <= reach + 1e-9; r += .6) for (let k = 0; k < 12; k++) spots.push([Math.cos(k * Math.PI / 6) * r, Math.sin(k * Math.PI / 6) * r]);
+    const stood = spots.find(([dx, dz]) => {
+      Object.assign(f, {x: town.origin.x + x + dx, z: town.origin.z + z + dz,
+        y: town.floor + rise, groundY: town.floor + rise, yaw: 0, airHeight: 0});
+      app.advance(.05);
+      return Math.hypot(f.x - town.origin.x - x, f.z - town.origin.z - z) <= Math.max(reach, .6);
+    });
+    if (!stood) throw Error(`The walker cannot stand within ${Math.max(reach, .6)} m of (${x}, ${z})`);
     app.inspectionCamera = {position: [town.origin.x + x + 3, town.floor + rise + 2.5, town.origin.z + z + 4],
       target: [town.origin.x + x, town.floor + rise + 1, town.origin.z + z]};
     app.advance(.05);
-  }, x, z, rise, seconds);
+  }, x, z, rise, seconds, reach);
   const interact = source(() => {
     const app = window.__qaApp;
     app.keys.KeyF = true; app.advance(.05);
@@ -62,7 +71,8 @@ async function lookKept(context) {
     if (visit.notice.worn !== 'apron') throw Error('The apron did not stay on in the buggy line');
   }));
   const apron = await context.screenshot('buggy-line-apron');
-  await context.evaluate(put(76.5, 46, 0, 1000));
+  // The first stack itself is solid; the game offers it within 2.7 m.
+  await context.evaluate(put(76.5, 46, 0, 1000, 2.4));
   await context.evaluate(interact);
   await context.waitFor(source(() => !!document.querySelector(
     '.story-talk:not([hidden]) [data-amount-id="fireworks/0"] [data-amount-control="more"]')), 'fireworks amount', 15000);
