@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: HARM-THROWN-OUT native browser checks, Codex foot fights, 07:06
+NEXT HEAVY SLOT: HARM-THROWN-OUT native browser checks, Codex foot fights, 07:31
 
 ## Questions with no card
 
