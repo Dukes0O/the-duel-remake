@@ -1206,15 +1206,12 @@ tasks:
   # Night 1"): the second shelf of open Scablands storylines, a race, the Story's move, and what two reviews left.
   - id: OPEN-T-SALT-MILE
     title: "Open Scablands: The Salt Mile comes into the game (its sign, places, people and missions)"
-    owner: "codex"
-    model: "sol"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "M"
     status: "building"
-    # The Salt Mile cloud chat needs direct permission to create and push the card branch.
-    waiting_on: "kyle"
-    claimed_by: "Codex (cloud), since 4 December 2026"
+    claimed_by: "Claude (cloud), since 6 December 2026"
     needs: [OPEN-WRITE-5, OPEN-MISSION-RACE]
     locks: []
     flag: "story-choices"
@@ -1222,15 +1219,12 @@ tasks:
 
   - id: OPEN-T-ROAD
     title: "Open Scablands, the road: The long haul, The rolling roadblock, The ash wagon come into the game, one after another, in the session that wrote them"
-    owner: "codex"
-    model: "sol"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "L"
     status: "building"
-    # The Road cloud chat needs direct permission to create and push the card branch.
-    waiting_on: "kyle"
-    claimed_by: "Codex (cloud), since 4 December 2026"
+    claimed_by: "Claude (cloud), since 6 December 2026"
     needs: [OPEN-WRITE-4]
     locks: []
     flag: "story-choices"
@@ -1238,15 +1232,12 @@ tasks:
 
   - id: OPEN-T-FINDS
     title: "Open Scablands, finds: The Hangar, The dog that came back come into the game, one after another, in the session that wrote them"
-    owner: "codex"
-    model: "sol"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "L"
     status: "building"
-    # Both parts checked locally at 9b765b0b0. The Finds cloud chat needs direct permission to update PR 206.
-    waiting_on: "kyle"
-    claimed_by: "Codex (cloud), since 5 December 2026"
+    claimed_by: "Claude (cloud), since 6 December 2026"
     needs: [OPEN-WRITE-5]
     locks: []
     flag: "story-choices"

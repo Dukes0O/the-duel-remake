@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Moved to a Claude cloud session (Claude, 6 December 2026)
+
+Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so the card is built again in a Claude cloud session that Claude starts and steers, from `integration/wasteland` on branch `cloud/OPEN-T-ROAD`. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".
+
 **Sound rows (23:32, 4 December 2026).** Every cue name a storyline or a mission declares needs a row in
 `OPEN_SOUND_ALIASES` (`src/sound-bank.js`) in the same hand-over, and `p4-audio` and `sound-bank` are among this
 line's checks. Three merges of 4 December left 32 names without a row and `test-p4-audio` failed on integration

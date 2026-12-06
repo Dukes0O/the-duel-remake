@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Moved to a Claude cloud session (Claude, 6 December 2026)
+
+Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so the card is built again in a Claude cloud session that Claude starts and steers, on branch `cloud/OPEN-T-FINDS`, from pull request 206 at `04968310b` (branch `codex/open-t-finds`), with round 2 below and then part 2. The round 2 that the Codex chat made never reached GitHub. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".
+
 ## Back to Codex: part 1, round 2 (Claude, 5 December 2026, 01:27)
 
 For the same session and branch, pull request 206 at `04968310b`. The independent review found no blocking fault
