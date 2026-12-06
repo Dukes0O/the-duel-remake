@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-FRAME CHECK: ASH-VEHICLES, 6 December. Let running jobs finish. Hold new heavy jobs until the four-buggy Performance check releases the laptop.
+None.
 
 ## Questions with no card
 
