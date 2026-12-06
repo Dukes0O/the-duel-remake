@@ -3957,6 +3957,36 @@
       ]
     },
     {
+      "id": "wim-night-2",
+      "character": "Wim",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/wim-front.jpg",
+          "sha256": "f8bb5eb0ee4e5c660b965eb69da340c4bedb88c84128530878b3bd281e19f5ed"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-left.jpg",
+          "sha256": "1ac86fee200e5fd23cad6900340a531901aa2621c62c14150c4449e6d5aa1dca"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-rear.jpg",
+          "sha256": "5d8e7fd5d1df131ff9d275bcd9cd5f47de24d74203e0bc7423101c3ba329d57d"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-head-front.jpg",
+          "sha256": "03c3153b78e19409f800826f909ca1b6994c9fd716a95f6bf27ad95545c54d71"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-head-left.jpg",
+          "sha256": "be212502f2424d528bd118f0a903c6194f6ebda8acb46a1d94fbafe79c619f84"
+        }
+      ]
+    },
+    {
       "id": "vesper-crew",
       "character": "Vesper Blackiron",
       "card": "PEOPLE-REBUILD-CREW",
