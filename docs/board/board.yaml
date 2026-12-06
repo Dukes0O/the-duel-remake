@@ -1399,7 +1399,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 5 December 2026"
     needs: [NIGHT-5-GATE]
     locks: ["story-last-night", "save-shape"]
     flag: "story-night-5"
