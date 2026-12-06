@@ -1250,8 +1250,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 6 December 2026"
+    status: "review"
+    waiting_on: "claude"
     needs: []
     locks: ["open-record", "save-shape"]
     flag: "home-ground"
