@@ -1,1 +1,3 @@
 Original Ash raider buggy. OpenAI ImageGen, 6 December 2026. The four flat-light plates come from one studio sheet, with a separate three-quarter reference of the same vehicle. They depict a single-seat steel sandrail with a stitched cowl, open cage, opposed engine and rear brazier. The Blender recipe gives the measured wheel, frame, seat and pot coordinates.
+
+The person's fit starts from the authored model in metres, X across, Y up, +Z forward. The centre of the seat cushion is near (0, .63, -.28). The steering wheel centre is (0, .935, -.021), with a rim radius of .159 m. The loader centres and grounds the model once. Check the fitted pose in that instance.

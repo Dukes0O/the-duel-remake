@@ -198,6 +198,10 @@ the game.
   flat crushed car into a pillow. Trace the side-photo silhouette and extrude
   it with `trace` and `slab`; keep the faces flat and do not smooth them.
 
+ASH-VEHICLES, 6 December: check both ends of each shock in the front three-quarter view.
+The tyre hid the missing upper mounts in the side view. Trace the attachment down to a rail
+on each side, and check that an open seat has supports underneath its photographed cushion.
+
 ### Photos and masks
 
 - **Studio background below the sky threshold.** `Photo.sky()` refuses an edge
