@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCareerCopy} from '../src/career-copy.js';
 import {GRANT_MARKER_KEY, grantCareer} from '../src/career-grant-2026-11-16.js';
-import {buyableCourses, rebuildCareers, rebuildNoticeText, REBUILD_MARKER_KEY, REBUILT_CARS}
+import {buyableCourses, HELI_LESSONS, HELI_VERSION, rebuildCareers, rebuildNoticeText, REBUILD_MARKER_KEY, REBUILT_CARS}
   from '../src/career-rebuild-2026-12-05.js';
 import {parseCareerExport} from '../src/career-backup.js';
 import {CARS} from '../src/config.js';
 import {isCourseUnlocked} from '../src/course-access.js';
-import {heliOf} from '../src/heli/heli-save.js';
+import {HELI_LESSONS as SAVED_LESSONS, HELI_SAVE_VERSION, heliOf} from '../src/heli/heli-save.js';
 import {medalTotals} from '../src/medals.js';
 import {rankForXp} from '../src/notoriety.js';
 import {PLAYERS_KEY, UPGRADE_TYPES, createProfile, isCarUnlocked, loadPlayers} from '../src/progression.js';
@@ -205,6 +205,13 @@ await test('start-up runs it only in the live game or when the address asks, and
   assert.doesNotMatch(main, /error\.code\?\.startsWith/);
   assert.ok(main.indexOf('grantCareer({') < main.indexOf('rebuildCareers({'), 'after the 16 November grant');
   assert.ok(main.indexOf('hasCareerData(budgetStorage.storage)') < main.indexOf('rebuildCareers({'), 'after the copy offer');
+});
+
+await test('the rebuild names no helicopter file, and its written-out lessons and version match the helicopter save', async () => {
+  const source = readFileSync(new URL('../src/career-rebuild-2026-12-05.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /heli\/heli-[a-z-]+\.js/);
+  assert.deepEqual(HELI_LESSONS, SAVED_LESSONS);
+  assert.equal(HELI_VERSION, HELI_SAVE_VERSION);
 });
 
 console.log(`Career rebuild tests: ${passes} passed, ${failures.length} failed.`);
