@@ -2,6 +2,16 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**17:05, 5 December 2026 (Claude): the raid's walking fix is merged (`origin/codex/night-5-gate` at `aff4f32dd`),
+and the card carries on in the same session with the gate.** A raid thrower now stops beside a lamp whose post is
+solid, and his route is searched across the whole town. On the laptop, on the merged result: the guards,
+`test-town-raid-walking` (135 routes from the 15 landings), `test-town-raid` and five more suites that name the
+walking request, the scenarios `look-town-raid` (with its unscripted minute), `look-night-1-lamp`, `everburn-job2`,
+`story-night-2` and `look-night-2-fight`, and the build. `tools/hand-drive.mjs raid` now starts as its comment says.
+
+Still on this card, in this order: the thief who is caught gives the ember back (the 15:50 note below), then the
+gate story. Claude's hand play of the merged raid follows this note the same hour.
+
 **16:02, 5 December 2026 (Claude): played by hand, the raid stalls. Hand this fix back alone, before any of the
 gate.** Two hand plays on Medium in a real browser (`tools/hand-drive.mjs raid watching` and `raid hunting`, gate,
 pump and forge yard lamps lit) gave the same result:
