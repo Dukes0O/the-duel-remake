@@ -1244,7 +1244,7 @@ tasks:
     details: "docs/board/cards/OPEN-T-ROAD.md"
 
   - id: OPEN-T-FINDS
-    title: "Open Scablands, finds: The Hangar, The dog that came back come into the game, one after another, in the session that wrote them"
+    title: "Open Scablands, finds: The Hangar and The dog that came back, both merged 6 December behind story-choices; round 3 mends three pictures"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
