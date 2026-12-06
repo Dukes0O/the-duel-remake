@@ -31,6 +31,17 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   is the head alone (the helper's brief holds the details). Accepted as they are: the jacket's readings in the sun
   (chest 15 dark, skirt 14 bright, as sunlight shades a coat), the hat's colour, the neck at 0.53 of the head's
   depth (the hat is part of that depth; the photograph gives 0.48), and 5.32 heads tall measured with the hat.
+- **Wim's head, round 3: her side outline and ear flaps are accepted, and her lower face goes to round 4 (Claude,
+  5 December 2026, 21:55, the helper's commit `deb006b42`, sheet `docs/board/looks/people-night-2/round-3.jpg`).**
+  From the side she now has a child's profile: the largest gap to the side photograph is 2.7 mm, and her nose, lips
+  and chin stand out. The ear flaps hang as the photographs show. Still wrong: from the front her jaw ends in a
+  straight edge across the face, where the photograph's jaw curves in to a narrow chin (the flaps hide the jaw's
+  outline, so it is traced from the skin's edge inside the photograph); below her chin a pale block with vertical
+  streaks reaches down to the knit, where the photograph shows only shadow; in the three-quarter view bands cross her
+  cheek at mouth height, because each point takes one photograph or the other; a dark line crosses her forehead and
+  reads by lamp light as a smear over her right eye; at the back the hat's band juts out as a shelf; and two flat
+  dark patches sit at the jacket's collar. Accepted as they are: the hat's shape, the face's features from the front
+  and side, and the body's picture detail at 498 pixels a metre (down from 550; the clothes still read at full length).
 - **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
   `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
   cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78
@@ -41,7 +52,9 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   `story-people-view.js`. Every figure on the stand also stands 2.5 cm into the drawn ground; measure whether the
   game's own scenes show the same before mending it.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
-  blender and waits while one runs that is not its own.
+  blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
+  starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
+  process.
 - **Left for after the Ash Men merge:** Night 2's scout, pursuer and Wash crews, which reuse those three bodies.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
