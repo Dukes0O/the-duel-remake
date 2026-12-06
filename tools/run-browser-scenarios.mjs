@@ -86,7 +86,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
   {prefixes:['look-watchtower'], paths:['src/world/watchtower-look.js','src/world/day-4-look.js','src/world/forge-look.js','src/world/furnace-open-look.js',
     'tools/nights-things-stand.mjs','tools/scenarios/look-watchtower.mjs']},
-  {prefixes:['look-town-lamps'], paths:['src/world/lamp-night-look.js','src/world/brand-lamps.js','src/world/town-lamp-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-town-lamps.mjs']},
+  {prefixes:['look-town-lamps'], paths:['src/ambient-shading.js','src/world/lamp-night-look.js','src/world/brand-lamps.js','src/world/town-lamp-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-town-lamps.mjs']},
   {prefixes:['look-store-robbed'], paths:['src/world/ember-theft-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-store-robbed.mjs']},
   {prefixes:['look-bess-plate'], paths:['src/world/bess-plate-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-bess-plate.mjs']},
   {prefixes:['look-dot-chimney'], paths:['src/world/dot-diner-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-dot-chimney.mjs']},
