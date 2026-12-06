@@ -95,7 +95,7 @@ WIM = {
     # height below it that lightens, and the share just above the knit).
     'head_paint': {'normal_passes': 6, 'soft_outline': 6, 'seen': 65, 'both_see': .55,
                    'under_chin': (505, 1083, 537, 1105), 'knit': (560, 1200, 600, 1225),
-                   'throat': {'half': .04, 'at_jaw': .7, 'soften': .02, 'at_knit': .85}},
+                   'throat': {'half': .04, 'at_jaw': .8, 'soften': .02, 'at_knit': .88}},
     # Carved from the two outlines alone, her head would be solid out to the flaps in front of them too, and that false
     # wall beside her jaw takes the colour of her cheek from the side photograph. In front of the flaps her head is
     # kept to her neck (half its width, and how far forward her throat comes, in metres) or to the skin of her face on the
@@ -134,11 +134,11 @@ WIM = {
     # two edges either side of the open V at her throat), at her neck's sides and at its back (heights above her
     # soles). The knit is carved with her head and painted from her head photographs. The front is the knit's top
     # edge traced on the front head photograph (both sides averaged): it rises steeply beside her throat to just under
-    # her jaw.
-    'knit_collar': {'thickness': .012, 'centre': .006,
+    # her jaw, where her jaw hides it. Its top rolls down by 'roll' (metres) at its outside.
+    'knit_collar': {'thickness': .012, 'centre': .006, 'roll': .008,
                     'front': ((0., .905), (.005, .913), (.008, .919), (.016, .920), (.021, .924), (.024, .926),
-                              (.026, .931), (.029, .936), (.031, .942), (.034, .948), (.037, .956), (.040, .958)),
-                    'side': .958, 'back': .935},
+                              (.026, .931), (.029, .936), (.031, .942), (.034, .948), (.037, .952)),
+                    'side': .952, 'back': .935},
     # The jacket's collar is drawn in round the knit at its top, as a collar follows the neck: within this height
     # (metres) of its top edge, to an outline this wide and this deep (half each, metres, round the knit's middle) and
     # this round (2 an ellipse; the jacket's own outline is squarer).
@@ -1040,21 +1040,24 @@ def carve_head(person, spec):
     knit_top = np.where(around <= math.pi / 2, np.interp(ax2, front_x, front_h),
                         collar_spec['side'] + (collar_spec['back'] - collar_spec['side']) *
                         B['smooth'](math.pi / 2, math.pi, around))
-
-    def grow_round(mask, passes):
-        for k in range(passes):
-            mask = B['grow'](mask, 1)
-            if k % 2:
-                mask = mask | np.roll(np.roll(mask, 1, 0), 1, 1) | np.roll(np.roll(mask, 1, 0), -1, 1) | \
-                    np.roll(np.roll(mask, -1, 0), 1, 1) | np.roll(np.roll(mask, -1, 0), -1, 1)
-        return mask
     knit_cells = 0
-    near_neck = (ax2 <= .05) & (fz2 >= -.045)
+    # Grown round her neck only: grown round everything within 5 cm of the middle, near her jaw it grew round the
+    # jaw too and stood out beside it as a flat shelf. Its top rolls down over its thickness (spec 'roll', metres at
+    # its outside), so it is round, not cut flat.
+    near_neck = (ax2 <= flaps['neck'][0] + step) & (fz2 <= flaps['neck'][1] + step) & (fz2 >= -.045)
     for j, z in enumerate(heights):
-        if z > max(collar_spec['back'], collar_spec['side']):
+        if z > max(collar_spec['back'], collar_spec['side'], *front_h):
             break
         neck_cells = shaped[:, j, :] & near_neck & ~zone[:, j, :]
-        wall = grow_round(neck_cells, reach) & ~shaped[:, j, :] & raw[:, j, :] & ~box[:, j, :] & (z <= knit_top)
+        wall = np.zeros_like(neck_cells)
+        grown = neck_cells
+        for k in range(1, reach + 1):
+            grown = B['grow'](grown, 1)
+            if k % 2 == 0:
+                grown = grown | np.roll(np.roll(grown, 1, 0), 1, 1) | np.roll(np.roll(grown, 1, 0), -1, 1) | \
+                    np.roll(np.roll(grown, -1, 0), 1, 1) | np.roll(np.roll(grown, -1, 0), -1, 1)
+            wall |= grown & (z <= knit_top - collar_spec['roll'] * (k / reach) ** 2)
+        wall &= ~shaped[:, j, :] & raw[:, j, :] & ~box[:, j, :]
         shaped[:, j, :] |= wall
         knit_cells += int(wall.sum())
     print(f'  hat band rolled under with {rolled} cells; knit collar {knit_cells} cells')

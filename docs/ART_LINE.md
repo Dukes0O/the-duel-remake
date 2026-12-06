@@ -1178,3 +1178,25 @@ Round 4, her lower face (`carve_head`, `repaint_head`, `jaw_gap` in `people-wim.
   the knit's colour from a patch of the front photograph.
 - **A photograph showing its backdrop at a point gives that point nothing.** From behind, the blue shows between
   the hair and the flaps, where the carved head is solid; `repaint_head` takes no colour from those pixels.
+
+Round 5, her throat, collars and ear flaps (`carve_head`, `repaint_head`, `hug_collar` in `people-wim.py`):
+
+- **Keep a rule for one part away from its neighbours.** The hat band's roll and rounded corners also reached the
+  ear flaps: the roll filled the space between the flaps and the head, and the flaps and band became one slab
+  jutting back with a stepped lower edge; the rounding cut the flaps' back edges square. Keep the roll within the
+  head's width behind the face and leave the flaps' cells out of the rounding. Grow the knit round the neck alone:
+  grown round everything near the middle, it grew round the jaw too and stood out beside it as a flat shelf.
+- **Round every end.** A flap cut off at the height where the photographs stop showing knit ends in a step; round
+  its tip over half its width. Roll a collar's top down over its thickness.
+- **Trace the line before raising a part to it.** The knit's top edge on the front photograph, column by column
+  (greyish brown below the chin), gave the collar's height at each distance out from the middle.
+- **A surface the photograph shows in shadow needs the shadow back in the game.** The throat under the chin is in
+  soft shadow on the photograph, but the game lights it as fully as the cheek, so it read as a flat panel with a
+  hard edge at the jaw. Draw it from the front photograph alone and shade it, darkest at the jaw and lightening
+  over 2 cm.
+- **A shell's top follows what stands in it.** The jacket's top outline was as wide and square as the body
+  photograph's collar and showed as a squared band behind the knit. Draw it in round the knit over its top
+  1.6 cm, closing lid included.
+- **Before removing a mark, find where it comes from.** The dark smudge on Wim's right forehead by lamp light and
+  the pale streak down her right cheek are the photograph's own hair strands (a brown lock across the forehead,
+  a fair lock over the cheek's edge 4.5 cm out from the middle), so they stay.
