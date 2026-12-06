@@ -1266,7 +1266,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 6 December 2026"
     needs: [HARM-EXILE-DESIGN, SAVE-POINTS-RETURN]
     locks: ["open-record", "save-shape"]
     flag: "people-harm"
