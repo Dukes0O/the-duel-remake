@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {createFlameMaterial, createGroundGlowMaterial, createScrapWear, createSmokeMaterial, createSparks, scrapNoise} from './scrap-look.js';
+import {createGroundGlowMaterial, createScrapWear, createSmokeMaterial, scrapNoise} from './scrap-look.js';
 
 // Metres in the rig. The rear face of the carved body stands at z -4.06 behind the old barred door (its bars at -4.09).
 export const FURNACE_OPEN = Object.freeze({
@@ -183,15 +183,17 @@ function createFireboxMaterial() {
         // Firebrick courses on the walls, dark mortar lines that the heat swallows at the back.
         float course=smoothstep(.0,.06,abs(fract(vP.y*7.0)-.5)-.44);
         // Hottest low down by the coals and at the back; the roof of the firebox is dark red under the smoke.
+        // Light rises off the coals in tongues up the back wall and dies into dark red before the roof.
         float low=clamp((vP.y-1.7)/1.0,0.0,1.0);
-        float heat=uHeat*(.3+.55*vDeep)*(1.15-.75*low)*(.55+.7*lick);
+        float tongue=smoothstep(.5,.95,lick-low*.7);
+        float heat=uHeat*(.22+.45*vDeep)*(pow(1.0-low,1.7)*(.55+.6*lick)+tongue*.45*(1.0-low));
         vec3 colour=mix(vec3(.18,.02,.0),vec3(.95,.3,.03),smoothstep(.12,.55,heat));
         colour=mix(colour,vec3(1.0,.72,.32),smoothstep(.62,1.0,heat));
         colour*=1.0-.55*smoothstep(.55,1.0,low)*(.6+.4*b);
         colour*=mix(1.0,.55,course*(1.0-vDeep));
         colour=mix(vec3(.02,.018,.016)*(.6+.8*b),colour,clamp(uHeat*1.6,0.0,1.0));
         colour+=vec3(.5,.06,.0)*smoothstep(.72,.95,b)*uHeat*.0+vec3(.35,.04,.0)*step(uHeat,.2)*smoothstep(.8,.95,a)*uHeat*4.0;
-        gl_FragColor=vec4(colour*(1.0+.35*uHeat*vDeep),1.0);
+        gl_FragColor=vec4(colour*(1.0+.15*uHeat*vDeep),1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -264,12 +266,95 @@ function createCoalBedMaterial() {
   });
 }
 
-// Tongues of fire in the mouth and escaping over the lintel: [x, y, z, width, height] in rig metres, the foot of each tongue.
+// Tongues of fire: [x, y, z, width, height, foot] in rig metres, the foot of each card, and how much of the card's height its
+// foot takes to grow out of the light below it. The first seven stand in the coal bed and end below the lintel (the mouth's top
+// is at 2.7), so the fire stays in the box; the last six rise in the top of the doorway, come out from under the lintel and lick up
+// the face of the frame over it and up its two top corners, overlapping into one sheet, and end below the roof.
 const TONGUES = Object.freeze([
-  [-.5, 1.76, -4.24, .55, .85], [-.17, 1.74, -4.2, .6, .95], [.17, 1.75, -4.26, .55, .9], [.5, 1.77, -4.22, .5, .8],
-  [-.5, 2.46, -4.62, .7, .8], [-.16, 2.5, -4.66, .8, 1.05], [.22, 2.48, -4.64, .75, .95], [.52, 2.46, -4.6, .65, .7],
-  [.02, 2.6, -4.7, 1.0, 1.3],
+  [-.52, 1.8, -4.2, .42, .62, .12], [-.26, 1.82, -4.3, .5, .72, .12], [0, 1.84, -4.22, .55, .78, .12], [.27, 1.82, -4.32, .5, .7, .12],
+  [.53, 1.8, -4.2, .42, .6, .12], [-.12, 1.78, -4.42, .45, .5, .12], [.16, 1.78, -4.44, .45, .48, .12],
+  [-.66, 2.18, -4.59, .44, .8, .62], [-.38, 2.26, -4.61, .62, .82, .6], [-.08, 2.2, -4.63, .72, .9, .62], [.22, 2.28, -4.62, .66, .8, .6],
+  [.5, 2.22, -4.6, .58, .82, .62], [.7, 2.16, -4.59, .42, .78, .64],
 ]);
+
+const FACING_VERTEX = `
+  varying vec2 vUv;
+  void main(){
+    vUv=uv;
+    vec4 mv=modelViewMatrix*vec4(0.0,0.0,0.0,1.0);
+    mv.xy+=position.xy*vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));
+    gl_Position=projectionMatrix*mv;
+  }`;
+
+// The furnace's own flame (the shared one of scrap-look.js is white-hot right at its foot, which shows as a straight edge here).
+// Each tongue grows out of the light under it over `uFoot` of its height, is hottest low and turns red as it thins at the top.
+function createFurnaceFlameMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {uNoise: {value: scrapNoise()}, uTime: {value: 0}, uSeed: {value: 0}, uFoot: {value: .12}},
+    vertexShader: FACING_VERTEX,
+    fragmentShader: `
+      uniform sampler2D uNoise;uniform float uTime;uniform float uSeed;uniform float uFoot;varying vec2 vUv;
+      void main(){
+        float y=vUv.y,x=(vUv.x-.5)*2.0;
+        float a=texture2D(uNoise,vec2(vUv.x*.55+uSeed,y*.45-uTime*.85)).r;
+        float b=texture2D(uNoise,vec2(vUv.x*1.2-uSeed*1.7,y*.9-uTime*1.9)).b;
+        float lick=a*.75+b*.45;
+        float body=1.0-smoothstep(0.0,1.0,abs(x+(lick-.6)*.5*y)*(1.15+y*2.2)+y*1.25-lick*.95+.12);
+        body*=smoothstep(0.0,uFoot,y+(b-.5)*uFoot*.6);
+        float heat=body*(1.0-y*.6);
+        vec3 colour=mix(vec3(.7,.09,.01),vec3(1.0,.48,.07),smoothstep(.1,.45,heat));
+        colour=mix(colour,vec3(1.0,.84,.48),smoothstep(.5,.85,heat));
+        gl_FragColor=vec4(colour*body,body);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+}
+
+// Sparks off the fire: a few, small and of mixed size, leaving the tips of the tongues over the doorway and rising, fading from
+// orange to dark as they go; most die close above the doorway and only a few climb high. `place(seconds)` moves them, in rig
+// metres.
+function createFurnaceSparks(count = 34) {
+  const {face, mouth} = FURNACE_OPEN, top = mouth.y + mouth.height / 2, front = face - mouth.depth;
+  const positions = new Float32Array(count * 3), heat = new Float32Array(count), size = new Float32Array(count);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('aHeat', new THREE.BufferAttribute(heat, 1));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  const material = new THREE.ShaderMaterial({
+    vertexShader: `attribute float aHeat;attribute float aSize;varying float vHeat;
+      void main(){vHeat=aHeat;vec4 mv=modelViewMatrix*vec4(position,1.0);
+        gl_PointSize=clamp(aSize*(.45+.55*aHeat)/max(1.0,-mv.z),1.5,6.0);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `varying float vHeat;
+      void main(){float d=length(gl_PointCoord-.5)*2.0;float a=(1.0-smoothstep(.55,1.0,d))*vHeat;
+        vec3 colour=mix(vec3(.3,.035,.0),vec3(1.0,.5,.12),smoothstep(.05,.7,vHeat));
+        colour=mix(colour,vec3(1.0,.88,.6),smoothstep(.55,.95,vHeat));
+        gl_FragColor=vec4(colour*a*3.0,a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.name = 'Sparks from the open furnace';
+  points.frustumCulled = false;
+  for (let i = 0; i < count; i++) size[i] = 14 + 30 * Math.pow(hash(i, 9), 2);
+  geometry.attributes.aSize.needsUpdate = true;
+  points.userData.place = seconds => {
+    for (let i = 0; i < count; i++) {
+      const life = .7 + .9 * hash(i, 1), t = (seconds / life + hash(i, 2)) % 1;
+      const rise = .25 + 1.9 * Math.pow(hash(i, 4), 2.4);
+      positions[i * 3] = (hash(i, 3) - .5) * (mouth.width - .1) + Math.sin(seconds * (2 + 3 * hash(i, 6)) + i) * .05 * t + (hash(i, 7) - .5) * .35 * t;
+      positions[i * 3 + 1] = top + .12 + .3 * hash(i, 10) + rise * t * (1.25 - .25 * t);
+      positions[i * 3 + 2] = front - .04 - (.2 + .6 * hash(i, 5)) * t;
+      heat[i] = Math.pow(1 - t, 1.2) * (.7 + .3 * hash(i, 8)) * Math.min(1, t * 12);
+    }
+    geometry.attributes.position.needsUpdate = true;
+    geometry.attributes.aHeat.needsUpdate = true;
+  };
+  return points;
+}
 
 export function createFurnaceOpenLook() {
   const group = new THREE.Group();
@@ -312,19 +397,17 @@ export function createFurnaceOpenLook() {
   const coal = new THREE.Mesh(coalShape(), coalMaterial);
   coal.name = 'Coal bed';
   group.add(coal);
-  const flame = createFlameMaterial(), standing = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
-  const tongues = TONGUES.map(([x, y, z, w, h], index) => {
+  const flame = createFurnaceFlameMaterial(), standing = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
+  const tongues = TONGUES.map(([x, y, z, w, h, foot], index) => {
     const tongue = new THREE.Mesh(standing, flame);
     tongue.name = 'Fire out of the open door';
     tongue.position.set(x, y, z); tongue.scale.set(w, h, 1); tongue.userData.tall = h; tongue.renderOrder = 4;
-    tongue.onBeforeRender = () => { flame.uniforms.uSeed.value = .19 + index * .41; flame.uniformsNeedUpdate = true; };
+    tongue.onBeforeRender = () => { flame.uniforms.uSeed.value = .19 + index * .41; flame.uniforms.uFoot.value = foot; flame.uniformsNeedUpdate = true; };
     fire.add(tongue);
     return tongue;
   });
-  const sparks = createSparks(70);
-  sparks.name = 'Sparks from the open furnace';
+  const sparks = createFurnaceSparks();
   fire.add(sparks);
-  const sparkFrom = {x: 0, y: mouth.y + .3, z: face - mouth.depth}, sparkOut = {x: 0, z: -1};
   const card = new THREE.PlaneGeometry(1, 1);
   const glowMaterial = createGroundGlowMaterial();
   const glow = new THREE.Mesh(card, glowMaterial);
@@ -376,7 +459,7 @@ export function createFurnaceOpenLook() {
         const breath = .86 + .1 * Math.sin(seconds * 7.3) * Math.sin(seconds * 3.1 + 1) + .06 * Math.sin(seconds * 17.9);
         lamp.intensity = lightRule.intensity * breath * open;
         tongues.forEach((tongue, index) => { tongue.scale.y = tongue.userData.tall * open * (.82 + .3 * Math.abs(Math.sin(seconds * (4.1 + index * .7) + index * 2.3))); });
-        sparks.userData.place(seconds, sparkFrom, sparkOut, 0);
+        sparks.userData.place(seconds);
       }
       steam.forEach((puff, index) => {
         if (!puff.visible) return;
