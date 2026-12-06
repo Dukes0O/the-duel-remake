@@ -5,6 +5,7 @@ import {NIGHT_5_HEARTH, NIGHT_5_BELL, NIGHT_5_INSIDE, NIGHT_5_WALL, NIGHT_5_SENT
 import {OUTPOST_WORLD_BY_ID} from '../../town/content/outposts-world.js';
 import {LAND} from '../scablands-names.js';
 import {ROAD_NET} from '../scablands-road.js';
+import {scablandsActorHeightAt} from '../scablands-ground.js';
 import {nearestOnLine, sliceLine} from '../scablands-ways.js';
 import {NIGHT_1_SITES} from './night-1.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
@@ -39,9 +40,13 @@ const roadAt = along => sliceLine(east, along, along + .1)[0];
 const carStart = roadAt(gateAlong - 14);
 const nearBridge = roadAt(bridgeAlong + 32);
 const roadHeading = facing(nearBridge, roadAt(bridgeAlong - 10));
-const bridgeSide = (point, metres) => offset(point, Math.cos(roadHeading) * metres, -Math.sin(roadHeading) * metres);
+const bridgeSide = (point, metres) => {
+  const x = point.x + Math.cos(roadHeading) * metres;
+  const z = point.z - Math.sin(roadHeading) * metres;
+  return {x, y: scablandsActorHeightAt(x, z), z};
+};
 const clinkerAt = bridgeSide(nearBridge, 6.3);
-const bridgeListener = bridgeSide(nearBridge, 3.7);
+const bridgeListener = bridgeSide(roadAt(bridgeAlong + 29), 2.6);
 const potAtBridge = bridgeSide(nearBridge, 5.1);
 const bridgeRoad = sliceLine(east, bridgeAlong + 32, gateAlong - 14).reverse();
 const bridgeside = place('night-5-bridge-end', nearBridge, 12);
@@ -88,7 +93,7 @@ const towerTarget = {x: towerEye.x + Math.sin(bearing) * 650,
 const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: true};
 const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65),
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
-const bridgeCut = {position: tilt(offset(bridgeListener, 1.8, 1.4), 1.6),
+const bridgeCut = {position: tilt(bridgeSide(roadAt(bridgeAlong + 36), 1.65), 1.65),
   target: tilt(clinkerAt, .86), fov: 48, keepFrame: true};
 
 export const NIGHT_5_PLACES = {hearth, gateMeeting, carStart, bridgeside, clinkerAt, towerBase, towerEye, smokeStops, ashLamp};

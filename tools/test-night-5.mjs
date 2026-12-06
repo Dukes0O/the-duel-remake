@@ -9,6 +9,7 @@ import {newWorld} from '../src/world/open/open-record.js';
 import {createStoryPeople} from '../src/world/jobs/story-people.js';
 import {allowsCastBody, storyBodyId} from '../src/world/cast.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
+import {scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {brazierSpotsFor} from '../src/world/ember-pot.js';
 
 const mark = id => ({type: 'mark', id});
@@ -192,6 +193,8 @@ for (const [id, words] of [
 
 const bridgeStep = night5Job(37, {world: world()}).steps.find(step => step.id === 'bridge-road');
 assert.deepEqual(brazierSpotsFor(bridgeStep), [], 'the Night 5 pot creates no Hot Delivery braziers');
+const {x: seatX, y: seatY, z: seatZ} = NIGHT_5_PLACES.clinkerAt;
+assert.equal(seatY, scablandsActorHeightAt(seatX, seatZ), 'Clinker sits on the deck above the river bed');
 assert.ok(Math.hypot(NIGHT_5_PLACES.carStart.x - NIGHT_5_PLACES.clinkerAt.x,
   NIGHT_5_PLACES.carStart.z - NIGHT_5_PLACES.clinkerAt.z) > 2500, 'bridge drive crosses the land');
 console.log('Night 5 gate, ember, bridge, aid, parley, tower and midnight passed.');
