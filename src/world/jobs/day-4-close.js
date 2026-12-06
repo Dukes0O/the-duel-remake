@@ -3,7 +3,7 @@ import {applyChoice} from '../../story/ledger.js';
 import {bankStoryOpenWorld, replaceLedgerNight, savedLedger} from '../../story/ledger-save.js';
 import {replayTelling} from '../../story/ledger-replay.js';
 import {isHeld} from '../open/holds.js';
-import {settleOpenWorld} from '../open/open-save.js';
+import {savedOpenRecord, settleOpenWorld} from '../open/open-save.js';
 import {runBankedRoutines} from '../open/routine-run-rule.js';
 import {DAY_4, deliverDay4Friend, finishDay4Promises} from './day-4-rule.js';
 import {townRaidEffects} from './town-raid-rule.js';
@@ -27,13 +27,27 @@ export function finishDay4(state, {holds, mesaEnabled = true} = {}) {
   return {...state, world: banked, ledger: banked.ledger, completed: true};
 }
 
+const same = (left, right) => left === right || JSON.stringify(left) === JSON.stringify(right);
+const refused = (profile, reason) => ({ok: false, changed: false, profile, reason});
+
+function day4SaveMatches(profile, chapter, kept) {
+  const snapshot = chapter.savedAtStart;
+  return Boolean(kept && snapshot && chapter.opening.seed === kept.seed && chapter.ledger.seed === kept.seed &&
+    same(kept, snapshot.ledger) && same(savedOpenRecord(profile), snapshot.open));
+}
+
 export function settleDay4(profile, chapter) {
-  if (!chapter.completed) return {ok: false, profile, reason: 'Finish the day before keeping it.'};
+  if (!chapter.completed) return refused(profile, 'Finish the day before keeping it.');
   const kept = savedLedger(profile);
-  const replay = kept && replayTelling(kept, chapter.ledger, DAY_4);
+  if (!day4SaveMatches(profile, chapter, kept)) return refused(profile, 'The saved day has changed.');
+  const replay = replayTelling(kept, chapter.ledger, DAY_4);
   if (replay) return {ok: true, changed: false, profile, replay: {expected: JSON.stringify(kept), differences: replay.differences}};
-  if (kept?.night !== DAY_4) return {ok: false, profile, reason: 'The saved day has changed.'};
+  if (kept.night !== DAY_4) return refused(profile, 'The saved day has changed.');
   return settleOpenWorld(profile, chapter.world, {atStart: chapter.atStart, savedAtStart: chapter.savedAtStart, atBank: true});
 }
 
-export const keepDay4Replay = (profile, chapter, expected) => replaceLedgerNight(profile, DAY_4, chapter.ledger, expected);
+export function keepDay4Replay(profile, chapter, expected) {
+  if (!chapter.completed) return refused(profile, 'Finish the day before keeping it.');
+  if (!day4SaveMatches(profile, chapter, savedLedger(profile))) return refused(profile, 'The saved day has changed.');
+  return replaceLedgerNight(profile, DAY_4, chapter.ledger, expected);
+}

@@ -3,9 +3,9 @@ import {test} from 'node:test';
 import {App} from '../src/app.js';
 import {chapterById} from '../src/story/chapters.js';
 import {applyChoice, bankHearth, hearthHeatNeeded} from '../src/story/ledger.js';
-import {beginLedger, savedLedger} from '../src/story/ledger-save.js';
+import {bankLedgerHearth, beginLedger, recordLedgerChoice, savedLedger} from '../src/story/ledger-save.js';
 import {day4Dot, day4Gate, day4School, day4ShipsSurround} from '../src/story/scenes/day-4.js';
-import {applyDay4Raid, finishDay4, prepareDay4Evening, settleDay4} from '../src/world/jobs/day-4-close.js';
+import {applyDay4Raid, finishDay4, keepDay4Replay, prepareDay4Evening, settleDay4} from '../src/world/jobs/day-4-close.js';
 import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
   day4TowerKeepers, deliverDay4Friend, DOT_PROMISE, finishDay4Promises, FIRE_RULES, giveDay4Pie, IMRE_PROMISE,
@@ -14,6 +14,7 @@ import {day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girder
 import {gasRunJob} from '../src/world/jobs/gas-run.js';
 import {townRaidStep} from '../src/world/jobs/town-raid.js';
 import {newWorld} from '../src/world/open/open-record.js';
+import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {reserveOuting} from '../src/world/open/day-rule.js';
 import {keepRoutine, routineFor} from '../src/world/open/routine-run-rule.js';
 
@@ -310,6 +311,7 @@ test('the App opens Day 4, asks the queue and banks the raid only once', () => {
     assert.equal(savedLedger(app.profile).stocks.embers, 6);
     const done = app.profile;
     assert.equal(settleDay4(done, job().chapter).changed, false);
+    assert.equal(settleDay4(done, job().chapter).replay, undefined);
     assert(job().chapter.completed);
   });
 });
@@ -329,5 +331,61 @@ test('a refused Day 4 dawn save leaves the previous registry and day untouched',
     assert(recovered.changed);
     assert.equal(savedLedger(recovered.profile).night, 5);
     assert.equal(settleDay4(recovered.profile, job().chapter).changed, false);
+  });
+});
+
+test('Day 4 only offers and replaces a replay on its unchanged, original telling', () => {
+  withApp(rig => {
+    const {app, job} = rig;
+    const opening = app.profile;
+    payRaid(rig);
+    const finished = job().chapter;
+    const sameCareerChanged = recordLedgerChoice(opening, 4, {id: 'elsewhere', effects: [mark('different-choice')]}).profile;
+    const foreignOpening = beginLedger({}, {seed: 484, night: 4, embers: 8}).profile;
+    const foreign = bankLedgerHearth(foreignOpening, 4).profile;
+    const stale = [sameCareerChanged, foreign];
+    for (const profile of stale) {
+      const refused = settleDay4(profile, finished);
+      assert.equal(refused.ok, false);
+      assert.equal(refused.replay, undefined);
+      assert.equal(refused.profile, profile);
+      assert.equal(keepDay4Replay(profile, finished, JSON.stringify(savedLedger(profile))).changed, false);
+    }
+
+    const old = bankLedgerHearth(opening, 4).profile;
+    const oldLedger = savedLedger(old);
+    const replayChapter = {...finished, savedAtStart: {ledger: oldLedger, open: savedOpenRecord(old)}};
+    const offered = settleDay4(old, replayChapter);
+    assert(offered.replay?.differences.some(row => row.slot === 'marks' && row.key === 'paid-over-wall'));
+    assert(!offered.changed);
+    assert.equal(offered.profile, old);
+    const wrongOpen = {...old, story: {...old.story, open: app.profile.story.open}};
+    assert.equal(settleDay4(wrongOpen, replayChapter).replay, undefined);
+    assert.equal(keepDay4Replay(wrongOpen, replayChapter, offered.replay.expected).changed, false);
+    assert.equal(keepDay4Replay(old, replayChapter, '{}').changed, false);
+    const replaced = keepDay4Replay(old, replayChapter, offered.replay.expected);
+    assert(replaced.ok && replaced.changed);
+    assert.equal(savedLedger(replaced.profile).night, 5);
+    assert(savedLedger(replaced.profile).marks.includes('paid-over-wall'));
+    assert.equal(keepDay4Replay(replaced.profile, replayChapter, offered.replay.expected).changed, false);
+  });
+});
+
+test('a legitimate same-career change during Day 4 remains on disk when the old run finishes', () => {
+  withApp(rig => {
+    const {app, job, memory} = rig;
+    let updatedBytes;
+    payRaid(rig, () => {
+      const saved = recordLedgerChoice(app.profile, 4, {id: 'while-out', effects: [mark('other-progress')]}).profile;
+      app.profile = saved;
+      assert(app._saveProfile());
+      updatedBytes = [...memory];
+    });
+    assert(job().chapter.completed);
+    assert.equal(savedLedger(app.profile).night, 4);
+    assert(savedLedger(app.profile).marks.includes('other-progress'));
+    assert.deepEqual([...memory], updatedBytes);
+    assert.equal(app.duel.state.arena.result.night2Replay, undefined);
+    assert.match(app.duel.state.arena.result.night2SaveIssue, /saved day has changed/);
   });
 });
