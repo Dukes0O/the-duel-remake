@@ -1400,6 +1400,7 @@ tasks:
     size: "L"
     status: "building"
     claimed_by: "Codex (laptop lane), since 5 December 2026"
+    waiting_on: "claude"
     needs: [NIGHTS-RAID]
     locks: ["story-last-night"]
     flag: "story-night-5"
