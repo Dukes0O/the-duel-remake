@@ -1164,12 +1164,13 @@ tasks:
 
   - id: DAY-4-HAUL-MARKER
     title: "Day 4's girder haul marker: stays behind a truck that leaves the road, and points across the town fence on the way home"
-    owner: "codex"
+    owner: "claude"
     model: "sol"
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude, night of 5 December 2026 (Kyle let Claude take tonight's Codex cards)"
     needs: []
     locks: []
     flag: "story-choices"
