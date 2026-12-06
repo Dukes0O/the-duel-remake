@@ -87,8 +87,13 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(short.cues.filter(cue => cue === 'story.hearth.out').length, 1);
   assert.deepEqual(rich, drive({effects: allies}), 'both fights and dawn replay from the same seed');
   assert.equal(drive({effects: [...allies, mark('school-fire-long-cold')], shared: true}).state.lastNight.ending, 'shared-fire');
+  const passage = drive({effects: [mark('tunnel-open')]});
+  assert.ok(passage.steps.includes('last-tunnel') && passage.cues.includes('night.whistle'));
+  const blocked = drive({effects: [mark('tunnel-open'), mark('ash-men-know-tunnel')]});
+  assert.ok(blocked.steps.includes('last-tunnel') && blocked.cues.includes('world.ashmen.horn'));
   const paid = drive({effects: [mark('paid-ash-toll'), mark('paid-over-wall')], bill: 'pay-for-peace'});
   assert.equal(paid.state.lastNight.ending, 'cold-town');
+  assert.deepEqual(paid.steps.slice(0, 2), ['last-bill-walk', 'last-bill']);
   assert.ok(!paid.steps.includes('last-road') && !paid.steps.includes('last-town'));
   assert.equal(paid.state.ledger.night, 6);
 }

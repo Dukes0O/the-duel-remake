@@ -322,6 +322,7 @@ function runLastAid(step, next, view, events, requests) {
       man.phase = 'turned';
       requests.push(requestMove(id, step.gate));
     }
+    requests.push({type: 'lastWalkersArrive', place: step.westEntries[0]});
     events.push({type: 'lastFavourCalled', id: 'last-favour', position: at(step.westEntries[0]), cue: 'night.whistle'},
       aided('last-favour', step.westEntries[0]));
   }

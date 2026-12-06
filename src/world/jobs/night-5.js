@@ -12,6 +12,7 @@ import {NIGHT_1_SITES} from './night-1.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
 import {advanceLastNight, enterLastNight} from './night-5-last.js';
 import {NIGHT_5_ENDING_NAMES, seeLastNightChoices} from './night-5-last-rule.js';
+import {mesaTunnelSegments} from './day-3-mesa-rule.js';
 import {OLD_SMOKE} from './old-smoke.js';
 import {chooseNight5, createNight5, deliverClinkerEmber, night5Lenders,
   night5FireRule, night5Midnight, seeNight5Lights, warmNight5Hearth} from './night-5-rule.js';
@@ -176,7 +177,7 @@ function prepareStep(state, job) {
   }
   const farFires = ['tower-view', 'tower-tin-town'].includes(step.id) ? state.tower.fires : null;
   job.steps[job.stepIndex] = {...step, scene};
-  return {...state, camera: step.camera ?? null, farFires, pot: step.pot ?? null, blanket: step.blanket ?? null,
+  return {...state, camera: step.camera ?? null, farFires, pot: step.pot ?? null, potHeat: step.potHeat ?? null, blanket: step.blanket ?? null,
     sceneLight: step.sceneLight === hearthLight && state.hearth?.low ? {...hearthLight, intensity: 9} : step.sceneLight ?? null,
     ...(step.id === 'walk-to-gate' && {night: true}),
     ...(step.id === 'last-picture' && state.lastNight?.ending !== 'cold-town' && {night: false, dawn: true})};
@@ -265,6 +266,7 @@ export function night5Job(seed, {world, snapshot = null}) {
   return {id: NIGHT_5_ID, seed, name: 'The Long Cold', startsAtOnce: true,
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
     furnaceActor: FURNACE_ID, escortTruck: 'big-bess',
+    ...(world.ledger.marks.includes('tunnel-open') && {groundTunnels: mesaTunnelSegments()}),
     mapWays: [{id: 'bridge', name: 'East Road to the Girder Bridge', points: bridgeRoad}],
     steps: [
       talk('hearth', NIGHT_5_HEARTH, 'bell', {sceneLight: hearthLight, chapterStage: stage(atHearth(), poseAtHearth)}),

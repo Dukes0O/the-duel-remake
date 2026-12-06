@@ -150,7 +150,13 @@ const reachBattleEnd = (where, stopFurnace) => {
       const actor = world.actors.find(row => row.furnace);
       if (!actor) throw Error('The furnace never came out');
       const furnace = actor.furnace;
+      const behind = () => {
+        const prior = {x: furnace.x - Math.sin(furnace.heading) * 16, z: furnace.z - Math.cos(furnace.heading) * 16};
+        const road = duel.course.nearest(prior.x, prior.z, state.s);
+        Object.assign(state, {s: road.s, prevS: road.s, lateral: road.lateral, prevLateral: road.lateral, speedMph: 0});
+      };
       for (let i = 0; i < furnace.battle.doorsToStop; i++) {
+        behind();
         for (let time = 0; furnace.phase !== 'glow' && time < 260; time++) app.advance(.16, 1 / 60);
         if (furnace.phase !== 'glow') throw Error('Furnace door did not glow: ' + furnace.phase);
         ids.push(furnace.door);
@@ -200,6 +206,15 @@ export async function run(context) {
   await context.waitFor(story('ready'), 'temporary chapter menu', 90000);
   const wait = (id, phase) => context.waitFor(story('step', id, phase), id + ' ' + (phase ?? ''), 90000);
   const choose = words => context.evaluate(story('choose', words));
+  const openOptions = async id => {
+    await wait(id, 'lines');
+    const count = await context.evaluate(js(() => {
+      const job = window.__qaApp.duel.state.arena.worldJob.job;
+      return job.steps[job.stepIndex].scene.lines.length;
+    }));
+    await advance(context, id, 'lines', count);
+    await wait(id, 'options');
+  };
   const move = () => context.evaluate(js(atMarker));
   const see = key => context.evaluate(js(visual, key));
   const ready = () => context.waitFor("window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'",
@@ -305,7 +320,7 @@ export async function run(context) {
     } else {
       await wait('walk-hearth');
       await move();
-      await wait('last-bill', 'options');
+      await openOptions('last-bill');
       await choose('Refuse the bill.');
     }
     await wait(key === 'four' ? 'last-picture' : 'last-stand');
@@ -319,7 +334,7 @@ export async function run(context) {
     assert.equal(resultDuring.midnight.oldSmokeIn, key === 'four');
     (proofs[key] ??= {}).midnight = resultDuring.midnight;
     if (key !== 'four') {
-      await wait('last-stand', 'options');
+      await openOptions('last-stand');
       if (key === 'two') await context.screenshot('choose-where-to-stand');
       const first = key === 'two' ? 'road' : 'town', other = first === 'road' ? 'town' : 'road';
       await choose(first === 'road' ? 'Stand on the East Road.' : 'Stand in Tin Town.');
@@ -334,7 +349,7 @@ export async function run(context) {
           return rig?.visible === true && rig.userData.doorsOpen === true;
         }), 'furnace doors open');
         await context.screenshot('the-open-furnace');
-        await wait('his-fire', 'options');
+        await openOptions('his-fire');
         await choose('Leave it lit');
       }
     }

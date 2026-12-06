@@ -121,7 +121,7 @@ function createLongColdView(group) {
       if (pot.visible) {
         const {x, y, z} = chapter.pot;
         pot.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
-        pot.userData.update(clock, .92);
+        pot.userData.update(clock, chapter.potHeat ?? .92);
       }
       blanket.visible = !!chapter?.blanket;
       if (blanket.visible) {
@@ -1304,6 +1304,7 @@ export function createScablandsScene(course,options={}){
           worldJob?.definition?.storyId === 'everburn' || worldJob?.definition?.escortTruck === 'big-bess'
             ? worldJob.actors?.find(item => item.id === 'big-bess') : null;
         placeRig(bessRig,escort,worldJob?.job?.steps?.[worldJob.job.stepIndex]?.path||[],0,true,bessPlace,BESS_REST);
+        bessRig.userData.plated = escort?.plated === true;
         bessWear.follow(bessRig);
       }
       // Place each brazier at the carry step's named position.

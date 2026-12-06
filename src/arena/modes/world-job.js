@@ -11,7 +11,7 @@ import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMule
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
 import {MESA_RADIO_ID, mesaMouth} from '../../world/jobs/day-3-mesa-rule.js';
-import {createStoryPeople, advanceStoryPeople, setStoryPersonAction} from '../../world/jobs/story-people.js';
+import {createStoryPeople, advanceStoryPeople, setStoryPersonAction, walkerGroupAt} from '../../world/jobs/story-people.js';
 import {NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute,
   night2CampSolids, stepNight2Siege, watchNight2Camp, watchNight2Riders} from '../../world/jobs/night-2.js';
 import {stepNight2FootFight, settleNight2Knockout, NIGHT_2_WASH_CREW} from '../../world/jobs/night-2-fight.js';
@@ -1785,6 +1785,17 @@ function applyRequests(duel, worldJob, requests) {
     if (worldJob.serviceSheds && request.type === 'wash') {
       const washed = applyEffects(worldJob.open.world, {id: 'car/wash', effects: [{type: 'dirt', to: 0}]});
       worldJob.open = {...worldJob.open, world: washed.world};
+      continue;
+    }
+    if (request.type === 'lastWalkersArrive') {
+      const at = request.place.position;
+      const current = worldJob.storyPeople ?? [];
+      const arriving = walkerGroupAt(at, Math.PI / 2, scablandsSurfaceHeightAt)
+        .filter(person => person.id.startsWith('walker-') && !current.some(present => present.id === person.id))
+        .slice(0, 3).map(person => ({...person, cart: false, action: 'walk',
+          path: [{...person.position, x: person.position.x + 12}]}));
+      worldJob.storyPeople = [...current, ...createStoryPeople(arriving)];
+      worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
       continue;
     }
     if (request.type === 'lastStoryMove') {

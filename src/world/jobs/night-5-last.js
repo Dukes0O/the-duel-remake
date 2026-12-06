@@ -4,6 +4,7 @@ import {NIGHT_1_SITES} from './night-1.js';
 import {LAND} from '../scablands-names.js';
 import {ROAD_NET} from '../scablands-road.js';
 import {nearestOnLine, pathLength, roadWay, sampleLine, sliceLine} from '../scablands-ways.js';
+import {mesaExit, mesaMouth} from './day-3-mesa-rule.js';
 import {fieldBattleJob, FIELD_BATTLE_GAP_METRES} from './gas-run.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
 import {townRaidStep, TOWN_RAID_SITES} from './town-raid.js';
@@ -54,13 +55,17 @@ function riders(prefix, start, heading, sides) {
     lastNightRider: true, heading, start: onRoad(turn(start, heading, side, (index % 2) * 12 - 4))}));
 }
 
-function atGateOffer() {
+function atGateOffer(walking = false) {
   const point = roadAt(gateAlong - 39);
   const approach = near(point, -4, -3);
   const visitor = near(point, -3, -1);
+  const origin = near(point, -3.9, -5.2);
+  const ashRider = walking ? person('last-pot-rider', origin, facing(origin, visitor),
+    {figure: 'clinker-folk', action: 'walk', path: [visitor]}) :
+    person('last-pot-rider', visitor, facing(visitor, approach), {figure: 'clinker-folk', action: 'show-hands'});
   return {actor: stillFurnace(point, facing(point, gate)),
     camera: cut(raise(approach, 1.6), raise(point, 1.2), 53), sceneLight: lamp(visitor),
-    chapterStage: stage([person('clinker', visitor, facing(visitor, approach), {action: 'show-hands'})])};
+    ...(!walking && {pot: near(visitor, .4, -.7), potHeat: 0}), chapterStage: stage([ashRider])};
 }
 
 export function night5RoadBattle(chapter) {
@@ -225,10 +230,31 @@ function stand(chapter, job) {
   go(job, 'last-stand');
 }
 
+function tunnelParty(side) {
+  const heading = mesaMouth.heading;
+  const exit = night2Point(mesaExit.x, mesaExit.z);
+  const names = side === 'friends' ? ['tin-porter', 'tin-cook'] : ['tunnel-raider-1', 'tunnel-raider-2'];
+  const cast = names.map((id, index) => {
+    const start = turn(exit, heading, index ? -.8 : .8, -.8 - index * 1.3);
+    return person(id, start, heading, {action: 'walk', path: [turn(exit, heading, index ? -1.2 : 1.2, 8)],
+      ...(side === 'ash-men' && {figure: 'clinker-folk'})});
+  });
+  const eye = turn(exit, heading, 5, 6.2);
+  return {id: 'last-tunnel', kind: 'night-5-action', action: 'still', then: 'last-road', stationary: true,
+    seconds: 4.2, camera: cut(raise(eye, 1.65), raise(exit, .85)), sceneLight: lamp(exit, 17),
+    chapterStage: stage(cast)};
+}
+
 function beginFight(chapter, job, where) {
   const row = where === 'road' ? night5RoadBattle(chapter) : night5TownBattle(chapter);
   put(job, row);
-  go(job, row.id);
+  if (where === 'road' && chapter.lastNight.aid.tunnel) {
+    const passage = tunnelParty(chapter.lastNight.aid.tunnel);
+    put(job, passage);
+    go(job, passage.id);
+    const hostile = chapter.lastNight.aid.tunnel === 'ash-men';
+    cue(job, 'last-tunnel-party', hostile ? 'world.ashmen.horn' : 'night.whistle', mesaExit);
+  } else go(job, row.id);
 }
 
 function showSurround(job, road, stopped) {
@@ -264,7 +290,9 @@ export function enterLastNight(chapter, job) {
   if (chapter.midnight.oldSmokeIn) return ending(chapter, job);
   if (chapter.lastNight.paidTwice) {
     put(job, talk('last-bill', scenes.bill, 'last-summary', atGateOffer()));
-    go(job, 'last-bill');
+    put(job, {id: 'last-bill-walk', kind: 'night-5-action', action: 'still', then: 'last-bill', stationary: true,
+      seconds: 3.5, ...atGateOffer(true)});
+    go(job, 'last-bill-walk');
     cue(job, 'furnace-bill', 'world.ember.scoop', gate);
   } else stand(chapter, job);
   return chapter;
