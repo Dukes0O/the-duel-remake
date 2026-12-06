@@ -1065,3 +1065,27 @@ Cinder's respirator, belt pouches and cylinder now project from her clothes. The
   first.
 - **The story rig has no finger joints.** A child who points uses the whole hand; the fingers are drawn together
   before export.
+
+### A dressed child from photographs (PEOPLE-REBUILD-NIGHT-2, Wim, 6 December)
+
+`tools/blender/people-wim.py` dresses Wim by the story builder (`people-story.py`, loaded as a library) and the head
+builder, then makes the crew's three closed parts at two distances. What was learned:
+
+- **Carry the weights to the closed parts by nearest surface, not by `bind_body`.** `crew_rig.bind_body` expects a
+  grown body's proportions. Each closed piece takes its weights from the shells it was made from (a data transfer
+  from the nearest face), then at most four joints a point, normalised.
+- **Mend the wrapped seams after thinning.** A thinned face that crosses a tube's or the head's wrapped seam takes
+  picture from both edges and draws a zigzag streak. Move its corners on the smaller side across to the larger side.
+- **Mask the near arm in the profile.** When an arm hangs across the coat in the side photograph, the coat would take
+  the arm's colour. Blank the arm's box in the side view's coat outline and draw the coat's front edge straight
+  through it.
+- **A hat with ear flaps needs its false wall cut.** The two head outlines make the head solid out to the flaps in
+  front of them too, and that wall takes the cheek's colour from the side photograph. Keep the head in front of the
+  flaps within the face's own outline, the neck and the jaw line (`spec['flaps']`, passed to the head builder's carve
+  as its `keep` test).
+- **Measure colours in the game, not by eye.** The stand file reads small squares of jacket, face, hat, leggings and
+  boots off a picture the game draws and prints them beside the same places on the photograph; `spec['shade']`
+  multiplies each part's picture until they agree. The jacket's upper half draws darker than its skirt in the
+  Scablands' sun, so one factor cannot bring every place on it within 15 a channel.
+- **Measure the neck on a level cut.** Points alone miss a coarse neck. Cut the surfaces that the head and neck joints
+  carry at the middle of the neck joint, and the head at its widest, across and front to back.
