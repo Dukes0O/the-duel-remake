@@ -85,6 +85,11 @@ export const page = {
   // BOWL-MENU-FRAME: the game's own render loop, as a player has it (page.enter stops it), for the menu frames.
   live: `(() => { window.__qaApp.start(); return true; })()`,
   idle: `(() => { window.__qaApp.stop(); return true; })()`,
+  // The menu scene is being drawn: the renderer has loaded, finished preparing its shaders and presented a frame, and
+  // nothing holds the picture now. Until then every renderer frame stops at the shader warmup and draws nothing.
+  menuDrawn: `(() => { const app = window.__qaApp, host = window.__render?.renderer.domElement.parentElement;
+    return !!host && app.visualReady && !!host.dataset.visualReadyMs && host.dataset.vehicleAsset === 'ready' &&
+      ['ready', 'fallback', 'off', 'unsupported-fallback'].includes(host.dataset.warmupStatus); })()`,
   hiddenResize: `(async () => { const view = window.__render, host = view.renderer.domElement.parentElement, style = host.getAttribute('style') || '';
     const aspect = view.camera.aspect, before = view.renderer.info.render.frame;
     host.style.width = '0px'; host.style.height = '0px'; dispatchEvent(new Event('resize'));
@@ -179,6 +184,10 @@ export async function run(context) {
   await context.evaluate(page.live);
   await context.evaluate(page.openPicker);
   await context.waitFor(page.picker, 'the picker offers night one with the lent truck', 10000);
+  // The renderer's code is loaded after the menu appears, and its shaders are compiled before its first picture. On
+  // 6 December the first picture came about 4.7 seconds after the renderer was attached in the headless browser, after the
+  // resize below had already been tried, so the six frames and the resize were measured while nothing was drawn.
+  await context.waitFor(page.menuDrawn, 'the menu scene is drawn behind the picker', 120000);
   for (let frame = 0; frame < 6; frame++) await context.evaluate(page.frame);
   // The cause Claude found on 26 November: a hidden window measures 0 by 0, and a resize then made the camera's aspect
   // 0 / 0, so the menu camera's place on the course was not a number and the throw stopped the drawing loop.
