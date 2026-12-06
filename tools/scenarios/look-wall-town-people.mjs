@@ -185,8 +185,19 @@ export async function run(context) {
         townVisit: {tag: {hung: true}, admitted: true}};
       if (state.fighter) Object.assign(state.fighter, {x: town.origin.x + picture.from[0] - (picture.name === 'rows-dusk' ? 3 : 0), z: town.origin.z + picture.from[2],
         y: town.floor, groundY: town.floor});
-      if (picture.sale) Object.assign(state.fighter, {x: town.origin.x + 164, z: town.origin.z - 18});
       app.advance(.05);
+      if (picture.sale) {
+        // Since WALK-SOLIDS-RATCHET, Ma Clutch's own spot is solid, and a walker put inside a solid is set back where
+        // he last stood clear. Stand at the first clear place within her three metres of speech, as a player does.
+        const shop = {x: town.origin.x + 164, z: town.origin.z - 18}, f = state.fighter, spots = [[0, 0]];
+        for (const r of [1.2, 1.8, 2.4]) for (let k = 0; k < 12; k++) spots.push([Math.cos(k * Math.PI / 6) * r, Math.sin(k * Math.PI / 6) * r]);
+        const clear = spots.find(([dx, dz]) => {
+          Object.assign(f, {x: shop.x + dx, z: shop.z + dz, y: town.floor, groundY: town.floor});
+          app.advance(.05);
+          return Math.hypot(f.x - shop.x, f.z - shop.z) <= 2.9;
+        });
+        if (!clear) throw Error('No clear place to stand within speech of Flat Tyre');
+      }
       if (picture.sale) {
         const style = document.createElement('style'); style.textContent = '.story-talk,.story-talk *{visibility:visible!important}'; document.head.appendChild(style);
         app.keys.KeyF = true; app.advance(.05); app.keys.KeyF = false;
