@@ -47,6 +47,20 @@ export const EXILE_BARRICADES = Object.freeze([
   ...west.slice(1).flatMap((end, i) => scrapBarrier('exile-west-' + i, west[i], end)),
 ].map(Object.freeze));
 
+function gateLeaves(opened) {
+  const angle = Math.atan2(gate.through.x, gate.through.z), span = gate.opening / 2;
+  return Object.freeze([-1, 1].map(side => {
+    const localX = side * (opened ? span : span / 2), localZ = opened ? span / 2 : 0;
+    const point = ground(gate.x + localX * Math.cos(angle) + localZ * Math.sin(angle),
+      gate.z - localX * Math.sin(angle) + localZ * Math.cos(angle));
+    return Object.freeze({...point, id: 'exile-gate-leaf-' + side, kind: 'wall', shape: 'box',
+      heading: angle + (opened ? side * Math.PI / 2 : 0), base: Math.min(point.y, beside(0, 0).y) - .1,
+      halfX: span / 2 + .01, halfZ: .26, height: 3.25});
+  }));
+}
+
+export const EXILE_GATE_LEAVES = Object.freeze({closed: gateLeaves(false), open: gateLeaves(true)});
+
 export const EXILE_OPENINGS = Object.freeze([
   {id: 'main-gate', from: beside(0, 8), to: beside(0, -8)},
   {id: 'east-join', from: ground(5986, 72), to: ground(5999, 77)},

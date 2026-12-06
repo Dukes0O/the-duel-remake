@@ -3,8 +3,8 @@ import {STORY_PEOPLE} from '../../story/people.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../open/content/people-town.js';
 import {WALL_TOWN_PEOPLE} from '../open/content/wall-town-people.js';
 import {currentAmends, deliverAmends} from '../open/tin-town-exile.js';
-import {EXILE_BARRICADES, EXILE_CAMP, EXILE_GATE_DROP, EXILE_HANDS, EXILE_PILES, EXILE_WATCH} from '../tin-town-exile-places.js';
-import {TIN_TOWN_GATE, TIN_TOWN_SWING_SECONDS} from '../tin-town-gate.js';
+import {EXILE_BARRICADES, EXILE_CAMP, EXILE_GATE_DROP, EXILE_GATE_LEAVES, EXILE_HANDS, EXILE_PILES, EXILE_WATCH} from '../tin-town-exile-places.js';
+import {TIN_TOWN_SWING_SECONDS} from '../tin-town-gate.js';
 import {HAUL_PIECES, haulLine, stepHaul} from './steps/haul.js';
 import {HARM_WARNING, personCondition} from './people-harm.js';
 import {peopleHarmNight, setTinTownExile} from './people-harm-runtime.js';
@@ -37,24 +37,24 @@ function speak(duel, line) {
 }
 
 export function syncTinTownExile(job, dt) {
-  if (!job.peopleHarmOn || !job.solidGrid) return;
-  const closed = job.tinTownExile?.gateClosed === true;
-  if (closed) {
+  if (!job.peopleHarmOn || !job.solidGrid || !job.tinTownExile) return;
+  if (job.tinTownExile.gateClosed) {
     if (!job.tinTownExileShut) {
-      job.solidGrid.setOpenSolids('tin-town-exile', EXILE_BARRICADES);
+      job.solidGrid.setOpenSolids('tin-town-exile', [...EXILE_GATE_LEAVES.closed, ...EXILE_BARRICADES]);
+      job.solidGrid.setTownGate(null);
       job.tinTownExileShut = true;
       job.tinTownExileOpening = false;
       job.tinTownGateProgress = 0;
-      job.solidGrid.setTownGate(TIN_TOWN_GATE, 0);
-
     }
-  } else if (job.tinTownExileShut) {
-    if (!job.tinTownExileOpening) {
-      job.solidGrid.setOpenSolids('tin-town-exile', []);
-      job.tinTownExileOpening = true;
-      // Passage is admitted when the final piece is unloaded. The leaves still swing all the way in the scene.
-      job.solidGrid.setTownGate(TIN_TOWN_GATE, 1);
-    }
+    return;
+  }
+  if (!job.tinTownExileOpening && (job.tinTownExileShut || job.definition.id === 'open-roam')) {
+    // Passage is admitted when the final piece is unloaded. The two leaves still swing all the way in the scene.
+    job.solidGrid.setOpenSolids('tin-town-exile', EXILE_GATE_LEAVES.open);
+    job.solidGrid.setTownGate(null);
+    job.tinTownExileOpening = true;
+  }
+  if (job.tinTownExileShut) {
     job.tinTownGateProgress = Math.min(1, job.tinTownGateProgress + dt / TIN_TOWN_SWING_SECONDS);
     if (job.tinTownGateProgress === 1) job.tinTownExileShut = false;
   }
@@ -63,7 +63,7 @@ export function syncTinTownExile(job, dt) {
 export function tinTownExilePeople(job) {
   if (!job.tinTownExile?.gateClosed) return [];
   const help = ['carry', 'unloading'].includes(job.tinTownAmends?.trip?.phase);
-    const group = help ? [...EXILE_WATCH, ...EXILE_HANDS] :
+  const group = help ? [...EXILE_WATCH, ...EXILE_HANDS] :
     job.tinTownAmends?.gateVisit ? [...EXILE_WATCH, EXILE_HANDS[2]] : EXILE_WATCH;
   return group.filter(person => !personCondition(job.peopleHarm, person, peopleHarmNight(job)).dead);
 }

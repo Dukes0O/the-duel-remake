@@ -842,7 +842,7 @@ for (const [jobId, points, start] of [
   for (const {id, from, to} of EXILE_OPENINGS) {
     const heading = Math.atan2(to.x - from.x, to.z - from.z);
     const hit = job.solidGrid.near(from.x, from.z, to.x, to.z, 4).some(solid =>
-      (solid.id.startsWith('exile-') || solid.id === 'hot-delivery-town-door') && sweepObstacle(from, to, solid, heading));
+      solid.id.startsWith('exile-') && sweepObstacle(from, to, solid, heading));
     assert(hit, id + ' catches a car at the physical closure');
     standAt(from, heading);
     for (let i = 0; i < 450; i++) stepFighter(duel.course, state, state.fighter, {forward: true, sprint: true});
@@ -886,7 +886,10 @@ for (const [jobId, points, start] of [
   tick(8, .25);
   assert.equal(job.tinTownGateProgress, 1);
   const mainGate = EXILE_OPENINGS[0];
-  assert(!job.solidGrid.townGate.some(solid => sweepObstacle(mainGate.from, mainGate.to, solid, Math.PI)));
+  const leaves = job.solidGrid.near(mainGate.from.x, mainGate.from.z, mainGate.to.x, mainGate.to.z, 8)
+    .filter(solid => solid.id.startsWith('exile-gate-leaf-'));
+  assert.equal(leaves.length, 2);
+  assert(!leaves.some(solid => sweepObstacle(mainGate.from, mainGate.to, solid, Math.PI)));
   assert(!job.solidGrid.near(5904, 0, 5922, 0, 2).some(row => row.id.startsWith('exile-')));
   placeDrive(EXILE_GATE_DROP.position);
   kill('tin-child');
