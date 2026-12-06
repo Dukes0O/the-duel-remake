@@ -1,5 +1,15 @@
 # WILD-PLENTY
 
+**Round 2** (merged parts 1 and 2 at eb601f3f1). **The pool:** measured first: the road is drawn 9.5 cm above the
+ground under it (Tremblant Woods, Panorama Ridge, Ardennes, Summit Run), and the pool lay 4 cm above the ground, so 5.5 cm
+under the road. A heap and its pool now lie on what is drawn under them (`drawnSurfaceHeight` in `wildlife-view.js`: the
+road deck on the road, its shoulder, else the ground), and the pool lies 4 cm above that, over the painted lines too; a
+crossing animal walks on the road deck. `test-wildlife-crossing` builds the road, its lines and shoulders as `world.js`
+does (heights read from `world.js`) and checks every point of the pool is above them: 4.0 cm at Tremblant Woods (5.5 cm
+under before the fix, seen failing). **The verge:** `tools/scenarios/wildlife-plenty.mjs` takes one picture at Tremblant
+Woods and one at Panorama Ridge where a driver sees the most animals ahead, and prints how many a lap holds (race 1 of
+day 20800: 10 herds and 19 animals at Tremblant Woods, 12 and 39 at Panorama Ridge). **Checks:** being run; the next commit gives them.
+
 Both parts sit behind the new switch `wildlife-plenty` (dev), which needs `wildlife` on. The design is in
 `docs/HELI_WILDLIFE.md` section 3.6. **Push 1 (a506f87bb), more animals:** one herd per 15 s of reference lap (3 to 20 a
 lap, 10 s apart, 10 to 60 m out), and up to 24 drawn within 300 m from the road. **Push 2 (0143b476d, c203085e8), the
@@ -30,7 +40,11 @@ stops with `Runtime.evaluate timed out`.
 **Changed assertions (rule 18):** `test-feature-flags` now counts 84 switches and lists `wildlife-plenty` as dev.
 `test-wildlife-view` pins `planRace(..., roadside, plenty)` ahead of clearing the count. Nothing was loosened.
 
-**For Claude to run (laptop):** `test-full-check` and `test-lab-radio`; `node tools/browser-harness.mjs scenario
-wildlife-crossing` for the crossing from the driver's seat and the heap (never run, so it may need a fix); plus a
-picture of a busy verge at Tremblant Woods and at Panorama Ridge. Then the frame check on Performance at Tremblant Woods
-with the switch on, and a hand drive of three courses with it on (dodge one, hit one). **Removed:** nothing.
+**For Claude to run (laptop):**
+
+- `node tools/browser-harness.mjs scenario wildlife-crossing`: the pool shows red beside and under the heap in `heap.png`
+  and `hit-from-seat.png`.
+- `node tools/browser-harness.mjs scenario wildlife-plenty`: judge the two verge pictures (never run here).
+- The frame check on Performance at Tremblant Woods with the switch on, and the hand drive (`CLAUDE-HAND-DRIVES`).
+
+**Removed:** nothing.

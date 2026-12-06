@@ -47,6 +47,7 @@ import {renderedGroundHeight} from './rendered-ground.js';
 import {WILDLIFE_MODELS, APPROVED_MODEL_IDS, wildlifeModelUrl} from './wildlife-models.js';
 import {calendarPlayDay, viewPlayDay} from './wildlife-day.js';
 import {CROSSING, crossingRace} from './wildlife-crossing.js';
+import {ROAD_SHOULDER_WIDTH} from './config.js';
 
 // Every number of the drawing, once. Metres, seconds, radians.
 export const WILDLIFE_VIEW = Object.freeze({
@@ -82,6 +83,12 @@ export const WILDLIFE_VIEW = Object.freeze({
   crossingBlood: 1.5,      // the pool under an animal that crossed the road and was hit: half again as wide (WILD-PLENTY)
   crossingAppear: .4,      // it fades in over this many seconds as it steps out of cover...
   crossingGone: 8,         // ...and, across, runs on this many metres into cover, fading as it goes
+  // The road and its shoulder as src/world.js draws them: strips this far above the road's line, which itself lies
+  // above the ground under it (checked against world.js in tools/test-wildlife-crossing.mjs). A heap and its pool on
+  // the road lie on the road, not on the ground under it (WILD-PLENTY round 2).
+  roadDeck: .035,
+  shoulderDeck: .018,
+  bloodLift: .04,          // the pool lies this far above whatever is drawn under it, over the painted lines too
   birdOnGround: .8,        // a bird that has risen less than this since take-off can still be hit
 });
 
@@ -207,6 +214,18 @@ export function birdFlight(start, dirX, dirZ, age) {
 // The play day (calendarPlayDay) and the day the animals are planned for (viewPlayDay) live in src/wildlife-day.js,
 // which the app reads too (WILD-PLENTY).
 export {calendarPlayDay, viewPlayDay};
+
+// The top of what is drawn at (x, z): the road deck on the road, its shoulder beside it, else the rendered ground;
+// `fallback` where there is none. `s` and `lateral` may be given when known (its place on the lap and across the road).
+export function drawnSurfaceHeight(course, {x, z, s = null, lateral = null}, fallback = 0) {
+  if (s === null || lateral === null) { const near = course.nearest(x, z); s = near.s; lateral = near.lateral; }
+  const ground = renderedGroundHeight(course, {x, z, s, off: lateral});
+  let top = Number.isFinite(ground) ? ground : -Infinity;
+  const half = course.roadHalfWidthAt(s), across = Math.abs(lateral), followsGround = course.def.arena || course.def.offroad;
+  if (across <= half) top = Math.max(top, (followsGround ? course.groundAt(s, lateral) : course.worldAt(s, lateral)).y + WILDLIFE_VIEW.roadDeck);
+  else if (!followsGround && across <= half + ROAD_SHOULDER_WIDTH) top = Math.max(top, course.worldAt(s, lateral).y + WILDLIFE_VIEW.shoulderDeck);
+  return Number.isFinite(top) ? top : fallback;
+}
 
 // ---------------------------------------------------------------------------
 // The view
@@ -407,11 +426,10 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     revision++;
   }
 
-  // Where the race has it: its place on the lap and its lateral, on the rendered ground.
+  // Where the race has it: its place on the lap and its lateral, on whatever is drawn there (the road deck on the road).
   function crosserAt(course, row, raceS, lateral) {
     const s = row.s + (raceS - row.raceS), at = course.worldAt(s, lateral);
-    const y = renderedGroundHeight(course, {x: at.x, z: at.z, s: course.phase(s), off: lateral});
-    return {x: at.x, y: Number.isFinite(y) ? y : at.y, z: at.z, heading: at.heading};
+    return {x: at.x, y: drawnSurfaceHeight(course, {x: at.x, z: at.z, s: course.phase(s), lateral}, at.y), z: at.z, heading: at.heading};
   }
 
   function stepCrossers(frame, course, dt, vx, vy, vz, limit) {
@@ -544,11 +562,10 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   }
 
   // ---- knocked down ---------------------------------------------------------
-  // The rendered ground's height where (x, z) is, or `fallback` off the course's ground.
+  // The height of what is drawn where (x, z) is (the road deck on the road, else the ground), or `fallback` off the
+  // course's ground. A heap and its pool lie on it.
   function groundAt(course, x, z, fallback) {
-    const near = course.nearest(x, z);
-    const y = renderedGroundHeight(course, {x, z, s: near.s, off: near.lateral});
-    return Number.isFinite(y) ? y : fallback;
+    return drawnSurfaceHeight(course, {x, z}, fallback);
   }
 
   // Car `index` has hit this animal: it falls by its size (thrown on and tumbling, onto its side, or slumped where
@@ -635,7 +652,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     turn.setFromAxisAngle(up, entity.yaw);
     blood.quaternion.copy(tilt).multiply(turn);
     blood.scale.set(WILDLIFE_VIEW.bloodSmear, 1, 1);
-    blood.position.set(x, here + .04, z);
+    blood.position.set(x, here + WILDLIFE_VIEW.bloodLift, z);
     entity.herd.add(blood);
     entity.blood = blood;
   }
