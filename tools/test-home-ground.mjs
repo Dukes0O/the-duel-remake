@@ -11,7 +11,7 @@ import {controlKey, formatControlText} from '../src/control-text.js';
 import {shortBoardLines} from '../src/world/open/home-rule.js';
 import {HOME_SIDES, homeBounds, workingBounds, outerLine, growthStakes, GROW_SECONDS} from '../src/world/open/content/home-bounds.js';
 import {startGrowth, markGrowth, scoopGrowth, growthPatches, handGrowthToCrew, finishGrowth, growRefusal} from '../src/world/open/home-grow-rule.js';
-import {fenceClosed, toGrid, outsideBy, groundCentre} from '../src/world/open/home-rule.js';
+import {fenceClosed, toGrid, outsideBy, groundCentre, greenhousePots} from '../src/world/open/home-rule.js';
 import {newVane, VANE_CUES} from '../src/world/open/content/home-vane.js';
 import {newFilter, FILTER_CUES, FILTER_PLACES, openHomeDitches} from '../src/world/open/content/home-filter.js';
 import {filterInvitation, openFilterSitting, readFilterPlan, filterPipeRoute, filterTrenchReady, loadFilterSand,
@@ -4240,6 +4240,221 @@ const memory = values => {
   check(beforeTap.scene.lines.some(l => l.words === VANE_WORDS.plan), 'Auntie offers a future tap before it is clean');
   check(vaneTalk('auntie-solder', worldOf({...bottle, filter: home.filter})).scene.lines.some(l => l.words === VANE_WORDS.cleanPlan), 'Auntie recognises a tap that is clean');
 }
+
+{
+  const seed = 37, greenhouse = {kind: 'greenhouse', i: 8, j: 8, turn: 0, stage: 4};
+  const tower = {kind: 'tower', i: 12, j: 12, turn: 0, stage: 4};
+  const shed = {kind: 'shed', i: 4, j: 4, turn: 0, stage: 4};
+  const pots = greenhousePots(greenhouse).map((row, n) => n < 3 ? {...row, crop: 'firePeppers', grown: HOME_CROPS.firePeppers.seconds} : row);
+  const home = {...newHome('Greenhouse raid', 1000), builds: [greenhouse, shed], pots, eggs: 45, scrap: 90};
+  const view = {...viewOf(groundPoint(1, 1)), partOfDay: 'dusk', difficulty: 'medium'};
+  const raidCase = record => {
+    const raid = startHomeRaid(record, seed, false);
+    return {home: record, raid: {...raid, riders: raid.riders.map((rider, n) =>
+      ({...rider, entered: true, position: groundPoint(10, 10), health: n === 0 ? rider.health : 0}))}, events: []};
+  };
+  const advance = (result, seconds, extra = {}) => {
+    const events = [...result.events];
+    while (seconds > 1e-8 && !result.raid.outcome) {
+      const dt = Math.min(.25, seconds);
+      result = stepHomeRaid(result.home, result.raid, {...view, ...extra}, dt, seed);
+      events.push(...result.events); seconds -= dt;
+    }
+    return {...result, events};
+  };
+  const ring = Array.from({length: 20}, (_, i) => [
+    {kind: 'panel', i, j: 0, axis: 'x', level: 2}, {kind: 'panel', i, j: 20, axis: 'x', level: 2},
+    {kind: 'panel', i: 0, j: i, axis: 'z', level: 2}, {kind: 'panel', i: 20, j: i, axis: 'z', level: 2},
+  ]).flat();
+  const opening = row => row.axis === 'x' && row.j === 20 && row.i >= 8 && row.i < 12;
+  const single = row => row.axis === 'x' && row.j === 20 && row.i === 9;
+  const cuesAt = (result, id) => result.events.filter(event => event.cue === id);
+  const first = result => result.raid.sneaks?.[0];
+  const take = result => result.home.pots.filter((pot, n) => pot.grown < pots[n].grown).length;
+  const failures = [];
+  const sneakCase = (name, test) => {
+    try { test(); } catch (err) { failures.push(new Error(name + ': ' + err.message)); }
+  };
+  sneakCase('arrival', () => {
+    const pre = advance(raidCase(home), 29.75);
+    equal(pre.raid.sneaks?.length, 0, 'waits for the thirtieth second');
+    const due = advance(pre, .25);
+    equal(due.raid.sneaks?.length, 1, 'a real raid drops one foot Rat');
+    const late = {...home, raids: {...home.raids, lost: 2, won: 3}};
+    equal(advance(raidCase(late), 30).raid.sneaks?.length, 2, 'the sixth real raid drops two');
+    const lesson = startHomeRaid(home, seed, true);
+    equal(stepHomeRaid(home, lesson, view, 30, seed).raid.sneaks?.length ?? 0, 0, 'the lesson never drops a sneak');
+    equal(advance(raidCase({...home, pots: pots.map(row => ({...row, crop: null, grown: 0}))}), 30).raid.sneaks?.length, 0,
+      'empty pots do not bring sneaks');
+  });
+  sneakCase('open gate', () => {
+    const gate = {kind: 'gate', i: 8, j: 20, axis: 'x', level: 2};
+    const result = advance(raidCase({...home, pieces: [...ring.filter(row => !opening(row)), gate]}), 125, {gateOpen: true});
+    equal(take(result), 2, 'walks through the open gate and picks two pots');
+    equal(cuesAt(result, 'home.sneak.climb').length, 0, 'does not climb an open gate');
+  });
+  sneakCase('fallen panel', () => {
+    const result = advance(raidCase({...home, pieces: ring.map(row => single(row) ? {...row, down: true} : row)}), 125);
+    equal(take(result), 2, 'steps through the fallen panel');
+    equal(cuesAt(result, 'home.sneak.climb').length, 0, 'does not climb a fallen panel');
+  });
+  sneakCase('tin', () => {
+    const tin = {...home, pieces: ring.map(row => single(row) ? {...row, level: 1} : row)};
+    let result = raidCase(tin);
+    for (let i = 0; i < 400 && !first(result)?.climb; i++) result = advance(result, .25);
+    check(first(result)?.climb, 'finds the only climb along the scrap wall');
+    const before = advance(result, 2.5);
+    check(first(before)?.climb, 'still on the tin before three seconds');
+    const after = advance(before, .75);
+    check(!first(after)?.climb, 'clears the tin after three seconds');
+    const finished = advance(after, 50);
+    equal(take(finished), 2, 'climbing gets him to the pots');
+    check(cuesAt(finished, 'home.sneak.climb').length >= 1, 'the climb rattles the tin');
+  });
+  sneakCase('scrap walls', () => {
+    const blocked = advance(raidCase({...home, pieces: ring}), 140);
+    equal(take(blocked), 0, 'scrap walls stay shut');
+    check(first(blocked)?.fled, 'gives up and leaves after searching for an entry');
+  });
+  sneakCase('latch', () => {
+    let result = raidCase({...home, builds: [{...greenhouse, latch: true}, shed]});
+    for (let i = 0; i < 440 && !cuesAt(result, 'home.sneak.latch').length; i++) result = advance(result, .25);
+    check(cuesAt(result, 'home.sneak.latch').length, 'starts a loud latch rattle');
+    check(cuesAt(result, HOME_CUES.raidCall).length, 'the first rattle calls the lookout');
+    equal(take(advance(result, 24)), 0, 'twenty-four seconds leaves the latch shut');
+    equal(take(advance(result, 30)), 2, 'staying away gives him time to prise it and take food');
+    const door = buildingDoor(greenhouse);
+    const defended = advance(result, 50, {fighter: {...view.fighter, position: door}});
+    equal(take(defended), 0, 'the player within six metres makes him leave');
+  });
+  sneakCase('lamplight', () => {
+    const lit = {...home, builds: [greenhouse, shed, tower], lamps: [{i: 9, j: 12}]};
+    const manned = {homeTower: {row: tower, progress: 1}};
+    const stopped = advance(raidCase(lit), 140, manned);
+    check(first(stopped)?.fled && !take(stopped), 'the manned tower and lamp keep the sneak in dark ground until he leaves');
+    equal(take(advance(raidCase(lit), 125)), 2, 'the light alone does not stop him');
+  });
+  sneakCase('food, sack and F', () => {
+    let carried = raidCase(home);
+    for (let i = 0; i < 500 && take(carried) < 2; i++) carried = advance(carried, .25);
+    equal(take(carried), 2, 'takes up to two pots');
+    equal(carried.home.pots.slice(0, 3).map(pot => pot.crop), ['firePeppers', 'firePeppers', 'firePeppers'], 'keeps every plant');
+    equal(carried.home.pots.filter((pot, n) => pot.grown < pots[n].grown).map(pot => pot.grown),
+      [HOME_CROPS.firePeppers.seconds / 2, HOME_CROPS.firePeppers.seconds / 2], 'the picked plants have half their growing time left');
+    for (const key of ['beds', 'hens', 'eggs', 'scrap', 'seeds', 'tin', 'foods']) equal(carried.home[key], home[key], 'the sneak leaves the ' + key);
+    const sneak = first(carried);
+    const down = advance(carried, .25, {actors: [{id: sneak.id, health: 0}]});
+    equal(down.raid.sacks?.[0]?.foods, ['firePeppers', 'firePeppers'], 'a felled Rat drops his sack');
+    const p = down.raid.sacks[0].position;
+    const kept = advance(down, .25, {fighter: {...view.fighter, position: p}, sneakUse: true});
+    equal(kept.home.foods.firePeppers, 2, 'F returns both foods to the store');
+    equal(kept.raid.sacks.length, 0, 'one sack cannot be picked up twice');
+    const escaped = advance(carried, 90);
+    check(first(escaped)?.fled && outsideBy(first(escaped).position.x, first(escaped).position.z, home) >= 60,
+      'food is lost when the Rat is 60 m out');
+    equal(escaped.home.foods.firePeppers, home.foods.firePeppers, 'escaped food does not return to the store');
+  });
+  sneakCase('knockout', () => {
+    const fight = advance(raidCase(home), 30);
+    const low = {fighter: {...view.fighter, health: 0, maxHealth: 100, knockedDown: true}};
+    const fading = advance(fight, 2.25, low);
+    check(fading.raid.knockout > 0 && !fading.raid.outcome, 'the fade begins before the raid settles');
+    const ends = advance(fading, .25, low);
+    equal([ends.raid.outcome, ends.home.eggs, ends.home.scrap, ends.raid.sneaks.length], ['lost', 41, 81, 0],
+      'the knockout settles the riders and clears the sneaks after 2.5 seconds');
+    equal(ends.raid.wakeAt, buildingDoor(shed), 'wakes the fighter by the shed');
+    const dead = {...fight, raid: {...fight.raid, riders: fight.raid.riders.map(row => ({...row, health: 0}))}};
+    equal(advance(dead, 2.5, low).raid.outcome, 'won', 'a knockout with all riders gone still wins');
+  });
+  sneakCase('same raid result', () => {
+    for (const inside of [true, false]) {
+      const test = raidCase(home);
+      if (!inside) test.raid.riders.forEach(row => { row.health = 0; });
+      test.raid.seconds = 239;
+      const withSneak = advance(test, 1);
+      const without = advance({...test, home: {...home, pots: home.pots.map(row => ({...row, crop: null, grown: 0}))}}, 1);
+      check(withSneak.events.some(row => row.cue === 'home.sneak.drop'), 'the first run really includes a sneak');
+      for (const key of ['raids', 'eggs', 'scrap', 'loot']) equal(withSneak.home[key], without.home[key], key + ' depends only on the riders');
+      equal(withSneak.raid.outcome, without.raid.outcome, 'the same riders produce the same outcome');
+    }
+  });
+  sneakCase('hammer controls and saved defenses', () => {
+    const record = {...home, raids: {...home.raids, nextDue: 6000}, beds: [{i: 3, j: 3, turn: 0, crop: null, grown: 0}]};
+    const world = newWorld({seed, night: 5});
+    const use = (open, position, keys, dt) => {
+      const preview = viewOf(position, keys, {homeClock: 1000, partOfDay: 'day'});
+      preview.fighter.position.y = scablandsSurfaceHeightAt(position.x, position.z);
+      return stepOpenLand(open, preview, dt, parts).open;
+    };
+    const door = buildingDoor(greenhouse), atDoor = {...door, z: door.z + .8, yaw: Math.PI};
+    let open = use(openLand({...world, open: {...world.open, home: record}}), atDoor, {}, 0);
+    open.parts.home.kind = 'greenhouse';
+    open = use(open, atDoor, {piece: true}, .01);
+    equal(open.parts.home.kind, 'latch', 'cycling from greenhouse selects latch');
+    open = use(open, atDoor, {build: true}, 3.9);
+    check(!homeOf(open).builds[0].latch, 'the hammer needs four seconds');
+    open = use(open, atDoor, {build: true}, .1);
+    check(homeOf(open).builds[0].latch && !open.parts.home.sneakDoors.length, 'the fitted latch starts closed');
+    open = use(open, atDoor, {forward: true}, .01);
+    equal(open.parts.home.sneakDoors.length, 1, 'walking toward the door opens it');
+    const place = {...groundPoint(15.5, 12.5), yaw: 0};
+    open = use(open, place, {piece: true}, .01);
+    equal(open.parts.home.kind, 'lamp', 'cycling from latch selects lamp');
+    open = use(open, place, {build: true}, 4);
+    const lit = homeOf(open);
+    equal(lit.lamps, [{i: 15, j: 13}], 'the hammer builds a lamp in the aimed cell');
+    check(readableHome(lit), 'the fitted latch and lamp save together');
+    check(!readableHome({...lit, lamps: [...lit.lamps, {...lit.lamps[0]}]}), 'a duplicate lamp cell refuses the malformed record');
+    check(!readableHome({...lit, builds: [{...lit.builds[0], latch: 1}, shed]}), 'a malformed latch is rejected');
+    equal(savedOpenRecord({story: {version: 1, open: {...world.open, home: lit}}}).home, lit,
+      'both defenses round-trip through the normal career reader');
+    const dig = {...lit, builds: [...lit.builds, {kind: 'tank', i: 14, j: 5, turn: 0, stage: 4, litres: 0, filled: null}]};
+    const started = tearHomeBuild(dig, dig.builds[0]);
+    check(readableHome(started) && started.piles[0]?.building.latch && !started.builds[0].latch,
+      'the removed door goes to the material pile and the part-built greenhouse remains readable');
+  });
+  sneakCase('scripted Medium raid from the fence and the greenhouse', () => {
+    const record = {...home, builds: [{...greenhouse, latch: true}, shed]};
+    const raid = startHomeRaid(record, seed, false, 'medium');
+    const footAt = position => ({...view.fighter, position, health: 100, maxHealth: 100});
+    const plays = [raid.entry, buildingDoor(greenhouse)].map(position =>
+      advance({home: record, raid, events: []}, HOME_RAID.seconds, {fighter: footAt(position)}));
+    equal(plays.map(take), [2, 0], 'guarding the greenhouse keeps the two ripe peppers that the fence watch loses');
+    equal(plays.map(row => row.raid.outcome), [plays[0].raid.outcome, plays[0].raid.outcome], 'the same riders settle both encounters');
+    const tallies = plays.map(row => ({result: row.raid.outcome, eggs: row.home.eggs, scrap: row.home.scrap,
+      ripePeppers: row.home.pots.filter(pot => pot.grown === HOME_CROPS.firePeppers.seconds).length,
+      wrecksAndCrates: row.home.loot.length}));
+    console.log('Medium: fence watch and greenhouse guard ' + JSON.stringify(tallies));
+  });
+  const old = {...home, version: 23};
+  delete old.lamps;
+  const before = JSON.stringify(old), migrated = upgradeHome(old);
+  sneakCase('version 24 keeps older pieces', () => {
+    equal(migrated.version, 24, 'upgrades the saved defense record');
+    equal(migrated.lamps, [], 'new lamps start empty');
+    for (const [key, value] of Object.entries(old)) if (key !== 'version') equal(migrated[key], value, 'keeps ' + key);
+    check(readableHome(old) && readableHome(migrated), 'both the old and upgraded records read');
+    equal(JSON.stringify(old), before, 'does not mutate the original');
+  });
+  const owner = activePlayer(loadPlayers(memory(fixture))).profile;
+  const profile = {...owner, raceSettings: {...owner.raceSettings, footCamera: 'first-person'},
+    story: {version: 1, open: {...newWorld({seed, night: 1}).open, home: old}}};
+  const currentProfile = {...profile, story: {...profile.story, open: {...profile.story.open, home: migrated}}};
+  const registry = player => ({version: 2, activePlayerId: 'home', players: [{id: 'home', name: 'Home', profile: player}]});
+  const storage = memory({[PLAYERS_KEY]: JSON.stringify(registry(profile))});
+  const bytes = captureCareer(storage), backups = new Map();
+  try {
+    check(!needsCareerMigration(memory({[PLAYERS_KEY]: JSON.stringify(registry(currentProfile))})), 'the current career has no unrelated migration');
+    check(needsCareerMigration(storage), 'version 23 requests a verified career backup');
+    await assert.rejects(backupBeforeMigration(storage, {save: async () => {}, load: async () => null}), /could not be verified/);
+    equal(captureCareer(storage), bytes, 'failed backup leaves the career in memory unchanged');
+    const backup = await backupBeforeMigration(storage, {save: async row => backups.set(row.id, structuredClone(row)), load: async id => backups.get(id)});
+    equal(backups.get(backup.id).entries, bytes, 'verified backup retains every previous byte');
+    equal(captureCareer(storage), bytes, 'backup does not itself change the original career');
+  } catch (err) { failures.push(new Error('verified career backup: ' + err.message)); }
+  if (failures.length) throw new AggregateError(failures, failures.map(err => err.message).join('\n'));
+}
+
 console.log(`Home ground: ${checks} checks passed.`);
 
 checkParkedHomeMachines();

@@ -99,7 +99,8 @@ assert(Math.hypot(night2.duel.state.fighter.x - NIGHT_2_SITES.hearthFront.positi
 const expected = structuredClone(night2Job.open.world);
 assert.equal(expected.ledger.night, 2);
 const choiceId = 'threads/director/2/region-runaway-tin-town';
-const marks = ['runaway/director/eligible-2', choiceId];
+// The Salt Mile (OPEN-T-SALT-MILE) may begin from the second night, so this save's draw records it eligible too.
+const marks = ['runaway/director/eligible-2', 'salt-mile/director/eligible-2', choiceId];
 assert(marks.every(id => !expected.ledger.marks.includes(id)));
 expected.ledger.marks.push(...marks);
 expected.ledger.history.push(...marks.map(key => ({type: 'mark', key, choiceId, night: 2})));
@@ -107,7 +108,7 @@ expected.open.threads.runaway = {beat: 'prints', began: 2, cast: {}, end: null};
 expected.open.journal.push({type: 'thread', key: 'runaway', before: null,
   after: {beat: 'prints', end: null}, choiceId, night: 2});
 night2.advance(5); // The start countdown finishes before the open land is stepped.
-assert.deepEqual(night2Job.open.world, expected, 'entering Tin Town records only Runaway eligibility and arrival');
+assert.deepEqual(night2Job.open.world, expected, 'entering Tin Town records only the eligibility marks and Runaway\'s arrival');
 night2.advance(55);
 assert.equal(night2.duel.state.status, 'racing');
 assert.equal(night2Job.job.done, false);

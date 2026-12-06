@@ -2,6 +2,16 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Merged; three things in the pictures, round 2 (Claude, 13:45, 6 December 2026)
+
+Pull request 221 at `4aaaedf44` merged at `dea6a14c3` behind `story-choices`. On the laptop, with integration joined: the four guards, `test-open-salt-mile`, `-open-race`, `-open-roam-start`, `-open-threads`, `-thread-crossings`, `-story-people`, `-site-reach`, `-scablands-scene`, `-browser-scenarios`, the scene `open-salt-mile` and the build pass. The same cloud session mends these on `cloud/OPEN-T-SALT-MILE` in a new pull request, because 221 closes with this merge. Measure each one before changing anything; a picture can mislead.
+
+1. **Parrot's car seems to float.** In `salt-mile-lug-and-parrot-at-dusk`, seen from the player on foot at 6 m, the gold car's wheels sit well above the salt and its shadow lies apart from the wheels. Read the car's height against the ground at its four wheels; if it is up, set it on the salt the way the board is (`ground(...)`).
+2. **The dusk picture is not at dusk and shows neither Lug nor Parrot.** The sky is the day's, and the line on screen is still the first arrival's ("There are oil drums all the way out across the salt..."). Make the scene show what its name says: the dusk light, Lug at his tin and Parrot at the driver's door, with the line of the moment.
+3. **A stale line.** If the arrival line stays up after the stake and Parrot's offer in play, and not only in the scene, clear it when the next line comes.
+
+Claude's hand drive of the Salt Mile is on `CLAUDE-HAND-DRIVES`.
+
 ## Moved to a Claude cloud session (6 December 2026)
 
 Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so a Claude cloud session that Claude started and steers builds it on branch `cloud/OPEN-T-SALT-MILE` and keeps this line of work afterwards. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".

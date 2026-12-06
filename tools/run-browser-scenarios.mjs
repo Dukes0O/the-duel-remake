@@ -169,6 +169,9 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-home-timber'], paths:['src/world/open/home-timber-rule.js','src/world/open/content/home-timber.js',
     'src/world/open/looks/home-timber-look.js','src/world/open/looks/home-raiders-look.js','src/arena/modes/home-ground.js',
     'src/world/open/parts/home.js','src/world/open/home-rule.js','src/app.js']},
+  {prefixes:['open-home-sneaks'], paths:['src/world/open/home-sneak-rule.js','src/world/open/home-raid-rule.js',
+    'src/world/open/home-rule.js','src/world/open/parts/home.js','src/world/open/looks/home-sneaks-look.js',
+    'src/world/open/looks/home-garden-look.js','src/world/home-walking.js','src/arena/modes/home-ground.js']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',
@@ -220,6 +223,8 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-night-mail.mjs']},
   {prefixes:['open-the-beacon'], paths:['src/world/open/', 'src/story/threads/',
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-the-beacon.mjs']},
+  {prefixes:['open-salt-mile'], paths:['src/world/open/', 'src/story/threads/', 'src/sound-bank.js',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-salt-mile.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
 export const guardsSavedProgress = name => name.startsWith('career-') || ['harm-thrown-out','harm-mission-failed','preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||

@@ -64,6 +64,7 @@ import {CAMERA_MODES,normalizeCameraMode} from './camera-views.js';
 import {hiddenRoadDiscoverySnapshot} from './hidden-road-discovery.js';
 import {featureFlags} from './feature-flags.js';
 import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUnlocked} from './wasteland-access.js';
+import {createShowBoard} from './show-board-client.js';
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
@@ -149,7 +150,7 @@ const driveLessonMenuControls = cacheControlWords(options => options.device ? {
 } : undefined);
 
 export class App {
-  constructor({deepProviders=[]}={}) {
+  constructor({deepProviders=[], showBoard=createShowBoard()}={}) {
     const url = (typeof window !== 'undefined') ? new URLSearchParams(window.location.search) : new URLSearchParams('');
     const urlSeed=url.has('seed')?seedFromUrl():null,urlRoute=getRouteVariantForSeed(urlSeed);
     this.menuRouteId=urlRoute?.id||readRoutePreference();this._customMenuSeed=urlSeed!=null&&!urlRoute?urlSeed:null;
@@ -201,7 +202,10 @@ export class App {
     this.cameraMode = 'chase';
     this.audio = new EngineAudio({flags: raceFlags});
     const app = this;
+    // SHOW-LEADERBOARD: the Show Night board everyone on this laptop shares (a file in the live game, memory elsewhere).
+    this.showBoard = showBoard;
     this._bowl = createBowlController({
+      get showBoard() { return app.showBoard; },
       get duel() { return app.duel; },
       get player() { return app.player; },
       get players() { return app.players; },
