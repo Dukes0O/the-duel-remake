@@ -2,6 +2,18 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**02:12, 6 December 2026 (Claude): every row but the men on the girders merged (`33c3cfafa` as `410e14d4a`, Claude's night
+helper).** Odessa's riveted plate on Bess, the smothered state of Tin Town's five lamps, the ember carried off over
+the wall in tongs, the watchtower that stands, burns and is raised again, Old Smoke's furnace with its doors open
+from the moment Night 5 opens them, and Dot's Diner with its oven on the Boneyard road in Day 4 and the Long Cold,
+its chimney cold or smoking by the ledger. Both ending pictures are fixed: Old Smoke sleeps on the stool, Auntie
+Solder stands alone by the hearth, and the hearth burns in every ending but the cold town's. On the laptop, on the
+merged result: the guards, six more suites, `story-night-5`, `look-bess-plate` and `look-dot-chimney`, and the
+build; the builder ran 37 suites and eight scenes on its branch. Frame time with the five lamps lit and the furnace
+open: 60 frames a second on Performance. Left on this card: the men on the girders (for the people's session, after
+`PEOPLE-REBUILD-ASH-MEN`), and the story line still has to set `platesLost` and `<id>/raised-again` in a chapter.
+The dark square behind the west fence lamp went to `TOWN-LAMP-GLOW-SQUARE`.
+
 **23:05, 5 December 2026 (Claude): built by Claude tonight (Kyle, 5 December: "You've got the cards for tonight that
 codex hasn't yet claimed").** Every row but the men on the girders: the plate on Bess, the two more lamps, the store
 robbed, the tower that stands, burns and is raised again, the furnace with its doors open, and Dot's chimney; and the

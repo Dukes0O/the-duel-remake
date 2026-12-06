@@ -2,6 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**02:02, 6 December 2026 (Claude): the merge check passed, so only Kyle's yes is left.** On `c/arms-skin` at
+`c1d3bda95` merged with `integration/wasteland` at `7fe02f8f3` (with the Ash Men): the guards,
+`test-first-person-gear`, `test-people-bodies`, `people-stand` and the build. If `integration/wasteland` has moved
+by the time Kyle answers, the merge is redone and `people-stand` with the gear suite runs again on the result.
+
 **01:45, 6 December 2026 (Claude): the round is built and waits for Kyle's yes (`c1d3bda95` on `c/arms-skin`).** Each
 of the eight hands has one even skin tone in its person's face colour, a plain fingerless leather glove that ends in a
 clean ring on each finger, and the wrist piece read from the crew photographs; Rook keeps his cream linen wrap. The
