@@ -1,5 +1,5 @@
 import {controlKey} from '../../control-text.js';
-import {applyChoice, createLedger, extraHeatTonight} from '../../story/ledger.js';
+import {applyChoice, createLedger, hearthHeatNeeded} from '../../story/ledger.js';
 import {NIGHT_1_SITES} from './night-1.js';
 import {NIGHT_2_SITES as town, night2Point} from './night-2-sites.js';
 import {BRAND_RULE} from './brand-rule.js';
@@ -95,7 +95,7 @@ export function townRaidStep({ledger, seed = ledger.seed, earlyRaid,
     hearthFront: {position: approach}, footStart: {...approach, heading: 0},
     seed, seconds, skipDusk, memory, night: ledger.night,
     count: count ?? townRaidSize(ledger.feud, earlyRaid ?? ['fought-the-bridge', 'ash-took-fire'].some(id => ledger.marks.includes(id))),
-    embers: ledger.stocks.embers, bankCost: extraHeatTonight(ledger.extraHeatFrom, ledger.night) ? 2 : 1,
+    embers: ledger.stocks.embers, bankCost: hearthHeatNeeded(ledger),
     initialLamps: Object.fromEntries((targets.places ?? places).map(lamp => [lamp.id, litLamps.includes(lamp.id)])),
     tower: watchtower(ledger, towerKeepers), westGate, towerDefence, lampKeepers,
     deckWatch: ledger.marks.includes('imre-embers-paid') && !ledger.marks.includes('imre-promise-broken'),
