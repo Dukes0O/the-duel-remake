@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {applyChoice, bankHearth, createLedger, FEUD_WORDS} from '../src/story/ledger.js';
+import {applyChoice, bankHearth, createLedger, FEUD_WORDS, hearthHeatNeeded} from '../src/story/ledger.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {townRaidEffects, townRaidHud, townRaidMapMarks, townRaidStep} from '../src/world/jobs/town-raid.js';
 import {stepTownRaid, TOWN_RAID, TOWN_RAID_LINES, townRaidDawnClock, townRaidSize} from '../src/world/jobs/town-raid-rule.js';
@@ -311,5 +311,13 @@ for (const id of ['story.store.robbed', 'story.tower.raised', 'story.rule.shoute
   'story.lights.far', 'story.hearth.out']) {
   assert.equal(SOUND_BANK[id].flag, 'story-choices');
   assert.ok(!SOUND_BANK[id].loop && SOUND_BANK[id].layers.length > 0);
+}
+// After the town's rule a raid's bank burns what the hearth needs that night, the same count the dawn bank burns.
+for (const [night, rule, embers] of [[4, null, 1], [6, 'rule-fire-for-work', 1], [6, 'rule-fire-for-anyone', 2],
+  [5, 'rule-fire-for-tin-town', 2]]) {
+  const ledger = applyChoice(createLedger({seed: 29, night, embers: 8}),
+    {id: 'raid-rule-fixture', effects: rule ? [mark(rule)] : []}).ledger;
+  assert.equal(townRaidStep({ledger}).bankCost, hearthHeatNeeded(ledger), `${night} ${rule}`);
+  assert.equal(townRaidStep({ledger}).bankCost, embers, `${night} ${rule}`);
 }
 console.log('Town raid: dusk, lamps, store, fight, the seven memories, toll, dawn and repeatable ledger effects passed.');
