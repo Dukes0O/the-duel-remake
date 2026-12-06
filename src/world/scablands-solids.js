@@ -58,7 +58,7 @@ const RIDGE_CAR_BOXES = Object.freeze([[-8, -4, -3, -2, 3.3], [-7, -2, -4, -1, 2
 // The well: one flare stack 8.5 m tall with its braces, cap and hand wheel, in a footprint of 4 by 2 m round the place's middle (a round post 2.3 m across
 // its radius holds all of it).
 const WELL_POST = Object.freeze({radius: 2.3, height: 8.5});
-// The radio mast at the Iron Line: 76 m tall, 0.95 m across at its foot, stands 1 m west of the place.
+// The radio mast at the Iron Line: 76 m tall, 0.95 m in radius at its foot, stands 1 m west of the place.
 const MAST_POST = Object.freeze({dx: -1, dz: 0, radius: 1, height: 76});
 
 // Where a model's box lands in the world, for a place drawn with `turns` quarter turns about the vertical: a point (x, z) of the model goes to
@@ -218,11 +218,11 @@ export function siteSolidRows(id, at, stage) {
 
 // Fixed landmarks share their measured grids across walking outings.
 const landmarkSkins = new Map();
-function landmarkWalkingGrid(id) {
+function landmarkWalkingGrid(id, placeId = id, fixedY) {
   if (landmarkSkins.has(id)) return landmarkSkins.get(id);
   const groups = siteWalkData[id];
   if (!groups) throw Error('Await prepareSitesWalking(flags) before starting walking at '+id+'.');
-  const at = LAND.place(id), origin = {...at,y:scablandsSurfaceHeightAt(at.x,at.z)};
+  const at = LAND.place(placeId), origin = {...at,y:fixedY ?? scablandsSurfaceHeightAt(at.x,at.z)};
   const cells = Object.entries(groups).flatMap(([owner,packed]) => placeWalkCells(packed,origin,owner));
   const grid = createSolidGrid(cells,null,2);
   const west = Math.min(...cells.map(s => s.x-s.halfX)), east = Math.max(...cells.map(s => s.x+s.halfX));
@@ -267,7 +267,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       for (const solid of baseGrid.near(ax, az, bx, bz, pad)) {
         if (solid.kind === 'boulder' && inSiteClearing(this.siteClearings, solid.x, solid.z, solid.halfX)) continue;
         if (walking && landmarkGrids && (solid.placeId === 'ridge' && solid.id.startsWith('ridge-kit-') ||
-            solid.placeId === 'boneyard' && solid.kind === 'wreck' ||
+            solid.id === 'iron-line-radio-mast' || solid.placeId === 'boneyard' && solid.kind === 'wreck' ||
             solid.placeId === 'everburn' && (solid.id === 'everburn-well' || solid.id.startsWith('everburn-prop-')))) continue;
         if (measured && (solid.placeId === 'tin-town' || solid.placeId === 'dead-mall')) continue;
         if (!roomShells?.has(solid.id)) found.push(solid);
@@ -345,7 +345,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
-      if (!this.walking) landmarkGrids = [landmarkWalkingGrid('ridge'),landmarkWalkingGrid('everburn'),landmarkWalkingGrid('boneyard')];
+      if (!this.walking) landmarkGrids = [landmarkWalkingGrid('ridge'),landmarkWalkingGrid('everburn'),landmarkWalkingGrid('boneyard'),
+        landmarkWalkingGrid('mast','iron-line',0)];
       this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
         let top = null;
         for (const grid of walkingFloors.values()) {
