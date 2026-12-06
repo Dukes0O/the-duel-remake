@@ -18,14 +18,14 @@ four-race survey every course with a deer, kangaroo or coyote found all its plac
 the night courses have no medium or large ground animal, so they have no crossing. A plan takes up to 67 ms, once, as
 the race loads.
 
-**Checks** on c203085e8, cloud, Linux (`integration/wasteland` is still e64041f0b, so nothing to merge in): every new
-test was seen failing first. `test-wildlife-crossing` 2,008 checks, `test-wildlife` 51,203, `test-wildlife-view` 4,129.
-Lane tier (`--since origin/integration/wasteland --jobs 4`): 102 passed, 3 failed. The Preview launcher failure is fixed
-in c203085e8 (25 checks pass). `test-full-check` (needs PowerShell) and `test-lab-radio` (rebuilds a sound with this
-container's ffmpeg) fail the same way on e64041f0b here, so the laptop runs those two. The four guards match the base:
-core 804 passed, replays 306, combat 12, world composition 65. `npm run build` passed. `test-convoy-tanker-art` and
-`test-first-person-polish` are left to the night. Browser scenarios do not run here: the existing `wildlife-hits` stops
-with `Runtime.evaluate timed out` here too.
+**Checks** on f70fde607, the merge of current `integration/wasteland` (808b41a46), cloud, Linux. Every new test was seen
+failing first. `test-wildlife-crossing` 2,008 checks, `test-wildlife` 51,203, `test-wildlife-view` 4,129. Lane tier
+(`--since origin/integration/wasteland --jobs 4`): 108 passed, 2 failed. The two are `test-full-check` (needs
+PowerShell) and `test-lab-radio` (rebuilds a sound with this container's ffmpeg), which fail the same way here on
+untouched e64041f0b, so the laptop runs them. The four guards match the base: core 804 passed, replays 306, combat 12,
+world composition 65. `npm run build` passed. `test-arena-shove`, `test-circuit-layouts`, `test-convoy-tanker-art` and
+`test-first-person-polish` are left to the night. Browser scenarios do not run here: the existing `wildlife-hits` also
+stops with `Runtime.evaluate timed out`.
 
 **Changed assertions (rule 18):** `test-feature-flags` now counts 84 switches and lists `wildlife-plenty` as dev.
 `test-wildlife-view` pins `planRace(..., roadside, plenty)` ahead of clearing the count. Nothing was loosened.
