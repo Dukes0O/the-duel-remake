@@ -24,15 +24,18 @@ export function friendsStep(config, context, record, previous, decision, observe
   const beatId = record.beat;
   const beat = story.beats[beatId];
   const scene = config.scenes[beatId] ?? {};
-  if (state.beat !== beatId) {
+  // A storyline that is played again (a second haul) keeps a separate set of beats entered and choices made.
+  const visit = config.visit?.(world, record) ?? '';
+  if (state.beat !== beatId || (state.visit ?? '') !== visit) {
     state.beat = beatId;
+    state.visit = visit;
     state.since = seconds;
     state.work = 0;
     state.offered = false;
   }
   const placeAt = (place, cast) => config.place(place, world) ?? context.placeAt(place, cast);
-  const rule = threadRule(story, {...context, placeAt}, record, {signSeen: observed, beatSeconds: {[beatId]: state.since}});
-  const once = (kind, key) => mark(threadMark(id, kind, key));
+  const rule = threadRule(story, {...context, placeAt}, record, {signSeen: observed, beatSeconds: {[beatId]: state.since}, visit});
+  const once = (kind, key) => mark(threadMark(id, kind, key + visit));
   const put = (key, row, extra = []) => {
     out.choices.push({id: id + '/' + key, effects: [...extra, ...rule.effects(row.effects), ...rule.move(row.next)]});
   };

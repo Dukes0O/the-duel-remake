@@ -508,6 +508,12 @@ function stepWalkingEscort(mission, state, view, dt) {
   return {state: next, requests, events, outcome: arrived ? (next.riderPickedUp ? rule.success : rule.walkedIn) : null};
 }
 
+// "There are 2 loads on the cart." One is "There is 1 load on the cart.", and a load carried on the truck says so.
+function loadSentence(rule, count) {
+  const what = rule.load.what ?? 'items', on = ' on the ' + (rule.loadOn ?? 'cart') + '.';
+  return count === 1 ? 'There is 1 ' + (rule.load.one ?? what.replace(/s$/, '')) + on : 'There are ' + count + ' ' + what + on;
+}
+
 const escort = {
   prepare(mission, place) {
     if (mission.rule?.stretches) return walkingEscortRoute(mission.rule, place);
@@ -559,8 +565,7 @@ const escort = {
     }
     if (next.route.length - next.metres <= 150) moment('crossing-seen');
     if (next.tyres !== state.tyres || !state.elapsed)
-      requests.push({type: 'say', lineId: mission.id + '/load/' + next.tyres,
-        text: 'There are ' + next.tyres + ' ' + (mission.rule.load.what ?? 'items') + ' on the cart.'});
+      requests.push({type: 'say', lineId: mission.id + '/load/' + next.tyres, text: loadSentence(mission.rule, next.tyres)});
     requests.push(truckRequest(mission, next, view));
     const outcome = view.combatWrecking ? 'car-wrecked' : next.metres >= next.route.length
       ? next.tyres === mission.rule.load.count ? 'all-kept' : next.tyres > 0 ? 'some-kept' : 'none-kept' : null;

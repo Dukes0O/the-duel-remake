@@ -11,9 +11,10 @@
 
 ## 2. When it can begin, and its sign
 
-Once the Bus Ring has been found, the director can offer this need if the storyline has never started. The sign is a
-notice on Tin Town's board for four banked nights. Tally is there pinning up the paper. A player who never stopped for
-her on the road meets her here, before choosing anything. The part on the board carries Tally's line in Scene 1.
+Once the Bus Ring has been found, the director can offer this need from Night 3 if the storyline has never started.
+Like The night mail and The beacon, it has an even chance each night it can begin. The sign is a notice on Tin Town's
+board for four banked nights. Tally is there pinning up the paper. A player who never stopped for her on the road
+meets her here, before choosing anything. The part on the board carries Tally's line in Scene 1.
 
 ## 3. Its cast
 

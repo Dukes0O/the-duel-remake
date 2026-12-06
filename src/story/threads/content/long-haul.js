@@ -21,12 +21,14 @@ export default {
   id: ID,
   title: 'The long haul',
   kind: 'need',
-  reads: ['found', 'mark'],
+  reads: ['night', 'found', 'mark'],
   writes: ['mark', 'feud', 'word'],
   cast: {}, // Tally is the hauler, Gasket loads, and Sump's rider names the Rats' price.
   starts: {all: [
+    {fact: 'night', atLeast: 3},
     {fact: 'found', site: 'bus-ring'},
     {not: {fact: 'thread', id: ID, at: 'any'}},
+    {fact: 'draw', name: 'start', chance: .5},
   ]},
   sign: {kind: 'notice', at: ['tin-town', 'board'], by: 'tally', lastsNights: 4, cue: 'open.haul.notice'},
   beats: {
@@ -215,6 +217,6 @@ export default {
     afterNights: 4, effects: [mark('notice-left', "Tally's parts stayed at the Bus Ring when nobody took the haul.")],
     next: 'unanswered',
   },
-  later: [{id: 'waiting-parts', by: 'gasket', when: marked('notice-left'),
+  later: [{id: 'waiting-parts', by: 'gasket', at: 'bus-ring', when: marked('notice-left'),
     lines: [{speaker: 'gasket', words: "Tally drove off with her cart empty. The parts are still in the corner where I stacked them."}]}],
 };
