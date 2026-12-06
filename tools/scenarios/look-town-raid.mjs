@@ -120,16 +120,34 @@ export async function run(context) {
         roster: world.job.stepState.roster, brand: world.job.stepState.brandSeconds}));
     };
     const paint = () => { app.onFrame(state, 0); window.__render.renderFrame(); };
-    const use = place => {
-      const p = place.position;
+    const litNow = () => Object.entries(world.job.stepState.lamps).filter(([, lit]) => lit).map(([id]) => id);
+    // The game takes no keys while its scene is not ready (a model still loading, a warmup), and clears the keyboard;
+    // a busy laptop makes that window longer. Each press waits for the scene first, as a player would, and is written
+    // down with the lamps lit before and after it, so a failure says which press did what.
+    const presses = [];
+    const ready = async () => {
+      for (let i = 0; i < 1200 && !app.visualReady; i++) { await new Promise(requestAnimationFrame); paint(); }
+      if (!app.visualReady) throw Error('The raid scene did not become ready for a key press.');
+    };
+    const use = async place => {
+      await ready();
+      const p = place.position, before = litNow(), phase = world.job.stepState.phase;
       put({...p, z: p.z + 2}, place);
       app.keys.KeyF = true; advance();
       app.keys.KeyF = false; advance();
+      presses.push({at: place.id, phase, before, after: litNow(), now: world.job.stepState.phase});
     };
     const glow = id => !!window.__render.scene.getObjectByName('Glow of the town lamp: ' + id)?.visible;
     const forge = step.places.find(place => place.id === 'forge-yard');
     const hud = () => document.querySelector('.world-hud-dawn-line')?.textContent;
-    window.raidLook = {app, state, fighter, world, step, forge, events, advance, put, limit, paint, use, glow, hud};
+    window.raidLook = {app, state, fighter, world, step, forge, events, advance, put, limit, paint, use, glow, hud, litNow,
+      presses};
+    // The clock stopped above: from here every step of the raid is a fixed 1/120 s, the same on every run.
+    if (!world.job.stepState?.phase) advance();
+    if (world.job.stepState.phase !== 'dusk' || litNow().join() !== step.places.filter(place => step.initialLamps[place.id])
+      .map(place => place.id).join())
+      throw Error('The raid left dusk or changed its lamps before the clock stopped: ' + JSON.stringify({
+        phase: world.job.stepState.phase, elapsed: world.job.stepState.elapsed, lit: litNow()}));
     paint();
     return step.places.map(place => ({id: place.id, exists: !!window.__render.scene.getObjectByName('Town lamp: ' + place.id),
       lit: glow(place.id)}));
@@ -148,11 +166,13 @@ export async function run(context) {
   });
   await context.screenshot('five-lamps-at-dusk');
   await call(async () => {
-    const {world, step, forge, put, use, limit, paint, glow} = window.raidLook;
-    for (const lamp of step.places.filter(place => ['night-1-gate-lamp', 'pump'].includes(place.id))) use(lamp);
-    if (Object.entries(world.job.stepState.lamps).filter(([,lit]) => lit).map(([id]) => id).join() !== forge.id)
-      throw Error('The dusk controls did not leave the forge lamp as the sole light.');
-    use(step.hearth);
+    const {world, step, forge, put, use, limit, paint, glow, litNow, presses} = window.raidLook;
+    for (const lamp of step.places.filter(place => ['night-1-gate-lamp', 'pump'].includes(place.id))) await use(lamp);
+    if (litNow().join() !== forge.id)
+      throw Error('The dusk controls did not leave the forge lamp as the sole light: ' + JSON.stringify(presses));
+    await use(step.hearth);
+    if (world.job.stepState.phase === 'dusk')
+      throw Error('The press at the hearth did not start the night: ' + JSON.stringify(presses));
     put({x: forge.position.x + 14, y: forge.position.y, z: forge.position.z + 3}, forge);
     limit(() => world.job.stepState.lamps[forge.id] === false, 50);
     const until = performance.now() + 4100;
