@@ -2247,6 +2247,16 @@ function playChapterCues(duel, events, position) {
   }
 }
 
+// The step's barricades are solid for cars while they stand. A walker meets the drawing of each one, standing or burnt, and Night 1's
+// banks need the deck they stand on to say which side their drum is on.
+function setStepBarricades(grid, step, burntIds = []) {
+  const all = step.barriers ?? [];
+  const bridge = step.bridgeCentre && step.bridgeAsh ?
+    {centre: step.bridgeCentre, direction: {x: step.bridgeAsh.exitX, z: step.bridgeAsh.exitZ}} : null;
+  grid.setBarricades(all.filter(barrier => !burntIds.includes(barrier.id)),
+    {all, burnt: all.filter(barrier => burntIds.includes(barrier.id)), bridge});
+}
+
 function stageChapterStep(duel, worldJob) {
   const step = worldJob.job.steps[worldJob.job.stepIndex];
   const stage = step?.chapterStage;
@@ -2273,7 +2283,7 @@ function stageChapterStep(duel, worldJob) {
   worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
   worldJob.tinTownGateProgress = stage.townGateOpen === false ? 0 : 1;
   worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, worldJob.tinTownGateProgress);
-  worldJob.solidGrid.setBarricades(step.barriers ?? []);
+  setStepBarricades(worldJob.solidGrid, step, worldJob.job.stepState?.burntBarricades);
   updateJobActors(duel, worldJob, 0);
 }
 
@@ -2781,8 +2791,8 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     worldJob.brazierKey = brazierKey;
     const grid = worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     grid.setBraziers(currentStep?.ember ? brazierSpotsFor(currentStep) : []);
-    grid.setBarricades(currentStep?.ember || currentStep?.gasLoad ? (currentStep.barriers ?? [])
-      .filter(barrier => !worldJob.job.stepState.burntBarricades?.includes(barrier.id)) : []);
+    if (currentStep?.ember || currentStep?.gasLoad) setStepBarricades(grid, currentStep, worldJob.job.stepState.burntBarricades);
+    else grid.setBarricades([]);
   }
   const trainBefore=worldJob.actors.find(actor=>actor.train)?.position;
   const previousRoofStage=worldJob.job.stepState.stage==='roof';
@@ -3114,7 +3124,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   if (next.events.some(event => event.type === 'burn') && (currentStep?.ember || currentStep?.gasLoad)) {
     const burnt = next.stepState.burntBarricades ?? [];
-    worldJob.solidGrid.setBarricades((currentStep.barriers ?? []).filter(barrier => !burnt.includes(barrier.id)));
+    setStepBarricades(worldJob.solidGrid, currentStep, burnt);
   }
   // The moment a step began its closing lines: the scene times the furnace's sighting after Job 3's catch from it.
   if (next.stepState.linesClosing && !Number.isFinite(worldJob.wonAtSec)) worldJob.wonAtSec = worldJob.clockSec;
