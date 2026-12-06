@@ -9,4 +9,5 @@ import boneyard from './boneyard-site-walk.js';
 import mast from './mast-site-walk.js';
 import crossings from './crossings-site-walk.js';
 import yard from './yard-site-walk.js';
-export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard};
+import shelter from './shelter-site-walk.js';
+export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard, shelter};
