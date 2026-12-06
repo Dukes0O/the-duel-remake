@@ -1,17 +1,28 @@
 """Build the Ash raider buggy from the four studio plates, in metres (+Z forward).
 
-blender -b -t 4 --python-exit-code 1 --python tools/blender/ash-buggy.py
+blender -b -t 4 --python-exit-code 1 --python tools/blender/ash-buggy.py [-- --root . --paths-only]
 """
+import argparse
+import json
 import math
 import sys
 from pathlib import Path
+
+here = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument('--root', type=Path, default=here.parents[1])
+parser.add_argument('--paths-only', action='store_true')
+args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
+root = args.root.resolve()
+out = root / 'public/assets/models/wasteland/cars/ash-raider-buggy.glb'
+if args.paths_only:
+    print(json.dumps({'blend': [], 'glb': [str(out)]}))
+    raise SystemExit(0)
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
-here = Path(__file__).resolve().parent
-root = here.parents[1]
 sys.path.insert(0, str(here))
 from photo_carve import carve_object
 from photo_model import Mesh, lathe
@@ -180,7 +191,7 @@ for axle,cy,radius,width_m,end_key,end_cx in [(113,305,.404,.39,'front',207),(74
         label=('front' if axle==113 else 'rear')+'-'+('left' if sign==1 else 'right')
         wheel.finish('ash wheel '+label,materials).parent=vehicle
 
-out=root/'public/assets/models/wasteland/cars/ash-raider-buggy.glb'
+out.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(out), export_format='GLB', export_yup=True,
     export_materials='EXPORT', export_image_format='JPEG',export_image_quality=88)
 print('Ash buggy exported',out.stat().st_size,'bytes')
