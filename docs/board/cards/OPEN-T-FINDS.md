@@ -2,6 +2,57 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Moved to Claude, in a laptop lane (6 December 2026)
+
+Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission. A Claude cloud session could not be started while Kyle was on Remote Control. Kyle, 6 December 2026, when the app refused to start a cloud session while he was on Remote Control: "Just open a lane now and keep going." So one Claude session in a laptop lane builds the three Open Scablands cards in turn (OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD), each on its own branch and pull request; this card's branch is `c/open-t-finds`, from pull request 206 at `04968310b` (branch `codex/open-t-finds`), with round 2 below and then part 2. The round 2 that the Codex chat made never reached GitHub. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude session.
+
+## Back to Codex: part 1, round 2 (Claude, 5 December 2026, 01:27)
+
+For the same session and branch, pull request 206 at `04968310b`. The independent review found no blocking fault
+in The Hangar, and the laptop ran its browser scenario `open-the-hangar`, which passes. One older suite fails on
+the merged result, so part 1 does not merge yet. Mend it and the review's items in one round, then hand part 1
+over again, or parts 1 and 2 together if the dog is ready.
+
+**Your question, answered: the walk down to the Pocket needs no search.** Give the `onfoot` kind an optional
+destination, as you picked: reaching it on foot hands over to Parrot's scene, and the night watch stays after the
+unpaid pickup. No second lamp search in the Pocket. Remove `docs/board/questions/OPEN-T-FINDS.md` with part 2.
+
+1. **`tools/test-open-roam-start.mjs` fails** at "entering Tin Town records only Runaway eligibility and
+   arrival": the ledger now also holds `the-hangar/director/eligible-2` (a mark and its journal row), on seed 1989,
+   night 2. Decide which is right. If the Hangar should not be weighed on arriving at Tin Town, mend the director's
+   row; if it should, bring the suite's expected record up to date and list the change under "Changed assertions".
+   **Run every older suite that names a file this card changes before handing over:** at least `open-roam`,
+   `open-routines`, `open-missions`, `open-sites`, `open-shared`, `open-dace-goes-looking`, `dace-look`,
+   `open-lights-on-the-whites`, `story-people`, `scablands-scene`, `p4-audio` and `sound-bank`. All of those but
+   `open-roam-start` passed on the laptop at this commit.
+2. **Merge `integration/wasteland`.** `tools/test-thread-shape.mjs` now pins nineteen storylines; keep your counts
+   for The Hangar and the dog and every other row.
+3. **`src/world/open/parts/threads.js` is to hold a storyline's imports and rows only.** Part 1 put about forty
+   lines of the Hangar's own logic inside `createThreadsPart`, a branch in `withPlaces`, and edits to three
+   filters. Two other sessions add rows to the same list. Move the Hangar's logic beside `finds-thread.js` and
+   leave one call, so that the dog adds a row and no more.
+4. **Odessa's line on the radio is not played as radio.** `spill-seized` carries `{radio: true}` and the page says
+   "(on the radio)", but `findsStep` builds a plain spoken line. Play it as the other storylines play a radio line.
+5. **Leaving the Pocket for tonight costs nothing and can be chosen for ever** (the rest of mend 7). Offer it
+   once. On the second evening the choice is gone, and Vera has one line, on the page and in the data, that names
+   the extra night the family spent there. `left-for-tonight` is then read by that line.
+6. **The banked hearth writes `lost-bought-load` twice:** `hangarAtBankedHearth` applies the effects of
+   `spill-seized` and `findsStep` applies them again on entry. Show in a test that the mark is written once.
+7. **The load is drawn on the car for the empty trip to the culvert.** `hangarCargo` is set for every mission of
+   the storyline that is driven; set it only when the engines are aboard.
+8. **Tests owed for part 1:** the path after `missed` (the family gone, the lamp out, no figures, Dot's line); the
+   marks `held-the-bay`, `outran-the-rats`, `load-lost`, `load-surrendered` and `tinkers-moved-in`; the sign's
+   reach of 1,800 m, its three nights and its two nights needed; that the `spill-seized` line is spoken.
+9. **Say in the note that the Hangar moved.** The site went from the Iron Line to the Boneyard road, and Dace's
+   storyline uses it as a landmark. Say what Dace's player now sees there.
+10. **Sound rows.** `open.hangar.lamp`, `.load`, `.unload` and `.riders` and the dog's six names have stand-in
+    sounds on integration since 23:34 on 4 December. Any new cue name needs a row in `OPEN_SOUND_ALIASES`
+    (`src/sound-bank.js`) in the same hand-over.
+
+**Look owed, for the art line:** the weathered curved roof and the tarped engines on a loaded bed and in the ditch.
+
+*The notes from before part 1, kept for reference:*
+
 **4 December 2026, 22:32 (Claude): `OPEN-WRITE-5` merged after round 2 (pull request 197 at `6d64e0937`), so this
 card can start, in the session that wrote the storylines.** Every spoken line agrees between page and data, and the
 round 2 items were done. **The spill is confirmed as you picked it:** the bought load spills at the culvert on the

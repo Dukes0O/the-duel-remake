@@ -125,16 +125,24 @@ function trackPose(stops, seconds, pace, action) {
     if (remaining <= travel && travel > 0) {
       const share = remaining / travel;
       return {point: {x: stop.point.x + (next.point.x - stop.point.x) * share,
-        z: stop.point.z + (next.point.z - stop.point.z) * share}, yaw, action: stop.move ?? action, distance: seconds * pace};
+        z: stop.point.z + (next.point.z - stop.point.z) * share}, goal:next.point, yaw, action: stop.move ?? action, distance: seconds * pace};
     }
     remaining -= travel;
   }
   return {point: stops[0].point, yaw: 0, action: 'stand'};
 }
 
-export function residentPose(person, world, {partOfDay = 'day', routineTime = 0, site, arrivedAt = 0} = {}, pace = 1.2) {
+// The stove, benches and storage frames have solid centres. Keep their hand
+// markers on the props and put the resident's feet on the working side.
+const besideProp = {glasshouse:{pump:{x:4.5,z:-7.5},stove:{x:-.65,z:10},'frames-west':{x:.1,z:1.2},'hoe-2':{x:-4.5,z:2}},
+  'radio-hill':{bench:{x:-10.5,z:3.65},bed:{x:-7,z:5.15}}};
+export function residentStand(site,seed,spot) {
+  const beside=besideProp[site]?.[spot];
+  return beside ? localSitePoint(site,seed,beside) : siteSpot(site,seed,spot);
+}
+export function residentPose(person, world, {partOfDay = 'day', routineTime = 0, site, arrivedAt = 0} = {}, pace = 1.2, walking = false) {
   const {landSeed} = world.open;
-  const at = spot => siteSpot(person.home, landSeed, spot);
+  const at = spot => walking ? residentStand(person.home,landSeed,spot) : siteSpot(person.home,landSeed,spot);
   const camp = landSite(person.home);
   const home = camp.meeting;
   const routine = person.routine[partOfDay] ?? person.routine.day;
@@ -158,7 +166,7 @@ export function residentPose(person, world, {partOfDay = 'day', routineTime = 0,
     pose = {point: at(routine.at[1]), yaw: 0, action: routine.action};
   } else if (routine.kind === 'track') {
     const stops = routine.stops.map(stop => ({point: at(stop.at[1]), seconds: stop.seconds, action: stop.action, move: stop.move}));
-    pose = trackPose(stops, routineTime, pace, routine.action);
+    pose = {...trackPose(stops, routineTime, pace, routine.action),track:true};
   } else {
     const origin = at(routine.around[1]), {radius, pause} = routine;
     const stops = Array.from({length: 5}, (_, index) => {
@@ -172,5 +180,5 @@ export function residentPose(person, world, {partOfDay = 'day', routineTime = 0,
   }
   const {x, z} = pose.point;
   return {position: {x, y: scablandsSurfaceHeightAt(x, z), z}, yaw: pose.yaw,
-    action: pose.action, distance: pose.distance ?? 0};
+    action: pose.action, ...(walking && pose.track ? {track:true} : {}), ...(walking && pose.goal ? {goal:{...pose.goal,y:scablandsSurfaceHeightAt(pose.goal.x,pose.goal.z)}} : {}), distance: pose.distance ?? 0};
 }

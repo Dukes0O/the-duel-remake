@@ -7,7 +7,7 @@ import {isHeld} from './holds.js';
 import {openThreadSigns} from './parts/threads.js';
 import {placeForThread} from '../../story/scenes/burned-camp.js';
 import {distanceBetween} from '../../story/threads/cast.js';
-import {SMOKE_HEIGHT} from '../../story/threads/signs.js';
+import {SMOKE_HEIGHT, FLARE_HEIGHT} from '../../story/threads/signs.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {createSmokeColumn} from '../smoke-column.js';
 import {SERVICE_LANDMARKS} from './building-rule.js';
@@ -19,6 +19,8 @@ import {RUNAWAY_PLACES} from './content/runaway-places.js';
 import {sitePosition} from './site-rule.js';
 import burnedCamp from '../../story/threads/content/burned-camp.js';
 import {createHaulerLook} from './looks/stranded-hauler-look.js';
+import {createMailLook, mailLookActive} from './looks/night-mail-look.js';
+import {createBeaconLook} from './looks/the-beacon-look.js';
 import {createLightsLook} from './looks/lights-on-the-whites-look.js';
 import {RADIO_ID, POCKET_ID, RADIO_MARK, radioMarked, radioPlace, pocketWrecks} from './content/radio-hill-voice-places.js';
 import {heistLampPose} from './content/mission-kinds.js';
@@ -354,7 +356,7 @@ export function createSignView() {
   group.add(campHeap);
   const heaps = new Map();
   const stalls = new Map();
-  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, hangarLook;
+  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, beaconLook, boatFlare, mailLook, hangarLook;
   const flare = lookoutFlare();
   group.add(flare);
   let trail = null, trailKey = '', flareSeq = 0, flareBorn = 0, lastJob = null;
@@ -523,6 +525,30 @@ export function createSignView() {
         group.add(lightsLook.group);
       }
       lightsLook?.update(open, signs.find(({id}) => id === 'lights-on-the-whites'), here, drawnShift);
+      if (view.checkpointsEnabled && open.world.open.threads['the-beacon'] && !beaconLook) {
+        beaconLook = createBeaconLook(group);
+        boatFlare = lookoutFlare();
+        boatFlare.name = 'Bell Buoy flare';
+        group.add(boatFlare);
+      }
+      beaconLook?.update(open, drawnShift, here);
+      if (mailLookActive(open) && !mailLook) {
+        mailLook = createMailLook(marketStall);
+        group.add(mailLook.group);
+      }
+      mailLook?.update(open, here, drawnShift);
+      if (boatFlare) {
+        const flareSign = signs.find(({sign}) => sign.kind === 'flare');
+        const gap = distanceBetween(here, flareSign?.at);
+        boatFlare.visible = !!flareSign && gap <= flareSign.sign.seenWithin;
+        if (boatFlare.visible) {
+          positionAt(boatFlare, flareSign.at, drawnShift);
+          const size = Math.max(1, gap / 450);
+          boatFlare.position.y += FLARE_HEIGHT - 29 * size;
+          boatFlare.scale.setScalar(size);
+          boatFlare.userData.animate(5.1 - 2.1 * (gap / flareSign.sign.seenWithin) + Math.sin(seconds * .7) * .7);
+        }
+      }
       const columns = signs.filter(({sign, at}) => sign.kind === 'smoke' && at);
       const kept = new Set(columns.map(({id}) => id));
       for (const [id, mesh] of smoke) if (!kept.has(id)) disposeSmoke(id, mesh);
@@ -560,6 +586,9 @@ export function createSignView() {
       hauler.dispose();
       flagSite.dispose();
       lightsLook?.dispose();
+      beaconLook?.dispose();
+      mailLook?.dispose();
+      if (boatFlare) disposeMeshes(boatFlare);
       daceLook?.dispose();
       hangarLook?.dispose();
       radio.dispose();

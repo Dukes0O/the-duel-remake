@@ -21,25 +21,185 @@ import {armedRetreat} from '../src/world/open/town-armed-rule.js';
 import {sweepObstacle} from '../src/collision.js';
 import {advanceStoryPeople, attendTo, createStoryPeople, setStoryPersonAction, walkerGroupAt} from '../src/world/jobs/story-people.js';
 
-// A fixed allowance for the pre-CAST-LIST debt. Deleting an exception is
-// allowed once its appearance changes. Adding a borrower, or swapping its
-// stand-in for another named person's body, needs a different body instead.
-const originalBorrowers = {
+import {applyPeopleInjuries, harmPersonId, PEOPLE_HARM_RULE, personCondition, readablePeopleHarm} from '../src/world/jobs/people-harm.js';
+import {bumpStoryPerson} from '../src/world/jobs/people-car-bump.js';
+import {reportPeopleBrand} from '../src/world/jobs/people-harm-runtime.js';
+import {createFootFight, FOOT_FIGHT_RULE, stepFootFight} from '../src/world/jobs/foot-fight-rule.js';
+import {careSite, isAuthoredAppointment, stepPeopleCare} from '../src/world/jobs/people-harm-care.js';
+import {enterNight1, createNight1, night1Job} from '../src/world/jobs/night-1.js';
+import {night2Job} from '../src/world/jobs/night-2.js';
+import {NIGHT_2_SITES, night2Cast} from '../src/world/jobs/night-2-sites.js';
+import {createJob} from '../src/world/jobs/job-engine.js';
+
+{
+  const cast = [{id: 'tin-cook'}, {id: 'tin-porter'}, {id: 'auntie-solder'}];
+  const [cook, porter, auntie] = cast;
+  const hit = (person, count, cause = 'blast') => Array.from({length: count}, (_, at) => ({
+    personId: person.id, cause, item: cause === 'blow' ? 'bop-gun' : 'rpg',
+    damage: cause === 'blow' ? FOOT_FIGHT_RULE.bop.damage : PEOPLE_HARM_RULE.rpgDamage,
+    position: {x: 1, y: 0, z: 2}, at,
+  }));
+  const firstBlow = applyPeopleInjuries(null, cast, hit(cook, 1, 'blow'), 2);
+  assert.equal(firstBlow.harm.people[cook.id].health, 86);
+  assert.equal(firstBlow.events.length, 1, 'One Bop signal applies one blow.');
+  assert.equal(personCondition(firstBlow.harm, cook, 3).health, 100);
+  assert.equal(personCondition(firstBlow.harm, cook, 3).bandaged, true);
+  assert.equal(personCondition(firstBlow.harm, cook, 4).bandaged, false);
+  const wounded = applyPeopleInjuries(null, cast, [...hit(cook, 2), ...hit(auntie, 2)], 2);
+  assert.equal(personCondition(wounded.harm, cook, 2).health, 20);
+  assert.equal(personCondition(wounded.harm, auntie, 2).health, 40);
+  for (const person of [cook,auntie]) {
+    const bump={personId:person.id,cause:'bump',item:'car',damage:35,at:0,position:{x:0,y:0,z:0}};
+    const bumps=applyPeopleInjuries(wounded.harm,cast,[bump,bump,bump],2);
+    assert.equal(personCondition(bumps.harm,person,2).health,1,'car bumps leave a wounded person alive');
+    assert(!bumps.events.some(e=>e.type==='personKilled' || e.type==='peopleHarmMissionFailed'));
+    const low={...bumps.harm, people:{...bumps.harm.people,[person.id]:{...bumps.harm.people[person.id],health:.5}}};
+    assert(readablePeopleHarm(low));
+    assert.deepEqual(applyPeopleInjuries(low,cast,[bump],2),{harm:low,events:[]},'a valid fractional-health save stays injured');
+  }
+  const killed = applyPeopleInjuries(wounded.harm, cast, hit(cook, 2), 2);
+  assert.equal(killed.harm.killings, 1);
+  assert.equal(killed.events.filter(event => event.type === 'peopleHarmWarning').length, 1);
+  assert(personCondition(killed.harm, cook, 20).dead, 'Dawn never revives a resident.');
+  const second = applyPeopleInjuries(killed.harm, cast, hit(porter, 3), 2);
+  assert.deepEqual(second.events.filter(event => event.killings).map(event => event.type), ['peopleHarmExile']);
+  assert.equal(second.harm.killings, 2);
+  assert(readablePeopleHarm(second.harm));
+  const failed = applyPeopleInjuries(wounded.harm, cast, hit(auntie, 2), 2);
+  assert.deepEqual(failed.events.map(event => event.type), ['peopleHarmMissionFailed']);
+  assert.equal(failed.harm, wounded.harm, 'A lethal main-character hit is never written as a corpse or a resident killing.');
+  assert.equal(harmPersonId({id: 'rescued/finch', figure: 'finch'}), 'finch');
+  const needsAppointment = {id: 'fathom', figure: 'walker-1'};
+  assert.equal(personCondition(null, needsAppointment, 2).maxHealth, 120);
+  const sounding = applyPeopleInjuries(null, [needsAppointment], hit(needsAppointment, 3), 2);
+  assert.equal(sounding.events.at(-1).type, 'peopleHarmMissionFailed',
+    'The sounding route keeps its required speaker through failure and restart.');
+  assert.equal(sounding.harm.killings, 0);
+  const captive = {id: 'pen/finch', figure: 'finch'};
+  assert.equal(applyPeopleInjuries(null, [captive], hit(captive, 3), 2).events.at(-1).type, 'peopleHarmMissionFailed');
+  const grower = {id: 'rescued/grower-5', figure: 'grower-2'};
+  const captiveHealth = applyPeopleInjuries(null, [grower], hit(grower, 1), 2).harm;
+  assert.equal(personCondition(captiveHealth, {id: 'grower-5'}, 2).health, 80);
+  assert.equal(personCondition(captiveHealth, {id: 'grower-2'}, 2).health, 120);
+  assert.equal(applyPeopleInjuries(captiveHealth, [grower], hit(grower, 2), 2).events.at(-1).type, 'peopleHarmMissionFailed');
+  const guard = {id: 'pen/guard', figure: 'road-rat-lamp'};
+  assert.equal(harmPersonId(guard), 'pen/guard');
+  const afterGuard = applyPeopleInjuries(null, [guard, cook], [...hit(guard, 3), ...hit(cook, 3)], 2);
+  assert.equal(afterGuard.harm.killings, 1);
+  assert.deepEqual(afterGuard.events.filter(event => event.killings).map(event => event.type), ['peopleHarmWarning']);
+  assert(!Object.hasOwn(afterGuard.harm.people, guard.id), 'The enemy jailer leaves no injury in the friendly ledger.');
+  const tinker = {id: 'ratchet/prisoner/0', harmId: 'ratchet/prisoner/tinker', figure: 'walker-3'};
+  const taken = applyPeopleInjuries(null, [tinker], hit(tinker, 1), 2).harm;
+  const firstGrower = {...tinker, harmId: 'marigold', figure: 'marigold'};
+  assert.equal(personCondition(taken, tinker, 2).health, 80, 'Ratchet keeps the required prisoner injured and present.');
+  assert.equal(personCondition(taken, firstGrower, 2).health, 120, 'Changing the Ratchet cell occupant does not transfer a wound.');
+  assert.equal(harmPersonId({id: 'nan-sprocket', figure: 'auntie-solder'}), 'nan-sprocket');
+}
+
+// Use the real hearth and the existing treated fires on both sides of Ratchet.
+{
+  const grid = {walking: createSolidGrid([]), near: () => []};
+  const hearth = NIGHT_2_SITES.hearthApproach.position;
+  const offset = (x, z) => {
+    const at = {x: hearth.x + x, z: hearth.z + z};
+    return {...at, y: scablandsActorHeightAt(at.x, at.z)};
+  };
+  const start = offset(4, 0), player = offset(6, 0);
+  const [cook, auntie] = createStoryPeople([{id: 'tin-cook', position: start},
+    {id: 'auntie-solder', position: offset(-6, 0)}]);
+  const hurt = person => ({personId: person.id, position: person.position, cause: 'blow', item: 'bop-gun', damage: FOOT_FIGHT_RULE.bop.damage});
+  const {harm} = applyPeopleInjuries(null, [cook, auntie], [hurt(cook)], 2);
+  let cast = stepPeopleCare([cook, auntie], [], harm, 2, player, .1, {grid});
+  assert(cast[0].position.x < start.x && cast[0].task === 'run', 'The resident initially runs away from the player.');
+  for (let i = 0; i < 50; i++) cast = stepPeopleCare([cook, auntie], cast, harm, 2, player, .1, {grid});
+  assert.equal(cast[0].task, 'sit');
+  assert.equal(cast[0].tendedBy, 'auntie-solder');
+  assert(cast[0].bandaged);
+  assert(cast[1].position.x > auntie.position.x, 'Available Auntie Solder comes over to the resident.');
+  assert.equal(careSite(auntie).tendedBy, 'dot');
+  const woundedAuntie = {...auntie, position: offset(1, 0)};
+  const auntieHarm = applyPeopleInjuries(null, [woundedAuntie], [hurt(woundedAuntie)], 2).harm;
+  let atClinic = [woundedAuntie];
+  for (let i = 0; i < 60; i++)
+    atClinic = stepPeopleCare([woundedAuntie], atClinic, auntieHarm, 2, player, .1, {grid, callDot: true});
+  assert.equal(atClinic[0].tendedBy, 'dot');
+  assert(atClinic.some(person => person.id === 'dot' && person.position.z < hearth.z + 5),
+    'Dot arrives and goes to the wounded Auntie Solder in free roam.');
+  const morning = stepPeopleCare([cook, auntie], cast, harm, 3, player, .1, {grid});
+  assert.equal(morning[0].health, morning[0].maxHealth);
+  assert(morning[0].bandaged && !morning[0].injured);
+  const town = {origin: {x: 100, z: 100}, floor: 0};
+  assert.equal(careSite({id: 'sprat', position: {x: 72, z: 127}}, town).tendedBy, 'nan-sprocket');
+  assert.equal(careSite({id: 'sprat', position: {x: 245, z: 90}}, town).tendedBy, 'ma-clutch');
+}
+
+// Audit every authored step and its placed main cast, including Dace's chase and caught poses.
+{
+  const verifyAppointments = (cast, step) => {
+    const main = cast.filter(person => CAST[harmPersonId(person)]?.main);
+    const hits = main.map(person => ({personId: person.id, position: person.position, damage: 40, item: 'rpg', cause: 'blast'}));
+    const {harm} = applyPeopleInjuries(null, main, hits, 1);
+    const after = stepPeopleCare(cast, cast, harm, 1, NIGHT_2_SITES.hearth.position, .1,
+      {isAppointment: person => isAuthoredAppointment(person, step)});
+    for (const before of main) {
+      const actor = after.find(person => person.id === before.id);
+      assert(actor?.bandaged, step.id + ' keeps ' + before.id + ' visibly bandaged');
+      assert.equal(actor.position, before.position, step.id + ' keeps ' + before.id + ' at the appointment');
+      assert.equal(actor.action, before.action, step.id + ' keeps ' + before.id + ' in the authored action');
+      assert.equal(actor.path, before.path, step.id + ' keeps ' + before.id + ' on the authored path');
+    }
+  };
+  const night1 = night1Job(1989);
+  for (const [stepIndex, step] of night1.steps.entries()) {
+    const job = createJob(night1);
+    job.stepIndex = stepIndex;
+    const world = {job, definition: night1, night1: createNight1(night1)};
+    enterNight1(world);
+    verifyAppointments(world.storyPeople, step);
+  }
+  const inferSet = {chase: 'chase', 'walk-to-gate': 'gate', 'walk-watch-post': 'scout', 'light-pump': 'pump'};
+  for (const step of night2Job(1989, {washFight: true}).steps)
+    verifyAppointments(createStoryPeople(night2Cast(step.set ?? inferSet[step.id], NIGHT_2_SITES.store.position)), step);
+}
+
+// A hot swing reaches one person only when the existing fight has not used that swing.
+{
+  const position = {x: 0, y: 0, z: 0};
+  const fighter = {position, yaw: 0};
+  const storyPeople = createStoryPeople([{id: 'tin-cook', position: {...position, z: 1}}]);
+  const other = {id:'other',kind:'ash-searcher',position:{x:3,y:0,z:0}};
+  const burning = stepFootFight(createFootFight([other]), {ashMen:[other],onFoot:true,fighter,
+    brandSeconds:10,brandSwing:true,handFlamerHits:[other.id]}, {}, .1);
+  assert.equal(burning.state.men.other.health,36);
+  const flame = burning.events.find(event => event.type === 'footEnemyHit');
+  assert.equal(flame.cause,'hand-flamer');
+  for (const event of [{type: 'footEnemyHit'}, {type: 'retreatMissionFighter'}, flame,
+    {type:'footEnemyDown',cause:'hand-flamer'}, null]) {
+    const world = {peopleHarmOn: true, definition: {}, storyPeople};
+    const emitted = [], duel = {state: {stageTimeSec: 4}, emit: signal => emitted.push(signal)};
+    reportPeopleBrand(duel, world, fighter, event ? [event] : [], true);
+    if (event && !event.cause) assert.equal(emitted.length, 0);
+    else assert.deepEqual(emitted.map(signal => [signal.personInjured.personId, signal.personInjured.damage]),
+      [['tin-cook', 20]]);
+  }
+}
+
+// Approved stand-ins are exact pairs. Delete one when its named body lands.
+const approvedBorrowers = {
   'auntie-solder-folk': 'agnes nan-sprocket',
-  'cinder-procedural': 'cinder moss',
-  'clinker-folk': 'old-smoke rook slack',
-  dace: 'bram spanner wren',
+  'cinder-procedural': 'moss',
+  'clinker-folk': 'old-smoke slack',
+  dace: 'bram spanner',
   finch: 'tolly',
   'grower-1': 'tappet',
   hetty: 'miss-pell',
   marigold: 'tally',
   'moss-folk': 'moss',
   'moss-town': 'moss nan-tallow',
-  'odessa-town': 'odessa',
   'road-rat-lamp': 'lug',
   'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
   sump: 'gasket',
-  'tin-child': 'slack sprat',
+  'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
   'tin-cook': 'ma-clutch wick',
   'walker-1': 'captain-imre fathom pim',
   'walker-2': 'magpie mr-pell the-tollkeeper',
@@ -54,7 +214,7 @@ const pairs = new Set();
 for (const {id, body, where} of CAST_STAND_INS) {
   assert.ok(Object.hasOwn(CAST, id) && Object.hasOwn(CAST_BODIES, body), id + '/' + body);
   assert.ok(where.trim() && CAST[id].body !== body);
-  assert.ok(originalBorrowers[body]?.split(' ').includes(id), id + ' gains an unapproved stand-in ' + body);
+  assert.ok(approvedBorrowers[body]?.split(' ').includes(id), id + ' gains an unapproved stand-in ' + body);
   const pair = id + '/' + body;
   assert.ok(!pairs.has(pair), 'Duplicate stand-in ' + pair);
   pairs.add(pair);
@@ -70,16 +230,16 @@ for (const [id, person] of Object.entries(CAST)) {
   assigned.set(identity, id);
 }
 // OPEN-WRITE-5 registers these people before OPEN-T-FINDS gives them their figures.
-const writtenOnly = new Set(['vera-spoke', 'ned-spoke']);
+const writtenOnly = new Set(['vera-spoke', 'ned-spoke', 'hesp']);
 for (const id of writtenOnly)
   assert.ok(!Object.hasOwn(CAST, id), id + ' has a figure now and must leave writtenOnly');
 for (const id of [...PERSONS.filter(id => !id.startsWith('grower-') && !writtenOnly.has(id)), ...Object.keys(CREW), VESPER.id])
   assert.ok(Object.hasOwn(CAST, id), 'Missing named character ' + id);
 for (const id of ['nell', 'odessa', 'wren', 'cinder', 'vesper', 'gasket', 'bern']) assert.equal(CAST[id].sex, 'female', id);
 
-function assertListedAppearance(id, figure, night1) {
+function assertListedAppearance(id, figure) {
   assert.ok(Object.hasOwn(CAST, id), 'Missing cast entry for ' + id);
-  const body = storyBodyId(figure, night1);
+  const body = storyBodyId(figure);
   assert.ok(CAST_BODIES[body] && allowsCastBody(id, body), id + ' has an unlisted body: ' + body);
 }
 const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
@@ -118,6 +278,28 @@ for (const action of ['sit', 'sleep', 'stand']) {
   const before = {...wim.position};
   advanceStoryPeople(cast, 1, flat);
   assert.deepEqual(wim.position, before);
+}
+
+{
+  const x=5975, z=112, y=scablandsSurfaceHeightAt(x,z);
+  const family=createStoryPeople([{id:'walker-1',cart:true,position:{x,y,z}},
+    {id:'wim',action:'sit',seat:'handcart',position:{x,y:y+.2,z:z+2}}]);
+  const [adult,child]=family, grid=createJobSolidGrid({near:()=>[]});
+  const state={stageTimeSec:1,speedMph:12,arena:{worldJob:{peopleHarmOn:true,storyPeople:family,solidGrid:grid}}};
+  grid.setStoryPeople(family);
+  const wall=side=>({id:'side-'+side,kind:'wall',shape:'box',x:x+side*1.1,z,base:y,halfX:.1,halfZ:5,height:3});
+  const contact=person=>bumpStoryPerson({state,emit:()=>{}},state,grid.storyPeople.find(p=>p.id===person.id),
+    {x:person.position.x,y,z:person.position.z-4},{x:person.position.x,y,z:person.position.z+1},
+    0,{halfWidth:1,halfLength:2,height:1.5},12);
+  const cart={...adult.cart}, seat={...child.position};
+  grid.setOpenSolids('side-walls',[wall(-1),wall(1)]);
+  assert.equal(contact(adult),false,'a boxed-in person stays clear of both walls');
+  assert.deepEqual(adult.position,{x,y,z});
+  grid.setOpenSolids('side-walls',[wall(-1)]);
+  assert(contact(adult)); assert(adult.position.x>x+1,'the free side is used');
+  assert.deepEqual(adult.cart,cart); assert.deepEqual(child.position,seat,'the passenger stays with the parked cart');
+  assert(contact(child)); assert.equal(child.action,'stand'); assert.equal(child.seat,undefined);
+  assert.deepEqual(adult.cart,cart,'a bump cannot move a solid cart through a wall');
 }
 
 const finish = {x: 11, z: 8};
@@ -162,10 +344,8 @@ invalidView.update({storyPeople: createStoryPeople([
 await invalidView.group.userData.ready;
 assert.match(invalidView.group.userData.loadError, /dot has an unlisted body: wim/);
 invalidView.dispose();
-assertListedAppearance('dot', 'dot', true);
-assertListedAppearance('clinker', 'clinker', true);
-assertListedAppearance('clinker', 'clinker', false);
-assert.equal(storyBodyId('clinker', true), storyBodyId('clinker', false));
+assertListedAppearance('dot', 'dot');
+assertListedAppearance('clinker', 'clinker');
 
 const view = createStoryPeopleView(loadRealAsset);
 const namedCast = createStoryPeople([...walkerGroupAt({x:0,y:0,z:0}, 0),
@@ -325,7 +505,7 @@ const walker = createFighter(duel.course,duel.state,{...near(-2),yaw:0});
 for (let i=0;i<160;i++) stepFighter(duel.course,duel.state,walker,{forward:true},1/120);
 assert.ok(walker.z < stop.z -.35 && walker.z > stop.z - 1.4, 'Actual player walker stopped at the figure');
 assert.deepEqual(duel.state.arena.worldJob.storyPeople[0].position,stop);
-console.log('Story people: the game car and a fighter on foot both stop short in the real world job.');
+console.log('Story people: with people harm off, the game car and a fighter on foot both stop short in the real world job.');
 
 const tinTasks = {
   odessa:['weld','inspect','carry'], moss:['scrub','carry-bucket','sit'],
@@ -344,7 +524,8 @@ for (const person of residents) {
   const {height,pace} = STORY_FIGURES[person.id];
   assert.ok(height >= 1 && height <= 2 && pace >= .8 && pace <= 1.7);
   const actor = townView.group.getObjectByName('story-person-'+person.id);
-  assert.ok(actor.getObjectByName('skin-'+person.id));
+  const bodyName = person.id === 'odessa' ? 'odessa-near' : 'skin-'+person.id;
+  assert.ok(actor.getObjectByName(bodyName)?.isSkinnedMesh, person.id+' works in her own bound costume');
   const arm = actor.getObjectByName('upper_armR') ?? actor.getObjectByName('upper_arm.R');
   const rotations = new Set();
   for (const task of ['stand', ...tinTasks[person.id]]) {
@@ -535,10 +716,10 @@ console.log('Open Scablands figures: ten photographed rigs, work poses, grounded
 
 // STORY-PEOPLE-BODY-FIX: inspect the actual deformed body, not just its head
 // anchor. The old detached head still had a correctly placed anchor.
-for (const night1 of [false,true]) {
-  const ids = night1 ? ['clinker'] : Object.keys(STORY_FIGURES);
+{
+  const ids = Object.keys(STORY_FIGURES);
   const cast = createStoryPeople(ids.map(id=>({id,position:{x:0,y:0,z:0}})));
-  const bodyJob = {night1,storyPeople:cast};
+  const bodyJob = {storyPeople:cast};
   const original = JSON.stringify(bodyJob);
   const freeze = value => {
     if (value && typeof value === 'object') {
@@ -592,6 +773,27 @@ for (const night1 of [false,true]) {
   bodies.dispose();
 }
 console.log('Story bodies: every profile draws once, joins its head to its neck, plants both boots and leaves state unchanged.');
+
+// The existing rig carries a real bandage and needs no position change to show it.
+{
+  const view = createStoryPeopleView(loadRealAsset);
+  const [auntie] = createStoryPeople([{id: 'auntie-solder', position: {x: 0, y: 0, z: 0}}]);
+  const job = {storyPeople: [auntie]};
+  const eye = {x: 0, z: 4};
+  view.update(job, eye, 0);
+  await view.group.userData.ready;
+  assert.equal(view.group.getObjectByName('story-arm-bandage'), undefined);
+  auntie.bandaged = true;
+  const original = JSON.stringify(job);
+  view.update(job, eye, 1 / 60);
+  const bandage = view.group.getObjectByName('story-arm-bandage');
+  assert(bandage?.visible && bandage.parent.isBone, 'The bandage is visible and moves with Auntie’s arm.');
+  assert.equal(JSON.stringify(job), original, 'Drawing the bandage does not write to the simulation.');
+  auntie.bandaged = false;
+  view.update(job, eye, 2 / 60);
+  assert.equal(bandage.visible, false);
+  view.dispose();
+}
 
 // In Tin Town, the same belt state drives the retreat and caption. A wall blocks both.
 {

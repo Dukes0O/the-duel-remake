@@ -18,6 +18,7 @@ import { createFightVoices } from './fight-voices.js';
 import {point, velocity} from './combat-weapons.js';
 import {actorForTarget} from './arsenal/targeting.js';
 import {bowlCrushCues} from './bowl/bowl-lines.js';
+import {createBorerSounds} from './machines/borer-sounds.js';
 const bank = (id) => SOUND_BANK[id];
 const ARSENAL_EVENT_CUES = new Set([
   'weapon.oil.deploy', 'weapon.oil.slip', 'weapon.smoke.deploy',
@@ -31,6 +32,7 @@ const ARSENAL_EVENT_CUES = new Set([
 const WATER_CANNON_CUES = new Set(['weapon.water.spray', 'weapon.water.douse']);
 const ARSENAL_CORE_CUES = new Set(['weapon.smoke.deploy', 'weapon.oil.deploy', 'warlord.nitroSpent']);
 const HAND_FLAMER_CUES = new Set(['weapon.flame.start', 'weapon.flame.loop', 'weapon.flame.end']);
+const DAY_3_GAS_CUES = new Set(['world.ashmen.horn', 'world.gas.flash', 'world.bess.plug', 'world.bess.leak']);
 const ARSENAL_WAVE_THREE_CUES = new Set([
   'weapon.mortar.fire', 'weapon.mortar.hit', 'weapon.tesla.charge',
   'weapon.tesla.pulse', 'weapon.decoy.deploy', 'weapon.decoy.burst', 'weapon.nitro.start',
@@ -1112,7 +1114,9 @@ export class EngineAudio {
     if (this.context?.state === 'running' && !this.muted) this._playCue('fight.boof', {scale});
   }
 
-  _playCue(id, { destination, scale = 1, onEnd = null, crewShock = false, summitAttack = false, worldHandFlamer = false } = {}) {
+  _playCue(id, {
+    destination, scale = 1, onEnd = null, crewShock = false, summitAttack = false, worldHandFlamer = false, day3GasRun = false, day4GasRun = false,
+  } = {}) {
     this._syncMixer();
     const def = bank(id);
     // The open Scablands' cards name their cues before OPEN-SOUND registers them (docs/story/open-scablands.md, section 22):
@@ -1126,7 +1130,10 @@ export class EngineAudio {
     const admittedAvalanche=['avalanche.rumble','avalanche.slide'].includes(id) && this.flags.enabled('summit-run');
     const admittedAttack=id==='race.finish.flag' && summitAttack===true && this.flags.enabled('summit-run');
     const admittedFlamer = worldHandFlamer && HAND_FLAMER_CUES.has(id);
-    if (def.flag && !this.flags.enabled(def.flag) && !admittedFlamer && !admittedShock && !admittedSnowman && !admittedAvalanche && !admittedAttack && !(id==='yeti.roar'&&this.flags.enabled('yeti'))) return null;
+    const admittedChapterGas = DAY_3_GAS_CUES.has(id) && this.flags.enabled('story-choices') &&
+      (day3GasRun && this.flags.enabled('story-day-3') || day4GasRun && this.flags.enabled('story-day-4'));
+    if (def.flag && !admittedChapterGas && !this.flags.enabled(def.flag) && !admittedFlamer && !admittedShock &&
+        !admittedSnowman && !admittedAvalanche && !admittedAttack && !(id === 'yeti.roar' && this.flags.enabled('yeti'))) return null;
     if (def.flag === 'arsenal-wave3' && !this.flags.enabled('arsenal')) return null;
     return this._runCue(
       id,
@@ -1401,6 +1408,11 @@ export class EngineAudio {
 
   update(st, environment = {}) {
     this._updateLampLighting(st);
+    const mesaJob = st.arena?.worldJob?.job;
+    const cutting = st.status === 'racing' && !st.paused && mesaJob?.steps?.[mesaJob.stepIndex]?.kind === 'mesa-bore';
+    if (cutting) this.mesaBorerSounds ??= createBorerSounds(this);
+    const borer = cutting ? mesaJob.stepState.borer : null;
+    this.mesaBorerSounds?.update(borer?.headSpeed ?? 0, borer?.headSpeed > 0 && borer?.lever > 0);
     this._updateWorldHandFlamer(st);
     this._syncGrandPrix(st);
     this._syncMixer(st);
@@ -1842,6 +1854,8 @@ export class EngineAudio {
     if (ev?.hiddenRoadPhase?.phase === 'opening')
       this.pendingGatekeeper = ev.hiddenRoadPhase.journeyId;
     if (ev?.stageLoaded != null) {
+      this.mesaBorerSounds?.dispose();
+      this.mesaBorerSounds = null;
       this._clearTurbo();
       this.nextBlowoff = 0;
       this._clearVehicleVoices();
@@ -2096,6 +2110,7 @@ export class EngineAudio {
         onEnd: output.disconnect,
       });
     }
+    if (ev.mesaBorerCue) (this.mesaBorerSounds ??= createBorerSounds(this)).play(ev.mesaBorerCue);
     if (ev.arenaTell) {
       const output = this._spatialOutput(
         { hitPosition: ev.arenaTell.position, combatHit: true },
@@ -2107,7 +2122,11 @@ export class EngineAudio {
         this.riderNotes?.delete(note);
         output.disconnect();
       } : output.disconnect;
-      const voice = this._playCue(ev.arenaTell.cue || 'arena.tell', {destination:output.level,onEnd});
+      const chapter = state?.arena?.mode === 'world-job' ? state.arena.worldJob?.definition?.id : null;
+      const voice = this._playCue(ev.arenaTell.cue || 'arena.tell', {
+        destination: output.level, onEnd, ...(chapter === 'story-day-3' && {day3GasRun: true}),
+        ...(chapter === 'story-day-4' && {day4GasRun: true}),
+      });
       if (note && voice) (this.riderNotes ??= new Set()).add(note);
     }
     if (ev.warlordWindow?.open && ev.warlordWindow.soundCue)

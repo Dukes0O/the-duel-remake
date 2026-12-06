@@ -1,0 +1,324 @@
+{
+  "bodySource": "6c23a2a690e04729d34748aa5426b23741466f05",
+  "people": {
+    "rook": {
+      "sheet": 1,
+      "crop": 0,
+      "center": 112,
+      "sole": 650,
+      "crown": 62,
+      "height": 1.83,
+      "regions": {
+        "sleeve": [32, 220, 45, 241],
+        "wrap": [28, 277, 42, 287],
+        "glove": [19, 332, 32, 353],
+        "skin": [103, 104, 121, 114]
+      },
+      "unlitRGB": {
+        "sleeve": [80, 82, 76],
+        "wrap": [104, 102, 92],
+        "glove": [79, 66, 55]
+      },
+      "sameLightOffset": {
+        "wrap": [42, 34, 23],
+        "glove": [21, 23, 23]
+      },
+      "bodySha256": "87c16502383758878bab8adc5bf8392c6b443c3020db1a0690890f15bc1db56e",
+      "gameHandSha256": "cfde44b493921729d521bde58daa03c4de0c8a082b489952549bbe23f5617538",
+      "photoBreadth": {
+        "forearm": [293, 184, 210],
+        "palm": [361, 183, 212]
+      }
+    },
+    "cinder": {
+      "sheet": 2,
+      "crop": 0,
+      "center": 111,
+      "sole": 650,
+      "crown": 44,
+      "height": 1.76,
+      "regions": {
+        "sleeve": [34, 253, 48, 270],
+        "wrap": [26, 320, 38, 336],
+        "glove": [23, 349, 36, 367],
+        "skin": [102, 86, 120, 96]
+      },
+      "unlitRGB": {
+        "sleeve": [53, 48, 43],
+        "wrap": [69, 57, 50],
+        "glove": [85, 74, 64]
+      },
+      "comparisonItem": "rpg",
+      "wristStrip": [
+        [26, 43, 309],
+        [19, 35, 338]
+      ],
+      "sameLightOffset": {
+        "wrap": [65, 48, 25],
+        "glove": [30, 20, 14]
+      },
+      "bodySha256": "4f913c934df66f5da5b6ce79d987cf9e0d6120471cabfdf89e2002dc360b34e4",
+      "gameHandSha256": "fd8ffa01f6f279eee871bb3d4e1bdd82537faf5d4db3fd02b57e6434b85e89a7",
+      "photoBreadth": {
+        "forearm": [288, 26, 50],
+        "palm": [359, 15, 42]
+      }
+    },
+    "dune": {
+      "sheet": 2,
+      "crop": 539,
+      "center": 117,
+      "sole": 652,
+      "crown": 54,
+      "height": 1.85,
+      "regions": {
+        "sleeve": [38, 217, 49, 236],
+        "wrap": [30, 327, 42, 336],
+        "glove": [35, 337, 43, 352],
+        "skin": [108, 96, 126, 106]
+      },
+      "unlitRGB": {
+        "sleeve": [90, 87, 84],
+        "wrap": [102, 90, 80],
+        "glove": [94, 77, 61]
+      },
+      "comparisonItem": "rpg",
+      "wristStrip": [
+        [30, 44, 327],
+        [27, 41, 339]
+      ],
+      "sameLightOffset": {
+        "wrap": [64, 45, 21],
+        "glove": [14, 8, 7]
+      },
+      "bodySha256": "1054fdc3b5ff790bd2c79c126a8ae71c1e810ffc098f36574e0aa773691e0421",
+      "gameHandSha256": "684c17e40d6c1a4f221e9e7f40666b2f099e5a1420a1aa34de26719ee3f9f8e5",
+      "photoBreadth": {
+        "forearm": [295, 24, 51],
+        "palm": [357, 22, 53]
+      }
+    },
+    "tusk": {
+      "sheet": 2,
+      "crop": 1475,
+      "center": 141,
+      "sole": 652,
+      "crown": 37,
+      "height": 1.94,
+      "regions": {
+        "sleeve": [40, 198, 56, 211],
+        "wrap": [25, 276, 41, 295],
+        "glove": [25, 337, 43, 350],
+        "skin": [132, 79, 150, 89]
+      },
+      "comparisonItem": "rpg",
+      "photoBreadth": {
+        "forearm": [290, 18, 61],
+        "palm": [355, 19, 50]
+      },
+      "bodySha256": "cb4d016268cc8a419b02e55fee8e825d3eca05a72017ab1c05585a1a513a5924",
+      "gameHandSha256": "40803be0d59d8077d7a3d1bc9226207858d9442fdcc0456bea5f94741eeb8c16",
+      "unlitRGB": {
+        "sleeve": [67, 52, 46],
+        "wrap": [96, 79, 70],
+        "glove": [65, 55, 49]
+      },
+      "sameLightOffset": {
+        "sleeve": [-12, -9, -8],
+        "wrap": [19, 12, 4],
+        "glove": [-6, -7, -4]
+      },
+      "wristStrip": [
+        [21, 60, 273],
+        [20, 48, 318]
+      ],
+      "forearmElbow": [0.35, -0.395, -0.27]
+    },
+    "wren": {
+      "sheet": 2,
+      "crop": 1025,
+      "center": 104,
+      "sole": 652,
+      "crown": 70,
+      "height": 1.65,
+      "regions": {
+        "sleeve": [41, 237, 55, 250],
+        "wrap": [25, 322, 39, 331],
+        "glove": [24, 339, 36, 351],
+        "skin": [95, 112, 113, 122]
+      },
+      "comparisonItem": "rpg",
+      "photoBreadth": {
+        "forearm": [290, 30, 51],
+        "palm": [359, 20, 43]
+      },
+      "bodySha256": "fe071342622cf8003105f6a6589fce70f87bf68f571a17cf7e1599c9d8d6817d",
+      "gameHandSha256": "a22800d4a327d1fa9ce60c10ed1cc21404e62d01ccc06ab9eb8461c2f9d4a0e6",
+      "unlitRGB": {
+        "sleeve": [140, 111, 85],
+        "wrap": [90, 76, 64],
+        "glove": [81, 71, 61]
+      },
+      "sameLightOffset": {
+        "sleeve": [-17, -17, -16],
+        "wrap": [38, 29, 18],
+        "glove": [-14, -17, -16]
+      },
+      "wristStrip": [
+        [23, 37, 325],
+        [24, 35, 338]
+      ],
+      "sleeveStrip": [
+        [45, 58, 205],
+        [34, 52, 265]
+      ],
+      "gloveStrip": [
+        [23, 38, 340],
+        [22, 41, 352]
+      ],
+      "forearmElbow": [0.35, -0.455, -0.27]
+    },
+    "jax": {
+      "sheet": 1,
+      "crop": 1014,
+      "center": 109,
+      "sole": 650,
+      "crown": 68,
+      "height": 1.86,
+      "regions": {
+        "sleeve": [32, 219, 44, 238],
+        "wrap": [27, 302, 42, 313],
+        "glove": [29, 344, 44, 357],
+        "skin": [100, 110, 118, 120]
+      },
+      "comparisonItem": "ember-pot",
+      "photoBreadth": {
+        "forearm": [292, 18, 52],
+        "palm": [351, 23, 53]
+      },
+      "bodySha256": "c54c06c22f78c99558dbcab9764b43079f8f6f39fd5f0e0b225a0bf294190bcc",
+      "gameHandSha256": "5284dfd6c223076dd77298e3c2da47dd4c746ffa105b38b30aab3b1b2c6da92a",
+      "unlitRGB": {
+        "sleeve": [75, 67, 60],
+        "wrap": [103, 87, 72],
+        "glove": [95, 77, 64]
+      },
+      "sameLightOffset": {
+        "wrap": [113, 83, 54],
+        "glove": [29, 21, 16],
+        "sleeve": [20, 15, 11]
+      },
+      "wristStrip": [
+        [23, 50, 275],
+        [24, 47, 327]
+      ],
+      "leftWristStrip": [
+        [174, 194, 283],
+        [184, 201, 334]
+      ],
+      "leftWristRGB": [60, 56, 52],
+      "sleeveStrip": [
+        [44, 61, 190],
+        [30, 51, 266]
+      ],
+      "gloveStrip": [
+        [30, 42, 343],
+        [27, 42, 355]
+      ]
+    },
+    "nell": {
+      "sheet": 1,
+      "crop": 539,
+      "center": 100,
+      "sole": 650,
+      "crown": 77,
+      "height": 1.73,
+      "regions": {
+        "sleeve": [39, 221, 49, 236],
+        "wrap": [24, 317, 34, 332],
+        "glove": [17, 345, 28, 358],
+        "skin": [91, 119, 109, 129]
+      },
+      "comparisonItem": "rpg",
+      "photoBreadth": {
+        "forearm": [292, 21, 47],
+        "palm": [359, 10, 35]
+      },
+      "bodySha256": "5e4b180eff48562d37ae922e9eecd4b7c7362de6abda43ed2b8270f1ea87d69b",
+      "gameHandSha256": "b2d85fbe59e83e0e41b600f024dceeeca9a643914fed2757a71aa1c8ffe4ecbb",
+      "unlitRGB": {
+        "sleeve": [91, 70, 58],
+        "wrap": [80, 67, 58],
+        "glove": [96, 80, 67]
+      },
+      "sameLightOffset": {
+        "wrap": [81, 55, 23],
+        "glove": [-12, -15, -14]
+      },
+      "forearmElbow": [0.35, -0.43, -0.27],
+      "wristStrip": [
+        [22, 45, 312],
+        [20, 38, 343]
+      ],
+      "gloveStrip": [
+        [15, 27, 351],
+        [14, 27, 365]
+      ],
+      "leftWristStrip": [
+        [148, 169, 292],
+        [161, 180, 342]
+      ],
+      "leftWristRGB": [82, 71, 62],
+      "leftBandRGB": [74, 60, 52]
+    },
+    "odessa": {
+      "sheet": 1,
+      "crop": 1553,
+      "center": 114,
+      "sole": 650,
+      "crown": 76,
+      "height": 1.77,
+      "regions": {
+        "sleeve": [41, 223, 55, 237],
+        "wrap": [27, 321, 38, 332],
+        "glove": [24, 343, 36, 356],
+        "skin": [105, 118, 123, 128]
+      },
+      "comparisonItem": "ember-pot",
+      "photoBreadth": {
+        "forearm": [292, 30, 55],
+        "palm": [348, 20, 48]
+      },
+      "bodySha256": "d46524a6f1b068d825bc3c3fef37192ea1c4a07f366bd1fa05f1e6346b35c60b",
+      "gameHandSha256": "f3b20644a70306a26bfa86c99f2d675d7eeea1047f4b2a8d88c27fc13dc3e240",
+      "unlitRGB": {
+        "sleeve": [141, 102, 60],
+        "wrap": [80, 69, 60],
+        "glove": [87, 71, 55]
+      },
+      "sameLightOffset": {
+        "wrap": [55, 44, 31],
+        "glove": [9, 2, -2],
+        "sleeve": [38, 13, -7]
+      },
+      "forearmElbow": [0.35, -0.43, -0.27],
+      "sleeveStrip": [
+        [48, 71, 190],
+        [34, 54, 265]
+      ],
+      "wristStrip": [
+        [31, 47, 327],
+        [29, 43, 343]
+      ],
+      "gloveStrip": [
+        [23, 34, 345],
+        [23, 34, 359]
+      ],
+      "cuffStrip": [
+        [33, 50, 249],
+        [36, 48, 263]
+      ],
+      "cuffRGB": [132, 114, 96]
+    }
+  }
+}

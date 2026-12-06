@@ -18,6 +18,7 @@ import {createMachineView} from '../../machines/view.js';
 import {createHomeRideModel} from '../../world/open/looks/home-raiders-look.js';
 import {createDriver} from '../../driver.js';
 import {machineDefinition} from '../../machines/content/machines.js';
+import {GIRDER_KG} from '../../world/jobs/day-4-outing.js';
 
 const MODEL_FOLDER = '/assets/models/wasteland/town/';
 // Wheel centres stand 0.52 to 0.57 m up on the models, which is their radius.
@@ -36,6 +37,12 @@ const SETTLE_SECONDS = .3, SETTLE_METRES = .45, TUMBLE_SECONDS = .7;
 /** The haul step's pieces on the bed and on the ground, or null when no haul is being driven. Reads only. */
 export function haulPiecesToDraw(state) {
   const job = state?.arena?.worldJob?.job, step = job?.steps?.[job.stepIndex];
+  if (step?.kind === 'day-4-girders') {
+    const loaded = job.stepState?.loaded ?? 0;
+    return {good: 'salvage',
+      load: Array.from({length: loaded}, (_, index) => ({id: 'girder-bed-' + index, kind: 'beam', kg: GIRDER_KG})),
+      shed: (job.stepState?.dropped ?? []).map(row => ({...row.position, id: row.id, kind: 'beam', kg: GIRDER_KG}))};
+  }
   if (step?.kind !== 'haul') return null;
   return {good:step.good, load:job.stepState?.load ?? [], shed:job.stepState?.shed ?? []};
 }
@@ -69,7 +76,8 @@ export function workVehicleToDraw(state, flags) {
   if (['drill', 'excavator'].includes(worldJob?.vehicle?.id) && !homeMachine) return null;
   const townRide = worldJob?.vehicle?.id?.startsWith('ratchet-');
   if (townRide) return flags?.enabled?.('under-the-wall') === true && flags.enabled('home-ground') === true ? worldJob.vehicle : null;
-  if (flags?.enabled?.('wasteland-town') !== true && !homeMachine) return null;
+  const chapterLoan = worldJob?.definition?.id === 'story-day-4' && flags?.enabled?.('story-day-4') === true;
+  if (flags?.enabled?.('wasteland-town') !== true && !homeMachine && !chapterLoan) return null;
   return worldJob?.vehicle ?? null;
 }
 

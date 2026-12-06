@@ -61,6 +61,8 @@ export function radioPlace(place, hill, pocket) {
   const [site, spot] = place;
   if (site === POCKET_ID && Object.hasOwn(SPOTS, spot)) return offset(pocket, ...SPOTS[spot]);
   if (site !== 'radio-hill') return null;
+  // Visitors call from the outer porch. Hetty can be posted in the door and Bern can be at the cot inside.
+  if (spot === 'porch') return offset(hill, RADIO_HILL_SPOTS.door.x, RADIO_HILL_SPOTS.door.z + 1.2);
   if (Object.hasOwn(RADIO_HILL_SPOTS, spot)) {
     const {x, z} = RADIO_HILL_SPOTS[spot];
     return offset(hill, x, z);

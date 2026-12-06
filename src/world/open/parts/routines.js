@@ -1,11 +1,13 @@
 import {NIGHT_2_SITES} from '../../jobs/night-2-sites.js';
-import {firstHearthTalk, hearthTalk, learnerTalk, morningLine, mossTalk, routineOffer, ROUTINE_CUES,
+import {hearthTalk, learnerTalk, morningLine, mossTalk, routineOffer, ROUTINE_CUES,
   shortStoreLine} from '../../../story/scenes/routine-offer.js';
 import {GAS_ROUTINE, learnerOf} from '../content/routines.js';
 import {answerRoutine, mayOfferRoutine, morningDelivery, routineFor, setRoutineRunning, shortAfterLoss,
   showRoutineOffer, takeHandRun} from '../routine-run-rule.js';
 import {isHeld} from '../holds.js';
 import {favoursOf} from '../open-record.js';
+import {chapterForNight} from '../../../story/chapters.js';
+import {stepMesaRadio} from '../../jobs/day-3-mesa.js';
 
 const prefix = 'open/routine/';
 const range = 2.5;
@@ -17,7 +19,7 @@ const simple = line => ({lines: [line], choices: [], autoAdvance: true});
 
 export const routinesPart = {
   id: 'routines',
-  step(previous, {world, view, holds, leave}) {
+  step(previous, {world, view, holds, leave, seconds}) {
     if (!view.openRoam || view.dayClock !== true || leave) return;
     const state = {...previous, held: !!view.interact};
     const requests = [], choices = [], events = [];
@@ -25,6 +27,8 @@ export const routinesPart = {
     const feet = view.onFoot ? view.fighter?.position : null;
     const atHearth = near(feet, NIGHT_2_SITES.hearthFront.position);
     const evening = partOfDay === 'dusk' || partOfDay === 'dark';
+    const current = chapterForNight(world.ledger, view.featureFlags, true);
+    const chapter = current && !current.finished ? current.chapter : null;
     const interact = feet && state.held && !previous.held;
     const record = routineFor(world), person = learnerOf(GAS_ROUTINE, record.learner);
     const canRun = world.routineRoads?.length && record.deliveredNight !== world.ledger.night &&
@@ -55,7 +59,7 @@ export const routinesPart = {
       if (outcome) {
         const kind = state.talk.slice(prefix.length), {id} = outcome;
         state.talk = null;
-        if (kind === 'bank' && id === 'bank' && atHearth && evening && world.ledger.night > 2 && !view.missionActive)
+        if (kind === 'bank' && id === 'bank' && atHearth && evening && !chapter && !view.missionActive)
           return {state, leave: {to: 'hearth-bank', night: world.ledger.night}};
         if (kind === 'offer') {
           const learner = id.startsWith('teach/') && learnerOf(GAS_ROUTINE, id.slice(6));
@@ -76,8 +80,15 @@ export const routinesPart = {
       }
       return {state, choices, events};
     }
+    const mesa = stepMesaRadio(previous.mesa, {world, view, seconds});
+    if (mesa) return {...mesa, state: {...state, mesa: mesa.state}};
     if (!feet || isHeld(holds, 'routines') || view.missionActive) return {state};
 
+    const opening = chapter?.firstScene;
+    if (opening?.enter && near(feet, opening.position)) {
+      if (interact) return {state, leave: {to: 'story-chapter', id: chapter.id}};
+      requests.push({type: 'marker', place: {id: chapter.id, name: opening.name, position: opening.position, radius: 2}});
+    }
     const arrival = morningDelivery(world);
     if (atHearth && partOfDay === 'dawn' && person && arrival && !state.morning) {
       state.morning = true;
@@ -91,7 +102,7 @@ export const routinesPart = {
       state.short = true;
       talk('short', 'cinder', simple(shortStoreLine(person)));
     } else if (interact && atHearth && evening) {
-      talk('bank', 'auntie-solder', world.ledger.night > 2 ? hearthTalk : firstHearthTalk);
+      talk('bank', 'auntie-solder', chapter ? simple({speaker: 'auntie-solder', words: chapter.hearthLine}) : hearthTalk);
     } else if (interact && person && record.share !== null &&
         near(feet, people.find(row => row.id === person.id)?.position)) {
       talk('learner', person.id, learnerTalk(record));

@@ -123,6 +123,7 @@ export function startRoadFight(duel, world, checkpoint = null) {
     placeJobCar(duel,car,at,Math.atan2(targetAt.x-at.x,targetAt.z-at.z));
     car.armor = car.maxArmor *= diff(duel).armor;
     car.weaponLoadout = [definition.weapon];
+    if (definition.vehicleLook) car.vehicleLook = definition.vehicleLook;
     car.roadRider = {id:definition.id, weapon:definition.weapon, home:definition.home,
       fightToEnd:definition.fightToEnd === true, slot:definition.boxIn ? slot++ : null,
       targetId, phase:'fighting', ashWait:0, approach:definition.approach === true,

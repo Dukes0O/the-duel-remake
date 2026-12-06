@@ -133,6 +133,9 @@ for (const id of Object.keys(SOUND_BANK).filter(id => id.startsWith('open.'))) {
   assert.equal(SOUND_BANK[id].limit, 1, id);
   assert.equal(mixer.voices.get(id).size, 1, `${id}: one repeating voice remains`);
   assert.equal(retired, 11, `${id}: earlier repeats retire through the existing mixer`);
+  // The open land now names more events than the mixer's 64 voices hold at once, so each event is checked on a
+  // clear mixer: a full mixer rightly refuses a new voice of lower priority, which is not what this loop tests.
+  mixer.stopAll();
 }
 mixer.stopAll();
 assert.equal(

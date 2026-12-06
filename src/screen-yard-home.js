@@ -8,9 +8,11 @@ import {warlordEnabled} from './warlords/index.js';
 import {featureFlags as defaultFeatureFlags} from './feature-flags.js';
 import {waterNextUp, waterWallMarkup} from './story/water-ui.js';
 import {emberNextUp, emberWallMarkup} from './story/ember-ui.js';
+import {night5Count, night5ReplayAvailable} from './story/night-5-save.js';
 import {savedLedger} from './story/ledger-save.js';
+import {CHAPTERS, chapterForNight, chapterOffered, chapterTitle} from './story/chapters.js';
 import {night2Page} from './world/jobs/night-2.js';
-import {ledgerPageMarkup} from './story/ledger-ui.js';
+import {day3LedgerMemories, ledgerPageMarkup} from './story/ledger-ui.js';
 import {yardThingsToTry} from './yard-things-to-try.js';
 import {savedOpenRecord} from './world/open/open-save.js';
 import {canBorrowDrill, canBorrowDigger} from './world/open/home-rule.js';
@@ -18,6 +20,13 @@ import {canRunTimber} from './world/open/home-timber-rule.js';
 import {apprenticeAway} from './world/open/content/home-timber.js';
 
 const button = (label, action) => `<button type="button" data-action="${action}">${label}</button>`;
+function nightsFound(profile, ledger) {
+  const count = night5Count(profile);
+  const replay = night5ReplayAvailable(profile, ledger);
+  return '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
+    '<p>Endings found: ' + count.endings + ' of 4. Choices seen: ' + count.choices + ' of 36.</p>' +
+    (replay ? button('Play Night 5 again', 'story-night-5') : '') + '</article>';
+}
 const courseNames = new Map(COURSE.map(course => [course.id, course.name]));
 const defeated = (career, id) => career?.warlords?.[id]?.defeated === true ||
   Array.isArray(career?.warlords?.defeated) && career.warlords.defeated.includes(id);
@@ -95,11 +104,15 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   const canFight = !!arenaMarkup && warlordsAvailable;
   // With the Water Road on, the next step is its open chapter and that chapter's one button.
   const ledger = ledgerAvailable ? savedLedger(profile) : null;
-  const story = ledgerAvailable ? ledger?.night >= 2 ? {
-    text: ledger.night === 2 ? 'There are people at the gate. Meet them for Night 2.' : 'Read the mission board and see what people remember before you go out again.',
-    button: ledger.night === 2 ? button('Night 2 \u00b7 Strangers at the gate', 'story-night-2') : button('Read the mission board', 'yard-cards'),
-  } : {text: 'Read the first note on the mission board, then meet Cinder for Night 1.',
-    button: button('Night 1 \u00b7 Carry it in', 'story-night-1')} : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
+  const current = ledgerAvailable ? chapterForNight(ledger, featureFlags) : null;
+  const chapter = current && !current.finished ? current.chapter : null;
+  const chapterButton = row => button(chapterTitle(row), row.id);
+  const story = ledgerAvailable ? chapter ? {
+    text: chapter.nextUp, button: chapterButton(chapter),
+  } : {
+    text: 'Read the mission board and see what people remember before you go out again.',
+    button: button('Read the mission board', 'yard-cards'),
+  } : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
   const fightCopy = story ? story.text : canFight ? yardNextStep(profile, {featureFlags}) : 'Warlord fights are coming later.';
   const storyButton = story?.button ?? '';
   const careerContent = `<div class="yard-home-intro"><h3>YOUR WASTELAND CAREER</h3><p>Notoriety rank ${career?.rank || 1} · ${Math.floor(career?.xp || 0).toLocaleString()} XP · ${claimed} territories claimed</p>${intro}<p>Win four events in a territory to fill its hold. ${fightCopy}</p>${storyButton}</div>`;
@@ -109,8 +122,8 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
     canFight ? {featureFlags} : {builtWarlordIds: [], featureFlags});
   else if (panel === 'cards' && (storyWall || ledgerAvailable)) {
     content = (ledgerAvailable && featureFlags?.enabled('mission-board') === true ? missionBoardMarkup(profile, featureFlags, escapeHTML, promptOptions) : ledgerAvailable ? '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
-      button('Night 1 · Carry it in', 'story-night-1') +
-      button('Night 2 · Strangers at the gate', 'story-night-2') + button('Go out into the Scablands', 'story-open-roam') +
+      CHAPTERS.filter(row => chapterOffered(row, ledger, featureFlags)).map(chapterButton).join('') +
+      button('Go out into the Scablands', 'story-open-roam') +
       (featureFlags?.enabled('home-ground') === true && savedOpenRecord(profile)?.home && !apprenticeAway(savedOpenRecord(profile).home) ?
         button("Go out in Tin Town's flatbed", 'story-open-flatbed') : '') +
       (featureFlags?.enabled('home-ground') === true && canRunTimber(savedOpenRecord(profile)?.home) ?
@@ -120,9 +133,12 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
       (featureFlags?.enabled('home-ground') === true && canBorrowDigger(savedOpenRecord(profile)?.home) ?
         button("Go out in Tin Town's digger", 'story-open-digger') : '') +
       button('What people remember', 'yard-ledger') + '</article>' : '') +
+      (ledgerAvailable && featureFlags?.enabled('story-night-5') === true ? nightsFound(profile, ledger) : '') +
       emberWallMarkup(ember) + waterWallMarkup(water) + (storyWall ? cardWallScreen(profile,escapeHTML) : '');
   } else if (panel === 'ledger' && ledgerAvailable) {
-    content = ledgerPageMarkup(night2Page(savedLedger(profile)), escapeHTML) + button('Back to Story Wall', 'yard-cards');
+    const ledger = savedLedger(profile), page = night2Page(ledger);
+    if (page) page.memories.push(...day3LedgerMemories(ledger));
+    content = ledgerPageMarkup(page, escapeHTML) + button('Back to Story Wall', 'yard-cards');
   }
   else if (panel === 'crew') content = crewPanel(profile, escapeHTML,{gearEnabled:featureFlags?.enabled('crew-gear')===true,warlordCardsEnabled:featureFlags?.enabled('warlord-cards')===true && featureFlags?.enabled('crew-gear')===true});
   else if (panel === 'armory') content = armoryMarkup;

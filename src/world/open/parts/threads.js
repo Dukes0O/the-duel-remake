@@ -1,3 +1,5 @@
+import {STORY_FIGURES} from '../../jobs/story-people.js';
+import {onFootWithinReach,onFootWithinTalk} from '../foot-reach.js';
 import {checkThread, requireSound} from '../check-tables.js';
 import {homeMachineOwnsUse} from '../home-rule.js';
 import {applyEffects} from '../open-effects.js';
@@ -51,6 +53,8 @@ import {LIGHTS_ID, lightsStory, lightsPlace, lightsRoad, lightsGo, lightsMission
 import daceStory from '../../../story/threads/content/dace-goes-looking.js';
 import {DACE_ID, DACE_PLACES} from '../content/dace-goes-looking-places.js';
 import {daceCanCast, daceSignIsOut, daceStep} from '../content/dace-goes-looking-rule.js';
+import {FRIEND_STORIES, friendStory, friendsPlace, friendsExtraSigns} from '../content/friends-threads.js';
+import {friendsStep} from '../content/friends-thread-rule.js';
 
 import hangar from '../../../story/threads/content/the-hangar.js';
 import {HANGAR_ID, HANGAR_SOLIDS, HANGAR_THREAD, hangarPlace, hangarAtBankedHearth} from '../content/the-hangar-places.js';
@@ -60,7 +64,7 @@ const FIND_THREADS = {[HANGAR_ID]: HANGAR_THREAD};
 const findContext = (context, position) => ({
   ...context, placeAt: (at, cast) => hangarPlace(at, context.view ?? {}, position) ?? context.placeAt(at, cast),
 });
-export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory, hangar], checkThread, 'Open Scablands storylines');
+export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory, ...FRIEND_STORIES, hangar], checkThread, 'Open Scablands storylines');
 onMarketReady(story => {
   requireSound([...OPEN_THREADS, story], checkThread, 'Open Scablands storylines');
   OPEN_THREADS.splice(OPEN_THREADS.indexOf(runaway), 0, story);
@@ -75,7 +79,9 @@ function withPlaces(context) {
   return {...context, contextCall: thread => thread.id === RADIO_ID ? {
     range: thread.notes.sign.onRoadWithin,
     anywhere: world.open.found.includes('radio-hill') && ['Friendly', 'Sworn'].includes(world.ledger.words['radio-hill']),
-  } : undefined, placeAt: (place, cast) => {
+  } : friendStory(thread.id)?.call, placeAt: (place, cast) => {
+      const friends = friendsPlace(place, world);
+      if (friends) return friends;
       if (Array.isArray(place) && place[0] === 'tin-town' && place[1] === 'forge-yard') return DACE_PLACES.pickup;
       const hauler = haulerPlaces(world);
       if (Array.isArray(place) && place[0] === 'rats-nest' && place[1] === 'rescue-gully') return [...scoutGullyRoute].reverse();
@@ -99,13 +105,14 @@ function withPlaces(context) {
       return spot ? {...point, heading: spot.heading, halfAngle: spot.halfAngle, eye: spot.eye,
         range: spot.range, heap: spot.heap} : point;
     },
-    allowsStart: thread => (thread.id !== DACE_ID || (view.checkpointsEnabled === true || context.bankedHearth && view.checkpointsEnabled !== false) && daceSignIsOut({...context, view})) &&
+    allowsStart: thread => (friendStory(thread.id)?.allowsStart?.(world, view) ?? true) &&
+      (thread.id !== DACE_ID || (view.checkpointsEnabled === true || context.bankedHearth && view.checkpointsEnabled !== false) && daceSignIsOut({...context, view})) &&
       (thread.id !== LIGHTS_ID || (view.checkpointsEnabled && view.openRoam && !view.missionActive && view.outingAvailable !== false &&
       view.partOfDay === 'dark' && !view.onFoot && lightsRoad(playerPoint(view)) && !context.holds?.some(hold => hold.holder.startsWith('thread:')))) &&
       (thread.id !== RADIO_ID || view.checkpointsEnabled && view.openRoam && view.partOfDay === 'dark' &&
       !view.onFoot && view.onRoad && witnessSign({sign: thread.sign, at: position('radio-hill'), call: {range: thread.notes.sign.onRoadWithin}}, view, 0, 0).witnessed),
     dormant: (thread, record) => thread.id === LIGHTS_ID && record?.beat === 'shelved',
-    signFor: thread => thread === runaway ? RUNAWAY_SIGN : thread.sign,
+    signFor: thread => thread === runaway ? RUNAWAY_SIGN : friendStory(thread.id)?.sign ?? thread.sign,
     allowsCast: (thread, role, id, cast) => thread.id === DACE_ID ? daceCanCast(id, world) : thread === marketDay ? marketRules.allowsMarketCast(role, id, cast, world) :
       role === 'camp' && thread === dryPump ?
       dryPumpAllowsCamp(world, id, playerPoint(view), placeForThread(id, {}, view)) : thread !== burnedCamp || role !== 'camp' ||
@@ -120,6 +127,7 @@ function withPlaces(context) {
 // happen to be loaded; the game always passes none and directs every loaded storyline.
 export function threadsAtBankedHearth(context, threads = OPEN_THREADS) {
   const available = threads.filter(thread => (!Object.hasOwn(FIND_THREADS, thread.id) || context.view?.checkpointsEnabled === true) &&
+    (!friendStory(thread.id) || context.view?.checkpointsEnabled !== false) &&
     (thread !== runaway || runawayCanStart({...context, view: {...context.view, checkpointsEnabled: true}})));
   let banked = applyThreadDirector(available, withPlaces({...context, bankedHearth: true}), 'hearth');
   if (available.includes(hangar)) banked = hangarAtBankedHearth(banked);
@@ -145,9 +153,10 @@ export function openThreadSigns(context) {
     (thread.id !== RADIO_ID || context.view?.checkpointsEnabled === true) &&
     (thread.id !== HAULER_ID || context.view?.checkpointsEnabled !== false) &&
     (thread.id !== TOLL_ID || context.view?.checkpointsEnabled === true) &&
+    (!friendStory(thread.id) || context.view?.checkpointsEnabled === true) &&
     (thread !== marketDay ||
       (context.world.open.threads[marketDay.id] && marketRules.marketSignReady(context.world, context.world.open.threads[marketDay.id]))));
-  return liveSigns(threads, withPlaces(context));
+  return [...liveSigns(threads, withPlaces(context)), ...friendsExtraSigns(context)];
 }
 
 function localCampVisit({world, view, placeAt}) {
@@ -166,10 +175,10 @@ function radioTalkPoint(beat, {view, placeAt}, {cast}) {
   if (beat === 'pocket')
     return distanceBetween(playerPoint(view), placeAt([POCKET_ID, 'mouth'], cast)) <= 42 ? {speaker: 'parrot'} : null;
   if (!['other-voice', 'set-asked', 'on-the-air'].includes(beat) || !view.onFoot) return null;
-  const position = placeAt(['radio-hill', 'hut'], cast);
-  if (distanceBetween(playerPoint(view), position) > 2.5) return null;
+  const position = placeAt(['radio-hill', 'porch'], cast);
+  if (!onFootWithinReach(view,position,2.5)) return null;
   const speaker = beat === 'set-asked' ? 'bern' : 'hetty';
-  // Use the hut door as the talk anchor even while the sisters follow their routines.
+  // Use the outer porch as the talk anchor even while the sisters follow their routines.
   return {speaker, position: {...position, y: scablandsSurfaceHeightAt(position.x, position.z)}};
 }
 
@@ -881,7 +890,7 @@ export function createThreadsPart(threads) {
           sitePositions: view.sitePositions, dayClock: view.dayClock, checkpointsEnabled: view.checkpointsEnabled === true}};
       const enabled = view.checkpointsEnabled === true;
       const availableThreads = enabled ? threads : threads.filter(thread => !Object.hasOwn(FIND_THREADS, thread.id) && thread !== dryPump && thread.id !== FLAG_ID &&
-        thread.id !== DACE_ID && thread.id !== HAULER_ID && thread.id !== LIGHTS_ID && thread.id !== RADIO_ID && thread.id !== TOLL_ID && thread !== marketDay && thread !== runaway);
+        thread.id !== DACE_ID && thread.id !== HAULER_ID && thread.id !== LIGHTS_ID && thread.id !== RADIO_ID && thread.id !== TOLL_ID && !friendStory(thread.id) && thread !== marketDay && thread !== runaway);
       if (enabled) state.places.dryPumpEnabled = true;
       const canStartRunaway = runawayCanStart(context);
       const region = canStartRunaway ? 'runaway-tin-town' : regionId(view);
@@ -966,9 +975,11 @@ export function createThreadsPart(threads) {
       state.tollParked = !!showParked;
       const pass = gateStanding && unusedTollPass(world);
       if (pass && !view.onFoot && pastTollPole(view.carPosition)) choices.push({id: pass, effects: [mark(pass)]});
-      const signs = liveSigns(availableThreads.filter(thread => thread !== runaway || runawayVisible),
-        {...context, view: {...view, partOfDay: view.partOfDay === 'dawn' ? 'day' : view.partOfDay}});
+      const signs = [...liveSigns(availableThreads.filter(thread => thread !== runaway || runawayVisible),
+        {...context, view: {...view, partOfDay: view.partOfDay === 'dawn' ? 'day' : view.partOfDay}}),
+        ...friendsExtraSigns(context)];
       const decision = {interact: state.interact && !previous.interact, activeMission: previous.mission, journey: enabled && previous.journey};
+      let waitSeconds;
       const settled = input.previousEvents.some(event => event.id === previous.mission &&
         (event.type === 'threadMissionOutcome' || event.type === 'threadMissionCancelled'));
       state.mission = settled ? null : previous.mission;
@@ -989,6 +1000,23 @@ export function createThreadsPart(threads) {
           if (out.mission !== undefined) state.mission = out.mission;
           hold ??= out.hold;
           release ??= out.release;
+          continue;
+        }
+        const friends = friendStory(thread.id);
+        if (friends) {
+          if (settled) decision.activeMission = state.mission;
+          const sight = witnessSign(signs.find(sign => sign.id === thread.id), view, previous.seen?.[thread.id] ?? 0, dt);
+          state.seen[thread.id] = sight.seconds;
+          const memory = state.friends ??= {...previous.friends};
+          const out = friendsStep(friends, context, record, memory[thread.id], decision, sight.witnessed, dt);
+          memory[thread.id] = out.state;
+          choices.push(...out.choices);
+          events.push(...out.events);
+          requests.push(...out.requests);
+          if (out.mission !== undefined) state.mission = out.mission;
+          hold ??= out.hold;
+          waitSeconds ??= out.waitSeconds;
+          leave ??= out.leave;
           continue;
         }
         if (thread.id === DACE_ID) {
@@ -1080,13 +1108,16 @@ export function createThreadsPart(threads) {
           }
           if (thread.id === TOLL_ID) return atTollPerson(threadContext, record, row.by, 2.5);
           const at = row.at ?? (thread.id === FLAG_ID && FLAG_LATER_PLACES[row.by]);
-          if (at) return laterRule.ask({reach: thread.id === RADIO_ID ? ['radio-hill', 'hut'] : at, within: 3});
+          if (at) {
+            if(thread.id===RADIO_ID) return onFootWithinReach(view,threadContext.placeAt(['radio-hill','porch'],record.cast),3);
+            return laterRule.ask({reach:at,within:3});
+          }
           const speaker = laterRule.line(row.by);
           const person = view.people?.find(person => person.id === row.by || nameOf(person.id) === speaker);
           const resident = record.cast.camp && campPeople(record.cast.camp).find(person => person.id === row.by || nameOf(person.id) === speaker);
-          const position = person?.position ?? (resident && residentPose(resident, world,
-            {partOfDay: view.partOfDay, routineTime: context.seconds}).position);
-          return distanceBetween(playerPoint(view), position) <= 2.5;
+          const position = view.walkingGrid?.personPosition?.(resident?.id) ?? person?.position ?? (resident && residentPose(resident, world,
+            {partOfDay: view.partOfDay, routineTime: context.seconds}, STORY_FIGURES[resident.figure].pace, !!view.walkingGrid).position);
+          return resident ? onFootWithinTalk(view,position,2.5,resident.id) : distanceBetween(playerPoint(view), position) <= 2.5;
         });
         if (later && decision.interact) {
           decision.interact = false;
@@ -1199,7 +1230,7 @@ export function createThreadsPart(threads) {
           if (scene) requests.push({type: 'talk', id: scene.id, scene, speaker: 'tally', radio: !view.onFoot || !atGate});
         }
       }
-      return {state, choices, events, requests, hold, release, ...(leave ? {leave} : {}), ...(dusk ? {dusk} : {})};
+      return {state, choices, events, requests, hold, release, ...(leave ? {leave} : {}), ...(dusk ? {dusk} : {}), ...(waitSeconds ? {waitSeconds} : {})};
     },
   };
 }

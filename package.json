@@ -4,6 +4,14 @@
   "version": "0.2.0",
   "type": "module",
   "imports": {
+    "#sites-walk-data": {
+      "browser": "./src/world/sites-walking-loader.js",
+      "default": "./src/world/sites-walk-data.js"
+    },
+    "#ratchet-walking": {
+      "browser": "./src/world/ratchet-walking-loader.js",
+      "default": "./src/world/ratchet-walking.js"
+    },
     "#scablands-story": {
       "browser": "./src/world/scablands-story-loader.js",
       "default": "./src/world/scablands-story-data.js"

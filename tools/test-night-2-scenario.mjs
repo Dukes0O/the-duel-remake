@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {setImmediate as turn} from 'node:timers/promises';
-import {advanceNight2Dialogue, pageSource} from './scenarios/story-night-2.mjs';
+import * as scenario from './scenarios/story-night-2.mjs';
+
+const {advanceNight2Dialogue, pageSource} = scenario;
 
 // Use the scenario's actual page expressions. The game may already have
 // accepted a click while the menu or WebGL render still shows the old frame.
@@ -76,6 +78,23 @@ for (phase of ['lines', 'thoughts']) {
   assert.deepEqual(clicked, [0, 1, 2, 3]);
 }
 assert(waitingPolls >= 34, 'the real scenario waited through delayed model and delayed repaint');
+const chase = {id: 'chase'};
+world.job.steps = [chase, {id: 'escaped'}];
+world.job.stepIndex = 0;
+const chaseCalls = [];
+window.__qaApp.advance = (seconds, step) => {
+  assert.ok(seconds > 0 && seconds <= 3, 'each page call advances a few seconds at most');
+  assert.equal(step, .1);
+  chaseCalls.push(performance.now());
+  if (chaseCalls.length === 3) world.job.stepIndex++;
+};
+await scenario.advanceNight2Chase(context);
+assert.equal(chaseCalls.length, 3, 'chase advancement stops as soon as Dace escapes');
+for (let i = 1; i < chaseCalls.length; i++) {
+  assert(chaseCalls[i] - chaseCalls[i - 1] >= 15, 'browser calls leave time for other browser work');
+}
+await scenario.advanceNight2Chase(context);
+assert.equal(chaseCalls.length, 3, 'an already finished chase does not advance the next scene');
 delete globalThis.window;
 delete globalThis.document;
 console.log(`PASS Night 2 scenario planner: late mount, delayed and stale frames, repeated lines and thoughts, ${waitingPolls} asynchronous waits.`);

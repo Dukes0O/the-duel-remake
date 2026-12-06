@@ -1,13 +1,10 @@
-import {borrowedMachine, homeMachineLabels, machineHomeActions, readMachineInput} from './machines/input.js';
+import {borrowedMachine, digStepControls, homeMachineLabels, machineHomeActions, readMachineInput} from './machines/input.js';
 import {observeFlightPracticeEvents, prepareFlightPracticeStep, stepFlightPractice} from './control-course-flight.js';
 import {onFootHint} from './onfoot-hints.js';
 import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
 import {cacheControlWords, helpBindingName, promptControlOptions} from './controls-help.js';
-import {night1Job, night1Page} from './world/jobs/night-1.js';
-import {settleNight1, keepNight1Replay} from './story/night-1-save.js';
 import {landedArrival} from './heli/heli-ui.js';
 import {createDriveLessonController} from './lessons/drive-lesson-controller.js';
-import {createRadioChain} from './lessons/radio-voice.js';
 import {mountDriveLessonUi, driveLessonBoardModel} from './lessons/drive-lesson-ui.js';
 import {racingLineFor,buildSpeedProfile} from './race-lines.js';
 import {unstuckInput} from './demo-unstuck.js';
@@ -35,16 +32,8 @@ import * as wildlifeRules from './wildlife.js';
 import {APPROVED_MODEL_IDS as wildlifeApproved} from './wildlife-models.js';
 import {fireOnNewDay, fireWorld} from './heli/heli-fire-run.js';
 import {notePlayDay, buyBack as buyBackSave, fireOf, heliOf} from './heli/heli-save.js';
-// STORY-KOGANE-HOOKS: the Kogane Invitation (docs/story/kogane-invitation.md), behind the kogane-invitation switch.
-import {koganeStep, storyOf, readKoganeLetter, markKoganeLesson, markKoganeAna, KOGANE_SKYLINE} from './story/story-save.js';
-import {koganeDuelStart, levelStart, KOGANE_DUEL_MARK, KOGANE_DUEL_COURSE} from './story/kogane-duel.js';
-import {createStoryRadio} from './story/story-radio.js';
-import {STORY_LEAD_LINE} from './story/story-ui.js';
-import {normalizeRival} from './rival-settings.js';
-import {mountStoryCaption} from './story/story-caption-view.js';
-// WATER-HOOKS: the Water Road (docs/story/wasteland-water-road.md), behind the water-road switch.
-import {createWaterRoad} from './story/water-road.js';
-import {courseClosed, closureCard, burnStage, burnSmoke, scarLooks, CLOSURE, daysSinceBurn} from './course-closures.js';
+import {createStoryController} from './story/story-controller.js';
+import {courseClosed, closureCard, burnStage, burnSmoke, scarLooks} from './course-closures.js';
 import {groundFromCourse} from './heli/heli-ground.js';
 import {createHeliAudio} from './heli/heli-audio.js';
 import {carAt} from './heli/heli-save.js';
@@ -77,25 +66,19 @@ import {arenaVenueAvailable, raceFeatureFlags, wastelandRulesActive, wastelandUn
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, retryWorldNight1, recoverNight1Bridge, worldJobPosition} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
-import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './story/ember-save.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from './world/jobs/everburn.js';
-import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from './world/jobs/gas-run.js';
-import {NIGHT_2_ID, night2Banked, night2Job, night2Page, night2Remembered} from './world/jobs/night-2.js';
+import {emberBattleOpen, emberFurnaceDead, emberOf, emberRuns} from './story/ember-save.js';
+import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
+import {night2Banked} from './world/jobs/night-2.js';
+import {FIRST_NIGHT, SECOND_NIGHT, chapterById, chapterEnabled, chapterForJob} from './story/chapters.js';
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
-import {keepNight2Replay, settleNight2} from './story/night-2-save.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
-import {savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
-import {worldForProfile} from './world/open/open-world.js';
-import {outingAvailable, reserveOuting} from './world/open/day-rule.js';
-import {GAS_ROUTINE, learnerOf} from './world/open/content/routines.js';
-import {arriveHandRun, routineFor, takeHandRun} from './world/open/routine-run-rule.js';
-import {playJournalNote, playLedgerChoice, playLedgerPageTurn} from './story/ledger-ui.js';
+import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
+import {playJournalNote, playLedgerChoice} from './story/ledger-ui.js';
 import {savedLedger} from './story/ledger-save.js';
-import {emberStoryProps} from './story/ember-road.js';
 import {settleArenaResult} from './arena/arena-settlement.js';
 import {settleWarlordResult} from './arena/warlord-settlement.js';
 import {startWarlordEvent, beginWarlordEvent} from './arena/warlord-event.js';
@@ -144,6 +127,9 @@ const warlordHold = (profile, id) => {
   return Number.isSafeInteger(hold) ? Math.max(0, Math.min(100, hold)) : 0;
 };
 
+// App is the approved import boundary for The Deep and the helicopter.
+// The Story controller receives only the operations its story hooks use.
+const STORY_PROVIDERS = {heliOf, rememberDeep, raiseFind, raiseJoke, JOKE_FIND, recordLogged, recordPearl, phoneLineFor};
 const SIMULATION_STEP = 1 / 120;
 const footMouseActive = state => state.onFoot && !state.paused && ['racing', 'countdown', 'exploring'].includes(state.status);
 const footMouseLocked = () => !!globalThis.document?.pointerLockElement?.closest?.('#view3d canvas');
@@ -153,6 +139,11 @@ function readRoutePreference(){try{const value=globalThis.localStorage?.getItem(
 const MENU_DIRECTIONS = new Set(['menu-up', 'menu-down', 'menu-left', 'menu-right']);
 const MENU_REPEAT_DELAY_MS = 400;
 const MENU_REPEAT_INTERVAL_MS = 120;
+
+const driveLessonMenuControls = cacheControlWords(options => options.device ? {
+  confirm: helpBindingName('menu', ['menu-confirm'], options),
+  back: helpBindingName('menu', ['menu-back'], options),
+} : undefined);
 
 export class App {
   constructor({deepProviders=[]}={}) {
@@ -252,9 +243,7 @@ export class App {
       lessonStarted: (lessonId, courseId) => this._storyLessonStarted(lessonId, courseId),
       profileForLessonPass: (result, completion) => this._storyLessonPass?.(result, completion),
       lessonPassSaved: () => this._storyLessonSaid(),
-      lessonEnded: () => {
-        if (this.storyCaption?.id?.startsWith('story.kogane.brian.')) this._storyRadio?.leave();
-      },
+      lessonEnded: () => this._story.lessonEnded(),
     });
     this.deepAudio = createDeepAudio({audio:this.audio});
     // The helicopter (docs/HELICOPTER.md): its own session and sound, used
@@ -283,8 +272,8 @@ export class App {
         return;
       }
       this._syncHiddenRoadDiscovery();
-      if (event.combatExplosion && this.fightStop.active(state) && this.fightStop.holdingWreck) {
-        this.fightStop.explosions.push(event);
+      if ((event.afterFightHold || event.combatExplosion && this.fightStop.holdingWreck) && this.fightStop.active(state)) {
+        this.fightStop.afterSounds.push(event);
       } else this.audio.event(event,state,this.duel.course);
       if(this.duel.drivingLesson){this._driveLessonEvent(state,event);return;}
       this.deepAudio.event(event,state);
@@ -317,7 +306,7 @@ export class App {
       }
       if(event.hiddenRoadArrived)this._waterYardArrived(); // WATER-HOOKS: Hollis's end lines, once
       // WATER-SCREENS: a story job's radio line plays at GO (a race) or as the fight begins (an arena game), once loaded.
-      if((event.go||event.arenaPhase?.phase==='fight')&&this._waterStartLine){const line=this._waterStartLine;this._waterStartLine=null;this._storySay(line);}
+      if (event.go || event.arenaPhase?.phase === 'fight') this._story.playWaterStartLine();
       if (event.stageResult) {
         this._settleResult(event.stageResult,state);
       }
@@ -414,7 +403,7 @@ export class App {
     if (this.running) return;
     this.running = true;
     // STORY-KOGANE-HOOKS: the story's caption line (browser only), and Ana's message if the game opens on the menu after the win.
-    if ((this._storyOn() || this._waterRoad().on()) && typeof document !== 'undefined') this._storyCaptionView ??= mountStoryCaption(this);
+    this._story.mountCaption();
     if (this.duel.state.status === 'menu') this.storyMenuOpened();
     const loop = (t) => {
       if (!this.running) return;
@@ -473,7 +462,7 @@ export class App {
   }
   dispose(){
     if (this.controlCourse) this.endControlCourse();
-    this._clearDriveLesson();this._driveLessonUi?.dispose();this._cancelStoryThanks();this._storyRadio?.dispose();this._storyRadioChain?.dispose?.();this._storyCaptionView?.dispose();
+    this._clearDriveLesson();this._driveLessonUi?.dispose();this._story.dispose();
     this._leaveHeli();this.deepAudio.dispose();this.heliAudio.dispose();
     this.duel.clearDeep();
     this.duel.state.hiddenRoadJourney = null;
@@ -580,14 +569,15 @@ export class App {
     if(this.duel.drivingLesson&&this.driveLessonBriefing)return;
     if(typeof document!=='undefined'){
       const host=document.querySelector('#stage');
-      if(host&&!this._driveLessonUi)this._driveLessonUi=mountDriveLessonUi(this,host);
+      if (host && !this._driveLessonUi) this._driveLessonUi = mountDriveLessonUi(this, host,
+        () => driveLessonMenuControls(promptControlOptions(this)));
       this._driveLessonUi?.update();
     }
     this._syncHiddenRoadDiscovery();
     if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();return;}
     seconds = this.fightStop?.consume(this.duel.state, seconds, hit => {
       this.audio.fightBoof(hit.gain);
-      for (const event of this.fightStop.explosions.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
+      for (const event of this.fightStop.afterSounds.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
     }) ?? seconds;
     if (seconds <= 1e-10) return;
     this._townJobFrame(seconds);
@@ -667,162 +657,40 @@ export class App {
     this._racePaintCar = car;
   }
 
-  // ---- The Kogane Invitation (STORY-KOGANE-HOOKS; docs/story/kogane-invitation.md) --------------------------------
-  // Everything here waits for the kogane-invitation switch and its partners. With it off nothing below changes anything.
-  _storyOn(){return this._switches().enabled('kogane-invitation')===true;}
-  // The story shows only when the switch and the features it uses are on, the player owns Kogane Pass, and the save is not from a newer game.
-  _storyAvailable(){
-    const flags=this._switches();
-    return !!this.player&&this._storyOn()&&['kogane-pass','nissan-skyline','helicopter','pilot-map','driving-lessons'].every(name=>flags.enabled(name)===true)&&
-      isCourseUnlocked(this.profile,'kogane-pass')&&koganeStep(this.profile)!==null;
-  }
-  koganeStepNow(){return this._storyAvailable()?koganeStep(this.profile):null;}
-  // The road the Night Duel runs on: the Night version, or the day road while the Night version is not built.
-  _storyCourseId(){return COURSE.some(course=>course.id===KOGANE_DUEL_COURSE)?KOGANE_DUEL_COURSE:'kogane-pass';}
-  // The plain object the Story card and the other screens draw from (docs/story/kogane-invitation.md 12.1).
-  storyProps(key='kogane'){
-    if(key==='water')return this._waterRoad().props(this.isYardHomeActive()?'yard':'menu');
-    if(key==='ember'){
-      // RUN-GAS: the gas run's entry needs its own switch as well as the Everburn's, and the sixth job won.
-      const runs=this._switches().enabled('scablands-runs')===true;
-      return emberStoryProps(this.profile,{available:this._switches().enabled('story-everburn')===true&&this.wastelandUnlocked(),runs,
-        runPay:runs?{...Object.fromEntries(GAS_RUN_ROADS.map(road=>[road,gasRunPay(road,this.cpuDifficulty)])),battle:fieldBattlePay(this.cpuDifficulty)}:{}});
-    }
-    const none={available:false,step:null,read:false,steps:[],fireClosed:null,skylineOwned:false,lead:''};
-    if(!this._storyAvailable())return none;
-    const profile=this.profile,step=koganeStep(profile),k=storyOf(profile).kogane,won=typeof k.duel==='string';
-    const carryDone=heliOf(profile).lessons.carry===true;
-    const state=(done,open)=>done?'done':open?'open':'locked';
-    const steps=[
-      {id:'lesson',state:state(k.lesson===true,true),note:'',button:''},
-      {id:'supplies',state:state(k.supplies===true,k.lesson===true),button:'',
-        note:k.lesson===true&&k.supplies!==true&&!carryDone?"Finish Brian's flying lessons at the helipad first, then take the job.":''},
-      {id:'duel',state:state(won,k.supplies===true),note:'',button:''},
-      {id:'ana',state:state(k.ana===true,won),note:'',button:''},
-    ];
-    const fireOn=this._fireOn(),closed=fireOn&&courseClosed(profile,'kogane-pass',undefined,{enabled:true});
-    return {available:true,step,read:k.read===true,steps,
-      fireClosed:closed?{days:Math.max(1,CLOSURE.closedDays-daysSinceBurn(profile,'kogane-pass'))}:null,
-      skylineOwned:isCarUnlocked(profile,KOGANE_SKYLINE),lead:k.ana===true?STORY_LEAD_LINE:''};
-  }
-  // Opening the Story card reads the letter. Only the red dot goes away.
-  openStory(key='kogane'){
-    if(key==='water')return this._waterRoad().open();
-    if(key==='ember'){if(this._switches().enabled('story-everburn')!==true)return false;const marked=markEmberRead(this.profile);if(marked.ok&&marked.changed){this.profile=marked.profile;this._saveProfile();}return marked.ok;}
-    if(this.duel.state.status!=='menu'||!this._storyAvailable())return false;
-    this._refreshPlayer();
-    const read=readKoganeLetter(this.profile);
-    if(!read.ok)return false;
-    if(read.changed){this.profile=read.profile;this._saveProfile();}
-    return true;
-  }
-  // "Race Daichi": fills the setup (the Night road, Rival Duel, the level already chosen) and marks it as the story's race.
-  // The player still presses START. Changing the road, the mode or the rival before then cancels the mark.
-  startStoryDuel(){
-    if(this.duel.state.status!=='menu'||!this._storyAvailable())return false;
-    this._refreshPlayer();
-    if(!['duel','ana','done'].includes(koganeStep(this.profile)))return false;
-    const courseId=this._storyCourseId(),stage=COURSE.find(course=>course.id===courseId);
-    if(!stage||!isCourseUnlocked(this.profile,stage)||this._fireClosedRefused(stage))return false;
-    this._storyPending=null;
-    this.setRaceSettings({eventId:courseId,mode:'duel'});
-    this._storyPending={courseId};
-    return true;
-  }
-  // Whether a start is the story's race: asked for by the Story card (pending) or by a restart of it (`story` in the options).
-  _storyRunFor(stage,options){
-    if(!this._storyAvailable())return null;
-    const explicit=options.story===KOGANE_DUEL_MARK;
-    if(!explicit&&!(this._storyPending&&options.story===undefined&&this._storyPending.courseId===stage.id))return null;
-    if(stage.id!==this._storyCourseId()||(options.mode??this._raceSettings.mode)!=='duel')return null;
-    if(!['duel','ana','done'].includes(koganeStep(this.profile)))return null;
-    const level=['easy','medium','hard'].includes(options.cpuDifficulty)?options.cpuDifficulty:this.cpuDifficulty;
-    return koganeDuelStart(level)?{level}:null;
-  }
-  // The story's words: a caption through the radio (the click and hiss of the lessons' radio), no voice file.
-  _storyRadioNow(){
-    return this._storyRadio??=createStoryRadio({
-      getChain:()=>{
-        if(!this.audio.context)return null;
-        try{
-          this.audio._syncMixer?.();
-          const target=this.audio.mixer?.output('interface.bonus')||this.audio.buses?.voice||this.audio.master;
-          return this._storyRadioChain??=createRadioChain(this.audio.context,target);
-        }catch{return null;}
-      },
-      show:(id,text,readMs,controlText)=>{this.storyCaption={id,text,readMs,...(controlText && {controlText})};this.duel.emit({storyCaption:id});},
-      hide:id=>{if(this.storyCaption?.id===id){this.storyCaption=null;this.duel.emit({storyCaption:null});}},
-      isMuted:()=>this._storyQuiet===true||!this.audio.context||this.audio.muted===true||this.audio.paused===true,
-      schedule:(callback,ms)=>this._storyTimer(callback,ms),cancel:handle=>this._storyUntimer(handle)});
-  }
-  _storyTimer(callback,ms){return setTimeout(callback,ms);}
-  _storyUntimer(handle){clearTimeout(handle);}
-  // `quiet`: words only, so a caption does not talk over a recorded line.
-  _storySay(id,{quiet=false}={}){
-    if(!this._storyOn()&&!this._waterRoad().on())return false;
-    this._storyQuiet=quiet;
-    try{return this._storyRadioNow().say(id);}finally{this._storyQuiet=false;}
-  }
-  // The finished-step chime (interface.bonus), once per step.
-  _storyBonus(){if(this.audio.context&&!this.audio.muted)this.audio._playCue?.('interface.bonus');}
-  // The Kogane opening caption is quiet so Brian's recorded lesson intro can play.
-  _storyLessonStarted(lessonId, courseId) {
-    if (this._storyOn() && lessonId === 'corner' && courseId === 'kogane-pass' &&
-        ['invite', 'lesson'].includes(this.koganeStepNow())) this._storySay('story.kogane.brian.intro', {quiet: true});
-  }
-  // Either scored pass on the Kogane row marks the story step in the same profile change.
-  _storyLessonPass(result, completion) {
-    if (!this._storyAvailable() || completion.id !== 'corner' || completion.courseId !== 'kogane-pass' ||
-        (completion.stage !== 'your-turn' && completion.stage !== 'beat')) return null;
-    const marked=markKoganeLesson(result.profile);
-    return marked.ok&&marked.changed?{profile:marked.profile}:null;
-  }
-  // The chime and Brian's caption once the story pass is saved.
-  _storyLessonSaid(){
-    this._storyBonus();
-    this._storySay('story.kogane.brian.pass');
-  }
-  // The next time the main menu opens after the win, Ana calls (once; her mark rises as she starts).
-  storyMenuOpened(){
-    if(!this._storyAvailable()||koganeStep(this.profile)!=='ana')return false;
-    const marked=markKoganeAna(this.profile);
-    if(!marked.ok||!marked.changed)return false;
-    this.profile=marked.profile;this._saveProfile();
-    this._storyBonus();
-    this._storyQuiet=false;
-    return this._storyRadioNow().sayAna();
-  }
-  // The story's captions stop when the player leaves for a race, a flight or a lesson.
-  _storyLeave(){this._cancelStoryThanks();this._storyRadio?.leave();this.storyCaption=null;}
-  // Daichi's thanks waits 3.2 s after the crate is down; leaving the flight (or the game) before then drops it.
-  _cancelStoryThanks(){if(this._storyThanks!=null){this._storyUntimer(this._storyThanks);this._storyThanks=null;}}
+  get _story() { return this._storyController ??= createStoryController(this, STORY_PROVIDERS); }
+  get storyCaption() { return this._story.storyCaption; }
+  set storyCaption(caption) { this._story.storyCaption = caption; }
+  // Existing browser scenarios and tests read these properties on App.
+  get _storyPending() { return this._story._storyPending; }
+  get _storyRace() { return this._story._storyRace; }
+  get _storyThanks() { return this._story._storyThanks; }
+  get _water() { return this._story._water; }
 
-  // ---- The Water Road (WATER-HOOKS; docs/story/wasteland-water-road.md) ------------------------------------------------
-  // Everything here waits for the water-road switch and its partners (src/story/water-road.js). With it off nothing changes.
-  _waterRoad(){return this._water??=createWaterRoad(this);}
-  // A chapter's button on the Story card or the Story Wall: fills the setup, opens the Scrapdome panel or starts the fight.
-  waterStep(id){return this._waterRoad().step(id);}
-  everburnStep(id){
-    if(this._switches().enabled('story-everburn')!==true||!this.wastelandUnlocked())return false;
-    const props=emberStoryProps(this.profile,{available:true});
-    if(id==='read'){const marked=markEmberRead(this.profile);if(!marked.ok)return false;this.profile=marked.profile;this._saveProfile();return true;}
-    const index=EMBER_JOBS.indexOf(id),open=props.steps.find(step=>step.id===id);
-    if(index<0||open?.state!=='open'||props.read!==true)return false;
-    return this.startArenaEvent({venueId:'scablands',mode:'world-job',job:EVERBURN_JOBS[index]});
-  }
-  // The Tin Town notice board (the Story Wall's "Take job"): a side job starts exactly as a story job does, in the same world-job mode.
-  // It is on the board once the second story job is won, and it stays on the board: nothing about it is written to the save except the
-  // scrap the settlement pays for any finished world job.
-  _sideJobOpen(job){
-    const props=emberStoryProps(this.profile,{available:true});
-    return props.read===true&&props.sideJobs.some(item=>`everburn-${item.id}`===job?.id);
-  }
-  everburnSideJob(key){
-    if(this._switches().enabled('story-everburn')!==true||!this.wastelandUnlocked())return false;
-    const job=sideJobOf(key);
-    if(!job||!this._sideJobOpen(job))return false;
-    return this.startArenaEvent({venueId:'scablands',mode:'world-job',job});
-  }
+  _storyOn(...args) { return this._story._storyOn(...args); }
+  _storyAvailable(...args) { return this._story._storyAvailable(...args); }
+  koganeStepNow(...args) { return this._story.koganeStepNow(...args); }
+  _storyCourseId(...args) { return this._story._storyCourseId(...args); }
+  storyProps(...args) { return this._story.storyProps(...args); }
+  openStory(...args) { return this._story.openStory(...args); }
+  startStoryDuel(...args) { return this._story.startStoryDuel(...args); }
+  _storyRunFor(...args) { return this._story._storyRunFor(...args); }
+  _storyRadioNow(...args) { return this._story._storyRadioNow(...args); }
+  _storyTimer(...args) { return this._story._storyTimer(...args); }
+  _storyUntimer(...args) { return this._story._storyUntimer(...args); }
+  _storySay(...args) { return this._story._storySay(...args); }
+  _storyBonus(...args) { return this._story._storyBonus(...args); }
+  _storyLessonStarted(...args) { return this._story._storyLessonStarted(...args); }
+  _storyLessonPass(...args) { return this._story._storyLessonPass(...args); }
+  _storyLessonSaid(...args) { return this._story._storyLessonSaid(...args); }
+  storyMenuOpened(...args) { return this._story.storyMenuOpened(...args); }
+  _storyLeave(...args) { return this._story._storyLeave(...args); }
+  _cancelStoryThanks(...args) { return this._story._cancelStoryThanks(...args); }
+  _waterRoad(...args) { return this._story._waterRoad(...args); }
+  waterStep(...args) { return this._story.waterStep(...args); }
+  everburnStep(...args) { return this._story.everburnStep(...args); }
+  _sideJobOpen(...args) { return this._story._sideJobOpen(...args); }
+  everburnSideJob(...args) { return this._story.everburnSideJob(...args); }
+
   // Leaving a world job that is still in play, from the pause screen's BACK TO THE YARD: the game's own resume clears the pause, then the job
   // ends as left (nothing is paid) and its results screen, with TRY AGAIN and BACK TO THE YARD, shows at once.
   // One press of BACK TO THE YARD ends a town drive and reaches the yard (a town drive has no result page worth reading).
@@ -838,18 +706,10 @@ export class App {
     finishArenaEvent(this.duel,'job-quit','raiders');
     return true;
   }
-  startNight1() {
-    if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
-    this._refreshPlayer();
-    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night1Job(this.seed, {dotFriend: ['Friendly', 'Sworn'].includes(savedLedger(this.profile)?.words.dot)})});
-  }
-  startNight2() {
-    if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
-    this._refreshPlayer();
-    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night2Job(this.seed, {washFight: this._switches().enabled('road-riders'), saved: savedLedger(this.profile)})});
-  }
+  startChapter(id) { return this._story.startChapter(id); }
+  startNight1() { return this.startChapter(FIRST_NIGHT.id); }
+  startNight2() { return this.startChapter(SECOND_NIGHT.id); }
+  chapterPage(job, options) { return this._story.chapterPage(job, options); }
 
   // OPEN-SHARED: out in the open with no mission (docs/story/open-scablands.md, section 14).
   startOpenRoam(vehicle) {
@@ -881,13 +741,16 @@ export class App {
     if (started) playLedgerChoice(this.audio);
     return started;
   }
-  _savedOpenRoamProfile() {
+  _savedRestartRegistry(ownerId) {
     const {status, registry} = readPlayerRegistry();
     // Player 1 can still have a career in the old, single-player key.
     const players = status === 'absent' ? loadPlayers() : registry;
-    if (players?.activePlayerId !== this.player.id) return null;
-    const owner = activePlayer(players);
-    return wastelandUnlocked(owner.profile) ? owner.profile : null;
+    if (players?.activePlayerId !== ownerId) return null;
+    return wastelandUnlocked(activePlayer(players).profile) ? players : null;
+  }
+  _savedOpenRoamProfile() {
+    const registry = this._savedRestartRegistry(this.player.id);
+    return registry ? activePlayer(registry).profile : null;
   }
   restartOpenRoamFromSave() {
     const state = this.duel.state, arena = state.arena;
@@ -901,7 +764,8 @@ export class App {
     const roam = definition.id === OPEN_ROAM_ID ? definition : null;
     const vehicle = roam?.open.world.timberOuting ? 'timber' : roam?.vehicle;
     return this._startOpenRoam(this._canTakeOpenVehicle(vehicle, open?.home) ? vehicle : undefined,
-      {savedProfile, arrival: savedRoamPoint(open, this._switches()), replaceOpenRun: true});
+      {savedProfile, arrival: savedRoamPoint(open, this._switches()), replaceOpenRun: true,
+        restartOwner: {ownerId: state.playerId, profile: savedProfile, snapshot: JSON.stringify(savedProfile)}});
   }
   _canTakeOpenVehicle(vehicle, home) {
     if (vehicle === undefined) return true;
@@ -911,22 +775,25 @@ export class App {
     return vehicle === 'excavator' && !!(home.builds?.some(row => row.kind === 'tank' && row.stage === 4) ||
       home.piles?.some(pile => pile.building.kind === 'tank'));
   }
-  _startOpenRoam(vehicle, {savedProfile, arrival, replaceOpenRun = false} = {}) {
-    this._refreshPlayer();
+  _startOpenRoam(vehicle, {savedProfile, arrival, replaceOpenRun = false, restartOwner = null} = {}) {
+    if (!restartOwner) this._refreshPlayer();
     const profile = savedProfile ?? this.profile;
     // HOME-GROUND-9: use the existing flatbed outing, with a request for its home part.
     const timberOuting = vehicle === 'timber';
     if (!this._canTakeOpenVehicle(vehicle, savedOpenRecord(profile)?.home)) return false;
     if (timberOuting) vehicle = 'flatbed';
-    const routineRoads = night2Banked(savedLedger(profile)) && this.gasRunAvailable(profile) ?
-      (emberBattleOpen(profile) ? ['long'] : GAS_RUN_ROADS) : [];
+    const ledger = savedLedger(profile), mesaEnabled = this._switches().enabled('story-day-3') === true;
+    const mesaTunnel = mesaEnabled && ledger?.marks.includes('tunnel-open');
+    const routineRoads = night2Banked(ledger) && this.gasRunAvailable(profile) ?
+      (emberBattleOpen(profile) && !mesaTunnel ? ['long'] : GAS_RUN_ROADS) : [];
     // HOME-GROUND-2: the one reading of the laptop's clock for the player's ground, as the outing opens.
     const homeClock = this._switches().enabled('home-ground') === true ? Date.now() / 1000 : undefined;
     const job = openRoamJob(profile, this.seed, {
       playerName: this.player.name, legacyHandRuns: emberRuns(profile), routineRoads, homeClock, vehicle, arrival,
+      mesaEnabled,
       ...(timberOuting ? {timberOuting: true} : {}),
     });
-    if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun})) return false;
+    if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun, restartOwner})) return false;
     const worldJob = this.duel.state.arena.worldJob;
     if (savedProfile) worldJob.savedOpenAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
     if (arrival) worldJob.savePointVisit = {id: arrival.id, retryAt: 0, saved: true};
@@ -935,19 +802,29 @@ export class App {
   // A gas run starts again on its road, a notice-board job by its board name, a story job by its number.
   worldJobAgain(){
     const arena = this.duel.state.arena;
-    if (arena?.worldJob?.night1) return this.restart();
+    if (arena?.result?.reason === 'people-harm-failed' && this._switches().enabled('people-harm') === true) {
+      const restarted = this._restartAfterPeopleHarm(arena.worldJob);
+      const report = started => {
+        if (!started && this.duel.state.arena === arena) {
+          arena.result.harmRestartIssue = true;
+          this.duel.emit({harmRestartIssue: true});
+        }
+        return started;
+      };
+      return restarted?.then ? restarted.then(report) : report(restarted);
+    }
+    if (chapterForJob(arena?.worldJob)?.retryInPlace) return this.restart();
     if (arena?.worldJob?.definition.id === OPEN_ROAM_ID && !arena.result?.openExit &&
         this._switches().enabled('save-points') === true) return this.restartOpenRoamFromSave();
     this.leaveWorldJob();
     const state = this.duel.state, job = state.arena?.worldJob, result = state.arena?.result;
     const definition = job?.definition;
     if(!definition)return false;
-    if (job.night2) return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: night2Job(definition.seed, {saved: definition.openingLedger ?? null,
-        washFight: definition.steps.some(step => step.id === 'wash-fight')})});
+    if (chapterById(definition.id)) return this._story.restartChapter(definition);
     if (definition.id === OPEN_ROAM_ID) {
       if (result?.openSaveIssue && !this._settleArenaResult({result}, state)) return false;
       if (result?.openExit?.to === 'gas-run') return this.gasRun(result.openExit.road);
+      if (result?.openExit?.to === 'story-chapter') return this.startChapter(result.openExit.id);
       return this._startOpenRoam();
     }
     const toHearth = definition.routineRun && result?.winnerId === 'player';
@@ -956,84 +833,39 @@ export class App {
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
     if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
-    const side=sideJobKey(definition);
-    if(side)return this.everburnSideJob(side);
-    if(definition.steps?.some(step=>step.kind==='rider-fight') && !EVERBURN_JOBS.some(job=>job.id===definition.id))
-      return this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job:definition});
-    const id=EMBER_JOBS[definition.number-1];
-    return id?this.everburnStep(id):false;
+    return this._story.retryEmberJob(definition);
   }
-  // RUN-GAS: the gas run needs both switches (the run's own and the Everburn's) and the sixth Everburn job won.
-  gasRunAvailable(profile = this.profile){
-    return this._switches().enabled('scablands-runs')===true&&this._switches().enabled('story-everburn')===true&&wastelandUnlocked(profile)&&
-      EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id));
+  _restartAfterPeopleHarm(job) {
+    const {state} = this.duel;
+    const owner = this._runPlayerId;
+    if (state.status !== 'arena_result' || !owner || state.playerId !== owner || this.player.id !== owner) return false;
+    const flags = this._switches();
+    if (flags.enabled('save-points') === true && flags.enabled('story-choices') === true)
+      return this.restartOpenRoamFromSave();
+    const registry = this._savedRestartRegistry(owner);
+    if (!registry) return false;
+    const {profile: savedProfile} = activePlayer(registry);
+    const restartOwner = {ownerId: owner, profile: savedProfile, snapshot: JSON.stringify(savedProfile)};
+    const {definition} = job;
+    if (definition.id === OPEN_ROAM_ID)
+      return this._startOpenRoam(undefined, {savedProfile, replaceOpenRun: true, restartOwner});
+    if (chapterById(definition.id)) return this._story.restartChapter(definition, restartOwner);
+    if (definition.run === true) return this.gasRun(definition.road, restartOwner);
+    if (definition.kind === 'town-drive') return this._startTownDriveLayout(definition.layout, definition.seed, restartOwner);
+    if (definition.kind === 'town-job')
+      return this._townJob ? this.startTownJob(this._townJob.town, definition.id, {restartOwner}) : false;
+    return this._story.retryEmberJob(definition, restartOwner);
   }
-  // A road button on the Story Wall's gas run: Big Bess drives from the well to Tin Town by that road ('long' or 'boneyard').
-  gasRun(road){
-    if(!this.gasRunAvailable()||!GAS_RUN_ROADS.includes(road))return false;
-    // FIELD-BATTLE-ASH: at War party, while the furnace is alive, the Boneyard road is the battle (four shares), not an ordinary run.
-    // Once the furnace is dead a Boneyard run is the ordinary run again, with the wreck on the road.
-    const tracksRoutine = this._switches().enabled('story-choices') === true;
-    if (tracksRoutine) {
-      this._refreshPlayer();
-      if (!this.gasRunAvailable()) return false;
-    }
-    const runs=emberRuns(this.profile),difficulty=this.cpuDifficulty;
-    const battle = road === 'boneyard' && emberBattleOpen(this.profile);
-    let routineRun = null, atStart = null, savedAtStart = null;
-    if (tracksRoutine && !battle && night2Banked(savedLedger(this.profile))) {
-      atStart = {...worldForProfile(this.profile, this.seed), legacyHandRuns: runs};
-      const record = routineFor(atStart), night = atStart.ledger.night;
-      if (record.deliveredNight === night || (!outingAvailable(atStart) && record.handNight !== night)) return false;
-      const passenger = record.lessonPending ? learnerOf(GAS_ROUTINE, record.learner) : null;
-      routineRun = {night, passenger: passenger ? {id: passenger.id, name: passenger.name} : null};
-      savedAtStart = {ledger: savedLedger(this.profile), open: savedOpenRecord(this.profile)};
-    }
-    const job = battle ? fieldBattleJob({runs,difficulty}) :
-      gasRunJob({road,feud:emberFeud(this.profile),runs,difficulty,furnaceDead:emberFurnaceDead(this.profile),routineRun});
-    const started = this.startArenaEvent({venueId:'scablands',mode:'world-job',job});
-    if (started && savedAtStart) {
-      const keep = this.duel.state.arena.worldJob;
-      keep.savedRoutineAtStart = savedAtStart;
-      // A trip takes the outing when Bess leaves, even if the game closes
-      // before an arrival. Retry a refused reservation with the delivery.
-      const registry = loadPlayers(), owner = activePlayer(registry);
-      if (owner.id !== this._runPlayerId || this.profileSaved === false) return started;
-      const reserved = settleOpenWorld(owner.profile, reserveOuting(takeHandRun(atStart)), {atStart, savedAtStart});
-      if (reserved.ok && reserved.changed) {
-        const candidate = replacePlayerProfile(registry, owner.id, reserved.profile);
-        if (savePlayers(candidate)) {
-          this._adoptWarlordRegistry(candidate, true);
-          keep.savedRoutineAtStart = {ledger: savedLedger(this.profile), open: savedOpenRecord(this.profile)};
-        }
-      }
-    }
-    return started;
-  }
-  // Another mode or venue picked in the yard's Scrapdome panel cancels a story game.
-  waterArenaChoice(choice){this._water?.arenaChoice(choice);}
-  // The water works' stage in the yard: chapters done, 0 to 8, or null while the story is not shown. Read only.
-  waterYardStage(){
-    return this._waterRoad().stage();
-  }
+
+  gasRunAvailable(...args) { return this._story.gasRunAvailable(...args); }
+  gasRun(...args) { return this._story.gasRun(...args); }
+  waterArenaChoice(...args) { return this._story.waterArenaChoice(...args); }
+  waterYardStage(...args) { return this._story.waterYardStage(...args); }
+
   // BOWL-REX-FIGHT: the Scrapasaurus lies in the yard's car park once night five is won. Read only.
   bowlRexInYard(){return this._switches().enabled('titan-bowl')===true&&rexInTheYard(this.profile);}
-  _waterArenaSettled(state){
-    const arena=state?.arena,result=arena?.result;
-    // WATER-SCREENS: the results say which chapter is done; Vesper speaks after the Baron. Only the warlord's first defeat
-    // (the settlement's own firstWin, which reads every saved form of a defeat); a rematch says neither.
-    if(arena?.mode!=='warlord'||result?.winnerId!=='player'||result.settlementSaved!==true||result.firstWin!==true||
-      result.waterChapter||!this._waterRoad().available())return;
-    result.waterChapter=arena.warlordId;
-    if(arena.warlordId==='blackiron')this._storySay('story.water.vesper.8');
-    // WARLORD-NINE: a warlord with its own lines after the first defeat (Magnus, then Hollis).
-    else{this._storyQuiet=false;this._storyRadioNow().saySequence('water',`won-${arena.warlordId}`);}
-  }
-  _waterYardArrived(){
-    if(!this._waterRoad().yardArrived())return false;
-    this._storyQuiet=false;
-    return this._storyRadioNow().saySequence('water','end');
-  }
+  _waterArenaSettled(...args) { return this._story._waterArenaSettled(...args); }
+  _waterYardArrived(...args) { return this._story._waterYardArrived(...args); }
 
   startCampaign(options = {}) {
     if(this.duel.drivingLesson)this._clearDriveLesson();
@@ -1063,11 +895,9 @@ export class App {
     this._settledMuddyHollowDeparture = null;
     this._stageStartCrashes=0;
     this._campaignStart=stageIndex;this._runPlayerId=this.player.id;
-    // STORY-KOGANE-HOOKS: the Night Duel. The story's settings replace the options (Daichi, one rival, the level); any other start drops the mark.
-    const storyRun=this._storyRunFor(stage,options);
-    if(storyRun)options={...options,...koganeDuelStart(storyRun.level)};
-    else if(options.story!==undefined)options={...options,story:undefined};
-    this._storyPending=null;this._storyLeave();
+    const storySetup = this._story.prepareCampaign(stage, options);
+    const {storyRun} = storySetup;
+    options = storySetup.options;
     this.cpuDifficulty=['easy','medium','hard'].includes(options.cpuDifficulty)?options.cpuDifficulty:this.cpuDifficulty;
     const mode=isSummitAttack(stage)?'timetrial':stage.practice||['chase','drift','checkpoint'].includes(stage.kind)||stage.stuntTrial?'duel':options.mode??this._raceSettings.mode;
     const yetiSeed=(stage.id==='summit-run'||isSummitAttack(stage))&&this._switches().enabled('summit-run')&&this._switches().enabled('yeti')
@@ -1097,8 +927,7 @@ export class App {
     this._resetKeyboardInput();
     this._stepAccumulator = 0;
     this._scriptedCrashDone = false;
-    const waterLine = this._waterRoad().raceStarted({stage, mode, runId: this.runId, rematch: options.waterRematch === true});
-    const waterRoad = this._waterRoad().run?.mark ?? null;
+    const {waterLine, waterRoad} = this._story.waterRaceStarted(stage, mode, options);
     this.duel.startCampaign({...options,waterRoad,...(isSummitAttack(stage)?{opponentCount:0,qualifying:false}:{}),laps,tyre,yetiSeed,weaponLevels:getProfileWeapons(this.profile).levels,
       arsenalRank:this.profile.wasteland?.rank||1,
       weaponLoadout:this.wastelandUnlocked()?getCarLoadout(this.profile,this._arsenalOptions()):undefined,
@@ -1113,11 +942,7 @@ export class App {
       rival,seed:this.seed,mode,difficulty,car,driverId,startStage:this._campaignStart,upgrades:getUpgradeLevels(this.profile,car),cpuDifficulty:this.cpuDifficulty,playerId:this.player.id});
     this._cupRace=cupRound&&this.duel.state.mode==='grandprix'&&this.duel.state.field?.size===8
       ?{seriesId:cupRun.id,ownerId:this.player.id,runId:this.runId,state:this.duel.state}:null;
-    this._storyRace=storyRun?{runId:this.runId,level:storyRun.level}:null;
-    if(storyRun){levelStart(this.duel);this._storySay('story.kogane.daichi.grid');}
-    // WATER-HOOKS: a Water Road race, asked for by the Story card (or a restart of one), and its radio line.
-    // The line waits for GO: while the road loads the player cannot see it yet.
-    this._waterStartLine=waterLine;
+    this._story.campaignStarted(storyRun, waterLine);
     return true;
   }
   nextStage(){
@@ -1167,13 +992,7 @@ export class App {
   setRaceSettings(patch={}){
     if(this.duel.state.status!=='menu'||!patch||typeof patch!=='object')return false;
     this._refreshPlayer();const values={...patch};if(Object.hasOwn(values,'startStage'))values.eventId=COURSE[values.startStage]?.id||COURSE[0].id;
-    // The story's race is cancelled when the road, the mode or the rival changes, so it cannot be won by accident.
-    if(this._storyPending){
-      const now=this._raceSettings,rivalOf=value=>JSON.stringify(normalizeRival(value));
-      if((Object.hasOwn(values,'eventId')&&values.eventId!==now.eventId)||(Object.hasOwn(values,'mode')&&values.mode!==now.mode)||
-        (Object.hasOwn(values,'rival')&&rivalOf(values.rival)!==rivalOf(now.rival)))this._storyPending=null;
-    }
-    this._water?.settingsChanged(values,this._raceSettings); // WATER-HOOKS: another road or mode cancels a story race
+    this._story.settingsChanged(values);
     const settings=this._rememberRaceSettings(values);
     const customSeed=Object.hasOwn(values,'routeVariant')?null:this._customMenuSeed;
     this._applyRaceSettings(settings,customSeed);this.duel.emit({raceSettingsChanged:true});return this.getRaceChoices();
@@ -1185,12 +1004,10 @@ export class App {
       this.endControlCourse();
       return this.startControlCourse(id, device);
     }
-    if (this.duel.state.arena?.worldJob?.night1 && retryWorldNight1(this.duel)) {
-      this.keys = {}; this._resetKeyboardInput(); this._stepAccumulator = 0;
-      this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
-      this.resume();
-      return true;
-    }
+    if (this.duel.state.arena?.result?.reason === 'people-harm-failed' && this._switches().enabled('people-harm') === true)
+      return this.worldJobAgain();
+    if (this._story.restartChapterInPlace()) return true;
+    if (chapterForJob(this.duel.state.arena?.worldJob)?.restartFromPause === true) return this.worldJobAgain();
     if(this.duel.drivingLesson)return this.nextLessonAttempt();
     if(this.duel.state.bowlNight)return this.duel.retryBowlEvent(); // BOWL-HOOKS: the same event again
     // A helicopter visit has no run to restart; the pause menu leaves it.
@@ -1208,8 +1025,8 @@ export class App {
     }
     const { mode, car, difficulty,cpuDifficulty,driverId } = this.duel.state;
     // A restart of the story's race keeps the mark (and so Daichi at the level raced); it starts level again.
-    const story=this._storyRace?.runId===this.runId&&this.runId?KOGANE_DUEL_MARK:undefined;
-    this.startCampaign({ mode, car, difficulty,cpuDifficulty,driverId,laps:this._lapChoices?.get(this._lapChoiceKey(this._campaignStart||0,mode)),rival:this.duel.state.rivalSettings,...(story?{story}:{}),waterRematch:this._water?.run?.kind==='race'&&this._water.run.runId===this.runId,
+    const story = this._story.restartMark();
+    this.startCampaign({ mode, car, difficulty,cpuDifficulty,driverId,laps:this._lapChoices?.get(this._lapChoiceKey(this._campaignStart||0,mode)),rival:this.duel.state.rivalSettings,...(story?{story}:{}),waterRematch:this._story.waterRematch(),
       opponentCount:this.duel.state.opponentCount,fieldSize:this.duel.state.opponentCount,seed:this.duel.state.seed,startStage:this._campaignStart||0 });
   }
   getMenuSeed(stageIndex=this.menuStage){return supportsRouteVariants(COURSE[stageIndex])?(this._customMenuSeed??getRouteVariant(this.menuRouteId).seed):1989;}
@@ -1404,10 +1221,10 @@ export class App {
   _saveProfile() {
     const {players, saved, clearGasOwner} = saveSessionProfile({
       players: this.players, ownerId: this.player.id, profile: this.profile,
-      retrying: this.profileSaved === false, gasOwner: this._gasSaveOwner,
+      retrying: this.profileSaved === false, gasOwner: this._story.gasSaveOwner,
     });
     if (!players) return false;
-    if (clearGasOwner) this._gasSaveOwner = null;
+    if (clearGasOwner) this._story.gasSaveOwner = null;
     this.players = players;
     this.player = activePlayer(players);
     this.profile = this.player.profile;
@@ -1598,10 +1415,7 @@ export class App {
     if(COURSE[state.stageIndex]?.practice||!isCourseUnlocked(this.profile,state.stageIndex))return;
     if(this._runPlayerId!==this.player.id||state.playerId!==this._runPlayerId)return;
     this._refreshPlayer();
-    // STORY-KOGANE-HOOKS: the story's race carries its mark (and Daichi, in `rival`) into the settlement and onto the results card.
-    const storyRace=this._storyRace?.runId===this.runId&&!!this.runId&&state===this.duel.state&&state.mode==='duel'&&
-      state.rivalSettings?.car===KOGANE_SKYLINE&&this._storyOn();
-    const storyBefore=storyRace?koganeStep(this.profile):null;
+    const {storyMark, storyBefore} = this._story.raceSettlement(state);
     const payload={...result,runId:this.runId,stageIndex:state.stageIndex,won:result.won===true,completed:result.completed===true,
       timeSec:result.timeSec??result.stageTimeSec,laps:result.laps??state.completedLaps,seed:state.seed,car:state.car,driverId:state.driverId,mode:state.mode,difficulty:state.difficulty,cpuDifficulty:state.cpuDifficulty||this.cpuDifficulty,
       upgrades:{...state.upgrades},...(state.mode==='grandprix'?{rival:null,rivalSettings:null}:{rival:state.rivalSettings}),weaponLevels:state.weaponLevels,policeEscapes:result.policeEscapes??state.policeEscapes,
@@ -1615,7 +1429,7 @@ export class App {
       ...(state.tyreSlipRules===true&&state.difficulty==='pro'&&COURSE[state.stageIndex]?.kind==='drift'?{tyreSlipRules:true}:{}),
       ...(state.engineCurve===true?{engineCurve:true}:{}),
       intelEnabled:this._switches().enabled('grand-prix')===true,
-      ...(storyRace?{story:KOGANE_DUEL_MARK}:{}),
+      ...(storyMark?{story:storyMark}:{}),
       clean:result.completed===true&&!result.missedStation&&(result.stageCrashes??state.stageCrashes??0)===0&&(result.majorCrashesBeforeRepair??state.majorCrashes)===this._stageStartCrashes};
     if(this._switches().enabled('lap-choice')&&supportsLapChoice(COURSE[state.stageIndex],state.mode)){
       payload.lapChoiceEnabled=true;
@@ -1624,7 +1438,7 @@ export class App {
     }
     if(yetiFinish)Object.assign(payload,{ownerPlayerId:this._runPlayerId,playerId:state.playerId,
       yetiEnabled:true,yetiSeen:true});
-    if(storyRace)result.story=KOGANE_DUEL_MARK;
+    if(storyMark)result.story=storyMark;
     const awarded=settleRace(this.profile,payload);
     if(awarded.achievementsAwarded&&!awarded.awarded){this.profile=awarded.profile;this._saveProfile();}
     if(awarded.yetiAwarded){
@@ -1637,7 +1451,7 @@ export class App {
     }
     if(awarded.awarded){
       // WATER-HOOKS: a won story race adds its mark in the same save; a loss, a quit or any other race adds nothing.
-      const water=this._water?.settle(awarded.profile,{runId:this.runId,stageId:COURSE[state.stageIndex]?.id,won:payload.won===true&&payload.completed===true&&state.mode==='wasteland'});
+      const water=this._story.settleWater(awarded.profile,{runId:this.runId,stageId:COURSE[state.stageIndex]?.id,won:payload.won===true&&payload.completed===true&&state.mode==='wasteland'});
       this.profile=water?.profile??awarded.profile;this._saveProfile();
       if(water)result.waterJob=water.mark;
       this._settleTunedLap(result,state); // LAB-TUNE
@@ -1655,11 +1469,7 @@ export class App {
         Object.assign(result,{medal:awarded.medal,earnedCars:awarded.earnedCars||[]});
         this.audio.event({medalEarned:true},state,this.duel.course);
       }
-      // The Night Duel (STORY-KOGANE-HOOKS): the Skyline won, or the kind line if it was owned. One chime, only when the step was just finished.
-      if(storyRace&&awarded.storyDuel){
-        Object.assign(result,{storyDuel:awarded.storyDuel,...(awarded.storyCar?{storyCar:awarded.storyCar}:{storyOwned:true})});
-        if(storyBefore==='duel')this._storyBonus();
-      }
+      this._story.presentDuelWin(storyMark, storyBefore, awarded, result);
       if (Number.isSafeInteger(awarded.notorietyEarned)) {
         result.notorietyEarned = awarded.notorietyEarned;
         result.notorietyRank = awarded.notorietyRank;
@@ -1711,7 +1521,7 @@ export class App {
     const {registry} = readPlayerRegistry();
     if (registry?.activePlayerId !== ownerId) return false;
     const owner = activePlayer(registry);
-    const verified = this._gasSaveOwner?.ownerId === ownerId ? this._gasSaveOwner : this._warlordVerifiedOwner;
+    const verified = this._story.gasSaveOwner?.ownerId === ownerId ? this._story.gasSaveOwner : this._warlordVerifiedOwner;
     if (!wastelandUnlocked(owner.profile) || this.profileSaved === false && !matchesSaveOwner(owner, verified)) return false;
 
     const source = this.profileSaved === false ? this.profile : owner.profile;
@@ -1737,34 +1547,15 @@ export class App {
       !this.runId||
       this._runPlayerId!==this.player.id||state.playerId!==this._runPlayerId)return false;
     const job = state.arena.worldJob;
+    if (job?.peopleHarmFailure) return false;
     const runDefinition = state.arena.mode === 'world-job' ? job?.definition : null;
-    const gasRun = isGasRun(runDefinition);
-    const keepGasResult = gasRun && runDefinition.battle !== true && this._switches().enabled('story-choices') === true;
+    const {gasRun, keepGasResult} = this._story.gasSettlementMode(runDefinition);
     // A failed read can make loadPlayers return a default Player 1. Use the
     // owned in-session profile until the gas run can verify a durable owner.
     if (!keepGasResult) this._refreshPlayer();
     if(this._runPlayerId!==this.player.id||state.playerId!==this.player.id)return false;
-    const chapter = job?.night1 ?? job?.night2;
-    if (chapter) {
-      if (!chapter.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
-      const previous = this.profile;
-      const updated = job.night1 ? settleNight1(previous, chapter) : settleNight2(previous, chapter);
-      if (updated.replay) {
-        result.night2Replay = updated.replay;
-        playLedgerPageTurn(this.audio);
-        return false;
-      }
-      if (updated.changed) {
-        this.profile = updated.profile;
-        result.settlementSaved = this._saveShopProfile(previous);
-      }
-      result.night2Page = chapter.page;
-      // STORY-NIGHT-2-FLOW: the night ends in the world with one line of what people remember, not the journal page.
-      result.night2Remembered = chapter.remembered ?? night2Remembered(chapter.ledger);
-      result.night2SaveIssue = updated.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
-      playJournalNote(this.audio);
-      return result.settlementSaved;
-    }
+    const chapter = chapterForJob(job);
+    if (chapter) return this._story.settleNight(result, job, chapter);
     if (job?.open) {
       if (this._switches().enabled('story-choices') !== true || result.settlementSaved) return false;
       const roam = job.definition.steps.length === 1 && job.definition.steps[0].kind === 'roam';
@@ -1788,12 +1579,17 @@ export class App {
       const previous = this.profileSaved === false ? this.profile : owner.profile;
       const world = job.open.world;
       const open = {...world.open, car: {...world.open.car, armour: state.armor}};
+      if (keepOnQuit && job.peopleHarmOn) {
+        const savedHarm = job.savedOpenAtStart?.open?.peopleHarm;
+        if (savedHarm) open.peopleHarm = savedHarm;
+        else delete open.peopleHarm;
+      }
       if (roam && job.open.daySeconds > 0) open.day = {night: world.ledger.night, seconds: job.open.daySeconds};
       const options = {atStart: job.definition.open.world, savedAtStart: job.savedOpenAtStart};
       const exit = completed && roam ? job.roamExit : null;
       if (exit) result.openExit = exit;
       const updated = exit?.to === 'hearth-bank' ? settleOpenHearth(previous, {...world, open},
-        {...options, night: exit.night, storyChoices: true, holds: job.open.holds,
+        {...options, night: exit.night, storyChoices: true, featureFlags: this._switches(), holds: job.open.holds,
           view: {sitePositions: job.openSitePositions?.withSpots}}) :
         settleOpenWorld(previous, {...world, open}, options);
       const candidate = updated.changed ? replacePlayerProfile(registry, owner.id, updated.profile) : null;
@@ -1806,38 +1602,9 @@ export class App {
       }
       return result.settlementSaved;
     }
-    if (keepGasResult && result.settlementSaved) return false;
-    const trip = keepGasResult ? runDefinition.routineRun : null;
-    const gasRegistry = keepGasResult ? readPlayerRegistry().registry : null;
-    const owner = gasRegistry && activePlayer(gasRegistry);
-    const verified = this.profileSaved === false && this._gasSaveOwner?.ownerId === this._runPlayerId
-      ? this._gasSaveOwner : this._warlordVerifiedOwner;
-    if (owner && (owner.id !== this._runPlayerId ||
-        (this.profileSaved === false && !matchesSaveOwner(owner, verified)))) {
-      result.routineSaveIssue = job.gasSettlementPending
-        ? 'Your saved progress changed. Your earnings are kept for this session.'
-        : 'Your saved progress changed during the run. Return to the yard.';
-      return false;
-    }
-    const previous = owner && this.profileSaved !== false ? owner.profile : this.profile;
-    const saveGasResult = keepGasResult && (profile => {
-      const candidate = replacePlayerProfile(gasRegistry ?? this.players, this._runPlayerId, profile);
-      const saved = !!gasRegistry && savePlayers(candidate);
-      const ownerSnapshot = owner && this.profileSaved !== false ? JSON.stringify(owner.profile) :
-        (verified?.ownerId === this._runPlayerId ? verified.snapshot : null);
-      this._gasSaveOwner = saved ? null : {ownerId: this._runPlayerId, snapshot: ownerSnapshot};
-      if (!saved && owner && this.profileSaved !== false) this._warlordVerifiedOwner = this._gasSaveOwner;
-      // Carry the complete earned result into the yard even if storage
-      // refuses it. A retry writes the same result without awarding again.
-      this._adoptWarlordRegistry(candidate, saved);
-      job.gasSettlementPending = !saved;
-      const pendingMessage = trip ? 'Your earnings are kept for this session. Try saving again.' :
-        'Your earnings are kept for this session. Choose Drive Another Run to try saving again.';
-      result.routineSaveIssue = saved ? '' : pendingMessage;
-      result.settlementSaved = saved;
-      return saved;
-    });
-    if (keepGasResult && job.gasSettlementPending) return saveGasResult(previous);
+    const gasSettlement = this._story.prepareGasSettlement(result, job, runDefinition, keepGasResult);
+    if (!gasSettlement.ok) return gasSettlement.saved;
+    const {trip, previous, saveGasResult} = gasSettlement;
     const settled=settleArenaResult(previous,{runId:this.runId,
       ownerPlayerId:this._runPlayerId,activePlayerId:this.player.id,
       cpuDifficulty:state.cpuDifficulty||this.cpuDifficulty,arena:state.arena});
@@ -1845,39 +1612,14 @@ export class App {
       result.hold=settled.hold;
       return false;
     }
-    const water=this._water?.settle(settled.profile,{runId:this.runId,won:result.winnerId==='player'}); // WATER-HOOKS
+    const water=this._story.settleWater(settled.profile,{runId:this.runId,won:result.winnerId==='player'}); // WATER-HOOKS
     let awardedProfile=water?.profile??settled.profile;
     if(water)result.waterJob=water.mark;
-    if (gasRun && result.winnerId === 'player') {
-      // RUN-GAS: an arrived run moves the feud one step and counts one run. A run that is left or not finished writes nothing.
-      // FIELD-BATTLE-ASH: the battle on the Boneyard road writes by how it ended: 'won' (the furnace is dead) or 'arrived' (Big
-      // Bess is home with the furnace still rolling).
-      const battle=runDefinition.battle===true,ending=state.arena.worldJob?.battleEnding;
-      const arrived=this.gasRunAvailable(previous)?(battle?applyBattleEnding(awardedProfile,ending,
-        {countRun: this._switches().enabled('story-choices') !== true}):applyArrivedRun(awardedProfile,runDefinition.road)):null;
-      if (trip) {
-        const world = {...worldForProfile(previous, this.seed), legacyHandRuns: emberRuns(previous)};
-        const measured = job.routineGasArrival;
-        const delivery = arrived?.ok && typeof measured?.clean === 'boolean' && world.ledger.night === trip.night &&
-          arriveHandRun(world, {...measured, passenger: trip.passenger?.id});
-        const kept = delivery && delivery.world !== world && settleOpenWorld(arrived.profile, reserveOuting(delivery.world), {
-          atStart: world, savedAtStart: job.savedRoutineAtStart,
-        });
-        if (kept?.ok) {
-          arrived.profile = kept.profile;
-          result.routineGas = {gas: delivery.gas, embers: delivery.embers};
-        } else {
-          console.warn('The gas run finished without a usable gas delivery. Keeping the earned run result.',
-            {road: runDefinition.road, reason: kept?.reason || 'The measurement is missing, invalid or for another night.'});
-        }
-      }
-      if(arrived?.ok){awardedProfile=arrived.profile;result.won=true;
-        result.gasRun={road:runDefinition.road,feud:arrived.feudAfter,word:emberFeudWord(arrived.feudAfter),runs:arrived.runs,reachedWarParty:arrived.reachedWarParty===true,
-          ...(battle?{battle:ending}:{})};}
-    }
-    else if(state.arena.mode==='world-job'&&result.winnerId==='player'&&state.arena.worldJob?.definition?.storyId==='everburn'){
-      const id=EMBER_JOBS[state.arena.worldJob.definition.number-1],marked=markEmberJob(awardedProfile,id);
-      if(marked.ok){awardedProfile=marked.profile;result.emberJob=id;result.won=true;}
+    awardedProfile = this._story.awardEmberResult({state, result, job, gasRun, runDefinition, trip, previous, awardedProfile});
+    if (job?.peopleHarmOn) {
+      const harm = keepPeopleHarmAtStorySave(awardedProfile, job.peopleHarm, job.peopleHarmAtStart, runDefinition.seed);
+      if (!harm.ok) { result.openSaveIssue = harm.reason; return false; }
+      awardedProfile = harm.profile;
     }
     if (!keepGasResult) {
       this.profile=awardedProfile;
@@ -1889,80 +1631,9 @@ export class App {
       hold:settled.hold,settlementSaved:saved});
     return saved;
   }
-  chooseNight2Replay(action) {
-    const state = this.duel.state, result = state.arena?.result;
-    const replay = result?.night2Replay, chapter = state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2;
-    if (state.status !== 'arena_result' || !replay || !chapter?.completed ||
-        !this.runId || this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId) return false;
-    if (action === 'review' && !replay.confirming) {
-      playLedgerChoice(this.audio);
-      replay.confirming = true;
-      replay.issue = '';
-      return true;
-    }
-    if (action === 'cancel' && replay.confirming) {
-      replay.confirming = false;
-      replay.issue = '';
-      return true;
-    }
-    if (action === 'keep' && !replay.confirming) {
-      playLedgerChoice(this.audio);
-      this._refreshPlayer();
-      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(this.profile)) : night2Page(savedLedger(this.profile));
-    } else if (action === 'replace' && replay.confirming) {
-      const durable = readPlayerRegistry();
-      const registry = durable.registry;
-      const owner = registry?.players.find(player => player.id === this._runPlayerId);
-      if (durable.status !== 'ready' || !owner || registry.activePlayerId !== owner.id) {
-        replay.issue = 'Your saved telling could not be opened. Try again.';
-        return false;
-      }
-      let profile = owner.profile;
-      if (this.profileSaved === false) {
-        // Keep live earnings from a failed save only when the stored owner is
-        // still the last verified copy, just as in Warlord settlement.
-        const verified = this._warlordVerifiedOwner;
-        if (!matchesSaveOwner(owner, verified)) {
-          replay.issue = 'Your progress could not be saved with this telling. Try again.';
-          return false;
-        }
-        profile = this.profile;
-        const live = {...registry, players: registry.players.map(player =>
-          player.id === owner.id ? {...player, profile} : player)};
-        if (!validPlayerRegistry(live)) {
-          replay.issue = 'Your progress could not be saved with this telling. Try again.';
-          return false;
-        }
-      }
-      const updated = state.arena.worldJob.night1 ? keepNight1Replay(profile, chapter, replay.expected) : keepNight2Replay(profile, chapter, replay.expected);
-      if (!updated.ok) {
-        replay.issue = updated.reason;
-        return false;
-      }
-      const candidate = replacePlayerProfile(registry, owner.id, updated.profile);
-      if (!savePlayers(candidate)) {
-        replay.issue = 'The saved telling is still in place. Try again.';
-        return false;
-      }
-      this._adoptWarlordRegistry(candidate, true);
-      result.night2Page = state.arena?.worldJob?.night1 ? night1Page(savedLedger(this.profile)) : night2Page(savedLedger(this.profile));
-      result.settlementSaved = true;
-    } else return false;
-    if (result.night2Page) result.night2Page.saltScrap = 0;
-    // The telling that stands is the one remembered.
-    result.night2Remembered = night2Remembered(savedLedger(this.profile), chapter.opening.night);
-    playJournalNote(this.audio);
-    delete result.night2Replay;
-    return true;
-  }
-  // STORY-NIGHT-2-FLOW: Continue at dawn. Until the next chapter exists the night returns to the yard, without the
-  // Wasteland arrival (it plays once in a career). The replay choice comes first when there is one.
-  night2Continue() {
-    const state = this.duel.state, result = state.arena?.result;
-    if (state.status !== 'arena_result' || !(state.arena?.worldJob?.night1 ?? state.arena?.worldJob?.night2)?.completed || !result?.night2Page || result.night2Replay)
-      return false;
-    return this.returnToYard();
-  }
+  chooseNight2Replay(...args) { return this._story.chooseNight2Replay(...args); }
+  night2Continue(...args) { return this._story.night2Continue(...args); }
+
   _settleFuelResult(event, state) {
     const result = state?.arena?.result;
     if (result && result.scrapEarned == null) Object.assign(result, {
@@ -2007,7 +1678,7 @@ export class App {
       return false;
     }
     // WATER-HOOKS: a won story game adds its mark to the same write.
-    const water = this._water?.settle(settled.profile, {runId: pending.runId, won: result.winnerId === 'player'});
+    const water = this._story.settleWater(settled.profile, {runId: pending.runId, won: result.winnerId === 'player'});
     const write = writeOwnedProfile(registry, pending.ownerId, water?.profile ?? settled.profile);
     this._adoptWarlordRegistry(write.players, write.saved);
     if (!write.saved) {
@@ -2089,7 +1760,7 @@ export class App {
     this.profile = this.player.profile; this.profileSaved = saved;
     // A save that went through also wrote any gas run's held earnings, so the retry's old snapshot no longer applies
     // (OPEN-APPRENTICE-RUN-3 review: a stale snapshot refused every later retry in the session).
-    if (saved) { this._rememberWarlordOwner(); this._gasSaveOwner = null; }
+    if (saved) { this._rememberWarlordOwner(); this._story.gasSaveOwner = null; }
     this._syncHiddenRoadDiscovery();
   }
   _presentWarlordSettlement(state, result, settled) {
@@ -2133,26 +1804,8 @@ export class App {
   }
   // DEEP-SIRENA-VIEW: pay and save a raised find, a logged creature or a pearl, once, for the
   // player who dived (the same checks as the dive's own settlement), then Ana's log lines.
-  _settleDeepStory(event,state) {
-    const journey=state?.deepJourney;
-    if(!this.runId||state!==this.duel.state||!journey?.committed||state.playerId!==this._runPlayerId||this._runPlayerId!==this.player?.id||
-      !this._switches().enabled('the-deep'))return false;
-    this._refreshPlayer();
-    if(event.deepPlace?.title){
-      const place=this.duel.deepRuntime?.zone.places.find(row=>row.id===event.deepPlace.place?.id);
-      if(state.status!=='exploring'||journey.phase!=='underwater'||!place)return false;
-      const profile=rememberDeep(this.profile,'places',place.id,{enabled:true});
-      if(profile!==this.profile){this.profile=profile;this._saveProfile();}
-      return true;
-    }
-    const on={enabled:true},result=event.deepRaised?.find===JOKE_FIND
-      ?raiseJoke(this.profile,{enabled:this._switches().enabled('deep-vasca')===true})
-      :event.deepRaised?raiseFind(this.profile,event.deepRaised.find,on):
-      event.deepLogged?recordLogged(this.profile,event.deepLogged.creature,on):recordPearl(this.profile,event.deepPearl.pearl,on);
-    if(result.profile!==this.profile){this.profile=result.profile;this._saveProfile();}
-    if(!event.deepRaised)for(const line of phoneLineFor(event,result))this.duel.emit({deepPhone:{line}});
-    return result.ok;
-  }
+  _settleDeepStory(...args) { return this._story._settleDeepStory(...args); }
+
   // DEEP-EXPLORER: chart packets belong only to the named player who dived.
   _settleDeepChart(event,state) {
     const packet=event.deepCharted, journey=state?.deepJourney;
@@ -2310,23 +1963,24 @@ export class App {
     return this.arenaAvailable() && this._switches().enabled('ambush-alley') === true &&
       this.profile.wasteland?.rank >= 12;
   }
-  startArenaEvent({venueId = 'scrapdome', mode = 'last-car-rolling', opponents = this._arenaOpponents ?? 3, job = null} = {}) {
+  startArenaEvent({venueId = 'scrapdome', mode = 'last-car-rolling', opponents = this._arenaOpponents ?? 3,
+    job = null, restartOwner = null} = {}) {
     if (!Object.hasOwn(ARENA_VENUES, venueId) || !['last-car-rolling', 'fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley', 'world-job'].includes(mode)) return false;
-    // A gas run is the one job here that is not one of the six: it is allowed only when gasRunAvailable() says so.
-    // A notice-board job is the other job allowed here (the very definition the board hands over): only once the board is open and the note is read.
-    if(mode==='world-job'&&(this._switches().enabled('story-everburn')!==true||venueId!=='scablands'||(isGasRun(job)?!this.gasRunAvailable():
-      EVERBURN_SIDE_JOBS.includes(job)?!this._sideJobOpen(job):
-      !EVERBURN_JOBS.includes(job)||emberStoryProps(this.profile,{available:true}).steps.find(step=>step.id===EMBER_JOBS[job.number-1])?.state!=='open')))return false;
-    return this._startArenaFight({venueId, mode, opponents, job});
+    if (mode === 'world-job' && !this._story.canStartEmberJob(venueId, job, restartOwner?.profile)) return false;
+    return this._startArenaFight({venueId, mode, opponents, job, restartOwner});
   }
   async startTownDrive(town) {
-    if(this._switches().enabled('wasteland-town')!==true||!town||!this.isYardHomeActive())return false;
-    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout}]=await Promise.all([
-      import('./town/town-world.js'),import('./world/scablands-ground.js')]);
-    const layout=createTownWorld(town);
+    if (this._switches().enabled('wasteland-town') !== true || !town || !this.isYardHomeActive()) return false;
+    const {createTownWorld} = await import('./town/town-world.js');
+    return this._startTownDriveLayout(createTownWorld(town), town.seed ?? 0);
+  }
+  async _startTownDriveLayout(layout, seed, restartOwner = null) {
+    const stateAtRequest = this.duel.state, arenaAtRequest = stateAtRequest.arena;
+    const {setScablandsTownLayout, clearScablandsTownLayout} = await import('./world/scablands-ground.js');
+    if (this.duel.state !== stateAtRequest || this.duel.state.arena !== arenaAtRequest) return false;
     setScablandsTownLayout(layout);
-    const job={id:'town-drive',kind:'town-drive',seed:town.seed??0,steps:[],layout};
-    if(this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job}))return true;
+    const job = {id: 'town-drive', kind: 'town-drive', seed, steps: [], layout};
+    if (this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner})) return true;
     clearScablandsTownLayout();
     return false;
   }
@@ -2351,17 +2005,27 @@ export class App {
   // HELI-RUSTWALL: FLY from the town's finished Helipad. The Scablands is loaded as the town's drive loads it (so it is drawn
   // with the town on it), then the helicopter visit runs there with the land handed to the session as plain inputs. What the
   // visit does goes back to the town as commands, and the town is saved when the visit ends.
-  async startTownHeli(town) {
+  async startTownHeli(town, {departureRecord,onRefused} = {}) {
     if(this._switches().enabled('wasteland-town')!==true||!this.heliAvailable()||!town||!this.isYardHomeActive())return false;
-    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},{saveTownAfterFlight}]=await Promise.all([
+    const playerId=this.player.id;
+    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},
+      {loadTownForFlight,saveTownAfterFlight}]=await Promise.all([
       import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./town/town-commands.js'),import('./town/town-page-store.js')]);
-    if(townHeli.scablandsVisitRefusal(town,{lessonsDone:heliOf(this.profile).lessons}))return false;
+    let record;
+    try { ({town,record}=await loadTownForFlight(town,playerId,departureRecord)); }
+    catch(error){
+      if(this.player.id===playerId&&this.isYardHomeActive())onRefused?.(error?.message||'Your saved town could not be opened for this flight.');
+      return false;
+    }
+    if(this.player.id!==playerId||!this.isYardHomeActive())return false;
+    const refusal=townHeli.scablandsVisitRefusal(town,{lessonsDone:heliOf(this.profile).lessons});
+    if(refusal){onRefused?.(refusal);return false;}
     const layout=createTownWorld(town);
     setScablandsTownLayout(layout);
     const job={id:'town-drive',kind:'town-drive',seed:town.seed??0,steps:[],layout};
     if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
     this._townHeli={town,commands:events=>{for(const command of townHeli.townCommandsForHeliEvents(events))dispatchTownCommand(town,command);},
-      save:()=>saveTownAfterFlight(town),clear:clearScablandsTownLayout};
+      save:()=>saveTownAfterFlight(town,{playerId,record}),clear:clearScablandsTownLayout};
     const st=this.duel.state;
     st.status='menu';
     if(this.visitHeli({scablands:townHeli.scablandsHeliInputs(town)}))return true;
@@ -2371,13 +2035,19 @@ export class App {
   // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
   // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
   // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId, {previousJob, departureRecord, onRefused} = {}) {
+  async startTownJob(town, jobId, {previousJob, departureRecord, onRefused, restartOwner = null} = {}) {
     const arena=this.duel.state.arena;
-    if(this._switches().enabled('wasteland-town')!==true||!town||!(this.isYardHomeActive()||arena))return false;
+    const refuse=message=>{
+      if(previousJob)previousJob.townRetryMessage=message;
+      else onRefused?.(message);
+      return false;
+    };
+    if(this._switches().enabled('wasteland-town')!==true||!town)return refuse('This town job is unavailable.');
+    if(!this.isYardHomeActive()&&!arena)return refuse('Return to the yard before starting a town job.');
     const previousRun=this._townJob, playerId=this.player.id;
     const stillCurrent=()=>this.player.id===playerId && this.duel.state.arena===arena &&
       (previousJob ? previousRun && this._townJob===previousRun && arena?.worldJob===previousJob : arena || this.isYardHomeActive());
-    const [{townJobDefinition,createTownJobRun},{setScablandsTownLayout,clearScablandsTownLayout},
+    const [{townJobDefinition,createTownJobRun,townJobStaleMessage},{setScablandsTownLayout,clearScablandsTownLayout},
       {loadTownForDriveRetry,saveTownFromDrive},{StaleTownSaveError}]=await Promise.all([
       import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js'),import('./town/town-store.js')]);
     if(!stillCurrent())return false;
@@ -2393,28 +2063,29 @@ export class App {
       catch(error){
         if(!stillCurrent())return false;
         const refusal='Your saved town could not be opened for this run.';
-        if(!previousJob)onRefused?.(refusal);
-        else if(error instanceof StaleTownSaveError){
+        if(previousJob&&error instanceof StaleTownSaveError){
           previousJob.townSaveStale=true;
-          previousJob.townSaveMessage=()=>error.takeNotice?.()||'This run was not saved because the town has a newer save.';
+          previousJob.townSaveMessage=()=>townJobStaleMessage(error);
           delete previousJob.townRetryMessage;
-        } else previousJob.townRetryMessage=error?.message||refusal;
-        return false;
+          return false;
+        }
+        return refuse(previousJob ? error?.message || refusal : refusal);
       }
       if(!stillCurrent())return false;
       town=saveGuard.town;
     }
     // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
     // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
-    const ember=emberOf(this.profile);
+    const profile = restartOwner?.profile ?? this.profile;
+    const ember=emberOf(profile);
     const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
-      ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(this.profile)}});
-    if(!job){
-      if(previousJob&&saveGuard)previousJob.townRetryMessage='This job is no longer open in your saved town.';
-      return false;
-    }
+      ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(profile)}});
+    if(!job)return refuse('This job is no longer open in your saved town.');
     setScablandsTownLayout(job.layout);
-    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
+    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job,restartOwner})){
+      clearScablandsTownLayout();
+      return refuse('This town job could not start.');
+    }
     const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
     this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
       save:(target,reason)=>saveTownFromDrive(target,reason,{playerId,saveGuard})});
@@ -2427,13 +2098,14 @@ export class App {
     if(radio)this._storyRadioNow().sayTownLine(radio.lineId,{radioReport:radio.report});
   }
   _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
-    replaceOpenRun = false}) {
+    replaceOpenRun = false, restartOwner = null}) {
     const state = this.duel.state;
-    // Admission reads the current durable owner before creating any run state.
-    // The existing failed-save guard keeps unsaved session progress intact.
-    this._refreshPlayer();
-    const available = mode==='world-job' ? this.wastelandUnlocked()&&!!job&&
-      (job.id === 'story-night-1' || job.id === NIGHT_2_ID || job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
+    if (!restartOwner) this._refreshPlayer();
+    const profile = restartOwner?.profile ?? this.profile;
+    const chapter = mode === 'world-job' ? chapterById(job?.id) : null;
+    const available = mode==='world-job' ? this.wastelandUnlocked(profile)&&!!job&&
+      (chapter ? chapterEnabled(chapter, this._switches()) :
+        job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
@@ -2445,46 +2117,66 @@ export class App {
         !(this.isYardHomeActive() || state.arena)) return false;
     const count = ambush||mode==='world-job' ? 0 : mode === 'convoy-raid' ? 3 : Math.max(1, Math.min(3, Math.floor(Number(opponents)) || 3));
     // SHIPS-DECKS: a job's `vehicle` may pick one of the player's cars or lend one for this run; a loan writes nothing to the save.
-    const run = mode==='world-job'&&this._switches().enabled('wasteland-town') ? jobForRun(job,{chosenCar:this.menuCar,owns:id=>isCarUnlocked(this.profile,id)}) : null;
+    const run = mode==='world-job'&&this._switches().enabled('wasteland-town') ? jobForRun(job,{chosenCar:this.menuCar,owns:id=>isCarUnlocked(profile,id)}) : null;
     if (run?.refused) return false;
     if (run) job = run.job;
-    const car = run?.car ?? (isCarUnlocked(this.profile, this.menuCar) ? this.menuCar : 'falcone_f42');
+    const car = run?.car ?? (isCarUnlocked(profile, this.menuCar) ? this.menuCar : 'falcone_f42');
     if(CARS[car]?.workshop&&!this._switches().enabled('wasteland-cars'))return false;
     // The Workshop's machines go out only on Wasteland outings and jobs, never into an arena event (Kyle, 27 November 2026).
     if(CARS[car]?.workshop&&mode!=='world-job')return false;
-    if (this._airOnlyRefused(car, venueId)) return false;
-    if (replaceOpenRun && state.status !== 'arena_result') {
-      this.resume();
-      cleanupWorldJobLoan(this.duel);
-    }
+    if (this._airOnlyRefused(car, venueId, profile)) return false;
     const level = {easy: 0, medium: 1, hard: 2}[this.cpuDifficulty] ?? 1;
     const field = ARENA_FIELD.filter(key => key !== car).slice(0, count).map((key, index) => ({car: key, upgradeLevel: level,
       ...(mode === 'fuel-run' ? {brain: ['collector', 'rammer', 'hunter'][index]} : {})}));
-    if (warlordId || ['fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley'].includes(mode)) this._rememberWarlordOwner();
-    this._warlordSettlementRetry = null;
-    this._fuelSettlementRetry = null;
-    this.runId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    this._runPlayerId = this.player.id; this._markedRaceKey = null; this._arenaOpponents = count;
-    this._arenaSerial = (this._arenaSerial || 0) + 1;
-    this.ghostRecorder = this.ghostRecord = this.ghostPose = this.grandPrixLapRecorder = null; this.lapTelemetryRecorder=null;this.ghostStatus = 'none';
-    this.driftNotice = this.checkpointNotice = null;
-    this._clearHiddenRoadInput(); this._stepAccumulator = 0;
-    this._racePaint = getPaintAppearance(this.profile, car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
-    this.audio.unlock(); this.audio.setPaused(false);
-    const options = {mode, venueId, car, driverId: getEquippedDriverId(this.profile),
-      upgrades: getUpgradeLevels(this.profile, car), difficulty: this._raceSettings.difficulty,
-      cpuDifficulty: this.cpuDifficulty, seed: (1989 + this._arenaSerial * 7919) >>> 0,
-      playerId: this.player.id, opponents: field, weaponLevels: getProfileWeapons(this.profile).levels,
-      arsenalRank:this.profile.wasteland?.rank||1,
-      weaponLoadout: getCarLoadout(this.profile,this._arsenalOptions()), combatArmorKit: this._combatArmorKit(car),
-      combatCarbonPlates: carbonPlatesOwned(this.profile, this._switches()),
-      combatRoofLook: getEquippedRoofLook(this.profile, car),
-      crewId: selectedCrewId(this.profile,{warlordCardsEnabled:this._switches().enabled('warlord-cards') && this._switches().enabled('crew-gear')}), ...(mode==='world-job'?{job}:{})};
-    // WATER-HOOKS: a Water Road game, asked for by the Story card (or a rematch of one), and its radio line.
-    const waterLine = this._waterRoad().arenaStarted({mode, venueId, warlordId, runId: this.runId, rematch: !!state.arena});
-    // Vesper speaks after the Baron's first defeat only, never after a rematch.
-    options.waterRoad = this._waterRoad().available() ? (warlordId ? waterRoad : this._waterRoad().run?.mark) : null;
+    const serial = (this._arenaSerial || 0) + 1;
+    const prepare = () => {
+      if (replaceOpenRun && state.status !== 'arena_result') {
+        this.resume();
+        cleanupWorldJobLoan(this.duel);
+      }
+      if (warlordId || ['fuel-run', 'bounty-hunt', 'convoy-raid', 'ambush-alley'].includes(mode)) this._rememberWarlordOwner();
+      this._warlordSettlementRetry = null;
+      this._fuelSettlementRetry = null;
+      this.runId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      this._runPlayerId = this.player.id; this._markedRaceKey = null; this._arenaOpponents = count;
+      this._arenaSerial = serial;
+      this.ghostRecorder = this.ghostRecord = this.ghostPose = this.grandPrixLapRecorder = null; this.lapTelemetryRecorder=null;this.ghostStatus = 'none';
+      this.driftNotice = this.checkpointNotice = null;
+      this._clearHiddenRoadInput(); this._stepAccumulator = 0;
+      this._racePaint = getPaintAppearance(profile, car,
+        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+      this.audio.unlock(); this.audio.setPaused(false);
+    };
+    if (!restartOwner) prepare();
+    const options = {mode, venueId, car, driverId: getEquippedDriverId(profile),
+      upgrades: getUpgradeLevels(profile, car), difficulty: this._raceSettings.difficulty,
+      cpuDifficulty: this.cpuDifficulty, seed: (1989 + serial * 7919) >>> 0,
+      playerId: this.player.id, opponents: field, weaponLevels: getProfileWeapons(profile).levels,
+      arsenalRank:profile.wasteland?.rank||1,
+      weaponLoadout: getCarLoadout(profile,this._arsenalOptions(profile)), combatArmorKit: this._combatArmorKit(car, profile),
+      combatCarbonPlates: carbonPlatesOwned(profile, this._switches()),
+      combatRoofLook: getEquippedRoofLook(profile, car),
+      crewId: selectedCrewId(profile,{warlordCardsEnabled:this._switches().enabled('warlord-cards') && this._switches().enabled('crew-gear')}), ...(mode==='world-job'?{job}:{})};
+    if (mode === 'world-job' && this._switches().enabled('people-harm') === true) {
+      options.job = {...job, peopleHarmAtStart: savedOpenRecord(profile)?.peopleHarm ?? null,
+        peopleHarmNight: savedLedger(profile)?.night ?? 1};
+    }
+    // WATER-HOOKS: ordinary starts can carry a Water Road assignment.
+    let waterLine = null;
+    if (restartOwner) {
+      options.onAdmitted = () => {
+        const registry = this._savedRestartRegistry(restartOwner.ownerId);
+        if (!registry || this.player.id !== restartOwner.ownerId || !matchesSaveOwner(activePlayer(registry), restartOwner))
+          return false;
+        this._adoptWarlordRegistry(registry, true);
+        prepare();
+        this._story.waterArenaStarted(mode, venueId, warlordId, state);
+        return true;
+      };
+    } else {
+      waterLine = this._story.waterArenaStarted(mode, venueId, warlordId, state);
+      options.waterRoad = this._story.waterArenaMark(warlordId, waterRoad);
+    }
     const started = warlordId ? startWarlordEvent(this.duel, {...options, warlordId}) :
       this.duel.startArenaEvent(options);
     if (started && mode === 'world-job' && job.open) {
@@ -2495,15 +2187,15 @@ export class App {
       const armour = job.open.world.open.car.armour;
       if (Number.isFinite(armour)) state.armor = Math.min(state.maxArmor, armour);
     }
-    this._waterStartLine = started ? waterLine : null; // said when the fight begins (see the listener)
+    this._story.setWaterStartLine(started ? waterLine : null); // said when the fight begins (see the listener)
     return started;
   }
   // ---- the helicopter --------------------------------------------------
   // Special cars travel only by air while the helicopter is on: they drive
   // only on the course where they were last set down (Tremblant Woods until
   // flown), so never into the Wasteland or an arena either.
-  _airOnlyRefused(car, courseId) {
-    if (this._switches().enabled('helicopter') !== true || !isAirOnlyCar(car) || carAt(this.profile, car) === courseId) return false;
+  _airOnlyRefused(car, courseId, profile = this.profile) {
+    if (this._switches().enabled('helicopter') !== true || !isAirOnlyCar(car) || carAt(profile, car) === courseId) return false;
     this.courseAccessMessage = `The ${CARS[car].name} travels only by air. Fly it here from the helipad first.`;
     return true;
   }
@@ -2601,7 +2293,7 @@ export class App {
   visitHeli({mode = 'assisted', scablands = null} = {}) {
     if (this.duel.state.status !== 'menu' || !this.heliAvailable()) return false;
     this._refreshPlayer();
-    this._storyPending = null; this._storyLeave();
+    this._story.leaveForFlight();
     const car = this.menuCar, driverId = getEquippedDriverId(this.profile);
     this.runId = this._runPlayerId = this._markedRaceKey = null;
     this.ghostRecorder = this.ghostRecord = this.ghostPose = this.grandPrixLapRecorder = null; this.lapTelemetryRecorder = null; this.ghostStatus = 'none';
@@ -2659,14 +2351,7 @@ export class App {
       else if (event.type === 'radio') { if (!practice) this.heliAudio.say(event.line); }
       else this.heliAudio.event(event);
       if (event.type === 'crashed' && !practice) this.heliAudio.say('heli.radio.crash');
-      // STORY-KOGANE-HOOKS: Roger's offer as words when the job is taken (Brian's recorded line plays); the chime and Daichi's thanks
-      // when the crate is down (after Brian's recorded "Delivered" line).
-      if (event.type === 'jobTaken' && event.job?.story === 'kogane') this._storySay('story.kogane.roger.offer', {quiet: true});
-      if (event.type === 'jobDone' && event.job?.story === 'kogane') {
-        this._storyBonus();
-        this._cancelStoryThanks();
-        this._storyThanks = this._storyTimer(() => { this._storyThanks = null; this._storySay('story.kogane.daichi.thanks'); }, 3200);
-      }
+      this._story.heliEvent(event);
     }
     this._townHeli?.commands(events);
     if (events.length) this.heliLog = [...this.heliLog, ...events].slice(-40);
@@ -2809,13 +2494,16 @@ export class App {
     if (!this.duel.state.arena) return false;
     // STORY-NIGHT-2-FLOW: from a story night the way back to the yard skips the Wasteland arrival.
     const world = this.duel.state.arena.worldJob;
-    const storyNight = !!(world?.night1 || world?.night2) && this._switches().enabled('story-choices') === true;
-    this.returnToMenu();
-    return this.visitWasteland({arrived: storyNight});
+    const chapter = chapterForJob(world);
+    const storyNight = !!chapter && chapterEnabled(chapter, this._switches());
+    const result = this.duel.state.arena.result;
+    const refusedRestart = result?.reason === 'people-harm-failed' && result.harmRestartIssue === true;
+    this.returnToMenu({storyGreeting: !refusedRestart});
+    return this.visitWasteland({arrived: storyNight || refusedRestart, keepProfile: refusedRestart});
   }
-  visitWasteland({arrived = false} = {}) {
+  visitWasteland({arrived = false, keepProfile = false} = {}) {
     if (this.duel.state.status !== 'menu') return false;
-    this._refreshPlayer();
+    if (!keepProfile) this._refreshPlayer();
     const discovery = this.getHiddenRoadDiscovery();
     if (!discovery.enabled || !discovery.discoveredGate) return false;
     if (this._airOnlyRefused(this.menuCar, 'pacific-canyon')) return false;
@@ -2931,7 +2619,7 @@ export class App {
   }
   selectPlayer(id){
     if(this.duel.state.status!=='menu')return false;
-    this._storyPending=null;this._water?.clear(); // the story's race belongs to the player who asked for it
+    this._story.playerChanged(); // the story's race belongs to the player who asked for it
     this._refreshPlayers();if(!this.players.players.some(p=>p.id===id))return false;
     this.players=selectPlayer(this.players,id);this.player=activePlayer(this.players);this.profile=this.player.profile;this._restoreRaceSettings();this._rememberRaceSettings();this._recoverInterruptedRace();this._noteFirePlayDay();this.profileSaved=savePlayers(this.players);this.duel.emit({playerChanged:true});return true;
   }
@@ -2944,8 +2632,8 @@ export class App {
     const visit=state.hiddenRoadVisit;
     return !visit||(visit.playerId===this.player.id&&visit.journeyId===journey.id);
   }
-  wastelandUnlocked(){
-    return wastelandUnlocked(this.profile);
+  wastelandUnlocked(profile = this.profile){
+    return wastelandUnlocked(profile);
   }
   // The released switch states, before the race view narrows the Wasteland rules.
   _switches(){
@@ -2962,8 +2650,8 @@ export class App {
     this._syncHiddenRoadDiscovery();
     return false;
   }
-  _arsenalOptions(){
-    return {wastelandEnabled:this.wastelandUnlocked(),
+  _arsenalOptions(profile = this.profile){
+    return {wastelandEnabled:this.wastelandUnlocked(profile),
       arsenalEnabled:this._switches().enabled('arsenal')===true,
       arsenalWave3Enabled:this._switches().enabled('arsenal-wave3')===true,...this._townGearOptions()};
   }
@@ -3039,8 +2727,8 @@ export class App {
     if(result.ok){this.profile=result.profile;if(!this._saveShopProfile(previous))return {ok:false,reason:'Could not save this purchase.'};this.duel.emit({garage:true});}
     return result;
   }
-  _combatArmorKit(car) {
-    const kit = getEquippedArmorKit(this.profile, car);
+  _combatArmorKit(car, profile = this.profile) {
+    const kit = getEquippedArmorKit(profile, car);
     return kit;
   }
   equipArmorKit(car,id=null){
@@ -3227,7 +2915,7 @@ export class App {
     this.duel.emit({lightingMood:this.lightingMood});return this.lightingMood;
   }
   resume() { if (this.duel.state.paused) this.togglePause(); }
-  returnToMenu() {
+  returnToMenu({storyGreeting = true} = {}) {
     if (this.controlCourse) return this.endControlCourse();
     if(this.duel.drivingLesson||this.driveLessonBoardOpen)this._clearDriveLesson();
     this.helpVisible = false;
@@ -3263,9 +2951,9 @@ export class App {
     this.duel.setInput({ throttle: 0, brake: 0, steer: 0, boost: false, shiftUp: false, shiftDown: false });
     this.audio.setPaused(false);
     if (heliLanding) this.setRaceSettings(heliLanding);
-    this._storyRace = null; this._storyPending = null; this._water?.clear(); this._waterStartLine = null; // the story's race ends with the race (quitting grants nothing)
+    this._story.menuReturned(); // quitting grants nothing
     this.duel.emit({ menu: true });
-    this.storyMenuOpened(); // Ana's message, the next time the menu opens after the win
+    if (storyGreeting) this.storyMenuOpened(); // Ana's message, the next time the menu opens after the win
     this._bowl.finishMenuReturn();
     if (townFlight) this.visitWasteland();
   }
@@ -3321,7 +3009,9 @@ export class App {
 
   // ---- input -----------------------------------------------------------
   activeInputContext() {
-    return this.inputContext ?? (this.duel.state.status === 'menu' ? 'menu' :
+    const state = this.duel.state, job = state.arena?.worldJob?.job;
+    if (state.status === 'racing' && job?.steps?.[job.stepIndex]?.kind === 'mesa-bore') return 'machine';
+    return this.inputContext ?? (state.status === 'menu' ? 'menu' :
       this.duel.state.status === 'heli' && this.heliSession ? 'heli' :
       this.duel.state.onFoot ? 'foot' : borrowedMachine(this.duel.state, this._switches()) ? 'machine' :
       drivingFireTruck(this.duel.state) ? 'firetruck' : 'car'); // TOWN-FIRE-JOB: H sprays
@@ -3383,7 +3073,7 @@ export class App {
         ringJobVehicleBell(this.duel);
     }
     else if (action === 'town-bell') ringJobVehicleBell(this.duel); // TOWN-VEHICLES: B in the fire truck
-    else if (action === 'mute') { this.audio.toggleMute(); if (this.audio.muted) this._storyRadio?.mute(); this.duel.emit({ mute: this.audio.muted }); }
+    else if (action === 'mute') { this.audio.toggleMute(); if (this.audio.muted) this._story.mute(); this.duel.emit({ mute: this.audio.muted }); }
     else if (action === 'restart' && this.duel.state.status !== 'menu') this.requestNavigation('restart');
   }
   // SKI-VIEW: the ski box, the run menu and the run's buttons ask here; the session decides and its events play out.
@@ -3452,8 +3142,13 @@ export class App {
       if (input.device && !Object.values(input.keyboard).some(Boolean)) this.activePromptDevice = input.device;
       if (world) {
         const options = promptControlOptions(this);
-        const labels = this._homeMachineLabels(options);
-        world.homeMachineInput = {...machineHomeActions(input), labels};
+        const job = world.job;
+        if (job?.steps?.[job.stepIndex]?.kind === 'mesa-bore')
+          world.mesaMachineInput = digStepControls('borer', 'work', input).controls;
+        else {
+          const labels = this._homeMachineLabels(options);
+          world.homeMachineInput = {...machineHomeActions(input), labels};
+        }
       }
       this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: world?.homeMachineInput?.interact});
       return;

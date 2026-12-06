@@ -12,17 +12,26 @@ const source = (fn, ...args) => {
 };
 
 async function lookKept(context) {
-  const put = (x, z, rise, seconds) => source((x, z, rise, seconds) => {
+  // Since WALK-SOLIDS-RATCHET a walker put inside a solid (a stack, a counter) is set back where he last stood clear.
+  // With a reach, he stands at the first clear place within that many metres of the spot, as a player does; either
+  // way, a walker who was set back stops the outing here with the spot named.
+  const put = (x, z, rise, seconds, reach = 0) => source((x, z, rise, seconds, reach) => {
     const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
-    const town = job.wallTown;
+    const town = job.wallTown, f = state.fighter, spots = [[0, 0]];
     state.onFoot = true;
     job.open.daySeconds = seconds;
-    Object.assign(state.fighter, {x: town.origin.x + x, z: town.origin.z + z,
-      y: town.floor + rise, groundY: town.floor + rise, yaw: 0, airHeight: 0});
+    for (let r = .6; r <= reach + 1e-9; r += .6) for (let k = 0; k < 12; k++) spots.push([Math.cos(k * Math.PI / 6) * r, Math.sin(k * Math.PI / 6) * r]);
+    const stood = spots.find(([dx, dz]) => {
+      Object.assign(f, {x: town.origin.x + x + dx, z: town.origin.z + z + dz,
+        y: town.floor + rise, groundY: town.floor + rise, yaw: 0, airHeight: 0});
+      app.advance(.05);
+      return Math.hypot(f.x - town.origin.x - x, f.z - town.origin.z - z) <= Math.max(reach, .6);
+    });
+    if (!stood) throw Error(`The walker cannot stand within ${Math.max(reach, .6)} m of (${x}, ${z})`);
     app.inspectionCamera = {position: [town.origin.x + x + 3, town.floor + rise + 2.5, town.origin.z + z + 4],
       target: [town.origin.x + x, town.floor + rise + 1, town.origin.z + z]};
     app.advance(.05);
-  }, x, z, rise, seconds);
+  }, x, z, rise, seconds, reach);
   const interact = source(() => {
     const app = window.__qaApp;
     app.keys.KeyF = true; app.advance(.05);
@@ -62,7 +71,8 @@ async function lookKept(context) {
     if (visit.notice.worn !== 'apron') throw Error('The apron did not stay on in the buggy line');
   }));
   const apron = await context.screenshot('buggy-line-apron');
-  await context.evaluate(put(76.5, 46, 0, 1000));
+  // The first stack itself is solid; the game offers it within 2.7 m.
+  await context.evaluate(put(76.5, 46, 0, 1000, 2.4));
   await context.evaluate(interact);
   await context.waitFor(source(() => !!document.querySelector(
     '.story-talk:not([hidden]) [data-amount-id="fireworks/0"] [data-amount-control="more"]')), 'fireworks amount', 15000);
@@ -111,7 +121,8 @@ async function lookKept(context) {
   await choose('Do you like it here?');
   await context.waitFor(source(() => window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.asks.questions.includes('spanner-likes')),
     'Spanner remembers the question', 15000);
-  await context.evaluate(put(54, 39, 0, 1000));
+  // Dunk's own seat is solid; he is spoken to from beside it.
+  await context.evaluate(put(54, 39, 0, 1000, 2.4));
   // Nothing kept is in reach of the chair, so the talk key opens Dunk's ask directly.
   await choose('Mind the chair.');
   await context.waitFor(source(() => {
@@ -185,8 +196,19 @@ export async function run(context) {
         townVisit: {tag: {hung: true}, admitted: true}};
       if (state.fighter) Object.assign(state.fighter, {x: town.origin.x + picture.from[0] - (picture.name === 'rows-dusk' ? 3 : 0), z: town.origin.z + picture.from[2],
         y: town.floor, groundY: town.floor});
-      if (picture.sale) Object.assign(state.fighter, {x: town.origin.x + 164, z: town.origin.z - 18});
       app.advance(.05);
+      if (picture.sale) {
+        // Since WALK-SOLIDS-RATCHET, Ma Clutch's own spot is solid, and a walker put inside a solid is set back where
+        // he last stood clear. Stand at the first clear place within her three metres of speech, as a player does.
+        const shop = {x: town.origin.x + 164, z: town.origin.z - 18}, f = state.fighter, spots = [[0, 0]];
+        for (const r of [1.2, 1.8, 2.4]) for (let k = 0; k < 12; k++) spots.push([Math.cos(k * Math.PI / 6) * r, Math.sin(k * Math.PI / 6) * r]);
+        const clear = spots.find(([dx, dz]) => {
+          Object.assign(f, {x: shop.x + dx, z: shop.z + dz, y: town.floor, groundY: town.floor});
+          app.advance(.05);
+          return Math.hypot(f.x - shop.x, f.z - shop.z) <= 2.9;
+        });
+        if (!clear) throw Error('No clear place to stand within speech of Flat Tyre');
+      }
       if (picture.sale) {
         const style = document.createElement('style'); style.textContent = '.story-talk,.story-talk *{visibility:visible!important}'; document.head.appendChild(style);
         app.keys.KeyF = true; app.advance(.05); app.keys.KeyF = false;

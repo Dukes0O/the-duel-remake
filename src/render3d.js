@@ -3,6 +3,7 @@ import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-gr
 import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
 import {heldFootItem} from './onfoot-weapons.js';
 import {createNight1WorldCarry} from './first-person-night-1.js';
+import {mesaCamera} from './world/day-3-mesa-look.js';
 import {forgePlan} from './world/forge-look.js';
 import {solidsNear} from './world/scablands-solids.js';
 import {speedKph} from './speed-format.js';
@@ -30,6 +31,7 @@ import {createCombatScene} from './combat-scene.js';
 import {createCombatEffects} from './combat-effects.js';
 import {createFirstPersonGear, loadFootTool} from './first-person-gear.js';
 import * as THREE from 'three';
+import {createBopCord} from './bop-view.js';
 import {directionalCameraPose} from './camera-views.js';
 import {drawRoadDirt} from './paint-finish-look.js';
 import {roomCameraFor} from './world/open/building-view.js';
@@ -485,6 +487,8 @@ export function attachRenderer(host, app) {
     app.holdVisualReadiness?.(readinessOwner);return false;
   }
   const vehicleAssets=createVehicleAssets();
+  // A road opponent keeps its physical garage car when its job draws a different body.
+  const vehicleLook = (actor, fallback) => actor?.vehicleLook && vehicleAssets.source(actor.vehicleLook) ? actor.vehicleLook : fallback;
   const workVehicleView=createWorkVehicleView(); // TOWN-VEHICLES: a job's work vehicle is drawn in place of the garage car
   function prepareVehicle(key,{retry=false,finish}={}) {
     if(disposed)return false;
@@ -554,6 +558,7 @@ export function attachRenderer(host, app) {
   // Bowl art retires mid-session (a new event, a left fight); a warmup poll may still hold its materials, so free them when idle.
   const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];
   const bountyEntries=Array.from({length:4},()=>({id:null,mesh:null,actor:null}));
+  let bopCord;
   const firstPersonGear=createFirstPersonGear();scene.add(firstPersonGear.group);
   const night1WorldCarry = createNight1WorldCarry({loadTool: loadFootTool}); scene.add(night1WorldCarry.group);
   const firstPersonEntry={fighter:null,input:null,weapons:null,homeTool:null,homeStrike:null};
@@ -615,6 +620,7 @@ export function attachRenderer(host, app) {
     sceneRevision++;
     lighting.apply({course,mood:app.lightingMood,winter:winterEnabled(course)?winterLightingSettings:undefined});
     world = buildEnvironment(course,{trackKits:preparedTrackKits,snow:winterEnabled(course),preload:preloadTerrain});
+    if (course.def.scablands) world.userData.vehicleForActor = actor => actorMeshes.get(actor);
     preparedTrackKits = null; preparedTrackKitKey = null; scene.add(world);
     if(hasSnowmen(course)){snowmenView=createSnowmenView(trackKitsOf(world));world.add(snowmenView.group);}
     if(hasAvalanche(course)){avalancheView=createSummitAvalancheView(course);world.add(avalancheView.group);}
@@ -759,11 +765,14 @@ export function attachRenderer(host, app) {
     const opponents = st.opponents || (st.rival ? [st.rival] : []);
     const jobActors = st.arena?.mode === 'world-job' ? st.arena.worldJob?.actors || [] : [];
     const convoy=!menu&&(st.arena?.mode==='convoy-raid'||st.arena?.format==='convoy-raid');
-    const rivalCarKey=convoy?'convoy-tanker':!menu&&st.rival?.car||carKey;
+    const rivalCarKey=convoy?'convoy-tanker':!menu&&vehicleLook(st.rival,st.rival?.car)||carKey;
     if(convoy&&!prepareTanker()){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!convoy&&rivalCarKey!==carKey&&!prepareVehicle(rivalCarKey)){frameMetrics.suspend();adaptiveResolution.reset();return;}
-    if(!menu)for(const opponent of opponents.slice(1))if(opponent.car!==carKey&&!prepareVehicle(opponent.car)){frameMetrics.suspend();adaptiveResolution.reset();return;}
-    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(actor.renderCar)){frameMetrics.suspend();adaptiveResolution.reset();return;}
+    if(!menu)for(const opponent of opponents.slice(1)){
+      const key=vehicleLook(opponent,opponent.car);
+      if(key!==carKey&&!prepareVehicle(key)){frameMetrics.suspend();adaptiveResolution.reset();return;}
+    }
+    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(vehicleLook(actor,actor.renderCar))){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!terrainReady(next)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if (course !== next || worldKey!==kitWorldKey(next)) {
       if(world&&worldKey===kitWorldKey(next)&&!winterEnabled(next)){course=next;lighting.apply({course,mood:app.lightingMood,winter:winterEnabled(course)?winterLightingSettings:undefined});}
@@ -795,7 +804,7 @@ export function attachRenderer(host, app) {
       retireObject(entry.mesh, () => entry.droneStyle?.restore());
     }
     for(let index=1;!menu&&index<opponents.length;index++){
-      const carKey=opponents[index].car||st.car,entry=extraOpponents[index-1];
+      const carKey=vehicleLook(opponents[index],opponents[index].car||st.car),entry=extraOpponents[index-1];
       const drone=opponents[index].drone===true,paint=opponents[index].paint;
       if(entry?.carKey===carKey&&entry.drone===drone&&entry.paintKey===(paint?.color??0))continue;
       if(entry)retireObject(entry.mesh, () => entry.droneStyle?.restore());
@@ -815,7 +824,7 @@ export function attachRenderer(host, app) {
       if(!actor.renderCar)continue;
       let entry=worldJobVehicles.find(item=>item.id===actor.id);
       if(!entry){
-        const mesh=vehicleAssets.create(actor.renderCar,{color:0x806a4d,accent:0x32291e});
+        const mesh=vehicleAssets.create(vehicleLook(actor,actor.renderCar),{color:0x806a4d,accent:0x32291e});
         mesh.name=`World job actor: ${actor.id}`;scene.add(mesh);
         entry={id:actor.id,mesh};worldJobVehicles.push(entry);sceneRevision++;ambientShading.refresh();
       }
@@ -890,17 +899,24 @@ export function attachRenderer(host, app) {
     // WATER-SCREENS: the water works show the Water Road's progress (null while the story is off: nothing loads).
     yardPresentation?.setWaterStage?.(app.waterYardStage?.() ?? null);
     yardPresentation?.setRexOrnament?.(app.bowlRexInYard?.() === true); // BOWL-REX-FIGHT
-    const chapter = !menu ? (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2) : null;
-    if (litChapter !== chapter) { litChapter = chapter; chapterNightShare = 0; }
+    const worldJob = !menu ? st.arena?.worldJob : null;
+    const chapter = worldJob?.night1 ?? worldJob?.night2 ?? worldJob?.chapter;
+    const longCold = st.arena?.worldJob?.definition?.id === 'story-night-5';
+    // The light restarts once for each job: Night 5 keys it by its opening, every other chapter by its job.
+    const lightJob = longCold ? chapter?.opening : chapter ? worldJob : null;
+    if (litChapter !== lightJob) { litChapter = lightJob; chapterNightShare = 0; }
+    const raidJob = worldJob?.job;
+    const raidPhase = raidJob?.steps?.[raidJob.stepIndex]?.kind === 'town-raid' ? raidJob.stepState.phase : null;
+    const raidNight = raidPhase && raidPhase !== 'dusk';
     const open = !menu && st.arena?.worldJob?.open;
     const choices = open?.parts?.threads?.places;
     const lightsNight = choices?.checkpointsEnabled && choices.partOfDay === 'dark' &&
       !!open.world.open.threads[LIGHTS_ID] && !open.world.open.threads[LIGHTS_ID].end;
     const dustNight = lightsWeather(open) ??
       (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
-    chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || lightsNight || !!dustNight, st.paused ? 0 : dt);
+    chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
-        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : townEveningAmount(st),
+        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1) : townEveningAmount(st),
       chapterNight: chapterNightShare,
       blend: 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
@@ -1136,8 +1152,11 @@ export function attachRenderer(host, app) {
       raiseCameraOutOfSolids(camera.position, solidsNear(camera.position.x, camera.position.z, camera.position.x, camera.position.z));
       firstPersonView = false;
     }
-    const talk = townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
-    const storyCut = (st.arena?.worldJob?.night1 ?? st.arena?.worldJob?.night2)?.camera;
+    // Keep the player's view through the scout's poof. The story still enters its normal downed scene.
+    const watchingAsh = townStep?.id === 'scout-downed' && st.combat?.bursts.some(puff => puff.fromHandFlamer);
+    const talk = !watchingAsh && townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
+    const chapterCamera = app.inspectionCamera ? null : townStep?.sceneCamera;
+    const storyCut = chapter?.camera ?? (chapterCamera && {...chapterCamera, keepFrame: true});
     let head = null;
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
@@ -1152,12 +1171,20 @@ export function attachRenderer(host, app) {
         player.visible = true;
       }
     }
-    if (talk && storyCut) {
+    if (townStep?.showMesa && !app.inspectionCamera) {
+      const pose = mesaCamera(townJob.stepState.borer ?? worldJob?.mesaCutter, townStep.id === 'mesa-arrive');
+      camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+      lookTarget.set(pose.target.x, pose.target.y, pose.target.z);
+      camera.fov = pose.fov;
+      firstPersonView = false;
+      player.visible = false;
+    }
+    if (storyCut && (talk || storyCut.keepFrame)) {
       camera.position.copy(storyCut.position);
       lookTarget.copy(storyCut.target);
       camera.fov = storyCut.fov;
       firstPersonView = false;
-      player.visible = false;
+      player.visible = townStep?.potOnSeat === true;
     }
     // OPEN-DOORS: draw the inside camera and dust only on a story outing.
     const openLand = !menu && st.arena?.worldJob?.serviceSheds && st.arena.worldJob.open;
@@ -1171,7 +1198,7 @@ export function attachRenderer(host, app) {
     }
     // Apply after chapter and indoor cuts so all shared talks reserve the same room.
     // Walking talk keeps the player's own camera available.
-    if (talk && head && !talk.walking && townStep.id !== 'mission-board/read') {
+    if (talk && head && !talk.walking && !storyCut?.keepFrame && townStep.id !== 'mission-board/read') {
       if (['options', 'amounts'].includes(talk.phase) || townStep.id === 'note') {
         const room = talkRoomPose(camera.position, head, camera.aspect, camera.fov);
         lookTarget.copy(room.target);
@@ -1186,7 +1213,7 @@ export function attachRenderer(host, app) {
     drawRoadDirt(player, openLand?.world?.open.car.dirt ?? 0, dust);
     ready = true; camera.lookAt(lookTarget); camera.updateProjectionMatrix();
     if(!menu&&!st.onFoot&&!st.catastrophic&&!deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&
-        !yardHomePose&&!app.inspectionCamera&&!landingBlend&&!forgeHold&&!talk&&['chase','wide'].includes(app.cameraMode||'chase')){
+        !yardHomePose&&!app.inspectionCamera&&!landingBlend&&!forgeHold&&!talk&&!chapterCamera&&['chase','wide'].includes(app.cameraMode||'chase')){
       camera.updateMatrixWorld();
       cameraBodyTarget.copy(player.position);cameraBodyTarget.y+=tall?1.65:1.05;
       cameraBodyProjection.copy(cameraBodyTarget).project(camera);
@@ -1208,7 +1235,7 @@ export function attachRenderer(host, app) {
       }
       talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
         () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
-      talkView.update(talk, projected, townStep.id, st.onFoot);
+      talkView.update(talk, storyCut?.caption ?? projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
     daceMarker.hidden = true;
@@ -1246,6 +1273,7 @@ export function attachRenderer(host, app) {
     for(const entry of worldJobVehicles){
       const actor=jobActors.find(item=>item.id===entry.id);entry.mesh.visible=!menu&&!!actor;
       if(!entry.mesh.visible)continue;
+      actorMeshes.set(actor,entry.mesh);
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh);
     }
@@ -1367,15 +1395,18 @@ export function attachRenderer(host, app) {
     firstPersonOptions.active = !menu && st.onFoot && st.status === 'racing' &&
       (!!belt || !st.arena?.worldJob?.night2?.holstered);
     if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
-    // MISSION-BOARD-READ: nothing is held up in front of the board while it is read.
-    if(talk&&townStep.id==='mission-board/read')firstPersonOptions.active=false;
+    // The kiln handoff and the mission board are watched with empty hands.
+    if (townStep?.kind === 'day-3-kiln' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
+      firstPersonOptions.active = false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
     firstPersonGear.update(firstPersonEntry,firstPersonOptions);
-    const worldCarry = heldItem && !heldItem.carry ? {tool: heldItem.id, heat: 0}
+    if (st.footWeapons?.bop && !bopCord) { bopCord=createBopCord(); scene.add(bopCord.group); }
+    const worldCarry = heldItem && !heldItem.carry ? {tool: heldItem.id, heat: 0, charge:heldItem.charge}
       : firstPersonEntry.night1Carry;
     night1WorldCarry.update(worldCarry, st.fighter,
       {active:firstPersonOptions.active&&!firstPersonView,time:st.stageTimeSec,drawnShift});
+    bopCord?.update(st,firstPersonView ? firstPersonGear.group : night1WorldCarry.group,drawnShift);
     roadsideDebris.update(st);
     if(!st.paused)chickens.update(menu?{status:'menu',s:172,collectedFlocks:[]}:st,menu?presentationSeconds:st.totalTimeSec);
     lastSaltHeatEnabled = setSaltFlatsHeatEnabled(world,presentation.saltHeatEnabled !== false);
@@ -1384,18 +1415,19 @@ export function attachRenderer(host, app) {
     {
       const worldJob=!menu&&st.arena?.mode==='world-job'?st.arena.worldJob:null,carry=worldJob?.job?.steps?.[worldJob.job.stepIndex],held=worldJob?.job?.stepState;
       // Once the pot is handed over at the forge it is the crane's to draw (src/world/forge-look.js), so it leaves the car.
-      if (worldJob?.night1) {
+      if (worldJob?.night1 || carry?.potOnCar) {
         const pot = night1CarPot(worldJob, st.onFoot);
         emberPot.update(pot ? player : null, pot, presentationSeconds);
-      } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&!st.onFoot&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
+      } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&(!st.onFoot||carry.potOnSeat)&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
       // Where the pot stands on the car, in the world's own metres, for the forge's crane to find it (src/world/forge-look.js).
       // It is forgotten whenever the pot is off the car for any other reason, so that a later job never reads an old place.
       if(emberPot.group.visible&&emberPot.group.parent)world.userData.emberPotAt=world.worldToLocal(emberPot.group.getWorldPosition(emberPotAt));
       else if(!worldJob?.forgeFire)world.userData.emberPotAt=null;
     }
     world.userData.updatePitCrew?.(st);
-    lighting.updateVehicles({course,position:pp,player,police,distance,tall,now:ambientNow,high:app.ambientOcclusionEnabled!==false,menu});
-    lighting.updateCar(player, !!braking && !menu);
+    const darkHeadlamps = !menu && st.arena?.worldJob?.open?.parts.missions?.active?.mission.rule?.lamps === false;
+    lighting.updateVehicles({course,position:pp,player,police,distance,tall,now:ambientNow,high:app.ambientOcclusionEnabled!==false,menu,darkHeadlamps});
+    lighting.updateCar(player, !!braking && !menu, darkHeadlamps);
     if (!convoy) lighting.updateCar(rival, !!st.rival?.braking);
     for (let index = 0; index < extraOpponents.length; index++) {
       const entry = extraOpponents[index];
@@ -1593,6 +1625,7 @@ export function attachRenderer(host, app) {
       fuelView.dispose();
       tanker?.dispose();
       rearView.dispose();
+      bopCord?.dispose();
       firstPersonGear.dispose();
       night1WorldCarry.dispose();
       emberPot.dispose();

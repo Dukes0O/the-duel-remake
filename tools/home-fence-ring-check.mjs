@@ -72,7 +72,12 @@ export function checkHomeFenceRing() {
     home.pieces.push({kind:'gate',i:8,j:0,axis:'x'});
     const saved=settleOpenWorld(begun.profile,{...before,open:{...before.open,home}},{atStart:before});
     assert(saved.ok); app.profile=saved.profile; assert(app._saveProfile());
-    assert(app.visitWasteland()); app.advance(8); assert(app.startOpenRoam());
+    assert(app.visitWasteland()); app.advance(8);
+    const flags=app.duel.featureFlags;
+    app.duel.featureFlags={enabled:id=>id==='home-ground'};
+    assert.equal(app.startOpenRoam(),false,'Home Ground alone cannot start a Scablands walking outing');
+    app.duel.featureFlags=flags;
+    assert(app.startOpenRoam());
     const state=app.duel.state, job=state.arena.worldJob;
     const start=groundPoint(10,.8);
     const feet=state.fighter=createFighter(app.duel.course,state,app.duel.course.nearest(start.x,start.z));

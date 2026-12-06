@@ -2,6 +2,7 @@ import {CAREER_FORMAT,LEGACY_SHARED_BEST_KEY,captureCareer,parseCareerExport} fr
 import {ARCHIVE_POINTER_KEY,readCareerArchivePointer} from './career-archives.js';
 import {loadLeaderboard} from './leaderboard.js';
 import {loadGhosts} from './ghost.js';
+import {announceCareerSave} from './career-save-signal.js';
 
 export const ORIGIN_BUDGET_BYTES=4_000_000;
 export const ORIGIN_POINTER_KEY='__the_duel_origin_pointer_v1';
@@ -247,6 +248,7 @@ function createFacade(physical,store,snapshot,journal,onFailure,assertWriter){
     log=next;
     if(value===null)delete entries[key];else entries[key]=value;
     setTimeout(()=>{void flush().catch(report);},0);
+    announceCareerSave();
   }
   function writeRecord(key,value){
     assertWritable();
@@ -267,6 +269,7 @@ function createFacade(physical,store,snapshot,journal,onFailure,assertWriter){
         if(!same(saved,next))throw new Error('The IndexedDB recording could not be verified.');
         base=next;
         if(value===null)delete entries[key];else entries[key]=value;
+        announceCareerSave();
       })().finally(()=>{
         inflight=null;
         if(base.revision-log.baseRevision<log.operations.length)setTimeout(()=>{void flush().catch(report);},0);
@@ -330,8 +333,9 @@ export async function prepareCareerBudget({physical,store,backup,onFailure,insta
     }
     replay(snapshot,journal);
   }else{
-    if(journal)throw new Error('The career journal has no IndexedDB snapshot.');
-    if(physical.getItem(ORIGIN_POINTER_KEY))throw new Error('The IndexedDB career snapshot is missing. Keep site data for recovery.');
+    // CAREER_COPY_LOST: Chrome no longer has the career, so start-up may offer the copy kept on this laptop.
+    if(journal)throw writerError('CAREER_COPY_LOST','The career journal has no IndexedDB snapshot.');
+    if(physical.getItem(ORIGIN_POINTER_KEY))throw writerError('CAREER_COPY_LOST','The IndexedDB career snapshot is missing. Keep site data for recovery.');
     const entries=captureCareer(physical),archivePointer=readCareerArchivePointer(physical);
     if(archivePointer){
       const record=await store.load(archivePointer.id);
@@ -429,6 +433,7 @@ export async function importBudgetCareer(text,{storage,store}={}){
     physical.removeItem(ORIGIN_JOURNAL_KEY);
     physical.setItem(ORIGIN_POINTER_KEY,JSON.stringify({version:1,id:PRIMARY_ID}));
     storage.replaceSnapshot(next);
+    announceCareerSave();
   }catch(error){
     try{
       assertWriter();

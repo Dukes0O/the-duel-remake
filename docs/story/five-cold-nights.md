@@ -672,9 +672,10 @@ Nothing is built until Kyle has read this. Then, in this order, each as its own 
    opponents already do: they ram, they shoot, they can be wrecked, and they can wreck you.
 4. **Night 2,** exactly as written in section 4, as the first playable chapter. Claude plays it by hand, every branch,
    before Kyle tries it.
-5. Then Night 1, Day 3, Day 4 and Night 5. All four are now written in full (sections 12 to 15), with the dig, the
-   apprentice and the watchtower of section 8 in their places. Their cards are cut only after Night 2 has been played
-   by hand and tried by Kyle; section 16 lists what they need made.
+5. Then Night 1, Day 3, Day 4 and Night 5. All four are written in full (sections 12 to 15), with the dig, the
+   apprentice and the watchtower of section 8 in their places. Night 1 is built. Kyle, 5 December 2026: "let's
+   continue with story building ... we need the game nights built." The cards for Day 3, Day 4 and Night 5 were cut
+   that day; section 16 lists what they need made and section 17 says how they are built.
 6. **Play it again** and the score of endings found (section 9), once one act can be finished.
 
 The faults of the world from Kyle's try (card WORLD-FAULTS-18-NOV) are cured alongside, because this is played in it.
@@ -724,6 +725,16 @@ text: leaving the well, the crossing, and the last kilometre to the gate. About 
 > **Moss:** Bess only does thirty kilometres an hour, and that's downhill with the wind behind us. You'll have to
 > keep the riders off us.
 
+With an empty store, Auntie Solder says instead:
+
+> **Auntie Solder:** There are no embers in the store, so the hearth has nothing to burn tonight unless Bess comes home with gas. So please don't dawdle out there.
+
+If the day's outing is spent, Bess stays in:
+
+> **Moss:** Bess stays in today. You've already made a run, and we'll need her ready for the morning.
+>
+> **Auntie Solder:** We'll burn what we need at the hearth tonight. Cinder won't have gas to bake with today.
+
 The map of the Scablands opens. Four ways are drawn on it, each with what is known of it beside it.
 
 ### You may ask before you choose. Asking is free
@@ -746,7 +757,11 @@ The map of the Scablands opens. Four ways are drawn on it, each with what is kno
 
 ### 1. The Girder Bridge
 
-Leaving the well is the first stretch: nobody troubles you. The bridge is the second. There is ash heaped across it in
+Leaving the well is the first stretch: nobody troubles you.
+
+> **Moss (radio):** Bess is full. Stay with us until we are clear of the well.
+
+The bridge is the second. There is ash heaped across it in
 two banks, men on the girders above with sacks, and Clinker standing in the middle of the road.
 
 > **Clinker:** That's a lot of gas for such a small town. This is Old Smoke's bridge, and crossing it costs something.
@@ -808,6 +823,15 @@ you have pulled her out. There are lanterns on the far bank, and for a moment th
 Bess comes home with no fight behind her, and with about three quarters of her gas at best: she weeps all the way.
 The watch the Walkers owed is counted as paid, unless you ask for it as well, which Rell allows once.
 
+| You can say | Rell's reply |
+| --- | --- |
+| Count this crossing as the watch you owe us. | |
+| Could we still ask for your watch tonight? | You can have it once. My people will come to your fence tonight. |
+
+> **Moss (radio), if Bess drops a wheel:** She's dropped a wheel. Show me the lantern line again and I'll pull her out.
+>
+> **Moss (radio), once Bess is free:** She's free. Keep to the lantern this time.
+
 ### 4. Under the mesa: dig, or fight it out
 
 No run today. Odessa has Mabel on a trailer at the foot of the mesa north of the bridge by mid-morning.
@@ -841,14 +865,24 @@ the Ash Men may find the cut. Then, the next day, in the middle of whatever you 
 > spanner. There's no hurry. Well, there's some hurry.
 
 The three answers, and what each costs, are in section 8: go yourself, send friends, or tell him to cut his way out.
+If the apprentice is caught, Auntie Solder hears what happened:
+
+> **Auntie Solder (radio):** The Ash Men have our apprentice and Mabel. We'll have to go and get them.
 
 ### How the day closes, on every way that brought gas home
+
+> **Moss (radio), on the last stretch:** There is nothing moving on the empty road. We are coming up to the last kilometre.
 
 The kiln is lit at the gate. The count rises while you watch. In the example Bess came home by the long road with the
 ships' watch calling the riders early, and with a full tank.
 
 > **Cinder:** That's a hundred units of gas, so I'll have five embers baked by dark. Bess came home with a full tank,
 > and I'd stopped believing that could happen.
+
+When the load is short, Cinder gives the count: “Bess brought home {gas} units of gas. I'll have {count} baked by dark.” The count says “one ember” for one and “{number} embers” for the other amounts.
+
+After an outing already spent, Cinder says: “The kiln stayed cold today. We'll burn one ember tonight and bake none.”
+If the Walkers need the extra heat, the line is: “The kiln stayed cold today. We'll burn two embers tonight and bake none.”
 
 ### How you can lose today
 
@@ -858,11 +892,15 @@ ships' watch calling the riders early, and with a full tank.
   can lend one, and an ember burns one night, so the Walkers can never lend back the one you gave them. Friendly
   Walkers give what they have instead.
 
+  > **Cinder:** They towed Bess in at dawn, empty. I've got no gas to bake with.
+  >
   > **Rell:** We burned the ember you gave us on the night you gave it, so I have nothing to lend you, and I'm sorry.
   > What I can give you is my people on your fence tonight.
 
   A player who gave nothing has nobody to ask, and goes into the fourth night with what is in the store.
-- **Your car is wrecked.** You ride home on Bess's running board. No car for the night's alarm, if there is one.
+- **Your car is wrecked.** You ride home on Bess's running board. No car for the night's alarm, if there is one. Bess keeps the gas she still has.
+
+  > **Moss (radio), before the ride:** Your car can't go any farther. Ride home on Bess's running board.
 - **You break your word to Captain Imre later.** The watch ends on the very night you most want it.
 
 ### What today changes later
@@ -1369,6 +1407,11 @@ Auntie Solder banks the hearth and says the count, and what is still lit.
 > **Auntie Solder:** We have three lamps still lit and two embers in the store, and nobody has stolen the soup. I'll
 > call that a win. I've called worse nights than this a win.
 
+When the load is short, Cinder gives the count: “Bess brought home {gas} units of gas. I'll have {count} baked by dark.” The count says “one ember” for one and “{number} embers” for the other amounts.
+
+After an outing already spent, Cinder says: “The kiln stayed cold today. We'll burn one ember tonight and bake none.”
+If the Walkers need the extra heat, the line is: “The kiln stayed cold today. We'll burn two embers tonight and bake none.”
+
 ### How you can lose today
 
 - **The store is raided.** Embers are carried over the wall, on the night before the Long Cold burns two.
@@ -1554,11 +1597,17 @@ in the Boneyard, the galley lamp on the ships, the Walkers' camp. They are the l
 
   You may say **"There's room for you at our hearth."** If the rule is not "Fire for Tin Town", he comes in and sits down at a
   fire that is not his. That is ending 3.
+  If the rule is "Fire for Tin Town", he answers and goes back to the furnace:
+  > **Old Smoke:** Your rule says fire for Tin Town, and I'm not Tin Town. You wrote that rule, and I only read it.
 - **One or two.**
   > **Old Smoke:** Two lights in all that dark aren't a world. They're only a candle. I'm sorry, and I mean it, a
   > little.
 
+  With one light he says "One light in all that dark isn't a world. It's only a candle", and the rest as written.
+
   He goes back to the furnace. Some of his people stood near enough to see the lights, and two raiders fewer come.
+  The same two stay away whenever at least one fire is alight and he does not come in: under the Tin Town rule, or
+  when you go back to the hearth without asking him.
 - **None.** He does not need to say anything, and does not.
 
 You may also refuse the parley: **"Get off my road."** Then it is the last night, with nothing changed.
@@ -1665,9 +1714,9 @@ tower, six to eight in the last night, and the ending.
 
 ## 16. What the remaining nights need made
 
-Nothing below is a card yet. Cards for these three chapters are cut only after Night 2 has been played by hand by
-Claude and tried by Kyle, because everything here is built on Night 2's form: the bubbles, the thoughts, the ledger and
-the riders. If that form changes after it is played, these chapters change with it, on paper, at no cost.
+Everything here is built on Night 2's form: the bubbles, the thoughts, the ledger and the riders. The cards were
+cut on 5 December 2026 (section 17). If Kyle's and Gratian's play of Nights 1 and 2 changes that form, these chapters
+change with it.
 
 **People.** Each is made by the method STORY-PEOPLE settles for the Walkers.
 
@@ -1726,3 +1775,101 @@ before a card says it is there.
 | `story.furnace.doors` | Old Smoke's furnace opening |
 | `story.lights.far` | Wind, on the tower, when the far fires are counted |
 | `story.hearth.out` | The hearth smothered. Used once in the act, in ending 4 |
+
+## 17. How Day 3, Day 4 and Night 5 are built (5 December 2026)
+
+Kyle, 5 December 2026: "let's continue with story building. The ability to earn and buy weapons is a small component
+of the game. we need the game nights built." The three chapters are carded and built now, behind switches that stay
+off until each has been played by hand.
+
+### Where a chapter starts and ends
+
+- **A chapter belongs to one night of the ledger:** Day 3 to night 3, Day 4 to night 4, Night 5 to night 5. Its first
+  scene stands as a marker in the land and on the map, and the yard's "Next up" names it, as `open-scablands.md` says
+  ("What a day is"). The player may walk and drive the open land before going to it.
+- **The chapter closes its own night.** Its last scene is the count at the hearth, and that scene banks the night, as
+  Night 2's does. On a night whose chapter is switched on and not finished, the open land's evening talk with Auntie
+  Solder sends the player to the chapter and does not bank.
+- **One large outing a day.** The chapter's drive is the day's outing. If the outing was already spent in the open
+  land (a rescue, a supply run), Bess does not go on Day 3. She bakes none, and the hearth burns what it needs as usual.
+- **A ledger already past a chapter's night is not offered that chapter.** Playing it again is section 9's matter.
+
+### No gate from another story
+
+- **The Dig is not needed for Day 3.** Kyle, 5 December 2026: "is day 3's use of the boring machine require the dig to
+  be performed? ... if they are actually independent, then remove the artificial gate". The two are independent. The
+  road under the mesa uses the same machine and nothing else: Odessa brings Mabel to the mesa on a trailer, and the
+  scene teaches the cut. Nothing the player did in the Scrapdome yard's Dig is read, and the switch `the-dig` is not
+  read. A tunnel cut in another story, when another story can cut one, counts as cut (section 7).
+- **The Everburn's jobs are not needed for Bess's run.** Today's gas run is offered only when all six Everburn jobs
+  are won. Day 3 starts Bess's run from its own scene and reads none of that.
+- **No side story is needed** to finish the act (section 7).
+
+### The names the chapters share
+
+Two Codex sessions build these chapters side by side, so the facts one writes and another reads are named here.
+Where the code already has a name for the same fact, the code's name stands and this table is corrected in the same
+commit. Marks are the ledger's `marks`, things made are its `made`, a promise is its `promise`, and a people's word is
+its `word`.
+
+| Name | Kind | Written by | Read by |
+| --- | --- | --- | --- |
+| `paid-ash-toll` | mark | Day 3, the bridge, paid | Day 4's raid (Clinker's offer over the wall), the parley, "paid twice" |
+| `fought-the-bridge` | mark | Day 3, the bridge, fought | Old Smoke's first words |
+| `imre-two-embers` | promise, due night 4 | Day 3, the long road, answer a | Day 4, the ships; "one short" on Night 5 |
+| `ships-watch` | mark | Day 3 (the promise), kept by Day 4 | Riders marked early on every run and on the last night |
+| `ships-watch-day` | mark | Day 3, one ember given now | Riders marked early by day only |
+| `imre-embers-paid`, `imre-promise-broken` | marks | Day 4, delivering or breaking the ships' promise | The galley ember and the north watch. A broken promise ends an earlier watch |
+| `day-3-player-car-wrecked` | mark | Day 3, the car is wrecked | The car is unavailable at the night's alarm. Bess keeps the gas she still has |
+| `deck-folk` | word | Day 3 and Day 4 | Who keeps a tower, who can lend an ember, who stands with you |
+| `tunnel-under-mesa` | made | Day 3, under the mesa (begun) | Every later run's crossing; the last night |
+| `tunnel-open` | mark | The evening the cut is finished | The same |
+| `ash-men-know-tunnel` | mark | The radio call, when it goes badly | The last night: the Ash Men come up through it |
+| `borer-apprentice` | mark, with who | Day 3, under the mesa | The radio call; Day 4 |
+| `dot-pies`, `dot-bakes-for-school`, `dot-promise-broken` | marks | Day 4, Dot | The Word on the road; who can lend an ember |
+| `school-fire-long-cold`, `school-fire-one-night`, `school-sent-away` | marks | Day 4, Miss Quill | Bo at the gate; the boy's answer; the parley; the lights |
+| `bess-plated` | mark | Day 4, Odessa | Later runs; Moss across the gate on the last night |
+| `tower-west-fence`, `tower-wash`, `tower-bridge-rise` | made | Day 4, the woodpile | Day 4's raid; the last night |
+| `<tower-id>/keeper/<person-id>` | mark | Day 4, raising the tower with Cinder, Rell or Captain Imre | A kept tower gives warning. Without a keeper the raid can burn it |
+| `rule-fire-for-work`, `rule-fire-for-anyone`, `rule-fire-for-tin-town` | marks | Day 4, the town's rule | How fast the hearth burns; the parley; who is on the fence |
+| `paid-over-wall` | mark | Day 4's raid, two embers thrown over | "Paid twice" on Night 5 |
+| `ash-raid` | mark | Day 4's raid | The open land draws the Ash Men only after it (`open-scablands.md`) |
+| `families-left` | mark | Day 4, every lamp dark at dawn | Who stands on the fence |
+| `ash-raid-lamp/<night>/<lamp-id>` | mark | The day's raid, once for each lamp still lit at dawn | Which lamps survived that night's raid |
+| `<tower-id>/burned` | mark | The raid, if a tower stood without a keeper | Which towers still stand |
+| `ember-to-clinker`, `boy-inside`, `boy-was-asked`, `boy-sent-home` | marks | Night 5, the gate | The parley; midnight; the last night |
+| `old-smoke-at-hearth` | mark | Night 5, the lights | Ending 3 |
+| `furnace-fire-banked`, `furnace-fire-left`, `furnace-fire-put-out` | marks | Night 5, his fire | The next act |
+
+Already in the ledger from Nights 1 and 2, and read by these chapters: the Walkers' word, the watch owed, the great
+favour, `walkers-inside`, `walkers-with-clinker`, `dace-sent-away`, `dace-runner`, `scout-escaped`,
+`know-south-ford`, `ash-men-know-south-ford`, `ash-men-know-footpaths`, `dot-promise`, `dot-oven-lit`, the feud and
+the Word on the road. Lines for these nights that are already written as data (`NIGHT_2_LATER` in
+`src/story/scenes/night-2.js`, the `parley-` rows in `src/world/open/threads/content/burned-camp.js` and
+`ash-wagon.js`) are spoken where sections 14 and 15 place them.
+
+### The cards, in three lines of work
+
+One Codex session works through each line in order (Kyle, 4 December 2026). The lines run side by side.
+
+| Line | Cards, in order | What each builds |
+| --- | --- | --- |
+| The days | `NIGHTS-GROUNDWORK` | Chapters registered in one table, Nights 1 and 2 moved onto it with no change in play, the open land's bank standing aside for a chapter's night |
+| | `DAY-3-ROADS` | Section 12: the forge yard, the map of four ways, the bridge, the long road, the ford, the kiln |
+| | `DAY-3-MESA` | Section 12, the fourth way: Mabel at the mesa, the cut, who finishes it, the radio call, the tunnel as a road |
+| | `DAY-4` | Section 14: the queue, the five asks, the one outing of three, the town's rule, and the night, which is `NIGHTS-RAID` |
+| The last night | `NIGHTS-RAID` | Section 14, "After dark": the raid on the lamps and the store, built so that Night 5 can run it larger; and every cue the three chapters lack |
+| | `NIGHT-5-GATE` | Section 15 as far as midnight: the hearth, the two boys, the bridge road, "one short", the parley, the lights |
+| | `NIGHT-5-LAST` | Section 15 from midnight: two fights and one player, his fire, the four endings, the cold town's road, endings found |
+| People and things | `PEOPLE-REBUILD-NIGHT-2`, then `PEOPLE-REBUILD-LATER-NIGHTS` | The Walkers and Moss; then Miss Quill, Bo, Clinker's boy, Old Smoke on foot, the line of families, Clinker sitting |
+| | `NIGHTS-THINGS` | The men on the girders, plate on Bess, the tower raised and burned, the furnace stopped with its doors open |
+
+### Playable when
+
+A chapter's switch (`story-day-3`, `story-day-4`, `story-night-5`) is turned on only when all of these are true:
+
+1. Every card of the chapter is merged, and every person in it has a body of the rebuilt kind. No stand-in is shown.
+2. Claude has played every way and every answer by hand on Medium with sound, and each ending on Night 5.
+3. Each new cue has been listened to in its scene.
+4. The pictures of its set pieces are taken in the real game with its screens up, and Kyle has seen them.
+5. The chapter before it is on.

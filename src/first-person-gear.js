@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {selectFirstPersonPresentation} from './first-person-presentation.js';
+import {createTaserTool,updateTaserTool} from './taser-view.js';
+import {taserCharge} from './taser.js';
+import {createBopTool} from './bop-view.js';
 import {footBeltPose} from './onfoot-weapons.js';
 import {createNight1HandTool, NIGHT_1_HAND_TOOLS} from './first-person-night-1.js';
 
@@ -187,19 +190,13 @@ function signatureHandAsset(kind) {
   return {scene, animations: []};
 }
 
-const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(kind === 'hands' && id.startsWith('trial/')
-  ? `/assets/models/wasteland/${id}.glb`
-  : `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
-// PEOPLE-TRIAL: only the camera stand names trial arms on a fighter. No job, save or screen sets `trialHands`.
-function handsOf(fighter, crewId) {
-  const trial = fighter.trialHands;
-  if (!trial) return crewId === 'vesper' ? 'odessa' : crewId;
-  if (!/^[a-z0-9-]+$/.test(trial)) throw new Error('Not a trial body: ' + trial);
-  return 'trial/' + trial;
-}
+const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(
+  `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
 
 export function loadFootTool(kind, loadAsset = loadFootModel) {
   if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
+  if (kind === 'taser') return createTaserTool();
+  if (kind === 'bop-gun') return createBopTool();
   if (kind === 'hammer') return hammerAsset();
   if (kind === 'hand-flamer' || kind === 'belt-hand-flamer') return handFlamerAsset(kind === 'belt-hand-flamer');
   if (Object.hasOwn(signatureProfiles, kind)) return signatureHandAsset(kind);
@@ -207,15 +204,72 @@ export function loadFootTool(kind, loadAsset = loadFootModel) {
   const scene = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({color: 0x252c31, metalness: .8, roughness: .4});
   const coil = new THREE.Mesh(new THREE.TorusGeometry(.055, .014, 6, 16), metal);
-  coil.rotation.x = Math.PI / 2;
-  coil.position.set(0, .02, -.08);
+  coil.position.set(-.078, -.012, .069);
+  coil.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(.660,-.274,-.699).normalize());
   scene.add(coil);
   const light = new THREE.Mesh(new THREE.IcosahedronGeometry(.035, 0),
     new THREE.MeshBasicMaterial({color: 0x8ce4ff}));
   light.position.copy(coil.position);
+  light.quaternion.copy(coil.quaternion);
   scene.add(light);
   scene.name = 'Vesper handheld Shock Charge';
   return {scene, animations: []};
+}
+
+// Three can skip a property write when an animation sample repeats. Read the actual clip
+// sample for each controlled joint so a previous item's rotation can never accumulate.
+const gripCache = new WeakMap();
+export function applyItemGrip(model, source, action, item) {
+  let grip = gripCache.get(model);
+  if (grip === undefined) {
+    const table = source.getObjectByProperty('isSkinnedMesh', true)?.userData.itemGrips;
+    grip = null;
+    if (table) {
+      const fingers = new Map();
+      const items = new Map();
+      for (const [name, entries] of Object.entries(table)) {
+        const offsets = new Map();
+        for (const [joint, rotation] of Object.entries(entries)) {
+          const potWrist=name==='ember-pot' && joint==='wrist_R';
+          if (!joint.startsWith('finger_') && !potWrist) throw Error('Unexpected item-grip joint: '+joint);
+          if (potWrist && new THREE.Quaternion().fromArray(rotation).angleTo(new THREE.Quaternion())>Math.PI/2+.00001)
+            throw Error('The pot wrist roll exceeds 90 degrees');
+          if (!fingers.has(joint)) fingers.set(joint, {bone:model.getObjectByName(joint),
+            rest:source.getObjectByName(joint).quaternion.clone()});
+          offsets.set(joint,new THREE.Quaternion().fromArray(rotation));
+        }
+        items.set(name,offsets);
+      }
+      const skin=model.getObjectByProperty('isSkinnedMesh',true);
+      const web=skin.morphTargetDictionary?.['taser-pinky-web'];
+      grip = {fingers,items,clips:new Map(),skin,web};
+    }
+    gripCache.set(model,grip);
+  }
+  if (!grip || !action) return;
+  if (grip.web!=null) grip.skin.morphTargetInfluences[grip.web]=item==='taser'?1:0;
+  const clip = action.getClip();
+  let samples = grip.clips.get(clip);
+  if (!samples) {
+    samples = new Map();
+    for (const track of clip.tracks) {
+      const joint=track.name.slice(0,-11);
+      if (track.name.endsWith('.quaternion') && grip.fingers.has(joint))
+        samples.set(joint,track.createInterpolant());
+    }
+    grip.clips.set(clip,samples);
+  }
+  const offsets=grip.items.get(item);
+  const reloading = item === 'rpg' && (clip.name === 'reload' || clip.name === 'aim-reload');
+  const support = reloading ? grip.items.get('shock-charge') : null;
+  for (const [name,{bone,rest}] of grip.fingers) {
+    const sampled=samples.get(name);
+    if (sampled) bone.quaternion.fromArray(sampled.evaluate(action.time));
+    else bone.quaternion.copy(rest);
+    const handPose = support && name.startsWith('finger_') && name.endsWith('_L') ? support : offsets;
+    const offset=handPose?.get(name);
+    if (offset) bone.quaternion.multiply(offset);
+  }
 }
 
 export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
@@ -254,7 +308,8 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
 
   function prepare(asset, kind) {
     if (!asset?.scene) throw Error('First-person asset has no scene.');
-    if (kind === 'hands' && (!asset.scene.getObjectByProperty('isSkinnedMesh', true) ||
+    const handSkin = kind==='hands' ? asset.scene.getObjectByProperty('isSkinnedMesh',true) : null;
+    if (kind === 'hands' && (!handSkin ||
         !CLIPS.every(name => asset.animations?.some(clip => clip.name === name)) ||
         !asset.scene.getObjectByName('rpg-mount') || !asset.scene.getObjectByName('wrench-mount')))
       throw Error('First-person hands need bound skin, action clips and both tool sockets.');
@@ -285,7 +340,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     const key = kind === 'hands' ? id : kind;
     let record = cache.get(key);
     if (record) return record;
-    record = {status: 'loading', model: null};
+    record = {key, status: 'loading', model: null};
     cache.set(key, record);
     records.push(record);
     Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset)).then(asset => {
@@ -321,7 +376,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
 
   function requestTool(weapon, belt) {
     const fitted = belt && (weapon === 'shock-charge' || weapon === 'hand-flamer');
-    return request(fitted ? 'belt-' + weapon : weapon);
+    return request(fitted ? 'belt-' + weapon : weapon, null);
   }
 
   function update(entry, options = EMPTY) {
@@ -342,7 +397,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       ? {...entry, heldItem: pose.item, night1Carry: pose.item?.carry ?? null}
       : entry, clock, presentation);
     if (!selected.weapon) return;
-    const hands = request('hands', handsOf(entry.fighter, selected.crewId));
+    const hands = request('hands', selected.crewId === 'vesper' ? 'odessa' : selected.crewId);
     const tool = requestTool(selected.weapon, belt);
     if (hands.status !== 'ready' || tool.status !== 'ready') {
       group.userData.assetStatus = hands.status === 'failed' || tool.status === 'failed' ? 'failed' : 'loading';
@@ -363,6 +418,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       ? selected.action === 'fire' ? 'aim-fire' : 'aim-reload' : selected.action
       : selected.hold === 'wrench' && (belt || selected.weapon !== 'shock-charge') ? 'wrench-idle' : selected.aim ? 'aim' : 'idle';
     animate(hands, clip, selected.actionProgress, selected.motionTime, busy);
+    applyItemGrip(hands.model, hands.asset.scene, hands.actions[clip], tool.key);
     if (selected.carry) tool.asset.scene.userData.animate?.(selected.motionTime, selected.carry.heat, tool.model,
       travel === 0 ? selected.carry.swing : null);
     if (selected.action === 'reload') animate(tool, 'reload', selected.actionProgress, 0, true);
@@ -391,6 +447,16 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       motion.rotation.x -= reach * .18;
       motion.position.x -= reach * .31;
       motion.position.y += reach * .09;
+    }
+    if (selected.weapon === 'taser') {
+      updateTaserTool(tool.model,taserCharge(entry.weapons.belt,now));
+      motion.position.x += .065;
+      motion.position.y -= .085;
+    }
+    if (selected.weapon === 'bop-gun') {
+      const shot = entry.weapons.bop;
+      tool.model.getObjectByName('Bop docked weight').visible = !shot;
+      if (shot) motion.rotation.x -= .12 * (shot.phase === 'out' ? 1 : Math.max(0,1-shot.elapsed*3));
     }
     if (selected.weapon === 'ember-pot') {
       motion.position.y += .20;

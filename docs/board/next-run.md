@@ -11,18 +11,20 @@ of each day now goes into play and pictures.
 
 A hold stays until Kyle lifts it. Delete a line here when its work is done or Kyle has given the word.
 
-- **Show Night:** round 3 is held until Gratian has played the existing nights and Kyle gives the word.
+- **Show Night:** round 3 is held until Gratian has played the existing nights and Kyle gives the word. The hold
+  covers the building too (Kyle, 5 December 2026), no sooner than 12 December; it is then built as a mode of its own
+  that the player switches on (`BOWL-SHOW-3`).
 - **The story of choices:** Claude maps the choices and works a chapter in full, and Kyle reads the design before the
   mechanics and art are built.
 - **The Everburn (EVERBURN-REMAKE):** Kyle tries the remade jobs before Gratian finds them.
-- **Five Cold Nights:** Claude drives Nights 1 and 2, then Kyle and Gratian play both. What they find is resolved before
-  Day 3, Day 4 and Night 5 are carded.
 - **The Dig:** on hold pending Kyle's decision.
 - **Under the Wall:** Kyle and Gratian try slice 1 (Ratchet by its gate) before slice 3 is started. Claude plays each
   slice by hand before it is shown.
 - **The helicopter:** its story, and how players discover courses from the air, still need Kyle and Gratian.
 - **Blender model cards:** a new one waits for Claude's list of places where code-drawn work would help. Kyle exempted
   the Bully and the desert and city wildlife on 19 November.
+
+- **Codex's new cards go to Claude today (Kyle, 6 December 2026).** "I'd asked earlier to have codex sessions routed to Claude for the day. Extend that for today." As on the night of 5 December, a Codex card that becomes ready today is claimed and built by Claude. A card Codex is already building (HOME-SNEAKS) finishes where it is. Delete this line on 7 December.
 
 ## Codex's cloud, night of 2 to 3 December 2026
 
@@ -64,7 +66,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
   BOWL-SOUND, BOWL-FINISH, EVERBURN-FURNACE-LOOK.
 - **It needs a browser, a frame check or Windows:** QA-STANDING-BROWSER, QA-RESCUE-FINISH-FLAKY,
   QA-REVIEW-RUNUP-START, WILD-FRAMES, EARN-FRAMES, QA-FIRE-VIEW-FRAMES, QA-FACTORY-RECYCLE-JUNCTION and every release.
-- **A hold of Kyle's covers it** (the list above): Show Night round 3, Day 3 to Night 5, the Everburn's jobs, the Dig,
+- **A hold of Kyle's covers it** (the list above): Show Night round 3, the Everburn's jobs, the Dig,
   the helicopter's story, and the 28 older story cards written for the town screen (Ships in the Sand's jobs, the
   railway, the Sea Works, the Far Side, the Notice Board and the older town cards).
 
@@ -77,13 +79,28 @@ after 04:00 waits for the next night's check.
 **For Kyle's direction** (none of these holds tonight's cards):
 
 1. The cloud will have built every settled card within a day or two. The three largest blocks of designed work each
-   wait for a play: Under the Wall's slices 3 to 6 (13 cards) wait for Kyle's and Gratian's try of Ratchet; Day 3,
-   Day 4 and Night 5 wait for their play of Nights 1 and 2; Show Night round 3 waits for Gratian's play and Kyle's
-   word. Which play comes first decides what Claude makes ready next.
+   wait for a play: Under the Wall's slices 3 to 6 (13 cards) wait for Kyle's and Gratian's try of Ratchet; Show
+   Night round 3 waits for Gratian's play and Kyle's word. (Day 3, Day 4 and Night 5 were released by Kyle on
+   5 December and are carded.) Which play comes first decides what Claude makes ready next.
 2. The 28 older story cards were written for the town screen, whose development has ended, and before the story was
    rebuilt around choices. Should Claude rework them for Home Ground and choices, or drop them?
 3. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
+
+## Story nights first (Kyle, 5 December 2026)
+
+Kyle, 5 December 2026: "let's continue with story building. The ability to earn and buy weapons is a small component
+of the game. we need the game nights built." Asked whether that lifts the hold on carding Day 3, Day 4 and Night 5:
+"Yes, build them".
+
+So the remaining chapters of Five Cold Nights come before every other line of work, the hand weapons included. They
+are nine cards in three lines (the table below, and section 17 of `docs/story/five-cold-nights.md`). When the Codex
+director has a free session, a card of these lines is taken before any other ready card. `NIGHTS-GROUNDWORK` starts
+now, and both story lines open from its merge. Each chapter stays behind its own switch until Claude has played it by
+hand; Kyle's and Gratian's play of Nights 1 and 2 still comes, and what it finds is mended in these chapters too.
+
+Day 3's road under the mesa does not wait for the Dig (Kyle, 5 December 2026: "if they are actually independent, then
+remove the artificial gate"). The hold on the Dig above is on the Dig in the Scrapdome yard.
 
 ## One session for each line of work (Kyle, 4 December 2026, night)
 
@@ -99,17 +116,22 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 
 | Line | The one session works through, in order | Model and place |
 | --- | --- | --- |
-| Open Scablands, the road | OPEN-WRITE-4 (round 2), then OPEN-T-ROAD: The long haul, The rolling roadblock, The ash wagon | Sol, cloud |
-| Open Scablands, finds | OPEN-WRITE-5 (round 2), then OPEN-T-FINDS: The Hangar, The dog that came back | Sol, cloud |
-| Open Scablands, the race | OPEN-MISSION-RACE (round 2), then OPEN-T-SALT-MILE | Astra, cloud |
-| Open Scablands, friends and the ships | OPEN-WRITE-6 (round 2), then OPEN-T-FRIENDS: Whose tools, The night mail, The beacon | Sol, cloud |
-| Fights on foot | In the cloud, one session: FIGHT-NIGHT-2-REST, then FIGHT-WALL (cut again on 4 December: the open land's stand against men on foot). On the laptop, one session: FIGHT-EVERBURN-TOWN, then HARM-PEOPLE-RULE and HARM-MISSION-FAILED. FIGHT-WALL waits for FIGHT-EVERBURN-TOWN, which holds the same lock | Sol |
+| **Five Cold Nights, the days (first, Kyle, 5 December)** | NIGHTS-GROUNDWORK, then DAY-3-ROADS, DAY-3-MESA, DAY-4 (which also needs NIGHTS-RAID) | Sol, laptop |
+| **Five Cold Nights, the last night (first, Kyle, 5 December)** | From the merge of NIGHTS-GROUNDWORK: NIGHTS-RAID, then NIGHT-5-GATE, NIGHT-5-LAST | Sol, laptop |
+| **Five Cold Nights, people and things** | After PEOPLE-REBUILD-ASH-MEN, in the people's session: PEOPLE-REBUILD-NIGHT-2 (its list written 5 December), PEOPLE-REBUILD-LATER-NIGHTS, then NIGHTS-THINGS | Astra, laptop |
+| Open Scablands, the road | OPEN-WRITE-4 (round 2), then OPEN-T-ROAD: The long haul, The rolling roadblock, The ash wagon | Claude, laptop lane |
+| Open Scablands, finds | OPEN-WRITE-5 (round 2), then OPEN-T-FINDS: The Hangar, The dog that came back | Claude, laptop lane |
+| Open Scablands, the race | OPEN-MISSION-RACE (round 2), then OPEN-T-SALT-MILE | Claude, laptop lane |
+| Open Scablands, friends and the ships | OPEN-T-FRIENDS merged and closed on 5 December (Whose tools, The night mail, The beacon); Claude's hand play and four looks are on STORY-OPEN-WORLD; OPEN-T-FINDS, OPEN-T-ROAD and OPEN-T-SALT-MILE follow | Sol, cloud |
+| Fights on foot | In the cloud, one session: FIGHT-NIGHT-2-REST, then FIGHT-WALL (merged and closed on 5 December: the open land's stand against men on foot; Claude's hand play is on FIGHT-HIT-PLAY). On the laptop, one session: FIGHT-EVERBURN-TOWN (merged on 5 December), then HARM-PEOPLE-RULE (merged on 5 December behind `people-harm`), then HARM-MISSION-FAILED, which starts with three items from the save review | Sol |
 | Walking solids | WALK-SOLIDS-HOME-GROUND (round 2), WALK-SOLIDS-RATCHET, WALK-SOLIDS-SITES | Astra, cloud |
-| Control names | CTRL-PROMPTS-REST, which stays open for its last items | Sol, cloud |
+| Control names | CTRL-PROMPTS-REST (closed on 5 December; the line is finished) | Sol, cloud |
 | The town's saves | TOWN-RUN-MESSAGES, and whatever its review leaves | Sol, cloud |
 | The Story's own file | STORY-OUT-OF-APP | Sol, cloud |
 | People | PEOPLE-REBUILD-CREW, PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2, PEOPLE-REBUILD-BORROWERS, with PEOPLE-REBUILD-ARMS beside them | Astra, laptop |
-| Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK, WEAPON-BOP-GUN, WEAPON-TASER, HARM-CAR-BUMP | Astra, laptop |
+| Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK and WEAPON-BOP-GUN merged (the bop gun on 5 December, after round 3: no hand weapon ends a man with one hit); next WEAPON-TASER, which starts with four items from the review, then HARM-CAR-BUMP | Astra, laptop |
+
+**The cloud lines are Claude's (6 December 2026).** Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." So a line marked cloud is built in a Claude cloud session that Claude starts, messages and reviews, and Codex works in laptop lanes. The three Open Scablands lines moved on 6 December, after their Codex cloud chats had waited two days for permission to push. The app refused to start a cloud session while Kyle was on Remote Control, so one Claude session in a laptop lane builds them in turn (OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD).
 
 **How a line is worked.**
 
@@ -121,7 +143,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 - A card with several parts (the OPEN-T cards) hands each part over as it passes and goes straight on to the next.
 - Claude checks and merges one line's hand-over at a time, so that a fault in one line does not hold another.
 
-Not in any line, because each waits for Kyle: Show Night round 3, Five Cold Nights Day 3 to Night 5, Under the Wall
+Not in any line, because each waits for Kyle: Show Night round 3, Under the Wall
 slice 3, the 28 older story cards, and the three storylines that need the join with the town.
 
 ## Who does what

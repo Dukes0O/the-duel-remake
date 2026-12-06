@@ -98,6 +98,7 @@ export function heliPromptKeys(app) {
 }
 
 const flightRadioWords = cacheControlWords(options => {
+  if (!options.device) return {};
   const name = (action, gesture) => helpBindingName('heli', [action], {...options, form: 'sentence', gesture});
   const command = (action, task, rest, gesture) => {
     const control = name(action, gesture);
@@ -112,7 +113,6 @@ const flightRadioWords = cacheControlWords(options => {
   const climb = rest => lift('liftUp', 'Climb', 'forward', rest);
   const descend = lift('liftDown', 'Descend', 'back', ' to descend');
   const engineOut = 'Engine out! Lower the lift and glide. ' + climb(' just before the ground');
-  if (!options.device) return {'heli.radio.fuel.out': engineOut};
   return {
     'heli.radio.fuel.out': engineOut,
     'heli.radio.controls': [climb(' to climb'), descend, command('pitchForward', 'Tilt forward', ' to tilt forward'),

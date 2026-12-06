@@ -25,6 +25,57 @@ test('the foot rule distinguishes a landed blow, a finishing blow and the enemy 
   assert.equal(fightImpact(last.events[0])?.frames, 8);
 });
 
+test('bops share brand health, interrupt a windup and leave a full half-second to act', () => {
+  for (const [kind,full,hits] of [['ash-searcher',40,3],['ash-smotherer',80,6]]) {
+    const foe={id:'foe',kind,position:{x:0,y:0,z:1}}, view={onFoot:true,
+      fighter:{position:{x:0,y:0,z:0},yaw:0,health:100},ashMen:[foe],brandSeconds:10};
+    let state=stepFootFight(createFootFight([foe]),view,{},.01).state;
+    assert(state.men.foe.strike>0);
+    for (let n=1;n<=hits;n++) {
+      const hit=stepFootFight(state,{...view,bopHit:'foe'},{},1/120);
+      assert.equal(hit.events[0].type,n===hits?'footEnemyDown':'footEnemyHit');
+      assert.equal(hit.events[0].cause,'bop-gun');
+      assert.equal(hit.events[0].health,Math.max(0,full-14*n));
+      assert.equal(hit.state.men.foe.strike,null);
+      assert.deepEqual(foe.position,{x:0,y:0,z:1});
+      state=hit.state;
+    }
+    const first=stepFootFight(createFootFight([foe]),{...view,bopHit:'foe'},{},1/120).state;
+    const wait=stepFootFight(first,view,{},.49);
+    assert.equal(wait.state.men.foe.strike,null);
+    const resume=stepFootFight(wait.state,view,{},.011);
+    assert(resume.state.men.foe.strike>0);
+    const mixed=stepFootFight(first,{...view,brandSwing:true},{},.01);
+    assert.equal(mixed.state.men.foe.health,full-34);
+    let flame=createFootFight([foe]);
+    for (let n=1;n<=full/40*120;n++) {
+      const step=stepFootFight(flame,{...view,handFlamerHits:['foe']},{},1/120);
+      flame=step.state;
+      if(n===60) assert(Math.abs(flame.men.foe.health-(full-20))<1e-8);
+      if(n===1) assert(flame.men.foe.strike>0,'flame leaves the windup running');
+    }
+    assert.equal(flame.men.foe.health,0);
+  }
+  const heat={type:'footEnemyHit',cause:'hand-flamer'};
+  assert.equal(fightImpact({...heat,health:20}),null);
+  // Open-land fighters retreat on zero health and use a standing strike impact.
+  assert.equal(fightImpact({...heat,health:0}).kind,'brand');
+});
+
+test('a stunned thrower cannot release a new sack, but an airborne sack still reaches the ground', () => {
+  const foe={id:'ash',kind:'ash-thrower',position:{x:0,y:0,z:4}};
+  const view={onFoot:true,ashMen:[foe],fighter:{health:100,yaw:0,position:{x:0,y:0,z:0}}};
+  const initial=createFootFight([foe]);
+  const quiet=stepFootFight(initial,{...view,stunnedId:'ash'},{},2.99);
+  assert.deepEqual(quiet.events,[]);
+  assert.equal(quiet.state.men.ash.health,40);
+  const ready=stepFootFight(quiet.state,view,{},.01);
+  assert(ready.events.some(e=>e.type==='ashThrow'));
+  const landing=stepFootFight(ready.state,{...view,stunnedId:'ash'},{},1);
+  assert(landing.events.some(e=>e.type==='footSackLanded'));
+  assert(landing.health<100);
+});
+
 test('the longest hold wins, stops clocks, fighters and the car, then sounds once and keeps held keys', () => {
   const app = new App(), stop = app.fightStop, state = app.duel.state;
   app.keys.KeyW = true;

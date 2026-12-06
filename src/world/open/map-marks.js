@@ -1,5 +1,6 @@
 import {missionBoardList} from '../../story/mission-board.js';
 import {missionPlace} from '../../story/mission-board-places.js';
+import {chapterForNight} from '../../story/chapters.js';
 // The map reads the open record. Its caller supplies each site's position for this land.
 import {namedThrow} from '../../story/ledger.js';
 import {isTrue} from './facts.js';
@@ -8,7 +9,9 @@ import {SITES} from './register.js';
 import {TOLL_GATE, TOLL_ID} from './content/mall-road-toll-places.js';
 import {flagStory, FLAG_ID} from './content/somebody-elses-flag-places.js';
 
-export function openMapMarks(world, positionOf) {
+import {beaconLampLit} from './content/the-beacon-places.js';
+
+export function openMapMarks(world, positionOf, {partOfDay, storyChoices, featureFlags, beaconTrial} = {}) {
   const sites = [], rumours = [];
   for (const site of SITES) {
     const found = isFound(world, site.id);
@@ -25,7 +28,8 @@ export function openMapMarks(world, positionOf) {
       const name = drilling ? flagStory.notes.sign.mapName : broken ? site.name + ' (broken)' :
         stageOf(world, site.id) === 'burned' || site.id === 'glasshouse' && stageOf(world, site.id) === 'empty'
           ? site.name + ' (burned)' : site.name;
-      sites.push({id: site.id, name, x, z});
+      const beaconLit = storyChoices && site.id === 'bell-buoy' && (beaconTrial || beaconLampLit(world, partOfDay));
+      sites.push({id: site.id, name, x, z, ...(beaconLit && {beaconLit})});
     } else {
       // Each axis is 70 or 135 metres off, so even the longest diagonal is within 200 m.
       const draw = key => namedThrow(world, mark + '/' + key, .5);
@@ -33,7 +37,15 @@ export function openMapMarks(world, positionOf) {
       rumours.push({id: site.id, x: x + offset('east'), z: z + offset('south'), radius: 300, name: site.name + ' is said to be near here.'});
     }
   }
+  const current = chapterForNight(world.ledger, featureFlags, storyChoices);
+  const chapter = current && !current.finished ? current.chapter : null;
+  const opening = chapter?.firstScene;
+  if (opening?.mapMarker) {
+    const {x, z} = opening.position;
+    sites.push({id: chapter.id, name: opening.name, x, z});
+  }
   for (const row of world.missionBoardActive ? missionBoardList(world.missionBoard, 'carried') : []) {
+    if (opening?.mapMarker && row.action === chapter.id) continue;
     const at = missionPlace(row, {open: world.open});
     if (Number.isFinite(at?.x) && Number.isFinite(at?.z)) sites.push({id: 'mission-board/' + row.id, name: row.title, x: at.x, z: at.z});
   }

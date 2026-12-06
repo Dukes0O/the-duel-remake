@@ -1,3 +1,4 @@
+import {queuePersonInjury} from './world/jobs/people-harm-runtime.js';
 import {formatControlText} from './control-text.js';
 import {waterRacePace} from './story/water-easy.js';
 import {createDriveLesson,stepDriveLesson,DRIVE_LESSON_CORNERS,DRIVE_LINE_ROWS,DRIVE_GEAR_ROWS,DRIVE_SNOW_ROWS} from './lessons/drive-lessons.js';
@@ -154,6 +155,7 @@ export class Duel {
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit(ev) {
+    if (ev.personInjured) queuePersonInjury(this, ev.personInjured);
     if(this.drivingLesson&&(ev.crash||ev.scrape||ev.boundaryReset||ev.checkpointReset||ev.terrainRescue))this.drivingLesson.wallHit=true;
     ev = qualifyingLapEvent(this, ev);
     if (!ev.controlCourseEnded && (ev.stageResult || ev.gameover || ev.arenaResult || ev.menu || ev.complete))
@@ -550,7 +552,7 @@ export class Duel {
   startArenaEvent({ venueId = 'scrapdome', mode = 'last-car-rolling', car, difficulty,
     cpuDifficulty = DEFAULT_CPU_DIFFICULTY, playerId = null, driverId = DEFAULT_DRIVER, upgrades = {},
     seed, opponents = [], weaponLevels, weaponLoadout, arsenalRank = 1, combatArmorKit = null, combatCarbonPlates = false, combatRoofLook = null, crewId = 'rook',
-    warlordId = null, job = null, waterRoad = null } = {}) {
+    warlordId = null, job = null, waterRoad = null, onAdmitted = null } = {}) {
     const venue = ARENA_VENUES[venueId], rules = ARENA_MODES[mode];
     const ambush = mode === 'ambush-alley';
     const warlord = warlordId === null ? null : WARLORDS[warlordId];
@@ -582,6 +584,8 @@ export class Duel {
       if (!roster) return false;
       opponents = roster;
     }
+    // The app can recheck and adopt a saved career before the run emits events.
+    if (onAdmitted && !onAdmitted()) return false;
     setScablandsOpenMarks([]);
     if (ambush) opponents = [{car: 'dusthawk_rally', brain: 'rammer',
       upgradeLevel: {easy: 0, medium: 1, hard: 2}[cpuDifficulty] ?? 1}];
@@ -630,7 +634,11 @@ export class Duel {
     // Keep a valid index for code that reads the course list; the arena
     // itself always reads `this.course` and `state.arena`.
     s.stageIndex = Math.max(0, COURSE.findIndex(course => course.id === 'titan-arena'));
-    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town'), scablandsRealism: this.featureFlags.enabled('scablands-realism')});
+    const mesaGround = this.featureFlags.enabled('story-choices') && this.featureFlags.enabled('story-day-3') &&
+      (job?.groundTunnels || job?.steps?.some(step => step.kind === 'mesa-bore'));
+    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town') || !!mesaGround,
+      scablandsRealism: this.featureFlags.enabled('scablands-realism')});
+    if (mesaGround && job.groundTunnels?.length) this.course.setGroundTunnels(job.groundTunnels);
     delete s.tyreSlipRules; delete s.tyreSlip; delete s.engineCurve;
     delete s.tune; delete s.fuel; // LAB-TUNE: an arena event is never tuned, and never inherits a tank
     this._obstacleQueryCache = new Map(); this._obstacleArray = this.course.features.obstacles;

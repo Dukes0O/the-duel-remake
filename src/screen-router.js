@@ -19,7 +19,7 @@ import {createWarlordCardArt} from './warlord-card-art.js';
 import './screen-card-wall.css';
 import {hiddenRoadHints,hiddenRoadMapKey} from './hidden-road-hints.js';
 import {createRendererReadiness} from './screen-readiness.js';
-import {screenMarkup, createMenuScreen, updateBuildNotice} from './screen-menu.js';
+import {screenMarkup, createMenuScreen, menuControlStrip, updateBuildNotice} from './screen-menu.js';
 import {createPlayerScreen} from './screen-players.js';
 import {createLeaderboardScreen} from './screen-leaderboard.js';
 import {createGarageScreen, handleDriverAction, handleGarageUpgrade, handleTuneAction} from './screen-garage.js';
@@ -27,7 +27,7 @@ import {createArmoryScreen} from './screen-armory.js';
 import {openRoamReturnScreen, runOpenRoamAction, yardHomeScreen} from './screen-yard-home.js';
 import {createBowlScreens} from './bowl/bowl-screens.js'; // BOWL-HOOKS: Show Night
 import {bindLedgerReplayKeys, handleLedgerMenuAction, ledgerPageMarkup, ledgerReplayMarkup, night2DawnMarkup, night2JournalMarkup, playLedgerPageTurn} from './story/ledger-ui.js';
-import {night2Page} from './world/jobs/night-2.js';
+import {chapterById, chapterForJob, chapterState} from './story/chapters.js';
 import {OPEN_ROAM_ID} from './world/open/roam-job.js';
 import {cacheControlWords, promptControlOptions} from './controls-help.js';
 import {arenaYardPanel} from './screen-arena.js';
@@ -473,7 +473,8 @@ root.addEventListener('click',e => {
   // STORY-NIGHT-2-FLOW: the journal from the pause card, and Continue at dawn.
   if (button.dataset.action === 'story-journal' || button.dataset.action === 'story-journal-close') {
     const opening = button.dataset.action === 'story-journal';
-    journalOpen = opening && !!app.duel.state.paused && !!app.duel.state.arena?.worldJob?.night2;
+    const job = app.duel.state.arena?.worldJob, chapter = chapterForJob(job);
+    journalOpen = opening && !!app.duel.state.paused && chapter?.pauseJournal === true && !!chapterState(job, chapter);
     if (journalOpen) playLedgerPageTurn(app.audio);
     lastScreen = null;
     renderState(app.duel.state);
@@ -492,6 +493,10 @@ root.addEventListener('click',e => {
     return;
   }
   if (bowlScreens.handle(button)) { lastScreen = null; renderState(app.duel.state); return; }
+  if (chapterById(button.dataset.action)) {
+    if (app.startChapter(button.dataset.action)) { lastScreen = null; renderState(app.duel.state); }
+    return;
+  }
   switch (button.dataset.action) {
     case 'control-course-yard-open':
     case 'control-course-yard-close':
@@ -558,8 +563,6 @@ root.addEventListener('click',e => {
         ? app.missionBoardReply : 'The note could not be kept. Your pocket holds three notes. Put one back, or try saving again.';
       lastScreen = null; renderState(app.duel.state);
       return;
-    case 'story-night-1': if (app.startNight1?.()) { lastScreen = null; renderState(app.duel.state); } return;
-    case 'story-night-2': if (app.startNight2?.()) { lastScreen = null; renderState(app.duel.state); } return;
     case 'open-roam-return-saved':
     case 'open-roam-return-tin-town':
     case 'open-roam-return-cancel':
@@ -679,6 +682,11 @@ root.addEventListener('change',event=>{
 },{signal:domEvents.signal});
 function renderState(s) {
   buildUpdates.syncState();
+  const menuStrip = ui['menu-controls-strip'];
+  if (s.status === 'menu' && menuStrip) {
+    const markup = menuControlStrip(promptControlOptions(app));
+    if (menuStrip.innerHTML !== markup) menuStrip.innerHTML = markup;
+  }
   if(app._openTownScrapdomePanel&&app.isYardHomeActive?.()){
     yardPanel='scrapdome';app._openTownScrapdomePanel=false;lastScreen=null;
   }
@@ -737,16 +745,18 @@ function renderState(s) {
   if (s.status !== 'heli' || !s.paused) heliBoardOpen = false;
   const heliPanelOpen = !!menuNavigation && s.status === 'heli' && s.paused && !app.controlsHelpOpen &&
     (app.heliMapOpen || (heliBoardOpen && !!heliUi.dispatchBoard()));
+  const failedMission = s.arena?.result?.reason === 'people-harm-failed';
   const bindingPanel = (yardActive && ['scrapdome', 'cards'].includes(yardPanel)) ||
-    (s.paused && s.status === 'heli') || s.status === 'arena_result';
+    (s.paused && s.status === 'heli') || s.status === 'arena_result' && !failedMission;
   const promptOptions = bindingPanel && app._switches?.().enabled('controls-setup')
     ? promptControlOptions(app) : {};
   const promptKey = readPromptRevision(promptOptions);
   const townJobResult = s.status==='arena_result' ? s.arena?.worldJob : null;
+  const harmRetryKey = s.arena?.result?.harmRestartIssue === true;
   const townResultKey = townJobResult?.definition?.kind==='town-job'
     ? `${townJobResult.townSaveStale ? 'stale' : townJobResult.townSaveMessage ?? ''}:${townJobResult.townRetryMessage ?? ''}`
     : '';
-  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptKey}:${townResultKey}`;
+  const screen=`${practice?.controlCourseId ?? ''}:${practice?.stepId ?? ''}:${practice?.yardOpen ?? ''}:${practiceScreen?.preferred ?? ''}:${openRoamReturn?.id ?? ''}:${app.ghostSaveStatus}:${app.ghostSaved}:${app.grandPrixGhostSaveStatus}:${s.status}:${!!s.paused}:${showImpact}:${app.player.id}:${garageOpen}:${armoryOpen}:${playersOpen}:${leaderboardOpen}:${coursesOpen}:${yardActive}:${yardPanel}:${arenaOpponents}:${arenaMode}:${arenaVenue}:${yardActive?profile().wasteland?.scrap:''}:${garageOpen ? garageCar + ':' + profile().credits : ''}:${bowlScreens.key(s)}:${heliPanelOpen}:${promptKey}:${townResultKey}:${harmRetryKey}`;
   if (screen!==lastScreen) {
     const modalLayer = ui['modal-layer'];
     // Invalidating the markup does not mean that the player opened a different panel.
@@ -757,14 +767,15 @@ function renderState(s) {
     ui['garage-open'].hidden = !menu;root.querySelector('#armory-open').hidden=!menu;
     cardArt?.dispose();cardArt=null;
     const night2Result = s.arena?.result;
-    const night2Chapter = s.arena?.worldJob?.night1 ?? s.arena?.worldJob?.night2;
-    if (!s.paused || !night2Chapter) journalOpen = false;
+    const storyJob = s.arena?.worldJob, chapter = chapterForJob(storyJob);
+    const telling = chapterState(storyJob, chapter);
+    if (!s.paused || !telling) journalOpen = false;
     // STORY-NIGHT-2-FLOW: no page stops play at the end of the night. The replay choice still needs the player's decision;
     // otherwise the dawn stays in view with one line of what people remember and a Continue. The journal opens from the pause card.
     const dawn = !night2Result?.night2Replay && !!night2Result?.night2Page;
     const night2Modal = night2Result?.night2Replay ? ledgerReplayMarkup(night2Result.night2Replay, escapeHTML)
-      : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, ...(s.arena?.worldJob?.night1 ? {page: night2Result.night2Page} : {})}, escapeHTML)
-      : journalOpen ? night2JournalMarkup(night2Page(night2Chapter.ledger, {inNight: true}), escapeHTML) : null;
+      : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, retry: night2Result.retryNightSave, ...(chapter?.resultCards?.showDawnPage ? {page: night2Result.night2Page} : {})}, escapeHTML)
+      : journalOpen ? night2JournalMarkup(app.chapterPage(storyJob, {inNight: true}), escapeHTML) : null;
     ui.stage.classList.toggle('story-dawn-active', dawn);
     const modal=practice ? controlCourseModal(practiceScreen) : heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,promptOptions,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
     modalLayer.innerHTML = modal;

@@ -2,37 +2,38 @@ import {HOME_WALK} from './home-walk-outlines.js';
 import {createSolidGrid} from './scablands-solids.js';
 import {scablandsSurfaceHeightAt as ground} from './scablands-ground.js';
 import {filterPipeRoute} from './open/home-filter-rule.js';
+import {vaneStanding} from './open/content/home-vane.js';
+import {vanePlace} from './open/home-vane-rule.js';
 import {growthStakes, outerLine} from './open/content/home-bounds.js';
 import {boxInLand, buildInLand, gateOf, groundPoint, homeWalkOwner, pieceInLand, wellInLand, tankConnected,
   GATE_POST, sameBraceTarget} from './open/home-rule.js';
-import {filterStageVisible, homeGateAngle, homeStageScale, HOME_PIPE_RADIUS, homeTankPipe} from './open/home-walk-stage.js';
+import {filterStageVisible, homeGateAngle, homeHammerScale, HOME_PIPE_RADIUS, homeTankPipe} from './open/home-walk-stage.js';
 
 const caches = new WeakMap();
-const retained = solid => solid.kind === 'ditch' || solid.id === 'home/vane-kiosk';
 const offset = (at,x,z) => ({x:at.x+x*Math.cos(at.heading)+z*Math.sin(at.heading),
   z:at.z-x*Math.sin(at.heading)+z*Math.cos(at.heading),heading:at.heading});
 
-function put(rows, key, ownerId, at, scale = 1) {
-  if (!scale) return;
+function put(rows, key, ownerId, at, rise) {
   const boxes = HOME_WALK[key], heading = at.heading ?? 0, base = at.y ?? ground(at.x,at.z);
   const cos = Math.cos(heading), sin = Math.sin(heading);
   for (let i=0;i<boxes.length;i+=6) {
     const dx=(boxes[i]+boxes[i+3])/2000, dz=(boxes[i+2]+boxes[i+5])/2000;
     const x=at.x+dx*cos+dz*sin, z=at.z-dx*sin+dz*cos, floor=ground(x,z);
-    const minY=base+scale*boxes[i+1]/1000, maxY=base+scale*boxes[i+4]/1000;
+    const minY=base+boxes[i+1]/1000, maxY=base+boxes[i+4]/1000;
     if (maxY <= floor+.2) continue;
     rows.push({id:ownerId+'/'+key+'/'+i, ownerId, kind:'walk-cell', walkState:key, shape:'box', x,z,heading,
       halfX:Math.max(.0005,(boxes[i+3]-boxes[i])/2000), halfZ:Math.max(.0005,(boxes[i+5]-boxes[i+2])/2000),
-      y:minY,minY,maxY,height:maxY-minY,verticalClearance:true});
+      y:minY,minY,maxY,height:maxY-minY,verticalClearance:true,
+      ...(rise && {rise:{key:rise,base,bottom:boxes[i+1]/1000,top:boxes[i+4]/1000,floor}})});
   }
 }
 
-function addPanel(rows,row,scale=1,postsScale=1,lift=0) {
+function addPanel(rows,row,lift=0,rising=false) {
   const at=pieceInLand(row), owner=homeWalkOwner(row);
-  put(rows,'panel',owner,{...at,y:ground(at.x,at.z)+lift},scale);
+  put(rows,'panel',owner,{...at,y:ground(at.x,at.z)+lift},rising && 'scale');
   for (const side of [-1,1]) {
     const p=offset(at,side*at.length/2,0);
-    put(rows,'panel-post',owner,{...p,y:ground(p.x,p.z)+lift},postsScale);
+    put(rows,'panel-post',owner,{...p,y:ground(p.x,p.z)+lift},rising && 'postScale');
   }
 }
 
@@ -78,6 +79,11 @@ function fixedParts(home) {
     put(rows,'growth-stake',homeWalkOwner(stake),at);
   }
   if (home.well?.pump) put(rows,'well','home/well',wellInLand(home.well));
+  // Mrs Vane's kiosk, as the look draws it. The digger's bucket line knows it by this owner id.
+  if (vaneStanding(home)) {
+    const at=vanePlace(home);
+    put(rows,'vane-kiosk','home/vane-kiosk',{x:at.x,z:at.z,heading:at.yaw});
+  }
   for (const box of home.boxes ?? []) put(rows,'box',homeWalkOwner({...box,kind:'box'}),boxInLand(box));
   for (const row of home.builds ?? []) {
     const at=buildInLand(row), owner=homeWalkOwner(row), kind=row.kind;
@@ -96,9 +102,9 @@ function fixedParts(home) {
       if (row.stage===4) {
         put(rows,'filter-cell',owner,pos);
         if (f.salt) put(rows,'filter-salt',owner,pos);
-        const end=f.pipe===6 && filterPipeRoute(home).at(-1);
-        if (end) put(rows,'filter-tap',owner,groundPoint(end.i+.5,end.j+.5));
       }
+      const end=f.pipe===6 && filterPipeRoute(home).at(-1);
+      if (end) put(rows,'filter-tap',owner,groundPoint(end.i+.5,end.j+.5));
     }
     if(kind==='tank' && tankConnected(home,row)) addPipe(rows,home,row);
     if(kind==='tower') {
@@ -109,7 +115,7 @@ function fixedParts(home) {
   return createSolidGrid(rows,null,2);
 }
 
-function movingParts(home,state) {
+function movingParts(home,state,pose) {
   const rows=[], gate=gateOf(home);
   if(gate) {
     const at=pieceInLand(gate), angle=homeGateAngle(state.gateSwing ?? Number(!!state.gateOpen));
@@ -123,17 +129,35 @@ function movingParts(home,state) {
     const row=home.builds.find(r=>r.kind===piece.kind && r.i===piece.i && r.j===piece.j);
     if(row && row.kind!=='filter' && row.stage<4) {
       const key=row.kind==='tower'&&row.level===2?'tower2':row.kind;
-      put(rows,key+'/'+(row.stage+1),homeWalkOwner(row),buildInLand(row),homeStageScale(row,row.stage,shape));
+      put(rows,key+'/'+(row.stage+1),homeWalkOwner(row),buildInLand(row),'scale');
     } else if(!state.above && shape.mode==='build' && ['panel','gate','box'].includes(piece.kind)) {
-      const scale=Math.max(.04,shape.progress), owner=homeWalkOwner(piece);
-      if(piece.kind==='panel')addPanel(rows,piece,scale,Math.min(1,scale*3),.045);
+      const owner=homeWalkOwner(piece);
+      if(piece.kind==='panel')addPanel(rows,piece,.045,true);
       else {
         const at=piece.kind==='box'?boxInLand(piece):pieceInLand(piece);
-        put(rows,piece.kind==='box'?'box':'rising-gate',owner,{...at,y:ground(at.x,at.z)+.045},scale);
+        put(rows,piece.kind==='box'?'box':'rising-gate',owner,{...at,y:ground(at.x,at.z)+.045},'scale');
       }
     }
   }
-  return createSolidGrid(rows,null,2);
+  const spatial = createSolidGrid(rows,null,2);
+  return {near(...query) {
+    const result=[];
+    for (const cell of spatial.near(...query)) {
+      const rise=cell.rise;
+      if (rise) {
+        const scale=pose[rise.key];
+        if (rise.lastScale!==scale) {
+          cell.y=cell.minY=rise.base+scale*rise.bottom;
+          cell.maxY=rise.base+scale*rise.top;
+          cell.height=cell.maxY-cell.minY;
+          rise.lastScale=scale;
+        }
+        if (cell.maxY<=rise.floor+.2) continue;
+      }
+      result.push(cell);
+    }
+    return result;
+  }};
 }
 
 export function installHomeWalking(grid,home,state={}) {
@@ -144,15 +168,22 @@ export function installHomeWalking(grid,home,state={}) {
   const key=state.solidsKey ?? JSON.stringify([home.builds,home.pieces,home.boxes,home.growth,home.well]);
   const brace=home.bracing, filter=home.filter, taken=home.collection;
   const extra=[brace?.stage,brace?.target?.kind,brace?.target?.i,brace?.target?.j,brace?.target?.axis,
-    filter?.plan,filter?.bags,filter?.skin!==null,filter?.salt,filter?.pipe,taken?.target,taken?.where,home.well?.i,home.well?.j].join('/');
+    filter?.plan,filter?.bags,filter?.skin!==null,filter?.salt,filter?.pipe,taken?.target,taken?.where,home.well?.i,home.well?.j,
+    vaneStanding(home) && JSON.stringify(vanePlace(home))].join('/');
   let cache=caches.get(grid);
   if(!cache || cache.key!==key || cache.extra!==extra) {
-    cache={key,extra,fixed:fixedParts(home),moving:null};
+    cache={key,extra,fixed:fixedParts(home),moving:null,pose:{}};
     caches.set(grid,cache);
-    grid.setOpenWalking('home-ground',{near(...query) {return [...cache.fixed.near(...query),...cache.moving.near(...query)];}},retained);
+    grid.setOpenWalking('home-ground',{near(...query) {return [...cache.fixed.near(...query),...cache.moving.near(...query)];}});
   }
   const shape=state.outline;
+  // Hammering changes only Y. Index the horizontal footprint on the two
+  // structural steps (absent/present); keep exact heights for hands and feet.
+  const progress=shape?.progress ?? 0;
+  const built=shape?.piece && !['panel','gate','box'].includes(shape.piece.kind);
+  cache.pose.scale=homeHammerScale(progress,built);
+  cache.pose.postScale=Math.min(1,cache.pose.scale*3);
   const movingKey=[state.gateSwing??Number(!!state.gateOpen),shape?.piece?.kind,shape?.piece?.axis,shape?.piece?.turn,
-    shape?.piece?.i,shape?.piece?.j,shape?.mode,shape?.progress,state.above].join('/');
-  if(cache.movingKey!==movingKey) {cache.moving=movingParts(home,state);cache.movingKey=movingKey;}
+    shape?.piece?.i,shape?.piece?.j,shape?.mode,Number(progress>0),state.above].join('/');
+  if(cache.movingKey!==movingKey) {cache.moving=movingParts(home,state,cache.pose);cache.movingKey=movingKey;}
 }

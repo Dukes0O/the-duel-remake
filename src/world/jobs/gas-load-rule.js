@@ -140,16 +140,17 @@ export function gasLoadRaids(step, state, view, truck, share, dt) {
   let leakingSeconds = holes * seconds;
   for (const def of step.gasRaiders ?? []) {
     const rider = view.actors?.find(actor => actor.id === def.id);
-    const active = raids.includes(def.raidId) && def.raidIndex <
-      (view.difficulty === 'easy' ? GAS_LOAD_RULE.easyRaidCount : GAS_LOAD_RULE.raidCount);
+    const count = step.gasRaidCount ?? (view.difficulty === 'easy' ? GAS_LOAD_RULE.easyRaidCount : GAS_LOAD_RULE.raidCount);
+    const active = raids.includes(def.raidId) && def.raidIndex < count;
     if (!active || !rider || rider.health <= 0 || rider.drivenOff ||
         Math.hypot(rider.position.x - truck.position.x, rider.position.z - truck.position.z) > GAS_LOAD_RULE.stationRangeMetres) {
       clocks[def.id] = 0;
       continue;
     }
     const before = clocks[def.id] ?? 0;
-    for (let when = GAS_LOAD_RULE.holeSeconds - before; when <= seconds; when += GAS_LOAD_RULE.holeSeconds) openings.push(when);
-    clocks[def.id] = (before + seconds) % GAS_LOAD_RULE.holeSeconds;
+    const interval = (step.holeInterval ?? 1) * GAS_LOAD_RULE.holeSeconds;
+    for (let when = interval - before; when <= seconds; when += interval) openings.push(Math.max(0, when));
+    clocks[def.id] = (before + seconds) % interval;
   }
   for (const when of openings.sort((a, b) => a - b)) {
     if (holes >= GAS_LOAD_RULE.maxHoles) break;
@@ -157,7 +158,8 @@ export function gasLoadRaids(step, state, view, truck, share, dt) {
     leakingSeconds += seconds - when;
     events.push({type:'gasLeak', actorId:step.actorId});
   }
-  const rate = view.difficulty === 'easy' ? GAS_LOAD_RULE.easyLeakPerSecond : GAS_LOAD_RULE.leakPerSecond;
+  const unplatedRate = view.difficulty === 'easy' ? GAS_LOAD_RULE.easyLeakPerSecond : GAS_LOAD_RULE.leakPerSecond;
+  const rate = step.plated ? unplatedRate / 2 : unplatedRate;
   return {state:{...state, gasRaids:raids, holeClocks:clocks, holes,
     gas:Math.max(0, (state.gas ?? GAS_LOAD_RULE.start) - rate * leakingSeconds)}, requests, events};
 }
@@ -185,6 +187,7 @@ export function gasLoadFlash(step, state, view, truck, dt) {
 // Use the shared escort's stopped command, including a wait at a road block.
 // The clock resets when she moves; plugging is six uninterrupted seconds.
 export function gasLoadPlug(step, state, speed, dt) {
+  if (step.plugUnderAsh === false) return {state: {...state, plugElapsed: 0, plugging: false}, speed, requests: [], events: []};
   const requests = [], events = [];
   let plugging = state.plugging ?? false;
   if (state.holes >= GAS_LOAD_RULE.plugAtHoles && !plugging) {
@@ -218,6 +221,8 @@ export function gasLoadCheckpoint(step, before, state, along = 0) {
 
 export function gasLoadRestart(step, state) {
   if (state.gas > 0) return null;
+  if (step.dryEndsRun) return {state, complete: true, events: [{type: 'gasDry', actorId: step.actorId}],
+    requests: [{type: 'follow', path: step.path, speed: 0}]};
   const checkpoint = state.gasCheckpoint;
   const place = checkpoint?.place ?? step.path[0];
   const metres = checkpoint?.metres ?? 0;

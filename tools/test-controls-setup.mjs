@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createPretendPads} from './pretend-pads.mjs';
 import {App} from '../src/app.js';
+import {helpBindingName} from '../src/controls-help.js';
 import {availablePauseBinding, configuredAmount, configuredFlightInput, configuredFootInput, heliControls} from '../src/input-contexts.js';
 import {controllerLayout, unassignedLayoutJobs} from '../src/controller-layout.js';
 import {createHeliState, HELI_STEP, stepHeli} from '../src/heli/heli-flight.js';
@@ -660,4 +661,18 @@ test('wheel directions and joystick thumb switch apply in their respective conte
   devices.hat('joystick', 'up', true);
   const [, joystick] = connectedControllers(devices);
   assert.equal(configuredAmount('menu', 'menu-up', joystick, {'heli.heli-camera': {kind: 'button', index: 16}}), 1);
+});
+
+test('old shared aim and Back round-trip without acquiring a physical name', () => {
+  const pad = {id: 'Proof joystick', mapping: '', index: 0};
+  const button = index => ({kind: 'button', index});
+  const original = {[MENU_BACK]: button(7), 'foot.aim': button(7)};
+  const storage = memoryStorage([[CONTROLLER_INPUT_STORAGE_KEY, JSON.stringify({devices: {[pad.id]: original}, machineDeviceId: null})]]);
+  const read = () => readControllerSettings(storage).devices.get(pad.id);
+  assert.deepEqual(read(), original);
+  assert.ok(saveControllerBinding(pad.id, 'foot.aim', read()['foot.aim'], storage));
+  assert.deepEqual(JSON.parse(storage.getItem(CONTROLLER_INPUT_STORAGE_KEY)).devices[pad.id], original);
+  const name = bindings => helpBindingName('foot', ['aim'], {device: pad, controllers: [{pad, bindings}]});
+  assert.equal(name(read()), 'Joystick button 8');
+  assert.equal(name({...read(), 'foot.aim': {...button(1), thumbButton: true}}), 'Thumb button');
 });

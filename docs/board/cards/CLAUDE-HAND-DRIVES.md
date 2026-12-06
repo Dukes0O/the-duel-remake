@@ -1,0 +1,20 @@
+# CLAUDE-HAND-DRIVES
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+Hand drives Claude owes for work merged on the night of 5 to 6 December 2026, each with `tools/hand-drive.mjs`
+(visible Chrome, real keys, memory-only saves) on a private port, never during the night check. Each fault found
+becomes a card; each result goes in the run log.
+
+- **`DAY-4-HAUL-MARKER`:** Day 4's girder haul out across the flats beside the Boneyard road, and home loaded: the
+  marker leads back to the road ahead of the truck, and through Tin Town's gate before it shows the forge yard.
+- **`PEOPLE-REBUILD-ASH-RIDERS`:** a private Wash run: come up beside the first Dusthawk by day or night and look
+  through its side window at the Ash driver, disable the car, and watch both men leave it empty.
+- **`DAY-4-CRANE-AND-KILN`:** Day 4's tower outing by hand with sound: hook, swing and lift the frame, watch the
+  crew wave and listen for the pins as the tower stands, then check the first frame of the cold kiln.
+- **`NIGHTS-THINGS`, the men on the girders (once that row merges):** Night 1's Girder Bridge, to see each man throw
+  as his stretch's warning second starts; and Day 3's crossing behind Bess, to see from the car whether a sack can be
+  picked out as it falls, with its shadow, and whether the puff on her tank reads. If the throw cannot be seen from the
+  car, a card follows (the shadow shows only faintly in `look-girder-men`).
+
+Done when all four are driven and their results are in the run log.

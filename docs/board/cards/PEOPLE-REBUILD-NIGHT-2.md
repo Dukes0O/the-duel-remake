@@ -2,21 +2,168 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Waits for Claude.** Claude writes the list of people and the photographs each needs when
-`PEOPLE-REBUILD-NIGHT-1` has merged, from what that batch taught. Do not start this card before that list is on it.
+## Built by a Claude session on Opus, beside the Ash Men (Kyle, 5 December 2026)
 
-**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: each body takes four to six rounds of building in Blender and looking at pictures of the running game, and a cloud can do neither. A body written blind in the cloud leaves all of that looking to the laptop afterwards, so nothing is gained by splitting the card.
-**Order:** after `PEOPLE-REBUILD-ASH-MEN`.
+Kyle, 5 December 2026, about 18:00: "For some of the people, I'm wondering if you might be able to kick those off yourself
+in an Opus session. You can put it on high effort, maybe even extra effort, if that's what it takes." This card is
+the one: its list is written, the Walkers are in every chapter still to come, and the two boys of
+`PEOPLE-REBUILD-LATER-NIGHTS` wait for Wim's body.
+
+**When a person is finished (Kyle, 6 December 2026, after Wim's round 6):** "95 is good. ... I just don't want endless
+rounds being spent on one character when we've got many to do, and the characters will never be perfect." A person
+is finished at 95% as the player sees that person, judged at the nearest distance the game shows the person: on foot
+in a talk the camera stands about 2.8 m from the head, which is then about 70 to 90 pixels tall on the laptop, and
+in Night 2 the gate camera stands 8 m away. The close-up sheets still find faults, but a fault earns another round
+only if it shows at that distance. Each round is scored by someone other than its builder (Claude for a Codex card,
+a separate helper that has not read the builder's notes for Claude's own): on 6 December Claude scored Wim's round 6
+at 85 to 90 close up, and an independent judge scored it 65. By this measure Wim's head was finished at round 4;
+rounds 5 and 6, on the join between her carved head and her collar, changed nothing a player can see.
+
+- **It builds while Codex builds the Ash Men**, so it has its own lock (`walkers-art`) and keeps to its own files:
+  one recipe file a person (as `tools/blender/ash_smotherer.py` is one man's), one new file for the table of a
+  child's proportions, each person's stand file under `tools/scenarios/people-stand/`, the photographs, and the
+  built bodies under `public/assets/models/wasteland/trial/` until a person is accepted. It changes no line of
+  `tools/blender/crew_rig.py` or `tools/blender/people-crew.py`. Lines added to the shared lists (the catalogue, the
+  credits, `test-people-bodies`, `test-blender-output`, `people-stand.mjs`, `src/world/cast.js`, `CAST_STAND_INS`)
+  go in at a hand-over, after current `integration/wasteland` is merged in.
+- **The photographs are all in** (`tools/blender/references/night-2/`, made by Codex's picture tool on the closed
+  card `PEOPLE-PHOTOS-NIGHT-2`, 5 December 2026): five views each of Wim, Rell, Dace and Moss, and four walker
+  bodies with two heads each. The sheets are in `docs/board/looks/people-photos/`.
+- **Wim's plain body is accepted (Claude, 5 December 2026, 19:05, the helper's commit `3cfef6839`).** Measured in
+  the running game: 1.16 m, 5.47 heads tall, legs 0.45 of her height, shoulders 1.34 heads. Beside a grown woman she
+  reads as a child of six and not as a small adult.
+- **Wim dressed, round 2: her body and clothes are accepted, her head goes to round 3 (Claude, 5 December 2026,
+  20:10, the helper's commit `fe76bc0da`, sheet `docs/board/looks/people-night-2/round-2.jpg`).** The jacket, cuffs,
+  leggings, boots and salt match the photographs from all three sides, the jacket swings with the legs and no leg
+  comes through it, and she keeps the crew's limits (6,400 and 1,720 triangles, 500,680 bytes). From the side her
+  face is not yet a child's profile: below the cheek the jaw and throat show as one pale slab down to the collar. From
+  the front her lower face runs too long, the ear flaps are short, and a black crescent shows at the collar. Round 3
+  is the head alone (the helper's brief holds the details). Accepted as they are: the jacket's readings in the sun
+  (chest 15 dark, skirt 14 bright, as sunlight shades a coat), the hat's colour, the neck at 0.53 of the head's
+  depth (the hat is part of that depth; the photograph gives 0.48), and 5.32 heads tall measured with the hat.
+- **Wim's head, round 3: her side outline and ear flaps are accepted, and her lower face goes to round 4 (Claude,
+  5 December 2026, 21:55, the helper's commit `deb006b42`, sheet `docs/board/looks/people-night-2/round-3.jpg`).**
+  From the side she now has a child's profile: the largest gap to the side photograph is 2.7 mm, and her nose, lips
+  and chin stand out. The ear flaps hang as the photographs show. Still wrong: from the front her jaw ends in a
+  straight edge across the face, where the photograph's jaw curves in to a narrow chin (the flaps hide the jaw's
+  outline, so it is traced from the skin's edge inside the photograph); below her chin a pale block with vertical
+  streaks reaches down to the knit, where the photograph shows only shadow; in the three-quarter view bands cross her
+  cheek at mouth height, because each point takes one photograph or the other; a dark line crosses her forehead and
+  reads by lamp light as a smear over her right eye; at the back the hat's band juts out as a shelf; and two flat
+  dark patches sit at the jacket's collar. Accepted as they are: the hat's shape, the face's features from the front
+  and side, and the body's picture detail at 498 pixels a metre (down from 550; the clothes still read at full length).
+- **Wim's head, round 4: her face is accepted, and her throat and ear flaps go to round 5 (Claude, 6 December 2026,
+  00:29, the helper's commit `3bcc269fc`, sheet `docs/board/looks/people-night-2/round-4.jpg`).** From the front and
+  the side she reads as the girl in the photographs. Her jaw from the front is within 2.6 mm of the edge traced on
+  the photograph, her side outline within 2.9 mm, the creases and the brow ledge are gone (64 folded edges on the
+  face down to 2), and she keeps the limits (6,450 and 1,720 triangles, 516,840 bytes). Still wrong: under her chin a
+  flat tan-to-grey panel with a hard top edge and dark smears reads as a box, and by lamp light a squared orange band
+  of the jacket's collar shows behind it, where the photograph's knit rises high round the neck and leaves only a
+  narrow strip of throat in shadow; from the side and at three-quarters the flap and the band behind it make a flat
+  slab that juts back behind her head with a stepped lower edge (round 3's flap hung closer to the photograph), and
+  from behind the band is a box and the flaps are flat boards; by lamp light a dark smudge sits on her right
+  forehead, and a pale streak runs down her right cheek. Round 5 is those three alone, in one fit round. At 8 m, the
+  distance at which the player meets her in Night 2, none of this shows.
+- **Wim's head, round 5: her ear flaps, hat band and jacket collar are accepted, and her throat goes to round 6, the
+  last on this head (Claude, 6 December 2026, 02:12, the helper's commit `a4a8c83b1`, sheet
+  `docs/board/looks/people-night-2/round-5.jpg`).** From the side and at three-quarters the flap hangs behind the ear
+  as cloth with a round tip; from behind, the band follows the round of the head; the squared orange band behind the
+  throat is gone, and the knit rises round the neck to the line traced on the photograph. The smudge on her right
+  forehead and the streak on her right cheek are locks of the photograph's own hair, and they stay. Still wrong: a
+  thin dark line runs level under her jaw from the chin back to the flap and reads as a cord tied under her chin; a
+  dark speck sits in the strip of throat, and the knit's lower V has grey and pale patches where the photograph shows
+  brown ribbed knit (blue 14 short). Side outline 2.4 mm, jaw 2.6 mm, limits held (6,450 and 1,720 triangles,
+  512,632 bytes).
+- **Wim's head is accepted at round 6 (Claude, 6 December 2026, 03:53, the helper's commit `7f211cbd4`, sheet
+  `docs/board/looks/people-night-2/round-6.jpg`).** The cord under her jaw is gone from the side by day and by lamp
+  light: the jaw's underside, which no photograph sees, had taken the hair's colour, and now takes an even skin colour
+  from her throat. The knit's V is brown as in the photograph, with no grey or pale patches. The committed `wim.glb` is
+  still round 5's, because the last build was stopped at 03:45 for the night check; the helper builds it once after
+  06:30 and checks it on the stand against the sheet. Kyle saw the sheet on 6 December 2026 and said: "This is good
+  enough." Wim's head is finished: the three small things the round left (a dark speck in the throat, a lighter patch
+  on the back of the collar, a darker band under the jaw by lamp light, none of them seen at 8 m) stay as they are,
+  and no further head round is made.
+- **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
+  `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
+  cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78
+  cm on Wim, whose legs are a smaller share of her height. Every story person walks this way. Mend it in the same
+  helper's session, after merging current `integration/wasteland` (other cards edit that file often): the cycle's
+  length from each person's leg length, and a planted foot held still on the ground through its stance, to within
+  5 cm for each metre walked on Wim, the plain woman and one rebuilt crew body. Run every suite that names
+  `story-people-view.js`. Every figure on the stand also stands 2.5 cm into the drawn ground; measure whether the
+  game's own scenes show the same before mending it.
+- **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
+  blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
+  starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
+  process.
+- **After Wim, Rell and Dace:** Night 2's scout, pursuer and Wash crews, which reuse the three Ash bodies merged on
+  6 December 2026.
+- The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
+
+## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men
+
+Kyle put the story nights first on 5 December 2026, and the Walkers are in every chapter still to come, so this list
+is written now. The two things this card left to Claude are settled here. Build in this order, and **hand Wim's sheet
+back alone before any other child or youth**: her body is the first child's body in the game, and Bo and Clinker's
+boy (`PEOPLE-REBUILD-LATER-NIGHTS`) are made from it.
+
+**1. How a child's body is made.** Never by making an adult smaller. A child keeps the base body's bones, with the
+same names, so every movement plays on her; the length of each bone and the girth of each part come from a table of
+proportions for an age, and the surface is fitted to that. Three rows of the table are needed now:
+
+| Age | Height | Heads tall | Legs, of the height | What changes besides |
+| --- | --- | --- | --- | --- |
+| 6 (Wim) | 1.16 m, as the cast list has her | 5.5 | 0.45 | A head nearly as large as an adult's, a round belly and no waist, short arms, small hands and feet, narrow shoulders no wider than the head and a half |
+| 9 and 10 (Bo, Clinker's boy; built later from this table) | about 1.32 m and 1.38 m | 6 to 6.25 | 0.47 | Longer legs, the belly gone, knees and elbows that look too big |
+| 14 (Dace) | 1.58 m, as the cast list has him | 7 | 0.5 | A man's length of limb before a man's width: narrow chest, long forearms, large hands and feet |
+
+A child's head is carved from photographs like every other head. No oversized eyes, no smooth round face: a child is
+a small person and not a doll. The table lives beside the recipe (`docs/ART_LINE.md`, "A person on a jointed base
+body"), added in the same commit as Wim's body.
+
+**2. The crowd.** A walker keeps no separate carved body for the crowd. The town draws a walker's lighter level
+(at most 1,740 triangles) whenever she is one of many or more than twelve metres away, and her near body only when
+the player stands beside her. `town/story-walkers.glb`, its recipe and its rows in the list of expected failures are
+deleted when the eighth walker is in.
+
+**3. The people.**
+
+| Who | The body | What reads at a glance |
+| --- | --- | --- |
+| **Wim** (first, alone) | The six-year-old's row of the table, on the female base | The mustard work jacket the cast list gives her, far too big, cuffs turned back twice. A knitted hat with ear flaps. She holds an adult's hand or the side of a handcart, and looks straight at whoever speaks |
+| **Rell** | The female base, lean, about fifty | The rust coat, the scarf and the canvas pack the cast list gives her. Salt has whitened the coat's hem and her boots. A salt rake carried like a staff. She stands square and does not fidget |
+| **Dace** | The fourteen-year-old's row, on the male base | Blue-grey clothes, a patched knee, a hip satchel. Trousers too short at the ankle. He is never quite still. He carries a lantern at the ford, a brand on the last night and a spanner at the tunnel, so his hand closes on each |
+| **Moss** | The male base, 1.89 m, as the cast list has him | One body in place of the three ways he is drawn today. A driver's long oilcloth coat, a flat cap, gauntlets tucked in his belt, a face that has spent years squinting through a windscreen. Sitting at Bess's wheel and standing beside her |
+| **The eight walkers** | Four bodies, two men and two women, at the heights the cast list gives; each body with two heads and two shades of coat set in code | Salt rakers on foot: layers of undyed wool and canvas, wide hats or headscarves, packs, bedrolls. One of the women is **Hesp**, the oldest, who rakes in straight lines. Nobody is clean and nothing is bright |
+
+Each rebuilt person leaves `CAST_STAND_INS`, and Moss's three rows there are deleted with the code that reads them.
+
+**4. The photographs.** None exist for these people. Card `PEOPLE-PHOTOS-NIGHT-2` makes one set for each of Wim,
+Rell, Dace and Moss, and one for each of the four walker bodies with both heads, by
+`tools/blender/references/night-1/people-photos.md`, with the same camera, light, canvas and blue field, credited
+where the Night 1 sets are credited and added to the catalogue.
+
+**5. The movements.** Each plays rest, turn, walk and talk. The Walkers also push and pull a handcart, sit by a
+fire, and stand a watch at a fence. Dace runs, whistles with two fingers, and walks ahead holding a lantern up. Wim
+is led by the hand and points. Moss climbs into Bess and drives. A walker who keeps a lamp on a later night lights
+it with a brand, which is the movement the crew already has.
+
+**Hand-overs, in this order, each alone:** Wim; then Rell and Dace; then Moss; then the walkers, two bodies at a
+time. Each hand-over is the built body's sheet beside its photographs, near and far, at the gate at night by lamp
+light and in Tin Town by day.
+
+**Builder:** a Claude session on Opus, on the laptop (see the head of this card). **Cloud:** no: each body takes four to six rounds of building in Blender and looking at pictures of the running game, and a cloud can do neither. A body written blind in the cloud leaves all of that looking to the laptop afterwards, so nothing is gained by splitting the card.
+**Order:** beside `PEOPLE-REBUILD-ASH-MEN`, in its own files.
 **Design:** the recipe and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body".
 
 Night 2's own people, each on a jointed body with a carved head: the Walkers at their camp (Rell, Dace and Wim
 first, who are main characters, then the eight walkers), and Moss, who today is drawn three different ways
 (`moss-town`, `moss-folk` and a figure drawn in code, in `CAST_STAND_INS`, `src/world/cast.js`). Wim is six and
-Dace is fourteen: a child is not a small adult, so Claude settles how a child's body is made from the base body
-before this card starts. Clinker is already rebuilt by the first batch.
+Dace is fourteen: a child is not a small adult, and the list above settles how a child's body is made. Clinker is
+already rebuilt by the first batch.
 
-The walkers' bodies are also the crowd of the town, where they are seen far off and many at once. Claude settles
-on this card whether a walker keeps a lighter carved body for the crowd.
+The walkers' bodies are also the crowd of the town, where they are seen far off and many at once. The list above
+settles that too.
 
 **Checks, when it starts:** `test-people-bodies`, `test-story-people`, `test-night-2`, `test-blender-output`,
 `test-repo-hygiene`, every older suite that names what the card changes, the four guards and `npm run build`.

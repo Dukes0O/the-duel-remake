@@ -5,8 +5,11 @@ export const REAR_VIEW_FAR = 220;
 export const REAR_VIEW_INTERVAL_MS = 1000 / 30;
 // The mirror is put away while a world job holds at its end (Hot Delivery's forge takes the fire): the car is stopped and the
 // crane's hook passes where the mirror hangs.
-// A world job holding at its end, or on a conversation, fills the picture without the mirror.
-const worldJobHidesMirror = job => !!job && (!!job.arrivalHold || job.job?.steps?.[job.job.stepIndex]?.kind === 'talk');
+// A world job holding, talking or doing stationary work fills the picture without the mirror.
+function worldJobHidesMirror(world) {
+  const job = world?.job, step = job?.steps?.[job.stepIndex];
+  return !!world?.arrivalHold || step?.kind === 'talk' || step?.stationary === true;
+}
 export const rearViewActive = (state, course) => !state?.onFoot &&
   !(state?.bowlNight && course?.def?.bowl) &&
   !(state?.arena?.mode === 'world-job' && worldJobHidesMirror(state.arena.worldJob)) &&

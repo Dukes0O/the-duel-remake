@@ -1,10 +1,11 @@
-// The three lamps of "Light the Town" (EVERBURN-REMAKE, job 2), each the town lamp drawn by src/world/town-lamp-look.js
+// The lamps of "Light the Town" (EVERBURN-REMAKE, job 2), each the town lamp drawn by src/world/town-lamp-look.js
 // with a light of its own for the ground and walls around it. Presentation reads the job, never steps it.
 import * as THREE from 'three';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {BRAND_RULE} from './jobs/brand-rule.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {createTownLamp} from './town-lamp-look.js';
+import {createLampNightLook} from './lamp-night-look.js';
 
 // `surface` is the scrap surface the scene already has (or a function that answers it), so that three lamps do not
 // make three pictures of their own.
@@ -43,7 +44,7 @@ export function createBrandLamps({surface = null} = {}) {
   })();
   const glowMaterials = [];
   function clear() {
-    for (const lamp of lamps) lamp.look.dispose();
+    for (const lamp of lamps) { lamp.look.dispose(); lamp.night.dispose(); }
     for (const material of glowMaterials.splice(0)) material.dispose();
     lamps.length = 0;
     group.clear();
@@ -54,9 +55,9 @@ export function createBrandLamps({surface = null} = {}) {
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
       const chapter = worldJob?.night1 ?? worldJob?.night2;
-      group.visible = Boolean(chapter || step?.brand || step?.gasLoad);
+      group.visible = Boolean(chapter || step?.brand || step?.gasLoad || step?.dawnLamps);
       if (!group.visible) return;
-      const sites = worldJob?.night1 ? worldJob.definition.steps.find(s => s.id === 'light-gate').places : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
+      const sites = step?.kind === 'town-raid' || step?.dawnLamps ? step.places ?? NIGHT_2_LAMPS : worldJob?.night1 ? worldJob.definition.steps.find(s => s.id === 'light-gate').places : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
       if (places !== sites) {
         clear();
         places = sites;
@@ -90,14 +91,19 @@ export function createBrandLamps({surface = null} = {}) {
           ring.userData.walkThrough = 'light';
           lamp.add(ring);
           group.add(lamp);
+          // NIGHTS-THINGS: the smothered state of src/world/lamp-night-look.js.
+          const night = createLampNightLook({lantern: glow.position, seed: index + 1});
+          night.group.name = `Smothered town lamp: ${place.id}`;
+          lamp.add(night.group);
           const burner = glow.position.clone().add(lamp.position);
-          lamps.push({id: place.id, look, glow, halo, ring, burner, lit: false});
+          lamps.push({id: place.id, look, glow, halo, ring, night, burner, lit: false, wasLit: false, smotheredAt: null});
         });
       }
       for (const lamp of lamps) {
         const alleyLamp = chapter?.night && ALLEY_LAMPS.has(lamp.id);
         const watchLamp = chapter?.night && chapter.answer === 'watch' && lamp.id === 'pump';
-        lamp.lit = step?.gasLoad || alleyLamp || watchLamp || chapter?.lamps[lamp.id] || worldJob.job.stepState.lamps?.[lamp.id] === true;
+        lamp.lit = step?.kind === 'town-raid' ? (worldJob.job.stepState.lamps ?? step.initialLamps)[lamp.id]
+          : step?.dawnLamps?.includes(lamp.id) || step?.gasLoad || alleyLamp || watchLamp || chapter?.lamps[lamp.id] || worldJob.job.stepState.lamps?.[lamp.id] === true;
         lamp.brightness = step?.gasLoad ? GAS_LOAD_RULE.lampBeforeGasShare + (1 - GAS_LOAD_RULE.lampBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : 1;
         lamp.smothered = step?.kind === 'night-1-lamp' && worldJob.job.stepState.smothering &&
           step.places[0].id === lamp.id;
@@ -107,18 +113,26 @@ export function createBrandLamps({surface = null} = {}) {
           lamp.brightness = .08 + .78 * sputter;
         }
         lamp.look.setLit(lamp.lit, seconds, lamp.brightness);
-        lamp.glow.intensity = lamp.lit ? (alleyLamp ? 120 : chapter ? 155 : 10) * lamp.brightness : 0;
-        lamp.glow.distance = alleyLamp ? 32 : chapter ? 34 : BRAND_RULE.lanternLightRadius;
+        lamp.glow.intensity = lamp.lit ? (alleyLamp ? 120 : chapter || step?.kind === 'town-raid' ? 155 : 10) * lamp.brightness : 0;
+        lamp.glow.distance = alleyLamp ? 32 : chapter || step?.kind === 'town-raid' ? 34 : BRAND_RULE.lanternLightRadius;
         lamp.halo.visible = lamp.lit;
         lamp.ring.visible = step?.brand === true && (!chapter || step.places.some(place => place.id === lamp.id)) && !lamp.lit &&
           (worldJob.night1 || worldJob.job.stepState.brandSeconds > 0) && !worldJob.job.stepState.townEnding;
         lamp.halo.material.opacity = lamp.lit ? BRAND_LAMP_GLOW.opacity * lamp.brightness : 0;
+        // In Tin Town's raid and the dawn after it (story chapters only), a lamp that goes out while it is watched was smothered
+        // by the Ash Men.
+        const townNight = step?.kind === 'town-raid' || !!step?.dawnLamps;
+        if (townNight && lamp.wasLit && !lamp.lit && lamp.smotheredAt === null) lamp.smotheredAt = seconds;
+        if (!townNight || lamp.lit) lamp.smotheredAt = null;
+        lamp.wasLit = townNight && Boolean(lamp.lit);
+        lamp.night.update({lit: townNight && Boolean(lamp.lit), brightness: lamp.brightness, smothered: lamp.smotheredAt !== null,
+          since: lamp.smotheredAt === null ? 0 : seconds - lamp.smotheredAt});
       }
     },
     // The scene's own clock: the flame's flicker and the half second a lamp takes to come up.
     animate(now) {
       seconds = now;
-      if (group.visible) for (const lamp of lamps) lamp.look.setLit(lamp.lit, now, lamp.brightness);
+      if (group.visible) for (const lamp of lamps) { lamp.look.setLit(lamp.lit, now, lamp.brightness); lamp.night.animate(now); }
     },
     dispose() { clear(); glowMap.dispose(); ringShape.dispose(); ringMaterial.dispose(); },
   };

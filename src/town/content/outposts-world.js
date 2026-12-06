@@ -90,9 +90,9 @@ export const OUTPOSTS_WORLD = Object.freeze([
     fence: row({gate: '-x'}),
     people: Object.freeze([
       // Captain Imre keeps the ship's watch at the bell; the Deck Folk are on their walkways, and one has come down to the sand.
-      row({figure: 'walker-3', who: 'Captain Imre', at: [0, -1.8], lift: 1.58, look: [-1, 0]}),
-      row({figure: 'walker-5', who: 'One of the Deck Folk', at: [1, -4], lift: 1.58, look: [0, -1]}),
-      row({figure: 'dace', who: 'One of the Deck Folk', at: [-1, 3.1], lift: 1.58, look: [-1, .3]}),
+      row({figure: 'walker-3', who: 'Captain Imre', at: [-4.85, -1.8], lift: 1.58, look: [-1, 0]}),
+      row({figure: 'walker-5', who: 'One of the Deck Folk', at: [-4.85, -3.7], lift: 1.58, look: [0, -1]}),
+      row({figure: 'dace', who: 'One of the Deck Folk', at: [-4.85, 3.1], lift: 1.58, look: [-1, .3]}),
       row({figure: 'walker-1', who: 'One of the Deck Folk', at: [-6.4, 2.6], look: [-1, -.2], aside: [-6.6, 9.6]}),
     ]),
     animals: Object.freeze([]),

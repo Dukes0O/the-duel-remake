@@ -124,10 +124,12 @@ export function pose(label, fight, lamp, entries, maxHealth, deadline, before = 
   app.onFrame(state);
 }
 
-export async function prepareLampLook(context) {
+export async function prepareLampLook(context, extraFlags = [], {loadTrial = false} = {}) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
+  const flags = ['hidden-road', 'story-everburn', 'story-choices', ...extraFlags].join(',');
+  const nativeKits = loadTrial ? '&p4-kits-native=1' : '';
+  await context.navigate('/tools/menu-check.html?flags=' + flags + '&harness=story-talk' + nativeKits);
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only menu', 90000);
   await call(yard.prepare);
   await context.waitFor(script(yard.yard), 'yard', 60000);
@@ -224,12 +226,14 @@ export async function run(context) {
     }
     if (label.startsWith('post-')) await call(() => {
       const {scene, camera} = window.__render;
-      const coat = scene.getObjectByName('Town Ash Men').getObjectByName('fighter-plates');
-      const matrix = coat.matrix.clone();
-      coat.getMatrixAt(0, matrix);
-      const chest = camera.position.clone().setFromMatrixPosition(matrix).applyMatrix4(coat.matrixWorld);
-      const projected = chest.project(camera);
-      if (!coat.count || ![projected.x, projected.y, projected.z].every(n => Math.abs(n) < 1))
+      const world = window.__qaApp.duel.state.arena.worldJob;
+      const guard = world.actors.find(person => person.footFightKind === 'ash-smotherer');
+      const drawings = scene.getObjectByName('Town Ash Men').getObjectByName('Ash body drawings');
+      const man = drawings.children.find(person => person.visible && person.userData.fightActor === guard.id);
+      const chest = man?.getObjectByName('chest');
+      if (!chest?.isBone) throw Error('The defender’s fitted chest did not load');
+      const projected = chest.getWorldPosition(camera.position.clone()).project(camera);
+      if (![projected.x, projected.y, projected.z].every(n => Math.abs(n) < 1))
         throw Error('The drawn defender is outside the picture: ' + projected.toArray());
     });
     await context.screenshot(label);

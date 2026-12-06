@@ -77,10 +77,11 @@ export const FEATURE_STATES = Object.freeze({
   'story-everburn': 'dev',
   'road-riders': 'dev',
   // Five Cold Nights and the shared Wasteland ledger.
-  'story-choices': 'dev',
+  'story-choices': 'dev', 'story-day-3': 'dev', 'story-day-4': 'dev', 'story-night-5': 'dev',
   // MISSION-BOARD-RULES: Tin Town notes and the shared Yard list; off for players.
   'mission-board': 'dev',
   'save-points': 'dev',
+  'people-harm': 'dev',
   // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run on the story wall once Everburn job 6 is won, and the Ash Men's feud. Needs story-everburn. Off for players since 14 November 2026, with the story.
   'scablands-runs': 'dev',
   // SCABLANDS-LAND, "Kyle on realism": the realism trial on the Scablands (light and air first, then photographed surfaces, then things at every size). Off in the game.
@@ -97,6 +98,7 @@ export const FEATURE_STATES = Object.freeze({
   // The Wasteland town and its shop finishes are still in development.
   'wasteland-town': 'dev',
   'wasteland-cars': 'dev',
+  'ash-vehicles': 'dev',
   // WEAPON-WATER-CANNON: the water cannon as a car weapon, offered in the Armory once your town has a Fire Station
   // (docs/ARSENAL.md, src/arsenal/water-cannon.js). The fire truck's own cannon comes with wasteland-town. Off in the game.
   'water-cannon': 'dev',

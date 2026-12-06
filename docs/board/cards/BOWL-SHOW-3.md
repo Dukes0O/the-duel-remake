@@ -10,6 +10,19 @@ first play the nights as they are for a bit. then we'll build that as an upgrade
 backlog, and nobody starts one, until Gratian has played the released nights for a while and Kyle says to build it
 (AGENTS rule 18: anything he asked to try first).
 
+**The hold stays, and it covers the building (Kyle, 5 December 2026).** Asked whether Claude should cut this round
+into Codex cards now, to be built switched off: "The hold on round 3 will stay for a bit. That includes building. So I
+don't think we'll revisit that for at least a week." He set the direction for when it is built: "Ultimately, I think
+that should actually be built with a toggle for insane mode ... that's really over the top, that stuff. And we don't
+need that in every time the show night is played. So I think we'll build it, but it needs to show up in a separate
+mode that can be toggled on. And there can be fireworks that explode after a night is finished and Gratian wins, but
+we won't actually tackle this until a week from now, when I've got quota."
+
+So: nothing of this round is cut or built before Kyle says so, and he expects that no sooner than 12 December 2026.
+When Claude designs it, the tow, the aimed missile and the replay belong to a mode of their own ("insane mode") that
+the player switches on, and an ordinary Show Night plays without them. The fireworks after a won night belong
+to that mode as well (Kyle, 5 December 2026: "the fireworks will be for insane mode").
+
 ## Kyle's word (20 November 2026)
 
 > The monster truck should be able to pull anything into the crowd, even cars and dead opponents. You'd get huge bonus

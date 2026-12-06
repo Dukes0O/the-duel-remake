@@ -197,12 +197,24 @@ netting are original project geometry with flat colours; no outside model, textu
 
 ## Night 1 story people
 
+The installed `wasteland/people/ash-smotherer.glb`, `ash-thrower.glb` and `ash-raider.glb` use the Quaternius male base. Their heads, photographed clothes, goggles, sacks and movements are original. Rebuild them with `tools/blender/people-crew.py -- --root . --only ash-<role>`. [Quaternius CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
+Five original fictional studio photographs each of the smotherer, thrower and raider were generated with the Codex built-in picture tool on 5 December 2026. The original views and their recipe are kept with the Night 1 sources. [Photograph recipe](../../../tools/blender/references/night-1/people-photos.md)
+
 Auntie Solder, Dot Mulligan and Clinker in `wasteland/people/` use the female or male Quaternius **Universal Base Characters, Standard** hands and joint placement as a starting point (CC0 1.0). The photographed heads, hair, clothes, visor and scarf are original geometry. The photographs are in `tools/blender/references/night-1/`. The builders are `tools/blender/people-story.py` and `tools/blender/people-head.py`. Each person uses one original photo atlas. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Night 2 source photographs
+
+Wim's five fictional studio views were generated with Codex image generation on 5 December 2026. [Photo method and scale](../../../tools/blender/references/night-2/people-photos.md)
+
+The Rell, Dace and Moss reference sets add five original Codex-generated views of each character, made on 5 December 2026.
+
+Four Walker bodies, including Hesp, and four alternate heads add 28 original Codex-generated views from 5 December 2026.
 
 ## Trial people (PEOPLE-TRIAL)
 
-`wasteland/trial/arms-b.glb` and its recipe `tools/blender/people-trial-b-arms.py` take both arms and hands of the same Quaternius male figure, cut at the shoulder and fitted to the joints and movements of `wasteland/first-person/hands/rook.glb`. The skin is cropped from the figure's own skin picture (CC0 1.0) and tinted to the forearm in Rook's photographs (`tools/blender/references/shared/wasteland-crew-1.png`); the sleeve cloth is cut from the same photographs. The game draws this file only for the camera stand.
+The eight player models in `wasteland/first-person/hands/` are cut from the Quaternius Universal Base Characters Standard bodies (CC0 1.0). Rook, Jax, Dune and Tusk use the male figure. Cinder, Nell, Odessa and Wren use the female figure. Each keeps the crew member’s two wrists, thirty finger joints, two mounts and eight movements. The game’s crew photographs supply the exposed skin, glove wear and garment details. The sampled crew-body colours and source regions are in `tools/blender/people-arm-colours.json`. Rebuild a pair in Blender with `tools/blender/people-arms.py -- --root . --person <crew>`.
 
-`wasteland/trial/cinder-b.glb` and its recipe `tools/blender/people-trial-b-crew.py` take the head and hands of the Quaternius **Universal Base Characters, Standard** female figure, CC0 1.0, fitted to Cinder's photographs in `tools/blender/references/shared/wasteland-crew-2.png`. Her clothes, arm shells and hair are original geometry measured from those photographs, and the one picture on the body is made from them. She keeps the joints and movements of `wasteland/crew/cinder.glb`. It does not include Quaternius source textures. The game draws this file only for the camera stand.
+## Crew on jointed base bodies
 
-`wasteland/trial/cinder-c.glb` and its recipe `tools/blender/people-trial-c-head.py` are that `cinder-b.glb` body with its head and hair replaced by the head, hair and neck of `wasteland/crew/cinder.glb`, which is carved from the same photographs of Cinder. Nothing else is added.
+The nine fighters use female or male hands from Quaternius's **Universal Base Characters, Standard**, released under CC0 1.0. Their clothes, hard fittings, hair and carved heads are original geometry measured from the front, profile and rear photographs on the two Wasteland crew sheets, or from Vesper's five individual fictional studio photographs. Each model embeds one colour atlas and one surface atlas and uses the crew's twelve original movements. The fitting recipe is `tools/blender/people-crew.py`. [Photograph credits](../../../tools/blender/references/shared/CREDITS.md) Â· [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)

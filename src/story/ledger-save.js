@@ -1,12 +1,14 @@
 // The ledger is optional even in a profile which already has other stories.
 import {applyChoice, bankHearth, createLedger} from './ledger.js';
+import {chapterForNight} from './chapters.js';
 import {replayTelling} from './ledger-replay.js';
 import {registerStory, writeStory} from './story-save.js';
 import {threadsAtBankedHearth} from '../world/open/parts/threads.js';
 import {runBankedRoutines} from '../world/open/routine-run-rule.js';
-import {daySecondsOf, partOfDay} from '../world/open/day-rule.js';
+import {daySecondsOf, outingAvailable, partOfDay, reserveOuting} from '../world/open/day-rule.js';
 import {isHeld} from '../world/open/holds.js';
 import {savedOpenRecord} from '../world/open/open-save.js';
+import {mesaNeedsSecondOuting, settleMesaAtDusk} from '../world/jobs/day-3-mesa-rule.js';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = n => Number.isSafeInteger(n) && n >= 0;
@@ -86,14 +88,22 @@ export function directBankedOpenWorld(world, {storyChoices, holds, view} = {}) {
 }
 
 
-// Night 2 has its own authored bank and replay. Later banks are part of the
-// open-world settlement, so the ledger and routine record move together.
-export function bankOpenHearth(world, night, {storyChoices, holds = [], view} = {}) {
-  if (storyChoices !== true || world.ledger.night !== night || night <= 2) return null;
+// A chapter banks its own night. Otherwise the open-world settlement moves
+// the ledger and routine record together.
+export function bankOpenHearth(world, night, {storyChoices, featureFlags, holds = [], view} = {}) {
+  if (storyChoices !== true || world.ledger.night !== night) return null;
+  const current = chapterForNight(world.ledger, featureFlags, storyChoices);
+  if (current && !current.finished) return null;
   if (!['dusk', 'dark'].includes(partOfDay(daySecondsOf(world)))) return null;
+  return bankStoryOpenWorld(world, {storyChoices, holds, view, mesaEnabled: featureFlags?.enabled('story-day-3') === true});
+}
+
+export function bankStoryOpenWorld(world, {storyChoices, holds = [], view, mesaEnabled = false} = {}) {
   const delivered = runBankedRoutines(world, {held: isHeld(holds, 'routines')});
-  const {ledger} = bankHearth(delivered.ledger);
+  const {ledger} = bankHearth(mesaEnabled ? settleMesaAtDusk(delivered.ledger) : delivered.ledger);
   const open = {...delivered.open, resting: [], day: {night: ledger.night, seconds: 0}};
-  return directBankedOpenWorld({...delivered, ledger, open}, {storyChoices, holds,
-    view: {...view, partOfDay: 'dawn', outingAvailable: true}});
+  const dawn = {...delivered, ledger, open};
+  const worldAtDawn = mesaEnabled && mesaNeedsSecondOuting(ledger) ? reserveOuting(dawn) : dawn;
+  return directBankedOpenWorld(worldAtDawn, {storyChoices, holds,
+    view: {...view, partOfDay: 'dawn', outingAvailable: outingAvailable(worldAtDawn)}});
 }

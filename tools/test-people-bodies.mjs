@@ -2,7 +2,8 @@
 // With no argument every body is measured. `node tools/test-people-bodies.mjs people/clinker` measures the
 // files whose path holds that text and compares them with their own rows of the list below, nothing else.
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {closedParts} from './people-mesh-topology.mjs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {Vector3, Texture} from 'three';
@@ -10,9 +11,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const assets = new URL('../public/assets/', import.meta.url);
 const wasteland = 'models/wasteland/';
-function models(folder, prefix = '') {
-  const files = readdirSync(new URL(folder, assets)).filter(f => f.startsWith(prefix) && f.endsWith('.glb'));
-  assert.ok(files.length, folder);
+function models(folder, prefix = '', optional = false) {
+  const directory = new URL(folder, assets);
+  if (optional && !existsSync(directory)) return [];
+  const files = readdirSync(directory).filter(f => f.startsWith(prefix) && f.endsWith('.glb'));
+  if (!optional) assert.ok(files.length, folder);
   return files.map(f => folder + f);
 }
 const paths = [
@@ -21,14 +24,14 @@ const paths = [
     'scablands/folk'].map(id => wasteland + id + '.glb'),
   ...models(wasteland + 'people/'), ...models('heli/people/'), ...models('models/ski/', 'skier-'), 'models/lab/brian.glb',
   // PEOPLE-TRIAL bodies. The game draws none of them, and each has to pass both checks: none goes on the list below.
-  ...models(wasteland + 'trial/'),
+  ...models(wasteland + 'trial/', '', true),
 ];
 const bodyFile = path => path.replace(wasteland,'').replace(/\.glb$/,'');
-// A trial file is measured as the kind of body it stands in for: `trial/arms-b` as the player's own arms (its
-// joints are the wrists), `trial/cinder-b` as a crew fighter (its near and far levels are never drawn together).
+// A fighter's near and far levels are drawn separately.
 const crewIds = new Set(models(wasteland + 'crew/').map(path => bodyFile(path).replace('crew/','')));
-const ownArms = file => file.includes('/hands/') || /^trial\/arms-[a-z0-9]+$/.test(file);
-const crewBody = file => file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
+const ownArms = file => file.startsWith('first-person/hands/');
+const ashBody = file => /^(?:trial|people)\/ash-(?:smotherer|thrower|raider)$/.test(file);
+const crewBody = file => ashBody(file) || file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
 const only = process.argv[2] ?? '';
 const chosen = paths.filter(path => path.includes(only));
 assert.ok(chosen.length, 'no body file has "'+only+'" in its path');
@@ -278,6 +281,21 @@ async function measure(path) {
   scene.updateMatrixWorld(true);
   const json = parser.json, cache = new Map(), groups = new Map();
   const file = bodyFile(path);
+  if (ashBody(file)) {
+    const vesper = readFileSync(new URL(wasteland+'crew/vesper.glb',assets));
+    assert.ok(bytes.length <= vesper.length, file+' exceeds Vesper’s '+vesper.length+' bytes');
+    const levels = new Set();
+    scene.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const lod = mesh.userData.lod;
+      assert.ok(lod === 'near' || lod === 'far', mesh.name+' needs its own detail level');
+      assert.ok(mesh.isSkinnedMesh && !levels.has(lod) && !Array.isArray(mesh.material), lod+' needs one skinned draw');
+      levels.add(lod);
+      assert.ok(mesh.geometry.index.count/3 <= (lod === 'near' ? 6500 : 1740), lod+' triangle budget');
+      assert.deepEqual(closedParts(mesh.geometry), {parts:3,openEdges:0}, lod+' needs three closed surfaces');
+    });
+    assert.deepEqual([...levels].sort(), ['far','near']);
+  }
   scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const lineage = [];

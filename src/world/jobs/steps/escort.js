@@ -198,7 +198,8 @@ export function stepEscort(step, state, view, dt = 0) {
     const health = Math.max(0, Math.min(step.health, truck.health));
     if (Number.isFinite(health)) {
       gasMeasured = true;
-      blockEvents.push({type: 'routineGasArrived', load: Math.floor(step.measureGas * health / step.health), clean: !lessonHurt});
+      const tank = step.plated ? step.health - (step.health - health) / 2 : health;
+      blockEvents.push({type: 'routineGasArrived', load: Math.floor(step.measureGas * tank / step.health), clean: !lessonHurt});
     }
   }
   return { state: {...state, ...ambushState, ...lesson, ...(gasMeasured ? {gasMeasured} : {}), ...(ending ? {ending} : {})}, complete, requests, events: blockEvents, ...(closingLines ? {closingLines} : {}) };

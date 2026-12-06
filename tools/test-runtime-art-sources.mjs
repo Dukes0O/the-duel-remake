@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const runtimeModels = 'public/assets/models/wasteland';
 const families = [
-  { name: 'crew', script: 'crew-fighters.py', args: [], keyModel: 'crew/rook.glb' },
+  { name: 'crew', script: 'people-crew.py', args: [], keyModel: 'crew/rook.glb' },
   { name: 'first-person', script: 'first-person-gear.py', args: ['--round', '1'], keyModel: 'first-person/rpg.glb' },
   { name: 'rustwall', script: 'rustwall.py', args: ['--round', '1'], keyModel: 'rustwall/wall.glb' },
 ];
@@ -110,6 +110,16 @@ for (const family of families) {
       assert.ok(existsSync(join(root, path)), `${path} is missing`);
       inspectGlb(join(root, path));
     }
+  });
+}
+
+// Each hand has its own generator plan and stores its crew atlas in the GLB.
+for (const owner of ['rook','cinder','dune','jax','nell','odessa','tusk','wren']) {
+  check(owner+' hand keeps its embedded atlas at the game path', () => {
+    const plan = planFor({script:'people-arms.py',args:['--person',owner]});
+    const path = runtimeModels+'/first-person/hands/'+owner+'.glb';
+    assert.deepEqual(plan.glb.map(output=>relativeOutput(output,'.glb')),[path]);
+    inspectGlb(join(root,path));
   });
 }
 

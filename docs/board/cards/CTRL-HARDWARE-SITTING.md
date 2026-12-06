@@ -2,6 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Added 02:17, 5 December 2026 (`CTRL-PROMPTS-REST` closed). Also read at this sitting:** the helicopter's
+engine-out caption and the practice race's briefing with the real wheel and the real joystick in the hand, since
+both now name the control in use and neither has been read from a real device.
+
 **Kyle's own try.** Claude keeps this card and marks it as waiting on Kyle only when `CTRL-RELEASE` is done.
 Until that day nothing in the building waits for Kyle.
 **Order:** after `CTRL-RELEASE`.

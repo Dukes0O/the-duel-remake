@@ -231,7 +231,7 @@ function finish(duel, reason, winnerId = null) {
   state.status = 'arena_result';
   state.results = {arena: arena.result};
   const winner = arena.participants.find(p => p.id === placings[0]);
-  duel._callout(arena.mode === 'world-job' && reason === 'rider-fight-lost' ? 'THE RIDERS WON' : arena.mode === 'world-job' ? 'JOB COMPLETE / YOU WIN' : arena.mode === 'ambush-alley' ?
+  if (reason !== 'people-harm-failed') duel._callout(arena.mode === 'world-job' && reason === 'rider-fight-lost' ? 'THE RIDERS WON' : arena.mode === 'world-job' ? 'JOB COMPLETE / YOU WIN' : arena.mode === 'ambush-alley' ?
     winnerId === 'player' ? 'AMBUSH ALLEY / YOU WIN' : 'THE FORT FELL' : winner.id === 'player' ?
     arena.mode === 'warlord' ? 'WARLORD DUEL / YOU WIN' : arena.mode === 'fuel-run' ? 'FUEL RUN / YOU WIN' :
       arena.mode === 'bounty-hunt' ? 'BOUNTY HUNT / YOU WIN' :
@@ -323,6 +323,12 @@ export function stepArenaEvent(duel, dt) {
   const scablands = !!duel.course.def.scablands;
   const talk = activeTalkStep(state);
   if (talk) {
+    // Dialogue freezes the combat clock. Let only the flamer's closing puff finish in this shot.
+    const bursts = state.combat?.bursts;
+    for (let i = (bursts?.length ?? 0) - 1; i >= 0; i--) {
+      const puff = bursts[i];
+      if (puff.fromHandFlamer && (puff.age += dt) >= 1.5) bursts.splice(i, 1);
+    }
     if (walkDuringTalk(state)) {
       const input = state.fighterInput, interact = state.input.interact;
       state.fighterInput = {...input, fire: false, aim: false, interact: false};
@@ -340,7 +346,8 @@ export function stepArenaEvent(duel, dt) {
   state.stageTimeSec += dt; state.totalTimeSec += dt;
   const job = arena.worldJob?.job;
   if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || job?.stepState.townEnding ||
-      isCarriedFootFighter(job?.steps[job.stepIndex]))) {
+      job?.steps[job.stepIndex]?.stationary || isCarriedFootFighter(job?.steps[job.stepIndex]))) {
+    if (job?.steps[job.stepIndex]?.craneControls) prepareWorldJobControls(duel);
     state.speedMph = 0; state.pushVelocity = 0;
     if (arena.worldJob.job.stepState.townEnding && state.fighter) {
       state.fighter.speed = 0;

@@ -44,7 +44,23 @@ export function handleLedgerMenuAction(action, focused) {
   return true;
 }
 
+const DAY_3_MARK_LINES = Object.freeze({
+  'paid-ash-toll': 'You paid the ash toll.',
+  'fought-the-bridge': 'You fought your way across the Girder Bridge.',
+  'ships-watch': "The Deck Folk are keeping the ships' watch.",
+  'ships-watch-day': 'The Deck Folk kept watch for Bess in daylight.',
+  'day-3-player-car-wrecked': "Your car was wrecked and can't answer the night's alarm.",
+  'borer-apprentice': 'The apprentice watched you make the first cut under the mesa.',
+  'tunnel-open': 'The road under the mesa is open.',
+  'ash-men-know-tunnel': 'The Ash Men know the tunnel under the mesa.',
+});
+
+export function day3LedgerMemories(ledger) {
+  return Object.entries(DAY_3_MARK_LINES).filter(([id]) => ledger?.marks.includes(id)).map(([, line]) => line);
+}
+
 export const LEDGER_MARK_LINES = Object.freeze({
+  ...DAY_3_MARK_LINES,
   ...NIGHT_1_MARKS,
   'know-south-ford': 'The Walkers told you about the South Ford.',
   'dace-knows-the-count': 'You told Dace how many embers the town has left.',
@@ -81,7 +97,7 @@ function tellingLine({slot, key}, value, other) {
   }
 }
 
-export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML) {
+export function ledgerReplayMarkup({differences, confirming, issue, discoveryPending}, escapeHTML) {
   const button = (action, label) => '<button type="button" data-action="night-2-replay-' + action + '">' + label + '</button>';
   const warning = confirming ? '<p id="ledger-replay-warning" class="story-replay-warning">The first telling will be forgotten.</p>' : '';
   const status = issue ? '<p role="status">' + escapeHTML(issue) + '</p>' : '';
@@ -89,7 +105,7 @@ export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML)
     '</td><td>' + escapeHTML(tellingLine(fact, fact.played, fact.kept)) + '</td></tr>').join('');
   const content = '<table><thead><tr><th scope="col">As it stands</th><th scope="col">This time</th></tr></thead>' +
     '<tbody>' + (rows || '<tr><td colspan="2">The two tellings leave the same marks.</td></tr>') + '</tbody></table>';
-  const controls = confirming ? button('cancel', 'Go back') + button('replace', 'Keep this time')
+  const controls = discoveryPending ? button('discover', 'Retry save') : confirming ? button('cancel', 'Go back') + button('replace', 'Keep this time')
     : button('keep', 'Keep how it stands') + button('review', 'Keep this time');
   return '<section class="yard-home-panel story-replay story-tin-ledger" role="dialog" aria-modal="true" aria-labelledby="ledger-title"' +
     (confirming ? ' aria-describedby="ledger-replay-warning"' : '') + '>' +
@@ -100,12 +116,12 @@ export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML)
 
 // STORY-NIGHT-2-FLOW: the end of a night in the world. One line of what people remember at the top of the screen and a
 // Continue at the foot; the dawn over the hearth stays in view between them.
-export function night2DawnMarkup({remembered, issue = '', page}, escapeHTML) {
+export function night2DawnMarkup({remembered, issue = '', page, retry = false}, escapeHTML) {
   return '<section class="story-dawn' + (page?.night === 1 ? ' night-one-dawn' : '') + '" aria-label="Dawn">' +
     (page ? ledgerPageMarkup(page, escapeHTML) : '') +
     (remembered ? '<p class="story-dawn-note" role="status">' + escapeHTML(remembered) + '</p>' : '') +
     (issue ? '<p class="story-dawn-issue" role="status">' + escapeHTML(issue) + '</p>' : '') +
-    '<footer><button type="button" data-action="night-2-continue">Continue</button></footer></section>';
+    '<footer><button type="button" data-action="night-2-continue">' + (retry ? 'Retry save' : 'Continue') + '</button></footer></section>';
 }
 
 // The journal from the pause menu: the same page the Story Wall shows, with the way back to the pause card.

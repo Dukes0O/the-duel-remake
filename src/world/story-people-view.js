@@ -1,12 +1,14 @@
+import {shadePhotographedBody} from '../photographed-body.js';
 import {NIGHT_1_DINER, NIGHT_1_SITES} from './jobs/night-1.js';
 // Only the world job moves a person's feet across the land. Gaze, weight,
 // breathing, gestures and the point above the head belong to the presentation.
 import * as THREE from 'three';
+import {footFallProgress, friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
-import {HANDCART, STORY_FIGURES, attendTo} from './jobs/story-people.js';
+import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
 import {allowsCastBody, CAST_BODIES, STORY_SOURCES, storyBodyId} from './cast.js';
 
 const {walkers: WALKERS, folk: FOLK, tin: TIN_PEOPLE,
@@ -15,7 +17,7 @@ const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ'
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
 const SIDES = Object.freeze([['L', -1], ['R', 1]]);
-const tinCast = new Set(Object.keys(STORY_FIGURES).filter(id => CAST_BODIES[storyBodyId(id)].source === TIN_PEOPLE));
+const tinCast = new Set(Object.keys(TIN_TASKS));
 const carrying = new Set(['haul-sack', 'carry-bucket']);
 
 function sourceFor(person) {
@@ -125,6 +127,7 @@ function makeFigure(id, asset, trial = null) {
   const piece = source === FOLK ? asset.scene.getObjectByName(bodyNode) : asset.scene;
   if (!piece) throw new Error('Story cast is missing ' + id);
   const model = cloneSkin(piece);
+  shadePhotographedBody(model, !source.startsWith(STORY_SOURCES.people));
   model.position.set(0, 0, 0);
   const removed = [];
   const props = [];
@@ -137,7 +140,7 @@ function makeFigure(id, asset, trial = null) {
     }
     if (!node.isSkinnedMesh) return;
     if (((source === WALKERS || source === TIN_PEOPLE || source === OPEN_FIGURES_2) && node.name !== bodyNode) ||
-        (source.startsWith(STORY_SOURCES.crew) && node.name.includes('-far'))) removed.push(node);
+        ((trial || source.startsWith(STORY_SOURCES.crew)) && (node.userData?.lod === 'far' || node.name.includes('-far')))) removed.push(node);
     else body = node;
   });
   for (const mesh of removed) { mesh.removeFromParent(); mesh.skeleton?.dispose(); }
@@ -171,6 +174,7 @@ function makeFigure(id, asset, trial = null) {
   }
   const owned = [];
   if (source === FOLK) bindClothing(model, body, joints, owned);
+  if (id === 'odessa') fitForgeTools(joints, props, owned);
   model.traverse(node => {
     if (!node.isMesh) return;
     node.castShadow = node.receiveShadow = true;
@@ -222,7 +226,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // Wim also appears in the older fence scene. Only the open land changes her rest.
   const openResident = openJob || tinCast.has(person.id) || !!figure.work;
   if (figure.first) {
-    if (openResident && person.action === 'sleep') {
+    if ((openResident || person.id === 'clinker') && person.action === 'sleep') {
       figure.seated = 1;
       figure.asleep = 1;
     }
@@ -239,8 +243,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   figure.asleep += ((person.action === 'sleep' ? 1 : 0) - figure.asleep) * blend;
   figure.armReach += ((person.action === 'push-cart' ? 1 : 0) - figure.armReach) * blend;
   const sit = figure.seated, sleep = figure.asleep, push = figure.armReach;
-  const sideRest = openResident ? sleep : 0;
-  const campSleep = openResident ? 0 : sleep;
+  const flatSleep = openResident || person.id === 'clinker';
+  const sideRest = flatSleep ? sleep : 0;
+  // Asleep on a stool (Old Smoke at the shared fire): the legs stay seated on it while the body slumps and the head drops.
+  const campSleep = flatSleep || person.seat === 'stool' ? 0 : sleep;
   const moving = person.action === 'walk' || person.action === 'run' || person.action === 'push-cart' ||
     person.action === 'home-carry-sheet' ||
     person.action === 'walk-tied' || person.action === 'carry-frame' || person.action === 'carry-lamp' ||
@@ -270,14 +276,14 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * sleep - (running ? .69 : 0) - .5 * gestureSide,
       0, -sign * (sign < 0 ? .34 : .25) * sleep);
   }
-  if (wave) {
+  if (wave || person.action === 'wave') {
     poseBone(joints.upper_armR, -.65, 0, -.95);
     poseBone(joints.forearmR, -1.45, .25 * Math.sin(clock * 8), 0);
   }
   if (tinCast.has(person.id) || person.action === 'cook' || person.action === 'bank-kiln' || carrying.has(person.action))
     poseTinTask(figure, person, clock);
   if (figure.routineProp) figure.routineProp.visible = carrying.has(person.action);
-  if (figure.work) poseWork(figure, person, clock, stride);
+  if (figure.work || person.action === 'show-hands') poseWork(figure, person, clock, stride);
   // Home builders use the same rig-space posing as every other person. Their work clock belongs to the rule.
   if (person.action === 'home-carry-sheet' && person.carrying) {
     for (const [side,sign] of SIDES) {
@@ -295,7 +301,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
-  else if (openResident) {
+  else if (flatSleep) {
     model.rotation.set(0, 0, 0);
     model.position.x = 0;
   }
@@ -388,6 +394,28 @@ function poseTinTask(figure, person, clock) {
   }
 }
 
+// Preserve the forge's torch and billet on Odessa's hands. Their dimensions and
+// palm-relative transforms are from her original ten-sided Tin Town tools.
+function fitForgeTools(joints, props, owned) {
+  const steel = new THREE.MeshStandardMaterial({color:new THREE.Color(.18,.21,.20), roughness:.88});
+  owned.push(steel);
+  const kit = [
+    ['weld', 'torch', 'handR', .022, .241868, [.010,.048730,-.126251], [-.686232,0,0,.727383]],
+    ['carry', 'billet', 'handL', .054, .59, [.274997,.031860,-.007338], [-.452343,-.452343,-.543494,.543494]],
+  ];
+  for (const [action, name, hand, radius, length, position, rotation] of kit) {
+    const geometry = new THREE.CylinderGeometry(radius, radius, length, 10);
+    const node = new THREE.Mesh(geometry, steel);
+    node.name = 'odessa_' + action + '_' + name;
+    node.position.fromArray(position);
+    node.quaternion.fromArray(rotation).normalize();
+    node.visible = false;
+    joints[hand].bone.add(node);
+    props.push({node, action});
+    owned.push(geometry);
+  }
+}
+
 function addRoutineProp(figure, id) {
   const prop = new THREE.Group();
   // Cinder and the porter haul sacks; the child carries a bucket.
@@ -421,6 +449,25 @@ function addRoutineProp(figure, id) {
   figure.routineProp = prop;
 }
 
+function updateBandage(figure, show) {
+  if (show && !figure.bandage) {
+    const forearm = figure.joints.forearmL?.bone, hand = figure.joints.handL?.bone;
+    if (!forearm || !hand) return;
+    const span = forearm.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
+    const length = span.length();
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(length * .25, length * .31, length * .43, 12),
+      new THREE.MeshStandardMaterial({color: 0xded2b3, roughness: .97}));
+    wrap.name = 'story-arm-bandage';
+    wrap.position.copy(span).multiplyScalar(.58);
+    wrap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), span.normalize());
+    wrap.castShadow = wrap.receiveShadow = true;
+    forearm.add(wrap);
+    figure.owned.push(wrap.geometry, wrap.material);
+    figure.bandage = wrap;
+  }
+  if (figure.bandage) figure.bandage.visible = show;
+}
+
 function releaseFigure(figure) {
   figure.cart?.dispose();
   figure.stool?.dispose();
@@ -428,7 +475,7 @@ function releaseFigure(figure) {
   const skeletons = new Set();
   figure.root.traverse(node => { if (node.skeleton) skeletons.add(node.skeleton); });
   for (const skeleton of skeletons) skeleton.dispose();
-  for (const geometry of figure.owned) geometry.dispose();
+  for (const resource of figure.owned) resource.dispose();
   figure.root.removeFromParent();
 }
 
@@ -489,12 +536,14 @@ export function createStoryPeopleView(loadAsset) {
         }
         figure.root.visible = Math.hypot(at.x - viewer.x, at.z - viewer.z) < 95;
         if (!figure.root.visible) continue;
+        updateBandage(figure, person.bandaged === true);
         const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root) ?? 0;
-        if (person.action === 'sit' && !person.seat && !figure.stool) {
+        const hasStool = person.action === 'sit' && !person.seat || person.action === 'sleep' && person.seat === 'stool';
+        if (hasStool && !figure.stool) {
           figure.stool = createCampStool(person.height);
           figure.root.add(figure.stool.root);
         }
-        if (figure.stool) figure.stool.root.visible = person.action === 'sit' && !person.seat;
+        if (figure.stool) figure.stool.root.visible = hasStool;
         const speaking = person.id === speaker;
         const window = person.id === 'dot' && worldJob.night1 && worldJob.night1.route !== 'boneyard' ? NIGHT_1_SITES.dotWindow : null;
         const player = gazeTarget ?? viewer;
@@ -505,6 +554,10 @@ export function createStoryPeopleView(loadAsset) {
             action: at.x === yieldPose.goal.x && at.z === yieldPose.goal.z ? 'stand' : 'walk'} : person;
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
+        const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
+        const bump = person.carBump;
+        const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;
+        figure.root.rotation.z = Math.PI/2 * fall + .27 * friendlyFlinch(worldJob, person.id) + .18 * lean;
       }
       // Both skeletons must have reached this frame before fitting a shared pane.
       for (const person of people) {
@@ -594,12 +647,19 @@ const WORK_POSES = {
   'hands-on-hips'(arm) {
     for (const [side, sign] of SIDES) arm(side, -.29, sign*1.01, -.34, -sign*1.69);
   },
+  'show-hands'(arm) {
+    for (const [side, sign] of SIDES) arm(side, -.19, sign * .42, -.55, 0);
+  },
   'hold-ledger'(arm, joints) {
     arm('L', .53, -.55, -2.11, .55);
     poseBone(joints.head, -.06, .07, -.065);
   },
   'hold-coil'(arm) { arm('R', .34, .07, -2.63, -.26); },
   'carry-lamp'(arm, joints, clock, stride) { arm('R', -.16 + .025*stride, .24, -1.22, -.18); },
+  point(arm, joints) {
+    arm('R', -1.42, .14, -.18, -.08);
+    poseBone(joints.head, .17, -.22);
+  },
   lookout(arm, joints, clock) {
     arm('R', -1.73, .12, -1.77, -.84);
     poseBone(joints.neck, -.05, .31 * Math.sin(clock * .63));

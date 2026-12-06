@@ -2,7 +2,7 @@ import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import {validateTalkScene} from '../src/story/talk.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {MISSION_NOTES, BOARD_CUES, BOARD_POINTER, changeMissionNote, missionBoardList, missionNote,
+import {missionNotes, BOARD_CUES, BOARD_POINTER, changeMissionNote, missionBoardList, missionNote,
   newMissionBoard, readableMissionBoard, refreshMissionBoard, missionNoteWords} from '../src/story/mission-board.js';
 import {savedMissionBoard, writeMissionBoard} from '../src/story/mission-board-save.js';
 import {boardForYard, missionBoardMarkup, useYardMissionBoard} from '../src/story/mission-board-ui.js';
@@ -22,6 +22,9 @@ import {apprenticeAway} from '../src/world/open/content/home-timber.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {normalizeProfile, createProfile} from '../src/progression.js';
 
+const MISSION_NOTES = missionNotes();
+assert.equal(MISSION_NOTES, missionNotes(), 'board reads share a stable note catalog');
+assert(MISSION_NOTES.every(Object.isFrozen) && Object.isFrozen(MISSION_NOTES), 'the shared catalog is immutable');
 const flags = {enabled: () => true};
 const off = {enabled: id => id !== 'mission-board'};
 const esc = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;');

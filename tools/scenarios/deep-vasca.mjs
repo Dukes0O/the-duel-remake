@@ -16,7 +16,8 @@ export async function run(context){
   const report={steps:[],captures:[],scope:'memory-only save; deep-vasca enabled by QA flag; no frame timing'};
   await context.command('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
   await context.navigate('/tools/menu-check.html?flags=the-deep,deep-vasca');
-  await context.waitFor('window.__qaApp','QA app',60000);
+  // Ask only whether the app is there: read back whole, it loops (App._storyController.app since APP-SPLIT-STORY).
+  await context.waitFor('!!window.__qaApp','QA app',60000);
   await context.evaluate(`(()=>{const a=window.__qaApp;a.returnToMenu();for(const panel of document.querySelectorAll('details'))panel.hidden=true;
     a.profile={...a.profile,unlockedCars:['falcone_sirena'],deep:{kit:true,found:['kelp-coast'],raised:${JSON.stringify(SIX)}}};a._saveProfile();
     a.startCampaign({mode:'duel',seed:1989,opponentCount:1,startStage:0,car:'falcone_f42'});${STAND}})()`);

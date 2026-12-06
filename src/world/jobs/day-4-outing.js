@@ -1,0 +1,207 @@
+import {HOME_BUILDS} from '../open/content/home-ground.js';
+import {LAND} from '../scablands-names.js';
+import {ROAD_NET} from '../scablands-road.js';
+import {nearestOnLine, pathLength, sampleLine, sliceLine} from '../scablands-ways.js';
+import {night2Point} from './night-2-sites.js';
+import {freshNight1Pot, NIGHT_1_BREAKOUT, stepNight1Drive} from './night-1-rule.js';
+import {haulKnockKg, haulRattle, HAUL_RULE} from './steps/haul.js';
+import {escortCarStart} from './steps/escort.js';
+import {day4RoadFriend} from './day-4-rule.js';
+
+export const GIRDER_COUNT = 4;
+export const GIRDER_KG = HOME_BUILDS.tower.kg / GIRDER_COUNT;
+const closeEnough = (point, place, metres = place.radius) => !!point &&
+  Math.hypot(point.x - place.position.x, point.z - place.position.z) <= metres;
+const locate = (id, name, at, radius = 12) => ({id, name, position: night2Point(at.x, at.z), radius});
+const town = LAND.at('tin-town');
+const forge = night2Point(6013, 10);
+const store = locate('day-4-girder-yard', 'Forge yard', night2Point(6017, 18));
+const pile = locate('day-4-girder-pile', 'Girders at the Boneyard', LAND.at('boneyard', 34, 22));
+export const DAY_4_TOWER_PLACES = Object.freeze({
+  'tower-west-fence': locate('tower-west-fence', 'The open west fence', night2Point(5939, 21)),
+  'tower-wash': locate('tower-wash', 'The Wash', LAND.at('the-wash', 35, 30)),
+  'tower-bridge-rise': locate('tower-bridge-rise', 'The rise above the bridge', LAND.at('girder-bridge', -65, 65)),
+});
+
+const driveStage = (carStart, vehicle) => ({carStart, vehicle, positions: [], light: 'day', resetActors: true});
+const pathRows = (points, label, spacing = 92) => sampleLine(points, spacing).map((point, index) =>
+  locate(label + '/' + index, label, point, index === 0 ? 24 : 36));
+
+export function day4ShipsStep(ledger) {
+  const ridge = [...ROAD_NET.road('ridge-road').points].reverse();
+  const spur = [...ROAD_NET.road('ridge-spur').points].reverse();
+  const salt = ROAD_NET.road('salt-road').points;
+  const branch = nearestOnLine(salt, spur.at(-1).x, spur.at(-1).z).along;
+  const points = [...ridge, ...spur, ...sliceLine(salt, branch, pathLength(salt))];
+  const path = pathRows(points, 'Ships road', 110);
+  const start = escortCarStart(path, -4, 2);
+  const feud = Math.max(0, ['Watching', 'Raiding', 'Hunting', 'War party'].indexOf(ledger.feud));
+  const groups = feud < 2 ? 1 : 2;
+  const ambushes = [0.36, .68].slice(0, groups).flatMap((share, index) => {
+    const before = sliceLine(points, pathLength(points) * share, pathLength(points) * share + 12);
+    const at = before[0], end = before.at(-1);
+    const angle = Math.atan2(end.x - at.x, end.z - at.z);
+    return Array.from({length: 2 + Number(feud >= 2)}, (_, rider) => {
+      const side = rider % 2 === 0 ? -1 : 1;
+      return {id: 'day-4-ships-rider-' + index + '-' + rider, renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health: 100,
+        start: {position: night2Point(at.x + Math.cos(angle) * side * 62 + rider * 12,
+          at.z - Math.sin(angle) * side * 62)}, stationSide: side};
+    });
+  });
+  const friend = day4RoadFriend(ledger);
+  const turnout = sliceLine(points, pathLength(points) * .36, pathLength(points) * .36 + 1)[0];
+  const roadFriend = friend && {...friend, position: night2Point(turnout.x + 16, turnout.z + 14)};
+  const stage = driveStage(start, null);
+  if (roadFriend) stage.positions.push(roadFriend);
+  return {id: 'ships-drive', kind: 'day-4-ships', then: 'kiln-count', path, destination: path.at(-1),
+    what: 'Take the pot to the ships.', potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
+    waitingActors: ambushes, chapterStage: stage, roadFriend, stopAtDestination: true};
+}
+
+export function stepDay4Ships(step, state, view, dt) {
+  const raid = (view.actors ?? []).filter(actor => actor.id.startsWith('day-4-ships-rider-') && actor.health > 0 &&
+    closeEnough(view.carPosition, actor, 22));
+  const boxed = (state.boxed ?? 0) + (raid.length >= 2 && Math.abs(view.speedKmh ?? 0) < 8 ? dt : -(state.boxed ?? 0));
+  const drive = stepNight1Drive(step, state, view, dt);
+  const next = {...drive.state, boxed};
+  const trapped = step.breakingOut && state.boxedAt && closeEnough(view.carPosition, state.boxedAt, 72);
+  next.trapSeconds = trapped ? (state.trapSeconds ?? 0) + dt : 0;
+  const lostEscape = next.trapSeconds >= NIGHT_1_BREAKOUT.deadlineSeconds;
+  next.aidCleared = state.aidCleared || Boolean(state.aid && next.trapSeconds >= 6);
+  const wrecked = view.combatWrecking === true || lostEscape;
+  if (wrecked || !next.pot.lumps) return {...drive, state: next, complete: true, goto: 'kiln-count',
+    events: [{type: 'day4Ships', wrecked}]};
+  if (!step.breakingOut && boxed >= 3.5) {
+    const boxedAt = {position: {...view.carPosition}};
+    const helper = step.roadFriend && closeEnough(view.carPosition, step.roadFriend, 120) ? step.roadFriend : null;
+    return {...drive, state: {...next, boxedAt}, complete: true, goto: 'ships-surround',
+      events: [{type: 'day4Boxed', helper, state: {...next, boxedAt}}]};
+  }
+  if (!drive.complete) return {...drive, state: next};
+  return {...drive, state: next, goto: 'kiln-count', events: [{type: 'day4Ships', delivered: next.pot.lumps === 2}]};
+}
+
+export function day4GirdersStep() {
+  const tinRoad = [...ROAD_NET.road('tin-road').points].reverse();
+  const gateRoad = ROAD_NET.road('east-road').points;
+  const turn = nearestOnLine(gateRoad, tinRoad[0].x, tinRoad[0].z).along;
+  const towardBoneyard = pathRows([...sliceLine(gateRoad, turn, pathLength(gateRoad)).reverse(), ...tinRoad, pile.position],
+    'Boneyard road', 105);
+  const start = {...escortCarStart(towardBoneyard, -15, 5), ...night2Point(town.x - 25, town.z + 120)};
+  return {id: 'haul-girders', kind: 'day-4-girders', then: 'raise-tower', what: 'Drive the flatbed to the Boneyard.',
+    pile, drop: store, path: towardBoneyard, maxKg: HOME_BUILDS.tower.kg, chapterStage: driveStage(start, 'flatbed')};
+}
+
+// DAY-4-HAUL-MARKER: the marker shows the road point after the one nearest the truck, never one behind the point it
+// shows already, so a truck that cuts across the flats picks the road up again where it rejoins it. The road's last
+// point is passed only inside its own radius: on the way home that point lies just inside Tin Town's gate, and the
+// yard beyond the fence is shown only once the truck is through. path.length means the pile or the yard.
+function routeIndex(path, index, player) {
+  if (!player || index >= path.length) return index;
+  let nearest = index, best = Infinity;
+  for (let i = index; i < path.length; i++) {
+    const metres = Math.hypot(player.x - path[i].position.x, player.z - path[i].position.z);
+    if (metres < best) { best = metres; nearest = i; }
+  }
+  const next = Math.max(index, Math.min(nearest + 1, path.length - 1));
+  return next === path.length - 1 && closeEnough(player, path[next]) ? path.length : next;
+}
+
+export function day4HaulLine(step, state) {
+  if (state.loaded === GIRDER_COUNT) return 'Take all four girders to the forge. Drive slowly over rough ground.';
+  if (state.dropped?.length) return state.backAtForge
+    ? 'Go back for the missing girders, or use Interact here to leave them on the road.'
+    : 'A girder fell off. Go back and stop beside it to load it again.';
+  return state.atPile ? 'Hold still while the four girders are loaded.' : step.what;
+}
+
+export function stepDay4Girders(step, state, view, dt) {
+  const here = view.carPosition, kmh = Math.abs(view.speedKmh ?? 0);
+  const stopped = !view.onFoot && kmh < HAUL_RULE.stillKmh;
+  const atPile = stopped && closeEnough(here, step.pile);
+  const backAtForge = stopped && closeEnough(here, step.drop);
+  let {loaded = 0, dropped = [], picked = 0, rattle = 0, time = 0, index = 0} = state;
+  const events = [];
+  const recover = dropped.findIndex(place => closeEnough(here, place));
+  const loading = atPile && picked < GIRDER_COUNT || stopped && recover >= 0;
+  time = loading ? time + dt : 0;
+  if (loading && time >= HAUL_RULE.liftSeconds) {
+    time = 0;
+    loaded++;
+    if (atPile && picked < GIRDER_COUNT) picked++;
+    else dropped = dropped.filter((_, i) => i !== recover);
+    events.push({type: 'day4GirderLoaded', cue: 'world.bellows.load'});
+  }
+  if (!stopped && loaded > 0 && here) {
+    const kg = loaded * GIRDER_KG;
+    rattle += haulRattle({roughness: view.roughness, kmh, loadKg: kg, dt, difficulty: view.difficulty});
+    if (view.severeHit || haulKnockKg(kg, view.hitKmh, view.difficulty) > 0 || rattle >= HAUL_RULE.rattleLimit) {
+      loaded--;
+      rattle = 0;
+      dropped = [...dropped, locate('girder-' + (state.drops ?? 0), 'Dropped girder', here, 8)];
+      events.push({type: 'day4GirderDropped', cue: 'vehicle.crush'});
+    }
+  }
+  const next = {...state, loaded, dropped, picked, rattle, time, atPile, backAtForge, loadKg: loaded * GIRDER_KG,
+    outingSeconds: (state.outingSeconds ?? 0) + dt,
+    shedKg: dropped.length * GIRDER_KG, drops: (state.drops ?? 0) + Number(events.some(event => event.type === 'day4GirderDropped'))};
+  if (backAtForge && picked === GIRDER_COUNT && loaded === GIRDER_COUNT) {
+    events.push({type: 'day4GirdersHome'});
+    return {state: next, complete: true, events};
+  }
+  if (view.combatWrecking || backAtForge && picked > 0 && loaded < GIRDER_COUNT && view.interact) {
+    events.push({type: 'day4GirdersLost', wrecked: view.combatWrecking === true});
+    return {state: next, complete: true, events, goto: 'kiln-count'};
+  }
+  const route = picked < GIRDER_COUNT ? step.path : [...step.path].reverse();
+  if ((state.picked ?? 0) < GIRDER_COUNT && picked === GIRDER_COUNT) index = 0;
+  index = routeIndex(route, index, here);
+  // On the way out the road ends at the pile itself, so its last point already shows the pile by name.
+  const end = picked < GIRDER_COUNT ? step.pile : step.drop;
+  const atEnd = index >= route.length || index === route.length - 1 && closeEnough(end.position, route[index], 1);
+  const target = dropped[0] ?? (atEnd ? end : route[index]);
+  return {state: {...next, index}, complete: false, events, requests: [{type: 'marker', place: target}]};
+}
+
+const TOWER_HOLD_SECONDS = 3;
+
+export function day4CraneStep() {
+  const footing = night2Point(6014, .9);
+  const witnesses = [
+    ['cinder', night2Point(6019.2, 8.6)], ['odessa', night2Point(6020.5, 8.5)], ['moss', night2Point(6021.7, 7.9)],
+  ].map(([id, position]) => ({id, position, yaw: Math.atan2(footing.x - position.x, footing.z - position.z)}));
+  return {id: 'raise-tower', kind: 'day-4-crane', then: 'kiln-count', stationary: true,
+    what: 'Work the forge crane to raise the tower.', craneControls: true,
+    chapterStage: {...driveStage({...forge, heading: 0}, null), positions: witnesses},
+    sceneCamera: {position: {x: 6001, y: 8.5, z: 16}, target: {x: 6018, y: 4.6, z: 4.5}, fov: 54}};
+}
+
+export function day4CraneLine(state) {
+  if (!state.hooked) return 'Use Interact to hook the tower frame.';
+  if ((state.slew ?? 0) < 1) return 'Steer right to swing the frame over its footings.';
+  return state.lift === 1 ? '' : 'Hold the accelerator to raise the frame.';
+}
+
+export function stepDay4Crane(step, state, view, dt) {
+  const hooked = state.hooked || view.interact === true;
+  const {steer = 0, throttle = 0} = view.controls ?? {};
+  const slew = hooked ? Math.min(1, (state.slew ?? 0) + Math.max(0, steer) * dt / 2.6) : 0;
+  const before = state.lift ?? 0;
+  const raisePerSecond = Math.max(0, throttle) / 4.2;
+  const lift = slew >= 1 ? Math.min(1, before + raisePerSecond * dt) : 0;
+  const stood = lift === 1 && before < 1;
+  // Only time spent fully upright counts toward the camera hold.
+  const hold = stood ? Math.max(0, dt - (1 - before) / raisePerSecond) : lift === 1 ? (state.hold ?? 0) + dt : 0;
+  const complete = hold >= TOWER_HOLD_SECONDS;
+  const events = [];
+  if (stood) events.push({type: 'day4Cue', id: 'tower-upright', cue: 'story.tower.raised'});
+  if (complete) events.push({type: 'day4TowerRaised'});
+  return {state: {hooked, slew, lift, hold}, complete, events};
+}
+
+export function day4GasRoad(step, ledger, id, then) {
+  const plated = ledger.marks.includes('bess-plated');
+  const speed = plated ? Math.min(step.speed, 28 / 3.6) : step.speed;
+  return {...step, id, then, speed, plated, actor: {...step.actor, speed},
+    chapterStage: {...step.chapterStage, vehicle: null}};
+}

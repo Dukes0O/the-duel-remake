@@ -473,8 +473,44 @@ def column(person, spec, side=''):
                 x0, x1 = last[0], last[1]
         last = (x0, x1, y0, y1)
         shift = 0 if spec.get('behind_apron') else guide_at(z)[0] - gx
+        trunk_depth = person.spec.get('torso_depth') if spec.get('weights') == 'trunk' else None
+        if trunk_depth:
+            # On this profile the forearm crosses the middle of the waist.
+            # The photographed front and back cloth edges are visible at its sides.
+            heights, back_edges, front_edges = np.transpose(trunk_depth)
+            axis = person.spec['crops']['left'][2]
+            y0 = (axis - np.interp(row, heights, front_edges)) * front.scale
+            y1 = (axis - np.interp(row, heights, back_edges)) * front.scale
+        if spec['weights'] == 'leg' and person.spec.get('knee_return'):
+            heights, front_edges = np.transpose(person.spec['knee_return'])
+            if heights[0] <= row <= heights[-1]:
+                # The metal floats ahead of the trousers. Only its leather
+                # backing touches the cloth, as seen on the side photograph.
+                axis = person.spec['crops']['left'][2]
+                y0 = max(y0,(axis-np.interp(row,heights,front_edges))*front.scale)
         middle, half = (y0 + y1) / 2, (y1 - y0) / 2 * spec.get('depth', 1)
-        rows.append((z, x0 + shift, x1 + shift, middle - half, middle + half))
+        x0, x1 = x0 + shift, x1 + shift
+        if spec.get('tuck_at_waist') and row < measured:
+            # The thigh was measured below the hanging glove. Its full width
+            # and depth cannot continue straight up through the waistband.
+            outline = person.spec['hip_outline']
+            heights, left_edges, right_edges = np.transpose(outline)
+            fade = (measured - row) / (measured - spec['rows'][0])
+            inset, depth = spec['tuck_at_waist']
+            if side == 'L':
+                edge = (np.interp(row, heights, left_edges) + inset - front.centre) * front.scale
+                x0 += fade * max(0., edge - x0)
+            else:
+                edge = (np.interp(row, heights, right_edges) - inset - front.centre) * front.scale
+                x1 -= fade * max(0., x1 - edge)
+            half *= 1 - fade * (1 - depth)
+        leg_outline = person.spec.get('leg_outline') if side and spec['weights'] == 'leg' else None
+        if leg_outline:
+            heights, *edges = np.transpose(leg_outline)
+            a, b = edges[:2] if side == 'L' else edges[2:]
+            x0 = (np.interp(row, heights, a) - front.centre) * front.scale
+            x1 = (np.interp(row, heights, b) - front.centre) * front.scale
+        rows.append((z, x0, x1, middle - half, middle + half))
     if spec.get('behind_apron'):
         # The near hand crosses the hip in profile. Remove the isolated one-row
         # jumps at its outline before deciding which rings the trousers need.
@@ -504,7 +540,14 @@ def column(person, spec, side=''):
     if spec.get('front_panel'):
         # An apron has a front and two edges tied at the hip. The trousers are visible behind it.
         rings[:, :, 1] -= .012
-        skip.update(range(around // 2))
+        if person.key == 'dot':
+            # Her waist apron wraps behind the hip seams. Carry the side returns
+            # past the trouser outline as the advancing thigh raises the panel.
+            rings[:,:,0] *= 1.055
+            rings[:,:,1] -= .009
+            skip.update(range(2, around // 2 - 2))
+        else:
+            skip.update(range(around // 2))
     for k in range(around):
         columns.append(k)
         if k in slits and slits[k][0] in spec['slits']:
@@ -899,6 +942,20 @@ def paint(person):
             weight[:] = 1.
         seen = weight > .08
         colour = total / np.maximum(weight, 1e-6)[:, None]
+        if part['name'] == 'top' and spec.get('coat_flank'):
+            # The sack and sleeve hide this flank in the profile photograph. Lay
+            # adjacent photographed coat cloth across the hidden area in two axes.
+            view, (left, top, right, bottom) = spec['coat_flank']
+            across, depth, height = points.T
+            flank = smooth(.082, .146, across) * smooth(.08, .66, facing[:, 0])
+            flank *= smooth(.84, 1.02, height) * (1 - smooth(1.41, 1.57, height))
+            flank *= 1 - smooth(.085, .174, np.abs(depth))
+            u = np.clip((depth + .15) / .31, 0, 1)
+            v = np.clip((1.54 - height) / .62, 0, 1)
+            cloth = shots[view].sample(left + u * (right-left), top + v * (bottom-top))
+            blend = np.where(seen, flank, np.where(flank > .02, 1., 0.))[:, None]
+            colour = colour * (1-blend) + cloth * blend
+            seen |= flank > .02
         rows_hit, cols_hit = np.nonzero(hit)
         rgb[rows_hit[seen], cols_hit[seen]] = colour[seen]
         ok[rows_hit[seen], cols_hit[seen]] = True
@@ -988,7 +1045,9 @@ def fit_rest_pose(person, caps):
         for part in person.parts:
             if part['name'] == 'coat':
                 for v in part['object'].data.vertices:
-                    v.co.x *= 1.11
+                    height = v.co.z
+                    upper = smooth(person.joints['pelvis'][2] - .08, person.joints['chest'][2], height)
+                    v.co.x *= .87 + .24 * upper
         for v in caps.data.vertices:
             names = {caps.vertex_groups[g.group].name for g in v.groups}
             if names & {'chest','pelvis'}:

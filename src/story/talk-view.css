@@ -51,6 +51,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
   box-shadow: 0 2px 0 #53585b; font: 400 .8em/1.3 'Black Ops One', system-ui, sans-serif;
   text-transform: uppercase; letter-spacing: .055em;
 }
+.story-speaker-name { text-transform: none }
 /* The light face is separate from the worn rim: even its darkest grain exceeds 7:1. */
 .story-words { display: block; padding: .45em .55em .35em; background: var(--grain), var(--face) }
 .story-speech.low .story-words { font-size: .9em }

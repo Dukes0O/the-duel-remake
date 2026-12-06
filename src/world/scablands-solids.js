@@ -10,6 +10,10 @@
 // The job grid supplies standing people while story-choices is on. Big Bess and the furnace move and are targets. Other non-solids: the gate's beam and lamps and the
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
+import {openLandWalking} from './open-land-walking.js';
+import {siteWalkData} from '#sites-walk-data';
+import {riverWalkFloors} from './river-walking.js';
+import {placeWalkCells} from './site-walk-cells.js';
 import {sweepObstacle} from '../collision.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
 import {LAND} from './scablands-names.js';
@@ -52,11 +56,11 @@ const MALL_BOXES = Object.freeze([
   [-8, 9, -6, 10, 8.6], [-5, 9, -2, 10, 8.4], [-1, 9, 2, 10, 8.6], [6, 9, 9, 10, 8.6], [12, 8, 15, 10, 8.6], [-15, 10, -9, 11, 8.6],
   [-8, 10, 8, 11, 8.6], [9, 10, 15, 11, 8.6],
 ]);
-const KIT_BOXES = Object.freeze([[-8, -4, -3, -2, 3.3], [-7, -2, -4, -1, 2.6], [-4, -1, 10, 1, 5.7]]);
+const RIDGE_CAR_BOXES = Object.freeze([[-8, -4, -3, -2, 3.3], [-7, -2, -4, -1, 2.6], [-4, -1, 10, 1, 5.7]]);
 // The well: one flare stack 8.5 m tall with its braces, cap and hand wheel, in a footprint of 4 by 2 m round the place's middle (a round post 2.3 m across
 // its radius holds all of it).
 const WELL_POST = Object.freeze({radius: 2.3, height: 8.5});
-// The radio mast at the Iron Line: 76 m tall, 0.95 m across at its foot, stands 1 m west of the place.
+// The radio mast at the Iron Line: 76 m tall, 0.95 m in radius at its foot, stands 1 m west of the place.
 const MAST_POST = Object.freeze({dx: -1, dz: 0, radius: 1, height: 76});
 
 // Where a model's box lands in the world, for a place drawn with `turns` quarter turns about the vertical: a point (x, z) of the model goes to
@@ -136,7 +140,7 @@ export function scablandsSolids(land = LAND) {
   const turns = id => land.table.findIndex(place => place.id === id) % 4;
   model('tin-town', turns('tin-town'), TIN_TOWN_BOXES, 'tin-town-block');
   model('dead-mall', turns('dead-mall'), MALL_BOXES, 'dead-mall-wall');
-  model('ridge', turns('ridge'), KIT_BOXES, 'ridge-kit');
+  model('ridge', turns('ridge'), RIDGE_CAR_BOXES, 'ridge-kit');
   const well = land.place('everburn');
   rows.push({id: 'everburn-well', placeId: 'everburn', kind: 'post', shape: 'ellipse', x: well.x, z: well.z, halfX: WELL_POST.radius, halfZ: WELL_POST.radius,
     heading: 0, height: WELL_POST.height, base: well.height});
@@ -214,16 +218,111 @@ export function siteSolidRows(id, at, stage) {
   return local.map(row => ({...row, x: at.x + row.x, z: at.z + row.z, placeId: id}));
 }
 
+// Tin Town and the Dead Mall as drawn, always standing, for a walker when no job has installed the town's full walking cut (story-choices
+// does that, with the shifting parts). Shared across outings, like the landmarks.
+let drawnTownGrid;
+function drawnTownBase() {
+  const rows = siteWalkData.townWalk;
+  if (!rows) throw Error('Await prepareSitesWalking(flags) before starting walking in Tin Town.');
+  return drawnTownGrid ??= createSolidGrid(rows.filter(([state]) => state === 'town' || state === 'mall').map(([walkState,x0,y0,z0,x1,y1,z1], i) => ({
+    id: 'town-base-walk-' + i, kind: 'walk-cell', walkState, shape: 'box', heading: 0,
+    x: (x0+x1)/8, z: (z0+z1)/8, y: y0/4, halfX: (x1-x0)/8, halfZ: (z1-z0)/8,
+    height: (y1-y0)/4, minY: y0/4, maxY: y1/4, verticalClearance: true,
+  })), null, 2);
+}
+
+// Fixed landmarks share their measured grids across walking outings.
+const landmarkSkins = new Map();
+function landmarkWalkingGrid(id, placeId = id, fixedY, groups = siteWalkData[id], heading = 0) {
+  if (landmarkSkins.has(id)) return landmarkSkins.get(id);
+  if (!groups) throw Error('Await prepareSitesWalking(flags) before starting walking at '+id+'.');
+  const at = LAND.place(placeId), origin = {...at,y:fixedY ?? scablandsSurfaceHeightAt(at.x,at.z)};
+  const cells = Object.entries(groups).flatMap(([owner,packed]) => placeWalkCells(packed,origin,owner,{heading}));
+  const grid = createSolidGrid(cells,null,2);
+  const cs = Math.abs(Math.cos(heading)), sn = Math.abs(Math.sin(heading));
+  const rx = s => s.halfX*cs+s.halfZ*sn, rz = s => s.halfX*sn+s.halfZ*cs;
+  const west = Math.min(...cells.map(s=>s.x-rx(s))), east = Math.max(...cells.map(s=>s.x+rx(s)));
+  const north = Math.min(...cells.map(s=>s.z-rz(s))), south = Math.max(...cells.map(s=>s.z+rz(s)));
+  // Sight lines can cross the whole land. Only visit the part that overlaps the landmark.
+  const skin = {near(ax,az,bx,bz,pad=6) {
+    const left = Math.max(west, Math.min(ax,bx)-pad), right = Math.min(east, Math.max(ax,bx)+pad);
+    const front = Math.max(north, Math.min(az,bz)-pad), back = Math.min(south, Math.max(az,bz)+pad);
+    return left <= right && front <= back ? grid.near(left,front,right,back,0) : [];
+  }};
+  landmarkSkins.set(id,skin);
+  return skin;
+}
+
 // Each job owns its temporary solids and its query result. The fixed grid never changes.
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
-  const openSolids = new Map(), openWalking = new Map();
+  const missionWalking = new Map();
+  const openSolids = new Map(), openWalking = new Map(), walkingFloors = new Map();
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
-  let walkProps, townJob, townGrid, townVisible;
+  let sitePeople = new Map();
+  let landmarkGrids, riverFloors, townBase, townGateWalk, yardGrid, shelterAt, shelterGrid, brazierSpots, brazierGrid, barricadeWalk, barricadeGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
+  function walkingShelter() {
+    if (!shelterGrid) {
+      const packed = siteWalkData.shelter?.shelter;
+      if (!packed) throw Error('Await prepareSitesWalking(flags) before starting walking at the salt lean-to.');
+      shelterGrid = createSolidGrid(placeWalkCells(packed,{...shelterAt,y:scablandsSurfaceHeightAt(shelterAt.x,shelterAt.z)},'shelter'),null,2);
+    }
+    return shelterGrid;
+  }
+  function walkingBraziers() {
+    if (!brazierGrid) {
+      const packed = siteWalkData.braziers?.brazier;
+      if (!packed) throw Error('Await prepareSitesWalking(flags) before starting walking at the braziers.');
+      brazierGrid = createSolidGrid(brazierSpots.flatMap((spot,index) => placeWalkCells(packed,
+        {x:spot.x,z:spot.z,y:scablandsSurfaceHeightAt(spot.x,spot.z)},'brazier-'+(index+1))),null,2);
+    }
+    return brazierGrid;
+  }
+  // Which drawing a barrier is, and where it stands. The scene hangs the first two barriers of a step on its two scrap rigs (turned a
+  // half turn), draws Night 1's banks as heaps with a drum at the open side, and scales a rig to the barrier's own size.
+  function barricadePlacement(barrier, burnt, {all, bridge}) {
+    const width = barrier.halfWidth ?? 6, depth = barrier.halfDepth ?? .7, height = barrier.height ?? 2;
+    const size = width === 6 && depth === .7 && height === 2 ? 'scrap' : width === 4 && depth === 2 && height === 1.5 ? 'scrap-low' : null;
+    if (barrier.burnable === false) {
+      if (!bridge || size !== 'scrap-low') return null;
+      const along = (barrier.position.x - bridge.centre.x) * bridge.direction.x + (barrier.position.z - bridge.centre.z) * bridge.direction.z;
+      const line = {x: bridge.centre.x + bridge.direction.x * along, z: bridge.centre.z + bridge.direction.z * along};
+      const toward = (line.x - barrier.position.x) * Math.cos(barrier.heading) - (line.z - barrier.position.z) * Math.sin(barrier.heading);
+      return {key: 'bank/toward-x-' + (toward < 0 ? 'minus' : 'plus'), heading: barrier.heading};
+    }
+    const seed = all.findIndex(row => row.id === barrier.id) + 1;
+    if (!size || seed < 1 || seed > 2) return null;
+    return {key: (burnt ? 'burnt' : 'standing') + '/' + size + '/' + seed, heading: barrier.heading + Math.PI};
+  }
+  function walkingBarricades() {
+    if (!barricadeGrid) {
+      const data = siteWalkData.barricades;
+      if (!data) throw Error('Await prepareSitesWalking(flags) before starting walking at the barricades.');
+      const {barriers, burnt, all, bridge} = barricadeWalk, cells = [];
+      const add = (barrier, isBurnt, fallback) => {
+        const place = barricadePlacement(barrier, isBurnt, {all, bridge});
+        if (!place) { if (fallback) cells.push(fallback); return; }
+        cells.push(...placeWalkCells(data[place.key],{x:barrier.position.x,z:barrier.position.z,
+          y:barrier.position.y ?? scablandsSurfaceHeightAt(barrier.position.x,barrier.position.z)},barrier.id,{heading:place.heading}));
+      };
+      barriers.forEach((barrier, index) => add(barrier,false,grid.barricades[index]));
+      for (const barrier of burnt) add(barrier,true,null);
+      barricadeGrid = createSolidGrid(cells,null,2);
+    }
+    return barricadeGrid;
+  }
+  function walkingTownGate() {
+    if (!townGateWalk) {
+      const [door] = grid.townGate, packed = siteWalkData.night?.['town-door'];
+      if (!packed) throw Error('Await prepareSitesWalking(flags) before walking through the town gate.');
+      townGateWalk = placeWalkCells(packed,{x:door.x,z:door.z,y:door.y},'hot-delivery-town-door',{heading:door.heading});
+    }
+    return townGateWalk;
+  }
   const grid = {
     people: [],
     storyPeople: [],
@@ -240,14 +339,27 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     near(ax, az, bx, bz, pad, includeCars = true, walking = false) {
       found.length = 0;
       const measured = walking && townJob;
+      const drawnTown = measured || (walking && townBase);
       for (const solid of baseGrid.near(ax, az, bx, bz, pad)) {
         if (solid.kind === 'boulder' && inSiteClearing(this.siteClearings, solid.x, solid.z, solid.halfX)) continue;
-        if (measured && (solid.placeId === 'tin-town' || solid.placeId === 'dead-mall')) continue;
+        if (walking && landmarkGrids && (solid.placeId === 'ridge' && solid.id.startsWith('ridge-kit-') ||
+            (solid.kind === 'girder' || solid.kind === 'post') &&
+              (solid.id.startsWith('girder-bridge-') || solid.id.startsWith('the-pipe-') || solid.id.startsWith('the-steps-marker-')) ||
+            solid.id === 'iron-line-radio-mast' || solid.placeId === 'boneyard' && solid.kind === 'wreck' ||
+            solid.placeId === 'everburn' && (solid.id === 'everburn-well' || solid.id.startsWith('everburn-prop-')))) continue;
+        if (drawnTown && (solid.placeId === 'tin-town' || solid.placeId === 'dead-mall')) continue;
         if (!roomShells?.has(solid.id)) found.push(solid);
       }
-      for (const solid of this.braziers) found.push(solid);
-      for (const solid of this.barricades) found.push(solid);
-      for (const solid of this.shelter) found.push(solid);
+      if (walking && landmarkGrids) for (const skin of landmarkGrids) found.push(...skin.near(ax,az,bx,bz,pad));
+      // A walker meets each brazier's drawn legs and bowl. Cars keep the one round post.
+      if (walking && landmarkGrids && brazierSpots?.length) found.push(...walkingBraziers().near(ax,az,bx,bz,pad));
+      else for (const solid of this.braziers) found.push(solid);
+      // A walker meets the barricades as the scene draws them (standing or burnt, and Night 1's ash banks). Cars keep the boxes.
+      if (walking && landmarkGrids && barricadeWalk) found.push(...walkingBarricades().near(ax,az,bx,bz,pad));
+      else for (const solid of this.barricades) found.push(solid);
+      // A walker meets the salt lean-to's drawing where the job stands it. Cars keep its four posts and the windbreak.
+      if (walking && landmarkGrids && shelterAt) found.push(...walkingShelter().near(ax,az,bx,bz,pad));
+      else for (const solid of this.shelter) found.push(solid);
       if (walking && walkCamp) {
         for (const solid of walkCamp.near(ax, az, bx, bz, pad))
           if (solid.walkState === 'always' || visibleState(solid.walkState)) found.push(solid);
@@ -256,23 +368,35 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (measured) {
         for (const solid of townGrid.near(ax, az, bx, bz, pad))
           if (townVisible(solid.walkState)) found.push(solid);
-      }
+      } else if (walking && townBase) found.push(...townBase.near(ax, az, bx, bz, pad));
       if (walking) for (const {grid} of openWalking.values()) found.push(...grid.near(ax,az,bx,bz,pad));
       for (const [id, grid] of openSolids) {
         if (measured && townRooms.has(id)) continue;
+        if (walking && siteWalkData.openland && missionWalking.has(id)) {
+          missionWalking.get(id).append(found,ax,az,bx,bz,pad,townJob,openWalking.has('ratchet'));
+          continue;
+        }
         for (const solid of grid.near(ax, az, bx, bz, pad))
           if (!this.replacedSiteSolids?.has(solid.id) && (!walking || !openWalking.has(id) || openWalking.get(id).keep(solid))) found.push(solid);
       }
-      for (const solid of this.yard) found.push(solid);
-      if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery')
-        for (const solid of this.townGate) found.push(solid);
+      // A walker meets the yard's drawing. Cars keep its boxes, rings and round posts.
+      if (walking && yardGrid) {
+        if (this.yard.length) found.push(...yardGrid.near(ax,az,bx,bz,pad));
+      } else for (const solid of this.yard) found.push(solid);
+      // The gate's door leaf is a plain box in the drawing; a walker meets it cut from that box, turned as the door is.
+      if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery') {
+        if (walking && landmarkGrids && this.townGate.length) found.push(...walkingTownGate());
+        else for (const solid of this.townGate) found.push(solid);
+      }
       // The town's things in the land (the neighbours' outposts, TOWN-OUTPOST-SCENE): many, so asked of their own grid.
-      if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad)) found.push(solid);
+      if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad))
+        if (!walking || !this.measuredOutposts?.has(solid.id)) found.push(solid);
       for (const solid of this.people) found.push(solid);
       for (const solid of this.storyPeople) {
         if (!walking) found.push(solid);
         else if (presentOnFoot(solid.id)) found.push(walkPoses.get(solid.id)?.solid ?? solid);
       }
+      if (walking) for (const home of sitePeople.values()) found.push(walkPoses.get(home.id)?.solid ?? home);
       if (walking) for (const solid of this.townPeople) found.push(walkPoses.get(solid.id)?.solid ?? solid);
       if (!measured) for (const solid of this.brandLamps) found.push(solid);
       if (includeCars) for (const solid of this.cars) found.push(solid);
@@ -282,7 +406,22 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (!found.some(solid => solid.id === wall.id)) found.push(wall);
       return found;
     },
-    get walkPeople() { return [...this.storyPeople.filter(solid => presentOnFoot(solid.id)), ...this.townPeople]; },
+    get walkPeople() { return [...this.storyPeople.filter(solid => presentOnFoot(solid.id)), ...this.townPeople, ...sitePeople.values()]; },
+    setSitePeople(actors) {
+      const next = new Map();
+      for (const {id,position,radius,height} of actors) {
+        const home = sitePeople.get(id);
+        if (home && home.x === position.x && home.y === position.y && home.z === position.z) next.set(id,home);
+        else {
+          walkPoses.delete(id);
+          next.set(id,make({id,kind:"person",shape:"ellipse",x:position.x,z:position.z,base:position.y,
+            halfX:radius,halfZ:radius,height,verticalClearance:true}));
+        }
+      }
+      for (const id of sitePeople.keys()) if (!next.has(id)) walkPoses.delete(id);
+      sitePeople = next;
+      if (next.size) this.enableWalking();
+    },
     walkPose(id) { return walkPoses.get(id); },
     setWalkPose(home, position, goal, distance) {
       if (position === home) { walkPoses.delete(home.id); return; }
@@ -290,7 +429,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       walkPoses.set(home.id, {home, solid, position, goal, distance});
     },
     inWalkingTown(point) {
-      return !!townJob && townGrid.near(point.x, point.z, point.x, point.z, 14).length > 0;
+      return sitePeople.size > 0 || !!openWalking.get('ratchet')?.grid.contains?.(point) ||
+        !!townJob && townGrid.near(point.x, point.z, point.x, point.z, 14).length > 0;
     },
     setWalkingTown(job, measuredGrid, visible) {
       townJob = job;
@@ -299,8 +439,29 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
-      this.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
-      this.movers.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
+      if (!this.walking) {
+        landmarkGrids = [landmarkWalkingGrid('ridge'),landmarkWalkingGrid('everburn'),landmarkWalkingGrid('boneyard'),
+          landmarkWalkingGrid('mast','iron-line',0)];
+        const data = siteWalkData.crossings;
+        if (!data) throw Error('Await prepareSitesWalking(flags) before starting walking at the river crossings.');
+        for (const id of ['girder-bridge','the-pipe','the-steps']) {
+          const deck = data['support/'+id];
+          const heading = deck ? Math.atan2(deck[3]-deck[0],deck[5]-deck[2]) : 0;
+          landmarkGrids.push(landmarkWalkingGrid(id,id,0,{[id]:data[id]},heading));
+        }
+        riverFloors = riverWalkFloors(data);
+        yardGrid = landmarkWalkingGrid('yard','yard',0);
+        townBase = drawnTownBase();
+      }
+      this.walking ??= {crossingGroundAt:riverFloors.groundAt, personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
+        let top = riverFloors.floorAt(x,z,y);
+        for (const grid of walkingFloors.values()) {
+          const floor = grid.floorAt(x,z,y);
+          if (floor != null) top = Math.max(top ?? -Infinity,floor);
+        }
+        return top;
+      }, near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
+      this.movers.walking ??= {crossingGroundAt:riverFloors.groundAt, near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
     },
     setWalkingProps(grid) { walkProps = grid; },
     setWalkingCamp(rows, isVisible, isPersonPresent = () => true, prefix = 'night-1-walk-') {
@@ -315,11 +476,16 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       })), null, 2);
       this.enableWalking();
     },
-    setOpenWalking(id, grid, keep) {
+    setOpenWalking(id, grid, keep = () => false) {
+      if (grid?.floorAt) walkingFloors.set(id,grid);
+      else walkingFloors.delete(id);
       if (grid) { openWalking.set(id,{grid,keep}); this.enableWalking(); }
       else openWalking.delete(id);
     },
-    setOpenSolids(id, solids) {
+    setOpenSolids(id, solids, course, readHaulerPose) {
+      const walker = openLandWalking(id,solids,course,createSolidGrid,readHaulerPose);
+      if (walker) missionWalking.set(id,walker);
+      else missionWalking.delete(id);
       if (solids.length) openSolids.set(id, createSolidGrid(solids.map(solid => make(solid))));
       else openSolids.delete(id);
     },
@@ -351,14 +517,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     // The town is place 0 (no turn), and the folk kit is its second asset,
     // drawn 18 m east of its centre. Cars read these original poses;
     // a Night 1 walker reads the same bodies with any active yield pose.
-    setTownPeople(enabled, auntieVisible = true) {
+    setTownPeople(enabled, auntieVisible = true, keepFrom = 0) {
       const town = LAND.at('tin-town');
       const people = enabled ? Array.from({length: 7}, (_, i) => make({
         id: 'tin-town-folk-' + i, kind: 'person', shape: 'ellipse',
         x: town.x + 18 + (i - 3) * 1.65, z: town.z,
         base: scablandsSurfaceHeightAt(town.x, town.z),
         halfX: .5, halfZ: .5, height: 2.2, verticalClearance: true,
-      })).filter((_, i) => i !== 0 || auntieVisible) : [];
+      })).filter((_, i) => i >= keepFrom && (i !== 0 || auntieVisible)) : [];
       for (const home of this.townPeople) {
         const pose = walkPoses.get(home.id), replacement = people.find(solid => solid.id === home.id);
         if (pose && replacement)
@@ -379,6 +545,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         heading:actor.heading ?? 0, height:1.6, verticalClearance:true}), jobActor:actor}));
     },
     setShelter(point) {
+      shelterAt = point; shelterGrid = null;
       const {shelterHalfX:x, shelterHalfZ:z, shelterPostWidth:width, shelterHeight:height} = SALT_RIDERS;
       this.shelter = [-x, x].flatMap(dx => [-z, z].map(dz => make({id:`salt-post-${dx}-${dz}`, kind:'post',
         x:point.x + dx, z:point.z + dz, halfX:width / 2, halfZ:width / 2, height})));
@@ -388,17 +555,21 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     setYard(solids) { this.yard = solids.map(solid => make(solid)); },
     // A town drive's own solids (src/town/town-world.js gives them in its layout). Each row is {id, kind, shape, x, z, halfX, halfZ,
     // heading, height, base}; `base` is the ground it stands on.
-    setTown(solids) { this.town = solids.map(solid => make(solid)); this.townGrid = this.town.length ? createSolidGrid(this.town) : null; },
+    setTown(solids, measuredOutposts = null) { this.measuredOutposts = measuredOutposts; this.town = solids.map(solid => make(solid)); this.townGrid = this.town.length ? createSolidGrid(this.town) : null; },
     // STORY-NIGHT-2-FLOW: the Walkers' camp at the Wash (its lean-tos, carts and lit fires) stops a car. Walkers use the drawing's outlines.
     setCamp(solids) { this.camp = solids.map(solid => make(solid)); },
     setTownGate(gate, progress = 0) {
       const pose = gate && tinTownDoorPose(gate, progress);
+      townGateWalk = null;
       this.townGate = gate ? [make({id:'hot-delivery-town-door', kind:'wall', x:pose.x, z:pose.z,
         heading:pose.heading, base:scablandsSurfaceHeightAt(gate.x, gate.z),
         halfX:gate.opening / 2, halfZ:.25, height:3})] : [];
     },
-    setBraziers(spots) { this.braziers = spots.map(brazierSolid); },
-    setBarricades(barriers) {
+    setBraziers(spots) { brazierSpots = spots; brazierGrid = null; this.braziers = spots.map(brazierSolid); },
+    // `all` is the step's whole list in its own order (a drawing is picked by its place in it), `burnt` the barriers lying burnt, and
+    // `bridge` {centre, direction} the deck Night 1's banks stand on.
+    setBarricades(barriers, {all = barriers, burnt = [], bridge = null} = {}) {
+      barricadeWalk = barriers.length || burnt.length ? {barriers, burnt, all, bridge} : null; barricadeGrid = null;
       this.barricades = barriers.map(({id, position, heading, halfWidth = 6, halfDepth = .7, height = 2}) => make({id, kind:'barricade',
         x:position.x, z:position.z, base:position.y, halfX:halfWidth, halfZ:halfDepth, heading, height, verticalClearance:true}));
     },
@@ -410,8 +581,11 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
 
 // Resolve an overlap against the whole walking grid. Leaving the nearest face
 // of one cell can land inside its neighbour. Try the faces in order of total
-// distance from the start, accepting a position only when the whole body fits.
-export function nearestFreeWalkPoint(grid, start, radius, moverId) {
+// distance from the start. Null means clear; undefined means enclosed. Local
+// recovery never crosses a different wall to reach an otherwise empty endpoint.
+const LOCAL_ESCAPE_METRES = 8;
+const LOCAL_ESCAPE_CANDIDATES = 1024;
+export function nearestFreeWalkPoint(grid, start, radius, moverId, maxCandidates = LOCAL_ESCAPE_CANDIDATES, approach) {
   const body = {halfWidth: radius, halfLength: radius, height: 2};
   function overlap(point) {
     for (const solid of grid.near(point.x, point.z, point.x, point.z, radius)) {
@@ -425,9 +599,29 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
   const first = overlap(start);
   if (!first) return null;
   const queue = [], seen = new Set(), clearance = .00001;
+  const initial = new Set();
+  for (const solid of grid.near(start.x,start.z,start.x,start.z,radius)) {
+    if (moverId && solid.id === moverId) continue;
+    body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
+    if (sweepObstacle(start,start,solid,0,body)?.inside) initial.add(solid.id);
+  }
+  function canExit(to) {
+    for (const solid of grid.near(start.x,start.z,to.x,to.z,radius)) {
+      if (moverId && solid.id === moverId) continue;
+      body.height = solid.kind === 'walk-cell' ? 2 : solid.verticalClearance ? 2.5 : 1.7;
+      const hit = sweepObstacle(start,to,solid,0,body);
+      if (!hit) continue;
+      if (!initial.has(solid.id)) return false;
+      // When just a shoulder overlaps a thin wall, keep the centre on its
+      // original side. Only an actual centre inside material may leave either face.
+      if ((to.x-start.x)*hit.nx+(to.z-start.z)*hit.nz < -1e-8 &&
+          !sweepObstacle(start,start,solid,0,{halfWidth:0,halfLength:0,height:body.height})?.inside) return false;
+    }
+    return true;
+  }
   function add(x, z) {
     const key = Math.round(x * 1e6) + ',' + Math.round(z * 1e6);
-    if (seen.has(key)) return;
+    if (seen.has(key) || Math.hypot(x-start.x,z-start.z)>LOCAL_ESCAPE_METRES) return;
     seen.add(key);
     queue.push({x, y: start.y, z, distance: Math.hypot(x - start.x, z - start.z)});
   }
@@ -449,13 +643,23 @@ export function nearestFreeWalkPoint(grid, start, radius, moverId) {
     }
   }
   exits(start, first);
-  while (queue.length) {
+  let nearest;
+  const limit = Math.min(maxCandidates, LOCAL_ESCAPE_CANDIDATES);
+  for (let attempts = 0; queue.length && attempts < limit; attempts++) {
     queue.sort((a, b) => b.distance - a.distance);
-    const point = queue.pop(), hit = overlap(point);
-    if (!hit) return point;
-    exits(point, hit);
+    const point = queue.pop();
+    // A closing sheet prefers the clear side from which the fighter walked
+    // in, within one body width of the shortest escape.
+    if (nearest && point.distance > nearest.distance + 2*radius) return nearest;
+    const hit = overlap(point);
+    if (!hit) {
+      if (canExit(point)) {
+        if (!approach || (point.x-start.x)*approach.dx+(point.z-start.z)*approach.dz < -1e-7) return point;
+        nearest ??= point;
+      }
+    } else exits(point, hit);
   }
-  return null;
+  return nearest;
 }
 
 // ---- A round thing against the solids ----------------------------------------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 // RUN-GAS (docs/board/cards/RUN-GAS.md): raids on an escort, the gas run's two roads, its feud table and its pay.
 // Memory only: no save is read or written.
 import assert from 'node:assert/strict';
+import {stunActor} from './taser-contact-fixture.mjs';
 import {Duel} from '../src/game.js';
 import {damageRaider} from '../src/raiders.js';
 import '../src/story/ember-lines.js'; // the Everburn's words, for the callouts read through the job code
@@ -105,8 +106,8 @@ const healthEscort = {...healthRun,steps:[{...healthRun.steps[0],path:healthPath
   ambushes:[{id:'gas-run-raid-1',place:healthPlace('gas-run-raid-1',440),count:2},
     {id:'gas-run-raid-2',place:healthPlace('gas-run-raid-2',850),count:2}]}]};
 
-function startJob(definition, difficulty, seed = 1) {
-  const duel = new Duel({seed, featureFlags: FLAGS});
+function startJob(definition, difficulty, seed = 1, belt = false) {
+  const duel = new Duel({seed, featureFlags: {...FLAGS,belt}});
   duel.state.wastelandGateDiscovered = true;
   assert.equal(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', seed, cpuDifficulty: difficulty,
     opponents: [], weaponLoadout: ['bomb', 'crossbow', 'star'], arsenalRank: 9, job: {...definition, seed}}), true, `${definition.name} starts`);
@@ -179,6 +180,27 @@ function runUntil(duel, condition, seconds = 400) {
     raiders.forEach(raider => { raider.knockedDown = false; raider.knockdownRemaining = 0; });
     Object.assign(bessOf(duel).position, {x: place.x + 40, z: place.z + 40}); bessOf(duel).health = 100; run(duel, 1);
     near(bessOf(duel).health, 100, .001, `${difficulty}: raiders more than 30 m from her do not wear her`);
+  }
+
+  {
+    const duel = startJob(escortJob, 'easy', 1, true);
+    assert(runUntil(duel, () => raidersOf(duel).length === 1 && duel.state.status === 'racing'));
+    const [raider] = raidersOf(duel), bess = bessOf(duel);
+    worldOf(duel).follow.speed = 0;
+    Object.assign(bess.position, {x: raider.x + 5, z: raider.z + 5});
+    const hp = raider.health, before = bess.health;
+    const until = stunActor(duel, raider), from = {x: raider.x, z: raider.z};
+    raider.approachTarget = {x: from.x + 5, z: from.z};
+    raider.approachSpeed = 1;
+    run(duel, 3 - DT);
+    assert(duel.state.stageTimeSec < until);
+    same({x: raider.x, z: raider.z}, from, 'stun stops the approaching job raider');
+    same(bess.health, before, 'the stunned raider cannot wear the escort');
+    same(raider.health, hp, 'the stun takes no raider health');
+    run(duel, .2);
+    check(bess.health < before, 'escort wear resumes on recovery');
+    check(Math.hypot(raider.x-from.x, raider.z-from.z) > 0, 'the recovered raider walks again');
+    same(raider.health, hp, 'recovery leaves health unchanged');
   }
 
   // Left alone on Medium Big Bess is worn to nothing, rests, and starts the stretch again with its raiders back.

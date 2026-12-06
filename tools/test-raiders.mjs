@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {stunActor} from './taser-contact-fixture.mjs';
 import {COURSE} from '../src/config.js';
 import {Duel} from '../src/game.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
@@ -161,6 +162,27 @@ test('pre-gate and ordinary races have no raiders or route change', () => {
   const duel = new Duel({seed: 1989});
   duel.startCampaign({mode: 'duel', startStage: 0});
   assert.equal(Object.hasOwn(duel.state, 'raids'), false);
+});
+
+test('the sole ready raider withholds its volley until the stun expires', () => {
+  const duel = race(0, true, 1989, true), state = duel.state, zone = state.raids.zones[0];
+  state.opponents = [];
+  state.s = state.prevS = zone.s;
+  state.speedMph = 80;
+  const [first, ...spent] = zone.raiders;
+  for (const other of spent) other.firedLap = state.currentLap;
+  const health = first.health, until = stunActor(duel, first);
+  for (const elapsed of [0, 1, 2, 2.999]) {
+    state.stageTimeSec = until - 3 + elapsed;
+    stepRaiders(duel, .25);
+    assert.equal(state.raids.shots, 0);
+    assert.equal(first.health, health);
+  }
+  state.stageTimeSec = until;
+  stepRaiders(duel, .01);
+  assert.equal(state.raids.shots, 1);
+  assert.equal(first.firedLap, state.currentLap);
+  assert.equal(first.health, health);
 });
 
 test('warning precedes a bounded volley, and raider hits give no player credit', () => {

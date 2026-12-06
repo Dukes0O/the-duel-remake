@@ -381,9 +381,18 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
   const watchingPanel=document.createElement('section');watchingPanel.className='the-dig-survey';
   surveyPanel.after(watchingPanel);
   const sendButton=document.createElement('button');sendButton.type='button';sendButton.hidden=true;watchingPanel.after(sendButton);
-  const borePanel=document.createElement('section');borePanel.className='the-dig-survey';sendButton.after(borePanel);
+  const sendHint=document.createElement('p');sendHint.id='the-dig-send-hint';sendHint.hidden=true;sendButton.after(sendHint);
+  const borePanel=document.createElement('section');borePanel.className='the-dig-survey';sendHint.after(borePanel);
   const boreWords=document.createElement('p'),visitButton=document.createElement('button'),leverButton=document.createElement('button');
-  visitButton.type=leverButton.type='button';borePanel.append(boreWords,visitButton,leverButton);
+  const leverHint=document.createElement('p');leverHint.id='the-dig-lever-hint';leverHint.hidden=true;
+  visitButton.type=leverButton.type='button';borePanel.append(boreWords,visitButton,leverButton,leverHint);
+  sendButton.setAttribute('aria-describedby',sendHint.id);
+  leverButton.setAttribute('aria-describedby',leverHint.id);
+  const syncBoreButton = (button, hint, action, binding, punctuation = '') => {
+    button.textContent = binding ? `${binding}: ${action}${punctuation}` : 'Not set';
+    hint.hidden = button.hidden || !!binding;
+    hint.textContent = hint.hidden ? '' : unassignedControlText(action);
+  };
   let surveyLine=null, surveyKey='';
   const surveyCache=createBorerSurveyCache();
   const machineHeight=createMachineHeightCache();
@@ -768,10 +777,9 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
     }
     sendButton.hidden=!sendOffered;
     if (sendOffered) {
-      const action = `Send ${sim.apprenticeTown.people[0].name}${sim.boreOrders.some(order => order.status !== 'finished') ? ' here next' : ''}`;
-      const binding = controls.bindingName('machine-send');
-      sendButton.textContent = binding ? `${binding}: ${action}` : unassignedControlText(action);
-    }
+      const sendAction = `Send ${sim.apprenticeTown.people[0].name}${sim.boreOrders.some(order => order.status !== 'finished') ? ' here next' : ''}`;
+      syncBoreButton(sendButton, sendHint, sendAction, controls.bindingName('machine-send'));
+    } else sendHint.hidden = true;
     const board=boreBoard(sim), boardWords=board.map(boreBoardWords);
     borePanel.hidden=boardWords.length===0;
     boreWords.textContent=boardWords.length ? `Bore board. ${boardWords.join(' ')}` : '';
@@ -780,8 +788,7 @@ async function mountDig(app, createRenderer, {stop, isStopped, defer}) {
     if(workingBore)visitButton.textContent=`Go and see bore ${workingBore.id.replace(/^bore-/, '')}.`;
     leverButton.hidden=!workingBore || sim.activeMachine!=='borer';
     const leverAction = sim.borePlayerAtLever ? 'Hand back the lever' : 'Take the lever';
-    const leverBinding = controls.bindingName('machine-lever');
-    leverButton.textContent = leverBinding ? `${leverBinding}: ${leverAction}.` : unassignedControlText(leverAction);
+    syncBoreButton(leverButton, leverHint, leverAction, controls.bindingName('machine-lever'), '.');
     watchingPanel.hidden=sim.activeMachine!=='borer';
     if (!watchingPanel.hidden) watchingPanel.textContent=borerWatchingWords(sim).join(' ');
     if(!surveyPanel.hidden) updateBorerSurvey(surveyPanel,surveyDisplayCache,displayedSurvey,{...b,daylightMessage:sim.daylightMessage || (b.finished ? sim.borerDaylightMessage : '')});

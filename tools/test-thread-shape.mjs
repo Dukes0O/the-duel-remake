@@ -64,6 +64,10 @@ const COUNTS = {
   'salt-mile': {lines: 19, thoughts: 9, questions: 0, choices: 6},
   'the-hangar': {lines: 36, thoughts: 17, questions: 0, choices: 10},
   'dog-came-back': {lines: 35, thoughts: 18, questions: 0, choices: 11},
+  // OPEN-WRITE-6 adds three second-shelf storylines.
+  'whose-tools': {lines: 33, thoughts: 12, questions: 0, choices: 8},
+  'night-mail': {lines: 42, thoughts: 12, questions: 0, choices: 8},
+  'the-beacon': {lines: 43, thoughts: 12, questions: 0, choices: 3},
 };
 
 // These rows moved out of writer notes. The original counts above still account for all other rows.
@@ -81,7 +85,7 @@ for (const [name, thread] of Object.entries(threads)) {
   for (const [key, lifted] of Object.entries(LIFTED[name] ?? {})) count[key] += lifted;
   assert.deepEqual(tally(thread), count, name + ': its count of lines, thoughts, questions and choices changed');
 }
-assert.equal(Object.keys(threads).length, 16, 'ten first-shelf and six second-shelf storylines are written');
+assert.equal(Object.keys(threads).length, 19, 'ten first-shelf and nine second-shelf storylines are written');
 assert.deepEqual(Object.keys(COUNTS).sort(), Object.keys(threads).sort(), 'every storyline has its counts');
 
 // One key of each older dialect is refused, on a copy of a real file. Each is put where the older files had it.

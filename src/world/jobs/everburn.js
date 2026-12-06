@@ -92,7 +92,7 @@ export function buildEverburn(land) {
   }));
   const slowRaiders = path(...slowRaids.flatMap(raid => Array.from({length:GAS_LOAD_RULE.raidCount}, (_, index) =>
     Object.freeze({id:`${raid.id}-rider-${index + 1}`, raidId:raid.id, raidIndex:index, gasRaid:true,
-      stationSide:raid.side * (index ? -1 : 1), renderCar:'dusthawk_rally', health:100,
+      stationSide:raid.side * (index ? -1 : 1), renderCar:'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health:100,
       start:place(`${raid.id}-start-${index + 1}`, {...raid.place.position,
         z:raid.place.position.z + index * GAS_LOAD_RULE.raidRiderSpacingMetres})}))));
   const slowBlocks = path(...GAS_LOAD_RULE.blockShares.map((share, index) => {
@@ -107,7 +107,7 @@ export function buildEverburn(land) {
     const point = index === 0 ? block.position : roadPointFrom(tinRoad, tinStart.x, tinStart.z,
       block.metres + GAS_LOAD_RULE.riderBehindMetres);
     return Object.freeze({id:index === 0 ? block.id : 'bess-block-rider', gasBlockCar:index === 0,
-      gasBlockRider:index === 1, renderCar:'dusthawk_rally', health:100,
+      gasBlockRider:index === 1, renderCar:'dusthawk_rally', ...(index === 1 && {vehicleLook: 'ash-raider-buggy'}), health:100,
       heading:block.heading + Math.PI / 2, start:place(`bess-block-car-${index}`, point)});
   }));
   const furnaceRunBack = place('furnace-run-3', between('dead-mall', 'everburn', .485, 5.62, -18.9));
@@ -144,7 +144,7 @@ export function buildEverburn(land) {
       heading:Math.atan2(-dz * side, dx * side)};
   };
   const ashRiders = path(...[ashBarricade1, ashBarricade2].map((barrier, index) => Object.freeze({
-    id:`ash-rider-${index + 1}`, renderCar:'dusthawk_rally', health:100,
+    id:`ash-rider-${index + 1}`, renderCar:'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health:100,
     ...(index === 0 ? {scoopAmbush:'halfway-brazier'} : {}),
     ...(index === 1 ? {heading:riderPost(barrier, 5).heading} : {}),
     start:place(`ash-rider-start-${index + 1}`, index === 0
@@ -173,7 +173,7 @@ export function buildEverburn(land) {
   const saltPost = place('salt-lean-to', {x:saltLine[0].x - saltDz / saltLength * SALT_RIDERS.postSide,
     z:saltLine[0].z + saltDx / saltLength * SALT_RIDERS.postSide});
   const saltRiders = path(...[-1, 1].map((side, index) => Object.freeze({
-    id:`salt-rider-${index + 1}`, renderCar:'dusthawk_rally', health:100,
+    id:`salt-rider-${index + 1}`, renderCar:'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health:100,
     start:place(`salt-rider-start-${index + 1}`, {x:saltPost.position.x + side * SALT_RIDERS.riderOffset,
       z:saltPost.position.z - SALT_RIDERS.riderOffset}),
   })));
@@ -241,7 +241,7 @@ export function buildEverburn(land) {
       resultLineId:'story.ember.cinder.10',
       captions:Object.freeze(Object.fromEntries(Object.entries(BELLOWS_LINES).map(([id, text]) => [`bellows.${id}`, text]))),
       lineId:'story.ember.auntie-solder.5',
-      steps:[step('chase',{what:'Stop the thief and bring back the bellows.', bellows:true, targetId:'ash-man-bellows-thief', actor:{id:'ash-man-bellows-thief', renderCar:'dusthawk_rally', health:20, speed:17,
+      steps:[step('chase',{what:'Stop the thief and bring back the bellows.', bellows:true, targetId:'ash-man-bellows-thief', actor:{id:'ash-man-bellows-thief', renderCar:'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health:20, speed:17,
         path:thiefPath}, path:thiefPath, bellowsRoute, bellowsRiders,
         roadWidthMetres:bellowsRoute.roadWidthMetres, reward:'flamethrower', lentWeapon:'cinders-hand-flamer',
         carStart:carStart(forge.position, place('town-gate', tinTownGateFor(land).gate)),
@@ -297,7 +297,7 @@ export function buildEverburn(land) {
         // EVERBURN-PLAY-FIXES: a wave comes from the one of four places, a compass apart 64 m from the well, that is farthest from the player's car,
         // so that no raider appears within 60 m of the car (the first wave used to appear 6 m from it); it walks in at 3 m a second (a quick walk,
         // so that it arrives about as soon as before: 21 s for the 62 m, where it was 18 s for 27 m). The first wave comes after Cinder's opening line.
-        raiderEntries:wellRaiderEntries, raiderHold:wellRaidersHold, approachSpeed:3, firstWaveAfterSec:2.4,
+        raiderEntries:wellRaiderEntries, raiderHold:wellRaidersHold, walkingStopDistance:4, approachSpeed:3, firstWaveAfterSec:2.4,
         refill:{place:well,crateId:'hollis-well-supply',carWeapon:'flamethrower',footAmmo:'rpg'},
         lentWeapon:'flamethrower',
         restartLineId:'story.ember.cinder.26',

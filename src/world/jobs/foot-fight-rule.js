@@ -8,6 +8,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
     'night-2-scout': Object.freeze({pace: 2.4, health: 40, reach: 1.2, damage: 25, throws: null}),
     'night-2-pursuer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
     'night-2-wash-crew': Object.freeze({pace: RIDER_RULE.crewMps, health: 40, reach: 1.2, damage: 20, throws: null}),
+    'ash-searcher': Object.freeze({pace: 3.2, health: 40, reach: 1.2, damage: 16, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
   }),
   difficulty: Object.freeze({
@@ -18,6 +19,10 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   bodyRadius: .4,
   bodyHeight: 1.8,
   strikeWindup: .5,
+  bop: Object.freeze({reach: 6, speed: 22, reelSeconds: .82, damage:14, staggerSeconds:.5,
+    townEnemyHealth:40, roadCrewDamage:1/3}),
+  taser: Object.freeze({reach:1.35, damage:0, stunSeconds:3, rechargeSeconds:8, sparkSeconds:.16}),
+  handFlamer: Object.freeze({damagePerSecond:40}),
   brand: Object.freeze({damage: 20, reach: 1.75, halfArc: Math.PI / 2.6, cooldown: .6}),
   warmth: Object.freeze({reach: 3, healthPerSecond: 14}),
   down: Object.freeze({seconds: 2.5, notice: 'You are knocked out. Your night ends here.'}),
@@ -26,6 +31,17 @@ export const FOOT_FIGHT_RULE = Object.freeze({
   // stays. "It's not a cheat because the lamp relights, but then he puts it out", and the other clocks end the fight.
   lamp: Object.freeze({deadline: 90, smotherSeconds: 4, smotherReach: 2, guardReach: 19, clearSeconds: 2}),
 });
+
+export function footFallProgress(actor, now) {
+  if (!actor?.knockedDown) return 0;
+  const t = Number.isFinite(actor.fellAt) ? Math.max(0, Math.min(1,(now-actor.fellAt)/.32)) : 1;
+  return t*t*(3-2*t);
+}
+
+export function friendlyFlinch(world, id) {
+  const blow = world?.friendlyBlows?.[id];
+  return blow ? Math.max(0, 1 - (world.clockSec - blow.at) / .8) : 0;
+}
 
 const R = FOOT_FIGHT_RULE;
 const STRIKE_CUES = Object.freeze({noticeReach: 5, missSeconds: 2, hurtBelow: 40, rearmAbove: 60, hurtSeconds: 3});
@@ -46,6 +62,14 @@ export function stepCarriedFootFighter(step, state, _view, dt = 0) {
   const complete = elapsed + 1e-9 >= R.down.seconds;
   const requests = complete ? [{type: 'brandRecovery', place: step.hearth, step}] : [];
   return {state: {elapsed}, complete, requests};
+}
+
+export function warmFootFighter(fighter, health, sources, walkingGrid, dt) {
+  if (!fighter?.position || fighter.knockedDown || !Number.isFinite(health) || health <= 0 ||
+      !Number.isFinite(fighter.maxHealth)) return health;
+  const {reach, healthPerSecond} = R.warmth;
+  return sources.some(source => canUseFrom(fighter.position, source, reach, walkingGrid))
+    ? Math.min(fighter.maxHealth, health + healthPerSecond * dt) : health;
 }
 
 export function footFightBody(id, position, radius = R.bodyRadius) {
@@ -114,19 +138,29 @@ export function stepFootFight(state, view, orders, dt) {
     const man = men[enemy.id];
     if (!man) continue;
     const point = at(enemy), kind = R.kinds[man.kind];
-    if (man.health > 0 && view.handFlamerHits?.includes(enemy.id)) {
-      man.health = 0;
-      man.strike = null;
-      events.push({type: 'footEnemyDown', id: enemy.id, health: 0, position: {...point},
-        cause: 'hand-flamer', cue: 'night.ash-man.down'});
-    }
+    const bopped = view.bopHit === enemy.id;
+    const burning = dt > 0 && view.handFlamerHits?.includes(enemy.id);
     man.attackWait = countDown(man.attackWait, dt);
     man.throwWait = countDown(man.throwWait, dt);
+    if (man.health > 0 && (bopped || burning)) {
+      const damage = bopped ? R.bop.damage : R.handFlamer.damagePerSecond * dt;
+      man.health = countDown(man.health, damage);
+      if (man.health < 1e-8) man.health = 0;
+      if (bopped || man.health === 0) man.strike = null;
+      if (bopped) {
+        man.attackWait = Math.max(man.attackWait, R.bop.staggerSeconds);
+        man.throwWait = Math.max(man.throwWait, R.bop.staggerSeconds);
+      }
+      events.push({type: man.health === 0 ? 'footEnemyDown' : 'footEnemyHit',
+        id: enemy.id, health: man.health, position: {...point}, cause: bopped ? 'bop-gun' : 'hand-flamer',
+        cue: !bopped && man.health === 0 ? 'night.ash-man.down' : null});
+    }
     if (man.ash) {
       const ash = {...man.ash, remaining: countDown(man.ash.remaining, dt)};
       man.ash = ash.remaining > 0 ? ash : null;
       if (!man.ash) {
-        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'night.lamp.sack'});
+        events.push({type: 'footSackLanded', id: enemy.id, position: ash.position, cue: 'night.lamp.sack',
+          ...(ash.targetId && {targetId: ash.targetId})});
         if (canUseFrom(ash.position, here, kind.throws.radius, view.walkingGrid)) {
           if (Number.isFinite(health)) health = countDown(health, kind.throws.damage * difficulty.damage);
           brandAshed = true;
@@ -135,6 +169,10 @@ export function stepFootFight(state, view, orders, dt) {
     }
     if (health === 0) here = null;
     if (man.health === 0 || enemy.health === 0) continue;
+    if (view.stunnedId === enemy.id) {
+      man.strike = null;
+      continue;
+    }
     const inReach = canUseFrom(point, meleeTarget(enemy.id, here, view.onPost), kind.reach, view.walkingGrid);
     if (man.strike !== null) {
       man.strike = countDown(man.strike, dt);
@@ -156,9 +194,12 @@ export function stepFootFight(state, view, orders, dt) {
     }
     // A thrower stays at the release point until this sack lands.
     if (man.ash || inReach) continue;
-    if (kind.throws && man.throwWait === 0 && canUseFrom(point, here, kind.throws.reach, view.walkingGrid)) {
-      man.ash = {from: {...point}, position: {...here}, remaining: kind.throws.flightSeconds,
-        flightSeconds: kind.throws.flightSeconds};
+    const order = view.throwTargets?.[enemy.id];
+    const throwTarget = order ?? here;
+    if (view.throwsEnabled !== false && kind.throws && man.throwWait === 0 &&
+        canUseFrom(point, throwTarget, kind.throws.reach, view.walkingGrid)) {
+      man.ash = {from: {...point}, position: {...at(throwTarget)}, remaining: kind.throws.flightSeconds,
+        flightSeconds: kind.throws.flightSeconds, ...(order && {targetId: order.id})};
       man.throwWait = kind.throws.cooldown;
       events.push({type: 'ashThrow', id: enemy.id, position: man.ash.from, target: man.ash.position});
       continue;

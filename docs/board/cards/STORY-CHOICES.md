@@ -1,5 +1,12 @@
 # STORY-CHOICES
 
+**03:29, 6 December 2026 (Claude): Day 4 played by hand, one branch.** Real keys, memory-only save, from the gate
+queue to the night's lamps: Dot given one ember and baking for the school, Bess plated, the tower at the open west
+fence kept by one of Rell's people, the girders hauled out and home, the crane, the kiln and the rule (fire for
+work). The talk reads well in full sentences. The faults went to `DAY-4-HAUL-MARKER` (merged the same night),
+`DAY-4-CRANE-AND-KILN` and `DAY-4-DOT-VAN`. Still owed by hand: Day 4's other branches (the ships, the gas run,
+the other towers) and Night 5.
+
 Kyle's decision of 18 November 2026 (`docs/board/decisions.md`, "The story is rebuilt around choices"). Claude's card:
 design only until Kyle has read it. Nothing is built from this card before that.
 
@@ -55,3 +62,11 @@ bubbles; no list of prices. A cost anybody could see may be plain; later consequ
 at other times; a hidden one is tied back to its choice later, in somebody's line. Traps with real loss: surrounded,
 the ember must be given up, and the story goes on from that. Codex refines the people. Written into the design
 (section 2's rules, section 4, section 5) and into the cards the same day.
+
+## Day 3, Day 4 and Night 5 are carded (5 December 2026)
+
+Kyle, 5 December 2026: "let's continue with story building. The ability to earn and buy weapons is a small component
+of the game. we need the game nights built." The three chapters are cut into nine cards in three lines of work:
+`NIGHTS-GROUNDWORK`, `DAY-3-ROADS`, `DAY-3-MESA` and `DAY-4`; `NIGHTS-RAID`, `NIGHT-5-GATE` and `NIGHT-5-LAST`;
+`PEOPLE-REBUILD-LATER-NIGHTS` and `NIGHTS-THINGS`. How they are built, the names they share and when each is
+playable are in section 17 of `docs/story/five-cold-nights.md`. Claude owes the hand play of each chapter.

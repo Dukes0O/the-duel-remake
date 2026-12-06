@@ -103,6 +103,8 @@ function rulesAndRoster() {
     branches:{back:job.steps[0].id}});
   const sim = runEvent({job,flags:{...FLAGS,'story-choices':true}});
   assert.equal(sim.state.opponents.length,2);
+  assert.ok(sim.state.opponents.every(car => car.car === 'dusthawk_rally' && car.vehicleLook === 'ash-raider-buggy'),
+    'the native Wash opponents use the buggy appearance with their original rally physics');
   assert.equal(sim.world.riderReserve.length,2);
   assert.equal(sim.state.arena.participants.length,3);
   const firstIds = [...sim.fight.riders];
@@ -527,22 +529,35 @@ async function crewPresentation() {
   const loader=new GLTFLoader();
   // The cloud has no browser JPEG decoder. Parse every committed model, joint and material.
   loader.register(()=>({name:'TEST_TEXTURE',loadTexture:()=>Promise.resolve(new THREE.Texture())}));
-  const scene=createScablandsScene(duel.course,{loadAsset:async path=>{
-    const bytes=await readFile(new URL('../public'+path,import.meta.url));
-    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const pendingRaiders = [];
+  const scene=createScablandsScene(duel.course,{loadAsset:path=>{
+    const parsed = readFile(new URL('../public'+path,import.meta.url)).then(bytes =>
+      loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),''));
+    if (path.endsWith('/people/ash-raider.glb')) pendingRaiders.push(parsed);
+    return parsed;
   }});
   const effects=createCombatEffects({loadTexture:()=>new THREE.Texture()});
   try {
     assert.equal(await scene.ready,true);
     syncScene(scene.group,state,DT);
     const view=scene.group.getObjectByName('Road riders and ash sacks');
-    const legs=view.getObjectByName('fighter-limbs');
-    assert.ok(view.visible&&legs.isInstancedMesh);
-    assert.equal(legs.count,0);
+    const bodies=view.getObjectByName('Ash body drawings');
+    assert.ok(view.visible);
+    assert.equal(bodies.children.filter(man=>man.userData.fightActor).length,0);
     const warning=view.children.find(child=>child.children.some(mesh=>mesh.geometry?.type==='RingGeometry'));
     const ring=warning.children.find(mesh=>mesh.geometry?.type==='RingGeometry');
     assert.equal(ring.geometry.parameters.outerRadius,RULE.ashRadius);
+    // Exercise the same frame hook as a drive, before anyone bails out.
+    await Promise.resolve();
+    assert.ok(pendingRaiders.length, 'The occupied Wash vehicles request their rider on the ordinary scene frame.');
+    await Promise.all(pendingRaiders);
+    await new Promise(resolve => setImmediate(resolve));
+    syncScene(scene.group,state,DT);
+    const mounted=scene.group.getObjectByName('Ash riders in their cars');
     const car=state.opponents.at(-1);
+    const seatId=car.arenaId+'/seat';
+    assert.ok(mounted.children.some(man=>man.userData.fightActor===seatId && man.userData.clip==='ride'),
+      'The rider sits in this actual opponent before its crew leaves.');
     car.armor=.5;
     applyArmorDamage(duel,car,'crossbow',{owner:'player'});
     advance(sim,DT);
@@ -551,14 +566,26 @@ async function crewPresentation() {
     assert.ok(effects.group.getObjectByName('combat-vfx-wreck-5-fire')?.visible);
     assert.ok(effects.group.getObjectByName('combat-vfx-wreck-5-explosion')?.visible);
     assert.equal(effects.group.getObjectByName('combat-vfx-wreck-5-smoke')?.visible,false);
-    assert.equal(legs.count,RULE.crewPerCar*8);
+    await Promise.resolve();
+    assert.ok(pendingRaiders.length, 'The ordinary scene requests the raider body.');
+    await Promise.all(pendingRaiders);
+    await new Promise(resolve => setImmediate(resolve));
+    syncScene(scene.group,state,DT);
+    const crew=bodies.children.filter(man=>man.userData.fightActor);
+    const escaped=state.arena.worldJob.actors.filter(actor=>actor.riderCrew);
+    assert.ok(!mounted.children.some(man=>man.userData.fightActor===seatId), 'The same seat is empty after the wreck.');
+    assert.equal(escaped.length,RULE.crewPerCar);
+    assert.deepEqual(crew.map(man=>man.userData.fightActor).sort(),escaped.map(actor=>actor.id).sort());
+    for(const man of crew) {
+      assert.match(man.name,/^Ash raider/);
+      assert.equal(man.getObjectsByProperty('isSkinnedMesh',true).filter(mesh=>mesh.visible).length,1);
+    }
     const shinOffset=index=>{
-      const thigh=new THREE.Matrix4(), shin=new THREE.Matrix4();
-      legs.getMatrixAt(index*8+4,thigh);
-      legs.getMatrixAt(index*8+5,shin);
-      return new THREE.Vector3().setFromMatrixPosition(shin).sub(new THREE.Vector3().setFromMatrixPosition(thigh));
+      const man=crew[index];
+      return man.getObjectByName('shinL').getWorldPosition(new THREE.Vector3())
+        .sub(man.getObjectByName('thighL').getWorldPosition(new THREE.Vector3()));
     };
-    const offsets=Array.from({length:RULE.crewPerCar},(_,index)=>shinOffset(index));
+    const offsets=crew.map((_man,index)=>shinOffset(index));
     for(let frame=0;frame<15;frame++) {
       duel.step(DT);
       syncScene(scene.group,state,DT);

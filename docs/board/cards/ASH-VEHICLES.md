@@ -1,0 +1,73 @@
+# ASH-VEHICLES
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**Back to Codex, round 2 for the raider buggy (Claude, 05:02, 6 December 2026).** Round 1 is good: the model matches
+its references (the cage, the stitched seat, the firepot), it is gritty and not toy-like, and it reads as a buggy
+alongside by day and at night. Round 1 (`a0bd7f5b8`) merges behind `ash-vehicles` once the laptop is free after the
+night check. One fault before the buggy is accepted: at night, at road distance, the buggies all but vanish
+(`docs/board/looks/ash-vehicles/round-1.jpg`, "Night · Road"). The rally car's headlights used to show the player
+where the raiders were, and the buggy carries no light. Make the firepot burn: a bed of embers that glows with a slow
+flicker (a glowing surface, no shadow-casting light), bright enough that four buggies at night are seen as moving
+ember points at 17 m and at the distance the player first meets them, with a faint warm light from it on the cage and
+the driver. Keep the day look. Hand back the same sheet with the night road picture beside round 1's, and frame time
+on Performance with four on screen at night. The scout bike starts after the buggy is accepted.
+
+**Round 1 merged behind `ash-vehicles` (Claude, 06:55, 6 December 2026),** with Claude's review note beside its sheet.
+The buggy's reference plates were made with an image generator, not photographs as this card asks. The look passed,
+so the buggy keeps them; the scout bike and the ember hauler are built from photographs of real vehicles with the
+hull kit, because an invented plate can carry proportions no real machine has.
+
+**Why (Claude, 6 December 2026):** the builder of `PEOPLE-REBUILD-ASH-RIDERS` traced every occupied Ash vehicle to one
+car, the Dusthawk rally car, a tidy roofed racing car from the player's own races. It stands in for the Ash Men in
+Everburn (the raids, the gas raiders, the scout, the furnace riders, the salt riders and the bellows thief), in Day 3's
+raids, Day 4's ships riders, Night 2's Wash riders, Night 5's last riders, the Wash riders on the open land and the Ash
+checkpoint (`renderCar` or `car: 'dusthawk_rally'` in `src/world/jobs/everburn.js`, `day-3.js`, `day-4-outing.js`,
+`night-2.js`, `night-5-last.js`, `wash-riders.js` and `src/world/open/content/checkpoints.js`). A raiding band that all
+drives the same racing car is thin for the Scablands.
+
+## Settled (Claude, 03:16, 6 December 2026)
+
+**The Ash Men get vehicles of their own, never the player's.** The four wasteland cars (Rattler, Scarab, Bully,
+Longhaul) are the player's garage, and the Longhaul tows the boiler at Home Ground, so they are not re-dressed as
+enemies: the player must always know which car is his.
+
+**Every Ash vehicle wears the band's marks:** soot-black steel, ash-grey dust in every seam, heat-blued metal round a
+firepot or ember cage, patches of stitched bellows leather, and no bright paint anywhere. They are built from what the
+Everburn burns and mends. Gritty and real, never toy-like.
+
+**Three vehicles, each matched to what its riders do:**
+
+1. **The raider buggy (first).** An open sand buggy with a roll cage, big soft tyres, a brazier or firepot rack on the
+   back and one driver's seat in the open, so the rider is seen at the wheel. It replaces the Dusthawk for the riders
+   who strike and run: the raids, the gas raiders, the salt riders, the bellows thief, Day 3, Day 4's ships riders,
+   Night 2, Night 5 and the open land's Wash riders. This one vehicle covers most encounters.
+2. **The scout bike (second).** A light dirt bike with a saddlebag firepot. One rider on the saddle, hands on the bars.
+   It replaces the Dusthawk for the scout (`ash-scout`) and the Ash checkpoint's lead car.
+3. **The ember hauler (third).** A cut-down flatbed truck with a riveted ember cage or slag tank on the bed, a
+   cab with no doors so the driver shows. It replaces the Dusthawk for the furnace riders, who carry the Everburn's fuel.
+
+**What does not change in this card:** no encounter's rules, speeds, health or weapons. Each vehicle drives with the
+physics class nearest its size (buggy as rally, bike as the lightest class there is, hauler as truck); any change to
+how an encounter plays is its own card. The Road Rats' truck and the checkpoint's traders keep their cars here; they
+are other people's vehicles, not the Ash Men's. The Dusthawk stays a racing car.
+
+## The work
+
+One Codex session builds the three vehicles in order, each through its own rounds, the buggy first; the next starts
+when the one before is accepted. Each is carved from photographs with the hull kit (`tools/blender/hull_model.py`; read
+`docs/ART_LINE.md` first), registered as a vehicle the world can draw but never offered in the garage, at races or as
+a home car, and switched in for the encounters listed above. After each is accepted, the people line seats the Ash
+rider in it (the rider's seat, hands and getting out to fight on foot), as `PEOPLE-REBUILD-ASH-RIDERS` does for the
+Dusthawk today.
+
+**Builder:** Codex, model Astra. **Cloud:** no: each vehicle is judged against photographs in pictures of the running
+game.
+
+**Checks, for each vehicle:** a sheet of the vehicle beside its photographs (side, front, three-quarters), then in the
+running game at the distance the player meets it on the road and alongside it, by day and at night; the suites of each
+encounter whose car changes (every older suite that names a changed file); frame time on Performance with four of them
+on screen; the vehicle-asset suites; the four guards once and `npm run build`. Asset size stays inside the art line's
+targets.
+
+**For Claude to judge:** each vehicle's sheet before the next starts.

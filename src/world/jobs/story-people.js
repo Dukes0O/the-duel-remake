@@ -3,7 +3,7 @@ import {PROFILES} from '../cast.js';
 // Night 2's positions belong to the world job. The renderer can turn a head
 // during a conversation while these paths and every other job clock are still.
 // Tin Town’s off-switch cast has work and rest poses.
-const TIN_TASKS = Object.freeze({
+export const TIN_TASKS = Object.freeze({
   odessa: ['weld', 'inspect', 'carry'],
   moss: ['scrub', 'carry-bucket', 'sit'],
   'tin-cook': ['cook', 'haul-sack', 'sit', 'sleep'],
@@ -14,8 +14,9 @@ const TIN_TASKS = Object.freeze({
 export const STORY_FIGURES = Object.freeze(Object.fromEntries(PROFILES.map(
   ([id, asset, height, width, pace, family], index) => {
     // The new shoulders carry their width in the mesh. Keep the previous clearance on paths.
-    const collisionWidth = id === 'clinker' ? 1.11 : id === 'dot' ? 1.05 : width;
-    const radius = .4 * collisionWidth * height / 1.7;
+    const formerSpan = {clinker:1.11 * height, dot:1.05 * height, odessa:1.24 * height,
+      rook:1.11 * 1.85, wren:.88 * 1.58};
+    const radius = .4 * (formerSpan[id] ?? width * height) / 1.7;
     return [id, Object.freeze({asset, height, width, pace, radius, index, family})];
   }
 )));
@@ -54,7 +55,7 @@ export function walkerGroupAt(origin, yaw, heightAt = () => origin.y) {
 
 const PACE_FACTOR = {walk:1, run:3.15, 'push-cart':.72, 'walk-tied':.74, 'carry-lamp':1};
 const MOVING = new Set([...Object.keys(PACE_FACTOR), 'carry-frame']);
-const RESTING = new Set(['stand', 'sit', 'sleep', 'hoe', 'hands-on-hips', 'lookout', 'hold-ledger']);
+const RESTING = new Set(['stand', 'sit', 'sleep', 'hoe', 'hands-on-hips', 'lookout', 'hold-ledger', 'point', 'show-hands', 'wave']);
 const GROWERS = ['grower-1', 'grower-2', 'grower-3'];
 const TASK_CAST = {
   hoe:GROWERS, 'walk-tied':GROWERS, 'carry-frame':GROWERS,
@@ -99,10 +100,10 @@ export function setStoryPersonAction(person, action, path = [], loop = false) {
 // Return whether any solid changed position. A standing crowd requires no
 // grid rebuild. Consuming the unspent distance at corners keeps pace and
 // arrival independent of how the game's steps divide the path.
-export function advanceStoryPeople(cast, dt, heightAt) {
+export function advanceStoryPeople(cast, dt, heightAt, stunnedId) {
   let moved = false;
   for (const person of cast) {
-    if (!MOVING.has(person.action)) continue;
+    if (person.id === stunnedId || person.care || !MOVING.has(person.action)) continue;
     // Both ends of a windscreen travel at one pace.
     const usual = STORY_FIGURES[person.figure ?? person.id].pace;
     const speed = person.pace ?? (person.action === 'carry-frame' ? .92 : usual * PACE_FACTOR[person.action]);

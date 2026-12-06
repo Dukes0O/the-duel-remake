@@ -3,7 +3,7 @@ import {test,after} from 'node:test';
 import {readFileSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {
-  backupBeforeMigration,backupCareer,captureCareer,createCareerExport,
+  backupBeforeMigration,backupCareer,captureCareer,createCareerExport,createIndexedDbBackupStore,
   importCareer,needsCareerMigration,parseCareerExport,restoreCareerBackup,setTownModuleLoaderForTests,
 } from '../src/career-backup.js';
 import {createProfile,createPlayerRegistry,loadPlayers,savePlayers,PLAYERS_KEY} from '../src/progression.js';
@@ -11,7 +11,8 @@ import {loadLeaderboard} from '../src/leaderboard.js';
 import {loadGhosts} from '../src/ghost.js';
 import {newTownRecord, WALL_TOWN_SAVE_VERSION} from '../src/world/open/wall-town-notice-rule.js';
 import {HOME_RECORD_VERSION, newHome, upgradeHome} from '../src/world/open/home-rule.js';
-import {checkBackupIdentity} from './fixtures/memory-backup-db.mjs';
+import {checkBackupIdentity,memoryBackupDatabase} from './fixtures/memory-backup-db.mjs';
+import {savedOpenRecord} from '../src/world/open/open-save.js';
 
 function memoryStorage(initial={}){
   const values=new Map(Object.entries(initial));
@@ -211,6 +212,48 @@ for (const home of [undefined, newHome('Current'), {...newHome('Future'), versio
     assert.deepEqual(upgraded[key], key === 'loads' ? {...value, hut: 'stack'} : value, 'step 7 keeps old field ' + key);
   assert.deepEqual([upgraded.folk, upgraded.shown], [[], false], 'step 7 starts with nobody invited or taught');
 }
+test('HARM-MISSION-FAILED: protect the exact Preview bytes before promoting Town cast', async () => {
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/saves/27-story-save-point.json', import.meta.url), 'utf8'));
+  const storage = memoryStorage();
+  savePlayers(fixture.storage[PLAYERS_KEY], storage);
+  const registry = JSON.parse(storage.getItem(PLAYERS_KEY));
+  const profile = registry.players[0].profile;
+  profile.raceSettings = {footCamera: 'first-person'};
+  const open = profile.story.open;
+  open.peopleHarm = {version: 1, people: {
+    fathom: {kind: 'resident', health: 0, night: 2},
+    kedge: {kind: 'resident', health: 60, night: 3},
+  }, killings: 1, warned: true};
+  const original = JSON.stringify(registry);
+  storage.setItem(PLAYERS_KEY, original);
+  const database = memoryBackupDatabase();
+  const store = createIndexedDbBackupStore(database.factory);
+
+  assert.equal(needsCareerMigration(storage), true);
+  const backup = await backupBeforeMigration(storage, store);
+  assert.equal((await store.load(backup.id)).entries[PLAYERS_KEY], original);
+  const normalized = savedOpenRecord(loadPlayers(storage).players[0].profile);
+  for (let start = 0; start < 3; start++) {
+    const reopenedStore = createIndexedDbBackupStore(database.factory);
+    assert.deepEqual(await backupBeforeMigration(storage, reopenedStore), backup);
+    assert.equal(database.rows.size, 1, 'reopening the same Preview career reuses its verified backup');
+    assert.equal(storage.getItem(PLAYERS_KEY), original);
+  }
+  assert.equal(storage.getItem(PLAYERS_KEY), original, 'loading does not rewrite the protected source');
+  assert.deepEqual(normalized.peopleHarm, {version: 1, people: {
+    'former-resident/fathom': {kind: 'resident', health: 0, night: 2},
+    kedge: {kind: 'main', health: 80, night: 3},
+  }, killings: 1, warned: true});
+
+  open.peopleHarm = normalized.peopleHarm;
+  storage.setItem(PLAYERS_KEY, JSON.stringify(registry));
+  assert.equal(await backupBeforeMigration(storage, store), null, 'the current shape needs no further migration');
+  open.peopleHarm = {version: 1, people: {fathom: {kind: 'resident', health: 0, night: 2}}, killings: 0, warned: false};
+  storage.setItem(PLAYERS_KEY, JSON.stringify(registry));
+  assert.equal(await backupBeforeMigration(storage, store), null, 'an invalid death count is ignored rather than promoted');
+  assert.equal(database.rows.size, 1);
+});
+
 const dir=new URL('./fixtures/saves/',import.meta.url);
 const fixtures=readdirSync(fileURLToPath(dir)).filter(name=>name.endsWith('.json')).sort();
 // The exact roster is pinned once, in test-save-fixtures; here every fixture must back up.

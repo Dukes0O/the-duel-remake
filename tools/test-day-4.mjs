@@ -1,0 +1,429 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {App} from '../src/app.js';
+import {chapterById} from '../src/story/chapters.js';
+import {applyChoice, bankHearth, hearthHeatNeeded} from '../src/story/ledger.js';
+import {bankLedgerHearth, beginLedger, recordLedgerChoice, savedLedger} from '../src/story/ledger-save.js';
+import {day4Dot, day4Gate, day4School, day4ShipsSurround} from '../src/story/scenes/day-4.js';
+import {applyDay4Raid, finishDay4, keepDay4Replay, prepareDay4Evening, settleDay4} from '../src/world/jobs/day-4-close.js';
+import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
+import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
+  day4TowerKeepers, deliverDay4Friend, DOT_PROMISE, finishDay4Promises, FIRE_RULES, giveDay4Pie, IMRE_PROMISE,
+  sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing, TOWERS} from '../src/world/jobs/day-4-rule.js';
+import {day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
+import {gasRunJob} from '../src/world/jobs/gas-run.js';
+import {townRaidStep} from '../src/world/jobs/town-raid.js';
+import {worldHudStep} from '../src/world/world-hud.js';
+import {newWorld} from '../src/world/open/open-record.js';
+import {savedOpenRecord} from '../src/world/open/open-save.js';
+import {reserveOuting} from '../src/world/open/day-rule.js';
+import {keepRoutine, routineFor} from '../src/world/open/routine-run-rule.js';
+
+const world = (seed = 37, embers = 9) => newWorld({seed, night: 4, embers});
+const fact = (data, ...effects) => ({...data, ledger: applyChoice(data.ledger, {id: 'test/' + data.ledger.history.length, effects}).ledger});
+const mark = id => ({type: 'mark', id});
+const word = (person, set) => ({type: 'word', person, set});
+const money = state => state.ledger.stocks.embers;
+const promise = (id, person) => ({type: 'promise', id, person, due: 4, text: 'Two embers before the night.'});
+const debt = {type: 'debt', id: 'walkers-watch', person: 'walkers', text: 'A watch on the fence.'};
+const road = by => ({type: 'roadWord', by});
+
+test('the opening word controls the queue, and a promise admits Dot at zero', () => {
+  const expected = [[false, false, false, false], [true, true, false, false], [true, true, true, false], [true, true, true, true]];
+  for (let i = 0; i < expected.length; i++)
+    assert.deepEqual(Object.values(day4Queue(fact(world(), road(i)).ledger)), expected[i]);
+  for (const call of [promise(DOT_PROMISE, 'dot'), word('dot', 'Friendly')])
+    assert.deepEqual(day4Queue(fact(world(), call).ledger), {dot: true, van: false, school: false, families: false});
+  const position = day4FirstScene();
+  assert.deepEqual(chapterById('story-day-4').firstScene.position, {x: position.x, z: position.z});
+  const chapter = day4Job(37, {world: fact(world(), road(3))});
+  assert(chapter.steps[0].chapterStage.positions.some(row => row.id === 'miss-quill' && row.figure === 'walker-6'));
+  assert(chapter.steps[0].chapterStage.positions.some(row => row.id === 'bo' && row.figure === 'wim'));
+  assert.equal(chapter.steps[0].chapterStage.positions.filter(row => row.id.startsWith('day-4-family-')).length, 4);
+  assert.match(day4Gate(world(37, 6).ledger).lines[2].words, /There are six embers.*leaves you three/);
+});
+
+test('the asks keep the visible costs and write only the chosen answers', () => {
+  const initial = createDay4(fact(world(), road(2), mark('dot-oven-lit'), word('dot', 'Friendly'),
+    word('walkers', 'Wary'), promise(DOT_PROMISE, 'dot')));
+  const a = answerDay4(initial, 'dot', 'dot-two');
+  const b = answerDay4(initial, 'dot', 'dot-school');
+  const c = answerDay4(initial, 'dot', 'dot-no');
+  assert.deepEqual([money(a), money(b), money(c)], [7, 8, 9]);
+  assert.equal(a.ledger.words.dot, 'Sworn');
+  assert.equal(a.ledger.roadWord, 3);
+  assert.equal(b.ledger.words['miss-quill'], 'Friendly');
+  assert.equal(c.ledger.words.dot, 'Cold');
+  assert(c.ledger.marks.includes('dot-promise-broken'));
+  assert(![a, b, c].some(item => day4Promise(item.ledger, DOT_PROMISE)));
+  assert.equal(answerDay4(a, 'dot', 'dot-two'), a);
+  assert.equal(day4Dot(initial).questions.length, 2);
+  assert.equal(day4School(initial).questions.length, 3);
+  assert.deepEqual(day4Dot(initial).choices[0].plain, {stock: 'embers', before: 9, after: 7});
+  const pie = giveDay4Pie(a, 'walkers');
+  assert.deepEqual(day4PiePeople(a.ledger), ['walkers']);
+  assert.equal(pie.ledger.words.walkers, 'Strangers');
+  assert.equal(giveDay4Pie(pie, 'walkers'), pie);
+  for (const [id, key, left] of [['school-two', 'school-fire-long-cold', 7], ['school-one', 'school-fire-one-night', 8],
+    ['school-no', 'school-sent-away', 9]]) {
+    const answered = answerDay4(initial, 'school', id);
+    assert(answered.ledger.marks.includes(key));
+    assert.equal(money(answered), left);
+  }
+  const plated = answerDay4(initial, 'odessa', 'plate-bess');
+  assert.equal(money(plated), 7);
+  assert(plated.ledger.marks.includes('bess-plated'));
+  assert.equal(money(answerDay4(initial, 'odessa', 'plate-no')), 9);
+  assert.deepEqual(day4Answers(createDay4(world(37, 0)), 'odessa'), ['plate-no']);
+  assert(!day4Outings(answerDay4(initial, 'woodpile', 'wood-kiln')).includes('tower'));
+  assert(day4Outings(answerDay4(initial, 'woodpile', 'wood-tower')).includes('tower'));
+});
+
+test('a friend may carry the ships’ pot once while the player uses a different outing', () => {
+  const sample = seed => createDay4(fact(world(seed), promise(IMRE_PROMISE, 'captain-imre'), debt, mark('dace-runner')));
+  const states = Array.from({length: 70}, (_, seed) => sendDay4Friend(takeDay4Outing(sample(seed), 'gas'), 'walkers'));
+  const arrived = states.find(row => row.friendArrives), failed = states.find(row => !row.friendArrives);
+  assert(arrived && failed);
+  assert.equal(money(arrived), 7);
+  assert(!arrived.ledger.obligations.some(row => row.id === debt.id));
+  assert.deepEqual(day4Friends(arrived), []);
+  assert.equal(day4Friends(sample(1)).length, 2);
+  assert.deepEqual(sendDay4Friend(takeDay4Outing(sample(arrived.ledger.seed), 'gas'), 'walkers'), arrived);
+  const kept = finishDay4Promises(deliverDay4Friend(arrived));
+  assert.equal(kept.ledger.words['deck-folk'], 'Sworn');
+  assert(kept.ledger.marks.includes('imre-embers-paid'));
+  const broken = finishDay4Promises(deliverDay4Friend(failed));
+  assert.equal(broken.ledger.words['deck-folk'], 'Cold');
+  assert(broken.ledger.marks.includes('imre-promise-broken'));
+});
+
+test('a single outing is reserved, ships can be kept or lost, and later Bess is plated', () => {
+  const initial = createDay4(fact(world(), promise(IMRE_PROMISE, 'captain-imre')));
+  const ships = takeDay4Outing(initial, 'ships');
+  assert.equal(ships.world.open.outingNight, 4);
+  assert.deepEqual(day4Outings(ships), []);
+  assert.deepEqual(day4Outings(createDay4(reserveOuting(world()))), []);
+  assert.equal(money(ships), 7);
+  assert(settleDay4Ships(ships, {delivered: true}).ledger.marks.includes('ships-watch'));
+  const lost = finishDay4Promises(settleDay4Ships(ships, {surrendered: true}));
+  assert(lost.ledger.marks.includes('ash-took-fire'));
+  assert(lost.ledger.marks.includes('imre-promise-broken'));
+  const gas = settleDay4Gas(takeDay4Outing(initial, 'gas'), {gas: 51});
+  assert.deepEqual(gas.gas, {gas: 51, baked: 2});
+  assert.equal(money(gas), 11);
+  const dry = settleDay4Gas(takeDay4Outing(initial, 'gas'), {gas: 50, stopped: true});
+  assert.equal(money(dry), 9);
+  const step = gasRunJob({road: 'long', feud: 4, plated: true}).steps[0];
+  assert.equal(step.speed, 28 / 3.6);
+  assert.equal(step.actor.speed, step.speed);
+  assert.equal(step.ambushes[0].count, gasRunJob({road: 'long', feud: 4}).steps[0].ambushes[0].count + 1);
+});
+
+test('the ships road uses the two-ember pot and a real group of riders can box it in', () => {
+  const step = day4ShipsStep(world().ledger);
+  const at = step.path[0].position;
+  const view = {carPosition: at, speedKmh: 0, actors: step.waitingActors.slice(0, 2).map((actor, i) =>
+    ({...actor, position: {x: at.x + i + 1, z: at.z}}))};
+  const boxed = stepDay4Ships(step, {}, view, 3.6);
+  assert.equal(boxed.state.pot.lumps, 2);
+  assert.equal(boxed.goto, 'ships-surround');
+  const breakout = {...step, breakingOut: true};
+  assert(!stepDay4Ships(breakout, boxed.state, view, 4).complete);
+  assert.equal(stepDay4Ships(breakout, boxed.state, view, 75).events[0].wrecked, true);
+  assert(!day4ShipsSurround(boxed.events[0].helper).choices.some(row => row.id === 'ships-hold-on'));
+  const owed = takeDay4Outing(createDay4(fact(world(), debt)), 'ships');
+  const withFriend = day4ShipsStep(owed.ledger);
+  const nearby = withFriend.roadFriend.position;
+  const ridersHere = {...view, carPosition: nearby, actors: view.actors.map(actor => ({...actor, position: nearby}))};
+  const blocked = stepDay4Ships(withFriend, {}, ridersHere, 4);
+  const helper = blocked.events[0].helper;
+  assert(day4ShipsSurround(helper).choices.some(row => row.id === 'ships-hold-on'));
+  const helped = spendDay4RoadHelp(owed, helper);
+  assert.equal(spendDay4RoadHelp(helped, helper), helped);
+  assert.equal(stepDay4Ships(breakout, {...blocked.state, aid: true}, ridersHere, 6).state.aidCleared, true);
+  const wreck = stepDay4Ships(step, {}, {...view, combatWrecking: true}, 1);
+  assert.equal(wreck.events[0].type, 'day4Ships');
+  assert.equal(wreck.events[0].wrecked, true);
+});
+
+test('a girder can fall, be picked up at its resting place, and be raised only with the crane', () => {
+  const step = day4GirdersStep();
+  const parked = {carPosition: step.pile.position, speedKmh: 0};
+  let result = {state: {}};
+  for (let i = 0; i < 4; i++) result = stepDay4Girders(step, result.state, parked, 3.01);
+  assert.equal(result.state.loaded, 4);
+  assert.equal(result.state.loadKg, 4 * GIRDER_KG);
+  const hitAt = step.path[Math.floor(step.path.length / 2)].position;
+  result = stepDay4Girders(step, result.state, {carPosition: hitAt, speedKmh: 38, hitKmh: 42}, .03);
+  assert.equal(result.state.loaded, 3);
+  assert.equal(result.state.dropped.length, 1);
+  const abandoned = stepDay4Girders(step, result.state, {carPosition: step.drop.position, speedKmh: 0, interact: true}, .03);
+  assert.equal(abandoned.events[0].type, 'day4GirdersLost');
+  result = stepDay4Girders(step, result.state, {carPosition: hitAt, speedKmh: 0}, 3.01);
+  assert.equal(result.state.dropped.length, 0);
+  assert(stepDay4Girders(step, result.state, {carPosition: step.drop.position, speedKmh: 0}, .1).complete);
+  const hook = stepDay4Crane(null, {}, {interact: true, controls: {throttle: 1}}, 4.3);
+  assert.equal(hook.state.lift, 0);
+  const swung = stepDay4Crane(null, hook.state, {controls: {steer: 1}}, 2.7);
+  const raised = stepDay4Crane(null, swung.state, {controls: {throttle: 1}}, 4.3);
+  assert.equal(raised.state.lift, 1);
+  assert.equal(raised.complete, false);
+  assert.deepEqual(raised.events, [{type: 'day4Cue', id: 'tower-upright', cue: 'story.tower.raised'}]);
+  const watching = stepDay4Crane(null, raised.state, {}, 2.8);
+  assert.equal(watching.complete, false);
+  assert.deepEqual(watching.events, []);
+  const finished = stepDay4Crane(null, watching.state, {}, .2);
+  assert.equal(finished.complete, true);
+  assert.deepEqual(finished.events, [{type: 'day4TowerRaised'}]);
+  const prepared = createDay4(fact(world(), word('walkers', 'Friendly'), word('deck-folk', 'Sworn')));
+  assert.deepEqual(day4Keepers(prepared.ledger), ['captain-imre', 'rell', 'cinder', 'unkept']);
+  for (const tower of TOWERS) {
+    const made = settleDay4Tower(takeDay4Outing(prepared, 'tower', {tower, keeper: 'rell'}), true);
+    assert.equal(day4TowerKeepers(made.ledger)[tower], 'rell');
+    assert.equal(townRaidStep({ledger: made.ledger, towerKeepers: day4TowerKeepers(made.ledger)}).tower.id, tower);
+  }
+  const failed = settleDay4Tower(takeDay4Outing(prepared, 'tower', {tower: TOWERS[0], keeper: 'rell'}), false);
+  assert(failed.ledger.marks.includes('day-4/girders-left-on-road'));
+});
+
+test('a cold kiln has no count and a working kiln shows its progress', () => {
+  const step = day4Job(37, {world: world()}).steps.find(row => row.id === 'kiln-count');
+  assert.equal(worldHudStep({...step, embers: 0}).line, '');
+  assert.equal(worldHudStep({...step, embers: 2}, {stepState: {baked: 1}}).line, 'Embers baked: 1 of 2');
+});
+
+test('the haul marker stays ahead of a truck off the road, and leads home through the gate before the yard', () => {
+  // DAY-4-HAUL-MARKER (Claude's hand play, 6 December 2026): the marker moved on only within 80 m of the point it showed.
+  const step = day4GirdersStep(), path = step.path;
+  const marker = result => result.requests.find(request => request.type === 'marker').place;
+  const along = place => path.findIndex(row => row.id === place.id);
+  const moving = carPosition => ({carPosition, speedKmh: 10});
+  // Out: the truck leaves the road and runs across the flats 150 m beside it, halfway between two road points.
+  const k = Math.floor(path.length / 2), a = path[k].position, b = path[k + 1].position;
+  const dx = b.x - a.x, dz = b.z - a.z, across = Math.hypot(dx, dz);
+  const offRoad = {x: (a.x + b.x) / 2 - dz / across * 150, y: 0, z: (a.z + b.z) / 2 + dx / across * 150};
+  let result = stepDay4Girders(step, {}, moving(path[0].position), .1);
+  result = stepDay4Girders(step, result.state, moving(offRoad), .1);
+  assert(along(marker(result)) > k, `the marker shows road point ${along(marker(result))}, behind the truck beside point ${k}`);
+  // Home: loaded, 80 m short of the road's last point, which lies just inside Tin Town's gate.
+  const gatePoint = path[0].position;
+  const home = {loaded: 4, picked: 4, index: path.length - 2};
+  const outside = {x: gatePoint.x, y: 0, z: gatePoint.z + 80};
+  result = stepDay4Girders(step, home, moving(outside), .1);
+  assert.equal(marker(result).id, path[0].id, 'outside the fence the marker shows the gate, not the yard beyond the fence');
+  result = stepDay4Girders(step, result.state, moving({x: gatePoint.x, y: 0, z: gatePoint.z + 5}), .1);
+  assert.equal(marker(result).id, step.drop.id, 'through the gate the marker shows the forge yard');
+});
+
+test('three fire rules affect the same hearth, word and fence over both nights', () => {
+  const initial = createDay4(fact(world(), road(3)));
+  const want = [[1, 3, 3, 'west-fence-mended'], [2, 3, 5, 'day-4-families-inside'], [1, 2, 2, 'day-4-families-turned-away']];
+  for (const [i, rule] of FIRE_RULES.entries()) {
+    const picked = answerDay4(initial, 'rule', rule);
+    const [tonight, tomorrow, spokenWord, mark] = want[i];
+    assert.equal(hearthHeatNeeded(picked.ledger), tonight);
+    assert.equal(hearthHeatNeeded(bankHearth(picked.ledger).ledger), tomorrow);
+    assert.equal(picked.ledger.roadWord, spokenWord);
+    assert(picked.ledger.marks.includes(mark));
+  }
+});
+
+const paidRaid = {night: 4, outcome: 'paid', embersTaken: 0, embersPaid: 2,
+  lampsStillLit: ['mast'], marks: ['paid-over-wall'], towerBurned: null};
+test('banking Day 4 pays a keeper once and counts the same shared heat as Day 3', () => {
+  const initial = fact(world(), mark('walkers-inside'));
+  const shared = {...initial, ledger: {...initial.ledger, extraHeatFrom: 3}};
+  const taught = keepRoutine(shared, {...routineFor(shared), learner: 'dace', lessonLoad: 60, share: .7, running: true});
+  const prepared = createDay4(taught);
+  const beforeRaid = prepareDay4Evening(prepared, {});
+  const routine = routineFor(beforeRaid.world);
+  assert.equal(routine.tally.runs, 1);
+  const applied = applyDay4Raid(beforeRaid, paidRaid);
+  const dawn = finishDay4(applied);
+  assert.equal(dawn.ledger.night, 5);
+  assert.equal(hearthHeatNeeded(beforeRaid.ledger), 2);
+  assert.equal(money(dawn), money(beforeRaid) - 4);
+  assert.equal(routineFor(dawn.world).tally.runs, 1);
+  assert.equal(finishDay4(dawn), dawn);
+  assert(dawn.ledger.marks.includes('ash-raid-lamp/4/mast'));
+  assert(dawn.ledger.marks.includes('paid-over-wall'));
+  assert.equal(applyDay4Raid(applied, paidRaid), applied);
+  const rendered = day4Page(fact(world(), mark('school-fire-one-night')).ledger);
+  assert(rendered.memories.includes('The school has fire for one night.'));
+});
+
+function withApp(check) {
+  const oldStorage = globalThis.localStorage, oldCancel = globalThis.cancelAnimationFrame;
+  const memory = new Map();
+  let saving = true;
+  globalThis.localStorage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => {
+    if (!saving) throw new Error('Forced test storage refusal');
+    memory.set(key, String(value));
+  }, removeItem: key => memory.delete(key)};
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    const app = new App();
+    app.audio.unlock = () => {};
+    const flags = new Set(['hidden-road', 'story-choices', 'story-day-3']);
+    app.duel.featureFlags = {enabled: id => flags.has(id)};
+    const profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    const begin = beginLedger(profile, {seed: 37, night: 4, embers: 9}).profile;
+    app.profile = {...begin, story: {...begin.story,
+      ledger: {...fact(world(), road(3), mark('paid-ash-toll')).ledger, version: 1}}};
+    assert(app._saveProfile());
+    assert(app.visitWasteland());
+    assert(!app.startChapter('story-day-4'));
+    flags.add('story-day-4');
+    assert(app.startChapter('story-day-4'));
+    const job = () => app.duel.state.arena.worldJob;
+    const step = () => job().job.steps[job().job.stepIndex];
+    const tick = (seconds = .08) => app.advance(seconds);
+    function speak() {
+      tick();
+      for (let i = 0; i < 14; i++) {
+        const screen = job().job.stepState.screen;
+        if (!['lines', 'thoughts', 'answer'].includes(screen?.phase)) return;
+        const id = step().id;
+        job().talkAction = {type: 'advance'};
+        tick();
+        if (step()?.id !== id) return;
+      }
+      throw new Error('Speech did not finish');
+    }
+    function choose(prefix) {
+      speak();
+      const index = job().job.stepState.screen.options.findIndex(row => row.words.startsWith(prefix));
+      assert(index >= 0, prefix);
+      job().talkAction = {type: 'select', index};
+      tick();
+    }
+    check({app, job, step, tick, speak, choose, memory, saving: value => { saving = value; }});
+  } finally {
+    globalThis.localStorage = oldStorage;
+    globalThis.cancelAnimationFrame = oldCancel;
+  }
+}
+
+function payRaid({app, job, step, tick, speak, choose}, beforeFinish = () => {}) {
+  assert.equal(step().id, 'gate');
+  tick();
+  assert.match(job().job.stepState.screen.line.words, /queue of people/);
+  speak();
+  assert.equal(step().id, 'dot');
+  choose('Not this week');
+  choose("I'm sorry, Miss Quill");
+  speak();
+  choose('Keep Bess');
+  choose('Keep the wood');
+  choose('Stay in Tin Town');
+  tick(4);
+  speak();
+  choose('Fire for work');
+  speak();
+  speak();
+  assert.equal(step().kind, 'town-raid');
+  assert.equal(step().count, 4);
+  assert.equal(step().bankCost, 1);
+  assert(step().memory.offer);
+  assert(step().entries.every(row => row.side !== 'west'));
+  tick();
+  const tap = () => {
+    app.keys.KeyF = true;
+    tick();
+    app.keys.KeyF = false;
+    tick();
+  };
+  tap();
+  assert.equal(job().job.stepState.phase, 'offer');
+  tap();
+  beforeFinish();
+  tick(22);
+}
+
+test('the App opens Day 4, asks the queue and banks the raid only once', () => {
+  withApp(rig => {
+    const {app, job} = rig;
+    payRaid(rig);
+    assert.equal(job().townRaidResult.outcome, 'paid');
+    assert.equal(savedLedger(app.profile).night, 5);
+    assert.equal(savedLedger(app.profile).stocks.embers, 6);
+    const done = app.profile;
+    assert.equal(settleDay4(done, job().chapter).changed, false);
+    assert.equal(settleDay4(done, job().chapter).replay, undefined);
+    assert(job().chapter.completed);
+  });
+});
+
+test('a refused Day 4 dawn save leaves the previous registry and day untouched', () => {
+  withApp(rig => {
+    const {app, job, memory, saving} = rig;
+    const previous = [...memory];
+    payRaid(rig, () => saving(false));
+    assert.deepEqual([...memory], previous);
+    assert.equal(savedLedger(app.profile).night, 4);
+    assert(job().chapter.completed);
+    const result = app.duel.state.result ?? app.duel.state.arena.result;
+    assert.match(result?.night2SaveIssue ?? '', /could not be saved/);
+    saving(true);
+    const recovered = settleDay4(app.profile, job().chapter);
+    assert(recovered.changed);
+    assert.equal(savedLedger(recovered.profile).night, 5);
+    assert.equal(settleDay4(recovered.profile, job().chapter).changed, false);
+  });
+});
+
+test('Day 4 only offers and replaces a replay on its unchanged, original telling', () => {
+  withApp(rig => {
+    const {app, job} = rig;
+    const opening = app.profile;
+    payRaid(rig);
+    const finished = job().chapter;
+    const sameCareerChanged = recordLedgerChoice(opening, 4, {id: 'elsewhere', effects: [mark('different-choice')]}).profile;
+    const foreignOpening = beginLedger({}, {seed: 484, night: 4, embers: 8}).profile;
+    const foreign = bankLedgerHearth(foreignOpening, 4).profile;
+    const stale = [sameCareerChanged, foreign];
+    for (const profile of stale) {
+      const refused = settleDay4(profile, finished);
+      assert.equal(refused.ok, false);
+      assert.equal(refused.replay, undefined);
+      assert.equal(refused.profile, profile);
+      assert.equal(keepDay4Replay(profile, finished, JSON.stringify(savedLedger(profile))).changed, false);
+    }
+
+    const old = bankLedgerHearth(opening, 4).profile;
+    const oldLedger = savedLedger(old);
+    const replayChapter = {...finished, savedAtStart: {ledger: oldLedger, open: savedOpenRecord(old)}};
+    const offered = settleDay4(old, replayChapter);
+    assert(offered.replay?.differences.some(row => row.slot === 'marks' && row.key === 'paid-over-wall'));
+    assert(!offered.changed);
+    assert.equal(offered.profile, old);
+    const wrongOpen = {...old, story: {...old.story, open: app.profile.story.open}};
+    assert.equal(settleDay4(wrongOpen, replayChapter).replay, undefined);
+    assert.equal(keepDay4Replay(wrongOpen, replayChapter, offered.replay.expected).changed, false);
+    assert.equal(keepDay4Replay(old, replayChapter, '{}').changed, false);
+    const replaced = keepDay4Replay(old, replayChapter, offered.replay.expected);
+    assert(replaced.ok && replaced.changed);
+    assert.equal(savedLedger(replaced.profile).night, 5);
+    assert(savedLedger(replaced.profile).marks.includes('paid-over-wall'));
+    assert.equal(keepDay4Replay(replaced.profile, replayChapter, offered.replay.expected).changed, false);
+  });
+});
+
+test('a legitimate same-career change during Day 4 remains on disk when the old run finishes', () => {
+  withApp(rig => {
+    const {app, job, memory} = rig;
+    let updatedBytes;
+    payRaid(rig, () => {
+      const saved = recordLedgerChoice(app.profile, 4, {id: 'while-out', effects: [mark('other-progress')]}).profile;
+      app.profile = saved;
+      assert(app._saveProfile());
+      updatedBytes = [...memory];
+    });
+    assert(job().chapter.completed);
+    assert.equal(savedLedger(app.profile).night, 4);
+    assert(savedLedger(app.profile).marks.includes('other-progress'));
+    assert.deepEqual([...memory], updatedBytes);
+    assert.equal(app.duel.state.arena.result.night2Replay, undefined);
+    assert.match(app.duel.state.arena.result.night2SaveIssue, /saved day has changed/);
+  });
+});

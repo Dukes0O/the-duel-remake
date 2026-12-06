@@ -73,7 +73,7 @@ export function createFightImpactView(host, renderer) {
       const shade = ctx.createRadialGradient(w * .5, h * .5, h * .22, w * .5, h * .5, w * .55);
       shade.addColorStop(0, 'transparent'); shade.addColorStop(.65, '#180e0a80'); shade.addColorStop(1, '#100907ee');
       ctx.fillStyle = shade; ctx.fillRect(0, 0, w, h);
-    } else if (hit.kind === 'down' || pale) {
+    } else if (hit.kind === 'down' && !['hand-flamer', 'bop-gun'].includes(hit.cause) || pale) {
       const point = target.set(hit.position.x, hit.position.y + 1.15, hit.position.z).project(camera);
       const x = (point.x + 1) * w / 2, y = (1 - point.y) * h / 2;
       // Taper the hot edge toward the end of the swing, across the contact point.
