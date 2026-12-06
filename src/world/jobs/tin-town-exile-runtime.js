@@ -19,6 +19,16 @@ const campMarker = {id: EXILE_CAMP.id, name: EXILE_CAMP.name, position: EXILE_CA
 const afterShort = 'That is a start, but it is not enough yet. Go back for the rest.';
 const afterHouse = 'That will help them through the winter. There is still another family waiting.';
 const afterLast = 'That will not bring them back, but you have done what you could. The gate is open again. If you kill one of ours again, I will shut it at once.';
+const households = new Map([...TOWN_BACKGROUND, ...WALKER_COMPANIONS, ...WALL_TOWN_PEOPLE, ...EXILE_WATCH, ...EXILE_HANDS]
+  .map(person => [person.id, person]));
+
+function householdName(personId) {
+  const id = personId.replace(/^former-resident\//, '');
+  const resident = households.get(id);
+  const name = Object.hasOwn(STORY_PEOPLE, id) ? STORY_PEOPLE[id] : resident?.name;
+  const role = resident?.role ?? /^An? (.+)$/.exec(name ?? '')?.[1];
+  return role ? 'the ' + role : name ?? 'the companion';
+}
 
 function speak(duel, line) {
   duel._storyCallout(line, 8, true, true);
@@ -67,9 +77,7 @@ export function stepTinTownAmends(duel, job, view, dt) {
   const nearGate = gap(here, EXILE_GATE_DROP.position);
   if (nearGate > 24) run.gateVisit = false;
   if (nearGate <= 12 && !run.gateVisit) {
-    const town = [...TOWN_BACKGROUND, ...WALKER_COMPANIONS, ...WALL_TOWN_PEOPLE, ...EXILE_WATCH, ...EXILE_HANDS]
-      .find(person => person.id === current.personId);
-    const name = STORY_PEOPLE[current.personId] ?? (town?.role ? 'the ' + town.role : town?.name ?? 'the companion');
+    const name = householdName(current.personId);
     const line = current.material === 'steel'
       ? `${name}'s family needs steel for their roof. Bring two tonnes of plate from the Boneyard to this gate, and I will see that it reaches them.`
       : `${name}'s family has no wood for the winter. Bring two tonnes of timber from the Ships in the Sand to this gate.`;
