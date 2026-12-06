@@ -1177,7 +1177,7 @@ export function attachRenderer(host, app) {
       lookTarget.copy(storyCut.target);
       camera.fov = storyCut.fov;
       firstPersonView = false;
-      player.visible = false;
+      player.visible = townStep?.potOnSeat === true;
     }
     // OPEN-DOORS: draw the inside camera and dust only on a story outing.
     const openLand = !menu && st.arena?.worldJob?.serviceSheds && st.arena.worldJob.open;

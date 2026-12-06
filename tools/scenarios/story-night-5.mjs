@@ -221,7 +221,10 @@ export async function run(context) {
   const ready = () => context.waitFor("window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'",
     'Scablands art ready', 120000);
   const proofs = {};
-  for (const key of ['four', 'two', 'none', 'alone']) {
+  const cases = ['four', 'two', 'none', 'alone'];
+  const caseToCheck = process.env.DUEL_NIGHT5_CASE;
+  if (caseToCheck && !cases.includes(caseToCheck)) throw new Error('Unknown Night 5 scenario case ' + caseToCheck);
+  for (const key of caseToCheck ? [caseToCheck] : cases) {
     await context.evaluate(js(prepare, ledger(key)));
     await context.waitFor(story('control', 'story-night-5'), 'Night 5 offered in the yard', 90000);
     await context.evaluate(story('control', 'story-night-5', true));
@@ -361,6 +364,10 @@ export async function run(context) {
       const people = window.__render.scene.getObjectByName('Wasteland story people');
       return people?.visible && people.children.some(person => person.visible);
     }), 'ending cast drawn');
+    if (ending === 'cold-town') await context.waitFor(js(() => {
+      const pot = window.__render.scene.getObjectByName("Cinder's ember pot");
+      return pot?.visible && pot.parent?.visible;
+    }), 'the last lump on the car');
     await context.screenshot('ending-' + ending);
     if (ending === 'cold-town') {
       await wait('cold-road');
@@ -373,11 +380,9 @@ export async function run(context) {
     assert.ok(proofs[key].result.ledger);
     assert.equal(proofs[key].result.everburn, null);
     if (key === 'alone') {
-      await context.evaluate(js(() => {
-        const app = window.__qaApp;
-        app.night2Continue();
-        document.querySelector('[data-action="yard-cards"]')?.click();
-      }));
+      await context.evaluate(js(() => window.__qaApp.night2Continue()));
+      await context.waitFor(js(() => document.querySelector('[data-action="yard-cards"]')), 'the yard Story Wall button');
+      await context.evaluate(js(() => document.querySelector('[data-action="yard-cards"]').click()));
       await context.waitFor(js(() => document.body.innerText.includes('Endings found: 1 of 4.')), 'Story Wall count');
       await context.screenshot('story-wall-endings-found');
     }

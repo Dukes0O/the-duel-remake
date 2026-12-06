@@ -183,7 +183,7 @@ function endingPicture(chapter) {
     ...(cold && {potOnSeat: true, ember: {start: 100}, braziers: []}),
     sceneLight: cold ? lamp(point, 12) : lamp(hearth), camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: cold ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
-    chapterStage: {...stage(cast, null, cold ? pose(point, roadAt(gateAlong - 32)) : null),
+    chapterStage: {...stage(cast, null, cold ? pose(near(point, -1.3, .7), roadAt(gateAlong - 32)) : null),
       ...(quiet && {townGateOpen: false})}});
 }
 
