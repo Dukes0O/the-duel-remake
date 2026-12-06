@@ -1340,6 +1340,18 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/PEOPLE-REBUILD-NIGHT-2.md"
 
+  - id: PEOPLE-PHOTOS-NIGHT-2
+    title: "Photographs of Night 2's people for the rebuild: Wim first, then Rell, Dace and Moss, then four walker bodies with two heads each"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["people-photos"]
+    details: "docs/board/cards/PEOPLE-PHOTOS-NIGHT-2.md"
+
   - id: PEOPLE-REBUILD-BORROWERS
     title: "The rebuild, last batch: every named person who borrows a body gets their own; the stand-in list and the trial folder are deleted"
     owner: "codex"
