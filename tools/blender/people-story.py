@@ -942,6 +942,20 @@ def paint(person):
             weight[:] = 1.
         seen = weight > .08
         colour = total / np.maximum(weight, 1e-6)[:, None]
+        if part['name'] == 'top' and spec.get('coat_flank'):
+            # The sack and sleeve hide this flank in the profile photograph. Lay
+            # adjacent photographed coat cloth across the hidden area in two axes.
+            view, (left, top, right, bottom) = spec['coat_flank']
+            across, depth, height = points.T
+            flank = smooth(.082, .146, across) * smooth(.08, .66, facing[:, 0])
+            flank *= smooth(.84, 1.02, height) * (1 - smooth(1.41, 1.57, height))
+            flank *= 1 - smooth(.085, .174, np.abs(depth))
+            u = np.clip((depth + .15) / .31, 0, 1)
+            v = np.clip((1.54 - height) / .62, 0, 1)
+            cloth = shots[view].sample(left + u * (right-left), top + v * (bottom-top))
+            blend = np.where(seen, flank, np.where(flank > .02, 1., 0.))[:, None]
+            colour = colour * (1-blend) + cloth * blend
+            seen |= flank > .02
         rows_hit, cols_hit = np.nonzero(hit)
         rgb[rows_hit[seen], cols_hit[seen]] = colour[seen]
         ok[rows_hit[seen], cols_hit[seen]] = True

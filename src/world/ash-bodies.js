@@ -107,6 +107,7 @@ function showPose(man, actor, entry, options, shift) {
   mixer.update(0);
   model.position.set(actor.x,actor.y+shift,actor.z);
   model.rotation.y=down?man.fallYaw:yaw;
+  if (actor.rideVehicle) actor.rideVehicle.getWorldQuaternion(model.quaternion);
   if(lamp?.burner && lamp.climb>0) {
     model.position.y=THREE.MathUtils.lerp(model.position.y,lamp.burner.y-1.57,lamp.climb);
     if (!down) model.rotation.y=Math.atan2(lamp.burner.x-actor.x,lamp.burner.z-actor.z);
@@ -202,16 +203,42 @@ export function createAshFigures({capacity,loadAsset,defaultRole,showBoxes=true}
 export function createMountedAsh(course, loadAsset) {
   const figures = createAshFigures({capacity:12, loadAsset, defaultRole:'raider', showBoxes:false});
   figures.group.name = 'Ash riders in their cars';
-  const occupants = new Map();
-  return {group:figures.group, whenReady:figures.whenReady, dispose() {occupants.clear(); figures.dispose();},
-    update(state, world, eye, drawnShift) {
-      const seated = [];
-      function seat(id, position, yaw) {
+  const occupants = new Map(), stockDrivers = new Map();
+  const point = new THREE.Vector3();
+  function restore(driver) {
+    driver.visible = stockDrivers.get(driver);
+    stockDrivers.delete(driver);
+  }
+  return {group:figures.group, whenReady:figures.whenReady, dispose() {
+    for (const driver of stockDrivers.keys()) restore(driver);
+    occupants.clear(); figures.dispose();
+  },
+    update(state, world, eye, drawnShift, vehicleFor) {
+      const seated = [], ashDrivers = new Set();
+      function seat(source, id, position, yaw, occupied = true) {
+        const vehicle = vehicleFor?.(source);
+        if (vehicleFor && (!vehicle || !vehicle.visible)) return;
+        const stock = vehicle?.userData.driver;
+        if (stock) {
+          if (!stockDrivers.has(stock)) stockDrivers.set(stock, stock.visible);
+          ashDrivers.add(stock);
+          stock.visible = false;
+        }
+        if (!occupied) return;
         if (!occupants.has(id)) occupants.set(id, {id, ashMounted:true});
         const actor = occupants.get(id);
-        const across = -.34, ahead = .17;
-        Object.assign(actor, {x:position.x+Math.cos(yaw)*across+Math.sin(yaw)*ahead,
-          z:position.z-Math.sin(yaw)*across+Math.cos(yaw)*ahead, y:position.y+.17, yaw});
+        // The fitted gloves meet the rim at nine and three. Use the drawn
+        // wheel centre and the entire car transform, including pitch and roll.
+        const rim = vehicle?.userData.steeringPivot?.position;
+        point.set(rim?.x ?? .36, (rim?.y ?? 1.103) - .339, (rim?.z ?? .382) - .353);
+        actor.rideVehicle = vehicle;
+        if (vehicle) {
+          vehicle.localToWorld(point);
+          Object.assign(actor, {x:point.x, y:point.y, z:point.z, yaw});
+        } else {
+          Object.assign(actor, {x:position.x+Math.cos(yaw)*point.x+Math.sin(yaw)*point.z,
+            z:position.z-Math.sin(yaw)*point.x+Math.cos(yaw)*point.z, y:position.y+point.y, yaw});
+        }
         seated.push(actor);
       }
       const step = world?.job?.steps?.[world.job.stepIndex];
@@ -221,25 +248,26 @@ export function createMountedAsh(course, loadAsset) {
           ...(step?.gasRaiders ?? []), ...(step?.furnaceRiders ?? []),
           ...(step?.saltRiders ?? []), ...(step?.bellowsRiders ?? []), step?.scout].map(car => car?.id));
         for (const car of world.actors ?? []) {
-          if (car.renderCar && car.position && parked.has(car.id)) seat(car.id+'/seat', car.position, car.heading ?? 0);
+          const thief = step?.bellows && car.id === step.targetId;
+          if (car.renderCar && car.position && (thief || parked.has(car.id))) {
+            seat(car, car.id+'/seat', car.position, car.heading ?? 0,
+              !thief || !world.actors.some(actor => actor.bellowsThief));
+          }
         }
-        for (const car of state.opponents ?? []) {
-          if (!riders.has(car.arenaId) || !car.roadRider || car.combatWrecking || car.roadRider.phase === 'home') continue;
-          const crewOutside = world.actors?.some(actor => actor.riderCrew && actor.id.startsWith(car.jobId+'/crew/'));
-          if (crewOutside || world.checkpointRoad?.driver === car.arenaId+'/driver') continue;
-          // A checkpoint can also put traders or Road Rats in cars. Their registered group is on the participant.
+        for (const car of state?.opponents ?? []) {
+          if (!riders.has(car.arenaId) || !car.roadRider || car.roadRider.phase === 'home') continue;
           const participant = state.arena?.participants?.find(person => person.id === car.arenaId);
           if (car.roadRider.checkpoint && participant?.name !== nameOf('ash-men')) continue;
+          const crewOutside = world.actors?.some(actor => actor.riderCrew && actor.id.startsWith(car.jobId+'/crew/'));
+          const occupied = !car.combatWrecking && !crewOutside && world.checkpointRoad?.driver !== car.arenaId+'/driver';
           const at = worldPose({course}, car);
           at.y = car.groundHeight ?? course.groundAt(car.s, car.lateral).y;
-          seat(car.arenaId+'/seat', at, at.heading);
+          seat(car, car.arenaId+'/seat', at, at.heading, occupied);
         }
       }
-      if (step?.bellows && !world.actors?.some(actor => actor.bellowsThief)) {
-        const car = world.actors?.find(actor => actor.id === step.targetId && actor.renderCar);
-        if (car?.position) seat(car.id+'/seat', car.position, car.heading ?? 0);
-      }
-      figures.update(seated, {active:seated.length > 0, farOnly:true, time:world?.clockSec, player:eye, drawnShift});
+      figures.update(seated, {active:seated.length > 0, farOnly:true, time:world?.clockSec, player:eye,
+        drawnShift:(x,z,support,air,object,actor)=>actor.rideVehicle ? 0 : drawnShift?.(x,z,support,air,object,actor)});
+      for (const driver of stockDrivers.keys()) if (!ashDrivers.has(driver)) restore(driver);
       for (const [id, actor] of occupants) if (!seated.includes(actor)) occupants.delete(id);
     }};
 }

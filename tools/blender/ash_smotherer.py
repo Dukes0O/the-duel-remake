@@ -17,6 +17,8 @@ def fitting(work_clothes, byte_limit):
     return {
         'out': 'ash-smotherer.glb', 'base': 'Male',
         'base_facts': {'chin': 1.575, 'sides': {'l': 'R', 'r': 'L'}},
+        # Clean upper-back cloth, clear of the diagonal rope and the rolled sack.
+        'coat_flank': ('rear', (538, 382, 611, 491)),
         'photos': 'night-1/ash-smotherer-{}.jpg',
         'sheet': 'tools/blender/references/night-1/ash-smotherer-front.jpg',
         'crown': 72, 'sole': 1464, 'height': 1.89, 'rig_width': .94, 'reverse_profile': True,
@@ -192,9 +194,12 @@ def pose(clip, t, rotate, body='smotherer'):
             rotate('upper_arm.'+suffix, -.64*arms_catch-.17*head, 0, side*.66*shoulder)
             rotate('forearm.'+suffix, -.36*arms_catch-.10*head)
     elif clip == 'ride':
-        sway = math.sin(t*math.tau)
-        rotate('pelvis', .09)
-        rotate('chest', -.17+.025*sway)
+        # The Dusthawk has a low roof. Roll the hips under, lean from the
+        # waist towards the wheel, and keep his gaze up through the screen.
+        rotate('pelvis', -.27)
+        rotate('chest', -.40)
+        rotate('neck', .22)
+        rotate('head', .28)
         for suffix, side in [('L',-1),('R',1)]:
             rotate('thigh.'+suffix, 1.23, 0, side*.37)
             rotate('shin.'+suffix, -1.71)
@@ -306,13 +311,15 @@ def riding_limbs(rig, clip, phase):
     import bpy
     bpy.context.view_layer.update()
     hip = (rig.matrix_world @ rig.pose.bones['pelvis'].head).z
-    # Each boot sits outside the saddle. Each knee aims forward and apart,
-    # while the gloves reach equally far towards the ends of the handlebars.
+    # The footwell is narrow. The toes point towards the pedals and the
+    # wrists aim behind the rim so that the glove, rather than the wrist,
+    # closes on it. Coordinates here are relative to the seated pelvis.
     for side, sign in [('L',-1),('R',1)]:
-        place_limb(rig, side, ('thigh','shin','foot'), (sign*.29,-.13,hip-.53),
-                   (sign*.36,-.48,hip-.15), 1.)
-        place_limb(rig, side, ('upper_arm','forearm','hand'), (sign*.23,-.37,hip+.31),
-                   (sign*.37,-.12,hip+.29), 1.)
+        place_limb(rig, side, ('thigh','shin','foot'), (sign*.115,-.390,hip+.104),
+                   (sign*.175,-.30,hip+.32), 1.)
+        place_limb(rig, side, ('upper_arm','forearm','hand'), (sign*.198,-.453,hip+.235),
+                   (sign*.30,-.14,hip+.18), 1.)
+
 
 
 def compress_atlas(png):

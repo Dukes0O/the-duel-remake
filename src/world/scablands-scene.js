@@ -1230,6 +1230,7 @@ export function createScablandsScene(course,options={}){
         group.add(roadRidersView.group);
       }
       roadRidersView?.update(worldJob,drawnShift,null,walker);
+      mountedAsh.update(state,worldJob,walker,drawnShift,group.userData.vehicleForActor);
       brandThief.update(worldJob,drawnShift,walker);
       bellowsView.update(state,drawnShift,walker);
       const glass = hotDeliveryGlass(worldJob);
