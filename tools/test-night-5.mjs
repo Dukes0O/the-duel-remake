@@ -9,6 +9,7 @@ import {newWorld} from '../src/world/open/open-record.js';
 import {createStoryPeople} from '../src/world/jobs/story-people.js';
 import {allowsCastBody, storyBodyId} from '../src/world/cast.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
+import {brazierSpotsFor} from '../src/world/ember-pot.js';
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -189,6 +190,8 @@ for (const [id, words] of [
   ['night-2-lamps-counted', 'They went straight for our weakest lamp'],
 ]) assert.ok(night5ParleyMemories(world([mark(id)])).some(line => line.words.startsWith(words)), id);
 
+const bridgeStep = night5Job(37, {world: world()}).steps.find(step => step.id === 'bridge-road');
+assert.deepEqual(brazierSpotsFor(bridgeStep), [], 'the Night 5 pot creates no Hot Delivery braziers');
 assert.ok(Math.hypot(NIGHT_5_PLACES.carStart.x - NIGHT_5_PLACES.clinkerAt.x,
   NIGHT_5_PLACES.carStart.z - NIGHT_5_PLACES.clinkerAt.z) > 2500, 'bridge drive crosses the land');
 console.log('Night 5 gate, ember, bridge, aid, parley, tower and midnight passed.');

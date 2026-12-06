@@ -86,7 +86,7 @@ const bearing = (Math.min(...fireBearings) + Math.max(...fireBearings)) / 2;
 const towerTarget = {x: towerEye.x + Math.sin(bearing) * 650,
   y: towerEye.y + 14, z: towerEye.z + Math.cos(bearing) * 650};
 const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: true};
-const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65),
+const gateCut = {position: tilt(offset(gateMeeting.position, -.65, .85), 1.65),
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
 const bridgeCut = {position: tilt(offset(bridgeListener, 1.8, 1.4), 1.6),
   target: tilt(clinkerAt, .86), fov: 48, keepFrame: true};
@@ -135,7 +135,10 @@ function prepareStep(state, job) {
   if (!step) return state;
   let scene = step.scene;
   switch (step.id) {
-    case 'gate': scene = night5Gate(state); break;
+    case 'gate':
+      scene = night5Gate(state);
+      job.requests.push({type: 'marker', draw: false});
+      break;
     case 'bo': scene = night5Bo(state.ledger.stocks.embers); break;
     case 'one-short': scene = night5OneShort(state); break;
     case 'parley': scene = night5Parley({...state.world, ledger: state.ledger}); break;
@@ -233,7 +236,7 @@ export function night5Job(seed, {world}) {
       action('boy-runs', 'still', 'walk-hearth', {seconds: 4.5, camera: gateCut, sceneLight: gateLight,
         chapterStage: stage([person('clinkers-boy', boyAtGate, facing(boyAtGate, boyRunPath[0]),
           {figure: 'tin-child', action: 'run', path: boyRunPath})])}),
-      {id: 'bridge-road', kind: 'night-5-road', then: 'bridge-talk', path: roadMarks, ember: {start: 100},
+      {id: 'bridge-road', kind: 'night-5-road', then: 'bridge-talk', path: roadMarks, ember: {start: 100}, braziers: [],
         what: 'Carry the ember to Clinker along the East Road.',
         chapterStage: stage([], null, pose(carStart, roadAt(gateAlong - 26)))},
       talk('bridge-talk', NIGHT_5_CLINKER, 'walk-hearth',

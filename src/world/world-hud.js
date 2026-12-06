@@ -880,7 +880,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       topLine.textContent = top;
       const dawnText = model.longCold ? [model.longCold.count, model.longCold.heat].join('\n')
         : [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');
-      dawnLine.style.whiteSpace = model.longCold ? 'pre-line' : '';
+      line.classList.toggle('is-long-cold', model.longCold !== null);
       if (dawnLine.textContent !== dawnText) dawnLine.textContent = dawnText;
       dawnLine.hidden = !dawnText;
       line.hidden = !top && !model.longCold;
