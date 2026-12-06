@@ -19,7 +19,7 @@ export const NAMES = Object.freeze([
   person('miss-quill', 'tin-town'), person('bo', 'tin-town'),
   people('families'),
   people('walkers', {leader: 'rell'}),
-  person('rell', 'walkers'), person('dace', 'walkers'), person('wim', 'walkers'),
+  person('rell', 'walkers'), person('dace', 'walkers'), person('wim', 'walkers'), person('hesp', 'walkers'),
   people('glasshouse', {leader: 'marigold', thing: 'her glass frames'}),
   person('marigold', 'glasshouse'), person('finch', 'glasshouse'),
   person('grower-1', 'glasshouse'), person('grower-2', 'glasshouse'), person('grower-3', 'glasshouse'),

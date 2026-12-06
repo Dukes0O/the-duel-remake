@@ -55,7 +55,7 @@ export function walkerGroupAt(origin, yaw, heightAt = () => origin.y) {
 
 const PACE_FACTOR = {walk:1, run:3.15, 'push-cart':.72, 'walk-tied':.74, 'carry-lamp':1};
 const MOVING = new Set([...Object.keys(PACE_FACTOR), 'carry-frame']);
-const RESTING = new Set(['stand', 'sit', 'sleep', 'hoe', 'hands-on-hips', 'lookout', 'hold-ledger', 'point']);
+const RESTING = new Set(['stand', 'sit', 'sleep', 'hoe', 'hands-on-hips', 'lookout', 'hold-ledger', 'point', 'show-hands']);
 const GROWERS = ['grower-1', 'grower-2', 'grower-3'];
 const TASK_CAST = {
   hoe:GROWERS, 'walk-tied':GROWERS, 'carry-frame':GROWERS,

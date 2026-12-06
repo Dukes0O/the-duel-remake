@@ -44,7 +44,23 @@ export function handleLedgerMenuAction(action, focused) {
   return true;
 }
 
+const DAY_3_MARK_LINES = Object.freeze({
+  'paid-ash-toll': 'You paid the ash toll.',
+  'fought-the-bridge': 'You fought your way across the Girder Bridge.',
+  'ships-watch': "The Deck Folk are keeping the ships' watch.",
+  'ships-watch-day': 'The Deck Folk kept watch for Bess in daylight.',
+  'day-3-player-car-wrecked': "Your car was wrecked and can't answer the night's alarm.",
+  'borer-apprentice': 'The apprentice watched you make the first cut under the mesa.',
+  'tunnel-open': 'The road under the mesa is open.',
+  'ash-men-know-tunnel': 'The Ash Men know the tunnel under the mesa.',
+});
+
+export function day3LedgerMemories(ledger) {
+  return Object.entries(DAY_3_MARK_LINES).filter(([id]) => ledger?.marks.includes(id)).map(([, line]) => line);
+}
+
 export const LEDGER_MARK_LINES = Object.freeze({
+  ...DAY_3_MARK_LINES,
   ...NIGHT_1_MARKS,
   'know-south-ford': 'The Walkers told you about the South Ford.',
   'dace-knows-the-count': 'You told Dace how many embers the town has left.',

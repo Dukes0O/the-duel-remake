@@ -3957,6 +3957,278 @@
       ]
     },
     {
+      "id": "wim-night-2",
+      "character": "Wim",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/wim-front.jpg",
+          "sha256": "f8bb5eb0ee4e5c660b965eb69da340c4bedb88c84128530878b3bd281e19f5ed"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-left.jpg",
+          "sha256": "1ac86fee200e5fd23cad6900340a531901aa2621c62c14150c4449e6d5aa1dca"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-rear.jpg",
+          "sha256": "5d8e7fd5d1df131ff9d275bcd9cd5f47de24d74203e0bc7423101c3ba329d57d"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-head-front.jpg",
+          "sha256": "03c3153b78e19409f800826f909ca1b6994c9fd716a95f6bf27ad95545c54d71"
+        },
+        {
+          "path": "tools/blender/references/night-2/wim-head-left.jpg",
+          "sha256": "be212502f2424d528bd118f0a903c6194f6ebda8acb46a1d94fbafe79c619f84"
+        }
+      ]
+    },
+    {
+      "id": "rell-night-2",
+      "character": "Rell",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/rell-front.jpg",
+          "sha256": "1d7a5f7064aee37eea1291f786df102b0149084efdbe02836fa823c44e103874"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-left.jpg",
+          "sha256": "704ac46b1bb3e1170410e8b570e82af1bca8d6ef4aaeebff4b01b5be28ba8114"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-rear.jpg",
+          "sha256": "3f69b16a2400984bdad1af2318f1e34544b0e5df6ad80257cecc02035658df8c"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-head-front.jpg",
+          "sha256": "65490b2d3f813565486440401560d75c9fc2e2c6324967a838937b74f35c763a"
+        },
+        {
+          "path": "tools/blender/references/night-2/rell-head-left.jpg",
+          "sha256": "1dac4073fa880ed99a39725fc26b45cfde2d17ab9d953311293581c7e8fe46d5"
+        }
+      ]
+    },
+    {
+      "id": "dace-night-2",
+      "character": "Dace",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/dace-front.jpg",
+          "sha256": "f932693075e0ba5242de849189c49c33617d73402cb856a35f5d5f5a5b566ddf"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-left.jpg",
+          "sha256": "22b6ea2c224754b9d533771b1e447ace3d951158deef0282dd199fd412c87993"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-rear.jpg",
+          "sha256": "4b1d2a2b55184b7b36c876baac432253ffefc7fac8f54fa8d81bbe138f0779c0"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-head-front.jpg",
+          "sha256": "c3dcb3e3c98b584f20220417f6bc98d3e91b6178c4e2e73749c1734902e8bb79"
+        },
+        {
+          "path": "tools/blender/references/night-2/dace-head-left.jpg",
+          "sha256": "1999a6782627c3bc312bb223800dc23e7d6fca834a7a9d552c892cbea9dffd84"
+        }
+      ]
+    },
+    {
+      "id": "moss-night-2",
+      "character": "Moss",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/moss-front.jpg",
+          "sha256": "3283dccbe01df5f3ac82537b7021c62499e2c61ddcaf6f17cb5de1d95ae3a811"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-left.jpg",
+          "sha256": "ae165e8c5c3caaaa20c21b4047a41f895319754af2ee748321aad9ef7d10fc6c"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-rear.jpg",
+          "sha256": "b895544fc1fdbd0dfcac6c1131f2e8b06f5f58a2ac0a369441ab55ae4b8123fe"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-head-front.jpg",
+          "sha256": "36f20ec89d266115f4a7996496affdabfbecfee2c7cafbcdfb2e617efc8a845c"
+        },
+        {
+          "path": "tools/blender/references/night-2/moss-head-left.jpg",
+          "sha256": "242a917f8176467fa4f68da7dcfa562e8aaadcf0348402132995930d7aef333a"
+        }
+      ]
+    },
+    {
+      "id": "walker-1-night-2",
+      "character": "Walker 1 / 5",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/walker-1-front.jpg",
+          "sha256": "c37f8c5d12691234e276bcfe6f2ac5b762a8ec5446ab58b37be1e2919b7dd568"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-1-left.jpg",
+          "sha256": "ef5b954f20b82497c9435c6e8be623ed6c5dc7c9391c937c7b311f86d572e0be"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-1-rear.jpg",
+          "sha256": "74fbc0b4641eb6b92646d69f51f2993fd8b58d744756e8323b8f02cecef243ce"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-1-head-front.jpg",
+          "sha256": "863681973e19371be651934ac27814beba911c9cb24da18c83bf19a79945940b"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-1-head-left.jpg",
+          "sha256": "7f01d3424f91a8b8f4aa9d76e0b7cc9d0eedb86c9c5e3784fcdeeac38bf9c5b7"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-1-alt-head-front.jpg",
+          "sha256": "59d40c236806ca29527e9c4c75afd09957df3c687f9318443dc896a680a1b035"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-1-alt-head-left.jpg",
+          "sha256": "8a1a3d19637da47da7b7f6fcff182679721e23c37fe0b5d1d6619cc511ed5af8"
+        }
+      ]
+    },
+    {
+      "id": "walker-2-night-2",
+      "character": "Walker 2 / 6",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/walker-2-front.jpg",
+          "sha256": "0e5501d238381c837214533f26540e5159621c437d8bbe17e556e416cf1b9ce9"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-2-left.jpg",
+          "sha256": "03fc4cf8d43140c7cbc53166aa8f691eccc29cacb91a5761ffc5877a7f5757fb"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-2-rear.jpg",
+          "sha256": "51fe96e56a57410a7b5fe4c8eb3dbb73a32a685571c157589facaa0307cba11a"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-2-head-front.jpg",
+          "sha256": "8057f2b54412d9d9c14b3be49c3f13f9645668ed9f89435d6b3a62f6bf8147a2"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-2-head-left.jpg",
+          "sha256": "e42d67395a144f0ee98e33d045c29b8e6e4348e6232b9ad36e40ce796e1f1167"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-2-alt-head-front.jpg",
+          "sha256": "2ef45e7116f8da86f027e0b529d5408a69a6f592869cac541f2a361ea3c9e21c"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-2-alt-head-left.jpg",
+          "sha256": "237a9d5011cad1da2ad7b6f71135ab66a78ced66aa6d59a4e52f293f95f70c52"
+        }
+      ]
+    },
+    {
+      "id": "walker-3-night-2",
+      "character": "Walker 3 / 7",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/walker-3-front.jpg",
+          "sha256": "a20eab25184ff52ac06ee9de1ad4e6eb9e111916d05ba9a6d03ef3281ba4173d"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-3-left.jpg",
+          "sha256": "fa7ff78654771ccb78cd28976beeee35fae733c41b298065d9fe2a850955ec0e"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-3-rear.jpg",
+          "sha256": "19c6568ba3c1a94c7ec560fcf83a9442c6ba92c8357084afba57161671f4332b"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-3-head-front.jpg",
+          "sha256": "5b41b32d6c50f9dfa96000c8b3dde7cbf83f840d3ce431e3ce705025dba0c757"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-3-head-left.jpg",
+          "sha256": "8ff84367be053863211bef76e70464108ecd8fc5860f490957665be4f18de998"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-3-alt-head-front.jpg",
+          "sha256": "419e17fa1ab15cdf824f81655d328b3bc67cd7726689d95edef00919248b7f91"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-3-alt-head-left.jpg",
+          "sha256": "4a3737d066aaf5d1cfb097fc07c1a34a6ce0651cf41206c52e8dc213137a96e8"
+        }
+      ]
+    },
+    {
+      "id": "walker-4-night-2",
+      "character": "Hesp (Walker 4) / 8",
+      "card": "PEOPLE-PHOTOS-NIGHT-2",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-2/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-2/walker-4-front.jpg",
+          "sha256": "2fd9b7cc44c6227508da4cb78d558ac97d098ae422a8eafff177d4b15c0d9329"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-4-left.jpg",
+          "sha256": "43ade1bc883ecafd27052ffcd292f3e15d24680d4e3a93dad3af7e42eb360cff"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-4-rear.jpg",
+          "sha256": "eb0eeb075d5962facc67e680d97fb5c18b3ada2fea74a3e2cb1524407f2251fd"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-4-head-front.jpg",
+          "sha256": "32fb76c4267889c996872153018f7869f63cf1904af389e443a05ee75b4e1e5f"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-4-head-left.jpg",
+          "sha256": "d0766341079d41124b11567a4091e18cb456baed3b1ccc768bd94bc3a713bfe6"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-4-alt-head-front.jpg",
+          "sha256": "0650428934be2101f6f25a7005729a5b4f3705f3b3b9a4be28315e539a872bb4"
+        },
+        {
+          "path": "tools/blender/references/night-2/walker-4-alt-head-left.jpg",
+          "sha256": "325228fd69e524d73a6d64f88f7349d50098078914aaed7b046ba165f6a62d99"
+        }
+      ]
+    },
+    {
       "id": "vesper-crew",
       "character": "Vesper Blackiron",
       "card": "PEOPLE-REBUILD-CREW",

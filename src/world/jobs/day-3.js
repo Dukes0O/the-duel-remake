@@ -1,6 +1,7 @@
 import {DAY_3_SCENES, DAY_3_WAYS, day3Bridge, day3Forge, day3FordEnd, day3Kiln, day3Ships} from '../../story/scenes/day-3.js';
-import {ledgerPageData} from '../../story/ledger.js';
-import {directBankedOpenWorld, replaceLedgerNight, savedLedger} from '../../story/ledger-save.js';
+import {applyChoice, extraHeatTonight, ledgerPageData} from '../../story/ledger.js';
+import {replaceLedgerNight, savedLedger} from '../../story/ledger-save.js';
+import {day3LedgerMemories} from '../../story/ledger-ui.js';
 import {replayTelling} from '../../story/ledger-replay.js';
 import {settleOpenWorld} from '../open/open-save.js';
 import {LAND} from '../scablands-names.js';
@@ -11,7 +12,10 @@ import {night1Job} from './night-1.js';
 import {GAS_RUN_PATHS, gasRunJob} from './gas-run.js';
 import {GAS_DRY_LINE, GAS_FLASH_LINE, GAS_RAID_LINES} from './gas-load-rule.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
-import {chooseDay3, createDay3, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads, finishDay3} from './day-3-rule.js';
+import {chooseDay3, createDay3, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads} from './day-3-rule.js';
+import {finishDay3} from './day-3-close.js';
+import {mesaCrossingPlaces, mesaDusk, mesaSteps} from './day-3-mesa.js';
+import {createMesaGround, mesaStartedEffects} from './day-3-mesa-rule.js';
 
 const DAY_3_ID = 'story-day-3';
 const mps = 30 / 3.6;
@@ -42,7 +46,10 @@ const forge = () => night2Point(5980, 12);
 const hearth = () => NIGHT_2_SITES.hearthApproach.position;
 
 export const day3FirstScene = () => forge();
-export const day3Page = ledger => ledgerPageData(ledger);
+export function day3Page(ledger) {
+  const page = ledgerPageData(ledger);
+  return page && {...page, memories: day3LedgerMemories(ledger)};
+}
 export const day3Remembered = ledger => ledger?.marks.includes('fought-the-bridge')
   ? 'The Ash Men remember that you fought your way across the bridge.'
   : ledger?.marks.includes('paid-ash-toll') ? 'Clinker remembers the ember you gave him at the bridge.'
@@ -57,7 +64,7 @@ const person = (id, point, dx = 0, dz = 0, yaw = 0) =>
   ({id, position: night2Point(point.x + dx, point.z + dz), yaw});
 
 const mapWays = () => DAY_3_WAYS.map(row => ({...row, points: row.id === 'mesa'
-  ? [crossroads.well.at(-1), LAND.at('the-wash'), crossroads.home[0]]
+  ? [crossroads.well.at(-1), ...mesaCrossingPlaces().map(place => place.position), crossroads.home[0]]
   : [wellPath[0], ...crossroads[row.id], ...crossroads.home]}));
 
 function gasRoad(id, key, then, base, extra = {}) {
@@ -117,8 +124,25 @@ function advanceDay3(worldJob, previous, next) {
   const step = worldJob.job.steps[previous];
   let chapter = worldJob.chapter;
   const choice = next.events.find(event => event.type === 'talkChoice');
-  if (choice) chapter = chooseDay3(chapter, choice.id);
-  if (choice?.id === 'pay-toll') chapter = {...chapter, tollPaid: true};
+  if (choice) {
+    const embers = chapter.ledger.stocks.embers;
+    chapter = chooseDay3(chapter, choice.id);
+    if (choice.id === 'pay-toll') {
+      if (chapter.ledger.stocks.embers < embers) chapter = {...chapter, tollPaid: true};
+      else {
+        next.stepIndex = previous;
+        next.stepState = {};
+        const scene = day3Bridge({canPay: false, rookAboard: chapter.ledger.marks.includes('rook-car-fetched')});
+        next.steps = next.steps.map((item, index) => index === previous ? {...item, scene} : item);
+      }
+    }
+  }
+  const cut = next.events.find(event => event.type === 'mesaLesson');
+  if (cut && chapter.route === 'mesa') {
+    worldJob.mesaCutter = worldJob.job.stepState.borer;
+    const {ledger} = applyChoice(chapter.ledger, {id: 'day-3/mesa-cut', effects: mesaStartedEffects(chapter.ledger, cut.lesson)});
+    chapter = {...chapter, ledger, gas: 0};
+  }
   const road = next.events.find(event => ['day3Arrived', 'day3Wrecked', 'day3Stopped'].includes(event.type));
   if (road) {
     const wrecked = road.type === 'day3Wrecked';
@@ -126,7 +150,7 @@ function advanceDay3(worldJob, previous, next) {
     const gas = step.id === 'road-ford' ? Math.min(75, road.gas) : road.gas;
     chapter = {...chapter, gas, holes: road.holes ?? 0, wrecked, stopped};
     if (wrecked || stopped) {
-      next.stepIndex = next.steps.findIndex(candidate => candidate.id === (wrecked ? 'running-board' : 'towed-at-dawn'));
+      next.stepIndex = next.steps.findIndex(candidate => candidate.id === (wrecked ? 'wrecked-road' : 'towed-at-dawn'));
       next.done = false;
     } else if (step.id === 'road-well') {
       next.stepIndex = next.steps.findIndex(candidate => candidate.id === `meet-${chapter.route}`);
@@ -140,6 +164,12 @@ function advanceDay3(worldJob, previous, next) {
       upcoming = prepareRoad(chapter, upcoming);
       next.stepState = {...next.stepState, gas: chapter.gas, holes: chapter.holes, gasLoaded: true};
     }
+    if (upcoming.id === 'mesa-bore') worldJob.mesaGround = createMesaGround(chapter.opening.seed);
+    if (upcoming.id === 'mesa-dusk') {
+      const dusk = finishDay3(chapter, chapter, {holds: worldJob.open?.holds});
+      upcoming = {...upcoming, scene: mesaDusk(dusk.ledger.stocks.embers),
+        chapterStage: stage([person('auntie-solder', hearth(), .9, 2)], 'dusk', null, pose(hearth()))};
+    }
     if (upcoming.id === 'kiln-count') {
       const outcome = day3Outcome(chapter);
       const stage = upcoming.chapterStage;
@@ -151,14 +181,15 @@ function advanceDay3(worldJob, previous, next) {
     if (upcoming.id === 'kiln') {
       const outcome = day3Outcome(chapter);
       upcoming = {...upcoming, scene: day3Kiln({...outcome, walkers: day3Roads(chapter.ledger).includes('ford'),
-        gaveWalkersEmber: day3GaveWalkersEmber(chapter.ledger)})};
+        gaveWalkersEmber: day3GaveWalkersEmber(chapter.ledger),
+        extraHeat: extraHeatTonight(chapter.ledger.extraHeatFrom, chapter.ledger.night)})};
     }
     if (upcoming.chapterStage) chapter = {...chapter, night: upcoming.chapterStage.light === 'dark'};
     next.steps = next.steps.map((item, index) => index === next.stepIndex ? upcoming : item);
   }
   if (next.done) {
-    chapter = finishDay3(chapter, chapter);
-    chapter = {...chapter, remembered: day3Remembered(chapter.ledger)};
+    chapter = finishDay3(chapter, chapter, {holds: worldJob.open?.holds});
+    chapter = {...chapter, page: day3Page(chapter.ledger), remembered: day3Remembered(chapter.ledger)};
   }
   if (step.kind === 'day-3-road' && next.stepIndex === previous) {
     const truck = worldJob.actors.find(actor => actor.id === step.actorId);
@@ -232,7 +263,8 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     },
     steps: [
       talk('forge', day3Forge(ledger.stocks.embers, roads), started.spent ? 'kiln-count' : 'road-well',
-        {chapterStage: forgeStage, showChapterMap: !started.spent}),
+        {chapterStage: forgeStage, showChapterMap: !started.spent, branches: {mesa: 'mesa-arrive'}}),
+      ...mesaSteps(ledger),
       gasRoad('road-well', 'well', 'meet-bridge', base, {
         startLineId: 'day-3-loaded', what: 'Leave the well with Big Bess. Keep her in sight.'}),
       talk('meet-bridge', day3Bridge({canPay: ledger.stocks.embers >= 1, rookAboard: ledger.marks.includes('rook-car-fetched')}),
@@ -262,6 +294,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       talk('ford-watch', DAY_3_SCENES.watch, 'road-home'),
       gasRoad('road-home', 'home', 'kiln-count', base, {
         startLineId: 'day-3-last-road', what: 'Drive the last kilometre with Bess to Tin Town.'}),
+      talk('wrecked-road', DAY_3_SCENES.wrecked, 'running-board'),
       {id: 'running-board', kind: 'day-3-ride', then: 'kiln-count', stationary: true, seconds: 6,
         what: "Ride home on Bess's running board.", speed: mps, path: ridePath, actor: riderTruck, rideEscort: 'big-bess',
         chapterStage: stage([], 'dusk', null, pose(rideStart, rideStart.heading))},
@@ -283,11 +316,7 @@ export function settleDay3(profile, chapter) {
     expected: JSON.stringify(kept), differences: replay.differences,
   }};
   if (kept?.night !== 3) return {ok: false, profile, reason: 'The saved day has changed.'};
-  const open = {...chapter.world.open, resting: [], day: {night: chapter.ledger.night, seconds: 0},
-    ...(chapter.wrecked && {car: {...chapter.world.open.car, armour: 0}})};
-  const world = directBankedOpenWorld({...chapter.world, ledger: chapter.ledger, open},
-    {storyChoices: true, view: {partOfDay: 'dawn', outingAvailable: true}});
-  return settleOpenWorld(profile, world, {atStart: chapter.atStart, savedAtStart: chapter.savedAtStart, atBank: true});
+  return settleOpenWorld(profile, chapter.world, {atStart: chapter.atStart, savedAtStart: chapter.savedAtStart, atBank: true});
 }
 
 export const keepDay3Replay = (profile, chapter, expected) => replaceLedgerNight(profile, 3, chapter.ledger, expected);

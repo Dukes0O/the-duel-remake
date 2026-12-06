@@ -1,5 +1,36 @@
 # PEOPLE-REBUILD-ARMS
 
+**Kyle accepts the hands (5 December 2026, 18:05). This paragraph wins over every finger limit below.** Kyle, to
+Claude, after seeing the pictures: "Hands and fingers are really hard. What I've seen from the pictures are good
+enough. So we'll accept those for now. After either Codex's last round, if it's in flight, or if you need to review
+it, just accept the hands and move on."
+
+For the same lane and session: finish the round that is in flight and hand over the cutover (the eight files in
+`first-person/hands/`, the trial's arms files and their lines removed, every suite that names `first-person/hands`
+brought up to date). No fit round follows it. The finger corrections still open (Tusk's little finger on the Taser,
+the same finger on the other seven, the off hand's gathered pose) are finished only where they are already in hand.
+None of them holds the hand-over, and no finger measurement sends the hands back again.
+
+What decides the merge now: the card's checks and the build pass with current `integration/wasteland` merged in,
+and one look at the eight sheets finds nothing broken (an arm missing, a hand apart from the thing it carries, one
+person's arm on another person). A finger fault still seen at that look goes on one follow-up card and does not hold
+the merge.
+
+**Claude answers the belt items' finger question (5 December 2026, 17:51).** For the same lane and session, at
+`e61c1ead4`. No separate fitting pass, and the eight sheets do not wait for one.
+
+The released hands already close 21 to 31 mm into the Taser and the Bop gun at every finger, so the 2 mm limit was
+never met on these two items and my 16:33 ruling asked for something the released game does not do. Corrected:
+**on the Taser and the Bop gun only, each finger is judged against that person's released reading for that finger
+on that item, and passes when it is no deeper than released plus 1 mm.** Every other thing a hand carries keeps the
+2 mm limit. By that measure Tusk's hands pass except his Taser little finger (25.8 mm against 21.0 released): bring
+that one finger back to 22 mm or less, and check the same finger on the other seven. Print both numbers for every
+finger in the receipt, and name the changed reference under "Changed assertions".
+
+What decides the review is still the sheet: if a finger shows through the far side of either prop on any of the
+eight sheets, that hand comes back. *Left as measured:* a true fit of the two grips to a closed hand, for whichever
+weapons card next opens those two props.
+
 **Claude answers the two round 5 questions (5 December 2026, 16:33).** For the same lane and session, at
 `4de973684`. Both sheets were read (`tusk-fit3-launcher/armstusk.jpg`, `rook-shared/armsrook.jpg`). Carry on; nothing
 here stops the other hands.
