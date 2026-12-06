@@ -571,6 +571,63 @@ check('the little-finger web relaxes when the Taser is put away', async () => {
   }
 });
 
+// PEOPLE-ARMS-SKIN (Kyle, 5 December 2026: "the skin colour looks like a skin condition"). Every bare skin area
+// of a hand's colour picture is one even tone: no step in brightness between neighbouring texels larger than a
+// fine grain makes, no run of identical 8 by 8 blocks (an enlarged photograph or a flat bake patch), and its mean
+// within 15 of the rebuilt body's skin in the same game light (the body's own picture over its face, plus the
+// recorded same-light difference). Rook's forearm below his sleeve is bare skin too. Every glove is fingerless:
+// the skin faces of a fingertip short of the glove's ring (gloveCuffs in the painter) are leather, not skin.
+const SKIN_STEP = 14, SKIN_COLOUR = 15;
+for (const id of CREW) check(`${id}: bare skin is one even tone, the colour of the rebuilt body's skin`, async () => {
+  const skin = await import('./blender/people-arm-skin.mjs');
+  const doc = skin.readGlb(glb(modelPath(`hands/${id}`))), hand = skin.handMesh(doc), tris = skin.triangles(hand);
+  assert.equal(hand.person, id);
+  const bareForearm = id === 'rook';
+  const raster = skin.rasterize(hand, tris, tri => tri.surface === 'skin' || (bareForearm && tri.surface === 'wrap'));
+  const {owner} = raster, leather = skin.fingertipLeather(hand, tris, raster);
+  const info = hand.material.pbrMetallicRoughness.baseColorTexture;
+  const {rgb} = skin.decodePng(skin.imageBytes(doc, doc.json.images[doc.json.textures[info.index].source]));
+  const S = skin.SIZE, inside = k => owner[k] >= 0 && leather[k] === 0;
+  // Judge the inside of each skin area, two texels clear of its outline.
+  const core = new Uint8Array(S * S);
+  for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) {
+    let all = true;
+    for (let dy = -2; dy <= 2 && all; dy++) for (let dx = -2; dx <= 2 && all; dx++) all = inside((y + dy) * S + x + dx);
+    core[y * S + x] = all ? 1 : 0;
+  }
+  const light = k => .2126 * rgb[k * 3] + .7152 * rgb[k * 3 + 1] + .0722 * rgb[k * 3 + 2];
+  let pairs = 0, steepest = 0, where = null;
+  for (let y = 0; y < S - 1; y++) for (let x = 0; x < S - 1; x++) {
+    const k = y * S + x;
+    if (!core[k]) continue;
+    for (const j of [k + 1, k + S]) if (core[j]) {
+      pairs++;
+      const step = Math.abs(light(k) - light(j));
+      if (step > steepest) { steepest = step; where = [x, y]; }
+    }
+  }
+  assert.ok(pairs > 20000, `${id}: too little bare skin to judge (${pairs} texel pairs)`);
+  assert.ok(steepest <= SKIN_STEP, `${id}: a hard edge in the skin, a step of ${steepest.toFixed(1)} at texel ${where}`);
+  let blocks = 0;
+  for (let by = 0; by + 8 <= S; by += 8) for (let bx = 0; bx + 8 <= S; bx += 8) {
+    const first = by * S + bx;
+    let whole = true, same = true;
+    for (let y = 0; y < 8 && whole; y++) for (let x = 0; x < 8 && whole; x++) {
+      const k = (by + y) * S + bx + x;
+      whole = !!core[k];
+      if (rgb[k * 3] !== rgb[first * 3] || rgb[k * 3 + 1] !== rgb[first * 3 + 1] || rgb[k * 3 + 2] !== rgb[first * 3 + 2]) same = false;
+    }
+    if (whole && same) blocks++;
+  }
+  assert.equal(blocks, 0, `${id}: ${blocks} identical 8 by 8 blocks of skin (an enlarged photograph or a flat bake patch)`);
+  const mean = [0, 0, 0]; let count = 0;
+  for (let k = 0; k < S * S; k++) if (inside(k)) { for (let c = 0; c < 3; c++) mean[c] += rgb[k * 3 + c]; count++; }
+  const target = skin.skinTarget(id);
+  const difference = mean.map((v, c) => v / count - target[c]);
+  assert.ok(difference.every(d => Math.abs(d) <= SKIN_COLOUR),
+    `${id}: skin ${mean.map(v => Math.round(v / count))} is more than ${SKIN_COLOUR} from the body's ${target.map(Math.round)}`);
+});
+
 let failures = 0;
 for (const {name, run} of tests) {
   try {await run();} catch (error) {failures++; console.error(`FAIL ${name}: ${error.message}`);}
