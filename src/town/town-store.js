@@ -1,3 +1,5 @@
+import {announceCareerSave} from '../career-save-signal.js';
+
 export const TOWN_POINTER_KEY = 'the-duel-town-pointer-v1';
 const DB_NAME = 'the-duel-towns';
 const STORE = 'towns';
@@ -220,6 +222,13 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
     });
   }
   return Object.freeze({
+    // SAVE-COPY-FILES: every town record and copy this browser holds, for the leftover file written before a recovery.
+    async everyRecord() {
+      if (memoryOnly) return {towns: [...memoryTowns.values()].map(clone), copies: [...memoryCopies.values()].map(clone)};
+      const db = await open();
+      const all = name => requestResult(db.transaction(name, 'readonly').objectStore(name).getAll());
+      return {towns: await all(STORE), copies: await all(COPIES)};
+    },
     pendingTownSave(playerId) { return saves.get(playerId); },
     townSaveRetry(playerId, town) {
       const pending = saves.get(playerId);
@@ -267,6 +276,7 @@ export function createTownStore({ factory = globalThis.indexedDB, memoryOnly = f
       if (retry) await recoverInstall(town.id);
       await writeTownAndCopy(record, copy, retry);
       recordWritten(town.id, town);
+      announceCareerSave();
       try {
         const copies = newestTownCopies(await allCopies(town.id), record);
         const weeks = new Set(), keep = new Set();
