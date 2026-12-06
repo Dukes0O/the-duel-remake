@@ -21,11 +21,25 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   bodies with two heads each. The sheets are in `docs/board/looks/people-photos/`.
 - **Wim's plain body is accepted (Claude, 5 December 2026, 19:05, the helper's commit `3cfef6839`).** Measured in
   the running game: 1.16 m, 5.47 heads tall, legs 0.45 of her height, shoulders 1.34 heads. Beside a grown woman she
-  reads as a child of six and not as a small adult. Next for her: the neck measured against the head and corrected
-  if it is thin, then her clothes, carved head and surfaces from her photographs, handed back alone.
-- **Found on the way, not this card's:** in the game's own walk a planted foot slides about 45 cm for each metre
-  walked, on Wim and on a grown woman alike, and every figure on the stand sinks 2.5 cm into the ground. To be
-  confirmed and carded for the session that keeps `src/world/story-people-view.js`.
+  reads as a child of six and not as a small adult.
+- **Wim dressed, round 2: her body and clothes are accepted, her head goes to round 3 (Claude, 5 December 2026,
+  20:10, the helper's commit `fe76bc0da`, sheet `docs/board/looks/people-night-2/round-2.jpg`).** The jacket, cuffs,
+  leggings, boots and salt match the photographs from all three sides, the jacket swings with the legs and no leg
+  comes through it, and she keeps the crew's limits (6,400 and 1,720 triangles, 500,680 bytes). From the side her
+  face is not yet a child's profile: below the cheek the jaw and throat show as one pale slab down to the collar. From
+  the front her lower face runs too long, the ear flaps are short, and a black crescent shows at the collar. Round 3
+  is the head alone (the helper's brief holds the details). Accepted as they are: the jacket's readings in the sun
+  (chest 15 dark, skirt 14 bright, as sunlight shades a coat), the hat's colour, the neck at 0.53 of the head's
+  depth (the hat is part of that depth; the photograph gives 0.48), and 5.32 heads tall measured with the hat.
+- **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
+  `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
+  cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78
+  cm on Wim, whose legs are a smaller share of her height. Every story person walks this way. Mend it in the same
+  helper's session, after merging current `integration/wasteland` (other cards edit that file often): the cycle's
+  length from each person's leg length, and a planted foot held still on the ground through its stance, to within
+  5 cm for each metre walked on Wim, the plain woman and one rebuilt crew body. Run every suite that names
+  `story-people-view.js`. Every figure on the stand also stands 2.5 cm into the drawn ground; measure whether the
+  game's own scenes show the same before mending it.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own.
 - **Left for after the Ash Men merge:** Night 2's scout, pursuer and Wash crews, which reuse those three bodies.
