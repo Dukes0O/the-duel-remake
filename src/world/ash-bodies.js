@@ -259,7 +259,7 @@ export function createMountedAsh(course, loadAsset) {
           const participant = state.arena?.participants?.find(person => person.id === car.arenaId);
           if (car.roadRider.checkpoint && participant?.name !== nameOf('ash-men')) continue;
           const crewOutside = world.actors?.some(actor => actor.riderCrew && actor.id.startsWith(car.jobId+'/crew/'));
-          const occupied = !car.combatWrecking && !crewOutside && world.checkpointRoad?.driver !== car.arenaId+'/driver';
+          const occupied = !car.combatWrecking && car.roadRider.phase !== 'wrecked' && !crewOutside && world.checkpointRoad?.driver !== car.arenaId+'/driver';
           const at = worldPose({course}, car);
           at.y = car.groundHeight ?? course.groundAt(car.s, car.lateral).y;
           seat(car, car.arenaId+'/seat', at, at.heading, occupied);

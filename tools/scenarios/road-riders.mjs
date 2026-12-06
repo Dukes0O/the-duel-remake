@@ -18,7 +18,7 @@ export const stateSource=`({difficulty:window.__qaApp.duel.state.cpuDifficulty,r
 export async function run(context) {
   const results = [];
   const study=process.env.ASH_SEAT_STUDY;
-  for (const difficulty of (study==='exit'?['easy']:['easy','medium','hard'])) {
+  for (const difficulty of (study==='pictures'?['easy']:['easy','medium','hard'])) {
     await context.navigate(reviewPath);
     await context.waitFor(readySource, 'the Wash review controls', 60000);
     await context.evaluate(prepareSource);
@@ -31,14 +31,14 @@ export async function run(context) {
     assert.deepEqual(state,{difficulty,riders:3});
     await context.screenshot('wash-'+difficulty);
     results.push(state);
-    if(difficulty==='easy' && (study==='1'||study==='exit')) await riderPictures(context,study==='exit');
+    if(difficulty==='easy' && (study==='1'||study==='pictures')) await riderPictures(context);
   }
   await writeFile(join(context.outputDir,'road-riders.json'),JSON.stringify(results,null,2)+'\n');
 }
 
 // Photograph the installed body in the ordinary Wash fight. All changes below
 // belong to the memory-only camera, including the chapter lighting comparison.
-async function riderPictures(context,exitOnly) {
+async function riderPictures(context) {
   const result = await build({configFile:false,logLevel:'silent',build:{write:false,minify:true,
     lib:{entry:fileURLToPath(new URL('../../src/combat-armor.js',import.meta.url)),formats:['iife'],name:'RiderDamage'}}});
   await context.evaluate((Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code+';window.riderDamage=RiderDamage');
@@ -47,6 +47,7 @@ async function riderPictures(context,exitOnly) {
     const world=r.scene.getObjectByName('The Scablands');
     return !!world.getObjectByName('Ash riders in their cars').children.find(n=>n.userData.clip==='ride')})()`;
   await context.waitFor(ready,'a seated Ash Man from the ordinary road scene',60000);
+  await context.evaluate('('+meet.toString()+')()');
   const rows = [];
   async function shot(light, distance, previous, leaving=false) {
     const row = await context.evaluate('('+take.toString()+')('+[light,distance,previous,leaving].map(JSON.stringify).join(',')+')');
@@ -54,7 +55,7 @@ async function riderPictures(context,exitOnly) {
     await writeFile(path,Buffer.from(row.image,'base64'));delete row.image;
     context.screenshots.push(path);rows.push(row);
   }
-  for (const light of (exitOnly?[]:['day','night'])) {
+  for (const light of ['day','night']) {
     await context.evaluate('('+settle.toString()+')('+JSON.stringify(light)+')');
     for (const distance of ['road','alongside']) {
       await shot(light,distance,true);await shot(light,distance,false);
@@ -74,12 +75,28 @@ async function riderPictures(context,exitOnly) {
   await writeFile(join(context.outputDir,'ash-seats.json'),JSON.stringify(rows,null,2)+'\n');
 }
 
+function meet() {
+  // Drive the real encounter to its first approach. The road photograph is taken
+  // from the player's position at that instant, with the day and night pair held there.
+  const app=window.__qaApp, d=app.duel, state=d.state;
+  for(let i=0;i<2400;i++) {
+    const eye=d.course.worldAt(state.s,state.lateral);
+    for(const car of state.opponents) {
+      if(!car.roadRider || car.combatWrecking || car.roadRider.phase==='home') continue;
+      const at=d.course.worldAt(car.s,car.lateral), metres=Math.hypot(eye.x-at.x,eye.z-at.z);
+      if(metres<=18) {
+        const terrain=window.__render.scene.getObjectByName('The Scablands');
+        window.ashStudy={id:car.arenaId,jobId:car.jobId,metres,eye:[eye.x,terrain.userData.drawnGroundHeightAt(eye.x,eye.z)+1.36,eye.z]};
+        app.onFrame(state);window.__render.renderFrame();return;
+      }
+    }
+    d.step(1/60);
+  }
+  throw Error('No Ash car reached the player in the Wash encounter');
+}
+
 async function settle(light) {
   const app=window.__qaApp, state=app.duel.state, w=state.arena.worldJob;
-  if (!window.ashStudy) {
-    const car=state.opponents.find(c=>c.roadRider && c.roadRider.phase!=='home');
-    window.ashStudy={id:car.arenaId,jobId:car.jobId};
-  }
   w.chapter={...w.chapter,night:light==='night'};
   // Use the game's four-second dusk transition while holding the encounter still.
   const start=performance.now();
@@ -119,9 +136,9 @@ function take(light,distance,previous,leaving) {
     }
   }
   const point=(x,y,z)=>vehicle.localToWorld(vehicle.position.clone().set(x,y,z));
-  const away=distance==='road'?[5.6,2.2,9.5]:distance==='exit'?[5,2.1,4.7]:[1.91,1.72,.96];
+  const away=distance==='exit'?[5,2.1,4.7]:[1.91,1.72,.96];
   const target=distance==='alongside'?point(.32,1.17,-.18):point(0,.92,0);
-  let cameraPoint=point(...away);
+  let cameraPoint=distance==='road'?vehicle.position.clone().fromArray(window.ashStudy.eye):point(...away);
   if(distance==='clear') {
     const crew=state.arena.worldJob.actors.filter(a=>a.riderCrew && a.id.startsWith(car.jobId+'/crew/'));
     const runner=crew.at(-1);
@@ -140,7 +157,7 @@ function take(light,distance,previous,leaving) {
     const canvas=document.createElement('canvas');canvas.width=720;canvas.height=Math.round(720/camera.aspect);
     canvas.getContext('2d').drawImage(renderer.domElement,0,0,canvas.width,canvas.height);
     return {light,distance,previous,leaving,vehicle:vehicle.userData.vehicleKey,id,world:vehicle.position.toArray(),
-      camera:camera.position.toArray(),target:target.toArray(),crew:state.arena.worldJob.actors.filter(a=>a.riderCrew).map(a=>a.id),
+      camera:camera.position.toArray(),target:target.toArray(),encounterMetres:window.ashStudy.metres,crew:state.arena.worldJob.actors.filter(a=>a.riderCrew).map(a=>a.id),
       image:canvas.toDataURL('image/jpeg',.91).split(',')[1]};
   } finally {
     camera.copy(backup);camera.updateMatrixWorld(true);renderer.setRenderTarget(original);
