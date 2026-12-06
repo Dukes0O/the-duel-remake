@@ -1,0 +1,334 @@
+// NIGHTS-THINGS: the men on the girders (docs/board/cards/NIGHTS-THINGS.md, the design settled on 6 December 2026).
+//
+// Ash Men with the thrower's body stand on the top chords of the Girder Bridge's truss, facing in over the road, and throw
+// the knotted sack of the gate lamp's fight. On Night 1 one man stands above each of the three stretches where the ash
+// falls, and the man above the next stretch throws as its warning second starts, so the ash coming down leaves his sack.
+// On Day 3 four men stand along the bridge, and at each sack the rules count (`day3Sack`, kept as `stepState.sack`) the man
+// nearest ahead of Big Bess throws: the sack falls in an arc onto her tank and bursts in the lamp fight's puff, with a
+// soft dark shadow under it on whatever it is over, wide and faint when it leaves his hand, small and dark as it lands.
+//
+// `girderMenFrame` reads the job and the drawn bridge and says what is drawn this frame: the men's places, who is
+// throwing and how far into his throw, and where the sack, its burst and its shadow are. `createGirderMen().update(frame)`
+// draws it. The drawing never changes the job. Everything is drawn in code; the men are the Ash Men's thrower body
+// (src/world/ash-bodies.js) on its lighter level only, because they are seen from a car.
+import * as THREE from 'three';
+import {createAshFigures} from './ash-bodies.js';
+import {createLampEffects} from './brand-ash-view.js';
+import {BRIDGE_ASH} from './jobs/ember-rule.js';
+import {nearestOnLine, pathLength, sliceLine} from './scablands-ways.js';
+import {drawnDeckHeight} from './night-1-bridge.js';
+
+export const GIRDER_MEN = Object.freeze({
+  // The truss of `girderBridgeGeometry` (src/world/scablands-draw.js) in the bridge's own metres (x across the road, y up
+  // from the planks, z along it): the top chords are 0.55 m boxes centred 5.4 m up and 7.8 m out, so a man's boots stand
+  // on their upper face.
+  chordX: 7.8, chordTop: 5.4 + .55 / 2,
+  // Day 3: four men along the bridge, two on each side ([metres along the bridge from its middle, side]). The ash falls
+  // on Bess from 410 to 715 m of her road, which is longer than the 176 m bridge, so the men stand from end to end of it.
+  day3: Object.freeze([[-82, -1], [-27, 1], [27, -1], [82, 1]]),
+  // Night 1: the man above each stretch stands on alternate sides, the first on the left (x below 0).
+  night1Sides: Object.freeze([-1, 1, -1]),
+  // The thrower's own throw (`throw_wrist` in tools/blender/ash_smotherer.py): 0.8 s long; the arm goes back until
+  // 0.33 s, comes over, and the sack leaves his hand at 0.58 s.
+  throwSeconds: .8, release: .58,
+  // Night 1: the sack goes 3 m in over the road and a little up, and bursts there 0.3 s after it leaves his hand.
+  night1Flight: .3, night1Inward: 3, night1Rise: .9, night1Puff: 3,
+  // Day 3: the sack's flight lasts longer the longer the throw (0.75 s and a second for every 18 m across, between 0.85
+  // and 1.9 s), and falls under gravity; a man up to 4 m behind Bess's own place still counts as ahead of her.
+  flightBase: .75, flightPerMetre: 1 / 18, flight: Object.freeze([.85, 1.9]), gravity: 9.8, aheadSlack: 4,
+  // The burst lasts as long as the lamp fight's puff. The girder sack is a little larger than the lamp fight's, since it
+  // carries enough ash to smother a hole in a tank.
+  puffSeconds: .53, sackScale: 1.35, tankPuff: 1.6,
+  // Big Bess's tank in her rig's metres (+z forward, y up from the road): its crown is 3 m up over the tank's middle
+  // (`BESS_TANK_TOP` in src/world/scablands-scene.js), it runs from z -3.65 to 1.45 and is 1.32 m wide each side of the
+  // middle at 2 m up (measured with rays for src/world/bess-plate-look.js). Its top is drawn as an arch between the two.
+  tank: Object.freeze({crown: 3, shoulder: 2, halfWidth: 1.32, from: -3.65, to: 1.45, middle: -1.7}),
+  // The drawn shadow: its half width and darkness when the sack is at its lowest (0.3 m, 0.62) and 5 m or more above
+  // what it is over (1.4 m, 0.14).
+  shadow: Object.freeze({small: .3, wide: 1.4, dark: .62, faint: .14, drop: 5}),
+});
+const M = GIRDER_MEN;
+
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const smooth = value => { const t = clamp(value, 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const turnTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
+
+// Where the wrist of his throwing arm is, in his own metres (x across, y up, z forward), at a share of the throw: the
+// keys of `throw_wrist` in tools/blender/ash_smotherer.py, turned from Blender's axes (z up, facing -y) to the game's.
+const WRIST = [[0, .38, 1.46, -.23], [.41, .38, 1.46, -.23], [.57, .34, 1.69, -.02], [.75, .26, 1.61, .36],
+  [.9, .19, 1.29, .42], [1, .19, 1.29, .42]];
+export function throwWrist(share) {
+  for (let i = 1; i < WRIST.length; i++) {
+    const [end, ...b] = WRIST[i], [start, ...a] = WRIST[i - 1];
+    if (share <= end) { const e = smooth((share - start) / (end - start)); return a.map((value, k) => lerp(value, b[k], e)); }
+  }
+  return WRIST.at(-1).slice(1);
+}
+// A point in a man's own metres, in the world.
+function fromMan(man, yaw, [x, y, z]) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return {x: man.x + x * c + z * s, y: man.y + y, z: man.z - x * s + z * c};
+}
+// Where the sack leaves his hand: the wrist at the release, with the sack a hand's length on.
+const releasePoint = (man, yaw) => {
+  const [x, y, z] = throwWrist(M.release / M.throwSeconds);
+  return fromMan(man, yaw, [x, y - .05, z + .1]);
+};
+
+const scratch = new THREE.Vector3(), inverse = new THREE.Matrix4();
+function onBridge(bridge, x, y, z) {
+  scratch.set(x, y, z).applyMatrix4(bridge.matrixWorld);
+  return {x: scratch.x, y: scratch.y, z: scratch.z};
+}
+
+// Each man stands on a chord at a place along the bridge, facing the middle of the road beside him.
+function placeMen(bridge, rows) {
+  return rows.map(([along, side], index) => {
+    const feet = onBridge(bridge, side * M.chordX, M.chordTop, along), middle = onBridge(bridge, 0, M.chordTop, along);
+    return {id: 'girder-man-' + index, ...feet, side, local: along, dark: index % 2 === 1, clip: null,
+      yaw: Math.atan2(middle.x - feet.x, middle.z - feet.z)};
+  });
+}
+
+// Night 1: one man above each stretch, at the stretch's middle along the bridge.
+const night1Rows = new WeakMap();
+function night1Places(bridge, plan) {
+  if (!night1Rows.has(plan)) {
+    inverse.copy(bridge.matrixWorld).invert();
+    const deck = drawnDeckHeight(bridge);
+    night1Rows.set(plan, plan.gaps.map((gap, index) => [
+      scratch.set(gap.x, deck(gap.x, gap.z), gap.z).applyMatrix4(inverse).z, M.night1Sides[index % M.night1Sides.length]]));
+  }
+  return placeMen(bridge, night1Rows.get(plan));
+}
+
+// Day 3: each man's place is also counted in metres along Bess's road, to find the one nearest ahead of her.
+const day3Rows = new WeakMap();
+function day3Places(bridge, step) {
+  const men = placeMen(bridge, M.day3);
+  if (!day3Rows.has(step)) {
+    const points = step.path.map(place => place.position);
+    day3Rows.set(step, men.map(man => nearestOnLine(points, man.x, man.z).along));
+  }
+  day3Rows.get(step).forEach((along, index) => { men[index].along = along; });
+  return men;
+}
+
+function flight(from, to, share, seconds, yaw) {
+  // A fall under gravity between the two ends, taking `seconds`.
+  const lift = M.gravity * seconds * seconds / 2 * share * (1 - share);
+  return {x: lerp(from.x, to.x, share), y: lerp(from.y, to.y, share) + lift, z: lerp(from.z, to.z, share),
+    share, flight: seconds, yaw, spin: share * 5};
+}
+
+function frameFor(kind, bridge, men) {
+  const a = onBridge(bridge, 0, 0, 0), b = onBridge(bridge, 0, 0, 1), length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  return {kind, men, along: {x: (b.x - a.x) / length, z: (b.z - a.z) / length},
+    thrower: -1, held: -1, sack: null, burst: null, shadow: null, ashLands: null};
+}
+
+function night1Frame(worldJob, step, bridge) {
+  const plan = step.bridgeAsh, clock = worldJob.job.stepState?.bridgeAsh;
+  const frame = frameFor('night-1', bridge, night1Places(bridge, plan)), men = frame.men;
+  if (!clock?.started || clock.done || !Number.isFinite(clock.elapsed)) return frame;
+  // The same count as `bridgeAshFall` (src/world/jobs/ember-rule.js): each fall begins with its warning second, and the
+  // sack of the man above that stretch leaves his hand as it begins. The man above the next stretch winds up before it.
+  const interval = clock.fallSeconds ?? BRIDGE_ASH.fallSeconds;
+  const fall = Math.floor(clock.elapsed / interval), into = clock.elapsed - fall * interval;
+  const now = fall % men.length, next = (fall + 1) % men.length, man = men[now];
+  frame.thrower = now;
+  if (M.release + into < M.throwSeconds) man.clip = M.release + into;
+  const left = interval - into;
+  if (left < M.release && next !== now) { men[next].clip = M.release - left; frame.held = next; }
+  const burst = onBridge(bridge, man.side * (M.chordX - M.night1Inward), M.chordTop + M.night1Rise, man.local);
+  if (into < M.night1Flight) frame.sack = flight(releasePoint(man, man.yaw), burst, into / M.night1Flight, M.night1Flight, man.yaw);
+  else if (into < M.night1Flight + M.puffSeconds) frame.burst = {...burst, age: into - M.night1Flight, scale: M.night1Puff};
+  return frame;
+}
+
+// Day 3: which man throws the sack the rules counted, which way he faces, where it leaves his hand and how long it flies.
+// The sack lands where Bess will be when it comes down, at her road speed; it is worked out once for each sack.
+const plans = new WeakMap();
+function sackPlan(step, men, sack, deckAt) {
+  if (plans.has(sack)) return plans.get(sack);
+  const points = step.path.map(place => place.position), length = pathLength(points), speed = step.speed ?? 0;
+  const ahead = men.filter(man => man.along >= sack.metres - M.aheadSlack), pool = ahead.length ? ahead : men;
+  let seconds = 1.1, plan = null;
+  for (let pass = 0; pass < 2; pass++) {
+    const metres = clamp(sack.metres + speed * (M.release + seconds), 0, length);
+    const man = pool.reduce((best, item) => Math.abs(item.along - metres) < Math.abs(best.along - metres) ? item : best);
+    const at = sliceLine(points, metres, metres + .01)[0] ?? points.at(-1);
+    const yaw = Math.atan2(at.x - man.x, at.z - man.z), from = releasePoint(man, yaw);
+    seconds = clamp(M.flightBase + Math.hypot(at.x - from.x, at.z - from.z) * M.flightPerMetre, M.flight[0], M.flight[1]);
+    plan = {index: men.indexOf(man), yaw, from, flight: seconds, landing: {x: at.x, y: deckAt(at.x, at.z) + M.tank.crown, z: at.z}};
+  }
+  plans.set(sack, plan);
+  return plan;
+}
+
+// What lies under a point: Bess's tank (its arched top) where the point is over it, or the bridge's planks.
+function surfaceUnder(bess, deckAt) {
+  const rig = bess?.visible ? bess : null, back = new THREE.Matrix4(), point = new THREE.Vector3();
+  if (rig) { rig.updateWorldMatrix(true, false); back.copy(rig.matrixWorld).invert(); }
+  const {crown, shoulder, halfWidth, from, to} = M.tank;
+  return (x, z) => {
+    if (rig) {
+      point.set(x, rig.position.y + crown, z).applyMatrix4(back);
+      if (Math.abs(point.x) <= halfWidth && point.z >= from && point.z <= to) {
+        point.y = shoulder + (crown - shoulder) * Math.sqrt(1 - (point.x / halfWidth) ** 2);
+        return {y: point.applyMatrix4(rig.matrixWorld).y, on: 'tank'};
+      }
+    }
+    return {y: deckAt(x, z), on: 'deck'};
+  };
+}
+function tankTop(bess) {
+  if (!bess?.visible) return null;
+  bess.updateWorldMatrix(true, false);
+  const top = new THREE.Vector3(0, M.tank.crown, M.tank.middle).applyMatrix4(bess.matrixWorld);
+  return {x: top.x, y: top.y, z: top.z};
+}
+
+function day3Frame(worldJob, step, bridge, bess, deckAt) {
+  const state = worldJob.job.stepState ?? {}, frame = frameFor('day-3', bridge, day3Places(bridge, step)), men = frame.men;
+  const sack = state.sack, now = state.roadSeconds;
+  if (!sack || !Number.isFinite(now) || !Number.isFinite(sack.seconds) || !Number.isFinite(sack.metres)) return frame;
+  const plan = sackPlan(step, men, sack, deckAt), since = now - sack.seconds, lands = M.release + plan.flight;
+  // How long after the rules count the sack it bursts on her tank: the ash over a hole in her tank lies from then.
+  frame.ashLands = lands;
+  if (since < 0 || since >= lands + M.puffSeconds + .4) return frame;
+  const man = men[plan.index];
+  frame.thrower = plan.index;
+  // He turns to face where the sack will land as he winds up, and back over the road once it has gone.
+  man.yaw = turnTo(man.yaw, plan.yaw, smooth(since / .2) * (1 - smooth((since - 1) / .4)));
+  if (since < M.throwSeconds) man.clip = since;
+  if (since < M.release) { frame.held = plan.index; return frame; }
+  // The sack comes down onto her tank wherever she is (or onto the planks where she would have been, if she is not drawn).
+  const target = tankTop(bess) ?? plan.landing;
+  if (since < lands) {
+    frame.sack = flight(plan.from, target, (since - M.release) / plan.flight, plan.flight, plan.yaw);
+    const surfaceAt = surfaceUnder(bess, deckAt), under = surfaceAt(frame.sack.x, frame.sack.z);
+    frame.shadow = {x: frame.sack.x, z: frame.sack.z, height: frame.sack.y - under.y, on: under.on, surfaceAt};
+  } else frame.burst = {...target, age: since - lands, scale: M.tankPuff};
+  return frame;
+}
+
+// What the men on the girders show this frame, or null where there are none. `bridge` is the drawn Girder Bridge (its
+// mesh), `bess` Big Bess's drawn rig and `deckAt(x, z)` the height of the bridge's drawn planks.
+export function girderMenFrame(worldJob, {bridge, bess = null, deckAt} = {}) {
+  const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
+  if (!step || job.done || !bridge) return null;
+  if (worldJob.night1 && step.bridgeAsh?.gaps?.length) return night1Frame(worldJob, step, bridge);
+  if (step.kind === 'day-3-road' && step.ashOnBridge && step.path?.length > 1 && deckAt)
+    return day3Frame(worldJob, step, bridge, bess, deckAt);
+  return null;
+}
+
+// The sack's own shadow as the driver sees it: a soft dark round laid on the surface under the sack (a grid that follows
+// the tank's arch or the planks), darkest in the middle and fading to nothing at its edge. Where part of it would fall
+// off what the middle lies on (over the side of the tank), it fades out there.
+function createSackShadow() {
+  const geometry = new THREE.PlaneGeometry(2, 2, 10, 10);
+  geometry.rotateX(-Math.PI / 2);
+  const flat = geometry.attributes.position.array.slice(), position = geometry.attributes.position;
+  const on = new THREE.BufferAttribute(new Float32Array(position.count), 1);
+  geometry.setAttribute('aOn', on);
+  const material = new THREE.ShaderMaterial({
+    uniforms: {uDark: {value: 0}},
+    vertexShader: `attribute float aOn;varying float vOn;varying vec2 vUv;
+      void main(){vOn=aOn;vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader: `uniform float uDark;varying float vOn;varying vec2 vUv;
+      void main(){
+        float r=length(vUv*2.0-1.0);
+        float soft=exp(-3.0*r*r)*(1.0-smoothstep(.72,1.0,r));
+        gl_FragColor=vec4(.035,.03,.026,uDark*soft*vOn);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'Girder sack shadow'; mesh.renderOrder = 2; mesh.visible = false; mesh.frustumCulled = false;
+  return {mesh, update(shadow) {
+    mesh.visible = !!shadow;
+    if (!shadow) return;
+    const high = clamp(shadow.height / M.shadow.drop, 0, 1), radius = lerp(M.shadow.small, M.shadow.wide, high);
+    material.uniforms.uDark.value = lerp(M.shadow.dark, M.shadow.faint, high);
+    for (let i = 0; i < position.count; i++) {
+      const x = shadow.x + flat[i * 3] * radius, z = shadow.z + flat[i * 3 + 2] * radius, under = shadow.surfaceAt(x, z);
+      position.setXYZ(i, x, under.y + .035, z);
+      on.setX(i, under.on === shadow.on ? 1 : 0);
+    }
+    position.needsUpdate = on.needsUpdate = true;
+  }, dispose() { geometry.dispose(); material.dispose(); }};
+}
+
+export function createGirderMen(loadAsset) {
+  const group = new THREE.Group();
+  group.name = 'Men on the girders'; group.visible = false;
+  const figures = createAshFigures({capacity: M.day3.length, loadAsset, defaultRole: 'thrower', showBoxes: false});
+  figures.group.name = 'Men on the girders, bodies';
+  group.add(figures.group);
+  // The gate lamp fight's knotted sack and its puff of ash (src/world/brand-ash-view.js), one of each.
+  const effects = createLampEffects(1), sack = effects.sacks[0];
+  const puff = effects.group.getObjectByName('Ash sack landing puff');
+  effects.group.name = 'Girder sack and its puff'; sack.name = 'Girder ash sack'; puff.name = 'Girder ash sack puff';
+  sack.scale.setScalar(M.sackScale);
+  sack.traverse(node => { if (node.isMesh) node.castShadow = true; });
+  group.add(effects.group);
+  const shadow = createSackShadow();
+  group.add(shadow.mesh);
+  const actors = new Map(), hands = new WeakMap(), noLanding = {clockSec: 0, sackLanding: null};
+  const handOf = model => {
+    if (!hands.has(model)) hands.set(model, model.getObjectByName('handR') ?? model.getObjectByName('hand.R') ?? null);
+    return hands.get(model);
+  };
+  function holdSack(man) {
+    const model = figures.group.children.find(node => node.visible && node.userData.fightActor === man.id);
+    const hand = model && handOf(model);
+    if (hand) {
+      model.updateMatrixWorld(true);
+      group.worldToLocal(hand.getWorldPosition(sack.position));
+      sack.position.y -= .12;
+    } else {
+      const at = fromMan(man, man.yaw, throwWrist((man.clip ?? 0) / M.throwSeconds));
+      sack.position.set(at.x, at.y - .12, at.z);
+    }
+    sack.rotation.set(0, man.yaw, .3);
+    sack.visible = true;
+  }
+  return {group, figures, whenReady: figures.whenReady,
+    update(frame, seconds = 0) {
+      group.visible = !!frame;
+      group.userData.frame = frame ?? null;
+      if (!frame) {
+        figures.update([], {active: false});
+        sack.visible = false; effects.update(noLanding); shadow.update(null);
+        return;
+      }
+      const entries = frame.men.map(man => {
+        const actor = actors.get(man.id) ?? {id: man.id, footFightKind: 'ash-thrower'};
+        actors.set(man.id, actor);
+        Object.assign(actor, {x: man.x, y: man.y, z: man.z, yaw: man.yaw, ashShade: man.dark ? 'charcoal' : 'grey'});
+        // The thrower's movement is posed by how far into his throw he is (src/world/ash-bodies.js reads the share).
+        return man.clip == null ? actor
+          : {fighter: actor, fightState: {ash: {remaining: 1 - Math.min(1, man.clip / M.throwSeconds), flightSeconds: 1}}};
+      });
+      figures.update(entries, {active: true, farOnly: true, time: seconds});
+      sack.visible = false;
+      if (frame.held >= 0) holdSack(frame.men[frame.held]);
+      else if (frame.sack) {
+        sack.position.set(frame.sack.x, frame.sack.y, frame.sack.z);
+        sack.rotation.set(frame.sack.spin, frame.sack.yaw, .3);
+        sack.visible = true;
+      }
+      effects.update(frame.burst ? {clockSec: frame.burst.age, sackLanding: {at: 0, position: frame.burst}} : noLanding);
+      puff.scale.setScalar(frame.burst?.scale ?? 1);
+      shadow.update(frame.shadow);
+    },
+    dispose() {
+      figures.dispose(); effects.dispose(); shadow.dispose();
+      actors.clear(); group.clear(); group.visible = false;
+    }};
+}

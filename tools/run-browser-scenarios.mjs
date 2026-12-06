@@ -94,6 +94,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-store-robbed'], paths:['src/world/ember-theft-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-store-robbed.mjs']},
   {prefixes:['look-bess-plate'], paths:['src/world/bess-plate-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-bess-plate.mjs']},
   {prefixes:['look-dot-chimney'], paths:['src/world/dot-diner-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-dot-chimney.mjs']},
+  {prefixes:['look-girder-men'], paths:['src/world/girder-men-look.js','src/world/gas-load-view.js','src/world/ash-bodies.js','src/world/brand-ash-view.js',
+    'src/world/jobs/day-3.js','src/world/jobs/day-3-rule.js','tools/scenarios/look-girder-men.mjs']},
   // The card's frame time: run by hand when the lamps or the furnace are changed (it times frames; it does not judge them).
   {prefixes:['look-nights-frame'], paths:['tools/scenarios/look-nights-frame.mjs']},
   // 30 November: tonight's look scenarios run when the files they picture change.

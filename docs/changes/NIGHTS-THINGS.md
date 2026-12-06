@@ -120,6 +120,84 @@ girders, and the card's two ending-picture faults. Everything stays behind the `
   when the town kept more embers), and the scene's forge burns with them (`scablands-scene.js`).
 - Both frames are `ending-shared-fire` and `ending-alone` of `tools/scenarios/story-night-5.mjs`.
 
+## 8. The men on the girders (Night 1 and Day 3)
+
+Built on 6 December 2026 by a helper of the people's session, on branch `worktree-agent-adc76f984cd43d513`, to the six
+points the card settled at 02:15. The men stand on the Girder Bridge in Night 1 (behind `story-everburn` and
+`story-choices`) and in Day 3 (behind `story-choices` and `story-day-3`). All four switches are `dev`, so the released
+game does not change; the card's line that Night 1 is in the released game does not match the switches.
+
+- **File:** `src/world/girder-men-look.js`. `girderMenFrame(worldJob, {bridge, bess, deckAt})` works out what a frame
+  shows from the job's state and the drawn bridge: each man's place, who is throwing and how far into his throw he is,
+  and where the sack, its burst and its shadow are. `createGirderMen(loadAsset).update(frame, seconds)` draws that.
+  Neither changes the job.
+- **Who and where (points 1 and 2).** Ash Men with the thrower's body (`ASH_BODIES.thrower`), on its lighter level
+  only, in grey and charcoal coats by turns. They stand on the upper face of the truss's top chords (5.675 m above the
+  planks, 7.8 m out from the road's middle), facing in over the road. Night 1: one man above the middle of each of the
+  three stretches where the ash falls, on alternate sides. Day 3: four men, two on each side, 82 m and 27 m each side of
+  the bridge's middle (488, 543, 597 and 652 m along Bess's road). The stretch where ash falls on her (410 to 715 m) is
+  longer than the 176 m bridge, so the men stand from end to end of the bridge. Day 3's two stand-ins
+  (`bridge-thrower-0` and `-1`, drawn as Clinker above the kerbs) are gone from `src/world/jobs/day-3.js`.
+- **The throw (point 3).** Each man throws with the thrower's own 0.8 s throw from `ash-bodies.js`, posed by how far
+  into it he is. The sack is the gate lamp fight's knotted sack (`createLampEffects`, now exported from
+  `brand-ash-view.js`), a third larger, held in his right hand until it leaves his hand at 0.58 s.
+  - Night 1: the man above the next stretch winds up 0.58 s before its warning second, so his sack leaves his hand as
+    the warning second starts. It flies 3 m in over the road and bursts 0.9 m above the chords in the lamp fight's puff
+    of ash, three times its size, over the stretch where the ash comes down. The falling ash and the dusting on the
+    planks stay as `NIGHT-1-BRIDGE-LOOK` drew them. The first fall of the crossing shows its man already past his
+    throw, since there is no earlier moment for him to wind up in.
+  - Day 3: at each sack the rules count, the man nearest the place where Bess will be when it comes down (and no more
+    than 4 m behind her) turns toward her and throws. The sack is in the air for 0.75 s and a second more for every
+    18 m it crosses (between 0.85 and 1.9 s), falls under gravity onto the top of her tank wherever she is by then,
+    and bursts there in the puff, 1.6 times its size. He turns back over the road once it has gone.
+- **The shadow (point 4).** Under a falling sack on Day 3, a soft dark round lies on whatever is under it: the arched
+  top of Bess's tank inside its outline, otherwise the planks. It is 2.8 m across and faint when the sack is 5 m or
+  more above that surface, and 0.6 m across and dark as it reaches it, with a soft edge and never a hard disc. Where
+  part of it would fall off the side of the tank, that part fades out. The sun's shadow of the sack falls as well.
+  Night 1 has no drawn shadow, as the design says.
+- **The crust (point 5).** In `src/world/gas-load-view.js`: a grey crust about 0.6 m by 0.5 m with a ragged, lumpy
+  edge over the first open hole, and that hole's spray stops. The crust lies from the moment a sack bursts on her tank,
+  so the spray stops when the ash arrives rather than when the rules count the sack (a step past the card's words,
+  "while ash is falling", which would have stopped the spray before the sack had landed). It builds over 0.35 s, lies
+  one second after the ash stops, then crumbles from the edge inward over 0.9 s, dropping flakes; the spray starts
+  again halfway through the crumbling.
+- **One call (point 6).** The scene (`scablands-scene.js`) calls `girderMenFrame` and `update` once a frame, after the
+  ash column, and passes the time the sack bursts to the crust: `gasLoadView.update(worldJob, groundAt, {ashLands,
+  rig})`.
+- **The one field added to a rule.** `stepDay3Road` (`src/world/jobs/day-3-rule.js`) keeps each sack it counts as
+  `stepState.sack = {seconds, metres}`: the road's clock and Bess's place at that moment, so the throw is drawn the
+  same way every time. Nothing in the rules reads it.
+- **A fault fixed on the way.** The holes in Bess's tank, with their spray and flash, were drawn at the height of the
+  drawn ground under her, which on the Girder Bridge is the gorge's floor, 8 m below the deck. Where her drawn rig
+  stands at her place, the holes now take the rig's height and heading (the scene passes `rig`), so they stay on her
+  tank on the bridge. Elsewhere they stand where they stood before.
+- **Look scenario:** `tools/scenarios/look-girder-men.mjs`, memory-only. Night 1: `night-1-wind-up`,
+  `night-1-thrower` and the same frame without the men (`night-1-thrower-without-men`). Day 3, on the bridge fought
+  with the toll refused: `day-3-sack-thrown` (its shadow on the planks), `day-3-sack-over-bess` (its shadow on her
+  tank) and the same frame without the men, `day-3-halfway-driver-seat` (from the car 16 m behind her),
+  `day-3-sack-burst`, and the first hole close: `day-3-hole-open`, `day-3-hole-crusted`, `day-3-hole-crumbling`. It
+  then times frames on Performance on the bridge on both days, with the men drawn and with them hidden, and writes
+  `girder-men.json`. A row in `tools/run-browser-scenarios.mjs` runs it when its files change.
+- **Checked on the laptop, 6 December 2026, on `bd4b6e495` (Claude).** The four guards; 34 suites that name the changed
+  files (`test-day-3*`, `test-barricades-walking`, `test-everburn-job1`, `-job2`, `-job4`, `test-everburn-play-start`,
+  `test-everburn-screens-start`, `test-field-battle`, `test-night-1*`, `test-night-2*`, `test-old-smoke`,
+  `test-onfoot-figures`, `test-onfoot-weapons`, `test-road-riders`, `test-run-gas*`, `test-scablands-drawn-feet`,
+  `-hills`, `-map`, `-regions`, `-scene`, `-size`, `-solid`, `-things`, `test-site-ground`, `test-tunnels`,
+  `test-browser-scenarios`, `test-repo-hygiene`); the scenes `look-girder-men`, `night-1-look`, `story-day-3`,
+  `look-night-1-lamp`, `look-night-2-fight` and `look-town-raid`; and `npm run build`. All pass.
+- **Frame time on Performance** (1280 x 720, RTX A1000 Laptop GPU, with the night check's browser scenes running on the
+  laptop at the same time): Night 1's bridge, 1.5 ms a frame with the men (95th percentile 2.2 ms, 178 draw calls) and
+  3.5 ms without them (7.1 ms; the other runs on the laptop, not the men, make the second figure the larger); Day 3's
+  bridge, 3.1 ms with the men (5.2 ms, 191 draw calls) and 2.7 ms without (3.8 ms, 178 calls). Far inside 16.7 ms.
+- **Judged in the pictures (Claude).** Night 1: the man stands on the left chord, his arm up, and the sack leaves his
+  hand over the road; he reads at a glance from the car. Day 3: the men stand on both chords, the sack falls onto Bess's
+  tank and bursts there in the puff, and the crust covers the first hole with the spray stopped. **Left as it is:** the
+  drawn shadow on her tank shows only faintly (about 50 pixels changed at 1280 x 720 as the sack comes down), and from
+  the car behind her (`day-3-halfway-driver-seat`) neither the sack nor its shadow can be picked out, partly under
+  Moss's line. By Kyle's measure of 6 December 2026 (finished at 95% as the player sees it), no further round is made
+  before the merge; the hand drive of Day 3 on `CLAUDE-HAND-DRIVES` judges it from the car in play, and a card follows
+  only if the throw does not read there.
+
 ## Shared
 
 - `tools/nights-things-stand.mjs` is the look stand the card's scenarios share: a memory-only player with a Night 5
@@ -163,9 +241,20 @@ On the branch with `integration/wasteland` merged in (6c6805ede), 6 December:
   test-everburn-easy, test-run-gas-medium, test-night-1-easy.
 - `npm run build`: built.
 
+**The men on the girders (section 8), 6 December:** the code was written and committed with no browser run, no suite
+run and no build, as the people's session asked for that night; the heavy run comes after. No test's assertions were
+changed: no suite names the stand-ins, `test-everburn-job4` counts the holes among the direct children of
+`Tank holes and spray` (the crust sits inside the first hole) and calls the view without a rig, and no suite compares
+the whole state `stepDay3Road` returns. A light check in Node, with no browser, loaded every changed module and the
+look scenario and drew the frames of both days against the real bridge: on Night 1 the man above the second stretch
+winds up at 1.7 s and throws at 2.12 s, and his feet stand on the chords; on Day 3 the man at 597 m takes a sack
+counted 17 m short of him and the sack bursts 1.755 s after it is counted; the rule kept a sack at 2 s and at 11 s of
+the road; the crust lay over the hole with the spray stopped, and the spray came back halfway through its crumbling.
+
 ## What is left
 
-- The men on the girders (waiting for `PEOPLE-REBUILD-ASH-MEN`).
+- The men on the girders: the heavy run (`look-girder-men`, `night-1-look`, `story-day-3`, the suites that name each
+  changed file, the four guards and `npm run build`), judging the pictures, and the frame time on Performance.
 - A dark square stands behind the west fence lamp's glow against the night sky (seen in `west-fence-lamp-lit`). It
   belongs to the town lamp's glow, not to this card; a small card.
 - `platesLost` and `<id>/raised-again` have no chapter setting them yet (sections 2 and 3).
