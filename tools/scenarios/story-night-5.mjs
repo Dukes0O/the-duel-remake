@@ -383,7 +383,17 @@ export async function run(context) {
       await context.evaluate(js(() => window.__qaApp.night2Continue()));
       await context.waitFor(js(() => !!document.querySelector('[data-action="yard-cards"]')), 'the yard Story Wall button');
       await context.evaluate(js(() => document.querySelector('[data-action="yard-cards"]').click()));
-      await context.waitFor(js(() => document.body.innerText.includes('Endings found: 1 of 4.')), 'Story Wall count');
+      const count = 'Endings found: 1 of 4. Choices seen: ' + proofs[key].result.choices + ' of 36.';
+      await context.waitFor(js(expected => {
+        const panel = document.querySelector('.yard-home-content');
+        if (!panel) return false;
+        const line = Array.from(panel.querySelectorAll('p')).find(node => node.textContent.trim() === expected);
+        if (!line) return false;
+        line.scrollIntoView({block: 'center'});
+        const bounds = panel.getBoundingClientRect();
+        const text = line.getBoundingClientRect();
+        return text.top >= bounds.top && text.bottom <= bounds.bottom;
+      }, count), 'visible Story Wall ending and choice counts');
       await context.screenshot('story-wall-endings-found');
     }
 
