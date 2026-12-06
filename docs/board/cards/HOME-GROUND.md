@@ -2,6 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**14:10, 6 December 2026 (Claude): HOME-SNEAKS is merged behind `home-ground`; two small items from its review are left here.** Codex (model Sol, the session that built HOME-SNEAKS, lane `home-sneaks`) builds both from 14:20 on `codex/home-sneaks`, settled as its brief says: the lookout's line comes once per home, and a felled sneak's sack left on the ground goes back to the pot when the raid is left unfinished. The independent review (Sonnet, read-only) found the home record's version 24 upgrade and its verified backup sound, and raised two points that follow section 9 as written: a player knocked out during a raid settles it at that moment (lost while any rider is left), and without a lamp the tower's crossbow no longer sees riders in the dark. Both stay. Left for a later round:
+
+- **Tell the player once that the tower cannot see in the dark.** On a home with a tower and no lamp, the first night raid should bring one line from the lookout saying the crossbow cannot see them without a lamp, so the player learns why the tower is quiet.
+- **A felled sneak's sack is lost if the player quits before picking it up.** The pot is cut back in the saved record, but the sack lives only in the raid. At most two crops; keep the sack in the record, or hand the crops back when a raid is left unfinished.
+
 Claude's card (design lead), the umbrella for the town's redesign. The design is `docs/HOME_GROUND.md`; Kyle and
 Gratian read it as the artifact "Home Ground". Kyle settled its five questions on 27 November 2026 (its section 16).
 Claude cuts its ten build steps (section 15) into cards one at a time: each is driven by Claude, tried by Kyle and

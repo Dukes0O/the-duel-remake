@@ -5,7 +5,9 @@
 import {SHOW_NIGHTS} from './bowl-show.js';
 import {bowlHudView, featuredBowlTricks} from './bowl-night.js';
 import {BOWL_SCHOOL_LESSONS} from './bowl-school.js';
-import {BIG_MO, BOWL_EVENT_NAMES, BOWL_RESULTS as WORDS, BOWL_TURN_LINES} from './bowl-lines.js';
+import {BIG_MO, BOARD_LINES, BOWL_EVENT_NAMES, BOWL_RESULTS as WORDS, BOWL_TURN_LINES} from './bowl-lines.js';
+import {boardPanel, boardStandingLines} from './bowl-board-screen.js'; // SHOW-LEADERBOARD
+import {ALL_EVENTS, bestsOf} from '../show-board.js';
 import {createTurnScreens} from './bowl-turns-screens.js'; // BOWL-TURNS: the Turn Show
 import {chooseShowWeapon, SHOW_WEAPONS} from './bowl-weapons.js';
 import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: the weapons as drawn
@@ -18,7 +20,7 @@ const LEVELS = [['easy', 'EASY'], ['medium', 'MEDIUM'], ['hard', 'HARD']];
 const button = (label, action, extra = '', primary = false) =>
   `<button type="button" class="${primary ? 'primary-action' : 'secondary-action'}" data-action="${action}"${extra}>${label}</button>`;
 export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
-  let pickerFrom = null, level = null, openingNight = null, help = null;
+  let pickerFrom = null, level = null, openingNight = null, help = null, boardView = null;
   let jumpFade = null, schoolPanel = null, renderedLesson = null, openingSound = null;
   const renderHud = createBowlHud({stage: ui.stage, app, projectPlayer});
   const turns = createTurnScreens({app, escapeHTML, eventGuide});
@@ -48,6 +50,13 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     if (opened?.resume && app.duel.state === opened.state && opened.state.paused) app.togglePause();
   }
   ui.stage.ownerDocument.defaultView.addEventListener('keydown', event => {
+    // SHOW-LEADERBOARD: Escape closes the board first and nothing behind it.
+    if (boardView && event.code === 'Escape') {
+      boardView = null;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     const state = app.duel.state;
     const showing = help?.state === state && state.paused;
     const legacyHelp = event.code === 'KeyH' && !app.duel.featureFlags?.enabled?.('controls-setup');
@@ -107,7 +116,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     }).join('');
     const levels = LEVELS.map(([id, label]) =>
       `<button type="button" class="choice${id === level ? ' on' : ''}" data-action="show-night-level" data-level="${id}" aria-pressed="${id === level}">${label}</button>`).join('');
-    return `<section class="bowl-panel" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.pickTitle}</h2></header>${say(WORDS.pickIntro)}${say(choices.lent ? WORDS.pickTruckLent : WORDS.pickTruckOwned)}<div class="segmented" role="group" aria-label="How hard the show is">${levels}</div><ol class="bowl-nights">${rows}</ol>${choices.message ? `<p class="bowl-message" role="status">${escapeHTML(choices.message)}</p>` : ''}${say(BOWL_TURN_LINES.pickerNote)}<footer>${button('Trick School', 'show-night-school')}${button(BOWL_TURN_LINES.pickerButton, 'show-turns-open')}${button(WORDS.closeButton, 'show-night-close')}</footer></section>`;
+    return `<section class="bowl-panel" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.pickTitle}</h2></header>${say(WORDS.pickIntro)}${say(choices.lent ? WORDS.pickTruckLent : WORDS.pickTruckOwned)}<div class="segmented" role="group" aria-label="How hard the show is">${levels}</div><ol class="bowl-nights">${rows}</ol>${choices.message ? `<p class="bowl-message" role="status">${escapeHTML(choices.message)}</p>` : ''}${say(BOWL_TURN_LINES.pickerNote)}<footer>${button('Trick School', 'show-night-school')}${button(BOWL_TURN_LINES.pickerButton, 'show-turns-open')}${button(BOARD_LINES.openButton, 'show-board-open')}${button(WORDS.closeButton, 'show-night-close')}</footer></section>`;
   }
 
   function lessonPanel(state, visible) {
@@ -214,6 +223,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       lines.push(settled.purse > 0 ? WORDS.nightPurseUnsaved : WORDS.nightResultsUnsaved);
     }
     for (const event of settled?.bests || []) lines.push(WORDS.nightBest(BOWL_EVENT_NAMES[event] ?? event));
+    lines.push(...boardStandingLines(app.showBoard, app.player.name, settled?.bests));
     if (state.bowlNight.secretHint) lines.push('Secret trick hint: ' + state.bowlNight.secretHint);
     if (state.bowlNight.foundTricks?.length === 7) lines.push('You found all seven secret tricks.');
     if (result.lent) lines.push(WORDS.nightTruckBack);
@@ -228,7 +238,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     key(state) {
       const show = night();
       const prompts = openingNight || help?.state === state ? promptKey(promptOptions()) : '';
-      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}`;
+      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}`;
     },
     modal(state, {yardActive = false} = {}) {
       if (state.status === 'bowl_weapon_pick') {
@@ -240,6 +250,12 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       }
       if (eventIsRunning(state) && state.paused && help?.state === state) return trickCard(state);
       if (state.bowlNight && state.status === 'bowl_break' && !resultReady(state.bowlNight)) return '';
+      // SHOW-LEADERBOARD: the board, from the night picker or from the race leaderboard.
+      if (boardView && (state.status === 'menu' || yardActive) && !app.turnShowView?.()) {
+        return boardPanel({board: app.showBoard.board, status: app.showBoard.status, event: boardView.event,
+          name: app.player.name, escapeHTML});
+      }
+      if (boardView && state.status !== 'menu' && !yardActive) boardView = null;
       // BOWL-TURNS: a Turn Show, or its setup, has its own screens.
       const turn = turns.modal(state, {yardActive});
       if (turn) { pickerFrom = null; return turn; }
@@ -283,6 +299,14 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       const action = target.dataset.action;
       if (action === 'show-night-weapon') return chooseShowWeapon(app.duel, target.dataset.weapon);
       if (action === 'show-turns-open') { pickerFrom = null; openingNight = null; turns.open(); return true; }
+      if (action === 'show-board-open') {
+        boardView = {event: ALL_EVENTS};
+        // Opening the board also puts a player who already has records on it, and reads what the others have.
+        void app.showBoard.sync(app.player.name, bestsOf(app.profile)).catch(() => {});
+        return true;
+      }
+      if (action === 'show-board-event') { if (boardView) boardView.event = target.dataset.event; return true; }
+      if (action === 'show-board-close') { boardView = null; return true; }
       if (turns.handle(target)) return true;
       if (!action?.startsWith('show-night-')) return false;
       if (action === 'show-night-open') {

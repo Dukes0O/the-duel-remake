@@ -21,6 +21,7 @@ import burnedCamp from '../../story/threads/content/burned-camp.js';
 import {createHaulerLook} from './looks/stranded-hauler-look.js';
 import {createAshWagonLook} from './looks/ash-wagon-look.js';
 import {createMailLook, mailLookActive} from './looks/night-mail-look.js';
+import {createSaltMileLook, saltMileLookActive} from './looks/salt-mile-look.js';
 import {createBeaconLook} from './looks/the-beacon-look.js';
 import {createLightsLook} from './looks/lights-on-the-whites-look.js';
 import {RADIO_ID, POCKET_ID, RADIO_MARK, radioMarked, radioPlace, pocketWrecks} from './content/radio-hill-voice-places.js';
@@ -360,6 +361,7 @@ export function createSignView() {
   const heaps = new Map();
   const stalls = new Map();
   let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, beaconLook, boatFlare, mailLook, hangarLook;
+  let saltLook;
   const flare = lookoutFlare();
   group.add(flare);
   let trail = null, trailKey = '', flareSeq = 0, flareBorn = 0, lastJob = null;
@@ -541,6 +543,11 @@ export function createSignView() {
         group.add(mailLook.group);
       }
       mailLook?.update(open, here, drawnShift);
+      if (saltMileLookActive(open) && !saltLook) {
+        saltLook = createSaltMileLook(paintedSign);
+        group.add(saltLook.group);
+      }
+      saltLook?.update(open, here, drawnShift);
       if (boatFlare) {
         const flareSign = signs.find(({sign}) => sign.kind === 'flare');
         const gap = distanceBetween(here, flareSign?.at);
@@ -593,6 +600,7 @@ export function createSignView() {
       lightsLook?.dispose();
       beaconLook?.dispose();
       mailLook?.dispose();
+      saltLook?.dispose();
       if (boatFlare) disposeMeshes(boatFlare);
       daceLook?.dispose();
       hangarLook?.dispose();
