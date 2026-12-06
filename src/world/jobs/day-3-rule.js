@@ -1,5 +1,4 @@
 import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
-import {bankStoryOpenWorld} from '../../story/ledger-save.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 import {stepEscort, alongPath} from './steps/escort.js';
 import {mesaCanStart} from './day-3-mesa-rule.js';
@@ -47,21 +46,6 @@ export function chooseDay3(state, id) {
 export function day3Outcome({gas, stopped = false, wrecked = false, spent = false}) {
   const delivered = stopped || spent ? 0 : Math.max(0, Math.min(100, Math.floor(gas)));
   return {gas: delivered, embers: Math.floor(delivered / 20), stopped, wrecked, spent};
-}
-
-export function finishDay3(state, trip, {holds} = {}) {
-  if (state.completed) return state;
-  const outcome = day3Outcome({...trip, spent: state.spent});
-  const effects = [
-    {type: 'stock', stock: 'embers', by: outcome.embers},
-    ...(outcome.wrecked ? [mark('day-3-player-car-wrecked')] : []),
-    ...(outcome.stopped && friendly(state.ledger) ? [{type: 'debt', id: 'walkers-watch', person: 'walkers',
-      text: 'The Walkers will watch the fence tonight.'}] : []),
-  ];
-  const made = applyChoice(state.ledger, {id: 'day-3/kiln', effects}).ledger;
-  const open = outcome.wrecked ? {...state.world.open, car: {...state.world.open.car, armour: 0}} : state.world.open;
-  const world = bankStoryOpenWorld({...state.world, ledger: made, open}, {storyChoices: true, holds, mesaEnabled: true});
-  return {...state, completed: true, world, ledger: world.ledger, outcome};
 }
 
 const fordLine = (step, state, view, dt) => {

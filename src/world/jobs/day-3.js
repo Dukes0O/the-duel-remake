@@ -12,7 +12,8 @@ import {night1Job} from './night-1.js';
 import {GAS_RUN_PATHS, gasRunJob} from './gas-run.js';
 import {GAS_DRY_LINE, GAS_FLASH_LINE, GAS_RAID_LINES} from './gas-load-rule.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
-import {chooseDay3, createDay3, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads, finishDay3} from './day-3-rule.js';
+import {chooseDay3, createDay3, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads} from './day-3-rule.js';
+import {finishDay3} from './day-3-close.js';
 import {mesaCrossingPlaces, mesaDusk, mesaSteps} from './day-3-mesa.js';
 import {createMesaGround, mesaStartedEffects} from './day-3-mesa-rule.js';
 

@@ -4,7 +4,8 @@ import {applyChoice, createLedger} from '../src/story/ledger.js';
 import {bankStoryOpenWorld} from '../src/story/ledger-save.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {outingAvailable} from '../src/world/open/day-rule.js';
-import {chooseDay3, createDay3, finishDay3} from '../src/world/jobs/day-3-rule.js';
+import {chooseDay3, createDay3} from '../src/world/jobs/day-3-rule.js';
+import {finishDay3} from '../src/world/jobs/day-3-close.js';
 import {day3Job} from '../src/world/jobs/day-3.js';
 import {answerMesaRadio, createMesaGround, mesaFinisher, mesaLesson, mesaRadioAnswers, mesaRescueEffects,
   mesaStart, mesaStartedEffects, mesaTrouble, settleMesaAtDusk, stepMesaBore} from '../src/world/jobs/day-3-mesa-rule.js';
