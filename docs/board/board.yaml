@@ -1094,7 +1094,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 5 December 2026"
     needs: []
     details: "docs/board/cards/QA-ROAM-CAR-SWAP.md"
 
