@@ -217,6 +217,10 @@ console.log('On-foot figures: twelve pooled poses, jump, yaw, knockdown, first-p
   drawSeats();
   assert.equal(passenger.parent,null,'the seat empties when its crew leaves');
   assert.equal(vehicle.userData.driver.visible,false,'the escaped driver leaves an empty car');
+  road.actors=[];car.roadRider.phase='wrecked';drawSeats();
+  assert.equal(mounted.group.children.some(man=>man.userData.fightActor==='ash-car/seat'),false,
+    'the wreck stays empty after both escaped crew have left the scene');
+  car.roadRider.phase='fighting';
   road.night2={};drawSeats();
   assert.equal(vehicle.userData.driver.visible,true,'the same mesh gives the stock driver back to Night 2');
   delete road.night2;road.actors=[];drawSeats();
