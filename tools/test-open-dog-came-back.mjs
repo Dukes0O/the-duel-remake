@@ -495,6 +495,29 @@ test('the dog keeps clear of every moving car', () => {
     'at the stack she watches Vera\'s hands');
 });
 
+// Parrot is wanted at dusk in two places: at Lug's start while the Salt Mile runs, and at her post in the Pocket while
+// the family waits on her release. She stands at whichever is nearer the player, so neither scene waits for ever.
+test('when the Salt Mile and the family both want Parrot at dusk, she stands where the player is going', async () => {
+  const {peoplePart} = await import('../src/world/open/parts/people.js');
+  const {saltMilePlace} = await import('../src/world/open/content/salt-mile-places.js');
+  const start = saltMilePlace(['salt-course', 'parrot']);
+  const withDog = beat => apply(fresh(), [{type: 'thread', id: ID, to: beat}, {type: 'thread', id: 'salt-mile', to: 'rematch'},
+    {type: 'find', site: POCKET_ID}]);
+  const both = withDog('parrots-release');
+  const parrots = (world, here) => stepOpenLand(beginOpenLand({id: 'roam', steps: [{kind: 'roam'}], open: {world}}), {
+    player: {position: here}, carPosition: here, openRoam: true, onFoot: true, checkpointsEnabled: true, partOfDay: 'dusk',
+  }, .1, [peoplePart]).open.parts.people.cast.filter(row => row.id === 'parrot');
+  const near = (row, point) => Math.hypot(row.position.x - point.x, row.position.z - point.z) < 2;
+  const atMouth = parrots(both, mouth);
+  assert.equal(atMouth.length, 1, 'one Parrot in the cast');
+  assert.ok(near(atMouth[0], parrotAt), 'at the Pocket she keeps her post for the family');
+  const atStart = parrots(both, start);
+  assert.equal(atStart.length, 1);
+  assert.ok(near(atStart[0], start), 'at the Salt Mile she waits by the driver\'s door');
+  // Once the family has gone home, the Salt Mile has her at dusk wherever the player is.
+  assert.ok(near(parrots(withDog('homecoming'), mouth)[0], start));
+});
+
 // The dog leads the car off the road at the cart, past the turn towards the wrecks and on to the rim. Wherever the Pocket
 // stands, that way is off every deck, and the car can drive all of it.
 test('wherever the Pocket stands, the car can follow the dog from the cart to the rim', async () => {

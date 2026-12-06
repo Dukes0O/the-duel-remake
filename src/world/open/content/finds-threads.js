@@ -27,6 +27,11 @@ export function findsPeople(world, view = {}) {
   return definitions.flatMap(row => world.open.threads[row.story.id] && row.people ? row.people(world, position, view) : []);
 }
 
+// The people a find waits on at their own posts (Parrot in the Pocket while the dog's family waits on her release).
+export function findsWaitAtPost(world) {
+  return definitions.flatMap(row => world.open.threads[row.story.id] && row.waitsAtPost ? row.waitsAtPost(world) : []);
+}
+
 // The journal position tells apart two visits to the same beat, even on the same night.
 export function findVisit(story, world, beat) {
   const visit = world.open.journal.findLastIndex(change => change.type === 'thread' && change.key === story.id);

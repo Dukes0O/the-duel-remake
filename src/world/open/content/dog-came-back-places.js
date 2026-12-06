@@ -188,6 +188,11 @@ const DOG_THREAD = {
     'party-talk': 'moss',
   },
   laterAt: {'paid-our-toll': ['tin-town', 'gate'], 'heard-you-stop': ['tin-town', 'gate']},
+  // While the family waits on Parrot's release, the dusk scene needs Parrot at her own post in the Pocket.
+  waitsAtPost(world) {
+    const record = world.open.threads[DOG_ID];
+    return record && !record.end && record.beat === 'parrots-release' ? ['parrot'] : [];
+  },
   // Vera speaks her later lines at the gate only on the night the family spends there.
   hereOnly: ['vera-spoke', 'ned-spoke'],
   missionRequests,

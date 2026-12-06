@@ -1,6 +1,6 @@
 import {newWorld} from '../../src/world/open/open-record.js';
 import {applyEffects} from '../../src/world/open/open-effects.js';
-import {DARK_START} from '../../src/world/open/day-rule.js';
+import {DARK_START, DUSK_START} from '../../src/world/open/day-rule.js';
 import {HANGAR_ID, HANGAR_PLACES as p} from '../../src/world/open/content/the-hangar-places.js';
 import {NIGHT_2_SITES} from '../../src/world/jobs/night-2-sites.js';
 import {scablandsFloorsAt, scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
@@ -17,6 +17,11 @@ export const pageFunctions = {
     open.world = world;
     open.daySeconds = dark;
     open.partOfDay = 'dark';
+  },
+  clock: (seconds, part) => {
+    const {open} = window.__qaApp.duel.state.arena.worldJob;
+    open.daySeconds = seconds;
+    open.partOfDay = part;
   },
   beat: (id, value, ended = false) => {
     const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.threads[id];
@@ -67,4 +72,13 @@ export async function run(context) {
   await evaluate('walkAt', hearth);
   await wait('beat', HANGAR_ID, 'housed', true);
   await context.screenshot('hangar-family-housed');
+  // The site itself with the Hangar found, seen from in front of the ruin's open end: by day, then at night.
+  const front = {x: p.roof.x + 2, z: p.roof.z + 26}, inside = {x: p.roof.x + 2, z: p.roof.z - 12};
+  if (scablandsFloorsAt(front.x, front.z, []) !== 1) throw Error('The Hangar picture spot must be off all decks.');
+  for (const [name, seconds, part] of [['hangar-site-by-day', DUSK_START - 300, 'day'], ['hangar-site-at-night', DARK_START, 'dark']]) {
+    await evaluate('clock', seconds, part);
+    await evaluate('placeCar', front, inside);
+    await evaluate('advance', .5);
+    await context.screenshot(name);
+  }
 }
