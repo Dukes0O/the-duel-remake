@@ -92,13 +92,15 @@ export async function run(context) {
   await context.navigate(entry);
   await context.waitFor('window.__qaApp?.visualReady === true', 'the native game', 90_000);
   await context.evaluate(source(begin, fixture, playersKey));
-  await context.waitFor("window.__qaApp.duel.state.arena?.worldJob?.savePointVisit?.id === 'tin-town-camp'",
+  await context.waitFor("window.__qaApp.duel.state.arena?.worldJob?.savePointVisit?.saved === true",
     'the automatic camp save after ejection', 30_000);
   const arrived = await context.evaluate(source(key => {
     const state = window.__qaApp.duel.state;
-    const record = JSON.parse(localStorage.getItem(key)).players[0].profile.story.open;
-    return {foot: state.onFoot, saved: record.savePointId, deaths: record.peopleHarm.killings,
-      closed: record.tinTownExile.gateClosed};
+    const registry = JSON.parse(localStorage.getItem(key));
+    const owner = registry.players.find(player => player.id === registry.activePlayerId);
+    const record = owner?.profile?.story?.open;
+    return {foot: state.onFoot, saved: record?.savePointId, deaths: record?.peopleHarm?.killings,
+      closed: record?.tinTownExile?.gateClosed};
   }, playersKey));
   if (!arrived.foot || arrived.saved !== 'tin-town-camp' || arrived.deaths !== 2 || !arrived.closed)
     throw Error('The native career did not keep the exile at camp.');
