@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+NEXT HEAVY SLOT: field-battle and old-smoke alone after the two active gates finish, NIGHT-5-LAST, 21:01.
 
 ## Questions with no card
 
