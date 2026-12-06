@@ -100,7 +100,7 @@ function createLongColdView(group) {
   blanketGeometry.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7]);
   blanketGeometry.computeVertexNormals();
   const blanket = new THREE.Mesh(blanketGeometry,
-    new THREE.MeshStandardMaterial({color: 0x847056, roughness: 1, side: THREE.DoubleSide}));
+    new THREE.MeshStandardMaterial({color: 0x625340, roughness: 1, side: THREE.DoubleSide}));
   blanket.name = "Clinker's sack blanket";
   blanket.visible = false;
   group.add(blanket);
@@ -108,7 +108,7 @@ function createLongColdView(group) {
   lamp.name = 'Long Cold near light';
   group.add(lamp);
   return {
-    update(chapter, clock) {
+    update(chapter, clock, deckAt) {
       for (const [id, {sprite, index, scale}] of lights) {
         sprite.visible = chapter?.farFires?.includes(id) === true;
         if (!sprite.visible) continue;
@@ -119,13 +119,13 @@ function createLongColdView(group) {
       pot.visible = !!chapter?.pot;
       if (pot.visible) {
         const {x, y, z} = chapter.pot;
-        pot.position.set(x, y, z);
+        pot.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
         pot.userData.update(clock, .92);
       }
       blanket.visible = !!chapter?.blanket;
       if (blanket.visible) {
         const {x, y, z, yaw} = chapter.blanket;
-        blanket.position.set(x, y, z);
+        blanket.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
         blanket.rotation.y = yaw;
       }
       lamp.visible = !!chapter?.sceneLight;
@@ -1128,7 +1128,10 @@ export function createScablandsScene(course,options={}){
       brandAuntie.update(worldJob);
       const inLongCold = worldJob?.definition?.id === NIGHT_5_ID;
       if (inLongCold && !longCold) longCold = createLongColdView(group);
-      longCold?.update(inLongCold ? worldJob.chapter : null, peopleSeconds);
+      const longColdBridge = inLongCold && worldJob.chapter?.blanket
+        ? crossings.made.find(item => item.crossing.id === 'girder-bridge')?.mesh : null;
+      const longColdDeck = longColdBridge ? drawnDeckHeight(longColdBridge) : null;
+      longCold?.update(inLongCold ? worldJob.chapter : null, peopleSeconds, longColdDeck);
       const chapterStep = worldJob?.job.steps[worldJob.job.stepIndex];
       const litAt = worldJob?.chapter?.lantern ?? chapterStep?.signalLamp;
       if (litAt && !chapterLamp) {
@@ -1149,6 +1152,7 @@ export function createScablandsScene(course,options={}){
       carriedBrand.update(state,drawnShift);
       if (worldJob?.storyPeople) peopleSeconds += Math.max(0, presentationDt);
       const storyShift = (x,z,support,air,object) => {
+        if (longColdDeck && object?.name === 'story-person-clinker') return longColdDeck(x, z) - support + .03;
         if(worldJob?.night1 && object?.name==='story-person-clinker') {
           const deck=crossings.made.find(item=>item.crossing.id==='girder-bridge')?.mesh;
           if(deck) {

@@ -95,6 +95,8 @@ const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65)
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
 const bridgeCut = {position: tilt(bridgeSide(roadAt(bridgeAlong + 36), 1.65), 1.65),
   target: tilt(clinkerAt, .86), fov: 48, keepFrame: true};
+const parleyCut = {position: tilt(bridgeSide(roadAt(bridgeAlong - 44), 2), 1.55),
+  target: tilt(smokeStops, 1.05), fov: 47, keepFrame: true};
 
 export const NIGHT_5_PLACES = {hearth, gateMeeting, carStart, bridgeside, clinkerAt, towerBase, towerEye, smokeStops, ashLamp};
 export const night5Page = ledger => ledgerPageData(ledger);
@@ -263,9 +265,9 @@ export function night5Job(seed, {world}) {
         what: 'The furnace is coming up the East Road.', sceneLight: parleyLight, chapterStage: stage([], parleyPose)}),
       action('smoke-walks', 'still', 'parley-offer', {seconds: 20, what: 'Old Smoke is walking over alone.', sceneLight: parleyLight,
         chapterStage: stage([smokeWalking], null, null, false)}),
-      talk('parley-offer', NIGHT_5_PARLEY_OFFER, 'parley', {sceneLight: parleyLight, branches: {'refuse-parley': 'midnight'},
+      talk('parley-offer', NIGHT_5_PARLEY_OFFER, 'parley', {camera: parleyCut, sceneLight: parleyLight, branches: {'refuse-parley': 'midnight'},
         chapterStage: stage([smokeSpeaking], null, null, false)}),
-      talk('parley', night5Parley(world), 'tower-ladder', {sceneLight: parleyLight}),
+      talk('parley', night5Parley(world), 'tower-ladder', {camera: parleyCut, sceneLight: parleyLight}),
       reach('tower-ladder', towerBase, 'Go to the gate tower ladder.', 'climb-tower', {chapterStage: stage([
         person('old-smoke', offset(towerBase.position, 1.8, -1), Math.PI, {figure: 'clinker-folk'}),
       ], pose(offset(towerBase.position, -4, -7), towerBase.position))}),
