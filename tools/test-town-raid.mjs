@@ -180,6 +180,7 @@ function smother(r, id, lamp) {
   assert.equal(r.state.result.embersTaken, 4);
   assert.equal(r.state.result.embersLeft, 4);
   assert.deepEqual(r.state.result.lampsStillLit, [], 'the closing count is held at the moment of departure');
+  assert.match(townRaidHud(r.step, r.state, at(lamp)).count, /0 of 5 lamps lit/);
   assert.equal(r.state.result.familiesLeft, 2);
 }
 

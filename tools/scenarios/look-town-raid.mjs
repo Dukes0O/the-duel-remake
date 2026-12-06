@@ -191,24 +191,28 @@ export async function run(context) {
 
   const ending = await call(() => {
     const {app, fighter, world, step, events, advance, put, limit, paint} = window.raidLook;
-    const hostile = () => world.actors.find(actor => world.job.stepState.roster[actor.id]?.phase === 'in');
+    const active = actor => ['in', 'carrying'].includes(world.job.stepState.roster[actor.id]?.phase);
+    const hostile = () => world.actors.find(active);
+    const thief = world.actors.find(actor => world.job.stepState.roster[actor.id]?.phase === 'carrying');
+    if (!thief) throw Error('The store close-up lost the carrying thief.');
     const burn = actor => {
-      const fight = () => world.job.stepState.roster[actor.id].phase;
       const aim = () => {fighter.yaw = Math.atan2(actor.x - fighter.x, actor.z - fighter.z);};
       for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-        if (fight() !== 'in') break;
+        if (!active(actor)) break;
         put({x: actor.x + Math.sin(angle) * 4.4, y: actor.y, z: actor.z + Math.cos(angle) * 4.4}, actor);
         aim();
         app._footPointer.fire = true;
-        for (let i = 0; i < 290 && fight() === 'in'; i++) { aim(); advance(); }
+        for (let i = 0; i < 290 && active(actor); i++) { aim(); advance(); }
         app._footPointer.fire = false;
         advance();
       }
-      if (fight() === 'in') throw Error('The loaned, aimed flamer did not turn ' + actor.id + ', health ' + actor.health);
+      if (active(actor)) throw Error('The loaned, aimed flamer did not turn ' + actor.id + ', health ' + actor.health);
       return actor.id;
     };
-    const turned = [];
-    for (let i = 0; i < 2; i++) {
+    const turned = [burn(thief)];
+    const returned = events.find(event => event.type === 'storeEmberReturned' && event.id === thief.id);
+    const stockAfterReturn = world.job.stepState.embers;
+    for (let i = 1; i < 2; i++) {
       limit(hostile, 50);
       turned.push(burn(hostile()));
     }
@@ -216,8 +220,10 @@ export async function run(context) {
     put({x: gate.x - 4, y: gate.y, z: gate.z - 4}, gate);
     limit(() => world.job.stepState.phase === 'closing', 50);
     paint();
-    return {turned, result: world.job.stepState.result, gate, events: events.map(e => e.type)};
+    return {turned, returned, stockAfterReturn, result: world.job.stepState.result, gate, events: events.map(e => e.type)};
   });
+  assert.equal(ending.returned?.cue, 'world.ember.scoop');
+  assert.equal(ending.stockAfterReturn, theft.stock + 1);
   assert.equal(ending.result.outcome, 'broken');
   assert.ok(ending.events.includes('raidBroken'));
   await context.screenshot('raid-broken-at-the-gate');
