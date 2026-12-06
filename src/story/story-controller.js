@@ -12,6 +12,8 @@ import {courseClosed, CLOSURE, daysSinceBurn} from '../course-closures.js';
 import {wastelandUnlocked} from '../wasteland-access.js';
 import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './ember-save.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world/jobs/everburn.js';
+import {EXILE_REFUSAL, tinTownGateShut} from '../world/open/tin-town-exile.js';
+import {tinTownJobUsesGate} from '../world/tin-town-exile-places.js';
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
 import {night1Job, night1Page} from '../world/jobs/night-1.js';
 import {day3Job, day3Page, day3Remembered, keepDay3Replay, settleDay3} from '../world/jobs/day-3.js';
@@ -97,8 +99,15 @@ class StoryController {
     if(key==='ember'){
       // RUN-GAS: the gas run's entry needs its own switch as well as the Everburn's, and the sixth job won.
       const runs=app._switches().enabled('scablands-runs')===true;
-      return emberStoryProps(app.profile,{available:app._switches().enabled('story-everburn')===true&&app.wastelandUnlocked(),runs,
+      const props = emberStoryProps(app.profile,{available:app._switches().enabled('story-everburn')===true&&app.wastelandUnlocked(),runs,
         runPay:runs?{...Object.fromEntries(GAS_RUN_ROADS.map(road=>[road,gasRunPay(road,app.cpuDifficulty)])),battle:fieldBattlePay(app.cpuDifficulty)}:{}});
+      if (!tinTownGateShut(savedOpenRecord(app.profile), app._switches())) return props;
+      return {...props,
+        steps: props.steps.map((step, i) => props.read && step.state === 'open' && tinTownJobUsesGate(EVERBURN_JOBS[i])
+          ? {...step, state: 'locked', note: EXILE_REFUSAL, refusal: EXILE_REFUSAL} : step),
+        sideJobs: props.sideJobs.map(row => tinTownJobUsesGate(sideJobOf(row.id))
+          ? {...row, refusal: EXILE_REFUSAL} : row),
+        ...(props.run && {run: {...props.run, roads: [], refusal: EXILE_REFUSAL}})};
     }
     const none={available:false,step:null,read:false,steps:[],fireClosed:null,skylineOwned:false,lead:''};
     if(!app._storyAvailable())return none;
@@ -528,7 +537,8 @@ class StoryController {
       return result.settlementSaved === true;
     }
     const harm = updated.changed && job.peopleHarmOn
-      ? keepPeopleHarmAtStorySave(updated.profile, job.peopleHarm, job.peopleHarmAtStart, chapter.opening.seed)
+      ? keepPeopleHarmAtStorySave(updated.profile, job.peopleHarm, job.peopleHarmAtStart, chapter.opening.seed,
+        {exile: job.tinTownExile, exileAtStart: job.tinTownExileAtStart})
       : {ok: true, profile: updated.profile};
     if (updated.changed && harm.ok) {
       app.profile = harm.profile;

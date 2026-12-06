@@ -13,7 +13,8 @@ const yard = ['tin-town', 'yard'];
 const spill = ['hangar', 'spill-culvert'];
 const recoveryAge = nights => ({nights, since: 'spill-at-the-yard'});
 const secondNight = recoveryAge(2);
-const thirdNight = recoveryAge(3);
+const lostBeforePickup = {when: recoveryAge(3), to: 'spill-seized'};
+const lateRecovery = {all: [secondNight, {any: [{part: 'dusk'}, {part: 'dark'}]}]};
 const recoveryLines = [
   line('odessa', "That's the load we paid for. Put it down wherever the truck will stand, and I'll bring the jack."),
 ];
@@ -55,7 +56,7 @@ function recoverWithRiders(cars) {
       outcomes: {
         away: {next: 'recover-to-yard'},
         caught: {
-          lines: [line('odessa', "The tow driver saw the Rats taking the engines out of the ditch. I hope nobody pays us to mend their buggies with them.")],
+          lines: [line('odessa', "The Rats took the engines you were carrying. I hope you got a good look at their buggies, because they'll be back.")],
           effects: [mark('lost-bought-load', 'The Road Rats took the bought Hangar engines from the road.')],
           next: 'lost-load',
         },
@@ -118,7 +119,8 @@ export default {
         {id: 'leave', by: 'go', when: {reach: ['hangar', 'road'], within: 20}, words: "I'll leave the engines where they are.",
           plain: 'The truck is empty.',
           thought: "That truck could carry a year's worth of engines. Maud and Kit would still have to sleep here after it left.",
-          hidden: 'The family stays with the engines and makes its own arrangements.', next: 'left-alone'},
+          hidden: 'The family stays with the engines and makes its own arrangements.',
+          effects: [mark('left-the-family', 'You left the engines with the family at the Hangar.')], next: 'left-alone'},
       ],
     },
     auntie: {
@@ -188,25 +190,31 @@ export default {
         {id: 'yard', at: ['tin-town', 'yard'], within: 40},
       ]},
     },
-    'spill-at-the-yard': {when: {reach: yard, within: 40}, next: 'spill-pickup'},
+    'spill-at-the-yard': {when: {reach: yard, within: 40}, next: [lostBeforePickup, {to: 'spill-pickup'}], notes: {expiry: lostBeforePickup}},
     'spill-pickup': {
       when: {all: [recoveryAge(1), {reach: spill, within: 22}]},
       thoughts: [
         {thought: "The engines are still in the ditch. I can see buggy tracks on the far side of the ridge.",
           when: {not: secondNight}},
         {thought: "The buggy tracks come up to the crossing now. I'll have to get this load moving before the Rats do.",
-          when: {all: [secondNight, {not: thirdNight}]}},
+          when: {all: [secondNight, {not: lateRecovery}]}},
         {thought: "Two sets of tracks come all the way down to the ditch. I can hear another engine behind the ridge.",
-          when: thirdNight},
+          when: lateRecovery},
       ],
       choices: [
         {id: 'reload', by: 'do', words: "I'll winch the engines back onto the truck.",
           plain: 'The strap hooks are still on the bed.',
           thought: "The load is already paid for. All it needs now is a driver who can get it home.",
-          hidden: 'The first morning has a clear road. On the second, two Rats come after the truck. Later a third joins them.',
+          hidden: 'The first morning has a clear road. On the second, two Rats come after the truck. A third joins them at dusk.',
           cue: 'open.hangar.load',
-          next: [{when: thirdNight, to: 'recover-with-three'}, {when: secondNight, to: 'recover-with-two'}, {to: 'recover-quiet'}]},
+          next: [{when: lateRecovery, to: 'recover-with-three'}, {when: secondNight, to: 'recover-with-two'}, {to: 'recover-quiet'}]},
       ],
+      notes: {expiry: lostBeforePickup},
+    },
+    'spill-seized': {
+      lines: [line('odessa', "A driver saw the Rats winch the engines out of the ditch this morning. We left them there one night too long.", {radio: true})],
+      effects: [mark('lost-bought-load', 'The Road Rats took the bought Hangar engines from the road.')],
+      next: 'lost-load',
     },
     'recover-quiet': {
       mission: {
@@ -290,8 +298,10 @@ export default {
       lines: [line('maud-bolt', "That scrap got us the back seat of a bus to sleep on. We'll miss the space, but it's warm enough if Kit keeps his feet out of the gap.")]},
     {id: 'bench-work', by: 'gasket', at: 'hangar', when: marked('tinkers-moved-in'),
       lines: [line('gasket', "Kit keeps the little parts in jam jars. I've never found a bolt so fast in my life.")]},
+    {id: 'engines-stayed', by: 'maud-bolt', at: 'hangar', when: marked('left-the-family'),
+      lines: [line('maud-bolt', "You left us the engines, so Kit traded one for a stove. If you come in, you can warm your hands on it.")]},
     {id: 'lost-lamp', by: 'dot', at: 'tin-town', when: marked('missed-lamp'),
-      lines: [line('dot', "A traveller said somebody was living under the Hangar roof. That lamp's been dark for days now. I hope they found a place out of the wind.")]},
+      lines: [line('dot', "A traveller said a family was living under the Hangar roof. That lamp's been dark for days now. I hope they found a place out of the wind.")]},
   ],
   notes: {
     load: 'The truck and outcome marks represent the engines as salvage.',

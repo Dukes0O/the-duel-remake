@@ -8,6 +8,8 @@ import {isHeld} from '../holds.js';
 import {favoursOf} from '../open-record.js';
 import {chapterForNight} from '../../../story/chapters.js';
 import {stepMesaRadio} from '../../jobs/day-3-mesa.js';
+import {EXILE_CAMP, tinTownChapterUsesGate} from '../../tin-town-exile-places.js';
+import {tinTownGateShut} from '../tin-town-exile.js';
 
 const prefix = 'open/routine/';
 const range = 2.5;
@@ -25,7 +27,9 @@ export const routinesPart = {
     const requests = [], choices = [], events = [];
     const {partOfDay, jobEvents = [], people = []} = view;
     const feet = view.onFoot ? view.fighter?.position : null;
-    const atHearth = near(feet, NIGHT_2_SITES.hearthFront.position);
+    const exile = tinTownGateShut(world.open, view.featureFlags);
+    const hearth = exile ? EXILE_CAMP.fire : NIGHT_2_SITES.hearthFront.position;
+    const atHearth = near(feet, hearth);
     const evening = partOfDay === 'dusk' || partOfDay === 'dark';
     const current = chapterForNight(world.ledger, view.featureFlags, true);
     const chapter = current && !current.finished ? current.chapter : null;
@@ -42,7 +46,9 @@ export const routinesPart = {
     };
     const talk = (kind, speaker, scene) => {
       state.talk = prefix + kind;
-      requests.push(request(kind, speaker, scene));
+      const prompt = request(kind, speaker, scene);
+      if (exile && kind === 'bank') Object.assign(prompt, {at: hearth, position: hearth, anchorPosition: true});
+      requests.push(prompt);
       events.push({type: 'routineInteraction'});
     };
 
@@ -59,7 +65,7 @@ export const routinesPart = {
       if (outcome) {
         const kind = state.talk.slice(prefix.length), {id} = outcome;
         state.talk = null;
-        if (kind === 'bank' && id === 'bank' && atHearth && evening && !chapter && !view.missionActive)
+        if (kind === 'bank' && id === 'bank' && atHearth && evening && (!chapter || exile) && !view.missionActive)
           return {state, leave: {to: 'hearth-bank', night: world.ledger.night}};
         if (kind === 'offer') {
           const learner = id.startsWith('teach/') && learnerOf(GAS_ROUTINE, id.slice(6));
@@ -85,9 +91,13 @@ export const routinesPart = {
     if (!feet || isHeld(holds, 'routines') || view.missionActive) return {state};
 
     const opening = chapter?.firstScene;
-    if (opening?.enter && near(feet, opening.position)) {
+    if (opening?.enter && !(exile && tinTownChapterUsesGate(chapter.id)) && near(feet, opening.position)) {
       if (interact) return {state, leave: {to: 'story-chapter', id: chapter.id}};
       requests.push({type: 'marker', place: {id: chapter.id, name: opening.name, position: opening.position, radius: 2}});
+    }
+    if (exile && atHearth) {
+      if (interact && evening) talk('bank', 'auntie-solder', hearthTalk);
+      return {state, requests, events, choices};
     }
     const arrival = morningDelivery(world);
     if (atHearth && partOfDay === 'dawn' && person && arrival && !state.morning) {

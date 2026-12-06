@@ -38,6 +38,8 @@ import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {FURNACE_PATIENCE_SECONDS, pathShare} from './jobs/furnace-sightings.js';
 import {HOME_NAME_LONGEST, HOME_WORDS, HOME_CONTROL_WORDS} from './open/content/home-ground.js';
 import {timberFade} from './open/home-timber-rule.js';
+import {amendsProgress, returningAfterAmends} from './open/tin-town-exile.js';
+import {EXILE_CAMP} from './tin-town-exile-places.js';
 
 const pointOf = value => value?.position ?? value;
 const finitePoint = value => Number.isFinite(pointOf(value)?.x) && Number.isFinite(pointOf(value)?.z);
@@ -343,6 +345,14 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const potOnCar = onFoot && night1CarPot(worldJob, onFoot);
   if (potOnCar && step.kind === 'night-1-drive') next.line = 'The pot is on your car.';
   const position = markerOf(player, places);
+  if (worldJob?.tinTownExile?.gateClosed && step?.kind === 'roam' && worldJob.tinTownAmends?.line) {
+    next.line = worldJob.tinTownAmends.line;
+    next.target = markerOf(worldJob.tinTownAmends.marker, places);
+  } else if (step?.kind === 'roam' &&
+      returningAfterAmends(worldJob?.savedOpenAtStart?.open, worldJob?.open?.world?.open, worldJob?.chapterFlags)) {
+    next.line = 'The gate is open. Save at the hearth.';
+    next.target = markerOf({id: 'hearth', name: "Tin Town's hearth", position: NIGHT_2_SITES.hearthFront.position}, places);
+  }
   const target = next.target;
   const nearbyFence = step?.ember && job?.stepState?.loaded && finitePoint(player) &&
     (step.barriers ?? []).some(barrier => (!worldJob.night1 || barrier.burnable !== false) &&
@@ -413,6 +423,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       blocked: 'Something is in the way.',
     }[strikeCues.missed] : '';
   return {
+    exileFade: Math.max(0, Math.min(1, ((worldJob?.tinTownExileFadeUntil ?? 0) - (stageTimeSec ?? 0)) / .85)),
     pocket: worldJob?.open?.parts.missionBoard?.on ? missionBoardList(worldJob.open.world.missionBoard, 'carried') : [],
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
       fightLine || worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt ||
@@ -568,6 +579,8 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
   const dace = step?.id === 'chase' ? worldJob.night2?.daceTrack : null;
   if (dace) actors.push({id: 'dace', kind: dace.visible ? 'dace' : 'dace-last', position: dace.position});
   for (const mark of worldJob?.chapter?.mapMarks ?? []) actors.push(mark);
+  if (worldJob?.tinTownExile?.gateClosed)
+    actors.push({id: EXILE_CAMP.id, name: EXILE_CAMP.name, kind: 'place', position: EXILE_CAMP.fire});
   return {picture, canvas, car, target, knowledge, actors, worldJob,
     onFoot: state.onFoot === true, racing: state.status === 'racing'};
 }
@@ -746,6 +759,7 @@ export function createWorldHud({host, app = null, picture = null}) {
     <section class="world-hud-minimap" aria-label="Map of the land round your car"><canvas class="world-hud-minimap-canvas" width="${SMALL_MAP.width}" height="${SMALL_MAP.height}" role="img" aria-label="Map of the land round your car"></canvas></section>
     <button class="world-hud-map-button" type="button" aria-expanded="false">M · MAP</button>
     <section class="world-hud-map" role="dialog" aria-label="Scablands map" hidden><header><b>THE SCABLANDS</b><span class="world-hud-map-sub">The whole land, north at the top. The game stands still while this is open.</span><button type="button" data-world-map-close>CLOSE</button></header>
+      <p class="world-hud-amends" hidden></p>
       <div class="world-hud-map-body"><canvas class="world-hud-map-canvas" width="${BIG_MAP.width}" height="${BIG_MAP.height}" role="img" aria-label="Map of the whole land with your car, the job's place and the ways to it"></canvas>
       <aside class="world-hud-ways" aria-label="Ways to the job's place"></aside></div>
       </section>`;
@@ -823,6 +837,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const canvas = root.querySelector('.world-hud-map-canvas'), context = canvas?.getContext?.('2d');
   const smallCanvas = root.querySelector('.world-hud-minimap-canvas'), smallContext = smallCanvas?.getContext?.('2d');
   const ways = root.querySelector('.world-hud-ways');
+  const amendsLine = root.querySelector('.world-hud-amends');
   let displayedNight1Plan;
   let active = false, mapOpen = false, disposed = false, pausedByMap = false, captionPlace = null;
   const caption = host.querySelector('#race-callout');
@@ -842,6 +857,9 @@ export function createWorldHud({host, app = null, picture = null}) {
     const result = worldMapWays({worldJob: frame.worldJob, car: frame.car, target});
     stats.waysMs = clock() - began;
     ways.innerHTML = waysMarkup(result, frame.target?.name, frame.knowledge, {hotDelivery});
+    const amends = amendsProgress(frame.worldJob?.tinTownExile);
+    amendsLine.hidden = !amends;
+    if (amends) amendsLine.textContent = EXILE_CAMP.name + '. Amends: ' + amends.delivered + ' of ' + amends.owed + ' delivered.';
     if (context) drawBigMap(context, {...frame, ways: hotDelivery ? result.ways.filter(way => way.id === 'east-road' || frame.knowledge.ways.has(way.id)) : result.ways}, BIG_MAP);
     stats.bigDraws++; stats.bigMs = clock() - began;
   };
@@ -974,8 +992,9 @@ export function createWorldHud({host, app = null, picture = null}) {
       }
       compass.style.transform = model.arrow === null ? 'rotate(0deg)' : `rotate(${model.arrow}deg)`;
       const home = model.home;
-      travelFade.hidden = !(home?.travelFade > 0);
-      travelFade.style.opacity = String(home?.travelFade ?? 0);
+      const fade = Math.max(home?.travelFade ?? 0, model.exileFade);
+      travelFade.hidden = fade <= 0;
+      travelFade.style.opacity = String(fade);
       root.classList.toggle('is-home-building', home?.building === true);
       const homeOptions = home && duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
       const homePrompt = homeOptions.device && home?.abovePrompt

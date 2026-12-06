@@ -24,6 +24,8 @@ A hold stays until Kyle lifts it. Delete a line here when its work is done or Ky
 - **Blender model cards:** a new one waits for Claude's list of places where code-drawn work would help. Kyle exempted
   the Bully and the desert and city wildlife on 19 November.
 
+- **Codex's new cards go to Claude today (Kyle, 6 December 2026).** "I'd asked earlier to have codex sessions routed to Claude for the day. Extend that for today." As on the night of 5 December, a Codex card that becomes ready today is claimed and built by Claude. A card Codex is already building (HOME-SNEAKS) finishes where it is. Delete this line on 7 December.
+
 ## Codex's cloud, night of 2 to 3 December 2026
 
 Kyle, 2 December 2026: a laptop session can now start a card in Codex's cloud by itself, so building is no longer
@@ -129,7 +131,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 | People | PEOPLE-REBUILD-CREW, PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2, PEOPLE-REBUILD-BORROWERS, with PEOPLE-REBUILD-ARMS beside them | Astra, laptop |
 | Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK and WEAPON-BOP-GUN merged (the bop gun on 5 December, after round 3: no hand weapon ends a man with one hit); next WEAPON-TASER, which starts with four items from the review, then HARM-CAR-BUMP | Astra, laptop |
 
-**The cloud lines are Claude's (6 December 2026).** Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." So a line marked cloud is built in a Claude cloud session that Claude starts, messages and reviews, and Codex works in laptop lanes. The three Open Scablands lines moved on 6 December, after their Codex cloud chats had waited two days for permission to push.
+**The cloud lines are Claude's (6 December 2026).** Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." Kyle, 6 December 2026: "I'd like you to do parallel work in the cloud where it's possible to be efficient. Not just random cloud assignments to use up quota, but lanes that will properly reuse the cloud context." So a line of work that stays in its own files and needs no laptop pictures runs in one Claude cloud session that Claude starts, messages and reviews; the session takes the line's next card from the same context instead of a new session starting cold. Lines run side by side, and Codex works in laptop lanes. The three Open Scablands lines moved to cloud sessions on 6 December, after their Codex cloud chats had waited two days for permission to push.
 
 **How a line is worked.**
 
