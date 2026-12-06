@@ -1,6 +1,6 @@
 """Carve Dot's step van from the five measured studio views in references/day-4.
 
-Run Blender in background with --python tools/blender/day-4-bakery-van.py.
+Run Blender in background with --python tools/blender/day-4-bakery-van.py [-- --root . --paths-only].
 The serving side is -X, the nose -Z. All dimensions below are metres.
 
 Reference brief (built-in image generator): one full 1950s step van on pale
@@ -11,13 +11,25 @@ windscreen and grille head on, double rear doors, overhead with nose left,
 and the unlettered driver's side with nose right. No people or registration
 marks. The checked-in JPEGs are the measured sources for this recipe.
 """
+import argparse
+import json
 import sys
 from pathlib import Path
+
+tools = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument('--root', type=Path, default=tools.parents[1])
+parser.add_argument('--paths-only', action='store_true')
+args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
+root = args.root.resolve()
+out = root / 'public/assets/models/wasteland/day-4/bakery-van.glb'
+if args.paths_only:
+    print(json.dumps({'blend': [], 'glb': [str(out)]}))
+    raise SystemExit(0)
 
 import bpy
 import numpy as np
 
-tools = Path(__file__).resolve().parent
 sys.path.insert(0, str(tools))
 from hull_model import View, occupancy, carve_hull, wheel_well, tyre
 from photo_model import Mesh, Photo, slab
@@ -136,7 +148,6 @@ bpy.ops.object.select_all(action='SELECT')
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.join()
 body.name = 'Dot bakery van'
-out = tools.parents[1] / 'public/assets/models/wasteland/day-4/bakery-van.glb'
 out.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_image_format='JPEG',
                           export_jpeg_quality=85,export_yup=True,export_animations=False)
