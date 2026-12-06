@@ -10,7 +10,7 @@ assert.ok(Object.hasOwn(CAST, id), 'Missing named character ' + id);
 
 Day 3 registers Hesp as a Walker, so she enters `PERSONS`. The cast check requires a figure for each named person other than growers and the existing `writtenOnly` entries. A second assertion requires every `writtenOnly` entry to leave that set as soon as its figure enters `CAST`.
 
-[Five Cold Nights, section 12, “Under the mesa”](../../story/five-cold-nights.md#4-under-the-mesa-dig-or-fight-it-out) gives the in-person line to Rell. “Hesp will do it. She raked salt in straight lines for twenty years, and digging through a hill is just slower raking.” [Section 8](../../story/five-cold-nights.md#8-where-this-story-meets-the-rest-of-the-game) puts the apprentice's appeal on the radio. Mesa follows that staging when Hesp finishes the cut. [PEOPLE-REBUILD-NIGHT-2](../cards/PEOPLE-REBUILD-NIGHT-2.md#3-the-people) assigns her figure to the eight Walkers and identifies her as their oldest woman.
+[Five Cold Nights, section 12, “Under the mesa”](../../story/five-cold-nights.md#4-under-the-mesa-dig-or-fight-it-out) gives the in-person line to Rell. “Hesp will do it. She raked salt in straight lines for twenty years, and digging through a hill is just slower raking.” [Section 8](../../story/five-cold-nights.md#8-where-this-story-meets-the-rest-of-the-game) puts the apprentice's appeal on the radio. Mesa follows that staging when Hesp finishes the cut. [PEOPLE-REBUILD-NIGHT-2](../cards/PEOPLE-REBUILD-NIGHT-2.md) assigns her figure to the eight Walkers and identifies her as their oldest woman.
 
 ## Options
 
