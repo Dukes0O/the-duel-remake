@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 const steel = 0x555654, timber = 0x544431;
-const axis = new THREE.Vector3(0, 1, 0);
 
 export function day4ViewPieces() {
+  const axis = new THREE.Vector3(0, 1, 0);
   const geometries = [], materials = new Map();
   const material = colour => {
     if (!materials.has(colour)) materials.set(colour, new THREE.MeshStandardMaterial({color: colour, roughness: .85}));
