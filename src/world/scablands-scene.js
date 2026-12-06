@@ -249,11 +249,16 @@ function mergeBySurface(model,label){
   }
 }
 
+export function removeBoneyardGround(model){
+  const slabs=[];model.traverse(node=>{if(/^Boneyard ground/.test(plainName(node.name)))slabs.push(node);});
+  for(const node of slabs)node.removeFromParent();
+}
+
 // The Boneyard's three aircraft are lifted out of the model and set down again as BONEYARD_WRECKS says: each with its own
 // heading, at its own place, one rolled onto a wing. `full` holds the model at the place's own origin. Every part of a wreck
 // carries its name ("North Wreck ..."); the broken landing gear is buried on purpose and does not count when a wreck is
-// set on the ground. Nothing here is read by a rule: the solids come from the same table.
-function arrangeWrecks(full,model,place,placeGround){
+// set on the ground. The walking outline cutter uses these same placed meshes.
+export function arrangeWrecks(full,model,place,placeGround){
   full.updateMatrixWorld(true);
   const corner=new THREE.Vector3();
   const extent=(nodes,test=()=>true)=>{
@@ -839,10 +844,7 @@ export function createScablandsScene(course,options={}){
         }
         // The Boneyard's flat dirt slab is not drawn: laid flat over rising and falling ground it showed as hard-edged brown pieces
         // (SCABLANDS-LAND round 3), and the ground is drawn in code already.
-        if(key==='boneyard'){
-          const slabs=[];model.traverse(node=>{if(/^Boneyard ground/.test(plainName(node.name)))slabs.push(node);});
-          for(const node of slabs)node.removeFromParent();
-        }
+        if(key==='boneyard')removeBoneyardGround(model);
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
         if(key==='folk')brandAuntie.install(model, auntie.scene, town => tintArt(town,place.id));
         if(key==='mall'){
