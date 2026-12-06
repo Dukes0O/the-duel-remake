@@ -1,8 +1,10 @@
 // Wim, dressed, on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=wim PEOPLE_STAND_TRIAL=wim.
 // The game itself draws her from public/assets/models/wasteland/trial/wim.glb: her head close beside her head
-// photographs by day and by a gate lamp at night, full length beside her body photographs, and at 12 m beside a plain
+// photographs by day and by a gate lamp at night, at the 8 m from which the player sees her when someone speaks to her in
+// Night 2, full length beside her body photographs, and at 12 m beside a plain
 // grown woman on the same base (trial/base-woman.glb). The sheet prints her head's side outline against the side
-// head photograph (measured when her file is built), her measures against the child's table, and her face, hat,
+// head photograph and her jaw's outline from the front against the edge traced on the front head photograph (both
+// measured when her file is built), the band under her chin against the photograph, her measures against the child's table, and her face, hat,
 // collar, jacket, leggings and boots as the game draws them against her photograph.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -21,6 +23,11 @@ const PHOTO = {scale: 1.16 / 950, ground: 1464, top: 480, rows: 1000, centre: {f
 // height above the soles, and the side of the sample square on the photograph in pixels.
 const SAMPLES = {jacket: [-.06, .70, 36], skirt: [.07, .45, 36], face: [0, .99, 18], hat: [0, 1.12, 24],
   collar: [.022, .925, 8], legs: [-.09, .22, 14], boots: [-.096, .09, 22]};
+// Her front head photograph: its centre column, the row of her soles below it, and metres for each pixel; and the
+// band between her chin and the knit measured on it and on the game's front view of her head (across and height
+// above her soles, metres, and how far forward the points stand).
+const HEAD_PHOTO = {centre: 521, ground: 4709, scale: (1.16 - (1464 - 685) * 1.16 / 950) / (1075 - 277)};
+const BAND = {x: [-.015, .015], y: [.930, .948], z: .035};
 const home = NIGHT_1_SITES.home.position;
 // Tin Town by day: the stand's usual spot in the home yard, with the gate behind. Open ground nearby: see clearGround.
 const yardSpot = {x: home.x, y: home.y, z: home.z - 6};
@@ -51,7 +58,7 @@ function prepare(at, open, night2) {
   w.job.stepState = {};
   w.night1 = null; w.night2 = null; w.open = open;
   const canvas = document.createElement('canvas');
-  canvas.width = 2112; canvas.height = 2700;
+  canvas.width = 2112; canvas.height = 3380;
   const g = canvas.getContext('2d');
   g.fillStyle = '#171b20'; g.fillRect(0, 0, canvas.width, canvas.height);
   window.wimStand = {at, w, s, app, api: window.__render, canvas, night2, photos: {}};
@@ -310,7 +317,8 @@ async function loadModel() {
   const count = mesh => (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
   const u = levels.near.userData;
   return {clips: [...clips.keys()], near: count(levels.near), far: count(levels.far), shaded: !!shader,
-    profile: {largestMm: u.profileGapMm, meanMm: u.profileGapMeanMm, at: u.profileGapAt}};
+    profile: {largestMm: u.profileGapMm, meanMm: u.profileGapMeanMm, at: u.profileGapAt},
+    jaw: {largestMm: u.jawGapMm, meanMm: u.jawGapMeanMm, at: u.jawGapAt}};
 }
 
 // Her jacket, face and boots as the game draws them, against the same places on her front photograph: the mean
@@ -360,6 +368,51 @@ function colours(samples, photo, spec) {
   return out;
 }
 
+// The band between her chin and the knit, seen from the front of her head, against the front head photograph: the
+// brightness (0 to 255) on a grid of points 1 mm apart across and 2 mm apart up, then the mean of each column of
+// points. Stripes show as large steps between neighbouring columns.
+function band(grid, photo, spec) {
+  const q = window.wimStand, {api} = q, {camera, scene, renderer} = api;
+  const root = scene.getObjectByName('Wasteland story people').getObjectByName('story-person-wim');
+  api.renderFrame();
+  const pos = root.getWorldPosition(camera.position.clone());
+  camera.position.set(pos.x, pos.y + spec.eye, pos.z + spec.distance);
+  camera.lookAt(pos.x, pos.y + spec.look, pos.z);
+  camera.fov = spec.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const view = renderer.domElement, shot = document.createElement('canvas');
+  shot.width = view.width; shot.height = view.height;
+  const gg = shot.getContext('2d', {willReadFrequently: true});
+  const target = renderer.getRenderTarget();
+  try { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera); gg.drawImage(view, 0, 0); }
+  finally { renderer.setRenderTarget(target); }
+  const image = q.photos['head-front'], pc = document.createElement('canvas');
+  pc.width = image.width; pc.height = image.height;
+  const pg = pc.getContext('2d', {willReadFrequently: true});
+  pg.drawImage(image, 0, 0);
+  const lum = (g, x, y) => {
+    const d = g.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3).data;
+    let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
+    return s / 9;
+  };
+  const columns = {game: [], photo: []};
+  for (let x = grid.x[0]; x <= grid.x[1] + 1e-9; x += .001) {
+    let game = 0, seen = 0, n = 0;
+    for (let y = grid.y[0]; y <= grid.y[1] + 1e-9; y += .002) {
+      const s = root.localToWorld(camera.position.clone().set(x, y, grid.z)).project(camera);
+      game += lum(gg, (s.x + 1) / 2 * view.width, (1 - s.y) / 2 * view.height);
+      seen += lum(pg, photo.centre + x / photo.scale, photo.ground - y / photo.scale);
+      n++;
+    }
+    columns.game.push(game / n); columns.photo.push(seen / n);
+  }
+  const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const step = a => Math.max(...a.slice(1).map((v, i) => Math.abs(v - a[i])));
+  return {game: Math.round(mean(columns.game)), photo: Math.round(mean(columns.photo)),
+    gap: Math.round(mean(columns.game) - mean(columns.photo)),
+    stripes: {game: +step(columns.game).toFixed(1), photo: +step(columns.photo).toFixed(1)}};
+}
+
 function sheet() {
   const c = window.wimStand.canvas;
   for (const quality of [.86, .78, .68, .58, .48]) {
@@ -404,7 +457,7 @@ export async function wimStand(context) {
   async function standAt(place) {
     at = await call(moveStand, place);
   }
-  await call(text, ['Wim, six, round 3: her head carved again from her two head photographs, on her accepted body and clothes'], 10, 28, 22, '#fff', true);
+  await call(text, ['Wim, six, round 4: her lower face, jaw, throat and knit collar, on her accepted body, clothes and side outline'], 10, 28, 22, '#fff', true);
   const gate = NIGHT_2_SITES.gate;
   // Her head close, twice the size of round 2's: each view beside its photograph. There is no three-quarter
   // photograph, so the front head photograph stands beside the three-quarter view. Her back is the body photograph's.
@@ -413,6 +466,7 @@ export async function wimStand(context) {
     ['head-front', 'Head, three-quarter (front photograph)', .75, 521, 190, 1000],
     ['rear', 'Head, back (body photograph)', Math.PI, 512, 470, 270]];
   const HEAD = {w: 528, h: 520, distance: .95, eye: 1.04, look: 1.03, fov: 20};
+  const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .85, fov: 55};
   let y = 50;
   await call(text, ['Her head by day: each photograph, then the game drawing her head from the same side'], 8, y + 16, 16);
   y += 26;
@@ -423,6 +477,7 @@ export async function wimStand(context) {
     await call(photograph, {...HEAD, x: x + HEAD.w, y: row, angle, label: words.split(' (')[0] + ', in the game'});
   }
   report.wim = await call(measure, 'wim');
+  report.band = await call(band, BAND, HEAD_PHOTO, HEAD);
   y += 2 * (HEAD.h + 8);
 
   // Her head by lamp light: inside the gate, under its right-hand lamp, facing it.
@@ -434,7 +489,18 @@ export async function wimStand(context) {
   for (const [i, [words, angle]] of [['front', 0], ['side', Math.PI / 2], ['three-quarter', .75], ['back', Math.PI]].entries())
     await call(photograph, {...HEAD, x: i * HEAD.w, y, angle, label: 'By lamp light, ' + words});
   y += HEAD.h + 8;
+
+  // As the player sees her when someone speaks to her in Night 2: the gate's camera (NIGHT_2_SITES.gateView) stands
+  // about 8 m from where she sits on the cart, 2.2 m above the ground, with the game's 55 degree view. By lamp light
+  // here at the gate, then by day on the same spot.
+  await call(text, ['At the distance the player sees her when someone speaks to her in Night 2 (8 m, the gate camera\'s height and view)'], 8, y + 16, 16);
+  y += 26;
+  for (const [i, [words, angles]] of [['front', [0, -.3, .3]], ['three-quarter', [.75, -.75, 1.1]]].entries())
+    await call(photograph, {...TALK, x: (2 + i) * HEAD.w, y, angles, label: 'By lamp light, ' + words + ', 8 m'});
   await call(lightAt, false);
+  for (const [i, [words, angles]] of [['front', [0, -.3, .3]], ['three-quarter', [.75, -.75, 1.1]]].entries())
+    await call(photograph, {...TALK, x: i * HEAD.w, y, angles, label: 'By day, ' + words + ', 8 m'});
+  y += HEAD.h + 8;
 
   // Full length by day, beside her photographs, with a long lens as they were taken.
   await call(text, ['Full length by day: each photograph, then the game drawing her from the same side'], 8, y + 16, 16);
@@ -460,13 +526,17 @@ export async function wimStand(context) {
   await people(0, ['wim']);
   report.model = await call(loadModel);
 
-  const m = report.wim, c = report.colours, g = report.model.profile;
+  const m = report.wim, c = report.colours, g = report.model.profile, j = report.model.jaw, b = report.band;
   const mark = ok => ok ? '' : '   (off)';
   const colourLine = (name, words) => `${words}: game ${c[name].game.join(', ')} / photograph ${c[name].photo.join(', ')} (${c[name].gap.map(v => (v > 0 ? '+' : '') + v).join(', ')})${mark(c[name].gap.every(v => Math.abs(v) <= 15))}`;
   await call(text, ['Measured'], 812, y + 18, 18, '#fff', true);
   await call(text, [
     `Side outline of her head against the side head photograph (brow to chin, and under the chin):`,
     `   largest gap ${g.largestMm} mm (${g.at}), mean ${g.meanMm} mm${mark(g.largestMm <= 3)}`,
+    `Her jaw seen from the front against the edge traced on the front head photograph:`,
+    `   largest gap ${j.largestMm} mm (${j.at}), mean ${j.meanMm} mm${mark(j.largestMm <= 3)}`,
+    `Under her chin to the knit, from the front: brightness game ${b.game} / photograph ${b.photo} (${b.gap > 0 ? '+' : ''}${b.gap})${mark(Math.abs(b.gap) <= 15)};`,
+    `   largest step between neighbouring columns 1 mm apart: game ${b.stripes.game}, photograph ${b.stripes.photo}`,
     `Height ${m.height} m (table ${TABLE.height}); ${m.headsTall} heads tall with the hat (table ${TABLE.headsTall})`,
     `Neck against head, front ${m.neckToHead.front}, side ${m.neckToHead.side}`,
     `Triangles: ${report.model.near} near, ${report.model.far} far (limits 6,500 and 1,740)`,
