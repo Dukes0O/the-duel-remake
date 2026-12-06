@@ -1,4 +1,5 @@
-import {chapterById, chapterForJob, chapterOffered, chapterState} from './chapters.js';
+import {arenaReward} from '../arena/arena-settlement.js';
+import {chapterById, chapterEnabled, chapterForJob, chapterOffered, chapterState} from './chapters.js';
 import {createRadioChain} from '../lessons/radio-voice.js';
 import {koganeStep, storyOf, readKoganeLetter, markKoganeLesson, markKoganeAna, KOGANE_SKYLINE} from './story-save.js';
 import {koganeDuelStart, levelStart, KOGANE_DUEL_MARK, KOGANE_DUEL_COURSE} from './kogane-duel.js';
@@ -14,13 +15,17 @@ import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
 import {night1Job, night1Page} from '../world/jobs/night-1.js';
 import {day3Job, day3Page, day3Remembered, keepDay3Replay, settleDay3} from '../world/jobs/day-3.js';
+import {day4Job, day4Page, day4Remembered} from '../world/jobs/day-4.js';
+import {keepDay4Replay, settleDay4} from '../world/jobs/day-4-close.js';
 import {mesaRadioScene} from '../world/jobs/day-3-mesa.js';
-import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTrouble} from '../world/jobs/day-3-mesa-rule.js';
+import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTrouble, pendingMesaAnswer,
+  rememberMesaAnswer} from '../world/jobs/day-3-mesa-rule.js';
 import {applyChoice} from './ledger.js';
 import {night5Job, night5Page, night5Remembered} from '../world/jobs/night-5.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {keepNight1Replay, settleNight1} from './night-1-save.js';
+import {discoverNight5Replay, keepNight5Replay, night5ReplayAvailable, night5ReplayWorld, settleNight5} from './night-5-save.js';
 import {keepNight2Replay, settleNight2} from './night-2-save.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 import {worldForProfile} from '../world/open/open-world.js';
@@ -38,15 +43,22 @@ import {isCourseUnlocked} from '../course-access.js';
 const chapterHandlers = {night1Job, night1Page, keepNight1Replay, settleNight1, retryWorldNight1,
   night2Job, night2Page, night2Remembered, keepNight2Replay, settleNight2,
   day3FromProfile, day3Page, day3Remembered, keepDay3Replay, settleDay3,
-  night5FromProfile, night5Page, night5Remembered};
+  day4FromProfile, day4Page, day4Remembered, keepDay4Replay, settleDay4,
+  night5FromProfile, night5Page, night5Remembered, settleNight5, keepNight5Replay, discoverNight5Replay};
 
 function day3FromProfile(seed, profile) {
   return day3Job(seed, {world: worldForProfile(profile, seed),
     snapshot: {ledger: savedLedger(profile), open: savedOpenRecord(profile)}});
 }
 
-function night5FromProfile(seed, profile) {
-  return night5Job(seed, {world: worldForProfile(profile, seed)});
+function day4FromProfile(seed, profile, flags) {
+  return day4Job(seed, {world: worldForProfile(profile, seed),
+    snapshot: {ledger: savedLedger(profile), open: savedOpenRecord(profile)}, mesaEnabled: flags?.enabled('story-day-3') === true});
+}
+
+function night5FromProfile(seed, profile, ownerId) {
+  const world = night5ReplayWorld(profile, worldForProfile(profile, seed));
+  return night5Job(seed, {world, snapshot: {ownerId, ledger: savedLedger(profile), open: savedOpenRecord(profile)}});
 }
 
 export function createStoryController(app, providers) {
@@ -257,9 +269,10 @@ class StoryController {
     if (!row || !(app.isYardHomeActive() || arrived) || app._switches().enabled('story-choices') !== true) return false;
     app._refreshPlayer();
     const flags = app._switches(), ledger = savedLedger(app.profile);
-    if (!chapterOffered(row, ledger, flags)) return false;
+    const replay = row.replayAtYard && !arrived && chapterEnabled(row, flags) && night5ReplayAvailable(app.profile, ledger);
+    if (!chapterOffered(row, ledger, flags) && !replay) return false;
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
-      job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile})});
+      job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile, ownerId: app.player.id})});
   }
 
   // RUN-GAS: the gas run needs both switches (the run's own and the Everburn's) and the sixth Everburn job won.
@@ -294,14 +307,20 @@ class StoryController {
       savedAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
     }
     const caller = mesaEnabled && atStart && mesaTrouble(atStart.ledger);
-    const mesaRadio = caller ? {caller, scene: mesaRadioScene(atStart.ledger, caller)} : null;
+    const pendingAnswer = caller && pendingMesaAnswer(atStart.ledger);
+    const mesaRadio = caller && !pendingAnswer ? {caller, scene: mesaRadioScene(atStart.ledger, caller)} : null;
+    const plated = app._switches().enabled('story-day-4') === true && savedLedger(profile)?.marks.includes('bess-plated');
     const job = battle ? fieldBattleJob({runs,difficulty}) :
       gasRunJob({road,feud:emberFeud(profile),runs,difficulty,furnaceDead:emberFurnaceDead(profile),routineRun,
-        mesaTunnel, mesaRadio});
+        mesaTunnel, mesaRadio, plated});
     const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
     if (started && savedAtStart) {
       const keep = app.duel.state.arena.worldJob;
       keep.savedRoutineAtStart = savedAtStart;
+      if (pendingAnswer) {
+        keep.mesaRadioAnswer = pendingAnswer.answer;
+        keep.mesaReached = pendingAnswer.reached;
+      }
       if (restartOwner) return started;
       // A trip takes the outing when Bess leaves, even if the game closes
       // before an arrival. Retry a refused reservation with the delivery.
@@ -352,7 +371,7 @@ class StoryController {
     const replay = result?.night2Replay, chapter = chapterState(job, row);
     if (state.status !== 'arena_result' || !replay || !chapter?.completed ||
         !app.runId || app._runPlayerId !== app.player.id || state.playerId !== app._runPlayerId) return false;
-    if (action === 'review' && !replay.confirming) {
+    if (action === 'review' && !replay.discoveryPending && !replay.confirming) {
       playLedgerChoice(app.audio);
       replay.confirming = true;
       replay.issue = '';
@@ -363,11 +382,17 @@ class StoryController {
       replay.issue = '';
       return true;
     }
+    const retryDiscovery = action === 'discover' && replay.discoveryPending && row.discoverReplay;
+    if (replay.discoveryPending && !retryDiscovery) return false;
     if (action === 'keep' && !replay.confirming) {
       playLedgerChoice(app.audio);
       app._refreshPlayer();
+      if (app.player.id !== app._runPlayerId) {
+        replay.issue = 'Your saved telling could not be opened. Try again.';
+        return false;
+      }
       result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
-    } else if (action === 'replace' && replay.confirming) {
+    } else if (action === 'replace' && replay.confirming || retryDiscovery) {
       const durable = readPlayerRegistry();
       const registry = durable.registry;
       const owner = registry?.players.find(player => player.id === app._runPlayerId);
@@ -392,19 +417,25 @@ class StoryController {
           return false;
         }
       }
-      const updated = row.keepReplay(profile, chapter, replay.expected, chapterHandlers);
+      const keep = retryDiscovery ? row.discoverReplay : row.keepReplay;
+      const updated = keep(profile, chapter, replay.expected, {...chapterHandlers, ownerId: owner.id});
       if (!updated.ok) {
         replay.issue = updated.reason;
         return false;
       }
       const candidate = replacePlayerProfile(registry, owner.id, updated.profile);
-      if (!savePlayers(candidate)) {
+      if (updated.changed !== false && !savePlayers(candidate)) {
         replay.issue = 'The saved telling is still in place. Try again.';
         return false;
       }
       app._adoptWarlordRegistry(candidate, true);
-      result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
       result.settlementSaved = true;
+      if (retryDiscovery) {
+        replay.discoveryPending = false;
+        replay.issue = '';
+        return true;
+      }
+      result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
     } else return false;
     if (result.night2Page) result.night2Page.saltScrap = 0;
     // The telling that stands is the one remembered.
@@ -420,6 +451,13 @@ class StoryController {
     const state = app.duel.state, result = state.arena?.result;
     if (state.status !== 'arena_result' || !chapterState(state.arena?.worldJob)?.completed || !result?.night2Page || result.night2Replay)
       return false;
+    const row = chapterForJob(state.arena.worldJob);
+    if (row?.retryNightSave && result.retryNightSave) {
+      app._refreshPlayer();
+      if (!app.runId || state.playerId !== app.player.id || app._runPlayerId !== app.player.id) return false;
+      this.settleNight(result, state.arena.worldJob, row);
+      return true;
+    }
     return app.returnToYard();
   }
 
@@ -455,7 +493,8 @@ class StoryController {
     const app = this.app, row = chapterById(definition.id);
     // A restart after a failed mission uses the saved career it was admitted with.
     const profile = restartOwner?.profile ?? app.profile;
-    const context = {...chapterHandlers, profile, ledger: savedLedger(profile)};
+    const context = {...chapterHandlers, profile, ledger: savedLedger(profile), flags: app._switches(),
+      ownerId: restartOwner?.ownerId ?? app.player.id};
     const job = row.restartJob ? row.restartJob(definition, context) : definition;
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner});
   }
@@ -472,13 +511,21 @@ class StoryController {
 
   settleNight(result, job, row) {
     const app = this.app, chapter = chapterState(job, row);
-    if (!chapter?.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
+    if (!chapter?.completed || result.winnerId !== 'player' || result.night2Replay ||
+        result.night2Page && !result.retryNightSave) return false;
     const previous = app.profile;
-    const updated = row.settle(previous, chapter, chapterHandlers);
+    const pay = row.paysCareer ? arenaReward(app.duel.state.arena, app.duel.state.cpuDifficulty).total : 0;
+    const updated = row.settle(previous, chapter, {...chapterHandlers, pay, ownerId: app._runPlayerId});
     if (updated.replay) {
-      result.night2Replay = updated.replay;
+      if (updated.changed) {
+        app.profile = updated.profile;
+        result.settlementSaved = app._saveShopProfile(previous);
+      }
+      result.night2Replay = !updated.ok || updated.changed && !result.settlementSaved
+        ? {...updated.replay, discoveryPending: true, issue: updated.reason || 'These discoveries could not be saved. Try again.'}
+        : updated.replay;
       playLedgerPageTurn(app.audio);
-      return false;
+      return result.settlementSaved === true;
     }
     const harm = updated.changed && job.peopleHarmOn
       ? keepPeopleHarmAtStorySave(updated.profile, job.peopleHarm, job.peopleHarmAtStart, chapter.opening.seed)
@@ -488,6 +535,7 @@ class StoryController {
       result.settlementSaved = app._saveShopProfile(previous);
     }
     result.night2Page = chapter.page;
+    if (row.retryNightSave) result.retryNightSave = updated.ok && updated.changed && harm.ok && !result.settlementSaved;
     // STORY-NIGHT-2-FLOW: the night ends in the world with one line of what people remember, not the journal page.
     result.night2Remembered = chapter.remembered ?? row.remembered?.(chapter.ledger, undefined, chapterHandlers);
     result.night2SaveIssue = updated.reason || harm.reason || (updated.changed && !result.settlementSaved ? 'Tonight’s ledger could not be saved.' : '');
@@ -546,9 +594,12 @@ class StoryController {
         const measured = job.routineGasArrival;
         const validMeasurement = typeof measured?.clean === 'boolean' && Number.isSafeInteger(measured.load) &&
           measured.load >= 0 && measured.load <= GAS_ROUTINE.fullLoad;
-        const answer = validMeasurement && job.mesaRadioAnswer && answerMesaRadio(world.ledger, job.mesaRadioAnswer);
-        let ledger = answer ? applyChoice(world.ledger, {id: MESA_RADIO_ID + '/' + job.mesaRadioAnswer, effects: answer.effects}).ledger : world.ledger;
-        if (answer && job.mesaReached) ledger = applyChoice(ledger, {id: 'day-4/mesa-reached', effects: mesaRescueEffects(ledger)}).ledger;
+        const pending = pendingMesaAnswer(world.ledger);
+        const reply = pending?.answer ?? job.mesaRadioAnswer;
+        const reached = pending?.reached || job.mesaReached;
+        const answer = validMeasurement && reply && answerMesaRadio(world.ledger, reply);
+        let ledger = answer ? applyChoice(world.ledger, {id: MESA_RADIO_ID + '/' + reply, effects: answer.effects}).ledger : world.ledger;
+        if (answer && reached) ledger = applyChoice(ledger, {id: 'day-4/mesa-reached', effects: mesaRescueEffects(ledger)}).ledger;
         const candidate = {...world, ledger};
         const tripMeasurement = answer?.mossAlone
           ? {...measured, load: Math.max(0, measured.load - MESA_RESERVE_GAS_LOSS), clean: false} : measured;
@@ -561,6 +612,16 @@ class StoryController {
           arrived.profile = kept.profile;
           result.routineGas = {gas: delivery.gas, embers: delivery.embers};
         } else {
+          const pendingLedger = answer && world.ledger.night === trip.night && rememberMesaAnswer(world.ledger, reply, reached);
+          if (pendingLedger && pendingLedger !== world.ledger) {
+            const pendingWrite = settleOpenWorld(arrived?.profile ?? awardedProfile, {...world, ledger: pendingLedger}, {
+              atStart: world, savedAtStart: job.savedRoutineAtStart,
+            });
+            if (pendingWrite.ok) {
+              if (arrived?.ok) arrived.profile = pendingWrite.profile;
+              else awardedProfile = pendingWrite.profile;
+            }
+          }
           console.warn('The gas run finished without a usable gas delivery. Keeping the earned run result.',
             {road: runDefinition.road, reason: kept?.reason || 'The measurement is missing, invalid or for another night.'});
         }

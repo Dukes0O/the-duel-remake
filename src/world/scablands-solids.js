@@ -11,6 +11,7 @@
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
 import {siteWalkData} from '#sites-walk-data';
+import {riverWalkFloors} from './river-walking.js';
 import {placeWalkCells} from './site-walk-cells.js';
 import {sweepObstacle} from '../collision.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -218,15 +219,16 @@ export function siteSolidRows(id, at, stage) {
 
 // Fixed landmarks share their measured grids across walking outings.
 const landmarkSkins = new Map();
-function landmarkWalkingGrid(id, placeId = id, fixedY) {
+function landmarkWalkingGrid(id, placeId = id, fixedY, groups = siteWalkData[id], heading = 0) {
   if (landmarkSkins.has(id)) return landmarkSkins.get(id);
-  const groups = siteWalkData[id];
   if (!groups) throw Error('Await prepareSitesWalking(flags) before starting walking at '+id+'.');
   const at = LAND.place(placeId), origin = {...at,y:fixedY ?? scablandsSurfaceHeightAt(at.x,at.z)};
-  const cells = Object.entries(groups).flatMap(([owner,packed]) => placeWalkCells(packed,origin,owner));
+  const cells = Object.entries(groups).flatMap(([owner,packed]) => placeWalkCells(packed,origin,owner,{heading}));
   const grid = createSolidGrid(cells,null,2);
-  const west = Math.min(...cells.map(s => s.x-s.halfX)), east = Math.max(...cells.map(s => s.x+s.halfX));
-  const north = Math.min(...cells.map(s => s.z-s.halfZ)), south = Math.max(...cells.map(s => s.z+s.halfZ));
+  const cs = Math.abs(Math.cos(heading)), sn = Math.abs(Math.sin(heading));
+  const rx = s => s.halfX*cs+s.halfZ*sn, rz = s => s.halfX*sn+s.halfZ*cs;
+  const west = Math.min(...cells.map(s=>s.x-rx(s))), east = Math.max(...cells.map(s=>s.x+rx(s)));
+  const north = Math.min(...cells.map(s=>s.z-rz(s))), south = Math.max(...cells.map(s=>s.z+rz(s)));
   // Sight lines can cross the whole land. Only visit the part that overlaps the landmark.
   const skin = {near(ax,az,bx,bz,pad=6) {
     const left = Math.max(west, Math.min(ax,bx)-pad), right = Math.min(east, Math.max(ax,bx)+pad);
@@ -245,7 +247,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
   let sitePeople = new Map();
-  let landmarkGrids, walkProps, townJob, townGrid, townVisible;
+  let landmarkGrids, riverFloors, yardGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   const grid = {
@@ -267,6 +269,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       for (const solid of baseGrid.near(ax, az, bx, bz, pad)) {
         if (solid.kind === 'boulder' && inSiteClearing(this.siteClearings, solid.x, solid.z, solid.halfX)) continue;
         if (walking && landmarkGrids && (solid.placeId === 'ridge' && solid.id.startsWith('ridge-kit-') ||
+            (solid.kind === 'girder' || solid.kind === 'post') &&
+              (solid.id.startsWith('girder-bridge-') || solid.id.startsWith('the-pipe-') || solid.id.startsWith('the-steps-marker-')) ||
             solid.id === 'iron-line-radio-mast' || solid.placeId === 'boneyard' && solid.kind === 'wreck' ||
             solid.placeId === 'everburn' && (solid.id === 'everburn-well' || solid.id.startsWith('everburn-prop-')))) continue;
         if (measured && (solid.placeId === 'tin-town' || solid.placeId === 'dead-mall')) continue;
@@ -291,7 +295,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         for (const solid of grid.near(ax, az, bx, bz, pad))
           if (!this.replacedSiteSolids?.has(solid.id) && (!walking || !openWalking.has(id) || openWalking.get(id).keep(solid))) found.push(solid);
       }
-      for (const solid of this.yard) found.push(solid);
+      // A walker meets the yard's drawing. Cars keep its boxes, rings and round posts.
+      if (walking && yardGrid) {
+        if (this.yard.length) found.push(...yardGrid.near(ax,az,bx,bz,pad));
+      } else for (const solid of this.yard) found.push(solid);
       if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery')
         for (const solid of this.townGate) found.push(solid);
       // The town's things in the land (the neighbours' outposts, TOWN-OUTPOST-SCENE): many, so asked of their own grid.
@@ -345,17 +352,28 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       this.enableWalking();
     },
     enableWalking() {
-      if (!this.walking) landmarkGrids = [landmarkWalkingGrid('ridge'),landmarkWalkingGrid('everburn'),landmarkWalkingGrid('boneyard'),
-        landmarkWalkingGrid('mast','iron-line',0)];
-      this.walking ??= {personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
-        let top = null;
+      if (!this.walking) {
+        landmarkGrids = [landmarkWalkingGrid('ridge'),landmarkWalkingGrid('everburn'),landmarkWalkingGrid('boneyard'),
+          landmarkWalkingGrid('mast','iron-line',0)];
+        const data = siteWalkData.crossings;
+        if (!data) throw Error('Await prepareSitesWalking(flags) before starting walking at the river crossings.');
+        for (const id of ['girder-bridge','the-pipe','the-steps']) {
+          const deck = data['support/'+id];
+          const heading = deck ? Math.atan2(deck[3]-deck[0],deck[5]-deck[2]) : 0;
+          landmarkGrids.push(landmarkWalkingGrid(id,id,0,{[id]:data[id]},heading));
+        }
+        riverFloors = riverWalkFloors(data);
+        yardGrid = landmarkWalkingGrid('yard','yard',0);
+      }
+      this.walking ??= {crossingGroundAt:riverFloors.groundAt, personPosition: id => walkPoses.get(id)?.position ?? sitePeople.get(id), floorAt(x,z,y) {
+        let top = riverFloors.floorAt(x,z,y);
         for (const grid of walkingFloors.values()) {
           const floor = grid.floorAt(x,z,y);
           if (floor != null) top = Math.max(top ?? -Infinity,floor);
         }
         return top;
       }, near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, true, true)};
-      this.movers.walking ??= {near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
+      this.movers.walking ??= {crossingGroundAt:riverFloors.groundAt, near: (ax, az, bx, bz, pad) => this.near(ax, az, bx, bz, pad, false, true)};
     },
     setWalkingProps(grid) { walkProps = grid; },
     setWalkingCamp(rows, isVisible, isPersonPresent = () => true, prefix = 'night-1-walk-') {

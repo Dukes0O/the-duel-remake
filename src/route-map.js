@@ -128,13 +128,17 @@ export function worldJobMapData(course, state) {
   const player = state.onFoot && state.fighter ? state.fighter : course.worldAt(state.s, state.lateral || 0);
   const fallback = {position: player, name: 'CURRENT POSITION'};
   const marks = [{kind: 'player', position: player}];
+  if (step?.furnaceWatch && !actors.some(actor => actor.furnace)) {
+    const {position} = step.furnaceWatch;
+    marks.push({kind: 'hunter', position});
+  }
   const defenders = new Set(Object.values(worldJob.waveZones ?? {}).flatMap(zone => zone.raiders ?? []));
   for (const actor of actors) {
     const position = actor.position ?? (Number.isFinite(actor.x) && Number.isFinite(actor.z) ? {x: actor.x, z: actor.z} : null);
     if (!Number.isFinite(position?.x) || !Number.isFinite(position?.z)) continue;
     if (actor.id === step?.actorId && step?.actor?.escort) marks.push({kind: 'escort', position});
     else if (actor.furnace) marks.push({kind: 'hunter', position});
-    else if (step?.gasLoad && step.gasRaiders?.some(def => def.id === actor.id) && actor.health > 0 && !actor.gasDrivenOff || actor.ambushKey || actor.id === step?.scout?.id && worldJob.job.stepState.scoutWarned ||
+    else if (actor.lastNightRider || step?.gasLoad && step.gasRaiders?.some(def => def.id === actor.id) && actor.health > 0 && !actor.gasDrivenOff || actor.ambushKey || actor.id === step?.scout?.id && worldJob.job.stepState.scoutWarned ||
       step?.kind === 'defend' && defenders.has(actor)) marks.push({kind: 'rider', position});
   }
   return {path: road.path.length ? road.path : [player], start: road.start ?? fallback,

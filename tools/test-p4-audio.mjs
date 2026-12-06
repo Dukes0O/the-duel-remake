@@ -708,6 +708,14 @@ for (const id of CUES) {
     assert(!plays(cue, 'gas-run'), `${cue}: a Day 3 switch leaves the old gas run gated`);
   }
   assert(!plays('world.bridge.ash', 'story-day-3'), 'other Everburn cues keep their existing gate');
+  for (const cue of cueIds) assert(!plays(cue, 'story-day-4'), `${cue}: Day 3 alone cannot admit Day 4's road`);
+  flags.delete('story-day-3');
+  flags.add('story-day-4');
+  for (const cue of cueIds) {
+    assert(plays(cue, 'story-day-4'), `${cue}: Day 4 schedules a playable voice with Everburn off`);
+    assert(!plays(cue, 'story-day-3'), `${cue}: Day 4 alone cannot admit Day 3's road`);
+    assert(!plays(cue, 'gas-run'), `${cue}: a Day 4 switch leaves the old gas run gated`);
+  }
   flags.clear();
   flags.add('story-everburn');
   for (const cue of cueIds) assert(plays(cue, 'gas-run'), `${cue}: the old gas run still schedules audio alone`);

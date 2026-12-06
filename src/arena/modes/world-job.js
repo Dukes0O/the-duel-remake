@@ -11,7 +11,7 @@ import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMule
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
 import {MESA_RADIO_ID, mesaMouth} from '../../world/jobs/day-3-mesa-rule.js';
-import {createStoryPeople, advanceStoryPeople} from '../../world/jobs/story-people.js';
+import {createStoryPeople, advanceStoryPeople, setStoryPersonAction, walkerGroupAt} from '../../world/jobs/story-people.js';
 import {NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute,
   night2CampSolids, stepNight2Siege, watchNight2Camp, watchNight2Riders} from '../../world/jobs/night-2.js';
 import {stepNight2FootFight, settleNight2Knockout, NIGHT_2_WASH_CREW} from '../../world/jobs/night-2-fight.js';
@@ -642,10 +642,12 @@ function syncTownRaidStep(duel, worldJob, step) {
     if (worldJob.townRaidStep) {
       worldJob.townRaidStep = null;
       worldJob.solidGrid.setBrandLamps([]);
-      worldJob.solidGrid.setStoryPeople(worldJob.storyPeople = worldJob.raidPreviousCast);
+      if (!step?.chapterStage) worldJob.solidGrid.setStoryPeople(worldJob.storyPeople = worldJob.raidPreviousCast);
       worldJob.raidPreviousCast = null;
-      worldJob.solidGrid.setTownGate(null);
-      delete worldJob.tinTownGateProgress;
+      if (!step?.chapterStage) {
+        worldJob.solidGrid.setTownGate(null);
+        delete worldJob.tinTownGateProgress;
+      }
       worldJob.actors = worldJob.actors.filter(actor => !actor.id?.startsWith('town-raid-ash-'));
     }
     return;
@@ -701,8 +703,9 @@ export function prepareWorldJobControls(duel) {
     spray:input.spray===true&&worldJob.vehicle?.id==='fire-truck'&&!duel.state.onFoot}; // TOWN-FIRE-JOB: H in the fire truck
   if (prepareHomeMuleControls(duel, worldJob, input)) return true;
   if(worldJob.vehicle&&!duel.state.onFoot && !prepareHomeDrillControls(duel, worldJob, input))driveWorkVehicle(duel,worldJob,input);
-  if(step?.kind!=='drivetrain') return false;
-  Object.assign(worldJob.controls,{throttle:input.throttle??0,brake:input.brake??0});
+  if (step?.kind !== 'drivetrain' && !step?.craneControls) return false;
+  Object.assign(worldJob.controls, {throttle: input.throttle ?? 0, brake: input.brake ?? 0,
+    ...(step.craneControls && {steer: input.steer ?? 0})});
   input.throttle=0;input.brake=0;input.steer=0;input.boost=false;
   duel.state.speedMph=0;duel.state.pushVelocity=0;
   return true;
@@ -914,6 +917,12 @@ function updateJobActors(duel, worldJob, dt) {
   syncJobCarSolids(worldJob);
   // FIELD-BATTLE-ASH: an escort step may also carry the furnace that hunts the escorted truck.
   if (step?.furnaceActor) updateBattleFurnace(duel, worldJob, step, dt);
+  if (step?.roadRiders && worldJob.actors.some(actor => actor.furnace && !actor.furnace.dead)) {
+    for (const rider of step.roadRiders) {
+      updateJobActor(duel, worldJob, rider, 0);
+      pursueJobRider(duel, worldJob, rider, dt);
+    }
+  }
 }
 
 // The bellows riders wait at the wing gap until the chase crosses 400 m.
@@ -965,6 +974,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   if (!rider) return;
   const gasStep = worldJob.job.steps[worldJob.job.stepIndex];
   const gasRider = gasStep?.gasLoad && (actorDef.gasBlockCar || actorDef.gasBlockRider || actorDef.gasRaid);
+  const shipsRider = gasStep?.kind === 'day-4-ships' && gasStep.waitingActors?.includes(actorDef);
   if (gasRider) {
     if (!worldJob.job.stepState.gasLoaded) return;
     // A parked driver waits for his hard knock. A guard wakes only once.
@@ -983,7 +993,9 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
       rider.ramContact = false;
     }
   }
-  if ((!worldJob.job.stepState.loaded && !bellowsRider && !gasRider) || duel.state.onFoot && !actorDef.gasRaid) return;
+  const lastRider = actorDef.lastNightRider && (gasStep.id === 'last-road' || worldJob.job.stepState.loaded);
+  if ((!worldJob.job.stepState.loaded && !bellowsRider && !gasRider && !shipsRider && !lastRider) ||
+      duel.state.onFoot && !actorDef.gasRaid) return;
   // A wreck stays where it fell, even if it was already returning to its post.
   if (rider.health <= 0) return;
   const car = position(duel, duel.state);
@@ -999,8 +1011,8 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   }
   const night1Rider = worldJob.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridge &&
     worldJob.job.steps[worldJob.job.stepIndex]?.waitingActors?.includes(actorDef);
-  const emberRider = roadRider || furnaceRider || saltRider || night1Rider;
-  const ramRider = emberRider || bellowsRider || gasRider;
+  const emberRider = roadRider || furnaceRider || saltRider || night1Rider || shipsRider;
+  const ramRider = emberRider || bellowsRider || gasRider || lastRider;
   const campRider = roadRider && actorDef.scoopAmbush;
   if (campRider && !worldJob.job.stepState.campAwake && !worldJob.ridersRetreating) {
     rider.speed = 0;
@@ -1069,7 +1081,10 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     const nearRider = Math.hypot(car.x - rider.position.x, car.z - rider.position.z) <= 120;
     if (!rider.pursuing && (!visible || (!nearFence && (!nearRider || campFenceStanding)))) return;
   }
-  if (worldJob.ridersRetreating || rider.returningToPost) {
+  const shipsHelp = shipsRider && worldJob.job.stepState.aidCleared &&
+    Math.hypot(actorDef.start.position.x - worldJob.job.stepState.boxedAt.position.x,
+      actorDef.start.position.z - worldJob.job.stepState.boxedAt.position.z) <= 150;
+  if (worldJob.ridersRetreating || rider.returningToPost || shipsHelp) {
     rider.pursuing = false;
     const home = actorDef.start.position;
     const dx = home.x - rider.position.x, dz = home.z - rider.position.z;
@@ -1197,6 +1212,8 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
     if (!start) return;
     actor = {id: actorDef.id, position: {...start}, ...(Number.isFinite(actorDef.heading) ? {heading:actorDef.heading} : {}), health: actorDef.health ?? 100,
       pathProgress: 0, speed: 0, renderCar: actorDef.renderCar ?? null, stretchHealth: actorDef.health ?? 100,
+      ...(actorDef.plated && {plated: true}),
+      ...(actorDef.lastNightRider && {lastNightRider: true}),
       ...(named && (actorDef.path?.length ?? 0) > 1 ? {pathIndex: 1, pathProgress: 1 / (actorDef.path.length - 1)} : {}),
       ...(actorDef.id === FURNACE_ID ? {startedAtSec: worldJob.clockSec ?? 0} : {})};
     if (duel.course.def.scablands) {
@@ -1318,7 +1335,10 @@ function handleBattleEvent(duel, worldJob, actor, event) {
   const cue = BATTLE_CUES[event.type];
   if (cue) furnaceCue(duel, actor, cue, event.seconds ?? 0);
   if (event.type === 'stoke' && duel.state.cpuDifficulty === 'easy') duel._storyCallout(FURNACE_ARROWS[event.door] ?? '', event.seconds, true, true);
-  else if (event.type === 'comesOut') {
+  else if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'last-road') {
+    if (event.type === 'comesOut') duel._storyCallout('The furnace is coming up behind Bess.', 3);
+    if (event.type === 'dead') duel._storyCallout('The furnace has stopped.', 3);
+  } else if (event.type === 'comesOut') {
     // Moss sees it first, then Clinker speaks; the screen's caption queue shows both in order.
     duel._storyCallout(captionFor(worldJob, BATTLE_LINES.sighted), 2.6);
     duel._storyCallout(captionFor(worldJob, BATTLE_LINES.comesOut), 2.6);
@@ -1773,6 +1793,22 @@ function applyRequests(duel, worldJob, requests) {
       worldJob.open = {...worldJob.open, world: washed.world};
       continue;
     }
+    if (request.type === 'lastWalkersArrive') {
+      const at = request.place.position;
+      const current = worldJob.storyPeople ?? [];
+      const arriving = walkerGroupAt(at, Math.PI / 2, scablandsSurfaceHeightAt)
+        .filter(person => person.id.startsWith('walker-') && !current.some(present => present.id === person.id))
+        .slice(0, 3).map(person => ({...person, cart: false, action: 'walk',
+          path: [{...person.position, x: person.position.x + 12}]}));
+      worldJob.storyPeople = [...current, ...createStoryPeople(arriving)];
+      worldJob.solidGrid?.setStoryPeople(worldJob.storyPeople);
+      continue;
+    }
+    if (request.type === 'lastStoryMove') {
+      const person = worldJob.storyPeople?.find(item => item.id === request.id);
+      if (person) setStoryPersonAction(person, 'run', [request.place.position]);
+      continue;
+    }
     if (request.type === 'chapterCue') {
       duel.emit({arenaTell: {id: request.id, cue: request.cue, position: request.position, seconds: 0}});
       continue;
@@ -2204,11 +2240,20 @@ function playNight1Danger(duel, event) {
   }
 }
 
+function playChapterCues(duel, events, position) {
+  for (const event of events) {
+    if (event.cue && ['day4Cue', 'day4TowerRaised', 'day4GirderLoaded', 'day4GirderDropped'].includes(event.type))
+      duel.emit({arenaTell: {id: event.type, cue: event.cue, position: {...position}}});
+  }
+}
+
 function stageChapterStep(duel, worldJob) {
   const step = worldJob.job.steps[worldJob.job.stepIndex];
   const stage = step?.chapterStage;
   if (!stage) return;
   const {state} = duel;
+  if (Object.hasOwn(stage, 'vehicle'))
+    worldJob.vehicle = startWorkVehicle(stage.vehicle, {enabled: stage.vehicle !== null});
   if (stage.resetActors) {
     worldJob.actors = [];
     worldJob.follow = null;
@@ -2217,7 +2262,7 @@ function stageChapterStep(duel, worldJob) {
   if (stage.carStart) {
     state.onFoot = false;
     state.fighter = null;
-    placeThreadCar(duel, stage.carStart);
+    placeThreadCar(duel, stage.carStart, stage.carArmour);
     Object.assign(state, {airborne: false, yawVelocity: 0, pushVelocity: 0, _jumpY: null, _jumpOrigin: null});
   }
   if (stage.footStart) placeWorldFighter(duel, stage.footStart);
@@ -2226,8 +2271,8 @@ function stageChapterStep(duel, worldJob) {
   state.arena.markers = [];
   worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
   worldJob.solidGrid.setStoryPeople(worldJob.storyPeople);
-  worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, 1);
-  worldJob.tinTownGateProgress = 1;
+  worldJob.tinTownGateProgress = stage.townGateOpen === false ? 0 : 1;
+  worldJob.solidGrid.setTownGate(NIGHT_2_SITES.gate, worldJob.tinTownGateProgress);
   worldJob.solidGrid.setBarricades(step.barriers ?? []);
   updateJobActors(duel, worldJob, 0);
 }
@@ -2530,6 +2575,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         next.stepState.talk?.index === before?.index) next.stepState.screen = previousScreen;
     worldJob.talkAction = null;
     worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+    playChapterCues(duel, next.events, position(duel, state));
     routeWorldNight2(duel, worldJob, previousStep, next);
     worldJob.job = next;
     if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
@@ -3030,6 +3076,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   worldJob.gasCarContacts = [];
   worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+  playChapterCues(duel, next.events, point);
   routeWorldNight2(duel, worldJob, previousStep, next);
   worldJob.job = next;
   if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
@@ -3045,6 +3092,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       duel.featureFlags?.enabled('home-ground') === true) {
     syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);
   }
+  if (currentStep?.kind === 'day-4-girders' && currentStep === next.steps[next.stepIndex]) syncHaulVehicle(worldJob);
   if (currentStep?.kind === 'haul') {
     syncHaulVehicle(worldJob);
     for (const event of next.events) playHaulEvent(duel, worldJob, event, point);
@@ -3188,7 +3236,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position}});
     // The battle's furnace counts each of Big Bess's rests once it is out; after the third it is spent (old-smoke.js).
     // Rests she had before it came out are the riders' doing and burn none of its coal.
-    if (event.type === 'rest' && worldJob.definition.battle === true) {
+    if (event.type === 'rest' && (worldJob.definition.battle === true || currentStep?.furnaceActor?.battle)) {
       const hunter = worldJob.actors.find(actor => actor.furnace?.battle);
       if (hunter) furnaceRested(hunter.furnace);
     }

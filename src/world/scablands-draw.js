@@ -323,7 +323,7 @@ const colour = (geometry, hex) => {
 // Drawn as old riveted steel: every member its own shade of rust (from the member's place, so it never changes), a gusset plate at every
 // joint, crossed wind bracing overhead, a portal with knee braces at each end, a plank deck with timber kerbs, and piers with caps and a
 // dark band where the floods stood. The solid shapes a car meets are unchanged (src/world/scablands-solids.js).
-export function girderBridgeGeometry({length = 176, deckWidth = 15, bay = 11, depthBelow = 9} = {}) {
+export function girderBridgeGeometry({length = 176, deckWidth = 15, bay = 11, depthBelow = 9, readParts} = {}) {
   const parts = [], half = length / 2, rail = deckWidth / 2 + .3, top = 5.4;
   // A shade of rust for the member at (a, b): deep red-brown through dark scale to a pale orange bloom.
   const shade = (a, b, dark = 1) => {
@@ -384,11 +384,12 @@ export function girderBridgeGeometry({length = 176, deckWidth = 15, bay = 11, de
     parts.push(colour(box(deckWidth - 3, stain, 3.4, 0, -.25 - tall - stain / 2, along), 0x4f4a45));
     parts.push(colour(box(deckWidth - 1.6, .7, 4.2, 0, -1.15, along), 0x827a72));
   }
+  readParts?.(parts,planks);
   return mergeGeometries(parts.map(part => part.toNonIndexed()));
 }
 
 // The Pipe: a narrow deck one car wide with an old pipeline on piers beside it, flanged every few metres.
-export function pipeGeometry({length = 176, deckWidth = 8.4, depthBelow = 9} = {}) {
+export function pipeGeometry({length = 176, deckWidth = 8.4, depthBelow = 9, readParts} = {}) {
   const parts = [], half = length / 2, rust = 0x47301f, pipeRadius = 1.15, pipeX = deckWidth / 2 + 2.2;
   parts.push(colour(box(deckWidth, 1.2, length, 0, -.6, 0), 0x4b4137));
   const pipe = new THREE.CylinderGeometry(pipeRadius, pipeRadius, length, 14, 1, false);
@@ -399,11 +400,12 @@ export function pipeGeometry({length = 176, deckWidth = 8.4, depthBelow = 9} = {
   }
   for (let z = -half + 9; z < half; z += 22) parts.push(colour(box(1.1, depthBelow + 2.4, 1.1, pipeX, -depthBelow / 2 + .35, z), 0x3d3630));
   for (const along of [-half * .6, 0, half * .6]) parts.push(colour(box(deckWidth - 2, depthBelow + .6, 2.6, 0, -depthBelow / 2 - .45, along), 0x6b6358));
+  readParts?.(parts,1);
   return mergeGeometries(parts.map(part => part.toNonIndexed()));
 }
 
 // The crossings' structures, each a mesh placed on its road: {group, update(x, z)}. `material` is the rusted steel's.
-export function createCrossings({river = RIVER_LAND, net = ROAD_NET, plainAt, material, range = 2600}) {
+export function createCrossings({river = RIVER_LAND, net = ROAD_NET, plainAt, material, range = 2600, readParts}) {
   const group = new THREE.Group(), made = [];
   group.name = 'Scablands crossings';
   for (const crossing of river.crossings) {
@@ -411,7 +413,8 @@ export function createCrossings({river = RIVER_LAND, net = ROAD_NET, plainAt, ma
     const hit = net.nearest(crossing.x, crossing.z);
     if (!hit) continue;
     const a = hit.road.points[hit.index], b = hit.road.points[hit.index + 1], heading = Math.atan2(b.x - a.x, b.z - a.z);
-    const length = 176, geometry = crossing.kind === 'bridge' ? girderBridgeGeometry({length}) : pipeGeometry({length});
+    const length = 176, build = crossing.kind === 'bridge' ? girderBridgeGeometry : pipeGeometry;
+    const geometry = build({length,readParts:readParts && ((parts,deckCount)=>readParts(crossing.id,parts,deckCount))});
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = crossing.name; mesh.castShadow = true; mesh.receiveShadow = true;
     // The deck is level with the plain at its two ends: it is tipped to lie between them, and stands on the road's own heading.
@@ -431,7 +434,7 @@ export function createCrossings({river = RIVER_LAND, net = ROAD_NET, plainAt, ma
 // The Steps are rock ledges cut down to the river and up again (the ground's own shape, src/world/scablands-regions.js). The way a car climbs
 // them is marked: a worn lane 3.6 m wide straight across the river with a dashed pale line down its middle, a low cairn every 16 m beside it, and a
 // painted post (2.2 m, solid: src/world/scablands-solids.js) either side of the lane where the ledges meet the plain. Built once, when the player nears it.
-export function createStepsWay({river = RIVER_LAND, plainAt, range = 2600}) {
+export function createStepsWay({river = RIVER_LAND, plainAt, range = 2600, readMarkers}) {
   const way = stepsWayFor(river), group = new THREE.Group();
   group.name = 'The Steps, marked way';
   if (!way) return {group, way, update() {}, dispose() {}};
@@ -468,6 +471,8 @@ export function createStepsWay({river = RIVER_LAND, plainAt, range = 2600}) {
     const post = new THREE.BoxGeometry(.2, 2.2, .2); post.translate(p.x, base + 1.1, p.z); parts.push(colour(post, 0x7a6e5e).toNonIndexed());
     const band = new THREE.BoxGeometry(.24, .5, .24); band.translate(p.x, base + 1.9, p.z); parts.push(colour(band, 0xb5532a).toNonIndexed());
   }
+  // The first part is the painted ground ribbon. Only the stones and posts have a body.
+  readMarkers?.(parts.slice(1));
   for (const part of parts) part.deleteAttribute('uv');
   const merged = mergeGeometries(parts);
   const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));

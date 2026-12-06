@@ -836,14 +836,15 @@ assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf
       }));
   }
   const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const floor = (at, feet) => ({...at, y: scablandsActorHeightAt(at.x, at.z, feet.y)});
+  const walkingHeight = (x,z,feet) => grid.walking.crossingGroundAt(x,z,feet) ?? scablandsActorHeightAt(x,z,feet);
+  const floor = (at, feet) => ({...at, y: walkingHeight(at.x, at.z, feet.y)});
   function walkable(from, to, radius = FIGHTER_RULES.radius, ignore) {
     if (wallBetween(from, to, radius, ignore)) return false;
     const length = gap(from, to), parts = Math.max(1, Math.ceil(length / .5));
     let y = from.y;
     for (let i = 1; i <= parts; i++) {
       const x = from.x + (to.x - from.x) * i / parts, z = from.z + (to.z - from.z) * i / parts;
-      const next = scablandsActorHeightAt(x, z, y);
+      const next = walkingHeight(x, z, y);
       if (next <= FIGHTER_RULES.seaLevel || Math.abs(next - y) > FOOT_GRADE * length / parts + 1e-6) return false;
       y = next;
     }

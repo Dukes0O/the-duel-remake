@@ -1,15 +1,15 @@
-# WALK-SOLIDS-SITES · Iron Line radio mast
+# WALK-SOLIDS-SITES · the Scrapdome yard
 
-Checked `270ddf4c926778b7b5be6aef08e68e8e91725cf4` from claim `a598e0337`. All 62 native suites passed, including five card checks, four guards and affected older suites. Node 22 built in 3.81 s.
-Memory-only Easy completed all nine Everburn jobs 10/10 each, 80/80 deliveries and 10/10 battles. Iron Mule Easy completed Points Failure 10/10 and The Wrong Wagon 10/10.
-The walking cutter uses the scene’s placed mast, both rail terrain heights and its fixed world elevation. It fits the eight faces with 61 boxes. The lowest ring is 9 m up.
-Changed assertions — added an exact recut and disabled/prepared loader checks. Three new tests failed on the claim: walking returned the car cylinder, the side lane was blocked, and the saved roadside could not reach the mast’s edge. Vehicle assertions and existing thresholds are retained.
-Removed — the vehicle mast cylinder from walking queries. Fighters and foot movers use the measured pole. The original cylinder still stops cars and remains in the switch-off game.
+Checked on `integration/wasteland` at `82f32cbbf` plus this commit (built by Claude on the night of 5 December). Guards `core`, `test-replays`, `test-combat-replays` and `test-world-composition`, the new `test-yard-walking`, the four older walking suites (`test-river-crossings-walking`, `test-iron-mast-walking`, `test-boneyard-walking`, `test-everburn-walking`), `test-walk-solids`, `test-site-reach`, `test-scablands-solid`, `test-manifest-await` and every older suite that names `scablands-solids.js` or the yard's drawing: 45 suites, all passed. The build passed.
+The cutter measured 3,352 boxes from the yard's drawing: the 98 wall sheets with their posts, rails and props, the four containers set in the wall and the 10 road-side posts, the gate's towers, lookouts, truss and two open leaves, the mast's four legs and braces, and the dome's ribs and hung panels. The name plate hangs 5.8 m up and is marked as not walkable.
+Changed assertions: none. Added `test-yard-walking`, the exact recut of the yard in `sites-walk-checks.mjs` and the cold and prepared loading of the yard in `test-manifest-await.mjs`.
+Seen failing before the change: a walker got the 116 car boxes of the yard (the dome as one round shape 19 m across, the mast as one solid block 5.2 m square, the gate towers as two boxes), so the fighter was stopped 10.65 m into a 24 m walk through the dome's doorway and a clear walk from the road into the dome was refused. All three tests failed on the unchanged code.
+Removed: a walker on foot no longer meets any of the 116 yard car boxes. Cars, raiders in cars and the switch-off game keep them unchanged. With no yard in the job nothing of it is walkable, as nothing of it is drawn.
 
 ## For Claude to review
 
-Check contact on both rail grades, the 1.31 m side lanes, Pim’s platform and the three switches. The next family is bridge/pipe/Steps, followed by the yard, salt shelter, braziers, barricades, conditional town/Vane and Home Ground ditch/kiosk. Ratchet item 6’s cold start and item 7’s eave in `src/world/open/looks/home-ground-look.js` were covered earlier.
+The yard's cells are cut in the world's directions from a ring of sheets that lean and turn a little, so a sheet is a few centimetres thicker than drawn. The walls stay closed. Look at the gate: the two open leaves now stop a person who walks across them, where a car never met them. The door of the dome and the gap between the mast's legs are open to a person.
 
 ## For Claude to run
 
-Use a memory career for `look-iron-line`, `look-home-fix-d` and `scablands-solid`. From the Iron Line save, walk both sides of the pole and bump it head-on. Then speak to Pim, work the three switches and return to the car. The mast is drawn in code. The Boneyard, Ridge and well hand walks remain owed.
+Use memory saves for `scablands-solid` and `everburn-job1`. Walk in through the dome's doorway and out again, walk between the mast's legs, take the gate's middle and bump one of the two open leaves. Prior mast, wreck, well, Ridge and river hand walks are also owed.

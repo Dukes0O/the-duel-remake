@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {App} from '../src/app.js';
+import {EMBER_JOBS} from '../src/story/ember-save.js';
+import {worldForProfile} from '../src/world/open/open-world.js';
+import {settleOpenWorld} from '../src/world/open/open-save.js';
+import {keepRoutine, routineFor} from '../src/world/open/routine-run-rule.js';
 import {applyChoice, createLedger} from '../src/story/ledger.js';
-import {bankStoryOpenWorld} from '../src/story/ledger-save.js';
+import {bankStoryOpenWorld, beginLedger, savedLedger} from '../src/story/ledger-save.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {outingAvailable} from '../src/world/open/day-rule.js';
 import {chooseDay3, createDay3} from '../src/world/jobs/day-3-rule.js';
 import {finishDay3} from '../src/world/jobs/day-3-close.js';
 import {day3Job} from '../src/world/jobs/day-3.js';
 import {answerMesaRadio, createMesaGround, mesaFinisher, mesaLesson, mesaRadioAnswers, mesaRescueEffects,
-  mesaStart, mesaStartedEffects, mesaTrouble, settleMesaAtDusk, stepMesaBore} from '../src/world/jobs/day-3-mesa-rule.js';
+  mesaStart, mesaStartedEffects, mesaTrouble, pendingMesaAnswer, settleMesaAtDusk, stepMesaBore} from '../src/world/jobs/day-3-mesa-rule.js';
 import {stepMesaRadio} from '../src/world/jobs/day-3-mesa.js';
 import {fieldBattleJob, gasRunJob, gasRunLength} from '../src/world/jobs/gas-run.js';
 import {borerHasFace} from '../src/machines/borer.js';
@@ -122,5 +127,59 @@ test('a later gas run uses a shorter driveable crossing with no raid in the tunn
     }
     assert(inside >= 1500 && tunnels.mouths.length === 2 && tunnels.startOpen && tunnels.endOpen);
     assert(ambushes.every(row => path.findIndex(point => point.position === row.place.position) > last));
+  }
+});
+
+test('a delivered trip can still carry an outstanding radio reply after a refused delivery', () => {
+  const saved = Array.from({length: 80}, (_, seed) => {
+    const ledger = prepared(seed, [friend, mark('dace-kept-watch'), mark('scout-escaped'),
+      {type: 'debt', id: 'walkers-watch', person: 'walkers', text: 'The Walkers owe a watch.'}]);
+    return {...ledger, night: 4};
+  }).find(mesaTrouble);
+  assert(saved);
+  assert.equal(mesaTrouble({...saved, feud: 'constructor'}), mesaTrouble({...saved, feud: 'Watching'}));
+  const oldStorage = globalThis.localStorage, oldCancel = globalThis.cancelAnimationFrame;
+  const memory = new Map();
+  globalThis.localStorage = {getItem: key => memory.get(key) ?? null,
+    setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key)};
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    const app = new App();
+    const flags = new Set(['hidden-road', 'story-choices', 'story-day-3', 'story-everburn', 'scablands-runs']);
+    app.duel.featureFlags = {enabled: id => flags.has(id)};
+    const stock = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    const started = beginLedger(stock, {seed: saved.seed, night: 4, embers: 2}).profile;
+    const full = {...started, story: {...started.story, ledger: {...saved, version: 1}, ember: {read: true, jobs: EMBER_JOBS, feud: 1}}};
+    const complete = (profile, answer) => {
+      const result = {winnerId: 'player'};
+      const next = app._story.awardEmberResult({previous: profile, awardedProfile: profile, result, gasRun: true,
+        state: {arena: {mode: 'world-job', worldJob: {}}}, runDefinition: {road: 'long'}, trip: {night: 4, passenger: null},
+        job: {routineGasArrival: {load: 60, clean: true}, mesaRadioAnswer: answer}});
+      return {next, result};
+    };
+    const loaded = worldForProfile(full);
+    const duplicateWorld = keepRoutine(loaded, {...routineFor(loaded), handNight: 4, deliveredNight: 4, handRuns: 1});
+    const duplicate = settleOpenWorld(full, duplicateWorld, {atStart: loaded}).profile;
+    const duplicateResult = complete(duplicate, 'send-friends');
+    assert.equal(duplicateResult.result.routineGas, undefined);
+    assert.equal(routineFor(worldForProfile(duplicateResult.next)).handRuns, 1);
+    assert.equal(pendingMesaAnswer(savedLedger(duplicateResult.next)).answer, 'send-friends');
+    assert(savedLedger(duplicateResult.next).obligations.some(row => row.id === 'walkers-watch'));
+
+    flags.delete('story-everburn');
+    const refused = complete(full, 'send-friends');
+    assert.equal(refused.result.routineGas, undefined);
+    const restored = JSON.parse(JSON.stringify(refused.next));
+    assert.equal(pendingMesaAnswer(savedLedger(restored)).answer, 'send-friends');
+    assert(savedLedger(restored).obligations.some(row => row.id === 'walkers-watch'));
+    flags.add('story-everburn');
+    const delivered = complete(restored, null);
+    assert.equal(delivered.result.routineGas.gas, 60);
+    assert.equal(pendingMesaAnswer(savedLedger(delivered.next)), null);
+    assert(!savedLedger(delivered.next).obligations.some(row => row.id === 'walkers-watch'));
+    assert(savedLedger(delivered.next).marks.includes('mesa-radio-answered'));
+  } finally {
+    globalThis.localStorage = oldStorage;
+    globalThis.cancelAnimationFrame = oldCancel;
   }
 });

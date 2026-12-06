@@ -37,6 +37,12 @@ function carPoint(course, car) {
   return course.groundAt(car.s, car.lateral, course.def?.scablands ? car.groundHeight : undefined);
 }
 
+function fighterGroundAt(course,car,s,lateral,feet) {
+  const point = course.groundAt(s,lateral,feet);
+  const y = car?.arena?.worldJob?.solidGrid?.walking?.crossingGroundAt?.(point.x,point.z,feet);
+  return y == null ? point : {...point,y};
+}
+
 function nearbyObstacles(course, car, fromS, toS, from, to) {
   const obstacles = course.obstaclesNear(fromS, toS);
   // The Scablands' solids are found by a grid by world position (SCABLANDS-LAND round 4, slice 2b): a person cannot walk through a building.
@@ -91,7 +97,7 @@ function besideCar(course, car, requireClear = false) {
   if (requireClear) for (const r of [6,12,24,48,96]) offsets.push([0,r],[0,-r],[-r,0],[r,0],[-r,r],[r,-r],[-r,-r],[r,r]);
   for (const [ds, dl] of offsets) {
     const s = car.s + ds, lateral = car.lateral + dl;
-    const point = course.groundAt(s, lateral, course.def?.scablands ? car.groundHeight : undefined);
+    const point = fighterGroundAt(course,car,s, lateral, course.def?.scablands ? car.groundHeight : undefined);
     const projected = {...point, s, lateral};
     if (!allowedGround(course, projected, car)) continue;
     if (!blockedByScenery(course, car, point, point, s, s)) return projected;
@@ -105,7 +111,7 @@ function besideCar(course, car, requireClear = false) {
 
 export function createFighter(course, car, options = {}) {
   const initial = Number.isFinite(options.s) && Number.isFinite(options.lateral)
-    ? {...course.groundAt(options.s, options.lateral, options.height),
+    ? {...fighterGroundAt(course,car,options.s, options.lateral, options.height),
       s: options.s, lateral: options.lateral}
     : besideCar(course, car);
   if (!allowedGround(course, initial, car))
@@ -167,7 +173,7 @@ function attemptMovement(course, car, fighter, dx, dz, feetY, airborne, platform
   if (!dx && !dz) return {moved: false};
   const x = fighter.x + dx, z = fighter.z + dz;
   const nearest = course.nearest(x, z, fighter.s);
-  const ground = course.groundAt(nearest.s, nearest.lateral,
+  const ground = fighterGroundAt(course,car,nearest.s, nearest.lateral,
     course.def?.scablands || course.groundTunnels ? feetY : undefined);
   if (course.def?.scablands) {
     const interior = scablandsInteriorAt(x, z, fighter.groundY);
@@ -292,14 +298,14 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
       let point;
       if (free) {
         const at = course.nearest(free.x,free.z,fighter.s);
-        const ground = course.groundAt(at.s,at.lateral,fighter.groundY);
+        const ground = fighterGroundAt(course,car,at.s,at.lateral,fighter.groundY);
         const proposed = {...ground, x:free.x, z:free.z, s:at.s, lateral:at.lateral};
         if (allowedGround(course,proposed,car) && nearestFreeWalkPoint(walking,proposed,T.radius) === null) point = proposed;
       }
       if (!point) {
         walkingOut = !!(input.forward || input.back || input.left || input.right);
         if (!walkingOut && prior) {
-          const ground = course.groundAt(prior.s,prior.lateral,prior.y);
+          const ground = fighterGroundAt(course,car,prior.s,prior.lateral,prior.y);
           const previous = {...prior,y:ground.y};
           if (Math.abs(previous.y-prior.y)<.6 && allowedGround(course,previous,car) &&
               nearestFreeWalkPoint(walking,previous,T.radius)===null) point = previous;
@@ -337,7 +343,7 @@ export function stepFighter(course, car, fighter, input = {}, dt = FIGHTER_STEP_
 
   const homeFloor = !fighter.deckPlate ? homeFloorAt(input.homePlatforms, fighter.x, fighter.z, fighter.y) : null;
   if (homeFloor !== null) {
-    const surface = course.groundAt(fighter.s, fighter.lateral, fighter.y).y;
+    const surface = fighterGroundAt(course,car,fighter.s, fighter.lateral, fighter.y).y;
     fighter.groundY = Math.max(surface, homeFloor);
     fighter.airHeight = Math.max(0, fighter.y - fighter.groundY);
   }
