@@ -500,6 +500,16 @@ for (const generator of nativeGenerators) check(`${generator.script} retains its
 
 const fixtureRoots = [mkdtempSync(join(tmpdir(), 'duel-blender-paths-a-')), mkdtempSync(join(tmpdir(), 'duel-blender-paths-b-'))];
 try {
+  check('the three accepted Ash bodies rebuild at their normal game paths', () => {
+    for (const role of ['smotherer', 'thrower', 'raider']) {
+      const name = 'ash-' + role;
+      for (const fixtureRoot of fixtureRoots) {
+        const plan = pathPlan({script:'tools/blender/people-crew.py', args:['--only', name]}, fixtureRoot);
+        assert.deepEqual(relativePaths(fixtureRoot, plan.glb, '.glb'), ['public/assets/models/wasteland/people/' + name + '.glb']);
+        assert.deepEqual(readdirSync(fixtureRoot), []);
+      }
+    }
+  });
   for (const generator of wildlifeGenerators) {
     check(generator.script + ' plans only its runtime candidate without Blender or writes', () => {
       for (const fixtureRoot of fixtureRoots) {

@@ -226,12 +226,14 @@ export async function run(context) {
     }
     if (label.startsWith('post-')) await call(() => {
       const {scene, camera} = window.__render;
-      const coat = scene.getObjectByName('Town Ash Men').getObjectByName('fighter-plates');
-      const matrix = coat.matrix.clone();
-      coat.getMatrixAt(0, matrix);
-      const chest = camera.position.clone().setFromMatrixPosition(matrix).applyMatrix4(coat.matrixWorld);
-      const projected = chest.project(camera);
-      if (!coat.count || ![projected.x, projected.y, projected.z].every(n => Math.abs(n) < 1))
+      const world = window.__qaApp.duel.state.arena.worldJob;
+      const guard = world.actors.find(person => person.footFightKind === 'ash-smotherer');
+      const drawings = scene.getObjectByName('Town Ash Men').getObjectByName('Ash body drawings');
+      const man = drawings.children.find(person => person.visible && person.userData.fightActor === guard.id);
+      const chest = man?.getObjectByName('chest');
+      if (!chest?.isBone) throw Error('The defender’s fitted chest did not load');
+      const projected = chest.getWorldPosition(camera.position.clone()).project(camera);
+      if (![projected.x, projected.y, projected.z].every(n => Math.abs(n) < 1))
         throw Error('The drawn defender is outside the picture: ' + projected.toArray());
     });
     await context.screenshot(label);

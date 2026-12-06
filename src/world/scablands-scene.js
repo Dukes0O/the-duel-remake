@@ -1,3 +1,4 @@
+import {createMountedAsh} from './ash-bodies.js';
 import {CAST_BODIES} from './cast.js';
 import {shadePhotographedBody} from '../photographed-body.js';
 import {createNight1Look} from './night-1-look.js';
@@ -846,13 +847,15 @@ export function createScablandsScene(course,options={}){
   // SHIPS-DECKS: the night storm, made the first time a step asks for it. Its beam and dust keep the view's own clock.
   let dustNight = null, stormLook = null, dustSeconds = 0;
   const dustHere = {x: 0, y: 0, z: 0};
-  const brandAuntie=createBrandAuntie();group.add(brandAuntie.group);
+  const brandAuntie=createBrandAuntie(loadAsset);group.add(brandAuntie.group);
   const carriedBrand=createCarriedBrand();group.add(carriedBrand.group);
-  const brandAshView=createBrandAshView();group.add(brandAshView.group);
+  const brandAshView=createBrandAshView({loadAsset});group.add(brandAshView.group);
   let townRaidAshView;
   let roadRidersView;
-  const brandThief=createBrandThief();group.add(brandThief.group);
-  const bellowsView=createBellowsView(course);group.add(bellowsView.group);
+  const mountedAsh = createMountedAsh(course, loadAsset);
+  group.add(mountedAsh.group);
+  const brandThief=createBrandThief(loadAsset);group.add(brandThief.group);
+  const bellowsView=createBellowsView(course,loadAsset);group.add(bellowsView.group);
   let cinderRequested=false;
   function requestCinder(){
     if(cinderRequested)return;
@@ -1128,7 +1131,7 @@ export function createScablandsScene(course,options={}){
       // OPEN-DOORS: the occupied sheds replace these two shells in roam.
       tinTownShacks.userData.occupied.visible = !worldJob?.serviceSheds;
       brandLamps.update(worldJob);
-      brandAuntie.update(worldJob);
+      brandAuntie.update(worldJob,state?.onFoot ? state.fighter : here);
       const inLongCold = worldJob?.definition?.id === NIGHT_5_ID;
       if (inLongCold && !longCold) longCold = createLongColdView(group);
       const longColdBridge = inLongCold && worldJob.chapter?.blanket
@@ -1212,7 +1215,7 @@ export function createScablandsScene(course,options={}){
       const inRaid = raidStep?.kind === 'town-raid';
       if (inRaid && (!townRaidAshView || townRaidAshView.capacity < raidStep.count)) {
         if (townRaidAshView) { group.remove(townRaidAshView.view.group); townRaidAshView.view.dispose(); }
-        const view = createBrandAshView({raidCapacity: raidStep.count});
+        const view = createBrandAshView({raidCapacity:raidStep.count,loadAsset});
         group.add(view.group);
         townRaidAshView = {capacity: raidStep.count, view};
       }
@@ -1220,12 +1223,12 @@ export function createScablandsScene(course,options={}){
       brandAshView.update(inRaid ? null : worldJob, drawnShift, brandLamps.firstLantern, walker);
       townRaidAshView?.view.update(inRaid ? worldJob : null, drawnShift, brandLamps.firstLantern, walker);
       if (worldJob?.riderFight && !roadRidersView) {
-        roadRidersView = createBrandAshView({road:true});
+        roadRidersView = createBrandAshView({road:true,loadAsset});
         group.add(roadRidersView.group);
       }
-      roadRidersView?.update(worldJob,drawnShift);
-      brandThief.update(worldJob,drawnShift);
-      bellowsView.update(state,drawnShift);
+      roadRidersView?.update(worldJob,drawnShift,null,walker);
+      brandThief.update(worldJob,drawnShift,walker);
+      bellowsView.update(state,drawnShift,walker);
       const glass = hotDeliveryGlass(worldJob);
       glassPatch.visible = !!glass;
       if (glass) {
@@ -1450,7 +1453,7 @@ export function createScablandsScene(course,options={}){
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
-    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
+    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();

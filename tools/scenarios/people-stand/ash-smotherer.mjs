@@ -18,7 +18,7 @@ async function setStand(rows, role) {
       !Object.getOwnPropertyDescriptor(window,'localStorage')?.value) throw Error('Memory-only tab required');
   const {GLTFLoader,AnimationMixer} = window.P4KitsQa;
   const {scene} = window.__render;
-  const asset = await new GLTFLoader().loadAsync('/assets/models/wasteland/trial/ash-'+role+'.glb');
+  const asset = await new GLTFLoader().loadAsync('/assets/models/wasteland/people/ash-'+role+'.glb');
   const model = asset.scene, mixer = new AnimationMixer(model);
   const clips = new Map(asset.animations.map(c => [c.name,c]));
   for (const id of ['idle','turn','walk','sprint','raise-arm','strike','struck','fall','lying',...rows.map(row=>row[1])]) {
@@ -204,12 +204,68 @@ async function portraitPair(index, angle, label, photo) {
   } finally { boxes.visible = true; model.visible = false; renderer.setRenderTarget(target); }
 }
 
+function placeSix() {
+  const app=window.__qaApp, state=app.duel.state, w=state.arena.worldJob;
+  const {at}=window.smothererStand;
+  const drawing=window.__render.scene.getObjectByName('Town Ash Men').getObjectByName('Ash body drawings');
+  drawing.userData.releasedStudy=false;
+  const basis=w.actors[0], fight=w.job.stepState.brandAsh;
+  const kinds=['ash-smotherer','ash-smotherer','ash-thrower','ash-thrower','ash-searcher','ash-searcher'];
+  w.actors=kinds.map((kind,i)=>{
+    const x=at.x+(i-2.5)*1.12, z=at.z, id='ash-sheet-'+i;
+    const land=window.__render.scene.getObjectByName('The Scablands');
+    const y=land.userData.drawnGroundHeightAt(x,z);
+    fight.men[id]={kind,health:40,strike:null,ash:null};
+    return {...basis,id,x,y,z,yaw:0,footFightKind:kind,health:40,knockedDown:false,flameAsh:null,fellAt:undefined};
+  });
+  w.job.stepState.smothering=false;
+  app.onFrame(state);
+}
+
+function sixInGame() {
+  const app=window.__qaApp;
+  app.onFrame(app.duel.state);
+  const group=window.__render.scene.getObjectByName('Town Ash Men').getObjectByName('Ash body drawings');
+  return group.children.filter(n=>String(n.userData.fightActor).startsWith('ash-sheet-')&&n.visible).length===6;
+}
+
+function photographSix() {
+  const q=window.smothererStand, {camera,renderer,scene}=window.__render;
+  const group=scene.getObjectByName('Town Ash Men').getObjectByName('Ash body drawings');
+  const men=group.children.filter(n=>String(n.userData.fightActor).startsWith('ash-sheet-')&&n.visible);
+  if(new Set(men.map(n=>n.name)).size!==6) throw Error('Two men in the raid row have the same body and shade');
+  const aim=q.at;
+  camera.position.set(aim.x,aim.y+1.65,aim.z+6.7); camera.lookAt(aim.x,aim.y+.98,aim.z);
+  camera.fov=42;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  const old=renderer.getRenderTarget();
+  renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,camera);
+  const view=renderer.domElement, previous=q.canvas;
+  const combined=document.createElement('canvas');
+  const w=combined.width=previous.width,h=previous.height;
+  combined.height=h+418;
+  const g=combined.getContext('2d');g.drawImage(previous,0,0);
+  g.fillStyle='#16191d';g.fillRect(0,h,w,418);g.fillStyle='white';g.font='bold 16px sans-serif';
+  g.fillText('Tin Town · six Ash Men in their two coat shades',8,h+19);
+  const crop=view.width*370/w;g.drawImage(view,0,(view.height-crop)/2,view.width,crop,0,h+24,w,370);
+  g.textAlign='center';
+  for (const man of men) {
+    const point=man.position.clone().project(camera);
+    g.fillText(man.name.replace(/^Ash /,''),(point.x+1)*w/2,h+411);
+  }
+  q.canvas=combined;renderer.setRenderTarget(old);
+  return men.map(man=>({id:man.userData.fightActor,appearance:man.name,clip:man.userData.clip}));
+}
+
+
 export async function smothererStand(context,role='smotherer') {
   const exposures=role==='smotherer'?rows:[...rows.slice(0,9),...(role==='thrower'?
     [['Warning · arm back','throw',.32],['Sack released','throw',.60]]:
     [['Mounted · front','ride',.1],['Mounted · seat','ride',.55]])];
   const call=(fn,...args)=>context.evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
   const {foes,lamp,entries,maxHealth}=await prepareLampLook(context, [], {loadTrial:true});
+  await call(() => {
+    window.__render.scene.getObjectByName('Town Ash Men').getObjectByName('Ash body drawings').userData.releasedStudy = true;
+  });
   await call(pose,'approach',createFootFight(foes),lamp,entries,maxHealth,FOOT_FIGHT_RULE.lamp.deadline);
   await call(setStand,exposures,role);
   const home=NIGHT_1_SITES.home.position;
@@ -230,6 +286,11 @@ export async function smothererStand(context,role='smotherer') {
       }
     }
   }
+  await call(place,false,{...home,z:home.z-6});
+  await call(placeSix);
+  await context.waitFor('('+sixInGame.toString()+')()', 'six loaded Ash Men', 60000);
+  const six = await call(photographSix);
+  await writeFile(join(context.outputDir,role+'-six.json'),JSON.stringify(six,null,2)+'\n');
   const jpg=await call(()=>{
     const c=window.smothererStand.canvas;
     for(const quality of [.86,.75,.65,.55,.45,.35]) {

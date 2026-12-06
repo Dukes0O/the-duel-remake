@@ -1,3 +1,6 @@
+import {createMountedAsh} from '../src/world/ash-bodies.js';
+import {readFileSync} from 'node:fs';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createOnFootFigures, MAX_FIGHTER_FIGURES} from '../src/onfoot-figures.js';
@@ -119,3 +122,65 @@ assert.equal(scene.onFootFigures.group.visible,false,
   'ordinary race mode never shows a fighter figure');
 scene.dispose();
 console.log('On-foot figures: twelve pooled poses, jump, yaw, knockdown, first-person hide and four draw calls pass.');
+
+{
+  const requests=[];
+  const loader=new GLTFLoader();
+  loader.register(()=>({name:'NODE_COLOR_IMAGE',loadTexture:()=>Promise.resolve(new THREE.Texture())}));
+  async function loadAsset(path) {
+    requests.push(path);
+    const bytes=readFileSync(new URL('../public'+path,import.meta.url));
+    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  }
+  const view=createBrandAshView({raidCapacity:6,loadAsset});
+  const actors=Array.from({length:6},(_,i)=>({...fighter(i),id:'ash-'+i,brandAsh:true,footFightKind:'ash-searcher',health:40}));
+  const men=Object.fromEntries(actors.map(actor=>[actor.id,{kind:'ash-searcher',health:40,strike:null}]));
+  const world={actors,clockSec:2,job:{steps:[{kind:'town-raid',brand:true}],stepIndex:0,stepState:{brandAsh:{men,strikeCues:{}}}}};
+  const near={x:0,z:18}, draw=eye=>view.update(world,()=>.2,null,eye);
+  draw(near);
+  assert.equal(view.figures.meshes.plates.count,0,'a loaded game never shows an Ash box while its body arrives');
+  await view.figures.whenReady();
+  draw(near);
+  assert.equal(new Set(requests).size,3,'three installed Ash bodies serve six men');
+  assert.equal(view.figures.meshes.plates.count,0,'the loaded Ash bodies replace their old boxes');
+  const paired=actors.map(actor=>view.group.getObjectByProperty('name','Ash body drawings').children.find(n=>n.userData.fightActor===actor.id));
+  assert.equal(new Set(paired.map(man=>man?.name)).size,6,'three roles each draw a grey and a charcoal coat');
+  for(const man of paired){
+    const skins=[];man.traverse(n=>{if(n.isSkinnedMesh&&n.visible)skins.push(n);});
+    assert.equal(skins.length,1);assert.equal(skins[0].userData.lod,'near');
+    const {coatUv,coatSleeves=[]} = skins[0].userData;
+    assert.equal(coatUv.length,4);
+    assert.equal(coatSleeves.length,man.name.includes('thrower') ? 0 : 8,'a sleeveless quilt leaves the shirt sleeves alone');
+    for (const value of [...coatUv,...coatSleeves]) assert.ok(value >= 0 && value <= 1,'coat rectangle stays on the photograph');
+  }
+  Object.assign(actors[0],{knockedDown:true,fellAt:2});
+  world.clockSec=2.375;draw(near);
+  assert.equal(paired[0].userData.clip,'fall');
+  assert.equal(paired[0].position.x,actors[0].x);
+  assert.equal(paired[0].position.z,actors[0].z);
+  world.clockSec=3.1;draw({x:90,z:90});
+  assert.equal(paired[0].userData.clip,'lying');
+  for(const man of paired)man.traverse(n=>{if(n.isSkinnedMesh)assert.equal(n.visible,n.userData.lod==='far');});
+  actors[0].flameAsh={age:.2};draw(near);
+  assert.equal(paired[0].parent,null,'the rule removes a flamed man from the drawing');
+  const course = {at:()=>({heading:0}), worldAt:()=>({x:4,z:8})};
+  const mounted = createMountedAsh(course,loadAsset);
+  const road = {riderFight:{riders:['ash-car','rat-car']}, actors:[], clockSec:6};
+  const car = {arenaId:'ash-car',jobId:'ash-car',s:0,lateral:0,groundHeight:1,roadRider:{checkpoint:true,phase:'fighting'}};
+  const rat = {...car,arenaId:'rat-car',jobId:'rat-car'};
+  const state = {opponents:[car,rat],arena:{participants:[{id:'ash-car',name:'The Ash Men'},{id:'rat-car',name:'Road Rats'}]}};
+  mounted.update(state,road,near);
+  await mounted.whenReady();
+  mounted.update(state,road,near);
+  const passenger = mounted.group.children.find(n=>n.userData.fightActor==='ash-car/seat');
+  assert.equal(passenger?.userData.clip,'ride','Ash rider is seated');
+  assert.equal(mounted.group.children.some(n=>n.userData.fightActor==='rat-car/seat'),false,'Road Rats keep their driver');
+  const visibleLevels=[];
+  passenger.traverse(n=>{if (n.isSkinnedMesh && n.visible) visibleLevels.push(n.userData.lod);});
+  assert.deepEqual(visibleLevels,['far'],'seated riders use one light draw even beside the player');
+  road.actors.push({id:'ash-car/crew/0',riderCrew:true});
+  mounted.update(state,road,near);
+  assert.equal(passenger.parent,null,'the seat empties when its crew leaves');
+  mounted.dispose();
+  view.dispose();
+}

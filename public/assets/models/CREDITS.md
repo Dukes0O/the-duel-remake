@@ -197,6 +197,8 @@ netting are original project geometry with flat colours; no outside model, textu
 
 ## Night 1 story people
 
+The installed `wasteland/people/ash-smotherer.glb`, `ash-thrower.glb` and `ash-raider.glb` use the Quaternius male base. Their heads, photographed clothes, goggles, sacks and movements are original. Rebuild them with `tools/blender/people-crew.py -- --root . --only ash-<role>`. [Quaternius CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
 Five original fictional studio photographs each of the smotherer, thrower and raider were generated with the Codex built-in picture tool on 5 December 2026. The original views and their recipe are kept with the Night 1 sources. [Photograph recipe](../../../tools/blender/references/night-1/people-photos.md)
 
 Auntie Solder, Dot Mulligan and Clinker in `wasteland/people/` use the female or male Quaternius **Universal Base Characters, Standard** hands and joint placement as a starting point (CC0 1.0). The photographed heads, hair, clothes, visor and scarf are original geometry. The photographs are in `tools/blender/references/night-1/`. The builders are `tools/blender/people-story.py` and `tools/blender/people-head.py`. Each person uses one original photo atlas. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)

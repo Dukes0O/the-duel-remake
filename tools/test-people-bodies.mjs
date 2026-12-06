@@ -30,7 +30,7 @@ const bodyFile = path => path.replace(wasteland,'').replace(/\.glb$/,'');
 // A fighter's near and far levels are drawn separately.
 const crewIds = new Set(models(wasteland + 'crew/').map(path => bodyFile(path).replace('crew/','')));
 const ownArms = file => file.startsWith('first-person/hands/');
-const ashBody = file => ['trial/ash-smotherer','trial/ash-thrower','trial/ash-raider'].includes(file);
+const ashBody = file => /^(?:trial|people)\/ash-(?:smotherer|thrower|raider)$/.test(file);
 const crewBody = file => ashBody(file) || file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
 const only = process.argv[2] ?? '';
 const chosen = paths.filter(path => path.includes(only));

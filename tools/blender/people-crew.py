@@ -452,10 +452,10 @@ if 'private_directories' in globals():
     OUT, EDITABLE = private_directories
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence_date import evidence_date
-# The first Ash Man is a trial on the crew skeleton. Keep him out of normal crew regeneration.
+# Build the named Ash body on the crew skeleton. The default crew batch has its own nine outputs.
 if args.only in ('ash-smotherer','ash-thrower','ash-raider'):
     if not args.trial:
-        parser.error('An Ash Man needs a reviewed trial before installing him in the game')
+        OUT = root / 'public/assets/models/wasteland/people'
     from ash_smotherer import fitting, thrower_fitting, raider_fitting, pose as ash_pose, reach_burner, throw_wrist, riding_limbs, compress_atlas, DURATIONS as SMOTHERER_DURATIONS
     limit = None if args.paths_only else (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
     build_ash = {'ash-smotherer':fitting,'ash-thrower':thrower_fitting,'ash-raider':raider_fitting}[args.only]
