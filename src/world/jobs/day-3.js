@@ -277,10 +277,8 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       talk('toll-grey', DAY_3_SCENES.paid, 'road-bridge'),
       gasRoad('road-bridge', 'bridge', 'bridge-fought', base, {barriers: ashBanks, blocks,
         ashOnBridge: {from: 410, to: 715, gap: ledger.marks.includes('rook-car-fetched'), gapMetres, marker},
-        chapterStage: stage(bridge.rails.slice(6, 8).map((rail, index) => ({
-          id: 'bridge-thrower-' + index, figure: 'clinker', position: {...rail.position, y: rail.position.y + 5},
-          yaw: rail.heading + (index ? Math.PI / 2 : -Math.PI / 2),
-        })), 'day', escortCarStart(crossroads.bridge, 13, 0, 3), null),
+        // The Ash Men up on the girders, who throw the sacks, are drawn by src/world/girder-men-look.js.
+        chapterStage: stage([], 'day', escortCarStart(crossroads.bridge, 13, 0, 3), null),
         what: 'Burn both ash banks and get Bess across the Girder Bridge.'}),
       talk('bridge-fought', DAY_3_SCENES.fought, 'road-home'),
       talk('meet-ships', day3Ships(ledger.stocks.embers >= 1), 'road-ships',
