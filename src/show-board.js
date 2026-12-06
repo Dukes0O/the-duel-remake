@@ -20,7 +20,7 @@ const when = value => typeof value === 'string' && Number.isFinite(Date.parse(va
 export const emptyBoard = () => ({format: BOARD_FORMAT, version: BOARD_VERSION, players: []});
 
 // The name a player typed, tidied the way the game tidies player names.
-export const boardName = value => String(value ?? '')
+export const boardName = value => String(typeof value === 'string' ? value : '')
   .replace(/[\u0000-\u001f\u007f]/g, '').trim().replace(/\s+/g, ' ').slice(0, MAX_NAME).trim();
 // The same name in other capitals or spacing is the same player.
 export const boardKey = name => boardName(name).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
@@ -50,6 +50,12 @@ export function readBoard(value) {
     if (players.length >= MAX_PLAYERS) break;
   }
   return {format: BOARD_FORMAT, version: BOARD_VERSION, players};
+}
+
+// How many players and scores a board holds, to tell whether reading it left anything out.
+export function boardSize(value) {
+  const rows = Array.isArray(value?.players) ? value.players : [];
+  return rows.reduce((total, row) => total + 1 + (object(row?.events) ? Object.keys(row.events).length : 0), 0);
 }
 
 // The best score of each event on a player's career, as it is saved (bowl.bestScores).
@@ -100,7 +106,9 @@ export function rankBoard(board, event) {
         at: player.events[event].at ?? '', events: 1});
     }
   }
-  rows.sort((a, b) => b.score - a.score || a.at.localeCompare(b.at) || a.name.localeCompare(b.name));
+  // A score with no usable time sorts after every dated tie.
+  const late = row => row.at || '￿';
+  rows.sort((a, b) => b.score - a.score || late(a).localeCompare(late(b)) || a.name.localeCompare(b.name));
   return rows.map((row, index) => ({...row, rank: index + 1}));
 }
 

@@ -20,7 +20,7 @@ export function boardRows(board, event, name) {
 export function boardPanel({board, status, event = ALL_EVENTS, name, escapeHTML}) {
   const {rows, top, mine, below} = boardRows(board, event, name);
   const all = event === ALL_EVENTS;
-  const row = entry => `<tr${entry.key === boardKey(name) ? ' class="bowl-board-mine"' : ''}><td>${entry.rank}</td><td>${escapeHTML(entry.name)}${entry.key === boardKey(name) ? ` <b>${WORDS.you}</b>` : ''}</td>${all ? `<td>${WORDS.eventsCount(entry.events, BOARD_TABS.length)}</td>` : ''}<td>${entry.score.toLocaleString()}</td></tr>`;
+  const row = entry => `<tr${entry.key === boardKey(name) ? ' class="bowl-board-mine"' : ''}><td>${entry.rank}</td><td>${escapeHTML(entry.name)}${entry.key === boardKey(name) ? ` <b>${WORDS.you}</b>` : ''}</td>${all ? `<td>${WORDS.eventsCount(Math.min(entry.events, BOARD_TABS.length), BOARD_TABS.length)}</td>` : ''}<td>${entry.score.toLocaleString()}</td></tr>`;
   const head = `<tr><th scope="col">${WORDS.rankHeading}</th><th scope="col">${WORDS.playerHeading}</th>${all ? `<th scope="col">${WORDS.eventsHeading}</th>` : ''}<th scope="col">${WORDS.scoreHeading}</th></tr>`;
   const body = rows.length ? top.map(row).join('') + (below ? `<tr class="bowl-board-gap"><td colspan="${all ? 4 : 3}">${WORDS.gap}</td></tr>${row(below)}` : '')
     : `<tr><td colspan="${all ? 4 : 3}">${status === 'loading' ? WORDS.loading : WORDS.empty}</td></tr>`;

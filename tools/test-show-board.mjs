@@ -2,7 +2,7 @@
 // Every check uses a temporary folder, a private port and memory-only stand-ins; no real save is read or written.
 import assert from 'node:assert/strict';
 import {createServer, request as httpRequest} from 'node:http';
-import {mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import config from '../vite.config.js';
@@ -126,6 +126,14 @@ try {
     assert.ok(mergeBests(board, {name: 'p5', bests: {freestyle: 5000}}, at(2)).changed);
   });
 
+  await test('a name that is not text is refused and a score with no time loses every tie to a dated one', () => {
+    const board = emptyBoard();
+    for (const name of [['x'], {}, 5, null, undefined]) assert.equal(mergeBests(board, {name, bests: {freestyle: 5}}, at(1)).ok, false);
+    const tied = {format: BOARD_FORMAT, version: 1, players: [
+      {name: 'Undated', events: {freestyle: {score: 5, at: null}}}, {name: 'Dated', events: {freestyle: {score: 5, at: at(1)}}}]};
+    assert.deepEqual(rankBoard(readBoard(tied), 'freestyle').map(row => row.name), ['Dated', 'Undated']);
+  });
+
   await test('a board is read back without its bad rows, and a board that is not one or is newer is an error', () => {
     const read = readBoard({format: BOARD_FORMAT, version: 1, players: [
       {name: 'Good', events: {freestyle: {score: 5, at: at(1)}, 'nope': {score: 3}, 'long-jump': {score: -2}}},
@@ -223,6 +231,8 @@ try {
     assert.equal((await server.put({name: '', bests: {freestyle: 1}})).status, 422);
     assert.equal((await server.put({name: 'A', bests: {freestyle: -5}})).status, 422);
     assert.equal((await server.call('PUT', BOARD_PATH, {body: JSON.stringify({name: 'A', bests: {freestyle: 1}, pad: 'x'.repeat(MAX_MESSAGE_BYTES)})})).status, 413);
+    const chunked = await server.call('PUT', BOARD_PATH, {body: JSON.stringify({name: 'A', bests: {freestyle: 1}, pad: 'x'.repeat(MAX_MESSAGE_BYTES)}), chunked: true});
+    assert.equal(chunked.status, 413, 'a body over the limit with no length is refused too');
     assert.equal((await server.call('GET', BOARD_PATH + '/more')).status, 299, 'another path is left to the next handler');
     assert.deepEqual(await server.names(), []);
   });
@@ -243,6 +253,26 @@ try {
     assert.equal((await server.put({name: 'Wim', bests: {freestyle: 3}})).status, 500);
     assert.equal((await server.call('GET', BOARD_PATH)).status, 500);
     assert.deepEqual(JSON.parse(await readFile(join(folder, BOARD_FILE), 'utf8')), {format: BOARD_FORMAT, version: 2, players: []});
+  });
+
+  await test('a hand-edited board with a byte-order mark is still read, and one with rows the game cannot read is kept aside before it is rewritten', async () => {
+    const folder = join(root, 'edited');
+    const server = await serve({folder});
+    await mkdir(folder, {recursive: true});
+    const good = {format: BOARD_FORMAT, version: 1, players: [{name: 'Kyle', events: {freestyle: {score: 5, at: at(1)}}}]};
+    await writeFile(join(folder, BOARD_FILE), '﻿' + JSON.stringify(good));
+    assert.deepEqual((await server.call('GET', BOARD_PATH)).json.board.players.map(row => row.name), ['Kyle']);
+    assert.deepEqual(await server.names(), [BOARD_FILE], 'a clean board is not copied aside');
+    const lossy = {...good, players: [...good.players, {name: 'Typo', events: {freestyle: {score: '900', at: at(2)}}}]};
+    await writeFile(join(folder, BOARD_FILE), JSON.stringify(lossy));
+    assert.equal((await server.call('GET', BOARD_PATH)).status, 200);
+    assert.deepEqual(await server.names(), [BOARD_FILE], 'reading writes nothing');
+    assert.equal((await server.put({name: 'Wim', bests: {freestyle: 7}})).status, 200);
+    const names = await server.names();
+    const kept = names.find(name => name.startsWith('show-night-board-unreadable-'));
+    assert.ok(kept, names.join());
+    assert.deepEqual(JSON.parse(await readFile(join(folder, kept), 'utf8')), lossy);
+    assert.deepEqual(JSON.parse(await readFile(join(folder, BOARD_FILE), 'utf8')).players.map(row => row.name), ['Kyle', 'Wim']);
   });
 
   await test('a write cut off by a crash leaves a temporary file that does not stop the next write', async () => {
@@ -395,6 +425,14 @@ try {
     assert.equal(sent.length, 1, 'no scores, nothing to send');
     const failing = createBowlController({...host, profile: {bowl: {bestScores: {freestyle: 1}}}, showBoard: {submit: async () => { throw new Error('x'); }}});
     failing._shareBests(true);
+    // A night whose save fails sends nothing.
+    const unsaved = [];
+    const lost = createBowlController({showBoard: {submit: async (...message) => { unsaved.push(message); }}, runId: 1, duel: {state: {playerId: 'p1'}},
+      player: {id: 'p1', name: 'Kyle'}, profile: {wasteland: {version: 1, scrap: 0}}, _refreshPlayer() {}, _saveProfile: () => false, _showNightCue() {}});
+    lost._bowlRun = {runId: 1, playerId: 'p1', settled: null};
+    lost._settleShowNight({night: 1, won: true, playerId: 'p1', bests: {freestyle: 700}}, lost.host.duel.state);
+    assert.deepEqual(unsaved, []);
+    assert.equal(lost._bowlRun.settled.saved, false);
     createBowlController({player: {name: 'Kyle'}, profile: {bowl: {bestScores: {freestyle: 1}}}})._shareBests(true);
   });
 

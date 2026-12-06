@@ -5,7 +5,7 @@ import {randomBytes} from 'node:crypto';
 import {readFile, rename, unlink, mkdir, open} from 'node:fs/promises';
 import {join} from 'node:path';
 import {LIVE_PORT, sameLaptopRefusal, savesFolder, stamp, writeWhole} from './career-copy-plugin.mjs';
-import {emptyBoard, mergeBests, readBoard} from '../src/show-board.js';
+import {boardSize, emptyBoard, mergeBests, readBoard} from '../src/show-board.js';
 
 export const BOARD_PATH = '/__duel/show-board';
 export const BOARD_FILE = 'show-night-board.json';
@@ -30,6 +30,7 @@ export function showBoardMiddleware({
     response.end(JSON.stringify(body));
   };
   const file = join(folder, BOARD_FILE);
+  const asideName = () => 'show-night-board-unreadable-' + stamp(now()) + '-' + randomBytes(3).toString('hex') + '.json';
 
   // The board on the disk. No file is an empty board. A file that is not a board is set aside under another name, so a
   // new board never overwrites it; a board from a newer game is left alone and refused.
@@ -37,17 +38,21 @@ export function showBoardMiddleware({
     let text;
     try { text = await readFile(file, 'utf8'); }
     catch (error) {
-      if (error.code === 'ENOENT') return emptyBoard();
+      if (error.code === 'ENOENT') return {board: emptyBoard(), lossy: null};
       throw error;
     }
-    try { return readBoard(JSON.parse(text)); }
+    // A hand edit may leave a byte-order mark at the front.
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    let parsed, board;
+    try { parsed = JSON.parse(text); board = readBoard(parsed); }
     catch (error) {
       if (error.code === 'OTHER_VERSION') throw error;
-      const aside = join(folder, 'show-night-board-unreadable-' + stamp(now()) + '-' + randomBytes(3).toString('hex') + '.json');
-      await files.rename(file, aside);
+      await files.rename(file, join(folder, asideName()));
       log('The Show Night board could not be read and was set aside.');
-      return emptyBoard();
+      return {board: emptyBoard(), lossy: null};
     }
+    // Rows the game cannot read are left out of the board, so the file as it was is kept before anything is written over it.
+    return {board, lossy: boardSize(board) !== boardSize(parsed) ? text : null};
   }
 
   function body(request) {
@@ -59,8 +64,10 @@ export function showBoardMiddleware({
         if (size > MAX_MESSAGE_BYTES) { tooLarge = true; chunks.length = 0; }
         if (!tooLarge) chunks.push(chunk);
       });
-      request.on('end', () => resolvePromise(tooLarge ? null : Buffer.concat(chunks)));
+      let ended = false;
+      request.on('end', () => { ended = true; resolvePromise(tooLarge ? null : Buffer.concat(chunks)); });
       request.on('aborted', () => reject(new Error('The message was cut off.')));
+      request.on('close', () => { if (!ended) reject(new Error('The message was cut off.')); });
       request.on('error', reject);
     });
   }
@@ -68,7 +75,7 @@ export function showBoardMiddleware({
   async function handle(request, response) {
     const refused = sameLaptopRefusal(request, port);
     if (refused) { request.resume(); return answer(response, 403, {error: refused}); }
-    if (request.method === 'GET') return answer(response, 200, {board: await inTurn(load)});
+    if (request.method === 'GET') return answer(response, 200, {board: (await inTurn(load)).board});
     if (request.method !== 'PUT') { request.resume(); return answer(response, 405, {error: 'read or write only'}); }
     if (!String(request.headers['content-type']).startsWith('application/json')) {
       request.resume();
@@ -79,9 +86,13 @@ export function showBoardMiddleware({
     let message;
     try { message = JSON.parse(bytes.toString('utf8')); } catch { return answer(response, 422, {error: 'not a board message'}); }
     const outcome = await inTurn(async () => {
-      const board = await load();
+      const {board, lossy} = await load();
       const merged = mergeBests(board, message, now().toISOString());
       if (merged.ok && merged.changed) {
+        if (lossy !== null) {
+          await writeWhole(folder, asideName(), Buffer.from(lossy), files);
+          log('The Show Night board had rows that could not be read; the file as it was is kept beside it.');
+        }
         // A write that was cut off by a crash leaves its temporary file; it must not stop every later write.
         await files.unlink(join(folder, '.' + BOARD_FILE + '.tmp')).catch(() => {});
         await writeWhole(folder, BOARD_FILE, JSON.stringify(merged.board), files);
