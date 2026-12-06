@@ -4015,6 +4015,36 @@
           "sha256": "f04550f09d64f7c9a2385cc5be67a4523a942c442053df36535172d1a95c2111"
         }
       ]
+    },
+    {
+      "id": "ash-thrower",
+      "character": "The thrower",
+      "card": "PEOPLE-REBUILD-ASH-MEN",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-front.jpg",
+          "sha256": "632d8f550606afb751250422d8b14dce7489799d02f7c6fd65b2314c4bf4dacb"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-left.jpg",
+          "sha256": "40d4802a248687921e8928c39b42e28b6c4c7c6bfed643ed2e9918687923a1e6"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-rear.jpg",
+          "sha256": "234d25c4f81dcaa9fdbf8d7b0089a2ec0e3c51afd3b0dcd14f4bff5db000fb78"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-head-front.jpg",
+          "sha256": "d2ef612598186815dbb46bad3948582ae81c173b4ad5a2a6709fb64319bb732b"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-head-left.jpg",
+          "sha256": "7bbd300e2f99a77559814f069edb5d113956017f2d7c3a864b69871d631d87a6"
+        }
+      ]
     }
   ]
 }

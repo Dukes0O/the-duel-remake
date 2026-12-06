@@ -13,16 +13,16 @@ const rows = [
   ['Climbing','climb',.65], ['Working at the lamp','smother',.33],
 ];
 
-async function setStand(rows) {
+async function setStand(rows, role) {
   if (!window.name.startsWith('__duel_qa_tab_v2:') ||
       !Object.getOwnPropertyDescriptor(window,'localStorage')?.value) throw Error('Memory-only tab required');
   const {GLTFLoader,AnimationMixer} = window.P4KitsQa;
   const {scene} = window.__render;
-  const asset = await new GLTFLoader().loadAsync('/assets/models/wasteland/trial/ash-smotherer.glb');
+  const asset = await new GLTFLoader().loadAsync('/assets/models/wasteland/trial/ash-'+role+'.glb');
   const model = asset.scene, mixer = new AnimationMixer(model);
   const clips = new Map(asset.animations.map(c => [c.name,c]));
-  for (const id of ['idle','turn','walk','sprint','raise-arm','strike','struck','fall','lying','climb','smother']) {
-    if (!clips.has(id)) throw Error('Missing smotherer movement '+id);
+  for (const id of ['idle','turn','walk','sprint','raise-arm','strike','struck','fall','lying',...rows.map(row=>row[1])]) {
+    if (!clips.has(id)) throw Error('Missing '+role+' movement '+id);
   }
   const levels = [];
   model.traverse(n => {
@@ -39,16 +39,18 @@ async function setStand(rows) {
   const g = canvas.getContext('2d');
   g.fillStyle='#16191d'; g.fillRect(0,0,canvas.width,canvas.height);
   g.fillStyle='#fff'; g.font='bold 16px sans-serif';
-  ['Tin Town · released','Tin Town · smotherer','Gate lamp · released','Gate lamp · smotherer']
+  ['Tin Town · released','Tin Town · '+role,'Gate lamp · released','Gate lamp · '+role]
     .forEach((s,i)=>g.fillText(s,i*360+8,24));
-  rows.forEach(([label,clip],i)=>g.fillText(label,clip==='climb'||clip==='smother'?728:8,54+i*237));
-  window.smothererStand={model,mixer,clips,canvas};
+  rows.forEach(([label,clip],i)=>g.fillText(label,i>=9?728:8,54+i*237));
+  window.smothererStand={model,mixer,clips,canvas,role};
 }
 
 async function place(night, point) {
   const app=window.__qaApp, state=app.duel.state, w=state.arena.worldJob;
-  const guard=w.actors.find(a=>a.footFightKind==='ash-smotherer'), terrain=window.__render.scene.getObjectByName('The Scablands');
-  w.actors=[guard]; w.night1.night=night;
+  const role=window.smothererStand.role;
+  const kind=role==='raider'?'ash-searcher':'ash-'+role;
+  const guard=w.actors.find(a=>a.footFightKind===kind)||w.actors[0], terrain=window.__render.scene.getObjectByName('The Scablands');
+  guard.footFightKind=kind; w.actors=[guard]; w.night1.night=night;
   Object.assign(guard,point,{yaw:.35, knockedDown:false});
   delete guard.walkedAt; delete guard.fellAt;
   w.job.stepState.smothering=false; w.job.stepState.smotherSeconds=0;
@@ -72,6 +74,8 @@ function expose(index, clip, t, health) {
   guard.fellAt=falling?world.clockSec-(clip==='lying'?1.2:t):undefined;
   guard.health=man.health=falling?0:health;
   man.strike=clip==='raise-arm'?.5-t:null;
+  if(clip==='throw') man.ash={from:{x:guard.x,y:guard.y,z:guard.z},position:{x:guard.x+2,y:guard.y,z:guard.z+2},remaining:.8-t,flightSeconds:.8};
+  else man.ash=null;
   world.job.stepState.smothering=night&&(clip==='climb'||clip==='smother');
   world.job.stepState.smotherSeconds=clip==='climb'?t*.35:clip==='smother'?1.08:0;
   app.onFrame(state); window.__render.renderFrame();
@@ -172,7 +176,7 @@ function expose(index, clip, t, health) {
 // The two daylight cells opposite climbing and smothering are unused. Pair
 // the registered portraits there with close views in the ordinary town light.
 async function portraitPair(index, angle, label, photo) {
-  const {model,canvas,at} = window.smothererStand;
+  const {model,canvas,at,role} = window.smothererStand;
   const {camera,renderer,scene} = window.__render;
   const sheet = canvas.getContext('2d'), top = 60+index*237;
   const reference = new Image();
@@ -187,8 +191,9 @@ async function portraitPair(index, angle, label, photo) {
   try {
     boxes.visible = false; model.visible = true;
     const yaw = model.rotation.y+angle;
-    camera.position.set(at.x+1.19*Math.sin(yaw),at.y+1.70,at.z+1.19*Math.cos(yaw));
-    camera.lookAt(at.x,at.y+1.67,at.z); camera.fov = 27;
+    const eye=role==='thrower'?1.50:role==='raider'?1.60:1.67;
+    camera.position.set(at.x+1.19*Math.sin(yaw),at.y+eye+.03,at.z+1.19*Math.cos(yaw));
+    camera.lookAt(at.x,at.y+eye,at.z); camera.fov = 27;
     camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene,camera);
     const view = renderer.domElement, width = Math.min(view.width, view.height*360/216);
@@ -196,24 +201,27 @@ async function portraitPair(index, angle, label, photo) {
   } finally { boxes.visible = true; model.visible = false; renderer.setRenderTarget(target); }
 }
 
-export async function smothererStand(context) {
+export async function smothererStand(context,role='smotherer') {
+  const exposures=role==='smotherer'?rows:[...rows.slice(0,9),...(role==='thrower'?
+    [['Warning · arm back','throw',.32],['Sack released','throw',.60]]:
+    [['Mounted · front','ride',.1],['Mounted · seat','ride',.55]])];
   const call=(fn,...args)=>context.evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
   const {foes,lamp,entries,maxHealth}=await prepareLampLook(context, [], {loadTrial:true});
   await call(pose,'approach',createFootFight(foes),lamp,entries,maxHealth,FOOT_FIGHT_RULE.lamp.deadline);
-  await call(setStand,rows);
+  await call(setStand,exposures,role);
   const home=NIGHT_1_SITES.home.position;
   const gate=await call(()=>{const w=window.__qaApp.duel.state.arena.worldJob;return w.job.steps[w.job.stepIndex].places[0].smotherFoot;});
   const measurements=[];
   for (const [night,spot] of [[false,{...home,z:home.z-6}],[true,gate]]) {
     await call(place,night,spot);
-    for(const [i,[label,clip,t]] of rows.entries()) {
-      if(!night && (clip==='climb'||clip==='smother')) continue;
-      const health = FOOT_FIGHT_RULE.kinds['ash-smotherer'].health;
+    for(const [i,[label,clip,t]] of exposures.entries()) {
+      if(!night && i>=9) continue;
+      const health = FOOT_FIGHT_RULE.kinds[role==='raider'?'ash-searcher':'ash-'+role].health;
       if (clip==='lying') measurements.push(await call(expose,i,'fall',1,health));
       measurements.push(await call(expose,i,clip,t,health));
       if (!night && clip==='idle') {
-        for (const [face, angle, name, row] of [['front', 0, 'Hood front', 9], ['left', Math.PI/2, 'Hood and sack in profile', 10]]) {
-          const photo = await readFile(new URL('../../blender/references/night-1/ash-smotherer-head-'+face+'.jpg', import.meta.url));
+        for (const [face, angle, name, row] of [['front', 0, role==='smotherer'?'Hood front':'Face front', 9], ['left', Math.PI/2, role==='smotherer'?'Hood and sack in profile':'Face in profile', 10]]) {
+          const photo = await readFile(new URL('../../blender/references/night-1/ash-'+role+'-head-'+face+'.jpg', import.meta.url));
           await call(portraitPair,row,angle,name,photo.toString('base64'));
         }
       }
@@ -227,7 +235,7 @@ export async function smothererStand(context) {
     }
     throw Error('Smotherer review sheet exceeds 500 KB');
   });
-  const path=join(context.outputDir,'smotherer.jpg');
+  const path=join(context.outputDir,role+'.jpg');
   await writeFile(path,Buffer.from(jpg,'base64')); context.screenshots.push(path);
-  await writeFile(join(context.outputDir,'smotherer-poses.json'),JSON.stringify(measurements,null,2)+'\n');
+  await writeFile(join(context.outputDir,role+'-poses.json'),JSON.stringify(measurements,null,2)+'\n');
 }

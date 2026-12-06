@@ -453,18 +453,19 @@ if 'private_directories' in globals():
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence_date import evidence_date
 # The first Ash Man is a trial on the crew skeleton. Keep him out of normal crew regeneration.
-if args.only == 'ash-smotherer':
+if args.only in ('ash-smotherer','ash-thrower'):
     if not args.trial:
-        parser.error('The smotherer needs an approved trial before installing him in the game')
-    from ash_smotherer import fitting as smotherer_fitting, pose as smotherer_pose, reach_burner, compress_atlas, DURATIONS as SMOTHERER_DURATIONS
+        parser.error('An Ash Man needs a reviewed trial before installing him in the game')
+    from ash_smotherer import fitting, thrower_fitting, pose as ash_pose, reach_burner, compress_atlas, DURATIONS as SMOTHERER_DURATIONS
     limit = None if args.paths_only else (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
-    CREW = {'ash-smotherer': smotherer_fitting(work_clothes, limit)}
+    build_ash = fitting if args.only == 'ash-smotherer' else thrower_fitting
+    CREW = {args.only: build_ash(work_clothes, limit)}
     EDITABLE = root / 'art-build/ash-men'
 legacy_review = args.crew is not None or args.round is not None
 if args.crew and args.crew != 'all':
     args.only = args.crew
 round_number = args.round or 1
-evidence_subject = 'PEOPLE-REBUILD-ASH-MEN' if args.only == 'ash-smotherer' else 'crew'
+evidence_subject = 'PEOPLE-REBUILD-ASH-MEN' if args.only in ('ash-smotherer','ash-thrower') else 'crew'
 evidence_folder = Path(os.environ.get('DUEL_EVIDENCE_DIR') or root / '.evidence' / evidence_date() / evidence_subject / f'round-{round_number}')
 if not evidence_folder.is_absolute():
     evidence_folder = root / evidence_folder
@@ -851,6 +852,11 @@ def fit_hardware(person, item):
     # The filters have a rounded lip. The stitched pouches keep their square corners.
     rings = np.array([section(middle + Z * radii[2] * z, X, Y, radii[0] * r, radii[1] * r, 16, power)
                       for z, r in [(1,.68),(.78,1),(-.72,1),(-1,.68)]])
+    if name.startswith('ash sack '):
+        # A tied cloth sack pinches below the knot and carries most of its mass low.
+        rings = np.array([section(middle + Z*radii[2]*z, X, Y, radii[0]*w, radii[1]*d, 16, 2.)
+                          for z,w,d in [(1,.30,.24),(.90,.36,.28),(.75,.16,.17),(.55,.51,.55),
+                                        (.21,.80,.82),(-.32,1,1),(-.70,.92,.89),(-.97,.63,.59),(-1,.28,.31)]])
     if name == 'wet sack roll':
         # The spiral end faces the left-side camera. The rope compresses the
         # wet fabric just inside each end; the crown follows the shoulder slope.
@@ -1378,7 +1384,7 @@ def build(key, spec):
         person.parts[-1]['rigid'] = 'pelvis'
         person.parts[-1]['surface'] = (.56,.56)
     image, caps = paint(person)
-    if key == 'ash-smotherer':
+    if key in ('ash-smotherer','ash-thrower'):
         # Retain every thread and eye pixel at the full photo resolution. Rounding
         # to the nearest even byte costs at most one level per colour channel.
         rgba = np.empty((spec['atlas'], spec['atlas'], 4), dtype=np.float32)
@@ -1482,7 +1488,11 @@ def build(key, spec):
     # Author the ground contacts on the body as it stands in the game.
     rest_pairs = rest_meshes(person,(body,far)) if 'rest_arm_degrees' in spec else []
     if key == 'ash-smotherer':
-        actions, support = animate(rig, body, spec['height'], SMOTHERER_DURATIONS, smotherer_pose, reach_burner)
+        actions, support = animate(rig, body, spec['height'], SMOTHERER_DURATIONS, ash_pose, reach_burner)
+    elif key == 'ash-thrower':
+        ash_actions = {name: seconds for name,seconds in SMOTHERER_DURATIONS.items() if name not in ('climb','smother')}
+        ash_actions['throw'] = .8
+        actions, support = animate(rig, body, spec['height'], ash_actions, lambda clip,time,rotate: ash_pose(clip,time,rotate,'thrower'))
     else:
         actions, support = animate(rig, body, spec['height'])
 

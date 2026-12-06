@@ -130,6 +130,14 @@ def add(person, shot_type, make_object, wrap, root):
         rings[1:-1,:,:2] = (rings[:-2,:,:2] + 2*rings[1:-1,:,:2] + rings[2:,:,:2]) / 4
         if curl:
             curl_relief(rings, shots, bottom, curl[1])
+        if head.get('hood_fall'):
+            # The front portrait includes the roll beside the hood at the jaw.
+            # Let only the side cloth under the cheek fall towards the shoulders.
+            lateral = np.clip((np.abs(rings[:,:,0])-.052)/.045, 0, 1)
+            lower = np.clip((chin+.095-rings[:,:,2])/.102, 0, 1)
+            cloth = lateral * lower
+            rings[:,:,0] *= 1-.23*cloth
+            rings[:,:,2] -= head['hood_fall']*cloth
         around = len(angles)
         xyz = rings.reshape(-1,3)
         faces = [(j*around+i,(j+1)*around+i,(j+1)*around+(i+1)%around,j*around+(i+1)%around)

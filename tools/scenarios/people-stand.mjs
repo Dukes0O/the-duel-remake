@@ -397,9 +397,9 @@ function sheet(inspection = false) {
 }
 
 export async function run(context) {
-  if (process.env.PEOPLE_STAND === 'ash-smotherer') {
+  if (['ash-smotherer','ash-thrower','ash-raider'].includes(process.env.PEOPLE_STAND)) {
     const {smothererStand} = await import('./people-stand/ash-smotherer.mjs');
-    return smothererStand(context);
+    return smothererStand(context,process.env.PEOPLE_STAND.slice(4));
   }
   const catalogueUrl=new URL('../../src/world/cast.js',import.meta.url);
   const catalogue=existsSync(catalogueUrl)?await import(catalogueUrl.href):null;

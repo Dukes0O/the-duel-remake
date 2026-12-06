@@ -32,7 +32,7 @@ def fitting(work_clothes, byte_limit):
                         (650,474,672),(750,459,690),(885,446,697),(950,441,704),(1038,447,700)],
         'hip_outline': [(600,393,630),(650,368,653),(750,344,669),(830,330,677),(950,320,690),(1010,318,692)],
         'even': (1080, 9), 'collar_bind': True,
-        'head': {'density': 2.8, 'oval': .992, 'chin': 274, 'neck_to': 309,
+        'head': {'density': 2.8, 'oval': .992, 'hood_fall': .065, 'chin': 274, 'neck_to': 309,
                  'close': {'front': (501,66,875), 'side': (499,73,868)}},
         'hands': {'scale': 1.02, 'curl': .69, 'glove': 0., 'photo': {
             'front': {'L': (91,687,192,820), 'R': (833,688,934,820)},
@@ -49,12 +49,55 @@ def fitting(work_clothes, byte_limit):
     }
 
 
+def thrower_fitting(work_clothes, byte_limit):
+    # Coordinates come from the registered elevations. Profile x increases towards the nose.
+    top = work_clothes(301, 842, 256, 735, 942, 1459)
+    top[0].update(tuck=(.018, (.995, .99)), vent=.010)
+    return {
+        'out': 'ash-thrower.glb', 'base': 'Male',
+        'base_facts': {'chin': 1.575, 'sides': {'l': 'R', 'r': 'L'}},
+        'photos': 'night-1/ash-thrower-{}.jpg',
+        'sheet': 'tools/blender/references/night-1/ash-thrower-front.jpg',
+        'crown': 72, 'sole': 1464, 'height': 1.68, 'rig_width': 1.16, 'reverse_profile': True,
+        'crops': {'front': (0,1024,504), 'left': (0,1024,485), 'rear': (0,1024,512)},
+        'arms': {'L': {'seam': (337,328), 'armpit': (327,541), 'bend': (291,604), 'gap': (194,710)},
+                 'R': {'seam': (685,328), 'armpit': (682,541), 'bend': (724,604), 'gap': (807,710)}},
+        'reach': 13, 'arm_rows_to': 839, 'tip_row': 826,
+        'arm_centres': {
+            'L': [(351,324),(399,308),(461,281),(520,246),(578,224),(630,190),(670,168),(716,128),(774,102),(826,88)],
+            'R': [(351,700),(399,717),(461,744),(520,779),(578,792),(630,808),(670,849),(716,879),(774,919),(826,937)]},
+        'arm_depth': [(350,540,438),(400,557,439),(460,566,454),(520,571,454),(580,565,455),
+                      (630,566,465),(670,566,475),(716,584,476),(774,584,474),(826,563,475)],
+        'rest_arm_degrees': {'L': 24., 'R': -24.},
+        'trunk_back': [(301,365),(350,341),(405,336),(470,334),(530,337),(590,339),(670,335),(750,323),(838,329)],
+        'torso_depth': [(301,365,557),(350,341,582),(405,336,610),(470,334,626),(530,337,644),
+                        (590,339,653),(670,335,663),(750,323,671),(838,329,664)],
+        'hip_outline': [(540,326,679),(585,325,685),(631,319,691),(701,312,692),(748,300,705),(821,292,714)],
+        'even': (951,7), 'collar_bind': True,
+        'head': {'density': 2.8, 'oval': .993, 'chin': 259, 'neck_to': 294,
+                 'close': {'front': (513,20,851), 'side': (489,23,814)}},
+        'hands': {'scale': 1.06, 'curl': .67, 'glove': .006,
+                  'photo': {'front': {'L': (38,681,192,835), 'R': (812,680,984,838)},
+                            'rear': {'L': (818,680,972,836), 'R': (45,682,203,838)},
+                            'left': (448,686,582,840)}},
+        'shells': top,
+        'fittings': [('ash sack one',393,432,121,146,592,675,2.,'chest'),
+                     ('ash sack two',472,484,106,141,609,692,2.,'chest'),
+                     ('ash sack three',555,532,93,113,628,701,2.,'chest'),
+                     ('ash sack four',629,578,78,108,640,697,2.,'chest'),
+                     ('left-goggle',472,100,48,42,551,580,2.,'head'),
+                     ('right-goggle',534,100,48,42,551,580,2.,'head')],
+        'solid_limbs': ('L','R'), 'near_parts': (4130,1040), 'atlas': 1024,
+        'max_triangles': 6500, 'max_bytes': byte_limit,
+    }
+
+
 # Times are seconds. The fall lasts 24 frames at 24 Hz; the lying pose holds its final key.
 DURATIONS = {'idle': 2, 'walk': 1, 'sprint': .65, 'turn': .5, 'raise-arm': .5,
              'strike': .25, 'struck': .3, 'fall': 1., 'lying': 1., 'climb': 1., 'smother': .8}
 
 
-def pose(clip, t, rotate):
+def pose(clip, t, rotate, body='smotherer'):
     """Set the non-locomotion joints. The exporter plants the lowest skin vertex at each key."""
     def ease(start, end, time=t):
         x = min(1., max(0., (time-start)/(end-start)))
@@ -62,8 +105,11 @@ def pose(clip, t, rotate):
 
     if clip in ('fall', 'lying'):
         phase = 1. if clip == 'lying' else t
-        buckle = ease(0., .18, phase) * (1.-ease(.36, .90, phase))
-        hip = ease(.17, .83, phase)
+        heavy = body == 'thrower'
+        buckle = ease(0., .21 if heavy else .18, phase) * (1.-ease(.37 if heavy else .36, .90, phase))
+        if heavy:
+            buckle *= 1.09
+        hip = ease(.14 if heavy else .17, .76 if heavy else .83, phase)
         shoulder = ease(.34, .91, phase)
         head = ease(.52, 1., phase)
         hip_bend = ease(.14,.34,phase)*(1.-ease(.38,.84,phase))
@@ -81,6 +127,17 @@ def pose(clip, t, rotate):
             rotate('foot.'+suffix, -.42*hip+.48*buckle)
             rotate('upper_arm.'+suffix, -.64*arms_catch-.17*head, 0, side*.66*shoulder)
             rotate('forearm.'+suffix, -.36*arms_catch-.10*head)
+    elif clip == 'throw':
+        # Draw the loaded hand back, drive the shoulder over, then follow through.
+        lift = ease(0,.42)*(1.-ease(.44,.81))
+        release = ease(.43,.75)
+        recovery = 1.-ease(.76,1.)
+        rotate('chest', -.16*lift+.20*release*recovery, 0, .30*lift-.37*release*recovery)
+        rotate('upper_arm.R', -.48*lift-2.10*release*recovery, -.14*lift, .98*lift)
+        rotate('forearm.R', -1.65*lift-.20*release*recovery)
+        rotate('upper_arm.L', -.35*lift-.24*release*recovery, 0, -.34*lift)
+        rotate('thigh.L', .21*lift)
+        rotate('shin.L', -.39*lift)
     elif clip in ('raise-arm', 'strike'):
         wind = ease(0,1) if clip == 'raise-arm' else 1.-ease(0,.82)
         swing = 0. if clip == 'raise-arm' else ease(0,.65)
