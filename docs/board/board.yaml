@@ -1347,7 +1347,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 5 December 2026"
     needs: []
     locks: ["people-photos"]
     details: "docs/board/cards/PEOPLE-PHOTOS-NIGHT-2.md"
