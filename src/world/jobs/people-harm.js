@@ -1,5 +1,6 @@
 // Injuries live beside the open record. Locations, routes and hit queues stay in the job.
 import {CAST, HARM_REQUIRED_CAST} from '../cast.js';
+import {recordTinTownKilling} from '../open/tin-town-exile.js';
 
 export const PEOPLE_HARM_RULE = Object.freeze({
   health: Object.freeze({resident: 100, main: 120}),
@@ -83,10 +84,10 @@ export function personCondition(harm, person, night) {
   return {id, kind, health: dead || injured ? row.health : maxHealth, maxHealth, dead, injured, bandaged};
 }
 
-export function applyPeopleInjuries(previous, cast, injuries, night) {
-  let harm = previous;
+export function applyPeopleInjuries(previous, cast, injuries, night, previousExile = null) {
+  let harm = previous, exile = previousExile;
   const events = [];
-  if (!validNight(night)) return {harm, events};
+  if (!validNight(night)) return {harm, exile, events};
   const byId = new Map(cast.filter(canHarmOwnPerson).map(person => [person.id, person]));
   for (const hit of injuries) {
     const person = byId.get(hit.personId);
@@ -108,7 +109,11 @@ export function applyPeopleInjuries(previous, cast, injuries, night) {
       [before.id]: {kind: before.kind, health, night}}};
     events.push({type: health === 0 ? 'personKilled' : 'personHurt', ...event});
     if (health === 0 && killings === 1) events.push({type: 'peopleHarmWarning', ...event, killings});
-    if (health === 0 && killings === 2) events.push({type: 'peopleHarmExile', ...event, killings});
+    if (health === 0 && killings >= 2) {
+      const wasClosed = exile?.gateClosed === true;
+      exile = recordTinTownKilling(exile, harm, before.id);
+      if (!wasClosed) events.push({type: 'peopleHarmExile', ...event, killings});
+    }
   }
-  return {harm, events};
+  return {harm, exile, events};
 }

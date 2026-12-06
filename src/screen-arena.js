@@ -1,4 +1,6 @@
 import {chapterById, chapterForJob, chapterLabel} from './story/chapters.js';
+import {amendsProgress, tinTownGateShut} from './world/open/tin-town-exile.js';
+import {EXILE_CAMP} from './world/tin-town-exile-places.js';
 import {keyboardControlName} from './control-text.js';
 import {captionWithControls} from './story/story-lines.js';
 import {helpBindingName, renderControlText} from './controls-help.js';
@@ -399,7 +401,8 @@ export function arenaPauseScreen(state, {metric, action, time, escapeHTML = Stri
     const worldJob = state.arena.worldJob, step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
     const chapter = chapterForJob(worldJob);
     if (worldJob?.open && worldJob.definition?.steps[0]?.kind === 'roam') {
-      const savePoints = featureFlags?.enabled('save-points') === true;
+      const amends = amendsProgress(worldJob.tinTownExile);
+      const savePoints = featureFlags?.enabled('save-points') === true || tinTownGateShut(worldJob.open.world.open, featureFlags);
       const lastSave = savedRoamPoint(worldJob.savedOpenAtStart?.open, featureFlags);
       let description = 'Your progress is saved when you go home to the yard.';
       if (savePoints) description = lastSave
@@ -407,7 +410,8 @@ export function arenaPauseScreen(state, {metric, action, time, escapeHTML = Stri
         : 'You have not saved yet. If you go home now, you lose what you have done on this outing.';
       return {
         eyebrow: 'THE SCABLANDS / PAUSED', title: 'Out in the open', description,
-        metrics: '', extra: '', showPauseHelp: false,
+        metrics: '', extra: amends ? '<p>' + EXILE_CAMP.name + '. Amends: ' + amends.delivered + ' of ' + amends.owed + ' delivered.</p>' : '',
+        showPauseHelp: false,
         actions: action('Back out', 'resume', true) +
           (savePoints ? action('Restart from last save', 'world-job-retry') : '') + action('Home to the yard', 'arena-yard'),
       };

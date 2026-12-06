@@ -55,7 +55,7 @@ import {createJob} from '../src/world/jobs/job-engine.js';
     assert(!bumps.events.some(e=>e.type==='personKilled' || e.type==='peopleHarmMissionFailed'));
     const low={...bumps.harm, people:{...bumps.harm.people,[person.id]:{...bumps.harm.people[person.id],health:.5}}};
     assert(readablePeopleHarm(low));
-    assert.deepEqual(applyPeopleInjuries(low,cast,[bump],2),{harm:low,events:[]},'a valid fractional-health save stays injured');
+    assert.deepEqual(applyPeopleInjuries(low,cast,[bump],2),{harm:low,exile:null,events:[]},'a valid fractional-health save stays injured without any amends');
   }
   const killed = applyPeopleInjuries(wounded.harm, cast, hit(cook, 2), 2);
   assert.equal(killed.harm.killings, 1);

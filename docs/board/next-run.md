@@ -119,9 +119,9 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 | **Five Cold Nights, the days (first, Kyle, 5 December)** | NIGHTS-GROUNDWORK, then DAY-3-ROADS, DAY-3-MESA, DAY-4 (which also needs NIGHTS-RAID) | Sol, laptop |
 | **Five Cold Nights, the last night (first, Kyle, 5 December)** | From the merge of NIGHTS-GROUNDWORK: NIGHTS-RAID, then NIGHT-5-GATE, NIGHT-5-LAST | Sol, laptop |
 | **Five Cold Nights, people and things** | After PEOPLE-REBUILD-ASH-MEN, in the people's session: PEOPLE-REBUILD-NIGHT-2 (its list written 5 December), PEOPLE-REBUILD-LATER-NIGHTS, then NIGHTS-THINGS | Astra, laptop |
-| Open Scablands, the road | OPEN-WRITE-4 (round 2), then OPEN-T-ROAD: The long haul, The rolling roadblock, The ash wagon | Claude, laptop lane |
-| Open Scablands, finds | OPEN-WRITE-5 (round 2), then OPEN-T-FINDS: The Hangar, The dog that came back | Claude, laptop lane |
-| Open Scablands, the race | OPEN-MISSION-RACE (round 2), then OPEN-T-SALT-MILE | Claude, laptop lane |
+| Open Scablands, the road | OPEN-WRITE-4 (round 2), then OPEN-T-ROAD: The long haul, The rolling roadblock, The ash wagon | Claude, cloud session |
+| Open Scablands, finds | OPEN-WRITE-5 (round 2), then OPEN-T-FINDS: The Hangar, The dog that came back | Claude, cloud session |
+| Open Scablands, the race | OPEN-MISSION-RACE (round 2), then OPEN-T-SALT-MILE | Claude, cloud session |
 | Open Scablands, friends and the ships | OPEN-T-FRIENDS merged and closed on 5 December (Whose tools, The night mail, The beacon); Claude's hand play and four looks are on STORY-OPEN-WORLD; OPEN-T-FINDS, OPEN-T-ROAD and OPEN-T-SALT-MILE follow | Sol, cloud |
 | Fights on foot | In the cloud, one session: FIGHT-NIGHT-2-REST, then FIGHT-WALL (merged and closed on 5 December: the open land's stand against men on foot; Claude's hand play is on FIGHT-HIT-PLAY). On the laptop, one session: FIGHT-EVERBURN-TOWN (merged on 5 December), then HARM-PEOPLE-RULE (merged on 5 December behind `people-harm`), then HARM-MISSION-FAILED, which starts with three items from the save review | Sol |
 | Walking solids | WALK-SOLIDS-HOME-GROUND (round 2), WALK-SOLIDS-RATCHET, WALK-SOLIDS-SITES | Astra, cloud |
@@ -131,7 +131,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 | People | PEOPLE-REBUILD-CREW, PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2, PEOPLE-REBUILD-BORROWERS, with PEOPLE-REBUILD-ARMS beside them | Astra, laptop |
 | Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK and WEAPON-BOP-GUN merged (the bop gun on 5 December, after round 3: no hand weapon ends a man with one hit); next WEAPON-TASER, which starts with four items from the review, then HARM-CAR-BUMP | Astra, laptop |
 
-**The cloud lines are Claude's (6 December 2026).** Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." So a line marked cloud is built in a Claude cloud session that Claude starts, messages and reviews, and Codex works in laptop lanes. The three Open Scablands lines moved on 6 December, after their Codex cloud chats had waited two days for permission to push. The app refused to start a cloud session while Kyle was on Remote Control, so one Claude session in a laptop lane builds them in turn (OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD).
+**The cloud lines are Claude's (6 December 2026).** Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." Kyle, 6 December 2026: "I'd like you to do parallel work in the cloud where it's possible to be efficient. Not just random cloud assignments to use up quota, but lanes that will properly reuse the cloud context." So a line of work that stays in its own files and needs no laptop pictures runs in one Claude cloud session that Claude starts, messages and reviews; the session takes the line's next card from the same context instead of a new session starting cold. Lines run side by side, and Codex works in laptop lanes. The three Open Scablands lines moved to cloud sessions on 6 December, after their Codex cloud chats had waited two days for permission to push.
 
 **How a line is worked.**
 
