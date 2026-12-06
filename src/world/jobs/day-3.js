@@ -97,7 +97,7 @@ export function day3Riders(path, amount, ridersPerRaid = 3) {
   const riders = raids.flatMap(raid => Array.from({length: ridersPerRaid}, (_, raidIndex) => ({
     id: `${raid.id}-${raidIndex + 1}`, gasRaid: true, raidId: raid.id, raidIndex,
     start: {position: {...raid.place.position, x: raid.place.position.x + raidIndex * 9, z: raid.place.position.z + raidIndex * 8}},
-    stationSide: raid.side * (raidIndex === 1 ? -1 : 1), renderCar: 'dusthawk_rally', health: 100,
+    stationSide: raid.side * (raidIndex === 1 ? -1 : 1), renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health: 100,
   })));
   return {gasRaids: raids, gasRaiders: riders, gasRaidCount: ridersPerRaid};
 }

@@ -1220,6 +1220,7 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
     if (!start) return;
     actor = {id: actorDef.id, position: {...start}, ...(Number.isFinite(actorDef.heading) ? {heading:actorDef.heading} : {}), health: actorDef.health ?? 100,
       pathProgress: 0, speed: 0, renderCar: actorDef.renderCar ?? null, stretchHealth: actorDef.health ?? 100,
+      ...(actorDef.vehicleLook && {vehicleLook: actorDef.vehicleLook}),
       ...(actorDef.plated && {plated: true}),
       ...(actorDef.lastNightRider && {lastNightRider: true}),
       ...(named && (actorDef.path?.length ?? 0) > 1 ? {pathIndex: 1, pathProgress: 1 / (actorDef.path.length - 1)} : {}),

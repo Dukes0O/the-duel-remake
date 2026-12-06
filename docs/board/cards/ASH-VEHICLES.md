@@ -13,6 +13,11 @@ ember points at 17 m and at the distance the player first meets them, with a fai
 the driver. Keep the day look. Hand back the same sheet with the night road picture beside round 1's, and frame time
 on Performance with four on screen at night. The scout bike starts after the buggy is accepted.
 
+**Round 1 merged behind `ash-vehicles` (Claude, 06:55, 6 December 2026),** with Claude's review note beside its sheet.
+The buggy's reference plates were made with an image generator, not photographs as this card asks. The look passed,
+so the buggy keeps them; the scout bike and the ember hauler are built from photographs of real vehicles with the
+hull kit, because an invented plate can carry proportions no real machine has.
+
 **Why (Claude, 6 December 2026):** the builder of `PEOPLE-REBUILD-ASH-RIDERS` traced every occupied Ash vehicle to one
 car, the Dusthawk rally car, a tidy roofed racing car from the player's own races. It stands in for the Ash Men in
 Everburn (the raids, the gas raiders, the scout, the furnace riders, the salt riders and the bellows thief), in Day 3's

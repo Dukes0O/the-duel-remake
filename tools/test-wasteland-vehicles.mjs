@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {CARS} from '../src/config.js';
 import {WORKSHOP_CARS} from '../src/town/content/workshop-cars.js';
 import {loadWastelandVehicle, wastelandModelUrl} from '../src/wasteland-vehicles.js';
 import {createVehicleAssets} from '../src/vehicle-assets.js';
@@ -13,7 +14,7 @@ import {applyVehiclePaint} from '../src/vehicle-paint.js';
 globalThis.ProgressEvent ??= class {constructor(type, props) {Object.assign(this, {type}, props);}};
 const flags = {enabled: name => name === 'wasteland-cars'};
 const factories = new Map();
-for (const [id, definition] of Object.entries(WORKSHOP_CARS)) {
+async function shippedFactory(id) {
   // Parse the shipped mesh buffers. Images need a browser decoder, so these
   // headless geometry checks omit texture bindings, never substitute geometry.
   const bytes = await readFile(new URL('../public' + wastelandModelUrl(id), import.meta.url));
@@ -31,6 +32,10 @@ for (const [id, definition] of Object.entries(WORKSHOP_CARS)) {
   const factory = await loadWastelandVehicle(id, {loadAsset: async url => {
     assert.equal(url, wastelandModelUrl(id)); return asset;
   }});
+  return factory;
+}
+for (const [id, definition] of Object.entries(WORKSHOP_CARS)) {
+  const factory = await shippedFactory(id);
   factories.set(id, factory);
   const vehicle = factory(), other = factory(), data = vehicle.userData;
   assert.equal(data.wheels.length, id === 'longhaul' ? 6 : 4, `${id}: all authored wheels roll`);
@@ -62,6 +67,29 @@ for (const [id, definition] of Object.entries(WORKSHOP_CARS)) {
   assert.notEqual(data.paint.color.getHex(), other.userData.paint.color.getHex(), 'paint is private');
   console.log(`PASS ${id}: ${vertices / 3} triangles, ${draws} draws, ${data.wheels.length} wheels, grounding, sockets and private damage.`);
 }
+const buggy = 'ash-raider-buggy';
+assert.equal(Object.hasOwn(CARS, buggy), false);
+assert.equal(Object.hasOwn(WORKSHOP_CARS, buggy), false);
+const buggyFactory = await shippedFactory(buggy);
+const ashAssets = createVehicleAssets({flags: {enabled: name => name === 'ash-vehicles'}, loadWasteland: async id => {
+  assert.equal(id, buggy);
+  return buggyFactory;
+}});
+assert.equal(ashAssets.status(buggy), 'idle');
+assert.equal(await ashAssets.load(buggy), true);
+const ash = ashAssets.create(buggy, {color: 0xfe0101}), second = ashAssets.create(buggy);
+assert.equal(ash.userData.vehicleKey, buggy);
+assert.equal(ash.userData.wheelPivots.length, 4);
+assert.equal(ash.userData.paint.color.getHex(), second.userData.paint.color.getHex(), 'enemy steel keeps its photographed colour');
+assert.equal(ash.userData.driver, undefined, 'the people line supplies the sole rider');
+const rim = ash.userData.steeringPivot.position, frontAxle = ash.userData.wheelPivots[0].position;
+assert.ok(Math.abs(rim.x) < .01 && Math.abs(rim.y-frontAxle.y-.5308) < .001 &&
+  Math.abs(rim.z-frontAxle.z+1.3694) < .001, 'the buggy exposes the measured steering rim beside its seat');
+const support = prepareVehicleGrounding(ash);
+assert.ok(Math.abs(support.contactY) < .02 && support.wheels.every(w => w.radius > .39 && w.radius < .44));
+const outside = createVehicleAssets({flags});
+assert.equal(outside.status(buggy), 'error');
+console.log('PASS: four articulated buggy wheels, grounded, outside the garage and behind the enemy-art switch.');
 let loads = 0;
 const assets = createVehicleAssets({flags, loadWasteland: async id => {loads++; return factories.get(id);}});
 for (const id of Object.keys(WORKSHOP_CARS)) {

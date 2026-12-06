@@ -33,9 +33,9 @@ const siegeAt = angle => ({x: sites.camp.position.x + Math.cos(angle) * NIGHT_2_
 // Heading is measured as the game measures it, atan2(dx, dz): the way the circle runs at this angle.
 const siegeHeading = angle => Math.atan2(-Math.sin(angle), Math.cos(angle));
 const riders = [
-  {id: NIGHT_2_SIEGE.riderId, start: siegeAt(0), heading: siegeHeading(0), renderCar: 'dusthawk_rally'},
-  {id: 'wash-rider-2', start: {x: sites.camp.position.x + 31, z: 210}, heading: 2, renderCar: 'falcone_f42'},
-  {id: 'wash-rider-3', start: {x: sites.camp.position.x + 48, z: 264}, heading: -.6, renderCar: 'dusthawk_rally'},
+  {id: NIGHT_2_SIEGE.riderId, start: siegeAt(0), heading: siegeHeading(0), renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy'},
+  {id: 'wash-rider-2', start: {x: sites.camp.position.x + 31, z: 210}, heading: 2, renderCar: 'falcone_f42', vehicleLook: 'ash-raider-buggy'},
+  {id: 'wash-rider-3', start: {x: sites.camp.position.x + 48, z: 264}, heading: -.6, renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy'},
 ];
 const points = [sites.hearthFront, sites.pump, sites.gateTalk, sites.gateOutside, sites.westGap, sites.scoutWall, sites.hearthApproach, sites.watchPost, sites.storeApproach];
 const at = place => place.position ?? place;
@@ -102,8 +102,8 @@ function night2StartingLedger(saved) {
 
 const drive = (id, place, what) => ({id, kind: 'reach', inCar: true, place, radius: place.radius, what});
 const returnOnFoot = 'The car will be towed in at dawn. Walk back to the hearth.';
-const washRiders = riders.map(({id, start, renderCar: car}, index) => ({
-  id, name: `Ash rider ${index + 1}`, car, weapon: 'ash-sack', start, approach: id !== NIGHT_2_SIEGE.riderId,
+const washRiders = riders.map(({id, start, renderCar: car, vehicleLook}, index) => ({
+  id, name: `Ash rider ${index + 1}`, car, vehicleLook, weapon: 'ash-sack', start, approach: id !== NIGHT_2_SIEGE.riderId,
   home: {x: sites.camp.position.x - 145 - index * 30, z: sites.camp.position.z + (index - 1) * 75},
   ...(id === NIGHT_2_SIEGE.riderId ? {circle: {x: sites.camp.position.x, z: sites.camp.position.z, radius: NIGHT_2_SIEGE.radius}} : {}),
 }));
