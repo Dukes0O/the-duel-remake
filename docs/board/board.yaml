@@ -1336,8 +1336,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    status: "review"
+    waiting_on: "claude"
     # Round 3 (5 December 2026): the smotherer's sleeves and sack; then the merge.
     needs: [PEOPLE-REBUILD-CREW]
     locks: ["story-people"]
