@@ -46,7 +46,8 @@ export async function run(context) {
     {name: 'turned-back-by-lamplight', home: {...home, lamps: [{i: 8, j: 12}]}, field: 'waited', tower},
   ];
   for (const scenario of cases) {
-    const sample = await context.evaluate(source((scenario, playerAt, dusk) => {
+    await context.evaluate(source((scenario, playerAt, dusk) => {
+      document.querySelector('#home-sneak-still')?.remove();
       const app = window.__qaApp, {duel} = app, {state, course} = duel;
       const job = state.arena.worldJob;
       delete app.inspectionCamera;
@@ -63,35 +64,50 @@ export async function run(context) {
       let land; window.__render.scene.traverse(node => { if (node.name === 'The Scablands') land = node; });
       const y = land.userData.drawnGroundHeightAt(x, z);
       Object.assign(state.fighter, {x, y, z, s, lateral, groundY: y, yaw: 0, health: state.fighter.maxHealth, knockedDown: false});
-      state.paused = false;
-      const read = () => job.open.parts.home.raid;
-      const seen = row => scenario.field === 'climb' ? row.climb?.elapsed > 1.1 : scenario.field === 'latch' ?
-        row.latch?.elapsed > .5 : row.waited > 1 && !row.reachable;
-      let raid, rat;
-      for (let n = 0; n < 900; n++) {
-        app.advance(.1, .05);
-        raid = read();
-        if (raid) {
-          rat = raid.sneaks.find(seen);
+      window.__homeSneakQaStep = () => {
+        state.paused = false;
+        const read = () => job.open.parts.home.raid;
+        const seen = row => scenario.field === 'climb' ? row.climb?.elapsed > 1.1 : scenario.field === 'latch' ?
+          row.latch?.elapsed > .5 : row.waited > 1 && !row.reachable;
+        let raid, rat;
+        for (let n = 0; n < 100; n++) {
+          app.advance(.1, .05);
+          raid = read();
+          rat = raid?.sneaks.find(seen);
           if (rat) break;
         }
-      }
-      state.paused = true;
-      if (!rat) return {phase: job.open.partOfDay, raid, prompt: job.open.parts.home.prompt, minutes: job.open.daySeconds};
-      const target = rat.position, ox = scenario.field === 'waited' ? 6 : 4;
-      const eye = {x: target.x + ox, z: target.z + (scenario.field === 'climb' ? 4.5 : 5.5)};
-      const ground = (at) => land.userData.drawnGroundHeightAt(at.x, at.z);
-      app.inspectionCamera = {position: [eye.x, ground(eye) + 2.4, eye.z],
-        target: [target.x, ground(target) + (scenario.field === 'climb' ? 1.8 : .95), target.z]};
-      window.__render.renderFrame();
-      return {seen: true, seconds: raid.seconds, rat, phase: job.open.partOfDay};
-    }, scenario, groundPoint(2, 16), DUSK_START), {timeoutMs: 90000});
+        state.paused = true;
+        if (!rat) return {phase: job.open.partOfDay, seconds: raid?.seconds,
+          rats: raid?.sneaks.map(row => ({position: row.position, waited: row.waited, reachable: row.reachable, phase: row.phase}))};
+        const target = rat.position, ox = scenario.field === 'waited' ? 6 : 4;
+        const eye = {x: target.x + ox, z: target.z + (scenario.field === 'climb' ? 4.5 : 5.5)};
+        const ground = (at) => land.userData.drawnGroundHeightAt(at.x, at.z);
+        app.inspectionCamera = {position: [eye.x, ground(eye) + 2.4, eye.z],
+          target: [target.x, ground(target) + (scenario.field === 'climb' ? 1.8 : .95), target.z]};
+        window.__render.renderFrame();
+        return {seen: true, seconds: raid.seconds, phase: job.open.partOfDay};
+      };
+      return true;
+    }, scenario, groundPoint(2, 16), DUSK_START));
+    let sample;
+    for (let part = 0; part < 10 && !sample?.seen; part++) sample = await context.evaluate('window.__homeSneakQaStep()');
     if (!sample?.seen) throw Error(scenario.name + ' did not occur: ' + JSON.stringify(sample));
     await context.waitFor(source(() => {
       window.__render.renderFrame();
       const figures = window.__render.scene.getObjectByName('home-sneaks')?.getObjectByName('Wasteland story people');
       return figures?.children.some(row => row.visible);
     }), 'visible foot Rat at ' + scenario.field, 30000);
+    await context.evaluate(source(async () => {
+      const render = window.__render;
+      render.renderFrame();
+      const still = new Image();
+      still.id = 'home-sneak-still';
+      still.alt = 'Held frame of the greenhouse raid at dusk';
+      still.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:99999';
+      still.src = render.renderer.domElement.toDataURL('image/png');
+      await still.decode();
+      document.body.append(still);
+    }));
     await context.screenshot(scenario.name);
   }
 }
