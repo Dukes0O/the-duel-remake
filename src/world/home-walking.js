@@ -2,13 +2,14 @@ import {HOME_WALK} from './home-walk-outlines.js';
 import {createSolidGrid} from './scablands-solids.js';
 import {scablandsSurfaceHeightAt as ground} from './scablands-ground.js';
 import {filterPipeRoute} from './open/home-filter-rule.js';
+import {vaneStanding} from './open/content/home-vane.js';
+import {vanePlace} from './open/home-vane-rule.js';
 import {growthStakes, outerLine} from './open/content/home-bounds.js';
 import {boxInLand, buildInLand, gateOf, groundPoint, homeWalkOwner, pieceInLand, wellInLand, tankConnected,
   GATE_POST, sameBraceTarget} from './open/home-rule.js';
 import {filterStageVisible, homeGateAngle, homeHammerScale, HOME_PIPE_RADIUS, homeTankPipe} from './open/home-walk-stage.js';
 
 const caches = new WeakMap();
-const retained = solid => solid.kind === 'ditch' || solid.id === 'home/vane-kiosk';
 const offset = (at,x,z) => ({x:at.x+x*Math.cos(at.heading)+z*Math.sin(at.heading),
   z:at.z-x*Math.sin(at.heading)+z*Math.cos(at.heading),heading:at.heading});
 
@@ -78,6 +79,11 @@ function fixedParts(home) {
     put(rows,'growth-stake',homeWalkOwner(stake),at);
   }
   if (home.well?.pump) put(rows,'well','home/well',wellInLand(home.well));
+  // Mrs Vane's kiosk, as the look draws it. The digger's bucket line knows it by this owner id.
+  if (vaneStanding(home)) {
+    const at=vanePlace(home);
+    put(rows,'vane-kiosk','home/vane-kiosk',{x:at.x,z:at.z,heading:at.yaw});
+  }
   for (const box of home.boxes ?? []) put(rows,'box',homeWalkOwner({...box,kind:'box'}),boxInLand(box));
   for (const row of home.builds ?? []) {
     const at=buildInLand(row), owner=homeWalkOwner(row), kind=row.kind;
@@ -162,12 +168,13 @@ export function installHomeWalking(grid,home,state={}) {
   const key=state.solidsKey ?? JSON.stringify([home.builds,home.pieces,home.boxes,home.growth,home.well]);
   const brace=home.bracing, filter=home.filter, taken=home.collection;
   const extra=[brace?.stage,brace?.target?.kind,brace?.target?.i,brace?.target?.j,brace?.target?.axis,
-    filter?.plan,filter?.bags,filter?.skin!==null,filter?.salt,filter?.pipe,taken?.target,taken?.where,home.well?.i,home.well?.j].join('/');
+    filter?.plan,filter?.bags,filter?.skin!==null,filter?.salt,filter?.pipe,taken?.target,taken?.where,home.well?.i,home.well?.j,
+    vaneStanding(home) && JSON.stringify(vanePlace(home))].join('/');
   let cache=caches.get(grid);
   if(!cache || cache.key!==key || cache.extra!==extra) {
     cache={key,extra,fixed:fixedParts(home),moving:null,pose:{}};
     caches.set(grid,cache);
-    grid.setOpenWalking('home-ground',{near(...query) {return [...cache.fixed.near(...query),...cache.moving.near(...query)];}},retained);
+    grid.setOpenWalking('home-ground',{near(...query) {return [...cache.fixed.near(...query),...cache.moving.near(...query)];}});
   }
   const shape=state.outline;
   // Hammering changes only Y. Index the horizontal footprint on the two
