@@ -73,3 +73,9 @@ on screen; the vehicle-asset suites; the four guards once and `npm run build`. A
 targets.
 
 **For Claude to judge:** each vehicle's sheet before the next starts.
+
+## Scout bike, round 1 design (6 December 2026)
+
+Use the accepted Home Ground TC90 geometry through one shared drawing function, as Kyle requested for this round. Keep the measured wheelbase, tank, forks and open frame. Dress it in soot-black steel, ash in the seams and stitched leather. A heat-blued pot sits in a leather carrier beside the rear wheel, clear of the rider and exhaust. The pot, carrier and their mounts are additions not shown in the TC90 photograph. Reuse the buggy's burning-coal effect at the smaller pot's scale. No new photographs or generated images.
+
+The scout uses the lightest existing car class, the Sirena (810 kg), where the game uses car physics. Keep the scout's scripted speed, health and detection rules and the checkpoint's pace, armour and weapons. The art stays behind `ash-vehicles`; the bike has no garage or home-car entry. Fit the existing Ash raider to the shared grips and pegs.

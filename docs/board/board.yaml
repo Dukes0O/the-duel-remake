@@ -1341,7 +1341,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "in_progress"
     needs: []
     locks: []
     details: "docs/board/cards/ASH-VEHICLES.md"
