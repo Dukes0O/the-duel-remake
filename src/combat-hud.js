@@ -502,23 +502,27 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     const onFoot = active && state.onFoot && !!state.fighter;
     // Light the Town's ending is watched from over the town: the walker's gauges, arrows and aiming mark go for those seconds.
     const watching = state.arena?.mode === 'world-job' && state.arena.worldJob?.job?.stepState?.townEnding === true;
-    if (host.hidden === (active && !watching)) host.hidden = !active || watching;
-    if (playerArmor.hidden === (active && !onFoot)) playerArmor.hidden = !active || onFoot;
-    const night = state.arena?.worldJob;
+    const night = state.arena?.mode === 'world-job' ? state.arena.worldJob : null;
+    const job = night?.job;
+    const stationaryWork = job?.steps[job.stepIndex]?.stationary === true;
+    const showCombat = active && !stationaryWork;
+    host.hidden = !showCombat || watching;
+    playerArmor.hidden = !showCombat || onFoot;
     const lampFight = night?.night2?.footFight ||
       night?.night1 && night.job?.steps?.[night.job.stepIndex]?.kind === 'night-1-lamp';
-    const showHealth = onFoot && !watching && (!lampFight || state.fighter.health < state.fighter.maxHealth);
+    const showHealth = showCombat && onFoot && !watching && (!lampFight || state.fighter.health < state.fighter.maxHealth);
     footHealth.hidden = !showHealth;
     const hurtAge = night?.clockSec - night?.lampHurtAt;
     host.classList.toggle('lamp-hurt', !!lampFight && onFoot && hurtAge >= 0 && hurtAge < .46);
     const stage = root.querySelector('#stage');
     stage.classList.toggle('combat-upgraded', active);
+    stage.classList.toggle('is-stationary-work', stationaryWork);
     stage.classList.toggle('on-foot', onFoot);
     host.classList.toggle('on-foot', onFoot);
     host.classList.toggle('night-2-routes', !!state.arena?.worldJob?.night2);
     host.classList.toggle('story-arrows', (app._switches?.() ?? app.duel?.featureFlags)?.enabled?.('story-choices') === true);
     drawLampProgress(state);
-    if (!active) return;
+    if (!showCombat) return;
 
     const worldJob = state.arena?.worldJob, chapter = worldJob?.night2;
     // One "Your car" pill: a story that names its own route to the car (Night 2) shows that one, not this straight-line pointer too.

@@ -151,26 +151,40 @@ export function stepDay4Girders(step, state, view, dt) {
   return {state: {...next, index}, complete: false, events, requests: [{type: 'marker', place: target}]};
 }
 
+const TOWER_HOLD_SECONDS = 3;
+
 export function day4CraneStep() {
+  const footing = night2Point(6014, .9);
+  const witnesses = [
+    ['cinder', night2Point(6019.2, 8.6)], ['odessa', night2Point(6020.5, 8.5)], ['moss', night2Point(6021.7, 7.9)],
+  ].map(([id, position]) => ({id, position, yaw: Math.atan2(footing.x - position.x, footing.z - position.z)}));
   return {id: 'raise-tower', kind: 'day-4-crane', then: 'kiln-count', stationary: true,
-    what: 'Work the forge crane to raise the tower.', craneControls: true, chapterStage: driveStage({...forge, heading: 0}, null),
+    what: 'Work the forge crane to raise the tower.', craneControls: true,
+    chapterStage: {...driveStage({...forge, heading: 0}, null), positions: witnesses},
     sceneCamera: {position: {x: 6001, y: 8.5, z: 16}, target: {x: 6018, y: 4.6, z: 4.5}, fov: 54}};
 }
 
 export function day4CraneLine(state) {
   if (!state.hooked) return 'Use Interact to hook the tower frame.';
   if ((state.slew ?? 0) < 1) return 'Steer right to swing the frame over its footings.';
-  return 'Hold the accelerator to raise the frame.';
+  return state.lift === 1 ? '' : 'Hold the accelerator to raise the frame.';
 }
 
 export function stepDay4Crane(step, state, view, dt) {
   const hooked = state.hooked || view.interact === true;
   const {steer = 0, throttle = 0} = view.controls ?? {};
   const slew = hooked ? Math.min(1, (state.slew ?? 0) + Math.max(0, steer) * dt / 2.6) : 0;
-  const lift = slew >= 1 ? Math.min(1, (state.lift ?? 0) + Math.max(0, throttle) * dt / 4.2) : 0;
-  const hold = lift >= 1 ? (state.hold ?? 0) + dt : 0;
-  const complete = hold >= 1.2;
-  return {state: {hooked, slew, lift, hold}, complete, events: complete ? [{type: 'day4TowerRaised', cue: 'story.tower.raised'}] : []};
+  const before = state.lift ?? 0;
+  const raisePerSecond = Math.max(0, throttle) / 4.2;
+  const lift = slew >= 1 ? Math.min(1, before + raisePerSecond * dt) : 0;
+  const stood = lift === 1 && before < 1;
+  // Only time spent fully upright counts toward the camera hold.
+  const hold = stood ? Math.max(0, dt - (1 - before) / raisePerSecond) : lift === 1 ? (state.hold ?? 0) + dt : 0;
+  const complete = hold >= TOWER_HOLD_SECONDS;
+  const events = [];
+  if (stood) events.push({type: 'day4Cue', id: 'tower-upright', cue: 'story.tower.raised'});
+  if (complete) events.push({type: 'day4TowerRaised'});
+  return {state: {hooked, slew, lift, hold}, complete, events};
 }
 
 export function day4GasRoad(step, ledger, id, then) {

@@ -110,6 +110,9 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
       target = marker ?? step.pile;
       line = day4HaulLine(step, stepState);
       break;
+    case 'day-3-kiln':
+      line = step.embers > 0 ? `Embers baked: ${stepState.baked ?? 0} of ${step.embers}` : '';
+      break;
     case 'day-4-crane':
       line = day4CraneLine(stepState);
       break;
@@ -899,8 +902,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       const model = worldHudFrameModel(duel, state, profile, app);
       const chapterJob = state.arena.worldJob?.job;
       const chapterStep = chapterJob?.steps[chapterJob.stepIndex];
-      const top = chapterStep?.kind === 'day-3-kiln'
-        ? `Embers baked: ${chapterJob.stepState.baked ?? 0} of ${chapterStep.embers}` : model.line;
+      const top = model.line;
       topLine.textContent = top;
       const dawnText = model.longCold ? [model.longCold.count, model.longCold.heat].join('\n')
         : [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');

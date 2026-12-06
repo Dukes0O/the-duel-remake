@@ -1389,7 +1389,7 @@ export function attachRenderer(host, app) {
       (!!belt || !st.arena?.worldJob?.night2?.holstered);
     if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
     // MISSION-BOARD-READ: nothing is held up in front of the board while it is read.
-    if ((talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
+    if (townStep?.kind === 'day-3-kiln' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
       firstPersonOptions.active = false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;

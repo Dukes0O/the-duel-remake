@@ -276,7 +276,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * sleep - (running ? .69 : 0) - .5 * gestureSide,
       0, -sign * (sign < 0 ? .34 : .25) * sleep);
   }
-  if (wave) {
+  if (wave || person.action === 'wave') {
     poseBone(joints.upper_armR, -.65, 0, -.95);
     poseBone(joints.forearmR, -1.45, .25 * Math.sin(clock * 8), 0);
   }

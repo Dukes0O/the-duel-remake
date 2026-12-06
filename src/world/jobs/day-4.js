@@ -14,6 +14,7 @@ import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects
 import {mesaRadioScene} from './day-3-mesa.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
 import {townRaidStep} from './town-raid.js';
+import {setStoryPersonAction} from './story-people.js';
 import {gasRunJob} from './gas-run.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
 
@@ -33,6 +34,7 @@ const cameraAt = (point, eye, look, fov) => ({
 });
 const queueCamera = cameraAt(gate, [13, 5, 26], [0, 1.6, 9], 54);
 const schoolCamera = cameraAt(gate, [8.7, 2.7, 13], [1.1, 1.05, 7], 48);
+const kilnCamera = cameraAt(forge, [4.5, 2.2, 11.2], [2, 1.15, 5], 47);
 const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [.7, 1.1, -.6], 49);
 
 export const day4FirstScene = () => gate;
@@ -302,6 +304,8 @@ function advanceDay4(worldJob, previous, next) {
     if (event.type === 'day4Ships') chapter = settleDay4Ships(chapter, event);
     if (event.type === 'day4GirdersLost') chapter = {...settleDay4Tower(chapter, false), wrecked: event.wrecked};
     if (event.type === 'day4TowerRaised') chapter = settleDay4Tower(chapter, true);
+    if (event.type === 'day4Cue' && event.id === 'tower-upright')
+      for (const person of worldJob.storyPeople) setStoryPersonAction(person, 'wave');
     if (results.includes(event.type)) chapter = mapGasRaid(chapter, next, event);
     if (event.type === 'townRaidResult') chapter = applyDay4Raid(chapter, event.result);
   }
@@ -392,7 +396,7 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
       ...copiedGasSteps(day3, ledger),
       action('mesa-interrupt', 'kiln-count'),
       {id: 'kiln-count', kind: 'day-3-kiln', then: 'kiln', what: 'Watch Cinder count the embers.', stationary: true,
-        seconds: 3.5, chapterStage: atForge},
+        seconds: 3.5, chapterStage: atForge, sceneCamera: kilnCamera},
       action('kiln', 'rule'), talk('ships-broken', day4ShipsBroken, 'rule'),
       talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth, sceneCamera: hearthCamera}),
       action('rule-reply', 'raid-intro', {sceneCamera: hearthCamera}),
