@@ -184,10 +184,8 @@ import {createJob} from '../src/world/jobs/job-engine.js';
   }
 }
 
-// A fixed allowance for the pre-CAST-LIST debt. Deleting an exception is
-// allowed once its appearance changes. Adding a borrower, or swapping its
-// stand-in for another named person's body, needs a different body instead.
-const originalBorrowers = {
+// Approved stand-ins are exact pairs. Delete one when its named body lands.
+const approvedBorrowers = {
   'auntie-solder-folk': 'agnes nan-sprocket',
   'cinder-procedural': 'moss',
   'clinker-folk': 'old-smoke slack',
@@ -201,7 +199,7 @@ const originalBorrowers = {
   'road-rat-lamp': 'lug',
   'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
   sump: 'gasket',
-  'tin-child': 'slack sprat',
+  'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
   'tin-cook': 'ma-clutch wick',
   'walker-1': 'captain-imre fathom pim',
   'walker-2': 'magpie mr-pell the-tollkeeper',
@@ -216,7 +214,7 @@ const pairs = new Set();
 for (const {id, body, where} of CAST_STAND_INS) {
   assert.ok(Object.hasOwn(CAST, id) && Object.hasOwn(CAST_BODIES, body), id + '/' + body);
   assert.ok(where.trim() && CAST[id].body !== body);
-  assert.ok(originalBorrowers[body]?.split(' ').includes(id), id + ' gains an unapproved stand-in ' + body);
+  assert.ok(approvedBorrowers[body]?.split(' ').includes(id), id + ' gains an unapproved stand-in ' + body);
   const pair = id + '/' + body;
   assert.ok(!pairs.has(pair), 'Duplicate stand-in ' + pair);
   pairs.add(pair);

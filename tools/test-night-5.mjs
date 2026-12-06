@@ -7,6 +7,7 @@ import {chooseNight5, createNight5, night5Fires, night5Lenders, night5Midnight,
   seeNight5Lights, warmNight5Hearth} from '../src/world/jobs/night-5-rule.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {createStoryPeople} from '../src/world/jobs/story-people.js';
+import {allowsCastBody, storyBodyId} from '../src/world/cast.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 
 const mark = id => ({type: 'mark', id});
@@ -26,7 +27,12 @@ const marked = (state, id) => state.ledger.marks.includes(id);
 
 function play(opening, decisions, ask) {
   const definition = night5Job(opening.ledger.seed, {world: opening});
-  for (const row of definition.steps) if (row.chapterStage) createStoryPeople(row.chapterStage.positions);
+  for (const row of definition.steps) {
+    if (!row.chapterStage) continue;
+    const people = createStoryPeople(row.chapterStage.positions);
+    for (const person of people)
+      assert.ok(allowsCastBody(person.id, storyBodyId(person.figure ?? person.id)), person.id + ' has a registered body');
+  }
   const live = {definition, job: createJob(definition), storyPeople: []};
   definition.chapterLifecycle.begin(live);
   const trace = [];
