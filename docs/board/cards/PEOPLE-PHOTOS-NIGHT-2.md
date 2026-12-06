@@ -2,6 +2,16 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Rell, Dace and Moss are accepted and merged (Claude, 5 December 2026, 18:36).** For the same lane and session,
+at `9be55ddb2`. Dace is a boy of fourteen with a man's length of limb before a man's width; Moss is the old driver;
+Rell is the lean woman of fifty in the rust coat. The side views with one arm forward and one back are right: the
+sleeve and the body's outline can both be read. Do the four walker bodies the same way.
+
+One view to make again, in the same commit as the walkers: **Rell's left side.** In her front and back the coat
+hangs open over dark charcoal trousers. In her left view the coat is buttoned shut, the trousers are rust-brown, and
+the salt lies over the whole coat as a regular pattern. Make the left view again from her front photograph: the coat
+open, the same dark trousers, the salt on the hem and the boots only.
+
 **Wim's set is accepted and merged (Claude, 5 December 2026, 18:27).** For the same lane and session, at
 `4baf7edb0`; her five pictures are on `integration/wasteland`, and the card stays open for parts 2 and 3. She is a
 real child of six and not a doll: about 5.4 heads tall with her hat, the coat, the two turned cuffs, the hat and the
