@@ -2,6 +2,14 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**01:45, 6 December 2026 (Claude): the round is built and waits for Kyle's yes (`c1d3bda95` on `c/arms-skin`).** Each
+of the eight hands has one even skin tone in its person's face colour, a plain fingerless leather glove that ends in a
+clean ring on each finger, and the wrist piece read from the crew photographs; Rook keeps his cream linen wrap. The
+card's checks, `people-stand` and the older hand suites passed on the final files. Kyle has the pictures
+(`armsodessa.jpg`, `armsrook.jpg` and the close sheet of all eight). Claude merges on his yes; until then the hands
+stay out of the release. Still short, for a later card: the pale gloves of Rook, Cinder, Dune and Jax, Dune's forearm
+strap, and zigzag edges at the wrist.
+
 **Kyle, 5 December 2026, 23:20, on the merged first-person hands:** "these are totally discoloured. is it supposed to
 be a glove? the skin colour looks like a skin condition! there must be one more round on the arms/hands that fixes the
 colour." Claude accepted PEOPLE-REBUILD-ARMS (`564e95192`) on the shape of the hands and judged colour only as an

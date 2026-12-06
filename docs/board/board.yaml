@@ -1344,7 +1344,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "building"
+    status: "review"
+    waiting_on: "kyle"
     claimed_by: "Claude, night of 5 December 2026 (Kyle: Codex cards to Claude tonight)"
     needs: []
     locks: ["first-person-arms"]
