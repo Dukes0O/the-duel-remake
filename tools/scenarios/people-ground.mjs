@@ -26,12 +26,24 @@ function prepare() {
   window.groundCheck = {w, s, app, api: window.__render};
 }
 
-function place(people) {
-  const q = window.groundCheck, f = q.s.fighter, p = people[0].position;
+function place(people, p) {
+  const q = window.groundCheck, f = q.s.fighter;
   q.w.storyPeople = people;
   q.w.storySpeaker = null;
-  // The viewer stands a few metres off, so every person is drawn.
+  // The viewer stands a few metres off one group: the view draws people within 95 m of the player.
   Object.assign(f, {x: p.x + 4, z: p.z + 4, y: p.y, groundY: p.y, speed: 0, locomotion: 'idle'});
+}
+
+// People in groups that the view draws together: each within 60 m of the group's first person.
+function groups(people) {
+  const left = [...people], out = [];
+  while (left.length) {
+    const first = left[0].position;
+    const near = left.filter(p => Math.hypot(p.position.x - first.x, p.position.z - first.z) < 60);
+    out.push(near);
+    for (const p of near) left.splice(left.indexOf(p), 1);
+  }
+  return out;
 }
 
 function loaded(ids) {
@@ -101,10 +113,13 @@ export async function run(context) {
   const report = {};
   for (const [name, rows] of Object.entries(sets)) {
     const people = createStoryPeople(rows).filter(p => p.action !== 'sleep' && p.action !== 'sit' && !p.seat);
-    await call(place, people);
-    const ids = people.map(p => p.id);
-    await context.waitFor(script(loaded, ids), name, 60000);
-    report[name] = await call(measure, ids);
+    report[name] = [];
+    for (const group of groups(people)) {
+      await call(place, people, group[0].position);
+      const ids = group.map(p => p.figure ?? p.id);
+      await context.waitFor(script(loaded, ids), name, 60000);
+      report[name].push(...await call(measure, ids));
+    }
     const into = report[name].map(r => r.intoSeenCm).filter(v => v !== null);
     console.log(`${name}: soles into the drawn ground ${into.map(v => v.toFixed(1)).join(', ')} cm ` +
       `(${report[name].map(r => r.id).join(', ')})`);
