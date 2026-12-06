@@ -98,6 +98,12 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.deepEqual(paid.steps.slice(0, 2), ['last-bill-walk', 'last-bill']);
   assert.ok(!paid.steps.includes('last-road') && !paid.steps.includes('last-town'));
   assert.equal(paid.state.ledger.night, 6);
+  for (const [effects, haven] of [[[word('walkers', 'Friendly')], 'walkers'], [[mark('dot-pies')], 'dot'],
+      [[word('deck-folk', 'Friendly')], 'ships'], [[], 'yard']]) {
+    const delivery = drive({effects, embers: 1});
+    assert.equal(delivery.state.lastNight.coldRoad, haven);
+    assert.deepEqual(delivery.steps.slice(-2), ['cold-road', 'cold-arrive'], 'the last lump can be driven to ' + haven);
+  }
 }
 
 {
