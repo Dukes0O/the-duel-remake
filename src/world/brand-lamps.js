@@ -42,6 +42,10 @@ export function createBrandLamps({surface = null} = {}) {
     map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
     return map;
   })();
+  // Contact shading excludes point lights drawn as particles even when a job adds them
+  // after the scene was built. The halo contributes colour only, never a solid silhouette.
+  const haloShape = new THREE.BufferGeometry();
+  haloShape.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
   const glowMaterials = [];
   function clear() {
     for (const lamp of lamps) { lamp.look.dispose(); lamp.night.dispose(); }
@@ -75,13 +79,17 @@ export function createBrandLamps({surface = null} = {}) {
           glow.position.set(look.lantern.x * Math.cos(turn) + look.lantern.z * Math.sin(turn), look.lantern.y,
             look.lantern.z * Math.cos(turn) - look.lantern.x * Math.sin(turn));
           lamp.add(glow);
-          const haloMaterial = new THREE.SpriteMaterial({map: glowMap, color: 0xffa24a, blending: THREE.AdditiveBlending,
+          const haloMaterial = new THREE.PointsMaterial({map: glowMap, color: 0xffa24a, blending: THREE.AdditiveBlending,
             transparent: true, opacity: 0, depthWrite: false, fog: false});
           glowMaterials.push(haloMaterial);
-          const halo = new THREE.Sprite(haloMaterial);
+          const halo = new THREE.Points(haloShape, haloMaterial);
           halo.name = `Glow of the town lamp: ${place.id}`;
           halo.position.copy(glow.position);
-          halo.scale.setScalar(BRAND_LAMP_GLOW.metres);
+          // PointsMaterial attenuates with depth and viewport height. Include the camera's
+          // vertical projection so the glow keeps the same diameter in metres at each zoom.
+          halo.onBeforeRender = (_renderer, _scene, camera) => {
+            haloMaterial.size = BRAND_LAMP_GLOW.metres * camera.projectionMatrix.elements[5];
+          };
           halo.visible = false;
           lamp.add(halo);
           const ring = new THREE.Mesh(ringShape, ringMaterial);
@@ -134,6 +142,6 @@ export function createBrandLamps({surface = null} = {}) {
       seconds = now;
       if (group.visible) for (const lamp of lamps) { lamp.look.setLit(lamp.lit, now, lamp.brightness); lamp.night.animate(now); }
     },
-    dispose() { clear(); glowMap.dispose(); ringShape.dispose(); ringMaterial.dispose(); },
+    dispose() { clear(); glowMap.dispose(); haloShape.dispose(); ringShape.dispose(); ringMaterial.dispose(); },
   };
 }
