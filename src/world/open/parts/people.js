@@ -159,7 +159,7 @@ export const peoplePart = {
     const friends = view.checkpointsEnabled ? friendsPeople(world, {...view, seconds:context.seconds}).filter(person =>
       !person.afterStory || !(lightsPlaying && lights.some(actor => actor.id === person.id) ||
         market.some(actor => actor.id === person.id))) : [];
-    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...findsPeople(world), ...dace].filter(row =>
+    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...findsPeople(world, view), ...dace].filter(row =>
       !friends.some(person => person.id === row.id) && (dace.includes(row) || !dace.some(person => person.id === row.id))).concat(friends) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;
     const burnt = world.open.threads['burned-camp'];

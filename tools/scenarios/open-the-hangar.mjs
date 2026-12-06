@@ -57,6 +57,8 @@ export async function run(context) {
   await evaluate('drive', car, 3, 25);
   await use();
   await evaluate('walkAt', {...bay, y: scablandsSurfaceHeightAt(bay.x, bay.z)});
+  // The east bay at night, under the standing ribs of the one ruin, with the lamp, the beds and the tarped engines.
+  await context.screenshot('hangar-east-bay-at-night');
   await use();
   await wait('choose', "I'll ask Auntie Solder to decide");
   await evaluate('advance', .3);

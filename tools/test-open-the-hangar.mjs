@@ -328,3 +328,54 @@ test('every browser-side Hangar expression parses', async () => {
   const {pageFunctions, pageSource} = await import('./scenarios/open-the-hangar.mjs');
   for (const name of Object.keys(pageFunctions)) assert.doesNotThrow(() => new Function('return ' + pageSource(name)));
 });
+
+// The family lives in Dace's lattice-ribbed ruin: there is one ruin at the site, and the bays are under its standing ribs.
+test('the Hangar and Dace\'s ruin are one ruin, with the bays under its standing ribs', async () => {
+  const THREE = await import('three');
+  const {DACE_SITE_LAYOUT} = await import('../src/world/open/looks/dace-sites-look.js');
+  const {createDaceLook} = await import('../src/world/open/looks/dace-goes-looking-look.js');
+  const {createHangarLook} = await import('../src/world/open/looks/the-hangar-look.js');
+  const {HANGAR_ENGINES, HANGAR_SEEN_WITHIN, hangarStands} = await import('../src/world/open/content/the-hangar-places.js');
+  const H = DACE_SITE_LAYOUT.hangar, roof = p.roof, local = key => ({x: p[key].x - roof.x, z: p[key].z - roof.z});
+  const standing = H.front - (H.fallen.findIndex(fallen => fallen > 0) - 1) * H.bay;
+  for (const key of ['east-bay', 'west-bay', 'east-lamp']) {
+    const {x, z} = local(key);
+    assert.ok(z < H.front && z > standing && Math.abs(x) < H.half - 1, key + ' is under the standing ribs');
+  }
+  assert.ok(local('east-bay').x > 0 && local('west-bay').x < 0, 'the east bay and the west bay are on their own sides');
+  for (const key of ['kit-post', 'car-stop', 'left-door', 'right-door'])
+    assert.ok(local(key).z > H.front, key + ' is outside the open end');
+  assert.ok(HANGAR_ENGINES.z > H.front - (H.arches - 1) * H.bay && HANGAR_ENGINES.z + 4.2 + .8 < H.front &&
+    Math.abs(HANGAR_ENGINES.x) + 2.25 + 1 < H.half, 'the engines are under the roof');
+
+  const world = worldAt('lamp');
+  const open = world => ({parts: {threads: {places: {checkpointsEnabled: true}}}, events: [], seconds: 10, partOfDay: 'dark', world});
+  const land = new THREE.Group(), placeAt = (mesh, at) => mesh.position.set(at.x, 0, at.z);
+  const dace = createDaceLook(land, placeAt), ruin = land.getObjectByName('The Hangar');
+  const away = metres => ({x: roof.x + metres, z: roof.z});
+  dace.update(open(world), null, away(HANGAR_SEEN_WITHIN - 10), 0);
+  assert.ok(ruin.visible, 'the ruin stands as far off as the lamp can be seen');
+  dace.update(open(world), null, away(HANGAR_SEEN_WITHIN + 10), 0);
+  assert.ok(!ruin.visible, 'and not beyond it');
+  const missed = worldAt('lamp', [{type: 'thread', id: story.id, end: 'missed'}]);
+  assert.equal(hangarStands(missed, roof), false, 'a missed Hangar leaves the ruin to Dace\'s own rule');
+  dace.update(open(missed), null, away(1000), 0);
+  assert.ok(!ruin.visible);
+  dace.dispose();
+
+  // The Hangar's own look adds the beds, the engines and the lamp, and no roof of its own.
+  const hangar = createHangarLook(placeAt);
+  hangar.update(open(world), null, roof, 10, 0);
+  assert.ok(hangar.group.visible);
+  hangar.group.updateWorldMatrix(true, true);
+  for (const name of ['The Hangar east bay']) {
+    const size = new THREE.Box3().setFromObject(hangar.group.getObjectByName(name)).getSize(new THREE.Vector3());
+    assert.ok(size.x < H.half && size.y < 1 && size.z < H.bay, name + ' holds only the family\'s beds');
+  }
+  hangar.group.traverse(node => {
+    if (!node.isMesh) return;
+    const size = new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
+    assert.ok(Math.max(size.x, size.z) < 4, node.name + ' is no second roof or wall');
+  });
+  hangar.dispose();
+});

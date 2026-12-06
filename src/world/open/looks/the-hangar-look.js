@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import {createTownLamp} from '../../town-lamp-look.js';
 import {distanceBetween} from '../../../story/threads/cast.js';
-import {HANGAR_ID, HANGAR_PLACES} from '../content/the-hangar-places.js';
+import {HANGAR_ENGINES, HANGAR_ID, HANGAR_PLACES, hangarStands} from '../content/the-hangar-places.js';
 
+// The ruin itself is Dace's lattice-ribbed hangar, drawn by `dace-goes-looking-look.js` while this storyline stands there.
+// This look adds what the family brought into it: the beds in the east bay, the engines under their tarpaulins and the lamp.
 export function createHangarLook(positionAt) {
   const group = new THREE.Group();
   group.name = 'The Hangar ruin';
-  const roof = new THREE.Group(), engines = new THREE.Group(), spill = new THREE.Group(), load = new THREE.Group();
+  const bay = new THREE.Group(), engines = new THREE.Group(), spill = new THREE.Group(), load = new THREE.Group();
+  bay.name = 'The Hangar east bay';
   const lamp = createTownLamp({seed: 42});
   lamp.group.name = 'The Hangar east bay lamp';
   lamp.group.scale.setScalar(.7);
-  const steel = new THREE.MeshStandardMaterial({color: 0x726761, roughness: .88, side: THREE.DoubleSide});
   const frame = new THREE.MeshStandardMaterial({color: 0x4e423b, roughness: .88});
   const cloth = new THREE.MeshStandardMaterial({color: 0x6c7156, roughness: .96});
   const ember = new THREE.MeshBasicMaterial({color: 0xffa643, transparent: true, opacity: .72, depthWrite: false});
@@ -22,14 +24,8 @@ export function createHangarLook(positionAt) {
   };
   const box = (parent, material, width, height, length, x, y, z) =>
     mesh(parent, new THREE.BoxGeometry(width, height, length), material, x, y, z);
-  const arch = (parent, material, length, z) => mesh(parent,
-    new THREE.CylinderGeometry(15, 15, length, 26, 1, true, Math.PI / 2, Math.PI)
-      .rotateX(Math.PI / 2).scale(1, .36, 1), material, 0, 3.65, z);
-  arch(roof, steel, 22, 0);
-  for (const z of [-10.9, -5, 0, 5, 10.9]) arch(roof, frame, .12, z);
-  for (const x of [-15, 15]) box(roof, steel, .65, 3.7, 22, x, 1.85, 0);
-  box(roof, steel, 30, 4.2, .65, 0, 2.1, 11);
-  for (const x of [7, 11]) box(roof, cloth, 1.65, .32, 2.5, x, .16, 3);
+  // The family's two beds, either side of the ruin's standing drum.
+  for (const x of [3.2, 6.6]) box(bay, cloth, 1.65, .32, 2.5, x, .16, -11);
   const covered = (parent, count) => {
     for (let i = 0; i < count; i++) {
       const x = (i % 3 - 1) * 2.25, z = Math.floor(i / 3) * 2.1;
@@ -45,14 +41,14 @@ export function createHangarLook(positionAt) {
   load.scale.setScalar(.44);
   const glow = mesh(lamp.group, new THREE.SphereGeometry(.15, 10, 8), ember,
     lamp.lantern.x, lamp.lantern.y, lamp.lantern.z);
-  group.add(roof, engines, spill, load, lamp.group);
+  group.add(bay, engines, spill, load, lamp.group);
   return {
     group,
     update(open, sign, here, seconds, shift) {
       const record = open?.world.open.threads[HANGAR_ID];
-      const stand = record && record.end !== 'missed' && distanceBetween(here, HANGAR_PLACES.roof) <= 1800;
+      const stand = hangarStands(open?.world, here);
       group.visible = !!(stand || record && !record.end);
-      roof.visible = !!stand;
+      bay.visible = !!stand;
       const marks = open?.world.ledger.marks ?? [];
       const marked = id => marks.includes(HANGAR_ID + '/' + id);
       engines.visible = !!stand && !marked('bought-them-out');
@@ -64,8 +60,8 @@ export function createHangarLook(positionAt) {
       glow.visible = lit;
       glow.scale.setScalar(1 + Math.min(8, distanceBetween(here, HANGAR_PLACES['east-lamp']) / 180));
       if (stand) {
-        positionAt(roof, HANGAR_PLACES.roof, shift);
-        positionAt(engines, {x: HANGAR_PLACES.roof.x, z: HANGAR_PLACES.roof.z + 5}, shift);
+        positionAt(bay, HANGAR_PLACES.roof, shift);
+        positionAt(engines, {x: HANGAR_PLACES.roof.x + HANGAR_ENGINES.x, z: HANGAR_PLACES.roof.z + HANGAR_ENGINES.z}, shift);
         positionAt(lamp.group, HANGAR_PLACES['east-lamp'], shift);
       }
       if (spill.visible) positionAt(spill, HANGAR_PLACES['spill-culvert'], shift);
@@ -82,7 +78,7 @@ export function createHangarLook(positionAt) {
       group.remove(lamp.group);
       group.traverse(node => node.geometry?.dispose());
       glow.geometry.dispose();
-      [steel, frame, cloth, ember].forEach(material => material.dispose());
+      [frame, cloth, ember].forEach(material => material.dispose());
     },
   };
 }
