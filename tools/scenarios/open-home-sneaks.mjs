@@ -43,7 +43,8 @@ export async function run(context) {
   const cases = [
     {name: 'climb-tin-at-dusk', home: {...home, pieces: panels}, field: 'climb'},
     {name: 'at-the-greenhouse-latch', home: {...home, builds: [{...greenhouse, latch: true}, tower]}, field: 'latch'},
-    {name: 'turned-back-by-lamplight', home: {...home, lamps: [{i: 8, j: 12}]}, field: 'waited', tower},
+    {name: 'turned-back-by-lamplight', home: {...home, lamps: [{i: 8, j: 12}]}, field: 'turnedBack',
+      tower, lamp: groundPoint(8.5, 12.5)},
   ];
   for (const scenario of cases) {
     await context.evaluate(source((scenario, playerAt, dusk) => {
@@ -68,7 +69,7 @@ export async function run(context) {
         state.paused = false;
         const read = () => job.open.parts.home.raid;
         const seen = row => scenario.field === 'climb' ? row.climb?.elapsed > 1.1 : scenario.field === 'latch' ?
-          row.latch?.elapsed > .5 : row.waited > 1 && !row.reachable;
+          row.latch?.elapsed > .5 : row.turnedBack === true && row.phase === 'return';
         let raid, rat;
         for (let n = 0; n < 100; n++) {
           app.advance(.1, .05);
@@ -79,10 +80,12 @@ export async function run(context) {
         state.paused = true;
         if (!rat) return {phase: job.open.partOfDay, seconds: raid?.seconds,
           rats: raid?.sneaks.map(row => ({position: row.position, waited: row.waited, reachable: row.reachable, phase: row.phase}))};
-        const target = rat.position, ox = scenario.field === 'waited' ? 6 : 4;
-        const eye = {x: target.x + ox, z: target.z + (scenario.field === 'climb' ? 4.5 : 5.5)};
+        const target = scenario.lamp ? {x: (rat.position.x + scenario.lamp.x) / 2,
+          z: (rat.position.z + scenario.lamp.z) / 2} : rat.position;
+        const eye = scenario.lamp ? {x: target.x + 8, z: target.z + 13} :
+          {x: target.x + 4, z: target.z + (scenario.field === 'climb' ? 4.5 : 5.5)};
         const ground = (at) => land.userData.drawnGroundHeightAt(at.x, at.z);
-        app.inspectionCamera = {position: [eye.x, ground(eye) + 2.4, eye.z],
+        app.inspectionCamera = {position: [eye.x, ground(eye) + (scenario.lamp ? 3.8 : 2.4), eye.z],
           target: [target.x, ground(target) + (scenario.field === 'climb' ? 1.8 : .95), target.z]};
         window.__render.renderFrame();
         return {seen: true, seconds: raid.seconds, phase: job.open.partOfDay};
@@ -90,7 +93,7 @@ export async function run(context) {
       return true;
     }, scenario, groundPoint(2, 16), DUSK_START));
     let sample;
-    for (let part = 0; part < 10 && !sample?.seen; part++) sample = await context.evaluate('window.__homeSneakQaStep()');
+    for (let part = 0; part < 16 && !sample?.seen; part++) sample = await context.evaluate('window.__homeSneakQaStep()');
     if (!sample?.seen) throw Error(scenario.name + ' did not occur: ' + JSON.stringify(sample));
     await context.waitFor(source(() => {
       window.__render.renderFrame();
