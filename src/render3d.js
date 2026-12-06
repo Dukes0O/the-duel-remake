@@ -1273,6 +1273,7 @@ export function attachRenderer(host, app) {
     for(const entry of worldJobVehicles){
       const actor=jobActors.find(item=>item.id===entry.id);entry.mesh.visible=!menu&&!!actor;
       if(!entry.mesh.visible)continue;
+      entry.mesh.userData.updateFirepot?.(chapterNightShare, motionTime);
       actorMeshes.set(actor,entry.mesh);
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh);
@@ -1285,12 +1286,14 @@ export function attachRenderer(host, app) {
       worldJobCrate.position.set(refillCrate.position.x,ground.y,refillCrate.position.z);
       worldJobCrate.rotation.y=.36;
     }
+    if (rival.visible) rival.userData.updateFirepot?.(chapterNightShare, motionTime);
     if (rival.visible) {place(rival, vehicleGroundPoint(course,st.rival.s, st.rival.lateral), st.rival.headingError||0, wheelTravel(st.rival.speedMph));rival.position.y+=st.rival.airHeight||0;const slope=groundSlope(course,st.rival.s,st.rival.lateral,st.rival.headingError||0);rival.rotation.x=slope.pitch;rival.rotation.z=slope.roll;applyVehicleTerrainPose(rival,course,st.rival);updateDriver(rival.userData.driver,Math.max(-1,Math.min(1,(st.rival.pushVelocity||0)*.08)),0,false);for(const lamp of rival.userData.brakeLights||[])lamp.material.emissiveIntensity=st.rival.braking?4:1.4;}
     extraOpponents.forEach(({mesh},index)=>{
       const actor=opponents[index+1];
       updateNpcVehicleDamage(mesh,menu?null:actor,combatVehicleWear(actor,combatWearEnabled));
       mesh.visible=!menu&&!!actor&&actor.roadRider?.phase!=='home'&&Math.abs(visualGap(actor.s))<650;
       if(!mesh.visible)return;
+      mesh.userData.updateFirepot?.(chapterNightShare, motionTime);
       if(st.field)setCarShadows(mesh,Math.abs(visualGap(actor.s))<FIELD_SHADOW_RANGE);
       place(mesh,vehicleGroundPoint(course,actor.s,actor.lateral),actor.headingError||0,wheelTravel(actor.speedMph));
       mesh.position.y+=actor.airHeight||0;

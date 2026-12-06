@@ -82,6 +82,22 @@ assert.equal(ash.userData.vehicleKey, buggy);
 assert.equal(ash.userData.wheelPivots.length, 4);
 assert.equal(ash.userData.paint.color.getHex(), second.userData.paint.color.getHex(), 'enemy steel keeps its photographed colour');
 assert.equal(ash.userData.driver, undefined, 'the people line supplies the sole rider');
+const firepot = ash.getObjectByName('Ash firepot');
+const spill = firepot.children.find(child => child.isPointLight);
+assert.equal(firepot.visible, false, 'the photographed coals are untouched in daylight');
+assert.equal(spill.castShadow, false);
+assert.ok(spill.distance > 1 && spill.distance < 3, 'the spill reaches the driver and stays local');
+const power = [];
+for (let t = 0; t <= 6; t += .1) {
+  ash.userData.updateFirepot(1, t);
+  power.push(spill.intensity);
+}
+assert.equal(firepot.visible, true);
+assert.ok(Math.min(...power) > 0 && Math.max(...power)-Math.min(...power) > .1, 'coals vary without going out');
+assert.ok(power.slice(1).every((value,i) => Math.abs(value-power[i]) < .1), 'the pulse changes slowly');
+assert.equal(second.getObjectByName('Ash firepot').visible, false, 'each vehicle has its own fire');
+ash.userData.updateFirepot(0, 6);
+assert.equal(firepot.visible, false);
 const rim = ash.userData.steeringPivot.position, frontAxle = ash.userData.wheelPivots[0].position;
 assert.ok(Math.abs(rim.x) < .01 && Math.abs(rim.y-frontAxle.y-.5308) < .001 &&
   Math.abs(rim.z-frontAxle.z+1.3694) < .001, 'the buggy exposes the measured steering rim beside its seat');
