@@ -354,4 +354,3 @@ export function advanceLastNight(chapter, worldJob, before, job) {
   else if (job.done) return finishLastNight(chapter);
   return chapter;
 }
-

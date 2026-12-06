@@ -180,4 +180,3 @@ export function stepNight5Escape(step, state, view, dt) {
     ...(surrounded && {goto: 'cold-surround'}),
     events: surrounded ? [{type: 'lastLumpSurrounded', car: {...car}, reached}] : []};
 }
-

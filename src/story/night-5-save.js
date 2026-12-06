@@ -111,4 +111,3 @@ export function keepNight5Replay(profile, chapter, expected, {ownerId} = {}) {
     return failure(profile, 'Save these discoveries before keeping this telling.');
   return replaceLedgerNight(profile, 5, chapter.ledger, expected);
 }
-
