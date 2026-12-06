@@ -1087,6 +1087,18 @@ tasks:
     needs: []
     details: "docs/board/cards/GEARBOX-KICKDOWN-DRIVE.md"
 
+  - id: QA-ROAM-CAR-SWAP
+    title: "The open trip after the gas-run lesson loads the Falcone Heritage before the player's own car, and drops keys meanwhile"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "review"
+    waiting_on: "claude"
+    needs: []
+    details: "docs/board/cards/QA-ROAM-CAR-SWAP.md"
+
   - id: QA-SHADER-FREE-WATER-ROAD
     title: "water-road: a material is freed while the renderer still prepares its shader (shows when the laptop is busy)"
     owner: "claude"
@@ -1149,8 +1161,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "building"
-    claimed_by: "Codex (cloud), since 5 December 2026"
+    status: "review"
+    waiting_on: "claude"
     needs: [WALK-SOLIDS-RATCHET]
     locks: ["walk-solids"]
     flag: "story-choices"
@@ -1325,8 +1337,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    status: "review"
+    waiting_on: "claude"
     # Smotherer source checkpoint ba3d71f84. C has 26 GB free since 08:28 on 5 December; native work can resume.
     needs: [PEOPLE-REBUILD-CREW]
     locks: ["story-people"]
@@ -1378,8 +1390,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "L"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 5 December 2026"
+    status: "review"
+    waiting_on: "claude"
     needs: [DAY-3-MESA, NIGHTS-RAID]
     locks: ["story-days"]
     flag: "story-day-4"
