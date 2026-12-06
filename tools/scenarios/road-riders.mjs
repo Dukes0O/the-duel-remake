@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import {build} from 'vite';
-import {fileURLToPath} from 'node:url';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
@@ -39,9 +37,6 @@ export async function run(context) {
 // Photograph the installed body in the ordinary Wash fight. All changes below
 // belong to the memory-only camera, including the chapter lighting comparison.
 async function riderPictures(context) {
-  const result = await build({configFile:false,logLevel:'silent',build:{write:false,minify:true,
-    lib:{entry:fileURLToPath(new URL('../../src/combat-armor.js',import.meta.url)),formats:['iife'],name:'RiderDamage'}}});
-  await context.evaluate((Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code+';window.riderDamage=RiderDamage');
   await context.evaluate('window.__qaApp.stop(); window.__render.renderFrame()');
   const ready = `(()=>{const app=window.__qaApp, r=window.__render; r.renderFrame();
     const world=r.scene.getObjectByName('The Scablands');
@@ -106,7 +101,7 @@ async function settle(light) {
 function leaveCar() {
   const app=window.__qaApp, state=app.duel.state;
   const car=state.opponents.find(c=>c.arenaId===window.ashStudy.id);
-  car.armor=.5;window.riderDamage.applyArmorDamage(app.duel,car,'crossbow',{owner:'player'});
+  car.armor=.5;window.__washHit(car);
   for(let i=0;i<12;i++) app.duel.step(1/60);
   app.onFrame(state);window.__render.renderFrame();
 }
