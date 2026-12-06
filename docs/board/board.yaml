@@ -1324,12 +1324,35 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "review"
-    waiting_on: "claude"
-    # Smotherer source checkpoint ba3d71f84. C has 26 GB free since 08:28 on 5 December; native work can resume.
+    status: "ready"
+    # Round 3 (5 December 2026): the smotherer's sleeves and sack; then the merge.
     needs: [PEOPLE-REBUILD-CREW]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-ASH-MEN.md"
+
+  - id: PEOPLE-REBUILD-ASH-RIDERS
+    title: "The Ash Men in their cars: the riders are built but never drawn; seat each kind of car by its own seat"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    # For the same Codex session that builds PEOPLE-REBUILD-ASH-MEN (one session for each line).
+    needs: [PEOPLE-REBUILD-ASH-MEN]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-ASH-RIDERS.md"
+
+  - id: QA-TOWN-RAID-LIVE-START
+    title: "The raid scene lets the game run in real time before its dusk check, and failed once under load"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "TOOL"
+    size: "S"
+    status: "ready"
+    needs: []
+    details: "docs/board/cards/QA-TOWN-RAID-LIVE-START.md"
 
   - id: PEOPLE-REBUILD-NIGHT-2
     title: "The rebuild, batch 5: Night 2's people (Rell, Dace, Wim, the walkers, Moss)"
