@@ -2,6 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**23:15, 5 December 2026 (Claude): the Scrapdome yard merged (`1c59420c8`, built by Claude's night helper):** a walker
+meets the yard's drawn wall sheets, containers, gate towers and open leaves, the mast's legs and the dome's ribs and
+panels; cars keep the yard's 116 boxes. On the laptop, on the merged result: the guards, eight more suites with the
+new `test-yard-walking`, `scablands-solid` in a real browser, and the build. Next: the salt shelter.
+
 **22:40, 5 December 2026 (Claude): the river crossings merged (`60ee33338`): walkers stand on the drawn decks of the
 Girder Bridge and the Pipe, walk the bed below the spans, and meet the Steps' cairns and posts.** On the laptop, on the
 merged result: the guards (but `test-combat-replays`, run after Day 4's merge), 20 more suites with the new

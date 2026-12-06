@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**23:15, 5 December 2026: built by Claude tonight** (Kyle: the cards Codex has not claimed go to Claude tonight).
+
 ## The raid scene fails now and then (Claude, 5 December 2026, from the review of `PEOPLE-REBUILD-ASH-MEN`)
 
 `look-town-raid` failed once at 22:33 on the Ash Men merge (`fab3d9604`), with "The dusk controls did not leave the

@@ -1363,7 +1363,8 @@ tasks:
     cloud: "no"
     lane: "TOOL"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude, night of 5 December 2026 (Kyle: Codex cards to Claude tonight)"
     needs: []
     details: "docs/board/cards/QA-TOWN-RAID-LIVE-START.md"
 
