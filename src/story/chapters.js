@@ -102,7 +102,30 @@ const DAY_3 = {
   },
 };
 
-export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT, DAY_3];
+const DAY_4 = {
+  id: 'story-day-4', night: 4, switch: 'story-day-4', label: 'Day 4', title: 'Word gets round',
+  nextUp: 'Meet Auntie Solder at the gate. People have heard about your fire.',
+  opening: 'gate',
+  firstScene: {name: 'Tin Town’s gate', position: {x: 5975, z: 76}, mapMarker: true, enter: true},
+  hearthLine: "Go and see who's waiting at the gate. We'll bank the hearth when the night is over.",
+  buildJob: (seed, context) => context.day4FromProfile(seed, context.profile, context.flags),
+  restartJob: (definition, context) => context.day4FromProfile(definition.seed, context.profile, context.flags),
+  restartFromPause: true,
+  settle: (profile, chapter, {settleDay4}) => settleDay4(profile, chapter),
+  keepReplay: (profile, chapter, expected, {keepDay4Replay}) => keepDay4Replay(profile, chapter, expected),
+  page: (ledger, options, {day4Page}) => day4Page(ledger),
+  remembered: (ledger, night, {day4Remembered}) => day4Remembered(ledger),
+  resultCards: {unfinished: 'You left Day 4 unfinished.', showDawnPage: true},
+  missionNote: {
+    id: 'day-4', title: 'Day 4, Word gets round', duration: 'About 20 minutes.',
+    what: 'Hear the queue at Tin Town and decide who shares the fire.',
+    text: 'People have heard about the smoke from Tin Town. Meet Auntie Solder at the gate.',
+    asker: 'Auntie Solder', voice: "There's a queue of people at my gate.",
+    where: 'Tin Town’s gate.', worth: 'The rule you give Auntie Solder will carry past the gate.',
+  },
+};
+
+export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT, DAY_3, DAY_4];
 export const chapterById = id => CHAPTERS.find(row => row.id === id);
 export const chapterForJob = job => chapterById(job?.definition?.id ?? job?.job?.definition?.id ?? job?.job?.id);
 export const chapterState = (job, row = chapterForJob(job)) => row && job[row.stateKey ?? 'chapter'];

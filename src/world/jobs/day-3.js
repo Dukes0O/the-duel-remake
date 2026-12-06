@@ -83,7 +83,7 @@ function gasRoad(id, key, then, base, extra = {}) {
     ...extra};
 }
 
-function raidRows(path, amount) {
+export function day3Riders(path, amount, ridersPerRaid = 3) {
   const points = path.map(row => row.position);
   const length = pathLength(points);
   const shares = [.18, .49, .8].slice(0, amount);
@@ -94,12 +94,12 @@ function raidRows(path, amount) {
     const position = night2Point(at.x + Math.cos(yaw) * 165 * side, at.z - Math.sin(yaw) * 165 * side);
     return {id: `day-3-riders-${index + 1}`, share, place: {position}, side};
   });
-  const riders = raids.flatMap(raid => [0, 1, 2].map(raidIndex => ({
+  const riders = raids.flatMap(raid => Array.from({length: ridersPerRaid}, (_, raidIndex) => ({
     id: `${raid.id}-${raidIndex + 1}`, gasRaid: true, raidId: raid.id, raidIndex,
     start: {position: {...raid.place.position, x: raid.place.position.x + raidIndex * 9, z: raid.place.position.z + raidIndex * 8}},
     stationSide: raid.side * (raidIndex === 1 ? -1 : 1), renderCar: 'dusthawk_rally', health: 100,
   })));
-  return {gasRaids: raids, gasRaiders: riders, gasRaidCount: 3};
+  return {gasRaids: raids, gasRaiders: riders, gasRaidCount: ridersPerRaid};
 }
 
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
@@ -109,12 +109,12 @@ function pointAlong(path, metres) {
 }
 
 function prepareRoad(chapter, step) {
-  if (step.id === 'road-ships') return {...step, ...raidRows(step.path, day3RaidCount(chapter.ledger)),
+  if (step.id === 'road-ships') return {...step, ...day3Riders(step.path, day3RaidCount(chapter.ledger)),
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   if (step.id === 'road-bridge') return chapter.tollPaid
     ? {...step, barriers: [], blocks: [], ashOnBridge: null,
       chapterStage: {...step.chapterStage, positions: []}, what: 'Follow Bess across the cleared bridge.'}
-    : {...step, ...raidRows(step.path, 1)};
+    : {...step, ...day3Riders(step.path, 1)};
   if (step.id === 'road-home') return {...step,
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   return step;
@@ -243,7 +243,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     escortCarStart(crossroads.ford, -13, 0), null);
   const ashBanks = bridge.barriers.map(row => ({...row, burnable: true}));
   const blocks = ashBanks.map(row => ({...row, metres: nearestOnLine(crossroads.bridge, row.position.x, row.position.z).along}));
-  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? raidRows(crossroads.ford.map(point => ({position: point})), 1) : {};
+  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? day3Riders(crossroads.ford.map(point => ({position: point})), 1) : {};
   const gapMetres = 603, marker = place(sliceLine(crossroads.bridge, gapMetres, gapMetres + .01)[0], 'rooks-gap');
   const homePath = crossroads.home;
   const ridePath = sampleLine(sliceLine(homePath, pathLength(homePath) - 63, pathLength(homePath) - 5), 18)

@@ -1,6 +1,7 @@
 import {formatControlText} from '../control-text.js';
 import {registerMenuScope} from '../menu-navigation.js';
 import {night1BrazierCircle, night1CarPot} from './night-1-presentation.js';
+import {day4CraneLine, day4HaulLine, GIRDER_KG} from './jobs/day-4-outing.js';
 import {night1GatePrompt, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
@@ -102,6 +103,13 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
     case 'reach':
       target = step.place ?? step.destination;
       line = step.what ?? `Drive to ${labelOf(target, places)}`;
+      break;
+    case 'day-4-girders':
+      target = worldJob.marker;
+      line = day4HaulLine(step, stepState);
+      break;
+    case 'day-4-crane':
+      line = day4CraneLine(stepState);
       break;
     case 'haul':
       // TOWN-HAUL-JOB: to the pile until the truck sets off loaded, then to the drop.
@@ -431,7 +439,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     // TOWN-FIRE-JOB: the water in the fire truck's tank, in litres.
     water: step?.kind === 'douse' ? {value: job.stepState.tankL ?? step.tank?.startL ?? 3000, max: step.tank?.capacityL ?? 3000,
       spraying: job.stepState.spraying === true} : null,
-    load: step?.kind === 'haul' ? {value: job.stepState.loadKg ?? 0, max: step.maxKg ?? 9000, lostKg: job.stepState.shedKg ?? 0,
+    load: step?.kind === 'day-4-girders' ? {value: job.stepState.loadKg ?? 0, max: step.maxKg,
+      lostKg: job.stepState.shedKg ?? 0, pieces: Math.floor((job.stepState.loadKg ?? 0) / GIRDER_KG)} :
+      step?.kind === 'haul' ? {value: job.stepState.loadKg ?? 0, max: step.maxKg ?? 9000, lostKg: job.stepState.shedKg ?? 0,
       deliveredKg: job.stepState.deliveredKg ?? 0} : null,
     bellows: step?.bellows ? {
       value: job.stepState.bellows ?? BELLOWS_RULE.start, max: BELLOWS_RULE.start,

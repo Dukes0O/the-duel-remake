@@ -1115,7 +1115,7 @@ export class EngineAudio {
   }
 
   _playCue(id, {
-    destination, scale = 1, onEnd = null, crewShock = false, summitAttack = false, worldHandFlamer = false, day3GasRun = false,
+    destination, scale = 1, onEnd = null, crewShock = false, summitAttack = false, worldHandFlamer = false, day3GasRun = false, day4GasRun = false,
   } = {}) {
     this._syncMixer();
     const def = bank(id);
@@ -1130,9 +1130,9 @@ export class EngineAudio {
     const admittedAvalanche=['avalanche.rumble','avalanche.slide'].includes(id) && this.flags.enabled('summit-run');
     const admittedAttack=id==='race.finish.flag' && summitAttack===true && this.flags.enabled('summit-run');
     const admittedFlamer = worldHandFlamer && HAND_FLAMER_CUES.has(id);
-    const admittedDay3Gas = day3GasRun && DAY_3_GAS_CUES.has(id) &&
-      this.flags.enabled('story-choices') && this.flags.enabled('story-day-3');
-    if (def.flag && !admittedDay3Gas && !this.flags.enabled(def.flag) && !admittedFlamer && !admittedShock &&
+    const admittedChapterGas = DAY_3_GAS_CUES.has(id) && this.flags.enabled('story-choices') &&
+      (day3GasRun && this.flags.enabled('story-day-3') || day4GasRun && this.flags.enabled('story-day-4'));
+    if (def.flag && !admittedChapterGas && !this.flags.enabled(def.flag) && !admittedFlamer && !admittedShock &&
         !admittedSnowman && !admittedAvalanche && !admittedAttack && !(id === 'yeti.roar' && this.flags.enabled('yeti'))) return null;
     if (def.flag === 'arsenal-wave3' && !this.flags.enabled('arsenal')) return null;
     return this._runCue(
@@ -2122,10 +2122,10 @@ export class EngineAudio {
         this.riderNotes?.delete(note);
         output.disconnect();
       } : output.disconnect;
-      const day3GasRun = state?.arena?.mode === 'world-job' &&
-        state.arena.worldJob?.definition?.id === 'story-day-3';
+      const chapter = state?.arena?.mode === 'world-job' ? state.arena.worldJob?.definition?.id : null;
       const voice = this._playCue(ev.arenaTell.cue || 'arena.tell', {
-        destination: output.level, onEnd, ...(day3GasRun && {day3GasRun}),
+        destination: output.level, onEnd, ...(chapter === 'story-day-3' && {day3GasRun: true}),
+        ...(chapter === 'story-day-4' && {day4GasRun: true}),
       });
       if (note && voice) (this.riderNotes ??= new Set()).add(note);
     }

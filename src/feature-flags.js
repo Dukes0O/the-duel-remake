@@ -77,7 +77,7 @@ export const FEATURE_STATES = Object.freeze({
   'story-everburn': 'dev',
   'road-riders': 'dev',
   // Five Cold Nights and the shared Wasteland ledger.
-  'story-choices': 'dev', 'story-day-3': 'dev',
+  'story-choices': 'dev', 'story-day-3': 'dev', 'story-day-4': 'dev',
   // MISSION-BOARD-RULES: Tin Town notes and the shared Yard list; off for players.
   'mission-board': 'dev',
   'save-points': 'dev',
