@@ -217,7 +217,8 @@ export function createMountedAsh(course, loadAsset) {
       const step = world?.job?.steps?.[world.job.stepIndex];
       if (world && !world.night2) {
         const riders = new Set([...(world.riderFight?.riders ?? []), ...(world.checkpointRoad?.cars ?? [])]);
-        const parked = new Set([...(step?.waitingActors ?? []), ...(step?.furnaceRiders ?? []),
+        const parked = new Set([...(step?.waitingActors ?? []).filter(car=>!car.gasBlockCar),
+          ...(step?.gasRaiders ?? []), ...(step?.furnaceRiders ?? []),
           ...(step?.saltRiders ?? []), ...(step?.bellowsRiders ?? []), step?.scout].map(car => car?.id));
         for (const car of world.actors ?? []) {
           if (car.renderCar && car.position && parked.has(car.id)) seat(car.id+'/seat', car.position, car.heading ?? 0);

@@ -220,9 +220,6 @@ function placeSix() {
     return {...basis,id,x,y,z,yaw:0,footFightKind:kind,health,knockedDown:false,flameAsh:null,fellAt:undefined};
   });
   w.job.stepState.smothering=false;
-  const observer={x:at.x+18,z:at.z+3};
-  const course=app.duel.course, ground=course.nearest(observer.x,observer.z);
-  Object.assign(state.fighter,observer,ground,{y:course.groundAt(ground.s,ground.lateral).y});
   app.onFrame(state);
 }
 
@@ -242,7 +239,15 @@ function photographSix() {
   camera.position.set(aim.x,aim.y+1.65,aim.z+6.7); camera.lookAt(aim.x,aim.y+.98,aim.z);
   camera.fov=42;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   const old=renderer.getRenderTarget();
-  renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,camera);
+  // Leave the chapter's terrain and lighting centred at the normal observation
+  // point. Omit the local player's body, carried tool and HUD bars from this portrait.
+  const omitted=[];
+  scene.traverse(node=>{
+    if (node.visible && ['Rigged on-foot fighters','First-person hands and gear','Ash Man health bars'].includes(node.name)) omitted.push(node);
+  });
+  for (const node of omitted) node.visible=false;
+  try { renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,camera); }
+  finally { for (const node of omitted) node.visible=true; }
   const view=renderer.domElement, previous=q.canvas;
   const combined=document.createElement('canvas');
   const w=combined.width=previous.width,h=previous.height;
