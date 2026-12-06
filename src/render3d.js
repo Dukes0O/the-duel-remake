@@ -26,6 +26,7 @@ import {createTrackKits,trackKitsOf} from './track-kits.js';
 import {snowmenEnabled,snowmanPlacements} from './snowmen.js';
 import {createSnowmenView} from './snowmen-view.js';
 import {createSummitAvalancheView,summitAvalancheShake} from './summit-avalanche-view.js';
+import {crossingJolt} from './wildlife-crossing.js';
 import {snowWorldEnabled,snowWorldPlacements,SNOW_KIT_IDS,snowWorldOf,winterLightingSettings} from './snow-world.js';
 import {createCombatScene} from './combat-scene.js';
 import {createCombatEffects} from './combat-effects.js';
@@ -386,7 +387,7 @@ export function attachRenderer(host, app) {
   // taken, so a world rebuild never removes it.
   const heliView=createHeliView({THREE,scene});
   // WILD-VIEW: the animals, a group of their own beside the cars; with the switch off nothing is drawn and nothing loads.
-  const wildlifeView=createWildlifeView({scene,host,onHit:(strength,size)=>app.audio?.animalHit?.(strength,size)});let wildlifeRevision=0;
+  const wildlifeView=createWildlifeView({scene,host,onHit:(strength,size,options)=>app.audio?.animalHit?.(strength,size,options)});let wildlifeRevision=0;
   // MAP-VIEW: the pilot's map in the world; its ground heights come from the course last loaded.
   const mapWorld=createMapWorldView({THREE,scene,groundHeight:(x,z)=>app.heliGroundHeight(x,z),
     roadHeading:(x,z)=>course?.nearest?.(x,z)?.heading??0});
@@ -1052,7 +1053,7 @@ export function attachRenderer(host, app) {
       camera.fov = THREE.MathUtils.damp(camera.fov, 55 + Math.min(speed / 200, 1) * 10 + (st.boosting ? 7 : 0) + impact * 7, 4, dt);
       // Scab rock and the river bed shake the camera, more the faster the car goes (SCABLANDS-LAND round 4, slice 2a: the sim names the ground's shake in metres, src/world/scablands-regions.js).
       const groundShake = menu ? 0 : (st.groundShake || 0) * Math.min(1, (speed / 70) ** 1.4);
-      const shake = impact * (st.impactStrength || 0) * .34 + rough * Math.min(speed / 100, 1) * .10 + groundShake + (avalancheView?summitAvalancheShake(st):0);
+      const shake = impact * (st.impactStrength || 0) * .34 + rough * Math.min(speed / 100, 1) * .10 + groundShake + (avalancheView?summitAvalancheShake(st):0) + (menu?0:crossingJolt(st)); // WILD-PLENTY: the jolt of hitting a crossing animal
       camTarget.x += Math.sin(motionTime * 81) * shake;
       camTarget.y += Math.cos(motionTime * 93) * shake * .62;
       if(st.catastrophic){
@@ -1451,6 +1452,7 @@ export function attachRenderer(host, app) {
     wildlifeView.update({enabled:(app._switches?.()??app.duel.featureFlags).enabled('wildlife')===true,hidden:menu||!!deepPose,course,runId:app.runId,dt:st.paused?0:dt,
       hits:(app._switches?.()??app.duel.featureFlags).enabled('wildlife-hits')===true,crusher:CARS[carKey]?.kind==='monster',
       plenty:(app._switches?.()??app.duel.featureFlags).enabled('wildlife-plenty')===true, // WILD-PLENTY: more herds, more drawn
+      crossing:menu?null:st.wildCrossing??null, // WILD-PLENTY: the animals that cross the road, where the race has them
       worldVisible:world.visible,heli:heliNow,player,rival,extras:extraOpponents,traffic});
     if(wildlifeView.revision!==wildlifeRevision){wildlifeRevision=wildlifeView.revision;sceneRevision++;ambientShading.refresh();}
     yetiView.update(menu?null:st,course,high);

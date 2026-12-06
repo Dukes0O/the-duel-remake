@@ -93,6 +93,9 @@ rounds; until then that course simply has none. North woods come first.
   the race that day, and never draws from the race's own generator. So
   animals differ from race to race while the race itself, its replays and
   its fingerprints stay exactly the same.
+- **More of them** (switch `wildlife-plenty`, section 3.6): one herd per 15
+  seconds of reference lap, at least 3 and at most 20, at least 10 seconds
+  apart, 10 to 60 m from the road edge.
 
 ### 3.3 What they do
 
@@ -101,7 +104,8 @@ All drawing, read-only from the race:
 - Idle (graze, look up) until a car comes within 35 m, then turn away from
   the road and trot or bound 10 to 20 m into cover, then idle again.
   Birds take off and fly off, and do not come back that race.
-- Faded out beyond 250 m and capped at 12 animals drawn at once.
+- Faded out beyond 250 m and capped at 12 animals drawn at once (with
+  `wildlife-plenty`, from the road: beyond 300 m and 24 at once).
 - Animals never touch race state: no effect on cars, timing, computer
   racers, replays or pay (a car can knock one down, section 3.5, but only in
   the drawing). The world composition signatures are
@@ -165,6 +169,68 @@ truck. leave them in a small heap with a bit of red blood on the ground."
 - The browser look is `tools/scenarios/wildlife-hits.mjs`; the rules are
   checked without graphics in `tools/test-wildlife-view.mjs` (the falls and
   the splat) and `tools/test-wildlife.mjs` (the roadside herds).
+
+### 3.6 More animals, and one that crosses the road (switch `wildlife-plenty`, Kyle 6 December 2026)
+
+Kyle: "we need more animals on the courses. There weren't nearly enough. We
+can even periodically have a deer or other animal cross the road requiring us
+to dodge or hit it. It would get knocked back into a heap with a pool of blood."
+
+- **More animals:** sections 3.2 and 3.3 give the numbers. Roadside herds
+  (section 3.5) stay 3 to 12 m from the road; the rare animal and the lake
+  animals keep their rules; the seed and every rule of where an animal may
+  stand stay as they are. The helicopter's view keeps its own numbers.
+- **How many cross:** one for every two minutes of the race's expected time
+  (its reference lap times its laps), at least one and at most three. The
+  animal is a deer where the course has deer, otherwise its largest common
+  ground animal (a kangaroo at Panorama Ridge, a coyote at Pacific Canyon),
+  never a bird, a lake animal or the rare animal. A course with none of these
+  has no crossings. A Grand Prix weekend with qualifying, an objective event,
+  practice, a lesson, Show Night, an arena and a visit have none.
+- **Where:** planned from the wildlife seed (`wildlifeRng(..., 'crossing')`)
+  before the race, in the middle part of the race (never the first 15 or the
+  last 10 seconds), away from the start line and the pit lane, out of tunnels,
+  with open, standable ground for cover 4 to 9 m out on both sides and nothing
+  solid on the way across. The driver, 1.2 m up in the middle of the road,
+  must see the verge there for at least the distance the reference lap covers
+  in 3.6 seconds at that point (3 seconds for a car a fifth faster).
+- **When and how:** it waits for the player's car. When the car is 3.6
+  seconds away at its present speed (sooner if the animal needs longer to get
+  there), it comes out of cover 6 m off the road, walks to the verge at 5 m/s,
+  stops and looks at the car for 0.5 to 1.5 seconds and goes when it would
+  meet the car where the car was when it came out. It crosses at 6 m/s and
+  runs on into cover. A driver who keeps on hits it. One who brakes lets it
+  cross in front; one who steers toward the side it came from passes behind
+  it. A car too fast to see it for 3 seconds, or one on foot, crashing or
+  barely moving, does not get it.
+- **The hit:** within the reach of section 3.5 (2.4 m, the monster truck
+  3.4 m), not for a car more than 1.2 m in the air. A racing car loses 15% of
+  its speed for a medium animal and 35% for a large one; no damage, no crash.
+  The player's own hit jolts the camera for 0.35 seconds and plays the splat
+  with the heavy thump under it, whatever the size. The animal is thrown as
+  section 3.5 throws its size, the way the car pushed it, and lies as a heap
+  for the race with a pool half again as wide as a roadside hit's. Cars pass
+  through a heap. Traffic knocks it down without losing speed.
+- **Computer racers** steer round it as they steer round an oil slick: past
+  it on their own side while it stands, behind it once it is crossing, the
+  other side if the road runs out. Too close to move over, they hit it under
+  the same rule. The Grand Prix field does the same.
+- **A race rule, recorded:** the app gives the race the play day and the
+  number of that day's race (counted in memory, never saved) as the start
+  option `wildlife: {playDay, raceNumber}`, only with the switches `wildlife`
+  and `wildlife-plenty` on. The plan and every step live in the race state
+  (`wildCrossing`), so a race played again from its start options and inputs
+  meets the same crossing, the same hit and the same finish. With the switch
+  off the race holds nothing new and nothing is stepped. The drawing reads
+  the race's state and draws the animal where the race has it; the herds of a
+  race with crossings are planned from the same day and race number.
+- Files: `src/wildlife-crossing.js` (the rule), `src/game.js` (set up and
+  stepped after the cars move), `src/sim-rival.js` and
+  `src/race-field-driver.js` (the dodge), `src/wildlife-view.js` (the
+  drawing), `src/render3d.js` (the jolt), `src/audio.js` (the heavy thump),
+  `src/app.js` (the day and race). Tests: `tools/test-wildlife-crossing.mjs`;
+  the more-animals rules in `tools/test-wildlife.mjs` and
+  `tools/test-wildlife-view.mjs`.
 
 ## 4. The wildlife count
 

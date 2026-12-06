@@ -12,6 +12,7 @@ import {NpcRoutePlanner} from './npc-route.js';
 import { racingLineFor, buildSpeedProfile, nextCorner, accelAt } from './race-lines.js';
 import {PIT,pitAt,pitBox,choosePit,stepPitService,limitPitSpeed,pitTransitTarget,pitSpeedLimitAt} from './pit-lane.js';
 import { FIELD, FIELD_TUNING, catchUpFactor, racerSpec, performanceIndex, nitroLocked } from './race-field.js';
+import {crossingDodge} from './wildlife-crossing.js'; // WILD-PLENTY
 
 // GP-PASSING-2: pass types that `cpu-racecraft` turns on, one row each; a type that fails its batch stays false.
 export const PASS_TYPES = Object.freeze({alongside: false, exitTow: false, dive: false, window: false});
@@ -645,6 +646,9 @@ export function stepFieldRacer(duel, r, dt) {
   if (r.offRoad) target = Math.abs(r.lateral) > surface.roadHalfWidth + 1.25 ? Math.min(target * .7, surface.speedLimit) : target * .92;
   if(r.tyre)target*=Math.sqrt(surface.grip??1)*(surface.gripTopShare??1);
   target = Math.max(0, Math.min(target, speedCap,surface.gripTopSpeedMph??Infinity));
+  // WILD-PLENTY: round an animal crossing the road, when there is room (null with the switch off).
+  const dodge = crossingDodge(duel, r, surface.roadHalfWidth);
+  if (dodge) f.intent = dodge.lane;
   move(duel, r, run, dt, target, f.intent, surface, look);
   f.moveSpeed = r.speedMph;
 
