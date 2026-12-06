@@ -14,7 +14,7 @@ import {
 import {
   WILDLIFE_VIEW, IDLE, FLEE, FLY, GONE, startleReach, nextMood, fleeLength, fadeAlpha, pickNearest, turnToward, yawToward, birdFlight,
   calendarPlayDay, ringLook, viewPlayDay, createWildlifeView, hitReach, bloodOutline, DOWN,
-  FALLS, fallFor, fallPose, canBeHit,
+  FALLS, fallFor, fallPose, canBeHit, drawLimits,
 } from '../src/wildlife-view.js';
 import {EngineAudio} from '../src/audio.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
@@ -273,7 +273,7 @@ const NORTH_WOODS = ['white-tailed-deer', 'moose', 'black-bear', 'beaver', 'east
   equal(ringLook(-3).opacity, .95, 'a bad age reads as the start');
   const view = readFileSync(new URL('../src/wildlife-view.js', import.meta.url), 'utf8');
   ok(/counted/.test(view) && /addRing/.test(view), 'the view draws rings for counted animals');
-  ok(/planRace\(course, raceNumber, today, roadside\);[\s\S]{0,240}clearEntities\('count'\); countIndex\.clear\(\); countKey = null;/.test(view),
+  ok(/planRace\(course, raceNumber, today, roadside, plenty\);[\s\S]{0,240}clearEntities\('count'\); countIndex\.clear\(\); countKey = null;/.test(view),
     'a new plan (leaving the helicopter, another course) clears the count animals, so none stand in a race');
   ok(/open: true/.test(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8')), 'the app asks for open ground when it places the count');
 }
@@ -530,6 +530,48 @@ const NORTH_WOODS = ['white-tailed-deer', 'moose', 'black-bear', 'beaver', 'east
   audio.muted = true; audio.animalHit(.7, 'large');
   equal(played.length, 0, 'muted, nothing plays');
   ok(SOUND_BANK['wildlife.hit'].bus === 'impacts' && SOUND_BANK['wildlife.hit.heavy'].bus === 'impacts', 'both are on the impacts bus with the crashes');
+}
+
+// ---- More animals drawn (switch wildlife-plenty, WILD-PLENTY part 1) ------------------------------------
+// From the road, up to 24 animals are drawn at once and they fade beyond 300 m. The helicopter's view is kept as it is.
+{
+  same(drawLimits(), {max: 12, fade: 250}, 'without the switch: 12 drawn, faded beyond 250 m');
+  same(drawLimits({plenty: true}), {max: 24, fade: 300}, 'with it: 24 drawn, faded beyond 300 m');
+  same(drawLimits({heli: true}), {max: 12, fade: 400}, 'from the air: 12 drawn within 400 m');
+  same(drawLimits({heli: true, plenty: true}), {max: 12, fade: 400}, 'and the switch leaves the helicopter view as it is');
+  // Panorama Ridge on play day 20745: its kangaroo mobs and cockatoo flocks bunch more than 12 animals within 300 m.
+  const TODAY = 20745, definition = COURSE.find(row => row.id === 'panorama-ridge'), course = new Course(definition, definition.layoutSeed ?? 1989);
+  const lap = referenceLap('panorama-ridge', 'fixed') ?? referenceLap('panorama-ridge', 'route_a');
+  const clips = new Set(Object.values(WILDLIFE_MODELS).flatMap(entry => [entry.idle, entry.move, entry.fly].filter(Boolean)));
+  const loadModel = async () => {
+    const scene = new THREE.Group(); scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+    return {scene, animations: [...clips].map(name => new THREE.AnimationClip(name, 1, []))};
+  };
+  const pause = ms => new Promise(done => setTimeout(done, ms));
+  const planned = plenty => wildlife.placeWildlife({courseId: 'panorama-ridge', playDay: TODAY, raceNumber: 1, course, approvedModels: APPROVED_MODEL_IDS, referenceLap: lap, roadside: true, plenty});
+  const many = planned(true), few = planned(false);
+  const total = result => result.spots.reduce((sum, spot) => sum + spot.animals.length, 0);
+  ok(many.spots.length >= 2 * few.spots.length && total(many) > total(few), `the switch puts more herds beside the road (${many.spots.length} herds and ${total(many)} animals against ${few.spots.length} and ${total(few)})`);
+  // The place on the road with the most animals within 300 m.
+  const within = (result, at, reach) => result.spots.reduce((sum, spot) => sum + spot.animals.filter(animal => Math.hypot(animal.x - at.x, animal.y - at.y, animal.z - at.z) < reach).length, 0);
+  let busiest = null;
+  for (let s = 0; s < course.length; s += 20) { const at = course.worldAt(s, 0), count = within(many, at, 300); if (!busiest || count > busiest.count) busiest = {s, at, count}; }
+  ok(busiest.count > 12, `somewhere on the lap more than 12 animals stand within 300 m (${busiest.count} at ${busiest.s} m)`);
+  const look = async plenty => {
+    const host = {dataset: {}}, view = createWildlifeView({scene: new THREE.Scene(), host, loadModel, playDay: () => TODAY});
+    const player = {position: new THREE.Vector3(busiest.at.x, busiest.at.y, busiest.at.z), visible: true};
+    const frame = () => view.update({enabled: true, hidden: false, course, runId: 'qa', dt: 0, worldVisible: true, heli: null, player, rival: null, extras: [], traffic: [], hits: true, plenty});
+    frame(); await pause(30); frame();
+    const [, animals, drawn] = /^(\d+) animals, (\d+) drawn/.exec(host.dataset.wildlife).map(Number);
+    view.dispose();
+    return {animals, drawn};
+  };
+  const on = await look(true), off = await look(false);
+  equal(on.animals, total(many), 'with the switch the view plans the plenty herds');
+  ok(on.drawn > 12 && on.drawn <= 24, `and draws more than 12 at once, at most 24 (${on.drawn})`);
+  ok(on.drawn >= Math.min(24, within(many, busiest.at, 290)) && on.drawn <= Math.min(24, within(many, busiest.at, 310)), `every animal within 300 m, up to 24 (${on.drawn})`);
+  equal(off.animals, total(few), 'without it the view plans the herds it always did');
+  ok(off.drawn <= 12, `and draws at most 12 (${off.drawn})`);
 }
 
 // ---- Drawing never reaches into the race ---------------------------------------

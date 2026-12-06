@@ -1450,6 +1450,7 @@ export function attachRenderer(host, app) {
     avalancheView?.update(menu?null:st,high);
     wildlifeView.update({enabled:(app._switches?.()??app.duel.featureFlags).enabled('wildlife')===true,hidden:menu||!!deepPose,course,runId:app.runId,dt:st.paused?0:dt,
       hits:(app._switches?.()??app.duel.featureFlags).enabled('wildlife-hits')===true,crusher:CARS[carKey]?.kind==='monster',
+      plenty:(app._switches?.()??app.duel.featureFlags).enabled('wildlife-plenty')===true, // WILD-PLENTY: more herds, more drawn
       worldVisible:world.visible,heli:heliNow,player,rival,extras:extraOpponents,traffic});
     if(wildlifeView.revision!==wildlifeRevision){wildlifeRevision=wildlifeView.revision;sceneRevision++;ambientShading.refresh();}
     yetiView.update(menu?null:st,course,high);

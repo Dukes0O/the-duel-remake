@@ -10,7 +10,7 @@ import {pitAt} from '../src/pit-lane.js';
 import {
   COURSE_SPECIES, SPECIES, SPECIES_IDS, SEA_LEVEL,
   availableSpecies, createPlacementChecker, modelIdsFor, sightingSpotCount, wildlifeSeed, planWildlife, placeWildlife, lapClock, speciesFor,
-  roadsidePlan, ROADSIDE_EDGE,
+  roadsidePlan, ROADSIDE_EDGE, PLENTY,
 } from '../src/wildlife.js';
 import {APPROVED_MODEL_IDS} from '../src/wildlife-models.js';
 
@@ -138,7 +138,8 @@ const OUT_OF_THE_WAY = ['tremblant-woods', 'tremblant-snow', 'harbour-lights', '
 const seen = new Set();
 let animalsChecked = 0;
 // One animal against everything the course exposes, with a second calculation made here.
-function verifyAnimal(id, course, animal) {
+// `ordinary` is the 15 to 70 m band a herd keeps unless its species has its own; WILD-PLENTY's herds keep 10 to 60 m.
+function verifyAnimal(id, course, animal, ordinary = [15, 70]) {
   animalsChecked++;
   const info = SPECIES[animal.species], label = `${id} ${animal.species} at s=${animal.s.toFixed(0)}`, samples = course.samples;
   // Distance to the road edge, measured here along the centreline's own segments.
@@ -149,7 +150,7 @@ function verifyAnimal(id, course, animal) {
     const d = Math.hypot(animal.x - a.x - t * dx, animal.z - a.z - t * dz);
     if (d < best) { best = d; bestS = a.s + t * (b.s - a.s); }
   }
-  const edge = best - course.roadHalfWidthAt(bestS), band = info.edge ?? [15, 70];
+  const edge = best - course.roadHalfWidthAt(bestS), band = info.edge ?? ordinary;
   check(edge >= band[0] - .6, `${label}: at least ${band[0]} m from the road edge (${edge.toFixed(1)})`);
   check(animal.edgeDistance >= band[0] - 1e-6 && animal.edgeDistance <= band[1] + 1e-6, `${label}: reported edge distance in ${band}`);
   // The nearest road of any kind: the main road, or a shortcut or branch measured here every 2 m.
@@ -418,6 +419,71 @@ for (const id of ['titan-arena', 'titan-stunt-trial', 'titan-freestyle']) {
     off += offHere; on += onHere;
   }
   check(total > 200 && on >= 1.8 * off, `about twice as many animals in all (${on} against ${off}; ${total} by the road)`);
+}
+
+// ---- More animals (switch wildlife-plenty, card WILD-PLENTY part 1) -------------------------------------
+// One herd per 15 s of reference lap, 3 to 20 a lap, at least 10 s of reference lap apart, 10 to 60 m from the road
+// edge. The roadside herds keep 3 to 12 m; the rare animal and the lake animals keep their rules; the seed is the same.
+{
+  equal([PLENTY.spotSeconds, PLENTY.minSpots, PLENTY.maxSpots, PLENTY.minGapSeconds], [15, 3, 20, 10], 'one herd per 15 s, 3 to 20 a lap, 10 s apart');
+  equal([...PLENTY.edge], [10, 60], 'standing 10 to 60 m from the road edge');
+  equal([10, 30, 45, 52, 53, 77.068, 300, 600].map(lap => sightingSpotCount(lap, {plenty: true})), [3, 3, 3, 3, 4, 5, 20, 20], 'with the switch: the lap over 15 s, rounded, from 3 to 20');
+  equal([10, 77.068, 600].map(lap => sightingSpotCount(lap)), [1, 2, 8], 'without it, the count is as it was');
+  const plainPlan = planWildlife({courseId: 'tremblant-woods', playDay: 9, raceNumber: 4, lapSeconds: 77.068});
+  equal(JSON.stringify(planWildlife({courseId: 'tremblant-woods', playDay: 9, raceNumber: 4, lapSeconds: 77.068, plenty: false})), JSON.stringify(plainPlan), 'the switch off plans exactly as before');
+  for (const closed of [true, false]) for (const lapSeconds of [26, 33, 39, 43.4, 50, 58, 77.068, 88, 139.3, 200, 316, 400, 900]) for (let race = 1; race <= 12; race++) {
+    const plan = planWildlife({courseId: 'gap-check', playDay: 3, raceNumber: race, lapSeconds, closed, plenty: true});
+    const room = closed ? lapSeconds : lapSeconds - 2 * Math.min(8, lapSeconds / 4);
+    check(plan.count <= 20 && plan.count >= Math.min(3, Math.max(1, Math.floor(room / 13))), `${lapSeconds} s (${closed ? 'closed' : 'open'}): ${plan.count} herds, at least 3 where 10 s gaps leave room`);
+    if (lapSeconds >= 50) check(plan.count === Math.min(sightingSpotCount(lapSeconds, {plenty: true}), Math.floor(room / 13)), `${lapSeconds} s: one herd per 15 s of lap (${plan.count})`);
+    for (let i = 0; i < plan.slots.length; i++) {
+      const slot = plan.slots[i], next = plan.slots[i + 1];
+      if (next) check(next.from - slot.to >= 10, `consecutive slots are at least 10 s apart (${(next.from - slot.to).toFixed(1)} s)`);
+      else if (closed && plan.slots.length > 1) check(plan.slots[0].from + lapSeconds - slot.to >= 10, 'the last and first slots of a closed lap are 10 s apart');
+    }
+  }
+  const plainArgs = id => ({courseId: id, course: courseFor(id), referenceLap: referenceFor(id), approvedModels: APPROVED_MODEL_IDS});
+  let plainHerds = 0, plentyHerds = 0, quick = 0, legs = 0, wolves = 0, beavers = 0;
+  const before = animalsChecked;
+  for (const id of ['tremblant-woods', 'tremblant-snow', 'panorama-ridge', 'summit-run', 'ardennes-forest', 'high-country', 'ridge-rally', 'alpine-serpent', 'azure-riviera', 'pacific-canyon']) {
+    const course = courseFor(id);
+    for (let race = 1; race <= 6; race++) {
+      const args = {...plainArgs(id), playDay: 41, raceNumber: race};
+      const plain = placeWildlife(args), plenty = placeWildlife({...args, plenty: true});
+      equal(JSON.stringify(placeWildlife({...args, plenty: false})), JSON.stringify(plain), `${id} race ${race}: the switch off places exactly as before`);
+      equal(plenty.seed, plain.seed, `${id}: the same seed`);
+      plainHerds += plain.spots.length; plentyHerds += plenty.spots.length;
+      check(plenty.spotCount >= 3 && plenty.spotCount <= 20, `${id}: 3 to 20 herds a lap (${plenty.spotCount})`);
+      for (const gap of gaps(plenty)) check(gap >= 10 - 1e-6, `${id}: herds at least 10 s of reference lap apart (${gap.toFixed(1)})`);
+      // A driver at racing pace passes a herd every 10 to 20 seconds.
+      const times = plenty.spots.map(spot => spot.timeS).sort((a, b) => a - b);
+      for (let i = 1; i < times.length; i++) { legs++; if (times[i] - times[i - 1] <= 20.5) quick++; }
+      check(plenty.spots.filter(spot => spot.rare).length <= 1, `${id}: at most one rare herd`);
+      for (const spot of plenty.spots) {
+        if (spot.rare) wolves++;
+        for (const animal of spot.animals) {
+          if (animal.species === 'beaver') { beavers++; check(animal.lakeOut >= -6 && animal.lakeOut <= 3, 'a beaver keeps to the shore'); }
+          verifyAnimal(id, course, animal, [10, 60]);
+        }
+      }
+      // With the roadside herds too (switch wildlife-hits): the plenty herds stay where they were, and the roadside ones keep 3 to 12 m.
+      const both = placeWildlife({...args, plenty: true, roadside: true}), checker = createPlacementChecker(course);
+      equal(both.spots.filter(spot => !spot.roadside).map(spot => JSON.stringify({...spot, roadside: false})).sort(), plenty.spots.map(spot => JSON.stringify({...spot, roadside: false})).sort(), `${id}: roadside herds leave the plenty herds where they stand`);
+      for (const spot of both.spots.filter(spot => spot.roadside)) for (const animal of spot.animals) {
+        const stand = checker.inspect(animal.x, animal.z, {minEdge: 0, maxEdge: Infinity, verge: true});
+        check(stand && stand.edge >= ROADSIDE_EDGE[0] - .01 && stand.edge <= ROADSIDE_EDGE[1] + 4.01, `${id}: a roadside herd still stands 3 to 12 m from the road`);
+      }
+    }
+  }
+  check(plentyHerds >= 2.4 * plainHerds, `about three times as many herds (${plentyHerds} against ${plainHerds})`);
+  check(quick / legs >= .9, `a driver at racing pace meets a herd within 20 s of the last (${quick} of ${legs})`);
+  check(animalsChecked - before > 800 && wolves > 0, `checked ${animalsChecked - before} plenty animals, ${wolves} rare herds`);
+  // The lake animals keep their rules: over 60 races the beaver still stands at the shore, at most 3 m out.
+  for (let race = 1; race <= 60; race++) for (const spot of placeWildlife({...plainArgs('tremblant-woods'), playDay: 41, raceNumber: race, plenty: true}).spots) for (const animal of spot.animals) {
+    if (animal.species === 'beaver') { beavers++; check(animal.lakeOut >= -6 && animal.lakeOut <= 3, 'a beaver keeps to the shore'); }
+    if (animal.species === 'moose') check(animal.lakeOut <= 3, 'a moose is at most 3 m out in the lake');
+  }
+  check(beavers > 3, `beavers still stand at the lake (${beavers})`);
 }
 
 console.log(`Wildlife placement: ${checks} checks, ${animalsChecked} animals on ${OUT_OF_THE_WAY.length} courses; ${seen.size} species seen.`);

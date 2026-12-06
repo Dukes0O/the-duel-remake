@@ -50,6 +50,8 @@ export const WILDLIFE_VIEW = Object.freeze({
   fadeHeli: 400,           // ...and beyond this from the helicopter
   fadeBand: 30,            // the fade runs over this last stretch
   maxDrawn: 12,            // animals drawn at once, nearest first
+  maxDrawnPlenty: 24,      // ...and from the road with the switch wildlife-plenty (WILD-PLENTY)
+  fadePlenty: 300,         // ...which fades them out beyond this instead
   fleeMin: 10, fleeMax: 20,// how far a startled animal goes
   turnRate: 7,             // radians a second
   blendRate: 6,            // idle to move and back, per second
@@ -147,6 +149,13 @@ export function nextMood(mood, distance, {arrived = false, reach = WILDLIFE_VIEW
 // 10 to 20 m for a unit number from 0 to 1.
 export const fleeLength = unit => WILDLIFE_VIEW.fleeMin + Math.min(1, Math.max(0, unit)) * (WILDLIFE_VIEW.fleeMax - WILDLIFE_VIEW.fleeMin);
 
+// How many animals are drawn at once and how far they are seen: from the road 12 within 250 m, or with the switch
+// wildlife-plenty 24 within 300 m; from the air 12 within 400 m, with the switch or without it.
+export function drawLimits({heli = false, plenty = false} = {}) {
+  if (heli) return {max: WILDLIFE_VIEW.maxDrawn, fade: WILDLIFE_VIEW.fadeHeli};
+  return plenty ? {max: WILDLIFE_VIEW.maxDrawnPlenty, fade: WILDLIFE_VIEW.fadePlenty} : {max: WILDLIFE_VIEW.maxDrawn, fade: WILDLIFE_VIEW.fadeRace};
+}
+
 // 1 near, 0 at and beyond the limit, falling over the last `fadeBand` metres.
 export function fadeAlpha(distance, limit, band = WILDLIFE_VIEW.fadeBand) {
   if (!(distance < limit)) return 0;
@@ -226,7 +235,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   const checkers = new WeakMap();     // course -> placement checker, made when an animal first flees
   const herds = new Map();            // herd key -> Group
   let entities = [];
-  let distances = new Float64Array(0), picked = new Int32Array(WILDLIFE_VIEW.maxDrawn);
+  let distances = new Float64Array(0), picked = new Int32Array(WILDLIFE_VIEW.maxDrawnPlenty);
   const threats = new Float64Array(MAX_THREATS * 2);
   const crushers = new Uint8Array(MAX_THREATS);   // 1 where that car is the monster truck
   const heliNow = {x: 0, y: 0, z: 0, agl: 0};
@@ -320,13 +329,13 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     return Number.isFinite(y) ? y : entity.y;
   }
 
-  function planRace(course, raceNumber, day, roadside = false) {
+  function planRace(course, raceNumber, day, roadside = false, plenty = false) {
     clearEntities('race');
     hitCount = 0;
     const id = course.def.id;
     let placed = null;
     try {
-      placed = placeWildlife({courseId: id, playDay: day, raceNumber, course, roadside,
+      placed = placeWildlife({courseId: id, playDay: day, raceNumber, course, roadside, plenty,
         referenceLap: referenceLap(id, 'fixed') ?? referenceLap(id, 'route_a'), approvedModels: APPROVED_MODEL_IDS});
     } catch { placed = null; }   // an animal never stops a race
     if (!placed) return;
@@ -645,7 +654,8 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   // app's id for the race in hand), dt (0 while paused), worldVisible, heli (the
   // helicopter's view while flying, else null), and the cars: player, rival,
   // extras (the extra opponents, each {mesh}) and traffic; hits (the switch
-  // wildlife-hits) and crusher (the player drives the monster truck). Reads only.
+  // wildlife-hits) and crusher (the player drives the monster truck); plenty (the
+  // switch wildlife-plenty: more herds, more drawn, seen further; never from the air). Reads only.
   function update(frame) {
     if (retired) return;
     const course = frame.course;
@@ -663,12 +673,12 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
       raceCount++;
     }
     // The animals of the race in hand; from the air, the race there would be next.
-    const roadside = frame.hits === true;
-    const key = `${course.def.id}|${heli ? raceCount + 1 : Math.max(1, raceCount)}|${heli ? 'air' : 'road'}|${roadside ? 'roadside' : ''}`;
+    const roadside = frame.hits === true, plenty = frame.plenty === true && !heli;
+    const key = `${course.def.id}|${heli ? raceCount + 1 : Math.max(1, raceCount)}|${heli ? 'air' : 'road'}|${roadside ? 'roadside' : ''}${plenty ? '|plenty' : ''}`;
     if (key !== planKey || planCourse !== course) {
       planKey = key; planCourse = course;
       const today = playDay(), raceNumber = heli ? (today === countDay ? raceCount : 0) + 1 : Math.max(1, raceCount);
-      planRace(course, raceNumber, today, roadside);
+      planRace(course, raceNumber, today, roadside, plenty);
       // Leaving the helicopter or the course ends the count's animals too, so they
       // never stand in a race; planCount rebuilds them below if a count is still on.
       clearEntities('count'); countIndex.clear(); countKey = null;
@@ -695,14 +705,14 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     const viewer = heli ?? frame.player?.position;
     if (!viewer) { hideAll(); return; }
     const vx = viewer.x, vy = viewer.y ?? 0, vz = viewer.z;
-    const limit = heli ? WILDLIFE_VIEW.fadeHeli : WILDLIFE_VIEW.fadeRace;
+    const {max, fade: limit} = drawLimits({heli: !!heli, plenty});
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i], model = models.get(e.species);
       if (e.mood === GONE || model?.status !== 'ready') { distances[i] = Infinity; continue; }
       const dx = e.x - vx, dy = e.y - vy, dz = e.z - vz;
       distances[i] = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-    const count = pickNearest(distances, limit, WILDLIFE_VIEW.maxDrawn, picked);
+    const count = pickNearest(distances, limit, max, picked);
     for (let i = 0; i < entities.length; i++) entities[i].picked = false;
     for (let i = 0; i < count; i++) entities[picked[i]].picked = true;
     for (let i = 0; i < entities.length; i++) if (entities[i].drawn && !entities[i].picked) hide(entities[i]);
