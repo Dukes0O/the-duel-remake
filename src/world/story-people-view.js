@@ -537,7 +537,8 @@ export function createStoryPeopleView(loadAsset) {
         if (!figure.root.visible) continue;
         updateBandage(figure, person.bandaged === true);
         const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root) ?? 0;
-        if (person.action === 'sit' && !person.seat && !figure.stool) {
+        const hasStool = person.action === 'sit' && !person.seat || person.action === 'sleep' && person.seat === 'stool';
+        if (hasStool && !figure.stool) {
           figure.stool = createCampStool(person.height);
           figure.root.add(figure.stool.root);
         }

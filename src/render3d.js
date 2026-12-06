@@ -1228,7 +1228,7 @@ export function attachRenderer(host, app) {
       }
       talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
         () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
-      talkView.update(talk, projected, townStep.id, st.onFoot);
+      talkView.update(talk, storyCut?.caption ?? projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
     daceMarker.hidden = true;

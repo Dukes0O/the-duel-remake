@@ -60,7 +60,7 @@ function atGateOffer() {
   const visitor = near(point, -3, -1);
   return {actor: stillFurnace(point, facing(point, gate)),
     camera: cut(raise(approach, 1.6), raise(point, 1.2), 53), sceneLight: lamp(visitor),
-    chapterStage: stage([person('clinker', visitor, facing(visitor, approach), {action: 'show-hands'})], pose(approach, point))};
+    chapterStage: stage([person('clinker', visitor, facing(visitor, approach), {action: 'show-hands'})])};
 }
 
 export function night5RoadBattle(chapter) {
@@ -155,7 +155,7 @@ function coldEscape(chapter) {
     {id: 'cold-arrive', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 4,
       what: 'The last ember reached ' + haven.name + '.', pot: point, sceneLight: lamp(point),
       camera: cut(raise(near(point, 1.8, -4), 1.6), raise(point, .9)),
-      chapterStage: stage([person(haven.person, near(point, .9, 1.1), Math.PI, {figure: haven.figure})], pose(near(point, 0, -4), point))},
+      chapterStage: stage([person(haven.person, near(point, .9, 1.1), Math.PI, {figure: haven.figure})])},
   ];
 }
 
@@ -177,7 +177,7 @@ function endingPicture(chapter) {
     ...(cold && {potOnSeat: true, ember: {start: 100}}),
     sceneLight: cold ? lamp(point, 12) : lamp(hearth), camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: cold ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
-    chapterStage: {...stage(cast, pose(listener, point), cold ? pose(point, roadAt(gateAlong - 32)) : null),
+    chapterStage: {...stage(cast, null, cold ? pose(point, roadAt(gateAlong - 32)) : null),
       ...(quiet && {townGateOpen: false})}});
 }
 
@@ -191,7 +191,7 @@ function sharedRoad() {
     }), boy(near(point, 2.4, -2), heading - 2.4, 'stand')];
   return {id: 'shared-road', kind: 'night-5-action', action: 'still', then: 'done', seconds: 5,
     stationary: true, dawnLamps: TOWN_RAID_SITES.places.map(lamp => lamp.id), camera: cut(raise(near(point, 3, -6), 1.67), raise(point, 1.15)),
-    chapterStage: stage(cast, pose(near(point, 3, -6), point))};
+    chapterStage: stage(cast)};
 }
 
 function hisFire(road) {
@@ -200,7 +200,7 @@ function hisFire(road) {
   const eye = turn(position, heading, 4.6, -9.6);
   return {actor: stillFurnace(position, heading), furnaceOpen: true,
     camera: cut(raise(eye, 1.6), raise(smoke, 1.35), 55), sceneLight: lamp(smoke, 40),
-    chapterStage: stage([{...oldSmoke(smoke, heading + Math.PI, 'sit'), seat: 'furnace-step'}], pose(eye, smoke))};
+    chapterStage: stage([{...oldSmoke(smoke, heading + Math.PI, 'sit'), seat: 'furnace-step'}])};
 }
 
 function put(job, row) {
@@ -241,9 +241,9 @@ function showSurround(job, road, stopped) {
   const {scene: surround} = job.steps.find(row => row.id === 'cold-surround');
   put(job, talk('cold-surround', surround, 'cold-reserve', {
     camera: cut(raise(camp, 1.6), raise(from, .9)), sceneLight: lamp(from),
-    chapterStage: stage([person('clinker', near(from, 0, 2), Math.PI)], pose(camp, from))}));
+    chapterStage: stage([person('clinker', near(from, 0, 2), Math.PI)])}));
   put(job, talk('cold-reserve', scenes.reserve, 'cold-breakout', {sceneLight: lamp(from),
-    chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)], pose(camp, from))}));
+    chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)])}));
 }
 
 function ending(chapter, job) {

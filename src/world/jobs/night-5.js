@@ -104,7 +104,7 @@ const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: t
 const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65),
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
 const bridgeCut = {position: tilt(bridgeSide(roadAt(bridgeAlong + 33.5), 3.05), 1.08),
-  target: tilt(clinkerAt, .73), fov: 49, keepFrame: true};
+  target: tilt(clinkerAt, .73), fov: 49, keepFrame: true, caption: {x: .8, y: .28}};
 const parleyCut = {position: tilt(bridgeSide(roadAt(bridgeAlong - 44), 2), 1.55),
   target: tilt(smokeStops, 1.05), fov: 47, keepFrame: true};
 

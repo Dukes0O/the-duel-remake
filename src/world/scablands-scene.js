@@ -1169,7 +1169,9 @@ export function createScablandsScene(course,options={}){
         }
         return drawnShift(x,z,support,air,object);
       };
-      storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, storyShift, worldJob?.night1 ? {...here, stopped: state.onFoot || Math.abs(state.speedMph ?? 0) < .6} : null);
+      const storyViewer = worldJob?.night1?.camera?.target ?? worldJob?.night2?.camera?.target ??
+        (inLongCold ? worldJob.chapter?.camera?.position : null) ?? here;
+      storyPeople.update(worldJob, storyViewer, peopleSeconds, storyShift, worldJob?.night1 ? {...here, stopped: state.onFoot || Math.abs(state.speedMph ?? 0) < .6} : null);
       if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift,worldJob,state.onFoot);}
       townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, group.userData.drawnGroundHeightAt); group.add(night1.group); }
