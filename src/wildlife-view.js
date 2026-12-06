@@ -33,6 +33,11 @@
 // A hit by the player's own car plays the splat (`wildlife.hit`, as loud as a crash
 // between cars) and, for a large animal, the heavy thump under it (`wildlife.hit.heavy`),
 // through the `onHit(strength, size)` the renderer hands in.
+//
+// WILD-PLENTY (switch wildlife-plenty, docs/HELI_WILDLIFE.md 3.6): more herds, up to 24 drawn within 300 m from the
+// road, and the animal that crosses the road. That one is the race's (src/wildlife-crossing.js): this file only draws it
+// where the race puts it, from the moment it comes out of cover, and knocks it down where the race says it fell, with a
+// pool half again as wide as a roadside hit's and the splat with the heavy thump (`onHit(strength, size, {heavy: true})`).
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
@@ -40,6 +45,8 @@ import {placeWildlife, createPlacementChecker, wildlifeRng, speciesSize} from '.
 import {referenceLap} from './reference-laps.js';
 import {renderedGroundHeight} from './rendered-ground.js';
 import {WILDLIFE_MODELS, APPROVED_MODEL_IDS, wildlifeModelUrl} from './wildlife-models.js';
+import {calendarPlayDay, viewPlayDay} from './wildlife-day.js';
+import {CROSSING, crossingRace} from './wildlife-crossing.js';
 
 // Every number of the drawing, once. Metres, seconds, radians.
 export const WILDLIFE_VIEW = Object.freeze({
@@ -50,6 +57,8 @@ export const WILDLIFE_VIEW = Object.freeze({
   fadeHeli: 400,           // ...and beyond this from the helicopter
   fadeBand: 30,            // the fade runs over this last stretch
   maxDrawn: 12,            // animals drawn at once, nearest first
+  maxDrawnPlenty: 24,      // ...and from the road with the switch wildlife-plenty (WILD-PLENTY)
+  fadePlenty: 300,         // ...which fades them out beyond this instead
   fleeMin: 10, fleeMax: 20,// how far a startled animal goes
   turnRate: 7,             // radians a second
   blendRate: 6,            // idle to move and back, per second
@@ -70,6 +79,9 @@ export const WILDLIFE_VIEW = Object.freeze({
   bloodMin: .3,            // ...but at least this, metres
   bloodSmear: 1.3,         // and every stain is drawn out this much along the way the car pushed
   roadsideStartle: 10,     // a roadside herd (switch wildlife-hits) bolts only when a car is this close
+  crossingBlood: 1.5,      // the pool under an animal that crossed the road and was hit: half again as wide (WILD-PLENTY)
+  crossingAppear: .4,      // it fades in over this many seconds as it steps out of cover...
+  crossingGone: 8,         // ...and, across, runs on this many metres into cover, fading as it goes
   birdOnGround: .8,        // a bird that has risen less than this since take-off can still be hit
 });
 
@@ -147,6 +159,13 @@ export function nextMood(mood, distance, {arrived = false, reach = WILDLIFE_VIEW
 // 10 to 20 m for a unit number from 0 to 1.
 export const fleeLength = unit => WILDLIFE_VIEW.fleeMin + Math.min(1, Math.max(0, unit)) * (WILDLIFE_VIEW.fleeMax - WILDLIFE_VIEW.fleeMin);
 
+// How many animals are drawn at once and how far they are seen: from the road 12 within 250 m, or with the switch
+// wildlife-plenty 24 within 300 m; from the air 12 within 400 m, with the switch or without it.
+export function drawLimits({heli = false, plenty = false} = {}) {
+  if (heli) return {max: WILDLIFE_VIEW.maxDrawn, fade: WILDLIFE_VIEW.fadeHeli};
+  return plenty ? {max: WILDLIFE_VIEW.maxDrawnPlenty, fade: WILDLIFE_VIEW.fadePlenty} : {max: WILDLIFE_VIEW.maxDrawn, fade: WILDLIFE_VIEW.fadeRace};
+}
+
 // 1 near, 0 at and beyond the limit, falling over the last `fadeBand` metres.
 export function fadeAlpha(distance, limit, band = WILDLIFE_VIEW.fadeBand) {
   if (!(distance < limit)) return 0;
@@ -185,20 +204,16 @@ export function birdFlight(start, dirX, dirZ, age) {
     y: start.y + WILDLIFE_VIEW.birdClimb * age + WILDLIFE_VIEW.birdLift * age * age};
 }
 
-// The play day as a whole number of calendar days, so one day's animals are the same all day.
-export function calendarPlayDay(date = new Date()) {
-  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-}
-
-// The day the animals are planned for: the calendar day, unless a browser check has fixed one
-// (`globalThis.__qaWildlifeDay`, a whole number), so that its herds stand in the same places every day.
-export const viewPlayDay = () => Number.isInteger(globalThis.__qaWildlifeDay) ? globalThis.__qaWildlifeDay : calendarPlayDay();
+// The play day (calendarPlayDay) and the day the animals are planned for (viewPlayDay) live in src/wildlife-day.js,
+// which the app reads too (WILD-PLENTY).
+export {calendarPlayDay, viewPlayDay};
 
 // ---------------------------------------------------------------------------
 // The view
 // ---------------------------------------------------------------------------
 const defaultLoad = url => new GLTFLoader().loadAsync(url);
 const MAX_THREATS = 24;
+const CROSSING_SHOWN = new Set(['out', 'looking', 'crossing', 'cover']);   // a crossing animal is drawn in these, and down
 
 function disposeModel(scene) {
   const things = new Set();
@@ -214,8 +229,9 @@ function disposeModel(scene) {
 
 // options: scene (the parent the animals' group joins), host (an element that
 // shows the view's state in data-wildlife, for the browser checks), loadModel(url)
-// -> a glTF (tests give their own), playDay() -> a whole number, onHit(strength, size)
-// -> called when the player's own car knocks an animal down (the sound; size is small, medium or large).
+// -> a glTF (tests give their own), playDay() -> a whole number, onHit(strength, size, options)
+// -> called when the player's own car knocks an animal down (the sound; size is small, medium or large;
+// options.heavy for an animal that crossed the road, which always lands with the heavy thump).
 export function createWildlifeView({scene, host = null, loadModel = defaultLoad, playDay = viewPlayDay, onHit = null} = {}) {
   const group = new THREE.Group();
   group.name = 'Wildlife';
@@ -226,7 +242,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   const checkers = new WeakMap();     // course -> placement checker, made when an animal first flees
   const herds = new Map();            // herd key -> Group
   let entities = [];
-  let distances = new Float64Array(0), picked = new Int32Array(WILDLIFE_VIEW.maxDrawn);
+  let distances = new Float64Array(0), picked = new Int32Array(WILDLIFE_VIEW.maxDrawnPlenty);
   const threats = new Float64Array(MAX_THREATS * 2);
   const crushers = new Uint8Array(MAX_THREATS);   // 1 where that car is the monster truck
   const heliNow = {x: 0, y: 0, z: 0, agl: 0};
@@ -236,6 +252,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   const countIndex = new Map();       // the count's animal id -> its entity
   let ringGeometry = null;
   let planKey = null, countKey = null, planCourse = null;
+  let crossers = [], crossingState = null, crossingCourse = null;   // the animals that cross the road (WILD-PLENTY), drawn from the race's own state
   let lastRun = null, raceCount = 0, countDay = null;
   let revision = 0, retired = false, shown = false, lastStatus = '';
   let drawnCount = 0;
@@ -320,13 +337,13 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     return Number.isFinite(y) ? y : entity.y;
   }
 
-  function planRace(course, raceNumber, day, roadside = false) {
+  function planRace(course, raceNumber, day, roadside = false, plenty = false) {
     clearEntities('race');
     hitCount = 0;
     const id = course.def.id;
     let placed = null;
     try {
-      placed = placeWildlife({courseId: id, playDay: day, raceNumber, course, roadside,
+      placed = placeWildlife({courseId: id, playDay: day, raceNumber, course, roadside, plenty,
         referenceLap: referenceLap(id, 'fixed') ?? referenceLap(id, 'route_a'), approvedModels: APPROVED_MODEL_IDS});
     } catch { placed = null; }   // an animal never stops a race
     if (!placed) return;
@@ -361,6 +378,107 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     revision++;
   }
 
+  // ---- the animal that crosses the road (WILD-PLENTY) ----------------------------
+  // One entity for each of the race's crossings, kept apart from the herds: the race moves it, this only draws it.
+  function clearCrossers() {
+    for (const entity of crossers) release(entity);
+    crossers = [];
+    const herd = herds.get('crossing|crossing');
+    if (herd) { group.remove(herd); herds.delete('crossing|crossing'); }
+  }
+
+  function makeCrosser(course, crossing, row, unit) {
+    const entity = makeEntity('crossing', `x${row.index}`, herdGroup('crossing', 'crossing'), {species: row.species, kind: 'ground', x: 0, y: 0, z: 0, s: row.s, lateral: 0}, unit);
+    entity.crossingIndex = row.index; entity.seen = false; entity.shownAge = 0; entity.coverRun = 0;
+    return entity;
+  }
+
+  function planCrossers(course, crossing) {
+    clearCrossers();
+    crossingState = crossing; crossingCourse = course;
+    if (!crossing?.crossings?.length) return;
+    const rng = wildlifeRng(course.def.id, crossing.playDay, crossing.raceNumber, 'crossing-view');
+    for (const row of crossing.crossings) {
+      const unit = rng.float();
+      if (!WILDLIFE_MODELS[row.species]) continue;
+      crossers.push(makeCrosser(course, crossing, row, unit));
+      ensureModel(row.species);
+    }
+    revision++;
+  }
+
+  // Where the race has it: its place on the lap and its lateral, on the rendered ground.
+  function crosserAt(course, row, raceS, lateral) {
+    const s = row.s + (raceS - row.raceS), at = course.worldAt(s, lateral);
+    const y = renderedGroundHeight(course, {x: at.x, z: at.z, s: course.phase(s), off: lateral});
+    return {x: at.x, y: Number.isFinite(y) ? y : at.y, z: at.z, heading: at.heading};
+  }
+
+  function stepCrossers(frame, course, dt, vx, vy, vz, limit) {
+    const crossing = crossingState;
+    for (let i = 0; i < crossers.length; i++) {
+      let entity = crossers[i];
+      const row = crossing.crossings.find(item => item.index === entity.crossingIndex), model = models.get(entity.species);
+      const down = row?.phase === 'down', active = row && (CROSSING_SHOWN.has(row.phase) || down);
+      // The race went back (a restart from the same state): a fresh animal in cover.
+      if (entity.mood === DOWN && !down && row) { release(entity); entity = crossers[i] = makeCrosser(course, crossing, row, entity.unit); }
+      if (!active || model?.status !== 'ready') { if (entity.drawn) hide(entity); if (entity.blood) entity.blood.visible = false; continue; }
+      if (!entity.root) dress(entity);
+      const across = -row.side;   // the way it crosses, along the lateral
+      if (down && entity.mood !== DOWN) {
+        // Knocked down where the race says, onto its side, with the wider pool; the splat with the heavy thump once,
+        // for the player's own car, if it was seen standing first (never for a heap met later).
+        const at = crosserAt(course, row, row.raceS, row.lateral), rest = crosserAt(course, row, row.restS ?? row.raceS, row.restLateral ?? row.lateral);
+        entity.x = at.x; entity.y = at.y; entity.z = at.z;
+        let dx = rest.x - at.x, dz = rest.z - at.z;
+        const length = Math.hypot(dx, dz);
+        if (length > .01) { dx /= length; dz /= length; } else { dx = Math.sin(at.heading); dz = Math.cos(at.heading); }
+        fell(entity, course, dx, dz, row.crushed === true, {blood: WILDLIFE_VIEW.crossingBlood, rest});
+        if (row.hitBy === 'player' && entity.seen) onHit?.(row.crushed ? 1 : .7, entity.size, {heavy: true});
+      }
+      const away = () => Math.hypot(entity.x - vx, entity.y - vy, entity.z - vz);
+      if (entity.mood === DOWN) {
+        const distance = away();
+        if (entity.fall) poseFall(entity, dt); else entity.root.position.set(entity.restX, entity.restY, entity.restZ);
+        fade(entity, distance, limit);
+        entity.root.visible = true; entity.drawn = true;
+        if (entity.blood) {
+          entity.blood.material.opacity = WILDLIFE_VIEW.bloodOpacity * fadeAlpha(distance, limit);
+          entity.blood.visible = !entity.fall && entity.blood.material.opacity > .01;
+        }
+        continue;
+      }
+      // Out, looking, crossing; then on into cover, fading as it goes.
+      let lateral = row.lateral, appear = 1;
+      if (row.phase === 'cover') {
+        entity.coverRun += CROSSING.speed * dt;
+        lateral -= row.side * entity.coverRun;
+        appear = Math.max(0, 1 - entity.coverRun / WILDLIFE_VIEW.crossingGone);
+        if (appear <= 0) { hide(entity); continue; }
+      } else {
+        entity.shownAge += dt;
+        appear = Math.min(1, entity.shownAge / WILDLIFE_VIEW.crossingAppear);
+      }
+      const at = crosserAt(course, row, row.raceS, lateral);
+      entity.x = at.x; entity.y = at.y; entity.z = at.z;
+      const distance = away(), looking = row.phase === 'looking';
+      if (looking && frame.player?.position) entity.yawTarget = yawToward(frame.player.position.x - at.x, frame.player.position.z - at.z);
+      else entity.yawTarget = yawToward(Math.cos(at.heading) * across, -Math.sin(at.heading) * across);
+      if (!entity.seen) entity.yaw = entity.yawTarget;   // it steps out already facing the road
+      entity.yaw = turnToward(entity.yaw, entity.yawTarget, WILDLIFE_VIEW.turnRate * dt);
+      const moving = looking ? 0 : 1, entry = WILDLIFE_MODELS[entity.species];
+      entity.blend += (moving - entity.blend) * Math.min(1, WILDLIFE_VIEW.blendRate * dt);
+      entity.idleAction.weight = 1 - entity.blend; entity.moveAction.weight = entity.blend;
+      entity.moveAction.timeScale = entry.run.rate * (row.phase === 'out' ? CROSSING.emerge : CROSSING.speed) / entry.run.speed;
+      entity.mixer.update(dt);
+      entity.root.position.set(entity.x, entity.y, entity.z);
+      entity.root.rotation.y = entity.yaw;
+      fade(entity, distance, limit, appear);
+      entity.root.visible = distance < limit; entity.drawn = entity.root.visible;
+      entity.seen ||= entity.drawn;
+    }
+  }
+
   // ---- the clone each drawn animal wears -------------------------------------
   function dress(entity) {
     const model = models.get(entity.species), entry = WILDLIFE_MODELS[entity.species];
@@ -382,6 +500,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     entity.moveAction.timeScale = entry.run.rate;
     entity.scale = entry.scale * (entity.cub ? entry.cubScale ?? .5 : 1);
     root.scale.setScalar(entity.scale);
+    if (entity.source === 'crossing') root.name = `Wildlife crossing ${entity.crossingIndex}`;
     entity.root = root; entity.mixer = mixer; entity.materials = materials; entity.meshes = meshes;
     entity.herd.add(root);
     revision++;
@@ -436,12 +555,20 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   // it stood; crushed under the monster truck) and a stain spreads where it comes to rest. The rest pose is worked
   // out now, so the heap and the stain are right; the fall to it is drawn over the next few frames.
   function knockDown(entity, course, index) {
-    const crusher = crushers[index] === 1, fall = fallFor(entity.size, crusher);
+    const crusher = crushers[index] === 1;
     let dx = entity.x - threats[index * 2], dz = entity.z - threats[index * 2 + 1];
     const length = Math.hypot(dx, dz);
     if (length > .01) { dx /= length; dz /= length; } else { dx = Math.cos(entity.yaw); dz = -Math.sin(entity.yaw); }
+    fell(entity, course, dx, dz, crusher);
+    if (index === playerThreat) onHit?.(crusher ? 1 : .7, entity.size);
+  }
+
+  // The fall itself: pushed along (dx, dz), thrown as its size is thrown (or to `rest`, where the race says it lies),
+  // onto its side as a heap, with a stain `blood` times the ordinary size.
+  function fell(entity, course, dx, dz, crusher, {blood = 1, rest = null} = {}) {
+    const fall = fallFor(entity.size, crusher);
     entity.fallX = entity.x; entity.fallY = entity.y; entity.fallZ = entity.z;
-    entity.x += dx * fall.throw; entity.z += dz * fall.throw;
+    if (rest) { entity.x = rest.x; entity.z = rest.z; } else { entity.x += dx * fall.throw; entity.z += dz * fall.throw; }
     entity.y = groundAt(course, entity.x, entity.z, entity.y);
     entity.mood = DOWN; entity.crushed = crusher; entity.yawTarget = null; entity.blend = 0;
     entity.fall = fall; entity.fallAge = 0;
@@ -461,12 +588,11 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     // The roll swings the body off its feet line, so the stain goes under the body itself.
     const centreX = Number.isFinite(heapBox.min.x) ? (heapBox.min.x + heapBox.max.x) / 2 : entity.x;
     const centreZ = Number.isFinite(heapBox.min.z) ? (heapBox.min.z + heapBox.max.z) / 2 : entity.z;
-    addBlood(entity, course, fall, Math.max(heapSize.x, heapSize.z) || 1, centreX, centreZ);
+    addBlood(entity, course, fall, Math.max(heapSize.x, heapSize.z) || 1, centreX, centreZ, blood);
     entity.blood.visible = false;   // it spreads once the animal is down
     entity.restX = entity.x; entity.restY = entity.y + entity.lift; entity.restZ = entity.z;
     poseFall(entity, 0);
     hitCount++; revision++;
-    if (index === playerThreat) onHit?.(crusher ? 1 : .7, entity.size);
   }
 
   // The fall itself, from where it was hit to its rest pose.
@@ -488,8 +614,8 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     root.scale.set(s * (1 + ((entity.crushed ? 1.2 : 1) - 1) * pose.over), s * (1 + ((entity.crushed ? 1.1 : .9) - 1) * pose.over), s * (1 + (fall.heap - 1) * pose.over));
   }
 
-  function addBlood(entity, course, fall, size, x, z) {
-    const radius = Math.max(WILDLIFE_VIEW.bloodMin, size * WILDLIFE_VIEW.bloodSize) * fall.blood;
+  function addBlood(entity, course, fall, size, x, z, scale = 1) {
+    const radius = Math.max(WILDLIFE_VIEW.bloodMin, size * WILDLIFE_VIEW.bloodSize) * fall.blood * scale;
     const outline = bloodOutline(entity.unit), shape = new THREE.Shape();
     outline.forEach((share, i) => {
       const angle = i / outline.length * Math.PI * 2, x = Math.cos(angle) * radius * share, y = Math.sin(angle) * radius * share;
@@ -500,6 +626,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
       opacity: WILDLIFE_VIEW.bloodOpacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
     const blood = new THREE.Mesh(geometry, material);
     blood.name = 'Wildlife blood'; blood.renderOrder = 2; blood.receiveShadow = true;
+    blood.userData.radius = radius;
     // Lie on the ground's own slope, drawn out along the way the car pushed.
     const step = .8, here = groundAt(course, x, z, entity.y);
     slope.set(-(groundAt(course, x + step, z, here) - here) / step, 1,
@@ -622,8 +749,8 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   }
 
   // Fade and shadows.
-  function fade(entity, distance, limit) {
-    const alpha = fadeAlpha(distance, limit);
+  function fade(entity, distance, limit, extra = 1) {
+    const alpha = fadeAlpha(distance, limit) * extra;
     if (Math.abs(alpha - entity.alpha) > .01) {
       entity.alpha = alpha;
       for (let i = 0; i < entity.materials.length; i++) entity.materials[i].opacity = alpha;
@@ -636,6 +763,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     if (shown) {
       group.visible = false; shown = false;
       for (let i = 0; i < entities.length; i++) hide(entities[i]);
+      for (let i = 0; i < crossers.length; i++) hide(crossers[i]);
       drawnCount = 0;
     }
   }
@@ -645,7 +773,9 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
   // app's id for the race in hand), dt (0 while paused), worldVisible, heli (the
   // helicopter's view while flying, else null), and the cars: player, rival,
   // extras (the extra opponents, each {mesh}) and traffic; hits (the switch
-  // wildlife-hits) and crusher (the player drives the monster truck). Reads only.
+  // wildlife-hits) and crusher (the player drives the monster truck); plenty (the
+  // switch wildlife-plenty: more herds, more drawn, seen further; never from the air) and crossing (the race's
+  // state.wildCrossing, or null: the animals that cross the road, drawn where the race has them). Reads only.
   function update(frame) {
     if (retired) return;
     const course = frame.course;
@@ -663,16 +793,19 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
       raceCount++;
     }
     // The animals of the race in hand; from the air, the race there would be next.
-    const roadside = frame.hits === true;
-    const key = `${course.def.id}|${heli ? raceCount + 1 : Math.max(1, raceCount)}|${heli ? 'air' : 'road'}|${roadside ? 'roadside' : ''}`;
+    // With crossings (WILD-PLENTY), the race's own day and race number, so its herds and its crossing are of one race.
+    const roadside = frame.hits === true, plenty = frame.plenty === true && !heli;
+    const race = plenty ? crossingRace(frame.crossing) : null, crossing = race ? frame.crossing : null;
+    const key = `${course.def.id}|${race ? `${race.playDay}.${race.raceNumber}` : heli ? raceCount + 1 : Math.max(1, raceCount)}|${heli ? 'air' : 'road'}|${roadside ? 'roadside' : ''}${plenty ? '|plenty' : ''}`;
     if (key !== planKey || planCourse !== course) {
       planKey = key; planCourse = course;
-      const today = playDay(), raceNumber = heli ? (today === countDay ? raceCount : 0) + 1 : Math.max(1, raceCount);
-      planRace(course, raceNumber, today, roadside);
+      const today = race?.playDay ?? playDay(), raceNumber = race?.raceNumber ?? (heli ? (today === countDay ? raceCount : 0) + 1 : Math.max(1, raceCount));
+      planRace(course, raceNumber, today, roadside, plenty);
       // Leaving the helicopter or the course ends the count's animals too, so they
       // never stand in a race; planCount rebuilds them below if a count is still on.
       clearEntities('count'); countIndex.clear(); countKey = null;
     }
+    if (crossing !== crossingState || (crossing && crossingCourse !== course)) planCrossers(course, crossing);
     const survey = heli && frame.heli.survey?.active && frame.heli.survey.courseId === course.def.id ? frame.heli.survey : null;
     const wantCount = survey ? `${survey.jobId}|${survey.animals.length}` : null;
     if (wantCount !== countKey) {
@@ -689,20 +822,20 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
 
     group.visible = frame.worldVisible !== false;
     shown = true;
-    if (!entities.length) { drawnCount = 0; report('no animals'); return; }
+    if (!entities.length && !crossers.length) { drawnCount = 0; report('no animals'); return; }
 
     // How far each animal is from the viewer: the player's car, or the helicopter.
     const viewer = heli ?? frame.player?.position;
     if (!viewer) { hideAll(); return; }
     const vx = viewer.x, vy = viewer.y ?? 0, vz = viewer.z;
-    const limit = heli ? WILDLIFE_VIEW.fadeHeli : WILDLIFE_VIEW.fadeRace;
+    const {max, fade: limit} = drawLimits({heli: !!heli, plenty});
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i], model = models.get(e.species);
       if (e.mood === GONE || model?.status !== 'ready') { distances[i] = Infinity; continue; }
       const dx = e.x - vx, dy = e.y - vy, dz = e.z - vz;
       distances[i] = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-    const count = pickNearest(distances, limit, WILDLIFE_VIEW.maxDrawn, picked);
+    const count = pickNearest(distances, limit, max, picked);
     for (let i = 0; i < entities.length; i++) entities[i].picked = false;
     for (let i = 0; i < count; i++) entities[picked[i]].picked = true;
     for (let i = 0; i < entities.length; i++) if (entities[i].drawn && !entities[i].picked) hide(entities[i]);
@@ -722,6 +855,7 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
         e.blood.visible = !e.fall && e.blood.material.opacity > .01;   // it spreads once the animal is down
       }
     }
+    if (crossers.length) stepCrossers(frame, course, dt, vx, vy, vz, limit);
     drawnCount = count;
     report(shownState());
   }
@@ -730,7 +864,8 @@ export function createWildlifeView({scene, host = null, loadModel = defaultLoad,
     if (retired) return;
     retired = true;
     for (const entity of entities) release(entity);
-    entities = [];
+    for (const entity of crossers) release(entity);
+    entities = []; crossers = []; crossingState = null;
     for (const model of models.values()) if (model.gltf) disposeModel(model.gltf.scene);
     models.clear(); herds.clear(); countIndex.clear();
     ringGeometry?.dispose();

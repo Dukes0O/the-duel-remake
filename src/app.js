@@ -30,6 +30,7 @@ import {passLesson as labPassLesson} from './lab/lab-save.js'; // LAB-VIEW
 import {carbonPlatesOwned} from './lab/lab-shop.js'; // CARBON-PLATES-WIRE
 import * as wildlifeRules from './wildlife.js';
 import {APPROVED_MODEL_IDS as wildlifeApproved} from './wildlife-models.js';
+import {viewPlayDay} from './wildlife-day.js';
 import {fireOnNewDay, fireWorld} from './heli/heli-fire-run.js';
 import {notePlayDay, buyBack as buyBackSave, fireOf, heliOf} from './heli/heli-save.js';
 import {createStoryController} from './story/story-controller.js';
@@ -989,7 +990,7 @@ export class App {
     this._stepAccumulator = 0;
     this._scriptedCrashDone = false;
     const {waterLine, waterRoad} = this._story.waterRaceStarted(stage, mode, options);
-    this.duel.startCampaign({...options,waterRoad,...(isSummitAttack(stage)?{opponentCount:0,qualifying:false}:{}),laps,tyre,yetiSeed,weaponLevels:getProfileWeapons(this.profile).levels,
+    this.duel.startCampaign({...options,waterRoad,...(isSummitAttack(stage)?{opponentCount:0,qualifying:false}:{}),laps,tyre,yetiSeed,wildlife:this._nextWildlifeRace(),weaponLevels:getProfileWeapons(this.profile).levels,
       arsenalRank:this.profile.wasteland?.rank||1,
       weaponLoadout:this.wastelandUnlocked()?getCarLoadout(this.profile,this._arsenalOptions()):undefined,
       combatArmorKit:this.wastelandUnlocked() ? this._combatArmorKit(car) : null,
@@ -2669,6 +2670,15 @@ export class App {
         this._runPlayerId !== this.player.id || !this.duel.chooseHiddenRoad(choice)) return false;
     this._clearHiddenRoadInput();
     return true;
+  }
+  // WILD-PLENTY: the day and the race number of that day the race's crossing animals are planned from
+  // (src/wildlife-crossing.js), as the animals beside the road are. Counted in memory only, never saved, and only with
+  // the switches wildlife and wildlife-plenty on; otherwise null, and the race has no crossings.
+  _nextWildlifeRace(){
+    if(!this._switches().enabled('wildlife')||!this._switches().enabled('wildlife-plenty'))return null;
+    const playDay=viewPlayDay();
+    if(this._wildlifeDay?.playDay!==playDay)this._wildlifeDay={playDay,raceNumber:0};
+    return {playDay,raceNumber:++this._wildlifeDay.raceNumber};
   }
   _markActiveRace(state){
     if(this.duel.drivingLesson)return;
