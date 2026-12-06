@@ -3,10 +3,11 @@ import {LAND} from '../scablands-names.js';
 import {ROAD_NET} from '../scablands-road.js';
 import {nearestOnLine, pathLength, sampleLine, sliceLine} from '../scablands-ways.js';
 import {night2Point} from './night-2-sites.js';
-import {freshNight1Pot, stepNight1Drive} from './night-1-rule.js';
+import {freshNight1Pot, NIGHT_1_BREAKOUT, stepNight1Drive} from './night-1-rule.js';
 import {haulKnockKg, haulRattle, HAUL_RULE} from './steps/haul.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
 import {gasRunJob} from './gas-run.js';
+import {day4RoadFriend} from './day-4-rule.js';
 
 export const GIRDER_COUNT = 4;
 export const GIRDER_KG = HOME_BUILDS.tower.kg / GIRDER_COUNT;
@@ -48,9 +49,14 @@ export function day4ShipsStep(ledger) {
           at.z - Math.sin(angle) * side * 62)}, stationSide: side};
     });
   });
+  const friend = day4RoadFriend(ledger);
+  const turnout = sliceLine(points, pathLength(points) * .36, pathLength(points) * .36 + 1)[0];
+  const roadFriend = friend && {...friend, position: night2Point(turnout.x + 16, turnout.z + 14)};
+  const stage = driveStage(start, null);
+  if (roadFriend) stage.positions.push(roadFriend);
   return {id: 'ships-drive', kind: 'day-4-ships', then: 'kiln-count', path, destination: path.at(-1),
     what: 'Take the pot to the ships.', potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
-    waitingActors: ambushes, chapterStage: driveStage(start, null), stopAtDestination: true};
+    waitingActors: ambushes, chapterStage: stage, roadFriend, stopAtDestination: true};
 }
 
 export function stepDay4Ships(step, state, view, dt) {
@@ -59,10 +65,19 @@ export function stepDay4Ships(step, state, view, dt) {
   const boxed = (state.boxed ?? 0) + (raid.length >= 2 && Math.abs(view.speedKmh ?? 0) < 8 ? dt : -(state.boxed ?? 0));
   const drive = stepNight1Drive(step, state, view, dt);
   const next = {...drive.state, boxed};
-  if (view.combatWrecking || !next.pot.lumps) return {...drive, state: next, complete: true, goto: 'kiln-count',
-    events: [{type: 'day4Ships', wrecked: view.combatWrecking === true}]};
-  if (!step.breakingOut && boxed >= 3.5)
-    return {...drive, state: next, complete: true, goto: 'ships-surround', events: [{type: 'day4Boxed'}]};
+  const trapped = step.breakingOut && state.boxedAt && closeEnough(view.carPosition, state.boxedAt, 72);
+  next.trapSeconds = trapped ? (state.trapSeconds ?? 0) + dt : 0;
+  const lostEscape = next.trapSeconds >= NIGHT_1_BREAKOUT.deadlineSeconds;
+  next.aidCleared = state.aidCleared || Boolean(state.aid && next.trapSeconds >= 6);
+  const wrecked = view.combatWrecking === true || lostEscape;
+  if (wrecked || !next.pot.lumps) return {...drive, state: next, complete: true, goto: 'kiln-count',
+    events: [{type: 'day4Ships', wrecked}]};
+  if (!step.breakingOut && boxed >= 3.5) {
+    const boxedAt = {position: {...view.carPosition}};
+    const helper = step.roadFriend && closeEnough(view.carPosition, step.roadFriend, 120) ? step.roadFriend : null;
+    return {...drive, state: {...next, boxedAt}, complete: true, goto: 'ships-surround',
+      events: [{type: 'day4Boxed', helper, state: {...next, boxedAt}}]};
+  }
   if (!drive.complete) return {...drive, state: next};
   return {...drive, state: next, goto: 'kiln-count', events: [{type: 'day4Ships', delivered: next.pot.lumps === 2}]};
 }
@@ -139,7 +154,8 @@ export function stepDay4Girders(step, state, view, dt) {
 
 export function day4CraneStep() {
   return {id: 'raise-tower', kind: 'day-4-crane', then: 'kiln-count', stationary: true,
-    what: 'Work the forge crane to raise the tower.', craneControls: true, chapterStage: driveStage({...forge, heading: 0}, null)};
+    what: 'Work the forge crane to raise the tower.', craneControls: true, chapterStage: driveStage({...forge, heading: 0}, null),
+    sceneCamera: {position: {x: 6001, y: 8.5, z: 16}, target: {x: 6018, y: 4.6, z: 4.5}, fov: 54}};
 }
 
 export function day4CraneLine(state) {

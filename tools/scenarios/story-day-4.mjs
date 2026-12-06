@@ -41,7 +41,8 @@ function jobField(kind, detail) {
   const job = world?.job;
   const step = job?.steps?.[job.stepIndex];
   switch (kind) {
-    case 'family': return world.storyPeople.some(row => row.id === 'day-4-family-4') &&
+    case 'family': return ['odessa', 'miss-quill', 'bo', 'day-4-family-4'].every(id =>
+      window.__render.scene.getObjectByName('story-person-' + id)?.visible === true) &&
       window.__render.scene.getObjectByName("Dot's bakery van")?.visible === true;
     case 'load': return world.vehicle?.id === 'flatbed' && job.stepState.loaded === 4 &&
       !!window.__render.scene.getObjectByName('work-vehicle:flatbed');
@@ -50,7 +51,8 @@ function jobField(kind, detail) {
     case 'sat': return world.storyPeople.find(row => row.id === 'auntie-solder')?.action === 'sit';
     case 'lamp': return job.stepState.lamps?.mast === detail;
     case 'raid': return job.stepState.phase === detail;
-    case 'ship': return step?.id === 'ships-drive' && step.pot.lumps === 2 && state.speedMph > 4;
+    case 'ship': return step?.id === 'ships-drive' && step.pot.lumps === 2 && state.speedMph > 4 &&
+      window.__render.scene.getObjectByName("Cinder's ember pot")?.visible === true;
     default: throw Error('Unknown Day 4 proof field');
   }
 }

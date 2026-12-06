@@ -119,6 +119,16 @@ const runnerDebts = new Set(['walkers-watch', 'walkers-great-favour']);
 const debts = ledger => ledger.obligations.filter(row => row.type === 'debt' &&
   (row.owedBy === 'walkers' && runnerDebts.has(row.id) || row.owedBy === 'dace' && row.person === 'dace'));
 
+export function day4RoadFriend(ledger) {
+  const debt = debts(ledger).find(row => row.owedBy !== 'dace' || !known(ledger, 'dace-sent-away'));
+  return debt ? {id: debt.owedBy === 'walkers' ? 'rell' : 'dace', debt: debt.id} : null;
+}
+
+export function spendDay4RoadHelp(state, friend) {
+  return friend && debts(state.ledger).some(row => row.id === friend.debt) ?
+    record(state, 'ships-help', [settle(friend.debt)]) : state;
+}
+
 export function day4Friends(state) {
   const {ledger} = state;
   if (state.completed || state.friend || ledger.stocks.embers < 2 || !day4Promise(ledger, IMRE_PROMISE) ||

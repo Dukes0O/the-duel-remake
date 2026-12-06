@@ -106,9 +106,10 @@ export function day4Woodpile(state) {
 
 export const day4Ships = {lines: [imre("This is the Deck Folk, reporting. Our galley is still cold. We don't go ashore, because it's a rule, though I forget whose rule it is. We'll be here waiting.")]};
 export const day4ShipsBroken = {lines: [imre("I've logged it: two embers promised and not received. I have underlined it, and I very rarely underline anything.")]};
-export const day4ShipsSurround = {lines: [
+export const day4ShipsSurround = helper => ({lines: [
   line('clinker', 'Hand the pot down to me. Then you can drive home with all four of your wheels.'),
-], choices: [choice('ships-hand-down', 'Hand the pot down.'), choice('ships-break-out', 'Try to break out.')]};
+], choices: [choice('ships-hand-down', 'Hand the pot down.'), choice('ships-break-out', 'Try to break out.'),
+  ...(helper ? [choice('ships-hold-on', 'Hold on for ' + (helper.id === 'rell' ? 'the Walkers.' : 'Dace.'))] : [])]});
 
 export function day4OutingScene(state) {
   return {lines: [cinder('There is time for one outing today.')], choices: [
@@ -139,7 +140,7 @@ export const day4Rule = {lines: [
   'I wonder which of these Old Smoke would pick.'], choices: rows(FIRE_RULES, ruleLabels)};
 const ruleReplies = {
   [FIRE_RULES[0]]: 'Fire for work. I can shout that, and it even sounds fair, which worries me. Things that sound fair usually have a catch.',
-  [FIRE_RULES[1]]: "Then you'd better be very good at fetching gas.",
+  [FIRE_RULES[1]]: "Fire for anyone. Then you'd better be very good at fetching gas.",
   [FIRE_RULES[2]]: "It's what I would have said myself, and I don't like that it is.",
 };
 export const day4RuleReply = rule => ({lines: [auntie(ruleReplies[rule])]});

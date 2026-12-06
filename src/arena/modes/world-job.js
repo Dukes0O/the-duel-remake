@@ -966,6 +966,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   if (!rider) return;
   const gasStep = worldJob.job.steps[worldJob.job.stepIndex];
   const gasRider = gasStep?.gasLoad && (actorDef.gasBlockCar || actorDef.gasBlockRider || actorDef.gasRaid);
+  const shipsRider = gasStep?.kind === 'day-4-ships' && gasStep.waitingActors?.includes(actorDef);
   if (gasRider) {
     if (!worldJob.job.stepState.gasLoaded) return;
     // A parked driver waits for his hard knock. A guard wakes only once.
@@ -984,7 +985,8 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
       rider.ramContact = false;
     }
   }
-  if ((!worldJob.job.stepState.loaded && !bellowsRider && !gasRider) || duel.state.onFoot && !actorDef.gasRaid) return;
+  if ((!worldJob.job.stepState.loaded && !bellowsRider && !gasRider && !shipsRider) ||
+      duel.state.onFoot && !actorDef.gasRaid) return;
   // A wreck stays where it fell, even if it was already returning to its post.
   if (rider.health <= 0) return;
   const car = position(duel, duel.state);
@@ -1000,7 +1002,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   }
   const night1Rider = worldJob.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridge &&
     worldJob.job.steps[worldJob.job.stepIndex]?.waitingActors?.includes(actorDef);
-  const emberRider = roadRider || furnaceRider || saltRider || night1Rider || gasStep?.potOnCar === true;
+  const emberRider = roadRider || furnaceRider || saltRider || night1Rider || shipsRider;
   const ramRider = emberRider || bellowsRider || gasRider;
   const campRider = roadRider && actorDef.scoopAmbush;
   if (campRider && !worldJob.job.stepState.campAwake && !worldJob.ridersRetreating) {
@@ -1070,7 +1072,10 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     const nearRider = Math.hypot(car.x - rider.position.x, car.z - rider.position.z) <= 120;
     if (!rider.pursuing && (!visible || (!nearFence && (!nearRider || campFenceStanding)))) return;
   }
-  if (worldJob.ridersRetreating || rider.returningToPost) {
+  const shipsHelp = shipsRider && worldJob.job.stepState.aidCleared &&
+    Math.hypot(actorDef.start.position.x - worldJob.job.stepState.boxedAt.position.x,
+      actorDef.start.position.z - worldJob.job.stepState.boxedAt.position.z) <= 150;
+  if (worldJob.ridersRetreating || rider.returningToPost || shipsHelp) {
     rider.pursuing = false;
     const home = actorDef.start.position;
     const dx = home.x - rider.position.x, dz = home.z - rider.position.z;

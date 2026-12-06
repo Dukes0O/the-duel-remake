@@ -1,18 +1,17 @@
-import {hearthHeatNeeded, ledgerPageData} from '../../story/ledger.js';
+import {applyChoice, hearthHeatNeeded, ledgerPageData} from '../../story/ledger.js';
 import {day4Dot, day4DotReply, day4FriendScene, day4Gate, day4Kiln, day4Odessa, day4OutingScene, day4Pie,
   day4PlateLine, day4RaidIntro, day4Rule, day4RuleReply, day4School, day4SchoolRefusal, day4Ships,
   day4ShipsBroken, day4ShipsSurround, day4TowerKeeper, day4TowerSite, day4Woodpile} from '../../story/scenes/day-4.js';
-import {day3Job, day3Riders} from './day-3.js';
-import {day3HasWatch} from './day-3-rule.js';
+import {advanceFordGuide, day3Job, day3Riders} from './day-3.js';
+import {day3HasWatch, day3RaidCount} from './day-3-rule.js';
 import {pathLength} from '../scablands-ways.js';
 import {applyDay4Raid, finishDay4, prepareDay4Evening} from './day-4-close.js';
-import {createDay4, day4Friends, day4Outings, day4Promise, day4TowerKeepers, answerDay4, giveDay4Pie, IMRE_PROMISE,
-  sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, takeDay4Outing} from './day-4-rule.js';
+import {createDay4, day4Friends, day4Promise, day4TowerKeepers, answerDay4, giveDay4Pie, IMRE_PROMISE,
+  sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing} from './day-4-rule.js';
 import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsStep, day4TunnelGasStep} from './day-4-outing.js';
-import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaMouth, mesaRescueEffects, mesaTunnelSegments, mesaTrouble,
-  pendingMesaAnswer} from './day-3-mesa-rule.js';
+import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTunnelSegments, mesaTrouble,
+  pendingMesaAnswer, settleMesaAtDusk} from './day-3-mesa-rule.js';
 import {mesaRadioScene} from './day-3-mesa.js';
-import {applyChoice} from '../../story/ledger.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
 import {townRaidStep} from './town-raid.js';
 
@@ -24,9 +23,15 @@ const at = (point, dx, dz) => night2Point(point.x + dx, point.z + dz);
 const person = (id, point, dx, dz, extra = {}) => ({id, position: at(point, dx, dz), yaw: 0, ...extra});
 const stage = (point, positions, light = 'day') => ({footStart: {...point, heading: Math.PI},
   vehicle: null, positions, light, resetActors: true});
-const onRoad = (positions, light, carStart) => ({carStart, vehicle: null, positions, light, resetActors: true});
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
 const action = (id, then, properties = {}) => talk(id, null, then, properties);
+const cameraAt = (point, eye, look, fov) => ({
+  position: {x: point.x + eye[0], y: point.y + eye[1], z: point.z + eye[2]},
+  target: {x: point.x + look[0], y: point.y + look[1], z: point.z + look[2]}, fov,
+});
+const queueCamera = cameraAt(gate, [13, 5, 26], [0, 1.6, 9], 54);
+const schoolCamera = cameraAt(gate, [8.7, 2.7, 13], [1.1, 1.05, 7], 48);
+const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [.7, 1.1, -.6], 49);
 
 export const day4FirstScene = () => gate;
 
@@ -127,7 +132,7 @@ function chooseOuting(chapter, choice, next) {
   return current;
 }
 
-function routeChoice(chapter, step, selected, next, previousState) {
+function routeChoice(chapter, step, selected, next) {
   if (!selected) {
     if (step.id === 'gate' && next.steps[next.stepIndex]?.id !== 'gate') go(next, nextAsk(chapter, 0));
     return chapter;
@@ -150,8 +155,10 @@ function routeChoice(chapter, step, selected, next, previousState) {
       go(next, 'kiln-count');
       return settleDay4Ships(chapter, {surrendered: true});
     }
+    const helped = selected === 'ships-hold-on' ? spendDay4RoadHelp(chapter, chapter.roadFriend) : chapter;
     go(next, 'ships-breakout');
-    next.stepState = {...chapter.surrounded, boxed: 0};
+    next.stepState = {...chapter.surrounded, boxed: 0, aid: helped !== chapter};
+    return helped;
   }
   if (id === 'gas-pick') {
     const tunnel = selected === 'tunnel';
@@ -164,12 +171,15 @@ function routeChoice(chapter, step, selected, next, previousState) {
 
 function plannedGas(chapter, base) {
   const road = chapter.gasRoad;
-  if (base.id !== 'day-4-gas-well' && base.id !== 'day-4-gas-tunnel' && base.id !== 'day-4-gas-home') {
-    const fought = base.id === 'day-4-gas-bridge' && !chapter.ledger.marks.includes('paid-ash-toll');
-    const raids = base.id === 'day-4-gas-ford' ? {} : day3Riders(base.path, 2, base.plated ? 4 : 3);
-    const bridge = fought || base.id !== 'day-4-gas-bridge' ? base :
-      {...base, barriers: [], blocks: [], ashOnBridge: null, chapterStage: {...base.chapterStage, positions: []}};
-    return {...bridge, ...raids};
+  const bridge = base.id === 'day-4-gas-bridge';
+  if (bridge && chapter.ledger.marks.includes('paid-ash-toll')) {
+    return {...base, barriers: [], blocks: [], ashOnBridge: null, what: 'Follow Bess across the cleared bridge.',
+      chapterStage: {...base.chapterStage, positions: []}};
+  }
+  if (bridge || base.id === 'day-4-gas-ships') {
+    const groups = bridge ? 1 : day3RaidCount(chapter.ledger);
+    return {...base, ...day3Riders(base.path, groups, base.plated ? 4 : 3),
+      ...(road === 'ships' && {chapterStage: {...base.chapterStage, light: 'dark'}})};
   }
   return {...base, ...(road === 'ships' && {chapterStage: {...base.chapterStage, light: 'dark'}})};
 }
@@ -181,7 +191,12 @@ function mapGasRaid(chapter, next, road) {
   }
   const justEnded = chapter.activeGas;
   if (justEnded === 'day-4-gas-well') go(next, 'day-4-gas-' + chapter.gasRoad);
-  if (justEnded === 'day-4-gas-home') return settleDay4Gas(chapter, {gas: road.gas});
+  if (justEnded === 'day-4-gas-home') {
+    const pending = pendingMesaAnswer(chapter.ledger);
+    const reply = pending?.answer ?? chapter.mesaAnswer?.answer;
+    const settled = pending ? applyMesaReply(chapter, pending.answer, pending.reached) : chapter;
+    return settleDay4Gas(settled, {gas: road.gas - (reply === 'go-now' ? MESA_RESERVE_GAS_LOSS : 0)});
+  }
   return {...chapter, gasTank: road.gas, gasHoles: road.holes};
 }
 
@@ -198,6 +213,7 @@ function gasPick(ledger) {
 function prepareStep(worldJob, chapter, upcoming, next) {
   const {id} = upcoming;
   if (Object.hasOwn(asks, id)) return {...upcoming, scene: asks[id](chapter)};
+  if (id === 'ships-surround') return {...upcoming, scene: day4ShipsSurround(chapter.roadFriend)};
   if (id === 'tower-site') return {...upcoming, scene: day4TowerSite(chapter.ledger)};
   if (id === 'tower-keeper') return {...upcoming, scene: day4TowerKeeper(chapter.ledger)};
   if (id === 'gas-pick') return {...upcoming, scene: gasPick(chapter.ledger)};
@@ -223,15 +239,39 @@ function prepareStep(worldJob, chapter, upcoming, next) {
   return upcoming;
 }
 
+function applyMesaReply(chapter, id, reached = false) {
+  const answer = answerMesaRadio(chapter.ledger, id);
+  let {ledger} = applyChoice(chapter.ledger, {id: MESA_RADIO_ID + '/' + id, effects: answer?.effects ?? []});
+  if (reached) ledger = applyChoice(ledger, {id: 'day-4/mesa-reached', effects: mesaRescueEffects(ledger)}).ledger;
+  return {...chapter, ledger, world: {...chapter.world, ledger}};
+}
+
+function rescueAtMesa(worldJob, chapter, step, next) {
+  if (!chapter.mesaAnswer || chapter.mesaAnswer.answer !== 'go-now' || !worldJob.mesaReached ||
+      !['day-3-road', 'day-4-girders', 'day-4-ships'].includes(step.kind)) return chapter;
+  const rescued = applyMesaReply(chapter, 'go-now', true);
+  const remaining = Math.max(0, (next.stepState.gas ?? chapter.gasTank ?? 100) - MESA_RESERVE_GAS_LOSS);
+  go(next, 'kiln-count');
+  if (rescued.outing === 'gas') return settleDay4Gas(rescued, {gas: remaining});
+  if (rescued.outing === 'tower') return settleDay4Tower(rescued, false);
+  return settleDay4Ships(rescued);
+}
+
 function resumeMesa(worldJob, chapter, previous, next) {
-  if (next.stepIndex !== previous || chapter.ledger.marks.includes('mesa-radio-answered')) return chapter;
+  if (!worldJob.definition.mesaEnabled || next.stepIndex !== previous ||
+      chapter.ledger.marks.includes('mesa-radio-answered')) return chapter;
   const step = next.steps[previous];
   if (!['day-3-road', 'day-4-ships', 'day-4-girders'].includes(step.kind)) return chapter;
   const who = mesaTrouble(chapter.ledger);
   if (!who) return chapter;
   const pending = pendingMesaAnswer(chapter.ledger);
-  if (!chapter.mesaRadioShown && (pending || (next.stepState.roadSeconds ?? next.stepState.elapsed ?? 0) >= 70)) {
-    if (pending) return {...chapter, mesaRadioShown: true, mesaAnswer: pending};
+  const travelled = next.stepState.roadSeconds ?? next.stepState.elapsed ?? next.stepState.outingSeconds ?? 0;
+  if (!chapter.mesaRadioShown && (pending || travelled >= 70)) {
+    if (pending) {
+      worldJob.mesaRadioAnswer = pending.answer;
+      worldJob.mesaReached = pending.reached;
+      return {...chapter, mesaRadioShown: true, mesaAnswer: pending};
+    }
     const resume = {...next.stepState};
     replaceStep(next, 'mesa-interrupt', {scene: mesaRadioScene(chapter.ledger, who)});
     go(next, 'mesa-interrupt');
@@ -245,17 +285,17 @@ function advanceDay4(worldJob, previous, next) {
   let chapter = worldJob.chapter;
   const selected = next.events.find(event => event.type === 'talkChoice')?.id;
   if (step.id === 'mesa-interrupt' && selected) {
-    const answer = answerMesaRadio(chapter.ledger, selected);
-    const {ledger} = applyChoice(chapter.ledger, {id: MESA_RADIO_ID + '/' + selected, effects: answer?.effects ?? []});
-    chapter = {...chapter, ledger, world: {...chapter.world, ledger},
-      ...(selected === 'go-now' ? {mesaAnswer: {answer: selected, reached: false}} : {})};
+    chapter = applyMesaReply(chapter, selected);
+    worldJob.mesaRadioAnswer = selected;
+    if (selected === 'go-now') chapter = {...chapter, mesaAnswer: {answer: selected, reached: false}};
     go(next, chapter.mesaResume.id);
     next.stepState = chapter.mesaResume.state;
     const resumed = next.steps[next.stepIndex];
     replaceStep(next, resumed.id, {chapterStage: null});
-  } else chapter = routeChoice(chapter, step, selected, next, worldJob.job.stepState);
+  } else chapter = routeChoice(chapter, step, selected, next);
   if (selected && step.id === 'rule') next.events.push({type: 'day4Cue', cue: 'story.rule.shouted'});
-  if (next.events.some(event => event.type === 'day4Boxed')) chapter = {...chapter, surrounded: worldJob.job.stepState};
+  const boxed = next.events.find(event => event.type === 'day4Boxed');
+  if (boxed) chapter = {...chapter, surrounded: boxed.state, roadFriend: boxed.helper};
   for (const event of next.events) {
     if (event.type === 'day4Ships') chapter = settleDay4Ships(chapter, event);
     if (event.type === 'day4GirdersLost') chapter = {...settleDay4Tower(chapter, false), wrecked: event.wrecked};
@@ -263,7 +303,14 @@ function advanceDay4(worldJob, previous, next) {
     if (results.includes(event.type)) chapter = mapGasRaid(chapter, next, event);
     if (event.type === 'townRaidResult') chapter = applyDay4Raid(chapter, event.result);
   }
+  chapter = rescueAtMesa(worldJob, chapter, step, next);
   chapter = resumeMesa(worldJob, chapter, previous, next);
+  if (step.id === 'town-raid' && (next.done || next.stepIndex !== previous) && worldJob.definition.mesaEnabled &&
+      !chapter.atStart.ledger.marks.includes('mesa-apprentice-and-machine-taken') &&
+      settleMesaAtDusk(chapter.ledger).marks.includes('mesa-apprentice-and-machine-taken')) {
+    replaceStep(next, 'mesa-captured-word', {then: chapter.ledger.marks.includes('dot-pies') ? 'pie' : 'done'});
+    go(next, 'mesa-captured-word');
+  }
   if (next.stepIndex !== previous && !next.done) {
     let upcoming = next.steps[next.stepIndex];
     const returningFromMesa = step.id === 'mesa-interrupt';
@@ -274,13 +321,15 @@ function advanceDay4(worldJob, previous, next) {
     if (upcoming.chapterStage) chapter = {...chapter, night: upcoming.chapterStage.light === 'dark'};
   }
   const road = next.steps[next.stepIndex];
-  if (road?.kind === 'day-3-road' && day3HasWatch(chapter.ledger, chapter.night)) {
+  if (road?.kind === 'day-3-road') {
     const length = pathLength(road.path.map(row => row.position));
     const progress = next.stepState.roadMetres ?? 0;
-    chapter = {...chapter, mapMarks: (road.gasRaids ?? []).filter(raid => progress < raid.share * length &&
-      progress + road.speed * 60 >= raid.share * length)
-      .map(raid => ({id: raid.id, kind: 'rider', position: raid.place.position}))};
-  } else if (chapter.mapMarks?.length) chapter = {...chapter, mapMarks: []};
+    const lantern = advanceFordGuide(worldJob, road, progress);
+    const mapMarks = day3HasWatch(chapter.ledger, chapter.night) ? (road.gasRaids ?? [])
+      .filter(raid => progress < raid.share * length && progress + road.speed * 60 >= raid.share * length)
+      .map(raid => ({id: raid.id, kind: 'rider', position: raid.place.position})) : [];
+    chapter = {...chapter, lantern, mapMarks};
+  } else if (chapter.mapMarks?.length || chapter.lantern) chapter = {...chapter, mapMarks: [], lantern: null};
   if (next.done) {
     chapter = finishDay4(chapter, {holds: worldJob.open?.holds, mesaEnabled: worldJob.definition.mesaEnabled});
     chapter = {...chapter, page: day4Page(chapter.ledger), remembered: day4Remembered(chapter.ledger)};
@@ -315,14 +364,15 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle, captions: day3.captions,
     mesaEnabled, ...(mesaEnabled && ledger.marks.includes('tunnel-open') && {groundTunnels: mesaTunnelSegments()}),
     steps: [
-      talk('gate', day4Gate(ledger), 'odessa', {chapterStage: atGate, day4Gate: true}),
+      talk('gate', day4Gate(ledger), 'odessa', {chapterStage: atGate, sceneCamera: queueCamera}),
       action('dot', 'odessa'), action('dot-reply', 'odessa'),
-      action('school', 'odessa'), talk('school-refusal', day4SchoolRefusal, 'odessa'),
+      action('school', 'odessa', {sceneCamera: schoolCamera}),
+      talk('school-refusal', day4SchoolRefusal, 'odessa', {sceneCamera: schoolCamera}),
       action('odessa', 'woodpile'), action('woodpile', day4Promise(ledger, IMRE_PROMISE) ? 'ships-radio' : 'outing'),
       talk('ships-radio', day4Ships, 'outing'), action('outing', 'kiln-count'),
       action('tower-site', 'tower-keeper'), action('tower-keeper', 'haul-girders'), action('friend', 'kiln-count'),
       ships,
-      talk('ships-surround', day4ShipsSurround, 'kiln-count', {potOnCar: true}),
+      action('ships-surround', 'kiln-count', {potOnCar: true}),
       {...ships, id: 'ships-breakout', breakingOut: true, chapterStage: null},
       day4GirdersStep(), day4CraneStep(), action('gas-pick', 'day-4-gas-well'),
       ...copiedGasSteps(day3, ledger),
@@ -330,9 +380,13 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
       {id: 'kiln-count', kind: 'day-3-kiln', then: 'kiln', what: 'Watch Cinder count the embers.', stationary: true,
         seconds: 3.5, chapterStage: atForge},
       action('kiln', 'rule'), talk('ships-broken', day4ShipsBroken, 'rule'),
-      talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth}),
-      action('rule-reply', 'raid-intro'), talk('raid-intro', day4RaidIntro, 'town-raid'),
-      {...townRaidStep({ledger}), then: 'done'}, action('pie', 'done', {chapterStage: {...atHearth, light: 'dawn'}}),
+      talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth, sceneCamera: hearthCamera}),
+      action('rule-reply', 'raid-intro', {sceneCamera: hearthCamera}),
+      talk('raid-intro', day4RaidIntro, 'town-raid', {sceneCamera: hearthCamera}),
+      {...townRaidStep({ledger}), then: 'done'},
+      talk('mesa-captured-word', {lines: [{speaker: 'auntie-solder', radio: true,
+        words: "The Ash Men have our apprentice and Mabel. We'll have to go and get them."}]}, 'done'),
+      action('pie', 'done', {chapterStage: {...atHearth, light: 'dawn'}}),
     ],
   };
 }

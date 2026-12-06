@@ -108,6 +108,24 @@ function pointAlong(path, metres) {
   return sliceLine(path.map(row => row.position), metres, metres + .01)[0] ?? path.at(-1).position;
 }
 
+export function advanceFordGuide(worldJob, step, progress) {
+  if (!step.fordWidth || !worldJob.actors.some(actor => actor.id === step.actorId)) return null;
+  const lantern = pointAlong(step.path, progress + 22);
+  const light = night2Point(lantern.x, lantern.z);
+  const guide = worldJob.storyPeople.find(person => person.id === 'dace');
+  if (guide) {
+    const dx = light.x - guide.position.x, dz = light.z - guide.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > .01) {
+      guide.distance += distance;
+      guide.yaw = Math.atan2(dx, dz);
+      guide.action = 'walk';
+      Object.assign(guide.position, light);
+    }
+  }
+  return light;
+}
+
 function prepareRoad(chapter, step) {
   if (step.id === 'road-ships') return {...step, ...day3Riders(step.path, day3RaidCount(chapter.ledger)),
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
@@ -192,28 +210,14 @@ function advanceDay3(worldJob, previous, next) {
     chapter = {...chapter, page: day3Page(chapter.ledger), remembered: day3Remembered(chapter.ledger)};
   }
   if (step.kind === 'day-3-road' && next.stepIndex === previous) {
-    const truck = worldJob.actors.find(actor => actor.id === step.actorId);
-    const length = pathLength(step.path.map(row => row.position));
+   const length = pathLength(step.path.map(row => row.position));
     const progress = next.stepState.roadMetres ?? 0;
     const watch = day3HasWatch(chapter.ledger, chapter.dark);
     chapter = {...chapter, mapMarks: watch ? (step.gasRaids ?? [])
       .filter(raid => progress < raid.share * length && progress + step.speed * 60 >= raid.share * length)
       .map(raid => ({id: raid.id, kind: 'rider', position: raid.place.position})) : []};
-    if (step.fordWidth && truck) {
-      const lantern = pointAlong(step.path, progress + 22);
-      const guide = worldJob.storyPeople.find(person => person.id === 'dace');
-      const light = night2Point(lantern.x, lantern.z);
-      if (guide) {
-        const dx = light.x - guide.position.x, dz = light.z - guide.position.z;
-        if (Math.hypot(dx, dz) > .01) {
-          guide.distance += Math.hypot(dx, dz);
-          guide.yaw = Math.atan2(dx, dz);
-          guide.action = 'walk';
-          Object.assign(guide.position, light);
-        }
-      }
-      chapter = {...chapter, lantern: light};
-    }
+    const lantern = advanceFordGuide(worldJob, step, progress);
+    if (lantern) chapter = {...chapter, lantern};
   } else chapter = {...chapter, mapMarks: [], lantern: null};
   worldJob.chapter = chapter;
 }

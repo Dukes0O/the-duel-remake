@@ -4,12 +4,12 @@ import {App} from '../src/app.js';
 import {chapterById} from '../src/story/chapters.js';
 import {applyChoice, bankHearth, hearthHeatNeeded} from '../src/story/ledger.js';
 import {beginLedger, savedLedger} from '../src/story/ledger-save.js';
-import {day4Dot, day4Gate, day4School} from '../src/story/scenes/day-4.js';
+import {day4Dot, day4Gate, day4School, day4ShipsSurround} from '../src/story/scenes/day-4.js';
 import {applyDay4Raid, finishDay4, prepareDay4Evening, settleDay4} from '../src/world/jobs/day-4-close.js';
 import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
   day4TowerKeepers, deliverDay4Friend, DOT_PROMISE, finishDay4Promises, FIRE_RULES, giveDay4Pie, IMRE_PROMISE,
-  sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, takeDay4Outing, TOWERS} from '../src/world/jobs/day-4-rule.js';
+  sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing, TOWERS} from '../src/world/jobs/day-4-rule.js';
 import {day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
 import {gasRunJob} from '../src/world/jobs/gas-run.js';
 import {townRaidStep} from '../src/world/jobs/town-raid.js';
@@ -125,7 +125,20 @@ test('the ships road uses the two-ember pot and a real group of riders can box i
   const boxed = stepDay4Ships(step, {}, view, 3.6);
   assert.equal(boxed.state.pot.lumps, 2);
   assert.equal(boxed.goto, 'ships-surround');
-  assert(!stepDay4Ships({...step, breakingOut: true}, {}, view, 4).complete);
+  const breakout = {...step, breakingOut: true};
+  assert(!stepDay4Ships(breakout, boxed.state, view, 4).complete);
+  assert.equal(stepDay4Ships(breakout, boxed.state, view, 75).events[0].wrecked, true);
+  assert(!day4ShipsSurround(boxed.events[0].helper).choices.some(row => row.id === 'ships-hold-on'));
+  const owed = takeDay4Outing(createDay4(fact(world(), debt)), 'ships');
+  const withFriend = day4ShipsStep(owed.ledger);
+  const nearby = withFriend.roadFriend.position;
+  const ridersHere = {...view, carPosition: nearby, actors: view.actors.map(actor => ({...actor, position: nearby}))};
+  const blocked = stepDay4Ships(withFriend, {}, ridersHere, 4);
+  const helper = blocked.events[0].helper;
+  assert(day4ShipsSurround(helper).choices.some(row => row.id === 'ships-hold-on'));
+  const helped = spendDay4RoadHelp(owed, helper);
+  assert.equal(spendDay4RoadHelp(helped, helper), helped);
+  assert.equal(stepDay4Ships(breakout, {...blocked.state, aid: true}, ridersHere, 6).state.aidCleared, true);
   const wreck = stepDay4Ships(step, {}, {...view, combatWrecking: true}, 1);
   assert.equal(wreck.events[0].type, 'day4Ships');
   assert.equal(wreck.events[0].wrecked, true);
@@ -252,45 +265,69 @@ function withApp(check) {
   }
 }
 
+function payRaid({app, job, step, tick, speak, choose}, beforeFinish = () => {}) {
+  assert.equal(step().id, 'gate');
+  tick();
+  assert.match(job().job.stepState.screen.line.words, /queue of people/);
+  speak();
+  assert.equal(step().id, 'dot');
+  choose('Not this week');
+  choose("I'm sorry, Miss Quill");
+  speak();
+  choose('Keep Bess');
+  choose('Keep the wood');
+  choose('Stay in Tin Town');
+  tick(4);
+  speak();
+  choose('Fire for work');
+  speak();
+  speak();
+  assert.equal(step().kind, 'town-raid');
+  assert.equal(step().count, 4);
+  assert.equal(step().bankCost, 1);
+  assert(step().memory.offer);
+  assert(step().entries.every(row => row.side !== 'west'));
+  tick();
+  const tap = () => {
+    app.keys.KeyF = true;
+    tick();
+    app.keys.KeyF = false;
+    tick();
+  };
+  tap();
+  assert.equal(job().job.stepState.phase, 'offer');
+  tap();
+  beforeFinish();
+  tick(22);
+}
+
 test('the App opens Day 4, asks the queue and banks the raid only once', () => {
-  withApp(({app, job, step, tick, speak, choose}) => {
-    assert.equal(step().id, 'gate');
-    tick();
-    assert.match(job().job.stepState.screen.line.words, /queue of people/);
-    speak();
-    assert.equal(step().id, 'dot');
-    choose('Not this week');
-    choose("I'm sorry, Miss Quill");
-    speak();
-    choose('Keep Bess');
-    choose('Keep the wood');
-    choose('Stay in Tin Town');
-    tick(4);
-    speak();
-    choose('Fire for work');
-    speak();
-    speak();
-    assert.equal(step().kind, 'town-raid');
-    assert.equal(step().count, 4);
-    assert.equal(step().bankCost, 1);
-    assert(step().memory.offer);
-    assert(step().entries.every(row => row.side !== 'west'));
-    tick();
-    const tap = () => {
-      app.keys.KeyF = true;
-      tick();
-      app.keys.KeyF = false;
-      tick();
-    };
-    tap();
-    assert.equal(job().job.stepState.phase, 'offer');
-    tap();
-    tick(22);
+  withApp(rig => {
+    const {app, job} = rig;
+    payRaid(rig);
     assert.equal(job().townRaidResult.outcome, 'paid');
     assert.equal(savedLedger(app.profile).night, 5);
     assert.equal(savedLedger(app.profile).stocks.embers, 6);
     const done = app.profile;
     assert.equal(settleDay4(done, job().chapter).changed, false);
     assert(job().chapter.completed);
+  });
+});
+
+test('a refused Day 4 dawn save leaves the previous registry and day untouched', () => {
+  withApp(rig => {
+    const {app, job, memory, saving} = rig;
+    const previous = [...memory];
+    payRaid(rig, () => saving(false));
+    assert.deepEqual([...memory], previous);
+    assert.equal(savedLedger(app.profile).night, 4);
+    assert(job().chapter.completed);
+    const result = app.duel.state.result ?? app.duel.state.arena.result;
+    assert.match(result?.night2SaveIssue ?? '', /could not be saved/);
+    saving(true);
+    const recovered = settleDay4(app.profile, job().chapter);
+    assert(recovered.changed);
+    assert.equal(savedLedger(recovered.profile).night, 5);
+    assert.equal(settleDay4(recovered.profile, job().chapter).changed, false);
   });
 });
