@@ -175,7 +175,7 @@ const underlayHeightAt=(x,z,groundEdit=scablandsGroundEdit)=>groundEdit.siteGrou
   groundEdit.baseHeightAt(x,z)+riverDepthAt(x,z) : plainHeightAt(x,z,groundEdit);
 
 // The mast stands at the Iron Line, 1 m west of its place. Its parts are placed from the mast's own origin, so the mast is moved as one.
-function radioMast(group){
+export function radioMast(group){
   const mast=new THREE.Group();mast.name='Radio mast visible across the Scablands';
   const dark=new THREE.MeshStandardMaterial({color:0x302b25,metalness:.52,roughness:.78});
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.65,.95,76,8),dark);

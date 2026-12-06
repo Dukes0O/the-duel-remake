@@ -88,6 +88,7 @@ loads('scablands-switch', `
   assert.ok(!OPEN_THREADS.some(row => row.id === 'market-day'));
   await prepareSitesWalking({enabled: () => false});
   assert.equal(siteWalkData.ridge, undefined, 'released startup leaves the kit unloaded');
+  assert.equal(siteWalkData.mast, undefined, 'released startup leaves the Iron Line mast unloaded');
   assert.equal(siteWalkData.boneyard, undefined, 'released startup leaves the wrecks unloaded');
   assert.equal(siteWalkData.everburn, undefined, 'released startup leaves the well unloaded');
   const switches = {enabled: name => name === 'story-choices'};
@@ -95,6 +96,7 @@ loads('scablands-switch', `
   assert.throws(() => createJobSolidGrid().enableWalking(), /prepareSitesWalking/, 'cold Ridge solids are refused');
   await ridgeLoad;
   assert.ok(siteWalkData.ridge.ridge.length, 'walking geometry was prepared before the outing');
+  assert.ok(siteWalkData.mast['iron-line/mast'].length, 'the mast is ready even when only story walking is enabled');
   assert.ok(siteWalkData.boneyard['boneyard/south'].length, 'the rolled wreck was prepared before the outing');
   assert.ok(siteWalkData.everburn['everburn/well'].length, 'the well was prepared before the outing');
   const loading = prepareScablandsStory(switches);
