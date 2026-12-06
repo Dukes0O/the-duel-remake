@@ -4,7 +4,9 @@ import {newWorld} from '../src/world/open/open-record.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {night5Job} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
-import {enterLastNight} from '../src/world/jobs/night-5-last.js';
+import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
+import {decideLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
+import {enterLastNight, night5TownBattle} from '../src/world/jobs/night-5-last.js';
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -73,6 +75,7 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(short.state.midnight.hearth.burned, 1);
   assert.equal(short.state.lastNight.ending, 'cold-town', 'a one-short hearth is cold by dawn');
   assert.equal(short.state.lastNight.potHandedDown, true);
+  assert.ok(short.steps.includes('cold-breakout'), 'there is still a road to drive after the surround');
   assert.ok(short.state.ledger.marks.includes('cinder-last-reserve'));
   assert.deepEqual(rich.steps.slice(0, 4), ['last-stand', 'last-road', 'last-town', 'his-fire']);
   assert.deepEqual(plain.steps.slice(0, 4), ['last-stand', 'last-town', 'last-road', 'his-fire']);
@@ -84,6 +87,47 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(paid.state.lastNight.ending, 'cold-town');
   assert.ok(!paid.steps.includes('last-road') && !paid.steps.includes('last-town'));
   assert.equal(paid.state.ledger.night, 6);
+}
+
+{
+  const start = newWorld({seed: 51, night: 5, embers: 2});
+  const {ledger} = applyChoice(start.ledger, {id: 'last-night-tower-test', effects: [
+    {type: 'made', id: 'tower-wash'}, mark('tower-wash/keeper/rell'), mark('ash-raid-lamp/4/pump'),
+  ]});
+  const player = {onFoot: true, fighter: {position: {x: 6100, y: 0, z: 0}, health: 100}};
+  const battle = (world, asked) => night5TownBattle(decideLastNight(startLastNight(
+    night5Midnight(chooseNight5(createNight5(world), 'invite-boy', asked))), 'stand-in-town'));
+  const asked = battle({...start, ledger}, ['smoke-knows']);
+  const first = stepTownRaid(asked, {}, player, 0);
+  const foe = first.requests.find(row => row.type === 'spawnBrandAsh');
+  assert.notEqual(first.state.roster[foe.id].side, asked.tower.side, 'the surviving watch tower blocks its side');
+  assert.equal(first.state.lamps.pump, true);
+  const pump = asked.places.find(row => row.id === 'pump');
+  const drop = (step, state, target) => {
+    const place = target.position;
+    const actor = {id: foe.id, position: {...place}, health: 40};
+    const man = state.brandAsh.men[foe.id];
+    man.ash = {remaining: .01, flightSeconds: 1, from: place, position: place, targetId: target.id};
+    return stepTownRaid(step, state, {...player, ashMen: [actor]}, .1);
+  };
+  const relit = drop(asked, first.state, pump);
+  assert.equal(relit.state.lamps.pump, true, 'the boy relights the pump after the first sack');
+  assert.ok(relit.requests.some(row => row.type === 'lastStoryMove' && row.id === 'clinkers-boy'));
+  assert.equal(relit.state.boyActed, true);
+  const lostPump = drop(asked, relit.state, pump);
+  assert.equal(lostPump.state.lamps.pump, false, 'the boy relights it once');
+
+  const ordered = battle({...start, ledger}, []);
+  const opened = stepTownRaid(ordered, {}, player, 0);
+  assert.ok(opened.events.some(row => row.id === 'boy-gate'));
+  assert.ok(opened.requests.some(row => row.type === 'lastStoryMove' && row.place.id === 'last-west-gate'));
+
+  const high = drop(asked, first.state, asked.hearth);
+  assert.equal(high.state.hearthSmothered, false, 'a full hearth takes two sacks');
+  assert.equal(drop(asked, high.state, asked.hearth).state.hearthSmothered, true);
+  const low = {...asked, lastNight: {...asked.lastNight, hearthLow: true}};
+  const oneSack = drop(low, stepTownRaid(low, {}, player, 0).state, low.hearth);
+  assert.equal(oneSack.state.hearthSmothered, true, 'half the ash puts out a hearth burning one short');
 }
 
 console.log('Night 5 last: both job routes, four endings, furnace, reserve road and midnight heat passed.');

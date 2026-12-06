@@ -2236,7 +2236,7 @@ function stageChapterStep(duel, worldJob) {
   if (stage.carStart) {
     state.onFoot = false;
     state.fighter = null;
-    placeThreadCar(duel, stage.carStart);
+    placeThreadCar(duel, stage.carStart, stage.carArmour);
     Object.assign(state, {airborne: false, yawVelocity: 0, pushVelocity: 0, _jumpY: null, _jumpOrigin: null});
   }
   if (stage.footStart) placeWorldFighter(duel, stage.footStart);

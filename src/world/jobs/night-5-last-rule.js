@@ -155,13 +155,14 @@ export function stepNight5Escape(step, state, view, dt) {
   const checkpoint = step.path[reached];
   if (checkpoint && Math.hypot(at(checkpoint).x - car.x, at(checkpoint).z - car.z) <= checkpoint.radius) reached++;
   const blocked = (state.blocked ?? 0) + dt;
-  const stopped = threats.length > 0 && Math.abs(view.speedKmh ?? 0) < 6;
+  const stopped = !step.breakingOut && threats.length > 0 && Math.abs(view.speedKmh ?? 0) < 6;
   const requests = [{type: 'marker', place: step.path[reached] ?? step.path.at(-1)}];
   if (!state.riders && elapsed >= 3)
     requests.push({type: 'chapterCue', id: 'last-lump-riders', cue: 'world.ashmen.horn', position: car});
-  const surrounded = view.combatWrecking === true || stopped && blocked > 6;
+  const surrounded = !step.breakingOut && (view.combatWrecking === true || stopped && blocked > 6);
   return {state: {reached, elapsed, riders: state.riders || elapsed >= 3, loaded: elapsed >= 3, blocked: stopped ? blocked : 0, ember: 100},
     complete: reached >= step.path.length || surrounded, requests,
-    ...(surrounded && {goto: 'cold-surround'}), events: surrounded ? [{type: 'lastLumpSurrounded'}] : []};
+    ...(surrounded && {goto: 'cold-surround'}),
+    events: surrounded ? [{type: 'lastLumpSurrounded', car: {...car}, reached}] : []};
 }
 

@@ -56,7 +56,7 @@ export function createTownRaidState(step) {
     warningSaid: false, walkersRelit: false, nextLampWatch: 0, watchLamp: null,
     roster: {}, brandAsh: createFootFight([]), ...(step.lastNight && {
       hearthAsh: 0, hearthSmothered: !step.lastNight.hearthLit, boyActed: false, runnerActed: false,
-      fireWatchActed: false, favourUsed: step.lastNight.favourUsed, familyTurned: [],
+      fireWatchActed: false, favourUsed: step.lastNight.favourUsed, familySpoke: false,
     })};
 }
 
@@ -76,11 +76,7 @@ function arrive(step, next, events, requests) {
     ...(step.memory.scout && index === 0 && {seeksWeakest: true})};
   Object.assign(next.brandAsh.men, createFootFight([{id, kind}]).men);
   requests.push({type: 'spawnBrandAsh', id, kind, from: entry});
-  if (step.lastNight?.families && entry.side === 'west' && !next.familyTurned.includes(index)) {
-    next.familyTurned = [...next.familyTurned, index];
-    next.roster[id].phase = 'turned';
-    if (next.familyTurned.length === 1) events.push(aided('families-fence', entry, 'world.ash.throw'));
-  }
+  if (step.lastNight && next.favourUsed && entry.side === 'west') next.roster[id].phase = 'turned';
   if (index === 0 || west && !next.pathsSaid) {
     events.push({type: 'raidArrival', id, position: at(entry), cue: 'world.ash.throw'});
     if (index === 0 && step.memory.scout && litLamps(step, next).length)
@@ -128,7 +124,8 @@ function startClosing(step, next, outcome, events) {
   const lampsStillLit = snapshot?.lamps ?? litLamps(step, next).map(lamp => lamp.id);
   const embersLeft = snapshot?.embers ?? next.embers;
   const families = lampsStillLit.length === 0;
-  const towerBurned = outcome !== 'paid' && step.tower && !step.tower.keeper ? step.tower.id : null;
+  const towerBurned = outcome !== 'paid' && step.tower &&
+    (step.lastNight ? !next.lamps[step.tower.lamp] : !step.tower.keeper) ? step.tower.id : null;
   const embersAfterBank = Math.max(0, embersLeft - (step.lastNight ? 0 : step.bankCost));
   const namedCount = ['no', 'one', 'two', 'three', 'four', 'five'];
   const count = n => namedCount[n] ?? n;
@@ -210,6 +207,14 @@ function runFighters(step, next, view, dt, events, requests) {
           next.hearthSmothered = true;
           events.push({type: 'hearthSmothered', id: step.hearth.id, position: at(step.hearth), cue: 'night.lamp.gutter'});
         }
+      }
+    }
+    if (man.phase === 'in' && step.lastNight?.familyFence.length === 6 &&
+        step.lastNight.familyFence.every(place => footFightGap(actor.position, place) <= 10.5)) {
+      man.phase = 'turned';
+      if (!next.familySpoke) {
+        next.familySpoke = true;
+        events.push(aided('families-fence', actor, 'world.ash.throw'));
       }
     }
     if (man.phase === 'in' && next.embers > 0 && !litLamps(step, next).length &&

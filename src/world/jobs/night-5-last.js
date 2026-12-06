@@ -106,15 +106,16 @@ export function night5TownBattle(chapter) {
   step.id = 'last-town';
   step.then = 'last-summary';
   step.count = Math.max(4, step.count + 2 - fewerRaiders);
-  step.lastNight = {hearthLow: heat.low, hearthLit: heat.burned > 0, boyAtMidnight, walkers: aid.walkers,
-    runner: aid.dace, families: aid.families, favour: !!aid.favour && !favourUsed, favourUsed,
+  if (step.towerDefence && step.tower) step.initialLamps[step.tower.lamp] = true;
+  step.lastNight = {hearthLow: heat.low, hearthLit: heat.burned > 0, boyAtMidnight, walkers: aid.walkers || favourUsed,
+    runner: aid.dace, familyFence: aid.families ? families().map(person => person.position) : [], favour: !!aid.favour && !favourUsed, favourUsed,
     noRoadHelp: !aid.holdsRoad, towerDefence: aid.towers.length > 0};
   const cast = [...step.storyPeople.filter(row => aid.dace ? row.id !== 'dace' : true),
     ...(aid.dace ? [person('dace', near(TOWN_RAID_SITES.hearth.position, -2.1, 1.8), Math.PI / 2)] : []),
     ...(boyAtMidnight ? [boy(near(town.pump.position, 1.8, 1.8), Math.PI)] : []),
     ...(aid.families ? families() : []),
   ];
-  if (aid.walkers && !cast.some(row => row.id === 'rell')) cast.push(person('rell', near(town.pump.position, 3, -2), 0));
+  if ((aid.walkers || favourUsed) && !cast.some(row => row.id === 'rell')) cast.push(person('rell', near(town.pump.position, 3, -2), 0));
   step.storyPeople = cast;
   if (aid.bess) {
     const point = near(town.gateOutside.position, -3, -4);
@@ -171,10 +172,12 @@ function endingPicture(chapter) {
       person('dace', near(point, 2.1, 2.4), Math.PI), ...families().slice(0, 4).map((row, i) =>
         ({...row, position: near(point, 2.9 - i * 1.45, 3.8 + i % 2)}))];
   const next = shared ? 'shared-road' : cold ? 'cold-road' : 'done';
-  return talk('last-picture', scenes[ending], next, {pot: cold ? point : null,
+  return talk('last-picture', scenes[ending], next, {
+    ...(cold && {potOnSeat: true, ember: {start: 100}}),
     sceneLight: cold ? lamp(point, 12) : lamp(hearth), camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: cold ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
-    chapterStage: {...stage(cast, pose(listener, point)), ...(quiet && {townGateOpen: false})}});
+    chapterStage: {...stage(cast, pose(listener, point), cold ? pose(point, roadAt(gateAlong - 32)) : null),
+      ...(quiet && {townGateOpen: false})}});
 }
 
 function sharedRoad() {
@@ -225,6 +228,21 @@ function beginFight(chapter, job, where) {
   const row = where === 'road' ? night5RoadBattle(chapter) : night5TownBattle(chapter);
   put(job, row);
   go(job, row.id);
+}
+
+function showSurround(job, road, stopped) {
+  const from = night2Point(stopped.car.x, stopped.car.z);
+  const path = road.path.slice(Math.min(stopped.reached, road.path.length - 1));
+  const camp = near(from, 2.8, 4.3);
+  const carStart = pose(from, at(path[0]));
+  put(job, {...road, id: 'cold-breakout', path, breakingOut: true, waitingActors: [],
+    chapterStage: {...stage([], null, carStart), carArmour: 25}});
+  const {scene: surround} = job.steps.find(row => row.id === 'cold-surround');
+  put(job, talk('cold-surround', surround, 'cold-reserve', {
+    camera: cut(raise(camp, 1.6), raise(from, .9)), sceneLight: lamp(from),
+    chapterStage: stage([person('clinker', near(from, 0, 2), Math.PI)], pose(camp, from))}));
+  put(job, talk('cold-reserve', scenes.reserve, 'cold-breakout', {sceneLight: lamp(from),
+    chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)], pose(camp, from))}));
 }
 
 function ending(chapter, job) {
@@ -292,7 +310,10 @@ export function advanceLastNight(chapter, worldJob, before, job) {
       go(job, 'his-answer');
     } else return ending(chapter, job);
   } else if (before.id === 'his-answer') return ending(chapter, job);
-  else if (before.id === 'cold-surround' && choice?.id === 'drive-last-lump') go(job, 'cold-arrive');
+  else if (before.id === 'cold-road') {
+    const surrounded = job.events.find(event => event.type === 'lastLumpSurrounded');
+    if (surrounded) showSurround(job, before, surrounded);
+  } else if (before.id === 'cold-surround' && choice?.id === 'drive-last-lump') go(job, 'cold-breakout');
   else if (job.done) return finishLastNight(chapter);
   return chapter;
 }
