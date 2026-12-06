@@ -2,6 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**23:50, 5 December 2026 (Claude): the braziers merged (`5220f35aa`, Claude's night helper):** a walker meets each brazier's drawn legs,
+ring and bowl; cars keep the round post. The drawn bowl (0.62 m) is about as wide as the car post (0.65 m), so where a
+walker stops barely moves. On the laptop, on the merged result: the guards, five more suites with the new
+`test-braziers-walking`, and the build. Next: the barricades and Night 1's ash banks.
+
 **23:25, 5 December 2026 (Claude): the salt riders' lean-to merged (`31cd8d7e4`, Claude's night helper):** a walker meets the lean-to's
 drawn posts and drums, windbreak, sacks, brine pan and horn pole; cars keep its five boxes. On the laptop, on the merged
 result: the guards, eight more suites with the new `test-salt-shelter-walking`, `scablands-solid` and the build. Next:
