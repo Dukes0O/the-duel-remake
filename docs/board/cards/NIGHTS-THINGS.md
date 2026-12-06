@@ -4,7 +4,8 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 **02:15, 6 December 2026 (Claude, the people's session): the men on the girders, settled before the code.** The
 row is built in the people's session, which hands it to the check-in session for its merge check. It is seen on the
-Girder Bridge in Night 1 (the East Road, in the released game) and in Day 3 (behind `story-day-3`).
+Girder Bridge in Night 1 (the East Road, behind `story-everburn`, which is not yet released) and in Day 3 (behind
+`story-day-3`).
 
 1. **Who stands up there.** Ash Men with the thrower's body (`ASH_BODIES.thrower`: short, heavy, sacks on a strap
    across the chest), in both coat shades, on the lighter level only, because they are seen from a car. Never
