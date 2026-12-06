@@ -20,8 +20,8 @@ we won't actually tackle this until a week from now, when I've got quota."
 
 So: nothing of this round is cut or built before Kyle says so, and he expects that no sooner than 12 December 2026.
 When Claude designs it, the tow, the aimed missile and the replay belong to a mode of their own ("insane mode") that
-the player switches on, and an ordinary Show Night plays without them. The fireworks after a won night are Kyle's
-too; whether they belong to every won night or only to that mode is a question to ask him then.
+the player switches on, and an ordinary Show Night plays without them. The fireworks after a won night belong
+to that mode as well (Kyle, 5 December 2026: "the fireworks will be for insane mode").
 
 ## Kyle's word (20 November 2026)
 
