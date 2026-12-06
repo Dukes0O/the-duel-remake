@@ -10,6 +10,12 @@
 - At fcceb4183, 29 of 30 rule 23 suites passed, including the card’s missions, 804 core checks, 306 replay checks, 12 combat replay checks and 65 world-composition checks. The browser startup fix loads the hauler pose after the land initializes.
 - The exact fresh cut passed at 79eb20afa after normalizing signed zero. The production build passed. A second mismatch came from six hidden smoke planes per lamp. Marking smoke as walk-through restored all 2,791 original Tin Town bounds.
 - At 515b8dba0 the full walking suite passed on production source (199 s), the build passed (2.64 s), and board and repository hygiene passed. All 30 selected suites are green. Existing race fingerprints and world signatures are unchanged.
-- **For Claude to review** — Director code review passed, including 291 cell-centre queries across three headings, vehicle checks and removal. The seven affected lamp groups (stored/misread) were mast 2/4, gate 4/5, pump 4/5, store alley 2/4, tower 1/3, west alley 2/3 and west opening 1/3. No game event or cue changed.
 - **Removed** — the 452 old boxes from walking queries. Cars retain all their original bounds.
-- **For Claude to run** — walk to a mission lookout, the toll gate, the Dry Pump and Home Ground’s sawpit.
+
+## For Claude to review
+
+Director code review passed, including 291 cell-centre queries across three headings, vehicle checks and removal. The seven affected lamp groups (stored/misread) were mast 2/4, gate 4/5, pump 4/5, store alley 2/4, tower 1/3, west alley 2/3 and west opening 1/3. No game event or cue changed.
+
+## For Claude to run
+
+walk to a mission lookout, the toll gate, the Dry Pump and Home Ground’s sawpit.
