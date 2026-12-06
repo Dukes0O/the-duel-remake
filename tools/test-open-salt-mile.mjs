@@ -1,0 +1,422 @@
+// OPEN-T-SALT-MILE: The Salt Mile in the open land, with no graphics and memory-only saves.
+import assert from 'node:assert/strict';
+import story from '../src/story/threads/content/salt-mile.js';
+import {OPEN_THREADS, createThreadsPart, openThreadSigns, threadsAtBankedHearth} from '../src/world/open/parts/threads.js';
+import {missionsPart, prepareThreadMission} from '../src/world/open/parts/missions.js';
+import {escortPoint} from '../src/world/open/content/mission-kinds.js';
+import {FRIEND_STORIES, friendsPeople} from '../src/world/open/content/friends-threads.js';
+import {SALT_MILE_METRES, saltMileDrums, saltMilePlace, saltMileRound} from '../src/world/open/content/salt-mile-places.js';
+import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
+import {newWorld, feudOf} from '../src/world/open/open-record.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
+import {compactOpenJournal, settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
+import {sitePosition} from '../src/world/open/site-rule.js';
+import {DUSK_START} from '../src/world/open/day-rule.js';
+import {scablandsRegionAt} from '../src/world/scablands-regions.js';
+import {scablandsFloorsAt, scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
+import {onScablandsRoad} from '../src/world/scablands-road.js';
+import {pageFunctions, pageSource, playFriendsHeadless} from './open-friends-harness.mjs';
+import {peoplePart} from '../src/world/open/parts/people.js';
+import {paintedSign} from '../src/world/open/sign-view.js';
+import {createSaltMileLook} from '../src/world/open/looks/salt-mile-look.js';
+import {run as scenario} from './scenarios/open-salt-mile.mjs';
+
+const id = story.id;
+const seed = 1234;
+const base = ({scrap = 32, night = 3} = {}) => newWorld({seed, night, embers: 8, scrap});
+const apply = (world, effects, choice = 'fixture') => applyEffects(world, {id: choice, effects}).world;
+const from = (beat, effects = [], world = base()) => apply(world, [{type: 'thread', id, to: beat}, ...effects]);
+const nextNight = (world, nights = 1) => ({...world, ledger: {...world.ledger, night: world.ledger.night + nights}});
+const spot = name => saltMilePlace(['salt-course', name]);
+const start = spot('start'), board = spot('board'), lug = spot('lug'), parrot = spot('parrot');
+const diner = saltMilePlace([id, 'dot']);
+const readBoard = {x: board.x - 10, z: board.z};
+const flat = () => 0;
+const begin = (world, open = {}) => beginOpenLand({id: 'roam', steps: [{kind: 'roam'}], open: {world, ...open}});
+const parts = [createThreadsPart([story]), missionsPart];
+const frame = (open, at, extra = {}, dt = .1) => stepOpenLand(open, {
+  openRoam: true, checkpointsEnabled: true, partOfDay: 'dusk', player: {position: at}, carPosition: at, onFoot: true,
+  missionHeightAt: flat, ...extra,
+}, dt, parts);
+const step = (...args) => frame(...args).open;
+const record = open => open.world.open.threads[id];
+const has = (open, name) => open.world.ledger.marks.includes(id + '/' + name);
+const promised = (open, name) => open.world.ledger.obligations.some(row => row.id === id + '/' + name);
+const said = (out, text) => out.requests.some(row => row.type === 'say' && row.text.endsWith(text));
+const offered = (out, beat) => out.requests.find(row => row.type === 'talk' && row.id === id + '/' + beat + '/decision');
+const choice = (open, beat, pick, at, extra = {}) => {
+  const scene = id + '/' + beat + '/decision';
+  const talk = offered(frame(open, at, {interact: true, ...extra}), beat);
+  assert.ok(talk?.scene.choices.some(row => row.id === scene + '/' + pick), beat + ' offers ' + pick);
+  return frame(open, at, {jobEvents: [{type: 'talkChoice', scene, id: scene + '/' + pick}], ...extra});
+};
+const choices = (open, beat, at, extra = {}) =>
+  offered(frame(open, at, {interact: true, ...extra}), beat)?.scene.choices.map(row => row.id.split('/').at(-1)) ?? [];
+const line = (beat, index) => story.beats[beat].lines[index].words;
+
+// 1. The roster, and the switch: with story-choices off nothing of the Salt Mile loads, begins or is seen.
+assert.ok(OPEN_THREADS.includes(story) && FRIEND_STORIES.includes(story), 'the open land loads The Salt Mile');
+{
+  const world = from('board');
+  assert.equal(openThreadSigns({world, view: {checkpointsEnabled: false}}).some(row => row.id === id), false);
+  const off = step(begin(world), readBoard, {checkpointsEnabled: false, partOfDay: 'day'}, 4);
+  assert.equal(record(off).beat, 'board', 'with the switch off the board is not read');
+  const tin = frame(begin(from('stake')), start, {checkpointsEnabled: false});
+  assert.equal(said(tin, line('stake', 0)), false, 'with the switch off Lug says nothing');
+  assert.equal(tin.requests.some(row => row.type === 'missionLookouts'), false, 'and parks no car');
+  for (let night = 1; night <= 12; night++) {
+    const banked = threadsAtBankedHearth({world: base({night}), view: {checkpointsEnabled: false}}, [story]);
+    assert.equal(banked.open.threads[id], undefined, 'with story-choices off the director never begins it');
+  }
+}
+
+// 2. The director begins it from the second night at six chances in ten, by a named draw.
+{
+  let began = 0;
+  for (let save = 1; save <= 200; save++) {
+    const world = newWorld({seed: save, night: 1, embers: 8});
+    assert.equal(threadsAtBankedHearth({world, view: {checkpointsEnabled: true}}, [story]).open.threads[id], undefined,
+      'the first night is quiet');
+    const second = threadsAtBankedHearth({world: nextNight(world), view: {checkpointsEnabled: true}}, [story]);
+    if (second.open.threads[id]) {
+      began++;
+      assert.equal(second.open.threads[id].beat, 'board');
+    }
+  }
+  assert.ok(began >= 100 && began <= 140, began + ' of 200 saves began it on the second night');
+}
+
+// 3. The course: a surveyed mile on hard salt, clear of roads, decks and the ships, and the site on the map.
+{
+  const route = prepareThreadMission(story.beats.mile.mission, place => saltMilePlace(place));
+  assert.ok(route, 'the race row finds every mark');
+  assert.ok(Math.abs(route.metres.at(-1) - SALT_MILE_METRES) < 1e-6, 'the marked line is one mile long');
+  const heights = [];
+  for (let along = 0; along <= SALT_MILE_METRES; along += 10) {
+    const p = escortPoint(route.path, along);
+    for (const side of [-8, 0, 8]) {
+      const x = p.x + Math.cos(p.heading) * side, z = p.z - Math.sin(p.heading) * side;
+      assert.equal(scablandsRegionAt(x, z), 'salt-pan', 'the strip is on the salt at ' + along + ' m');
+      assert.equal(scablandsFloorsAt(x, z, []), 1, 'no deck or bridge over the strip');
+      assert.equal(onScablandsRoad(x, z), false, 'no road crosses the strip');
+    }
+    heights.push(scablandsSurfaceHeightAt(p.x, p.z));
+  }
+  assert.ok(Math.max(...heights) - Math.min(...heights) < 4, 'the mile is flat salt');
+  for (const at of [board, lug, parrot, spot('sump'), ...saltMileDrums()])
+    assert.equal(scablandsRegionAt(at.x, at.z), 'salt-pan');
+  assert.deepEqual(sitePosition('salt-course', seed), {x: board.x, z: board.z}, 'the map marks the board');
+}
+
+// 4. The sign: the board, read by stopping where it can be seen for three seconds, day or dusk, for three nights.
+{
+  const world = from('board');
+  const sign = openThreadSigns({world, view: {checkpointsEnabled: true, partOfDay: 'day'}}).find(row => row.id === id);
+  assert.deepEqual({x: sign.at.x, z: sign.at.z}, {x: board.x, z: board.z});
+  assert.equal(record(step(begin(world), {x: board.x - 40, z: board.z}, {partOfDay: 'day'}, 4)).beat, 'board',
+    'forty metres off, the board is not read');
+  let open = step(begin(world), readBoard, {partOfDay: 'day'}, 1);
+  open = step(open, readBoard, {partOfDay: 'day'}, 1);
+  assert.equal(record(open).beat, 'board', 'two seconds are not enough to read it');
+  const read = frame(open, readBoard, {partOfDay: 'day'}, 1);
+  assert.equal(record(read.open).beat, 'stake');
+  assert.ok(read.open.world.open.found.includes('salt-course'), 'the Salt Mile is on the map when the board is read');
+  for (const thought of story.beats.board.thoughts) assert.ok(said(read, thought));
+  assert.ok(read.events.some(event => event.type === 'threadCue' && event.cue === 'open.salt.board'));
+  assert.equal(read.open.world.scrap, 32, 'reading the board costs nothing');
+  assert.equal(openThreadSigns({world: nextNight(world, 3), view: {checkpointsEnabled: true}}).some(row => row.id === id),
+    false, 'the board stands for three nights');
+}
+
+// 5. Ignoring the sign: three nights without reaching the tin end it as missed, and Dot ties it back at the diner.
+{
+  for (const beat of ['board', 'stake']) {
+    const missed = step(begin(nextNight(from(beat), 3)), {x: start.x - 500, z: start.z}, {partOfDay: 'day'});
+    assert.equal(record(missed).end, 'missed', 'three nights at ' + beat + ' end it');
+    assert.ok(has(missed, 'passed-board'));
+    assert.equal(missed.world.scrap, 32);
+  }
+  const early = step(begin(nextNight(from('board'), 2)), {x: start.x - 500, z: start.z}, {partOfDay: 'day'});
+  assert.equal(record(early).end, null, 'the board still stands on its third night');
+  const heard = from('stake', [{type: 'mark', id: id + '/entered/stake'}]);
+  assert.equal(record(step(begin(nextNight(heard, 5)), start)).end, null, 'a driver who reached the tin has not missed it');
+  const raced = from('rematch', [{type: 'mark', id: id + '/entered/stake'}]);
+  assert.equal(record(step(begin(nextNight(raced, 9)), start, {partOfDay: 'day'})).end, null);
+
+  let open = step(begin(nextNight(from('board'), 3)), diner, {partOfDay: 'day'});
+  const people = friendsPeople(open.world, {partOfDay: 'day'});
+  assert.deepEqual(people.map(row => row.id), ['dot'], 'Dot waits at the diner with the news');
+  assert.equal(said(frame(open, {x: diner.x + 30, z: diner.z}, {interact: true}), story.later[1].lines[0].words), false);
+  assert.equal(said(frame(open, diner, {interact: true, onFoot: false}), story.later[1].lines[0].words), false);
+  const told = frame(open, diner, {interact: true, partOfDay: 'day'});
+  assert.ok(said(told, 'Lug put his board away after three dusks. He said he was fed up with racing his own shadow.'));
+  open = told.open;
+  assert.ok(has(open, 'later/dot-missed-mile'));
+  open = step(open, diner, {partOfDay: 'day'});
+  assert.equal(said(frame(open, diner, {interact: true}), story.later[1].lines[0].words), false, 'Dot tells it once');
+  assert.deepEqual(friendsPeople(open.world, {partOfDay: 'day'}), []);
+}
+
+// 6. Lug's tin waits for dusk at the start, on foot. Lug's car is parked there from dusk.
+{
+  const world = from('stake');
+  const day = frame(begin(world), start, {partOfDay: 'day'});
+  assert.equal(said(day, line('stake', 0)), false, 'Lug races at dusk');
+  assert.equal(day.requests.some(row => row.type === 'missionLookouts'), false);
+  assert.equal(said(frame(begin(world), start, {onFoot: false}), line('stake', 0)), false, 'he speaks when you get out');
+  assert.equal(said(frame(begin(world), {x: start.x - 40, z: start.z}), line('stake', 0)), false);
+  const dusk = frame(begin(world), start);
+  for (let index = 0; index < 4; index++) assert.ok(said(dusk, line('stake', index)), 'Lug says line ' + index);
+  assert.ok(has(dusk.open, 'entered/stake'));
+  const parked = dusk.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/lug');
+  assert.equal(parked.posts.length, 1, "Lug's car is parked at the start");
+  assert.deepEqual(friendsPeople(dusk.open.world, {partOfDay: 'dusk'}).map(row => row.id), ['lug', 'parrot', 'sump']);
+  assert.deepEqual(friendsPeople(dusk.open.world, {partOfDay: 'day'}), []);
+  assert.deepEqual(choices(dusk.open, 'stake', lug), ['scrap-stake', 'word-stake', 'keep-the-car-home']);
+  const poor = step(begin(apply(world, [{type: 'scrap', by: -25}], 'fixture/poor')), start);
+  assert.deepEqual(choices(poor, 'stake', lug), ['word-stake', 'keep-the-car-home'],
+    'Lug takes a promise from a driver with less than twelve');
+  const home = choice(dusk.open, 'stake', 'keep-the-car-home', lug);
+  assert.equal(record(home.open).end, 'walked-away');
+  assert.equal(home.open.world.scrap, 32, 'declining costs nothing');
+  assert.equal(home.open.world.ledger.obligations.length, 0);
+  const gone = frame(home.open, start);
+  assert.deepEqual(gone.requests.find(row => row.type === 'missionLookouts').posts, [], 'Lug drives off');
+  assert.deepEqual(friendsPeople(gone.open.world, {partOfDay: 'dusk'}), []);
+}
+
+// Up to the start line: the stake, the offer and the race begun. `deal` takes Parrot's deal.
+function toTheLine({stake = 'scrap-stake', deal = false, world = from('stake')} = {}) {
+  let open = step(begin(world), start);
+  const staked = choice(open, 'stake', stake, lug);
+  open = staked.open;
+  assert.equal(record(open).beat, 'offer');
+  assert.equal(said(frame(open, lug), line('offer', 0)), false, 'Parrot waits by the driver\'s door');
+  const offer = frame(open, parrot);
+  assert.ok(said(offer, line('offer', 0)) && said(offer, line('offer', 1)), 'Parrot speaks low at the start');
+  assert.deepEqual(offered(offer, 'offer').scene.choices.map(row => row.id.split('/').at(-1)), ['race-for-it', 'take-the-deal']);
+  open = choice(offer.open, 'offer', deal ? 'take-the-deal' : 'race-for-it', parrot).open;
+  assert.equal(record(open).beat, 'mile');
+  assert.equal(step(open, start).parts.missions.active, undefined, 'the race waits for the car');
+  open = step(open, start, {onFoot: false});
+  assert.equal(open.parts.missions.active?.id, id + '/race');
+  return {open, staked};
+}
+
+// Run the race to its end. `place` puts the car for each tenth of a second after the count.
+function race(open, place) {
+  const along = {player: -3};
+  for (let tick = 0; tick < 3000; tick++) {
+    const active = open.parts.missions.active;
+    if (!active) return open;
+    const {state} = active;
+    const car = state.elapsed < 3 ? {...state.previous, mph: 0} : place(state, along, tick);
+    open = step(open, car, {onFoot: false, carSpeedMph: car.mph ?? 40}, .1);
+  }
+  throw Error('The race did not end.');
+}
+const onLine = (state, metres, side = 0) => {
+  const p = escortPoint(state.route.path, metres);
+  return {x: p.x + Math.cos(p.heading) * side, z: p.z - Math.sin(p.heading) * side};
+};
+const ahead = (state, along) => onLine(state, along.player += 4.5, -2);
+const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2);
+
+// 7. The stake and the offer write what the page says; the race ends in each outcome it names.
+{
+  const {open, staked} = toTheLine();
+  assert.equal(open.world.scrap, 20, 'twelve scrap goes into the tin');
+  assert.ok(staked.events.some(event => event.type === 'threadCue' && event.cue === 'open.salt.stake'));
+  assert.ok(open.holds.some(hold => hold.systems.includes('checkpoints') && hold.systems.includes('signs')));
+  assert.deepEqual(frame(open, start, {onFoot: false}).requests.find(row => row.type === 'missionLookouts' &&
+    row.id === id + '/lug')?.posts, [], "the parked car makes way for Lug's racing car");
+  assert.deepEqual(friendsPeople(open.world, {partOfDay: 'dusk', threadMission: {thread: id}}).map(row => row.id),
+    ['parrot', 'sump'], 'Lug is in his car while the race runs');
+
+  const won = race(open, ahead);
+  assert.equal(record(won).beat, 'rematch');
+  assert.equal(won.world.scrap, 44, 'a clean win pays the pot of twenty-four');
+  assert.ok(has(won, 'won-clean'));
+  assert.equal(won.world.ledger.words.lug, 'Friendly', 'Lug goes up a word');
+  assert.equal(feudOf(won.world, 'road-rats'), 'Raiding', 'the Rats\' feud rises one step');
+  assert.equal(won.world.ledger.obligations.length, 0);
+}
+{
+  const {open} = toTheLine({stake: 'word-stake', deal: true});
+  assert.equal(open.world.scrap, 32);
+  assert.ok(promised(open, 'stake') && promised(open, 'parrots-deal'));
+  const close = race(open, behind(4));
+  assert.ok(has(close, 'threw-it') && !has(close, 'lost-fairly'));
+  assert.equal(close.world.scrap, 56, 'Parrot pays twenty-four for a close loss');
+  assert.ok(promised(close, 'stake') && !promised(close, 'parrots-deal'), 'the stake is still owed to Lug');
+  assert.equal(record(close).beat, 'rematch');
+
+  // Dot hears of it from Parrot while the storyline still runs.
+  assert.deepEqual(friendsPeople(close.world, {partOfDay: 'day'}).map(row => row.id), ['dot']);
+  const told = frame(close, diner, {interact: true, partOfDay: 'day'});
+  assert.ok(said(told, story.later[0].lines[0].words));
+  assert.ok(has(told.open, 'later/dot-heard'));
+  assert.equal(record(told.open).beat, 'rematch');
+}
+{
+  const {open} = toTheLine({deal: false});
+  const close = race(open, behind(4));
+  assert.ok(has(close, 'lost-fairly') && !has(close, 'threw-it'), 'the same gap without a deal is a fair loss');
+  assert.equal(close.world.scrap, 20);
+}
+{
+  const {open} = toTheLine({deal: true});
+  const lost = race(open, behind(60));
+  assert.ok(has(lost, 'lost-fairly') && !has(lost, 'threw-it'));
+  assert.equal(lost.world.scrap, 20, 'Parrot keeps her scrap after a wide loss');
+  assert.equal(promised(lost, 'parrots-deal'), false);
+}
+{
+  const {open} = toTheLine({deal: true});
+  const won = race(open, ahead);
+  assert.ok(has(won, 'won-clean'), 'a win stands even after a deal');
+  assert.equal(won.world.scrap, 44);
+  assert.equal(promised(won, 'parrots-deal'), false);
+}
+{
+  const {open} = toTheLine({stake: 'word-stake'});
+  const left = race(open, state => ({...state.previous, mph: 0}));
+  assert.ok(has(left, 'left-mile'));
+  assert.ok(promised(left, 'stake'), 'after leaving, the promise to Lug remains due');
+  assert.equal(record(left).beat, 'rematch');
+}
+{
+  const {open} = toTheLine();
+  // Two shoves on the door put Lug off the strip; then the car drives clear.
+  const fouled = race(open, (state, along, tick) => {
+    if (!state.foul && state.elapsed < 12) {
+      const sideways = tick % 2 ? -1 : -3;
+      const {x, z, heading} = state.rival;
+      along.player = state.along;
+      return {x: x + Math.cos(heading) * sideways, z: z - Math.sin(heading) * sideways, mph: 30};
+    }
+    return ahead(state, along);
+  });
+  assert.equal(record(fouled).end, 'door-shut');
+  assert.ok(has(fouled, 'won-by-a-foul'));
+  assert.equal(fouled.world.ledger.words['road-rats'], 'Cold');
+  assert.equal(feudOf(fouled.world, 'road-rats'), 'Raiding');
+  assert.equal(fouled.world.scrap, 44, 'Lug keeps his word about the finish');
+}
+
+// 8. The rematch: on a later dusk Lug has his tin out again, and an old promise can be paid before a new stake.
+{
+  const {open} = toTheLine({stake: 'word-stake'});
+  const lost = race(open, behind(60));
+  assert.equal(saltMileRound(lost.world), '/1');
+  assert.equal(said(frame(lost, start), line('stake', 0)), false, 'not again the same night');
+  let later = step(begin(nextNight(lost.world)), start, {partOfDay: 'day'});
+  assert.equal(record(later).beat, 'rematch');
+  const back = frame(begin(nextNight(lost.world)), start);
+  assert.equal(record(back.open).beat, 'stake');
+  later = frame(back.open, start);
+  assert.ok(said(later, line('stake', 0)), 'Lug says it all again');
+  assert.ok(has(later.open, 'entered/stake/1'));
+  assert.deepEqual(choices(later.open, 'stake', lug), ['pay-lug', 'keep-the-car-home']);
+  const paid = choice(later.open, 'stake', 'pay-lug', lug).open;
+  assert.equal(paid.world.scrap, 20);
+  assert.equal(promised(paid, 'stake'), false, 'the old stake is settled');
+  assert.equal(record(paid).beat, 'stake');
+  assert.deepEqual(choices(paid, 'stake', lug), ['scrap-stake', 'word-stake', 'keep-the-car-home']);
+  const again = toTheLine({world: paid.world});
+  assert.equal(again.open.world.scrap, 8);
+
+  // The rounds are counted after the save folds old arrivals into a summary.
+  let rounds = apply(from('mile'), [{type: 'thread', id, to: 'rematch'}], 'fixture/first');
+  rounds = apply(nextNight(rounds), [{type: 'thread', id, to: 'stake'}], 'fixture/stake');
+  rounds = apply(rounds, [{type: 'thread', id, to: 'rematch'}], 'fixture/second');
+  assert.equal(saltMileRound(rounds), '/2');
+  const folded = compactOpenJournal(rounds.open, rounds.ledger.night + 2, {atBank: true}).record;
+  assert.ok(folded.journal.some(row => row.type === 'summary' && row.thread === id && row.beat === 'rematch'));
+  assert.equal(saltMileRound({...rounds, open: folded}), '/2');
+}
+
+// 9. A race takes the day's outing. The board and the tin can be reached with it spent.
+{
+  const spent = {outingAvailable: false};
+  const read = frame(step(step(begin(from('board')), readBoard, spent, 1), readBoard, spent, 1), readBoard, spent, 1);
+  assert.equal(record(read.open).beat, 'stake', 'the board is read with the outing spent');
+  const heard = frame(begin(from('stake')), start, spent);
+  assert.ok(said(heard, line('stake', 0)), "Lug's lines can be heard with the outing spent");
+  assert.equal(offered(frame(heard.open, lug, {interact: true, ...spent}), 'stake'), undefined, 'his tin waits');
+  const offer = from('offer', [{type: 'mark', id: id + '/entered/stake'}]);
+  assert.equal(said(frame(begin(offer), parrot, spent), line('offer', 0)), false);
+  assert.ok(said(frame(begin(offer), parrot), line('offer', 0)));
+  const mile = from('mile');
+  assert.equal(step(begin(mile), start, {onFoot: false, ...spent}).parts.missions.active, undefined);
+  assert.equal(step(begin(mile), start, {onFoot: false, partOfDay: 'day'}).parts.missions.active, undefined,
+    'a race agreed at dusk is run at dusk or after it');
+  assert.equal(step(begin(mile), start, {onFoot: false, partOfDay: 'dark'}).parts.missions.active?.id, id + '/race');
+
+  const night = mile.ledger.night;
+  const clocked = {...mile, open: {...mile.open, day: {night, seconds: DUSK_START + 20}}};
+  const opened = begin(clocked, {dayClock: true});
+  assert.equal(opened.partOfDay, 'dusk');
+  const raced = stepOpenLand(opened, {openRoam: true, checkpointsEnabled: true, player: {position: start},
+    carPosition: start, onFoot: false, missionHeightAt: flat}, .1, parts).open;
+  assert.equal(raced.parts.missions.active?.id, id + '/race');
+  assert.equal(raced.world.open.outingNight, night, "the race takes the day's outing");
+}
+
+// 10. What the storyline writes survives a memory-only save.
+{
+  const {open} = toTheLine({stake: 'word-stake', deal: true});
+  const close = race(open, behind(4));
+  const saved = settleOpenWorld({}, close.world);
+  assert.ok(saved.ok, saved.reason);
+  const profile = JSON.parse(JSON.stringify(saved.profile));
+  assert.deepEqual(savedOpenRecord(profile).threads[id], record(close));
+  assert.ok(profile.story.ledger.marks.includes(id + '/threw-it'));
+}
+
+// 11. The people part shows Lug, Parrot and Sump at dusk with the switch on; the look draws the board and drums.
+{
+  const world = from('stake');
+  const castAt = (extra) => stepOpenLand(begin(world), {player: {position: start}, carPosition: start, openRoam: true,
+    onFoot: true, checkpointsEnabled: true, partOfDay: 'dusk', ...extra}, .1, [peoplePart]).open.parts.people.cast
+    .filter(row => ['lug', 'parrot', 'sump'].includes(row.id)).map(row => row.id).sort();
+  assert.deepEqual(castAt(), ['lug', 'parrot', 'sump']);
+  assert.deepEqual(castAt({checkpointsEnabled: false}), [], 'with the switch off nobody waits at the start');
+  assert.deepEqual(castAt({partOfDay: 'day'}), []);
+  // Parrot keeps a post at the Pocket once it is found. While Lug races at dusk she is at the start, and only there.
+  const pocket = apply(world, [{type: 'find', site: 'the-pocket'}], 'fixture/pocket');
+  const parrots = extra => stepOpenLand(begin(pocket), {player: {position: start}, carPosition: start, openRoam: true,
+    onFoot: true, checkpointsEnabled: true, partOfDay: 'dusk', ...extra}, .1, [peoplePart]).open.parts.people.cast
+    .filter(row => row.id === 'parrot');
+  assert.equal(parrots().length, 1, 'one Parrot in the cast');
+  assert.ok(Math.hypot(parrots()[0].position.x - parrot.x, parrots()[0].position.z - parrot.z) < 1);
+  assert.equal(parrots({partOfDay: 'day'}).length, 1, 'by day she keeps her post at the Pocket');
+
+  const look = createSaltMileLook(paintedSign);
+  const shown = open => look.update(open, board);
+  const drawn = name => look.group.getObjectByName(name).visible;
+  shown({...begin(world), parts: {threads: {places: {checkpointsEnabled: true}}}});
+  assert.ok(drawn("Lug's board") && drawn('Salt Mile oil drums'));
+  assert.equal(look.group.getObjectByName('Salt Mile oil drums').count, saltMileDrums().length);
+  shown({...begin(world), parts: {threads: {places: {checkpointsEnabled: false}}}});
+  assert.ok(!drawn("Lug's board") && !drawn('Salt Mile oil drums'), 'with the switch off nothing is drawn');
+  shown({...begin(from('stake', [{type: 'thread', id, end: 'walked-away'}])), parts: {threads: {places: {checkpointsEnabled: true}}}});
+  assert.ok(!drawn("Lug's board"), 'the board comes down when the storyline ends');
+  look.dispose();
+}
+
+// 12. The browser scenario: every string it sends parses, and it plays through the production game.
+for (const name of Object.keys(pageFunctions)) new Function('return ' + pageSource(name, 'sample'));
+const parse = source => new Function('return (' + source + ')');
+const captures = [];
+await scenario({navigate: async path => assert.match(path, /harness=open-salt-mile/), command: async () => {},
+  evaluate: async source => parse(source), waitFor: async source => parse(source),
+  screenshot: async name => captures.push(name)});
+assert.ok(captures.length >= 2);
+const played = await playFriendsHeadless(scenario);
+for (const beat of ['board', 'stake', 'offer', 'mile'])
+  assert.ok(played.ledger.marks.includes(id + '/entered/' + beat), beat + ' played through the browser script');
+assert.equal(played.open.threads[id].beat, 'rematch');
+assert.ok(played.ledger.marks.includes(id + '/left-mile'));
+console.log('The Salt Mile: switch, director, course, board, ignoring, tin, offer, six race ends, rematch, outing, ' +
+  'saves, people, look and the browser script passed.');

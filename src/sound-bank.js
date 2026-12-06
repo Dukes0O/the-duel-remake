@@ -1226,8 +1226,9 @@ const OPEN_SOUND_ALIASES = Object.freeze({
   'open.ring.ratchet': ['bowl.crush.chain', 0.4, 'impacts'],
   'open.ring.spotted': ['bowl.out.stands', 0.4, 'ambience'],
   'open.ring.tool-down': ['bowl.hook.clang', 0.4, 'impacts'],
-  'open.race.count': ['heli.radio.click', 0.4, 'interface'],
-  'open.race.go': ['bowl.rhino.horn', 0.6, 'vehicle'],
+  // The race's count is an even 440 Hz beat three times, and its start one higher note (OPEN-T-SALT-MILE).
+  'open.race.count': ['interface.countdown', 0.5, 'interface'],
+  'open.race.go': ['interface.go', 0.6, 'interface'],
   'wall.gate.chain': ['gate.chain', .8, 'impacts'],
   'open.taken': ['bowl.gate.shut', 0.85, 'impacts'],
   'open.ransom.paid': ['bowl.weapon.pick', 0.7, 'impacts'],

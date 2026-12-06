@@ -11,14 +11,15 @@ const start = LAND.at('yard'), mark = LAND.at('yard', 0, 800), finish = LAND.at(
 const mission = {id: 'test/race', kind: 'race', by: 'car', rule: {
   rival: 'lug', start, marks: [{at: mark, bend: true}], finish, width: 14, soft: true, softSpeedMph: 24,
 }};
-function run(seed = 1, difficulty = 'easy') {
-  const race = MISSION_KINDS.race, route = race.prepare(mission, key => key);
-  const begun = race.begin(mission, route, {});
+// The race reads the save's seed and night for its named draw, and never the land's seed.
+const worldFor = (seed, night = 1, landSeed = seed) => ({seed, ledger: {night}, open: {landSeed}});
+function run(seed = 1, difficulty = 'easy', row = mission, world = worldFor(seed)) {
+  const race = MISSION_KINDS.race, route = race.prepare(row, key => key);
+  const begun = race.begin(row, route, {});
   let state = begun.state, car = begun.requests.find(r => r.type === 'threadCarPosition').place;
   return {get car() { return car; }, get state() { return state; }, begun,
     tick(dt, position = car, speed = 0) {
-      const result = race.step(mission, state, {carPosition: position, carSpeedMph: speed, difficulty}, dt,
-        {world: {open: {landSeed: seed}}});
+      const result = race.step(row, state, {carPosition: position, carSpeedMph: speed, difficulty}, dt, {world});
       car = result.requests.find(r => r.type === 'threadCarPosition')?.place ?? position;
       state = result.state;
       return result;
@@ -33,8 +34,8 @@ test('three full seconds and one-second jump-start hold', () => {
   r.tick(.1);
   assert.ok(!r.tick(.1).requests.some(r => r.type === 'threadCarPosition'));
 });
-function drive(seed, difficulty) {
-  const r = run(seed, difficulty);
+function drive(seed, difficulty, row = mission) {
+  const r = run(seed, difficulty, row);
   r.tick(3);
   let mistakes = 0, outcome;
   for (let i = 0; !outcome && i < 1500; i++) {
@@ -46,13 +47,14 @@ function drive(seed, difficulty) {
     mistakes += result.events.filter(e => e.moment === 'ran-wide').length;
     outcome = result.outcome;
   }
-  assert.ok(['won','lost'].includes(outcome));
+  assert.ok(['won','lost', ...(row.rule.closeLengths === undefined ? [] : ['lost-close'])].includes(outcome));
   return {outcome, mistakes};
 }
-test('script wins cleanly or loses across 100 seeds per difficulty', () => {
-  const wins = ['easy','medium','hard'].map(level => Array.from({length:100}, (_,i) => drive(i+1,level))
-    .filter(result => result.outcome === 'won').length);
-  console.log('Easy / Medium / Hard wins:', wins.join(' / '));
+// 400 seeds, because 100 of them spread about five points either side of the true share (2,000 seeds: 55, 46, 19).
+test('script wins cleanly or loses across 400 seeds per difficulty', () => {
+  const wins = ['easy','medium','hard'].map(level => Array.from({length:400}, (_,i) => drive(i+1,level))
+    .filter(result => result.outcome === 'won').length / 4);
+  console.log('Easy / Medium / Hard wins (%):', wins.join(' / '));
   assert.ok(wins[0] >= 50 && wins[0] <= 70 && wins[0] > wins[1] && wins[1] > wins[2]);
 });
 test('repeatable race, one run wide on Easy and Medium', () => {
@@ -95,6 +97,105 @@ test('close loss uses the gap when the rival crosses, including the exact bound'
   assert.equal(finishWith(8, 2), 'lost-close');
   assert.equal(finishWith(9.01, 2), 'lost');
   assert.equal(finishWith(1, undefined), 'lost');
+});
+
+test("the rival's pace is a named draw: the save, the race and the night, never the land", () => {
+  const paceOf = (seed, id, night, landSeed = seed) => {
+    const r = run(seed, 'medium', {...mission, id}, worldFor(seed, night, landSeed));
+    r.tick(.1);
+    return r.state.pace;
+  };
+  assert.equal(paceOf(7, 'test/race', 3), paceOf(7, 'test/race', 3));
+  assert.equal(paceOf(7, 'test/race', 3, 1), paceOf(7, 'test/race', 3, 99));
+  const seeds = Array.from({length: 20}, (_, i) => i + 1);
+  assert.ok(seeds.filter(seed => paceOf(seed, 'test/race', 3) !== paceOf(seed, 'test/other-race', 3)).length >= 18);
+  assert.ok(seeds.filter(seed => paceOf(seed, 'test/race', 3) !== paceOf(seed, 'test/race', 4)).length >= 18);
+});
+
+test('the gap line is a sentence with the right count of lengths', () => {
+  const straight = {...mission, rule: {...mission.rule, start: {x: 0, z: 0}, marks: [], finish: {x: 0, z: 1000}}};
+  const gapAt = z => {
+    const race = MISSION_KINDS.race, route = race.prepare(straight, key => key);
+    const player = {x: -2, z};
+    // The step crosses the six-second line; the rival stands at 100 m and moves a few centimetres.
+    const state = {...race.begin(straight, route, {}).state, elapsed: 5.9995, along: 100, pace: 20, previous: player};
+    const result = race.step(straight, state, {carPosition: player, carSpeedMph: 0}, .001, {world: worldFor(1)});
+    return result.requests.filter(r => r.lineId === 'test/race/gap').map(r => r.text);
+  };
+  assert.deepEqual(gapAt(100 - 3 * 4.5), ['Lug is 3 lengths ahead.']);
+  assert.deepEqual(gapAt(100 - 4.5), ['Lug is 1 length ahead.']);
+  assert.deepEqual(gapAt(100 + 4.5), ['Lug is 1 length behind.']);
+  assert.deepEqual(gapAt(100 + 2 * 4.5), ['Lug is 2 lengths behind.']);
+  assert.deepEqual(gapAt(100), ['You are level with Lug.']);
+});
+
+test('circling slowly in front of a held rival ends the race as left after twenty seconds with no gain', () => {
+  const r = run();
+  r.tick(3);
+  r.tick(.1);
+  // Park just ahead of the rival in its lane, so that it yields and holds still behind the player.
+  const {rival, along} = r.state, h = rival.heading;
+  const ahead = (forward, across) => ({x: rival.x + forward * Math.sin(h) + across * Math.cos(h),
+    z: rival.z + forward * Math.cos(h) - across * Math.sin(h)});
+  let outcome = null, seconds = 0;
+  for (let i = 0; !outcome && i < 600; i++) {
+    const turn = i * .07;
+    const result = r.tick(.1, ahead(3.5 + Math.cos(turn), Math.sin(turn)), 1.5);
+    seconds += .1;
+    outcome = result.outcome;
+  }
+  assert.ok(r.state.along - along < 1, 'the rival held still behind the player');
+  assert.equal(outcome, 'left');
+  assert.ok(seconds > 19.8 && seconds < 20.3, `the race ended after ${seconds.toFixed(1)} s`);
+});
+
+test('a driver who keeps gaining along the route is never sent home by the no-gain clock', () => {
+  const r = run();
+  r.tick(3);
+  // Creep forward a car length every nineteen seconds, slower than any race, and never stop.
+  let outcome = null;
+  const from = {...r.car};
+  for (let i = 1; !outcome && i <= 600; i++) {
+    const z = from.z + Math.floor(i / 190) * 4.6;
+    outcome = r.tick(.1, {x: from.x + Math.sin(i * .3) * .5, z}, 1.5).outcome;
+  }
+  assert.equal(outcome, 'lost', 'the rival finished while the creeping driver was still racing');
+});
+
+test('past the finish plane but outside the gate is a plain loss, whatever the gap', () => {
+  const race = MISSION_KINDS.race;
+  const row = {...mission, rule: {...mission.rule, start: {x: 0, z: 0}, marks: [], finish: {x: 0, z: 100}, closeLengths: 2}};
+  const finishFrom = (from, to) => {
+    const route = race.prepare(row, key => key);
+    const state = {...race.begin(row, route, {}).state, elapsed: 5, along: 90, pace: 20,
+      rival: {x: 2, z: 90, heading: 0}, previous: from};
+    return race.step(row, state, {carPosition: to, carSpeedMph: 27}, 1, {world: worldFor(1)}).outcome;
+  };
+  // Beside the gate, then past its plane, without passing between the drums.
+  assert.equal(finishFrom({x: -12, z: 96}, {x: -12, z: 104}), 'lost');
+  // Round the outside of the gate and back into the lane beyond the line.
+  assert.equal(finishFrom({x: -12, z: 101}, {x: 0, z: 103}), 'lost');
+  // The same gap short of the line is a close loss.
+  assert.equal(finishFrom({x: -2, z: 92}, {x: -2, z: 96}), 'lost-close');
+});
+
+test('with closeLengths 2 the 100-seed measure keeps every win and splits the losses', () => {
+  const close = {...mission, rule: {...mission.rule, closeLengths: 2}};
+  const shares = [];
+  for (const level of ['easy', 'medium', 'hard']) {
+    let closeLosses = 0, losses = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const plain = drive(seed, level).outcome, measured = drive(seed, level, close).outcome;
+      if (plain === 'won') assert.equal(measured, 'won', `seed ${seed} on ${level}`);
+      else {
+        assert.ok(['lost', 'lost-close'].includes(measured), `seed ${seed} on ${level}: ${measured}`);
+        losses++;
+        if (measured === 'lost-close') closeLosses++;
+      }
+    }
+    shares.push(`${level} ${closeLosses} of 100 races (${closeLosses} of ${losses} losses)`);
+  }
+  console.log('lost-close at closeLengths 2:', shares.join(', '));
 });
 
 test('the arena brakes on the soft shoulder only while over the row cap', () => {
