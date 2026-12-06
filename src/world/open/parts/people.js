@@ -37,6 +37,7 @@ import {sitePosition} from '../site-rule.js';
 import {dacePeople} from '../content/dace-goes-looking-places.js';
 import {daceSignIsOut} from '../content/dace-goes-looking-rule.js';
 import {friendsPeople} from '../content/friends-threads.js';
+import {findsPeople} from '../content/finds-threads.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
@@ -158,7 +159,7 @@ export const peoplePart = {
     const friends = view.checkpointsEnabled ? friendsPeople(world, {...view, seconds:context.seconds}).filter(person =>
       !person.afterStory || !(lightsPlaying && lights.some(actor => actor.id === person.id) ||
         market.some(actor => actor.id === person.id))) : [];
-    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...dace].filter(row =>
+    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...findsPeople(world), ...dace].filter(row =>
       !friends.some(person => person.id === row.id) && (dace.includes(row) || !dace.some(person => person.id === row.id))).concat(friends) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;
     const burnt = world.open.threads['burned-camp'];
