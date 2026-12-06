@@ -7,8 +7,8 @@ import { prepareVehicleDamage } from './vehicles.js';
 // Car Concept by Eric Chadwick / Darmstadt Graphics Group, CC BY 4.0.
 // See public/assets/models/CREDITS.md. Original badges are omitted at runtime.
 let assetPromise;
-export function loadHeroVehicle() {
-  assetPromise ||= new GLTFLoader().loadAsync('/assets/models/car-concept.glb').then(gltf => {
+export function loadHeroVehicle(load = url => new GLTFLoader().loadAsync(url)) {
+  assetPromise ||= load('/assets/models/car-concept.glb').then(gltf => {
     const source = gltf.scene;
     source.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(source), size = box.getSize(new THREE.Vector3());
