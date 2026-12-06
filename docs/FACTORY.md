@@ -49,6 +49,7 @@ never build at the same time; the board shows the second as waiting.
 | `world-signatures` | baseline map in `tools/test-world-composition.mjs` | FAC-04 (one file per course) |
 | `busy-game-files` | `src/game.js`, `src/main.js`, `src/render3d.js`, `src/app.js` | stays; one owner at a time |
 | `save-shape` | save schema, migrations, `tools/fixtures/saves/` | stays; save checker required |
+| `career-storage` | `src/career-budget.js`, `src/career-backup.js`, `src/career-copy.js`, `src/career-recovery.js`, `src/career-save-signal.js`, `tools/career-copy-plugin.mjs` | stays; independent review required |
 | `audio-mix` | `src/audio-output.js` mastering | stays |
 | `sound-bank` | `src/sound-bank.js` cue registry | stays; one card adding cues at a time |
 | `surfaces` | `src/race-surfaces.js` surface and tyre tables | stays; one card changing surfaces at a time |
