@@ -89,6 +89,7 @@ loads('scablands-switch', `
   await prepareSitesWalking({enabled: () => false});
   assert.equal(siteWalkData.ridge, undefined, 'released startup leaves the kit unloaded');
   assert.equal(siteWalkData.crossings, undefined, 'released startup leaves river walking data unloaded');
+  assert.equal(siteWalkData.yard, undefined, 'released startup leaves the yard unloaded');
   assert.equal(siteWalkData.mast, undefined, 'released startup leaves the Iron Line mast unloaded');
   assert.equal(siteWalkData.boneyard, undefined, 'released startup leaves the wrecks unloaded');
   assert.equal(siteWalkData.everburn, undefined, 'released startup leaves the well unloaded');
@@ -98,6 +99,7 @@ loads('scablands-switch', `
   await ridgeLoad;
   assert.ok(siteWalkData.ridge.ridge.length, 'walking geometry was prepared before the outing');
   assert.ok(siteWalkData.crossings['the-steps'].length, 'river crossings are ready before walking');
+  assert.ok(siteWalkData.yard.yard.length, 'the yard is ready before walking');
   assert.ok(siteWalkData.mast['iron-line/mast'].length, 'the mast is ready even when only story walking is enabled');
   assert.ok(siteWalkData.boneyard['boneyard/south'].length, 'the rolled wreck was prepared before the outing');
   assert.ok(siteWalkData.everburn['everburn/well'].length, 'the well was prepared before the outing');
