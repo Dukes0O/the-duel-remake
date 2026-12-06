@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+RELEASE 6 December 2026, from 11:40 (Claude): the live game is being released because it cannot open; start no heavy job until this line is gone.
 
 ## Questions with no card
 
