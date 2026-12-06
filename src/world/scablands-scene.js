@@ -63,6 +63,7 @@ import {createEverburnProps} from './everburn-props.js';
 import {createBraziers,brazierSpotsFor,createLoosePot} from './ember-pot.js';
 import {NIGHT_5_ID, NIGHT_5_FIRE_PLACES, NIGHT_5_PLACES} from './jobs/night-5.js';
 import {createGasLoadView} from './gas-load-view.js';
+import {createGirderMen, girderMenFrame} from './girder-men-look.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scablandsSolids,SCABLANDS_SOLIDS} from './scablands-solids.js';
 import {SCARPS, SCARP, preparedScarps} from './scablands-scarps.js';
@@ -627,6 +628,9 @@ export function createScablandsScene(course,options={}){
   // so Night 1's patch, fall and banks stand on the drawn deck, where they can be seen.
   const drawnDeckAt = () => drawnDeck ??= (deck => deck ? drawnDeckHeight(deck) : scablandsSurfaceHeightAt)(
     crossings.made.find(item => item.crossing.kind === 'bridge')?.mesh);
+  const deckHeightAt = (x, z) => drawnDeckAt()(x, z);
+  // NIGHTS-THINGS: the men on the girders (src/world/girder-men-look.js), made the first time a job puts them there.
+  let girderMen = null;
   const ashFloors = [];
   // Night 1: the ash is tipped from the top of the truss (5.4 m above the deck) and its thinning top is lost among the ties.
   const NIGHT_1_ASH_HEIGHT = 7;
@@ -1374,6 +1378,12 @@ export function createScablandsScene(course,options={}){
         ashColumn.rotation.y = Math.atan2(ash.tx, ash.tz);
         ashColumn.scale.set(ash.halfWidth * 2, height, ash.halfLength * 2);
       }
+      // NIGHTS-THINGS: the Ash Men up on the Girder Bridge's truss over Night 1's falling ash and on Day 3's bridge, their
+      // sacks and the sacks' shadows (src/world/girder-men-look.js). The drawing reads the job and never changes it.
+      const girderFrame = girderMenFrame(worldJob, {bess: bessRig, deckAt: deckHeightAt,
+        bridge: crossings.made.find(item => item.crossing.id === 'girder-bridge')?.mesh});
+      if (girderFrame && !girderMen) { girderMen = createGirderMen(loadAsset); group.add(girderMen.group); }
+      girderMen?.update(girderFrame, clock);
       mist.visible = Boolean(emberStep && !worldJob.job.done);
       if (mist.visible && mistPatches !== emberStep.bedMist) {
         for (const sheet of [...mist.children]) { sheet.geometry.dispose(); mist.remove(sheet); }
@@ -1391,7 +1401,7 @@ export function createScablandsScene(course,options={}){
       townDoor.position.set(doorPose.localX,1.5,doorPose.localZ);
       braziers.group.visible=Boolean(emberStep);
       braziers.setYardPotLoaded(Boolean(emberStep?.pickup&&worldJob?.job?.stepState?.loaded));
-      gasLoadView.update(worldJob,group.userData.drawnGroundHeightAt);
+      gasLoadView.update(worldJob,group.userData.drawnGroundHeightAt,{ashLands:girderFrame?.ashLands,rig:bessRig});
       // NIGHT-1-BRIDGE-LOOK: Night 1's banks on the deck are heaps of ash, not the Ash Men's scrap barricades.
       const banks=worldJob?.night1&&emberStep?.bridgeAsh?(emberStep.barriers??noBanks).filter(barrier=>barrier.burnable===false):noBanks;
       if(banks.length&&!ashBanks){ashBanks=createAshBanks();group.add(ashBanks.group);}
@@ -1490,7 +1500,7 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
-    deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
+    deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose(); girderMen?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
