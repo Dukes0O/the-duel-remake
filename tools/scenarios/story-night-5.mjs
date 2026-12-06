@@ -222,9 +222,9 @@ export async function run(context) {
     'Scablands art ready', 120000);
   const proofs = {};
   const cases = ['four', 'two', 'none', 'alone'];
-  const caseToCheck = process.env.DUEL_NIGHT5_CASE;
-  if (caseToCheck && !cases.includes(caseToCheck)) throw new Error('Unknown Night 5 scenario case ' + caseToCheck);
-  for (const key of caseToCheck ? [caseToCheck] : cases) {
+  const selected = process.env.DUEL_NIGHT5_CASE?.split(',') ?? cases;
+  if (selected.some(key => !cases.includes(key))) throw new Error('Unknown Night 5 scenario case');
+  for (const key of selected) {
     await context.evaluate(js(prepare, ledger(key)));
     await context.waitFor(story('control', 'story-night-5'), 'Night 5 offered in the yard', 90000);
     await context.evaluate(story('control', 'story-night-5', true));
@@ -381,7 +381,7 @@ export async function run(context) {
     assert.equal(proofs[key].result.everburn, null);
     if (key === 'alone') {
       await context.evaluate(js(() => window.__qaApp.night2Continue()));
-      await context.waitFor(js(() => document.querySelector('[data-action="yard-cards"]')), 'the yard Story Wall button');
+      await context.waitFor(js(() => !!document.querySelector('[data-action="yard-cards"]')), 'the yard Story Wall button');
       await context.evaluate(js(() => document.querySelector('[data-action="yard-cards"]').click()));
       await context.waitFor(js(() => document.body.innerText.includes('Endings found: 1 of 4.')), 'Story Wall count');
       await context.screenshot('story-wall-endings-found');
