@@ -30,7 +30,14 @@ if(process.argv.includes('--record-all-released')) {
       if(all.toolPoses[item] && all.toolPoses[item]!==key) throw Error('Different native hold for '+id+' '+item);
       all.toolPoses[item]=key;poses[key]=tips;
     }
-    all.people[id]={restTips,poses};
+    const heelDepthMm={},digitSurfaceDepthMm={};
+    for(const tool of ['taser','bop-gun']) {
+      const measurement=execFileSync(process.execPath,[fileURLToPath(import.meta.url),'first-person/hands/'+id,'--tool='+tool],{encoding:'utf8'});
+      const sample=JSON.parse(measurement).measurements[tool];
+      heelDepthMm[tool]=sample['R heel'].depthMm;
+      digitSurfaceDepthMm[tool]=Math.max(...Object.entries(sample).filter(([key])=>key.endsWith(' depthMm')).map(([,mm])=>mm));
+    }
+    all.people[id]={restTips,poses,heelDepthMm,digitSurfaceDepthMm};
   }
   console.log(JSON.stringify(all,null,2).replace(/\[\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\s*\]/g,'[$1, $2, $3]'));
   process.exit(0);
@@ -403,13 +410,34 @@ function convexTriangleDepth(corners,planes,known) {
   }
   return low;
 }
+// Face weights are the mean of their three vertices. Any finger-owned vertex
+// still has its own 2 mm penetration test, including on a mixed triangle.
+function wristShare(mesh, tri, side) {
+  const {skinIndex,skinWeight}=mesh.geometry.attributes;
+  const wrist=mesh.skeleton.bones.findIndex(b=>b.name==='wrist_'+side);
+  let sum=0;
+  for(const i of tri) for(let k=0;k<4;k++)
+    if(skinIndex.getComponent(i,k)===wrist) sum+=skinWeight.getComponent(i,k);
+  return sum/3;
+}
+function heelFaces(side) {
+  const faces=[];
+  for(const mesh of skins) {
+    const geom=mesh.geometry, index=geom.index, count=index?.count??geom.attributes.position.count;
+    for(let k=0;k<count;k+=3) {
+      const tri=[k,k+1,k+2].map(i=>index?index.getX(i):i);
+      if(wristShare(mesh,tri,side)>.5) faces.push({mesh,tri});
+    }
+  }
+  return faces;
+}
 const deepFaces={};
-function posedSurfaceDepth(key,mount,solids,known) {
+function posedSurfaceDepth(key,mount,solids,known,faces=fingerFaces[key]) {
   delete deepFaces[key];
   if(!solids.length) return null;
   let deepest=known??0;
   const posed=new Map();
-  for(const {mesh,tri} of fingerFaces[key]) {
+  for(const {mesh,tri} of faces) {
     if(!posed.has(mesh)) posed.set(mesh,new Map());
     const points=posed.get(mesh);
     const corners=tri.map(i=>{
@@ -814,6 +842,20 @@ if(selectedTool && !tools.includes(selectedTool)) throw Error('Unknown tool '+se
 if(movement && !asset.animations.some(clip=>clip.name===movement)) throw Error('Unknown movement '+movement);
 if(progress!=null && (!Number.isFinite(+progress) || +progress<0 || +progress>1)) throw Error('Use a progress fraction from 0 to 1');
 const mixer = new AnimationMixer(asset.scene), measurements = {};
+const reloadReference=stored && (!selectedTool || selectedTool==='rpg') && ['reload','aim-reload'].includes(movement);
+const gathered={};
+if(reloadReference) {
+  // Read the actual resting hand alongside the coil in its idle clip. Keep the
+  // targets in the left wrist frame so lifting the launcher cannot move them.
+  const idle=mixer.clipAction(asset.animations.find(clip=>clip.name==='idle'));
+  idle.play(); mixer.setTime(.25);
+  applyItemGrip(asset.scene,sourcePose,idle,'shock-charge');
+  asset.scene.updateMatrixWorld(true);
+  const wrist=asset.scene.getObjectByName('wrist_L');
+  for(const digit of digits.filter(d=>d!=='thumb')) gathered['L'+digit]=patchCentre('L'+digit,wrist);
+  idle.stop();
+  for(const mesh of skins) mesh.skeleton.pose();
+}
 for (const tool of selectedTool?[selectedTool]:tools) {
   const item = await loadFootTool(tool, id=>model('first-person/'+id),!!skins[0].userData.crewPhoto);
   const mount = asset.scene.getObjectByName((tool==='rpg'?'rpg':'wrench')+'-mount');
@@ -842,6 +884,24 @@ for (const tool of selectedTool?[selectedTool]:tools) {
   for(const side of sides) {
     const faces=triangles(tool,item,mount,side), solids=gripSolids(faces);
     const error=solids.some(part=>!part.planes) ? .00015 : .00005;
+    const checkHeel=!fit && ['taser','bop-gun'].includes(tool);
+    if(checkHeel) {
+      const heel=posedSurfaceDepth(side+' heel',mount,solids,0,heelFaces(side));
+      if(heel==null) throw Error('No solid on '+tool);
+      // Retain a separate limit on the finger-adjacent heel faces the
+      // original digit-by-digit test already measured. Their limit is the
+      // largest released digit-surface reading from that item’s original receipt.
+      const adjacent=digits.flatMap(d=>fingerFaces[side+d]).filter(({mesh,tri})=>wristShare(mesh,tri,side)>.5);
+      const edge=posedSurfaceDepth(side+' heel edge',mount,solids,0,adjacent);
+      const limit=reference.people[owner].heelDepthMm?.[tool];
+      const edgeLimit=reference.people[owner].digitSurfaceDepthMm?.[tool];
+      result[side+' heel']={depthMm:heel*1000,releasedLimitMm:limit??null,wristWeightAbove:.5,
+        fingerAdjacentMm:edge*1000,releasedDigitSurfaceLimitMm:edgeLimit??null};
+      for(const [label,value,cap] of [['heel',heel,limit],['finger-adjacent heel',edge,edgeLimit]]) {
+        if((cap==null && verify) || (cap!=null && value*1000>cap))
+          failures.push(tool+' '+side+' '+label+' '+round(value*1000)+' mm versus released '+cap+' mm');
+      }
+    }
     result[side+' grip topology']={closedParts:solids.length,openParts:solids.openParts??0,depthErrorMm:error*1000};
     if(fit) Object.assign(grips[tool]??={},tool==='ember-pot'?fitPotRoll(mount,faces,solids):jointOffsets(tool,mount,side,faces,solids));
     const offset=(fit?grips[tool]:skins[0].userData.itemGrips?.[tool])?.wrist_R;
@@ -871,7 +931,16 @@ for (const tool of selectedTool?[selectedTool]:tools) {
       result[key+' tip']={at:mm(tip),target:mm(expected),errorMm:round(delta),lengthMm:restTips[key].lengthMm,lengthErrorMm:round(lengthError),
         targetToSurfaceMm:round(targetDistance),capRadiusMm:round(capRadius),gapLowerBoundAt8Mm:round(Math.max(0,targetDistance-8-capRadius))};
       if(lengthError>3) failures.push(tool+' '+key+' terminal length misses by '+round(lengthError)+' mm');
-      if(tool!=='ember-pot' && digit!=='thumb' && delta>8) failures.push(tool+' '+key+' released cap misses by '+round(delta)+' mm');
+      let endpointError=delta;
+      if(gathered[key]) {
+        const wrist=asset.scene.getObjectByName('wrist_L');
+        const at=patchCentre(key,wrist);
+        endpointError=at.distanceTo(gathered[key])*1000;
+        Object.assign(result[key+' tip'], {releasedOpenErrorMm:round(delta),gatheredErrorMm:round(endpointError),
+          gatheredTargetInWristMm:mm(gathered[key]),currentInWristMm:mm(at)});
+      }
+      if(tool!=='ember-pot' && digit!=='thumb' && endpointError>8)
+        failures.push(tool+' '+key+(gathered[key]?' gathered resting':' released')+' cap misses by '+round(endpointError)+' mm');
       const rotations=fit?grips[tool]:stored?skins[0].userData.itemGrips?.[tool]:null;
       const checks=[];
       for(let k=0;k<3;k++) {
@@ -940,7 +1009,8 @@ for (const tool of selectedTool?[selectedTool]:tools) {
         requested:target,actual:target,sampleStamp:1,geometryHash:source});
       const depths=solids.length?Object.values(points).map(p=>solidDepth(new Vector3(...p),solids)):[];
       const vertexMaximum=depths.length?Math.max(...depths):contact.maxPenetration;
-      const maximum=fit?vertexMaximum:posedSurfaceDepth(side+digit,mount,solids,vertexMaximum)??vertexMaximum;
+      const checkedFaces=checkHeel?fingerFaces[key].filter(({mesh,tri})=>wristShare(mesh,tri,side)<=.5):fingerFaces[key];
+      const maximum=fit?vertexMaximum:posedSurfaceDepth(key,mount,solids,vertexMaximum,checkedFaces)??vertexMaximum;
       if(vertexMaximum>0 && depths.length) {
         const index=depths.indexOf(vertexMaximum), {mesh,i}=full[index], attr=mesh.geometry.attributes;
         const weights=Array.from({length:4},(_,k)=>({bone:mesh.skeleton.bones[attr.skinIndex.getComponent(i,k)].name,
@@ -968,7 +1038,7 @@ for (const tool of selectedTool?[selectedTool]:tools) {
       // A released endpoint in free air is checked against its original reach.
       const onSurface = targetDistance <= .3;
       const contactLimit = potPad ? .002 : .0003;
-      result[key+' tip'].criterion = potPad ? 'bail against middle pad' : onSurface ? 'tool contact' : 'released open-air end';
+      result[key+' tip'].criterion = gathered[key] ? 'gathered resting hand in wrist frame' : potPad ? 'bail against middle pad' : onSurface ? 'tool contact' : 'released open-air end';
       if ((potPad || onSurface) && gap > contactLimit)
         failures.push(tool+' '+key+' contact gap '+round(gap*1000)+' mm');
       if (digit === 'thumb') {

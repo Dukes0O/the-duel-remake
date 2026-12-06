@@ -897,7 +897,7 @@ if args.person == 'tusk':
         # Tusk's photographed plate widens along the forearm. Fade the
         # extra breadth out before the wrist and the covered upper arm.
         plate = max(0., min(1., (station-.18)/.16, (1.03-station)/.18))
-        vertex.co += (local-limb*station)*(.09*plate)
+        vertex.co += (local-limb*station)*(.10*plate)
         # The plate turns with the hand. The cloth behind it blends back to
         # the elbow over the rest of the jointed base.
         anchor=min(.94,.48*min(1.,station/.78)+1.20*max(0.,station-.78))
