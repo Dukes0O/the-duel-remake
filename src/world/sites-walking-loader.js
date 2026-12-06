@@ -4,6 +4,7 @@ export const siteWalkData = {};
 const families = [
   ['story-choices','camps',()=>import('./camps-site-walk.js')],
   ['wasteland-town','outposts',()=>import('./outposts-site-walk.js')],
+  ['wasteland-town','vane',()=>import('./vane-site-walk.js')],
   ['deck-town','ships',()=>import('./ships-site-walk.js')],
   ['iron-line','iron',()=>import('./iron-site-walk.js')],
 ];
@@ -13,6 +14,8 @@ export function prepareSitesWalking(flags = featureFlags) {
   if (enabled.length) loads.push(
     import('./ridge-site-walk.js').then(module => { siteWalkData.ridge = module.default; }),
     import('./crossings-site-walk.js').then(module => { siteWalkData.crossings = module.default; }),
+    import('./barricades-site-walk.js').then(module => { siteWalkData.barricades = module.default; }),
+    import('./braziers-site-walk.js').then(module => { siteWalkData.braziers = module.default; }),
     import('./shelter-site-walk.js').then(module => { siteWalkData.shelter = module.default; }),
     import('./yard-site-walk.js').then(module => { siteWalkData.yard = module.default; }),
     import('./mast-site-walk.js').then(module => { siteWalkData.mast = module.default; }),

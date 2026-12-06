@@ -27,6 +27,13 @@ export function installOutpostWalking(grid,layout) {
   grid.setOpenWalking('town-outposts',supportedGrid(cells,triangles));
 }
 
+// Mrs Vane's kiosks, what she has put up at her sites and Vane Reach, each cut from its drawing and set down where the town drive put it.
+export function installVaneWalking(grid,vane) {
+  const pieces = [...vane.kiosks,...vane.sites.flatMap(site=>site.pieces),vane.reach];
+  grid.setOpenWalking('town-vane',createSolidGrid(pieces.flatMap(piece=>
+    placed('vane','vane/'+piece.piece,{...piece,y:piece.base},{heading:piece.heading,owner:piece.id})),null,3));
+}
+
 function supportedGrid(cells,triangles) {
   const walls = createSolidGrid(cells,null,3);
   const floors = createSolidGrid(triangles,null,3);

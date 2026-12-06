@@ -2,6 +2,30 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**00:50, 6 December 2026 (Claude): Home Ground's kiosk and trench merged (`830b16e20`, Claude's night helper):** a walker at Home
+Ground meets the white kiosk cut from the staged home drawing, and no longer meets the kiosk's car box or the trench's
+car slabs (the trench is ground the digger carves). Cars, machines and the switch-off game keep both. On the laptop, on
+the merged result: the guards, seven more suites with the new `test-home-vane-walking`, `open-home-ground` and
+`open-home-ground-digger`, and the build. Next: the audit for the last hand-written walker table.
+
+**00:15, 6 December 2026 (Claude): Mrs Vane's things in the town merged (`b96fb5eb6`, Claude's night helper):** a walker in a town
+drive meets the drawn kiosk, billboard, depot, tank, fence set and white tower cut from `vane.glb`; cars and the
+switch-off game keep the old boxes, and the drawings load with the outposts when the town switch is on. On the laptop,
+on the merged result: the guards, nine more suites with the new `test-vane-walking`, `scablands-solid`, `town-vane` and
+`town-outposts`, and the build. Next: Home Ground's kiosk and ditch, then the last table's removal.
+
+**23:58, 5 December 2026 (Claude): the barricades and Night 1's ash banks merged (`2eb26f30e`, Claude's night helper):** a walker meets
+the drawn standing, burnt and low scrap barricades and Night 1's ash heaps with their drums; cars and the switch-off game
+keep the old boxes. `src/arena/modes/world-job.js` gained `setStepBarricades`, which hands the grid every barrier, the
+burnt ones and the bridge's centre line. On the laptop, on the merged result: the guards, 16 more suites with the new
+`test-barricades-walking` and the story suites from Night 1 to Night 5, `scablands-solid` and `everburn-job1`, and the
+build. Next: the Vane things in the town, then Home Ground's ditch and kiosk.
+
+**23:50, 5 December 2026 (Claude): the braziers merged (`5220f35aa`, Claude's night helper):** a walker meets each brazier's drawn legs,
+ring and bowl; cars keep the round post. The drawn bowl (0.62 m) is about as wide as the car post (0.65 m), so where a
+walker stops barely moves. On the laptop, on the merged result: the guards, five more suites with the new
+`test-braziers-walking`, and the build. Next: the barricades and Night 1's ash banks.
+
 **23:25, 5 December 2026 (Claude): the salt riders' lean-to merged (`31cd8d7e4`, Claude's night helper):** a walker meets the lean-to's
 drawn posts and drums, windbreak, sacks, brine pan and horn pole; cars keep its five boxes. On the laptop, on the merged
 result: the guards, eight more suites with the new `test-salt-shelter-walking`, `scablands-solid` and the build. Next:

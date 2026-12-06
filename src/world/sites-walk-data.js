@@ -10,4 +10,7 @@ import mast from './mast-site-walk.js';
 import crossings from './crossings-site-walk.js';
 import yard from './yard-site-walk.js';
 import shelter from './shelter-site-walk.js';
-export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard, shelter};
+import braziers from './braziers-site-walk.js';
+import barricades from './barricades-site-walk.js';
+import vane from './vane-site-walk.js';
+export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard, shelter, braziers, barricades, vane};

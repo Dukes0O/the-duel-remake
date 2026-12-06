@@ -247,7 +247,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
   let sitePeople = new Map();
-  let landmarkGrids, riverFloors, yardGrid, shelterAt, shelterGrid, walkProps, townJob, townGrid, townVisible;
+  let landmarkGrids, riverFloors, yardGrid, shelterAt, shelterGrid, brazierSpots, brazierGrid, barricadeWalk, barricadeGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   function walkingShelter() {
@@ -257,6 +257,48 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       shelterGrid = createSolidGrid(placeWalkCells(packed,{...shelterAt,y:scablandsSurfaceHeightAt(shelterAt.x,shelterAt.z)},'shelter'),null,2);
     }
     return shelterGrid;
+  }
+  function walkingBraziers() {
+    if (!brazierGrid) {
+      const packed = siteWalkData.braziers?.brazier;
+      if (!packed) throw Error('Await prepareSitesWalking(flags) before starting walking at the braziers.');
+      brazierGrid = createSolidGrid(brazierSpots.flatMap((spot,index) => placeWalkCells(packed,
+        {x:spot.x,z:spot.z,y:scablandsSurfaceHeightAt(spot.x,spot.z)},'brazier-'+(index+1))),null,2);
+    }
+    return brazierGrid;
+  }
+  // Which drawing a barrier is, and where it stands. The scene hangs the first two barriers of a step on its two scrap rigs (turned a
+  // half turn), draws Night 1's banks as heaps with a drum at the open side, and scales a rig to the barrier's own size.
+  function barricadePlacement(barrier, burnt, {all, bridge}) {
+    const width = barrier.halfWidth ?? 6, depth = barrier.halfDepth ?? .7, height = barrier.height ?? 2;
+    const size = width === 6 && depth === .7 && height === 2 ? 'scrap' : width === 4 && depth === 2 && height === 1.5 ? 'scrap-low' : null;
+    if (barrier.burnable === false) {
+      if (!bridge || size !== 'scrap-low') return null;
+      const along = (barrier.position.x - bridge.centre.x) * bridge.direction.x + (barrier.position.z - bridge.centre.z) * bridge.direction.z;
+      const line = {x: bridge.centre.x + bridge.direction.x * along, z: bridge.centre.z + bridge.direction.z * along};
+      const toward = (line.x - barrier.position.x) * Math.cos(barrier.heading) - (line.z - barrier.position.z) * Math.sin(barrier.heading);
+      return {key: 'bank/toward-x-' + (toward < 0 ? 'minus' : 'plus'), heading: barrier.heading};
+    }
+    const seed = all.findIndex(row => row.id === barrier.id) + 1;
+    if (!size || seed < 1 || seed > 2) return null;
+    return {key: (burnt ? 'burnt' : 'standing') + '/' + size + '/' + seed, heading: barrier.heading + Math.PI};
+  }
+  function walkingBarricades() {
+    if (!barricadeGrid) {
+      const data = siteWalkData.barricades;
+      if (!data) throw Error('Await prepareSitesWalking(flags) before starting walking at the barricades.');
+      const {barriers, burnt, all, bridge} = barricadeWalk, cells = [];
+      const add = (barrier, isBurnt, fallback) => {
+        const place = barricadePlacement(barrier, isBurnt, {all, bridge});
+        if (!place) { if (fallback) cells.push(fallback); return; }
+        cells.push(...placeWalkCells(data[place.key],{x:barrier.position.x,z:barrier.position.z,
+          y:barrier.position.y ?? scablandsSurfaceHeightAt(barrier.position.x,barrier.position.z)},barrier.id,{heading:place.heading}));
+      };
+      barriers.forEach((barrier, index) => add(barrier,false,grid.barricades[index]));
+      for (const barrier of burnt) add(barrier,true,null);
+      barricadeGrid = createSolidGrid(cells,null,2);
+    }
+    return barricadeGrid;
   }
   const grid = {
     people: [],
@@ -285,8 +327,12 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (!roomShells?.has(solid.id)) found.push(solid);
       }
       if (walking && landmarkGrids) for (const skin of landmarkGrids) found.push(...skin.near(ax,az,bx,bz,pad));
-      for (const solid of this.braziers) found.push(solid);
-      for (const solid of this.barricades) found.push(solid);
+      // A walker meets each brazier's drawn legs and bowl. Cars keep the one round post.
+      if (walking && landmarkGrids && brazierSpots?.length) found.push(...walkingBraziers().near(ax,az,bx,bz,pad));
+      else for (const solid of this.braziers) found.push(solid);
+      // A walker meets the barricades as the scene draws them (standing or burnt, and Night 1's ash banks). Cars keep the boxes.
+      if (walking && landmarkGrids && barricadeWalk) found.push(...walkingBarricades().near(ax,az,bx,bz,pad));
+      else for (const solid of this.barricades) found.push(solid);
       // A walker meets the salt lean-to's drawing where the job stands it. Cars keep its four posts and the windbreak.
       if (walking && landmarkGrids && shelterAt) found.push(...walkingShelter().near(ax,az,bx,bz,pad));
       else for (const solid of this.shelter) found.push(solid);
@@ -483,8 +529,11 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         heading:pose.heading, base:scablandsSurfaceHeightAt(gate.x, gate.z),
         halfX:gate.opening / 2, halfZ:.25, height:3})] : [];
     },
-    setBraziers(spots) { this.braziers = spots.map(brazierSolid); },
-    setBarricades(barriers) {
+    setBraziers(spots) { brazierSpots = spots; brazierGrid = null; this.braziers = spots.map(brazierSolid); },
+    // `all` is the step's whole list in its own order (a drawing is picked by its place in it), `burnt` the barriers lying burnt, and
+    // `bridge` {centre, direction} the deck Night 1's banks stand on.
+    setBarricades(barriers, {all = barriers, burnt = [], bridge = null} = {}) {
+      barricadeWalk = barriers.length || burnt.length ? {barriers, burnt, all, bridge} : null; barricadeGrid = null;
       this.barricades = barriers.map(({id, position, heading, halfWidth = 6, halfDepth = .7, height = 2}) => make({id, kind:'barricade',
         x:position.x, z:position.z, base:position.y, halfX:halfWidth, halfZ:halfDepth, heading, height, verticalClearance:true}));
     },
