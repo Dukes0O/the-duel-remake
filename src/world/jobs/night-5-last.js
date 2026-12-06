@@ -72,7 +72,8 @@ export function night5RoadBattle(chapter) {
   const {aid} = chapter.lastNight;
   const {halfLost} = lastNightFightStart(chapter, 'road');
   const from = halfLost ? roadEndAlong - 310 : roadStartAlong;
-  const points = sliceLine(east, from, roadEndAlong);
+  const endOfRoad = sliceLine(east, from, roadEndAlong);
+  const points = halfLost ? sampleLine(endOfRoad, 75) : endOfRoad;
   const length = pathLength(points);
   const road = points.map((point, index) => onRoad(point, 'night-5-furnace-route-' + index));
   const rng = makeRng(chapter.ledger.seed + 19);
@@ -179,7 +180,7 @@ function endingPicture(chapter) {
         ({...row, position: near(point, 2.9 - i * 1.45, 3.8 + i % 2)}))];
   const next = shared ? 'shared-road' : cold ? 'cold-road' : 'done';
   return talk('last-picture', scenes[ending], next, {
-    ...(cold && {potOnSeat: true, ember: {start: 100}}),
+    ...(cold && {potOnSeat: true, ember: {start: 100}, braziers: []}),
     sceneLight: cold ? lamp(point, 12) : lamp(hearth), camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: cold ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
     chapterStage: {...stage(cast, null, cold ? pose(point, roadAt(gateAlong - 32)) : null),

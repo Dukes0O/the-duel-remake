@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import {applyChoice, bankHearth, createLedger} from '../src/story/ledger.js';
 import {replayTelling} from '../src/story/ledger-replay.js';
+import {brazierSpotsFor} from '../src/world/ember-pot.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {night5Job} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
 import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
-import {enterLastNight, night5TownBattle} from '../src/world/jobs/night-5-last.js';
+import {enterLastNight, night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -34,6 +35,7 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     const previous = live.job.stepIndex;
     const row = live.job.steps[previous], progress = live.job.stepState, view = {};
     if (!steps.includes(row.id)) steps.push(row.id);
+    if (row.id === 'last-picture' && row.potOnSeat) assert.deepEqual(brazierSpotsFor(row), []);
     if (row.kind === 'talk' && progress.screen) {
       if (progress.screen.phase === 'options') {
         const answer = {'last-stand': standing, 'last-bill': bill, 'his-fire': fire,
@@ -130,6 +132,12 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   const opened = stepTownRaid(ordered, {}, player, 0);
   assert.ok(opened.events.some(row => row.id === 'boy-gate'));
   assert.ok(opened.requests.some(row => row.type === 'lastStoryMove' && row.place.id === 'last-west-gate'));
+
+  const road = night5RoadBattle(decideLastNight(startLastNight(night5Midnight(createNight5(start))), 'stand-in-town'));
+  const escort = createJob({steps: [{...road, then: 'done'}]});
+  const atStart = {id: road.actor.id, position: road.actor.start.position, pathIndex: 1,
+    pathProgress: 1 / (road.path.length - 1), health: road.actor.health};
+  assert.equal(stepJob(escort, {actors: [atStart]}, .01).done, false, 'the damaged escort cannot arrive on its first tick');
 
   const high = drop(asked, first.state, asked.hearth);
   assert.equal(high.state.hearthSmothered, false, 'a full hearth takes two sacks');
