@@ -247,9 +247,17 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
   let sitePeople = new Map();
-  let landmarkGrids, riverFloors, yardGrid, walkProps, townJob, townGrid, townVisible;
+  let landmarkGrids, riverFloors, yardGrid, shelterAt, shelterGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
+  function walkingShelter() {
+    if (!shelterGrid) {
+      const packed = siteWalkData.shelter?.shelter;
+      if (!packed) throw Error('Await prepareSitesWalking(flags) before starting walking at the salt lean-to.');
+      shelterGrid = createSolidGrid(placeWalkCells(packed,{...shelterAt,y:scablandsSurfaceHeightAt(shelterAt.x,shelterAt.z)},'shelter'),null,2);
+    }
+    return shelterGrid;
+  }
   const grid = {
     people: [],
     storyPeople: [],
@@ -279,7 +287,9 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (walking && landmarkGrids) for (const skin of landmarkGrids) found.push(...skin.near(ax,az,bx,bz,pad));
       for (const solid of this.braziers) found.push(solid);
       for (const solid of this.barricades) found.push(solid);
-      for (const solid of this.shelter) found.push(solid);
+      // A walker meets the salt lean-to's drawing where the job stands it. Cars keep its four posts and the windbreak.
+      if (walking && landmarkGrids && shelterAt) found.push(...walkingShelter().near(ax,az,bx,bz,pad));
+      else for (const solid of this.shelter) found.push(solid);
       if (walking && walkCamp) {
         for (const solid of walkCamp.near(ax, az, bx, bz, pad))
           if (solid.walkState === 'always' || visibleState(solid.walkState)) found.push(solid);
@@ -454,6 +464,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         heading:actor.heading ?? 0, height:1.6, verticalClearance:true}), jobActor:actor}));
     },
     setShelter(point) {
+      shelterAt = point; shelterGrid = null;
       const {shelterHalfX:x, shelterHalfZ:z, shelterPostWidth:width, shelterHeight:height} = SALT_RIDERS;
       this.shelter = [-x, x].flatMap(dx => [-z, z].map(dz => make({id:`salt-post-${dx}-${dz}`, kind:'post',
         x:point.x + dx, z:point.z + dz, halfX:width / 2, halfZ:width / 2, height})));
