@@ -132,12 +132,17 @@ export function night5Parley(world) {
   );
 }
 
+export const NIGHT_5_TOWER_TIN_TOWN = scene(
+  smoke("Your rule says fire for Tin Town, and I'm not Tin Town. You wrote that rule, and I only read it."),
+);
+
 export function night5Tower(state) {
   const count = state.tower.fires.length;
   if (count >= 3) return {
     lines: [smoke("They're all still lit.")],
     choices: [choice('invite-smoke', "There's room for you at our hearth."), choice('end-parley', 'Return to the hearth.')],
   };
-  if (count > 0) return scene(smoke("Two lights in all that dark aren't a world. They're only a candle. I'm sorry, and I mean it, a little."));
+  if (count === 1) return scene(smoke("One light in all that dark isn't a world. It's only a candle. I'm sorry, and I mean it, a little."));
+  if (count === 2) return scene(smoke("Two lights in all that dark aren't a world. They're only a candle. I'm sorry, and I mean it, a little."));
   return null;
 }

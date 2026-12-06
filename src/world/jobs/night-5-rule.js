@@ -65,7 +65,7 @@ function answerBoy(state, id, asked) {
   const gives = id === 'give-boy-ember' || id === 'carry-clinker-ember';
   const carried = id === 'carry-clinker-ember';
   if ((gives && !state.ledger.stocks.embers) || (carried && !night5CanCarry(state))) return state;
-  const questions = NIGHT_5_QUESTIONS.filter(key => asked.includes(key));
+  const questions = NIGHT_5_QUESTIONS.filter(key => state.asked.includes(key) || asked.includes(key));
   const effects = questions.length ? [mark('boy-was-asked')] : [];
   if (gives) effects.push(stock(-1));
   if (id === 'give-boy-ember') effects.push(mark('ember-to-clinker'));
@@ -92,7 +92,7 @@ export function warmNight5Hearth(state) {
 export function seeNight5Lights(state) {
   if (state.parley !== 'accepted' || state.tower) return state;
   const fires = night5Fires(state.ledger);
-  return {...state, tower: {fires, fewerRaiders: fires.length > 0 && fires.length < 3 ? 2 : 0, oldSmokeIn: false}};
+  return {...state, tower: {fires, fewerRaiders: fires.length > 0 ? 2 : 0, oldSmokeIn: false}};
 }
 
 export function chooseNight5(state, id, asked = []) {
@@ -112,7 +112,7 @@ export function chooseNight5(state, id, asked = []) {
   if (state.emberDelivered && !state.parley && ['accept-parley', 'refuse-parley'].includes(id))
     return {...state, parley: id === 'accept-parley' ? 'accepted' : 'refused'};
   if (id === 'invite-smoke' && state.tower?.fires.length >= 3 && night5FireRule(state.ledger) !== 'tin-town')
-    return record({...state, tower: {...state.tower, oldSmokeIn: true}}, id, [mark('old-smoke-at-hearth')]);
+    return record({...state, tower: {...state.tower, oldSmokeIn: true, fewerRaiders: 0}}, id, [mark('old-smoke-at-hearth')]);
   return state;
 }
 

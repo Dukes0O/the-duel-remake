@@ -151,6 +151,7 @@ function runFighters(step, next, view, dt, events, requests) {
   for (const event of fight.events) {
     if (event.type === 'footEnemyDown') {
       const man = next.roster[event.id];
+      if (man.phase === 'gone' || man.phase === 'driven') continue;
       returnCarriedEmber(step, next, event.id, man, events);
       man.phase = 'turned';
       events.push({...event, type: 'footEnemyHit', cue: 'night.lamp.strike'});

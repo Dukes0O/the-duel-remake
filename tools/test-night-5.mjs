@@ -100,6 +100,27 @@ function play(opening, decisions, ask) {
 }
 
 {
+  const opening = world();
+  const definition = night5Job(37, {world: opening});
+  const job = createJob(definition);
+  job.stepIndex = job.steps.findIndex(step => step.id === 'gate');
+  const gate = job.steps[job.stepIndex];
+  job.stepState = {talk: {phase: 'options', index: 0, history: [], asked: ['smoke-knows']}};
+  const select = gate.scene.questions.length + gate.scene.choices.findIndex(row => row.id === 'carry-clinker-ember');
+  assert.ok(select >= gate.scene.questions.length, 'the running car was offered');
+  const live = {definition, job};
+  definition.chapterLifecycle.begin(live);
+  live.chapter.world = {...opening, open: {...opening.open, outingNight: 5}};
+  const next = stepJob(job, {talkAction: {type: 'select', index: select}});
+  definition.chapterLifecycle.advance(live, job.stepIndex, next);
+  assert.equal(next.steps[next.stepIndex].id, 'gate', 'losing the car leaves the gate open for another answer');
+  assert.equal(live.chapter.gateAnswer, null);
+  assert.equal(next.stepState.screen.phase, 'options');
+  assert.ok(next.stepState.screen.options[0].disabled, 'the question remains answered');
+  assert.ok(!next.steps[next.stepIndex].scene.choices.some(row => row.id === 'carry-clinker-ember'));
+}
+
+{
   const ordered = play(world(example), {gate: 'invite-boy', bo: 'no-ember-for-bo'});
   assert.equal(ordered.state.midnight.boyAtMidnight, 'open-west-gate');
   assert.equal(ordered.state.ledger.feud, 'War party');
@@ -160,6 +181,15 @@ function play(opening, decisions, ask) {
   const tinTown = createNight5(world([...full.filter(({id}) => id !== 'rule-fire-for-anyone'), mark('rule-fire-for-tin-town')]));
   const invitation = seeNight5Lights(chooseNight5(chooseNight5(tinTown, 'give-boy-ember'), 'accept-parley'));
   assert.equal(chooseNight5(invitation, 'invite-smoke').tower.oldSmokeIn, false);
+  const tinTownRetelling = play(tinTown.world, {gate: 'give-boy-ember', 'one-short': 'borrow-dot',
+    'parley-offer': 'accept-parley', 'tower-view': 'invite-smoke'});
+  assert.ok(tinTownRetelling.trace.includes('tower-tin-town'));
+  assert.equal(tinTownRetelling.state.midnight.fewerRaiders, 2);
+  const returned = play(opening, {gate: 'give-boy-ember', 'one-short': 'borrow-dot',
+    'parley-offer': 'accept-parley', 'tower-view': 'end-parley'});
+  assert.equal(returned.state.midnight.fewerRaiders, 2);
+  assert.match(night5Tower({tower: {fires: ['dot']}}).lines[0].words, /^One light in all that dark isn't a world\./);
+  assert.match(night5Tower({tower: {fires: ['dot', 'ships']}}).lines[0].words, /^Two lights/);
 }
 
 {

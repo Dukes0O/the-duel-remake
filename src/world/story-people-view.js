@@ -226,7 +226,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // Wim also appears in the older fence scene. Only the open land changes her rest.
   const openResident = openJob || tinCast.has(person.id) || !!figure.work;
   if (figure.first) {
-    if (openResident && person.action === 'sleep') {
+    if ((openResident || person.id === 'clinker') && person.action === 'sleep') {
       figure.seated = 1;
       figure.asleep = 1;
     }
@@ -243,8 +243,9 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   figure.asleep += ((person.action === 'sleep' ? 1 : 0) - figure.asleep) * blend;
   figure.armReach += ((person.action === 'push-cart' ? 1 : 0) - figure.armReach) * blend;
   const sit = figure.seated, sleep = figure.asleep, push = figure.armReach;
-  const sideRest = openResident ? sleep : 0;
-  const campSleep = openResident ? 0 : sleep;
+  const flatSleep = openResident || person.id === 'clinker';
+  const sideRest = flatSleep ? sleep : 0;
+  const campSleep = flatSleep ? 0 : sleep;
   const moving = person.action === 'walk' || person.action === 'run' || person.action === 'push-cart' ||
     person.action === 'home-carry-sheet' ||
     person.action === 'walk-tied' || person.action === 'carry-frame' || person.action === 'carry-lamp' ||
@@ -299,7 +300,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
-  else if (openResident) {
+  else if (flatSleep) {
     model.rotation.set(0, 0, 0);
     model.position.x = 0;
   }

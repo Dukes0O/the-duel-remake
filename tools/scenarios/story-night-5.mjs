@@ -91,6 +91,8 @@ const visual = key => {
     boys: world.storyPeople.filter(person => ['bo', 'clinkers-boy'].includes(person.id)).map(person => person.id),
     seen: ['clinkers-boy', 'bo'].filter(id => rendered(namedPerson(id))),
     stock: document.querySelector('.world-hud-dawn-line')?.textContent,
+    nameplate: document.querySelector('.story-speaker')?.textContent,
+    nameCase: getComputedStyle(document.querySelector('.story-speaker')).textTransform,
   };
   if (key === 'bridge') return {
     clinker: world.storyPeople.find(person => person.id === 'clinker')?.action,
@@ -107,7 +109,7 @@ const visual = key => {
   };
   const camera = draw.camera.position;
   return {fires: world.chapter.farFires, seen: fireIds.filter(id => rendered('Long Cold fire / ' + id)),
-    y: camera.y, step: step.id};
+    counter: rendered('story-bubble-old-smoke'), y: camera.y, step: step.id};
 };
 
 export async function run(context) {
@@ -150,6 +152,8 @@ export async function run(context) {
       const gate = await see('gate');
       assert.deepEqual(gate.boys, wanted);
       assert.deepEqual(gate.seen, wanted);
+      assert.equal(gate.nameplate, "Clinker's boy");
+      assert.equal(gate.nameCase, 'none');
       assert.match(gate.stock, /EMBERS 2\nThe Long Cold burns two\./);
       proofs.gate = gate;
       await context.screenshot('two-boys-at-the-gate');
@@ -176,7 +180,7 @@ export async function run(context) {
       await wait('bridge-talk', 'lines');
       await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker')?.visible === true", 'Clinker drawn');
       proofs.bridge = await see('bridge');
-      assert.deepEqual(proofs.bridge, {clinker: 'sit', seen: true, blanket: true, pot: true, step: 'bridge-talk'});
+      assert.deepEqual(proofs.bridge, {clinker: 'sleep', seen: true, blanket: true, pot: true, step: 'bridge-talk'});
       await context.screenshot('clinker-under-the-sacks');
     }
 
