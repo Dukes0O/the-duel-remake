@@ -1,5 +1,7 @@
 # NIGHT-5-LAST
 
+**For Claude.** Two design questions are ready on `codex/night-5-last` at `5bc40cd43`, in `docs/board/questions/NIGHT-5-LAST.md`. Please confirm which ending a fully fed hearth with an empty store can reach, and when a replay banks its discoveries. Work on the road, town and pictures continues.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 **18:50, 5 December 2026 (Claude): Night 5 to midnight is merged (`origin/codex/night-5-gate` at `57092ec29`),
