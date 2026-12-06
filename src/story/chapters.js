@@ -21,7 +21,7 @@ export const FIRST_NIGHT = {
   restartJob: (definition, context) => FIRST_NIGHT.buildJob(definition.seed, context),
   resultCards: {unfinished: 'You left Night 1 unfinished.', showDawnPage: true},
   pauseHelp: 'Starting again takes you back to the yard with a fresh pot and the same road choice.',
-  setupWorld(duel, worldJob, {createJobSolidGrid, createNight1, enterNight1, NIGHT_1_SITES, NIGHT_2_SITES}) {
+  setupWorld(duel, worldJob, {createJobSolidGrid, createNight1, enterNight1, NIGHT_1_SITES, NIGHT_2_SITES, installKerbWalking}) {
     const {definition} = worldJob;
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     worldJob.night1 = createNight1(definition);
@@ -31,6 +31,8 @@ export const FIRST_NIGHT = {
     worldJob.solidGrid.setOpenSolids('night-1-bridge', crossing.rails.map(rail => ({
       id: rail.id, kind: 'barricade', x: rail.position.x, z: rail.position.z, base: rail.position.y,
       halfX: rail.halfWidth, halfZ: rail.halfDepth, height: rail.height, heading: rail.heading, verticalClearance: true})));
+    // A walker meets the drawn kerbs, not these boxes.
+    installKerbWalking(worldJob.solidGrid, crossing.rails);
     enterNight1(worldJob);
   },
   missionNote: {
@@ -102,19 +104,45 @@ const DAY_3 = {
   },
 };
 
+const DAY_4 = {
+  id: 'story-day-4', night: 4, switch: 'story-day-4', label: 'Day 4', title: 'Word gets round',
+  nextUp: 'Meet Auntie Solder at the gate. People have heard about your fire.',
+  opening: 'gate',
+  firstScene: {name: 'Tin Town’s gate', position: {x: 5975, z: 76}, mapMarker: true, enter: true},
+  hearthLine: "Go and see who's waiting at the gate. We'll bank the hearth when the night is over.",
+  buildJob: (seed, context) => context.day4FromProfile(seed, context.profile, context.flags),
+  restartJob: (definition, context) => context.day4FromProfile(definition.seed, context.profile, context.flags),
+  restartFromPause: true,
+  settle: (profile, chapter, {settleDay4}) => settleDay4(profile, chapter),
+  keepReplay: (profile, chapter, expected, {keepDay4Replay}) => keepDay4Replay(profile, chapter, expected),
+  page: (ledger, options, {day4Page}) => day4Page(ledger),
+  remembered: (ledger, night, {day4Remembered}) => day4Remembered(ledger),
+  resultCards: {unfinished: 'You left Day 4 unfinished.', showDawnPage: true},
+  missionNote: {
+    id: 'day-4', title: 'Day 4, Word gets round', duration: 'About 20 minutes.',
+    what: 'Hear the queue at Tin Town and decide who shares the fire.',
+    text: 'People have heard about the smoke from Tin Town. Meet Auntie Solder at the gate.',
+    asker: 'Auntie Solder', voice: "There's a queue of people at my gate.",
+    where: 'Tin Town’s gate.', worth: 'The rule you give Auntie Solder will carry past the gate.',
+    lead: 'People have queued outside Tin Town at first light.'
+  },
+};
+
 const NIGHT_5 = {
   id: 'story-night-5', night: 5, switch: 'story-night-5', title: 'The Long Cold',
   firstScene: {name: 'Tin Town’s hearth', position: {x: 6027.25, z: 7.375}, mapMarker: true, enter: true},
   nextUp: 'Meet Cinder and Auntie Solder at the hearth for The Long Cold.',
   opening: 'hearth',
   hearthLine: 'Go to the hearth. The Long Cold burns two.',
-  buildJob: (seed, context) => context.night5FromProfile(seed, context.profile),
-  restartJob: (definition, context) => context.night5FromProfile(definition.seed, context.profile),
-  // The two cards share one night. At midnight the running job still owns the ledger.
-  settle: profile => ({ok: true, changed: false, profile}),
+  buildJob: (seed, context) => context.night5FromProfile(seed, context.profile, context.ownerId),
+  restartJob: (definition, context) => context.night5FromProfile(definition.seed, context.profile, context.ownerId),
+  settle: (profile, chapter, {settleNight5, pay, ownerId}) => settleNight5(profile, chapter, {pay, ownerId}),
+  keepReplay: (profile, chapter, expected, {keepNight5Replay, ownerId}) => keepNight5Replay(profile, chapter, expected, {ownerId}),
+  discoverReplay: (profile, chapter, expected, {discoverNight5Replay, ownerId}) => discoverNight5Replay(profile, chapter, expected, {ownerId}),
+  paysCareer: true, replayAtYard: true, retryNightSave: true, restartFromPause: true,
   page: (ledger, options, {night5Page}) => night5Page(ledger),
   remembered: (ledger, night, {night5Remembered}) => night5Remembered(ledger),
-  resultCards: {unfinished: 'You left The Long Cold unfinished.'},
+  resultCards: {unfinished: 'You left The Long Cold unfinished.', showDawnPage: true},
   missionNote: {
     id: 'night-5', title: 'Night 5, The Long Cold', place: 'tin-town',
     what: 'Tend the hearth and answer the gate bell.',
@@ -125,7 +153,7 @@ const NIGHT_5 = {
   },
 };
 
-export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT, DAY_3, NIGHT_5];
+export const CHAPTERS = [FIRST_NIGHT, SECOND_NIGHT, DAY_3, DAY_4, NIGHT_5];
 export const chapterById = id => CHAPTERS.find(row => row.id === id);
 export const chapterForJob = job => chapterById(job?.definition?.id ?? job?.job?.definition?.id ?? job?.job?.id);
 export const chapterState = (job, row = chapterForJob(job)) => row && job[row.stateKey ?? 'chapter'];

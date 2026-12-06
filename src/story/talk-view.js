@@ -1,11 +1,12 @@
 import {controlKey} from '../control-text.js';
 import {cacheControlWords, renderControlText} from '../controls-help.js';
 import {registerMenuScope} from '../menu-navigation.js';
+import {STORY_PEOPLE} from './people.js';
 import {missionSkull} from './mission-board-look.js';
 // The scene rule hands this view a public page and accepts input for that exact page.
 // Camera and projection are supplied by the existing world renderer.
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-const speakerName = id => id.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+const speakerName = id => id === 'clinkers-boy' ? STORY_PEOPLE[id] : id.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 
 // A retired figure still owns its skeleton. Follow the anchor only while its
 // entire parent chain is visible and connected to this scene.
@@ -420,6 +421,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     speech.classList.toggle('radio', drawnLine?.radio === true);
     speech.classList.toggle('low', drawnLine?.low === true);
     if (drawnLine) {
+      spokenBy.classList.toggle('story-speaker-name', drawnLine.speaker === 'clinkers-boy');
       spokenBy.textContent = (drawnLine.radio ? 'Radio · ' : '') + speakerName(drawnLine.speaker);
       setWords(words, drawnLine.words);
     }

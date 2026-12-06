@@ -1,3 +1,7 @@
+import {createUnlockedVehicle} from '../src/unlock-vehicles.js';
+import {createMountedAsh} from '../src/world/ash-bodies.js';
+import {readFileSync} from 'node:fs';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createOnFootFigures, MAX_FIGHTER_FIGURES} from '../src/onfoot-figures.js';
@@ -119,3 +123,110 @@ assert.equal(scene.onFootFigures.group.visible,false,
   'ordinary race mode never shows a fighter figure');
 scene.dispose();
 console.log('On-foot figures: twelve pooled poses, jump, yaw, knockdown, first-person hide and four draw calls pass.');
+
+{
+  const requests=[];
+  const loader=new GLTFLoader();
+  loader.register(()=>({name:'NODE_COLOR_IMAGE',loadTexture:()=>Promise.resolve(new THREE.Texture())}));
+  async function loadAsset(path) {
+    requests.push(path);
+    const bytes=readFileSync(new URL('../public'+path,import.meta.url));
+    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  }
+  const view=createBrandAshView({raidCapacity:6,loadAsset});
+  const actors=Array.from({length:6},(_,i)=>({...fighter(i),id:'ash-'+i,brandAsh:true,footFightKind:'ash-searcher',health:40}));
+  const men=Object.fromEntries(actors.map(actor=>[actor.id,{kind:'ash-searcher',health:40,strike:null}]));
+  const world={actors,clockSec:2,job:{steps:[{kind:'town-raid',brand:true}],stepIndex:0,stepState:{brandAsh:{men,strikeCues:{}}}}};
+  const near={x:0,z:18}, draw=eye=>view.update(world,()=>.2,null,eye);
+  draw(near);
+  assert.equal(view.figures.meshes.plates.count,0,'a loaded game never shows an Ash box while its body arrives');
+  await view.figures.whenReady();
+  draw(near);
+  assert.equal(new Set(requests).size,3,'three installed Ash bodies serve six men');
+  assert.equal(view.figures.meshes.plates.count,0,'the loaded Ash bodies replace their old boxes');
+  const paired=actors.map(actor=>view.group.getObjectByProperty('name','Ash body drawings').children.find(n=>n.userData.fightActor===actor.id));
+  assert.equal(new Set(paired.map(man=>man?.name)).size,6,'three roles each draw a grey and a charcoal coat');
+  for(const man of paired){
+    const skins=[];man.traverse(n=>{if(n.isSkinnedMesh&&n.visible)skins.push(n);});
+    assert.equal(skins.length,1);assert.equal(skins[0].userData.lod,'near');
+    const {coatUv,coatSleeves=[]} = skins[0].userData;
+    assert.equal(coatUv.length,4);
+    assert.equal(coatSleeves.length,man.name.includes('thrower') ? 0 : 8,'a sleeveless quilt leaves the shirt sleeves alone');
+    for (const value of [...coatUv,...coatSleeves]) assert.ok(value >= 0 && value <= 1,'coat rectangle stays on the photograph');
+  }
+  Object.assign(actors[0],{knockedDown:true,fellAt:2});
+  world.clockSec=2.375;draw(near);
+  assert.equal(paired[0].userData.clip,'fall');
+  assert.equal(paired[0].position.x,actors[0].x);
+  assert.equal(paired[0].position.z,actors[0].z);
+  world.clockSec=3.1;draw({x:90,z:90});
+  assert.equal(paired[0].userData.clip,'lying');
+  for(const man of paired)man.traverse(n=>{if(n.isSkinnedMesh)assert.equal(n.visible,n.userData.lod==='far');});
+  actors[0].flameAsh={age:.2};draw(near);
+  assert.equal(paired[0].parent,null,'the rule removes a flamed man from the drawing');
+  const course = {at:()=>({heading:0}), worldAt:()=>({x:4,z:8})};
+  const mounted = createMountedAsh(course,loadAsset);
+  const road = {riderFight:{riders:['ash-car','rat-car']}, actors:[], clockSec:6};
+  const car = {arenaId:'ash-car',jobId:'ash-car',s:0,lateral:0,groundHeight:1,roadRider:{checkpoint:true,phase:'fighting'}};
+  const rat = {...car,arenaId:'rat-car',jobId:'rat-car'};
+  const state = {opponents:[car,rat],arena:{participants:[{id:'ash-car',name:'The Ash Men'},{id:'rat-car',name:'Road Rats'}]}};
+  const vehicle = createUnlockedVehicle({key:'dusthawk_rally'}), ratCar = createUnlockedVehicle({key:'dusthawk_rally'});
+  vehicle.position.set(4, 1.3, 8);
+  vehicle.rotation.set(.12, .68, -.19, 'YXZ');
+  const vehicleFor = actor => actor===car ? vehicle : ratCar;
+  const drawSeats = () => mounted.update(state,road,near,()=>17,vehicleFor);
+  drawSeats();
+  await mounted.whenReady();
+  drawSeats();
+  const passenger = mounted.group.children.find(n=>n.userData.fightActor==='ash-car/seat');
+  assert.equal(passenger?.userData.clip,'ride','Ash rider is seated');
+  assert.equal(mounted.group.children.some(n=>n.userData.fightActor==='rat-car/seat'),false,'Road Rats keep their driver');
+  const visibleLevels=[];
+  passenger.traverse(n=>{if (n.isSkinnedMesh && n.visible) visibleLevels.push(n.userData.lod);});
+  assert.deepEqual(visibleLevels,['far'],'seated riders use one light draw even beside the player');
+  assert.equal(vehicle.userData.driver.visible,false,'only the Ash driver occupies this seat');
+  assert.equal(ratCar.userData.driver.visible,true,'the neighbouring Road Rat keeps his own driver');
+  assert.ok(passenger.quaternion.angleTo(vehicle.quaternion)<1e-6,'the rider follows car pitch, heading and roll');
+  const far = passenger.getObjectsByProperty('isSkinnedMesh',true).find(mesh=>mesh.visible);
+  passenger.updateMatrixWorld(true);
+  const local = new THREE.Vector3(), bounds = new Map(), palms = {handL:Infinity, handR:Infinity};
+  const wheel = vehicle.userData.steeringPivot;
+  const vertices=[], owners=[];
+  for(let i=0;i<far.geometry.attributes.position.count;i++) {
+    const bone = far.skeleton.bones[far.geometry.attributes.skinIndex.getX(i)].name;
+    far.getVertexPosition(i,local);vehicle.worldToLocal(far.localToWorld(local));
+    if (!bounds.has(bone)) bounds.set(bone,new THREE.Box3());
+    bounds.get(bone).expandByPoint(local);
+    vertices.push(local.clone());owners.push(bone);
+  }
+  const indices=far.geometry.index.array, triangle=new THREE.Triangle();
+  for(let i=0;i<indices.length;i+=3) {
+    const [a,b,c]=indices.subarray(i,i+3), hand=owners[a];
+    if (!Object.hasOwn(palms,hand) || owners[b]!==hand || owners[c]!==hand) continue;
+    const rim=wheel.position.clone();rim.x+=hand==='handL'?-.16:.16;
+    triangle.set(vertices[a],vertices[b],vertices[c]).closestPointToPoint(rim,local);
+    palms[hand]=Math.min(palms[hand],rim.distanceTo(local));
+  }
+  console.log('Glove surface distance to wheel centreline',palms);
+  for(const [hand,gap] of Object.entries(palms)) assert.ok(gap<=.023,hand+' touches the 23 mm tube radius: '+gap);
+  assert.ok(bounds.get('head').max.y<1.62,'the hood clears the Dusthawk roof');
+  for(const foot of ['footL','footR']) assert.ok(bounds.get(foot).min.y>.727,'both boots clear the footwell floor');
+  console.log('Dusthawk grip gaps in metres',palms,'roof clearance',1.62-bounds.get('head').max.y,
+    'boot clearances',...['footL','footR'].map(foot=>bounds.get(foot).min.y-.727));
+  road.actors.push({id:'ash-car/crew/0',riderCrew:true});
+  drawSeats();
+  assert.equal(passenger.parent,null,'the seat empties when its crew leaves');
+  assert.equal(vehicle.userData.driver.visible,false,'the escaped driver leaves an empty car');
+  road.actors=[];car.roadRider.phase='wrecked';drawSeats();
+  assert.equal(mounted.group.children.some(man=>man.userData.fightActor==='ash-car/seat'),false,
+    'the wreck stays empty after both escaped crew have left the scene');
+  car.roadRider.phase='fighting';
+  road.night2={};drawSeats();
+  assert.equal(vehicle.userData.driver.visible,true,'the same mesh gives the stock driver back to Night 2');
+  delete road.night2;road.actors=[];drawSeats();
+  assert.equal(vehicle.userData.driver.visible,false,'the Ash job takes ownership again');
+  mounted.update({},null,near,null,vehicleFor);
+  assert.equal(vehicle.userData.driver.visible,true,'leaving the job restores the original driver on a reusable car');
+  mounted.dispose();
+  view.dispose();
+}

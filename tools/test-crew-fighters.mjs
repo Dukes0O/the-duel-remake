@@ -1,3 +1,4 @@
+import {closedParts} from './people-mesh-topology.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -222,27 +223,6 @@ function trunkWidth(mesh, height) {
   assert.ok(crossings.length > 0, 'trunk slice must cross the body');
   return Math.max(...crossings) - Math.min(...crossings);
 }
-function closedParts(geometry) {
-  // glTF splits vertices at UV/colour seams. Weld equal positions before
-  // checking surface edges and connected parts; never weld nearby surfaces.
-  const positions = geometry.attributes.position, keys = new Map(), welded = [];
-  for (let i = 0; i < positions.count; i++) {
-    const key = [positions.getX(i), positions.getY(i), positions.getZ(i)].map(n => n.toFixed(6)).join(',');
-    if (!keys.has(key)) keys.set(key, keys.size);
-    welded.push(keys.get(key));
-  }
-  const parents = Array.from({length: keys.size}, (_, i) => i), edges = new Map();
-  const root = i => parents[i] === i ? i : (parents[i] = root(parents[i]));
-  const indices = geometry.index.array;
-  for (let i = 0; i < indices.length; i += 3) for (let j = 0; j < 3; j++) {
-    const a = welded[indices[i + j]], b = welded[indices[i + (j + 1) % 3]];
-    parents[root(a)] = root(b);
-    const key = a < b ? `${a}/${b}` : `${b}/${a}`;
-    edges.set(key, (edges.get(key) || 0) + 1);
-  }
-  return {parts: new Set(parents.map((_, i) => root(i))).size,
-    openEdges: [...edges.values()].filter(count => count !== 2).length};
-}
 
 check('photographic outline references retain their approved source bytes', () => {
   for (const [id, sheet] of CREW.map((id, i) => [id, i < 4 ? 1 : 2]))
@@ -280,13 +260,15 @@ let rowMeasurements;
 function fullRowMeasurements() {
   if (!rowMeasurements) {
     const recipe = fileURLToPath(new URL('./crew-photo-rows.py', import.meta.url));
-    rowMeasurements = JSON.parse(execFileSync(process.env.PYTHON || 'python', [recipe], {encoding:'utf8'}));
+    const args = process.env.CREW_TRIAL ? [recipe, '--trial', process.env.CREW_TRIAL] : [recipe];
+    rowMeasurements = JSON.parse(execFileSync(process.env.PYTHON || 'python', args, {encoding:'utf8'}));
   }
   return rowMeasurements;
 }
 check('vesper: both cloth edges of her wide arm opening retain the photographed rows', () => {
   const counts=fullRowMeasurements().vesper;
   // The released donor missed 5,592/5,630 cloth pixels and covered 6,851/6,830 blue pixels.
+  // Vesper's own fitted near and far counts below may only be lowered.
   for (const [detail, missed, covered] of [['near',928,882],['far',1280,943]]) {
     const row=counts[detail].edges;
     assert.deepEqual([row.garment,row.studio],[14610,10747],detail+' source pixels');

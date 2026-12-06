@@ -8,6 +8,7 @@ import {warlordEnabled} from './warlords/index.js';
 import {featureFlags as defaultFeatureFlags} from './feature-flags.js';
 import {waterNextUp, waterWallMarkup} from './story/water-ui.js';
 import {emberNextUp, emberWallMarkup} from './story/ember-ui.js';
+import {night5Count, night5ReplayAvailable} from './story/night-5-save.js';
 import {savedLedger} from './story/ledger-save.js';
 import {CHAPTERS, chapterForNight, chapterOffered, chapterTitle} from './story/chapters.js';
 import {night2Page} from './world/jobs/night-2.js';
@@ -19,6 +20,13 @@ import {canRunTimber} from './world/open/home-timber-rule.js';
 import {apprenticeAway} from './world/open/content/home-timber.js';
 
 const button = (label, action) => `<button type="button" data-action="${action}">${label}</button>`;
+function nightsFound(profile, ledger) {
+  const count = night5Count(profile);
+  const replay = night5ReplayAvailable(profile, ledger);
+  return '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
+    '<p>Endings found: ' + count.endings + ' of 4. Choices seen: ' + count.choices + ' of 36.</p>' +
+    (replay ? button('Play Night 5 again', 'story-night-5') : '') + '</article>';
+}
 const courseNames = new Map(COURSE.map(course => [course.id, course.name]));
 const defeated = (career, id) => career?.warlords?.[id]?.defeated === true ||
   Array.isArray(career?.warlords?.defeated) && career.warlords.defeated.includes(id);
@@ -125,6 +133,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
       (featureFlags?.enabled('home-ground') === true && canBorrowDigger(savedOpenRecord(profile)?.home) ?
         button("Go out in Tin Town's digger", 'story-open-digger') : '') +
       button('What people remember', 'yard-ledger') + '</article>' : '') +
+      (ledgerAvailable && featureFlags?.enabled('story-night-5') === true ? nightsFound(profile, ledger) : '') +
       emberWallMarkup(ember) + waterWallMarkup(water) + (storyWall ? cardWallScreen(profile,escapeHTML) : '');
   } else if (panel === 'ledger' && ledgerAvailable) {
     const ledger = savedLedger(profile), page = night2Page(ledger);

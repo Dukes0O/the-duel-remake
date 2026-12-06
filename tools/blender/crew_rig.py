@@ -4,8 +4,8 @@ import math
 import bpy
 from mathutils import Vector
 
-CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up',
-         'aim', 'fire', 'reload', 'repair', 'enter', 'exit']
+CREW_DURATIONS = {'idle':2, 'walk':1, 'sprint':.65, 'jump':.8, 'knockdown':1, 'get-up':1.2,
+                  'aim':1, 'fire':.3, 'reload':2.2, 'repair':1.2, 'enter':.8, 'exit':.8}
 
 
 def make_rig(name, height, wide):
@@ -37,7 +37,7 @@ def make_rig(name, height, wide):
     return rig
 
 
-def animate(rig, body, height):
+def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
     scale = height / 1.83
     scene = bpy.context.scene
     scene.render.fps = 24
@@ -94,14 +94,15 @@ def animate(rig, body, height):
         best=min([i*.1 for i in range(-25,26)],key=error)
         best=min([best+(i-5)*.012 for i in range(11)],key=error)
         pb.rotation_euler.x=best
-    for clip in CLIPS:
-        duration={'idle':2,'walk':1,'sprint':.65,'jump':.8,'knockdown':1,
-                  'get-up':1.2,'aim':1,'fire':.3,'reload':2.2,'repair':1.2,'enter':.8,'exit':.8}[clip]
-        frames=[1+round(duration*24*i/8) for i in range(9)]
+    for clip, duration in durations.items():
+        # Key the smotherer's staggered joints and brief strike on actual frames.
+        # The released crew retains its original nine support samples.
+        samples = round(duration*24) if pose else 8
+        frames = [1+round(duration*24*i/samples) for i in range(samples+1)]
         action=bpy.data.actions.new(clip)
         rig.animation_data.action=action
         for i,frame in enumerate(frames):
-            p=i/8
+            p=i/samples
             wave=math.sin(p*math.tau)
             for pb in rig.pose.bones:
                 pb.rotation_euler=(0,0,0)
@@ -200,6 +201,10 @@ def animate(rig, body, height):
                 rot('upper_arm.R',-1.12*crouch,0,-.45*t)
                 rot('forearm.R',-.45*crouch)
                 rot('upper_arm.L',-.5*crouch,0,.2*t)
+            elif pose:
+                pose(clip,p,rot)
+                if reach:
+                    reach(rig,clip,p)
             for pb in rig.pose.bones:
                 pb.keyframe_insert(data_path='rotation_euler',frame=frame)
                 pb.keyframe_insert(data_path='location',frame=frame)

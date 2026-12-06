@@ -118,13 +118,15 @@ if __name__ == '__main__':
     parser.add_argument('--revision', help='Measure the released assets at this Git revision')
     parser.add_argument('--pixels', action='store_true', help='Include source-column and row pairs')
     parser.add_argument('--folder', default='crew', choices=('crew','trial'))
+    parser.add_argument('--trial', choices=FRONTS, help='Measure this fighter from trial and everyone else from the selected folder')
     parser.add_argument('people', nargs='*')
     args = parser.parse_args()
     result = {}
     for name in args.people or FRONTS:
         if name not in FRONTS:
             parser.error('unknown fighter '+name)
-        path = f'public/assets/models/wasteland/{args.folder}/{name}.glb'
+        folder = 'trial' if name == args.trial else args.folder
+        path = f'public/assets/models/wasteland/{folder}/{name}.glb'
         raw = subprocess.check_output(['git','show',f'{args.revision}:{path}'],cwd=ROOT) if args.revision else (ROOT/path).read_bytes()
         result[name] = compare(name,raw,args.pixels)
     print(json.dumps(result))

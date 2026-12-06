@@ -158,6 +158,30 @@ node node_modules/vite/bin/vite.js build --outDir dist-next
 node node_modules/vite/bin/vite.js preview --outDir dist-next --host localhost --port 5188 --strictPort
 ```
 
+## Career copies on this laptop
+
+Chrome has twice deleted the game's browser storage, so the live game also keeps the career as ordinary files in
+`%USERPROFILE%\Documents\The Duel\saves\`. That is the folder named `Documents` inside the Windows user folder.
+Where OneDrive has moved "Documents", Explorer's Documents shortcut opens another folder, so paste the path above into
+Explorer. `DUEL_SAVES_DIR` chooses another folder (tests use a temporary one). Nothing leaves the laptop.
+
+- Only the live preview server on `localhost:5174` takes or returns copies (`tools/career-copy-plugin.mjs`). The game
+  sends one about ten seconds after saves go quiet, and at start only when the folder holds none. A copy waits during a
+  drive or flight.
+- `career-<number>-<UTC time>-<code>.json` is a complete career export. The newest 20 are kept, and the newest of each
+  of the last 30 days that have one. The higher number is the newer copy.
+- `leftover-<UTC time>-<code>.json` is what was left in Chrome just before a recovery. It is never removed by the game
+  and never loaded by it.
+- If three copies in a row fail, the game shows one small note and keeps trying.
+- **Recovery.** When Chrome's career is missing, or there is no career at all, and a copy exists, the game shows
+  "Chrome lost the saved career", the copy's time and drivers, and **Load this copy**. When Chrome's career is missing
+  and there is no copy, the old recovery screen gains **Start a new career**, which asks first. Nothing is cleared
+  until a button is pressed and the leftover file is written. If the folder's copies cannot be read, the game does not
+  start an empty career.
+- A game server that is already running does not gain or change this by a release. After a release that adds it, or
+  changes `tools/career-copy-plugin.mjs`, close the black game window and start the game again. Other releases need no
+  restart: each check reads the game's current rules.
+
 ## Forward fixes and saves
 
 Correct faults and release a new tested build. Do not restore a prior release

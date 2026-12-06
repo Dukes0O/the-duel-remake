@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import {createOnFootFigures} from '../onfoot-figures.js';
+import {createAshFigures} from './ash-bodies.js';
 import {BELLOWS_RULE as R} from './jobs/bellows-rule.js';
 
 // Plain load and ash for Claude to redraw. Only the job owns their state.
-export function createBellowsView(course) {
+export function createBellowsView(course,loadAsset) {
   const group = new THREE.Group();
   group.name = 'The stolen bellows and ash';
   group.visible = false;
@@ -17,16 +17,16 @@ export function createBellowsView(course) {
   const ashMaterial = new THREE.MeshBasicMaterial({color: 0x77736e, side: THREE.DoubleSide,
     fog: false, transparent: false, depthWrite: true});
   const clouds = new Map();
-  const figures = createOnFootFigures({capacity:1});
+  const figures = createAshFigures({capacity:1,loadAsset,defaultRole:'raider'});
   group.add(load, figures.group);
   return {group, load, clouds, figures,
-    update(state, drawnShift) {
+    update(state, drawnShift, player) {
       const worldJob = state?.arena?.mode === 'world-job' ? state.arena.worldJob : null;
       const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
       group.visible = step?.bellows === true;
       load.visible = false;
       figures.update(group.visible ? (worldJob.actors ?? []).filter(actor => actor.bellowsThief) : [],
-        {active:group.visible,drawnShift});
+        {active:group.visible,drawnShift,time:worldJob?.clockSec,player:player ?? state?.fighter});
       const active = new Set();
       if (group.visible) {
         const carried = job.stepState ?? {};

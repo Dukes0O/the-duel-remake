@@ -24,6 +24,9 @@ const pageFunctions = {
     return window.__qaApp.visualReady && status === 'racing' && onFoot &&
       arena?.worldJob?.definition?.id === 'open-roam' && arena.worldJob.storyPeople?.some(person => person.id === 'moss');
   },
+  // The game takes no keys while it prepares the scene (a car model still loading after the trip starts), and the
+  // player sees it is not ready, so a press waits for it as the player would.
+  sceneReady: () => window.__qaApp?.visualReady === true,
   interact: () => {
     const app = window.__qaApp;
     app.keys.KeyF = true;
@@ -132,11 +135,13 @@ export async function run(context) {
   const name = await evaluate('seedTrip', EMBER_JOBS, ledger);
   for (const action of ['wasteland-visit', 'yard-cards', 'story-open-roam']) await click('control', action);
   await wait('roamReady');
+  await wait('sceneReady');
   await evaluate('interact');
   await click('line', name + ',');
   await click('line', 'something you can teach');
   await click('option', "You're coming with me");
   await evaluate('moveToMoss');
+  await wait('sceneReady');
   await evaluate('interact');
   await click('line', 'ready to ride beside you');
   await click('option', "I'll take the long road");
@@ -149,6 +154,7 @@ export async function run(context) {
   for (const [night, runs] of [[4, 0], [5, 1]]) {
     await wait('roamReady');
     await evaluate('waitForDusk');
+    await wait('sceneReady');
     await evaluate('interact');
     await click('line', 'Shall we bank the hearth?');
     await click('option', "Let's bank the hearth");

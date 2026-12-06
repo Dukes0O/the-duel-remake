@@ -129,8 +129,9 @@ export const GAS_RUN_LINES = Object.freeze({start: START_LINE, raid: 'story.embe
 
 // The job definition of one run, from the road, the feud (1 to 4), the number of runs already arrived and the difficulty.
 // `furnaceDead` (the battle has been won): a Boneyard run carries `wreck`, where the scene draws the dead furnace.
-export function gasRunJob({road, feud = 2, runs = 0, difficulty = 'medium', furnaceDead = false, routineRun = null, mesaTunnel = false, mesaRadio = null} = {}) {
+export function gasRunJob({road, feud = 2, runs = 0, difficulty = 'medium', furnaceDead = false, routineRun = null, mesaTunnel = false, mesaRadio = null, plated = false} = {}) {
   if (!validRoad(road)) throw new RangeError(`There is no gas road called ${JSON.stringify(road)}.`);
+  const speed = plated ? 28 / 3.6 : 9;
   const normal = GAS_RUN_PATHS[road];
   const route = mesaTunnel ? mesaGasPath(GAS_RUN_PATHS.boneyard[0], GAS_RUN_PATHS.boneyard.at(-1)) : normal;
   const original = gasRunAmbushes(road, feud, runs);
@@ -144,12 +145,14 @@ export function gasRunJob({road, feud = 2, runs = 0, difficulty = 'medium', furn
   const step = Object.freeze({kind: 'escort', what: `Keep Big Bess safe on the ${road === 'long' ? 'long road' : 'Boneyard road'} to Tin Town.`,
     actorId: 'big-bess',
     ...(mesaTunnel ? {mesaTunnel: true} : {}),
+    ...(plated ? {plated: true} : {}),
     // No stand-in car: the Scablands scene draws Big Bess's own truck at this actor's spot, as in job 4.
-    actor: Object.freeze({id: 'big-bess', renderCar: false, escort: true, health: 100, speed: 9, path: route, start: escortTruckStart(route)}),
-    path: route, destination: route.at(-1), speed: 9, health: 100, restLineId: 'story.ember.moss.3', restartFrom: 'last-marker', restSeconds: 3, lentWeapon: 'flamethrower', giveUpLineId: GAS_RUN_LINES.giveUp,
+    actor: Object.freeze({id: 'big-bess', renderCar: false, escort: true, health: 100, speed, path: route, start: escortTruckStart(route)}),
+    path: route, destination: route.at(-1), speed, health: 100, restLineId: 'story.ember.moss.3', restartFrom: 'last-marker', restSeconds: 3, lentWeapon: 'flamethrower', giveUpLineId: GAS_RUN_LINES.giveUp,
     carStart: escortCarStart(route, GAS_RUN_START_BEHIND_METRES, undefined, ESCORT_TRUCK_START_ALONG_METRES),
     ...(routineRun ? {measureGas: GAS_ROUTINE.fullLoad} : {}),
-    ambushes, raidLineId: GAS_RUN_LINES.raid, startLineId: START_LINE[road],
+    ambushes: plated ? ambushes.map(row => ({...row, count: row.count + 1})) : ambushes,
+    raidLineId: GAS_RUN_LINES.raid, startLineId: plated ? 'day-4-bess-plated' : START_LINE[road],
     arrival: Object.freeze({wholeLineId: GAS_RUN_LINES.whole, hurtLineId: GAS_RUN_LINES.hurt, hurtBelow: GAS_RUN_LINES.hurtBelow,
       thenLineIds: reachesWarParty ? Object.freeze([GAS_RUN_LINES.warParty]) : Object.freeze([])})});
   return Object.freeze({id: `gas-run-${road}`, storyId: 'everburn', run: true, road, name: 'Gas Run', kind: 'escort',
@@ -157,8 +160,9 @@ export function gasRunJob({road, feud = 2, runs = 0, difficulty = 'medium', furn
     ...(mesaTunnel ? {groundTunnels: mesaTunnelSegments()} : {}),
     ...(mesaRadio ? {mesaRadio} : {}),
     ...(routineRun ? {routineRun} : {}),
+    ...(plated ? {captions: {'day-4-bess-plated': "Moss: The plate is heavy, so Bess only does twenty-eight kilometres an hour now, downhill. The riders get one more go at us on every stretch. You're the one who wanted plate."}} : {}),
     // What the child-pace Easy rule gives: the raids' raiders, one fewer on Easy (never fewer than one).
-    raids: Object.freeze(ambushes.map(item => Object.freeze({id: item.id, count: ambushRaiders(item, difficulty)}))),
+    raids: Object.freeze(step.ambushes.map(item => Object.freeze({id: item.id, count: ambushRaiders(item, difficulty)}))),
     easy: Object.freeze({truckHealth: 100, raiderPressure: 'low', breakdownRecovery: 'one-rest-then-restart'}),
     ...(furnaceDead === true && road === 'boneyard' ? {wreck: FIELD_BATTLE.wreck} : {}),
     steps: [step]});

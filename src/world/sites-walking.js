@@ -1,4 +1,4 @@
-import {placeWalkCells} from './site-walk-cells.js';
+import {placeWalkCells,supportTriangles,triangleHeight} from './site-walk-cells.js';
 import {siteWalkData} from '#sites-walk-data';
 import {createSolidGrid} from './scablands-solids.js';
 import {scablandsSurfaceHeightAt as heightAt} from './scablands-ground.js';
@@ -15,32 +15,6 @@ function placed(family, key, at, options) {
   return placeWalkCells(packed, at, options?.owner ?? key, options);
 }
 
-// Use a horizontal index to sample the small set of triangles under the feet.
-function supportTriangles(packed, origin, base, heading = 0) {
-  const c = Math.cos(heading), s = Math.sin(heading), triangles = [];
-  for (let i = 0; i < packed.length; i += 9) {
-    const points = [];
-    for (let j = i; j < i+9; j += 3) {
-      const x = packed[j]/1000, z = packed[j+2]/1000;
-      points.push({x:origin.x+c*x+s*z, z:origin.z-s*x+c*z, y:base+packed[j+1]/1000});
-    }
-    const [a,b,d] = points;
-    const west = Math.min(a.x,b.x,d.x), north = Math.min(a.z,b.z,d.z);
-    const east = Math.max(a.x,b.x,d.x), south = Math.max(a.z,b.z,d.z);
-    triangles.push({heading:0,x:(west+east)/2,z:(north+south)/2,halfX:(east-west)/2,halfZ:(south-north)/2,a,b,d});
-  }
-  return triangles;
-}
-
-function triangleHeight({a,b,d}, x,z) {
-  const det = (b.x-a.x)*(d.z-a.z)-(d.x-a.x)*(b.z-a.z);
-  if (Math.abs(det)<1e-8) return null;
-  const u = ((x-a.x)*(d.z-a.z)-(d.x-a.x)*(z-a.z))/det;
-  const v = ((b.x-a.x)*(z-a.z)-(x-a.x)*(b.z-a.z))/det;
-  if (u < -1e-6 || v < -1e-6 || u+v > 1+1e-6) return null;
-  return a.y+u*(b.y-a.y)+v*(d.y-a.y);
-}
-
 export function installOutpostWalking(grid,layout) {
   const cells = [];
   for (const post of layout.outposts) {
@@ -51,6 +25,19 @@ export function installOutpostWalking(grid,layout) {
   const triangles = layout.outposts.flatMap(post => supportTriangles(
     siteWalkData.outposts['support/'+post.id] ?? [],post,post.base,post.heading));
   grid.setOpenWalking('town-outposts',supportedGrid(cells,triangles));
+}
+
+// Night 1's sixteen kerbs along the Girder Bridge, each cut from the one drawn kerb and set down where the job stands it.
+export function installKerbWalking(grid,rails) {
+  grid.setOpenWalking('night-1-bridge',createSolidGrid(rails.flatMap(rail=>
+    placed('night','night-1-kerb',{...rail.position},{heading:rail.heading,owner:rail.id})),null,3));
+}
+
+// Mrs Vane's kiosks, what she has put up at her sites and Vane Reach, each cut from its drawing and set down where the town drive put it.
+export function installVaneWalking(grid,vane) {
+  const pieces = [...vane.kiosks,...vane.sites.flatMap(site=>site.pieces),vane.reach];
+  grid.setOpenWalking('town-vane',createSolidGrid(pieces.flatMap(piece=>
+    placed('vane','vane/'+piece.piece,{...piece,y:piece.base},{heading:piece.heading,owner:piece.id})),null,3));
 }
 
 function supportedGrid(cells,triangles) {

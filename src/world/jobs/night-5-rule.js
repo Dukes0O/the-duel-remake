@@ -1,4 +1,4 @@
-import {applyChoice, FEUD_WORDS, ledgerPageData} from '../../story/ledger.js';
+import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 
 export const LONG_COLD_HEAT = 2;
@@ -16,12 +16,13 @@ export function night5FireRule(ledger) {
 }
 
 function shipsHaveEmber(ledger) {
-  return ledger.words['deck-folk'] === 'Sworn' && !has(ledger, 'ships-watch-broken');
+  return !has(ledger, 'imre-promise-broken') && !has(ledger, 'ships-watch-broken') &&
+    (has(ledger, 'imre-embers-paid') || ledger.words['deck-folk'] === 'Sworn');
 }
 
 export function night5Fires(ledger) {
   return [
-    ...(['dot-pies', 'dot-oven-lit'].some(id => has(ledger, id)) ? ['dot'] : []),
+    ...(['dot-pies', 'dot-bakes-for-school', 'dot-oven-lit'].some(id => has(ledger, id)) && !has(ledger, 'dot-promise-broken') ? ['dot'] : []),
     ...(has(ledger, 'school-fire-long-cold') ? ['school'] : []),
     ...(shipsHaveEmber(ledger) ? ['ships'] : []),
     ...(friendly(ledger.words.walkers) && !['wash-camp-taken', 'walkers-with-clinker'].some(id => has(ledger, id))
@@ -65,7 +66,7 @@ function answerBoy(state, id, asked) {
   const gives = id === 'give-boy-ember' || id === 'carry-clinker-ember';
   const carried = id === 'carry-clinker-ember';
   if ((gives && !state.ledger.stocks.embers) || (carried && !night5CanCarry(state))) return state;
-  const questions = NIGHT_5_QUESTIONS.filter(key => asked.includes(key));
+  const questions = NIGHT_5_QUESTIONS.filter(key => state.asked.includes(key) || asked.includes(key));
   const effects = questions.length ? [mark('boy-was-asked')] : [];
   if (gives) effects.push(stock(-1));
   if (id === 'give-boy-ember') effects.push(mark('ember-to-clinker'));
@@ -92,7 +93,7 @@ export function warmNight5Hearth(state) {
 export function seeNight5Lights(state) {
   if (state.parley !== 'accepted' || state.tower) return state;
   const fires = night5Fires(state.ledger);
-  return {...state, tower: {fires, fewerRaiders: fires.length > 0 && fires.length < 3 ? 2 : 0, oldSmokeIn: false}};
+  return {...state, tower: {fires, fewerRaiders: fires.length > 0 ? 2 : 0, oldSmokeIn: false}};
 }
 
 export function chooseNight5(state, id, asked = []) {
@@ -112,7 +113,7 @@ export function chooseNight5(state, id, asked = []) {
   if (state.emberDelivered && !state.parley && ['accept-parley', 'refuse-parley'].includes(id))
     return {...state, parley: id === 'accept-parley' ? 'accepted' : 'refused'};
   if (id === 'invite-smoke' && state.tower?.fires.length >= 3 && night5FireRule(state.ledger) !== 'tin-town')
-    return record({...state, tower: {...state.tower, oldSmokeIn: true}}, id, [mark('old-smoke-at-hearth')]);
+    return record({...state, tower: {...state.tower, oldSmokeIn: true, fewerRaiders: 0}}, id, [mark('old-smoke-at-hearth')]);
   return state;
 }
 
@@ -130,7 +131,7 @@ export function night5Midnight(state) {
     insideFence: [...(boyInside ? ['clinkers-boy'] : []), ...(state.tower?.oldSmokeIn ? ['old-smoke'] : [])],
     lamps: state.ledger.marks.filter(id => id.startsWith('ash-raid-lamp/4/')).map(id => id.slice('ash-raid-lamp/4/'.length)),
   };
-  return {...state, midnight, completed: true, page: ledgerPageData(state.ledger)};
+  return {...state, midnight};
 }
 
 const at = place => place.position ?? place;

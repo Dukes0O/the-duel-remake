@@ -452,11 +452,21 @@ if 'private_directories' in globals():
     OUT, EDITABLE = private_directories
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence_date import evidence_date
+# Build the named Ash body on the crew skeleton. The default crew batch has its own nine outputs.
+if args.only in ('ash-smotherer','ash-thrower','ash-raider'):
+    if not args.trial:
+        OUT = root / 'public/assets/models/wasteland/people'
+    from ash_smotherer import fitting, thrower_fitting, raider_fitting, pose as ash_pose, reach_burner, throw_wrist, riding_limbs, compress_atlas, DURATIONS as SMOTHERER_DURATIONS
+    limit = None if args.paths_only else (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
+    build_ash = {'ash-smotherer':fitting,'ash-thrower':thrower_fitting,'ash-raider':raider_fitting}[args.only]
+    CREW = {args.only: build_ash(work_clothes, limit)}
+    EDITABLE = root / 'art-build/ash-men'
 legacy_review = args.crew is not None or args.round is not None
 if args.crew and args.crew != 'all':
     args.only = args.crew
 round_number = args.round or 1
-evidence_folder = Path(os.environ.get('DUEL_EVIDENCE_DIR') or root / '.evidence' / evidence_date() / 'crew' / f'round-{round_number}')
+evidence_subject = 'PEOPLE-REBUILD-ASH-MEN' if args.only in ('ash-smotherer','ash-thrower','ash-raider') else 'crew'
+evidence_folder = Path(os.environ.get('DUEL_EVIDENCE_DIR') or root / '.evidence' / evidence_date() / evidence_subject / f'round-{round_number}')
 if not evidence_folder.is_absolute():
     evidence_folder = root / evidence_folder
 if args.paths_only:
@@ -842,6 +852,52 @@ def fit_hardware(person, item):
     # The filters have a rounded lip. The stitched pouches keep their square corners.
     rings = np.array([section(middle + Z * radii[2] * z, X, Y, radii[0] * r, radii[1] * r, 16, power)
                       for z, r in [(1,.68),(.78,1),(-.72,1),(-1,.68)]])
+    if name == 'rider scarf':
+        # The overlapping wraps rise beneath the jaw and taper into the jacket.
+        rings = np.array([section(middle + Z*radii[2]*z - Y*radii[1]*offset, X, Y,
+                                  radii[0]*width, radii[1]*depth, 24, 2.08)
+                          for z,width,depth,offset in [(1,.68,.71,0),(.83,.82,.82,.02),
+                              (.65,.88,.84,.06),(.54,.83,.78,.08),(.38,.96,.94,.08),
+                              (.23,1,1,.13),(.07,.88,.83,.16),(-.09,.98,.93,.19),
+                              (-.27,.91,.85,.23),(-.45,.74,.74,.29),(-.68,.55,.56,.33),(-1,.26,.36,.37)]])
+        # The wrap sits high at the back. The loose front corner drops into the
+        # collar instead of leaving a level rim standing out above the sleeves.
+        for ring in rings:
+            for point in ring:
+                forward = max(0., (middle[1]-point[1])/radii[1])
+                low = float(np.clip((middle[2]+radii[2]-point[2])/(2*radii[2]),0.,1.))
+                point[2] -= (.010 + .039*forward)*low
+                point[0] = middle[0]+(point[0]-middle[0])*(1.-.14*low)
+    if name.startswith('ash sack '):
+        # A tied cloth sack pinches below the knot and carries most of its mass low.
+        rings = np.array([section(middle + Z*radii[2]*z, X, Y, radii[0]*w, radii[1]*d, 16, 2.)
+                          for z,w,d in [(1,.30,.24),(.90,.36,.28),(.75,.16,.17),(.55,.51,.55),
+                                        (.21,.80,.82),(-.32,1,1),(-.70,.92,.89),(-.97,.63,.59),(-1,.28,.31)]])
+    if name == 'wet sack roll':
+        from copy import copy
+        # A wet roll sags between its rope bindings. Fit the side and its spiral
+        # to their own photographed patches even after moving it behind the arm.
+        rings = []
+        for axial,radius in [(-1,.56),(-.90,.83),(-.74,.96),(-.66,.79),(-.55,.95),
+                             (.02,1.),(.39,.99),(.49,.81),(.61,.98),(.84,.91),(1.,.80),
+                             (1.02,.65),(.95,.51),(1.01,.37),(.94,.22),(.99,.04)]:
+            centre = middle + X*radii[0]*axial + Z*radii[2]*(.16*axial-.10*(1-axial*axial))
+            ring = section(centre,Y,Z,radii[1]*radius,radii[2]*radius,24,2.08)
+            for i,point in enumerate(ring):
+                angle = 2*math.pi*i/len(ring)
+                point[:] = centre + (point-centre)*(1+.047*math.sin(3*angle+axial)+.027*math.sin(7*angle))
+            rings.append(ring)
+        for label,shell,view,col,row,span in [
+                (name,rings[:10],'rear',320,322,150),
+                ('wet sack spiral',rings[9:],'left',389,321,143)]:
+            add_shell(person,label,np.asarray(shell),{joint:1},{'top':(.04,0),'bottom':(.04,0)})
+            source=copy(person.shots[view])
+            source.scale=height*shot.scale/span
+            across=-middle[0] if view=='rear' else -middle[1]
+            source.centre=col-across/source.scale
+            source.ground=row+middle[2]/source.scale
+            person.parts[-1].update(rigid=joint,surface=(.95,0.),scarf=source)
+        return
     if name.endswith(('-pauldron','-lame')):
         # The domed top seats inside the sleeve. The lower rim flares over
         # the outside of the upper arm, as it does in the profile.
@@ -872,7 +928,10 @@ def fit_hardware(person, item):
         yaw = math.radians(-14 if name.startswith('left') else 14)
         across = X * math.cos(yaw) + Y * math.sin(yaw)
         forward = X * math.sin(yaw) - Y * math.cos(yaw)
-        rings = np.array([section(middle + forward*radii[1]*d, across, Z,
+        tilt = math.radians(person.spec.get('goggle_tilt', 0.))
+        up = Z*math.cos(tilt) - forward*math.sin(tilt)
+        forward = forward*math.cos(tilt) + Z*math.sin(tilt)
+        rings = np.array([section(middle + forward*radii[1]*d, across, up,
                                   radii[0]*r, radii[2]*r, 20, 2.)
                           for d,r in [(-1,.63),(-.5,.82),(.46,.98),(.79,1),(.94,.89),(.65,.74),(.64,.37),(.64,.035)]])
     add_shell(person, name, rings, {joint:1}, {'top':(.04,0),'bottom':(.04,0)})
@@ -886,7 +945,9 @@ def fit_hardware(person, item):
         person.parts[-1]['scarf'] = shot
     if name in person.spec.get('metal_fittings', ()):
         person.parts[-1]['surface'] = (.48,.72)
-    elif name in ('hair-knot', 'hip-rag'):
+    elif name.endswith('-goggle') and 'goggle_surface' in person.spec:
+        person.parts[-1]['surface'] = person.spec['goggle_surface']
+    elif name in ('hair-knot', 'hip-rag', 'rider scarf'):
         person.parts[-1]['surface'] = (.93,0.)
     else:
         person.parts[-1]['surface'] = (.48,.55) if name.endswith(('filter','-goggle')) else (.74,.08)
@@ -1023,7 +1084,9 @@ def fit_top(person, spec, obj):
     neck, so that lid showed as a black disc under her chin. And her top ends on her thighs, where a
     lid's edge stood off the legs as a hem.
     """
-    around = spec['around']
+    # Each slit duplicates one longitudinal column so the edges can move apart.
+    slits = spec.get('slits', {})
+    around = spec['around'] + sum(edge in slits for edge in ('front', 'back'))
     mesh = obj.data
     co = np.empty(len(mesh.vertices) * 3)
     mesh.vertices.foreach_get('co', co)
@@ -1052,7 +1115,8 @@ def fit_top(person, spec, obj):
     rings[..., :2] = middle + (rings[..., :2] - middle) * (1 - (1 - np.array(drawn)) * low_down[..., None])
     mesh.vertices.foreach_set('co', rings.ravel())
     mesh.update()
-    add_caps(person, rings, B['read_object'](obj)[2], {'bottom': (.9, 0)})
+    if not slits:
+        add_caps(person, rings, B['read_object'](obj)[2], {'bottom': (.9, 0)})
 
 
 def fit_bracer_return(level, front, spec):
@@ -1121,6 +1185,22 @@ def arm(person, spec, side):
         station[4] = float(a)
         # A raised arm shows its depth as its height: an arm much deeper than it is wide reads as a slab.
         station[5] = float(np.clip(half(station[1][2]), a * .9, a * spec['deepest']))
+    if 'drape' in spec:
+        distance, widths, depths = np.transpose(spec['drape'])
+        for station in stations:
+            arc, centre, tangent = station[:3]
+            if arc > distance[-1] + .055:
+                continue
+            influence = float(np.clip((distance[-1]+.055-arc)/.055,0.,1.))
+            segment = min(np.searchsorted(lengths,arc,'right')-1,len(points)-2)
+            axis = points[segment] + tangent*(arc-lengths[segment])
+            # Put the crown inside the coat's armhole. The cloth then falls away
+            # from the upper arm to a slightly wider hem over the wrapped elbow.
+            axis[0] *= 1. - .16*max(0.,1.-arc/.16)
+            centre[0] += influence*(axis[0]-centre[0])
+            centre[2] += influence*.008*max(0.,1.-arc/.16)
+            station[4] += influence*(np.interp(arc,distance,widths)-station[4])
+            station[5] += influence*(np.interp(arc,distance,depths)-station[5])
     stations = thin(stations, .003, .05, lambda st: (st[0], st[4], st[5], *st[1]))
     # The arm ends in a ball at the shoulder. Her top is sleeveless, so the ball is her bare shoulder: it
     # shows above the armhole and turns with the arm.
@@ -1351,6 +1431,24 @@ def build(key, spec):
         person.parts[-1]['rigid'] = 'pelvis'
         person.parts[-1]['surface'] = (.56,.56)
     image, caps = paint(person)
+    if key in ('ash-smotherer','ash-thrower','ash-raider'):
+        # Retain every thread and eye pixel at the full photo resolution. Rounding
+        # to the nearest even byte costs at most one level per colour channel.
+        rgba = np.empty((spec['atlas'], spec['atlas'], 4), dtype=np.float32)
+        image.pixels.foreach_get(rgba.ravel())
+        # In the first town picture the blanket read 183/166/135 against its
+        # studio patch at 96/91/91. Leave the exposed hands and sack alone.
+        cells, _ = B['pack'](person.parts, spec['atlas']-16)
+        shades = spec.get('ash_shades', {'top': .66, 'armL': .71, 'armR': .71,
+                                        'legL': .76, 'legR': .76, 'head': .79})
+        for name, shade in shades.items():
+            x, y, w, h = cells[name]
+            rgba[::-1][y-2:y+h+2, x-2:x+w+2, :3] *= shade
+        rgba[..., :3] = np.clip(np.rint(rgba[..., :3]*127.5)*2, 0, 255)/255
+        image.pixels.foreach_set(rgba.ravel())
+        image.pack()
+        packed = compress_atlas(image.packed_file.data)
+        image.pack(data=packed, data_len=len(packed))
     if key in ('dune', 'vesper'):
         # Adjust only the photographed material that the paired game view showed too light.
         cells, _ = B['pack'](person.parts, spec['atlas']-16)
@@ -1399,6 +1497,15 @@ def build(key, spec):
                        neck_fit=({i for i,part in enumerate(person.parts) if part['name'] in ('head','inner neck')},
                                  person.z(spec['head']['chin']), person.z(spec['head']['neck_to']),spec.get('mask_return'))
                        if spec.get('collar_bind') else None)
+    if key.startswith('ash-'):
+        # GLTF flips the atlas vertical coordinate back to the photograph's row.
+        def cell_box(name):
+            x, y, w, h = cells[name]
+            return [value/spec['atlas'] for value in (x-1,y-1,x+w+1,y+h+1)]
+        for level in (body, far):
+            level['coatUv'] = cell_box('top')
+            if key != 'ash-thrower':
+                level['coatSleeves'] = cell_box('armL') + cell_box('armR')
     if spec.get('fit_final_outline'):
         for level in (body, far):
             clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
@@ -1437,7 +1544,20 @@ def build(key, spec):
         level.modifiers.new('joints', 'ARMATURE').object = rig
     # Author the ground contacts on the body as it stands in the game.
     rest_pairs = rest_meshes(person,(body,far)) if 'rest_arm_degrees' in spec else []
-    actions, support = animate(rig, body, spec['height'])
+    if key == 'ash-smotherer':
+        actions, support = animate(rig, body, spec['height'], SMOTHERER_DURATIONS, ash_pose, reach_burner)
+    elif key in ('ash-thrower','ash-raider'):
+        role = key.removeprefix('ash-')
+        ash_actions = {name: seconds for name,seconds in SMOTHERER_DURATIONS.items() if name not in ('climb','smother')}
+        if role == 'thrower':
+            ash_actions['throw'] = .8
+        else:
+            ash_actions['ride'] = 1.
+        actions, support = animate(rig, body, spec['height'], ash_actions,
+                                   lambda clip,time,rotate: ash_pose(clip,time,rotate,role),
+                                   throw_wrist if role == 'thrower' else riding_limbs)
+    else:
+        actions, support = animate(rig, body, spec['height'])
 
     # The arm check of tools/test-people-bodies.mjs, at the source: no point of the trunk, legs, head or hair
     # follows an arm joint, and no point of an arm or a hand follows anything else.

@@ -31,6 +31,39 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   is the head alone (the helper's brief holds the details). Accepted as they are: the jacket's readings in the sun
   (chest 15 dark, skirt 14 bright, as sunlight shades a coat), the hat's colour, the neck at 0.53 of the head's
   depth (the hat is part of that depth; the photograph gives 0.48), and 5.32 heads tall measured with the hat.
+- **Wim's head, round 3: her side outline and ear flaps are accepted, and her lower face goes to round 4 (Claude,
+  5 December 2026, 21:55, the helper's commit `deb006b42`, sheet `docs/board/looks/people-night-2/round-3.jpg`).**
+  From the side she now has a child's profile: the largest gap to the side photograph is 2.7 mm, and her nose, lips
+  and chin stand out. The ear flaps hang as the photographs show. Still wrong: from the front her jaw ends in a
+  straight edge across the face, where the photograph's jaw curves in to a narrow chin (the flaps hide the jaw's
+  outline, so it is traced from the skin's edge inside the photograph); below her chin a pale block with vertical
+  streaks reaches down to the knit, where the photograph shows only shadow; in the three-quarter view bands cross her
+  cheek at mouth height, because each point takes one photograph or the other; a dark line crosses her forehead and
+  reads by lamp light as a smear over her right eye; at the back the hat's band juts out as a shelf; and two flat
+  dark patches sit at the jacket's collar. Accepted as they are: the hat's shape, the face's features from the front
+  and side, and the body's picture detail at 498 pixels a metre (down from 550; the clothes still read at full length).
+- **Wim's head, round 4: her face is accepted, and her throat and ear flaps go to round 5 (Claude, 6 December 2026,
+  00:29, the helper's commit `3bcc269fc`, sheet `docs/board/looks/people-night-2/round-4.jpg`).** From the front and
+  the side she reads as the girl in the photographs. Her jaw from the front is within 2.6 mm of the edge traced on
+  the photograph, her side outline within 2.9 mm, the creases and the brow ledge are gone (64 folded edges on the
+  face down to 2), and she keeps the limits (6,450 and 1,720 triangles, 516,840 bytes). Still wrong: under her chin a
+  flat tan-to-grey panel with a hard top edge and dark smears reads as a box, and by lamp light a squared orange band
+  of the jacket's collar shows behind it, where the photograph's knit rises high round the neck and leaves only a
+  narrow strip of throat in shadow; from the side and at three-quarters the flap and the band behind it make a flat
+  slab that juts back behind her head with a stepped lower edge (round 3's flap hung closer to the photograph), and
+  from behind the band is a box and the flaps are flat boards; by lamp light a dark smudge sits on her right
+  forehead, and a pale streak runs down her right cheek. Round 5 is those three alone, in one fit round. At 8 m, the
+  distance at which the player meets her in Night 2, none of this shows.
+- **Wim's head, round 5: her ear flaps, hat band and jacket collar are accepted, and her throat goes to round 6, the
+  last on this head (Claude, 6 December 2026, 02:12, the helper's commit `a4a8c83b1`, sheet
+  `docs/board/looks/people-night-2/round-5.jpg`).** From the side and at three-quarters the flap hangs behind the ear
+  as cloth with a round tip; from behind, the band follows the round of the head; the squared orange band behind the
+  throat is gone, and the knit rises round the neck to the line traced on the photograph. The smudge on her right
+  forehead and the streak on her right cheek are locks of the photograph's own hair, and they stay. Still wrong: a
+  thin dark line runs level under her jaw from the chin back to the flap and reads as a cord tied under her chin; a
+  dark speck sits in the strip of throat, and the knit's lower V has grey and pale patches where the photograph shows
+  brown ribbed knit (blue 14 short). Side outline 2.4 mm, jaw 2.6 mm, limits held (6,450 and 1,720 triangles,
+  512,632 bytes).
 - **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
   `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
   cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78
@@ -41,8 +74,11 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   `story-people-view.js`. Every figure on the stand also stands 2.5 cm into the drawn ground; measure whether the
   game's own scenes show the same before mending it.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
-  blender and waits while one runs that is not its own.
-- **Left for after the Ash Men merge:** Night 2's scout, pursuer and Wash crews, which reuse those three bodies.
+  blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
+  starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
+  process.
+- **After Wim, Rell and Dace:** Night 2's scout, pursuer and Wash crews, which reuse the three Ash bodies merged on
+  6 December 2026.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men

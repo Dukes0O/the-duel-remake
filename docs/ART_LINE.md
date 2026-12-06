@@ -262,6 +262,10 @@ the game.
   fits turn the hands a little further each frame. Check both sides, the boot soles and repeated identical frames.
   Keep aluminium cases grey and dirty; the painted steel tank can carry brown rust.
 
+- **A replacement driver can share the seat with the car factory’s original driver.** The Ash Dusthawk already
+  draws a helmeted racer. Fit against its drawn cushion and wheel, carry the whole car transform onto the seated body,
+  and photograph the vacant seat after the crew exits. Reuse the mesh for another crew and check its original driver.
+
 - **A part that stands on a different side in each photo** (Old Smoke's chimney: left in the rear view, right in the
   overhead view, centred in the front view) is carved away to nothing. Cut it from every mask and build it as its
   own piece wearing the side photo (`old-smoke-photo.py`).
@@ -946,6 +950,10 @@ and chose it for the player's own arms the same day ("We will go with B"). Every
    leaves corners that stand out of the brow as spikes from a three-quarter view.
 3. *Hard things worn on the body* (a mask, a visor, a pack, pouches) are solid pieces fixed to one joint each. They
    are never painted flat on a shell that bends.
+   A rolled sack needs two projections. Paint its length from the full-body views and its spiral end from the profile.
+   The smotherer's profile wrapped around the whole sack put bright stripes on the side facing the player.
+   For work at a fixed prop, measure both animated wrists against the prop in the ordinary game camera.
+   The smotherer's first working pose left each wrist half a metre from the burner.
    A fitting needs a real fastening. Cinder’s belt cylinder disappeared when its separated surface was joined to
    the trunk. The loop from the belt to the cylinder’s shoulder keeps it attached. Hold a fitting on its joint,
    then blend that motion into the surrounding cloth. Picking joint weights independently from the nearest piece
