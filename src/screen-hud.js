@@ -138,7 +138,9 @@ const walkingFromWash = state => state.onFoot && state.arena?.worldJob?.night2?.
 const jobCrashShown = s => !walkingFromWash(s) && (s.crashFlash > 0 || s.impactTimer > 0) &&
   (s.combatWrecking === true || s.catastrophic === true);
 export function worldKnockoutFade(state) {
-  const job = state.arena?.worldJob?.job;
+  const world = state.arena?.worldJob, job = world?.job;
+  const raid = world?.open?.parts.home?.raid;
+  if (raid?.knockout !== undefined) return Math.min(1, raid.knockout / FOOT_FIGHT_RULE.down.seconds);
   return isCarriedFootFighter(job?.steps[job.stepIndex])
     ? Math.min(1, (job.stepState.elapsed ?? 0) / FOOT_FIGHT_RULE.down.seconds) : null;
 }
@@ -146,6 +148,7 @@ export function worldKnockoutFade(state) {
 export function worldReturnNotice(state) {
   if (state.arena?.mode !== 'world-job') return '';
   const world = state.arena.worldJob, job = world?.job;
+  if (world?.open?.parts.home?.raid?.knockout !== undefined) return 'You are knocked out.';
   if (worldKnockoutFade(state) !== null) return FOOT_FIGHT_RULE.down.notice;
   if (walkingFromWash(state)) return '';
   if (state.onFoot && state.fighter?.knockedDown) {

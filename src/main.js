@@ -5,11 +5,10 @@ import {kelpCoastProvider} from './deep/zones/kelp-coast.js';
 import {mountScreenRouter} from './screen-router.js';
 import {backupBeforeMigration, backupBeforeOriginBudget, captureCareer, createCompleteCareerExport, createIndexedDbBackupStore, requestPersistentStorage, retireSharedBest} from './career-backup.js';
 import {grantCareer, grantNoticeText} from './career-grant-2026-11-16.js';
-import {rebuildCareers, rebuildNoticeText} from './career-rebuild-2026-12-05.js';
 import {prepareScablandsStory} from './world/scablands-story-loader.js';
 import {prepareShipsSolids} from './world/ships-solids.js';
 import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, createBudgetCareerExport, ORIGIN_POINTER_KEY} from './career-budget.js';
-import {careerCopyAllowed, createCareerCopy, fetchLatestCopy, hasCareerData, sendCareerCopy, startCareerCopies} from './career-copy.js';
+import {careerCopyAllowed, fetchLatestCopy, hasCareerData, startCareerCopies} from './career-copy.js';
 import {createShowBoard} from './show-board-client.js';
 import {addStartNewCareer, copySentence, loadSavedCopy, LOST_CODE, showCopyCheckFailed, showCopyFound, startNewCareer} from './career-recovery.js';
 
@@ -21,7 +20,7 @@ const qaBackupStore=qaBuild?globalThis.__duelQaBackupStore:null;
 const backupStore=qaBackupStore??createIndexedDbBackupStore();
 // Ask the browser to keep the game's storage when the disk fills up. Start-up never waits for the answer.
 void requestPersistentStorage();
-let budgetStorage=null,grantNotice=null,rebuildNotice=null,writerLease=null;
+let budgetStorage=null,grantNotice=null,writerLease=null;
 // A browser's own errors carry a number in `code` (a full disk is 22, a timeout 23); only the writer lock's are text.
 const isWriterError=error=>typeof error?.code==='string'&&error.code.startsWith('CAREER_WRITER_');
 // SAVE-COPY-FILES: only the built game on localhost:5174 keeps a copy of the career in a file on this laptop.
@@ -87,18 +86,6 @@ await (async()=>{
     catch(error){if(isWriterError(error))throw error;console.warn('Career grant skipped: '+error.message);}
     writer.assertActive();
   }
-  // One-time rebuild of the two careers the browser lost (SAVE-COPY-FILES; CAREER-REBUILD-REMOVE deletes this block).
-  // Only the live game runs it, or a page whose address asks. A failure leaves the career as it was.
-  if(copyOn||new URLSearchParams(location.search).has('rebuild-careers')){
-    try{
-      const result=await rebuildCareers({storage:budgetStorage.storage,backupStore});
-      if(result.rebuilt)rebuildNotice=rebuildNoticeText(result);
-      // The copy is sent in the background, so a slow server never delays the game.
-      if(copyOn&&result.rebuilt)void createCareerCopy(budgetStorage.storage).then(text=>sendCareerCopy(text))
-        .catch(error=>console.warn('The copy after the rebuild was not saved: '+error.message));
-    }catch(error){if(isWriterError(error))throw error;console.warn('Career rebuild skipped: '+error.message);}
-    writer.assertActive();
-  }
 })().catch(async error=>{
   const lost=copyOn&&error.code===LOST_CODE?await fetchLatestCopy():null;
   // Wait here for the button: the game does not start without a career.
@@ -135,11 +122,11 @@ if(copyOn)startCareerCopies({storage:budgetStorage.storage,busy:()=>{
   const state=app.duel.state;
   return !state.paused&&['countdown','racing','heli','exploring','crashed'].includes(state.status);
 }});
-if(grantNotice||rebuildNotice){
+if(grantNotice){
   const note=document.createElement('aside');
   note.id='career-granted';
   note.setAttribute('role','status');
-  note.textContent=rebuildNotice??grantNotice;
+  note.textContent=grantNotice;
   note.style.cssText='position:fixed;z-index:9999;inset:12px 12px auto;background:#17361d;color:white;padding:14px 18px;border:2px solid #9fd8a8;font:15px/1.4 system-ui;cursor:pointer';
   note.addEventListener('click',()=>note.remove());
   setTimeout(()=>note.remove(),12000);

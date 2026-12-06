@@ -28,6 +28,8 @@ import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {HOME_HEN_MODEL, createEgg, createHen, createNestBox, corrugated as buildingTin, corrugatedSurface} from './home-hens-look.js';
 import {createHomeGardenLook} from './home-garden-look.js';
 import {createHomeTowerLook} from './home-tower-look.js';
+import {createHomeSneaksLook} from './home-sneaks-look.js';
+import {homeWalkOwner} from '../home-rule.js';
 import {createHomeRaidersLook} from './home-raiders-look.js';
 import {createHomeTimberLook} from './home-timber-look.js';
 import {createDrillCuttingsView} from '../../../machines/drill-view.js';
@@ -130,6 +132,8 @@ export function newsBoardModel(stakeGeometry, post, faceMaterial, keep = geometr
 
 // A piece's middle, run and height in the land; a nest box stands in its cell.
 function shapeOf(piece) {
+  if (piece.kind === 'lamp' || piece.kind === 'latch') return {...piece.position,
+    length: piece.kind === 'lamp' ? .8 : 1.4, depth: .6, height: 2, heading: piece.heading};
   if (piece.kind === 'well') return {...wellInLand(piece), length: HOME_STEP, depth: HOME_STEP, heading: 0, height: 1.2};
   if (piece.kind === 'bed') return {...buildInLand(piece), length: 2, depth: 4, height: .3};
   if (HOME_BUILDS[piece.kind]) return {...buildInLand(piece), length: HOME_BUILDS[piece.kind].width * HOME_STEP,
@@ -201,6 +205,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
     const bundle = bracingLook.make('bundle'); bundle.position.set(0, Math.floor(n / 2) * .35, (n % 2 - .5) * .55); braceLoad.add(bundle);
   }
   const raiders = createHomeRaidersLook(loadAsset); group.add(raiders.group);
+  const sneaks = createHomeSneaksLook(loadAsset); group.add(sneaks.group);
   const timber = createHomeTimberLook(loadAsset); group.add(timber.group);
   const cuttings = createDrillCuttingsView(group, scablandsSurfaceHeightAt);
   let waterClock = null;
@@ -520,6 +525,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       raiders.update(worldJob, here, seconds, drawnShift);
       timber.update(worldJob, here, seconds, drawnShift);
       const record = worldJob.open.world.open.home ?? null;
+      sneaks.update(record, state, here, seconds, drawnShift);
       growing.update(record, (x, z) => ground(x, z, drawnShift));
       const edge = homeBounds(record), workEdge = workingBounds(record), supply = panelSupply(record);
       for (const mesh of [stack, panels, ...bracedPanels]) ensureInstances(mesh, supply);
@@ -565,6 +571,14 @@ export function createHomeGroundView({course, loadAsset} = {}) {
             drawing.pipe.scale.y = a.distanceTo(b);
             drawing.pipe.quaternion.setFromUnitVectors(up, b.sub(a).normalize());
           }
+        }
+        if (row.kind === 'greenhouse') {
+          const door = drawing.stages[3].getObjectByName('home-glass-door');
+          const latch = drawing.stages[3].getObjectByName('home-glass-latch');
+          const open = !row.latch || state.sneakDoors?.includes(homeWalkOwner(row) + '/latch');
+          const rattling = state.raid?.sneaks?.some(rat => rat.latch && rat.glass.i === row.i && rat.glass.j === row.j);
+          door.rotation.y = open ? 0 : Math.PI / 2 + (rattling ? Math.sin(seconds * 34) * .022 : 0);
+          latch.visible = !!row.latch;
         }
         drawing.stages.forEach((stage, index) => {
           const scale = homeStageScale(row,index,state.outline);
@@ -910,7 +924,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       // The ground slopes half a metre, so the flat grid stands just above its highest corner.
       if (grid.visible) grid.position.set(HOME_CORNER.x, Math.max(...corners.map(([x, z]) =>
         ground(HOME_CORNER.x + x, HOME_CORNER.z + z, drawnShift))) + .12, HOME_CORNER.z);
-      rising.visible = !!shape && !HOME_BUILDS[shape.piece?.kind] && !['well', 'bed'].includes(shape.piece?.kind) && shape.mode === 'build' && shape.progress > 0 && !state.above;
+      rising.visible = !!shape && !HOME_BUILDS[shape.piece?.kind] && !['well', 'bed', 'lamp', 'latch'].includes(shape.piece?.kind) && shape.mode === 'build' && shape.progress > 0 && !state.above;
       if (shape) {
         // A lift outline without a target draws its own piece: a missing target must never stop the drawing.
         const piece = shape.mode === 'lift' ? shape.target ?? shape.piece : shape.piece;
@@ -960,7 +974,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       towers.dispose();
       bracingLook.dispose();
       bracedPanels.forEach(mesh => mesh.dispose());
-      raiders.dispose();
+      raiders.dispose(); sneaks.dispose();
       timber.dispose();
       moss.dispose();
       crew.dispose();

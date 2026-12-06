@@ -61,7 +61,7 @@ import {newHomeOrders, readableOrders} from './home-order-rule.js';
 import {newTimberStore, readableTimber, TIMBER_WORDS, newApprenticeStore, readableApprentice,
   apprenticeAway, apprenticeNews, APPRENTICE_SECONDS} from './content/home-timber.js';
 
-export const HOME_RECORD_VERSION = 23;
+export const HOME_RECORD_VERSION = 24;
 const AXES = ['x', 'z'];
 const whole = value => Number.isSafeInteger(value);
 
@@ -132,7 +132,7 @@ export function hammerBracing(home) {
   return home.crew.job?.kind === 'bracing' ? advanceBracing(home, HOME_BRACING.seconds / braceStages(home.bracing.target)).home : home;
 }
 
-export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), deeds: null, collection: null, mule: newMule(), pieces: [], marks: [], hens: [], boxes: [],
+export const newHome = (name, lastSeen = null) => ({version: HOME_RECORD_VERSION, name, bounds: newBounds(), growth: newGrowth(), deeds: null, collection: null, lamps: [], mule: newMule(), pieces: [], marks: [], hens: [], boxes: [],
   eggs: 0, lastSeen, builds: [], loads: {coop: 'stack', shed: 'stack', tower: 'stack', tank: 'stack', greenhouse: 'stack', hut: 'stack'}, flatbed: firstFlatbed(),
   crew: {job: null, began: null, done: 0}, bracing: null, bracedPanels: 0, raids: newRaids(), loot: [], scrap: 0, carters: {began: null}, well: null,
   folk: [], shown: false, vane: {...newVane(), closed: null}, filter: newFilter(), ...newTimberStore(), ...newApprenticeStore(), ...newHomeRaidsOut(), ...newHomeOrders(), ...newGarden(), ...newDig()});
@@ -331,6 +331,7 @@ export function upgradeHome(home) {
   if (home.version < 21) kept = {...kept, mule: newMule()};
   if (home.version === 21) kept = {...kept, mule: {...kept.mule, ...newMuleTwo()}};
   if (home.version < 23) kept = {...kept, collection: null};
+  if (home.version < 24) kept = {...kept, lamps: []};
   return {...kept, version: HOME_RECORD_VERSION};
 }
 
@@ -355,7 +356,11 @@ function pieceThroughBuild(piece, row) {
     : piece.i >= b.i0 && piece.i <= b.i1 && piece.j < b.j1 && piece.j + span > b.j0;
 }
 function readableBuild(row, home) {
-  if (!row || typeof row.kind !== 'string' || !readableLevel(row) || Object.keys(row).length !== (row.kind === 'tank' ? 7 : 5) + (row.level === undefined ? 0 : 1) || !Object.hasOwn(HOME_BUILDS, row.kind) ||
+  const latch = row?.latch;
+  if (!row || typeof row.kind !== 'string' || !readableLevel(row) ||
+      latch !== undefined && !(home.version >= 24 && row.kind === 'greenhouse' && row.stage === 4 && latch === true) ||
+      Object.keys(row).length !== (row.kind === 'tank' ? 7 : 5) + Number(row.level !== undefined) + Number(latch !== undefined) ||
+      !Object.hasOwn(HOME_BUILDS, row.kind) ||
       !whole(row.i) || !whole(row.j) || !whole(row.turn) || row.turn < 0 || row.turn > 3 ||
       !whole(row.stage) || row.stage < 0 || row.stage > 4) return false;
   if (row.kind === 'tank' && (!Number.isFinite(row.litres) || row.litres < 0 || row.litres > HOME_TANK.litres ||
@@ -391,6 +396,27 @@ export function buildingDoor(row) {
   const at = buildInLand(row), front = HOME_BUILDS[row.kind].depth * HOME_STEP / 2 + .3;
   return {x: at.x + Math.sin(at.heading) * front, z: at.z + Math.cos(at.heading) * front};
 }
+export const lampInLand = lamp => groundPoint(lamp.i + .5, lamp.j + .5);
+
+export function homeLampRefusal(home, cell) {
+  if (!homePointInside(home, cell)) return 'offGround';
+  if (home.lamps.some(row => sameCell(row, cell))) return 'onTop';
+  const box = {i0: cell.i, i1: cell.i + 1, j0: cell.j, j1: cell.j + 1};
+  return rectanglesOverlap(box, laneOf(gateOf(home), home)) || blocksHomeDoors(home, box) ||
+    [...home.builds, ...home.beds.map(row => ({...row, kind: 'bed'}))].some(row => rectanglesOverlap(box, buildBounds(row))) ||
+    home.well && rectanglesOverlap(box, wellBounds(home.well)) || home.pond && rectanglesOverlap(box, pondBounds(home.pond)) ||
+    home.boxes.some(row => sameCell(row, cell)) || openHomeDitches(home).some(row => sameCell(row, cell)) ? 'onTop' : null;
+}
+
+export function buildHomeLamp(home, cell) {
+  return homeLampRefusal(home, cell) ? home : {...home, lamps: [...home.lamps, {i: cell.i, j: cell.j}]};
+}
+
+export function fitGreenhouseLatch(home, row) {
+  if (!home.builds.includes(row) || row.kind !== 'greenhouse' || row.stage !== 4 || row.latch) return home;
+  return {...home, builds: home.builds.map(build => build === row ? {...build, latch: true} : build)};
+}
+
 export function buildSlot(kind, position, yaw, turn = 0) {
   const size = kind === 'bed' ? HOME_BED : HOME_BUILDS[kind], w = (turn % 2 ? size.depth : size.width), d = (turn % 2 ? size.width : size.depth);
   const reach = 2 + (Math.abs(Math.sin(yaw)) * w + Math.abs(Math.cos(yaw)) * d) * HOME_STEP / 2;
@@ -466,6 +492,7 @@ export function raiseBuild(home, target, byCrew = false, moment = home.lastSeen)
   const pile = rebuildingPile(home, row);
   const next = {...home, builds: home.builds.map(item => item === row ? {...row, stage: row.stage + 1,
     ...(pile?.building.level ? {level: pile.building.level} : {}),
+    ...(pile?.building.latch && row.stage === 3 ? {latch: true} : {}),
     ...(kind === 'tank' && row.stage === 3 ? {filled: moment, litres: pile?.building.litres ?? 0} : {})} : item)};
   if (kind === 'filter' && row.stage === 0) next.timber = home.timber - 2;
   if (kind === 'filter' && row.stage === 3) next.filter = {...home.filter, load: 'used'};
@@ -768,8 +795,9 @@ export function tearHomeBuild(home, row) {
     pots: row.kind === 'greenhouse' ? home.pots.filter(pot => sameCell(pot, row)).map(pot => ({...pot})) : [], torn: false};
   const nests = row.kind === 'coop' && row.stage === 4 ? coopBoxes({...home, builds: [row]}) : [];
   const fromCoop = box => nests.some(cell => sameCell(box, cell));
+  const {latch: _latch, ...building} = row;
   const next = {...home, builds: row.stage === 1 ? home.builds.filter(other => other !== row) :
-    home.builds.map(other => other === row ? {...row, stage: row.stage - 1,
+    home.builds.map(other => other === row ? {...building, stage: row.stage - 1,
       ...(row.kind === 'tank' ? {litres: 0, filled: null} : {})} : other),
     piles: [...home.piles.filter(item => item !== old), {...pile, torn: row.stage === 1}],
     boxes: home.boxes.filter(box => !fromCoop(box)),
@@ -948,7 +976,7 @@ function readableBox(box, home) {
     homePointInside(home, box) && count(box.eggs) && box.eggs <= BOX_HOLDS;
 }
 export function readableHome(home) {
-  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, HOME_RECORD_VERSION].includes(home.version)) return false;
+  if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, HOME_RECORD_VERSION].includes(home.version)) return false;
   if (home.version >= 19 && !readableGrowth(home)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(row => readablePiece(row, home)) &&
     Array.isArray(home.marks) && home.marks.every(row => readablePiece(row, home)) && home.marks.length <= 4 * (homeArea(home) + homeBounds(home).i1 - homeBounds(home).i0 + homeBounds(home).j1 - homeBounds(home).j0 + 20) &&
@@ -969,6 +997,9 @@ export function readableHome(home) {
   if (home.version >= 20 && !readableDeeds(home)) return false;
   if (home.version >= 21 && !readableMule(home)) return false;
   if (home.version >= 23 && !readableCollection(home)) return false;
+  if (home.version >= 24 && (!Array.isArray(home.lamps) || home.lamps.length > homeArea(home) ||
+      !home.lamps.every(row => homeCell(row, home)) ||
+      new Set(home.lamps.map(row => row.i + '/' + row.j)).size !== home.lamps.length)) return false;
   if (home.version >= 4 && !readableCrew(home)) return false;
   if (home.version >= 5 && !readableRaids(home.raids)) return false;
   if (home.version >= 6 && !readableLoot(home)) return false;

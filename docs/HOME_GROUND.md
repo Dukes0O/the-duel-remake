@@ -268,6 +268,16 @@ the loss, the scrap a lost raid costs, or the wrecks and crates left outside; a 
 that every Home Ground version uses, with an independent review. The sneaks themselves, like every active raider,
 are never saved. A pot a sneak picked keeps its plant and its reduced growth in the record, as a harvest would.
 
+**Building and recovery.** Cycle the hammer to Latch at the greenhouse doorway or Lamp on a clear cell.
+Hold the build control for four seconds. Walk toward a latched door to open it, and it shuts after you
+leave. Press F beside a dropped sack to return the food to the store. A dropped sack stays on the ground
+until collected or the outing ends. A pried latch shuts again after the raid. Home record v24 keeps the
+latch with its greenhouse and the lamps with their cells. The verified career backup precedes the upgrade.
+
+The whistle reuses `home.raid.call`. Rat arrival, climb, latch, light, taking food, picking up the sack,
+falling, running and striking use the corresponding `home.sneak.*` cues. Building uses
+`home.latch.built` and `home.lamp.built`. Recovery uses `home.raid.wake`.
+
 ## 10. Going raiding
 
 Kyle: a raid he wants is one he leads. At the hearth he picks up to three friends, the vehicles and the weapons, packs
