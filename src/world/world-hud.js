@@ -346,7 +346,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     next.line = worldJob.tinTownAmends.line;
     next.target = markerOf(worldJob.tinTownAmends.marker, places);
   } else if (step?.kind === 'roam' &&
-      returningAfterAmends(worldJob.savedOpenAtStart?.open, worldJob.open?.world.open, worldJob.chapterFlags)) {
+      returningAfterAmends(worldJob?.savedOpenAtStart?.open, worldJob?.open?.world?.open, worldJob?.chapterFlags)) {
     next.line = 'The gate is open. Save at the hearth.';
     next.target = markerOf({id: 'hearth', name: "Tin Town's hearth", position: NIGHT_2_SITES.hearthFront.position}, places);
   }
@@ -756,6 +756,7 @@ export function createWorldHud({host, app = null, picture = null}) {
     <section class="world-hud-minimap" aria-label="Map of the land round your car"><canvas class="world-hud-minimap-canvas" width="${SMALL_MAP.width}" height="${SMALL_MAP.height}" role="img" aria-label="Map of the land round your car"></canvas></section>
     <button class="world-hud-map-button" type="button" aria-expanded="false">M · MAP</button>
     <section class="world-hud-map" role="dialog" aria-label="Scablands map" hidden><header><b>THE SCABLANDS</b><span class="world-hud-map-sub">The whole land, north at the top. The game stands still while this is open.</span><button type="button" data-world-map-close>CLOSE</button></header>
+      <p class="world-hud-amends" hidden></p>
       <div class="world-hud-map-body"><canvas class="world-hud-map-canvas" width="${BIG_MAP.width}" height="${BIG_MAP.height}" role="img" aria-label="Map of the whole land with your car, the job's place and the ways to it"></canvas>
       <aside class="world-hud-ways" aria-label="Ways to the job's place"></aside></div>
       </section>`;
@@ -833,10 +834,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const canvas = root.querySelector('.world-hud-map-canvas'), context = canvas?.getContext?.('2d');
   const smallCanvas = root.querySelector('.world-hud-minimap-canvas'), smallContext = smallCanvas?.getContext?.('2d');
   const ways = root.querySelector('.world-hud-ways');
-  const amendsLine = doc.createElement('p');
-  amendsLine.className = 'world-hud-amends';
-  amendsLine.hidden = true;
-  ways.before(amendsLine);
+  const amendsLine = root.querySelector('.world-hud-amends');
   let displayedNight1Plan;
   let active = false, mapOpen = false, disposed = false, pausedByMap = false, captionPlace = null;
   const caption = host.querySelector('#race-callout');

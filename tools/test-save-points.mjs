@@ -191,7 +191,36 @@ test('the camp banks free roam at dusk and keeps an unfinished chapter at its op
     assert.deepEqual(record.tinTownExile, tinTownExile);
     assert.deepEqual(record.peopleHarm, peopleHarm);
     assert.equal(savedLedger(kept.profile).night, record.day.night);
-    if (night === 2) assert.deepEqual(savedLedger(kept.profile), ledger);
+    if (night === 2) {
+      assert.deepEqual(savedLedger(kept.profile), ledger);
+      continue;
+    }
+
+    const store = memoryStorage(currentFixture);
+    assert(commit(store, profile));
+    const app = appAtYard(store), {duel} = app;
+    duel.featureFlags = {enabled: id => ['people-harm', 'hidden-road'].includes(id)};
+    assert(app.startOpenRoam());
+    duel.state.countdown = 0;
+    moveTo(app, EXILE_CAMP.fire);
+    const tick = () => duel.step(1 / 60);
+    tick(); tick();
+    duel.setInput({interact: true});
+    tick(); tick();
+    duel.setInput({interact: false});
+    const job = jobOf(app);
+    for (let i = 0; i < 12 && !duel.state.arena.result; i++) {
+      const screen = job.job.stepState.screen;
+      if (screen) assert(duel.talkInput(screen.phase === 'options'
+        ? {type: 'select', index: 0} : {type: 'advance'}, screen));
+      tick();
+    }
+    assert.equal(job.roamExit.to, 'hearth-bank');
+    assert.equal(duel.state.arena.result.settlementSaved, true);
+    const banked = profileOf(store);
+    assert.equal(savedLedger(banked).night, 7);
+    assert.deepEqual(savedOpenRecord(banked).day, {night: 7, seconds: 0});
+    assert.equal(savedOpenRecord(banked).savePointId, EXILE_CAMP.id);
   }
 });
 

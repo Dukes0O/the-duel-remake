@@ -1617,10 +1617,13 @@ export class App {
     const chapter = chapterForJob(job);
     if (chapter) return this._story.settleNight(result, job, chapter);
     if (job?.open) {
-      if (this._switches().enabled('story-choices') !== true || result.settlementSaved) return false;
+      const flags = this._switches(), storyChoices = flags.enabled('story-choices') === true;
       const roam = job.definition.steps.length === 1 && job.definition.steps[0].kind === 'roam';
       const completed = result.winnerId === 'player' && ['complete', 'job-complete'].includes(result.reason) && job.job.done;
-      const keepOnQuit = roam && result.reason === 'job-quit' && this._switches().enabled('save-points') !== true;
+      const exit = completed && roam ? job.roamExit : null;
+      const campBank = exit?.to === 'hearth-bank' && tinTownGateShut(job.open.world.open, flags);
+      if ((!storyChoices && !campBank) || result.settlementSaved) return false;
+      const keepOnQuit = roam && result.reason === 'job-quit' && flags.enabled('save-points') !== true;
       if (!completed && !keepOnQuit) return false;
 
       // Read the active registry again on every attempt. A save denied by
@@ -1650,10 +1653,9 @@ export class App {
       }
       if (roam && job.open.daySeconds > 0) open.day = {night: world.ledger.night, seconds: job.open.daySeconds};
       const options = {atStart: job.definition.open.world, savedAtStart: job.savedOpenAtStart};
-      const exit = completed && roam ? job.roamExit : null;
       if (exit) result.openExit = exit;
       const updated = exit?.to === 'hearth-bank' ? settleOpenHearth(previous, {...world, open},
-        {...options, night: exit.night, storyChoices: true, featureFlags: this._switches(), holds: job.open.holds,
+        {...options, night: exit.night, storyChoices, featureFlags: flags, holds: job.open.holds,
           view: {sitePositions: job.openSitePositions?.withSpots}}) :
         settleOpenWorld(previous, {...world, open}, options);
       const candidate = updated.changed ? replacePlayerProfile(registry, owner.id, updated.profile) : null;
