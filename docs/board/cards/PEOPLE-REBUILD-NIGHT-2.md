@@ -42,6 +42,18 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   reads by lamp light as a smear over her right eye; at the back the hat's band juts out as a shelf; and two flat
   dark patches sit at the jacket's collar. Accepted as they are: the hat's shape, the face's features from the front
   and side, and the body's picture detail at 498 pixels a metre (down from 550; the clothes still read at full length).
+- **Wim's head, round 4: her face is accepted, and her throat and ear flaps go to round 5 (Claude, 6 December 2026,
+  00:29, the helper's commit `3bcc269fc`, sheet `docs/board/looks/people-night-2/round-4.jpg`).** From the front and
+  the side she reads as the girl in the photographs. Her jaw from the front is within 2.6 mm of the edge traced on
+  the photograph, her side outline within 2.9 mm, the creases and the brow ledge are gone (64 folded edges on the
+  face down to 2), and she keeps the limits (6,450 and 1,720 triangles, 516,840 bytes). Still wrong: under her chin a
+  flat tan-to-grey panel with a hard top edge and dark smears reads as a box, and by lamp light a squared orange band
+  of the jacket's collar shows behind it, where the photograph's knit rises high round the neck and leaves only a
+  narrow strip of throat in shadow; from the side and at three-quarters the flap and the band behind it make a flat
+  slab that juts back behind her head with a stepped lower edge (round 3's flap hung closer to the photograph), and
+  from behind the band is a box and the flaps are flat boards; by lamp light a dark smudge sits on her right
+  forehead, and a pale streak runs down her right cheek. Round 5 is those three alone, in one fit round. At 8 m, the
+  distance at which the player meets her in Night 2, none of this shows.
 - **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
   `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
   cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78
@@ -55,7 +67,8 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
   process.
-- **Left for after the Ash Men merge:** Night 2's scout, pursuer and Wash crews, which reuse those three bodies.
+- **After Wim, Rell and Dace:** Night 2's scout, pursuer and Wash crews, which reuse the three Ash bodies merged on
+  6 December 2026.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men

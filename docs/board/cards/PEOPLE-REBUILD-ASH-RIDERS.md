@@ -4,8 +4,8 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 ## The Ash Men in their cars (Claude, 5 December 2026, from the review of `PEOPLE-REBUILD-ASH-MEN`)
 
-`PEOPLE-REBUILD-ASH-MEN` merges with the three men on foot after its round 3, and this card starts after that merge.
-Its riders were built but are not drawn: `createMountedAsh`
+`PEOPLE-REBUILD-ASH-MEN` merged with the three men on foot on 6 December 2026, after its round 3, so this card can
+start. Its riders were built but are not drawn: `createMountedAsh`
 in `src/world/ash-bodies.js` seats the raider in each occupied Ash bike, buggy and truck, and
 `src/world/scablands-scene.js` makes it and adds it to the scene but never calls its `update`. Only
 `test-onfoot-figures` calls it, so the suite passes while no car in the game carries a rider.
@@ -24,8 +24,15 @@ through each line, and leftovers go back to it).
    and alongside it, by day and at night, each beside today's picture of the same car with no rider. One row of a
    rider leaving his car to fight on foot, so the change from seat to ground can be seen.
 
+4. Before the riders, one fault left from the Ash Men's round 3 (Claude, 6 December 2026). At the lamp, from three-quarters, a
+   strip down the side of the smotherer's coat, under the arm on the sack's side, shows a stretched pattern of straight
+   tan lines (`docs/board/looks/people-trial/ashcloth.jpg`, "smotherer · Lamp · three-quarters"), and the round's own
+   note recorded a dark seam under the same arm in the strike picture. Paint that strip from the photographs so that it
+   reads as the coat's grey cloth, in one fit round, and hand back the same lamp picture beside today's.
+
 **Checks:** `test-onfoot-figures`, `test-road-riders`, `test-scablands-scene`, `test-people-bodies`, every older
-suite that names what the card changes, the `road-riders` scenario on the laptop, the four guards and `npm run build`.
+suite that names what the card changes, the `road-riders` scenario on the laptop, the four guards and `npm run build`;
+for item 4, `node tools/test-people-bodies.mjs people/ash-`, the `ash-cloth` stand and `look-night-1-lamp`.
 
 **Builder:** Codex, model Astra (graphics). **Cloud:** no: the seats are fitted by looking at pictures of the running
 game.
