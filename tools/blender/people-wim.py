@@ -69,7 +69,8 @@ WIM = {
               # Each flap is a plate of knitted wool this thick (metres), up to this height; above it the hat's band.
               # Its edges are found where both head photographs show knit: pixels less than this much redder than
               # blue, and darker than this (0 to 255 a channel). Hair is redder and skin brighter.
-              'plate': {'thickness': .014, 'top': 1.035, 'knit': (30, 120),
+              # Its tip is rounded over this share of its width.
+              'plate': {'thickness': .014, 'top': 1.035, 'knit': (30, 120), 'tip_round': .5,
                         # The hat above this height and the flaps take this share of her face's picture detail.
                         'hat_from': 1.075, 'knit_picture': .6},
               # Her face: from this height to this one, and forward of this (metres).
@@ -89,9 +90,12 @@ WIM = {
     # faces before the photographs are weighed; how far a photograph's outline is softened (pixels); a point is seen
     # well by a photograph that it faces within this angle (degrees); the side photograph's colours are matched to
     # the front's where both photographs face a point at least this well; and where, on the front head photograph,
-    # the shadow under her chin is (left, top, right, bottom), and a patch of the knitted collar.
+    # the shadow under her chin is (left, top, right, bottom), and a patch of the knitted collar. Her throat is shaded
+    # as repaint_head says (half its width in metres; its share of the photograph's brightness at her jaw, over what
+    # height below it that lightens, and the share just above the knit).
     'head_paint': {'normal_passes': 6, 'soft_outline': 6, 'seen': 65, 'both_see': .55,
-                   'under_chin': (505, 1083, 537, 1105), 'knit': (560, 1200, 600, 1225)},
+                   'under_chin': (505, 1083, 537, 1105), 'knit': (560, 1200, 600, 1225),
+                   'throat': {'half': .04, 'at_jaw': .7, 'soften': .02, 'at_knit': .85}},
     # Carved from the two outlines alone, her head would be solid out to the flaps in front of them too, and that false
     # wall beside her jaw takes the colour of her cheek from the side photograph. In front of the flaps her head is
     # kept to her neck (half its width, and how far forward her throat comes, in metres) or to the skin of her face on the
@@ -128,10 +132,17 @@ WIM = {
     # The knitted collar round her neck, as both head photographs show it standing up from the jacket: a wall this
     # thick (metres) round her neck, its top at each distance out from the middle in front of her neck (the knit's
     # two edges either side of the open V at her throat), at her neck's sides and at its back (heights above her
-    # soles). The jacket is unchanged; the knit is carved with her head and painted from her head photographs.
+    # soles). The knit is carved with her head and painted from her head photographs. The front is the knit's top
+    # edge traced on the front head photograph (both sides averaged): it rises steeply beside her throat to just under
+    # her jaw.
     'knit_collar': {'thickness': .012, 'centre': .006,
-                    'front': ((0., .905), (.015, .918), (.022, .923), (.026, .935), (.030, .944), (.040, .946)),
-                    'side': .946, 'back': .935},
+                    'front': ((0., .905), (.005, .913), (.008, .919), (.016, .920), (.021, .924), (.024, .926),
+                              (.026, .931), (.029, .936), (.031, .942), (.034, .948), (.037, .956), (.040, .958)),
+                    'side': .958, 'back': .935},
+    # The jacket's collar is drawn in round the knit at its top, as a collar follows the neck: within this height
+    # (metres) of its top edge, to an outline this wide and this deep (half each, metres, round the knit's middle) and
+    # this round (2 an ellipse; the jacket's own outline is squarer).
+    'jacket_collar': {'fade': .016, 'half': .060, 'deep': .054, 'power': 2.},
     # Her inner neck inside the collar: half its width, and how far forward its throat comes (metres), at its top as
     # her carved neck (see 'flaps' above) and at its foot inside the jacket wide enough to fill the collar. The head
     # builder's ring is a grown woman's.
@@ -461,6 +472,21 @@ def repaint_head(image, person, spec):
     knit = part['shots']['front'].rgb[top:bottom, left:right].reshape(-1, 3).mean(axis=0)
     knit_top = ~seen & (soft_normal[:, 2] > .4) & (points[:, 2] < chin - .002)
     rgb[rows[knit_top], cols[knit_top]] = knit
+    # The strip of throat between her jaw and the knit faces forward and is drawn from the front photograph alone,
+    # where the photograph shows it in soft shadow under her chin. The game lights it as fully as her cheek, and it
+    # read as a flat panel with a hard edge at her jaw: it is shaded down to this share of the photograph's brightness
+    # at her jaw, lightening over this height (metres) below it, and a little darker again just above the knit.
+    throat_rule = rule['throat']
+    front_x, front_h = zip(*spec['knit_collar']['front'])
+    knit_line = np.interp(np.abs(points[:, 0]), front_x, front_h)
+    throat = (np.abs(points[:, 0]) < throat_rule['half']) & (points[:, 2] < chin + .003) & \
+        (points[:, 2] > knit_line - .004) & (soft_normal[:, 1] < -.35) & (shares['front'] > .02)
+    below_jaw = np.clip((chin + .003 - points[:, 2]) / throat_rule['soften'], 0, 1)
+    below_jaw = below_jaw * below_jaw * (3 - 2 * below_jaw)
+    shade = throat_rule['at_jaw'] + (1 - throat_rule['at_jaw']) * below_jaw
+    above_knit = np.clip((points[:, 2] - knit_line) / .008, 0, 1)
+    shade *= throat_rule['at_knit'] + (1 - throat_rule['at_knit']) * above_knit
+    rgb[rows[throat], cols[throat]] = samples['front'][throat] * shade[throat, None]
     rgba = np.empty((size, size, 4), np.float32)
     image.pixels.foreach_get(rgba.ravel())
     rgba[::-1][y - pad:y + h + pad, x - pad:x + w + pad, :3] = np.clip(rgb / 255, 0, 1)
@@ -841,8 +867,9 @@ def carve_head(person, spec):
         found = np.array(found)
         # Each edge is one smooth curve over the flap's height, so no level of cells juts out on its own.
         curves = [np.polyfit(found[:, 0], found[:, k], 2) for k in range(1, 5)]
+        tip = found[:, 0].min()
         for j, z in enumerate(heights):
-            if not found[:, 0].min() <= z <= found[:, 0].max():
+            if not tip <= z <= found[:, 0].max():
                 continue
             x_in, x_out, f_front, f_back = (float(np.polyval(c, z)) for c in curves)
             ends.setdefault(sign, []).append((round(float(z), 3), round(x_in, 3), round(x_out, 3), round(f_front, 3),
@@ -850,9 +877,15 @@ def carve_head(person, spec):
             # The plate's middle runs from its front edge (inner, forward) to its back edge (outer, behind).
             p0, p1 = np.array([x_in, f_front]), np.array([x_out, f_back])
             d = p1 - p0
-            t = np.clip(((ax - p0[0]) * d[0] + (fz - p0[1]) * d[1]) / max(float(d @ d), 1e-9), 0, 1)
+            along = ((ax - p0[0]) * d[0] + (fz - p0[1]) * d[1]) / max(float(d @ d), 1e-9)
+            t = np.clip(along, 0, 1)
             gap = np.hypot(ax - p0[0] - t * d[0], fz - p0[1] - t * d[1])
-            zone[:, j, :] |= (np.sign(xs)[:, None] == sign) & (gap <= plate['thickness'] / 2) & box[:, j, :]
+            # The tip is rounded, a half circle across the flap's width (spec plate 'tip_round' of it): cut square,
+            # it ended in a step.
+            rise = (z - tip) / max(plate['tip_round'] * math.sqrt(float(d @ d)), step)
+            half = .5 * math.sqrt(max(0., 1 - (1 - rise) ** 2)) if rise < 1 else .5
+            zone[:, j, :] |= (np.sign(xs)[:, None] == sign) & (gap <= plate['thickness'] / 2) & box[:, j, :] & \
+                (np.abs(along - .5) <= half + .02)
     for sign, rows in ends.items():
         print(f'  flap {"R" if sign > 0 else "L"}: {len(rows)} levels; tip {rows[0]}, top {rows[-1]} '
               f'(height, inner and outer edge out from the middle, front and back edge forward)')
@@ -965,12 +998,15 @@ def carve_head(person, spec):
     # circle (spec 'band_roll') until it meets her hair, within both outlines.
     roll, band_bottom, roundness = carve['band_roll'], carve['band_bottom'], carve['band_round']
     behind_face = np.broadcast_to(depths[None, :] <= flaps['forward_of'], shaped[:, 0, :].shape)
-    # At the back, from below its bottom edge to the plate's top, each level of the band is rounded at its corners,
-    # as the hat is round seen from above.
+    # At the back, from below its bottom edge up to the flaps' top, each level of the band is rounded at its corners,
+    # as the hat is round seen from above. Below the plate's top the flaps hang there, and are left as they are:
+    # rounded with the band, their back edges were cut square.
+    rows_b, widths_b = zip(*flaps['behind'])
     for j, z in enumerate(heights):
-        if not band_bottom - roll <= z < plate['top']:
+        if not band_bottom - roll <= z < high:
             continue
-        level = shaped[:, j, :] & behind_face
+        flap_cells = zone[:, j, :] if z < plate['top'] else np.zeros_like(zone[:, j, :])
+        level = shaped[:, j, :] & behind_face & ~flap_cells
         if not level.any():
             continue
         ix, iz = np.nonzero(level)
@@ -978,7 +1014,9 @@ def carve_head(person, spec):
         mid = (flaps['forward_of'] + back_edge) / 2
         corner = (np.abs(xs[:, None]) / reach_x) ** roundness + \
             (np.maximum(0., mid - depths[None, :]) / max(mid - back_edge, step)) ** roundness
-        shaped[:, j, :] &= ~(behind_face & (corner > 1))
+        shaped[:, j, :] &= ~(behind_face & (corner > 1) & ~flap_cells)
+    # The roll is kept within her head's width behind her face: across the whole band it filled the space between
+    # the flaps and her head, and the flaps and band became one slab jutting back with a stepped lower edge.
     rolled = 0
     for start in (plate['top'], band_bottom):
         j_from = int(np.searchsorted(heights, start))
@@ -988,7 +1026,8 @@ def carve_head(person, spec):
             if drop >= roll:
                 break
             cells_in = int(round((roll - math.sqrt(roll * roll - drop * drop)) / step))
-            added = (band if cells_in == 0 else ~B['grow'](~band, cells_in)) & raw[:, j, :] & ~shaped[:, j, :]
+            within = np.abs(xs)[:, None] <= np.interp(heights[j], rows_b, widths_b)
+            added = (band if cells_in == 0 else ~B['grow'](~band, cells_in)) & raw[:, j, :] & ~shaped[:, j, :] & within
             shaped[:, j, :] |= added
             rolled += int(added.sum())
     # The knitted collar stands up round her neck from inside the jacket (spec 'knit_collar'): a wall round the
@@ -1249,6 +1288,55 @@ def carve_head(person, spec):
     return shots
 
 
+def hug_collar(person, spec, cap_faces):
+    """Draw the jacket's collar in round the knit at its top (spec 'jacket_collar'), its closing lid with it. The
+    jacket's outline at its top is as square and as wide as the body photograph's collar, and showed behind the knit
+    as a squared band."""
+    rule = spec['jacket_collar']
+    centre = np.array([0., -spec['knit_collar']['centre']])
+    store = person.caps
+    used = sorted({i for face in store['faces'][cap_faces[0]:cap_faces[1]] for i in face})
+    around = (len(used) - 1) // 2
+    ring, inner = used[:around], used[around:2 * around]
+    ring_co = np.array([store['verts'][i] for i in ring], float)
+    ring_angle = np.arctan2(ring_co[:, 0] - centre[0], ring_co[:, 1] - centre[1])
+    order = np.argsort(ring_angle)
+    angles = np.concatenate([ring_angle[order] - 2 * math.pi, ring_angle[order], ring_angle[order] + 2 * math.pi])
+    tops = np.tile(ring_co[order, 2], 3)
+
+    def pulled(co, full=False):
+        rel = co[:, :2] - centre
+        r = np.linalg.norm(rel, axis=1)
+        angle = np.arctan2(rel[:, 0], rel[:, 1])
+        if full:
+            h = np.ones(len(co))
+        else:
+            h = np.clip(1 - (np.interp(angle, angles, tops) - co[:, 2]) / rule['fade'], 0, 1)
+            h = h * h * (3 - 2 * h)
+        c, s = np.abs(np.sin(angle)), np.abs(np.cos(angle))
+        target = 1 / ((c / rule['half']) ** rule['power'] + (s / rule['deep']) ** rule['power']) ** (1 / rule['power'])
+        new_r = r - np.maximum(0., r - target) * h
+        out = co.copy()
+        out[:, :2] = centre + rel * (new_r / np.maximum(r, 1e-9))[:, None]
+        return out
+    jacket = next(part['object'] for part in person.parts if part['name'] == 'jacket')
+    co = np.empty(len(jacket.data.vertices) * 3)
+    jacket.data.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    moved = pulled(co)
+    jacket.data.vertices.foreach_set('co', moved.ravel())
+    jacket.data.update()
+    new_ring = pulled(ring_co, True)
+    for k, i in enumerate(ring):
+        store['verts'][i] = new_ring[k]
+    for k, i in enumerate(inner):
+        store['verts'][i] = np.array(store['verts'][i], float) + (new_ring[k] - ring_co[k]) * spec['shells'][0]['caps']['top'][0]
+    hub = used[-1]
+    store['verts'][hub] = np.array(store['verts'][hub], float) + np.append((new_ring - ring_co).mean(0)[:2], 0.)
+    print(f'  jacket collar drawn in round the knit: points moved up to '
+          f'{np.linalg.norm(moved - co, axis=1).max() * 1000:.0f} mm')
+
+
 def build_wim(key, spec):
     started = time.time()
     print(f'{key}: dressed from {spec["photos"]}')
@@ -1266,6 +1354,7 @@ def build_wim(key, spec):
             (B['column'] if shell['kind'] == 'column' else B['limb'])(person, shell, side)
             if shell['name'] == 'jacket':
                 collar_faces = (first, len(person.caps['faces']))
+    hug_collar(person, spec, collar_faces)
     image, caps = B['paint'](person)
     repaint_head(image, person, spec)
     finish_picture(image, person, spec, (caps, *collar_faces))

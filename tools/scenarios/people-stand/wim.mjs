@@ -457,7 +457,7 @@ export async function wimStand(context) {
   async function standAt(place) {
     at = await call(moveStand, place);
   }
-  await call(text, ['Wim, six, round 4: her lower face, jaw, throat and knit collar, on her accepted body, clothes and side outline'], 10, 28, 22, '#fff', true);
+  await call(text, ['Wim, six, round 5: her throat, knit collar, jacket collar, ear flaps and hat band, on her accepted face and body'], 10, 28, 22, '#fff', true);
   const gate = NIGHT_2_SITES.gate;
   // Her head close, twice the size of round 2's: each view beside its photograph. There is no three-quarter
   // photograph, so the front head photograph stands beside the three-quarter view. Her back is the body photograph's.
