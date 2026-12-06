@@ -383,6 +383,14 @@ const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2
   assert.deepEqual(castAt(), ['lug', 'parrot', 'sump']);
   assert.deepEqual(castAt({checkpointsEnabled: false}), [], 'with the switch off nobody waits at the start');
   assert.deepEqual(castAt({partOfDay: 'day'}), []);
+  // Parrot keeps a post at the Pocket once it is found. While Lug races at dusk she is at the start, and only there.
+  const pocket = apply(world, [{type: 'find', site: 'the-pocket'}], 'fixture/pocket');
+  const parrots = extra => stepOpenLand(begin(pocket), {player: {position: start}, carPosition: start, openRoam: true,
+    onFoot: true, checkpointsEnabled: true, partOfDay: 'dusk', ...extra}, .1, [peoplePart]).open.parts.people.cast
+    .filter(row => row.id === 'parrot');
+  assert.equal(parrots().length, 1, 'one Parrot in the cast');
+  assert.ok(Math.hypot(parrots()[0].position.x - parrot.x, parrots()[0].position.z - parrot.z) < 1);
+  assert.equal(parrots({partOfDay: 'day'}).length, 1, 'by day she keeps her post at the Pocket');
 
   const look = createSaltMileLook(paintedSign);
   const shown = open => look.update(open, board);

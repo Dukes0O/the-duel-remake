@@ -183,7 +183,9 @@ export const peoplePart = {
     }, yaw: finchCar.heading, task: 'sit'});
     const extras = view.checkpointsEnabled ? [...scoutPeople(view.missionLookoutPosts ?? []), ...penPeople(world),
       ...haulerPeople(world, {...view, seconds: context.seconds}), ...storyPeople, ...walkers, ...homeGrowers,
-      ...radioPeople(world, view.checkpointSites?.[POCKET_ID] ?? sitePosition(POCKET_ID, world.open.landSeed))] : [];
+      // A friends storyline that has someone out (Parrot at the Salt Mile) takes her from her post at the Pocket.
+      ...radioPeople(world, view.checkpointSites?.[POCKET_ID] ?? sitePosition(POCKET_ID, world.open.landSeed))
+        .filter(row => !friends.some(person => person.id === row.id))] : [];
     const learner = view.dayClock ? routineFor(world).learner : null;
     const pump = view.checkpointsEnabled && world.open.threads['dry-pump'];
     const mallPeople = pump && (pump.beat !== 'sign' || pump.end) ? DRY_PUMP_CAST.filter(row =>
