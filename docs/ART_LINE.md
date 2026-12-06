@@ -1094,11 +1094,41 @@ builder, then makes the crew's three closed parts at two distances. What was lea
   through it.
 - **A hat with ear flaps needs its false wall cut.** The two head outlines make the head solid out to the flaps in
   front of them too, and that wall takes the cheek's colour from the side photograph. Keep the head in front of the
-  flaps within the face's own outline, the neck and the jaw line (`spec['flaps']`, passed to the head builder's carve
-  as its `keep` test).
+  flaps within the skin of the face (not the hair over the cheeks, which leaves a ledge at the mouth), the neck and
+  the jaw line, and behind the face below the ears within the neck (`spec['flaps']`, used by `carve_head`).
 - **Measure colours in the game, not by eye.** The stand file reads small squares of jacket, face, hat, leggings and
   boots off a picture the game draws and prints them beside the same places on the photograph; `spec['shade']`
   multiplies each part's picture until they agree. The jacket's upper half draws darker than its skirt in the
   Scablands' sun, so one factor cannot bring every place on it within 15 a channel.
 - **Measure the neck on a level cut.** Points alone miss a coarse neck. Cut the surfaces that the head and neck joints
   carry at the middle of the neck joint, and the head at its widest, across and front to back.
+
+Round 3, her head alone (`carve_head`, `repaint_head`, `keep_head` in `people-wim.py`):
+
+- **The head builder's method cannot cut under a child's jaw.** `people-head.py` carves in 3.5 mm levels, traces
+  the surface in rings from each level's middle and smooths it from level to level, so the notch under the chin
+  fills in and the jaw and throat become one slab. Carve in 2 mm cells instead, take the surface from the cells'
+  own outer faces, remesh at the cell size and smooth it, and measure the side outline against the side head
+  photograph's (`profile_gap`, printed and kept in the file as `profileGapMm`): Wim's is within 2.7 mm.
+- **Fit each level's oval to the head in front of the hat's band.** Where the flaps hang free, the band behind
+  the neck is far wider than the jaw, and an oval as wide as the band leaves the jaw and neck square. Cut the head
+  across at several heights (a section drawing) to see this; the game's picture hides it.
+- **Flaps are plates, found from the knit.** Mark the knit in both head photographs (unsaturated and dark), take
+  each flap's four edges level by level, fit each edge as one smooth curve over the height, and carve a plate
+  between them. Edges taken level by level leave thin fins.
+- **Thin the head before painting, and keep it.** The near level keeps the painted head exactly; the far level
+  thins it further. Hold one point in each 4 to 6 mm of height down the middle of the face, the one furthest
+  forward, or thinning rounds away the brow and the corner under the nose. Holding every point there leaves a
+  ridge and a seam down the face.
+- **No wrapped picture for a head with flaps.** A picture wrapped by angle and height gives the flaps and the jaw
+  behind them the same pixels, and squashes the underside of the chin to a line. Draw the face as one piece seen
+  from the front, each flap's outer and inner face as seen from the side, and the rest wrapped by direction round
+  a point inside the head. Smart projection of a thinned surface makes hundreds of one-triangle pieces whose edges
+  bleed into each other at a distance.
+- **Choose each point's photograph by its own facing too.** The story builder chooses by the direction from the
+  head's middle, which suits a round head; the sides of a narrow jaw then take one column of the front photograph
+  as a streak. `repaint_head` adds twice the surface's own facing.
+- **Treat the backdrop blue as missing.** Picture pixels much bluer than red and green (the photographs' blue,
+  however dark) are filled from their neighbours, which took the blue specks off the boot soles.
+- **Render a body file's shape at rest.** A file opened in Blender shows the first frame of its first movement, so
+  set the rig to its rest position before judging a grey picture of it.

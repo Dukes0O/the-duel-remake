@@ -1,8 +1,9 @@
 // Wim, dressed, on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=wim PEOPLE_STAND_TRIAL=wim.
-// The game itself draws and moves her from public/assets/models/wasteland/trial/wim.glb, beside her photographs,
-// a plain grown woman on the same base (trial/base-woman.glb) and the rebuilt Auntie Solder. Her two new movements
-// and her lighter level are shown on a copy of her file. The sheet prints her measures against the child's table,
-// her neck against her head, and her jacket, face and boots as the game draws them against her photograph.
+// The game itself draws her from public/assets/models/wasteland/trial/wim.glb: her head close beside her head
+// photographs by day and by a gate lamp at night, full length beside her body photographs, and at 12 m beside a plain
+// grown woman on the same base (trial/base-woman.glb). The sheet prints her head's side outline against the side
+// head photograph (measured when her file is built), her measures against the child's table, and her face, hat,
+// collar, jacket, leggings and boots as the game draws them against her photograph.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
@@ -18,8 +19,8 @@ const TABLE = {height: 1.16, headsTall: 5.5, legs: .45, shouldersInHeads: 1.5};
 const PHOTO = {scale: 1.16 / 950, ground: 1464, top: 480, rows: 1000, centre: {front: 508, left: 541, rear: 512}};
 // Where her jacket, face and boots are sampled: across (metres, x below zero on the left of the front photograph),
 // height above the soles, and the side of the sample square on the photograph in pixels.
-const SAMPLES = {jacket: [-.06, .70, 36], middle: [-.09, .60, 30], skirt: [.07, .45, 36], face: [0, .99, 18], hat: [0, 1.12, 24], legs: [-.09, .22, 14],
-  boots: [-.096, .09, 22]};
+const SAMPLES = {jacket: [-.06, .70, 36], skirt: [.07, .45, 36], face: [0, .99, 18], hat: [0, 1.12, 24],
+  collar: [.022, .925, 8], legs: [-.09, .22, 14], boots: [-.096, .09, 22]};
 const home = NIGHT_1_SITES.home.position;
 // Tin Town by day: the stand's usual spot in the home yard, with the gate behind. Open ground nearby: see clearGround.
 const yardSpot = {x: home.x, y: home.y, z: home.z - 6};
@@ -31,7 +32,6 @@ function cast(yaw = 0, only = null) {
     {id: 'wim', figure: 'wim', trialBody: 'wim', dx: 0},
     // An unnamed extra on a 1.70 m, full-width profile, wearing the plain grown woman.
     {id: 'plain-woman', figure: 'cinder', trialBody: 'base-woman', dx: -.8},
-    {id: 'auntie-solder', figure: 'auntie-solder', dx: .8},
   ].filter(row => !only || only.includes(row.id));
   const people = createStoryPeople(rows.map(({id, figure, dx}) =>
     ({id, figure, position: {x: at.x + dx, y: at.y, z: at.z}, yaw})));
@@ -51,7 +51,7 @@ function prepare(at, open, night2) {
   w.job.stepState = {};
   w.night1 = null; w.night2 = null; w.open = open;
   const canvas = document.createElement('canvas');
-  canvas.width = 1320; canvas.height = 1974;
+  canvas.width = 2112; canvas.height = 2700;
   const g = canvas.getContext('2d');
   g.fillStyle = '#171b20'; g.fillRect(0, 0, canvas.width, canvas.height);
   window.wimStand = {at, w, s, app, api: window.__render, canvas, night2, photos: {}};
@@ -138,13 +138,13 @@ function pose(changes, clock) {
   for (let i = 0; i < 3; i++) q.api.renderFrame();
 }
 
-// Night 2 at the gate: the game brings its night light on over four seconds of drawn frames, and counts at most a
-// twentieth of a second for each frame, however slowly this page draws. So it is given enough frames, each at least
-// that far apart, for the night to come fully on and the sky and light to settle.
-async function nightAt() {
+// Night 2 at the gate, or day again: the game brings its night light on (and off) over four seconds of drawn frames,
+// and counts at most a twentieth of a second for each frame, however slowly this page draws. So it is given enough
+// frames, each at least that far apart, for the light to change fully and the sky and light to settle.
+async function lightAt(night) {
   const q = window.wimStand;
-  q.w.night2 = q.night2;
-  q.night2.night = true; q.night2.camera = null;
+  q.w.night2 = night ? q.night2 : null;
+  if (night) { q.night2.night = true; q.night2.camera = null; }
   let frames = 0, last = 0;
   const started = performance.now();
   while (frames < 150) {
@@ -287,51 +287,6 @@ function measure(id) {
     neckToHead: {front: +(neck.across / skull.across).toFixed(2), side: +(neck.deep / skull.deep).toFixed(2)}};
 }
 
-// How far each person's lowest point stands above the ground the game draws under it.
-function groundGap(id) {
-  const q = window.wimStand, group = q.api.scene.getObjectByName('Wasteland story people');
-  const root = group.getObjectByName('story-person-' + id), land = q.api.scene.getObjectByName('The Scablands').userData;
-  const {mesh} = window.wimSkinned(root);
-  const v = root.position.clone(), low = v.clone();
-  let lowest = Infinity;
-  for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
-    mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
-    if (v.y < lowest) { lowest = v.y; low.copy(v); }
-  }
-  return +(lowest - land.drawnGroundHeightAt(low.x, low.z)).toFixed(3);   // 0: standing on what is drawn
-}
-
-// The nearest any hand point comes to the trunk or thighs.
-function handClearance(id) {
-  const group = window.wimStand.api.scene.getObjectByName('Wasteland story people');
-  const {points} = window.wimSkinned(group.getObjectByName('story-person-' + id));
-  const body = points.filter(p => ['pelvis', 'chest', 'thighL', 'thighR'].some(j => (p.weights[j] ?? 0) > .5));
-  const result = {};
-  for (const side of ['L', 'R']) {
-    let least = Infinity;
-    for (const h of points.filter(p => (p.weights['hand' + side] ?? 0) > .5))
-      for (const b of body) least = Math.min(least, Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z));
-    result[side] = +least.toFixed(3);
-  }
-  return result;
-}
-
-// At this moment of the walk: each foot's lowest point and its ankle, in her own frame; and the farthest any leg
-// point lies outside the jacket's skirt, seen from the side and front.
-function feet(id) {
-  const group = window.wimStand.api.scene.getObjectByName('Wasteland story people');
-  const root = group.getObjectByName('story-person-' + id);
-  const {points, bones} = window.wimSkinned(root);
-  const ground = Math.min(...points.map(p => p.y));
-  const out = {};
-  for (const side of ['L', 'R']) {
-    const foot = points.filter(p => (p.weights['foot' + side] ?? 0) > .5);
-    const low = foot.reduce((a, b) => (b.y < a.y ? b : a));
-    out[side] = {y: low.y - ground, z: bones['foot' + side].z};
-  }
-  return out;
-}
-
 async function loadModel() {
   const q = window.wimStand, {GLTFLoader, AnimationMixer} = window.P4KitsQa;
   const asset = await new GLTFLoader().loadAsync('/assets/models/wasteland/trial/wim.glb');
@@ -353,40 +308,9 @@ async function loadModel() {
   q.api.scene.add(model);
   Object.assign(q, {clipModel: model, mixer, clips, levels});
   const count = mesh => (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
-  return {clips: [...clips.keys()], near: count(levels.near), far: count(levels.far), shaded: !!shader};
-}
-
-function showLevel(level) {
-  const q = window.wimStand;
-  q.levels.near.visible = level === 'near';
-  q.levels.far.visible = level === 'far';
-}
-
-function playClip(name, t) {
-  const q = window.wimStand, {clipModel: model, mixer, clips} = q;
-  const terrain = q.api.scene.getObjectByName('The Scablands').userData;
-  mixer.stopAllAction();
-  if (name) {
-    const action = mixer.clipAction(clips.get(name));
-    action.reset().play(); action.paused = true; action.time = t * clips.get(name).duration;
-  }
-  mixer.update(0);
-  model.position.set(q.at.x, terrain.drawnGroundHeightAt(q.at.x, q.at.z), q.at.z);
-  model.rotation.y = 0;
-  model.updateMatrixWorld(true);
-  // Stand her on the ground the way the game stands a story person: by her lowest point.
-  let lowest = Infinity, hand = null;
-  const v = model.position.clone();
-  model.traverse(n => {
-    if (n.isSkinnedMesh && n.visible) for (let i = 0; i < n.geometry.attributes.position.count; i++)
-      lowest = Math.min(lowest, n.getVertexPosition(i, v).applyMatrix4(n.matrixWorld).y);
-    if (n.isBone && n.name.replace(/\./g, '') === 'handR') hand = n;
-  });
-  model.position.y += model.position.y - lowest;
-  model.updateMatrixWorld(true);
-  const h = hand.getWorldPosition(v.clone());
-  return {handHeight: +(h.y - model.position.y).toFixed(3), handOut: +(h.x - model.position.x).toFixed(3),
-    handAhead: +(h.z - model.position.z).toFixed(3)};
+  const u = levels.near.userData;
+  return {clips: [...clips.keys()], near: count(levels.near), far: count(levels.far), shaded: !!shader,
+    profile: {largestMm: u.profileGapMm, meanMm: u.profileGapMeanMm, at: u.profileGapAt}};
 }
 
 // Her jacket, face and boots as the game draws them, against the same places on her front photograph: the mean
@@ -467,6 +391,7 @@ export async function wimStand(context) {
   const spot = await call(clearGround, {x: home.x, z: home.z});
   const open = {x: spot.x, y: spot.y, z: spot.z};
   at = {...open};
+  const at0 = {...open};
 
   const report = {table: TABLE, spot};
   async function people(yaw, only = null, speaker = null, listener = [40, -40]) {
@@ -479,155 +404,80 @@ export async function wimStand(context) {
   async function standAt(place) {
     at = await call(moveStand, place);
   }
-  await call(text, ['Wim, six, dressed from her photographs (round 2): her clothes, carved head and surfaces, on the child’s body'], 10, 26, 18, '#fff', true);
+  await call(text, ['Wim, six, round 3: her head carved again from her two head photographs, on her accepted body and clothes'], 10, 28, 22, '#fff', true);
+  const gate = NIGHT_2_SITES.gate;
+  // Her head close, twice the size of round 2's: each view beside its photograph. There is no three-quarter
+  // photograph, so the front head photograph stands beside the three-quarter view. Her back is the body photograph's.
+  const headViews = [
+    ['head-front', 'Head, front', 0, 521, 190, 1000], ['head-left', 'Head, side', Math.PI / 2, 529, 190, 1000],
+    ['head-front', 'Head, three-quarter (front photograph)', .75, 521, 190, 1000],
+    ['rear', 'Head, back (body photograph)', Math.PI, 512, 470, 270]];
+  const HEAD = {w: 528, h: 520, distance: .95, eye: 1.04, look: 1.03, fov: 20};
+  let y = 50;
+  await call(text, ['Her head by day: each photograph, then the game drawing her head from the same side'], 8, y + 16, 16);
+  y += 26;
+  await people(0, ['wim']);
+  for (const [i, [name, words, angle, centre, top, rows]] of headViews.entries()) {
+    const x = (i % 2) * 2 * HEAD.w, row = y + Math.floor(i / 2) * (HEAD.h + 8);
+    await call(drawPhoto, {name, centre, top, rows, x, y: row, w: HEAD.w, h: HEAD.h, label: words + ', photograph'});
+    await call(photograph, {...HEAD, x: x + HEAD.w, y: row, angle, label: words.split(' (')[0] + ', in the game'});
+  }
+  report.wim = await call(measure, 'wim');
+  y += 2 * (HEAD.h + 8);
 
-  // Row 1: beside her photographs, front, side and back, with a long lens as they were taken.
-  let y = 44;
-  await call(text, ['Beside her photographs: each photograph, then the game drawing her from the same side'], 8, y + 14, 14);
-  y += 22;
+  // Her head by lamp light: inside the gate, under its right-hand lamp, facing it.
+  await call(text, ['Her head by lamp light: Night 2 at the gate, under its lamp'], 8, y + 16, 16);
+  y += 26;
+  await standAt({x: gate.x + 3.0, z: gate.z - 2.6});
+  await people(0, ['wim']);
+  report.night = await call(lightAt, true);
+  for (const [i, [words, angle]] of [['front', 0], ['side', Math.PI / 2], ['three-quarter', .75], ['back', Math.PI]].entries())
+    await call(photograph, {...HEAD, x: i * HEAD.w, y, angle, label: 'By lamp light, ' + words});
+  y += HEAD.h + 8;
+  await call(lightAt, false);
+
+  // Full length by day, beside her photographs, with a long lens as they were taken.
+  await call(text, ['Full length by day: each photograph, then the game drawing her from the same side'], 8, y + 16, 16);
+  y += 26;
+  await standAt(at0);
   await people(0, ['wim']);
   // Her left photograph shows her own left side, the game's R (x above zero), facing the picture's left.
   const views = [['front', 'Front', 0], ['left', 'Side', Math.PI / 2], ['rear', 'Back', Math.PI]];
   for (const [i, [name, words, angle]] of views.entries()) {
-    await call(drawPhoto, {name, centre: PHOTO.centre[name], top: PHOTO.top, rows: PHOTO.rows, x: i * 440, y, w: 220, h: 330,
+    await call(drawPhoto, {name, centre: PHOTO.centre[name], top: PHOTO.top, rows: PHOTO.rows, x: i * 704, y, w: 352, h: 528,
       label: words + ', photograph'});
-    await call(photograph, {x: i * 440 + 220, y, w: 220, h: 330, distance: 3.46, eye: .6, look: .6, fov: 20, angle,
+    await call(photograph, {x: i * 704 + 352, y, w: 352, h: 528, distance: 3.46, eye: .6, look: .6, fov: 20, angle,
       label: words + ', in the game'});
     if (name === 'front') report.colours = await call(colours, SAMPLES, PHOTO, {distance: 3.46, eye: .6, look: .6, fov: 20});
   }
-  report.wim = await call(measure, 'wim');
-  report.restHands = await call(handClearance, 'wim');
+  y += 536;
 
-  // Row 2: her head close, beside the two head photographs it was carved from.
-  y += 340;
-  await call(text, ['Her head close: each head photograph, then the game drawing her head from the same side'], 8, y + 14, 14);
-  y += 22;
-  const heads = [['head-front', 'Head, front', 0, 521], ['head-left', 'Head, side', Math.PI / 2, 529]];
-  for (const [i, [name, words, angle, centre]] of heads.entries()) {
-    await call(drawPhoto, {name, centre, top: 190, rows: 1000, x: i * 528, y, w: 264, h: 260, label: words + ', photograph'});
-    await call(photograph, {x: i * 528 + 264, y, w: 264, h: 260, distance: .95, eye: 1.04, look: 1.03, fov: 20, angle,
-      label: words + ', in the game'});
-  }
-  await call(photograph, {x: 1056, y, w: 264, h: 260, distance: .95, eye: 1.04, look: 1.03, fov: 20, angle: Math.PI * .8,
-    label: 'Head, from behind'});
-
-  // Row 3: far and near, the lighter level alone, and in mid-stride.
-  y += 270;
-  await call(text, ['Far (12 m and 25 m, beside the plain woman), her lighter level alone, and in mid-stride (the game’s walk)'], 8, y + 14, 14);
-  y += 22;
+  // At 12 m beside the plain grown woman, and the numbers.
+  await call(text, ['At 12 m, beside the plain grown woman (1.70 m)'], 8, y + 16, 16);
+  y += 26;
   await people(Math.PI, ['wim', 'plain-woman']);
-  await call(pose, {wim: {action: 'walk', distance: .3}, 'plain-woman': {action: 'walk', distance: .5}}, 0);
-  await call(photograph, {x: 0, y, w: 264, h: 300, distance: 12, eye: 1.6, look: .8, angles: [Math.PI + .4, Math.PI - .4, Math.PI, Math.PI + .9], fov: 30, dx: -.4, label: '12 m'});
-  await call(photograph, {x: 264, y, w: 264, h: 300, distance: 25, eye: 2.2, look: .8, angles: [Math.PI + .4, Math.PI - .4, Math.PI, Math.PI + .9, Math.PI - .9], fov: 30, dx: -.4, label: '25 m'});
+  await call(photograph, {x: 0, y, w: 792, h: 535, distance: 12, eye: 1.6, look: .8, angles: [Math.PI + .4, Math.PI - .4, Math.PI, Math.PI + .9], fov: 24, dx: -.4, label: '12 m'});
   await people(0, ['wim']);
   report.model = await call(loadModel);
-  await call(showLevel, 'far');
-  await call(playClip, null, 0);
-  await call(photograph, {on: 'clip', x: 528, y, w: 264, h: 300, distance: 2.6, eye: .7, look: .58, angle: .5,
-    label: `Lighter level alone (${report.model.far} triangles)`});
-  await call(showLevel, 'near');
-  // One leg forward, one back. The game starts each person's step at her own place in the cast (Wim is third).
-  const strideAt = 1.16 * .86 * ((((Math.PI / 2 - 2 * .93) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
-  await call(pose, {wim: {action: 'walk', distance: strideAt}}, 0);
-  for (const [i, [words, angle]] of [['Mid-stride, side', Math.PI / 2], ['Mid-stride, three-quarter', -.7]].entries())
-    await call(photograph, {x: 792 + i * 264, y, w: 264, h: 300, distance: 2.5, eye: .74, look: .52, angle, label: words});
 
-  // Walk checks on her bones: feet on the ground, no sliding, hands clear. The plain woman walks the same way.
-  async function walkCheck(id, figure, height, hands) {
-    const samples = 48, cycle = height * .86, steps = [];
-    let least = {L: Infinity, R: Infinity};
-    for (let i = 0; i <= samples; i++) {
-      await call(pose, {[id]: {action: 'walk', distance: cycle * i / samples}}, i * .02);
-      steps.push(await call(feet, figure));
-      if (hands && i % 6 === 0) {
-        const clear = await call(handClearance, figure);
-        least = {L: Math.min(least.L, clear.L), R: Math.min(least.R, clear.R)};
-      }
-    }
-    let slide = 0, planted = 0;
-    for (let i = 1; i < steps.length; i++) for (const side of ['L', 'R']) {
-      if (steps[i][side].y < .006 && steps[i - 1][side].y < .006) {
-        slide += Math.abs(steps[i][side].z - steps[i - 1][side].z + cycle / samples);
-        planted += cycle / samples;
-      }
-    }
-    // How far an ankle sweeps from its most forward to its most backward place in one cycle: the length of step
-    // the walk's own leg swing covers, against the ground the figure covers in one step (half a cycle).
-    const sweep = Math.max(...['L', 'R'].map(side => Math.max(...steps.map(s => s[side].z)) - Math.min(...steps.map(s => s[side].z))));
-    return {slidePerMetre: +(slide / Math.max(planted, 1e-6)).toFixed(3), hands: least,
-      lowestFoot: +Math.min(...steps.flatMap(s => [s.L.y, s.R.y])).toFixed(4),
-      ankleSweep: +sweep.toFixed(3), groundPerStep: +(cycle / 2).toFixed(3)};
-  }
-  report.walk = await walkCheck('wim', 'wim', 1.16, true);
-  await people(0, ['plain-woman']);
-  report.plainWalk = await walkCheck('plain-woman', 'cinder', 1.70, false);
-  report.plainWoman = await call(measure, 'cinder');
-
-  // Row 4: the two new movements, and beside the grown women for scale.
-  y += 310;
-  await call(text, ['Her new movements (clips in her file): led by the hand and points; then beside the plain grown woman and Auntie Solder'], 8, y + 14, 14);
-  y += 22;
-  await people(0, ['wim']);
-  report.ledHand = [];
-  for (const [i, t] of [0, .25].entries()) {
-    report.ledHand.push(await call(playClip, 'led-by-hand', t));
-    await call(photograph, {on: 'clip', x: i * 220, y, w: 220, h: 300, distance: 2.5, eye: .8, look: .58,
-      angle: i === 1 ? -.6 : .6, label: 'Led by the hand ' + (i + 1)});
-  }
-  for (const [i, [t, angle]] of [[.5, Math.PI / 2], [.9, -.8]].entries()) {
-    await call(playClip, 'point', t);
-    await call(photograph, {on: 'clip', x: 440 + i * 220, y, w: 220, h: 300, distance: 2.5, eye: .8, look: .58,
-      angle, label: 'Points ' + (i + 1)});
-  }
-  await people(0);
-  report.groundGap = {wim: await call(groundGap, 'wim'), plainWoman: await call(groundGap, 'cinder'),
-    auntieSolder: await call(groundGap, 'auntie-solder')};
-  await call(photograph, {x: 880, y, w: 440, h: 300, distance: 4.0, eye: 1.0, look: .85, angle: .25,
-    label: 'For scale: plain woman 1.70 m, Wim 1.16 m, Auntie Solder 1.70 m'});
-
-  // Row 5: in Tin Town by day, then at the gate at night by lamp light.
-  y += 310;
-  await call(text, ['In Tin Town by day (the yard, the gate behind), and at the gate at night by its lamps (Night 2’s light)'], 8, y + 14, 14);
-  y += 22;
-  await standAt(yardSpot);
-  await people(0, ['wim']);
-  await call(photograph, {x: 0, y, w: 330, h: 300, distance: 3.4, eye: 1.2, look: .7, angle: 0, label: 'Tin Town, day'});
-  await call(photograph, {x: 330, y, w: 330, h: 300, distance: 2.2, eye: 1.0, look: .62, angle: Math.PI * .8, label: 'Tin Town, day, the other way'});
-  const gate = NIGHT_2_SITES.gate;
-  await standAt({x: gate.x + .9, z: gate.z + 3.2});
-  await people(0, ['wim']);
-  report.night = await call(nightAt);
-  await call(photograph, {x: 660, y, w: 330, h: 300, distance: 4.2, eye: 1.4, look: 1.1, angle: .15, label: 'The gate at night, by its lamps'});
-  await call(photograph, {x: 990, y, w: 330, h: 300, distance: 2.0, eye: 1.0, look: .62, angle: -.5, label: 'The gate at night, close'});
-
-  // Row 6: the numbers.
-  y += 312;
-  const m = report.wim, p = report.plainWoman, walk = report.walk, c = report.colours;
+  const m = report.wim, c = report.colours, g = report.model.profile;
   const mark = ok => ok ? '' : '   (off)';
   const colourLine = (name, words) => `${words}: game ${c[name].game.join(', ')} / photograph ${c[name].photo.join(', ')} (${c[name].gap.map(v => (v > 0 ? '+' : '') + v).join(', ')})${mark(c[name].gap.every(v => Math.abs(v) <= 15))}`;
-  await call(text, ['Measured in the running game'], 10, y + 16, 16, '#fff', true);
+  await call(text, ['Measured'], 812, y + 18, 18, '#fff', true);
   await call(text, [
+    `Side outline of her head against the side head photograph (brow to chin, and under the chin):`,
+    `   largest gap ${g.largestMm} mm (${g.at}), mean ${g.meanMm} mm${mark(g.largestMm <= 3)}`,
     `Height ${m.height} m (table ${TABLE.height}); ${m.headsTall} heads tall with the hat (table ${TABLE.headsTall})`,
-    `Shoulders across the sleeves: ${m.shoulderWidth} m, ${m.shouldersInHeads} heads (the jacket is a grown-up’s)`,
-    `Neck against head, front: ${m.neck.across} / ${m.skull.across} m = ${m.neckToHead.front}; side: ${m.neck.deep} / ${m.skull.deep} m = ${m.neckToHead.side}`,
+    `Neck against head, front ${m.neckToHead.front}, side ${m.neckToHead.side}`,
     `Triangles: ${report.model.near} near, ${report.model.far} far (limits 6,500 and 1,740)`,
-    colourLine('jacket', 'Jacket, chest'),
-    colourLine('middle', 'Jacket, middle'),
-    colourLine('skirt', 'Jacket, skirt'),
     colourLine('face', 'Face, below the nose'),
     colourLine('hat', 'Hat'),
+    colourLine('collar', 'Knit collar'),
+    colourLine('jacket', 'Jacket, chest'),
+    colourLine('skirt', 'Jacket, skirt'),
     colourLine('legs', 'Leggings'),
     colourLine('boots', 'Boots'),
-  ], 10, y + 44, 14);
-  await call(text, [
-    `Walk: a planted foot slides ${Math.round(walk.slidePerMetre * 100)} cm a metre (plain woman ${Math.round(report.plainWalk.slidePerMetre * 100)} cm)`,
-    `An ankle sweeps ${walk.ankleSweep} m in a cycle; she covers ${walk.groundPerStep} m a step`,
-    `   (plain woman: ${report.plainWalk.ankleSweep} m against ${report.plainWalk.groundPerStep} m)`,
-    `Feet: the lower foot on the ground all through the walk (${walk.lowestFoot} m)`,
-    `Hands clear of trunk and thighs: standing ${Math.min(report.restHands.L, report.restHands.R)} m, walking ${Math.min(walk.hands.L, walk.hands.R)} m`,
-    `Led by the hand: wrist ${report.ledHand[0].handHeight} m up (a 1.70 m woman’s hanging wrist ${p.handHeight} m)`,
-    `Standing into the drawn ground: Wim ${report.groundGap.wim} m, plain woman ${report.groundGap.plainWoman} m, Auntie ${report.groundGap.auntieSolder} m`,
-  ], 670, y + 44, 14);
+  ], 812, y + 50, 16);
   const jpg = await call(sheet);
   const path = join(context.outputDir, 'wim.jpg');
   await writeFile(path, Buffer.from(jpg, 'base64'));
