@@ -154,7 +154,7 @@ can still go, and no toll is paid. The dog has gone to ground by the wrecks unti
 
 ### Scene 6. Going out with a party
 
-At the gate, Moss loads blankets into Bess and leaves the rear seat clear. If the Walkers are Friendly, Rell offers
+In the Bess shed by the gate, Moss loads blankets into Bess and leaves the rear seat clear. If the Walkers are Friendly, Rell offers
 to help at the pen. Moss will go himself as the opener if they are strangers.
 
 > **Moss:** The Rats will be looking for somebody with a tin of scrap. If you make them follow your car, we can get to the pen while they're looking the other way.

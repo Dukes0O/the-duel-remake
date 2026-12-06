@@ -12,8 +12,10 @@ import {expiryTarget, findExpiry, findVisit} from './finds-threads.js';
 // The threads part's one call for a find: it watches the sign, scopes the find's own names, and steps it.
 export function stepFind(config, context, record, decision, signs, seen, dt) {
   const {story} = config, {world, view} = context;
-  const sight = record.beat === firstBeat(story) &&
-    witnessSign(signs.find(sign => sign.id === story.id), view, seen ?? 0, dt);
+  // A find whose sign is seen in its own way (the dog runs beside the car) brings its own witness.
+  const entry = signs.find(sign => sign.id === story.id);
+  const sight = record.beat === firstBeat(story) && (entry && config.witness ? config.witness(entry, view, seen ?? 0, dt) :
+    witnessSign(entry, view, seen ?? 0, dt));
   const position = site => sitePosition(site, world.open.landSeed);
   const scoped = {...context, placeAt: (at, cast) => config.stepPlace?.(at, view ?? {}, position) ?? context.placeAt(at, cast)};
   return {...findsStep(config, scoped, record, decision, sight?.witnessed ?? false), seen: sight?.seconds};
@@ -54,6 +56,8 @@ export function findsStep(config, context, record, decision, witnessed) {
       const at = config.laterAt?.[row.id] ?? row.at;
       const speaker = view.people?.find(person => person.id === row.by)?.position;
       const anchor = at && place(at);
+      // Somebody who leaves the land speaks a later line only while still there.
+      if (config.hereOnly?.includes(row.by) && !speaker) return false;
       return rule.ask(row.when) && !rule.has('later', row.id) && anchor &&
         distanceBetween(here, speaker ?? anchor) <= 2.5 && distanceBetween(here, anchor) <= 65;
     });

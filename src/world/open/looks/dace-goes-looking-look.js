@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {distance, sitePosition} from '../site-rule.js';
 import {DACE_ID, DACE_PLACES as places, daceMarked} from '../content/dace-goes-looking-places.js';
+import {hangarStands} from '../content/the-hangar-places.js';
 import {KEY_HEIGHT, buildMossPickup, buildPickupKey} from './dace-pickup-look.js';
 import {buildCrowsStep, buildDeepSign, buildHangar, buildPickupTracks, buildWalkerStones} from './dace-sites-look.js';
 
@@ -58,8 +59,9 @@ export function createDaceLook(group, positionAt) {
       const seconds = open.seconds ?? 0;
       for (const site of sites) {
         const {id, mesh} = site, at = sitePosition(id, world.open.landSeed);
+        // The Hangar's family lives in this same ruin, so while that storyline stands there the ruin is seen as far as its lamp.
         mesh.visible = (record?.cast.site === id && !['sign', 'asking'].includes(record.beat) || world.open.found.includes(id)) &&
-          distance(here, at) < 350;
+          distance(here, at) < 350 || id === 'hangar' && hangarStands(world, here);
         if (!mesh.visible) continue;
         if (!site.built || site.built.userData.at !== at.x + ':' + at.z) {
           site.built?.userData.dispose();
