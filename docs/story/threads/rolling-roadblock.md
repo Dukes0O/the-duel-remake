@@ -12,7 +12,7 @@
 
 ## 2. When it can begin, and its sign
 
-From the second ledger night, the director can offer this trouble if it has never started. It needs no prior discovery or goodwill. The sign is wreckage on the
+From the second ledger night, the director can offer this trouble if it has never started. It needs no prior discovery or goodwill. It is offered to a player driving out in the land, well clear of Tin Town, never at the banked hearth, with an even chance each night. The sign is wreckage on the
 Mall Road, within 350 metres: a bean cart on its side, three sets of tyre marks level across the road, and Finch
 picking beans out of the dust. The sign lasts three banked nights.
 

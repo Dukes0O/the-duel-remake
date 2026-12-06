@@ -18,7 +18,8 @@ export default {
   reads: ['night', 'mark'],
   writes: ['mark', 'word', 'feud'],
   cast: {}, // The cart driver is Finch. The other drivers are Road Rats, with Lug in the middle only if he knows you.
-  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}}]},
+  starts: {all: [{fact: 'night', atLeast: 2}, {not: {fact: 'thread', id: ID, at: 'any'}},
+    {fact: 'draw', name: 'start', chance: .5}]},
   sign: {kind: 'wreckage', at: 'bean-cart-ditch', seenWithin: 350, lastsNights: 3, cue: 'open.roadblock.cart'},
   beats: {
     sign: {
@@ -155,11 +156,11 @@ export default {
   ends: ['open-for-a-week', 'quarrel', 'left', 'ignored'],
   ignored: {afterNights: 3, effects: [heldShut], next: 'ignored'},
   later: [
-    {id: 'short-rows', by: 'finch', when: marked('road-shut-at-dusk'),
+    {id: 'short-rows', by: 'finch', at: 'glasshouse', when: marked('road-shut-at-dusk'),
       lines: [{speaker: 'finch', words: "We're making the bean runs in daylight now. We bring less each time so we can get the cart back before the trucks come out."}]},
-    {id: 'who-tried', by: 'finch', when: marked('pushed-off'),
+    {id: 'who-tried', by: 'finch', at: 'glasshouse', when: marked('pushed-off'),
       lines: [{speaker: 'finch', words: "Marigold heard you went at those trucks for our beans. She says the Glasshouse won't forget who tried, even though the road stayed shut."}]},
-    {id: 'camps-pay', by: 'rell', when: marked('set-two-enemies-on'),
+    {id: 'camps-pay', by: 'rell', at: 'tin-town', when: marked('set-two-enemies-on'),
       lines: [{speaker: 'rell', words: "The Ash Men stopped our carts and asked where the Rats had gone. Then the Rats stopped us and asked the same about the Ash Men. We took the long way home and had no wood left for supper."}]},
   ],
 };

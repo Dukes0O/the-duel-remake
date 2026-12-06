@@ -11,6 +11,7 @@ import {newWorld} from '../src/world/open/open-record.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
 import {longHaulPlace, longHaulPatience, cartLoadsAtTheBend} from '../src/world/open/content/long-haul-places.js';
+import {siteSpot} from '../src/world/open/site-rule.js';
 import {createHaulerLook} from '../src/world/open/looks/stranded-hauler-look.js';
 import {playFriendsHeadless, pageFunctions, pageSource} from './open-friends-harness.mjs';
 import {run as scenario} from './scenarios/open-long-haul.mjs';
@@ -86,7 +87,8 @@ assert.equal(record(step(begin(later(from('sign'), 10)), P('ring-gate'))).end, n
 const left = step(begin(later(from('sign'), 11)), P('ring-gate'));
 assert.equal(record(left).end, 'unanswered');
 assert.ok(has(left, 'notice-left'));
-const gasket = longHaulPlace(['bus-ring', 'gasket'], base()) ?? P('ring-gate');
+const gasket = siteSpot('bus-ring', base().open.landSeed, 'gasket');
+assert.equal(longHaulPlace(['bus-ring', 'gasket'], base()), null, "the haul leaves the Ring's own spots to the land");
 const told = frame(step(left, gasket, {onFoot: true}), gasket, {onFoot: true, interact: true});
 assert.ok(said(told).some(text => text.startsWith('Gasket: Tally drove off with her cart empty.')));
 

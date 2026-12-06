@@ -52,8 +52,6 @@ export function longHaulPlace(place, world) {
   if (Object.hasOwn(FIRST_LEGS, place)) return [ringStop(seed), ...FIRST_LEGS[place]];
   if (Object.hasOwn(PATHS, place)) return PATHS[place];
   if (Array.isArray(place) && place[0] === 'tin-town' && place[1] === 'store') return store;
-  // Gasket answers at his own post in the Ring, where he stands every day.
-  if (Array.isArray(place) && place[0] === 'bus-ring') return siteSpot('bus-ring', seed, place[1]);
   const spot = typeof place === 'string' && place.startsWith('haul-') ? place.slice(5) : Array.isArray(place) && place[0] === HAUL_ID ? place[1] : null;
   if (!spot) return null;
   const stop = ringStop(seed);
@@ -129,6 +127,7 @@ export const longHaul = {
     again: {at: haul('tally-store'), by: 'foot', within: 2.5, speaker: 'tally',
       destinations: {'run-again': {at: haul('ring-out'), by: 'car', within: 45}}},
   },
+  // Gasket answers at his own post in the Ring, where he stands every day.
   reports: {'bus-ring': ['bus-ring', 'gasket']},
   mission(mission, context, record, rule) {
     const {world} = context;
