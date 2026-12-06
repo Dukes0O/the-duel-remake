@@ -89,9 +89,9 @@ WIM = {
     # faces before the photographs are weighed; how far a photograph's outline is softened (pixels); a point is seen
     # well by a photograph that it faces within this angle (degrees); the side photograph's colours are matched to
     # the front's where both photographs face a point at least this well; and where, on the front head photograph,
-    # the shadow under her chin is (left, top, right, bottom).
+    # the shadow under her chin is (left, top, right, bottom), and a patch of the knitted collar.
     'head_paint': {'normal_passes': 6, 'soft_outline': 6, 'seen': 65, 'both_see': .55,
-                   'under_chin': (505, 1083, 537, 1105)},
+                   'under_chin': (505, 1083, 537, 1105), 'knit': (560, 1200, 600, 1225)},
     # Carved from the two outlines alone, her head would be solid out to the flaps in front of them too, and that false
     # wall beside her jaw takes the colour of her cheek from the side photograph. In front of the flaps her head is
     # kept to her neck (half its width, and how far forward her throat comes, in metres) or to the skin of her face on the
@@ -130,8 +130,8 @@ WIM = {
     # two edges either side of the open V at her throat), at her neck's sides and at its back (heights above her
     # soles). The jacket is unchanged; the knit is carved with her head and painted from her head photographs.
     'knit_collar': {'thickness': .012, 'centre': .006,
-                    'front': ((0., .905), (.015, .918), (.022, .922), (.028, .928), (.034, .936), (.040, .942)),
-                    'side': .942, 'back': .935},
+                    'front': ((0., .905), (.015, .918), (.022, .923), (.026, .935), (.030, .944), (.040, .946)),
+                    'side': .946, 'back': .935},
     # Her inner neck inside the collar: half its width, and how far forward its throat comes (metres), at its top as
     # her carved neck (see 'flaps' above) and at its foot inside the jacket wide enough to fill the collar. The head
     # builder's ring is a grown woman's.
@@ -455,6 +455,12 @@ def repaint_head(image, person, spec):
     # the band under her chin came out 23 darker than the photograph's.
     target = (lum(shadow) + np.maximum(lum(filled), lum(shadow))) / 2
     rgb[rows[under], cols[under]] = filled * np.minimum(1., target / np.maximum(lum(filled), 1.))[:, None]
+    # The knitted collar's top faces up under her jaw, where no photograph sees it, and filled from the skin beside
+    # it, it drew a pale shelf out either side of her neck. It takes the knit's colour from the front photograph.
+    left, top, right, bottom = rule['knit']
+    knit = part['shots']['front'].rgb[top:bottom, left:right].reshape(-1, 3).mean(axis=0)
+    knit_top = ~seen & (soft_normal[:, 2] > .4) & (points[:, 2] < chin - .002)
+    rgb[rows[knit_top], cols[knit_top]] = knit
     rgba = np.empty((size, size, 4), np.float32)
     image.pixels.foreach_get(rgba.ravel())
     rgba[::-1][y - pad:y + h + pad, x - pad:x + w + pad, :3] = np.clip(rgb / 255, 0, 1)
@@ -906,10 +912,12 @@ def carve_head(person, spec):
     cheek = np.array([np.percentile(front_edge[max(0, j - support):j + support + 1], 15) for j in range(len(heights))])
     # Where the flaps hang free, the hat's band behind her neck is far wider than her jaw and neck, and an oval as
     # wide as the band would leave her jaw and neck square: there the oval is fitted to what lies in front of the
-    # band, and the band is kept as carved.
+    # band, and the band is kept as carved. So up to the flaps' top, above the plate's top too: the levels would
+    # otherwise widen by 2 cm each side at once at the plate's top, and the oval with them, which drew a ledge
+    # across her brow.
     ahead_of_band = np.ones_like(raw)
     for j, z in enumerate(heights):
-        if z < plate['top']:
+        if z < high:
             ahead_of_band[:, j, :] = depths[None, :] >= back
     rows = []
     for j in range(len(heights)):
@@ -918,7 +926,10 @@ def carve_head(person, spec):
     filled = [j for j, row in enumerate(rows) if row]
     even = {}
     for j in filled:
-        near = [rows[k] for k in range(j - 2, j + 3) if 0 <= k < len(rows) and rows[k]]
+        # Where the hat's band joins the levels (the flaps' top) they widen at once; there they are evened over up
+        # to 4 cm, but not down to her eyes: a flatter face there let smoothing shave 3.5 mm off her nose.
+        reach = 2 + int(round(8 * max(0., 1 - abs(heights[j] - high) / .015)))
+        near = [rows[k] for k in range(j - reach, j + reach + 1) if 0 <= k < len(rows) and rows[k]]
         even[j] = np.mean([r[:3] for r in near], axis=0)
     shaped = np.zeros_like(raw)
     for j, z in enumerate(heights):
@@ -1034,10 +1045,10 @@ def carve_head(person, spec):
     known = ~np.isnan(middle_front)
     middle_front = np.interp(bands, bands[known], middle_front[known])
     target = np.interp(bands, heights, front_edge)
-    # The move changes slowly with height: moved by a different amount at each step of height, the surface folded
-    # into small pleats across her brow and under her nose, which drew dark lines there by lamp light.
+    # The move is smoothed a little with height (about 2 mm), so no one level's measure moves the surface on its
+    # own; smoothed over a centimetre it no longer reached the bridge of her nose.
     move = np.clip(target - middle_front, -most, most)
-    weights = np.exp(-.5 * (np.arange(-6, 7) / 2.5) ** 2)
+    weights = np.exp(-.5 * (np.arange(-6, 7) / 1.) ** 2)
     move = np.convolve(np.pad(move, 6, mode='edge'), weights / weights.sum(), 'valid')
     reach = np.clip(1 - np.abs(co[:, 0]) / width_true, 0, 1) ** 2
     ends = np.clip(np.minimum(co[:, 2] - low_true, high_true - co[:, 2]) / .006, 0, 1)
