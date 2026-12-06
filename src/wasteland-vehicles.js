@@ -18,7 +18,7 @@ const RIGS = {
     driver: [.42, .95, .35], paint: /Photo.*bully-(?:side|front|rear|top)/, lampsY: .9},
 };
 RIGS['ash-raider-buggy'] = {wheels: [[.95,.404,1.3489],[-.95,.404,1.3489],[.95,.423,-1.2341],[-.95,.423,-1.2341]],
-  paint: /^Photo/, lampsY: .66};
+  steeringCentre: [0,.9348,-.0205], paint: /^Photo/};
 export const isWorldVehicle = id => id === 'ash-raider-buggy';
 const pending = new Map();
 const defaultLoad = url => new GLTFLoader().loadAsync(url);
@@ -152,6 +152,11 @@ function instantiate(id, template, {color = WORKSHOP_CARS[id]?.spec.color} = {})
   }
   // The Ash people line supplies the occupant of this open, single-seat frame.
   if (isWorldVehicle(id)) {
+    // The rim is part of the photographed frame. Expose its actual centre
+    // to the mounted actor, in the same grounded coordinates as the wheels.
+    data.steeringPivot = new THREE.Group();
+    data.steeringPivot.position.fromArray(rig.steeringCentre).add(template.offset);
+    vehicle.add(data.steeringPivot);
     prepareVehicleDamage(vehicle);
     vehicle.updateMatrixWorld(true);
     return vehicle;

@@ -82,6 +82,9 @@ assert.equal(ash.userData.vehicleKey, buggy);
 assert.equal(ash.userData.wheelPivots.length, 4);
 assert.equal(ash.userData.paint.color.getHex(), second.userData.paint.color.getHex(), 'enemy steel keeps its photographed colour');
 assert.equal(ash.userData.driver, undefined, 'the people line supplies the sole rider');
+const rim = ash.userData.steeringPivot.position, frontAxle = ash.userData.wheelPivots[0].position;
+assert.ok(Math.abs(rim.x) < .01 && Math.abs(rim.y-frontAxle.y-.5308) < .001 &&
+  Math.abs(rim.z-frontAxle.z+1.3694) < .001, 'the buggy exposes the measured steering rim beside its seat');
 const support = prepareVehicleGrounding(ash);
 assert.ok(Math.abs(support.contactY) < .02 && support.wheels.every(w => w.radius > .39 && w.radius < .44));
 const outside = createVehicleAssets({flags});
