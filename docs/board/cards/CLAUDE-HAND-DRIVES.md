@@ -6,6 +6,7 @@ Hand drives Claude owes for work merged on the night of 5 to 6 December 2026, ea
 (visible Chrome, real keys, memory-only saves) on a private port, never during the night check. Each fault found
 becomes a card; each result goes in the run log.
 
+- **`OPEN-T-SALT-MILE`:** read Lug's board by day, come back at dusk, stake a promise at Lug's tin and race Parrot over the mile, once to win and once taking his deal. Note whether the stake and the deal read clearly and whether the race feels like a race.
 - **`ASH-VEHICLES`:** a private Wash run and Night 5's last riders after dark: find the raiders by their firepots from the road, come up alongside one buggy and look at the driver in the fire's light, and note whether the frame rate holds with four in view.
 - **`DAY-4-HAUL-MARKER`:** Day 4's girder haul out across the flats beside the Boneyard road, and home loaded: the
   marker leads back to the road ahead of the truck, and through Tin Town's gate before it shows the forge yard.

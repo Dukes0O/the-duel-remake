@@ -1205,14 +1205,14 @@ tasks:
   # The overnight load of 4 December 2026 for Codex's cloud (Kyle: "so we can progress through more than just refining
   # Night 1"): the second shelf of open Scablands storylines, a race, the Story's move, and what two reviews left.
   - id: OPEN-T-SALT-MILE
-    title: "Open Scablands: The Salt Mile comes into the game (its sign, places, people and missions)"
+    title: "Open Scablands: The Salt Mile, merged 6 December; round 2 mends three things in its pictures"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "M"
     status: "building"
     claimed_by: "Claude (cloud session `cloud/OPEN-T-SALT-MILE`), since 6 December 2026"
-    needs: [OPEN-WRITE-5, OPEN-MISSION-RACE]
+    needs: []
     locks: []
     flag: "story-choices"
     details: "docs/board/cards/OPEN-T-SALT-MILE.md"
@@ -1342,7 +1342,7 @@ tasks:
     lane: "ART"
     size: "L"
     status: "building"
-    claimed_by: "Codex (laptop lane `ash-vehicles`, model Astra), scout bike since 13:45, 6 December 2026"
+    claimed_by: "Codex (laptop lane `ash-vehicles`, model Astra), scout bike since 13:30, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/ASH-VEHICLES.md"
