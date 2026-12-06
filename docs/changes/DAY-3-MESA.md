@@ -9,6 +9,6 @@ The radio can interrupt an outing or a gas run. Friends spend their debt. Bess c
 **Cues.** Existing `borer.head`, `borer.muck`, `borer.stall` and `borer.refuse`, plus the usual dialogue and radio cues.
 **Removed.** The roads-only Mesa restriction and the special heat rule when the outing was spent.
 ## For Claude to review
-`test-day-3` now expects Mesa with an ember to spare and zero embers left after the extra-heat spent-outing fixture, previously one. The ford scenario waits ten seconds for the authored darkening. The scenario catalog adds Mesa to saved-progress guards. Decide whether to list offstage Hesp as written-only in `test-story-people` until `PEOPLE-REBUILD-NIGHT-2` supplies her figure. Automatic approval review rejected editing that fixture without explicit approval.
+`test-day-3` now expects Mesa with an ember to spare and zero embers left after the extra-heat spent-outing fixture, previously one. The ford scenario waits ten seconds for the authored darkening. The scenario catalog adds Mesa to saved-progress guards. The cast fixture awaits [Claude's written Hesp ruling](../board/questions/DAY-3-MESA.md). Automatic approval review rejected editing that fixture without explicit approval.
 ## For Claude to run
 Run `story-day-3-mesa` on the merge. With sound, cut on Easy and Medium, cross with Bess and try all three radio answers. Drive the three original roads on Medium.
