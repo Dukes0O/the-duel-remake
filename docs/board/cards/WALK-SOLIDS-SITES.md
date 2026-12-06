@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**00:15, 6 December 2026 (Claude): Mrs Vane's things in the town merged (`b96fb5eb6`, Claude's night helper):** a walker in a town
+drive meets the drawn kiosk, billboard, depot, tank, fence set and white tower cut from `vane.glb`; cars and the
+switch-off game keep the old boxes, and the drawings load with the outposts when the town switch is on. On the laptop,
+on the merged result: the guards, nine more suites with the new `test-vane-walking`, `scablands-solid`, `town-vane` and
+`town-outposts`, and the build. Next: Home Ground's kiosk and ditch, then the last table's removal.
+
 **23:58, 5 December 2026 (Claude): the barricades and Night 1's ash banks merged (`2eb26f30e`, Claude's night helper):** a walker meets
 the drawn standing, burnt and low scrap barricades and Night 1's ash heaps with their drums; cars and the switch-off game
 keep the old boxes. `src/arena/modes/world-job.js` gained `setStepBarricades`, which hands the grid every barrier, the
