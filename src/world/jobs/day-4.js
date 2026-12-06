@@ -8,12 +8,14 @@ import {pathLength} from '../scablands-ways.js';
 import {applyDay4Raid, finishDay4, prepareDay4Evening} from './day-4-close.js';
 import {createDay4, day4Friends, day4Promise, day4TowerKeepers, answerDay4, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing} from './day-4-rule.js';
-import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsStep, day4TunnelGasStep} from './day-4-outing.js';
+import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsStep} from './day-4-outing.js';
 import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTunnelSegments, mesaTrouble,
   pendingMesaAnswer, settleMesaAtDusk} from './day-3-mesa-rule.js';
 import {mesaRadioScene} from './day-3-mesa.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
 import {townRaidStep} from './town-raid.js';
+import {gasRunJob} from './gas-run.js';
+import {escortCarStart, escortTruckStart} from './steps/escort.js';
 
 const ID = 'story-day-4';
 const gate = NIGHT_2_SITES.gateOutside.position;
@@ -344,6 +346,18 @@ const lifecycle = {
   },
   advance: advanceDay4,
 };
+
+function day4TunnelGasStep(ledger) {
+  const step = gasRunJob({road: 'long', mesaTunnel: true}).steps[0];
+  const start = step.path.findIndex(row => row.id === 'mesa-approach');
+  const end = step.path.findIndex(row => row.id === 'mesa-clear');
+  const path = step.path.slice(Math.max(0, start - 17), end + 18);
+  const position = escortCarStart(path, 13, 4, 24);
+  return day4GasRoad({...step, kind: 'day-3-road', gasLoad: true, path, destination: path.at(-1),
+    actor: {...step.actor, path, start: escortTruckStart(path, 24)}, arrival: null, startLineId: null, ambushes: [],
+    what: 'Follow Big Bess through the tunnel.',
+    chapterStage: {carStart: position, vehicle: null, positions: [], light: 'day', resetActors: true}}, ledger, 'day-4-gas-tunnel', 'day-4-gas-home');
+}
 
 function copiedGasSteps(base, ledger) {
   const copy = (id, then) => day4GasRoad(base.steps.find(step => step.id === 'road-' + id),

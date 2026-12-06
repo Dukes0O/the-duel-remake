@@ -122,6 +122,7 @@ const DAY_4 = {
     text: 'People have heard about the smoke from Tin Town. Meet Auntie Solder at the gate.',
     asker: 'Auntie Solder', voice: "There's a queue of people at my gate.",
     where: 'Tin Town’s gate.', worth: 'The rule you give Auntie Solder will carry past the gate.',
+    lead: 'People have queued outside Tin Town at first light.'
   },
 };
 

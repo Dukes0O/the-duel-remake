@@ -5,8 +5,7 @@ import {nearestOnLine, pathLength, sampleLine, sliceLine} from '../scablands-way
 import {night2Point} from './night-2-sites.js';
 import {freshNight1Pot, NIGHT_1_BREAKOUT, stepNight1Drive} from './night-1-rule.js';
 import {haulKnockKg, haulRattle, HAUL_RULE} from './steps/haul.js';
-import {escortCarStart, escortTruckStart} from './steps/escort.js';
-import {gasRunJob} from './gas-run.js';
+import {escortCarStart} from './steps/escort.js';
 import {day4RoadFriend} from './day-4-rule.js';
 
 export const GIRDER_COUNT = 4;
@@ -179,16 +178,4 @@ export function day4GasRoad(step, ledger, id, then) {
   const speed = plated ? Math.min(step.speed, 28 / 3.6) : step.speed;
   return {...step, id, then, speed, plated, actor: {...step.actor, speed},
     chapterStage: {...step.chapterStage, vehicle: null}};
-}
-
-export function day4TunnelGasStep(ledger) {
-  const step = gasRunJob({road: 'long', mesaTunnel: true}).steps[0];
-  const start = step.path.findIndex(row => row.id === 'mesa-approach');
-  const end = step.path.findIndex(row => row.id === 'mesa-clear');
-  const path = step.path.slice(Math.max(0, start - 17), end + 18);
-  const position = escortCarStart(path, 13, 4, 24);
-  return day4GasRoad({...step, kind: 'day-3-road', gasLoad: true, path, destination: path.at(-1),
-    actor: {...step.actor, path, start: escortTruckStart(path, 24)}, arrival: null, startLineId: null, ambushes: [],
-    what: 'Follow Big Bess through the tunnel.',
-    chapterStage: driveStage(position, null)}, ledger, 'day-4-gas-tunnel', 'day-4-gas-home');
 }

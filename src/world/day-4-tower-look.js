@@ -55,4 +55,3 @@ export function createDay4TowerFrame() {
   for (let y = .52; y < 6.1; y += .34) parts.box(group, steel, 0, y, 1.71 - y * .08, .78, .07, .09);
   return {group, dispose: parts.dispose};
 }
-
