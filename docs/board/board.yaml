@@ -233,60 +233,72 @@ tasks:
 
   - id: QA-REVIEW-RUNUP-START
     title: "Review run-up misses a requested view near the start line"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-REVIEW-RUNUP-START`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-REVIEW-RUNUP-START.md"
 
   - id: QA-RESCUE-FINISH-FLAKY
     title: "rescue-finish browser scenario fails without game changes"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-RESCUE-FINISH-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-RESCUE-FINISH-FLAKY.md"
 
   - id: QA-HOME-GROUND-OUTLINE-FLAKY
     title: "open-home-ground browser scenario fails about one run in three without game changes"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-HOME-GROUND-OUTLINE-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-HOME-GROUND-OUTLINE-FLAKY.md"
 
   - id: QA-STORY-DAY-4-LAMP-FLAKY
     title: "story-day-4 timed out once at the mast lamp while running beside another scene"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-STORY-DAY-4-LAMP-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-STORY-DAY-4-LAMP-FLAKY.md"
 
   - id: QA-CONTROLS-FIRST-USE-FLAKY
     title: "controls-first-use chose the wrong joystick action once in the night check, three browsers at once"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-CONTROLS-FIRST-USE-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-CONTROLS-FIRST-USE-FLAKY.md"
 
   - id: QA-NIGHT-TIME-LIMIT
     title: "The night check was stopped at six hours on 6 December before it wrote its record"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-NIGHT-TIME-LIMIT`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-NIGHT-TIME-LIMIT.md"
@@ -486,10 +498,12 @@ tasks:
 
   - id: EVERBURN-FURNACE-LOOK
     title: "Old Smoke's furnace reads as a black box; make it look like a furnace"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/EVERBURN-FURNACE-LOOK`, the looks line, in the session that drew the grass), since 13:55, 6 December 2026"
     needs: []
     locks: []
     flag: "story-everburn"
@@ -1036,11 +1050,12 @@ tasks:
   # The open Scablands (docs/story/open-scablands.md, section 22), cut by STORY-OPEN-WORLD on 21 November 2026. Listed after Show Night, which comes first (Kyle, 20 November 2026).
   - id: TOWN-JOBS-2-LOOK
     title: "Town jobs: the wrecks, fence bundles, towed van, fuel truck and Rats' truck drawn, not rings"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "ART"
     size: "M"
-    status: "ready"
-    waiting_on: "claude"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/TOWN-JOBS-2-LOOK`, the looks line, in the session that drew the grass), since 13:55, 6 December 2026"
     needs: []
     locks: []
     flag: "wasteland-town"
@@ -1098,10 +1113,12 @@ tasks:
   # has settled; it has no card yet.
   - id: NIGHT-1-WASH-LOOK
     title: "The Wash's soft sand is seen before the car is in it: paler, rippled ground with a plain edge"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/NIGHT-1-WASH-LOOK`, the looks line, in the session that drew the grass), since 13:55, 6 December 2026"
     needs: []
     locks: ["night-1-look"]
     flag: "story-choices"
@@ -1119,20 +1136,24 @@ tasks:
 
   - id: QA-SHADER-FREE-WATER-ROAD
     title: "water-road: a material is freed while the renderer still prepares its shader (shows when the laptop is busy)"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     model: "sonnet"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-SHADER-FREE-WATER-ROAD`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
     needs: []
     details: "docs/board/cards/QA-SHADER-FREE-WATER-ROAD.md"
 
   - id: WALL-KEPT-LOOK
     title: "The works apron reads as an apron and a carried crate as a crate with its mark"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/WALL-KEPT-LOOK`, the Ratchet line, in the session that mended the helicopter hook), since 13:55, 6 December 2026"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -1140,10 +1161,12 @@ tasks:
 
   - id: WALL-PEOPLE-POSTS
     title: "Ratchet: the eleven posts nobody can reach and the seven that need too long a search, decided post by post"
-    owner: "claude"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud session, branch `cloud/WALL-PEOPLE-POSTS`, the Ratchet line, in the session that mended the helicopter hook), since 13:55, 6 December 2026"
     needs: []
     locks: ["wall-town"]
     flag: "under-the-wall"

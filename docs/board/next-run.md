@@ -129,6 +129,9 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 | The town's saves | TOWN-RUN-MESSAGES, and whatever its review leaves | Sol, cloud |
 | The Story's own file | STORY-OUT-OF-APP | Sol, cloud |
 | People | PEOPLE-REBUILD-CREW, PEOPLE-REBUILD-ASH-MEN, PEOPLE-REBUILD-NIGHT-2, PEOPLE-REBUILD-BORROWERS, with PEOPLE-REBUILD-ARMS beside them | Astra, laptop |
+| Looks (6 December) | NIGHT-1-WASH-LOOK, EVERBURN-FURNACE-LOOK, TOWN-JOBS-2-LOOK | Claude, cloud (the grass session) |
+| Ratchet (6 December) | WALL-PEOPLE-POSTS, then WALL-KEPT-LOOK | Claude, cloud (the helicopter hook's session) |
+| The night check's faults (6 December) | QA-NIGHT-TIME-LIMIT, the four flaky scenes, QA-SHADER-FREE-WATER-ROAD, QA-REVIEW-RUNUP-START | Claude, cloud (the test audit's session) |
 | Night 2's men and the hand weapons | FIGHT-NIGHT-2-LOOK and WEAPON-BOP-GUN merged (the bop gun on 5 December, after round 3: no hand weapon ends a man with one hit); next WEAPON-TASER, which starts with four items from the review, then HARM-CAR-BUMP | Astra, laptop |
 
 **The cloud lines are Claude's (6 December 2026).** Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." Kyle, 6 December 2026: "I'd like you to do parallel work in the cloud where it's possible to be efficient. Not just random cloud assignments to use up quota, but lanes that will properly reuse the cloud context." So a line of work that stays in its own files and needs no laptop pictures runs in one Claude cloud session that Claude starts, messages and reviews; the session takes the line's next card from the same context instead of a new session starting cold. Lines run side by side, and Codex works in laptop lanes. The three Open Scablands lines moved to cloud sessions on 6 December, after their Codex cloud chats had waited two days for permission to push.
