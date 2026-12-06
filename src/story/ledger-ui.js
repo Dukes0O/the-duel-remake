@@ -97,7 +97,7 @@ function tellingLine({slot, key}, value, other) {
   }
 }
 
-export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML) {
+export function ledgerReplayMarkup({differences, confirming, issue, discoveryPending}, escapeHTML) {
   const button = (action, label) => '<button type="button" data-action="night-2-replay-' + action + '">' + label + '</button>';
   const warning = confirming ? '<p id="ledger-replay-warning" class="story-replay-warning">The first telling will be forgotten.</p>' : '';
   const status = issue ? '<p role="status">' + escapeHTML(issue) + '</p>' : '';
@@ -105,7 +105,7 @@ export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML)
     '</td><td>' + escapeHTML(tellingLine(fact, fact.played, fact.kept)) + '</td></tr>').join('');
   const content = '<table><thead><tr><th scope="col">As it stands</th><th scope="col">This time</th></tr></thead>' +
     '<tbody>' + (rows || '<tr><td colspan="2">The two tellings leave the same marks.</td></tr>') + '</tbody></table>';
-  const controls = confirming ? button('cancel', 'Go back') + button('replace', 'Keep this time')
+  const controls = discoveryPending ? button('discover', 'Retry save') : confirming ? button('cancel', 'Go back') + button('replace', 'Keep this time')
     : button('keep', 'Keep how it stands') + button('review', 'Keep this time');
   return '<section class="yard-home-panel story-replay story-tin-ledger" role="dialog" aria-modal="true" aria-labelledby="ledger-title"' +
     (confirming ? ' aria-describedby="ledger-replay-warning"' : '') + '>' +

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createProfile} from '../src/progression.js';
 import {savedLedger} from '../src/story/ledger-save.js';
-import {keepNight5Replay, night5Count, night5Record, night5ReplayWorld, settleNight5} from '../src/story/night-5-save.js';
+import {discoverNight5Replay, keepNight5Replay, night5Count, night5Record, night5ReplayWorld, settleNight5} from '../src/story/night-5-save.js';
 import {night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, finishLastNightFight, lastNightFightStart,
   seeLastNightChoices, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
@@ -12,6 +12,7 @@ import {night5Job, NIGHT_5_PLACES} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Fires, night5Lenders, night5Midnight,
   seeNight5Lights, warmNight5Hearth} from '../src/world/jobs/night-5-rule.js';
 import {newWorld} from '../src/world/open/open-record.js';
+import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {createStoryPeople} from '../src/world/jobs/story-people.js';
 import {allowsCastBody, storyBodyId} from '../src/world/cast.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
@@ -339,7 +340,9 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
   assert.equal(ending(last(world(aidMarks))).lastNight.ending, 'friends');
   assert.equal(ending(last()).lastNight.ending, 'alone');
   assert.equal(ending(last(world(full), {shared: true})).lastNight.ending, 'shared-fire');
-  assert.equal(ending(last(world([], 1), {gate: 'give-boy-ember'})).lastNight.ending, 'cold-town');
+  assert.equal(ending(last(world([], 1))).lastNight.ending, 'cold-town');
+  assert.equal(last(world(aidMarks, 2)).ledger.stocks.embers, 0);
+  assert.equal(last(world([], 2)).ledger.stocks.embers, 0);
   assert.equal(ending(finishLastNightFight(last(), 'town', {hearthSmothered: true})).lastNight.ending, 'cold-town');
   for (const [effects, haven] of [[aidMarks, 'walkers'], [[mark('dot-bakes-for-school')], 'dot'],
     [[word('deck-folk', 'Friendly')], 'ships'], [[], 'yard']]) {
@@ -368,11 +371,13 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
   assert.equal(night5Record(profile), null);
   assert.deepEqual(night5Count(profile), {endings: 0, choices: 0});
   assert.deepEqual(profile, before);
-  const done = ending(seeLastNightChoices(last(open), ['stand-on-road']));
-  const early = settleNight5(profile, last(open), {pay: 80});
+  const ownerId = 'current-player';
+  const snapshot = profile => ({ownerId, ledger: savedLedger(profile), open: savedOpenRecord(profile)});
+  const done = {...ending(seeLastNightChoices(last(open), ['stand-on-road'])), savedAtStart: snapshot(profile)};
+  const early = settleNight5(profile, last(open), {pay: 80, ownerId});
   assert.equal(early.ok, false);
   assert.strictEqual(early.profile, profile);
-  const first = settleNight5(profile, done, {pay: 80});
+  const first = settleNight5(profile, done, {pay: 80, ownerId});
   assert.equal(first.ok, true);
   assert.equal(first.profile.wasteland.scrap, 97);
   assert.deepEqual(first.profile.story.unrelated, {kept: 9});
@@ -383,17 +388,36 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
   assert.deepEqual(replayWorld.open, open.open);
   const replayRun = seeLastNightChoices(
     finishLastNightFight(last(replayWorld), 'town', {hearthSmothered: true}), ['stand-in-town']);
-  const retelling = ending(replayRun);
-  const comparison = settleNight5(first.profile, retelling, {pay: 80});
-  assert.strictEqual(comparison.profile, first.profile, 'open comparison and quit leave the only saved copy intact');
+  const retelling = {...ending(replayRun), savedAtStart: snapshot(first.profile)};
+  const comparison = settleNight5(first.profile, retelling, {pay: 80, ownerId});
+  assert.ok(comparison.changed, 'opening the page discovers the ending before either replay choice');
+  assert.deepEqual(night5Count(comparison.profile), {endings: 2, choices: 2});
+  assert.deepEqual(savedLedger(comparison.profile), savedLedger(first.profile), 'quitting the page leaves the old telling');
+  assert.deepEqual(comparison.profile.wasteland, first.profile.wasteland, 'the discovery pays nothing');
   assert.ok(comparison.replay.differences.some(row => row.key?.includes('cold-town') || row.kind === 'mark'));
-  assert.strictEqual(keepNight5Replay(first.profile, retelling, 'different').profile, first.profile);
-  for (const replace of [false, true]) {
-    const picked = keepNight5Replay(first.profile, retelling, comparison.replay.expected, {replace});
-    assert.equal(picked.ok, true);
-    assert.deepEqual(night5Count(picked.profile), {endings: 2, choices: 2});
-    assert.equal(picked.profile.wasteland.scrap, 97);
-    assert.equal(savedLedger(picked.profile).marks.includes('long-cold-ending/cold-town'), replace);
+  assert.strictEqual(keepNight5Replay(first.profile, retelling, 'different', {ownerId}).profile, first.profile);
+  const rediscovered = discoverNight5Replay(comparison.profile, retelling, comparison.replay.expected, {ownerId});
+  assert.equal(rediscovered.changed, false, 'the discovery union can be retried');
+  assert.strictEqual(rediscovered.profile, comparison.profile);
+  const picked = keepNight5Replay(comparison.profile, retelling, comparison.replay.expected, {ownerId});
+  assert.equal(picked.ok, true);
+  assert.deepEqual(night5Count(picked.profile), {endings: 2, choices: 2});
+  assert.equal(picked.profile.wasteland.scrap, 97);
+  assert.ok(savedLedger(picked.profile).marks.includes('long-cold-ending/cold-town'));
+  const seedChanged = {...first.profile, story: {...first.profile.story,
+    ledger: {...savedLedger(first.profile), seed: open.ledger.seed + 1}}};
+  const sameCareerChanged = {...first.profile, story: {...first.profile.story,
+    ledger: {...savedLedger(first.profile), stocks: {...savedLedger(first.profile).stocks, gas: 5}}}};
+  const openChanged = {...comparison.profile, story: {...comparison.profile.story,
+    open: {...savedOpenRecord(comparison.profile), day: {night: 6, seconds: 90}}}};
+  for (const [candidate, id] of [[first.profile, 'second-player'], [seedChanged, ownerId],
+    [sameCareerChanged, ownerId], [openChanged, ownerId]]) {
+    const wrongTelling = settleNight5(candidate, retelling, {pay: 80, ownerId: id});
+    assert.equal(wrongTelling.ok, false);
+    assert.equal(wrongTelling.replay, undefined, 'a mismatched career or snapshot never opens comparison');
+    assert.strictEqual(wrongTelling.profile, candidate);
+    assert.equal(discoverNight5Replay(candidate, retelling, comparison.replay.expected, {ownerId: id}).ok, false);
+    assert.equal(keepNight5Replay(candidate, retelling, comparison.replay.expected, {ownerId: id}).ok, false);
   }
   assert.deepEqual(profile, before, 'input profile is never mutated');
 }

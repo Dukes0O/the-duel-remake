@@ -217,4 +217,110 @@ assert.deepEqual(cues, ['story.ledger.choose']);
 assert.equal(SOUND_BANK[cues[0]].flag, 'story-choices');
 assert(SOUND_BANK[cues[0]].layers.length > 0);
 for (const name of Object.keys(pageFunctions)) assert.doesNotThrow(() => new Function('return ' + pageSource(name)));
+{
+  const {createStoryController} = await import('../src/story/story-controller.js');
+  const {chapterById} = await import('../src/story/chapters.js');
+  const {night5Count, night5ReplayWorld} = await import('../src/story/night-5-save.js');
+  const {newWorld} = await import('../src/world/open/open-record.js');
+  const {savedOpenRecord} = await import('../src/world/open/open-save.js');
+  const {createNight5, night5Midnight} = await import('../src/world/jobs/night-5-rule.js');
+  const {chooseLastNightEnding, finishLastNight, finishLastNightFight, seeLastNightChoices, startLastNight} =
+    await import('../src/world/jobs/night-5-last-rule.js');
+  const {replacePlayerProfile} = await import('../src/progression.js');
+
+  const opening = newWorld({seed: 75, night: 5, embers: 2});
+  const initial = {...createProfile(), story: {version: 1, ledger: {version: 1, ...opening.ledger}},
+    wasteland: {...createProfile().wasteland, discoveredGate: true, scrap: 7}};
+  const firstNight = startLastNight(night5Midnight(createNight5(opening)));
+  const finish = (chapter, choice) => finishLastNight(chooseLastNightEnding(seeLastNightChoices(chapter, [choice])));
+  const telling = finish(firstNight, 'stand-in-town');
+  const replayed = finish(finishLastNightFight(firstNight, 'town', {hearthSmothered: true}), 'stand-on-road');
+
+  const local = new Map();
+  let writes = 0, deny = false;
+  const disk = {getItem: key => local.get(key) ?? null, setItem(key, value) {
+    if (deny) throw new Error('QA store refused this write');
+    writes++;
+    local.set(key, value);
+  }};
+  const registry = createPlayerRegistry(initial);
+  assert(savePlayers(registry, disk));
+  const beforeLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {configurable: true, value: disk});
+  try {
+    const slot = activePlayer(registry).id;
+    const admitted = profile => ({ownerId: slot, ledger: savedLedger(profile), open: savedOpenRecord(profile)});
+    const job = {definition: {id: 'story-night-5'}, job: {stepIndex: 0, steps: []}, chapter: telling};
+    const state = {status: 'arena_result', cpuDifficulty: 'medium', playerId: slot, arena: {version: 1,
+      mode: 'world-job', venueId: 'scablands', phase: 'over', participants: [{id: 'player'}], worldJob: job}};
+    const result = () => ({winnerId: 'player', reason: 'job-complete', placings: ['player']});
+    const app = {duel: {state}, runId: 'night-5-test', _runPlayerId: slot, profileSaved: true,
+      _refreshPlayer() { this._adoptWarlordRegistry(loadPlayers(disk)); },
+      _adoptWarlordRegistry(saved) { this.player = activePlayer(saved); this.profile = this.player.profile; },
+      _saveShopProfile(previous) {
+        const candidate = replacePlayerProfile(loadPlayers(disk), slot, this.profile);
+        if (savePlayers(candidate, disk)) { this._adoptWarlordRegistry(candidate); return true; }
+        this.profile = previous;
+        return false;
+      },
+    };
+    app._refreshPlayer();
+    job.chapter = {...telling, savedAtStart: admitted(app.profile)};
+    const story = createStoryController(app, {});
+    const row = chapterById('story-night-5');
+    state.arena.result = result();
+    deny = true;
+    assert.equal(story.settleNight(state.arena.result, job, row), false);
+    assert.ok(state.arena.result.night2SaveIssue);
+    assert.equal(writes, 1, 'a refused first completion writes nothing');
+    assert.equal(app.profile.wasteland.scrap, 7);
+    deny = false;
+    assert.equal(story.night2Continue(), true, 'the same owner can retry the first save');
+    assert.equal(writes, 2);
+    assert.equal(state.arena.result.night2SaveIssue, '');
+    assert.equal(state.arena.result.settlementSaved, true);
+    assert.deepEqual(night5Count(app.profile), {endings: 1, choices: 1});
+    const paid = app.profile.wasteland.scrap;
+    assert.ok(paid > 7);
+    assert.equal(night5ReplayWorld(app.profile, telling.world).ledger.night, 5);
+    const original = JSON.stringify(savedLedger(app.profile));
+
+    state.arena.result = result();
+    job.chapter = {...replayed, savedAtStart: admitted(app.profile)};
+    deny = true;
+    assert.equal(story.settleNight(state.arena.result, job, row), false);
+    assert.equal(state.arena.result.night2Replay.discoveryPending, true);
+    assert.ok(ledgerReplayMarkup(state.arena.result.night2Replay, String).includes('Retry save'));
+    assert.equal(story.chooseNight2Replay('review'), false);
+    assert.equal(writes, 2);
+    assert.deepEqual(night5Count(app.profile), {endings: 1, choices: 1});
+    deny = false;
+    assert.equal(story.chooseNight2Replay('discover'), true);
+    assert.equal(writes, 3);
+    assert.deepEqual(night5Count(activePlayer(loadPlayers(disk)).profile), {endings: 2, choices: 2});
+    assert.equal(JSON.stringify(savedLedger(app.profile)), original, 'closing the replay page still keeps the telling');
+    assert.equal(story.chooseNight2Replay('keep'), true);
+    assert.equal(writes, 3, 'keeping the old telling makes no second write');
+
+    state.arena.result = result();
+    story.settleNight(state.arena.result, job, row);
+    assert.equal(writes, 3, 'opening the same discovery twice is a no-op');
+    assert.equal(story.chooseNight2Replay('review'), true);
+    assert.equal(writes, 3, 'asking for confirmation makes no write');
+    deny = true;
+    assert.equal(story.chooseNight2Replay('replace'), false);
+    assert.equal(JSON.stringify(savedLedger(app.profile)), original);
+    assert.equal(writes, 3);
+    deny = false;
+    assert.equal(story.chooseNight2Replay('replace'), true);
+    assert.equal(writes, 4);
+    assert.ok(savedLedger(app.profile).marks.includes('long-cold-ending/cold-town'));
+    assert.deepEqual(night5Count(app.profile), {endings: 2, choices: 2});
+    assert.equal(app.profile.wasteland.scrap, paid, 'replays never add pay');
+  } finally {
+    if (beforeLocal) Object.defineProperty(globalThis, 'localStorage', beforeLocal);
+    else delete globalThis.localStorage;
+  }
+}
+
 console.log('PASS story replay pick: v1 save, original bytes, replacement, career pay, later nights and comparison.');

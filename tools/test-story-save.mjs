@@ -142,4 +142,27 @@ ok(!has(loadPlayers(store).players.find(item => item.id === 'kogane-old').profil
     [false, false, true, false], 'with the car out of the build the grant refuses and a saved id is dropped');
   } finally { CARS[KOGANE_SKYLINE] = kept; }
 }
+{
+  const {night5Count, night5Record} = await import('../src/story/night-5-save.js');
+  const {newWorld} = await import('../src/world/open/open-record.js');
+  const opening = newWorld({seed: 115, night: 5, embers: 2});
+  const versionOne = {...fresh, story: {version: 1, ledger: {version: 1, ...opening.ledger}, another: {kept: true}}};
+  const roundTrip = profile => {
+    const disk = memory();
+    ok(savePlayers({version: 2, activePlayerId: 'p', players: [{id: 'p', name: 'P', profile}]}, disk));
+    return loadPlayers(disk).players[0].profile;
+  };
+  const previous = roundTrip(versionOne);
+  ok(!has(previous.story, 'night-5'), 'Night 5 fields never appear on an older saved story');
+  same(previous.story.ledger, versionOne.story.ledger);
+  same(previous.story.another, {kept: true});
+  const record = {version: 1, opening: {ledger: opening.ledger, open: opening.open},
+    endings: ['alone', 'cold-town'], choices: ['stand-on-road', 'stand-in-town'], future: {kept: true}};
+  const current = roundTrip({...versionOne, story: {...versionOne.story, 'night-5': record}});
+  same(night5Record(current), record);
+  same(night5Count(current), {endings: 2, choices: 2});
+  const future = {...current, story: {...current.story, version: 7}};
+  same(night5Count(future), {endings: 0, choices: 0}, 'the current build does not read a newer story');
+}
+
 console.log(`Story save: ${checks} checks passed using memory storage.`);

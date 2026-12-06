@@ -62,7 +62,7 @@ export function startLastNight(chapter) {
   const {ledger, midnight} = chapter;
   const aid = night5Aid(ledger, midnight);
   return {...chapter, lastNight: {aid, paidTwice: has(ledger, 'paid-ash-toll') && has(ledger, 'paid-over-wall'),
-    coldAtMidnight: midnight.hearth.low && ledger.stocks.embers === 0, payment: null, first: null, fights: {},
+    coldAtMidnight: midnight.hearth.low, payment: null, first: null, fights: {},
     fire: null, ending: null, coldRoad: destination(ledger, aid), potHandedDown: false, favourUsed: false}};
 }
 

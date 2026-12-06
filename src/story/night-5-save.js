@@ -1,7 +1,7 @@
-import {registerStory, storyOf, writeStory} from './story-save.js';
+import {registerStory, storyIsNewer, storyOf, writeStory} from './story-save.js';
 import {replaceLedgerNight, savedLedger} from './ledger-save.js';
 import {hasTelling, replayTelling} from './ledger-replay.js';
-import {settleOpenWorld} from '../world/open/open-save.js';
+import {savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 
 const KEY = 'night-5';
 const endings = ['friends', 'alone', 'shared-fire', 'cold-town'];
@@ -18,17 +18,28 @@ registerStory({
     const opening = entry.opening ?? {
       ledger: structuredClone(chapter.atStart.ledger), open: structuredClone(chapter.atStart.open),
     };
-    const next = {version: 1, opening, endings: found([...found(entry.endings), chapter.lastNight.ending]),
+    const next = {endings: found([...found(entry.endings), chapter.lastNight.ending]),
       choices: choices([...choices(entry.choices), ...choices(chapter.seenChoices)])};
     if (entry.opening && JSON.stringify(next.endings) === JSON.stringify(entry.endings) &&
         JSON.stringify(next.choices) === JSON.stringify(entry.choices)) return null;
-    return next;
+    return entry.opening ? next : {version: 1, opening, ...next};
   }},
 });
 
 const failure = (profile, reason) => ({ok: false, changed: false, profile, reason});
+const stale = 'The saved career or night has changed. Start the night again.';
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function unchangedEntry(profile, chapter, ownerId) {
+  const atStart = chapter.savedAtStart;
+  const ledger = savedLedger(profile);
+  return typeof ownerId === 'string' && !!ownerId && atStart?.ownerId === ownerId &&
+    !!ledger && ledger.seed === chapter.atStart?.ledger?.seed &&
+    same(ledger, atStart.ledger) && same(savedOpenRecord(profile), atStart.open);
+}
 
 export function night5Record(profile) {
+  if (storyIsNewer(profile)) return null;
   const entry = storyOf(profile)[KEY];
   return entry?.version === 1 ? entry : null;
 }
@@ -45,14 +56,15 @@ export function night5ReplayWorld(profile, world) {
   return {...world, ledger: structuredClone(opening.ledger), open: structuredClone(opening.open)};
 }
 
-export function settleNight5(profile, chapter, {pay = 0} = {}) {
+export function settleNight5(profile, chapter, {pay = 0, ownerId} = {}) {
   if (!complete(chapter)) return failure(profile, 'Finish the night before keeping it.');
+  if (!unchangedEntry(profile, chapter, ownerId)) return failure(profile, stale);
   const kept = savedLedger(profile);
   if (kept?.night > 5) {
     const replay = replayTelling(kept, chapter.ledger, 5);
     if (!replay) return failure(profile, 'That telling cannot be compared.');
-    return {ok: true, changed: false, profile,
-      replay: {expected: JSON.stringify(kept), differences: replay.differences}};
+    const expected = JSON.stringify(chapter.savedAtStart.ledger);
+    return {...discoverNight5Replay(profile, chapter, expected, {ownerId}), replay: {expected, differences: replay.differences}};
   }
   if (kept?.night !== 5) return failure(profile, 'The saved night has changed.');
   const settled = settleOpenWorld(profile, chapter.world,
@@ -67,14 +79,23 @@ export function settleNight5(profile, chapter, {pay = 0} = {}) {
     ? {...wrote.profile, wasteland: {...career, scrap: earned}} : wrote.profile};
 }
 
-export function keepNight5Replay(profile, chapter, expected, {replace = true} = {}) {
+export function discoverNight5Replay(profile, chapter, expected, {ownerId} = {}) {
   if (!complete(chapter)) return failure(profile, 'Finish the night before keeping it.');
+  if (!unchangedEntry(profile, chapter, ownerId)) return failure(profile, stale);
   const kept = savedLedger(profile);
-  if (!kept || kept.night <= 5 || JSON.stringify(kept) !== expected)
+  if (kept.night <= 5 || JSON.stringify(kept) !== expected)
     return failure(profile, 'The saved telling has changed. Play the night again to compare it.');
-  const result = replace ? replaceLedgerNight(profile, 5, chapter.ledger, expected) : {ok: true, profile, changed: false};
-  if (!result.ok) return result;
-  const wrote = writeStory(result.profile, KEY, 'discover', chapter);
-  return wrote.ok ? {...wrote, changed: result.changed || wrote.changed} : {...wrote, profile};
+  if (!night5Record(profile)?.opening) return failure(profile, 'This replay has no saved starting point.');
+  return writeStory(profile, KEY, 'discover', chapter);
+}
+
+export function keepNight5Replay(profile, chapter, expected, {ownerId} = {}) {
+  if (!complete(chapter)) return failure(profile, 'Finish the night before keeping it.');
+  if (!unchangedEntry(profile, chapter, ownerId)) return failure(profile, stale);
+  const record = night5Record(profile);
+  const seen = choices(record?.choices);
+  if (!found(record?.endings).includes(chapter.lastNight.ending) || choices(chapter.seenChoices).some(id => !seen.includes(id)))
+    return failure(profile, 'Save these discoveries before keeping this telling.');
+  return replaceLedgerNight(profile, 5, chapter.ledger, expected);
 }
 
