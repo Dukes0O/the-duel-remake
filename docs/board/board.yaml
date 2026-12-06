@@ -1087,6 +1087,17 @@ tasks:
     needs: []
     details: "docs/board/cards/GEARBOX-KICKDOWN-DRIVE.md"
 
+  - id: QA-ROAM-CAR-SWAP
+    title: "The open trip after the gas-run lesson loads the Falcone Heritage before the player's own car, and drops keys meanwhile"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    details: "docs/board/cards/QA-ROAM-CAR-SWAP.md"
+
   - id: QA-SHADER-FREE-WATER-ROAD
     title: "water-road: a material is freed while the renderer still prepares its shader (shows when the laptop is busy)"
     owner: "claude"
