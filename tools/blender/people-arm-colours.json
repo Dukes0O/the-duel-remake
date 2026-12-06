@@ -23,6 +23,7 @@
         "glove": [21, 23, 23]
       },
       "bodySha256": "87c16502383758878bab8adc5bf8392c6b443c3020db1a0690890f15bc1db56e",
+      "gameHandSha256": "4d395bcb82088a88c9948753773b16afd79968e4347db4fc58f6af8584f98232",
       "photoBreadth": {
         "forearm": [293, 184, 210],
         "palm": [361, 183, 212]
@@ -55,6 +56,7 @@
         "glove": [30, 20, 14]
       },
       "bodySha256": "4f913c934df66f5da5b6ce79d987cf9e0d6120471cabfdf89e2002dc360b34e4",
+      "gameHandSha256": "f214eb07d7dbc83b153dfe71b1f05611137423e90f472637eca4bdc6beb7ee43",
       "photoBreadth": {
         "forearm": [288, 26, 50],
         "palm": [359, 15, 42]
@@ -87,6 +89,7 @@
         "glove": [14, 8, 7]
       },
       "bodySha256": "1054fdc3b5ff790bd2c79c126a8ae71c1e810ffc098f36574e0aa773691e0421",
+      "gameHandSha256": "f0c6745b263e0ccfedfb19af0337b433a4130f8c84a82530edd410305d57a919",
       "photoBreadth": {
         "forearm": [295, 24, 51],
         "palm": [357, 22, 53]
@@ -110,6 +113,7 @@
         "palm": [355, 19, 50]
       },
       "bodySha256": "cb4d016268cc8a419b02e55fee8e825d3eca05a72017ab1c05585a1a513a5924",
+      "gameHandSha256": "785b72c3cb6754db9f8cf1bd3b43a6278a9b838bfa79688f833c318ec7649fbf",
       "unlitRGB": {
         "sleeve": [67, 52, 46],
         "wrap": [96, 79, 70],
@@ -144,6 +148,7 @@
         "palm": [359, 20, 43]
       },
       "bodySha256": "fe071342622cf8003105f6a6589fce70f87bf68f571a17cf7e1599c9d8d6817d",
+      "gameHandSha256": "555aa724133d67ee57d1ccc12e06303cdeb20a7e98bc0a9143de3f8cd73d1084",
       "unlitRGB": {
         "sleeve": [140, 111, 85],
         "wrap": [90, 76, 64],
@@ -186,6 +191,7 @@
         "palm": [351, 23, 53]
       },
       "bodySha256": "c54c06c22f78c99558dbcab9764b43079f8f6f39fd5f0e0b225a0bf294190bcc",
+      "gameHandSha256": "ce0bb5b54d5f114123c1803eab658a9fea7b12473aab54763c2ccc3c6b91e6fa",
       "unlitRGB": {
         "sleeve": [75, 67, 60],
         "wrap": [103, 87, 72],
@@ -232,6 +238,7 @@
         "palm": [359, 10, 35]
       },
       "bodySha256": "5e4b180eff48562d37ae922e9eecd4b7c7362de6abda43ed2b8270f1ea87d69b",
+      "gameHandSha256": "9955a68c945d9a9b7e30127dcb3e6c30caea1a05342b6095fe813c58f1fb8783",
       "unlitRGB": {
         "sleeve": [91, 70, 58],
         "wrap": [80, 67, 58],
@@ -275,6 +282,7 @@
         "palm": [348, 20, 48]
       },
       "bodySha256": "d46524a6f1b068d825bc3c3fef37192ea1c4a07f366bd1fa05f1e6346b35c60b",
+      "gameHandSha256": "bd096fb809e6036c8c1169e72bd944ce9380ed8f89ee586c200bcbd92d86c5f2",
       "unlitRGB": {
         "sleeve": [141, 102, 60],
         "wrap": [80, 69, 60],

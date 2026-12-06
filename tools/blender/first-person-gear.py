@@ -963,7 +963,11 @@ def photograph_game_hands(name,cfg):
     path=hands_glb(name)
     bpy.ops.import_scene.gltf(filepath=str(path))
     rig=next(obj for obj in scene.objects if obj.type=='ARMATURE')
-    meshes=[obj for obj in scene.objects if obj.type=='MESH']
+    # The glTF importer also creates a hidden bone-display mesh. Only rigged
+    # skin is drawn by the game.
+    meshes=[obj for obj in scene.objects if obj.type=='MESH' and obj.find_armature()==rig]
+    if len(meshes)!=1:
+        raise ValueError(f'{name} needs one rigged hand mesh, found {len(meshes)}')
     tracks=rig.animation_data.nla_tracks
     actions={track.name:track.strips[0].action for track in tracks if track.strips}
     for track in tracks:

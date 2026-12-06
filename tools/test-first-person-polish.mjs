@@ -17,16 +17,8 @@ const baseline = join(root, 'public/assets/models/wasteland/first-person/hands/r
 const testOutput = join(root, 'art-build/first-person-p1/test-proof');
 const candidate = process.env.GFX_FIRST_PERSON_P1_CANDIDATE || join(testOutput, 'hands/rook.glb');
 const sourcePath = join(root, 'tools/blender/first-person-p1-source.json');
-const baselineHashes = {
-  cinder: 'f214eb07d7dbc83b153dfe71b1f05611137423e90f472637eca4bdc6beb7ee43',
-  dune: 'f0c6745b263e0ccfedfb19af0337b433a4130f8c84a82530edd410305d57a919',
-  jax: 'ce0bb5b54d5f114123c1803eab658a9fea7b12473aab54763c2ccc3c6b91e6fa',
-  nell: '9955a68c945d9a9b7e30127dcb3e6c30caea1a05342b6095fe813c58f1fb8783',
-  odessa: 'bd096fb809e6036c8c1169e72bd944ce9380ed8f89ee586c200bcbd92d86c5f2',
-  rook: '4d395bcb82088a88c9948753773b16afd79968e4347db4fc58f6af8584f98232',
-  tusk: '785b72c3cb6754db9f8cf1bd3b43a6278a9b838bfa79688f833c318ec7649fbf',
-  wren: '555aa724133d67ee57d1ccc12e06303cdeb20a7e98bc0a9143de3f8cd73d1084',
-};
+const registration=JSON.parse(readFileSync(join(root,'tools/blender/people-arm-colours.json'),'utf8'));
+const baselineHashes=Object.fromEntries(Object.entries(registration.people).map(([id,reg])=>[id,reg.gameHandSha256]));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 let candidateBuild;
 function ensureCandidate() {
