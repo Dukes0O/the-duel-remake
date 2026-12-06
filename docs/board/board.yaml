@@ -1380,11 +1380,13 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-ASH-RIDERS.md"
 
   - id: ASH-VEHICLES
-    title: "The Ash Men's own vehicles: which encounters get a bike, a buggy or a truck instead of the one rally car"
-    owner: "claude"
-    lane: "DESIGN"
-    size: "S"
-    status: "backlog"
+    title: "The Ash Men's own vehicles in place of the Dusthawk: a raider buggy, then a scout bike, then an ember hauler"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "ready"
     needs: []
     locks: []
     details: "docs/board/cards/ASH-VEHICLES.md"
