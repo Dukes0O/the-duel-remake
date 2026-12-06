@@ -1598,8 +1598,13 @@ export function applyBrandRequest(duel, worldJob, request) {
       const goal=request.place.position??request.place;
       const step=worldJob.job.steps[worldJob.job.stepIndex];
       const grid = worldJob.solidGrid?.movers ?? worldJob.solidGrid;
-      const exact = step.kind === 'town-raid' || step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer';
-      actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, step.ashEntries ?? [], grid,
+      // A raid thrower needs a clear place beside a lamp, whose measured post is solid.
+      const raid = step.kind === 'town-raid';
+      const raidLamp = raid && step.places.some(lamp => lamp.id === request.place.id);
+      const exact = raid && !raidLamp || step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer';
+      // Bound raid routes by the whole town so opposite-side alleys remain in reach.
+      const entries = raid ? step.entries : step.ashEntries ?? [];
+      actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, entries, grid,
         actor.footFightKind ? {grade: FOOT_GRADE, exact} : undefined)};
     }
     return true;

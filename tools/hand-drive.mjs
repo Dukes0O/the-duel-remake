@@ -15,7 +15,8 @@
 //        hold:Mouse2:300                              on foot: one click first to capture the mouse, then the button held
 //                                                     (since LAMP-HANDS the capturing click does nothing else, and each pause lets the mouse go)
 //      Keys: the arrows, Space, Escape, Enter, Tab, ShiftLeft and the letters W A S D Q P C F E H M V G R X Z B N, the two brackets (BracketLeft, BracketRight) and the digits 1 to 4 (as ArrowUp, KeyW, Digit4 and so on).
-//   Raid QA: from the memory-only menu above, include story-choices and crew-gear in flags, then run:
+//   Raid QA uses a private memory-only menu with these flags:
+//        node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,crew-gear"
 //        node tools/hand-drive.mjs raid watching
 //   Other named ledgers: hunting, dark, hunting-dark and witnesses. Use a dedicated Chrome port.
 //   Set HAND_DRIVE_AUDIO=1 before start to hear the game during a sound review.
@@ -91,14 +92,19 @@ if (command === 'start') {
   const browser = await connect();
   try {
     await browser.evaluate(`(${(async job => {
-      if (location.port === '5174' || location.pathname !== '/tools/menu-check.html' ||
-          !window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Open the memory-only menu on a private port first.');
+      if (location.port === '5174' || location.pathname !== '/tools/menu-check.html')
+        throw Error('Open the memory-only menu on a private port first.');
+      for (let i = 0; i < 100 && !window.__qaApp?.visualReady; i++) await new Promise(done => setTimeout(done, 200));
       const app = window.__qaApp;
-      if (!app?.duel.featureFlags.enabled('story-choices')) throw Error('Enable story-choices on the QA page.');
+      if (!app?.visualReady || !window.name.startsWith('__duel_qa_tab_v2:'))
+        throw Error('The memory-only QA menu did not load.');
+      if (!['story-choices', 'story-everburn'].every(flag => app.duel.featureFlags.enabled(flag)))
+        throw Error('Enable story-choices and story-everburn on the QA page.');
       if (!app.isYardHomeActive()) {
         if (app.duel.state.status !== 'menu') app.returnToYard();
         if (!app.isYardHomeActive()) {
           app.profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
+          if (!app._saveProfile()) throw Error('The temporary QA profile could not be saved.');
           document.querySelector('#wasteland-visit').click();
         }
       }
