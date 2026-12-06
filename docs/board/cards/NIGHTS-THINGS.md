@@ -2,6 +2,41 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**02:15, 6 December 2026 (Claude, the people's session): the men on the girders, settled before the code.** The
+row is built in the people's session, which hands it to the check-in session for its merge check. It is seen on the
+Girder Bridge in Night 1 (the East Road, in the released game) and in Day 3 (behind `story-day-3`).
+
+1. **Who stands up there.** Ash Men with the thrower's body (`ASH_BODIES.thrower`: short, heavy, sacks on a strap
+   across the chest), in both coat shades, on the lighter level only, because they are seen from a car. Never
+   Clinker: he is one man and stands on the road. Day 3's two stand-ins (`bridge-thrower-0` and `-1`, drawn as
+   `clinker` 5 m above the kerbs in `src/world/jobs/day-3.js`) are replaced.
+2. **Where.** On the top chords of the truss (`girderBridgeGeometry`: 5.4 m above the planks, 0.55 m wide, 7.8 m out
+   from the road's middle), facing in over the road. Night 1: one man above each of the three stretches where the
+   ash falls (`bridgeAshPlan`'s gaps), on alternate sides. Day 3: four men along the stretch where ash falls on Bess
+   (410 to 715 m along her path), two on each side.
+3. **The throw.** The thrower's own throw: the arm goes back and comes over, and the sack leaves his hand out over
+   the road. Night 1: the man above the next stretch throws as its warning second starts, so the ash the player sees
+   coming down leaves his sack; the falling ash and the dusting on the planks stay as `NIGHT-1-BRIDGE-LOOK` drew them.
+   Day 3: at each `day3Sack` the man nearest ahead of Bess throws, and the knotted sack (the gate lamp's, from
+   `src/world/brand-ash-view.js`) falls in a short arc onto her tank and bursts in the lamp fight's puff of ash.
+4. **The shadow.** Under a falling sack, on whatever is below it (Bess's tank or the planks), a soft dark round that
+   grows smaller and darker as the sack comes down: wide and faint when it leaves the hand, small and dark as it
+   lands, so the driver sees where it will land. Drawn in code from the height of the surface under it, with a soft
+   edge and never a hard disc. The sun's shadow of the sack falls as well; the drawn one is the one that reads from
+   the driver's seat. At night (Night 1) the dusting on the planks already shows where the ash lands.
+5. **Ash on a hole in Bess's tank.** While ash is falling on her (`ashFalling`) and she has holes, ash lies over the
+   first open hole as a grey crust with a ragged edge, and that hole's spray stops. When the ash stops (the two
+   seconds in nine, or both banks burned) the crust lies a second longer and crumbles away.
+6. **One file and one call.** The men, their sacks and the shadow are drawn by `src/world/girder-men-look.js`,
+   which takes its state as data (the men's places, who is throwing and how far the sack has fallen) and is called
+   once a frame by the scene. The crust is drawn where the holes are drawn (`src/world/gas-load-view.js`). The
+   drawing never changes a job.
+
+**Checks for this row:** a look scenario `look-girder-men` with memory-only saves: Night 1's bridge at a warning
+second with its man throwing, and the same frame without the men; Day 3's bridge with a sack halfway down and its
+shadow on Bess, and the crust on a hole; then `night-1-look`, `story-day-3`, the suites that name each changed file,
+the four guards and `npm run build`, and the frame time on Performance on the bridge with the men drawn.
+
 **02:12, 6 December 2026 (Claude): every row but the men on the girders merged (`33c3cfafa` as `410e14d4a`, Claude's night
 helper).** Odessa's riveted plate on Bess, the smothered state of Tin Town's five lamps, the ember carried off over
 the wall in tongs, the watchtower that stands, burns and is raised again, Old Smoke's furnace with its doors open
