@@ -2,6 +2,13 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**23:58, 5 December 2026 (Claude): the barricades and Night 1's ash banks merged (`2eb26f30e`, Claude's night helper):** a walker meets
+the drawn standing, burnt and low scrap barricades and Night 1's ash heaps with their drums; cars and the switch-off game
+keep the old boxes. `src/arena/modes/world-job.js` gained `setStepBarricades`, which hands the grid every barrier, the
+burnt ones and the bridge's centre line. On the laptop, on the merged result: the guards, 16 more suites with the new
+`test-barricades-walking` and the story suites from Night 1 to Night 5, `scablands-solid` and `everburn-job1`, and the
+build. Next: the Vane things in the town, then Home Ground's ditch and kiosk.
+
 **23:50, 5 December 2026 (Claude): the braziers merged (`5220f35aa`, Claude's night helper):** a walker meets each brazier's drawn legs,
 ring and bowl; cars keep the round post. The drawn bowl (0.62 m) is about as wide as the car post (0.65 m), so where a
 walker stops barely moves. On the laptop, on the merged result: the guards, five more suites with the new
