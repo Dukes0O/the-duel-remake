@@ -12,13 +12,15 @@ const source = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(a
 function begin(fixture, key) {
   const app = window.__qaApp, {duel} = app;
   const style = document.createElement('style');
-  style.textContent = '.qa-temporary-saves, details:has(> #performance-results) { display: none !important; }';
+  style.textContent = '.qa-temporary-saves, details:has(> #performance-results), #race-callout { display: none !important; }';
   document.head.append(style);
   for (const [name, value] of Object.entries(fixture)) localStorage.setItem(name, JSON.stringify(value));
   if (!app.selectPlayer(fixture[key].activePlayerId) || !app.visitWasteland()) throw Error('The memory career could not enter the Wasteland.');
   app.advance(8);
   if (!app.startOpenRoam()) throw Error('Open roaming refused the memory career.');
   app.advance(4);
+  app.stop();
+  app._footCameraMode = 'overhead';
   const {state} = duel, job = state.arena.worldJob, cues = [];
   if (job.tinTownExile || job.tinTownGateProgress !== 1) throw Error('The legacy career did not start with an open gate.');
   duel.onChange((_state, event) => {
@@ -61,12 +63,13 @@ function haul(camp, drop, piles) {
     state.onFoot = false;
   };
   const tick = (count, step = 1 / 60) => { for (let i = 0; i < count; i++) duel.step(step); };
-  Object.assign(state.fighter, camp.flatbed, {groundY: camp.flatbed.y, speed: 0, airHeight: 0, verticalSpeed: 0,
-    ...duel.course.nearest(camp.flatbed.x, camp.flatbed.z)});
-  duel.setInput({interact: true});
-  tick(3);
+  const {s, lateral} = duel.course.nearest(camp.flatbed.x, camp.flatbed.z);
+  Object.assign(state.fighter, camp.flatbed, {s, lateral, groundY: camp.flatbed.y, speed: 0, airHeight: 0, verticalSpeed: 0});
+  app.keys.KeyF = true;
+  for (let i = 0; i < 12 && job.vehicle?.id !== 'flatbed'; i++) app.advance(1 / 60);
+  app.keys.KeyF = false;
   duel.setInput({interact: false});
-  if (job.vehicle?.id !== 'flatbed') throw Error('The camp did not lend its real flatbed.');
+  if (job.vehicle?.id !== 'flatbed') throw Error('The camp did not lend its real flatbed on the use control.');
   const carry = (position, seconds) => {
     park(position);
     tick(1);
@@ -104,7 +107,9 @@ export async function run(context) {
   }, playersKey));
   if (!arrived.foot || arrived.saved !== 'tin-town-camp' || arrived.deaths !== 2 || !arrived.closed)
     throw Error('The native career did not keep the exile at camp.');
-  await context.evaluate('window.__qaApp.advance(1.5); window.__render.renderFrame()');
+  await context.evaluate('window.__qaApp.advance(2.5); window.__render.renderFrame()');
+  await context.waitFor("document.querySelector('.world-hud-travel-fade')?.hidden !== false",
+    'the exile fade to clear', 10_000);
   await context.waitFor("!!window.__render.scene.getObjectByName('Camp outside Tin Town')?.getObjectByName('supply-truck')",
     'the camp and its native flatbed', 35_000);
 

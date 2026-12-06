@@ -2463,7 +2463,7 @@ export function moveToTinTownCamp(duel) {
 
 function takeCampFlatbed(duel, job, view) {
   if (!job.tinTownExile?.gateClosed || !view.onFoot || job.tinTownExileLoanTaken || !view.interact ||
-      view.weaponDrawn || job.job.steps[job.job.stepIndex]?.kind !== 'roam') return;
+      job.job.steps[job.job.stepIndex]?.kind !== 'roam') return;
   const feet = view.fighter?.position, bed = EXILE_CAMP.flatbed;
   if (!feet || Math.hypot(feet.x - bed.x, feet.z - bed.z) > 3.6) return;
   job.tinTownExileLoan = job.tinTownExileLoanTaken = true;
