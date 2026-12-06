@@ -201,10 +201,11 @@ function sharedRoad() {
 
 function hisFire(road) {
   const {position, heading} = road;
-  const smoke = turn(position, heading, 0, -3.6);
-  const eye = turn(position, heading, 4.6, -9.6);
+  const smoke = turn(position, heading, -1.1, -5.65);
+  const eye = turn(position, heading, 5.7, -9.9);
+  const frame = cut(raise(eye, 1.65), raise(turn(position, heading, -.2, -3.8), 1.55), 57);
   return {actor: stillFurnace(position, heading), furnaceOpen: true,
-    camera: cut(raise(eye, 1.6), raise(smoke, 1.35), 55), sceneLight: lamp(smoke, 40),
+    camera: {...frame, caption: {x: .79, y: .28}}, sceneLight: lamp(smoke, 33),
     chapterStage: stage([{...oldSmoke(smoke, heading + Math.PI, 'sit'), seat: 'furnace-step'}])};
 }
 
