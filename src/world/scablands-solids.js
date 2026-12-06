@@ -10,6 +10,7 @@
 // The job grid supplies standing people while story-choices is on. Big Bess and the furnace move and are targets. Other non-solids: the gate's beam and lamps and the
 // bridge's cross ties (they hang more than 5 m up, over any car), and the places that draw nothing (the Dry Dam, the Ships and the Iron
 // Line's station: the three boxes the old table held there stood in the air).
+import {openLandWalking} from './open-land-walking.js';
 import {siteWalkData} from '#sites-walk-data';
 import {riverWalkFloors} from './river-walking.js';
 import {placeWalkCells} from './site-walk-cells.js';
@@ -255,6 +256,7 @@ function landmarkWalkingGrid(id, placeId = id, fixedY, groups = siteWalkData[id]
 // Each job owns its temporary solids and its query result. The fixed grid never changes.
 export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   const found = [];
+  const missionWalking = new Map();
   const openSolids = new Map(), openWalking = new Map(), walkingFloors = new Map();
   const walkPoses = new Map();
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
@@ -370,6 +372,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (walking) for (const {grid} of openWalking.values()) found.push(...grid.near(ax,az,bx,bz,pad));
       for (const [id, grid] of openSolids) {
         if (measured && townRooms.has(id)) continue;
+        if (walking && missionWalking.has(id)) {
+          missionWalking.get(id).append(found,ax,az,bx,bz,pad,townJob,openWalking.has('ratchet'));
+          continue;
+        }
         for (const solid of grid.near(ax, az, bx, bz, pad))
           if (!this.replacedSiteSolids?.has(solid.id) && (!walking || !openWalking.has(id) || openWalking.get(id).keep(solid))) found.push(solid);
       }
@@ -476,7 +482,10 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (grid) { openWalking.set(id,{grid,keep}); this.enableWalking(); }
       else openWalking.delete(id);
     },
-    setOpenSolids(id, solids) {
+    setOpenSolids(id, solids, course) {
+      const walker = openLandWalking(id,solids,course,createSolidGrid);
+      if (walker) missionWalking.set(id,walker);
+      else missionWalking.delete(id);
       if (solids.length) openSolids.set(id, createSolidGrid(solids.map(solid => make(solid))));
       else openSolids.delete(id);
     },

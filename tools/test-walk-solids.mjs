@@ -1,3 +1,4 @@
+import {checkOpenLandWalking} from './open-land-walk-checks.mjs';
 import {checkLowHeadroom} from './walk-low-headroom-check.mjs';
 import {checkHomeFenceRing} from './home-fence-ring-check.mjs';
 import {checkWalkRecovery} from './walk-recovery-check.mjs';
@@ -25,6 +26,7 @@ import {thingPoint} from '../src/town/town-world-things.js';
 import {yardPlan} from '../src/world/scablands-yard-look.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 
+checkOpenLandWalking();
 const townCut = await tinTownOutline();
 assert.deepEqual(townCut.boxes, TIN_TOWN_WALK, 'fresh cuts of Tin Town, both rooms, the Mall and the road match the shipping collision');
 const townStates = new Set(townCut.boxes.map(([state]) => state));

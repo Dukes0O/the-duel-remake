@@ -1823,7 +1823,7 @@ function applyRequests(duel, worldJob, requests) {
     if (applyBrandRequest(duel, worldJob, request)) continue;
     if (request.type === 'solids' && worldJob.open && typeof request.id === 'string' && Array.isArray(request.solids)) {
       if (worldJob.solidGrid || request.solids.length)
-        (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).setOpenSolids(request.id, request.solids);
+        (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).setOpenSolids(request.id, request.solids, duel.course);
       if (worldJob.solidGrid && request.camp && duel.featureFlags?.enabled('story-choices'))
         installCampWalking(worldJob.solidGrid,worldJob,request.id,request.camp.at,request.camp.stage);
     }
