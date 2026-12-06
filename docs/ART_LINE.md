@@ -1200,3 +1200,25 @@ Round 5, her throat, collars and ear flaps (`carve_head`, `repaint_head`, `hug_c
 - **Before removing a mark, find where it comes from.** The dark smudge on Wim's right forehead by lamp light and
   the pale streak down her right cheek are the photograph's own hair strands (a brown lock across the forehead,
   a fair lock over the cheek's edge 4.5 cm out from the middle), so they stay.
+
+Round 6, her throat (`repaint_head` and the inner neck in `people-wim.py`):
+
+- **A surface no photograph sees takes the colour of what it joins, not of what lies beside it.** The underside of
+  Wim's jaw was filled from the nearest well-seen surface, the hair and flaps at the jaw's corners, and drew a dark
+  line from chin to flap that read as a cord tied under her chin. Taken from the side photograph at the same place,
+  it drew a brown band with square corners from the front, because there the side photograph shows the flap behind
+  her jaw. It takes one even skin colour, her throat's from the front photograph, shaded darkest at the jaw: the
+  front sees the underside edge-on, so any change in its colour from side to side is drawn down the throat as bars.
+- **Before changing a part to remove a mark, take the part away and look.** Pale and dark bars and a dark point
+  beside the knit's V stayed through six changes to the head's colours. Shrinking the inner neck (a plain tube that
+  fills the inside of the knit) showed what they were: gaps between her throat and the knit, with the knit's inside
+  seen through them. The tube at full size fills them, and comes through the front of her throat above the V as a
+  small dark speck. Close the gaps in the head's carving before setting the tube back.
+- **Recolour a knitted part from the photograph's knit, keeping its light and shade.** Where the photographs show
+  something else at the knit's place (the shirt in its V, skin just above its edge) the knit drew grey and pale
+  patches. Every point of the collar takes the knit's mean colour times its own brightness, held between 0.7 and
+  1.3 of the knit's, and the whole collar is then matched to the photograph's knit. Choosing points one by one by
+  colour leaves a speckle where skin in shadow passes for knit.
+- **Paint skin where the photograph's part stands higher than the model's.** The collar's height is both sides
+  averaged, so on her left the photograph's knit stands above it and its ribs were drawn on her throat. Throat
+  points above the collar that the photograph shows as knit take the throat's even skin colour.

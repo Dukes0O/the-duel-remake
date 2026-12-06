@@ -89,13 +89,15 @@ WIM = {
     # How her head's picture blends its photographs (see repaint_head): the passes that smooth the way its surface
     # faces before the photographs are weighed; how far a photograph's outline is softened (pixels); a point is seen
     # well by a photograph that it faces within this angle (degrees); the side photograph's colours are matched to
-    # the front's where both photographs face a point at least this well; and where, on the front head photograph,
-    # the shadow under her chin is (left, top, right, bottom), and a patch of the knitted collar. Her throat is shaded
-    # as repaint_head says (half its width in metres; its share of the photograph's brightness at her jaw, over what
-    # height below it that lightens, and the share just above the knit).
+    # the front's where both photographs face a point at least this well; where, on the front head photograph, the
+    # knitted collar is (left, top, right, bottom: its knit pixels are those less than this much redder than blue,
+    # more than 8, and darker than this, 0 to 255 a channel). Her throat is shaded as repaint_head says (half its
+    # width in metres; its share of the photograph's brightness at her jaw, over what height below it that lightens,
+    # and the share just above the knit).
     'head_paint': {'normal_passes': 6, 'soft_outline': 6, 'seen': 65, 'both_see': .55,
-                   'under_chin': (505, 1083, 537, 1105), 'knit': (560, 1200, 600, 1225),
-                   'throat': {'half': .04, 'at_jaw': .8, 'soften': .02, 'at_knit': .88}},
+                   'knit': (420, 1120, 640, 1320), 'knit_colour': (50, 115), 'knit_shade': (.7, 1.3),
+                   'throat': {'half': .04, 'at_jaw': .8, 'soften': .02, 'at_knit': .88,
+                                 'under_x': .02, 'under_drop': .018}},
     # Carved from the two outlines alone, her head would be solid out to the flaps in front of them too, and that false
     # wall beside her jaw takes the colour of her cheek from the side photograph. In front of the flaps her head is
     # kept to her neck (half its width, and how far forward her throat comes, in metres) or to the skin of her face on the
@@ -133,12 +135,13 @@ WIM = {
     # thick (metres) round her neck, its top at each distance out from the middle in front of her neck (the knit's
     # two edges either side of the open V at her throat), at her neck's sides and at its back (heights above her
     # soles). The knit is carved with her head and painted from her head photographs. The front is the knit's top
-    # edge traced on the front head photograph (both sides averaged): it rises steeply beside her throat to just under
-    # her jaw, where her jaw hides it. Its top rolls down by 'roll' (metres) at its outside.
+    # edge traced on the front head photograph (both sides averaged), rising steeply beside her throat; at her neck's
+    # sides it is the side photograph's line, about 1.5 cm under her jaw, so her throat shows between the two as on
+    # the side photograph. Its top rolls down by 'roll' (metres) at its outside.
     'knit_collar': {'thickness': .012, 'centre': .006, 'roll': .008,
                     'front': ((0., .905), (.005, .913), (.008, .919), (.016, .920), (.021, .924), (.024, .926),
-                              (.026, .931), (.029, .936), (.031, .942), (.034, .948), (.037, .952)),
-                    'side': .952, 'back': .935},
+                              (.026, .931), (.029, .936), (.031, .942), (.034, .944), (.040, .940), (.050, .936)),
+                    'side': .936, 'back': .935},
     # The jacket's collar is drawn in round the knit at its top, as a collar follows the neck: within this height
     # (metres) of its top edge, to an outline this wide and this deep (half each, metres, round the knit's middle) and
     # this round (2 an ellipse; the jacket's own outline is squarer).
@@ -146,6 +149,10 @@ WIM = {
     # Her inner neck inside the collar: half its width, and how far forward its throat comes (metres), at its top as
     # her carved neck (see 'flaps' above) and at its foot inside the jacket wide enough to fill the collar. The head
     # builder's ring is a grown woman's.
+    # It must fill the gaps beside the knit's V between her throat and the knit: set 4 mm or more further back at its
+    # top, or narrowed to inside her neck above the V, it left them open, and the knit's inside showed through them
+    # as pale and dark bars and a dark point. As it is, it comes through the front of her throat above the V as a
+    # small dark speck (still open: the gaps need closing in the head's carving first).
     'inner_neck': {'top': (.036, .027), 'foot': (.054, .046)},
     # Her hand, wrist to fingertip on the front photograph: the base hand is scaled to it.
     'hand_length': math.dist((256, 948), (226, 1022)) * H,
@@ -445,8 +452,7 @@ def repaint_head(image, person, spec):
     total = sum(samples[name] * shares[name][:, None] for name in samples)
     weight = sum(shares.values())
     # A point that no photograph faces within the angle `seen` is not drawn from a photograph at all: stretched, it
-    # draws streaks. It takes the colour of well-seen surface beside it, and under her chin is darkened to the shadow
-    # the front photograph shows there.
+    # draws streaks. It takes the colour of well-seen surface beside it, except under her jaw (below).
     soft_normal /= np.maximum(np.linalg.norm(soft_normal, axis=1), 1e-9)[:, None]
     squarely = np.max([soft_normal @ shot.normal for shot in part['shots'].values()], axis=0)
     seen = (squarely >= math.cos(math.radians(rule['seen']))) & (weight > .02)
@@ -456,29 +462,43 @@ def repaint_head(image, person, spec):
     rgb[rows[seen], cols[seen]] = (total / np.maximum(weight, 1e-6)[:, None])[seen]
     ok[rows[seen], cols[seen]] = True
     B['spread'](rgb, ok, 4 * max(w, h))
-    left, top, right, bottom = rule['under_chin']
-    shadow = part['shots']['front'].rgb[top:bottom, left:right].reshape(-1, 3).mean(axis=0)
-    lum = lambda c: c @ np.array([.3, .59, .11])
     chin = person.z(spec['head']['chin'])
-    under = ~seen & (points[:, 2] < chin + .008) & (-points[:, 1] > -.01) & (np.abs(points[:, 0]) < .05)
-    filled = rgb[rows[under], cols[under]]
-    # Only half way: the game's own light already shades these faces, which look down, and darkened all the way
-    # the band under her chin came out 23 darker than the photograph's.
-    target = (lum(shadow) + np.maximum(lum(filled), lum(shadow))) / 2
-    rgb[rows[under], cols[under]] = filled * np.minimum(1., target / np.maximum(lum(filled), 1.))[:, None]
+    # Only above the knit's top: below it, the knit's own unseen faces took her skin and drew pale bars in its V.
+    front_x, front_h = zip(*spec['knit_collar']['front'])
+    knit_line = np.interp(np.abs(points[:, 0]), front_x, front_h)
+    under = ~seen & (points[:, 2] < chin + .008) & (points[:, 2] > knit_line + .002) & (-points[:, 1] > -.01) & \
+        (np.abs(points[:, 0]) < .065)
+    # Her jaw's underside is not filled from beside it: beside it at her jaw's corners lie hair and the flaps, and
+    # the fill drew a dark line under her jaw from her chin back to the flap, seen edge-on from the side like a cord.
+    # Taken from the side photograph at the same place, it drew a brown band with square corners under her jaw from
+    # the front (there the side photograph shows the flap and hair behind her jaw). It takes her throat's own skin
+    # from the front photograph, a little way below her chin and inside her throat's width, in the shadow her throat
+    # has at her jaw (rule 'throat' 'at_jaw'), so her jaw shades into her throat as in the side photograph.
+    # It takes one even skin colour, her throat's, shaded as her throat is (rule 'throat'): darkest at her jaw,
+    # lightening below. Any change in its colour from side to side is drawn down her throat as bars, because the
+    # front sees these points edge-on.
+    throat_rule = rule['throat']
+    skin = seen & (np.abs(points[:, 0]) < throat_rule['under_x']) & (points[:, 2] < chin - throat_rule['under_drop']) & \
+        (points[:, 2] > knit_line + .008) & (soft_normal[:, 1] < -.5)
+    below = np.clip((chin + .003 - points[under, 2]) / throat_rule['soften'], 0, 1)
+    below = below * below * (3 - 2 * below)
+    rgb[rows[under], cols[under]] = samples['front'][skin].mean(axis=0) * \
+        (throat_rule['at_jaw'] + (1 - throat_rule['at_jaw']) * below)[:, None]
     # The knitted collar's top faces up under her jaw, where no photograph sees it, and filled from the skin beside
     # it, it drew a pale shelf out either side of her neck. It takes the knit's colour from the front photograph.
     left, top, right, bottom = rule['knit']
-    knit = part['shots']['front'].rgb[top:bottom, left:right].reshape(-1, 3).mean(axis=0)
-    knit_top = ~seen & (soft_normal[:, 2] > .4) & (points[:, 2] < chin - .002)
+    patch = part['shots']['front'].rgb[top:bottom, left:right].reshape(-1, 3).astype(float)
+    patch_warm, patch_bright = patch[:, 0] - patch[:, 2], patch.mean(axis=1)
+    knit = patch[(patch_warm < rule['knit_colour'][0]) & (patch_bright < rule['knit_colour'][1]) &
+                 (patch_warm > 8)].mean(axis=0)
+    # Only at the knit: higher up, the fold where her jaw meets her throat also faces up, and painted knit it drew a
+    # dark line under her jaw seen from the side.
+    knit_top = ~seen & (soft_normal[:, 2] > .4) & (points[:, 2] < chin - .002) & (points[:, 2] <= knit_line + .006)
     rgb[rows[knit_top], cols[knit_top]] = knit
     # The strip of throat between her jaw and the knit faces forward and is drawn from the front photograph alone,
     # where the photograph shows it in soft shadow under her chin. The game lights it as fully as her cheek, and it
     # read as a flat panel with a hard edge at her jaw: it is shaded down to this share of the photograph's brightness
     # at her jaw, lightening over this height (metres) below it, and a little darker again just above the knit.
-    throat_rule = rule['throat']
-    front_x, front_h = zip(*spec['knit_collar']['front'])
-    knit_line = np.interp(np.abs(points[:, 0]), front_x, front_h)
     throat = (np.abs(points[:, 0]) < throat_rule['half']) & (points[:, 2] < chin + .003) & \
         (points[:, 2] > knit_line - .004) & (soft_normal[:, 1] < -.35) & (shares['front'] > .02)
     below_jaw = np.clip((chin + .003 - points[:, 2]) / throat_rule['soften'], 0, 1)
@@ -487,13 +507,46 @@ def repaint_head(image, person, spec):
     above_knit = np.clip((points[:, 2] - knit_line) / .008, 0, 1)
     shade *= throat_rule['at_knit'] + (1 - throat_rule['at_knit']) * above_knit
     rgb[rows[throat], cols[throat]] = samples['front'][throat] * shade[throat, None]
+    # On her left the front photograph's ribbed knit stands higher than the collar's top (the collar's height is both
+    # sides averaged), and its ribs were drawn on her throat's skin as pale and dark bars. Throat points above the
+    # collar that the photograph shows as knit take her throat's even skin colour, shaded the same way.
+    photo = samples['front']
+    photo_warm, photo_bright = photo[:, 0] - photo[:, 2], photo.mean(axis=1)
+    ribs = throat & (points[:, 2] > knit_line + .002) & (photo_warm < rule['knit_colour'][0]) & \
+        (photo_bright < rule['knit_colour'][1])
+    rgb[rows[ribs], cols[ribs]] = samples['front'][skin].mean(axis=0) * shade[ribs, None]
+    # The knitted collar where the photographs show something else there (the shirt in the knit's V, the throat's
+    # skin a little above its edge) drew grey and pale patches in it. Every point of the collar takes the knit's
+    # colour, keeping only its own light and shade within limits ('knit_shade'), so the knit's texture stays and no
+    # patch stands out. Choosing points one by one by their colour drew pale and dark bars and a dark point in the V,
+    # where skin in shadow passed for knit beside skin that did not. Then the whole collar is matched to the
+    # photograph's knit, one gain for each colour (its blue came out 14 short).
+    collar_spec = spec['knit_collar']
+    ax, cf = np.abs(points[:, 0]), -points[:, 1] - collar_spec['centre']
+    around = np.arctan2(ax, cf)
+    top_at = np.where(around <= math.pi / 2, np.interp(ax, front_x, front_h), collar_spec['side'] +
+                      (collar_spec['back'] - collar_spec['side']) * B['smooth'](math.pi / 2, math.pi, around))
+    neck_half = spec['flaps']['neck'][0]
+    # Never her throat's skin: only points at or below the knit's top, and none of the throat drawn above.
+    in_knit = ((ax / neck_half) ** 2 + (cf / .030) ** 2 >= 1.15 ** 2) & (points[:, 2] <= top_at) & \
+        (ax <= spec['carve']['flap_zone'][0]) & ~knit_top & ~throat
+    current = rgb[rows, cols]
+    warm, bright = current[:, 0] - current[:, 2], current.mean(axis=1)
+    is_knit = (warm < rule['knit_colour'][0]) & (bright < rule['knit_colour'][1]) & (warm > 8)
+    recoloured = in_knit & ~is_knit
+    low, high = rule['knit_shade']
+    light = np.clip(bright[in_knit] / knit.mean(), low, high)
+    current[in_knit] = knit * light[:, None]
+    knit_gain = knit / np.maximum(current[in_knit].mean(axis=0), 1.)
+    current[in_knit] *= knit_gain
+    rgb[rows[in_knit], cols[in_knit]] = current[in_knit]
     rgba = np.empty((size, size, 4), np.float32)
     image.pixels.foreach_get(rgba.ravel())
     rgba[::-1][y - pad:y + h + pad, x - pad:x + w + pad, :3] = np.clip(rgb / 255, 0, 1)
     image.pixels.foreach_set(rgba.ravel())
     print(f'  head painted again: {1 - seen.mean():.0%} of it seen squarely by no photograph, {int(under.sum())} pixels '
-          f'under her chin darkened to the photograph\'s shadow {[round(float(v)) for v in shadow]}; colour gains '
-          f'(gain, points): {gains}')
+          f'under her jaw drawn from her throat; {int(recoloured.sum())} pixels of the knit not knit on the '
+          f'photograph; knit gain {[round(float(g), 3) for g in knit_gain]}; colour gains (gain, points): {gains}')
 
 
 def finish_picture(image, person, spec, collar_cap):
@@ -1279,13 +1332,15 @@ def carve_head(person, spec):
 
     # A short neck inside the collar keeps it filled when the head turns: the head builder's ring, drawn to her own
     # neck at its top and wide enough at its foot to fill the jacket's collar.
-    z0, z1 = collar - .012, chin + .005
+    levels = ((collar - .012, spec['inner_neck']['foot']), (chin + .005, spec['inner_neck']['top']))
     angles = np.arange(16) * (2 * math.pi / 16)
     ring = []
-    for z, (half, throat) in ((z0, spec['inner_neck']['foot']), (z1, spec['inner_neck']['top'])):
+    for z, (half, throat) in levels:
         ring += [(half * math.cos(a), .005 + (throat + .005) * math.sin(a), z) for a in angles]
-    faces = [(i, (i + 1) % 16, 16 + (i + 1) % 16, 16 + i) for i in range(16)]
-    inner = B['make_object']('inner neck', np.array(ring), faces, {'neck': np.ones(32)}, np.zeros((64, 2)))
+    faces = [(16 * r + i, 16 * r + (i + 1) % 16, 16 * (r + 1) + (i + 1) % 16, 16 * (r + 1) + i)
+             for r in range(len(levels) - 1) for i in range(16)]
+    inner = B['make_object']('inner neck', np.array(ring), faces, {'neck': np.ones(len(ring))},
+                             np.zeros((len(faces) * 4, 2)))
     size = B['wrap'](inner, np.zeros(3), np.array([0., 0., 1.]), np.array([1., 0., 0.]), np.array([0., -1., 0.]), 1.1)
     person.parts.append({'name': 'inner neck', 'object': inner, 'size': size, 'span': 1.1, 'shots': shots})
     return shots
