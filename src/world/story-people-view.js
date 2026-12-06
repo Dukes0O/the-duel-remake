@@ -13,7 +13,7 @@ import {allowsCastBody, CAST_BODIES, STORY_SOURCES, storyBodyId} from './cast.js
 
 const {walkers: WALKERS, folk: FOLK, tin: TIN_PEOPLE,
   'open-figures-2': OPEN_FIGURES_2} = STORY_SOURCES;
-const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
+const rotation = new THREE.Quaternion(), legLine = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
 const SIDES = Object.freeze([['L', -1], ['R', 1]]);
@@ -21,8 +21,9 @@ const tinCast = new Set(Object.keys(TIN_TASKS));
 // The walk (PEOPLE-REBUILD-NIGHT-2, "The walk's foot slide"). Each leg spends `stance` of a cycle on the ground and
 // the rest swinging forward. On the ground its foot lies from `reach` (radians of thigh) ahead of the hip to `reach`
 // behind it, moving back exactly as fast as the body moves on, so the planted foot keeps still: the cycle's length is
-// what that foot covers, from the person's own leg length (hip to sole). A sine swing at a fixed share of the height
-// left the foot sliding, 46 cm for each metre on a grown woman and 78 cm on Wim. Running keeps its sine for now.
+// what that foot covers, from the person's own leg length (hip to ankle). The walking legs also keep their line while
+// the hips turn and rock. A sine swing at a fixed share of the height left the planted feet sliding 25 cm for each
+// metre on Wim; now about 2 to 3.5 cm. Running keeps its sine for now.
 const WALK = Object.freeze({reach: .46, stance: .55, knee: .75, kneeLift: .5, toe: .19});
 const carrying = new Set(['haul-sack', 'carry-bucket']);
 
@@ -39,10 +40,12 @@ function trialSource(person) {
   return '/assets/models/wasteland/trial/' + person.trialBody + '.glb';
 }
 
-function poseBone(joint, pitch = 0, yaw = 0, roll = 0) {
+function poseBone(joint, pitch = 0, yaw = 0, roll = 0, under = null) {
   // Gestures are authored about the standing figure's axes. In these rigs a
   // thigh bone points down and the opposite arm's bind axes are mirrored.
+  // `under` turns first, ahead of the gesture: the undoing of a parent's turn.
   rotation.setFromEuler(angles.set(pitch, yaw, roll));
+  if (under) rotation.premultiply(under);
   joint.bone.quaternion.copy(joint.inverse).multiply(rotation).multiply(joint.parent).multiply(joint.rest);
 }
 
@@ -191,8 +194,11 @@ function makeFigure(id, asset, trial = null) {
   joints.head.bone.add(anchor);
   anchor.position.copy(joints.head.bone.worldToLocal(up.set(0, profile.height + (id === 'dot' ? 0 : .12), 0)));
   const soles = soleVertices(body, 0, profile.height);
-  // Hip to sole, measured on this body as it stands: the walk's stride is drawn from it.
-  const leg = (joints.thighL.bone.getWorldPosition(up).y + joints.thighR.bone.getWorldPosition(up).y) / 2;
+  // Hip to ankle, measured on this body as it stands: a straight leg swings its ankle, and the flat foot under it, on
+  // this radius, and the walk's stride is drawn from it.
+  const hipToAnkle = side =>
+    joints['thigh' + side].bone.getWorldPosition(up).y - joints['foot' + side].bone.getWorldPosition(up).y;
+  const leg = (hipToAnkle('L') + hipToAnkle('R')) / 2;
   const work = source === OPEN_FIGURES_2 ? prepareWorkKit(root, body, joints, looseTools, id) : null;
   return {root, model, joints, body, owned, soles, props, work, routineProp: null, leg,
     baseY:model.position.y, facing: {yaw:0, headYaw:0},
@@ -293,7 +299,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   const breath = Math.sin(clock * 1.87 + profile.index * 1.5);
   const settle = Math.sin(clock * .63 + profile.index * 2.1);
   const gesture = speaking ? .5 + .5 * Math.sin(clock * 2.4 + profile.index) : 0;
-  poseBone(joints.pelvis, 0, stride * .07, (moving ? stride * .023 : settle * .011) * (1 - sit));
+  const hipTurn = stride * .07, hipRoll = (moving ? stride * .023 : settle * .011) * (1 - sit);
+  poseBone(joints.pelvis, 0, hipTurn, hipRoll);
+  // A walking leg keeps its own line under the turning, rocking hips: a planted foot would swing with them.
+  const hips = walk ? legLine.setFromEuler(angles.set(0, hipTurn, hipRoll)).invert() : null;
   poseBone(joints.chest, running ? .17 : push * .12 + sit * .06 - sleep * .28 + .011 * breath,
     -.07 * stride + .06 * gesture, .017 * settle + .28 * sleep);
   poseBone(joints.neck, .007 * breath + .045 * gesture + .46 * sleep, facing.headYaw * .68 - .10 * sleep);
@@ -307,7 +316,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     const thigh = leg ? leg.thigh : -swing * (running ? .81 : 0);
     const shin = leg ? leg.shin : runLift * 1.07;
     const sole = leg ? leg.foot : -runLift * .19;
-    poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg + thigh, 0, sign * .23 * sit);
+    poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg + thigh, 0, sign * .23 * sit, hips);
     poseBone(joints['shin' + side], 1.65 * sit + 1.20 * campSleep - 2.77 * longLeg + shin);
     poseBone(joints['foot' + side], -.26 * sit - .44 * campSleep + 1.29 * longLeg + sole);
     const gestureSide = sign > 0 ? gesture : .15 * gesture;

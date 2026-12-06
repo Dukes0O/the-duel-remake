@@ -46,7 +46,8 @@ for (const subject of SUBJECTS) {
   await view.group.userData.ready;
   assert.ifError(view.group.userData.loadError);
   draw();
-  const actor = view.group.getObjectByName('story-person-' + subject.id);
+  // Each actor carries its figure's name.
+  const actor = view.group.getObjectByName('story-person-' + (subject.figure ?? subject.id));
   let body = null;
   actor.traverse(node => {
     if (node.isSkinnedMesh && (!body || node.geometry.attributes.position.count > body.geometry.attributes.position.count))
