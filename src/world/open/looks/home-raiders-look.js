@@ -8,6 +8,7 @@ import {createStoryPeople} from '../../jobs/story-people.js';
 import {createStoryPeopleView} from '../../story-people-view.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {scrapNoise} from '../../scrap-look.js';
+import {HOME_SNEAK} from '../content/home-ground.js';
 
 // TC90 photo cropped from round-1: wheel centres (180,350)/(610,350), radius ~105 px;
 // saddle y=200, tank y=150..225, steering head (510,205). +Z is forward.
@@ -339,7 +340,17 @@ export function createHomeRaidersLook(loadAsset) {
     group,
     update(world, here, seconds, shift) {
       const home = world.open?.parts.home, out = home?.raidOut, timber = home?.timberRun;
-      const rows = (timber?.battle ?? timber?.roadRaid ?? out ?? home?.muleWork?.battle ?? (home?.collectionWork?.returnChase ?? (home?.collectionWork?.departed ? null : home?.collectionWork?.escort)) ?? home?.raid)?.riders ?? [];
+      const raid = timber?.battle ?? timber?.roadRaid ?? out ?? home?.muleWork?.battle ??
+        (home?.collectionWork?.returnChase ?? (home?.collectionWork?.departed ? null : home?.collectionWork?.escort)) ?? home?.raid;
+      const rows = [...(raid?.riders ?? [])];
+      const dropped = raid?.sneaks?.[0], age = (raid?.seconds ?? 0) - HOME_SNEAK.dropSeconds;
+      // This bike only drops off the foot Rat. It pulls away from the house and leaves no hit body or wreck.
+      if (dropped && age >= -1e-8 && age < 7) {
+        const {x, z} = raid.normal, travel = Math.max(0, age) * 11;
+        rows.push({id: raid.id + '/drop-bike', kind: 'bike', health: 1, travel,
+          position: {x: dropped.from.x + (travel + 1) * z - travel * x * .25,
+            z: dropped.from.z - (travel + 1) * x - travel * z * .25}, yaw: Math.atan2(z - x * .25, -x - z * .25)});
+      }
       const record = world.open?.world?.open?.home;
       const friendRows = timber?.battle?.friends ?? out?.friends ?? home?.muleWork?.battle?.friends ?? [];
       wire.visible = !!out && !friendRows.some(row => row.id === 'finch');
