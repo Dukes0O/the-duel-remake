@@ -985,6 +985,8 @@ For a first-person arm with a heavy wrist guard, take the wrist-to-elbow line fr
 
 At a held item, measure the skin on the fingers and the heel of the hand separately. A triangle at the base of a finger can take most of its weight from the wrist. Record the finger weights and the item's closed surfaces before deciding what a finger rotation can fix. Measure a free hand in its wrist frame when comparing two clips that carry the wrist to different places.
 
+When hand models replace the game files, keep the old camera positions and the old pictures for comparison. Read each new hand through the normal crew selector as well as the art stand. Check the model hash at both equipment-camera entries: an empty evidence folder, which uses the last reviewed shot list, and a freshly written manifest. In Blender, count the meshes driven by the exported armature. Import can also create a hidden bone-display mesh; that mesh never reaches the game.
+
 **How a batch of the rebuild runs** (every `PEOPLE-REBUILD-*` card; the card names the people).
 
 1. *Room and one model job.* Before every Blender or browser run: at least 6 GB of memory and 20 GB of drive C: free.
