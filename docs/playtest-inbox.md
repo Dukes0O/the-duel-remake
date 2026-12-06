@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+NEXT HEAVY SLOT: raider fit 3 export, PEOPLE-REBUILD-ASH-MEN, 19:31.
 
 ## Questions with no card
 
