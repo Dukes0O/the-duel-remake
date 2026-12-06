@@ -205,6 +205,8 @@ Wim's five fictional studio views were generated with Codex image generation on 
 
 The Rell, Dace and Moss reference sets add five original Codex-generated views of each character, made on 5 December 2026.
 
+Four Walker bodies, including Hesp, and four alternate heads add 28 original Codex-generated views from 5 December 2026.
+
 ## Trial people (PEOPLE-TRIAL)
 
 `wasteland/trial/arms-b.glb` and its recipe `tools/blender/people-trial-b-arms.py` take both arms and hands of the same Quaternius male figure, cut at the shoulder and fitted to the joints and movements of `wasteland/first-person/hands/rook.glb`. The skin is cropped from the figure's own skin picture (CC0 1.0) and tinted to the forearm in Rook's photographs (`tools/blender/references/shared/wasteland-crew-1.png`); the sleeve cloth is cut from the same photographs. The game draws this file only for the camera stand.
