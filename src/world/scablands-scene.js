@@ -1277,7 +1277,7 @@ export function createScablandsScene(course,options={}){
       const gasStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
       const day4Enabled = featureFlags.enabled('story-day-4') === true;
       if (day4Enabled && !day4Look) {
-        day4Look = createDay4Look();
+        day4Look = createDay4Look(loadAsset);
         group.add(day4Look.group);
       }
       day4Look?.update(worldJob, day4Enabled, clock);

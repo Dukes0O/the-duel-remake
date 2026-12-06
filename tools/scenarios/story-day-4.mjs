@@ -140,6 +140,15 @@ async function start(context, name) {
 
 async function commonAsks(context, pictures = false) {
   await readScene(context, 'gate');
+  if (pictures) {
+    await readScene(context, 'dot');
+    await context.waitFor(stage('dot', 'options'), 'Dot’s choices', 90000);
+    await context.waitFor(runInPage(() => {
+      const van = window.__render.scene.getObjectByName("Dot's bakery van");
+      return van?.visible && !!van.getObjectByName('Dot_bakery_van');
+    }), 'Dot’s carved van at the serving hatch', 90000);
+    await context.screenshot('day-4-dot-options');
+  }
   await choose(context, 'dot', 'Not this week, Dot.');
   await context.waitFor(stage('school', 'lines'), 'Miss Quill and Bo', 90000);
   if (pictures) {
