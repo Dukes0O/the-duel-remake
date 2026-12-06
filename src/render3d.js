@@ -487,6 +487,8 @@ export function attachRenderer(host, app) {
     app.holdVisualReadiness?.(readinessOwner);return false;
   }
   const vehicleAssets=createVehicleAssets();
+  // A road opponent keeps its physical garage car when its job draws a different body.
+  const vehicleLook = (actor, fallback) => actor?.vehicleLook && vehicleAssets.source(actor.vehicleLook) ? actor.vehicleLook : fallback;
   const workVehicleView=createWorkVehicleView(); // TOWN-VEHICLES: a job's work vehicle is drawn in place of the garage car
   function prepareVehicle(key,{retry=false,finish}={}) {
     if(disposed)return false;
@@ -762,11 +764,14 @@ export function attachRenderer(host, app) {
     const opponents = st.opponents || (st.rival ? [st.rival] : []);
     const jobActors = st.arena?.mode === 'world-job' ? st.arena.worldJob?.actors || [] : [];
     const convoy=!menu&&(st.arena?.mode==='convoy-raid'||st.arena?.format==='convoy-raid');
-    const rivalCarKey=convoy?'convoy-tanker':!menu&&st.rival?.car||carKey;
+    const rivalCarKey=convoy?'convoy-tanker':!menu&&vehicleLook(st.rival,st.rival?.car)||carKey;
     if(convoy&&!prepareTanker()){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!convoy&&rivalCarKey!==carKey&&!prepareVehicle(rivalCarKey)){frameMetrics.suspend();adaptiveResolution.reset();return;}
-    if(!menu)for(const opponent of opponents.slice(1))if(opponent.car!==carKey&&!prepareVehicle(opponent.car)){frameMetrics.suspend();adaptiveResolution.reset();return;}
-    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(actor.renderCar)){frameMetrics.suspend();adaptiveResolution.reset();return;}
+    if(!menu)for(const opponent of opponents.slice(1)){
+      const key=vehicleLook(opponent,opponent.car);
+      if(key!==carKey&&!prepareVehicle(key)){frameMetrics.suspend();adaptiveResolution.reset();return;}
+    }
+    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(vehicleLook(actor,actor.renderCar))){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!terrainReady(next)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if (course !== next || worldKey!==kitWorldKey(next)) {
       if(world&&worldKey===kitWorldKey(next)&&!winterEnabled(next)){course=next;lighting.apply({course,mood:app.lightingMood,winter:winterEnabled(course)?winterLightingSettings:undefined});}
@@ -798,7 +803,7 @@ export function attachRenderer(host, app) {
       retireObject(entry.mesh, () => entry.droneStyle?.restore());
     }
     for(let index=1;!menu&&index<opponents.length;index++){
-      const carKey=opponents[index].car||st.car,entry=extraOpponents[index-1];
+      const carKey=vehicleLook(opponents[index],opponents[index].car||st.car),entry=extraOpponents[index-1];
       const drone=opponents[index].drone===true,paint=opponents[index].paint;
       if(entry?.carKey===carKey&&entry.drone===drone&&entry.paintKey===(paint?.color??0))continue;
       if(entry)retireObject(entry.mesh, () => entry.droneStyle?.restore());
@@ -818,7 +823,7 @@ export function attachRenderer(host, app) {
       if(!actor.renderCar)continue;
       let entry=worldJobVehicles.find(item=>item.id===actor.id);
       if(!entry){
-        const mesh=vehicleAssets.create(actor.renderCar,{color:0x806a4d,accent:0x32291e});
+        const mesh=vehicleAssets.create(vehicleLook(actor,actor.renderCar),{color:0x806a4d,accent:0x32291e});
         mesh.name=`World job actor: ${actor.id}`;scene.add(mesh);
         entry={id:actor.id,mesh};worldJobVehicles.push(entry);sceneRevision++;ambientShading.refresh();
       }

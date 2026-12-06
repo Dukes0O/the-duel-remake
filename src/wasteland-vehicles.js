@@ -17,12 +17,15 @@ const RIGS = {
   bully: {wheels: [[.957273, .525951, 1.597966], [-.957273, .525951, 1.597966], [.957273, .525951, -1.799099], [-.957273, .525951, -1.799099]],
     driver: [.42, .95, .35], paint: /Photo.*bully-(?:side|front|rear|top)/, lampsY: .9},
 };
+RIGS['ash-raider-buggy'] = {wheels: [[.95,.404,1.3489],[-.95,.404,1.3489],[.95,.423,-1.2341],[-.95,.423,-1.2341]],
+  paint: /^Photo/, lampsY: .66};
+export const isWorldVehicle = id => id === 'ash-raider-buggy';
 const pending = new Map();
 const defaultLoad = url => new GLTFLoader().loadAsync(url);
-export const wastelandModelUrl = id => isWorkshopCar(id) ? `/assets/models/wasteland/cars/${id}.glb` : null;
+export const wastelandModelUrl = id => isWorkshopCar(id) || isWorldVehicle(id) ? `/assets/models/wasteland/cars/${id}.glb` : null;
 
 export function loadWastelandVehicle(id, {loadAsset = defaultLoad} = {}) {
-  if (!isWorkshopCar(id)) return Promise.reject(new Error('Unknown Workshop car.'));
+  if (!isWorkshopCar(id) && !isWorldVehicle(id)) return Promise.reject(new Error('Unknown Workshop car.'));
   const load = async () => {
     const {scene} = await loadAsset(wastelandModelUrl(id));
     const template = prepareTemplate(id, scene);
@@ -35,7 +38,7 @@ export function loadWastelandVehicle(id, {loadAsset = defaultLoad} = {}) {
 
 function wheelIndex(id, mesh, centre) {
   const name = mesh.name.replaceAll(' ', '_');
-  if (id === 'rattler' || id === 'bully') {
+  if (id === 'rattler' || id === 'bully' || isWorldVehicle(id)) {
     let node = mesh;
     while (node) {
       const match = node.name.match(/wheel[ _](front|rear)-(left|right)/);
@@ -94,7 +97,7 @@ function prepareTemplate(id, source) {
   return {parts, offset, size: {width: size.x, height: size.y, length: size.z}};
 }
 
-function instantiate(id, template, {color = WORKSHOP_CARS[id].spec.color} = {}) {
+function instantiate(id, template, {color = WORKSHOP_CARS[id]?.spec.color} = {}) {
   const rig = RIGS[id], vehicle = new THREE.Group(), data = vehicle.userData;
   vehicle.name = id;
   Object.assign(data, {vehicleKey: id, size: {...template.size}, wheels: [], wheelPivots: [],
@@ -121,7 +124,7 @@ function instantiate(id, template, {color = WORKSHOP_CARS[id].spec.color} = {}) 
       if (part.wheel < 0 && rig.paint.test(material.name)) {
         if (!data.paint) {
           data.paint = material;
-          if (color !== WORKSHOP_CARS[id].spec.color) material.color.setHex(color);
+          if (isWorkshopCar(id) && color !== WORKSHOP_CARS[id].spec.color) material.color.setHex(color);
           data.originalColor = material.color.clone();
         } else material.color = data.paint.color;
       }
@@ -146,6 +149,12 @@ function instantiate(id, template, {color = WORKSHOP_CARS[id].spec.color} = {}) 
     bridge.name = 'Scarab cage weapon bridge';
     bridge.castShadow = true; bridge.receiveShadow = true;
     vehicle.add(bridge); data.damageMeshes.push({mesh: bridge, rest: geometry.attributes.position.array.slice()});
+  }
+  // The Ash people line supplies the occupant of this open, single-seat frame.
+  if (isWorldVehicle(id)) {
+    prepareVehicleDamage(vehicle);
+    vehicle.updateMatrixWorld(true);
+    return vehicle;
   }
   data.driver = createDriver({suitColor: 0x6b5e45});
   data.driver.position.fromArray(rig.driver).add(template.offset);

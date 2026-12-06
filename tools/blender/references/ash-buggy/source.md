@@ -1,0 +1,1 @@
+Original Ash raider buggy. OpenAI ImageGen, 6 December 2026. The four flat-light plates come from one studio sheet, with a separate three-quarter reference of the same vehicle. They depict a single-seat steel sandrail with a stitched cowl, open cage, opposed engine and rear brazier. The Blender recipe gives the measured wheel, frame, seat and pot coordinates.

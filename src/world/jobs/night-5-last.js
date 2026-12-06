@@ -51,7 +51,7 @@ function stillFurnace(position, heading) {
 }
 
 function riders(prefix, start, heading, sides) {
-  return sides.map((side, index) => ({id: prefix + '-' + (index + 1), renderCar: 'dusthawk_rally', health: 100,
+  return sides.map((side, index) => ({id: prefix + '-' + (index + 1), renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health: 100,
     lastNightRider: true, heading, start: onRoad(turn(start, heading, side, (index % 2) * 12 - 4))}));
 }
 
