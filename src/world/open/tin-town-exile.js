@@ -21,6 +21,10 @@ export function readableTinTownExile(exile) {
 export const tinTownGateShut = (open, flags) =>
   flags?.enabled('people-harm') === true && open?.tinTownExile?.gateClosed === true;
 
+export const EXILE_HEARTH_SAVE = 'tin-town-hearth-amends';
+export const returningAfterAmends = (saved, open, flags) =>
+  tinTownGateShut(saved, flags) && open?.tinTownExile?.gateClosed === false;
+
 const household = personId => ({personId, deliveredKg: 0});
 
 export function recordTinTownKilling(exile, harm, personId) {

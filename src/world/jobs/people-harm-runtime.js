@@ -172,6 +172,7 @@ export function applyQueuedPeopleInjuries(duel, world, listener) {
       if (failed) continue;
       const chapter = !!chapterForJob(world);
       const ejected = chapter || insideTinTown(event.position) || (validPoint(listener) && insideTinTown(listener));
+      if (ejected) world.tinTownEjectionPending = true;
       const warning = ejected ? HARM_WARNING.auntie : HARM_WARNING.cinder;
       const text = ejected
         ? 'I warned you, and you did it again. The gate is shut to you until you have made it right with the families of the people you killed. You can sleep at the camp outside the wall.'

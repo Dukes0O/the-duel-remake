@@ -38,7 +38,7 @@ import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {FURNACE_PATIENCE_SECONDS, pathShare} from './jobs/furnace-sightings.js';
 import {HOME_NAME_LONGEST, HOME_WORDS, HOME_CONTROL_WORDS} from './open/content/home-ground.js';
 import {timberFade} from './open/home-timber-rule.js';
-import {amendsProgress} from './open/tin-town-exile.js';
+import {amendsProgress, returningAfterAmends} from './open/tin-town-exile.js';
 import {EXILE_CAMP} from './tin-town-exile-places.js';
 
 const pointOf = value => value?.position ?? value;
@@ -345,6 +345,10 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   if (worldJob?.tinTownExile?.gateClosed && step?.kind === 'roam' && worldJob.tinTownAmends?.line) {
     next.line = worldJob.tinTownAmends.line;
     next.target = markerOf(worldJob.tinTownAmends.marker, places);
+  } else if (step?.kind === 'roam' &&
+      returningAfterAmends(worldJob.savedOpenAtStart?.open, worldJob.open?.world.open, worldJob.chapterFlags)) {
+    next.line = 'The gate is open. Save at the hearth.';
+    next.target = markerOf({id: 'hearth', name: "Tin Town's hearth", position: NIGHT_2_SITES.hearthFront.position}, places);
   }
   const target = next.target;
   const nearbyFence = step?.ember && job?.stepState?.loaded && finitePoint(player) &&

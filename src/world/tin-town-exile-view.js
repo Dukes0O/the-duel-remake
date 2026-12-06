@@ -108,7 +108,7 @@ export function createTinTownExileView(gate, loadAsset, heightAt) {
       camp.visible = barricades.visible = closed;
       if (loan) loan.visible = !job?.tinTownExileLoanTaken;
       for (let i = 0; i < leaves.length; i++) {
-        leaves[i].visible = !!job?.tinTownExile;
+        leaves[i].visible = !!job?.tinTownExile && (closed || job.definition.id === 'open-roam');
         leaves[i].rotation.y = (i ? 1 : -1) * (job?.tinTownGateProgress ?? 0) * Math.PI / 2;
       }
     },

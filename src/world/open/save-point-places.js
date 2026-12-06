@@ -11,12 +11,13 @@ import {TOWN_GATE_CHAIN} from './wall-town-bell-rule.js';
 import {siteLookStage, sitePosition} from './site-rule.js';
 import {wallTownEnabled} from './wall-town-ground.js';
 import {EXILE_CAMP, insideTinTown} from '../tin-town-exile-places.js';
-import {tinTownGateShut} from './tin-town-exile.js';
+import {EXILE_HEARTH_SAVE, returningAfterAmends, tinTownGateShut} from './tin-town-exile.js';
+import {NIGHT_2_SITES} from '../jobs/night-2-sites.js';
 
 const row = (id, name, radius, positionFor, returnOnly = false) => Object.freeze({
   id, name, radius, returnOnly, positionFor,
   position: (job, flags) => positionFor(job?.open.world.open, {home: job?.open.parts.home?.on,
-    ratchet: job?.wallTown?.origin, sites: job?.openSitePositions?.at, flags}),
+    ratchet: job?.wallTown?.origin, sites: job?.openSitePositions?.at, saved: job?.savedOpenAtStart?.open, flags}),
 });
 const home = row('home-ground', 'Home Ground', 15, (open, {home}) => {
   if (!home) return null;
@@ -65,7 +66,10 @@ export const ROAD_SAVE_POINTS = Object.freeze([
 const exileCamp = row(EXILE_CAMP.id, EXILE_CAMP.name, EXILE_CAMP.radius, (open, {flags}) =>
   tinTownGateShut(open, flags) ? EXILE_CAMP.fire : null);
 
-export const SAVE_POINT_PLACES = Object.freeze([home, ratchet, exileCamp, ...outpostPoints, ...campPoints,
+const hearthAfterAmends = row(EXILE_HEARTH_SAVE, "Tin Town's hearth", 8, (open, {saved, flags}) =>
+  returningAfterAmends(saved, open, flags) ? NIGHT_2_SITES.hearthFront.position : null);
+
+export const SAVE_POINT_PLACES = Object.freeze([home, ratchet, exileCamp, hearthAfterAmends, ...outpostPoints, ...campPoints,
   ...ROAD_SAVE_POINTS.map(({id, name, roads, returnOnly}) =>
     row(id, name, 18, () => ROAD_NET.road(roads[0]).points.at(-1), returnOnly)),
 ]);
@@ -109,7 +113,7 @@ export function savedRoamPoint(open, flags) {
 export function savePointAt(job, player, currentId, flags) {
   let nearest = null, best = Infinity;
   for (const point of SAVE_POINT_PLACES) {
-    if (flags?.enabled('save-points') !== true && point !== exileCamp) continue;
+    if (flags?.enabled('save-points') !== true && point !== exileCamp && point !== hearthAfterAmends) continue;
     const position = point.position(job, flags);
     if (!position) continue;
     const current = point.id === currentId;

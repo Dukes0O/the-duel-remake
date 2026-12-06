@@ -11,7 +11,7 @@ import {DARK_START} from './day-rule.js';
 import {readableHome} from './home-rule.js';
 import {promoteSavedHarm, readablePeopleHarm} from '../jobs/people-harm.js';
 import {readableTown} from './wall-town-notice-rule.js';
-import {readableTinTownExile, tinTownGateShut} from './tin-town-exile.js';
+import {EXILE_HEARTH_SAVE, readableTinTownExile, returningAfterAmends, tinTownGateShut} from './tin-town-exile.js';
 
 const MAX_SCRAP = 1_000_000_000; // normalizeWasteland's wallet ceiling
 export const OPEN_JOURNAL_LIMIT = 512; // saved rows; progress takes priority over this target
@@ -46,7 +46,7 @@ function readable(entry) {
 
 const badHarm = record => object(record) && Object.hasOwn(record, 'peopleHarm') && !readablePeopleHarm(record.peopleHarm);
 const badExile = record => object(record) && Object.hasOwn(record, 'tinTownExile') &&
-  (!readableTinTownExile(record.tinTownExile) || !readablePeopleHarm(record.peopleHarm) ||
+  (!readableTinTownExile(record.tinTownExile) || !readablePeopleHarm(record.peopleHarm) || record.peopleHarm.killings < 2 ||
     record.tinTownExile.amends.some(({personId}) =>
       record.peopleHarm.people[personId]?.kind !== 'resident' || record.peopleHarm.people[personId].health !== 0));
 
@@ -189,7 +189,7 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
     savePointId} = {}) {
   const open = migrateOpenRecord(world?.open);
   if (!object(profile) || !open || badHarm(world.open) || badExile(world.open) || !count(world.scrap) ||
-    (savePointId !== undefined && !isSavePointId(savePointId))) return failure(profile, unavailable);
+    (savePointId !== undefined && savePointId !== null && !isSavePointId(savePointId))) return failure(profile, unavailable);
   const story = profile.story;
   const ledgerBefore = savedLedger(profile);
   const recordBefore = savedOpenRecord(profile);
@@ -224,7 +224,7 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
   const found = [...new Set([...(recordBefore?.found ?? []), ...open.found])];
   const bankedNight = ledger.history.reduce((last, row) => row.type === 'night' &&
     row.choiceId === 'bank/' + row.night && count(row.night) && row.night < ledger.night ? Math.max(last, row.night) : last, 0);
-  const location = savePointId ?? (atBank ? null : recordBefore?.savePointId ?? null);
+  const location = savePointId !== undefined ? savePointId : atBank ? null : recordBefore?.savePointId ?? null;
   const compacted = compactOpenJournal({...recordBefore, ...open, found, savePointId: location}, bankedNight, {atBank});
   const record = compacted.record;
   if (compacted.overflow) console.warn('Open journal target exceeded; all progress is kept.',
@@ -246,9 +246,9 @@ export function settleOpenWorld(profile, world, {atStart = null, savedAtStart = 
 // Use the world at a finished-step boundary. The caller installs these marks only after saving the profile.
 export function settleOpenSavePoint(profile, world, {pointId, daySeconds, atStart, savedAtStart,
     flags = featureFlags} = {}) {
-  const exiled = tinTownGateShut(world?.open, flags);
-  if (pointId === 'tin-town-camp' ? !exiled : flags?.enabled?.('save-points') !== true)
-    return failure(profile, 'Save points are not available.');
+  const enabled = pointId === EXILE_HEARTH_SAVE ? returningAfterAmends(savedAtStart?.open, world?.open, flags) :
+    pointId === 'tin-town-camp' ? tinTownGateShut(world?.open, flags) : flags?.enabled?.('save-points') === true;
+  if (!enabled) return failure(profile, 'Save points are not available.');
   const night = world?.ledger?.night;
   if (!isSavePointId(pointId) || !readable(world?.open) || !count(night) || night === 0 ||
     night !== atStart?.ledger?.night || !count(atStart?.scrap) || !object(savedAtStart) ||
@@ -256,7 +256,8 @@ export function settleOpenSavePoint(profile, world, {pointId, daySeconds, atStar
     return failure(profile, 'The save point cannot keep this outing.');
 
   const open = {...world.open, day: {night, seconds: daySeconds}};
-  const updated = settleOpenWorld(profile, {...world, open}, {atStart, savedAtStart, savePointId: pointId});
+  const savePointId = pointId === EXILE_HEARTH_SAVE ? null : pointId;
+  const updated = settleOpenWorld(profile, {...world, open}, {atStart, savedAtStart, savePointId});
   if (!updated.ok) return updated;
   const ledger = savedLedger(updated.profile), record = savedOpenRecord(updated.profile);
   return {...updated, atStart: {...world, ledger, open: record}, savedAtStart: {ledger, open: record}};

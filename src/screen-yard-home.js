@@ -119,7 +119,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
     button: button('Read the mission board', 'yard-cards'),
   } : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
   const fightCopy = story ? story.text : canFight ? yardNextStep(profile, {featureFlags}) : 'Warlord fights are coming later.';
-  const storyButton = story?.button ?? '';
+  const storyButton = exiled && !ledgerAvailable ? button('Return to the camp outside Tin Town', 'story-open-roam') : story?.button ?? '';
   const careerContent = `<div class="yard-home-intro"><h3>YOUR WASTELAND CAREER</h3><p>Notoriety rank ${career?.rank || 1} · ${Math.floor(career?.xp || 0).toLocaleString()} XP · ${claimed} territories claimed</p>${intro}<p>Win four events in a territory to fill its hold. ${fightCopy}</p>${storyButton}</div>`;
   let content;
   if (panel === 'scrapdome' && arenaMarkup) content = arenaMarkup;

@@ -19,7 +19,7 @@ import {settleNight2} from '../src/story/night-2-save.js';
 import {directThreads} from '../src/story/threads/director.js';
 import {threadRule} from '../src/story/threads/thread-rule.js';
 import {NIGHT_2_CHOICES, NIGHT_2_QUESTIONS} from '../src/story/scenes/night-2.js';
-import {night2Opening} from '../src/world/jobs/night-2.js';
+import {enterNight2Step, night2Opening} from '../src/world/jobs/night-2.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {NIGHT_2_SITES as sites} from '../src/world/jobs/night-2-sites.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
@@ -577,7 +577,8 @@ for (const covered of [false, true]) {
 for (const auntieNear of [true, false]) {
   const flags = {enabled: id => on.enabled(id) || ['people-harm', 'story-everburn'].includes(id)};
   const app = appAtYard(newFixture, flags), duel = app.duel;
-  const start = sites.hearthApproach.position;
+  const x = sites.hearthApproach.position.x, z = sites.gate.z + 155;
+  const start = {x, y: scablandsSurfaceHeightAt(x, z), z};
   const definition = {id: 'proof/harm-warning', seed: app.seed, storyPeople: [
     {id: 'tin-cook', position: {...start, x: start.x + 5}},
     {id: 'tin-porter', position: {...start, x: start.x + 8}},
@@ -611,7 +612,7 @@ for (const auntieNear of [true, false]) {
   assert(captions.some(line => line.includes(auntieNear ? 'the gate is shut to you' : 'you are out of Tin Town')));
   strike('tin-porter');
   assert.equal(warning.length, 1);
-  assert.deepEqual(exile.map(({personId, killings}) => [personId, killings]), [['tin-porter', 2]]);
+  assert.deepEqual(exile.map(({personId, killings, ejected}) => [personId, killings, ejected]), [['tin-porter', 2, false]]);
   assert(!job.storyPeople.some(person => ['tin-cook', 'tin-porter'].includes(person.id)));
   strike('auntie-solder');
   assert.equal(state.arena.result.reason, 'people-harm-failed');
@@ -899,9 +900,9 @@ for (const [jobId, points, start] of [
   assert.equal(app.courseAccessMessage, EXILE_REFUSAL);
 }
 
-// A chapter has no open save boundary of its own. The same owner goes to a fresh camp
-// outing, and a refused write leaves the old story untouched until the camp can retry.
-{
+// A chapter has no open save boundary of its own. The new camp may keep the deaths
+// only if the outgoing owner's accepted open record is still current.
+for (const interrupt of ['quota', 'same-owner-save', 'working-career']) {
   const flags = {enabled: id => on.enabled(id) || id === 'people-harm'};
   const app = appAtYard(loadFixture('27-story-save-point.json'), flags), {duel} = app;
   assert(app.startNight2());
@@ -923,9 +924,32 @@ for (const [jobId, points, start] of [
       }
     }
   }
+  if (interrupt === 'same-owner-save') {
+    const players = loadPlayers(localStorage), {id, profile} = activePlayer(players);
+    const open = {...savedOpenRecord(profile), peopleHarm: {version: 1, killings: 0, warned: false,
+      people: {finch: {kind: 'main', health: 80, night: keptLedger.night}}}};
+    const newer = {...profile, story: {...profile.story, open}};
+    assert(savePlayers(replacePlayerProfile(players, id, newer), localStorage));
+    const newerBytes = localStorage.getItem(PLAYERS_KEY);
+    await Promise.resolve();
+    assert.equal(duel.state.arena, oldArena, 'a stale chapter does not seed a fresh camp with old harm');
+    assert.equal(duel.state.arena.result.reason, 'job-quit', 'the stale chapter still ends unfinished');
+    assert(!insideTinTown(duel.state.fighter));
+    assert.equal(localStorage.getItem(PLAYERS_KEY), newerBytes);
+    assert.equal(savedOpenRecord(profileOf(localStorage)).peopleHarm.people.finch.health, 80);
+    continue;
+  }
   const write = localStorage.setItem;
+  let working;
   localStorage.setItem = () => { throw Error('Fixture quota refusal'); };
-  try { await Promise.resolve(); } finally { localStorage.setItem = write; }
+  try {
+    if (interrupt === 'working-career') {
+      app.profile = {...app.profile, credits: app.profile.credits + 50};
+      assert(!app._saveProfile());
+      working = app.profile;
+    }
+    await Promise.resolve();
+  } finally { localStorage.setItem = write; }
   const camp = runningJob(app);
   assert.notEqual(duel.state.arena, oldArena);
   assert.equal(camp.definition.id, 'open-roam');
@@ -935,6 +959,11 @@ for (const [jobId, points, start] of [
   assert.deepEqual(camp.open.world.ledger, keptLedger);
   assert(!camp.open.world.ledger.marks.includes('discarded-chapter-choice'));
   assert.equal(camp.peopleHarm.killings, 2);
+  if (working) {
+    assert.equal(app.profile, working);
+    assert.equal(app.profileSaved, false);
+    continue;
+  }
   app.advance(2.2);
   assert.equal(camp.savePointVisit.saved, true);
   const accepted = profileOf(localStorage);
@@ -948,6 +977,50 @@ for (const [jobId, points, start] of [
   assert(!after.marks.includes('discarded-chapter-choice'));
 }
 
+// A final dialogue press and a lethal impact can arrive in one real simulation tick.
+{
+  const flags = {enabled: id => on.enabled(id) || id === 'people-harm'};
+  const fixture = loadFixture('27-story-save-point.json');
+  const profile = fixture[PLAYERS_KEY].players[0].profile;
+  profile.story.ledger = {...profile.story.ledger, night: 2, history: []};
+  const app = appAtYard(fixture, flags), {duel} = app;
+  assert(app.startNight2());
+  const {state} = duel, job = runningJob(app);
+  const step = () => duel.step(1 / 60);
+  state.countdown = 0;
+  step(); step();
+  job.job.stepIndex = job.job.steps.findIndex(row => row.id === 'close');
+  job.job.stepState = {};
+  enterNight2Step(job, state.fighter, {fighter: state.fighter});
+  step();
+  let at = 0;
+  const hit = (id, damage) => {
+    const actor = job.storyPeople.find(person => person.id === id);
+    assert(actor);
+    duel.emit({personInjured: {personId: id, cause: 'blast', item: 'rpg', damage,
+      at: ++at, position: actor.position}});
+  };
+  hit('tin-cook', 100);
+  hit('tin-porter', 80);
+  step();
+  const last = job.job.steps[job.job.stepIndex].scene.lines.length - 1;
+  const advance = () => assert(duel.talkInput({type: 'advance'}, job.job.stepState.screen));
+  for (let i = 0; i < 10 && job.job.stepState.talk.index < last; i++) { advance(); step(); }
+  assert.equal(job.job.stepState.talk.index, last);
+  const before = localStorage.getItem(PLAYERS_KEY);
+  advance();
+  hit('tin-porter', 40);
+  step();
+  assert(!job.night2.completed && !state.arena.result);
+  assert.equal(localStorage.getItem(PLAYERS_KEY), before, 'the chapter did not save before ejection');
+  await Promise.resolve();
+  assert.equal(runningJob(app).definition.id, 'open-roam');
+  const saved = profileOf(localStorage);
+  assert.equal(savedLedger(saved).night, 2);
+  assert.equal(savedOpenRecord(saved).savePointId, EXILE_CAMP.id);
+  assert.equal(savedOpenRecord(saved).peopleHarm.killings, 2);
+}
+
 // A corrupted optional debt cannot hide the previous career or settle a different household.
 {
   const base = profileOf(memoryStorage(newFixture));
@@ -959,6 +1032,11 @@ for (const [jobId, points, start] of [
   const record = {...start.open, peopleHarm, tinTownExile: good};
   const owner = {...base, story: {...base.story, open: record}};
   assert.equal(savedOpenRecord(owner), record);
+  const firstOnly = {...record, peopleHarm: {...peopleHarm, killings: 1, people: {'tin-cook': people['tin-cook']}},
+    tinTownExile: {...good, amends: good.amends.slice(0, 1)}};
+  const invalid = {...owner, story: {...owner.story, open: firstOnly}};
+  assert.equal(savedOpenRecord(invalid).tinTownExile, undefined, 'a first death cannot create a camp');
+  assert.equal(settleOpenWorld(owner, {...start, open: firstOnly}).profile, owner);
   for (const amends of [
     [{personId: 'tin-child', deliveredKg: 0}],
     [{personId: 'tin-cook', deliveredKg: 8000}],

@@ -2444,6 +2444,7 @@ function placeThreadCar(duel, place, armour) {
 export function moveToTinTownCamp(duel) {
   const {state} = duel, job = state.arena?.worldJob;
   if (!job?.tinTownExile?.gateClosed) return false;
+  syncTinTownExile(job, 0);
   if (state.onFoot) {
     job.vehicle = null;
     if (job.tinTownExileLoan) {
@@ -2454,7 +2455,7 @@ export function moveToTinTownCamp(duel) {
   placeThreadCar(duel, EXILE_CAMP.carStart);
   if (!state.onFoot) placeWorldFighter(duel, EXILE_CAMP.footStart);
   putFighterOnGround(duel, state.fighter, EXILE_CAMP.footStart);
-  state.fighter.yaw = EXILE_CAMP.footStart.heading;
+  Object.assign(state.fighter, {yaw: EXILE_CAMP.footStart.heading, speed: 0, knockedDown: false, knockdownRemaining: 0});
   job.tinTownExileFadeUntil = state.stageTimeSec + 1.2;
   return true;
 }
@@ -2558,12 +2559,14 @@ export function stepWorldJob(duel, dt) {
 }
 
 function runWorldJobStep(duel, worldJob, dt, bopHit) {
+  if (worldJob.tinTownEjectionPending) return null;
   const state = duel.state;
   if (worldJob.peopleHarmOn) {
     syncPeopleHarmTown(worldJob);
     const listener = state.onFoot ? state.fighter : position(duel, state);
     applyQueuedPeopleInjuries(duel, worldJob, listener);
     if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+    if (worldJob.tinTownEjectionPending) return null;
     syncTinTownExile(worldJob, dt);
   }
   if (isCarriedFootFighter(worldJob.job.steps[worldJob.job.stepIndex])) {
@@ -3096,6 +3099,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       reportPeopleBrand(duel, worldJob, view.fighter, openStep.events, true);
       applyQueuedPeopleInjuries(duel, worldJob, point);
       if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+      if (worldJob.tinTownEjectionPending) return null;
     }
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
@@ -3129,6 +3133,12 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     }
   }
   worldJob.gasCarContacts = [];
+  if (worldJob.peopleHarmOn && view.brandSwing && previousStepState.brandSeconds > 0) {
+    reportPeopleBrand(duel, worldJob, view.fighter, next.events, true);
+    applyQueuedPeopleInjuries(duel, worldJob, point);
+    if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+    if (worldJob.tinTownEjectionPending) return null;
+  }
   worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
   playChapterCues(duel, next.events, point);
   routeWorldNight2(duel, worldJob, previousStep, next);
@@ -3143,7 +3153,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     for (const event of next.events) if (event.cue) duel.emit({mesaBorerCue: event.cue});
   }
   if (worldJob.open && currentStep?.kind === 'roam' && worldJob.vehicle?.id === 'flatbed' &&
-      duel.featureFlags?.enabled('home-ground') === true) {
+      !worldJob.tinTownAmends?.trip?.loadKg && duel.featureFlags?.enabled('home-ground') === true) {
     syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);
   }
   if (currentStep?.kind === 'day-4-girders' && currentStep === next.steps[next.stepIndex]) syncHaulVehicle(worldJob);
@@ -3175,11 +3185,6 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   // FIELD-BATTLE-ASH: how the battle ended, fixed by the escort step the moment Big Bess arrived ('won' or 'arrived').
   if (next.stepState.ending) worldJob.battleEnding = next.stepState.ending;
   state.worldJobThingsHit = [];
-  if (worldJob.peopleHarmOn && view.brandSwing && previousStepState.brandSeconds > 0) {
-    reportPeopleBrand(duel, worldJob, view.fighter, next.events, true);
-    applyQueuedPeopleInjuries(duel, worldJob, point);
-    if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
-  }
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
   if (bopHit && [next.events, openStep?.events].some(events =>

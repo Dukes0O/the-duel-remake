@@ -82,7 +82,8 @@ export function stepTinTownAmends(duel, job, view, dt) {
   const step = {...material[current.material], pile: EXILE_PILES[current.material], drop: EXILE_GATE_DROP, maxKg};
   const trip = run.personId === current.personId ? run.trip ?? {} : {};
   const carrying = ['carry', 'unloading'].includes(trip.phase);
-  if (maxKg <= 0 || view.onFoot) {
+  // A bed already carrying another job's load remains that job's bed.
+  if (maxKg <= 0 || view.onFoot || job.vehicle.loadKg > 0 && !trip.loadKg) {
     run.line = carrying ? haulLine(step, trip) : maxKg > 0 ? haulLine(step, trip) : 'The flatbed at the camp can carry the amends.';
     return {marker: carrying ? step.drop : maxKg > 0 ? step.pile : campMarker};
   }
@@ -105,6 +106,6 @@ export function stepTinTownAmends(duel, job, view, dt) {
     }
     return {loadKg: 0, events: result.events, marker: household && EXILE_PILES[household.material]};
   }
-  return {loadKg: result.state.loadKg, events: result.events,
+  return {...((trip.loadKg || result.state.loadKg) && {loadKg: result.state.loadKg}), events: result.events,
     marker: ['carry', 'unloading'].includes(result.state.phase) ? step.drop : step.pile};
 }

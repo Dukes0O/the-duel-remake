@@ -23,6 +23,8 @@ import {worldForProfile} from '../src/world/open/open-world.js';
 import {openRoamJob} from '../src/world/open/roam-job.js';
 import {routineFor} from '../src/world/open/routine-run-rule.js';
 import {EXILE_CAMP, insideTinTown} from '../src/world/tin-town-exile-places.js';
+import {deliverAmends} from '../src/world/open/tin-town-exile.js';
+import {setTinTownExile} from '../src/world/jobs/people-harm-runtime.js';
 
 const flags = createFeatureFlags({storage: null, qa: true,
   search: '?flags=save-points,story-choices,story-everburn,scablands-runs'});
@@ -191,6 +193,45 @@ test('the camp banks free roam at dusk and keeps an unfinished chapter at its op
     assert.equal(savedLedger(kept.profile).night, record.day.night);
     if (night === 2) assert.deepEqual(savedLedger(kept.profile), ledger);
   }
+});
+
+test('after amends, a refused hearth arrival leaves the chapter locked until a personal save succeeds', () => {
+  const store = memoryStorage(currentFixture), base = profileOf(store);
+  const night = 2, ledger = {...savedLedger(base), night};
+  const people = {'tin-cook': {kind: 'resident', health: 0, night}, 'tin-porter': {kind: 'resident', health: 0, night}};
+  const peopleHarm = {version: 1, people, killings: 2, warned: true};
+  const tinTownExile = {version: 1, gateClosed: true, amends: [
+    {personId: 'tin-cook', deliveredKg: 2000}, {personId: 'tin-porter', deliveredKg: 1800}]};
+  const open = {...savedOpenRecord(base), savePointId: EXILE_CAMP.id, peopleHarm, tinTownExile,
+    day: {night, seconds: 0}};
+  assert(commit(store, {...base, story: {...base.story, ledger, open}}));
+
+  const app = appAtYard(store), harmOnly = {enabled: id => ['people-harm', 'hidden-road'].includes(id)};
+  app.duel.featureFlags = harmOnly;
+  assert(app.startOpenRoam(), 'the saved campsite is reachable even with the optional chapter switch off');
+  app.advance(3.2);
+  assert(!insideTinTown(app.duel.state.fighter));
+  const job = jobOf(app), before = store.getItem(PLAYERS_KEY);
+  setTinTownExile(job, deliverAmends(job.tinTownExile, 'tin-porter', 200));
+  assert.equal(job.tinTownExile.gateClosed, false);
+  assert.equal(store.getItem(PLAYERS_KEY), before, 'unloading does not itself write a save');
+  app.duel.featureFlags = {enabled: id => id === 'story-choices' || harmOnly.enabled(id)};
+  moveTo(app, NIGHT_2_SITES.hearthFront.position);
+  const write = store.setItem;
+  store.setItem = () => { throw new Error('Test quota exhausted'); };
+  app.advance(.1);
+  assert.equal(store.getItem(PLAYERS_KEY), before);
+  assert.equal(job.savePointVisit.saved, false);
+  store.setItem = write;
+  app.advance(1.2);
+  const accepted = profileOf(store), reopen = savedOpenRecord(accepted);
+  assert.equal(reopen.tinTownExile.gateClosed, false);
+  assert.equal(reopen.savePointId, null);
+  assert.equal(reopen.tinTownExile.amends[1].deliveredKg, 2000);
+  assert.equal(savedLedger(accepted).night, 2);
+  assert(app.returnToYard());
+  assert(app.startNight2(), 'the unfinished chapter can actually begin from its original opening');
+  assert.equal(jobOf(app).definition.id, 'story-night-2');
 });
 
 test('Bess uses the outing once on departure and quitting pays no delivery', () => {

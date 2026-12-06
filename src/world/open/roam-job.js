@@ -16,7 +16,8 @@ export function openRoamJob(profile, seed = 0, {playerName, homeClock, vehicle, 
     ...(vehicle ? {vehicle} : {}),
     ...(exileAtArrival ? {startsAtOnce: true} : {}),
     ...(mesaEnabled && world.ledger.marks.includes('tunnel-open') ? {groundTunnels: mesaTunnelSegments()} : {}),
-    open: {world, dayClock: true, playerName, ...(Number.isFinite(homeClock) ? {homeClock} : {})},
+    open: {world, dayClock: true, playerName, ...(exileAtArrival && {exileArrival: true}),
+      ...(Number.isFinite(homeClock) ? {homeClock} : {})},
     steps: [{kind: 'roam', carStart: arrival?.carStart ?? NIGHT_2_SITES.car,
       footStart: arrival?.footStart ?? {...NIGHT_2_SITES.hearthFront.position, heading: Math.PI}}]};
 }

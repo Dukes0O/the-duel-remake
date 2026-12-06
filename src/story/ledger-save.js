@@ -92,12 +92,13 @@ export function directBankedOpenWorld(world, {storyChoices, holds, view} = {}) {
 // A chapter banks its own night. Otherwise the open-world settlement moves
 // the ledger and routine record together.
 export function bankOpenHearth(world, night, {storyChoices, featureFlags, holds = [], view} = {}) {
-  if (storyChoices !== true || world.ledger.night !== night) return null;
+  const camp = tinTownGateShut(world.open, featureFlags);
+  if ((storyChoices !== true && !camp) || world.ledger.night !== night) return null;
   const current = chapterForNight(world.ledger, featureFlags, storyChoices);
   if (!['dusk', 'dark'].includes(partOfDay(daySecondsOf(world)))) return null;
   if (current && !current.finished) {
     // The camp advances to dawn without banking or skipping an unfinished chapter.
-    if (!tinTownGateShut(world.open, featureFlags)) return null;
+    if (!camp) return null;
     return {...world, open: {...world.open, day: {night, seconds: 0}}};
   }
   return bankStoryOpenWorld(world, {storyChoices, holds, view, mesaEnabled: featureFlags?.enabled('story-day-3') === true});

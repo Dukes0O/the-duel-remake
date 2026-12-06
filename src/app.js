@@ -77,7 +77,7 @@ import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
 import {EXILE_CAMP, tinTownJobUsesGate} from './world/tin-town-exile-places.js';
-import {EXILE_REFUSAL, tinTownGateShut} from './world/open/tin-town-exile.js';
+import {EXILE_REFUSAL, returningAfterAmends, tinTownGateShut} from './world/open/tin-town-exile.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
 import {playJournalNote, playLedgerChoice} from './story/ledger-ui.js';
 import {savedLedger} from './story/ledger-save.js';
@@ -722,8 +722,9 @@ export class App {
 
   // OPEN-SHARED: out in the open with no mission (docs/story/open-scablands.md, section 14).
   startOpenRoam(vehicle) {
-    if (!this.isYardHomeActive() || this._switches().enabled('story-choices') !== true) return false;
     const flags = this._switches();
+    const camp = tinTownGateShut(savedOpenRecord(this.profile), flags);
+    if (!this.isYardHomeActive() || (flags.enabled('story-choices') !== true && !camp)) return false;
     if (flags.enabled('save-points') !== true) return this._startOpenRoam(vehicle);
     const savedProfile = this._savedOpenRoamProfile();
     if (!savedProfile || !this._canTakeOpenVehicle(vehicle, savedOpenRecord(savedProfile)?.home)) return false;
@@ -764,11 +765,11 @@ export class App {
   restartOpenRoamFromSave() {
     const state = this.duel.state, arena = state.arena;
     if (!this.runId || arena?.mode !== 'world-job' || arena.result?.openExit ||
-        this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId ||
-        this._switches().enabled('story-choices') !== true) return false;
-    const savedProfile = this._savedOpenRoamProfile();
+        this._runPlayerId !== this.player.id || state.playerId !== this._runPlayerId) return false;
+    const savedProfile = this._savedOpenRoamProfile(), flags = this._switches();
     if (!savedProfile) return false;
     const open = savedOpenRecord(savedProfile);
+    if (flags.enabled('story-choices') !== true && !tinTownGateShut(open, flags)) return false;
     const definition = arena.worldJob.definition;
     const roam = definition.id === OPEN_ROAM_ID ? definition : null;
     const vehicle = roam?.open.world.timberOuting ? 'timber' : roam?.vehicle;
@@ -813,6 +814,12 @@ export class App {
     const state = this.duel.state, ownerId = this._runPlayerId;
     if (!ownerId || ownerId !== state.playerId || ownerId !== this.player.id) return false;
     const flags = this._switches();
+    const refuse = () => {
+      moveToTinTownCamp(this.duel);
+      finishArenaEvent(this.duel, 'job-quit', 'raiders');
+      this.duel._storyCallout('The game could not save at the camp. Your last save is still in place.', 5, true, true);
+      return false;
+    };
     const missions = job.open?.parts.missions;
     const threads = job.open?.parts.threads;
     const clearRoam = job.definition.id === OPEN_ROAM_ID && !missions?.active && !threads?.mission && !threads?.journey &&
@@ -821,19 +828,23 @@ export class App {
     const borrowed = currentVehicle && job.vehicle;
     if (!clearRoam) {
       const savedProfile = this._savedOpenRoamProfile();
-      const restartOwner = savedProfile && {ownerId, profile: savedProfile, snapshot: JSON.stringify(savedProfile)};
+      const open = savedOpenRecord(savedProfile), ledger = savedLedger(savedProfile);
+      const departure = job.savedRoutineAtStart ?? job.savedOpenAtStart;
+      // The new camp uses the same accepted progress that the abandoned job started from.
+      // A later save from this same player owns its new ledger, injuries and amends.
+      if (!savedProfile || !departure || JSON.stringify(open) !== JSON.stringify(departure.open) ||
+          JSON.stringify(ledger) !== JSON.stringify(departure.ledger)) return refuse();
+      const restartOwner = {ownerId, profile: savedProfile, snapshot: JSON.stringify(savedProfile)};
       const exileAtArrival = {peopleHarm: job.peopleHarm, tinTownExile: job.tinTownExile};
-      const vehicle = this._canTakeOpenVehicle(currentVehicle || undefined, savedOpenRecord(savedProfile)?.home)
+      const vehicle = this._canTakeOpenVehicle(currentVehicle || undefined, open?.home)
         ? currentVehicle || undefined : undefined;
-      const started = restartOwner && this._startOpenRoam(vehicle, {savedProfile, arrival: EXILE_CAMP,
+      const started = this._startOpenRoam(vehicle, {savedProfile, arrival: EXILE_CAMP,
         exileAtArrival, exileCar: state.onFoot ? undefined : state.car, replaceOpenRun: true, restartOwner});
-      if (!started) {
-        moveToTinTownCamp(this.duel);
-        return false;
-      }
+      if (!started) return refuse();
     } else moveToTinTownCamp(this.duel);
 
     const current = this.duel.state, campJob = current.arena.worldJob;
+    campJob.tinTownEjectionPending = false;
     if (!clearRoam && borrowed) campJob.vehicle = borrowed;
     campJob.tinTownExileFadeUntil = current.stageTimeSec + 1.2;
     const saved = this._writeOpenSavePoint(current, campJob, EXILE_CAMP.id, flags);
@@ -1531,9 +1542,11 @@ export class App {
   }
   _checkOpenSavePoint(state) {
     const job = state.arena?.worldJob;
-    if (job?.definition.open?.dayClock !== true || state.status !== 'racing' || state.paused) return;
+    if (job?.definition.open?.dayClock !== true || job.tinTownEjectionPending || state.status !== 'racing' || state.paused) return;
     const flags = this._switches();
-    if (flags.enabled('save-points') !== true && !tinTownGateShut(job.open.world.open, flags)) return;
+    const open = job.open.world.open;
+    if (flags.enabled('save-points') !== true && !tinTownGateShut(open, flags) &&
+        !returningAfterAmends(job.savedOpenAtStart?.open, open, flags)) return;
     const player = state.onFoot ? state.fighter : worldJobPosition(this.duel, state);
     const hearth = NIGHT_2_SITES.hearthFront.position;
     if (player && !job.savePointAwayFromHearth && Math.hypot(player.x - hearth.x, player.z - hearth.z) > 250)
@@ -1594,7 +1607,7 @@ export class App {
       !this.runId||
       this._runPlayerId!==this.player.id||state.playerId!==this._runPlayerId)return false;
     const job = state.arena.worldJob;
-    if (job?.peopleHarmFailure) return false;
+    if (job?.peopleHarmFailure || job?.tinTownEjectionPending) return false;
     const runDefinition = state.arena.mode === 'world-job' ? job?.definition : null;
     const {gasRun, keepGasResult} = this._story.gasSettlementMode(runDefinition);
     // A failed read can make loadPlayers return a default Player 1. Use the
@@ -2162,7 +2175,8 @@ export class App {
     }
     const available = mode==='world-job' ? this.wastelandUnlocked(profile)&&!!job&&
       (chapter ? chapterEnabled(chapter, this._switches()) :
-        job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true :
+        job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true ||
+          job.id === OPEN_ROAM_ID && tinTownGateShut(job.open?.world.open, this._switches()) :
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
@@ -2227,7 +2241,7 @@ export class App {
         const registry = this._savedRestartRegistry(restartOwner.ownerId);
         if (!registry || this.player.id !== restartOwner.ownerId || !matchesSaveOwner(activePlayer(registry), restartOwner))
           return false;
-        this._adoptWarlordRegistry(registry, true);
+        if (!job?.open?.exileArrival) this._adoptWarlordRegistry(registry, true);
         prepare();
         this._story.waterArenaStarted(mode, venueId, warlordId, state);
         return true;
@@ -2238,12 +2252,10 @@ export class App {
     }
     const started = warlordId ? startWarlordEvent(this.duel, {...options, warlordId}) :
       this.duel.startArenaEvent(options);
-    if (started && mode === 'world-job' && job.open) {
+    if (started && mode === 'world-job' && (job.open || this.duel.state.arena.worldJob.peopleHarmOn)) {
       const state = this.duel.state;
-      state.arena.worldJob.savedOpenAtStart = {
-        ledger: savedLedger(this.profile), open: savedOpenRecord(this.profile),
-      };
-      const armour = job.open.world.open.car.armour;
+      state.arena.worldJob.savedOpenAtStart = {ledger: savedLedger(profile), open};
+      const armour = job.open?.world.open.car.armour;
       if (Number.isFinite(armour)) state.armor = Math.min(state.maxArmor, armour);
     }
     this._story.setWaterStartLine(started ? waterLine : null); // said when the fight begins (see the listener)
