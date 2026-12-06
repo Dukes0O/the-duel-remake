@@ -10,7 +10,6 @@ import {CIRCUIT_MANIFESTS} from './circuit-manifests.js';
 import {CARS, COURSE} from './config.js';
 import {COURSE_PRICES, courseUnlockRequirement, normalizeCourseAccess} from './course-access.js';
 import {createFeatureFlags} from './feature-flags.js';
-import {HELI_LESSONS, heliOf} from './heli/heli-save.js';
 import {MEDAL_LEVELS, MEDAL_ROWS} from './medals.js';
 import {rankForXp} from './notoriety.js';
 import {PLAYERS_KEY, PROFILE_KEY, UPGRADE_TYPES, createProfile, loadPlayers, normalizeProfile, savePlayers}
@@ -33,6 +32,10 @@ export const MEDAL_PLAN = Object.freeze({duel: Object.freeze([10, 7, 3]), grandp
 // Written out here because the Deep's folder admits no other importers (tools/test-deep-look.mjs).
 export const SIRENA_PIECES = Object.freeze(['sirena-badge', 'sirena-steering-wheel', 'sirena-wheel', 'sirena-bonnet',
   'sirena-door', 'sirena-car']);
+// The helicopter's four lessons and its save version, written out here because only the named hook files may name a
+// helicopter file (tools/test-heli-mode.mjs); tools/test-career-rebuild.mjs checks both against the helicopter save.
+export const HELI_LESSONS = Object.freeze(['liftoff', 'hover', 'landing', 'carry']);
+export const HELI_VERSION = 1;
 // The Deep's six animals, in the order Kyle named them and then the next two of the Kelp Coast's own list.
 export const ANIMALS = Object.freeze(['crab', 'whale', 'otter', 'silver-school', 'turtle', 'ray']);
 // The Water Road's nine fights in order. Two thirds of nine is six.
@@ -110,7 +113,8 @@ export function rebuildProfile(current, player, playerId, {courses = buyableCour
     upgrades: {...base.upgrades, ...Object.fromEntries(unlockedCars.map(car => [car, maxed()]))},
     courses: normalizeCourseAccess({version: 1, unlocked: union(base.courses?.unlocked, courses)}),
     medals: withMedals(base),
-    heli: {...heliOf(base), lessons: Object.fromEntries(HELI_LESSONS.map(lesson => [lesson, true]))},
+    heli: {version: HELI_VERSION, ...base.heli, lessons: {...base.heli?.lessons,
+      ...Object.fromEntries(HELI_LESSONS.map(lesson => [lesson, true]))}},
     wasteland: {...base.wasteland, discoveredGate: true,
       pacificFinishes: Math.max(10, base.wasteland.pacificFinishes || 0),
       // A warlord fight needs its territory held in full.
