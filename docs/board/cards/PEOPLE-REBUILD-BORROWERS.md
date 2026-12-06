@@ -12,6 +12,12 @@ merged. Do not start this card: it is the list from which those cards are cut.
 **Order:** the last batch, after `PEOPLE-REBUILD-NIGHT-2`.
 **Design:** the recipe and the six steps every batch follows are in `docs/ART_LINE.md`, "A person on a jointed base body".
 
+**When a person is finished (Kyle, 6 December 2026):** "95 is good. ... I just don't want endless rounds being spent
+on one character when we've got many to do, and the characters will never be perfect." Each person is finished at
+95% as the player sees that person, judged at the nearest distance the game shows the person (on foot in a talk,
+about 2.8 m from the head). The close-up sheets still find faults, but a fault earns another round only if it shows
+at that distance. `PEOPLE-REBUILD-NIGHT-2` gives the measure and Wim's example.
+
 Kyle, 3 December 2026: a named character has one body, and nobody is given another character's body because it
 was convenient. `CAST_STAND_INS` in `src/world/cast.js` lists every named person who borrows one today, and where.
 This batch gives every one of these people a body of his or her own, main characters first (`main` in `CAST`): Captain Imre, Mr Penny,

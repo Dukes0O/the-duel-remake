@@ -9,6 +9,16 @@ in an Opus session. You can put it on high effort, maybe even extra effort, if t
 the one: its list is written, the Walkers are in every chapter still to come, and the two boys of
 `PEOPLE-REBUILD-LATER-NIGHTS` wait for Wim's body.
 
+**When a person is finished (Kyle, 6 December 2026, after Wim's round 6):** "95 is good. ... I just don't want endless
+rounds being spent on one character when we've got many to do, and the characters will never be perfect." A person
+is finished at 95% as the player sees that person, judged at the nearest distance the game shows the person: on foot
+in a talk the camera stands about 2.8 m from the head, which is then about 70 to 90 pixels tall on the laptop, and
+in Night 2 the gate camera stands 8 m away. The close-up sheets still find faults, but a fault earns another round
+only if it shows at that distance. Each round is scored by someone other than its builder (Claude for a Codex card,
+a separate helper that has not read the builder's notes for Claude's own): on 6 December Claude scored Wim's round 6
+at 85 to 90 close up, and an independent judge scored it 65. By this measure Wim's head was finished at round 4;
+rounds 5 and 6, on the join between her carved head and her collar, changed nothing a player can see.
+
 - **It builds while Codex builds the Ash Men**, so it has its own lock (`walkers-art`) and keeps to its own files:
   one recipe file a person (as `tools/blender/ash_smotherer.py` is one man's), one new file for the table of a
   child's proportions, each person's stand file under `tools/scenarios/people-stand/`, the photographs, and the
