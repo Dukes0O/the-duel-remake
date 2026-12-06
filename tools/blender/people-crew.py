@@ -1465,9 +1465,13 @@ def build(key, spec):
                        if spec.get('collar_bind') else None)
     if key.startswith('ash-'):
         # GLTF flips the atlas vertical coordinate back to the photograph's row.
-        x, y, w, h = cells['top']
+        def cell_box(name):
+            x, y, w, h = cells[name]
+            return [value/spec['atlas'] for value in (x-1,y-1,x+w+1,y+h+1)]
         for level in (body, far):
-            level['coatUv'] = [value/spec['atlas'] for value in (x-1,y-1,x+w+1,y+h+1)]
+            level['coatUv'] = cell_box('top')
+            if key != 'ash-thrower':
+                level['coatSleeves'] = cell_box('armL') + cell_box('armR')
     if spec.get('fit_final_outline'):
         for level in (body, far):
             clip_trunk_outline(level, front.mask, front.centre, front.ground, front.scale, spec['height'])
