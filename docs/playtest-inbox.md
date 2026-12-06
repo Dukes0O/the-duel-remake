@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: story browser retry, NIGHT-5-LAST, 20:01.
+None.
 
 ## Questions with no card
 
