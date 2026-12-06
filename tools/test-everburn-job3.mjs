@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {loadGeometry} from './world-outlines.mjs';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {BELLOWS_RULE, BELLOWS_LINES, bellowsPay, bellowsSentence,
   stepBellowsLoad, bellowsAshBox, stepBellowsAsh, bellowsThiefSpeedKmh,
@@ -754,16 +755,21 @@ assert.equal(JSON.stringify(stoppedCar.position), parkedBeforeEscape);
 assert.equal(escapeState.raids?.zones.length ?? 0, raidCount, 'He cannot join a shooting raid.');
 assert.equal(JSON.stringify([...memory]), savedBeforeEscape);
 
-const escapeDrawing = createBellowsView(escapeDuel.course);
+const escapeDrawing = createBellowsView(escapeDuel.course, loadGeometry);
+escapeDrawing.update(escapeState);
+await escapeDrawing.figures.whenReady();
 escapeDrawing.update(escapeState);
 assert.equal(escapeDrawing.figures.group.visible, true);
-assert(escapeDrawing.figures.group.children[0].count > 0, 'The fleeing actor is drawn.');
+const fleeingBody = escapeDrawing.figures.group.children.find(body => body.userData.fightActor === runner.id);
+assert.equal(fleeingBody?.name, 'Ash raider · grey', 'The fleeing thief draws his own raider body.');
+assert.deepEqual(fleeingBody.position.toArray(), [runner.x, runner.y, runner.z]);
+assert.equal(fleeingBody.getObjectsByProperty('isSkinnedMesh', true).filter(mesh => mesh.visible).length, 1);
 const beforeEscapeDrawing = JSON.stringify(runner);
 escapeDrawing.update(escapeState);
 assert.equal(JSON.stringify(runner), beforeEscapeDrawing, 'Drawing never moves the thief.');
 escapeDrawing.update({arena:{mode:'race'}});
 assert.equal(escapeDrawing.figures.group.visible, false);
-assert.equal(escapeDrawing.figures.group.children[0].count, 0);
+assert.equal(fleeingBody.parent, null, 'The fleeing body leaves the scene when the job ends.');
 escapeDrawing.dispose();
 // The actor bridge applies blocking only to the remade thief. Use flat ground
 // to isolate steering from the still undecided Boneyard route.
