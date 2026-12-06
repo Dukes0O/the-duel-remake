@@ -190,18 +190,10 @@ function signatureHandAsset(kind) {
   return {scene, animations: []};
 }
 
-const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(kind === 'hands' && id.startsWith('trial/')
-  ? `/assets/models/wasteland/${id}.glb`
-  : `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
-// PEOPLE-TRIAL: only the camera stand names trial arms on a fighter. No job, save or screen sets `trialHands`.
-function handsOf(fighter, crewId) {
-  const trial = fighter.trialHands;
-  if (!trial) return crewId === 'vesper' ? 'odessa' : crewId;
-  if (!/^[a-z0-9-]+$/.test(trial)) throw new Error('Not a trial body: ' + trial);
-  return 'trial/' + trial;
-}
+const loadFootModel = (kind, id) => new GLTFLoader().loadAsync(
+  `/assets/models/wasteland/first-person/${kind === 'hands' ? `hands/${id}` : kind}.glb`);
 
-export function loadFootTool(kind, loadAsset = loadFootModel, fittedHands = false) {
+export function loadFootTool(kind, loadAsset = loadFootModel) {
   if (NIGHT_1_HAND_TOOLS.includes(kind)) return createNight1HandTool(kind);
   if (kind === 'taser') return createTaserTool();
   if (kind === 'bop-gun') return createBopTool();
@@ -212,20 +204,14 @@ export function loadFootTool(kind, loadAsset = loadFootModel, fittedHands = fals
   const scene = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({color: 0x252c31, metalness: .8, roughness: .4});
   const coil = new THREE.Mesh(new THREE.TorusGeometry(.055, .014, 6, 16), metal);
-  coil.rotation.x = Math.PI / 2;
-  coil.position.set(0, .02, -.08);
+  coil.position.set(-.078, -.012, .069);
+  coil.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(.660,-.274,-.699).normalize());
   scene.add(coil);
   const light = new THREE.Mesh(new THREE.IcosahedronGeometry(.035, 0),
     new THREE.MeshBasicMaterial({color: 0x8ce4ff}));
   light.position.copy(coil.position);
+  light.quaternion.copy(coil.quaternion);
   scene.add(light);
-  if (fittedHands) {
-    // Rotate the two pieces about their shared centre. The belt model has its own asset.
-    coil.position.set(-.078, -.012, .069);
-    coil.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(.660,-.274,-.699).normalize());
-    light.position.copy(coil.position);
-    light.quaternion.copy(coil.quaternion);
-  }
   scene.name = 'Vesper handheld Shock Charge';
   return {scene, animations: []};
 }
@@ -327,7 +313,7 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     const model = cloneSkeleton(asset.scene);
     const mixer = new THREE.AnimationMixer(model);
     const actions = Object.fromEntries((asset.animations || []).map(clip => [clip.name, mixer.clipAction(clip)]));
-    const record = {asset, model, mixer, actions, fittedHands:!!handSkin?.userData.itemGrips, clip: null, rockets: [], status: 'ready'};
+    const record = {asset, model, mixer, actions, clip: null, rockets: [], status: 'ready'};
     model.visible = false;
     model.traverse(mesh => {
       if (!mesh.isMesh) return;
@@ -347,15 +333,14 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     return record;
   }
 
-  function request(kind, id, fittedHands = false) {
+  function request(kind, id) {
     const key = kind === 'hands' ? id : kind;
-    const cacheKey = kind === 'shock-charge' && fittedHands ? 'shock-charge-fitted' : key;
-    let record = cache.get(cacheKey);
+    let record = cache.get(key);
     if (record) return record;
     record = {key, status: 'loading', model: null};
-    cache.set(cacheKey, record);
+    cache.set(key, record);
     records.push(record);
-    Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset, fittedHands)).then(asset => {
+    Promise.resolve().then(() => kind === 'hands' ? loadAsset(kind, id) : loadFootTool(kind, loadAsset)).then(asset => {
       REFERENCES.set(asset, (REFERENCES.get(asset) || 0) + 1);
       if (disposed) { releaseAsset(asset); return; }
       try {
@@ -386,9 +371,9 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
     record.mixer.setTime(once ? progress * action.getClip().duration : seconds);
   }
 
-  function requestTool(weapon, belt, fittedHands = false) {
+  function requestTool(weapon, belt) {
     const fitted = belt && (weapon === 'shock-charge' || weapon === 'hand-flamer');
-    return request(fitted ? 'belt-' + weapon : weapon, null, fittedHands);
+    return request(fitted ? 'belt-' + weapon : weapon, null);
   }
 
   function update(entry, options = EMPTY) {
@@ -409,9 +394,8 @@ export function createFirstPersonGear({loadAsset = loadFootModel} = {}) {
       ? {...entry, heldItem: pose.item, night1Carry: pose.item?.carry ?? null}
       : entry, clock, presentation);
     if (!selected.weapon) return;
-    const hands = request('hands', handsOf(entry.fighter, selected.crewId));
-    const fittedHands = selected.weapon==='shock-charge' && !belt && hands.fittedHands;
-    const tool = requestTool(selected.weapon, belt, fittedHands);
+    const hands = request('hands', selected.crewId === 'vesper' ? 'odessa' : selected.crewId);
+    const tool = requestTool(selected.weapon, belt);
     if (hands.status !== 'ready' || tool.status !== 'ready') {
       group.userData.assetStatus = hands.status === 'failed' || tool.status === 'failed' ? 'failed' : 'loading';
       return;

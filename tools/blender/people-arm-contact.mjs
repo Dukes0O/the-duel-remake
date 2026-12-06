@@ -1,5 +1,5 @@
 // Measure each fingertip against the mounted item's own triangles, in the posed mesh.
-// Usage: node tools/blender/people-arm-contact.mjs trial/arms-rook --stored --check
+// Usage: node tools/blender/people-arm-contact.mjs first-person/hands/rook --stored --check
 // Inspect a movement with --tool=rpg --movement=reload --progress=.4.
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -18,7 +18,7 @@ async function model(path) {
   loader.register(() => ({name:'OFFLINE_COLOR',loadTexture:()=>Promise.resolve(new Texture())}));
   return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 }
-// Run against the original eight files before cutover; stdout is the small checked-in reference.
+// Use the eight original GLBs from 6c23a2a69 when recording these references; stdout is the small checked-in reference.
 if(process.argv.includes('--record-all-released')) {
   const roster=['rook',...Object.keys(CREW).filter(id=>id!=='rook').sort()];
   const all={units:'mm',poseSeconds:.25,toolPoses:{},people:{}};
@@ -418,7 +418,7 @@ function wristShare(mesh, tri, side) {
   let sum=0;
   for(const i of tri) for(let k=0;k<4;k++)
     if(skinIndex.getComponent(i,k)===wrist) sum+=skinWeight.getComponent(i,k);
-  return sum/3;
+  return sum/tri.length;
 }
 function heelFaces(side) {
   const faces=[];
@@ -462,7 +462,8 @@ function posedSurfaceDepth(key,mount,solids,known,faces=fingerFaces[key]) {
             escape=mm(face[0].clone().multiplyScalar(value));
           }
           deepFaces[key]={depthMm:round(depth*1000),points:corners.map(mm),inside:mm(witness),exitMm:escape,box:[mm(part.bounds.min),mm(part.bounds.max)],
-            bones:tri.map(id=>mesh.skeleton.bones[a.skinIndex.getComponent(id,0)].name)};
+            bones:tri.map(id=>mesh.skeleton.bones[a.skinIndex.getComponent(id,0)].name),
+            wristWeights:tri.map(id=>wristShare(mesh,[id],key[0]))};
         }
         deepest=depth;continue;
       }
@@ -857,7 +858,7 @@ if(reloadReference) {
   for(const mesh of skins) mesh.skeleton.pose();
 }
 for (const tool of selectedTool?[selectedTool]:tools) {
-  const item = await loadFootTool(tool, id=>model('first-person/'+id),!!skins[0].userData.crewPhoto);
+  const item = await loadFootTool(tool, id=>model('first-person/'+id));
   const mount = asset.scene.getObjectByName((tool==='rpg'?'rpg':'wrench')+'-mount');
   const clip = movement ?? (tool==='rpg'||tool==='shock-charge'?'idle':'wrench-idle');
   for (const mesh of skins) mesh.skeleton.pose();
@@ -896,7 +897,8 @@ for (const tool of selectedTool?[selectedTool]:tools) {
       const limit=reference.people[owner].heelDepthMm?.[tool];
       const edgeLimit=reference.people[owner].digitSurfaceDepthMm?.[tool];
       result[side+' heel']={depthMm:heel*1000,releasedLimitMm:limit??null,wristWeightAbove:.5,
-        fingerAdjacentMm:edge*1000,releasedDigitSurfaceLimitMm:edgeLimit??null};
+        fingerAdjacentMm:edge*1000,releasedDigitSurfaceLimitMm:edgeLimit??null,
+        deepestFace:deepFaces[side+' heel'],fingerAdjacentFace:deepFaces[side+' heel edge']};
       for(const [label,value,cap] of [['heel',heel,limit],['finger-adjacent heel',edge,edgeLimit]]) {
         if((cap==null && verify) || (cap!=null && value*1000>cap))
           failures.push(tool+' '+side+' '+label+' '+round(value*1000)+' mm versus released '+cap+' mm');

@@ -1,10 +1,8 @@
 // PEOPLE_STAND=clinker,cinder,hands (default), a single ID, or all.
 // The full run reads the named cast when available. Unbuilt story roles are listed in the evidence.
 // The harness writes evidence by default. PEOPLE_STAND_PUBLISH=1 updates the current sheets in docs/board/looks/people/.
-// PEOPLE_STAND_TRIAL=arms-b with PEOPLE_STAND=hands puts today's body (left) and each named trial body
-// from public/assets/models/wasteland/trial/ beside it in the same rows on one sheet, three pictures a body. The one
-// subject is a story person, a crew fighter (her crew rows) or `hands` (Rook's arms, belt off). Published, the sheet
-// goes to docs/board/looks/people-trial/<clinker|cinder|arms>.jpg and leaves the current sheets alone.
+// PEOPLE_STAND=hands with PEOPLE_STAND_HANDS=<crew> photographs the selected game arms.
+// PEOPLE_STAND_TRIAL=<name> compares a trial story or crew body with the game body.
 import {existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -95,12 +93,10 @@ function rowsFor(id, person) {
 
 // A trial sheet keeps the rows that show a body's arms and joints, so three bodies fit on one sheet.
 const TRIAL_CREW_ROWS = ['rest','turn','raise-arm','reload','walk','aim','fire','repair','knockdown'];
-const TRIAL_HAND_ROWS = ['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer'];
 const TRIAL_ENDS = new Set(['turn','knockdown','sit','sleep','talk']);
 function trialRows(id, person, handOwner, rebuilt = false) {
   const rows = rowsFor(id, person);
   if (id === 'hands') {
-    if (!handOwner) return rows.filter(row=>!row.belt && TRIAL_HAND_ROWS.includes(row.action));
     return rows.filter(row=>!row.belt || row.action===SIGNATURE_GEAR[handOwner].id || ['rpg-reload','taser','bop-gun'].includes(row.action))
       .map(row=>{
         if (['rpg-reload','taser','bop-gun'].includes(row.action)) return {...row,owner:handOwner};
@@ -116,7 +112,7 @@ function trialRows(id, person, handOwner, rebuilt = false) {
   return selected.flatMap(row => near.has(row.action) || (rebuilt && row.action==='talk')
     ? [row, {...row, close:true, label:row.label+', close'}] : [row]);
 }
-const trialTitle = name => /^arms-(?!b$)/.test(name) ? 'Rebuilt first-person hands' : name.endsWith('-b') ? 'Way B: on the jointed base body'
+const trialTitle = name => name.endsWith('-b') ? 'Way B: on the jointed base body'
   : 'Rebuilt body / carved head';
 
 const script = (fn,...args) => '('+fn.toString()+')(...'+JSON.stringify(args)+')';
@@ -138,7 +134,7 @@ function prepareCamera(at, night2, open, diner) {
 
 async function setSubject(id, person, height, rows, titles = null, handOwner = null, photo = null) {
   const q=window.peopleStand;
-  q.id=id; q.height=height; q.handOwner=handOwner; q.productionHands=!!handOwner && !titles;
+  q.id=id; q.height=height; q.handOwner=handOwner; q.productionHands=!!handOwner;
   q.night1.route='boneyard';
   if (q.labModel) q.labModel.visible=id==='brian';
   if (id==='brian' && !q.labModel) {
@@ -160,7 +156,7 @@ async function setSubject(id, person, height, rows, titles = null, handOwner = n
   q.canvas=document.createElement('canvas');
   q.width=handOwner?390:id==='hands'?260:202;
   q.heightPx=handOwner?239:id==='hands'?159:212;
-  q.canvas.width=(titles?titles.length*(handOwner?2:3):q.productionHands?4:id==='hands'?6:5)*q.width;
+  q.canvas.width=(titles?titles.length*3:q.productionHands?4:id==='hands'?6:5)*q.width;
   q.canvas.height=38+rows.length*(q.heightPx+23)+(photo?180:0);
   const g=q.canvas.getContext('2d');
   g.fillStyle='#171b20'; g.fillRect(0,0,q.canvas.width,q.canvas.height);
@@ -168,7 +164,7 @@ async function setSubject(id, person, height, rows, titles = null, handOwner = n
   const title=id==='hands'?'Player’s hands':id.split('-').map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
   if (titles) {
     g.font='bold 17px sans-serif';
-    titles.forEach((text,i)=>g.fillText(i?text:title+': what the game draws today',i*(handOwner?2:3)*q.width+10,26));
+    titles.forEach((text,i)=>g.fillText(i?text:title+': what the game draws today',i*3*q.width+10,26));
   } else {
     const heading=q.productionHands ? handOwner[0].toUpperCase()+handOwner.slice(1)+' · first-person hands' : title;
     g.fillText(heading,10,26);
@@ -188,7 +184,7 @@ async function setSubject(id, person, height, rows, titles = null, handOwner = n
 }
 
 // One pass of a trial sheet: the same subject wearing today's body (`trial` null) or a trial body, drawn in its own
-// columns. A story person carries the name itself; setPose puts it on the fighter for a crew body or the arms.
+// columns. A story person carries the name itself; setPose puts it on the fighter for a crew body.
 function setBody(people, shift, trial) {
   const q=window.peopleStand;
   q.people=people;
@@ -205,9 +201,8 @@ function setPose(kind, action, t, owner, row, belt) {
   Object.assign(f,at,{groundY:at.y,yaw:0,pitch:-.17,speed:0,crewId:kind==='crew'?id:q.handOwner??'rook',
     knockedDown:false,knockdownDuration:1,knockdownRemaining:1,verticalSpeed:0,airHeight:0,locomotion:'idle',presentation:null});
   Object.assign(s.footWeapons,{selected:'rpg',ammo:s.footWeapons.belt ? 2 : 3,serial:0,repairing:false,nextFireAt:0,lastFireAt:undefined});
-  delete f.trialBody; delete f.trialHands;
+  delete f.trialBody;
   if (q.trial && kind==='crew') f.trialBody=q.trial;
-  if (q.trial && kind==='hands') f.trialHands=q.trial;
   s.fighterInput={};
   app.inspectionCamera = kind==='hands'?null:{position:[at.x,at.y+1.5,at.z+3],target:[at.x,at.y+.92,at.z]};
   if (kind==='story') {
@@ -451,15 +446,15 @@ function photograph(row, column, angle, labelColumn = column, close = false) {
         current.localToWorld(centre.multiplyScalar(1/indices.length)).project(camera);
         return [+(q.width*(1+centre.x*view.width/crop)/2).toFixed(2),+(q.heightPx*(1-centre.y)/2).toFixed(2)];
       });
-      const marker=original.clone(), isTrial=!!current.userData.crewPhoto;
+      const marker=original.clone(), hasCrewAtlas=!!current.userData.crewPhoto;
       marker.onBeforeCompile=shader=>{
         shader.vertexShader='attribute vec4 capMask; varying vec4 capView; varying float nearArm;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncapView=capMask; nearArm=position.x;');
         shader.fragmentShader='varying vec4 capView; varying float nearArm;\n'+shader.fragmentShader.replace('#include <dithering_fragment>',`
-          float surface=224.;${isTrial?'if(vMapUv.x>=.75 && vMapUv.y<.375) surface=96.; else if(vMapUv.x>=.75 && vMapUv.y>=.375 && vMapUv.y<.625) surface=32.; else if(vMapUv.y>=.625) surface=160.;':''}
+          float surface=224.;${hasCrewAtlas?'if(vMapUv.x>=.75 && vMapUv.y<.375) surface=96.; else if(vMapUv.x>=.75 && vMapUv.y>=.375 && vMapUv.y<.625) surface=32.; else if(vMapUv.y>=.625) surface=160.;':''}
           float digit=capView.r>.45?48.:(capView.g>.45?96.:(capView.b>.45?144.:(capView.a>.45?192.:0.)));
           gl_FragColor=vec4(surface/255.,digit/255.,(nearArm>0.?234.:214.)/255.,1.);`);
       };
-      marker.customProgramCacheKey=()=>isTrial?'trial-hand-coverage':'released-hand-coverage';
+      marker.customProgramCacheKey=()=>hasCrewAtlas?'crew-hand-coverage':'hand-coverage';
       const sums={glove:[0,0,0,0],forearm:[0,0,0,0],sleeve:[0,0,0,0]},caps=[0,0,0,0];
       const bounds = [q.width, q.heightPx, 0, 0];
       try {
@@ -714,7 +709,8 @@ export async function run(context) {
   const trial=trials.length>0;
   const handOwner=process.env.PEOPLE_STAND_HANDS;
   let photo=null, bodyReference=null;
-  if (handOwner && (!trial || trials.includes('arms-'+handOwner))) {
+  if (trial && subjects.includes('hands')) throw Error('Choose a crew member with PEOPLE_STAND_HANDS.');
+  if (handOwner) {
     const palette = JSON.parse(await readFile(new URL('../blender/people-arm-colours.json',import.meta.url),'utf8'));
     const reg = palette.people[handOwner];
     if (reg) {
@@ -740,12 +736,12 @@ export async function run(context) {
     photo={url:'data:image/png;base64,'+data.toString('base64'),left,width,arm};
   }
   for (const name of trials) {
-    if (!/^[a-z0-9-]+$/.test(name)) throw Error('PEOPLE_STAND_TRIAL names files in the trial folder, such as arms-b');
+    if (!/^[a-z0-9-]+$/.test(name)) throw Error('PEOPLE_STAND_TRIAL names files in the trial folder, by model name');
     if (!existsSync(new URL('../../public/assets/models/wasteland/trial/'+name+'.glb',import.meta.url)))
       throw Error('No trial body named '+name);
   }
   if (trial && (subjects.length!==1 || subjects[0]==='brian'))
-    throw Error('A trial sheet photographs one subject: set PEOPLE_STAND to a story person, a crew fighter or hands');
+    throw Error('A trial sheet photographs one subject: set PEOPLE_STAND to a story person or a crew fighter');
   const call=(fn,...args)=>context.evaluate(script(fn,...args));
   const root=fileURLToPath(new URL(trial?'../../docs/board/looks/people-trial/':'../../docs/board/looks/people/',import.meta.url));
   const publish=process.env.PEOPLE_STAND_PUBLISH==='1';
@@ -782,7 +778,7 @@ export async function run(context) {
     // A trial sheet runs the rows once for each body: today's, then the same subject wearing each trial body.
     const bodies=trial?[null,...trials]:[null];
     const shots=bodies.flatMap(body=>rows.map((row,i)=>({body,row,i})));
-    // Both arm columns use the same normal scene. Finish their belt-off views
+    // All arm poses use the same normal scene. Finish their belt-off views
     // before reopening the native menu with the belt switched on.
     if (handOwner) shots.sort((a,b)=>Number(!!a.row.belt)-Number(!!b.row.belt));
     for (const {body,row,i} of shots) {
@@ -801,17 +797,17 @@ export async function run(context) {
         if (story && !STORY_FIGURES[figure]) throw Error('Unknown baseline story figure: '+figure);
         const actors = story ? createStoryPeople([{id,figure,position:at}]) : [];
         if (story && body) actors[0].trialBody = body;
-        await call(setBody,actors,(handOwner?2:3)*bodies.indexOf(body),body);
+        await call(setBody,actors,3*bodies.indexOf(body),body);
       }
       const rest=row.action==='rest';
-      const samples=handOwner?(trial?[.25,.5]:[.125,.25,.5,.65]):rest?[0,0,0]:!trial?(row.belt?[-1,...phases]:phases):TRIAL_ENDS.has(row.action)?[0,.5,1]:[.25,.5,.75];
+      const samples=handOwner?[.125,.25,.5,.65]:rest?[0,0,0]:!trial?(row.belt?[-1,...phases]:phases):TRIAL_ENDS.has(row.action)?[0,.5,1]:[.25,.5,.75];
       for (const [j,t] of samples.entries()) {
         await call(setPose,row.kind,row.action,t,row.owner ?? null,i,!!row.belt);
         await context.waitFor(script(ready),id+' / '+row.label+' / '+j,15000);
         // Let the game's gaze and gesture clock advance between pictures with the simulation stopped.
         if(row.kind==='story') await new Promise(resolve=>setTimeout(resolve,row.action==='talk'?380:160));
         const angle=await call(photograph,i,j,rest?[-Math.PI/2,0,Math.PI/2][j]:row.action==='raise-arm'?.7:0,trial&&!rest?phases.indexOf(t):j,!!row.close);
-        if(bodyReference && (!trial || body==='arms-'+handOwner) && row.action===(bodyReference.reg.comparisonItem ?? 'wrench') && !row.belt && t===.25) {
+        if(bodyReference && row.action===(bodyReference.reg.comparisonItem ?? 'wrench') && !row.belt && t===.25) {
           try {
             sameLight=await call(photographArmReference,bodyReference.bytes,bodyReference.reg,bodyReference.rookSheet ?? null);
           } catch (error) {
@@ -828,7 +824,7 @@ export async function run(context) {
       await writeFile(join(context.outputDir, id + '-inspection.jpg'), fullSize);
     }
     const jpg=Buffer.from(await call(sheet),'base64');
-    const name=trial && id==='auntie-solder'?'auntie':id==='hands'&&(trial||handOwner)?'arms'+(handOwner??''):id;
+    const name=trial && id==='auntie-solder'?'auntie':id==='hands'&&handOwner?'arms'+handOwner:id;
     const output=join(context.outputDir,name+'.jpg');
     await writeFile(output,jpg);
     context.screenshots.push(output);

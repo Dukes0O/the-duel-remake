@@ -18,14 +18,14 @@ const testOutput = join(root, 'art-build/first-person-p1/test-proof');
 const candidate = process.env.GFX_FIRST_PERSON_P1_CANDIDATE || join(testOutput, 'hands/rook.glb');
 const sourcePath = join(root, 'tools/blender/first-person-p1-source.json');
 const baselineHashes = {
-  cinder: 'e3ca7401c0d12c164b2568a81bf911f5a1e77734746d20bdb19c84f28e846b59',
-  dune: '9344e2bef5b742ec867197d5d2e3232d9db216e8368df21d56ce7df852af5120',
-  jax: 'fbaf1c018b48ec60b44ed24140dcd85405407a91ee5036e1f9c15cd1389a9c18',
-  nell: '1fb7cab26828c990da56e7f3b15ea01ebfa3780c17adb9343b8746077cf5c309',
-  odessa: '37ac48919164bb802cae0e86f17d73100bea55fe012c76b5e8627dda0a1d3656',
-  rook: '34de29dd6a2fb446cd9b8ac2f48ba5ffa3a0171ce40a331eb427763cd702c02c',
-  tusk: 'd341b0ed8851ec3dfd38bffb84dfa878f2ad32d34adffd145190081e802e8044',
-  wren: 'ec6c7c21e546a668ff9aa90a3b1911b648463d1f1a36a0bd996a8ce97e414593',
+  cinder: 'f214eb07d7dbc83b153dfe71b1f05611137423e90f472637eca4bdc6beb7ee43',
+  dune: 'f0c6745b263e0ccfedfb19af0337b433a4130f8c84a82530edd410305d57a919',
+  jax: 'ce0bb5b54d5f114123c1803eab658a9fea7b12473aab54763c2ccc3c6b91e6fa',
+  nell: '9955a68c945d9a9b7e30127dcb3e6c30caea1a05342b6095fe813c58f1fb8783',
+  odessa: 'bd096fb809e6036c8c1169e72bd944ce9380ed8f89ee586c200bcbd92d86c5f2',
+  rook: '4d395bcb82088a88c9948753773b16afd79968e4347db4fc58f6af8584f98232',
+  tusk: '785b72c3cb6754db9f8cf1bd3b43a6278a9b838bfa79688f833c318ec7649fbf',
+  wren: '555aa724133d67ee57d1ccc12e06303cdeb20a7e98bc0a9143de3f8cd73d1084',
 };
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 let candidateBuild;

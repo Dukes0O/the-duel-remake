@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -79,7 +80,7 @@ check('headless source and both retained shared tool sources exist', () => {
   // SPEC 0.7: the Blender script is the committed source; .blend files are rebuilt, not shipped.
   for (const tool of ['rpg', 'wrench'])
     assert.ok(!existsSync(file(`public/assets/models/wasteland/first-person/${tool}.blend`)), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
-  for (const path of ['tools/blender/first-person-gear.py']) {
+  for (const path of ['tools/blender/first-person-gear.py','tools/blender/people-arms.py']) {
     assert.ok(existsSync(file(path)), `${path} is missing`);
     assert.ok(readFileSync(file(path)).length > 100, `${path} is empty`);
   }
@@ -91,7 +92,7 @@ check('shared tools are textured and RPG has an independently hideable loaded ro
   assert.ok(rockets.length, 'last-rocket state needs a separate loaded-rocket mesh');
   assert.ok(meshes(rpg.scene).some(mesh => !rockets.includes(mesh)), 'empty launcher stays present');
 });
-// Test the candidate at the camera stand before it takes the released path.
+// Every crew model has a separate pose for each held item.
 function checkItemGrips(mesh) {
   const keys=new Set(['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer','shock-charge','hand-flamer',
     'belt-shock-charge','belt-hand-flamer','taser','bop-gun',...Object.values(SIGNATURE_GEAR).map(item=>item.id)]);
@@ -106,36 +107,12 @@ function checkItemGrips(mesh) {
     }
   }
 }
-for (const [owner, maximumBytes] of [['rook',3942036], ['cinder',3882936], ['dune',3944780]]) {
-  check(owner+' jointed trial hands have all thirty weighted finger joints and both tool sockets', async () => {
-    const path='public/assets/models/wasteland/trial/arms-'+owner+'.glb';
-    const hands=await asset(path);
-    const skins=meshes(hands.scene).filter(mesh=>mesh.isSkinnedMesh);
-    assert.equal(skins.length,1,'one skinned mesh and one colour atlas');
-    assert.equal(skins[0].userData.crewPhoto,owner);
-    checkItemGrips(skins[0]);
-    assert.ok(glb(path).length<=maximumBytes,'larger than the previous '+owner+' hands');
-    assert.ok(triangles(skins[0])<=3656,'more triangles than the previous '+owner+' hands');
-    const weighted=new Set(), {skinIndex, skinWeight}=skins[0].geometry.attributes;
-    for(let i=0;i<skinWeight.count;i++) for(let k=0;k<4;k++) {
-      if(skinWeight.getComponent(i,k)>.05)
-        weighted.add(skins[0].skeleton.bones[skinIndex.getComponent(i,k)].name);
-    }
-    for(const side of ['L','R']) for(const finger of ['thumb','index','middle','ring','pinky'])
-      for(let i=0;i<3;i++) assert.ok(weighted.has('finger_'+finger+'_'+i+'_'+side));
-    assert.deepEqual(hands.animations.map(a=>a.name).sort(),[...CLIPS].sort());
-    for(const socket of ['rpg-mount','wrench-mount']) assert.ok(hands.scene.getObjectByName(socket));
-    const grip=skins[0].userData.itemGrips['ember-pot'];
-    for (const digit of ['index','middle','ring','pinky']) for (let joint=0;joint<3;joint++)
-      assert.ok(grip['finger_'+digit+'_'+joint+'_L'], owner+' needs the relaxed left finger rotations');
-  });
-}
 for (const id of CREW) {
   check(`${id}: retained bound hands and actual combined geometry/material budget`, async () => {
     assert.ok(!existsSync(file(`public/assets/models/wasteland/first-person/hands/${id}.blend`)), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
     const hands = await asset(modelPath(`hands/${id}`));
     const skins = meshes(hands.scene).filter(mesh => mesh.isSkinnedMesh);
-    assert.ok(skins.length, 'hands need actual bound skin');
+    assert.equal(skins.length, 1, 'one skinned mesh and one colour atlas');
     const limits = {rook:3942036, cinder:3882936, dune:3944780, jax:3651732,
       nell:3947652, odessa:3994156, tusk:3957548, wren:3996288};
     assert.ok(glb(modelPath(`hands/${id}`)).length <= limits[id], `${id}: larger than its previous hands`);
@@ -166,8 +143,16 @@ for (const id of CREW) {
         assert.ok(Math.abs(total - 1) < .001, 'bound weights must be normalized');
       }
     }
-    for (const side of ['L', 'R']) assert.ok([...weightedFingers].filter(name =>
-      name.endsWith(`_${side}`)).length >= 5, `${side} hand needs five visibly weighted finger chains`);
+    assert.deepEqual(hands.animations.map(clip => clip.name).sort(), [...CLIPS].sort());
+    const potGrip = skins[0].userData.itemGrips['ember-pot'];
+    for (const side of ['L','R']) for (const digit of ['thumb','index','middle','ring','pinky']) {
+      for (let joint = 0; joint < 3; joint++) {
+        const name = 'finger_'+digit+'_'+joint+'_'+side;
+        assert.ok(weightedFingers.has(name), id+' needs a weighted '+name);
+        if (side === 'L' && digit !== 'thumb')
+          assert.ok(potGrip[name], id+' needs the relaxed left finger rotation '+name);
+      }
+    }
   });
   check(`${id}: aim, recoil, reload and repair deform bound hand vertices`, async () => {
     const hands = await asset(modelPath(`hands/${id}`));
@@ -248,12 +233,11 @@ const pose = root => {root.updateMatrixWorld(true); return bones(root).flatMap(b
 check('item grips start from the movement or rest on every frame and clear on a tool swap', async () => {
   const {applyItemGrip}=await import('../src/first-person-gear.js');
   assert.equal(typeof applyItemGrip,'function');
-  const old=await asset(modelPath('hands/rook')), oldBone=old.scene.getObjectByName('finger_index_2_R');
-  if(!old.scene.getObjectByProperty('isSkinnedMesh',true).userData.itemGrips) {
-    const before=oldBone.quaternion.toArray();
-    applyItemGrip(old.scene,old.scene,null,'ember-pot');
-    assert.deepEqual(oldBone.quaternion.toArray(),before);
-  }
+  const unfitted = fixture('hands', 'historical').scene;
+  const finger = unfitted.getObjectByProperty('isBone',true);
+  const before = finger.quaternion.toArray();
+  applyItemGrip(unfitted, unfitted, {getClip: () => new THREE.AnimationClip('idle',1,[])}, 'ember-pot');
+  assert.deepEqual(finger.quaternion.toArray(), before);
   const source=new THREE.Group(), tracked=new THREE.Bone(), untracked=new THREE.Bone();
   tracked.name='finger_index_2_R'; untracked.name='finger_middle_1_R';
   tracked.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),.12);
@@ -281,19 +265,23 @@ check('item grips start from the movement or rest on every frame and clear on a 
   }
   assert.deepEqual(sample(true),sample(false));
 });
-check('only the fitted off-belt charge changes its position; the pot and belt models retain theirs', async () => {
-  const {loadFootTool}=await import('../src/first-person-gear.js');
-  const old=loadFootTool('shock-charge'), fitted=loadFootTool('shock-charge',undefined,true);
-  const [oldCoil,oldLight]=old.scene.children, [coil,light]=fitted.scene.children;
-  assert.deepEqual(oldCoil.position.toArray(),[0,.02,-.08]);
-  assert.deepEqual(oldLight.position.toArray(),oldCoil.position.toArray());
-  assert.ok(coil.position.distanceTo(oldCoil.position)>.01);
+check('off-belt coil sits across the palm and pot and belt retain every released part placement', async () => {
+  const {loadFootTool} = await import('../src/first-person-gear.js');
+  const [coil,light] = loadFootTool('shock-charge').scene.children;
+  assert.deepEqual(coil.position.toArray(),[-.078,-.012,.069]);
+  const normal=new THREE.Vector3(0,0,1).applyQuaternion(coil.quaternion);
+  assert.ok(normal.distanceTo(new THREE.Vector3(.660,-.274,-.699).normalize())<1e-6);
   assert.deepEqual(light.position.toArray(),coil.position.toArray());
   assert.deepEqual(light.quaternion.toArray(),coil.quaternion.toArray());
-  for(const item of ['belt-shock-charge','ember-pot']) {
-    const before=loadFootTool(item), after=loadFootTool(item,undefined,true);
-    const matrices=scene=>{scene.updateMatrixWorld(true);return meshes(scene).map(m=>m.matrixWorld.toArray());};
-    assert.deepEqual(matrices(after.scene),matrices(before.scene),item+' retains every part placement');
+  const retained = {
+    'belt-shock-charge':'e73de2df9b876a5ead9735fe1805fb6a01cdc5330d156a30183da2008309356b',
+    'ember-pot':'94f4ee658b027ea086df7c4cd84c6676c803f0288d233f8392e2aa9ffcdef27f',
+  };
+  for(const [item,expected] of Object.entries(retained)) {
+    const {scene}=loadFootTool(item);
+    scene.updateMatrixWorld(true);
+    const poses=meshes(scene).map(mesh=>[mesh.name,...mesh.matrixWorld.toArray().map(value=>+value.toFixed(8))]);
+    assert.equal(createHash('sha256').update(JSON.stringify(poses)).digest('hex'),expected,item);
   }
 });
 check('requests and draws require explicit enabled, active first-person view and matching camera', async () => {

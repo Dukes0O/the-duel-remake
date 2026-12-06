@@ -1,6 +1,6 @@
 """Build a crew member's first-person arms from the jointed base body and their crew photograph.
 
-Run in Blender with -- --root . --person rook --trial to inspect a candidate on the camera stand.
+Run in Blender with -- --root . --person rook to rebuild his game model.
 The released rig source supplies the mounts and motion, so rebuilding never reads the output file.
 """
 import argparse
@@ -17,14 +17,12 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--root', type=Path, required=True)
-parser.add_argument('--person', default='rook')
-parser.add_argument('--trial', action='store_true')
+parser.add_argument('--person', default='rook', choices=('rook','cinder','dune','tusk','wren','jax','nell','odessa'))
 parser.add_argument('--paths-only', action='store_true')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 root = args.root.resolve()
-trial = root / 'public/assets/models/wasteland/trial'
 runtime = root / 'public/assets/models/wasteland/first-person/hands'
-out = trial / f'arms-{args.person}.glb' if args.trial else runtime / f'{args.person}.glb'
+out = runtime / f'{args.person}.glb'
 if args.paths_only:
     print(json.dumps({'blend': [], 'glb': [str(out)]}))
     raise SystemExit(0)
@@ -238,7 +236,7 @@ for obj in list(bpy.data.objects):
 # Use the released wrists, mounts, thirty finger joints and eight movements.
 
 gear = runpy.run_path(str(root / 'tools/blender/first-person-gear.py'))
-_, definitions = gear['hand_geometry'](args.person, gear['CREW'][args.person])
+definitions = gear['hand_definitions'](gear['CREW'][args.person])
 # The base mesh follows the released fingers and both unchanged tool mounts.
 released = json.loads((root/'tools/blender/people-arm-released-holds.json').read_text(encoding='utf-8'))['people'][args.person]
 hands = gear['armature'](args.person + ' first-person hands', definitions)

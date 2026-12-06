@@ -201,9 +201,7 @@ Auntie Solder, Dot Mulligan and Clinker in `wasteland/people/` use the female or
 
 ## Trial people (PEOPLE-TRIAL)
 
-`wasteland/trial/arms-b.glb` and its recipe `tools/blender/people-trial-b-arms.py` take both arms and hands of the same Quaternius male figure, cut at the shoulder and fitted to the joints and movements of `wasteland/first-person/hands/rook.glb`. The skin is cropped from the figure's own skin picture (CC0 1.0) and tinted to the forearm in Rook's photographs (`tools/blender/references/shared/wasteland-crew-1.png`); the sleeve cloth is cut from the same photographs. The game draws this file only for the camera stand.
-
-`wasteland/trial/arms-rook.glb`, `arms-cinder.glb` and `arms-dune.glb` are camera-stand fittings by `tools/blender/people-arms.py`. Rook and Dune use the Quaternius Standard male base and Cinder uses the female base (CC0 1.0). Each keeps the joints, mounts and eight movements from their original first-person rig. Each crew photograph supplies the exposed skin colour. The rebuilt body supplies the sleeve, wrap and glove colours recorded in `tools/blender/people-arm-colours.json`. The recipe draws the leather grain, stitching, folds and cloth weave at the final texture size.
+The eight player models in `wasteland/first-person/hands/` are cut from the Quaternius Universal Base Characters Standard bodies (CC0 1.0). Rook, Jax, Dune and Tusk use the male figure. Cinder, Nell, Odessa and Wren use the female figure. Each keeps the crew member’s two wrists, thirty finger joints, two mounts and eight movements. The game’s crew photographs supply the exposed skin, glove wear and garment details. The sampled crew-body colours and source regions are in `tools/blender/people-arm-colours.json`. Rebuild a pair in Blender with `tools/blender/people-arms.py -- --root . --person <crew>`.
 
 ## Crew on jointed base bodies
 
