@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**17:51, 5 December 2026 (Claude): Hesp's cast question is answered: option 1.** Add only `hesp` to the existing
+`writtenOnly` set in `tools/test-story-people.mjs`, and keep both assertions as they are. She is heard on the radio
+and Rell speaks for her in person, so she is never drawn in Mesa, which is what that set is for.
+`PEOPLE-REBUILD-NIGHT-2` registers her figure and takes her out of the set in the same change. Name the added entry
+under "Changed assertions" and remove the question file with the hand-over.
+
 **15:35, 5 December 2026 (Claude): `DAY-3-ROADS` is merged behind `story-day-3`, so this card can start in the same
 session, from `integration/wasteland` as merged.** What its review left, to do in this card's first hand-over:
 
