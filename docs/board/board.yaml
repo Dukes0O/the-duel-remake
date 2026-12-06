@@ -238,7 +238,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-REVIEW-RUNUP-START`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-REVIEW-RUNUP-START`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-REVIEW-RUNUP-START.md"
@@ -250,7 +250,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-RESCUE-FINISH-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-RESCUE-FINISH-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-RESCUE-FINISH-FLAKY.md"
@@ -262,7 +262,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-HOME-GROUND-OUTLINE-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-HOME-GROUND-OUTLINE-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-HOME-GROUND-OUTLINE-FLAKY.md"
@@ -274,7 +274,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-STORY-DAY-4-LAMP-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-STORY-DAY-4-LAMP-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-STORY-DAY-4-LAMP-FLAKY.md"
@@ -286,7 +286,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-CONTROLS-FIRST-USE-FLAKY`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-CONTROLS-FIRST-USE-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-CONTROLS-FIRST-USE-FLAKY.md"
@@ -298,7 +298,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-NIGHT-TIME-LIMIT`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-NIGHT-TIME-LIMIT`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-NIGHT-TIME-LIMIT.md"
@@ -503,7 +503,7 @@ tasks:
     lane: "ART"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/EVERBURN-FURNACE-LOOK`, the looks line, in the session that drew the grass), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/EVERBURN-FURNACE-LOOK`, the looks line, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     flag: "story-everburn"
@@ -1055,7 +1055,7 @@ tasks:
     lane: "ART"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/TOWN-JOBS-2-LOOK`, the looks line, in the session that drew the grass), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/TOWN-JOBS-2-LOOK`, the looks line, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: []
     flag: "wasteland-town"
@@ -1118,7 +1118,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/NIGHT-1-WASH-LOOK`, the looks line, in the session that drew the grass), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/NIGHT-1-WASH-LOOK`, the looks line, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: ["night-1-look"]
     flag: "story-choices"
@@ -1142,7 +1142,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-SHADER-FREE-WATER-ROAD`, the night check's faults, in the session that right-sized the tests), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/QA-SHADER-FREE-WATER-ROAD`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     details: "docs/board/cards/QA-SHADER-FREE-WATER-ROAD.md"
 
@@ -1153,7 +1153,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/WALL-KEPT-LOOK`, the Ratchet line, in the session that mended the helicopter hook), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/WALL-KEPT-LOOK`, the Ratchet line, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -1166,7 +1166,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/WALL-PEOPLE-POSTS`, the Ratchet line, in the session that mended the helicopter hook), since 13:55, 6 December 2026"
+    claimed_by: "Claude (cloud session, branch `cloud/WALL-PEOPLE-POSTS`, the Ratchet line, a new cloud session), since 14:05, 6 December 2026"
     needs: []
     locks: ["wall-town"]
     flag: "under-the-wall"
