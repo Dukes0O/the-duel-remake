@@ -62,7 +62,8 @@ def rod(a, b, radius, sample=(525,44), sides=8):
     basis = axis.cross(Vector((0,1,0)) if abs(axis.y)<.92 else Vector((1,0,0))).normalized()
     u,v = sample
     lathe(parts,'side',a,axis,basis,axis.cross(basis),[(0,radius),((b-a).length,radius)],
-          lambda i,d,r,t: side.uv(u+min(13,d*45), v+2*math.cos(t)),sides=sides)
+          lambda i,d,r,t: side.uv(u+min(13,d*45), v+2*math.cos(t)),sides=sides,
+          cap_end=('side',lambda a,f:side.uv(u+3*f*math.cos(a),v+2*f*math.sin(a))))
 
 def loop_rod(points,radius,sample):
     for a,b in zip(points,points[1:]):
@@ -82,6 +83,12 @@ for sign in (-1,1):
             rod(p(.44,axle+fore,292),p(track,axle,hub+9),.023,(314,314))
             rod(p(.39,axle+fore,245),p(track,axle,hub-16),.020,(314,314))
         a,b=p(.47,axle+42,218),p(.87,axle,hub+8)
+        # The upper eye bolts into a triangulated tower; a free shock floating
+        # over each front hub showed up immediately in the three-quarter view.
+        rod(p(.38,axle+115,304),a,.031,(320,313))
+        rod(p(.26,axle+8,294),a,.027,(320,313))
+        for lower in (-58,62):
+            rod(p(.44,axle+lower,292),p(.26,axle+8,294),.032,(320,313))
         rod(a,b,.026,(223,258))
         direction=(b-a).normalized()
         lateral=direction.cross(Vector((0,0,1))).normalized()
@@ -105,7 +112,22 @@ for low,high in zip(rows,rows[1:]):
         parts.face([p for p,uv in points],[uv for p,uv in points],'top',out=(0,1,.5),smooth=True)
     for j in (0,-1):
         a,b=low[j][0],high[j][0]
-        rod(a,b,.034,(603,181))
+        rod(a,b,.021,(603,181))
+for low, high in zip(rows,rows[1:]):
+    for j in (0,-1):
+        a,ua=low[j]; b,ub=high[j]
+        offset=Vector((0,-.051,-.026))
+        parts.face((a,b,b+offset,a+offset),(side.uv(582,200),side.uv(596,177),side.uv(604,181),side.uv(591,210)),'side')
+    # Back of the padded shell. It is visible past the engine from behind.
+    for j in range(len(low)-1):
+        pts=[low[j],high[j],high[j+1],low[j+1]]
+        parts.face([p+Vector((0,-.051,-.026)) for p,_ in pts],
+                   [uv for _,uv in pts],'top',out=(0,-1,-.5),smooth=True)
+for axle in (113,743):
+    rod(point(-.46,axle+30,290),point(.46,axle+30,290),.032,(320,313))
+for x in (-.22,.22):
+    rod(point(x,456,278),point(x,456,315),.03,(320,313))
+    rod(point(x,554,266),point(x,571,315),.03,(320,313))
 for x in (-.33,-.19,0,.19,.33):
     rod(point(x,282,318),point(x,655,315),.038,(365,319))
 
