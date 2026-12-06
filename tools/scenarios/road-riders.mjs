@@ -129,7 +129,8 @@ function take(light,distance,previous,leaving) {
     const out=feet.clone().sub(vehicle.position);out.y=0;out.normalize();
     target.lerp(feet,.52);target.y=feet.y+.85;
     const lateral=out.clone().set(-out.z,0,out.x);
-    cameraPoint=target.clone().addScaledVector(out,3.2).addScaledVector(lateral,6.1);cameraPoint.y+=1.5;
+    const span=Math.max(9.6, feet.distanceTo(vehicle.position)*1.2);
+    cameraPoint=target.clone().addScaledVector(out,span*.36).addScaledVector(lateral,span);cameraPoint.y+=2.2;
   }
   const original=renderer.getRenderTarget(), backup=camera.clone();
   try {
