@@ -215,10 +215,14 @@ function placeSix() {
     const x=at.x+(i-2.5)*1.12, z=at.z, id='ash-sheet-'+i;
     const land=window.__render.scene.getObjectByName('The Scablands');
     const y=land.userData.drawnGroundHeightAt(x,z);
-    fight.men[id]={kind,health:40,strike:null,ash:null};
-    return {...basis,id,x,y,z,yaw:0,footFightKind:kind,health:40,knockedDown:false,flameAsh:null,fellAt:undefined};
+    const health=kind==='ash-smotherer' ? 80 : 40;
+    fight.men[id]={kind,health,strike:null,ash:null};
+    return {...basis,id,x,y,z,yaw:0,footFightKind:kind,health,knockedDown:false,flameAsh:null,fellAt:undefined};
   });
   w.job.stepState.smothering=false;
+  const observer={x:at.x+18,z:at.z+3};
+  const course=app.duel.course, ground=course.nearest(observer.x,observer.z);
+  Object.assign(state.fighter,observer,ground,{y:course.groundAt(ground.s,ground.lateral).y});
   app.onFrame(state);
 }
 
