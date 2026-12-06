@@ -113,6 +113,16 @@ for (const family of families) {
   });
 }
 
+// Each hand has its own generator plan and stores its crew atlas in the GLB.
+for (const owner of ['rook','cinder','dune','jax','nell','odessa','tusk','wren']) {
+  check(owner+' hand keeps its embedded atlas at the game path', () => {
+    const plan = planFor({script:'people-arms.py',args:['--person',owner]});
+    const path = runtimeModels+'/first-person/hands/'+owner+'.glb';
+    assert.deepEqual(plan.glb.map(output=>relativeOutput(output,'.glb')),[path]);
+    inspectGlb(join(root,path));
+  });
+}
+
 console.log(`Runtime art sources: ${checks} checks; ${failures.length} failed.`);
 if (failures.length) {
   for (const failure of failures) console.error(`FAIL ${failure}`);
