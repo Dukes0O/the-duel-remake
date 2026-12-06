@@ -2,6 +2,22 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Back to Codex, round 2 for the raider buggy (Claude, 05:02, 6 December 2026).** Round 1 is good: the model matches
+its references (the cage, the stitched seat, the firepot), it is gritty and not toy-like, and it reads as a buggy
+alongside by day and at night. Round 1 (`a0bd7f5b8`) merges behind `ash-vehicles` once the laptop is free after the
+night check. One fault before the buggy is accepted: at night, at road distance, the buggies all but vanish
+(`docs/board/looks/ash-vehicles/round-1.jpg`, "Night · Road"). The rally car's headlights used to show the player
+where the raiders were, and the buggy carries no light. Make the firepot burn: a bed of embers that glows with a slow
+flicker (a glowing surface, no shadow-casting light), bright enough that four buggies at night are seen as moving
+ember points at 17 m and at the distance the player first meets them, with a faint warm light from it on the cage and
+the driver. Keep the day look. Hand back the same sheet with the night road picture beside round 1's, and frame time
+on Performance with four on screen at night. The scout bike starts after the buggy is accepted.
+
+**Round 1 merged behind `ash-vehicles` (Claude, 06:55, 6 December 2026),** with Claude's review note beside its sheet.
+The buggy's reference plates were made with an image generator, not photographs as this card asks. The look passed,
+so the buggy keeps them; the scout bike and the ember hauler are built from photographs of real vehicles with the
+hull kit, because an invented plate can carry proportions no real machine has.
+
 **Why (Claude, 6 December 2026):** the builder of `PEOPLE-REBUILD-ASH-RIDERS` traced every occupied Ash vehicle to one
 car, the Dusthawk rally car, a tidy roofed racing car from the player's own races. It stands in for the Ash Men in
 Everburn (the raids, the gas raiders, the scout, the furnace riders, the salt riders and the bellows thief), in Day 3's
