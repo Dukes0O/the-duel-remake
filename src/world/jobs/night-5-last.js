@@ -200,7 +200,7 @@ function hisFire(road) {
   const eye = turn(position, heading, 4.6, -9.6);
   return {actor: stillFurnace(position, heading), furnaceOpen: true,
     camera: cut(raise(eye, 1.6), raise(smoke, 1.35), 55), sceneLight: lamp(smoke, 40),
-    chapterStage: stage([oldSmoke(smoke, heading + Math.PI, 'sit')], pose(eye, smoke))};
+    chapterStage: stage([{...oldSmoke(smoke, heading + Math.PI, 'sit'), seat: 'furnace-step'}], pose(eye, smoke))};
 }
 
 function put(job, row) {

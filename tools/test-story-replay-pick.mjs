@@ -231,7 +231,7 @@ for (const name of Object.keys(pageFunctions)) assert.doesNotThrow(() => new Fun
   const opening = newWorld({seed: 75, night: 5, embers: 2});
   const initial = {...createProfile(), story: {version: 1, ledger: {version: 1, ...opening.ledger}},
     wasteland: {...createProfile().wasteland, discoveredGate: true, scrap: 7}};
-  const firstNight = startLastNight(night5Midnight(createNight5(opening)));
+  const firstNight = startLastNight(night5Midnight(createNight5({...opening, ledger: initial.story.ledger})));
   const finish = (chapter, choice) => finishLastNight(chooseLastNightEnding(seeLastNightChoices(chapter, [choice])));
   const telling = finish(firstNight, 'stand-in-town');
   const replayed = finish(finishLastNightFight(firstNight, 'town', {hearthSmothered: true}), 'stand-on-road');

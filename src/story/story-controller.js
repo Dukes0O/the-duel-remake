@@ -22,7 +22,7 @@ import {night5Job, night5Page, night5Remembered} from '../world/jobs/night-5.js'
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {keepNight1Replay, settleNight1} from './night-1-save.js';
-import {discoverNight5Replay, keepNight5Replay, night5Record, night5ReplayWorld, settleNight5} from './night-5-save.js';
+import {discoverNight5Replay, keepNight5Replay, night5ReplayAvailable, night5ReplayWorld, settleNight5} from './night-5-save.js';
 import {keepNight2Replay, settleNight2} from './night-2-save.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 import {worldForProfile} from '../world/open/open-world.js';
@@ -260,7 +260,7 @@ class StoryController {
     if (!row || !(app.isYardHomeActive() || arrived) || app._switches().enabled('story-choices') !== true) return false;
     app._refreshPlayer();
     const flags = app._switches(), ledger = savedLedger(app.profile);
-    const replay = row.replayAtYard && !arrived && ledger?.night > row.night && chapterEnabled(row, flags) && night5Record(app.profile)?.opening;
+    const replay = row.replayAtYard && !arrived && chapterEnabled(row, flags) && night5ReplayAvailable(app.profile, ledger);
     if (!chapterOffered(row, ledger, flags) && !replay) return false;
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
       job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile, ownerId: app.player.id})});

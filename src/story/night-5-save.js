@@ -16,7 +16,7 @@ registerStory({
   writers: {discover(entry, chapter) {
     if (Object.keys(entry).length && entry.version !== 1) return 'This night belongs to another version of the game.';
     const opening = entry.opening ?? {
-      ledger: structuredClone(chapter.atStart.ledger), open: structuredClone(chapter.atStart.open),
+      ledger: {version: 1, ...structuredClone(chapter.atStart.ledger)}, open: structuredClone(chapter.atStart.open),
     };
     const next = {endings: found([...found(entry.endings), chapter.lastNight.ending]),
       choices: choices([...choices(entry.choices), ...choices(chapter.seenChoices)])};
@@ -33,9 +33,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function unchangedEntry(profile, chapter, ownerId) {
   const atStart = chapter.savedAtStart;
   const ledger = savedLedger(profile);
-  return typeof ownerId === 'string' && !!ownerId && atStart?.ownerId === ownerId &&
-    !!ledger && ledger.seed === chapter.atStart?.ledger?.seed &&
-    same(ledger, atStart.ledger) && same(savedOpenRecord(profile), atStart.open);
+  if (typeof ownerId !== 'string' || !ownerId || atStart?.ownerId !== ownerId ||
+      !ledger || ledger.seed !== chapter.atStart?.ledger?.seed ||
+      !same(ledger, atStart.ledger) || !same(savedOpenRecord(profile), atStart.open)) return false;
+  if (ledger.night === 5) return true;
+  const opening = replayOpening(profile, ledger);
+  return !!opening && same(opening.ledger, chapter.atStart.ledger) && same(opening.open, chapter.atStart.open);
 }
 
 export function night5Record(profile) {
@@ -49,11 +52,22 @@ export function night5Count(profile) {
   return {endings: found(entry?.endings).length, choices: choices(entry?.choices).length};
 }
 
-export function night5ReplayWorld(profile, world) {
+function replayOpening(profile, current) {
   const opening = night5Record(profile)?.opening;
-  if (world.ledger.night <= 5 || !opening || opening.ledger?.night !== 5 ||
-      opening.ledger.seed !== world.ledger.seed || !opening.open) return world;
-  return {...world, ledger: structuredClone(opening.ledger), open: structuredClone(opening.open)};
+  if (!(current?.night > 5) || !opening) return null;
+  const saved = {story: {version: 1, ledger: opening.ledger, open: opening.open}};
+  const ledger = savedLedger(saved), open = savedOpenRecord(saved);
+  const currentOpen = savedOpenRecord(profile);
+  if (ledger?.night !== 5 || ledger.seed !== current.seed || !open ||
+      currentOpen && open.landSeed !== currentOpen.landSeed) return null;
+  return {ledger, open};
+}
+
+export const night5ReplayAvailable = (profile, ledger = savedLedger(profile)) => !!replayOpening(profile, ledger);
+
+export function night5ReplayWorld(profile, world) {
+  const opening = replayOpening(profile, world.ledger);
+  return opening ? {...world, ...structuredClone(opening)} : world;
 }
 
 export function settleNight5(profile, chapter, {pay = 0, ownerId} = {}) {
@@ -85,7 +99,6 @@ export function discoverNight5Replay(profile, chapter, expected, {ownerId} = {})
   const kept = savedLedger(profile);
   if (kept.night <= 5 || JSON.stringify(kept) !== expected)
     return failure(profile, 'The saved telling has changed. Play the night again to compare it.');
-  if (!night5Record(profile)?.opening) return failure(profile, 'This replay has no saved starting point.');
   return writeStory(profile, KEY, 'discover', chapter);
 }
 

@@ -384,7 +384,7 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
   assert.deepEqual(night5Count(first.profile), {endings: 1, choices: 1});
   assert.deepEqual(night5Record(first.profile), night5Record(JSON.parse(JSON.stringify(first.profile))));
   const replayWorld = night5ReplayWorld(first.profile, done.world);
-  assert.deepEqual(replayWorld.ledger, open.ledger);
+  assert.deepEqual(replayWorld.ledger, {version: 1, ...open.ledger});
   assert.deepEqual(replayWorld.open, open.open);
   const replayRun = seeLastNightChoices(
     finishLastNightFight(last(replayWorld), 'town', {hearthSmothered: true}), ['stand-in-town']);

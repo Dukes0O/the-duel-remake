@@ -143,7 +143,7 @@ ok(!has(loadPlayers(store).players.find(item => item.id === 'kogane-old').profil
   } finally { CARS[KOGANE_SKYLINE] = kept; }
 }
 {
-  const {night5Count, night5Record} = await import('../src/story/night-5-save.js');
+  const {night5Count, night5Record, night5ReplayAvailable, night5ReplayWorld} = await import('../src/story/night-5-save.js');
   const {newWorld} = await import('../src/world/open/open-record.js');
   const opening = newWorld({seed: 115, night: 5, embers: 2});
   const versionOne = {...fresh, story: {version: 1, ledger: {version: 1, ...opening.ledger}, another: {kept: true}}};
@@ -156,13 +156,31 @@ ok(!has(loadPlayers(store).players.find(item => item.id === 'kogane-old').profil
   ok(!has(previous.story, 'night-5'), 'Night 5 fields never appear on an older saved story');
   same(previous.story.ledger, versionOne.story.ledger);
   same(previous.story.another, {kept: true});
-  const record = {version: 1, opening: {ledger: opening.ledger, open: opening.open},
+  const record = {version: 1, opening: {ledger: {version: 1, ...opening.ledger}, open: opening.open},
     endings: ['alone', 'cold-town'], choices: ['stand-on-road', 'stand-in-town'], future: {kept: true}};
   const current = roundTrip({...versionOne, story: {...versionOne.story, 'night-5': record}});
   same(night5Record(current), record);
   same(night5Count(current), {endings: 2, choices: 2});
   const future = {...current, story: {...current.story, version: 7}};
   same(night5Count(future), {endings: 0, choices: 0}, 'the current build does not read a newer story');
+  const finished = {...opening, ledger: {...record.opening.ledger, night: 6}};
+  const withOpening = entry => ({...current, story: {...current.story, ledger: finished.ledger, open: finished.open, 'night-5': entry}});
+  ok(night5ReplayAvailable(withOpening(record)), 'a complete opening is offered again');
+  same(night5ReplayWorld(withOpening(record), finished).ledger, record.opening.ledger);
+  const separateLand = {...opening.open, landSeed: 190};
+  const separatelySeeded = withOpening({...record, opening: {...record.opening, open: separateLand}});
+  separatelySeeded.story.open = separateLand;
+  ok(night5ReplayAvailable(separatelySeeded), 'a consistent land seed can differ from the ledger seed');
+  for (const bad of [undefined, {ledger: {seed: 115, night: 5}, open: {}},
+    {...record.opening, ledger: {...record.opening.ledger, version: 9}},
+    {...record.opening, open: {...record.opening.open, version: 9}},
+    {...record.opening, open: {...record.opening.open, landSeed: 116}}]) {
+    const damaged = roundTrip(withOpening({...record, opening: bad}));
+    const bytes = JSON.stringify(damaged);
+    ok(!night5ReplayAvailable(damaged), 'a missing, malformed, foreign-seed or future opening is not offered');
+    ok(night5ReplayWorld(damaged, finished) === finished, 'an invalid opening cannot start a replay job');
+    same(JSON.stringify(damaged), bytes, 'the malformed or newer bytes are preserved');
+  }
 }
 
 console.log(`Story save: ${checks} checks passed using memory storage.`);

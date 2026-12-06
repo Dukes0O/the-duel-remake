@@ -20,6 +20,20 @@ const has = (ledger, id) => ledger.marks.includes(id);
 const friendly = word => ['Friendly', 'Sworn'].includes(word);
 const mark = id => ({type: 'mark', id});
 const stock = by => ({type: 'stock', stock: 'embers', by});
+const read = (fact, key) => ({type: 'read', fact, key});
+const aidMarks = [
+  'paid-ash-toll', 'paid-over-wall', 'fought-the-bridge', 'ash-took-fire', 'ships-watch', 'ships-watch-broken',
+  'imre-embers-paid', 'imre-promise-broken', 'walkers-with-clinker', 'walkers-inside', 'wash-camp-taken',
+  'scout-escaped', 'night-2-lamps-counted', 'unseen-night-2-scout', 'ash-men-know-footpaths', 'dace-runner',
+  'dace-sent-away', 'families-left', 'day-4-families-turned-away', 'bess-plated', 'ash-men-know-tunnel',
+  'tunnel-open', 'rule-fire-for-anyone', 'rule-fire-for-work', 'rule-fire-for-tin-town',
+  'dot-pies', 'dot-bakes-for-school', 'dot-oven-lit', 'dot-promise-broken',
+  ...['night-1-gate-lamp', 'pump', 'mast', 'forge-yard', 'west-fence'].map(id => 'ash-raid-lamp/4/' + id),
+  ...towerIds.flatMap(id => [id + '/burned', ...['captain-imre', 'rell', 'cinder'].map(person => id + '/keeper/' + person)]),
+];
+const aidReads = [...aidMarks.map(id => read('mark', id)), ...towerIds.map(id => read('made', id)),
+  ...['walkers', 'deck-folk', 'dot', 'tin-town', 'families'].map(id => read('word', id)), read('feud'),
+  read('debt', 'walkers-great-favour'), read('debt', 'walkers-watch')];
 
 export function night5Aid(ledger, midnight) {
   const walkers = !has(ledger, 'walkers-with-clinker') && !has(ledger, 'wash-camp-taken') &&
@@ -61,6 +75,7 @@ function destination(ledger, aid) {
 export function startLastNight(chapter) {
   const {ledger, midnight} = chapter;
   const aid = night5Aid(ledger, midnight);
+  chapter = rememberLastNight(chapter, 'who-stood-with-us', aidReads);
   return {...chapter, lastNight: {aid, paidTwice: has(ledger, 'paid-ash-toll') && has(ledger, 'paid-over-wall'),
     coldAtMidnight: midnight.hearth.low, payment: null, first: null, fights: {},
     fire: null, ending: null, coldRoad: destination(ledger, aid), potHandedDown: false, favourUsed: false}};

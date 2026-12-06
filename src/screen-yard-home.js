@@ -8,7 +8,7 @@ import {warlordEnabled} from './warlords/index.js';
 import {featureFlags as defaultFeatureFlags} from './feature-flags.js';
 import {waterNextUp, waterWallMarkup} from './story/water-ui.js';
 import {emberNextUp, emberWallMarkup} from './story/ember-ui.js';
-import {night5Count, night5Record} from './story/night-5-save.js';
+import {night5Count, night5ReplayAvailable} from './story/night-5-save.js';
 import {savedLedger} from './story/ledger-save.js';
 import {CHAPTERS, chapterForNight, chapterOffered, chapterTitle} from './story/chapters.js';
 import {night2Page} from './world/jobs/night-2.js';
@@ -22,7 +22,7 @@ import {apprenticeAway} from './world/open/content/home-timber.js';
 const button = (label, action) => `<button type="button" data-action="${action}">${label}</button>`;
 function nightsFound(profile, ledger) {
   const count = night5Count(profile);
-  const replay = ledger?.night > 5 && night5Record(profile)?.opening;
+  const replay = night5ReplayAvailable(profile, ledger);
   return '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
     '<p>Endings found: ' + count.endings + ' of 4. Choices seen: ' + count.choices + ' of 36.</p>' +
     (replay ? button('Play Night 5 again', 'story-night-5') : '') + '</article>';

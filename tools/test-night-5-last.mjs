@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import {applyChoice} from '../src/story/ledger.js';
+import {applyChoice, bankHearth, createLedger} from '../src/story/ledger.js';
+import {replayTelling} from '../src/story/ledger-replay.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {night5Job} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
 import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
-import {decideLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
+import {chooseLastNightEnding, decideLastNight, finishLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
 import {enterLastNight, night5TownBattle} from '../src/world/jobs/night-5-last.js';
 
 const mark = id => ({type: 'mark', id});
@@ -80,6 +81,9 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.deepEqual(rich.steps.slice(0, 4), ['last-stand', 'last-road', 'last-town', 'his-fire']);
   assert.deepEqual(plain.steps.slice(0, 4), ['last-stand', 'last-town', 'last-road', 'his-fire']);
   assert.ok(rich.cues.includes('story.furnace.doors'));
+  const news = rich.state.ledger.history.filter(row => row.type === 'read' && row.choiceId === 'night-5/who-stood-with-us');
+  assert.ok(news.some(row => row.fact === 'mark' && row.key === 'ships-watch'));
+  assert.ok(news.some(row => row.fact === 'word' && row.key === 'walkers'));
   assert.equal(short.cues.filter(cue => cue === 'story.hearth.out').length, 1);
   assert.deepEqual(rich, drive({effects: allies}), 'both fights and dawn replay from the same seed');
   assert.equal(drive({effects: [...allies, mark('school-fire-long-cold')], shared: true}).state.lastNight.ending, 'shared-fire');
@@ -128,6 +132,17 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   const low = {...asked, lastNight: {...asked.lastNight, hearthLow: true}};
   const oneSack = drop(low, stepTownRaid(low, {}, player, 0).state, low.hearth);
   assert.equal(oneSack.state.hearthSmothered, true, 'half the ash puts out a hearth burning one short');
+}
+
+{
+  const dayFour = createLedger({seed: 45, night: 4, embers: 7});
+  const version = effects => bankHearth(applyChoice(dayFour, {id: 'test-day-four-watch', effects}).ledger).ledger;
+  const watched = version([mark('ships-watch')]), changed = version([]);
+  const opened = newWorld({night: 5, seed: 45});
+  const midnight = night5Midnight(createNight5({...opened, ledger: watched}));
+  const state = finishLastNight(chooseLastNightEnding(startLastNight(midnight)));
+  assert.ok(replayTelling(state.ledger, changed, 4).ledger.toldBeforeChange.includes(5),
+    'a past telling changes what the night read, while the saved Night 5 ending remains');
 }
 
 console.log('Night 5 last: both job routes, four endings, furnace, reserve road and midnight heat passed.');
