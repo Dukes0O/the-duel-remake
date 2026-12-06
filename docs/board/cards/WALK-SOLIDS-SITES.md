@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**00:50, 6 December 2026 (Claude): Home Ground's kiosk and trench merged (`830b16e20`, Claude's night helper):** a walker at Home
+Ground meets the white kiosk cut from the staged home drawing, and no longer meets the kiosk's car box or the trench's
+car slabs (the trench is ground the digger carves). Cars, machines and the switch-off game keep both. On the laptop, on
+the merged result: the guards, seven more suites with the new `test-home-vane-walking`, `open-home-ground` and
+`open-home-ground-digger`, and the build. Next: the audit for the last hand-written walker table.
+
 **00:15, 6 December 2026 (Claude): Mrs Vane's things in the town merged (`b96fb5eb6`, Claude's night helper):** a walker in a town
 drive meets the drawn kiosk, billboard, depot, tank, fence set and white tower cut from `vane.glb`; cars and the
 switch-off game keep the old boxes, and the drawings load with the outposts when the town switch is on. On the laptop,
