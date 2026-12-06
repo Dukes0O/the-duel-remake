@@ -54,6 +54,16 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   from behind the band is a box and the flaps are flat boards; by lamp light a dark smudge sits on her right
   forehead, and a pale streak runs down her right cheek. Round 5 is those three alone, in one fit round. At 8 m, the
   distance at which the player meets her in Night 2, none of this shows.
+- **Wim's head, round 5: her ear flaps, hat band and jacket collar are accepted, and her throat goes to round 6, the
+  last on this head (Claude, 6 December 2026, 02:12, the helper's commit `a4a8c83b1`, sheet
+  `docs/board/looks/people-night-2/round-5.jpg`).** From the side and at three-quarters the flap hangs behind the ear
+  as cloth with a round tip; from behind, the band follows the round of the head; the squared orange band behind the
+  throat is gone, and the knit rises round the neck to the line traced on the photograph. The smudge on her right
+  forehead and the streak on her right cheek are locks of the photograph's own hair, and they stay. Still wrong: a
+  thin dark line runs level under her jaw from the chin back to the flap and reads as a cord tied under her chin; a
+  dark speck sits in the strip of throat, and the knit's lower V has grey and pale patches where the photograph shows
+  brown ribbed knit (blue 14 short). Side outline 2.4 mm, jaw 2.6 mm, limits held (6,450 and 1,720 triangles,
+  512,632 bytes).
 - **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
   `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
   cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78

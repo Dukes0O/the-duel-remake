@@ -1425,8 +1425,21 @@ tasks:
     lane: "ART"
     size: "L"
     status: "building"
-    claimed_by: "Claude, night of 5 December 2026 (Kyle: Codex cards to Claude tonight), all but the men on the girders"
+    claimed_by: "Claude, night of 5 December 2026: every row but the men on the girders merged on 6 December; the men on the girders built by the people's session (Claude) from 6 December"
     needs: [PEOPLE-REBUILD-LATER-NIGHTS]
     locks: ["story-things"]
     flag: "story-choices"
     details: "docs/board/cards/NIGHTS-THINGS.md"
+
+  - id: TOWN-LAMP-GLOW-SQUARE
+    title: "A dark square behind the west fence lamp's glow against the night sky"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 6 December 2026"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TOWN-LAMP-GLOW-SQUARE.md"

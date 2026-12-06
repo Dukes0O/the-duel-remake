@@ -16,7 +16,7 @@ import {scrapBuilder, scrapSheetColours, scrapSteel, yardSheetPicture, yardSurfa
 import {createFlameMaterial, createGroundGlowMaterial, createSparks} from './scrap-look.js';
 import {createSmokeColumn} from './smoke-column.js';
 import {createCoalMaterial, createLoosePot} from './ember-pot.js';
-import {createDay4TowerFrame} from './day-4-tower-look.js';
+import {createWatchtower} from './watchtower-look.js';
 
 const hash = (a, b = 0) => Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1;
 const BRICK = [0x8f5b45, 0x9c6a50, 0x7c4f3e, 0xa37a62, 0x6a4a3c], ASH = 0x4a4540, SOOT = 0x191614, TIMBER = 0x5a4836, HIDE = 0x33261e, ROPE = 0x1c1a18;
@@ -281,7 +281,7 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
     towerWork(state) {
       towerWork = state;
       if (state && !towerFrame) {
-        towerFrame = createDay4TowerFrame();
+        towerFrame = createWatchtower();
         towerFrame.group.name = 'Watchtower on the forge crane';
         group.add(towerFrame.group);
       }
@@ -322,9 +322,17 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
         const x = plan.tower.x + Math.sin(bearing) * reach;
         const z = plan.tower.z + Math.cos(bearing) * reach;
         const at = towerFrame.group;
-        at.position.set(x - plan.hearth.x, heightAt(x, z) - base + .2, z - plan.hearth.z);
-        at.rotation.set(0, bearing, -(1 - raised) * 1.36);
-        length = Math.max(1, lineTop - (at.position.y + (towerWork.hooked ? 2 + raised * 5 : 4)));
+        at.position.set(x - plan.hearth.x, heightAt(x, z) - base, z - plan.hearth.z);
+        // NIGHTS-THINGS: the bare frame of four girders lies with its top toward the crane and turns up on the pins of its two
+        // far feet (src/world/watchtower-look.js); the trolley runs out along the jib to stay over the ring at its top, and the
+        // near feet's pins go in once it stands.
+        at.rotation.set(0, bearing, 0);
+        towerFrame.update({lift: raised, pinned: raised > .995, timber: false});
+        towerFrame.follow();
+        towerFrame.animate(seconds, owed || 1 / 60);
+        const eye = towerFrame.lifting();
+        reach = Math.max(2.6, Math.min(FORGE.jib - .3, 10 + eye.z));
+        length = Math.max(1, lineTop - (at.position.y + (towerWork.hooked ? eye.y : 4)));
       } else if (job) {
         // While the job holds, its count alone moves the crane. After the hold the fire burns on by the scene's own clock, unless the game is paused.
         if (job.held != null) job.tau = job.held;

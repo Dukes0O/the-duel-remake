@@ -82,6 +82,16 @@ export const SCENARIO_AREAS = [
     'src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js',
     'src/world/open/wall-town-kept-rule.js','src/world/open/wall-town-kept-record.js']},
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
+  // NIGHTS-THINGS: each of the card's things is pictured when its file or the shared look stand changes.
+  {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
+  {prefixes:['look-watchtower'], paths:['src/world/watchtower-look.js','src/world/day-4-look.js','src/world/forge-look.js','src/world/furnace-open-look.js',
+    'tools/nights-things-stand.mjs','tools/scenarios/look-watchtower.mjs']},
+  {prefixes:['look-town-lamps'], paths:['src/world/lamp-night-look.js','src/world/brand-lamps.js','src/world/town-lamp-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-town-lamps.mjs']},
+  {prefixes:['look-store-robbed'], paths:['src/world/ember-theft-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-store-robbed.mjs']},
+  {prefixes:['look-bess-plate'], paths:['src/world/bess-plate-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-bess-plate.mjs']},
+  {prefixes:['look-dot-chimney'], paths:['src/world/dot-diner-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-dot-chimney.mjs']},
+  // The card's frame time: run by hand when the lamps or the furnace are changed (it times frames; it does not judge them).
+  {prefixes:['look-nights-frame'], paths:['tools/scenarios/look-nights-frame.mjs']},
   // 30 November: tonight's look scenarios run when the files they picture change.
   {prefixes:['look-fight-hit-feel'], paths:['src/fight-stop.js','src/fight-impact-view.js','src/raider-flight.js',
     'src/world/jobs/foot-fight-rule.js','src/world/jobs/night-2.js','src/sound-bank.js']},
