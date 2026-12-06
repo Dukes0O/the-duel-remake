@@ -394,7 +394,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     line: worldJob?.arrivalHold ? 'Delivered. The forge takes the fire.' :
       fightLine || worldJob?.open?.parts.people?.townVisit?.notice?.bell?.prompt ||
       renderControlText(next.line, controlOptions, onFoot), kind: next.kind, target, bearing,
-    longCold: worldJob?.definition.id === 'story-night-5' && worldJob.chapter
+    longCold: worldJob?.definition?.id === 'story-night-5' && worldJob.chapter
       ? {count: 'EMBERS ' + worldJob.chapter.ledger.stocks.embers, heat: LONG_COLD_LINE} : null,
     raidCount: raid?.count, dawn, dawnLine: dawn && dawn.value <= 30 ? 'Dawn is close.' : '',
     // While the town's ending is watched there is nothing to do, so nothing is asked.

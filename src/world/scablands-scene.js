@@ -1126,7 +1126,7 @@ export function createScablandsScene(course,options={}){
       tinTownShacks.userData.occupied.visible = !worldJob?.serviceSheds;
       brandLamps.update(worldJob);
       brandAuntie.update(worldJob);
-      const inLongCold = worldJob?.definition.id === NIGHT_5_ID;
+      const inLongCold = worldJob?.definition?.id === NIGHT_5_ID;
       if (inLongCold && !longCold) longCold = createLongColdView(group);
       longCold?.update(inLongCold ? worldJob.chapter : null, peopleSeconds);
       const chapterStep = worldJob?.job.steps[worldJob.job.stepIndex];
@@ -1268,7 +1268,7 @@ export function createScablandsScene(course,options={}){
       // The furnace follows its actor in Old Smoke's chase and in the battle on the Boneyard road (FIELD-BATTLE-ASH), where it stays
       // where it stopped or turned away when the job is over.
       const chasing=worldJob?.definition?.storyId==='everburn'&&(stepNow?.kind==='chase'||worldJob.definition.battle===true);
-      const furnaceId = worldJob?.definition.furnaceActor;
+      const furnaceId = worldJob?.definition?.furnaceActor;
       const actor = chasing || furnaceId ? worldJob.actors?.find(item => item.id === (furnaceId ?? 'old-smoke-furnace')) : null;
       // After the battle is won, a Boneyard run shows the dead furnace as a wreck at the place the run's definition names.
       const wreck=!actor&&worldJob?.definition?.run===true?worldJob.definition.wreck??null:null;
