@@ -228,9 +228,9 @@ if __name__ == "__main__":
         for i, value in enumerate(studio.tobytes()):
             if value and not mask[i]:
                 mask[i] = 2
-    # The cook, smith and Vesper have individual photographs on this blue.
+    # The cook, smith, Vesper and smotherer have individual photographs on this blue.
     # Their registered backdrop is (32,88,213); filtering can soften the exact colour at a cut.
-    if file in ('trial/auntie-solder', 'trial/dot', 'people/auntie-solder', 'people/dot', 'trial/vesper', 'crew/vesper'):
+    if file in ('trial/auntie-solder', 'trial/dot', 'people/auntie-solder', 'people/dot', 'trial/vesper', 'crew/vesper', 'trial/ash-smotherer'):
         blue = ImageChops.multiply(ImageChops.subtract(b,r).point(lambda c: 255 if c >= 115 else 0),
                                    ImageChops.subtract(b,g).point(lambda c: 255 if c >= 85 else 0))
         for i, value in enumerate(blue.tobytes()):

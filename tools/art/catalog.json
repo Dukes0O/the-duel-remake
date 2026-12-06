@@ -4257,6 +4257,96 @@
           "sha256": "66cdb1caa43d3cc34fda805e837c6eb4d1e7506cfb8bd8dfc9016388dee027a1"
         }
       ]
+    },
+    {
+      "id": "ash-smotherer",
+      "character": "The smotherer",
+      "card": "PEOPLE-REBUILD-ASH-MEN",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-front.jpg",
+          "sha256": "37cc5275bcc68cc8ed6910792e44bbeb2e2f8d4ab2f8234f923050adb4f3e5b2"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-left.jpg",
+          "sha256": "f78cb52a2eaa0136f547f7a3f10e864912df45308ea1e7e2408f41b8234e4c33"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-rear.jpg",
+          "sha256": "0a1c6f1db10ca086027ce25c7131fae50ab84bec7c141015b93117b559ae51da"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-head-front.jpg",
+          "sha256": "f9d4937d69505bafb162c48030faa033918d1cf91aac306c116be507ad05e977"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-smotherer-head-left.jpg",
+          "sha256": "f04550f09d64f7c9a2385cc5be67a4523a942c442053df36535172d1a95c2111"
+        }
+      ]
+    },
+    {
+      "id": "ash-thrower",
+      "character": "The thrower",
+      "card": "PEOPLE-REBUILD-ASH-MEN",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-front.jpg",
+          "sha256": "632d8f550606afb751250422d8b14dce7489799d02f7c6fd65b2314c4bf4dacb"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-left.jpg",
+          "sha256": "40d4802a248687921e8928c39b42e28b6c4c7c6bfed643ed2e9918687923a1e6"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-rear.jpg",
+          "sha256": "234d25c4f81dcaa9fdbf8d7b0089a2ec0e3c51afd3b0dcd14f4bff5db000fb78"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-head-front.jpg",
+          "sha256": "d2ef612598186815dbb46bad3948582ae81c173b4ad5a2a6709fb64319bb732b"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-thrower-head-left.jpg",
+          "sha256": "7bbd300e2f99a77559814f069edb5d113956017f2d7c3a864b69871d631d87a6"
+        }
+      ]
+    },
+    {
+      "id": "ash-raider",
+      "character": "The raider",
+      "card": "PEOPLE-REBUILD-ASH-MEN",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/ash-raider-front.jpg",
+          "sha256": "9fb2d6cb27a284b0f7798ff51d34c6402145074b23913fe619f720a93d833a27"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-left.jpg",
+          "sha256": "83e06418b5bba0c1e3eed9dd7d0c320858a04c2339cd0daf22e5aef5c52ee0ab"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-rear.jpg",
+          "sha256": "d17b157e67e203c23cb2a7f078e7916239c41294fc3ffe6b1ce2c47dffe3d066"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-head-front.jpg",
+          "sha256": "9f843b0085a4bc4d97ec4eca966a690f338a54e72e225ba33317f8d9141b2e03"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-head-left.jpg",
+          "sha256": "b5c739c2d04f8d0f7fb6d206572a661e3fa1cdf5fd971fcb7df0c979e07e27b9"
+        }
+      ]
     }
   ]
 }
