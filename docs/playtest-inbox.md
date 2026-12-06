@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+NEXT HEAVY SLOT: Cold and Story Wall browser check, NIGHT-5-LAST, 20:33.
 
 ## Questions with no card
 
