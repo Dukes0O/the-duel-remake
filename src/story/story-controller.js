@@ -17,6 +17,7 @@ import {day3Job, day3Page, day3Remembered, keepDay3Replay, settleDay3} from '../
 import {mesaRadioScene} from '../world/jobs/day-3-mesa.js';
 import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTrouble} from '../world/jobs/day-3-mesa-rule.js';
 import {applyChoice} from './ledger.js';
+import {night5Job, night5Page, night5Remembered} from '../world/jobs/night-5.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {keepNight1Replay, settleNight1} from './night-1-save.js';
@@ -36,11 +37,16 @@ import {isCourseUnlocked} from '../course-access.js';
 
 const chapterHandlers = {night1Job, night1Page, keepNight1Replay, settleNight1, retryWorldNight1,
   night2Job, night2Page, night2Remembered, keepNight2Replay, settleNight2,
-  day3FromProfile, day3Page, day3Remembered, keepDay3Replay, settleDay3};
+  day3FromProfile, day3Page, day3Remembered, keepDay3Replay, settleDay3,
+  night5FromProfile, night5Page, night5Remembered};
 
 function day3FromProfile(seed, profile) {
   return day3Job(seed, {world: worldForProfile(profile, seed),
     snapshot: {ledger: savedLedger(profile), open: savedOpenRecord(profile)}});
+}
+
+function night5FromProfile(seed, profile) {
+  return night5Job(seed, {world: worldForProfile(profile, seed)});
 }
 
 export function createStoryController(app, providers) {
