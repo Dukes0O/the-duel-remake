@@ -260,7 +260,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
   let sitePeople = new Map();
-  let landmarkGrids, riverFloors, townBase, yardGrid, shelterAt, shelterGrid, brazierSpots, brazierGrid, barricadeWalk, barricadeGrid, walkProps, townJob, townGrid, townVisible;
+  let landmarkGrids, riverFloors, townBase, townGateWalk, yardGrid, shelterAt, shelterGrid, brazierSpots, brazierGrid, barricadeWalk, barricadeGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   function walkingShelter() {
@@ -312,6 +312,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       barricadeGrid = createSolidGrid(cells,null,2);
     }
     return barricadeGrid;
+  }
+  function walkingTownGate() {
+    if (!townGateWalk) {
+      const [door] = grid.townGate, packed = siteWalkData.night?.['town-door'];
+      if (!packed) throw Error('Await prepareSitesWalking(flags) before walking through the town gate.');
+      townGateWalk = placeWalkCells(packed,{x:door.x,z:door.z,y:door.y},'hot-delivery-town-door',{heading:door.heading});
+    }
+    return townGateWalk;
   }
   const grid = {
     people: [],
@@ -369,8 +377,11 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (walking && yardGrid) {
         if (this.yard.length) found.push(...yardGrid.near(ax,az,bx,bz,pad));
       } else for (const solid of this.yard) found.push(solid);
-      if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery')
-        for (const solid of this.townGate) found.push(solid);
+      // The gate's door leaf is a plain box in the drawing; a walker meets it cut from that box, turned as the door is.
+      if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery') {
+        if (walking && landmarkGrids && this.townGate.length) found.push(...walkingTownGate());
+        else for (const solid of this.townGate) found.push(solid);
+      }
       // The town's things in the land (the neighbours' outposts, TOWN-OUTPOST-SCENE): many, so asked of their own grid.
       if (this.townGrid) for (const solid of this.townGrid.near(ax, az, bx, bz, pad))
         if (!walking || !this.measuredOutposts?.has(solid.id)) found.push(solid);
@@ -540,6 +551,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
     setCamp(solids) { this.camp = solids.map(solid => make(solid)); },
     setTownGate(gate, progress = 0) {
       const pose = gate && tinTownDoorPose(gate, progress);
+      townGateWalk = null;
       this.townGate = gate ? [make({id:'hot-delivery-town-door', kind:'wall', x:pose.x, z:pose.z,
         heading:pose.heading, base:scablandsSurfaceHeightAt(gate.x, gate.z),
         halfX:gate.opening / 2, halfZ:.25, height:3})] : [];

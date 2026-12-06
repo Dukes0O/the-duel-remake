@@ -1,5 +1,5 @@
 import {stepSitePeople} from '../../world/site-people.js';
-import {installCampWalking, installDamWalking, installOutpostWalking, installShipsWalking, installVaneWalking} from '../../world/sites-walking.js';
+import {installCampWalking, installDamWalking, installOutpostWalking, installShipsWalking, installVaneWalking, installKerbWalking} from '../../world/sites-walking.js';
 import {followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
 import {chapterById} from '../../story/chapters.js';
 import {belowNight1Bridge, night1Recovery, night1SheetPosition, stepNight1Sheet, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
@@ -543,7 +543,7 @@ export function initializeWorldJob(duel, definition) {
     stageChapterStep(duel, worldJob);
   }
   chapterById(definition.id)?.setupWorld?.(duel, worldJob,
-    {createJobSolidGrid, createNight1, enterNight1, createNight2, enterNight2, NIGHT_1_SITES, NIGHT_2_SITES});
+    {createJobSolidGrid, createNight1, enterNight1, createNight2, enterNight2, NIGHT_1_SITES, NIGHT_2_SITES, installKerbWalking});
   // OPEN-SHARED: a job that begins in the open land carries the open state (src/world/open/open-land.js).
   if (definition.open) {
     worldJob.open = beginOpenLand(definition);
