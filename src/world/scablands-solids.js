@@ -372,7 +372,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (walking) for (const {grid} of openWalking.values()) found.push(...grid.near(ax,az,bx,bz,pad));
       for (const [id, grid] of openSolids) {
         if (measured && townRooms.has(id)) continue;
-        if (walking && missionWalking.has(id)) {
+        if (walking && siteWalkData.openland && missionWalking.has(id)) {
           missionWalking.get(id).append(found,ax,az,bx,bz,pad,townJob,openWalking.has('ratchet'));
           continue;
         }
@@ -482,8 +482,8 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       if (grid) { openWalking.set(id,{grid,keep}); this.enableWalking(); }
       else openWalking.delete(id);
     },
-    setOpenSolids(id, solids, course) {
-      const walker = openLandWalking(id,solids,course,createSolidGrid);
+    setOpenSolids(id, solids, course, readHaulerPose) {
+      const walker = openLandWalking(id,solids,course,createSolidGrid,readHaulerPose);
       if (walker) missionWalking.set(id,walker);
       else missionWalking.delete(id);
       if (solids.length) openSolids.set(id, createSolidGrid(solids.map(solid => make(solid))));

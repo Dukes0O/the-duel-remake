@@ -4,7 +4,6 @@ import {scablandsSurfaceHeightAt as surface} from './scablands-ground.js';
 import {sitePosition} from './open/site-rule.js';
 import {stageOf} from './open/open-record.js';
 import {TIMBER} from './open/content/home-timber.js';
-import {haulerBodyPose} from './open/content/stranded-hauler-places.js';
 
 const families = new Map([
   ['the-pocket','heap'],['burned-camp/scout/lookouts','heap'],
@@ -32,7 +31,7 @@ function drawing(key,createGrid) {
   return result;
 }
 
-export function openLandWalking(id,solids,course,createGrid) {
+export function openLandWalking(id,solids,course,createGrid,readHaulerPose) {
   const kind=families.get(id);
   if(!kind || !solids.length)return null;
   return {append(found,ax,az,bx,bz,pad=6,job,ratchet) {
@@ -46,7 +45,7 @@ export function openLandWalking(id,solids,course,createGrid) {
       const top=Math.max(cut.north,lz-hz), bottom=Math.min(cut.south,lz+hz);
       if(left>right || top>bottom)return;
       for(const cell of cut.grid.near(left,top,right,bottom,0)){
-        found.push({...cell,id:owner+'/'+cell.id,ownerId:owner,heading,x:x+c*cell.x+s*cell.z,z:z-s*cell.x+c*cell.z,
+        found.push({...cell,id:'site-walk/'+id+'/'+owner+'/'+cell.id.slice('site-walk/'.length),ownerId:owner,heading,x:x+c*cell.x+s*cell.z,z:z-s*cell.x+c*cell.z,
           minY:y+cell.minY,y:y+cell.y,maxY:y+cell.maxY});
       }
     }
@@ -61,10 +60,10 @@ export function openLandWalking(id,solids,course,createGrid) {
       const solid=solids[index], {x,z}=solid;
       // The longest rig is Patience with her cart. No other single prop extends 16 m from its pivot.
       if(Math.abs(cx-x)>dx+16 || Math.abs(cz-z)>dz+16)continue;
-      const owner=id+'/'+solid.id, heading=solid.heading??0, ground=surface(x,z);
+      const owner=solid.id, heading=solid.heading??0, ground=surface(x,z);
       if(kind==='hauler'){
         const escort=id.endsWith('/escort/truck') ? open?.parts.missions?.active?.state??{} : null;
-        const pose=haulerBodyPose(open,escort);
+        const pose=readHaulerPose?.(open,escort) ?? {raised:!escort,trap:false,tyres:40,shaftHeight:.4};
         const part=(key,lift=0)=>add('hauler/'+key,owner,x,ground+lift,z,heading);
         part('body');part(pose.raised?'raised':'bonnet');part('shaft',pose.shaftHeight-.4);
         if(pose.trap)part('patch');
