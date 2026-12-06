@@ -149,7 +149,19 @@ two draw calls and 15,000 triangles, so the six extra lights (each adds work to 
 
 No test's assertions were changed.
 
-To be filled in as each check runs.
+On the branch with `integration/wasteland` merged in (6c6805ede), 6 December:
+
+- Looks and stories, `node tools/run-browser-scenarios.mjs --scenarios story-night-5,story-day-4,look-furnace-open,
+  look-watchtower,look-bess-plate,look-town-lamps,look-store-robbed,look-dot-chimney --jobs 1`: 8 of 8 passed,
+  no warnings, no errors. `look-nights-frame` passed on its own before the merge (the frame time above).
+- The guards and every suite naming a changed file, `node tools/run-tests.mjs` with `core`, `test-replays`,
+  `test-combat-replays`, `test-world-composition`, `test-browser-scenarios`, `test-feature-flags`,
+  `test-preview-launcher`, `test-course-kit`, `test-review-evidence` and test-everburn-job1, job2, job4,
+  everburn-play-start, everburn-screens-start, field-battle, forge-hold-camera, night-1, night-2, night-5-last, night-5,
+  old-smoke, road-riders, run-gas, scablands-drawn-feet, hills, map, regions, scene, size, solid, things, site-ground,
+  story-people, story-replay-pick, town-view-art, tunnels, world-job-mode: 37 of 37 passed. Not run, as the card says:
+  test-everburn-easy, test-run-gas-medium, test-night-1-easy.
+- `npm run build`: built.
 
 ## What is left
 
