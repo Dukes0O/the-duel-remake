@@ -125,7 +125,16 @@ export async function run(context) {
     await context.evaluate(js(prepare, ledger(key)));
     await context.waitFor(story('control', 'story-night-5'), 'Night 5 offered in the yard', 90000);
     await context.evaluate(story('control', 'story-night-5', true));
-    await ready();
+    if (key === 'four') {
+      await wait('hearth', 'lines');
+      await context.waitFor(js(() => {
+        const band = document.querySelector('.world-hud-line.is-long-cold-hearth .world-hud-dawn-line');
+        return band && getComputedStyle(band).visibility === 'visible' &&
+          band.textContent === 'EMBERS 2\nThe Long Cold burns two.';
+      }), 'the hearth’s visible heat caption');
+      await ready();
+      await context.screenshot('the-long-cold-hearth');
+    } else await ready();
     await wait('walk-to-gate');
     await move();
     await wait('gate', 'lines');

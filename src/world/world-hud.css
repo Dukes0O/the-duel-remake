@@ -129,6 +129,8 @@
 .has-mission-pocket .world-hud-line {top:20px;left:18px;transform:none;max-width:calc((100vw - min(720px,55vw)) / 2 - 60px);padding:7px 10px;text-align:left;font-size:13px}
 .world-hud-line.is-long-cold {left:50%;transform:translateX(-50%);max-width:min(76vw,46rem);text-align:center}
 .world-hud-line.is-long-cold .world-hud-dawn-line {white-space:pre-line}
+.in-story-talk .world-hud-line.is-long-cold-hearth {visibility:visible}
+.in-story-talk .world-hud-line.is-long-cold-hearth > :first-child {display:none}
 .world-map-open .mission-pocket {display:none}
 @media(max-width:1100px) {.mission-pocket {gap:5px}.mission-pocket-note {padding:6px}.mission-pocket-note strong {font-size:12px}}
 

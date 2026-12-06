@@ -874,13 +874,14 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (landCanvas && landCanvas.update()) lastSmall = -Infinity;
       const model = worldHudFrameModel(duel, state, profile, app);
       const chapterJob = state.arena.worldJob?.job;
-      const kiln = chapterJob?.steps[chapterJob.stepIndex];
-      const top = kiln?.kind === 'day-3-kiln'
-        ? `Embers baked: ${chapterJob.stepState.baked ?? 0} of ${kiln.embers}` : model.line;
+      const chapterStep = chapterJob?.steps[chapterJob.stepIndex];
+      const top = chapterStep?.kind === 'day-3-kiln'
+        ? `Embers baked: ${chapterJob.stepState.baked ?? 0} of ${chapterStep.embers}` : model.line;
       topLine.textContent = top;
       const dawnText = model.longCold ? [model.longCold.count, model.longCold.heat].join('\n')
         : [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');
       line.classList.toggle('is-long-cold', model.longCold !== null);
+      line.classList.toggle('is-long-cold-hearth', model.longCold !== null && chapterStep?.id === 'hearth');
       if (dawnLine.textContent !== dawnText) dawnLine.textContent = dawnText;
       dawnLine.hidden = !dawnText;
       line.hidden = !top && !model.longCold;
