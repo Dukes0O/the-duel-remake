@@ -39,7 +39,7 @@ function begin(fixture, key) {
   return true;
 }
 
-function show(point, offset, aim) {
+async function show(point, offset, aim) {
   const r = window.__render;
   r.renderFrame();
   const camera = r.camera;
@@ -47,6 +47,18 @@ function show(point, offset, aim) {
   camera.lookAt(aim.x, aim.y, aim.z);
   camera.updateMatrixWorld(true);
   r.renderer.render(r.scene, camera);
+  // Copy this exact native camera frame before the renderer's separate animation loop moves it again.
+  let still = document.getElementById('exile-native-frame');
+  if (!still) {
+    still = document.createElement('img');
+    still.id = 'exile-native-frame';
+    still.alt = 'Native Tin Town review frame';
+    Object.assign(still.style, {position: 'fixed', inset: 0, width: '100vw', height: '100vh',
+      objectFit: 'cover', zIndex: 2147483647, pointerEvents: 'none'});
+    document.body.append(still);
+  }
+  still.src = r.renderer.domElement.toDataURL('image/png');
+  await still.decode();
   const camp = r.scene.getObjectByName('Camp outside Tin Town');
   let visible = true;
   for (let node = camp; node; node = node.parent) visible &&= node.visible;
