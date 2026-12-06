@@ -21,19 +21,26 @@ export async function run(context) {
   try { await access(manifestPath);throw Error('Completed first-person evidence is immutable'); }
   catch(error) { if(error.code!=='ENOENT')throw error; }
   let blenderText;
+  let currentHands=null;
   try { blenderText=await readFile(join(directory,'blender-manifest.json'),'utf8'); }
   catch(error) {
     if(error.code!=='ENOENT')throw error;
     blenderText=await readFile(join(root,`tools/fixtures/art-review/first-person/round-${round}/blender-manifest.json`),'utf8');
+    // The published round supplies the shot times. Its old hand pictures and
+    // their hashes remain a record of the crew that was released then.
+    if(round===3) currentHands=JSON.parse(await readFile(join(root,'tools/blender/people-arm-colours.json'),'utf8')).people;
   }
   const blender=JSON.parse(blenderText);
   if(blender.hands.length!==8)throw Error('Freeze all eight hands before capture');
   const evidence={round,observationCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
+    handSource:currentHands?'reviewed crew hands; round 3 pose times':'Blender capture manifest',
     camera:blender.camera,timing:{status:legacyTiming?'legacy-manual':'not-run',reason:'Separate quiet manual measurement; no frame acceptance'},qualities:['high','performance'],assets:{},captures:[],counts:{},interactions:{},frameCost:{},loadErrors:[]};
   for(const asset of [...blender.tools,...blender.hands]) {
     const path=`public/assets/models/wasteland/first-person/${blender.hands.includes(asset)?'hands/':''}${asset.id}.glb`;
     const hash=sha(await readFile(join(root,path)));
-    if(hash!==asset.files[`${asset.id}.glb`])throw Error('Asset changed since Blender capture: '+path);
+    const isCurrentHand=currentHands && blender.hands.includes(asset);
+    const expected=isCurrentHand ? currentHands[asset.id].gameHandSha256 : asset.files[`${asset.id}.glb`];
+    if(hash!==expected)throw Error('Asset differs from its checked model: '+path);
     evidence.assets[path]=hash;
   }
   await mkdir(directory,{recursive:true});

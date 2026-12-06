@@ -240,6 +240,18 @@ export async function createCompleteCareerExport(storage, store=createIndexedDbB
   if(townRecords.some((record,index)=>!record||record.id!==townIds[index]))throw new Error('A saved town could not be read. No partial export was made.');
   return careerStringify({format:CAREER_FORMAT,version:2,exportedAt:now().toISOString(),entries,archives,townRecords});
 }
+// Adds the saved towns to a career export that was built without them, as the laptop copy is.
+export async function addTownRecords(text, storage, townStore) {
+  const archive = careerParse(text);
+  if (!has(archive.entries, TOWN_POINTER_KEY)) return text;
+  const towns = await townApi(townStore);
+  const ids = towns.readTownPointer(storage);
+  const records = await towns.store.towns(ids);
+  if (records.some((record, index) => !record || record.id !== ids[index])) {
+    throw new Error('A saved town could not be read. No partial export was made.');
+  }
+  return careerStringify({ ...archive, townRecords: records });
+}
 export function parseCareerExport(text) {
   let archive;
   try { archive = careerParse(text); } catch { throw new Error('This is not a valid JSON career file.'); }

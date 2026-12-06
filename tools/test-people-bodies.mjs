@@ -2,7 +2,7 @@
 // With no argument every body is measured. `node tools/test-people-bodies.mjs people/clinker` measures the
 // files whose path holds that text and compares them with their own rows of the list below, nothing else.
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {Vector3, Texture} from 'three';
@@ -10,9 +10,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const assets = new URL('../public/assets/', import.meta.url);
 const wasteland = 'models/wasteland/';
-function models(folder, prefix = '') {
-  const files = readdirSync(new URL(folder, assets)).filter(f => f.startsWith(prefix) && f.endsWith('.glb'));
-  assert.ok(files.length, folder);
+function models(folder, prefix = '', optional = false) {
+  const directory = new URL(folder, assets);
+  if (optional && !existsSync(directory)) return [];
+  const files = readdirSync(directory).filter(f => f.startsWith(prefix) && f.endsWith('.glb'));
+  if (!optional) assert.ok(files.length, folder);
   return files.map(f => folder + f);
 }
 const paths = [
@@ -21,12 +23,12 @@ const paths = [
     'scablands/folk'].map(id => wasteland + id + '.glb'),
   ...models(wasteland + 'people/'), ...models('heli/people/'), ...models('models/ski/', 'skier-'), 'models/lab/brian.glb',
   // PEOPLE-TRIAL bodies. The game draws none of them, and each has to pass both checks: none goes on the list below.
-  ...models(wasteland + 'trial/'),
+  ...models(wasteland + 'trial/', '', true),
 ];
 const bodyFile = path => path.replace(wasteland,'').replace(/\.glb$/,'');
-// Trial arms use the same wrist joints as the player's hands. A fighter's near and far levels are drawn separately.
+// A fighter's near and far levels are drawn separately.
 const crewIds = new Set(models(wasteland + 'crew/').map(path => bodyFile(path).replace('crew/','')));
-const ownArms = file => file.includes('/hands/') || /^trial\/arms-[a-z0-9]+$/.test(file);
+const ownArms = file => file.startsWith('first-person/hands/');
 const crewBody = file => file.startsWith('crew/') || (file.startsWith('trial/') && crewIds.has(file.slice(6).replace(/-[a-z0-9]+$/,'')));
 const only = process.argv[2] ?? '';
 const chosen = paths.filter(path => path.includes(only));

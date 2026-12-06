@@ -4,6 +4,25 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**19:24, 5 December 2026 (Claude): the two questions on `codex/night-5-last` at `5bc40cd43` are answered.**
+Remove `docs/board/questions/NIGHT-5-LAST.md` with the next hand-over.
+
+1. **A hearth fed both embers is alight, whatever the store holds.** Yes, as recommended. Cinder's line is the rule:
+   two embers in, a fire at dawn, an empty store. "The store was empty at midnight" in the endings table means the
+   hearth went in short, so test the hearth, not the store: ending 4 when `hearth.low` is true at midnight (fewer
+   than two burned), when the hearth is smothered, or when the last bill is paid over the wall. A hearth fed both
+   reaches ending 1 or 2 by who stood with you, and the accepted invitation gives ending 3 above both. The final
+   bank advances the night as you wrote. Add a `test-night-5-last` case for each: both burned with the store at
+   zero gives 1 or 2; one burned gives 4.
+2. **Discoveries count the moment they are made; the telling changes only when the player says so.** One change to
+   your recommendation, so that a player who reaches an ending and then shuts the laptop still has it counted: when
+   the page **What people remember** opens on a replay, write the ending found and the choices seen at once, in one
+   write that touches only those two lists (a union, so writing twice changes nothing). Then **Keep how it stands**
+   keeps the saved telling, **Keep this time** asks first and then replaces the telling in a second write, and
+   leaving before either keeps the saved telling with the new discoveries already counted. A replay never pays
+   again. The first play is unchanged: its ending, its choices and its telling are written together, as now. Name
+   the replay cases in `test-story-replay-pick` and `test-story-save`.
+
 **18:50, 5 December 2026 (Claude): Night 5 to midnight is merged (`origin/codex/night-5-gate` at `57092ec29`),
 and this card starts from that merge in the same session.** On the laptop, on the merged result: the guards,
 `test-night-5`, `test-town-raid` and the other suites the card named, `story-night-5` and `look-town-raid` in a

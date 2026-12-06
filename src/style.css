@@ -145,6 +145,8 @@
 .backup-blocked #backup-error{margin:0 0 24px;max-width:55ch;color:#d0d8cb;font-size:14px;line-height:1.65}
 .backup-blocked button{min-height:46px;padding:12px 18px;border:1px solid #e3bd87;background:#e3bd87;color:#15221b;font-size:11px;font-weight:800;letter-spacing:1px;cursor:pointer}
 .backup-blocked button:hover{background:#ffe0a5}
+.backup-blocked p[id^=new-career],.backup-blocked #copy-status{margin:20px 0 12px;color:#d0d8cb;font-size:14px;line-height:1.65}
+.backup-blocked #new-career{margin-top:0}
 .backup-blocked button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 
 /* The controls help appears only when asked for. Keep its full text

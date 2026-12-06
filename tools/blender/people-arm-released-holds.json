@@ -1,0 +1,794 @@
+{
+  "units": "mm",
+  "poseSeconds": 0.25,
+  "toolPoses": {
+    "ember-pot": "ember-pot",
+    "ember-tongs": "ember-pot",
+    "burning-brand": "ember-pot",
+    "rpg": "rpg",
+    "wrench": "ember-pot",
+    "hammer": "ember-pot",
+    "shock-charge": "shock-charge",
+    "hand-flamer": "ember-pot",
+    "taser": "ember-pot",
+    "bop-gun": "ember-pot",
+    "sticky-bomb": "ember-pot",
+    "grapple": "ember-pot",
+    "scrap-turret": "ember-pot",
+    "marksman": "ember-pot",
+    "smoke-grenade": "ember-pot",
+    "scrap-cannon": "ember-pot",
+    "belt-shock-charge": "ember-pot",
+    "belt-hand-flamer": "ember-pot"
+  },
+  "people": {
+    "rook": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.39, -214.46, -531.49],
+          "lengthMm": 37.2
+        },
+        "Rindex": {
+          "point": [100.95, -200, -569.39],
+          "lengthMm": 39.57
+        },
+        "Rmiddle": {
+          "point": [100.92, -227, -570.02],
+          "lengthMm": 40.4
+        },
+        "Rring": {
+          "point": [100.96, -254, -569.28],
+          "lengthMm": 39.43
+        },
+        "Rpinky": {
+          "point": [101.09, -280, -567.75],
+          "lengthMm": 37.51
+        },
+        "Lthumb": {
+          "point": [139.61, -214.46, -871.49],
+          "lengthMm": 37.2
+        },
+        "Lindex": {
+          "point": [179.05, -200, -909.39],
+          "lengthMm": 39.57
+        },
+        "Lmiddle": {
+          "point": [179.08, -227, -910.02],
+          "lengthMm": 40.4
+        },
+        "Lring": {
+          "point": [179.04, -254, -909.28],
+          "lengthMm": 39.43
+        },
+        "Lpinky": {
+          "point": [178.91, -280, -907.75],
+          "lengthMm": 37.51
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [-0.08, 25.54, 19.72],
+          "Rindex": [-38.7, 40, -18.4],
+          "Rmiddle": [-38.84, 13, -18.25],
+          "Rring": [-38.82, -14, -17.52],
+          "Rpinky": [-38.74, -40, -15.99]
+        },
+        "rpg": {
+          "Lthumb": [-0.88, 25.54, -322.69],
+          "Lindex": [39.23, 40, -361.17],
+          "Lmiddle": [39.28, 13, -361.8],
+          "Lring": [39.22, -14, -361.06],
+          "Lpinky": [39.05, -40, -359.52],
+          "Rthumb": [-0.08, 25.54, 19.72],
+          "Rindex": [-38.7, 40, -18.4],
+          "Rmiddle": [-38.84, 13, -18.25],
+          "Rring": [-38.82, -14, -17.52],
+          "Rpinky": [-38.74, -40, -15.99]
+        },
+        "shock-charge": {
+          "Rthumb": [-70.08, 25.54, 49.72],
+          "Rindex": [-108.7, 40, 11.6],
+          "Rmiddle": [-108.84, 13, 11.75],
+          "Rring": [-108.82, -14, 12.48],
+          "Rpinky": [-108.74, -40, 14.01]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 27.20190974526445,
+        "bop-gun": 25.96814586982121
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 25,
+        "bop-gun": 30.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 25,
+          "index": 23.5,
+          "middle": 21.7,
+          "ring": 20.6,
+          "pinky": 19.6
+        },
+        "bop-gun": {
+          "thumb": 30.2,
+          "index": 23.7,
+          "middle": 23.5,
+          "ring": 24.1,
+          "pinky": 26.8
+        }
+      }
+    },
+    "cinder": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.5, -214.85, -531.53],
+          "lengthMm": 36.96
+        },
+        "Rindex": {
+          "point": [101.18, -202.8, -569.27],
+          "lengthMm": 39.44
+        },
+        "Rmiddle": {
+          "point": [101.15, -227.91, -569.9],
+          "lengthMm": 40.27
+        },
+        "Rring": {
+          "point": [101.19, -253.02, -569.17],
+          "lengthMm": 39.31
+        },
+        "Rpinky": {
+          "point": [101.3, -277.2, -567.61],
+          "lengthMm": 37.37
+        },
+        "Lthumb": {
+          "point": [139.5, -214.85, -871.53],
+          "lengthMm": 36.96
+        },
+        "Lindex": {
+          "point": [178.82, -202.8, -909.27],
+          "lengthMm": 39.44
+        },
+        "Lmiddle": {
+          "point": [178.85, -227.91, -909.9],
+          "lengthMm": 40.27
+        },
+        "Lring": {
+          "point": [178.81, -253.02, -909.17],
+          "lengthMm": 39.31
+        },
+        "Lpinky": {
+          "point": [178.7, -277.2, -907.61],
+          "lengthMm": 37.37
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [0.03, 25.15, 19.68],
+          "Rindex": [-38.47, 37.2, -18.29],
+          "Rmiddle": [-38.61, 12.09, -18.15],
+          "Rring": [-38.59, -13.02, -17.41],
+          "Rpinky": [-38.51, -37.2, -15.86]
+        },
+        "rpg": {
+          "Lthumb": [-0.99, 25.15, -322.72],
+          "Lindex": [39, 37.2, -361.04],
+          "Lmiddle": [39.05, 12.09, -361.68],
+          "Lring": [38.99, -13.02, -360.94],
+          "Lpinky": [38.83, -37.2, -359.38],
+          "Rthumb": [0.03, 25.15, 19.68],
+          "Rindex": [-38.47, 37.2, -18.29],
+          "Rmiddle": [-38.61, 12.09, -18.15],
+          "Rring": [-38.59, -13.02, -17.41],
+          "Rpinky": [-38.51, -37.2, -15.86]
+        },
+        "shock-charge": {
+          "Rthumb": [-69.97, 25.15, 49.68],
+          "Rindex": [-108.47, 37.2, 11.71],
+          "Rmiddle": [-108.61, 12.09, 11.85],
+          "Rring": [-108.59, -13.02, 12.59],
+          "Rpinky": [-108.51, -37.2, 14.14]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 25.689409086053246,
+        "bop-gun": 24.008654035049787
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 24.3,
+        "bop-gun": 29.9
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 24.3,
+          "index": 22.6,
+          "middle": 20.9,
+          "ring": 19.9,
+          "pinky": 19
+        },
+        "bop-gun": {
+          "thumb": 29.9,
+          "index": 23.1,
+          "middle": 22.8,
+          "ring": 23.4,
+          "pinky": 26.1
+        }
+      }
+    },
+    "dune": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.39, -214.46, -531.49],
+          "lengthMm": 37.2
+        },
+        "Rindex": {
+          "point": [100.95, -200, -569.39],
+          "lengthMm": 39.57
+        },
+        "Rmiddle": {
+          "point": [100.92, -227, -570.02],
+          "lengthMm": 40.4
+        },
+        "Rring": {
+          "point": [100.96, -254, -569.28],
+          "lengthMm": 39.43
+        },
+        "Rpinky": {
+          "point": [101.09, -280, -567.75],
+          "lengthMm": 37.51
+        },
+        "Lthumb": {
+          "point": [139.61, -214.46, -871.49],
+          "lengthMm": 37.2
+        },
+        "Lindex": {
+          "point": [179.05, -200, -909.39],
+          "lengthMm": 39.57
+        },
+        "Lmiddle": {
+          "point": [179.08, -227, -910.02],
+          "lengthMm": 40.4
+        },
+        "Lring": {
+          "point": [179.04, -254, -909.28],
+          "lengthMm": 39.43
+        },
+        "Lpinky": {
+          "point": [178.91, -280, -907.75],
+          "lengthMm": 37.51
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [-0.08, 25.54, 19.72],
+          "Rindex": [-38.7, 40, -18.4],
+          "Rmiddle": [-38.84, 13, -18.25],
+          "Rring": [-38.82, -14, -17.52],
+          "Rpinky": [-38.74, -40, -15.99]
+        },
+        "rpg": {
+          "Lthumb": [-0.88, 25.54, -322.69],
+          "Lindex": [39.23, 40, -361.17],
+          "Lmiddle": [39.28, 13, -361.8],
+          "Lring": [39.22, -14, -361.06],
+          "Lpinky": [39.05, -40, -359.52],
+          "Rthumb": [-0.08, 25.54, 19.72],
+          "Rindex": [-38.7, 40, -18.4],
+          "Rmiddle": [-38.84, 13, -18.25],
+          "Rring": [-38.82, -14, -17.52],
+          "Rpinky": [-38.74, -40, -15.99]
+        },
+        "shock-charge": {
+          "Rthumb": [-70.08, 25.54, 49.72],
+          "Rindex": [-108.7, 40, 11.6],
+          "Rmiddle": [-108.84, 13, 11.75],
+          "Rring": [-108.82, -14, 12.48],
+          "Rpinky": [-108.74, -40, 14.01]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 27.20190974526445,
+        "bop-gun": 25.96814586982121
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 25,
+        "bop-gun": 30.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 25,
+          "index": 23.5,
+          "middle": 21.7,
+          "ring": 20.6,
+          "pinky": 19.6
+        },
+        "bop-gun": {
+          "thumb": 30.2,
+          "index": 23.7,
+          "middle": 23.5,
+          "ring": 24.1,
+          "pinky": 26.8
+        }
+      }
+    },
+    "jax": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.39, -214.46, -531.49],
+          "lengthMm": 37.2
+        },
+        "Rindex": {
+          "point": [100.95, -200, -569.39],
+          "lengthMm": 39.57
+        },
+        "Rmiddle": {
+          "point": [100.92, -227, -570.02],
+          "lengthMm": 40.4
+        },
+        "Rring": {
+          "point": [100.96, -254, -569.28],
+          "lengthMm": 39.43
+        },
+        "Rpinky": {
+          "point": [101.09, -280, -567.75],
+          "lengthMm": 37.51
+        },
+        "Lthumb": {
+          "point": [139.61, -214.46, -871.49],
+          "lengthMm": 37.2
+        },
+        "Lindex": {
+          "point": [179.05, -200, -909.39],
+          "lengthMm": 39.57
+        },
+        "Lmiddle": {
+          "point": [179.08, -227, -910.02],
+          "lengthMm": 40.4
+        },
+        "Lring": {
+          "point": [179.04, -254, -909.28],
+          "lengthMm": 39.43
+        },
+        "Lpinky": {
+          "point": [178.91, -280, -907.75],
+          "lengthMm": 37.51
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [-0.08, 25.54, 19.72],
+          "Rindex": [-38.7, 40, -18.4],
+          "Rmiddle": [-38.84, 13, -18.25],
+          "Rring": [-38.82, -14, -17.52],
+          "Rpinky": [-38.74, -40, -15.99]
+        },
+        "rpg": {
+          "Lthumb": [-0.88, 25.54, -322.69],
+          "Lindex": [39.23, 40, -361.17],
+          "Lmiddle": [39.28, 13, -361.8],
+          "Lring": [39.22, -14, -361.06],
+          "Lpinky": [39.05, -40, -359.52],
+          "Rthumb": [-0.08, 25.54, 19.72],
+          "Rindex": [-38.7, 40, -18.4],
+          "Rmiddle": [-38.84, 13, -18.25],
+          "Rring": [-38.82, -14, -17.52],
+          "Rpinky": [-38.74, -40, -15.99]
+        },
+        "shock-charge": {
+          "Rthumb": [-70.08, 25.54, 49.72],
+          "Rindex": [-108.7, 40, 11.6],
+          "Rmiddle": [-108.84, 13, 11.75],
+          "Rring": [-108.82, -14, 12.48],
+          "Rpinky": [-108.74, -40, 14.01]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 27.20190974526445,
+        "bop-gun": 25.96814586982121
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 25,
+        "bop-gun": 30.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 25,
+          "index": 23.5,
+          "middle": 21.7,
+          "ring": 20.6,
+          "pinky": 19.6
+        },
+        "bop-gun": {
+          "thumb": 30.2,
+          "index": 23.7,
+          "middle": 23.5,
+          "ring": 24.1,
+          "pinky": 26.8
+        }
+      }
+    },
+    "nell": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.51, -214.9, -531.53],
+          "lengthMm": 36.93
+        },
+        "Rindex": {
+          "point": [101.21, -203.2, -569.25],
+          "lengthMm": 39.42
+        },
+        "Rmiddle": {
+          "point": [101.18, -228.04, -569.89],
+          "lengthMm": 40.25
+        },
+        "Rring": {
+          "point": [101.22, -252.88, -569.15],
+          "lengthMm": 39.29
+        },
+        "Rpinky": {
+          "point": [101.34, -276.8, -567.6],
+          "lengthMm": 37.36
+        },
+        "Lthumb": {
+          "point": [139.49, -214.9, -871.53],
+          "lengthMm": 36.93
+        },
+        "Lindex": {
+          "point": [178.79, -203.2, -909.25],
+          "lengthMm": 39.42
+        },
+        "Lmiddle": {
+          "point": [178.82, -228.04, -909.89],
+          "lengthMm": 40.25
+        },
+        "Lring": {
+          "point": [178.78, -252.88, -909.15],
+          "lengthMm": 39.29
+        },
+        "Lpinky": {
+          "point": [178.66, -276.8, -907.6],
+          "lengthMm": 37.36
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [0.05, 25.1, 19.67],
+          "Rindex": [-38.44, 36.8, -18.27],
+          "Rmiddle": [-38.57, 11.96, -18.13],
+          "Rring": [-38.55, -12.88, -17.39],
+          "Rpinky": [-38.48, -36.8, -15.84]
+        },
+        "rpg": {
+          "Lthumb": [-1.01, 25.1, -322.72],
+          "Lindex": [38.97, 36.8, -361.03],
+          "Lmiddle": [39.02, 11.96, -361.66],
+          "Lring": [38.96, -12.88, -360.92],
+          "Lpinky": [38.8, -36.8, -359.36],
+          "Rthumb": [0.05, 25.1, 19.67],
+          "Rindex": [-38.44, 36.8, -18.27],
+          "Rmiddle": [-38.57, 11.96, -18.13],
+          "Rring": [-38.55, -12.88, -17.39],
+          "Rpinky": [-38.48, -36.8, -15.84]
+        },
+        "shock-charge": {
+          "Rthumb": [-69.95, 25.1, 49.67],
+          "Rindex": [-108.44, 36.8, 11.73],
+          "Rmiddle": [-108.57, 11.96, 11.87],
+          "Rring": [-108.55, -12.88, 12.61],
+          "Rpinky": [-108.48, -36.8, 14.16]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 25.471647121599787,
+        "bop-gun": 23.728910269488356
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 24.2,
+        "bop-gun": 29.9
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 24.2,
+          "index": 22.5,
+          "middle": 20.8,
+          "ring": 19.8,
+          "pinky": 18.9
+        },
+        "bop-gun": {
+          "thumb": 29.9,
+          "index": 23,
+          "middle": 22.8,
+          "ring": 23.3,
+          "pinky": 26
+        }
+      }
+    },
+    "odessa": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.42, -214.57, -531.5],
+          "lengthMm": 37.13
+        },
+        "Rindex": {
+          "point": [101.02, -200.8, -569.35],
+          "lengthMm": 39.53
+        },
+        "Rmiddle": {
+          "point": [100.98, -227.26, -569.98],
+          "lengthMm": 40.36
+        },
+        "Rring": {
+          "point": [101.03, -253.72, -569.25],
+          "lengthMm": 39.4
+        },
+        "Rpinky": {
+          "point": [101.15, -279.2, -567.71],
+          "lengthMm": 37.47
+        },
+        "Lthumb": {
+          "point": [139.58, -214.57, -871.5],
+          "lengthMm": 37.13
+        },
+        "Lindex": {
+          "point": [178.98, -200.8, -909.35],
+          "lengthMm": 39.53
+        },
+        "Lmiddle": {
+          "point": [179.02, -227.26, -909.98],
+          "lengthMm": 40.36
+        },
+        "Lring": {
+          "point": [178.97, -253.72, -909.25],
+          "lengthMm": 39.4
+        },
+        "Lpinky": {
+          "point": [178.85, -279.2, -907.71],
+          "lengthMm": 37.47
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [-0.05, 25.43, 19.7],
+          "Rindex": [-38.63, 39.2, -18.37],
+          "Rmiddle": [-38.77, 12.74, -18.22],
+          "Rring": [-38.75, -13.72, -17.49],
+          "Rpinky": [-38.67, -39.2, -15.95]
+        },
+        "rpg": {
+          "Lthumb": [-0.91, 25.43, -322.69],
+          "Lindex": [39.16, 39.2, -361.13],
+          "Lmiddle": [39.22, 12.74, -361.76],
+          "Lring": [39.15, -13.72, -361.03],
+          "Lpinky": [38.98, -39.2, -359.48],
+          "Rthumb": [-0.05, 25.43, 19.7],
+          "Rindex": [-38.63, 39.2, -18.37],
+          "Rmiddle": [-38.77, 12.74, -18.22],
+          "Rring": [-38.75, -13.72, -17.49],
+          "Rpinky": [-38.67, -39.2, -15.95]
+        },
+        "shock-charge": {
+          "Rthumb": [-70.05, 25.43, 49.7],
+          "Rindex": [-108.63, 39.2, 11.63],
+          "Rmiddle": [-108.77, 12.74, 11.78],
+          "Rring": [-108.75, -13.72, 12.51],
+          "Rpinky": [-108.67, -39.2, 14.05]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 26.75211220518681,
+        "bop-gun": 25.40698429738672
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 24.8,
+        "bop-gun": 30.1
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 24.8,
+          "index": 23.2,
+          "middle": 21.5,
+          "ring": 20.4,
+          "pinky": 19.4
+        },
+        "bop-gun": {
+          "thumb": 30.1,
+          "index": 23.6,
+          "middle": 23.3,
+          "ring": 23.9,
+          "pinky": 26.6
+        }
+      }
+    },
+    "tusk": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.11, -213.51, -531.41],
+          "lengthMm": 37.79
+        },
+        "Rindex": {
+          "point": [100.03, -193.2, -569.86],
+          "lengthMm": 40.1
+        },
+        "Rmiddle": {
+          "point": [99.98, -224.79, -570.47],
+          "lengthMm": 40.93
+        },
+        "Rring": {
+          "point": [100.04, -256.38, -569.76],
+          "lengthMm": 39.97
+        },
+        "Rpinky": {
+          "point": [100.2, -286.8, -568.29],
+          "lengthMm": 38.05
+        },
+        "Lthumb": {
+          "point": [139.89, -213.51, -871.41],
+          "lengthMm": 37.79
+        },
+        "Lindex": {
+          "point": [179.97, -193.2, -909.86],
+          "lengthMm": 40.1
+        },
+        "Lmiddle": {
+          "point": [180.02, -224.79, -910.47],
+          "lengthMm": 40.93
+        },
+        "Lring": {
+          "point": [179.96, -256.38, -909.76],
+          "lengthMm": 39.97
+        },
+        "Lpinky": {
+          "point": [179.8, -286.8, -908.29],
+          "lengthMm": 38.05
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [-0.35, 26.49, 19.81],
+          "Rindex": [-39.63, 46.8, -18.85],
+          "Rmiddle": [-39.79, 15.21, -18.67],
+          "Rring": [-39.75, -16.38, -17.97],
+          "Rpinky": [-39.64, -46.8, -16.5]
+        },
+        "rpg": {
+          "Lthumb": [-0.6, 26.49, -322.61],
+          "Lindex": [40.13, 46.8, -361.67],
+          "Lmiddle": [40.2, 15.21, -362.28],
+          "Lring": [40.12, -16.38, -361.57],
+          "Lpinky": [39.91, -46.8, -360.09],
+          "Rthumb": [-0.35, 26.49, 19.81],
+          "Rindex": [-39.63, 46.8, -18.85],
+          "Rmiddle": [-39.79, 15.21, -18.67],
+          "Rring": [-39.75, -16.38, -17.97],
+          "Rpinky": [-39.64, -46.8, -16.5]
+        },
+        "shock-charge": {
+          "Rthumb": [-70.35, 26.49, 49.81],
+          "Rindex": [-109.63, 46.8, 11.15],
+          "Rmiddle": [-109.79, 15.21, 11.33],
+          "Rring": [-109.75, -16.38, 12.03],
+          "Rpinky": [-109.64, -46.8, 13.5]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 31.0161333898454,
+        "bop-gun": 30.72262408463062
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 26.1,
+        "bop-gun": 31.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 26.1,
+          "index": 25.6,
+          "middle": 23.7,
+          "ring": 22.3,
+          "pinky": 21
+        },
+        "bop-gun": {
+          "thumb": 31.2,
+          "index": 25.4,
+          "middle": 25.1,
+          "ring": 25.8,
+          "pinky": 28.5
+        }
+      }
+    },
+    "wren": {
+      "restTips": {
+        "Rthumb": {
+          "point": [140.58, -215.12, -531.55],
+          "lengthMm": 36.79
+        },
+        "Rindex": {
+          "point": [101.34, -204.8, -569.19],
+          "lengthMm": 39.35
+        },
+        "Rmiddle": {
+          "point": [101.31, -228.56, -569.83],
+          "lengthMm": 40.18
+        },
+        "Rring": {
+          "point": [101.35, -252.32, -569.08],
+          "lengthMm": 39.21
+        },
+        "Rpinky": {
+          "point": [101.46, -275.2, -567.52],
+          "lengthMm": 37.28
+        },
+        "Lthumb": {
+          "point": [139.42, -215.12, -871.55],
+          "lengthMm": 36.79
+        },
+        "Lindex": {
+          "point": [178.66, -204.8, -909.19],
+          "lengthMm": 39.35
+        },
+        "Lmiddle": {
+          "point": [178.69, -228.56, -909.83],
+          "lengthMm": 40.18
+        },
+        "Lring": {
+          "point": [178.65, -252.32, -909.08],
+          "lengthMm": 39.21
+        },
+        "Lpinky": {
+          "point": [178.54, -275.2, -907.52],
+          "lengthMm": 37.28
+        }
+      },
+      "poses": {
+        "ember-pot": {
+          "Rthumb": [0.11, 24.88, 19.65],
+          "Rindex": [-38.31, 35.2, -18.21],
+          "Rmiddle": [-38.44, 11.44, -18.07],
+          "Rring": [-38.42, -12.32, -17.33],
+          "Rpinky": [-38.36, -35.2, -15.77]
+        },
+        "rpg": {
+          "Lthumb": [-1.08, 24.88, -322.74],
+          "Lindex": [38.84, 35.2, -360.96],
+          "Lmiddle": [38.89, 11.44, -361.59],
+          "Lring": [38.83, -12.32, -360.85],
+          "Lpinky": [38.68, -35.2, -359.28],
+          "Rthumb": [0.11, 24.88, 19.65],
+          "Rindex": [-38.31, 35.2, -18.21],
+          "Rmiddle": [-38.44, 11.44, -18.07],
+          "Rring": [-38.42, -12.32, -17.33],
+          "Rpinky": [-38.36, -35.2, -15.77]
+        },
+        "shock-charge": {
+          "Rthumb": [-69.89, 24.88, 49.65],
+          "Rindex": [-108.31, 35.2, 11.79],
+          "Rmiddle": [-108.44, 11.44, 11.93],
+          "Rring": [-108.42, -12.32, 12.67],
+          "Rpinky": [-108.36, -35.2, 14.23]
+        }
+      },
+      "heelDepthMm": {
+        "taser": 24.642087958739783,
+        "bop-gun": 22.609963983756902
+      },
+      "digitSurfaceDepthMm": {
+        "taser": 23.7,
+        "bop-gun": 29.7
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 23.7,
+          "index": 22,
+          "middle": 20.4,
+          "ring": 19.4,
+          "pinky": 18.6
+        },
+        "bop-gun": {
+          "thumb": 29.7,
+          "index": 22.6,
+          "middle": 22.4,
+          "ring": 22.9,
+          "pinky": 25.6
+        }
+      }
+    }
+  }
+}
