@@ -64,6 +64,10 @@ export const HOME_BRACING = Object.freeze({seconds: 8 * 3600, hammer: 6, panel: 
   panelStages: 1, towerStages: 4, platform: 5.4, rocketReach: 4 / 3, crossbowReach: 30});
 export const homeTowerHeight = row => row?.level === 2 ? HOME_BRACING.platform : HOME_TOWER.platform;
 // HOME-GROUND-4: demands count supplied play seconds only. No value here is a wall-clock deadline.
+export const HOME_SNEAK = Object.freeze({
+  dropSeconds: 30, dropMetres: 80, climb: 3, latch: 25, giveUp: 40, lostMetres: 60,
+  pots: 2, lampReach: 15, playerSight: 15, scareReach: 6, sackReach: 2.5, buildSeconds: 4,
+});
 export const HOME_RAID = Object.freeze({
   firstSitting: 4, earliest: 75 * 60, latest: 105 * 60, seconds: 4 * 60,
   testSeconds: 60, near: 150, fled: 60, ramKmh: 25, eggShare: .1,
@@ -169,6 +173,10 @@ export const HOME_CUES = Object.freeze({
   loadOn: 'home.load.on', loadOff: 'home.load.off', coopStage: 'home.coop.stage', shedStage: 'home.shed.stage',
   roost: 'home.hens.roost', shedDoor: 'home.shed.door',
   crewArrive: 'home.crew.arrive', crewHammer: 'home.crew.hammer', crewDone: 'home.crew.done',
+  sneakDrop: 'home.sneak.drop', sneakClimb: 'home.sneak.climb', sneakLatch: 'home.sneak.latch',
+  sneakLight: 'home.sneak.light', sneakTake: 'home.sneak.take', sneakSack: 'home.sneak.sack',
+  sneakDown: 'home.sneak.down', sneakRun: 'home.sneak.run', sneakStrike: 'home.sneak.strike',
+  latchBuilt: 'home.latch.built', lampBuilt: 'home.lamp.built', raidWake: 'home.raid.wake',
   raidCall: 'home.raid.call', raidBike: 'home.raid.bike', raidRam: 'home.raid.ram',
   fenceFall: 'home.fence.fall', fenceUp: 'home.fence.up', towerClimb: 'home.tower.climb',
   raidWon: 'home.raid.won', raidLost: 'home.raid.lost',
@@ -331,6 +339,8 @@ export const HOME_CONTROL_WORDS = Object.freeze({
   fenceUp: `Tap ${HOME_BUILD_KEYS.build} with the hammer to stand this panel up.`,
   raidCall: 'The Rats are coming. Meet them at the fence.',
   raidWren: 'Rats on the road! Get up the tower!',
+  sneakSeen: 'One of them is on foot, going for the greenhouse!',
+  raidWake: 'They have gone. You took a hard knock out there, so sit for a moment before you get up.',
   raidTest: 'One Rat tested your fence and rode away. Nothing was taken.',
   raidWon: 'The Rats came at dusk. You drove them off.',
   raidLost: 'The Rats got into the coop and took {count} eggs before they left.',

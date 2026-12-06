@@ -3,6 +3,7 @@
 // They read the app's turnShowView() and state.bowlNight and never change race
 // state; buttons call the app's Turn Show methods. Every word is in bowl-lines.js.
 import {BIG_MO, BOWL_EVENT_NAMES, BOWL_RESULTS, BOWL_TURN_LINES as WORDS} from './bowl-lines.js';
+import {boardStandingLines} from './bowl-board-screen.js'; // SHOW-LEADERBOARD
 
 import {TURN_SHOW_RULES} from './bowl-turns.js';
 import {BOWL_RIVALS} from './bowl-rivals.js'; // BOWL-RIVALS: the rivals' names on the card between goes
@@ -78,6 +79,7 @@ export function createTurnScreens({app, escapeHTML, eventGuide}) {
     if (go.event === 'sideBySide') lines.push(WORDS.goRace(name, go.won, BOWL_RIVALS[go.rival]?.name)); // BOWL-RIVALS: the rival by name
     if (go.event === 'lastTruckRolling') lines.push(WORDS.goKnockouts(name, go));
     for (const best of settled.bests || []) lines.push(WORDS.goBest(name, eventName(best)));
+    lines.push(...boardStandingLines(app.showBoard, name, settled.bests));
     if (settled.wonNight) lines.push(WORDS.goNightWon(name, view.show.night));
     if (settled.purse > 0) lines.push(WORDS.goPurse(name, settled.purse));
     else if (settled.alreadyPaid) lines.push(WORDS.goPurseAlready(name));

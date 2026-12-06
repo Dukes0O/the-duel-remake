@@ -89,7 +89,9 @@ pool settles beneath him, following Kyle's limit for blood. When the guard reach
 and cups his hands around the lantern. Its light sputters across the ground with a broken hiss (`night.lamp.gutter`).
 A hit shades the edge of the player's view red for a moment. The health gauge stays visible until health is full.
 
-The fight table in `src/world/jobs/foot-fight-rule.js` holds the settings.
+The fight table in `src/world/jobs/foot-fight-rule.js` holds the settings. Home Ground's Rat on foot uses
+that table too. He walks at 3 m/s and runs at 5.2 m/s. He has 40 health and strikes for 15 at 1.2 m
+when cornered. Iron beets reduce the blow. His sack carries food home from a raid. See [Home Ground](HOME_GROUND.md).
 
 ### A blow that feels heavy
 

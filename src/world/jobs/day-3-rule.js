@@ -98,7 +98,10 @@ export function stepDay3Road(step, previous, view, dt) {
   const gas = outcome.state?.gas ?? actual.gas;
   if (outcome.complete) return finish('day3Arrived', gas, {holes: outcome.state?.holes ?? actual.holes});
   const events = [...(outcome.events ?? [])];
-  if (ashFalling && !previous.ashFalling) events.push({type: 'day3Sack', actorId: step.actorId});
+  // Each sack is kept with the road's clock and Bess's place when it was counted, so that the men on the girders throw
+  // it (src/world/girder-men-look.js). Nothing in the rules reads it.
+  const sack = ashFalling && !previous.ashFalling ? {seconds: roadSeconds, metres: roadMetres} : null;
+  if (sack) events.push({type: 'day3Sack', actorId: step.actorId});
   if (ford?.outcome) events.push({type: ford.outcome, actorId: step.actorId});
   const requests = (outcome.requests ?? []).map(request => request.type === 'follow'
     ? {...request, actorId: step.actorId, ...(ford && {track: actual.fordTrack})} : request);
@@ -106,7 +109,7 @@ export function stepDay3Road(step, previous, view, dt) {
   if (ford?.outcome) requests.push({type: 'say', lineId: ford.outcome});
   const mark = step.fordWidth && truck && step.path.find(place => alongPath(step.path, place.position).metres >= (actual.fordMetres ?? 0) + 18);
   if (mark) requests.push({type: 'marker', place: mark});
-  return {...outcome, state: {...outcome.state, ashFalling: !!ashFalling}, requests, events};
+  return {...outcome, state: {...outcome.state, ashFalling: !!ashFalling, ...(sack && {sack})}, requests, events};
 }
 
 export function stepDay3Ride(step, previous, view, dt) {
