@@ -170,17 +170,20 @@ function endingPicture(chapter) {
   const quiet = ending === 'alone';
   const shared = ending === 'shared-fire';
   const cold = ending === 'cold-town';
-  const point = cold ? roadAt(gateAlong - 11) : quiet ? gate : hearth;
-  const listener = near(point, cold ? -.7 : quiet ? -2.5 : 3.7, cold || quiet ? -4.4 : 7);
+  // Alone: Auntie Solder by the lit hearth with nobody else at it, the camera in front of her so the hearth and the town's
+  // huts stand behind her (NIGHTS-THINGS). Shared fire: Old Smoke asleep on a low stool in the hearth's light. Every ending
+  // but the cold town's has the hearth burning behind them (`hearthEmbers`, at least half a fire, read by the scene's forge).
+  const point = cold ? roadAt(gateAlong - 11) : hearth;
+  const listener = near(point, cold ? -.7 : quiet ? 2.4 : 3.7, cold ? -4.4 : quiet ? 5.6 : 7);
   const cast = cold ? [person('auntie-solder', near(point, .7, -.6), 0)]
-    : quiet ? [person('auntie-solder', near(point, -.8, 2), 0)]
-    : shared ? [auntie(), {...oldSmoke(near(point, -1.65, 1.7), .9, 'sleep'), seat: 'stool'}]
+    : quiet ? [person('auntie-solder', near(point, 1.1, 1.8), .35)]
+    : shared ? [auntie(), {...oldSmoke(near(point, -1.4, 1.45), .9, 'sleep'), seat: 'stool'}]
     : [auntie(), cinder(), person('rell', near(point, -1.8, 1.2), 2.1),
       person('dace', near(point, 2.1, 2.4), Math.PI), ...families().slice(0, 4).map((row, i) =>
         ({...row, position: near(point, 2.9 - i * 1.45, 3.8 + i % 2)}))];
   const next = shared ? 'shared-road' : cold ? 'cold-road' : 'done';
   return talk('last-picture', scenes[ending], next, {
-    ...(cold && {potOnSeat: true, ember: {start: 100}, braziers: []}),
+    ...(cold ? {potOnSeat: true, ember: {start: 100}, braziers: []} : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)}),
     sceneLight: cold ? lamp(point, 12) : lamp(hearth), camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: cold ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
     chapterStage: {...stage(cast, null, cold ? pose(near(point, -1.3, .7), roadAt(gateAlong - 32)) : null),

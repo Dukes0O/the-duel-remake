@@ -286,9 +286,10 @@ const FACING_VERTEX = `
     gl_Position=projectionMatrix*mv;
   }`;
 
-// The furnace's own flame (the shared one of scrap-look.js is white-hot right at its foot, which shows as a straight edge here).
+// The furnace's own flame (the shared one of scrap-look.js is white-hot right at its foot, which shows as a straight edge here);
+// Dot's oven (dot-diner-look.js) burns with it too.
 // Each tongue grows out of the light under it over `uFoot` of its height, is hottest low and turns red as it thins at the top.
-function createFurnaceFlameMaterial() {
+export function createFurnaceFlameMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {uNoise: {value: scrapNoise()}, uTime: {value: 0}, uSeed: {value: 0}, uFoot: {value: .12}},
     vertexShader: FACING_VERTEX,
@@ -438,6 +439,9 @@ export function createFurnaceOpenLook() {
     // `step` whether the step is let down. Call when the state changes or every frame; it keeps only what it is given.
     update(next = {}) {
       state = {doors: Math.max(0, Math.min(1, next.doors ?? 0)), fire: next.fire === 'out' ? 'out' : 'roaring', step: next.step === true};
+      // The doors stand where the state puts them at once: Night 5 opens them as a talk begins, and the world's clock stands
+      // still while people talk, so doors that swung on that clock stayed shut through all of Old Smoke's lines.
+      open = state.doors;
       group.visible = state.doors > 0 || state.step;
       step.visible = state.step;
       const lit = state.fire === 'roaring' && state.doors > 0;
@@ -448,11 +452,9 @@ export function createFurnaceOpenLook() {
       collar.visible = firebox.visible = coal.visible = state.doors > 0;
       for (const door of doors) door.hinge.visible = state.doors > 0;
     },
-    // The scene's clock: the doors swing to where the state puts them, the fire breathes and the light flickers with it.
-    animate(seconds, dt = 1 / 60) {
+    // The scene's clock: the doors sway a little on their hinges, the fire breathes and the light flickers with it.
+    animate(seconds) {
       if (!group.visible) return;
-      open += (state.doors - open) * Math.min(1, dt * 2.2);
-      if (Math.abs(state.doors - open) < .002) open = state.doors;
       for (const door of doors) door.hinge.rotation.y = -door.side * swing * open * (1 + .012 * Math.sin(seconds * .7 + door.side));
       for (const material of [fireboxMaterial, coalMaterial, flame, glowMaterial]) material.uniforms.uTime.value = seconds;
       if (fire.visible) {

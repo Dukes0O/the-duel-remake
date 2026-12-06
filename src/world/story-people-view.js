@@ -245,7 +245,8 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   const sit = figure.seated, sleep = figure.asleep, push = figure.armReach;
   const flatSleep = openResident || person.id === 'clinker';
   const sideRest = flatSleep ? sleep : 0;
-  const campSleep = flatSleep ? 0 : sleep;
+  // Asleep on a stool (Old Smoke at the shared fire): the legs stay seated on it while the body slumps and the head drops.
+  const campSleep = flatSleep || person.seat === 'stool' ? 0 : sleep;
   const moving = person.action === 'walk' || person.action === 'run' || person.action === 'push-cart' ||
     person.action === 'home-carry-sheet' ||
     person.action === 'walk-tied' || person.action === 'carry-frame' || person.action === 'carry-lamp' ||

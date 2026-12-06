@@ -59,19 +59,22 @@ export const page = {
   },
   offered: action => { const el = document.querySelector('[data-action="' + action + '"]'); return Boolean(el && !el.hidden); },
   start: action => document.querySelector('[data-action="' + action + '"]').click(),
-  // Swap the chapter's current step for a short still step that leads to `row`, and let the chapter stage it.
-  stage: row => {
+  // Swap the chapter's current step for a short still step that leads to `row`, and let the chapter stage it. The game runs
+  // on while it waits (up to 45 seconds): a chapter that has just started may still be drawing its first frames, or counting in.
+  stage: async row => {
     const app = window.__qaApp, world = app.duel.state.arena.worldJob, job = world.job;
     job.steps[job.stepIndex] = {id: 'look-lead', kind: 'night-5-action', action: 'still', stationary: true, seconds: .05, then: row.id};
     const index = job.steps.findIndex(step => step.id === row.id);
     if (index >= 0) job.steps[index] = row; else job.steps.push(row);
     job.stepState = {};
-    app.stop();
-    try { for (let i = 0; i < 6 && job.steps[world.job.stepIndex]?.id !== row.id; i++) app.advance(.05, 1 / 60); }
-    finally { app.start(); }
-    const now = world.job.steps[world.job.stepIndex];
-    if (now?.id !== row.id) throw Error('The look step did not start: ' + now?.id);
-    return now.id;
+    const deadline = Date.now() + 45000;
+    while (world.job.steps[world.job.stepIndex]?.id !== row.id) {
+      if (Date.now() > deadline) throw Error('The look step did not start: ' + world.job.steps[world.job.stepIndex]?.id + ' (' + app.duel.state.status +
+        ', visual ready ' + app.visualReady + ', elapsed ' + world.job.stepState?.elapsed + ')');
+      app.advance(.05, 1 / 60);
+      await new Promise(done => setTimeout(done, 50));
+    }
+    return row.id;
   },
   // Put the camera where the step says, hide the page's panels and draw one frame.
   frame: (hidePanels = true) => {
@@ -116,7 +119,7 @@ export async function standInPage(effects, row, {night = true} = {}) {
   run(call('start', 'story-night-5'));
   await wait(() => window.__qaApp.duel.state.arena?.worldJob?.definition?.id === 'story-night-5');
   await wait(() => window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready');
-  run(call('stage', row));
+  await run(call('stage', row));
   if (night) window.__qaApp.duel.state.arena.worldJob.chapter.night = true;
   for (let i = 0; i < 50; i++) { window.__render.renderFrame(); await new Promise(done => setTimeout(done, 100)); }
   return run(call('frame'));

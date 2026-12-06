@@ -1,21 +1,29 @@
 # NIGHTS-THINGS
 
 Built by Claude on the night of 5 December 2026, on branch `c/nights-things`. Every row of the card but the men on the
-girders. Everything stays behind the `story-night-5`, `story-day-4` and `story-choices` switches (all `dev`); the
-released game does not change. All drawing is in code; no model file was made.
+girders, and the card's two ending-picture faults. Everything stays behind the `story-night-5`, `story-day-4` and
+`story-choices` switches (all `dev`); the released game does not change. All drawing is in code; no model file was made.
 
 ## 1. The furnace stopped, doors open (Night 5)
 
 - **File:** `src/world/furnace-open-look.js`, `createFurnaceOpenLook()`. It rides in Old Smoke's furnace rig, in the
   rig's own metres: a riveted iron collar standing out from the rear face, two heavy doors swung back past square, a
-  firebox lined with brick and a coal bed with a dark crust and glowing cracks, tongues of fire licking out over the
-  lip, sparks, dark smoke up the rear face, a warm pool of light on the road, and the furnace's step: a footplate across
-  the rear and two grating treads down to the road. The lower tread is Old Smoke's seat (his hip measures 0.13 m over
-  it).
+  firebox lined with brick and a coal bed with a dark crust and glowing cracks, the fire, sparks, dark smoke up the rear
+  face, a warm pool of light on the road, and the furnace's step: a footplate across the rear and two grating treads down
+  to the road. The lower tread is Old Smoke's seat (his hip measures 0.13 m over it).
+- **The fire** (second round, after the coordinator's review of the first pictures): the furnace has its own flame, since
+  the shared one of `scrap-look.js` is white-hot at its foot and showed as a straight band. Seven tongues stand in the
+  coal bed and end below the lintel, so the fire stays in the box; six more rise in the top of the doorway, come out
+  from under the lintel and lick up the face of the frame, ending below the roof. The back wall is bright only low by
+  the coals, with tongues of light dying into dark red under the roof. Sparks: 34, of mixed size (1.5 to 6 pixels),
+  leaving the tongue tips and fading from orange to dark red; most die within half a metre.
 - **The call a chapter uses:** the step's data, as Night 5 already writes it: `furnaceOpen: true` opens the doors and
   lets the step down; `furnaceQuenched: true` puts the fire out (pale steam, no light). The scene passes it on in one
   call, `furnaceOpen.update({doors, fire: 'roaring' | 'out', step})`. With the doors open, the photo model's barred
-  rear vents and their old flames are not drawn, so only the open firebox glows.
+  rear vents and their old flames are not drawn, so only the open firebox glows. The doors stand open the moment the
+  step opens them: Night 5 opens them as Old Smoke's talk begins, and the world's clock stands still while people talk,
+  so doors that swung open on that clock had stayed shut, with no light, through all his lines (seen in
+  `the-open-furnace` of `story-night-5`).
 - **Look scenario:** `tools/scenarios/look-furnace-open.mjs` (the his-fire frame of `night-5-last.js`): `furnace-open`
   and, from the same frame, `furnace-shut`; then `furnace-put-out` and the nearer `furnace-open-near`.
 
@@ -40,19 +48,112 @@ released game does not change. All drawing is in code; no model file was made.
   same frame without it), `tower-burning` at night, `tower-black`, `tower-raised-again`, and on the crane
   `tower-crane-lying`, `tower-crane-rising`, `tower-crane-pinned`.
 
+## 3. Plate on Bess's tank (Day 4 and every later run)
+
+- **File:** `src/world/bess-plate-look.js`, `createBessPlate()`. Three riveted steel plates down each side of the
+  tank, bent to its shape (the tank's side was measured with rays in the game), each with a raised edge, a weld bead
+  along its top and a double row of rivets, grey steel over the rust, so the plated tank reads at a glance from the
+  player's car. A plate knocked off is gone; they come off rear first.
+- **The call:** `plate.update({plated, lost})`, then `plate.follow(rig)`. The scene passes Bess's escort state:
+  `plated` is the escort's own `plated` (Day 4 sets it from the ledger mark `bess-plated`) and `lost` is the escort's
+  `platesLost` (0 to 6). Nothing sets `platesLost` yet; the chapter whose hits knock plate off should count it there.
+- **Look scenario:** `tools/scenarios/look-bess-plate.mjs`, from behind Bess as the player drives: `bess-plated`,
+  `bess-bare` (the same frame without it), `bess-plate-knocked` (two plates gone) and `bess-plated-near`.
+
+## 4. The lamps (Day 4's raid, Night 5)
+
+- When the card was written Tin Town had three of its five lamps; the mast's and the west fence's were added since by
+  the raid's own work (`TOWN_RAID_SITES`, `b103f1620`), the same town lamp with its own pool of light. So this card
+  draws what was still missing for all five: the smothered state.
+- **File:** `src/world/lamp-night-look.js`, `createLampNightLook()`: grey ash heaped on the lantern and spilled in a
+  patch below it, and a thread of ash smoke for half a minute after the lamp goes out.
+- **The call:** `src/world/brand-lamps.js` makes one for each lamp and calls `night.update({lit, smothered, since})`.
+  A lamp that goes out while a town raid or a dawn-lamps step is watched counts as smothered; nothing changes in any
+  other job.
+- **Look scenario:** `tools/scenarios/look-town-lamps.mjs` (all five lamps lit, measured): `west-fence-lamp-lit`,
+  `west-fence-lamp-smothered` (the same frame), `west-fence-lamp-smothered-near`, `mast-lamp-lit`,
+  `mast-lamp-smothered`.
+
+## 5. The store, robbed (Day 4's raid, Night 5)
+
+- **File:** `src/world/ember-theft-look.js`, `createEmberTheft()`. Each Ash Man carrying an ember from the store holds
+  it out in long iron tongs: a coal, a small warm light reaching nine metres, a glow round it and a few sparks. When
+  he goes over the fence the light goes on without him, up over the wall and away, fading in seven seconds.
+- **The call:** `theft.update(carriers, seconds)` with `[{id, x, y, z, yaw}]`. The scene passes the raid's actors whose
+  roster phase is `carrying`.
+- **Look scenario:** `tools/scenarios/look-store-robbed.mjs`: `store-robbed-carried` and `store-not-robbed` (the same
+  frame), `ember-at-the-fence` and `ember-over-the-wall`.
+
+## 6. Dot's Diner, cold and lit (Day 4)
+
+- **What stood on the Boneyard road:** Night 1 draws Dot's Diner (the town's outpost model, an old bus with her sign)
+  and her brick bread oven five metres out from the doorstep, whose chimney smokes once an ember lights it. The open
+  world draws the diner only with the `wasteland-town` switch on, and no chapter after Night 1 drew either, though
+  Day 4's girder haul drives the Boneyard road past it. The diner has no chimney of its own; the oven's is the one
+  the story means ("her oven went out when ours did").
+- **File:** `src/world/dot-diner-look.js`, `createDotDiner(loadAsset)`: the same diner and oven as Night 1, with the
+  oven cold, or lit, its light on the doorstep and smoke from the chimney leaning off with the wind, taller than
+  Night 1's so it reads from the road. The fire stands back in the oven's chamber, framed by the arch (measured from
+  the model): a bed of coals, some glowing and some crusted dark, and six tongues of uneven size in the furnace's
+  flame. The first try copied Night 1's three equal flames at the mouth, which read as white teeth.
+- **The call:** `diner.update({lit, viewer, building}, seconds)`, with `lit = dotOvenLit(ledger)`: lit by an ember on
+  Night 1 (`dot-oven-lit`) or embers on Day 4 (`dot-pies`, `dot-bakes-for-school`), unless the promise to her was
+  broken (`dot-promise-broken`), the same rule as whether she holds an ember to lend on Night 5. The scene draws it in
+  Day 4 and the Long Cold within 1.4 km of the story's viewer (the car, or the camera of a cut), and leaves the diner
+  to the town's outposts where those draw it.
+  The far fire at Dot's seen from the gate tower is `NIGHT-5-GATE`'s.
+- **Look scenario:** `tools/scenarios/look-dot-chimney.mjs`: `dot-chimney-cold` and `dot-chimney-smoking` (the same
+  frame), the same two from the road, and `dot-chimney-smoking-at-night`.
+
+## 7. Night 5's two ending pictures
+
+- **Shared fire.** Old Smoke was staged asleep with `seat: 'stool'`, and the stool was drawn, but the sleeping pose
+  sat him on the ground with his knees up, so the stool was lost inside his body. In `src/world/story-people-view.js`
+  a sleeper whose seat is a stool now keeps the seated legs of the existing sitting pose while the existing sleep pose
+  slumps his body and drops his head. No new pose was needed. He also sits a little nearer the hearth's light
+  (`night-5-last.js`).
+- **Alone.** Auntie Solder stood outside the shut gate with the camera behind her on the empty plain. She now stands
+  by the lit hearth with nobody else at it, facing the camera, with the hearth and the town's huts behind her
+  (`night-5-last.js`, `endingPicture`).
+- **The hearth burns.** The town's hearth (the forge) stood cold in every ending picture, so neither picture showed a
+  lit hearth. Every ending but the cold town's now names the embers on it (`hearthEmbers`, at least half a fire, more
+  when the town kept more embers), and the scene's forge burns with them (`scablands-scene.js`).
+- Both frames are `ending-shared-fire` and `ending-alone` of `tools/scenarios/story-night-5.mjs`.
+
 ## Shared
 
 - `tools/nights-things-stand.mjs` is the look stand the card's scenarios share: a memory-only player with a Night 5
   ledger starts the Long Cold, and the stand swaps the chapter's first step for one still step holding the camera,
-  light and people of the picture. Nothing in the game reads it.
+  light and people of the picture, letting the game run until that step starts. Nothing in the game reads it.
 - `tools/run-browser-scenarios.mjs` has a row for each look scenario, so each runs when its files change.
+- `ironKit()` (the bevelled iron pieces of the furnace) is exported from `furnace-open-look.js` for the watchtower and
+  the plate.
+
+## Frame time
+
+Measured by `tools/scenarios/look-nights-frame.mjs` on Performance at 1280 x 720 on this laptop's graphics chip (NVIDIA
+RTX A1000 Laptop GPU), in Tin Town at night, the camera high over the town's south end looking over the five lamps to
+the furnace stopped open just outside the gate. Two other builders' test runs were using the laptop at the time.
+
+| | Lamps lit, furnace open | Lamps out, furnace shut |
+|---|---|---|
+| Frames as the game drew them (300) | 16.7 ms each, 60 a second; slowest 17.7 ms | 16.7 ms each; slowest 17.4 ms |
+| One frame drawn start to finish (60) | typical 5.9 ms, average 11.0 ms, slowest 5 in 100 at 30 ms | typical 3.3 ms, average 3.3 ms, slowest 5 in 100 at 4 ms |
+| Draw calls, triangles | 311, 281,000 | 309, 266,000 |
+| Lights | 7 | 1 |
+
+The game held 60 frames a second throughout. A typical lit frame takes 2.6 ms more to draw; the things drawn add only
+two draw calls and 15,000 triangles, so the six extra lights (each adds work to every lit surface) are the likely cause.
 
 ## Checks
+
+No test's assertions were changed.
 
 To be filled in as each check runs.
 
 ## What is left
 
 - The men on the girders (waiting for `PEOPLE-REBUILD-ASH-MEN`).
-- The rest of the card, in order: the plate on Bess, the two more lamps, the store robbed, Dot's chimney, the two
-  ending pictures, and the frame time.
+- A dark square stands behind the west fence lamp's glow against the night sky (seen in `west-fence-lamp-lit`). It
+  belongs to the town lamp's glow, not to this card; a small card.
+- `platesLost` and `<id>/raised-again` have no chapter setting them yet (sections 2 and 3).
