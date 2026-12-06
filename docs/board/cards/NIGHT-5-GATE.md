@@ -2,6 +2,39 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**17:21, 5 December 2026 (Claude): the merged raid played by hand, and one rule to change in this session before
+the gate story is handed over.** `tools/hand-drive.mjs raid watching` on Medium in a real browser, gate, pump and
+forge yard lamps lit, played to dawn. The raid no longer stalls: raider 1 put out the forge yard lamp at 12 seconds
+and walked on to the gate lamp; the last lamp went out at 76 seconds; the first ember left the store at 92 seconds.
+The `raid` command started as its comment says.
+
+**The fault: the town stands empty for the last two minutes.** The four raiders had each taken an ember and gone by
+127 seconds, and the night ran on to 240 seconds with nobody in it. In that time one lamp was relit by standing in
+its ring, and Auntie Solder closed with "We have one lamp still lit and one ember in the store ... I'll call that a
+win", after every lamp and four of six embers had been lost. `stepFight` in `src/world/jobs/town-raid-rule.js`
+closes only when half the raiders are driven out or the clock reaches `step.seconds`. Change it so that:
+
+1. The night also closes, with the outcome `dawn`, four seconds after the moment when every raider of the night
+   has arrived and none is left in town (no man `in`, `carrying`, `turned` or at the `gate`).
+2. The lamps and embers counted in the closing are those of that moment. A lamp relit after the last raider has
+   left does not count, and the dawn bar on the screen runs out in those four seconds, not at a jump.
+3. `test-town-raid` gains the case from this play (four raiders, each carries an ember out, none driven): the
+   closing comes within five seconds of the last man leaving, and a lamp relit in those seconds is not in
+   `lampsStillLit`. The existing endings (`broken`, `paid`, the full clock with raiders still in town) keep their
+   assertions.
+
+*Read from the same play, left as built:* a thrower lost 20 of his 40 health in a half-second burst, so about one
+second in the fire turns him and two seconds turn a smotherer; a thrower re-smothers a relit lamp from 8 m about
+every five seconds, so the player has to leave the lamp and chase him; a knocked-down player is up in three seconds
+at the hearth with full health and a fresh brand; "Relight the brand at the hearth or a lit lamp" and "Guard the
+store" appear at the right moments and read clearly. At Watching the four raiders arrive 34 seconds apart, so a
+player who turns the first two ends the night in about a minute; whether that is too short is judged in the Day 4
+and Night 5 hand plays, with the story round it.
+
+*Not judged:* a defence played well. Driving by bursts, Claude walked into the open shed west of the hearth and
+lost a minute there (the shed's doorway is real and a player with eyes on the screen walks round it). Hunting, Dark
+and Hunting in the dark are still owed by Claude, and hold nothing.
+
 **17:05, 5 December 2026 (Claude): the raid's walking fix is merged (`origin/codex/night-5-gate` at `aff4f32dd`),
 and the card carries on in the same session with the gate.** A raid thrower now stops beside a lamp whose post is
 solid, and his route is searched across the whole town. On the laptop, on the merged result: the guards,
