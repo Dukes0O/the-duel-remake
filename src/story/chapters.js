@@ -21,7 +21,7 @@ export const FIRST_NIGHT = {
   restartJob: (definition, context) => FIRST_NIGHT.buildJob(definition.seed, context),
   resultCards: {unfinished: 'You left Night 1 unfinished.', showDawnPage: true},
   pauseHelp: 'Starting again takes you back to the yard with a fresh pot and the same road choice.',
-  setupWorld(duel, worldJob, {createJobSolidGrid, createNight1, enterNight1, NIGHT_1_SITES, NIGHT_2_SITES}) {
+  setupWorld(duel, worldJob, {createJobSolidGrid, createNight1, enterNight1, NIGHT_1_SITES, NIGHT_2_SITES, installKerbWalking}) {
     const {definition} = worldJob;
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
     worldJob.night1 = createNight1(definition);
@@ -31,6 +31,8 @@ export const FIRST_NIGHT = {
     worldJob.solidGrid.setOpenSolids('night-1-bridge', crossing.rails.map(rail => ({
       id: rail.id, kind: 'barricade', x: rail.position.x, z: rail.position.z, base: rail.position.y,
       halfX: rail.halfWidth, halfZ: rail.halfDepth, height: rail.height, heading: rail.heading, verticalClearance: true})));
+    // A walker meets the drawn kerbs, not these boxes.
+    installKerbWalking(worldJob.solidGrid, crossing.rails);
     enterNight1(worldJob);
   },
   missionNote: {

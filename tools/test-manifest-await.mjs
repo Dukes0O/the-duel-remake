@@ -94,6 +94,8 @@ loads('scablands-switch', `
   assert.equal(siteWalkData.braziers, undefined, 'released startup leaves the braziers unloaded');
   assert.equal(siteWalkData.barricades, undefined, 'released startup leaves the barricades unloaded');
   assert.equal(siteWalkData.vane, undefined, 'released startup leaves the Vane things unloaded');
+  assert.equal(siteWalkData.townWalk, undefined, 'released startup leaves the drawn town unloaded');
+  assert.equal(siteWalkData.night, undefined, 'released startup leaves the bridge kerbs and gate door unloaded');
   assert.equal(siteWalkData.mast, undefined, 'released startup leaves the Iron Line mast unloaded');
   assert.equal(siteWalkData.boneyard, undefined, 'released startup leaves the wrecks unloaded');
   assert.equal(siteWalkData.everburn, undefined, 'released startup leaves the well unloaded');
@@ -107,6 +109,8 @@ loads('scablands-switch', `
   assert.ok(siteWalkData.shelter.shelter.length, 'the salt lean-to is ready before walking');
   assert.ok(siteWalkData.braziers.brazier.length, 'the braziers are ready before walking');
   assert.ok(siteWalkData.barricades['standing/scrap/1'].length, 'the barricades are ready before walking');
+  assert.ok(siteWalkData.townWalk.length, 'the drawn town is ready before walking');
+  assert.ok(siteWalkData.night['town-door'].length, 'the gate door is ready before walking');
   assert.ok(siteWalkData.mast['iron-line/mast'].length, 'the mast is ready even when only story walking is enabled');
   assert.ok(siteWalkData.boneyard['boneyard/south'].length, 'the rolled wreck was prepared before the outing');
   assert.ok(siteWalkData.everburn['everburn/well'].length, 'the well was prepared before the outing');

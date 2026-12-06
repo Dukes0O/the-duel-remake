@@ -27,6 +27,12 @@ export function installOutpostWalking(grid,layout) {
   grid.setOpenWalking('town-outposts',supportedGrid(cells,triangles));
 }
 
+// Night 1's sixteen kerbs along the Girder Bridge, each cut from the one drawn kerb and set down where the job stands it.
+export function installKerbWalking(grid,rails) {
+  grid.setOpenWalking('night-1-bridge',createSolidGrid(rails.flatMap(rail=>
+    placed('night','night-1-kerb',{...rail.position},{heading:rail.heading,owner:rail.id})),null,3));
+}
+
 // Mrs Vane's kiosks, what she has put up at her sites and Vane Reach, each cut from its drawing and set down where the town drive put it.
 export function installVaneWalking(grid,vane) {
   const pieces = [...vane.kiosks,...vane.sites.flatMap(site=>site.pieces),vane.reach];
