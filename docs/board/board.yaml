@@ -1182,7 +1182,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 6 December 2026"
     needs: []
     locks: []
     flag: "story-choices"
@@ -1195,7 +1196,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 6 December 2026"
     needs: []
     locks: []
     flag: "story-choices"
