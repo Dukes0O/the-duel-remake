@@ -1072,3 +1072,165 @@ When hand models replace the game files, keep the old camera positions and the o
 - **Carve the face before projecting its portrait.** Trace smooth rings around the occupied front and profile
   silhouettes. The nose projects beyond the cheek only near the centre of the face. Blend the portraits by the
   angle around the head. The side of the nose should still take colour from the front photograph.
+
+### A child's body (PEOPLE-REBUILD-NIGHT-2, 5 December)
+
+- **A child is built from the child's table, never from an adult made smaller.** The table is
+  `tools/blender/child_proportions.py`, with a row for 6, for 9-10 and for 14. Each row sets the height, the heads
+  tall, the legs as a share of the height, the shoulder width in heads, each bone's length and each part's girth.
+  The base body keeps its own joint names. `tools/blender/people-wim.py` builds Wim's plain body on the female base
+  from the six-year-old's row, and the plain grown woman beside her for scale.
+- **Measure the crotch on the trunk only.** A child's legs meet near the middle line, and a crotch measured on every
+  point there runs down the inside of the thighs.
+- **A grown woman's chest, waist and hips stay unless the trunk is reshaped.** Stretching the bones leaves them.
+  Pull the trunk, with the tops of the thighs, towards the table's sections at the hips, navel and chest, then smooth
+  it.
+- **Stand bare feet on open ground.** The camera stand's usual spot in the home yard draws its ground a few
+  centimetres above where people stand, and bare feet vanish into it. Wim's stand file finds the nearest open ground
+  first.
+- **The story rig has no finger joints.** A child who points uses the whole hand; the fingers are drawn together
+  before export.
+
+### A dressed child from photographs (PEOPLE-REBUILD-NIGHT-2, Wim, 6 December)
+
+`tools/blender/people-wim.py` dresses Wim by the story builder (`people-story.py`, loaded as a library) and the head
+builder, then makes the crew's three closed parts at two distances. What was learned:
+
+- **Carry the weights to the closed parts by nearest surface, not by `bind_body`.** `crew_rig.bind_body` expects a
+  grown body's proportions. Each closed piece takes its weights from the shells it was made from (a data transfer
+  from the nearest face), then at most four joints a point, normalised.
+- **Mend the wrapped seams after thinning.** A thinned face that crosses a tube's or the head's wrapped seam takes
+  picture from both edges and draws a zigzag streak. Move its corners on the smaller side across to the larger side.
+- **Mask the near arm in the profile.** When an arm hangs across the coat in the side photograph, the coat would take
+  the arm's colour. Blank the arm's box in the side view's coat outline and draw the coat's front edge straight
+  through it.
+- **A hat with ear flaps needs its false wall cut.** The two head outlines make the head solid out to the flaps in
+  front of them too, and that wall takes the cheek's colour from the side photograph. Keep the head in front of the
+  flaps within the skin of the face (not the hair over the cheeks, which leaves a ledge at the mouth), the neck and
+  the jaw line, and behind the face below the ears within the neck (`spec['flaps']`, used by `carve_head`).
+- **Measure colours in the game, not by eye.** The stand file reads small squares of jacket, face, hat, leggings and
+  boots off a picture the game draws and prints them beside the same places on the photograph; `spec['shade']`
+  multiplies each part's picture until they agree. The jacket's upper half draws darker than its skirt in the
+  Scablands' sun, so one factor cannot bring every place on it within 15 a channel.
+- **Measure the neck on a level cut.** Points alone miss a coarse neck. Cut the surfaces that the head and neck joints
+  carry at the middle of the neck joint, and the head at its widest, across and front to back.
+
+Round 3, her head alone (`carve_head`, `repaint_head`, `keep_head` in `people-wim.py`):
+
+- **The head builder's method cannot cut under a child's jaw.** `people-head.py` carves in 3.5 mm levels, traces
+  the surface in rings from each level's middle and smooths it from level to level, so the notch under the chin
+  fills in and the jaw and throat become one slab. Carve in 2 mm cells instead, take the surface from the cells'
+  own outer faces, remesh at the cell size and smooth it, and measure the side outline against the side head
+  photograph's (`profile_gap`, printed and kept in the file as `profileGapMm`): Wim's is within 2.7 mm.
+- **Fit each level's oval to the head in front of the hat's band.** Where the flaps hang free, the band behind
+  the neck is far wider than the jaw, and an oval as wide as the band leaves the jaw and neck square. Cut the head
+  across at several heights (a section drawing) to see this; the game's picture hides it.
+- **Flaps are plates, found from the knit.** Mark the knit in both head photographs (unsaturated and dark), take
+  each flap's four edges level by level, fit each edge as one smooth curve over the height, and carve a plate
+  between them. Edges taken level by level leave thin fins.
+- **Thin the head before painting, and keep it.** The near level keeps the painted head exactly; the far level
+  thins it further. Hold one point in each 4 to 6 mm of height down the middle of the face, the one furthest
+  forward, or thinning rounds away the brow and the corner under the nose. Holding every point there leaves a
+  ridge and a seam down the face.
+- **No wrapped picture for a head with flaps.** A picture wrapped by angle and height gives the flaps and the jaw
+  behind them the same pixels, and squashes the underside of the chin to a line. Draw the face as one piece seen
+  from the front, each flap's outer and inner face as seen from the side, and the rest wrapped by direction round
+  a point inside the head. Smart projection of a thinned surface makes hundreds of one-triangle pieces whose edges
+  bleed into each other at a distance.
+- **Choose each point's photograph by its own facing too.** The story builder chooses by the direction from the
+  head's middle, which suits a round head; the sides of a narrow jaw then take one column of the front photograph
+  as a streak. `repaint_head` adds twice the surface's own facing.
+- **Treat the backdrop blue as missing.** Picture pixels much bluer than red and green (the photographs' blue,
+  however dark) are filled from their neighbours, which took the blue specks off the boot soles.
+- **Render a body file's shape at rest.** A file opened in Blender shows the first frame of its first movement, so
+  set the rig to its rest position before judging a grey picture of it.
+
+Round 4, her lower face (`carve_head`, `repaint_head`, `jaw_gap` in `people-wim.py`):
+
+- **Trace the jaw from inside the front photograph.** Ear flaps and hair hide the jaw in the outline, so the
+  outline cannot carve it. Trace where the lit skin meets the shadow under the jaw, the flaps, hair and knit,
+  column by column, fold the two sides together, and make the jaw's underside the side photograph's line under the
+  chin, raised by the traced edge's rise and set back as the face turns towards the ears. Measure the game's front
+  outline against the traced edge (`jaw_gap`, kept in the file as `jawGapMm`) as the side outline is measured.
+- **A flattening rule must not read levels it does not belong to.** The head builder flattens the cheeks to a plane
+  set from the face's front edge over the levels around each height. Below the mouth those levels reach the throat,
+  and the plane cut the chin to a narrow tab with a straight edge each side. Fade such a rule out below the mouth,
+  moving the allowed depth evenly from the plane's to the oval's: a fade over a few millimetres leaves a ledge that
+  faces down across the cheek and draws a line at the corners of the mouth.
+- **A collar that stands up round the neck is carved with the head.** A wall of cells round the neck, its top at
+  each angle as both head photographs show the knit, painted from the head photographs and unrolled round the neck
+  as its own piece of the picture. The jacket shell stays as it was.
+- **Blend photographs by a smoothed facing, after matching their colours.** Smooth the surface's facing over its
+  neighbours before weighing the photographs, weigh each by the square of how squarely the point faces it and by a
+  softened outline, and match the side photograph to the front's colours (one gain for each colour) where both see
+  the head well: Wim's side photograph is about a third brighter than her front one. A surface that no photograph
+  faces within 65 degrees takes its colour from the surface beside it; under the chin it is darkened to the front
+  photograph's shadow there.
+- **Round the hat band's underside.** Below the band, curl its underside in on a quarter circle behind the face, so
+  the band sits against the hair as a roll and no shelf throws a dark gap.
+- **Stripes in a three-quarter view come from a surface drawn as a view sees it edge-on.** Each time, the cause was
+  a face whose picture was laid out from a direction it does not face: a small step left out of the face piece,
+  a face turned sideways put into the front-drawn face piece, or a flap's rim drawn as the side photograph sees
+  the flap. Lay each face out from a direction it faces, and change a width over a slope, not at a step that faces
+  forward beside the cheek.
+- **Put the side outline back after smoothing.** Smoothing fills the hollow under the lower lip by 3 mm. Move the
+  front of the surface down the middle of the face back to the side photograph's outline, fading the move out over
+  12 mm either side, before thinning, and smooth the move a little with height. Do not hold points still when
+  thinning: held points down the middle of Wim's face folded the faces round them into a zigzag of creases from
+  brim to chin, which drew a pale streak and dark dashes across her brow by lamp light (64 folded edges; 18
+  without them, and the jaw gap fell from 4.5 to 2.6 mm). Count the folded edges on the face (neighbouring faces
+  more than 60 degrees apart) after each build, and look at the face grey under a light from above and one from
+  below: a ledge shows there as a sharp line.
+- **Levels that widen at once draw a ledge.** At the plate's top the hat's band joined the levels and they widened
+  by 2 cm each side in one step; the oval fitted to them widened with it and drew a ledge across Wim's brow. Fit the
+  oval to the same part of each level all the way up to the flaps' top, and even the levels over a wider stretch
+  where the band joins them (Wim's face: 2 folded edges after both fixes).
+- **A surface no photograph sees takes the colour it should have, not its neighbour's.** The knitted collar's top
+  faces up under the jaw; filled from the skin beside it, it drew a pale shelf either side of the neck. It takes
+  the knit's colour from a patch of the front photograph.
+- **A photograph showing its backdrop at a point gives that point nothing.** From behind, the blue shows between
+  the hair and the flaps, where the carved head is solid; `repaint_head` takes no colour from those pixels.
+
+Round 5, her throat, collars and ear flaps (`carve_head`, `repaint_head`, `hug_collar` in `people-wim.py`):
+
+- **Keep a rule for one part away from its neighbours.** The hat band's roll and rounded corners also reached the
+  ear flaps: the roll filled the space between the flaps and the head, and the flaps and band became one slab
+  jutting back with a stepped lower edge; the rounding cut the flaps' back edges square. Keep the roll within the
+  head's width behind the face and leave the flaps' cells out of the rounding. Grow the knit round the neck alone:
+  grown round everything near the middle, it grew round the jaw too and stood out beside it as a flat shelf.
+- **Round every end.** A flap cut off at the height where the photographs stop showing knit ends in a step; round
+  its tip over half its width. Roll a collar's top down over its thickness.
+- **Trace the line before raising a part to it.** The knit's top edge on the front photograph, column by column
+  (greyish brown below the chin), gave the collar's height at each distance out from the middle.
+- **A surface the photograph shows in shadow needs the shadow back in the game.** The throat under the chin is in
+  soft shadow on the photograph, but the game lights it as fully as the cheek, so it read as a flat panel with a
+  hard edge at the jaw. Draw it from the front photograph alone and shade it, darkest at the jaw and lightening
+  over 2 cm.
+- **A shell's top follows what stands in it.** The jacket's top outline was as wide and square as the body
+  photograph's collar and showed as a squared band behind the knit. Draw it in round the knit over its top
+  1.6 cm, closing lid included.
+- **Before removing a mark, find where it comes from.** The dark smudge on Wim's right forehead by lamp light and
+  the pale streak down her right cheek are the photograph's own hair strands (a brown lock across the forehead,
+  a fair lock over the cheek's edge 4.5 cm out from the middle), so they stay.
+
+Round 6, her throat (`repaint_head` and the inner neck in `people-wim.py`):
+
+- **A surface no photograph sees takes the colour of what it joins, not of what lies beside it.** The underside of
+  Wim's jaw was filled from the nearest well-seen surface, the hair and flaps at the jaw's corners, and drew a dark
+  line from chin to flap that read as a cord tied under her chin. Taken from the side photograph at the same place,
+  it drew a brown band with square corners from the front, because there the side photograph shows the flap behind
+  her jaw. It takes one even skin colour, her throat's from the front photograph, shaded darkest at the jaw: the
+  front sees the underside edge-on, so any change in its colour from side to side is drawn down the throat as bars.
+- **Before changing a part to remove a mark, take the part away and look.** Pale and dark bars and a dark point
+  beside the knit's V stayed through six changes to the head's colours. Shrinking the inner neck (a plain tube that
+  fills the inside of the knit) showed what they were: gaps between her throat and the knit, with the knit's inside
+  seen through them. The tube at full size fills them, and comes through the front of her throat above the V as a
+  small dark speck. Close the gaps in the head's carving before setting the tube back.
+- **Recolour a knitted part from the photograph's knit, keeping its light and shade.** Where the photographs show
+  something else at the knit's place (the shirt in its V, skin just above its edge) the knit drew grey and pale
+  patches. Every point of the collar takes the knit's mean colour times its own brightness, held between 0.7 and
+  1.3 of the knit's, and the whole collar is then matched to the photograph's knit. Choosing points one by one by
+  colour leaves a speckle where skin in shadow passes for knit.
+- **Paint skin where the photograph's part stands higher than the model's.** The collar's height is both sides
+  averaged, so on her left the photograph's knit stands above it and its ribs were drawn on her throat. Throat
+  points above the collar that the photograph shows as knit take the throat's even skin colour.

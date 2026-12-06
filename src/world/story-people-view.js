@@ -13,11 +13,18 @@ import {allowsCastBody, CAST_BODIES, STORY_SOURCES, storyBodyId} from './cast.js
 
 const {walkers: WALKERS, folk: FOLK, tin: TIN_PEOPLE,
   'open-figures-2': OPEN_FIGURES_2} = STORY_SOURCES;
-const rotation = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
+const rotation = new THREE.Quaternion(), legLine = new THREE.Quaternion(), angles = new THREE.Euler(0, 0, 0, 'YXZ');
 const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
 const SIDES = Object.freeze([['L', -1], ['R', 1]]);
 const tinCast = new Set(Object.keys(TIN_TASKS));
+// The walk (PEOPLE-REBUILD-NIGHT-2, "The walk's foot slide"). Each leg spends `stance` of a cycle on the ground and
+// the rest swinging forward. On the ground its foot lies from `reach` (radians of thigh) ahead of the hip to `reach`
+// behind it, moving back exactly as fast as the body moves on, so the planted foot keeps still: the cycle's length is
+// what that foot covers, from the person's own leg length (hip to ankle). The walking legs also keep their line while
+// the hips turn and rock. A sine swing at a fixed share of the height left the planted feet sliding 25 cm for each
+// metre on Wim; now about 2 to 3.5 cm. Running keeps its sine for now.
+const WALK = Object.freeze({reach: .46, stance: .55, knee: .75, kneeLift: .5, toe: .19});
 const carrying = new Set(['haul-sack', 'carry-bucket']);
 
 function sourceFor(person) {
@@ -33,10 +40,12 @@ function trialSource(person) {
   return '/assets/models/wasteland/trial/' + person.trialBody + '.glb';
 }
 
-function poseBone(joint, pitch = 0, yaw = 0, roll = 0) {
+function poseBone(joint, pitch = 0, yaw = 0, roll = 0, under = null) {
   // Gestures are authored about the standing figure's axes. In these rigs a
   // thigh bone points down and the opposite arm's bind axes are mirrored.
+  // `under` turns first, ahead of the gesture: the undoing of a parent's turn.
   rotation.setFromEuler(angles.set(pitch, yaw, roll));
+  if (under) rotation.premultiply(under);
   joint.bone.quaternion.copy(joint.inverse).multiply(rotation).multiply(joint.parent).multiply(joint.rest);
 }
 
@@ -185,8 +194,13 @@ function makeFigure(id, asset, trial = null) {
   joints.head.bone.add(anchor);
   anchor.position.copy(joints.head.bone.worldToLocal(up.set(0, profile.height + (id === 'dot' ? 0 : .12), 0)));
   const soles = soleVertices(body, 0, profile.height);
+  // Hip to ankle, measured on this body as it stands: a straight leg swings its ankle, and the flat foot under it, on
+  // this radius, and the walk's stride is drawn from it.
+  const hipToAnkle = side =>
+    joints['thigh' + side].bone.getWorldPosition(up).y - joints['foot' + side].bone.getWorldPosition(up).y;
+  const leg = (hipToAnkle('L') + hipToAnkle('R')) / 2;
   const work = source === OPEN_FIGURES_2 ? prepareWorkKit(root, body, joints, looseTools, id) : null;
-  return {root, model, joints, body, owned, soles, props, work, routineProp: null,
+  return {root, model, joints, body, owned, soles, props, work, routineProp: null, leg,
     baseY:model.position.y, facing: {yaw:0, headYaw:0},
     first:true, seated:0, asleep:0, armReach:0};
 }
@@ -221,6 +235,32 @@ function fitCart(figure, person) {
   return {spread:centre.x, height:centre.y, back:centre.z-HANDCART.axleAhead+.055};
 }
 
+// One walking cycle for both legs at a distance walked (metres). Each leg's foot is `ahead` of the hip, as a share of
+// half a step; `thigh`, `shin` and `foot` are the pitches the pose gives its bones (a negative thigh pitch carries the
+// foot forward). On the ground the leg is straight and the foot ahead of the hip by leg x sin(thigh), falling back
+// in step with the walk; the foot is turned to lie flat. In the air the knee bends and the foot swings ahead again.
+function walkCycle(leg, distance, offset) {
+  const step = 2 * leg * Math.sin(WALK.reach);
+  const cycle = step / WALK.stance;
+  const result = {};
+  for (const [side, half] of [['R', 0], ['L', .5]]) {
+    const at = distance / cycle + offset + half;
+    const part = at - Math.floor(at);
+    let ahead, bend = 0, toe = 0;
+    if (part < WALK.stance) ahead = 1 - 2 * part / WALK.stance;
+    else {
+      const air = (part - WALK.stance) / (1 - WALK.stance);
+      ahead = -Math.cos(Math.PI * air);
+      bend = Math.sin(Math.PI * air);
+      toe = bend;
+    }
+    const thigh = -Math.asin(ahead * Math.sin(WALK.reach)) - WALK.knee * WALK.kneeLift * bend;
+    const shin = WALK.knee * bend;
+    result[side] = {ahead, thigh, shin, foot: -(thigh + shin) - WALK.toe * toe};
+  }
+  return result;
+}
+
 function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob = false, wave = false) {
   const {root, joints, facing, model} = figure, profile = STORY_FIGURES[person.figure ?? person.id];
   // Wim also appears in the older fence scene. Only the open land changes her rest.
@@ -252,12 +292,17 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     person.action === 'walk-tied' || person.action === 'carry-frame' || person.action === 'carry-lamp' ||
     carrying.has(person.action);
   const running = person.action === 'run';
-  const phase = 2 * Math.PI * person.distance / (profile.height * (running ? 1.42 : .86)) + profile.index * .93;
-  const stride = moving ? Math.sin(phase) : 0;
+  const phase = 2 * Math.PI * person.distance / (profile.height * 1.42) + profile.index * .93;
+  const walk = moving && !running ? walkCycle(figure.leg, person.distance, profile.index * .93 / (2 * Math.PI)) : null;
+  // Positive while the right foot is ahead, for the arms, hips and chest.
+  const stride = walk ? walk.R.ahead : moving ? Math.sin(phase) : 0;
   const breath = Math.sin(clock * 1.87 + profile.index * 1.5);
   const settle = Math.sin(clock * .63 + profile.index * 2.1);
   const gesture = speaking ? .5 + .5 * Math.sin(clock * 2.4 + profile.index) : 0;
-  poseBone(joints.pelvis, 0, stride * .07, (moving ? stride * .023 : settle * .011) * (1 - sit));
+  const hipTurn = stride * .07, hipRoll = (moving ? stride * .023 : settle * .011) * (1 - sit);
+  poseBone(joints.pelvis, 0, hipTurn, hipRoll);
+  // A walking leg keeps its own line under the turning, rocking hips: a planted foot would swing with them.
+  const hips = walk ? legLine.setFromEuler(angles.set(0, hipTurn, hipRoll)).invert() : null;
   poseBone(joints.chest, running ? .17 : push * .12 + sit * .06 - sleep * .28 + .011 * breath,
     -.07 * stride + .06 * gesture, .017 * settle + .28 * sleep);
   poseBone(joints.neck, .007 * breath + .045 * gesture + .46 * sleep, facing.headYaw * .68 - .10 * sleep);
@@ -265,11 +310,15 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     facing.headYaw * .32 - .10 * sleep, .33 * sleep);
   for (const [side, sign] of SIDES) {
     const swing = sign * stride;
-    const lift = moving ? Math.max(0, sign * Math.cos(phase)) : 0;
+    const runLift = running ? Math.max(0, sign * Math.cos(phase)) : 0;
+    const leg = walk?.[side];
     const longLeg = sign < 0 ? campSleep : 0;
-    poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg - swing * (running ? .81 : .46), 0, sign * .23 * sit);
-    poseBone(joints['shin' + side], 1.65 * sit + 1.20 * campSleep - 2.77 * longLeg + lift * (running ? 1.07 : .47));
-    poseBone(joints['foot' + side], -.26 * sit - .44 * campSleep + 1.29 * longLeg - lift * .19);
+    const thigh = leg ? leg.thigh : -swing * (running ? .81 : 0);
+    const shin = leg ? leg.shin : runLift * 1.07;
+    const sole = leg ? leg.foot : -runLift * .19;
+    poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg + thigh, 0, sign * .23 * sit, hips);
+    poseBone(joints['shin' + side], 1.65 * sit + 1.20 * campSleep - 2.77 * longLeg + shin);
+    poseBone(joints['foot' + side], -.26 * sit - .44 * campSleep + 1.29 * longLeg + sole);
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
     poseBone(joints['upper_arm' + side], swing * (running ? .5 : .31) * (1 - push) -
       .68 * push - .43 * sit - .23 * gestureSide, 0, -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * sleep));
