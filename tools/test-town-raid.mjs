@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {applyChoice, bankHearth, createLedger, FEUD_WORDS} from '../src/story/ledger.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
-import {townRaidEffects, townRaidMapMarks, townRaidStep} from '../src/world/jobs/town-raid.js';
+import {townRaidEffects, townRaidHud, townRaidMapMarks, townRaidStep} from '../src/world/jobs/town-raid.js';
 import {stepTownRaid, TOWN_RAID, TOWN_RAID_LINES, townRaidSize} from '../src/world/jobs/town-raid-rule.js';
 
 const makeLedger = (effects = [], seed = 29) => applyChoice(createLedger({seed, night: 4, embers: 8}),
@@ -96,11 +96,52 @@ function smother(r, id, lamp) {
   assert.equal(r.advance(.2).state.embers, 7, 'one ember per raider');
   r.advance(34);
   r.position(next, r.step.store);
-  assert.equal(r.advance(.01).state.embersTaken, 2);
+  assert.equal(r.advance(.01).state.embers, 6, 'both carried embers are out of the store');
   const used = {fighter: {position: at(forgeLamp), health: 100}, heldTool: 'burning-brand'};
   r.advance(BRAND_SECONDS / 2, used);
   assert.equal(r.state.lamps[forge], false);
   assert.equal(r.advance(BRAND_SECONDS / 2, used).state.lamps[forge], true);
+}
+
+{
+  const r = raid({skipDusk: true});
+  r.advance(0);
+  r.position(first, r.step.store);
+  assert.equal(r.advance(.01).state.roster[first].phase, 'carrying');
+  assert.equal(r.state.embers, 7, 'the carried ember leaves the store count immediately');
+  assert.match(townRaidHud(r.step, r.state, at(r.step.store)).count, /^7 embers in the store/);
+  assert.equal(r.state.embersTaken, 0, 'a carried ember is not lost before the thief escapes');
+
+  const fighter = {position: at(r.step.store), health: 100};
+  const caught = r.advance(1, {handFlamerHits: [first], fighter});
+  assert.equal(caught.state.roster[first].phase, 'turned');
+  assert.equal(caught.state.embers, 8, 'turning a thief inside the wall restores the ember');
+  assert.match(townRaidHud(r.step, r.state, at(r.step.store)).count, /^8 embers in the store/);
+  assert.deepEqual(caught.events.filter(event => event.type === 'storeEmberReturned'),
+    [{type: 'storeEmberReturned', id: first, position: at(r.step.store), cue: 'world.ember.scoop'}]);
+  assert.equal(r.advance(.01, {handFlamerHits: [first], fighter}).state.embers, 8,
+    'the ember is returned once');
+
+  r.advance(35);
+  r.position(next, r.step.store);
+  assert.equal(r.advance(.01).state.roster[next].phase, 'carrying');
+  r.position(next, r.state.roster[next].escape);
+  assert.equal(r.advance(.01).state.roster[next].phase, 'gone');
+  assert.equal(r.state.embersTaken, 1);
+  assert.equal(r.state.embers, 7);
+  r.advance(TOWN_RAID.seconds);
+  assert.equal(applyChoice(makeLedger(), {id: 'town-raid', effects: townRaidEffects(r.state.result)}).ledger.stocks.embers, 7);
+}
+
+{
+  const r = raid({skipDusk: true});
+  r.advance(0);
+  r.position(first, r.step.store);
+  r.advance(.01);
+  assert.equal(r.state.roster[first].phase, 'carrying');
+  r.advance(TOWN_RAID.seconds);
+  assert.equal(r.state.result.embersLeft, 8, 'a carrier still inside at dawn does not take the ember');
+  assert.equal(r.state.result.embersTaken, 0);
 }
 
 function turnAndDrive(r, id) {

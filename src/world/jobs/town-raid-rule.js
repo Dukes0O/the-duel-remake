@@ -81,7 +81,18 @@ function startNight(step, next, events, requests) {
   events.push({type: 'raidNight', id: 'night', position: at(step.hearth), cue: 'town.gate.bell'});
 }
 
+function returnCarriedEmber(step, next, id, man, events) {
+  if (man.phase !== 'carrying') return;
+  next.embers++;
+  events.push({type: 'storeEmberReturned', id, position: at(step.store), cue: 'world.ember.scoop'});
+}
+
 function startClosing(step, next, outcome, events) {
+  for (const [id, man] of Object.entries(next.roster)) {
+    if (man.phase !== 'carrying') continue;
+    returnCarriedEmber(step, next, id, man, events);
+    man.phase = 'retreating';
+  }
   const lampsStillLit = litLamps(step, next).map(lamp => lamp.id);
   const families = lampsStillLit.length === 0;
   const towerBurned = outcome !== 'paid' && step.tower && !step.tower.keeper ? step.tower.id : null;
@@ -130,7 +141,9 @@ function runFighters(step, next, view, dt, events, requests) {
   requests.push(...fight.requests);
   for (const event of fight.events) {
     if (event.type === 'footEnemyDown') {
-      next.roster[event.id].phase = 'turned';
+      const man = next.roster[event.id];
+      returnCarriedEmber(step, next, event.id, man, events);
+      man.phase = 'turned';
       events.push({...event, type: 'footEnemyHit', cue: 'night.lamp.strike'});
     } else if (event.type === 'footSackLanded' && event.targetId) {
       if (next.lamps[event.targetId]) {
@@ -151,7 +164,6 @@ function runFighters(step, next, view, dt, events, requests) {
     if (man.phase === 'in' && next.embers > 0 && !litLamps(step, next).length &&
         !next.brandAsh.men[actor.id]?.ash && canUseFrom(actor.position, step.store, step.store.radius, view.walkingGrid)) {
       next.embers--;
-      next.embersTaken++;
       man.phase = 'carrying';
       events.push({type: 'storeRobbed', id: actor.id, position: at(step.store), cue: 'story.store.robbed'});
     }
@@ -167,6 +179,7 @@ function runFighters(step, next, view, dt, events, requests) {
     } else if (man.phase === 'carrying') {
       if (footFightGap(actor.position, at(man.escape)) <= TOWN_RAID.exitReach) {
         man.phase = 'gone';
+        next.embersTaken++;
         requests.push({type: 'removeBrandAsh', id: actor.id});
       } else requests.push(requestMove(actor.id, man.escape));
     }

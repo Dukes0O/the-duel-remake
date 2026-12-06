@@ -137,15 +137,19 @@ export async function run(context) {
     const {world, step, events, put, limit, paint, hud} = window.raidLook;
     const store = step.store.position;
     put({x: store.x + 9, y: store.y, z: store.z + 3}, store);
-    limit(() => world.job.stepState.embersTaken > 0, 35);
-    const event = events.find(item => item.type === 'storeRobbed');
+    const storeRobbed = () => events.find(item => item.type === 'storeRobbed');
+    limit(storeRobbed, 35);
+    const event = storeRobbed();
     const raider = world.actors.find(actor => actor.id === event.id);
     put({x: raider.x + 5, y: raider.y, z: raider.z + 3}, raider);
     paint();
-    return {event, stock: world.job.stepState.embers, hud: hud()};
+    return {event, stock: world.job.stepState.embers, carried: world.job.stepState.roster[event.id]?.phase,
+      lost: world.job.stepState.embersTaken, hud: hud()};
   });
   assert.equal(theft.event.cue, 'story.store.robbed');
   assert.equal(theft.stock, 5);
+  assert.equal(theft.carried, 'carrying');
+  assert.equal(theft.lost, 0);
   assert.match(theft.hud, /5 embers in the store/);
   await context.screenshot('raider-at-the-store');
 
