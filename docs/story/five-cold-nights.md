@@ -1819,6 +1819,7 @@ its `word`.
 | `imre-two-embers` | promise, due night 4 | Day 3, the long road, answer a | Day 4, the ships; "one short" on Night 5 |
 | `ships-watch` | mark | Day 3 (the promise), kept by Day 4 | Riders marked early on every run and on the last night |
 | `ships-watch-day` | mark | Day 3, one ember given now | Riders marked early by day only |
+| `imre-embers-paid`, `imre-promise-broken` | marks | Day 4, delivering or breaking the ships' promise | The galley ember and the north watch. A broken promise ends an earlier watch |
 | `day-3-player-car-wrecked` | mark | Day 3, the car is wrecked | The car is unavailable at the night's alarm. Bess keeps the gas she still has |
 | `deck-folk` | word | Day 3 and Day 4 | Who keeps a tower, who can lend an ember, who stands with you |
 | `tunnel-under-mesa` | made | Day 3, under the mesa (begun) | Every later run's crossing; the last night |
@@ -1828,7 +1829,8 @@ its `word`.
 | `dot-pies`, `dot-bakes-for-school`, `dot-promise-broken` | marks | Day 4, Dot | The Word on the road; who can lend an ember |
 | `school-fire-long-cold`, `school-fire-one-night`, `school-sent-away` | marks | Day 4, Miss Quill | Bo at the gate; the boy's answer; the parley; the lights |
 | `bess-plated` | mark | Day 4, Odessa | Later runs; Moss across the gate on the last night |
-| `tower-west-fence`, `tower-wash`, `tower-bridge-rise` | made, with its keeper | Day 4, the woodpile | Day 4's raid; the last night |
+| `tower-west-fence`, `tower-wash`, `tower-bridge-rise` | made | Day 4, the woodpile | Day 4's raid; the last night |
+| `<tower-id>/keeper/<person-id>` | mark | Day 4, raising the tower with Cinder, Rell or Captain Imre | A kept tower gives warning. Without a keeper the raid can burn it |
 | `rule-fire-for-work`, `rule-fire-for-anyone`, `rule-fire-for-tin-town` | marks | Day 4, the town's rule | How fast the hearth burns; the parley; who is on the fence |
 | `paid-over-wall` | mark | Day 4's raid, two embers thrown over | "Paid twice" on Night 5 |
 | `ash-raid` | mark | Day 4's raid | The open land draws the Ash Men only after it (`open-scablands.md`) |

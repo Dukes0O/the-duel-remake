@@ -35,6 +35,7 @@ import {createScrapWear,createFlameMaterial,createSmokeMaterial,createGroundGlow
 import {createTinTownGate,TIN_TOWN_GATE,tinTownDoorPose} from './tin-town-gate.js';
 import {createTinTownShacks,createTinTownChimneySmoke} from './tin-town-shacks.js';
 import {createForge} from './forge-look.js';
+import {createDay4Look} from './day-4-look.js';
 import {createBrandLamps} from './brand-lamps.js';
 import {createBrandAuntie} from './brand-auntie.js';
 import {createCarriedBrand} from './brand-carried.js';
@@ -881,7 +882,7 @@ export function createScablandsScene(course,options={}){
   // the stopped car and tips the ember into the hearth; the fire that follows is as strong as the ember was.
   const forge=createForge({heightAt:scablandsSurfaceHeightAt});forge.group.visible=false;group.add(forge.group);
   forge.flame.name='Hot Delivery forge fire';forge.pot.name='Hot Delivery pot transfer';
-  let forgeGiven=false;
+  let forgeGiven=false, day4Look=null;
   const barricadeMaterial=barricadeSurface();
   const barricades=[0,1].map(index=>{
     const rig=new THREE.Group();rig.name='Ash Men barricade';
@@ -1248,6 +1249,13 @@ export function createScablandsScene(course,options={}){
         }
       } else glassBeam.group.visible = false;
       const gasStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+      const day4Enabled = featureFlags.enabled('story-day-4') === true;
+      if (day4Enabled && !day4Look) {
+        day4Look = createDay4Look();
+        group.add(day4Look.group);
+      }
+      day4Look?.update(worldJob, day4Enabled);
+      forge.towerWork(gasStep?.craneControls ? worldJob.job.stepState : null);
       const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
         (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined);
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
@@ -1450,7 +1458,7 @@ export function createScablandsScene(course,options={}){
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
-    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
+    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();brandThief.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();

@@ -158,7 +158,8 @@ export function gasLoadRaids(step, state, view, truck, share, dt) {
     leakingSeconds += seconds - when;
     events.push({type:'gasLeak', actorId:step.actorId});
   }
-  const rate = view.difficulty === 'easy' ? GAS_LOAD_RULE.easyLeakPerSecond : GAS_LOAD_RULE.leakPerSecond;
+  const unplatedRate = view.difficulty === 'easy' ? GAS_LOAD_RULE.easyLeakPerSecond : GAS_LOAD_RULE.leakPerSecond;
+  const rate = step.plated ? unplatedRate / 2 : unplatedRate;
   return {state:{...state, gasRaids:raids, holeClocks:clocks, holes,
     gas:Math.max(0, (state.gas ?? GAS_LOAD_RULE.start) - rate * leakingSeconds)}, requests, events};
 }

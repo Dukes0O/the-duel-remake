@@ -1149,7 +1149,8 @@ export function attachRenderer(host, app) {
     // Keep the player's view through the scout's poof. The story still enters its normal downed scene.
     const watchingAsh = townStep?.id === 'scout-downed' && st.combat?.bursts.some(puff => puff.fromHandFlamer);
     const talk = !watchingAsh && townStep?.kind === 'talk' && st.status === 'racing' && !st.paused ? townJob.stepState.screen : null;
-    const storyCut = chapter?.camera;
+    const chapterCamera = app.inspectionCamera ? null : townStep?.sceneCamera;
+    const storyCut = chapter?.camera ?? (chapterCamera && {...chapterCamera, keepFrame: true});
     let head = null;
     if (talk) {
       const lastSpeaker = talk.history.findLast(line => !line.radio && line.speaker !== 'you')?.speaker;
@@ -1206,7 +1207,7 @@ export function attachRenderer(host, app) {
     drawRoadDirt(player, openLand?.world?.open.car.dirt ?? 0, dust);
     ready = true; camera.lookAt(lookTarget); camera.updateProjectionMatrix();
     if(!menu&&!st.onFoot&&!st.catastrophic&&!deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&
-        !yardHomePose&&!app.inspectionCamera&&!landingBlend&&!forgeHold&&!talk&&['chase','wide'].includes(app.cameraMode||'chase')){
+        !yardHomePose&&!app.inspectionCamera&&!landingBlend&&!forgeHold&&!talk&&!chapterCamera&&['chase','wide'].includes(app.cameraMode||'chase')){
       camera.updateMatrixWorld();
       cameraBodyTarget.copy(player.position);cameraBodyTarget.y+=tall?1.65:1.05;
       cameraBodyProjection.copy(cameraBodyTarget).project(camera);
@@ -1407,7 +1408,7 @@ export function attachRenderer(host, app) {
     {
       const worldJob=!menu&&st.arena?.mode==='world-job'?st.arena.worldJob:null,carry=worldJob?.job?.steps?.[worldJob.job.stepIndex],held=worldJob?.job?.stepState;
       // Once the pot is handed over at the forge it is the crane's to draw (src/world/forge-look.js), so it leaves the car.
-      if (worldJob?.night1) {
+      if (worldJob?.night1 || carry?.potOnCar) {
         const pot = night1CarPot(worldJob, st.onFoot);
         emberPot.update(pot ? player : null, pot, presentationSeconds);
       } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&!st.onFoot&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);

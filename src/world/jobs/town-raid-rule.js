@@ -270,7 +270,7 @@ export function stepTownRaid(step, state, view, dt = 0) {
   if (next.phase === 'dusk') {
     if (!next.announced) {
       next.announced = true;
-      events.push(called('dusk', step.hearth));
+      if (!step.skipAnnouncement) events.push(called('dusk', step.hearth));
     }
     const lamp = step.places.find(place => canUseFrom(fighter, place, BRAND_RULE.lampRadius, view.walkingGrid));
     if (use && lamp) {

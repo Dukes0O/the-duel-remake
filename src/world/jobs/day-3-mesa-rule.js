@@ -55,11 +55,14 @@ const apprentice = ledger => ['dace', 'hesp'].find(id => knows(ledger, 'borer-ap
 const scoutEscaped = ledger => knows(ledger, 'scout-escaped') ||
   ledger.history.some(change => change.night === 2 && change.choiceId === 'scout-escaped');
 
+const mesaChances = {Raiding: .55, Hunting: .7, 'War party': .8};
+
 export function mesaTrouble(ledger) {
   const who = apprentice(ledger);
   if (!who || ledger.night !== 4 || !ledger.made.includes(MESA_TUNNEL_ID) || knows(ledger, 'mesa-radio-answered'))
     return null;
-  const chance = {Raiding: .55, Hunting: .7, 'War party': .8}[ledger.feud] ?? (scoutEscaped(ledger) || knows(ledger, 'dace-sent-away') ? .5 : 0);
+  const chance = typeof ledger.feud === 'string' && Object.hasOwn(mesaChances, ledger.feud) ? mesaChances[ledger.feud] :
+    scoutEscaped(ledger) || knows(ledger, 'dace-sent-away') ? .5 : 0;
   return chance && namedThrow(ledger, 'night-4/ash-finds-mesa', chance) ? who : null;
 }
 
@@ -79,6 +82,22 @@ export function answerMesaRadio(ledger, answer) {
   const escaped = namedThrow(ledger, 'night-4/mesa-cut-out', .15 + .7 * skill);
   return {effects: [mark('mesa-radio-answered'),
     ...(escaped ? [] : [mark('ash-men-know-tunnel'), mark('mesa-apprentice-and-machine-taken')])]};
+}
+
+// Keep a valid reply when a run cannot book a delivery. The reply spends no favour until applied.
+const pendingRadio = 'mesa-radio-pending/';
+export function pendingMesaAnswer(ledger) {
+  if (!ledger || ledger.night !== 4 || knows(ledger, 'mesa-radio-answered') || knows(ledger, 'mesa-rescue-on-the-road')) return null;
+  const answer = ['go-now', 'send-friends', 'cut-out'].find(id => knows(ledger, pendingRadio + id));
+  return answer ? {answer, reached: knows(ledger, pendingRadio + 'reached')} : null;
+}
+
+export function rememberMesaAnswer(ledger, answer, reached) {
+  const pending = pendingMesaAnswer(ledger);
+  if (pending && pending.answer !== answer || !answerMesaRadio(ledger, answer)) return ledger;
+  const effects = [...(!pending ? [mark(pendingRadio + answer)] : []),
+    ...(answer === 'go-now' && reached && !pending?.reached ? [mark(pendingRadio + 'reached')] : [])];
+  return applyChoice(ledger, {id: pendingRadio + (pending ? 'reached' : 'reply'), effects}).ledger;
 }
 
 export function mesaRescueEffects(ledger) {

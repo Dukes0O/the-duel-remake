@@ -701,8 +701,9 @@ export function prepareWorldJobControls(duel) {
     spray:input.spray===true&&worldJob.vehicle?.id==='fire-truck'&&!duel.state.onFoot}; // TOWN-FIRE-JOB: H in the fire truck
   if (prepareHomeMuleControls(duel, worldJob, input)) return true;
   if(worldJob.vehicle&&!duel.state.onFoot && !prepareHomeDrillControls(duel, worldJob, input))driveWorkVehicle(duel,worldJob,input);
-  if(step?.kind!=='drivetrain') return false;
-  Object.assign(worldJob.controls,{throttle:input.throttle??0,brake:input.brake??0});
+  if (step?.kind !== 'drivetrain' && !step?.craneControls) return false;
+  Object.assign(worldJob.controls, {throttle: input.throttle ?? 0, brake: input.brake ?? 0,
+    ...(step.craneControls && {steer: input.steer ?? 0})});
   input.throttle=0;input.brake=0;input.steer=0;input.boost=false;
   duel.state.speedMph=0;duel.state.pushVelocity=0;
   return true;
@@ -965,6 +966,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   if (!rider) return;
   const gasStep = worldJob.job.steps[worldJob.job.stepIndex];
   const gasRider = gasStep?.gasLoad && (actorDef.gasBlockCar || actorDef.gasBlockRider || actorDef.gasRaid);
+  const shipsRider = gasStep?.kind === 'day-4-ships' && gasStep.waitingActors?.includes(actorDef);
   if (gasRider) {
     if (!worldJob.job.stepState.gasLoaded) return;
     // A parked driver waits for his hard knock. A guard wakes only once.
@@ -983,7 +985,8 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
       rider.ramContact = false;
     }
   }
-  if ((!worldJob.job.stepState.loaded && !bellowsRider && !gasRider) || duel.state.onFoot && !actorDef.gasRaid) return;
+  if ((!worldJob.job.stepState.loaded && !bellowsRider && !gasRider && !shipsRider) ||
+      duel.state.onFoot && !actorDef.gasRaid) return;
   // A wreck stays where it fell, even if it was already returning to its post.
   if (rider.health <= 0) return;
   const car = position(duel, duel.state);
@@ -999,7 +1002,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   }
   const night1Rider = worldJob.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridge &&
     worldJob.job.steps[worldJob.job.stepIndex]?.waitingActors?.includes(actorDef);
-  const emberRider = roadRider || furnaceRider || saltRider || night1Rider;
+  const emberRider = roadRider || furnaceRider || saltRider || night1Rider || shipsRider;
   const ramRider = emberRider || bellowsRider || gasRider;
   const campRider = roadRider && actorDef.scoopAmbush;
   if (campRider && !worldJob.job.stepState.campAwake && !worldJob.ridersRetreating) {
@@ -1069,7 +1072,10 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     const nearRider = Math.hypot(car.x - rider.position.x, car.z - rider.position.z) <= 120;
     if (!rider.pursuing && (!visible || (!nearFence && (!nearRider || campFenceStanding)))) return;
   }
-  if (worldJob.ridersRetreating || rider.returningToPost) {
+  const shipsHelp = shipsRider && worldJob.job.stepState.aidCleared &&
+    Math.hypot(actorDef.start.position.x - worldJob.job.stepState.boxedAt.position.x,
+      actorDef.start.position.z - worldJob.job.stepState.boxedAt.position.z) <= 150;
+  if (worldJob.ridersRetreating || rider.returningToPost || shipsHelp) {
     rider.pursuing = false;
     const home = actorDef.start.position;
     const dx = home.x - rider.position.x, dz = home.z - rider.position.z;
@@ -2204,11 +2210,20 @@ function playNight1Danger(duel, event) {
   }
 }
 
+function playChapterCues(duel, events, position) {
+  for (const event of events) {
+    if (event.cue && ['day4Cue', 'day4TowerRaised', 'day4GirderLoaded', 'day4GirderDropped'].includes(event.type))
+      duel.emit({arenaTell: {id: event.type, cue: event.cue, position: {...position}}});
+  }
+}
+
 function stageChapterStep(duel, worldJob) {
   const step = worldJob.job.steps[worldJob.job.stepIndex];
   const stage = step?.chapterStage;
   if (!stage) return;
   const {state} = duel;
+  if (Object.hasOwn(stage, 'vehicle'))
+    worldJob.vehicle = startWorkVehicle(stage.vehicle, {enabled: stage.vehicle !== null});
   if (stage.resetActors) {
     worldJob.actors = [];
     worldJob.follow = null;
@@ -2530,6 +2545,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         next.stepState.talk?.index === before?.index) next.stepState.screen = previousScreen;
     worldJob.talkAction = null;
     worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+    playChapterCues(duel, next.events, position(duel, state));
     routeWorldNight2(duel, worldJob, previousStep, next);
     worldJob.job = next;
     if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
@@ -3030,6 +3046,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   worldJob.gasCarContacts = [];
   worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+  playChapterCues(duel, next.events, point);
   routeWorldNight2(duel, worldJob, previousStep, next);
   worldJob.job = next;
   if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
@@ -3045,6 +3062,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       duel.featureFlags?.enabled('home-ground') === true) {
     syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);
   }
+  if (currentStep?.kind === 'day-4-girders' && currentStep === next.steps[next.stepIndex]) syncHaulVehicle(worldJob);
   if (currentStep?.kind === 'haul') {
     syncHaulVehicle(worldJob);
     for (const event of next.events) playHaulEvent(duel, worldJob, event, point);

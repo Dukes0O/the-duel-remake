@@ -24,8 +24,8 @@ export const day3GaveWalkersEmber = ledger => ledger.marks.includes('gave-rell-a
   ledger.history.some(change => change.night === 2 && change.choiceId === 'watch' &&
     change.type === 'stock' && change.key === 'embers' && change.after < change.before);
 export const day3RaidCount = ledger => Math.min(3, Math.max(1, FEUD_WORDS.indexOf(ledger.feud) + 1));
-export const day3HasWatch = (ledger, dark) => ledger.marks.includes('ships-watch') ||
-  !dark && ledger.marks.includes('ships-watch-day');
+export const day3HasWatch = (ledger, dark) => !ledger.marks.includes('imre-promise-broken') &&
+  (ledger.marks.includes('ships-watch') || !dark && ledger.marks.includes('ships-watch-day'));
 
 export function createDay3(world) {
   return {world, atStart: world, ledger: world.ledger,
