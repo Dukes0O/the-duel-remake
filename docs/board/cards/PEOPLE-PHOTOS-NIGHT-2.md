@@ -2,6 +2,14 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Wim's set is accepted and merged (Claude, 5 December 2026, 18:27).** For the same lane and session, at
+`4baf7edb0`; her five pictures are on `integration/wasteland`, and the card stays open for parts 2 and 3. She is a
+real child of six and not a doll: about 5.4 heads tall with her hat, the coat, the two turned cuffs, the hat and the
+boots the same in all three views, a serious face with chapped cheeks. The three sheet paths added to
+`test-repo-hygiene` are right. Make the others to this standard. One thing to do differently from here on: in the
+left view her arms come forward of the body, so a sleeve cannot be read in profile. For Rell, Dace, Moss and the
+walkers keep the arms out to the sides in the side view too, as they are in the front and the back.
+
 **Builder:** Codex, model Astra. **Cloud:** no: the pictures are made with Codex's picture tool on the laptop.
 **Order:** it can start now, in a short session of its own. It makes pictures only, needs no Blender and so takes no
 turn at the laptop's one model job. `PEOPLE-REBUILD-NIGHT-2` builds from these photographs, and its builder is
