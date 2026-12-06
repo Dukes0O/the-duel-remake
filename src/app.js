@@ -3142,7 +3142,8 @@ export class App {
       if (input.device && !Object.values(input.keyboard).some(Boolean)) this.activePromptDevice = input.device;
       if (world) {
         const options = promptControlOptions(this);
-        if (world.job.steps[world.job.stepIndex]?.kind === 'mesa-bore')
+        const job = world.job;
+        if (job?.steps?.[job.stepIndex]?.kind === 'mesa-bore')
           world.mesaMachineInput = digStepControls('borer', 'work', input).controls;
         else {
           const labels = this._homeMachineLabels(options);

@@ -2124,7 +2124,9 @@ export class EngineAudio {
       } : output.disconnect;
       const day3GasRun = state?.arena?.mode === 'world-job' &&
         state.arena.worldJob?.definition?.id === 'story-day-3';
-      const voice = this._playCue(ev.arenaTell.cue || 'arena.tell', {destination: output.level, onEnd, day3GasRun});
+      const voice = this._playCue(ev.arenaTell.cue || 'arena.tell', {
+        destination: output.level, onEnd, ...(day3GasRun && {day3GasRun}),
+      });
       if (note && voice) (this.riderNotes ??= new Set()).add(note);
     }
     if (ev.warlordWindow?.open && ev.warlordWindow.soundCue)
