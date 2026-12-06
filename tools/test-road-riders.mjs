@@ -547,7 +547,17 @@ async function crewPresentation() {
     const warning=view.children.find(child=>child.children.some(mesh=>mesh.geometry?.type==='RingGeometry'));
     const ring=warning.children.find(mesh=>mesh.geometry?.type==='RingGeometry');
     assert.equal(ring.geometry.parameters.outerRadius,RULE.ashRadius);
+    // Exercise the same frame hook as a drive, before anyone bails out.
+    await Promise.resolve();
+    assert.ok(pendingRaiders.length, 'The occupied Wash vehicles request their rider on the ordinary scene frame.');
+    await Promise.all(pendingRaiders);
+    await new Promise(resolve => setImmediate(resolve));
+    syncScene(scene.group,state,DT);
+    const mounted=scene.group.getObjectByName('Ash riders in their cars');
     const car=state.opponents.at(-1);
+    const seatId=car.arenaId+'/seat';
+    assert.ok(mounted.children.some(man=>man.userData.fightActor===seatId && man.userData.clip==='ride'),
+      'The rider sits in this actual opponent before its crew leaves.');
     car.armor=.5;
     applyArmorDamage(duel,car,'crossbow',{owner:'player'});
     advance(sim,DT);
@@ -563,6 +573,7 @@ async function crewPresentation() {
     syncScene(scene.group,state,DT);
     const crew=bodies.children.filter(man=>man.userData.fightActor);
     const escaped=state.arena.worldJob.actors.filter(actor=>actor.riderCrew);
+    assert.ok(!mounted.children.some(man=>man.userData.fightActor===seatId), 'The same seat is empty after the wreck.');
     assert.equal(escaped.length,RULE.crewPerCar);
     assert.deepEqual(crew.map(man=>man.userData.fightActor).sort(),escaped.map(actor=>actor.id).sort());
     for(const man of crew) {
