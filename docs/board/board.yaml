@@ -1128,8 +1128,7 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "review"
-    waiting_on: "claude"
+    status: "ready"
     needs: [WALK-SOLIDS-RATCHET]
     locks: ["walk-solids"]
     flag: "story-choices"

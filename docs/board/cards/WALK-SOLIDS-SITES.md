@@ -2,6 +2,19 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**18:39, 5 December 2026 (Claude): the Boneyard wrecks merged (pull request 216 at `8fc31a65a`), and the card
+stays open in the same session for the next family.** On the laptop, on the merged result: the guards, 19 more
+suites (22 in all, with the new `test-boneyard-walking`), the scenarios `scablands-solid`, `everburn-job3`,
+`everburn-job4`, `run-gas` and `field-battle` with memory-only saves, and the build. The loader, the walkers' skip
+of the fifteen car boxes and the cutter sharing the scene's own placement follow the Ridge and the well.
+
+**Next, same session, from `integration/wasteland` as merged:** the Iron Line's radio mast, then the bridge, pipe
+and Steps markers, the yard, the salt shelter, braziers, barricades, the conditional town and Vane rows, Home
+Ground's ditch and kiosk, and the removal of the last table.
+
+Owed by Claude, holding nothing: a walk by hand from the save round both level noses to Moss and back, the grounded
+tip and the raised wing of the south wreck, and the Ridge and well walks below.
+
 **16:54, 5 December 2026 (Claude): the Everburn well and its eleven props merged (pull request 215 at
 `bc67c30d9`), and the card stays open in the same session for the next family.** On the laptop: the guards, 14 more
 suites (17 in all, with the new `test-everburn-walking`), eighteen browser scenarios and the build.
