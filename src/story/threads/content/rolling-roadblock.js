@@ -7,6 +7,7 @@ const ringRefused = {fact: 'mark', id: 'whose-tools/ring-refused-the-rats'};
 const spikes = marked('borrowed-spikes');
 const heldShut = mark('road-shut-at-dusk', 'The Road Rats kept the Mall Road shut at dusk.');
 const openRoad = mark('road-open-at-dusk', 'You got the Mall Road open at dusk for a week.');
+const pushedOff = mark('pushed-off', 'The Road Rats pushed you off the Mall Road when you tried to open it at dusk.');
 const quarrel = mark('set-two-enemies-on', 'You led the Road Rats past the burn and started a quarrel with the Ash Men.');
 const holds = ['checkpoints', 'signs'];
 
@@ -49,7 +50,7 @@ export default {
         {id: 'borrow', by: 'go', when: {all: [ringRefused, {not: spikes}]}, words: "I'll go to the Ring for the spikes.",
           plain: 'The detour costs the rest of this afternoon.',
           thought: 'I can use the spikes to stop a truck following me without leaving them in the road for everybody else.',
-          hidden: 'One trailing truck falls back when it sees the spikes. Pick them up after the run.',
+          hidden: 'One trailing truck falls back when it sees the spikes. The player rolls them up again after the run and takes them home.',
           next: 'ring'},
         {id: 'gap', by: 'go', words: "I'll take the gap between the wrecks.",
           plain: "Only one truck will fit through, but the Rats can come back next week.",
@@ -148,7 +149,7 @@ export default {
     },
     lost: {
       lines: [{speaker: 'finch', words: "I saw you get off the road. Leave the trucks for tonight. We'll bring the next cart up in daylight."}],
-      effects: [heldShut], next: 'left',
+      effects: [pushedOff, heldShut], next: 'left',
     },
   },
   ends: ['open-for-a-week', 'quarrel', 'left', 'ignored'],
@@ -156,6 +157,8 @@ export default {
   later: [
     {id: 'short-rows', by: 'finch', when: marked('road-shut-at-dusk'),
       lines: [{speaker: 'finch', words: "We're making the bean runs in daylight now. We bring less each time so we can get the cart back before the trucks come out."}]},
+    {id: 'who-tried', by: 'finch', when: marked('pushed-off'),
+      lines: [{speaker: 'finch', words: "Marigold heard you went at those trucks for our beans. She says the Glasshouse won't forget who tried, even though the road stayed shut."}]},
     {id: 'camps-pay', by: 'rell', when: marked('set-two-enemies-on'),
       lines: [{speaker: 'rell', words: "The Ash Men stopped our carts and asked where the Rats had gone. Then the Rats stopped us and asked the same about the Ash Men. We took the long way home and had no wood left for supper."}]},
   ],
