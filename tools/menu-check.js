@@ -97,6 +97,8 @@ const allCourses=document.createElement('button');allCourses.textContent='Create
 if (qaParams.has('road-riders-review')) {
   gateFound.dataset.washPlayer='';
   const {washRiderJob}=await import('../src/world/jobs/wash-riders.js');
+  const {applyArmorDamage}=await import('../src/combat-armor.js');
+  window.__washHit=car=>applyArmorDamage(app.duel,car,'crossbow',{owner:'player'});
   let cancelArrival;
   const encounters=['easy','medium','hard'].map(difficulty=>({id:difficulty,difficulty,label:'Fight at the Wash · '+difficulty}));
   encounters.push({id:'roadblock',difficulty:'easy',label:'Escape the five-car Wash roadblock · easy',count:5,boxIn:true});
