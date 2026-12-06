@@ -11,11 +11,16 @@ import {newWorld, feudOf} from '../src/world/open/open-record.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {compactOpenJournal, settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
-import {DUSK_START} from '../src/world/open/day-rule.js';
+import {DARK_START, DUSK_START} from '../src/world/open/day-rule.js';
 import {scablandsRegionAt} from '../src/world/scablands-regions.js';
 import {scablandsFloorsAt, scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {onScablandsRoad} from '../src/world/scablands-road.js';
-import {pageFunctions, pageSource, playFriendsHeadless} from './open-friends-harness.mjs';
+import {openFriendsScenario, pageFunctions, pageSource, playFriendsHeadless} from './open-friends-harness.mjs';
+import {createCaptionQueue} from '../src/story/caption-queue.js';
+import {addStoryCaption} from '../src/screen-hud.js';
+import {placeWorldJobVehicle} from '../src/vehicle-grounding.js';
+import {openEveningAmount} from '../src/world-job-camera.js';
+import {activeTalkStep} from '../src/world/jobs/steps/talk.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {paintedSign} from '../src/world/open/sign-view.js';
 import {createSaltMileLook} from '../src/world/open/looks/salt-mile-look.js';
@@ -418,5 +423,72 @@ for (const beat of ['board', 'stake', 'offer', 'mile'])
   assert.ok(played.ledger.marks.includes(id + '/entered/' + beat), beat + ' played through the browser script');
 assert.equal(played.open.threads[id].beat, 'rematch');
 assert.ok(played.ledger.marks.includes(id + '/left-mile'));
+
+// 13. Round 2. With story-choices on, the open land's light follows its own clock: the evening comes on through dusk
+// and holds at dark. With the switch off the light is as it was.
+{
+  const light = (daySeconds, checkpointsEnabled = true) => openEveningAmount({arena: {mode: 'world-job',
+    worldJob: {open: {daySeconds, parts: {threads: {places: {checkpointsEnabled}}}}}}});
+  assert.equal(light(300), 0, 'by day the light is the day');
+  assert.equal(light(DUSK_START), 0, 'dusk begins in the day light');
+  assert.equal(light(DUSK_START + (DARK_START - DUSK_START) / 2), .5, 'the evening comes on through dusk');
+  assert.equal(light(DARK_START), 1, 'and holds at dark');
+  assert.equal(light(DARK_START, false), 0, 'with story-choices off the light is as before');
+  assert.equal(openEveningAmount({arena: {mode: 'world-job', worldJob: {open: {parts: {threads: {places:
+    {checkpointsEnabled: true}}}}}}}), 0, 'a world job without the day clock keeps its own light');
+}
+
+// 14. Round 2, in the production game with memory-only saves. A driver reads the board on the way in at dusk and walks
+// up to Lug's tin: Lug's own line is on screen under his talk, not the board's; Lug's parked car stands on the salt as
+// the board does; and the light is the evening's.
+{
+  const captions = createCaptionQueue(), seen = {};
+  await playFriendsHeadless(async context => {
+    const {duel} = globalThis.window.__qaApp;
+    duel.onStoryCaption = (...args) => addStoryCaption(captions, ...args);
+    const {evaluate, wait, use, walk} = await openFriendsScenario(context, id, from('board', [], base({night: 7})),
+      readBoard, board);
+    await evaluate('setClock', DUSK_START + 120);
+    await evaluate('advance', 4);
+    await wait('phase', id, 'stake');
+    seen.board = captions.advance(duel.state.stageTimeSec);
+    // Out of the car and on foot to the start: about four seconds at a walk.
+    await use(.6);
+    await evaluate('advance', 3);
+    await walk({x: lug.x - 1.5, z: lug.z});
+    seen.talking = !!activeTalkStep(duel.state);
+    seen.lug = captions.advance(duel.state.stageTimeSec);
+    const job = duel.state.arena.worldJob, actor = job.actors.find(row => row.id === id + '/lug/lookout/0');
+    const drawn = {position: {set(x, y, z) { Object.assign(this, {x, y, z}); }}, rotation: {}, userData: {}};
+    placeWorldJobVehicle(drawn, actor, duel.course, duel.state.s);
+    seen.lift = drawn.position.y - scablandsSurfaceHeightAt(actor.position.x, actor.position.z);
+    seen.evening = openEveningAmount(duel.state);
+  });
+  assert.match(seen.board, /The board says/, "the board's line is read on the way in");
+  assert.ok(seen.talking, "Lug's talk is open");
+  assert.match(seen.lug, /^Lug: I'm Lug\./, "the board's line gives way when Lug speaks: " + seen.lug);
+  assert.ok(Math.abs(seen.lift) < .05, "Lug's parked car stands on the salt, not " + seen.lift.toFixed(2) + ' m above it');
+  assert.ok(seen.evening > .4 && seen.evening < .7, 'the evening light is coming on: ' + seen.evening);
+}
+
+// 15. The caption queue: a line that gives way is replaced when a later line of its own storyline comes, whether it is
+// on screen or waiting. Lines handed over together still play in order, and other storylines' lines are untouched.
+{
+  const queue = createCaptionQueue();
+  queue.add('Board one.', false, 0, undefined, false, 'Board one.', {group: 'salt-mile', givesWay: true});
+  queue.add('Board two.', false, 0, undefined, false, 'Board two.', {group: 'salt-mile', givesWay: true});
+  queue.add('Somebody else.', false, 0, undefined, false, 'Somebody else.', {group: 'night-mail'});
+  assert.equal(queue.advance(.5), 'Board one.');
+  queue.add('Lug: one.', false, 1, undefined, false, 'Lug: one.', {group: 'salt-mile'});
+  queue.add('Lug: two.', false, 1, undefined, false, 'Lug: two.', {group: 'salt-mile'});
+  assert.equal(queue.advance(1), 'Somebody else.', "the board's two lines are gone; the other storyline's line stays");
+  assert.equal(queue.advance(3.6), 'Lug: one.');
+  assert.equal(queue.advance(6.1), 'Lug: two.');
+  const plain = createCaptionQueue();
+  plain.add('A line.', false, 0, undefined, false, 'A line.');
+  plain.add('Lug: one.', false, 1, undefined, false, 'Lug: one.', {group: 'salt-mile'});
+  assert.equal(plain.advance(1), 'A line.', 'a line that names no storyline never gives way');
+}
+
 console.log('The Salt Mile: switch, director, course, board, ignoring, tin, offer, six race ends, rematch, outing, ' +
-  'saves, people, look and the browser script passed.');
+  'saves, people, look, the browser script, the dusk light, the parked car and the board\'s line passed.');
