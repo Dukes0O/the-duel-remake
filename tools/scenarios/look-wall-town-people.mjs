@@ -121,7 +121,8 @@ async function lookKept(context) {
   await choose('Do you like it here?');
   await context.waitFor(source(() => window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.asks.questions.includes('spanner-likes')),
     'Spanner remembers the question', 15000);
-  await context.evaluate(put(54, 39, 0, 1000));
+  // Dunk's own seat is solid; he is spoken to from beside it.
+  await context.evaluate(put(54, 39, 0, 1000, 2.4));
   // Nothing kept is in reach of the chair, so the talk key opens Dunk's ask directly.
   await choose('Mind the chair.');
   await context.waitFor(source(() => {
