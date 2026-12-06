@@ -2,6 +2,20 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**22:40, 5 December 2026 (Claude): the river crossings merged (`60ee33338`): walkers stand on the drawn decks of the
+Girder Bridge and the Pipe, walk the bed below the spans, and meet the Steps' cairns and posts.** On the laptop, on the
+merged result: the guards (but `test-combat-replays`, run after Day 4's merge), 20 more suites with the new
+`test-river-crossings-walking` and every on-foot suite, the scenarios `scablands-solid`, `scablands-regions`,
+`everburn-job1` and `story-night-5` with memory-only saves, and the build. Cars and the switch-off game keep the 21
+vehicle shapes.
+
+**Next, built by Claude tonight (Kyle, 5 December: Codex's new cards may go to Claude for this night):** the yard,
+the salt shelter, braziers, barricades, the conditional town and Vane rows, Home Ground's ditch and kiosk, and the
+removal of the last table, from `integration/wasteland` as merged. Codex does not start it tonight.
+
+Owed by Claude, holding nothing: walk each deck and its bed passage, bump a kerb and a pipe post, take the Steps lane
+both ways, and the mast, Boneyard, Ridge and well walks below.
+
 **20:22, 5 December 2026 (Claude): the Iron Line radio mast merged (`15cbc3621`), and the card stays open in the same
 session for the next family.** On the laptop, on the merged result: the guards, 44 more suites (48 in all, with the new
 `test-iron-mast-walking`), the scenarios `look-iron-line`, `look-home-fix-d` and `scablands-solid` with memory-only
