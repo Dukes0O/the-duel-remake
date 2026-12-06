@@ -2,6 +2,7 @@ import {createMountedAsh} from './ash-bodies.js';
 import {CAST_BODIES} from './cast.js';
 import {shadePhotographedBody} from '../photographed-body.js';
 import {createNight1Look} from './night-1-look.js';
+import {createDotDiner, dotOvenLit} from './dot-diner-look.js';
 import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
 import {createStoryPeopleView} from './story-people-view.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
@@ -37,6 +38,9 @@ import {createTinTownGate,TIN_TOWN_GATE,tinTownDoorPose} from './tin-town-gate.j
 import {createTinTownShacks,createTinTownChimneySmoke} from './tin-town-shacks.js';
 import {createForge} from './forge-look.js';
 import {createDay4Look} from './day-4-look.js';
+import {createFurnaceOpenLook} from './furnace-open-look.js';
+import {createBessPlate} from './bess-plate-look.js';
+import {createEmberTheft} from './ember-theft-look.js';
 import {createBrandLamps} from './brand-lamps.js';
 import {createBrandAuntie} from './brand-auntie.js';
 import {createCarriedBrand} from './brand-carried.js';
@@ -707,13 +711,13 @@ export function createScablandsScene(course,options={}){
     townArtReplan?.(lifeTown.buildings);
   };
   const furnaceVents=[],furnacePlates=[];
-  let furnaceEffects=null, furnaceRig=null, furnaceModel=null, furnacePlace=null;
+  let furnaceEffects=null, furnaceRig=null, furnaceModel=null, furnacePlace=null, furnaceOpen=null;
   // The furnace's surfaces are photos, which carry their own rust and soot; the code adds only the road dust.
   const furnaceWear=createScrapWear({paint:0});
   const furnaceTravel=createTravelMeter(),furnaceWheels=[];
   const gateFire=addGateFire();group.add(gateFire.effects);gateFire.animate(0);
   // Big Bess has her own rig, like the furnace's: the Everburn escort moves it, and it stands at her Boneyard place otherwise.
-  let bessRig=null,bessPlace=null,bessEffects=null;
+  let bessRig=null,bessPlace=null,bessEffects=null,bessPlate=null;
   // Cinders in the air between the furnace's chimney and Big Bess's tank (FIELD-BATTLE-ASH), drawn only while the
   // battle's furnace is throwing them. `clock` is the last drawn second, so that the furnace's last fire can be timed.
   const cinderArc=createCinderArc();cinderArc.visible=false;group.add(cinderArc);
@@ -841,7 +845,7 @@ export function createScablandsScene(course,options={}){
   let chapterLamp, longCold;
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
-  let night1, night2, night1Bridge;
+  let night1, night2, night1Bridge, dotDiner = null;
   let createOpenView;
   let openLand;   // OPEN-SHARED: the open land's drawn parts, made the first time a job begins in the open
   let peopleSeconds = 0;
@@ -856,6 +860,7 @@ export function createScablandsScene(course,options={}){
   const mountedAsh = createMountedAsh(course, loadAsset);
   group.add(mountedAsh.group);
   const brandThief=createBrandThief(loadAsset);group.add(brandThief.group);
+  const emberTheft=createEmberTheft();group.add(emberTheft.group);
   const bellowsView=createBellowsView(course,loadAsset);group.add(bellowsView.group);
   let cinderRequested=false;
   function requestCinder(){
@@ -971,6 +976,8 @@ export function createScablandsScene(course,options={}){
           furnaceEffects=addFurnaceFire(furnaceRig,place,1.5);
           furnaceWheels.push(...wheelsOf(model,FURNACE_WHEEL));
           furnaceEffects.effects.add(furnaceEffects.dust=createDustTrail());
+          // NIGHTS-THINGS: the furnace stopped with its doors open and its step let down (src/world/furnace-open-look.js).
+          furnaceOpen=createFurnaceOpenLook();furnaceRig.add(furnaceOpen.group);
           return;
         }
         if(key==='bess'){
@@ -981,6 +988,8 @@ export function createScablandsScene(course,options={}){
           placeRig(bessRig,null,[],0,true,place,BESS_REST);
           bessRig.add(model);group.add(bessRig);
           bessEffects=addBessEffects(bessRig);
+          // NIGHTS-THINGS: Odessa's plate on the tank, drawn while she is plated (src/world/bess-plate-look.js).
+          bessPlate=createBessPlate();bessRig.add(bessPlate.group);
           bessWheels.push(...wheelsOf(model,BESS_WHEEL));
           return;
         }
@@ -1100,6 +1109,7 @@ export function createScablandsScene(course,options={}){
       furnaceEffects.placeSmoke(seconds,furnaceDrift);
       furnaceEffects.flame.uniforms.uTime.value=seconds;furnaceEffects.glowMaterial.uniforms.uTime.value=seconds;
       furnaceEffects.flames.forEach((flame,index)=>{flame.scale.y=3.8*(.85+.25*Math.abs(Math.sin(seconds*5.3+index*1.9)));});
+      if(furnaceOpen?.group.visible){furnaceOpen.follow(furnaceRig);furnaceOpen.animate(seconds);}
       // The last fire sinks as it burns out.
       furnaceEffects.lastFire.forEach((flame,index)=>{flame.scale.y=Math.max(.01,flame.userData.tall*lastFire*(.8+.3*Math.abs(Math.sin(seconds*5.9+index*2.7))));});
       const door=FURNACE_DOORS[furnaceEffects.glowingDoor];
@@ -1180,6 +1190,13 @@ export function createScablandsScene(course,options={}){
       townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, group.userData.drawnGroundHeightAt); group.add(night1.group); }
       night1?.update(worldJob, state, here, peopleSeconds);
+      // NIGHTS-THINGS: Dot's Diner on the Boneyard road in the chapters after Night 1, her oven's chimney cold or smoking by
+      // the ledger (src/world/dot-diner-look.js). Day 4's girder haul drives past it.
+      const dotChapter = worldJob?.definition?.id === 'story-day-4' && featureFlags.enabled('story-day-4') === true ||
+        inLongCold && featureFlags.enabled('story-night-5') === true;
+      if (dotChapter && !dotDiner) { dotDiner = createDotDiner(loadAsset); group.add(dotDiner.group); }
+      dotDiner?.update(dotChapter ? {lit: dotOvenLit(worldJob.chapter?.ledger ?? worldJob.definition?.chapterWorld?.ledger),
+        viewer: storyViewer, building: !townOutposts} : {}, peopleSeconds);
       if (worldJob?.night1 && !night1Bridge) {
         night1Bridge = createNight1Bridge(worldJob.definition.steps.find(step => step.id === 'cross-bridge').rails);
         group.add(night1Bridge.group);
@@ -1225,6 +1242,9 @@ export function createScablandsScene(course,options={}){
       const walker = state?.onFoot ? state.fighter : here;
       brandAshView.update(inRaid ? null : worldJob, drawnShift, brandLamps.firstLantern, walker);
       townRaidAshView?.view.update(inRaid ? worldJob : null, drawnShift, brandLamps.firstLantern, walker);
+      // NIGHTS-THINGS: each ember carried off from the store, in tongs, and its light going over the wall (src/world/ember-theft-look.js).
+      const raidRoster = worldJob?.job?.stepState?.roster;
+      emberTheft.update(raidRoster ? (worldJob.actors ?? []).filter(actor => raidRoster[actor.id]?.phase === 'carrying') : [], clock);
       if (worldJob?.riderFight && !roadRidersView) {
         roadRidersView = createBrandAshView({road:true,loadAsset});
         group.add(roadRidersView.group);
@@ -1259,10 +1279,12 @@ export function createScablandsScene(course,options={}){
         day4Look = createDay4Look();
         group.add(day4Look.group);
       }
-      day4Look?.update(worldJob, day4Enabled);
+      day4Look?.update(worldJob, day4Enabled, clock);
       forge.towerWork(gasStep?.craneControls ? worldJob.job.stepState : null);
+      // NIGHTS-THINGS: Night 5's ending pictures name the embers on the hearth (`hearthEmbers`, src/world/jobs/night-5-last.js),
+      // so the town's fire burns behind the people at the end.
       const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
-        (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined);
+        (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined) ?? gasStep?.hearthEmbers;
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
         gasStep?.gasLoad ? GAS_LOAD_RULE.forgeBeforeGasShare +
           (1 - GAS_LOAD_RULE.forgeBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : null);
@@ -1316,6 +1338,8 @@ export function createScablandsScene(course,options={}){
             ? worldJob.actors?.find(item => item.id === 'big-bess') : null;
         placeRig(bessRig,escort,worldJob?.job?.steps?.[worldJob.job.stepIndex]?.path||[],0,true,bessPlace,BESS_REST);
         bessRig.userData.plated = escort?.plated === true;
+        bessPlate?.update({plated: bessRig.userData.plated, lost: escort?.platesLost ?? 0});
+        bessPlate?.follow(bessRig);
         bessWear.follow(bessRig);
       }
       // Place each brazier at the carry step's named position.
@@ -1438,8 +1462,10 @@ export function createScablandsScene(course,options={}){
       }
       const exposed = stepNow?.furnaceOpen === true;
       if (furnaceRig) furnaceRig.userData.doorsOpen = exposed;
-      const glowingDoor = exposed ? (stepNow.furnaceQuenched ? null : 'rear')
-        : actor && furnace ? furnaceGlowingDoor(furnace) : null;
+      // NIGHTS-THINGS: stopped with its doors open, the furnace's rear firebox is drawn by its own look, and the barred door's
+      // lights and tongues stay hidden behind it; put out, the same doors stand open on a black firebox.
+      furnaceOpen?.update({doors: exposed ? 1 : 0, fire: stepNow?.furnaceQuenched ? 'out' : 'roaring', step: exposed});
+      const glowingDoor = exposed ? null : actor && furnace ? furnaceGlowingDoor(furnace) : null;
       for(const flame of furnaceEffects?.flames??[])flame.visible=flame.userData.door===glowingDoor;
       if(furnaceEffects)furnaceEffects.glowingDoor=glowingDoor;
       for(const vent of furnaceVents)vent.mesh.visible=vent.door===glowingDoor;
@@ -1466,8 +1492,8 @@ export function createScablandsScene(course,options={}){
     }
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
-    storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
-    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();bellowsView.dispose();
+    storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
+    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();

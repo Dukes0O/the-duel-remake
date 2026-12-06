@@ -1,10 +1,11 @@
-// The three lamps of "Light the Town" (EVERBURN-REMAKE, job 2), each the town lamp drawn by src/world/town-lamp-look.js
+// The lamps of "Light the Town" (EVERBURN-REMAKE, job 2), each the town lamp drawn by src/world/town-lamp-look.js
 // with a light of its own for the ground and walls around it. Presentation reads the job, never steps it.
 import * as THREE from 'three';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {BRAND_RULE} from './jobs/brand-rule.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {createTownLamp} from './town-lamp-look.js';
+import {createLampNightLook} from './lamp-night-look.js';
 
 // `surface` is the scrap surface the scene already has (or a function that answers it), so that three lamps do not
 // make three pictures of their own.
@@ -43,7 +44,7 @@ export function createBrandLamps({surface = null} = {}) {
   })();
   const glowMaterials = [];
   function clear() {
-    for (const lamp of lamps) lamp.look.dispose();
+    for (const lamp of lamps) { lamp.look.dispose(); lamp.night.dispose(); }
     for (const material of glowMaterials.splice(0)) material.dispose();
     lamps.length = 0;
     group.clear();
@@ -90,8 +91,12 @@ export function createBrandLamps({surface = null} = {}) {
           ring.userData.walkThrough = 'light';
           lamp.add(ring);
           group.add(lamp);
+          // NIGHTS-THINGS: the smothered state of src/world/lamp-night-look.js.
+          const night = createLampNightLook({lantern: glow.position, seed: index + 1});
+          night.group.name = `Smothered town lamp: ${place.id}`;
+          lamp.add(night.group);
           const burner = glow.position.clone().add(lamp.position);
-          lamps.push({id: place.id, look, glow, halo, ring, burner, lit: false});
+          lamps.push({id: place.id, look, glow, halo, ring, night, burner, lit: false, wasLit: false, smotheredAt: null});
         });
       }
       for (const lamp of lamps) {
@@ -114,12 +119,20 @@ export function createBrandLamps({surface = null} = {}) {
         lamp.ring.visible = step?.brand === true && (!chapter || step.places.some(place => place.id === lamp.id)) && !lamp.lit &&
           (worldJob.night1 || worldJob.job.stepState.brandSeconds > 0) && !worldJob.job.stepState.townEnding;
         lamp.halo.material.opacity = lamp.lit ? BRAND_LAMP_GLOW.opacity * lamp.brightness : 0;
+        // In Tin Town's raid and the dawn after it (story chapters only), a lamp that goes out while it is watched was smothered
+        // by the Ash Men.
+        const townNight = step?.kind === 'town-raid' || !!step?.dawnLamps;
+        if (townNight && lamp.wasLit && !lamp.lit && lamp.smotheredAt === null) lamp.smotheredAt = seconds;
+        if (!townNight || lamp.lit) lamp.smotheredAt = null;
+        lamp.wasLit = townNight && Boolean(lamp.lit);
+        lamp.night.update({lit: townNight && Boolean(lamp.lit), brightness: lamp.brightness, smothered: lamp.smotheredAt !== null,
+          since: lamp.smotheredAt === null ? 0 : seconds - lamp.smotheredAt});
       }
     },
     // The scene's own clock: the flame's flicker and the half second a lamp takes to come up.
     animate(now) {
       seconds = now;
-      if (group.visible) for (const lamp of lamps) lamp.look.setLit(lamp.lit, now, lamp.brightness);
+      if (group.visible) for (const lamp of lamps) { lamp.look.setLit(lamp.lit, now, lamp.brightness); lamp.night.animate(now); }
     },
     dispose() { clear(); glowMap.dispose(); ringShape.dispose(); ringMaterial.dispose(); },
   };
