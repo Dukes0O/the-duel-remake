@@ -345,7 +345,6 @@ async function clothPortraits(references) {
       const man=men.find(node=>node.name==='Ash '+ref.role+' · grey');
       if(!man) throw Error('Missing ordinary '+ref.role);
       const original=man.position.clone();
-      man.position.copy(lampPosition);
       const top=i*(height+34), at=man.position, eye={smotherer:1.52,thrower:1.34,raider:1.43}[ref.role];
       g.fillStyle='white';g.font='bold 18px sans-serif';
       ['Front photo','Lamp · front','Lamp · three-quarters','Left photo'].forEach((label,j)=>
@@ -354,6 +353,10 @@ async function clothPortraits(references) {
         const photo=new Image();photo.src='data:image/jpeg;base64,'+ref[key];await photo.decode();
         g.drawImage(photo,125,35,775,765,j*width,top+34,width,height);
       }
+      // Photo decoding yields to the normal game loop; place the subject only
+      // once all reference images are decoded and both exposures can run together.
+      man.position.copy(lampPosition);
+      for(const node of hidden) node.visible=false;
       for(const node of men) node.visible=node===man;
       for(const [column,angle] of [[1,0],[2,.84]]){
         const yaw=man.rotation.y+angle;

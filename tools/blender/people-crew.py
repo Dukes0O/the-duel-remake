@@ -1192,12 +1192,13 @@ def arm(person, spec, side):
             if arc > distance[-1] + .055:
                 continue
             influence = float(np.clip((distance[-1]+.055-arc)/.055,0.,1.))
-            axis = points[0] + tangent*arc
+            segment = min(np.searchsorted(lengths,arc,'right')-1,len(points)-2)
+            axis = points[segment] + tangent*(arc-lengths[segment])
             # Put the crown inside the coat's armhole. The cloth then falls away
             # from the upper arm to a slightly wider hem over the wrapped elbow.
-            axis[0] *= 1. - .10*max(0.,1.-arc/.16)
+            axis[0] *= 1. - .16*max(0.,1.-arc/.16)
             centre[0] += influence*(axis[0]-centre[0])
-            centre[2] -= influence*.012*max(0.,1.-arc/.16)
+            centre[2] += influence*.008*max(0.,1.-arc/.16)
             station[4] += influence*(np.interp(arc,distance,widths)-station[4])
             station[5] += influence*(np.interp(arc,distance,depths)-station[5])
     stations = thin(stations, .003, .05, lambda st: (st[0], st[4], st[5], *st[1]))

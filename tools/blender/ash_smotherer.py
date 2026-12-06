@@ -47,7 +47,7 @@ def fitting(work_clothes, byte_limit):
         'shells': shells,
         'fittings': [('wet sack roll', 610, 373, 177, 147, 302, 454, 2., 'chest')],
         'ash_shades': {'top':.66, 'armL':.71, 'armR':.71, 'legL':.76,
-                       'legR':.76, 'head':.79, 'wet sack roll':.54, 'wet sack spiral':.64},
+                       'legR':.76, 'head':.79, 'wet sack roll':.42, 'wet sack spiral':.43},
         # Rear-photo x, height row and forward-facing profile x follow the rope
         # from the knot across the wet sack, over the shoulder and down the chest.
         'rope': [([(463,327,477),(437,320,435),(402,317,388),(355,321,355),
