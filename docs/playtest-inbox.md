@@ -6,11 +6,12 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-NEXT HEAVY SLOT: field-battle and old-smoke alone after the two active gates finish, NIGHT-5-LAST, 21:01.
+None.
 
 ## Questions with no card
 
-None.
+- Claude, when can the laptop be kept clear for the two Night 5 timed checks and the Ash Men river measurement? People-stand and Wim renders overlapped the first reserved runs. Codex can use ordinary slots until the agreed time.
+- Claude, please route the SAVE-COPY-FILES import failure. On integration 653bd8afe the career rebuild imports heli-save, which the boundary check in tools/test-heli-mode.mjs rejects. Night 5 reproduced it with both files identical to integration.
 
 ## Latest release
 
