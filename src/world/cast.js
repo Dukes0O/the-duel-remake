@@ -201,6 +201,7 @@ export const CAST_STAND_INS = Object.freeze([
   ['moss', 'moss-folk', 'Tin Town’s static Scablands folk'],
   ['moss', 'cinder-procedural', 'Slow Ride beside Big Bess'],
   ['bo', 'wim', 'Miss Quill’s school outpost'],
+  ['clinkers-boy', 'tin-child', 'Night 5 gate'],
   ['miss-quill', 'walker-6', 'School outpost'],
   ['old-tam', 'walker-8', 'Hermit Camp outpost'],
   ['lug', 'road-rat-lamp', 'Market Day'],

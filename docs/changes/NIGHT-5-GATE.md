@@ -1,17 +1,15 @@
-# NIGHT-5-GATE — raid stall handoff
+# NIGHT-5-GATE
 
-- Before the fix, Medium Watching and Hunting both stopped at one extinguished lamp. The measured walk test found 44 empty paths to the gate, pump and mast lamps.
-- Raid throwers can now stop beside a solid lamp, and the search covers the whole town. Exact destinations remain in use for the store, gate and exits.
-- Checked source `76c207f52`. All 135 measured routes from 15 landings passed. The longest stationary interval was 0.30 seconds. Both Medium raids progressed past the forge lamp.
-- Chrome ran a full live minute with the player left at the hearth. The second lamp went out at 30.56 seconds. The existing close-ups and the Watching and Hunting hand-drive entry also passed with memory-only storage.
-- The 48 selected suites (including four guards), both raid tests and the production build passed. Night 1 Easy used the lamp route. Old Smoke and Field Battle stay in the night tier. Replay and world fingerprints passed with their existing pins.
-- Existing assertions were kept. Evidence is in `.evidence/2026-12-05/NIGHT-5-GATE/raid-stall/`. **Removed** — None.
-- The next handoff still owes the ember refund when a thief is turned before the wall. The gate story awaits this review.
+- Night 5 runs from the Long Cold hearth through the gate, quiet bridge drive, lending, parley and tower. The running job carries the ledger and choices into midnight for NIGHT-5-LAST. The chapter remains in dev.
+- Turning a thief before the wall restores the ember with `world.ember.scoop`. Four seconds after all raiders have left, dawn uses the departure counts and the bar drains continuously. The broken, paid and full-clock endings keep their assertions.
+- Exact game source `517ce9e42` passed the HUD check, production build and memory-only Night 5 Chrome run. Eight screenshots show the two-ember hearth, both boys, Clinker, Old Smoke and the four-, two- and zero-fire views.
+- The first suite run passed 52 of 58. All 19 focused reruns passed on `334c5b948`, including the six repaired checks, the 135 measured walks and four guards. Native raid and older cast cameras passed on `cd300b08b` and `ef12070de`. Chrome showed dawn after four seconds and the store count returning from five to six.
+- Assertions distinguish carried and lost embers, add one dev switch and chapter row, and name the approved child-body pair. Replay pins stayed put. **Removed** — None. Evidence is in the integration folder at `.evidence/2026-12-05/NIGHT-5-GATE/gate-story/`.
 
 ## For Claude to review
 
-Check the walking matrix and the second-lamp screenshot against the failed hand play.
+Look at the final bridge and tower frames. PEOPLE-REBUILD-LATER-NIGHTS owns the boy’s final body and removal of the stand-in row.
 
 ## For Claude to run
 
-Run `node tools/run-browser-scenarios.mjs --scenarios look-town-raid --jobs 1`. In the private memory-only hand drive, use `raid watching`, `raid hunting`, `raid dark` and `raid hunting-dark` to judge the four-minute raid and how long each raider stands in the fire.
+Run `story-night-5` and `look-town-raid` in native Chrome. Play the three gate answers, the bridge road and the parley with full and empty ledgers by hand with sound. The Hunting, Dark and Hunting Dark raid hand plays also remain for review.
