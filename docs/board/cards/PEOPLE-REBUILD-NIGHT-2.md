@@ -4,7 +4,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 ## Built by a Claude session on Opus, beside the Ash Men (Kyle, 5 December 2026)
 
-Kyle, 5 December 2026, 18:05: "For some of the people, I'm wondering if you might be able to kick those off yourself
+Kyle, 5 December 2026, about 18:00: "For some of the people, I'm wondering if you might be able to kick those off yourself
 in an Opus session. You can put it on high effort, maybe even extra effort, if that's what it takes." This card is
 the one: its list is written, the Walkers are in every chapter still to come, and the two boys of
 `PEOPLE-REBUILD-LATER-NIGHTS` wait for Wim's body.
