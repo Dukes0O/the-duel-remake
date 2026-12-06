@@ -92,9 +92,19 @@ export function day4GirdersStep() {
     pile, drop: store, path: towardBoneyard, maxKg: HOME_BUILDS.tower.kg, chapterStage: driveStage(start, 'flatbed')};
 }
 
+// DAY-4-HAUL-MARKER: the marker shows the road point after the one nearest the truck, never one behind the point it
+// shows already, so a truck that cuts across the flats picks the road up again where it rejoins it. The road's last
+// point is passed only inside its own radius: on the way home that point lies just inside Tin Town's gate, and the
+// yard beyond the fence is shown only once the truck is through. path.length means the pile or the yard.
 function routeIndex(path, index, player) {
-  while (index < path.length - 1 && closeEnough(player, path[index], 80)) index++;
-  return index;
+  if (!player || index >= path.length) return index;
+  let nearest = index, best = Infinity;
+  for (let i = index; i < path.length; i++) {
+    const metres = Math.hypot(player.x - path[i].position.x, player.z - path[i].position.z);
+    if (metres < best) { best = metres; nearest = i; }
+  }
+  const next = Math.max(index, Math.min(nearest + 1, path.length - 1));
+  return next === path.length - 1 && closeEnough(player, path[next]) ? path.length : next;
 }
 
 export function day4HaulLine(step, state) {
@@ -146,8 +156,10 @@ export function stepDay4Girders(step, state, view, dt) {
   const route = picked < GIRDER_COUNT ? step.path : [...step.path].reverse();
   if ((state.picked ?? 0) < GIRDER_COUNT && picked === GIRDER_COUNT) index = 0;
   index = routeIndex(route, index, here);
-  const target = dropped[0] ?? (picked < GIRDER_COUNT && index === route.length - 1 ? step.pile :
-    picked >= GIRDER_COUNT && index === route.length - 1 ? step.drop : route[index]);
+  // On the way out the road ends at the pile itself, so its last point already shows the pile by name.
+  const end = picked < GIRDER_COUNT ? step.pile : step.drop;
+  const atEnd = index >= route.length || index === route.length - 1 && closeEnough(end.position, route[index], 1);
+  const target = dropped[0] ?? (atEnd ? end : route[index]);
   return {state: {...next, index}, complete: false, events, requests: [{type: 'marker', place: target}]};
 }
 

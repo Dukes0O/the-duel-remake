@@ -192,6 +192,29 @@ test('a cold kiln has no count and a working kiln shows its progress', () => {
   assert.equal(worldHudStep({...step, embers: 2}, {stepState: {baked: 1}}).line, 'Embers baked: 1 of 2');
 });
 
+test('the haul marker stays ahead of a truck off the road, and leads home through the gate before the yard', () => {
+  // DAY-4-HAUL-MARKER (Claude's hand play, 6 December 2026): the marker moved on only within 80 m of the point it showed.
+  const step = day4GirdersStep(), path = step.path;
+  const marker = result => result.requests.find(request => request.type === 'marker').place;
+  const along = place => path.findIndex(row => row.id === place.id);
+  const moving = carPosition => ({carPosition, speedKmh: 10});
+  // Out: the truck leaves the road and runs across the flats 150 m beside it, halfway between two road points.
+  const k = Math.floor(path.length / 2), a = path[k].position, b = path[k + 1].position;
+  const dx = b.x - a.x, dz = b.z - a.z, across = Math.hypot(dx, dz);
+  const offRoad = {x: (a.x + b.x) / 2 - dz / across * 150, y: 0, z: (a.z + b.z) / 2 + dx / across * 150};
+  let result = stepDay4Girders(step, {}, moving(path[0].position), .1);
+  result = stepDay4Girders(step, result.state, moving(offRoad), .1);
+  assert(along(marker(result)) > k, `the marker shows road point ${along(marker(result))}, behind the truck beside point ${k}`);
+  // Home: loaded, 80 m short of the road's last point, which lies just inside Tin Town's gate.
+  const gatePoint = path[0].position;
+  const home = {loaded: 4, picked: 4, index: path.length - 2};
+  const outside = {x: gatePoint.x, y: 0, z: gatePoint.z + 80};
+  result = stepDay4Girders(step, home, moving(outside), .1);
+  assert.equal(marker(result).id, path[0].id, 'outside the fence the marker shows the gate, not the yard beyond the fence');
+  result = stepDay4Girders(step, result.state, moving({x: gatePoint.x, y: 0, z: gatePoint.z + 5}), .1);
+  assert.equal(marker(result).id, step.drop.id, 'through the gate the marker shows the forge yard');
+});
+
 test('three fire rules affect the same hearth, word and fence over both nights', () => {
   const initial = createDay4(fact(world(), road(3)));
   const want = [[1, 3, 3, 'west-fence-mended'], [2, 3, 5, 'day-4-families-inside'], [1, 2, 2, 'day-4-families-turned-away']];
