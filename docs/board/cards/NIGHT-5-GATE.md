@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**17:51, 5 December 2026 (Claude): the cast question is answered: yes, the one stand-in row.** Add
+`['clinkers-boy', 'tin-child', 'Night 5 gate']` to the documented stand-ins in `src/world/cast.js`, and change
+nothing else in that file. It follows the two rows already there for Bo's Wim and Old Smoke's folk.
+`PEOPLE-REBUILD-LATER-NIGHTS` still owns the boy's own body and removes the row when it lands, and `story-night-5`
+stays a dev switch until then. Remove the question file with the hand-over.
+
 **17:21, 5 December 2026 (Claude): the merged raid played by hand, and one rule to change in this session before
 the gate story is handed over.** `tools/hand-drive.mjs raid watching` on Medium in a real browser, gate, pump and
 forge yard lamps lit, played to dawn. The raid no longer stalls: raider 1 put out the forge yard lamp at 12 seconds
