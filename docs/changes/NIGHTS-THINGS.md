@@ -178,6 +178,25 @@ game does not change; the card's line that Night 1 is in the released game does 
   `day-3-sack-burst`, and the first hole close: `day-3-hole-open`, `day-3-hole-crusted`, `day-3-hole-crumbling`. It
   then times frames on Performance on the bridge on both days, with the men drawn and with them hidden, and writes
   `girder-men.json`. A row in `tools/run-browser-scenarios.mjs` runs it when its files change.
+- **Checked on the laptop, 6 December 2026, on `bd4b6e495` (Claude).** The four guards; 34 suites that name the changed
+  files (`test-day-3*`, `test-barricades-walking`, `test-everburn-job1`, `-job2`, `-job4`, `test-everburn-play-start`,
+  `test-everburn-screens-start`, `test-field-battle`, `test-night-1*`, `test-night-2*`, `test-old-smoke`,
+  `test-onfoot-figures`, `test-onfoot-weapons`, `test-road-riders`, `test-run-gas*`, `test-scablands-drawn-feet`,
+  `-hills`, `-map`, `-regions`, `-scene`, `-size`, `-solid`, `-things`, `test-site-ground`, `test-tunnels`,
+  `test-browser-scenarios`, `test-repo-hygiene`); the scenes `look-girder-men`, `night-1-look`, `story-day-3`,
+  `look-night-1-lamp`, `look-night-2-fight` and `look-town-raid`; and `npm run build`. All pass.
+- **Frame time on Performance** (1280 x 720, RTX A1000 Laptop GPU, with the night check's browser scenes running on the
+  laptop at the same time): Night 1's bridge, 1.5 ms a frame with the men (95th percentile 2.2 ms, 178 draw calls) and
+  3.5 ms without them (7.1 ms; the other runs on the laptop, not the men, make the second figure the larger); Day 3's
+  bridge, 3.1 ms with the men (5.2 ms, 191 draw calls) and 2.7 ms without (3.8 ms, 178 calls). Far inside 16.7 ms.
+- **Judged in the pictures (Claude).** Night 1: the man stands on the left chord, his arm up, and the sack leaves his
+  hand over the road; he reads at a glance from the car. Day 3: the men stand on both chords, the sack falls onto Bess's
+  tank and bursts there in the puff, and the crust covers the first hole with the spray stopped. **Left as it is:** the
+  drawn shadow on her tank shows only faintly (about 50 pixels changed at 1280 x 720 as the sack comes down), and from
+  the car behind her (`day-3-halfway-driver-seat`) neither the sack nor its shadow can be picked out, partly under
+  Moss's line. By Kyle's measure of 6 December 2026 (finished at 95% as the player sees it), no further round is made
+  before the merge; the hand drive of Day 3 on `CLAUDE-HAND-DRIVES` judges it from the car in play, and a card follows
+  only if the throw does not read there.
 
 ## Shared
 
