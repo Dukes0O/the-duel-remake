@@ -9,6 +9,7 @@ export const pageFunctions = {
   actionReady: scout.actionReady, click: scout.click, roamReady: scout.roamReady, loadWorld: scout.loadWorld,
   placeCar: scout.placeCar, advance: camp.advance, walkAt: camp.walkAt, choose: toll.choose,
   setClock: seconds => { window.__qaApp.duel.state.arena.worldJob.open.daySeconds = seconds; },
+  visualReady: () => window.__qaApp.visualReady,
   focusGame: () => document.activeElement?.blur?.(),
   mission: (id, carrying) => {
     const active = window.__qaApp.duel.state.arena.worldJob.open.parts.missions?.active;
@@ -29,12 +30,21 @@ export function pageSource(name, ...args) {
   return '(' + pageFunctions[name] + ')(' + args.map(value => JSON.stringify(value)).join(', ') + ')';
 }
 
+// The game does not step while its renderer gets ready (a beat that brings a new figure starts such a pause), and it lets
+// go of held keys then, so a step or a key press sent in the pause is lost. Each one waits until the game is ready
+// (OPEN-T-SALT-MILE round 2: the night mail's walk to the hut fell inside the pause its own beat began).
+const STEPS = new Set(['advance', 'walkAt']);
+
 export async function openFriendsScenario(context, id, world, start, destination) {
-  const evaluate = (name, ...args) => context.evaluate(pageSource(name, ...args));
   const wait = (name, ...args) => context.waitFor(pageSource(name, ...args), name, 120000);
+  const evaluate = async (name, ...args) => {
+    if (STEPS.has(name)) await wait('visualReady');
+    return context.evaluate(pageSource(name, ...args));
+  };
   const use = async (seconds = 1 / 30) => {
     const interact = type => context.command('Input.dispatchKeyEvent',
       {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
+    await wait('visualReady');
     await evaluate('focusGame');
     await interact('keyDown');
     try { await evaluate('advance', seconds); }

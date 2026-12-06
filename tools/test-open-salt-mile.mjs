@@ -490,5 +490,29 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
   assert.equal(plain.advance(1), 'A line.', 'a line that names no storyline never gives way');
 }
 
+// 16. Round 2. The browser game does not step while its renderer gets ready (the night mail's hut beat brings such a
+// pause), and it lets go of held keys then. The friends scenes' steps and key presses wait until the game is ready.
+{
+  let ready = true;
+  const sent = [];
+  const named = source => Object.keys(pageFunctions).find(name => source.startsWith('(' + pageFunctions[name] + ')('));
+  const context = {
+    navigate: async () => {},
+    evaluate: async source => { sent.push({step: named(source), ready}); return true; },
+    // The pause ends while the scene waits for it.
+    waitFor: async source => { if (named(source) === 'visualReady') ready = true; return true; },
+    command: async (_name, {type}) => { sent.push({step: type, ready}); },
+  };
+  const {evaluate, use, walk} = await openFriendsScenario(context, id, from('board', [], base({night: 7})),
+    readBoard, board);
+  for (const step of [() => evaluate('advance', .5), () => walk(lug), () => use(.6)]) {
+    ready = false;
+    await step();
+  }
+  const early = sent.filter(row => ['advance', 'walkAt', 'keyDown'].includes(row.step) && !row.ready);
+  assert.deepEqual(early, [], 'no step or key press reaches a game that is not ready');
+}
+
 console.log('The Salt Mile: switch, director, course, board, ignoring, tin, offer, six race ends, rematch, outing, ' +
-  'saves, people, look, the browser script, the dusk light, the parked car and the board\'s line passed.');
+  'saves, people, look, the browser script, the dusk light, the parked car, the board\'s line and the scenes\' wait ' +
+  'for the game passed.');
