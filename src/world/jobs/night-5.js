@@ -180,7 +180,7 @@ function prepareStep(state, job) {
   return {...state, camera: step.camera ?? null, farFires, pot: step.pot ?? null, potHeat: step.potHeat ?? null, blanket: step.blanket ?? null,
     sceneLight: step.sceneLight === hearthLight && state.hearth?.low ? {...hearthLight, intensity: 9} : step.sceneLight ?? null,
     ...(step.id === 'walk-to-gate' && {night: true}),
-    ...(step.id === 'last-picture' && state.lastNight?.ending !== 'cold-town' && {night: false, dawn: true})};
+    ...(step.id === 'last-dawn' && {night: false, dawn: true})};
 }
 
 function advanceNight5(worldJob, previous, job) {

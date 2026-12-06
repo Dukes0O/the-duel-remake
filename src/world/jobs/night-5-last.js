@@ -170,7 +170,7 @@ function endingPicture(chapter) {
   const shared = ending === 'shared-fire';
   const cold = ending === 'cold-town';
   const point = cold ? roadAt(gateAlong - 11) : quiet ? gate : hearth;
-  const listener = near(point, cold ? -.7 : -2.5, cold || quiet ? -4.4 : -5.4);
+  const listener = near(point, cold ? -.7 : quiet ? -2.5 : 3.7, cold || quiet ? -4.4 : 7);
   const cast = cold ? [person('auntie-solder', near(point, .7, -.6), 0)]
     : quiet ? [person('auntie-solder', near(point, -.8, 2), 0)]
     : shared ? [auntie(), {...oldSmoke(near(point, -1.65, 1.7), .9, 'sleep'), seat: 'stool'}]
@@ -274,13 +274,19 @@ function showSurround(job, road, stopped) {
 
 function ending(chapter, job) {
   chapter = chooseLastNightEnding(chapter);
-  put(job, endingPicture(chapter));
+  const picture = endingPicture(chapter);
+  put(job, picture);
   if (chapter.lastNight.ending === 'cold-town') {
     for (const row of coldEscape(chapter)) put(job, row);
     cue(job, 'long-cold-hearth-out', 'story.hearth.out', hearth);
   }
   if (chapter.lastNight.ending === 'shared-fire') put(job, sharedRoad());
-  go(job, 'last-picture');
+  if (chapter.lastNight.ending === 'cold-town') go(job, 'last-picture');
+  else {
+    put(job, {...picture, id: 'last-dawn', kind: 'night-5-action', action: 'still', then: 'last-picture',
+      stationary: true, seconds: 3.2, scene: null});
+    go(job, 'last-dawn');
+  }
   return chapter;
 }
 

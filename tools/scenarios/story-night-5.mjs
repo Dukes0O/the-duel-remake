@@ -356,6 +356,10 @@ export async function run(context) {
     const ending = {four: 'shared-fire', two: 'friends', none: 'cold-town', alone: 'alone'}[key];
     await wait('last-picture', 'lines');
     assert.equal(await context.evaluate(js(() => window.__qaApp.duel.state.arena.worldJob.chapter.lastNight.ending)), ending);
+    await context.waitFor(js(() => {
+      const people = window.__render.scene.getObjectByName('Wasteland story people');
+      return people?.visible && people.children.some(person => person.visible);
+    }), 'ending cast drawn');
     await context.screenshot('ending-' + ending);
     if (ending === 'cold-town') {
       await wait('cold-road');
