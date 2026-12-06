@@ -86,7 +86,7 @@ const bearing = (Math.min(...fireBearings) + Math.max(...fireBearings)) / 2;
 const towerTarget = {x: towerEye.x + Math.sin(bearing) * 650,
   y: towerEye.y + 14, z: towerEye.z + Math.cos(bearing) * 650};
 const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: true};
-const gateCut = {position: tilt(offset(gateMeeting.position, -.65, .85), 1.65),
+const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65),
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
 const bridgeCut = {position: tilt(offset(bridgeListener, 1.8, 1.4), 1.6),
   target: tilt(clinkerAt, .86), fov: 48, keepFrame: true};

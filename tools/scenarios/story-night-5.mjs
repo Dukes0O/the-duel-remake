@@ -121,7 +121,7 @@ export async function run(context) {
   const ready = () => context.waitFor("window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'",
     'Scablands art ready', 120000);
   const proofs = {};
-  for (const key of ['two', 'four', 'none']) {
+  for (const key of ['four', 'two', 'none']) {
     await context.evaluate(js(prepare, ledger(key)));
     await context.waitFor(story('control', 'story-night-5'), 'Night 5 offered in the yard', 90000);
     await context.evaluate(story('control', 'story-night-5', true));
