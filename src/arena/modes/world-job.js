@@ -10,6 +10,7 @@ import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
 import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMuleRail} from './home-mule.js';
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
+import {MESA_RADIO_ID, mesaMouth} from '../../world/jobs/day-3-mesa-rule.js';
 import {createStoryPeople, advanceStoryPeople} from '../../world/jobs/story-people.js';
 import {NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute,
   night2CampSolids, stepNight2Siege, watchNight2Camp, watchNight2Riders} from '../../world/jobs/night-2.js';
@@ -1234,7 +1235,8 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
       position(duel, duel.state), chaseStep.roadWidthMetres, dt);
   }
   if (duel.course.def.scablands && actor.position && !actor.train) {
-    const at = stepMover(before, actor.position, {radius: 1.3, grade: TRUCK_GRADE, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid, height: before.y});
+    const at = stepMover(before, actor.position, {radius: 1.3, grade: TRUCK_GRADE, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid,
+      height: before.y, tunnels: chaseStep?.mesaTunnel ? duel.course.groundTunnels : null});
     actor.position.x = at.x; actor.position.z = at.z; actor.position.y = at.y;
     actor.hasFloorHeight = true;
     if (at.blocked) arrived = false;
@@ -2485,6 +2487,12 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     }
   }
   const talkStep = worldJob.job.steps[worldJob.job.stepIndex];
+  const mesaRadio = worldJob.definition.mesaRadio;
+  if (mesaRadio && talkStep?.kind === 'escort' && !worldJob.mesaRadioOpened && state.stageTimeSec >= 70) {
+    worldJob.mesaRadioOpened = true;
+    beginOpenTalk(duel, worldJob, {id: MESA_RADIO_ID, person: mesaRadio.caller, scene: mesaRadio.scene, asked: [], radio: true});
+    return null;
+  }
   if (worldJob.definition.routineRun?.passenger && !worldJob.passengerAboard) {
     worldJob.passengerAboard = true;
     if (Object.hasOwn(SOUND_BANK, ROUTINE_CUES.learnt)) duel.emit({arenaTell: {id: 'routine-passenger',
@@ -2524,6 +2532,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (!before) duel.emit({talkOpened: true});
     const screen = next.stepState.screen;
     const chosen = next.events.find(event => event.type === 'talkChoice');
+    if (mesaRadio && talkStep.id === MESA_RADIO_ID && chosen) worldJob.mesaRadioAnswer = chosen.id;
     // OPEN-SHARED: the open land stands still during a talk, and hears what was chosen when it moves again.
     if (talkStep.openPerson) {
       const asked = next.stepState.talk?.asked ?? [];
@@ -2867,7 +2876,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     thingsHit,
     carrying: worldJob.carrying, inventory: worldJob.inventory ?? [], lamps: worldJob.job.steps[worldJob.job.stepIndex]?.lamps ?? [],
     places: worldJob.places ?? {}, placeHealth: worldJob.placeHealth,
-    difficulty: state.cpuDifficulty, controls:worldJob.controls??{}, interact:state.input?.interact===true,
+    difficulty: state.cpuDifficulty,
+    controls: currentStep?.kind === 'mesa-bore' ? worldJob.mesaMachineInput : worldJob.controls ?? {},
+    boringGround: currentStep?.kind === 'mesa-bore' ? worldJob.mesaGround : undefined,
+    interact: state.input?.interact === true,
     grapple:(raised && state.crewGear?.id==='grapple'&&state.footWeapons?.selected===state.crewGear.id)||state.input?.interact===true,
     train:worldJob.actors.find(actor=>actor.train),
     contact, waveCleared: worldJob.clearedWaves};
@@ -2984,9 +2996,17 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     view.open = {world: worldJob.open.world, holds: worldJob.open.holds, leave: openStep.leave, deckTown: !!worldJob.deckTown,
       ...(checkpointsEnabled && openRoam && {lightsLadder: worldJob.open.world.ledger.made.includes('way/patience-ladder') || beaconLadder(worldJob.open.world)})};
   }
+  if (worldJob.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached) {
+    const here = view.onFoot ? view.fighter?.position : view.carPosition;
+    if (here && Math.hypot(here.x - mesaMouth.x, here.z - mesaMouth.z) < 25) worldJob.mesaReached = true;
+  }
   const next = night2Knockout
     ? {...worldJob.job, stepIndex: previousStep + 1, events: [night2Knockout], requests: []}
     : stepJob(worldJob.job, view, dt);
+  if (worldJob.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached && !next.done) {
+    next.requests = next.requests.filter(request => request.type !== 'marker');
+    next.requests.push({type: 'marker', place: {id: 'mesa-rescue', name: 'The mesa', position: mesaMouth, radius: 10}});
+  }
   if (night2Knockout) settleNight2Knockout(worldJob, currentStep, state.combatWrecking);
   if (worldJob.open) {
     worldJob.openJobEvents = roadResult ? [...next.events, roadResult] : next.events;
@@ -3007,6 +3027,14 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   routeWorldNight2(duel, worldJob, previousStep, next);
   worldJob.job = next;
   if (next.stepIndex !== previousStep) stageChapterStep(duel, worldJob);
+  if (currentStep?.kind === 'mesa-bore') {
+    const borer = next.stepState.borer ?? previousStepState.borer;
+    if (borer?.segments.length && borer.distanceM - (worldJob.mesaDrawnMetres ?? 0) >= .5) {
+      duel.course.setGroundTunnels(borer.segments);
+      worldJob.mesaDrawnMetres = borer.distanceM;
+    }
+    for (const event of next.events) if (event.cue) duel.emit({mesaBorerCue: event.cue});
+  }
   if (worldJob.open && currentStep?.kind === 'roam' && worldJob.vehicle?.id === 'flatbed' &&
       duel.featureFlags?.enabled('home-ground') === true) {
     syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);

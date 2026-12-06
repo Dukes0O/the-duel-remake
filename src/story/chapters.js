@@ -86,6 +86,7 @@ const DAY_3 = {
   hearthLine: "Go and see Moss in the forge yard. We'll bank the hearth when you get back.",
   buildJob: (seed, context) => context.day3FromProfile(seed, context.profile),
   restartJob: (definition, context) => context.day3FromProfile(definition.seed, context.profile),
+  restartFromPause: true,
   settle: (profile, chapter, {settleDay3}) => settleDay3(profile, chapter),
   keepReplay: (profile, chapter, expected, {keepDay3Replay}) => keepDay3Replay(profile, chapter, expected),
   page: (ledger, options, {day3Page}) => day3Page(ledger),

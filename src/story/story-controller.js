@@ -14,6 +14,9 @@ import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world
 import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
 import {night1Job, night1Page} from '../world/jobs/night-1.js';
 import {day3Job, day3Page, day3Remembered, keepDay3Replay, settleDay3} from '../world/jobs/day-3.js';
+import {mesaRadioScene} from '../world/jobs/day-3-mesa.js';
+import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTrouble} from '../world/jobs/day-3-mesa-rule.js';
+import {applyChoice} from './ledger.js';
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {keepNight1Replay, settleNight1} from './night-1-save.js';
@@ -272,7 +275,9 @@ class StoryController {
     }
     const profile = savedProfile ?? app.profile;
     const runs=emberRuns(profile),difficulty=app.cpuDifficulty;
-    const battle = road === 'boneyard' && emberBattleOpen(profile);
+    const mesaEnabled = app._switches().enabled('story-day-3') === true;
+    const mesaTunnel = mesaEnabled && savedLedger(profile)?.marks.includes('tunnel-open');
+    const battle = road === 'boneyard' && !mesaTunnel && emberBattleOpen(profile);
     let routineRun = null, atStart = null, savedAtStart = null;
     if (tracksRoutine && !battle && night2Banked(savedLedger(profile))) {
       atStart = {...worldForProfile(profile, app.seed), legacyHandRuns: runs};
@@ -282,8 +287,11 @@ class StoryController {
       routineRun = {night, passenger: passenger ? {id: passenger.id, name: passenger.name} : null};
       savedAtStart = {ledger: savedLedger(profile), open: savedOpenRecord(profile)};
     }
+    const caller = mesaEnabled && atStart && mesaTrouble(atStart.ledger);
+    const mesaRadio = caller ? {caller, scene: mesaRadioScene(atStart.ledger, caller)} : null;
     const job = battle ? fieldBattleJob({runs,difficulty}) :
-      gasRunJob({road,feud:emberFeud(profile),runs,difficulty,furnaceDead:emberFurnaceDead(profile),routineRun});
+      gasRunJob({road,feud:emberFeud(profile),runs,difficulty,furnaceDead:emberFurnaceDead(profile),routineRun,
+        mesaTunnel, mesaRadio});
     const started = app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
     if (started && savedAtStart) {
       const keep = app.duel.state.arena.worldJob;
@@ -530,9 +538,17 @@ class StoryController {
       if (trip) {
         const world = {...worldForProfile(previous, app.seed), legacyHandRuns: emberRuns(previous)};
         const measured = job.routineGasArrival;
-        const delivery = arrived?.ok && typeof measured?.clean === 'boolean' && world.ledger.night === trip.night &&
-          arriveHandRun(world, {...measured, passenger: trip.passenger?.id});
-        const kept = delivery && delivery.world !== world && settleOpenWorld(arrived.profile, reserveOuting(delivery.world), {
+        const validMeasurement = typeof measured?.clean === 'boolean' && Number.isSafeInteger(measured.load) &&
+          measured.load >= 0 && measured.load <= GAS_ROUTINE.fullLoad;
+        const answer = validMeasurement && job.mesaRadioAnswer && answerMesaRadio(world.ledger, job.mesaRadioAnswer);
+        let ledger = answer ? applyChoice(world.ledger, {id: MESA_RADIO_ID + '/' + job.mesaRadioAnswer, effects: answer.effects}).ledger : world.ledger;
+        if (answer && job.mesaReached) ledger = applyChoice(ledger, {id: 'day-4/mesa-reached', effects: mesaRescueEffects(ledger)}).ledger;
+        const candidate = {...world, ledger};
+        const tripMeasurement = answer?.mossAlone
+          ? {...measured, load: Math.max(0, measured.load - MESA_RESERVE_GAS_LOSS), clean: false} : measured;
+        const delivery = arrived?.ok && validMeasurement && world.ledger.night === trip.night &&
+          arriveHandRun(candidate, {...tripMeasurement, passenger: trip.passenger?.id});
+        const kept = delivery && delivery.world !== candidate && settleOpenWorld(arrived.profile, reserveOuting(delivery.world), {
           atStart: world, savedAtStart: job.savedRoutineAtStart,
         });
         if (kept?.ok) {

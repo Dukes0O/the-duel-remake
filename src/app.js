@@ -1,4 +1,4 @@
-import {borrowedMachine, homeMachineLabels, machineHomeActions, readMachineInput} from './machines/input.js';
+import {borrowedMachine, digStepControls, homeMachineLabels, machineHomeActions, readMachineInput} from './machines/input.js';
 import {observeFlightPracticeEvents, prepareFlightPracticeStep, stepFlightPractice} from './control-course-flight.js';
 import {onFootHint} from './onfoot-hints.js';
 import {CONTROL_COURSES, ControlCourse} from './control-courses.js';
@@ -782,12 +782,15 @@ export class App {
     const timberOuting = vehicle === 'timber';
     if (!this._canTakeOpenVehicle(vehicle, savedOpenRecord(profile)?.home)) return false;
     if (timberOuting) vehicle = 'flatbed';
-    const routineRoads = night2Banked(savedLedger(profile)) && this.gasRunAvailable(profile) ?
-      (emberBattleOpen(profile) ? ['long'] : GAS_RUN_ROADS) : [];
+    const ledger = savedLedger(profile), mesaEnabled = this._switches().enabled('story-day-3') === true;
+    const mesaTunnel = mesaEnabled && ledger?.marks.includes('tunnel-open');
+    const routineRoads = night2Banked(ledger) && this.gasRunAvailable(profile) ?
+      (emberBattleOpen(profile) && !mesaTunnel ? ['long'] : GAS_RUN_ROADS) : [];
     // HOME-GROUND-2: the one reading of the laptop's clock for the player's ground, as the outing opens.
     const homeClock = this._switches().enabled('home-ground') === true ? Date.now() / 1000 : undefined;
     const job = openRoamJob(profile, this.seed, {
       playerName: this.player.name, legacyHandRuns: emberRuns(profile), routineRoads, homeClock, vehicle, arrival,
+      mesaEnabled,
       ...(timberOuting ? {timberOuting: true} : {}),
     });
     if (!this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, replaceOpenRun, restartOwner})) return false;
@@ -1004,6 +1007,7 @@ export class App {
     if (this.duel.state.arena?.result?.reason === 'people-harm-failed' && this._switches().enabled('people-harm') === true)
       return this.worldJobAgain();
     if (this._story.restartChapterInPlace()) return true;
+    if (chapterForJob(this.duel.state.arena?.worldJob)?.restartFromPause === true) return this.worldJobAgain();
     if(this.duel.drivingLesson)return this.nextLessonAttempt();
     if(this.duel.state.bowlNight)return this.duel.retryBowlEvent(); // BOWL-HOOKS: the same event again
     // A helicopter visit has no run to restart; the pause menu leaves it.
@@ -3005,7 +3009,9 @@ export class App {
 
   // ---- input -----------------------------------------------------------
   activeInputContext() {
-    return this.inputContext ?? (this.duel.state.status === 'menu' ? 'menu' :
+    const state = this.duel.state, job = state.arena?.worldJob?.job;
+    if (state.status === 'racing' && job?.steps?.[job.stepIndex]?.kind === 'mesa-bore') return 'machine';
+    return this.inputContext ?? (state.status === 'menu' ? 'menu' :
       this.duel.state.status === 'heli' && this.heliSession ? 'heli' :
       this.duel.state.onFoot ? 'foot' : borrowedMachine(this.duel.state, this._switches()) ? 'machine' :
       drivingFireTruck(this.duel.state) ? 'firetruck' : 'car'); // TOWN-FIRE-JOB: H sprays
@@ -3136,8 +3142,13 @@ export class App {
       if (input.device && !Object.values(input.keyboard).some(Boolean)) this.activePromptDevice = input.device;
       if (world) {
         const options = promptControlOptions(this);
-        const labels = this._homeMachineLabels(options);
-        world.homeMachineInput = {...machineHomeActions(input), labels};
+        const job = world.job;
+        if (job?.steps?.[job.stepIndex]?.kind === 'mesa-bore')
+          world.mesaMachineInput = digStepControls('borer', 'work', input).controls;
+        else {
+          const labels = this._homeMachineLabels(options);
+          world.homeMachineInput = {...machineHomeActions(input), labels};
+        }
       }
       this.duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: world?.homeMachineInput?.interact});
       return;

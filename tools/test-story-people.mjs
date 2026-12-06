@@ -231,7 +231,7 @@ for (const [id, person] of Object.entries(CAST)) {
   assigned.set(identity, id);
 }
 // OPEN-WRITE-5 registers these people before OPEN-T-FINDS gives them their figures.
-const writtenOnly = new Set(['maud-bolt', 'kit-bolt', 'vera-spoke', 'ned-spoke']);
+const writtenOnly = new Set(['maud-bolt', 'kit-bolt', 'vera-spoke', 'ned-spoke', 'hesp']);
 for (const id of writtenOnly)
   assert.ok(!Object.hasOwn(CAST, id), id + ' has a figure now and must leave writtenOnly');
 for (const id of [...PERSONS.filter(id => !id.startsWith('grower-') && !writtenOnly.has(id)), ...Object.keys(CREW), VESPER.id])

@@ -634,7 +634,11 @@ export class Duel {
     // Keep a valid index for code that reads the course list; the arena
     // itself always reads `this.course` and `state.arena`.
     s.stageIndex = Math.max(0, COURSE.findIndex(course => course.id === 'titan-arena'));
-    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town'), scablandsRealism: this.featureFlags.enabled('scablands-realism')});
+    const mesaGround = this.featureFlags.enabled('story-choices') && this.featureFlags.enabled('story-day-3') &&
+      (job?.groundTunnels || job?.steps?.some(step => step.kind === 'mesa-bore'));
+    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town') || !!mesaGround,
+      scablandsRealism: this.featureFlags.enabled('scablands-realism')});
+    if (mesaGround && job.groundTunnels?.length) this.course.setGroundTunnels(job.groundTunnels);
     delete s.tyreSlipRules; delete s.tyreSlip; delete s.engineCurve;
     delete s.tune; delete s.fuel; // LAB-TUNE: an arena event is never tuned, and never inherits a tank
     this._obstacleQueryCache = new Map(); this._obstacleArray = this.course.features.obstacles;

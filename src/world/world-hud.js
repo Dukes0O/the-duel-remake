@@ -88,6 +88,14 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
   switch (step.kind) {
+    case 'mesa-bore': {
+      const {borer, survey} = stepState;
+      const distance = (borer?.distanceM ?? 0).toFixed(1);
+      const lever = Math.round((borer?.lever ?? 0) * 100);
+      const grade = survey ? ` Rise ${survey.riseM.toFixed(2)} m over ${survey.distanceM} m.` : '';
+      line = `Mabel: ${distance} / 40 m. Thrust ${lever}%.${grade} ${borer?.message ?? step.what}`;
+      break;
+    }
     case 'roam':
       line = '';
       break;
@@ -206,6 +214,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
     found, stepState: job?.stepState, spray, render}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
+  if (worldJob?.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached && step?.kind === 'escort')
+    next.line = 'Go to the mesa. Moss will take Bess home.';
   const openMission = worldJob?.open?.parts.missions?.active;
   if (openMission?.mission.kind === 'escort') next.line = 'There are ' + openMission.state.tyres + ' ' +
     (openMission.mission.rule.load.what ?? 'items') + ' on the cart.';
