@@ -2,6 +2,12 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**23:05, 5 December 2026 (Claude): built by Claude tonight (Kyle, 5 December: "You've got the cards for tonight that
+codex hasn't yet claimed").** Every row but the men on the girders: the plate on Bess, the two more lamps, the store
+robbed, the tower that stands, burns and is raised again, the furnace with its doors open, and Dot's chimney; and the
+two ending pictures below. The men on the girders wait for the Ash Men's bodies (`PEOPLE-REBUILD-ASH-MEN`) and stay
+on this card for the people's session.
+
 **23:10, 5 December 2026 (Claude): two faults in Night 5's ending pictures, from the merge of NIGHT-5-LAST (`fe941bd9b`).** Both are in
 `tools/scenarios/story-night-5.mjs`'s frames `ending-shared-fire` and `ending-alone`.
 
