@@ -1,17 +1,16 @@
-# Ash riders in the Dusthawk / work in progress
+# Ash riders in the Dusthawk
 
-The Scablands frame now seats the raider in the drawn Ash Dusthawk, follows its pitch and roll, empties the wreck and returns the original helmeted driver when another job takes the mesh.
-The wheel-centre-to-glove distances were 8.7 and 3.6 mm inside the 23 mm rim. The hood cleared the roof by 19 mm and the boots cleared the floor by 52 and 37 mm. The released car still carries its original helmet in the comparison.
-The smotherer wears a patch from his rear coat photograph under the pack arm. The long tan band is gone from most of the side. A short step remains just above the belt in the same lamp view.
-All mesh buffers and eleven smotherer clips match the release byte for byte. The raider changes only his driving clip. The thrower keeps his accepted file.
-On `4075b5c8e` the production build passed in 5.81 s, all three targeted Ash body checks passed and the fitted-surface and driver-reuse checks passed. The joined lane finished 108/109 ordinary suites. All four guards and all four named card suites passed. The two native Blender suites await disk capacity.
-The real Wash frame failed before the fix and passed afterwards. All three Wash difficulties passed on the first camera. The separate exit capture showed the men leave. Full framing from the player's approach and the regular lamp check await native capacity.
-The one failing walking check found 19 extra and eight missing boxes in seven lamps on joined integration. Excluding only its smoke/ash drawings reproduces all 2,791 pinned boxes. The walking owner has a verified fix on `515b8dba0`.
-Assertions added for the actual mounted scene, real crew exit, wheel contact, cabin clearance, wreck, reused vehicle, Night 2 and adjacent Road Rat. Existing replay and geometry limits stay in force.
-**Removed** the shared saddle offset and the stock driver from occupied and vacated Ash cars. The vehicle factory retains the stock driver for its other owners.
+The Scablands frame seats the raider in the moving Dusthawk and keeps the wreck empty when his crew leaves. Reusing the car restores its stock driver. Night 2 and the Road Rats keep their own crews.
+The gloves reach the 23 mm steering-wheel rim within 8.7 and 3.6 mm of its centreline. The hood clears the roof by 19 mm and the boots clear the floor by 52 and 37 mm. Only the raider’s driving clip changed.
+One photographic fit replaces most stretched lines under the smotherer’s pack arm. All his mesh buffers and eleven clips match the release. The thrower retains his accepted model.
+At `1063ee8fe`, 108/109 ordinary lane suites passed, including core, both replay guards, world composition and all four named rider/body suites. The remaining two selected Blender suites passed (480 placement checks and 21 Vesper cases). The three Ash body checks and final grip measurements passed on `4075b5c8e`.
+After the walking fix `3515c057c` joined at `dad68d88a`, the outstanding walking suite passed 40/40 with all 2,791 pinned boxes. The real Wash frame passed again and the production build passed in 1.81 s.
+The ordinary Wash check failed on the missing rider before the frame fix and passed afterwards. Added assertions cover actual driver exit, wreck, reuse, Night 2, Road Rats, cabin clearance and wheel contact. Replay fingerprints and existing assertions are unchanged.
+Private Chrome passed all three Wash difficulties. The final camera on `7988a11b7` passed 12 photos and the regular Night 1 lamp passed 21, both with zero warnings/errors. Both same-angle coat stands passed.
+**Removed** the single saddle offset and the stock helmet on occupied and vacated Ash cars. Claude confirmed the Dusthawk is the Ash roster. Other vehicles belong to `ASH-VEHICLES`.
 
 ## For Claude to review
-The Ash road encounters register the Dusthawk. The home raid's motorcycle and buggy belong to Road Rats. The vehicle question is on this branch. Compare the one coat fit in `ashcoat.jpg`.
+Compare `ashriders.jpg` and `ashcoat.jpg`. At 17.7 m the hood is small, especially at night behind glass. The coat still has a short angular seam above the belt.
 
 ## For Claude to run
-Open the private Wash review and follow an Ash car from the road to its driver’s door. Review handoff awaits the remaining laptop checks.
+In a private Wash run, approach the first Dusthawk by day or night, look through its side window, disable it and watch both men leave the empty car.
