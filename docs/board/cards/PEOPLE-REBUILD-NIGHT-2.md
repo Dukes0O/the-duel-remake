@@ -69,10 +69,10 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   light: the jaw's underside, which no photograph sees, had taken the hair's colour, and now takes an even skin colour
   from her throat. The knit's V is brown as in the photograph, with no grey or pale patches. The committed `wim.glb` is
   still round 5's, because the last build was stopped at 03:45 for the night check; the helper builds it once after
-  06:30 and checks it on the stand against the sheet. **Left for the end of this card:** a small dark speck in the
-  strip of throat, where the inner neck pokes through (it moves back only once `carve_head` closes the two gaps beside
-  the knit's V); the flat lighter patch on the back of the jacket's collar; and a darker band under the jaw from the
-  front by lamp light.
+  06:30 and checks it on the stand against the sheet. Kyle saw the sheet on 6 December 2026 and said: "This is good
+  enough." Wim's head is finished: the three small things the round left (a dark speck in the throat, a lighter patch
+  on the back of the collar, a darker band under the jaw by lamp light, none of them seen at 8 m) stay as they are,
+  and no further head round is made.
 - **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
   `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
   cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78
