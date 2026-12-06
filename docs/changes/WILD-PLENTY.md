@@ -1,7 +1,7 @@
 # WILD-PLENTY
 
-**Round 2** (merged parts 1 and 2 at eb601f3f1). **The pool:** measured first: the road is drawn 9.5 cm above the
-ground under it (Tremblant Woods, Panorama Ridge, Ardennes, Summit Run), and the pool lay 4 cm above the ground, so 5.5 cm
+**Round 2** (merged parts 1 and 2 at eb601f3f1). **The pool:** measured first: the road is drawn 9.5 cm above the ground
+under it (Tremblant Woods, Panorama Ridge, Ardennes, Summit Run), and the pool lay 4 cm above the ground, so 5.5 cm
 under the road. A heap and its pool now lie on what is drawn under them (`drawnSurfaceHeight` in `wildlife-view.js`: the
 road deck on the road, its shoulder, else the ground), and the pool lies 4 cm above that, over the painted lines too; a
 crossing animal walks on the road deck. `test-wildlife-crossing` builds the road, its lines and shoulders as `world.js`
