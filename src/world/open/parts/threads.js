@@ -56,7 +56,10 @@ import {daceCanCast, daceSignIsOut, daceStep} from '../content/dace-goes-looking
 import {FRIEND_STORIES, friendStory, friendsPlace, friendsExtraSigns} from '../content/friends-threads.js';
 import {friendsStep} from '../content/friends-thread-rule.js';
 
-export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory, ...FRIEND_STORIES], checkThread, 'Open Scablands storylines');
+import {FIND_STORIES, findStory, findsPlace, findsAtBankedHearth, findsFrame} from '../content/finds-threads.js';
+import {stepFind} from '../content/finds-thread.js';
+
+export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory, ...FRIEND_STORIES, ...FIND_STORIES], checkThread, 'Open Scablands storylines');
 onMarketReady(story => {
   requireSound([...OPEN_THREADS, story], checkThread, 'Open Scablands storylines');
   OPEN_THREADS.splice(OPEN_THREADS.indexOf(runaway), 0, story);
@@ -74,6 +77,8 @@ function withPlaces(context) {
   } : friendStory(thread.id)?.call, placeAt: (place, cast) => {
       const friends = friendsPlace(place, world);
       if (friends) return friends;
+      const find = findsPlace(place, view);
+      if (find) return find;
       if (Array.isArray(place) && place[0] === 'tin-town' && place[1] === 'forge-yard') return DACE_PLACES.pickup;
       const hauler = haulerPlaces(world);
       if (Array.isArray(place) && place[0] === 'rats-nest' && place[1] === 'rescue-gully') return [...scoutGullyRoute].reverse();
@@ -96,6 +101,7 @@ function withPlaces(context) {
         range: spot.range, heap: spot.heap} : point;
     },
     allowsStart: thread => (friendStory(thread.id)?.allowsStart?.(world, view) ?? true) &&
+      (findStory(thread.id)?.allowsStart?.({...context, view}) ?? true) &&
       (thread.id !== DACE_ID || (view.checkpointsEnabled === true || context.bankedHearth && view.checkpointsEnabled !== false) && daceSignIsOut({...context, view})) &&
       (thread.id !== LIGHTS_ID || (view.checkpointsEnabled && view.openRoam && !view.missionActive && view.outingAvailable !== false &&
       view.partOfDay === 'dark' && !view.onFoot && lightsRoad(playerPoint(view)) && !context.holds?.some(hold => hold.holder.startsWith('thread:')))) &&
@@ -118,8 +124,9 @@ function withPlaces(context) {
 export function threadsAtBankedHearth(context, threads = OPEN_THREADS) {
   const available = threads.filter(thread =>
     (!friendStory(thread.id) || context.view?.checkpointsEnabled !== false) &&
+    (!findStory(thread.id) || context.view?.checkpointsEnabled === true) &&
     (thread !== runaway || runawayCanStart({...context, view: {...context.view, checkpointsEnabled: true}})));
-  const banked = applyThreadDirector(available, withPlaces({...context, bankedHearth: true}), 'hearth');
+  const banked = findsAtBankedHearth(applyThreadDirector(available, withPlaces({...context, bankedHearth: true}), 'hearth'), available);
   if (!available.includes(burnedCamp)) return banked;
   const {ledger} = banked;
   const aged = (mark, nights) => {
@@ -142,6 +149,7 @@ export function openThreadSigns(context) {
     (thread.id !== HAULER_ID || context.view?.checkpointsEnabled !== false) &&
     (thread.id !== TOLL_ID || context.view?.checkpointsEnabled === true) &&
     (!friendStory(thread.id) || context.view?.checkpointsEnabled === true) &&
+    (!findStory(thread.id) || context.view?.checkpointsEnabled === true) &&
     (thread !== marketDay ||
       (context.world.open.threads[marketDay.id] && marketRules.marketSignReady(context.world, context.world.open.threads[marketDay.id]))));
   return [...liveSigns(threads, withPlaces(context)), ...friendsExtraSigns(context)];
@@ -878,7 +886,7 @@ export function createThreadsPart(threads) {
           sitePositions: view.sitePositions, dayClock: view.dayClock, checkpointsEnabled: view.checkpointsEnabled === true}};
       const enabled = view.checkpointsEnabled === true;
       const availableThreads = enabled ? threads : threads.filter(thread => thread !== dryPump && thread.id !== FLAG_ID &&
-        thread.id !== DACE_ID && thread.id !== HAULER_ID && thread.id !== LIGHTS_ID && thread.id !== RADIO_ID && thread.id !== TOLL_ID && !friendStory(thread.id) && thread !== marketDay && thread !== runaway);
+        thread.id !== DACE_ID && thread.id !== HAULER_ID && thread.id !== LIGHTS_ID && thread.id !== RADIO_ID && thread.id !== TOLL_ID && !friendStory(thread.id) && !findStory(thread.id) && thread !== marketDay && thread !== runaway);
       if (enabled) state.places.dryPumpEnabled = true;
       const canStartRunaway = runawayCanStart(context);
       const region = canStartRunaway ? 'runaway-tin-town' : regionId(view);
@@ -960,11 +968,26 @@ export function createThreadsPart(threads) {
       const settled = input.previousEvents.some(event => event.id === previous.mission &&
         (event.type === 'threadMissionOutcome' || event.type === 'threadMissionCancelled'));
       state.mission = settled ? null : previous.mission;
+      const finds = findsFrame(context, previous.finds, state.mission);
+      state.finds = finds.state;
+      requests.push(...finds.requests);
       let hold, release, leave, dusk = false;
       for (const source of availableThreads) {
         const record = world.open.threads[source.id];
         if (!record) continue;
         const thread = source.id === FLAG_ID ? stagedFlag(world) : source.id === TOLL_ID ? stagedToll(world) : source;
+        const find = findStory(thread.id);
+        if (find) {
+          const out = stepFind(find, context, record, decision, signs, previous.seen?.[thread.id], dt);
+          if (out.seen) state.seen[thread.id] = out.seen;
+          choices.push(...out.choices);
+          events.push(...out.events);
+          requests.push(...out.requests);
+          if (out.mission !== undefined) state.mission = out.mission;
+          hold ??= out.hold;
+          release ??= out.release;
+          continue;
+        }
         const friends = friendStory(thread.id);
         if (friends) {
           if (settled) decision.activeMission = state.mission;

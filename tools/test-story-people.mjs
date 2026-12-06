@@ -219,6 +219,7 @@ for (const {id, body, where} of CAST_STAND_INS) {
   assert.ok(!pairs.has(pair), 'Duplicate stand-in ' + pair);
   pairs.add(pair);
 }
+const {HANGAR_CAST} = await import('../src/world/open/content/people.js');
 const assigned = new Map();
 for (const [id, person] of Object.entries(CAST)) {
   assert.equal(typeof person.main, 'boolean', id);
@@ -229,7 +230,7 @@ for (const [id, person] of Object.entries(CAST)) {
   assigned.set(identity, id);
 }
 // OPEN-WRITE-5 registers these people before OPEN-T-FINDS gives them their figures.
-const writtenOnly = new Set(['maud-bolt', 'kit-bolt', 'vera-spoke', 'ned-spoke', 'hesp']);
+const writtenOnly = new Set(['vera-spoke', 'ned-spoke', 'hesp']);
 for (const id of writtenOnly)
   assert.ok(!Object.hasOwn(CAST, id), id + ' has a figure now and must leave writtenOnly');
 for (const id of [...PERSONS.filter(id => !id.startsWith('grower-') && !writtenOnly.has(id)), ...Object.keys(CREW), VESPER.id])
@@ -245,7 +246,7 @@ const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
 const runaway = haven => ({ledger: {marks: []}, open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
 for (const {id, figure} of [
   ...PEOPLE.filter(row => !row.id.startsWith('grower-')), ...DRY_PUMP_CAST, ...TOLL_CAST, ...LIGHTS_CAST,
-  ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id)),
+  ...HANGAR_CAST, ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id)),
   ...Object.entries(MARKET_FIGURES).map(([id, figure]) => ({id, figure})),
   ...flagPeople(flag).filter(row => ['miss-pell', 'gasket'].includes(row.id)),
   ...runawayPeople(runaway('bus-ring')), ...runawayPeople(runaway('deck-folk')),
