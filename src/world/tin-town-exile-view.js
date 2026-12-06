@@ -78,13 +78,23 @@ export function createTinTownExileView(gate, loadAsset, heightAt) {
   for (const x of [-.25, .25]) box(camp, 'iron', crate.x + x, crateY + .35, crate.z, .08, .72, .72);
   let loan = null, disposed = false;
   if (loadAsset) Promise.resolve(loadAsset('/assets/models/wasteland/town/trucks-1.glb')).then(asset => {
-    const truck = (asset?.scene ?? asset)?.getObjectByName('supply-truck');
-    if (disposed || !truck) return;
+    if (disposed) return;
+    let truck;
+    (asset.scene ?? asset).traverse(node => {
+      if ((node.userData.name ?? node.name) === 'supply-truck') truck = node;
+    });
+    if (!truck) return;
     loan = truck.clone(true);
-    const load = loan.getObjectByName('supply-truck:load');
-    if (load) load.visible = false;
-    loan.position.set(flatbed.x, centre(flatbed), flatbed.z);
+    loan.name = 'supply-truck';
+    loan.position.set(0, 0, 0);
     loan.rotation.y = flatbed.heading;
+    loan.traverse(node => {
+      if ((node.userData.name ?? node.name) === 'supply-truck:load') node.visible = false;
+      if (node.isMesh) node.castShadow = node.receiveShadow = true;
+    });
+    loan.updateMatrixWorld(true);
+    const base = new THREE.Box3().setFromObject(loan).min.y;
+    loan.position.set(flatbed.x, centre(flatbed) - base, flatbed.z);
     camp.add(loan);
   }).catch(() => {});
 

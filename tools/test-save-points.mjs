@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {App} from '../src/app.js';
 import {createResultsScreen} from '../src/screen-results.js';
+import {arenaPauseScreen} from '../src/screen-arena.js';
+import {worldMapFrame} from '../src/world/world-hud.js';
 import {runOpenRoamAction, yardHomeScreen} from '../src/screen-yard-home.js';
 import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
 import {ROAD_NET} from '../src/world/scablands-road.js';
@@ -170,6 +172,10 @@ test('after exile, Start in Tin Town resumes the same save outside the gate (HAR
   const {open, ledger, scrap} = jobOf(app).open.world;
   assert.deepEqual({open, ledger, scrap}, {open: savedOpenRecord(saved), ledger: savedLedger(saved), scrap: saved.wasteland.scrap});
   assert.deepEqual(profileOf(store), saved, 'returning in another place keeps the same saved progress');
+  const {state, course, featureFlags} = app.duel;
+  const pause = arenaPauseScreen(state, {metric: () => '', action: label => label, featureFlags});
+  assert(pause.extra.includes(EXILE_CAMP.name + '. Amends: 0 of 2 delivered.'));
+  assert(worldMapFrame({state, course, model: {}}).actors.some(row => row.id === EXILE_CAMP.id));
 });
 
 test('the camp banks free roam at dusk and keeps an unfinished chapter at its opening', () => {
