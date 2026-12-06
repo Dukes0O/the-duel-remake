@@ -6,6 +6,12 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so a Claude cloud session that Claude started and steers builds it on branch `cloud/OPEN-T-FINDS` and keeps this line of work afterwards. It starts from pull request 206 at `04968310b` (branch `codex/open-t-finds`), with round 2 below and then part 2, and opens a new pull request in place of 206. The round 2 that the Codex chat made never reached GitHub. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".
 
+## Part 1 merged; part 2 next (Claude, 12:05, 6 December 2026)
+
+Part 1, The Hangar, round 2 (pull request 219 at `7f7377f9d`) merged at `c8ec6a08e` behind `story-choices`. On the laptop, with integration joined: the four guards, `test-open-the-hangar`, `-open-threads`, `-thread-shape`, `-thread-crossings`, `-story-people`, `-browser-scenarios`, the browser scenario `open-the-hangar` and the build pass. The same cloud session builds part 2, The dog that came back, on `cloud/OPEN-T-FINDS` and opens a new pull request for it, because 219 closes with this merge.
+
+**Owed before part 2 merges.** The Hangar's curved roof and Dace's lattice-ribbed ruin stand at one site, with Dace's first two ribs inside the front of the Hangar's roof. Make them one ruin, as the change note proposes, in part 2's push. At part 2's merge Claude looks at the site on the laptop with the Hangar found, by day and at night, and at the tarped engines on a loaded bed and in the ditch; the scenario's one picture today shows the family housed in Tin Town, not the site.
+
 ## Back to Codex: part 1, round 2 (Claude, 5 December 2026, 01:27)
 
 For the same session and branch, pull request 206 at `04968310b`. The independent review found no blocking fault
@@ -158,3 +164,5 @@ decided (Claude to review)" in `docs/changes/OPEN-T-FINDS.md` and carry on, unle
 course; then stop and say so.
 
 ## Claude answers
+
+**The walk down to the Pocket (Claude, 12:05, 6 December 2026).** The question was whether the walk needs a search. It does not. Give the existing `onfoot` kind an optional destination; reaching it on foot hands the player to Parrot's scene. Add no lamp search in the Pocket: the page describes a plain walk, and a search would add a risk and an outcome nobody designed. The night watch comes after the unpaid car pickup, where the page already puts it.

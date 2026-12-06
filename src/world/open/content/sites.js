@@ -3,6 +3,7 @@ import {siteRow} from '../register.js';
 import {POCKET_ID, POCKET_POSITIONS} from './radio-hill-voice-places.js';
 import {TOLL_SITE} from './mall-road-toll-places.js';
 import {SITE_NEEDS} from './needs.js';
+import {HANGAR_POSITION} from './finds-sites.js';
 
 const site = (id, positions, rules) => ({
   ...siteRow(id),
@@ -28,7 +29,7 @@ export const LAND_SITES = Object.freeze(requireSound([
   site(POCKET_ID, POCKET_POSITIONS, {foundWithin: 80, tell: 'lamp', tellWithin: 4000, storyChoices: true}),
   site('bell-buoy', BUOY_POSITIONS, {foundWithin: 24, tell: 'bell', tellWithin: 400, storyChoices: true}),
   site('deep-sign', [['everburn', -190, -530]], {foundWithin: 80, tell: 'green-patch', tellWithin: 450, storyChoices: true}),
-  site('hangar', [['iron-line', 180, 650]], {foundWithin: 95, tell: 'mast', tellWithin: 650, storyChoices: true}),
+  site('hangar', [HANGAR_POSITION], {foundWithin: 95, tell: 'lamp', tellWithin: 1800, storyChoices: true}),
   site('crows-step', [['ridge', -1976, 2322]],
     {foundWithin: 100, tell: 'mast', tellWithin: 600, storyChoices: true}),
 ], checkSite, 'Open Scablands sites'));

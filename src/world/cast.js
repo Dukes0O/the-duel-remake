@@ -45,6 +45,8 @@ export const PROFILES = Object.freeze([
   ['dune', 'dune', 1.85, 1, 1.30],
   ['tusk', 'tusk', 1.94, 1, 1.30],
   ['vesper', 'vesper', 1.77, 1, 1.30],
+  ['maud-bolt', 'walker-e', 1.73, 1.07, 1.22],
+  ['kit-bolt', 'walker-b', 1.54, .92, 1.33],
 ].map(Object.freeze));
 
 // A body ID belongs to one named person. Some of these IDs reserve a body
@@ -128,6 +130,8 @@ const characters = {
   'clinkers-boy': character('male', 10, null, null, true),
   'baron-blackiron': character('male', null, null, null, true),
   isolde: character('female', 'about 83 in Year 22', null, null, true),
+  'maud-bolt': character('female', null, null, 'Work coat'),
+  'kit-bolt': character('male', null, 'slight', 'Canvas work clothes'),
 };
 
 export const HARM_REQUIRED_CAST = Object.freeze([
