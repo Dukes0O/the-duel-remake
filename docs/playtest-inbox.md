@@ -7,7 +7,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 ## Holds
 
 CLEAR FOR CODEX, 22:00 to 23:30: NIGHT-5-LAST's two timed checks and the Ash Men river measurement. Claude starts
-no heavy job and the people renders are paused; Claude's review of PEOPLE-REBUILD-ASH-MEN runs after 23:30.
+no heavy job and the people renders are paused; Claude's people session reviews PEOPLE-REBUILD-ASH-MEN after 23:30.
 
 ## Questions with no card
 
