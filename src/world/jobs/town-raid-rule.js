@@ -209,7 +209,7 @@ function runFighters(step, next, view, dt, events, requests) {
         }
       }
     }
-    if (man.phase === 'in' && step.lastNight?.familyFence.length === 6 &&
+    if (man.phase === 'in' && step.lastNight?.familyFence?.length === 6 &&
         step.lastNight.familyFence.every(place => footFightGap(actor.position, place) <= 10.5)) {
       man.phase = 'turned';
       if (!next.familySpoke) {

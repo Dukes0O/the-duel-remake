@@ -66,7 +66,7 @@ function atGateOffer() {
 export function night5RoadBattle(chapter) {
   const {aid} = chapter.lastNight;
   const {halfLost} = lastNightFightStart(chapter, 'road');
-  const from = halfLost ? roadEndAlong - 610 : roadStartAlong;
+  const from = halfLost ? roadEndAlong - 310 : roadStartAlong;
   const points = sliceLine(east, from, roadEndAlong);
   const length = pathLength(points);
   const road = points.map((point, index) => onRoad(point, 'night-5-furnace-route-' + index));
@@ -77,15 +77,16 @@ export function night5RoadBattle(chapter) {
     startMetres: Math.max(0, comesOutAtMetres - FIELD_BATTLE_GAP_METRES)}};
   const carStart = escortCarStart(road);
   const health = halfLost ? 45 : 100;
+  const speed = halfLost ? 6 : base.speed;
   const ambushes = [0.33, 0.66, 0.85].map((share, index) => {
     const point = roadAt(from + length * share + rng.int(-10, 10));
     return {id: 'night-5-road-riders-' + index, place: onRoad(point), count: index === 1 && aid.tunnel !== 'ash-men' ? 2 : 3};
   });
   if (aid.tunnel === 'friends') ambushes.splice(1, 1);
-  return {...base, id: 'last-road', then: 'last-summary', path: road, destination: road.at(-1), carStart,
+  return {...base, id: 'last-road', then: 'last-summary', path: road, destination: road.at(-1), carStart, speed,
     what: 'Follow Big Bess. Break the furnace doors while they glow.',
     startLineId: null, raidLineId: null, giveUpLineId: null, restLineId: null,
-    actor: {...base.actor, health, plated: aid.bess, path: road, start: escortTruckStart(road, 12)}, furnaceActor, ambushes,
+    actor: {...base.actor, health, speed, plated: aid.bess, path: road, start: escortTruckStart(road, 12)}, furnaceActor, ambushes,
     roadRiders: riders('long-cold-furnace-rider', roadAt(from + comesOutAtMetres - 60),
       carStart.heading, aid.tunnel === 'friends' ? [-9] : [-9, 9]),
     arrival: {battle: {furnaceId: FURNACE, wonLineIds: [], arrivedLineIds: []}},
@@ -98,7 +99,7 @@ export function night5TownBattle(chapter) {
   const {aid, favourUsed} = chapter.lastNight;
   const {halfLost} = lastNightFightStart(chapter, 'town');
   const {hearth: heat, lamps, fewerRaiders, boyAtMidnight} = chapter.midnight;
-  const initialLamps = halfLost ? lamps.filter((_, index) => index % 2 === 0).slice(0, 3) : lamps;
+  const initialLamps = halfLost ? lamps.slice(0, Math.floor(lamps.length / 2)) : lamps;
   const westGate = boyAtMidnight === 'open-west-gate'
     ? {id: 'last-west-gate', position: town.westGap.position, radius: 4} : null;
   const step = townRaidStep({ledger: chapter.ledger, litLamps: initialLamps, seconds: 300, skipDusk: true, allowOffer: false,

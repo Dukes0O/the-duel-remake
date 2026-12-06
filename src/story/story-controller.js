@@ -372,6 +372,10 @@ class StoryController {
     if (action === 'keep' && !replay.confirming) {
       playLedgerChoice(app.audio);
       app._refreshPlayer();
+      if (app.player.id !== app._runPlayerId) {
+        replay.issue = 'Your saved telling could not be opened. Try again.';
+        return false;
+      }
       result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
     } else if (action === 'replace' && replay.confirming || retryDiscovery) {
       const durable = readPlayerRegistry();

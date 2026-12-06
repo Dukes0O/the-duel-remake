@@ -95,9 +95,9 @@ const bearing = (Math.min(...fireBearings) + Math.max(...fireBearings)) / 2;
 const towerTarget = {x: towerEye.x + Math.sin(bearing) * 650,
   y: towerEye.y - 12, z: towerEye.z + Math.cos(bearing) * 650};
 const smokeAtTower = {
-  x: towerEye.x + Math.sin(bearing) * 1.55 + Math.cos(bearing) * 2.30,
-  y: towerEye.y - 1.74,
-  z: towerEye.z + Math.cos(bearing) * 1.55 - Math.sin(bearing) * 2.30,
+  x: towerEye.x + Math.sin(bearing) * 1.55 + Math.cos(bearing) * 2.02,
+  y: towerEye.y - 1.96,
+  z: towerEye.z + Math.cos(bearing) * 1.55 - Math.sin(bearing) * 2.02,
 };
 const countFires = stage([person('old-smoke', smokeAtTower, bearing - .40, {figure: 'clinker-folk'})]);
 const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: true};

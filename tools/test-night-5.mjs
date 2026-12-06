@@ -302,7 +302,7 @@ const aidMarks = [
   assert.equal(fullRoad.ambushes.length, 2);
   assert.equal(night5RoadBattle(decideLastNight(noHelp, 'stand-on-road')).furnaceWatch, undefined);
   const halfTown = night5TownBattle(decideLastNight(last(world(aidMarks.filter(effect => effect.id?.startsWith('ash-raid')))), 'stand-on-road'));
-  assert.equal(Object.values(halfTown.initialLamps).filter(Boolean).length, 2);
+  assert.equal(Object.values(halfTown.initialLamps).filter(Boolean).length, 1);
   const town = night5TownBattle(decideLastNight(helped, 'stand-on-road'));
   assert.equal(Object.values(town.initialLamps).filter(Boolean).length, 3);
   assert.equal(town.towerDefence, true);
