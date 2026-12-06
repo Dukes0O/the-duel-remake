@@ -5,4 +5,5 @@ import ships from './ships-site-walk.js';
 import iron from './iron-site-walk.js';
 import ridge from './ridge-site-walk.js';
 import everburn from './everburn-site-walk.js';
-export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn};
+import boneyard from './boneyard-site-walk.js';
+export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard};
