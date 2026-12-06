@@ -56,7 +56,8 @@ function measure(root, origin, floor, fitJamb, jambDivisions) {
       if (a.every((v,i)=>v<=b[i])) packed.push(...a,...b);
     }
   });
-  return packed;
+  // The emitted integer table spells zero as 0, including a face rounded up from just below zero.
+  return packed.map(millimetres => millimetres + 0);
 }
 const zero = {x:0,y:0,z:0};
 async function ridge(rows) {

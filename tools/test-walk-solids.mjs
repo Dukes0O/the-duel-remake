@@ -29,7 +29,9 @@ import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.
 checkOpenLandWalking();
 const {cutSites} = await import('./sites-outlines.mjs');
 const {siteWalkData} = await import('../src/world/sites-walk-data.js');
-assert.deepEqual(await cutSites('openland'),siteWalkData.openland,'open land walking cells match a fresh cut of the drawings');
+const {isDeepStrictEqual} = await import('node:util');
+assert.ok(isDeepStrictEqual(await cutSites('openland'),siteWalkData.openland),
+  'open land walking cells match a fresh cut of the drawings');
 const townCut = await tinTownOutline();
 assert.deepEqual(townCut.boxes, TIN_TOWN_WALK, 'fresh cuts of Tin Town, both rooms, the Mall and the road match the shipping collision');
 const townStates = new Set(townCut.boxes.map(([state]) => state));
