@@ -64,6 +64,31 @@ function jobField(kind, detail) {
   }
 }
 
+function workFrame() {
+  const state = window.__qaApp.duel.state;
+  const {job, storyPeople} = state.arena.worldJob;
+  const {scene, camera} = window.__render;
+  const step = job.steps[job.stepIndex];
+  const visible = selector => [...document.querySelectorAll(selector)].some(node => node.getClientRects().length > 0);
+  const gear = scene.getObjectByName('First-person hands and gear');
+  const fromCrane = step.sceneCamera && camera.position.distanceTo(step.sceneCamera.position) < .05;
+  return {
+    step: step.id,
+    fighting: visible('.combat-slot-bar, .combat-player-armor, .boost-readout, .weapon-hud'),
+    mirror: document.querySelector('#view3d')?.dataset.rearView,
+    towerCues: window.__day4TowerCueCount,
+    footPrompts: visible('.combat-foot-action, .combat-foot-car, .combat-foot-reticle'),
+    heldGear: gear?.visible === true,
+    onFoot: state.onFoot,
+    raised: fromCrane && job.stepState.lift === 1 && job.stepState.hold >= 2 &&
+      scene.getObjectByName('Watchtower on the forge crane')?.visible === true,
+    cheering: ['cinder', 'odessa', 'moss'].every(id =>
+      storyPeople.some(person => person.id === id && person.action === 'wave') &&
+      scene.getObjectByName('story-person-' + id)?.visible),
+    coldCount: document.querySelector('.world-hud-line')?.textContent.includes('Embers baked: 0 of 0'),
+  };
+}
+
 const advance = (context, seconds) => context.evaluate('window.__qaApp.advance(' + seconds + ')');
 
 async function key(context, type, code) {
@@ -135,8 +160,61 @@ async function commonAsks(context, pictures = false) {
   await choose(context, 'odessa', 'Keep Bess as she is.');
 }
 
+async function checkForgeWork(context, failures) {
+  const photograph = async name => {
+    await context.evaluate(runInPage(() => {
+      const app = window.__qaApp;
+      app.onFrame?.(app.duel.state, 0);
+      window.__render.renderFrame();
+    }));
+    const view = await context.evaluate(runInPage(workFrame));
+    await context.screenshot(name);
+    return view;
+  };
+  // Keep real keyboard input, but let only the test's advances move through the short hold.
+  await context.evaluate(runInPage(() => {
+    window.__qaApp.stop();
+    window.__day4TowerCueCount = 0;
+    window.__stopDay4TowerCueCount = window.__qaApp.duel.onChange((state, event) => {
+      if (event.arenaTell?.cue === 'story.tower.raised') window.__day4TowerCueCount++;
+    });
+  }));
+  try {
+    const crane = await photograph('day-4-crane-controls');
+    if (crane.fighting || crane.mirror !== 'off')
+      failures.push('the stationary crane shows driving combat controls or the rear view');
+
+    await hold(context, 'KeyF', .12);
+    await hold(context, 'ArrowRight', 3.7);
+    await hold(context, 'KeyW', 4.3);
+    await context.waitFor(runInPage(jobField, 'crane', .94), 'the frame upright on the crane', 90000);
+    await photograph('day-4-frame-on-the-crane');
+    await advance(context, 2.08);
+    const tower = await photograph('day-4-standing-tower');
+    if (!tower.raised || !tower.cheering || tower.towerCues !== 1)
+      failures.push('the crane camera, watching townsfolk and one sound cue must hold on the standing tower: ' + JSON.stringify(tower));
+
+    await context.evaluate(runInPage(() => {
+      const app = window.__qaApp, {worldJob} = app.duel.state.arena;
+      const atCrane = () => worldJob.job.steps[worldJob.job.stepIndex].id === 'raise-tower';
+      for (let frame = 0; frame < 100 && atCrane(); frame++) app.advance(1 / 60);
+    }));
+    await context.waitFor(stage('kiln-count'), 'the first kiln frame', 90000);
+    const kiln = await photograph('day-4-kiln-first-frame');
+    if (!kiln.onFoot || kiln.heldGear || kiln.footPrompts)
+      failures.push('the first kiln frame shows held gear or on-foot combat prompts');
+    if (kiln.coldCount) failures.push('the cold kiln shows a zero-of-zero counter');
+  } finally {
+    await context.evaluate(runInPage(() => {
+      window.__stopDay4TowerCueCount();
+      window.__qaApp.start();
+    }));
+  }
+}
+
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
+  const failures = [];
   await start(context, 'Day 4 tower');
   await context.waitFor(runInPage(jobField, 'family'), 'the first-light queue, bedding and van', 90000);
   await context.screenshot('day-4-the-queue');
@@ -155,12 +233,8 @@ export async function run(context) {
   await context.evaluate(runInPage(place, 'drop'));
   await advance(context, .1);
   await context.waitFor(stage('raise-tower'), 'the manual forge crane', 90000);
-  await hold(context, 'KeyF', .12);
-  await hold(context, 'ArrowRight', 3.7);
-  await hold(context, 'KeyW', 4.3);
-  await context.waitFor(runInPage(jobField, 'crane', .94), 'the frame upright on the crane', 90000);
-  await context.screenshot('day-4-frame-on-the-crane');
-  await advance(context, 5);
+  await checkForgeWork(context, failures);
+  await advance(context, 4);
   await context.waitFor(stage('kiln', 'lines'), 'the kiln’s count', 90000);
   await readScene(context, 'kiln');
   await context.waitFor(runInPage(jobField, 'sat'), 'Auntie Solder sitting at the hearth', 90000);
@@ -189,4 +263,5 @@ export async function run(context) {
   await hold(context, 'KeyW', 1.1);
   await context.waitFor(runInPage(jobField, 'ship'), 'car underway with two embers', 90000);
   await context.screenshot('day-4-ships-road');
+  if (failures.length) throw Error(failures.join(' | '));
 }
