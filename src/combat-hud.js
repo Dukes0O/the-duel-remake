@@ -504,7 +504,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     const watching = state.arena?.mode === 'world-job' && state.arena.worldJob?.job?.stepState?.townEnding === true;
     const night = state.arena?.mode === 'world-job' ? state.arena.worldJob : null;
     const job = night?.job;
-    const stationaryWork = job?.steps[job.stepIndex]?.stationary === true;
+    const stationaryWork = job?.steps?.[job.stepIndex]?.stationary === true;
     const showCombat = active && !stationaryWork;
     host.hidden = !showCombat || watching;
     playerArmor.hidden = !showCombat || onFoot;

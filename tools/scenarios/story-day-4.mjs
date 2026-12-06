@@ -75,6 +75,8 @@ function workFrame() {
   return {
     step: step.id,
     fighting: visible('.combat-slot-bar, .combat-player-armor, .boost-readout, .weapon-hud'),
+    mirror: document.querySelector('#view3d')?.dataset.rearView,
+    towerCues: window.__day4TowerCueCount,
     footPrompts: visible('.combat-foot-action, .combat-foot-car, .combat-foot-reticle'),
     heldGear: gear?.visible === true,
     onFoot: state.onFoot,
@@ -149,6 +151,58 @@ async function commonAsks(context, pictures = false) {
   await choose(context, 'odessa', 'Keep Bess as she is.');
 }
 
+async function checkForgeWork(context, failures) {
+  const photograph = async name => {
+    await context.evaluate(runInPage(() => {
+      const app = window.__qaApp;
+      app.onFrame?.(app.duel.state, 0);
+      window.__render.renderFrame();
+    }));
+    const view = await context.evaluate(runInPage(workFrame));
+    await context.screenshot(name);
+    return view;
+  };
+  // Keep real keyboard input, but let only the test's advances move through the short hold.
+  await context.evaluate(runInPage(() => {
+    window.__qaApp.stop();
+    window.__day4TowerCueCount = 0;
+    window.__stopDay4TowerCueCount = window.__qaApp.duel.onChange((state, event) => {
+      if (event.arenaTell?.cue === 'story.tower.raised') window.__day4TowerCueCount++;
+    });
+  }));
+  try {
+    const crane = await photograph('day-4-crane-controls');
+    if (crane.fighting || crane.mirror !== 'off')
+      failures.push('the stationary crane shows driving combat controls or the rear view');
+
+    await hold(context, 'KeyF', .12);
+    await hold(context, 'ArrowRight', 3.7);
+    await hold(context, 'KeyW', 4.3);
+    await context.waitFor(runInPage(jobField, 'crane', .94), 'the frame upright on the crane', 90000);
+    await photograph('day-4-frame-on-the-crane');
+    await advance(context, 2.08);
+    const tower = await photograph('day-4-standing-tower');
+    if (!tower.raised || !tower.cheering || tower.towerCues !== 1)
+      failures.push('the crane camera, watching townsfolk and one sound cue must hold on the standing tower: ' + JSON.stringify(tower));
+
+    await context.evaluate(runInPage(() => {
+      const app = window.__qaApp, {worldJob} = app.duel.state.arena;
+      const atCrane = () => worldJob.job.steps[worldJob.job.stepIndex].id === 'raise-tower';
+      for (let frame = 0; frame < 100 && atCrane(); frame++) app.advance(1 / 60);
+    }));
+    await context.waitFor(stage('kiln-count'), 'the first kiln frame', 90000);
+    const kiln = await photograph('day-4-kiln-first-frame');
+    if (!kiln.onFoot || kiln.heldGear || kiln.footPrompts)
+      failures.push('the first kiln frame shows held gear or on-foot combat prompts');
+    if (kiln.coldCount) failures.push('the cold kiln shows a zero-of-zero counter');
+  } finally {
+    await context.evaluate(runInPage(() => {
+      window.__stopDay4TowerCueCount();
+      window.__qaApp.start();
+    }));
+  }
+}
+
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
   const failures = [];
@@ -170,30 +224,7 @@ export async function run(context) {
   await context.evaluate(runInPage(place, 'drop'));
   await advance(context, .1);
   await context.waitFor(stage('raise-tower'), 'the manual forge crane', 90000);
-  await advance(context, .08);
-  await context.screenshot('day-4-crane-controls');
-  if ((await context.evaluate(runInPage(workFrame))).fighting)
-    failures.push('crane controls show the weapon slots, armour or nitro');
-
-  await hold(context, 'KeyF', .12);
-  await hold(context, 'ArrowRight', 3.7);
-  await hold(context, 'KeyW', 4.3);
-  await context.waitFor(runInPage(jobField, 'crane', .94), 'the frame upright on the crane', 90000);
-  await context.screenshot('day-4-frame-on-the-crane');
-  await advance(context, 2);
-  await context.screenshot('day-4-standing-tower');
-  const tower = await context.evaluate(runInPage(workFrame));
-  if (!tower.raised || !tower.cheering)
-    failures.push('the crane camera and watching townsfolk must hold on the standing tower');
-
-  for (let frame = 0; frame < 100 && await context.evaluate(stage('raise-tower')); frame++)
-    await advance(context, 1 / 60);
-  await context.waitFor(stage('kiln-count'), 'the first kiln frame', 90000);
-  await context.screenshot('day-4-kiln-first-frame');
-  const kiln = await context.evaluate(runInPage(workFrame));
-  if (!kiln.onFoot || kiln.heldGear || kiln.footPrompts)
-    failures.push('the first kiln frame shows held gear or on-foot combat prompts');
-  if (kiln.coldCount) failures.push('the cold kiln shows a zero-of-zero counter');
+  await checkForgeWork(context, failures);
   await advance(context, 4);
   await context.waitFor(stage('kiln', 'lines'), 'the kiln’s count', 90000);
   await readScene(context, 'kiln');
