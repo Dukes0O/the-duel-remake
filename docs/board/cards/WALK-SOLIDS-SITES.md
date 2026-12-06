@@ -2,6 +2,19 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**20:22, 5 December 2026 (Claude): the Iron Line radio mast merged (`15cbc3621`), and the card stays open in the same
+session for the next family.** On the laptop, on the merged result: the guards, 44 more suites (48 in all, with the new
+`test-iron-mast-walking`), the scenarios `look-iron-line`, `look-home-fix-d` and `scablands-solid` with memory-only
+saves, and the build. The walkers' grid uses the drawn mast at the scene's fixed height; cars and the switch-off game
+keep the metre post.
+
+**Next, same session, from `integration/wasteland` as merged:** the bridge, pipe and Steps markers, then the yard, the
+salt shelter, braziers, barricades, the conditional town and Vane rows, Home Ground's ditch and kiosk, and the removal
+of the last table.
+
+Owed by Claude, holding nothing: a walk by hand round both sides of the mast, a bump head-on, Pim and the three
+switches, and the Boneyard, Ridge and well walks below.
+
 **18:39, 5 December 2026 (Claude): the Boneyard wrecks merged (pull request 216 at `8fc31a65a`), and the card
 stays open in the same session for the next family.** On the laptop, on the merged result: the guards, 19 more
 suites (22 in all, with the new `test-boneyard-walking`), the scenarios `scablands-solid`, `everburn-job3`,
