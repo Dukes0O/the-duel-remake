@@ -69,6 +69,7 @@ export function createLampNightLook({lantern = {x: 0, y: 3, z: 0}, seed = 1} = {
   const smokeMaterial = createSmokeMaterial(0x34302c), card = new THREE.PlaneGeometry(1, 1), smoke = [];
   for (let i = 0; i < 6; i++) {
     const puff = new THREE.Mesh(card, smokeMaterial);
+    puff.userData.walkThrough = 'smoke';
     puff.name = 'Ash smoke off the smothered lamp'; puff.renderOrder = 2; puff.userData.fade = 0;
     puff.onBeforeRender = () => { smokeMaterial.uniforms.uFade.value = puff.userData.fade; smokeMaterial.uniforms.uSeed.value = i * .37 + seed; smokeMaterial.uniformsNeedUpdate = true; };
     ash.add(puff); smoke.push(puff);
