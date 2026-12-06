@@ -48,7 +48,9 @@ export function roadblockPlace(place, world) {
     'bean-cart-ditch': below(seed, DITCH, -inside * 9), ditch: below(seed, DITCH, -inside * 9),
     finch: below(seed, DITCH, -inside * 6), 'wreck-gap': gap, gap,
     // A Road Rat stands at the turn with the lamps, on the ground (a heap of no height, as the game's lookouts have).
-    inside: below(seed, GAP, inside * 30), 'roadblock-turn': {...below(seed, TURN), heap: {height: 0}},
+    inside: below(seed, GAP, inside * 30),
+    // Its lamp reaches the Crow's Step, about 1.45 km off, and is drawn that long.
+    'roadblock-turn': {...below(seed, TURN), heap: {height: 0}, eye: 2.8, range: 1600},
     'roadblock-gap-exit': below(seed, EXIT),
     // The way off the Crow's Step goes down its far side, out of the trucks' lamps.
     'roadblock-watch-exit': {x: lookout.x + (lookout.x - gap.x) / away * 250, z: lookout.z + (lookout.z - gap.z) / away * 250},

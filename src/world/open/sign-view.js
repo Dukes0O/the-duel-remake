@@ -19,6 +19,7 @@ import {RUNAWAY_PLACES} from './content/runaway-places.js';
 import {sitePosition} from './site-rule.js';
 import burnedCamp from '../../story/threads/content/burned-camp.js';
 import {createHaulerLook} from './looks/stranded-hauler-look.js';
+import {createAshWagonLook} from './looks/ash-wagon-look.js';
 import {createMailLook, mailLookActive} from './looks/night-mail-look.js';
 import {createBeaconLook} from './looks/the-beacon-look.js';
 import {createLightsLook} from './looks/lights-on-the-whites-look.js';
@@ -341,6 +342,8 @@ export function createSignView() {
   group.name = 'Open land signs';
   const hauler = createHaulerLook();
   group.add(hauler.root);
+  const ashWagon = createAshWagonLook();
+  group.add(ashWagon.root);
   const flagSite = createFlagSiteView();
   group.add(flagSite.group);
   const radio = radioBearings(group, (mesh, point, shift) => positionAt(mesh, point, shift));
@@ -406,6 +409,7 @@ export function createSignView() {
       });
 
       hauler.update(open, here, open?.seconds ?? seconds, drawnShift);
+      ashWagon.update(open, here, drawnShift);
       flagSite.update(open?.parts.threads?.places.checkpointsEnabled ? open : null, here, seconds, drawnShift);
       if (lastJob !== worldJob) {
         flareSeq = 0;
@@ -584,6 +588,7 @@ export function createSignView() {
     },
     dispose() {
       hauler.dispose();
+      ashWagon.dispose();
       flagSite.dispose();
       lightsLook?.dispose();
       beaconLook?.dispose();

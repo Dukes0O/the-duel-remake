@@ -178,13 +178,13 @@ export default {
     {afterNights: 3, effects: [left], next: 'ignored'},
   ],
   later: [
-    {id: 'next-tenth', by: 'rell', when: marked('tenth-left'),
+    {id: 'next-tenth', by: 'rell', at: 'ash-wagon-ruts', when: marked('tenth-left'),
       lines: [{speaker: 'rell', words: "I used to count the days till we could rest. Now I count the days till the wagon comes back."}]},
-    {id: 'borrowed-wood', by: 'rell', when: marked('double-tenth'),
+    {id: 'borrowed-wood', by: 'rell', at: 'ash-wagon-ruts', when: marked('double-tenth'),
       lines: [{speaker: 'rell', words: "We borrowed wood for supper the night they came back. If you stop another wagon, come and tell me first."}]},
-    {id: 'left-her', by: 'rell', when: marked('went-home-first'),
+    {id: 'left-her', by: 'rell', at: 'ash-wagon-ruts', when: marked('went-home-first'),
       lines: [{speaker: 'rell', words: "You stopped the wagon and then went home before Clinker's men came. I stood in front of the carts with Wim behind me. I'll remember who was here that night."}]},
-    {id: 'show-us-the-road', by: 'rell', when: marked('followed-the-tenth'),
+    {id: 'show-us-the-road', by: 'rell', at: 'ash-wagon-ruts', when: marked('followed-the-tenth'),
       lines: [{speaker: 'rell', words: "You know the wagon's back road now. If we ever have to leave here in a hurry, I'd like you to show it to us."}]},
   ],
   notes: {

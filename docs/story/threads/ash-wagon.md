@@ -13,7 +13,7 @@
 
 The Walkers reached the Wash on Night 1. The Ash Men set the tenth three days later and took the first share
 then. They come back every tenth day. The first wagon the player can see is the second collection, on Night 14.
-The director can offer this feud once, and only on the night before a collection: Night 13, 23, 33 and so on. The sign is the deep ruts cut by the first wagon, running
+The director can offer this feud once, and only on the night before a collection: Night 13, 23, 33 and so on. It is offered only while the Walkers keep their own camp outside Tin Town, so not after they came inside, went with Clinker or were driven off it. The sign is the deep ruts cut by the first wagon, running
 from the Walkers' camp towards the burn. They are visible within 240 metres. Rell gives the next collection time
 at the carts. The sign stays for three banked nights.
 
