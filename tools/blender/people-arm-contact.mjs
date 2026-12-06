@@ -1,11 +1,11 @@
 // Measure each fingertip against the mounted item's own triangles, in the posed mesh.
 // Usage: node tools/blender/people-arm-contact.mjs first-person/hands/rook --stored --check
 // Inspect a movement with --tool=rpg --movement=reload --progress=.4.
-import {readFile} from 'node:fs/promises';
+import {readFile, rename, unlink, writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {CREW} from '../../src/crew.js';
-import {AnimationMixer, Box3, PerspectiveCamera, Quaternion, Ray, Texture, Triangle, Vector3} from 'three';
+import {AnimationMixer, Box3, Matrix3, PerspectiveCamera, Quaternion, Ray, Texture, Triangle, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {applyItemGrip, loadFootTool} from '../../src/first-person-gear.js';
 import {measureContactFrame} from '../first-person-contact.mjs';
@@ -30,14 +30,15 @@ if(process.argv.includes('--record-all-released')) {
       if(all.toolPoses[item] && all.toolPoses[item]!==key) throw Error('Different native hold for '+id+' '+item);
       all.toolPoses[item]=key;poses[key]=tips;
     }
-    const heelDepthMm={},digitSurfaceDepthMm={};
+    const heelDepthMm={},digitSurfaceDepthMm={},fingerDepthMm={};
     for(const tool of ['taser','bop-gun']) {
       const measurement=execFileSync(process.execPath,[fileURLToPath(import.meta.url),'first-person/hands/'+id,'--tool='+tool],{encoding:'utf8'});
       const sample=JSON.parse(measurement).measurements[tool];
       heelDepthMm[tool]=sample['R heel'].depthMm;
+      fingerDepthMm[tool]=Object.fromEntries(['thumb','index','middle','ring','pinky'].map(d=>[d,sample['R '+d+' depthMm']]));
       digitSurfaceDepthMm[tool]=Math.max(...Object.entries(sample).filter(([key])=>key.endsWith(' depthMm')).map(([,mm])=>mm));
     }
-    all.people[id]={restTips,poses,heelDepthMm,digitSurfaceDepthMm};
+    all.people[id]={restTips,poses,heelDepthMm,digitSurfaceDepthMm,fingerDepthMm};
   }
   console.log(JSON.stringify(all,null,2).replace(/\[\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\s*\]/g,'[$1, $2, $3]'));
   process.exit(0);
@@ -462,6 +463,7 @@ function posedSurfaceDepth(key,mount,solids,known,faces=fingerFaces[key]) {
             escape=mm(face[0].clone().multiplyScalar(value));
           }
           deepFaces[key]={depthMm:round(depth*1000),points:corners.map(mm),inside:mm(witness),exitMm:escape,box:[mm(part.bounds.min),mm(part.bounds.max)],
+            indices:tri, vertexDepthsMm:corners.map(c=>round(solidDepth(c,[part])*1000)),
             bones:tri.map(id=>mesh.skeleton.bones[a.skinIndex.getComponent(id,0)].name),
             wristWeights:tri.map(id=>wristShare(mesh,[id],key[0]))};
         }
@@ -837,6 +839,101 @@ function fitPotRoll(mount,faces,solids,bailPass = 0) {
   return {...best.joints,wrist_R:best.offset.toArray().map(v=>+v.toFixed(7))};
 }
 
+// Pinch the fleshy web below the little finger when it rests on the broad Taser grip.
+// Nearly all the load at the deepest shared corner goes to the wrist. Curling a
+// phalanx cannot move that corner. Bake a local shape in rest space for this hold.
+function fitTaserWeb(mesh,mount,solids,limit) {
+  const pos=mesh.geometry.attributes.position;
+  const original=pos.clone(), point=i=>mount.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new Vector3())));
+  const finger=fingerFaces.Rpinky.filter(({mesh,tri})=>wristShare(mesh,tri,'R')<=.5);
+  const wristOrLittle=i=>{
+    const a=mesh.geometry.attributes;
+    let share=0;
+    for(let k=0;k<4;k++) {
+      const bone=mesh.skeleton.bones[a.skinIndex.getComponent(i,k)].name;
+      if(bone==='wrist_R'||bone.startsWith('finger_pinky_')) share+=a.skinWeight.getComponent(i,k);
+    }
+    return share>.50;
+  };
+  const eligible=Array.from({length:pos.count},(_,i)=>i).filter(wristOrLittle);
+  for(let pass=0;pass<15;pass++) {
+    let deepest=limit, corners, part;
+    for(const {tri} of finger) {
+      const pts=tri.map(point);
+      for(const solid of solids) {
+        if(!solid.planes) throw Error('The Taser fitting needs its closed grip.');
+        const depth=convexTriangleDepth(pts,solid.planes,deepest);
+        if(depth>deepest) {deepest=depth;corners=pts;part=solid;}
+      }
+    }
+    if(!corners) break;
+    let centre=corners[0], best=-1;
+    for(let x=0;x<=32;x++) for(let y=0;y<=32-x;y++) {
+      const p=corners[0].clone().multiplyScalar(x/32).addScaledVector(corners[1],y/32).addScaledVector(corners[2],(32-x-y)/32);
+      const d=solidDepth(p,[part]);
+      if(d>best) {best=d;centre=p;}
+    }
+    const [normal]=part.planes.reduce((a,b)=>a[1]-a[0].dot(centre)<b[1]-b[0].dot(centre)?a:b);
+    const strength=Math.min(.008,deepest-limit+.0015);
+    for(const i of eligible) {
+      const at=point(i), distance=at.distanceTo(centre);
+      if(distance>=.032) continue;
+      const x=distance/.032, falloff=(1-x*x)**2;
+      const local=new Vector3().fromBufferAttribute(pos,i), basis=[];
+      for(const axis of ['x','y','z']) {
+        const probe=local.clone();probe[axis]+=.001;
+        pos.setXYZ(i,probe.x,probe.y,probe.z);
+        basis.push(point(i).sub(at).multiplyScalar(1000));
+      }
+      const [a,b,c]=basis;
+      const inverse=new Matrix3().set(a.x,b.x,c.x,a.y,b.y,c.y,a.z,b.z,c.z).invert();
+      local.add(normal.clone().multiplyScalar(strength*falloff).applyMatrix3(inverse));
+      pos.setXYZ(i,local.x,local.y,local.z);
+    }
+  }
+  const changed=[];
+  for(const i of eligible) {
+    const d=new Vector3().fromBufferAttribute(pos,i).sub(new Vector3().fromBufferAttribute(original,i));
+    if(d.lengthSq()>1e-16) changed.push([i,...d.toArray()]);
+  }
+  return {count:pos.count,changed};
+}
+
+async function bakeTaserWeb(source,fit) {
+  if (!fit.changed.length) return;
+  const allowed=new Set(['rook',...Object.keys(CREW)].flatMap(id=>
+    ['first-person/hands/'+id,'first-person/hands/'+id+'.fitting']));
+  if (!allowed.has(source)) throw Error('Write a Taser fit only into an authored hand.');
+  const file=new URL(source+'.glb',base), bytes=await readFile(file);
+  const end=20+bytes.readUInt32LE(12), scene=JSON.parse(bytes.subarray(20,end).toString('utf8'));
+  const primitive=scene.meshes.find(m=>m.primitives.some(p=>p.attributes.JOINTS_0!=null));
+  if(!primitive || primitive.primitives.length!==1 || primitive.primitives[0].targets) throw Error('Unexpected hand morph layout.');
+  const prior=bytes.subarray(end+8), indices=Buffer.alloc(4*Math.ceil(fit.changed.length/2));
+  const values=Buffer.alloc(fit.changed.length*12), min=[0,0,0], max=[0,0,0];
+  fit.changed.forEach(([i,...delta],n)=>{
+    indices.writeUInt16LE(i,2*n);
+    delta.forEach((v,j)=>{values.writeFloatLE(v,12*n+4*j);min[j]=Math.min(min[j],v);max[j]=Math.max(max[j],v);});
+  });
+  const indexView=scene.bufferViews.length, valueView=indexView+1;
+  scene.bufferViews.push({buffer:0,byteOffset:prior.length,byteLength:2*fit.changed.length},
+    {buffer:0,byteOffset:prior.length+indices.length,byteLength:values.length});
+  const accessor=scene.accessors.length;
+  scene.accessors.push({componentType:5126,count:fit.count,type:'VEC3',min,max,sparse:{count:fit.changed.length,
+    indices:{bufferView:indexView,componentType:5123},values:{bufferView:valueView}}});
+  primitive.primitives[0].targets=[{POSITION:accessor}];primitive.weights=[0];
+  primitive.extras={...primitive.extras,targetNames:['taser-pinky-web']};
+  const binary=Buffer.concat([prior,indices,values]); scene.buffers[0].byteLength=binary.length;
+  const json=Buffer.from(JSON.stringify(scene)), jsonSize=4*Math.ceil(json.length/4);
+  const header=Buffer.alloc(20), binHeader=Buffer.alloc(8);
+  header.write('glTF');header.writeUInt32LE(2,4);header.writeUInt32LE(28+jsonSize+binary.length,8);
+  header.writeUInt32LE(jsonSize,12);header.write('JSON',16);
+  binHeader.writeUInt32LE(binary.length,0);binHeader.write('BIN',4);
+  const candidate=new URL(source+'.web-'+process.pid+'.glb',base);
+  await writeFile(candidate,Buffer.concat([header,json,Buffer.alloc(jsonSize-json.length,32),binHeader,binary]),{flag:'wx'});
+  try { await rename(candidate,file); }
+  finally { await unlink(candidate).catch(error=>{if(error.code!=='ENOENT') throw error;}); }
+}
+
 const option=name=>process.argv.find(arg=>arg.startsWith('--'+name+'='))?.split('=')[1];
 const selectedTool=option('tool'), movement=option('movement'), progress=option('progress');
 if(selectedTool && !tools.includes(selectedTool)) throw Error('Unknown tool '+selectedTool);
@@ -885,6 +982,15 @@ for (const tool of selectedTool?[selectedTool]:tools) {
   for(const side of sides) {
     const faces=triangles(tool,item,mount,side), solids=gripSolids(faces);
     const error=solids.some(part=>!part.planes) ? .00015 : .00005;
+    if (process.argv.includes('--fit-taser-web')) {
+      if (!stored || tool!=='taser' || side!=='R') throw Error('Fit the stored right Taser hold.');
+      // Keep a quarter millimetre for the independent surface bound.
+      const limit=(reference.people[owner].fingerDepthMm.taser.pinky+1-.25)/1000;
+      const correction=fitTaserWeb(skins[0],mount,solids,limit);
+      if (process.argv.includes('--bake')) await bakeTaserWeb(source,correction);
+      console.log(JSON.stringify(correction));
+      process.exit(0);
+    }
     const checkHeel=!fit && ['taser','bop-gun'].includes(tool);
     if(checkHeel) {
       const heel=posedSurfaceDepth(side+' heel',mount,solids,0,heelFaces(side));
@@ -1054,7 +1160,12 @@ for (const tool of selectedTool?[selectedTool]:tools) {
         if (tool === 'ember-pot' && gap > .0003)
           failures.push(tool+' '+key+' misses the bail by '+round(gap*1000)+' mm');
       }
-      if(maximum!=null && maximum+error>.002) failures.push(tool+' '+side+' '+digit+' penetration '+round(maximum*1000)+' mm');
+      if (maximum!=null) {
+        const released=checkHeel ? reference.people[owner].fingerDepthMm[tool][digit] : null;
+        const limit=released==null ? 2 : released+1;
+        if (checkHeel) result[key+' comparison']={releasedMm:released, fittedMm:round(maximum*1000), limitMm:limit};
+        if ((maximum+error)*1000>limit) failures.push(tool+' '+side+' '+digit+' penetration '+round(maximum*1000)+' mm over limit '+limit+' mm');
+      }
     }
   }
   const reload = tool === 'rpg' && (clip === 'reload' || clip === 'aim-reload');

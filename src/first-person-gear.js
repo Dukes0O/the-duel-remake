@@ -240,11 +240,14 @@ export function applyItemGrip(model, source, action, item) {
         }
         items.set(name,offsets);
       }
-      grip = {fingers,items,clips:new Map()};
+      const skin=model.getObjectByProperty('isSkinnedMesh',true);
+      const web=skin.morphTargetDictionary?.['taser-pinky-web'];
+      grip = {fingers,items,clips:new Map(),skin,web};
     }
     gripCache.set(model,grip);
   }
   if (!grip || !action) return;
+  if (grip.web!=null) grip.skin.morphTargetInfluences[grip.web]=item==='taser'?1:0;
   const clip = action.getClip();
   let samples = grip.clips.get(clip);
   if (!samples) {

@@ -1005,6 +1005,10 @@ def fit_grips(path):
 
 try:
     fit_grips(staging)
+    relative = staging.relative_to(root / 'public/assets/models/wasteland').with_suffix('').as_posix()
+    subprocess.run(['node', str(root / 'tools/blender/people-arm-contact.mjs'), relative,
+                    '--tool=taser','--stored','--fit-taser-web','--bake'],
+                   cwd=root, check=True, capture_output=True, text=True)
     staging.replace(out)
 finally:
     # The exporter owns this disposable intermediate.

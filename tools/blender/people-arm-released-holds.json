@@ -100,6 +100,22 @@
       "digitSurfaceDepthMm": {
         "taser": 25,
         "bop-gun": 30.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 25,
+          "index": 23.5,
+          "middle": 21.7,
+          "ring": 20.6,
+          "pinky": 19.6
+        },
+        "bop-gun": {
+          "thumb": 30.2,
+          "index": 23.7,
+          "middle": 23.5,
+          "ring": 24.1,
+          "pinky": 26.8
+        }
       }
     },
     "cinder": {
@@ -180,6 +196,22 @@
       "digitSurfaceDepthMm": {
         "taser": 24.3,
         "bop-gun": 29.9
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 24.3,
+          "index": 22.6,
+          "middle": 20.9,
+          "ring": 19.9,
+          "pinky": 19
+        },
+        "bop-gun": {
+          "thumb": 29.9,
+          "index": 23.1,
+          "middle": 22.8,
+          "ring": 23.4,
+          "pinky": 26.1
+        }
       }
     },
     "dune": {
@@ -260,6 +292,22 @@
       "digitSurfaceDepthMm": {
         "taser": 25,
         "bop-gun": 30.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 25,
+          "index": 23.5,
+          "middle": 21.7,
+          "ring": 20.6,
+          "pinky": 19.6
+        },
+        "bop-gun": {
+          "thumb": 30.2,
+          "index": 23.7,
+          "middle": 23.5,
+          "ring": 24.1,
+          "pinky": 26.8
+        }
       }
     },
     "jax": {
@@ -340,6 +388,22 @@
       "digitSurfaceDepthMm": {
         "taser": 25,
         "bop-gun": 30.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 25,
+          "index": 23.5,
+          "middle": 21.7,
+          "ring": 20.6,
+          "pinky": 19.6
+        },
+        "bop-gun": {
+          "thumb": 30.2,
+          "index": 23.7,
+          "middle": 23.5,
+          "ring": 24.1,
+          "pinky": 26.8
+        }
       }
     },
     "nell": {
@@ -420,6 +484,22 @@
       "digitSurfaceDepthMm": {
         "taser": 24.2,
         "bop-gun": 29.9
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 24.2,
+          "index": 22.5,
+          "middle": 20.8,
+          "ring": 19.8,
+          "pinky": 18.9
+        },
+        "bop-gun": {
+          "thumb": 29.9,
+          "index": 23,
+          "middle": 22.8,
+          "ring": 23.3,
+          "pinky": 26
+        }
       }
     },
     "odessa": {
@@ -500,6 +580,22 @@
       "digitSurfaceDepthMm": {
         "taser": 24.8,
         "bop-gun": 30.1
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 24.8,
+          "index": 23.2,
+          "middle": 21.5,
+          "ring": 20.4,
+          "pinky": 19.4
+        },
+        "bop-gun": {
+          "thumb": 30.1,
+          "index": 23.6,
+          "middle": 23.3,
+          "ring": 23.9,
+          "pinky": 26.6
+        }
       }
     },
     "tusk": {
@@ -580,6 +676,22 @@
       "digitSurfaceDepthMm": {
         "taser": 26.1,
         "bop-gun": 31.2
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 26.1,
+          "index": 25.6,
+          "middle": 23.7,
+          "ring": 22.3,
+          "pinky": 21
+        },
+        "bop-gun": {
+          "thumb": 31.2,
+          "index": 25.4,
+          "middle": 25.1,
+          "ring": 25.8,
+          "pinky": 28.5
+        }
       }
     },
     "wren": {
@@ -660,6 +772,22 @@
       "digitSurfaceDepthMm": {
         "taser": 23.7,
         "bop-gun": 29.7
+      },
+      "fingerDepthMm": {
+        "taser": {
+          "thumb": 23.7,
+          "index": 22,
+          "middle": 20.4,
+          "ring": 19.4,
+          "pinky": 18.6
+        },
+        "bop-gun": {
+          "thumb": 29.7,
+          "index": 22.6,
+          "middle": 22.4,
+          "ring": 22.9,
+          "pinky": 25.6
+        }
       }
     }
   }

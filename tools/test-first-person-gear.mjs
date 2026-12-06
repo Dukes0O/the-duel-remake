@@ -549,6 +549,28 @@ check('the launcher support fingers gather on both reloads and take the grip aga
   }
 });
 
+check('the little-finger web relaxes when the Taser is put away', async () => {
+  const {applyItemGrip}=await import('../src/first-person-gear.js');
+  const {clone}=await import('three/addons/utils/SkeletonUtils.js');
+  for (const who of CREW) {
+    const source=await asset(modelPath('hands/'+who)), model=clone(source.scene);
+    const skin=model.getObjectByProperty('isSkinnedMesh',true);
+    const channel=skin.morphTargetDictionary?.['taser-pinky-web'];
+    if (!['tusk','wren','jax'].includes(who)) {
+      assert.equal(channel,undefined,who);
+      continue;
+    }
+    assert.equal(typeof channel,'number',who);
+    const mixer=new THREE.AnimationMixer(model);
+    const action=mixer.clipAction(source.animations.find(c=>c.name==='wrench-idle')).play();
+    mixer.setTime(.25);
+    for(const item of ['taser','bop-gun','taser','wrench']) {
+      applyItemGrip(model,source.scene,action,item);
+      assert.equal(skin.morphTargetInfluences[channel],item==='taser'?1:0,who+' '+item);
+    }
+  }
+});
+
 let failures = 0;
 for (const {name, run} of tests) {
   try {await run();} catch (error) {failures++; console.error(`FAIL ${name}: ${error.message}`);}
