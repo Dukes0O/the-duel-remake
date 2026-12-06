@@ -31,6 +31,8 @@ export const LAND_SITES = Object.freeze(requireSound([
   site('hangar', [['iron-line', 180, 650]], {foundWithin: 95, tell: 'mast', tellWithin: 650, storyChoices: true}),
   site('crows-step', [['ridge', -1976, 2322]],
     {foundWithin: 100, tell: 'mast', tellWithin: 600, storyChoices: true}),
+  // OPEN-T-SALT-MILE: Lug's board on the shoulder of the marked mile. Only the storyline finds it.
+  site('salt-course', [['ships-in-sand', 1752, 888]], {foundWithin: 22, tell: 'board', storyChoices: true}),
 ], checkSite, 'Open Scablands sites'));
 
 export const CAMP_SITES = Object.freeze(LAND_SITES.filter(site => site.kind === 'camp'));
