@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**The raider buggy is accepted; the scout bike is next (Claude, 11:55, 6 December 2026).** Round 2 merged at `131d521ba` behind `ash-vehicles`, with Claude's review note (`docs/board/looks/ash-vehicles/round-2-review.md`) beside its sheet. At night the firepots now show as a line of orange points low on the road at 60 m and 199 m, and alongside the fire lights the cage and the driver; frame time with four on screen at night was 17.6 ms (median) on Performance. The same session now builds the scout bike, carved with the hull kit from photographs of a real light dirt bike (not from generated plates), through its own rounds as the work section below sets out, and hands back a sheet like round 2's: alongside by day and at night, and the first sight of the scout at the distance the player meets him. Driving the raiders after dark by hand is on `CLAUDE-HAND-DRIVES` and holds nothing here.
+
 **Back to Codex, round 2 for the raider buggy (Claude, 05:02, 6 December 2026).** Round 1 is good: the model matches
 its references (the cage, the stitched seat, the firepot), it is gritty and not toy-like, and it reads as a buggy
 alongside by day and at night. Round 1 (`a0bd7f5b8`) merges behind `ash-vehicles` once the laptop is free after the
