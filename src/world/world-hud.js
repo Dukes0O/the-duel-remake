@@ -3,6 +3,7 @@ import {registerMenuScope} from '../menu-navigation.js';
 import {LONG_COLD_LINE} from './jobs/night-5-rule.js';
 import {townRaidDawnClock} from './jobs/town-raid-rule.js';
 import {night1BrazierCircle, night1CarPot} from './night-1-presentation.js';
+import {day4CraneLine, day4HaulLine, GIRDER_KG} from './jobs/day-4-outing.js';
 import {night1GatePrompt, NIGHT_1_HEARTH_PROMPT} from '../story/night-1-guidance.js';
 import {missionBoardList} from '../story/mission-board.js';
 import {pocketMarkup} from '../story/mission-board-look.js';
@@ -85,7 +86,7 @@ export function brandHudStep(step, state = {}, player = null) {
   return {target, line};
 }
 
-export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, spray, render = formatControlText} = {}, places = SCABLANDS_PLACES) {
+export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, marker = null, spray, render = formatControlText} = {}, places = SCABLANDS_PLACES) {
   if (!step) return {kind: null, line: 'Drive the Scablands', target: null};
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
@@ -104,6 +105,13 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
     case 'reach':
       target = step.place ?? step.destination;
       line = step.what ?? `Drive to ${labelOf(target, places)}`;
+      break;
+    case 'day-4-girders':
+      target = marker ?? step.pile;
+      line = day4HaulLine(step, stepState);
+      break;
+    case 'day-4-crane':
+      line = day4CraneLine(stepState);
       break;
     case 'haul':
       // TOWN-HAUL-JOB: to the pile until the truck sets off loaded, then to the drop.
@@ -214,10 +222,11 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const render = line => renderControlText(line, controlOptions, onFoot);
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
-    found, stepState: job?.stepState, spray, render}, places);
+    found, stepState: job?.stepState, marker: worldJob?.marker, spray, render}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
-  if (worldJob?.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached && step?.kind === 'escort')
-    next.line = 'Go to the mesa. Moss will take Bess home.';
+  if (worldJob?.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached &&
+      ['escort', 'day-3-road', 'day-4-ships', 'day-4-girders'].includes(step?.kind))
+    next.line = step.kind === 'escort' || step.kind === 'day-3-road' ? 'Go to the mesa. Moss will take Bess home.' : 'Go to the mesa.';
   const openMission = worldJob?.open?.parts.missions?.active;
   if (openMission?.mission.kind === 'escort') next.line = 'There are ' + openMission.state.tyres + ' ' +
     (openMission.mission.rule.load.what ?? 'items') + ' on the cart.';
@@ -394,6 +403,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const bearing = target && position ? (Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360 : null;
   const finds = [...(worldJob?.definition?.finds ?? []), ...(job?.steps ?? []).flatMap(item => item.finds ?? [])];
   const strikeCues = onFoot ? (chapter?.footFight ?? job?.stepState?.brandAsh)?.strikeCues : null;
+  const carriedPot = step?.potOnCar ? job.stepState.pot ?? step.pot ?? worldJob.chapter?.surrounded?.pot : null;
   const fightLine = strikeCues?.hurtSeconds > 0 ? 'You are badly hurt. The hearth will warm you.'
     : strikeCues?.missSeconds > 0 ? {
       far: 'Too far. Step closer to strike.',
@@ -424,7 +434,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     gas: step?.gasLoad ? {value: job.stepState.gas ?? GAS_LOAD_RULE.start, max: GAS_LOAD_RULE.start,
       holes: job.stepState.holes ?? GAS_LOAD_RULE.startHoles} : null,
     // EVERBURN-REMAKE: the ember in Cinder's pot (src/world/jobs/ember-rule.js), while a carry step holds one.
-    ember: step?.ember && (!step.pickup || job.stepState.loaded) ? {value: job.stepState.ember ?? step.ember.start, max: step.ember.start, out: job.stepState.out === true,
+    ember: carriedPot ? {value: carriedPot.ember, max: 100, out: carriedPot.lumps === 0, rate: carriedPot.rate ?? 0,
+      jolts: carriedPot.joltCount ?? 0, lumps: carriedPot.lumps, relights: 0} :
+      step?.ember && (!step.pickup || job.stepState.loaded) ? {value: job.stepState.ember ?? step.ember.start, max: step.ember.start, out: job.stepState.out === true,
       rate: job.stepState.rate ?? 0, jolts: job.stepState.pot?.joltCount ?? job.stepState.joltCount ?? 0, ...(worldJob.night1 ? {lumps: job.stepState.pot?.lumps ?? worldJob.night1.pot.lumps,
         returnTo: 'Cinder at the yard'} : {}), relights: job.stepState.relights ?? 0} : null,
     brand: step?.brand && job.stepState?.brandsUsed > 0 && !job.stepState.townEnding ? {
@@ -435,7 +447,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     // TOWN-FIRE-JOB: the water in the fire truck's tank, in litres.
     water: step?.kind === 'douse' ? {value: job.stepState.tankL ?? step.tank?.startL ?? 3000, max: step.tank?.capacityL ?? 3000,
       spraying: job.stepState.spraying === true} : null,
-    load: step?.kind === 'haul' ? {value: job.stepState.loadKg ?? 0, max: step.maxKg ?? 9000, lostKg: job.stepState.shedKg ?? 0,
+    load: step?.kind === 'day-4-girders' ? {value: job.stepState.loadKg ?? 0, max: step.maxKg,
+      lostKg: job.stepState.shedKg ?? 0, pieces: Math.floor((job.stepState.loadKg ?? 0) / GIRDER_KG)} :
+      step?.kind === 'haul' ? {value: job.stepState.loadKg ?? 0, max: step.maxKg ?? 9000, lostKg: job.stepState.shedKg ?? 0,
       deliveredKg: job.stepState.deliveredKg ?? 0} : null,
     bellows: step?.bellows ? {
       value: job.stepState.bellows ?? BELLOWS_RULE.start, max: BELLOWS_RULE.start,

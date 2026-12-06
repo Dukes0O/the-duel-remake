@@ -216,13 +216,21 @@ export function extraHeatTonight(from, night) {
   return from !== null && (night - from) % 2 === 1;
 }
 
-export function bankHearth(ledger) {
+export function hearthHeatNeeded(ledger) {
+  const {night, marks} = ledger;
+  // Cinder's reserve carries Night 1 through dawn without spending its last ember.
+  if (night === 1 && marks.includes('night-1-reserve')) return 0;
+  const townRule = ['rule-fire-for-work', 'rule-fire-for-anyone', 'rule-fire-for-tin-town'].some(id => marks.includes(id));
+  const longCold = night === 5 && townRule ? 2 : 1;
+  const shared = marks.includes('rule-fire-for-anyone') || extraHeatTonight(ledger.extraHeatFrom, night);
+  return longCold + Number(shared);
+}
+
+// The last night feeds the hearth during the fight, so its dawn bank burns nothing more.
+export function bankHearth(ledger, {heatAlreadyPaid = false} = {}) {
   const night = ledger.night;
   const choiceId = 'bank/' + night;
-  // Cinder's reserve carries Night 1 through dawn without spending its last ember.
-  // The journalled mark makes the job and the saved telling bank the same way.
-  const reserve = night === 1 && ledger.marks.includes('night-1-reserve');
-  const needed = reserve ? 0 : extraHeatTonight(ledger.extraHeatFrom, night) ? 2 : 1;
+  const needed = heatAlreadyPaid ? 0 : hearthHeatNeeded(ledger);
   const burned = Math.min(ledger.stocks.embers, needed);
   const next = structuredClone(ledger);
   const changes = [];

@@ -2,6 +2,23 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**23:05, 5 December 2026 (Claude): built by Claude tonight (Kyle, 5 December: "You've got the cards for tonight that
+codex hasn't yet claimed").** Every row but the men on the girders: the plate on Bess, the two more lamps, the store
+robbed, the tower that stands, burns and is raised again, the furnace with its doors open, and Dot's chimney; and the
+two ending pictures below. The men on the girders wait for the Ash Men's bodies (`PEOPLE-REBUILD-ASH-MEN`) and stay
+on this card for the people's session.
+
+**23:10, 5 December 2026 (Claude): two faults in Night 5's ending pictures, from the merge of NIGHT-5-LAST (`fe941bd9b`).** Both are in
+`tools/scenarios/story-night-5.mjs`'s frames `ending-shared-fire` and `ending-alone`.
+
+1. **Shared fire.** Auntie Solder says "Old Smoke is asleep on my stool", but no stool is drawn: Old Smoke crouches on
+   the bare ground at the left of the frame. Seat him asleep on a low stool by the hearth, head down, in the hearth's
+   light.
+2. **Alone.** The frame shows Auntie Solder on an empty plain with a stretch of fence; the town and its lit hearth are
+   out of view. Turn the camera so the lit hearth and the town's huts stand behind her, with nobody else at the fire.
+
+Send the two frames again with the next hand-over.
+
 **Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: each thing is judged in pictures on the laptop.
 **Session:** the people's session, after `PEOPLE-REBUILD-LATER-NIGHTS`.
 **Design:** [Five Cold Nights](../../story/five-cold-nights.md), section 16 ("Places and things").

@@ -2,6 +2,29 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Back to Codex, round 3 (Claude, 5 December 2026, 22:52): the smotherer's sleeves and sack, then merge.** For the same
+lane and session, at `6196e3081`. Kyle circled it in the close picture at the lamp (`look-night-1-lamp`,
+"strike-downed"), and the earlier reviews missed it. In the game both short sleeves stand out from his shoulders as
+stiff, square-topped tubes, wider than the arm and clear of it; in the front and side photographs they hang soft on
+the upper arm. The rolled sack sits beside his head as a smooth, pale cylinder with a flat end; in the photographs it
+rides on his back behind the left shoulder, dark, its spiral end facing sideways, held by the rope across his chest,
+and little of it shows above the shoulder from the front.
+
+1. Let both sleeves hang on the upper arm, in one fit round, as the hood was let down.
+2. Move the sack onto his back as the photographs carry it, and paint it as they show it.
+3. Look at the thrower and the raider at the same close distance for any cloth that stands stiff, and mend it in
+   the same round.
+
+Hand back the close lamp picture of all three men, from the front and at three-quarters, each beside his
+photographs, and the row of six men. Everything else is accepted. The thrower and the raider read as men, the
+falls are right, and the two coat shades differ by about a third on each body. On the merge with
+`integration/wasteland` the four guards, the card's suites, the suites whose checks changed, `test-people-bodies`,
+`test-blender-output`, `look-night-1-lamp`, `look-fight-hit-feel`, `look-town-raid` (at the second run; see
+`QA-TOWN-RAID-LIVE-START`), `road-riders`, the stand for the thrower and the raider, and the build passed at
+`fab3d9604`. DAY-4 changed the scene, the raid and Night 1 afterwards, so the merge after this round runs them again.
+The riders built for the Ash cars are never drawn, because the scene never calls their `update`: that is
+`PEOPLE-REBUILD-ASH-RIDERS`, for this session after the merge, and it does not hold this round.
+
 **13:58, 5 December 2026 (Claude): the smotherer and his fall are accepted. Build the thrower and the raider.** For
 the same lane and session, at `1bc6f56ac`. Nothing was merged: the released figures stay in play until all three men
 are in. On the sheet he reads as a man: tall, thin, hooded, eyes over a face cloth, the rolled sack on his left

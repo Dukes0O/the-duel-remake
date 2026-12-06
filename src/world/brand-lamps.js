@@ -54,9 +54,9 @@ export function createBrandLamps({surface = null} = {}) {
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
       const chapter = worldJob?.night1 ?? worldJob?.night2;
-      group.visible = Boolean(chapter || step?.brand || step?.gasLoad);
+      group.visible = Boolean(chapter || step?.brand || step?.gasLoad || step?.dawnLamps);
       if (!group.visible) return;
-      const sites = step?.kind === 'town-raid' ? step.places : worldJob?.night1 ? worldJob.definition.steps.find(s => s.id === 'light-gate').places : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
+      const sites = step?.kind === 'town-raid' || step?.dawnLamps ? step.places ?? NIGHT_2_LAMPS : worldJob?.night1 ? worldJob.definition.steps.find(s => s.id === 'light-gate').places : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
       if (places !== sites) {
         clear();
         places = sites;
@@ -98,7 +98,7 @@ export function createBrandLamps({surface = null} = {}) {
         const alleyLamp = chapter?.night && ALLEY_LAMPS.has(lamp.id);
         const watchLamp = chapter?.night && chapter.answer === 'watch' && lamp.id === 'pump';
         lamp.lit = step?.kind === 'town-raid' ? (worldJob.job.stepState.lamps ?? step.initialLamps)[lamp.id]
-          : step?.gasLoad || alleyLamp || watchLamp || chapter?.lamps[lamp.id] || worldJob.job.stepState.lamps?.[lamp.id] === true;
+          : step?.dawnLamps?.includes(lamp.id) || step?.gasLoad || alleyLamp || watchLamp || chapter?.lamps[lamp.id] || worldJob.job.stepState.lamps?.[lamp.id] === true;
         lamp.brightness = step?.gasLoad ? GAS_LOAD_RULE.lampBeforeGasShare + (1 - GAS_LOAD_RULE.lampBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : 1;
         lamp.smothered = step?.kind === 'night-1-lamp' && worldJob.job.stepState.smothering &&
           step.places[0].id === lamp.id;

@@ -347,6 +347,7 @@ export function stepArenaEvent(duel, dt) {
   const job = arena.worldJob?.job;
   if (arena.mode === 'world-job' && (arena.worldJob?.arrivalHold || job?.stepState.townEnding ||
       job?.steps[job.stepIndex]?.stationary || isCarriedFootFighter(job?.steps[job.stepIndex]))) {
+    if (job?.steps[job.stepIndex]?.craneControls) prepareWorldJobControls(duel);
     state.speedMph = 0; state.pushVelocity = 0;
     if (arena.worldJob.job.stepState.townEnding && state.fighter) {
       state.fighter.speed = 0;

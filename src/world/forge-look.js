@@ -16,6 +16,7 @@ import {scrapBuilder, scrapSheetColours, scrapSteel, yardSheetPicture, yardSurfa
 import {createFlameMaterial, createGroundGlowMaterial, createSparks} from './scrap-look.js';
 import {createSmokeColumn} from './smoke-column.js';
 import {createCoalMaterial, createLoosePot} from './ember-pot.js';
+import {createDay4TowerFrame} from './day-4-tower-look.js';
 
 const hash = (a, b = 0) => Math.abs(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453) % 1;
 const BRICK = [0x8f5b45, 0x9c6a50, 0x7c4f3e, 0xa37a62, 0x6a4a3c], ASH = 0x4a4540, SOOT = 0x191614, TIMBER = 0x5a4836, HIDE = 0x33261e, ROPE = 0x1c1a18;
@@ -242,6 +243,7 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   // wherever the car stopped, and the job can time its own ending and its sound to that moment. That clock is the job's own
   // count of its hold whenever the scene passes it (`hold`), so a pause stops the crane and the fire with the game.
   const park = {bearing: pitBearing + .9, reach: 7};
+  let towerFrame = null, towerWork = null;
   let bearing = park.bearing, reach = park.reach, length = lengthUp, last = null, car = null, job = null, grade = null, tip = 0, gasFire = null;
   const place = () => {
     arm.rotation.y = bearing; trolley.position.z = reach;
@@ -276,6 +278,15 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   return {
     group, plan,
     gas(share) { gasFire = share == null ? null : Math.max(0, Math.min(1, share)); },
+    towerWork(state) {
+      towerWork = state;
+      if (state && !towerFrame) {
+        towerFrame = createDay4TowerFrame();
+        towerFrame.group.name = 'Watchtower on the forge crane';
+        group.add(towerFrame.group);
+      }
+      if (towerFrame) towerFrame.group.visible = !!state;
+    },
     // Where the player's car is, in the land's metres, or nothing when there is no car to watch.
     watch(x, z) { car = Number.isFinite(x) && Number.isFinite(z) ? {x, z} : null; },
     // The pot is handed over: `at` is where it stands on the car (the land's metres, y the height of its foot), `gradeName`
@@ -304,7 +315,17 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
     // (at most ten seconds of it), so the arm never jumps.
     animate(seconds) {
       const owed = last == null ? 0 : Math.min(10, Math.max(0, seconds - last));
-      if (job) {
+      if (towerWork) {
+        const slew = towerWork.slew ?? 0, raised = towerWork.lift ?? 0;
+        bearing = -1.05 - slew * .8;
+        reach = 10;
+        const x = plan.tower.x + Math.sin(bearing) * reach;
+        const z = plan.tower.z + Math.cos(bearing) * reach;
+        const at = towerFrame.group;
+        at.position.set(x - plan.hearth.x, heightAt(x, z) - base + .2, z - plan.hearth.z);
+        at.rotation.set(0, bearing, -(1 - raised) * 1.36);
+        length = Math.max(1, lineTop - (at.position.y + (towerWork.hooked ? 2 + raised * 5 : 4)));
+      } else if (job) {
         // While the job holds, its count alone moves the crane. After the hold the fire burns on by the scene's own clock, unless the game is paused.
         if (job.held != null) job.tau = job.held;
         else if (!job.paused) job.tau += owed;
@@ -343,6 +364,8 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
       if (smoke.visible) { smoke.material.uniforms.uStrength.value = eased * (.45 + .55 * fire.size); smoke.userData.update(seconds); }
     },
     dispose() {
+      towerFrame?.dispose();
+      towerFrame?.group.removeFromParent();
       const geometries = new Set(), materials = new Set();
       group.traverse(node => { if (node.geometry) geometries.add(node.geometry); for (const material of [].concat(node.material || [])) materials.add(material); });
       for (const geometry of geometries) geometry.dispose();

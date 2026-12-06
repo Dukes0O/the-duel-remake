@@ -32,6 +32,15 @@ const requestMove = (id, place) => ({type: 'moveBrandAsh', id, place});
 const theNearest = (point, places) => places.reduce((best, place) =>
   footFightGap(point, at(place)) < footFightGap(point, at(best)) ? place : best, null);
 const litLamps = (step, state) => step.places.filter(lamp => state.lamps[lamp.id]);
+const hearthLit = state => state.hearthSmothered !== true;
+const lastAid = {
+  'boy-pump': {speaker: "Clinker's boy", text: 'You asked me. So I fetched a brand and put the pump lamp back.'},
+  'boy-gate': {speaker: 'Auntie Solder', text: "The boy's opened the west gate from the inside."},
+  'dace-lamp': {speaker: 'Dace', text: 'I have a brand. I can put this lamp back.'},
+  'last-favour': {speaker: 'Rell', text: 'That pays what we owe you. We came through the west side.'},
+  'families-fence': {speaker: 'Auntie Solder', text: 'Six people with pans and poles. Look at him go.'},
+};
+const aided = (id, place, cue) => ({...say(lastAid[id], place, cue), id});
 
 export function townRaidDawnClock(step, state) {
   const quiet = state.emptyTown;
@@ -45,15 +54,20 @@ export function createTownRaidState(step) {
     lamps: {...step.initialLamps}, embers: step.embers, embersTaken: 0, embersPaid: 0,
     announced: false, brandSeconds: BRAND_RULE.burnSeconds, brandsUsed: 1, arrived: 0,
     warningSaid: false, walkersRelit: false, nextLampWatch: 0, watchLamp: null,
-    roster: {}, brandAsh: createFootFight([])};
+    roster: {}, brandAsh: createFootFight([]), ...(step.lastNight && {
+      hearthAsh: 0, hearthSmothered: !step.lastNight.hearthLit, boyActed: false, runnerActed: false,
+      fireWatchActed: false, favourUsed: step.lastNight.favourUsed, familySpoke: false,
+    })};
 }
 
 function arrive(step, next, events, requests) {
-  const entries = litLamps(step, next).length ? step.entries : step.darkEntries;
+  const towerHeld = step.towerDefence && step.tower && next.lamps[step.tower.lamp];
+  const entries = (litLamps(step, next).length ? step.entries : step.darkEntries)
+    .filter(entry => !towerHeld || entry.side !== step.tower.side);
   const interval = Math.min(TOWN_RAID.entrySpacing, TOWN_RAID.lastArrival / Math.max(1, step.count - 1));
   const rng = makeRng(step.seed + next.arrived + 1);
   const index = next.arrived++;
-  const west = step.memory.paths && index % 3 === 1;
+  const west = (step.memory.paths || step.westGate) && index % 3 === 1 && (!towerHeld || step.tower.side !== 'west');
   const entry = west ? step.westEntries[index % step.westEntries.length]
     : entries[(index + rng.int(0, entries.length - 1)) % entries.length];
   const kind = index % 4 === 3 ? 'ash-smotherer' : 'ash-thrower';
@@ -62,6 +76,7 @@ function arrive(step, next, events, requests) {
     ...(step.memory.scout && index === 0 && {seeksWeakest: true})};
   Object.assign(next.brandAsh.men, createFootFight([{id, kind}]).men);
   requests.push({type: 'spawnBrandAsh', id, kind, from: entry});
+  if (step.lastNight && next.favourUsed && entry.side === 'west') next.roster[id].phase = 'turned';
   if (index === 0 || west && !next.pathsSaid) {
     events.push({type: 'raidArrival', id, position: at(entry), cue: 'world.ash.throw'});
     if (index === 0 && step.memory.scout && litLamps(step, next).length)
@@ -85,6 +100,11 @@ function startNight(step, next, events, requests) {
       position: at(lamp), cue: 'night.whistle'});
   }
   if (step.memory.dace) events.push(called('dace', step.wall));
+  if (step.westGate) {
+    events.push(aided('boy-gate', step.westGate, 'world.tintown.gate'));
+    next.boyActed = true;
+    requests.push({type: 'lastStoryMove', id: 'clinkers-boy', place: step.westGate});
+  }
   events.push({type: 'raidNight', id: 'night', position: at(step.hearth), cue: 'town.gate.bell'});
 }
 
@@ -104,8 +124,9 @@ function startClosing(step, next, outcome, events) {
   const lampsStillLit = snapshot?.lamps ?? litLamps(step, next).map(lamp => lamp.id);
   const embersLeft = snapshot?.embers ?? next.embers;
   const families = lampsStillLit.length === 0;
-  const towerBurned = outcome !== 'paid' && step.tower && !step.tower.keeper ? step.tower.id : null;
-  const embersAfterBank = Math.max(0, embersLeft - step.bankCost);
+  const towerBurned = outcome !== 'paid' && step.tower &&
+    (step.lastNight ? !next.lamps[step.tower.lamp] : !step.tower.keeper) ? step.tower.id : null;
+  const embersAfterBank = Math.max(0, embersLeft - (step.lastNight ? 0 : step.bankCost));
   const namedCount = ['no', 'one', 'two', 'three', 'four', 'five'];
   const count = n => namedCount[n] ?? n;
   const lines = [
@@ -115,7 +136,7 @@ function startClosing(step, next, outcome, events) {
   ];
   if (outcome === 'broken') events.push({type: 'raidBroken', id: 'broken', position: at(step.gate), cue: 'world.town.wake'});
   next.result = {outcome, night: step.night, embersTaken: next.embersTaken, embersPaid: next.embersPaid, embersLeft,
-    embersAfterBank, lampsStillLit, towerBurned, familiesLeft: families ? 2 : 0,
+    embersAfterBank, lampsStillLit, towerBurned, ...(step.lastNight && {hearthSmothered: !hearthLit(next)}), familiesLeft: families ? 2 : 0,
     marks: [...(outcome === 'paid' ? ['paid-over-wall'] : ['ash-raid']), ...(families ? ['families-left'] : [])]};
   next.phase = 'closing';
   next.phaseSeconds = 0;
@@ -125,6 +146,7 @@ function startClosing(step, next, outcome, events) {
 
 function chooseTarget(step, next, man, actor, fighter) {
   const lamps = litLamps(step, next);
+  if (step.lastNight && hearthLit(next) && (!lamps.length || man.kind === 'ash-smotherer')) return step.hearth;
   if (lamps.length) {
     if (man.kind === 'ash-smotherer') return fighter?.position;
     if (man.seeksWeakest) return step.weakestOrder.map(id => lamps.find(lamp => lamp.id === id)).find(Boolean);
@@ -142,7 +164,7 @@ function runFighters(step, next, view, dt, events, requests) {
     const target = chooseTarget(step, next, man, actor, view.fighter);
     if (!target) continue;
     orders[actor.id] = target;
-    if (next.lamps[target.id]) throwTargets[actor.id] = target;
+    if (next.lamps[target.id] || step.lastNight && target.id === step.hearth.id) throwTargets[actor.id] = target;
   }
   const fight = stepFootFight(next.brandAsh, {...view, ashMen: boys, brandSeconds: next.brandSeconds,
     throwTargets}, orders, dt);
@@ -151,10 +173,18 @@ function runFighters(step, next, view, dt, events, requests) {
   for (const event of fight.events) {
     if (event.type === 'footEnemyDown') {
       const man = next.roster[event.id];
+      if (man.phase === 'gone' || man.phase === 'driven') continue;
       returnCarriedEmber(step, next, event.id, man, events);
       man.phase = 'turned';
       events.push({...event, type: 'footEnemyHit', cue: 'night.lamp.strike'});
     } else if (event.type === 'footSackLanded' && event.targetId) {
+      if (step.lastNight && event.targetId === step.hearth.id && hearthLit(next)) {
+        next.hearthAsh++;
+        if (next.hearthAsh >= (step.lastNight.hearthLow ? 1 : 2)) {
+          next.hearthSmothered = true;
+          events.push({type: 'hearthSmothered', id: step.hearth.id, position: at(step.hearth), cue: 'night.lamp.gutter'});
+        }
+      }
       if (next.lamps[event.targetId]) {
         next.lamps[event.targetId] = false;
         events.push({type: 'lampSmothered', id: event.targetId, actorId: event.id,
@@ -170,6 +200,23 @@ function runFighters(step, next, view, dt, events, requests) {
 
   for (const actor of boys) {
     const man = next.roster[actor.id];
+    if (step.lastNight && hearthLit(next) && man.phase === 'in' && man.kind === 'ash-smotherer') {
+      if (canUseFrom(actor.position, step.hearth, 2, view.walkingGrid)) {
+        next.hearthWork = (next.hearthWork ?? 0) + dt;
+        if (next.hearthWork >= (step.lastNight.hearthLow ? 2 : 4)) {
+          next.hearthSmothered = true;
+          events.push({type: 'hearthSmothered', id: step.hearth.id, position: at(step.hearth), cue: 'night.lamp.gutter'});
+        }
+      }
+    }
+    if (man.phase === 'in' && step.lastNight?.familyFence?.length === 6 &&
+        step.lastNight.familyFence.every(place => footFightGap(actor.position, place) <= 10.5)) {
+      man.phase = 'turned';
+      if (!next.familySpoke) {
+        next.familySpoke = true;
+        events.push(aided('families-fence', actor, 'world.ash.throw'));
+      }
+    }
     if (man.phase === 'in' && next.embers > 0 && !litLamps(step, next).length &&
         !next.brandAsh.men[actor.id]?.ash && canUseFrom(actor.position, step.store, step.store.radius, view.walkingGrid)) {
       next.embers--;
@@ -223,11 +270,12 @@ function stepFight(step, next, view, dt, events, requests) {
     next.watchLamp = null;
   }
   const fight = runFighters(step, next, view, dt, events, requests);
+  if (step.lastNight) runLastAid(step, next, view, events, requests);
   if (!next.emptyTown && next.arrived === step.count &&
       Object.values(next.roster).every(man => man.phase === 'driven' || man.phase === 'gone')) {
     next.emptyTown = {at: next.elapsed, lamps: litLamps(step, next).map(lamp => lamp.id), embers: next.embers};
   }
-  const sources = [step.hearth, ...litLamps(step, next)];
+  const sources = [...(hearthLit(next) ? [step.hearth] : []), ...litLamps(step, next)];
   const brand = stepBrand({...step, ashEntries: []}, next,
     {...view, brandWarmth: {sources, reach: FOOT_FIGHT_RULE.warmth.reach}, brandAshed: fight.brandAshed}, dt);
   Object.assign(next, brand.state);
@@ -242,6 +290,42 @@ function stepFight(step, next, view, dt, events, requests) {
   if (driven * 2 >= step.count) startClosing(step, next, 'broken', events);
   else if (next.elapsed + 1e-9 >= (next.emptyTown ? next.emptyTown.at + TOWN_RAID.quietSeconds : step.seconds))
     startClosing(step, next, 'dawn', events);
+}
+
+function runLastAid(step, next, view, events, requests) {
+  const {boyAtMidnight, runner, walkers, favour} = step.lastNight;
+  const putBack = (lamp, id) => {
+    next.lamps[lamp.id] = true;
+    events.push({type: 'lit', id: lamp.id, position: lamp.position, cue: 'world.ember.spark'}, aided(id, lamp));
+  };
+  const putOut = events.filter(event => event.type === 'lampSmothered');
+  if (boyAtMidnight === 'relight-pump' && !next.boyActed && putOut.some(event => event.id === 'pump')) {
+    const pump = step.places.find(lamp => lamp.id === 'pump');
+    putBack(pump, 'boy-pump');
+    requests.push({type: 'lastStoryMove', id: 'clinkers-boy', place: pump});
+    next.boyActed = true;
+  }
+  const lamp = step.places.find(lamp => !next.lamps[lamp.id] && putOut.some(event => event.id === lamp.id));
+  if (lamp && runner && !next.runnerActed) {
+    putBack(lamp, 'dace-lamp');
+    requests.push({type: 'lastStoryMove', id: 'dace', place: lamp});
+    next.runnerActed = true;
+  } else if (lamp && walkers && !next.fireWatchActed) {
+    next.lamps[lamp.id] = true;
+    events.push({type: 'lit', id: lamp.id, position: lamp.position, cue: 'world.ember.spark'}, called('walkers', lamp));
+    requests.push({type: 'lastStoryMove', id: 'rell', place: lamp});
+    next.fireWatchActed = true;
+  }
+  if (favour && !next.favourUsed && view.controls?.whistle) {
+    next.favourUsed = true;
+    for (const [id, man] of Object.entries(next.roster)) if (man.side === 'west' && man.phase === 'in') {
+      man.phase = 'turned';
+      requests.push(requestMove(id, step.gate));
+    }
+    requests.push({type: 'lastWalkersArrive', place: step.westEntries[0]});
+    events.push({type: 'lastFavourCalled', id: 'last-favour', position: at(step.westEntries[0]), cue: 'night.whistle'},
+      aided('last-favour', step.westEntries[0]));
+  }
 }
 
 function scheduleSpeech(next, events, dt) {
@@ -270,7 +354,7 @@ export function stepTownRaid(step, state, view, dt = 0) {
   if (next.phase === 'dusk') {
     if (!next.announced) {
       next.announced = true;
-      events.push(called('dusk', step.hearth));
+      if (!step.skipAnnouncement) events.push(called('dusk', step.hearth));
     }
     const lamp = step.places.find(place => canUseFrom(fighter, place, BRAND_RULE.lampRadius, view.walkingGrid));
     if (use && lamp) {

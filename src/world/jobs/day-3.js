@@ -83,7 +83,7 @@ function gasRoad(id, key, then, base, extra = {}) {
     ...extra};
 }
 
-function raidRows(path, amount) {
+export function day3Riders(path, amount, ridersPerRaid = 3) {
   const points = path.map(row => row.position);
   const length = pathLength(points);
   const shares = [.18, .49, .8].slice(0, amount);
@@ -94,12 +94,12 @@ function raidRows(path, amount) {
     const position = night2Point(at.x + Math.cos(yaw) * 165 * side, at.z - Math.sin(yaw) * 165 * side);
     return {id: `day-3-riders-${index + 1}`, share, place: {position}, side};
   });
-  const riders = raids.flatMap(raid => [0, 1, 2].map(raidIndex => ({
+  const riders = raids.flatMap(raid => Array.from({length: ridersPerRaid}, (_, raidIndex) => ({
     id: `${raid.id}-${raidIndex + 1}`, gasRaid: true, raidId: raid.id, raidIndex,
     start: {position: {...raid.place.position, x: raid.place.position.x + raidIndex * 9, z: raid.place.position.z + raidIndex * 8}},
     stationSide: raid.side * (raidIndex === 1 ? -1 : 1), renderCar: 'dusthawk_rally', health: 100,
   })));
-  return {gasRaids: raids, gasRaiders: riders, gasRaidCount: 3};
+  return {gasRaids: raids, gasRaiders: riders, gasRaidCount: ridersPerRaid};
 }
 
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
@@ -108,13 +108,31 @@ function pointAlong(path, metres) {
   return sliceLine(path.map(row => row.position), metres, metres + .01)[0] ?? path.at(-1).position;
 }
 
+export function advanceFordGuide(worldJob, step, progress) {
+  if (!step.fordWidth || !worldJob.actors.some(actor => actor.id === step.actorId)) return null;
+  const lantern = pointAlong(step.path, progress + 22);
+  const light = night2Point(lantern.x, lantern.z);
+  const guide = worldJob.storyPeople.find(person => person.id === 'dace');
+  if (guide) {
+    const dx = light.x - guide.position.x, dz = light.z - guide.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > .01) {
+      guide.distance += distance;
+      guide.yaw = Math.atan2(dx, dz);
+      guide.action = 'walk';
+      Object.assign(guide.position, light);
+    }
+  }
+  return light;
+}
+
 function prepareRoad(chapter, step) {
-  if (step.id === 'road-ships') return {...step, ...raidRows(step.path, day3RaidCount(chapter.ledger)),
+  if (step.id === 'road-ships') return {...step, ...day3Riders(step.path, day3RaidCount(chapter.ledger)),
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   if (step.id === 'road-bridge') return chapter.tollPaid
     ? {...step, barriers: [], blocks: [], ashOnBridge: null,
       chapterStage: {...step.chapterStage, positions: []}, what: 'Follow Bess across the cleared bridge.'}
-    : {...step, ...raidRows(step.path, 1)};
+    : {...step, ...day3Riders(step.path, 1)};
   if (step.id === 'road-home') return {...step,
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   return step;
@@ -192,28 +210,14 @@ function advanceDay3(worldJob, previous, next) {
     chapter = {...chapter, page: day3Page(chapter.ledger), remembered: day3Remembered(chapter.ledger)};
   }
   if (step.kind === 'day-3-road' && next.stepIndex === previous) {
-    const truck = worldJob.actors.find(actor => actor.id === step.actorId);
-    const length = pathLength(step.path.map(row => row.position));
+   const length = pathLength(step.path.map(row => row.position));
     const progress = next.stepState.roadMetres ?? 0;
     const watch = day3HasWatch(chapter.ledger, chapter.dark);
     chapter = {...chapter, mapMarks: watch ? (step.gasRaids ?? [])
       .filter(raid => progress < raid.share * length && progress + step.speed * 60 >= raid.share * length)
       .map(raid => ({id: raid.id, kind: 'rider', position: raid.place.position})) : []};
-    if (step.fordWidth && truck) {
-      const lantern = pointAlong(step.path, progress + 22);
-      const guide = worldJob.storyPeople.find(person => person.id === 'dace');
-      const light = night2Point(lantern.x, lantern.z);
-      if (guide) {
-        const dx = light.x - guide.position.x, dz = light.z - guide.position.z;
-        if (Math.hypot(dx, dz) > .01) {
-          guide.distance += Math.hypot(dx, dz);
-          guide.yaw = Math.atan2(dx, dz);
-          guide.action = 'walk';
-          Object.assign(guide.position, light);
-        }
-      }
-      chapter = {...chapter, lantern: light};
-    }
+    const lantern = advanceFordGuide(worldJob, step, progress);
+    if (lantern) chapter = {...chapter, lantern};
   } else chapter = {...chapter, mapMarks: [], lantern: null};
   worldJob.chapter = chapter;
 }
@@ -243,7 +247,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     escortCarStart(crossroads.ford, -13, 0), null);
   const ashBanks = bridge.barriers.map(row => ({...row, burnable: true}));
   const blocks = ashBanks.map(row => ({...row, metres: nearestOnLine(crossroads.bridge, row.position.x, row.position.z).along}));
-  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? raidRows(crossroads.ford.map(point => ({position: point})), 1) : {};
+  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? day3Riders(crossroads.ford.map(point => ({position: point})), 1) : {};
   const gapMetres = 603, marker = place(sliceLine(crossroads.bridge, gapMetres, gapMetres + .01)[0], 'rooks-gap');
   const homePath = crossroads.home;
   const ridePath = sampleLine(sliceLine(homePath, pathLength(homePath) - 63, pathLength(homePath) - 5), 18)
