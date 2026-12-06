@@ -32,6 +32,9 @@ const cameraAt = (point, eye, look, fov) => ({
   target: {x: point.x + look[0], y: point.y + look[1], z: point.z + look[2]}, fov,
 });
 const queueCamera = cameraAt(gate, [13, 5, 26], [0, 1.6, 9], 54);
+// Look across the serving hatch from outside the family line. Dot and her van
+// stand left of the options panel, with the school and families beyond her.
+const dotCamera = cameraAt(gate, [-5.2, 2.5, 10.7], [3.0, 1.15, 7.8], 52);
 const schoolCamera = cameraAt(gate, [8.7, 2.7, 13], [1.1, 1.05, 7], 48);
 const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [.7, 1.1, -.6], 49);
 
@@ -379,7 +382,7 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
     mesaEnabled, ...(mesaEnabled && ledger.marks.includes('tunnel-open') && {groundTunnels: mesaTunnelSegments()}),
     steps: [
       talk('gate', day4Gate(ledger), 'odessa', {chapterStage: atGate, sceneCamera: queueCamera}),
-      action('dot', 'odessa'), action('dot-reply', 'odessa'),
+      action('dot', 'odessa', {sceneCamera: dotCamera}), action('dot-reply', 'odessa', {sceneCamera: dotCamera}),
       action('school', 'odessa', {sceneCamera: schoolCamera}),
       talk('school-refusal', day4SchoolRefusal, 'odessa', {sceneCamera: schoolCamera}),
       action('odessa', 'woodpile'), action('woodpile', day4Promise(ledger, IMRE_PROMISE) ? 'ships-radio' : 'outing'),

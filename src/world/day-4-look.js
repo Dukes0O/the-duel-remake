@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {disposeFigureAsset} from '../rigged-fighter.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {DAY_4_TOWER_PLACES} from './jobs/day-4-outing.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
@@ -6,36 +7,16 @@ import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {day4ViewPieces} from './day-4-tower-look.js';
 import {createWatchtower} from './watchtower-look.js';
 
-const steel = 0x555654, pale = 0xbaa381;
+const pale = 0xbaa381;
 
-function makeVan(parts) {
-  const van = new THREE.Group();
+export function createDay4Look(loadAsset) {
+  const group = new THREE.Group(), parts = day4ViewPieces(), van = new THREE.Group();
   van.name = "Dot's bakery van";
-  parts.box(van, 0x575d54, 0, .69, 0, 1.95, .4, 4.5);
-  parts.box(van, 0x9a795a, 0, 1.61, -.56, 1.98, 1.76, 3.42);
-  parts.box(van, 0x907756, 0, 1.18, 1.59, 1.83, .78, 1.06);
-  parts.box(van, 0x3f4b46, 0, 1.97, 1.157, 1.58, .52, .047);
-  parts.box(van, 0x78614c, .92, 1.62, -.65, .17, 1.1, 2.1);
-  parts.box(van, 0xc2a06c, 1.16, 1.28, -.66, .48, .083, 1.95);
-  parts.box(van, steel, 0, .58, 2.13, 2, .2, .15);
-  parts.box(van, steel, 0, 1.12, 2.14, .64, .29, .07);
-  for (const x of [-.96, .96]) {
-    parts.box(van, 0xc6bc8b, x * .78, 1.11, 2.16, .26, .2, .09);
-    for (const z of [-1.38, 1.48]) {
-      const wheel = new THREE.CylinderGeometry(.42, .42, .22, 18).rotateZ(Math.PI / 2);
-      parts.mesh(van, wheel, 0x242625, x, .43, z);
-      parts.mesh(van, new THREE.CylinderGeometry(.205, .205, .23, 18).rotateZ(Math.PI / 2), steel, x, .43, z);
-    }
-  }
-  return van;
-}
-
-export function createDay4Look() {
-  const group = new THREE.Group(), parts = day4ViewPieces(), van = makeVan(parts);
+  let disposed = false, vanAsset = null;
   group.name = 'Day 4 queue and towers';
   const gate = NIGHT_2_SITES.gateOutside.position;
   const ground = (object, x, z) => object.position.set(x, scablandsSurfaceHeightAt(x, z), z);
-  ground(van, gate.x + 8, gate.z + 9);
+  ground(van, gate.x + 4.15, gate.z + 3.55);
   van.rotation.y = .42;
   group.add(van);
   const bedding = new THREE.Group();
@@ -69,6 +50,15 @@ export function createDay4Look() {
     const atGate = !!queue && ['gate', 'dot', 'dot-reply', 'school', 'school-refusal', 'odessa', 'woodpile',
       'ships-radio', 'outing', 'tower-site', 'tower-keeper', 'friend'].includes(step?.id);
     van.visible = atGate && queue.van;
+    if (van.visible && !van.userData.ready) {
+      van.userData.ready = Promise.resolve().then(() => loadAsset('/assets/models/wasteland/day-4/bakery-van.glb'))
+        .then(asset => {
+          if (disposed) { disposeFigureAsset(asset); return; }
+          vanAsset = asset;
+          asset.scene.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
+          van.add(asset.scene);
+        }).catch(error => { van.userData.loadError = String(error.message || error); });
+    }
     bedding.visible = atGate && queue.families;
     // NIGHTS-THINGS: a tower made stands at its place; it burns while the raid's result says the Ash Men burned it, and once
     // the ledger marks it burned it stands black (src/world/watchtower-look.js). A tower built again on its black girders
@@ -84,6 +74,8 @@ export function createDay4Look() {
       tower.animate(seconds);
     }
   }, dispose() {
+    disposed = true;
+    if (vanAsset) disposeFigureAsset(vanAsset);
     parts.dispose();
     for (const tower of Object.values(towers)) tower.dispose();
     group.removeFromParent();
