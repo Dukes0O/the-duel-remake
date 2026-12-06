@@ -2,6 +2,7 @@ import {featureFlags} from '../feature-flags.js';
 
 export const siteWalkData = {};
 const families = [
+  ['story-choices','openland',()=>import('./openland-site-walk.js')],
   ['story-choices','camps',()=>import('./camps-site-walk.js')],
   ['wasteland-town','outposts',()=>import('./outposts-site-walk.js')],
   ['wasteland-town','vane',()=>import('./vane-site-walk.js')],

@@ -1,7 +1,7 @@
 // Patience is assembled from the land's truck, wheel and handcart pieces until her own look round.
 import * as THREE from 'three';
 import {createHandcartView} from '../../handcart-view.js';
-import {haulerStop, haulerGate, haulerAtGate, haulerMarked, haulerVisitor, haulerIsTrap} from '../content/stranded-hauler-places.js';
+import {haulerStop, haulerGate, haulerAtGate, haulerMarked, haulerVisitor, haulerBodyPose} from '../content/stranded-hauler-places.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 
 export function createHaulerLook() {
@@ -60,7 +60,7 @@ export function createHaulerLook() {
   const track = new THREE.BoxGeometry(.23, .025, 1.6);
   let traceKey = '';
   root.visible = false;
-  return {root, update(open, here, seconds, shift) {
+  return {root, parts: {truck, tyres, cart:cart.root, shaft, bonnet, fresh, tools}, update(open, here, seconds, shift) {
     const record = open?.world.open.threads['stranded-hauler'];
     if (!record || open.parts.threads?.places?.checkpointsEnabled === false) { root.visible = false; return; }
     const world = open.world, stop = haulerStop(world), active = open.parts.missions?.active;
@@ -72,13 +72,13 @@ export function createHaulerLook() {
     if (!root.visible) return;
     const at = escort?.truck ?? (gate ? {...haulerGate, heading: stop.truck.heading} : passing ? haulerVisitor(world, seconds) : stop.truck);
     root.visible = Math.hypot(here.x - at.x, here.z - at.z) < 1400;
-    const trap = haulerIsTrap(world);
+    const {trap, raised, tyres: load, shaftHeight} = haulerBodyPose(open,escort,gate || passing);
     door.material = trap ? red : blue; fresh.visible = trap;
-    bonnet.rotation.x = escort || gate || passing || haulerMarked(world, 'helped') ? 0 : -.9;
-    tools.visible = !trap && !escort && !gate && !passing && !haulerMarked(world, 'helped');
+    bonnet.rotation.x = raised ? -.9 : 0;
+    tools.visible = !trap && raised;
     cart.root.visible = !trap;
-    tyres.forEach((tyre, i) => { tyre.visible = !trap && i < (escort?.tyres ?? 40); });
-    shaft.position.y = haulerMarked(world, 'helped') ? .65 : .4 + .25 * Math.min(1, (open.parts.threads?.progress?.['stranded-hauler']?.mending ?? 0) / 12);
+    tyres.forEach((tyre, i) => { tyre.visible = i < load; });
+    shaft.position.y = shaftHeight;
     truck.position.set(at.x, scablandsSurfaceHeightAt(at.x, at.z) + (shift?.(at.x, at.z) ?? 0), at.z);
     truck.rotation.y = at.heading;
     const key = stop.checkpoint + '/' + trap;

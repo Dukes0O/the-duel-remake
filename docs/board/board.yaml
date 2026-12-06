@@ -1159,8 +1159,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 6 December 2026"
+    status: "review"
+    waiting_on: "claude"
     needs: []
     locks: ["walk-solids"]
     flag: "story-choices"
@@ -1175,6 +1175,45 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/WALK-SOLIDS-HAND-WALKS.md"
+
+  - id: DAY-4-HAUL-MARKER
+    title: "Day 4's girder haul marker: stays behind a truck that leaves the road, and points across the town fence on the way home"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/DAY-4-HAUL-MARKER.md"
+
+  - id: DAY-4-CRANE-AND-KILN
+    title: "Day 4's crane and kiln: no fight panel at the crane, a look at the standing tower, empty hands and no 0 of 0 at the kiln"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/DAY-4-CRANE-AND-KILN.md"
+
+  - id: DAY-4-DOT-VAN
+    title: "Dot's bakery van carved from photographs, and the grey head at the edge of her conversation"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "story-choices"
+    details: "docs/board/cards/DAY-4-DOT-VAN.md"
 
   # The overnight load of 4 December 2026 for Codex's cloud (Kyle: "so we can progress through more than just refining
   # Night 1"): the second shelf of open Scablands storylines, a race, the Story's move, and what two reviews left.
@@ -1364,6 +1403,16 @@ tasks:
     needs: [PEOPLE-REBUILD-ASH-MEN]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-ASH-RIDERS.md"
+
+  - id: ASH-VEHICLES
+    title: "The Ash Men's own vehicles: which encounters get a bike, a buggy or a truck instead of the one rally car"
+    owner: "claude"
+    lane: "DESIGN"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ASH-VEHICLES.md"
 
   - id: PEOPLE-REBUILD-NIGHT-2
     title: "The rebuild, batch 5: Night 2's people (Rell, Dace, Wim, the walkers, Moss)"

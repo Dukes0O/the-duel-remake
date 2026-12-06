@@ -74,6 +74,7 @@ import {buildingWalls} from '../../world/open/building-rule.js';
 import {forgePosts} from '../../world/open/content/people-forge.js';
 import {applyEffects} from '../../world/open/open-effects.js';
 import {SOUND_BANK} from '../../sound-bank.js';
+import {haulerBodyPose} from '../../world/open/content/stranded-hauler-places.js';
 import {ROAD_GROUPS} from '../../world/open/content/checkpoints.js';
 import {RATS_NEST_LAYOUT} from '../../world/open/looks/rats-nest-look.js';
 import {BURNED_SCOUT} from '../../world/open/content/burned-scout.js';
@@ -1823,7 +1824,7 @@ function applyRequests(duel, worldJob, requests) {
     if (applyBrandRequest(duel, worldJob, request)) continue;
     if (request.type === 'solids' && worldJob.open && typeof request.id === 'string' && Array.isArray(request.solids)) {
       if (worldJob.solidGrid || request.solids.length)
-        (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).setOpenSolids(request.id, request.solids);
+        (worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid)).setOpenSolids(request.id, request.solids, duel.course, haulerBodyPose);
       if (worldJob.solidGrid && request.camp && duel.featureFlags?.enabled('story-choices'))
         installCampWalking(worldJob.solidGrid,worldJob,request.id,request.camp.at,request.camp.stage);
     }

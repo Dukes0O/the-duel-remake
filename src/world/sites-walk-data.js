@@ -1,4 +1,5 @@
 // Native games start synchronously. The browser prepares only the enabled families before play.
+import openland from './openland-site-walk.js';
 import camps from './camps-site-walk.js';
 import outposts from './outposts-site-walk.js';
 import ships from './ships-site-walk.js';
@@ -15,4 +16,4 @@ import barricades from './barricades-site-walk.js';
 import vane from './vane-site-walk.js';
 import night from './night-site-walk.js';
 import {TIN_TOWN_WALK as townWalk} from './tin-town-walk-outlines.js';
-export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard, shelter, braziers, barricades, vane, townWalk, night};
+export const siteWalkData = {openland, camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard, shelter, braziers, barricades, vane, townWalk, night};

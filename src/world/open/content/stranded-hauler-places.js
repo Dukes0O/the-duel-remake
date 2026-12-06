@@ -15,6 +15,14 @@ export function haulerIsTrap(world) {
   return !!record && !haulerMarked(world, 'second-truck') && (haulerMarked(world, 'trap-set') ||
     !haulerMarked(world, 'entered/sign') && threadRule(hauler, {world}, record).ask(hauler.beats.sign.effects[0].when));
 }
+// Both the drawing and the walking cut use this pose, including the load lost on the road.
+export function haulerBodyPose(open, escort, visiting = false) {
+  const world = open?.world;
+  const trap = world ? haulerIsTrap(world) : false;
+  const helped = world ? haulerMarked(world,'helped') : false;
+  return {trap, raised: !escort && !visiting && !helped, tyres: trap ? 0 : escort?.tyres ?? 40,
+    shaftHeight: helped ? .65 : .4 + .25 * Math.min(1,(open?.parts.threads?.progress?.['stranded-hauler']?.mending ?? 0)/12)};
+}
 const anchor = LAND.at('tin-town');
 const onLand = point => LAND.at('tin-town', point.x - anchor.x, point.z - anchor.z);
 export const haulerGate = LAND.at('tin-town', NIGHT_2_SITES.gate.x - anchor.x + 12, NIGHT_2_SITES.gate.z - anchor.z + 18);
