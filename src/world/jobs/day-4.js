@@ -14,12 +14,13 @@ import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects
 import {mesaRadioScene} from './day-3-mesa.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
 import {townRaidStep} from './town-raid.js';
+import {setStoryPersonAction} from './story-people.js';
 import {gasRunJob} from './gas-run.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
 
 const ID = 'story-day-4';
 const gate = NIGHT_2_SITES.gateOutside.position;
-const forge = night2Point(5980, 12);
+const kiln = night2Point(6027.25, 2.375);
 const hearth = NIGHT_2_SITES.hearthApproach.position;
 const at = (point, dx, dz) => night2Point(point.x + dx, point.z + dz);
 const person = (id, point, dx, dz, extra = {}) => ({id, position: at(point, dx, dz), yaw: 0, ...extra});
@@ -36,6 +37,7 @@ const queueCamera = cameraAt(gate, [13, 5, 26], [0, 1.6, 9], 54);
 // stand left of the options panel, with the school and families beyond her.
 const dotCamera = cameraAt(gate, [-7.2, 2.8, 14.4], [4.8, .1, 10.1], 47);
 const schoolCamera = cameraAt(gate, [8.7, 2.7, 13], [1.1, 1.05, 7], 48);
+const kilnCamera = cameraAt(kiln, [6.5, 2.35, 10], [.8, 1.35, 2.4], 51);
 const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [.7, 1.1, -.6], 49);
 
 export const day4FirstScene = () => gate;
@@ -305,6 +307,8 @@ function advanceDay4(worldJob, previous, next) {
     if (event.type === 'day4Ships') chapter = settleDay4Ships(chapter, event);
     if (event.type === 'day4GirdersLost') chapter = {...settleDay4Tower(chapter, false), wrecked: event.wrecked};
     if (event.type === 'day4TowerRaised') chapter = settleDay4Tower(chapter, true);
+    if (event.type === 'day4Cue' && event.id === 'tower-upright')
+      for (const person of worldJob.storyPeople) setStoryPersonAction(person, 'wave');
     if (results.includes(event.type)) chapter = mapGasRaid(chapter, next, event);
     if (event.type === 'townRaidResult') chapter = applyDay4Raid(chapter, event.result);
   }
@@ -373,7 +377,7 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
   const chapter = createDay4(world), {ledger, queue} = chapter;
   const day3 = day3Job(seed, {world, snapshot});
   const atGate = stage(at(gate, 0, 21), day4QueuePeople(queue), 'dawn');
-  const atForge = stage(at(forge, 0, 3), [person('cinder', forge, 2, 5)], 'dusk');
+  const atKiln = stage(at(kiln, 3.8, 6.3), [person('cinder', kiln, 1.5, 3.9, {yaw: .76})], 'dusk');
   const atHearth = stage(at(hearth, 1, 2), [person('auntie-solder', hearth, 1, 0, {action: 'sit'}),
     person('cinder', hearth, -2, 0)], 'dusk');
   const ships = day4ShipsStep(ledger);
@@ -395,7 +399,7 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
       ...copiedGasSteps(day3, ledger),
       action('mesa-interrupt', 'kiln-count'),
       {id: 'kiln-count', kind: 'day-3-kiln', then: 'kiln', what: 'Watch Cinder count the embers.', stationary: true,
-        seconds: 3.5, chapterStage: atForge},
+        seconds: 3.5, chapterStage: atKiln, sceneCamera: kilnCamera},
       action('kiln', 'rule'), talk('ships-broken', day4ShipsBroken, 'rule'),
       talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth, sceneCamera: hearthCamera}),
       action('rule-reply', 'raid-intro', {sceneCamera: hearthCamera}),

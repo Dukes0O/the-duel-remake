@@ -66,6 +66,9 @@ const generators = [
   {script:'tools/blender/open-figures-2.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/scablands/open-figures-2.glb']},
   {script:'tools/blender/story-walkers.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/town/story-walkers.glb']},
   {script:'tools/blender/night-1.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/night-1/oven.glb']},
+  // DAY-4-DOT-VAN and ASH-VEHICLES keep their recipes, not .blend files.
+  {script:'tools/blender/day-4-bakery-van.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/day-4/bakery-van.glb']},
+  {script:'tools/blender/ash-buggy.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/cars/ash-raider-buggy.glb']},
   // The Night 1 cast and crew have their own fitted bodies. Each crew member also has a separate first-person arm recipe.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
   armPlans[0],

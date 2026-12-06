@@ -10,5 +10,7 @@ becomes a card; each result goes in the run log.
   marker leads back to the road ahead of the truck, and through Tin Town's gate before it shows the forge yard.
 - **`PEOPLE-REBUILD-ASH-RIDERS`:** a private Wash run: come up beside the first Dusthawk by day or night and look
   through its side window at the Ash driver, disable the car, and watch both men leave it empty.
+- **`DAY-4-CRANE-AND-KILN`:** Day 4's tower outing by hand with sound: hook, swing and lift the frame, watch the
+  crew wave and listen for the pins as the tower stands, then check the first frame of the cold kiln.
 
-Done when both are driven and their results are in the run log.
+Done when all three are driven and their results are in the run log.

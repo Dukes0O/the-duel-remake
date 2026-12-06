@@ -13,6 +13,7 @@ import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outin
 import {day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
 import {gasRunJob} from '../src/world/jobs/gas-run.js';
 import {townRaidStep} from '../src/world/jobs/town-raid.js';
+import {worldHudStep} from '../src/world/world-hud.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {reserveOuting} from '../src/world/open/day-rule.js';
@@ -165,7 +166,15 @@ test('a girder can fall, be picked up at its resting place, and be raised only w
   assert.equal(hook.state.lift, 0);
   const swung = stepDay4Crane(null, hook.state, {controls: {steer: 1}}, 2.7);
   const raised = stepDay4Crane(null, swung.state, {controls: {throttle: 1}}, 4.3);
-  assert.equal(raised.events[0].cue, 'story.tower.raised');
+  assert.equal(raised.state.lift, 1);
+  assert.equal(raised.complete, false);
+  assert.deepEqual(raised.events, [{type: 'day4Cue', id: 'tower-upright', cue: 'story.tower.raised'}]);
+  const watching = stepDay4Crane(null, raised.state, {}, 2.8);
+  assert.equal(watching.complete, false);
+  assert.deepEqual(watching.events, []);
+  const finished = stepDay4Crane(null, watching.state, {}, .2);
+  assert.equal(finished.complete, true);
+  assert.deepEqual(finished.events, [{type: 'day4TowerRaised'}]);
   const prepared = createDay4(fact(world(), word('walkers', 'Friendly'), word('deck-folk', 'Sworn')));
   assert.deepEqual(day4Keepers(prepared.ledger), ['captain-imre', 'rell', 'cinder', 'unkept']);
   for (const tower of TOWERS) {
@@ -175,6 +184,12 @@ test('a girder can fall, be picked up at its resting place, and be raised only w
   }
   const failed = settleDay4Tower(takeDay4Outing(prepared, 'tower', {tower: TOWERS[0], keeper: 'rell'}), false);
   assert(failed.ledger.marks.includes('day-4/girders-left-on-road'));
+});
+
+test('a cold kiln has no count and a working kiln shows its progress', () => {
+  const step = day4Job(37, {world: world()}).steps.find(row => row.id === 'kiln-count');
+  assert.equal(worldHudStep({...step, embers: 0}).line, '');
+  assert.equal(worldHudStep({...step, embers: 2}, {stepState: {baked: 1}}).line, 'Embers baked: 1 of 2');
 });
 
 test('the haul marker stays ahead of a truck off the road, and leads home through the gate before the yard', () => {

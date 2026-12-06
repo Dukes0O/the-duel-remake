@@ -13,6 +13,13 @@ because Wim's body and the table of a child's proportions on that card are what 
 Day 3, Day 4 and Night 5 bring people who have no body of the rebuilt kind. The chapters are being built now with
 whatever the cast gives today, and their switches stay off until these bodies are in.
 
+**When a person is finished (Kyle, 6 December 2026):** "95 is good. ... I just don't want endless rounds being spent
+on one character when we've got many to do, and the characters will never be perfect." Each person is finished at
+95% as the player sees that person, judged at the nearest distance the game shows the person (on foot in a talk,
+about 2.8 m from the head; the chapter's own camera if it comes closer). The close-up sheets still find faults, but a
+fault earns another round only if it shows at that distance. `PEOPLE-REBUILD-NIGHT-2` gives the measure and Wim's
+example.
+
 ## Claude's list
 
 Build in this order, and **hand Clinker's boy's sheet back alone before starting Bo**: the two boys are the first

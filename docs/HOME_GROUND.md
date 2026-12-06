@@ -201,6 +201,73 @@ empties in three seconds. A fire pepper makes the third speed last a minute and 
 | Water cannon | Knocks riders off their bikes; needs the tank full |
 | Pumpkin thrower | A catapult: squash from his garden, or eggs that have gone off |
 
+### Sneaks at the greenhouse (settled by Claude on 6 December 2026, `HOME-SNEAKS-DESIGN`)
+
+Section 8 says: during a raid, sneaks on foot go for the greenhouse; a latch, a lamp and the dog stop them; they can
+take ripe food, never the plants. In Codex's count of 120 raids of each kind (pull request 201) no raider was on foot:
+a raid is bikes and a buggy. This is what a sneak is when he is built. He makes the player choose during a raid:
+stay with the riders at the fence and the coop, or go back to guard the greenhouse.
+
+**When he comes.** Only in a real raid (never in the one-bike lesson at the first coop), and only while a finished
+greenhouse stands with at least one planted pot. One sneak comes in each such raid; from the player's sixth real raid,
+two. He is dropped by a bike 80 m out on the side of Home Ground away from where the riders come in, 30 seconds after
+the raid's call, while the player is busy with the riders. He walks bent low with an empty sack. The raid's call
+already warns of the riders; when a sneak is seen (within 15 m of a lit lamp, within the tower's sight at dusk, or
+marked by night carrots), the lookout's line is “One of them is on foot, going for the greenhouse!”, with the raid
+call's whistle. At night with no lamp and no carrots he is seen only within 10 m.
+
+**How he gets in.** He takes the easiest way, and the player can see and hear each one:
+
+1. An open gate: he walks through.
+2. A panel a buggy has knocked down: he steps over it.
+3. A tin fence panel: he climbs it in 3 seconds, and the tin rattles (`home.sneak.climb`).
+4. A scrap wall he cannot climb; he goes along it to a tin panel or a gap. A ditch he crosses on foot, slowly.
+
+If no way in exists (scrap walls all round and the gate shut), he gives up after 40 seconds and leaves.
+
+**What he takes, and how it comes back.** Ripe power food only, from the pots of up to two ripe plants. The plant is
+never taken: it stays in its pot, goes back to leaves, and ripens again after half its growing time. He never touches
+the open beds, the hens, the eggs, the store, the seeds or the lunch tin. With a full sack, or when no pot is ripe, he
+leaves the way he came. If he is felled, he drops the sack where he falls; F picks it up and the food goes into the
+store as if it had been harvested. If he gets 60 m out with the sack, the food is gone.
+
+**What stops him.** Two are built with the sneaks; the third waits.
+
+- **The latch** (built now). The greenhouse's open doorway gains a door with a latch, a seconds-build with the hammer
+  as a gate is. Latched, the door stays shut whenever the player is not inside. A sneak has to prise it: 25 seconds of
+  loud rattling (`home.sneak.latch`), and the lookout calls him at the first rattle wherever he is. A player who comes
+  within 6 m sends him running before the latch gives.
+- **The lamp** (built now). The lamp of section 5, a seconds-build: a post with a lantern that is lit at dusk and
+  lights 15 m, as section 9's table says. A sneak will not cross lit ground while a tower is manned (by the player or
+  a friend): he goes round to the dark side. A greenhouse lit on every side keeps him out in the dark until he gives
+  up after 40 seconds. Lamps also let the towers see riders at night, as the table already says.
+- **The dog** (waits). The dog comes home with the storyline “The Dog Came Back” (second shelf), and its card is cut
+  when that storyline is built. Then it barks 20 seconds before the lookout sees anything, as the table says, and a
+  sneak it reaches drops his sack and runs.
+
+**The fight.** A sneak is a row of the shared fight table (`src/world/jobs/foot-fight-rule.js`, `docs/ON_FOOT.md`
+“The fight”). He runs rather than fights: he strikes only when the player is within 2 m and he has no way out.
+
+| Sneak | Walk | Run when seen | Health | Strike | Throws |
+| --- | --- | --- | --- | --- | --- |
+| Rat on foot | 3.0 m/s | 5.2 m/s | 40 | 15 at 1.2 m | |
+
+He goes down as the Ash Men go down, and he is taken away when the raid ends, as the riders are. Stink garlic turns
+him back as it turns back every raider on foot; spinach can throw him; beets halve his blows.
+
+**A player knocked out during a raid.** The screen darkens over 2.5 seconds, the raid is settled at that moment by
+its own rule (won if every rider is wrecked or fled, otherwise lost, with the egg loss the rule already has), every
+sneak still inside leaves with what he holds, and the player wakes at full health by the shed to one line from
+whoever lives at Home Ground, or from Cinder on the radio if nobody does: “They have gone. You took a hard knock out
+there, so sit for a moment before you get up.”
+
+**What a sneak never changes.** A raid is won or lost by its riders alone, as built. A sneak is not counted in the win,
+the loss, the scrap a lost raid costs, or the wrecks and crates left outside; a felled sneak leaves only his sack.
+
+**In the saved record.** The latch and the lamps are pieces of the home record, under the verified-backup upgrade
+that every Home Ground version uses, with an independent review. The sneaks themselves, like every active raider,
+are never saved. A pot a sneak picked keeps its plant and its reduced growth in the record, as a harvest would.
+
 ## 10. Going raiding
 
 Kyle: a raid he wants is one he leads. At the hearth he picks up to three friends, the vehicles and the weapons, packs

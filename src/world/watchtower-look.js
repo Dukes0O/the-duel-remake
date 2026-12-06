@@ -28,7 +28,11 @@ export const WATCHTOWER = Object.freeze({
   light: Object.freeze({colour: 0xff6a24, intensity: 120, distance: 55, decay: 1.25}),
 });
 
-const UP = new THREE.Vector3(0, 1, 0), OUT_Z = new THREE.Vector3(0, 0, -1), ONE = new THREE.Vector3(1, 1, 1);
+// The three directions are made when the first tower is drawn, not when this file is loaded: the rules load forge-look.js for
+// the forge's solids, it imports this file, and a vector made at load would carry Three.js into every bundle of the rules
+// (QA-NIGHT-18-NOV; tools/test-manifest-await.mjs).
+let AXES = null;
+const axes = () => AXES ??= {UP: new THREE.Vector3(0, 1, 0), OUT_Z: new THREE.Vector3(0, 0, -1), ONE: new THREE.Vector3(1, 1, 1)};
 const hash = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const pick = (list, key) => list[Math.floor(hash(key, 3) * list.length) % list.length];
 const STEEL = [0x4b3626, 0x553b27, 0x41312a, 0x5a4030, 0x3d2c22], DARK = [0x2e2724, 0x332a24, 0x29231f];
@@ -40,6 +44,7 @@ const TIN = [0x6a5440, 0x5b4a3a, 0x74604a, 0x4f4136], BURNED_TIN = [0x171310, 0x
 // A piece laid from one point to another: `at(x, y, z)` places a part in the piece's own metres (y along it). `face` is the
 // outward normal of the plane the piece lies in, so that a flat bar lies flat in it.
 function member(from, to, face = null) {
+  const {UP, ONE} = axes();
   const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), axis = b.clone().sub(a), length = axis.length();
   const turn = new THREE.Quaternion().setFromUnitVectors(UP, axis.clone().normalize());
   if (face) {
@@ -52,7 +57,7 @@ function member(from, to, face = null) {
   return {length, at};
 }
 // A flat part facing `normal`, at `point`.
-const facing = (point, normal, spin = 0) => new THREE.Matrix4().compose(point,
+const facing = (point, normal, spin = 0, {OUT_Z, ONE} = axes()) => new THREE.Matrix4().compose(point,
   new THREE.Quaternion().setFromUnitVectors(OUT_Z, normal).multiply(new THREE.Quaternion().setFromAxisAngle(OUT_Z, spin)), ONE);
 
 const { foot: FOOT, head: HEAD, footY: FOOT_Y, headY: HEAD_Y } = WATCHTOWER;
@@ -62,7 +67,9 @@ const legAt = (sx, sz, y) => {
 };
 // The four faces of the frame: the outward normal (leaning out as the legs lean in) and the two legs it spans.
 const lean = (FOOT - HEAD) / (HEAD_Y - FOOT_Y);
-const FACES = [
+// Made when the first tower is drawn, as the three directions above are.
+let FACES = null;
+const faces = () => FACES ??= [
   {normal: new THREE.Vector3(1, lean, 0).normalize(), legs: [[1, -1], [1, 1]], out: .11},
   {normal: new THREE.Vector3(-1, lean, 0).normalize(), legs: [[-1, 1], [-1, -1]], out: .11},
   {normal: new THREE.Vector3(0, lean, 1).normalize(), legs: [[1, 1], [-1, 1]], out: .13},
@@ -92,6 +99,7 @@ function angle(kit, from, to, normal, key) {
 
 // A gusset plate on a leg where braces meet it, riveted.
 function gusset(kit, point, normal, key) {
+  const {OUT_Z} = axes();
   kit.box(.26, .26, .012, pick(DARK, key), facing(point, normal, hash(key, 9) * .3 - .15));
   for (const [x, y] of [[-.07, -.07], [.07, -.07], [0, .07]])
     kit.rivet(facing(point.clone().add(new THREE.Vector3(x, y, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(OUT_Z, normal))).addScaledVector(normal, .007), normal), 0x2a2420);
@@ -104,7 +112,7 @@ function frameShape(kit) {
     girder(kit, legAt(sx, sz, FOOT_Y).toArray(), legAt(sx, sz, HEAD_Y).toArray(), key++ * 11);
     kit.box(.34, .03, .34, pick(DARK, key), new THREE.Matrix4().makeTranslation(...legAt(sx, sz, HEAD_Y + .015).toArray()));
   }
-  for (const face of FACES) {
+  for (const face of faces()) {
     const offset = (sx, sz, y) => legAt(sx, sz, y).addScaledVector(face.normal, face.out);
     const [[ax, az], [bx, bz]] = face.legs;
     GIRTS.forEach((y, row) => {

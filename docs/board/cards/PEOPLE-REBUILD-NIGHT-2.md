@@ -9,6 +9,16 @@ in an Opus session. You can put it on high effort, maybe even extra effort, if t
 the one: its list is written, the Walkers are in every chapter still to come, and the two boys of
 `PEOPLE-REBUILD-LATER-NIGHTS` wait for Wim's body.
 
+**When a person is finished (Kyle, 6 December 2026, after Wim's round 6):** "95 is good. ... I just don't want endless
+rounds being spent on one character when we've got many to do, and the characters will never be perfect." A person
+is finished at 95% as the player sees that person, judged at the nearest distance the game shows the person: on foot
+in a talk the camera stands about 2.8 m from the head, which is then about 70 to 90 pixels tall on the laptop, and
+in Night 2 the gate camera stands 8 m away. The close-up sheets still find faults, but a fault earns another round
+only if it shows at that distance. Each round is scored by someone other than its builder (Claude for a Codex card,
+a separate helper that has not read the builder's notes for Claude's own): on 6 December Claude scored Wim's round 6
+at 85 to 90 close up, and an independent judge scored it 65. By this measure Wim's head was finished at round 4;
+rounds 5 and 6, on the join between her carved head and her collar, changed nothing a player can see.
+
 - **It builds while Codex builds the Ash Men**, so it has its own lock (`walkers-art`) and keeps to its own files:
   one recipe file a person (as `tools/blender/ash_smotherer.py` is one man's), one new file for the table of a
   child's proportions, each person's stand file under `tools/scenarios/people-stand/`, the photographs, and the
@@ -69,10 +79,10 @@ the one: its list is written, the Walkers are in every chapter still to come, an
   light: the jaw's underside, which no photograph sees, had taken the hair's colour, and now takes an even skin colour
   from her throat. The knit's V is brown as in the photograph, with no grey or pale patches. The committed `wim.glb` is
   still round 5's, because the last build was stopped at 03:45 for the night check; the helper builds it once after
-  06:30 and checks it on the stand against the sheet. **Left for the end of this card:** a small dark speck in the
-  strip of throat, where the inner neck pokes through (it moves back only once `carve_head` closes the two gaps beside
-  the knit's V); the flat lighter patch on the back of the jacket's collar; and a darker band under the jaw from the
-  front by lamp light.
+  06:30 and checks it on the stand against the sheet. Kyle saw the sheet on 6 December 2026 and said: "This is good
+  enough." Wim's head is finished: the three small things the round left (a dark speck in the throat, a lighter patch
+  on the back of the collar, a darker band under the jaw by lamp light, none of them seen at 8 m) stay as they are,
+  and no further head round is made.
 - **The walk's foot slide is this card's, after Wim's head is accepted.** In the game's walk (`poseFigure`,
   `src/world/story-people-view.js`) one cycle covers 0.86 of a person's height, but the swing of the legs does not
   cover that ground, and it follows a sine, so a planted foot slides: 46 cm for each metre on a grown woman and 78
