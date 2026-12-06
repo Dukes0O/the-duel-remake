@@ -53,6 +53,7 @@ def thrower_fitting(work_clothes, byte_limit):
     # Coordinates come from the registered elevations. Profile x increases towards the nose.
     top = work_clothes(301, 842, 256, 735, 942, 1459)
     top[0].update(tuck=(.018, (.995, .99)), vent=.010)
+    top[1]['ball'] = ((.071,.22),(.057,.57),(.038,.85),(.017,.97))
     return {
         'out': 'ash-thrower.glb', 'base': 'Male',
         'base_facts': {'chin': 1.575, 'sides': {'l': 'R', 'r': 'L'}},
@@ -60,15 +61,15 @@ def thrower_fitting(work_clothes, byte_limit):
         'sheet': 'tools/blender/references/night-1/ash-thrower-front.jpg',
         'crown': 72, 'sole': 1464, 'height': 1.68, 'rig_width': 1.16, 'reverse_profile': True,
         'crops': {'front': (0,1024,504), 'left': (0,1024,485), 'rear': (0,1024,512)},
-        'arms': {'L': {'seam': (337,328), 'armpit': (327,541), 'bend': (291,604), 'gap': (194,710)},
-                 'R': {'seam': (685,328), 'armpit': (682,541), 'bend': (724,604), 'gap': (807,710)}},
+        'arms': {'L': {'seam': (311,334), 'armpit': (327,541), 'bend': (291,604), 'gap': (194,710)},
+                 'R': {'seam': (708,334), 'armpit': (682,541), 'bend': (724,604), 'gap': (807,710)}},
         'reach': 13, 'arm_rows_to': 839, 'tip_row': 826,
         'arm_centres': {
             'L': [(351,324),(399,308),(461,281),(520,246),(578,224),(630,190),(670,168),(716,128),(774,102),(826,88)],
             'R': [(351,700),(399,717),(461,744),(520,779),(578,792),(630,808),(670,849),(716,879),(774,919),(826,937)]},
         'arm_depth': [(350,540,438),(400,557,439),(460,566,454),(520,571,454),(580,565,455),
                       (630,566,465),(670,566,475),(716,584,476),(774,584,474),(826,563,475)],
-        'rest_arm_degrees': {'L': 24., 'R': -24.},
+        'rest_arm_degrees': {'L': 21., 'R': -21.},
         'trunk_back': [(301,365),(350,341),(405,336),(470,334),(530,337),(590,339),(670,335),(750,323),(838,329)],
         'torso_depth': [(301,365,557),(350,341,582),(405,336,610),(470,334,626),(530,337,644),
                         (590,339,653),(670,335,663),(750,323,671),(838,329,664)],
@@ -81,14 +82,57 @@ def thrower_fitting(work_clothes, byte_limit):
                             'rear': {'L': (818,680,972,836), 'R': (45,682,203,838)},
                             'left': (448,686,582,840)}},
         'shells': top,
+        'goggle_surface': (.92,.05), 'goggle_tilt': 35.,
+        'ash_shades': {'top':.64, 'armL':.67, 'armR':.67, 'legL':.76, 'legR':.76,
+                       'head':.58, 'left-goggle':.38, 'right-goggle':.38},
         'fittings': [('ash sack one',393,432,121,146,592,675,2.,'chest'),
                      ('ash sack two',472,484,106,141,609,692,2.,'chest'),
                      ('ash sack three',555,532,93,113,628,701,2.,'chest'),
                      ('ash sack four',629,578,78,108,640,697,2.,'chest'),
-                     ('left-goggle',472,100,48,42,551,580,2.,'head'),
-                     ('right-goggle',534,100,48,42,551,580,2.,'head')],
+                     ('left-goggle',472,100,48,42,540,568,2.,'head'),
+                     ('right-goggle',534,100,48,42,540,568,2.,'head')],
         'solid_limbs': ('L','R'), 'near_parts': (4130,1040), 'atlas': 1024,
         'max_triangles': 6500, 'max_bytes': byte_limit,
+    }
+
+
+def raider_fitting(work_clothes, byte_limit):
+    # Front, left and rear are this rider's registered 1,392-pixel elevations.
+    jacket = work_clothes(301, 695, 248, 666, 814, 1457)
+    jacket[0].update(tuck=(.015,(.98,.98)), vent=.006)
+    return {
+        'out':'ash-raider.glb', 'base':'Male', 'base_facts':{'chin':1.575,'sides':{'l':'R','r':'L'}},
+        'photos':'night-1/ash-raider-{}.jpg', 'sheet':'tools/blender/references/night-1/ash-raider-front.jpg',
+        'crown':72, 'sole':1464, 'height':1.78, 'rig_width':1.0, 'reverse_profile':True,
+        'crops':{'front':(0,1024,514),'left':(0,1024,496),'rear':(0,1024,512)},
+        'arms':{'L':{'seam':(349,335),'armpit':(376,481),'bend':(303,569),'gap':(230,676)},
+                'R':{'seam':(674,335),'armpit':(652,481),'bend':(719,569),'gap':(797,676)}},
+        'reach':14, 'arm_rows_to':841, 'tip_row':817,
+        'arm_centres':{'L':[(346,343),(394,325),(451,310),(515,295),(565,262),(623,235),(680,196),(728,158),(779,145),(817,123)],
+                       'R':[(346,687),(394,702),(451,719),(515,732),(565,762),(623,791),(680,830),(728,865),(779,888),(817,900)]},
+        'arm_depth':[(346,536,409),(394,536,410),(451,525,409),(515,518,417),(565,518,420),
+                     (623,529,425),(680,528,433),(728,532,433),(779,533,435),(817,532,430)],
+        'rest_arm_degrees':{'L':24.,'R':-24.},
+        'trunk_back':[(301,407),(335,389),(375,380),(430,380),(475,386),(530,395),(589,411),(635,408),(695,408)],
+        'torso_depth':[(301,407,588),(335,389,593),(375,380,590),(430,380,595),(475,386,598),
+                       (530,395,603),(589,411,605),(635,408,604),(695,408,603)],
+        'hip_outline':[(596,384,645),(635,383,647),(680,377,649),(715,377,649),(750,373,654),(784,368,658)],
+        'even':(815,7), 'collar_bind':True,
+        'head':{'density':2.8,'oval':.994,'chin':249,'neck_to':302,
+                'close':{'front':(513,24,845),'side':(499,26,896)}},
+        'hands':{'scale':1.,'curl':.72,'glove':.006,'photo':{
+            'front':{'L':(81,682,213,842),'R':(810,682,943,844)},
+            'rear':{'L':(809,680,945,839),'R':(79,680,214,840)},'left':(426,657,548,809)}},
+        'shells':jacket, 'goggle_surface':(.89,.06),
+        'ash_shades':{'top':.71,'armL':.73,'armR':.73,'legL':.71,'legR':.71,'head':.60,'rider scarf':.60,
+                      'left-goggle':.50,'right-goggle':.50,'left-knee':.72,'right-knee':.72},
+        'fittings':[('rider scarf',514,311,165,117,416,580,2.1,'chest'),
+                    ('left-goggle',488,160,42,44,551,577,2.,'head'),
+                    ('right-goggle',545,160,42,44,551,577,2.,'head'),
+                    ('left-knee',413,1012,96,121,534,565,2.45,'shin.L'),
+                    ('right-knee',599,1012,96,121,534,565,2.45,'shin.R')],
+        'solid_limbs':('L','R'),'near_parts':(4140,1030),'atlas':1024,
+        'max_triangles':6500,'max_bytes':byte_limit,
     }
 
 
@@ -110,7 +154,7 @@ def pose(clip, t, rotate, body='smotherer'):
         if heavy:
             buckle *= 1.09
         hip = ease(.14 if heavy else .17, .76 if heavy else .83, phase)
-        shoulder = ease(.34, .91, phase)
+        shoulder = ease(.29 if body == 'raider' else .34, .87 if body == 'raider' else .91, phase)
         head = ease(.52, 1., phase)
         hip_bend = ease(.14,.34,phase)*(1.-ease(.38,.84,phase))
         arms_catch = ease(.34,.59,phase)*(1.-shoulder)
@@ -127,6 +171,16 @@ def pose(clip, t, rotate, body='smotherer'):
             rotate('foot.'+suffix, -.42*hip+.48*buckle)
             rotate('upper_arm.'+suffix, -.64*arms_catch-.17*head, 0, side*.66*shoulder)
             rotate('forearm.'+suffix, -.36*arms_catch-.10*head)
+    elif clip == 'ride':
+        sway = math.sin(t*math.tau)
+        rotate('pelvis', .09)
+        rotate('chest', -.17+.025*sway)
+        for suffix, side in [('L',-1),('R',1)]:
+            rotate('thigh.'+suffix, 1.23, 0, side*.37)
+            rotate('shin.'+suffix, -1.71)
+            rotate('foot.'+suffix, .27)
+            rotate('upper_arm.'+suffix, -1.00, 0, side*.11)
+            rotate('forearm.'+suffix, -.43)
     elif clip == 'throw':
         # Draw the loaded hand back, drive the shoulder over, then follow through.
         lift = ease(0,.42)*(1.-ease(.44,.81))
@@ -167,10 +221,8 @@ def pose(clip, t, rotate, body='smotherer'):
             rotate('shin.'+suffix, (-.72-sign*.30*wave)*settle)
 
 
-def reach_burner(rig, clip, phase):
-    """Bake both reaching wrists against the sides of the measured gate lantern."""
-    if clip not in ('climb', 'smother'):
-        return
+def place_limb(rig, side, chain, destination, joint_towards, blend):
+    """Use both authored arm lengths and keep the elbow on its photographed side."""
     import bpy
     from mathutils import Matrix, Vector
 
@@ -180,27 +232,67 @@ def reach_burner(rig, clip, phase):
         bone.matrix = Matrix.Translation(start) @ rotation @ Matrix.Translation(-start) @ bone.matrix
         bpy.context.view_layer.update()
 
-    blend = 1. if clip == 'smother' else phase*phase*(3.-2.*phase)
     inverse = rig.matrix_world.inverted()
+    upper, lower, hand = [rig.pose.bones[name+'.'+side] for name in chain]
+    root = upper.head.copy()
+    wrist = hand.head.lerp(inverse @ Vector(destination), blend)
+    first = (lower.head-root).length
+    second = (hand.head-lower.head).length
+    direction = (wrist-root).normalized()
+    distance = max(abs(first-second)+.001, min((wrist-root).length, first+second-.001))
+    along = (first*first-second*second+distance*distance)/(2*distance)
+    outside = inverse @ Vector(joint_towards)-root
+    outside -= direction*outside.dot(direction)
+    elbow = root+direction*along+outside.normalized()*math.sqrt(max(0.,first*first-along*along))
+    aim(upper, lower.head.copy(), elbow)
+    aim(lower, hand.head.copy(), root+direction*distance)
+
+
+def reach_burner(rig, clip, phase):
+    """Bake both reaching wrists against the sides of the measured gate lantern."""
+    if clip not in ('climb','smother'):
+        return
+    import bpy
     bpy.context.view_layer.update()
+    blend = 1. if clip == 'smother' else phase*phase*(3.-2.*phase)
     for side, sign in [('L', -1), ('R', 1)]:
-        upper, lower, hand = [rig.pose.bones[name+'.'+side] for name in ('upper_arm','forearm','hand')]
-        root = upper.head.copy()
         wave = math.sin(phase*math.tau)*sign
-        # The mount stands 0.660 m from the burner. The wrist stays back from
-        # its face by the palm and fingers. Each hand works on its own side.
-        wrist = inverse @ Vector((sign*(.152+.013*wave), -.570-.015*wave, 1.55+.034*wave))
-        wrist = hand.head.lerp(wrist, blend)
-        first = (lower.head-root).length
-        second = (hand.head-lower.head).length
-        direction = (wrist-root).normalized()
-        distance = max(abs(first-second)+.001, min((wrist-root).length, first+second-.001))
-        along = (first*first-second*second+distance*distance)/(2*distance)
-        outside = inverse @ Vector((sign*.37, -.23, 1.25))-root
-        outside -= direction*outside.dot(direction)
-        elbow = root+direction*along+outside.normalized()*math.sqrt(max(0.,first*first-along*along))
-        aim(upper, lower.head.copy(), elbow)
-        aim(lower, hand.head.copy(), root+direction*distance)
+        wrist = (sign*(.152+.013*wave), -.570-.015*wave, 1.55+.034*wave)
+        place_limb(rig, side, ('upper_arm','forearm','hand'), wrist, (sign*.37,-.23,1.25), blend)
+
+
+def throw_wrist(rig, clip, phase):
+    if clip != 'throw':
+        return
+    import bpy
+    from mathutils import Vector
+    # The first game wind-up put the loaded glove across his chest. Draw it
+    # behind his shoulder, take it over the ear, then reach towards the mark.
+    keys = [(0.,(.38,.23,1.46)),(.41,(.38,.23,1.46)),(.57,(.34,.02,1.69)),
+            (.75,(.26,-.36,1.61)),(.90,(.19,-.42,1.29)),(1.,(.19,-.42,1.29))]
+    for (start, a), (end, b) in zip(keys,keys[1:]):
+        if phase <= end:
+            t = (phase-start)/(end-start)
+            target = Vector(a).lerp(Vector(b), t*t*(3.-2.*t))
+            break
+    blend = min(1., phase/.31, (1.-phase)/.10)
+    bpy.context.view_layer.update()
+    place_limb(rig, 'R', ('upper_arm','forearm','hand'), target, (.59,.10,1.30), blend)
+
+
+def riding_limbs(rig, clip, phase):
+    if clip != 'ride':
+        return
+    import bpy
+    bpy.context.view_layer.update()
+    hip = (rig.matrix_world @ rig.pose.bones['pelvis'].head).z
+    # Each boot sits outside the saddle. Each knee aims forward and apart,
+    # while the gloves reach equally far towards the ends of the handlebars.
+    for side, sign in [('L',-1),('R',1)]:
+        place_limb(rig, side, ('thigh','shin','foot'), (sign*.29,-.13,hip-.53),
+                   (sign*.36,-.48,hip-.15), 1.)
+        place_limb(rig, side, ('upper_arm','forearm','hand'), (sign*.23,-.37,hip+.31),
+                   (sign*.37,-.12,hip+.29), 1.)
 
 
 def compress_atlas(png):

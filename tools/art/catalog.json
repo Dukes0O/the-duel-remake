@@ -4317,6 +4317,36 @@
           "sha256": "7bbd300e2f99a77559814f069edb5d113956017f2d7c3a864b69871d631d87a6"
         }
       ]
+    },
+    {
+      "id": "ash-raider",
+      "character": "The raider",
+      "card": "PEOPLE-REBUILD-ASH-MEN",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-05",
+      "recipe": "tools/blender/references/night-1/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/night-1/ash-raider-front.jpg",
+          "sha256": "9fb2d6cb27a284b0f7798ff51d34c6402145074b23913fe619f720a93d833a27"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-left.jpg",
+          "sha256": "83e06418b5bba0c1e3eed9dd7d0c320858a04c2339cd0daf22e5aef5c52ee0ab"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-rear.jpg",
+          "sha256": "d17b157e67e203c23cb2a7f078e7916239c41294fc3ffe6b1ce2c47dffe3d066"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-head-front.jpg",
+          "sha256": "9f843b0085a4bc4d97ec4eca966a690f338a54e72e225ba33317f8d9141b2e03"
+        },
+        {
+          "path": "tools/blender/references/night-1/ash-raider-head-left.jpg",
+          "sha256": "b5c739c2d04f8d0f7fb6d206572a661e3fa1cdf5fd971fcb7df0c979e07e27b9"
+        }
+      ]
     }
   ]
 }

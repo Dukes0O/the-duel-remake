@@ -102,6 +102,9 @@ function expose(index, clip, t, health) {
   if (falling) {
     camera.position.set(at.x+3.35,lookY+.68,at.z+.15);
     camera.lookAt(at.x-.15,lookY,at.z-.75);
+  } else if (clip==='ride' && t>.4) {
+    camera.position.set(at.x+3.15,lookY+.35,at.z+.15);
+    camera.lookAt(at.x,lookY-.04,at.z);
   } else if (world.job.stepState.smothering) {
     camera.position.set(at.x+2.85,lookY+.40,at.z-1.70);
     camera.lookAt(at.x+.15,lookY+.08,at.z+.23);

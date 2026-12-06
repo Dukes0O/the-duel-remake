@@ -27,3 +27,7 @@ Hold his arms open and down 45 degrees. Photograph the front, left side with the
 ## The thrower
 
 The front reference shows a short, heavy man in a smoke-grey quilted jerkin over a long-sleeved charcoal shirt. Four tied cloth sacks hang down the leather strap from his right shoulder to his left hip. The shaved head has a broad jaw, an ash band over both eyes and workshop goggles on his forehead. Thick leather gloves and heavy boots finish the costume. Use that photograph for both elevations and each matching elevation for the closer head photograph. The side view faces left, and only the diagonal strap crosses the quilted back. Use the five camera and registration settings above.
+
+## The raider
+
+Use the first front photograph for his identity and the matching elevations for each portrait. His round dark goggles sit over his eyes beneath a close leather cap with earflaps. He has a long nose, stubble, a grey neck scarf, a short scuffed leather jacket, strapped knee pads and heavy laced boots. The rear elevation shows the goggle strap, two knee straps and the jacket seams. Keep the same camera, blue field and registration as the two men above.
