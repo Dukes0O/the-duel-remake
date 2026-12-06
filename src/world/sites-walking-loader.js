@@ -12,6 +12,7 @@ export function prepareSitesWalking(flags = featureFlags) {
   const loads = enabled.map(async ([,key,load]) => { siteWalkData[key] = (await load()).default; });
   if (enabled.length) loads.push(
     import('./ridge-site-walk.js').then(module => { siteWalkData.ridge = module.default; }),
+    import('./boneyard-site-walk.js').then(module => { siteWalkData.boneyard = module.default; }),
     import('./everburn-site-walk.js').then(module => { siteWalkData.everburn = module.default; }),
   );
   return Promise.all(loads);
