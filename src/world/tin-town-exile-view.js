@@ -40,11 +40,14 @@ export function createTinTownExileView(gate, loadAsset, heightAt) {
   }
 
   const centre = place => heightAt(place.x, place.z);
+  // The steel and timber piles are drawn only while amends are owed, like the camp.
+  const piles = new THREE.Group();
+  group.add(piles);
   for (const [material, pile] of Object.entries(EXILE_PILES)) {
     const at = pile.position, stack = new THREE.Group();
     stack.name = pile.name;
     stack.position.set(at.x + 7, heightAt(at.x + 7, at.z), at.z);
-    group.add(stack);
+    piles.add(stack);
     if (material === 'steel') {
       for (let i = 0; i < 6; i++)
         box(stack, i % 2 ? 'steel' : 'rust', .14 * (i % 3), .29 + i * .13, 0, 3.4, .13, 2.1).rotation.y = .04 * i;
@@ -115,7 +118,7 @@ export function createTinTownExileView(gate, loadAsset, heightAt) {
     group,
     update(job) {
       const closed = job?.tinTownExile?.gateClosed === true;
-      camp.visible = barricades.visible = closed;
+      camp.visible = barricades.visible = piles.visible = closed;
       if (loan) loan.visible = !job?.tinTownExileLoanTaken;
       for (let i = 0; i < leaves.length; i++) {
         leaves[i].visible = !!job?.tinTownExile && (closed || job.definition.id === 'open-roam');
