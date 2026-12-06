@@ -247,7 +247,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
   // Every story person is present until a job with a walking grid says otherwise: the game state is written out as
   // text in places (the HUD check does it), and that reads `walkPeople` in jobs that never set a walking camp.
   let sitePeople = new Map();
-  let landmarkGrids, riverFloors, yardGrid, shelterAt, shelterGrid, walkProps, townJob, townGrid, townVisible;
+  let landmarkGrids, riverFloors, yardGrid, shelterAt, shelterGrid, brazierSpots, brazierGrid, walkProps, townJob, townGrid, townVisible;
   const townRooms = new Set(['forge-shed', 'bess-shed', 'dry-pump', 'sumps-gate']);
   let roomShells, roomGrid, walkCamp, walkRows, visibleState, presentOnFoot = () => true;
   function walkingShelter() {
@@ -257,6 +257,15 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
       shelterGrid = createSolidGrid(placeWalkCells(packed,{...shelterAt,y:scablandsSurfaceHeightAt(shelterAt.x,shelterAt.z)},'shelter'),null,2);
     }
     return shelterGrid;
+  }
+  function walkingBraziers() {
+    if (!brazierGrid) {
+      const packed = siteWalkData.braziers?.brazier;
+      if (!packed) throw Error('Await prepareSitesWalking(flags) before starting walking at the braziers.');
+      brazierGrid = createSolidGrid(brazierSpots.flatMap((spot,index) => placeWalkCells(packed,
+        {x:spot.x,z:spot.z,y:scablandsSurfaceHeightAt(spot.x,spot.z)},'brazier-'+(index+1))),null,2);
+    }
+    return brazierGrid;
   }
   const grid = {
     people: [],
@@ -285,7 +294,9 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (!roomShells?.has(solid.id)) found.push(solid);
       }
       if (walking && landmarkGrids) for (const skin of landmarkGrids) found.push(...skin.near(ax,az,bx,bz,pad));
-      for (const solid of this.braziers) found.push(solid);
+      // A walker meets each brazier's drawn legs and bowl. Cars keep the one round post.
+      if (walking && landmarkGrids && brazierSpots?.length) found.push(...walkingBraziers().near(ax,az,bx,bz,pad));
+      else for (const solid of this.braziers) found.push(solid);
       for (const solid of this.barricades) found.push(solid);
       // A walker meets the salt lean-to's drawing where the job stands it. Cars keep its four posts and the windbreak.
       if (walking && landmarkGrids && shelterAt) found.push(...walkingShelter().near(ax,az,bx,bz,pad));
@@ -483,7 +494,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         heading:pose.heading, base:scablandsSurfaceHeightAt(gate.x, gate.z),
         halfX:gate.opening / 2, halfZ:.25, height:3})] : [];
     },
-    setBraziers(spots) { this.braziers = spots.map(brazierSolid); },
+    setBraziers(spots) { brazierSpots = spots; brazierGrid = null; this.braziers = spots.map(brazierSolid); },
     setBarricades(barriers) {
       this.barricades = barriers.map(({id, position, heading, halfWidth = 6, halfDepth = .7, height = 2}) => make({id, kind:'barricade',
         x:position.x, z:position.z, base:position.y, halfX:halfWidth, halfZ:halfDepth, heading, height, verticalClearance:true}));
