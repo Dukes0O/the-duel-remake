@@ -68,7 +68,7 @@ function createLongColdView(group) {
   for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
     const r = Math.hypot(x + .5 - size / 2, z + .5 - size / 2) / (size / 2);
     const at = (z * size + x) * 4;
-    pixels.set([255, 224, 171, Math.round(255 * Math.max(0, 1 - r) ** 2.6)], at);
+    pixels.set([255, 236, 191, Math.round(255 * Math.max(0, 1 - r) ** 3.1)], at);
   }
   const halo = new THREE.DataTexture(pixels, size, size);
   halo.needsUpdate = true;
@@ -88,16 +88,16 @@ function createLongColdView(group) {
     sprite.visible = false;
     sprite.renderOrder = 8;
     group.add(sprite);
-    lights.set(id, {sprite, index, scale: shownAt * (index === 3 ? .009 : .011)});
+    lights.set(id, {sprite, index, scale: shownAt * (index === 3 ? .031 : .037)});
   });
   const pot = createLoosePot();
   pot.visible = false;
   group.add(pot);
   const blanketGeometry = new THREE.BufferGeometry();
   blanketGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
-    -.48, .45, .48, -.45, .83, .11, -.39, .95, -.22,
-    .12, .41, .59, .12, .90, .15, .12, .99, -.16,
-    .46, .38, .48, .45, .75, .09, .37, .9, -.18,
+    -.24, .15, .42, -.32, .50, .18, -.28, .43, -.19,
+    .31, .08, .53, .27, .51, .21, .34, .53, -.22,
+    1.14, .09, .52, 1.09, .37, .23, 1.04, .22, -.12,
   ], 3));
   blanketGeometry.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7]);
   blanketGeometry.computeVertexNormals();
@@ -122,7 +122,7 @@ function createLongColdView(group) {
       if (pot.visible) {
         const {x, y, z} = chapter.pot;
         pot.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
-        pot.userData.update(clock, .92);
+        pot.userData.update(clock, chapter.potHeat ?? .92);
       }
       blanket.visible = !!chapter?.blanket;
       if (blanket.visible) {
@@ -1170,7 +1170,9 @@ export function createScablandsScene(course,options={}){
         }
         return drawnShift(x,z,support,air,object);
       };
-      storyPeople.update(worldJob, (worldJob?.night1 ?? worldJob?.night2)?.camera?.target ?? here, peopleSeconds, storyShift, worldJob?.night1 ? {...here, stopped: state.onFoot || Math.abs(state.speedMph ?? 0) < .6} : null);
+      const storyViewer = worldJob?.night1?.camera?.target ?? worldJob?.night2?.camera?.target ??
+        (inLongCold ? worldJob.chapter?.camera?.position : null) ?? here;
+      storyPeople.update(worldJob, storyViewer, peopleSeconds, storyShift, worldJob?.night1 ? {...here, stopped: state.onFoot || Math.abs(state.speedMph ?? 0) < .6} : null);
       if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift,worldJob,state.onFoot);}
       townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, group.userData.drawnGroundHeightAt); group.add(night1.group); }
@@ -1310,6 +1312,7 @@ export function createScablandsScene(course,options={}){
           worldJob?.definition?.storyId === 'everburn' || worldJob?.definition?.escortTruck === 'big-bess'
             ? worldJob.actors?.find(item => item.id === 'big-bess') : null;
         placeRig(bessRig,escort,worldJob?.job?.steps?.[worldJob.job.stepIndex]?.path||[],0,true,bessPlace,BESS_REST);
+        bessRig.userData.plated = escort?.plated === true;
         bessWear.follow(bessRig);
       }
       // Place each brazier at the carry step's named position.
@@ -1405,7 +1408,7 @@ export function createScablandsScene(course,options={}){
       // hurt: its definition names the doors drawn that way from the start (drawing only; the rules do not read it), also while it
       // still stands by the well waiting to come out.
       const hurtDoors=furnace?.battle?.hurtAtStart??stepNow?.furnaceActor?.battle?.hurtAtStart??[];
-      const doorGone=index=>index<(furnace?.hits??0)||hurtDoors.includes(FURNACE_DOOR_ORDER[index]);
+      const doorGone = index => stepNow?.furnaceOpen === true || index < (furnace?.hits ?? 0) || hurtDoors.includes(FURNACE_DOOR_ORDER[index]);
       furnacePlates.forEach((plate,index)=>{plate.visible=index>>1>2||!doorGone(index>>1);});
       // A broken door stays scorched: the left door after the first hit, the right after the second, the rear after the third.
       FURNACE_DOOR_ORDER.forEach((door,index)=>{const spot=FURNACE_DOORS[door],broken=doorGone(index);
@@ -1430,7 +1433,10 @@ export function createScablandsScene(course,options={}){
         sootMaterial.color.copy(SOOT_GREY).lerp(SOOT_BLACK,FURNACE_DOOR_ORDER.filter((_,index)=>doorGone(index)).length/OLD_SMOKE.hitsToWin);
         if(furnace?.phase==='stoke')sootMaterial.color.lerp(SOOT_ORANGE,Math.min(1,furnace.phaseSec/(furnace.battle?.stokeSec??OLD_SMOKE.stokeSec)));
       }
-      const glowingDoor=actor&&furnace?furnaceGlowingDoor(furnace):null;
+      const exposed = stepNow?.furnaceOpen === true;
+      if (furnaceRig) furnaceRig.userData.doorsOpen = exposed;
+      const glowingDoor = exposed ? (stepNow.furnaceQuenched ? null : 'rear')
+        : actor && furnace ? furnaceGlowingDoor(furnace) : null;
       for(const flame of furnaceEffects?.flames??[])flame.visible=flame.userData.door===glowingDoor;
       if(furnaceEffects)furnaceEffects.glowingDoor=glowingDoor;
       for(const vent of furnaceVents)vent.mesh.visible=vent.door===glowingDoor;

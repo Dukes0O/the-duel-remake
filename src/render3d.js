@@ -910,7 +910,7 @@ export function attachRenderer(host, app) {
       (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
     chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
-        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? 1 : townEveningAmount(st),
+        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1) : townEveningAmount(st),
       chapterNight: chapterNightShare,
       blend: 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
@@ -1178,7 +1178,7 @@ export function attachRenderer(host, app) {
       lookTarget.copy(storyCut.target);
       camera.fov = storyCut.fov;
       firstPersonView = false;
-      player.visible = false;
+      player.visible = townStep?.potOnSeat === true;
     }
     // OPEN-DOORS: draw the inside camera and dust only on a story outing.
     const openLand = !menu && st.arena?.worldJob?.serviceSheds && st.arena.worldJob.open;
@@ -1229,7 +1229,7 @@ export function attachRenderer(host, app) {
       }
       talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
         () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
-      talkView.update(talk, projected, townStep.id, st.onFoot);
+      talkView.update(talk, storyCut?.caption ?? projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
     daceMarker.hidden = true;
@@ -1411,7 +1411,7 @@ export function attachRenderer(host, app) {
       if (worldJob?.night1 || carry?.potOnCar) {
         const pot = night1CarPot(worldJob, st.onFoot);
         emberPot.update(pot ? player : null, pot, presentationSeconds);
-      } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&!st.onFoot&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
+      } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&(!st.onFoot||carry.potOnSeat)&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
       // Where the pot stands on the car, in the world's own metres, for the forge's crane to find it (src/world/forge-look.js).
       // It is forgotten whenever the pot is off the car for any other reason, so that a later job never reads an old place.
       if(emberPot.group.visible&&emberPot.group.parent)world.userData.emberPotAt=world.worldToLocal(emberPot.group.getWorldPosition(emberPotAt));

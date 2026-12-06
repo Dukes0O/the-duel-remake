@@ -23,7 +23,7 @@ function raid(options = {}) {
     time += dt;
     for (const event of result.events) {
       collected.push({...event, time});
-      if (event.type === 'footEnemyHit') man[event.id].health = event.health;
+      if (event.type === 'footEnemyHit' && man[event.id]) man[event.id].health = event.health;
     }
     for (const request of result.requests) {
       if (request.type === 'spawnBrandAsh') man[request.id] = {id: request.id, position: {...at(request.from)}};
@@ -158,6 +158,12 @@ function smother(r, id, lamp) {
     assert.equal(r.state.roster[id].phase, 'gone');
     assert.equal(r.state.embersTaken, i);
   }
+  const goneId = 'town-raid-ash-4';
+  const gone = {id: goneId, position: at(r.step.store)};
+  r.state.brandAsh.men[goneId].health = 1;
+  const staleHit = r.advance(0, {ashMen: [gone], bopHit: goneId});
+  assert.equal(staleHit.state.roster[goneId].phase, 'gone', 'a late hit cannot return a departed raider');
+  assert.ok(!staleHit.events.some(event => event.type === 'footEnemyHit'), 'the man has already left the town');
   const departure = r.state.elapsed;
   const fullClockShare = (r.step.seconds - departure) / r.step.seconds;
   const atDeparture = townRaidDawnClock(r.step, r.state);

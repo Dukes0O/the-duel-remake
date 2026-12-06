@@ -226,10 +226,11 @@ export function hearthHeatNeeded(ledger) {
   return longCold + Number(shared);
 }
 
-export function bankHearth(ledger) {
+// The last night feeds the hearth during the fight, so its dawn bank burns nothing more.
+export function bankHearth(ledger, {heatAlreadyPaid = false} = {}) {
   const night = ledger.night;
   const choiceId = 'bank/' + night;
-  const needed = hearthHeatNeeded(ledger);
+  const needed = heatAlreadyPaid ? 0 : hearthHeatNeeded(ledger);
   const burned = Math.min(ledger.stocks.embers, needed);
   const next = structuredClone(ledger);
   const changes = [];
