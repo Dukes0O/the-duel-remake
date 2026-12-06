@@ -4,8 +4,6 @@ import {LAND} from '../../scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {roadPointFrom, ROAD_NET} from '../../scablands-road.js';
 import {BUS_RING_SPOTS} from './site-look-data.js';
-import {threadRule} from '../../../story/threads/thread-rule.js';
-import {applyEffects} from '../open-effects.js';
 import {ROAD_REQUEST} from '../encounter-rule.js';
 
 export const HANGAR_ID = story.id;
@@ -27,16 +25,21 @@ export const HANGAR_PLACES = Object.freeze({
 });
 export const HANGAR_YARD = LAND.at('tin-town', -36, 55);
 
-export function hangarPlace(place, view, position) {
+// The Hangar's own site names, which the whole land can resolve once story choices are on.
+export function hangarPlace(place) {
   if (place === HANGAR_SITE) return HANGAR_PLACES.roof;
+  return Array.isArray(place) && place[0] === HANGAR_SITE ? HANGAR_PLACES[place[1]] ?? null : null;
+}
+
+// Names the Hangar shares with the rest of the land resolve to its own spots only inside its own step.
+export function hangarStepPlace(place, view, position) {
   if (place === 'gasket') {
     const actual = view.people?.find(person => person.id === 'gasket')?.position;
     const ring = position('bus-ring');
     return actual ?? (ring && {x: ring.x + BUS_RING_SPOTS.gasket.x, z: ring.z + BUS_RING_SPOTS.gasket.z});
   }
-  if (!Array.isArray(place)) return null;
-  if (place[0] === 'tin-town' && place[1] === 'yard') return HANGAR_YARD;
-  return place[0] === HANGAR_SITE ? HANGAR_PLACES[place[1]] ?? null : null;
+  if (Array.isArray(place) && place[0] === 'tin-town' && place[1] === 'yard') return HANGAR_YARD;
+  return hangarPlace(place);
 }
 
 const resident = (id, where, task) => {
@@ -49,8 +52,9 @@ export const HANGAR_PEOPLE = [
   resident('maud-bolt', 'east-bay', 'stand'),
   resident('kit-bolt', 'kit-post', 'stand'),
 ];
-export function hangarPeople(world, ring) {
+export function hangarPeople(world, position) {
   const record = world.open.threads[HANGAR_ID];
+  const ring = position('bus-ring');
   if (!record || record.beat === 'lamp' || record.end === 'missed') return [];
   const has = id => world.ledger.marks.includes(HANGAR_ID + '/' + id);
   if (has('bought-them-out') && !['loading', 'haul'].includes(record.beat) && ring) {
@@ -67,7 +71,7 @@ export function hangarPeople(world, ring) {
   return HANGAR_PEOPLE;
 }
 
-export const HANGAR_THREAD = {
+const HANGAR_THREAD = {
   onFoot: ['east-bay', 'auntie', 'gasket', 'loading', 'later-load', 'spill-pickup'],
   laterAt: {'bus-room': 'bus-ring', 'bench-work': [HANGAR_SITE, 'west-bay'], 'engines-stayed': [HANGAR_SITE, 'east-bay']},
   talkAt: {
@@ -84,14 +88,6 @@ export const HANGAR_THREAD = {
   },
 };
 
-export function hangarAtBankedHearth(world) {
-  const record = world.open.threads[HANGAR_ID];
-  const expiry = record && !record.end && story.beats[record.beat]?.notes?.expiry;
-  if (!expiry || !threadRule(story, {world}, record).ask(expiry.when)) return world;
-  return applyEffects(world, {id: HANGAR_ID + '/banked-spill',
-    effects: [...story.beats[expiry.to].effects, {type: 'thread', id: HANGAR_ID, to: expiry.to}]}).world;
-}
-
 export const HANGAR_SOLIDS = [
   ['west-wall', -15, 0, .4, 11, 4], ['east-wall', 15, 0, .4, 11, 4], ['rear-wall', 0, 11, 15, .4, 4],
   ['engines', 0, 5, 10, 1.75, 1.45],
@@ -99,4 +95,30 @@ export const HANGAR_SOLIDS = [
   const p = at(x, z);
   return {...p, id: HANGAR_ID + '/' + id, kind: 'prop', shape: 'box', heading: 0,
     base: scablandsSurfaceHeightAt(p.x, p.z), halfX, halfZ, height};
+});
+
+// Every drive and chase of the Hangar is made with engines on the truck, so the load is drawn on the car only while
+// one of them is running. Before the mission starts and after it ends the car is empty.
+const LOADED_MISSIONS = new Set(Object.values(story.beats).map(beat => beat.mission)
+  .filter(mission => mission?.by === 'car').map(mission => mission.id));
+const CARGO_BEHIND = 1.35;
+
+function hangarFrame(record, {world, view}, previous, activeMission) {
+  const stocked = record && record.end !== 'missed'
+    ? (world.ledger.marks.includes(HANGAR_ID + '/bought-them-out') ? 'empty' : 'stocked') : null;
+  const requests = stocked === (previous.solids ?? null) ? [] : [{type: 'solids', id: HANGAR_ID,
+    solids: stocked === 'stocked' ? HANGAR_SOLIDS : stocked ? HANGAR_SOLIDS.slice(0, 3) : []}];
+  const car = record && LOADED_MISSIONS.has(activeMission) ? view.carPosition : null;
+  const heading = car ? view.carHeading ?? car.heading ?? 0 : 0;
+  const cargo = car && {...car, x: car.x - Math.sin(heading) * CARGO_BEHIND,
+    z: car.z - Math.cos(heading) * CARGO_BEHIND, heading};
+  return {state: {solids: stocked, ...(cargo ? {cargo} : {})}, requests};
+}
+
+// The Hangar's row in the finds list (`finds-threads.js`).
+export const HANGAR_FIND = Object.freeze({
+  story, place: hangarPlace, stepPlace: hangarStepPlace, people: hangarPeople, frame: hangarFrame,
+  // The lamp is the sign and is seen only after dark, so the director weighs the Hangar only then.
+  allowsStart: ({view}) => view.partOfDay === 'dark',
+  ...HANGAR_THREAD,
 });

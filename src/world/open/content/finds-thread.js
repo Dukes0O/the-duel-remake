@@ -5,9 +5,23 @@ import {isHeld, USUAL_HOLDS} from '../holds.js';
 import {nameOf} from '../register.js';
 import {prepareThreadMission} from '../parts/missions.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
+import {witnessSign} from '../../../story/threads/signs.js';
+import {sitePosition} from '../site-rule.js';
+import {expiryTarget, findExpiry, findVisit} from './finds-threads.js';
 
-export function findsStep(story, config, context, record, decision, witnessed) {
-  const {world, view, previousEvents} = context;
+// The threads part's one call for a find: it watches the sign, scopes the find's own names, and steps it.
+export function stepFind(config, context, record, decision, signs, seen, dt) {
+  const {story} = config, {world, view} = context;
+  const sight = record.beat === firstBeat(story) &&
+    witnessSign(signs.find(sign => sign.id === story.id), view, seen ?? 0, dt);
+  const position = site => sitePosition(site, world.open.landSeed);
+  const scoped = {...context, placeAt: (at, cast) => config.stepPlace?.(at, view ?? {}, position) ?? context.placeAt(at, cast)};
+  return {...findsStep(config, scoped, record, decision, sight?.witnessed ?? false), seen: sight?.seconds};
+}
+
+export function findsStep(config, context, record, decision, witnessed) {
+  const {story} = config;
+  const {world, view, holds, previousEvents} = context;
   const {beat: id, cast} = record;
   const beat = story.beats[id];
   const out = {choices: [], events: [], requests: []};
@@ -15,9 +29,7 @@ export function findsStep(story, config, context, record, decision, witnessed) {
   const here = view.player?.position ?? view.player;
   const rule = threadRule(story, context, record, {signSeen: witnessed});
   const place = at => context.placeAt(at, cast);
-  // The journal position distinguishes retries of the same beat, even on the same night.
-  const visit = world.open.journal.findLastIndex(change => change.type === 'thread' && change.key === story.id);
-  const visitKey = id + '/' + Math.max(0, visit);
+  const visitKey = findVisit(story, world, id);
   const entryKey = threadMark(story.id, 'entered', visitKey);
   const entered = world.ledger.marks.includes(entryKey);
   const choose = (key, effects) => out.choices.push({id: story.id + '/' + key, effects});
@@ -63,9 +75,9 @@ export function findsStep(story, config, context, record, decision, witnessed) {
     move('ignored', story.ignored);
     return out;
   }
-  const expiry = beat.notes?.expiry;
-  if (expiry && rule.ask(expiry.when)) {
-    move('expiry/' + visitKey, {next: expiry.to});
+  const expiry = findExpiry(story, world, record);
+  if (expiry) {
+    out.choices.push(expiry);
     return out;
   }
   const ready = rule.ask(beat.when) && (!config.onFoot?.includes(id) || view.onFoot);
@@ -106,12 +118,31 @@ export function findsStep(story, config, context, record, decision, witnessed) {
     return out;
   }
 
+  // A beat told only over the radio, with nothing to choose, waits for the car and its radio set, and is entered when
+  // the player answers the call.
+  const radio = !entered && ready && beat.lines?.length && beat.lines.every(row => row.radio) && !beat.choices?.length;
+  if (radio) {
+    const call = story.id + '/' + visitKey + '/radio';
+    const answered = view.jobEvents?.some(event => event.type === 'talkChoice' && event.scene === call);
+    if (!answered) {
+      const skipped = view.jobEvents?.some(event => event.type === 'openTalkSkipped' && event.scene === call);
+      if (!view.onFoot && !skipped && !decision.activeMission && !view.missionLeaving && !isHeld(holds, 'signs')) {
+        const heard = beat.lines.filter(row => rule.ask(row.when));
+        out.requests.push({type: 'talk', id: call, speaker: heard[0]?.speaker, radio: true, threadPriority: true,
+          scene: {id: call, lines: heard.map(row => ({...row, words: rule.line(row.words)})),
+            choices: [{id: call, words: 'I hear you.'}]}});
+        heard.forEach((row, i) => cue('radio/' + visitKey + '/' + i, row.cue));
+      }
+      return out;
+    }
+  }
   if (!entered && ready) {
     const entry = [mark(entryKey)];
     cue('entered/' + visitKey, beat.cue ?? (opening ? story.sign.cue : undefined));
-    lines('entered/' + visitKey, beat.lines);
+    if (!radio) lines('entered/' + visitKey, beat.lines);
     beat.thoughts?.forEach((row, i) => thought('entered/' + visitKey + '/thought/' + i, row));
-    move('entered/' + visitKey, beat, entry);
+    // An expiry already wrote this beat's effects when it happened.
+    move('entered/' + visitKey, expiryTarget(story, id) ? {...beat, effects: []} : beat, entry);
     if (!beat.choices?.length) return out;
   } else if (!entered) return out;
 

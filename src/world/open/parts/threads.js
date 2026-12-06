@@ -56,15 +56,10 @@ import {daceCanCast, daceSignIsOut, daceStep} from '../content/dace-goes-looking
 import {FRIEND_STORIES, friendStory, friendsPlace, friendsExtraSigns} from '../content/friends-threads.js';
 import {friendsStep} from '../content/friends-thread-rule.js';
 
-import hangar from '../../../story/threads/content/the-hangar.js';
-import {HANGAR_ID, HANGAR_SOLIDS, HANGAR_THREAD, hangarPlace, hangarAtBankedHearth} from '../content/the-hangar-places.js';
-import {findsStep} from '../content/finds-thread.js';
+import {FIND_STORIES, findStory, findsPlace, findsAtBankedHearth, findsFrame} from '../content/finds-threads.js';
+import {stepFind} from '../content/finds-thread.js';
 
-const FIND_THREADS = {[HANGAR_ID]: HANGAR_THREAD};
-const findContext = (context, position) => ({
-  ...context, placeAt: (at, cast) => hangarPlace(at, context.view ?? {}, position) ?? context.placeAt(at, cast),
-});
-export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory, ...FRIEND_STORIES, hangar], checkThread, 'Open Scablands storylines');
+export const OPEN_THREADS = requireSound([burnedCamp, strandedHauler, flagStory, dryPump, runaway, mallRoadToll, radioHillVoice, lightsStory, daceStory, ...FRIEND_STORIES, ...FIND_STORIES], checkThread, 'Open Scablands storylines');
 onMarketReady(story => {
   requireSound([...OPEN_THREADS, story], checkThread, 'Open Scablands storylines');
   OPEN_THREADS.splice(OPEN_THREADS.indexOf(runaway), 0, story);
@@ -82,6 +77,8 @@ function withPlaces(context) {
   } : friendStory(thread.id)?.call, placeAt: (place, cast) => {
       const friends = friendsPlace(place, world);
       if (friends) return friends;
+      const find = findsPlace(place, view);
+      if (find) return find;
       if (Array.isArray(place) && place[0] === 'tin-town' && place[1] === 'forge-yard') return DACE_PLACES.pickup;
       const hauler = haulerPlaces(world);
       if (Array.isArray(place) && place[0] === 'rats-nest' && place[1] === 'rescue-gully') return [...scoutGullyRoute].reverse();
@@ -91,8 +88,6 @@ function withPlaces(context) {
         const offset = {'rescue-lookout': [-25, 32], 'rescue-pen': [9, 5], 'rescue-tip': [12, -31], 'rescue-riders': [-34, 45]}[place[1]];
         return offset && {x: centre.x + offset[0], z: centre.z + offset[1]};
       }
-      if (view.checkpointsEnabled && (place === 'hangar' || Array.isArray(place) && place[0] === 'hangar'))
-        return hangarPlace(place, view, position);
       if (place?.checkpoint?.who === 'traders') return hauler.sign ?? null;
       if (typeof place === 'string' && Object.hasOwn(hauler, place)) return hauler[place];
       const toll = tollPlace(place);
@@ -106,6 +101,7 @@ function withPlaces(context) {
         range: spot.range, heap: spot.heap} : point;
     },
     allowsStart: thread => (friendStory(thread.id)?.allowsStart?.(world, view) ?? true) &&
+      (findStory(thread.id)?.allowsStart?.({...context, view}) ?? true) &&
       (thread.id !== DACE_ID || (view.checkpointsEnabled === true || context.bankedHearth && view.checkpointsEnabled !== false) && daceSignIsOut({...context, view})) &&
       (thread.id !== LIGHTS_ID || (view.checkpointsEnabled && view.openRoam && !view.missionActive && view.outingAvailable !== false &&
       view.partOfDay === 'dark' && !view.onFoot && lightsRoad(playerPoint(view)) && !context.holds?.some(hold => hold.holder.startsWith('thread:')))) &&
@@ -126,11 +122,11 @@ function withPlaces(context) {
 // `threads` narrows the director to some storylines, so that one storyline's checks are not changed by which others
 // happen to be loaded; the game always passes none and directs every loaded storyline.
 export function threadsAtBankedHearth(context, threads = OPEN_THREADS) {
-  const available = threads.filter(thread => (!Object.hasOwn(FIND_THREADS, thread.id) || context.view?.checkpointsEnabled === true) &&
+  const available = threads.filter(thread =>
     (!friendStory(thread.id) || context.view?.checkpointsEnabled !== false) &&
+    (!findStory(thread.id) || context.view?.checkpointsEnabled === true) &&
     (thread !== runaway || runawayCanStart({...context, view: {...context.view, checkpointsEnabled: true}})));
-  let banked = applyThreadDirector(available, withPlaces({...context, bankedHearth: true}), 'hearth');
-  if (available.includes(hangar)) banked = hangarAtBankedHearth(banked);
+  const banked = findsAtBankedHearth(applyThreadDirector(available, withPlaces({...context, bankedHearth: true}), 'hearth'), available);
   if (!available.includes(burnedCamp)) return banked;
   const {ledger} = banked;
   const aged = (mark, nights) => {
@@ -146,14 +142,14 @@ export function threadsAtBankedHearth(context, threads = OPEN_THREADS) {
 }
 
 export function openThreadSigns(context) {
-  const threads = OPEN_THREADS.filter(thread => (!Object.hasOwn(FIND_THREADS, thread.id) || context.view?.checkpointsEnabled === true) &&
-    (thread !== runaway || context.view?.runawayVisible) &&
+  const threads = OPEN_THREADS.filter(thread => (thread !== runaway || context.view?.runawayVisible) &&
     (thread.id !== DACE_ID || context.view?.checkpointsEnabled === true && daceSignIsOut(context)) &&
     (thread.id !== LIGHTS_ID || context.view?.checkpointsEnabled === true) &&
     (thread.id !== RADIO_ID || context.view?.checkpointsEnabled === true) &&
     (thread.id !== HAULER_ID || context.view?.checkpointsEnabled !== false) &&
     (thread.id !== TOLL_ID || context.view?.checkpointsEnabled === true) &&
     (!friendStory(thread.id) || context.view?.checkpointsEnabled === true) &&
+    (!findStory(thread.id) || context.view?.checkpointsEnabled === true) &&
     (thread !== marketDay ||
       (context.world.open.threads[marketDay.id] && marketRules.marketSignReady(context.world, context.world.open.threads[marketDay.id]))));
   return [...liveSigns(threads, withPlaces(context)), ...friendsExtraSigns(context)];
@@ -889,8 +885,8 @@ export function createThreadsPart(threads) {
         night, seen: {}, beatSeconds: {...previous.beatSeconds}, places: {partOfDay: view.partOfDay,
           sitePositions: view.sitePositions, dayClock: view.dayClock, checkpointsEnabled: view.checkpointsEnabled === true}};
       const enabled = view.checkpointsEnabled === true;
-      const availableThreads = enabled ? threads : threads.filter(thread => !Object.hasOwn(FIND_THREADS, thread.id) && thread !== dryPump && thread.id !== FLAG_ID &&
-        thread.id !== DACE_ID && thread.id !== HAULER_ID && thread.id !== LIGHTS_ID && thread.id !== RADIO_ID && thread.id !== TOLL_ID && !friendStory(thread.id) && thread !== marketDay && thread !== runaway);
+      const availableThreads = enabled ? threads : threads.filter(thread => thread !== dryPump && thread.id !== FLAG_ID &&
+        thread.id !== DACE_ID && thread.id !== HAULER_ID && thread.id !== LIGHTS_ID && thread.id !== RADIO_ID && thread.id !== TOLL_ID && !friendStory(thread.id) && !findStory(thread.id) && thread !== marketDay && thread !== runaway);
       if (enabled) state.places.dryPumpEnabled = true;
       const canStartRunaway = runawayCanStart(context);
       const region = canStartRunaway ? 'runaway-tin-town' : regionId(view);
@@ -914,17 +910,6 @@ export function createThreadsPart(threads) {
         (world.open.threads[RADIO_ID] || world.open.found.includes(POCKET_ID))
         ? sitePosition(POCKET_ID, world.open.landSeed) : null;
       const events = [], requests = [];
-      const hangarRecord = enabled && availableThreads.includes(hangar) && world.open.threads[HANGAR_ID];
-      state.hangar = hangarRecord && hangarRecord.end !== 'missed'
-        ? (world.ledger.marks.includes(HANGAR_ID + '/bought-them-out') ? 'empty' : 'stocked') : null;
-      const hangarMission = hangarRecord && !hangarRecord.end && hangar.beats[hangarRecord.beat]?.mission;
-      if (hangarMission?.by === 'car' && view.carPosition) {
-        const heading = view.carHeading ?? view.carPosition.heading ?? 0;
-        state.hangarCargo = {...view.carPosition, x: view.carPosition.x - Math.sin(heading) * 1.35,
-          z: view.carPosition.z - Math.cos(heading) * 1.35, heading};
-      }
-      if (state.hangar !== (previous.hangar ?? null)) requests.push({type: 'solids', id: HANGAR_ID,
-        solids: state.hangar === 'stocked' ? HANGAR_SOLIDS : state.hangar ? HANGAR_SOLIDS.slice(0, 3) : []});
       if (pocket) state.pocketSeed = world.open.landSeed;
       if (state.pocketSeed !== previous.pocketSeed)
         requests.push({type: 'solids', id: POCKET_ID, solids: pocket ? pocketWrecks(pocket) : []});
@@ -983,17 +968,18 @@ export function createThreadsPart(threads) {
       const settled = input.previousEvents.some(event => event.id === previous.mission &&
         (event.type === 'threadMissionOutcome' || event.type === 'threadMissionCancelled'));
       state.mission = settled ? null : previous.mission;
+      const finds = findsFrame(context, previous.finds, state.mission);
+      state.finds = finds.state;
+      requests.push(...finds.requests);
       let hold, release, leave, dusk = false;
       for (const source of availableThreads) {
         const record = world.open.threads[source.id];
         if (!record) continue;
         const thread = source.id === FLAG_ID ? stagedFlag(world) : source.id === TOLL_ID ? stagedToll(world) : source;
-        if (Object.hasOwn(FIND_THREADS, thread.id)) {
-          const sight = record.beat === firstBeat(thread) && witnessSign(signs.find(sign => sign.id === thread.id),
-            view, previous.seen?.[thread.id] ?? 0, dt);
-          if (sight?.seconds) state.seen[thread.id] = sight.seconds;
-          const scoped = findContext(context, site => sitePosition(site, world.open.landSeed));
-          const out = findsStep(thread, FIND_THREADS[thread.id], scoped, record, decision, sight?.witnessed ?? false);
+        const find = findStory(thread.id);
+        if (find) {
+          const out = stepFind(find, context, record, decision, signs, previous.seen?.[thread.id], dt);
+          if (out.seen) state.seen[thread.id] = out.seen;
           choices.push(...out.choices);
           events.push(...out.events);
           requests.push(...out.requests);

@@ -69,7 +69,7 @@ export function createHangarLook(positionAt) {
         positionAt(lamp.group, HANGAR_PLACES['east-lamp'], shift);
       }
       if (spill.visible) positionAt(spill, HANGAR_PLACES['spill-culvert'], shift);
-      const cargo = open?.parts.threads?.hangarCargo;
+      const cargo = open?.parts.threads?.finds?.[HANGAR_ID]?.cargo;
       load.visible = !!cargo && distanceBetween(here, cargo) < 200;
       if (load.visible) {
         positionAt(load, cargo, shift);

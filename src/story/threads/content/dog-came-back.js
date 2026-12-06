@@ -110,6 +110,7 @@ export default {
       lines: [
         line('vera-spoke', "I'm Vera Spoke. That's my Ned behind the stack. Our cart burned on the road, and the scrap we'd put by for the toll went with it."),
         line('vera-spoke', "They put us to work taking wheels off cars for what we owe. The dog got out between two wrecks, and I thought she'd gone for good."),
+        line('vera-spoke', "We slept one more night by the wheel stack. Ned gave his blanket to the dog, so I hope you've come to take us out.", {when: marked('left-for-tonight')}),
         line('parrot', "I know that car. Last time you came in here you drove out with all four wheels. I still can't think how you did it.", {when: droveOut}),
         line('parrot', "Lug said you left him room at every drum. I'll leave you room to turn round here, if that's what you want.", {when: racedLug}),
         line('parrot', "Nobody gets hurt in my Pocket over a toll. Sump told me to keep them here until somebody puts thirty-six in his tin."),
@@ -134,7 +135,7 @@ export default {
           hidden: 'A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack.',
           lines: [line('ned-spoke', "I'll have Mum by the gap when it gets dark. If we hear you stop, we'll come straight out.")],
           next: 'night-pickup'},
-        {id: 'leave-tonight', words: "I'll come back tomorrow.",
+        {id: 'leave-tonight', when: {not: marked('left-for-tonight')}, words: "I'll come back tomorrow.",
           plain: 'Vera puts her wrench down and waits for your answer.',
           thought: "They'll spend another night taking wheels off if I go home now.",
           hidden: 'The Pocket choices reopen after a banked night.',

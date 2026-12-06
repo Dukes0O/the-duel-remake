@@ -80,6 +80,10 @@ have been here before, or if Lug told her about a fair race, she speaks of what 
 
 > **Vera Spoke:** They put us to work taking wheels off cars for what we owe. The dog got out between two wrecks, and I thought she'd gone for good.
 
+**Only if you left them here for a night.**
+
+> **Vera Spoke:** We slept one more night by the wheel stack. Ned gave his blanket to the dog, so I hope you've come to take us out.
+
 > **Parrot:** I know that car. Last time you came in here you drove out with all four wheels. I still can't think how you did it.
 
 > **Parrot:** Lug said you left him room at every drum. I'll leave you room to turn round here, if that's what you want.
@@ -97,7 +101,7 @@ have been here before, or if Lug told her about a fair race, she speaks of what 
 | “I'll pay the thirty-six scrap. Let them walk out with me.” | Parrot holds out the tin. | *They can leave in daylight if I pay, but Sump will have my scrap.* | The family is released and goes to Tin Town with the dog. |
 | “I'll meet you at dusk and pay you twelve.” | Parrot rests a boot on the stack of wheels. | *I can save twenty-four scrap if I wait. Until dusk they're still here with the Rats.* | Parrot gives Sump the value of the wheels and the player's twelve. The family walks out at dusk. |
 | “I'll bring my car round after dark.” | Ned points to the gap beside the last stack. | *They can both fit in my car. I'll have to slow right down to pick them up, and the watch will hear the engine.* | A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack. |
-| “I'll come back tomorrow.” | Vera puts her wrench down and waits for your answer. | *They'll spend another night taking wheels off if I go home now.* | The Pocket choices reopen after a banked night. |
+| “I'll come back tomorrow.” (only once) | Vera puts her wrench down and waits for your answer. | *They'll spend another night taking wheels off if I go home now.* | The Pocket choices reopen after a banked night. |
 | “I'll go home and ask for people to come with me.” | The road back to Tin Town is open. | *We could get both of them out while I draw the buggies away, but I'd be asking other people to take the risk.* | Tin Town gathers a party. The dog stays hidden by the wrecks until they come. |
 
 **If you choose “I'll bring my car round after dark.”**
@@ -110,7 +114,7 @@ have been here before, or if Lug told her about a fair race, she speaks of what 
 
 **The ledger when you leave.** The Pocket is found. Paying takes thirty-six scrap and sends the family home in
 daylight. Taking Parrot's offer moves the meeting to dusk and costs nothing until you pay. The night drive
-waits on the dark. Going home to Moss now gets the party ready. Leaving for tonight keeps Vera and Ned at the wheel stack until you bank another night and come back.
+waits on the dark. Going home to Moss now gets the party ready. Leaving for tonight keeps Vera and Ned at the wheel stack until you bank another night and come back. It can be chosen only once, and when you come back Vera tells you about the extra night.
 
 ### Scene 4. Parrot's price
 
@@ -247,6 +251,7 @@ After the full toll or the night drive, Vera has a word for the driver at the ga
 | The Walkers are Friendly after **Five Cold Nights**. | Rell comes to open the pen instead of Moss. |
 | The dog stayed at the gate (`dog-came-back/kept-the-dog`). | Moss hears the dog bark before he sees the next riders. |
 | The family came home (`dog-came-back/family-home`). | Moss says he watched the dog leave with the Spokes at daylight. |
+| You left the Spokes at the Pocket for a night (`dog-came-back/left-for-tonight`). | Vera tells you about the extra night, and you cannot leave them there again. |
 
 ## Time, things and sound
 

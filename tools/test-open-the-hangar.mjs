@@ -36,16 +36,31 @@ test('ignoring the lamp leaves a mark and ends the story', () => {
   assert.ok(marked(next, 'missed-lamp'));
 });
 
+const seizedLine = story.beats['spill-seized'].lines[0].words;
+const radioCall = result => result.requests.find(request => request.type === 'talk' && request.radio &&
+  request.scene.lines.some(row => row.speaker === 'odessa' && row.words === seizedLine));
+const answer = (open, call, view = {}) => frame(open, undefined, {...view,
+  jobEvents: [{type: 'talkChoice', scene: call.id, id: call.scene.choices[0].id}]});
+
 test('the third night since the spill ends an unfetched purchase away from the culvert', () => {
   let open = start(worldAt('spill-at-the-yard', [note('bought-them-out'), note('bought-load-spilled')]));
   open.world.ledger.night = 10;
   open = frame(open).open;
-  open = frame(open).open;
-  assert.equal(record(open).end, 'lost-load');
+  assert.equal(record(open).beat, 'spill-seized');
   assert.ok(marked(open, 'lost-bought-load'));
+  // Odessa's news comes over the car's radio set, and the storyline ends when the player answers.
+  assert.equal(radioCall(frame(open, undefined, {onFoot: true})), undefined, 'the radio waits for the car');
+  const called = frame(open);
+  const call = radioCall(called);
+  assert.ok(call, 'Odessa calls on the radio');
+  assert.equal(call.speaker, 'odessa');
+  assert.equal(record(called.open).beat, 'spill-seized');
+  open = answer(called.open, call).open;
+  assert.equal(record(open).end, 'lost-load');
 });
 
-const {HANGAR_PLACES: p, HANGAR_YARD: yard, hangarPlace} = await import('../src/world/open/content/the-hangar-places.js');
+const {HANGAR_PLACES: p, HANGAR_YARD: yard, HANGAR_FIND, hangarStepPlace} = await import('../src/world/open/content/the-hangar-places.js');
+const {findsPeople} = await import('../src/world/open/content/finds-threads.js');
 const {NIGHT_2_SITES} = await import('../src/world/jobs/night-2-sites.js');
 const {sitePosition} = await import('../src/world/open/site-rule.js');
 const {scablandsFloorsAt} = await import('../src/world/scablands-ground.js');
@@ -95,10 +110,11 @@ test('the family choices reach the ruling, bench, departure and loading', () => 
   assert.equal(record(open).end, 'housed');
   assert.ok(marked(open, 'family-housed'));
   const ring = sitePosition('bus-ring', 1234);
-  const gasket = hangarPlace('gasket', {}, () => ring);
+  const gasket = hangarStepPlace('gasket', {}, () => ring);
   open = at(click(fresh(), p['east-bay'], 'ask-ring'), gasket, foot);
   assert.equal(record(open).end, 'ring-keeps-it');
   assert.equal(open.world.ledger.words['bus-ring'], 'Friendly');
+  assert.ok(marked(open, 'tinkers-moved-in'));
   assert.ok(open.world.ledger.made.includes(story.id + '/west-bench'));
   open = at(fresh(), p.road);
   assert.equal(record(open).end, 'left-alone');
@@ -125,6 +141,8 @@ test('each drive outcome hands over correctly, with a known spill position and n
       assert.equal(record(open).end ?? record(open).beat,
         bought ? wrecked ? 'spill-at-the-yard' : 'bought-out' : 'later-load');
       assert.equal(marked(open, 'engines-home'), !wrecked);
+      assert.equal(marked(open, 'load-lost'), wrecked && !bought, 'a shared load left in the ditch is lost');
+      assert.equal(marked(open, 'bought-load-spilled'), wrecked && bought);
     }
   }
   for (const beat of ['recover-quiet', 'recover-to-yard']) {
@@ -151,7 +169,7 @@ test('the spill clock is measured since the tow beat even on returning or retryi
   }
 });
 
-test('shared follow-ups cover both pursuit sizes, giving up the load, and both bay outcomes', () => {
+test('shared follow-ups cover both pursuit sizes, giving up the load, and both bay outcomes', async () => {
   const feud = {type: 'feud', of: 'road-rats', by: 1};
   for (const [cars, beat] of [[2, 'two-riders'], [3, 'three-riders']]) {
     let open = start(worldAt('later-load', cars === 3 ? [feud] : []));
@@ -167,7 +185,11 @@ test('shared follow-ups cover both pursuit sizes, giving up the load, and both b
         const result = finish(starting, location, {combatWrecking: outcome === 'caught'}, 123);
         assert.equal(record(result).end ?? record(result).beat,
           outcome === 'caught' ? 'lost-load' : chase.startsWith('recover') ? 'recover-to-yard' : 'load-safe');
-        if (outcome === 'away' && chase === beat) assert.equal(result.world.open.favours['east-bay-family'], 1);
+        if (outcome === 'away' && chase === beat) {
+          assert.equal(result.world.open.favours['east-bay-family'], 1);
+          assert.ok(marked(result, 'outran-the-rats'));
+        }
+        if (outcome === 'caught') assert.ok(marked(result, chase === beat ? 'load-lost' : 'lost-bought-load'));
       }
     }
   }
@@ -177,12 +199,31 @@ test('shared follow-ups cover both pursuit sizes, giving up the load, and both b
   assert.equal(record(open).end, 'gave-load');
   assert.ok(marked(open, 'load-surrendered'));
   open = at(beginAt('defend'), p['east-bay'], foot);
-  const actors = [0, 1].map(i => ({id: story.id + '/defend/' + i, position: p['east-bay']}));
-  const won = finish(open, p['east-bay'], {...foot, actors, brandSwing: true, brandSwingHot: true});
+  const {feudOf} = await import('../src/world/open/open-record.js');
+  const won = holdTheBay(open);
   assert.equal(record(won).end, 'bay-held');
+  assert.ok(marked(won, 'held-the-bay'));
   assert.equal(won.world.open.favours['east-bay-family'], 1);
-  assert.equal(record(finish(open, p['east-bay'], {onFoot: false})).end, 'lost-load');
+  assert.equal(feudOf(won.world, 'road-rats'), 'Raiding', 'holding the bay raises the Road Rats\' feud a step');
+  const lost = finish(open, p['east-bay'], {onFoot: false});
+  assert.equal(record(lost).end, 'lost-load');
+  assert.ok(marked(lost, 'load-lost'));
 });
+
+// The bay is held with Maud's brand: two Rats in front of the player, swung at until both are driven out.
+function holdTheBay(open) {
+  const bay = p['east-bay'];
+  const fighter = {position: bay, yaw: 0, health: 100};
+  const actors = [.95, 1.4].map((gap, i) => ({id: story.id + '/defend/' + i, position: {...bay, z: bay.z + gap},
+    x: bay.x, z: bay.z + gap, health: 40, knockedDown: false}));
+  for (let i = 0; i < 80; i++) {
+    const result = frame(open, bay, {...foot, fighter, actors, brandSwing: true});
+    if (result.events.some(event => event.type === 'threadMissionOutcome'))
+      return at(result.open, bay, {...foot, fighter});
+    open = result.open;
+  }
+  assert.fail('the brand never drove both Rats out of the bay');
+}
 
 test('a banked hearth records seizure even before the player leaves town again', () => {
   const world = worldAt('spill-pickup', [note('bought-them-out')]);
@@ -194,6 +235,93 @@ test('a banked hearth records seizure even before the player leaves town again',
   const banked = threadsAtBankedHearth({world: entry, view: {checkpointsEnabled: true}}, [story]);
   assert.ok(banked.ledger.marks.includes(story.id + '/lost-bought-load'));
   assert.equal(banked.open.threads[story.id].beat, 'spill-seized');
+  // Out in the land again, the seizure is told over the radio and is not written a second time.
+  const seized = effect => effect.type === 'mark' && effect.id === story.id + '/lost-bought-load';
+  let state = {}, written = 0, now = banked, call;
+  const input = (world, jobEvents = []) => ({world, holds: [], seconds: 0, seed: world.seed, changes: [], events: [],
+    previousEvents: [], view: {player: {position: yard}, carPosition: yard, partOfDay: 'day', openRoam: true,
+      checkpointsEnabled: true, jobEvents}});
+  for (let i = 0; i < 4 && !now.open.threads[story.id].end; i++) {
+    const out = threadsPart.step(state, input(now, call ? [{type: 'talkChoice', scene: call.id, id: call.id}] : []), .1);
+    state = out.state;
+    call = out.requests?.find(request => request.type === 'talk' && request.radio) ?? call;
+    for (const choice of out.choices ?? []) {
+      written += choice.effects.filter(seized).length;
+      now = applyEffects(now, choice).world;
+    }
+  }
+  assert.ok(call, 'Odessa tells the player on the radio');
+  assert.equal(now.open.threads[story.id].end, 'lost-load');
+  assert.equal(written, 0, 'the mark was written once, at the hearth');
+  assert.equal(now.ledger.history.filter(row => row.key === story.id + '/lost-bought-load').length, 1);
+});
+
+test('the sign is a lamp seen within 1,800 metres after dark, for three nights, and needs two nights to play', async () => {
+  const {witnessSign, isSignAlive} = await import('../src/story/threads/signs.js');
+  const {directThreads} = await import('../src/story/threads/director.js');
+  assert.equal(story.sign.kind, 'lights');
+  const world = worldAt('lamp');
+  const [sign] = openThreadSigns({world, view: {openRoam: true, checkpointsEnabled: true, partOfDay: 'dark'}})
+    .filter(row => row.id === story.id);
+  const lamp = p['east-lamp'];
+  const seen = metres => witnessSign(sign, {player: {position: {x: lamp.x - metres, z: lamp.z}}, partOfDay: 'dark',
+    missionHeightAt: () => 0}, 0, 3.1).witnessed;
+  assert.equal(seen(1790), true);
+  assert.equal(seen(1810), false);
+  const began = record({world}).began;
+  assert.deepEqual([0, 1, 2, 3].map(n => isSignAlive(story, record({world}), began + n)), [true, true, true, false]);
+  const fresh = newWorld({seed: 1989, night: 2, scrap: 110});
+  fresh.ledger.stocks.embers = 5;
+  const weighed = lastNight => directThreads([story], {world: fresh, placeAt: () => lamp, allowsCast: () => true,
+    view: {lastNight, outingAvailable: true}}, 'test').some(choice => choice.effects.some(effect => effect.id === story.id + '/director/eligible-2'));
+  assert.equal(weighed(3), false, 'one night before the act ends is too few');
+  assert.equal(weighed(4), true);
+});
+
+test('the director weighs the Hangar only after dark, so the dawn arrival in Tin Town is left to the Runaway', () => {
+  const {allowsStart} = HANGAR_FIND;
+  assert.deepEqual(['dawn', 'day', 'dusk', 'dark', undefined].map(partOfDay => allowsStart({view: {partOfDay}})),
+    [false, false, false, true, false]);
+  const fresh = start(newWorld({seed: 1989, night: 2, scrap: 110}));
+  const eligible = open => open.world.ledger.marks.includes(story.id + '/director/eligible-2');
+  assert.equal(eligible(frame(fresh, {x: 0, z: 0}, {partOfDay: 'day', groundRegion: 'boneyard'}).open), false);
+  assert.equal(eligible(frame(fresh, {x: 0, z: 0}, {partOfDay: 'dark', groundRegion: 'boneyard'}).open), true);
+  assert.equal(eligible(frame(fresh, {x: 0, z: 0}, {partOfDay: 'dark', groundRegion: 'boneyard', checkpointsEnabled: false}).open), false);
+});
+
+test('a lamp left alone goes out: the family is gone, nothing stands in the bay, and Dot hears of it', () => {
+  let open = start(worldAt('lamp'));
+  open.world.ledger.night = 10;
+  open = frame(open).open;
+  assert.equal(record(open).end, 'missed');
+  assert.ok(marked(open, 'missed-lamp'));
+  open = frame(open).open;
+  const view = {openRoam: true, checkpointsEnabled: true, partOfDay: 'dark'};
+  assert.ok(!openThreadSigns({world: open.world, view}).some(sign => sign.id === story.id), 'the lamp is out');
+  assert.deepEqual(findsPeople(open.world), [], 'Maud and Kit are gone');
+  assert.equal(open.parts.threads.finds[story.id].solids, null, 'the bay holds no engines');
+  const town = {x: 6000, z: 0};
+  const told = frame(open, town, {...foot, interact: true, people: [{id: 'dot', position: town}]});
+  const dot = told.requests.find(request => request.id === story.id + '/later/lost-lamp');
+  assert.equal(dot?.speaker, 'dot');
+  assert.equal(dot.scene.lines[0].words, story.later.find(row => row.id === 'lost-lamp').lines[0].words);
+});
+
+test('the load rides on the truck only while one of the Hangar\'s drives or chases is running', () => {
+  const cargo = open => open.parts.threads.finds[story.id].cargo;
+  let open = click(at(beginAt('loading', ['shared-by-the-load']), p['kit-post'], foot), p['kit-post'], 'drive-load');
+  assert.equal(record(open).beat, 'haul');
+  open = at(open, p['kit-post'], {...foot, carPosition: p['car-stop']});
+  assert.equal(cargo(open), undefined, 'the truck is empty until the drive starts');
+  open = at(open, p['car-stop']);
+  assert.equal(missionId(open), story.id + '/haul');
+  open = at(open, p['car-stop']);
+  assert.ok(cargo(open), 'the engines ride on the truck');
+  open = finish(at(open, p.road), yard);
+  assert.equal(cargo(open), undefined, 'the engines are unloaded at the yard');
+  let back = at(beginAt('spill-pickup', ['bought-them-out']), yard);
+  back = at(back, p['spill-culvert']);
+  assert.equal(cargo(back), undefined, 'the truck goes back to the culvert empty');
 });
 
 test('every browser-side Hangar expression parses', async () => {

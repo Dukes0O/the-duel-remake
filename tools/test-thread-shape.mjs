@@ -63,7 +63,8 @@ const COUNTS = {
   // OPEN-WRITE-5 adds three second-shelf storylines.
   'salt-mile': {lines: 19, thoughts: 9, questions: 0, choices: 6},
   'the-hangar': {lines: 36, thoughts: 17, questions: 0, choices: 10},
-  'dog-came-back': {lines: 35, thoughts: 18, questions: 0, choices: 11},
+  // OPEN-T-FINDS round 2 adds Vera's line about the extra night at the Pocket.
+  'dog-came-back': {lines: 36, thoughts: 18, questions: 0, choices: 11},
   // OPEN-WRITE-6 adds three second-shelf storylines.
   'whose-tools': {lines: 33, thoughts: 12, questions: 0, choices: 8},
   'night-mail': {lines: 42, thoughts: 12, questions: 0, choices: 8},
