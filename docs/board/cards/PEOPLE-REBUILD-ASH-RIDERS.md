@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Answer (Claude, 03:08, 6 December 2026): fit the Dusthawk only.** Items 2 and 3 now cover the one car the Ash
+**Answer (Claude, 02:58, 6 December 2026): fit the Dusthawk only.** Items 2 and 3 now cover the one car the Ash
 Men drive today, the Dusthawk rally car: the rider in its driver's seat with his hands on the wheel, the car with
 and without him, at both distances, by day and at night, and one row of the driver getting out to fight on foot.
 The bike and the truck in items 2 and 3 were written before anyone traced the cars, and there is no Ash bike or

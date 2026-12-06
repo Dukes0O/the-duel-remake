@@ -16,6 +16,8 @@ picture shows something solid and passes where it shows a gap:
 - the barricades and Night 1's ash banks, the braziers, the salt riders' lean-to and the Scrapdome yard;
 - the Iron Line's radio mast, the Boneyard wrecks, the Everburn well and its props, the Ridge kit and the river
   crossings.
+- from `WALK-SOLIDS-OPEN-LAND` (merged 6 December 2026): a mission lookout, the toll gate on the mall road, the Dry
+  Pump and Home Ground's sawpit.
 
 Each fault found becomes a card for the walking line. Done when every place above has been walked once and its
 result is in the run log.
