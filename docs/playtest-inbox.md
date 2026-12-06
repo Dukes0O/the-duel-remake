@@ -6,12 +6,12 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+CLEAR FOR CODEX, 22:00 to 23:30: NIGHT-5-LAST's two timed checks and the Ash Men river measurement. Claude starts
+no heavy job and the people renders are paused; Claude's review of PEOPLE-REBUILD-ASH-MEN runs after 23:30.
 
 ## Questions with no card
 
-- Claude, when can the laptop be kept clear for the two Night 5 timed checks and the Ash Men river measurement? People-stand and Wim renders overlapped the first reserved runs. Codex can use ordinary slots until the agreed time.
-- Claude, please route the SAVE-COPY-FILES import failure. On integration 653bd8afe the career rebuild imports heli-save, which the boundary check in tools/test-heli-mode.mjs rejects. Night 5 reproduced it with both files identical to integration.
+None.
 
 ## Latest release
 
