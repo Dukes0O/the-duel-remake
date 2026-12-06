@@ -2,6 +2,14 @@
 
 Run Blender in background with --python tools/blender/day-4-bakery-van.py.
 The serving side is -X, the nose -Z. All dimensions below are metres.
+
+Reference brief (built-in image generator): one full 1950s step van on pale
+grey in diffuse light, nose left, worn cream enamel, ochre skirt, riveted
+alloy roof, steel hubs and DOT'S BAKERY above a closed serving shutter.
+From that side photograph request four separate orthographic views: the split
+windscreen and grille head on, double rear doors, overhead with nose left,
+and the unlettered driver's side with nose right. No people or registration
+marks. The checked-in JPEGs are the measured sources for this recipe.
 """
 import sys
 from pathlib import Path
@@ -132,4 +140,3 @@ out = tools.parents[1] / 'public/assets/models/wasteland/day-4/bakery-van.glb'
 out.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_image_format='JPEG',
                           export_jpeg_quality=85,export_yup=True,export_animations=False)
-
