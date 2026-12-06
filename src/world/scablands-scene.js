@@ -1,3 +1,4 @@
+import {createTinTownExileView} from './tin-town-exile-view.js';
 import {createMountedAsh} from './ash-bodies.js';
 import {CAST_BODIES} from './cast.js';
 import {shadePhotographedBody} from '../photographed-body.js';
@@ -808,6 +809,7 @@ export function createScablandsScene(course,options={}){
   roads.update(0,0);gorge.update(0,0);crossings.update(0,0);stepsWay.update(0,0);
   // Tin Town's gate, across the road at the place the furnace's path names (src/world/tin-town-gate.js).
   const tinTownGate=createTinTownGate({ground:scablandsSurfaceHeightAt(TIN_TOWN_GATE.x,TIN_TOWN_GATE.z)});group.add(tinTownGate);
+  let exileView = null;
   const townDoor=new THREE.Mesh(new THREE.BoxGeometry(TIN_TOWN_GATE.opening,3,.5),
     createScrapWear({paint:1,dust:0x6b5a44,dustTop:3}).apply(
       new THREE.MeshStandardMaterial({color:0x66584b,roughness:1})));
@@ -1386,7 +1388,13 @@ export function createScablandsScene(course,options={}){
           mist.add(sheet);
         }
       }
-      townDoor.visible=Boolean(worldJob?.night1 || worldJob?.night2 || inRaid)||worldJob?.definition?.id==='everburn-hot-delivery';
+      if (worldJob?.tinTownExile && !exileView) {
+        exileView = createTinTownExileView(tinTownGate, loadAsset, group.userData.drawnGroundHeightAt);
+        group.add(exileView.group);
+      }
+      exileView?.update(worldJob);
+      townDoor.visible=!(worldJob?.tinTownExile?.gateClosed || worldJob?.tinTownExileShut) &&
+        (Boolean(worldJob?.night1 || worldJob?.night2 || inRaid) || worldJob?.definition?.id==='everburn-hot-delivery');
       const doorPose=tinTownDoorPose(TIN_TOWN_GATE,worldJob?.tinTownGateProgress??0);
       townDoor.rotation.y=doorPose.angle;
       townDoor.position.set(doorPose.localX,1.5,doorPose.localZ);
@@ -1491,7 +1499,7 @@ export function createScablandsScene(course,options={}){
       if(!yard.parent)group.add(yard);
       yard.traverse(node=>{for(const material of [].concat(node.material||[]))material.map?.dispose();});
     }
-    deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose();
+    deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose(); exileView?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
