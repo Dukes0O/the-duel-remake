@@ -13,4 +13,6 @@ import shelter from './shelter-site-walk.js';
 import braziers from './braziers-site-walk.js';
 import barricades from './barricades-site-walk.js';
 import vane from './vane-site-walk.js';
-export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard, shelter, braziers, barricades, vane};
+import night from './night-site-walk.js';
+import {TIN_TOWN_WALK as townWalk} from './tin-town-walk-outlines.js';
+export const siteWalkData = {camps, outposts, ships, iron, ridge, everburn, boneyard, mast, crossings, yard, shelter, braziers, barricades, vane, townWalk, night};

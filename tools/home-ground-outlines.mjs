@@ -134,6 +134,8 @@ export async function homeGroundOutline(inspectDrawing) {
     for (const [i,leaf] of gate.children.filter(node=>node.name==='home-gate-leaf').entries()) record('gate-leaf/'+i,leaf,true);
     record('growth-stake',find('home-grow-weak-fence'));
     record('well',find('home-hand-pump'));
+    // Mrs Vane's kiosk beside the gate: its open shape, as the look poses it (the roll-down shutter stands where the counter already does).
+    record('vane-kiosk',find('home-vane-kiosk'));
     record('box',find('home-nest-box'));
     record('rising-gate',find('home-rising').children[3]);
     return table;
