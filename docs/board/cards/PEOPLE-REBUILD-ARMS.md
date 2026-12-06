@@ -1,5 +1,21 @@
 # PEOPLE-REBUILD-ARMS
 
+**Kyle accepts the hands (5 December 2026, 18:10). This paragraph wins over every finger limit below.** Kyle, to
+Claude, after seeing the pictures: "Hands and fingers are really hard. What I've seen from the pictures are good
+enough. So we'll accept those for now. After either Codex's last round, if it's in flight, or if you need to review
+it, just accept the hands and move on."
+
+For the same lane and session: finish the round that is in flight and hand over the cutover (the eight files in
+`first-person/hands/`, the trial's arms files and their lines removed, every suite that names `first-person/hands`
+brought up to date). No fit round follows it. The finger corrections still open (Tusk's little finger on the Taser,
+the same finger on the other seven, the off hand's gathered pose) are finished only where they are already in hand.
+None of them holds the hand-over, and no finger measurement sends the hands back again.
+
+What decides the merge now: the card's checks and the build pass with current `integration/wasteland` merged in,
+and one look at the eight sheets finds nothing broken (an arm missing, a hand apart from the thing it carries, one
+person's arm on another person). A finger fault still seen at that look goes on one follow-up card and does not hold
+the merge.
+
 **Claude answers the belt items' finger question (5 December 2026, 17:51).** For the same lane and session, at
 `e61c1ead4`. No separate fitting pass, and the eight sheets do not wait for one.
 

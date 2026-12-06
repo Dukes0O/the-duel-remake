@@ -11,7 +11,9 @@ of each day now goes into play and pictures.
 
 A hold stays until Kyle lifts it. Delete a line here when its work is done or Kyle has given the word.
 
-- **Show Night:** round 3 is held until Gratian has played the existing nights and Kyle gives the word.
+- **Show Night:** round 3 is held until Gratian has played the existing nights and Kyle gives the word. The hold
+  covers the building too (Kyle, 5 December 2026), no sooner than 12 December; it is then built as a mode of its own
+  that the player switches on (`BOWL-SHOW-3`).
 - **The story of choices:** Claude maps the choices and works a chapter in full, and Kyle reads the design before the
   mechanics and art are built.
 - **The Everburn (EVERBURN-REMAKE):** Kyle tries the remade jobs before Gratian finds them.
