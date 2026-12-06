@@ -44,9 +44,13 @@ export async function run(context) {
     {name: 'climb-tin-at-dusk', home: {...home, pieces: panels}, field: 'climb'},
     {name: 'at-the-greenhouse-latch', home: {...home, builds: [{...greenhouse, latch: true}, tower]}, field: 'latch'},
     {name: 'turned-back-by-lamplight', home: {...home, lamps: [{i: 8, j: 12}]}, field: 'turnedBack',
-      tower, lamp: groundPoint(8.5, 12.5)},
+      tower, lamp: groundPoint(8.5, 12.5), obstructions: [
+        {...groundPoint(9.5, 9.5), radius: 4.3}, {...groundPoint(14, 13), radius: 2.85},
+      ]},
   ];
-  for (const scenario of cases) {
+  const selected = process.env.HOME_SNEAKS_FRAME ?? null;
+  if (selected && !cases.some(row => row.name === selected)) throw Error('Unknown greenhouse review frame: ' + selected);
+  for (const scenario of cases.filter(row => !selected || row.name === selected)) {
     await context.evaluate(source((scenario, playerAt, dusk) => {
       document.querySelector('#home-sneak-still')?.remove();
       const app = window.__qaApp, {duel} = app, {state, course} = duel;
@@ -82,19 +86,33 @@ export async function run(context) {
           rats: raid?.sneaks.map(row => ({position: row.position, waited: row.waited, reachable: row.reachable, phase: row.phase}))};
         const target = scenario.lamp ? {x: (rat.position.x + scenario.lamp.x) / 2,
           z: (rat.position.z + scenario.lamp.z) / 2} : rat.position;
-        const eye = scenario.lamp ? {x: target.x + 8, z: target.z + 13} :
-          {x: target.x + 4, z: target.z + (scenario.field === 'climb' ? 4.5 : 5.5)};
+        let eye = {x: target.x + 4, z: target.z + (scenario.field === 'climb' ? 4.5 : 5.5)};
+        if (scenario.lamp) {
+          const dx = rat.position.x - scenario.lamp.x, dz = rat.position.z - scenario.lamp.z;
+          const scale = 16 / Math.hypot(dx, dz);
+          const views = [-1, 1].map(side => ({x: target.x + side * dz * scale, z: target.z - side * dx * scale}));
+          const clearance = (view, subject) => {
+            const x = subject.x - view.x, z = subject.z - view.z, length = x * x + z * z;
+            return Math.min(...scenario.obstructions.map(p => {
+              const t = Math.max(0, Math.min(1, ((p.x - view.x) * x + (p.z - view.z) * z) / length));
+              return Math.hypot(p.x - view.x - t * x, p.z - view.z - t * z) - p.radius;
+            }));
+          };
+          const clear = view => Math.min(clearance(view, rat.position), clearance(view, scenario.lamp));
+          eye = views.sort((a, b) => clear(b) - clear(a))[0];
+        }
         const ground = (at) => land.userData.drawnGroundHeightAt(at.x, at.z);
         app.inspectionCamera = {position: [eye.x, ground(eye) + (scenario.lamp ? 3.8 : 2.4), eye.z],
           target: [target.x, ground(target) + (scenario.field === 'climb' ? 1.8 : .95), target.z]};
         window.__render.renderFrame();
-        return {seen: true, seconds: raid.seconds, phase: job.open.partOfDay};
+        return {seen: true, seconds: raid.seconds, phase: job.open.partOfDay, at: rat.position};
       };
       return true;
     }, scenario, groundPoint(2, 16), DUSK_START));
     let sample;
     for (let part = 0; part < 16 && !sample?.seen; part++) sample = await context.evaluate('window.__homeSneakQaStep()');
     if (!sample?.seen) throw Error(scenario.name + ' did not occur: ' + JSON.stringify(sample));
+    console.log(scenario.name + ' ' + JSON.stringify(sample));
     await context.waitFor(source(() => {
       window.__render.renderFrame();
       const figures = window.__render.scene.getObjectByName('home-sneaks')?.getObjectByName('Wasteland story people');
