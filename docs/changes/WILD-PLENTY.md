@@ -8,7 +8,12 @@ crossing animal walks on the road deck. `test-wildlife-crossing` builds the road
 does (heights read from `world.js`) and checks every point of the pool is above them: 4.0 cm at Tremblant Woods (5.5 cm
 under before the fix, seen failing). **The verge:** `tools/scenarios/wildlife-plenty.mjs` takes one picture at Tremblant
 Woods and one at Panorama Ridge where a driver sees the most animals ahead, and prints how many a lap holds (race 1 of
-day 20800: 10 herds and 19 animals at Tremblant Woods, 12 and 39 at Panorama Ridge). **Checks:** being run; the next commit gives them.
+day 20800: 10 herds and 19 animals at Tremblant Woods, 12 and 39 at Panorama Ridge). That scene took the scenes with no
+area to 60, the limit `test-browser-scenarios` keeps, so the four wildlife scenes now have an area of their own in
+`tools/run-browser-scenarios.mjs` (56 left). **Checks** on c1dfe38a4 (current `integration/wasteland` c6e277dd7 merged
+in), cloud, Linux: lane tier 35 passed, 1 failed, the PowerShell-only `test-full-check` as in round 1; the four guards
+as before (core 804, replays 306, combat 12, world composition 65); `test-wildlife-crossing` 2,017 checks,
+`test-wildlife` 51,203, `test-wildlife-view` 4,129; `npm run build` passed. The scenes do not run here.
 
 Both parts sit behind the new switch `wildlife-plenty` (dev), which needs `wildlife` on. The design is in
 `docs/HELI_WILDLIFE.md` section 3.6. **Push 1 (a506f87bb), more animals:** one herd per 15 s of reference lap (3 to 20 a
