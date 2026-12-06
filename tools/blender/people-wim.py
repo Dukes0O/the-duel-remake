@@ -60,10 +60,12 @@ WIM = {
               # Seen from the front, her cheeks are flattened as the head builder flattens them down to this height
               # and not below it, fading out over the band between these two heights (metres above her soles):
               # below her mouth her jaw and chin are rounded, as the oval alone rounds them.
-              'cheek_plane_from': (.962, .978),
-              # The hat's band at the back is a roll: below the plate's top its underside curls in on a quarter
-              # circle this wide (metres), behind her face, so it sits against her hair with no shelf.
-              'band_roll': .018,
+              'cheek_plane_from': (.955, .988),
+              # The hat's band at the back is a roll: below the plate's top, and below the band's bottom edge at the
+              # back (a height above her soles, from the back photograph), its underside curls in on a quarter circle
+              # this wide (metres), behind her face, so it sits against her hair with no shelf; and each level of it
+              # is rounded at its corners, as a curve of this power.
+              'band_roll': .018, 'band_bottom': .995, 'band_round': 2.5,
               # Each flap is a plate of knitted wool this thick (metres), up to this height; above it the hat's band.
               # Its edges are found where both head photographs show knit: pixels less than this much redder than
               # blue, and darker than this (0 to 255 a channel). Hair is redder and skin brighter.
@@ -72,14 +74,16 @@ WIM = {
                         'hat_from': 1.075, 'knit_picture': .6},
               # The points held still when her head is thinned: from this height to this one, forward of this, no
               # further than this either side of the middle, and one in each step of this much height (metres).
-              'keep_profile': (.93, 1.07, .015, .0025, .006),
+              'keep_profile': (.93, 1.07, .015, .0025, .004),
               # In that same stretch of her face, the faces turned less than this from straight ahead (degrees) are
               # drawn as one piece of her head's picture.
-              'face_piece': 75,
+              'face_piece': 75, 'face_fold': .972,
+              # See carve_head: the side outline is restored down the middle of her face after smoothing.
+              'profile_true': (.955, 1.07, .012, .004),
               # The rest of her head is wrapped by direction round this point (metres), as on a ball this wide.
               'wrap_centre': (0., .003, 1.03), 'wrap_radius': .09},
     # Her head is thinned to this many triangles near and far before its picture is painted, and keeps them.
-    'head_triangles': (2600, 380),
+    'head_triangles': (2700, 380),
     # When her head is painted, how much the way its surface faces counts beside its direction from the head's middle.
     'head_facing': 2.,
     # How her head's picture blends its photographs (see repaint_head): the passes that smooth the way its surface
@@ -97,7 +101,7 @@ WIM = {
     # comes no further forward than the side head photograph shows it (metres forward of the middle at each height).
     # Below her jaw (see 'jaw_front') her face's width is not kept to this table, so her jaw's underside can turn in to
     # her neck.
-    'flaps': {'forward_of': -.025, 'neck': (.037, .036),
+    'flaps': {'forward_of': -.025, 'slope': .03, 'slope_from': .985, 'neck': (.037, .036),
               'half_width': ((.971, .038), (.981, .043),
                              (.992, .047), (1.0, .05), (1.013, .053), (1.03, .061), (1.045, .068), (1.06, .072),
                              (1.061, 1.)),
@@ -119,14 +123,16 @@ WIM = {
                   'set_back': 24.,
                   # Where the side photograph's line under her chin is read: from her throat's front to her chin's tip
                   # (metres forward of the middle), down from this height.
-                  'under': (.036, .08, .955)},
+                  'under': (.036, .08, .955),
+                  # The trace and the game's outline start below the lower lip within 12 mm of the middle (height).
+                  'below_lip': .9665},
     # The knitted collar round her neck, as both head photographs show it standing up from the jacket: a wall this
     # thick (metres) round her neck, its top at each distance out from the middle in front of her neck (the knit's
     # two edges either side of the open V at her throat), at her neck's sides and at its back (heights above her
     # soles). The jacket is unchanged; the knit is carved with her head and painted from her head photographs.
     'knit_collar': {'thickness': .012, 'centre': .006,
-                    'front': ((0., .905), (.015, .921), (.022, .925), (.028, .932), (.034, .940), (.040, .940)),
-                    'side': .940, 'back': .956},
+                    'front': ((0., .905), (.015, .918), (.022, .922), (.028, .928), (.034, .936), (.040, .942)),
+                    'side': .942, 'back': .935},
     # Her inner neck inside the collar: half its width, and how far forward its throat comes (metres), at its top as
     # her carved neck (see 'flaps' above) and at its foot inside the jacket wide enough to fill the collar. The head
     # builder's ring is a grown woman's.
@@ -160,7 +166,7 @@ WIM = {
     # front head photograph (left, top, right, bottom): the inside of the jacket's collar takes that colour.
     'backdrop_reach': (10, 5), 'collar_shadow': ((300, 1075, 330, 1105), (722, 1075, 748, 1105)),
     # The crew's limits: triangles near and far (trunk below the head, each arm), and no file larger than Vesper's.
-    'near_parts': (1700, 1050), 'far_parts': (680, 330), 'max_near': 6500, 'max_far': 1740, 'max_bytes': 1637976,
+    'near_parts': (1650, 1050), 'far_parts': (680, 330), 'max_near': 6500, 'max_far': 1740, 'max_bytes': 1637976,
     # The cells of the closed trunk and arms (metres).
     'remesh': (.003, .0024),
     # Where her head's side outline is measured on the side head photograph: the rows of its front edge (brow to
@@ -382,8 +388,7 @@ def repaint_head(image, person, spec):
     corners = np.concatenate([co[corner], normal[corner], smoothed[corner]], axis=-1).reshape(count, 3, 9)
     xy = np.stack([uv[..., 0] * size - x + pad, (1 - uv[..., 1]) * size - y + pad], axis=-1)
     values, hit = B['raster'](xy, corners, (h + 2 * pad, w + 2 * pad))
-    points, true_normal, soft_normal = (values[hit][:, k:k + 3].astype(float) for k in (0, 3, 6))
-    true_normal /= np.maximum(np.linalg.norm(true_normal, axis=1), 1e-9)[:, None]
+    points, soft_normal = (values[hit][:, k:k + 3].astype(float) for k in (0, 6))
     radial = points[:, :2] - np.array([0., .005])
     radial /= np.maximum(np.linalg.norm(radial, axis=1), 1e-9)[:, None]
     facing = radial + spec['head_facing'] * soft_normal[:, :2]
@@ -401,8 +406,13 @@ def repaint_head(image, person, spec):
         col, row = shot.px(points)
         c = np.clip(np.round(col).astype(int), 0, soft.shape[1] - 1)
         r = np.clip(np.round(row).astype(int), 0, soft.shape[0] - 1)
-        shares[name] = np.clip(facing @ shot.normal, 0, 1) ** 2 * soft[r, c]
         samples[name] = shot.sample(col, row)
+        # Where a photograph shows its blue backdrop there (between her hair and the flaps, from behind), it has
+        # nothing to give.
+        reach_blue = spec['backdrop_reach']
+        backdrop = ((samples[name][:, 2] - samples[name][:, 0] > reach_blue[0]) &
+                    (samples[name][:, 2] - samples[name][:, 1] > reach_blue[1]))
+        shares[name] = np.clip(facing @ shot.normal, 0, 1) ** 2 * soft[r, c] * ~backdrop
     # The side photograph's colours matched to the front's where both face a point well, one gain for each colour;
     # then the back photograph's matched to the side's in the same way.
     gains = {}
@@ -427,7 +437,8 @@ def repaint_head(image, person, spec):
     # A point that no photograph faces within the angle `seen` is not drawn from a photograph at all: stretched, it
     # draws streaks. It takes the colour of well-seen surface beside it, and under her chin is darkened to the shadow
     # the front photograph shows there.
-    squarely = np.max([true_normal @ shot.normal for shot in part['shots'].values()], axis=0)
+    soft_normal /= np.maximum(np.linalg.norm(soft_normal, axis=1), 1e-9)[:, None]
+    squarely = np.max([soft_normal @ shot.normal for shot in part['shots'].values()], axis=0)
     seen = (squarely >= math.cos(math.radians(rule['seen']))) & (weight > .02)
     rgb = np.zeros((h + 2 * pad, w + 2 * pad, 3), np.float32)
     ok = np.zeros(hit.shape, bool)
@@ -719,7 +730,9 @@ def jaw_gap(level, spec):
         if not .002 <= abs(x) <= edge_x[-2]:
             continue
         found = None
-        for r in range(1, out.shape[0]):
+        # Under her lower lip the trace starts lower, as it does on the photograph, below the lip's own shadow.
+        first = int(round((top - (spec['jaw_front']['below_lip'] if abs(x) < .012 else top)) / res))
+        for r in range(max(1, first), out.shape[0]):
             if not (hit[r, c] and hit[r - 1, c]):
                 continue
             forward, down = -out[r, c, 2], -out[r, c, 3]
@@ -839,12 +852,20 @@ def carve_head(person, spec):
     neck = (np.abs(x3) <= flaps['neck'][0]) & (f3 <= flaps['neck'][1])
     forward_part = (f3 > flaps['forward_of']) & ~neck
     rows, widths = zip(*flaps['half_width'])
-    outside = forward_part & (np.abs(x3) > np.interp(h3, rows, widths))
+    face_width = np.interp(h3, rows, widths)
     # Behind her face, where the flaps hang free, she is neck and hair only below her ears; wider, the stray hairs
     # between her face and the flaps on the front photograph would leave thin fins of head at the levels they cross,
     # and a strip of the back of her head would join the two flaps.
     rows, widths = zip(*flaps['behind'])
-    outside |= (f3 <= flaps['forward_of']) & (h3 < plate['top']) & (np.abs(x3) > np.interp(h3, rows, widths))
+    back_width = np.interp(h3, rows, widths)
+    # Between the two the width changes over a slope (spec flaps 'slope', metres front to back), not at a step: a
+    # step faced forward beside her cheek, took the front photograph drawn out from front to back, and drew stripes.
+    blend = np.clip((flaps['forward_of'] + flaps['slope'] - f3) / flaps['slope'], 0, 1)
+    face_width = face_width + np.maximum(0., np.minimum(back_width, 1.) - face_width) * blend * (
+        (h3 > flaps['slope_from']) & (h3 < plate['top']))
+    outside = forward_part & (np.abs(x3) > face_width)
+    outside |= (f3 <= flaps['forward_of']) & (h3 < plate['top']) & (np.abs(x3) > back_width)
+    del face_width, back_width, blend
     line_depths, line_heights = zip(*flaps['jaw']['line'])
     # Her jaw's underside, a U: at the middle her chin as the side photograph shows it, rising smoothly to the jaw
     # line from the middle outwards.
@@ -919,25 +940,44 @@ def carve_head(person, spec):
                 cheek_depth = middle + (facial_plane - middle) * breadth
                 # Fading out below her mouth: there the levels around reach down to her throat, and a plane set by
                 # them cut her chin to a narrow tab with a straight edge either side.
-                fade = 1 - B['smooth'](plane_low, plane_full, z)
-                keep &= depths[None, :] <= cheek_depth + (nose - facial_plane) * np.exp(-.5 * (u / .23) ** 2) + fade * .1
+                # The depth allowed moves evenly from the plane's to the oval's over the band, so the surface slopes
+                # there and no ledge faces down across her cheek.
+                fade = 1 - np.clip((z - plane_low) / (plane_full - plane_low), 0, 1)
+                plane = cheek_depth + (nose - facial_plane) * np.exp(-.5 * (u / .23) ** 2)
+                oval = middle + rz * np.sqrt(np.maximum(0., head.get('oval', 1.025) - u * u))
+                keep &= depths[None, :] <= plane + fade * np.maximum(0., oval - plane)
             shaped[:, j, :] = keep
         shaped[:, j, :] |= zone[:, j, :] | (core[:, j, :] & ~ahead_of_band[:, j, :])
     # The hat's band behind her face is a roll, not a shelf: below the plate's top its underside curls in on a quarter
     # circle (spec 'band_roll') until it meets her hair, within both outlines.
-    roll = carve['band_roll']
-    j_top = int(np.searchsorted(heights, plate['top']))
+    roll, band_bottom, roundness = carve['band_roll'], carve['band_bottom'], carve['band_round']
     behind_face = np.broadcast_to(depths[None, :] <= flaps['forward_of'], shaped[:, 0, :].shape)
-    band = shaped[:, j_top, :] & behind_face
+    # At the back, from below its bottom edge to the plate's top, each level of the band is rounded at its corners,
+    # as the hat is round seen from above.
+    for j, z in enumerate(heights):
+        if not band_bottom - roll <= z < plate['top']:
+            continue
+        level = shaped[:, j, :] & behind_face
+        if not level.any():
+            continue
+        ix, iz = np.nonzero(level)
+        reach_x, back_edge = np.abs(xs[ix]).max(), depths[iz].min()
+        mid = (flaps['forward_of'] + back_edge) / 2
+        corner = (np.abs(xs[:, None]) / reach_x) ** roundness + \
+            (np.maximum(0., mid - depths[None, :]) / max(mid - back_edge, step)) ** roundness
+        shaped[:, j, :] &= ~(behind_face & (corner > 1))
     rolled = 0
-    for j in range(j_top - 1, -1, -1):
-        drop = plate['top'] - heights[j]
-        if drop >= roll:
-            break
-        cells_in = int(round((roll - math.sqrt(roll * roll - drop * drop)) / step))
-        added = (band if cells_in == 0 else ~B['grow'](~band, cells_in)) & raw[:, j, :] & ~shaped[:, j, :]
-        shaped[:, j, :] |= added
-        rolled += int(added.sum())
+    for start in (plate['top'], band_bottom):
+        j_from = int(np.searchsorted(heights, start))
+        band = shaped[:, j_from, :] & behind_face
+        for j in range(j_from - 1, -1, -1):
+            drop = heights[j_from] - heights[j]
+            if drop >= roll:
+                break
+            cells_in = int(round((roll - math.sqrt(roll * roll - drop * drop)) / step))
+            added = (band if cells_in == 0 else ~B['grow'](~band, cells_in)) & raw[:, j, :] & ~shaped[:, j, :]
+            shaped[:, j, :] |= added
+            rolled += int(added.sum())
     # The knitted collar stands up round her neck from inside the jacket (spec 'knit_collar'): a wall round the
     # cells of her neck, within both outlines, up to its top at each angle round her neck.
     collar_spec = spec['knit_collar']
@@ -976,6 +1016,29 @@ def carve_head(person, spec):
     smooth = blocks.modifiers.new('smooth', 'LAPLACIANSMOOTH')
     smooth.iterations, smooth.lambda_factor, smooth.use_volume_preserve = carve['smooth'], 1., True
     bpy.ops.object.modifier_apply(modifier=smooth.name)
+    # Smoothing fills the small hollow under her lower lip and rounds the corner under her nose. Down the middle of
+    # her face the front of the surface is moved back to the side photograph's outline, the move fading out to
+    # nothing 12 mm either side (spec 'profile_true': from this height to this one, that width, and the most moved).
+    low_true, high_true, width_true, most = carve['profile_true']
+    co = np.empty(len(blocks.data.vertices) * 3)
+    blocks.data.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    bands = np.arange(low_true, high_true, step)
+    middle_front = np.full(len(bands), np.nan)
+    for b, z in enumerate(bands):
+        sel = (np.abs(co[:, 0]) < .0025) & (np.abs(co[:, 2] - z) < step / 2)
+        if sel.any():
+            middle_front[b] = (-co[sel, 1]).max()
+    target = np.interp(bands, heights, front_edge)
+    move = np.clip(np.nan_to_num(target - middle_front), -most, most)
+    move = np.convolve(np.pad(move, 1, mode='edge'), np.ones(3) / 3, 'valid')
+    reach = np.clip(1 - np.abs(co[:, 0]) / width_true, 0, 1) ** 2
+    shift = np.interp(co[:, 2], bands, move) * reach * ((co[:, 2] > low_true) & (co[:, 2] < high_true))
+    front_part = -co[:, 1] > np.interp(co[:, 2], bands, np.nan_to_num(middle_front)) - .012
+    co[:, 1] -= shift * front_part
+    blocks.data.vertices.foreach_set('co', co.ravel())
+    blocks.data.update()
+    print(f'  profile moved back to the photograph by up to {np.abs(move).max() * 1000:.1f} mm')
     # Thinned now to the near level's count, and kept so: the picture is painted onto these very faces. Points down
     # the middle of her face (from below her chin to the hat's brim) are held still, because her side outline (brow,
     # nose, lips, chin) lies along them; thinned, the small corner under her nose and the brow were rounded away by
@@ -1027,10 +1090,13 @@ def carve_head(person, spec):
     region = set()
     for f in work.faces:
         c = f.calc_center_median()
-        # A face that looks downward (under her nose, chin or the hat's brim) would lie over another in a front view.
-        if low_face < c.z < high_face and -c.y > ahead_of and f.normal.z > -.4:
+        # A face that looks downward under her chin and jaw would lie over her neck in a front view. Above her jaw
+        # (spec 'face_fold') a face turned down a little (a small step left on her brow or under her lip) stays in
+        # the piece: left out, each was a piece of its own whose edges drew a dark dash across her face.
+        if low_face < c.z < high_face and -c.y > ahead_of and (f.normal.z > -.4 or c.z > carve['face_fold']):
             region.add(f.index)
-            if -f.normal.y > turn:
+            if -f.normal.y > turn or (c.z > carve['face_fold'] and f.normal.z < 0 and -f.normal.y > .2 and
+                                      abs(f.normal.x) < .6):
                 front_faces.add(f.index)
     # Small holes in the piece (a face turned a little further on her nose or along her profile) are filled, since
     # each would be a tiny piece of its own whose edges show as a seam.
@@ -1069,9 +1135,20 @@ def carve_head(person, spec):
             pieces['flaps'] += 1
             side = 1 if c.x > 0 else -1
             outer = f.normal.x * side > 0
-            for loop in f.loops:
-                co = loop.vert.co
-                loop[layer].uv = (-co.y * side + (1. if side > 0 else 2.) + (0. if outer else 2.), co.z)
+            n = f.normal
+            # A flap's rims (its front and back edges, its top against the band) face another way, and drawn as the
+            # side photograph sees the flap they were squeezed to a line and drew stripes: each is drawn as seen
+            # along the way it faces.
+            if abs(n.y) > abs(n.x) and abs(n.y) >= abs(n.z):
+                for loop in f.loops:
+                    loop[layer].uv = (loop.vert.co.x + (10. if n.y < 0 else 11.), loop.vert.co.z)
+            elif abs(n.z) > abs(n.x):
+                for loop in f.loops:
+                    loop[layer].uv = (loop.vert.co.x + (12. if n.z > 0 else 13.), -loop.vert.co.y)
+            else:
+                for loop in f.loops:
+                    co = loop.vert.co
+                    loop[layer].uv = (-co.y * side + (1. if side > 0 else 2.) + (0. if outer else 2.), co.z)
         elif in_collar(c):
             # The knitted collar is unrolled round her neck: angle round it across, height up, and its top turned
             # outward so it is not drawn as a line.

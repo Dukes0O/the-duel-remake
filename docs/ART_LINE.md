@@ -1132,3 +1132,37 @@ Round 3, her head alone (`carve_head`, `repaint_head`, `keep_head` in `people-wi
   however dark) are filled from their neighbours, which took the blue specks off the boot soles.
 - **Render a body file's shape at rest.** A file opened in Blender shows the first frame of its first movement, so
   set the rig to its rest position before judging a grey picture of it.
+
+Round 4, her lower face (`carve_head`, `repaint_head`, `jaw_gap` in `people-wim.py`):
+
+- **Trace the jaw from inside the front photograph.** Ear flaps and hair hide the jaw in the outline, so the
+  outline cannot carve it. Trace where the lit skin meets the shadow under the jaw, the flaps, hair and knit,
+  column by column, fold the two sides together, and make the jaw's underside the side photograph's line under the
+  chin, raised by the traced edge's rise and set back as the face turns towards the ears. Measure the game's front
+  outline against the traced edge (`jaw_gap`, kept in the file as `jawGapMm`) as the side outline is measured.
+- **A flattening rule must not read levels it does not belong to.** The head builder flattens the cheeks to a plane
+  set from the face's front edge over the levels around each height. Below the mouth those levels reach the throat,
+  and the plane cut the chin to a narrow tab with a straight edge each side. Fade such a rule out below the mouth,
+  moving the allowed depth evenly from the plane's to the oval's: a fade over a few millimetres leaves a ledge that
+  faces down across the cheek and draws a line at the corners of the mouth.
+- **A collar that stands up round the neck is carved with the head.** A wall of cells round the neck, its top at
+  each angle as both head photographs show the knit, painted from the head photographs and unrolled round the neck
+  as its own piece of the picture. The jacket shell stays as it was.
+- **Blend photographs by a smoothed facing, after matching their colours.** Smooth the surface's facing over its
+  neighbours before weighing the photographs, weigh each by the square of how squarely the point faces it and by a
+  softened outline, and match the side photograph to the front's colours (one gain for each colour) where both see
+  the head well: Wim's side photograph is about a third brighter than her front one. A surface that no photograph
+  faces within 65 degrees takes its colour from the surface beside it; under the chin it is darkened to the front
+  photograph's shadow there.
+- **Round the hat band's underside.** Below the band, curl its underside in on a quarter circle behind the face, so
+  the band sits against the hair as a roll and no shelf throws a dark gap.
+- **Stripes in a three-quarter view come from a surface drawn as a view sees it edge-on.** Each time, the cause was
+  a face whose picture was laid out from a direction it does not face: a small step left out of the face piece,
+  a face turned sideways put into the front-drawn face piece, or a flap's rim drawn as the side photograph sees
+  the flap. Lay each face out from a direction it faces, and change a width over a slope, not at a step that faces
+  forward beside the cheek.
+- **Put the side outline back after smoothing.** Smoothing fills the hollow under the lower lip by 3 mm. Move the
+  front of the surface down the middle of the face back to the side photograph's outline, fading the move out over
+  12 mm either side, before thinning.
+- **A photograph showing its backdrop at a point gives that point nothing.** From behind, the blue shows between
+  the hair and the flaps, where the carved head is solid; `repaint_head` takes no colour from those pixels.

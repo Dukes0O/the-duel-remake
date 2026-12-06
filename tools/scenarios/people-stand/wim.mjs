@@ -1,10 +1,10 @@
 // Wim, dressed, on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=wim PEOPLE_STAND_TRIAL=wim.
 // The game itself draws her from public/assets/models/wasteland/trial/wim.glb: her head close beside her head
-// photographs by day and by a gate lamp at night, at the 8 m from which the player sees her when someone speaks to her in
-// Night 2, full length beside her body photographs, and at 12 m beside a plain
-// grown woman on the same base (trial/base-woman.glb). The sheet prints her head's side outline against the side
-// head photograph and her jaw's outline from the front against the edge traced on the front head photograph (both
-// measured when her file is built), the band under her chin against the photograph, her measures against the child's table, and her face, hat,
+// photographs by day and by a gate lamp at night, at the 8 m from which the player sees her when someone speaks to
+// her in Night 2, full length beside her body photographs, and at 12 m beside a plain grown woman on the same base
+// (trial/base-woman.glb). The sheet prints her head's side outline against the side head photograph and her jaw's
+// outline from the front against the edge traced on the front head photograph (both measured when her file is
+// built), the band under her chin against the photograph, her measures against the child's table, and her face, hat,
 // collar, jacket, leggings and boots as the game draws them against her photograph.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
