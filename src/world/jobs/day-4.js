@@ -34,7 +34,7 @@ const cameraAt = (point, eye, look, fov) => ({
 const queueCamera = cameraAt(gate, [13, 5, 26], [0, 1.6, 9], 54);
 // Look across the serving hatch from outside the family line. Dot and her van
 // stand left of the options panel, with the school and families beyond her.
-const dotCamera = cameraAt(gate, [-5.2, 2.5, 10.7], [3.0, 1.15, 7.8], 52);
+const dotCamera = cameraAt(gate, [-7.2, 2.8, 14.4], [4.8, .1, 10.1], 47);
 const schoolCamera = cameraAt(gate, [8.7, 2.7, 13], [1.1, 1.05, 7], 48);
 const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [.7, 1.1, -.6], 49);
 

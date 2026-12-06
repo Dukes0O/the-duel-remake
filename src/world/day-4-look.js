@@ -16,7 +16,7 @@ export function createDay4Look(loadAsset) {
   group.name = 'Day 4 queue and towers';
   const gate = NIGHT_2_SITES.gateOutside.position;
   const ground = (object, x, z) => object.position.set(x, scablandsSurfaceHeightAt(x, z), z);
-  ground(van, gate.x + 4.15, gate.z + 3.55);
+  ground(van, gate.x + 3.45, gate.z + 2.9);
   van.rotation.y = .42;
   group.add(van);
   const bedding = new THREE.Group();
