@@ -1317,6 +1317,18 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
+  - id: PEOPLE-ARMS-SKIN
+    title: "One more round on the player's hands: even skin and real gloves in place of blotched bakes and enlarged photographs"
+    owner: "claude"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude, night of 5 December 2026 (Kyle: Codex cards to Claude tonight)"
+    needs: []
+    locks: ["first-person-arms"]
+    details: "docs/board/cards/PEOPLE-ARMS-SKIN.md"
+
   - id: PEOPLE-REBUILD-ASH-MEN
     title: "The rebuild, batch 4: the Ash Men as men, on jointed bodies, who walk, strike and fall"
     owner: "codex"
