@@ -1,0 +1,299 @@
+import {makeRng} from '../../rng.js';
+import {night2Point, NIGHT_2_SITES as town} from './night-2-sites.js';
+import {NIGHT_1_SITES} from './night-1.js';
+import {LAND} from '../scablands-names.js';
+import {ROAD_NET} from '../scablands-road.js';
+import {nearestOnLine, pathLength, roadWay, sampleLine, sliceLine} from '../scablands-ways.js';
+import {fieldBattleJob, FIELD_BATTLE_GAP_METRES} from './gas-run.js';
+import {escortCarStart, escortTruckStart} from './steps/escort.js';
+import {townRaidStep, TOWN_RAID_SITES} from './town-raid.js';
+import {NIGHT_5_LAST_SCENES as scenes, night5LastAidLines} from '../../story/scenes/night-5.js';
+import {chooseLastNightEnding, decideLastNight, finishLastNight, finishLastNightFight,
+  lastNightFightStart, seeLastNightChoices, startLastNight} from './night-5-last-rule.js';
+
+const FURNACE = 'old-smoke-furnace';
+const BESS = 'big-bess';
+const east = ROAD_NET.road('east-road').points;
+const gate = town.gateOutside.position;
+const hearth = town.hearthApproach.position;
+const gateAlong = nearestOnLine(east, gate.x, gate.z).along;
+const roadStartAlong = gateAlong - 2790;
+const roadEndAlong = gateAlong - 20;
+const roadAt = along => sliceLine(east, along, along + .05)[0];
+const onRoad = (point, id = 'long-cold-road') => ({id, position: {...point, y: 0}, radius: 36});
+const at = point => point.position ?? point;
+const raise = (point, metres) => ({...point, y: (point.y ?? 0) + metres});
+const facing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+const turn = (point, heading, side, forward) => night2Point(
+  point.x + Math.cos(heading) * side + Math.sin(heading) * forward,
+  point.z - Math.sin(heading) * side + Math.cos(heading) * forward);
+const near = (point, x, z) => night2Point(point.x + x, point.z + z);
+const pose = (position, target) => ({...position, heading: facing(position, target)});
+const person = (id, position, yaw, extra = {}) => ({id, position, yaw, ...extra});
+const oldSmoke = (position, yaw, action) => person('old-smoke', position, yaw, {figure: 'clinker-folk', action});
+const boy = (position, yaw, action) => person('clinkers-boy', position, yaw, {figure: 'tin-child', action});
+const stage = (positions, footStart = null, carStart = null, resetActors = true) => ({positions, footStart, carStart, resetActors});
+const talk = (id, scene, then, extra = {}) => ({id, kind: 'talk', scene, then, ...extra});
+const cut = (position, target, fov = 51) => ({position, target, fov, keepFrame: true});
+const lamp = (point, intensity = 25) => ({...raise(point, 1.3), intensity});
+const cue = (job, id, key, position) => job.requests.push({type: 'chapterCue', id, cue: key, position});
+const cinder = () => person('cinder', near(hearth, -1, 2.4), Math.PI);
+const auntie = () => person('auntie-solder', near(hearth, 1.1, 1.8), Math.PI);
+const byHearth = () => pose(hearth, near(hearth, 1.1, 1.8));
+const families = () => Array.from({length: 6}, (_, i) => {
+  const ids = ['tin-cook', 'tin-porter', 'walker-1', 'walker-2', 'walker-3', 'walker-4'];
+  return person(ids[i], near(town.westGap.position, 4 + i * 1.6, 2 + i % 2), Math.PI / 2);
+});
+
+function stillFurnace(position, heading) {
+  return {id: FURNACE, path: [onRoad(position)], position, heading, speed: 0, health: 3};
+}
+
+function riders(prefix, start, heading, sides) {
+  return sides.map((side, index) => ({id: prefix + '-' + (index + 1), renderCar: 'dusthawk_rally', health: 100,
+    lastNightRider: true, heading, start: onRoad(turn(start, heading, side, (index % 2) * 12 - 4))}));
+}
+
+function atGateOffer() {
+  const point = roadAt(gateAlong - 39);
+  const approach = near(point, -4, -3);
+  const visitor = near(point, -3, -1);
+  return {actor: stillFurnace(point, facing(point, gate)),
+    camera: cut(raise(approach, 1.6), raise(point, 1.2), 53), sceneLight: lamp(visitor),
+    chapterStage: stage([person('clinker', visitor, facing(visitor, approach), {action: 'show-hands'})], pose(approach, point))};
+}
+
+export function night5RoadBattle(chapter) {
+  const {aid} = chapter.lastNight;
+  const {halfLost} = lastNightFightStart(chapter, 'road');
+  const from = halfLost ? roadEndAlong - 610 : roadStartAlong;
+  const points = sliceLine(east, from, roadEndAlong);
+  const length = pathLength(points);
+  const road = points.map((point, index) => onRoad(point, 'night-5-furnace-route-' + index));
+  const rng = makeRng(chapter.ledger.seed + 19);
+  const base = fieldBattleJob({runs: chapter.ledger.seed}).steps[0];
+  const comesOutAtMetres = halfLost ? 38 : 620;
+  const furnaceActor = {...base.furnaceActor, path: road, battle: {...base.furnaceActor.battle, comesOutAtMetres,
+    startMetres: Math.max(0, comesOutAtMetres - FIELD_BATTLE_GAP_METRES)}};
+  const carStart = escortCarStart(road);
+  const health = halfLost ? 45 : 100;
+  const ambushes = [0.33, 0.66, 0.85].map((share, index) => {
+    const point = roadAt(from + length * share + rng.int(-10, 10));
+    return {id: 'night-5-road-riders-' + index, place: onRoad(point), count: index === 1 && aid.tunnel !== 'ash-men' ? 2 : 3};
+  });
+  if (aid.tunnel === 'friends') ambushes.splice(1, 1);
+  return {...base, id: 'last-road', then: 'last-summary', path: road, destination: road.at(-1), carStart,
+    what: 'Follow Big Bess. Break the furnace doors while they glow.',
+    startLineId: null, raidLineId: null, giveUpLineId: null, restLineId: null,
+    actor: {...base.actor, health, plated: aid.bess, path: road, start: escortTruckStart(road, 12)}, furnaceActor, ambushes,
+    roadRiders: riders('long-cold-furnace-rider', roadAt(from + comesOutAtMetres - 60),
+      carStart.heading, aid.tunnel === 'friends' ? [-9] : [-9, 9]),
+    arrival: {battle: {furnaceId: FURNACE, wonLineIds: [], arrivedLineIds: []}},
+    chapterStage: stage([], null, carStart),
+    ...(aid.ships && !halfLost && {furnaceWatch: {position: roadAt(from + comesOutAtMetres - 8), secondsEarly: 60}}),
+  };
+}
+
+export function night5TownBattle(chapter) {
+  const {aid, favourUsed} = chapter.lastNight;
+  const {halfLost} = lastNightFightStart(chapter, 'town');
+  const {hearth: heat, lamps, fewerRaiders, boyAtMidnight} = chapter.midnight;
+  const initialLamps = halfLost ? lamps.filter((_, index) => index % 2 === 0).slice(0, 3) : lamps;
+  const westGate = boyAtMidnight === 'open-west-gate'
+    ? {id: 'last-west-gate', position: town.westGap.position, radius: 4} : null;
+  const step = townRaidStep({ledger: chapter.ledger, litLamps: initialLamps, seconds: 300, skipDusk: true, allowOffer: false,
+    earlyRaid: true, towerKeepers: aid.keepers, westGate, towerDefence: aid.towers.length ? true : null});
+  step.id = 'last-town';
+  step.then = 'last-summary';
+  step.count = Math.max(4, step.count + 2 - fewerRaiders);
+  step.lastNight = {hearthLow: heat.low, hearthLit: heat.burned > 0, boyAtMidnight, walkers: aid.walkers,
+    runner: aid.dace, families: aid.families, favour: !!aid.favour && !favourUsed, favourUsed,
+    noRoadHelp: !aid.holdsRoad, towerDefence: aid.towers.length > 0};
+  const cast = [...step.storyPeople.filter(row => aid.dace ? row.id !== 'dace' : true),
+    ...(aid.dace ? [person('dace', near(TOWN_RAID_SITES.hearth.position, -2.1, 1.8), Math.PI / 2)] : []),
+    ...(boyAtMidnight ? [boy(near(town.pump.position, 1.8, 1.8), Math.PI)] : []),
+    ...(aid.families ? families() : []),
+  ];
+  if (aid.walkers && !cast.some(row => row.id === 'rell')) cast.push(person('rell', near(town.pump.position, 3, -2), 0));
+  step.storyPeople = cast;
+  if (aid.bess) {
+    const point = near(town.gateOutside.position, -3, -4);
+    step.actor = {id: BESS, path: [onRoad(point)], position: point, speed: 0, health: 100,
+      heading: Math.PI / 2, plated: true};
+  }
+  return step;
+}
+
+const havens = () => ({
+  walkers: {name: 'the Walkers’ camp', point: town.camp.position, person: 'rell'},
+  dot: {name: 'Dot’s oven', point: NIGHT_1_SITES.oven.position, person: 'dot'},
+  ships: {name: 'the ships', point: LAND.at('ships-in-sand', 8, 18), person: 'captain-imre', figure: 'walker-3'},
+  yard: {name: 'the Scrapdome yard', point: NIGHT_1_SITES.yard.position, person: 'cinder'},
+});
+
+function coldEscape(chapter) {
+  const haven = havens()[chapter.lastNight.coldRoad];
+  const start = roadAt(gateAlong - 20);
+  const way = roadWay(start, haven.point, {reach: 650}) ?? [start, haven.point];
+  const checkpoints = sampleLine([start, ...way, haven.point], 105);
+  const path = checkpoints.slice(1).map((point, index) => ({...onRoad(point, 'last-lump-' + index), radius: 42}));
+  const from = night2Point(start.x, start.z);
+  const carStart = pose(from, at(path[0]));
+  const last = path.at(-1);
+  last.name = haven.name;
+  const point = night2Point(haven.point.x, haven.point.z);
+  return [
+    {id: 'cold-road', kind: 'night-5-escape', then: 'cold-arrive', path, what: 'Take the last ember to ' + haven.name + '.',
+      chapterStage: stage([], null, carStart), waitingActors: riders('last-lump-rider', from, carStart.heading, [-26, 26, 35, -35]),
+      ember: {start: 100}, braziers: []},
+    talk('cold-surround', scenes.surround, 'cold-reserve', {camera: cut(raise(near(from, 3, 5), 1.5), raise(from, .9)),
+      chapterStage: stage([person('clinker', near(from, 0, 2), Math.PI)], pose(near(from, 0, 4), from))}),
+    talk('cold-reserve', scenes.reserve, 'cold-arrive', {sceneLight: lamp(from),
+      chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)], pose(near(from, 0, 4), from))}),
+    {id: 'cold-arrive', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 4,
+      what: 'The last ember reached ' + haven.name + '.', pot: point, sceneLight: lamp(point),
+      camera: cut(raise(near(point, 1.8, -4), 1.6), raise(point, .9)),
+      chapterStage: stage([person(haven.person, near(point, .9, 1.1), Math.PI, {figure: haven.figure})], pose(near(point, 0, -4), point))},
+  ];
+}
+
+function endingPicture(chapter) {
+  const ending = chapter.lastNight.ending;
+  const quiet = ending === 'alone';
+  const shared = ending === 'shared-fire';
+  const cold = ending === 'cold-town';
+  const point = cold ? roadAt(gateAlong - 11) : quiet ? gate : hearth;
+  const listener = near(point, cold ? -.7 : -2.5, cold || quiet ? -4.4 : -5.4);
+  const cast = cold ? [person('auntie-solder', near(point, .7, -.6), 0)]
+    : quiet ? [person('auntie-solder', near(point, -.8, 2), 0)]
+    : shared ? [auntie(), {...oldSmoke(near(point, -1.65, 1.7), .9, 'sleep'), seat: 'stool'}]
+    : [auntie(), cinder(), person('rell', near(point, -1.8, 1.2), 2.1),
+      person('dace', near(point, 2.1, 2.4), Math.PI), ...families().slice(0, 4).map((row, i) =>
+        ({...row, position: near(point, 2.9 - i * 1.45, 3.8 + i % 2)}))];
+  const next = shared ? 'shared-road' : cold ? 'cold-road' : 'done';
+  return talk('last-picture', scenes[ending], next, {pot: cold ? point : null,
+    sceneLight: cold ? lamp(point, 12) : lamp(hearth), camera: cut(raise(listener, 1.58), raise(point, 1.13)),
+    dawnLamps: cold ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
+    chapterStage: {...stage(cast, pose(listener, point)), ...(quiet && {townGateOpen: false})}});
+}
+
+function sharedRoad() {
+  const point = near(gate, -5, 12), end = near(point, 0, 24);
+  const heading = facing(point, end);
+  const cast = [person('clinker', point, heading, {action: 'walk', path: [end]}),
+    ...['walker-1', 'walker-2', 'walker-3'].map((id, index) => {
+      const spot = near(point, (index - 1) * 1.65, -2.8 - index * 1.2);
+      return person(id, spot, heading, {action: 'walk', path: [near(spot, 0, 24)]});
+    }), boy(near(point, 2.4, -2), heading - 2.4, 'stand')];
+  return {id: 'shared-road', kind: 'night-5-action', action: 'still', then: 'done', seconds: 5,
+    stationary: true, dawnLamps: TOWN_RAID_SITES.places.map(lamp => lamp.id), camera: cut(raise(near(point, 3, -6), 1.67), raise(point, 1.15)),
+    chapterStage: stage(cast, pose(near(point, 3, -6), point))};
+}
+
+function hisFire(road) {
+  const {position, heading} = road;
+  const smoke = turn(position, heading, 0, -3.6);
+  const eye = turn(position, heading, 4.6, -9.6);
+  return {actor: stillFurnace(position, heading), furnaceOpen: true,
+    camera: cut(raise(eye, 1.6), raise(smoke, 1.35), 55), sceneLight: lamp(smoke, 40),
+    chapterStage: stage([oldSmoke(smoke, heading + Math.PI, 'sit')], pose(eye, smoke))};
+}
+
+function put(job, row) {
+  const index = job.steps.findIndex(step => step.id === row.id);
+  if (index < 0) job.steps.push(row);
+  else job.steps[index] = row;
+}
+
+function go(job, id) {
+  const index = job.steps.findIndex(step => step.id === id);
+  if (index < 0) throw new Error('Unknown last-night stage ' + id);
+  job.stepIndex = index;
+  job.done = false;
+  job.events = job.events.filter(event => event.type !== 'done');
+  job.stepState = {};
+}
+
+function stand(chapter, job) {
+  const introduction = night5LastAidLines(chapter.lastNight.aid, chapter.midnight);
+  put(job, talk('last-stand', {...scenes.stand, lines: [...scenes.stand.lines, ...introduction]}, 'last-summary',
+    {sceneLight: lamp(hearth), chapterStage: stage([cinder(), auntie()], byHearth())}));
+  go(job, 'last-stand');
+}
+
+function beginFight(chapter, job, where) {
+  const row = where === 'road' ? night5RoadBattle(chapter) : night5TownBattle(chapter);
+  put(job, row);
+  go(job, row.id);
+}
+
+function ending(chapter, job) {
+  chapter = chooseLastNightEnding(chapter);
+  put(job, endingPicture(chapter));
+  if (chapter.lastNight.ending === 'cold-town') {
+    for (const row of coldEscape(chapter)) put(job, row);
+    cue(job, 'long-cold-hearth-out', 'story.hearth.out', hearth);
+  }
+  if (chapter.lastNight.ending === 'shared-fire') put(job, sharedRoad());
+  go(job, 'last-picture');
+  return chapter;
+}
+
+export function enterLastNight(chapter, job) {
+  chapter = startLastNight(chapter);
+  put(job, {id: 'last-summary', kind: 'night-5-action', action: 'still', seconds: 1, then: 'done'});
+  if (chapter.midnight.oldSmokeIn) return ending(chapter, job);
+  if (chapter.lastNight.paidTwice) {
+    put(job, talk('last-bill', scenes.bill, 'last-summary', atGateOffer()));
+    go(job, 'last-bill');
+    cue(job, 'furnace-bill', 'world.ember.scoop', gate);
+  } else stand(chapter, job);
+  return chapter;
+}
+
+export function advanceLastNight(chapter, worldJob, before, job) {
+  if (job.events.some(event => event.type === 'lastFavourCalled') ||
+      before.id === 'last-road' && worldJob.controls?.whistle && chapter.lastNight.aid.favour && !chapter.lastNight.favourUsed) {
+    chapter = seeLastNightChoices(decideLastNight(chapter, 'call-great-favour'), ['call-great-favour']);
+    if (before.id === 'last-road') cue(job, 'last-favour', 'night.whistle', gate);
+  }
+  if (job.stepIndex === worldJob.job.stepIndex) return chapter;
+  const choice = job.events.find(event => event.type === 'talkChoice');
+  if (choice) chapter = decideLastNight(seeLastNightChoices(chapter, [choice.id]), choice.id);
+  if (before.id === 'last-bill') {
+    if (chapter.lastNight.ending) return ending(chapter, job);
+    stand(chapter, job);
+  } else if (before.id === 'last-stand') {
+    beginFight(chapter, job, chapter.lastNight.first);
+  } else if (before.id === 'last-road' || before.id === 'last-town') {
+    const where = before.id === 'last-road' ? 'road' : 'town';
+    if (where === 'road') {
+      const furnace = worldJob.actors?.find(actor => actor.id === FURNACE);
+      const stopped = !!furnace && (furnace.furnace?.dead === true || furnace.health === 0);
+      chapter = finishLastNightFight(chapter, where, {stopped, position: furnace?.position, heading: furnace?.heading ?? 0});
+    } else {
+      const result = job.events.find(event => event.type === 'townRaidResult')?.result;
+      chapter = finishLastNightFight(chapter, where, result ?? {hearthSmothered: true});
+    }
+    const other = where === 'road' ? 'town' : 'road';
+    if (!chapter.lastNight.fights[other]) beginFight(chapter, job, other);
+    else if (chapter.lastNight.fights.road.stopped) {
+      put(job, talk('his-fire', scenes.fire, 'last-summary', hisFire(chapter.lastNight.fights.road)));
+      go(job, 'his-fire');
+      cue(job, 'last-furnace-doors', 'story.furnace.doors', chapter.lastNight.fights.road.position);
+    } else return ending(chapter, job);
+  } else if (before.id === 'his-fire') {
+    if (choice?.id === 'bank-his-fire') cue(job, choice.id, 'world.ember.scoop', chapter.lastNight.fights.road.position);
+    if (choice?.id === 'put-out-his-fire') cue(job, choice.id, 'world.brand.out', chapter.lastNight.fights.road.position);
+    if (choice?.id === 'put-out-his-fire' || choice?.id === 'leave-his-fire') {
+      const frame = hisFire(chapter.lastNight.fights.road);
+      if (choice.id === 'put-out-his-fire') frame.furnaceQuenched = true;
+      put(job, talk('his-answer', scenes[choice.id], 'last-summary', frame));
+      go(job, 'his-answer');
+    } else return ending(chapter, job);
+  } else if (before.id === 'his-answer') return ending(chapter, job);
+  else if (before.id === 'cold-surround' && choice?.id === 'drive-last-lump') go(job, 'cold-arrive');
+  else if (job.done) return finishLastNight(chapter);
+  return chapter;
+}
+

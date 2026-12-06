@@ -1,4 +1,4 @@
-import {applyChoice, FEUD_WORDS, ledgerPageData} from '../../story/ledger.js';
+import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 
 export const LONG_COLD_HEAT = 2;
@@ -16,12 +16,13 @@ export function night5FireRule(ledger) {
 }
 
 function shipsHaveEmber(ledger) {
-  return ledger.words['deck-folk'] === 'Sworn' && !has(ledger, 'ships-watch-broken');
+  return !has(ledger, 'imre-promise-broken') && !has(ledger, 'ships-watch-broken') &&
+    (has(ledger, 'imre-embers-paid') || ledger.words['deck-folk'] === 'Sworn');
 }
 
 export function night5Fires(ledger) {
   return [
-    ...(['dot-pies', 'dot-oven-lit'].some(id => has(ledger, id)) ? ['dot'] : []),
+    ...(['dot-pies', 'dot-bakes-for-school', 'dot-oven-lit'].some(id => has(ledger, id)) && !has(ledger, 'dot-promise-broken') ? ['dot'] : []),
     ...(has(ledger, 'school-fire-long-cold') ? ['school'] : []),
     ...(shipsHaveEmber(ledger) ? ['ships'] : []),
     ...(friendly(ledger.words.walkers) && !['wash-camp-taken', 'walkers-with-clinker'].some(id => has(ledger, id))
@@ -130,7 +131,7 @@ export function night5Midnight(state) {
     insideFence: [...(boyInside ? ['clinkers-boy'] : []), ...(state.tower?.oldSmokeIn ? ['old-smoke'] : [])],
     lamps: state.ledger.marks.filter(id => id.startsWith('ash-raid-lamp/4/')).map(id => id.slice('ash-raid-lamp/4/'.length)),
   };
-  return {...state, midnight, completed: true, page: ledgerPageData(state.ledger)};
+  return {...state, midnight};
 }
 
 const at = place => place.position ?? place;

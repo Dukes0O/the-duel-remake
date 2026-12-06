@@ -402,7 +402,8 @@ export function brandTownMap(frame, {width, height} = SMALL_MAP) {
   const point = place => place.position ?? place;
   const fires = [step.hearth, ...(step.places ?? [])].filter(Boolean).map(place => ({
     ...point(place), id: place.id, ...(step.kind === 'town-raid' && {name: place.name}),
-    lit: place === step.hearth || (job.stepState?.lamps ?? step.initialLamps)?.[place.id] === true,
+    lit: place === step.hearth ? job.stepState?.hearthSmothered !== true && step.lastNight?.hearthLit !== false
+      : (job.stepState?.lamps ?? step.initialLamps)?.[place.id] === true,
   }));
   const actors = frame.worldJob.actors ?? [];
   const raid = step.kind === 'town-raid';

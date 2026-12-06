@@ -12,6 +12,7 @@ const ledgers = {
   two: [mark('school-fire-one-night'), mark('rule-fire-for-work'),
     word('walkers', 'Friendly'), word('deck-folk', 'Sworn')],
   none: [],
+  alone: [mark('paid-ash-toll'), mark('paid-over-wall')],
 };
 const ledger = key => applyChoice(createLedger({seed: 37, night: 5, embers: 2}),
   {id: 'night-5-look', effects: ledgers[key]}).ledger;
@@ -112,6 +113,87 @@ const visual = key => {
     counter: rendered('story-bubble-old-smoke'), y: camera.y, step: step.id};
 };
 
+
+const reachBattleEnd = (where, stopFurnace) => {
+  const app = window.__qaApp, {duel} = app;
+  const state = duel.state, world = state.arena.worldJob;
+  const current = () => world.job.steps[world.job.stepIndex];
+  const step = current(), ids = [];
+  if (step.id !== 'last-' + where) throw Error('Wrong fight ' + step.id);
+  app.stop();
+  try {
+    app.advance(.1, 1 / 60);
+    if (where === 'town') {
+      const raid = world.job.stepState;
+      if (raid.phase !== 'fight') throw Error('The raid did not start at midnight');
+      world.job.stepState.elapsed = step.seconds - .15;
+      app.advance(.2, 1 / 60);
+      for (let i = 0; i < 110 && current().id === step.id; i++) app.advance(.2, 1 / 60);
+      if (current().id === step.id) throw Error('The town raid did not end');
+      return {hearthSmothered: world.chapter.lastNight.fights.town?.hearthSmothered, roster: Object.keys(raid.roster).length};
+    }
+    const bess = world.actors.find(actor => actor.id === 'big-bess'), points = step.path.map(row => row.position);
+    const locate = metres => {
+      let index = 1;
+      for (; index < points.length; index++) {
+        const from = points[index - 1], to = points[index], distance = Math.hypot(to.x - from.x, to.z - from.z);
+        if (metres <= distance) return {index, x: from.x + (to.x - from.x) * metres / distance, z: from.z + (to.z - from.z) * metres / distance};
+        metres -= distance;
+      }
+      throw Error('The furnace cue is outside its road');
+    };
+    if (stopFurnace) {
+      const mark = locate(step.furnaceActor.battle.comesOutAtMetres + 2);
+      Object.assign(bess.position, {x: mark.x, z: mark.z});
+      bess.pathIndex = mark.index;
+      app.advance(.1, 1 / 60);
+      const actor = world.actors.find(row => row.furnace);
+      if (!actor) throw Error('The furnace never came out');
+      const furnace = actor.furnace;
+      for (let i = 0; i < furnace.battle.doorsToStop; i++) {
+        for (let time = 0; furnace.phase !== 'glow' && time < 260; time++) app.advance(.16, 1 / 60);
+        if (furnace.phase !== 'glow') throw Error('Furnace door did not glow: ' + furnace.phase);
+        ids.push(furnace.door);
+        // The stock field-battle scenario reports the same combat hit on a glowing vent.
+        state.worldJobThingsHit = [{id: 'old-smoke-furnace:door-' + furnace.door, actorId: actor.id,
+          kind: 'furnace-vent', door: furnace.door, damage: 1, glowing: true}];
+        app.advance(.1, 1 / 60);
+        if (furnace.hits !== i + 1) throw Error('A glowing door took no hit.');
+      }
+      if (!furnace.dead) throw Error('The furnace still runs after its doors were broken');
+    }
+    Object.assign(bess.position, points.at(-1));
+    Object.assign(bess, {pathIndex: points.length - 1, atDestination: true, pathProgress: 1, health: Math.max(bess.health, 1)});
+    for (let i = 0; i < 25 && current().id === step.id; i++) app.advance(.2, 1 / 60);
+    if (current().id === step.id) throw Error('Bess did not finish her escort');
+    return {doors: ids, stopped: world.chapter.lastNight.fights.road?.stopped};
+  } finally { app.start(); }
+};
+
+const completeEscape = () => {
+  const app = window.__qaApp, {duel} = app, {state, course} = duel;
+  const world = state.arena.worldJob, step = world.job.steps[world.job.stepIndex];
+  if (step.id !== 'cold-road' || state.onFoot) throw Error('The last lump did not go into the car');
+  app.stop();
+  try {
+    app.advance(3.2, 1 / 60);
+    if (!world.job.stepState.riders) throw Error('The last lump had no riders following');
+    for (const mark of step.path) {
+      const {s, lateral} = course.nearest(mark.position.x, mark.position.z, state.s);
+      Object.assign(state, {s, prevS: s, lateral, prevLateral: lateral, speedMph: 8, combatWrecking: false});
+      app.advance(1 / 30, 1 / 60);
+    }
+    return world.job.steps[world.job.stepIndex]?.id;
+  } finally { app.start(); }
+};
+
+const savedResult = () => {
+  const app = window.__qaApp, result = app.duel.state.arena.result;
+  const stored = app.profile.story['night-5'];
+  return {night: app.profile.story.ledger.night, ending: stored?.endings[0], choices: stored?.choices.length,
+    ledger: Boolean(result.night2Page), everburn: app.profile.story.everburn ?? null};
+};
+
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,story-night-5,crew-gear,warlord-cards,mission-board&harness=story-night-5');
@@ -123,7 +205,7 @@ export async function run(context) {
   const ready = () => context.waitFor("window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'",
     'Scablands art ready', 120000);
   const proofs = {};
-  for (const key of ['four', 'two', 'none']) {
+  for (const key of ['four', 'two', 'none', 'alone']) {
     await context.evaluate(js(prepare, ledger(key)));
     await context.waitFor(story('control', 'story-night-5'), 'Night 5 offered in the yard', 90000);
     await context.evaluate(story('control', 'story-night-5', true));
@@ -168,7 +250,7 @@ export async function run(context) {
       await advance(context, 'gate', 'answer', 1);
       await wait('gate', 'options');
     }
-    await choose(key === 'four' ? "I'll carry it" : 'Take this ember');
+    await choose(key === 'four' ? "I'll carry it" : key === 'alone' ? 'Go home' : 'Take this ember');
     if (key === 'two') {
       await wait('bo', 'options');
       await choose('No ember for Bo.');
@@ -184,52 +266,102 @@ export async function run(context) {
       await context.screenshot('clinker-under-the-sacks');
     }
 
-    await wait('walk-hearth');
-    await move();
-    if (key !== 'none') {
-      await wait('one-short', 'options');
-      await choose(key === 'four' ? 'Ask Dot' : 'Ask the ships');
+    if (key !== 'alone') {
+      await wait('walk-hearth');
+      await move();
+      if (key !== 'none') {
+        await wait('one-short', 'options');
+        await choose(key === 'four' ? 'Ask Dot' : 'Ask the ships');
+      }
+      await wait('furnace-arrives');
+      await context.evaluate(js(briskWait, 'parley-offer'));
+      await wait('parley-offer', 'options');
+      await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker-folk')?.visible === true", 'Old Smoke drawn');
+      if (key === 'four') {
+        proofs.smoke = await see('smoke');
+        assert.ok(proofs.smoke.seen && proofs.smoke.foot && proofs.smoke.furnace && !proofs.smoke.furnacesFiring);
+        await context.screenshot('old-smoke-at-the-edge-of-the-light');
+      }
+      await choose('Hear Old Smoke out.');
+      await wait('tower-ladder');
+      await move();
+      await wait('tower-view');
+      const expected = {four: ['dot', 'school', 'ships', 'walkers'], two: ['ships', 'walkers'], none: []}[key];
+      await context.waitFor(js(ids => {
+        const {scene} = window.__render;
+        return ids.every(id => scene.getObjectByName('Long Cold fire / ' + id)?.visible);
+      }, expected), 'tower fires drawn');
+      proofs[key] = await see('tower');
+      assert.deepEqual(proofs[key].fires, expected);
+      assert.deepEqual(proofs[key].seen, expected);
+      assert.ok(proofs[key].y > 7);
+      await context.screenshot('tower-' + key + '-fires');
+      if (key === 'four') {
+        await wait('tower-view', 'lines');
+        await advance(context, 'tower-view', 'lines', 1);
+        await wait('tower-view', 'options');
+        await choose('There\'s room for you');
+      }
+    } else {
+      await wait('walk-hearth');
+      await move();
+      await wait('last-bill', 'options');
+      await choose('Refuse the bill.');
     }
-    await wait('furnace-arrives');
-    await context.evaluate(js(briskWait, 'parley-offer'));
-    await wait('parley-offer', 'options');
-    await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker-folk')?.visible === true", 'Old Smoke drawn');
-    if (key === 'four') {
-      proofs.smoke = await see('smoke');
-      assert.ok(proofs.smoke.seen && proofs.smoke.foot && proofs.smoke.furnace && !proofs.smoke.furnacesFiring);
-      await context.screenshot('old-smoke-at-the-edge-of-the-light');
+    await wait(key === 'four' ? 'last-picture' : 'last-stand');
+    const resultDuring = await context.evaluate(js(() => {
+      const app = window.__qaApp, chapter = app.duel.state.arena.worldJob.chapter;
+      return {savedNight: app.profile.story.ledger.night, savedEmbers: app.profile.story.ledger.stocks.embers, midnight: chapter.midnight};
+    }));
+    assert.equal(resultDuring.savedNight, 5);
+    assert.equal(resultDuring.savedEmbers, 2);
+    assert.equal(resultDuring.midnight.fewerRaiders, key === 'two' ? 2 : 0);
+    assert.equal(resultDuring.midnight.oldSmokeIn, key === 'four');
+    (proofs[key] ??= {}).midnight = resultDuring.midnight;
+    if (key !== 'four') {
+      await wait('last-stand', 'options');
+      if (key === 'two') await context.screenshot('choose-where-to-stand');
+      const first = key === 'two' ? 'road' : 'town', other = first === 'road' ? 'town' : 'road';
+      await choose(first === 'road' ? 'Stand on the East Road.' : 'Stand in Tin Town.');
+      await wait('last-' + first);
+      proofs[key][first] = await context.evaluate(js(reachBattleEnd, first, key === 'two'));
+      await wait('last-' + other);
+      proofs[key][other] = await context.evaluate(js(reachBattleEnd, other, false));
+      if (key === 'two') {
+        await wait('his-fire', 'lines');
+        await context.waitFor(js(() => {
+          const rig = window.__render.scene.getObjectByName("Old Smoke's moving furnace rig");
+          return rig?.visible === true && rig.userData.doorsOpen === true;
+        }), 'furnace doors open');
+        await context.screenshot('the-open-furnace');
+        await wait('his-fire', 'options');
+        await choose('Leave it lit');
+      }
     }
-    await choose('Hear Old Smoke out.');
-    await wait('tower-ladder');
-    await move();
-    await wait('tower-view');
-    const expected = {four: ['dot', 'school', 'ships', 'walkers'], two: ['ships', 'walkers'], none: []}[key];
-    await context.waitFor(js(ids => {
-      const {scene} = window.__render;
-      return ids.every(id => scene.getObjectByName('Long Cold fire / ' + id)?.visible);
-    }, expected), 'tower fires drawn');
-    proofs[key] = await see('tower');
-    assert.deepEqual(proofs[key].fires, expected);
-    assert.deepEqual(proofs[key].seen, expected);
-    assert.ok(proofs[key].y > 7);
-    await context.screenshot('tower-' + key + '-fires');
-    if (key === 'four') {
-      await wait('tower-view', 'lines');
-      await advance(context, 'tower-view', 'lines', 1);
-      await wait('tower-view', 'options');
-      await choose('There\'s room for you');
+    const ending = {four: 'shared-fire', two: 'friends', none: 'cold-town', alone: 'alone'}[key];
+    await wait('last-picture', 'lines');
+    assert.equal(await context.evaluate(js(() => window.__qaApp.duel.state.arena.worldJob.chapter.lastNight.ending)), ending);
+    await context.screenshot('ending-' + ending);
+    if (ending === 'cold-town') {
+      await wait('cold-road');
+      assert.equal(await context.evaluate(js(completeEscape)), 'cold-arrive');
     }
-    await context.waitFor("window.__qaApp.duel.state.status === 'arena_result'", 'midnight handoff', 90000);
-    const result = await context.evaluate(`(() => {
-      const app = window.__qaApp;
-      return {savedNight: app.profile.story.ledger.night, savedEmbers: app.profile.story.ledger.stocks.embers,
-        midnight: app.duel.state.arena.worldJob.chapter.midnight};
-    })()`);
-    assert.equal(result.savedNight, 5);
-    assert.equal(result.savedEmbers, 2);
-    assert.equal(result.midnight.fewerRaiders, key === 'two' ? 2 : 0);
-    assert.equal(result.midnight.oldSmokeIn, key === 'four');
-    proofs[key].midnight = result.midnight;
+    await context.waitFor("window.__qaApp.duel.state.status === 'arena_result'", 'ending and saved ledger', 90000);
+    proofs[key].result = await context.evaluate(js(savedResult));
+    assert.equal(proofs[key].result.night, 6);
+    assert.equal(proofs[key].result.ending, ending);
+    assert.ok(proofs[key].result.ledger);
+    assert.equal(proofs[key].result.everburn, null);
+    if (key === 'alone') {
+      await context.evaluate(js(() => {
+        const app = window.__qaApp;
+        app.night2Continue();
+        document.querySelector('[data-action="yard-cards"]')?.click();
+      }));
+      await context.waitFor(js(() => document.body.innerText.includes('Endings found: 1 of 4.')), 'Story Wall count');
+      await context.screenshot('story-wall-endings-found');
+    }
+
   }
   await writeFile(join(context.outputDir, 'night-5.json'), JSON.stringify(proofs, null, 2));
 }

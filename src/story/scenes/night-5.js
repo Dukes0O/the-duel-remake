@@ -146,3 +146,43 @@ export function night5Tower(state) {
   if (count === 2) return scene(smoke("Two lights in all that dark aren't a world. They're only a candle. I'm sorry, and I mean it, a little."));
   return null;
 }
+
+export const NIGHT_5_LAST_SCENES = Object.freeze({
+  stand: {
+    lines: [cinder("That furnace has to be stopped out on the road, by car, and these lamps have to be held on foot. You can't do both, so who is going to hold the one you leave?")],
+    choices: [choice('stand-on-road', 'Stand on the East Road.'), choice('stand-in-town', 'Stand in Tin Town.')],
+  },
+  bill: {
+    lines: [smoke("I don't need to fight anyone who pays. I only need to send the bill, and the bill is everything in your store. Then I'll turn round and go home.", radio)],
+    choices: [choice('pay-for-peace', 'Hand over the store.'), choice('refuse-last-toll', 'Refuse the bill.')],
+  },
+  fire: {
+    lines: [smoke("Well, it's all yours now, everything I kept. Go on, then. Let's see what kind of keeper you are.")],
+    choices: [choice('bank-his-fire', "Bank it into Tin Town's kiln."), choice('leave-his-fire', 'Leave it lit, and leave it his.'),
+      choice('put-out-his-fire', 'Put it out.')],
+  },
+  'leave-his-fire': scene(line('you', "Keep your fire. Come and ask us when you're ready.")),
+  'put-out-his-fire': scene(smoke("It's gone grey."), smoke('There you are. I knew you were like me underneath.')),
+  friends: scene(auntie("I'm not cooking for all of these people. Well, I'm cooking for most of them. Sit down, whoever you are.")),
+  alone: scene(auntie("Well, we're still here."), auntie("It's very tidy, isn't it, with just us left.")),
+  'shared-fire': scene(auntie("Old Smoke is asleep on my stool. Nobody wake him up, because I want to see his face when he wakes.")),
+  'cold-town': scene(auntie("Take the last ember and go wherever somebody will have you. We'll still be here. We'll be cold, but we'll be here.")),
+  surround: {
+    lines: [clinker('Put the lump down, and drive on.')],
+    choices: [choice('hand-down-last-lump', 'Hand down the last lump.'), choice('drive-last-lump', 'Drive on with the lump.')],
+  },
+  reserve: scene(cinder('I kept one back. We still have one to carry.')),
+});
+
+export function night5LastAidLines(aid, midnight) {
+  return [
+    ...(aid.bess ? [line('moss', "Bess has her plate on now, so at last the old tank is good for something besides going slowly.", radio)] : []),
+    ...(aid.walkers ? [line('rell', "We'll look after the lamps on the other side.", radio)] : []),
+    ...(aid.ships ? [line('captain-imre', 'The watch sees his furnace on the East Road. A minute yet before he comes into sight.', radio)] : []),
+    ...(aid.tunnel === 'friends' ? [cinder('Our friends are through the tunnel. They came up behind the furnace.', radio)] : []),
+    ...(aid.tunnel === 'ash-men' ? [cinder('The Ash Men have come up through your tunnel.', radio)] : []),
+    ...(aid.families ? [auntie('The families are on the fence. They brought their pans and poles.', radio)] : []),
+    ...(aid.favour ? [line('rell', 'You can call in that favour when you need us. We will come through the west side.', radio)] : []),
+    ...(midnight.boyAtMidnight === 'open-west-gate' ? [auntie("The boy's opened the west gate from the inside.", radio)] : []),
+  ];
+}

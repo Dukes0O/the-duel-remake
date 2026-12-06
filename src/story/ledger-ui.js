@@ -116,12 +116,12 @@ export function ledgerReplayMarkup({differences, confirming, issue}, escapeHTML)
 
 // STORY-NIGHT-2-FLOW: the end of a night in the world. One line of what people remember at the top of the screen and a
 // Continue at the foot; the dawn over the hearth stays in view between them.
-export function night2DawnMarkup({remembered, issue = '', page}, escapeHTML) {
+export function night2DawnMarkup({remembered, issue = '', page, retry = false}, escapeHTML) {
   return '<section class="story-dawn' + (page?.night === 1 ? ' night-one-dawn' : '') + '" aria-label="Dawn">' +
     (page ? ledgerPageMarkup(page, escapeHTML) : '') +
     (remembered ? '<p class="story-dawn-note" role="status">' + escapeHTML(remembered) + '</p>' : '') +
     (issue ? '<p class="story-dawn-issue" role="status">' + escapeHTML(issue) + '</p>' : '') +
-    '<footer><button type="button" data-action="night-2-continue">Continue</button></footer></section>';
+    '<footer><button type="button" data-action="night-2-continue">' + (retry ? 'Retry save' : 'Continue') + '</button></footer></section>';
 }
 
 // The journal from the pause menu: the same page the Story Wall shows, with the way back to the pause card.

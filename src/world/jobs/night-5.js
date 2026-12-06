@@ -10,6 +10,8 @@ import {scablandsActorHeightAt} from '../scablands-ground.js';
 import {nearestOnLine, sliceLine} from '../scablands-ways.js';
 import {NIGHT_1_SITES} from './night-1.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
+import {advanceLastNight, enterLastNight} from './night-5-last.js';
+import {NIGHT_5_ENDING_NAMES, seeLastNightChoices} from './night-5-last-rule.js';
 import {OLD_SMOKE} from './old-smoke.js';
 import {chooseNight5, createNight5, deliverClinkerEmber, night5Lenders,
   night5FireRule, night5Midnight, seeNight5Lights, warmNight5Hearth} from './night-5-rule.js';
@@ -93,22 +95,24 @@ const bearing = (Math.min(...fireBearings) + Math.max(...fireBearings)) / 2;
 const towerTarget = {x: towerEye.x + Math.sin(bearing) * 650,
   y: towerEye.y - 12, z: towerEye.z + Math.cos(bearing) * 650};
 const smokeAtTower = {
-  x: towerEye.x + Math.sin(bearing) * 1.55 + Math.cos(bearing) * 1.76,
+  x: towerEye.x + Math.sin(bearing) * 1.55 + Math.cos(bearing) * 2.30,
   y: towerEye.y - 1.74,
-  z: towerEye.z + Math.cos(bearing) * 1.55 - Math.sin(bearing) * 1.76,
+  z: towerEye.z + Math.cos(bearing) * 1.55 - Math.sin(bearing) * 2.30,
 };
-const countFires = stage([person('old-smoke', smokeAtTower, bearing - .40, {figure: 'clinker-folk', action: 'show-hands'})]);
+const countFires = stage([person('old-smoke', smokeAtTower, bearing - .40, {figure: 'clinker-folk'})]);
 const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: true};
 const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65),
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
-const bridgeCut = {position: tilt(bridgeSide(roadAt(bridgeAlong + 33.5), 3.5), .95),
-  target: tilt(clinkerAt, .43), fov: 49, keepFrame: true};
+const bridgeCut = {position: tilt(bridgeSide(roadAt(bridgeAlong + 33.5), 3.05), 1.08),
+  target: tilt(clinkerAt, .73), fov: 49, keepFrame: true};
 const parleyCut = {position: tilt(bridgeSide(roadAt(bridgeAlong - 44), 2), 1.55),
   target: tilt(smokeStops, 1.05), fov: 47, keepFrame: true};
 
 export const NIGHT_5_PLACES = {hearth, gateMeeting, carStart, bridgeside, clinkerAt, towerBase, towerEye, smokeStops, ashLamp};
 export const night5Page = ledger => ledgerPageData(ledger);
 export function night5Remembered(ledger) {
+  const ending = ledger?.marks.findLast(id => id.startsWith('long-cold-ending/'))?.slice('long-cold-ending/'.length);
+  if (NIGHT_5_ENDING_NAMES[ending]) return NIGHT_5_ENDING_NAMES[ending];
   if (ledger?.marks.includes('old-smoke-at-hearth')) return 'Old Smoke sat down at your hearth.';
   if (ledger?.marks.includes('boy-inside')) return "Clinker's boy is inside the fence.";
   return 'The Long Cold reaches midnight.';
@@ -174,12 +178,18 @@ function prepareStep(state, job) {
   job.steps[job.stepIndex] = {...step, scene};
   return {...state, camera: step.camera ?? null, farFires, pot: step.pot ?? null, blanket: step.blanket ?? null,
     sceneLight: step.sceneLight === hearthLight && state.hearth?.low ? {...hearthLight, intensity: 9} : step.sceneLight ?? null,
-    ...(step.id === 'walk-to-gate' && {night: true})};
+    ...(step.id === 'walk-to-gate' && {night: true}),
+    ...(step.id === 'last-picture' && state.lastNight?.ending !== 'cold-town' && {night: false, dawn: true})};
 }
 
 function advanceNight5(worldJob, previous, job) {
   let state = worldJob.chapter;
   const before = worldJob.job.steps[previous];
+  if (state.lastNight) {
+    state = advanceLastNight(state, worldJob, before, job);
+    worldJob.chapter = job.stepIndex === previous ? state : prepareStep(state, job);
+    return;
+  }
   if (job.stepIndex === previous) {
     if (before.id === 'climb-tower') {
       const share = Math.min(1, (job.stepState.elapsed ?? 0) / before.seconds);
@@ -229,30 +239,32 @@ function advanceNight5(worldJob, previous, job) {
   }
   if (before.id === 'light-hearth') {
     state = warmNight5Hearth(state);
-    queueCue(job, 'long-cold-hearth', state.hearth.low ? 'story.hearth.out' : 'world.ember.spark', hearth);
+    queueCue(job, 'long-cold-hearth', state.hearth.low ? 'world.brand.out' : 'world.ember.spark', hearth);
     if (!state.emberDelivered) redirect(job, 'midnight');
   }
-  if (before.id === 'midnight' && job.done) {
-    state = night5Midnight(state);
-    state = {...state, remembered: night5Remembered(state.ledger)};
-  }
+  if (choice) state = seeLastNightChoices(state, [choice.id, ...choice.asked]);
+  if (before.id === 'midnight' && job.done) state = enterLastNight(night5Midnight(state), job);
   if (before.id === 'furnace-arrives') queueCue(job, 'furnace-stops', 'story.furnace.doors', furnacePath.at(-1).position);
   worldJob.chapter = prepareStep(state, job);
 }
 
 const lifecycle = {
-  begin(worldJob) { worldJob.chapter = {...createNight5(worldJob.definition.chapterWorld), sceneLight: hearthLight}; },
+  begin(worldJob) {
+    worldJob.chapter = {...createNight5(worldJob.definition.chapterWorld), sceneLight: hearthLight,
+      savedAtStart: worldJob.definition.chapterSnapshot};
+  },
   advance: advanceNight5,
 };
 
-export function night5Job(seed, {world}) {
+export function night5Job(seed, {world, snapshot = null}) {
   const state = createNight5(world);
   const bothBoys = gatePeople(state);
   const poseAtHearth = pose(hearth, offset(hearth, 1.8, 1.6));
   const approachBridge = pose(bridgeListener, clinkerAt);
   const parleyPose = pose(parleyListener, smokeStops);
   return {id: NIGHT_5_ID, seed, name: 'The Long Cold', startsAtOnce: true,
-    chapterWorld: world, chapterLifecycle: lifecycle, furnaceActor: FURNACE_ID,
+    chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
+    furnaceActor: FURNACE_ID, escortTruck: 'big-bess',
     mapWays: [{id: 'bridge', name: 'East Road to the Girder Bridge', points: bridgeRoad}],
     steps: [
       talk('hearth', NIGHT_5_HEARTH, 'bell', {sceneLight: hearthLight, chapterStage: stage(atHearth(), poseAtHearth)}),

@@ -110,11 +110,13 @@ const NIGHT_5 = {
   hearthLine: 'Go to the hearth. The Long Cold burns two.',
   buildJob: (seed, context) => context.night5FromProfile(seed, context.profile),
   restartJob: (definition, context) => context.night5FromProfile(definition.seed, context.profile),
-  // The two cards share one night. At midnight the running job still owns the ledger.
-  settle: profile => ({ok: true, changed: false, profile}),
+  settle: (profile, chapter, {settleNight5, pay}) => settleNight5(profile, chapter, {pay}),
+  keepReplay: (profile, chapter, expected, {keepNight5Replay}) => keepNight5Replay(profile, chapter, expected),
+  keepReplayStanding: (profile, chapter, expected, {keepNight5Replay}) => keepNight5Replay(profile, chapter, expected, {replace: false}),
+  paysCareer: true, replayAtYard: true, retryNightSave: true, restartFromPause: true,
   page: (ledger, options, {night5Page}) => night5Page(ledger),
   remembered: (ledger, night, {night5Remembered}) => night5Remembered(ledger),
-  resultCards: {unfinished: 'You left The Long Cold unfinished.'},
+  resultCards: {unfinished: 'You left The Long Cold unfinished.', showDawnPage: true},
   missionNote: {
     id: 'night-5', title: 'Night 5, The Long Cold', place: 'tin-town',
     what: 'Tend the hearth and answer the gate bell.',

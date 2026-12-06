@@ -541,7 +541,7 @@ export function createStoryPeopleView(loadAsset) {
           figure.stool = createCampStool(person.height);
           figure.root.add(figure.stool.root);
         }
-        if (figure.stool) figure.stool.root.visible = person.action === 'sit' && !person.seat;
+        if (figure.stool) figure.stool.root.visible = hasStool;
         const speaking = person.id === speaker;
         const window = person.id === 'dot' && worldJob.night1 && worldJob.night1.route !== 'boneyard' ? NIGHT_1_SITES.dotWindow : null;
         const player = gazeTarget ?? viewer;

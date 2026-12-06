@@ -1,4 +1,5 @@
-import {chapterById, chapterForJob, chapterOffered, chapterState} from './chapters.js';
+import {arenaReward} from '../arena/arena-settlement.js';
+import {chapterById, chapterEnabled, chapterForJob, chapterOffered, chapterState} from './chapters.js';
 import {createRadioChain} from '../lessons/radio-voice.js';
 import {koganeStep, storyOf, readKoganeLetter, markKoganeLesson, markKoganeAna, KOGANE_SKYLINE} from './story-save.js';
 import {koganeDuelStart, levelStart, KOGANE_DUEL_MARK, KOGANE_DUEL_COURSE} from './kogane-duel.js';
@@ -21,6 +22,7 @@ import {night5Job, night5Page, night5Remembered} from '../world/jobs/night-5.js'
 import {night2Banked, night2Job, night2Page, night2Remembered} from '../world/jobs/night-2.js';
 import {retryWorldNight1} from '../arena/modes/world-job.js';
 import {keepNight1Replay, settleNight1} from './night-1-save.js';
+import {keepNight5Replay, night5Record, night5ReplayWorld, settleNight5} from './night-5-save.js';
 import {keepNight2Replay, settleNight2} from './night-2-save.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 import {worldForProfile} from '../world/open/open-world.js';
@@ -38,7 +40,7 @@ import {isCourseUnlocked} from '../course-access.js';
 const chapterHandlers = {night1Job, night1Page, keepNight1Replay, settleNight1, retryWorldNight1,
   night2Job, night2Page, night2Remembered, keepNight2Replay, settleNight2,
   day3FromProfile, day3Page, day3Remembered, keepDay3Replay, settleDay3,
-  night5FromProfile, night5Page, night5Remembered};
+  night5FromProfile, night5Page, night5Remembered, settleNight5, keepNight5Replay};
 
 function day3FromProfile(seed, profile) {
   return day3Job(seed, {world: worldForProfile(profile, seed),
@@ -46,7 +48,8 @@ function day3FromProfile(seed, profile) {
 }
 
 function night5FromProfile(seed, profile) {
-  return night5Job(seed, {world: worldForProfile(profile, seed)});
+  const world = night5ReplayWorld(profile, worldForProfile(profile, seed));
+  return night5Job(seed, {world, snapshot: {ledger: savedLedger(profile), open: savedOpenRecord(profile)}});
 }
 
 export function createStoryController(app, providers) {
@@ -257,7 +260,8 @@ class StoryController {
     if (!row || !(app.isYardHomeActive() || arrived) || app._switches().enabled('story-choices') !== true) return false;
     app._refreshPlayer();
     const flags = app._switches(), ledger = savedLedger(app.profile);
-    if (!chapterOffered(row, ledger, flags)) return false;
+    const replay = row.replayAtYard && !arrived && ledger?.night > row.night && chapterEnabled(row, flags) && night5Record(app.profile)?.opening;
+    if (!chapterOffered(row, ledger, flags) && !replay) return false;
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
       job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile})});
   }
@@ -363,11 +367,12 @@ class StoryController {
       replay.issue = '';
       return true;
     }
-    if (action === 'keep' && !replay.confirming) {
+    const keepStanding = action === 'keep' && !replay.confirming;
+    if (keepStanding && !row.keepReplayStanding) {
       playLedgerChoice(app.audio);
       app._refreshPlayer();
       result.night2Page = row.page?.(savedLedger(app.profile), undefined, chapterHandlers);
-    } else if (action === 'replace' && replay.confirming) {
+    } else if (action === 'replace' && replay.confirming || keepStanding) {
       const durable = readPlayerRegistry();
       const registry = durable.registry;
       const owner = registry?.players.find(player => player.id === app._runPlayerId);
@@ -392,13 +397,14 @@ class StoryController {
           return false;
         }
       }
-      const updated = row.keepReplay(profile, chapter, replay.expected, chapterHandlers);
+      const keep = keepStanding ? row.keepReplayStanding : row.keepReplay;
+      const updated = keep(profile, chapter, replay.expected, chapterHandlers);
       if (!updated.ok) {
         replay.issue = updated.reason;
         return false;
       }
       const candidate = replacePlayerProfile(registry, owner.id, updated.profile);
-      if (!savePlayers(candidate)) {
+      if (updated.changed !== false && !savePlayers(candidate)) {
         replay.issue = 'The saved telling is still in place. Try again.';
         return false;
       }
@@ -420,6 +426,11 @@ class StoryController {
     const state = app.duel.state, result = state.arena?.result;
     if (state.status !== 'arena_result' || !chapterState(state.arena?.worldJob)?.completed || !result?.night2Page || result.night2Replay)
       return false;
+    const row = chapterForJob(state.arena.worldJob);
+    if (row?.retryNightSave && result.night2SaveIssue) {
+      this.settleNight(result, state.arena.worldJob, row);
+      return true;
+    }
     return app.returnToYard();
   }
 
@@ -472,9 +483,11 @@ class StoryController {
 
   settleNight(result, job, row) {
     const app = this.app, chapter = chapterState(job, row);
-    if (!chapter?.completed || result.winnerId !== 'player' || result.night2Page || result.night2Replay) return false;
+    if (!chapter?.completed || result.winnerId !== 'player' || result.night2Replay ||
+        result.night2Page && !(row.retryNightSave && result.night2SaveIssue)) return false;
     const previous = app.profile;
-    const updated = row.settle(previous, chapter, chapterHandlers);
+    const pay = row.paysCareer ? arenaReward(app.duel.state.arena, app.duel.state.cpuDifficulty).total : 0;
+    const updated = row.settle(previous, chapter, {...chapterHandlers, pay});
     if (updated.replay) {
       result.night2Replay = updated.replay;
       playLedgerPageTurn(app.audio);

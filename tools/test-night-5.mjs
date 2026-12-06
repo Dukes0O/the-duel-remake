@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import {createProfile} from '../src/progression.js';
+import {savedLedger} from '../src/story/ledger-save.js';
+import {keepNight5Replay, night5Count, night5Record, night5ReplayWorld, settleNight5} from '../src/story/night-5-save.js';
+import {night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
+import {chooseLastNightEnding, decideLastNight, finishLastNight, finishLastNightFight, lastNightFightStart,
+  seeLastNightChoices, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
 import {applyChoice} from '../src/story/ledger.js';
 import {night5Gate, night5ParleyMemories, night5Tower} from '../src/story/scenes/night-5.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
@@ -46,7 +52,7 @@ function play(opening, decisions, ask) {
   };
   let budget = 300;
   const askedAtGate = new Set(ask ?? []);
-  while (!live.job.done && budget--) {
+  while (!live.chapter.midnight && !live.job.done && budget--) {
     const prev = live.job.stepIndex, row = live.job.steps[prev];
     const state = live.job.stepState;
     const view = automatic(row, state);
@@ -79,7 +85,7 @@ function play(opening, decisions, ask) {
     }
     live.job = next;
   }
-  assert.ok(live.job.done, 'the chosen way reaches midnight, at ' + live.job.steps[live.job.stepIndex]?.id);
+  assert.ok(live.chapter.midnight, 'the chosen way reaches midnight, at ' + live.job.steps[live.job.stepIndex]?.id);
   return {state: live.chapter, trace};
 }
 
@@ -172,7 +178,7 @@ function play(opening, decisions, ask) {
   assert.equal(cold.state.midnight.hearth.low, true);
   assert.deepEqual(cold.state.midnight.fires, []);
   assert.equal(cold.state.midnight.fewerRaiders, 0);
-  assert.ok(cold.trace.includes('story.hearth.out'));
+  assert.ok(cold.trace.includes('world.brand.out'));
   assert.equal(night5Tower(cold.state), null);
 
   const noParley = play(world(), {gate: 'give-boy-ember', 'parley-offer': 'refuse-parley'});
@@ -233,7 +239,161 @@ for (const [id, words] of [
 const bridgeStep = night5Job(37, {world: world()}).steps.find(step => step.id === 'bridge-road');
 assert.deepEqual(brazierSpotsFor(bridgeStep), [], 'the Night 5 pot creates no Hot Delivery braziers');
 const {x: seatX, y: seatY, z: seatZ} = NIGHT_5_PLACES.clinkerAt;
-assert.equal(seatY, scablandsActorHeightAt(seatX, seatZ), 'Clinker sits on the deck above the river bed');
+assert.equal(seatY, scablandsActorHeightAt(seatX, seatZ), 'Clinker lies on the deck above the river bed');
 assert.ok(Math.hypot(NIGHT_5_PLACES.carStart.x - NIGHT_5_PLACES.clinkerAt.x,
   NIGHT_5_PLACES.carStart.z - NIGHT_5_PLACES.clinkerAt.z) > 2500, 'bridge drive crosses the land');
 console.log('Night 5 gate, ember, bridge, aid, parley, tower and midnight passed.');
+
+function last(opening = world([], 2), setup = {}) {
+  let state = createNight5(opening);
+  if (setup.gate) state = chooseNight5(state, setup.gate, setup.asked ?? []);
+  if (setup.shared) {
+    state = chooseNight5(state, 'give-boy-ember');
+    state = chooseNight5(state, 'borrow-dot');
+    state = seeNight5Lights(chooseNight5(state, 'accept-parley'));
+    state = chooseNight5(state, 'invite-smoke');
+  }
+  return startLastNight(night5Midnight(state));
+}
+
+const aidMarks = [
+  mark('dace-runner'), mark('imre-embers-paid'), mark('bess-plated'), mark('tunnel-open'),
+  {type: 'made', id: 'tower-wash'}, mark('tower-wash/keeper/rell'), mark('rule-fire-for-anyone'),
+  mark('ash-raid-lamp/4/pump'), mark('ash-raid-lamp/4/forge-yard'), mark('ash-raid-lamp/4/west-fence'),
+  word('walkers', 'Friendly'), word('deck-folk', 'Sworn'), oblige,
+];
+
+{
+  const noHelp = last();
+  assert.deepEqual(noHelp.lastNight.aid.peoples, []);
+  assert.equal(Object.values(noHelp.lastNight.aid).filter(value => value === true).length, 0);
+  const helped = last(world(aidMarks));
+  assert.deepEqual(helped.lastNight.aid, {walkers: true, ships: true, families: true, towers: ['tower-wash'],
+    keepers: {'tower-wash': 'rell'}, tunnel: 'friends', dace: true, bess: true, peoples: ['walkers', 'deck-folk'],
+    favour: oblige.id, holdsRoad: true, holdsTown: true});
+  const lost = last(world([...aidMarks, mark('imre-promise-broken'), mark('ash-men-know-tunnel'),
+    mark('families-left'), mark('tower-wash/burned'), mark('dace-sent-away'), mark('walkers-with-clinker')]));
+  assert.deepEqual(lost.lastNight.aid.peoples, []);
+  assert.equal(lost.lastNight.aid.ships, false);
+  assert.equal(lost.lastNight.aid.dace, false);
+  assert.equal(lost.lastNight.aid.families, false);
+  assert.equal(lost.lastNight.aid.tunnel, 'ash-men');
+  assert.deepEqual(lost.lastNight.aid.towers, []);
+  assert.equal(night5RoadBattle(decideLastNight(lost, 'stand-on-road')).ambushes.length, 3);
+  for (const [option, first, other, build] of [
+    ['stand-on-road', 'road', 'town', night5TownBattle], ['stand-in-town', 'town', 'road', night5RoadBattle],
+  ]) {
+    const alone = decideLastNight(noHelp, option);
+    const together = decideLastNight(helped, option);
+    assert.equal(alone.lastNight.first, first);
+    assert.deepEqual(lastNightFightStart(alone, first), {held: false, halfLost: false});
+    assert.deepEqual(lastNightFightStart(alone, other), {held: false, halfLost: true});
+    assert.deepEqual(lastNightFightStart(together, other), {held: true, halfLost: false});
+    assert.deepEqual(build(together), build(decideLastNight(last(world(aidMarks)), option)), 'same seed and ledger');
+  }
+  const shortRoad = night5RoadBattle(decideLastNight(noHelp, 'stand-in-town'));
+  assert.equal(shortRoad.actor.health, 45);
+  assert.equal(shortRoad.furnaceActor.battle.comesOutAtMetres, 38);
+  const fullRoad = night5RoadBattle(decideLastNight(helped, 'stand-in-town'));
+  assert.equal(fullRoad.actor.health, 100);
+  assert.equal(fullRoad.actor.plated, true);
+  assert.equal(fullRoad.furnaceWatch.secondsEarly, 60);
+  assert.equal(fullRoad.ambushes.length, 2);
+  assert.equal(night5RoadBattle(decideLastNight(noHelp, 'stand-on-road')).furnaceWatch, undefined);
+  const halfTown = night5TownBattle(decideLastNight(last(world(aidMarks.filter(effect => effect.id?.startsWith('ash-raid')))), 'stand-on-road'));
+  assert.equal(Object.values(halfTown.initialLamps).filter(Boolean).length, 2);
+  const town = night5TownBattle(decideLastNight(helped, 'stand-on-road'));
+  assert.equal(Object.values(town.initialLamps).filter(Boolean).length, 3);
+  assert.equal(town.towerDefence, true);
+  assert.equal(town.tower.keeper, 'rell');
+  assert.equal(town.actor.plated, true);
+  assert.ok(town.storyPeople.some(row => row.id === 'dace'));
+  const called = decideLastNight(helped, 'call-great-favour');
+  assert.equal(called.lastNight.favourUsed, true);
+  assert.ok(!called.ledger.obligations.some(row => row.id === oblige.id));
+  assert.strictEqual(decideLastNight(called, 'call-great-favour'), called);
+}
+
+{
+  const payments = [mark('paid-ash-toll'), mark('paid-over-wall')];
+  const offer = last(world(payments, 7));
+  assert.equal(offer.lastNight.paidTwice, true);
+  assert.equal(last(world(payments.slice(0, 1))).lastNight.paidTwice, false);
+  const payment = decideLastNight(offer, 'pay-for-peace');
+  assert.deepEqual(payment.lastNight.fights, {});
+  assert.equal(payment.lastNight.ending, 'cold-town');
+  assert.equal(payment.ledger.stocks.embers, 0);
+  const refusal = decideLastNight(offer, 'refuse-last-toll');
+  assert.equal(refusal.lastNight.ending, null);
+  assert.equal(refusal.ledger.stocks.embers, 5);
+  const ordered = last(world(aidMarks), {gate: 'invite-boy'});
+  const asked = last(world(aidMarks), {gate: 'invite-boy', asked: ['smoke-knows']});
+  assert.equal(night5TownBattle(decideLastNight(ordered, 'stand-in-town')).westGate.id, 'last-west-gate');
+  const relight = night5TownBattle(decideLastNight(asked, 'stand-in-town'));
+  assert.equal(relight.westGate, null);
+  assert.equal(relight.lastNight.boyAtMidnight, 'relight-pump');
+}
+
+const ending = state => finishLastNight(chooseLastNightEnding(state));
+{
+  assert.equal(ending(last(world(aidMarks))).lastNight.ending, 'friends');
+  assert.equal(ending(last()).lastNight.ending, 'alone');
+  assert.equal(ending(last(world(full), {shared: true})).lastNight.ending, 'shared-fire');
+  assert.equal(ending(last(world([], 1), {gate: 'give-boy-ember'})).lastNight.ending, 'cold-town');
+  assert.equal(ending(finishLastNightFight(last(), 'town', {hearthSmothered: true})).lastNight.ending, 'cold-town');
+  for (const [effects, haven] of [[aidMarks, 'walkers'], [[mark('dot-bakes-for-school')], 'dot'],
+    [[word('deck-folk', 'Friendly')], 'ships'], [[], 'yard']]) {
+    const coldTown = last(world(effects, 0));
+    assert.equal(coldTown.lastNight.coldRoad, haven);
+    const surrounded = decideLastNight(coldTown, 'hand-down-last-lump');
+    assert.ok(marked(surrounded, 'cinder-last-reserve'));
+    assert.equal(ending(surrounded).ledger.stocks.embers, 1);
+  }
+  const hearthHolds = finishLastNightFight(last(world([], 4)), 'road', {stopped: true});
+  for (const [id, effect] of [['bank-his-fire', 'furnace-fire-banked'],
+    ['leave-his-fire', 'furnace-fire-left'], ['put-out-his-fire', 'furnace-fire-put-out']]) {
+    const fireAnswer = decideLastNight(hearthHolds, id);
+    assert.equal(fireAnswer.lastNight.fire, id);
+    assert.ok(marked(fireAnswer, effect));
+    assert.equal(ending(fireAnswer).lastNight.ending, 'alone');
+  }
+  assert.equal(ending(hearthHolds).ledger.stocks.embers, 2, 'the dawn bank advances without charging the hearth twice');
+}
+
+{
+  const open = world(aidMarks, 2);
+  const profile = {...createProfile(), story: {version: 1, ledger: {version: 1, ...open.ledger},
+    unrelated: {kept: 9}}, wasteland: {version: 1, discoveredGate: true, scrap: 17}};
+  const before = structuredClone(profile);
+  assert.equal(night5Record(profile), null);
+  assert.deepEqual(night5Count(profile), {endings: 0, choices: 0});
+  assert.deepEqual(profile, before);
+  const done = ending(seeLastNightChoices(last(open), ['stand-on-road']));
+  const early = settleNight5(profile, last(open), {pay: 80});
+  assert.equal(early.ok, false);
+  assert.strictEqual(early.profile, profile);
+  const first = settleNight5(profile, done, {pay: 80});
+  assert.equal(first.ok, true);
+  assert.equal(first.profile.wasteland.scrap, 97);
+  assert.deepEqual(first.profile.story.unrelated, {kept: 9});
+  assert.deepEqual(night5Count(first.profile), {endings: 1, choices: 1});
+  assert.deepEqual(night5Record(first.profile), night5Record(JSON.parse(JSON.stringify(first.profile))));
+  const replayWorld = night5ReplayWorld(first.profile, done.world);
+  assert.deepEqual(replayWorld.ledger, open.ledger);
+  assert.deepEqual(replayWorld.open, open.open);
+  const replayRun = seeLastNightChoices(
+    finishLastNightFight(last(replayWorld), 'town', {hearthSmothered: true}), ['stand-in-town']);
+  const retelling = ending(replayRun);
+  const comparison = settleNight5(first.profile, retelling, {pay: 80});
+  assert.strictEqual(comparison.profile, first.profile, 'open comparison and quit leave the only saved copy intact');
+  assert.ok(comparison.replay.differences.some(row => row.key?.includes('cold-town') || row.kind === 'mark'));
+  assert.strictEqual(keepNight5Replay(first.profile, retelling, 'different').profile, first.profile);
+  for (const replace of [false, true]) {
+    const picked = keepNight5Replay(first.profile, retelling, comparison.replay.expected, {replace});
+    assert.equal(picked.ok, true);
+    assert.deepEqual(night5Count(picked.profile), {endings: 2, choices: 2});
+    assert.equal(picked.profile.wasteland.scrap, 97);
+    assert.equal(savedLedger(picked.profile).marks.includes('long-cold-ending/cold-town'), replace);
+  }
+  assert.deepEqual(profile, before, 'input profile is never mutated');
+}

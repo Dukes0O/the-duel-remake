@@ -1397,7 +1397,7 @@ export function createScablandsScene(course,options={}){
       // hurt: its definition names the doors drawn that way from the start (drawing only; the rules do not read it), also while it
       // still stands by the well waiting to come out.
       const hurtDoors=furnace?.battle?.hurtAtStart??stepNow?.furnaceActor?.battle?.hurtAtStart??[];
-      const doorGone=index=>index<(furnace?.hits??0)||hurtDoors.includes(FURNACE_DOOR_ORDER[index]);
+      const doorGone = index => stepNow?.furnaceOpen === true || index < (furnace?.hits ?? 0) || hurtDoors.includes(FURNACE_DOOR_ORDER[index]);
       furnacePlates.forEach((plate,index)=>{plate.visible=index>>1>2||!doorGone(index>>1);});
       // A broken door stays scorched: the left door after the first hit, the right after the second, the rear after the third.
       FURNACE_DOOR_ORDER.forEach((door,index)=>{const spot=FURNACE_DOORS[door],broken=doorGone(index);
@@ -1422,7 +1422,10 @@ export function createScablandsScene(course,options={}){
         sootMaterial.color.copy(SOOT_GREY).lerp(SOOT_BLACK,FURNACE_DOOR_ORDER.filter((_,index)=>doorGone(index)).length/OLD_SMOKE.hitsToWin);
         if(furnace?.phase==='stoke')sootMaterial.color.lerp(SOOT_ORANGE,Math.min(1,furnace.phaseSec/(furnace.battle?.stokeSec??OLD_SMOKE.stokeSec)));
       }
-      const glowingDoor=actor&&furnace?furnaceGlowingDoor(furnace):null;
+      const exposed = stepNow?.furnaceOpen === true;
+      if (furnaceRig) furnaceRig.userData.doorsOpen = exposed;
+      const glowingDoor = exposed ? (stepNow.furnaceQuenched ? null : 'rear')
+        : actor && furnace ? furnaceGlowingDoor(furnace) : null;
       for(const flame of furnaceEffects?.flames??[])flame.visible=flame.userData.door===glowingDoor;
       if(furnaceEffects)furnaceEffects.glowingDoor=glowingDoor;
       for(const vent of furnaceVents)vent.mesh.visible=vent.door===glowingDoor;
