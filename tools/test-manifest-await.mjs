@@ -93,6 +93,7 @@ loads('scablands-switch', `
   assert.equal(siteWalkData.shelter, undefined, 'released startup leaves the salt lean-to unloaded');
   assert.equal(siteWalkData.braziers, undefined, 'released startup leaves the braziers unloaded');
   assert.equal(siteWalkData.barricades, undefined, 'released startup leaves the barricades unloaded');
+  assert.equal(siteWalkData.vane, undefined, 'released startup leaves the Vane things unloaded');
   assert.equal(siteWalkData.mast, undefined, 'released startup leaves the Iron Line mast unloaded');
   assert.equal(siteWalkData.boneyard, undefined, 'released startup leaves the wrecks unloaded');
   assert.equal(siteWalkData.everburn, undefined, 'released startup leaves the well unloaded');
@@ -109,6 +110,8 @@ loads('scablands-switch', `
   assert.ok(siteWalkData.mast['iron-line/mast'].length, 'the mast is ready even when only story walking is enabled');
   assert.ok(siteWalkData.boneyard['boneyard/south'].length, 'the rolled wreck was prepared before the outing');
   assert.ok(siteWalkData.everburn['everburn/well'].length, 'the well was prepared before the outing');
+  await prepareSitesWalking({enabled: name => name === 'wasteland-town'});
+  assert.ok(siteWalkData.vane['vane/kiosk'].length, 'the Vane things are ready when the town is on');
   const loading = prepareScablandsStory(switches);
   assert.equal(loading, prepareScablandsStory(switches));
   await loading;

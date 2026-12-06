@@ -4,6 +4,7 @@ export const siteWalkData = {};
 const families = [
   ['story-choices','camps',()=>import('./camps-site-walk.js')],
   ['wasteland-town','outposts',()=>import('./outposts-site-walk.js')],
+  ['wasteland-town','vane',()=>import('./vane-site-walk.js')],
   ['deck-town','ships',()=>import('./ships-site-walk.js')],
   ['iron-line','iron',()=>import('./iron-site-walk.js')],
 ];

@@ -1,5 +1,5 @@
 import {stepSitePeople} from '../../world/site-people.js';
-import {installCampWalking, installDamWalking, installOutpostWalking, installShipsWalking} from '../../world/sites-walking.js';
+import {installCampWalking, installDamWalking, installOutpostWalking, installShipsWalking, installVaneWalking} from '../../world/sites-walking.js';
 import {followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
 import {chapterById} from '../../story/chapters.js';
 import {belowNight1Bridge, night1Recovery, night1SheetPosition, stepNight1Sheet, NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../../world/jobs/night-1-rule.js';
@@ -481,10 +481,13 @@ export function initializeWorldJob(duel, definition) {
   const townSolids=definition.kind==='town-drive'||definition.outpostSolids===true?[...definition.layout?.outposts?.solids??[],...definition.layout?.vane?.solids??[]]:[];
   if(townSolids.length){
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
-    const posts = definition.layout?.outposts;
-    const measure = posts?.outposts?.length && duel.featureFlags?.enabled('wasteland-town') === true;
-    worldJob.solidGrid.setTown(townSolids, measure ? new Set(posts.solids.map(row=>row.id)) : null);
+    const posts = definition.layout?.outposts, vane = definition.layout?.vane;
+    const town = duel.featureFlags?.enabled('wasteland-town') === true;
+    const measure = posts?.outposts?.length && town, measureVane = vane?.solids?.length && town;
+    worldJob.solidGrid.setTown(townSolids, measure || measureVane ?
+      new Set([...measure ? posts.solids : [],...measureVane ? vane.solids : []].map(row=>row.id)) : null);
     if (measure) installOutpostWalking(worldJob.solidGrid,posts);
+    if (measureVane) installVaneWalking(worldJob.solidGrid,vane);
   }
   if (definition.id === 'everburn-hot-delivery') {
     worldJob.solidGrid.setTownGate(definition.steps[0].riderSafeWall);
