@@ -72,11 +72,10 @@ WIM = {
               'plate': {'thickness': .014, 'top': 1.035, 'knit': (30, 120),
                         # The hat above this height and the flaps take this share of her face's picture detail.
                         'hat_from': 1.075, 'knit_picture': .6},
-              # The points held still when her head is thinned: from this height to this one, forward of this, no
-              # further than this either side of the middle, and one in each step of this much height (metres).
-              'keep_profile': (.93, 1.07, .015, .0025, .004),
-              # In that same stretch of her face, the faces turned less than this from straight ahead (degrees) are
-              # drawn as one piece of her head's picture.
+              # Her face: from this height to this one, and forward of this (metres).
+              'face_front': (.93, 1.07, .015),
+              # In that stretch, the faces turned less than this from straight ahead (degrees) are drawn as one
+              # piece of her head's picture.
               'face_piece': 75, 'face_fold': .972,
               # See carve_head: the side outline is restored down the middle of her face after smoothing.
               'profile_true': (.955, 1.07, .012, .004),
@@ -452,7 +451,10 @@ def repaint_head(image, person, spec):
     chin = person.z(spec['head']['chin'])
     under = ~seen & (points[:, 2] < chin + .008) & (-points[:, 1] > -.01) & (np.abs(points[:, 0]) < .05)
     filled = rgb[rows[under], cols[under]]
-    rgb[rows[under], cols[under]] = filled * np.minimum(1., lum(shadow) / np.maximum(lum(filled), 1.))[:, None]
+    # Only half way: the game's own light already shades these faces, which look down, and darkened all the way
+    # the band under her chin came out 23 darker than the photograph's.
+    target = (lum(shadow) + np.maximum(lum(filled), lum(shadow))) / 2
+    rgb[rows[under], cols[under]] = filled * np.minimum(1., target / np.maximum(lum(filled), 1.))[:, None]
     rgba = np.empty((size, size, 4), np.float32)
     image.pixels.foreach_get(rgba.ravel())
     rgba[::-1][y - pad:y + h + pad, x - pad:x + w + pad, :3] = np.clip(rgb / 255, 0, 1)
@@ -1026,46 +1028,36 @@ def carve_head(person, spec):
     bands = np.arange(low_true, high_true, step)
     middle_front = np.full(len(bands), np.nan)
     for b, z in enumerate(bands):
-        sel = (np.abs(co[:, 0]) < .0025) & (np.abs(co[:, 2] - z) < step / 2)
+        sel = (np.abs(co[:, 0]) < .004) & (np.abs(co[:, 2] - z) < step / 2)
         if sel.any():
             middle_front[b] = (-co[sel, 1]).max()
+    known = ~np.isnan(middle_front)
+    middle_front = np.interp(bands, bands[known], middle_front[known])
     target = np.interp(bands, heights, front_edge)
-    move = np.clip(np.nan_to_num(target - middle_front), -most, most)
-    move = np.convolve(np.pad(move, 1, mode='edge'), np.ones(3) / 3, 'valid')
+    # The move changes slowly with height: moved by a different amount at each step of height, the surface folded
+    # into small pleats across her brow and under her nose, which drew dark lines there by lamp light.
+    move = np.clip(target - middle_front, -most, most)
+    weights = np.exp(-.5 * (np.arange(-6, 7) / 2.5) ** 2)
+    move = np.convolve(np.pad(move, 6, mode='edge'), weights / weights.sum(), 'valid')
     reach = np.clip(1 - np.abs(co[:, 0]) / width_true, 0, 1) ** 2
-    shift = np.interp(co[:, 2], bands, move) * reach * ((co[:, 2] > low_true) & (co[:, 2] < high_true))
-    front_part = -co[:, 1] > np.interp(co[:, 2], bands, np.nan_to_num(middle_front)) - .012
+    ends = np.clip(np.minimum(co[:, 2] - low_true, high_true - co[:, 2]) / .006, 0, 1)
+    shift = np.interp(co[:, 2], bands, move) * reach * ends
+    # Only the front of the surface moves, fading out from 10 to 16 mm behind the middle line.
+    front_part = np.clip((-co[:, 1] - np.interp(co[:, 2], bands, middle_front) + .016) / .006, 0, 1)
     co[:, 1] -= shift * front_part
     blocks.data.vertices.foreach_set('co', co.ravel())
     blocks.data.update()
     print(f'  profile moved back to the photograph by up to {np.abs(move).max() * 1000:.1f} mm')
-    # Thinned now to the near level's count, and kept so: the picture is painted onto these very faces. Points down
-    # the middle of her face (from below her chin to the hat's brim) are held still, because her side outline (brow,
-    # nose, lips, chin) lies along them; thinned, the small corner under her nose and the brow were rounded away by
-    # up to 4 mm.
-    low_face, high_face, ahead_of, half, spacing = carve['keep_profile']
-    co = np.array([v.co[:] for v in blocks.data.vertices])
-    near_middle = (co[:, 2] > low_face) & (co[:, 2] < high_face) & (-co[:, 1] > ahead_of) & (np.abs(co[:, 0]) < half)
-    # In each step of height, only the point that comes furthest forward: held all along the middle, the points
-    # would leave a narrow ridge down her face.
-    held = np.zeros(len(co), bool)
-    band = np.floor(co[:, 2] / spacing)
-    for b in np.unique(band[near_middle]):
-        members = np.flatnonzero(near_middle & (band == b))
-        held[members[np.argmin(co[members, 1])]] = True
-    group = blocks.vertex_groups.new(name='thin first')
-    group.add([int(i) for i in np.flatnonzero(~held)], 1., 'REPLACE')
-    group.add([int(i) for i in np.flatnonzero(held)], 0., 'REPLACE')
+    # Thinned now to the near level's count, and kept so: the picture is painted onto these very faces. No point is
+    # held still: held points down the middle of her face folded the faces round them into a zigzag of small creases
+    # from her brim to her chin, which drew a pale streak and dark dashes across her brow. Her outline is put back
+    # before thinning (above) instead.
     activate(blocks)
     blocks.data.calc_loop_triangles()
     thin = blocks.modifiers.new('thin', 'DECIMATE')
     thin.ratio = min(1, spec['head_triangles'][0] / len(blocks.data.loop_triangles))
     thin.use_collapse_triangulate = True
-    # A point of no weight is never moved; the strength only has to be above nothing.
-    thin.vertex_group, thin.vertex_group_factor = 'thin first', 1e-6
     bpy.ops.object.modifier_apply(modifier=thin.name)
-    print(f'  head thinned with {int(held.sum())} points held down the middle of her face')
-    blocks.vertex_groups.remove(blocks.vertex_groups['thin first'])
     mesh = blocks.data
     verts = np.empty(len(mesh.vertices) * 3)
     mesh.vertices.foreach_get('co', verts)
@@ -1083,7 +1075,7 @@ def carve_head(person, spec):
     bpy.ops.object.mode_set(mode='EDIT')
     work = bmesh.from_edit_mesh(obj.data)
     layer = work.loops.layers.uv.active
-    low_face, high_face, ahead_of = carve['keep_profile'][:3]
+    low_face, high_face, ahead_of = carve['face_front']
     turn = math.cos(math.radians(carve['face_piece']))
     front_faces = set()
     work.faces.ensure_lookup_table()

@@ -1163,6 +1163,10 @@ Round 4, her lower face (`carve_head`, `repaint_head`, `jaw_gap` in `people-wim.
   forward beside the cheek.
 - **Put the side outline back after smoothing.** Smoothing fills the hollow under the lower lip by 3 mm. Move the
   front of the surface down the middle of the face back to the side photograph's outline, fading the move out over
-  12 mm either side, before thinning.
+  12 mm either side, before thinning. Let the move change slowly with height (smoothed over about a centimetre),
+  or the surface folds into small pleats that draw dark lines across the brow by lamp light. Do not hold points
+  still when thinning: held points down the middle of Wim's face folded the faces round them into a zigzag of
+  creases from brim to chin (64 folded edges; 18 without them, and the jaw gap fell from 4.5 to 2.6 mm). Count
+  the folded edges on the face (neighbouring faces more than 60 degrees apart) after each build.
 - **A photograph showing its backdrop at a point gives that point nothing.** From behind, the blue shows between
   the hair and the flaps, where the carved head is solid; `repaint_head` takes no colour from those pixels.
