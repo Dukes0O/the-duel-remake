@@ -618,6 +618,7 @@ export function attachRenderer(host, app) {
     sceneRevision++;
     lighting.apply({course,mood:app.lightingMood,winter:winterEnabled(course)?winterLightingSettings:undefined});
     world = buildEnvironment(course,{trackKits:preparedTrackKits,snow:winterEnabled(course),preload:preloadTerrain});
+    if (course.def.scablands) world.userData.vehicleForActor = actor => actorMeshes.get(actor);
     preparedTrackKits = null; preparedTrackKitKey = null; scene.add(world);
     if(hasSnowmen(course)){snowmenView=createSnowmenView(trackKitsOf(world));world.add(snowmenView.group);}
     if(hasAvalanche(course)){avalancheView=createSummitAvalancheView(course);world.add(avalancheView.group);}
@@ -1267,6 +1268,7 @@ export function attachRenderer(host, app) {
     for(const entry of worldJobVehicles){
       const actor=jobActors.find(item=>item.id===entry.id);entry.mesh.visible=!menu&&!!actor;
       if(!entry.mesh.visible)continue;
+      actorMeshes.set(actor,entry.mesh);
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh);
     }

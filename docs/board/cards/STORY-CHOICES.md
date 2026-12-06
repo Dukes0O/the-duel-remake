@@ -1,5 +1,12 @@
 # STORY-CHOICES
 
+**03:29, 6 December 2026 (Claude): Day 4 played by hand, one branch.** Real keys, memory-only save, from the gate
+queue to the night's lamps: Dot given one ember and baking for the school, Bess plated, the tower at the open west
+fence kept by one of Rell's people, the girders hauled out and home, the crane, the kiln and the rule (fire for
+work). The talk reads well in full sentences. The faults went to `DAY-4-HAUL-MARKER` (merged the same night),
+`DAY-4-CRANE-AND-KILN` and `DAY-4-DOT-VAN`. Still owed by hand: Day 4's other branches (the ships, the gas run,
+the other towers) and Night 5.
+
 Kyle's decision of 18 November 2026 (`docs/board/decisions.md`, "The story is rebuilt around choices"). Claude's card:
 design only until Kyle has read it. Nothing is built from this card before that.
 

@@ -262,6 +262,10 @@ the game.
   fits turn the hands a little further each frame. Check both sides, the boot soles and repeated identical frames.
   Keep aluminium cases grey and dirty; the painted steel tank can carry brown rust.
 
+- **A replacement driver can share the seat with the car factory’s original driver.** The Ash Dusthawk already
+  draws a helmeted racer. Fit against its drawn cushion and wheel, carry the whole car transform onto the seated body,
+  and photograph the vacant seat after the crew exits. Reuse the mesh for another crew and check its original driver.
+
 - **A part that stands on a different side in each photo** (Old Smoke's chimney: left in the rear view, right in the
   overhead view, centred in the front view) is carved away to nothing. Cut it from every mask and build it as its
   own piece wearing the side photo (`old-smoke-photo.py`).
