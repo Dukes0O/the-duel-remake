@@ -1009,6 +1009,10 @@ try:
     subprocess.run(['node', str(root / 'tools/blender/people-arm-contact.mjs'), relative,
                     '--tool=taser','--stored','--fit-taser-web','--bake'],
                    cwd=root, check=True, capture_output=True, text=True)
+    # PEOPLE-ARMS-SKIN: the skin, glove and wrist leather painted above are drawn again in code at the atlas
+    # size (one even skin tone from the rebuilt body's face, plain worn leather); the cloth rows stay.
+    subprocess.run(['node', str(root / 'tools/blender/people-arm-skin.mjs'), relative],
+                   cwd=root, check=True, capture_output=True, text=True)
     staging.replace(out)
 finally:
     # The exporter owns this disposable intermediate.

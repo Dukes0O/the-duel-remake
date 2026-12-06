@@ -52,6 +52,34 @@ The sleeve cloth (the orange tiles) is drawn at the atlas size and is not part o
 - **Nothing else changes:** the shape of the hands, the grip, the sleeve, the file sizes within 10 percent, and every
   check from PEOPLE-REBUILD-ARMS stay as they are.
 
+## Each person's hands, read from the crew photographs (5 December)
+
+All eight photographs show a short leather glove with the ends of the fingers bare, so every hand is a fingerless
+glove: plain worn leather over the palm and the first two bones of each finger, bare skin on the last bone. The
+model's glove faces end in a zigzag across that bone, so the leather is drawn on to a clean ring just past the
+glove's furthest corner on each finger (between a quarter and three fifths of the way from the joint to the tip).
+Rook wears a cream cloth wrap at the wrist, between his rolled sleeve and the glove, in today's hands; it stays, drawn
+in code as linen. The other pieces at the wrist are leather (Jax's right guard is steel with brass rims). The skin
+colour is the mean of the rebuilt crew body's own picture over the middle of its face (the `skin` box in
+`tools/blender/people-arm-colours.json`). A first try drew Rook's wrap as bare skin in his face's colour: at game
+size it read as a flat, doll-pink forearm, and `people-stand` read it 5, 35 and 33 below his body's forearm in the
+same light, so the wrap was restored.
+
+| Person | Hand | Forearm below the sleeve | Wrist piece |
+| --- | --- | --- | --- |
+| Rook | fingerless glove | covered by the wrap between the rolled sleeve and the glove | cream linen wrap |
+| Cinder | fingerless glove | bare, tattooed upper arm | leather bracer |
+| Dune | fingerless glove | bare (tattooed in the photograph) | leather wrist strap |
+| Tusk | fingerless glove | bare (faded tattoo in the photograph) | broad leather gauntlet |
+| Wren | fingerless glove | bare | short leather cuff |
+| Jax | fingerless glove | covered by his coat and guard | steel guard with brass rims (right), leather (left) |
+| Nell | fingerless glove | bare from the shoulder | leather bracer with straps |
+| Odessa | fingerless glove | bare | leather wrist band |
+
+The glove and the wrist pieces keep the mean colour that was matched to each body in the game's light earlier;
+only their drawing changes; Rook's linen keeps the mean colour of his earlier wrap the same way. The tattoos are
+left out of the skin for now (Tusk's was an enlarged photograph).
+
 ## Checks
 
 1. A new check, seen failing on today's eight files first: in each `-arms-skin` picture, the skin area holds no hard
