@@ -1047,3 +1047,21 @@ Cinder's respirator, belt pouches and cylinder now project from her clothes. The
 - **Carve the face before projecting its portrait.** Trace smooth rings around the occupied front and profile
   silhouettes. The nose projects beyond the cheek only near the centre of the face. Blend the portraits by the
   angle around the head. The side of the nose should still take colour from the front photograph.
+
+### A child's body (PEOPLE-REBUILD-NIGHT-2, 5 December)
+
+- **A child is built from the child's table, never from an adult made smaller.** The table is
+  `tools/blender/child_proportions.py`, with a row for 6, for 9-10 and for 14. Each row sets the height, the heads
+  tall, the legs as a share of the height, the shoulder width in heads, each bone's length and each part's girth.
+  The base body keeps its own joint names. `tools/blender/people-wim.py` builds Wim's plain body on the female base
+  from the six-year-old's row, and the plain grown woman beside her for scale.
+- **Measure the crotch on the trunk only.** A child's legs meet near the middle line, and a crotch measured on every
+  point there runs down the inside of the thighs.
+- **A grown woman's chest, waist and hips stay unless the trunk is reshaped.** Stretching the bones leaves them.
+  Pull the trunk, with the tops of the thighs, towards the table's sections at the hips, navel and chest, then smooth
+  it.
+- **Stand bare feet on open ground.** The camera stand's usual spot in the home yard draws its ground a few
+  centimetres above where people stand, and bare feet vanish into it. Wim's stand file finds the nearest open ground
+  first.
+- **The story rig has no finger joints.** A child who points uses the whole hand; the fingers are drawn together
+  before export.

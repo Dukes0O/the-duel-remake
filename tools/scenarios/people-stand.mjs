@@ -399,6 +399,8 @@ function sheet(inspection = false) {
 export async function run(context) {
   const catalogueUrl=new URL('../../src/world/cast.js',import.meta.url);
   const catalogue=existsSync(catalogueUrl)?await import(catalogueUrl.href):null;
+  if (process.env.PEOPLE_STAND==='wim' && process.env.PEOPLE_STAND_TRIAL==='wim')
+    return (await import('./people-stand/wim.mjs')).wimStand(context);
   const cast=castList(catalogue);
   const ids=new Set([...cast.keys(),...crew,'brian','hands']);
   const selection=process.env.PEOPLE_STAND??'clinker,cinder,hands';
