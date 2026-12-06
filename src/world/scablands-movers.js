@@ -13,7 +13,9 @@ export const TRUCK_GRADE = GROUND.gripGrade;
 export function stepMover(from, to, {radius = .4, grade = TRUCK_GRADE, solids = true, grid, height, moverId, walkCandidates, tunnels} = {}) {
   let x = to.x, z = to.z, blocked = false;
   const dx = to.x - from.x, dz = to.z - from.z, distance = Math.hypot(dx, dz);
-  const surface = Number.isFinite(height) ? (px, pz) => scablandsActorHeightAt(px, pz, height) : scablandsSurfaceHeightAt;
+  const terrain = Number.isFinite(height) ? (px, pz) => scablandsActorHeightAt(px, pz, height) : scablandsSurfaceHeightAt;
+  const crossing = grade === FOOT_GRADE && grid?.walking?.crossingGroundAt;
+  const surface = crossing ? (px,pz) => crossing(px,pz,height ?? from.y) ?? terrain(px,pz) : terrain;
   const ground = tunnels && Number.isFinite(height)
     ? (px, pz) => tunnels.groundAt({x: px, y: height, z: pz}, height, surface(px, pz))
     : surface;
