@@ -2,9 +2,9 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-## Moved to Claude, in a laptop lane (6 December 2026)
+## Moved to a Claude cloud session (6 December 2026)
 
-Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission. A Claude cloud session could not be started while Kyle was on Remote Control. Kyle, 6 December 2026, when the app refused to start a cloud session while he was on Remote Control: "Just open a lane now and keep going." So one Claude session in a laptop lane builds the three Open Scablands cards in turn (OPEN-T-FINDS, then OPEN-T-SALT-MILE, then OPEN-T-ROAD), each on its own branch and pull request; this card's branch is `c/open-t-finds`, from pull request 206 at `04968310b` (branch `codex/open-t-finds`), with round 2 below and then part 2. The round 2 that the Codex chat made never reached GitHub. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude session.
+Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so a Claude cloud session that Claude started and steers builds it on branch `cloud/OPEN-T-FINDS` and keeps this line of work afterwards. It starts from pull request 206 at `04968310b` (branch `codex/open-t-finds`), with round 2 below and then part 2, and opens a new pull request in place of 206. The round 2 that the Codex chat made never reached GitHub. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".
 
 ## Back to Codex: part 1, round 2 (Claude, 5 December 2026, 01:27)
 

@@ -14,5 +14,4 @@ None.
 
 ## Latest release
 
-30 November 2026, build 26.11.30 17:07 UTC (master `4b666e3c2`): raiders stay down, fly off and burst into fireworks;
-the combo text is fixed; the launcher reaches 6 m; the career restore is gone. Reload any open game tab to get it.
+6 December 2026, build 26.12.06 18:31 UTC (master `52bb3d41f`): a copy of the career is kept in Documents\The Duel\saves; a lost career offers Load this copy or Start a new career; SpikeyFerns and dukes00 are rebuilt once; the crew's hands are even; the engine shifts down after nitro; a lesson passes at "Your turn". Close the black game window and start the game again once.

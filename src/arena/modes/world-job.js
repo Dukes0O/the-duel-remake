@@ -53,6 +53,8 @@ import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
 import {TIN_TOWN_GATE, TIN_TOWN_SWING_SECONDS} from '../../world/tin-town-gate.js';
+import {EXILE_CAMP} from '../../world/tin-town-exile-places.js';
+import {stepTinTownAmends, syncTinTownExile, tinTownExilePeople} from '../../world/jobs/tin-town-exile-runtime.js';
 import {BRAND_RULE, brandSwingReady, defenceBrandSeconds} from '../../world/jobs/brand-rule.js';
 import {night1Carry} from '../../world/night-1-presentation.js';
 import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
@@ -572,6 +574,8 @@ export function initializeWorldJob(duel, definition) {
   syncIronLine(duel, worldJob);
   syncDeckTown(duel, worldJob);
   beginPeopleHarm(duel, worldJob);
+  syncTinTownExile(worldJob, 0);
+  if (worldJob.open && worldJob.tinTownExile?.gateClosed) syncOpenPeople(worldJob);
   return true;
 }
 
@@ -2343,15 +2347,20 @@ function finishWorldJob(duel, worldJob) {
 // OPEN-ROAM: keep the cast array stable while figures move. The renderer
 // uses its identity to decide when a different group needs to be loaded.
 function syncOpenPeople(worldJob) {
-  const cast = worldJob.open.parts.people?.cast ?? [];
+  const stationed = tinTownExilePeople(worldJob);
+  const routineCast = worldJob.open.parts.people?.cast ?? [];
+  const cast = stationed.length ? routineCast.filter(person => !stationed.some(post => post.id === person.id)) : routineCast;
   // A storyline may take someone from a fixed post for a scene (Dace's morning takes Moss from his shed): while the moving
   // cast holds that person, the post stands empty, so nobody is placed twice (OPEN-DACE-MOSS-TWICE).
-  const fixed = (worldJob.fixedOpenPeople ?? []).filter(post => !cast.some(person => person.id === post.id) &&
+  const fixed = [...(worldJob.fixedOpenPeople ?? []), ...stationed].filter(post =>
+    !cast.some(person => person.id === post.id) && (!stationed.some(person => person.id === post.id) || stationed.includes(post)) &&
     (!worldJob.peopleHarmOn || !worldJob.peopleHarm?.people[post.id] || worldJob.peopleHarm.people[post.id].health > 0));
   let people = worldJob.storyPeople;
   // OPEN-DOORS: people at fixed posts (the shed staff) stand after the routine cast and are not moved here.
   const changed = !people || cast.length + fixed.length !== people.length ||
-    cast.some((person, i) => person.id !== people[i].id || worldJob.peopleHarmOn && person.harmId !== people[i].harmId);
+    cast.some((person, i) => person.id !== people[i].id || worldJob.peopleHarmOn && person.harmId !== people[i].harmId) ||
+    (stationed.length > 0 || worldJob.tinTownExileShut) &&
+      fixed.some((person, i) => person.id !== people[cast.length + i].id);
   if (changed) {
     // The live routine owns a patient's route. The story figure only copies its pose.
     const placements = worldJob.peopleHarmOn ? cast.map(person => ({...person, action: 'stand'})) : cast;
@@ -2431,6 +2440,37 @@ function placeThreadCar(duel, place, armour) {
     airHeight: 0, verticalSpeed: 0,
     headingError: Number.isFinite(place.heading) ? place.heading - course.at(nearest.s).heading : 0,
     ...(armour !== undefined && {combatWrecking: false, armor: armour})});
+}
+
+export function moveToTinTownCamp(duel) {
+  const {state} = duel, job = state.arena?.worldJob;
+  if (!job?.tinTownExile?.gateClosed) return false;
+  syncTinTownExile(job, 0);
+  if (state.onFoot) {
+    job.vehicle = null;
+    if (job.tinTownExileLoan) {
+      state.armor = job.tinTownExileOwnArmour;
+      job.tinTownExileLoan = false;
+    }
+  }
+  placeThreadCar(duel, EXILE_CAMP.carStart);
+  if (!state.onFoot) placeWorldFighter(duel, EXILE_CAMP.footStart);
+  putFighterOnGround(duel, state.fighter, EXILE_CAMP.footStart);
+  Object.assign(state.fighter, {yaw: EXILE_CAMP.footStart.heading, speed: 0, knockedDown: false, knockdownRemaining: 0});
+  job.tinTownExileFadeUntil = state.stageTimeSec + 1.2;
+  return true;
+}
+
+function takeCampFlatbed(duel, job, view) {
+  if (!job.tinTownExile?.gateClosed || !view.onFoot || job.tinTownExileLoanTaken || !view.interact ||
+      job.job.steps[job.job.stepIndex]?.kind !== 'roam') return;
+  const feet = view.fighter?.position, bed = EXILE_CAMP.flatbed;
+  if (!feet || Math.hypot(feet.x - bed.x, feet.z - bed.z) > 3.6) return;
+  job.tinTownExileLoan = job.tinTownExileLoanTaken = true;
+  job.tinTownExileOwnArmour = duel.state.armor;
+  job.vehicle = startWorkVehicle('flatbed', {enabled: true});
+  placeThreadCar(duel, bed, duel.state.maxArmor);
+  duel._storyCallout("Tin Town's flatbed is ready for the amends.", 4, true);
 }
 
 function applyOpenFootMissionRequest(duel, worldJob, request) {
@@ -2520,12 +2560,15 @@ export function stepWorldJob(duel, dt) {
 }
 
 function runWorldJobStep(duel, worldJob, dt, bopHit) {
+  if (worldJob.tinTownEjectionPending) return null;
   const state = duel.state;
   if (worldJob.peopleHarmOn) {
     syncPeopleHarmTown(worldJob);
     const listener = state.onFoot ? state.fighter : position(duel, state);
     applyQueuedPeopleInjuries(duel, worldJob, listener);
     if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+    if (worldJob.tinTownEjectionPending) return null;
+    syncTinTownExile(worldJob, dt);
   }
   if (isCarriedFootFighter(worldJob.job.steps[worldJob.job.stepIndex])) {
     worldJob.clockSec = state.stageTimeSec;
@@ -2654,7 +2697,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (next.done) return finishWorldJob(duel, worldJob);
     return null;
   }
-  if (duel.course.def.scablands && worldJob.definition.id === 'everburn-hot-delivery' &&
+  if (!worldJob.tinTownExile?.gateClosed && duel.course.def.scablands && worldJob.definition.id === 'everburn-hot-delivery' &&
       worldJob.job.steps[0]?.riderSafeWall) {
     const gate = worldJob.job.steps[0].riderSafeWall, car = position(duel, state);
     const open = !state.onFoot && Math.hypot(car.x - gate.x, car.z - gate.z) <= 20;
@@ -3057,6 +3100,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       reportPeopleBrand(duel, worldJob, view.fighter, openStep.events, true);
       applyQueuedPeopleInjuries(duel, worldJob, point);
       if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+      if (worldJob.tinTownEjectionPending) return null;
     }
     syncHomeGround(duel, worldJob, dt);
     if (openStep.leave) worldJob.roamExit = openStep.leave;
@@ -3090,6 +3134,12 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     }
   }
   worldJob.gasCarContacts = [];
+  if (worldJob.peopleHarmOn && view.brandSwing && previousStepState.brandSeconds > 0) {
+    reportPeopleBrand(duel, worldJob, view.fighter, next.events, true);
+    applyQueuedPeopleInjuries(duel, worldJob, point);
+    if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
+    if (worldJob.tinTownEjectionPending) return null;
+  }
   worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
   playChapterCues(duel, next.events, point);
   routeWorldNight2(duel, worldJob, previousStep, next);
@@ -3104,7 +3154,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     for (const event of next.events) if (event.cue) duel.emit({mesaBorerCue: event.cue});
   }
   if (worldJob.open && currentStep?.kind === 'roam' && worldJob.vehicle?.id === 'flatbed' &&
-      duel.featureFlags?.enabled('home-ground') === true) {
+      !worldJob.tinTownAmends?.trip?.loadKg && duel.featureFlags?.enabled('home-ground') === true) {
     syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);
   }
   if (currentStep?.kind === 'day-4-girders' && currentStep === next.steps[next.stepIndex]) syncHaulVehicle(worldJob);
@@ -3136,11 +3186,6 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   // FIELD-BATTLE-ASH: how the battle ended, fixed by the escort step the moment Big Bess arrived ('won' or 'arrived').
   if (next.stepState.ending) worldJob.battleEnding = next.stepState.ending;
   state.worldJobThingsHit = [];
-  if (worldJob.peopleHarmOn && view.brandSwing && previousStepState.brandSeconds > 0) {
-    reportPeopleBrand(duel, worldJob, view.fighter, next.events, true);
-    applyQueuedPeopleInjuries(duel, worldJob, point);
-    if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
-  }
   // Slow Ride's stop and distance cap govern this movement tick, including
   // the six still seconds in which Moss works on the tank.
   if (bopHit && [next.events, openStep?.events].some(events =>
@@ -3353,6 +3398,20 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   applyRequests(duel, worldJob, next.requests);
   if (openStep) {
+    takeCampFlatbed(duel, worldJob, view);
+    const amends = stepTinTownAmends(duel, worldJob, view, dt);
+    if (amends) {
+      syncHaulVehicle(worldJob, amends.loadKg);
+      for (const event of amends.events ?? []) {
+        if (event.type !== 'haulDelivered') playHaulEvent(duel, worldJob, event, point);
+      }
+    }
+    if (worldJob.tinTownExileShut) {
+      const marker = amends?.marker;
+      state.arena.markers = [...(state.arena.markers ?? []).filter(row => row.owner !== 'tin-town-amends'),
+        ...(marker ? [{...marker.position, id: marker.id, kind: 'ring', owner: 'tin-town-amends', radius: marker.radius}] : [])];
+      if (worldJob.tinTownAmends) worldJob.tinTownAmends.marker = marker;
+    }
     // A part's line brings its own caption.
     for (const request of openStep.requests) if (request.type === 'say' && request.lineId && typeof request.text === 'string')
       worldJob.definition.captions = {...worldJob.definition.captions, [request.lineId]: request.controlText ?? request.text};

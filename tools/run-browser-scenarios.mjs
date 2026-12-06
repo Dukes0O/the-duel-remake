@@ -11,6 +11,9 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
+  {prefixes:['harm-thrown-out'], paths:['src/app.js','src/world/tin-town-exile-places.js','src/world/tin-town-exile-view.js',
+    'src/world/open/tin-town-exile.js','src/world/jobs/tin-town-exile-runtime.js','src/world/open/open-save.js',
+    'src/arena/modes/world-job.js','src/world/scablands-scene.js']},
   {prefixes:['harm-car-bump'], paths:['src/sim-contacts.js','src/world/jobs/people-car-bump.js','src/world/jobs/people-harm.js','src/world/story-people-view.js']},
   {prefixes:['harm-mission-failed'], paths:['src/app.js','src/screen-results.js','src/screen-results.css','src/arena/arena-event.js',
     'src/world/jobs/people-harm-runtime.js','src/world/open/open-save.js','src/sound-bank.js']},
@@ -215,7 +218,7 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-long-haul.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
-export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||
+export const guardsSavedProgress = name => name.startsWith('career-') || ['harm-thrown-out','harm-mission-failed','preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||
   /save|storage|backup|restore|archive|migrat|pay|reward/.test(name);
 const shared = new Set(['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js']);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;

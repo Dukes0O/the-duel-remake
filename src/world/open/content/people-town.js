@@ -11,7 +11,7 @@ const track = (...stops) => ({kind: 'track', loop: true, stops: stops.map(([east
 const inside = {fact: 'mark', id: 'walkers-inside'};
 const resident = (id, day, dusk, dark, needs) => ({id, figure: id, home: 'tin-town',
   routine: {day, dusk, dark}, talk: id, needs});
-const background = (id, day, dusk, dark) => ({...resident(id, day, dusk, dark), talk: null});
+const background = (id, role, day, dusk, dark) => ({...resident(id, day, dusk, dark), role, talk: null});
 
 const centre = LAND.at('tin-town');
 const offset = ({x, z}) => [x - centre.x, z - centre.z];
@@ -42,14 +42,14 @@ export const TOWN_PEOPLE = Object.freeze(requireSound([
 
 // These ambient figures have no ledger or dialogue entries.
 export const TOWN_BACKGROUND = Object.freeze([
-  background('tin-cook',
+  background('tin-cook', 'cook',
     track([7, 20], [24, 11, 18, 'cook'], [19, 3], [12, 11], [13, 24], [27, 18, 10]),
     post(24, 11, 'cook'), post(24, 13, 'sleep')),
-  background('tin-porter',
+  background('tin-porter', 'porter',
     track([-9, 35, 0, 'stand', 'haul-sack'], [-23, 58, 12, 'haul-sack'], [-8, 29],
       [27, 19, 10, 'haul-sack', 'haul-sack']),
     post(-23, 58, 'sit'), post(25, 17, 'sleep')),
-  background('tin-child',
+  background('tin-child', 'child',
     track([5, -54], [...washingLines, 8], [6, -54], [5, -34], [-17, -36, 10, 'carry-bucket', 'carry-bucket'],
       [-4, -30, 0, 'stand', 'carry-bucket'], [3, -32]),
     wander(-19, -36, 2), post(-18, -34, 'sleep')),
@@ -62,5 +62,5 @@ export const WALKER_COMPANIONS = Object.freeze(Array.from({length: 8}, (_, index
   const east = -29 + (index % 4) * 4;
   const south = -22 + Math.floor(index / 4) * 6;
   return {...resident(id, track([east, south, 20], [east, south + 1.5, 10]),
-    post(east, south + 1), post(east, south, 'sit'), inside), talk: null};
+    post(east, south + 1), post(east, south, 'sit'), inside), role: 'companion', talk: null};
 }));

@@ -6,6 +6,27 @@ A 3D browser arcade racer with two-lap circuits, gravel shortcuts, mountain clim
 
 ### What players get now
 
+- **Careers kept on the laptop too (6 December).** Chrome has deleted the saved careers three times.
+  The game now also writes a copy of the career to `Documents\The Duel\saves` on this laptop
+  about ten seconds after it saves, keeping the newest 20 and one a day for 30 days. If Chrome
+  loses the career again, the game offers **Load this copy**, or **Start a new career** when
+  there is no copy, and clears nothing until a button is pressed. The two careers Chrome lost
+  on 5 December, SpikeyFerns and dukes00, are rebuilt once from Kyle's list: ranks 12 and 10,
+  40,000 credits and 30,000 scrap each, ten cars and about half the medals. After this release
+  the black game window must be closed and the game started again once.
+- **The crew's hands (6 December).** In a fight on foot, each crew member's own hands and
+  forearms are drawn from his or her body: one even skin tone in that person's colour and a
+  plain fingerless leather glove.
+- **Engine sound after nitro (6 December).** When the nitro ends on the ground, the automatic
+  gearbox shifts down as a real one does instead of letting the revs sag. The shift changes
+  only what you hear, the rev bar and the gear number, never the car's speed.
+- **Driving lessons (6 December).** A lesson is passed, and saved, when you reach "Your turn",
+  and a clean "Beat me" win passes it too. The next lesson, the boards, Next Up and the Lab's
+  challenges open on that pass, and "Beat me" still pays its reward once.
+- **Smaller fixes (6 December).** A menu keeps its scroll, its open sections and the highlighted
+  button after a purchase. On foot, the click that takes the mouse no longer fires as well. The
+  Medevac winch also reels in with [ and pays out with ]. With a pad, half a stick walks and a
+  full stick runs. The main menu no longer stumbles on a cold first load.
 - **Raiders go flying (30 November).** A raider you run down or rocket in a Wasteland
   race now stays down for the rest of the race; a slow bump still only knocks him over.
   Hit one hard and he flies 40 to 80 m in a spinning arc. Some land with dust and a
