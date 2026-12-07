@@ -134,8 +134,10 @@ A route's target gets no extra mark in the view: the small map already rings it,
 stand in the middle.
 
 Kyle then asked for the same on every screen (BOXES-ASIDE-ALL). In the car the right edge holds the clock, the
-placing and the standings, so the car's way column (the way to the depot in a fuel run) stands at the upper left under
-the course heading, and the reward line stands just above the speed readout. In the Scablands the job bars and the
+placing and the standings, so in races and arenas the way column (the way to the depot in a fuel run, and YOUR CAR on
+foot) stands at the upper left under the course heading, in the car and on foot alike; it stands at the right edge
+only while the Scablands map, with its compass and map key, shows. The car's reward line stands just above the speed
+readout. In the Scablands the job bars and the
 seen bar stand at the upper left under the heading; on Home Ground the ground's prompt and its hammer bar stand in the
 lower right over the hands column, and the burst gauge at the lower left over the health strip. In the helicopter brief
 notices stand in the strip along the top edge and the hook prompt in the lower right, just above the instrument bar. In

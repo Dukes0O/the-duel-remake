@@ -9,8 +9,12 @@
 /* FOOT-BOXES-ASIDE (Kyle, 7 December 2026): on foot the middle of the view shows the game. Only the aiming mark stands there,
    and a health bar stands over the person it measures. The way (the lamp bar, the story's routes, then the car) is a column
    at the right edge under the map key; the hands (the prompt, then what is held) are the lower right corner, where the speed
-   readout stands in the car. The open big map has its own list of ways, so both columns go while it is open. */
-.combat-upgraded-hud.on-foot .combat-foot-ways{position:absolute;right:22px;top:196px;width:240px;display:flex;flex-direction:column;gap:6px}
+   readout stands in the car. The open big map has its own list of ways, so both columns go while it is open.
+   BOXES-ASIDE-ALL: in races and arenas the right edge holds the clock, the placing and the standings, so there the way column
+   stands at the upper left under the course heading, in the car and on foot alike. It moves to the right edge under the map
+   key only while the Scablands map (compass and map key) shows. */
+.combat-upgraded-hud .combat-foot-ways{position:absolute;left:35px;top:178px;width:250px;display:flex;flex-direction:column;gap:6px}
+#stage:has(> .world-hud:not([hidden])) .combat-upgraded-hud.on-foot .combat-foot-ways{left:auto;right:22px;top:196px;width:240px}
 .combat-foot-ways>.combat-lamp-progress{order:-1}
 .combat-foot-ways>.combat-foot-car:not(.combat-foot-town){order:1}
 .combat-upgraded-hud.on-foot .combat-foot-kit{position:absolute;right:35px;bottom:31px;min-width:200px;max-width:min(320px,30vw);display:flex;flex-direction:column;gap:4px}
@@ -82,10 +86,8 @@
 
 .bounty-screen-arrow{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:2px;color:#ffd773;pointer-events:none;text-shadow:0 2px 4px #000;font-weight:800;font-size:11px;z-index:3}
 .bounty-screen-arrow[hidden]{display:none}
-/* BOXES-ASIDE-ALL (Kyle, 7 December 2026): the way to the depot is a row of the way column, its arrow in the depot's colour.
-   In the car the right edge holds the clock, the placing and the standings, so the car's way column stands at the upper
-   left under the course heading, beside the job's own words; on foot the row joins the column at the right edge. */
-.combat-upgraded-hud:not(.on-foot) .combat-foot-ways{position:absolute;left:35px;top:178px;width:250px;display:flex;flex-direction:column;gap:6px}
+/* BOXES-ASIDE-ALL (Kyle, 7 December 2026): the way to the depot is a row of the way column (placed with the column at the
+   top of this sheet), its arrow in the depot's colour; in the car its words and arrow are larger. */
 .combat-upgraded-hud .combat-foot-ways>.combat-foot-fuel{display:flex;align-items:center;justify-content:flex-start;gap:8px;border:1px solid #ffc283a8;border-left:3px solid var(--way-colour,#ffc283);background:#142126e8;padding:6px 10px;white-space:nowrap;box-shadow:0 3px 12px #000a}
 .combat-foot-fuel .combat-foot-car-arrow{color:var(--way-colour,#ffbc72)}
 .combat-upgraded-hud:not(.on-foot) .combat-foot-fuel b,.combat-upgraded-hud:not(.on-foot) .combat-foot-fuel strong{font-size:14px}

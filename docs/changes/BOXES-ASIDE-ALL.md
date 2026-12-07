@@ -4,8 +4,11 @@
 only on foot. Seven boxes that stood centred in the middle of a play screen now stand at an edge:
 
 - Car, fuel run: the 72-pixel arrow over the rear-view mirror is now a row of the way column, "CYAN DEPOT · 53 m" with
-  an arrow in the depot's colour (`src/combat-hud.js`, `src/combat-hud.css`). In the car the column stands at the upper
-  left under the course heading; on foot the row joins the column at the right edge. `fuelArrowPresentation` also
+  an arrow in the depot's colour (`src/combat-hud.js`, `src/combat-hud.css`). In races and arenas the whole way column
+  (with YOUR CAR on foot) stands at the upper left under the course heading, in the car and on foot, because their right
+  edge holds the clock, the placing and the standings; it stands at the right edge under the map key only while the
+  Scablands map shows (`#stage:has(> .world-hud:not([hidden]))`). This also fixes a fault FOOT-BOXES-ASIDE brought into
+  arenas: on foot its YOUR CAR row stood on the placing line. `fuelArrowPresentation` also
   returns the row's name.
 - Car: the reward line ("+N NOTORIETY · FINISH TO KEEP") stands just above the speed readout at the lower right.
 - Scablands, Everburn job 1: the SEEN bar leaves the mirror for the job bars' place at the upper left (`src/world/world-hud.css`).
