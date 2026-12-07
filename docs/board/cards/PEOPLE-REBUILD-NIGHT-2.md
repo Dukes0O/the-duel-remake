@@ -425,6 +425,34 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   `test-night-2`, `test-night-2-rest`, `test-people-bodies`, the four guards and the build, and pictures in the running
   game at Night 2's own light of the scout at the pump, the pursuer at the west opening, a crew man from a wrecked
   buggy and a rider at the wheel of a buggy on the siege ring and in the fight.
+- **How Night 2's people move into the game (settled by Claude, 7 December 2026, before the code).** Today the game
+  draws all twelve with their old drawings, and only the camera stand draws the rebuilt bodies (`trialBody`).
+  1. **The files.** The nine built files move from `trial/` to `people/` (`wim`, `rell`, `dace`, `moss` and
+     `walker-1` to `walker-4`), each with its lines in the credits, the catalogue, `test-people-bodies` and
+     `test-blender-output`. `CAST_BODIES` gives each person his or her file; walkers 5 to 8 take the file of the body
+     they share, and every walker wears the head and coat shade `WALKER_LOOKS` gives her, in the game as on the stand.
+  2. **Width.** A body from `people/` is measured from its person's photographs and keeps its own width; the cast
+     list's width applies only to the old shared drawings, so Rell's 1.13 no longer widens her.
+  3. **Two levels.** Wim and the four walker bodies each have a near and a far level; Rell, Dace and Moss have one.
+     The people view draws the far level when a person stands more than 12 m from the player's eye, and the near
+     level inside that, as the Ash men are drawn.
+  4. **What they carry.** Rell's salt rake and Dace's lantern go with their rebuilt bodies wherever they appear.
+  5. **Borrowers keep the old drawings.** Many named people borrow a Night 2 person's figure today (`CAST_STAND_INS`:
+     Captain Imre on walker 1, Bo on Wim, Bram and Spanner on Dace, Nan Tallow on Moss's town drawing, and others). A
+     named person who borrows one of these figures keeps that figure's old drawing until he or she has a body of
+     his or her own (`PEOPLE-REBUILD-BORROWERS`), so nobody wears a Walker's carved face. An unnamed extra drawn with a
+     walker's figure wears that walker's new body: an extra in a walker's clothes is one of the walkers. So
+     `town/story-walkers.glb`, its recipe and its rows in the list of expected failures stay while any borrower
+     draws them, and go with the last borrower. A borrower's row in `CAST_STAND_INS` names the old drawing he or
+     she wears (`walker-1-old`, and `moss-town` for Nan Tallow). Moss's own row for his town drawing goes in this
+     step. His two other drawings, the still figure among Tin Town's folk (`moss-folk`, inside
+     `scablands/folk.glb`) and the figure drawn in code beside Big Bess on the Slow Ride
+     (`src/world/gas-load-view.js`), are replaced by his body in the next step, with his movements at Bess, and their
+     rows go then.
+  6. **Checks.** `test-people-bodies`, `test-story-people`, `test-night-2`, `test-blender-output`,
+     `test-walker-looks`, `test-walk-solids`, `test-repo-hygiene`, the lane tier and the build, the `story-people` and
+     `story-night-2` scenes, and pictures in the running game: the gate at 8 m by lamp light with Rell, Dace and Wim,
+     the Walkers' camp with walkers near and far, Moss at the hearth, and Captain Imre still in his old drawing.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men
@@ -450,8 +478,8 @@ body"), added in the same commit as Wim's body.
 
 **2. The crowd.** A walker keeps no separate carved body for the crowd. The town draws a walker's lighter level
 (at most 1,740 triangles) whenever she is one of many or more than twelve metres away, and her near body only when
-the player stands beside her. `town/story-walkers.glb`, its recipe and its rows in the list of expected failures are
-deleted when the eighth walker is in.
+the player stands beside her. `town/story-walkers.glb`, its recipe and its rows in the list of expected failures stay
+while a borrower draws them (see "How Night 2's people move into the game" above).
 
 **3. The people.**
 
@@ -494,4 +522,5 @@ settles that too.
 
 **Checks, when it starts:** `test-people-bodies`, `test-story-people`, `test-night-2`, `test-blender-output`,
 `test-repo-hygiene`, every older suite that names what the card changes, the four guards and `npm run build`.
-Each rebuilt walker leaves the list of expected failures (`town/story-walkers/* backdrop`).
+The old drawings' rows in the list of expected failures (`town/story-walkers/* backdrop`) leave with the last
+borrower who draws them.
