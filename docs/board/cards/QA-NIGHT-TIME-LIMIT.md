@@ -11,8 +11,13 @@ run is never counted as a full-tier pass for a release. Windows' own limit on th
 The night is now full only on Saturday, by hand or with no earlier record; every other night is the usual night, which
 compares with the newest night record and picks suites with a new `--tier night` and scenarios by area, with the save
 and pay guards and 25 main-game scenarios added every night. 19 picture-only scenes run only for their own files. The
-release question is answered by `releaseCover` in `tools/build-status.mjs`. Open: a night that failed is not carried
-into the next night's pick, so a failure that no later change touches is not run again until the next full night.
+release question is answered by `releaseCover` in `tools/build-status.mjs`. A night that failed is not yet carried into
+the next night's pick; that is QA-NIGHT-CARRY-FAILURES.
+
+**Merged (7 December 2026, Claude).** At the merge Claude took five story and open-land scenes and two that switch on
+unfinished work off the main-game list, put seven scenes a player can reach in their place, and added a test that no
+main-game scene needs a switch that is off. The card closes when the night of 8 December writes its record inside the
+six hours.
 
 The short board entry controls current state, ownership, dependencies and locks.
 

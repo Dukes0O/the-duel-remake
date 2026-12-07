@@ -306,9 +306,14 @@ export const guardsSavedProgress = name => name.startsWith('career-') || ['harm-
 // the same way (the test-runner's SHARED_FILES holds the same list for suites), and no area names it.
 export const SHARED_GAME_FILES = Object.freeze(['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js','src/feature-flags.js']);
 
-// These scenarios between them play the main game, so every night runs them whatever changed: a race on several courses,
-// the menus and garage, the Bowl's Show Night, the Scablands open land, a story night, walking on foot, the helicopter,
-// the Lab, a Grand Prix and the arena. Each plays or drives; none only takes pictures. All passed on the night of 7 December.
+// These scenarios between them play the main game a player can reach (every switch they need is on), so every night runs
+// them whatever changed: races on several courses, the menus and garage, the Bowl's Show Night and a Turn Show, the hidden
+// road, walking on foot, the helicopter and its jobs, the Lab, a Grand Prix, the arena, a convoy raid, a warlord and the
+// Deep. Each plays or drives; none only takes pictures. All passed on the night of 7 December or in Claude's run of the
+// scenes that night did not reach. The open land and the story nights are behind switches that are off (Claude, at the
+// merge, 7 December 2026); when they are switched on for players, a few of their scenarios join this list. The driving
+// lessons and the Bowl's layout scene switch on unfinished work as they start (tyre-slip, arena-tricks), so they are not
+// on it either; lesson 1 runs every night anyway, as a save guard.
 export const MAIN_GAME_SCENARIOS = Object.freeze([
   'grand-prix',          // a full eight-car Grand Prix field: start lights, first corner, running order, results screen
   'harbour-night',       // a night race on Harbour Lights from the start lights through the old town
@@ -316,17 +321,17 @@ export const MAIN_GAME_SCENARIOS = Object.freeze([
   'qualifying',          // the menu into qualifying laps, saved by the game itself
   'pit-lane',            // a pit stop in a race, serviced on the fixed game clock
   'crash-counter',       // rock hits in an ordinary race spending crash slots
-  'drive-lesson-run',    // lesson 1 played through Watch me, Follow me and the result card
+  'heli-jobs',           // the helicopter jobs played end to end (lesson 1 runs every night as a save guard)
   'menus-stay-put',      // the menus keep their place as the player moves through them
   'car-loadout-armory',  // the garage and armory: choosing a car's loadout
   'earned-cars',         // the garage medal sheet and the new-medal line on the results screen
   'bowl-rex-fight',      // the Bowl's Show Night five: the Scrapasaurus fight from the menu
-  'bowl-hud-layout',     // the Bowl's screen layout while a show is played
-  'open-roam',           // walking and driving the open Scablands
-  'open-find-camp',      // finding a camp in the open Scablands
-  'open-checkpoint',     // a roam job and an Easy fight on the Mall Road
-  'story-day-3',         // a story day: the escort delivery advances the story
-  'story-ledger',        // the Story Wall with a new player
+  'bowl-rivals',         // the Bowl's rivals on a Show Night
+  'bowl-turns',          // a Turn Show for two named players, as two players share the keyboard
+  'hidden-road',         // the hidden road found and driven
+  'convoy-raid',         // a convoy raid
+  'tollkeeper',          // the Tollkeeper's warlord fight
+  'rescue-finish',       // a helicopter rescue at Summit, arrival and hoist
   'onfoot-rpg-wrench',   // on foot: the rocket launcher and the wrench
   'onfoot-camera-choice',// on foot: the camera choice
   'heli-continue',       // the helicopter lands, shuts down and the race setup carries on

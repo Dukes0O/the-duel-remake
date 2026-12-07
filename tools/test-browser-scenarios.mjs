@@ -573,6 +573,17 @@ test('QA-NIGHT-IMPACT: a scenario with no area is not picked, and nothing change
   }
 });
 
+// Claude, at the merge (7 December 2026): the main game is what a player can reach, so no scenario on the list may need a
+// switch that is off for players.
+test('QA-NIGHT-IMPACT: every main-game scenario needs only switches that are on for players', async () => {
+  const {FEATURE_STATES} = await import('../src/feature-flags.js');
+  for (const name of suite.MAIN_GAME_SCENARIOS) {
+    const text = await readFile(new URL('./scenarios/' + name + '.mjs', import.meta.url), 'utf8');
+    for (const [, list] of text.matchAll(/flags=([a-z0-9,-]+)/g))
+      for (const flag of list.split(',')) assert.equal(FEATURE_STATES[flag], 'on', name + ' needs the switch ' + flag + ', which is not on for players');
+  }
+});
+
 test('QA-NIGHT-IMPACT: picture-only scenarios are left out of --all and run only for their own files', async () => {
   assert.equal(new Set(suite.PICTURE_ONLY_SCENARIOS).size, suite.PICTURE_ONLY_SCENARIOS.length);
   const all = (await suite.namedScenarios()).filter(name => !suite.FRAME_STAGE_SCENARIOS.includes(name));

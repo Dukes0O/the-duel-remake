@@ -110,7 +110,8 @@ Each check runs once, at the builder, on a branch with current `integration/wast
     shared file (`game.js`, `main.js`, `render3d.js`, `app.js`, `config.js`, `feature-flags.js`). The long suites that
     name a changed file run too. Every night also runs the smoke set, the four guards, the scenarios that guard saved
     progress or pay, and the main-game scenarios (`MAIN_GAME_SCENARIOS` in `tools/run-browser-scenarios.mjs`: races,
-    the menus, a Show Night, the Scablands, a story night, on foot and the helicopter). Combat balance runs when a
+    the menus, the Bowl, the hidden road, the arena, on foot, the helicopter, the Lab and the Deep; only what a player
+    can reach, so none needs a switch that is off). Combat balance runs when a
     combat file changed, and the frame check when the timed scene or its code changed. Work behind an off switch is
     checked by its own suites and scenarios only, until its switch goes on.
   - **The full night** is Saturday's: the full tier (always `--jobs 4`), the frame check, combat balance and every
