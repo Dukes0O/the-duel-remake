@@ -98,7 +98,8 @@ export const pageFunctions = {
     const car = document.querySelector('.combat-foot-car');
     const m = meter?.getBoundingClientRect(), c = car?.getBoundingClientRect();
     if (!m?.height || !c?.height || getComputedStyle(car).visibility === 'hidden') return null;
-    return {meterBottom: m.bottom, carTop: c.top};
+    return {meter: m.toJSON(), car: c.toJSON(),
+      overlap: m.left < c.right && m.right > c.left && m.top < c.bottom && m.bottom > c.top};
   },
   talk: () => {
     const talk = document.querySelector('.story-talk:not([hidden])');
@@ -326,8 +327,9 @@ export async function run(context) {
       if (now.aimWords) fail('The car-aim words showed on his ground.', now.aimWords);
       await wait('hudShows', '.world-hud-home', true);
       const hammerHud = await evaluate('hammerHud');
-      if (!hammerHud || hammerHud.meterBottom >= hammerHud.carTop)
-        fail('The hammer progress should sit above the YOUR CAR distance strip.', hammerHud);
+      // FOOT-BOXES-ASIDE: the car row moved from under the hammer bar to the way column at the right edge; it must still show and stay clear.
+      if (!hammerHud || hammerHud.overlap)
+        fail('The hammer progress should not cover the YOUR CAR distance strip.', hammerHud);
       await context.screenshot('home-ground-hammering');
       await evaluate('advance', 1.6);
       await key('keyUp', 'KeyB');

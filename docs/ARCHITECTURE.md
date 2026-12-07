@@ -112,3 +112,23 @@ The policy decision and rejected immediate-use balance results remain in
 `docs/board/decisions.md` under "CPU UFO is a defensive AI action". Current
 balance and exact-commit gate results belong in STATUS and the run log; the old
 preparation notes are no longer instructions.
+
+## Where things stand on the screen
+
+Kyle asked on 7 December 2026 that information boxes stop covering the player's view (FOOT-BOXES-ASIDE). Every box
+on a play screen has one of three places:
+
+1. **In the world, beside what it measures.** A health bar stands over the person or car it measures and moves with
+   it, so the player can see whose health it is.
+2. **In the middle, only what asks for the player's attention.** The aiming mark and the hit marks, spoken and story
+   lines, talk and choices, title and result cards, the countdown, the objective banner the player must act on now,
+   and maps or menus the player opens.
+3. **At the edges, everything else.** On foot (races, arenas, world jobs, the Night stories, the Everburn and Home
+   Ground share one layer in `src/combat-hud.js`) the way column stands at the right edge under the map key: the lamp
+   bar, then the story's routes, then YOUR CAR, each row with an arrow that turns as the compass needle does. The
+   hands column stands in the lower right corner, where the speed readout stands in the car: the prompt about what is
+   held ("HOLD FIRE TO BURN"), then the equipment panel. The reward line stands above the hands column. Both columns go
+   while the big map is open, which lists the ways itself.
+
+A route's target gets no extra mark in the view: the small map already rings it, and a mark on a far target would
+stand in the middle.
