@@ -184,6 +184,18 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   dimly and its tin is dull, rusted and sooty. The Night 2 code gives him no lantern: the card puts the lantern at the
   ford, and on Night 2 Auntie Solder's ladle is drawn beside him while he is chased and caught. The model has 6,500
   triangles in 384 KB: `docs/board/looks/people-night-2-dace/round-1.jpg`.
+- **Dace, round 2 (Claude, 6 December 2026), not yet scored.** The judge scored round 1 at 76 at talk distance and 84
+  at 8 m and found the head short of his photographs. His hair's mass is now carved from the hair's own outline on
+  both head photographs. The crown rows had been set below the top of his hair, which cut it off flat and left a pale
+  lid on his crown; they are now set at the top of each outline. The hair is painted from the photographs' hair only,
+  with the sky caught inside it filled from the hair beside it. Twenty curling tufts break the outline, the ones on top
+  lying flat. The top of his hair is raised 6 mm, so his head is 7.0 heads tall at rest and 7.07 in the stand's pose
+  (the table: 7.0). His neck is drawn into his photographs' width, which closes the flaps at the collar. Under his
+  chin the paint was 112 in lightness against his cheeks' 145 and is now 136, so the dark patch by lamp light that
+  remains is shading of his chin's downward-facing underside. His boots are painted brown from the boots' own area and
+  are a fifth wider. The lantern's tin is dented and rusted in patches and streaks, and its glass shows a warm colour
+  by lamp light and stays dim by day, with no new light in the scene. His profile is left as it was. The model has
+  7,500 triangles in 407 KB: `docs/board/looks/people-night-2-dace/round-2.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

@@ -322,7 +322,7 @@ export async function daceStand(context) {
     await call(settle);
   }
   const report = {spot: open};
-  await call(text, ['Dace, fourteen, round 1: dressed from his photographs, holding up his lantern'], 10, 28, 22, '#fff', true);
+  await call(text, ['Dace, fourteen, round 2: his hair carved and painted from the hair, his head larger, his chin, neck and boots mended'], 10, 28, 22, '#fff', true);
   const T = {w: 528, h: 520};
   const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .85, fov: 55};
   // Angles from the way he faces.
@@ -380,7 +380,7 @@ export async function daceStand(context) {
   const h = report.head, talk = Object.values(report.talk).map(t => t.headPixels);
   await call(text, ['Measured'], 8, y + 22, 18, '#fff', true);
   await call(text, [
-    `Height ${h.top.toFixed(3)} m (his card and the table's fourteen-year-old: ${TABLE.height} m); head, crown of his hair to chin, ${(h.top - h.chin).toFixed(3)} m; ${(h.top / (h.top - h.chin)).toFixed(2)} heads tall (the table: ${TABLE.heads.toFixed(1)}, read from his photographs instead)`,
+    `Height ${h.top.toFixed(3)} m (his card and the table's fourteen-year-old: ${TABLE.height} m); head, crown of his hair to chin, ${(h.top - h.chin).toFixed(3)} m; ${(h.top / (h.top - h.chin)).toFixed(2)} heads tall (the table: ${TABLE.heads.toFixed(1)})`,
     `Head at talk distance: ${Math.min(...talk) === Math.max(...talk) ? Math.min(...talk) : Math.min(...talk) + ' to ' + Math.max(...talk)} px tall; camera ${Object.values(report.talk)[0].fromHead} m from his head`,
     `Triangles: ${h.triangles} (limit 8,000)`,
   ], 8, y + 50, 16);

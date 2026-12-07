@@ -682,10 +682,38 @@ function fitSaltRake(figure, action) {
 // his closed right hand, his upper arm raised forward and his forearm higher still, so it hangs at his chest's height
 // a little to his right and lights the way in front of him. It hangs straight down from his fist and swings a little.
 // Built in code like the salt rake; put away while he sits or sleeps; for now it goes only with his rebuilt trial
-// body. The tin is dull, dented and rusted, sooty at the top; the glass is dirty amber with a low glow, never bright.
-// Sizes in metres; `shoulder`, `spread` and `elbow` are his right arm's bends in radians, `sway` the most it swings.
+// body. The tin is dull, dented and rusted, sooty at the top. The glass is dirty amber: by day it stays dim, and at
+// night it glows faintly with the flame's colour, a lit colour on the glass only, with no light of its own cast on
+// anything. Sizes in metres; `shoulder`, `spread` and `elbow` are his right arm's bends in radians, `sway` the most it
+// swings, `glow` how strongly the glass shows the flame's colour by day and at night.
 const LANTERN = Object.freeze({bail: .062, globe: [.034, .05, .1], fount: [.06, .064, .045], shoulder: -.85,
-  spread: .12, elbow: -1, sway: .05});
+  spread: .12, elbow: -1, sway: .05, glow: {day: .18, night: .95}});
+
+// Dents pressed into a round tin shape: each point within a dent's reach of its middle is pushed in towards the
+// shape's middle line, most at the middle. Each dent is [angle round, height, reach, depth] in radians and metres.
+function dentTin(geometry, dents) {
+  const {position} = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i), r = Math.hypot(x, z);
+    if (r < 1e-4) continue;
+    let push = 0;
+    for (const [angle, height, reach, depth] of dents) {
+      const turn = Math.atan2(z, x) - angle, round = turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+      const gap = Math.hypot(round * r, y - height);
+      if (gap < reach) push += depth * (1 + Math.cos(Math.PI * gap / reach)) / 2;
+    }
+    if (push) position.setXYZ(i, x * (1 - push / r), y, z * (1 - push / r));
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Night as the rest of the game reads it for the world job (raider-flight.js): Night 1 or Night 2 at night, or the
+// open land at dusk or in the dark.
+function worldNight(worldJob) {
+  const day = worldJob?.open?.partOfDay ?? worldJob?.definition?.open?.partOfDay;
+  return !!worldJob?.night2?.night || !!worldJob?.night1 || day === 'dark' || day === 'dusk';
+}
 
 function addLantern(figure) {
   const {root, owned} = figure;
@@ -696,14 +724,17 @@ function addLantern(figure) {
   const tinMaterial = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .82});
   // Tried first, lighter tin and clearer amber glass read by day as a new lamp with a bright orange glass.
   const glassMaterial = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .55,
-    emissive: 0x4a2c0e, emissiveIntensity: .22});
+    emissive: 0x6a3a12, emissiveIntensity: LANTERN.glow.day});
   const tin = new THREE.Color(0x58554d), rust = new THREE.Color(0x5a3a26), soot = new THREE.Color(0x221f1c);
   const amber = new THREE.Color(0x4f3a22), smoked = new THREE.Color(0x231b14);
   // Heights down from the bail's top, which is in his fist.
   const globeTop = -.125, globeFoot = globeTop - tall, fountMiddle = globeFoot - fountTall / 2;
+  // Rust in patches, and in streaks running down from them.
   const paintTin = (geometry, sooty = 0) => paintPoints(roughen(geometry, .003), (x, y, z, colour) => {
     colour.copy(tin).multiplyScalar(.8 + .3 * at(x, y, z));
-    if (chance(Math.round((x + 1) * 40) * 3 + Math.round((y + 1) * 40)) > .72) colour.lerp(rust, .7);
+    const column = Math.round((Math.atan2(z, x) + 4) * 9);
+    if (chance(column * 3 + Math.round((y + 1) * 40)) > .64) colour.lerp(rust, .75);
+    else if (chance(column + 300) > .8) colour.lerp(rust, .45);
     colour.lerp(soot, sooty);
   });
   const shapes = [];
@@ -720,10 +751,12 @@ function addLantern(figure) {
     ...[-1, 1].map(side => part(paintTin(new THREE.CylinderGeometry(.0045, .0045, -bail - fountMiddle, 5, 3)),
       tinMaterial, side * bail, (-bail + fountMiddle) / 2)),
     // The cap over the glass, black with soot, and its short chimney.
-    part(paintTin(new THREE.CylinderGeometry(.028, .058, .035, 10, 1), .75), tinMaterial, 0, globeTop + .0175),
+    part(paintTin(dentTin(new THREE.CylinderGeometry(.028, .058, .035, 12, 2), [[2.2, -.004, .02, .006]]), .75),
+      tinMaterial, 0, globeTop + .0175),
     part(paintTin(new THREE.CylinderGeometry(.016, .018, .02, 8, 1), .85), tinMaterial, 0, globeTop + .045),
-    // The fount, the oil tank it stands on, dented.
-    part(paintTin(new THREE.CylinderGeometry(fountTop, fountFoot, fountTall, 12, 2), .1), tinMaterial, 0, fountMiddle),
+    // The fount, the oil tank it stands on, dented in three places.
+    part(paintTin(dentTin(new THREE.CylinderGeometry(fountTop, fountFoot, fountTall, 16, 4),
+      [[.6, .004, .022, .008], [2.9, -.01, .018, .006], [4.6, .01, .015, .005]]), .1), tinMaterial, 0, fountMiddle),
     // The wire guard round the glass: two hoops and four uprights.
     ...[globeTop - .01, globeFoot + .03].map(y => {
       const hoop = part(paintTin(new THREE.TorusGeometry(belly + .006, .002, 3, 14), .3), tinMaterial, 0, y);
@@ -749,13 +782,14 @@ function addLantern(figure) {
   owned.push(...shapes, tinMaterial, glassMaterial);
   lantern.visible = false;
   root.add(lantern);
-  figure.lantern = {node: lantern, palm: socket};
+  figure.lantern = {node: lantern, palm: socket, glass: glassMaterial};
 }
 
-function fitLantern(figure, action, clock) {
-  const {node, palm} = figure.lantern;
+function fitLantern(figure, action, clock, night) {
+  const {node, palm, glass} = figure.lantern;
   node.visible = action !== 'sit' && action !== 'sleep' && !(figure.seated > .5);
   if (!node.visible) return;
+  glass.emissiveIntensity = night ? LANTERN.glow.night : LANTERN.glow.day;
   const {joints} = figure;
   poseBone(joints.upper_armR, LANTERN.shoulder, 0, LANTERN.spread);
   poseBone(joints.forearmR, LANTERN.elbow);
@@ -873,7 +907,7 @@ export function createStoryPeopleView(loadAsset) {
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
         if (figure.rake) fitSaltRake(figure, posed.action);
-        if (figure.lantern) fitLantern(figure, posed.action, clock);
+        if (figure.lantern) fitLantern(figure, posed.action, clock, worldNight(worldJob));
         const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
         const bump = person.carBump;
         const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;

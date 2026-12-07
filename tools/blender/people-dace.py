@@ -23,6 +23,16 @@ line of his mouth stays (`lift_shadows`); the hair that hangs beside his jaw on 
 its outline before painting (`head_shot`); the collar's and cuffs' inner caps in the colour of the shirt or the skin
 beside them (`light_caps`); his arms lowered only part of the way, so they stand clear of his body (`rest_angle`).
 
+Round 2 mended his head. His hair's mass is carved from the hair's own outline on both head photographs, with the
+crown rows set at the top of each cleaned outline (`set_crowns`), since a crown row set lower cut the hair off flat
+and left a pale lid on top. The outlines lose strands thinner than 6 pixels and the sky caught inside the hair is
+filled from the hair beside it (`opened`, `head_shot`); the sides of his hair that face partly forward are painted
+from the front photograph's hair (`hair_at_sides`); the top is raised 6 mm so his head is 7.0 heads tall
+(`raise_crown`); twenty curling tufts break the outline, the top ones lying flat (`add_tufts`). His neck is drawn
+into his photographs' width and depth so no flaps of skin stand out at the collar (`close_neck`). The paint under his
+chin is brought towards his cheeks' lightness (`lift_under_chin`). His boots are painted brown from the boots' own
+area and widened by a fifth (`brown_boots`, `widen_boots`).
+
 blender -b --factory-startup -t 2 --python tools/blender/people-dace.py -- --root . [--render DIR]
 """
 import argparse
@@ -34,7 +44,6 @@ from pathlib import Path
 
 H = 1.58 / (1464 - 187)   # metres for each pixel of his body photographs (crown row 187 to the ground at row 1464)
 COLLAR, HEM = 368, 806
-SHIRT = 420   # a row of his front photograph where his grey undershirt shows in the open neck of his shirt
 DACE = {
     'out': 'dace.glb', 'base': 'Male', 'height': 1.58,
     'photos': 'night-2/dace-{}.jpg', 'side_file': 'left', 'blue': True,
@@ -58,23 +67,48 @@ DACE = {
         'ankleL': (414, 1395, .025), 'ankleR': (601, 1395, .025),
     },
     # The chin's row and the row the neck runs down to inside the collar, on the front photograph; then each head
-    # photograph's centre column, crown row (the top of his hair's mass, not the strays) and chin row. The side head
-    # photograph's centre is set between where his nose and his ear put it against the body's side photograph.
-    'head': {'chin': 350, 'neck_to': COLLAR + 22, 'close': {'front': (528, 122, 885), 'side': (538, 170, 882)}},
+    # photograph's centre column, crown row and chin row. The side head photograph's centre is set between where his
+    # nose and his ear put it against the body's side photograph. The crown rows are not written here: each is the
+    # top of the hair's own mass on that photograph once the loose strays are taken off its outline (`set_crowns`),
+    # so the carved hair rounds over at the top. In round 1 the crown rows were set below the hair's top, and the
+    # carve was cut off flat at his height, leaving a pale lid 10 cm across on his crown.
+    # His chin is set 10 rows below where it is on the body photograph, so his head is 7.1 heads into his height,
+    # nearer the table's 7 than the photograph's 7.8: at 7.5, in round 1, his head looked small and him older.
+    'head': {'chin': 360, 'neck_to': COLLAR + 22, 'close': {'front': [528, None, 885], 'side': [538, None, 882]},
+             'eyes': {'front': 520, 'side': 544}},
+    # Loose strays of hair, thinner than this many pixels, are taken off the head photographs' outlines before the
+    # head is carved and painted: carved, they stood out as spikes, and painted, they mixed the blue backdrop into the
+    # hair. Loose ends are built instead as tufts (`add_tufts`).
+    'hair_open': 6,
+    'crown_lift': .006,
     # On the front head photograph locks of his hair hang beside his jaw below the ears; carved from the front they
     # would make lumps beside his jaw and neck. They leave that photograph's outline: on each of these rows,
     # everything left of the first column and right of the second, the line of his jaw (row, left, right).
     'hair_cut': ((708, 320, 735), (740, 327, 728), (770, 339, 716), (800, 346, 705), (830, 349, 702)),
+    # His neck below the jaw, as wide and as deep as the head photographs show it (half widths, metres): the carve
+    # takes the collar's spread on the head photographs for neck, which stood out as pale flaps at its foot.
+    'neck': (.047, .045),
+    # Tufts of hair breaking his outline: how many, each one's length and thickness at its root (metres).
+    # Standing straight out, 3 to 5.5 cm long, in the first try they read as horns; curled back by more than a half
+    # turn, in the second, they curled back into his hair and hid.
+    'tufts': {'length': (.032, .046), 'thick': .005},
+    # His boots from the row where they begin on the body photographs: made wider by this share, and their colour on
+    # every body photograph shifted from the photographs' pinkish grey to brown (red, green and blue multiplied).
+    # In round 1 they came out narrow and pinkish and read from the front as bare feet.
+    'boots': {'row': 1316, 'wider': .22, 'colour': (1., .92, .72), 'toes': (1400, .88)},
     # His cheeks moved back after carving, as Rell's were (see `recede_cheeks`): the most (metres), how far out from
     # his middle that is reached, how far above the chin it reaches; then the height of his mouth above the chin
     # (metres) and the share of the move kept beside it.
     'cheeks': (.022, .05, .105, .032, 1.),
     # Where his lower face's own shadows are lifted on each head photograph (rows, columns, the box's half width in
     # pixels, the most a pixel is brightened, the lightness the box is brought up to): below the nose, ahead of the ear
-    # (see `lift_shadows`). His cheeks are about 140 to 148 in lightness and his lower face 114 to 125. The front
-    # zone ends just under his chin (row 885), so the jaw's shadow on his neck is not lifted into a streak.
-    'shadow_lift': {'dace-head-front.jpg': ((640, 900), (300, 760), 32, 1.5, 146),
-                    'dace-head-left.jpg': ((640, 900), (150, 520), 32, 1.5, 142)},
+    # (see `lift_shadows`), then how many pixels the zone fades over at its top and at its bottom. His cheeks are about
+    # 140 to 148 in lightness and his lower face 114 to 125. The front zone ends just under his chin (row 885), so the
+    # jaw's shadow on his neck is not lifted into a streak, and it fades out over only 20 pixels there: fading over 60,
+    # in round 1, it hardly reached his chin, which stayed 18% darker than his cheeks and read by lamp light as a
+    # goatee.
+    'shadow_lift': {'dace-head-front.jpg': ((640, 905), (300, 760), 32, 1.5, 148, (60, 20)),
+                    'dace-head-left.jpg': ((640, 900), (150, 520), 32, 1.5, 144, (60, 20))},
     # His palms face forward on the body photographs, far paler than the backs of his hands: the skin on each hand's
     # box is brought to his face's colour on the front head photograph (rows, columns of his left cheek).
     'hand_skin': ((600, 690), (330, 470)),
@@ -94,7 +128,7 @@ DACE = {
         'side': (760, 725, 870, 840), 'left': (760, 725, 870, 840)}},
     'shells': [
         {'name': 'shirt', 'kind': 'column', 'rows': (COLLAR, HEM), 'around': 20, 'power': 2.35, 'limit': 'armpits',
-         'outline_error': .004, 'collar': (.024, .012, .012), 'weights': 'trunk', 'caps': {'top': (.8, .014)},
+         'outline_error': .004, 'collar': (.024, .012, .012), 'weights': 'trunk', 'caps': {'top': (.6, .022)},
          'avoid': 'hands'},
         {'name': 'arm', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
          'around': 12, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': (.86, .01)}},
@@ -143,30 +177,47 @@ sys.argv = own_arguments
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 import child_proportions as table
 
 
+def opened(mask, width):
+    """The outline without anything thinner than about `width` pixels: loose strays of hair."""
+    return B['grow'](B['shrink'](mask, width), width)
+
+
 def head_shot(*arguments):
-    """The library's photograph, with the hair beside his jaw taken out of the front head photograph's outline. Its
-    pixels are then filled from his jaw and neck beside them, as the library fills the backdrop, so no hair colour is
-    painted there. Then his lower face's shadows are lifted on both head photographs."""
+    """The library's photograph of his head, made ready for carving and painting his hair from the hair alone.
+    On the front head photograph the hair beside his jaw is taken out of the outline. On both, loose strays are taken
+    off the outline, and inside it the hair's pixels that the blue backdrop shows through (bluer than they are red)
+    are put aside with the outline's rim. Everything put aside is filled from the hair or skin beside it, as the
+    library fills the backdrop, so no sky or backdrop is painted into his hair. Then his lower face's shadows are
+    lifted on both head photographs."""
     shot = B['Shot'](*arguments)
-    if Path(arguments[1]).name == 'dace-head-front.jpg':
+    name = Path(arguments[1]).name
+    before = int(shot.mask.sum())
+    if name == 'dace-head-front.jpg':
         edges = DACE['hair_cut']
         rows = np.arange(edges[0][0], edges[-1][0] + 1)
         first = np.interp(rows, [e[0] for e in edges], [e[1] for e in edges])
         last = np.interp(rows, [e[0] for e in edges], [e[2] for e in edges])
         cols = np.arange(shot.mask.shape[1])
-        before = int(shot.mask.sum())
         for row, a, b in zip(rows, first, last):
             shot.mask[row, (cols < a) | (cols >= b)] = False
-        shot.photo.bleed(B['shrink'](shot.mask, 2))
-        shot.photo._rgb = None
-        shot.rgb = shot.photo.rgb().astype(np.float32)
-        shot.near = B['grow'](shot.mask, 3)
         print(f'  hair beside the jaw left out of the front head photograph: {before - int(shot.mask.sum())} pixels')
-    lift = DACE['shadow_lift'].get(Path(arguments[1]).name)
+    shot.mask = opened(shot.mask, DACE['hair_open'])
+    rgb = shot.photo.rgb().astype(float)
+    chin_row = DACE['head']['close']['front' if name == 'dace-head-front.jpg' else 'side'][2]
+    bluish = rgb[..., 2] > rgb[..., 0] - 4
+    bluish[chin_row:] = False
+    known = B['shrink'](shot.mask, 3) & ~bluish
+    shot.photo.bleed(known, passes=16)
+    shot.photo._rgb = None
+    shot.rgb = shot.photo.rgb().astype(np.float32)
+    shot.near = B['grow'](shot.mask, 3)
+    print(f'  {name}: {before - int(shot.mask.sum())} pixels of strays off the outline, '
+          f'{int((shot.mask & ~known).sum())} rim and backdrop pixels in the hair filled from beside them')
+    lift = DACE['shadow_lift'].get(name)
     if lift:
         lift_shadows(shot, *lift)
     return shot
@@ -195,12 +246,12 @@ def recede_cheeks(person, spec):
     print(f'  cheeks moved back by up to {amount * 100:.1f} cm on {int((rows * across * front > .05).sum())} points')
 
 
-def lift_shadows(shot, rows, cols, radius, most, level):
+def lift_shadows(shot, rows, cols, radius, most, level, fades=(60, 60)):
     """The head photographs' own deep shadows on his lower face belong to the light they were taken in; painted on
     his carved face they read as a beard. On his skin there each pixel is brightened by as much as its surroundings (a
     box `radius` pixels wide) fall short of `level`, by at most `most` times. The whole box is lifted alike, so his
-    lips and the line of his mouth stay darker than the skin beside them. The zone fades in over 60 pixels at each
-    edge, so no edge of it shows across his face or neck."""
+    lips and the line of his mouth stay darker than the skin beside them. The zone fades in over `fades` pixels at
+    its top and its bottom and over 60 at each side, so no edge of it shows across his face or neck."""
     rgb = shot.rgb
     light = rgb.mean(axis=2)
     total = np.pad(light, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
@@ -214,7 +265,7 @@ def lift_shadows(shot, rows, cols, radius, most, level):
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     skin = shot.mask & (r > g) & (g > b) & (r - b > 25)
     fade = 60.
-    down = np.clip(np.minimum(np.arange(h) - rows[0], rows[1] - np.arange(h)) / fade, 0, 1)
+    down = np.clip(np.minimum((np.arange(h) - rows[0]) / fades[0], (rows[1] - np.arange(h)) / fades[1]), 0, 1)
     across = np.clip(np.minimum(np.arange(w) - cols[0], cols[1] - np.arange(w)) / fade, 0, 1)
     zone = down[:, None] * across[None, :]
     gain = 1 + np.where(skin, np.clip(level / np.maximum(around, 1.), 1., most) - 1, 0.) * zone
@@ -280,8 +331,10 @@ def add_posed_hands(person, base):
 def light_caps(person, caps):
     """The library closes the shirt's collar and the arms' cuffs a little way inside with a dark patch, so an open end
     never shows the sky. Round the neck and the wrists that patch shows as a black gap between skin and cloth, so those
-    caps take another colour: the collar's takes his undershirt's, from the open neck of his shirt at row `SHIRT`, and
-    each cuff's takes his wrist's skin 3 cm beyond it. The trousers' caps stay dark."""
+    caps take another colour: the collar's takes the shirt's own cloth, as the inside of a collar is the same cloth,
+    and each cuff's takes his wrist's skin 3 cm beyond it. The trousers' caps stay dark. In round 1
+    the collar's took his undershirt's grey; with his neck brought in, in round 2, it showed beside his neck as grey
+    patches."""
     mesh = caps.data
     layer = mesh.uv_layers[0].data
     collar = person.z(COLLAR)
@@ -299,13 +352,24 @@ def light_caps(person, caps):
         aim = joints['tip' + side] - joints['wrist' + side]
         places[side] = (joints['wrist' + side], texel('hand' + side, joints['wrist' + side] + aim / np.linalg.norm(aim) * .03))
     counts = {'neck': 0, 'L': 0, 'R': 0}
-    neck = None
+    shirt = next(p['object'].data for p in person.parts if p['name'] == 'shirt')
+    shirt_co = np.empty(len(shirt.vertices) * 3)
+    shirt.vertices.foreach_get('co', shirt_co)
+    shirt_co = shirt_co.reshape(-1, 3)
+    shirt_uv = np.zeros((len(shirt_co), 2))
+    for loop in shirt.loops:
+        shirt_uv[loop.vertex_index] = shirt.uv_layers[0].data[loop.index].uv
     for polygon in mesh.polygons:
         centre = np.mean([mesh.vertices[i].co[:] for i in polygon.vertices], axis=0)
         if centre[2] > collar - .06:
-            if neck is None:
-                neck = texel('shirt', np.array((0., -.3, person.z(SHIRT))))
-            uv, key = neck, 'neck'
+            # Each corner takes the shirt's own picture at the nearest point of the shirt, so the lid inside his
+            # collar is the shirt's cloth, shaded as the cloth beside it is; one colour for all of it read as flat pale
+            # patches beside his neck.
+            for index, vertex in zip(polygon.loop_indices, polygon.vertices):
+                point = np.array(mesh.vertices[vertex].co[:])
+                layer[index].uv = shirt_uv[int(np.argmin(np.linalg.norm(shirt_co - point, axis=1)))]
+            counts['neck'] += 1
+            continue
         else:
             side = next((s for s, (wrist, _) in places.items() if np.linalg.norm(centre - wrist) < .07), None)
             if side is None:
@@ -314,7 +378,7 @@ def light_caps(person, caps):
         for index in polygon.loop_indices:
             layer[index].uv = uv
         counts[key] += 1
-    print(f'  caps recoloured: {counts["neck"]} faces round the neck in his undershirt\'s colour, {counts["L"]} and '
+    print(f'  caps recoloured: {counts["neck"]} faces round the neck in the shirt\'s cloth, {counts["L"]} and '
           f'{counts["R"]} at the wrists in his skin\'s')
 
 
@@ -359,6 +423,249 @@ def add_satchel(person, spec):
           f'{top - bottom:.2f} m tall, {2 * half_depth:.2f} m long')
 
 
+def set_crowns(spec):
+    """Each head photograph's crown row: the top of the hair's own mass once loose strays are taken off the outline,
+    on the front photograph; on the side one, the row that puts his eyes at the same height as the front one does
+    (the two photographs' hair stands differently high). The side photograph's own top is printed beside it."""
+    head = spec['head']
+    folder = root / 'tools/blender/references'
+    tops = {}
+    for name, file in (('front', 'head-front'), ('side', 'head-left')):
+        rgb = B['Photo'](folder / spec['photos'].format(file)).rgb().astype(int)
+        mask = opened((rgb[:, :, 2] - rgb[:, :, 0] < 65) | (rgb[:, :, 2] - rgb[:, :, 1] < 52), spec['hair_open'])
+        tops[name] = int(np.flatnonzero(mask.sum(axis=1) >= 20)[0])
+    front, side = head['close']['front'], head['close']['side']
+    eyes = head['eyes']
+    front[1] = tops['front']
+    share = (eyes['front'] - front[1]) / (front[2] - front[1])
+    side[1] = int(round((eyes['side'] - share * side[2]) / (1 - share)))
+    print(f'  crown rows: front {front[1]}, side {side[1]} (the side photograph\'s hair reaches row {tops["side"]})')
+
+
+def close_neck(person, spec):
+    """His neck below the jaw brought within the width and depth his head photographs show it, round the head
+    joint's middle line: the carve took the collar's spread on the head photographs for neck."""
+    half_x, half_y = spec['neck']
+    head = next(part['object'] for part in person.parts if part['name'] == 'head')
+    chin = person.z(spec['head']['chin'])
+    mesh = head.data
+    co = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    middle = person.joints['head'][1]
+    reach = np.sqrt((co[:, 0] / half_x) ** 2 + ((co[:, 1] - middle) / half_y) ** 2)
+    below = np.clip((chin - .006 - co[:, 2]) / .012, 0, 1)
+    pull = np.where(reach > 1, 1 / np.maximum(reach, 1e-6), 1.)
+    share = 1 - below * (1 - pull)
+    co[:, 0] *= share
+    co[:, 1] = middle + (co[:, 1] - middle) * share
+    mesh.vertices.foreach_set('co', co.ravel())
+    mesh.update()
+    print(f'  neck: {int((share < .98).sum())} points brought in to {2 * half_x:.3f} m wide and {2 * half_y:.3f} m deep')
+
+
+def brown_boots(person, spec):
+    """His boots' colour on every body photograph shifted from pinkish grey to brown, and their toes darkened."""
+    boots = spec['boots']
+    for name in ('front', 'rear', 'side'):
+        shot = person.shots[name]
+        part = shot.rgb[boots['row']:]
+        inside = shot.mask[boots['row']:]
+        part[inside] = part[inside] * np.array(boots['colour'], np.float32)
+        toe_row, toe = boots['toes']
+        shot.rgb[toe_row:][shot.mask[toe_row:]] *= toe
+    print(f'  boots browned on the body photographs below row {boots["row"]}')
+
+
+def widen_boots(person, spec):
+    """His boots made wider about each ankle, fading in over 3 cm above where they begin, on the legs and on the
+    caps closing their soles."""
+    boots = spec['boots']
+    top = person.z(boots['row'])
+
+    def wider(points, side):
+        ankle = person.joints['ankle' + side][0]
+        grow = 1 + boots['wider'] * np.clip((top + .015 - points[:, 2]) / .03, 0, 1)
+        points[:, 0] = ankle + (points[:, 0] - ankle) * grow
+        return points
+    for side in 'LR':
+        leg = next(part['object'] for part in person.parts if part['name'] == 'leg' + side)
+        co = np.empty(len(leg.data.vertices) * 3)
+        leg.data.vertices.foreach_get('co', co)
+        leg.data.vertices.foreach_set('co', wider(co.reshape(-1, 3), side).ravel())
+        leg.data.update()
+    verts = np.array(person.caps['verts'], float)
+    low = verts[:, 2] < top + .02
+    for side, sign in (('L', -1), ('R', 1)):
+        mine = low & (np.sign(verts[:, 0]) == sign)
+        verts[mine] = wider(verts[mine], side)
+    person.caps['verts'] = [tuple(v) for v in verts]
+    print(f'  boots {boots["wider"]:.0%} wider below {top:.2f} m')
+
+
+def hair_at_sides(person, spec, image, front):
+    """The sides of his head above his ears painted again from the front head photograph wherever that photograph
+    shows hair there. The library paints a head's sides from the side photograph, and on his the skin of his temples
+    stands in front of his hair, so the hair hanging over his temples on the front photograph was painted as skin and
+    his hair read from the front as a cap sitting on top of his head."""
+    head = next(part['object'] for part in person.parts if part['name'] == 'head')
+    positions, normals, uv = B['triangles'](head)
+    w, h = image.size
+    xy = np.stack([uv[..., 0] * w, uv[..., 1] * h], axis=-1)
+    values, hit = B['raster'](xy, np.concatenate([positions, normals], axis=-1).astype(np.float32), (h, w))
+    points, facing = values[hit][:, :3].astype(float), values[hit][:, 3:].astype(float)
+    facing /= np.maximum(np.linalg.norm(facing, axis=1), 1e-9)[:, None]
+    chin = person.z(spec['head']['chin'])
+    side = np.clip((np.abs(points[:, 0]) - .05) / .02, 0, 1) * np.clip((points[:, 2] - chin - .05) / .01, 0, 1)
+    # Only where the surface faces partly forward: painted onto the head's flat sides, the front photograph's hair was
+    # drawn out into streaks.
+    side *= np.clip((-facing[:, 1] - .15) / .35, 0, 1)
+    col, row = front.px(points)
+    sample = front.sample(col, row)
+    hairy = (sample.mean(axis=1) < 85) & front.solid(col, row)
+    share = (side * hairy * .9)[:, None]
+    pixels = np.empty(w * h * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(h, w, 4)
+    pixels[..., :3][hit] = pixels[..., :3][hit] * (1 - share) + sample / 255 * share
+    image.pixels.foreach_set(pixels.ravel())
+    image.update()
+    image.pack()
+    print(f'  hair at the sides of his head painted from the front head photograph on {int((share > .1).sum())} texels')
+
+
+def lift_under_chin(person, spec, image):
+    """The paint under his chin and down the front of his neck brought towards his cheeks' lightness, by at most 18%,
+    fading out over a centimetre or two at every edge. His chin and the neck under it face downward, so by the gate's
+    lamp light they fell into a dark patch that read as a goatee, though by then their paint was within 8 to 18% of his
+    cheeks'. Each texel keeps its own hue."""
+    head = next(part['object'] for part in person.parts if part['name'] == 'head')
+    positions, normals, uv = B['triangles'](head)
+    w, h = image.size
+    xy = np.stack([uv[..., 0] * w, uv[..., 1] * h], axis=-1)
+    values, hit = B['raster'](xy, np.concatenate([positions, normals], axis=-1).astype(np.float32), (h, w))
+    points, facing = values[hit][:, :3].astype(float), values[hit][:, 3:].astype(float)
+    facing /= np.maximum(np.linalg.norm(facing, axis=1), 1e-9)[:, None]
+    chin = person.z(spec['head']['chin'])
+    x, z = points[:, 0], points[:, 2]
+    zone = (np.clip((.045 - np.abs(x)) / .015, 0, 1) * np.clip((z - (chin - .035)) / .012, 0, 1) *
+            np.clip((chin + .012 - z) / .01, 0, 1) * np.clip((-facing[:, 1] - .1) / .3, 0, 1))
+    pixels = np.empty(w * h * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(h, w, 4)
+    rgb = pixels[..., :3][hit]
+    light = rgb.mean(axis=1) * 255
+    gain = 1 + (np.clip(145 / np.maximum(light, 1), 1, 1.18) - 1) * zone
+    pixels[..., :3][hit] = np.minimum(rgb * gain[:, None], 1)
+    image.pixels.foreach_set(pixels.ravel())
+    image.update()
+    image.pack()
+    print(f'  under the chin and down the neck: {int((gain > 1.02).sum())} texels lifted')
+
+
+def raise_crown(person, spec):
+    """The top of his hair raised by spec['crown_lift'] metres, nothing at the band 6 cm below the top and the whole
+    lift at the top, so his mop stands up as it does in his front photograph before its loose strands were cut off,
+    and his head reaches the table's 7.0 heads. His face and the paint keep their places."""
+    head = next(part['object'] for part in person.parts if part['name'] == 'head')
+    mesh = head.data
+    co = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    top = co[:, 2].max()
+    share = np.clip((co[:, 2] - (top - .06)) / .06, 0, 1) ** 1.5
+    co[:, 2] += spec['crown_lift'] * share
+    mesh.vertices.foreach_set('co', co.ravel())
+    mesh.update()
+    print(f'  crown raised {spec["crown_lift"] * 1000:.0f} mm on {int((share > 0).sum())} points')
+
+
+def add_tufts(person, spec, image):
+    """Loose curling tufts breaking the hair's outline: bent, tapering tubes rooted in the hair at its top, its sides,
+    its forelock and its nape, each curling as it leaves the head, the side and back ones hanging. Each point of a
+    tuft takes its colour from the nearest point of his painted hair."""
+    head = next(part['object'] for part in person.parts if part['name'] == 'head')
+    mesh = head.data
+    co = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    uv = np.empty(len(mesh.loops) * 2)
+    mesh.uv_layers[0].data.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2)
+    index = np.empty(len(mesh.loops), int)
+    mesh.loops.foreach_get('vertex_index', index)
+    vertex_uv = np.zeros((len(co), 2))
+    vertex_uv[index] = uv
+    w, h = image.size
+    pixels = np.empty(w * h * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(h, w, 4)[..., :3]
+    colour = pixels[np.clip((vertex_uv[:, 1] * h).astype(int), 0, h - 1), np.clip((vertex_uv[:, 0] * w).astype(int), 0, w - 1)]
+    chin = person.z(spec['head']['chin'])
+    hair = (colour.mean(axis=1) < .33) & (co[:, 2] > chin + .05)
+    hair_co, hair_uv = co[hair], vertex_uv[hair]
+    centre = np.array((0., .01, chin + .11))
+    # Directions from the middle of his head: across (x), behind (y; ahead is below zero) and up (z).
+    # Where each tuft grows, as a direction from the middle of his head: across (x), behind (y; ahead is below zero)
+    # and up (z); then the way it lies along the head before it curls (the side and back ones fall).
+    aims = [((0, .2, 1), (0, -1, 0)), ((.35, .1, 1), (1, -.3, 0)), ((-.35, .1, 1), (-1, -.3, 0)),
+            ((0, -.35, 1), (.3, -1, 0)), ((.25, .45, 1), (.6, 1, 0)), ((-.3, .5, 1), (-.6, 1, 0)),
+            ((.15, -.8, .6), (.4, -.4, -1)), ((-.2, -.8, .55), (-.5, -.4, -1)), ((1, .1, .45), (.2, .3, -1)),
+            ((-1, .1, .45), (-.2, .3, -1)), ((1, .35, .05), (0, .4, -1)), ((-1, .35, .05), (0, .4, -1)),
+            ((1, -.25, .3), (0, -.2, -1)), ((-1, -.25, .3), (0, -.2, -1)), ((0, 1, .3), (.2, 0, -1)),
+            ((.45, 1, .1), (.3, 0, -1)), ((-.45, 1, .1), (-.3, 0, -1)), ((.2, 1, -.35), (.1, 0, -1)),
+            ((-.2, 1, -.4), (-.1, 0, -1)), ((.6, .7, .7), (.5, .5, -.4))]
+    low, high = spec['tufts']['length']
+    thick = spec['tufts']['thick']
+    verts, faces, uvs = [], [], []
+    segments, sides = 6, 4
+    for k, (aim, lie) in enumerate(aims):
+        aim = B['unit'](aim)
+        root_index = int(np.argmax((hair_co - centre) @ aim))
+        root_point = hair_co[root_index]
+        out = B['unit'](root_point - centre)
+        # It leaves the hair at a slant, lying the way the hair falls, and curls back towards the head, so it makes
+        # a loop beside the outline rather than standing out from it. Those on the top of his head lie flatter and run
+        # shorter, so they do not stand up off his crown like hooks.
+        lie = np.array(lie, float)
+        lie = B['unit'](lie - (lie @ out) * out)
+        up = max(float(out[2]) - .4, 0) / .6
+        direction = B['unit']((.5 + .5 * up) * lie + (.85 - .6 * up) * out)
+        turn_axis = B['unit'](np.cross(out, direction))
+        bend = math.radians(140 + 60 * ((k * 37) % 7) / 6)
+        length = (low + (high - low) * ((k * 53) % 11) / 10) * (1 - .3 * up)
+        step = length / segments
+        point = root_point - out * .004
+        start = len(verts)
+        for s in range(segments + 1):
+            t = s / segments
+            radius = thick * (1 - t) + .0016 * t
+            across = B['unit'](np.cross(direction, turn_axis))
+            for j in range(sides):
+                a = 2 * math.pi * j / sides + .4
+                verts.append(point + radius * (math.cos(a) * turn_axis + math.sin(a) * across))
+            if s < segments:
+                point = point + direction * step
+                direction = np.array(Matrix.Rotation(bend / segments, 3, Vector(turn_axis)) @ Vector(direction))
+        for s in range(segments):
+            for j in range(sides):
+                a, b = start + s * sides + j, start + s * sides + (j + 1) % sides
+                faces.append((a, b, b + sides, a + sides))
+        faces.append(tuple(start + segments * sides + j for j in range(sides)))
+    verts = np.array(verts)
+    # The sides face outward from each tube's middle line, as the base and the shells do.
+    a, b, c = verts[faces[0][0]], verts[faces[0][1]], verts[faces[0][2]]
+    middle = verts[:sides].mean(axis=0)
+    if np.cross(b - a, c - a) @ (a - middle) < 0:
+        faces = [tuple(reversed(face)) for face in faces]
+    nearest = np.argmin(np.linalg.norm(verts[:, None, :] - hair_co[None, :, :], axis=2), axis=1)
+    for face in faces:
+        uvs += [hair_uv[nearest[v]] for v in face]
+    obj = B['make_object']('tufts', verts, faces, {'head': np.ones(len(verts))}, np.array(uvs))
+    person.parts.append({'name': 'tufts', 'object': obj, 'side': ''})
+    print(f'  tufts: {len(aims)} of them, {sum(len(f) - 2 for f in faces)} triangles, from {int(hair.sum())} hair points')
+
+
 def table_check(person, spec):
     """His measures beside the fourteen-year-old's row of the proportions table, printed, not forced."""
     row = table.AGES['14']
@@ -390,9 +697,12 @@ def build(key, spec):
         if Path(arguments[1]).name == 'dace-head-front.jpg':
             face[0] = shot
         return shot
+    set_crowns(spec)
     B['head_builder'].add(person, head_shot_kept, B['make_object'], B['wrap'], root)
     recede_cheeks(person, spec)
+    close_neck(person, spec)
     hand_skin(person, spec, face[0])
+    brown_boots(person, spec)
     add_posed_hands(person, base)
     for shell in spec['shells']:
         kept = shirt_outline(person, spec['shirt_outline']) if shell['name'] == 'shirt' else {}
@@ -400,9 +710,14 @@ def build(key, spec):
             (B['column'] if shell['kind'] == 'column' else B['limb'])(person, shell, side)
         for name, mask in kept.items():
             person.shots[name].mask = mask
+    widen_boots(person, spec)
     add_satchel(person, spec['satchel'])
     image, caps = B['paint'](person)
     light_caps(person, caps)
+    hair_at_sides(person, spec, image, face[0])
+    lift_under_chin(person, spec, image)
+    raise_crown(person, spec)
+    add_tufts(person, spec, image)
     B['fit_rest_pose'](person, caps)
     material = B['material_for'](person, image)
     objects = [part['object'] for part in person.parts] + [caps]
