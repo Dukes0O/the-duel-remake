@@ -38,17 +38,18 @@ Every box on a play screen belongs to one of three places:
 
 | Screen | Box | Today | Goes to |
 |---|---|---|---|
-| Car | `.fuel-screen-arrow` (the way to fuel) | top 20%, centred, a 72 px arrow | a row of the way column with its turning arrow and distance |
-| Car | `.convoy-prompt` (get out, run, climb aboard, plant) | top 24%, centred banner | its words to the objective strip at the top, its progress bar under them, its arrow and distance to the way column |
-| Car | `.combat-xp-toast` | bottom 175 px, centred | above the speed readout at the lower right (on foot already done) |
-| Scablands | `.world-hud-seen` (being seen) | top 100 px, centred | with the job bars at the upper left |
-| Home Ground (`dev`) | `.world-hud-burst` | bottom 184 px, centred | over the health strip at the lower left |
-| Home Ground (`dev`) | `.world-hud-home-stack` (the ground's sentence, the hammer bar) | bottom 128 px, centred | the sentence to the objective strip; the hammer bar to the lower right with the hammer |
-| Helicopter | `.heli-notices` | top 110 px, centred, a stack that grows downward | settled in the slice from a picture of the flying screen: the right column is the helicopter's own panel |
-| Helicopter | `.heli-hook-prompt` | bottom 196 px, centred | the lower right corner (what the hook holds) |
-| The Deep | `.deep-objective-tick` | top 22%, centred | under the objectives list it ticks |
+| Car | `.fuel-screen-arrow` (the way to fuel) | top 20%, centred, a 72 px arrow over the rear-view mirror | a row of the way column (`.combat-foot-ways`) with its turning arrow in the depot's colour and "CYAN DEPOT · 53 m". On foot it is one more row of the column at the upper right. In the car the right edge holds the clock, the placing and the standings, so in the car the column stands at the upper left under the course heading, where the job's own words already are ("BRING FUEL TO YOUR CYAN DEPOT") |
+| Car | `.combat-xp-toast` | bottom 175 px, centred | in the car, the lower right just above the speed readout, as on foot it stands above the hands |
+| Scablands | `.world-hud-seen` (being seen, Everburn job 1, in the car) | top 100 px, centred, on the rear-view mirror | the job bars' place at the upper left under the heading (left 35 px, top 170 px). The wave and well bars that use that place belong to other jobs and never show with it |
+| Home Ground (`dev`) | `.world-hud-burst` | bottom 184 px, centred | the lower left, between the small map and the health strip, with the player's other measures |
+| Home Ground (`dev`) | `.world-hud-home-stack` ("Keep holding B to hammer it up" and its bar) | bottom 128 px, centred | the lower right, above the hands column, since it is a prompt about the hammer in the player's hand |
+| Helicopter | `.heli-notices` ("Job taken", "Hooked on", "Autopilot on") | top 110 px, centred, a stack that grows downward | the strip along the top edge (top 20 px), where nothing else stands on the flying screen; brief lines that go after a few seconds |
+| Helicopter | `.heli-hook-prompt` ("Press H to hook") | bottom 196 px, centred | the lower right corner, just above the instrument bar, beside the fuel and weight readouts the load changes |
+| The Deep | `.deep-objective-tick` (a goal ticked off) | top 22%, centred | the right edge at the same height (right 4%), above the logging ring that already stands at the right edge |
 
-Stay where they are, by the default above: the aim, hit and damage marks; `.combat-fight-subtitle`, `.race-callout`,
+Stay where they are, by the default above: `.convoy-prompt` ("PRESS F TO GET OUT", "RUN TO THE TANKER", "HOLD E TO
+PLANT THE CHARGE", with the boarding window's seconds), which is the objective banner of the boarding and the one thing
+the player must act on before the window closes, the kind Kyle's brief lets keep the middle; the aim, hit and damage marks; `.combat-fight-subtitle`, `.race-callout`,
 `.heli-radio`, `.sirena-caption`, `.hidden-road-subtitle` (spoken and story lines); `.deep-choice`, `.world-hud-name`,
 talk and the mission board (choices); `.sirena-title`, the ski cards, the countdown (title and result cards); the big
 maps and the controls list (opened by the player); the top strips (`.world-hud-line`, `.mission-pocket`, `.bowl-hud`,
@@ -58,9 +59,10 @@ rules).
 
 ## How it is built
 
-One slice per screen family, each with its own pictures before and after: the car and the convoy (released game, so
-an ordinary card's checks), the Scablands and Home Ground, the helicopter, the Deep. The first slice also adds the one
-check this card asks for, `tools/test-screen-places.mjs`: it reads every stylesheet and fails when a box placed on a
+The moves are small changes to stylesheets (and one row's markup for the fuel way), so they are built and checked
+together on one branch, with before and after pictures for each screen at 1280 by 720: the fuel run in the car and on
+foot, a reward in the car, Everburn job 1 while seen, Home Ground's hammer, the helicopter's hook and notices, and a
+ticked goal in the Deep. The same branch adds the one check this card asks for, `tools/test-screen-places.mjs`: it reads every stylesheet and fails when a box placed on a
 play screen is centred inside the middle and is not one of the attention kinds above, so a box added later goes to the
 side by default. The design that outlives the card goes into `docs/ARCHITECTURE.md`, "Where things stand on the
 screen".

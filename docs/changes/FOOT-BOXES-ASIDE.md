@@ -7,9 +7,18 @@ the lower right corner (the prompt such as "HOLD FIRE TO BURN", then the equipme
 them; the reward toast stands above the hands column on foot; both columns go while the big map is open. The lamp bar
 loses the prompt's class, so `.combat-foot-action` names the prompt alone.
 
-**Checks.** To be filled at the build: test-combat-hud, test-night-2, the four guards, the lane tier, the build, and
-the scenarios look-night-2-fight, story-night-2, night-1-look, open-home-ground, onfoot-hints, everburn-job2,
-look-night-1-lamp.
+**Checks.** On the branch with integration `3493c47a5` merged in: the lane tier, 189 suites passed and none failed
+(it left seven heavy suites to the night); test-combat-hud (16 passed) and test-night-2 passed again after the last
+change; `npm run build` passed. Browser scenarios at 1280 by 720 with memory-only saves: story-night-2 and
+look-night-2-fight (the pictures in `docs/board/looks/foot-boxes-aside/`), onfoot-hints, everburn-job2,
+look-night-1-lamp, first-person-gear, onfoot-rpg-wrench, open-forge-shed, people-stand, story-day-4,
+onfoot-controls-camera and open-home-ground passed. night-1-look failed on its door picture (door 0 pixels, cart 0
+pixels at 40 m), the failure the night check of 7 December found before this change and card QA-NIGHT-1-LOOK-DOOR
+holds; its route-row check, which runs earlier in the scenario, passed. One independent review found no fault; from
+its note that a long lamp name could outgrow the 240-pixel column, the lamp bar's words now end in an ellipsis.
+
+**Design kept.** `docs/ARCHITECTURE.md`, "Where things stand on the screen". BOXES-ASIDE-ALL carries the same places
+to the car, the helicopter, the Deep and the Scablands.
 
 **Changed assertions.** `tools/test-night-2.mjs`: the two CSS checks that pinned the route rows at 64 and 108 px under
 the aiming point now check that both routes are rows of the way column, that the column stands at the right edge, and
