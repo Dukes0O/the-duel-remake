@@ -107,9 +107,9 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   not look at road surfaces. **Next on this card, before Rell:** stand people on the drawn ground, and on the road's
   surface where a road is drawn, judged in the Night 2 gate picture at 8 m.
 - **Change note, people on the drawn ground and the road (settled 6 December 2026, before the code).** Only people on
-  foot change. Cars, rigs and cinders share the same shift and keep today's answer. The people view asks the shift
-  for a person's footing through an option on `shift` and `shiftFor` in `src/world/scablands-drawn-feet.js`, and with
-  that option the shift does not take off the near ground's lift and stands the person on the top of what is drawn:
+  foot change. Cars, rigs and cinders share the same shift and keep today's answer. The people view passes an option
+  for a person's footing to `shift` and `shiftFor` in `src/world/scablands-drawn-feet.js`, and with that option the
+  shift leaves the near ground's lift in place and stands the person on the top of what is drawn:
   the drawn near ground, or the road's ribbon where it lies above that ground. The road's height is read from the
   ribbon pieces as built, triangle by triangle, as the gorge's height already is. The ribbon's edge fades into the
   ground across its last part, so across that fade the footing passes from the road's surface to the ground's. Target:
