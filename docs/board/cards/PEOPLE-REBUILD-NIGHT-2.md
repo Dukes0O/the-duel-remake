@@ -366,7 +366,8 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   Hesp's smock. Sheet: `docs/board/looks/people-night-2-walkers-2/round-1.jpg`. Left over: the stand measures body 3
   at 6.87 heads against the photograph's 7.5, so his chin or hat needs a measure; the underside of his brim and his
   collar show streaks of skin colour; body 4's colours by day read pale beside her photograph.
-- **Walkers, bodies 3 and 4, round 2 (Claude, 7 December 2026, 10:59).** Measured on the models and photographs
+- **Walkers, bodies 3 and 4, round 2 (Claude, 7 December 2026, 10:59): the independent judge scored walker 3 85,
+  walker 7 85, Hesp 83 and walker 8 82 at talk distance, and the four 85 at 8 m.** Measured on the models and photographs
   first. Every chin on a head photograph is now the chin's foot, where the front photographs and the body photograph
   mark it: round 1 read body 3's profile chin at the chin's front (row 900, now 947), and Hesp's chins high (708 and
   840, now 734 and 896), so body 3's head was drawn 14% too deep and Hesp's 4% too wide and 12% too deep; walker 8's
@@ -389,6 +390,15 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   stand's chin reaches the neck's front at 1.562 m); Hesp 7.70 and 8.08 against 7.95. Sheet:
   `docs/board/looks/people-night-2-walkers-2/round-2.jpg` (the walkers 5 and 6 row is gone). Left over: by lamp light
   a thin dark line still crosses walkers 3 and 7's throats at the collar; Hesp's face keeps its softened lines.
+- **Walkers 3, 7, 4 (Hesp) and 8 (bodies 3 and 4) are finished, and so are all eight walkers (Claude, 7 December
+  2026).** The same independent judge scored walker 3 79 then 85, walker 7 80 then 85, Hesp 78 then 83 and walker 8
+  79 then 82 at talk distance, and the four 85 at 8 m; after round 2 what was left on each body came to two points or
+  less, so round 2 was the last for both. At 13 m each body splits into two shades, which is enough for a crowd. At
+  talk distance a player may still notice orange skin streaks at body 3's collar and down the side of his jaw, with a
+  thin dark line across his throat by lamp light; Hesp's and walker 8's locks falling as flat, stiff strips (from
+  three-quarters walker 8's look like a cap's ear flaps); a black slit in the smock at the women's right hip beside the
+  hand; and Hesp's deep lines softened by the photo painting. The black slit is closed after the merge, as a small
+  mend on its own.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
