@@ -22,6 +22,17 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
       window.__sendControl = async (method, kind, control, value) => {
         window.__pretendPads[method](kind, control, value);
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      };
+      // A press the game sees in exactly one frame: down before the frame, up as soon as the game's own frame callback has
+      // run (this callback is queued after the game's), then two more frames so the game sees it up. The page never waits
+      // on the scenario between down and up, so a slow laptop cannot stretch the press.
+      window.__pressOneFrame = async (kind, button) => {
+        const frame = () => new Promise(done => requestAnimationFrame(done));
+        window.__pretendPads.button(kind, button, true);
+        await frame();
+        window.__pretendPads.button(kind, button, false);
+        await frame();
+        await frame();
       };`,
   });
   await navigate(entry);
@@ -115,7 +126,9 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     await tells('Back goes to the next');
     const wanted = options.findIndex(([value]) => value === id);
     assert.ok(wanted >= 0);
-    for (let step = 0; step < wanted; step++) await press(kind, back);
+    // In extra setup a Back held for a second finishes it, and the game times the hold by its own frames. Each step down the
+    // list is a press the game sees in one frame only, so a slow frame cannot turn a step into a finish.
+    for (let step = 0; step < wanted; step++) await evaluate('__pressOneFrame(' + JSON.stringify(kind) + ',' + back + ')');
     assert.equal(await evaluate(actionSelect + '.value'), id);
     await press(kind, confirm);
   }

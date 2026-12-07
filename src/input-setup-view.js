@@ -559,7 +559,10 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
     const extraMode = page === 'extra' || page === 'capture' && captureSource === 'extra';
     if (extraMode) {
       if (backPressed) backSince = now;
-      if (backSince != null && now - backSince >= EXTRA_BACK_HOLD_MS) {
+      // A button seen going up in this frame is a press that ended. The gap since the frame that saw it go down may be a
+      // slow frame (a busy laptop), so it says nothing about how long the player held it. Only a button still down at
+      // the end of the second counts as a hold.
+      if (backSince != null && back && now - backSince >= EXTRA_BACK_HOLD_MS) {
         backSince = null;
         dismissSetup();
         return;

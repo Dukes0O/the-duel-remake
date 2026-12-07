@@ -209,8 +209,19 @@ export function resetReviewFlight(state) {
 
 export function reviewPlacementPlan(course,pointS,mph,mphToWorld,length) {
   const run=Math.max(30,Math.min(160,mph*mphToWorld*1.3));
-  if(course.closed!==false)return {target:length+pointS,from:length+pointS-run,reportBase:length};
+  // A run-up must not start before the first finish line. The review races no lap, so the lap's checkpoints are unearned,
+  // and the game's own rule puts a car that crosses the line without them back at its first checkpoint, far down the road.
+  // Starting at the line (the rounded length can fall short of the real one) keeps the target and only shortens the
+  // run-up of a view that lies within one run-up of the start.
+  if(course.closed!==false)return {target:length+pointS,from:Math.max(length,course.length??0,length+pointS-run),reportBase:length};
   return {target:pointS,from:Math.max(0,pointS-run),reportBase:0};
+}
+
+// The run-up either ends at the requested point or the review stops. The report used to carry a missed point as if it
+// had been reached, with the car somewhere else on the road.
+export function reviewRunupMissed(position,target,steps,limit) {
+  if(position>=target)return null;
+  return 'The run-up did not reach the requested point ('+position.toFixed(1)+' m of '+target.toFixed(1)+' m after '+steps+' of '+limit+' steps)';
 }
 
 // The disposable profile the review races with: the course owned and, for a variant, its parent and the unlock it really
@@ -281,6 +292,7 @@ export async function run(context) {
       a.autopilot=true;let guard=0;
       while(s.s<target&&guard++<600){a.advance(1/60,1/60);if(s.status!=='racing')throw Error('Race stopped during run-up ('+s.status+')');}
       a.autopilot=false;a.duel.setInput({throttle:0,brake:0,steer:0,boost:false});
+      const missed=(${reviewRunupMissed.toString()})(s.s,target,guard,600);if(missed)throw Error(missed);
       R.clearField(target);
       return{s:s.s-plan.reportBase,mph:s.speedMph,air:!!s.airborne,lateral:s.lateral,
         requestedS:pointS,target,runupFrom:from,absoluteS:s.s,coursePhase:course.phase(s.s),closed:course.closed};
