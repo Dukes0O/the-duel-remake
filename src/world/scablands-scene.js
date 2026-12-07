@@ -163,6 +163,7 @@ export const SCABLANDS_ASSETS = Object.freeze({
   kit: '/assets/models/wasteland/scablands/kit.glb',
   folk: '/assets/models/wasteland/scablands/folk.glb',
   auntie: CAST_BODIES['auntie-solder'].source,
+  moss: CAST_BODIES.moss.source,
   bess: '/assets/models/wasteland/scablands/big-bess.glb',
   furnace: '/assets/models/wasteland/scablands/old-smoke.glb',
 });
@@ -923,9 +924,10 @@ export function createScablandsScene(course,options={}){
       return cache.get(key);
     };
     await Promise.all(SCABLANDS_PLACES.map(async place=>{
-      const [assets, auntie] = await Promise.all([
+      const [assets, auntie, moss] = await Promise.all([
         Promise.all(placeAssets[place.id].map(load)),
         place.id === 'tin-town' ? load('auntie') : null,
+        place.id === 'tin-town' ? load('moss') : null,
       ]);
       if(retired)return;
       const lod=new THREE.LOD();lod.name=`${place.name} detail LOD`;
@@ -949,7 +951,7 @@ export function createScablandsScene(course,options={}){
         // (SCABLANDS-LAND round 3), and the ground is drawn in code already.
         if(key==='boneyard')removeBoneyardGround(model);
         tintArt(model,place.id,key==='folk'||vehiclePart[key]?null:placeWear);
-        if(key==='folk')brandAuntie.install(model, auntie.scene, town => tintArt(town,place.id));
+        if(key==='folk')brandAuntie.install(model, auntie.scene, town => tintArt(town,place.id), moss?.scene);
         if(key==='mall'){
           removeSandDrifts(model);
           if(featureFlags.enabled('story-choices'))model.position.y-=MALL_FOUNDATION_DEPTH;

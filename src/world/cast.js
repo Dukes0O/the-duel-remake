@@ -189,7 +189,6 @@ export const CAST_BODIES = Object.freeze({
   ...crewBodies,
   'auntie-solder-folk': body(folk, 'auntie-solder_root', 'rook'),
   'clinker-folk': body(folk, 'ash-man-raider-1_root', 'rook'),
-  'moss-folk': body(folk, 'moss_root', 'rook'),
   'cinder-procedural': body('src/world/ember-pot.js#createCinderFigure'),
   ...Object.fromEntries(['auntie-solder', 'dot', 'clinker'].map(id => [id, body(people + id + '.glb')])),
   ...Object.fromEntries(Object.entries(NIGHT_2_BODIES).map(([id, file]) =>
@@ -231,7 +230,6 @@ export const CAST_STAND_INS = Object.freeze([
   ['pim', 'walker-1-old', 'Rail Halt outpost'],
   ['pim', 'walker-7-old', 'Home Ground’s Iron Mule halt'],
   ['moss', 'moss-town', 'His work in the open world, at Bess, about Tin Town and Home Ground’s hens delivery'],
-  ['moss', 'moss-folk', 'Tin Town’s static Scablands folk'],
   ['moss', 'cinder-procedural', 'Slow Ride beside Big Bess'],
   ['bo', 'wim-old', 'Miss Quill’s school outpost'],
   ['clinkers-boy', 'tin-child', 'Night 5 gate'],

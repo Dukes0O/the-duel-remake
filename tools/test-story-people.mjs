@@ -194,7 +194,6 @@ const approvedBorrowers = {
   'grower-1': 'tappet',
   hetty: 'miss-pell',
   marigold: 'tally',
-  'moss-folk': 'moss',
   'moss-town': 'moss nan-tallow', // Moss at his work in the open world, until his body takes his tools
   'road-rat-lamp': 'lug',
   'road-rat-lookout': 'chain dunk lug parrot sumps-rider',

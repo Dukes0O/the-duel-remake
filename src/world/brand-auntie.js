@@ -11,18 +11,63 @@ import {isTownEnemy} from './jobs/night-1-walk.js';
 const FOLK = ['auntie-solder', 'moss', 'tin-town-resident-1', 'tin-town-resident-2',
   'tin-town-resident-3', 'ash-man-raider-1', 'ash-man-raider-2'];
 
+// Moss's file rests with his arms held a little out from his sides (his hands 33 cm from his middle at 0.99 m). Standing
+// in Tin Town, each upper arm is turned this far in about his front-to-back line so that it hangs at his side.
+const MOSS_ARMS_IN = THREE.MathUtils.degToRad(8);
+const frontToBack = new THREE.Vector3(0, 0, 1);
+function hangArms(root) {
+  root.updateMatrixWorld(true);
+  for (const side of ['L', 'R']) {
+    const upper = root.getObjectByName('upper_arm' + side), elbow = root.getObjectByName('forearm' + side);
+    if (!upper || !elbow) throw new Error('Moss has no ' + side + ' arm to rest.');
+    const out = elbow.getWorldPosition(new THREE.Vector3()).x - upper.getWorldPosition(new THREE.Vector3()).x;
+    const turn = new THREE.Quaternion().setFromAxisAngle(frontToBack, -Math.sign(out) * MOSS_ARMS_IN);
+    const parent = upper.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    upper.quaternion.copy(parent.multiply(turn.multiply(upper.getWorldQuaternion(new THREE.Quaternion()))));
+    upper.updateMatrixWorld(true);
+  }
+}
+
 export function createBrandAuntie(loadAsset) {
   const group = new THREE.Group();
   group.name = 'Auntie Solder at the forge';
   group.visible = false;
-  let source = null, model = null, dressedBody = null;
+  let source = null, model = null, dressedBody = null, mossBody = null, mossCopy = null;
   const villagers = [];
   const ashResidents = createAshFigures({capacity:2,loadAsset,defaultRole:'raider',showBoxes:false});
   const ashActors = new Map();
   const eye = new THREE.Vector3();
   const townMaterials = new Set();
+  // Moss's own body stands in his folk place, as Auntie's does in hers (PEOPLE-REBUILD-NIGHT-2), and keeps the place's
+  // stepping aside, flinch and fall. His body is built at his own height, so it is not scaled.
+  function standMoss(body, tintTown) {
+    const resident = villagers.find(v => v.index === 1);
+    // The game's kit always holds him; a test's stand-in kit may hold Auntie alone.
+    if (!resident) return;
+    const folkFigure = resident.node;
+    mossBody = body;
+    const copy = clone(body);
+    copy.name = 'Moss in Tin Town';
+    copy.position.set(0, 0, 0);
+    copy.visible = true;
+    hangArms(copy);
+    copy.position.y -= new THREE.Box3().setFromObject(copy).min.y;
+    if (tintTown) {
+      tintTown(copy);
+      copy.traverse(node => { if (node.isMesh) for (const mat of [].concat(node.material)) townMaterials.add(mat); });
+    }
+    shadePhotographedBody(copy);
+    copy.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
+    copy.position.add(folkFigure.position);
+    copy.quaternion.copy(folkFigure.quaternion);
+    folkFigure.parent.add(copy);
+    folkFigure.visible = false;
+    resident.node = copy;
+    resident.home = copy.position.clone();
+    mossCopy = copy;
+  }
   return {group,
-    install(folk, body, tintTown) {
+    install(folk, body, tintTown, moss = null) {
       if (model) return;
       folk.traverse(node => {
         const name = node.name.replace(/_/g, ' ');
@@ -65,6 +110,7 @@ export function createBrandAuntie(loadAsset) {
       resident.node = town;
       resident.home = town.position.clone();
       source = town;
+      if (moss) standMoss(moss, tintTown);
     },
     update(worldJob, player) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
@@ -99,6 +145,8 @@ export function createBrandAuntie(loadAsset) {
       for (const {node,index} of villagers) {
         if (index >= 5 && loadAsset) node.visible = false;
       }
+      // When the job places Moss himself, the people view draws him there, so his standing copy is not drawn too.
+      if (mossCopy && worldJob?.storyPeople?.some(person => person.id === 'moss')) mossCopy.visible = false;
       const storyAuntie = worldJob?.peopleHarmPlaced === 'auntie-solder';
       group.visible = Boolean(model && step?.brand && step.auntie && !storyAuntie);
       // Authored chapters place Auntie Solder as a story person and hide her standing copy.
@@ -118,10 +166,15 @@ export function createBrandAuntie(loadAsset) {
         source.removeFromParent();
       }
       model?.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
+      if (mossCopy) {
+        mossCopy.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
+        mossCopy.removeFromParent();
+      }
       for (const material of townMaterials) material.dispose();
       townMaterials.clear();
       disposeFigureAsset({scene:dressedBody});
-      dressedBody = null;
+      if (mossBody) disposeFigureAsset({scene:mossBody});
+      dressedBody = mossBody = mossCopy = null;
       group.clear();
       villagers.length = 0;
       model = null;

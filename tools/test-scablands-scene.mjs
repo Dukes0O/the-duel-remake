@@ -88,12 +88,18 @@ const scene=createScablandsScene(course,{loadAsset:async path=>{
       }
     }
   }
+  // Moss stands second in the folk row, and his own body is the real file, so the arms that hang at his sides are his.
+  if (path === SCABLANDS_ASSETS.moss) return loadGeometry(path);
+  if (path === SCABLANDS_ASSETS.folk) {
+    const moss = new THREE.Group(); moss.name = 'moss_root'; moss.position.set(1.65, 0, 0); root.add(moss);
+  }
   addFolkFixture(root,path);return {scene:root};
 }});
 assert.equal(await scene.ready,true,'all placed art loads');
 assert.ok(Math.abs(scene.group.getObjectByName('Shared body part 11').material.color.r-.42)<.001,
   'a material shared by many parts is tinted once, not once for every part');
-assert.equal(loaded.length,9,'each required art family loads once');
+// Ten since Moss's own body stands in his folk place (PEOPLE-REBUILD-NIGHT-2): it was nine.
+assert.equal(loaded.length,10,'each required art family loads once');
 assert.deepEqual(new Set(loaded),new Set(Object.values(SCABLANDS_ASSETS)),'only the shipped Scablands art families load');
 
 const folkPlace = scene.group.getObjectByName('auntie-solder_root');
@@ -101,6 +107,33 @@ const townResident = scene.group.getObjectByName('Auntie Solder in Tin Town');
 assert.equal(folkPlace.visible,false,'the old folk stand-in stays hidden');
 assert.ok(townResident.visible && townResident.getObjectByName('dedicated-auntie'),'the standing row draws her own body');
 assert.ok(townResident.position.distanceTo(folkPlace.position) < .001,'the new body occupies her old standing place');
+{
+  // Moss, like Auntie, stands in his folk place on his own body, at his own height, with his arms at his sides.
+  const mossPlace = scene.group.getObjectByName('moss_root');
+  const townMoss = scene.group.getObjectByName('Moss in Tin Town');
+  assert.equal(mossPlace.visible, false, 'Moss’s old folk figure stays hidden');
+  assert.ok(townMoss?.visible && townMoss.getObjectByProperty('isSkinnedMesh', true), 'the folk row draws his own body');
+  assert.ok(Math.abs(townMoss.position.x - mossPlace.position.x) < .001 &&
+    Math.abs(townMoss.position.z - mossPlace.position.z) < .001, 'his body occupies his old standing place');
+  townMoss.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(townMoss);
+  assert.ok(Math.abs(box.max.y - box.min.y - 1.89) < .08, 'he stands at his own height, about 1.89 m');
+  assert.ok(Math.abs(box.min.y - townMoss.position.y) < .01, 'his boots rest on his standing place');
+  const middle = townMoss.getWorldPosition(new THREE.Vector3());
+  for (const side of ['L', 'R']) {
+    const hand = townMoss.getObjectByName('hand' + side).getWorldPosition(new THREE.Vector3());
+    const out = Math.abs(hand.x - middle.x);
+    assert.ok(out > .2 && out < .3, 'his ' + side + ' hand hangs at his side, ' + out.toFixed(3) + ' m out (33 cm as filed)');
+  }
+  const {createStoryPeople} = await import('../src/world/jobs/story-people.js');
+  const storyMoss = createStoryPeople([{id: 'moss', position: {x: 0, y: 0, z: 0}, action: 'stand'}]);
+  const lampJob = EVERBURN_JOBS.find(job => job.id === 'everburn-get-out-and-walk');
+  syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:lampJob,
+    job:{stepIndex:0,steps:lampJob.steps,stepState:{}},actors:[],storyPeople:storyMoss}}});
+  assert.equal(townMoss.visible, false, 'when a job places Moss himself, his standing copy is not drawn as well');
+  syncScene(scene.group,{});
+  assert.equal(townMoss.visible, true, 'outside such a job he stands in his folk place again');
+}
 const townLampJob=EVERBURN_JOBS.find(job=>job.id==='everburn-get-out-and-walk');
 const townAuntie=scene.group.getObjectByName('Auntie Solder at the forge');
 syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:townLampJob,
