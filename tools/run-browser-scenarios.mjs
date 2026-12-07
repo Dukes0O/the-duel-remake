@@ -38,6 +38,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['ski-'], paths:['src/ski/']},
   {prefixes:['everburn-','scablands-','run-','ships-'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
   {prefixes:['ash-raider-buggy'], paths:['src/wasteland-vehicles.js','src/vehicle-assets.js','src/world/jobs/everburn.js','src/world/jobs/night-5-last.js','tools/blender/ash-buggy.py']},
+  {prefixes:['ash-ember-hauler'], paths:['src/ash-ember-hauler.js','src/ash-firepot.js','src/trail-bike.js','src/wasteland-vehicles.js','src/world/ash-bodies.js',
+    'src/world/jobs/everburn.js','public/assets/models/wasteland/town/trucks-1.glb']},
     {prefixes:['road-riders'], paths:['src/arena/modes/road-riders.js','src/arena/modes/world-job.js','src/arena/arena-brains.js',
     'src/arena/arena-pilot.js','src/arena/arena-tell-view.js','src/world/jobs/rider-rule.js','src/world/jobs/wash-riders.js',
     'src/world/jobs/job-engine.js','src/world/brand-ash-view.js','src/combat-ai.js','src/combat-hud.js','src/sim-contacts.js',
