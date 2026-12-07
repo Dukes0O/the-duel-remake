@@ -317,6 +317,21 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   round 2 was body 1's last. At talk distance a player may still notice that both faces are rounder and fuller than
   the gaunt, long-jawed men in the photographs, that the head sits on a thin neck with streaks on it and under the
   brim, that walker 5's light curls under the brim are faint, and from the side a pale ring at the end of the roll.
+- **Walkers, round 3 (Claude, 7 December 2026, 02:40), body 2 only, not yet scored.** The carved head was already as
+  wide as the front photograph's outline (0.21 m across at the temples); the scarf read as a cap sitting high
+  because the head's sides, which face sideways, were painted from the profile photograph, and at that depth the
+  profile shows her cheek and ear. `frame_face` in `tools/blender/people-walker.py` now gives each face's sides its
+  own front photograph wherever that photograph shows hair or cloth and the profile painted skin: on the points
+  facing sideways (0.45 to 0.8), in front of 3 to 8 cm behind the head's middle, fading out from 4.5 to 2 cm above
+  the chin, where her curls end in the photograph. So from the front the scarf wraps wide and low at the sides and
+  walker 2's dark curls frame her face and cover her ears; walker 6's close curl at the temple comes from her own
+  photograph the same way. The profile's own hair and cloth keep their texture. The scarf's cloth on both faces is
+  toned (1.1, 1.0, 0.86), so by day it reads grey with its purple cast, not navy. The neck below the jaw is widened
+  to the front photograph's (0.054 by 0.052 m, from 0.048 by 0.05). Body 1 is unchanged: `trial/walker-1.glb` and
+  `WALKER_SHADES` are as in 1ab74e835. Body 2 has 6,367 triangles near and 1,687 far in 508 KB. The sheet keeps
+  round 2's rows: `docs/board/looks/people-night-2-walkers/round-3.jpg`. Left over: from the side the borrowed
+  curls are drawn out in short horizontal streaks, and walker 2's face is still rounder than in the photograph
+  (left alone, as asked).
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

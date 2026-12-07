@@ -376,7 +376,7 @@ export async function walkersStand(context) {
     await call(settle, frames);
   }
   const report = {spot: open, people: {}};
-  await call(text, ['The walkers, round 2: two bodies, each worn by two people with their own face and coat shade (walkers 1 and 5 on body 1, walkers 2 and 6 on body 2)'], 10, 28, 20, '#fff', true);
+  await call(text, ['The walkers, round 3: two bodies, each worn by two people with their own face and coat shade (walkers 1 and 5 on body 1, walkers 2 and 6 on body 2)'], 10, 28, 20, '#fff', true);
   let y = 46;
 
   // The head photographs each face was painted from.

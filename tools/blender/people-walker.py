@@ -167,7 +167,8 @@ BODIES = {
             'walker-2-alt-head-left.jpg': ((600, 150, 720), (800, 150, 680), (900, 150, 640), (1000, 160, 600),
                                            (1100, 300, 580)),
         },
-        'neck': (.048, .05), 'neck_in_collar': .12,
+        # The front photograph's neck is about 305 px of skin across (0.114 m): round 2's 0.048 read thin.
+        'neck': (.054, .052), 'neck_in_collar': .12,
         # The second face's skin is darker: its lift aims at its own cheek's brightness, not the first face's.
         'shadow_lift': {'walker-2-head-front.jpg': ((770, 875), (330, 710), 30, 1.3, 145, (60, 20)),
                         'walker-2-head-left.jpg': ((810, 990), (60, 420), 30, 1.3, 150, (60, 20)),
@@ -220,6 +221,12 @@ BODIES = {
         ],
         # The game's light washed her tabard pale and her bedroll blue: both brought to the photograph's dusty cloth.
         'tones': {'tabard': (.92, .87, .8), 'roll': (1.08, .96, .8)},
+        # From the front her scarf wraps wide and low and her curls frame her face and cover her ears: the head's
+        # sides (facing sideways from 0.45 to 0.8, in front of 3 to 8 cm behind its middle) take each face's front
+        # photograph wherever it shows hair or cloth (redder than blue by less than 28), fading out from 4.5 to 2 cm
+        # above the chin (her curls end about 4.4 cm above it in the front photograph).
+        'frame': {'side': (.45, .8), 'depth': (.03, .08), 'skin': 28, 'jaw': (.02, .045),
+                  'scarf_tone': (1.1, 1., .86)},
         # Only the tabard takes the second shade: the front photograph shows her shirt above row 305 (the collar),
         # in the tabard's V at the neck down to row 380, and in its front opening below row 610.
         'garment_edges': {'top': 305, 'neck': (380, .05), 'opening': (610, .02)},
@@ -572,6 +579,52 @@ def tone_cells(person, image, tones):
     image.pack()
 
 
+def frame_face(person, image, frame):
+    """Each face's sides as its own front photograph shows them. From the front, the head's outline beside the cheeks
+    is her curls and the scarf's wrap; the profile photograph shows the cheek and the ear at that depth, so the sides
+    were painted as skin and the scarf read as a cap sitting high. Every point of the head (and of the second face's
+    copy, from its own photographs) that faces sideways and lies in front of the ears takes the front photograph's
+    colour wherever that photograph shows hair or cloth there and the profile painted skin. The scarf's cloth (as grey as it is red) is
+    then toned by `scarf_tone`, so the game's daylight does not turn its purple cast navy."""
+    size = image.size[0]
+    pixels = np.empty(size * size * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(size, size, 4)
+    smooth = B['smooth']
+    chin = person.z(SPEC['head']['chin'])
+    for part in person.parts:
+        if part['name'] not in ('head', 'head-second'):
+            continue
+        front = part['shots']['front']
+        positions, _, uv = B['triangles'](part['object'])
+        xy = uv * size
+        values, hit = B['raster'](xy, positions, (size, size))
+        points = values[hit].astype(float)
+        col, row = front.px(points)
+        colour = front.sample(col, row)
+        warmth = colour[:, 0] - colour[:, 2]
+        radial = points[:, :2] - np.array([0., .005])
+        radial /= np.maximum(np.linalg.norm(radial, axis=1), 1e-9)[:, None]
+        weight = smooth(*frame['side'], np.abs(radial[:, 0])) * (1 - smooth(*frame['depth'], points[:, 1]))
+        weight *= np.clip((frame['skin'] - warmth) / 10, 0, 1) * front.solid(col, row)
+        rows, cols = np.nonzero(hit)
+        old = pixels[rows, cols, :3]
+        # Only where the profile painted skin: its own hair and cloth keep their texture, which the front photograph
+        # would draw out in streaks across the side. Fading out above the jaw, where her curls end in the photograph.
+        weight *= np.clip(((old[:, 0] - old[:, 2]) * 255 - frame['skin'] + 8) / 10, 0, 1)
+        weight *= smooth(chin + frame['jaw'][0], chin + frame['jaw'][1], points[:, 2])
+        new = old * (1 - weight[:, None]) + np.clip(colour / 255, 0, 1) * weight[:, None]
+        light = new.mean(axis=1) * 255
+        now_warm = (new[:, 0] - new[:, 2]) * 255
+        cloth = (np.abs(now_warm) < frame['skin'] - 10) & (light > 55)
+        new[cloth] = np.clip(new[cloth] * np.array(frame['scarf_tone']), 0, 1)
+        pixels[rows, cols, :3] = new
+        print(f"  {part['name']}: {int((weight > .5).sum())} picture points take the front photograph's sides, "
+              f'{int(cloth.sum())} toned as the scarf')
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+
+
 def add_brim(person, spec, shots):
     """A hat's brim as a thin ring round the carved crown: its inner edge where the crown's band ends, its outer edge
     as wide and deep as the head photographs show it, each edge's height read at the front, the sides and the back
@@ -762,6 +815,8 @@ def build(key, spec):
     image, caps = B['paint'](person)
     if spec.get('tones'):
         tone_cells(person, image, spec['tones'])
+    if spec.get('frame'):
+        frame_face(person, image, spec['frame'])
     light_caps(person, caps, spec)
     second_uvs(person, caps)
     mark_garment(person, caps, spec['garment'], spec.get('garment_edges'))
