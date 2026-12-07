@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createStoryPeople, STORY_FIGURES} from '../../src/world/jobs/story-people.js';
 import {createNight2} from '../../src/world/jobs/night-2.js';
+import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
 import {newWorld} from '../../src/world/open/open-record.js';
 import {beginOpenLand} from '../../src/world/open/open-land.js';
 import {SIGNATURE_GEAR} from '../../src/crew-gear/gear.js';
@@ -29,6 +30,8 @@ const phases = [0, .25, .5, .75, 1];
 const crew = new Set([...Object.keys(CREW), VESPER.id]);
 const first = NIGHT_1_SITES.home.position;
 const at = {x:first.x, y:first.y, z:first.z - 6};
+// Story people stand on the ground's own height there; the home's height is 6 cm above it. The crew keep `at`.
+const storyAt = {...at, y: scablandsSurfaceHeightAt(at.x, at.z)};
 const releasedTools = ['ember-pot', 'ember-tongs', 'burning-brand', 'rpg', 'wrench', 'shock-charge', 'hand-flamer', 'hammer'];
 const handOwners = Object.fromEntries(Object.entries(SIGNATURE_GEAR).map(([id, gear]) => [gear.id, id]));
 const weapons = ['ember-pot', 'ember-tongs', 'burning-brand', 'wrench', 'hammer', ...Object.keys(handOwners), 'taser', 'bop-gun', 'rpg-reload'];
@@ -705,6 +708,8 @@ export async function run(context) {
   }
   const catalogueUrl=new URL('../../src/world/cast.js',import.meta.url);
   const catalogue=existsSync(catalogueUrl)?await import(catalogueUrl.href):null;
+  if (process.env.PEOPLE_STAND==='wim' && process.env.PEOPLE_STAND_TRIAL==='wim')
+    return (await import('./people-stand/wim.mjs')).wimStand(context);
   const cast=castList(catalogue);
   const ids=new Set([...cast.keys(),...crew,'brian','hands']);
   const selection=process.env.PEOPLE_STAND??'clinker,cinder,hands';
@@ -777,7 +782,7 @@ export async function run(context) {
   for (const id of ordered) {
     const person=cast.get(id), rows=trial||handOwner?trialRows(id,person,handOwner,trials.length===1 && trials[0]===id && crew.has(id)):rowsFor(id,person);
     const story=person;
-    const actor=story?createStoryPeople([{id,figure:person.figure,position:at}])[0]:null;
+    const actor=story?createStoryPeople([{id,figure:person.figure,position:storyAt}])[0]:null;
     const titles=trial?[null,...trials.map(trialTitle)]:null;
     const showSheet=()=>call(setSubject,id,actor,actor?.height??1.78,rows,titles,handOwner,photo);
     await showSheet();
@@ -803,7 +808,7 @@ export async function run(context) {
       if (trial) {
         const figure = !body && process.env.PEOPLE_STAND_BASELINE_FIGURE || person?.figure;
         if (story && !STORY_FIGURES[figure]) throw Error('Unknown baseline story figure: '+figure);
-        const actors = story ? createStoryPeople([{id,figure,position:at}]) : [];
+        const actors = story ? createStoryPeople([{id,figure,position:storyAt}]) : [];
         if (story && body) actors[0].trialBody = body;
         await call(setBody,actors,3*bodies.indexOf(body),body);
       }

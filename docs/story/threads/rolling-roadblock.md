@@ -12,7 +12,7 @@
 
 ## 2. When it can begin, and its sign
 
-From the second ledger night, the director can offer this trouble if it has never started. It needs no prior discovery or goodwill. The sign is wreckage on the
+From the second ledger night, the director can offer this trouble if it has never started. It needs no prior discovery or goodwill. It is offered to a player driving out in the land, well clear of Tin Town, never at the banked hearth, with an even chance each night. The sign is wreckage on the
 Mall Road, within 350 metres: a bean cart on its side, three sets of tyre marks level across the road, and Finch
 picking beans out of the dust. The sign lasts three banked nights.
 
@@ -54,7 +54,7 @@ Continue to `plan`.
 
 ### Scene 3. Which road to take
 
-Finch points up to the Crow's Step. By the roadside the driver can see the line of track to the first wreck. The next action is taken by going there, to the Ring, to the burn-edge approach or away from the road. Coming back from the Ring or lookout does not choose a fight by itself.
+Finch points up to the Crow's Step. By the roadside the driver can see the line of track to the first wreck. The driver chooses by driving: up to the Crow's Step, to the Ring, to the gap between the wrecks, to the burn edge, or away from the road. Coming back from the Ring or the lookout does not start a fight.
 
 > **Finch:** *(when `salt-mile/won-clean`)* Lug is in the middle truck now. I heard him tell the others he'd leave room for the driver who beat him fair on the salt, but only once.
 
@@ -63,7 +63,7 @@ Finch points up to the Crow's Step. By the roadside the driver can see the line 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
 | “I'll watch from the Crow's Step.” *(when without `rolling-roadblock/watched-the-turn`)* | Watching costs one dusk, and the trucks keep the road for that run. | *I can see where they turn if I wait up there instead of trying the road tonight.* | Watching reveals the turn and the pinch between wrecks. Then `watch`. |
-| “I'll go to the Ring for the spikes.” *(when `whose-tools/ring-refused-the-rats` and without `rolling-roadblock/borrowed-spikes`)* | The detour costs the rest of this afternoon. | *I can use the spikes to stop a truck following me without leaving them in the road for everybody else.* | One trailing truck falls back when it sees the spikes. Pick them up after the run. Then `ring`. |
+| “I'll go to the Ring for the spikes.” *(when `whose-tools/ring-refused-the-rats` and without `rolling-roadblock/borrowed-spikes`)* | The detour costs the rest of this afternoon. | *I can use the spikes to stop a truck following me without leaving them in the road for everybody else.* | One trailing truck falls back when it sees the spikes. The player rolls them up again after the run and takes them home. Then `ring`. |
 | “I'll take the gap between the wrecks.” | Only one truck will fit through, but the Rats can come back next week. | *If I get there ahead of the middle truck, the others won't have room to run me off.* | Scouting gives a clean approach to the gap. Lug lifts once if he knows the driver. Then `gap`. |
 | “I'll lead them past the burn.” | The Ash Men watch that edge, and people camp below their lookouts. | *The Rats will leave this road if the Ash Men come after them. The camps down there will have to live with what follows.* | The Ash Men mistake three trucks for a raid. The roadblock ends and the two groups start searching the camps. Then `chase`. |
 | “I'll leave the road to them at dusk.” | The Glasshouse can still take carts out by day. | *The growers can travel earlier. It won't give Finch back the beans he lost.* | The dusk road stays closed. The growers lose the cooler trips. Then `left`. |
@@ -118,7 +118,7 @@ At dusk the middle truck bears down on the car. Ahead, the gap is only wide enou
 
 ### Scene 5b. Pull the three past the burn
 
-Drive the burn edge with all three trucks following. Keep them near enough that the Ash Men see three trucks abreast as they come into view together, then get clear by the low road. Success requires passing the lookouts before getting away. The alarm draws the groups towards each other and takes the trucks off the Mall Road. Camps below the lookouts still have to cross both groups to reach wood and water.
+The player drives along the burn edge with all three trucks behind. The trucks come close enough that the Ash Men see three trucks abreast come into view together. The car passes the lookouts first and then gets clear by the low road. The alarm draws the two groups towards each other and takes the trucks off the Mall Road. The camps below the lookouts still have to cross both groups to reach wood and water.
 
 > **You:** I'll keep their lamps in my mirror until the lookouts see them. Then I'm going home by the low road.
 
@@ -149,7 +149,7 @@ The car leaves the road or comes home by the usual tow. Finch gathers what can b
 
 > **Finch:** I saw you get off the road. Leave the trucks for tonight. We'll bring the next cart up in daylight.
 
-**Ledger.** `rolling-roadblock/road-shut-at-dusk` (“The Road Rats kept the Mall Road shut at dusk.”).
+**Ledger.** `rolling-roadblock/pushed-off` (“The Road Rats pushed you off the Mall Road when you tried to open it at dusk.”), `rolling-roadblock/road-shut-at-dusk` (“The Road Rats kept the Mall Road shut at dusk.”).
 
 Continue to `left`.
 
@@ -163,6 +163,8 @@ daylight. The gap buys a week. Drawing the Ash Men down ends the blockade at the
 
 > **Finch:** *(when `rolling-roadblock/road-shut-at-dusk`)* We're making the bean runs in daylight now. We bring less each time so we can get the cart back before the trucks come out.
 
+> **Finch:** *(when `rolling-roadblock/pushed-off`)* Marigold heard you went at those trucks for our beans. She says the Glasshouse won't forget who tried, even though the road stayed shut.
+
 > **Rell:** *(when `rolling-roadblock/set-two-enemies-on`)* The Ash Men stopped our carts and asked where the Rats had gone. Then the Rats stopped us and asked the same about the Ash Men. We took the long way home and had no wood left for supper.
 
 ## 7. When a fact was never written
@@ -175,7 +177,7 @@ daylight. The gap buys a week. Drawing the Ash Men down ends the blockade at the
 | Spikes were borrowed | All three trucks keep coming until the gap splits them or they see the burn lookouts. |
 | The turn was watched or the lookout saw the player | The driver can run the gap by sight alone. Without the sighting the Rats have no extra warning. |
 | The gap was run again | One successful pass opens one week. |
-| The road stayed shut or the quarrel began | Finch and Rell have no corresponding aftermath line. |
+| The road stayed shut, the player was pushed off or the quarrel began | Finch and Rell have no corresponding aftermath line. |
 
 ## 8. Crossings
 
@@ -186,6 +188,7 @@ daylight. The gap buys a week. Drawing the Ash Men down ends the blockade at the
 | The chase left `rolling-roadblock/set-two-enemies-on` | Rell's people meet both searches. Both feuds rise, and a later burned camp can draw either group as the enemy. |
 | The gap left `rolling-roadblock/road-open-at-dusk` | Finch gets some cool trips. The road needs another run once the trucks return. |
 | The ditch was left and `rolling-roadblock/road-shut-at-dusk` stands | The Glasshouse hauls less by day. |
+| A try at the road failed and left `rolling-roadblock/pushed-off` | Finch tells the player that the Glasshouse remembers who tried. A player who walked away never hears it. |
 
 ## 9. What it takes to play and make
 
@@ -215,4 +218,5 @@ borrowed spikes before leaving and let Lug lift only once across the encounter. 
 - `rolling-roadblock/ran-the-gap-again` records returning for a second pass.
 - `rolling-roadblock/set-two-enemies-on` records the quarrel by the burn.
 - `rolling-roadblock/road-shut-at-dusk` records that the trucks kept the road.
+- `rolling-roadblock/pushed-off` records a try at the gap or the burn edge that the trucks stopped.
 - Finch, Gasket, Lug and Rell already have register rows.

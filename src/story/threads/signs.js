@@ -38,6 +38,21 @@ function witnessStranger(entry, view) {
     distanceBetween(player, point) <= (entry.sign.seenWithin ?? 2.5));
 }
 
+// A notice is read on foot at the board, where the person who pinned it is still standing.
+function witnessNotice({sign, at}, view) {
+  const player = view.player?.position ?? view.player;
+  return !!view.onFoot && !!at && distanceBetween(player, at) <= (sign.seenWithin ?? 6);
+}
+
+// Tracks lie on the ground: seen from the car or on foot, close enough to make out, for three seconds.
+export function witnessTracks({sign, at}, view, elapsed, dt) {
+  const player = view.onFoot ? view.player?.position ?? view.player : view.carPosition ?? view.player?.position ?? view.player;
+  const visible = !!at && !!player && distanceBetween(player, at) <= (sign.seenWithin ?? 60) &&
+    sees(player, at, {heightAt: view.signHeightAt ?? view.missionHeightAt, eye: view.onFoot ? 1.6 : 2.5, target: .4, step: 8});
+  const seconds = visible ? elapsed + dt : 0;
+  return {seconds, witnessed: seconds >= 3 - 1e-9};
+}
+
 export function witnessSign(entry, view, elapsed, dt) {
   if (!entry) return {seconds: 0, witnessed: false};
   const {id, sign, at} = entry;
@@ -45,6 +60,8 @@ export function witnessSign(entry, view, elapsed, dt) {
   if (sign.kind === 'words') return {seconds: 0, witnessed: (view.jobEvents ?? []).some(event =>
     event.type === 'talkChoice' && event.id === `${id}/heard-sign`)};
   if (sign.kind === 'stranger') return {seconds: 0, witnessed: witnessStranger(entry, view)};
+  if (sign.kind === 'notice') return {seconds: 0, witnessed: witnessNotice(entry, view)};
+  if (sign.kind === 'tracks') return witnessTracks(entry, view, elapsed, dt);
   const inRange = !at || distanceBetween(player, at) <= (sign.seenWithin ?? Infinity);
   if (sign.kind === 'call') return witnessCall(entry, view, inRange);
   if (sign.kind === 'wreckage') return witnessWreckage(entry, view, elapsed, dt);

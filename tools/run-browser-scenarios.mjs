@@ -26,6 +26,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['people-stand'], paths:['src/world/jobs/story-people.js','src/world/story-people-view.js',
     'src/world/night-1-presentation.js','src/first-person-gear.js','src/rigged-fighter.js','src/world/open/content/',
     'public/assets/models/wasteland/']},
+  {prefixes:['people-ground'], paths:['src/world/story-people-view.js','src/world/jobs/night-2-sites.js']},
   {prefixes:['lab-'], paths:['src/lab/']},
   {prefixes:['story-night-2','story-day-3','story-night-5','story-plate-reference','story-talk','story-ledger','story-people'], paths:['src/story/','src/world/jobs/',
     'src/world/story-people-view.js','src/world/night-2-look.js','src/screen-yard-home.js',
@@ -237,6 +238,12 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-the-beacon.mjs']},
   {prefixes:['open-salt-mile'], paths:['src/world/open/', 'src/story/threads/', 'src/sound-bank.js',
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-salt-mile.mjs']},
+  {prefixes:['open-long-haul'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-long-haul.mjs']},
+  {prefixes:['open-rolling-roadblock'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-rolling-roadblock.mjs']},
+  {prefixes:['open-ash-wagon'], paths:['src/world/open/', 'src/story/threads/',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-ash-wagon.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
 export const guardsSavedProgress = name => name.startsWith('career-') || ['harm-thrown-out','harm-mission-failed','preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||

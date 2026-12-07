@@ -11,9 +11,10 @@
 
 ## 2. When it can begin, and its sign
 
-Once the Bus Ring has been found, the director can offer this need if the storyline has never started. The sign is a
-notice on Tin Town's board for four banked nights. Tally is there pinning up the paper. A player who never stopped for
-her on the road meets her here, before choosing anything. The part on the board carries Tally's line in Scene 1.
+Once the Bus Ring has been found, the director can offer this need from Night 3 if the storyline has never started.
+Like The night mail and The beacon, it has an even chance each night it can begin. The sign is a notice on Tin Town's
+board for four banked nights. Tally is there pinning up the paper. A player who never stopped for her on the road
+meets her here, before choosing anything. The part on the board carries Tally's line in Scene 1.
 
 ## 3. Its cast
 
@@ -115,7 +116,7 @@ The rider calls through the open window and holds up an empty cargo hook. His ri
 
 ### Scene 5a. The paid passage
 
-Escort Patience for about a minute. One cart load and the truck load remain. The Rats hang back in sight and keep the road clear.
+The player drives beside Patience for about a minute. One cart load and the truck load are left. The Rats hang back in sight and keep the road clear.
 
 **The axle snaps at the bend.** Continue to `paid-break`.
 
@@ -131,7 +132,7 @@ The rider lowers both cart loads to his own men. The empty cart bounces behind P
 
 ### Scene 5c. The riders follow
 
-Escort Patience for about two minutes. A Rat alongside the cart can hook a load away. Bring two cart loads to the bend or account for each one lost. The truck carries the third until the stand. Two more riders come if the Ring turned the Rats away. On the Mall Road an extra rider comes if the gate is gone.
+The player drives beside Patience for about two minutes, and the riders come after the cart. A Rat who keeps alongside the cart can hook a load off it. The truck carries the third load. Two more riders come if the Ring turned the Rats away, and one more comes on the Mall Road if the gate is gone.
 
 **Both cart loads reach the bend.** Continue to `break`.
 
@@ -180,7 +181,7 @@ Tally points out the cart pin and lays her tools beside the axle. Both ways leav
 
 ### Scene 8a. Hold while she mends
 
-The player stands on foot between the road and Tally. The sixty seconds count while she works, heard in her wrench strokes and the distance to the engines. On the paid passage she gets the minute while the riders stay off the road. On the refused passage, drive the riders off on foot and stay until the minute is done. If they break through before then they take the cart and everything left on Patience. Escort the mended convoy the remaining stretch to the store.
+The player stands on foot between the road and Tally while she works. Her wrench strokes and the engines on the road mark the minute. On the paid passage the riders stay off the road. On the refused passage the riders come on foot, and the player drives them off and stays until the minute is done. If they break through first, they take the cart and everything left on Patience.
 
 **The cart rolls again.** Continue to `mended-home`.
 
@@ -190,7 +191,7 @@ The player stands on foot between the road and Tally. The sixty seconds count wh
 
 ### Scene 8b. Bring the mended cart home
 
-The cart rolls behind Patience again. Escort it for the last two minutes to the store and carry forward the actual load from the bend.
+The cart rolls behind Patience again. The player drives beside it for the last two minutes to the store, with whatever load was still aboard at the bend.
 
 **Everything still aboard reaches Tin Town.** Continue to `delivery`.
 
@@ -198,7 +199,7 @@ The cart rolls behind Patience again. Escort it for the last two minutes to the 
 
 ### Scene 8c. Take the truck home
 
-The coupling falls. Drive beside Patience to Tin Town with its single load. Leave the empty or partly loaded cart where Tally can see what was given up.
+The coupling falls. The player drives beside Patience to Tin Town with her single load. The cart stays at the bend, and Tally looks back once at what they gave up.
 
 **The truck gets through.** Continue to `delivery`.
 
@@ -289,7 +290,8 @@ The salt escort takes about three minutes. Start it after dark, leave waypoints 
 driver recover lost contact by Patience's sound and tail lamps. All three routes converge at the same bend
 after the salt route reaches the shore lamps. On a repeat after a paid first haul, charge both cart loads
 if the player accepts, and carry forward only the load on the truck. Paid/refused state and
-the load manifest belong to the current trip. The fixed marks are historical.
+the load manifest belong to the current trip. The fixed marks are historical. On the refused leg, count each
+cart load that reaches the bend. The mended convoy carries forward only the loads still aboard at the bend.
 
 - `open.haul.notice` is the clip on the noticeboard.
 - `open.haul.loading` is the last crate settling onto the cart.
