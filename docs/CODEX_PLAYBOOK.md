@@ -99,8 +99,8 @@ real work or the merge's shared metadata transaction.
 | Behind an off switch (AGENTS rule 23) | A card whose work players cannot reach, with no save, pay or released behaviour changed | The card's checks, `--filter core`, the three guards (`test-replays`, `test-combat-replays`, `test-world-composition`) and the build; merge when green; no lane tier, no wait for a drive or look |
 | Conflict fix | After resolving a real conflict in the lane | The suites for the files in conflict, the build and a review |
 | Fix after the lane run | Any later change on the same card | `node tools/run-tests.mjs --tier lane --changed --since <that run's commit> --jobs 4`: only the suites for the files changed since that run, never the tier again |
-| Full check | Once a day, on a copy of one commit; only the frame step needs the laptop alone | Full tier jobs 4, both frame qualities, combat balance --check on current rules, the browser scenarios for what changed (all on Saturday night); passed, passed with standing failures, or failed (AGENTS rule 13) |
-| Release | Before live access | Full green on the exact final release commit and all applicable release evidence |
+| Full check | Once a day, on a copy of one commit; only the frame step needs the laptop alone | The suites and browser scenarios of what changed since the last night, with the main-game scenarios, and the full run on Saturday night (`docs/HOW_WE_WORK.md` section 5); passed, passed with standing failures, or failed (rule 13) |
+| Release | Before live access | The release gate (`docs/HOW_WE_WORK.md` section 6) and all applicable release evidence |
 
 The targeted lane includes smoke, replay and world-signature guards, plus
 suites that import or read changed paths within two steps. The second step
@@ -112,7 +112,8 @@ them as text: the smoke set and replay guards drive them in every lane. So do
 the course tables and small helpers listed with their owners in `SHARED_FILES`
 (QA-WIDE-FILES, 19 November 2026); `progression.js`, `rng.js`, `course.js`,
 `combat-weapons.js` and `drivers.js` stay ordinary files on purpose. Suites
-in `NIGHT_ONLY_SUITES` run only in the full tier, and every suite that takes
+in `NIGHT_ONLY_SUITES` run only at night (in the full tier, or on a usual
+night when they name a changed file), and every suite that takes
 three minutes or more alone belongs there (Kyle, 16 November 2026, after the
 audit: two suites of 69 and 26 minutes were 63% of a lane run's check
 minutes). A card whose own subject is such a suite's subject names it and runs

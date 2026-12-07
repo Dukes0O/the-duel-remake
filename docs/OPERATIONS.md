@@ -134,9 +134,8 @@ git worktree remove as a substitute for this Recycle Bin policy.
 The Release Manager is the only role that updates the live folder. It first
 collects the changes since the last release (from the merge commit messages, which carry
 each change note's essentials) into `README.md` and `VERIFICATION.md` and commits them
-on integration. It runs the full check on that final integration commit with `--strict`
-(every browser scenario, and any failure at all fails it; the standing list is not read),
-checks that the live tree is clean, then fast-forwards `master`. It installs locked
+on integration. It confirms the release gate of `docs/HOW_WE_WORK.md` section 6 for that final
+integration commit, checks that the live tree is clean, then fast-forwards `master`. It installs locked
 dependencies if needed and builds a release in `dist-next`. It checks the
 staged build on a private port. Keep no rollback build; faults receive a
 forward fix in the next release (Kyle, 15 October 2026). It copies the new hashed assets into the live

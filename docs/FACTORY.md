@@ -19,13 +19,13 @@ and SPEC text about test tiers, merge order and when heavy checks run.
 2. **Merge as soon as it is green.** One targeted lane run, a build and one
    review. A merge with no conflict does not run again. A conflict fix runs
    the targeted run once more. (FAC-02)
-3. **The full check.** One batch once a day, by default while Kyle sleeps:
-   full tier, frame check, combat balance on current rules (`--check`), all
-   browser scenarios. It checks a copy of one commit, so builders keep
+3. **The night check.** One batch once a day while Kyle sleeps, sized to
+   what was merged since the last night, with the full run on Saturday
+   (`docs/HOW_WE_WORK.md` section 5). It checks a copy of one commit, so builders keep
    building and merging while it runs; only its frame step needs the laptop
    to itself. A short report names any merge that broke something; its fix
    goes first and other merges continue. (FAC-03, then FAC-FULL-CHECK)
-4. **Release.** A full-tier pass that covers the release commit (AGENTS rule
+4. **Release.** The release gate of `docs/HOW_WE_WORK.md` section 6 (rule
    19), real saves never touched, no rollback build kept. Claude decides
    go-live (AGENTS rule 18, Kyle, 15 October).
 5. **Kyle sets direction.** Art and sound picks are Claude's, with six
