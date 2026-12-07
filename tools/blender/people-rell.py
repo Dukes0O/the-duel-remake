@@ -24,6 +24,7 @@ from pathlib import Path
 
 H = 1.78 / (1464 - 72)   # metres for each pixel of her body photographs (crown row 72 to the ground at row 1464)
 HEM, COLLAR = 1200, 262
+SHIRT = 420   # a row of her front photograph where her shirt shows in the open front of her coat
 RELL = {
     'out': 'rell.glb', 'base': 'Female', 'height': 1.78,
     'photos': 'night-2/rell-{}.jpg', 'side_file': 'left', 'blue': True,
@@ -61,7 +62,9 @@ RELL = {
     # Where her lower face's own shadows are lifted on each head photograph (rows, columns, the box's half width in
     # pixels, the most a pixel is brightened, the lightness the box is brought up to): below the nose, ahead of the ear
     # (see `lift_shadows`).
-    'shadow_lift': {'rell-head-front.jpg': ((720, 960), (330, 705), 32, 1.5, 172),
+    # The front photograph's zone ends just under her chin (row 905): reaching to row 960, in round 3, it lifted the
+    # jaw's shadow on her neck into an orange streak under her near jaw.
+    'shadow_lift': {'rell-head-front.jpg': ((720, 920), (330, 705), 32, 1.5, 172),
                     'rell-head-left.jpg': ((780, 1030), (100, 520), 32, 1.5, 162)},
     # Her hands are photographed palm forward, and a palm is far paler than the back of a hand: painted as they are,
     # her hands came out nearly white beside her face. The skin on each hand's box is brought to her face's colour on
@@ -252,8 +255,9 @@ def add_posed_hands(person, base):
 def light_caps(person, caps):
     """The library closes the coat's collar and the sleeves' cuffs a little way inside with a dark patch, so an open
     end never shows the sky. Round her neck and her wrists that patch showed as a black gap between her skin and the
-    coat, so those caps take the colour of the skin beside them instead: her neck 4 cm above the collar, and each
-    wrist 3 cm beyond the cuff. The pack's and the trousers' caps stay dark."""
+    coat, so those caps take another colour: the collar's takes her shirt's, from the open front of her coat at row
+    `SHIRT`, and each cuff's takes her wrist's skin 3 cm beyond the cuff. The collar's in her neck's skin colour, in
+    round 3, showed as an orange streak under her jaw. The pack's and the trousers' caps stay dark."""
     mesh = caps.data
     layer = mesh.uv_layers[0].data
     collar = person.z(COLLAR)
@@ -276,7 +280,7 @@ def light_caps(person, caps):
         centre = np.mean([mesh.vertices[i].co[:] for i in polygon.vertices], axis=0)
         if centre[2] > collar - .06:
             if neck is None:
-                neck = texel('head', np.array((0., centre[1], collar + .04)))
+                neck = texel('coat', np.array((0., -.3, person.z(SHIRT))))
             uv, key = neck, 'neck'
         else:
             side = next((s for s, (wrist, _) in places.items() if np.linalg.norm(centre - wrist) < .07), None)
@@ -286,7 +290,8 @@ def light_caps(person, caps):
         for index in polygon.loop_indices:
             layer[index].uv = uv
         counts[key] += 1
-    print(f'  caps in skin colour: {counts["neck"]} faces round the neck, {counts["L"]} and {counts["R"]} at the wrists')
+    print(f'  caps recoloured: {counts["neck"]} faces round the neck in her shirt\'s colour, {counts["L"]} and '
+          f'{counts["R"]} at the wrists in her skin\'s')
 
 
 def coat_outline(person, spec):

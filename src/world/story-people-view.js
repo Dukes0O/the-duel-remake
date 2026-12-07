@@ -530,17 +530,15 @@ function addRoutineProp(figure, id) {
 
 // Rell's salt rake (PEOPLE-REBUILD-NIGHT-2), carried like a staff in her closed right hand, her forearm raised, head
 // up: the shaft's foot rests on the ground a little ahead of her fist and the shaft stands through it, leaning back a
-// little, so the toothed board stands above her head with its teeth pointing up. Carried head down, in round 2, the
-// board sat below the talk pictures and read as a signpost's base plate. The shaft is worn dark where her hand holds it
-// and grey with salt low down; the board is patched with salt and the teeth are crusted white. It is built here like
-// the other carried things and aimed through her palm each frame, so it rests on the ground while she stands and lifts
-// with her hand as she walks.
+// little, so the toothed head stands above her head. Carried head down, in round 2, the head sat below the talk
+// pictures and read as a signpost's base plate. It is built here like the other carried things and aimed through her
+// palm each frame, so it rests on the ground while she stands and lifts with her hand as she walks.
 // It is put away while she sits or sleeps. For now it goes only with her rebuilt trial body; when that body moves
 // into the game, the rake goes with it. Sizes in metres: `ahead` and `out` place the shaft's foot from her hand.
 // `shoulder` and `elbow` bend her right arm forward while she holds it, in radians; `hold` is how far up the shaft
-// her fist is, where the wood is worn dark.
-const SALT_RAKE = Object.freeze({length: 1.9, shaft: .016, board: [.4, .045, .03], teeth: 8, tooth: .09,
-  ahead: .04, out: 0, shoulder: -.12, elbow: -1.3, hold: 1});
+// her fist is, where the wood is worn dark; `angle` is how far the teeth lean back from straight up, in radians.
+const SALT_RAKE = Object.freeze({length: 1.9, shaft: .016, board: [.4, .05, .034], teeth: 8, tooth: .07,
+  angle: .8, ahead: .04, out: 0, shoulder: -.12, elbow: -1.3, hold: 1});
 
 // Colours a geometry's points by their position, for wear and salt crust painted on code-built things.
 function paintPoints(geometry, colourAt) {
@@ -570,39 +568,77 @@ function addSaltRake(figure) {
   const socket = new THREE.Object3D();
   socket.position.copy(hand.bone.worldToLocal(palm.clone()));
   hand.bone.add(socket);
-  const {length, shaft, board, teeth, tooth} = SALT_RAKE;
-  const speck = i => (Math.sin(i * 12.9898) * 43758.5453) % 1;
-  const plain = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .95});
+  const {length, shaft, board, teeth, tooth, angle} = SALT_RAKE;
+  // The same small unevenness for every copy of a point, so a box's faces stay joined where they meet.
+  const chance = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+  const at = (x, y, z) => chance(Math.round(x * 997) * 7.1 + Math.round(y * 991) * 3.3 + Math.round(z * 983) * 1.7);
+  const roughen = (geometry, amount) => {
+    const {position} = geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      position.setXYZ(i, x + (at(x, y, z) - .5) * amount, y + (at(y, z, x) - .5) * amount, z + (at(z, x, y) - .5) * amount);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  };
+  const plain = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: 1});
+  const lumpy = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: 1, flatShading: true});
   const rake = new THREE.Group();
   rake.name = 'story-salt-rake';
-  // The shaft stands up from its foot at the group's origin: grey and salted low down, weathered brown above, worn
-  // dark and smooth where her hand holds it, grey again under the board.
-  const worn = new THREE.Color(0x3a2e24), wood = new THREE.Color(0x6e5c49), salt = new THREE.Color(0x9c958a);
-  const shaftShape = paintPoints(new THREE.CylinderGeometry(shaft, shaft * 1.1, length, 8, 16).translate(0, length / 2, 0),
-    (x, y, z, colour, i) => {
-      colour.copy(wood).lerp(salt, Math.max(0, 1 - y / .55) * .85 + Math.max(0, (y - length + .2) / .2) * .4)
-        .lerp(worn, Math.max(0, 1 - Math.abs(y - SALT_RAKE.hold) / .16));
-      colour.multiplyScalar(.9 + .2 * Math.abs(speck(i)));
-    });
-  // The board across the top, weathered wood patched with salt, and its teeth pointing up from it, crusted white, so
-  // they stand against the sky as a comb from every side. With the teeth behind the board, the bare board read as a
-  // signboard.
-  const board_ = new THREE.Color(0x5e5446), crust = new THREE.Color(0xd8d2c6);
-  const boardShape = paintPoints(new THREE.BoxGeometry(...board, 12, 2, 2).translate(0, length + board[1] / 2 - .01, 0),
-    (x, y, z, colour, i) => colour.copy(board_).lerp(crust, Math.max(0, Math.abs(speck(i)) - .35) * 1.1));
-  const toothShape = paintPoints(new THREE.BoxGeometry(.016, tooth, .016, 1, 3, 1),
-    (x, y, z, colour, i) => colour.copy(board_).lerp(crust, .55 + .35 * Math.abs(speck(i))));
-  const parts = [new THREE.Mesh(shaftShape, plain), new THREE.Mesh(boardShape, plain)];
+  // The shaft stands up from its foot at the group's origin, a little uneven along its length: grimy brown wood with
+  // dark streaks, black with handling where her fist holds it, dull grey with dried salt low down.
+  const grime = new THREE.Color(0x4a4036), handled = new THREE.Color(0x231c16), dried = new THREE.Color(0x6c675f);
+  const shaftShape = roughen(new THREE.CylinderGeometry(shaft, shaft * 1.1, length, 7, 24).translate(0, length / 2, 0), .004);
+  paintPoints(shaftShape, (x, y, z, colour) => {
+    colour.copy(grime).lerp(dried, Math.max(0, 1 - y / .4) * .8)
+      .lerp(handled, Math.max(0, 1 - Math.abs(y - SALT_RAKE.hold) / .2) * .9);
+    colour.multiplyScalar(at(0, Math.round(y * 30), 0) > .8 ? .65 : .85 + .25 * at(x, y, z));
+  });
+  // The head: old grey wood, uneven and split along its grain, the splits dark. Dried salt is built up on it in uneven
+  // dull lumps, thickest along its lower edge and round the teeth's roots. The teeth leave its back at an angle, short
+  // and worn, each a different length, two broken off short. In round 3 a clean block with white teeth pointing
+  // straight up read as a hay fork held aloft.
+  const old = new THREE.Color(0x77726a), split = new THREE.Color(0x2c2924), dull = new THREE.Color(0x8c877d);
+  const top = length + board[1] / 2 - .01;
+  const boardShape = roughen(new THREE.BoxGeometry(...board, 18, 3, 2), .005).translate(0, top, 0);
+  paintPoints(boardShape, (x, y, z, colour) => {
+    const grain = Math.round((x + board[0]) * 45);
+    colour.copy(old).multiplyScalar(.85 + .3 * at(x, y, z));
+    if (chance(grain) > .84) colour.lerp(split, .75);
+    else colour.lerp(dull, Math.max(0, (top - y) / board[1] * 1.6) * .5);
+  });
+  const toothShapes = [], parts = [new THREE.Mesh(shaftShape, plain), new THREE.Mesh(boardShape, plain)];
   for (let i = 0; i < teeth; i++) {
-    const part = new THREE.Mesh(toothShape, plain);
-    part.position.set((i / (teeth - 1) - .5) * (board[0] - .03), length + board[1] - .012 + tooth / 2, 0);
+    const broken = i === 2 || i === 6;
+    const reach = tooth * (broken ? .4 + .1 * chance(i) : .75 + .35 * chance(i + 20));
+    const shape = roughen(new THREE.CylinderGeometry(.006, .009, reach, 5, 2).translate(0, reach / 2, 0), .003);
+    paintPoints(shape, (x, y, z, colour) => colour.copy(old).multiplyScalar(.75 + .25 * at(x, y, z))
+      .lerp(dull, Math.max(0, 1 - y / (reach * .6)) * .55));
+    const part = new THREE.Mesh(shape, plain);
+    part.position.set((i / (teeth - 1) - .5) * (board[0] - .04) + (chance(i + 40) - .5) * .01,
+      top + board[1] / 2 - .01, -board[2] / 2 + .006);
+    part.rotation.set(-angle + (chance(i + 60) - .5) * .2, 0, (chance(i + 80) - .5) * .14);
+    toothShapes.push(shape);
+    parts.push(part);
+  }
+  const lump = new THREE.IcosahedronGeometry(1, 0);
+  paintPoints(lump, (x, y, z, colour) => colour.copy(dull).multiplyScalar(.82 + .2 * at(x, y, z)));
+  for (let i = 0; i < 34; i++) {
+    const part = new THREE.Mesh(lump, lumpy);
+    const size = .004 + .007 * chance(i + 100);
+    const low = chance(i + 120) < .75;
+    part.position.set((chance(i + 140) - .5) * (board[0] - .02),
+      top + (low ? -board[1] / 2 + .003 : (chance(i + 160) - .5) * board[1] * .7),
+      (chance(i + 180) < .55 ? -1 : 1) * board[2] / 2 * (.75 + .25 * chance(i + 200)));
+    part.scale.set(size * (1.8 + 1.2 * chance(i + 220)), size * .6, size * .8);
+    part.rotation.set(chance(i + 240) * 3, chance(i + 260) * 3, 0);
     parts.push(part);
   }
   for (const part of parts) {
     part.castShadow = part.receiveShadow = true;
     rake.add(part);
   }
-  owned.push(shaftShape, boardShape, toothShape, plain);
+  owned.push(shaftShape, boardShape, ...toothShapes, lump, plain, lumpy);
   rake.visible = false;
   root.add(rake);
   figure.rake = {node: rake, palm: socket, grip: null};

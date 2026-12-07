@@ -317,7 +317,7 @@ export async function rellStand(context) {
     await call(settle);
   }
   const report = {spot: open};
-  await call(text, ['Rell, about fifty, round 3: her hands in her face\'s colour, the right one closed on the rake, the rake carried head up'], 10, 28, 22, '#fff', true);
+  await call(text, ['Rell, about fifty, round 4: her salt rake old, grimy and crusted, its teeth set at an angle'], 10, 28, 22, '#fff', true);
   const T = {w: 528, h: 520};
   const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .85, fov: 55};
   // Angles from the way she faces.

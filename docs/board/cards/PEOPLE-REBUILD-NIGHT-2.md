@@ -156,6 +156,14 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   stands above her head with its white, salt-crusted teeth pointing up. The shaft is worn dark at her grip and grey low
   down. The talk pictures are cut from 110 px above her crown, so the board is in them. The model has 7,897 triangles
   in 446 KB: `docs/board/looks/people-night-2-rell/round-3.jpg`.
+- **Rell, round 4 (Claude, 7 December 2026), her last round, not yet judged.** Round 3 was scored 85 at talk distance
+  and 87 at 8 m. Her salt rake is rebuilt in the people view so that it reads as an old working tool: its head is grey
+  wood, uneven and split along the grain, with dull salt built up in small lumps along its lower edge. Its eight teeth
+  leave the head's back edge leaning back at an angle, each a different length, two broken off short. The shaft is
+  uneven and grimy, black where her fist holds it and grey with dried salt low down. The collar's inside now takes her
+  shirt's colour. The front head photograph's lifted zone now ends just under her chin, because it had lifted the
+  jaw's shadow on her neck into a light streak under her near jaw. The model has 7,897 triangles in 446 KB:
+  `docs/board/looks/people-night-2-rell/round-4.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
