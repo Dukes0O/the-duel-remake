@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {createHandcartView} from '../../handcart-view.js';
 import {haulerStop, haulerGate, haulerAtGate, haulerMarked, haulerVisitor, haulerBodyPose} from '../content/stranded-hauler-places.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
+import {longHaulPatience} from '../content/long-haul-places.js';
 
 export function createHaulerLook() {
   const root = new THREE.Group(), truck = new THREE.Group();
@@ -60,11 +61,30 @@ export function createHaulerLook() {
   const track = new THREE.BoxGeometry(.23, .025, 1.6);
   let traceKey = '';
   root.visible = false;
+  // On The long haul (OPEN-T-ROAD) the same Patience drives Tally's loads. Each load stands in as a layer of tyres
+  // until the crates of mended parts are drawn, and the broken axle tips the cart over on one side.
+  const haul = (pose, here, shift) => {
+    const {at, cart: withCart, broken, loads} = pose;
+    root.visible = Math.hypot(here.x - at.x, here.z - at.z) < 1400;
+    if (!root.visible) return;
+    door.material = blue; fresh.visible = false;
+    bonnet.rotation.x = 0; tools.visible = !!broken; traces.visible = false;
+    cart.root.visible = withCart;
+    cart.root.rotation.z = broken ? .22 : 0;
+    tyres.forEach((tyre, i) => { tyre.visible = withCart && i < 8 * loads; });
+    shaft.position.y = .65;
+    truck.position.set(at.x, scablandsSurfaceHeightAt(at.x, at.z) + (shift?.(at.x, at.z) ?? 0), at.z);
+    truck.rotation.y = at.heading ?? 0;
+  };
   return {root, parts: {truck, tyres, cart:cart.root, shaft, bonnet, fresh, tools}, update(open, here, seconds, shift) {
-    const record = open?.world.open.threads['stranded-hauler'];
+    const record = open?.world.open.threads['stranded-hauler'], active = open?.parts.missions?.active;
+    const ownEscort = active?.thread === 'stranded-hauler' && active.mission.kind === 'escort';
+    const hauling = !ownEscort && longHaulPatience(open);
+    cart.root.rotation.z = 0;
+    if (hauling) { haul(hauling, here, shift); return; }
     if (!record || open.parts.threads?.places?.checkpointsEnabled === false) { root.visible = false; return; }
-    const world = open.world, stop = haulerStop(world), active = open.parts.missions?.active;
-    const escort = active?.mission.kind === 'escort' ? active.state : null;
+    const world = open.world, stop = haulerStop(world);
+    const escort = ownEscort ? active.state : null;
     const gate = haulerAtGate(world);
     const passing = record.end && !haulerMarked(world, 'gate-open');
     const roadside = !record.end && !['between', 'gate', 'parted', 'alone'].includes(record.beat);

@@ -271,8 +271,12 @@ are never saved. A pot a sneak picked keeps its plant and its reduced growth in 
 **Building and recovery.** Cycle the hammer to Latch at the greenhouse doorway or Lamp on a clear cell.
 Hold the build control for four seconds. Walk toward a latched door to open it, and it shuts after you
 leave. Press F beside a dropped sack to return the food to the store. A dropped sack stays on the ground
-until collected or the outing ends. A pried latch shuts again after the raid. Home record v24 keeps the
-latch with its greenhouse and the lamps with their cells. The verified career backup precedes the upgrade.
+until collected or the raid ends or is left, when its food returns to the original pots. Quitting also
+returns any dropped food before saving; a sneak who escaped keeps his sack. A pried latch shuts again
+after the raid. Home record v24 keeps the latch with its greenhouse and the lamps with their cells.
+Its optional `towerDarkTold` flag remembers the lookout's one spoken explanation of an unlit tower
+at the first night raid. An absent flag means it has not been said. No new version or upgrade is needed.
+The verified career backup still precedes the existing upgrade.
 
 The whistle reuses `home.raid.call`. Rat arrival, climb, latch, light, taking food, picking up the sack,
 falling, running and striking use the corresponding `home.sneak.*` cues. Building uses

@@ -25,6 +25,7 @@ import {IRON_DAM} from '../src/world/iron-line-layout.js';
 import {whoseTools} from '../src/world/open/content/whose-tools-places.js';
 import {nightMail} from '../src/world/open/content/night-mail-places.js';
 import {theBeacon} from '../src/world/open/content/the-beacon-places.js';
+import {longHaul} from '../src/world/open/content/long-haul-places.js';
 import {LIGHTS_ID,LIGHTS_LADDER_MARK,LIGHTS_PEOPLE,lightsCrew} from '../src/world/open/content/lights-on-the-whites-places.js';
 import {WHITES_LADDER,insideOutline} from '../src/world/deck-plates.js';
 import {SHIPS_PLATES} from '../src/world/ships-layout.js';
@@ -149,6 +150,7 @@ function checkStops(walking,site,at,seed,stage,grid,world) {
       beside('whose-tools/'+beat,whoseTools.place(scene.at,world),scene.within);
   }
   if(site==='bus-ring')beside('whose-tools/buggy-work',whoseTools.place([site,'buggy-work'],world),2.5);
+  if(site==='bus-ring')beside('long-haul/loading',longHaul.place(longHaul.scenes.loading.at,world),longHaul.scenes.loading.within);
   if(site==='radio-hill'){
     const scene=nightMail.scenes['the-spare'];
     beside('night-mail/the-spare',nightMail.place(scene.at,world),scene.within);

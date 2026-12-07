@@ -82,7 +82,9 @@ export async function run(context) {
           if (rat) break;
         }
         state.paused = true;
-        if (!rat) return {phase: job.open.partOfDay, seconds: raid?.seconds,
+        if (!rat) return {phase: job.open.partOfDay, seconds: raid?.seconds, visualReady: app.visualReady,
+          status: duel.state.status, activeStep: job.job.steps[job.job.stepIndex]?.kind,
+          currentState: state === duel.state, currentJob: job === duel.state.arena?.worldJob,
           rats: raid?.sneaks.map(row => ({position: row.position, waited: row.waited, reachable: row.reachable, phase: row.phase}))};
         const target = scenario.lamp ? {x: (rat.position.x + scenario.lamp.x) / 2,
           z: (rat.position.z + scenario.lamp.z) / 2} : rat.position;
@@ -110,7 +112,11 @@ export async function run(context) {
       return true;
     }, scenario, groundPoint(2, 16), DUSK_START));
     let sample;
-    for (let part = 0; part < 16 && !sample?.seen; part++) sample = await context.evaluate('window.__homeSneakQaStep()');
+    for (let part = 0; part < 16 && !sample?.seen; part++) {
+      // A new raid body can pause simulation while its graphics prepare between chunks.
+      await context.waitFor('window.__qaApp.visualReady', 'ready to advance the greenhouse raid', 90000);
+      sample = await context.evaluate('window.__homeSneakQaStep()');
+    }
     if (!sample?.seen) throw Error(scenario.name + ' did not occur: ' + JSON.stringify(sample));
     console.log(scenario.name + ' ' + JSON.stringify(sample));
     await context.waitFor(source(() => {

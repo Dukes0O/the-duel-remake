@@ -253,7 +253,8 @@ function harvestSneak(home, sneak, glass, events) {
     events.push(cue(HOME_CUES.sneakTake));
     home = {...home, pots: home.pots.map(pot => ripe.includes(pot) ? {...pot, grown: HOME_CROPS[pot.crop].seconds / 2} : pot)};
   }
-  return {home, sneak: {...sneak, foods: ripe.map(pot => pot.crop), route: null, latch: null, phase: 'return'}};
+  return {home, sneak: {...sneak, foods: ripe.map(pot => pot.crop),
+    pots: ripe.map(({i, j, slot, crop}) => ({i, j, slot, crop})), route: null, latch: null, phase: 'return'}};
 }
 
 export function nearestSneakSack(sacks, fighter, walking) {
@@ -266,6 +267,15 @@ export function recoverSneakSack(home, sacks, sack) {
   const foods = {...home.foods};
   for (const id of sack.foods) foods[id]++;
   return {home: {...home, foods}, sacks: sacks.filter(row => row !== sack)};
+}
+
+// Only dropped sacks are returned. A living Rat's sack, including one carried away, stays lost.
+// Pot references live with the outing, never in the home record or its upgrade.
+export function returnSneakSacks(home, sacks = []) {
+  const picked = sacks.flatMap(sack => sack.pots ?? []);
+  if (!home || !picked.length) return home;
+  return {...home, pots: home.pots.map(pot => picked.some(row => row.i === pot.i && row.j === pot.j &&
+    row.slot === pot.slot && row.crop === pot.crop) ? {...pot, grown: HOME_CROPS[pot.crop].seconds} : pot)};
 }
 
 function updateSneak(sneak, home, view, dt, context) {
@@ -350,7 +360,7 @@ function observedSneaks(next, view, events) {
     if (health > 0) return {...sneak, health};
     // The actor may already be airborne from spinach or another registered hit.
     const position = sneak.toppled ? sneak.position : actor?.position ?? sneak.position;
-    if (sneak.foods.length) next.sacks.push({id: sneak.id + '/sack', position, foods: sneak.foods});
+    if (sneak.foods.length) next.sacks.push({id: sneak.id + '/sack', position, foods: sneak.foods, pots: sneak.pots});
     events.push(cue(HOME_CUES.sneakDown));
     return {...sneak, health: 0, position, foods: [], fellAt: next.seconds, climb: null, latch: null};
   });

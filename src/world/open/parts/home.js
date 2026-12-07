@@ -59,7 +59,7 @@ import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, b
   lootOnBed, cartersBusy, cartersOffer, sendCarters, finishCarters,
   canBorrowDrill, wellInLand, wellRefusal, markWell, homeDrillHole, drillHomeWell, fitHomePump, fillHomeTanks, tankWords, buildBed, bedRefusal, cropInLand, nextCrop, plantCrop, harvestCrop, cropWaterSeconds,
   packTin, eatFromTin, stepHomePowers, powerStrength, pairHomePowers, proteinHomePower, tinWords, awayWords, homeFenceStack, outsideGarlic} from '../home-rule.js';
-import {homeLampsLit, homeSneakDoors, nearestSneakSack, recoverSneakSack} from '../home-sneak-rule.js';
+import {homeLampPoints, homeLampsLit, homeSneakDoors, nearestSneakSack, recoverSneakSack} from '../home-sneak-rule.js';
 import {buildHomeLamp, fitGreenhouseLatch, homeLampRefusal, lampInLand} from '../home-rule.js';
 import {HOME_SNEAK} from '../content/home-ground.js';
 import {openHomeSitting, homeRaidDue, startHomeRaid, stepHomeRaid, raidInterval, towerAtLadder, stepHomeTower,
@@ -729,6 +729,14 @@ export const homePart = {
       events.push(cue(HOME_CUES.sneakSack));
     }
     if (next.raid) {
+      if (!next.raid.test && !context.leave && view.partOfDay === 'dark' && !record.towerDarkTold &&
+          where && outsideBy(where.x, where.z, record) <= HOME_RAID.near &&
+          record.builds.some(row => row.kind === 'tower' && row.stage === 4 &&
+            !homeLampPoints(record, view.partOfDay).some(lamp => distance(lamp, buildInLand(row)) <= HOME_SNEAK.lampReach))) {
+        const lookout = hasHomeFolk(record, 'hetty') ? 'Hetty' : hasHomeFolk(record, 'finch') ? 'Finch' : 'Wren';
+        requests.push({...say('tower-dark', lookout + ": “I can't see a thing out there, so the crossbow is no use until we put a lamp up on the tower.”"), urgent: true});
+        record = {...record, towerDarkTold: true};
+      }
       const stepped = stepHomeRaid(record, next.raid, {...view, walkingGrid, homePowers: next.powers, homeTower: next.tower,
         sneakUse: takeSack && takeSack === liveSack, gateOpen: next.gateOpen, leaving: !!context.leave}, dt, context.seed);
       record = stepped.home; next.raid = stepped.raid;
