@@ -117,8 +117,10 @@ export async function run(context) {
     if (attempt > 1) {
       await toMenu(); await app(`app.waterStep('sal')`); await wait(300);
       fact(await app(`app.setRouteVariant(${JSON.stringify(routes[attempt - 1])})`), 'the next route can be chosen for the retry');
-      await context.waitFor(`!!document.querySelector('#start-engine') && !document.querySelector('#start-engine').disabled && !document.querySelector('#start-engine').hidden`, 'START on the next route', 60_000);
     }
+    // The game keeps START off until its shader preparation is done (a longer wait on a busy laptop). The loop is still
+    // running here, so the wait can finish; it is stopped only after START is on.
+    await context.waitFor(`!!document.querySelector('#start-engine') && !document.querySelector('#start-engine').disabled && !document.querySelector('#start-engine').hidden`, 'START', 120_000);
     await app(`app.stop()`);
     await click('#start-engine');
     await context.waitFor(`window.__qaApp.duel.state.status === 'countdown' && window.__qaApp.visualReady`, 'the countdown', 90_000);
