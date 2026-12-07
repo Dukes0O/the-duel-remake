@@ -1259,6 +1259,96 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
+  - id: TALK-READS-WHOLE
+    title: "Open-land talks drop lines, ask their question after the choice, and close as soon as they open"
+    owner: "claude"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TALK-READS-WHOLE.md"
+
+  - id: ROUTE-NAMES-NOT-NULL
+    title: "Route choices on the open-land map are labelled NULL"
+    owner: "claude"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ROUTE-NAMES-NOT-NULL.md"
+
+  - id: SALT-MILE-AND-TOLL
+    title: "The Salt Mile race, the Mall Road toll's parked cars and the night mail need fixing before they switch on"
+    owner: "claude"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SALT-MILE-AND-TOLL.md"
+
+  - id: HANGAR-LAMP-READS
+    title: "The Hangar's lamp cannot be seen from the road at night"
+    owner: "claude"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HANGAR-LAMP-READS.md"
+
+  - id: DOG-FINDS-POLISH
+    title: "The dog is easy to lose, Parrot's price is lost, and the family vanishes after paying"
+    owner: "claude"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DOG-FINDS-POLISH.md"
+
+  - id: LONG-HAUL-ESCORT-STAKES
+    title: "The long haul's escort legs have nothing to do and nothing to lose"
+    owner: "claude"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LONG-HAUL-ESCORT-STAKES.md"
+
+  - id: ROADBLOCK-PLAN-AND-GAP
+    title: "The rolling roadblock's plan places are unmarked and its gap is lost with no warning"
+    owner: "claude"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ROADBLOCK-PLAN-AND-GAP.md"
+
+  - id: ASH-WAGON-FIXES
+    title: "The ash wagon: wrecked escorts keep hunting tags, Rell waits for dark unsaid, and the defence needs a fair drive"
+    owner: "claude"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ASH-WAGON-FIXES.md"
+
+  - id: HOME-SNEAKS-LAMP-AND-TOWER
+    title: "Home Ground's sneaks ignore a lit lamp without a manned tower, and the tower cannot see the yard"
+    owner: "claude"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HOME-SNEAKS-LAMP-AND-TOWER.md"
+
   - id: QA-FURNACE-SEAT
     title: "Old Smoke sits 0.217 m above the furnace step in look-furnace-open"
     owner: "claude"
