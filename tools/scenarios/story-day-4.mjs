@@ -100,8 +100,13 @@ async function key(context, type, code) {
 // A key press reaches the page as an input event, which a busy page can handle after a later page call. So the hold waits
 // until the page has seen the key go down before the test's steps run, and seen it come up before the next step.
 // Without the first wait a slow page ran the whole hold before it saw the press, and the press was lost.
+//
+// While a conversation window is still on the screen it takes every key (talk-view.js stops the key before the game sees it),
+// and the window closes on a later drawn frame than the story step that ends it. So the hold also waits until no
+// conversation window is open before the key goes down; the game state alone does not say the window is gone.
 async function hold(context, code, duration) {
   const held = 'window.__qaApp.keys[' + JSON.stringify(code) + ']';
+  await context.waitFor('!document.querySelector(".story-talk:not([hidden])")', 'the conversation window closed before ' + code, 90000);
   await key(context, 'keyDown', code);
   await context.waitFor(held + ' === true', code + ' seen held by the page', 90000);
   await advance(context, duration);
