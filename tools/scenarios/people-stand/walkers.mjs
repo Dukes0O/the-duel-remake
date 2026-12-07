@@ -1,7 +1,8 @@
 // The walkers on the camera stand (PEOPLE-REBUILD-NIGHT-2), in two sheets of four people on two bodies each:
 // PEOPLE_STAND=walkers PEOPLE_STAND_TRIAL=walkers for bodies 1 and 2 (walkers 1 and 5 wear
 // public/assets/models/wasteland/trial/walker-1.glb, walkers 2 and 6 trial/walker-2.glb), and PEOPLE_STAND_TRIAL=walkers-2
-// for bodies 3 and 4 (walkers 3 and 7 wear trial/walker-3.glb, Hesp, walker 4, and walker 8 trial/walker-4.glb). The game
+// for bodies 3 and 4 (walkers 3 and 7 wear trial/walker-3.glb, Hesp, walker 4, and walker 8 trial/walker-4.glb);
+// PEOPLE_STAND_TRIAL=walkers-2-body-4 draws a short sheet of body 4 alone, after a mend (see `short` below). The game
 // itself chooses each one's face and coat shade (WALKER_LOOKS in src/world/story-people-view.js) and scales each body to
 // that walker's height on the cast list.
 // The sheet has the same rows as Moss's:
@@ -79,6 +80,19 @@ const SETS = {
       {id: 'walker-4', action: 'walk', words: 'Hesp walking, side', angles: [Math.PI / 2, -Math.PI / 2], distance: 1.2},
     ],
     necks: [],
+  },
+  // One body mended on its own: its two people at talk distance, front and three-quarter, by day and by lamp light,
+  // and full length beside its photographs; no head photographs, gate, crowd or movements.
+  'walkers-2-body-4': {
+    title: 'The walkers, body 4, round 3: the black slit at the right hip closed (Hesp, walker 4, and walker 8)',
+    people: [
+      {id: 'walker-4', words: 'Hesp, walker 4: body 4, first face, first smock'},
+      {id: 'walker-8', words: 'Walker 8: body 4, second face, second smock'},
+    ],
+    bodies: ['walker-4'],
+    moves: [],
+    necks: [],
+    short: true,
   },
 };
 const WINDOW = [1920, 1200];
@@ -386,7 +400,7 @@ function sheet() {
 }
 
 export async function walkersStand(context, set = 'walkers') {
-  const {title, people: PEOPLE, bodies, moves, necks} = SETS[set];
+  const {title, people: PEOPLE, bodies, moves, necks, short} = SETS[set];
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   const talkSource = await readFile(new URL('../../../src/story/talk-view.js', import.meta.url), 'utf8');
   const talkPose = talkSource.match(/export function talkCameraPose\([\s\S]*?\n}\n/)?.[0].replace(/^export /, '');
@@ -404,7 +418,8 @@ export async function walkersStand(context, set = 'walkers') {
   await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'", 'on foot in the Scablands', 120000);
   const T = {w: 528, h: 400};
   const ROW = T.h + 8, HEAD = 26;
-  const height = 46 + (HEAD + ROW) * (necks.length ? 8 : 7) + 2 * (HEAD + 536) + 150;
+  const height = short ? 46 + 2 * (HEAD + ROW) + bodies.length * (HEAD + 536) + 110
+    : 46 + (HEAD + ROW) * (necks.length ? 8 : 7) + 2 * (HEAD + 536) + 150;
   await call(prepare, at, beginOpenLand({open: {world: newWorld({seed: 29})}}), createNight2({seed: 29}), talkPose, height);
   await context.evaluate('window.walkerLabel = ' + label.toString());
   const photos = {};
@@ -425,13 +440,15 @@ export async function walkersStand(context, set = 'walkers') {
   let y = 46;
 
   // The head photographs each face was painted from.
-  await call(text, ['The head photographs: each body is carved from its first, and carries the second face painted from its own photographs'], 8, y + 16, 15);
-  y += HEAD;
-  for (const [i, {id, words}] of PEOPLE.entries()) {
-    const [name, centre, top, rows] = HEAD_PHOTOS[id];
-    await call(drawPhoto, {name, centre, top, rows, x: i * T.w, y, w: T.w, h: T.h, label: words});
+  if (!short) {
+    await call(text, ['The head photographs: each body is carved from its first, and carries the second face painted from its own photographs'], 8, y + 16, 15);
+    y += HEAD;
+    for (const [i, {id, words}] of PEOPLE.entries()) {
+      const [name, centre, top, rows] = HEAD_PHOTOS[id];
+      await call(drawPhoto, {name, centre, top, rows, x: i * T.w, y, w: T.w, h: T.h, label: words});
+    }
+    y += ROW;
   }
-  y += ROW;
 
   // Talk distance, outside the Night 2 gate where the Walkers stand: each walker alone at her or his own place.
   const gate = NIGHT_2_SITES.gate;
@@ -440,93 +457,116 @@ export async function walkersStand(context, set = 'walkers') {
   const first = places[PEOPLE[0].id];
   at = await call(moveStand, {x: first.position.x, z: first.position.z});
   report.gateSpot = at;
-  const talkRows = [['By day', 'front', 0], ['By day', 'three-quarter', .75], ['By lamp light', 'front', 0]];
-  const talkY = talkRows.map((_, i) => y + i * (HEAD + ROW));
-  for (const [r, [when, words]] of talkRows.entries())
-    await call(text, [`${when}, ${words}, at talk distance: the camera where the game puts it while each speaks to a player on foot a metre off, its 72 degree view, cut out at full size`], 8, talkY[r] + 16, 15);
-  for (const night of [false, true]) {
-    if (night) report.night = await call(lightAt, true);
-    for (const [i, {id}] of PEOPLE.entries()) {
-      await people([{id, position: at, yaw: Math.PI + .13}]);
-      if (!night) report.people[id] = {head: await call(headRows, id), talk: {}};
-      for (const [r, [when, words, angle]] of talkRows.entries()) {
-        if ((when === 'By lamp light') !== night) continue;
-        report.people[id].talk[when + ' ' + words] = await call(talkShot, {...T, who: id, rows: report.people[id].head,
-          x: i * T.w, y: talkY[r] + HEAD, angle, near: NEAR, window: WINDOW, label: `${id.replace('-', ' ')}, ${when.toLowerCase()}, ${words}`});
-      }
-    }
-  }
-  y += talkRows.length * (HEAD + ROW);
-
-  // Walkers shown again at talk distance, front, by day and by lamp light: their necks in their own faces' skin.
-  if (necks.length) {
-    await call(text, [`${necks.map(id => id.replace('-', ' ')).join(' and ')} again, front, at talk distance, by day and by lamp light: the second face's neck painted from the second face's own photographs`], 8, y + 16, 15);
-    y += HEAD;
+  if (short) {
+    // One row for each view: the two people by day, then the same two by lamp light.
+    const views = [['front', 0], ['three-quarter', .75]];
+    for (const [r, [words]] of views.entries())
+      await call(text, [`${words[0].toUpperCase() + words.slice(1)}, at talk distance, by day and by lamp light: the camera where the game puts it while each speaks to a player on foot a metre off, its 72 degree view, cut out at full size`], 8, y + r * (HEAD + ROW) + 16, 15);
     for (const night of [false, true]) {
-      await call(lightAt, night);
-      for (const [i, id] of necks.entries()) {
+      if (night) report.night = await call(lightAt, true);
+      for (const [i, {id}] of PEOPLE.entries()) {
         await people([{id, position: at, yaw: Math.PI + .13}]);
-        const rows = await call(headRows, id);
-        await call(talkShot, {...T, who: id, rows, x: (night * necks.length + i) * T.w, y, angle: 0, near: NEAR, window: WINDOW,
-          label: `${id.replace('-', ' ')}, ${night ? 'by lamp light' : 'by day'}, front`});
+        if (!night) report.people[id] = {head: await call(headRows, id), talk: {}};
+        for (const [r, [words, angle]] of views.entries()) {
+          const when = night ? 'By lamp light' : 'By day';
+          report.people[id].talk[when + ' ' + words] = await call(talkShot, {...T, who: id, rows: report.people[id].head,
+            x: (night * PEOPLE.length + i) * T.w, y: y + r * (HEAD + ROW) + HEAD, angle, near: NEAR, window: WINDOW,
+            label: `${id.replace('-', ' ')}, ${when.toLowerCase()}, ${words}`});
+        }
       }
     }
+    y += views.length * (HEAD + ROW);
+    await call(lightAt, false);
+  }
+  if (!short) {
+    const talkRows = [['By day', 'front', 0], ['By day', 'three-quarter', .75], ['By lamp light', 'front', 0]];
+    const talkY = talkRows.map((_, i) => y + i * (HEAD + ROW));
+    for (const [r, [when, words]] of talkRows.entries())
+      await call(text, [`${when}, ${words}, at talk distance: the camera where the game puts it while each speaks to a player on foot a metre off, its 72 degree view, cut out at full size`], 8, talkY[r] + 16, 15);
+    for (const night of [false, true]) {
+      if (night) report.night = await call(lightAt, true);
+      for (const [i, {id}] of PEOPLE.entries()) {
+        await people([{id, position: at, yaw: Math.PI + .13}]);
+        if (!night) report.people[id] = {head: await call(headRows, id), talk: {}};
+        for (const [r, [when, words, angle]] of talkRows.entries()) {
+          if ((when === 'By lamp light') !== night) continue;
+          report.people[id].talk[when + ' ' + words] = await call(talkShot, {...T, who: id, rows: report.people[id].head,
+            x: i * T.w, y: talkY[r] + HEAD, angle, near: NEAR, window: WINDOW, label: `${id.replace('-', ' ')}, ${when.toLowerCase()}, ${words}`});
+        }
+      }
+    }
+    y += talkRows.length * (HEAD + ROW);
+
+    // Walkers shown again at talk distance, front, by day and by lamp light: their necks in their own faces' skin.
+    if (necks.length) {
+      await call(text, [`${necks.map(id => id.replace('-', ' ')).join(' and ')} again, front, at talk distance, by day and by lamp light: the second face's neck painted from the second face's own photographs`], 8, y + 16, 15);
+      y += HEAD;
+      for (const night of [false, true]) {
+        await call(lightAt, night);
+        for (const [i, id] of necks.entries()) {
+          await people([{id, position: at, yaw: Math.PI + .13}]);
+          const rows = await call(headRows, id);
+          await call(talkShot, {...T, who: id, rows, x: (night * necks.length + i) * T.w, y, angle: 0, near: NEAR, window: WINDOW,
+            label: `${id.replace('-', ' ')}, ${night ? 'by lamp light' : 'by day'}, front`});
+        }
+      }
+      y += ROW;
+    }
+
+    // The Night 2 gate at 8 m: the four together where the game puts them, walker 1 and walker 6 at their handcarts.
+    const carters = PEOPLE.filter(({id}) => places[id].cart).map(({id}) => id.replace('-', ' ')).join(' and ');
+    await call(text, [`At the Night 2 gate, 8 m, the gate camera's height and 55 degree view: the four where the game places the Walkers, ${carters} at their handcarts`], 8, y + 16, 15);
+    y += HEAD;
+    const gatePeople = [];
+    for (const {id} of PEOPLE) gatePeople.push({id, position: await call(groundAt, places[id].position), yaw: places[id].yaw, cart: places[id].cart});
+    const centre = gatePeople.reduce((sum, p) => ({x: sum.x + p.position.x / 4, y: sum.y + p.position.y / 4, z: sum.z + p.position.z / 4}), {x: 0, y: 0, z: 0});
+    await people(gatePeople, 40);
+    const GATE = {...T, distance: 8, eye: 2.2, look: .95, fov: 55, centre, facing: Math.PI};
+    for (const [i, [words, angles]] of [['front', [0, -.3, .3]], ['three-quarter', [.75, -.75, 1.1]]].entries())
+      await call(photograph, {...GATE, x: (2 + i) * T.w, y, angles, label: 'By lamp light, ' + words + ', 8 m'});
+    await call(lightAt, false);
+    for (const [i, [words, angles]] of [['front', [0, -.3, .3]], ['three-quarter', [.75, -.75, 1.1]]].entries())
+      await call(photograph, {...GATE, x: i * T.w, y, angles, label: 'By day, ' + words + ', 8 m'});
     y += ROW;
-  }
 
-  // The Night 2 gate at 8 m: the four together where the game puts them, walker 1 and walker 6 at their handcarts.
-  const carters = PEOPLE.filter(({id}) => places[id].cart).map(({id}) => id.replace('-', ' ')).join(' and ');
-  await call(text, [`At the Night 2 gate, 8 m, the gate camera's height and 55 degree view: the four where the game places the Walkers, ${carters} at their handcarts`], 8, y + 16, 15);
-  y += HEAD;
-  const gatePeople = [];
-  for (const {id} of PEOPLE) gatePeople.push({id, position: await call(groundAt, places[id].position), yaw: places[id].yaw, cart: places[id].cart});
-  const centre = gatePeople.reduce((sum, p) => ({x: sum.x + p.position.x / 4, y: sum.y + p.position.y / 4, z: sum.z + p.position.z / 4}), {x: 0, y: 0, z: 0});
-  await people(gatePeople, 40);
-  const GATE = {...T, distance: 8, eye: 2.2, look: .95, fov: 55, centre, facing: Math.PI};
-  for (const [i, [words, angles]] of [['front', [0, -.3, .3]], ['three-quarter', [.75, -.75, 1.1]]].entries())
-    await call(photograph, {...GATE, x: (2 + i) * T.w, y, angles, label: 'By lamp light, ' + words + ', 8 m'});
-  await call(lightAt, false);
-  for (const [i, [words, angles]] of [['front', [0, -.3, .3]], ['three-quarter', [.75, -.75, 1.1]]].entries())
-    await call(photograph, {...GATE, x: i * T.w, y, angles, label: 'By day, ' + words + ', 8 m'});
-  y += ROW;
+    // The far level only: eight walkers, all four mixes of face and shade on each body, as the town's crowd will be seen.
+    await call(text, ['The far level only (at most 1,740 triangles), 13 m off in the game\'s 72 degree view, cut out at full size: each body in all four mixes of face and shade'], 8, y + 16, 15);
+    y += HEAD;
+    // Open land beyond the Walkers' own place outside the gate, all facing the gate; the camera stands between them and
+    // the gate, looking out.
+    const field = night2Point(gate.x, gate.z + 22);
+    at = await call(moveStand, {x: field.x, z: field.z});
+    const mixes = [[0, 0], [1, 1], [1, 0], [0, 1]];
+    const crowd = [];
+    for (const [b, body] of bodies.entries()) for (const [m, [head, shade]] of mixes.entries()) {
+      const k = b * 4 + m, x = at.x - (k - 3.5) * 1.05, z = at.z + (k % 2 ? .9 : -.3);
+      crowd.push({id: 'crowd-' + k, figure: body, position: await call(groundAt, {x, z}), yaw: Math.PI + (k % 3 - 1) * .5,
+        level: 'far', look: {head, shade}});
+    }
+    await people(crowd, 40);
+    report.crowd = crowd.map(p => ({id: p.id, body: p.figure, head: p.look.head, shade: p.look.shade}));
+    const CROWD = {w: 2 * T.w, h: T.h, distance: 13, eye: 1.6, look: .9, window: WINDOW, centre: {...at}, facing: Math.PI, angles: [0, .2, -.2]};
+    const [one, two] = bodies.map(body => PEOPLE.filter(p => BODY[p.id] === body).map(p => p.id.slice(-1)));
+    await call(photograph, {...CROWD, x: 0, y, label: `By day: body ${bodies[0].slice(-1)}, then body ${bodies[1].slice(-1)}, each as walker ${one[0]} or ${two[0]}, walker ${one[1]} or ${two[1]}, and the two other mixes`});
+    await call(lightAt, true);
+    await call(photograph, {...CROWD, x: 2 * T.w, y, label: 'By lamp light'});
+    y += ROW;
+    at = await call(moveStand, open);
 
-  // The far level only: eight walkers, all four mixes of face and shade on each body, as the town's crowd will be seen.
-  await call(text, ['The far level only (at most 1,740 triangles), 13 m off in the game\'s 72 degree view, cut out at full size: each body in all four mixes of face and shade'], 8, y + 16, 15);
-  y += HEAD;
-  // Open land beyond the Walkers' own place outside the gate, all facing the gate; the camera stands between them and
-  // the gate, looking out.
-  const field = night2Point(gate.x, gate.z + 22);
-  at = await call(moveStand, {x: field.x, z: field.z});
-  const mixes = [[0, 0], [1, 1], [1, 0], [0, 1]];
-  const crowd = [];
-  for (const [b, body] of bodies.entries()) for (const [m, [head, shade]] of mixes.entries()) {
-    const k = b * 4 + m, x = at.x - (k - 3.5) * 1.05, z = at.z + (k % 2 ? .9 : -.3);
-    crowd.push({id: 'crowd-' + k, figure: body, position: await call(groundAt, {x, z}), yaw: Math.PI + (k % 3 - 1) * .5,
-      level: 'far', look: {head, shade}});
-  }
-  await people(crowd, 40);
-  report.crowd = crowd.map(p => ({id: p.id, body: p.figure, head: p.look.head, shade: p.look.shade}));
-  const CROWD = {w: 2 * T.w, h: T.h, distance: 13, eye: 1.6, look: .9, window: WINDOW, centre: {...at}, facing: Math.PI, angles: [0, .2, -.2]};
-  const [one, two] = bodies.map(body => PEOPLE.filter(p => BODY[p.id] === body).map(p => p.id.slice(-1)));
-  await call(photograph, {...CROWD, x: 0, y, label: `By day: body ${bodies[0].slice(-1)}, then body ${bodies[1].slice(-1)}, each as walker ${one[0]} or ${two[0]}, walker ${one[1]} or ${two[1]}, and the two other mixes`});
-  await call(lightAt, true);
-  await call(photograph, {...CROWD, x: 2 * T.w, y, label: 'By lamp light'});
-  y += ROW;
-  at = await call(moveStand, open);
-
-  // The movements the game gives these walkers.
-  await call(text, ['The movements the game gives them: ' + moves.map(m => m.words.replace(/^Walker/, 'walker')).join(', ')], 8, y + 16, 15);
-  y += HEAD;
-  const ahead = (yaw, d) => ({x: open.x + Math.sin(yaw) * d, z: open.z + Math.cos(yaw) * d});
-  for (const [i, move] of moves.entries()) {
-    const path = move.action === 'push-cart' || move.action === 'walk' ? [ahead(0, 1), ahead(0, 30)] : undefined;
-    await people([{id: move.id, position: open, yaw: 0, action: move.action, path, distance: move.distance}], 40);
-    const asleep = move.action === 'sleep';
-    await call(photograph, {...T, who: move.id, x: i * T.w, y, distance: asleep ? 3.6 : 4.6, eye: asleep ? 1.6 : 1.5,
-      look: asleep ? .3 : .85, fov: 40, angles: move.angles, label: move.words + ', by lamp light'});
-  }
-  await call(lightAt, false);
-  y += ROW;
+    // The movements the game gives these walkers.
+    await call(text, ['The movements the game gives them: ' + moves.map(m => m.words.replace(/^Walker/, 'walker')).join(', ')], 8, y + 16, 15);
+    y += HEAD;
+    const ahead = (yaw, d) => ({x: open.x + Math.sin(yaw) * d, z: open.z + Math.cos(yaw) * d});
+    for (const [i, move] of moves.entries()) {
+      const path = move.action === 'push-cart' || move.action === 'walk' ? [ahead(0, 1), ahead(0, 30)] : undefined;
+      await people([{id: move.id, position: open, yaw: 0, action: move.action, path, distance: move.distance}], 40);
+      const asleep = move.action === 'sleep';
+      await call(photograph, {...T, who: move.id, x: i * T.w, y, distance: asleep ? 3.6 : 4.6, eye: asleep ? 1.6 : 1.5,
+        look: asleep ? .3 : .85, fov: 40, angles: move.angles, label: move.words + ', by lamp light'});
+    }
+    await call(lightAt, false);
+    y += ROW;
+  } else at = await call(moveStand, open);
 
   // Full length by day beside each body's photographs, with a long lens as they were taken.
   for (const body of bodies) {

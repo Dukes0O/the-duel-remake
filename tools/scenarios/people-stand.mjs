@@ -715,6 +715,7 @@ export async function run(context) {
   if (process.env.PEOPLE_STAND==='moss' && process.env.PEOPLE_STAND_TRIAL==='moss') return (await import('./people-stand/moss.mjs')).mossStand(context);
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers') return (await import('./people-stand/walkers.mjs')).walkersStand(context);
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers-2') return (await import('./people-stand/walkers.mjs')).walkersStand(context, 'walkers-2');
+  if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers-2-body-4') return (await import('./people-stand/walkers.mjs')).walkersStand(context, 'walkers-2-body-4');
   const cast=castList(catalogue);
   const ids=new Set([...cast.keys(),...crew,'brian','hands']);
   const selection=process.env.PEOPLE_STAND??'clinker,cinder,hands';

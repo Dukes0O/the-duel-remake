@@ -390,6 +390,7 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   stand's chin reaches the neck's front at 1.562 m); Hesp 7.70 and 8.08 against 7.95. Sheet:
   `docs/board/looks/people-night-2-walkers-2/round-2.jpg` (the walkers 5 and 6 row is gone). Left over: by lamp light
   a thin dark line still crosses walkers 3 and 7's throats at the collar; Hesp's face keeps its softened lines.
+  Mended afterwards (Claude, 7 December 2026, 11:23), body 4 only: the black slit at the women's right hip was each leg's dark top cap standing 2 cm out through the smock's side, because the legs were measured inside the smock at its whole width; each leg now keeps its width just below the hem (`hold_above` 1217), as Moss's and Rell's do, and the slit is gone; sheet `round-3.jpg` (`PEOPLE_STAND_TRIAL=walkers-2-body-4`), the round 2 scores standing.
 - **Walkers 3, 7, 4 (Hesp) and 8 (bodies 3 and 4) are finished, and so are all eight walkers (Claude, 7 December
   2026).** The same independent judge scored walker 3 79 then 85, walker 7 80 then 85, Hesp 78 then 83 and walker 8
   79 then 82 at talk distance, and the four 85 at 8 m; after round 2 what was left on each body came to two points or
