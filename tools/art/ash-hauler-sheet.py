@@ -81,7 +81,7 @@ views = json.loads((args.pictures / 'hauler-views.json').read_text())
 text(20, 2376, f"Hauler: {views[0]['triangles']:,} triangles in {views[0]['draws']} meshes; the coal bed and draught holes draw only at night, with the cinders. One rider draw.", small)
 if args.timing:
     timing = json.loads((args.timing / 'four-haulers.json').read_text())
-    text(20, 2406, f"Performance / four moving haulers at night: median {timing['p50']:.1f} ms; p95 {timing['p95']:.1f} ms; world build {timing['worldBuildMs']:.0f} ms.", small)
+    text(20, 2406, f"Performance / four moving haulers at night: median {timing['p50']:.1f} ms; p95 {timing['p95']:.1f} ms; longest {timing['max']:.1f} ms; world build {timing['worldBuildMs']:.0f} ms.", small)
 else:
     text(20, 2406, 'Performance frame reading pending.', small)
 for quality in range(88, 59, -3):
