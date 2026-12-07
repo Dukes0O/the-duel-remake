@@ -1259,15 +1259,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
-  - id: TOWN-FLATBED-CAB
-    title: "Measure whether the town's flatbed is drawn without the top of its cab, and if so give it back"
-    owner: "claude"
-    lane: "ART"
-    size: "S"
-    status: "backlog"
-    needs: []
-    details: "docs/board/cards/TOWN-FLATBED-CAB.md"
-
   - id: QA-FURNACE-SEAT
     title: "Old Smoke sits 0.217 m above the furnace step in look-furnace-open"
     owner: "claude"

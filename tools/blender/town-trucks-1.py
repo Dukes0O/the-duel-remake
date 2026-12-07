@@ -385,6 +385,9 @@ def build_photo_truck(identifier, spec):
     def trim_end(row, supply=False):
         def trim(mask):
             mask=mask.copy();mask[row:,:]=False
+            # The supply truck's rear photo shows its cargo above 1.73 m; that load is built as its own part below. Only the
+            # rear is cropped: the front photo above that height is the cab, and cropping it too took the cab's roof,
+            # windscreen and upper doors off the flatbed (TOWN-FLATBED-CAB, 7 December 2026).
             if supply: mask[:230,:]=False
             return mask
         return trim
@@ -396,7 +399,7 @@ def build_photo_truck(identifier, spec):
                                       tolerance=70,grey=30)
                       if identifier=='tow-rig' else None)
     front=View('front',front_photo,[(5,5),(front_photo.w-6,5),(5,front_photo.h-6)],
-        front_pick,(0,0,-1),trim_end(end_ground,identifier=='supply-truck'))
+        front_pick,(0,0,-1),trim_end(end_ground))
     rear=View('rear',rear_photo,[(5,5),(rear_photo.w-6,5),(5,rear_photo.h-6)],
         rear_pick,(0,0,1),trim_end(rear_ground,identifier=='supply-truck'))
     top=View('overhead',top_photo,[(5,5),(top_photo.w-6,5),(5,top_photo.h-6),
