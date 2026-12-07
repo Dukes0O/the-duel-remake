@@ -261,6 +261,16 @@ tasks:
     locks: []
     details: "docs/board/cards/QA-RESCUE-FINISH-FLAKY.md"
 
+  - id: QA-SCABLANDS-MAP-TIMING
+    title: "The map slice timing check failed while other browser work was running"
+    owner: "claude"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/QA-SCABLANDS-MAP-TIMING.md"
+
   - id: QA-HOME-GROUND-OUTLINE-FLAKY
     title: "open-home-ground browser scenario fails about one run in three without game changes"
     owner: "claude"
@@ -1341,7 +1351,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "in-progress"
+    status: "review"
+    waiting_on: "claude"
     needs: []
     locks: []
     details: "docs/board/cards/ASH-VEHICLES.md"

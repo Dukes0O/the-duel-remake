@@ -1,13 +1,15 @@
 # ASH-VEHICLES: scout bike, round 1
 
-The scout shares the accepted Home Ground TC90 frame, tank, wheels and rider-fit function. Its soot-black finish has ash in the seams, stitched leather and a heat-blued saddlebag pot. The pot uses the buggy's coal, cinders and short shadowless light. The pot, leather carrier and mounts are additions not shown in the TC90 photograph. No images were downloaded or generated.
+The soot-black scout shares the accepted Home Ground TC90 geometry and rider fit. The existing Ash rider reaches both grips and pegs. Its heat-blued saddlebag pot reuses the buggy's coal, cinders and shadowless light. The pot, leather carrier and mounts are additions absent from the TC90 photograph; no new reference images were downloaded or generated. The scout and actual Ash checkpoint lead draw the bike behind `ash-vehicles`. The checkpoint uses the lightest existing class, the Sirena. Speeds, health, armour and weapons are unchanged. There is no garage, race or home-car entry.
 
-The existing Ash raider sits on the saddle with both gloves at the grips and boots at the pegs. The scout and actual Ash checkpoint lead use the bike behind `ash-vehicles`. The checkpoint uses the Sirena's lightest existing physics class. Speeds, health, armour and weapons are unchanged. The bike has no garage, race or home-car entry.
+All 113 suites passed on game commit `0bfd78223`, including the four guards, named vehicle suites and every older suite naming a changed file, with all four full long encounter suites. The build, memory-only browser checks, board and evidence checks passed. Independent review cleared the repeated-pose allocation fix. Exact mesh buffers preserved the Home Ground bike, buggy and crate geometry against `771dedb9c`. Hygiene allows exactly the requested `scout-round-1.jpg`; positive and raw-frame rejection fixtures keep that exception narrow. No assertion or size limit was loosened.
 
-Checks and pictures are in progress. Independent code review found no remaining fault after the repeated-pose allocation fix. Exact mesh-buffer comparison against `771dedb9c` preserved all Home Ground bike, buggy and crate geometry. The new test checks shared wheels, grounding, routing, unchanged checkpoint rules, glove and boot contact, and repeated-pose stability.
+The sheet shows day/night alongside and first sight at 250 m. Quiet Performance with the scout and four buggies moving at night: median 16.7 ms, p95 16.8 ms, longest 16.9 ms; world build 377 ms, on external displays with the laptop panel off. The map timing check failed under shared load, then passed unchanged alone at 14.5 ms against 40 ms; `QA-SCABLANDS-MAP-TIMING` records the follow-up.
 
-Removed: the scout's Dusthawk drawing when the switch is on. The Ash bike omits the Home bike's jerrycan; the Home bike keeps it. No replay fingerprints or world signatures were changed. No existing test assertion was loosened. This visual change adds no event or sound cue.
+Removed: Dusthawk drawings for the scout and Ash checkpoint lead when `ash-vehicles` is on. The Ash bike omits the jerrycan; the Home bike keeps it. No replay fingerprints or world signatures changed. This visual change adds no event or sound cue.
 
 ## For Claude to run
 
-Judge `scout-round-1.jpg`, then drive the scout and an Ash checkpoint with `ash-vehicles` enabled. The picture scenario is `ash-scout-bike`; `ASH_SCOUT_TIMING=1` selects the headed five-vehicle night sample. Integration advanced after this lane started at `771dedb9c`; bring it current and run the merge checks on the laptop. The ember hauler waits for the scout's verdict.
+- Judge `docs/board/looks/ash-vehicles/scout-round-1.jpg` against the existing TC90 reference.
+- Drive the scout and actual Ash checkpoint with `ash-vehicles` enabled. The picture scenario is `ash-scout-bike`; `ASH_SCOUT_TIMING=1` selects the headed five-vehicle night sample.
+- Bring current integration into this lane on the laptop and run the merge checks. This lane started at `771dedb9c` and has not merged integration. The ember hauler waits for the scout verdict.
