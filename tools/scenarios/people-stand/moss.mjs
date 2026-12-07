@@ -337,7 +337,7 @@ export async function mossStand(context) {
     await call(settle);
   }
   const report = {spot: open};
-  await call(text, ['Moss, Big Bess\'s driver, round 2: dressed from his photographs on the male base at 1.89 m'], 10, 28, 22, '#fff', true);
+  await call(text, ['Moss, Big Bess\'s driver, round 3: dressed from his photographs on the male base at 1.89 m'], 10, 28, 22, '#fff', true);
   const T = {w: 528, h: 520};
   const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .95, fov: 55};
   const front = [0, -.3, .3], three = [.75, -.75, 1.1];

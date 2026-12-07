@@ -235,6 +235,15 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   photograph's shadow under his jaw, carved onto the jaw's edge; it is painted again from the beard just above it.
   His beard is lifted and made less warm, so it reads grey, and his cap is a little browner. The model has 7,764
   triangles in 433 KB: `docs/board/looks/people-night-2-moss/round-2.jpg`.
+- **Moss, round 3 (Claude, 7 December 2026), his last round, not yet scored.** The judge scored round 2 at 81 at talk
+  distance and 85 at 8 m, and found his seated coat a flat, stiff sheet from the side, with a sharp corner just past
+  the knee, and bluish patches of grey on his cheek and temple. His coat now passes from his thighs to his shins over
+  a wider band, from 11 cm above his knee to near his hem, so seated it rolls over his knees, and round the skirt the
+  share going to the shins rises and falls seven times, so the hanging part has broad folds. Standing, he looks as he
+  did. The grey of his hair is kept behind the front edge of his ear on the side head photograph, so his temple,
+  cheek and jaw keep his skin and stubble. The panels below his knees still flare as wide as his coat does standing:
+  his knees turn only about the axis across his body, so no weighting can draw them in without changing the standing
+  coat. The model has 7,764 triangles in 434 KB: `docs/board/looks/people-night-2-moss/round-3.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

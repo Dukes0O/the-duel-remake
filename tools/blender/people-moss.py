@@ -113,7 +113,9 @@ MOSS = {
     # head photograph it is painted from that photograph's hair; at the back the brim comes lower by this many rows;
     # the boxes on the front photograph (rows, columns) where its grey hair curls out beside his face give the hair's
     # colour; then the spread to the front photograph's outline and the waves raised in it.
-    'hair': {'rows': (600, 880), 'back_brim': 26, 'boxes': (((600, 850), (180, 275)), ((600, 850), (750, 840))),
+    # The front edge of his ear on the side head photograph (column): the grey is kept behind it, so his temple, cheek
+    # and jaw keep his skin and stubble (in round 2 the grey showed there as bluish patches).
+    'hair': {'rows': (600, 880), 'back_brim': 26, 'ear_front': 530, 'boxes': (((600, 850), (180, 275)), ((600, 850), (750, 840))),
              'open': 3, 'band': 24, 'most': 1.15, 'from': .055,
              'lumps': {'count': 34, 'height': (.003, .008), 'across': .012, 'above': .01, 'below': .03}},
     # His palms face forward on the body photographs, far paler than the backs of his hands: the skin on each hand's
@@ -160,9 +162,11 @@ MOSS = {
     'gauntlets': {'across': .096, 'half': .07, 'front': -.19, 'back': -.125, 'top': 560, 'bottom': 795,
                   'photo': {'front': (512, 556, 652, 792), 'rear': (512, 556, 652, 792),
                             'side': (372, 560, 498, 798), 'left': (372, 560, 498, 798)}},
-    # His coat over his knees when he sits (`drape_over_knees`): from his knee's row to near his hem, this share of the
-    # coat's weight on each thigh goes to the shin below it.
-    'knee_drape': {'rows': (1066, HEM - 25), 'share': .84},
+    # His coat over his knees when he sits (`drape_over_knees`): from the first row, above his knee (row 1066), to the
+    # second, near his hem, more and more of the coat's weight on each thigh goes to the shin below it, up to `share`.
+    # From his knee's row in round 2 it hinged at a sharp corner just past the knee; begun 11 cm above the knee it
+    # rolls over it. Then the folds: that share is raised and lowered by `folds` round the skirt, this many times.
+    'knee_drape': {'rows': (985, HEM - 15), 'share': .84, 'folds': (.13, 7)},
     # The oilcloth's sheen (`oilcloth_sheen`): the rest of him keeps the library's roughness; the coat and sleeves
     # take the first, less where their paint is lighter (the wax's creases), down to the second.
     'sheen': {'cloth': .94, 'oilcloth': (.68, .52), 'size': 128},
@@ -565,6 +569,13 @@ def brim_row(person, spec, points):
     return spec['hair']['rows'][0] + spec['hair']['back_brim'] * behind
 
 
+def behind_ear(spec, side, points):
+    """How far each point lies behind the front edge of his ear on the side head photograph: 0 in front of it, 1 from
+    15 pixels behind it."""
+    col, _ = side.px(points)
+    return np.clip((col - spec['hair']['ear_front']) / 15, 0, 1)
+
+
 def hair_colour(front, spec):
     """The grey hair curling out beside his face on the front head photograph: its mean and spread, channel by
     channel, from the hair's own pixels (not skin, not backdrop) in the boxes the spec names."""
@@ -579,7 +590,7 @@ def hair_colour(front, spec):
     return hair.mean(0), hair.std(0)
 
 
-def hair_at_sides(person, spec, image, front):
+def hair_at_sides(person, spec, image, front, side_shot):
     """The sides of his head under his cap painted again from the front head photograph wherever that photograph
     shows hair there (pixels that are not warm skin). The library paints a head's sides from the side photograph, on
     which his cheek and the skin before his ear stand in front of his hair, so from the front his grey hair, which
@@ -591,7 +602,7 @@ def hair_at_sides(person, spec, image, front):
     side = np.clip((np.abs(points[:, 0]) - .065) / .02, 0, 1) * rows
     # Only where the surface faces well forward: on the head's flat sides the front photograph's hair is drawn out
     # into streaks, and over his temples it was laid across skin the side photograph shows.
-    side *= np.clip((-facing[:, 1] - .25) / .3, 0, 1)
+    side *= np.clip((-facing[:, 1] - .25) / .3, 0, 1) * behind_ear(spec, side_shot, points)
     sample = front.sample(col, row)
     hairy = np.clip((40 - (sample[:, 0] - sample[:, 2])) / 15, 0, 1) * front.solid(col, row)
     share = (side * hairy * .9)[:, None]
@@ -600,7 +611,7 @@ def hair_at_sides(person, spec, image, front):
     print(f'  hair at the sides of his head painted from the front head photograph on {int((share > .1).sum())} texels')
 
 
-def grey_hair(person, spec, image, front):
+def grey_hair(person, spec, image, front, side_shot):
     """The hair under his cap at the sides and the back, wherever its paint is not warm skin, brought to the colour
     of the grey hair beside his face on the front head photograph, keeping its own waves of light and shade. At the
     back it was painted from photographs on which it is dark."""
@@ -614,7 +625,7 @@ def grey_hair(person, spec, image, front):
     bottom = spec['hair']['rows'][1] + 140 * behind
     rows = np.clip((row - brim_row(person, spec, points)) / 8, 0, 1) * np.clip((bottom - row) / 30, 0, 1)
     warm = np.clip((rgb[:, 0] - rgb[:, 2] - 30) / 20, 0, 1)
-    share = rows * np.maximum(outer, behind) * (1 - warm) * .9
+    share = rows * np.maximum(outer, behind) * (1 - warm) * .9 * behind_ear(spec, side_shot, points)
     if not (share > .1).any():
         return
     own_mean, own_spread = rgb[share > .1].mean(0), rgb[share > .1].std(0)
@@ -725,8 +736,9 @@ def widen_hair(person, spec, image, front):
 
 
 def drape_over_knees(person, spec):
-    """From his knee's row to near his hem, a share of the coat's weight on each thigh goes to the shin below it, so
-    when he sits the skirt turns down over his knees with his shins instead of standing out level from his lap."""
+    """From above his knee to near his hem, a growing share of the coat's weight on each thigh goes to the shin below
+    it, so when he sits the skirt rolls down over his knees with his shins instead of standing out level from his lap
+    or hinging at a corner, and hangs in broad folds."""
     (knee_row, hem_row), share = spec['knee_drape']['rows'], spec['knee_drape']['share']
     obj = next(part['object'] for part in person.parts if part['name'] == 'coat')
     mesh = obj.data
@@ -759,6 +771,12 @@ def drape_over_knees(person, spec):
         pelvis.add([vertex.index], max(own + before - before * ratio, 0.), 'REPLACE')
         turned += 1
     print(f'  coat sides given to the thighs: {turned} points')
+    # Broad folds in the hanging skirt: round the coat the share going to the shins rises and falls, so seated some
+    # strips hang with the shins and those between stay a little further out with the thighs. Standing, a thigh and a
+    # shin hold the cloth in the same place, so the folds show only when his knees bend.
+    amount, count = spec['knee_drape']['folds']
+    x = np.array([v.co[0] for v in mesh.vertices])
+    fold = 1 + amount * np.sin(count * np.arctan2(x, depth))
     moved = 0
     for side in 'LR':
         thigh = groups.get('thigh.' + side)
@@ -767,7 +785,7 @@ def drape_over_knees(person, spec):
         shin = groups.get('shin.' + side) or obj.vertex_groups.new(name='shin.' + side)
         for vertex in mesh.vertices:
             weight = next((g.weight for g in vertex.groups if g.group == thigh.index), 0.)
-            carried = weight * at_hem[vertex.index] * share
+            carried = weight * min(at_hem[vertex.index] * share * fold[vertex.index], 1.)
             if carried > 1e-4:
                 thigh.add([vertex.index], weight - carried, 'REPLACE')
                 shin.add([vertex.index], carried, 'REPLACE')
@@ -817,12 +835,14 @@ def build(key, spec):
     base = B['Base'](spec['base'])
     spec['hands']['scale'] = hand_scale(base, spec['hand_length'])
     print(f'  hand scale {spec["hands"]["scale"]:.3f}')
-    face = [None]
+    face = [None, None]
 
     def head_shot_kept(*arguments):
         shot = head_shot(*arguments)
         if Path(arguments[1]).name == 'moss-head-front.jpg':
             face[0] = shot
+        if Path(arguments[1]).name == 'moss-head-left.jpg':
+            face[1] = shot
         return shot
     set_crowns(spec)
     B['head_builder'].add(person, head_shot_kept, B['make_object'], B['wrap'], root)
@@ -840,8 +860,8 @@ def build(key, spec):
     add_gauntlets(person, spec['gauntlets'])
     image, caps = B['paint'](person)
     light_caps(person, caps)
-    hair_at_sides(person, spec, image, face[0])
-    grey_hair(person, spec, image, face[0])
+    hair_at_sides(person, spec, image, face[0], face[1])
+    grey_hair(person, spec, image, face[0], face[1])
     widen_hair(person, spec, image, face[0])
     B['fit_rest_pose'](person, caps)
     material = B['material_for'](person, image)
