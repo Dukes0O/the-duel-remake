@@ -8,9 +8,14 @@ import {worldPose} from '../arena/arena-floor.js';
 import {fitBikeRider} from '../trail-bike.js';
 
 const roles = ['smotherer', 'thrower', 'raider'];
+// Night 2's own men (PEOPLE-REBUILD-NIGHT-2, 7 December 2026). The scout, sent to see and not be seen, wears the
+// smotherer's hood and face cloth; the pursuer, who takes the most to put down, the thrower's heavy body. Both wear the
+// grey coat, which shows against the dark street. The Wash crews are riders, so they fall to the raider below.
+const night2Roles = {'night-2-scout':'smotherer', 'night-2-pursuer':'thrower'};
 
 export function ashAppearance(actor, index, raid, defaultRole) {
-  if (actor.footFightKind?.startsWith('night-2-')) return {role:null,dark:false};
+  const night2 = night2Roles[actor.footFightKind];
+  if (night2) return {role:night2, dark:false};
   if (raid) {
     const arrival = /^town-raid-ash-(\d+)$/.exec(actor.id);
     const slot = arrival ? Number(arrival[1]) - 1 : index;
@@ -270,14 +275,17 @@ export function createMountedAsh(course, loadAsset) {
         seated.push(actor);
       }
       const step = world?.job?.steps?.[world.job.stepIndex];
-      if (world && !world.night2) {
+      if (world) {
         const riders = new Set([...(world.riderFight?.riders ?? []), ...(world.checkpointRoad?.cars ?? [])]);
         const parked = new Set([...(step?.waitingActors ?? []).filter(car=>!car.gasBlockCar),
           ...(step?.gasRaiders ?? []), ...(step?.furnaceRiders ?? []),
           ...(step?.saltRiders ?? []), ...(step?.bellowsRiders ?? []), step?.scout].map(car => car?.id));
         for (const car of world.actors ?? []) {
           const thief = step?.bellows && car.id === step.targetId;
-          if (car.renderCar && car.position && (thief || parked.has(car.id))) {
+          // Night 2's buggies at the Wash are open frames with no driver of their own: on the siege ring, and while
+          // they wait by the player's car, each has its rider at the wheel (PEOPLE-REBUILD-NIGHT-2).
+          const washRider = world.night2 && car.vehicleLook === 'ash-raider-buggy';
+          if (car.renderCar && car.position && (thief || washRider || parked.has(car.id))) {
             seat(car, car.id+'/seat', car.position, car.heading ?? 0,
               !thief || !world.actors.some(actor => actor.bellowsThief));
           }

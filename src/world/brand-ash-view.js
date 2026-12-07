@@ -173,7 +173,7 @@ export function createBrandAshView({road = false, raidCapacity = 6, loadAsset} =
           state, worldJob.clockSec, gate ? burner : null)} : fighter) : actors;
       const checkpoint = worldJob?.checkpointRoad?.external ?? worldJob?.open?.parts?.checkpoints?.encounter;
       figures.update(roster, {active:group.visible, drawnShift, time:worldJob?.clockSec, player,
-        raid:step?.kind==='town-raid', keepRoadCrew:worldJob?.night2 || checkpoint && checkpoint.group!=='ash-men'});
+        raid:step?.kind==='town-raid', keepRoadCrew:checkpoint && checkpoint.group!=='ash-men'});
       if (footFight && !healthBars) {
         healthBars = createAshHealthBars(figureCapacity);
         group.add(healthBars.group);

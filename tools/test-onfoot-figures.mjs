@@ -221,12 +221,43 @@ console.log('On-foot figures: twelve pooled poses, jump, yaw, knockdown, first-p
   assert.equal(mounted.group.children.some(man=>man.userData.fightActor==='ash-car/seat'),false,
     'the wreck stays empty after both escaped crew have left the scene');
   car.roadRider.phase='fighting';
-  road.night2={};drawSeats();
-  assert.equal(vehicle.userData.driver.visible,true,'the same mesh gives the stock driver back to Night 2');
-  delete road.night2;road.actors=[];drawSeats();
-  assert.equal(vehicle.userData.driver.visible,false,'the Ash job takes ownership again');
+  // PEOPLE-REBUILD-NIGHT-2 (7 December 2026): Night 2 seats its Ash riders as every other job does. Its buggies at the
+  // Wash are open frames with no driver of their own, so on the siege ring each has its rider at the wheel.
+  road.night2={};
+  const siege={id:'wash-rider-1',renderCar:'dusthawk_rally',vehicleLook:'ash-raider-buggy',position:{x:9,y:1,z:8},heading:.4};
+  const plainCar={id:'night-2-plain-car',renderCar:'dusthawk_rally',position:{x:12,y:1,z:8},heading:0};
+  road.actors=[siege,plainCar];drawSeats();
+  const seatOf=id=>mounted.group.children.find(n=>n.userData.fightActor===id+'/seat');
+  assert.equal(seatOf('ash-car')?.userData.clip,'ride','Night 2 seats the Ash rider in the fight');
+  assert.equal(vehicle.userData.driver.visible,false,'in place of the stock driver');
+  assert.equal(seatOf('wash-rider-1')?.userData.clip,'ride','the siege buggy has its rider at the wheel');
+  assert.equal(seatOf('night-2-plain-car'),undefined,'a car without the Ash buggy look keeps its own driver');
+  delete road.night2;drawSeats();
+  assert.equal(seatOf('wash-rider-1'),undefined,'outside Night 2 the buggy is seated only by its own step');
+  assert.equal(ratCar.userData.driver.visible,true,'and the car under it has its stock driver back');
+  road.actors=[];drawSeats();
+  assert.equal(vehicle.userData.driver.visible,false,'the Ash job keeps ownership');
   mounted.update({},null,near,null,vehicleFor);
   assert.equal(vehicle.userData.driver.visible,true,'leaving the job restores the original driver on a reusable car');
   mounted.dispose();
   view.dispose();
+
+  // Night 2's own men wear the three Ash bodies: the scout the smotherer's, the pursuer the thrower's and a Wash crew man
+  // the raider's, and none is left a block figure (PEOPLE-REBUILD-NIGHT-2, 7 December 2026).
+  for (const [kind, stepId, road, id, body] of [['night-2-scout', 'scout', false, 'night-2-scout', 'Ash smotherer · grey'],
+    ['night-2-pursuer', 'chase', false, 'night-2-pursuer', 'Ash thrower · grey'],
+    ['night-2-wash-crew', 'wash-fight', true, 'wash-rider-2/crew/0', 'Ash raider · grey']]) {
+    const night = createBrandAshView({road, loadAsset});
+    const actor = {...fighter(), id, footFightKind: kind, brandAsh: !road, riderCrew: road, health: 40, walkedMetres: .36, walkedAt: 2};
+    const world = {actors: [actor], clockSec: 2, job: {steps: [{id: stepId}], stepIndex: 0, stepState: {}},
+      night2: {footFight: {men: {[id]: {kind, health: 40, strike: null}}}}, riderFight: road ? {} : null};
+    night.update(world, () => 0, null, near);
+    await night.figures.whenReady();
+    night.update(world, () => 0, null, near);
+    const man = night.group.getObjectByProperty('name', 'Ash body drawings').children.find(n => n.userData.fightActor === id);
+    assert.equal(man?.name, body, kind + ' wears his Ash body');
+    assert.equal(man.userData.clip, 'walk', kind + ' walks in his body');
+    assert.equal(night.figures.meshes.plates.count, 0, kind + ' is not drawn as a block figure');
+    night.dispose();
+  }
 }
