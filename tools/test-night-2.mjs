@@ -49,11 +49,16 @@ import {PLAYERS_KEY, createPlayer, loadPlayers, replacePlayerProfile, savePlayer
   assert.equal(initial.options.length, 7, 'three questions lead straight into four answers');
   state = actOnTalk(scene, state, {type: 'select', index: 2}).state;
   assert.equal(options().options.length, 8, 'asking about Dace opens a fourth question with consecutive answers');
+  // FOOT-BOXES-ASIDE (Kyle, 7 December 2026): the route rows leave the middle of the view for the way column at the right edge.
   const css = await readFile(new URL('../src/combat-hud.css', import.meta.url), 'utf8');
-  assert.match(css, /\.night-2-routes \.combat-foot-town\{bottom:auto;top:calc\(50% \+ 64px\)/,
-    'the route lines sit below the aiming point, above the foot equipment');
-  assert.match(css, /\.night-2-routes \.night-2-alternative-route\{top:calc\(50% \+ 108px\)/,
-    'the second route has its own line');
+  const hud = await readFile(new URL('../src/combat-hud.js', import.meta.url), 'utf8');
+  const ways = hud.match(/<div class="combat-foot-ways"[^>]*>([\s\S]*?)<div class="combat-foot-kit">/)?.[1] ?? '';
+  assert.match(ways, /class="combat-foot-car combat-foot-town"[\s\S]*class="combat-foot-car combat-foot-town night-2-alternative-route"/,
+    'both chase routes are rows of the way column, each on its own line');
+  const column = css.match(/\.combat-upgraded-hud\.on-foot \.combat-foot-ways\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(column, /position:absolute;right:\d+px;top:\d+px/, 'the way column stands at the right edge, under the map key');
+  assert.doesNotMatch(css, /\.combat-foot-(town|car|ways|kit|action|gear)[^{]*\{[^}]*left:50%/,
+    'no on-foot row or panel is centred on the screen');
 }
 
 const seedFor = (name, chance, outcome) => {
@@ -979,11 +984,6 @@ function inspectWashHud(duel, check) {
   const refresh = () => {
     const before = JSON.stringify(duel.state);
     raceHud(duel.state); combatHud.update(duel.state);
-    if (!created[0].hidden && duel.state.onFoot && duel.state.arena.worldJob.night2) {
-      const host = created[0];
-      assert.equal(host.querySelector('.combat-foot-town').style.bottom, 'auto', 'the primary route drops its old inline bottom edge');
-      assert.equal(host.querySelector('.night-2-alternative-route').style.bottom, 'auto', 'the alternate route drops its old inline bottom edge');
-    }
     assert.equal(JSON.stringify(duel.state), before, 'drawing both HUDs leaves the simulation unchanged');
   };
   try { check({refresh, ui, nodes: created}); }
