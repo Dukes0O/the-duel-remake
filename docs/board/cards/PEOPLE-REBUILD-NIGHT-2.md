@@ -405,6 +405,26 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   process.
 - **After Wim, Rell and Dace:** Night 2's scout, pursuer and Wash crews, which reuse the three Ash bodies merged on
   6 December 2026.
+- **How Night 2's Ash men wear the three Ash bodies (settled by Claude, 7 December 2026, before the code).** Today
+  none of them has a body. `ashAppearance` in `src/world/ash-bodies.js` gives every `night-2-` kind no role, so the
+  scout and the pursuer are drawn as the old block figures; the brand view keeps rider crews as blocks whenever
+  Night 2 runs (`keepRoadCrew`); and `createMountedAsh` skips Night 2. The Ash raider buggy is an open frame with no
+  driver of its own (`src/wasteland-vehicles.js`: the people line supplies the occupant), so all three buggies at the
+  Wash drive round the camp with nobody in the seat. Each man takes one of the three bodies, with no new model and
+  no change to the rule (pace, health, reach and routes stay as they are):
+
+  | Who | Body | Why |
+  | --- | --- | --- |
+  | The scout (`night-2-scout`), who counts the lamps by the pump and runs for the wall | The smotherer, grey coat | Tall and thin, hood up, face covered: a man sent to see and not be seen, and light (40 to put down). The grey coat shows against the dark street better than the charcoal. |
+  | The pursuer (`night-2-pursuer`), who cuts the player off at the west opening during the chase | The thrower, grey coat | Short and heavy: the one man in Night 2 who takes 80 to put down, and he looks it. He carries his sacks and never throws one; the drawing plays a throw only while the rule has a sack in the air, and his kind has none. |
+  | The Wash crews (`night-2-wash-crew`), who climb out of a wrecked buggy and run for the camp | The raider, grey and charcoal by turn, as on the road | Every Ash Man who rides is the raider, so the man who climbs out of a buggy is the man who drove it. |
+  | The three Wash riders in their buggies: on the siege ring, waiting by the car, and in the fight | The raider's lighter level, seated at the wheel | As every other Ash rider is seated; the seat empties when the crew climbs out. |
+
+  What stays drawn in code: the health bar, the small pool, the flamer's ash cloud. Checks: `test-onfoot-figures`,
+  whose Night 2 line that a stock driver comes back changes to the rider being seated (the change asked for),
+  `test-night-2`, `test-night-2-rest`, `test-people-bodies`, the four guards and the build, and pictures in the running
+  game at Night 2's own light of the scout at the pump, the pursuer at the west opening, a crew man from a wrecked
+  buggy and a rider at the wheel of a buggy on the siege ring and in the fight.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men
