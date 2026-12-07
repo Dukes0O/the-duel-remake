@@ -256,6 +256,11 @@ on each side, and check that an open seat has supports underneath its photograph
 
 ### Vehicles
 
+- **A narrow scripted bike needs both tyre contacts on the drawn ground** (ASH-VEHICLES scout, 6 December).
+  Placing a level bike at its centre buried the rear tyre on the East Road's slope. Fit its pitch and height from
+  both measured wheels after the normal ground drawing shift, keeping decks and tunnel floors at their own height.
+  Fit the rider after that turn. Wheel travel belongs to the drawing too; a repeated held frame must not spin it.
+
 - **Measure a bike by its empty spaces as well as its outline** (HOME-RAID-BIKE-LOOK, 28 November 2026).
   Grid the reference's wheel centres, radii, saddle, tank and steering head first. The TC90's wheelbase is about
   four wheel radii. Thin round tubes, small hubs and crossed spokes made the raid bike read; darker box bars did not.

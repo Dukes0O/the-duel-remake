@@ -5,6 +5,7 @@ import {disposeFigureAsset} from '../rigged-fighter.js';
 import {ASH_BODIES} from './cast.js';
 import {nameOf} from './open/register.js';
 import {worldPose} from '../arena/arena-floor.js';
+import {fitBikeRider} from '../trail-bike.js';
 
 const roles = ['smotherer', 'thrower', 'raider'];
 
@@ -104,10 +105,23 @@ function showPose(man, actor, entry, options, shift) {
   const duration=action.getClip().duration;
   action.time=clip==='fall'||clip==='strike'||clip==='throw'||clip==='raise-arm'||clip==='climb'
     ? Math.min(duration,Math.max(0,t)) : Math.max(0,t)%duration;
+  // The mixer can cache an unchanged riding frame. Undo the previous fit
+  // before it runs, then keep its current pose for the next frame.
+  if (man.bikePose) for (const [bone, rotation] of man.bikePose) bone.quaternion.copy(rotation);
   mixer.update(0);
   model.position.set(actor.x,actor.y+shift,actor.z);
   model.rotation.y=down?man.fallYaw:yaw;
   if (actor.rideVehicle) actor.rideVehicle.getWorldQuaternion(model.quaternion);
+  if (actor.rideVehicle?.userData.bikeSeat) {
+    if (!man.bikePose) {
+      man.bikePose = [];
+      model.traverse(bone=>{if(bone.isBone)man.bikePose.push([bone,new THREE.Quaternion()]);});
+    }
+    for (const [bone, rotation] of man.bikePose) rotation.copy(bone.quaternion);
+    // The car's ride clip reclines; bring that torso upright over the tank.
+    model.rotateX(.9);
+    fitBikeRider(model, actor.rideVehicle, {hand:[.32,1.19,.15],foot:[.255,.585,-.10],wristTilt:-.74});
+  } else man.bikePose = null;
   if(lamp?.burner && lamp.climb>0) {
     model.position.y=THREE.MathUtils.lerp(model.position.y,lamp.burner.y-1.57,lamp.climb);
     if (!down) model.rotation.y=Math.atan2(lamp.burner.x-actor.x,lamp.burner.z-actor.z);
@@ -231,6 +245,7 @@ export function createMountedAsh(course, loadAsset) {
         // wheel centre and the entire car transform, including pitch and roll.
         const rim = vehicle?.userData.steeringPivot?.position;
         point.set(rim?.x ?? .36, (rim?.y ?? 1.103) - .339, (rim?.z ?? .382) - .353);
+        if (vehicle?.userData.bikeSeat) point.set(0,.79,-.35);
         actor.rideVehicle = vehicle;
         if (vehicle) {
           vehicle.localToWorld(point);

@@ -653,7 +653,7 @@ const TRACK_PREFIX = 'open-checkpoint-track/';
 const RIVAL_DRAW_RANGE = 650;
 const REMOVAL_MARGIN = 40;
 
-function addCheckpointCars(duel, world, vehicles, group, phase) {
+function addCheckpointCars(duel, world, vehicles, group, phase, checkpoint = false) {
   const state = duel.state, encounter = world.checkpointRoad, tune = ROAD_GROUPS[group];
   // The arena has already scaled the player's native armor, including their fitted kit.
   const playerBase = maxArmorForMass(CARS[state.car].mass) +
@@ -661,7 +661,9 @@ function addCheckpointCars(duel, world, vehicles, group, phase) {
   const maxArmor = maxArmorForMass(CARS[tune.car].mass) * (state.maxArmor / playerBase);
   return vehicles.map(({start, home, route}, index) => {
     const id = encounter.id + '/car-' + (encounter.cars.length + index + 1);
-    const car = {arenaId:id, jobId:id, car:tune.car, maxArmor, armor:maxArmor, damageZones:freshDamageZones(),
+    const lead = checkpoint && encounter.cars.length + index === 0 && tune.leadLook && duel.featureFlags?.enabled('ash-vehicles');
+    const car = {arenaId:id, jobId:id, car:lead ? tune.leadPhysicsCar : tune.car,
+      ...(lead && {vehicleLook:tune.leadLook}), maxArmor, armor:maxArmor, damageZones:freshDamageZones(),
       boost:1, damageCooldown:0, contactCooldown:0, yawVelocity:0, pushVelocity:0, airHeight:0, prevAirHeight:0,
       paint:{color:tune.color, accent:tune.accent}, weaponLoadout:[],
       roadRider:{id, checkpoint:true, phase, home, route, routeIndex:0, pace:tune.pace,
@@ -744,7 +746,7 @@ export function endNight1RoadFight(duel, world) {
 
 function startCheckpointFight(duel, world, request) {
   const active = world.checkpointRoad;
-  const added = addCheckpointCars(duel, world, request.vehicles, request.group, 'fighting');
+  const added = addCheckpointCars(duel, world, request.vehicles, request.group, 'fighting', !!request.checkpoint);
   const ids = added.length ? added : active.cars;
   active.cars.push(...added);
   const target = worldPose(duel, duel.state), tune = ROAD_GROUPS[request.group];
@@ -939,7 +941,7 @@ export function applyCheckpointRoadRequest(duel, world, request) {
   } else if (action === 'start' && !active) {
     const encounter = world.checkpointRoad = {id, cars:[], scout:request.scout};
     const phase = request.phase === 'trouble' ? 'stopped' : 'passing';
-    encounter.cars.push(...addCheckpointCars(duel,world,request.vehicles,request.displayGroup,phase));
+    encounter.cars.push(...addCheckpointCars(duel,world,request.vehicles,request.displayGroup,phase,true));
     state.opponentCount = state.opponents.length;
     if (request.tracks.length) {
       const tracks = request.tracks.map((at,index) => ({...at, kind:'tyre', id:TRACK_PREFIX + index,

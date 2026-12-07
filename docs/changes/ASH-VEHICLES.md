@@ -1,16 +1,19 @@
-# ASH-VEHICLES · raider buggy, round 2
+# ASH-VEHICLES: scout bike, round 1
 
-The rear firepot now has a slowly pulsing coal bed and two small rising cinders. Its shadowless light reaches 2.6 m, tinting the cage and driver. In daylight the fire is hidden and the photographed pot shows. The accepted model, physics and garage are unchanged.
+The soot-black scout shares the accepted Home Ground TC90 geometry and rider fit. The existing Ash rider reaches both grips and pegs. Its heat-blued saddlebag pot reuses the buggy's coal, cinders and shadowless light. The pot, leather carrier and mounts are additions absent from the TC90 photograph; no new reference images were downloaded or generated. The scout and actual Ash checkpoint lead draw the bike behind `ash-vehicles`. The checkpoint uses the lightest existing class, the Sirena. Speeds, health, armour and weapons are unchanged. There is no garage, race or home-car entry.
 
-- **Checks** on `72497b814` — all eight scoped suites passed, including both vehicle suites, core, 306 replay checks, combat replay and 65 world-composition checks. The production build and sheet placement passed. Round 1 merged behind the switch at `d721ef89f`. Its 245/246 older suites carry forward. Its sole failure, `test-manifest-await`, was fixed separately on integration at `d1319ac17`, before the Day 4 crane merge `0e8969c36`.
-- **Native pictures** — the private, memory-only scenario passed with zero browser warnings or errors. Each of four moving pots produced a visible orange point at 17 m, 60 m (Night 5’s first encounter) and 199 m (the seeded Wash approach). Each vehicle moved at least 2 m in each sample. Exposure-matched close views also show warm spill on the driver’s head, back and the top rail.
-- **Performance** — all four lit buggies stayed visible and moved 3.20 m each over 120 delivered frames at night. Median 17.6 ms, p95 18.1 ms, maximum 18.9 ms, world build 362 ms. The dedicated external display and quiet RTX A1000 were verified. An earlier sample overlapped an outside job and was discarded.
-- **Changed assertions and removed** — new checks require slow flicker, daylight isolation and all four moving ember points. Daytime keeps the original firepot. The unlit night appearance was replaced. This lighting change adds no game event or sound cue.
+All 113 suites passed on game commit `0bfd78223`, including the four guards, named vehicle suites and every older suite naming a changed file, with all four full long encounter suites. The build, memory-only browser checks, board and evidence checks passed. Independent review cleared the repeated-pose allocation fix. Exact mesh buffers preserved the Home Ground bike, buggy and crate geometry against `771dedb9c`. Hygiene allows exactly the requested `scout-round-1.jpg`; positive and raw-frame rejection fixtures keep that exception narrow. No assertion or size limit was loosened.
 
-## For Claude to review
+The sheet shows day/night alongside and first sight at 250 m. Quiet Performance with the scout and four buggies moving at night: median 16.7 ms, p95 16.8 ms, longest 16.9 ms; world build 377 ms, on external displays with the laptop panel off. The map timing check failed under shared load, then passed unchanged alone at 14.5 ms against 40 ms; `QA-SCABLANDS-MAP-TIMING` records the follow-up.
 
-[Round 2 firepot comparison](../board/looks/ash-vehicles/round-2.jpg) and [round 1 model sheet](../board/looks/ash-vehicles/round-1.jpg). The first pair uses the same fully dark road frame with the fire off and on. The final row shows the first-contact distances. Full-size pictures, per-vehicle counts and the cage/driver light measurements are in the integration folder’s `.evidence/2026-12-06/ASH-VEHICLES/r2/`.
+Removed: Dusthawk drawings for the scout and Ash checkpoint lead when `ash-vehicles` is on. The Ash bike omits the jerrycan; the Home bike keeps it. No replay fingerprints or world signatures changed. This visual change adds no event or sound cue.
+
+## Merge with integration
+
+The merge with `d86a38c3d` keeps integration's board exactly and preserves every HOME-SNEAKS departure change. Home bike, buggy and crate mesh buffers, transforms and materials match that integration commit. The shared rider helper now exposes its lean reset; the loaded Home rider and departing bike test passes without pose drift. Independent review cleared that repair. The Kelp Coast test now captures the actual App constructor arguments because integration added the Show Night board option; it still requires exactly one provider with the real Kelp Coast function identity. Independent review confirmed that missing, duplicate and wrong providers fail. No game assertion or limit was loosened.
 
 ## For Claude to run
 
-Drive the raiders after dark with `ash-vehicles` enabled and judge recognition on approach. The reproducible picture scenario is `ash-raider-buggy`. The buggy needs Claude’s verdict before the scout bike starts. The people line owns final rider fit and dismounts.
+- The scout sheet is accepted at round 1. Review the Kelp Coast assertion repair with the merge.
+- Drive the scout and actual Ash checkpoint with `ash-vehicles` enabled. The picture scenario is `ash-scout-bike`; `ASH_SCOUT_TIMING=1` selects the headed five-vehicle night sample.
+- Run the laptop's join check on the completed merge commit. The ember hauler follows in this lane.

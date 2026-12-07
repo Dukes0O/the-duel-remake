@@ -47,6 +47,7 @@ export const ROAD_GROUPS = {
   'road-rats': {intent: [[30, 55, 15], [55, 30, 15], [70, 20, 10], [80, 15, 5]],
     bait: true, car: 'dusthawk_rally', weapon: 'crossbow', color: 0x594d41, accent: 0x87372d, pace: 32},
   'ash-men': {intent: [[10, 90, 0], [50, 50, 0], [70, 30, 0], [85, 15, 0]],
+    leadLook: 'ash-scout-bike', leadPhysicsCar: 'falcone_sirena',
     car: 'dusthawk_rally', weapon: 'ash-sack', color: 0x8c8980, accent: 0x41372d, pace: 31},
   traders: {intent: [[0, 75, 25]],
     car: 'falcone_f42', weapon: 'crossbow', color: 0x9c8150, accent: 0x366452, pace: 26},

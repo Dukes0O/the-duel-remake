@@ -155,7 +155,7 @@ export function buildEverburn(land) {
   const scoutAhead = roadPointFrom(eastRoad, land.yard.x, land.yard.z, 901);
   const scoutDx = scoutAhead.x - scoutRoad.x, scoutDz = scoutAhead.z - scoutRoad.z;
   const scoutLength = Math.hypot(scoutDx, scoutDz);
-  const scout = Object.freeze({id:'ash-scout', renderCar:'dusthawk_rally', health:100,
+  const scout = Object.freeze({id:'ash-scout', renderCar:'dusthawk_rally', vehicleLook:'ash-scout-bike', physicsCar:'falcone_sirena', health:100,
     heading:Math.atan2(scoutDx, scoutDz),
     start:place('ash-scout-start', {x:scoutRoad.x + scoutDz / scoutLength * 8,
       z:scoutRoad.z - scoutDx / scoutLength * 8}),

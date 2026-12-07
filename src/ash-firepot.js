@@ -2,10 +2,11 @@ import * as THREE from 'three';
 
 // The GLB's photographed pot is 0.59 m across. Leave the lip and the day
 // photograph exposed; the shallow mound sits just inside the lip at night.
-export function fitAshFirepot(vehicle, offset) {
+export function fitAshFirepot(vehicle, offset, {position = [0, 1.247, -1.3243], scale = 1} = {}) {
   const fire = new THREE.Group();
   fire.name = 'Ash firepot';
-  fire.position.set(0, 1.247, -1.3243).add(offset);
+  fire.position.fromArray(position).add(offset);
+  fire.scale.setScalar(scale);
   fire.visible = false;
   vehicle.add(fire);
 
@@ -79,7 +80,7 @@ export function fitAshFirepot(vehicle, offset) {
   }));
   glow.name = 'Firepot ember glow';
   glow.onBeforeRender = (renderer, scene, camera) => {
-    uniforms.scale.value = .43 * renderer.domElement.height * camera.projectionMatrix.elements[5];
+    uniforms.scale.value = .43 * scale * renderer.domElement.height * camera.projectionMatrix.elements[5];
   };
   fire.add(glow);
 
