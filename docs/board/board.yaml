@@ -233,60 +233,60 @@ tasks:
 
   - id: QA-REVIEW-RUNUP-START
     title: "Review run-up misses a requested view near the start line"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-REVIEW-RUNUP-START`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
+    claimed_by: "Claude (a Sonnet helper on the laptop, branch `c/qa-night-cures`, before the night check of 7 December), since 20:27, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-REVIEW-RUNUP-START.md"
 
   - id: QA-RESCUE-FINISH-FLAKY
     title: "rescue-finish browser scenario fails without game changes"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-RESCUE-FINISH-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
+    claimed_by: "Claude (a Sonnet helper on the laptop, branch `c/qa-night-cures`, before the night check of 7 December), since 20:27, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-RESCUE-FINISH-FLAKY.md"
 
   - id: QA-HOME-GROUND-OUTLINE-FLAKY
     title: "open-home-ground browser scenario fails about one run in three without game changes"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-HOME-GROUND-OUTLINE-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
+    claimed_by: "Claude (a Sonnet helper on the laptop, branch `c/qa-night-cures`, before the night check of 7 December), since 20:27, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-HOME-GROUND-OUTLINE-FLAKY.md"
 
   - id: QA-STORY-DAY-4-LAMP-FLAKY
     title: "story-day-4 timed out once at the mast lamp while running beside another scene"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-STORY-DAY-4-LAMP-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
+    claimed_by: "Claude (a Sonnet helper on the laptop, branch `c/qa-night-cures`, before the night check of 7 December), since 20:27, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-STORY-DAY-4-LAMP-FLAKY.md"
 
   - id: QA-CONTROLS-FIRST-USE-FLAKY
     title: "controls-first-use chose the wrong joystick action once in the night check, three browsers at once"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-CONTROLS-FIRST-USE-FLAKY`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
+    claimed_by: "Claude (a Sonnet helper on the laptop, branch `c/qa-night-cures`, before the night check of 7 December), since 20:27, 6 December 2026"
     needs: []
     locks: []
     details: "docs/board/cards/QA-CONTROLS-FIRST-USE-FLAKY.md"
@@ -1123,13 +1123,13 @@ tasks:
 
   - id: QA-SHADER-FREE-WATER-ROAD
     title: "water-road: a material is freed while the renderer still prepares its shader (shows when the laptop is busy)"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "claude"
+    cloud: "no"
     model: "sonnet"
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/QA-SHADER-FREE-WATER-ROAD`, the night check's faults, a new cloud session), since 14:05, 6 December 2026"
+    claimed_by: "Claude (a Sonnet helper on the laptop, branch `c/qa-night-cures`, before the night check of 7 December), since 20:27, 6 December 2026"
     needs: []
     details: "docs/board/cards/QA-SHADER-FREE-WATER-ROAD.md"
 
@@ -1283,16 +1283,24 @@ tasks:
 
   - id: ASH-VEHICLES
     title: "The Ash Men's own vehicles in place of the Dusthawk: a raider buggy, then a scout bike, then an ember hauler"
-    owner: "codex"
-    model: "astra"
+    owner: "claude"
     cloud: "no"
     lane: "ART"
     size: "L"
     status: "building"
-    claimed_by: "Codex (laptop lane `ash-vehicles`, model Astra, same session): scout bike accepted 17:33, 6 December 2026; merging integration, then the ember hauler"
+    claimed_by: "Claude (a helper on the laptop, branch `c/ash-hauler` in lane `ash-vehicles`), since 20:27, 6 December 2026: the scout bike merged; the ember hauler is being built"
     needs: []
     locks: []
     details: "docs/board/cards/ASH-VEHICLES.md"
+
+  - id: QA-SCABLANDS-MAP-TIMING
+    title: "The map slice timing check failed while other browser work was running"
+    owner: "claude"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: []
+    details: "docs/board/cards/QA-SCABLANDS-MAP-TIMING.md"
 
   - id: PEOPLE-REBUILD-NIGHT-2
     title: "The rebuild, batch 5: Night 2's people (Rell, Dace, Wim, the walkers, Moss)"
