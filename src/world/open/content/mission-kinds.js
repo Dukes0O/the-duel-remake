@@ -1009,9 +1009,32 @@ const drive = {
   },
 };
 
-// The search and the on-foot work both run under the same mission kind. Work at
-// a spot shares the walking, tool and visibility rules of the existing heist.
-const footRule = mission => mission.rule?.footAction ? heist : search;
+// A walk on foot to one place, with nothing to search for or mend there: reaching it is the outcome. The dog's walk
+// from the rim down to the Pocket's mouth is one (OPEN-T-FINDS).
+const walk = {
+  prepare({by, rule = {}}, place) {
+    const destination = place(rule.destination);
+    if (by !== 'foot' || !destination || !(rule.within > 0) || !rule.success) return null;
+    return {destination, posts: []};
+  },
+  begin(mission, route, view) {
+    return {state: {route}, requests: [marker(view, route.destination, mission.rule.within)]};
+  },
+  step(mission, state, view) {
+    const player = view.fighter?.position ?? view.player?.position ?? view.player;
+    const there = !!view.onFoot && !!player && isNear(player, state.route.destination, mission.rule.within);
+    return {state, requests: [], events: [], outcome: there ? mission.rule.success : null};
+  },
+  end() {
+    return [{type: 'marker', place: null}];
+  },
+};
+
+// The search, the on-foot work and the plain walk all run under the same mission kind. Work at a spot shares the
+// walking, tool and visibility rules of the existing heist. A walk has a destination and nothing to do there.
+const isWalk = ({rule = {}}) => rule.destination !== undefined && !rule.footAction && !(rule.wrenchSeconds > 0) &&
+  !rule.places && !rule.pickup;
+const footRule = mission => mission.rule?.footAction ? heist : isWalk(mission) ? walk : search;
 const onfoot = {
   prepare: (mission, ...args) => footRule(mission).prepare(mission, ...args),
   begin: (mission, ...args) => footRule(mission).begin(mission, ...args),

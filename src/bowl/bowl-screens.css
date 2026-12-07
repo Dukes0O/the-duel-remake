@@ -264,3 +264,13 @@
 .bowl-weapon-picks { list-style: none; padding: 0; margin: 12px 0 0; }
 .bowl-weapon-picks li { display: grid; grid-template-columns: 132px auto; column-gap: 14px; align-items: center; margin: 0 0 12px; }
 .bowl-weapon-picks li > span { grid-row: span 2; display: block; line-height: 0; }
+
+/* SHOW-LEADERBOARD: the board everyone on this laptop shares. */
+.bowl-board-events { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.bowl-board { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+.bowl-board th, .bowl-board td { padding: 6px 8px; border-bottom: 1px solid #4f3e2c; text-align: right; }
+.bowl-board th:nth-child(2), .bowl-board td:nth-child(2) { text-align: left; }
+.bowl-board th:first-child, .bowl-board td:first-child { text-align: left; width: 3.5em; }
+.bowl-board .bowl-board-mine td { color: #ffc06a; font-weight: 700; }
+.bowl-board .bowl-board-mine b { font-size: 11px; letter-spacing: .08em; margin-left: 6px; }
+.bowl-board .bowl-board-gap td { text-align: center; font-size: 12px; color: #b9a98d; }

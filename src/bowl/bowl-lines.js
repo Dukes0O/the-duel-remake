@@ -452,3 +452,30 @@ export const BOWL_TURN_LINES = Object.freeze({
   boardLevel: list => `${names(list)} are level so far.`,
   closeButton: 'CLOSE',
 });
+
+// SHOW-LEADERBOARD: the words of the board everyone on this laptop shares. None of them says how to reach the Bowl.
+const ordinal = number => {
+  const tens = number % 100, ones = number % 10;
+  return number + (tens >= 11 && tens <= 13 ? 'th' : ones === 1 ? 'st' : ones === 2 ? 'nd' : ones === 3 ? 'rd' : 'th');
+};
+export const BOARD_LINES = Object.freeze({
+  eyebrow: 'THE BOWL',
+  title: 'THE SHOW NIGHT BOARD',
+  intro: 'Everyone who plays on this laptop is on this board, with their best score in each event.',
+  allEvents: 'All events',
+  allNote: 'Each player\'s best score in every event, added together.',
+  scoreHeading: 'SCORE', rankHeading: 'RANK', playerHeading: 'PLAYER', eventsHeading: 'EVENTS',
+  eventsCount: (count, of) => `${count} of ${of}`,
+  empty: 'Nobody is on this board yet.',
+  notOn: 'Win a night, or take a go in a Turn Show, and your name goes on the board.',
+  you: 'YOU',
+  gap: 'and more below',
+  youAre: (rank, of) => rank === 1 ? 'You are first on this board.' : `You are ${ordinal(rank)} of ${of} on this board.`,
+  sessionOnly: 'The board is not being kept in a file right now, so these names last only until the game closes.',
+  behind: 'The board could not be reached just now, so the names below may be out of date.',
+  loading: 'Reading the board.',
+  standing: (event, rank, of) => rank === 1 ? `You are first on the ${event} board.` : `You are ${ordinal(rank)} of ${of} on the ${event} board.`,
+  openButton: 'THE BOARD',
+  leaderboardButton: 'SHOW NIGHT BOARD',
+  closeButton: 'CLOSE',
+});

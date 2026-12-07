@@ -187,6 +187,9 @@ export function drawRaidBike(f, root, wheels, keep, rubber, rim, {jerrycan = tru
 }
 
 const mountedJoints = new WeakMap();
+export function resetBikeRiderLean(root) {
+  if (mountedJoints.has(root)) root.rotation.x = 0;
+}
 // Fit the existing seated Rat to the bike's real grips and pegs. Only the skin moves.
 export function fitBikeRider(root, bike, {hand = [.29, 1.18, .245], foot = [.255, .60, -.10], wristTilt = 0} = {}) {
   let joints = mountedJoints.get(root);

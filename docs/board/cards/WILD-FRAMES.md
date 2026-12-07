@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**17:13, 6 December 2026 (Claude): WILD-PLENTY is merged and closed, and its frame check is this card's.** Run check 1 with `wildlife-hits` and `wildlife-plenty` on as well as `wildlife`: a course now draws up to 24 animals at once within 300 m, and a race may have a deer crossing. When this check and the `WILD-PLENTY` hand drive on `CLAUDE-HAND-DRIVES` pass, turn `wildlife-hits` and `wildlife-plenty` on and ship them in the next release.
+
 ## Why
 
 Wildlife and helicopter skins went live on 3 November 2026 without a frame

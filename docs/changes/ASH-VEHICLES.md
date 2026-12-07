@@ -8,8 +8,12 @@ The sheet shows day/night alongside and first sight at 250 m. Quiet Performance 
 
 Removed: Dusthawk drawings for the scout and Ash checkpoint lead when `ash-vehicles` is on. The Ash bike omits the jerrycan; the Home bike keeps it. No replay fingerprints or world signatures changed. This visual change adds no event or sound cue.
 
+## Merge with integration
+
+The merge with `d86a38c3d` keeps integration's board exactly and preserves every HOME-SNEAKS departure change. Home bike, buggy and crate mesh buffers, transforms and materials match that integration commit. The shared rider helper now exposes its lean reset; the loaded Home rider and departing bike test passes without pose drift. Independent review cleared that repair. The Kelp Coast test now captures the actual App constructor arguments because integration added the Show Night board option; it still requires exactly one provider with the real Kelp Coast function identity. Independent review confirmed that missing, duplicate and wrong providers fail. No game assertion or limit was loosened.
+
 ## For Claude to run
 
-- Judge `docs/board/looks/ash-vehicles/scout-round-1.jpg` against the existing TC90 reference.
+- The scout sheet is accepted at round 1. Review the Kelp Coast assertion repair with the merge.
 - Drive the scout and actual Ash checkpoint with `ash-vehicles` enabled. The picture scenario is `ash-scout-bike`; `ASH_SCOUT_TIMING=1` selects the headed five-vehicle night sample.
-- Bring current integration into this lane on the laptop and run the merge checks. This lane started at `771dedb9c` and has not merged integration. The ember hauler waits for the scout verdict.
+- Run the laptop's join check on the completed merge commit. The ember hauler follows in this lane.

@@ -77,7 +77,7 @@ function withPlaces(context) {
   } : friendStory(thread.id)?.call, placeAt: (place, cast) => {
       const friends = friendsPlace(place, world);
       if (friends) return friends;
-      const find = findsPlace(place, view);
+      const find = findsPlace(place, view, position);
       if (find) return find;
       if (Array.isArray(place) && place[0] === 'tin-town' && place[1] === 'forge-yard') return DACE_PLACES.pickup;
       const hauler = haulerPlaces(world);

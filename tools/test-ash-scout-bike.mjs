@@ -3,7 +3,8 @@ import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createVehicleAssets} from '../src/vehicle-assets.js';
-import {createHomeRideModel} from '../src/world/open/looks/home-raiders-look.js';
+import {createHomeRideModel, createHomeRaidersLook} from '../src/world/open/looks/home-raiders-look.js';
+import {HOME_SNEAK} from '../src/world/open/content/home-ground.js';
 import {createMountedAsh} from '../src/world/ash-bodies.js';
 import {prepareVehicleGrounding} from '../src/vehicle-grounding.js';
 import {CARS} from '../src/config.js';
@@ -65,6 +66,34 @@ const loadAsset=async path=>{
   const bytes=await readFile(new URL('../public'+path,import.meta.url));
   return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
 };
+// A loaded Home rider must still reset its shared pose before every frame.
+// Include HOME-SNEAKS' departing bike, which uses the same drawing and rider fit.
+const homeView=createHomeRaidersLook(loadAsset);
+const raid={id:'home-merge',seconds:HOME_SNEAK.dropSeconds+1,normal:{x:0,z:1},sneaks:[{from:{x:3,z:0}}],
+  riders:[{id:'home-bike',kind:'bike',health:100,travel:1,position:{x:0,z:0},yaw:0}]};
+const homeWorld={open:{parts:{home:{raid}},world:{open:{home:{loot:[]}}}}};
+const drawHome=()=>homeView.update(homeWorld,{x:0,z:0},1,()=>0);
+drawHome();
+await Promise.all(homeView.group.children.map(n=>n.userData.ready));
+drawHome(); drawHome();
+const homePeople=homeView.group.children.find(n=>n.name==='Wasteland story people');
+assert.equal(homePeople.userData.loadError,null);
+assert.equal(homePeople.children.filter(n=>n.visible).length,2,'the raider and departing drop-bike rider load');
+const homePose=()=>{
+  homeView.group.updateMatrixWorld(true);
+  const result=[];
+  homePeople.traverse(n=>{if(n.isBone)result.push(...n.matrixWorld.elements);});
+  return result;
+};
+const heldHomePose=homePose();
+assert.ok(heldHomePose.length>0,'real mounted Home bones are exercised');
+for(let i=0;i<20;i++)drawHome();
+assert.ok(homePose().every((v,i)=>Math.abs(v-heldHomePose[i])<1e-9),'a held Home rider pose never drifts');
+const departing=homeView.group.children.find(n=>n.name==='home-raid-bike'&&Math.abs(n.position.x-15)<1e-9);
+assert.ok(departing?.visible && Math.abs(departing.position.z+2.75)<1e-9,'HOME-SNEAKS bike follows its departure path');
+raid.seconds=HOME_SNEAK.dropSeconds+8;drawHome();
+assert.equal(departing.visible,false,'the drop bike leaves without a wreck');
+homeView.dispose();
 const view=createMountedAsh({},loadAsset);
 const actor={...scout,position:{x:0,y:0,z:0}},world={actors:[actor],clockSec:3,job:{steps:[{scout}],stepIndex:0}};
 const draw=()=>view.update({},world,{x:0,z:2},null,()=>bike);

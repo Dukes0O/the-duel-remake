@@ -230,9 +230,11 @@ function rememberEndLine(worldJob, lineId, text) {
   if (!worldJob.endLines.some(line => line.lineId === lineId)) worldJob.endLines.push({lineId, ...captionControlText(text)});
 }
 // A line the job says: the screen gets it as a caption, and the list above keeps it if the job is ending.
-function sayLine(duel, worldJob, lineId, marked) {
+// `group` names the line's storyline in the caption queue; `givesWay` lets a later line of that storyline replace it.
+function sayLine(duel, worldJob, lineId, marked, {group, givesWay} = {}) {
   const text = captionFor(worldJob, lineId);
-  duel._storyCallout(text, 2.2, urgentCaption(worldJob, lineId, marked === true));
+  duel._storyCallout(text, 2.2, urgentCaption(worldJob, lineId, marked === true), false,
+    group ? {group, givesWay: givesWay === true} : null);
   rememberEndLine(worldJob, lineId, text);
 }
 const WELL_WEAR_RANGE = 10;
@@ -1898,7 +1900,7 @@ function applyRequests(duel, worldJob, requests) {
       const useEntrySide = worldJob.solidGrid?.walking && step?.walkingStopDistance != null;
       spawnWave(duel, worldJob, useEntrySide ? {...wave, hold:null, stopDistance:step.walkingStopDistance} : wave, key);
     }
-    else if (request.type === 'say' && request.lineId) sayLine(duel, worldJob, request.lineId, request.urgent);
+    else if (request.type === 'say' && request.lineId) sayLine(duel, worldJob, request.lineId, request.urgent, request);
     else if (request.type === 'lendWeapon' && typeof request.weapon === 'string') {
       duel.state.weaponLoadout = [...new Set([...(duel.state.weaponLoadout || []), request.weapon])];
     }
@@ -3474,10 +3476,12 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       } else if (checkpointsEnabled && request.type === 'missionLookouts') {
         const prefix = request.id + '/lookout/';
         worldJob.actors = worldJob.actors.filter(actor => !actor.id?.startsWith(prefix));
+        // A parked car's height is already the ground's (and its heap's), so it is not laid on the course's ground again
+        // (OPEN-T-SALT-MILE round 2: Lug's car stood 0.65 m above the salt).
         request.posts.forEach((position, index) => worldJob.actors.push({
           id: prefix + index, position: {...position,
             y: (position.y ?? scablandsSurfaceHeightAt(position.x, position.z)) + (position.heap?.height ?? 0)},
-          heading: position.heading ?? 0, renderCar: position.car ?? ROAD_GROUPS[request.group]?.car,
+          hasFloorHeight: true, heading: position.heading ?? 0, renderCar: position.car ?? ROAD_GROUPS[request.group]?.car,
           health: 100, speed: 0,
         }));
       } else if (checkpointsEnabled && applyOpenFootMissionRequest(duel, worldJob, request)) {

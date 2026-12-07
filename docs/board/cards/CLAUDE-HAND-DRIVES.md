@@ -6,6 +6,9 @@ Hand drives Claude owes for work merged on the night of 5 to 6 December 2026, ea
 (visible Chrome, real keys, memory-only saves) on a private port, never during the night check. Each fault found
 becomes a card; each result goes in the run log.
 
+- **`WILD-PLENTY`:** after its round 2, with `wildlife`, `wildlife-hits` and `wildlife-plenty` on, race three courses that have deer (Tremblant Woods, Panorama Ridge and one more). Count the animals passed on a lap, dodge one crossing and hit another, and judge the pool of blood and the jolt from the seat.
+- **`HOME-SNEAKS`:** a raid at Home Ground at dusk, played twice: once staying at the fence, once guarding the greenhouse. Watch a sneak climb the tin, rattle the latch and turn back from a lamp, fell one and take back his sack, and note what each way kept. In the merge pictures his arms stick straight out at the latch; judge whether that reads as reaching.
+- **`OPEN-T-SALT-MILE`:** read Lug's board by day, come back at dusk, stake a promise at Lug's tin and race Parrot over the mile, once to win and once taking his deal. Note whether the stake and the deal read clearly and whether the race feels like a race. After round 2: look closely at the parked cars at the Mall Road toll, which neither toll picture shows near; and play the night mail at a driver's pace to see whether Hetty's line about the valve is still on screen when the channel's choice comes (in the scene it is, because the scene plays the storyline in seconds).
 - **`ASH-VEHICLES`:** a private Wash run and Night 5's last riders after dark: find the raiders by their firepots from the road, come up alongside one buggy and look at the driver in the fire's light, and note whether the frame rate holds with four in view.
 - **`DAY-4-HAUL-MARKER`:** Day 4's girder haul out across the flats beside the Boneyard road, and home loaded: the
   marker leads back to the road ahead of the truck, and through Tin Town's gate before it shows the forge yard.

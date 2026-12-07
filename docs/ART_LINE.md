@@ -7,6 +7,8 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+Kyle, 6 December 2026: a hand hammer made from scratch looked worse than an existing asset would have. Before making any model, search the game's own models and the credited asset sets for one that serves, and adapt it. Make a new one only when nothing fits, and say in the change note what was searched.
+
 STORY-TALK-LOOK-3, 1 December: a choice page can omit the current line even though its spoken history remains.
 Retain the last non-player line in the drawing only, and flow speech, weighed thought and answers together.
 Test the complete radio grid too: a fixed percentage height can force scrolling while wider columns fit.

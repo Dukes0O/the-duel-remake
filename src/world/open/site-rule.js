@@ -21,6 +21,15 @@ export function sitePosition(siteId, landSeed) {
   const site = landSite(siteId);
   if (siteId === POCKET_ID)
     return pocketOpposite(tinTownGateFor(LAND).gate, sitePosition('radio-hill', landSeed), site.where.map(({at}) => LAND.at(...at)));
+  // A site that stands beside another takes the place paired with the other's.
+  if (site?.beside) {
+    const other = sitePosition(site.beside, landSeed);
+    const index = landSite(site.beside).where.findIndex(({at}) => {
+      const point = LAND.at(...at);
+      return point.x === other?.x && point.z === other?.z;
+    });
+    return index >= 0 && site.where[index] ? LAND.at(...site.where[index].at) : null;
+  }
   const where = site && namedPick(landSeed, 'open/site/' + siteId, site.where);
   return where ? LAND.at(...where.at) : null;
 }

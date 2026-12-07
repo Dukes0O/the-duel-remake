@@ -54,6 +54,8 @@ import {hiddenRoadInRace, raceFeatureFlags, wastelandRulesActive} from './wastel
 import {clamp, freshDamageZones} from './sim-common.js';
 import {initializeSnowmen} from './snowmen.js';
 import {initializeYeti,stepYeti,validYetiSeed,yetiEnabled} from './yeti.js';
+// WILD-PLENTY: now and then an animal crosses the road (switch wildlife-plenty; nothing runs with it off).
+import {crossingRace,initializeWildCrossing,stepWildCrossing} from './wildlife-crossing.js';
 import {initializeSummitAvalanche,resetSummitAvalanche,stepSummitAvalanche,observeSummitAvalanche} from './summit-avalanche.js';
 import {initializeFuelRun} from './arena/modes/fuel-run.js';
 import {initializeBountyHunt} from './arena/modes/bounty-hunt.js';
@@ -210,8 +212,10 @@ export class Duel {
   _npcYield(...args) { return simRival._npcYield.apply(this, args); }
 
   // ---- lifecycle -------------------------------------------------------
-  startCampaign({ laps, mode = 'duel', car, difficulty, cpuDifficulty = DEFAULT_CPU_DIFFICULTY, playerId = null, driverId = DEFAULT_DRIVER, startStage = 0, upgrades = {}, seed, yetiSeed, rival, opponentCount = 1, fieldSize, fieldSeed, qualifying = false, tyre, weaponLevels, weaponLoadout, arsenalRank = 1, combatArmorKit = null, combatCarbonPlates = false, combatRoofLook = null, crewId = 'rook', discoveredGate = false, muddyHollowHubcaps = [], deepKit = false, deepFound = [], deepSave = null, _hiddenRoadVisit = false, lesson = null, tune = null, waterRoad = null } = {}) {
+  startCampaign({ laps, mode = 'duel', car, difficulty, cpuDifficulty = DEFAULT_CPU_DIFFICULTY, playerId = null, driverId = DEFAULT_DRIVER, startStage = 0, upgrades = {}, seed, yetiSeed, rival, opponentCount = 1, fieldSize, fieldSeed, qualifying = false, tyre, weaponLevels, weaponLoadout, arsenalRank = 1, combatArmorKit = null, combatCarbonPlates = false, combatRoofLook = null, crewId = 'rook', discoveredGate = false, muddyHollowHubcaps = [], deepKit = false, deepFound = [], deepSave = null, _hiddenRoadVisit = false, lesson = null, tune = null, waterRoad = null, wildlife = null } = {}) {
     this.waterRoadJob = waterRoad;
+    // WILD-PLENTY: the play day and race number the race's crossings are drawn from (the app gives them only with the switch on).
+    this._wildlifeRace = crossingRace(wildlife);
     const resolvedStage=Number.isFinite(startStage)?clamp(Math.floor(startStage),0,COURSE.length-1):0;
     // A lesson is a private Time Trial with the actual instructor plan. Its
     // state is outside the ordinary race snapshot: flag-off hashes stay exact.
@@ -426,6 +430,7 @@ export class Duel {
     initializeSummitAvalanche(this);
     if(!yetiEnabled(this))delete s.yetiSeed;
     initializeYeti(this);
+    initializeWildCrossing(this);
     if (grandPrix) { applyQualifyingGrid(this); beginQualifying(this); }
     this.emit(s.hiddenRoadVisit ? {stageLoaded: idx, hiddenRoadVisit: true}
       : s.qualifying?.phase === 'driving' ? {stageLoaded: idx, qualifyingStarted: true}
@@ -629,6 +634,7 @@ export class Duel {
 
   _loadArena(venue, mode, opponentSpecs, job = null) {
     delete this.state.bowlNight;
+    delete this.state.wildCrossing; // WILD-PLENTY: an arena has no crossing
     clearArsenalState(this);
     const s = this.state;
     // Keep a valid index for code that reads the course list; the arena
@@ -811,6 +817,7 @@ export class Duel {
       this._traffic(dt);
       for (const opponent of s.opponents) this._rival(dt, opponent);
       this._collisions();
+      stepWildCrossing(this, dt);
       observeSummitAvalanche(this);
       this._tickDrift(dt);
       this._police(dt, false);
@@ -833,6 +840,7 @@ export class Duel {
     this._traffic(dt);
     for (const opponent of s.opponents) this._rival(dt, opponent);
     this._collisions();
+    stepWildCrossing(this, dt);
     observeSummitAvalanche(this);
     this._tickDrift(dt);
     this._flockBonuses();
@@ -947,12 +955,14 @@ export class Duel {
     this.state.callout = text;
     this.state.calloutTimer = seconds;
   }
-  _storyCallout(text, seconds = 2.2, urgent = false, fixedTime = false) {
+  // `caption` names the line's storyline for the caption queue ({group, givesWay}, src/story/caption-queue.js).
+  _storyCallout(text, seconds = 2.2, urgent = false, fixedTime = false, caption = null) {
     const keyboard = formatControlText(text);
     this._callout(keyboard, seconds);
     if (text !== keyboard) this.storyCalloutWords = {keyboard, authored: text};
     const duration = fixedTime ? seconds : undefined;
-    if (text === keyboard) this.onStoryCaption?.(keyboard, urgent, this.state, duration);
+    if (caption) this.onStoryCaption?.(keyboard, urgent, this.state, duration, text === keyboard ? undefined : text, caption);
+    else if (text === keyboard) this.onStoryCaption?.(keyboard, urgent, this.state, duration);
     else this.onStoryCaption?.(keyboard, urgent, this.state, duration, text);
   }
   // Accept one action for the displayed screen. A click from an old bubble cannot answer a new question.

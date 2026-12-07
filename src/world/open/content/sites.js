@@ -3,7 +3,7 @@ import {siteRow} from '../register.js';
 import {POCKET_ID, POCKET_POSITIONS} from './radio-hill-voice-places.js';
 import {TOLL_SITE} from './mall-road-toll-places.js';
 import {SITE_NEEDS} from './needs.js';
-import {HANGAR_POSITION} from './finds-sites.js';
+import {HANGAR_POSITION, SPOKE_CART_POSITIONS} from './finds-sites.js';
 
 const site = (id, positions, rules) => ({
   ...siteRow(id),
@@ -32,6 +32,11 @@ export const LAND_SITES = Object.freeze(requireSound([
   site('hangar', [HANGAR_POSITION], {foundWithin: 95, tell: 'lamp', tellWithin: 1800, storyChoices: true}),
   site('crows-step', [['ridge', -1976, 2322]],
     {foundWithin: 100, tell: 'mast', tellWithin: 600, storyChoices: true}),
+  // The burnt cart stands beside the road near the Pocket, in the place paired with the Pocket's own.
+  site('spoke-cart', SPOKE_CART_POSITIONS, {foundWithin: 25, tell: 'cart-tracks', tellWithin: 60, beside: POCKET_ID,
+    storyChoices: true}),
+  // OPEN-T-SALT-MILE: Lug's board on the shoulder of the marked mile. Only the storyline finds it.
+  site('salt-course', [['ships-in-sand', 1752, 888]], {foundWithin: 22, tell: 'board', storyChoices: true}),
 ], checkSite, 'Open Scablands sites'));
 
 export const CAMP_SITES = Object.freeze(LAND_SITES.filter(site => site.kind === 'camp'));

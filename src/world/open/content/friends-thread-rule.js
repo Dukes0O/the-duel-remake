@@ -15,7 +15,15 @@ export function friendLines(id, rows, rule) {
   });
 }
 
-export function friendsStep(config, context, record, previous, decision, observed, dt) {
+// Every line a storyline says names it for the caption queue; the arrival's thoughts give way to its next line, so the
+// sign's words do not stand under the first person's talk (OPEN-T-SALT-MILE round 2, src/story/caption-queue.js).
+export function friendsStep(config, ...rest) {
+  const out = stepFriends(config, ...rest);
+  for (const request of out.requests) if (request.type === 'say') request.group = config.story.id;
+  return out;
+}
+
+function stepFriends(config, context, record, previous, decision, observed, dt) {
   const {story} = config, {id} = story;
   const {world, view, holds, seconds, previousEvents} = context;
   const state = {...previous}, out = {state, choices: [], events: [], requests: []};
@@ -31,8 +39,10 @@ export function friendsStep(config, context, record, previous, decision, observe
     state.offered = false;
   }
   const placeAt = (place, cast) => config.place(place, world) ?? context.placeAt(place, cast);
-  const rule = threadRule(story, {...context, placeAt}, record, {signSeen: observed, beatSeconds: {[beatId]: state.since}});
-  const once = (kind, key) => mark(threadMark(id, kind, key));
+  // A storyline that comes round again (a rematch) names each round, so that its beats are entered afresh.
+  const visit = config.visit?.(world, record) ?? '';
+  const rule = threadRule(story, {...context, placeAt}, record, {signSeen: observed, beatSeconds: {[beatId]: state.since}, visit});
+  const once = (kind, key) => mark(threadMark(id, kind, key + visit));
   const put = (key, row, extra = []) => {
     out.choices.push({id: id + '/' + key, effects: [...extra, ...rule.effects(row.effects), ...rule.move(row.next)]});
   };
@@ -59,6 +69,20 @@ export function friendsStep(config, context, record, previous, decision, observe
       outcomeEnds: story.ends, runAfterEnd});
     state.marker = null;
   };
+  // A report is told once, whichever round of the storyline it was earned in.
+  const report = () => {
+    const told = key => world.ledger.marks.includes(threadMark(id, 'later', key));
+    const row = decision.interact && !decision.activeMission && story.later?.find(row =>
+      !told(row.id) && rule.ask(row.when) &&
+      (row.lines?.every(line => line.radio) ? !view.onFoot : view.onFoot) &&
+      near(config.reports[row.at] ?? row.at, 12));
+    if (!row) return false;
+    say('later/' + row.id, row.lines);
+    put('later/' + row.id, row, [mark(threadMark(id, 'later', row.id))]);
+    decision.interact = false;
+    return true;
+  };
+  out.requests.push(...(config.stage?.(context, record, state, rule, decision) ?? []));
   const ended = record.end;
   if (ended) {
     show();
@@ -68,17 +92,10 @@ export function friendsStep(config, context, record, previous, decision, observe
       out.choices.push(...(followUp.choices ?? []));
       if (followUp.mission) start(followUp.mission, true);
     }
-    const report = decision.interact && !decision.activeMission && story.later?.find(row =>
-      !rule.has('later', row.id) && rule.ask(row.when) &&
-      (row.lines?.every(line => line.radio) ? !view.onFoot : view.onFoot) &&
-      near(config.reports[row.at] ?? row.at, 12));
-    if (report) {
-      say('later/' + report.id, report.lines);
-      put('later/' + report.id, report, [once('later', report.id)]);
-      decision.interact = false;
-    }
+    report();
     return out;
   }
+  if (config.reportsBeforeEnd && report()) return out;
   if (!beat) return out;
 
   const opening = beatId === firstBeat(story);
@@ -126,7 +143,7 @@ export function friendsStep(config, context, record, previous, decision, observe
     (beat.thoughts ?? []).forEach((row, index) => {
       const thought = typeof row === 'string' ? {thought: row} : row;
       if (rule.ask(thought.when)) out.requests.push({type: 'say', lineId: id + '/' + beatId + '/thought/' + index,
-        text: rule.line(thought.thought)});
+        text: rule.line(thought.thought), ...(opening ? {givesWay: true} : {})});
     });
     if (beat.mend?.what) out.requests.push({type:'say',lineId:id+'/'+beatId+'/work',text:rule.line(beat.mend.what)});
     cue(beatId, beat.cue ?? (opening ? story.sign.cue : undefined), pointOf(view));
@@ -162,6 +179,7 @@ export function friendsStep(config, context, record, previous, decision, observe
     say('choice/' + accepted.id, accepted.lines);
     if (accepted.thought) out.requests.push({type: 'say', lineId: id + '/choice/' + accepted.id + '/thought',
       text: rule.line(accepted.thought)});
+    cue('choice/' + accepted.id, accepted.cue, pointOf(view));
     put('choice/' + accepted.id, accepted, [once('chose', accepted.id)]);
     if (staging.identifyDestinations) out.requests.push({type:'missionDestinations', id:sceneId, places:[]});
     out.requests.push(...(config.afterChoice?.(beatId, accepted, context, rule) ?? []));

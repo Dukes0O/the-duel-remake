@@ -298,6 +298,31 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     poseBone(joints.upper_armL,-.5,0,.22);
     poseBone(joints.forearmL,-.8);
   }
+  if (person.homeSneak) {
+    const {climb, latch} = person.homeSneak;
+    if (climb) {
+      const pull = Math.sin(Math.PI * Math.min(1, climb.elapsed / 3));
+      poseBone(joints.chest, .39);
+      for (const [side, sign] of SIDES) {
+        poseBone(joints['upper_arm' + side], -1.4 - .65 * pull, 0, -sign * .16);
+        poseBone(joints['forearm' + side], -.7 - .3 * pull);
+        poseBone(joints['thigh' + side], -.43 - (sign > 0 ? .9 : .22) * pull);
+        poseBone(joints['shin' + side], .63 + .47 * pull);
+      }
+    } else if (latch) {
+      const push = .15 * Math.sin(latch.elapsed * 22);
+      poseBone(joints.chest, .37 + push * .4);
+      poseBone(joints.upper_armL, -1.08, 0, .22);
+      poseBone(joints.forearmL, -.59);
+      poseBone(joints.upper_armR, -1.16 + push, 0, -.17);
+      poseBone(joints.forearmR, -.55 - push);
+    } else {
+      poseBone(joints.chest, running ? .29 : .47, -.08 * stride);
+      poseBone(joints.neck, -.2);
+      poseBone(joints.upper_armR, -.73, 0, -.14);
+      poseBone(joints.forearmR, -1.03);
+    }
+  }
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
