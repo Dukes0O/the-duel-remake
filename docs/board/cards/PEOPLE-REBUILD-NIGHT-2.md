@@ -93,7 +93,7 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   `story-people-view.js`. Every figure on the stand also stands 2.5 cm into the drawn ground; measure whether the
   game's own scenes show the same before mending it.
 - **The walk's foot slide is mended (Claude, 6 December 2026, the helper's commits `ed5d535f3`, `25f43986a` and
-  `57e19d511`, sheet `docs/board/looks/people-night-2/walk-before-after.jpg`).** Each leg stays on the ground
+  `57e19d511`, sheet `docs/board/looks/people-night-2/look-1.jpg`, the walk before and after).** Each leg stays on the ground
   for 55% of the cycle, straight with the foot flat, then swings forward with the knee bent; the step is drawn from
   hip to ankle, and a walking thigh cancels the hips' turn and rock. Planted feet now move 3.4 cm for each metre on
   Wim (24.6 before), 2.0 on the plain woman (19.4) and 1.8 on Clinker's rebuilt body (7.6); each planted foot is one
