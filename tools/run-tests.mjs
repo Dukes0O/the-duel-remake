@@ -94,7 +94,7 @@ export const LEGACY_SUITE_ORDER=Object.freeze([
 ]);
 
 const HELP=[
-  'Usage: node tools/run-tests.mjs [--list] [--filter NAME] [--jobs N] [--keep-going] [--tier lane|merge|full|wide] [--changed] [--since COMMIT] [--json]',
+  'Usage: node tools/run-tests.mjs [--list] [--filter NAME] [--jobs N] [--keep-going] [--tier lane|merge|full|wide|night] [--changed] [--since COMMIT] [--json]',
   '',
   'Each suite runs in its own Node process. Full tier splits the long campaign matrix into eight shards and the any-car instructor suite into four.',
   '  --list          Show the selected suites without running them.',
@@ -105,7 +105,8 @@ const HELP=[
   '  --tier NAME     lane: near imports and reads of changed files, smoke and replay guards; merge: all short suites; full: all suites.',
   '  --changed       Select suites affected by Git changes and the smoke set.',
   '                  wide: the partial night\'s pick, every suite that reaches a changed file at any depth, long suites included; needs --since.',
-  '  --since COMMIT  Compare lane or wide changes with a commit, including working-tree and untracked files.',
+  '                  night: the usual night pick (QA-NIGHT-TIME-LIMIT): the lane reach, plus the long suites that reach a changed file, the smoke set and the replay guards; needs --since.',
+  '  --since COMMIT  Compare lane, wide or night changes with a commit, including working-tree and untracked files.',
   '  --json          Emit one machine-readable result object, including captured suite output.',
   '  --help, -h      Show this help.',
   '',
@@ -137,12 +138,12 @@ export function parseArguments(args){
       options.since=value;
     }else if(argument==='--tier'||argument.startsWith('--tier=')){
       const value=argument==='--tier'?args[++index]:argument.slice('--tier='.length);
-      if(!['lane','merge','full','wide'].includes(value))throw Error('--tier requires lane, merge, full or wide.');
+      if(!['lane','merge','full','wide','night'].includes(value))throw Error('--tier requires lane, merge, full, wide or night.');
       options.tier=value;
     }else throw Error('Unknown argument: '+argument+'. Use --help for options.');
   }
-  if(options.since&&!['lane','wide'].includes(options.tier))throw Error('--since requires --tier lane or wide.');
-  if(options.tier==='wide'&&!options.since)throw Error('--tier wide requires --since COMMIT.');
+  if(options.since&&!['lane','wide','night'].includes(options.tier))throw Error('--since requires --tier lane, wide or night.');
+  if(['wide','night'].includes(options.tier)&&!options.since)throw Error('--tier '+options.tier+' requires --since COMMIT.');
   if(options.changed&&['merge','full'].includes(options.tier))throw Error('--changed cannot narrow a merge or full tier.');
   return options;
 }
@@ -519,7 +520,8 @@ export function wideSuitesForChanges(suites,paths,{dependencyCache=new Map(),gra
 
 export function selectPlan(suites,{tier=null,filters=[],changed=false,affected=[]}={}){
   let selected;
-  const wide=tier==='wide';
+  // QA-NIGHT-TIME-LIMIT: the night tier picks the way a lane does (see suitesForChanges) and keeps the long suites it picks.
+  const wide=tier==='wide'||tier==='night';
   if(tier==='lane'||changed||wide){
     const selectedNames=new Set([...SMOKE_SUITES,...LANE_GUARDS,...affected]);
     // The night runs its long suites too; a lane leaves them to the night.
@@ -605,7 +607,7 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
     const root=projectRoot??PROJECT_ROOT;
     const suites=discover({projectRoot:root});
     const wide=options.tier==='wide';
-    const paths=options.tier==='lane'||options.changed||wide?getChanges({cwd:root,since:options.since}):[];
+    const paths=options.tier==='lane'||options.changed||wide||options.tier==='night'?getChanges({cwd:root,since:options.since}):[];
     const dependencyCache=new Map(),graphCache=new Map();
     const impacted=paths.length?(wide?wideAffected:affected)(suites,paths,{projectRoot:root,dependencyCache,graphCache}):[];
     if(impacted.unmapped?.length&&!options.json)

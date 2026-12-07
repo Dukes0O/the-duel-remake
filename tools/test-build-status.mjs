@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { main as runTests } from './run-tests.mjs';
-import { collectStatus, renderStatus } from './build-status.mjs';
+import { collectStatus, renderStatus, nightIsFullTierPass, nightNotRun, releaseCover, nightRecords } from './build-status.mjs';
 
 // TRACK-01, SPEC 0.5/0.6. All inspected repositories, builds and evidence are
 // throwaway fixtures. No game, browser, real save or live checkout is opened.
@@ -621,6 +621,70 @@ export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
       await runFixture(f, args);
       same(readFileSync(f.evidencePath, 'utf8'), before, `${args.join(' ')} never overwrites complete full-tier evidence`);
     }
+  });
+  // QA-NIGHT-TIME-LIMIT: browser scenes the night had no time to start are neither passed nor failed, and a release needs them run.
+  await test('a night with browser scenes not run for time is not a full-tier pass, and the status page says so', () => {
+    const full = { schema: 1, date: '2026-09-22', source: 'a'.repeat(40), status: 'passed', size: 'full' };
+    const unrun = { ...full, stages: [{ id: 'browser', passed: true, notRun: ['lab-view', 'story-kogane'], notRunReason: 'stop-at' }] };
+    check(nightIsFullTierPass(full), 'a full night that passed is a full-tier pass');
+    check(!nightIsFullTierPass(unrun), 'the same night with scenes not run is not');
+    check(nightIsFullTierPass({ ...full, stages: [{ id: 'browser', passed: true }] }), 'a browser stage with nothing unrun still counts');
+    check(nightIsFullTierPass({ ...unrun, stages: [{ id: 'frames', passed: true, notRun: ['x'] }] }), 'only the browser stage speaks for scenes');
+    same(nightNotRun(unrun), ['lab-view', 'story-kogane'], 'the record names the scenes');
+    same(nightNotRun(full), [], 'a record with no browser stage has none');
+    const f = fixture('night-not-run');
+    put(join(f.root, 'docs/board/checks/night-2026-09-22.json'), JSON.stringify(unrun));
+    const result = report(f);
+    same([result.night.result, result.night.fullTierPass, result.night.notRun], ['passed', false, 2], 'the status report counts them without calling the night a failure');
+    const line = renderStatus(result, f.root).split('\n').find(row => row.startsWith('Latest nightly check:'));
+    check(/2 browser scenes not run for time, so not a full-tier pass; passed/.test(line), 'the status page says it in plain words: ' + line);
+    put(join(f.root, 'docs/board/checks/night-2026-09-22.json'), JSON.stringify(full));
+    const clean = report(f);
+    same([clean.night.fullTierPass, clean.night.notRun], [true, undefined], 'a night with nothing unrun is unchanged');
+    check(!renderStatus(clean, f.root).includes('not run for time'), 'and the status page adds nothing');
+  });
+  // QA-NIGHT-TIME-LIMIT part 2: the release question is answered by the newest full night plus every night since it.
+  await test('release cover: the newest full night and every night since, each cured and each comparing with the night before', () => {
+    const sha = letter => letter.repeat(40);
+    const full = (date, source, extra = {}) => ({ schema: 1, date, source, status: 'passed', size: 'full', ...extra });
+    const usual = (date, source, base, extra = {}) => ({ schema: 1, date, source, status: 'passed', size: 'partial', sizeDetail: { base }, ...extra });
+    const sameCommit = (source, commit) => source === commit;
+    const cover = (records, commit) => releaseCover(records, commit, sameCommit);
+    const A = full('2026-12-06', sha('a')), B = usual('2026-12-07', sha('b'), sha('a')), C = usual('2026-12-08', sha('c'), sha('b'));
+    same(cover([A], sha('a')).covered, true, 'a full night that passed covers its own commit');
+    same(cover([A, B, C], sha('c')).covered, true, 'a full night and the usual nights since, each comparing with the one before, cover the last night\'s commit');
+    same(cover([C, A, B], sha('c')).nights, ['2026-12-07', '2026-12-08'], 'the records may come in any order; the nights since are named');
+    same(cover([A, B, C], sha('d')).covered, false, 'a commit after the last night is not covered');
+    check(/commits after the night of 2026-12-08 \(ccccccccc\) have not been tested/.test(cover([A, B, C], sha('d')).reason), 'and the reason says which night it follows');
+    same(releaseCover([A, B, C], sha('d'), (source, commit) => commit === sha('d')).covered, true, 'notes added after the last night do not matter (the caller decides what counts as notes)');
+    const gap = cover([A, usual('2026-12-08', sha('c'), sha('z'))], sha('c'));
+    same(gap.covered, false, 'a night that compared with some other commit leaves commits between the nights untested');
+    check(/did not compare with the night of 2026-12-06/.test(gap.reason), 'the reason names the night it should have compared with');
+    same(cover([A, { ...B, sizeDetail: undefined }], sha('b')).covered, false, 'a night that does not say what it compared with cannot show the chain is whole');
+    const standing = cover([A, { ...B, status: 'standing' }, C], sha('c'));
+    same(standing.covered, false, 'a night with known failures still standing is not cured');
+    check(/still standing/.test(standing.reason), 'the reason says so: ' + standing.reason);
+    const failed = cover([A, { ...B, status: 'failed' }, C], sha('c'));
+    same(failed.covered, false, 'a failed night is not cured either');
+    check(/night of 2026-12-07 failed/.test(failed.reason), 'the reason says so: ' + failed.reason);
+    const unrun = { stages: [{ id: 'browser', passed: true, notRun: ['lab-view'], notRunReason: 'stop-at' }] };
+    same(cover([A, { ...B, ...unrun }, C], sha('c')).covered, false, 'a usual night with scenes not run for time leaves them untested');
+    same(cover([{ ...A, ...unrun }], sha('a')).covered, false, 'a full night with scenes not run is not a full night for this question');
+    same(cover([{ ...A, status: 'standing' }], sha('a')).covered, false, 'a full night with known failures standing does not start a chain');
+    same(cover([A, { ...B, status: 'failed' }, full('2026-12-08', sha('c'), { sizeDetail: { base: sha('b') } })], sha('c')).covered, true, 'a later full night starts the chain again, whatever came before it');
+    same(cover([A, usual('2026-12-07', sha('b'), sha('a'))], sha('b')).fullNight, '2026-12-06', 'the answer names the full night');
+    same(cover([], sha('a')).covered, false, 'no night at all covers nothing');
+    same(cover([usual('2026-12-07', sha('b'), sha('a'))], sha('b')).covered, false, 'usual nights alone cover nothing without a full night');
+    // The status page reads the real records and says the answer in one line.
+    const f = fixture('release-cover');
+    put(join(f.root, 'docs/board/checks/night-2026-12-06.json'), JSON.stringify(A));
+    put(join(f.root, 'docs/board/checks/night-2026-12-07.json'), JSON.stringify(B));
+    put(join(f.root, 'docs/board/checks/night-2026-12-08.json'), 'not json');
+    same(nightRecords(f.root).map(row => row.date), ['2026-12-06', '2026-12-07'], 'an unreadable record is skipped');
+    const result = report(f);
+    same(result.release.covered, false, 'the fixture\'s own commit follows those nights, so it is not covered');
+    const line = renderStatus(result, f.root).split('\n').find(row => row.startsWith('Release cover from nights:'));
+    check(/^Release cover from nights: no; commits after the night of 2026-12-07 /.test(line), 'the status page gives the answer in words: ' + line);
   });
 } finally {
   // Only the unique temporary fixture directory created above is removed.

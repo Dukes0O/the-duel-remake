@@ -143,6 +143,34 @@ for(const filter of [null,'reverse','core','no-such-runner-suite']){
   same(new Set(lane.map(task=>task.suite)).size,actual.length-heavy.length,
     'fully affected lane loses exactly the listed full-tier-only suites');
 }
+// QA-NIGHT-TIME-LIMIT part 2 (Kyle, 7 December 2026: the night tests the impact of what was built, not everything). The usual night
+// asks for the night tier: the lane's own pick of suites, the long suites that pick names, the smoke set and the replay guards.
+// Old rule: the partial night asked for the wide tier, which follows every import chain with no depth limit.
+same(parseArguments(['--tier','night','--since','abc123','--jobs','4']),{...defaults,tier:'night',since:'abc123',jobs:4},'the usual night tier compares with a commit');
+for(const args of [['--tier','night'],['--tier=night','--changed']]){
+  assert.throws(()=>parseArguments(args),/requires|cannot narrow/,'the night tier needs a commit');checks++;
+}
+{
+  const heavy=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs'];
+  const night=selectPlan(actual,{tier:'night',affected:heavy});
+  check(heavy.every(suite=>night.some(task=>task.suite===suite)),'the night plan runs the long suites that the pick names');
+  check(LANE_GUARDS.every(suite=>night.some(task=>task.suite===suite)),'the night plan keeps the replay and world-signature guards');
+  check(night.length<selectPlan(actual,{tier:'full'}).length/4,'the night plan is far smaller than the full tier: '+night.length);
+  check(!night.some(task=>task.suite==='tools/test-full-check.mjs'),'and holds only what the pick named');
+  const lane=selectPlan(actual,{tier:'lane',affected:actual}).map(task=>task.suite),nightAll=new Set(selectPlan(actual,{tier:'night',affected:actual}).map(task=>task.suite));
+  check(lane.every(suite=>nightAll.has(suite)),'every suite a lane runs for the same pick is in the night plan');
+  // The night tier picks like a lane: for a changed shared file it takes the suites that read it nearby, not every importer at any depth.
+  const messages=[],picked=async(tier,paths)=>{messages.length=0;await main(['--tier',tier,'--since','HEAD','--list'],{getChanges:()=>paths,log:message=>messages.push(message),error:()=>{}});return [...messages];};
+  const gas=await picked('night',['src/world/jobs/gas-run.js']);
+  check(heavy.every(suite=>gas.includes(suite)),'the night tier lists the long drives that the gas run names');
+  check(!gas.some(line=>line.startsWith('Left to the night')),'the night keeps the long suites; it does not leave them to itself');
+  const lanePick=await picked('lane',['src/world/jobs/gas-run.js']);
+  check(lanePick.filter(line=>line.startsWith('tools/')).every(line=>gas.includes(line)),'the night tier holds everything the lane runs for the same files');
+  const flags=await picked('night',['src/feature-flags.js']);
+  check(flags.includes('tools/test-feature-flags.mjs')&&flags.length<actual.length/4,'a change to the feature switches picks the suites that own it, not every suite: '+flags.length);
+  const wideFlags=await picked('wide',['src/game.js']),nightGame=await picked('night',['src/game.js']);
+  check(nightGame.length<=wideFlags.length,'a shared game file picks no more suites on the night tier than on the wide tier');
+}
 // QA-CHECKS-BY-CARD: explanations identify a changed file and survive JSON output.
 {
   const suite='tools/test-everburn-easy.mjs',file='src/world/jobs/everburn.js';

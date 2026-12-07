@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {existsSync} from 'node:fs';
 import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -360,7 +361,8 @@ test('QA-NIGHT-TIMING-ALONE: --all and --changed-since leave the frame-stage sce
   assert.equal(await suite.main(['--all', '--jobs', '4', '--output-dir', archive], all.operations), 0);
   assert.deepEqual(all.summary.rows.map(row => row.name), ['one', 'frame-pacing', 'two']);
   assert.equal(all.summary.leftForSaturday, 0, 'the frame stage runs them; nothing is left over');
-  const changed = fixture(names), listed = [];
+  // A scenario with no area is no longer picked for having none (QA-NIGHT-TIME-LIMIT), so this run adds one main-game scenario to pick.
+  const changed = fixture([...names, 'grand-prix']), listed = [];
   assert.equal(await suite.main(['--changed-since', 'HEAD', '--jobs', '4', '--output-dir', archive], {...changed.operations, log: line => listed.push(line)}), 0);
   assert.ok(changed.summary.rows.length > 0);
   for (const name of suite.FRAME_STAGE_SCENARIOS) assert.ok(!changed.summary.rows.some(row => row.name === name), name + ' is not in --changed-since');
@@ -419,4 +421,178 @@ test('warlord settlement and world job files select their scenario areas', () =>
   const riders=suite.SCENARIO_AREAS.find(row=>row.prefixes.includes('road-riders'));
   for (const file of ['src/arena/modes/road-riders.js','src/sim-contacts.js','src/combat-hud.js','src/sound-bank.js'])
     assert.ok(riders.paths.includes(file));
+});
+
+// ---- QA-NIGHT-TIME-LIMIT: a stop time for the night, and scenes carried over to run first ----
+const STOP = '2026-12-08T09:15:00Z', STOP_MS = Date.parse(STOP);
+
+test('QA-NIGHT-TIME-LIMIT: --stop-at and --first are checked before any work, and add no key when absent', () => {
+  assert.deepEqual(suite.parseSuiteArguments(['--all', '--stop-at', STOP, '--first', 'lab-view,one']),
+    {all: true, names: null, jobs: 4, outputDir: null, stopAt: STOP, first: ['lab-view', 'one']});
+  assert.deepEqual(suite.parseSuiteArguments(['--all']), {all: true, names: null, jobs: 4, outputDir: null});
+  for (const args of [['--all', '--stop-at'], ['--all', '--stop-at', 'tomorrow'], ['--all', '--stop-at', '2026-12-08'],
+    ['--all', '--stop-at', STOP, '--stop-at', STOP], ['--all', '--first'], ['--all', '--first', 'one,one'],
+    ['--all', '--first', '../x'], ['--all', '--first', 'one,'], ['--all', '--first', 'a', '--first', 'b']])
+    assert.throws(() => suite.parseSuiteArguments(args), undefined, args.join(' '));
+});
+
+test('QA-NIGHT-TIME-LIMIT: no scene is launched at or after the stop time and the rest are listed as not run', async () => {
+  const names = ['one', 'two', 'three', 'four', 'five'];
+  let clock = STOP_MS - 60_000;
+  const f = fixture(names), actual = f.operations.scenario, logged = [];
+  f.operations.now = () => clock;
+  f.operations.log = line => logged.push(line);
+  // One at a time: the clock reaches the stop time while 'two' is running, so 'two' finishes and 'three' never starts.
+  f.operations.scenario = async (...args) => { const run = await actual(...args); if (args[0] === 'two') clock = STOP_MS; return run; };
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--stop-at', STOP, '--output-dir', archive], f.operations), 0, 'not run is not a failure');
+  assert.deepEqual(f.rows, ['one', 'two']);
+  assert.deepEqual(f.summary.rows.map(row => row.name), ['one', 'two']);
+  assert.deepEqual(f.summary.notRun, ['three', 'four', 'five']);
+  assert.equal(f.summary.notRunReason, 'stop-at');
+  assert.deepEqual([f.summary.count, f.summary.executed, f.summary.passed, f.summary.failed], [5, 2, 2, 0], 'not run counts as neither a pass nor a failure');
+  assert.ok(logged.some(line => /3 not run for time.*three, four, five/.test(line)), 'the console line says how many were not run for time');
+  assert.equal(f.calls.at(-1), 'cleanup');
+});
+
+test('QA-NIGHT-TIME-LIMIT: scenes already running when the stop time comes finish and keep their rows', async () => {
+  const names = ['one', 'two', 'three', 'four', 'five', 'six'];
+  let clock = STOP_MS - 1000;
+  const f = fixture(names), actual = f.operations.scenario;
+  f.operations.now = () => clock;
+  // All four workers are busy when the first one finishes after the stop time.
+  f.operations.scenario = async (...args) => { const run = await actual(...args); clock = STOP_MS + 5000; return run; };
+  assert.equal(await suite.main(['--all', '--jobs', '4', '--stop-at', STOP, '--output-dir', archive], f.operations), 0);
+  assert.equal(f.maximum, 4);
+  assert.deepEqual(f.summary.rows.map(row => row.name), ['one', 'two', 'three', 'four']);
+  assert.ok(f.summary.rows.every(row => row.passed === true && row.exitCode === 0));
+  assert.deepEqual(f.summary.notRun, ['five', 'six']);
+  assert.equal(f.summary.passed, 4);
+});
+
+test('QA-NIGHT-TIME-LIMIT: real-time scenes are also held back at the stop time, and a failure still fails the run', async () => {
+  const names = ['one', 'two', 'lab-view', 'lab-walk'];
+  let clock = STOP_MS - 1000;
+  const f = fixture(names), actual = f.operations.scenario;
+  f.operations.now = () => clock;
+  f.operations.scenario = async (...args) => {
+    const run = await actual(...args);
+    if (args[0] === 'two') clock = STOP_MS;
+    if (args[0] === 'one') run.exitCode = 1;
+    return run;
+  };
+  assert.equal(await suite.main(['--all', '--jobs', '4', '--stop-at', STOP, '--output-dir', archive], f.operations), 1, 'a real failure still fails');
+  assert.deepEqual(f.rows, ['one', 'two']);
+  assert.deepEqual(f.summary.notRun, ['lab-view', 'lab-walk']);
+  assert.deepEqual([f.summary.passed, f.summary.failed], [1, 1]);
+});
+
+test('QA-NIGHT-TIME-LIMIT: a stop time already past starts no scene and builds nothing', async () => {
+  const f = fixture(['one', 'two']);
+  f.operations.now = () => STOP_MS;
+  assert.equal(await suite.main(['--all', '--stop-at', STOP, '--output-dir', archive], f.operations), 0);
+  assert.deepEqual(f.summary.notRun, ['one', 'two']);
+  assert.deepEqual([f.summary.count, f.summary.executed, f.summary.passed, f.summary.failed], [2, 0, 0, 0]);
+  assert.ok(!f.calls.includes('build') && !f.calls.some(call => call.startsWith('start:')));
+  const none = fixture(['one']);
+  assert.equal(await suite.main(['--all', '--output-dir', archive], none.operations), 0);
+  assert.deepEqual(none.summary.notRun, []);
+  assert.equal(none.summary.notRunReason, null, 'a run with no stop time reports nothing as not run');
+});
+
+test('QA-NIGHT-TIME-LIMIT: --first runs scenes first, adds them to the pick once, and refuses unknown names', async () => {
+  const names = ['one', 'two', 'three', 'deep-frames', 'four'];
+  const all = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--first', 'three,one', '--output-dir', archive], all.operations), 0);
+  assert.deepEqual(all.summary.rows.map(row => row.name), ['three', 'one', 'two', 'four'], 'first in the given order, then the rest, no repeats');
+  assert.deepEqual(all.rows, ['three', 'one', 'two', 'four']);
+  const dropped = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--first', 'deep-frames,four', '--output-dir', archive], dropped.operations), 0);
+  assert.deepEqual(dropped.summary.rows.map(row => row.name), ['four', 'one', 'two', 'three'], 'a frame-stage name is dropped, as --all drops it');
+  const changed = fixture(names);
+  assert.equal(await suite.main(['--changed-since', 'HEAD', '--jobs', '1', '--first', 'four', '--output-dir', archive], changed.operations), 0);
+  assert.equal(changed.summary.rows[0].name, 'four');
+  assert.equal(new Set(changed.summary.rows.map(row => row.name)).size, changed.summary.rows.length);
+  const named = fixture(names);
+  assert.equal(await suite.main(['--scenarios', 'two,four', '--jobs', '1', '--first', 'one,four', '--output-dir', archive], named.operations), 0);
+  assert.deepEqual(named.summary.rows.map(row => row.name), ['one', 'four', 'two']);
+  for (const args of [['--all', '--first', 'missing'], ['--scenarios', 'one', '--first', 'one,missing']]) {
+    const bad = fixture(names);
+    await assert.rejects(suite.main(args, bad.operations), /Unknown scenario: missing/);
+    assert.deepEqual(bad.calls, [], 'refused before any build');
+  }
+});
+
+test('QA-NIGHT-TIME-LIMIT: a real-time scene named by --first runs alone before the pool, the others still run last', async () => {
+  const names = ['one', 'lab-walk', 'two', 'lab-view', 'three'];
+  const f = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '4', '--first', 'lab-view', '--output-dir', archive], f.operations), 0);
+  assert.deepEqual(f.rows, ['lab-view', 'one', 'two', 'three', 'lab-walk']);
+  assert.deepEqual(f.summary.rows.map(row => row.name), ['lab-view', 'one', 'lab-walk', 'two', 'three']);
+});
+
+// ---- QA-NIGHT-TIME-LIMIT part 2: the night tests the impact of what was built ----
+const SAVE_OR_MAIN = ['guards saved progress or pay', 'plays the main game'];
+
+test('QA-NIGHT-IMPACT: every scenario has an area, and every area names files that exist', async () => {
+  const names = await suite.namedScenarios({includeManual: true});
+  const without = names.filter(name => !suite.SCENARIO_AREAS.some(area => area.prefixes.some(prefix => name.startsWith(prefix))));
+  assert.deepEqual(without, [], 'a scenario with no area is never picked by a changed file, so each needs one in SCENARIO_AREAS');
+  const missing = suite.SCENARIO_AREAS.flatMap(area => area.paths.filter(entry => !existsSync(join(suite.PROJECT_ROOT, entry))).map(entry => area.prefixes[0] + ' -> ' + entry));
+  assert.deepEqual(missing, [], 'an area that names a file that does not exist can never pick its scenario');
+});
+
+test('QA-NIGHT-IMPACT: a shared file picks only the scenarios whose area names it, and feature-flags.js picks none', async () => {
+  const names = (await suite.namedScenarios()).filter(name => !suite.FRAME_STAGE_SCENARIOS.includes(name));
+  assert.ok(suite.SHARED_GAME_FILES.includes('src/feature-flags.js'));
+  for (const area of suite.SCENARIO_AREAS) assert.ok(!area.paths.includes('src/feature-flags.js'), area.prefixes[0] + ' must not name the shared feature table');
+  const flags = await suite.changedSelection(names, 'HEAD', {changedFiles: ['src/feature-flags.js']});
+  assert.ok(flags.length > 0 && flags.every(row => SAVE_OR_MAIN.includes(row.reason)), 'only the guards and the main game run for a feature-switch change');
+  // A shared game file used to pick every scenario. Now only the area that names it picks a scenario.
+  for (const file of ['src/game.js', 'src/main.js', 'src/render3d.js', 'src/config.js']) {
+    const rows = await suite.changedSelection(names, 'HEAD', {changedFiles: [file]});
+    assert.ok(rows.length < names.length / 3, file + ' no longer picks every scenario: ' + rows.length + ' of ' + names.length);
+    for (const row of rows) if (!SAVE_OR_MAIN.includes(row.reason))
+      assert.ok(suite.SCENARIO_AREAS.some(area => area.prefixes.some(prefix => row.name.startsWith(prefix)) && area.paths.includes(file)), row.name + ' was picked by ' + file + ' without an area that names it');
+  }
+  const app = await suite.changedSelection(names, 'HEAD', {changedFiles: ['src/app.js']});
+  assert.ok(app.some(row => row.reason === 'area changed') && app.length < names.length / 2, 'src/app.js picks the scenarios whose area names it, not all');
+});
+
+test('QA-NIGHT-IMPACT: a scenario with no area is not picked, and nothing changed still runs the guards and the main game', async () => {
+  const rows = await suite.changedSelection(['zzz-no-such-area', 'zzz-another'], 'HEAD', {changedFiles: ['src/anything.js', 'src/world/open/open-land.js']});
+  assert.deepEqual(rows, [], 'no area is no longer a reason to run');
+  const names = (await suite.namedScenarios()).filter(name => !suite.FRAME_STAGE_SCENARIOS.includes(name));
+  const quiet = await suite.changedSelection(names, 'HEAD', {changedFiles: ['docs/board/STATUS.md']});
+  const expected = names.filter(name => suite.MAIN_GAME_SCENARIOS.includes(name) || (suite.guardsSavedProgress(name) && !suite.PICTURE_ONLY_SCENARIOS.includes(name)));
+  assert.deepEqual(quiet.map(row => row.name), expected, 'a night with only a note changed runs the guards and the main game, nothing else');
+  assert.equal(new Set(suite.MAIN_GAME_SCENARIOS).size, suite.MAIN_GAME_SCENARIOS.length);
+  assert.ok(suite.MAIN_GAME_SCENARIOS.length >= 20 && suite.MAIN_GAME_SCENARIOS.length <= 30);
+  for (const name of suite.MAIN_GAME_SCENARIOS) {
+    assert.ok(names.includes(name), name + ' is a real scenario the browser stage runs');
+    assert.ok(!suite.PICTURE_ONLY_SCENARIOS.includes(name), name + ' plays; it does not only take pictures');
+  }
+});
+
+test('QA-NIGHT-IMPACT: picture-only scenarios are left out of --all and run only for their own files', async () => {
+  assert.equal(new Set(suite.PICTURE_ONLY_SCENARIOS).size, suite.PICTURE_ONLY_SCENARIOS.length);
+  const all = (await suite.namedScenarios()).filter(name => !suite.FRAME_STAGE_SCENARIOS.includes(name));
+  for (const name of suite.PICTURE_ONLY_SCENARIOS) assert.ok(all.includes(name), name + ' is a real scenario');
+  const idle = await suite.changedSelection(all, 'HEAD', {changedFiles: ['docs/board/STATUS.md', 'src/screen-menu.css']});
+  assert.deepEqual(idle.filter(row => suite.PICTURE_ONLY_SCENARIOS.includes(row.name)), [], 'no picture-only scenario runs for an unrelated change');
+  const own = await suite.changedSelection(all, 'HEAD', {changedFiles: ['tools/scenarios/look-dace.mjs']});
+  assert.deepEqual(own.filter(row => suite.PICTURE_ONLY_SCENARIOS.includes(row.name)), [{name: 'look-dace', reason: 'scenario or helper changed'}]);
+  const area = await suite.changedSelection(all, 'HEAD', {changedFiles: ['src/world/open/looks/dace-look-kit.js']});
+  assert.ok(area.some(row => row.name === 'look-dace' && row.reason === 'area changed'), 'a file in its own area picks it');
+  assert.ok(!area.some(row => row.name === 'look-rats-nest'), 'and only its own area');
+  // The runner: --all leaves them out, --scenarios still runs one, and --first never adds one to --all.
+  const names = ['one', 'look-dace', 'two', 'grand-prix'];
+  const every = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--first', 'look-dace', '--output-dir', archive], every.operations), 0);
+  assert.deepEqual(every.summary.rows.map(row => row.name), ['one', 'two', 'grand-prix'], 'a weekly full night runs every scenario except the picture-only ones');
+  const named = fixture(names);
+  assert.equal(await suite.main(['--scenarios', 'look-dace', '--jobs', '1', '--output-dir', archive], named.operations), 0);
+  assert.deepEqual(named.summary.rows.map(row => row.name), ['look-dace'], 'naming one still runs it');
+  const changed = fixture(names);
+  assert.equal(await suite.main(['--changed-since', 'HEAD', '--jobs', '1', '--output-dir', archive], changed.operations), 0);
+  assert.ok(!changed.summary.rows.some(row => row.name === 'look-dace'), 'an unchanged picture-only scenario is not run by --changed-since');
 });
