@@ -6,7 +6,8 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Session:** the people's session, after `PEOPLE-REBUILD-NIGHT-2`. It goes on to `NIGHTS-THINGS`. This is the first
 card cut from the borrowers' batch (`PEOPLE-REBUILD-BORROWERS`), brought forward because Kyle put the story nights
 first on 5 December 2026. Night 2's people come before it because the Walkers are in these chapters too, and
-because Wim's body and the table of a child's proportions on that card are what the two boys here are made from.
+because Wim's body and the table of a child's proportions (`tools/blender/child_proportions.py`; `docs/ART_LINE.md`,
+"A child's body") are what the two boys here are made from.
 **Design:** [Five Cold Nights](../../story/five-cold-nights.md), section 16 ("People"); the method and its limits are in
 [the art line](../../ART_LINE.md), as `PEOPLE-REBUILD-NIGHT-1` and `PEOPLE-REBUILD-CREW` used them.
 
@@ -17,8 +18,8 @@ whatever the cast gives today, and their switches stay off until these bodies ar
 on one character when we've got many to do, and the characters will never be perfect." Each person is finished at
 95% as the player sees that person, judged at the nearest distance the game shows the person (on foot in a talk,
 about 2.8 m from the head; the chapter's own camera if it comes closer). The close-up sheets still find faults, but a
-fault earns another round only if it shows at that distance. `PEOPLE-REBUILD-NIGHT-2` gives the measure and Wim's
-example.
+fault earns another round only if it shows at that distance. By this measure Wim's head was finished at her fourth
+round of six, on an independent judge's scores (`docs/board/looks/people-night-2/`).
 
 ## Claude's list
 
@@ -27,14 +28,14 @@ bodies made from the table's row for nine and ten, and it is cheaper to correct 
 
 | Who | Where | The body | What must read at a glance |
 | --- | --- | --- | --- |
-| **Clinker's boy** (first) | Night 5, the gate and midnight | A child of ten, from the table of proportions on `PEOPLE-REBUILD-NIGHT-2` | Grey with ash to the eyebrows. A man's jacket cut down, sleeves rolled. Hands held away from his sides. No torch |
+| **Clinker's boy** (first) | Night 5, the gate and midnight | A child of ten, from the table of proportions (`tools/blender/child_proportions.py`) | Grey with ash to the eyebrows. A man's jacket cut down, sleeves rolled. Hands held away from his sides. No torch |
 | **Bo** | Day 4, Night 5 | The same child's body, a little smaller: he is nine | A knitted hat, a coat buttoned wrong, mittens on a string. He looks at the car and not at the person speaking, so his head turns to the player's car |
 | **Miss Quill** | Day 4 | The female base body, thin and upright | A coat too light for the cold, a scarf wound twice, chalk on one sleeve, one piece of chalk in her hand |
 | **Old Smoke, on foot** | Night 5, the parley, the tower, the furnace's step, the hearth | The male base body, heavy and slow | A long coat stiff with soot, a wide hat, a face mostly in shadow. He must be read at the edge of lamp light, so his outline matters more than his face. A walk that is slow and certain. A pose sitting on a step, and one asleep on a stool |
 | **The line** | Day 4, Night 5 | Four figures from the bodies that exist, with bedding: a man with a rolled mattress on his shoulder, a woman with a bundle and a pan, an old woman with a blanket round her, a child holding a hand | They stand as a group, walk away as a group, and come in as a group. On the last night some stand on the fence with pans and poles |
 | **Clinker, sitting** | Night 5, the bridge | His body as built. One new pose | Sitting against a girder under a blanket of sacks |
 
-Odessa and Dot have bodies, and Moss's is on `PEOPLE-REBUILD-NIGHT-2`. In these chapters Captain Imre is a lamp on a
+Odessa, Dot and Moss have bodies (Moss's built on `PEOPLE-REBUILD-NIGHT-2`). In these chapters Captain Imre is a lamp on a
 ship's rail and a voice, so his body stays with the borrowers' batch.
 
 ## Rules for this card

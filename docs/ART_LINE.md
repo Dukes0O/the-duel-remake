@@ -1261,3 +1261,41 @@ Round 6, her throat (`repaint_head` and the inner neck in `people-wim.py`):
 - **Paint skin where the photograph's part stands higher than the model's.** The collar's height is both sides
   averaged, so on her left the photograph's knit stands above it and its ribs were drawn on her throat. Throat
   points above the collar that the photograph shows as knit take the throat's even skin colour.
+
+### Rebuilt people in the game (PEOPLE-REBUILD-NIGHT-2, 7 December)
+
+The card's settled designs, kept here now that it is closed. Code comments cite them by the card's section names,
+which these entries keep.
+
+- **How a walker body carries two heads and two coats.** Two walkers share one body file. At both its levels the
+  file carries a second set of picture positions that differs from the first only on the head, so the second face
+  is painted on the same carved head, and a mark on every point of the outer garment. `WALKER_LOOKS` in
+  `src/world/story-people-view.js` says which face (0 or 1) and which shade each walker wears; the second shade
+  (`WALKER_SHADES`) multiplies the marked points' photographed cloth to another undyed tone, a clear step lighter or
+  darker, never a dyed colour. Face and shade are chosen separately, so the camera stand can draw all four mixes of
+  one body. `tools/blender/people-walker.py` builds the four bodies, and `tools/test-walker-looks.mjs` checks that
+  the second face moves only the head's points and the second shade colours only the marked ones.
+- **How Night 2's people move into the game.** The twelve wear their files from `people/` (`NIGHT_2_BODIES` in
+  `src/world/cast.js`). A body from `people/` is measured from its person's photographs and keeps its own width; the
+  cast list's width applies only to the old shared drawings. A body with two levels draws its lighter one beyond
+  `FAR_LEVEL_METRES` (12 m) from the player's eye. Anyone else drawn with one of their figures keeps that figure's
+  old drawing (`walker-1-old` and so on, `moss-town` for Moss's), so no borrower wears a Walker's carved face, until
+  he or she has a body of his or her own (`PEOPLE-REBUILD-BORROWERS`).
+- **What a person carries is built in code and goes with the rebuilt body.** Rell's salt rake, Dace's lantern and
+  Moss's deck brush and pail are made in the people view, aimed through the right palm each frame, and put away while
+  the person sits or sleeps; a borrower's old drawing never carries them. The body and what it carries together stay
+  within the 8,000 triangles a person may have up close (SPEC.md, Budgets), so a recipe's `max_triangles` leaves
+  room for the carried thing (Rell's body 7,400 for a rake of 592). Run every people recipe with
+  `--python-exit-code 1`: the file is written before its size is checked, and without it a body over its limit is
+  still written and Blender ends as if it had passed.
+- **A still copy of a story person.** Where an older scene stood a still figure for a rebuilt person (Moss among
+  Tin Town's folk, and beside Big Bess at the Slow Ride), the scene loads the person's own body, stands a copy at
+  his own height with his arms turned in to hang at his sides (`standingMoss` in `src/world/brand-auntie.js`), and
+  hides the old figure. The copy keeps the place's stepping aside, flinch and fall.
+- **The walk's foot slide.** Each leg stays on the ground for 55% of the cycle, and the stride comes from the
+  person's own leg (`WALK` and `poseFigure` in `src/world/story-people-view.js`); `tools/test-walk-foot-slide.mjs`
+  measures how far a planted foot moves for each metre walked.
+- **When a person is finished.** At 95% as the player sees that person (Kyle, 6 December 2026), judged at talk
+  distance (about 2.8 m from the head) and at 8 m by an independent judge who did not build the body, on one scale
+  for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those
+  distances. Every round's sheet and score is in `docs/board/looks/people-night-2-*/`.

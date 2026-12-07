@@ -2,8 +2,11 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Waits for Claude.** Claude cuts this batch into cards of a few people each when `PEOPLE-REBUILD-NIGHT-2` has
-merged. Do not start this card: it is the list from which those cards are cut.
+**Waits for Claude.** Claude cuts this batch into cards of a few people each, now that `PEOPLE-REBUILD-NIGHT-2` has
+merged (7 December 2026). Do not start this card: it is the list from which those cards are cut. Night 2's people
+are lent to borrowers as their old drawings (`walker-1-old` and the others in `src/world/cast.js`, `moss-town` for
+Nan Tallow), so `town/story-walkers.glb`, its recipe and its rows in the list of expected failures go with the last
+borrower who draws them.
 
 **5 December 2026 (Claude):** Old Smoke, Bo and Miss Quill are cut from this batch into
 `PEOPLE-REBUILD-LATER-NIGHTS`, with Clinker's boy and the line of families, because Kyle put the story nights first.
@@ -16,7 +19,8 @@ merged. Do not start this card: it is the list from which those cards are cut.
 on one character when we've got many to do, and the characters will never be perfect." Each person is finished at
 95% as the player sees that person, judged at the nearest distance the game shows the person (on foot in a talk,
 about 2.8 m from the head). The close-up sheets still find faults, but a fault earns another round only if it shows
-at that distance. `PEOPLE-REBUILD-NIGHT-2` gives the measure and Wim's example.
+at that distance. By this measure Wim's head was finished at her fourth round of six, on an independent judge's
+scores (`docs/board/looks/people-night-2/`).
 
 Kyle, 3 December 2026: a named character has one body, and nobody is given another character's body because it
 was convenient. `CAST_STAND_INS` in `src/world/cast.js` lists every named person who borrows one today, and where.

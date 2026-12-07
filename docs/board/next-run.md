@@ -117,7 +117,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 | --- | --- | --- |
 | **Five Cold Nights, the days (first, Kyle, 5 December)** | NIGHTS-GROUNDWORK, then DAY-3-ROADS, DAY-3-MESA, DAY-4 (which also needs NIGHTS-RAID) | Sol, laptop |
 | **Five Cold Nights, the last night (first, Kyle, 5 December)** | From the merge of NIGHTS-GROUNDWORK: NIGHTS-RAID, then NIGHT-5-GATE, NIGHT-5-LAST | Sol, laptop |
-| **Five Cold Nights, people and things** | After PEOPLE-REBUILD-ASH-MEN, in the people's session: PEOPLE-REBUILD-NIGHT-2 (its list written 5 December), PEOPLE-REBUILD-LATER-NIGHTS, then NIGHTS-THINGS | Astra, laptop |
+| **Five Cold Nights, people and things** | In the people's session: PEOPLE-REBUILD-NIGHT-2 merged and closed on 7 December; now PEOPLE-REBUILD-LATER-NIGHTS, then NIGHTS-THINGS | Astra, laptop |
 | Open Scablands, the road | OPEN-WRITE-4 (round 2), then OPEN-T-ROAD: The long haul, The rolling roadblock, The ash wagon | Claude, cloud session |
 | Open Scablands, finds | OPEN-WRITE-5 (round 2), then OPEN-T-FINDS: The Hangar, The dog that came back | Claude, cloud session |
 | Open Scablands, the race | OPEN-MISSION-RACE (round 2), then OPEN-T-SALT-MILE | Claude, cloud session |

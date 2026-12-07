@@ -1286,20 +1286,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-SCABLANDS-MAP-TIMING.md"
 
-  - id: PEOPLE-REBUILD-NIGHT-2
-    title: "The rebuild, batch 5: Night 2's people (Rell, Dace, Wim, the walkers, Moss)"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (an Opus session on the laptop), since 5 December 2026"
-    needs: []
-    locks: ["walkers-art"]
-    flag: "story-choices"
-    details: "docs/board/cards/PEOPLE-REBUILD-NIGHT-2.md"
-
   - id: CARS-ON-THE-ROAD
     title: "Measure whether cars' tyres sink into the road's drawn surface in the Scablands, as people's boots did"
     owner: "claude"
@@ -1318,7 +1304,7 @@ tasks:
     size: "L"
     status: "backlog"
     waiting_on: "claude"
-    needs: [PEOPLE-REBUILD-NIGHT-2]
+    needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS.md"
 
@@ -1342,7 +1328,7 @@ tasks:
     lane: "ART"
     size: "L"
     status: "ready"
-    needs: [PEOPLE-REBUILD-NIGHT-2]
+    needs: []
     locks: ["story-people"]
     flag: "story-choices"
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
