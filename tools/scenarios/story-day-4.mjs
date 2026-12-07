@@ -97,10 +97,16 @@ async function key(context, type, code) {
   await context.command('Input.dispatchKeyEvent', {type, key, code, windowsVirtualKeyCode});
 }
 
+// A key press reaches the page as an input event, which a busy page can handle after a later page call. So the hold waits
+// until the page has seen the key go down before the test's steps run, and seen it come up before the next step.
+// Without the first wait a slow page ran the whole hold before it saw the press, and the press was lost.
 async function hold(context, code, duration) {
+  const held = 'window.__qaApp.keys[' + JSON.stringify(code) + ']';
   await key(context, 'keyDown', code);
+  await context.waitFor(held + ' === true', code + ' seen held by the page', 90000);
   await advance(context, duration);
   await key(context, 'keyUp', code);
+  await context.waitFor('!' + held, code + ' seen released by the page', 90000);
   await advance(context, .08);
 }
 
