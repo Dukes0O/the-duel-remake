@@ -258,6 +258,14 @@ console.log('On-foot figures: twelve pooled poses, jump, yaw, knockdown, first-p
     assert.equal(man?.name, body, kind + ' wears his Ash body');
     assert.equal(man.userData.clip, 'walk', kind + ' walks in his body');
     assert.equal(night.figures.meshes.plates.count, 0, kind + ' is not drawn as a block figure');
+    // He falls backwards, away from the player, whichever way he was facing, and his small pool lies under him on that
+    // side, not off to one side along his old heading.
+    Object.assign(actor, {yaw: 1.3, knockedDown: true, fellAt: 2}); world.clockSec = 3.5;
+    night.update(world, () => 0, null, near);
+    const pool = night.group.getObjectByName('Small ground stain 1');
+    const away = Math.atan2(actor.x - near.x, actor.z - near.z);
+    const towards = Math.atan2(pool.position.x - actor.x, pool.position.z - actor.z);
+    assert.ok(pool.visible && Math.cos(towards - away) > .95, kind + "'s pool lies under him, away from the player");
     night.dispose();
   }
 }

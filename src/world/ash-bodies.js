@@ -165,6 +165,8 @@ export function createAshFigures({capacity,loadAsset,defaultRole,showBoxes=true}
   const assets=new Map(), men=new Map(), appearances=new WeakMap();
   const soles=Array.from({length:capacity},()=>({userData:{}}));
   const shifts=new Float64Array(capacity);
+  // The way each drawn man fell: he falls backwards, away from the player, whatever way he was facing.
+  const fallYaws=new Float64Array(capacity).fill(NaN);
   let disposed=false;
   function request(role) {
     if(!loadAsset || !role) return null;
@@ -184,10 +186,12 @@ export function createAshFigures({capacity,loadAsset,defaultRole,showBoxes=true}
     return assets.get(role).asset;
   }
   return {...boxes,group,drawnShiftAt:index=>shifts[index]??0,
+    drawnFallYawAt:index=>Number.isFinite(fallYaws[index])?fallYaws[index]:null,
     whenReady:()=>Promise.all([...assets.values()].map(record=>record.ready)),
     update(entries=[],options={}) {
       if(disposed) return 0;
       const live=new Set(), fallback=[], datum=new Map();
+      fallYaws.fill(NaN);
       const active = options.active ? entries.filter(entry => {
         const actor = entry?.fighter ?? entry;
         return actor && !actor.launch && [actor.x,actor.y,actor.z,actor.yaw].every(Number.isFinite);
@@ -209,7 +213,9 @@ export function createAshFigures({capacity,loadAsset,defaultRole,showBoxes=true}
         if(!men.has(id)) {
           const man=makeMan(asset,appearance.role,appearance.dark);men.set(id,man);group.add(man.model);
         }
-        showPose(men.get(id),actor,entry,options,shift);
+        const man=men.get(id);
+        showPose(man,actor,entry,options,shift);
+        if(man.down) fallYaws[i]=man.fallYaw;
         live.add(id);
       }
       for (const [id,man] of men) {

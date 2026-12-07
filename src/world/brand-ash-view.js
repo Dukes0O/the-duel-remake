@@ -39,11 +39,13 @@ function createFightStains(capacity) {
         if (!stain.visible) continue;
         const amount = actor.fellAt == null ? 1 : THREE.MathUtils.smoothstep(age, .18, .55);
         stain.scale.set(.48 * amount, 1, .55 * amount);
-        stain.rotation.y = actor.yaw;
+        // A man drawn in an Ash body falls backwards, away from the player; a block figure falls along his heading.
+        const yaw = figures.drawnFallYawAt?.(i) ?? actor.yaw;
+        stain.rotation.y = yaw;
         // Above the road strip laid 6 cm over the terrain at the gate.
         const behind = actor.fellFromLamp ? 0 : .92;
-        stain.position.set(actor.x - behind * Math.sin(actor.yaw), actor.y + figures.drawnShiftAt(i) + .085,
-          actor.z - behind * Math.cos(actor.yaw));
+        stain.position.set(actor.x - behind * Math.sin(yaw), actor.y + figures.drawnShiftAt(i) + .085,
+          actor.z - behind * Math.cos(yaw));
       }
     },
     dispose() { stainShape.dispose(); stainMat.dispose(); },
