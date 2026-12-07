@@ -1308,8 +1308,9 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "M"
-    status: "ready"
-    needs: [FOOT-BOXES-ASIDE]
+    status: "building"
+    claimed_by: "Claude (an Opus session on the laptop), since 7 December 2026"
+    needs: []
     locks: []
     details: "docs/board/cards/BOXES-ASIDE-ALL.md"
 
