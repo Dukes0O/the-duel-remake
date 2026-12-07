@@ -24,6 +24,8 @@ export const pageFunctions = {
   },
   dogDrawn: () => window.__render?.scene.getObjectByName('The burnt cart')?.visible === true,
   scrap: () => window.__qaApp.duel.state.arena.worldJob.open.world.scrap,
+  // The road around the car is built and drawn: no "PREPARING THE ROAD" over the picture.
+  ready: () => window.__qaApp?.visualReady === true && document.querySelector('#renderer-loading')?.hidden === true,
 };
 export const pageSource = (name, ...values) =>
   '(' + pageFunctions[name] + ')(' + values.map(value => JSON.stringify(value)).join(', ') + ')';
@@ -50,6 +52,11 @@ export async function run(context) {
       await evaluate('advance', 1 / 30);
     }
   };
+  // Every picture waits until the road around the car is built and drawn.
+  const look = async name => {
+    await wait('ready');
+    await context.screenshot(name);
+  };
   await context.navigate('/tools/menu-check.html?flags=story-choices,crew-gear&seed=' + seed + '&harness=open-dog-came-back');
   await wait('memoryMenu');
   await wait('temporaryPlayerReady');
@@ -64,10 +71,11 @@ export async function run(context) {
   const startAt = along(spots.roadside, spots['town-turn'], 70);
   if (scablandsFloorsAt(startAt.x, startAt.z, []) !== 1) throw Error('The dog scenario must start off all decks.');
   await evaluate('placeCar', startAt, spots.roadside);
+  await wait('ready');
   await evaluate('drive', spots.roadside, 12, 20);
   await wait('beat', DOG_ID, 'cart');
   await wait('dogDrawn');
-  await context.screenshot('dog-at-the-burnt-cart');
+  await look('dog-at-the-burnt-cart');
   await evaluate('drive', spots['wreck-turn'], 12, 20);
   await wait('beat', DOG_ID, 'follow');
   await evaluate('advance', .3);
@@ -79,7 +87,7 @@ export async function run(context) {
   await evaluate('walkAt', ground(mouth));
   await wait('beat', DOG_ID, 'pocket');
   await evaluate('advance', .5);
-  await context.screenshot('dog-at-the-pocket');
+  await look('dog-at-the-pocket');
   const parrot = radioPlace([POCKET_ID, 'set'], null, pocket);
   await evaluate('walkAt', ground({x: parrot.x, z: parrot.z + 1.6}));
   await use();
@@ -89,9 +97,11 @@ export async function run(context) {
   const gate = tinTownGateFor(LAND).gate;
   const outside = {x: gate.x, z: gate.z + 70};
   if (scablandsFloorsAt(outside.x, outside.z, []) !== 1) throw Error('The gate approach must be off all decks.');
+  // The car jumps nearly 3 km to the gate, so the scene waits for the road there to be built before it drives on.
   await evaluate('placeCar', outside, gate);
+  await wait('ready');
   await evaluate('drive', gate, 12, 30);
   await wait('beat', DOG_ID, 'family-safe', true);
   await evaluate('advance', .5);
-  await context.screenshot('dog-family-at-the-gate');
+  await look('dog-family-at-the-gate');
 }
