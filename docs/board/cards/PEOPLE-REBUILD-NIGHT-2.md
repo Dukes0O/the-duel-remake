@@ -225,6 +225,16 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   camp stool: his knees are 0.41 m ahead of his hips, and his coat falls over his knees rather than jutting out level.
   He is 6.91 heads tall in the stand's pose. The model has 7,925 triangles in 436 KB:
   `docs/board/looks/people-night-2-moss/round-1.jpg`.
+- **Moss, round 2 (Claude, 7 December 2026), not yet scored.** The judge scored round 1 at 77 at talk distance and
+  85 at 8 m, and found his seated coat a stiff bell over his knees, his grey hair short and dark at the sides, and his
+  beard dark with a band along his jaw. His coat now opens at the front below his belt. Its front and sides go with
+  his thighs and, below the knee, with his shins, and its back stays with his hips, so seated the front panels part
+  and lie along his thighs and the back hangs behind the stool. Standing, he looks as he did. His hair under the cap
+  is painted at the sides from the front head photograph's hair, brought to the grey of that hair at the sides and
+  back, and spread a little to that photograph's outline with waves raised in it. The jaw band was the side head
+  photograph's shadow under his jaw, carved onto the jaw's edge; it is painted again from the beard just above it.
+  His beard is lifted and made less warm, so it reads grey, and his cap is a little browner. The model has 7,764
+  triangles in 433 KB: `docs/board/looks/people-night-2-moss/round-2.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
