@@ -15,7 +15,8 @@
 // - the movements the game gives these walkers: pushing the handcart (walkers 1, 6, 3 and 8 are carters), asleep
 //   (walker 2's body is Magpie's in the wall town, who sleeps by her shed), and walking (Hesp's long smock);
 // - full length by day beside each body's photographs;
-// - on the second sheet, walkers 5 and 6 again at talk distance, to show their necks in their own faces' skin.
+// - when a sheet names walkers in `necks`, those walkers again at talk distance, to show their necks in their own
+//   faces' skin (the second sheet's round 1 showed walkers 5 and 6).
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
@@ -63,7 +64,7 @@ const SETS = {
     necks: [],
   },
   'walkers-2': {
-    title: 'The walkers, bodies 3 and 4, round 1: each worn by two people with their own face and garment shade (walkers 3 and 7 on body 3, Hesp, walker 4, and walker 8 on body 4)',
+    title: 'The walkers, bodies 3 and 4, round 2: each worn by two people with their own face and garment shade (walkers 3 and 7 on body 3, Hesp, walker 4, and walker 8 on body 4)',
     people: [
       {id: 'walker-3', words: 'Walker 3: body 3, first face, first vest'},
       {id: 'walker-7', words: 'Walker 7: body 3, second face, second vest'},
@@ -77,7 +78,7 @@ const SETS = {
       {id: 'walker-8', action: 'push-cart', words: 'Walker 8 pushing the handcart', angles: [.7, -.7, 1.2], distance: .5},
       {id: 'walker-4', action: 'walk', words: 'Hesp walking, side', angles: [Math.PI / 2, -Math.PI / 2], distance: 1.2},
     ],
-    necks: ['walker-5', 'walker-6'],
+    necks: [],
   },
 };
 const WINDOW = [1920, 1200];
@@ -247,13 +248,17 @@ function headRows(who) {
   const names = mesh.skeleton.bones.map(b => b.name.replace(/_\d+$/, '').replace(/\./g, ''));
   const inverse = root.matrixWorld.clone().invert(), v = root.position.clone();
   const head = names.indexOf('head'), headBone = mesh.skeleton.bones[head].getWorldPosition(v.clone()).applyMatrix4(inverse);
-  let top = -1e9, ground = 1e9, chin = 1e9;
+  // The chin as the stand has always read it (head weight over a half), and the jaw's foot on the model itself: the
+  // lowest such point carrying three quarters of the head's weight, where the face ends and the neck begins (the half
+  // weight can reach the neck's front).
+  let top = -1e9, ground = 1e9, chin = 1e9, jaw = 1e9;
   for (let i = 0; i < pos.count; i++) {
     mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
     top = Math.max(top, v.y); ground = Math.min(ground, v.y);
     let w = 0;
     for (let k = 0; k < 4; k++) if (idx.getComponent(i, k) === head) w += wt.getComponent(i, k);
     if (w > .5 && v.z > headBone.z + .045 && Math.abs(v.x) < .03) chin = Math.min(chin, v.y);
+    if (w >= .75 && v.z > headBone.z + .045 && Math.abs(v.x) < .03) jaw = Math.min(jaw, v.y);
   }
   const uv = mesh.geometry.attributes.uv, uv1 = mesh.geometry.attributes.uv1, colour = mesh.geometry.attributes.color;
   let secondFace = !!uv1 && uv.count === uv1.count;
@@ -261,7 +266,7 @@ function headRows(who) {
   let shaded = 0;
   if (colour) for (let i = 0; i < colour.count; i++) if (colour.getX(i) !== 1) shaded++;
   const triangles = (mesh.geometry.index?.count ?? pos.count) / 3;
-  return {top: top - ground, chin: chin - ground, triangles, secondFace, shadedPoints: shaded, mesh: mesh.name};
+  return {top: top - ground, chin: chin - ground, jaw: jaw - ground, triangles, secondFace, shadedPoints: shaded, mesh: mesh.name};
 }
 
 // The camera as the game places it while the walker speaks to a player on foot `near` metres off, on the side `angle`
@@ -546,7 +551,8 @@ export async function walkersStand(context, set = 'walkers') {
   const lines = PEOPLE.map(({id}) => {
     const p = report.people[id], h = p.head, talk = Object.values(p.talk).map(t => t.headPixels);
     return `${id.replace('-', ' ')}: ${h.top.toFixed(3)} m tall (the cast list: ${STORY_FIGURES[id].height} m), head ${(h.top - h.chin).toFixed(3)} m, ` +
-      `${(h.top / (h.top - h.chin)).toFixed(2)} heads; at talk distance the head is ${Math.min(...talk)} to ${Math.max(...talk)} px, ` +
+      `${(h.top / (h.top - h.chin)).toFixed(2)} heads (to the jaw's foot on the model, ${(h.top - h.jaw).toFixed(3)} m, ` +
+      `${(h.top / (h.top - h.jaw)).toFixed(2)} heads); at talk distance the head is ${Math.min(...talk)} to ${Math.max(...talk)} px, ` +
       `${h.triangles} triangles; ${h.secondFace ? 'second face' : 'first face'}, ${h.shadedPoints ? h.shadedPoints + ' points in the second shade' : 'first shade'}`;
   });
   await call(text, lines, 8, y + 50, 16);

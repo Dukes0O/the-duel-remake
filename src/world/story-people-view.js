@@ -64,9 +64,10 @@ export const WALKER_SHADES = Object.freeze({
   'walker-1': Object.freeze([.58, .5, .42]),
   'walker-2': Object.freeze([.52, .46, .4]),
   // Body 3's tan canvas vest becomes a darker grey-brown dun; body 4's long dark smock, too dark to step darker,
-  // becomes a light fawn.
+  // becomes a light fawn (round 1's [1.7, 1.6, 1.35] barely split from the first smock at 13 m: now lighter still,
+  // and less red and yellow, so it stays undyed; at [2, 1.95, 1.8] her pale shawl turned a clean cream).
   'walker-3': Object.freeze([.6, .58, .56]),
-  'walker-4': Object.freeze([1.7, 1.6, 1.35]),
+  'walker-4': Object.freeze([1.85, 1.8, 1.7]),
 });
 
 function walkerLook(person) {
