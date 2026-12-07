@@ -4,7 +4,9 @@
 // - A line is shown for its reading time: 1.2 seconds plus 0.055 seconds a character, never less than 2.5 or more than 7.5.
 // - With nothing waiting, a line keeps its full reading time. Once another line waits, the line on screen ends when it has had
 //   2.5 seconds or 60 per cent of its reading time, whichever is longer.
-// - A line that has waited 6 seconds is dropped: a late line is worse than none.
+// - A line that has waited 6 seconds is dropped: a late line is worse than none. A line waiting behind an earlier line handed
+//   over at the same moment is not late: its wait starts when the line before it in that batch leaves the screen, so a
+//   speech handed over whole is shown whole (TALK-READS-WHOLE).
 // - An urgent line goes to the front of the queue and is shown once the line on screen has had 1.5 seconds. The line it
 //   interrupts comes back once, at the front, unless it had already had 60 per cent of its reading time.
 // - A line with its own time (an arrow for a door that is opening) keeps that time and never gives way, and is dropped when
@@ -41,6 +43,15 @@ export function createCaptionQueue() {
   }
   // An urgent line that has not interrupted already is the one that may cut in.
   const urgentIndex = () => waiting.findIndex(line => line.urgent && !line.interrupted);
+  // The waiting lines that grow late: those with no earlier line of their own batch on screen or ahead of them.
+  function ageing() {
+    const ahead = new Set(current ? [current.batch] : []);
+    return waiting.filter(line => {
+      const late = !ahead.has(line.batch);
+      ahead.add(line.batch);
+      return late;
+    });
+  }
   function advance(time, paused = false) {
     const end = Math.max(now, time);
     if (paused) {
@@ -56,10 +67,12 @@ export function createCaptionQueue() {
       const interrupt = urgentIndex();
       const toEnd = Math.min(secondsLeft(current, current.elapsed, waiting.length > 0), (current.deadline ?? Infinity) - now);
       const toInterrupt = interrupt < 0 ? Infinity : Math.max(0, INTERRUPT_AFTER_SECONDS - current.elapsed);
-      const toExpiry = Math.min(Infinity, ...waiting.map(line => Math.min(DROP_AFTER_SECONDS - line.waited, (line.deadline ?? Infinity) - now)));
+      const late = ageing();
+      const toExpiry = Math.min(Infinity, ...waiting.map(line => Math.min(late.includes(line) ? DROP_AFTER_SECONDS - line.waited : Infinity,
+        (line.deadline ?? Infinity) - now)));
       const used = Math.max(0, Math.min(end - now, toEnd, toInterrupt, toExpiry));
       current.elapsed += used; now += used;
-      for (const line of waiting) line.waited += used;
+      for (const line of late) line.waited += used;
       dropStale(now);
       if (expired(current, now) || secondsLeft(current, current.elapsed, waiting.length > 0) <= EPSILON) { current = null; continue; }
       const urgent = urgentIndex();
@@ -89,7 +102,7 @@ export function createCaptionQueue() {
       if (!text) return;
       const fixed = Number.isFinite(fixedTime) ? Math.max(INTERRUPT_AFTER_SECONDS, fixedTime) : undefined;
       const line = present({text, urgent: !!urgent, fixed: fixed !== undefined, duration: fixed ?? captionSeconds(readingText),
-        deadline: fixed === undefined ? undefined : time + fixed, waited: 0,
+        deadline: fixed === undefined ? undefined : time + fixed, waited: 0, batch: time,
         ...(group ? {group, givesWay: !!givesWay, added: time} : {})});
       if (urgent) {
         const index = waiting.findIndex(item => !item.urgent);

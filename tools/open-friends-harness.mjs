@@ -110,13 +110,16 @@ export async function playFriendsHeadless(run) {
     const waitFor = async (source, name) => {
       const program = new Function('return '+source);
       if (['memoryMenu','temporaryPlayerReady','actionReady','roamReady'].includes(name)) return;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      // A talk reads its lines before its choices (TALK-READS-WHOLE): like the page's own choose, which presses the talk's
+      // next button, the headless choose steps through them, one line each try.
+      for (let attempt = 0; attempt < (name === 'choose' ? 24 : 4); attempt++) {
         if (name === 'choose') {
           const words = JSON.parse(source.slice(source.lastIndexOf(')(')+2,-1));
-          const options = job.job.stepState.screen?.options ?? [];
+          const screen = job.job.stepState.screen, options = screen?.options ?? [];
           const index = options.findIndex(row=>row.words.includes(words));
-          if (activeTalkStep(duel.state) && index >= 0 &&
-              duel.talkInput({type:'select',index},job.job.stepState.screen)) return;
+          if (activeTalkStep(duel.state) && index >= 0 && duel.talkInput({type:'select',index},screen)) return;
+          if (activeTalkStep(duel.state) && ['lines','answer','thoughts'].includes(screen?.phase))
+            duel.talkInput({type:'advance'},screen);
         } else if (program()) return;
         app.advance(.25);
       }

@@ -104,15 +104,19 @@ const near = (world, person, at) => cast(world).filter(row => row.id === person)
   .some(row => Math.hypot(row.position.x - at.x, row.position.z - at.z) < 3);
 assert.ok(near(from('store'), 'rell', store) && near(from('store'), 'auntie-solder', store), 'Rell and Auntie Solder at the store');
 
-// 4. The count: walking up to Rell starts it at once. The choices are said to her.
+// 4. The count: walking up to Rell starts it at once. Its talk holds the count's lines, so the question stands above the
+// choices, which are said to her; nothing of it is captioned (TALK-READS-WHOLE).
 const counting = (effects = []) => frame(begin(from('count', effects)), rell, onFoot);
+const inTalk = result => (result.requests.find(row => row.type === 'talk')?.scene.lines ?? [])
+  .map(row => row.speaker.charAt(0).toUpperCase() + row.speaker.slice(1) + ': ' + row.words);
 const counted = counting();
-assert.equal(said(counted).length, 5);
-assert.ok(said(counted)[0].startsWith('Wim: There are fewer jars'));
-assert.ok(said(counted).some(text => text.startsWith('Dace: I hate seeing her count')));
-assert.ok(!said(counting(marks('dace-sent-away'))).some(text => text.startsWith('Dace:')));
+assert.equal(said(counted).length, 0);
+assert.equal(inTalk(counted).length, 5);
+assert.ok(inTalk(counted)[0].startsWith('Wim: There are fewer jars'));
+assert.ok(inTalk(counted).some(text => text.startsWith('Dace: I hate seeing her count')));
+assert.ok(!inTalk(counting(marks('dace-sent-away'))).some(text => text.startsWith('Dace:')));
 const drawn = counting(marks('runaway/drew-the-camp'));
-assert.ok(said(drawn).some(text => text.startsWith('Rell: Then you can start from the unloading yard')));
+assert.ok(inTalk(drawn).some(text => text.startsWith('Rell: Then you can start from the unloading yard')));
 const offer = result => result.requests.find(row => row.type === 'talk')?.scene.choices.map(row => row.id.split('/').pop());
 assert.deepEqual(offer(counted), ['stop', 'follow', 'pay', 'leave']);
 assert.deepEqual(offer(drawn), ['stop', 'take-back-way', 'pay', 'leave']);
@@ -160,7 +164,7 @@ assert.equal(look.parts.wagon.visible, false);
 const answered = turned.open;
 assert.ok(waitedTo(answered.world, rell, DUSK_START + 10, onFoot) >= DARK_START);
 const answerTalk = frame(answered, rell, {...onFoot, ...dark});
-assert.ok(said(answerTalk).some(text => text.startsWith("Rell: Clinker's wagon went home empty")));
+assert.ok(inTalk(answerTalk).some(text => text.startsWith("Rell: Clinker's wagon went home empty")));
 assert.deepEqual(offer(answerTalk), ['stand', 'go-home']);
 const home = frame(talk(answerTalk.open, 'answer', 'go-home', rell, {...onFoot, ...dark}), rell, {...onFoot, ...dark});
 assert.equal(record(home.open).end, 'doubled');

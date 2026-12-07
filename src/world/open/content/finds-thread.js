@@ -8,6 +8,10 @@ import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {witnessSign} from '../../../story/threads/signs.js';
 import {sitePosition} from '../site-rule.js';
 import {expiryTarget, findExpiry, findVisit} from './finds-threads.js';
+import {talkLines} from './friends-thread-rule.js';
+
+// How near the player stands to a find's speaker to talk; the talk stays open a metre beyond it (TALK-READS-WHOLE).
+const FIND_TALK_REACH = 3;
 
 // The threads part's one call for a find: it watches the sign, scopes the find's own names, and steps it.
 export function stepFind(config, context, record, decision, signs, seen, dt) {
@@ -143,7 +147,16 @@ export function findsStep(config, context, record, decision, witnessed) {
   if (!entered && ready) {
     const entry = [mark(entryKey)];
     cue('entered/' + visitKey, beat.cue ?? (opening ? story.sign.cue : undefined));
-    if (!radio) lines('entered/' + visitKey, beat.lines);
+    // A beat that ends in a talk keeps its lines for the talk and calls the player over with its first line; the call
+    // gives way when the talk opens (TALK-READS-WHOLE).
+    const talkAhead = config.talkAt?.[id] && beat.choices?.some(row => row.by !== 'go' && rule.ask(row.when));
+    if (talkAhead) {
+      const first = beat.lines?.find(row => rule.ask(row.when));
+      if (first) {
+        lines('entered/' + visitKey, [first]);
+        Object.assign(out.requests.at(-1), {group: story.id, givesWay: true});
+      }
+    } else if (!radio) lines('entered/' + visitKey, beat.lines);
     beat.thoughts?.forEach((row, i) => thought('entered/' + visitKey + '/thought/' + i, row));
     // An expiry already wrote this beat's effects when it happened.
     move('entered/' + visitKey, expiryTarget(story, id) ? {...beat, effects: []} : beat, entry);
@@ -169,11 +182,13 @@ export function findsStep(config, context, record, decision, witnessed) {
     const speaker = typeof target === 'string' ? target : target.by;
     const point = typeof target === 'string' ? null : place(target.at);
     const actual = view.people?.find(row => row.id === speaker)?.position ?? point;
-    if (distanceBetween(here, actual) <= 3) {
+    if (distanceBetween(here, actual) <= FIND_TALK_REACH) {
       decision.interact = false;
+      const heard = talkLines(beat.lines, rule);
       out.requests.push({type: 'talk', id: sceneId, speaker, position: point ? {
         ...point, y: scablandsSurfaceHeightAt(point.x, point.z),
-      } : undefined, anchorPosition: !!point, threadPriority: true, scene: {id: sceneId,
+      } : undefined, anchorPosition: !!point, threadPriority: true, within: FIND_TALK_REACH, group: story.id,
+      scene: {id: sceneId, ...(heard.length ? {lines: heard} : {}),
         choices: spoken.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});
     }
   }

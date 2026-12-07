@@ -15,11 +15,21 @@ export function friendLines(id, rows, rule) {
   });
 }
 
+// A talk holds its beat's lines, so they are read in order at the player's pace and the last stays above the choices
+// (TALK-READS-WHOLE). `as` names a speaker the register does not know.
+export function talkLines(rows, rule) {
+  return (rows ?? []).filter(row => rule.ask(row.when)).map(row => ({speaker: row.as ?? row.speaker, words: rule.line(row.words),
+    ...(row.radio ? {radio: true} : {}), ...(row.low ? {low: true} : {})}));
+}
+
 // Every line a storyline says names it for the caption queue; the arrival's thoughts give way to its next line, so the
-// sign's words do not stand under the first person's talk (OPEN-T-SALT-MILE round 2, src/story/caption-queue.js).
+// sign's words do not stand under the first person's talk (OPEN-T-SALT-MILE round 2, src/story/caption-queue.js). A talk
+// names its storyline too, so that a line calling the player over gives way when the talk opens; a call is not said when
+// its talk opens at the same moment (TALK-READS-WHOLE).
 export function friendsStep(config, ...rest) {
   const out = stepFriends(config, ...rest);
-  for (const request of out.requests) if (request.type === 'say') request.group = config.story.id;
+  if (out.requests.some(request => request.type === 'talk')) out.requests = out.requests.filter(request => !request.call);
+  for (const request of out.requests) if (request.type === 'say' || request.type === 'talk') request.group = config.story.id;
   return out;
 }
 
@@ -139,7 +149,13 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
   if (mission && !inMode(mission.by, view)) return out;
   if (!entered) {
     config.onEntry?.(beatId, context, state);
-    say(beatId, beat.lines);
+    // A beat that ends in a talk keeps its lines for the talk, and only calls the player over with its first line.
+    const talkStaging = follow ? follow.scene : scene;
+    const talkAhead = !beat.mission && !beat.mend && !follow?.mission && (beat.choices ?? []).some(row =>
+      rule.ask(row.when) && !talkStaging.destinations?.[row.id]);
+    if (talkAhead) out.requests.push(...friendLines(id + '/' + beatId, beat.lines, rule).slice(0, 1)
+      .map(request => ({...request, call: true, givesWay: true})));
+    else say(beatId, beat.lines);
     (beat.thoughts ?? []).forEach((row, index) => {
       const thought = typeof row === 'string' ? {thought: row} : row;
       if (rule.ask(thought.when)) out.requests.push({type: 'say', lineId: id + '/' + beatId + '/thought/' + index,
@@ -189,9 +205,12 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     if (at && !onFootWithinTalk(view, at, staging.talkWithin, staging.speaker)) return out;
     decision.interact = false;
     state.offered = true;
+    const lines = talkLines(beat.lines, rule);
+    // The talk stays open over the reach it was opened from (TALK-READS-WHOLE).
     out.requests.push({type: 'talk', threadPriority: true, id: sceneId, speaker: staging.speaker ?? 'you',
-      ...(staging.radio ? {radio: true} : {}), ...(at && {at}),
-      scene: {id: sceneId, choices: spoken.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});
+      ...(staging.radio ? {radio: true} : {}), ...(at && {at}), within: at ? staging.talkWithin : staging.within ?? 12,
+      scene: {id: sceneId, ...(lines.length ? {lines} : {}),
+        choices: spoken.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});
   }
   return out;
 }

@@ -171,7 +171,11 @@ assert.ok(OPEN_THREADS.includes(story) && FRIEND_STORIES.includes(story), 'the o
   assert.equal(said(frame(begin(world), start, {onFoot: false}), line('stake', 0)), false, 'he speaks when you get out');
   assert.equal(said(frame(begin(world), {x: start.x - 40, z: start.z}), line('stake', 0)), false);
   const dusk = frame(begin(world), start);
-  for (let index = 0; index < 4; index++) assert.ok(said(dusk, line('stake', index)), 'Lug says line ' + index);
+  // Lug calls the player over with his first line; his talk at the tin holds all four (TALK-READS-WHOLE).
+  assert.ok(said(dusk, line('stake', 0)), 'Lug calls the player over');
+  for (let index = 1; index < 4; index++) assert.equal(said(dusk, line('stake', index)), false, 'line ' + index + ' waits for the talk');
+  const atTin = offered(frame(dusk.open, lug), 'stake');
+  for (let index = 0; index < 4; index++) assert.ok(atTin.scene.lines[index].words.endsWith(line('stake', index)), 'the talk holds line ' + index);
   assert.ok(has(dusk.open, 'entered/stake'));
   const parked = dusk.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/lug');
   assert.equal(parked.posts.length, 1, "Lug's car is parked at the start");
@@ -198,7 +202,11 @@ function toTheLine({stake = 'scrap-stake', deal = false, world = from('stake')} 
   assert.equal(record(open).beat, 'offer');
   assert.equal(said(frame(open, lug), line('offer', 0)), false, 'Parrot waits by the driver\'s door');
   const offer = frame(open, parrot);
-  assert.ok(said(offer, line('offer', 0)) && said(offer, line('offer', 1)), 'Parrot speaks low at the start');
+  // TALK-READS-WHOLE: Parrot's two terms are in the talk that asks for the answer, both said low.
+  const terms = offered(offer, 'offer').scene.lines;
+  assert.ok([0, 1].every(index => terms[index].words.endsWith(line('offer', index)) && terms[index].low === true),
+    'Parrot speaks low at the start');
+  assert.equal(said(offer, line('offer', 0)), false, "Parrot's terms are not captioned under the talk");
   assert.deepEqual(offered(offer, 'offer').scene.choices.map(row => row.id.split('/').at(-1)), ['race-for-it', 'take-the-deal']);
   open = choice(offer.open, 'offer', deal ? 'take-the-deal' : 'race-for-it', parrot).open;
   assert.equal(record(open).beat, 'mile');
@@ -351,7 +359,7 @@ const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2
   assert.equal(offered(frame(heard.open, lug, {interact: true, ...spent}), 'stake'), undefined, 'his tin waits');
   const offer = from('offer', [{type: 'mark', id: id + '/entered/stake'}]);
   assert.equal(said(frame(begin(offer), parrot, spent), line('offer', 0)), false);
-  assert.ok(said(frame(begin(offer), parrot), line('offer', 0)));
+  assert.ok(offered(frame(begin(offer), parrot), 'offer').scene.lines[0].words.endsWith(line('offer', 0)), "Parrot's talk holds his terms");
   const mile = from('mile');
   assert.equal(step(begin(mile), start, {onFoot: false, ...spent}).parts.missions.active, undefined);
   assert.equal(step(begin(mile), start, {onFoot: false, partOfDay: 'day'}).parts.missions.active, undefined,
@@ -439,8 +447,8 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
 }
 
 // 14. Round 2, in the production game with memory-only saves. A driver reads the board on the way in at dusk and walks
-// up to Lug's tin: Lug's own line is on screen under his talk, not the board's; Lug's parked car stands on the salt as
-// the board does; and the light is the evening's.
+// up to Lug's tin: Lug's talk opens on his own first line, and the board's line is gone from under it; Lug's parked car
+// stands on the salt as the board does; and the light is the evening's.
 {
   const captions = createCaptionQueue(), seen = {};
   await playFriendsHeadless(async context => {
@@ -458,6 +466,12 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
     await walk({x: lug.x - 1.5, z: lug.z});
     seen.talking = !!activeTalkStep(duel.state);
     seen.lug = captions.advance(duel.state.stageTimeSec);
+    seen.spoken = duel.state.arena.worldJob.job.stepState.screen?.line?.words ?? '';
+    // TALK-READS-WHOLE: the talk opened within 3 m stays open a step back from it, and closes a metre beyond.
+    await walk({x: lug.x - 3.6, z: lug.z});
+    seen.stepBack = !!activeTalkStep(duel.state);
+    await walk({x: lug.x - 4.5, z: lug.z});
+    seen.walkedOff = !!activeTalkStep(duel.state);
     const job = duel.state.arena.worldJob, actor = job.actors.find(row => row.id === id + '/lug/lookout/0');
     const drawn = {position: {set(x, y, z) { Object.assign(this, {x, y, z}); }}, rotation: {}, userData: {}};
     placeWorldJobVehicle(drawn, actor, duel.course, duel.state.s);
@@ -466,7 +480,11 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
   });
   assert.match(seen.board, /The board says/, "the board's line is read on the way in");
   assert.ok(seen.talking, "Lug's talk is open");
-  assert.match(seen.lug, /^Lug: I'm Lug\./, "the board's line gives way when Lug speaks: " + seen.lug);
+  // TALK-READS-WHOLE: Lug's words are in his talk, and the caption under it holds neither the board's line nor his call.
+  assert.match(seen.spoken, /^I'm Lug\./, "the talk opens on Lug's first line: " + seen.spoken);
+  assert.equal(seen.lug, '', "the board's line and Lug's call give way when his talk opens: " + seen.lug);
+  assert.ok(seen.stepBack, 'a step back from Lug keeps the talk open');
+  assert.equal(seen.walkedOff, false, 'walking a metre beyond the reach closes the talk');
   assert.ok(Math.abs(seen.lift) < .05, "Lug's parked car stands on the salt, not " + seen.lift.toFixed(2) + ' m above it');
   assert.ok(seen.evening > .4 && seen.evening < .7, 'the evening light is coming on: ' + seen.evening);
 }

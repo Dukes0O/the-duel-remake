@@ -60,6 +60,9 @@ const talk = (open, point, view = {}) => frame(open, point, {...foot, interact: 
 const choicesOffered = result => result.requests.find(request => request.type === 'talk' && request.scene?.choices)
   ?.scene.choices.map(row => row.id.split('/').at(-1)) ?? [];
 const said = (result, words) => result.requests.some(request => request.type === 'say' && request.text.endsWith(words));
+// A beat that ends in a talk keeps its lines for the talk (TALK-READS-WHOLE).
+const inTalk = (result, words) => result.requests.some(request => request.type === 'talk' &&
+  request.scene.lines?.some(line => line.words.endsWith(words)));
 const missionId = open => open.parts.missions?.active?.mission.id;
 const beginAt = (beat, marks = [], night = 3, scrap = 44) => start(worldAt(beat, marks.map(note), night, scrap));
 const offset = (point, x, z) => ({x: point.x + x, z: point.z + z});
@@ -187,10 +190,11 @@ test('Parrot remembers the car that drove out and Lug\'s fair race', () => {
   const both = toThePocket(44, []);
   both.world.ledger.marks.push('radio-hill-voice/drove-out', 'salt-mile/won-clean');
   const result = frame(both, mouth, foot);
-  assert.ok(said(result, 'you drove out with all four wheels. I still can\'t think how you did it.'));
-  assert.ok(said(result, "I'll leave you room to turn round here, if that's what you want."));
+  const asked = talk(result.open, parrotAt);
+  assert.ok(inTalk(asked, 'you drove out with all four wheels. I still can\'t think how you did it.'));
+  assert.ok(inTalk(asked, "I'll leave you room to turn round here, if that's what you want."));
   const plain = frame(toThePocket(), mouth, foot);
-  assert.ok(!said(plain, 'I still can\'t think how you did it.'));
+  assert.ok(!inTalk(talk(plain.open, parrotAt), 'I still can\'t think how you did it.'));
 });
 
 test('paying the full toll brings the family home and names the dog', () => {
@@ -238,7 +242,7 @@ test('leaving for tonight is offered once, and Vera names the extra night on the
   open = at(open, mouth, foot);
   assert.equal(record(open).beat, 'pocket');
   const again = frame(open, mouth, foot);
-  assert.ok(said(again, "We slept one more night by the wheel stack. Ned gave his blanket to the dog, so I hope you've come to take us out."));
+  assert.ok(inTalk(talk(again.open, parrotAt), "We slept one more night by the wheel stack. Ned gave his blanket to the dog, so I hope you've come to take us out."));
   assert.deepEqual(choicesOffered(talk(again.open, parrotAt)), ['pay', 'parrots-price', 'night-car'],
     'the second evening has no way to leave them again');
 });
@@ -323,7 +327,7 @@ function toTheParty(ready = false) {
 
 test('Moss gathers the party at the Bess shed, with Rell when the Walkers are Friendly', () => {
   const plain = toTheParty();
-  assert.ok(said(plain, "I'll bring Bess and open the pen when you've drawn the buggies out. When I get them aboard, stay with me all the way to the gate."));
+  assert.ok(inTalk(talk(plain.open, mossAt), "I'll bring Bess and open the pen when you've drawn the buggies out. When I get them aboard, stay with me all the way to the gate."));
   assert.deepEqual(choicesOffered(talk(plain.open, mossAt)), ['ride-out', 'put-off']);
   const later = click(plain.open, mossAt, 'put-off');
   assert.equal(record(later).beat, 'party-talk');
@@ -332,7 +336,7 @@ test('Moss gathers the party at the Bess shed, with Rell when the Walkers are Fr
   open = at(open, mossAt);
   assert.equal(missionId(open), ID + '/party-rescue-moss');
   const friendly = toTheParty(true);
-  assert.ok(said(friendly, "I'll bring Bess, and Rell has offered to open the pen if you draw the buggies out."));
+  assert.ok(inTalk(talk(friendly.open, mossAt), "I'll bring Bess, and Rell has offered to open the pen if you draw the buggies out."));
   open = at(click(friendly.open, mossAt, 'ride-out'), mossAt);
   assert.equal(record(open).beat, 'party-with-rell');
   assert.equal(missionId(open), ID + '/party-rescue-rell');

@@ -2390,7 +2390,8 @@ function syncOpenPeople(worldJob) {
   if (moved) worldJob.solidGrid.setStoryPeople(people);
 }
 
-function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = false, position, anchorPosition = false}, resume) {
+function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = false, position, anchorPosition = false, within, group},
+  resume) {
   const {job} = worldJob;
   // A scene that fills the screen (the board in Tin Town, MISSION-BOARD-READ) says walking: false and is read standing still.
   if (!scene.amounts && duel.state.onFoot && duel.featureFlags?.enabled?.('home-ground') === true && scene.walking !== false) scene = {...scene, walking: true};
@@ -2412,11 +2413,14 @@ function beginOpenTalk(duel, worldJob, {id, person, scene, asked, at, radio = fa
   const standing = (!anchorPosition && worldJob.storyPeople?.find(item => item.id === person)) || (position && {position});
   const onRadio = radio === true || !standing;
   steps.splice(job.stepIndex, 0, {kind: 'talk', id, scene, openPerson: person, openRadio: onRadio,
-    ...(at ? {openTalkAt: at} : {}), ...(position ? {openPosition: position, ...(anchorPosition ? {anchorPosition} : {})} : {})});
+    ...(at ? {openTalkAt: at} : {}), ...(position ? {openPosition: position, ...(anchorPosition ? {anchorPosition} : {})} : {}),
+    ...(Number.isFinite(within) ? {openReach: within} : {})});
   worldJob.openRoamStepState = job.stepState;
   worldJob.job = {...job, steps, stepState: {talk, screen: talkScreen(scene, talk)}};
   worldJob.storySpeaker = onRadio ? null : person;
   if (resume) return;
+  // The storyline's line that called the player over gives way: the talk now holds its words (TALK-READS-WHOLE).
+  if (group) duel.onStoryCaption?.('', false, duel.state, undefined, undefined, {group});
   duel.emit({talkOpened: true});
   if (!onRadio) duel.emit({arenaTell: {id: 'open-talk', targetId: 'player', seconds: 0, cue: OPEN_TALK_HAIL,
     position: standing.position}});
@@ -2621,7 +2625,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       const person = talkStep.openTalkAt ? {position: {...talkStep.openTalkAt, y: state.fighter?.y}} :
         (!talkStep.anchorPosition && worldJob.storyPeople?.find(item => item.id === talkStep.openPerson)) ||
         (talkStep.openPosition && {position: talkStep.openPosition});
-      const reach = talkStep.id === 'home-ground/builders' ? 3.5 : TALK_RANGE;
+      // A storyline's talk names the reach it was opened from and stays open until the player is a metre beyond it, so it
+      // does not close as it opens (TALK-READS-WHOLE).
+      const reach = talkStep.id === 'home-ground/builders' ? 3.5 :
+        talkStep.openReach !== undefined ? Math.max(TALK_RANGE, talkStep.openReach + 1) : TALK_RANGE;
       if (!state.onFoot || !person || distanceToPerson(person, state.fighter) > reach) {
         worldJob.talkAction = null;
         closeOpenTalk(duel, worldJob, talkStep, true);

@@ -89,7 +89,10 @@ let open=step(step(begin(world),road),hut,{onFoot:true});
 open=step(open,road);
 assert.equal(record(open).beat,'on-the-air');
 let call=frame(open,road);
-assert.equal(call.requests.filter(row => row.type === 'say' && row.text.startsWith('A voice on the radio')).length,1);
+// TALK-READS-WHOLE: the voice's question is in the radio talk that asks for the answer, not captioned under it.
+assert.equal(call.requests.find(row => row.type === 'talk')?.scene.lines.filter(row => row.speaker === 'A voice on the radio' &&
+  row.radio === true).length,1);
+assert.equal(call.requests.filter(row => row.type === 'say' && row.text.startsWith('A voice on the radio')).length,0);
 open=choice(call.open,'on-the-air','answer',road,false);
 open=step(open,road);
 assert.equal(record(open).beat,'road-blocked');
