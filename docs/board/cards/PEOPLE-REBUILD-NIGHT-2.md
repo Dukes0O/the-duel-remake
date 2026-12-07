@@ -516,6 +516,17 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   exiles' watch is borrowers in the old drawings, in the road rat's lookout pose). Sitting by a fire is the people
   view's `sit`, which any figure plays; no scene seats a walker by a fire yet, and the walkers' stand sheets have no
   seated rows, so the card closes with a picture of a walker seated by the camp's fire.
+- **Rell, round 5 (Claude, 7 December 2026), scored 90 at talk distance and 89 at 8 m: she carries her salt rake in
+  the game.** Her coat is now 22 round and her sleeves 12, as Moss's, and her trousers, which show only for the 33 cm
+  below the coat's hem, may stray 9 mm from the photographs' outline: 7,367 triangles, from 7,559, under a recipe
+  limit of 7,400 (`tools/blender/people-rell.py`, whose run line now carries `--python-exit-code 1`, because the file
+  is written before its size is checked and round 5's first build, over the limit, ended as if it had passed). The rake was made lighter, 592 triangles from 1,654 (`SALT_RAKE` in
+  `src/world/story-people-view.js`), so the two come to 7,959. The rake now goes with her rebuilt body wherever it is
+  drawn and never with a borrower's old drawing, and is put away while she sits or sleeps. The independent judge found
+  nothing worse: the rake's pale shaft reads as a thing she carries, and her grip on it looks easier.
+  `tools/test-story-people.mjs` now checks, in the game's own people view, that the rake shows in her hand while she
+  stands (its shaft within 3 cm of her right palm, its foot on her ground), that she and it stay within 8,000
+  triangles, and that it is put away when she sits. Sheet: `docs/board/looks/people-night-2-rell/round-5.jpg`.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men

@@ -618,9 +618,10 @@ function addRoutineProp(figure, id) {
 // little, so the toothed head stands above her head. Carried head down, in round 2, the head sat below the talk
 // pictures and read as a signpost's base plate. It is built here like the other carried things and aimed through her
 // palm each frame, so it rests on the ground while she stands and lifts with her hand as she walks.
-// It is put away while she sits or sleeps; in the game it waits for a lighter body (see where it is added). Sizes
-// in metres: `ahead` and `out` place the shaft's foot from her hand. `shoulder` and `elbow` bend her right arm
-// forward while she holds it, in radians; `hold` is how far up the shaft her fist is, where the wood is worn dark;
+// It is put away while she sits or sleeps. It has 592 triangles (the shaft 156, the head 116, the teeth 128, the salt
+// lumps 192; 1,654 before her body's round 5), so with her body (at most 7,400) she stays within the 8,000 a person may
+// have up close (SPEC.md, Budgets). Sizes in metres: `ahead` and `out` place the shaft's foot from her hand.
+// `shoulder` and `elbow` bend her right arm forward while she holds it, in radians; `hold` is how far up the shaft her fist is, where the wood is worn dark;
 // `angle` is how far the teeth lean back from straight up, in radians.
 const SALT_RAKE = Object.freeze({length: 1.9, shaft: .016, board: [.4, .05, .034], teeth: 8, tooth: .07,
   angle: .8, ahead: .04, out: 0, shoulder: -.12, elbow: -1.3, hold: 1});
@@ -702,7 +703,7 @@ function addSaltRake(figure) {
   // with dark streaks, black with handling where her fist holds it, dull grey with dried salt low down. Darker, it read
   // by day as iron rather than old wood.
   const grime = new THREE.Color(0x6b5e4f), handled = new THREE.Color(0x231c16), dried = new THREE.Color(0x837e74);
-  const shaftShape = roughen(new THREE.CylinderGeometry(shaft, shaft * 1.1, length, 7, 24).translate(0, length / 2, 0), .004);
+  const shaftShape = roughen(new THREE.CylinderGeometry(shaft, shaft * 1.1, length, 6, 12).translate(0, length / 2, 0), .004);
   paintPoints(shaftShape, (x, y, z, colour) => {
     colour.copy(grime).lerp(dried, Math.max(0, 1 - y / .4) * .8)
       .lerp(handled, Math.max(0, 1 - Math.abs(y - SALT_RAKE.hold) / .2) * .9);
@@ -714,7 +715,7 @@ function addSaltRake(figure) {
   // straight up read as a hay fork held aloft.
   const old = new THREE.Color(0x8c877b), split = new THREE.Color(0x35312b), dull = new THREE.Color(0x96918a);
   const top = length + board[1] / 2 - .01;
-  const boardShape = roughen(new THREE.BoxGeometry(...board, 18, 3, 2), .005).translate(0, top, 0);
+  const boardShape = roughen(new THREE.BoxGeometry(...board, 9, 2, 1), .005).translate(0, top, 0);
   paintPoints(boardShape, (x, y, z, colour) => {
     const grain = Math.round((x + board[0]) * 45);
     colour.copy(old).multiplyScalar(.85 + .3 * at(x, y, z));
@@ -725,7 +726,7 @@ function addSaltRake(figure) {
   for (let i = 0; i < teeth; i++) {
     const broken = i === 2 || i === 6;
     const reach = tooth * (broken ? .4 + .1 * chance(i) : .75 + .35 * chance(i + 20));
-    const shape = roughen(new THREE.CylinderGeometry(.006, .009, reach, 5, 2).translate(0, reach / 2, 0), .003);
+    const shape = roughen(new THREE.CylinderGeometry(.006, .009, reach, 4, 1).translate(0, reach / 2, 0), .003);
     paintPoints(shape, (x, y, z, colour) => colour.copy(old).multiplyScalar(.75 + .25 * at(x, y, z))
       .lerp(dull, Math.max(0, 1 - y / (reach * .6)) * .55));
     const part = new THREE.Mesh(shape, plain);
@@ -734,9 +735,9 @@ function addSaltRake(figure) {
     part.rotation.set(-angle + (chance(i + 60) - .5) * .2, 0, (chance(i + 80) - .5) * .14);
     parts.push(part);
   }
-  const lump = new THREE.IcosahedronGeometry(1, 0);
+  const lump = new THREE.OctahedronGeometry(1, 0);
   paintPoints(lump, (x, y, z, colour) => colour.copy(dull).multiplyScalar(.82 + .2 * at(x, y, z)));
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 24; i++) {
     const part = new THREE.Mesh(lump, lumpy);
     const size = .004 + .007 * chance(i + 100);
     const low = chance(i + 120) < .75;
@@ -1038,12 +1039,9 @@ export function createStoryPeopleView(loadAsset) {
         figure.look = look;
       }
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
-      // Dace's lantern goes with his rebuilt body, not with a borrower's old drawing of him. Rell's rake is shown on
-      // the camera stand only for now: her body (7,897 triangles) and the rake together would pass the 8,000 a person
-      // may have up close (SPEC.md, Budgets), so she carries it in the game once her body is lighter
-      // (PEOPLE-REBUILD-NIGHT-2).
+      // Rell's rake, Dace's lantern and Moss's tools go with their rebuilt bodies, not with a borrower's old drawing.
       const rebuilt = !!trial || drawn.source.startsWith(STORY_SOURCES.people);
-      if (figureId === 'rell' && trial) addSaltRake(figure);
+      if (figureId === 'rell' && rebuilt) addSaltRake(figure);
       if (figureId === 'dace' && rebuilt) addLantern(figure);
       if (figureId === 'moss' && rebuilt) addMossTools(figure);
       // The dialogue camera may look up this head before the next update places it in the world.

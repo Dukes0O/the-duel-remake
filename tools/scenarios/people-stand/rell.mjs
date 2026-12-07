@@ -316,7 +316,7 @@ export async function rellStand(context) {
     await call(settle);
   }
   const report = {spot: open};
-  await call(text, ['Rell, about fifty, round 4: her salt rake old, grimy and crusted, its teeth set at an angle'], 10, 28, 22, '#fff', true);
+  await call(text, ['Rell, about fifty, round 5: her body and her salt rake lighter, so that she carries it in the game'], 10, 28, 22, '#fff', true);
   const T = {w: 528, h: 520};
   const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .85, fov: 55};
   // Angles from the way she faces.
@@ -330,6 +330,13 @@ export async function rellStand(context) {
   report.head = await call(headRows);
   report.rake = await call(() => !!window.__render.scene.getObjectByName('story-salt-rake')?.visible);
   if (!report.rake) throw Error('Rell holds no salt rake');
+  report.rakeTriangles = await call(() => {
+    let count = 0;
+    window.__render.scene.getObjectByName('story-salt-rake').traverse(mesh => {
+      if (mesh.isMesh) count += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+    });
+    return count;
+  });
   await call(r => { window.rellStand.headRows = r; }, report.head);
   report.talk = {};
   let y = 50;
@@ -374,7 +381,7 @@ export async function rellStand(context) {
   await call(text, [
     `Height ${h.top.toFixed(3)} m (her card: 1.78 m); head, crown of the scarf to chin, ${(h.top - h.chin).toFixed(3)} m; ${(h.top / (h.top - h.chin)).toFixed(2)} heads tall`,
     `Head at talk distance: ${Math.min(...talk) === Math.max(...talk) ? Math.min(...talk) : Math.min(...talk) + ' to ' + Math.max(...talk)} px tall; camera ${Object.values(report.talk)[0].fromHead} m from her head`,
-    `Triangles: ${h.triangles} (limit 8,000)`,
+    `Triangles: ${h.triangles} in her body and ${report.rakeTriangles} in her rake, ${h.triangles + report.rakeTriangles} together (limit 8,000)`,
   ], 8, y + 50, 16);
   const jpg = await call(sheet);
   const path = join(context.outputDir, 'rell.jpg');

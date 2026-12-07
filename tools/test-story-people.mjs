@@ -833,6 +833,43 @@ console.log('Open Scablands figures: ten photographed rigs, work poses, grounded
 }
 console.log('Story bodies: every profile draws once, joins its head to its neck, plants both boots and leaves state unchanged.');
 
+// Rell carries her salt rake in the game on her rebuilt body (PEOPLE-REBUILD-NIGHT-2, round 5): standing, the shaft's
+// foot rests on the ground and the shaft stands through her right palm; seated, the rake is put away; with it she stays
+// within the 8,000 triangles a person may have up close.
+{
+  const view = createStoryPeopleView(loadRealAsset);
+  const [rell] = createStoryPeople([{id: 'rell', position: {x: 0, y: 0, z: 0}}]);
+  const job = {storyPeople: [rell]}, eye = {x: 0, z: 4};
+  view.update(job, eye, 0);
+  await view.group.userData.ready;
+  assert.ifError(view.group.userData.loadError);
+  let clock = 0;
+  for (let frame = 0; frame < 40; frame++) view.update(job, eye, clock += 1 / 60);
+  const actor = view.group.getObjectByName('story-person-rell');
+  actor.updateMatrixWorld(true);
+  const rake = actor.getObjectByName('story-salt-rake');
+  assert.ok(rake?.visible, 'Rell carries her salt rake while she stands');
+  const skin = actor.getObjectByName('skin-rell-b'), hand = skin.skeleton.bones.findIndex(bone => bone.name === 'handR');
+  const {position, skinIndex, skinWeight} = skin.geometry.attributes, palm = new THREE.Vector3(), p = new THREE.Vector3();
+  let count = 0;
+  for (let i = 0; i < position.count; i++) {
+    if (skinIndex.getX(i) !== hand || skinWeight.getX(i) < .8) continue;
+    palm.add(skin.getVertexPosition(i, p).applyMatrix4(skin.matrixWorld)); count++;
+  }
+  palm.divideScalar(count);
+  const foot = rake.getWorldPosition(new THREE.Vector3()), top = rake.localToWorld(new THREE.Vector3(0, 1.9, 0));
+  const onShaft = new THREE.Line3(foot, top).closestPointToPoint(palm, true, new THREE.Vector3());
+  assert.ok(palm.distanceTo(onShaft) < .03, 'the rake’s shaft stands through Rell’s right palm');
+  assert.ok(Math.abs(foot.y - actor.getWorldPosition(new THREE.Vector3()).y) < .02, 'the rake’s foot rests on the ground');
+  let triangles = 0;
+  actor.traverseVisible(mesh => { if (mesh.isMesh) triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3; });
+  assert.ok(triangles <= 8000, 'Rell with her rake stays within 8,000 triangles: ' + triangles);
+  setStoryPersonAction(rell, 'sit');
+  for (let frame = 0; frame < 40; frame++) view.update(job, eye, clock += 1 / 60);
+  assert.equal(rake.visible, false, 'Rell puts her rake away while she sits');
+  view.dispose();
+}
+
 // The existing rig carries a real bandage and needs no position change to show it.
 {
   const view = createStoryPeopleView(loadRealAsset);

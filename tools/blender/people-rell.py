@@ -14,7 +14,10 @@ edges where the pack or her spread arms touch it (`coat_outline`), so the coat i
 The salt rake she carries like a staff is not in her photographs: the game builds it in code and puts it through her
 closed right hand (`src/world/story-people-view.js`).
 
-blender -b --factory-startup -t 2 --python tools/blender/people-rell.py -- --root . [--render DIR]
+blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/blender/people-rell.py -- --root . [--render DIR]
+
+The file is written before its size is checked, so without `--python-exit-code 1` a body over its limit would still
+be written and Blender would end as if it had passed.
 """
 import argparse
 import json
@@ -82,14 +85,18 @@ RELL = {
         'rear': {'L': (864, 655, 975, 792), 'R': (50, 655, 160, 792)},
         'side': (818, 650, 950, 800), 'left': (818, 650, 950, 800)}},
     'shells': [
-        {'name': 'coat', 'kind': 'column', 'rows': (COLLAR, HEM), 'around': 24, 'power': 2.4, 'limit': 'armpits',
+        # Round 5 (lighter, so that she carries her salt rake within the 8,000 triangles a person may have up close): the
+        # coat 22 round and the sleeves 12 round, as Moss's, from 24 and 14; the trousers' outline below.
+        {'name': 'coat', 'kind': 'column', 'rows': (COLLAR, HEM), 'around': 22, 'power': 2.4, 'limit': 'armpits',
          'outline_error': .004, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., .65),
          'slits': {'back': 960}, 'caps': {'top': (.82, .015)}, 'avoid': 'hands'},
         {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
-         'around': 14, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': (.86, .01)}},
+         'around': 12, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': (.86, .01)}},
         {'name': 'leg', 'kind': 'column', 'sides': True, 'rows': (720, 1458), 'guide': ('hip', 'knee', 'ankle'),
          'hold_above': HEM + 32, 'around': 12, 'power': 2.3, 'depth': .96, 'weights': 'leg', 'sole': True,
-         'outline_error': .006, 'caps': {'top': (.9, 0), 'bottom': (.92, 0)}},
+         # Round 5: her trousers show only for the 33 cm below the long coat's hem, so their outline may stray 9 mm
+         # from the photographs' (6 mm before), with fewer rings.
+         'outline_error': .009, 'caps': {'top': (.9, 0), 'bottom': (.92, 0)}},
     ],
     # The coat's own outline where something else touches it on the photographs, while the coat is measured: row, then
     # its two edges (columns). On the front photograph the pack shows between her arms and her body down to row 600,
@@ -106,7 +113,9 @@ RELL = {
     # The pack's own solid: its middle across and its half width (metres), its front and back (metres behind the
     # centre line, from the side photograph), and its top and bottom rows on the photographs.
     'pack': {'across': 0., 'half': .108, 'front': .100, 'back': .245, 'top': 272, 'bottom': 626},
-    'tint': (.86, .84, .82), 'atlas': 1024, 'quality': 80, 'max_triangles': 8000, 'max_bytes': 520000,
+    # Her body leaves room for the salt rake the game puts in her hand (about 600 triangles, `SALT_RAKE` in
+    # src/world/story-people-view.js) within the 8,000 a person may have up close.
+    'tint': (.86, .84, .82), 'atlas': 1024, 'quality': 80, 'max_triangles': 7400, 'max_bytes': 520000,
 }
 
 parser = argparse.ArgumentParser()
