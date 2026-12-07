@@ -9,6 +9,8 @@ const backRoad = mark('knows-the-back-road', 'You know the back road to the Grey
 const paid = mark('paid-their-tenth', "Tin Town paid the Walkers' tenth from its own bundles.");
 const doubleTenth = mark('double-tenth', 'The Ash Men came back in greater numbers and took twice the usual tenth.');
 const left = mark('tenth-left', "The Walkers still pay the Ash Men's wagon.");
+const wentHome = mark('went-home-first', "You went home before the Ash Men came back to the Walkers' camp.");
+const followed = mark('followed-the-tenth', "The Walkers paid the tenth, and you learned the wagon's back road.");
 const holds = ['checkpoints', 'signs'];
 const missedAnswer = {all: [marked('wagon-stopped'), {nights: 1, since: 'answer'},
   {not: {chose: 'stand'}}, {not: {chose: 'go-home'}}]};
@@ -96,7 +98,8 @@ export default {
         {id: 'go-home', by: 'go', words: "I'll go home before they reach the camp.",
           plain: 'Rell will have to face Clinker with the people already at the camp.',
           thought: "I can still leave this fight. Rell can't take the whole camp with her before they get here.",
-          hidden: 'Clinker takes four bundles of wood and two jars of lamp fat. Rell remembers that you left her to face him.', next: 'answer-lost'},
+          hidden: 'Clinker takes four bundles of wood and two jars of lamp fat. Rell remembers that you left her to face him.',
+          effects: [wentHome], next: 'answer-lost'},
       ],
     },
     defend: {
@@ -139,7 +142,7 @@ export default {
         outcomes: {
           learned: {cue: 'open.wagon.back-road', lines: [
             {speaker: 'you', words: "The ruts come out below the ridge. I could bring a cart out this way without going past the gate."},
-          ], effects: [backRoad, left], next: 'learned'},
+          ], effects: [backRoad, followed], next: 'learned'},
           lost: {next: 'spotted'},
         },
       },
@@ -175,15 +178,21 @@ export default {
     {afterNights: 3, effects: [left], next: 'ignored'},
   ],
   later: [
-    {id: 'next-tenth', by: 'rell', when: marked('tenth-left'),
+    {id: 'next-tenth', by: 'rell', at: 'ash-wagon-ruts', when: marked('tenth-left'),
       lines: [{speaker: 'rell', words: "I used to count the days till we could rest. Now I count the days till the wagon comes back."}]},
-    {id: 'borrowed-wood', by: 'rell', when: marked('double-tenth'),
+    {id: 'borrowed-wood', by: 'rell', at: 'ash-wagon-ruts', when: marked('double-tenth'),
       lines: [{speaker: 'rell', words: "We borrowed wood for supper the night they came back. If you stop another wagon, come and tell me first."}]},
+    {id: 'left-her', by: 'rell', at: 'ash-wagon-ruts', when: marked('went-home-first'),
+      lines: [{speaker: 'rell', words: "You stopped the wagon and then went home before Clinker's men came. I stood in front of the carts with Wim behind me. I'll remember who was here that night."}]},
+    {id: 'show-us-the-road', by: 'rell', at: 'ash-wagon-ruts', when: marked('followed-the-tenth'),
+      lines: [{speaker: 'rell', words: "You know the wagon's back road now. If we ever have to leave here in a hurry, I'd like you to show it to us."}]},
   ],
   notes: {
     firstCollectionNight: 4,
     firstPlayableCollectionNight: 14,
     collectionEveryNights: 10,
+    // Rell says the wagon is due tomorrow, so the storyline begins only on the night before a collection: 13, 23, 33.
+    startsTheNightBeforeACollection: true,
     // The main story may read these marks when its own parley opens, in this order. It owns whether Old Smoke comes.
     parley: [
       {when: marked('stood-with-them'), speaker: 'old-smoke',

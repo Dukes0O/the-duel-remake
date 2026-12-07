@@ -56,10 +56,11 @@ const COUNTS = {
   'runaway': {lines: 78, thoughts: 17, questions: 13, choices: 20},
   'somebody-elses-flag': {lines: 46, thoughts: 16, questions: 9, choices: 11},
   'stranded-hauler': {lines: 67, thoughts: 38, questions: 20, choices: 15},
-  // OPEN-WRITE-4 adds three second-shelf storylines.
+  // OPEN-WRITE-4 adds three second-shelf storylines. OPEN-T-ROAD (6 December 2026) adds Finch's later line for a try
+  // that failed, and Rell's two later lines for going home first and for the learned back road.
   'long-haul': {lines: 26, thoughts: 11, questions: 0, choices: 10},
-  'rolling-roadblock': {lines: 17, thoughts: 10, questions: 0, choices: 7},
-  'ash-wagon': {lines: 20, thoughts: 10, questions: 0, choices: 7},
+  'rolling-roadblock': {lines: 18, thoughts: 10, questions: 0, choices: 7},
+  'ash-wagon': {lines: 22, thoughts: 10, questions: 0, choices: 7},
   // OPEN-WRITE-5 adds three second-shelf storylines.
   'salt-mile': {lines: 19, thoughts: 9, questions: 0, choices: 6},
   'the-hangar': {lines: 36, thoughts: 17, questions: 0, choices: 10},

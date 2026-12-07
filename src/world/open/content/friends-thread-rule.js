@@ -122,7 +122,7 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     show(staging.marker ?? staging.at);
     if (staging.wait && near(staging.at, staging.within ?? 15) && decision.interact &&
         !rule.ask(beat.when)) {
-      out.waitSeconds = staging.wait(view);
+      out.waitSeconds = staging.wait(view, rule);
       if (out.waitSeconds) decision.interact = false;
     }
   }

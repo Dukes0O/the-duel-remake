@@ -4,10 +4,14 @@ import {LIGHTS_PEOPLE} from './lights-on-the-whites-places.js';
 import {MARKET_FIGURES} from './market-day-places.js';
 import {theBeacon, beaconFlare} from './the-beacon-places.js';
 import {saltMile} from './salt-mile-places.js';
+import {longHaul} from './long-haul-places.js';
+import {rollingRoadblock} from './rolling-roadblock-places.js';
+import {ashWagon} from './ash-wagon-places.js';
 import {isHeld, NO_HOLDS} from '../holds.js';
 import {distanceBetween} from '../../../story/threads/cast.js';
 
-const definitions = [whoseTools, nightMail, theBeacon, saltMile];
+// Each storyline here is one row: its own file under content/ holds its places, scenes and rules.
+const definitions = [whoseTools, nightMail, theBeacon, saltMile, longHaul, rollingRoadblock, ashWagon];
 const figures = {
   gasket: MARKET_FIGURES.gasket,
   'captain-imre': MARKET_FIGURES['captain-imre'],
