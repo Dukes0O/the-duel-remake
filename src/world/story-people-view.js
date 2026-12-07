@@ -172,7 +172,9 @@ function makeFigure(id, asset, trial = null) {
   const height = bounds.max.y - bounds.min.y;
   const scale = profile.height / height;
   model.scale.multiplyScalar(scale);
-  model.scale.x *= profile.width;
+  // A trial body (the camera stand only) is measured from its person's photographs and keeps its own width; the
+  // cast list's width was set for the old shared bodies. When a person moves into the game, her width there is 1.
+  if (!trial) model.scale.x *= profile.width;
   model.position.y -= bounds.min.y * scale;
   const root = new THREE.Group();
   root.name = 'story-person-' + id;

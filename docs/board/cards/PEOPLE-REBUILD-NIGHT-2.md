@@ -125,6 +125,16 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   person's height from Night 1's home, 6 cm above the ground there, so on the road that person would have floated;
   the stand and the measurement now set story people at the ground's height, and the crew on the stand keep theirs.
   The gate at 8 m before and after: `docs/board/looks/people-night-2/look-2.jpg`.
+- **Rell, round 1 (Claude, 6 December 2026), not yet judged.** `tools/blender/people-rell.py` dresses her from her
+  photographs on the female base: the rust coat as one shell from collar to salt-whitened hem, the sleeves, the
+  trousers, the scarf and head carved from the two head photographs, and the canvas pack as a solid fixed to the chest
+  joint. Her side photograph has her arms spread forward and back across her body, and her front photograph shows the
+  pack between her arms and her body, so the coat's outline is drawn by hand on those rows. The model has 7,897
+  triangles in 447 KB. The stand (`PEOPLE_STAND=rell PEOPLE_STAND_TRIAL=rell`) draws her on her own spot outside the
+  Night 2 gate at talk distance, with the camera where `talkCameraPose` puts it (2.83 m from her head, her head 70 px
+  tall in a 1920 by 1200 window), and at the gate's 8 m, by day and by lamp light:
+  `docs/board/looks/people-night-2-rell/round-1.jpg`. The salt rake is not built yet. A trial body keeps its own
+  width on the stand, so when Rell moves into the game her width in the cast list becomes 1.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
