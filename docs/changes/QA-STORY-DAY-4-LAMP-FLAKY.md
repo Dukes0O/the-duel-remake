@@ -32,3 +32,36 @@ removed.
 `node tools/run-browser-scenarios.mjs --scenarios story-day-4,look-watchtower --jobs 2`, three times in a row. All
 passed, `story-day-4` with 11 pictures and `look-watchtower` with 8, no warnings or errors. The lamp picture shows the mast
 lamp lit with "F to put out the mast lamp."
+
+## 6 December 2026, later: the first cure was not enough; the conversation window takes the key
+
+### What the merge check found
+
+After the cure above, a run of `story-day-4` alone in the merge check (integration `3aeb3dc25`) failed with "Timed out
+waiting for KeyF seen held by the page" at the first F hold after the town raid began. So in that run the key-down was not
+late: it never reached the game's key list (`app.keys`).
+
+### Cause
+
+The game takes a key press only if no conversation window is open. `talk-view.js` listens for keys on the whole page, first,
+and stops every key (except walking keys while walking) as long as a conversation window is on the screen, so the game's
+own key handler never sees them. The story step that ends a conversation moves on before that window is drawn closed, on
+a later frame. The scenario waited on the story step, not on the window, so a press sent right after a conversation could
+land while the window was still open and be swallowed.
+
+Shown, not guessed: a scratch copy logged every key-down at the start of the page's key handling, with whether a
+conversation window was open. Of four runs alone, two failed, and in both the failing press was logged with the
+conversation window open and the focus on it (once the lamp's F, once the ships road's W); at the next look the window
+was closed. Every press that worked was logged with no window open. Both failures happened with nothing else running, so
+this is not load alone. The game is not at fault: the window is meant to take the keys while it is open.
+
+### Cure
+
+`hold` in `tools/scenarios/story-day-4.mjs` now also waits, before the key goes down, until no conversation window is open
+(`.story-talk` hidden or gone). The earlier cure (wait until the page has seen the key down and up) stays: it covers the
+other way a press can be lost. No check was loosened, no timeout raised and no step removed.
+
+### Runs on the branch with `origin/integration/wasteland` (3aeb3dc25) merged in
+
+Six runs, all passed with 11 pictures and no warnings or errors: three of `story-day-4` beside `look-watchtower`
+(`--jobs 2`), then three of `story-day-4` alone (`--jobs 1`).
