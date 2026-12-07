@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {existsSync} from 'node:fs';
 import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -360,7 +361,8 @@ test('QA-NIGHT-TIMING-ALONE: --all and --changed-since leave the frame-stage sce
   assert.equal(await suite.main(['--all', '--jobs', '4', '--output-dir', archive], all.operations), 0);
   assert.deepEqual(all.summary.rows.map(row => row.name), ['one', 'frame-pacing', 'two']);
   assert.equal(all.summary.leftForSaturday, 0, 'the frame stage runs them; nothing is left over');
-  const changed = fixture(names), listed = [];
+  // A scenario with no area is no longer picked for having none (QA-NIGHT-TIME-LIMIT), so this run adds one main-game scenario to pick.
+  const changed = fixture([...names, 'grand-prix']), listed = [];
   assert.equal(await suite.main(['--changed-since', 'HEAD', '--jobs', '4', '--output-dir', archive], {...changed.operations, log: line => listed.push(line)}), 0);
   assert.ok(changed.summary.rows.length > 0);
   for (const name of suite.FRAME_STAGE_SCENARIOS) assert.ok(!changed.summary.rows.some(row => row.name === name), name + ' is not in --changed-since');
@@ -526,4 +528,71 @@ test('QA-NIGHT-TIME-LIMIT: a real-time scene named by --first runs alone before 
   assert.equal(await suite.main(['--all', '--jobs', '4', '--first', 'lab-view', '--output-dir', archive], f.operations), 0);
   assert.deepEqual(f.rows, ['lab-view', 'one', 'two', 'three', 'lab-walk']);
   assert.deepEqual(f.summary.rows.map(row => row.name), ['lab-view', 'one', 'lab-walk', 'two', 'three']);
+});
+
+// ---- QA-NIGHT-TIME-LIMIT part 2: the night tests the impact of what was built ----
+const SAVE_OR_MAIN = ['guards saved progress or pay', 'plays the main game'];
+
+test('QA-NIGHT-IMPACT: every scenario has an area, and every area names files that exist', async () => {
+  const names = await suite.namedScenarios({includeManual: true});
+  const without = names.filter(name => !suite.SCENARIO_AREAS.some(area => area.prefixes.some(prefix => name.startsWith(prefix))));
+  assert.deepEqual(without, [], 'a scenario with no area is never picked by a changed file, so each needs one in SCENARIO_AREAS');
+  const missing = suite.SCENARIO_AREAS.flatMap(area => area.paths.filter(entry => !existsSync(join(suite.PROJECT_ROOT, entry))).map(entry => area.prefixes[0] + ' -> ' + entry));
+  assert.deepEqual(missing, [], 'an area that names a file that does not exist can never pick its scenario');
+});
+
+test('QA-NIGHT-IMPACT: a shared file picks only the scenarios whose area names it, and feature-flags.js picks none', async () => {
+  const names = (await suite.namedScenarios()).filter(name => !suite.FRAME_STAGE_SCENARIOS.includes(name));
+  assert.ok(suite.SHARED_GAME_FILES.includes('src/feature-flags.js'));
+  for (const area of suite.SCENARIO_AREAS) assert.ok(!area.paths.includes('src/feature-flags.js'), area.prefixes[0] + ' must not name the shared feature table');
+  const flags = await suite.changedSelection(names, 'HEAD', {changedFiles: ['src/feature-flags.js']});
+  assert.ok(flags.length > 0 && flags.every(row => SAVE_OR_MAIN.includes(row.reason)), 'only the guards and the main game run for a feature-switch change');
+  // A shared game file used to pick every scenario. Now only the area that names it picks a scenario.
+  for (const file of ['src/game.js', 'src/main.js', 'src/render3d.js', 'src/config.js']) {
+    const rows = await suite.changedSelection(names, 'HEAD', {changedFiles: [file]});
+    assert.ok(rows.length < names.length / 3, file + ' no longer picks every scenario: ' + rows.length + ' of ' + names.length);
+    for (const row of rows) if (!SAVE_OR_MAIN.includes(row.reason))
+      assert.ok(suite.SCENARIO_AREAS.some(area => area.prefixes.some(prefix => row.name.startsWith(prefix)) && area.paths.includes(file)), row.name + ' was picked by ' + file + ' without an area that names it');
+  }
+  const app = await suite.changedSelection(names, 'HEAD', {changedFiles: ['src/app.js']});
+  assert.ok(app.some(row => row.reason === 'area changed') && app.length < names.length / 2, 'src/app.js picks the scenarios whose area names it, not all');
+});
+
+test('QA-NIGHT-IMPACT: a scenario with no area is not picked, and nothing changed still runs the guards and the main game', async () => {
+  const rows = await suite.changedSelection(['zzz-no-such-area', 'zzz-another'], 'HEAD', {changedFiles: ['src/anything.js', 'src/world/open/open-land.js']});
+  assert.deepEqual(rows, [], 'no area is no longer a reason to run');
+  const names = (await suite.namedScenarios()).filter(name => !suite.FRAME_STAGE_SCENARIOS.includes(name));
+  const quiet = await suite.changedSelection(names, 'HEAD', {changedFiles: ['docs/board/STATUS.md']});
+  const expected = names.filter(name => suite.MAIN_GAME_SCENARIOS.includes(name) || (suite.guardsSavedProgress(name) && !suite.PICTURE_ONLY_SCENARIOS.includes(name)));
+  assert.deepEqual(quiet.map(row => row.name), expected, 'a night with only a note changed runs the guards and the main game, nothing else');
+  assert.equal(new Set(suite.MAIN_GAME_SCENARIOS).size, suite.MAIN_GAME_SCENARIOS.length);
+  assert.ok(suite.MAIN_GAME_SCENARIOS.length >= 20 && suite.MAIN_GAME_SCENARIOS.length <= 30);
+  for (const name of suite.MAIN_GAME_SCENARIOS) {
+    assert.ok(names.includes(name), name + ' is a real scenario the browser stage runs');
+    assert.ok(!suite.PICTURE_ONLY_SCENARIOS.includes(name), name + ' plays; it does not only take pictures');
+  }
+});
+
+test('QA-NIGHT-IMPACT: picture-only scenarios are left out of --all and run only for their own files', async () => {
+  assert.equal(new Set(suite.PICTURE_ONLY_SCENARIOS).size, suite.PICTURE_ONLY_SCENARIOS.length);
+  const all = (await suite.namedScenarios()).filter(name => !suite.FRAME_STAGE_SCENARIOS.includes(name));
+  for (const name of suite.PICTURE_ONLY_SCENARIOS) assert.ok(all.includes(name), name + ' is a real scenario');
+  const idle = await suite.changedSelection(all, 'HEAD', {changedFiles: ['docs/board/STATUS.md', 'src/screen-menu.css']});
+  assert.deepEqual(idle.filter(row => suite.PICTURE_ONLY_SCENARIOS.includes(row.name)), [], 'no picture-only scenario runs for an unrelated change');
+  const own = await suite.changedSelection(all, 'HEAD', {changedFiles: ['tools/scenarios/look-dace.mjs']});
+  assert.deepEqual(own.filter(row => suite.PICTURE_ONLY_SCENARIOS.includes(row.name)), [{name: 'look-dace', reason: 'scenario or helper changed'}]);
+  const area = await suite.changedSelection(all, 'HEAD', {changedFiles: ['src/world/open/looks/dace-look-kit.js']});
+  assert.ok(area.some(row => row.name === 'look-dace' && row.reason === 'area changed'), 'a file in its own area picks it');
+  assert.ok(!area.some(row => row.name === 'look-rats-nest'), 'and only its own area');
+  // The runner: --all leaves them out, --scenarios still runs one, and --first never adds one to --all.
+  const names = ['one', 'look-dace', 'two', 'grand-prix'];
+  const every = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--first', 'look-dace', '--output-dir', archive], every.operations), 0);
+  assert.deepEqual(every.summary.rows.map(row => row.name), ['one', 'two', 'grand-prix'], 'a weekly full night runs every scenario except the picture-only ones');
+  const named = fixture(names);
+  assert.equal(await suite.main(['--scenarios', 'look-dace', '--jobs', '1', '--output-dir', archive], named.operations), 0);
+  assert.deepEqual(named.summary.rows.map(row => row.name), ['look-dace'], 'naming one still runs it');
+  const changed = fixture(names);
+  assert.equal(await suite.main(['--changed-since', 'HEAD', '--jobs', '1', '--output-dir', archive], changed.operations), 0);
+  assert.ok(!changed.summary.rows.some(row => row.name === 'look-dace'), 'an unchanged picture-only scenario is not run by --changed-since');
 });

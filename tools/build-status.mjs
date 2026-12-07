@@ -437,8 +437,55 @@ export function nightNotRun(record) {
   const names = record?.stages?.find?.(stage => stage?.id === 'browser')?.notRun;
   return Array.isArray(names) ? names : [];
 }
+// QA-NIGHT-TIME-LIMIT part 2: a night counts only when it is cured, that is, every check passed. A night with known standing
+// failures (status 'standing') ran everything but did not pass everything, so it no longer counts.
 export function nightIsFullTierPass(record) {
-  return (record?.size ?? 'full') === 'full' && ['passed', 'standing'].includes(record?.status) && nightNotRun(record).length === 0;
+  return (record?.size ?? 'full') === 'full' && record?.status === 'passed' && nightNotRun(record).length === 0;
+}
+// QA-NIGHT-TIME-LIMIT part 2: the release question. Is a commit covered by the newest full night that passed with every scene run,
+// plus every night since it? Each night since must have passed with nothing left unrun (cured, not merely standing), and must have
+// compared with the night before it, so that no commit between two nights escapes. `records` are the valid night records;
+// `covers(source, commit)` says whether `commit` adds nothing to `source` that a night would need to test (the same commit, or
+// notes and board files only). A night with nothing to check writes no record, and the next night compares with the last record,
+// so it leaves no gap.
+export function releaseCover(records, commit, covers = (source, other) => source === other) {
+  const nights = [...records].filter(row => row?.schema === 1 && row.source && row.date)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  let start = -1;
+  nights.forEach((row, index) => { if (nightIsFullTierPass(row)) start = index; });
+  if (start < 0) return {covered: false, reason: 'no full night has passed with every scene run', fullNight: null, nights: []};
+  const full = nights[start], since = nights.slice(start + 1);
+  const answer = (covered, reason) => ({covered, reason, fullNight: full.date, nights: since.map(row => row.date)});
+  let before = full;
+  for (const row of since) {
+    if (row.status !== 'passed') return answer(false, `the night of ${row.date} ${row.status === 'standing' ? 'has known failures that are still standing' : 'failed'}, so it is not cured`);
+    if (nightNotRun(row).length) return answer(false, `the night of ${row.date} left ${nightNotRun(row).length} browser scenes not run for time`);
+    const base = row.sizeDetail?.base;
+    if (base !== before.source) return answer(false, `the night of ${row.date} did not compare with the night of ${before.date}, so some commits were never tested`);
+    before = row;
+  }
+  if (!covers(before.source, commit)) return answer(false, `commits after the night of ${before.date} (${String(before.source).slice(0, 9)}) have not been tested`);
+  return answer(true, since.length ? `the full night of ${full.date} and ${since.length} night${since.length === 1 ? '' : 's'} since, all passed` : `the full night of ${full.date} passed`);
+}
+export function nightRecords(root) {
+  const directory = join(root, 'docs/board/checks');
+  let names;
+  try { names = readdirSync(directory).filter(name => /^night-\d{4}-\d{2}-\d{2}\.json$/.test(name)).sort(); }
+  catch { return []; }
+  return names.flatMap(name => {
+    const value = jsonFile(join(directory, name)).value;
+    return value?.schema === 1 && value.source && /^[a-f0-9]{40}$/.test(value.source) && value.status ? [{...value, date: value.date || name.slice(6, 16)}] : [];
+  });
+}
+// A later commit adds nothing to test when the files that changed since the night are all notes or board files.
+function onlyNotesBetween(root, from, to) {
+  if (from === to) return true;
+  const out = git(root, ['diff', '--name-only', '--no-renames', from, to, '--'], true);
+  if (out === null) return false;
+  return out.split(/\r?\n/).filter(Boolean).every(file => /^docs\//.test(file) || /\.md$/i.test(file));
+}
+export function releaseCoverFor(root, commit) {
+  return releaseCover(nightRecords(root), commit, (source, other) => onlyNotesBetween(root, source, other));
 }
 export function latestNight(root, now) {
   const directory = join(root, 'docs/board/checks');
@@ -478,6 +525,7 @@ export function renderStatus(report, root = ROOT) {
     `Full tier: ${report.fullRun.status}; exact HEAD passed: ${report.fullRun.exactHead ? 'yes' : 'no'}.`, '',
     `Last recorded full run: ${report.fullRun.time ?? 'unknown'}; tested commit: ${report.fullRun.commit ?? 'unknown'}.`, '',
     `Latest nightly check: ${report.night ? `${report.night.date}; commit ${report.night.commit}; ${report.night.size === 'partial' ? 'partial night, not a full-tier pass; ' : ''}${report.night.notRun ? `${report.night.notRun} browser scenes not run for time, so not a full-tier pass; ` : ''}${report.night.result}${report.night.nights > 1 ? `; none for ${report.night.nights} nights` : ''}.` : 'none recorded.'}`, '',
+    ...(report.release ? [`Release cover from nights: ${report.release.covered ? 'yes' : 'no'}; ${report.release.reason}.`, ''] : []),
     '## Feature switches', '', '| Switch | State |', '| --- | --- |',
     ...Object.entries(report.features).map(([name, state]) => `| ${cell(name)} | ${cell(state)} |`), '',
     '## Lane branches', '', 'Age is whole days since the last branch commit. Removal candidates are suggestions only; this tool never removes a worktree.', '',
@@ -522,7 +570,7 @@ export function collectStatus({ root = ROOT, liveRoot = null, now = new Date().t
   const sizeReport = sizes(root);
   if (sizeReport.targetIssue) issues.push(`Size targets ${sizeReport.targetIssue}.`);
   return { schema: 1, time: now, observationCommit: integration.commit, integration, live,
-    fullRun: fullRun(root, integration, now), night: latestNight(root, now), features, lanes: laneRows, sizes: sizeReport,
+    fullRun: fullRun(root, integration, now), night: latestNight(root, now), release: releaseCoverFor(root, integration.commit), features, lanes: laneRows, sizes: sizeReport,
     backups: backups(root, liveRoot), issues };
 }
 

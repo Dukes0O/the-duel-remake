@@ -8,7 +8,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, NIGHT_FULL_FILES, saveFile, realFrameScope, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, timeLimitLines } from './full-check.mjs';
+import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, realFrameScope, realReach, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, timeLimitLines } from './full-check.mjs';
 import { FRAME_STAGE_SCENARIOS, parseSuiteArguments } from './run-browser-scenarios.mjs';
 const FRAME_NAMES=['frame-pacing','tremblant-snow','tremblant-views',...FRAME_STAGE_SCENARIOS];
 import { nightIsFullTierPass, latestNight } from './build-status.mjs';
@@ -86,7 +86,7 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
         let text='';
         if(stage.id==='full') {
           const packet=full();
-          if(stage.tier==='wide')packet.tier='wide';
+          if(stage.tier==='night')packet.tier='night';
           if(fullFailures.length)Object.assign(packet,{exitCode:1,passed:0,total:fullFailures.length,failures:fullFailures,
             results:fullFailures.map(label=>({label,passed:false,exitCode:1}))});
           if(partialFull)packet.notRun=1;
@@ -122,10 +122,14 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
     }};
   return {deps,files,committedFiles,calls,logs,metadata,copies,messages,maximum:()=>maximum};
 }
-const opts=()=>parseNightArguments(['--idle-awake','--no-push','--date',date]);
+// QA-NIGHT-TIME-LIMIT part 2: the night is the usual night (it tests what changed) unless it is full. The older cases below
+// were written when a changed shared file made the night full; they now ask for the full night by hand, with --full, so that
+// they keep testing every stage. `usual()` is the plain command, which is a usual night on a weekday.
+const usual=()=>parseNightArguments(['--idle-awake','--no-push','--date',date]);
+const opts=()=>({...usual(),full:true});
 
 test('night command requires the operator context and keeps push disabled',()=>{
-  assert.deepEqual(opts(),{idleAwake:true,noPush:true,date});
+  assert.deepEqual(usual(),{idleAwake:true,noPush:true,date});
   for(const args of [[],['--idle-awake'],['--no-push'],['--idle-awake','--no-push','--push'],
     ['--idle-awake','--no-push','--date','2026-02-30'],['--idle-awake','--idle-awake','--no-push']])
     assert.throws(()=>parseNightArguments(args));
@@ -819,18 +823,22 @@ test('a copied source change after browser packet validation fails the stage and
   assert.equal(f.files.get(file),JSON.stringify(list));
 });
 
-test('weekday, Saturday and strict plans choose the expected browser scope',()=>{
-  const args = (date,strict=false) => nightPlan({date,previousSource:previous,strict})[3].args;
-  assert.deepEqual(args('2026-11-16').slice(1,3), ['--changed-since',previous]);
-  assert.equal(args('2026-11-14')[1], '--all');
-  assert.equal(args('2026-11-16',true)[1], '--all');
+// QA-NIGHT-TIME-LIMIT part 2. Old rule: a weekday full night ran --changed-since and Saturday or --strict ran --all. New rule: a full night
+// is only ever Saturday, --full, --strict or a night with no earlier record, and it always runs --all; every other night is the usual
+// night, which names its scenarios.
+test('a full night runs every browser scenario with --all, whatever the day, and never --changed-since',()=>{
+  const args = date => nightPlan({date,previousSource:previous})[3].args;
+  for(const day of ['2026-11-16','2026-11-14'])assert.equal(args(day)[1], '--all');
   assert.equal(nightPlan({date:'2026-11-16'})[3].args[1], '--all');
+  for(const day of ['2026-11-16','2026-11-14'])assert.ok(!args(day).includes('--changed-since'));
+  assert.deepEqual(nightPlan({date:'2026-11-16',previousSource:previous,size:'partial',scenarios:['a','b']})[0].args.slice(0,6),
+    ['tools/run-tests.mjs','--tier','night','--since',previous,'--jobs'],'the usual night asks the night tier for its suites');
 });
 
 // ---- QA-NIGHT-SIZED: the night's size comes from the files changed since the last night that passed ----
 const last={source:previous,status:'passed',date:'2026-10-11'};
 const reachStub=files=>({suites:['tools/test-a.mjs'],unreached:files.filter(file=>file.endsWith('.py')),total:100});
-const choose=(changed,extra={})=>chooseNightSize({date,previous:last,lastFull:{date:'2026-10-11'},changed,reach:reachStub,...extra});
+const choose=(changed,extra={})=>chooseNightSize({date,base:last,changed,reach:reachStub,...extra});
 
 test('night size: nothing to check, or only notes and files no suite reads, is no night at all',()=>{
   const nothing=choose([]);
@@ -839,20 +847,16 @@ test('night size: nothing to check, or only notes and files no suite reads, is n
   assert.equal(notes.size,'none');assert.match(notes.reason,/only notes, board files or files that no suite reads changed since bbbbbbbbb \(5 files\)/);
   assert.match(nightSizeLine(notes),/^No night check: /);
 });
-test('night size: a shared game file, the save shape or the physics makes the night full',()=>{
-  for(const file of ['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js']) {
-    assert.ok(NIGHT_FULL_FILES.includes(file),file+' is a shared game file');
+// Old rule: a change to a shared game file, the save's shape or the physics made the night full. New rule: it makes the usual night, like
+// any other change; the suites and scenarios it picks are the ones that reach the file.
+test('night size: a shared game file, the save shape or the physics no longer makes the night full',()=>{
+  for(const file of ['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js','src/feature-flags.js',
+    'src/progression.js','src/career-backup.js','src/town/town-state.js','src/sim-driving.js','src/offroad-physics.js','src/story/ledger-save.js']) {
     const size=choose(['docs/x.md',file,'tools/a.mjs']);
-    assert.equal(size.size,'full');assert.match(size.reason,new RegExp(file.replace('.','\\.')+' changed, which holds shared game code'));
+    assert.equal(size.size,'partial',file+' is an ordinary change for the usual night');
+    assert.deepEqual(size.suites,['tools/test-a.mjs']);
   }
-  for(const file of ['src/progression.js','src/career-backup.js','src/town/town-state.js','src/sim-driving.js','src/offroad-physics.js'])
-    assert.equal(choose([file]).size,'full',file+' holds the save shape or the physics');
-  assert.match(choose(['src/game.js','src/app.js','src/main.js','src/config.js']).reason,/src\/game\.js, src\/app\.js, src\/main\.js and 1 more changed, which hold/);
-  assert.equal(NIGHT_FULL_FILES.length,new Set(NIGHT_FULL_FILES).size);
-  for(const file of ['src/story/ledger-save.js','src/story/night-2-save.js','src/world/world-save.js','src/bowl/bowl-save.js'])
-    assert.ok(saveFile(file),file+' holds part of the save');
-  assert.ok(!saveFile('src/story/ledger.js')&&!saveFile('tools/test-story-save.mjs'));
-  assert.ok(saveFile('src/career-grant-2026-11-16.js'),'a dated career one-off touches the save');
+  assert.equal(choose(['src/game.js','src/app.js','src/main.js','src/config.js']).reason,'4 files changed, all under src/');
 });
 test('night size: any other change is a partial night that says where the files are',()=>{
   const size=choose(['src/lab/lab-tune.js','src/lab/lab-save-view.js','tools/test-lab.mjs','docs/changes/X.md']);
@@ -861,16 +865,15 @@ test('night size: any other change is a partial night that says where the files 
   assert.equal(choose(['src/lab/lab-tune.js']).reason,'1 file changed, all under src/lab/');
   assert.equal(choose(['a/x.js','b/x.js','c/x.js','d/x.js','e/x.js']).reason,'5 files changed, across 5 areas');
 });
-test('night size: Saturday, a last full night older than seven days, no earlier night, and --full all make it full',()=>{
+// Old rule: also full when the last full night was more than seven days old, and when only a stale full pass was on record. New rule: those
+// are gone. Saturday, --full (or --strict) and no earlier record are the only reasons for a full night.
+test('night size: Saturday, no earlier night and --full make it full, and nothing else does',()=>{
   const saturday=choose(['src/lab/lab-tune.js'],{date:'2026-10-17'});
   assert.equal(saturday.size,'full');assert.match(saturday.reason,/Saturday/);
   assert.equal(choose(['src/lab/lab-tune.js'],{date:'2026-10-16'}).size,'partial','Friday is an ordinary night');
-  // The seven-day rule: seven days is still fine, eight is not, and no full night on record is the same as old.
-  assert.equal(choose(['src/lab/lab-tune.js'],{lastFull:{date:'2026-10-05'}}).size,'partial');
-  const old=choose(['src/lab/lab-tune.js'],{lastFull:{date:'2026-10-04'}});
-  assert.equal(old.size,'full');assert.match(old.reason,/last full night was on 2026-10-04, more than seven days ago/);
-  assert.match(choose(['src/lab/lab-tune.js'],{lastFull:null}).reason,/no full night is on record/);
-  assert.match(choose(['src/lab/lab-tune.js'],{previous:null}).reason,/no earlier night/);
+  assert.equal(choose(['src/lab/lab-tune.js'],{date:'2026-10-18'}).size,'partial','Sunday is an ordinary night');
+  assert.equal(choose(['src/lab/lab-tune.js'],{base:{...last,date:'2026-09-01'}}).size,'partial','an old base is not a reason: the base is the newest record, however old');
+  assert.match(choose(['src/lab/lab-tune.js'],{base:null}).reason,/no earlier night is on record/);
   const forced=choose([],{force:true});
   assert.equal(forced.size,'full');assert.match(forced.reason,/asked for by hand, for a release/);
   assert.equal(parseNightArguments(['--idle-awake','--no-push','--full']).full,true);
@@ -879,16 +882,15 @@ test('night size: Saturday, a last full night older than seven days, no earlier 
 test('night size: a file the game loads never makes a night empty, even when no Node suite reaches it',()=>{
   const reach=files=>({suites:[],unreached:files,total:100});
   for(const file of ['src/world/look.css','public/assets/x.jpg','index.html','src/data/table.json'])
-    assert.notEqual(chooseNightSize({date,previous:last,lastFull:{date:'2026-10-11'},changed:[file],reach}).size,'none',file);
-  assert.equal(chooseNightSize({date,previous:last,lastFull:{date:'2026-10-11'},changed:['tools/blender/recipe.py'],reach}).size,'none',
+    assert.notEqual(chooseNightSize({date,base:last,changed:[file],reach}).size,'none',file);
+  assert.equal(chooseNightSize({date,base:last,changed:['tools/blender/recipe.py'],reach}).size,'none',
     'a tool file no suite reads still needs no night');
 });
-test('night size: on a Saturday or an old week, a night with nothing to check reruns only when no full pass still counts',()=>{
+test('night size: on a Saturday the night is full even with nothing to check, and on a weekday notes alone are no night',()=>{
   const docsOnly=['docs/board/STATUS.md'];
-  assert.equal(choose(docsOnly,{date:'2026-10-17'}).size,'none','the full pass of the last night still counts (rule 19)');
-  assert.equal(choose(docsOnly,{date:'2026-10-17',previous:{...last,size:'partial'}}).size,'full');
-  assert.equal(choose(docsOnly,{lastFull:{date:'2026-10-01'},previous:{...last,size:'partial'}}).size,'full');
-  assert.equal(choose(docsOnly,{lastFull:{date:'2026-10-01'}}).size,'none');
+  assert.equal(choose(docsOnly,{date:'2026-10-17'}).size,'full','Saturday is the weekly full night');
+  assert.equal(choose(docsOnly,{date:'2026-10-17',base:{...last,size:'partial'}}).size,'full');
+  assert.equal(choose(docsOnly).size,'none');
 });
 
 test('night report: the first line gives the size and reason, a partial night runs only what changed and frames are reused',async()=>{
@@ -897,12 +899,12 @@ test('night report: the first line gives the size and reason, a partial night ru
   const f=fixture(options);
   f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,JSON.stringify(lastRow));
   f.deps.reach=reachStub;f.deps.frameScope=()=>[];
-  const packet=await runNight(opts(),f.deps);
+  const packet=await runNight(usual(),f.deps);
   assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
   assert.equal(packet.size,'partial');
   assert.deepEqual(f.calls,['full','browser'],'no frame or combat stage when neither changed');
   const stage=packet.stages.find(row=>row.id==='full');
-  assert.deepEqual(stage.args,['tools/run-tests.mjs','--tier','wide','--since',previous,'--jobs','4','--keep-going','--json']);
+  assert.deepEqual(stage.args,['tools/run-tests.mjs','--tier','night','--since',previous,'--jobs','4','--keep-going','--json']);
   assert.equal(packet.framesFrom,previous);
   const morning=f.files.get(`${root}/docs/board/checks/night-${date}.md`),json=f.files.get(`${root}/docs/board/checks/night-${date}.json`);
   assert.match(morning.split('\n')[0],/^Partial night: 1 file changed, all under src\/lab\/; \d+ of 100 suites, 1 of 1 browser scenarios, frames reused from bbbbbbbbb, combat balance not needed\.$/);
@@ -916,7 +918,7 @@ test('night report: a partial night runs frames when the timed scene changed and
   const f=fixture({changed:['src/arsenal/crossbow.js'],planOptions:{size:'partial',frames:true,combat:true,scenarios:['smoke-extra']}});
   f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,JSON.stringify({schema:1,status:'passed',source:previous,date:'2026-10-11',size:'full',stages:[{id:'frames',passed:true}]}));
   f.deps.reach=reachStub;f.deps.frameScope=files=>files;
-  const packet=await runNight(opts(),f.deps);
+  const packet=await runNight(usual(),f.deps);
   assert.equal(packet.size,'partial');assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
   assert.deepEqual(f.calls,['full','frames','combat','browser']);
   assert.match(packet.sizeLine,/frames run \(the timed scene or its code changed\), combat balance run\.$/);
@@ -924,7 +926,7 @@ test('night report: a partial night runs frames when the timed scene changed and
   // With no frame pass on record, frames run too.
   const first=fixture({changed:['src/arsenal/crossbow.js'],planOptions:{size:'partial',frames:true,combat:true,scenarios:['smoke-extra']}});
   first.deps.reach=reachStub;first.deps.frameScope=()=>[];
-  assert.match((await runNight(opts(),first.deps)).sizeLine,/frames run \(no earlier frame pass is on record\)/);
+  assert.match((await runNight(usual(),first.deps)).sizeLine,/frames run \(no earlier frame pass is on record\)/);
 });
 test('night report: a partial night runs frames when the area of a frame-stage scenario changed, and not for a scenario with no area',async()=>{
   const row={schema:1,status:'passed',source:previous,date:'2026-10-11',size:'full',stages:[{id:'frames',passed:true}]};
@@ -932,7 +934,7 @@ test('night report: a partial night runs frames when the area of a frame-stage s
     const f=fixture({changed:['src/lab/lab-tune.js'],planOptions});
     f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,JSON.stringify(row));
     f.deps.reach=reachStub;f.deps.frameScope=()=>[];f.deps.scenarioSelection=async(_root,names)=>names.includes('deep-frames')?picked:[{name:'smoke-extra'}];
-    return {packet:await runNight(opts(),f.deps),f};
+    return {packet:await runNight(usual(),f.deps),f};
   };
   const area=await night([{name:'deep-frames',reason:'area changed'}],{size:'partial',frames:true,combat:false,scenarios:['smoke-extra']});
   assert.deepEqual(area.f.calls,['full','frames','browser']);
@@ -943,8 +945,9 @@ test('night report: a partial night runs frames when the area of a frame-stage s
 });
 test('night report: a full night begins with its reason, and --full runs everything even when only notes changed',async()=>{
   const f=fixture(),packet=await runNight(opts(),f.deps);
-  assert.equal(packet.size,'full');assert.match(f.files.get(`${root}/docs/board/checks/night-${date}.md`).split('\n')[0],/^Full night: src\/game\.js changed, which holds shared game code/);
+  assert.equal(packet.size,'full');assert.match(f.files.get(`${root}/docs/board/checks/night-${date}.md`).split('\n')[0],/^Full night: a full check was asked for by hand, for a release\. Every suite, the frame check, combat balance and every browser scenario except the picture-only ones are checked\./);
   assert.deepEqual(f.calls,['full','frames','combat','browser']);
+  assert.deepEqual(browserRow(packet).args.slice(0,2),['tools/run-browser-scenarios.mjs','--all']);
   const notesOnly=fixture({changed:['docs/board/STATUS.md']});
   const forced=await runNight({...opts(),full:true},notesOnly.deps);
   assert.equal(forced.size,'full');assert.match(forced.sizeLine,/asked for by hand, for a release/);
@@ -953,7 +956,7 @@ test('night report: a full night begins with its reason, and --full runs everyth
 test('night report: a night with nothing to check starts no job and records nothing that could pass a later commit',async()=>{
   const f=fixture({changed:['docs/board/STATUS.md','docs/board/looks/rustwall/sheet.jpg']});
   f.deps.reach=()=>{throw Error('notes need no suite lookup');};
-  const result=await runNight(opts(),f.deps);
+  const result=await runNight(usual(),f.deps);
   assert.equal(result.size,'none');assert.equal(result.status,'none');
   assert.equal(f.calls.length,0);assert.deepEqual(f.copies,[]);
   assert.equal(f.files.has(`${root}/docs/board/checks/night-${date}.json`),false);
@@ -972,7 +975,8 @@ test('night frames are rerun only for files of the timed scene or its code',()=>
 test('a partial night pass is never a full-tier pass for a release',async()=>{
   const full={schema:1,date,source:head,status:'passed',size:'full'};
   assert.equal(nightIsFullTierPass(full),true);
-  assert.equal(nightIsFullTierPass({...full,status:'standing'}),true);
+  // Old rule: a night with known standing failures still counted. New rule: only a night whose checks all passed is cured.
+  assert.equal(nightIsFullTierPass({...full,status:'standing'}),false);
   assert.equal(nightIsFullTierPass({...full,size:'partial'}),false);
   assert.equal(nightIsFullTierPass({...full,status:'failed'}),false);
   const {size:_ignored,...legacy}=full;
@@ -993,7 +997,7 @@ test('a partial night pass is never a full-tier pass for a release',async()=>{
   // And a real partial night writes a record that says so.
   const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:true,combat:false,scenarios:['smoke-extra']}});
   f.deps.reach=reachStub;f.deps.frameScope=files=>files;
-  const packet=await runNight(opts(),f.deps);
+  const packet=await runNight(usual(),f.deps);
   const record=JSON.parse(f.files.get(`${root}/docs/board/checks/night-${date}.json`));
   assert.equal(record.size,'partial');assert.equal(record.status,'passed');assert.equal(nightIsFullTierPass(record),false);
   assert.equal(packet.size,'partial');
@@ -1026,8 +1030,8 @@ test('QA-NIGHT-TIME-LIMIT: the time budget leaves room under the six hours Windo
   const stopAt='2026-11-17T09:15:00.000Z';
   const stage=(extra={})=>nightPlan({date:'2026-11-16',root,previousSource:previous,stopAt,...extra}).at(-1);
   assert.deepEqual(stage().args.slice(-2),['--stop-at',stopAt]);
-  assert.deepEqual(stage().args.slice(0,3),['tools/run-browser-scenarios.mjs','--changed-since',previous]);
-  assert.deepEqual(stage({first:['lab-view','story-kogane']}).args.slice(1,5),['--changed-since',previous,'--first','lab-view,story-kogane']);
+  assert.deepEqual(stage().args.slice(0,2),['tools/run-browser-scenarios.mjs','--all']);
+  assert.deepEqual(stage({first:['lab-view','story-kogane']}).args.slice(1,4),['--all','--first','lab-view,story-kogane']);
   assert.deepEqual(stage({first:['lab-view']}).first,['lab-view']);
   for(const args of [stage().args,stage({first:['lab-view']}).args])
     assert.doesNotThrow(()=>parseSuiteArguments(args.slice(1)),'the runner accepts the arguments the night builds');
@@ -1056,7 +1060,7 @@ test('QA-NIGHT-TIME-LIMIT: scenes the newest earlier record left not run go firs
   const packet=await runNight(opts(),f.deps);
   assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
   const row=browserRow(packet);
-  assert.deepEqual(row.args.slice(1,5),['--changed-since',previous,'--first','lab-view']);
+  assert.deepEqual(row.args.slice(1,4),['--all','--first','lab-view']);
   assert.deepEqual(row.first,['lab-view']);
   assert.deepEqual(packet.carriedOver,{from:'2026-10-11',names:['lab-view']});
   assert.match(morningOf(f),/The night of 2026-10-11 could not start 1 browser scene for lack of time, so this night ran it first: lab-view\./);
@@ -1091,12 +1095,12 @@ test('QA-NIGHT-TIME-LIMIT: only the newest earlier record is read; scenes that n
 test('QA-NIGHT-TIME-LIMIT: a partial night adds the carried scenes to its scenario list, ahead of its own',async()=>{
   const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['lab-view','smoke-extra']},
     browserPatch:{count:2,passed:2,rows:[{name:'lab-view',passed:true},{name:'smoke-extra',passed:true}]}});
-  // The newest night left a scene unrun, so it is not itself a full pass; the night before it is the last full one.
+  // The newest night left a scene unrun; the usual night compares with it (the base is the newest record) and runs that scene first.
   f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['lab-view'],{stages:[{id:'browser',passed:true,notRun:['lab-view'],notRunReason:'stop-at'},{id:'frames',passed:true}]}));
   f.files.set(`${root}/docs/board/checks/night-2026-10-10.json`,JSON.stringify({schema:1,status:'passed',source:merge,date:'2026-10-10',size:'full'}));
   f.deps.listNightFiles=async()=>['night-2026-10-10.json','night-2026-10-11.json'];
   f.deps.reach=reachStub;f.deps.frameScope=()=>[];f.deps.scenarioNames=async()=>['smoke-extra','lab-view'];
-  const packet=await runNight(opts(),f.deps);
+  const packet=await runNight(usual(),f.deps);
   assert.equal(packet.size,'partial');assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
   assert.deepEqual(browserRow(packet).args.slice(1,3),['--scenarios','lab-view,smoke-extra']);
   assert.ok(!browserRow(packet).args.includes('--first'));
@@ -1161,4 +1165,51 @@ test('QA-NIGHT-TIME-LIMIT: the status page does not call a night with scenes not
     const clean=latestNight(folder,'2026-10-13T00:00:00Z');
     assert.equal(clean.fullTierPass,true);assert.equal(clean.notRun,undefined);
   }finally {await rm(folder,{recursive:true,force:true});}
+});
+
+// ---- QA-NIGHT-TIME-LIMIT part 2: the night tests the impact of what was built, not everything ----
+test('QA-NIGHT-IMPACT: the usual night compares with the newest night record, whatever its result, and keeps the last green night for blame',async()=>{
+  const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['smoke-extra']}});
+  f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,JSON.stringify({schema:1,status:'failed',source:previous,date:'2026-10-11',size:'partial',stages:[{id:'frames',passed:true}]}));
+  f.files.set(`${root}/docs/board/checks/night-2026-10-10.json`,JSON.stringify({schema:1,status:'passed',source:merge,date:'2026-10-10',size:'full'}));
+  f.deps.listNightFiles=async()=>['night-2026-10-10.json','night-2026-10-11.json'];
+  f.deps.reach=reachStub;f.deps.frameScope=()=>[];
+  const compared=[],original=f.deps.changedFiles;
+  f.deps.changedFiles=async(from,to)=>{compared.push(from);return original(from,to);};
+  const packet=await runNight(usual(),f.deps);
+  assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.equal(compared[0],previous,'the files changed since the newest record, which failed');
+  assert.equal(packet.sizeDetail.base,previous,'the record says which night it compared with');
+  assert.equal(packet.lastGreen,merge,'the last green night is still named, for the first-merge note');
+  assert.deepEqual(packet.stages.find(row=>row.id==='full').args.slice(0,5),['tools/run-tests.mjs','--tier','night','--since',previous]);
+  // With no record at all the night is full, and it compares with nothing.
+  const first=fixture({lastGreen:false});
+  const firstNight=await runNight(usual(),first.deps);
+  assert.equal(firstNight.size,'full');assert.match(firstNight.sizeLine,/no earlier night is on record/);
+  assert.equal(firstNight.sizeDetail.base,null);
+});
+test('QA-NIGHT-IMPACT: a full night leaves the picture-only scenes out of its scenario list and does not carry one over',async()=>{
+  const names=['smoke-extra','look-dace','art-source-hands'];
+  const f=fixture();f.deps.scenarioNames=async()=>names;
+  f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['look-dace']));
+  const packet=await runNight(opts(),f.deps);
+  assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.equal(packet.carriedOver,undefined,'a picture-only scene is not carried into a full night, which leaves it out');
+  assert.ok(!browserRow(packet).args.includes('--first'));
+  assert.deepEqual(browserRow(packet).args.slice(1,2),['--all']);
+  // The usual night does carry it: it ran under its own list.
+  const usualNight=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['look-dace','smoke-extra']},
+    browserPatch:{count:2,passed:2,rows:[{name:'look-dace',passed:true},{name:'smoke-extra',passed:true}]}});
+  usualNight.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['look-dace'],{stages:[{id:'browser',passed:true,notRun:['look-dace'],notRunReason:'stop-at'},{id:'frames',passed:true}]}));
+  usualNight.deps.reach=reachStub;usualNight.deps.frameScope=()=>[];usualNight.deps.scenarioNames=async()=>names;
+  const second=await runNight(usual(),usualNight.deps);
+  assert.equal(second.status,'passed',JSON.stringify(second.failures));
+  assert.deepEqual(second.carriedOver.names,['look-dace']);
+});
+test('QA-NIGHT-IMPACT: the usual night picks suites the way a lane does, so a changed shared file does not ask for every suite',()=>{
+  const real=fileURLToPath(new URL('../',import.meta.url));
+  // One lookup over the real suites: a feature-switch change and a shared game file change, with a note that reaches nothing.
+  const reach=realReach(real,['src/feature-flags.js','src/game.js','docs/board/STATUS.md']);
+  assert.ok(reach.suites.includes('tools/test-feature-flags.mjs'),'a feature-switch change picks the suites that own it');
+  assert.ok(reach.suites.length<reach.total/4,'and not every suite: '+reach.suites.length+' of '+reach.total);
 });

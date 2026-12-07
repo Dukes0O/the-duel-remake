@@ -325,7 +325,11 @@ const weighted = (p, a) => Math.hypot(p.x - a.x, (p.y - a.y) * VERTICAL_WEIGHT, 
         // QA-NIGHTLY-NEWS (16 November 2026): the scenario runner's area table names the Deep's folder, to pick the Deep's
         // scenarios when that folder changes. It imports nothing from it. Only this exact row is let through.
         .replace(importer === 'tools/run-browser-scenarios.mjs'
-          ? "{prefixes:['deep-'], paths:['src/deep/']}" : '\0', '').replace(
+          ? "{prefixes:['deep-'], paths:['src/deep/']}" : '\0', '')
+        // QA-NIGHT-TIME-LIMIT (7 December 2026): the same table gives the finish-deep scenario its area, so that a change to the
+        // Deep's folder picks it. Again only this exact row is let through, and it imports nothing.
+        .replace(importer === 'tools/run-browser-scenarios.mjs'
+          ? "{prefixes:['finish-deep'], paths:['src/deep/','src/lab/restore.js']}" : '\0', '').replace(
         /(?:from\s+|import\(\s*)['"]([^'"]*\/deep\/[^'"]+)['"]/g,
         (statement, specifier) => approvedImports.has(importer + '|' + specifier) ? '' : statement,
       );
