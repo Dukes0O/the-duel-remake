@@ -125,7 +125,7 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   person's height from Night 1's home, 6 cm above the ground there, so on the road that person would have floated;
   the stand and the measurement now set story people at the ground's height, and the crew on the stand keep theirs.
   The gate at 8 m before and after: `docs/board/looks/people-night-2/look-2.jpg`.
-- **Rell, round 1 (Claude, 6 December 2026), not yet judged.** `tools/blender/people-rell.py` dresses her from her
+- **Rell, round 1 (Claude, 6 December 2026), scored 74 at talk distance and 82 at 8 m.** `tools/blender/people-rell.py` dresses her from her
   photographs on the female base: the rust coat as one shell from collar to salt-whitened hem, the sleeves, the
   trousers, the scarf and head carved from the two head photographs, and the canvas pack as a solid fixed to the chest
   joint. Her side photograph has her arms spread forward and back across her body, and her front photograph shows the
@@ -135,7 +135,7 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   tall in a 1920 by 1200 window), and at the gate's 8 m, by day and by lamp light:
   `docs/board/looks/people-night-2-rell/round-1.jpg`. The salt rake is not built yet. A trial body keeps its own
   width on the stand, so when Rell moves into the game her width in the cast list becomes 1.
-- **Rell, round 2 (Claude, 7 December 2026), not yet judged.** Her arms are now lowered to 16 degrees out from her
+- **Rell, round 2 (Claude, 6 December 2026), scored 81 at talk distance and 86 at 8 m.** Her arms are now lowered to 16 degrees out from her
   sides instead of 4, so the sleeves stand clear of the coat and her hands hang below the cuffs. The scarf's knot,
   which hangs beside her jaw in the front head photograph, is cut from that photograph, so it no longer paints a pale
   lump beside her neck. The photographed shadows below her nose and ahead of her ear are lightened before painting,
@@ -144,8 +144,7 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   things: it is held head down in her right hand, the toothed board rests by her foot, and it is put away while she
   sits or sleeps. For now only her rebuilt trial body carries it. The stand hides parked cars in the talk pictures.
   The model has 7,897 triangles in 445 KB: `docs/board/looks/people-night-2-rell/round-2.jpg`.
-- **Rell, round 3 (Claude, 7 December 2026), not yet judged.** Round 2 was scored 81 at talk distance and 86 at 8 m.
-  Her hands were photographed palm forward and came out nearly white, so the skin in each hand's box on the body
+- **Rell, round 3 (Claude, 6 December 2026), scored 85 at talk distance and 87 at 8 m.** Her hands were photographed palm forward and came out nearly white, so the skin in each hand's box on the body
   photographs is now brought to her face's colour. The base body has no finger joints in the game, so her hands are
   posed in her model: the build bends the base hand's fingers by their own angles on each side, her right hand closed
   and her left half closed at rest. The lower face's shadows are now lifted as a whole area with soft edges, so the
@@ -156,14 +155,21 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   stands above her head with its white, salt-crusted teeth pointing up. The shaft is worn dark at her grip and grey low
   down. The talk pictures are cut from 110 px above her crown, so the board is in them. The model has 7,897 triangles
   in 446 KB: `docs/board/looks/people-night-2-rell/round-3.jpg`.
-- **Rell, round 4 (Claude, 7 December 2026), her last round, not yet judged.** Round 3 was scored 85 at talk distance
-  and 87 at 8 m. Her salt rake is rebuilt in the people view so that it reads as an old working tool: its head is grey
+- **Rell, round 4 (Claude, 6 December 2026), her last round, scored 88 at talk distance and 88 at 8 m.** Her salt rake is rebuilt in the people view so that it reads as an old working tool: its head is grey
   wood, uneven and split along the grain, with dull salt built up in small lumps along its lower edge. Its eight teeth
   leave the head's back edge leaning back at an angle, each a different length, two broken off short. The shaft is
   uneven and grimy, black where her fist holds it and grey with dried salt low down. The collar's inside now takes her
   shirt's colour. The front head photograph's lifted zone now ends just under her chin, because it had lifted the
   jaw's shadow on her neck into a light streak under her near jaw. The model has 7,897 triangles in 446 KB:
   `docs/board/looks/people-night-2-rell/round-4.jpg`.
+- **Rell is finished (Claude, 6 December 2026).** An independent judge scored every round on one scale; round 4
+  scored 3 points above round 3, and the judge expected no more than a point or two from another, so Claude stopped
+  there under Kyle's measure. At talk distance a player may still notice her soft mouth and rounded profile, with a dark
+  band across her mouth and chin by lamp light; while her face is painted from photographs, more rounds cannot take
+  this much further. By day her
+  rake reads a little like dark iron rather than old grey wood; its wood is lightened at the start of Dace's work.
+  When her body moves into the game, the rake's trial-only condition in the people view is widened and her width in
+  the cast list goes from 1.13 to 1.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
