@@ -143,8 +143,9 @@ Each check runs once, at the builder, on a branch with current `integration/wast
   Codex acts as Release Manager, one at a time, announced in the inbox. Kyle hears about each release afterwards in
   the release note. `AGENTS.md` lists the few things that wait for him.
 - **The release gate (rule 19):** the last full night (Saturday's) and every night since it cover every change up to
-  the release commit, and every failure they found is cured and has passed again; a change merged after the last
-  night is covered by the lane tier since that night's commit. Then the build, the frame check and combat balance as
+  the release commit, and every failure they found in what a player can reach is cured and has passed again. A
+  failure in work behind an off switch gets its card and never holds a release. A change merged after the last night
+  is covered by the lane tier since that night's commit. Then the build, the frame check and combat balance as
   of their last change, the art and save budget checks that apply, the card's own visual, audio, gameplay and save
   checks, and Claude's drive of the whole feature before its switch goes on. The release note names the nights, the
   released commit and what changed since. The Release Manager then follows `docs/OPERATIONS.md` and pushes
