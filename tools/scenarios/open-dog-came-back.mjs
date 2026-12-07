@@ -24,6 +24,7 @@ export const pageFunctions = {
   },
   dogDrawn: () => window.__render?.scene.getObjectByName('The burnt cart')?.visible === true,
   scrap: () => window.__qaApp.duel.state.arena.worldJob.open.world.scrap,
+  visualReady: () => window.__qaApp.visualReady,
   // The road around the car is built and drawn: no "PREPARING THE ROAD" over the picture.
   ready: () => window.__qaApp?.visualReady === true && document.querySelector('#renderer-loading')?.hidden === true,
 };
@@ -36,6 +37,8 @@ const along = (from, to, metres) => {
 };
 const ground = point => ({...point, y: scablandsSurfaceHeightAt(point.x, point.z)});
 
+const STEPS = new Set(['advance', 'walkAt']);
+
 export async function run(context) {
   const seed = 1234;
   const position = id => sitePosition(id, seed);
@@ -44,9 +47,15 @@ export async function run(context) {
   const world = applyEffects(newWorld({seed, night: 3, scrap: 44}), {id: 'qa/dog', effects: [
     {type: 'thread', id: DOG_ID, to: 'cart'},
   ]}).world;
-  const evaluate = (name, ...values) => context.evaluate(pageSource(name, ...values));
   const wait = (name, ...values) => context.waitFor(pageSource(name, ...values), name, 120000);
+  // The game does not step while its renderer gets ready, and it lets go of held keys then, so a step or a key press sent
+  // in that pause is lost. Each one waits until the game is ready, as the friends scenes do (OPEN-T-SALT-MILE round 2).
+  const evaluate = async (name, ...values) => {
+    if (STEPS.has(name)) await wait('visualReady');
+    return context.evaluate(pageSource(name, ...values));
+  };
   const use = async () => {
+    await wait('visualReady');
     for (const type of ['keyDown', 'keyUp']) {
       await context.command('Input.dispatchKeyEvent', {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
       await evaluate('advance', 1 / 30);

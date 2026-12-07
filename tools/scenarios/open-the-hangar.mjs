@@ -27,6 +27,7 @@ export const pageFunctions = {
     const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.threads[id];
     return record?.[ended ? 'end' : 'beat'] === value;
   },
+  visualReady: () => window.__qaApp.visualReady,
   // The road around the car is built and drawn: no "PREPARING THE ROAD" over the picture.
   ready: () => window.__qaApp?.visualReady === true && document.querySelector('#renderer-loading')?.hidden === true,
   // No spoken line is on screen once the screen has caught up with the game's clock.
@@ -41,14 +42,22 @@ export const pageFunctions = {
 export const pageSource = (name, ...values) =>
   '(' + pageFunctions[name] + ')(' + values.map(value => JSON.stringify(value)).join(', ') + ')';
 
+const STEPS = new Set(['advance', 'walkAt']);
+
 export async function run(context) {
   const seed = 1234;
   const worldAt = (id, beat, marks = []) => applyEffects(newWorld({seed, night: 7, scrap: 110}), {id, effects: [
     {type: 'thread', id: HANGAR_ID, to: beat}, ...marks.map(mark => ({type: 'mark', id: HANGAR_ID + '/' + mark})),
   ]}).world;
-  const evaluate = (name, ...values) => context.evaluate(pageSource(name, ...values));
   const wait = (name, ...values) => context.waitFor(pageSource(name, ...values), name, 120000);
+  // The game does not step while its renderer gets ready, and it lets go of held keys then, so a step or a key press sent
+  // in that pause is lost. Each one waits until the game is ready, as the friends scenes do (OPEN-T-SALT-MILE round 2).
+  const evaluate = async (name, ...values) => {
+    if (STEPS.has(name)) await wait('visualReady');
+    return context.evaluate(pageSource(name, ...values));
+  };
   const use = async () => {
+    await wait('visualReady');
     for (const type of ['keyDown', 'keyUp']) {
       await context.command('Input.dispatchKeyEvent', {type, key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70});
       await evaluate('advance', 1 / 30);
