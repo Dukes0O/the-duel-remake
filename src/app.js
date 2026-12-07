@@ -80,6 +80,7 @@ import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save
 import {EXILE_CAMP, tinTownJobUsesGate} from './world/tin-town-exile-places.js';
 import {EXILE_REFUSAL, returningAfterAmends, tinTownGateShut} from './world/open/tin-town-exile.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
+import {returnSneakSacks} from './world/open/home-sneak-rule.js';
 import {playJournalNote, playLedgerChoice} from './story/ledger-ui.js';
 import {savedLedger} from './story/ledger-save.js';
 import {settleArenaResult} from './arena/arena-settlement.js';
@@ -1647,6 +1648,9 @@ export class App {
       const world = job.open.world;
       const armour = job.tinTownExileLoan ? job.tinTownExileOwnArmour : state.armor;
       const open = {...world.open, car: {...world.open.car, armour}};
+      const homeState = job.open.parts?.home;
+      if (homeState?.on && open.home) open.home = returnSneakSacks(open.home,
+        [...(homeState.raid?.sacks ?? []), ...(homeState.sneakSacks ?? [])]);
       if (keepOnQuit && job.peopleHarmOn) {
         const savedHarm = job.savedOpenAtStart?.open?.peopleHarm;
         if (savedHarm) open.peopleHarm = savedHarm;
