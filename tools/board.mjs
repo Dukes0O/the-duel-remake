@@ -106,10 +106,24 @@ export const BULLETIN_HEAD = [
   '',
 ].join('\n');
 
-const MESSAGE = /^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| ([a-z]+) to ([a-z]+) \| until (\d{4}-\d{2}-\d{2}) \| (.+)$/;
+const MESSAGE = /^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?: [+-]\d{4})?) \| ([a-z]+) to ([a-z]+) \| until (\d{4}-\d{2}-\d{2}) \| (.+)$/;
 const pad = number => String(number).padStart(2, '0');
-export const localDay = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-const localMinute = date => `${localDay(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+// A clock is a moment (`ms`) and the poster's offset from UTC in minutes. The laptop's zone (British Columbia Standard
+// Time) is not one Node knows, so Node falls back to UTC-8 there; git reads the zone from the system, so the command
+// line takes its clock from `git var GIT_COMMITTER_IDENT`, which ends with the moment in seconds and the offset.
+export function clockFromIdent(ident) {
+  const match = String(ident).match(/ (\d+) ([+-])(\d{2})(\d{2})\s*$/);
+  if (!match) return null;
+  return {ms: Number(match[1]) * 1000, offset: (match[2] === '-' ? -1 : 1) * (Number(match[3]) * 60 + Number(match[4]))};
+}
+const nodeClock = () => ({ms: Date.now(), offset: -new Date().getTimezoneOffset()});
+const wall = clock => new Date(clock.ms + clock.offset * 60000);
+export const clockDay = clock => { const date = wall(clock); return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`; };
+const clockMinute = clock => {
+  const date = wall(clock), size = Math.abs(clock.offset);
+  return `${clockDay(clock)} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} ${clock.offset < 0 ? '-' : '+'}${pad(Math.floor(size / 60))}${pad(size % 60)}`;
+};
 
 export function parseBulletin(text) {
   return String(text || '').split(/\r?\n/).map(line => line.match(MESSAGE)).filter(Boolean)
@@ -117,24 +131,23 @@ export function parseBulletin(text) {
 }
 
 // A message is in date up to and including its end date.
-export const liveMessages = (messages, now = new Date()) => messages.filter(row => row.until >= localDay(now));
+export const liveMessages = (messages, now = nodeClock()) => messages.filter(row => row.until >= clockDay(now));
 
 const bulletinText = rows => BULLETIN_HEAD + rows.map(row =>
   `- ${row.posted} | ${row.from} to ${row.to} | until ${row.until} | ${row.message}`).join('\n') + (rows.length ? '\n' : '');
 
-export const trimBulletin = (text, now = new Date()) => bulletinText(liveMessages(parseBulletin(text), now));
+export const trimBulletin = (text, now = nodeClock()) => bulletinText(liveMessages(parseBulletin(text), now));
 
-export function addMessage(text, {from, to, message, days = BULLETIN_DAYS, now = new Date()}) {
+export function addMessage(text, {from, to, message, days = BULLETIN_DAYS, now = nodeClock()}) {
   const sender = String(from || '').toLowerCase(), reader = String(to || '').toLowerCase();
   if (!BULLETIN_PEOPLE.has(sender) || sender === 'all') throw Error('A message is from claude, codex or kyle.');
   if (!BULLETIN_PEOPLE.has(reader)) throw Error('A message is to claude, codex, kyle or all.');
   const words = String(message || '').replace(/\s+/g, ' ').trim();
   if (!words) throw Error('A message needs some words.');
   if (!(Number.isInteger(days) && days >= 1 && days <= 30)) throw Error('A message lasts from 1 to 30 days.');
-  const until = new Date(now);
-  until.setDate(until.getDate() + days);
+  const until = {ms: now.ms + days * 86400000, offset: now.offset};
   return bulletinText([...liveMessages(parseBulletin(text), now),
-    {posted: localMinute(now), from: sender, to: reader, until: localDay(until), message: words}]);
+    {posted: clockMinute(now), from: sender, to: reader, until: clockDay(until), message: words}]);
 }
 
 // The bulletin branch is read and written with git's own plumbing, so no checkout or worktree changes.
@@ -142,6 +155,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const remoteRef = `refs/remotes/origin/${BULLETIN_BRANCH}`;
 const git = (args, input) => execFileSync('git', args, {cwd: root, encoding: 'utf8', input, windowsHide: true,
   stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000});
+const gitClock = () => { try { return clockFromIdent(git(['var', 'GIT_COMMITTER_IDENT'])) || nodeClock(); } catch { return nodeClock(); } };
 
 function fetchBulletin() {
   try { git(['fetch', '-q', 'origin', `+refs/heads/${BULLETIN_BRANCH}:${remoteRef}`]); return true; } catch { return false; }
@@ -197,15 +211,15 @@ function print(split) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, from, to, message, days] = process.argv.slice(2);
   if (command === 'post') {
-    const commit = writeBulletin(text => addMessage(text, {from, to, message, days: days === undefined ? BULLETIN_DAYS : Number(days)}),
+    const commit = writeBulletin(text => addMessage(text, {from, to, message, days: days === undefined ? BULLETIN_DAYS : Number(days), now: gitClock()}),
       `Bulletin: ${from} to ${to}`);
     console.log(`Posted on the bulletin (${commit.slice(0, 9)}).`);
   } else if (command === 'trim') {
-    const commit = writeBulletin(text => trimBulletin(text), 'Bulletin: messages past their end date taken off');
+    const commit = writeBulletin(text => trimBulletin(text, gitClock()), 'Bulletin: messages past their end date taken off');
     console.log(`Bulletin trimmed (${commit.slice(0, 9)}).`);
   } else {
     const reached = process.argv.includes('--no-fetch') || fetchBulletin() || !bulletinHead();
-    const bulletin = liveMessages(parseBulletin(readBulletin()));
+    const bulletin = liveMessages(parseBulletin(readBulletin()), gitClock());
     const split = workSplit(parseBoard(readFileSync(new URL('../docs/board/board.yaml', import.meta.url), 'utf8')));
     if (process.argv.includes('--json')) console.log(JSON.stringify({bulletin, ...split}, null, 2));
     else { printBulletin(bulletin, reached); print(split); }
