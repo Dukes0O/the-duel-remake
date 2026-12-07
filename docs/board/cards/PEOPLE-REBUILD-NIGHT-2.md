@@ -212,7 +212,7 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   the locks over his forehead look like dark, wet strings rather than dry curls, that his hair is flatter than in his
   photograph, and a small dark patch under his chin by lamp light, which is shading of the chin's underside. When his
   body moves into the game, the lantern's trial-only condition in the people view is widened.
-- **Moss, round 1 (Claude, 7 December 2026), not yet scored.** `tools/blender/people-moss.py` dresses him from his
+- **Moss, round 1 (Claude, 7 December 2026), scored 77 at talk distance and 85 at 8 m.** `tools/blender/people-moss.py` dresses him from his
   photographs on the male base at 1.89 m, with every lesson from Rell and Dace in from the start: his hands in his
   face's skin colour and posed in the model, the shadows of his lower face lifted as one area (his grey beard left
   as it is), nothing from the head photographs beside his jaw, the collar's and cuffs' inner caps in the colour beside
@@ -225,8 +225,8 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   camp stool: his knees are 0.41 m ahead of his hips, and his coat falls over his knees rather than jutting out level.
   He is 6.91 heads tall in the stand's pose. The model has 7,925 triangles in 436 KB:
   `docs/board/looks/people-night-2-moss/round-1.jpg`.
-- **Moss, round 2 (Claude, 7 December 2026), not yet scored.** The judge scored round 1 at 77 at talk distance and
-  85 at 8 m, and found his seated coat a stiff bell over his knees, his grey hair short and dark at the sides, and his
+- **Moss, round 2 (Claude, 7 December 2026), scored 81 at talk distance and 85 at 8 m.** The judge found round 1's
+  seated coat a stiff bell over his knees, his grey hair short and dark at the sides, and his
   beard dark with a band along his jaw. His coat now opens at the front below his belt. Its front and sides go with
   his thighs and, below the knee, with his shins, and its back stays with his hips, so seated the front panels part
   and lie along his thighs and the back hangs behind the stool. Standing, he looks as he did. His hair under the cap
@@ -235,8 +235,8 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   photograph's shadow under his jaw, carved onto the jaw's edge; it is painted again from the beard just above it.
   His beard is lifted and made less warm, so it reads grey, and his cap is a little browner. The model has 7,764
   triangles in 433 KB: `docs/board/looks/people-night-2-moss/round-2.jpg`.
-- **Moss, round 3 (Claude, 7 December 2026), his last round, not yet scored.** The judge scored round 2 at 81 at talk
-  distance and 85 at 8 m, and found his seated coat a flat, stiff sheet from the side, with a sharp corner just past
+- **Moss, round 3 (Claude, 7 December 2026), his last round, scored 82 at talk distance and 85 at 8 m.** The judge
+  found round 2's seated coat a flat, stiff sheet from the side, with a sharp corner just past
   the knee, and bluish patches of grey on his cheek and temple. His coat now passes from his thighs to his shins over
   a wider band, from 11 cm above his knee to near his hem, so seated it rolls over his knees, and round the skirt the
   share going to the shins rises and falls seven times, so the hanging part has broad folds. Standing, he looks as he
@@ -244,6 +244,13 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   cheek and jaw keep his skin and stubble. The panels below his knees still flare as wide as his coat does standing:
   his knees turn only about the axis across his body, so no weighting can draw them in without changing the standing
   coat. The model has 7,764 triangles in 434 KB: `docs/board/looks/people-night-2-moss/round-3.jpg`.
+- **Moss is finished (Claude, 7 December 2026).** The same independent judge scored him 77, 81 and 82 at talk
+  distance (83 standing alone) and 85 at 8 m; after round 2 only his seated coat from the side was worth more than
+  two points, so round 3 was his last. Seated, his coat now reads as a heavy long coat on a seated man. At talk
+  distance a player may still notice that the grey waves under his cap are missing, almost entirely from the front,
+  that his profile is soft with blue-grey stubble on the cheek, and that seated his coat's front panels flare like
+  boards. His three old drawings (`moss-town`, `moss-folk` and his rows in `CAST_STAND_INS`) stay until the people
+  move into the game, when they are deleted with the code that reads them.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
