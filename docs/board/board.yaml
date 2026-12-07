@@ -1308,16 +1308,125 @@ tasks:
     needs: []
     details: "docs/board/cards/CARS-ON-THE-ROAD.md"
 
-  - id: PEOPLE-REBUILD-BORROWERS
-    title: "The rebuild, last batch: every named person who borrows a body gets their own; the stand-in list and the trial folder are deleted"
+  # The borrowers, cut into batches by Claude on 7 December 2026 (PEOPLE-REBUILD-BORROWERS). Codex photographs every
+  # person still to be rebuilt; Claude builds the bodies one batch at a time, after PEOPLE-REBUILD-LATER-NIGHTS.
+  - id: PEOPLE-PHOTOS-REST
+    title: "Photographs of everyone still to be rebuilt: the later nights' people first, then the borrowers batch by batch"
     owner: "codex"
     model: "astra"
     cloud: "no"
     lane: "ART"
-    size: "L"
-    status: "backlog"
-    waiting_on: "claude"
+    size: "M"
+    status: "ready"
     needs: []
+    locks: ["people-photos"]
+    details: "docs/board/cards/PEOPLE-PHOTOS-REST.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-1
+    title: "Borrowers, batch 1: Captain Imre, Mr Penny, Gasket and Pim on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-LATER-NIGHTS]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-1.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-2
+    title: "Borrowers, batch 2: Old Tam, Lug, Mrs Vane and Nan Tallow on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-1]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-2.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-3
+    title: "Borrowers, batch 3: Slack, Mr Crisp, Mr Pell and the Tollkeeper on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-2]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-3.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-4
+    title: "Borrowers, batch 4: Lights on the Whites' crew (Wick, Fathom, Sprat and Kedge) on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-3]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-4.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-5
+    title: "Borrowers, batch 5: Tally, Sump's rider, Parrot and Miss Pell on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-4]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-5.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-6
+    title: "Borrowers, batch 6: Ratchet's Chain, Dunk, Ma Clutch and Magpie on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-5]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-6.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-7
+    title: "Borrowers, batch 7: Ratchet's Spanner, Tappet, Bonnet Bill, Nan Sprocket and Jinx on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-6]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-7.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS-8
+    title: "Borrowers, batch 8: the Timber Road sawpit's Agnes, Bram and Tolly on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-7]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-8.md"
+
+  - id: PEOPLE-REBUILD-BORROWERS
+    title: "The rebuild's last step: when every borrower has a body, the stand-in list, the folk bodies and the trial folder are deleted"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    needs: [PEOPLE-REBUILD-BORROWERS-8]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS.md"
 
@@ -1335,12 +1444,12 @@ tasks:
   # one continuing Codex session each: the days, the last night, people and things. docs/story/five-cold-nights.md, section 17.
   - id: PEOPLE-REBUILD-LATER-NIGHTS
     title: "The rebuild, for Day 3 to Night 5: Clinker's boy, Bo, Miss Quill, Old Smoke on foot, the line of families"
-    owner: "codex"
-    model: "astra"
+    owner: "claude"
+    model: "opus"
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "backlog"
     needs: []
     locks: ["story-people"]
     flag: "story-choices"

@@ -2,7 +2,10 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Builder:** Codex, model Astra. **Cloud:** no, a laptop lane: the bodies are built with Blender and judged on sheets.
+**Builder:** Claude, the people's session, with Claude helpers for the Blender rounds, as `PEOPLE-REBUILD-NIGHT-2` was
+built (changed from Codex by Claude on 7 December 2026: Codex has no allowance until 11 December, and its allowance
+then goes to the photographs). **Cloud:** no, the laptop: the bodies are built with Blender and judged on sheets.
+**Starts when** `PEOPLE-PHOTOS-REST` hands over Clinker's boy's photographs, its first set.
 **Session:** the people's session, after `PEOPLE-REBUILD-NIGHT-2`. It goes on to `NIGHTS-THINGS`. This is the first
 card cut from the borrowers' batch (`PEOPLE-REBUILD-BORROWERS`), brought forward because Kyle put the story nights
 first on 5 December 2026. Night 2's people come before it because the Walkers are in these chapters too, and
@@ -45,8 +48,8 @@ ship's rail and a voice, so his body stays with the borrowers' batch.
   alone.
 - Gritty, never toy-like. Nothing clean and nothing bright. A child is a small person and not a doll: no oversized
   eyes, no smooth round face.
-- **The photographs.** None exist for these people. Make one set for each as the art line says, and put each set's
-  sheet beside the built body's sheet in the hand-over.
+- **The photographs.** None exist for these people. `PEOPLE-PHOTOS-REST`, part 1, makes one set for each (Codex's
+  picture tool); put each set's sheet beside the built body's sheet in the hand-over.
 - Each person takes the entry in `src/world/cast.js` that is there today (Clinker's boy has none: add his), each
   one's row leaves `CAST_STAND_INS`, and `tools/test-story-people.mjs` is brought up to date.
 - Animation: stand, walk and talk for each; the boy's run; Bo's turn of the head; the line's shuffle; the poses
