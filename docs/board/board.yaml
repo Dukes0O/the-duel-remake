@@ -1333,6 +1333,19 @@ tasks:
     locks: []
     details: "docs/board/cards/FOOT-BOXES-ASIDE.md"
 
+  # Kyle, 7 December 2026: "needs wholesale correcting throughout the game, not just this level."
+  - id: BOXES-ASIDE-ALL
+    title: "Every screen: information boxes stand at the edges by default; the middle holds only the aim and what asks for attention"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "UI"
+    size: "M"
+    status: "ready"
+    needs: [FOOT-BOXES-ASIDE]
+    locks: []
+    details: "docs/board/cards/BOXES-ASIDE-ALL.md"
+
   - id: CARS-ON-THE-ROAD
     title: "Measure whether cars' tyres sink into the road's drawn surface in the Scablands, as people's boots did"
     owner: "claude"
