@@ -265,6 +265,30 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   separately, so the town's crowd can use all four mixes of one body; the eight walkers on Night 2 use the first
   head with the first shade (walkers 1 to 4, Hesp being walker 4) and the second head with the second shade (walkers
   5 to 8). Each body keeps its far level of at most 1,740 triangles, which the game will draw for the town's crowd.
+- **Walkers, round 1 (Claude, 7 December 2026), not yet scored.** `tools/blender/people-walker.py` builds the walkers'
+  bodies from one table, `BODIES`, with the rows for bodies 1 and 2 filled. Body 1 (walkers 1 and 5) is dressed from
+  walker 1's photographs on the male base: his dark broad-brimmed hat, his brown-grey short coat over the sandy
+  waistcoat, his tan pack and the brown roll across its bottom. Body 2 (walkers 2 and 6) is dressed from walker 2's
+  photographs on the female base: her charcoal headscarf, the belted oatmeal tabard, the patched grey sleeves and the
+  grey roll across the top of her dark pack. Each head is carved from the first face's photographs, and the second
+  face is painted from the `alt-head` photographs, fitted by the eyes, nose tip and chin. The hat's brim is too broad
+  to carve, so it is built as its own thin ring from the head photographs' outlines. Every lesson from Rell, Dace and
+  Moss is in from the start, and the lower face's lift on walker 6 aims at her own cheek's brightness, so her darker
+  skin is not lightened. The pack and both rolls are solids painted only from their own parts of the photographs;
+  body 2's roll is painted from the back and side, because her head crosses it from the front. In
+  `src/world/story-people-view.js`, `WALKER_LOOKS` gives each walker a body, a face and a shade, and `WALKER_SHADES`
+  gives each body its second shade: body 1's coat becomes oatmeal and body 2's tabard peat brown. The view copies a
+  body's shape once for each look it draws, as the bullet above settles. Body 1 has 6,493 triangles near and 1,687
+  far in 494 KB; body 2 has 5,927 near and 1,687 far in 478 KB. The game scales each body to its walker's height on
+  the cast list (1.75, 1.73, 1.63 and 1.61 m). `tools/test-walker-looks.mjs` checks that both levels of both bodies
+  carry the second face's positions and the garment mark, and that in all four mixes the second face moves only head
+  points and the second shade colours only marked points. The sheet shows all four at talk distance, the four
+  together at the Night 2 gate at 8 m, eight far-level walkers at 13 m in all four mixes, the handcart push and
+  sleep, and full length beside the photographs: `docs/board/looks/people-night-2-walkers/round-1.jpg`.
+  `tools/test-blender-output.mjs` failed before this round because it did not list the trial people's scripts; it now
+  lists Wim's, Rell's, Dace's, Moss's and the walkers', with the child's table as a library. Left over: the
+  game has no pose for standing a watch for the walkers (its `lookout` pose is the road rat's only), so walkers 2 and
+  5 at the exile watch stand.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

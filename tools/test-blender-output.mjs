@@ -71,6 +71,10 @@ const generators = [
   {script:'tools/blender/ash-buggy.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/cars/ash-raider-buggy.glb']},
   // The Night 1 cast and crew have their own fitted bodies. Each crew member also has a separate first-person arm recipe.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
+  // PEOPLE-REBUILD-NIGHT-2: the story people's trial bodies, drawn only by the camera stand until they move into the game.
+  ...[['wim', ['wim', 'base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2']]]
+    .map(([name, ids]) => ({script:'tools/blender/people-' + name + '.py', args:[], recipeOnly:true,
+      glb:ids.map(id => 'public/assets/models/wasteland/trial/' + id + '.glb')})),
   armPlans[0],
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,
@@ -481,7 +485,7 @@ check('all Blender asset generators are covered', () => {
       assert.ok(source.includes('from '+module+' import '), script+' imports '+module);
     }
   }
-  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','people-head.py','photo_carve.py','evidence_date.py',...Object.values(crewLibraries).flat().map(module => module+'.py')].includes(name))
+  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','people-head.py','child_proportions.py','photo_carve.py','evidence_date.py',...Object.values(crewLibraries).flat().map(module => module+'.py')].includes(name))
     .map(name => `tools/blender/${name}`);
   assert.deepEqual(actual.sort(), [...generators.filter(item => item.script.startsWith('tools/blender/')), ...reviewHelpers, ...privateGenerators, ...nativeGenerators, ...kitGenerators].map(item => item.script).sort());
 });

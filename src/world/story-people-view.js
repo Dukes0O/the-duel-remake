@@ -43,6 +43,56 @@ function trialSource(person) {
   return '/assets/models/wasteland/trial/' + person.trialBody + '.glb';
 }
 
+// PEOPLE-REBUILD-NIGHT-2, "How a walker body carries two heads and two coats". Two walkers share each body: which
+// body each walker wears, which of its two faces (0 the first, 1 the second) and which shade of its outer garment.
+// The head and the shade are taken separately, so all four mixes of one body can be drawn. Trial bodies only: a walker
+// wears a look only while the camera stand names her trial body.
+export const WALKER_LOOKS = Object.freeze({
+  'walker-1': Object.freeze({body: 'walker-1', head: 0, shade: 0}),
+  'walker-5': Object.freeze({body: 'walker-1', head: 1, shade: 1}),
+  'walker-2': Object.freeze({body: 'walker-2', head: 0, shade: 0}),
+  'walker-6': Object.freeze({body: 'walker-2', head: 1, shade: 1}),
+});
+// Each body's second shade of its outer garment, multiplying the photographed cloth: another undyed tone, a clear step
+// lighter or darker than the first, never a dyed colour. Body 1's brown-grey coat becomes oatmeal; body 2's oatmeal
+// tabard becomes peat brown.
+export const WALKER_SHADES = Object.freeze({
+  'walker-1': Object.freeze([1.65, 1.56, 1.32]),
+  'walker-2': Object.freeze([.52, .46, .4]),
+});
+
+function walkerLook(person) {
+  const look = WALKER_LOOKS[person.figure ?? person.id];
+  if (!look || look.body !== person.trialBody) return null;
+  return {...look, ...(person.trialLook ?? {})};
+}
+
+// The body's shape is copied once for each look and shared by everyone who wears it: the second face's picture
+// positions take the first's place when the look asks for the second head, and only the points marked as the outer
+// garment take the second shade.
+function wearLook(figure, look, looks, source) {
+  const key = source + '|' + look.head + '|' + look.shade;
+  let worn = looks.get(key);
+  if (!worn) {
+    const geometry = figure.body.geometry.clone();
+    const second = geometry.getAttribute('uv1'), marks = geometry.getAttribute('_garment');
+    if (!second || !marks) throw new Error('A walker body without its second face or garment mark: ' + source);
+    if (look.head) geometry.setAttribute('uv', second.clone());
+    const tone = look.shade ? WALKER_SHADES[look.body] : [1, 1, 1];
+    const colours = new Float32Array(marks.count * 3).fill(1);
+    for (let i = 0; i < marks.count; i++) if (marks.getX(i) > .5) colours.set(tone, i * 3);
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    const material = figure.body.material.clone();
+    material.onBeforeCompile = figure.body.material.onBeforeCompile;
+    material.vertexColors = true;
+    worn = {geometry, material};
+    looks.set(key, worn);
+  }
+  figure.body.geometry = worn.geometry;
+  figure.body.material = worn.material;
+  figure.look = look;
+}
+
 function poseBone(joint, pitch = 0, yaw = 0, roll = 0, under = null) {
   // Gestures are authored about the standing figure's axes. In these rigs a
   // thigh bone points down and the opposite arm's bind axes are mirrored.
@@ -133,7 +183,9 @@ function soleVertices(body, floor, height) {
   return [...new Set(best.flatMap(side => [...side.values()].map(point => point.index)))];
 }
 
-function makeFigure(id, asset, trial = null) {
+// `level`: a trial body draws its near level unless the camera stand asks for its far level, the one the town's crowd
+// will see.
+function makeFigure(id, asset, trial = null, level = 'near') {
   const profile = STORY_FIGURES[id];
   const {source, node: bodyNode} = trial ? {source: trial, node: null} : CAST_BODIES[storyBodyId(id)];
   const piece = source === FOLK ? asset.scene.getObjectByName(bodyNode) : asset.scene;
@@ -151,8 +203,9 @@ function makeFigure(id, asset, trial = null) {
       else if (action !== 'wear') props.push({node, action});
     }
     if (!node.isSkinnedMesh) return;
+    const far = node.userData?.lod === 'far' || node.name.includes('-far');
     if (((source === WALKERS || source === TIN_PEOPLE || source === OPEN_FIGURES_2) && node.name !== bodyNode) ||
-        ((trial || source.startsWith(STORY_SOURCES.crew)) && (node.userData?.lod === 'far' || node.name.includes('-far')))) removed.push(node);
+        (!trial && source.startsWith(STORY_SOURCES.crew) && far) || (trial && far !== (level === 'far'))) removed.push(node);
     else body = node;
   });
   for (const mesh of removed) { mesh.removeFromParent(); mesh.skeleton?.dispose(); }
@@ -833,7 +886,7 @@ export function createStoryPeopleView(loadAsset) {
   const group = new THREE.Group();
   group.name = 'Wasteland story people';
   group.visible = false;
-  const assets = new Map(), figures = new Map();
+  const assets = new Map(), figures = new Map(), looks = new Map();
   let cast = EMPTY, time = null, disposed = false;
   const populate = async (people, open) => {
     const sources = people.map(sourceFor);
@@ -843,7 +896,9 @@ export function createStoryPeopleView(loadAsset) {
     await Promise.all(people.map(async (person, index) => {
       const asset = await assets.get(sources[index]);
       if (disposed || cast !== people) return;
-      const figure = makeFigure(person.figure ?? person.id, asset, trialSource(person));
+      const figure = makeFigure(person.figure ?? person.id, asset, trialSource(person), person.trialLevel);
+      const look = trialSource(person) && walkerLook(person);
+      if (look) wearLook(figure, look, looks, sources[index] + (person.trialLevel === 'far' ? '|far' : ''));
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
       if ((person.figure ?? person.id) === 'rell' && trialSource(person)) addSaltRake(figure);
       if ((person.figure ?? person.id) === 'dace' && trialSource(person)) addLantern(figure);
@@ -924,6 +979,8 @@ export function createStoryPeopleView(loadAsset) {
       disposed = true;
       for (const figure of figures.values()) releaseFigure(figure);
       for (const request of assets.values()) request.then(disposeFigureAsset, () => {});
+      for (const {geometry, material} of looks.values()) { geometry.dispose(); material.dispose(); }
+      looks.clear();
       figures.clear();
       assets.clear();
       group.removeFromParent();

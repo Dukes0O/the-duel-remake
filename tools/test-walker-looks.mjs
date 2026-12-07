@@ -1,0 +1,136 @@
+// PEOPLE-REBUILD-NIGHT-2, "How a walker body carries two heads and two coats". Each walker trial body (trial/walker-1.glb,
+// trial/walker-2.glb) carries, at both its levels, a second set of picture positions that differs from the first only
+// on the head, and a mark on every point of its outer garment. The game's view gives each walker its body, face and
+// shade (WALKER_LOOKS): the second face moves only head points to the second face, and the second shade colours only
+// marked points. No renderer, storage or network: the real files and the real view, in memory.
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createStoryPeople} from '../src/world/jobs/story-people.js';
+import {createStoryPeopleView, WALKER_LOOKS, WALKER_SHADES} from '../src/world/story-people-view.js';
+
+const BODIES = ['walker-1', 'walker-2'];
+const LIMITS = {near: 6500, far: 1740};
+
+async function load(path) {
+  const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+  const loader = new GLTFLoader();
+  // Node does not decode embedded JPEGs; the geometry and rig are the real ones.
+  loader.register(() => ({name: 'TEST_TEXTURE', loadTexture: () => Promise.resolve(new THREE.Texture())}));
+  return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+}
+
+// Points carried by the head and neck joints (more than half their weight).
+function headPoints(mesh) {
+  const names = mesh.skeleton.bones.map(b => b.name.replace(/_\d+$/, '').replace(/\./g, ''));
+  const joints = new Set(names.flatMap((name, i) => ['head', 'neck'].includes(name) ? [i] : []));
+  assert.ok(joints.has(names.indexOf('head')), mesh.name + ' has a head joint');
+  const index = mesh.geometry.attributes.skinIndex, weight = mesh.geometry.attributes.skinWeight;
+  const out = new Uint8Array(index.count);
+  for (let i = 0; i < index.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (joints.has(index.getComponent(i, k))) w += weight.getComponent(i, k);
+    out[i] = w > .5 ? 1 : 0;
+  }
+  return out;
+}
+
+const same = (a, b, i) => a.getX(i) === b.getX(i) && a.getY(i) === b.getY(i);
+
+// The files themselves.
+const levels = {};
+for (const body of BODIES) {
+  const path = '/assets/models/wasteland/trial/' + body + '.glb';
+  assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
+  const {scene} = await load(path);
+  const meshes = [];
+  scene.traverse(node => { if (node.isSkinnedMesh) meshes.push(node); });
+  const found = {};
+  for (const mesh of meshes) {
+    const level = mesh.userData.lod === 'far' || mesh.name.includes('-far') ? 'far' : 'near';
+    assert.ok(!found[level], body + ' has one ' + level + ' level');
+    const g = mesh.geometry, uv = g.attributes.uv, uv1 = g.attributes.uv1, marks = g.attributes._garment;
+    assert.ok(uv1 && uv1.count === uv.count, body + ' ' + level + ': the second face\'s picture positions');
+    assert.ok(marks && marks.count === uv.count, body + ' ' + level + ': the garment mark');
+    assert.ok(g.index.count / 3 <= LIMITS[level], body + ' ' + level + ' triangle budget');
+    const head = headPoints(mesh);
+    let moved = 0, marked = 0;
+    for (let i = 0; i < uv.count; i++) {
+      const m = marks.getX(i);
+      assert.ok(m === 0 || m === 1, body + ' ' + level + ': a garment mark is 0 or 1');
+      marked += m;
+      if (!same(uv, uv1, i)) {
+        assert.equal(head[i], 1, body + ' ' + level + ': point ' + i + ' leads to the second face but is not on the head');
+        moved++;
+      }
+    }
+    assert.ok(moved >= (level === 'near' ? 300 : 60), body + ' ' + level + ': the head carries the second face (' + moved + ' points)');
+    assert.ok(marked >= (level === 'near' ? 200 : 40) && marked < uv.count / 2, body + ' ' + level + ': the garment is marked (' + marked + ' points)');
+    found[level] = {mesh, head, moved, marked};
+    console.log(body, level, g.index.count / 3, 'triangles,', moved, 'points to the second face,', marked, 'garment points');
+  }
+  assert.deepEqual(Object.keys(found).sort(), ['far', 'near'], body + ' has a near and a far level');
+  levels[body] = found;
+}
+
+// The looks the game gives the four walkers of round 1.
+assert.deepEqual(WALKER_LOOKS['walker-1'], {body: 'walker-1', head: 0, shade: 0});
+assert.deepEqual(WALKER_LOOKS['walker-5'], {body: 'walker-1', head: 1, shade: 1});
+assert.deepEqual(WALKER_LOOKS['walker-2'], {body: 'walker-2', head: 0, shade: 0});
+assert.deepEqual(WALKER_LOOKS['walker-6'], {body: 'walker-2', head: 1, shade: 1});
+for (const body of BODIES) {
+  const tone = WALKER_SHADES[body];
+  assert.equal(tone.length, 3);
+  // Undyed: the three channels within a fifth of each other, and a clear step from the photographed cloth.
+  assert.ok(Math.max(...tone) / Math.min(...tone) < 1.4, body + ': the second shade is undyed');
+  assert.ok(Math.abs(tone.reduce((a, b) => a + b) / 3 - 1) > .25, body + ': the second shade is a clear step lighter or darker');
+}
+
+// The view: each body at each level, in all four mixes of face and shade, and each walker in its own look.
+const assets = new Map();
+const loadAsset = path => { if (!assets.has(path)) assets.set(path, load(path)); return assets.get(path); };
+async function worn(person) {
+  const view = createStoryPeopleView(loadAsset);
+  const job = {storyPeople: [person]};
+  view.update(job, {x: 0, z: 3}, 0);
+  await view.group.userData.ready;
+  assert.ifError(view.group.userData.loadError);
+  view.update(job, {x: 0, z: 3}, 1 / 60);
+  let mesh = null;
+  view.group.traverse(node => { if (node.isSkinnedMesh) { assert.ok(!mesh, 'one body drawn'); mesh = node; } });
+  return {view, mesh};
+}
+const cases = [];
+for (const body of BODIES) for (const level of ['near', 'far']) for (const [head, shade] of [[0, 0], [1, 0], [0, 1], [1, 1]])
+  cases.push({id: body, body, level, look: {head, shade}, expect: {head, shade}});
+for (const id of ['walker-1', 'walker-5', 'walker-2', 'walker-6'])
+  cases.push({id, body: WALKER_LOOKS[id].body, level: 'near', look: null, expect: WALKER_LOOKS[id]});
+for (const {id, body, level, look, expect} of cases) {
+  const person = createStoryPeople([{id, position: {x: 0, y: 0, z: 0}}])[0];
+  person.trialBody = body;
+  if (level === 'far') person.trialLevel = 'far';
+  if (look) person.trialLook = look;
+  const {view, mesh} = await worn(person);
+  const name = `${id} on ${body}, ${level}, face ${expect.head + 1}, shade ${expect.shade + 1}`;
+  const source = levels[body][level], g = mesh.geometry, original = source.mesh.geometry.attributes;
+  assert.equal(g.attributes.position.count, original.position.count, name + ': the ' + level + ' level is drawn');
+  const uv = g.attributes.uv, colour = g.attributes.color, marks = original._garment;
+  assert.ok(colour, name + ': the shade is drawn by point');
+  assert.ok(mesh.material.vertexColors, name + ': the material reads the shade');
+  let moved = 0, shaded = 0;
+  for (let i = 0; i < uv.count; i++) {
+    const expected = expect.head ? original.uv1 : original.uv;
+    assert.ok(same(uv, expected, i), name + ': point ' + i + ' has the wrong picture position');
+    if (!same(uv, original.uv, i)) { assert.equal(source.head[i], 1, name + ': a point off the head moved'); moved++; }
+    const tinted = [0, 1, 2].some(c => colour.getComponent(i, c) !== 1);
+    if (tinted) { assert.equal(marks.getX(i), 1, name + ': an unmarked point took the shade'); shaded++; }
+    if (expect.shade && marks.getX(i) === 1)
+      assert.deepEqual([0, 1, 2].map(c => +colour.getComponent(i, c).toFixed(4)), WALKER_SHADES[body].map(v => +v.toFixed(4)), name);
+  }
+  assert.equal(moved, expect.head ? source.moved : 0, name + ': head points moved');
+  assert.equal(shaded, expect.shade ? source.marked : 0, name + ': points in the second shade');
+  view.dispose();
+}
+console.log('Walker looks: both levels of both bodies carry the second face and the garment mark; ' + cases.length +
+  ' looks change only head points and marked points.');
