@@ -2178,3 +2178,28 @@ night (High 18.6 ms against 18.5 in tremblant-snow and frame-pacing, and the aud
 0.1 is within tolerance." So this release passed with those three, as the 30 November one did. The save copies and the
 rebuild had one independent review in three rounds; the arms had Kyle's look.
 
+## Release, 7 December 2026 (Claude, Release Manager)
+
+Released, none behind a switch: SHOW-LEADERBOARD (`8b5c8ece4` to `2cfd26cac`, with the fixes from its independent
+review): one Show Night board for everyone on the laptop, kept by the live server's new `tools/show-board-plugin.mjs`
+as `show-night-board.json` in the saves folder, and kept in memory only outside the live game. CAREER-REBUILD-REMOVE
+(`dcdfe8c1e`): the one-time rebuild of SpikeyFerns and dukes00 has run, so its code, notice and suite are out.
+QA-CONTROLS-FIRST-USE-FLAKY (`73bcce130`): extra setup counts a Back hold only while the button is still down.
+
+Merged behind `dev` switches, unchanged for players: ASH-VEHICLES (the raider buggy's firepot, the scout bike and the
+ember hauler), HOME-SNEAKS rounds 1 and 2, OPEN-T-SALT-MILE, OPEN-T-FINDS, OPEN-T-ROAD, WILD-PLENTY, NIGHTS-THINGS
+part 8, HARM-THROWN-OUT, and PEOPLE-REBUILD-NIGHT-2 (Wim, Rell, Dace, Moss and walkers 1, 2, 5 and 6). The board's
+bulletin is a tool. The one new switch, `wildlife-plenty`, is `dev`.
+
+Checks: the night check of 7 December on `e49b13a21`, a full night. Suites: 832 of 834 passed. The two failures are in
+the Night 2 people work behind `story-choices`: `test-review-evidence` (the look sheets had no review notes; cured at
+`fc6ae99bd`) and `test-walk-solids` (walker 1's cart covers new walk-grid cells; the people session is correcting the
+table). Combat balance passed with no flags, and the frame stage passed all six of its scenes. Windows stopped the
+night at six hours again (QA-NIGHT-TIME-LIMIT), with 288 browser scenes passed, 4 failed and 43 not reached. Claude ran
+those 43 and the failed ones on the same commit: 43 of 46 passed, and `water-road` passed alone after timing out on a
+busy laptop. `look-furnace-open` (Old Smoke 0.217 m above the furnace step, behind `story-everburn`) and `night-1-look`
+(neither the door nor the cart in view at 40 m, behind `story-choices`) fail in switched-off work and have their cards
+(QA-FURNACE-SEAT, QA-NIGHT-1-LOOK-DOOR); `audio-baseline` is the standing control (QA-AUDIO-BASELINE-CONTROL). The
+release commit adds only notes, review sheets and the board since `e49b13a21`. Kyle, the same morning, on a night that
+ran past six hours: the checks are too heavy and not tailored to what was built; rules 13 and 19 are rewritten to his
+word ("Yes, make it a rule") and merge with the night tool's change.

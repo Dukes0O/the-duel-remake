@@ -24,8 +24,6 @@ A hold stays until Kyle lifts it. Delete a line here when its work is done or Ky
 - **Blender model cards:** a new one waits for Claude's list of places where code-drawn work would help. Kyle exempted
   the Bully and the desert and city wildlife on 19 November.
 
-- **The next release, with the shared Show Night board (6 December 2026, Claude).** It ships on the morning of 7 December from the commit the full night check passes, with that night's frames; the night check is the release gate's full tier, so no second five-hour run is made in the day. The release of 6 December at `52bb3d41f` has its browser scenes settled (310 of 323 passed in the release check, 12 more passed alone, and `bowl-night-pay` failed only because the scene checked too early, fixed at `89aeb7fef`); its frame stage is the same night's.
-- **Codex's new cards go to Claude today (Kyle, 6 December 2026).** "I'd asked earlier to have codex sessions routed to Claude for the day. Extend that for today." As on the night of 5 December, a Codex card that becomes ready today is claimed and built by Claude. A card Codex is already building (HOME-SNEAKS) finishes where it is. Delete this line on 7 December.
 
 ## Codex's cloud, night of 2 to 3 December 2026
 

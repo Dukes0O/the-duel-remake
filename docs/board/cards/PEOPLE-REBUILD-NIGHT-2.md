@@ -340,12 +340,91 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   rounder and softer than the strong jaw in her photograph; a neck a little thin below the jaw; and from the side
   her curls drawn out in short streaks. The neck is mended for every body in the next run of
   `tools/blender/people-walker.py`, when the second face's picture takes in the neck from its own photographs.
+- **Walkers, bodies 3 and 4, round 1 (Claude, 7 December 2026, 03:13): the independent judge scored walker 3 79,
+  walker 7 80, Hesp 78 and walker 8 79 at talk distance, and the four 84 at 8 m.** With her neck mended, walker 6
+  rose to 85. `BODIES` in
+  `tools/blender/people-walker.py` now has rows for body 3 (walkers 3 and 7, 1.83 and 1.81 m) and body 4 (Hesp,
+  walker 4, and walker 8, 1.69 and 1.68 m), read off `walker-3-*.jpg` and `walker-4-*.jpg`. Body 3 wears the dented
+  tan field hat (its brim a ring of its own, its heights read on the profile head photograph, where the front one
+  sees its sides from below), the pocketed canvas vest over the dark shirt, the pack and the oatmeal roll standing on
+  end beside it on his right (`upright`). Body 4 wears the pale knotted headscarf, the long dark smock, the
+  two-pocket pack and the brown roll across below it; her loose silver locks beside the jaw are two pieces cut from
+  the head photographs (`head_piece`), each with a copy painted for walker 8 from walker 8's own photographs in the
+  same place. The smock walks as Moss's coat sits (`drape_over_knees`, from 11 cm above the knee to near the hem,
+  in seven broad folds). From the start: only clearly blue pixels are backdrop; the chin read on the front body
+  photograph (body 3 at row 257, 7.5 heads tall, body 4 at row 247, 7.95); the vest and smock toned warmer for the
+  game's daylight; the garment marks cut by the photographs' shirt (body 3's V narrowing from 8.5 cm either side to
+  its point at row 505; body 4's collar and placket); relaxed hands; the packs, rolls and back pieces painted only
+  from the rear and side photographs. Body 4's sides take her front photographs' hair (`frame`); body 3's do not,
+  because under his hat the front photograph's grey hair drawn round his cheeks blotched them. Second shades
+  (`WALKER_SHADES`): body 3's vest a darker grey-brown dun (0.60, 0.58, 0.56), body 4's dark smock a light fawn
+  (1.70, 1.60, 1.35). The mend for every body: below the chin, the second face's copy of the head takes the second
+  face's own front photograph's skin wherever it shows skin, in front of 2 to 5 cm behind the head's middle; walkers
+  1 and 2 were rebuilt with that one change. Body 3 has 6,213 triangles near and 1,687 far in 501 KB; body 4 has
+  6,363 and 1,687 in 505 KB (its smock 14 round and its locks 6, to fit). The camera stand draws this pair with
+  `PEOPLE_STAND_TRIAL=walkers-2`, adding a row of walkers 5 and 6 at talk distance for their necks, and walking for
+  Hesp's smock. Sheet: `docs/board/looks/people-night-2-walkers-2/round-1.jpg`. Left over: the stand measures body 3
+  at 6.87 heads against the photograph's 7.5, so his chin or hat needs a measure; the underside of his brim and his
+  collar show streaks of skin colour; body 4's colours by day read pale beside her photograph.
+- **Walkers, bodies 3 and 4, round 2 (Claude, 7 December 2026, 10:59): the independent judge scored walker 3 85,
+  walker 7 85, Hesp 83 and walker 8 82 at talk distance, and the four 85 at 8 m.** Measured on the models and photographs
+  first. Every chin on a head photograph is now the chin's foot, where the front photographs and the body photograph
+  mark it: round 1 read body 3's profile chin at the chin's front (row 900, now 947), and Hesp's chins high (708 and
+  840, now 734 and 896), so body 3's head was drawn 14% too deep and Hesp's 4% too wide and 12% too deep; walker 8's
+  profile eyes were read at her mouth (row 403, now 300), so her profile was painted at half size and her cheek's
+  skin spread over her auburn hair. Body 3: under the brim the front outline follows his hair and ears (round 1 kept
+  the brim's underside, 0.215 m across against 0.18 m), and `narrow_face` brings his face in front of the ears to the
+  front photograph's own outline (0.0675 m half width at the cheeks to 0.0575 m at the jaw); the head is now 0.17 m
+  across at the ears. His moustache's hair is made a neutral grey of its own lightness (`grey_hair`), so it reads
+  grey, not dark brown. The vest's top 2.5 cm takes the shirt collar's colour wherever it was painted as skin
+  (`collar_cloth`). His hand is drawn at bodies 1 and 2's mean share of the height (0.9 of his photograph's); the
+  finger bends were already theirs. Body 4: the orange knobs were her locks' tops, cut from boxes that were two
+  thirds cheek skin and the top of her ear; the boxes now hold her silver hair, and each lock is a thin hank that
+  comes out of the scarf at the temple and hangs close beside the cheek. Her sleeves (1.03, 0.98, 0.86) and the pale
+  shawl in the smock's picture (`pale_tones`, above lightness 105) are warmed toward the photograph's taupe. The
+  second smock shade is (1.85, 1.80, 1.70), from (1.70, 1.60, 1.35): a clearer step at 13 m, and less yellow
+  (a first build at (2, 1.95, 1.8) turned her shawl a clean cream). Body 3 has 6,213 triangles near and 1,686 far in
+  499 KB; body 4 6,363 and 1,687 in 506 KB. The stand's measures line now also gives the height to the jaw's foot on
+  the model (the lowest middle point with three quarters of the head's weight): walker 3 6.87 heads by the stand's
+  chin, 7.25 to the jaw's foot, against 7.5 in the photograph (his face ends at 1.585 m on the model, 7.44 heads; the
+  stand's chin reaches the neck's front at 1.562 m); Hesp 7.70 and 8.08 against 7.95. Sheet:
+  `docs/board/looks/people-night-2-walkers-2/round-2.jpg` (the walkers 5 and 6 row is gone). Left over: by lamp light
+  a thin dark line still crosses walkers 3 and 7's throats at the collar; Hesp's face keeps its softened lines.
+- **Walkers 3, 7, 4 (Hesp) and 8 (bodies 3 and 4) are finished, and so are all eight walkers (Claude, 7 December
+  2026).** The same independent judge scored walker 3 79 then 85, walker 7 80 then 85, Hesp 78 then 83 and walker 8
+  79 then 82 at talk distance, and the four 85 at 8 m; after round 2 what was left on each body came to two points or
+  less, so round 2 was the last for both. At 13 m each body splits into two shades, which is enough for a crowd. At
+  talk distance a player may still notice orange skin streaks at body 3's collar and down the side of his jaw, with a
+  thin dark line across his throat by lamp light; Hesp's and walker 8's locks falling as flat, stiff strips (from
+  three-quarters walker 8's look like a cap's ear flaps); a black slit in the smock at the women's right hip beside the
+  hand; and Hesp's deep lines softened by the photo painting. The black slit is closed after the merge, as a small
+  mend on its own.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
   process.
 - **After Wim, Rell and Dace:** Night 2's scout, pursuer and Wash crews, which reuse the three Ash bodies merged on
   6 December 2026.
+- **How Night 2's Ash men wear the three Ash bodies (settled by Claude, 7 December 2026, before the code).** Today
+  none of them has a body. `ashAppearance` in `src/world/ash-bodies.js` gives every `night-2-` kind no role, so the
+  scout and the pursuer are drawn as the old block figures; the brand view keeps rider crews as blocks whenever
+  Night 2 runs (`keepRoadCrew`); and `createMountedAsh` skips Night 2. The Ash raider buggy is an open frame with no
+  driver of its own (`src/wasteland-vehicles.js`: the people line supplies the occupant), so all three buggies at the
+  Wash drive round the camp with nobody in the seat. Each man takes one of the three bodies, with no new model and
+  no change to the rule (pace, health, reach and routes stay as they are):
+
+  | Who | Body | Why |
+  | --- | --- | --- |
+  | The scout (`night-2-scout`), who counts the lamps by the pump and runs for the wall | The smotherer, grey coat | Tall and thin, hood up, face covered: a man sent to see and not be seen, and light (40 to put down). The grey coat shows against the dark street better than the charcoal. |
+  | The pursuer (`night-2-pursuer`), who cuts the player off at the west opening during the chase | The thrower, grey coat | Short and heavy: the one man in Night 2 who takes 80 to put down, and he looks it. He carries his sacks and never throws one; the drawing plays a throw only while the rule has a sack in the air, and his kind has none. |
+  | The Wash crews (`night-2-wash-crew`), who climb out of a wrecked buggy and run for the camp | The raider, grey and charcoal by turn, as on the road | Every Ash Man who rides is the raider, so the man who climbs out of a buggy is the man who drove it. |
+  | The three Wash riders in their buggies: on the siege ring, waiting by the car, and in the fight | The raider's lighter level, seated at the wheel | As every other Ash rider is seated; the seat empties when the crew climbs out. |
+
+  What stays drawn in code: the health bar, the small pool, the flamer's ash cloud. Checks: `test-onfoot-figures`,
+  whose Night 2 line that a stock driver comes back changes to the rider being seated (the change asked for),
+  `test-night-2`, `test-night-2-rest`, `test-people-bodies`, the four guards and the build, and pictures in the running
+  game at Night 2's own light of the scout at the pump, the pursuer at the west opening, a crew man from a wrecked
+  buggy and a rider at the wheel of a buggy on the siege ring and in the fight.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men

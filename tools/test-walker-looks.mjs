@@ -1,5 +1,5 @@
-// PEOPLE-REBUILD-NIGHT-2, "How a walker body carries two heads and two coats". Each walker trial body (trial/walker-1.glb,
-// trial/walker-2.glb) carries, at both its levels, a second set of picture positions that differs from the first only
+// PEOPLE-REBUILD-NIGHT-2, "How a walker body carries two heads and two coats". Each walker trial body (trial/walker-1.glb
+// to trial/walker-4.glb) carries, at both its levels, a second set of picture positions that differs from the first only
 // on the head, and a mark on every point of its outer garment. The game's view gives each walker its body, face and
 // shade (WALKER_LOOKS): the second face moves only head points to the second face, and the second shade colours only
 // marked points. No renderer, storage or network: the real files and the real view, in memory.
@@ -10,7 +10,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createStoryPeople} from '../src/world/jobs/story-people.js';
 import {createStoryPeopleView, WALKER_LOOKS, WALKER_SHADES} from '../src/world/story-people-view.js';
 
-const BODIES = ['walker-1', 'walker-2'];
+const BODIES = ['walker-1', 'walker-2', 'walker-3', 'walker-4'];
 const LIMITS = {near: 6500, far: 1740};
 
 async function load(path) {
@@ -74,11 +74,15 @@ for (const body of BODIES) {
   levels[body] = found;
 }
 
-// The looks the game gives the four walkers of round 1.
+// The looks the game gives the eight walkers: walkers 1 to 4 the first face and shade, walkers 5 to 8 the second.
 assert.deepEqual(WALKER_LOOKS['walker-1'], {body: 'walker-1', head: 0, shade: 0});
 assert.deepEqual(WALKER_LOOKS['walker-5'], {body: 'walker-1', head: 1, shade: 1});
 assert.deepEqual(WALKER_LOOKS['walker-2'], {body: 'walker-2', head: 0, shade: 0});
 assert.deepEqual(WALKER_LOOKS['walker-6'], {body: 'walker-2', head: 1, shade: 1});
+assert.deepEqual(WALKER_LOOKS['walker-3'], {body: 'walker-3', head: 0, shade: 0});
+assert.deepEqual(WALKER_LOOKS['walker-7'], {body: 'walker-3', head: 1, shade: 1});
+assert.deepEqual(WALKER_LOOKS['walker-4'], {body: 'walker-4', head: 0, shade: 0});
+assert.deepEqual(WALKER_LOOKS['walker-8'], {body: 'walker-4', head: 1, shade: 1});
 for (const body of BODIES) {
   const tone = WALKER_SHADES[body];
   assert.equal(tone.length, 3);
@@ -104,7 +108,7 @@ async function worn(person) {
 const cases = [];
 for (const body of BODIES) for (const level of ['near', 'far']) for (const [head, shade] of [[0, 0], [1, 0], [0, 1], [1, 1]])
   cases.push({id: body, body, level, look: {head, shade}, expect: {head, shade}});
-for (const id of ['walker-1', 'walker-5', 'walker-2', 'walker-6'])
+for (const id of ['walker-1', 'walker-5', 'walker-2', 'walker-6', 'walker-3', 'walker-7', 'walker-4', 'walker-8'])
   cases.push({id, body: WALKER_LOOKS[id].body, level: 'near', look: null, expect: WALKER_LOOKS[id]});
 for (const {id, body, level, look, expect} of cases) {
   const person = createStoryPeople([{id, position: {x: 0, y: 0, z: 0}}])[0];
@@ -132,5 +136,5 @@ for (const {id, body, level, look, expect} of cases) {
   assert.equal(shaded, expect.shade ? source.marked : 0, name + ': points in the second shade');
   view.dispose();
 }
-console.log('Walker looks: both levels of both bodies carry the second face and the garment mark; ' + cases.length +
+console.log('Walker looks: both levels of all four bodies carry the second face and the garment mark; ' + cases.length +
   ' looks change only head points and marked points.');
