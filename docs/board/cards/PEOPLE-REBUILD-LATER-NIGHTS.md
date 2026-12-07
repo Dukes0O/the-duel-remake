@@ -49,7 +49,8 @@ ship's rail and a voice, so his body stays with the borrowers' batch.
 - Each person takes the entry in `src/world/cast.js` that is there today (Clinker's boy has none: add his), each
   one's row leaves `CAST_STAND_INS`, and `tools/test-story-people.mjs` is brought up to date.
 - Animation: stand, walk and talk for each; the boy's run; Bo's turn of the head; the line's shuffle; the poses
-  named above.
+  named above. Standing a watch on the fence, for the line on the last night, is built here: it was listed for the
+  walkers on `PEOPLE-REBUILD-NIGHT-2`, where no scene puts anyone on a watch.
 
 ## Checks
 

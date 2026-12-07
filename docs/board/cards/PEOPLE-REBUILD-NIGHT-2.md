@@ -481,6 +481,38 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
     `[-2,-1]` and `[1,2]`; walker 6's `[-1,1]` for z -4 and -3 became `[-2,2]`; walker 3, the tallest, gained
     `[-2,-1]` and `[1,2]` at y 4 for z -4 and -3. The ground rows are unchanged. `test-story-people` keeps each of
     the four pushers' hands within 4.5 cm of the iron grip through the stride.
+- **Moss's next step: one body in place of his three old drawings (settled by Claude, 7 December 2026, before the
+  code).** Where each old drawing is shown today, and what replaces it, in this order:
+  1. **Tin Town's folk, in the released game.** The Scablands scene stands seven figures from `scablands/folk.glb`
+     in Tin Town (`src/world/brand-auntie.js`, `FOLK`); Moss is the second (`moss root`), standing still, about 1.65 m
+     tall. Auntie's figure there was replaced the same way already: the scene loads her own body, stands a copy of it
+     in her folk place and hides the folk figure, and the copy keeps the place's stepping aside, flinch and fall. Moss
+     gets the same, at his own height (1.89 m). His file rests with his arms held a little out (his hands 33 cm from
+     his middle at 0.99 m), so his copy's upper arms are turned in to hang at his sides. His folk figure stays in
+     `folk.glb`, hidden, as Auntie's does; rebuilding the kit for one hidden figure is not worth a Blender run.
+  2. **His work in the open world.** His rebuilt body carries his tools, built in code in the people view like
+     Dace's lantern and held in his right palm: a long scrubbing brush (shaft, stock and bristle block) and a pail
+     with a bail (the shape the people view already makes for the Tin Town child's bucket). Only the current task's
+     tool shows, so with his body's 7,764 triangles each stays within the 8,000 a person may have up close. The
+     arm pitches of his tasks (`tinPoses`) were set on his old drawing; the pictures decide whether his own need
+     their own. Then `bodyIdFor` no longer keeps his town drawing in the open world, and his row for it goes; the
+     drawing itself stays while Nan Tallow borrows it.
+  3. **The Slow Ride (`everburn-slow-ride`, behind the `story-everburn` switch, not in the released game).** A
+     drawn cylinder and ball stand for him beside Big Bess (`createCinderFigure` in `src/world/gas-load-view.js`).
+     He becomes a story person there, placed as Cinder and Auntie are placed at their Everburn meetings
+     (`everburnAppointment`). When the gas is loaded he walks to Bess's cab door, climbs in (a new movement: a step
+     up with a hand on the grab, then he is hidden inside) and Bess drives. Her cab's glass is painted solid in her
+     photographed body, so nobody can be seen at her wheel, and no seated driver is drawn.
+  Each part's tests change with it, each recorded with its reason: `test-scablands-scene` (one more body loads, and
+  Moss's folk figure is hidden like Auntie's), `test-story-people` (Moss's open-world work checks his code-built tools
+  on his own body; the approved borrowers lose `moss-folk` and then `cinder-procedural`), `test-everburn-job4`, and
+  `test-everburn-job1` only if `createCinderFigure` goes. Pictures: Moss in Tin Town among the folk, at the Bess
+  shed with brush and pail, and at the Slow Ride's meeting and climbing in.
+- **The two missing movements.** Standing a watch at a fence belongs to `PEOPLE-REBUILD-LATER-NIGHTS`: on the last
+  night "the line" stands on the fence with pans and poles, and no scene puts a walker on a watch before then (the
+  exiles' watch is borrowers in the old drawings, in the road rat's lookout pose). Sitting by a fire is the people
+  view's `sit`, which any figure plays; no scene seats a walker by a fire yet, and the walkers' stand sheets have no
+  seated rows, so the card closes with a picture of a walker seated by the camp's fire.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men
