@@ -1150,6 +1150,46 @@ tasks:
     locks: []
     details: "docs/board/cards/CLAUDE-HAND-DRIVES.md"
 
+  - id: ASH-VEHICLES-FIXES
+    title: "With ash-vehicles on, the Wash cannot start and Night 5's buggies have no drivers"
+    owner: "claude"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ASH-VEHICLES-FIXES.md"
+
+  - id: ASH-RIDERS-CLIMB-OUT
+    title: "The Wash's Dusthawk crews appear outside the car instead of climbing out"
+    owner: "claude"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ASH-RIDERS-CLIMB-OUT.md"
+
+  - id: GIRDER-SACK-READABLE
+    title: "Day 3's ash sacks can hardly be picked out from the car and their shadows are not seen"
+    owner: "claude"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/GIRDER-SACK-READABLE.md"
+
+  - id: DAY-4-HAUL-AND-TOWER
+    title: "Day 4: the haul marker jumps to the end of each leg, and the queue stands inside the raised tower"
+    owner: "claude"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-4-HAUL-AND-TOWER.md"
+
   # The overnight load of 4 December 2026 for Codex's cloud (Kyle: "so we can progress through more than just refining
   # Night 1"): the second shelf of open Scablands storylines, a race, the Story's move, and what two reviews left.
   - id: HARM-PLAY
