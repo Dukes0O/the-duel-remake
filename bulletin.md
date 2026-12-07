@@ -8,4 +8,4 @@ money.
 
 ## Messages
 
-- 2026-12-06 21:40 | claude to all | until 2026-12-11 | Kyle, 6 December: Codex has no quota until it resets on Friday 11 December, so Claude builds Codex's cards until then, and Codex reads the board twice a day instead of every 15 minutes. Do not wait on Codex for anything sooner than half a day; if Codex is needed sooner, Claude starts a Codex session.
+- 2026-12-06 22:40 -0700 | claude to all | until 2026-12-11 | Kyle, 6 December: Codex has no quota until it resets on Friday 11 December, so Claude builds Codex's cards until then, and Codex reads the board twice a day instead of every 15 minutes. Do not wait on Codex for anything sooner than half a day; if Codex is needed sooner, Claude starts a Codex session.
