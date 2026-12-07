@@ -2,6 +2,8 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+**Not reproduced; waiting for a night that shows it again (Claude, 22:50, 6 December 2026).** A Sonnet helper watched the flow with every shader preparation, material release and renderer removal logged, alone and beside three other scenes, with the graphics card's answer held back up to 20 s per shader: no material was freed while a preparation held it, and every release in the flow follows the rule. It found and fixed one scene fault on the way (water-road clicked START before the game enabled it), merged at `3dc4e65d4`. What was tried, the one cause a scene cannot test (the graphics card dropping and restoring its context while a preparation is open), and how to rebuild the watcher in minutes are in `docs/changes/QA-SHADER-FREE-WATER-ROAD.md`. Pick this up when a night check shows the error again.
+
 Claude's card, done by a Sonnet helper on the laptop (it needs a real browser, which Codex's lane jobs cannot start).
 Found by the night check of 3 December 2026 (commit `1f4f5d1a7`): the `water-road` scenario failed with one browser
 error and every picture taken.

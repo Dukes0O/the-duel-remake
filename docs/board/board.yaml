@@ -1068,8 +1068,7 @@ tasks:
     model: "sonnet"
     lane: "TOOLS"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (a Sonnet helper on the laptop, branch `c/qa-night-cures`, before the night check of 7 December), since 20:27, 6 December 2026"
+    status: "backlog"
     needs: []
     details: "docs/board/cards/QA-SHADER-FREE-WATER-ROAD.md"
 
