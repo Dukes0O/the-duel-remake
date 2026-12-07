@@ -15,12 +15,15 @@ import {APPROVED_MODEL_IDS, WILDLIFE_MODELS} from '../src/wildlife-models.js';
 import {
   CROSSING, CROSSING_DEER, crossingSpecies, crossingCount, planCrossings, crossingSight, crossingDodge, crossingJolt,
 } from '../src/wildlife-crossing.js';
-import {FALLS, WILDLIFE_VIEW, createWildlifeView} from '../src/wildlife-view.js';
+import {FALLS, WILDLIFE_VIEW, createWildlifeView, drawnSurfaceHeight} from '../src/wildlife-view.js';
+import {strip} from '../src/world-surfaces.js';
+import {renderedGroundHeight} from '../src/rendered-ground.js';
+import {readFileSync} from 'node:fs';
 import {EngineAudio} from '../src/audio.js';
 import {App} from '../src/app.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 
-let checks = 0;
+let checks = 0, poolClearance = null;
 const ok = (value, label) => { assert.ok(value, label); checks++; };
 const equal = (actual, expected, label) => { assert.deepEqual(actual, expected, label); checks++; };
 const near = (actual, expected, tolerance, label) => { assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} not within ${tolerance} of ${expected}`); checks++; };
@@ -388,6 +391,56 @@ ok(scene, 'a race at Tremblant Woods where the first crossing comes out and a dr
   const roadside = Math.max(WILDLIFE_VIEW.bloodMin, Math.max(heap.x, heap.z) * WILDLIFE_VIEW.bloodSize) * FALLS[animal.size].blood;
   equal(WILDLIFE_VIEW.crossingBlood, 1.5, 'the crossing pool is drawn half again as wide');
   near(stain.userData.radius, roadside * WILDLIFE_VIEW.crossingBlood, .02 * roadside, `a pool half again as wide as a roadside hit's (${stain.userData.radius.toFixed(2)} m against ${roadside.toFixed(2)} m)`);
+  // Round 2: the pool and the heap lie on top of what is drawn under them. The road, its painted lines and its
+  // shoulders are built here as src/world.js builds them, with the heights read from world.js itself, and every point
+  // of the pool's outline must be above the road, the lines and the ground under it, so it shows from the driver's seat.
+  {
+    const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
+    const lift = (pattern, label) => { const found = world.match(pattern); ok(found, `world.js still draws ${label} as this check expects`); return Number(found[1]); };
+    const roadLift = lift(/const road = new THREE\.Mesh\(strip\(course, s=>-course\.roadHalfWidthAt\(s\), s=>course\.roadHalfWidthAt\(s\), ([\d.]+)\)/, 'the road');
+    const shoulderLift = lift(/course\.roadHalfWidthAt\(s\)\+ROAD_SHOULDER_WIDTH\), ([\d.]+)\)/, 'the shoulders');
+    const edgeLift = lift(/s=>side\*\(course\.roadHalfWidthAt\(s\)-\(race\?\.55:\.45\)\), s=>side\*\(course\.roadHalfWidthAt\(s\)-\.28\), ([\d.]+)\)/, 'the edge lines');
+    const centreLift = lift(/single \? -\.075 : side \* \.12,\s*single \? \.075 : side \* \.22, ([\d.]+)\)/, 'the centre lines');
+    equal([WILDLIFE_VIEW.roadDeck, WILDLIFE_VIEW.shoulderDeck], [roadLift, shoulderLift], 'the view knows the road and shoulder heights world.js draws');
+    const half = at => course.roadHalfWidthAt(at), material = new THREE.MeshBasicMaterial({side: THREE.DoubleSide});
+    const markings = course.def.markings, race = markings === 'circuit', single = markings === 'single-yellow';
+    const surfaces = [strip(course, at => -half(at), at => half(at), roadLift)];
+    for (const side of [-1, 1]) {
+      surfaces.push(strip(course, at => side * half(at), at => side * (half(at) + 1.25), shoulderLift));
+      surfaces.push(strip(course, at => side * (half(at) - (race ? .55 : .45)), at => side * (half(at) - .28), edgeLift));
+      if (!race && !(single && side < 0)) surfaces.push(strip(course, single ? -.075 : side * .12, single ? .075 : side * .22, centreLift));
+    }
+    const meshes = surfaces.map(geometry => new THREE.Mesh(geometry, material));
+    meshes.forEach(mesh => mesh.updateMatrixWorld(true));
+    const caster = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+    const drawnUnder = point => {
+      caster.set(new THREE.Vector3(point.x, point.y + 30, point.z), down);
+      const hits = caster.intersectObjects(meshes, false), near = course.nearest(point.x, point.z);
+      const ground = renderedGroundHeight(course, {x: point.x, z: point.z, s: near.s, off: near.lateral});
+      return Math.max(Number.isFinite(ground) ? ground : -Infinity, ...hits.map(hit => hit.point.y));
+    };
+    view.group.updateMatrixWorld(true);
+    const outline = stain.geometry.attributes.position, point = new THREE.Vector3();
+    let clearance = Infinity;
+    for (let i = 0; i < outline.count; i++) {
+      point.fromBufferAttribute(outline, i).applyMatrix4(stain.matrixWorld);
+      clearance = Math.min(clearance, point.y - drawnUnder(point));
+    }
+    // And across its middle (the painted centre line may run under it), on a grid inside its outline.
+    const inner = stain.userData.radius * .55;
+    for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) {
+      point.set(u / 4 * inner, 0, v / 4 * inner).applyMatrix4(stain.matrixWorld);
+      clearance = Math.min(clearance, point.y - drawnUnder(point));
+    }
+    ok(Math.abs(animal.restLateral) < course.roadHalfWidthAt(animal.s), 'this heap lies on the road');
+    poolClearance = clearance;
+    ok(clearance >= .01, `the pool is drawn above the road and its lines under it (lowest point ${(clearance * 100).toFixed(1)} cm above them)`);
+    const heapBox = new THREE.Box3().setFromObject(crossingRoot()), centre = heapBox.getCenter(new THREE.Vector3());
+    ok(heapBox.min.y >= drawnUnder(centre) - .005, `the heap lies on the road, not sunk into it (${((heapBox.min.y - drawnUnder(centre)) * 100).toFixed(1)} cm)`);
+    const rest = course.worldAt(animal.restS, animal.restLateral);
+    near(drawnSurfaceHeight(course, {x: rest.x, z: rest.z}), rest.y + roadLift, .005, 'on the road, the drawn surface is the road deck');
+    meshes.forEach(mesh => mesh.geometry.dispose());
+  }
   equal(sounds.length, 1, 'the player hears one hit');
   ok(sounds[0].heavy && sounds[0].size === animal.size, 'the splat with the heavy thump');
   for (let i = 0; i < 30; i++) frame();
@@ -407,4 +460,4 @@ ok(scene, 'a race at Tremblant Woods where the first crossing comes out and a dr
   ok(layers.includes('wildlife.hit.heavy') && layers.includes('wildlife.hit'), 'a crossing hit has the splat and the heavy thump');
 }
 
-console.log(`Wildlife crossing: ${checks} checks; ${planned.length} crossings planned on 9 courses; the scene is Tremblant Woods race ${scene.raceNumber}.`);
+console.log(`Wildlife crossing: ${checks} checks; ${planned.length} crossings planned on 9 courses; the scene is Tremblant Woods race ${scene.raceNumber}; its pool lies ${(poolClearance * 100).toFixed(1)} cm above the road under it.`);

@@ -143,7 +143,8 @@ truck. leave them in a small heap with a bit of red blood on the ground."
 - A small stain spreads under it once it is down (about a quarter of the
   body's length across, a little smaller for a small animal and a third wider
   for a large one): deep red, matte, ragged (the same shape every time for the
-  same animal), lying on the ground's slope and drawn out along the way the car
+  same animal), lying on the slope of whatever is drawn under it (the road
+  deck on the road, its shoulder, else the ground) and drawn out along the way the car
   pushed; 1.6 times as wide under the monster truck.
 - **Roadside herds:** with the switch on, a race also has one roadside herd
   halfway between each two of its herds (`roadsidePlan`), so a course has about
@@ -228,9 +229,17 @@ to dodge or hit it. It would get knocked back into a heap with a pool of blood."
   stepped after the cars move), `src/sim-rival.js` and
   `src/race-field-driver.js` (the dodge), `src/wildlife-view.js` (the
   drawing), `src/render3d.js` (the jolt), `src/audio.js` (the heavy thump),
-  `src/app.js` (the day and race). Tests: `tools/test-wildlife-crossing.mjs`;
-  the more-animals rules in `tools/test-wildlife.mjs` and
-  `tools/test-wildlife-view.mjs`.
+  `src/app.js` (the day and race). Tests: `tools/test-wildlife-crossing.mjs`
+  (with the check that the pool is drawn above the road under it); the
+  more-animals rules in `tools/test-wildlife.mjs` and
+  `tools/test-wildlife-view.mjs`. The browser looks are
+  `tools/scenarios/wildlife-crossing.mjs` (the crossing from the driver's seat,
+  the heap and its pool) and `tools/scenarios/wildlife-plenty.mjs` (a busy
+  verge at Tremblant Woods and Panorama Ridge).
+- **The heap and its pool lie on the road** (round 2): a crossing hit lies on
+  the road, which is drawn about 10 cm above the ground under it, so the heap
+  rests on the road deck and the pool lies 4 cm above it, over the painted
+  lines too. The same holds for a roadside animal knocked onto the road.
 
 ## 4. The wildlife count
 

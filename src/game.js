@@ -955,12 +955,14 @@ export class Duel {
     this.state.callout = text;
     this.state.calloutTimer = seconds;
   }
-  _storyCallout(text, seconds = 2.2, urgent = false, fixedTime = false) {
+  // `caption` names the line's storyline for the caption queue ({group, givesWay}, src/story/caption-queue.js).
+  _storyCallout(text, seconds = 2.2, urgent = false, fixedTime = false, caption = null) {
     const keyboard = formatControlText(text);
     this._callout(keyboard, seconds);
     if (text !== keyboard) this.storyCalloutWords = {keyboard, authored: text};
     const duration = fixedTime ? seconds : undefined;
-    if (text === keyboard) this.onStoryCaption?.(keyboard, urgent, this.state, duration);
+    if (caption) this.onStoryCaption?.(keyboard, urgent, this.state, duration, text === keyboard ? undefined : text, caption);
+    else if (text === keyboard) this.onStoryCaption?.(keyboard, urgent, this.state, duration);
     else this.onStoryCaption?.(keyboard, urgent, this.state, duration, text);
   }
   // Accept one action for the displayed screen. A click from an old bubble cannot answer a new question.

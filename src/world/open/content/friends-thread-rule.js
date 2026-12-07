@@ -15,7 +15,15 @@ export function friendLines(id, rows, rule) {
   });
 }
 
-export function friendsStep(config, context, record, previous, decision, observed, dt) {
+// Every line a storyline says names it for the caption queue; the arrival's thoughts give way to its next line, so the
+// sign's words do not stand under the first person's talk (OPEN-T-SALT-MILE round 2, src/story/caption-queue.js).
+export function friendsStep(config, ...rest) {
+  const out = stepFriends(config, ...rest);
+  for (const request of out.requests) if (request.type === 'say') request.group = config.story.id;
+  return out;
+}
+
+function stepFriends(config, context, record, previous, decision, observed, dt) {
   const {story} = config, {id} = story;
   const {world, view, holds, seconds, previousEvents} = context;
   const state = {...previous}, out = {state, choices: [], events: [], requests: []};
@@ -135,7 +143,7 @@ export function friendsStep(config, context, record, previous, decision, observe
     (beat.thoughts ?? []).forEach((row, index) => {
       const thought = typeof row === 'string' ? {thought: row} : row;
       if (rule.ask(thought.when)) out.requests.push({type: 'say', lineId: id + '/' + beatId + '/thought/' + index,
-        text: rule.line(thought.thought)});
+        text: rule.line(thought.thought), ...(opening ? {givesWay: true} : {})});
     });
     if (beat.mend?.what) out.requests.push({type:'say',lineId:id+'/'+beatId+'/work',text:rule.line(beat.mend.what)});
     cue(beatId, beat.cue ?? (opening ? story.sign.cue : undefined), pointOf(view));

@@ -8,6 +8,8 @@
 //    box plus MACHINE_MARGIN_METRES it rises to MACHINE_CLEARANCE_METRES above the machine's top and looks down at the car, and
 //    comes back down smoothly once it is clear.
 
+import {eveningShare} from './world/open/day-rule.js';
+
 export const MACHINE_MARGIN_METRES = 1;
 export const MACHINE_CLEARANCE_METRES = 2;
 // How fast the camera comes back down once clear (the rise is at once): the share of the height left falls by this much a second.
@@ -90,6 +92,14 @@ export function townEveningAmount(state) {
   if (!rule.townEnding) return before;
   const share = Math.max(0, Math.min(1, (rule.endingElapsed ?? 0) / TOWN_EVENING.endingSeconds));
   return before + (1 - before) * share * share * (3 - 2 * share);
+}
+
+// OPEN-T-SALT-MILE round 2: with story-choices on, the open roam's light follows its own day clock, so dusk on the
+// Salt Mile looks like dusk (src/world/open/day-rule.js). 0 in every other job and with the switch off, as before.
+export function openEveningAmount(state) {
+  const open = state?.arena?.mode === 'world-job' ? state.arena.worldJob?.open : null;
+  if (!open?.parts?.threads?.places?.checkpointsEnabled || !Number.isFinite(open.daySeconds)) return 0;
+  return eveningShare(open.daySeconds);
 }
 
 // The standing view while the town wakes (EVERBURN-REMAKE job 2). Claude's hand play of 17 November ended a metre from a lamp

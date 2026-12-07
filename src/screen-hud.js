@@ -161,6 +161,11 @@ export function worldReturnNotice(state) {
   if (state.combatWrecking) return 'Wrecked. Open ground in ' + Math.ceil(state.combatWreckTimer) + ' s.';
   return job?.stepState?.returnNotice?.text ?? '';
 }
+// How a story line reaches the caption queue: shown on the stage clock, and held while a crash or a return notice is up.
+export function addStoryCaption(captions, line, urgent, state, fixedTime, controlText, caption) {
+  captions.add(controlText ?? line, urgent, state.stageTimeSec, fixedTime, jobCrashShown(state) || !!worldReturnNotice(state), line,
+    caption ?? undefined);
+}
 export function createHudScreen({app, ui, text, time, clamp, credits, routeMap}) {
   const positionPanel=ui['race-position'].closest?.('.race-position');
   const clockPanel=ui['race-time'].closest?.('.race-clock');
@@ -168,11 +173,11 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
   let lastWorldJob=false, lastJobHeading='CIRCUIT / LIVE';
   const captions = createCaptionQueue();
   let captionJob = null;
-  app.duel.onStoryCaption = (line, urgent, state, fixedTime, controlText) => {
+  app.duel.onStoryCaption = (line, urgent, state, fixedTime, controlText, caption) => {
     const job = state.arena?.mode === 'world-job' ? state.arena.worldJob : null;
     if (!job) return;
     if (job !== captionJob) { captions.clear(state.stageTimeSec); captionJob = job; }
-    captions.add(controlText ?? line, urgent, state.stageTimeSec, fixedTime, jobCrashShown(state) || !!worldReturnNotice(state), line);
+    addStoryCaption(captions, line, urgent, state, fixedTime, controlText, caption);
   };
   function updateHud(s) {
     const worldJob=s.arena?.mode==='world-job';
