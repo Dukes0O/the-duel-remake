@@ -145,6 +145,7 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
       failures.push(`${name}: raw audio source belongs outside public; keep its recipe`);
     const roundSheet = extension === '.jpg' && (
       name === 'docs/board/looks/ash-vehicles/scout-round-1.jpg' ||
+      name === 'docs/board/looks/ash-vehicles/hauler-round-1.jpg' ||
       name === 'docs/board/looks/story-plates/night-2.jpg' ||
       name === 'docs/board/looks/people-photos/night-1.jpg' ||
       name === 'docs/board/looks/people-photos/night-2-wim.jpg' ||
