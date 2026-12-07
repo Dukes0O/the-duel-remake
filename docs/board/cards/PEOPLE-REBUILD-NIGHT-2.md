@@ -340,7 +340,9 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   rounder and softer than the strong jaw in her photograph; a neck a little thin below the jaw; and from the side
   her curls drawn out in short streaks. The neck is mended for every body in the next run of
   `tools/blender/people-walker.py`, when the second face's picture takes in the neck from its own photographs.
-- **Walkers, bodies 3 and 4, round 1 (Claude, 7 December 2026, 03:13), not yet scored.** `BODIES` in
+- **Walkers, bodies 3 and 4, round 1 (Claude, 7 December 2026, 03:13): the independent judge scored walker 3 79,
+  walker 7 80, Hesp 78 and walker 8 79 at talk distance, and the four 84 at 8 m.** With her neck mended, walker 6
+  rose to 85. `BODIES` in
   `tools/blender/people-walker.py` now has rows for body 3 (walkers 3 and 7, 1.83 and 1.81 m) and body 4 (Hesp,
   walker 4, and walker 8, 1.69 and 1.68 m), read off `walker-3-*.jpg` and `walker-4-*.jpg`. Body 3 wears the dented
   tan field hat (its brim a ring of its own, its heights read on the profile head photograph, where the front one
