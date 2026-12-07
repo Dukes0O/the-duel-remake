@@ -22,6 +22,9 @@
 /* BOXES-ASIDE-ALL: the reward line stands just above the lower right corner, over the speed readout in the car and over the
    hands column on foot. */
 .combat-upgraded-hud.on-foot .combat-xp-toast{bottom:175px}
+/* In a gas, load or water job the ember bar stands at the right edge above the speed readout; the reward line then stands
+   above it. */
+#stage:has(.world-hud-ember:not([hidden])) .combat-upgraded-hud:not(.on-foot) .combat-xp-toast{bottom:314px}
 #stage.on-foot .speedometer,#stage.on-foot .rear-view-frame,#stage.on-foot #lives-display,#stage.on-foot #radar-label,#stage.on-foot #radar-meter{display:none}
 .combat-upgraded-hud.on-foot .combat-foot-reticle{display:block;position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 3px #111)}
 .combat-foot-reticle i{position:absolute;background:#fff2d4}.combat-foot-reticle i:nth-child(1){left:11px;top:0;width:2px;height:6px}.combat-foot-reticle i:nth-child(2){left:11px;bottom:0;width:2px;height:6px}.combat-foot-reticle i:nth-child(3){left:0;top:11px;width:6px;height:2px}.combat-foot-reticle i:nth-child(4){right:0;top:11px;width:6px;height:2px}

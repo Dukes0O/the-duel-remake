@@ -3,7 +3,8 @@
 // marks, spoken and story lines, choices, title and result cards, maps and menus the player opens, and the strips along
 // the top and bottom edges. This check reads every stylesheet and fails on a centred box it does not know, so a box
 // added later goes to the side unless it is named here with its kind. The places are written in docs/ARCHITECTURE.md,
-// "Where things stand on the screen".
+// "Where things stand on the screen". It reads stylesheets only: code places boxes through classes in a stylesheet,
+// never by writing left = '50%' itself.
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
@@ -91,16 +92,20 @@ function centredRules(text) {
   const rules = [];
   const plain = text.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, selector, body] of plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const centred = /(^|;|\s)left\s*:\s*50%/.test(body) &&
-      (/translate(X)?\(\s*-50%/.test(body) || /(^|;|\s)translate\s*:\s*-50%/.test(body));
+    const centred = /(^|;|\s)left\s*:\s*(50%|calc\(\s*50%)/.test(body) &&
+      (/translate(X|3d)?\(\s*-50%/.test(body) || /(^|;|\s)translate\s*:\s*-50%/.test(body));
     if (centred) rules.push({selector: selector.trim().replace(/\s+/g, ' '), body});
   }
   return rules;
 }
 
+// A strip's distance from its edge in pixels: null when the rule sets none (it keeps its base rule's), and NaN when it
+// sets one this check cannot read, which fails, so a strip cannot leave its band behind a calc().
 const edgeValue = (body, side) => {
-  const match = body.match(new RegExp(`(?:^|;|\\s)${side}\\s*:\\s*(-?[\\d.]+)(px|%)\\s*(?:;|$)`));
-  if (!match) return null;
+  const declared = body.match(new RegExp(`(?:^|;|\\s)${side}\\s*:\\s*([^;]+)`));
+  if (!declared) return null;
+  const match = declared[1].trim().match(/^(-?[\d.]+)(px|%)(\s*!important)?$/);
+  if (!match) return NaN;
   return match[2] === '%' ? Number(match[1]) / 100 * SCREEN_HEIGHT : Number(match[1]);
 };
 
