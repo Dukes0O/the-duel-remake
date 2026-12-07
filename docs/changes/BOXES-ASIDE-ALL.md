@@ -32,7 +32,7 @@ open-home-ground passed both times (pictures in `docs/board/looks/boxes-aside-al
 break; from it, the car's reward line stands above the ember bar when that bar shows, and the guard now also reads
 `translate3d`, `left:calc(50% ...)` and fails a strip whose place it cannot read. Its other notes were weighed: on Home
 Ground no rival is wrecked, so the reward line never meets the hammer prompt; the hook prompt stands clear of the
-helicopter's side panels in the picture. The lane tier: LANE_RESULT. `npm run build`: BUILD_RESULT.
+helicopter's side panels in the picture. The lane tier: 69 suites, 68 passed on the full run; the one failure was this card's sheet, over the 500 KB a look sheet may hold, now 1240 pixels wide (473 KB), and test-review-evidence passes. An earlier run stopped on test-deep-look, which refuses a tool that spells the Deep's folder in full; the screen check now names its files from inside `src`. `npm run build` passed.
 
 **Changed assertions.** `tools/test-night-2.mjs` reads the way column's place from the rule that holds while the
 Scablands map shows (right edge, under the map key), since the column now stands at the upper left in races and arenas.
