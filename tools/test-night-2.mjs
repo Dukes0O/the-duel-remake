@@ -55,8 +55,10 @@ import {PLAYERS_KEY, createPlayer, loadPlayers, replacePlayerProfile, savePlayer
   const ways = hud.match(/<div class="combat-foot-ways"[^>]*>([\s\S]*?)<div class="combat-foot-kit">/)?.[1] ?? '';
   assert.match(ways, /class="combat-foot-car combat-foot-town"[\s\S]*class="combat-foot-car combat-foot-town night-2-alternative-route"/,
     'both chase routes are rows of the way column, each on its own line');
-  const column = css.match(/\.combat-upgraded-hud\.on-foot \.combat-foot-ways\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(column, /position:absolute;right:\d+px;top:\d+px/, 'the way column stands at the right edge, under the map key');
+  // BOXES-ASIDE-ALL: Night 2 shows the Scablands map, so the column stands at the right edge under its map key (in races
+  // and arenas it stands at the upper left, where their right edge holds the clock and the standings).
+  const column = css.match(/#stage:has\(> \.world-hud:not\(\[hidden\]\)\) \.combat-upgraded-hud\.on-foot \.combat-foot-ways\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(column, /left:auto;right:\d+px;top:\d+px/, 'the way column stands at the right edge, under the map key');
   assert.doesNotMatch(css, /\.combat-foot-(town|car|ways|kit|action|gear)[^{]*\{[^}]*left:50%/,
     'no on-foot row or panel is centred on the screen');
 }

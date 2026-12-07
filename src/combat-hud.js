@@ -199,8 +199,8 @@ export function bountyArrowPresentation(course, state, projected = []) {
     text: `BOUNTY · ${name}${exact ? '' : ' · ' + position.direction}`};
 }
 
-// While carrying fuel, a large arrow in the depot colour points to the player's
-// own depot, turned to the way the car (or fighter) is facing, so it reads at a glance.
+// While carrying fuel, a row of the way column points to the player's own depot with an
+// arrow in the depot colour, turned to the way the car (or fighter) is facing (BOXES-ASIDE-ALL).
 export function fuelArrowPresentation(course, state) {
   const arena = state.arena, fuel = arena?.mode === 'fuel-run' && arena.fuelRun;
   const me = fuel && arena.participants.find(p => p.id === 'player');
@@ -216,7 +216,7 @@ export function fuelArrowPresentation(course, state) {
   const forward = x * Math.sin(heading) + z * Math.cos(heading);
   const distance = Math.round(Math.hypot(x, z));
   return {angle: Math.round(Math.atan2(right, forward) * 180 / Math.PI), distance, color: depot.color,
-    text: `${depot.colorName} DEPOT · ${distance} m`};
+    name: `${depot.colorName} DEPOT`, text: `${depot.colorName} DEPOT · ${distance} m`};
 }
 
 function rocketRestockWords(state) {
@@ -363,7 +363,6 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
   host.setAttribute('aria-label', 'Combat information');
   host.innerHTML = `<div class="combat-opponent-layer" aria-label="Opponent armor and positions"></div>
     <div class="bounty-screen-arrow" role="status" hidden><span aria-hidden="true">▲</span><b></b></div>
-    <div class="fuel-screen-arrow" role="status" hidden><span aria-hidden="true">▲</span><b></b></div>
     <div class="convoy-prompt" role="status" hidden><span aria-hidden="true">▲</span><b></b><em></em><i><u></u></i></div>
     <div class="combat-hit-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="combat-damage-direction" aria-hidden="true"><span>▲</span></div>
@@ -376,6 +375,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       <div class="combat-foot-car" role="status" aria-label="Direction and distance to your car"><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b>YOUR CAR</b><strong></strong></div>
       <div class="combat-foot-car combat-foot-town" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
       <div class="combat-foot-car combat-foot-town night-2-alternative-route" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
+      <div class="combat-foot-car combat-foot-fuel" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
       <div class="combat-lamp-progress" role="status" hidden><b></b><div class="combat-armor-track"><i></i></div></div>
     </div>
     <div class="combat-foot-kit">
@@ -407,7 +407,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
 
   const layer = host.querySelector('.combat-opponent-layer');
   const bountyArrow = host.querySelector('.bounty-screen-arrow');
-  const fuelArrow = host.querySelector('.fuel-screen-arrow');
+  const fuelArrow = host.querySelector('.combat-foot-fuel');
   const convoyBanner = host.querySelector('.convoy-prompt');
   const markers = [];
   const buttons = [...host.querySelectorAll('[data-combat-weapon]')];
@@ -642,9 +642,11 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     const fuelPointer = fuelArrowPresentation(app.duel.course, state);
     fuelArrow.hidden = !fuelPointer || fuelPointer.distance < 6;
     if (!fuelArrow.hidden) {
-      fuelArrow.style.color = fuelPointer.color;
+      fuelArrow.style.setProperty('--way-colour', fuelPointer.color);
       fuelArrow.querySelector('span').style.transform = `rotate(${fuelPointer.angle}deg)`;
-      setText(fuelArrow.querySelector('b'), fuelPointer.text);
+      setText(fuelArrow.querySelector('b'), fuelPointer.name);
+      setText(fuelArrow.querySelector('strong'), `${fuelPointer.distance} m`);
+      setAttribute(fuelArrow, 'aria-label', fuelPointer.text);
     }
     const prompt = convoyPrompt(app.duel, app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
     convoyBanner.hidden = !prompt;

@@ -132,3 +132,18 @@ on a play screen has one of three places:
 
 A route's target gets no extra mark in the view: the small map already rings it, and a mark on a far target would
 stand in the middle.
+
+Kyle then asked for the same on every screen (BOXES-ASIDE-ALL). In the car the right edge holds the clock, the
+placing and the standings, so in races and arenas the way column (the way to the depot in a fuel run, and YOUR CAR on
+foot) stands at the upper left under the course heading, in the car and on foot alike; it stands at the right edge
+only while the Scablands map, with its compass and map key, shows. The car's reward line stands just above the speed
+readout. In the Scablands the job bars and the
+seen bar stand at the upper left under the heading; on Home Ground the ground's prompt and its hammer bar stand in the
+lower right over the hands column, and the burst gauge at the lower left over the health strip. In the helicopter brief
+notices stand in the strip along the top edge and the hook prompt in the lower right, just above the instrument bar. In
+the Deep a ticked goal shows at the right edge above the logging ring.
+
+`tools/test-screen-places.mjs` reads every stylesheet and fails on a centred box it does not know. A new box goes to an
+edge; one that asks for attention is named in that check's list with its kind (aim, spoken, choice, card, opened,
+objective, callout, top, bottom, world, lesson, mirror, not-play), and a top or bottom strip must stand within 15% of
+the screen's height from its edge.

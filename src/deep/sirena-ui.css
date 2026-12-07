@@ -36,7 +36,8 @@
 .deep-objectives li.done{color:#b6d8a3;border-color:#87b783}
 .deep-chart-key{font:10px/1.5 'Segoe UI',sans-serif;color:#cebe91;margin:7px 0 0}
 .deep-map .deep-surface{background:#dbc18b;color:#182d31;font-weight:700}
-.deep-objective-tick{position:absolute;top:22%;left:50%;transform:translateX(-50%);padding:9px 18px;background:#102c30e8;border:1px solid #d3c28c;color:#f0e1b3;font:16px Georgia,serif}
+/* BOXES-ASIDE-ALL: a ticked goal shows at the right edge, above the logging ring, clear of the driving view. */
+.deep-objective-tick{position:absolute;top:22%;right:4%;padding:9px 18px;background:#102c30e8;border:1px solid #d3c28c;color:#f0e1b3;font:16px Georgia,serif}
 
 /* DEEP-EXPLORER: one-second logging ring sits beside, clear of the driving view. */
 .deep-logging,.deep-lift{position:absolute;right:4%;top:43%;display:flex;align-items:center;gap:10px;padding:9px 12px;background:#102a35e8;border:1px solid #abbead88;border-radius:4px;font:14px Georgia,serif;color:#f0e1b3}
