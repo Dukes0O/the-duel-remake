@@ -398,7 +398,7 @@ test('named Snow timing rejects the legacy Woods course override without removin
 
 
 test('saved progress scenarios always run and temporary player setup does not qualify', async () => {
-  const names = ['career-writer-lock','preview-storage','lab-restore','town-migration',
+  const names = ['career-writer-lock','harm-thrown-out','harm-mission-failed','preview-storage','lab-restore','town-migration',
     'custom-save','custom-backup','custom-archive','warlord-reward','warlord-pay','warlord-format',
     'grand-prix-pay','drive-lesson-run','earned-cars','town-opens','future-pay','future-reward','lab-view'];
   const selected = await suite.changedSelection(names, 'HEAD');

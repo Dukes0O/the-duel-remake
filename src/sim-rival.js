@@ -20,6 +20,7 @@ import {trafficSpeedNearFighter, opponentFighterIntent} from './onfoot-race.js';
 import {targetIdentity} from './arsenal/targeting.js';
 import {stepCpuCrew, cpuCrewStopped, cpuCrewPullAwayAcceleration} from './crew-gear/cpu-crews.js';
 import {stepFieldRacer} from './race-field-driver.js';
+import {crossingDodge} from './wildlife-crossing.js';
 
 export function _npcYield(actor, targetMph, plannedHeading = actor.headingError || 0) {
   const player = this.state, playerSpec = this._vehicleSpec(player), actorSpec = this._vehicleSpec(actor);
@@ -288,12 +289,15 @@ export function _rival(dt, opponent = this.state.rival) {
     const limit=(rivalSurface.roadHalfWidth||DRIVE.roadHalfWidth)-halfWidth;
     lane=clamp(pool.lateral+side*clearance,-limit,limit);
   }
+  // WILD-PLENTY: round an animal crossing the road, when there is room (null with the switch off).
+  const dodge = crossingDodge(this, r, rivalSurface.roadHalfWidth || DRIVE.roadHalfWidth);
+  if (dodge) lane = dodge.lane;
   const wreckLane = titanWreckDetourLane(this, r);
   if (wreckLane != null) { lane = wreckLane; target = Math.min(target, 28); }
   const grip=arsenalEnabled(this) ? carGrip(r) : 1;
   const deliberateAttack = ramAttack || fighterIntent?.attack || boarded;
   const laneHeading = clamp((lane - r.lateral) * (wreckLane == null ? .095 : .22), -.55, .55);
-  const plannedHeading = deliberateAttack || oil || wreckLane != null ? laneHeading : route?.headingTarget ?? laneHeading;
+  const plannedHeading = deliberateAttack || oil || dodge || wreckLane != null ? laneHeading : route?.headingTarget ?? laneHeading;
   const yieldPlan = (deliberateAttack || bowlDrive)
     ? {yielding:false,targetMph:Math.max(0,target),braking:DRIVE.brakeAccel}
     : this._npcYield(r, Math.max(0, target), plannedHeading);

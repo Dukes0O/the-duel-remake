@@ -1,5 +1,6 @@
 import {getEquippedDriverId} from '../drivers.js';
 import {getUpgradeLevels, isCarUnlocked, replacePlayerProfile} from '../progression.js';
+import {bestsOf} from '../show-board.js';
 import {BOWL_SOUND_CUES} from './bowl-lines.js';
 import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
 import {bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret} from './bowl-save.js';
@@ -133,7 +134,15 @@ class BowlController {
     }
     run.settled = {...outcome, saved};
     if (outcome.purse > 0) host._showNightCue('bowl.purse');
+    this._shareBests(saved);
     return true;
+  }
+
+  // SHOW-LEADERBOARD: the player's saved bests go to the board everyone on this laptop shares. A failure is no loss: the
+  // next save or the next opening of the board sends the whole set again.
+  _shareBests(saved) {
+    const host = this.host, bests = bestsOf(host.profile);
+    if (saved !== false && host.showBoard && Object.keys(bests).length) host.showBoard.submit(host.player.name, bests).catch(() => {});
   }
 
   _showNightCue(id) {
@@ -229,6 +238,7 @@ class BowlController {
     }
     this._turnShow = noteSettled(this._turnShow, recorded.go.index, {...outcome, saved});
     if (outcome.purse > 0) host._showNightCue('bowl.purse');
+    this._shareBests(saved);
     return true;
   }
 

@@ -50,8 +50,9 @@ function createFightStains(capacity) {
   };
 }
 
-// Each thrower has a sack in flight. They share the landing puff.
-function createLampEffects(capacity) {
+// Each thrower has a sack in flight. They share the landing puff. The men on the girders throw the same sack
+// (src/world/girder-men-look.js).
+export function createLampEffects(capacity) {
   const group = new THREE.Group();
   group.name = 'Gate lamp sack';
   const cloth = new THREE.MeshStandardMaterial({color: 0x9b9383, roughness: 1, flatShading: true});

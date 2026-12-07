@@ -23,12 +23,12 @@ function rescueParty(opener) {
         via: ['the-pocket', 'road-home'], riders: [['the-pocket', 'first-buggy'], ['the-pocket', 'second-buggy']],
         returnRiders: [['the-pocket', 'first-buggy']], carries: true, opening: opener, people: 2,
         guards: 1, chaseWithin: 140, safeGap: 25, chaseSeconds: 35, opensAfter: 25,
-        fallBackBefore: 60, escortSeconds: 85, moments: ['whistle'],
+        fallBackBefore: 60, escortSeconds: 85, moments: ['whistle'], wrecked: true,
       },
       lines: [line('moss', "The pen is open. They're both in Bess, and I'm taking the road to Tin Town.", {radio: true, moment: 'whistle'})],
       outcomes: {
         'all-home': {
-          lines: [line('moss', "They're both here. The dog beat Bess to the gate by a good half a minute.")],
+          lines: [line('moss', "They're both here. The dog came up the bank after we'd parked Bess, and she hasn't left Vera's side.")],
           effects: [{type: 'feud', of: 'road-rats', by: 1}, mark('party-drove', 'You rode with the party that brought the Spokes home.')],
           cue: 'open.dog.home', next: 'homecoming',
         },
@@ -99,21 +99,30 @@ export default {
         outcomes: {
           found: {
             lines: [line('you', "I'll leave the car here. I can see where the dog goes between the wrecks.")],
-            effects: [{type: 'find', site: 'the-pocket'}], next: 'pocket',
+            effects: [{type: 'find', site: 'the-pocket'}], next: 'walk-down',
           },
         },
       },
     },
+    // The walk from the rim down to the mouth, on foot, ends at Parrot's scene. Nobody searches for anybody here.
+    'walk-down': {
+      mission: {
+        id: ID + '/walk-down', kind: 'onfoot', by: 'foot', minutes: 2, outing: false, holds,
+        rule: {destination: mouth, within: 18, success: 'at-the-mouth'},
+        outcomes: {'at-the-mouth': {next: 'pocket'}},
+      },
+    },
     pocket: {
-      when: {reach: mouth, within: 18},
+      when: {reach: mouth, within: 42},
       thoughts: [{thought: "Vera's put her wrench down. The dog is watching her hands.", slot: 'after'}],
       lines: [
         line('vera-spoke', "I'm Vera Spoke. That's my Ned behind the stack. Our cart burned on the road, and the scrap we'd put by for the toll went with it."),
         line('vera-spoke', "They put us to work taking wheels off cars for what we owe. The dog got out between two wrecks, and I thought she'd gone for good."),
+        line('vera-spoke', "We slept one more night by the wheel stack. Ned gave his blanket to the dog, so I hope you've come to take us out.", {when: marked('left-for-tonight')}),
         line('parrot', "I know that car. Last time you came in here you drove out with all four wheels. I still can't think how you did it.", {when: droveOut}),
         line('parrot', "Lug said you left him room at every drum. I'll leave you room to turn round here, if that's what you want.", {when: racedLug}),
         line('parrot', "Nobody gets hurt in my Pocket over a toll. Sump told me to keep them here until somebody puts thirty-six in his tin."),
-        line('parrot', "I've got twenty-four scrap's worth of wheels they've taken off already. Give me twelve when the watch changes at dusk and I'll put the two together. He counts the tin, and I'll count the wheels.", {low: true}),
+        line('parrot', "I've got twenty-four scrap's worth of wheels they've taken off already. Bring me twelve when the watch changes at dusk. I'll count those wheels against the rest of their toll and let them walk out.", {low: true}),
         line('parrot', "If you come back in a car after dark without paying, the watch will come after you. They take their orders from Sump."),
       ],
       choices: [
@@ -134,14 +143,21 @@ export default {
           hidden: 'A car rescue at night. A wreck sends the driver home, and the family goes back to the wheel stack.',
           lines: [line('ned-spoke', "I'll have Mum by the gap when it gets dark. If we hear you stop, we'll come straight out.")],
           next: 'night-pickup'},
+        {id: 'leave-tonight', when: {not: marked('left-for-tonight')}, words: "I'll come back tomorrow.",
+          plain: 'Vera puts her wrench down and waits for your answer.',
+          thought: "They'll spend another night taking wheels off if I go home now.",
+          hidden: 'The Pocket choices reopen after a banked night.',
+          lines: [line('vera-spoke', "We'll be here in the morning. I just hope somebody brings another blanket.")],
+          effects: [mark('left-for-tonight', 'You left the Spokes at the Pocket for another night.')], next: 'pocket-wait'},
         {id: 'raise-party', by: 'go', when: {reach: home, within: 25}, words: "I'll go home and ask for people to come with me.",
           plain: 'The road back to Tin Town is open.',
           thought: "We could get both of them out while I draw the buggies away, but I'd be asking other people to take the risk.",
           hidden: 'Tin Town gathers a party. The dog stays hidden by the wrecks until they come.', next: 'party-talk'},
       ],
     },
+    'pocket-wait': {when: {nights: 1, since: 'pocket-wait'}, next: 'pocket'},
     'parrots-release': {
-      when: {all: [{part: 'dusk'}, {reach: mouth, within: 18}]},
+      when: {all: [{part: 'dusk'}, {reach: mouth, within: 42}]},
       lines: [line('parrot', "The watch has gone to eat. If you've still got the twelve, I'll go and take the wheels off their tally.")],
       choices: [
         {id: 'pay-parrot', by: 'do', when: canPayParrot, words: "Here's the twelve. Let them come out with me.",
@@ -181,7 +197,7 @@ export default {
       notes: 'Set the Pocket watch on the return road. The dog follows on a separate safe track and never enters the line of the cars.',
     },
     'party-talk': {
-      when: {reach: home, within: 15},
+      when: {reach: 'moss', within: 15},
       lines: [
         line('moss', "The Rats will be looking for somebody with a tin of scrap. If you make them follow your car, we can get to the pen while they're looking the other way."),
         line('moss', "I'll bring Bess, and Rell has offered to open the pen if you draw the buggies out.", {when: ready}),
@@ -217,9 +233,13 @@ export default {
   ends: ['gate-dog', 'family-safe', 'missed'],
   ignored: {afterNights: 3, effects: [mark('left-cart', 'You drove past the burnt cart without stopping for the dog.')], next: 'missed'},
   later: [
+    {id: 'paid-our-toll', by: 'vera-spoke', at: 'tin-town', when: marked('paid-toll'),
+      lines: [line('vera-spoke', "You paid Sump what he asked. I'll know where to find you if I ever have a cart worth lending.")]},
+    {id: 'heard-you-stop', by: 'vera-spoke', at: 'tin-town', when: marked('drove-them-out'),
+      lines: [line('vera-spoke', "I thought the watch would hear you stop. Ned had his hand on the door before I'd let go of the wrench.")]},
     {id: 'gate-warning', by: 'moss', at: 'tin-town', when: marked('kept-the-dog'),
       lines: [line('moss', "The dog started barking before I saw the riders. I had time to get everybody away from the gate.", {cue: 'open.dog.alert'})]},
-    {id: 'left-with-family', by: 'moss', at: 'tin-town', when: marked('family-home'),
+    {id: 'left-with-family', by: 'moss', at: 'tin-town', when: {all: [marked('family-home'), {nights: 1, since: 'homecoming'}]},
       lines: [line('moss', "The Spokes walked out at daylight, and Spoon went with them. I watched her try to carry two sacks and drop both.")]},
     {id: 'empty-road', by: 'dot', at: 'tin-town', when: marked('left-cart'),
       lines: [line('dot', "A dog was waiting by a burnt cart for three nights. A trader saw her trot into the wreck fields this morning.")]},

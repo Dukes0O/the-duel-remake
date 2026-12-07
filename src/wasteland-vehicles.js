@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {WORKSHOP_CARS, isWorkshopCar} from './town/content/workshop-cars.js';
 import {createDriver} from './driver.js';
+import {fitAshFirepot} from './ash-firepot.js';
 import {prepareVehicleDamage} from './vehicles.js';
 
 // The authored wheel centres, in metres, from the four Blender recipes. The
@@ -157,6 +158,7 @@ function instantiate(id, template, {color = WORKSHOP_CARS[id]?.spec.color} = {})
     data.steeringPivot = new THREE.Group();
     data.steeringPivot.position.fromArray(rig.steeringCentre).add(template.offset);
     vehicle.add(data.steeringPivot);
+    data.updateFirepot = fitAshFirepot(vehicle, template.offset);
     prepareVehicleDamage(vehicle);
     vehicle.updateMatrixWorld(true);
     return vehicle;

@@ -1,3 +1,6 @@
+import {createHangarLook} from './looks/the-hangar-look.js';
+import {createDogLook} from './looks/dog-came-back-look.js';
+import {CART_SITE, DOG_ID} from './content/dog-came-back-places.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {marketPitchPosition} from './content/market-day-places.js';
@@ -19,6 +22,7 @@ import {sitePosition} from './site-rule.js';
 import burnedCamp from '../../story/threads/content/burned-camp.js';
 import {createHaulerLook} from './looks/stranded-hauler-look.js';
 import {createMailLook, mailLookActive} from './looks/night-mail-look.js';
+import {createSaltMileLook, saltMileLookActive} from './looks/salt-mile-look.js';
 import {createBeaconLook} from './looks/the-beacon-look.js';
 import {createLightsLook} from './looks/lights-on-the-whites-look.js';
 import {RADIO_ID, POCKET_ID, RADIO_MARK, radioMarked, radioPlace, pocketWrecks} from './content/radio-hill-voice-places.js';
@@ -242,9 +246,12 @@ function radioBearings(group, positionAt) {
   return {
     update(open, here, drawnShift) {
       const state = open?.parts.threads;
-      const record = state?.places?.checkpointsEnabled && open.world.open.threads[RADIO_ID];
-      const seed = record ? open.world.open.landSeed : null;
-      const pocket = record && sitePosition(POCKET_ID, seed);
+      const enabled = state?.places?.checkpointsEnabled;
+      const record = enabled && open.world.open.threads[RADIO_ID];
+      // The dog leads to the Pocket and finds it without the Radio Hill storyline, and its wrecks stand then too.
+      const shown = record || enabled && (open.world.open.found.includes(POCKET_ID) || !!state.finds?.[DOG_ID]?.shown);
+      const seed = shown ? open.world.open.landSeed : null;
+      const pocket = shown && sitePosition(POCKET_ID, seed);
       if (seed !== placedSeed) { placeProps(pocket); placedSeed = seed; }
       props.visible = !!pocket && distanceBetween(here, pocket) < 700;
       white.visible = false;
@@ -335,7 +342,7 @@ function runawayClues() {
   ];
 }
 
-export function createSignView() {
+export function createSignView({loadAsset} = {}) {
   const group = new THREE.Group();
   group.name = 'Open land signs';
   const hauler = createHaulerLook();
@@ -355,7 +362,8 @@ export function createSignView() {
   group.add(campHeap);
   const heaps = new Map();
   const stalls = new Map();
-  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, beaconLook, boatFlare, mailLook;
+  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, beaconLook, boatFlare, mailLook, hangarLook, dogLook;
+  let saltLook;
   const flare = lookoutFlare();
   group.add(flare);
   let trail = null, trailKey = '', flareSeq = 0, flareBorn = 0, lastJob = null;
@@ -465,10 +473,22 @@ export function createSignView() {
         }
       }
       const signs = open ? openThreadSigns({...open, view}) : [];
-      if (view.checkpointsEnabled && !daceLook &&
-          (open.world.open.threads[DACE_ID] || DACE_LANDMARKS.some(id => open.world.open.found.includes(id))))
+      // Dace's look draws the Hangar's ruin too, for the family that lives in it.
+      if (view.checkpointsEnabled && !daceLook && (open.world.open.threads[DACE_ID] || open.world.open.threads['the-hangar'] ||
+          DACE_LANDMARKS.some(id => open.world.open.found.includes(id))))
         daceLook = createDaceLook(group, positionAt);
       daceLook?.update(open, signs.find(entry => entry.id === DACE_ID), here, drawnShift);
+      if (view.checkpointsEnabled && open.world.open.threads['the-hangar'] && !hangarLook) {
+        hangarLook = createHangarLook(positionAt);
+        group.add(hangarLook.group);
+      }
+      hangarLook?.update(view.checkpointsEnabled ? open : null, signs.find(entry => entry.id === 'the-hangar'),
+        here, seconds, drawnShift);
+      if (view.checkpointsEnabled && (open.world.open.threads[DOG_ID] || open.world.open.found.includes(CART_SITE)) && !dogLook) {
+        dogLook = createDogLook(loadAsset, positionAt);
+        group.add(dogLook.group);
+      }
+      dogLook?.update(view.checkpointsEnabled ? open : null, here, seconds, drawnShift);
       const stranger = signs.find(entry => entry.id === 'runaway');
       for (const {key, mesh, lift} of clues) {
         const at = RUNAWAY_PLACES[key];
@@ -517,7 +537,7 @@ export function createSignView() {
         lightsLook = createLightsLook();
         group.add(lightsLook.group);
       }
-      lightsLook?.update(open, signs.find(({sign}) => sign.kind === 'lights'), here, drawnShift);
+      lightsLook?.update(open, signs.find(({id}) => id === 'lights-on-the-whites'), here, drawnShift);
       if (view.checkpointsEnabled && open.world.open.threads['the-beacon'] && !beaconLook) {
         beaconLook = createBeaconLook(group);
         boatFlare = lookoutFlare();
@@ -530,6 +550,11 @@ export function createSignView() {
         group.add(mailLook.group);
       }
       mailLook?.update(open, here, drawnShift);
+      if (saltMileLookActive(open) && !saltLook) {
+        saltLook = createSaltMileLook(paintedSign);
+        group.add(saltLook.group);
+      }
+      saltLook?.update(open, here, drawnShift);
       if (boatFlare) {
         const flareSign = signs.find(({sign}) => sign.kind === 'flare');
         const gap = distanceBetween(here, flareSign?.at);
@@ -581,8 +606,11 @@ export function createSignView() {
       lightsLook?.dispose();
       beaconLook?.dispose();
       mailLook?.dispose();
+      saltLook?.dispose();
       if (boatFlare) disposeMeshes(boatFlare);
       daceLook?.dispose();
+      hangarLook?.dispose();
+      dogLook?.dispose();
       radio.dispose();
       if (tollBuggy) disposeMeshes(tollBuggy);
       if (tollLamp) disposeMeshes(tollLamp);

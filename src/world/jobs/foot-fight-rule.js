@@ -9,6 +9,7 @@ export const FOOT_FIGHT_RULE = Object.freeze({
     'night-2-pursuer': Object.freeze({pace: 3.2, health: 80, reach: 1.2, damage: 25, throws: null}),
     'night-2-wash-crew': Object.freeze({pace: RIDER_RULE.crewMps, health: 40, reach: 1.2, damage: 20, throws: null}),
     'ash-searcher': Object.freeze({pace: 3.2, health: 40, reach: 1.2, damage: 16, throws: null}),
+    'home-sneak': Object.freeze({pace: 3, run: 5.2, health: 40, reach: 1.2, damage: 15, fixedDamage: true, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
   }),
   difficulty: Object.freeze({
@@ -180,7 +181,8 @@ export function stepFootFight(state, view, orders, dt) {
         man.strike = null;
         man.attackWait = difficulty.recoverySeconds;
         if (inReach && Number.isFinite(health)) {
-          health = countDown(health, kind.damage * difficulty.damage);
+          const strength = kind.fixedDamage ? view.footDamageScale ?? 1 : difficulty.damage;
+          health = countDown(health, kind.damage * strength);
           events.push({type: 'footPlayerHit', id: enemy.id, position: {...here}, cue: 'night.lamp.strike'});
           if (health === 0) here = null;
         }

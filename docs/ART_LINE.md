@@ -7,6 +7,8 @@ job has to learn it twice. The kits' own instructions are in
 
 ## The method
 
+Kyle, 6 December 2026: a hand hammer made from scratch looked worse than an existing asset would have. Before making any model, search the game's own models and the credited asset sets for one that serves, and adapt it. Make a new one only when nothing fits, and say in the change note what was searched.
+
 STORY-TALK-LOOK-3, 1 December: a choice page can omit the current line even though its spoken history remains.
 Retain the last non-player line in the drawing only, and flow speech, weighed thought and answers together.
 Test the complete radio grid too: a fixed percentage height can force scrolling while wider columns fit.
@@ -1062,6 +1064,22 @@ When hand models replace the game files, keep the old camera positions and the o
 - **Measure where a fingertip ends as well as what it touches.** A cap touching the side of a handle can disappear behind it in the game. Before replacing an arm, record the old mesh’s visible cap in the mount’s space. Fit the new skin to that endpoint. The base figure’s last joint marker may end before the skin does. Check the whole posed finger surface, including triangles shared with the palm, for overlap. Confirm the four cap patches are still visible in the ordinary camera with the prop drawn.
 - **Check the joint weights of the skin that enters a handle.** On Tusk, a corner below the little finger followed the wrist by 99%. Curling the little finger left that corner inside the Taser. A small shape change at that grip cleared it. Swap to another item in the ordinary game and check that the hand returns to its usual shape.
 - **Count what the hand covers.** Photograph the ordinary hold first. In the same frame, count the visible pixels of a small light with the hand drawn and with it hidden. Keep the prop in both passes so its own rim casts the same outline. Rook’s coil looked clear on the sheet while his hand still covered 77 of 344 light pixels.
+- **Paint bare skin in code, from where each texel lies on the arm** (PEOPLE-ARMS-SKIN, 5 December). A bake of the
+  base body's skin left hard-edged patches, and an 11-dot photograph stretched over a forearm showed as pale and grey
+  blocks; Kyle read both as a skin condition. `tools/blender/people-arm-skin.mjs` gives every texel its place on the
+  arm and draws one even tone from the rebuilt body's face, soft shade where skin meets glove, leather or sleeve,
+  faint nails and a fine grain. Two parts of an arm must never share texels: the arm builder laid the forearm over
+  the fingertips' patch, so a nail drawn there would also mark the forearm. The painter gives the fingertips their
+  own rows first. A glove chosen face by face ends in a zigzag across the finger's last bone (here from a quarter
+  short of the joint to two thirds of the way to the tip): draw the skin faces short of the glove's furthest corner
+  as the glove's leather, so each finger ends in one clean ring, and start the nail past it. `test-first-person-gear`
+  fails any hard step or identical 8 by 8 block inside the bare skin. Before drawing a wrist piece as skin, look at
+  today's frames: Rook wears a cloth wrap at the wrist, and drawing it as bare skin turned his forearm a flat doll
+  pink at game size. Draw a cloth wrap in code from each texel's place on the arm: turns of a strip about 24 mm wide
+  wound round the arm at a slant, a thin dark edge and a soft shade under each overlapping turn, a streaky weave, a little dirt and a
+  tucked end. The arm has no forearm joint and the wrist bends, so find the forearm's line from the wrap itself, as a
+  tube: its direction is the one most nearly at right angles to every corner's normal, and its centre the middle of
+  the circle that best fits the corners seen end on. A line through the wrist and knuckles lies 30 degrees off.
 - **A small photograph gives colour, not a close-up texture.** Take the colour of the actual glove and sleeve from the crew photograph. Draw leather grain, knuckle wear and cloth threads at the atlas size. Read the final screen colour from pixels occupied by that material with the game’s lights and camera still in place.
 - **Match the arm the player sees to the body they meet.** Sample the sleeve, forearm wrap and glove on the person's rebuilt body. Photograph those same surfaces on the body and the player's arm under the same game lights. Compare each colour channel only where that surface is visible. Put the two pictures beside each other so a dark cuff cannot stand in for the sleeve. Count the visible pixels when choosing the pose. Cinder's wrench showed two sleeve pixels, while her launcher showed more than 200. If the game arm is unexpectedly dark, read the exported texture as well. Converting Rook's sRGB samples twice wrote 20/14/10 into the glove where the source was 79/66/55. Tusk’s reference initially showed only two sleeve pixels because the yard fighter stood in front of his photographed body. Hide that fighter for the reference exposure, restore its previous visibility, and keep the surface mask whenever a measured patch falls below 12 visible pixels.
 - **Check a resting hand from its curled pose.** Measure fingertip spacing across the palm after the fingers have curled. Rook's fingers drew closer to the wrist while their tips stayed 80 mm apart. Adjust the sideways angle at the first knuckle, then check the ember pot picture for a loose, gathered hand.

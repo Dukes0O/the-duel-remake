@@ -30,6 +30,7 @@ function row(step, index) {
 
 // RUN-GAS: the gas run's entry under the six jobs. Drawn like them, but open for good: it never shows a tick.
 function gasRunRow(run) {
+  if (run.refusal) return '<li class="story-step is-locked" data-ember-job="gas-run"><b>GAS RUN</b><p>' + escape(run.refusal) + '</p></li>';
   const buttons = run.roads.map(road => `<button type="button" class="start-button story-step-button" data-ember-run="${escape(road.id)}"><span>${escape(road.name)}</span>`
     + (Number.isFinite(road.pay) ? `<small>${escape(road.pay)} scrap</small>` : '') + '</button>').join('');
   return `<li class="story-step is-open is-run" data-ember-job="gas-run"><i class="story-tick" aria-hidden="true"></i>`
@@ -43,7 +44,7 @@ export function emberWallMarkup(props) {
     + `<article class="story-letter" aria-label="A note from Hollis"><span class="story-seal" aria-hidden="true"></span><p>${escape(EMBER_NOTE.text)}</p></article>`
     + `<ol class="story-steps" aria-label="The jobs">${props.steps.map((step,index)=>row({...step,action:props.step==='read'&&index===0?'read':step.id},index)).join('')}${props.run ? gasRunRow(props.run) : ''}</ol>`
     + (props.noticeBoardOpen ? `<section class="ember-notice-board" aria-label="Tin Town notice board"><h4>TIN TOWN NOTICE BOARD</h4><ul>${props.sideJobs.map(job =>
-      `<li><b>${escape(job.name)}</b> · ${escape(job.kind)}<p>${escape(job.note)}</p><button type="button" class="secondary-button" data-ember-side-job="${escape(job.id)}"><span>Take job</span></button></li>`).join('')}</ul>${props.noticeBoardWaiting ? '<p>The next job is being made.</p>' : ''}</section>` : '')
+      `<li><b>${escape(job.name)}</b> · ${escape(job.kind)}<p>${escape(job.refusal ?? job.note)}</p>${job.refusal ? '' : '<button type="button" class="secondary-button" data-ember-side-job="' + escape(job.id) + '"><span>Take job</span></button>'}</li>`).join('')}</ul>${props.noticeBoardWaiting ? '<p>The next job is being made.</p>' : ''}</section>` : '')
     + '</section>';
 }
 
@@ -53,7 +54,7 @@ export function emberNextUp(props) {
   if (props.step === 'done') return {text: props.run ? 'Next up: The Everburn is lit. Big Bess is loading gas for Tin Town.' : 'Next up: The Everburn is lit. Visit the Story Wall.', button: '<button type="button" class="start-button yard-next-button" data-action="yard-cards"><span>STORY WALL</span></button>'};
   const index = EMBER_JOBS.indexOf(props.step), job = props.steps[index];
   if (!job) return null;
-  if (job.state !== 'open') return {text: 'The next job is being made.', button: ''};
+  if (job.state !== 'open') return {text: job.refusal ?? 'The next job is being made.', button: ''};
   return {text: `Next up: ${EMBER_JOB_NAMES[index]}. ${job.note}`,
     button: `<button type="button" class="start-button yard-next-button" data-ember-step="${escape(job.id)}"><span>${escape(job.button)}</span></button>`};
 }

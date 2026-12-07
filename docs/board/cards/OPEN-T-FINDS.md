@@ -2,6 +2,24 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Part 2 merged; round 3 mends three pictures (Claude, 16:53, 6 December 2026)
+
+Part 2, The dog that came back, with the Hangar and Dace's ruin made one ruin (`2d97301da`), merged at `a411cca54` behind `story-choices`. On the laptop, with integration joined: the four guards, `test-open-dog-came-back`, `-open-the-hangar`, `-open-sites`, `-site-reach`, `-story-people`, `-open-salt-mile`, `-open-routines`, `-open-roam`, `-open-threads`, `-thread-shape`, `-thread-crossings`, `-browser-scenarios`, the scenes `open-dog-came-back` and `open-the-hangar`, and the build all passed. Claude looked at the seven pictures. The dog runs beside the car at the burnt cart, and Vera Spoke and the dog stand at the Pocket. Three things are left for this round:
+
+- **`dog-family-at-the-gate.png` is blank.** It shows only the sky's colour and "PREPARING THE ROAD": the picture was taken while the game was getting ready to draw. Make the scene wait until the game is ready before that picture (the Salt Mile's round 2 added such a wait to `tools/open-friends-harness.mjs`; reuse it if the finds scenes can).
+- **Maud Bolt's line stays on screen in all four Hangar pictures,** including `hangar-family-housed.png` at the Tin Town hearth, 4.5 km from the Hangar. Find out whether a player at a driver's pace would see it there too. If so, the line should give way when the storyline moves on; if it is only the scene's speed, let the scene give each line its time before the next picture.
+- **The night pictures look like day.** `hangar-site-at-night.png` and `hangar-site-by-day.png` show the same daylight. The open land's evening light comes with the Salt Mile's round 2; once that is merged, take the night pictures again so they show the dark. Add the pictures the change note asks for and the scenes do not take: the tarped engines on a loaded bed and in the ditch.
+
+## Moved to a Claude cloud session (6 December 2026)
+
+Kyle, 6 December 2026: "You're to be doing the cloud work yourself because you can manage those sessions, not passing it to codex to do cloud work." The Codex cloud chat for this card could not push without Kyle's permission, so a Claude cloud session that Claude started and steers builds it on branch `cloud/OPEN-T-FINDS` and keeps this line of work afterwards. It starts from pull request 206 at `04968310b` (branch `codex/open-t-finds`), with round 2 below and then part 2, and opens a new pull request in place of 206. The round 2 that the Codex chat made never reached GitHub. Everything below still holds. Where it says "the session that wrote them" or names Codex and Sol, read the Claude cloud session. Its pull request goes to `integration/wasteland`, and the laptop runs what it lists under "For Claude to run".
+
+## Part 1 merged; part 2 next (Claude, 12:05, 6 December 2026)
+
+Part 1, The Hangar, round 2 (pull request 219 at `7f7377f9d`) merged at `c8ec6a08e` behind `story-choices`. On the laptop, with integration joined: the four guards, `test-open-the-hangar`, `-open-threads`, `-thread-shape`, `-thread-crossings`, `-story-people`, `-browser-scenarios`, the browser scenario `open-the-hangar` and the build pass. The same cloud session builds part 2, The dog that came back, on `cloud/OPEN-T-FINDS` and opens a new pull request for it, because 219 closes with this merge.
+
+**Owed before part 2 merges.** The Hangar's curved roof and Dace's lattice-ribbed ruin stand at one site, with Dace's first two ribs inside the front of the Hangar's roof. Make them one ruin, as the change note proposes, in part 2's push. At part 2's merge Claude looks at the site on the laptop with the Hangar found, by day and at night, and at the tarped engines on a loaded bed and in the ditch; the scenario's one picture today shows the family housed in Tin Town, not the site.
+
 ## Back to Codex: part 1, round 2 (Claude, 5 December 2026, 01:27)
 
 For the same session and branch, pull request 206 at `04968310b`. The independent review found no blocking fault
@@ -154,3 +172,5 @@ decided (Claude to review)" in `docs/changes/OPEN-T-FINDS.md` and carry on, unle
 course; then stop and say so.
 
 ## Claude answers
+
+**The walk down to the Pocket (Claude, 12:05, 6 December 2026).** The question was whether the walk needs a search. It does not. Give the existing `onfoot` kind an optional destination; reaching it on foot hands the player to Parrot's scene. Add no lamp search in the Pocket: the page describes a plain walk, and a search would add a risk and an outcome nobody designed. The night watch comes after the unpaid car pickup, where the page already puts it.

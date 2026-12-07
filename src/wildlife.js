@@ -47,6 +47,13 @@ const SIGHT_LENGTH = 40;
 // that runs a little wide can reach it. Never on the road, an escape road, the pit lane or the paddock.
 export const ROADSIDE_EDGE = Object.freeze([3, 12]);
 const ROADSIDE_SLOT_SECONDS = MIN_GAP_SECONDS / 2;   // a roadside slot leaves this much of the half-way gap clear at each side               // only the last 40 m of the line to the road can hide an animal that matters
+// More animals (switch `wildlife-plenty`, card WILD-PLENTY, Kyle 6 December 2026): one herd per 15 s of reference lap,
+// 3 to 20 a lap, at least 10 s of reference lap apart, standing 10 to 60 m from the road edge. A lap too short for three
+// herds 10 s apart has fewer rather than closer ones. The seed, the rare animal, the lake animals, the roadside herds and
+// every rule about where an animal may stand are as before.
+export const PLENTY = Object.freeze({spotSeconds: 15, minSpots: 3, maxSpots: 20, minGapSeconds: 10, edge: Object.freeze([10, 60])});
+const ORDINARY = Object.freeze({spotSeconds: SPOT_SECONDS, minSpots: MIN_SPOTS, maxSpots: MAX_SPOTS, minGapSeconds: MIN_GAP_SECONDS, edge: Object.freeze([MIN_EDGE, MAX_EDGE])});
+const rulesFor = plenty => plenty ? PLENTY : ORDINARY;
 
 // ---------------------------------------------------------------------------
 // Species. `kind` is ground, bird or decal. A bird is marked perching: the
@@ -218,8 +225,9 @@ export const wildlifeSeed = (courseId, playDay, raceNumber) => hash32(`wildlife|
 export const wildlifeRng = (courseId, playDay, raceNumber, purpose = 'race') =>
   makeRng(hash32(`wildlife|${courseId}|${playDay}|${raceNumber}|${purpose}`));
 
-export function sightingSpotCount(lapSeconds) {
-  return Math.max(MIN_SPOTS, Math.min(MAX_SPOTS, Math.round(lapSeconds / SPOT_SECONDS)));
+export function sightingSpotCount(lapSeconds, {plenty = false} = {}) {
+  const rules = rulesFor(plenty);
+  return Math.max(rules.minSpots, Math.min(rules.maxSpots, Math.round(lapSeconds / rules.spotSeconds)));
 }
 
 // Reference-lap time at each distance, from the bundled trace
@@ -263,13 +271,15 @@ export function lapClock(referenceLap, length, closed = true) {
 // rare animal. Needs no course, so it is cheap to run over many seeds.
 // Each spot gets a slot of lap time; consecutive slots are SLOT_GAP_SECONDS
 // apart, so any two spots are at least that far apart whatever they pick.
+// `plenty` (switch wildlife-plenty): the PLENTY rules, a herd every 15 s.
 // ---------------------------------------------------------------------------
-export function planWildlife({ courseId, playDay, raceNumber, lapSeconds, closed = true }) {
+export function planWildlife({ courseId, playDay, raceNumber, lapSeconds, closed = true, plenty = false }) {
   const seed = wildlifeSeed(courseId, playDay, raceNumber);
   const start = closed ? 0 : Math.min(OPEN_ROAD_MARGIN, lapSeconds / 4);
   const span = closed ? lapSeconds : lapSeconds - 2 * start;
+  const slotGap = plenty ? PLENTY.minGapSeconds + 1 : SLOT_GAP_SECONDS;   // one second in hand, as for the ordinary gap
   // Every slot is a gap plus a little room, so a short lap has fewer spots rather than closer ones.
-  const count = Math.max(1, Math.min(sightingSpotCount(lapSeconds), Math.floor(span / (SLOT_GAP_SECONDS + MIN_SLOT_SECONDS))));
+  const count = Math.max(1, Math.min(sightingSpotCount(lapSeconds, {plenty}), Math.floor(span / (slotGap + MIN_SLOT_SECONDS))));
   const rng = makeRng(seed);
   const rare = rng.chance(RARE_CHANCE);
   const rareIndex = rare ? rng.int(0, count - 1) : null;
@@ -278,8 +288,8 @@ export function planWildlife({ courseId, playDay, raceNumber, lapSeconds, closed
   const phase = closed ? shift * each : 0;
   const slots = [];
   for (let index = 0; index < count; index++) {
-    const from = start + phase + index * each + SLOT_GAP_SECONDS / 2;
-    const width = Math.max(MIN_SLOT_SECONDS, each - SLOT_GAP_SECONDS);  // wider than the gap only matters for a lone spot
+    const from = start + phase + index * each + slotGap / 2;
+    const width = Math.max(MIN_SLOT_SECONDS, each - slotGap);  // wider than the gap only matters for a lone spot
     slots.push(Object.freeze({ index, from, to: from + width }));
   }
   return Object.freeze({ seed, count, rareIndex, slots: Object.freeze(slots), lapSeconds, closed });
@@ -530,11 +540,12 @@ function lakeRule(info, wantsShallows) {
 }
 
 // `roadside` (switch `wildlife-hits`): also one roadside herd between each two herds, within a car's reach of the road.
-// The ordinary herds are the same with it or without it.
-export function placeWildlife({ courseId, playDay, raceNumber, course, referenceLap = null, approvedModels = null, roadside = false }) {
+// The ordinary herds are the same with it or without it. `plenty` (switch `wildlife-plenty`): the PLENTY rules.
+export function placeWildlife({ courseId, playDay, raceNumber, course, referenceLap = null, approvedModels = null, roadside = false, plenty = false }) {
   courseId ??= course.def.id;
   const clock = lapClock(referenceLap, course.length, course.closed);
-  const plan = planWildlife({ courseId, playDay, raceNumber, lapSeconds: clock.lapSeconds, closed: course.closed });
+  const plan = planWildlife({ courseId, playDay, raceNumber, lapSeconds: clock.lapSeconds, closed: course.closed, plenty });
+  const ordinaryEdge = rulesFor(plenty).edge;
   const result = { courseId, playDay, raceNumber, seed: plan.seed, lapSeconds: clock.lapSeconds, estimatedLap: clock.estimated, spotCount: plan.count, spots: [] };
   const night = course.def.timeOfDay === 'night';
   const available = availableSpecies(courseId, approvedModels, { night });
@@ -548,7 +559,7 @@ export function placeWildlife({ courseId, playDay, raceNumber, course, reference
     const tries = wantsRare ? [available.rare] : [];
     while (pool.length) { const picked = pickWeighted(rng, pool); tries.push(picked); pool.splice(pool.indexOf(picked), 1); }
     for (const choice of tries) {
-      const spot = placeHerd({ course, checker, clock, slot, rng, choice, rare: choice === available.rare });
+      const spot = placeHerd({ course, checker, clock, slot, rng, choice, rare: choice === available.rare, ordinaryEdge });
       if (spot) { spot.index = slot.index; result.spots.push(spot); break; }
     }
   }
@@ -573,9 +584,9 @@ const inSlot = (time, slot, lapSeconds, closed) => {
   return offset >= 0 && offset <= slot.to - slot.from;
 };
 
-function placeHerd({ course, checker, clock, slot, rng, choice, rare, roadside = false }) {
+function placeHerd({ course, checker, clock, slot, rng, choice, rare, roadside = false, ordinaryEdge = ORDINARY.edge }) {
   const info = SPECIES[choice.species];
-  const band = roadside ? ROADSIDE_EDGE : info.edge ?? [MIN_EDGE, MAX_EDGE];
+  const band = roadside ? ROADSIDE_EDGE : info.edge ?? ordinaryEdge;
   const adults = rng.int(choice.herd[0], choice.herd[1]);
   const cubs = info.cubs && adults === 1 && rng.chance(info.cubs.chance) ? rng.int(...info.cubs.range) : 0;
   const total = adults + cubs;

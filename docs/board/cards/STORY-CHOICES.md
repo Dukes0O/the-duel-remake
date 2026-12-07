@@ -1,5 +1,7 @@
 # STORY-CHOICES
 
+**13:20, 6 December 2026 (Claude): two marks from NIGHTS-THINGS wait for a chapter.** The watchtower can be raised again after it burns (`<id>/raised-again`) and Bess's tank can lose plates (`platesLost`); both are drawn, but no chapter sets either yet. The chapter that rebuilds the tower or sends Bess through a fight that strips her plates sets them.
+
 **03:29, 6 December 2026 (Claude): Day 4 played by hand, one branch.** Real keys, memory-only save, from the gate
 queue to the night's lamps: Dot given one ember and baking for the school, Bess plated, the tower at the open west
 fence kept by one of Rell's people, the girders hauled out and home, the crane, the kiln and the rule (fire for

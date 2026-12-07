@@ -58,6 +58,15 @@ for (const site of LAND_SITES) {
       const expected = [...bearings].sort((a, b) => swing(a) - swing(b))[0];
       assert.deepEqual(JSON.parse(point), expected, 'the Pocket faces away from this seed’s hill');
     }
+  } else if (site.beside) {
+    // A site that stands beside another (the burnt cart by the Pocket) takes, on every seed, the place paired with the
+    // other's, so it appears wherever the other can.
+    const other = landSite(site.beside).where.map(({at}) => JSON.stringify(LAND.at(...at)));
+    for (const [seed, point] of picked.entries()) {
+      const index = other.indexOf(JSON.stringify(sitePosition(site.beside, seed)));
+      assert.equal(point, JSON.stringify(LAND.at(...site.where[index].at)), site.id + ' stands beside ' + site.beside);
+    }
+    assert.equal(site.where.length, other.length, site.id + ' has one place for each of ' + site.beside + '\'s');
   } else assert.equal(new Set(picked).size, site.where.length, site.id + ' can appear at each authored position');
 }
 assert.notDeepEqual(sitePosition(glasshouse.id, 2), sitePosition(glasshouse.id, 12));
@@ -83,6 +92,9 @@ for (const site of LAND_SITES) for (const {at} of site.where) {
     const road = nearestRoad(p);
     assert.equal(road.road.id, toll.notes.signStands.road, label + ' blocks the authored road');
     assert.ok(road.distance <= 1, label + ' stands on the road');
+  } else if (site.beside) {
+    // The burnt cart stands beside the road where the way to the Pocket leaves it.
+    assert.ok(roadGap <= 14, label + ' stands beside the road');
   } else assert.ok(distanceToNet(p.x, p.z) >= 600, label + ' is away from the road');
   assert.ok(distance(p, LAND.at('tin-town')) >= 1500, label + ' is away from Tin Town');
   assert.ok(outposts.every(outpost => distance(p, outpost) >= 800), label + ' is away from other outposts');

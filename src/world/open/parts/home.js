@@ -59,6 +59,9 @@ import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, b
   lootOnBed, cartersBusy, cartersOffer, sendCarters, finishCarters,
   canBorrowDrill, wellInLand, wellRefusal, markWell, homeDrillHole, drillHomeWell, fitHomePump, fillHomeTanks, tankWords, buildBed, bedRefusal, cropInLand, nextCrop, plantCrop, harvestCrop, cropWaterSeconds,
   packTin, eatFromTin, stepHomePowers, powerStrength, pairHomePowers, proteinHomePower, tinWords, awayWords, homeFenceStack, outsideGarlic} from '../home-rule.js';
+import {homeLampsLit, homeSneakDoors, nearestSneakSack, recoverSneakSack} from '../home-sneak-rule.js';
+import {buildHomeLamp, fitGreenhouseLatch, homeLampRefusal, lampInLand} from '../home-rule.js';
+import {HOME_SNEAK} from '../content/home-ground.js';
 import {openHomeSitting, homeRaidDue, startHomeRaid, stepHomeRaid, raidInterval, towerAtLadder, stepHomeTower,
   ramHomePanels, useHomeFightPowers, feedTownRaider} from '../home-raid-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
@@ -242,11 +245,14 @@ export const homePart = {
     if (view.homeGround !== true || !view.openRoam) return;
     const keys = view.homeKeys ?? {};
     const held = Object.fromEntries(KEY_NAMES.map(name => [name, !!(name === 'interact' ? view.interact : keys[name])]));
-    const pressed = name => held[name] && !state.held[name] &&
-      !(name === 'interact' && context.events?.some(e => e.type === 'wallTownUse'));
+    const interacted = held.interact && !state.held.interact && !context.events?.some(e => e.type === 'wallTownUse');
     const events = [], requests = [], choices = [];
     const fighter = view.onFoot ? view.fighter : null;
     const walkingGrid = view.walkingGrid ?? view.peopleGrid?.walking;
+    const liveSack = nearestSneakSack(state.raid?.sacks, fighter, walkingGrid);
+    const oldSack = nearestSneakSack(state.sneakSacks, fighter, walkingGrid);
+    const takeSack = interacted && !view.homeTalking && !state.above && !state.naming && (liveSack ?? oldSack);
+    const pressed = name => name === 'interact' ? interacted && !takeSack : held[name] && !state.held[name];
     const canSpeakTo = (from, person) => canTalkFrom(from, {
       position: view.peopleGrid?.walkPose?.(person.id)?.position ?? person.position, useSolidId: person.id,
     }, TALK_RANGE, walkingGrid);
@@ -292,6 +298,8 @@ export const homePart = {
 
     // ---- His ground ---------------------------------------------------------------------------------------------
     let record = home;
+    next.raidWake = null;
+    next.lampsLit = homeLampsLit(view.partOfDay);
     const clock = Number.isFinite(view.homeClock) ? view.homeClock : null;
     // Once an outing, the first time this part runs on his ground: the time since his last visit, from the clock read
     // when the outing opened, ripens the hens' laying, and the record is brought up to step 2's.
@@ -672,7 +680,7 @@ export const homePart = {
     const currentTower = state.tower && {...state.tower, row: record.builds.find(row => matchesBuild(row, state.tower.row)) ?? state.tower.row};
     next.tower = fighter && !fighter.knockedDown ? stepHomeTower(currentTower, ladder, pressed('interact') && !levelAt, dt) : null;
     if (next.tower && next.tower.direction !== state.tower?.direction && next.tower.direction !== 0) events.push(cue(HOME_CUES.towerClimb));
-    const near = !!fighter && !next.tower && outsideBy(fighter.position.x, fighter.position.z, record) < (record.growth?.job ? 8 : BUILD_NEAR);
+    const near = !!fighter && !fighter.knockedDown && !next.tower && outsideBy(fighter.position.x, fighter.position.z, record) < (record.growth?.job ? 8 : BUILD_NEAR);
     record = {...record, raids: {...record.raids, played: record.raids.played + Math.max(0, dt)}};
     const dusk = state.lastDay !== null && state.lastDay !== 'dusk' && view.partOfDay === 'dusk';
     next.lastDay = view.partOfDay ?? state.lastDay;
@@ -715,13 +723,29 @@ export const homePart = {
       }
       events.push(cue(HOME_CUES.raidBike));
     }
+    if (takeSack && oldSack === takeSack) {
+      const recovered = recoverSneakSack(record, state.sneakSacks, oldSack);
+      record = recovered.home; next.sneakSacks = recovered.sacks;
+      events.push(cue(HOME_CUES.sneakSack));
+    }
     if (next.raid) {
-      const stepped = stepHomeRaid(record, next.raid, {...view, homePowers: next.powers, homeTower: next.tower, gateOpen: next.gateOpen, leaving: !!context.leave}, dt, context.seed);
+      const stepped = stepHomeRaid(record, next.raid, {...view, walkingGrid, homePowers: next.powers, homeTower: next.tower,
+        sneakUse: takeSack && takeSack === liveSack, gateOpen: next.gateOpen, leaving: !!context.leave}, dt, context.seed);
       record = stepped.home; next.raid = stepped.raid;
       events.push(...stepped.events);
+      if (stepped.events.some(event => event.type === 'homeSneakSeen')) {
+        const lookout = hasHomeFolk(record, 'hetty') ? 'Hetty' : hasHomeFolk(record, 'finch') ? 'Finch' :
+          record.builds.some(row => row.kind === 'tower' && row.stage === 4) ? 'Wren' : 'Cinder';
+        requests.push({...say('sneak-seen', lookout + ': “' + HOME_WORDS.sneakSeen + '”'), urgent: true});
+      }
       if (stepped.news) {
         next.opened = {...next.opened, raid: stepped.news, news: shortBoardLines([stepped.news, ...(next.opened.news ?? [])])};
-        requests.push(say('raid-result', stepped.news));
+        next.sneakSacks = [...(next.sneakSacks ?? []), ...(next.raid.sacks ?? [])];
+        if (next.raid.wakeAt) {
+          const resident = HOME_FOLK.find(row => hasHomeFolk(record, row.id));
+          next.raidWake = {at: next.raid.wakeAt, id: next.raid.id};
+          requests.push({...say('raid-wake', (resident?.name ?? 'Cinder') + ': “' + HOME_WORDS.raidWake + '”'), urgent: true});
+        } else requests.push(say('raid-result', stepped.news));
         next.raid = null;
       }
     }
@@ -1059,6 +1083,8 @@ export const homePart = {
           record = startGrowth(record, side, context.seed, sites);
           events.push(cue(GROW_CUES.stake)); next.kind = 'panel'; next.building = false;
         }
+      } else if (kind === 'lamp' || kind === 'latch') {
+        record = stepHomeDefense({state, next, record, fighter, walkingGrid, keys, dt, events});
       } else if (kind === 'bed') {
         const changed = stepBed({state, next, record, fighter, walkingGrid, keys, pressed, dt, events, catchUp, getRecord: () => record});
         if (changed !== record) { record = changed; choices.push(choice('bed', record)); }
@@ -1395,6 +1421,10 @@ export const homePart = {
       next.solidsKey = solidsKey;
       requests.push({type: 'solids', id: 'home-ground', solids: [...homeSolids(record, {gateOpen: next.gateOpen, heightAt: scablandsSurfaceHeightAt}), ...vaneSolids(record, scablandsSurfaceHeightAt)]});
     }
+    const usableSack = !next.above && !next.naming && !view.homeTalking &&
+      nearestSneakSack([...(next.raid?.sacks ?? []), ...(next.sneakSacks ?? [])], fighter, walkingGrid);
+    if (usableSack) next.prompt = `Press ${controlKey('play', 'interact')} to return the sack of food to the store.`;
+    next.sneakDoors = homeSneakDoors(record, next.raid, fighter?.position, keys.forward && !fighter?.knockedDown && !next.above);
     const {text: prompt, controlText: controlPrompt} = captionControlText(next.prompt);
     next.prompt = prompt;
     next.controlPrompt = controlPrompt ?? null;
@@ -1478,12 +1508,13 @@ function stepBed({state, next, record, fighter, walkingGrid, keys, pressed, dt, 
   return record;
 }
 function nextKind(kind, record, world = null) {
-  const order = ['panel', 'gate', 'box', 'coop', 'shed', 'tower', 'well', 'tank', 'bed', 'greenhouse', 'hut', 'filter', 'grow'];
+  const order = ['panel', 'gate', 'box', 'coop', 'shed', 'tower', 'well', 'tank', 'bed', 'greenhouse', 'latch', 'lamp', 'hut', 'filter', 'grow'];
   const done = kind => record.builds.some(row => row.kind === kind && row.stage === 4) ||
     record.piles.some(pile => pile.building.kind === kind);
   const has = row => row === 'grow' && done('tank') || row === 'panel' || (row === 'gate' && gatesLeft(record) > 0) || (row === 'box' && cratesLeft(record) > 0) ||
     (['coop', 'shed'].includes(row) && record.hens.length > 0 && record.boxes.length > 0) ||
     row === 'tower' && done('coop') || row === 'well' && done('tower') || row === 'tank' && record.well?.pump ||
+    (row === 'latch' || row === 'lamp') && done('greenhouse') ||
     row === 'filter' && record.filter.plan || row === 'bed' && done('tank') || row === 'greenhouse' && record.beds.length > 0 || row === 'hut' && (done('greenhouse') ||
       // Claude's answer on HOME-GROUND-FIX-B: someone ready to move in never waits for a greenhouse.
       !!(world && folkInvitation(world, record)));
@@ -1492,6 +1523,48 @@ function nextKind(kind, record, world = null) {
     if (has(row)) return row;
   }
   return 'panel';
+}
+
+function stepHomeDefense({state, next, record, fighter, walkingGrid, keys, dt, events}) {
+  const latch = next.kind === 'latch';
+  if (next.above || !next.building) {
+    next.hammer = next.outline = null;
+    next.prompt = next.above ? 'Go back down to fit the ' + (latch ? 'latch.' : 'lamp.') : HOME_WORDS.startBuild;
+    return record;
+  }
+  const here = fighter.position, yaw = fighter.yaw;
+  const ahead = {x: here.x + Math.sin(yaw) * 2, z: here.z + Math.cos(yaw) * 2};
+  const {a, b} = toGrid(ahead.x, ahead.z), cell = {i: Math.floor(a), j: Math.floor(b)};
+  const glass = latch ? record.builds.filter(row => row.kind === 'greenhouse' && row.stage === 4)
+    .find(row => distance(here, buildingDoor(row)) <= 3) : null;
+  const at = latch ? glass && buildingDoor(glass) : lampInLand(cell);
+  const name = latch ? 'greenhouse latch' : 'lamp';
+  const blocked = latch ? !glass || glass.latch : homeLampRefusal(record, cell);
+  const reach = at && canUseFrom(here, {position: {...at, y: scablandsSurfaceHeightAt(at.x, at.z)},
+    useSolidId: glass && homeWalkOwner(glass)}, 2 * HOME_STEP, walkingGrid);
+  if (!at || blocked || !reach) {
+    next.hammer = next.outline = null;
+    next.prompt = glass?.latch ? 'This greenhouse has a latch.' : latch ? 'Stand at the greenhouse door to fit its latch.' :
+      'Aim the lamp at a clear patch of ground.';
+    return record;
+  }
+  const piece = {...(glass ?? cell), kind: next.kind, position: at, heading: glass ? buildInLand(glass).heading : 0};
+  const slotKey = next.kind + '/' + piece.i + '/' + piece.j;
+  const was = state.hammer?.slotKey === slotKey ? state.hammer.seconds : 0;
+  const seconds = keys.build ? was + dt : 0;
+  if (seconds >= HOME_SNEAK.buildSeconds - 1e-9) {
+    next.hammer = next.outline = null;
+    next.prompt = latch ? 'The greenhouse door has a latch.' : 'The lamp lights at dusk.';
+    events.push(cue(latch ? HOME_CUES.latchBuilt : HOME_CUES.lampBuilt));
+    return latch ? fitGreenhouseLatch(record, glass) : buildHomeLamp(record, cell);
+  }
+  if (seconds > 0 && Math.floor(seconds / HAMMER_STRIKE_SECONDS) > Math.floor(was / HAMMER_STRIKE_SECONDS))
+    events.push(cue(HOME_CUES.hammer));
+  next.hammer = seconds > 0 ? {slotKey, seconds} : null;
+  next.canHammerBuild = true;
+  next.outline = {mode: 'build', piece, progress: seconds / HOME_SNEAK.buildSeconds};
+  next.prompt = `Hold ${HOME_BUILD_KEYS.build} to fit the ${name}.`;
+  return record;
 }
 
 // The existing aim rules select a piece. Check the hand line to its near face so a

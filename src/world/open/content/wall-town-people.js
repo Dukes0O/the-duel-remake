@@ -10,7 +10,7 @@ const home = i => sleep('home-' + (6 + i % 5), 38 + i % 5 * 14, -28);
 const children = i => ({kind: 'track', place: 'rattlings-den', rise: 3.6, stops:
   [[59 + i * .7, -40], [97, -40], [97, -28], [94 - i * .7, -28]].map(at => ({at: [...at, 3.6], seconds: 4, task: 'stand'}))});
 const row = (id, name, figure, day, dusk, dark, extra = {}) => ({id, name, figure,
-  routine: {day, dusk, dark}, ...extra});
+  routine: {day, dusk, dark}, ...(name.startsWith('A ') || name.startsWith('An ') ? {role: name.replace(/^An? /, '')} : {}), ...extra});
 
 export const WALL_TOWN_PEOPLE = Object.freeze([
   row('chain', 'Chain', 'road-rat-lookout', post('gate', -39, 29), post('chain-hut', -33, 35), sleep('chain-hut', -35, 35)),

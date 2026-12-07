@@ -11,6 +11,9 @@ const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 
 // Prefixes and paths are intentionally narrow; unassigned scenarios always run.
 export const SCENARIO_AREAS = [
+  {prefixes:['harm-thrown-out'], paths:['src/app.js','src/world/tin-town-exile-places.js','src/world/tin-town-exile-view.js',
+    'src/world/open/tin-town-exile.js','src/world/jobs/tin-town-exile-runtime.js','src/world/open/open-save.js',
+    'src/arena/modes/world-job.js','src/world/scablands-scene.js']},
   {prefixes:['harm-car-bump'], paths:['src/sim-contacts.js','src/world/jobs/people-car-bump.js','src/world/jobs/people-harm.js','src/world/story-people-view.js']},
   {prefixes:['harm-mission-failed'], paths:['src/app.js','src/screen-results.js','src/screen-results.css','src/arena/arena-event.js',
     'src/world/jobs/people-harm-runtime.js','src/world/open/open-save.js','src/sound-bank.js']},
@@ -30,6 +33,9 @@ export const SCENARIO_AREAS = [
     'tools/art/story-plates/','public/assets/fonts/']},
   {prefixes:['deep-'], paths:['src/deep/']},
   {prefixes:['heli-'], paths:['src/heli/']},
+  // The animals beside the road, knocked down, crossing it and on a busy verge (WILD-VIEW, WILD-HIT, WILD-PLENTY).
+  {prefixes:['wildlife-'], paths:['src/wildlife.js','src/wildlife-view.js','src/wildlife-models.js','src/wildlife-crossing.js',
+    'src/wildlife-day.js','public/assets/wildlife/']},
   {prefixes:['ski-'], paths:['src/ski/']},
   {prefixes:['everburn-','scablands-','run-','ships-'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
   {prefixes:['ash-raider-buggy'], paths:['src/wasteland-vehicles.js','src/vehicle-assets.js','src/world/jobs/everburn.js','src/world/jobs/night-5-last.js','tools/blender/ash-buggy.py']},
@@ -92,6 +98,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-store-robbed'], paths:['src/world/ember-theft-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-store-robbed.mjs']},
   {prefixes:['look-bess-plate'], paths:['src/world/bess-plate-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-bess-plate.mjs']},
   {prefixes:['look-dot-chimney'], paths:['src/world/dot-diner-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-dot-chimney.mjs']},
+  {prefixes:['look-girder-men'], paths:['src/world/girder-men-look.js','src/world/gas-load-view.js','src/world/ash-bodies.js','src/world/brand-ash-view.js',
+    'src/world/jobs/day-3.js','src/world/jobs/day-3-rule.js','tools/scenarios/look-girder-men.mjs']},
   // The card's frame time: run by hand when the lamps or the furnace are changed (it times frames; it does not judge them).
   {prefixes:['look-nights-frame'], paths:['tools/scenarios/look-nights-frame.mjs']},
   // 30 November: tonight's look scenarios run when the files they picture change.
@@ -165,6 +173,9 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-home-timber'], paths:['src/world/open/home-timber-rule.js','src/world/open/content/home-timber.js',
     'src/world/open/looks/home-timber-look.js','src/world/open/looks/home-raiders-look.js','src/arena/modes/home-ground.js',
     'src/world/open/parts/home.js','src/world/open/home-rule.js','src/app.js']},
+  {prefixes:['open-home-sneaks'], paths:['src/world/open/home-sneak-rule.js','src/world/open/home-raid-rule.js',
+    'src/world/open/home-rule.js','src/world/open/parts/home.js','src/world/open/looks/home-sneaks-look.js',
+    'src/world/open/looks/home-garden-look.js','src/world/home-walking.js','src/arena/modes/home-ground.js']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',
@@ -202,6 +213,17 @@ export const SCENARIO_AREAS = [
   {prefixes:['open-radio-hill-voice'], paths:['src/story/threads/content/radio-hill-voice.js',
     'src/story/threads/signs.js','src/story/threads/director.js','src/world/open/',
     'src/arena/modes/world-job.js','src/arena/modes/road-riders.js','src/sim-contacts.js']},
+  {prefixes:['open-the-hangar'], paths:['src/story/threads/content/the-hangar.js', 'src/story/threads/signs.js',
+    'src/world/open/content/the-hangar-places.js', 'src/world/open/content/finds-thread.js',
+    'src/world/open/parts/threads.js', 'src/world/open/parts/missions.js', 'src/world/open/parts/people.js',
+    'src/world/open/sign-view.js', 'src/world/open/looks/the-hangar-look.js',
+    'src/world/open/looks/dace-goes-looking-look.js', 'src/world/open/looks/dace-sites-look.js']},
+  {prefixes:['open-dog-came-back'], paths:['src/story/threads/content/dog-came-back.js', 'src/story/threads/signs.js',
+    'src/world/open/content/dog-came-back-places.js', 'src/world/open/content/finds-thread.js',
+    'src/world/open/content/finds-threads.js', 'src/world/open/content/finds-sites.js', 'src/world/open/content/mission-kinds.js',
+    'src/world/open/content/party-rescue.js', 'src/world/open/content/rescue-by-car.js',
+    'src/world/open/parts/threads.js', 'src/world/open/parts/missions.js', 'src/world/open/parts/people.js',
+    'src/world/open/sign-view.js', 'src/world/open/looks/dog-came-back-look.js']},
   {prefixes:['open-mall-road-toll'], paths:['src/story/threads/content/mall-road-toll.js', 'src/story/threads/signs.js',
     'src/world/open/content/mall-road-toll-places.js', 'src/world/open/content/mission-kinds.js',
     'src/world/open/parts/threads.js', 'src/world/open/parts/missions.js', 'src/world/open/parts/people.js',
@@ -212,9 +234,11 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-night-mail.mjs']},
   {prefixes:['open-the-beacon'], paths:['src/world/open/', 'src/story/threads/',
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-the-beacon.mjs']},
+  {prefixes:['open-salt-mile'], paths:['src/world/open/', 'src/story/threads/', 'src/sound-bank.js',
+    'tools/open-friends-harness.mjs', 'tools/scenarios/open-salt-mile.mjs']},
 ];
 // These scenarios guard saved progress, including backups and migration.
-export const guardsSavedProgress = name => name.startsWith('career-') || ['preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||
+export const guardsSavedProgress = name => name.startsWith('career-') || ['harm-thrown-out','harm-mission-failed','preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||
   /save|storage|backup|restore|archive|migrat|pay|reward/.test(name);
 const shared = new Set(['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js']);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;
