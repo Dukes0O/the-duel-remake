@@ -265,7 +265,9 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   separately, so the town's crowd can use all four mixes of one body; the eight walkers on Night 2 use the first
   head with the first shade (walkers 1 to 4, Hesp being walker 4) and the second head with the second shade (walkers
   5 to 8). Each body keeps its far level of at most 1,740 triangles, which the game will draw for the town's crowd.
-- **Walkers, round 1 (Claude, 7 December 2026), not yet scored.** `tools/blender/people-walker.py` builds the walkers'
+- **Walkers, round 1 (Claude, 7 December 2026): the independent judge scored walker 1 82, walker 5 80, walker 2 76
+  and walker 6 77 at talk distance, and the four 83 at 8 m.** At 13 m body 2's two tabards tell apart and body 1's
+  two coats barely do. `tools/blender/people-walker.py` builds the walkers'
   bodies from one table, `BODIES`, with the rows for bodies 1 and 2 filled. Body 1 (walkers 1 and 5) is dressed from
   walker 1's photographs on the male base: his dark broad-brimmed hat, his brown-grey short coat over the sandy
   waistcoat, his tan pack and the brown roll across its bottom. Body 2 (walkers 2 and 6) is dressed from walker 2's
