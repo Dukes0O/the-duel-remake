@@ -164,9 +164,18 @@ for(const pointS of [0,10,harbourCourse.length*.4]){
   const length=Math.round(harbourCourse.length),mph=80,mphToWorld=.44704;
   const legacyTarget=length+pointS,legacyRun=Math.max(30,Math.min(160,mph*mphToWorld*1.3));
   const plan=reviewPlacementPlan(harbourCourse,pointS,mph,mphToWorld,length);
-  equal(plan,{target:legacyTarget,from:legacyTarget-legacyRun,reportBase:length},'closed circuit retains exact old second-lap arithmetic');
+  // The old arithmetic holds except within one run-up of the start, where the run-up now begins at the first finish line
+  // (it used to begin before it and cross the line with the lap's checkpoints unearned).
+  equal(plan,{target:legacyTarget,from:Math.max(length,harbourCourse.length,legacyTarget-legacyRun),reportBase:length},'closed circuit retains the old second-lap arithmetic, except that a run-up never starts before the first finish line');
+  check(plan.from>=harbourCourse.length,'a closed circuit run-up never starts before the first finish line');
+  if(pointS>legacyRun+length-harbourCourse.length)equal(plan.from,legacyTarget-legacyRun,'a view more than one run-up past the line keeps its exact old run-up');
   equal(harbourCourse.phase(plan.target),harbourCourse.phase(legacyTarget),'closed wrapped course view stays exact');
 }
+
+// A run-up that stops short is refused, not reported as reached.
+equal(placement.reviewRunupMissed(6739.1,6739.08,60,600),null,'a run-up that reaches its point is accepted');
+check(/did not reach the requested point/.test(placement.reviewRunupMissed(1955,6739.08,600,600)),'a run-up that ends elsewhere is refused');
+equal(placement.reviewRunupMissed(6739.08,6739.08,1,600),null,'a run-up that ends exactly on its point is accepted');
 
 console.log(`Track review: ${checks} checks.`);
 
@@ -193,6 +202,23 @@ try {await withReferenceApp(async app=>{
  equal([s.stageCrashes,s.majorCrashes],[0,0],'no contact/crash is hidden by the pose reset');
  console.log(JSON.stringify({reviewRunup:{steps,s:c.phase(s.s),mph:s.speedMph,maxHeight,airborne:s.airborne}}));
 });} finally {if(fixtureAdded)assert.equal(COURSE.pop(),ARDENNES_FOREST,'temporary actual dev definition is restored');}
+
+// The first view of a review sits within one run-up of the start line. Its run-up crossed the first finish line with the lap's
+// checkpoints unearned, the game put the car back at its first checkpoint, and the review reported the point as reached.
+const fixtureAddedNear=!COURSE.some(row=>row.id===ARDENNES_FOREST.id);
+if(fixtureAddedNear)COURSE.push(ARDENNES_FOREST);
+try {await withReferenceApp(async app=>{
+ const d=app.duel;d.startCampaign({startStage:COURSE.findIndex(c=>c.id==='ardennes-forest'),car:'falcone_f42',difficulty:'casual',cpuDifficulty:'medium',seed:1989});app._scriptedCrashDone=true;
+ for(let i=0;i<900&&d.state.status!=='racing';i++)app.advance(1/60,1/60);
+ const s=d.state,c=d.course,L=Math.round(c.length),plan=reviewPlacementPlan(c,55.076493,119,.44704,L);
+ check(plan.from>=c.length,'the near-start run-up begins at or after the first finish line');
+ for(const t of s.traffic||[])t.s=plan.from+L/2;for(const o of s.opponents||[])o.s=o.prevS=plan.from+L/2;if(s.rival)s.rival.s=s.rival.prevS=plan.from+L/2;
+ Object.assign(s,{s:plan.from,prevS:plan.from,lateral:0,prevLateral:0,headingError:0,speedMph:119,impactTimer:0,airHeight:0});
+ placement.resetReviewFlight(s);app.autopilot=true;let steps=0;
+ while(s.s<plan.target&&steps++<600){app.advance(1/60,1/60);assert.equal(s.status,'racing');}
+ equal(placement.reviewRunupMissed(s.s,plan.target,steps,600),null,'the near-start view reaches its requested point');
+ equal(s.completedLaps,0,'the run-up sent the car nowhere (no checkpoint reset, no lap)');
+});} finally {if(fixtureAddedNear)assert.equal(COURSE.pop(),ARDENNES_FOREST,'temporary actual dev definition is restored');}
 
 // The browser review's disposable profile enters a variant through its real unlock rule. A secret found from the air
 // once stayed shut because the profile only held the old podium, so the browser could not start the course.
