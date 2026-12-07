@@ -412,8 +412,11 @@ BODIES = {
              'slits': {'front': 880}, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
              'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': (.86, .01)}},
+            # Under the long smock each leg keeps the width it has just below the hem (row 1217), as Moss's and Rell's
+            # legs do under their coats. Held at row 950, inside the smock, each leg took the smock's whole width, and
+            # its dark top cap stood out through the smock's side at the hip beside her hand, a black slit.
             {'name': 'leg', 'kind': 'column', 'sides': True, 'rows': (760, 1458), 'guide': ('hip', 'knee', 'ankle'),
-             'hold_above': 950, 'around': 10, 'power': 2.3, 'depth': .96, 'weights': 'leg', 'sole': True,
+             'hold_above': 1217, 'around': 10, 'power': 2.3, 'depth': .96, 'weights': 'leg', 'sole': True,
              'outline_error': .007, 'caps': {'top': (.9, 0), 'bottom': (.92, 0)}},
         ],
         # The smock's own outline where the roll's ends and the pack's sides show beside it; at the side the shawl
