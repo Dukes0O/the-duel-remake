@@ -212,6 +212,19 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   the locks over his forehead look like dark, wet strings rather than dry curls, that his hair is flatter than in his
   photograph, and a small dark patch under his chin by lamp light, which is shading of the chin's underside. When his
   body moves into the game, the lantern's trial-only condition in the people view is widened.
+- **Moss, round 1 (Claude, 7 December 2026), not yet scored.** `tools/blender/people-moss.py` dresses him from his
+  photographs on the male base at 1.89 m, with every lesson from Rell and Dace in from the start: his hands in his
+  face's skin colour and posed in the model, the shadows of his lower face lifted as one area (his grey beard left
+  as it is), nothing from the head photographs beside his jaw, the collar's and cuffs' inner caps in the colour beside
+  them, his arms clear of his body, his cap carved from its own outline with no lid at the crown, and parked cars
+  hidden from the talk pictures. His coat is one long piece with a back vent, held to the side photograph's outline,
+  and its roughness is painted at 0.52 to 0.67 against 0.94 on the rest of him, so it has the dull sheen of waxed
+  cloth. His gauntlets are part of the model, tucked in his belt on his right. The library's `knee_drape` setting
+  takes its rows from Rell's example, so the build does the same thing with his own rows: below his knees the coat
+  follows his shins as well as his thighs (76 weights). The stand seats him with the game's own sitting pose, on its
+  camp stool: his knees are 0.41 m ahead of his hips, and his coat falls over his knees rather than jutting out level.
+  He is 6.91 heads tall in the stand's pose. The model has 7,925 triangles in 436 KB:
+  `docs/board/looks/people-night-2-moss/round-1.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

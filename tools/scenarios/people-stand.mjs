@@ -712,6 +712,7 @@ export async function run(context) {
     return (await import('./people-stand/wim.mjs')).wimStand(context);
   if (process.env.PEOPLE_STAND==='rell' && process.env.PEOPLE_STAND_TRIAL==='rell') return (await import('./people-stand/rell.mjs')).rellStand(context);
   if (process.env.PEOPLE_STAND==='dace' && process.env.PEOPLE_STAND_TRIAL==='dace') return (await import('./people-stand/dace.mjs')).daceStand(context);
+  if (process.env.PEOPLE_STAND==='moss' && process.env.PEOPLE_STAND_TRIAL==='moss') return (await import('./people-stand/moss.mjs')).mossStand(context);
   const cast=castList(catalogue);
   const ids=new Set([...cast.keys(),...crew,'brian','hands']);
   const selection=process.env.PEOPLE_STAND??'clinker,cinder,hands';
