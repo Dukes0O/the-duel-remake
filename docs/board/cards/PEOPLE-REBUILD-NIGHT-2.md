@@ -518,7 +518,7 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   seated rows, so the card closes with a picture of a walker seated by the camp's fire.
 - **Rell, round 5 (Claude, 7 December 2026), scored 90 at talk distance and 89 at 8 m: she carries her salt rake in
   the game.** Her coat is now 22 round and her sleeves 12, as Moss's, and her trousers, which show only for the 33 cm
-  below the coat's hem, may stray 9 mm from the photographs' outline: 7,367 triangles, from 7,559, under a recipe
+  below the coat's hem, may stray 9 mm from the photographs' outline: 7,367 triangles, from round 4's 7,897, under a recipe
   limit of 7,400 (`tools/blender/people-rell.py`, whose run line now carries `--python-exit-code 1`, because the file
   is written before its size is checked and round 5's first build, over the limit, ended as if it had passed). The rake was made lighter, 592 triangles from 1,654 (`SALT_RAKE` in
   `src/world/story-people-view.js`), so the two come to 7,959. The rake now goes with her rebuilt body wherever it is
