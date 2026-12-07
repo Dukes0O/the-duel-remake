@@ -381,12 +381,17 @@ export async function run(context) {
     await shot('night-2-route-lines', routes, {...oven, z: oven.z - 5, heading: 0});
     const routeBounds = await call(context, () => {
       const rows = [...document.querySelectorAll('.combat-foot-town')].map(node => {
-        const rect = node.getBoundingClientRect(); return {top: rect.top, bottom: rect.bottom, visible: node.checkVisibility(), text: node.textContent};
+        const rect = node.getBoundingClientRect();
+        return {left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, visible: node.checkVisibility(), text: node.textContent};
       });
-      return {rows, height: innerHeight};
+      return {rows, width: innerWidth, height: innerHeight};
     });
-    if (routeBounds.rows.some(row => !row.visible || row.top < routeBounds.height / 2 || row.bottom > routeBounds.height - 150) ||
-        routeBounds.rows[0].bottom >= routeBounds.rows[1].top) throw Error('Night 2 route lines overlap or sit at the foot of the screen');
+    // FOOT-BOXES-ASIDE (Kyle, 7 December 2026): the route lines stand in the way column at the right edge, clear of the
+    // middle half of the view, one under the other.
+    const {width, height} = routeBounds;
+    const inMiddle = row => row.left < width * .75 && row.right > width * .25 && row.top < height * .75 && row.bottom > height * .25;
+    if (routeBounds.rows.some(row => !row.visible || inMiddle(row) || row.right > width || row.left < width / 2) ||
+        routeBounds.rows[0].bottom > routeBounds.rows[1].top) throw Error('Night 2 route lines overlap or stand in the middle of the view');
     snapshots.push({quality, name: 'night-2-route-lines', routeBounds});
     const wreck = specimen('bone-home');
     wreck.night1.route = 'boneyard';

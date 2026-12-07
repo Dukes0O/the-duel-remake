@@ -372,12 +372,16 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     <div class="combat-xp-toast" role="status" aria-live="polite"></div>
     <div class="combat-fight-subtitle" role="status" aria-live="polite" hidden></div>
     <div class="combat-foot-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div class="combat-foot-action"></div>
-    <div class="combat-foot-action combat-lamp-progress" role="status" hidden><b></b><div class="combat-armor-track"><i></i></div></div>
-    <div class="combat-foot-car" role="status" aria-label="Direction and distance to your car"><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b>YOUR CAR</b><strong></strong></div>
-    <div class="combat-foot-car combat-foot-town" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
-    <div class="combat-foot-car combat-foot-town night-2-alternative-route" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
-    <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small><small class="combat-foot-mouse"></small></div>
+    <div class="combat-foot-ways" aria-label="The way to go">
+      <div class="combat-foot-car" role="status" aria-label="Direction and distance to your car"><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b>YOUR CAR</b><strong></strong></div>
+      <div class="combat-foot-car combat-foot-town" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
+      <div class="combat-foot-car combat-foot-town night-2-alternative-route" role="status" hidden><span class="combat-foot-car-arrow" aria-hidden="true">${FOOT_ARROW}</span><b></b><strong></strong></div>
+      <div class="combat-lamp-progress" role="status" hidden><b></b><div class="combat-armor-track"><i></i></div></div>
+    </div>
+    <div class="combat-foot-kit">
+      <div class="combat-foot-action"></div>
+      <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small><small class="combat-foot-mouse"></small></div>
+    </div>
     <div class="combat-slot-bar" role="group" aria-label="Combat weapons">
       ${WEAPON_IDS.map((id,slot) => `<button type="button" data-combat-weapon="${id}" data-combat-slot="${slot}" title="${WEAPONS[id].name} · Key ${slot+1} · Gamepad D-pad ${CAR_SLOT_PAD[slot]}"><span class="combat-slot-ring" aria-hidden="true"></span><span class="combat-slot-key">${slot+1} ${CAR_SLOT_DIRECTIONS[slot]}</span><span class="combat-slot-name">${WEAPONS[id].name}</span><span class="combat-slot-state"></span></button>`).join('')}
     </div>`;
@@ -427,12 +431,10 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
   const carDistance = carPointer.querySelector('strong');
   const carArrow = carPointer.querySelector('.combat-foot-car-arrow');
   const townPointer = host.querySelector('.combat-foot-town');
-  townPointer.style.bottom = `${BRAND_RULE.footMarkerBottomPixels}px`;
   const townName = townPointer.querySelector('b');
   const townDistance = townPointer.querySelector('strong');
   const townArrow = townPointer.querySelector('span');
   const alternativePointer = host.querySelector('.night-2-alternative-route');
-  alternativePointer.style.bottom = (BRAND_RULE.footMarkerBottomPixels + 45) + 'px';
   const alternativeName = alternativePointer.querySelector('b');
   const alternativeDistance = alternativePointer.querySelector('strong');
   const alternativeArrow = alternativePointer.querySelector('span');
@@ -443,14 +445,11 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
   const footMouse = host.querySelector('.combat-foot-mouse');
   const footAction = host.querySelector('.combat-foot-action');
   const footReticle = host.querySelector('.combat-foot-reticle');
+  // The lamp bar heads the way column (FOOT-BOXES-ASIDE); the armor track supplies the same fill as the health rows.
   const lampProgress = host.querySelector('.combat-lamp-progress');
-  lampProgress.style.top = `calc(50% + ${BRAND_RULE.lampProgressTopPixels}px)`;
-  lampProgress.style.width = `${BRAND_RULE.lampProgressWidthPixels}px`;
-  // The existing action row and armor track supply the same border, lettering and fill as the other rows.
   const drawLampProgress = state => {
     const progress = footLampProgress(state);
     lampProgress.hidden = !progress;
-    lampProgress.style.display = progress ? 'block' : 'none';
     if (progress) {
       setText(lampProgress.querySelector('b'), progress.text);
       setFraction(lampProgress.querySelector('i'), progress.fraction);
@@ -553,9 +552,6 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
         if (carArrow.style.transform !== rotation) carArrow.style.transform = rotation;
       }
       const walkingRoutes = chapter?.routes ?? [];
-      // A top-aligned story route must not retain the brand pointer's inline bottom edge.
-      townPointer.style.bottom = chapter ? 'auto' : `${BRAND_RULE.footMarkerBottomPixels}px`;
-      alternativePointer.style.bottom = chapter ? 'auto' : `${BRAND_RULE.footMarkerBottomPixels + 45}px`;
       const [firstWalk, secondWalk] = walkingRoutes;
       const walkPointer = route => {
         const bearing = Math.atan2(route.point.x - state.fighter.x, route.point.z - state.fighter.z) - state.fighter.yaw;

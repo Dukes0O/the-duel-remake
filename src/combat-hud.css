@@ -5,24 +5,35 @@
 /* In a world job the mirror (top 90 px, 30vw wide) and the story caption under it keep their places: a spoken line ("Road is clear",
    the raiders' toll) stands under the caption's three lines instead of over the mirror (EVERBURN-PLAY-FIXES, fourth round). */
 .is-world-job .combat-fight-subtitle{top:calc(90px + 30vw / 3.2 + 24px + 150px)}
-.combat-foot-reticle,.combat-foot-action,.combat-foot-car,.combat-foot-gear{display:none}
-.combat-upgraded-hud.on-foot .combat-foot-town[hidden]{display:none}
-.combat-upgraded-hud.on-foot.night-2-routes .combat-foot-town{bottom:auto;top:calc(50% + 64px);font-size:14px}
-.combat-upgraded-hud.on-foot.night-2-routes .combat-foot-town b{font-size:13px;letter-spacing:0}
-.combat-upgraded-hud.on-foot.night-2-routes .night-2-alternative-route{top:calc(50% + 108px)}
+.combat-foot-reticle,.combat-foot-ways,.combat-foot-kit,.combat-foot-action,.combat-foot-car,.combat-foot-gear{display:none}
+/* FOOT-BOXES-ASIDE (Kyle, 7 December 2026): on foot the middle of the view shows the game. Only the aiming mark stands there,
+   and a health bar stands over the person it measures. The way (the lamp bar, the story's routes, then the car) is a column
+   at the right edge under the map key; the hands (the prompt, then what is held) are the lower right corner, where the speed
+   readout stands in the car. The open big map has its own list of ways, so both columns go while it is open. */
+.combat-upgraded-hud.on-foot .combat-foot-ways{position:absolute;right:22px;top:196px;width:240px;display:flex;flex-direction:column;gap:6px}
+.combat-foot-ways>.combat-lamp-progress{order:-1}
+.combat-foot-ways>.combat-foot-car:not(.combat-foot-town){order:1}
+.combat-upgraded-hud.on-foot .combat-foot-kit{position:absolute;right:35px;bottom:31px;min-width:200px;max-width:min(320px,30vw);display:flex;flex-direction:column;gap:4px}
+.world-map-open .combat-upgraded-hud.on-foot .combat-foot-ways,.world-map-open .combat-upgraded-hud.on-foot .combat-foot-kit{display:none}
+.combat-lamp-progress{padding:4px 8px 6px;border:1px solid #8cb9a780;background:#142126d9;color:#d8ffe5;font-size:10px;font-weight:800;letter-spacing:.7px;white-space:nowrap;box-shadow:0 3px 12px #000a}
+.combat-lamp-progress b{display:block;margin-bottom:4px}
 .combat-upgraded-hud.on-foot .combat-slot-bar{display:none}
 .combat-xp-toast{display:none;position:absolute;left:50%;bottom:175px;transform:translateX(-50%);padding:7px 12px;border:1px solid #ffc17e;background:#17231fe8;color:#ffe7b7;font-size:11px;font-weight:800;letter-spacing:.8px;white-space:nowrap;box-shadow:0 4px 16px #000a}.combat-xp-toast.is-visible{display:block}
+.combat-upgraded-hud.on-foot .combat-xp-toast{left:auto;right:35px;transform:none}
 #stage.on-foot .speedometer,#stage.on-foot .rear-view-frame,#stage.on-foot #lives-display,#stage.on-foot #radar-label,#stage.on-foot #radar-meter{display:none}
 .combat-upgraded-hud.on-foot .combat-foot-reticle{display:block;position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 3px #111)}
 .combat-foot-reticle i{position:absolute;background:#fff2d4}.combat-foot-reticle i:nth-child(1){left:11px;top:0;width:2px;height:6px}.combat-foot-reticle i:nth-child(2){left:11px;bottom:0;width:2px;height:6px}.combat-foot-reticle i:nth-child(3){left:0;top:11px;width:6px;height:2px}.combat-foot-reticle i:nth-child(4){right:0;top:11px;width:6px;height:2px}
 .combat-foot-reticle.is-locked i{background:#8dffc6;box-shadow:0 0 6px #4de898}
 .combat-upgraded-hud.on-foot .combat-foot-reticle.can-strike{transform:translate(-50%,-50%) scale(1.4)}
 .combat-foot-reticle.can-strike i{background:#ffad55;box-shadow:0 0 0 1px #28140b,0 0 5px #c66532}
-.combat-upgraded-hud.on-foot .combat-foot-action{display:block;position:absolute;left:50%;top:calc(50% + 20px);transform:translateX(-50%);padding:3px 7px;border:1px solid #8cb9a780;background:#142126d9;color:#d8ffe5;font-size:10px;font-weight:800;letter-spacing:.7px;white-space:nowrap}
+.combat-upgraded-hud.on-foot .combat-foot-action{display:block;padding:3px 7px;border:1px solid #8cb9a780;background:#142126d9;color:#d8ffe5;font-size:10px;font-weight:800;letter-spacing:.7px;white-space:nowrap;text-align:center}
 .combat-upgraded-hud.on-foot .combat-foot-action:empty{display:none}
-.combat-upgraded-hud.on-foot .combat-foot-car,.combat-upgraded-hud.on-foot .combat-foot-gear{position:absolute;left:50%;display:flex;align-items:center;justify-content:center;gap:9px;transform:translateX(-50%);border:1px solid #ffc283a8;background:#142126e8;padding:7px 12px;white-space:nowrap;box-shadow:0 3px 12px #000a}
-.combat-upgraded-hud.on-foot .combat-foot-car{bottom:91px;min-width:156px}.combat-foot-car-arrow{display:inline-block;color:#ffbc72;font-size:16px;line-height:1}.foot-arrow-glyph{font-style:normal}.foot-arrow-shape{display:none;width:14px;height:19px;fill:currentColor;stroke:#142126;stroke-width:1;stroke-linejoin:round}.story-arrows .foot-arrow-shape{display:block}.story-arrows .foot-arrow-glyph{display:none}.combat-foot-car b,.combat-foot-gear b{font-size:9px;letter-spacing:1px}.combat-foot-car strong,.combat-foot-gear strong{font-size:12px;font-variant-numeric:tabular-nums;color:#fff1d4}
-.combat-upgraded-hud.on-foot .combat-foot-gear{bottom:24px;min-width:156px;flex-direction:column;gap:2px;padding:6px 10px}.combat-foot-gear strong{font-size:10px;color:#ffd098}
+.combat-upgraded-hud.on-foot .combat-foot-car,.combat-upgraded-hud.on-foot .combat-foot-gear{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #ffc283a8;background:#142126e8;padding:7px 12px;white-space:nowrap;box-shadow:0 3px 12px #000a}
+.combat-upgraded-hud.on-foot .combat-foot-ways>.combat-foot-car{justify-content:flex-start;gap:8px;padding:6px 10px}
+.combat-foot-ways .combat-foot-car b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;letter-spacing:.2px}
+.combat-foot-ways .combat-foot-car strong{font-size:12px}
+.combat-foot-car-arrow{display:inline-block;color:#ffbc72;font-size:16px;line-height:1}.foot-arrow-glyph{font-style:normal}.foot-arrow-shape{display:none;width:14px;height:19px;fill:currentColor;stroke:#142126;stroke-width:1;stroke-linejoin:round}.story-arrows .foot-arrow-shape{display:block}.story-arrows .foot-arrow-glyph{display:none}.combat-foot-car b,.combat-foot-gear b{font-size:9px;letter-spacing:1px}.combat-foot-car strong,.combat-foot-gear strong{font-size:12px;font-variant-numeric:tabular-nums;color:#fff1d4}
+.combat-upgraded-hud.on-foot .combat-foot-gear{flex-direction:column;gap:2px;padding:6px 10px}.combat-foot-gear small{white-space:normal;text-align:center}.combat-foot-gear strong{font-size:10px;color:#ffd098}
 .combat-foot-health{order:-1;width:100%;display:flex;flex-direction:column;gap:4px;padding:5px 7px 6px;background:#1a2024db;border:1px solid #8cd3b57a;border-left:3px solid #8cd3b5}.combat-foot-health>span{display:flex;align-items:center;justify-content:space-between;gap:4px}.combat-foot-health b{font-size:8px;letter-spacing:.7px;color:#c0f1d6}.combat-foot-health strong{font-size:10px;color:#fff1d4;font-variant-numeric:tabular-nums}.combat-foot-health i{background:linear-gradient(90deg,#2bb76d,#a0e5a4)}.combat-foot-health.is-critical{border-color:#f26758}.combat-foot-health.is-critical i{background:#f26758}.combat-foot-health.is-knocked-down{filter:grayscale(.8)}
 .combat-slot-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(620px,62vw);pointer-events:auto}
 .combat-slot-bar button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;min-height:61px;padding:8px 8px 8px 51px;border:1px solid #d3945b;background:linear-gradient(130deg,#3c2b23f4,#141a1bf2);color:#ffe7bd;text-align:left;cursor:pointer;box-shadow:inset 0 2px #ffffff1a,0 3px 12px #0008}
