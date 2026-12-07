@@ -585,9 +585,10 @@ function addSaltRake(figure) {
   const lumpy = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: 1, flatShading: true});
   const rake = new THREE.Group();
   rake.name = 'story-salt-rake';
-  // The shaft stands up from its foot at the group's origin, a little uneven along its length: grimy brown wood with
-  // dark streaks, black with handling where her fist holds it, dull grey with dried salt low down.
-  const grime = new THREE.Color(0x4a4036), handled = new THREE.Color(0x231c16), dried = new THREE.Color(0x6c675f);
+  // The shaft stands up from its foot at the group's origin, a little uneven along its length: sun-bleached brown wood
+  // with dark streaks, black with handling where her fist holds it, dull grey with dried salt low down. Darker, it read
+  // by day as iron rather than old wood.
+  const grime = new THREE.Color(0x6b5e4f), handled = new THREE.Color(0x231c16), dried = new THREE.Color(0x837e74);
   const shaftShape = roughen(new THREE.CylinderGeometry(shaft, shaft * 1.1, length, 7, 24).translate(0, length / 2, 0), .004);
   paintPoints(shaftShape, (x, y, z, colour) => {
     colour.copy(grime).lerp(dried, Math.max(0, 1 - y / .4) * .8)
@@ -598,7 +599,7 @@ function addSaltRake(figure) {
   // dull lumps, thickest along its lower edge and round the teeth's roots. The teeth leave its back at an angle, short
   // and worn, each a different length, two broken off short. In round 3 a clean block with white teeth pointing
   // straight up read as a hay fork held aloft.
-  const old = new THREE.Color(0x77726a), split = new THREE.Color(0x2c2924), dull = new THREE.Color(0x8c877d);
+  const old = new THREE.Color(0x8c877b), split = new THREE.Color(0x35312b), dull = new THREE.Color(0x96918a);
   const top = length + board[1] / 2 - .01;
   const boardShape = roughen(new THREE.BoxGeometry(...board, 18, 3, 2), .005).translate(0, top, 0);
   paintPoints(boardShape, (x, y, z, colour) => {
