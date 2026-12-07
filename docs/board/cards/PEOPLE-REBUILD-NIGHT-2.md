@@ -340,6 +340,30 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   rounder and softer than the strong jaw in her photograph; a neck a little thin below the jaw; and from the side
   her curls drawn out in short streaks. The neck is mended for every body in the next run of
   `tools/blender/people-walker.py`, when the second face's picture takes in the neck from its own photographs.
+- **Walkers, bodies 3 and 4, round 1 (Claude, 7 December 2026, 03:13), not yet scored.** `BODIES` in
+  `tools/blender/people-walker.py` now has rows for body 3 (walkers 3 and 7, 1.83 and 1.81 m) and body 4 (Hesp,
+  walker 4, and walker 8, 1.69 and 1.68 m), read off `walker-3-*.jpg` and `walker-4-*.jpg`. Body 3 wears the dented
+  tan field hat (its brim a ring of its own, its heights read on the profile head photograph, where the front one
+  sees its sides from below), the pocketed canvas vest over the dark shirt, the pack and the oatmeal roll standing on
+  end beside it on his right (`upright`). Body 4 wears the pale knotted headscarf, the long dark smock, the
+  two-pocket pack and the brown roll across below it; her loose silver locks beside the jaw are two pieces cut from
+  the head photographs (`head_piece`), each with a copy painted for walker 8 from walker 8's own photographs in the
+  same place. The smock walks as Moss's coat sits (`drape_over_knees`, from 11 cm above the knee to near the hem,
+  in seven broad folds). From the start: only clearly blue pixels are backdrop; the chin read on the front body
+  photograph (body 3 at row 257, 7.5 heads tall, body 4 at row 247, 7.95); the vest and smock toned warmer for the
+  game's daylight; the garment marks cut by the photographs' shirt (body 3's V narrowing from 8.5 cm either side to
+  its point at row 505; body 4's collar and placket); relaxed hands; the packs, rolls and back pieces painted only
+  from the rear and side photographs. Body 4's sides take her front photographs' hair (`frame`); body 3's do not,
+  because under his hat the front photograph's grey hair drawn round his cheeks blotched them. Second shades
+  (`WALKER_SHADES`): body 3's vest a darker grey-brown dun (0.60, 0.58, 0.56), body 4's dark smock a light fawn
+  (1.70, 1.60, 1.35). The mend for every body: below the chin, the second face's copy of the head takes the second
+  face's own front photograph's skin wherever it shows skin, in front of 2 to 5 cm behind the head's middle; walkers
+  1 and 2 were rebuilt with that one change. Body 3 has 6,213 triangles near and 1,687 far in 501 KB; body 4 has
+  6,363 and 1,687 in 505 KB (its smock 14 round and its locks 6, to fit). The camera stand draws this pair with
+  `PEOPLE_STAND_TRIAL=walkers-2`, adding a row of walkers 5 and 6 at talk distance for their necks, and walking for
+  Hesp's smock. Sheet: `docs/board/looks/people-night-2-walkers-2/round-1.jpg`. Left over: the stand measures body 3
+  at 6.87 heads against the photograph's 7.5, so his chin or hat needs a measure; the underside of his brim and his
+  collar show streaks of skin colour; body 4's colours by day read pale beside her photograph.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
