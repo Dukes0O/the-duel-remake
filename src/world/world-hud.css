@@ -15,9 +15,7 @@
 .world-hud-dawn-line{display:block;color:#f3c36e;margin-top:4px}
 .world-hud-dawn{right:285px;width:152px}
 @media(max-width:460px){.world-hud-dawn{right:35px;bottom:296px}}
-/* BOXES-ASIDE-ALL: the seen bar takes the job bars' place at the upper left, under the heading, clear of the mirror. The wave
-   and well bars that use that place belong to other jobs. */
-.world-hud-seen{position:absolute;left:35px;top:170px;padding:8px 12px;display:flex;align-items:center;gap:12px;background:#171711dc;border:1px solid #e4d4b2;color:#fff2c4;font-size:14px}
+.world-hud-seen{position:absolute;left:50%;top:100px;transform:translateX(-50%);padding:8px 12px;display:flex;align-items:center;gap:12px;background:#171711dc;border:1px solid #e4d4b2;color:#fff2c4;font-size:14px}
 .world-hud-seen progress{width:160px;height:14px;accent-color:#fff2c4}
 .world-hud-ember-bar{height:14px;background:#0c0b0a;border:1px solid #5b4a35;border-radius:2px;overflow:hidden}
 .world-hud-ember-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8a2a08,#e8631a 55%,#ffb347);box-shadow:0 0 calc(18px*var(--ember-glow)) calc(4px*var(--ember-glow)) #ff7a2aa0;filter:brightness(calc(.45 + .75*var(--ember-glow)))}
@@ -90,11 +88,9 @@
 /* The home part owns the tool in his hands. Hide the launcher panel only while that tool is shown. */
 #stage:has(> .world-hud.is-home-building:not([hidden])) .combat-foot-gear{display:none}
 .world-map-open .world-hud-home,.world-map-open .world-hud-burst,.world-map-open .world-hud-board,.world-map-open .world-hud-name,.world-map-open .combat-upgraded-hud.on-foot .combat-foot-gear{display:none}
-/* BOXES-ASIDE-ALL: the ground's prompt and its hammer bar stand in the lower right over the hands column; the burst gauge
-   stands at the lower left between the small map and the health strip. */
-.world-hud-home-stack{position:absolute;right:35px;bottom:128px;display:grid;justify-items:end;gap:6px;width:max-content;max-width:min(34vw,26rem)}
+.world-hud-home-stack{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;width:max-content;max-width:min(70vw,40rem)}
 .world-hud-home{max-width:100%;padding:8px 16px;background:#171711dc;border:1px solid #e4d4b255;border-left:4px solid #b8c88a;border-radius:4px;text-align:center;font-size:15px;font-weight:700;letter-spacing:.02em}
-.world-hud-burst{position:absolute;left:35px;bottom:100px;width:200px;padding:4px 9px;background:#171711dc;border:1px solid #e4d4b255;border-radius:3px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#9fd8ff}
+.world-hud-burst{position:absolute;left:50%;bottom:184px;transform:translateX(-50%);width:200px;padding:4px 9px;background:#171711dc;border:1px solid #e4d4b255;border-radius:3px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#9fd8ff}
 .world-hud-burst span{height:9px;background:#0c0b0a;border:1px solid #3d5566;border-radius:2px;overflow:hidden}
 .world-hud-burst i{display:block;height:100%;background:linear-gradient(90deg,#2b74a8,#7fd0ff)}
 .world-hud-burst.is-spent{color:#8b98a2}

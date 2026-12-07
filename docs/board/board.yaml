@@ -1314,6 +1314,19 @@ tasks:
     locks: []
     details: "docs/board/cards/BOXES-ASIDE-ALL.md"
 
+  # Left by BOXES-ASIDE-ALL, 7 December 2026: four moved boxes have no scenario moment that shows them.
+  - id: BOXES-ASIDE-LOOK
+    title: "See in play the four moved boxes no scenario pictures: the car's reward line, the SEEN bar, the burst gauge and the Deep's ticked goal"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: [BOXES-ASIDE-ALL]
+    locks: []
+    details: "docs/board/cards/BOXES-ASIDE-LOOK.md"
+
   - id: CARS-ON-THE-ROAD
     title: "Measure whether cars' tyres sink into the road's drawn surface in the Scablands, as people's boots did"
     owner: "claude"
