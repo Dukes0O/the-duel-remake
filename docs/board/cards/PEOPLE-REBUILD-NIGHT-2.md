@@ -291,7 +291,9 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   lists Wim's, Rell's, Dace's, Moss's and the walkers', with the child's table as a library. Left over: the
   game has no pose for standing a watch for the walkers (its `lookout` pose is the road rat's only), so walkers 2 and
   5 at the exile watch stand.
-- **Walkers, round 2 (Claude, 7 December 2026, 02:19), not yet scored.** Body 2: the head carve now treats only
+- **Walkers, round 2 (Claude, 7 December 2026, 02:19): the independent judge scored walker 1 84, walker 5 84,
+  walker 2 82 and walker 6 83 at talk distance, and the four 85 at 8 m.** At 13 m each body now splits clearly into
+  two shades. Body 2: the head carve now treats only
   clearly blue pixels as the backdrop (`see_through`), so her dark grey headscarf with its purple cast and the dark
   curls at her temples are painted from each face's own photograph instead of bleeding brown; the scarf's knot and
   tails are cut as their own pieces at the back of the head from the head and rear photographs, and the pack, the
@@ -310,6 +312,11 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   walker 5's collar under lamp light was not seen on this round's sheet and was not padded on purpose; the neck's
   streaks and the brim's underside streaks remain; the pale ring at the roll's end from the side is not done; the
   scarf may still need more fullness over the crown.
+- **Walkers 1 and 5 (body 1) are finished (Claude, 7 December 2026).** The same independent judge scored them 82
+  and 80 in round 1 and 84 and 84 in round 2; after round 2 no single fix was worth more than about two points, so
+  round 2 was body 1's last. At talk distance a player may still notice that both faces are rounder and fuller than
+  the gaunt, long-jawed men in the photographs, that the head sits on a thin neck with streaks on it and under the
+  brim, that walker 5's light curls under the brim are faint, and from the side a pale ring at the end of the roll.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
