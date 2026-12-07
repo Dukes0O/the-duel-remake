@@ -1315,7 +1315,7 @@ tasks:
     lane: "ART"
     size: "L"
     status: "building"
-    claimed_by: "Codex (laptop lane `ash-vehicles`, model Astra), scout bike since 13:30, 6 December 2026"
+    claimed_by: "Codex (laptop lane `ash-vehicles`, model Astra, same session): scout bike accepted 17:33, 6 December 2026; merging integration, then the ember hauler"
     needs: []
     locks: []
     details: "docs/board/cards/ASH-VEHICLES.md"
