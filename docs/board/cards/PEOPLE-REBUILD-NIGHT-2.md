@@ -106,6 +106,25 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   in `src/world/scablands-drawn-feet.js`, which takes off the near ground's lift (`NEAR_GROUND.lift`, 0.025 m) and does
   not look at road surfaces. **Next on this card, before Rell:** stand people on the drawn ground, and on the road's
   surface where a road is drawn, judged in the Night 2 gate picture at 8 m.
+- **Change note, people on the drawn ground and the road (settled 6 December 2026, before the code).** Only people on
+  foot change. Cars, rigs and cinders share the same shift and keep today's answer. The people view asks the shift
+  for a person's footing through an option on `shift` and `shiftFor` in `src/world/scablands-drawn-feet.js`, and with
+  that option the shift does not take off the near ground's lift and stands the person on the top of what is drawn:
+  the drawn near ground, or the road's ribbon where it lies above that ground. The road's height is read from the
+  ribbon pieces as built, triangle by triangle, as the gorge's height already is. The ribbon's edge fades into the
+  ground across its last part, so across that fade the footing passes from the road's surface to the ground's. Target:
+  a planted boot's sole on the drawn surface to within 1 cm. Proof: `tools/scenarios/people-ground.mjs` holds everyone
+  at the camp and the pump within 1 cm of the drawn ground and everyone at the Night 2 gate within 1 cm of the road's
+  surface, Auntie Solder included, and `docs/board/looks/people-night-2/look-2.jpg` shows the gate at 8 m before and
+  after. If cars also prove to sink into the road, that goes to the people line's session as its own card.
+- **People stand on the drawn ground and the road (Claude, 6 December 2026).** Measured with
+  `tools/scenarios/people-ground.mjs`, which now holds the 1 cm limit: at the Night 2 gate every sole is within 0.2 cm
+  of the surface under it (8.5 to 9.5 cm under the road's surface before, and Auntie Solder 2.5 cm into the ground),
+  at the camp within 0.4 cm (2.1 to 2.8 cm before) and at the pump within 0.1 cm (2.5 cm before). The handcart
+  stands with its people, so a pusher's hands and Wim on the cart stay on it. The camera stand's spot took a story
+  person's height from Night 1's home, 6 cm above the ground there, so on the road that person would have floated;
+  the stand and the measurement now set story people at the ground's height, and the crew on the stand keep theirs.
+  The gate at 8 m before and after: `docs/board/looks/people-night-2/look-2.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

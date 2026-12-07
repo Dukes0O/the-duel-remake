@@ -1172,11 +1172,13 @@ export function createScablandsScene(course,options={}){
       // The town's windows light when the third lamp is lit (Light the Town's ending), and are dark in every other job.
       {const townJob=worldJob?.job,townStep=townJob?.steps?.[townJob.stepIndex];
         tinTownShacks.userData.lightWindows(townStep?.brand&&townJob.stepState?.townEnding?townJob.stepState.endingElapsed??0:null);}
-      const drawnShift=(x,z,support,airborneFeet,object)=>object?
-        group.userData.drawnFeet.shiftFor(object,clock,x,z,support,airborneFeet):group.userData.drawnFeet.shift(x,z,support,airborneFeet);
+      // A seventh argument `{standOnDrawnSurface: true}` is a person on foot (scablands-drawn-feet.js); a sixth is the actor.
+      const drawnShift=(x,z,support,airborneFeet,object,_actor,footing)=>object?
+        group.userData.drawnFeet.shiftFor(object,clock,x,z,support,airborneFeet,footing):
+        group.userData.drawnFeet.shift(x,z,support,airborneFeet,footing);
       carriedBrand.update(state,drawnShift);
       if (worldJob?.storyPeople) peopleSeconds += Math.max(0, presentationDt);
-      const storyShift = (x,z,support,air,object) => {
+      const storyShift = (x,z,support,air,object,actor,footing) => {
         if (longColdDeck && object?.name === 'story-person-clinker') return longColdDeck(x, z) - support + .03;
         if(worldJob?.night1 && object?.name==='story-person-clinker') {
           const deck=crossings.made.find(item=>item.crossing.id==='girder-bridge')?.mesh;
@@ -1187,7 +1189,7 @@ export function createScablandsScene(course,options={}){
             if(Math.abs(local.x)<7.5 && Math.abs(local.z)<88) return y-support+.02;
           }
         }
-        return drawnShift(x,z,support,air,object);
+        return drawnShift(x,z,support,air,object,actor,footing);
       };
       const storyViewer = worldJob?.night1?.camera?.target ?? worldJob?.night2?.camera?.target ??
         (inLongCold ? worldJob.chapter?.camera?.position : null) ?? here;
@@ -1525,7 +1527,7 @@ export function createScablandsScene(course,options={}){
   group.userData.assetStatus='loading';group.userData.loadErrors=[];group.userData.solids=SCABLANDS_SOLIDS;
   // The road net, the gorge and the crossings are drawn in pieces built as the player nears them; a check or a picture can build them all.
   group.userData.roads=roads;group.userData.gorge=gorge;group.userData.crossings=crossings;group.userData.stepsWay=stepsWay;
-  group.userData.drawnFeet=createScablandsDrawnFeet({near,gorge,riverField,course});
+  group.userData.drawnFeet=createScablandsDrawnFeet({near,gorge,riverField,course,roads});
   group.userData.drawnGroundHeightAt=(x,z)=>getScablandsIronLine()&&IRON_GROUND_PATCHES.some(p=>Math.abs(x-p.x)<p.halfX&&Math.abs(z-p.z)<p.halfZ)?
     scablandsSurfaceHeightAt(x,z)+.025:scablandsGroundEdit.siteGround?.hasChunkAt(x,z) ?
     scablandsGroundEdit.heightAt(x,z) + .035 :

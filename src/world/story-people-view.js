@@ -26,6 +26,9 @@ const tinCast = new Set(Object.keys(TIN_TASKS));
 // metre on Wim; now about 2 to 3.5 cm. Running keeps its sine for now.
 const WALK = Object.freeze({reach: .46, stance: .55, knee: .75, kneeLift: .5, toe: .19});
 const carrying = new Set(['haul-sack', 'carry-bucket']);
+// People and the handcart they push stand on the drawn surface itself, the ground or a road's ribbon
+// (src/world/scablands-drawn-feet.js). A scene's shift that does not know the option ignores it.
+const ON_FOOT = Object.freeze({standOnDrawnSurface: true});
 
 function sourceFor(person) {
   const body = storyBodyId(person.figure ?? person.id);
@@ -606,12 +609,12 @@ export function createStoryPeopleView(loadAsset) {
           }
           const c = person.cart;
           figure.cart.root.visible = Math.hypot(c.x-viewer.x,c.z-viewer.z) < 95;
-          if (figure.cart.root.visible) figure.cart.update(c, drawnShift?.(c.x,c.z,c.y,undefined,figure.cart.root) ?? 0);
+          if (figure.cart.root.visible) figure.cart.update(c, drawnShift?.(c.x,c.z,c.y,undefined,figure.cart.root,undefined,ON_FOOT) ?? 0);
         }
         figure.root.visible = Math.hypot(at.x - viewer.x, at.z - viewer.z) < 95;
         if (!figure.root.visible) continue;
         updateBandage(figure, person.bandaged === true);
-        const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root) ?? 0;
+        const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root, undefined, ON_FOOT) ?? 0;
         const hasStool = person.action === 'sit' && !person.seat || person.action === 'sleep' && person.seat === 'stool';
         if (hasStool && !figure.stool) {
           figure.stool = createCampStool(person.height);

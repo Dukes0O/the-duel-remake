@@ -1,16 +1,20 @@
 // Do the game's own scenes stand story people into the drawn ground? (PEOPLE-REBUILD-NIGHT-2: the camera stand's
 // figures stand 2.5 cm into it.) Night 2's people at the gate, at the camp and at the pump, as the game places them,
 // and one person on the stand's own spot. For each person: the lowest point of the soles, and the ground the game
-// draws under that point, found by a ray down onto everything drawn except the people. Measures only.
+// draws under that point, found by a ray down onto everything drawn except the people: the near ground, or a road's
+// ribbon where one lies on it. Night 2's people must stand on that surface to within 1 cm; the stand's spot is
+// reported only. Also writes gate-8m.png, the gate's people from 8 m.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createStoryPeople} from '../../src/world/jobs/story-people.js';
 import {night2Cast} from '../../src/world/jobs/night-2-sites.js';
+import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
 import {pageFunctions as yard} from './everburn-job2.mjs';
 
 const first = NIGHT_1_SITES.home.position;
-const standSpot = {x: first.x, y: first.y, z: first.z - 6};
+// The stand's spot, 6 m from Night 1's home, at the ground's height there (the home's own height is 6 cm above it).
+const standSpot = {x: first.x, y: scablandsSurfaceHeightAt(first.x, first.z - 6), z: first.z - 6};
 const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
 
 function prepare() {
@@ -90,6 +94,22 @@ function measure(ids) {
   });
 }
 
+// The gate's people from 8 m, the distance of Night 2's gate camera, facing them at a standing eye's height.
+function photograph(ids) {
+  const {api} = window.groundCheck, {camera, scene, renderer} = api;
+  const people = scene.getObjectByName('Wasteland story people');
+  const centre = camera.position.clone().set(0, 0, 0);
+  for (const id of ids) centre.add(people.getObjectByName('story-person-' + id).getWorldPosition(camera.position.clone()));
+  centre.divideScalar(ids.length);
+  api.renderFrame();
+  camera.position.set(centre.x, centre.y + 1.6, centre.z - 8);
+  camera.lookAt(centre.x, centre.y + .9, centre.z);
+  camera.updateMatrixWorld(true);
+  renderer.setRenderTarget(null);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png').split(',')[1];
+}
+
 export async function run(context) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 800, height: 540, deviceScaleFactor: 1, mobile: false});
@@ -119,10 +139,21 @@ export async function run(context) {
       const ids = group.map(p => p.figure ?? p.id);
       await context.waitFor(script(loaded, ids), name, 60000);
       report[name].push(...await call(measure, ids));
+      if (name === 'Night 2, the gate' && ids.includes('rell')) {
+        const output = join(context.outputDir, 'gate-8m.png');
+        await writeFile(output, Buffer.from(await call(photograph, ids), 'base64'));
+        context.screenshots.push(output);
+      }
     }
     const into = report[name].map(r => r.intoSeenCm).filter(v => v !== null);
     console.log(`${name}: soles into the drawn ground ${into.map(v => v.toFixed(1)).join(', ')} cm ` +
       `(${report[name].map(r => r.id).join(', ')})`);
   }
   await writeFile(join(context.outputDir, 'people-ground.json'), JSON.stringify(report, null, 2) + '\n');
+  // The game's own scenes: every planted sole on the top surface drawn under it (ground or road) to within 1 cm.
+  // The camera stand's spot is reported only.
+  const off = Object.entries(report).filter(([name]) => name.startsWith('Night 2'))
+    .flatMap(([name, rows]) => rows.filter(row => row.intoSeenCm === null || Math.abs(row.intoSeenCm) > 1)
+      .map(row => `${name}: ${row.id} ${row.intoSeenCm} cm into ${row.seenOn}`));
+  if (off.length) throw Error('People not on the drawn surface within 1 cm: ' + off.join('; '));
 }
