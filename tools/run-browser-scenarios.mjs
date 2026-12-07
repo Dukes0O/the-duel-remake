@@ -32,6 +32,9 @@ export const SCENARIO_AREAS = [
     'tools/art/story-plates/','public/assets/fonts/']},
   {prefixes:['deep-'], paths:['src/deep/']},
   {prefixes:['heli-'], paths:['src/heli/']},
+  // The animals beside the road, knocked down, crossing it and on a busy verge (WILD-VIEW, WILD-HIT, WILD-PLENTY).
+  {prefixes:['wildlife-'], paths:['src/wildlife.js','src/wildlife-view.js','src/wildlife-models.js','src/wildlife-crossing.js',
+    'src/wildlife-day.js','public/assets/wildlife/']},
   {prefixes:['ski-'], paths:['src/ski/']},
   {prefixes:['everburn-','scablands-','run-','ships-'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
   {prefixes:['ash-raider-buggy'], paths:['src/wasteland-vehicles.js','src/vehicle-assets.js','src/world/jobs/everburn.js','src/world/jobs/night-5-last.js','tools/blender/ash-buggy.py']},
