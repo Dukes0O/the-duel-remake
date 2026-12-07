@@ -166,11 +166,11 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   scored 3 points above round 3, and the judge expected no more than a point or two from another, so Claude stopped
   there under Kyle's measure. At talk distance a player may still notice her soft mouth and rounded profile, with a dark
   band across her mouth and chin by lamp light; while her face is painted from photographs, more rounds cannot take
-  this much further. By day her
-  rake reads a little like dark iron rather than old grey wood; its wood is lightened at the start of Dace's work.
+  this much further. By day her rake read a little like dark iron rather than old grey wood, so its head was greyed
+  and its shaft sun-bleached at the start of Dace's work (`18221889f`).
   When her body moves into the game, the rake's trial-only condition in the people view is widened and her width in
   the cast list goes from 1.13 to 1.
-- **Dace, round 1 (Claude, 6 December 2026), not yet scored.** `tools/blender/people-dace.py` dresses him from his
+- **Dace, round 1 (Claude, 6 December 2026), scored 76 at talk distance and 84 at 8 m.** `tools/blender/people-dace.py` dresses him from his
   photographs on the male base at 1.58 m, the fourteen-year-old's row, starting from Rell's build. His shirt is one
   shell from the collar to its frayed hem, his arms are bare below the rolled sleeves, and his trousers end above his
   boots, the right knee patched. His satchel is its own solid at his left hip, painted only from the satchel on each
@@ -184,8 +184,8 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   dimly and its tin is dull, rusted and sooty. The Night 2 code gives him no lantern: the card puts the lantern at the
   ford, and on Night 2 Auntie Solder's ladle is drawn beside him while he is chased and caught. The model has 6,500
   triangles in 384 KB: `docs/board/looks/people-night-2-dace/round-1.jpg`.
-- **Dace, round 2 (Claude, 6 December 2026), not yet scored.** The judge scored round 1 at 76 at talk distance and 84
-  at 8 m and found the head short of his photographs. His hair's mass is now carved from the hair's own outline on
+- **Dace, round 2 (Claude, 6 December 2026), scored 82 at talk distance and 85 at 8 m.** The judge found round 1's
+  head short of his photographs. His hair's mass is now carved from the hair's own outline on
   both head photographs. The crown rows had been set below the top of his hair, which cut it off flat and left a pale
   lid on his crown; they are now set at the top of each outline. The hair is painted from the photographs' hair only,
   with the sky caught inside it filled from the hair beside it. Twenty curling tufts break the outline, the ones on top
@@ -196,9 +196,9 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   are a fifth wider. The lantern's tin is dented and rusted in patches and streaks, and its glass shows a warm colour
   by lamp light and stays dim by day, with no new light in the scene. His profile is left as it was. The model has
   7,500 triangles in 407 KB: `docs/board/looks/people-night-2-dace/round-2.jpg`.
-- **Dace, round 3 (Claude, 7 December 2026), his last round, not yet scored.** The judge scored round 2 at 82 at talk
-  distance and 85 at 8 m: his head size, boots and neck right, his hair still a smooth cap from the front and its
-  tufts reading as small wire rings. From the front the carved outline already met the photograph's within 5%, so his
+- **Dace, round 3 (Claude, 7 December 2026), his last round, scored 84 at talk distance and 85 at 8 m.** The judge
+  found round 2's head size, boots and neck right, his hair still a smooth cap from the front and its tufts reading as
+  small wire rings. From the front the carved outline already met the photograph's within 5%, so his
   hair is spread to the photograph's outline with its curls left on, stands 6 mm further off his head all round, and
   has 46 clumps raised in it, ridges running down that make it lumpy and its outline rough. Nine locks replace the
   twenty tufts: pointed clumps, flat across and thicker at the root, painted from the hair above their roots. Five
@@ -206,6 +206,12 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   goes into his collar, against the pale bits beside the collar. The dark patch under his chin by lamp light is left,
   as shading of his chin's underside. He is 7.12 heads tall in the stand's pose. The model has 7,202 triangles in
   396 KB: `docs/board/looks/people-night-2-dace/round-3.jpg`.
+- **Dace is finished (Claude, 7 December 2026).** The same independent judge scored him 76, 82 and 84 at talk
+  distance and 85 at 8 m; after round 2 only his hair was worth more than two points, so round 3 was his last. From
+  the front he now reads as a fourteen-year-old boy with untidy hair. At talk distance a player may still notice that
+  the locks over his forehead look like dark, wet strings rather than dry curls, that his hair is flatter than in his
+  photograph, and a small dark patch under his chin by lamp light, which is shading of the chin's underside. When his
+  body moves into the game, the lantern's trial-only condition in the people view is widened.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
