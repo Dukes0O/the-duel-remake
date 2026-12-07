@@ -1,4 +1,4 @@
-import {homeLampPoints, stepHomeSneaks} from './home-sneak-rule.js';
+import {homeLampPoints, returnSneakSacks, stepHomeSneaks} from './home-sneak-rule.js';
 import {FOOT_FIGHT_RULE} from '../jobs/foot-fight-rule.js';
 import {homeBounds, growthStakes} from './content/home-bounds.js';
 import {vaneRaidExtra} from './home-vane-rule.js';
@@ -227,6 +227,7 @@ export function useHomeFightPowers(raid, fighter, powers, pairs, {shove = false,
 
 export function finishHomeRaid(home, raid, outcome, seed) {
   if (raid.outcome) return {home, raid, events: []};
+  home = returnSneakSacks(home, raid.sacks);
   const safe = cellarStored(home), lost = outcome === 'lost' && !raid.test;
   const eggs = lost ? Math.floor((home.eggs - safe.eggs) * R.eggShare) : 0;
   const scrap = lost ? Math.floor(((home.scrap ?? 0) - safe.scrap) * R.eggShare) : 0;
@@ -252,7 +253,7 @@ export function finishHomeRaid(home, raid, outcome, seed) {
   const darkLost = home.version >= 12 ? Math.max(0, home.darkEggs - (home.eggs - eggs)) : 0;
   return {home: {...home, eggs: home.eggs - eggs, ...(home.version >= 12 ? {darkEggs: home.darkEggs - darkLost} : {}),
     ...(home.version >= 13 ? {rats: {...home.rats, eggs: home.rats.eggs + eggs, darkEggs: home.rats.darkEggs + darkLost}} : {}),
-    scrap: (home.scrap ?? 0) - scrap, raids, loot}, raid: {...raid, outcome}, news,
+    scrap: (home.scrap ?? 0) - scrap, raids, loot}, raid: {...raid, outcome, sacks: []}, news,
     events: outcome === 'left' ? [] : [cue(outcome === 'lost' ? HOME_CUES.raidLost : HOME_CUES.raidWon)]};
 }
 

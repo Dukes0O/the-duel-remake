@@ -977,6 +977,8 @@ function readableBox(box, home) {
 }
 export function readableHome(home) {
   if (home === null || typeof home !== 'object' || Array.isArray(home) || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, HOME_RECORD_VERSION].includes(home.version)) return false;
+  // Optional in v24: older homes have not heard the lookout's explanation yet.
+  if (Object.hasOwn(home, 'towerDarkTold') && typeof home.towerDarkTold !== 'boolean') return false;
   if (home.version >= 19 && !readableGrowth(home)) return false;
   const built = cleanHomeName(home.name) === home.name && Array.isArray(home.pieces) && home.pieces.every(row => readablePiece(row, home)) &&
     Array.isArray(home.marks) && home.marks.every(row => readablePiece(row, home)) && home.marks.length <= 4 * (homeArea(home) + homeBounds(home).i1 - homeBounds(home).i0 + homeBounds(home).j1 - homeBounds(home).j0 + 20) &&
