@@ -1,15 +1,25 @@
 // What can be worked on now, and by whom (docs/board/board.yaml).
 //
-//   node tools/board.mjs            the split between Codex, Claude and Kyle
+//   node tools/board.mjs            the bulletin, then the split between Codex, Claude and Kyle
 //   node tools/board.mjs --json     the same, machine-readable
+//   node tools/board.mjs --no-fetch the same without reading the bulletin from GitHub first
+//   node tools/board.mjs post <from> <to> "<message>" [days]   put a message on the bulletin
+//   node tools/board.mjs trim       take the messages past their end date off the bulletin
 //
 // Rules (docs/CODEX_PLAYBOOK.md section 6): a card's `owner` is codex, claude
 // or kyle; cards without one are Codex's. Codex starts only codex cards with
 // status `ready` whose `needs` are all done. Claude's cards are never started
 // by Codex, even when they look ready. `waiting_on: claude | kyle` marks a
 // card paused for a review or a go-ahead.
+//
+// The bulletin holds short messages between Claude, Codex and Kyle that are not
+// decisions and run out, such as when Codex next reads the board. It lives on its
+// own branch (`bulletin`, one file) so a lane or a cloud session can post without
+// a merge and every reader sees it at once. Only messages still in date are shown,
+// and each post drops the ones past their end date.
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const DONE = new Set(['merged', 'integrated', 'released', 'closed', 'spike-complete', 'replaced', 'superseded']);
 export const OPEN = new Set(['ready', 'blocked', 'backlog', 'building', 'in-progress', 'active', 'review', 'ready-to-merge']);
@@ -78,6 +88,110 @@ export function workSplit(cards) {
   };
 }
 
+export const BULLETIN_BRANCH = 'bulletin';
+export const BULLETIN_FILE = 'bulletin.md';
+export const BULLETIN_DAYS = 7;
+export const BULLETIN_PEOPLE = new Set(['claude', 'codex', 'kyle', 'all']);
+export const BULLETIN_HEAD = [
+  '# Bulletin',
+  '',
+  'Short messages between Claude, Codex and Kyle that are not decisions, each with an end date. `node tools/board.mjs`',
+  'shows the ones still in date above the cards. `node tools/board.mjs post <from> <to> "<message>" [days]` adds one',
+  '(seven days unless a number from 1 to 30 is given) and drops every message past its end date. A decision belongs on a',
+  'card or in `docs/board/decisions.md`, never here. The repository is public: no keys, addresses, accounts or amounts of',
+  'money.',
+  '',
+  '## Messages',
+  '',
+  '',
+].join('\n');
+
+const MESSAGE = /^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?: [+-]\d{4})?) \| ([a-z]+) to ([a-z]+) \| until (\d{4}-\d{2}-\d{2}) \| (.+)$/;
+const pad = number => String(number).padStart(2, '0');
+
+// A clock is a moment (`ms`) and the poster's offset from UTC in minutes. The laptop's zone (British Columbia Standard
+// Time) is not one Node knows, so Node falls back to UTC-8 there; git reads the zone from the system, so the command
+// line takes its clock from `git var GIT_COMMITTER_IDENT`, which ends with the moment in seconds and the offset.
+export function clockFromIdent(ident) {
+  const match = String(ident).match(/ (\d+) ([+-])(\d{2})(\d{2})\s*$/);
+  if (!match) return null;
+  return {ms: Number(match[1]) * 1000, offset: (match[2] === '-' ? -1 : 1) * (Number(match[3]) * 60 + Number(match[4]))};
+}
+const nodeClock = () => ({ms: Date.now(), offset: -new Date().getTimezoneOffset()});
+const wall = clock => new Date(clock.ms + clock.offset * 60000);
+export const clockDay = clock => { const date = wall(clock); return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`; };
+const clockMinute = clock => {
+  const date = wall(clock), size = Math.abs(clock.offset);
+  return `${clockDay(clock)} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} ${clock.offset < 0 ? '-' : '+'}${pad(Math.floor(size / 60))}${pad(size % 60)}`;
+};
+
+export function parseBulletin(text) {
+  return String(text || '').split(/\r?\n/).map(line => line.match(MESSAGE)).filter(Boolean)
+    .map(([, posted, from, to, until, message]) => ({posted, from, to, until, message}));
+}
+
+// A message is in date up to and including its end date.
+export const liveMessages = (messages, now = nodeClock()) => messages.filter(row => row.until >= clockDay(now));
+
+const bulletinText = rows => BULLETIN_HEAD + rows.map(row =>
+  `- ${row.posted} | ${row.from} to ${row.to} | until ${row.until} | ${row.message}`).join('\n') + (rows.length ? '\n' : '');
+
+export const trimBulletin = (text, now = nodeClock()) => bulletinText(liveMessages(parseBulletin(text), now));
+
+export function addMessage(text, {from, to, message, days = BULLETIN_DAYS, now = nodeClock()}) {
+  const sender = String(from || '').toLowerCase(), reader = String(to || '').toLowerCase();
+  if (!BULLETIN_PEOPLE.has(sender) || sender === 'all') throw Error('A message is from claude, codex or kyle.');
+  if (!BULLETIN_PEOPLE.has(reader)) throw Error('A message is to claude, codex, kyle or all.');
+  const words = String(message || '').replace(/\s+/g, ' ').trim();
+  if (!words) throw Error('A message needs some words.');
+  if (!(Number.isInteger(days) && days >= 1 && days <= 30)) throw Error('A message lasts from 1 to 30 days.');
+  const until = {ms: now.ms + days * 86400000, offset: now.offset};
+  return bulletinText([...liveMessages(parseBulletin(text), now),
+    {posted: clockMinute(now), from: sender, to: reader, until: clockDay(until), message: words}]);
+}
+
+// The bulletin branch is read and written with git's own plumbing, so no checkout or worktree changes.
+const root = fileURLToPath(new URL('..', import.meta.url));
+const remoteRef = `refs/remotes/origin/${BULLETIN_BRANCH}`;
+const git = (args, input) => execFileSync('git', args, {cwd: root, encoding: 'utf8', input, windowsHide: true,
+  stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000});
+const gitClock = () => { try { return clockFromIdent(git(['var', 'GIT_COMMITTER_IDENT'])) || nodeClock(); } catch { return nodeClock(); } };
+
+function fetchBulletin() {
+  try { git(['fetch', '-q', 'origin', `+refs/heads/${BULLETIN_BRANCH}:${remoteRef}`]); return true; } catch { return false; }
+}
+function bulletinHead() {
+  try { return git(['rev-parse', '-q', '--verify', remoteRef]).trim() || null; } catch { return null; }
+}
+function readBulletin() {
+  try { return git(['show', `${remoteRef}:${BULLETIN_FILE}`]); } catch { return ''; }
+}
+function writeBulletin(change, subject) {
+  for (let attempt = 1; ; attempt++) {
+    fetchBulletin();
+    const parent = bulletinHead();
+    const next = change(parent ? readBulletin() : '');
+    const blob = git(['hash-object', '-w', '--stdin'], next).trim();
+    const tree = git(['mktree'], `100644 blob ${blob}\t${BULLETIN_FILE}\n`).trim();
+    const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', subject]).trim();
+    try {
+      git(['push', '-q', 'origin', `${commit}:refs/heads/${BULLETIN_BRANCH}`]);
+      git(['update-ref', remoteRef, commit]);
+      return commit;
+    } catch (error) {
+      // Someone else posted first: read their message and post again on top of it.
+      if (attempt >= 3) throw error;
+    }
+  }
+}
+
+function printBulletin(messages, reached) {
+  console.log('BULLETIN (messages until their end date; post with: node tools/board.mjs post <from> <to> "<message>" [days])');
+  if (!reached) console.log('  (GitHub could not be reached; this is the last copy read on this laptop)');
+  if (!messages.length) console.log('  (none)');
+  for (const row of messages) console.log(`  ${row.posted}  ${row.from} to ${row.to}, until ${row.until}: ${row.message}`);
+}
+
 function print(split) {
   const section = (heading, items, detail = item => '') => {
     console.log(`\n${heading}`);
@@ -95,7 +209,19 @@ function print(split) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const split = workSplit(parseBoard(readFileSync(new URL('../docs/board/board.yaml', import.meta.url), 'utf8')));
-  if (process.argv.includes('--json')) console.log(JSON.stringify(split, null, 2));
-  else print(split);
+  const [command, from, to, message, days] = process.argv.slice(2);
+  if (command === 'post') {
+    const commit = writeBulletin(text => addMessage(text, {from, to, message, days: days === undefined ? BULLETIN_DAYS : Number(days), now: gitClock()}),
+      `Bulletin: ${from} to ${to}`);
+    console.log(`Posted on the bulletin (${commit.slice(0, 9)}).`);
+  } else if (command === 'trim') {
+    const commit = writeBulletin(text => trimBulletin(text, gitClock()), 'Bulletin: messages past their end date taken off');
+    console.log(`Bulletin trimmed (${commit.slice(0, 9)}).`);
+  } else {
+    const reached = process.argv.includes('--no-fetch') || fetchBulletin() || !bulletinHead();
+    const bulletin = liveMessages(parseBulletin(readBulletin()), gitClock());
+    const split = workSplit(parseBoard(readFileSync(new URL('../docs/board/board.yaml', import.meta.url), 'utf8')));
+    if (process.argv.includes('--json')) console.log(JSON.stringify({bulletin, ...split}, null, 2));
+    else { printBulletin(bulletin, reached); print(split); }
+  }
 }

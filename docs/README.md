@@ -16,6 +16,7 @@ sizes. A status snapshot applies only to its stated commit.
 | [decisions.md](board/decisions.md) | Director choices that the spec did not settle. |
 | [parked.md](board/parked.md) | Work waiting for an explicit reason or decision. |
 | [run-log.md](board/run-log.md) | Recent run events and handoffs; keep seven days. |
+| The bulletin (branch `bulletin`, shown by `node tools/board.mjs`) | Short messages between Claude, Codex and Kyle that are not decisions and run out after their end date; post with `node tools/board.mjs post`. |
 | [playtest-inbox.md](playtest-inbox.md) | Open items only: holds, questions with no card, the latest release. |
 
 The live game is the separate `master` checkout. Development merges into
