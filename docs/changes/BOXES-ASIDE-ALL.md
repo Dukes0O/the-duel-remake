@@ -25,6 +25,19 @@ the player must do before the window closes.
 44 that keep the middle or a top or bottom strip are named with their kind. The design is in `docs/ARCHITECTURE.md`,
 "Where things stand on the screen".
 
-**Checks.** To be filled at the build.
+**Checks.** On the branch from integration `3d1b2738c`: test-screen-places, test-arena-fuel-beacon, test-combat-hud
+(16 passed), test-night-2, test-world-hud, test-deep-explorer, test-drive-lesson-helipad and test-map-view passed.
+Browser scenarios at their own sizes with memory-only saves, before and after: arena-fuel-run, heli-jobs and
+open-home-ground passed both times (pictures in `docs/board/looks/boxes-aside-all/`). One independent review found no
+break; from it, the car's reward line stands above the ember bar when that bar shows, and the guard now also reads
+`translate3d`, `left:calc(50% ...)` and fails a strip whose place it cannot read. Its other notes were weighed: on Home
+Ground no rival is wrecked, so the reward line never meets the hammer prompt; the hook prompt stands clear of the
+helicopter's side panels in the picture. The lane tier: LANE_RESULT. `npm run build`: BUILD_RESULT.
+
+**Changed assertions.** `tools/test-night-2.mjs` reads the way column's place from the rule that holds while the
+Scablands map shows (right edge, under the map key), since the column now stands at the upper left in races and arenas.
+Nothing is loosened.
+
+**Left as a card.** BOXES-ASIDE-LOOK: pictures in play of the four moved boxes no scenario reaches.
 
 **Removed.** The `.fuel-screen-arrow` element and its four rules.
