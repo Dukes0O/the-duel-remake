@@ -431,8 +431,14 @@ const bytes = (value, unit = 'B') => value === null ? 'unavailable' : `${value.t
 // A partial night is never an answer to the release's question "is there a full-tier pass
 // that covers this commit"; docs/board/checks/full-tier.json (tier "full") stays the source of
 // that answer, and a partial night never writes it.
+// QA-NIGHT-TIME-LIMIT: a night that ran out of time and left browser scenarios unrun is not a full-tier pass either,
+// because a release needs every scenario run. Those scenarios are neither passed nor failed; they run first next night.
+export function nightNotRun(record) {
+  const names = record?.stages?.find?.(stage => stage?.id === 'browser')?.notRun;
+  return Array.isArray(names) ? names : [];
+}
 export function nightIsFullTierPass(record) {
-  return (record?.size ?? 'full') === 'full' && ['passed', 'standing'].includes(record?.status);
+  return (record?.size ?? 'full') === 'full' && ['passed', 'standing'].includes(record?.status) && nightNotRun(record).length === 0;
 }
 export function latestNight(root, now) {
   const directory = join(root, 'docs/board/checks');
@@ -445,7 +451,8 @@ export function latestNight(root, now) {
     const today = evidenceDate(new Date(now));  // the night's date is the laptop's local date (evidence-date.mjs)
     const nights = Math.max(0, Math.floor((Date.parse(today+'T00:00:00Z') - Date.parse(value.date+'T00:00:00Z')) / 86400000));
     return {date:value.date, commit:value.source, result:value.status, nights,
-      size: value.size === 'partial' ? 'partial' : 'full', fullTierPass: nightIsFullTierPass(value)};
+      size: value.size === 'partial' ? 'partial' : 'full', fullTierPass: nightIsFullTierPass(value),
+      ...(nightNotRun(value).length ? {notRun: nightNotRun(value).length} : {})};
   }
   return null;
 }
@@ -470,7 +477,7 @@ export function renderStatus(report, root = ROOT) {
     `Live build version: ${report.live.version ?? (report.live.checked ? 'missing or invalid manifest' : 'not checked')}`, '',
     `Full tier: ${report.fullRun.status}; exact HEAD passed: ${report.fullRun.exactHead ? 'yes' : 'no'}.`, '',
     `Last recorded full run: ${report.fullRun.time ?? 'unknown'}; tested commit: ${report.fullRun.commit ?? 'unknown'}.`, '',
-    `Latest nightly check: ${report.night ? `${report.night.date}; commit ${report.night.commit}; ${report.night.size === 'partial' ? 'partial night, not a full-tier pass; ' : ''}${report.night.result}${report.night.nights > 1 ? `; none for ${report.night.nights} nights` : ''}.` : 'none recorded.'}`, '',
+    `Latest nightly check: ${report.night ? `${report.night.date}; commit ${report.night.commit}; ${report.night.size === 'partial' ? 'partial night, not a full-tier pass; ' : ''}${report.night.notRun ? `${report.night.notRun} browser scenes not run for time, so not a full-tier pass; ` : ''}${report.night.result}${report.night.nights > 1 ? `; none for ${report.night.nights} nights` : ''}.` : 'none recorded.'}`, '',
     '## Feature switches', '', '| Switch | State |', '| --- | --- |',
     ...Object.entries(report.features).map(([name, state]) => `| ${cell(name)} | ${cell(state)} |`), '',
     '## Lane branches', '', 'Age is whole days since the last branch commit. Removal candidates are suggestions only; this tool never removes a worktree.', '',

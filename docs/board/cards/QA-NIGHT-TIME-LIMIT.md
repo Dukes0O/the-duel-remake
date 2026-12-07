@@ -1,5 +1,12 @@
 # QA-NIGHT-TIME-LIMIT
 
+**Built (7 December 2026, branch `c/night-time-budget`).** The night now gives its browser stage a stop time of five hours
+fifteen minutes after the night began, so the night always has 45 minutes left to write its record, its morning note and
+the status page. The browser runner starts no new scene after that time, finishes the scenes already running, and lists
+the rest as not run. The next night reads the newest earlier record and runs those scenes first. A night with scenes not
+run is never counted as a full-tier pass for a release. Windows' own limit on the task is unchanged. The change note is
+`docs/changes/QA-NIGHT-TIME-LIMIT.md`.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 The night check of 6 December 2026 (full, `6cfbb7469`) was stopped by Windows at 10:00, six hours after it started,

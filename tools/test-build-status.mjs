@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { main as runTests } from './run-tests.mjs';
-import { collectStatus, renderStatus } from './build-status.mjs';
+import { collectStatus, renderStatus, nightIsFullTierPass, nightNotRun } from './build-status.mjs';
 
 // TRACK-01, SPEC 0.5/0.6. All inspected repositories, builds and evidence are
 // throwaway fixtures. No game, browser, real save or live checkout is opened.
@@ -621,6 +621,27 @@ export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
       await runFixture(f, args);
       same(readFileSync(f.evidencePath, 'utf8'), before, `${args.join(' ')} never overwrites complete full-tier evidence`);
     }
+  });
+  // QA-NIGHT-TIME-LIMIT: browser scenes the night had no time to start are neither passed nor failed, and a release needs them run.
+  await test('a night with browser scenes not run for time is not a full-tier pass, and the status page says so', () => {
+    const full = { schema: 1, date: '2026-09-22', source: 'a'.repeat(40), status: 'passed', size: 'full' };
+    const unrun = { ...full, stages: [{ id: 'browser', passed: true, notRun: ['lab-view', 'story-kogane'], notRunReason: 'stop-at' }] };
+    check(nightIsFullTierPass(full), 'a full night that passed is a full-tier pass');
+    check(!nightIsFullTierPass(unrun), 'the same night with scenes not run is not');
+    check(nightIsFullTierPass({ ...full, stages: [{ id: 'browser', passed: true }] }), 'a browser stage with nothing unrun still counts');
+    check(nightIsFullTierPass({ ...unrun, stages: [{ id: 'frames', passed: true, notRun: ['x'] }] }), 'only the browser stage speaks for scenes');
+    same(nightNotRun(unrun), ['lab-view', 'story-kogane'], 'the record names the scenes');
+    same(nightNotRun(full), [], 'a record with no browser stage has none');
+    const f = fixture('night-not-run');
+    put(join(f.root, 'docs/board/checks/night-2026-09-22.json'), JSON.stringify(unrun));
+    const result = report(f);
+    same([result.night.result, result.night.fullTierPass, result.night.notRun], ['passed', false, 2], 'the status report counts them without calling the night a failure');
+    const line = renderStatus(result, f.root).split('\n').find(row => row.startsWith('Latest nightly check:'));
+    check(/2 browser scenes not run for time, so not a full-tier pass; passed/.test(line), 'the status page says it in plain words: ' + line);
+    put(join(f.root, 'docs/board/checks/night-2026-09-22.json'), JSON.stringify(full));
+    const clean = report(f);
+    same([clean.night.fullTierPass, clean.night.notRun], [true, undefined], 'a night with nothing unrun is unchanged');
+    check(!renderStatus(clean, f.root).includes('not run for time'), 'and the status page adds nothing');
   });
 } finally {
   // Only the unique temporary fixture directory created above is removed.

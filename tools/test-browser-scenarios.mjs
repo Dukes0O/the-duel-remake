@@ -420,3 +420,110 @@ test('warlord settlement and world job files select their scenario areas', () =>
   for (const file of ['src/arena/modes/road-riders.js','src/sim-contacts.js','src/combat-hud.js','src/sound-bank.js'])
     assert.ok(riders.paths.includes(file));
 });
+
+// ---- QA-NIGHT-TIME-LIMIT: a stop time for the night, and scenes carried over to run first ----
+const STOP = '2026-12-08T09:15:00Z', STOP_MS = Date.parse(STOP);
+
+test('QA-NIGHT-TIME-LIMIT: --stop-at and --first are checked before any work, and add no key when absent', () => {
+  assert.deepEqual(suite.parseSuiteArguments(['--all', '--stop-at', STOP, '--first', 'lab-view,one']),
+    {all: true, names: null, jobs: 4, outputDir: null, stopAt: STOP, first: ['lab-view', 'one']});
+  assert.deepEqual(suite.parseSuiteArguments(['--all']), {all: true, names: null, jobs: 4, outputDir: null});
+  for (const args of [['--all', '--stop-at'], ['--all', '--stop-at', 'tomorrow'], ['--all', '--stop-at', '2026-12-08'],
+    ['--all', '--stop-at', STOP, '--stop-at', STOP], ['--all', '--first'], ['--all', '--first', 'one,one'],
+    ['--all', '--first', '../x'], ['--all', '--first', 'one,'], ['--all', '--first', 'a', '--first', 'b']])
+    assert.throws(() => suite.parseSuiteArguments(args), undefined, args.join(' '));
+});
+
+test('QA-NIGHT-TIME-LIMIT: no scene is launched at or after the stop time and the rest are listed as not run', async () => {
+  const names = ['one', 'two', 'three', 'four', 'five'];
+  let clock = STOP_MS - 60_000;
+  const f = fixture(names), actual = f.operations.scenario, logged = [];
+  f.operations.now = () => clock;
+  f.operations.log = line => logged.push(line);
+  // One at a time: the clock reaches the stop time while 'two' is running, so 'two' finishes and 'three' never starts.
+  f.operations.scenario = async (...args) => { const run = await actual(...args); if (args[0] === 'two') clock = STOP_MS; return run; };
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--stop-at', STOP, '--output-dir', archive], f.operations), 0, 'not run is not a failure');
+  assert.deepEqual(f.rows, ['one', 'two']);
+  assert.deepEqual(f.summary.rows.map(row => row.name), ['one', 'two']);
+  assert.deepEqual(f.summary.notRun, ['three', 'four', 'five']);
+  assert.equal(f.summary.notRunReason, 'stop-at');
+  assert.deepEqual([f.summary.count, f.summary.executed, f.summary.passed, f.summary.failed], [5, 2, 2, 0], 'not run counts as neither a pass nor a failure');
+  assert.ok(logged.some(line => /3 not run for time.*three, four, five/.test(line)), 'the console line says how many were not run for time');
+  assert.equal(f.calls.at(-1), 'cleanup');
+});
+
+test('QA-NIGHT-TIME-LIMIT: scenes already running when the stop time comes finish and keep their rows', async () => {
+  const names = ['one', 'two', 'three', 'four', 'five', 'six'];
+  let clock = STOP_MS - 1000;
+  const f = fixture(names), actual = f.operations.scenario;
+  f.operations.now = () => clock;
+  // All four workers are busy when the first one finishes after the stop time.
+  f.operations.scenario = async (...args) => { const run = await actual(...args); clock = STOP_MS + 5000; return run; };
+  assert.equal(await suite.main(['--all', '--jobs', '4', '--stop-at', STOP, '--output-dir', archive], f.operations), 0);
+  assert.equal(f.maximum, 4);
+  assert.deepEqual(f.summary.rows.map(row => row.name), ['one', 'two', 'three', 'four']);
+  assert.ok(f.summary.rows.every(row => row.passed === true && row.exitCode === 0));
+  assert.deepEqual(f.summary.notRun, ['five', 'six']);
+  assert.equal(f.summary.passed, 4);
+});
+
+test('QA-NIGHT-TIME-LIMIT: real-time scenes are also held back at the stop time, and a failure still fails the run', async () => {
+  const names = ['one', 'two', 'lab-view', 'lab-walk'];
+  let clock = STOP_MS - 1000;
+  const f = fixture(names), actual = f.operations.scenario;
+  f.operations.now = () => clock;
+  f.operations.scenario = async (...args) => {
+    const run = await actual(...args);
+    if (args[0] === 'two') clock = STOP_MS;
+    if (args[0] === 'one') run.exitCode = 1;
+    return run;
+  };
+  assert.equal(await suite.main(['--all', '--jobs', '4', '--stop-at', STOP, '--output-dir', archive], f.operations), 1, 'a real failure still fails');
+  assert.deepEqual(f.rows, ['one', 'two']);
+  assert.deepEqual(f.summary.notRun, ['lab-view', 'lab-walk']);
+  assert.deepEqual([f.summary.passed, f.summary.failed], [1, 1]);
+});
+
+test('QA-NIGHT-TIME-LIMIT: a stop time already past starts no scene and builds nothing', async () => {
+  const f = fixture(['one', 'two']);
+  f.operations.now = () => STOP_MS;
+  assert.equal(await suite.main(['--all', '--stop-at', STOP, '--output-dir', archive], f.operations), 0);
+  assert.deepEqual(f.summary.notRun, ['one', 'two']);
+  assert.deepEqual([f.summary.count, f.summary.executed, f.summary.passed, f.summary.failed], [2, 0, 0, 0]);
+  assert.ok(!f.calls.includes('build') && !f.calls.some(call => call.startsWith('start:')));
+  const none = fixture(['one']);
+  assert.equal(await suite.main(['--all', '--output-dir', archive], none.operations), 0);
+  assert.deepEqual(none.summary.notRun, []);
+  assert.equal(none.summary.notRunReason, null, 'a run with no stop time reports nothing as not run');
+});
+
+test('QA-NIGHT-TIME-LIMIT: --first runs scenes first, adds them to the pick once, and refuses unknown names', async () => {
+  const names = ['one', 'two', 'three', 'deep-frames', 'four'];
+  const all = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--first', 'three,one', '--output-dir', archive], all.operations), 0);
+  assert.deepEqual(all.summary.rows.map(row => row.name), ['three', 'one', 'two', 'four'], 'first in the given order, then the rest, no repeats');
+  assert.deepEqual(all.rows, ['three', 'one', 'two', 'four']);
+  const dropped = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '1', '--first', 'deep-frames,four', '--output-dir', archive], dropped.operations), 0);
+  assert.deepEqual(dropped.summary.rows.map(row => row.name), ['four', 'one', 'two', 'three'], 'a frame-stage name is dropped, as --all drops it');
+  const changed = fixture(names);
+  assert.equal(await suite.main(['--changed-since', 'HEAD', '--jobs', '1', '--first', 'four', '--output-dir', archive], changed.operations), 0);
+  assert.equal(changed.summary.rows[0].name, 'four');
+  assert.equal(new Set(changed.summary.rows.map(row => row.name)).size, changed.summary.rows.length);
+  const named = fixture(names);
+  assert.equal(await suite.main(['--scenarios', 'two,four', '--jobs', '1', '--first', 'one,four', '--output-dir', archive], named.operations), 0);
+  assert.deepEqual(named.summary.rows.map(row => row.name), ['one', 'four', 'two']);
+  for (const args of [['--all', '--first', 'missing'], ['--scenarios', 'one', '--first', 'one,missing']]) {
+    const bad = fixture(names);
+    await assert.rejects(suite.main(args, bad.operations), /Unknown scenario: missing/);
+    assert.deepEqual(bad.calls, [], 'refused before any build');
+  }
+});
+
+test('QA-NIGHT-TIME-LIMIT: a real-time scene named by --first runs alone before the pool, the others still run last', async () => {
+  const names = ['one', 'lab-walk', 'two', 'lab-view', 'three'];
+  const f = fixture(names);
+  assert.equal(await suite.main(['--all', '--jobs', '4', '--first', 'lab-view', '--output-dir', archive], f.operations), 0);
+  assert.deepEqual(f.rows, ['lab-view', 'one', 'two', 'three', 'lab-walk']);
+  assert.deepEqual(f.summary.rows.map(row => row.name), ['lab-view', 'one', 'lab-walk', 'two', 'three']);
+});

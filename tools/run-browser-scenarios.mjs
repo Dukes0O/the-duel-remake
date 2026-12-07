@@ -321,7 +321,7 @@ export function parseSuiteArguments(args) {
   const seen = new Set();
   for (let index = 0; index < args.length; index++) {
     const flag = args[index];
-    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--changed-since', '--list'].includes(flag) || seen.has(flag))
+    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--changed-since', '--list', '--first', '--stop-at'].includes(flag) || seen.has(flag))
       throw Error('Unknown or repeated browser suite option: ' + flag);
     seen.add(flag);
     if (flag === '--all') {options.all = true; continue;}
@@ -335,7 +335,18 @@ export function parseSuiteArguments(args) {
       options.jobs = Number(value);
     } else if (flag === '--output-dir') options.outputDir = value;
     else if (flag === '--changed-since') options.changedSince = value;
-    else {
+    else if (flag === '--stop-at') {
+      // QA-NIGHT-TIME-LIMIT: no scene starts at or after this time; scenes already running finish.
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))
+        throw Error('--stop-at needs a full ISO time such as 2026-12-08T09:15:00Z.');
+      options.stopAt = value;
+    } else if (flag === '--first') {
+      // These scenes run before the rest of the selection and are added to it.
+      const names = value.split(',');
+      if (names.some(name => !/^[a-z][a-z0-9-]*$/.test(name)) || new Set(names).size !== names.length)
+        throw Error('--first needs unique simple names separated by commas.');
+      options.first = names;
+    } else {
       const names = value.split(',');
       if (names.some(name => !/^[a-z][a-z0-9-]*$/.test(name)) || new Set(names).size !== names.length)
         throw Error('--scenarios needs unique simple names separated by commas.');
@@ -389,14 +400,20 @@ async function runScenario(name, outputDir, qaBundle, options) {
 export async function main(args = process.argv.slice(2), {
   discover = namedScenarios, build = buildQaBundle, scenario = runScenario,
   mkdir: makeDirectory = mkdir, read = readFile, write = writeFile,
-  cleanup = removeQaBundle, log = console.log, error: logError = console.error,
+  cleanup = removeQaBundle, log = console.log, error: logError = console.error, now = Date.now,
 } = {}) {
   const options = parseSuiteArguments(args);
   const found = await discover({includeManual: !!options.names});
   // --all and --changed-since leave the frame stage's scenarios out; naming them with --scenarios still runs them.
   const discovered = options.names ? found : found.filter(name => !FRAME_STAGE_SCENARIOS.includes(name));
   const selection = options.changedSince ? await changedSelection(discovered, options.changedSince) : null;
-  const selected = options.names ?? (selection ? selection.map(row => row.name) : discovered);
+  const picked = options.names ?? (selection ? selection.map(row => row.name) : discovered);
+  // QA-NIGHT-TIME-LIMIT: --first names run before the rest and join the pick without a repeat. Like --all, the other
+  // two picks drop the frame stage's scenes, which the frame stage runs alone.
+  const first = (options.first ?? []).filter(name => options.names || !FRAME_STAGE_SCENARIOS.includes(name));
+  for (const name of first) if (!discovered.includes(name) && !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
+    throw Error('Unknown scenario: ' + name);
+  const selected = [...first, ...picked.filter(name => !first.includes(name))];
   if (options.list) {
     for (const name of selected) log(`${name}: ${selection?.find(row => row.name === name)?.reason ?? (options.all ? 'all scenarios' : 'explicitly selected')}`);
     log(`Selected ${selected.length}; left for Saturday ${discovered.length - selected.length}.`);
@@ -417,8 +434,14 @@ export async function main(args = process.argv.slice(2), {
   const rows = new Array(names.length);
   try {
     for (const row of delegations) log(`${row.name}: run by its wrapper (${row.wrapper}); not executed here`);
-    if (names.length) bundle = await build();
+    // A scene is launched only before the stop time. One that has started always finishes.
+    const stopAtMs = options.stopAt ? Date.parse(options.stopAt) : null;
+    const timeIsUp = () => stopAtMs !== null && now() >= stopAtMs;
+    const launched = new Set();
+    if (names.length && !timeIsUp()) bundle = await build();
     async function checkScenario(index) {
+      if (timeIsUp()) return;
+      launched.add(index);
       const name = names[index], outputDir = join(archive, name);
       let run, report = null, evidenceDir = null, error = null;
       try {
@@ -443,7 +466,9 @@ export async function main(args = process.argv.slice(2), {
     const quiet = name => options.timingOnly || QUIET_SCENARIOS.includes(name);
     const indices = names.map((_, index) => index);
     const realtime = index => REALTIME_SCENARIOS.includes(names[index]);
-    const schedule = [...indices.filter(index => !realtime(index)), ...indices.filter(realtime)];
+    // A real-time scene named by --first runs alone before the pool starts; the other real-time scenes still run last.
+    const early = index => realtime(index) && first.includes(names[index]);
+    const schedule = [...indices.filter(early), ...indices.filter(index => !realtime(index)), ...indices.filter(index => realtime(index) && !early(index))];
     // Drain each contiguous non-timing group before its next quiet recipe.
     // Keep report rows in selection order, even when real-time recipes run last.
     for (let start = 0; start < schedule.length;) {
@@ -458,13 +483,20 @@ export async function main(args = process.argv.slice(2), {
       start = end;
     }
     const delegated = delegations.length;
-    const summary = {schema: 1, count: rows.length, executed: rows.length, delegated, delegations,
-      leftForSaturday: discovered.length - names.length, passed: rows.filter(row => row.passed === true).length,
-      failed: rows.filter(row => row.passed === false).length, archive, rows};
+    // A scene that was not launched for time has no row. It is neither a pass nor a failure.
+    const ranRows = rows.filter(Boolean);
+    const notRun = names.filter((_, index) => !launched.has(index));
+    const summary = {schema: 1, count: names.length, executed: ranRows.length, delegated, delegations,
+      leftForSaturday: discovered.length - names.length, passed: ranRows.filter(row => row.passed === true).length,
+      failed: ranRows.filter(row => row.passed === false).length, notRun, notRunReason: notRun.length ? 'stop-at' : null,
+      archive, rows: ranRows};
+    if (options.stopAt) summary.stopAt = options.stopAt;
     if (options.timingOnly) summary.timingMode = 'timing-only';
     const summaryPath = join(archive, 'summary.json');
     await write(summaryPath, JSON.stringify(summary, null, 2) + '\n');
-    log(`Browser scenarios: ${summary.passed}/${summary.executed} executed passed; ${delegated} run by its wrapper. Evidence: ${summaryPath}`);
+    log(`Browser scenarios: ${summary.passed}/${summary.executed} executed passed; ${delegated} run by its wrapper.` +
+      (notRun.length ? ` ${notRun.length} not run for time (stop time ${options.stopAt}): ${notRun.slice(0, 10).join(', ')}${notRun.length > 10 ? ` and ${notRun.length - 10} more` : ''}.` : '') +
+      ` Evidence: ${summaryPath}`);
     return summary.failed ? 1 : 0;
   } finally {
     if (bundle) await cleanup(bundle);

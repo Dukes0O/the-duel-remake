@@ -5,7 +5,7 @@ import { appendFile, mkdir, mkdtemp, readFile, readdir, writeFile, rmdir, statfs
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { discoverSuites, localDependencies, readsPath, wideSuitesForChanges, SMOKE_SUITES, LANE_GUARDS } from './run-tests.mjs';
-import { nightIsFullTierPass } from './build-status.mjs';
+import { nightIsFullTierPass, nightNotRun } from './build-status.mjs';
 import { evidenceDate } from './evidence-date.mjs';
 import { FRAME_STAGE_SCENARIOS } from './run-browser-scenarios.mjs';
 
@@ -15,6 +15,12 @@ const path=(...parts)=>join(...parts).replaceAll('\\','/');
 // A night writes about 4 GB of pictures and a copy of the source. On 28 October 2026 a full C: ended with the browser
 // clearing saved careers, so a night that would start with less room than this does not start.
 export const NIGHT_FREE_BYTES=10*2**30;
+// QA-NIGHT-TIME-LIMIT. Windows stops the night task six hours after it starts, and a stopped night writes no record
+// (6 and 7 December 2026). The browser stage is therefore told to start no scene after this much time has passed since
+// the night began. The longest single scene seen so far took about 16 minutes (machine-borer on 7 December, while merge
+// checks shared the laptop). A scene already running at the stop time is allowed to finish, so the 45 minutes left over
+// cover that scene with room to spare, and also the record, the morning note, the status page and the cleanup.
+export const NIGHT_BUDGET_MS=(5*60+15)*60*1000;
 const usage='Usage: node tools/full-check.mjs --idle-awake --no-push [--date YYYY-MM-DD] [--strict] [--full]';
 const commitPattern=/^[a-f0-9]{40}$/;
 // QA-NIGHT-SIZED. The night chooses its size from the files changed since the last night that
@@ -83,8 +89,10 @@ export function parseNightArguments(args=[]) {
 // A full night (the default) runs everything. A partial night (size 'partial') runs the wide pick of
 // suites since `previousSource`, the named browser scenarios, and the frame and combat stages only
 // when `frames` or `combat` is true. `scenarios` is the exact list for a partial night.
+// `stopAt` (an ISO time) is the time after which the browser stage starts no new scene. `first` lists the scenes the
+// last night could not run for time; a full night runs them first (a partial night has them in its `scenarios` list).
 export function nightPlan({root=ROOT,date=localDate(),evidence=path(root,'.evidence',date,'FAC-03','night'),previousSource=null,strict=false,
-  size='full',frames=true,combat=true,scenarios=null}={}) {
+  size='full',frames=true,combat=true,scenarios=null,stopAt=null,first=[]}={}) {
   const frameDir=path(evidence,'frames'),browserDir=path(evidence,'browser');
   const partial=size==='partial';
   const stages=[
@@ -100,9 +108,10 @@ export function nightPlan({root=ROOT,date=localDate(),evidence=path(root,'.evide
     // The runner drains this pool, then runs REALTIME_SCENARIOS one at a time. QA-NIGHT-POOL (1 December 2026): three
     // browsers, not four, on trial; on 1 December eight scenarios failed at four and passed alone.
     // at its end. Their real sound/keyboard/frame assertions stay unchanged.
-    {id:'browser',scenarios:partial?scenarios:null,
+    {id:'browser',scenarios:partial?scenarios:null,first:partial?[]:first,
       args:['tools/run-browser-scenarios.mjs',...(partial?['--scenarios',(scenarios||[]).join(',')]:
-        strict || new Date(date+'T12:00:00Z').getUTCDay()===6 || !previousSource ? ['--all'] : ['--changed-since',previousSource]),'--jobs','3','--output-dir',browserDir],
+        strict || new Date(date+'T12:00:00Z').getUTCDay()===6 || !previousSource ? ['--all'] : ['--changed-since',previousSource]),
+        ...(!partial&&first.length?['--first',first.join(',')]:[]),'--jobs','3','--output-dir',browserDir,...(stopAt?['--stop-at',stopAt]:[])],
       env:{DUEL_NIGHT_FRAME_REUSE:'1',DUEL_NIGHT_FRAME_PACKET:path(frameDir,'frame-pacing','frame-pacing.json')},
       packet:path(browserDir,'summary.json')}
   ].filter(row=>!partial||(row.id==='frames'?frames:row.id==='combat'?combat:row.id==='browser'?scenarios?.length>0:true));
@@ -281,10 +290,21 @@ function validateFull(packet,tier='full') {
     packet.failures?.length!==0||packet.notRun!==0||packet.results?.length!==packet.total||
     packet.results.some(row=>row.passed!==true))throw Error('Full tier has failures, unrun suites or an incomplete actual packet.');
 }
+// Scenes the runner did not start for time are neither passed nor failed. Every other named scene must have passed.
 function validateBrowser(packet,names) {
-  if(packet?.schema!==1||packet.count!==names.length||packet.passed!==packet.count||
-    packet.failed!==0||packet.rows?.length!==packet.count||packet.rows.some(row=>row.passed!==true)||
-    packet.rows.map(row=>row.name).join('|')!==names.join('|'))throw Error('Browser acceptance has failures or missing named scenarios.');
+  const notRun=packet?.notRun??[],ran=names.filter(name=>!notRun.includes(name));
+  if(packet?.schema!==1||!Array.isArray(notRun)||new Set(notRun).size!==notRun.length||notRun.some(name=>!names.includes(name))||
+    (notRun.length>0&&packet.notRunReason!=='stop-at')||packet.count!==names.length||packet.passed!==ran.length||
+    packet.failed!==0||packet.rows?.length!==ran.length||packet.rows.some(row=>row.passed!==true)||
+    packet.rows.map(row=>row.name).join('|')!==ran.join('|'))throw Error('Browser acceptance has failures or missing named scenarios.');
+}
+// The names the browser stage was asked to run, in the order the runner lists them: the carried-over scenes first, then
+// the rest of the pick (a partial night already holds the carried-over scenes in its own list).
+async function expectedBrowserNames(stage,copyRoot,previousSource,dependencies) {
+  const allNames=await dependencies.scenarioNames(copyRoot);
+  const picked=stage.scenarios ?? (stage.args.includes('--changed-since') ? (await dependencies.scenarioSelection(copyRoot,allNames,previousSource)).map(row=>row.name) : allNames);
+  const first=stage.first??[];
+  return [...first,...picked.filter(name=>!first.includes(name))];
 }
 export function validateTremblantFramePacket(packet,name) {
   if(!['tremblant-snow','tremblant-views'].includes(name))throw Error('Unknown Tremblant frame recipe.');
@@ -325,6 +345,17 @@ async function nightHistory(date,dependencies) {
   } catch {}
   return rows;
 }
+// QA-NIGHT-TIME-LIMIT. The browser scenes that the newest earlier night record says were not run for time (any status of
+// that night), so that this night runs them first. A record that cannot be read leaves nothing to carry over.
+async function carriedOver(date,dependencies) {
+  const names=(await dependencies.listNightFiles()).filter(name=>/^night-\d{4}-\d{2}-\d{2}\.json$/.test(name)&&name.slice(6,16)<date).sort().reverse();
+  for(const name of names) try {
+    const row=json(await dependencies.readText(path(dependencies.root,'docs/board/checks',name)));
+    if(row.schema!==1)continue;
+    return {date:row.date||name.slice(6,16),names:nightNotRun(row).filter(item=>typeof item==='string')};
+  } catch {}
+  return {date:null,names:[]};
+}
 const framesPassCommit=row=>row.stages?.some(stage=>stage.id==='frames'&&stage.passed===true)?row.source:
   commitPattern.test(row.framesFrom||'')?row.framesFrom:null;
 
@@ -339,6 +370,17 @@ const areaOf=file=>{
 export function describeAreas(files) {
   const areas=[...new Set(files.map(areaOf))].sort();
   return areas.length<=4?'all under '+joinWords(areas):'across '+areas.length+' areas';
+}
+// The first ten names and a count of the rest, for the morning note.
+const nameSome=names=>names.length<=10?joinWords(names):names.slice(0,10).join(', ')+' and '+(names.length-10)+' more';
+// QA-NIGHT-TIME-LIMIT: what the morning note says about browser scenes that were not run for time, and about the scenes
+// an earlier night left over that this night ran first. Empty when neither applies.
+export function timeLimitLines(packet) {
+  const notRun=nightNotRun(packet);
+  return [
+    ...(packet.carriedOver?[`The night of ${packet.carriedOver.from} could not start ${plural(packet.carriedOver.names.length,'browser scene')} for lack of time, so this night ran ${packet.carriedOver.names.length===1?'it':'them'} first: ${nameSome(packet.carriedOver.names)}.`]:[]),
+    ...(notRun.length?[`The night reached its time limit before ${plural(notRun.length,'browser scene')} could start: ${nameSome(notRun)}. `+
+      `Those scenes are neither passed nor failed, they run first on the next night, and a night with scenes not run is not a full-tier pass for a release.`]:[])];
 }
 const nameFiles=files=>files.length<=3?joinWords(files):files.slice(0,3).join(', ')+' and '+(files.length-3)+' more';
 // The reach of a set of changed files: the suites that reach them at any depth (the wide pick), and
@@ -641,8 +683,16 @@ export async function runNight(options,overrides={}) {
     copy=await dependencies.createCopy(source);
     const copyEvidence=path(copy.root,'.evidence',options.date,'FAC-03',packet.evidence.split('/').at(-1));
     const partial=sizing.size==='partial';
-    const plan=nightPlan({root:copy.root,date:options.date,evidence:copyEvidence,previousSource:previous?.source,strict:options.strict,
-      ...(partial?{size:'partial',frames:sizing.frames.run,combat:sizing.combat.run,scenarios:sizing.scenarios.names}:{})});
+    // Scenes skipped for time on the last recorded night run first tonight. A scene that no longer exists is dropped.
+    const carried=await carriedOver(options.date,dependencies);
+    const known=await dependencies.scenarioNames(copy.root);
+    const carriedNames=carried.names.filter(name=>known.includes(name));
+    const stopAt=new Date(Date.parse(packet.started)+NIGHT_BUDGET_MS).toISOString();
+    packet.stopAt=stopAt;
+    if(carriedNames.length)packet.carriedOver={from:carried.date,names:carriedNames};
+    const plan=nightPlan({root:copy.root,date:options.date,evidence:copyEvidence,previousSource:previous?.source,strict:options.strict,stopAt,
+      ...(partial?{size:'partial',frames:sizing.frames.run,combat:sizing.combat.run,
+        scenarios:[...carriedNames,...sizing.scenarios.names.filter(name=>!carriedNames.includes(name))]}:{first:carriedNames})});
     const assertCopy=async()=>{
       if((await dependencies.git(['rev-parse','HEAD'],copy.root)).trim()!==source||
         (await dependencies.git(['status','--porcelain'],copy.root)).trim())throw Error('Copied source changed.');
@@ -650,6 +700,7 @@ export async function runNight(options,overrides={}) {
     for(const stage of plan) {
       const log=path(packet.evidence,stage.id+'.log');
       const row={id:stage.id,args:stage.args,log,started:dependencies.now().toISOString(),passed:false};
+      if(stage.first?.length)row.first=stage.first;
       packet.stages.push(row);
       try {
         await assertCopy();
@@ -689,16 +740,20 @@ export async function runNight(options,overrides={}) {
             const actual=json(await dependencies.readText(stage.packet));
             row.counts={passed:actual.passed,failed:actual.failed,total:actual.count,leftForSaturday:actual.leftForSaturday};
             row.failureNames=(actual.rows||[]).filter(item=>item.passed!==true).map(item=>'browser: '+item.name);
+            // Scenes the runner did not start for time are kept in the record: neither passed nor failed.
+            if(Array.isArray(actual.notRun)&&actual.notRun.length){row.notRun=actual.notRun;row.notRunReason=actual.notRunReason;}
 
           }catch{}
         }
         let browserResult;
         if(stage.id==='browser') {
           const actual=json(await dependencies.readText(stage.packet));
-          const allNames=await dependencies.scenarioNames(copy.root);
-          const selected=stage.scenarios ?? (stage.args.includes('--changed-since') ? (await dependencies.scenarioSelection(copy.root,allNames,previous.source)).map(row=>row.name) : allNames);
-          if(actual?.schema!==1 || !Array.isArray(actual.rows) || actual.count!==selected.length ||
-            actual.rows.length!==selected.length || actual.rows.some((item,index)=>item.name!==selected[index] || typeof item.passed!=='boolean') ||
+          const selected=await expectedBrowserNames(stage,copy.root,previous?.source,dependencies);
+          const notRun=actual?.notRun??[],ran=selected.filter(name=>!notRun.includes(name));
+          if(actual?.schema!==1 || !Array.isArray(actual.rows) || !Array.isArray(notRun) || new Set(notRun).size!==notRun.length ||
+            notRun.some(name=>!selected.includes(name)) || (notRun.length>0&&actual.notRunReason!=='stop-at') ||
+            actual.count!==selected.length ||
+            actual.rows.length!==ran.length || actual.rows.some((item,index)=>item.name!==ran[index] || typeof item.passed!=='boolean') ||
             new Set(selected).size!==selected.length || actual.passed!==actual.rows.filter(item=>item.passed).length ||
             actual.failed!==actual.rows.filter(item=>!item.passed).length ||
             result.exitCode!==(actual.failed?1:0))throw Error('Browser packet or child exit is incomplete or inconsistent.');
@@ -783,8 +838,7 @@ export async function runNight(options,overrides={}) {
         else if(stage.id==='frames') {if(frameError)throw frameError;}
         else if(stage.id==='browser') {
           const actual=json(await dependencies.readText(stage.packet));
-          const allNames=await dependencies.scenarioNames(copy.root);
-          const selected=stage.scenarios ?? (stage.args.includes('--changed-since') ? (await dependencies.scenarioSelection(copy.root,allNames,previous.source)).map(row=>row.name) : allNames);
+          const selected=await expectedBrowserNames(stage,copy.root,previous?.source,dependencies);
           if(!actual.failed)validateBrowser(actual,selected);
         }
         else validateCombat(json(result.stdout));
@@ -824,6 +878,7 @@ export async function runNight(options,overrides={}) {
     ...result.fresh.filter(row=>row.news).map(row=>`${row.name}: ${row.news}. Listed: ${row.listedCause} Actual: ${row.error}`),
     ...packet.nowPassing.map(row=>`Now passing: ${row.stage}: ${row.name}.`),
     ...packet.stages.map(row=>`${row.passed?'PASS':'FAIL'} ${row.id}: ${row.log}`),
+    ...timeLimitLines(packet),
     ...packet.stages.filter(row=>row.id==='frames').flatMap(row=>[
       ...(row.reports||[]).map(report=>`${report.quality}: p95 ${report.p95} ms, world build ${report.worldBuildMs} ms, full first-race load ${report.constructionMs} ms.`),
       ...(row.tremblantReports||[]).map(report=>`${report.scenario} ${report.quality} ${report.label}: p95 ${report.p95} ms, ${report.over33ms} slow frames.`),

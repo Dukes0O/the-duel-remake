@@ -8,12 +8,13 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, NIGHT_FULL_FILES, saveFile, realFrameScope, browserStageNames, NIGHT_FREE_BYTES } from './full-check.mjs';
-import { FRAME_STAGE_SCENARIOS } from './run-browser-scenarios.mjs';
+import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, NIGHT_FULL_FILES, saveFile, realFrameScope, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, timeLimitLines } from './full-check.mjs';
+import { FRAME_STAGE_SCENARIOS, parseSuiteArguments } from './run-browser-scenarios.mjs';
 const FRAME_NAMES=['frame-pacing','tremblant-snow','tremblant-views',...FRAME_STAGE_SCENARIOS];
 import { nightIsFullTierPass, latestNight } from './build-status.mjs';
 import { fileURLToPath } from 'node:url';
 
+const STARTED = '2026-10-12T20:00:00Z', STOP_AT = new Date(Date.parse(STARTED) + 5.25 * 3600 * 1000).toISOString();
 const date = '2026-10-12', head = 'a'.repeat(40), previous = 'b'.repeat(40), merge = 'c'.repeat(40);
 const root = 'C:/qa/the-duel-remake';
 const report = quality => ({quality, course:'harbour-lights', cars:8, night:true,
@@ -32,7 +33,7 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
   let plan = nightPlan({date,root});
   if(lastGreen)files.set(`${root}/docs/board/checks/night-2026-10-11.json`,
     JSON.stringify({schema:1,status:'passed',source:previous,date:'2026-10-11'}));
-  const deps = {root, print:message=>messages.push(message), now:()=>new Date('2026-10-12T20:00:00Z'),
+  const deps = {root, print:message=>messages.push(message), now:()=>new Date(STARTED),
     git:async (args,cwd=root)=>{
       if(cwd===copyRoot) {
         if(args[0]==='status')return [files.get(copyRoot+'/'+reportName)!==sourceReport?' M '+reportName:'',
@@ -64,7 +65,7 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
       if(files.get(copyRoot+'/'+reportName)!==sourceReport||files.has(copyRoot+'/src/game.js'))throw Error('Copy is changed; nonforced cleanup refused.');
       copies.push(['remove',copy.source]);
     },
-    makeTemp:async prefix=>{const evidence=prefix+'fixture-'+(++invocations);plan=nightPlan({date,root:copyRoot,evidence:copyRoot+'/.evidence/'+date+'/FAC-03/'+evidence.split('/').at(-1),previousSource:(lastGreen || files.has(`${root}/docs/board/checks/night-${date}.json`))?previous:null,...planOptions});return evidence;},
+    makeTemp:async prefix=>{const evidence=prefix+'fixture-'+(++invocations);plan=nightPlan({date,root:copyRoot,evidence:copyRoot+'/.evidence/'+date+'/FAC-03/'+evidence.split('/').at(-1),previousSource:(lastGreen || files.has(`${root}/docs/board/checks/night-${date}.json`))?previous:null,stopAt:STOP_AT,...planOptions});return evidence;},
     refreshStatus:async()=>{metadata.push(['build-status']);files.set(`${root}/docs/board/STATUS.md`,'mock refreshed status');},
     recycleText:async file=>{metadata.push(['recycle',file]);files.delete(file);},
     processes:async()=>busy?[{pid:99,command:'node tools/run-tests.mjs --tier lane'}]:[],
@@ -1011,4 +1012,153 @@ test('a night that would start with too little room on the disk does not start, 
     assert.equal(g.copies.filter(row=>row[0]==='create').length,1);
     assert.ok(packet.stages.length>0);
   }
+});
+
+// ---- QA-NIGHT-TIME-LIMIT: the night stops starting browser scenes in time to write its record ----
+const carryRecord=(notRun,extra={})=>JSON.stringify({schema:1,status:'passed',source:previous,date:'2026-10-11',size:'full',
+  stages:[{id:'browser',passed:true,...(notRun.length?{notRun,notRunReason:'stop-at'}:{})}],...extra});
+const morningOf=f=>f.files.get(`${root}/docs/board/checks/night-${date}.md`);
+const browserRow=packet=>packet.stages.find(row=>row.id==='browser');
+
+test('QA-NIGHT-TIME-LIMIT: the time budget leaves room under the six hours Windows allows, and the plan carries it',()=>{
+  assert.equal(NIGHT_BUDGET_MS,(5*60+15)*60*1000,'five hours and fifteen minutes');
+  assert.ok(6*3600*1000-NIGHT_BUDGET_MS>=40*60*1000,'at least 40 minutes remain for a scene already running (the longest seen took 16) and for the record');
+  const stopAt='2026-11-17T09:15:00.000Z';
+  const stage=(extra={})=>nightPlan({date:'2026-11-16',root,previousSource:previous,stopAt,...extra}).at(-1);
+  assert.deepEqual(stage().args.slice(-2),['--stop-at',stopAt]);
+  assert.deepEqual(stage().args.slice(0,3),['tools/run-browser-scenarios.mjs','--changed-since',previous]);
+  assert.deepEqual(stage({first:['lab-view','story-kogane']}).args.slice(1,5),['--changed-since',previous,'--first','lab-view,story-kogane']);
+  assert.deepEqual(stage({first:['lab-view']}).first,['lab-view']);
+  for(const args of [stage().args,stage({first:['lab-view']}).args])
+    assert.doesNotThrow(()=>parseSuiteArguments(args.slice(1)),'the runner accepts the arguments the night builds');
+  const plain=nightPlan({date:'2026-11-16',root,previousSource:previous}).at(-1).args;
+  assert.ok(!plain.includes('--stop-at')&&!plain.includes('--first'),'no stop time and nothing carried: the arguments are unchanged');
+  // A partial night holds the carried scenes in its own list, so it never gets --first; it does get the stop time.
+  const partial=nightPlan({date:'2026-11-16',root,size:'partial',frames:false,combat:false,scenarios:['lab-view','one'],stopAt,first:['lab-view']}).at(-1);
+  assert.ok(!partial.args.includes('--first'));assert.deepEqual(partial.args.slice(1,3),['--scenarios','lab-view,one']);
+  assert.deepEqual(partial.args.slice(-2),['--stop-at',stopAt]);
+  for(const row of nightPlan({date:'2026-11-16',root,previousSource:previous,stopAt}).slice(0,3))
+    assert.ok(!row.args.includes('--stop-at'),row.id+' stage is not given a stop time');
+});
+test('QA-NIGHT-TIME-LIMIT: the night gives the browser stage a stop time five hours fifteen after it started, and records it',async()=>{
+  const f=fixture(),packet=await runNight(opts(),f.deps);
+  const row=browserRow(packet);
+  assert.deepEqual(row.args.slice(-2),['--stop-at',STOP_AT]);
+  assert.equal(packet.stopAt,STOP_AT);
+  assert.equal(Date.parse(packet.stopAt)-Date.parse(packet.started),(5*60+15)*60*1000);
+  assert.equal(row.notRun,undefined,'a night that ran everything records nothing as not run');
+  assert.ok(!morningOf(f).includes('time limit'));
+});
+test('QA-NIGHT-TIME-LIMIT: scenes the newest earlier record left not run go first tonight, and the note says so',async()=>{
+  const f=fixture({planOptions:{first:['lab-view']},browserPatch:{count:2,passed:2,rows:[{name:'lab-view',passed:true},{name:'smoke-extra',passed:true}]}});
+  f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['lab-view']));
+  f.deps.scenarioNames=async()=>['smoke-extra','lab-view'];
+  const packet=await runNight(opts(),f.deps);
+  assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  const row=browserRow(packet);
+  assert.deepEqual(row.args.slice(1,5),['--changed-since',previous,'--first','lab-view']);
+  assert.deepEqual(row.first,['lab-view']);
+  assert.deepEqual(packet.carriedOver,{from:'2026-10-11',names:['lab-view']});
+  assert.match(morningOf(f),/The night of 2026-10-11 could not start 1 browser scene for lack of time, so this night ran it first: lab-view\./);
+  // The same night with the order wrong (the carried scene last) is refused.
+  const wrong=fixture({planOptions:{first:['lab-view']},browserPatch:{count:2,passed:2,rows:[{name:'smoke-extra',passed:true},{name:'lab-view',passed:true}]}});
+  wrong.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['lab-view']));
+  wrong.deps.scenarioNames=async()=>['smoke-extra','lab-view'];
+  const refused=await runNight(opts(),wrong.deps);
+  assert.equal(refused.status,'failed');assert.ok(refused.failures.some(item=>item.name==='browser'));
+});
+test('QA-NIGHT-TIME-LIMIT: only the newest earlier record is read; scenes that no longer exist and tonight\'s own record are ignored',async()=>{
+  const names=async()=>['smoke-extra','lab-view'];
+  // An older record with scenes left over does not count when the newest earlier record has none.
+  const older=fixture();older.deps.scenarioNames=names;
+  older.deps.listNightFiles=async()=>['night-2026-10-09.json','night-2026-10-11.json',`night-${date}.json`];
+  older.files.set(`${root}/docs/board/checks/night-2026-10-09.json`,carryRecord(['lab-view'],{date:'2026-10-09'}));
+  older.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord([]));
+  older.files.set(`${root}/docs/board/checks/night-${date}.json`,carryRecord(['lab-view'],{date}));
+  const packet=await runNight(opts(),older.deps);
+  assert.equal(packet.carriedOver,undefined);assert.ok(!browserRow(packet).args.includes('--first'));
+  // A scene that has been removed since is dropped, so the runner is not handed an unknown name.
+  const gone=fixture({planOptions:{first:['lab-view']},browserPatch:{count:2,passed:2,rows:[{name:'lab-view',passed:true},{name:'smoke-extra',passed:true}]}});
+  gone.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['lab-view','removed-long-ago']));
+  gone.deps.scenarioNames=names;
+  const kept=await runNight(opts(),gone.deps);
+  assert.deepEqual(kept.carriedOver.names,['lab-view']);assert.equal(kept.status,'passed',JSON.stringify(kept.failures));
+  // A record that cannot be read leaves nothing to carry, and the night still runs.
+  const broken=fixture({lastGreen:false});broken.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,'{not json');
+  broken.deps.listNightFiles=async()=>['night-2026-10-11.json'];
+  assert.equal((await runNight(opts(),broken.deps)).carriedOver,undefined);
+});
+test('QA-NIGHT-TIME-LIMIT: a partial night adds the carried scenes to its scenario list, ahead of its own',async()=>{
+  const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['lab-view','smoke-extra']},
+    browserPatch:{count:2,passed:2,rows:[{name:'lab-view',passed:true},{name:'smoke-extra',passed:true}]}});
+  // The newest night left a scene unrun, so it is not itself a full pass; the night before it is the last full one.
+  f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['lab-view'],{stages:[{id:'browser',passed:true,notRun:['lab-view'],notRunReason:'stop-at'},{id:'frames',passed:true}]}));
+  f.files.set(`${root}/docs/board/checks/night-2026-10-10.json`,JSON.stringify({schema:1,status:'passed',source:merge,date:'2026-10-10',size:'full'}));
+  f.deps.listNightFiles=async()=>['night-2026-10-10.json','night-2026-10-11.json'];
+  f.deps.reach=reachStub;f.deps.frameScope=()=>[];f.deps.scenarioNames=async()=>['smoke-extra','lab-view'];
+  const packet=await runNight(opts(),f.deps);
+  assert.equal(packet.size,'partial');assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.deepEqual(browserRow(packet).args.slice(1,3),['--scenarios','lab-view,smoke-extra']);
+  assert.ok(!browserRow(packet).args.includes('--first'));
+  assert.deepEqual(browserRow(packet).args.slice(-2),['--stop-at',STOP_AT]);
+});
+test('QA-NIGHT-TIME-LIMIT: scenes not run for time are kept in the record, are neither a pass nor a failure, and are named in the note',async()=>{
+  const f=fixture({browserPatch:{count:2,passed:1,failed:0,rows:[{name:'smoke-extra',passed:true}],notRun:['other'],notRunReason:'stop-at'}});
+  f.deps.scenarioNames=async()=>['smoke-extra','other'];f.deps.scenarioSelection=async()=>[{name:'smoke-extra'},{name:'other'}];
+  const packet=await runNight(opts(),f.deps);
+  assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.deepEqual(packet.failures,[],'not run is not a failure');
+  const row=browserRow(packet);
+  assert.equal(row.passed,true);assert.deepEqual(row.passedNames,['smoke-extra'],'not run is not a pass');
+  assert.deepEqual(row.notRun,['other']);assert.equal(row.notRunReason,'stop-at');
+  const record=JSON.parse(f.files.get(`${root}/docs/board/checks/night-${date}.json`));
+  assert.deepEqual(record.stages.find(item=>item.id==='browser').notRun,['other']);
+  assert.match(morningOf(f),/The night reached its time limit before 1 browser scene could start: other\. Those scenes are neither passed nor failed, they run first on the next night, and a night with scenes not run is not a full-tier pass for a release\./);
+  assert.ok(morningOf(f).trim().split('\n').length<20);
+  // A full night that passed, but left scenes unrun, is not a full-tier pass for a release; the same night with none unrun is.
+  assert.equal(nightIsFullTierPass(record),false);
+  assert.equal(nightIsFullTierPass({...record,stages:record.stages.map(item=>item.id==='browser'?{...item,notRun:[]}:item)}),true);
+  assert.equal(nightIsFullTierPass({...record,stages:[]}),true);
+  // The next night reads that record: the unrun scene goes first.
+  const next=fixture({planOptions:{first:['other']},browserPatch:{count:2,passed:2,rows:[{name:'other',passed:true},{name:'smoke-extra',passed:true}]}});
+  next.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,JSON.stringify({...record,source:previous,date:'2026-10-11'}));
+  next.deps.scenarioNames=async()=>['smoke-extra','other'];next.deps.scenarioSelection=async()=>[{name:'smoke-extra'}];
+  const second=await runNight(opts(),next.deps);
+  assert.equal(second.status,'passed',JSON.stringify(second.failures));
+  assert.deepEqual(second.carriedOver.names,['other']);
+});
+test('QA-NIGHT-TIME-LIMIT: a browser summary that disagrees with its own not-run list fails the stage',async()=>{
+  const bad=[
+    ['a reason is missing',{notRun:['other']}],
+    ['an unknown scene is listed',{notRun:['ghost'],notRunReason:'stop-at',count:2,passed:2,rows:[{name:'smoke-extra',passed:true},{name:'other',passed:true}]}],
+    ['a scene is both run and not run',{notRun:['other'],notRunReason:'stop-at',count:2,passed:2,rows:[{name:'smoke-extra',passed:true},{name:'other',passed:true}]}],
+    ['a scene is missing without being listed',{count:2,passed:1,rows:[{name:'smoke-extra',passed:true}]}],
+    ['a scene is listed twice',{notRun:['other','other'],notRunReason:'stop-at',count:2,passed:1,rows:[{name:'smoke-extra',passed:true}]}]];
+  for(const [why,patch] of bad) {
+    const f=fixture({browserPatch:{count:2,passed:1,rows:[{name:'smoke-extra',passed:true}],...patch}});
+    f.deps.scenarioNames=async()=>['smoke-extra','other'];f.deps.scenarioSelection=async()=>[{name:'smoke-extra'},{name:'other'}];
+    const packet=await runNight(opts(),f.deps);
+    assert.equal(packet.status,'failed',why);assert.ok(packet.failures.some(item=>item.name==='browser'),why);
+  }
+});
+test('QA-NIGHT-TIME-LIMIT: the note names the first ten scenes not run and counts the rest',()=>{
+  const names=Array.from({length:13},(_,index)=>'scene-'+String.fromCharCode(97+index));
+  const lines=timeLimitLines({stopAt:STOP_AT,stages:[{id:'browser',notRun:names}],carriedOver:{from:'2026-10-11',names:['lab-view','lab-walk']}});
+  assert.equal(lines.length,2);
+  assert.match(lines[0],/^The night of 2026-10-11 could not start 2 browser scenes for lack of time, so this night ran them first: lab-view and lab-walk\.$/);
+  assert.match(lines[1],/^The night reached its time limit before 13 browser scenes could start: scene-a, scene-b, scene-c, scene-d, scene-e, scene-f, scene-g, scene-h, scene-i, scene-j and 3 more\. /);
+  assert.deepEqual(timeLimitLines({stages:[{id:'browser'}]}),[]);
+});
+test('QA-NIGHT-TIME-LIMIT: the status page does not call a night with scenes not run a full-tier pass',async()=>{
+  const folder=await mkdtemp(join(tmpdir(),'duel-night-notrun-'));
+  try {
+    await mkdir(join(folder,'docs/board/checks'),{recursive:true});
+    const record={schema:1,date,source:head,status:'passed',size:'full',stages:[{id:'browser',passed:true,notRun:['a','b'],notRunReason:'stop-at'}]};
+    await writeFile(join(folder,'docs/board/checks',`night-${date}.json`),JSON.stringify(record));
+    const night=latestNight(folder,'2026-10-13T00:00:00Z');
+    assert.equal(night.fullTierPass,false);assert.equal(night.notRun,2);assert.equal(night.result,'passed');
+    await writeFile(join(folder,'docs/board/checks',`night-${date}.json`),JSON.stringify({...record,stages:[{id:'browser',passed:true}]}));
+    const clean=latestNight(folder,'2026-10-13T00:00:00Z');
+    assert.equal(clean.fullTierPass,true);assert.equal(clean.notRun,undefined);
+  }finally {await rm(folder,{recursive:true,force:true});}
 });
