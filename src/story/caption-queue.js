@@ -9,6 +9,9 @@
 //   interrupts comes back once, at the front, unless it had already had 60 per cent of its reading time.
 // - A line with its own time (an arrow for a door that is opening) keeps that time and never gives way, and is dropped when
 //   that time has passed from the moment it was handed over, even while another line or a crash hides it.
+// - A line may name its storyline (`group`). One that also `givesWay` (an arrival's thought, OPEN-T-SALT-MILE round 2) is
+//   dropped, on screen or waiting, when a later line of the same storyline comes: a talk stops this clock, so the line
+//   would otherwise stand under the next person's words. Lines handed over together still play in order.
 export const MIN_CAPTION_SECONDS = 2.5;
 export const MAX_CAPTION_SECONDS = 7.5;
 export const GIVE_WAY_SHARE = .6;
@@ -74,13 +77,20 @@ export function createCaptionQueue() {
     now = end;
     return current?.text ?? '';
   }
+  function giveWay(group, time) {
+    const yields = line => line.givesWay && line.group === group && line.added < time - EPSILON;
+    if (current && yields(current)) current = null;
+    waiting = waiting.filter(line => !yields(line));
+  }
   return {
-    add(text, urgent, time, fixedTime, paused = false, readingText = text) {
+    add(text, urgent, time, fixedTime, paused = false, readingText = text, {group, givesWay = false} = {}) {
       advance(time, paused);
+      if (group) giveWay(group, time);
       if (!text) return;
       const fixed = Number.isFinite(fixedTime) ? Math.max(INTERRUPT_AFTER_SECONDS, fixedTime) : undefined;
       const line = present({text, urgent: !!urgent, fixed: fixed !== undefined, duration: fixed ?? captionSeconds(readingText),
-        deadline: fixed === undefined ? undefined : time + fixed, waited: 0});
+        deadline: fixed === undefined ? undefined : time + fixed, waited: 0,
+        ...(group ? {group, givesWay: !!givesWay, added: time} : {})});
       if (urgent) {
         const index = waiting.findIndex(item => !item.urgent);
         waiting.splice(index < 0 ? waiting.length : index, 0, line);

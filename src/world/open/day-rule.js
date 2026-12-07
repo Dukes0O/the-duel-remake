@@ -10,6 +10,11 @@ export function partOfDay(seconds) {
   return 'dark';
 }
 
+// How far the evening has come on, 0 (the day) to 1: it comes on through the four minutes of dusk and holds at dark.
+export function eveningShare(seconds) {
+  return Math.max(0, Math.min(1, (seconds - DUSK_START) / (DARK_START - DUSK_START)));
+}
+
 export function advanceDay(seconds, playSeconds) {
   return Math.min(DARK_START, seconds + Math.max(0, playSeconds));
 }
