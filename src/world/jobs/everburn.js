@@ -155,14 +155,14 @@ export function buildEverburn(land) {
   const scoutAhead = roadPointFrom(eastRoad, land.yard.x, land.yard.z, 901);
   const scoutDx = scoutAhead.x - scoutRoad.x, scoutDz = scoutAhead.z - scoutRoad.z;
   const scoutLength = Math.hypot(scoutDx, scoutDz);
-  const scout = Object.freeze({id:'ash-scout', renderCar:'dusthawk_rally', health:100,
+  const scout = Object.freeze({id:'ash-scout', renderCar:'dusthawk_rally', vehicleLook:'ash-scout-bike', physicsCar:'falcone_sirena', health:100,
     heading:Math.atan2(scoutDx, scoutDz),
     start:place('ash-scout-start', {x:scoutRoad.x + scoutDz / scoutLength * 8,
       z:scoutRoad.z - scoutDx / scoutLength * 8}),
     roadStart:place('ash-scout-road', scoutRoad), camp:ashRiders[0].start,
     sightRadius:250, speedKmh:70, easySpeedKmh:55});
   const furnaceRiders = path(...[-6, 6].map((offset, index) => Object.freeze({
-    id:`furnace-rider-${index + 1}`, renderCar:'dusthawk_rally', health:100,
+    id:`furnace-rider-${index + 1}`, renderCar:'dusthawk_rally', vehicleLook:'ash-ember-hauler', physicsCar:'bully', health:100,
     start:place(`furnace-rider-start-${index + 1}`, at('furnace-watch', offset, 0)),
   })));
   const saltWay = routeFor(HOT_DELIVERY_WAYS.find(way => way.id === 'salt-pan').legs,
@@ -192,7 +192,7 @@ export function buildEverburn(land) {
   });
   const thiefPath = path(...bellowsRoute.road, ...bellowsRoute.wrecks.slice(1));
   const bellowsRiders = path(...[-1, 1].map((side, index) => Object.freeze({
-    id:`bellows-furnace-rider-${index + 1}`, renderCar:'dusthawk_rally', health:100,
+    id:`bellows-furnace-rider-${index + 1}`, renderCar:'dusthawk_rally', vehicleLook:'ash-ember-hauler', physicsCar:'bully', health:100,
     start:place(`bellows-rider-post-${index + 1}`, {
       x:wingGap.position.x + side * BELLOWS_RULE.riderPostSideMetres,
       z:wingGap.position.z + BELLOWS_RULE.riderPostAheadMetres}),

@@ -98,6 +98,8 @@ try {
     ['raw video in tools', 'tools/captures/race.webm', 'RAW VIDEO'],
     ['raw JPG in tools', 'tools/captures/race.jpg', 'RAW JPG'],
     ['raw people portrait', 'docs/board/looks/people/clinker-front.jpg', 'RAW FRAME'],
+    ['raw scout capture', 'docs/board/looks/ash-vehicles/scout-round-1-front.jpg', 'RAW FRAME'],
+    ['raw hauler capture', 'docs/board/looks/ash-vehicles/hauler-round-1-side.jpg', 'RAW FRAME'],
     ['raw trial portrait', 'docs/board/looks/people-trial/clinker-front.jpg', 'RAW FRAME'],
     ['rejected Night 2 paint take', 'tools/art/story-plates/night-2-try-1.jpg', 'UNSELECTED TAKE'],
     ['raw Night 2 Blender capture', 'docs/board/looks/story-plates/night-2-base.jpg', 'RAW FRAME'],
@@ -254,6 +256,8 @@ try {
   test('one round summary JPG has a valid review home', () => {
     const root = fixture('round-summary');
     put(root, 'docs/board/looks/crew/round-1.jpg', 'compressed review sheet');
+    put(root, 'docs/board/looks/ash-vehicles/scout-round-1.jpg', 'compressed scout comparison sheet');
+    put(root, 'docs/board/looks/ash-vehicles/hauler-round-1.jpg', 'compressed hauler comparison sheet');
     put(root, 'docs/board/looks/people/clinker.sheet.jpg', 'current movement strips');
     put(root, 'docs/board/looks/crew/round-1-review.md', '# Review\n');
     const { status, report } = run(hygieneTool, root);

@@ -4,7 +4,8 @@ import { readFileSync, existsSync, mkdirSync, mkdtempSync, cpSync, readdirSync, 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { DONE, OPEN, OWNERS, ownerOf, parseBoard, workSplit } from './board.mjs';
+import { DONE, OPEN, OWNERS, ownerOf, parseBoard, workSplit,
+  BULLETIN_HEAD, addMessage, clockFromIdent, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
 import { stampLine } from './new-line-cards.mjs';
 
 // The work board stays pullable: every card is well formed, and Codex is
@@ -262,5 +263,40 @@ if (!process.env.DUEL_STAMP_FIXTURE && process.platform === 'win32') {
 
 if (!process.env.DUEL_STAMP_FIXTURE && process.platform !== 'win32')
   console.log('Line stamp file fixtures: not run here; require Windows Recycle Bin cleanup.');
+
+// The bulletin: messages keep their order, run out after their end date, and a post drops the stale ones.
+{
+  // Clocks on the laptop's zone, seven hours behind UTC all year.
+  const laptop = (day, hour, minute) => ({ms: Date.UTC(2026, 11, day, hour + 7, minute), offset: -420});
+  const sixth = laptop(6, 22, 50), thirteenth = laptop(13, 23, 59), fourteenth = laptop(14, 0, 1);
+  assert.deepEqual(clockFromIdent('Someone <someone@example.com> 1765086000 -0700'), {ms: 1765086000000, offset: -420});
+  check(clockFromIdent('no time here') === null, 'an ident without a time gives no clock');
+  const first = addMessage('', {from: 'claude', to: 'all', message: 'Codex reads the board  twice a day\nuntil Friday.', now: sixth});
+  check(first.startsWith(BULLETIN_HEAD), 'a new bulletin starts with its heading');
+  const [row] = parseBulletin(first);
+  assert.deepEqual(row, {posted: '2026-12-06 22:50 -0700', from: 'claude', to: 'all', until: '2026-12-13',
+    message: 'Codex reads the board twice a day until Friday.'});
+  checks++;
+  const second = addMessage(first, {from: 'codex', to: 'claude', message: 'A pipe | inside stays.', days: 1, now: sixth});
+  assert.deepEqual(parseBulletin(second).map(item => item.from), ['claude', 'codex']);
+  check(parseBulletin(second)[1].message === 'A pipe | inside stays.' && parseBulletin(second)[1].until === '2026-12-07',
+    'a message keeps its words and its own end date');
+  check(liveMessages(parseBulletin(second), thirteenth).length === 1, 'a message is shown up to and including its end date');
+  check(liveMessages(parseBulletin(second), fourteenth).length === 0, 'a message past its end date is not shown');
+  const later = addMessage(second, {from: 'kyle', to: 'codex', message: 'Next week.', now: fourteenth});
+  assert.deepEqual(parseBulletin(later).map(item => item.from), ['kyle'], 'a post drops the messages past their end date');
+  checks++;
+  check(trimBulletin(second, fourteenth) === BULLETIN_HEAD, 'trimming an all-stale bulletin leaves its heading');
+  check(trimBulletin(second, sixth) === second, 'trimming keeps every message still in date');
+  check(parseBulletin('- 2026-12-06 21:40 | claude to all | until 2026-12-11 | An older line.').length === 1,
+    'a line written before times carried their offset still reads');
+  check(parseBulletin(addMessage('', {from: 'codex', to: 'claude', message: 'From the cloud.', now: {ms: Date.UTC(2026, 11, 7, 5, 50), offset: 0}}))[0].posted === '2026-12-07 05:50 +0000',
+    'a post from a machine on UTC carries its own offset');
+  for (const bad of [{from: 'all', to: 'codex'}, {from: 'someone', to: 'codex'}, {from: 'claude', to: 'nobody'},
+    {from: 'claude', to: 'codex', message: '   '}, {from: 'claude', to: 'codex', days: 0}, {from: 'claude', to: 'codex', days: 31},
+    {from: 'claude', to: 'codex', days: Number('two')}])
+    assert.throws(() => addMessage(first, {message: 'Words.', now: sixth, ...bad}), /message|days/);
+  checks++;
+}
 
 console.log(`Work board: ${checks} checks passed; Codex can start ${split.codexCanStart.length} card(s).`);

@@ -1278,6 +1278,7 @@ export function attachRenderer(host, app) {
       actorMeshes.set(actor,entry.mesh);
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh);
+      entry.mesh.userData.updateWorldRide?.(drawnGround);
     }
     const refillCrate=st.arena?.mode==='world-job'?st.arena.worldJob?.refillCrate:null;
     worldJobCrate.visible=!menu&&!!refillCrate;

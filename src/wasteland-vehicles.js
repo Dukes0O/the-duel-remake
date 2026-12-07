@@ -4,6 +4,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {WORKSHOP_CARS, isWorkshopCar} from './town/content/workshop-cars.js';
 import {createDriver} from './driver.js';
 import {fitAshFirepot} from './ash-firepot.js';
+import {createAshScoutBike} from './ash-scout-bike.js';
+import {HAULER_SOURCE, loadAshEmberHauler} from './ash-ember-hauler.js';
 import {prepareVehicleDamage} from './vehicles.js';
 
 // The authored wheel centres, in metres, from the four Blender recipes. The
@@ -20,14 +22,18 @@ const RIGS = {
 };
 RIGS['ash-raider-buggy'] = {wheels: [[.95,.404,1.3489],[-.95,.404,1.3489],[.95,.423,-1.2341],[-.95,.423,-1.2341]],
   steeringCentre: [0,.9348,-.0205], paint: /^Photo/};
-export const isWorldVehicle = id => id === 'ash-raider-buggy';
+export const isWorldVehicle = id => id === 'ash-raider-buggy' || id === 'ash-scout-bike' || id === 'ash-ember-hauler';
 const pending = new Map();
 const defaultLoad = url => new GLTFLoader().loadAsync(url);
-export const wastelandModelUrl = id => isWorkshopCar(id) || isWorldVehicle(id) ? `/assets/models/wasteland/cars/${id}.glb` : null;
+export const wastelandModelUrl = id => id === 'ash-ember-hauler' ? HAULER_SOURCE.url
+  : isWorkshopCar(id) || id === 'ash-raider-buggy' ? `/assets/models/wasteland/cars/${id}.glb` : null;
 
 export function loadWastelandVehicle(id, {loadAsset = defaultLoad} = {}) {
+  if (id === 'ash-scout-bike') return Promise.resolve(createAshScoutBike);
   if (!isWorkshopCar(id) && !isWorldVehicle(id)) return Promise.reject(new Error('Unknown Workshop car.'));
-  const load = async () => {
+  // The hauler is cut from the town's flatbed, so it reads the town file
+  // through its own loader, which decodes that one truck and no other.
+  const load = id === 'ash-ember-hauler' ? () => loadAshEmberHauler(loadAsset === defaultLoad ? {} : {loadAsset}) : async () => {
     const {scene} = await loadAsset(wastelandModelUrl(id));
     const template = prepareTemplate(id, scene);
     return options => instantiate(id, template, options);

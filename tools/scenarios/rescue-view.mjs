@@ -94,7 +94,16 @@ async function menu(context, heli) {
 const press = (context, action) => context.evaluate(`${app}._inputAction(${JSON.stringify(action)})`);
 const view = (context, expression) => context.evaluate(`(() => { const v = ${app}.heliView(); return ${expression}; })()`);
 const pilotTo = (context, target) => context.evaluate(`window.__pilot = ${JSON.stringify(target)}`);
-const sim = (context, seconds, test = 'null') => context.evaluate(`window.__go(${seconds}, ${test})`);
+// Long runs go in slices of 10 simulated seconds (a whole number of the 60-step test interval, so the steps and the
+// test points are the same as one long call). One page call must stay far under the harness's 60 s limit: 1500
+// simulated seconds take 17 to 20 s alone and overran it on a busy laptop.
+const SIM_SLICE_SECONDS = 10;
+async function sim(context, seconds, test = 'null') {
+  for (let left = seconds; left > 0; left -= SIM_SLICE_SECONDS) {
+    if (await context.evaluate(`window.__go(${Math.min(left, SIM_SLICE_SECONDS)}, ${test})`)) return true;
+  }
+  return false;
+}
 const groundAt = (context, x, z) => context.evaluate(`(() => { const g = ${app}.heliView()?.rescue?.ground; return g ? g(${x}, ${z}) : null; })()`);
 // A world point's place on the screen, in page pixels (the real camera, so the closer looks aim at the right thing).
 const screenOf = (context, p) => context.evaluate(`(() => { const {camera} = window.__render, v = new camera.position.constructor(${p.x}, ${p.y}, ${p.z}).project(camera);
