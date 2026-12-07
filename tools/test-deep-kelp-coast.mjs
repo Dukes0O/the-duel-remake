@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import { Duel } from '../src/game.js';
 import { DRIVE } from '../src/config.js';
 import { ROUTE_VARIANTS } from '../src/route-variants.js';
@@ -159,7 +160,17 @@ test('pearls, creature spots and finds have the ids, places and positions of the
 test('the main game passes the Kelp Coast provider to the App', async () => {
   const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(source, /import \{kelpCoastProvider\} from '\.\/deep\/zones\/kelp-coast\.js'/);
-  assert.match(source, /new App\(\{deepProviders:\[kelpCoastProvider\]\}\)/);
+  // Other App options, such as the Show Night board, do not change this wiring.
+  // Capture the real constructor arguments without starting the game or storage.
+  const construction = source.match(/^export const app = (new App\(.+\));$/m);
+  assert.ok(construction, 'the main game constructs its exported App');
+  const app = runInNewContext(construction[1], {
+    App: class { constructor(options) { this.options = options; } },
+    kelpCoastProvider, createShowBoard: () => null, copyOn: false,
+  });
+  assert.ok(Array.isArray(app.options.deepProviders), 'the App receives a provider list');
+  assert.equal(app.options.deepProviders.length, 1, 'only the Kelp Coast provider is supplied');
+  assert.equal(app.options.deepProviders[0], kelpCoastProvider, 'the supplied provider is Kelp Coast');
 });
 
 test('with the switch off or the ramp unused, Pacific Canyon runs exactly as without the provider', () => {
