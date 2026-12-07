@@ -8,8 +8,8 @@ try at the roadblock writes `rolling-roadblock/pushed-off` with a later line fro
 back road write `ash-wagon/went-home-first` and `ash-wagon/followed-the-tenth`, each with a later line from Rell. The long
 haul (`5ffa87303`), The rolling roadblock (`77d276509`) and The ash wagon: one row each in `friends-threads.js`, with
 places, scenes, staging and people in `long-haul-places.js`, `rolling-roadblock-places.js` and `ash-wagon-places.js`;
-`signs.js` gains the `notice` and `tracks` witnesses; `friends-thread-rule.js` gains a `visit` hook so the second haul
-plays afresh, and passes the storyline's rule to a scene's wait; the escort's load line names its load; the hauler's look
+`signs.js` gains the `notice` and `tracks` witnesses; the second haul plays afresh through the Salt Mile's `visit` hook
+in the friends runner, which now also passes the storyline's rule to a scene's wait; the escort's load line names its load; the hauler's look
 draws Patience for the haul; `looks/ash-wagon-look.js` draws the wagon and the ruts; Tally and Sump's rider name The long
 haul in their stand-in rows. Rell's four later rows in `ash-wagon.js` gain `at: 'ash-wagon-ruts'`.
 
@@ -36,10 +36,11 @@ game closes them when the player sits in the car. Without their start rules the 
 pump's Night 2 share below `test-open-dry-pump`'s bound (16 to 8 or 10 of 75); with them that suite and the hearth's pool
 are as they were.
 
-**Checks** on `3e636cc90`, which holds `integration/wasteland` at `feb379733`: `test-open-long-haul`,
-`test-open-rolling-roadblock` and `test-open-ash-wagon` (each seen failing without its row, each playing its scenario
-headless), `thread-crossings --check` (no faults), 39 suites that name a changed file, the four guards and `npm run build`,
-all passing. The lane tier ran once on part 1: 65 pass, 3 left to the night, and 1 fail, `test-full-check`'s Windows copy
+**Checks** on `e72903412`, which holds `integration/wasteland` at `87ca576a2` (the Salt Mile's two rounds, the Hangar and
+the dog, WILD-PLENTY): `test-open-long-haul`, `test-open-rolling-roadblock` and `test-open-ash-wagon` (each seen failing
+without its row, each playing its scenario headless), `thread-crossings --check` (no faults), 42 suites that name a
+changed file or the friends runner (`open-salt-mile`, `open-race`, `open-the-hangar` and `open-dog-came-back` among
+them), the four guards on node 22 and `npm run build`, all passing. The lane tier ran once on part 1: 65 pass, 3 left to the night, and 1 fail, `test-full-check`'s Windows copy
 test, which needs `pwsh` and fails the same way on `integration/wasteland`.
 
 **Changed assertions.** `test-thread-shape`: rolling-roadblock lines 17 to 18, ash-wagon lines 20 to 22 (the new later
@@ -56,6 +57,9 @@ its side, the two wrecks at the gap, the trucks in the gap (boxes and Rats stand
 wagon's jar rack (a large handcart with eight jars and two bundles stands in), the Walkers' carts, lean-tos and cookstove
 at the camp (Rell, Wim and Dace stand on open ground), and the lamp at the Grey Camp's gate (a wreck heap stands in).
 
-**For Claude to run.** The browser scenarios `open-long-haul`, `open-rolling-roadblock` and `open-ash-wagon`, a hand
-drive of each, and a look and listen at the board, the bend, the axle, the ditch, the Crow's Step, the gap, the ruts, the
-crossing, the Grey Camp's gate and the back road. Nobody has looked or listened.
+**For Claude to run.**
+- The browser scenarios `open-long-haul`, `open-rolling-roadblock` and `open-ash-wagon`.
+- A hand drive of each storyline: the haul from the board to the store, the roadblock's gap at dusk, and the wagon from
+  the ruts to the stand after dark.
+- A look and listen at the board, the bend, the axle, the ditch, the Crow's Step, the gap, the ruts, the crossing, the
+  Grey Camp's gate and the back road. Nobody has looked or listened.
