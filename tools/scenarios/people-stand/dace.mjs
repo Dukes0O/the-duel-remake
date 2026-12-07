@@ -322,7 +322,7 @@ export async function daceStand(context) {
     await call(settle);
   }
   const report = {spot: open};
-  await call(text, ['Dace, fourteen, round 2: his hair carved and painted from the hair, his head larger, his chin, neck and boots mended'], 10, 28, 22, '#fff', true);
+  await call(text, ['Dace, fourteen, round 3: his hair thicker and lumpy with locks, the fringe broken into locks, the wire rings gone'], 10, 28, 22, '#fff', true);
   const T = {w: 528, h: 520};
   const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .85, fov: 55};
   // Angles from the way he faces.

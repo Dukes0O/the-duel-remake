@@ -27,11 +27,17 @@ Round 2 mended his head. His hair's mass is carved from the hair's own outline o
 crown rows set at the top of each cleaned outline (`set_crowns`), since a crown row set lower cut the hair off flat
 and left a pale lid on top. The outlines lose strands thinner than 6 pixels and the sky caught inside the hair is
 filled from the hair beside it (`opened`, `head_shot`); the sides of his hair that face partly forward are painted
-from the front photograph's hair (`hair_at_sides`); the top is raised 6 mm so his head is 7.0 heads tall
-(`raise_crown`); twenty curling tufts break the outline, the top ones lying flat (`add_tufts`). His neck is drawn
-into his photographs' width and depth so no flaps of skin stand out at the collar (`close_neck`). The paint under his
-chin is brought towards his cheeks' lightness (`lift_under_chin`). His boots are painted brown from the boots' own
-area and widened by a fifth (`brown_boots`, `widen_boots`).
+from the front photograph's hair (`hair_at_sides`). His neck is drawn into his photographs' width and depth so no
+flaps of skin stand out at the collar, and narrower still inside the collar (`close_neck`). The paint under his chin
+is brought towards his cheeks' lightness (`lift_under_chin`). His boots are painted brown from the boots' own area
+and widened by a fifth (`brown_boots`, `widen_boots`).
+
+Round 3 made his hair a mop. From the front the carved outline already met the photograph's within 5%, and it still
+read as a smooth cap; so his hair is spread to the photograph's outline with its curls left on, stands 6 mm further
+off his head all round, and has 46 clumps raised in it, ridges running down that make it lumpy and its outline rough
+(`widen_hair`). Nine locks, pointed clumps flat across and thicker at the root, painted from the hair above their
+roots, break up his fringe and hang over his temples and ears (`add_locks`). They replace round 2's twenty thin
+curling tufts, which read as small wire rings.
 
 blender -b --factory-startup -t 2 --python tools/blender/people-dace.py -- --root . [--render DIR]
 """
@@ -78,9 +84,8 @@ DACE = {
              'eyes': {'front': 520, 'side': 544}},
     # Loose strays of hair, thinner than this many pixels, are taken off the head photographs' outlines before the
     # head is carved and painted: carved, they stood out as spikes, and painted, they mixed the blue backdrop into the
-    # hair. Loose ends are built instead as tufts (`add_tufts`).
+    # hair. Loose ends are built instead as locks (`add_locks`).
     'hair_open': 6,
-    'crown_lift': .006,
     # On the front head photograph locks of his hair hang beside his jaw below the ears; carved from the front they
     # would make lumps beside his jaw and neck. They leave that photograph's outline: on each of these rows,
     # everything left of the first column and right of the second, the line of his jaw (row, left, right).
@@ -88,10 +93,39 @@ DACE = {
     # His neck below the jaw, as wide and as deep as the head photographs show it (half widths, metres): the carve
     # takes the collar's spread on the head photographs for neck, which stood out as pale flaps at its foot.
     'neck': (.047, .045),
-    # Tufts of hair breaking his outline: how many, each one's length and thickness at its root (metres).
-    # Standing straight out, 3 to 5.5 cm long, in the first try they read as horns; curled back by more than a half
-    # turn, in the second, they curled back into his hair and hid.
-    'tufts': {'length': (.032, .046), 'thick': .005},
+    # The share his neck is narrowed by where it goes into his collar.
+    'neck_in_collar': .15,
+    # His hair spread across to the front head photograph's outline (`widen_hair`): strays thinner than this many
+    # pixels left off that outline, the bands of rows compared (pixels), the most a band is spread, and how far above
+    # his chin the spread begins (metres); then how far the hair above his brows stands off his head (metres) and
+    # from how far above his chin. The carved outline already met the photograph's within 5%, and the mop still read
+    # as a cap, so the hair is thickened all round; on top this keeps his head about 7.1 heads tall, where round 2
+    # raised his crown by 6 mm for it. Last, the clumps raised in it: how many, from how far above his chin, the height of each (metres, the least and
+    # the most), and its reach across, above and below its point (metres).
+    'hair_widen': {'open': 3, 'band': 24, 'most': 1.22, 'from': .07, 'puff': .006, 'puff_from': .125,
+                   'lumps': {'count': 46, 'from': .08, 'height': (.004, .010), 'across': .012, 'above': .01,
+                             'below': .03}},
+    # Locks of hair breaking his outline (`add_locks`): rings along each and points round each ring, how thick each
+    # is for its width (a flat lock seen edge on, at the side of his head from the front, read as a spike), and how
+    # far up into his hair each point's paint is taken, as a share of its distance below the root. Each lock is either
+    # rooted `above` metres over his hairline at `x` across his forehead, or at the point of his hair furthest along
+    # `aim` from the middle of his head (across, behind, up); then its length, its width at the root, the way it falls
+    # (across, behind, up), how much it leaves his head at the root (`out`) and turns out at its end (`flick`), and how
+    # far it stands off his head at its end (metres). Narrow, flat and turned out hard, in the first try they read as
+    # feathers and fangs.
+    # Standing off his head on top, at the back and at the nape, in the second try they read as dreadlocks and a
+    # paddle; there the clumps raised in his hair (`widen_hair`) make the locks.
+    'locks': {'segments': 6, 'sides': 6, 'round': .35, 'paint_reach': .6, 'list': [
+        {'x': -.048, 'above': .012, 'length': .040, 'width': .024, 'fall': (-.35, -.3, -1), 'out': .1, 'flick': .15, 'stand': .002},
+        {'x': -.022, 'above': .016, 'length': .050, 'width': .026, 'fall': (-.1, -.3, -1), 'out': .1, 'flick': .15, 'stand': .003},
+        {'x': .004, 'above': .010, 'length': .036, 'width': .022, 'fall': (.15, -.3, -1), 'out': .1, 'flick': .15, 'stand': .002},
+        {'x': .028, 'above': .016, 'length': .046, 'width': .026, 'fall': (.3, -.3, -1), 'out': .1, 'flick': .15, 'stand': .003},
+        {'x': .052, 'above': .012, 'length': .040, 'width': .023, 'fall': (.5, -.3, -1), 'out': .1, 'flick': .15, 'stand': .002},
+        {'aim': (-1, -.35, .45), 'length': .042, 'width': .026, 'fall': (-.12, -.2, -1), 'out': .1, 'flick': .2, 'stand': .003},
+        {'aim': (1, -.35, .45), 'length': .040, 'width': .026, 'fall': (.12, -.2, -1), 'out': .1, 'flick': .2, 'stand': .003},
+        {'aim': (-1, .1, .15), 'length': .052, 'width': .028, 'fall': (-.1, .05, -1), 'out': .1, 'flick': .2, 'stand': .003},
+        {'aim': (1, .1, .15), 'length': .054, 'width': .028, 'fall': (.1, .05, -1), 'out': .1, 'flick': .2, 'stand': .003},
+    ]},
     # His boots from the row where they begin on the body photographs: made wider by this share, and their colour on
     # every body photograph shifted from the photographs' pinkish grey to brown (red, green and blue multiplied).
     # In round 1 they came out narrow and pinkish and read from the front as bare feet.
@@ -453,6 +487,10 @@ def close_neck(person, spec):
     mesh.vertices.foreach_get('co', co)
     co = co.reshape(-1, 3)
     middle = person.joints['head'][1]
+    # Narrower still where it goes into his collar, so it stays inside the shirt there: in round 2 it showed through
+    # beside the collar from the front as pale, jagged bits.
+    narrow = 1 - spec['neck_in_collar'] * np.clip((person.z(COLLAR) + .012 - co[:, 2]) / .02, 0, 1)
+    half_x, half_y = half_x * narrow, half_y * narrow
     reach = np.sqrt((co[:, 0] / half_x) ** 2 + ((co[:, 1] - middle) / half_y) ** 2)
     below = np.clip((chin - .006 - co[:, 2]) / .012, 0, 1)
     pull = np.where(reach > 1, 1 / np.maximum(reach, 1e-6), 1.)
@@ -461,7 +499,8 @@ def close_neck(person, spec):
     co[:, 1] = middle + (co[:, 1] - middle) * share
     mesh.vertices.foreach_set('co', co.ravel())
     mesh.update()
-    print(f'  neck: {int((share < .98).sum())} points brought in to {2 * half_x:.3f} m wide and {2 * half_y:.3f} m deep')
+    print(f'  neck: {int((share < .98).sum())} points brought in to {2 * spec["neck"][0]:.3f} m wide and '
+          f'{2 * spec["neck"][1]:.3f} m deep, {spec["neck_in_collar"]:.0%} less in the collar')
 
 
 def brown_boots(person, spec):
@@ -563,107 +602,208 @@ def lift_under_chin(person, spec, image):
     print(f'  under the chin and down the neck: {int((gain > 1.02).sum())} texels lifted')
 
 
-def raise_crown(person, spec):
-    """The top of his hair raised by spec['crown_lift'] metres, nothing at the band 6 cm below the top and the whole
-    lift at the top, so his mop stands up as it does in his front photograph before its loose strands were cut off,
-    and his head reaches the table's 7.0 heads. His face and the paint keep their places."""
+def head_points(person, image):
+    """The head part's points, their normals, each point's place on the atlas and its painted colour there."""
     head = next(part['object'] for part in person.parts if part['name'] == 'head')
     mesh = head.data
-    co = np.empty(len(mesh.vertices) * 3)
-    mesh.vertices.foreach_get('co', co)
-    co = co.reshape(-1, 3)
-    top = co[:, 2].max()
-    share = np.clip((co[:, 2] - (top - .06)) / .06, 0, 1) ** 1.5
-    co[:, 2] += spec['crown_lift'] * share
-    mesh.vertices.foreach_set('co', co.ravel())
     mesh.update()
-    print(f'  crown raised {spec["crown_lift"] * 1000:.0f} mm on {int((share > 0).sum())} points')
-
-
-def add_tufts(person, spec, image):
-    """Loose curling tufts breaking the hair's outline: bent, tapering tubes rooted in the hair at its top, its sides,
-    its forelock and its nape, each curling as it leaves the head, the side and back ones hanging. Each point of a
-    tuft takes its colour from the nearest point of his painted hair."""
-    head = next(part['object'] for part in person.parts if part['name'] == 'head')
-    mesh = head.data
     co = np.empty(len(mesh.vertices) * 3)
     mesh.vertices.foreach_get('co', co)
-    co = co.reshape(-1, 3)
+    normal = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get('normal', normal)
     uv = np.empty(len(mesh.loops) * 2)
     mesh.uv_layers[0].data.foreach_get('uv', uv)
-    uv = uv.reshape(-1, 2)
     index = np.empty(len(mesh.loops), int)
     mesh.loops.foreach_get('vertex_index', index)
-    vertex_uv = np.zeros((len(co), 2))
-    vertex_uv[index] = uv
+    vertex_uv = np.zeros((len(mesh.vertices), 2))
+    vertex_uv[index] = uv.reshape(-1, 2)
     w, h = image.size
     pixels = np.empty(w * h * 4, np.float32)
     image.pixels.foreach_get(pixels)
     pixels = pixels.reshape(h, w, 4)[..., :3]
-    colour = pixels[np.clip((vertex_uv[:, 1] * h).astype(int), 0, h - 1), np.clip((vertex_uv[:, 0] * w).astype(int), 0, w - 1)]
+    colour = pixels[np.clip((vertex_uv[:, 1] * h).astype(int), 0, h - 1),
+                    np.clip((vertex_uv[:, 0] * w).astype(int), 0, w - 1)]
+    return head, co.reshape(-1, 3), normal.reshape(-1, 3), vertex_uv, colour
+
+
+def front_outline(spec):
+    """The front head photograph's outline with the hair beside his jaw cut away, as `head_shot` cuts it, and only
+    strays thinner than spec['hair_widen']['open'] pixels taken off, so the curls on its edge stay."""
+    rgb = B['Photo'](root / 'tools/blender/references' / spec['photos'].format('head-front')).rgb().astype(int)
+    mask = (rgb[:, :, 2] - rgb[:, :, 0] < 65) | (rgb[:, :, 2] - rgb[:, :, 1] < 52)
+    edges = spec['hair_cut']
+    rows = np.arange(edges[0][0], edges[-1][0] + 1)
+    first = np.interp(rows, [e[0] for e in edges], [e[1] for e in edges])
+    last = np.interp(rows, [e[0] for e in edges], [e[2] for e in edges])
+    cols = np.arange(mask.shape[1])
+    for row, a, b in zip(rows, first, last):
+        mask[row, (cols < a) | (cols >= b)] = False
+    mask[edges[-1][0]:] = False
+    return opened(mask, spec['hair_widen']['open'])
+
+
+def widen_hair(person, spec, image, front):
+    """His hair pushed out at the sides until his head's outline from the front reaches the front head photograph's,
+    curls on its edge and all: band by band of rows, each side of his hair is spread across by the share the
+    photograph's outline stands beyond the carved one. Only his hair moves, the more the further out it is from his
+    face, above his ear lobes. The carve meets the two head photographs' outlines at once, and with the loose strands
+    taken off them, so in round 2 his hair read from the front as a smooth cap, narrower than his photograph's mop."""
+    settings = spec['hair_widen']
+    head, co, _, _, colour = head_points(person, image)
     chin = person.z(spec['head']['chin'])
-    hair = (colour.mean(axis=1) < .33) & (co[:, 2] > chin + .05)
-    hair_co, hair_uv = co[hair], vertex_uv[hair]
+    outline = front_outline(spec)
+    col, row = front.px(co)
+    centre = front.centre
+    band = settings['band']
+    first, last = int(row.min()), int(min(row.max(), spec['hair_cut'][-1][0]))
+    starts = np.arange(first, last, band)
+    scale = np.ones((2, len(starts)))
+    for k, start in enumerate(starts):
+        lines = outline[start:start + band]
+        inside = (row >= start) & (row < start + band)
+        for s, sign in enumerate((-1, 1)):
+            mine = inside & (sign * (col - centre) > 0)
+            if not mine.any():
+                continue
+            carved = (sign * (col[mine] - centre)).max()
+            reach = [sign * (np.flatnonzero(line)[[0, -1][s]] - centre) for line in lines if line.any()]
+            if reach and carved > 20:
+                scale[s, k] = np.clip(np.mean(reach) / carved, 1, settings['most'])
+    # Each band's spread is eased with its neighbours', so no band juts out alone.
+    padded = np.pad(scale, ((0, 0), (1, 1)), mode='edge')
+    scale = (padded[:, :-2] + 2 * padded[:, 1:-1] + padded[:, 2:]) / 4
+    hair = np.clip((.40 - colour.mean(axis=1)) / .08, 0, 1)
+    out = np.clip((np.abs(co[:, 0]) - .035) / .03, 0, 1)
+    above = np.clip((co[:, 2] - chin - settings['from']) / .02, 0, 1)
+    which = np.clip(np.searchsorted(starts, row) - 1, 0, len(starts) - 1)
+    spread = np.where(co[:, 0] < 0, scale[0, which], scale[1, which])
+    share = hair * out * above
+    co[:, 0] *= 1 + (spread - 1) * share
+    # Then the whole mop above his brows stands off his head by `puff` metres along its own facing, for the
+    # thickness the photograph's loose curls give it.
+    _, _, normal, _, _ = head_points(person, image)
+    puffed = hair * np.clip((co[:, 2] - chin - settings['puff_from']) / .02, 0, 1)
+    co += normal * (settings['puff'] * puffed)[:, None]
+    # Then clumps raised in it, each a ridge running down from a point of his hair, short above the point and long
+    # below it, so his mop is lumpy with locks and its outline rough. They take the hair's own paint with them.
+    lumps = settings['lumps']
+    rng = np.random.default_rng(11)
+    # None on the very top, where in the first try they squared off his crown.
+    hairy = np.flatnonzero((hair > .5) & (co[:, 2] > chin + lumps['from']) & (co[:, 2] < co[:, 2].max() - .035))
+    raised = np.zeros(len(co))
+    for index in rng.choice(hairy, lumps['count'], replace=False):
+        middle = co[index]
+        across = np.hypot(co[:, 0] - middle[0], co[:, 1] - middle[1])
+        rise = co[:, 2] - middle[2]
+        along = np.where(rise > 0, rise / lumps['above'], rise / lumps['below'])
+        height = rng.uniform(*lumps['height'])
+        raised = np.maximum(raised, height * np.exp(-(across / lumps['across']) ** 2 - along ** 2))
+    co += normal * (raised * hair)[:, None]
+    head.data.vertices.foreach_set('co', co.ravel())
+    head.data.update()
+    print(f'  hair spread across by up to {(scale.max() - 1) * 100:.0f}% (bands: left '
+          f'{" ".join(f"{v:.2f}" for v in scale[0])}; right {" ".join(f"{v:.2f}" for v in scale[1])}) '
+          f'on {int((share * (spread - 1) > .005).sum())} points')
+
+
+def add_locks(person, spec, image):
+    """Locks of hair breaking his outline: tapering clumps, flat across and thicker at the root, each rooted in his
+    hair, following his head down the way it falls and standing out from it by more towards its end, the end turned
+    out. Five fall over his forehead in uneven lengths, breaking up the fringe; the rest lie across his outline at his
+    temples, above his ears, on top and at the nape. Each point of a lock is painted from his painted hair: from the
+    hair as far above its root, back into his hair, as the point lies below it, so the lock carries the hair's own
+    light and dark strands. In round 2 twenty thin tubes, one colour along their length, read as small wire rings."""
+    settings = spec['locks']
+    head, co, normal, _, colour = head_points(person, image)
+    chin = person.z(spec['head']['chin'])
+    hair = (colour.mean(axis=1) < .33) & (co[:, 2] > chin + .06)
     centre = np.array((0., .01, chin + .11))
-    # Directions from the middle of his head: across (x), behind (y; ahead is below zero) and up (z).
-    # Where each tuft grows, as a direction from the middle of his head: across (x), behind (y; ahead is below zero)
-    # and up (z); then the way it lies along the head before it curls (the side and back ones fall).
-    aims = [((0, .2, 1), (0, -1, 0)), ((.35, .1, 1), (1, -.3, 0)), ((-.35, .1, 1), (-1, -.3, 0)),
-            ((0, -.35, 1), (.3, -1, 0)), ((.25, .45, 1), (.6, 1, 0)), ((-.3, .5, 1), (-.6, 1, 0)),
-            ((.15, -.8, .6), (.4, -.4, -1)), ((-.2, -.8, .55), (-.5, -.4, -1)), ((1, .1, .45), (.2, .3, -1)),
-            ((-1, .1, .45), (-.2, .3, -1)), ((1, .35, .05), (0, .4, -1)), ((-1, .35, .05), (0, .4, -1)),
-            ((1, -.25, .3), (0, -.2, -1)), ((-1, -.25, .3), (0, -.2, -1)), ((0, 1, .3), (.2, 0, -1)),
-            ((.45, 1, .1), (.3, 0, -1)), ((-.45, 1, .1), (-.3, 0, -1)), ((.2, 1, -.35), (.1, 0, -1)),
-            ((-.2, 1, -.4), (-.1, 0, -1)), ((.6, .7, .7), (.5, .5, -.4))]
-    low, high = spec['tufts']['length']
-    thick = spec['tufts']['thick']
+    # The hair's painted texels with their places on his head: where each point of a lock takes its paint.
+    positions, _, uv = B['triangles'](head)
+    w, h = image.size
+    xy = np.stack([uv[..., 0] * w, uv[..., 1] * h], axis=-1)
+    values, hit = B['raster'](xy, positions.astype(np.float32), (h, w))
+    pixels = np.empty(w * h * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(h, w, 4)[..., :3]
+    texel_rows, texel_cols = np.nonzero(hit)
+    texel_at = values[hit].astype(float)
+    dark = (pixels[hit].mean(axis=1) < .30) & (texel_at[:, 2] > chin + .06)
+    pick = np.flatnonzero(dark)
+    pick = np.random.default_rng(7).choice(pick, min(len(pick), 12000), replace=False)
+    texel_at = texel_at[pick]
+    texel_uv = np.stack([(texel_cols[pick] + .5) / w, (texel_rows[pick] + .5) / h], axis=1)
+
+    segments, sides = settings['segments'], settings['sides']
     verts, faces, uvs = [], [], []
-    segments, sides = 6, 4
-    for k, (aim, lie) in enumerate(aims):
-        aim = B['unit'](aim)
-        root_index = int(np.argmax((hair_co - centre) @ aim))
-        root_point = hair_co[root_index]
-        out = B['unit'](root_point - centre)
-        # It leaves the hair at a slant, lying the way the hair falls, and curls back towards the head, so it makes
-        # a loop beside the outline rather than standing out from it. Those on the top of his head lie flatter and run
-        # shorter, so they do not stand up off his crown like hooks.
-        lie = np.array(lie, float)
-        lie = B['unit'](lie - (lie @ out) * out)
-        up = max(float(out[2]) - .4, 0) / .6
-        direction = B['unit']((.5 + .5 * up) * lie + (.85 - .6 * up) * out)
-        turn_axis = B['unit'](np.cross(out, direction))
-        bend = math.radians(140 + 60 * ((k * 37) % 7) / 6)
-        length = (low + (high - low) * ((k * 53) % 11) / 10) * (1 - .3 * up)
-        step = length / segments
-        point = root_point - out * .004
+    for lock in settings['list']:
+        if 'x' in lock:
+            # A fringe lock: rooted just above his hairline at this distance across his forehead.
+            strip = hair & (-co[:, 1] > .04) & (np.abs(co[:, 0] - lock['x']) < .012) & (co[:, 2] > chin + .145)
+            hairline = co[strip, 2].min()
+            choice = np.flatnonzero(strip)
+            root_index = choice[np.argmin(np.abs(co[choice, 2] - hairline - lock['above']))]
+        else:
+            choice = np.flatnonzero(hair)
+            root_index = choice[np.argmax((co[choice] - centre) @ B['unit'](lock['aim']))]
+        root_point, root_normal = co[root_index], B['unit'](normal[root_index])
+        fall = B['unit'](lock['fall'])
+        step = lock['length'] / segments
+        point = root_point - root_normal * .003
         start = len(verts)
+        centres = []
         for s in range(segments + 1):
             t = s / segments
-            radius = thick * (1 - t) + .0016 * t
-            across = B['unit'](np.cross(direction, turn_axis))
+            near = int(np.argmin(np.linalg.norm(co - point, axis=1)))
+            out = B['unit'](normal[near])
+            # Kept off his head by more towards its end.
+            lift = (point - co[near]) @ out
+            least = .0015 + lock['stand'] * t
+            if s > 0 and lift < least:
+                point = point + out * (least - lift)
+            direction = B['unit'](fall + out * (lock['out'] * (1 - t) + lock['flick'] * t ** 2))
+            across = B['unit'](np.cross(direction, out))
+            thick = B['unit'](np.cross(across, direction))
+            half_width = lock['width'] / 2 * (1 - .6 * t ** 1.3) * (1 + .15 * math.sin(math.pi * min(t * 2.5, 1)))
+            half_thick = max(half_width * settings['round'], .0012)
+            centres.append(point.copy())
             for j in range(sides):
-                a = 2 * math.pi * j / sides + .4
-                verts.append(point + radius * (math.cos(a) * turn_axis + math.sin(a) * across))
+                a = 2 * math.pi * j / sides
+                verts.append(point + half_width * math.cos(a) * across + half_thick * math.sin(a) * thick)
             if s < segments:
                 point = point + direction * step
-                direction = np.array(Matrix.Rotation(bend / segments, 3, Vector(turn_axis)) @ Vector(direction))
+        # It ends in a point a little beyond its last ring, not cut off square.
+        tip_index = len(verts)
+        verts.append(centres[-1] + direction * step * .4)
+        ring_faces = []
         for s in range(segments):
             for j in range(sides):
                 a, b = start + s * sides + j, start + s * sides + (j + 1) % sides
-                faces.append((a, b, b + sides, a + sides))
-        faces.append(tuple(start + segments * sides + j for j in range(sides)))
+                ring_faces.append((a, b, b + sides, a + sides))
+        for j in range(sides):
+            ring_faces.append((start + segments * sides + j, start + segments * sides + (j + 1) % sides, tip_index))
+        # Each lock's sides face outward from its middle line.
+        lock_verts = np.array(verts[start:])
+        a, b, c = (lock_verts[i - start] for i in ring_faces[sides][:3])
+        if np.cross(b - a, c - a) @ (a - centres[1]) < 0:
+            ring_faces = [tuple(reversed(face)) for face in ring_faces]
+        faces += ring_faces
+        # Its paint: each point's place mirrored back up through the root into his hair.
+        for s in range(segments + 1):
+            mirrored = root_point + (root_point - centres[s]) * settings['paint_reach']
+            for j in range(sides):
+                v = verts[start + s * sides + j]
+                spot = mirrored + (v - centres[s])
+                uvs_index = int(np.argmin(np.linalg.norm(texel_at - spot, axis=1)))
+                uvs.append(texel_uv[uvs_index])
+        uvs.append(uvs[-1])
     verts = np.array(verts)
-    # The sides face outward from each tube's middle line, as the base and the shells do.
-    a, b, c = verts[faces[0][0]], verts[faces[0][1]], verts[faces[0][2]]
-    middle = verts[:sides].mean(axis=0)
-    if np.cross(b - a, c - a) @ (a - middle) < 0:
-        faces = [tuple(reversed(face)) for face in faces]
-    nearest = np.argmin(np.linalg.norm(verts[:, None, :] - hair_co[None, :, :], axis=2), axis=1)
-    for face in faces:
-        uvs += [hair_uv[nearest[v]] for v in face]
-    obj = B['make_object']('tufts', verts, faces, {'head': np.ones(len(verts))}, np.array(uvs))
-    person.parts.append({'name': 'tufts', 'object': obj, 'side': ''})
-    print(f'  tufts: {len(aims)} of them, {sum(len(f) - 2 for f in faces)} triangles, from {int(hair.sum())} hair points')
+    vertex_uv = np.array(uvs)
+    loop_uv = np.array([vertex_uv[v] for face in faces for v in face])
+    obj = B['make_object']('locks', verts, faces, {'head': np.ones(len(verts))}, loop_uv)
+    person.parts.append({'name': 'locks', 'object': obj, 'side': ''})
+    print(f'  locks: {len(settings["list"])} of them, {sum(len(f) - 2 for f in faces)} triangles, '
+          f'painted from {len(texel_at)} hair texels')
 
 
 def table_check(person, spec):
@@ -716,8 +856,8 @@ def build(key, spec):
     light_caps(person, caps)
     hair_at_sides(person, spec, image, face[0])
     lift_under_chin(person, spec, image)
-    raise_crown(person, spec)
-    add_tufts(person, spec, image)
+    widen_hair(person, spec, image, face[0])
+    add_locks(person, spec, image)
     B['fit_rest_pose'](person, caps)
     material = B['material_for'](person, image)
     objects = [part['object'] for part in person.parts] + [caps]

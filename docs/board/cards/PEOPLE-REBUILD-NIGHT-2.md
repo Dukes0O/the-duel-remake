@@ -196,6 +196,16 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   are a fifth wider. The lantern's tin is dented and rusted in patches and streaks, and its glass shows a warm colour
   by lamp light and stays dim by day, with no new light in the scene. His profile is left as it was. The model has
   7,500 triangles in 407 KB: `docs/board/looks/people-night-2-dace/round-2.jpg`.
+- **Dace, round 3 (Claude, 7 December 2026), his last round, not yet scored.** The judge scored round 2 at 82 at talk
+  distance and 85 at 8 m: his head size, boots and neck right, his hair still a smooth cap from the front and its
+  tufts reading as small wire rings. From the front the carved outline already met the photograph's within 5%, so his
+  hair is spread to the photograph's outline with its curls left on, stands 6 mm further off his head all round, and
+  has 46 clumps raised in it, ridges running down that make it lumpy and its outline rough. Nine locks replace the
+  twenty tufts: pointed clumps, flat across and thicker at the root, painted from the hair above their roots. Five
+  break up his fringe in uneven lengths and four hang over his temples and ears. His neck is 15% narrower where it
+  goes into his collar, against the pale bits beside the collar. The dark patch under his chin by lamp light is left,
+  as shading of his chin's underside. He is 7.12 heads tall in the stand's pose. The model has 7,202 triangles in
+  396 KB: `docs/board/looks/people-night-2-dace/round-3.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
