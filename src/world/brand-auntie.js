@@ -124,11 +124,13 @@ export function createBrandAuntie(loadAsset) {
     },
     update(worldJob, player) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+      // A step that needs the folk's ground (Day 4's crane raises its tower on their row) sends the whole row away.
+      const away = step?.townFolkAway === true;
       for (const {node, index, home, roll, visible} of villagers) {
         const id = 'tin-town-folk-' + index;
         const pose = worldJob?.solidGrid?.walkPose?.(id);
         node.position.copy(home);
-        node.visible = visible && (!worldJob?.peopleHarmTown || isTownEnemy(id));
+        node.visible = visible && !away && (!worldJob?.peopleHarmTown || isTownEnemy(id));
         node.position.y -= .22 * friendlyFlinch(worldJob, id);
         node.rotation.z = roll + Math.PI/2 * footFallProgress(worldJob?.fallenPeople?.[id], worldJob?.clockSec);
         if (pose) {
@@ -160,7 +162,7 @@ export function createBrandAuntie(loadAsset) {
       const storyAuntie = worldJob?.peopleHarmPlaced === 'auntie-solder';
       group.visible = Boolean(model && step?.brand && step.auntie && !storyAuntie);
       // Authored chapters place Auntie Solder as a story person and hide her standing copy.
-      if (source) source.visible = !(group.visible || storyAuntie || worldJob?.peopleHarmTown || worldJob?.night1 || worldJob?.night2);
+      if (source) source.visible = !(group.visible || away || storyAuntie || worldJob?.peopleHarmTown || worldJob?.night1 || worldJob?.night2);
       if (!group.visible) return;
       const at = step.auntie.position, bay = step.meeting.position;
       group.position.set(at.x, at.y, at.z);

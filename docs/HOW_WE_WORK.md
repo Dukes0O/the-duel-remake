@@ -101,27 +101,37 @@ Each check runs once, at the builder, on a branch with current `integration/wast
 ## 5. The night check, heavy jobs and frames
 
 - **The night check (rules 2 and 13)** runs at 04:00 with a six-hour ceiling (Windows task "The Duel full check"), on
-  a copy of one commit: `node tools/full-check.mjs --idle-awake --no-push`. The tool sizes the night from what was
-  merged since the last one, and the report says which size it was and why. Nobody chooses the size by hand.
+  a copy of one commit: `node tools/full-check.mjs --idle-awake --no-push`. It tests the impact of what was merged
+  since the last night that ran, whatever that night's result, and not everything (Kyle, 7 December 2026). The report
+  says what it ran and why. Nobody chooses the size by hand.
   - **No night check:** nothing was merged, or only docs, board, notes, art sheets or files no test reads.
-  - **A partial night:** the changes stay inside one area. It runs every suite that reaches a changed file at any
-    depth, through hubs too, the long suites that name those files, the browser scenarios for what changed, combat
-    balance when a combat file changed, and the frame check only when the timed scene or its code changed.
-  - **A full night:** a shared file (`game.js`, `main.js`, `render3d.js`, `app.js`, `config.js`), the save shape or
-    the physics changed; or it is Saturday; or a release is next. It runs the full tier (always `--jobs 4`), the frame
-    check, combat balance (`combat-balance.mjs --check`) and every browser scenario.
+  - **A usual night** runs the suites and browser scenarios of what changed, picked as the lane tier picks suites: one
+    that imports a changed file or names its path within two steps, never through a hub and never for importing a
+    shared file (`game.js`, `main.js`, `render3d.js`, `app.js`, `config.js`, `feature-flags.js`). The long suites that
+    name a changed file run too. Every night also runs the smoke set, the four guards, the scenarios that guard saved
+    progress or pay, and the main-game scenarios (`MAIN_GAME_SCENARIOS` in `tools/run-browser-scenarios.mjs`: races,
+    the menus, the Bowl, the hidden road, the arena, on foot, the helicopter, the Lab and the Deep; only what a player
+    can reach, so none needs a switch that is off). Combat balance runs when a
+    combat file changed, and the frame check when the timed scene or its code changed. Work behind an off switch is
+    checked by its own suites and scenarios only, until its switch goes on.
+  - **The full night** is Saturday's: the full tier (always `--jobs 4`), the frame check, combat balance and every
+    browser scenario but the picture-only ones.
+  - **Picture-only scenarios** (`PICTURE_ONLY_SCENARIOS`), which take pictures for a look review and check nothing a
+    player meets, leave every night, Saturday's too, when their card closes. One runs again when its own files change.
+  - **The time budget:** the browser stage starts no scenario once the night's budget is spent (`NIGHT_BUDGET_MS` in
+    `tools/full-check.mjs`), so the night always writes its record inside the six-hour limit. A scenario left for time
+    runs first the next night.
 
-  The scenarios that guard saved progress or pay run on every partial and full night. Claude reads every night check
-  and cures or cards its failures. Its result is one of three. **Passed.** **Passed with standing failures:** every
-  failure is on the list in `docs/board/checks/standing-failures.json`, where each has its card, its cause and the date
-  it joined; an item that passes leaves the list that night. **Failed:** a failure that is not on the list. That
-  result names the first merge after the last full check without one, and its fix goes first while other merges
-  continue. The list never passes a release. A night that was due and did not run is news too: the day's first session
-  starts one before its own heavy work.
+  Claude reads every night check and cures or cards its failures. Its result is one of three. **Passed.** **Passed
+  with standing failures:** every failure is on the list in `docs/board/checks/standing-failures.json`, where each has
+  its card, its cause and the date it joined; an item that passes leaves the list that night. **Failed:** a failure
+  that is not on the list. That result names the first merge after the last night that ran, and its fix goes first
+  while other merges continue. The list never passes a release. A night that was due and did not run is news too: the
+  day's first session starts one before its own heavy work.
 - **Heavy jobs (rule 7).** A lane or full tier, a build, a balance run, a browser check and a Blender render are heavy.
   At most two run at once across all sessions, each `--jobs 4` or fewer; take a turn as `docs/FACTORY.md` section 8
-  says. A timeout while the laptop is busy is rerun once alone and is not a failure. Only a frame check and a
-  release's full tier need the laptop alone.
+  says. A timeout while the laptop is busy is rerun once alone and is not a failure. Only a frame check needs the laptop
+  alone.
 - **A frame check (rule 8)** is one run at the track's busiest view with eight cars, on Performance, passing at
   delivered p95 of 18.5 ms or less with the world build under 1 s. Run it with the laptop's own screen off and nothing
   else using the graphics card; never count a run that had company. High is timed only when its scene or code changed,
@@ -133,10 +143,13 @@ Each check runs once, at the builder, on a branch with current `integration/wast
 - **Going live (rule 18).** A finished, green feature or course goes live when Claude, as Director, decides. Claude or
   Codex acts as Release Manager, one at a time, announced in the inbox. Kyle hears about each release afterwards in
   the release note. `AGENTS.md` lists the few things that wait for him.
-- **The release gate:** a full-tier pass that covers the release commit (rule 19), the build, combat balance, the
-  browser scenarios, the frame check, the art and save budget checks that apply, the card's own visual, audio,
-  gameplay and save checks, and Claude's drive of the whole feature before its switch goes on. The release note names
-  the passed commit and what changed since. The Release Manager then follows `docs/OPERATIONS.md` and pushes
+- **The release gate (rule 19):** the last full night (Saturday's) and every night since it cover every change up to
+  the release commit, and every failure they found in what a player can reach is cured and has passed again. A
+  failure in work behind an off switch gets its card and never holds a release. A change merged after the last night
+  is covered by the lane tier since that night's commit. Then the build, the frame check and combat balance as
+  of their last change, the art and save budget checks that apply, the card's own visual, audio, gameplay and save
+  checks, and Claude's drive of the whole feature before its switch goes on. The release note names the nights, the
+  released commit and what changed since. The Release Manager then follows `docs/OPERATIONS.md` and pushes
   `integration/wasteland` as a plain fast-forward.
 - **Claude plays by hand first.** A new world, story or mode stays off until Claude has driven it by hand. Anything
   Kyle asked to try first stays off until he has tried it.

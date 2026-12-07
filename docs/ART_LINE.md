@@ -340,6 +340,10 @@ on each side, and check that an open seat has supports underneath its photograph
 - **A mask crop selects the wrong picture area.** Array masks are row, then
   column; check the crop against the source photo before carving. A swapped
   crop can turn a mirror or the background into floating geometry.
+- **A crop on an end photo cuts the whole vehicle at that height.** The carve keeps a block only where the side, the
+  top and one end photo all show the vehicle, so cropping the front and rear photos above 1.73 m to drop the flatbed's
+  cargo took its cab roof, windscreen and bonnet top too, though the side photo kept them (TOWN-FLATBED-CAB, 7 December
+  2026). Crop only the photo that shows the unwanted part, then look at the model from the side and the rear.
 
 - **A tank under a tied cloth** (Dust's tanker, 6 November). Turn the tank and dress it with the side
   photo laid straight on, so that it shows bare metal where the canvas stops. Build the cloth as one

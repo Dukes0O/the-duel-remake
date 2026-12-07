@@ -1,5 +1,24 @@
 # QA-NIGHT-TIME-LIMIT
 
+**Built (7 December 2026, branch `c/night-time-budget`).** The night now gives its browser stage a stop time of five hours
+fifteen minutes after the night began, so the night always has 45 minutes left to write its record, its morning note and
+the status page. The browser runner starts no new scene after that time, finishes the scenes already running, and lists
+the rest as not run. The next night reads the newest earlier record and runs those scenes first. A night with scenes not
+run is never counted as a full-tier pass for a release. Windows' own limit on the task is unchanged. The change note is
+`docs/changes/QA-NIGHT-TIME-LIMIT.md`.
+
+**Built, part 2 (7 December 2026, same branch).** Kyle made it a rule that the night tests the impact of what was built.
+The night is now full only on Saturday, by hand or with no earlier record; every other night is the usual night, which
+compares with the newest night record and picks suites with a new `--tier night` and scenarios by area, with the save
+and pay guards and 25 main-game scenarios added every night. 19 picture-only scenes run only for their own files. The
+release question is answered by `releaseCover` in `tools/build-status.mjs`. A night that failed is not yet carried into
+the next night's pick; that is QA-NIGHT-CARRY-FAILURES.
+
+**Merged (7 December 2026, Claude).** At the merge Claude took five story and open-land scenes and two that switch on
+unfinished work off the main-game list, put seven scenes a player can reach in their place, and added a test that no
+main-game scene needs a switch that is off. The card closes when the night of 8 December writes its record inside the
+six hours.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 The night check of 6 December 2026 (full, `6cfbb7469`) was stopped by Windows at 10:00, six hours after it started,

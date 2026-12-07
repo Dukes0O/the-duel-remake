@@ -121,6 +121,13 @@ function tower(f) {
 
 // The hearth, the anvil and the crane's tower as one piece, in metres from the hearth's own place (x east, z south, y up from
 // the ground there). `heightAt(x, z)` is the ground's height in those same metres.
+// Day 4's crane: where the tower frame hangs for a swing of `slew` (0 to 1), as the arm's bearing, the trolley's reach and
+// the ground point under it in the land's metres. At a full swing that point is where the tower stands (DAY-4-HAUL-AND-TOWER).
+export function craneTowerPlace(plan, slew = 1) {
+  const bearing = -1.05 - slew * .8, reach = 10;
+  return {bearing, reach, x: plan.tower.x + Math.sin(bearing) * reach, z: plan.tower.z + Math.cos(bearing) * reach};
+}
+
 export function forgeShape(plan = forgePlan(), heightAt = () => 0) {
   const {parts, frame} = scrapBuilder(heightAt);
   hearth(frame(0, 0, 0, .15));
@@ -316,11 +323,9 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
     animate(seconds) {
       const owed = last == null ? 0 : Math.min(10, Math.max(0, seconds - last));
       if (towerWork) {
-        const slew = towerWork.slew ?? 0, raised = towerWork.lift ?? 0;
-        bearing = -1.05 - slew * .8;
-        reach = 10;
-        const x = plan.tower.x + Math.sin(bearing) * reach;
-        const z = plan.tower.z + Math.cos(bearing) * reach;
+        const raised = towerWork.lift ?? 0, frame = craneTowerPlace(plan, towerWork.slew ?? 0);
+        ({bearing, reach} = frame);
+        const {x, z} = frame;
         const at = towerFrame.group;
         at.position.set(x - plan.hearth.x, heightAt(x, z) - base, z - plan.hearth.z);
         // NIGHTS-THINGS: the bare frame of four girders lies with its top toward the crane and turns up on the pins of its two

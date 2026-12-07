@@ -96,10 +96,13 @@ export function day4GirdersStep() {
 // shows already, so a truck that cuts across the flats picks the road up again where it rejoins it. The road's last
 // point is passed only inside its own radius: on the way home that point lies just inside Tin Town's gate, and the
 // yard beyond the fence is shown only once the truck is through. path.length means the pile or the yard.
+// The nearest point is looked for along the whole road (DAY-4-HAUL-AND-TOWER, 7 December 2026): looked for only from
+// the point shown onward, that point was the nearest while the truck was short of it, and the marker ran to the end of
+// the road one point a game step.
 function routeIndex(path, index, player) {
   if (!player || index >= path.length) return index;
-  let nearest = index, best = Infinity;
-  for (let i = index; i < path.length; i++) {
+  let nearest = 0, best = Infinity;
+  for (let i = 0; i < path.length; i++) {
     const metres = Math.hypot(player.x - path[i].position.x, player.z - path[i].position.z);
     if (metres < best) { best = metres; nearest = i; }
   }
@@ -170,7 +173,9 @@ export function day4CraneStep() {
   const witnesses = [
     ['cinder', night2Point(6019.2, 8.6)], ['odessa', night2Point(6020.5, 8.5)], ['moss', night2Point(6021.7, 7.9)],
   ].map(([id, position]) => ({id, position, yaw: Math.atan2(footing.x - position.x, footing.z - position.z)}));
-  return {id: 'raise-tower', kind: 'day-4-crane', then: 'kiln-count', stationary: true,
+  // The tower goes up where Tin Town's standing folk keep their row, so they are away from the yard while it is raised
+  // (`townFolkAway`, read by src/world/brand-auntie.js); the three named watchers stand clear (DAY-4-HAUL-AND-TOWER).
+  return {id: 'raise-tower', kind: 'day-4-crane', then: 'kiln-count', stationary: true, townFolkAway: true,
     what: 'Work the forge crane to raise the tower.', craneControls: true,
     chapterStage: {...driveStage({...forge, heading: 0}, null), positions: witnesses},
     sceneCamera: {position: {x: 6001, y: 8.5, z: 16}, target: {x: 6018, y: 4.6, z: 4.5}, fov: 54}};

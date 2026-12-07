@@ -10,7 +10,12 @@ import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
   day4TowerKeepers, deliverDay4Friend, DOT_PROMISE, finishDay4Promises, FIRE_RULES, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing, TOWERS} from '../src/world/jobs/day-4-rule.js';
-import {day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
+import {day4CraneStep, day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
+import * as THREE from 'three';
+import {createBrandAuntie} from '../src/world/brand-auntie.js';
+import {craneTowerPlace, forgePlan} from '../src/world/forge-look.js';
+import {createJobSolidGrid} from '../src/world/scablands-solids.js';
+import {WATCHTOWER} from '../src/world/watchtower-look.js';
 import {gasRunJob} from '../src/world/jobs/gas-run.js';
 import {townRaidStep} from '../src/world/jobs/town-raid.js';
 import {worldHudStep} from '../src/world/world-hud.js';
@@ -213,6 +218,66 @@ test('the haul marker stays ahead of a truck off the road, and leads home throug
   assert.equal(marker(result).id, path[0].id, 'outside the fence the marker shows the gate, not the yard beyond the fence');
   result = stepDay4Girders(step, result.state, moving({x: gatePoint.x, y: 0, z: gatePoint.z + 5}), .1);
   assert.equal(marker(result).id, step.drop.id, 'through the gate the marker shows the forge yard');
+});
+
+test('the haul marker waits for the truck: it never runs ahead of the road point after the nearest one', () => {
+  // DAY-4-HAUL-AND-TOWER (hand drive, 7 December 2026): the marker reached the pile half a second after the haul began.
+  const step = day4GirdersStep(), path = step.path;
+  const marker = result => result.requests.find(request => request.type === 'marker').place;
+  const along = place => path.findIndex(row => row.id === place.id);
+  const moving = carPosition => ({carPosition, speedKmh: 10});
+  // A truck standing at the start of the road for two seconds of game steps still sees the next road point.
+  let result = stepDay4Girders(step, {}, moving(path[0].position), .1);
+  for (let i = 0; i < 120; i++) result = stepDay4Girders(step, result.state, moving(path[0].position), 1 / 60);
+  assert.equal(along(marker(result)), 1, 'a truck at the first road point is shown the second one');
+  // Driven point by point along the road, the marker is always the next point ahead.
+  for (let k = 1; k < path.length - 2; k++) {
+    for (let i = 0; i < 30; i++) result = stepDay4Girders(step, result.state, moving(path[k].position), 1 / 60);
+    assert.equal(along(marker(result)), k + 1, `a truck at road point ${k} is shown point ${k + 1}`);
+  }
+  // Home: once the fourth girder is on, the marker starts from the pile end of the road, not from the gate.
+  const home = stepDay4Girders(step, {loaded: 4, picked: 4, index: 0}, moving(path[path.length - 1].position), 1 / 60);
+  assert.equal(along(marker(home)), path.length - 2, 'leaving the pile loaded, the marker shows the next road point toward home');
+});
+
+test('nobody stands inside the tower the crane raises: Tin Town’s folk row is away and the watchers stand clear', () => {
+  // DAY-4-HAUL-AND-TOWER (hand drive, 7 December 2026): the tower went up on the row of Tin Town's standing folk, with
+  // Auntie Solder and Moss inside its legs.
+  const step = day4CraneStep(), tower = craneTowerPlace(forgePlan(), 1);
+  const clear = WATCHTOWER.foot * Math.SQRT2 + .4;
+  const inside = at => Math.hypot(at.x - tower.x, at.z - tower.z) < clear;
+  for (const person of step.chapterStage.positions) assert(!inside(person.position), person.id + ' stands clear of the legs');
+  const grid = createJobSolidGrid();
+  grid.setTownPeople(true);
+  assert(grid.townPeople.some(inside), 'the folk row stands where the tower goes up, so the step must send it away');
+  assert.equal(step.townFolkAway, true);
+  // The town's drawing of the row: seven roots, Auntie Solder's with her fitted body.
+  const folk = new THREE.Group(), roots = ['auntie-solder', 'moss', 'tin-town-resident-1', 'tin-town-resident-2',
+    'tin-town-resident-3', 'ash-man-raider-1', 'ash-man-raider-2'].map((id, index) => {
+    const root = new THREE.Group();
+    root.name = id + '_root';
+    root.position.set((index - 3) * 1.65, 0, 0);
+    folk.add(root);
+    return root;
+  });
+  const bone = new THREE.Bone(), body = new THREE.SkinnedMesh(new THREE.BoxGeometry(.5, 1.7, .4), new THREE.MeshStandardMaterial());
+  const weights = body.geometry.attributes.position.count * 4;
+  body.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(weights).fill(0), 4));
+  body.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({length: weights}, (_, i) => i % 4 ? 0 : 1), 4));
+  const dressed = new THREE.Group();
+  dressed.add(bone, body);
+  body.bind(new THREE.Skeleton([bone]));
+  const view = createBrandAuntie();
+  view.install(folk, dressed);
+  const townAuntie = folk.getObjectByName('Auntie Solder in Tin Town');
+  const drawn = () => [townAuntie, ...roots.slice(1)].filter(node => node.visible).map(node => node.name);
+  const job = at => ({job: {steps: [at], stepIndex: 0}});
+  assert.equal(drawn().length, 7);
+  view.update(job(step));
+  assert.deepEqual(drawn(), [], 'the whole row is away while the tower goes up');
+  view.update(job({id: 'kiln-count'}));
+  assert.equal(drawn().length, 7, 'the row stands again once the crane is done');
+  view.dispose();
 });
 
 test('three fire rules affect the same hearth, word and fence over both nights', () => {

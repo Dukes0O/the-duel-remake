@@ -9,8 +9,9 @@ import {prepareVehicleDamage} from './vehicles.js';
 import {prepareVehicleGrounding} from './vehicle-grounding.js';
 
 // ASH-VEHICLES, the ember hauler. The body is the town's photographed flatbed
-// (trucks-1.glb, "supply-truck"; TOWN-VEHICLES lists it as the Flatbed). Its
-// cab was already carved off at the wings. The Ash Men cut it down further:
+// (trucks-1.glb, "supply-truck"; TOWN-VEHICLES lists it as the Flatbed). The
+// Ash Men cut its cab off at the wings (BELT), bonnet and all, since the town's
+// flatbed has its whole cab again (TOWN-FLATBED-CAB). They cut it down further:
 // the doors and the rear tandem axle are gone, the bed is shortened, and a
 // riveted ember cage rides on it. Coordinates are metres in the game's frame,
 // front +Z and the driver's left +X, before the model is grounded and centred.
@@ -96,8 +97,8 @@ function keepWhere(geometry, keep) {
   return result;
 }
 
-// Inside the cut-down cab above the sill, and behind the shortened bed.
-const removed = (x, y, z) => z < CUT.tail || (z > CUT.cabBack && z < CUT.firewall && y > CUT.sill);
+// Inside the cut-down cab above the sill, everything ahead of the cab's back above the wings, and behind the shortened bed.
+const removed = (x, y, z) => z < CUT.tail || z > CUT.cabBack && (y > BELT || z < CUT.firewall && y > CUT.sill);
 
 function prepareHauler(source) {
   source.updateMatrixWorld(true);
@@ -121,7 +122,7 @@ function prepareHauler(source) {
       wheels.set(index, centre.clone());
       geometry.translate(-centre.x, -centre.y, -centre.z);
     } else {
-      for (const [axis, value] of [[2, CUT.tail], [2, CUT.cabBack], [2, CUT.firewall], [1, CUT.sill]]) geometry = splitAt(geometry, axis, value);
+      for (const [axis, value] of [[2, CUT.tail], [2, CUT.cabBack], [2, CUT.firewall], [1, CUT.sill], [1, BELT]]) geometry = splitAt(geometry, axis, value);
       geometry = keepWhere(geometry, (x, y, z) => !removed(x, y, z));
     }
     const material = mesh.material, key = `${material.name}:${index}`;

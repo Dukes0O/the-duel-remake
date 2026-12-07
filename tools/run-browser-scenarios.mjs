@@ -9,7 +9,8 @@ export const PROJECT_ROOT = resolve(fileURLToPath(new URL('../', import.meta.url
 const harness = join(PROJECT_ROOT, 'tools', 'browser-harness.mjs');
 const scenarioDir = join(PROJECT_ROOT, 'tools', 'scenarios');
 
-// Prefixes and paths are intentionally narrow; unassigned scenarios always run.
+// Prefixes and paths are intentionally narrow. A scenario with no area is never picked by a changed file (QA-NIGHT-TIME-LIMIT),
+// so every scenario needs one; the browser runner's test fails for a scenario that has none.
 export const SCENARIO_AREAS = [
   {prefixes:['harm-thrown-out'], paths:['src/app.js','src/world/tin-town-exile-places.js','src/world/tin-town-exile-view.js',
     'src/world/open/tin-town-exile.js','src/world/jobs/tin-town-exile-runtime.js','src/world/open/open-save.js',
@@ -244,20 +245,139 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-rolling-roadblock.mjs']},
   {prefixes:['open-ash-wagon'], paths:['src/world/open/', 'src/story/threads/',
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-ash-wagon.mjs']},
+  // QA-NIGHT-TIME-LIMIT (7 December 2026): every scenario that had no area now has one, because a scenario with no area is no
+  // longer picked on every night. Each list names the game files that scenario plays or draws, plus the tool files it needs.
+  {prefixes:['story-day-4','story-kogane'], paths:['src/story/','src/world/jobs/','src/world/story-people-view.js','src/screen-yard-home.js','src/lessons/']},
+  {prefixes:['arms-skin-look'], paths:['src/first-person-gear.js','src/onfoot-figures.js','src/world/jobs/night-1.js','src/world/open/open-record.js','src/world/open/open-land.js','tools/scenarios/everburn-job2.mjs','tools/blender/people-arm-skin.mjs']},
+  {prefixes:['art-source-current'], paths:['src/rigged-fighter.js','src/onfoot-figures.js','src/onfoot.js']},
+  {prefixes:['art-source-hands'], paths:['src/first-person-gear.js','src/onfoot-weapons.js','src/rigged-fighter.js']},
+  {prefixes:['art-source-rustwall'], paths:['src/rustwall-scene.js','src/hidden-road.js','public/assets/models/wasteland/rustwall/']},
+  {prefixes:['ash-scout-bike'], paths:['src/world/jobs/everburn.js','src/wasteland-vehicles.js','src/world/ash-bodies.js','tools/nights-things-stand.mjs','tools/scenarios/frame-pacing.mjs']},
+  {prefixes:['blackiron'], paths:['src/warlords/blackiron.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','src/arena/warlord-settlement.js','tools/scenarios/audio-race.mjs']},
+  {prefixes:['gunn'], paths:['src/warlords/gunn.js','src/warlords/gunn-turret.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','tools/scenarios/audio-race.mjs']},
+  {prefixes:['sal-'], paths:['src/warlords/sal.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','src/arena/warlord-settlement.js']},
+  {prefixes:['new-warlords'], paths:['src/warlords/','src/warlords.js','src/warlord-cards.js','src/arena/warlord-event.js']},
+  {prefixes:['tollkeeper'], paths:['src/warlords/tollkeeper.js','src/arena/convoy.js','src/arena/modes/convoy-raid.js','src/convoy-prompt.js','src/combat-armor.js','src/onfoot.js','tools/scenarios/audio-race.mjs']},
+  {prefixes:['convoy-raid','convoy-frames'], paths:['src/arena/convoy.js','src/arena/modes/convoy-raid.js','src/convoy-prompt.js','src/combat-armor.js','src/onfoot.js']},
+  {prefixes:['boarding'], paths:['src/crew-gear/boarding.js','src/crew-gear/']},
+  {prefixes:['cpu-crews'], paths:['src/crew-gear/cpu-crews.js','src/crew-gear/']},
+  {prefixes:['career-'], paths:['src/career-archives.js','src/career-backup.js','src/career-budget.js','src/career-copy.js','src/career-recovery.js','src/career-save-signal.js','src/profile-store.js']},
+  {prefixes:['collider-heights'], paths:['tools/collider-heights.mjs','src/vehicle-collision.js','src/vehicle-grounding.js','src/collision.js']},
+  {prefixes:['crash-counter','crash-presentation'], paths:['src/sim-crash.js','src/vehicle-impact.js','src/screen-hud.js']},
+  {prefixes:['roadside-destruction','traffic-wreck-callout'], paths:['src/roadside-debris.js','src/sim-crash.js','src/vehicle-impact.js']},
+  {prefixes:['easy-no-penalty'], paths:['src/screen-results.js','src/screen-results.css','src/sim-results.js']},
+  {prefixes:['finish-deep'], paths:['src/deep/','src/lab/restore.js']},
+  {prefixes:['frame-pacing'], paths:['src/progression.js','src/heli/heli-missions.js','src/heli/heli-save.js','src/ski/','tools/full-check.mjs']},
+  {prefixes:['gatekeeper-audio'], paths:['src/hidden-road.js','src/hidden-road-journey.js','src/audio.js','tools/audio/build-gatekeeper.mjs','tools/scenarios/audio-race.mjs']},
+  {prefixes:['ghost-lifecycle'], paths:['src/ghost.js','src/ghost-vehicle.js']},
+  {prefixes:['hidden-road'], paths:['src/hidden-road.js','src/hidden-road-discovery.js','src/hidden-road-hints.js','src/hidden-road-journey.js','src/hidden-road-ui.js','src/hidden-road-ui.css','tools/scenarios/audio-race.mjs','tools/scenarios/review-sheet.mjs']},
+  {prefixes:['lap-telemetry'], paths:['src/lap-telemetry.js','src/reference-laps.js','src/screen-team-room.js','src/track-analysis.js']},
+  {prefixes:['look-wall-room-cutaway'], paths:['src/world/open/looks/','src/world/open/content/wall-town.js','src/world/open/wall-town-ground.js','tools/scenarios/open-roam.mjs']},
+  {prefixes:['menu-front-door'], paths:['src/menu-front-door.js','src/screen-front-door.css','src/screen-menu.js','src/screen-menu.css']},
+  {prefixes:['muddy-hollow'], paths:['src/muddy-hollow.js','src/muddy-hollow-scene.js']},
+  {prefixes:['opponents'], paths:['src/race-field.js','src/race-field-driver.js','src/screen-field.js']},
+  {prefixes:['pit-lane'], paths:['src/pit-lane.js']},
+  {prefixes:['polish-arena'], paths:['src/arena/','src/screen-arena.js']},
+  {prefixes:['polish-flame'], paths:['src/flame-view.js','src/arsenal/flamethrower.js']},
+  {prefixes:['preview-storage'], paths:['src/story/mission-board-ui.js','src/profile-store.js','tools/preview-flags.mjs','tools/preview-player.js','tools/preview.js']},
+  {prefixes:['qualifying'], paths:['src/qualifying.js','src/sim-laps.js','src/lap-choice.js']},
+  {prefixes:['release-controls'], paths:['src/input-contexts.js','src/car-drive-input.js','src/screen-hud.js','src/screen-results.js']},
+  {prefixes:['rigged-fighter'], paths:['src/rigged-fighter.js','src/onfoot.js','src/fighter-presentation.js']},
+  {prefixes:['rustwall'], paths:['src/rustwall-scene.js','src/world-surfaces.js','src/scene-presentation.js','public/assets/models/wasteland/rustwall/']},
+  {prefixes:['salt-flats'], paths:['src/arena/venues/salt-flats.js','src/arena/','public/assets/models/wasteland/salt-flats/']},
+  {prefixes:['scrapdome'], paths:['src/scrapdome-yard.js','src/screen-arena.js','src/arena/']},
+  {prefixes:['seeker-rockets'], paths:['src/arsenal/rockets.js','src/arsenal/targeting.js','src/weapon-upgrades.js']},
+  {prefixes:['team-room'], paths:['src/screen-team-room.js','src/screen-team-room.css','src/track-analysis.js','src/reference-laps.js','tools/build-reference-laps.mjs']},
+  {prefixes:['tin-town-gate-road'], paths:['src/world/tin-town-gate.js','src/world/jobs/brand-rule.js','tools/scenarios/everburn-job2.mjs']},
+  {prefixes:['titan-handling'], paths:['src/circuit-intel/','src/offroad-physics.js']},
+  {prefixes:['ufo-jump'], paths:['src/jump-height.js']},
+  {prefixes:['vehicle-socket-poses'], paths:['src/vehicle-sockets.js','src/vehicle-attachments.js','src/vehicle-assets.js']},
+  {prefixes:['wasteland-beta','wasteland-career'], paths:['src/wasteland-access.js','src/wasteland-career.js','src/wasteland-progress.js','src/screen-menu.js','src/screen-results.js']},
+  {prefixes:['water-road'], paths:['src/story/water-chapters.js','src/story/water-easy.js','src/story/water-lines.js','src/story/water-road.js','src/story/water-save.js','src/story/water-ui.js','src/screen-yard-home.js']},
+  {prefixes:['weapon-bar'], paths:['src/combat-hud.js','src/screen-hud.js','src/weapon-upgrades.js','src/combat-weapons.js']},
+  {prefixes:['yard-home'], paths:['src/screen-yard-home.js','src/screen-yard-home.css','src/screen-territory.js','src/screen-armory.js']},
+  {prefixes:['yeti'], paths:['src/yeti.js','src/yeti-view.js','src/rendered-ground.js']},
 ];
 // These scenarios guard saved progress, including backups and migration.
 export const guardsSavedProgress = name => name.startsWith('career-') || ['harm-thrown-out','harm-mission-failed','preview-storage','warlord-format','drive-lesson-run','earned-cars','town-opens','story-night-2','story-day-3','story-day-3-mesa','story-day-4','story-night-5','open-apprentice-run'].includes(name) ||
   /save|storage|backup|restore|archive|migrat|pay|reward/.test(name);
-const shared = new Set(['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js']);
+// QA-NIGHT-TIME-LIMIT: the night tests the impact of what was built. A change to one of the shared game files no longer picks
+// every scenario; it picks the scenarios whose own area names the file, and nothing else. src/feature-flags.js is shared in
+// the same way (the test-runner's SHARED_FILES holds the same list for suites), and no area names it.
+export const SHARED_GAME_FILES = Object.freeze(['src/game.js','src/main.js','src/render3d.js','src/app.js','src/config.js','src/feature-flags.js']);
+
+// These scenarios between them play the main game a player can reach (every switch they need is on), so every night runs
+// them whatever changed: races on several courses, the menus and garage, the Bowl's Show Night and a Turn Show, the hidden
+// road, walking on foot, the helicopter and its jobs, the Lab, a Grand Prix, the arena, a convoy raid, a warlord and the
+// Deep. Each plays or drives; none only takes pictures. All passed on the night of 7 December or in Claude's run of the
+// scenes that night did not reach. The open land and the story nights are behind switches that are off (Claude, at the
+// merge, 7 December 2026); when they are switched on for players, a few of their scenarios join this list. The driving
+// lessons and the Bowl's layout scene switch on unfinished work as they start (tyre-slip, arena-tricks), so they are not
+// on it either; lesson 1 runs every night anyway, as a save guard.
+export const MAIN_GAME_SCENARIOS = Object.freeze([
+  'grand-prix',          // a full eight-car Grand Prix field: start lights, first corner, running order, results screen
+  'harbour-night',       // a night race on Harbour Lights from the start lights through the old town
+  'kogane-pass',         // a driven downhill run on Kogane Pass
+  'qualifying',          // the menu into qualifying laps, saved by the game itself
+  'pit-lane',            // a pit stop in a race, serviced on the fixed game clock
+  'crash-counter',       // rock hits in an ordinary race spending crash slots
+  'heli-jobs',           // the helicopter jobs played end to end (lesson 1 runs every night as a save guard)
+  'menus-stay-put',      // the menus keep their place as the player moves through them
+  'car-loadout-armory',  // the garage and armory: choosing a car's loadout
+  'earned-cars',         // the garage medal sheet and the new-medal line on the results screen
+  'bowl-rex-fight',      // the Bowl's Show Night five: the Scrapasaurus fight from the menu
+  'bowl-rivals',         // the Bowl's rivals on a Show Night
+  'bowl-turns',          // a Turn Show for two named players, as two players share the keyboard
+  'hidden-road',         // the hidden road found and driven
+  'convoy-raid',         // a convoy raid
+  'tollkeeper',          // the Tollkeeper's warlord fight
+  'rescue-finish',       // a helicopter rescue at Summit, arrival and hoist
+  'onfoot-rpg-wrench',   // on foot: the rocket launcher and the wrench
+  'onfoot-camera-choice',// on foot: the camera choice
+  'heli-continue',       // the helicopter lands, shuts down and the race setup carries on
+  'lab-classroom',       // the pendulum lesson played by keyboard from walking up to the recap
+  'arena-ambush-alley',  // an arena fight in Ambush Alley
+  'arena-fuel-run',      // the arena Fuel Run played through its rounds
+  'combat-ramming',      // a Wasteland fight with front-spike rams against three opponents
+  'deep-explorer',       // The Deep: the chart, the saved dive and the Surface
+]);
+
+// These scenarios only take pictures for a look review: every check they make is that the scene loaded, the picture was
+// taken and (for some) that its drawing cost stayed inside its budget. They assert nothing about play. The weekly full
+// night and --all leave them out; a usual night picks one only when its own scenario file or a file in its own area changed.
+// Each one's card is closed (its card id is not an open entry on the board).
+export const PICTURE_ONLY_SCENARIOS = Object.freeze([
+  'art-source-current', 'art-source-hands', 'art-source-rustwall',   // ART-SRC-CREW, ART-SRC-HANDS, ART-SRC-RUSTWALL
+  'arms-skin-look',                                                  // PEOPLE-ARMS-SKIN
+  'arena-fuel-look',                                                 // SCRAPDOME-TANKER-FIX
+  'deep-look',                                                       // DEEP-LOOK, DEEP-WATER
+  'eifel-c5-views', 'eifel-scenery-views',                           // EIFEL-CROWN-C5, EIFEL-CROWN-C4
+  'heli-skin-view',                                                  // SKIN-VIEW
+  'kogane-c5-views',                                                 // KOGANE-PASS-C5
+  'look-bus-ring',                                                   // OPEN-LOOK-BUS-RING
+  'look-dace',                                                       // OPEN-LOOK-DACE
+  'look-glasshouse',                                                 // OPEN-LOOK-GLASSHOUSE
+  'look-home-fix-c',                                                 // HOME-GROUND-FIX-C
+  'look-home-hens',                                                  // HOME-GROUND-LOOK-1
+  'look-iron-line',                                                  // IRON-LINE-LOOK-4
+  'look-radio-hill',                                                 // OPEN-LOOK-RADIO-HILL
+  'look-rats-nest',                                                  // OPEN-LOOK-RATS-NEST
+  'mclaren-f1-look',                                                 // EARN-CAR-2
+]);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;
 
-export async function changedSelection(names, commit, {root=PROJECT_ROOT, read=readFile} = {}) {
-  const diff = spawnSync('git', ['diff','--name-only','--no-renames',commit,'HEAD','--'],
-    {cwd:root, encoding:'utf8', shell:false, windowsHide:true});
-  if (diff.error || diff.status !== 0) throw Error('Cannot compare the previous full check commit: ' + (diff.error?.message || diff.stderr.trim()));
-  const changed = diff.stdout.split(/\r?\n/).filter(Boolean);
+// The scenarios a usual night picks for the files changed since `commit`: the save-or-pay guards, the main-game scenarios, any
+// scenario whose own file or helper changed, and any scenario whose area holds a changed file. `changedFiles` replaces the git
+// comparison (a test passes the list in). A scenario with no area is not picked for having none.
+export async function changedSelection(names, commit, {root=PROJECT_ROOT, read=readFile, changedFiles=null} = {}) {
+  let changed = changedFiles;
+  if (!changed) {
+    const diff = spawnSync('git', ['diff','--name-only','--no-renames',commit,'HEAD','--'],
+      {cwd:root, encoding:'utf8', shell:false, windowsHide:true});
+    if (diff.error || diff.status !== 0) throw Error('Cannot compare the previous full check commit: ' + (diff.error?.message || diff.stderr.trim()));
+    changed = diff.stdout.split(/\r?\n/).filter(Boolean);
+  }
   const changedSet = new Set(changed);
-  const isShared = changed.some(file => shared.has(file));
   async function importsChanged(file, visited = new Set()) {
     if (visited.has(file)) return false;
     visited.add(file);
@@ -277,10 +397,11 @@ export async function changedSelection(names, commit, {root=PROJECT_ROOT, read=r
   const selected = [];
   for (const name of names) {
     const areas = SCENARIO_AREAS.filter(area => area.prefixes.some(prefix => name.startsWith(prefix)));
-    let reason = guardsSavedProgress(name) ? 'guards saved progress or pay' : isShared ? 'shared file changed' : null;
+    const pictureOnly = PICTURE_ONLY_SCENARIOS.includes(name);
+    let reason = !pictureOnly && guardsSavedProgress(name) ? 'guards saved progress or pay' : null;
     if (!reason && await importsChanged('tools/scenarios/' + name + '.mjs')) reason = 'scenario or helper changed';
     if (!reason && areas.some(area => changed.some(file => area.paths.some(entry => matchesPath(file, entry))))) reason = 'area changed';
-    if (!reason && !areas.length) reason = 'no area';
+    if (!reason && !pictureOnly && MAIN_GAME_SCENARIOS.includes(name)) reason = 'plays the main game';
     if (reason) selected.push({name, reason});
   }
   return selected;
@@ -321,7 +442,7 @@ export function parseSuiteArguments(args) {
   const seen = new Set();
   for (let index = 0; index < args.length; index++) {
     const flag = args[index];
-    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--changed-since', '--list'].includes(flag) || seen.has(flag))
+    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--changed-since', '--list', '--first', '--stop-at'].includes(flag) || seen.has(flag))
       throw Error('Unknown or repeated browser suite option: ' + flag);
     seen.add(flag);
     if (flag === '--all') {options.all = true; continue;}
@@ -335,7 +456,18 @@ export function parseSuiteArguments(args) {
       options.jobs = Number(value);
     } else if (flag === '--output-dir') options.outputDir = value;
     else if (flag === '--changed-since') options.changedSince = value;
-    else {
+    else if (flag === '--stop-at') {
+      // QA-NIGHT-TIME-LIMIT: no scene starts at or after this time; scenes already running finish.
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))
+        throw Error('--stop-at needs a full ISO time such as 2026-12-08T09:15:00Z.');
+      options.stopAt = value;
+    } else if (flag === '--first') {
+      // These scenes run before the rest of the selection and are added to it.
+      const names = value.split(',');
+      if (names.some(name => !/^[a-z][a-z0-9-]*$/.test(name)) || new Set(names).size !== names.length)
+        throw Error('--first needs unique simple names separated by commas.');
+      options.first = names;
+    } else {
       const names = value.split(',');
       if (names.some(name => !/^[a-z][a-z0-9-]*$/.test(name)) || new Set(names).size !== names.length)
         throw Error('--scenarios needs unique simple names separated by commas.');
@@ -389,14 +521,23 @@ async function runScenario(name, outputDir, qaBundle, options) {
 export async function main(args = process.argv.slice(2), {
   discover = namedScenarios, build = buildQaBundle, scenario = runScenario,
   mkdir: makeDirectory = mkdir, read = readFile, write = writeFile,
-  cleanup = removeQaBundle, log = console.log, error: logError = console.error,
+  cleanup = removeQaBundle, log = console.log, error: logError = console.error, now = Date.now,
 } = {}) {
   const options = parseSuiteArguments(args);
   const found = await discover({includeManual: !!options.names});
-  // --all and --changed-since leave the frame stage's scenarios out; naming them with --scenarios still runs them.
-  const discovered = options.names ? found : found.filter(name => !FRAME_STAGE_SCENARIOS.includes(name));
+  // --all and --changed-since leave the frame stage's scenarios out; naming them with --scenarios still runs them. --all also
+  // leaves out the picture-only scenarios; --changed-since keeps them so that their own changed files can pick them.
+  const discovered = options.names ? found : found.filter(name => !FRAME_STAGE_SCENARIOS.includes(name) &&
+    !(options.all && PICTURE_ONLY_SCENARIOS.includes(name)));
   const selection = options.changedSince ? await changedSelection(discovered, options.changedSince) : null;
-  const selected = options.names ?? (selection ? selection.map(row => row.name) : discovered);
+  const picked = options.names ?? (selection ? selection.map(row => row.name) : discovered);
+  // QA-NIGHT-TIME-LIMIT: --first names run before the rest and join the pick without a repeat. Like --all, the other
+  // two picks drop the frame stage's scenes, which the frame stage runs alone.
+  const first = (options.first ?? []).filter(name => options.names || !(FRAME_STAGE_SCENARIOS.includes(name) ||
+    (options.all && PICTURE_ONLY_SCENARIOS.includes(name))));
+  for (const name of first) if (!discovered.includes(name) && !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
+    throw Error('Unknown scenario: ' + name);
+  const selected = [...first, ...picked.filter(name => !first.includes(name))];
   if (options.list) {
     for (const name of selected) log(`${name}: ${selection?.find(row => row.name === name)?.reason ?? (options.all ? 'all scenarios' : 'explicitly selected')}`);
     log(`Selected ${selected.length}; left for Saturday ${discovered.length - selected.length}.`);
@@ -417,8 +558,14 @@ export async function main(args = process.argv.slice(2), {
   const rows = new Array(names.length);
   try {
     for (const row of delegations) log(`${row.name}: run by its wrapper (${row.wrapper}); not executed here`);
-    if (names.length) bundle = await build();
+    // A scene is launched only before the stop time. One that has started always finishes.
+    const stopAtMs = options.stopAt ? Date.parse(options.stopAt) : null;
+    const timeIsUp = () => stopAtMs !== null && now() >= stopAtMs;
+    const launched = new Set();
+    if (names.length && !timeIsUp()) bundle = await build();
     async function checkScenario(index) {
+      if (timeIsUp()) return;
+      launched.add(index);
       const name = names[index], outputDir = join(archive, name);
       let run, report = null, evidenceDir = null, error = null;
       try {
@@ -443,7 +590,9 @@ export async function main(args = process.argv.slice(2), {
     const quiet = name => options.timingOnly || QUIET_SCENARIOS.includes(name);
     const indices = names.map((_, index) => index);
     const realtime = index => REALTIME_SCENARIOS.includes(names[index]);
-    const schedule = [...indices.filter(index => !realtime(index)), ...indices.filter(realtime)];
+    // A real-time scene named by --first runs alone before the pool starts; the other real-time scenes still run last.
+    const early = index => realtime(index) && first.includes(names[index]);
+    const schedule = [...indices.filter(early), ...indices.filter(index => !realtime(index)), ...indices.filter(index => realtime(index) && !early(index))];
     // Drain each contiguous non-timing group before its next quiet recipe.
     // Keep report rows in selection order, even when real-time recipes run last.
     for (let start = 0; start < schedule.length;) {
@@ -458,13 +607,20 @@ export async function main(args = process.argv.slice(2), {
       start = end;
     }
     const delegated = delegations.length;
-    const summary = {schema: 1, count: rows.length, executed: rows.length, delegated, delegations,
-      leftForSaturday: discovered.length - names.length, passed: rows.filter(row => row.passed === true).length,
-      failed: rows.filter(row => row.passed === false).length, archive, rows};
+    // A scene that was not launched for time has no row. It is neither a pass nor a failure.
+    const ranRows = rows.filter(Boolean);
+    const notRun = names.filter((_, index) => !launched.has(index));
+    const summary = {schema: 1, count: names.length, executed: ranRows.length, delegated, delegations,
+      leftForSaturday: discovered.length - names.length, passed: ranRows.filter(row => row.passed === true).length,
+      failed: ranRows.filter(row => row.passed === false).length, notRun, notRunReason: notRun.length ? 'stop-at' : null,
+      archive, rows: ranRows};
+    if (options.stopAt) summary.stopAt = options.stopAt;
     if (options.timingOnly) summary.timingMode = 'timing-only';
     const summaryPath = join(archive, 'summary.json');
     await write(summaryPath, JSON.stringify(summary, null, 2) + '\n');
-    log(`Browser scenarios: ${summary.passed}/${summary.executed} executed passed; ${delegated} run by its wrapper. Evidence: ${summaryPath}`);
+    log(`Browser scenarios: ${summary.passed}/${summary.executed} executed passed; ${delegated} run by its wrapper.` +
+      (notRun.length ? ` ${notRun.length} not run for time (stop time ${options.stopAt}): ${notRun.slice(0, 10).join(', ')}${notRun.length > 10 ? ` and ${notRun.length - 10} more` : ''}.` : '') +
+      ` Evidence: ${summaryPath}`);
     return summary.failed ? 1 : 0;
   } finally {
     if (bundle) await cleanup(bundle);
