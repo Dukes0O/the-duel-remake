@@ -112,15 +112,27 @@ function showPose(man, actor, entry, options, shift) {
   model.position.set(actor.x,actor.y+shift,actor.z);
   model.rotation.y=down?man.fallYaw:yaw;
   if (actor.rideVehicle) actor.rideVehicle.getWorldQuaternion(model.quaternion);
-  if (actor.rideVehicle?.userData.bikeSeat) {
+  const cab = actor.rideVehicle?.userData.cabSeat;
+  if (actor.rideVehicle?.userData.bikeSeat || cab) {
     if (!man.bikePose) {
       man.bikePose = [];
       model.traverse(bone=>{if(bone.isBone)man.bikePose.push([bone,new THREE.Quaternion()]);});
     }
     for (const [bone, rotation] of man.bikePose) rotation.copy(bone.quaternion);
-    // The car's ride clip reclines; bring that torso upright over the tank.
-    model.rotateX(.9);
-    fitBikeRider(model, actor.rideVehicle, {hand:[.32,1.19,.15],foot:[.255,.585,-.10],wristTilt:-.74});
+    if (cab) {
+      // A truck's upright bench: sit the reclined ride clip up, then fit the
+      // gloves to the rim and the boots to the floor about the driver's own
+      // centre line, which lies to one side of the vehicle's.
+      model.rotateX(cab.tilt);
+      const frame = man.cabFrame ??= new THREE.Object3D();
+      frame.position.set(cab.x, 0, 0); actor.rideVehicle.localToWorld(frame.position);
+      actor.rideVehicle.getWorldQuaternion(frame.quaternion);
+      fitBikeRider(model, frame, {hand:cab.hand, foot:cab.foot, wristTilt:cab.wristTilt});
+    } else {
+      // The car's ride clip reclines; bring that torso upright over the tank.
+      model.rotateX(.9);
+      fitBikeRider(model, actor.rideVehicle, {hand:[.32,1.19,.15],foot:[.255,.585,-.10],wristTilt:-.74});
+    }
   } else man.bikePose = null;
   if(lamp?.burner && lamp.climb>0) {
     model.position.y=THREE.MathUtils.lerp(model.position.y,lamp.burner.y-1.57,lamp.climb);
@@ -246,6 +258,7 @@ export function createMountedAsh(course, loadAsset) {
         const rim = vehicle?.userData.steeringPivot?.position;
         point.set(rim?.x ?? .36, (rim?.y ?? 1.103) - .339, (rim?.z ?? .382) - .353);
         if (vehicle?.userData.bikeSeat) point.set(0,.79,-.35);
+        if (vehicle?.userData.cabSeat) point.fromArray(vehicle.userData.cabSeat.hip);
         actor.rideVehicle = vehicle;
         if (vehicle) {
           vehicle.localToWorld(point);
