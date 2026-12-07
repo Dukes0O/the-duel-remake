@@ -366,6 +366,29 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   Hesp's smock. Sheet: `docs/board/looks/people-night-2-walkers-2/round-1.jpg`. Left over: the stand measures body 3
   at 6.87 heads against the photograph's 7.5, so his chin or hat needs a measure; the underside of his brim and his
   collar show streaks of skin colour; body 4's colours by day read pale beside her photograph.
+- **Walkers, bodies 3 and 4, round 2 (Claude, 7 December 2026, 10:59).** Measured on the models and photographs
+  first. Every chin on a head photograph is now the chin's foot, where the front photographs and the body photograph
+  mark it: round 1 read body 3's profile chin at the chin's front (row 900, now 947), and Hesp's chins high (708 and
+  840, now 734 and 896), so body 3's head was drawn 14% too deep and Hesp's 4% too wide and 12% too deep; walker 8's
+  profile eyes were read at her mouth (row 403, now 300), so her profile was painted at half size and her cheek's
+  skin spread over her auburn hair. Body 3: under the brim the front outline follows his hair and ears (round 1 kept
+  the brim's underside, 0.215 m across against 0.18 m), and `narrow_face` brings his face in front of the ears to the
+  front photograph's own outline (0.0675 m half width at the cheeks to 0.0575 m at the jaw); the head is now 0.17 m
+  across at the ears. His moustache's hair is made a neutral grey of its own lightness (`grey_hair`), so it reads
+  grey, not dark brown. The vest's top 2.5 cm takes the shirt collar's colour wherever it was painted as skin
+  (`collar_cloth`). His hand is drawn at bodies 1 and 2's mean share of the height (0.9 of his photograph's); the
+  finger bends were already theirs. Body 4: the orange knobs were her locks' tops, cut from boxes that were two
+  thirds cheek skin and the top of her ear; the boxes now hold her silver hair, and each lock is a thin hank that
+  comes out of the scarf at the temple and hangs close beside the cheek. Her sleeves (1.03, 0.98, 0.86) and the pale
+  shawl in the smock's picture (`pale_tones`, above lightness 105) are warmed toward the photograph's taupe. The
+  second smock shade is (1.85, 1.80, 1.70), from (1.70, 1.60, 1.35): a clearer step at 13 m, and less yellow
+  (a first build at (2, 1.95, 1.8) turned her shawl a clean cream). Body 3 has 6,213 triangles near and 1,686 far in
+  499 KB; body 4 6,363 and 1,687 in 506 KB. The stand's measures line now also gives the height to the jaw's foot on
+  the model (the lowest middle point with three quarters of the head's weight): walker 3 6.87 heads by the stand's
+  chin, 7.25 to the jaw's foot, against 7.5 in the photograph (his face ends at 1.585 m on the model, 7.44 heads; the
+  stand's chin reaches the neck's front at 1.562 m); Hesp 7.70 and 8.08 against 7.95. Sheet:
+  `docs/board/looks/people-night-2-walkers-2/round-2.jpg` (the walkers 5 and 6 row is gone). Left over: by lamp light
+  a thin dark line still crosses walkers 3 and 7's throats at the collar; Hesp's face keeps its softened lines.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

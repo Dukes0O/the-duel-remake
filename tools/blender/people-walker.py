@@ -251,9 +251,10 @@ BODIES = {
         },
         'collar': 290, 'hem': 795, 'garment': 'vest',
         # His chin on the front body photograph is at row 257, the foot of his jaw below the moustache: 7.5 heads tall,
-        # hat and all. On the head photographs: the front's chin at row 808, the profile's at 900; the eyes at 430
-        # and 621.
-        'head': {'chin': 257, 'neck_to': 305, 'close': {'front': [508, None, 808], 'side': [490, None, 900]},
+        # hat and all. On the head photographs: the front's chin at row 808, the profile's at 947; the eyes at 430
+        # and 621. Round 1 read the profile's chin at row 900, the front of the chin and not its foot, which the front
+        # photograph and the body photograph show: the profile was drawn 14% too large, and the head 14% too deep.
+        'head': {'chin': 257, 'neck_to': 305, 'close': {'front': [508, None, 808], 'side': [490, None, 947]},
                  'eyes': {'front': 430, 'side': 621}},
         'second': {'front': {'eyes': 837, 'chin': 1087, 'nose': 525}, 'side': {'eyes': 822, 'chin': 1055, 'nose': 140},
                    'first_nose': {'front': 505, 'side': 150}},
@@ -261,10 +262,14 @@ BODIES = {
         # Only a clearly blue pixel is backdrop: his grey hair and the hat's shade under the brim stay his.
         'see_through': (40, 20),
         # The brim (built as its own ring), the pack, the roll and anything beside the jaw are cut off the outlines;
-        # his grey hair under the brim beside his ears is kept.
+        # his grey hair under the brim beside his ears is kept. Under the brim the front outline follows his hair and
+        # his ears (0.18 m across them): round 1 kept the brim's underside out to 0.215 m, and his head read wide
+        # and boxy under the hat.
         'keep': {
-            'walker-3-head-front.jpg': ((285, 272, 754), (330, 235, 780), (420, 160, 850), (650, 160, 850),
-                                        (720, 280, 750), (800, 320, 700), (870, 345, 670), (1100, 350, 665)),
+            'walker-3-head-front.jpg': ((285, 272, 754), (330, 235, 780), (380, 238, 788), (420, 232, 795),
+                                        (450, 212, 808), (500, 218, 806), (550, 222, 800), (600, 236, 786),
+                                        (650, 258, 760), (720, 290, 740), (800, 320, 700), (870, 345, 670),
+                                        (1100, 350, 665)),
             'walker-3-head-left.jpg': ((300, 355, 820), (450, 200, 820), (560, 120, 820), (760, 120, 840),
                                        (870, 190, 800), (950, 270, 770), (1050, 360, 760), (1150, 400, 760)),
             'walker-3-alt-head-front.jpg': ((720, 340, 700), (760, 300, 735), (900, 290, 740), (960, 320, 720),
@@ -274,19 +279,36 @@ BODIES = {
         },
         # His dented field hat's brim, its heights read on the profile head photograph and carried to the front one's
         # rows by the eyes (the front photograph sees the brim's sides from below, lower than they are): it dips at
-        # the back. Its width and depth are read on the body photographs, which do not crop it.
+        # the back. Its width and depth are read on the body photographs, which do not crop it. (Carried again with the
+        # profile's chin at row 947.)
         'brim': {'inner': (.075, .10, .01), 'outer': (.148, .163, .01),
-                 'inner_rows': (196, 223, 349), 'outer_rows': (260, 322, 605), 'thick': .007, 'around': 30},
+                 'inner_rows': (226, 249, 359), 'outer_rows': (282, 336, 583), 'thick': .007, 'around': 30},
+        # His face in front of his ears as lean as the front head photograph shows it: from 0.5 cm in front of the
+        # head's middle (his ears begin 1.5 cm behind it), the head's sides are brought in to the half width of his
+        # face's own outline at each row given (rows of the body photograph, read on the head photograph's rows 500,
+        # 600, 700 and 800), starting below the brim's shade (rows 177 to 182) and ending below the chin (257 to 262).
+        # The carved sides there were as wide as his ears, so his cheeks bulged.
+        'narrow_face': {'rows': ((184, .0675), (208, .067), (231, .0625), (255, .0575)), 'top': (177, 182),
+                        'bottom': (257, 262), 'depth': (-.005, .015)},
         'neck': (.05, .05), 'neck_in_collar': .12,
         # The lower faces' own shadows lifted, below the first face's moustache so it stays full and grey.
         'shadow_lift': {'walker-3-head-front.jpg': ((695, 810), (330, 690), 30, 1.3, 140, (30, 20)),
                         'walker-3-head-left.jpg': ((840, 905), (180, 520), 30, 1.3, 140, (30, 20)),
                         'walker-3-alt-head-front.jpg': ((960, 1090), (360, 680), 30, 1.3, 140, (60, 20)),
                         'walker-3-alt-head-left.jpg': ((940, 1060), (150, 450), 30, 1.3, 140, (60, 20))},
+        # His moustache is grey and white strands over dark ones, which together read dark brown in the game's warm
+        # light: on the first head's photographs, inside the rows and columns given, every pixel no redder than blue by
+        # `warmth` (hair, not skin) is made a neutral grey of its own lightness, raised by the gains given (a little
+        # more in blue, against the game's warm light), fading in over `fade` pixels at the box's edges.
+        'grey_hair': {'walker-3-head-front.jpg': ((585, 705), (285, 725), 32, (1.22, 1.24, 1.28), 15),
+                      'walker-3-head-left.jpg': ((730, 850), (150, 340), 32, (1.22, 1.24, 1.28), 15)},
         'hand_skin': ((480, 560), (330, 420)),
         'hand_pose': {s: {'index': (8, 10, 6), 'middle': (10, 12, 7), 'ring': (12, 14, 8), 'pinky': (14, 16, 9),
                           'thumb': (4, 6, 4)} for s in 'LR'},
-        'hand_length': math.dist((882, 700), (950, 828)) * body_scale(1.83),
+        # The finger bends are bodies 1 and 2's. His hand as measured on the photograph (10.4% of his height) is a
+        # quarter longer than body 1's, and the same bends read splayed and clawed: the hand is drawn at bodies 1 and
+        # 2's mean share of the height, 9.4%.
+        'hand_length': math.dist((882, 700), (950, 828)) * body_scale(1.83) * .9,
         'hands': {'curl': 1.2, 'photo': {
             'front': {'L': (25, 690, 165, 845), 'R': (845, 690, 990, 845)},
             'rear': {'L': (845, 690, 990, 845), 'R': (25, 690, 165, 845)},
@@ -320,6 +342,11 @@ BODIES = {
         # No `frame`: under his hat only the temples show hair, and the front photograph's grey hair drawn round his
         # cheeks blotched them.
         'tones': {'vest': (1.06, 1., .9), 'roll': (1.04, 1., .92)},
+        # The vest's top edge took his neck's skin where it is projected beside the neck on the photographs, and read
+        # as skin-coloured streaks at the collar: its top 2.5 cm, away from the 2 cm either side of the front's middle
+        # (the open neck), takes his shirt collar's colour (this box of the front body photograph) wherever it was
+        # painted as skin, keeping its own light and dark.
+        'collar_cloth': {'drop': .025, 'middle': .02, 'skin': 40, 'photo': (440, 300, 470, 330)},
         # Only the vest takes the second shade: the front photograph shows his shirt above row 292 and in the vest's V,
         # 8.5 cm either side at row 292 narrowing to its point at row 505.
         'garment_edges': {'top': 292, 'v': ((292, .085), (400, .042), (505, 0.))},
@@ -342,10 +369,14 @@ BODIES = {
             'ankleL': (401, 1395, .02), 'ankleR': (603, 1395, .02),
         },
         'collar': 265, 'hem': 1185, 'garment': 'smock',
-        # Hesp's chin on the front body photograph is at row 247: 7.95 heads tall, headscarf and all.
-        'head': {'chin': 247, 'neck_to': 290, 'close': {'front': [500, None, 708], 'side': [440, None, 840]},
+        # Hesp's chin on the front body photograph is at row 247: 7.95 heads tall, headscarf and all. Every chin is
+        # the chin's foot, where the shade below it begins on a front photograph and the outline turns back under it on
+        # a profile: round 1 read hers higher (rows 708 and 840), so her head was drawn 4% too wide and 12% too deep;
+        # and walker 8's profile eyes at row 403, her mouth, so her profile was painted at half size, her cheek's skin
+        # spread over her auburn hair.
+        'head': {'chin': 247, 'neck_to': 290, 'close': {'front': [500, None, 734], 'side': [440, None, 896]},
                  'eyes': {'front': 397, 'side': 537}},
-        'second': {'front': {'eyes': 425, 'chin': 692, 'nose': 505}, 'side': {'eyes': 403, 'chin': 542, 'nose': 113},
+        'second': {'front': {'eyes': 425, 'chin': 716, 'nose': 505}, 'side': {'eyes': 300, 'chin': 533, 'nose': 113},
                    'first_nose': {'front': 500, 'side': 97}},
         'hair_open': 6,
         'see_through': (40, 20),
@@ -407,16 +438,28 @@ BODIES = {
                            'left': (519, 656, 694, 750)}},
         # Hesp's loose silver locks, one each side of her jaw from the temple, cut from the head photographs (boxes on
         # the front and profile head photographs; rows on the body photograph). The second face shows whatever her
-        # own photographs have in the same place.
+        # own photographs have in the same place. Round 1's profile box was two thirds her cheek's skin and the right
+        # lock's front box held the top of her ear, so each lock's top stood out orange beside her head like an
+        # earmuff: the profile box is now the silver hair in front of her ear (7% skin) and the front box starts
+        # below her ear's top. On the front photograph her ears, 6 to 7 cm from her middle, are half hidden behind the
+        # locks; the locks hang just outside them, placed again for her head's corrected size. Round 2's first build
+        # kept round 1's shape: a lock 3.2 cm thick whose rounded top stood clear of her face just below her eyes, a
+        # knob even in silver. Each lock is now a thin hank (1.6 cm across, 5 cm deep), its top inside her head under
+        # the scarf at her temple (row 150), so it comes out of the scarf and hangs close beside her cheek.
         'pieces': [
-            {'name': 'lock-right', 'joint': 'head', 'head_photos': True, 'centre': (-.091, -.013),
-             'half': (.016, .025), 'rows': (172, 250), 'around': 6,
-             'photo': {'front': (160, 420, 262, 720), 'side': (300, 430, 470, 760)}},
-            {'name': 'lock-left', 'joint': 'head', 'head_photos': True, 'centre': (.098, -.013),
-             'half': (.016, .025), 'rows': (172, 234), 'around': 6,
-             'photo': {'front': (765, 420, 860, 660), 'side': (300, 430, 470, 720)}},
+            {'name': 'lock-right', 'joint': 'head', 'head_photos': True, 'centre': (-.08, -.0115),
+             'half': (.008, .025), 'rows': (150, 250), 'around': 6,
+             'photo': {'front': (165, 480, 255, 720), 'side': (380, 440, 500, 580)}},
+            {'name': 'lock-left', 'joint': 'head', 'head_photos': True, 'centre': (.086, -.0115),
+             'half': (.008, .025), 'rows': (150, 234), 'around': 6,
+             'photo': {'front': (765, 440, 860, 660), 'side': (380, 440, 500, 580)}},
         ],
-        'tones': {'smock': (1.06, 1., .92), 'roll': (1.05, 1., .9)},
+        # The game's daylight turned her pale linen sleeves and the shawl bluish white: the sleeves are brought to the
+        # photograph's warm taupe, and in the smock's picture every pale pixel (the shawl, lighter than `pale_tones`'
+        # lightness, fully 20 above it) too; the dark smock keeps its own tone.
+        'tones': {'smock': (1.06, 1., .92), 'roll': (1.05, 1., .9), 'sleeveL': (1.03, .98, .86),
+                  'sleeveR': (1.03, .98, .86)},
+        'pale_tones': {'smock': ((1.04, .98, .86), 105)},
         'frame': {'side': (.45, .8), 'depth': (.03, .08), 'skin': 28, 'jaw': (.02, .045), 'scarf_tone': (1., 1., 1.)},
         # Only the smock takes the second shade: the front photograph shows her shirt above row 270 and down its
         # placket to row 420.
@@ -512,6 +555,9 @@ def head_shot(*arguments):
     lift = SPEC['shadow_lift'].get(name)
     if lift:
         lift_shadows(shot, *lift)
+    grey = SPEC.get('grey_hair', {}).get(name)
+    if grey:
+        grey_hair(shot, *grey)
     return shot
 
 
@@ -567,6 +613,53 @@ def lift_shadows(shot, rows, cols, radius, most, level, fades=(60, 60)):
     zone = down[:, None] * across[None, :]
     gain = 1 + np.where(skin, np.clip(level / np.maximum(around, 1.), 1., most) - 1, 0.) * zone
     shot.rgb = np.minimum(rgb * gain[..., None], 255.)
+
+
+def grey_hair(shot, rows, cols, warmth, gains, fade):
+    """Grey hair kept grey: inside the rows and columns given, every pixel of the outline no redder than blue by
+    `warmth` (hair, not skin) becomes a neutral grey of its own lightness times `gains`, fading in over `fade` pixels
+    at the box's edges."""
+    rgb = shot.rgb
+    h, w = rgb.shape[:2]
+    down = np.clip(np.minimum(np.arange(h) - rows[0], rows[1] - np.arange(h)) / fade, 0, 1)
+    across = np.clip(np.minimum(np.arange(w) - cols[0], cols[1] - np.arange(w)) / fade, 0, 1)
+    hair = shot.mask & (rgb[..., 0] - rgb[..., 2] < warmth)
+    weight = down[:, None] * across[None, :] * hair
+    grey = np.minimum(rgb.mean(axis=2)[..., None] * np.array(gains, np.float32), 255.)
+    shot.rgb = (rgb * (1 - weight[..., None]) + grey * weight[..., None]).astype(np.float32)
+    print(f'  grey hair: {int((weight > .5).sum())} pixels')
+
+
+def narrow_face(person, spec):
+    """The face in front of the ears brought in to its own outline on the front photograph. At each height between
+    `top` and `bottom` (rows of the body photograph, fading in over each pair), the widest point of the head in front
+    of `depth`'s first value (metres from the head's middle) is brought to the half width given for that height, and
+    every point there with it in proportion; from `depth`'s first value to its second (the ears) the change fades out."""
+    head = next(part['object'] for part in person.parts if part['name'] == 'head')
+    mesh = head.data
+    co = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    smooth = B['smooth']
+    middle = person.joints['head'][1]
+    heights = np.array([person.z(row) for row, _ in spec['rows']])
+    halves = np.array([half for _, half in spec['rows']])
+    target = np.interp(co[:, 2], heights[::-1], halves[::-1])
+    (top0, top1), (bottom0, bottom1) = spec['top'], spec['bottom']
+    rows = smooth(person.z(top0), person.z(top1), co[:, 2]) * smooth(person.z(bottom1), person.z(bottom0), co[:, 2])
+    front = co[:, 1] < middle + spec['depth'][0]
+    band = np.floor(co[:, 2] / .004).astype(int)
+    widest = {}
+    for b, x in zip(band[front], np.abs(co[front, 0])):
+        widest[b] = max(widest.get(b, 0.), x)
+    extent = np.array([widest.get(b, 0.) for b in band])
+    share = np.where(extent > 0, np.minimum(1., target / np.maximum(extent, 1e-6)), 1.)
+    depth = 1 - smooth(middle + spec['depth'][0], middle + spec['depth'][1], co[:, 1])
+    co[:, 0] *= 1 - (1 - share) * rows * depth
+    mesh.vertices.foreach_set('co', co.ravel())
+    mesh.update()
+    print(f"  narrow face: widest {extent[rows * depth > .5].max():.3f} m brought to {target[rows * depth > .5].min():.3f}"
+          f' to {target[rows * depth > .5].max():.3f}')
 
 
 def set_crowns(spec):
@@ -861,6 +954,56 @@ def tone_cells(person, image, tones):
     image.pack()
 
 
+def pale_tones(person, image, tones):
+    """Like `tone_cells`, but only on a part's pale pixels: each named part's picture multiplied by a colour wherever it
+    is lighter than the lightness given (fully from 20 above it), so a pale shawl on a dark smock is toned alone."""
+    size = image.size[0]
+    pixels = np.empty(size * size * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(size, size, 4)
+    for name, (r0, r1, c0, c1) in part_cells(person, image).items():
+        if name in tones:
+            colour, lightness = tones[name]
+            cell = pixels[r0:r1, c0:c1, :3]
+            weight = np.clip((cell.mean(axis=2) * 255 - lightness) / 20, 0, 1)[..., None]
+            toned = np.clip(cell * np.array(colour, np.float32), 0, 1)
+            pixels[r0:r1, c0:c1, :3] = cell * (1 - weight) + toned * weight
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+
+
+def collar_cloth(person, image, spec):
+    """The garment's top edge in the shirt collar's colour where it was painted as skin: every picture point of the
+    garment within `drop` metres below its top and more than `middle` metres from the front's middle, painted redder
+    than blue by more than `skin`, takes the mean colour of the `photo` box on the front body photograph, scaled by
+    its own lightness against the skin's mean, so the cloth keeps its light and dark."""
+    size = image.size[0]
+    pixels = np.empty(size * size * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(size, size, 4)
+    part = next(p for p in person.parts if p['name'] == SPEC['garment'])
+    positions, _, uv = B['triangles'](part['object'])
+    values, hit = B['raster'](uv * size, positions, (size, size))
+    points = values[hit].astype(float)
+    top = points[:, 2].max()
+    rows, cols = np.nonzero(hit)
+    old = pixels[rows, cols, :3]
+    smooth = B['smooth']
+    front = points[:, 1] < person.joints['chest'][1]
+    away = np.where(front, smooth(spec['middle'], spec['middle'] + .01, np.abs(points[:, 0])), 1.)
+    weight = smooth(top - spec['drop'], top - spec['drop'] + .008, points[:, 2]) * away
+    weight *= np.clip(((old[:, 0] - old[:, 2]) * 255 - spec['skin']) / 10, 0, 1)
+    left, upper, right, lower = spec['photo']
+    shirt = person.shots['front'].rgb[upper:lower, left:right].reshape(-1, 3).mean(axis=0) / 255
+    light = old.mean(axis=1)
+    skin_light = light[weight > .5].mean() if (weight > .5).any() else 1.
+    new = np.clip(shirt[None, :] * (light / max(skin_light, 1e-6))[:, None], 0, 1)
+    pixels[rows, cols, :3] = old * (1 - weight[:, None]) + new * weight[:, None]
+    print(f"  {SPEC['garment']}: {int((weight > .5).sum())} picture points of its top edge take the shirt collar's colour")
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+
+
 def second_neck(person, image, above=.005, depth=(.02, .05), skin=20):
     """The second face's neck in the second face's own skin. The second face's copy of the head is painted from the
     `alt-head` photographs at the front and the sides, but the back of its neck, facing the body's rear photograph,
@@ -1119,6 +1262,8 @@ def build(key, spec):
     set_crowns(spec)
     B['head_builder'].add(person, head_shot_kept, B['make_object'], B['wrap'], root)
     close_neck(person, spec)
+    if spec.get('narrow_face'):
+        narrow_face(person, spec['narrow_face'])
     head = next(part for part in person.parts if part['name'] == 'head')
     if spec.get('brim'):
         add_brim(person, spec, head['shots'])
@@ -1142,6 +1287,10 @@ def build(key, spec):
     image, caps = B['paint'](person)
     if spec.get('tones'):
         tone_cells(person, image, spec['tones'])
+    if spec.get('pale_tones'):
+        pale_tones(person, image, spec['pale_tones'])
+    if spec.get('collar_cloth'):
+        collar_cloth(person, image, spec['collar_cloth'])
     if spec.get('frame'):
         frame_face(person, image, spec['frame'])
     second_neck(person, image)
