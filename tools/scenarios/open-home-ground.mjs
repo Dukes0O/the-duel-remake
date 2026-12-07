@@ -43,6 +43,21 @@ export const pageFunctions = {
     for (let t = 0; t < seconds - 1e-9; t += .05) window.__qaApp.advance(.05);
     return true;
   },
+  // On, only `advance` moves the page's simulation. The game's own frame loop keeps drawing the scene and the HUD, but its
+  // simulation step does nothing, so the walker cannot move in real time between the scenario's calls (a key held while a
+  // slow laptop delays the key-up would carry him past his stand). Off, the game runs as it does in play.
+  stepOnlyByAdvance: on => {
+    const app = window.__qaApp;
+    if (!app.__qaRealSimulate) {
+      const simulate = app._simulate, advance = app.advance;
+      let advancing = false;
+      app.__qaRealSimulate = simulate;
+      app._simulate = function (seconds) { if (advancing || !app.__qaStepOnlyByAdvance) return simulate.call(this, seconds); };
+      app.advance = function (...args) { advancing = true; try { return advance.apply(this, args); } finally { advancing = false; } };
+    }
+    app.__qaStepOnlyByAdvance = on;
+    return on;
+  },
   walkTo: walkToHomeTarget,
   camera: mode => { window.__qaApp.setFootCamera(mode); return window.__qaApp.footCameraMode; },
   driving: target => {
@@ -206,6 +221,7 @@ export async function run(context) {
   await click('yard-cards');
   await click('story-open-roam');
   await wait('ready');
+  await evaluate('stepOnlyByAdvance', true);
   let now = await home();
   if (now.record) fail('A new player already has a ground.');
 
@@ -449,6 +465,7 @@ export async function run(context) {
 
   // ---- He leaves; two days later on the laptop's clock, his next outing brings it all back with eggs laid. -------
   const left = (await home()).record;
+  await evaluate('stepOnlyByAdvance', false);
   if (!await evaluate('pause')) fail('Could not pause the outing.');
   await click('arena-yard');
   await wait('yardHome');
@@ -465,6 +482,7 @@ export async function run(context) {
   await click('yard-cards');
   await click('story-open-roam');
   await wait('ready');
+  await evaluate('stepOnlyByAdvance', true);
   await evaluate('advance', .5);
   now = await home();
   if (JSON.stringify(now.record.pieces) !== JSON.stringify(left.pieces) || now.drawnPanels !== 77) fail('The next outing did not bring his ground back.', now);
@@ -508,12 +526,14 @@ export async function run(context) {
   now = await home();
   const coop = now.record.builds.find(row => row.kind === 'coop');
   if (!coop || coop.stage !== 0) fail('B did not mark the coop footprint.', now.record.builds);
+  await evaluate('stepOnlyByAdvance', false);
   if (!await evaluate('pause')) fail('Could not pause before choosing the flatbed.');
   await click('arena-yard');
   await wait('yardHome');
   await click('yard-cards');
   await click('story-open-flatbed');
   await wait('ready');
+  await evaluate('stepOnlyByAdvance', true);
   // The flatbed's body is solid on foot (6.5 m by 2.7 m), so he walks to the side of its cab that faces the gate, inside the 3.5 m of re-entry.
   // He starts at the hearth, so he goes out through Tin Town's gate first, the way he did on his first outing.
   if (await walk({x: 5975, z: 48}, 1.5, true) > 2) fail('He could not reach the inside of the Tin Town gate to the flatbed.');
