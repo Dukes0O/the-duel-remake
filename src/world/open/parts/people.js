@@ -37,7 +37,7 @@ import {sitePosition} from '../site-rule.js';
 import {dacePeople} from '../content/dace-goes-looking-places.js';
 import {daceSignIsOut} from '../content/dace-goes-looking-rule.js';
 import {friendsPeople} from '../content/friends-threads.js';
-import {findsPeople} from '../content/finds-threads.js';
+import {findsPeople, findsWaitAtPost} from '../content/finds-threads.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
@@ -156,10 +156,22 @@ export const peoplePart = {
     const lights = view.checkpointsEnabled ? lightsCrew(world, view.threadMission, partOfDay) : [];
     const market = view.checkpointsEnabled ? marketRules.marketPeople(world, view) : [];
     const lightsPlaying = world.open.threads[LIGHTS_ID] && !world.open.threads[LIGHTS_ID].end;
+    const radio = view.checkpointsEnabled ?
+      radioPeople(world, view.checkpointSites?.[POCKET_ID] ?? sitePosition(POCKET_ID, world.open.landSeed)) : [];
+    // A find can wait on someone at their own post (the dog's family on Parrot's release at dusk) while a friends
+    // storyline has them out (Parrot at the Salt Mile). Then they stand at whichever of the two is nearer the player, as
+    // friendsPeople chooses between two storylines, so neither scene waits for ever.
+    const waited = view.checkpointsEnabled ? findsWaitAtPost(world) : [];
+    const player = view.player?.position ?? view.player;
+    const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    const keepsPost = person => {
+      const post = waited.includes(person.id) && radio.find(row => row.id === person.id)?.routine.dusk.at;
+      return !!post && !!player && gap(player, LAND.at(...post)) < gap(player, person.position);
+    };
     const friends = view.checkpointsEnabled ? friendsPeople(world, {...view, seconds:context.seconds}).filter(person =>
-      !person.afterStory || !(lightsPlaying && lights.some(actor => actor.id === person.id) ||
-        market.some(actor => actor.id === person.id))) : [];
-    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...findsPeople(world), ...dace].filter(row =>
+      (!person.afterStory || !(lightsPlaying && lights.some(actor => actor.id === person.id) ||
+        market.some(actor => actor.id === person.id))) && !keepsPost(person)) : [];
+    const storyPeople = view.checkpointsEnabled ? [...flagPeople(world), ...tollPeople, ...findsPeople(world, view), ...dace].filter(row =>
       !friends.some(person => person.id === row.id) && (dace.includes(row) || !dace.some(person => person.id === row.id))).concat(friends) : [];
     const convoy = view.checkpointsEnabled && view.threadConvoy;
     const burnt = world.open.threads['burned-camp'];
@@ -185,8 +197,7 @@ export const peoplePart = {
     const extras = view.checkpointsEnabled ? [...scoutPeople(view.missionLookoutPosts ?? []), ...penPeople(world),
       ...haulerPeople(world, {...view, seconds: context.seconds}), ...storyPeople, ...walkers, ...homeGrowers,
       // A friends storyline that has someone out (Parrot at the Salt Mile) takes her from her post at the Pocket.
-      ...radioPeople(world, view.checkpointSites?.[POCKET_ID] ?? sitePosition(POCKET_ID, world.open.landSeed))
-        .filter(row => !friends.some(person => person.id === row.id))] : [];
+      ...radio.filter(row => !friends.some(person => person.id === row.id))] : [];
     const learner = view.dayClock ? routineFor(world).learner : null;
     const pump = view.checkpointsEnabled && world.open.threads['dry-pump'];
     const mallPeople = pump && (pump.beat !== 'sign' || pump.end) ? DRY_PUMP_CAST.filter(row =>

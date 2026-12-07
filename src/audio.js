@@ -2247,8 +2247,9 @@ export class EngineAudio {
 
   // WILD-HIT, WILDLIFE-HITS-2: the player's car knocks an animal down beside the road (src/wildlife-view.js). Cues:
   // wildlife.hit, the splat, never quieter than a crash between cars, and wildlife.hit.heavy, the thump under a large
-  // animal. `strength` is 1 under the monster truck and .7 otherwise; `size` is small, medium or large.
-  animalHit(strength = 0.7, size = 'medium') {
+  // animal. `strength` is 1 under the monster truck and .7 otherwise; `size` is small, medium or large. WILD-PLENTY:
+  // `heavy` adds the thump under any size, for an animal that crossed the road and was hit in the middle of it.
+  animalHit(strength = 0.7, size = 'medium', {heavy = size === 'large'} = {}) {
     if (!this.context || this.context.state !== 'running' || this.muted || this.paused) return null;
     this._syncMixer();
     const scale = 1 + clamp(Number(strength) - .7, 0, .3) * .5;   // 1, and 1.15 under the monster truck
@@ -2258,7 +2259,7 @@ export class EngineAudio {
       if (buffer) this._sample(buffer, def.volume * scale, def.rate * pitch);
       for (const layer of def.layers) this._layer(layer, this._cueOutput, scale);
     });
-    if (size === 'large')
+    if (heavy)
       this._runCue('wildlife.hit.heavy', () => {
         for (const layer of bank('wildlife.hit.heavy').layers) this._layer(layer, this._cueOutput, scale);
       });

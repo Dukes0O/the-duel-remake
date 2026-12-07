@@ -7,6 +7,7 @@ import {DRY_PUMP_PEOPLE} from './dry-pump-places.js';
 import {TOLL_PEOPLE} from './mall-road-toll-places.js';
 import {SITES_PEOPLE} from './people-sites.js';
 import {HANGAR_PEOPLE} from './the-hangar-places.js';
+import {DOG_PEOPLE} from './dog-came-back-places.js';
 import {LIGHTS_PEOPLE} from './lights-on-the-whites-places.js';
 
 export const DRY_PUMP_CAST = Object.freeze(requireSound(DRY_PUMP_PEOPLE, checkPerson, 'Dry Pump people'));
@@ -17,3 +18,4 @@ export const LIGHTS_CAST = Object.freeze(requireSound(LIGHTS_PEOPLE, checkPerson
 export const TOLL_CAST = Object.freeze(requireSound(TOLL_PEOPLE, checkPerson, 'Mall Road Toll people'));
 
 export const HANGAR_CAST = Object.freeze(requireSound(HANGAR_PEOPLE, checkPerson, 'Hangar people'));
+export const DOG_CAST = Object.freeze(requireSound(DOG_PEOPLE, checkPerson, 'The dog that came back people'));
