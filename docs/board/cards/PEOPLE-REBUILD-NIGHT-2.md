@@ -135,6 +135,15 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   tall in a 1920 by 1200 window), and at the gate's 8 m, by day and by lamp light:
   `docs/board/looks/people-night-2-rell/round-1.jpg`. The salt rake is not built yet. A trial body keeps its own
   width on the stand, so when Rell moves into the game her width in the cast list becomes 1.
+- **Rell, round 2 (Claude, 7 December 2026), not yet judged.** Her arms are now lowered to 16 degrees out from her
+  sides instead of 4, so the sleeves stand clear of the coat and her hands hang below the cuffs. The scarf's knot,
+  which hangs beside her jaw in the front head photograph, is cut from that photograph, so it no longer paints a pale
+  lump beside her neck. The photographed shadows below her nose and ahead of her ear are lightened before painting,
+  and the carved cheeks are moved back by up to 2.5 cm, so the side photograph's profile no longer paints a dark line
+  across her mouth and jaw. Her salt rake is built in code in `src/world/story-people-view.js` like the other carried
+  things: it is held head down in her right hand, the toothed board rests by her foot, and it is put away while she
+  sits or sleeps. For now only her rebuilt trial body carries it. The stand hides parked cars in the talk pictures.
+  The model has 7,897 triangles in 445 KB: `docs/board/looks/people-night-2-rell/round-2.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

@@ -213,8 +213,12 @@ function talkShot(spec) {
   const aspect = camera.aspect, fov = camera.fov, target = renderer.getRenderTarget();
   const rows = q.headRows;
   const crown = feet.clone().setY(feet.y + rows.top), chin = feet.clone().setY(feet.y + rows.chin);
+  // The player's parked car, drawn on the course far off, showed in the sky behind her: it is put out of these pictures.
+  const cars = [];
+  scene.traverse(n => { if (n.userData?.vehicleKey && n.visible) cars.push(n); });
   let out;
   try {
+    for (const car of cars) car.visible = false;
     renderer.setRenderTarget(null);
     renderer.setPixelRatio(1);
     renderer.setSize(spec.window[0], spec.window[1], false);
@@ -230,6 +234,7 @@ function talkShot(spec) {
     out = {headPixels: Math.round(chinY - cy), fromHead: +camera.position.distanceTo(crown.clone().setY((crown.y + chin.y) / 2)).toFixed(2),
       camera: Object.fromEntries(['x', 'y', 'z'].map(k => [k, +(camera.position[k] - feet[k]).toFixed(2)]))};
   } finally {
+    for (const car of cars) car.visible = true;
     renderer.setSize(wide, tall, false); renderer.setPixelRatio(ratio);
     camera.aspect = aspect; camera.fov = fov; camera.updateProjectionMatrix();
     renderer.setRenderTarget(target);
@@ -311,7 +316,7 @@ export async function rellStand(context) {
     await call(settle);
   }
   const report = {spot: open};
-  await call(text, ['Rell, about fifty, round 1: the coat, scarf, pack and boots from her photographs (the salt rake is not built yet)'], 10, 28, 22, '#fff', true);
+  await call(text, ['Rell, about fifty, round 2: her arms clear of the coat, the scarf\'s knot off her jaw, and her salt rake'], 10, 28, 22, '#fff', true);
   const T = {w: 528, h: 520};
   const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .85, fov: 55};
   // Angles from the way she faces.
@@ -323,6 +328,8 @@ export async function rellStand(context) {
   report.gateSpot = at;
   await people(Math.PI);
   report.head = await call(headRows);
+  report.rake = await call(() => !!window.__render.scene.getObjectByName('story-salt-rake')?.visible);
+  if (!report.rake) throw Error('Rell holds no salt rake');
   await call(r => { window.rellStand.headRows = r; }, report.head);
   report.talk = {};
   let y = 50;

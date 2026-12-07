@@ -24,9 +24,10 @@ HEM, COLLAR = 1200, 262
 RELL = {
     'out': 'rell.glb', 'base': 'Female', 'height': 1.78,
     'photos': 'night-2/rell-{}.jpg', 'side_file': 'left', 'blue': True,
-    # Her arms are 36 degrees out from her sides in the photographs; lowered by this after painting, they rest close
-    # to the coat.
-    'rest_angle': 32,
+    # Her arms are 36 degrees out from her sides in the photographs; lowered by this after painting, they rest 16
+    # degrees out (the game's standing pose brings them in about 3 more), so the sleeves stand clear of the coat's
+    # flared sides and her hands hang outside it. At 4 degrees out, in round 1, her arms and hands sank into the coat.
+    'rest_angle': 20,
     # View: centre column, ground row, crown row.
     'views': {'front': (510, 1464, 72), 'rear': (512, 1464, 72), 'side': (510, 1464, 72)},
     # Joints: column and row on the front photograph, then metres behind the side photograph's centre line. L is the
@@ -45,6 +46,17 @@ RELL = {
     # The chin's row and the row the neck runs down to inside the collar, on the front photograph; then each head
     # photograph's centre column, crown row (the top of the scarf) and chin row.
     'head': {'chin': 241, 'neck_to': COLLAR + 22, 'close': {'front': (516, 189, 905), 'side': (505, 306, 970)}},
+    # On the front head photograph the scarf's knot hangs beside her jaw on the picture's left; on the side photograph
+    # (and her back photograph) it sits at her nape. Carved from the front, it made a lump beside her neck, so it
+    # leaves that photograph's outline: everything left of this edge (row, column), the line of her jaw and neck.
+    'knot_edge': ((770, 330), (800, 345), (850, 366), (900, 374), (950, 378), (1000, 382)),
+    # Her cheeks moved back after carving: the most (metres), how far out from her middle that is reached, and how far
+    # above the chin it reaches (see `recede_cheeks`).
+    'cheeks': (.025, .055, .115),
+    # Where her lower face's own shadows are lifted on each head photograph (rows, columns, the box's half width in
+    # pixels, the most a pixel is brightened): below the nose, ahead of the ear (see `lift_shadows`).
+    'shadow_lift': {'rell-head-front.jpg': ((760, 1000), (330, 705), 20, 1.45),
+                    'rell-head-left.jpg': ((840, 1000), (100, 520), 20, 1.45)},
     # Her hands on each photograph (left column, top row, right column, bottom row).
     'hands': {'scale': .96, 'curl': 1.25, 'photo': {
         'front': {'L': (50, 655, 160, 792), 'R': (864, 655, 975, 792)},
@@ -101,6 +113,75 @@ import numpy as np
 from mathutils import Vector
 
 
+def head_shot(*arguments):
+    """The library's photograph, with the scarf's knot taken out of the front head photograph's outline. Its pixels are
+    then filled from her jaw and neck beside them, as the library fills the backdrop, so no knot colour is painted."""
+    shot = B['Shot'](*arguments)
+    if Path(arguments[1]).name == 'rell-head-front.jpg':
+        edges = RELL['knot_edge']
+        rows = np.arange(edges[0][0], edges[-1][0] + 1)
+        edge = np.interp(rows, [e[0] for e in edges], [e[1] for e in edges])
+        cols = np.arange(shot.mask.shape[1])
+        before = int(shot.mask.sum())
+        for row, col in zip(rows, edge):
+            shot.mask[row, cols < col] = False
+        shot.photo.bleed(B['shrink'](shot.mask, 2))
+        shot.photo._rgb = None
+        shot.rgb = shot.photo.rgb().astype(np.float32)
+        shot.near = B['grow'](shot.mask, 3)
+        print(f'  scarf knot left out of the front head photograph: {before - int(shot.mask.sum())} pixels')
+    lift = RELL['shadow_lift'].get(Path(arguments[1]).name)
+    if lift:
+        lift_shadows(shot, *lift)
+    return shot
+
+
+def recede_cheeks(person, spec):
+    """The library carves her face as a broad oval: from the chin to the brow her cheeks stood 1.5 to 2.5 cm too far
+    forward, as far forward as her mouth's corners, and the side photographs painted her profile's nose and mouth
+    there as a second face. Each point of the face is moved back by up to `amount` metres, the more the further it is
+    from her middle (fully at `half` metres out), between just under the chin and `top` metres above it."""
+    amount, half, top = spec['cheeks']
+    head = next(part['object'] for part in person.parts if part['name'] == 'head')
+    chin = person.z(spec['head']['chin'])
+    mesh = head.data
+    co = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    x, forward, z = co[:, 0], -co[:, 1], co[:, 2]
+    rows = np.clip((z - (chin - .012)) / .02, 0, 1) * np.clip((chin + top - z) / .03, 0, 1)
+    across = np.clip((np.abs(x) - .012) / (half - .012), 0, 1) ** 2
+    front = np.clip(forward / .03, 0, 1)
+    co[:, 1] = -(forward - amount * rows * across * front)
+    mesh.vertices.foreach_set('co', co.ravel())
+    mesh.update()
+    print(f'  cheeks moved back by up to {amount * 100:.1f} cm on {int((rows * across * front > .05).sum())} points')
+
+
+def lift_shadows(shot, rows, cols, radius, most):
+    """The head photographs' own deep shadows on her lower face (under the cheekbone, along the jaw and under the lower
+    lip) belong to the light they were taken in. Painted on her carved face they read as a beard, so on her skin there
+    each pixel darker than its surroundings (a box `radius` pixels wide) is brought up towards them, by at most `most`
+    times."""
+    rgb = shot.rgb
+    light = rgb.mean(axis=2)
+    total = np.pad(light, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    h, w = light.shape
+    r0 = np.clip(np.arange(h) - radius, 0, h)
+    r1 = np.clip(np.arange(h) + radius + 1, 0, h)
+    c0 = np.clip(np.arange(w) - radius, 0, w)
+    c1 = np.clip(np.arange(w) + radius + 1, 0, w)
+    area = (r1 - r0)[:, None] * (c1 - c0)[None, :]
+    around = (total[r1][:, c1] - total[r0][:, c1] - total[r1][:, c0] + total[r0][:, c0]) / area
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    skin = shot.mask & (r > g) & (g > b) & (r - b > 25)
+    zone = np.zeros_like(skin)
+    zone[rows[0]:rows[1], cols[0]:cols[1]] = True
+    gain = np.where(skin & zone, np.clip(around / np.maximum(light, 1.), 1., most), 1.)
+    shot.rgb = rgb * gain[..., None]
+    print(f'  {shot.name} head photograph: shadows lifted on {int((gain > 1.02).sum())} pixels')
+
+
 def coat_outline(person, spec):
     """While the coat is measured, the front and side photographs' outlines end at the coat's own edges on the rows
     the spec names (edges between named rows are drawn straight). The outlines are given back afterwards."""
@@ -144,7 +225,8 @@ def build(key, spec):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     person = B['Person'](key, spec)
     base = B['Base'](spec['base'])
-    B['head_builder'].add(person, B['Shot'], B['make_object'], B['wrap'], root)
+    B['head_builder'].add(person, head_shot, B['make_object'], B['wrap'], root)
+    recede_cheeks(person, spec)
     B['add_hands'](person, base)
     for shell in spec['shells']:
         kept = coat_outline(person, spec['coat_outline']) if shell['name'] == 'coat' else {}

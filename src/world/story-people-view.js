@@ -528,6 +528,66 @@ function addRoutineProp(figure, id) {
   figure.routineProp = prop;
 }
 
+// Rell's salt rake (PEOPLE-REBUILD-NIGHT-2), carried like a staff in her right hand, head down: the toothed board
+// she rakes salt with rests on the ground by her foot and the shaft rises past her hand to her shoulder. Carried head
+// up, the board stood beside her face like a sign, crossed it from the side and shaded it. It is built here like the
+// other carried things and stood upright through her palm each frame, gripped `grip` metres above the teeth' tips, so
+// it rests on the ground while she stands and lifts with her hand as she walks. It is put away while she sits or
+// sleeps. For now it goes only with her rebuilt trial body; when that body moves into the game, the rake goes with it.
+const SALT_RAKE = Object.freeze({grip: .9, length: 1.42, shaft: .015, board: [.38, .055, .022], teeth: 7, tooth: .045});
+
+function addSaltRake(figure) {
+  const {body, joints, root, owned} = figure;
+  const {position, skinIndex, skinWeight} = body.geometry.attributes;
+  const hand = joints.handR;
+  root.updateMatrixWorld(true);
+  const palm = new THREE.Vector3(), point = new THREE.Vector3();
+  let count = 0;
+  for (let i = 0; i < position.count; i++) {
+    if (skinIndex.getX(i) !== hand.index || skinWeight.getX(i) < .8) continue;
+    palm.add(body.getVertexPosition(i, point).applyMatrix4(body.matrixWorld));
+    count++;
+  }
+  if (!count) return;
+  const socket = new THREE.Object3D();
+  socket.position.copy(hand.bone.worldToLocal(palm.divideScalar(count)));
+  hand.bone.add(socket);
+  // Weathered wood, the head crusted grey with salt.
+  const wood = new THREE.MeshStandardMaterial({color: 0x5f5244, roughness: .94});
+  const salted = new THREE.MeshStandardMaterial({color: 0x8d8579, roughness: .97});
+  const rake = new THREE.Group();
+  rake.name = 'story-salt-rake';
+  const {length, shaft, board, teeth, tooth} = SALT_RAKE;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(...board), salted);
+  head.position.y = tooth + board[1] / 2;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(shaft, shaft * 1.15, length, 7), wood);
+  pole.position.y = tooth + board[1] + length / 2 - .01;
+  const parts = [head, pole];
+  const toothShape = new THREE.BoxGeometry(.014, tooth, .014);
+  for (let i = 0; i < teeth; i++) {
+    const part = new THREE.Mesh(toothShape, salted);
+    part.position.set((i / (teeth - 1) - .5) * (board[0] - .03), tooth / 2, 0);
+    parts.push(part);
+  }
+  for (const part of parts) {
+    part.castShadow = part.receiveShadow = true;
+    rake.add(part);
+  }
+  owned.push(head.geometry, pole.geometry, toothShape, wood, salted);
+  rake.visible = false;
+  root.add(rake);
+  figure.rake = {node: rake, palm: socket};
+}
+
+function fitSaltRake(figure, action) {
+  const {node, palm} = figure.rake;
+  node.visible = action !== 'sit' && action !== 'sleep' && !(figure.seated > .5);
+  if (!node.visible) return;
+  figure.root.updateMatrixWorld(true);
+  palmIn(figure.root, palm, rightPalm);
+  node.position.set(rightPalm.x, rightPalm.y - SALT_RAKE.grip, rightPalm.z);
+}
+
 function updateBandage(figure, show) {
   if (show && !figure.bandage) {
     const forearm = figure.joints.forearmL?.bone, hand = figure.joints.handL?.bone;
@@ -574,6 +634,7 @@ export function createStoryPeopleView(loadAsset) {
       if (disposed || cast !== people) return;
       const figure = makeFigure(person.figure ?? person.id, asset, trialSource(person));
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
+      if ((person.figure ?? person.id) === 'rell' && trialSource(person)) addSaltRake(figure);
       // The dialogue camera may look up this head before the next update places it in the world.
       figure.root.visible = false;
       figures.set(person.id, figure);
@@ -633,6 +694,7 @@ export function createStoryPeopleView(loadAsset) {
             action: at.x === yieldPose.goal.x && at.z === yieldPose.goal.z ? 'stand' : 'walk'} : person;
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
+        if (figure.rake) fitSaltRake(figure, posed.action);
         const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
         const bump = person.carBump;
         const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;
