@@ -251,6 +251,20 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   that his profile is soft with blue-grey stubble on the cheek, and that seated his coat's front panels flare like
   boards. His three old drawings (`moss-town`, `moss-folk` and his rows in `CAST_STAND_INS`) stay until the people
   move into the game, when they are deleted with the code that reads them.
+- **How a walker body carries two heads and two coats (Claude, 7 December 2026).** The two people on one body wear
+  the same hat or headscarf in their photographs, so each body has one carved head shape, taken from its first
+  head's photographs, and both faces are painted onto it: the first face as usual, the second from the `alt-head`
+  photographs, fitted by the eyes, nose and chin, into its own part of the picture. The head's points keep a second
+  set of picture positions that lead to the second face. A piece that belongs to one head only, such as Hesp's loose
+  silver locks, is painted for the other head with whatever that head's photograph shows in the same place. The
+  outer garment (the short coat, the tabard, the vest or the smock) is marked in the file, point by point. The code
+  copies the body's shape once for each look it draws, moves the head to the second face when asked and changes the
+  colour of the marked garment only, so each walker stays one draw at each level of detail and the eight walkers need
+  four files. The second shade is another undyed tone (oatmeal, fawn, grey or peat brown), a clear step lighter or
+  darker so the two people tell apart at 12 m, never a dyed colour. The code takes the head and the shade
+  separately, so the town's crowd can use all four mixes of one body; the eight walkers on Night 2 use the first
+  head with the first shade (walkers 1 to 4, Hesp being walker 4) and the second head with the second shade (walkers
+  5 to 8). Each body keeps its far level of at most 1,740 triangles, which the game will draw for the town's crowd.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
