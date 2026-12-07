@@ -291,6 +291,25 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   lists Wim's, Rell's, Dace's, Moss's and the walkers', with the child's table as a library. Left over: the
   game has no pose for standing a watch for the walkers (its `lookout` pose is the road rat's only), so walkers 2 and
   5 at the exile watch stand.
+- **Walkers, round 2 (Claude, 7 December 2026, 02:19), not yet scored.** Body 2: the head carve now treats only
+  clearly blue pixels as the backdrop (`see_through`), so her dark grey headscarf with its purple cast and the dark
+  curls at her temples are painted from each face's own photograph instead of bleeding brown; the scarf's knot and
+  tails are cut as their own pieces at the back of the head from the head and rear photographs, and the pack, the
+  roll and these pieces are painted only from the rear and side photographs, so no face lands on them. The roll is
+  painted from the photographs' grey wool and toned dustier, not blue. The tabard is toned to oatmeal burlap, and its
+  garment mark is cut by edges read on the front photograph (the collar above row 305, the neck's V down to row 380,
+  the front opening below row 610), so the second shade no longer colours her shirt: 458 of 494 tabard points are
+  marked. Body 1: the coat is toned towards the photograph's dusty brown; walker 5's outline is joined to walker 1's
+  head (`union_second`), and where walker 5's outline is wider, walker 1's picture takes walker 1's own dark hair;
+  the moustache is no longer lifted by the lower face's light, so it keeps its russet. Round 1 read his mouth as his
+  chin: the front photograph measures 7.24 heads tall, and the chin now sits at row 264, so the model stands 7.08
+  heads tall (walker 5 7.11) with a 73 px head at talk distance, and the neck is shorter. Body 1's second shade goes
+  the other way, to peat brown (`WALKER_SHADES` 0.58, 0.50, 0.42). Both bodies' hands rest with the fingers loosely
+  together and slightly curled. Body 1 has 6,493 triangles near and 1,687 far in 505 KB; body 2 has 6,367 near and
+  1,687 far in 507 KB. Sheet: `docs/board/looks/people-night-2-walkers/round-2.jpg`. Left over: the thin red line at
+  walker 5's collar under lamp light was not seen on this round's sheet and was not padded on purpose; the neck's
+  streaks and the brim's underside streaks remain; the pale ring at the roll's end from the side is not done; the
+  scarf may still need more fullness over the crown.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

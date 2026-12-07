@@ -1,4 +1,4 @@
-// The walkers, round 1, on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=walkers PEOPLE_STAND_TRIAL=walkers.
+// The walkers on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=walkers PEOPLE_STAND_TRIAL=walkers.
 // Four people on two bodies: walker 1 and walker 5 wear public/assets/models/wasteland/trial/walker-1.glb, walker 2 and
 // walker 6 wear trial/walker-2.glb. The game itself chooses each one's face and coat shade (WALKER_LOOKS in
 // src/world/story-people-view.js) and scales each body to that walker's height on the cast list.
@@ -376,7 +376,7 @@ export async function walkersStand(context) {
     await call(settle, frames);
   }
   const report = {spot: open, people: {}};
-  await call(text, ['The walkers, round 1: two bodies, each worn by two people with their own face and coat shade (walkers 1 and 5 on body 1, walkers 2 and 6 on body 2)'], 10, 28, 20, '#fff', true);
+  await call(text, ['The walkers, round 2: two bodies, each worn by two people with their own face and coat shade (walkers 1 and 5 on body 1, walkers 2 and 6 on body 2)'], 10, 28, 20, '#fff', true);
   let y = 46;
 
   // The head photographs each face was painted from.

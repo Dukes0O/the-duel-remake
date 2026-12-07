@@ -54,10 +54,10 @@ export const WALKER_LOOKS = Object.freeze({
   'walker-6': Object.freeze({body: 'walker-2', head: 1, shade: 1}),
 });
 // Each body's second shade of its outer garment, multiplying the photographed cloth: another undyed tone, a clear step
-// lighter or darker than the first, never a dyed colour. Body 1's brown-grey coat becomes oatmeal; body 2's oatmeal
-// tabard becomes peat brown.
+// lighter or darker than the first, never a dyed colour. Body 1's brown coat and body 2's oatmeal tabard both become
+// peat brown (body 1's lighter oatmeal shade did not tell walkers 1 and 5 apart at talk distance by day).
 export const WALKER_SHADES = Object.freeze({
-  'walker-1': Object.freeze([1.65, 1.56, 1.32]),
+  'walker-1': Object.freeze([.58, .5, .42]),
   'walker-2': Object.freeze([.52, .46, .4]),
 });
 

@@ -57,15 +57,18 @@ BODIES = {
             'kneeL': (410, 1085, 0.), 'kneeR': (596, 1085, 0.),
             'ankleL': (398, 1395, .02), 'ankleR': (600, 1395, .02),
         },
-        'collar': 262, 'hem': 805, 'garment': 'coat',
+        'collar': 282, 'hem': 805, 'garment': 'coat',
         # The chin (the foot of his goatee) on the body photograph, the row his neck runs to inside his collar; then
         # each head photograph's centre column, crown row (set by `set_crowns`) and chin row, and its eyes' row.
-        'head': {'chin': 240, 'neck_to': 284, 'close': {'front': [512, None, 1032], 'side': [451, None, 1109]},
+        # Round 1 read his chin at row 240, his mouth: on the photograph he is 7.24 heads tall, hat and all.
+        'head': {'chin': 264, 'neck_to': 300, 'close': {'front': [512, None, 1032], 'side': [451, None, 1109]},
                  'eyes': {'front': 751, 'side': 836}},
         # The second face's own measures on the alt-head photographs: eyes' row, chin row, the nose tip's column.
         'second': {'front': {'eyes': 747, 'chin': 990, 'nose': 520}, 'side': {'eyes': 771, 'chin': 990, 'nose': 205},
                    'first_nose': {'front': 512, 'side': 213}},
         'hair_open': 6,
+        # Walker 5's light curls under the brim reach wider than walker 1's head: the head is carved to both outlines.
+        'union_second': True,
         # The head photographs' outlines, kept only between two columns on each row given (row, left, right); rows
         # between are drawn straight. The brim of his hat and his pack's top are cut off, and built on their own.
         'keep': {
@@ -79,25 +82,27 @@ BODIES = {
         # His hat's brim (`add_brim`), on the first front head photograph's rows: the inner edge's and outer edge's
         # half width across and half depth (metres), their centres behind the head's middle (metres), and the rows of
         # each edge at the front, the sides and the back.
-        'brim': {'inner': (.076, .09, .02), 'outer': (.142, .146, .02),
+        'brim': {'inner': (.087, .103, .023), 'outer': (.162, .167, .023),
                  'inner_rows': (645, 680, 714), 'outer_rows': (602, 810, 857), 'thick': .007, 'around': 30},
         'neck': (.05, .05), 'neck_in_collar': .12,
         'shadow_lift': {'walker-1-head-front.jpg': ((850, 1040), (360, 680), 30, 1.35, 140, (60, 20)),
                         'walker-1-head-left.jpg': ((900, 1110), (150, 520), 30, 1.35, 136, (60, 20)),
-                        'walker-1-alt-head-front.jpg': ((830, 1000), (380, 680), 30, 1.3, 150, (60, 20)),
-                        'walker-1-alt-head-left.jpg': ((840, 1000), (150, 480), 30, 1.3, 150, (60, 20))},
+                        # Walker 5's russet moustache is left out of the lift, so it stays as full and dark as in
+                        # his photographs: the lift starts below it.
+                        'walker-1-alt-head-front.jpg': ((905, 1000), (380, 680), 30, 1.3, 150, (30, 20)),
+                        'walker-1-alt-head-left.jpg': ((905, 1000), (150, 480), 30, 1.3, 150, (30, 20))},
         # His palms face forward on the body photographs: the skin in each hand's box is brought to his face's colour,
         # from these rows and columns of the first front head photograph (his cheek).
         'hand_skin': ((790, 870), (380, 450)),
-        'hand_pose': {s: {'index': (20, 30, 16), 'middle': (24, 34, 18), 'ring': (28, 38, 20), 'pinky': (32, 40, 20),
-                          'thumb': (8, 12, 8)} for s in 'LR'},
+        'hand_pose': {s: {'index': (8, 10, 6), 'middle': (10, 12, 7), 'ring': (12, 14, 8), 'pinky': (14, 16, 9),
+                          'thumb': (4, 6, 4)} for s in 'LR'},
         'hand_length': math.dist((890, 705), (965, 800)) * H1,
         'hands': {'curl': 1.2, 'photo': {
             'front': {'L': (25, 690, 150, 820), 'R': (870, 690, 995, 820)},
             'rear': {'L': (870, 690, 995, 820), 'R': (25, 690, 150, 820)},
             'side': (860, 690, 975, 820), 'left': (860, 690, 975, 820)}},
         'shells': [
-            {'name': 'coat', 'kind': 'column', 'rows': (262, 805), 'around': 18, 'power': 2.4, 'limit': 'armpits',
+            {'name': 'coat', 'kind': 'column', 'rows': (282, 805), 'around': 18, 'power': 2.4, 'limit': 'armpits',
              'outline_error': .005, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., .5),
              'slits': {'front': 700}, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
@@ -108,9 +113,9 @@ BODIES = {
         ],
         # The coat's own outline where the bedroll and pack cross it, while the coat is measured (row, left, right).
         'outline': {
-            'front': ((262, 455, 560), (280, 425, 590), (300, 385, 628), (330, 352, 660), (360, 338, 672),
+            'front': ((282, 440, 575), (300, 400, 615), (330, 352, 660), (360, 338, 672),
                       (400, 330, 680), (575, 335, 676), (600, 330, 680), (650, 328, 682), (700, 335, 676), (725, 335, 678)),
-            'side': ((262, 440, 540), (300, 420, 545), (350, 395, 548), (400, 378, 548), (450, 370, 548),
+            'side': ((282, 435, 542), (300, 420, 545), (350, 395, 548), (400, 378, 548), (450, 370, 548),
                      (500, 365, 548), (550, 362, 552), (600, 362, 562), (650, 362, 575), (700, 364, 578),
                      (750, 362, 582), (805, 358, 586)),
         },
@@ -120,6 +125,8 @@ BODIES = {
         'pack': {'across': 0., 'half': .135, 'front': .112, 'back': .265, 'top': 290, 'bottom': 590,
                  'photo': {'front': (408, 285, 620, 600), 'rear': (408, 285, 620, 600), 'side': (545, 290, 672, 585),
                            'left': (545, 290, 672, 585)}},
+        # His coat as the game lights it by day read cool slate: brought back to the photograph's dusty brown.
+        'tones': {'coat': (1.1, 1.0, .84)},
         'roll': {'across': 0., 'half': .255, 'depth': .18, 'size': (.085, .064), 'row': 640,
                  'photo': {'front': (307, 603, 715, 702), 'rear': (307, 603, 715, 702), 'side': (525, 590, 675, 690),
                            'left': (525, 590, 675, 690)}},
@@ -147,12 +154,15 @@ BODIES = {
         'second': {'front': {'eyes': 729, 'chin': 943, 'nose': 543}, 'side': {'eyes': 857, 'chin': 1050, 'nose': 182},
                    'first_nose': {'front': 520, 'side': 120}},
         'hair_open': 6,
-        # Her curls beside the cheeks and the knot and tails of her headscarf behind the neck are cut off.
+        # Her headscarf is grey with a purple cast and her curls are dark: only a clearly blue pixel is backdrop.
+        'see_through': (40, 20),
+        # Her curls at the temples are kept; below them, the curls beside her jaw and the knot and tails of her
+        # headscarf behind her neck are cut off (the knot and tails are built as their own pieces).
         'keep': {
-            'walker-2-head-front.jpg': ((600, 225, 795), (700, 290, 750), (800, 315, 725), (880, 360, 680), (1000, 390, 650)),
+            'walker-2-head-front.jpg': ((600, 225, 795), (700, 245, 785), (780, 300, 735), (880, 360, 680), (1000, 390, 650)),
             'walker-2-head-left.jpg': ((450, 60, 900), (700, 40, 830), (800, 40, 760), (900, 60, 700), (1000, 200, 640),
                                        (1100, 250, 620)),
-            'walker-2-alt-head-front.jpg': ((560, 270, 800), (700, 300, 790), (800, 330, 760), (900, 370, 720),
+            'walker-2-alt-head-front.jpg': ((560, 260, 810), (720, 285, 800), (820, 330, 760), (900, 370, 720),
                                             (1000, 400, 690)),
             'walker-2-alt-head-left.jpg': ((600, 150, 720), (800, 150, 680), (900, 150, 640), (1000, 160, 600),
                                            (1100, 300, 580)),
@@ -164,8 +174,8 @@ BODIES = {
                         'walker-2-alt-head-front.jpg': ((830, 950), (350, 740), 30, 1.3, 118, (60, 20)),
                         'walker-2-alt-head-left.jpg': ((930, 1055), (170, 480), 30, 1.3, 118, (60, 20))},
         'hand_skin': ((690, 760), (360, 440)),
-        'hand_pose': {s: {'index': (14, 22, 12), 'middle': (18, 26, 14), 'ring': (22, 30, 16), 'pinky': (26, 32, 16),
-                          'thumb': (6, 10, 6)} for s in 'LR'},
+        'hand_pose': {s: {'index': (8, 10, 6), 'middle': (10, 12, 7), 'ring': (12, 14, 8), 'pinky': (14, 16, 9),
+                          'thumb': (4, 6, 4)} for s in 'LR'},
         'hand_length': math.dist((875, 692), (950, 812)) * body_scale(1.63),
         'hands': {'curl': 1.2, 'photo': {
             'front': {'L': (40, 685, 165, 830), 'R': (855, 685, 975, 830)},
@@ -194,9 +204,25 @@ BODIES = {
                  'photo': {'front': (355, 300, 612, 600), 'rear': (355, 300, 612, 600), 'side': (565, 295, 690, 612),
                            'left': (565, 295, 690, 612)}},
         'roll': {'across': 0., 'half': .23, 'depth': .2, 'size': (.052, .05), 'row': 287,
-                 # Painted from the back and side photographs only: from the front her head and neck cross it.
-                 'photo': {'front': (312, 243, 707, 332), 'rear': (312, 243, 707, 332), 'side': (645, 238, 742, 330),
-                           'left': (645, 238, 742, 330)}},
+                 # Painted from the back and side photographs only, inside the wool: from the front her head and neck
+                 # cross it.
+                 'photo': {'front': (318, 250, 700, 326), 'rear': (318, 250, 700, 326), 'side': (652, 244, 736, 324),
+                           'left': (652, 244, 736, 324)}},
+        # Her headscarf's knot at the nape and its two tails hanging behind her neck to the bedroll, each cut from the
+        # back and side photographs (centre across and behind, half width and depth, top and bottom rows).
+        'pieces': [
+            {'name': 'knot', 'joint': 'head', 'centre': (0., .125), 'half': (.032, .028), 'rows': (172, 215),
+             'photo': {'front': (472, 172, 540, 215), 'rear': (472, 172, 540, 215), 'side': (565, 172, 628, 215),
+                       'left': (565, 172, 628, 215)}},
+            {'name': 'tails', 'joint': 'head', 'centre': (0., .135), 'half': (.05, .012), 'rows': (208, 248),
+             'photo': {'front': (445, 208, 565, 248), 'rear': (445, 208, 565, 248), 'side': (575, 208, 640, 248),
+                       'left': (575, 208, 640, 248)}},
+        ],
+        # The game's light washed her tabard pale and her bedroll blue: both brought to the photograph's dusty cloth.
+        'tones': {'tabard': (.92, .87, .8), 'roll': (1.08, .96, .8)},
+        # Only the tabard takes the second shade: the front photograph shows her shirt above row 305 (the collar),
+        # in the tabard's V at the neck down to row 380, and in its front opening below row 610.
+        'garment_edges': {'top': 305, 'neck': (380, .05), 'opening': (610, .02)},
         'tint': (.9, .88, .86), 'atlas': 1024, 'quality': 72, 'max_triangles': 6500, 'far_triangles': 1740,
         'max_bytes': 520000,
     },
@@ -254,19 +280,75 @@ def head_shot(*arguments):
     if edges:
         keep_between(shot.mask, edges)
         shot.mask[edges[-1][0]:] = False
+    added = None
+    if SPEC.get('union_second') and name in first_heads(SPEC):
+        own = shot.mask.copy()
+        add_second_outline(shot.mask, name)
+        added = shot.mask & ~own
     shot.mask = opened(shot.mask, SPEC['hair_open'])
     rgb = shot.photo.rgb().astype(float)
-    bluish = rgb[..., 2] > rgb[..., 0] - 4
+    if added is not None:
+        # The first face's own dark hair where only the second head's outline reaches: its colour, read from the
+        # darkest hair beside his temples, with the photograph's own grain, never smeared from the brim or the skin.
+        eyes = SPEC['head']['eyes']['front' if first_heads(SPEC)[name] == 'front' else 'side']
+        band = np.zeros_like(added)
+        band[eyes - 140:eyes + 40] = True
+        light = rgb.mean(axis=2)
+        dark = band & ~added & B['shrink'](shot.mask, 4) & (light < 55) & ~(rgb[..., 2] > rgb[..., 0] + 10)
+        hair = rgb[dark].mean(axis=0)
+        grain = np.random.default_rng(5).normal(1., .18, int(added.sum()))[:, None]
+        print(f'  {name}: {int(added.sum())} pixels take his own hair, colour {hair.round()}')
+    # The backdrop seen through the hair is filled from beside it. A grey-purple headscarf or dark curls are as blue
+    # as red, so a body that wears one names how much bluer than red and green the backdrop must be.
+    through = SPEC.get('see_through')
+    bluish = ((rgb[..., 2] - rgb[..., 0] > through[0]) & (rgb[..., 2] - rgb[..., 1] > through[1]) if through
+              else rgb[..., 2] > rgb[..., 0] - 4)
     known = B['shrink'](shot.mask, 3) & ~bluish
     shot.photo.bleed(known, passes=16)
     shot.photo._rgb = None
     shot.rgb = shot.photo.rgb().astype(np.float32)
+    if added is not None:
+        shot.rgb[added] = np.clip(hair[None, :] * grain, 0, 255)
     shot.near = B['grow'](shot.mask, 3)
     print(f'  {name}: {before - int(shot.mask.sum())} pixels cut off the outline')
     lift = SPEC['shadow_lift'].get(name)
     if lift:
         lift_shadows(shot, *lift)
     return shot
+
+
+def first_heads(spec):
+    return {Path(spec['photos'].format('head-' + view)).name: view for view in ('front', 'left')}
+
+
+def add_second_outline(mask, name):
+    """Where the second head's outline (fitted as `fit_second` fits it) is wider than the first's, above the middle
+    of the face, the carved head takes it too, so the second face's curls under a brim are carved. The first
+    photograph shows backdrop there, which is filled from beside it like the backdrop seen through the hair: the first
+    face takes its own dark hair there, never the blue."""
+    view = first_heads(SPEC)[name]
+    key = 'front' if view == 'front' else 'side'
+    centre, crown, chin = SPEC['head']['close'][key]
+    centre2, crown2, chin2 = fit_second(SPEC)[key]
+    folder = root / 'tools/blender/references'
+    other = Path(SPEC['alt_photos'].format('head-' + view))
+    rgb = B['Photo'](folder / other).rgb().astype(int)
+    alt = (rgb[:, :, 2] - rgb[:, :, 0] < 65) | (rgb[:, :, 2] - rgb[:, :, 1] < 52)
+    edges = SPEC['keep'].get(other.name)
+    if edges:
+        keep_between(alt, edges)
+        alt[edges[-1][0]:] = False
+    alt = opened(alt, SPEC['hair_open'])
+    ratio = (chin2 - crown2) / (chin - crown)
+    eyes = SPEC['head']['eyes'][key]
+    last = int(eyes + (chin - eyes) * .5)
+    rows, cols = np.mgrid[0:last, 0:mask.shape[1]]
+    r2 = np.clip(np.round(crown2 + (rows - crown) * ratio).astype(int), 0, alt.shape[0] - 1)
+    c2 = np.clip(np.round(centre2 + (cols - centre) * ratio).astype(int), 0, alt.shape[1] - 1)
+    before = int(mask[:last].sum())
+    # Only near the first head's own outline: the curls, not a second head's whole shape.
+    mask[:last] |= alt[r2, c2] & B['grow'](mask, 30)[:last]
+    print(f"  {name}: {int(mask[:last].sum()) - before} pixels of the second head's outline added")
 
 
 def lift_shadows(shot, rows, cols, radius, most, level, fades=(60, 60)):
@@ -410,6 +492,13 @@ def box_solid(name, centre, half_x, half_y, top, bottom, around=12, power=4.):
     return verts, faces, uvs, (girth, float(travel[-1]))
 
 
+def behind(person):
+    """The photographs that see what a person carries on the back: the back and the sides. Each point takes them by
+    the way it faces from the body's middle; the front photograph, which shows the chest or the face where the
+    piece's box lies, never paints it."""
+    return {name: person.shots[name] for name in ('rear', 'side', 'left')}
+
+
 def add_box(person, spec):
     """The pack as a solid on his back, fixed to the chest, painted only from the pack's own boxes."""
     top, bottom = person.z(spec['top']), person.z(spec['bottom'])
@@ -417,7 +506,8 @@ def add_box(person, spec):
     verts, faces, uvs, size = box_solid('pack', centre, spec['half'], (spec['back'] - spec['front']) / 2, top, bottom)
     obj = B['make_object']('pack', verts, faces, {'chest': np.ones(len(verts))}, uvs)
     boxes = {name: B['fit_box'](person.shots[name], verts, box) for name, box in spec['photo'].items()}
-    person.parts.append({'name': 'pack', 'object': obj, 'size': size, 'rings': True, 'carry': boxes, 'side': ''})
+    person.parts.append({'name': 'pack', 'object': obj, 'size': size, 'rings': True, 'carry': boxes, 'side': '',
+                         'shots': behind(person)})
     print(f'  pack: {len(faces) * 2} triangles')
 
 
@@ -436,8 +526,50 @@ def add_roll(person, spec):
     girth = float(np.linalg.norm(np.roll(rings, -1, axis=1) - rings, axis=2).sum(axis=1).max())
     boxes = {name: B['fit_box'](person.shots[name], verts, box) for name, box in spec['photo'].items()}
     person.parts.append({'name': 'roll', 'object': obj, 'size': (girth, float(travel[-1])), 'rings': True,
-                         'carry': boxes, 'side': ''})
+                         'carry': boxes, 'side': '', 'shots': behind(person)})
     print(f'  roll: {len(faces) * 2} triangles')
+
+
+def add_pieces(person, pieces):
+    """Small solids cut from the photographs and fixed to one joint, such as a headscarf's knot and its tails: each a
+    rounded upright box, painted only from its own boxes on the body photographs."""
+    for piece in pieces:
+        top, bottom = person.z(piece['rows'][0]), person.z(piece['rows'][1])
+        centre = np.array((piece['centre'][0], piece['centre'][1], 0.))
+        verts, faces, uvs, size = box_solid(piece['name'], centre, *piece['half'], top, bottom, around=10, power=2.6)
+        obj = B['make_object'](piece['name'], verts, faces, {piece['joint']: np.ones(len(verts))}, uvs)
+        boxes = {name: B['fit_box'](person.shots[name], verts, box) for name, box in piece['photo'].items()}
+        person.parts.append({'name': piece['name'], 'object': obj, 'size': size, 'rings': True, 'carry': boxes,
+                             'side': '', 'shots': behind(person)})
+        print(f'  {piece["name"]}: {len(faces) * 2} triangles')
+
+
+def part_cells(person, image):
+    """Each part's place in the picture, as rows and columns of the image's pixels (bottom row first)."""
+    size = image.size[0]
+    cells = {}
+    for part in person.parts:
+        layer = part['object'].data.uv_layers[0].data
+        uv = np.empty(len(layer) * 2)
+        layer.foreach_get('uv', uv)
+        uv = uv.reshape(-1, 2)
+        lo, hi = np.floor(uv.min(axis=0) * size).astype(int) - 4, np.ceil(uv.max(axis=0) * size).astype(int) + 4
+        cells[part['name']] = (max(lo[1], 0), min(hi[1], size), max(lo[0], 0), min(hi[0], size))
+    return cells
+
+
+def tone_cells(person, image, tones):
+    """The named parts' pictures multiplied by a colour: a cloth brought nearer the photograph's own as the game
+    lights it (warmer, dustier), never brighter than the photograph."""
+    size = image.size[0]
+    pixels = np.empty(size * size * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(size, size, 4)
+    for name, (r0, r1, c0, c1) in part_cells(person, image).items():
+        if name in tones:
+            pixels[r0:r1, c0:c1, :3] = np.clip(pixels[r0:r1, c0:c1, :3] * np.array(tones[name], np.float32), 0, 1)
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
 
 
 def add_brim(person, spec, shots):
@@ -504,11 +636,27 @@ def second_uvs(person, caps):
     bpy.data.objects.remove(second['object'])
 
 
-def mark_garment(person, caps, name):
-    """`_garment`: 1 on every point of the outer garment, 0 elsewhere."""
+def mark_garment(person, caps, name, edges=None):
+    """`_garment`: 1 on every point of the outer garment, 0 elsewhere. With `edges`, read on the front photograph,
+    the shell's points where the photograph shows the shirt and not the garment are left unmarked, so the second shade
+    colours the garment alone: above its top edge (the collar), inside its neck opening at the front (its lowest row
+    and half width), and inside its front opening below the belt (its top row and half width)."""
     for part in [*(p['object'] for p in person.parts), caps]:
-        attribute = part.data.attributes.new('_garment', 'FLOAT', 'POINT')
-        attribute.data.foreach_set('value', np.full(len(part.data.vertices), 1. if part.name == name else 0.))
+        mesh = part.data
+        values = np.full(len(mesh.vertices), 1. if part.name == name else 0.)
+        if part.name == name and edges:
+            co = np.empty(len(mesh.vertices) * 3)
+            mesh.vertices.foreach_get('co', co)
+            x, y, z = co.reshape(-1, 3).T
+            front = y < person.joints['chest'][1]
+            neck_row, neck_half = edges['neck']
+            opening_row, opening_half = edges['opening']
+            shirt = (z > person.z(edges['top'])) | (front & (z > person.z(neck_row)) & (np.abs(x) < neck_half)) | \
+                (front & (z < person.z(opening_row)) & (np.abs(x) < opening_half))
+            values[shirt] = 0.
+            print(f'  {name}: {int(values.sum())} of {len(values)} points marked as the garment')
+        attribute = mesh.attributes.new('_garment', 'FLOAT', 'POINT')
+        attribute.data.foreach_set('value', values)
 
 
 def light_caps(person, caps, spec):
@@ -609,10 +757,14 @@ def build(key, spec):
         add_box(person, spec['pack'])
     if spec.get('roll'):
         add_roll(person, spec['roll'])
+    if spec.get('pieces'):
+        add_pieces(person, spec['pieces'])
     image, caps = B['paint'](person)
+    if spec.get('tones'):
+        tone_cells(person, image, spec['tones'])
     light_caps(person, caps, spec)
     second_uvs(person, caps)
-    mark_garment(person, caps, spec['garment'])
+    mark_garment(person, caps, spec['garment'], spec.get('garment_edges'))
     B['fit_rest_pose'](person, caps)
     material = B['material_for'](person, image)
     objects = [part['object'] for part in person.parts] + [caps]
