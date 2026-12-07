@@ -6,6 +6,14 @@ A 3D browser arcade racer with two-lap circuits, gravel shortcuts, mountain clim
 
 ### What players get now
 
+- **One Show Night board for everyone (7 December).** Everyone who plays on this laptop now shares one Show Night
+  board: each player's best score in each Bowl event. It shows in the Bowl's night picker and on the race leaderboard
+  screen, and it is kept as a file in `Documents\The Duel\saves`, so Chrome losing its storage cannot wipe it. A
+  player's name goes on the board the first time a Show Night score is saved, with every best that player already
+  has. After this release the black game window must be closed and the game started again once.
+- **Smaller fixes (7 December).** In the extra controller setup, a short press of Back no longer counts as the
+  one-second hold that finishes setup when the game is slow for a frame. The one-time rebuild of the two careers
+  Chrome lost on 5 December has run, so its code and notice are gone.
 - **Careers kept on the laptop too (6 December).** Chrome has deleted the saved careers three times.
   The game now also writes a copy of the career to `Documents\The Duel\saves` on this laptop
   about ten seconds after it saves, keeping the newest 20 and one a day for 30 days. If Chrome

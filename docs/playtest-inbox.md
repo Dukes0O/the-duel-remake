@@ -6,7 +6,7 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+The release of 7 December is in progress (Claude, Release Manager): the live folder is being updated.
 
 ## Questions with no card
 
