@@ -206,14 +206,11 @@ export function storyBodyId(figure) {
 // The body a person is drawn with in a figure. Only Night 2's twelve people, as themselves, wear their rebuilt bodies.
 // Anyone else drawn with one of their figures, named or not (Captain Imre, Ratchet's stallholders, the Tin Town
 // exiles' watch), keeps that figure's old drawing until he or she has a body of his or her own
-// (PEOPLE-REBUILD-BORROWERS), so nobody wears a Walker's carved face. Moss's work in the open world, at Bess and about
-// Tin Town, uses the tools his town drawing carries, so there he keeps it until his rebuilt body takes his tools and
-// movements, the next step of PEOPLE-REBUILD-NIGHT-2.
-export function bodyIdFor(id, figure = id, {open = false} = {}) {
+// (PEOPLE-REBUILD-BORROWERS), so nobody wears a Walker's carved face.
+export function bodyIdFor(id, figure = id) {
   const own = storyBodyId(figure);
-  if (!Object.hasOwn(NIGHT_2_BODIES, figure)) return own;
-  if (id !== figure) return figure === 'moss' ? 'moss-town' : figure + '-old';
-  return open && id === 'moss' ? 'moss-town' : own;
+  if (!Object.hasOwn(NIGHT_2_BODIES, figure) || id === figure) return own;
+  return figure === 'moss' ? 'moss-town' : figure + '-old';
 }
 
 // Use the actual drawn body here, even when it is an already-dressed copy
@@ -229,7 +226,6 @@ export const CAST_STAND_INS = Object.freeze([
   ['gasket', 'sump', 'Somebody Else’s Flag when the Bus Ring brings the rope'],
   ['pim', 'walker-1-old', 'Rail Halt outpost'],
   ['pim', 'walker-7-old', 'Home Ground’s Iron Mule halt'],
-  ['moss', 'moss-town', 'His work in the open world, at Bess, about Tin Town and Home Ground’s hens delivery'],
   ['moss', 'cinder-procedural', 'Slow Ride beside Big Bess'],
   ['bo', 'wim-old', 'Miss Quill’s school outpost'],
   ['clinkers-boy', 'tin-child', 'Night 5 gate'],

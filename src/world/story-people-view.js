@@ -34,16 +34,16 @@ export const FAR_LEVEL_METRES = 12;
 // (src/world/scablands-drawn-feet.js). A scene's shift that does not know the option ignores it.
 const ON_FOOT = Object.freeze({standOnDrawnSurface: true});
 
-// The body a person is drawn with: anyone who borrows a rebuilt Night 2 figure keeps its old drawing, and so does Moss
-// at his work in the open world (bodyIdFor in src/world/cast.js).
-function drawnBody(person, open) {
-  const body = bodyIdFor(person.id, person.figure ?? person.id, {open});
+// The body a person is drawn with: anyone who borrows a rebuilt Night 2 figure keeps its old drawing (bodyIdFor in
+// src/world/cast.js).
+function drawnBody(person) {
+  const body = bodyIdFor(person.id, person.figure ?? person.id);
   if (!allowsCastBody(person.id, body)) throw new Error(person.id + ' has an unlisted body: ' + body);
   return CAST_BODIES[body];
 }
 
-function sourceFor(person, open) {
-  return trialSource(person) ?? drawnBody(person, open).source;
+function sourceFor(person) {
+  return trialSource(person) ?? drawnBody(person).source;
 }
 
 // PEOPLE-TRIAL: only the camera stand names a trial body on a person. No job, save or screen sets `trialBody`. A body
@@ -541,9 +541,15 @@ function poseTinTask(figure, person, clock) {
   if (pose) {
     const stroke = person.action === 'scrub' ? .20*Math.sin(clock*2.5) : 0;
     const stir = person.action === 'cook' || person.action === 'bank-kiln' ? .18*Math.sin(clock*2) : 0;
-    poseBone(joints.upper_armL, pose[0]+stroke, 0, .21);
-    poseBone(joints.forearmL, pose[1]);
-    poseBone(joints.upper_armR, pose[2]+stroke, stir, -.21);
+    // Moss on his rebuilt body scrubs with the deck brush in his right hand alone, his left arm at rest, and carries
+    // his pail out from his coat (MOSS_TOOLS).
+    const tools = !!figure.mossTools;
+    if (!(tools && person.action === 'scrub')) {
+      poseBone(joints.upper_armL, pose[0]+stroke, 0, .21);
+      poseBone(joints.forearmL, pose[1]);
+    }
+    poseBone(joints.upper_armR, pose[2]+stroke, stir,
+      tools && person.action === 'carry-bucket' ? MOSS_TOOLS.pailSpread : -.21);
     poseBone(joints.forearmR, pose[3]-stroke*.5);
     poseBone(joints.chest, pose[4]);
     poseBone(joints.head, pose[5], figure.facing.headYaw*.32);
@@ -888,6 +894,96 @@ function fitLantern(figure, action, clock, night) {
   node.rotation.set(Math.sin(clock * 1.3) * LANTERN.sway * .6, 0, Math.sin(clock * 1.7 + .8) * LANTERN.sway);
 }
 
+// Moss's work tools on his rebuilt body (PEOPLE-REBUILD-NIGHT-2), built here like Dace's lantern in place of those his
+// old town drawing carried (`moss_scrub_*` and `moss_carry-bucket_*` in `town/open-figures.glb`), at their sizes: a
+// long-handled deck brush and a tin pail, in his right hand. Sizes in metres. Scrubbing, the brush's head rests flat on
+// the floor `ahead` of his hand and `inward` of it, follows his hand's stroke, and its shaft runs up through his fist;
+// his left arm stays at rest. The pail hangs from its bail in his fist, and `pailSpread` turns his arm out (radians) so
+// that it clears his long coat.
+const MOSS_TOOLS = Object.freeze({shaft: 1.45, thick: .015, head: [.28, .05, .075], bristle: .05, ahead: .74,
+  inward: .1, pail: {top: .11, foot: .088, tall: .2, bail: .11}, pailSpread: .17});
+
+function addMossTools(figure) {
+  const {root, owned} = figure;
+  const socket = rightHandSocket(figure);
+  if (!socket) return;
+  const at = unevenAt;
+  const material = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .95});
+  const tinMaterial = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .8});
+  const wood = new THREE.Color(0x6f6555), grime = new THREE.Color(0x3a3229), bristles = new THREE.Color(0x2a241d);
+  const tin = new THREE.Color(0x67655e), rust = new THREE.Color(0x5a3a26), dark = new THREE.Color(0x2c2a26);
+  const {shaft, thick, head: [wide, high, deep], bristle} = MOSS_TOOLS;
+  // The shaft stands up from the head's middle along +y: weathered wood, dark with handling and wet grime low down.
+  const shaftShape = roughen(new THREE.CylinderGeometry(thick, thick * 1.1, shaft, 6, 3).translate(0, shaft / 2, 0), .002);
+  paintPoints(shaftShape, (x, y, z, colour) => colour.copy(wood).multiplyScalar(.8 + .3 * at(x, y, z))
+    .lerp(grime, Math.max(0, 1 - y / .5) * .7));
+  const shaftMesh = new THREE.Mesh(shaftShape, material);
+  shaftMesh.name = 'moss_scrub_shaft';
+  // The head lies flat: a wooden stock over a block of worn black bristles, the bristles' feet on the floor.
+  const stock = roughen(new THREE.BoxGeometry(wide, high, deep, 4, 1, 1).translate(0, bristle + high / 2, 0), .003);
+  paintPoints(stock, (x, y, z, colour) => colour.copy(wood).multiplyScalar(.75 + .3 * at(x, y, z)).lerp(grime, .35));
+  const tufts = roughen(new THREE.BoxGeometry(wide - .01, bristle, deep - .012, 6, 1, 1).translate(0, bristle / 2, 0),
+    .004);
+  paintPoints(tufts, (x, y, z, colour) => colour.copy(bristles).multiplyScalar(.8 + .4 * at(x, y, z)));
+  const headParts = [new THREE.Mesh(stock, material), new THREE.Mesh(tufts, material)];
+  const [headMesh] = joinPieces(headParts);
+  headMesh.name = 'moss_scrub_head';
+  const brush = new THREE.Group();
+  brush.name = 'moss_scrub_brush';
+  shaftMesh.castShadow = shaftMesh.receiveShadow = true;
+  brush.add(headMesh, shaftMesh);
+  // The pail, from the bail's top in his fist down: the bail's arch, the rolled rim, and the dull, rusted, tapered tin.
+  const {top, foot, tall, bail} = MOSS_TOOLS.pail;
+  const paintPail = (geometry, sooty = 0) => paintPoints(roughen(geometry, .002), (x, y, z, colour) => {
+    colour.copy(tin).multiplyScalar(.8 + .3 * at(x, y, z));
+    const column = Math.round((Math.atan2(z, x) + 4) * 8);
+    if (chance(column * 5 + Math.round((y + 1) * 30)) > .7) colour.lerp(rust, .7);
+    colour.lerp(dark, sooty);
+  });
+  const piece = (geometry, x = 0, y = 0, z = 0) => {
+    const mesh = new THREE.Mesh(geometry, tinMaterial);
+    mesh.position.set(x, y, z);
+    return mesh;
+  };
+  const arch = piece(paintPail(new THREE.TorusGeometry(bail, .004, 3, 10, Math.PI), .5), 0, -bail);
+  arch.rotation.y = Math.PI / 2;
+  const rim = piece(paintPail(new THREE.TorusGeometry(top, .006, 3, 12), .2), 0, -bail);
+  rim.rotation.x = Math.PI / 2;
+  const pailParts = [arch, rim,
+    piece(paintPail(new THREE.CylinderGeometry(top, foot, tall, 12, 1, true)), 0, -bail - tall / 2),
+    piece(paintPail(new THREE.CircleGeometry(foot, 12).rotateX(Math.PI / 2), .3), 0, -bail - tall)];
+  const pail = new THREE.Group();
+  pail.name = 'moss_carry-bucket_pail';
+  for (const mesh of joinPieces(pailParts)) pail.add(Object.assign(mesh, {name: 'moss_carry-bucket_tin'}));
+  tinMaterial.side = THREE.DoubleSide;
+  owned.push(shaftShape, headMesh.geometry, ...pail.children.map(mesh => mesh.geometry), material, tinMaterial);
+  brush.visible = pail.visible = false;
+  root.add(brush, pail);
+  figure.mossTools = {brush, shaft: shaftMesh, pail, palm: socket};
+}
+
+const brushUp = new THREE.Vector3(0, 1, 0), brushAim = new THREE.Vector3();
+
+function fitMossTools(figure, action, clock) {
+  const {brush, shaft, pail, palm} = figure.mossTools;
+  const standing = !(figure.seated > .5);
+  brush.visible = standing && action === 'scrub';
+  pail.visible = standing && action === 'carry-bucket';
+  if (!brush.visible && !pail.visible) return;
+  figure.root.updateMatrixWorld(true);
+  palmIn(figure.root, palm, rightPalm);
+  if (brush.visible) {
+    brush.position.set(rightPalm.x - Math.sign(rightPalm.x) * MOSS_TOOLS.inward, 0, rightPalm.z + MOSS_TOOLS.ahead);
+    shaft.position.set(0, MOSS_TOOLS.bristle + MOSS_TOOLS.head[1] / 2, 0);
+    brushAim.subVectors(rightPalm, brush.position).sub(shaft.position).normalize();
+    shaft.quaternion.setFromUnitVectors(brushUp, brushAim);
+  }
+  if (pail.visible) {
+    pail.position.copy(rightPalm).y += .015;
+    pail.rotation.set(Math.sin(clock * 2.6) * .05, 0, Math.sin(clock * 1.9 + .7) * .04);
+  }
+}
+
 function updateBandage(figure, show) {
   if (show && !figure.bandage) {
     const forearm = figure.joints.forearmL?.bone, hand = figure.joints.handL?.bone;
@@ -925,14 +1021,14 @@ export function createStoryPeopleView(loadAsset) {
   const assets = new Map(), figures = new Map(), looks = new Map();
   let cast = EMPTY, time = null, disposed = false;
   const populate = async (people, open) => {
-    const sources = people.map(person => sourceFor(person, open));
+    const sources = people.map(sourceFor);
     for (const url of sources) {
       if (!assets.has(url)) assets.set(url, Promise.resolve().then(() => loadAsset(url)));
     }
     await Promise.all(people.map(async (person, index) => {
       const asset = await assets.get(sources[index]);
       if (disposed || cast !== people) return;
-      const drawn = drawnBody(person, open), figureId = person.figure ?? person.id;
+      const drawn = drawnBody(person), figureId = person.figure ?? person.id;
       const trial = trialSource(person);
       const figure = makeFigure(figureId, asset, drawn, trial, person.trialLevel ?? (trial ? 'near' : null));
       const look = walkerLook(person, drawn);
@@ -949,6 +1045,7 @@ export function createStoryPeopleView(loadAsset) {
       const rebuilt = !!trial || drawn.source.startsWith(STORY_SOURCES.people);
       if (figureId === 'rell' && trial) addSaltRake(figure);
       if (figureId === 'dace' && rebuilt) addLantern(figure);
+      if (figureId === 'moss' && rebuilt) addMossTools(figure);
       // The dialogue camera may look up this head before the next update places it in the world.
       figure.root.visible = false;
       figures.set(person.id, figure);
@@ -1015,6 +1112,7 @@ export function createStoryPeopleView(loadAsset) {
           window ? 0 : shift, !!worldJob.open, wave);
         if (figure.rake) fitSaltRake(figure, posed.action);
         if (figure.lantern) fitLantern(figure, posed.action, clock, worldNight(worldJob));
+        if (figure.mossTools) fitMossTools(figure, posed.action, clock);
         const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
         const bump = person.carBump;
         const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;

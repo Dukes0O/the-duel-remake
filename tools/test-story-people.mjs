@@ -194,7 +194,7 @@ const approvedBorrowers = {
   'grower-1': 'tappet',
   hetty: 'miss-pell',
   marigold: 'tally',
-  'moss-town': 'moss nan-tallow', // Moss at his work in the open world, until his body takes his tools
+  'moss-town': 'nan-tallow',
   'road-rat-lamp': 'lug',
   'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
   sump: 'gasket',
@@ -521,8 +521,10 @@ const tinTasks = {
 const {STORY_FIGURES} = await import('../src/world/jobs/story-people.js');
 const townView = createStoryPeopleView(loadRealAsset);
 const residents = createStoryPeople(Object.keys(tinTasks).map((id,x) => ({id,position:{x,y:0,z:0}})));
-// Tin Town's residents work in the open world, where Moss keeps the town drawing that carries his tools.
+// Tin Town's residents work in the open world. Moss works there on his rebuilt body, with the tools the people view
+// builds for it (PEOPLE-REBUILD-NIGHT-2).
 const townJob = {storyPeople:residents, open:{}};
+const bodyNames = {odessa:'odessa-near', moss:'skin-moss-b'};
 townView.update(townJob, observer, 0);
 await townView.group.userData.ready;
 assert.ifError(townView.group.userData.loadError);
@@ -531,7 +533,7 @@ for (const person of residents) {
   const {height,pace} = STORY_FIGURES[person.id];
   assert.ok(height >= 1 && height <= 2 && pace >= .8 && pace <= 1.7);
   const actor = townView.group.getObjectByName('story-person-'+person.id);
-  const bodyName = person.id === 'odessa' ? 'odessa-near' : 'skin-'+person.id;
+  const bodyName = bodyNames[person.id] ?? 'skin-'+person.id;
   assert.ok(actor.getObjectByName(bodyName)?.isSkinnedMesh, person.id+' works in her own bound costume');
   const arm = actor.getObjectByName('upper_armR') ?? actor.getObjectByName('upper_arm.R');
   const rotations = new Set();
@@ -541,7 +543,7 @@ for (const person of residents) {
     if (task === 'sleep') {
       for (let frame = 0; frame < 45; frame++) townView.update(townJob,observer,clock += 1/60);
       actor.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(actor.getObjectByName('skin-'+person.id), true);
+      const bounds = new THREE.Box3().setFromObject(actor.getObjectByName(bodyName), true);
       const extent = bounds.getSize(new THREE.Vector3());
       assert.ok(Math.max(extent.x,extent.z) > extent.y*1.5, person.id+' rests on one side');
       assert.ok(Math.abs(bounds.min.y) < .04, person.id+' rests on the ground, lowest vertex '+bounds.min.y);
@@ -554,6 +556,57 @@ for (const person of residents) {
     }
   }
   assert.equal(rotations.size, tinTasks[person.id].length+1, person.id+' has distinct working poses');
+}
+{
+  // Moss's tools on his rebuilt body: the deck brush's shaft runs through his right palm and its head lies on the
+  // floor, the pail hangs clear of his long coat, and with either shown he stays within 8,000 triangles.
+  const moss = residents.find(person => person.id === 'moss');
+  const actor = townView.group.getObjectByName('story-person-moss');
+  const skin = actor.getObjectByName('skin-moss-b');
+  const local = (node, point = new THREE.Vector3()) => actor.worldToLocal(node.localToWorld(point));
+  const palm = () => {
+    const {position, skinIndex, skinWeight} = skin.geometry.attributes, sum = new THREE.Vector3(), p = new THREE.Vector3();
+    const hand = skin.skeleton.bones.findIndex(bone => bone.name === 'handR');
+    let count = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (skinIndex.getX(i) !== hand || skinWeight.getX(i) < .8) continue;
+      sum.add(actor.worldToLocal(skin.getVertexPosition(i, p).applyMatrix4(skin.matrixWorld))); count++;
+    }
+    return sum.divideScalar(count);
+  };
+  const shown = () => { let n = 0; actor.traverseVisible(mesh => { if (mesh.isMesh)
+    n += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3; }); return n; };
+  setStoryPersonAction(moss, 'scrub');
+  for (let frame = 0; frame < 40; frame++) townView.update(townJob, observer, clock += 1/60);
+  actor.updateMatrixWorld(true);
+  const shaft = actor.getObjectByName('moss_scrub_shaft');
+  const line = new THREE.Line3(local(shaft), local(shaft, new THREE.Vector3(0, 1.45, 0)));
+  const grip = palm();
+  assert.ok(grip.distanceTo(line.closestPointToPoint(grip, true, new THREE.Vector3())) < .03,
+    'Moss’s brush shaft runs through his right palm');
+  const head = new THREE.Box3().setFromObject(actor.getObjectByName('moss_scrub_head'), true);
+  assert.ok(Math.abs(head.min.y - actor.getWorldPosition(new THREE.Vector3()).y) < .02, 'his brush’s head lies on the floor');
+  assert.ok(shown() <= 8000, 'Moss with his brush stays within 8,000 triangles');
+  setStoryPersonAction(moss, 'carry-bucket');
+  for (let frame = 0; frame < 40; frame++) townView.update(townJob, observer, clock += 1/60);
+  actor.updateMatrixWorld(true);
+  const tin = actor.getObjectByName('moss_carry-bucket_tin'), points = tin.geometry.attributes.position;
+  let inner = Infinity, low = Infinity, high = -Infinity;
+  for (let i = 0; i < points.count; i++) {
+    const p = local(tin, new THREE.Vector3().fromBufferAttribute(points, i));
+    inner = Math.min(inner, p.x); low = Math.min(low, p.y); high = Math.max(high, p.y);
+  }
+  const {skinIndex, skinWeight, position} = skin.geometry.attributes, p = new THREE.Vector3();
+  let coat = -Infinity;
+  for (let i = 0; i < position.count; i++) {
+    let slot = 0;
+    for (let n = 1; n < 4; n++) if (skinWeight.getComponent(i, n) > skinWeight.getComponent(i, slot)) slot = n;
+    if (/arm|hand/i.test(skin.skeleton.bones[skinIndex.getComponent(i, slot)].name)) continue;
+    actor.worldToLocal(skin.getVertexPosition(i, p).applyMatrix4(skin.matrixWorld));
+    if (p.y > low && p.y < high && p.x > 0) coat = Math.max(coat, p.x);
+  }
+  assert.ok(inner > coat, 'his pail hangs clear of his coat: its inner side at ' + inner.toFixed(3) + ' m, his coat at ' + coat.toFixed(3) + ' m');
+  assert.ok(shown() <= 8000, 'Moss with his pail stays within 8,000 triangles');
 }
 townView.dispose();
 // The shared Walker rig (Wim), the shed workers, and the separately drawn site
