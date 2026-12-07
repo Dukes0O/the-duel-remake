@@ -19,7 +19,7 @@ const {createStoryPeopleView} = await import(other ? pathToFileURL(resolve(other
 
 const LIMIT = .05, WALKED = 3, PLANTED = .01, STEP = 1 / 120;
 const SUBJECTS = [
-  {id: 'wim', figure: 'wim', trialBody: 'wim', label: 'Wim (trial body)'},
+  {id: 'wim', figure: 'wim', label: 'Wim (her rebuilt body)'},
   {id: 'plain-woman', figure: 'cinder', trialBody: 'base-woman', label: 'the plain grown woman (trial body)'},
   {id: 'clinker', label: 'Clinker (rebuilt crew body)'},
 ];

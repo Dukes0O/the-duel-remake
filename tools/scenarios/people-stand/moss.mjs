@@ -1,5 +1,5 @@
 // Moss, dressed, on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=moss PEOPLE_STAND_TRIAL=moss.
-// The game itself draws him from public/assets/models/wasteland/trial/moss.glb. He is not one of the Walkers at the
+// The game itself draws him from public/assets/models/wasteland/people/moss.glb. He is not one of the Walkers at the
 // Night 2 gate, so for the gate row he stands where the first of their group stands, 5.2 m beyond the gate, facing it.
 // The sheet has the same rows as Rell's and Dace's:
 // - the talk distance: the camera where `talkCameraPose` (src/story/talk-view.js, the game's own function, read from
@@ -36,7 +36,6 @@ const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(a
 
 function cast(yaw = 0, action = 'stand') {
   const people = createStoryPeople([{id: 'moss', figure: 'moss', position: {x: at.x, y: at.y, z: at.z}, yaw, action}]);
-  people[0].trialBody = 'moss';
   return people;
 }
 

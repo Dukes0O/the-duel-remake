@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
-import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, storyBodyId} from '../src/world/cast.js';
+import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, bodyIdFor} from '../src/world/cast.js';
 import {CREW, VESPER} from '../src/crew.js';
 import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
 import {PERSONS} from '../src/world/open/register.js';
@@ -189,26 +189,26 @@ const approvedBorrowers = {
   'auntie-solder-folk': 'agnes nan-sprocket',
   'cinder-procedural': 'moss',
   'clinker-folk': 'old-smoke slack',
-  dace: 'bram spanner',
+  'dace-old': 'bram spanner',
   finch: 'tolly',
   'grower-1': 'tappet',
   hetty: 'miss-pell',
   marigold: 'tally',
   'moss-folk': 'moss',
-  'moss-town': 'moss nan-tallow',
+  'moss-town': 'moss nan-tallow', // Moss at his work in the open world, until his body takes his tools
   'road-rat-lamp': 'lug',
   'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
   sump: 'gasket',
   'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
   'tin-cook': 'ma-clutch wick',
-  'walker-1': 'captain-imre fathom pim',
-  'walker-2': 'magpie mr-pell the-tollkeeper',
-  'walker-3': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
-  'walker-4': 'captain-imre mrs-vane',
-  'walker-6': 'gasket miss-quill',
-  'walker-7': 'pim',
-  'walker-8': 'mr-penny old-tam',
-  wim: 'bo jinx',
+  'walker-1-old': 'captain-imre fathom pim',
+  'walker-2-old': 'magpie mr-pell the-tollkeeper',
+  'walker-3-old': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
+  'walker-4-old': 'captain-imre mrs-vane',
+  'walker-6-old': 'gasket miss-quill',
+  'walker-7-old': 'pim',
+  'walker-8-old': 'mr-penny old-tam',
+  'wim-old': 'bo jinx',
 };
 const pairs = new Set();
 for (const {id, body, where} of CAST_STAND_INS) {
@@ -224,7 +224,8 @@ const assigned = new Map();
 for (const [id, person] of Object.entries(CAST)) {
   assert.equal(typeof person.main, 'boolean', id);
   const body = CAST_BODIES[person.body];
-  const identity = body ? JSON.stringify([body.source, body.node]) : person.body;
+  // Two walkers share each rebuilt walker body and are told apart by the face and coat shade of their look.
+  const identity = body ? JSON.stringify([body.source, body.node, body.look]) : person.body;
   assert.ok(!assigned.has(identity), id + ' owns the same body as ' + assigned.get(identity));
   assert.ok(!body?.donor, id + ' canonically owns a borrowed body');
   assigned.set(identity, id);
@@ -239,7 +240,7 @@ for (const id of ['nell', 'odessa', 'wren', 'cinder', 'vesper', 'gasket', 'bern'
 
 function assertListedAppearance(id, figure) {
   assert.ok(Object.hasOwn(CAST, id), 'Missing cast entry for ' + id);
-  const body = storyBodyId(figure);
+  const body = bodyIdFor(id, figure);
   assert.ok(CAST_BODIES[body] && allowsCastBody(id, body), id + ' has an unlisted body: ' + body);
 }
 const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
@@ -389,9 +390,13 @@ for (let i = 121; i <= 240; i++) rendered(i / 60);
 assert.ok(anchor('wim').y < standing.y - .19, 'Bubble follows Wim down to the fence');
 for (const person of namedCast.slice(0,11)) {
   const group = view.group.getObjectByName('story-person-' + person.id);
-  const skins = [];
-  group.traverse(n => { if (n.isSkinnedMesh) skins.push(n); });
+  // A rebuilt body with a near and a far level (Wim and the walkers) keeps both and shows one at a time
+  // (PEOPLE-REBUILD-NIGHT-2, FAR_LEVEL_METRES); every person is drawn once.
+  const skins = [], levels = [];
+  group.traverse(n => { if (n.isSkinnedMesh) levels.push(n); });
+  group.traverseVisible(n => { if (n.isSkinnedMesh) skins.push(n); });
   assert.equal(skins.length, 1, 'one skinned draw for ' + person.id);
+  if (person.id === 'wim') assert.equal(levels.length, 2, 'Wim keeps her near and far levels');
   assert.equal(skins[0].geometry.groups.length, 0);
   assert.ok(skins[0].skeleton.bones.length >= 17);
   const neutral=skins[0].skeleton.bones.findIndex(b=>b.name==='neutral_bone');
@@ -431,7 +436,9 @@ for (const id of ['walker-1','walker-3','walker-6','walker-8']) {
   setStoryPersonAction(person,'push-cart',[{x:0,z:20}]);
   for (let i=0;i<70;i++) rendered(5+i/60);
   const actor = view.group.getObjectByName('story-person-'+id);
-  const skin = actor.getObjectByProperty('isSkinnedMesh',true);
+  // The near body, whose hands the grips were fitted to; a rebuilt walker also carries a lighter far body.
+  let skin = null;
+  actor.traverse(node => { if (!skin && node.isSkinnedMesh && node.userData?.lod !== 'far' && !node.name.includes('-far')) skin = node; });
   const cart = view.group.getObjectByName('story-handcart-'+id);
   const {spread,height,back} = cart.userData.grip;
   const indices=skin.geometry.attributes.skinIndex, weights=skin.geometry.attributes.skinWeight;
@@ -515,7 +522,8 @@ const tinTasks = {
 const {STORY_FIGURES} = await import('../src/world/jobs/story-people.js');
 const townView = createStoryPeopleView(loadRealAsset);
 const residents = createStoryPeople(Object.keys(tinTasks).map((id,x) => ({id,position:{x,y:0,z:0}})));
-const townJob = {storyPeople:residents};
+// Tin Town's residents work in the open world, where Moss keeps the town drawing that carries his tools.
+const townJob = {storyPeople:residents, open:{}};
 townView.update(townJob, observer, 0);
 await townView.group.userData.ready;
 assert.ifError(townView.group.userData.loadError);

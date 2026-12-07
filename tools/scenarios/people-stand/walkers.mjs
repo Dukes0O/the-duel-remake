@@ -1,7 +1,7 @@
 // The walkers on the camera stand (PEOPLE-REBUILD-NIGHT-2), in two sheets of four people on two bodies each:
 // PEOPLE_STAND=walkers PEOPLE_STAND_TRIAL=walkers for bodies 1 and 2 (walkers 1 and 5 wear
-// public/assets/models/wasteland/trial/walker-1.glb, walkers 2 and 6 trial/walker-2.glb), and PEOPLE_STAND_TRIAL=walkers-2
-// for bodies 3 and 4 (walkers 3 and 7 wear trial/walker-3.glb, Hesp, walker 4, and walker 8 trial/walker-4.glb);
+// public/assets/models/wasteland/people/walker-1.glb, walkers 2 and 6 people/walker-2.glb), and PEOPLE_STAND_TRIAL=walkers-2
+// for bodies 3 and 4 (walkers 3 and 7 wear people/walker-3.glb, Hesp, walker 4, and walker 8 people/walker-4.glb);
 // PEOPLE_STAND_TRIAL=walkers-2-body-4 draws a short sheet of body 4 alone, after a mend (see `short` below). The game
 // itself chooses each one's face and coat shade (WALKER_LOOKS in src/world/story-people-view.js) and scales each body to
 // that walker's height on the cast list.
@@ -101,8 +101,8 @@ const home = NIGHT_1_SITES.home.position;
 let at = {x: home.x, y: home.y, z: home.z - 6};
 const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
 
-// People for the stand. Each wears the trial body its look names; `level` and `look` choose the far level and a mix of
-// face and shade other than the walker's own (the crowd row).
+// People for the stand. Each wears the walker body its figure names, the file the game draws; `level` and `look` choose
+// the far level and a mix of face and shade other than the walker's own (the crowd row, whose people are not walkers).
 function cast(rows) {
   const people = createStoryPeople(rows.map(({id, figure = id, position, yaw = 0, action = 'stand', path, cart}) =>
     ({id, figure, position: {x: position.x, y: position.y, z: position.z}, yaw, action, path, cart})));

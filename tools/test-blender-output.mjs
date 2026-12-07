@@ -71,10 +71,11 @@ const generators = [
   {script:'tools/blender/ash-buggy.py',args:[],recipeOnly:true,glb:['public/assets/models/wasteland/cars/ash-raider-buggy.glb']},
   // The Night 1 cast and crew have their own fitted bodies. Each crew member also has a separate first-person arm recipe.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
-  // PEOPLE-REBUILD-NIGHT-2: the story people's trial bodies, drawn only by the camera stand until they move into the game.
-  ...[['wim', ['wim', 'base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']]]
+  // PEOPLE-REBUILD-NIGHT-2: Night 2's people, drawn in the game from people/. Wim's recipe also builds the plain grown
+  // woman the camera stand shows beside her, who stays in the trial folder.
+  ...[['wim', ['wim', 'trial/base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']]]
     .map(([name, ids]) => ({script:'tools/blender/people-' + name + '.py', args:[], recipeOnly:true,
-      glb:ids.map(id => 'public/assets/models/wasteland/trial/' + id + '.glb')})),
+      glb:ids.map(id => 'public/assets/models/wasteland/' + (id.includes('/') ? id : 'people/' + id) + '.glb')})),
   armPlans[0],
   // TOWN-ART-WORKS keeps the recipe, not a .blend (AGENTS: no .blend files): it plans none.
   {id:'town-works',script:'tools/blender/town-works.py',args:[],candidate:true,recipeOnly:true,

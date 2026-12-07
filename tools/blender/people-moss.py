@@ -179,7 +179,7 @@ parser.add_argument('--paths-only', action='store_true')
 parser.add_argument('--render', default='')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = args.root.resolve()
-OUT = root / 'public/assets/models/wasteland/trial'
+OUT = root / 'public/assets/models/wasteland/people'
 if args.paths_only:
     print(json.dumps({'blend': [], 'glb': [str(OUT / MOSS['out'])]}))
     raise SystemExit(0)

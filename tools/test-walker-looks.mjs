@@ -1,14 +1,15 @@
-// PEOPLE-REBUILD-NIGHT-2, "How a walker body carries two heads and two coats". Each walker trial body (trial/walker-1.glb
-// to trial/walker-4.glb) carries, at both its levels, a second set of picture positions that differs from the first only
+// PEOPLE-REBUILD-NIGHT-2, "How a walker body carries two heads and two coats". Each walker body (people/walker-1.glb to
+// people/walker-4.glb) carries, at both its levels, a second set of picture positions that differs from the first only
 // on the head, and a mark on every point of its outer garment. The game's view gives each walker its body, face and
 // shade (WALKER_LOOKS): the second face moves only head points to the second face, and the second shade colours only
-// marked points. No renderer, storage or network: the real files and the real view, in memory.
+// marked points. In the game a walker draws her near level within FAR_LEVEL_METRES of the player's eye and her far
+// level beyond it. No renderer, storage or network: the real files and the real view, in memory.
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createStoryPeople} from '../src/world/jobs/story-people.js';
-import {createStoryPeopleView, WALKER_LOOKS, WALKER_SHADES} from '../src/world/story-people-view.js';
+import {createStoryPeopleView, FAR_LEVEL_METRES, WALKER_LOOKS, WALKER_SHADES} from '../src/world/story-people-view.js';
 
 const BODIES = ['walker-1', 'walker-2', 'walker-3', 'walker-4'];
 const LIMITS = {near: 6500, far: 1740};
@@ -41,7 +42,7 @@ const same = (a, b, i) => a.getX(i) === b.getX(i) && a.getY(i) === b.getY(i);
 // The files themselves.
 const levels = {};
 for (const body of BODIES) {
-  const path = '/assets/models/wasteland/trial/' + body + '.glb';
+  const path = '/assets/models/wasteland/people/' + body + '.glb';
   assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
   const {scene} = await load(path);
   const meshes = [];
@@ -94,28 +95,31 @@ for (const body of BODIES) {
 // The view: each body at each level, in all four mixes of face and shade, and each walker in its own look.
 const assets = new Map();
 const loadAsset = path => { if (!assets.has(path)) assets.set(path, load(path)); return assets.get(path); };
-async function worn(person) {
+// The one level drawn, seen from `metres` away.
+async function worn(person, metres = 3) {
   const view = createStoryPeopleView(loadAsset);
   const job = {storyPeople: [person]};
-  view.update(job, {x: 0, z: 3}, 0);
+  view.update(job, {x: 0, z: metres}, 0);
   await view.group.userData.ready;
   assert.ifError(view.group.userData.loadError);
-  view.update(job, {x: 0, z: 3}, 1 / 60);
+  view.update(job, {x: 0, z: metres}, 1 / 60);
   let mesh = null;
-  view.group.traverse(node => { if (node.isSkinnedMesh) { assert.ok(!mesh, 'one body drawn'); mesh = node; } });
+  view.group.traverse(node => { if (node.isSkinnedMesh && node.visible) { assert.ok(!mesh, 'one body drawn'); mesh = node; } });
   return {view, mesh};
 }
 const cases = [];
+// The camera stand asks for each level and each mix of face and shade; in the game each walker wears her own look,
+// near and far by distance.
 for (const body of BODIES) for (const level of ['near', 'far']) for (const [head, shade] of [[0, 0], [1, 0], [0, 1], [1, 1]])
-  cases.push({id: body, body, level, look: {head, shade}, expect: {head, shade}});
+  cases.push({id: body, body, level, stand: true, look: {head, shade}, expect: {head, shade}});
 for (const id of ['walker-1', 'walker-5', 'walker-2', 'walker-6', 'walker-3', 'walker-7', 'walker-4', 'walker-8'])
-  cases.push({id, body: WALKER_LOOKS[id].body, level: 'near', look: null, expect: WALKER_LOOKS[id]});
-for (const {id, body, level, look, expect} of cases) {
-  const person = createStoryPeople([{id, position: {x: 0, y: 0, z: 0}}])[0];
-  person.trialBody = body;
-  if (level === 'far') person.trialLevel = 'far';
+  for (const level of ['near', 'far'])
+    cases.push({id, body: WALKER_LOOKS[id].body, level, look: null, expect: WALKER_LOOKS[id]});
+for (const {id, figure = id, body, level, stand, look, expect} of cases) {
+  const person = createStoryPeople([{id, figure, position: {x: 0, y: 0, z: 0}}])[0];
+  if (stand) person.trialLevel = level;
   if (look) person.trialLook = look;
-  const {view, mesh} = await worn(person);
+  const {view, mesh} = await worn(person, level === 'far' ? FAR_LEVEL_METRES + 8 : 3);
   const name = `${id} on ${body}, ${level}, face ${expect.head + 1}, shade ${expect.shade + 1}`;
   const source = levels[body][level], g = mesh.geometry, original = source.mesh.geometry.attributes;
   assert.equal(g.attributes.position.count, original.position.count, name + ': the ' + level + ' level is drawn');
@@ -134,6 +138,15 @@ for (const {id, body, level, look, expect} of cases) {
   }
   assert.equal(moved, expect.head ? source.moved : 0, name + ': head points moved');
   assert.equal(shaded, expect.shade ? source.marked : 0, name + ': points in the second shade');
+  view.dispose();
+}
+// Anyone else drawn in a walker's figure, named or not, keeps the old drawing, so no stallholder or guest wears a
+// Walker's carved face (PEOPLE-REBUILD-NIGHT-2, "How Night 2's people move into the game").
+for (const [id, figure, node] of [['ratchet-stallholder-1', 'walker-1', 'skin-walker-a'], ['captain-imre', 'walker-3', 'skin-walker-c']]) {
+  const person = createStoryPeople([{id, figure, position: {x: 0, y: 0, z: 0}}])[0];
+  const {view, mesh} = await worn(person);
+  assert.equal(mesh.name, node, id + ' keeps the old drawing of ' + figure);
+  assert.ok(!mesh.geometry.getAttribute('uv1'), id + ' wears no walker look');
   view.dispose();
 }
 console.log('Walker looks: both levels of all four bodies carry the second face and the garment mark; ' + cases.length +

@@ -1,5 +1,5 @@
 // Wim, dressed, on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=wim PEOPLE_STAND_TRIAL=wim.
-// The game itself draws her from public/assets/models/wasteland/trial/wim.glb: her head close beside her head
+// The game itself draws her from public/assets/models/wasteland/people/wim.glb: her head close beside her head
 // photographs by day and by a gate lamp at night, at the 8 m from which the player sees her when someone speaks to
 // her in Night 2, full length beside her body photographs, and at 12 m beside a plain grown woman on the same base
 // (trial/base-woman.glb). The sheet prints her head's side outline against the side head photograph and her jaw's
@@ -36,7 +36,7 @@ const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(a
 
 function cast(yaw = 0, only = null) {
   const rows = [
-    {id: 'wim', figure: 'wim', trialBody: 'wim', dx: 0},
+    {id: 'wim', figure: 'wim', dx: 0},
     // An unnamed extra on a 1.70 m, full-width profile, wearing the plain grown woman.
     {id: 'plain-woman', figure: 'cinder', trialBody: 'base-woman', dx: -.8},
   ].filter(row => !only || only.includes(row.id));
@@ -296,7 +296,7 @@ function measure(id) {
 
 async function loadModel() {
   const q = window.wimStand, {GLTFLoader, AnimationMixer} = window.P4KitsQa;
-  const asset = await new GLTFLoader().loadAsync('/assets/models/wasteland/trial/wim.glb');
+  const asset = await new GLTFLoader().loadAsync('/assets/models/wasteland/people/wim.glb');
   const model = asset.scene, mixer = new AnimationMixer(model);
   const clips = new Map(asset.animations.map(c => [c.name, c]));
   for (const name of ['led-by-hand', 'point']) if (!clips.has(name)) throw Error('Wim has no ' + name + ' movement');

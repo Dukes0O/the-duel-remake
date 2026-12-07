@@ -1,5 +1,5 @@
 // Rell, dressed, on the camera stand (PEOPLE-REBUILD-NIGHT-2): PEOPLE_STAND=rell PEOPLE_STAND_TRIAL=rell.
-// The game itself draws her from public/assets/models/wasteland/trial/rell.glb, on her own spot outside the Night 2
+// The game itself draws her from public/assets/models/wasteland/people/rell.glb, on her own spot outside the Night 2
 // gate (NIGHT_2_SITES: 4.8 m beyond the gate, facing it). A person is judged at the nearest distance the game shows
 // her, so the sheet has two rows that matter:
 // - the talk distance: the camera where `talkCameraPose` (src/story/talk-view.js, the game's own function, read from
@@ -30,7 +30,6 @@ const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(a
 
 function cast(yaw = 0) {
   const people = createStoryPeople([{id: 'rell', figure: 'rell', position: {x: at.x, y: at.y, z: at.z}, yaw}]);
-  people[0].trialBody = 'rell';
   return people;
 }
 

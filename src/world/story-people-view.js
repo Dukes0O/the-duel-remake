@@ -6,10 +6,11 @@ import * as THREE from 'three';
 import {footFallProgress, friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
-import {allowsCastBody, CAST_BODIES, STORY_SOURCES, storyBodyId} from './cast.js';
+import {allowsCastBody, bodyIdFor, CAST_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
 
 const {walkers: WALKERS, folk: FOLK, tin: TIN_PEOPLE,
   'open-figures-2': OPEN_FIGURES_2} = STORY_SOURCES;
@@ -26,27 +27,40 @@ const tinCast = new Set(Object.keys(TIN_TASKS));
 // metre on Wim; now about 2 to 3.5 cm. Running keeps its sine for now.
 const WALK = Object.freeze({reach: .46, stance: .55, knee: .75, kneeLift: .5, toe: .19});
 const carrying = new Set(['haul-sack', 'carry-bucket']);
+// A rebuilt body with two levels (Wim and the walkers) draws its lighter level beyond this distance from the player's
+// eye, as the town's crowd sees the walkers (PEOPLE-REBUILD-NIGHT-2, Claude's list, "The crowd").
+export const FAR_LEVEL_METRES = 12;
 // People and the handcart they push stand on the drawn surface itself, the ground or a road's ribbon
 // (src/world/scablands-drawn-feet.js). A scene's shift that does not know the option ignores it.
 const ON_FOOT = Object.freeze({standOnDrawnSurface: true});
 
-function sourceFor(person) {
-  const body = storyBodyId(person.figure ?? person.id);
+// The body a person is drawn with: anyone who borrows a rebuilt Night 2 figure keeps its old drawing, and so does Moss
+// at his work in the open world (bodyIdFor in src/world/cast.js).
+function drawnBody(person, open) {
+  const body = bodyIdFor(person.id, person.figure ?? person.id, {open});
   if (!allowsCastBody(person.id, body)) throw new Error(person.id + ' has an unlisted body: ' + body);
-  return trialSource(person) ?? CAST_BODIES[body].source;
+  return CAST_BODIES[body];
 }
 
-// PEOPLE-TRIAL: only the camera stand names a trial body on a person. No job, save or screen sets `trialBody`.
+function sourceFor(person, open) {
+  return trialSource(person) ?? drawnBody(person, open).source;
+}
+
+// PEOPLE-TRIAL: only the camera stand names a trial body on a person. No job, save or screen sets `trialBody`. A body
+// built for trial comes from the trial folder, and a rebuilt Night 2 body from the game's own, so the stand can show a
+// walker's body in any mix of face and shade (the crowd row).
+const REBUILT = new Set(Object.values(NIGHT_2_BODIES));
 function trialSource(person) {
   if (!person.trialBody) return null;
   if (!/^[a-z0-9-]+$/.test(person.trialBody)) throw new Error('Not a trial body: ' + person.trialBody);
-  return '/assets/models/wasteland/trial/' + person.trialBody + '.glb';
+  const folder = REBUILT.has(person.trialBody) ? 'people/' : 'trial/';
+  return '/assets/models/wasteland/' + folder + person.trialBody + '.glb';
 }
 
 // PEOPLE-REBUILD-NIGHT-2, "How a walker body carries two heads and two coats". Two walkers share each body: which
 // body each walker wears, which of its two faces (0 the first, 1 the second) and which shade of its outer garment.
-// The head and the shade are taken separately, so all four mixes of one body can be drawn. Trial bodies only: a walker
-// wears a look only while the camera stand names her trial body.
+// The head and the shade are taken separately, so all four mixes of one body can be drawn. A walker wears her look in
+// the game, and on the camera stand while it names her body.
 export const WALKER_LOOKS = Object.freeze({
   'walker-1': Object.freeze({body: 'walker-1', head: 0, shade: 0}),
   'walker-5': Object.freeze({body: 'walker-1', head: 1, shade: 1}),
@@ -70,20 +84,21 @@ export const WALKER_SHADES = Object.freeze({
   'walker-4': Object.freeze([1.85, 1.8, 1.7]),
 });
 
-function walkerLook(person) {
-  const look = WALKER_LOOKS[person.figure ?? person.id];
-  if (!look || look.body !== person.trialBody) return null;
-  return {...look, ...(person.trialLook ?? {})};
+// The camera stand may ask for another mix of a walker's head and shade (`trialLook`); no job, save or screen sets it.
+function walkerLook(person, drawn) {
+  const look = person.trialBody ? WALKER_LOOKS[person.figure ?? person.id] : WALKER_LOOKS[drawn.look];
+  if (!look || person.trialBody && look.body !== person.trialBody) return null;
+  return person.trialLook ? {...look, ...person.trialLook} : look;
 }
 
 // The body's shape is copied once for each look and shared by everyone who wears it: the second face's picture
 // positions take the first's place when the look asks for the second head, and only the points marked as the outer
 // garment take the second shade.
-function wearLook(figure, look, looks, source) {
+function wearLook(mesh, look, looks, source) {
   const key = source + '|' + look.head + '|' + look.shade;
   let worn = looks.get(key);
   if (!worn) {
-    const geometry = figure.body.geometry.clone();
+    const geometry = mesh.geometry.clone();
     const second = geometry.getAttribute('uv1'), marks = geometry.getAttribute('_garment');
     if (!second || !marks) throw new Error('A walker body without its second face or garment mark: ' + source);
     if (look.head) geometry.setAttribute('uv', second.clone());
@@ -91,15 +106,14 @@ function wearLook(figure, look, looks, source) {
     const colours = new Float32Array(marks.count * 3).fill(1);
     for (let i = 0; i < marks.count; i++) if (marks.getX(i) > .5) colours.set(tone, i * 3);
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-    const material = figure.body.material.clone();
-    material.onBeforeCompile = figure.body.material.onBeforeCompile;
+    const material = mesh.material.clone();
+    material.onBeforeCompile = mesh.material.onBeforeCompile;
     material.vertexColors = true;
     worn = {geometry, material};
     looks.set(key, worn);
   }
-  figure.body.geometry = worn.geometry;
-  figure.body.material = worn.material;
-  figure.look = look;
+  mesh.geometry = worn.geometry;
+  mesh.material = worn.material;
 }
 
 function poseBone(joint, pitch = 0, yaw = 0, roll = 0, under = null) {
@@ -192,11 +206,12 @@ function soleVertices(body, floor, height) {
   return [...new Set(best.flatMap(side => [...side.values()].map(point => point.index)))];
 }
 
-// `level`: a trial body draws its near level unless the camera stand asks for its far level, the one the town's crowd
-// will see.
-function makeFigure(id, asset, trial = null, level = 'near') {
+// `drawn`: the body from the cast list (drawnBody). `level`: the camera stand may ask for one level of a body with two
+// (`trialLevel`, 'far' for the one the town's crowd sees); a trial body otherwise draws its near level. In the game a
+// body with two levels keeps both, and the view shows the far one beyond FAR_LEVEL_METRES.
+function makeFigure(id, asset, drawn, trial = null, level = trial ? 'near' : null) {
   const profile = STORY_FIGURES[id];
-  const {source, node: bodyNode} = trial ? {source: trial, node: null} : CAST_BODIES[storyBodyId(id)];
+  const {source, node: bodyNode} = trial ? {source: trial, node: null} : drawn;
   const piece = source === FOLK ? asset.scene.getObjectByName(bodyNode) : asset.scene;
   if (!piece) throw new Error('Story cast is missing ' + id);
   const model = cloneSkin(piece);
@@ -204,7 +219,7 @@ function makeFigure(id, asset, trial = null, level = 'near') {
   model.position.set(0, 0, 0);
   const removed = [];
   const props = [];
-  let body;
+  let body, far = null;
   model.traverse(node => {
     if (source === TIN_PEOPLE && node.isMesh && !node.isSkinnedMesh) {
       const [owner, action] = node.name.split('_');
@@ -212,9 +227,11 @@ function makeFigure(id, asset, trial = null, level = 'near') {
       else if (action !== 'wear') props.push({node, action});
     }
     if (!node.isSkinnedMesh) return;
-    const far = node.userData?.lod === 'far' || node.name.includes('-far');
+    const lighter = node.userData?.lod === 'far' || node.name.includes('-far');
     if (((source === WALKERS || source === TIN_PEOPLE || source === OPEN_FIGURES_2) && node.name !== bodyNode) ||
-        (!trial && source.startsWith(STORY_SOURCES.crew) && far) || (trial && far !== (level === 'far'))) removed.push(node);
+        (!trial && source.startsWith(STORY_SOURCES.crew) && lighter) || (level && lighter !== (level === 'far')))
+      removed.push(node);
+    else if (lighter && !level) far = node;
     else body = node;
   });
   for (const mesh of removed) { mesh.removeFromParent(); mesh.skeleton?.dispose(); }
@@ -234,9 +251,9 @@ function makeFigure(id, asset, trial = null, level = 'near') {
   const height = bounds.max.y - bounds.min.y;
   const scale = profile.height / height;
   model.scale.multiplyScalar(scale);
-  // A trial body (the camera stand only) is measured from its person's photographs and keeps its own width; the
-  // cast list's width was set for the old shared bodies. When a person moves into the game, her width there is 1.
-  if (!trial) model.scale.x *= profile.width;
+  // A rebuilt body, on the camera stand or from `people/`, is measured from its person's photographs and keeps its own
+  // width; the cast list's width was set for the old shared bodies and widens only them.
+  if (!trial && !source.startsWith(STORY_SOURCES.people)) model.scale.x *= profile.width;
   model.position.y -= bounds.min.y * scale;
   const root = new THREE.Group();
   root.name = 'story-person-' + id;
@@ -267,7 +284,7 @@ function makeFigure(id, asset, trial = null, level = 'near') {
     joints['thigh' + side].bone.getWorldPosition(up).y - joints['foot' + side].bone.getWorldPosition(up).y;
   const leg = (hipToAnkle('L') + hipToAnkle('R')) / 2;
   const work = source === OPEN_FIGURES_2 ? prepareWorkKit(root, body, joints, looseTools, id) : null;
-  return {root, model, joints, body, owned, soles, props, work, routineProp: null, leg,
+  return {root, model, joints, body, far, owned, soles, props, work, routineProp: null, leg,
     baseY:model.position.y, facing: {yaw:0, headYaw:0},
     first:true, seated:0, asleep:0, armReach:0};
 }
@@ -595,10 +612,10 @@ function addRoutineProp(figure, id) {
 // little, so the toothed head stands above her head. Carried head down, in round 2, the head sat below the talk
 // pictures and read as a signpost's base plate. It is built here like the other carried things and aimed through her
 // palm each frame, so it rests on the ground while she stands and lifts with her hand as she walks.
-// It is put away while she sits or sleeps. For now it goes only with her rebuilt trial body; when that body moves
-// into the game, the rake goes with it. Sizes in metres: `ahead` and `out` place the shaft's foot from her hand.
-// `shoulder` and `elbow` bend her right arm forward while she holds it, in radians; `hold` is how far up the shaft
-// her fist is, where the wood is worn dark; `angle` is how far the teeth lean back from straight up, in radians.
+// It is put away while she sits or sleeps; in the game it waits for a lighter body (see where it is added). Sizes
+// in metres: `ahead` and `out` place the shaft's foot from her hand. `shoulder` and `elbow` bend her right arm
+// forward while she holds it, in radians; `hold` is how far up the shaft her fist is, where the wood is worn dark;
+// `angle` is how far the teeth lean back from straight up, in radians.
 const SALT_RAKE = Object.freeze({length: 1.9, shaft: .016, board: [.4, .05, .034], teeth: 8, tooth: .07,
   angle: .8, ahead: .04, out: 0, shoulder: -.12, elbow: -1.3, hold: 1});
 
@@ -646,6 +663,25 @@ function roughen(geometry, amount) {
   return geometry;
 }
 
+// A carried thing is built of many pieces and drawn once for each of its materials: the pieces' shapes, each placed
+// where it stands, are joined into one shape, and the pieces' own shapes are let go. Rell's rake was 44 draws.
+function joinPieces(pieces) {
+  const byMaterial = new Map(), used = new Set();
+  for (const piece of pieces) {
+    piece.updateMatrix();
+    if (!byMaterial.has(piece.material)) byMaterial.set(piece.material, []);
+    byMaterial.get(piece.material).push(piece.geometry.clone().applyMatrix4(piece.matrix));
+    used.add(piece.geometry);
+  }
+  for (const shape of used) shape.dispose();
+  return [...byMaterial].map(([material, shapes]) => {
+    const mesh = new THREE.Mesh(mergeGeometries(shapes, false), material);
+    for (const shape of shapes) shape.dispose();
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
+  });
+}
+
 function addSaltRake(figure) {
   const {root, owned} = figure;
   const socket = rightHandSocket(figure);
@@ -679,7 +715,7 @@ function addSaltRake(figure) {
     if (chance(grain) > .84) colour.lerp(split, .75);
     else colour.lerp(dull, Math.max(0, (top - y) / board[1] * 1.6) * .5);
   });
-  const toothShapes = [], parts = [new THREE.Mesh(shaftShape, plain), new THREE.Mesh(boardShape, plain)];
+  const parts = [new THREE.Mesh(shaftShape, plain), new THREE.Mesh(boardShape, plain)];
   for (let i = 0; i < teeth; i++) {
     const broken = i === 2 || i === 6;
     const reach = tooth * (broken ? .4 + .1 * chance(i) : .75 + .35 * chance(i + 20));
@@ -690,7 +726,6 @@ function addSaltRake(figure) {
     part.position.set((i / (teeth - 1) - .5) * (board[0] - .04) + (chance(i + 40) - .5) * .01,
       top + board[1] / 2 - .01, -board[2] / 2 + .006);
     part.rotation.set(-angle + (chance(i + 60) - .5) * .2, 0, (chance(i + 80) - .5) * .14);
-    toothShapes.push(shape);
     parts.push(part);
   }
   const lump = new THREE.IcosahedronGeometry(1, 0);
@@ -706,11 +741,8 @@ function addSaltRake(figure) {
     part.rotation.set(chance(i + 240) * 3, chance(i + 260) * 3, 0);
     parts.push(part);
   }
-  for (const part of parts) {
-    part.castShadow = part.receiveShadow = true;
-    rake.add(part);
-  }
-  owned.push(shaftShape, boardShape, ...toothShapes, lump, plain, lumpy);
+  for (const mesh of joinPieces(parts)) rake.add(mesh);
+  owned.push(...rake.children.map(mesh => mesh.geometry), plain, lumpy);
   rake.visible = false;
   root.add(rake);
   figure.rake = {node: rake, palm: socket, grip: null};
@@ -743,8 +775,8 @@ function fitSaltRake(figure, action) {
 // Dace's lantern (PEOPLE-REBUILD-NIGHT-2): an old tin hurricane lantern he holds up ahead of him by its wire bail, in
 // his closed right hand, his upper arm raised forward and his forearm higher still, so it hangs at his chest's height
 // a little to his right and lights the way in front of him. It hangs straight down from his fist and swings a little.
-// Built in code like the salt rake; put away while he sits or sleeps; for now it goes only with his rebuilt trial
-// body. The tin is dull, dented and rusted, sooty at the top. The glass is dirty amber: by day it stays dim, and at
+// Built in code like the salt rake; put away while he sits or sleeps; it goes with his rebuilt body wherever he
+// appears. The tin is dull, dented and rusted, sooty at the top. The glass is dirty amber: by day it stays dim, and at
 // night it glows faintly with the flame's colour, a lit colour on the glass only, with no light of its own cast on
 // anything. Sizes in metres; `shoulder`, `spread` and `elbow` are his right arm's bends in radians, `sway` the most it
 // swings, `glow` how strongly the glass shows the flame's colour by day and at night.
@@ -799,9 +831,7 @@ function addLantern(figure) {
     else if (chance(column + 300) > .8) colour.lerp(rust, .45);
     colour.lerp(soot, sooty);
   });
-  const shapes = [];
   const part = (geometry, material, x = 0, y = 0, z = 0) => {
-    shapes.push(geometry);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     return mesh;
@@ -837,11 +867,8 @@ function addLantern(figure) {
   parts.push(part(glass, glassMaterial));
   const lantern = new THREE.Group();
   lantern.name = 'story-lantern';
-  for (const piece of parts) {
-    piece.castShadow = piece.receiveShadow = true;
-    lantern.add(piece);
-  }
-  owned.push(...shapes, tinMaterial, glassMaterial);
+  for (const mesh of joinPieces(parts)) lantern.add(mesh);
+  owned.push(...lantern.children.map(mesh => mesh.geometry), tinMaterial, glassMaterial);
   lantern.visible = false;
   root.add(lantern);
   figure.lantern = {node: lantern, palm: socket, glass: glassMaterial};
@@ -898,19 +925,30 @@ export function createStoryPeopleView(loadAsset) {
   const assets = new Map(), figures = new Map(), looks = new Map();
   let cast = EMPTY, time = null, disposed = false;
   const populate = async (people, open) => {
-    const sources = people.map(sourceFor);
+    const sources = people.map(person => sourceFor(person, open));
     for (const url of sources) {
       if (!assets.has(url)) assets.set(url, Promise.resolve().then(() => loadAsset(url)));
     }
     await Promise.all(people.map(async (person, index) => {
       const asset = await assets.get(sources[index]);
       if (disposed || cast !== people) return;
-      const figure = makeFigure(person.figure ?? person.id, asset, trialSource(person), person.trialLevel);
-      const look = trialSource(person) && walkerLook(person);
-      if (look) wearLook(figure, look, looks, sources[index] + (person.trialLevel === 'far' ? '|far' : ''));
+      const drawn = drawnBody(person, open), figureId = person.figure ?? person.id;
+      const trial = trialSource(person);
+      const figure = makeFigure(figureId, asset, drawn, trial, person.trialLevel ?? (trial ? 'near' : null));
+      const look = walkerLook(person, drawn);
+      if (look) {
+        wearLook(figure.body, look, looks, sources[index] + (person.trialLevel === 'far' ? '|far' : ''));
+        if (figure.far) wearLook(figure.far, look, looks, sources[index] + '|far');
+        figure.look = look;
+      }
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
-      if ((person.figure ?? person.id) === 'rell' && trialSource(person)) addSaltRake(figure);
-      if ((person.figure ?? person.id) === 'dace' && trialSource(person)) addLantern(figure);
+      // Dace's lantern goes with his rebuilt body, not with a borrower's old drawing of him. Rell's rake is shown on
+      // the camera stand only for now: her body (7,897 triangles) and the rake together would pass the 8,000 a person
+      // may have up close (SPEC.md, Budgets), so she carries it in the game once her body is lighter
+      // (PEOPLE-REBUILD-NIGHT-2).
+      const rebuilt = !!trial || drawn.source.startsWith(STORY_SOURCES.people);
+      if (figureId === 'rell' && trial) addSaltRake(figure);
+      if (figureId === 'dace' && rebuilt) addLantern(figure);
       // The dialogue camera may look up this head before the next update places it in the world.
       figure.root.visible = false;
       figures.set(person.id, figure);
@@ -950,8 +988,13 @@ export function createStoryPeopleView(loadAsset) {
           figure.cart.root.visible = Math.hypot(c.x-viewer.x,c.z-viewer.z) < 95;
           if (figure.cart.root.visible) figure.cart.update(c, drawnShift?.(c.x,c.z,c.y,undefined,figure.cart.root,undefined,ON_FOOT) ?? 0);
         }
-        figure.root.visible = Math.hypot(at.x - viewer.x, at.z - viewer.z) < 95;
+        const distance = Math.hypot(at.x - viewer.x, at.z - viewer.z);
+        figure.root.visible = distance < 95;
         if (!figure.root.visible) continue;
+        if (figure.far) {
+          figure.far.visible = distance > FAR_LEVEL_METRES;
+          figure.body.visible = !figure.far.visible;
+        }
         updateBandage(figure, person.bandaged === true);
         const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root, undefined, ON_FOOT) ?? 0;
         const hasStool = person.action === 'sit' && !person.seat || person.action === 'sleep' && person.seat === 'stool';

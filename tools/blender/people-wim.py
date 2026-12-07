@@ -192,7 +192,9 @@ WIM = {
 }
 PLAIN = {
     # The plain grown woman, at Auntie Solder's height, beside whom the stand shows Wim.
-    'base-woman': {'out': 'base-woman.glb', 'base': 'Female', 'age': None, 'height': 1.70, 'triangles': 7200},
+    # Only the camera stand draws her, from the trial folder.
+    'base-woman': {'out': 'base-woman.glb', 'base': 'Female', 'age': None, 'height': 1.70, 'triangles': 7200,
+                   'folder': 'public/assets/models/wasteland/trial'},
     # Wim's accepted plain body on the six-year-old's row, for checking the table; never written under public/.
     'wim-plain': {'out': 'wim-plain.glb', 'base': 'Female', 'age': '6', 'height': 1.16, 'triangles': 7200,
                   'folder': 'art-build/people-night-2'},
@@ -206,9 +208,10 @@ parser.add_argument('--only', default='')
 parser.add_argument('--render', default='')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 root = args.root.resolve()
-OUT = root / 'public/assets/models/wasteland/trial'
+OUT = root / 'public/assets/models/wasteland/people'
 if args.paths_only:
-    print(json.dumps({'blend': [], 'glb': [str(OUT / name) for name in (WIM['out'], PLAIN['base-woman']['out'])]}))
+    woman = PLAIN['base-woman']
+    print(json.dumps({'blend': [], 'glb': [str(OUT / WIM['out']), str(root / woman['folder'] / woman['out'])]}))
     raise SystemExit(0)
 sys.path.insert(0, str(root / 'tools/blender'))
 

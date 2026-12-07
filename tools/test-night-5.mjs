@@ -14,7 +14,7 @@ import {chooseNight5, createNight5, night5Fires, night5Lenders, night5Midnight,
 import {newWorld} from '../src/world/open/open-record.js';
 import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {createStoryPeople} from '../src/world/jobs/story-people.js';
-import {allowsCastBody, storyBodyId} from '../src/world/cast.js';
+import {allowsCastBody, bodyIdFor} from '../src/world/cast.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {brazierSpotsFor} from '../src/world/ember-pot.js';
@@ -40,7 +40,7 @@ function play(opening, decisions, ask) {
     if (!row.chapterStage) continue;
     const people = createStoryPeople(row.chapterStage.positions);
     for (const person of people)
-      assert.ok(allowsCastBody(person.id, storyBodyId(person.figure ?? person.id)), person.id + ' has a registered body');
+      assert.ok(allowsCastBody(person.id, bodyIdFor(person.id, person.figure ?? person.id)), person.id + ' has a registered body');
   }
   const live = {definition, job: createJob(definition), storyPeople: []};
   definition.chapterLifecycle.begin(live);

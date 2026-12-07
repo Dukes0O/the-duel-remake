@@ -158,13 +158,20 @@ export const STORY_SOURCES = Object.freeze({
   crew: '/assets/models/wasteland/crew/',
 });
 
-const body = (source, node = null, donor = null) => Object.freeze({source, node, donor});
+// `look`: the walker whose face and coat shade a shared walker body is drawn with (WALKER_LOOKS in
+// src/world/story-people-view.js).
+const body = (source, node = null, donor = null, look = null) => Object.freeze({source, node, donor, look});
 const {walkers, folk, people, tin, crew} = STORY_SOURCES;
 
 // A figure ID is a posing profile. Its current body can differ from the
 // canonical body, including when the same profile is used as a guest's stand-in.
-const legacyFigureBodies = Object.freeze({
-  moss: 'moss-town',
+const legacyFigureBodies = Object.freeze({});
+// PEOPLE-REBUILD-NIGHT-2, "How Night 2's people move into the game" (Claude, 7 December 2026). Night 2's twelve people
+// are drawn on their own jointed bodies, each from its file in `people/`. Two walkers share each walker body.
+export const NIGHT_2_BODIES = Object.freeze({
+  wim: 'wim', rell: 'rell', dace: 'dace', moss: 'moss',
+  'walker-1': 'walker-1', 'walker-5': 'walker-1', 'walker-2': 'walker-2', 'walker-6': 'walker-2',
+  'walker-3': 'walker-3', 'walker-7': 'walker-3', 'walker-4': 'walker-4', 'walker-8': 'walker-4',
 });
 const dressedTinBodies = {
   'moss-town': body(tin, 'skin-moss', 'walker-4'),
@@ -185,6 +192,11 @@ export const CAST_BODIES = Object.freeze({
   'moss-folk': body(folk, 'moss_root', 'rook'),
   'cinder-procedural': body('src/world/ember-pot.js#createCinderFigure'),
   ...Object.fromEntries(['auntie-solder', 'dot', 'clinker'].map(id => [id, body(people + id + '.glb')])),
+  ...Object.fromEntries(Object.entries(NIGHT_2_BODIES).map(([id, file]) =>
+    [id, body(people + file + '.glb', null, null, id.startsWith('walker-') ? id : null)])),
+  // The old drawings of Night 2's people, which borrowers wear until they have bodies of their own (below).
+  ...Object.fromEntries(PROFILES.filter(([id]) => Object.hasOwn(NIGHT_2_BODIES, id) && id !== 'moss')
+    .map(([id, asset]) => [id + '-old', body(walkers, 'skin-' + asset)])),
   brian: body('/assets/models/lab/brian.glb'),
 });
 
@@ -192,55 +204,68 @@ export function storyBodyId(figure) {
   return Object.hasOwn(legacyFigureBodies, figure) ? legacyFigureBodies[figure] : CAST[figure]?.body ?? figure;
 }
 
+// The body a person is drawn with in a figure. Only Night 2's twelve people, as themselves, wear their rebuilt bodies.
+// Anyone else drawn with one of their figures, named or not (Captain Imre, Ratchet's stallholders, the Tin Town
+// exiles' watch), keeps that figure's old drawing until he or she has a body of his or her own
+// (PEOPLE-REBUILD-BORROWERS), so nobody wears a Walker's carved face. Moss's work in the open world, at Bess and about
+// Tin Town, uses the tools his town drawing carries, so there he keeps it until his rebuilt body takes his tools and
+// movements, the next step of PEOPLE-REBUILD-NIGHT-2.
+export function bodyIdFor(id, figure = id, {open = false} = {}) {
+  const own = storyBodyId(figure);
+  if (!Object.hasOwn(NIGHT_2_BODIES, figure)) return own;
+  if (id !== figure) return figure === 'moss' ? 'moss-town' : figure + '-old';
+  return open && id === 'moss' ? 'moss-town' : own;
+}
+
 // Use the actual drawn body here, even when it is an already-dressed copy
 // of another body. The donor above records shared geometry beneath the clothes.
 export const CAST_STAND_INS = Object.freeze([
-  ['captain-imre', 'walker-1', 'Runaway at the ships and the Home Ground Filter House shore'],
-  ['captain-imre', 'walker-3', 'Deck Town outpost'],
-  ['captain-imre', 'walker-4', 'Market Day'],
-  ['mr-penny', 'walker-3', 'Dry Pump and Home Ground, including the Filter House'],
-  ['mr-penny', 'walker-8', 'Market Day'],
-  ['gasket', 'walker-6', 'Bus Ring and Market Day'],
-  ['gasket', 'walker-3', 'Runaway at the Bus Ring'],
+  ['captain-imre', 'walker-1-old', 'Runaway at the ships and the Home Ground Filter House shore'],
+  ['captain-imre', 'walker-3-old', 'Deck Town outpost'],
+  ['captain-imre', 'walker-4-old', 'Market Day'],
+  ['mr-penny', 'walker-3-old', 'Dry Pump and Home Ground, including the Filter House'],
+  ['mr-penny', 'walker-8-old', 'Market Day'],
+  ['gasket', 'walker-6-old', 'Bus Ring and Market Day'],
+  ['gasket', 'walker-3-old', 'Runaway at the Bus Ring'],
   ['gasket', 'sump', 'Somebody Else’s Flag when the Bus Ring brings the rope'],
-  ['pim', 'walker-1', 'Rail Halt outpost'],
-  ['pim', 'walker-7', 'Home Ground’s Iron Mule halt'],
-  ['moss', 'moss-town', 'Night 1 hearth, open Tin Town and Home Ground hens delivery'],
+  ['pim', 'walker-1-old', 'Rail Halt outpost'],
+  ['pim', 'walker-7-old', 'Home Ground’s Iron Mule halt'],
+  ['moss', 'moss-town', 'His work in the open world, at Bess, about Tin Town and Home Ground’s hens delivery'],
   ['moss', 'moss-folk', 'Tin Town’s static Scablands folk'],
   ['moss', 'cinder-procedural', 'Slow Ride beside Big Bess'],
-  ['bo', 'wim', 'Miss Quill’s school outpost'],
+  ['bo', 'wim-old', 'Miss Quill’s school outpost'],
   ['clinkers-boy', 'tin-child', 'Night 5 gate'],
-  ['miss-quill', 'walker-6', 'School outpost'],
-  ['old-tam', 'walker-8', 'Hermit Camp outpost'],
+  ['miss-quill', 'walker-6-old', 'School outpost'],
+  ['old-tam', 'walker-8-old', 'Hermit Camp outpost'],
   ['lug', 'road-rat-lamp', 'Market Day'],
   ['lug', 'road-rat-lookout', 'Ratchet gate, Home Ground and Timber Road'],
   ['old-smoke', 'clinker-folk', 'Market Day'],
-  ['mrs-vane', 'walker-4', 'Market Day'],
+  ['mrs-vane', 'walker-4-old', 'Market Day'],
   ['nan-tallow', 'moss-town', 'Dry Pump at Tin Town and Mall Road Toll'],
   ['sumps-rider', 'road-rat-lookout', 'Mall Road Toll and The long haul'],
   ['slack', 'clinker-folk', 'Dry Pump at the Dead Mall'],
   ['slack', 'tin-child', 'Runaway, Home Ground and Raid Out'],
-  ['fathom', 'walker-1', 'Lights on the Whites'],
+  ['fathom', 'walker-1-old', 'Lights on the Whites'],
   ['sprat', 'tin-child', 'Lights on the Whites'],
-  ['kedge', 'walker-3', 'Lights on the Whites'],
+  ['kedge', 'walker-3-old', 'Lights on the Whites'],
   ['wick', 'tin-cook', 'Lights on the Whites'],
   ['tally', 'marigold', 'Stranded Hauler and The long haul'],
   ['parrot', 'road-rat-lookout', 'Radio Hill Voice at the Pocket'],
   ['miss-pell', 'hetty', 'Somebody Else’s Flag'],
-  ['mr-crisp', 'walker-3', 'Home Ground at the Vane kiosk and Collection Day'],
-  ['mr-pell', 'walker-2', 'Home Ground and Iron Mule'],
-  ['the-tollkeeper', 'walker-2', 'Home Ground at the deeds cabinet'],
+  ['mr-crisp', 'walker-3-old', 'Home Ground at the Vane kiosk and Collection Day'],
+  ['mr-pell', 'walker-2-old', 'Home Ground and Iron Mule'],
+  ['the-tollkeeper', 'walker-2-old', 'Home Ground at the deeds cabinet'],
   ['agnes', 'auntie-solder-folk', 'Timber Road sawpit'],
-  ['bram', 'dace', 'Timber Road sawpit'],
+  ['bram', 'dace-old', 'Timber Road sawpit'],
   ['tolly', 'finch', 'Timber Road sawpit'],
   ['chain', 'road-rat-lookout', 'Ratchet gate'],
   ['ma-clutch', 'tin-cook', 'Ratchet’s Flat Tyre'],
-  ['magpie', 'walker-2', 'Ratchet’s Market'],
-  ['spanner', 'dace', 'Ratchet counting house'],
+  ['magpie', 'walker-2-old', 'Ratchet’s Market'],
+  ['spanner', 'dace-old', 'Ratchet counting house'],
   ['dunk', 'road-rat-lookout', 'Ratchet armoury'],
   ['tappet', 'grower-1', 'Ratchet Works'],
-  ['bonnet-bill', 'walker-3', 'Ratchet band'],
-  ['jinx', 'wim', 'Ratchet Rattlings'],
+  ['bonnet-bill', 'walker-3-old', 'Ratchet band'],
+  ['jinx', 'wim-old', 'Ratchet Rattlings'],
   ['nan-sprocket', 'auntie-solder-folk', 'Ratchet Rows'],
 ].map(([id, body, where]) => Object.freeze({id, body, where})));
 

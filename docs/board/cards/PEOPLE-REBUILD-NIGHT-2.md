@@ -428,32 +428,59 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   buggy and a rider at the wheel of a buggy on the siege ring and in the fight.
 - **How Night 2's people move into the game (settled by Claude, 7 December 2026, before the code).** Today the game
   draws all twelve with their old drawings, and only the camera stand draws the rebuilt bodies (`trialBody`).
-  1. **The files.** The nine built files move from `trial/` to `people/` (`wim`, `rell`, `dace`, `moss` and
-     `walker-1` to `walker-4`), each with its lines in the credits, the catalogue, `test-people-bodies` and
-     `test-blender-output`. `CAST_BODIES` gives each person his or her file; walkers 5 to 8 take the file of the body
-     they share, and every walker wears the head and coat shade `WALKER_LOOKS` gives her, in the game as on the stand.
+  1. **The files.** The eight built files move from `trial/` to `people/` (`wim`, `rell`, `dace`, `moss` and
+     `walker-1` to `walker-4`), each with its lines in the credits and `test-blender-output`; `test-people-bodies`
+     measures the whole `people/` folder. `CAST_BODIES` gives each person his or her file; walkers 5 to 8 take the
+     file of the body they share, and every walker wears the head and coat shade `WALKER_LOOKS` gives her, in the game
+     as on the stand. The camera stand's `trialBody` may still name one of these bodies, and then loads it from
+     `people/`; only the plain woman (`base-woman`) stays in `trial/`.
   2. **Width.** A body from `people/` is measured from its person's photographs and keeps its own width; the cast
      list's width applies only to the old shared drawings, so Rell's 1.13 no longer widens her.
   3. **Two levels.** Wim and the four walker bodies each have a near and a far level; Rell, Dace and Moss have one.
      The people view draws the far level when a person stands more than 12 m from the player's eye, and the near
      level inside that, as the Ash men are drawn.
-  4. **What they carry.** Rell's salt rake and Dace's lantern go with their rebuilt bodies wherever they appear.
-  5. **Borrowers keep the old drawings.** Many named people borrow a Night 2 person's figure today (`CAST_STAND_INS`:
-     Captain Imre on walker 1, Bo on Wim, Bram and Spanner on Dace, Nan Tallow on Moss's town drawing, and others). A
-     named person who borrows one of these figures keeps that figure's old drawing until he or she has a body of
-     his or her own (`PEOPLE-REBUILD-BORROWERS`), so nobody wears a Walker's carved face. An unnamed extra drawn with a
-     walker's figure wears that walker's new body: an extra in a walker's clothes is one of the walkers. So
-     `town/story-walkers.glb`, its recipe and its rows in the list of expected failures stay while any borrower
-     draws them, and go with the last borrower. A borrower's row in `CAST_STAND_INS` names the old drawing he or
-     she wears (`walker-1-old`, and `moss-town` for Nan Tallow). Moss's own row for his town drawing goes in this
-     step. His two other drawings, the still figure among Tin Town's folk (`moss-folk`, inside
-     `scablands/folk.glb`) and the figure drawn in code beside Big Bess on the Slow Ride
-     (`src/world/gas-load-view.js`), are replaced by his body in the next step, with his movements at Bess, and their
-     rows go then.
+  4. **What they carry.** Dace's lantern goes with his rebuilt body wherever it appears, and not with a borrower's
+     old drawing of him. Rell's salt rake stays on the camera stand for now: her body (7,897 triangles) and the rake
+     (about 1,650) together would pass the 8,000 a person may have up close (SPEC.md, Budgets), so she carries it in
+     the game after a round that makes her body lighter, before this card closes. Dace's body and lantern come to
+     about 7,950. The rake's and the lantern's pieces are joined by material, so each draws once for each material.
+  5. **Borrowers keep the old drawings.** Many people borrow a Night 2 person's figure today: named ones in
+     `CAST_STAND_INS` (Captain Imre on walker 1, Bo on Wim, Bram and Spanner on Dace, Nan Tallow on Moss's town
+     drawing, and others), and unnamed ones drawn with walker figures, such as Ratchet's crowd and the tin-exile
+     watch. Only the twelve, each as himself or herself, wear the rebuilt bodies. Anyone else drawn with one of their
+     figures keeps that figure's old drawing (`walker-1-old` and so on, and `moss-town` for Moss's figure) until he
+     or she has a body of his or her own (`PEOPLE-REBUILD-BORROWERS`), so nobody wears a Walker's carved face.
+     (Revised while building, 7 December 2026: the first plan gave unnamed extras the walkers' new bodies, which
+     would have put the walkers' faces on Ratchet's stallholders.) So `town/story-walkers.glb`, its recipe and its
+     rows in the list of expected failures stay while any borrower draws them, and go with the last borrower. A
+     borrower's row in `CAST_STAND_INS` names the old drawing he or she wears. Moss keeps his town drawing in the
+     open world too (`worldJob.open`), because his scrub brush and carry bucket come from `open-figures.glb` and fit
+     that drawing's hands; so his own row for it stays. His body takes those tools in the next step, with his
+     movements at Bess, and then his three old drawings go: `moss-town`, the still figure among Tin Town's folk
+     (`moss-folk`, inside `scablands/folk.glb`) and the figure drawn in code beside Big Bess on the Slow Ride
+     (`src/world/gas-load-view.js`).
   6. **Checks.** `test-people-bodies`, `test-story-people`, `test-night-2`, `test-blender-output`,
      `test-walker-looks`, `test-walk-solids`, `test-repo-hygiene`, the lane tier and the build, the `story-people` and
      `story-night-2` scenes, and pictures in the running game: the gate at 8 m by lamp light with Rell, Dace and Wim,
      the Walkers' camp with walkers near and far, Moss at the hearth, and Captain Imre still in his old drawing.
+- **Moved in (Claude, 7 December 2026).** The code above is built. Changed checks, each for the reason given
+  (rule 18):
+  - `tools/test-story-people.mjs`: "one skinned draw" now counts the bodies shown, because Wim and the walkers carry
+    a near and a far body and show one at a time; it also asserts that Wim keeps both levels. Its approved borrowers
+    are keyed by the old drawings (`walker-1-old` and so on) and include `moss-town`, and its Tin Town job has an
+    open world (`open: {}`), because the residents work there and Moss keeps his town drawing there. The handcart
+    check now measures the near body by name instead of the first body found (stricter, not weaker).
+  - `tools/test-walker-looks.mjs`: the crowd case is replaced by a borrower check (Ratchet's stallholder and
+    Captain Imre keep the old walker drawings with no second face), because the crowd no longer wears walker
+    bodies.
+  - `src/world/night-2-walk-outlines.js`, compared by `tools/test-walk-solids.mjs`, was cut again from the scene
+    (`node tools/world-outlines.mjs night-2 --write`). Each handcart's grips are fitted to its pusher's hands
+    (`fitCart`), and the rebuilt walkers' hands sit differently, so at handle height the shafts cross the
+    quarter-metre cells differently. Rows [state, z, y, first x, past-last x]: walker 1's `["cart",z,3,-2,2]` for z
+    -4 to -2 became `[-2,-1]` and `[1,2]` (open between the shafts); walker 8's `[-1,1]` for z -4 to -2 became
+    `[-2,-1]` and `[1,2]`; walker 6's `[-1,1]` for z -4 and -3 became `[-2,2]`; walker 3, the tallest, gained
+    `[-2,-1]` and `[1,2]` at y 4 for z -4 and -3. The ground rows are unchanged. `test-story-people` keeps each of
+    the four pushers' hands within 4.5 cm of the iron grip through the stride.
 - The hand-overs go to the session that keeps the people line, which looks at each sheet and merges.
 
 ## Claude's list (5 December 2026, 11:28): twelve people, and this card can start after the Ash Men
