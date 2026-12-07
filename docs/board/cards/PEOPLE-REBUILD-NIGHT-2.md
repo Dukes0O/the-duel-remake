@@ -144,6 +144,18 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   things: it is held head down in her right hand, the toothed board rests by her foot, and it is put away while she
   sits or sleeps. For now only her rebuilt trial body carries it. The stand hides parked cars in the talk pictures.
   The model has 7,897 triangles in 445 KB: `docs/board/looks/people-night-2-rell/round-2.jpg`.
+- **Rell, round 3 (Claude, 7 December 2026), not yet judged.** Round 2 was scored 81 at talk distance and 86 at 8 m.
+  Her hands were photographed palm forward and came out nearly white, so the skin in each hand's box on the body
+  photographs is now brought to her face's colour. The base body has no finger joints in the game, so her hands are
+  posed in her model: the build bends the base hand's fingers by their own angles on each side, her right hand closed
+  and her left half closed at rest. The lower face's shadows are now lifted as a whole area with soft edges, so the
+  line of her mouth stays; in round 2 each pixel was lifted to its surroundings, which blurred her mouth. The coat's
+  collar and the sleeves' cuffs were closed inside with a dark patch, which showed as a black gap beside her neck and
+  at her wrists; those patches now take the colour of the skin beside them. Her salt rake is now carried head up, about
+  2 m tall: her right forearm is raised as a staff is held, the shaft stands through her closed fist, and the board
+  stands above her head with its white, salt-crusted teeth pointing up. The shaft is worn dark at her grip and grey low
+  down. The talk pictures are cut from 110 px above her crown, so the board is in them. The model has 7,897 triangles
+  in 446 KB: `docs/board/looks/people-night-2-rell/round-3.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

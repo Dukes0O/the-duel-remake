@@ -528,13 +528,30 @@ function addRoutineProp(figure, id) {
   figure.routineProp = prop;
 }
 
-// Rell's salt rake (PEOPLE-REBUILD-NIGHT-2), carried like a staff in her right hand, head down: the toothed board
-// she rakes salt with rests on the ground by her foot and the shaft rises past her hand to her shoulder. Carried head
-// up, the board stood beside her face like a sign, crossed it from the side and shaded it. It is built here like the
-// other carried things and stood upright through her palm each frame, gripped `grip` metres above the teeth' tips, so
-// it rests on the ground while she stands and lifts with her hand as she walks. It is put away while she sits or
-// sleeps. For now it goes only with her rebuilt trial body; when that body moves into the game, the rake goes with it.
-const SALT_RAKE = Object.freeze({grip: .9, length: 1.42, shaft: .015, board: [.38, .055, .022], teeth: 7, tooth: .045});
+// Rell's salt rake (PEOPLE-REBUILD-NIGHT-2), carried like a staff in her closed right hand, her forearm raised, head
+// up: the shaft's foot rests on the ground a little ahead of her fist and the shaft stands through it, leaning back a
+// little, so the toothed board stands above her head with its teeth pointing up. Carried head down, in round 2, the
+// board sat below the talk pictures and read as a signpost's base plate. The shaft is worn dark where her hand holds it
+// and grey with salt low down; the board is patched with salt and the teeth are crusted white. It is built here like
+// the other carried things and aimed through her palm each frame, so it rests on the ground while she stands and lifts
+// with her hand as she walks.
+// It is put away while she sits or sleeps. For now it goes only with her rebuilt trial body; when that body moves
+// into the game, the rake goes with it. Sizes in metres: `ahead` and `out` place the shaft's foot from her hand.
+// `shoulder` and `elbow` bend her right arm forward while she holds it, in radians; `hold` is how far up the shaft
+// her fist is, where the wood is worn dark.
+const SALT_RAKE = Object.freeze({length: 1.9, shaft: .016, board: [.4, .045, .03], teeth: 8, tooth: .09,
+  ahead: .04, out: 0, shoulder: -.12, elbow: -1.3, hold: 1});
+
+// Colours a geometry's points by their position, for wear and salt crust painted on code-built things.
+function paintPoints(geometry, colourAt) {
+  const {position} = geometry.attributes, colour = new THREE.Color(), out = [];
+  for (let i = 0; i < position.count; i++) {
+    colourAt(position.getX(i), position.getY(i), position.getZ(i), colour, i);
+    out.push(colour.r, colour.g, colour.b);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(out, 3));
+  return geometry;
+}
 
 function addSaltRake(figure) {
   const {body, joints, root, owned} = figure;
@@ -549,43 +566,70 @@ function addSaltRake(figure) {
     count++;
   }
   if (!count) return;
+  palm.divideScalar(count);
   const socket = new THREE.Object3D();
-  socket.position.copy(hand.bone.worldToLocal(palm.divideScalar(count)));
+  socket.position.copy(hand.bone.worldToLocal(palm.clone()));
   hand.bone.add(socket);
-  // Weathered wood, the head crusted grey with salt.
-  const wood = new THREE.MeshStandardMaterial({color: 0x5f5244, roughness: .94});
-  const salted = new THREE.MeshStandardMaterial({color: 0x8d8579, roughness: .97});
+  const {length, shaft, board, teeth, tooth} = SALT_RAKE;
+  const speck = i => (Math.sin(i * 12.9898) * 43758.5453) % 1;
+  const plain = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .95});
   const rake = new THREE.Group();
   rake.name = 'story-salt-rake';
-  const {length, shaft, board, teeth, tooth} = SALT_RAKE;
-  const head = new THREE.Mesh(new THREE.BoxGeometry(...board), salted);
-  head.position.y = tooth + board[1] / 2;
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(shaft, shaft * 1.15, length, 7), wood);
-  pole.position.y = tooth + board[1] + length / 2 - .01;
-  const parts = [head, pole];
-  const toothShape = new THREE.BoxGeometry(.014, tooth, .014);
+  // The shaft stands up from its foot at the group's origin: grey and salted low down, weathered brown above, worn
+  // dark and smooth where her hand holds it, grey again under the board.
+  const worn = new THREE.Color(0x3a2e24), wood = new THREE.Color(0x6e5c49), salt = new THREE.Color(0x9c958a);
+  const shaftShape = paintPoints(new THREE.CylinderGeometry(shaft, shaft * 1.1, length, 8, 16).translate(0, length / 2, 0),
+    (x, y, z, colour, i) => {
+      colour.copy(wood).lerp(salt, Math.max(0, 1 - y / .55) * .85 + Math.max(0, (y - length + .2) / .2) * .4)
+        .lerp(worn, Math.max(0, 1 - Math.abs(y - SALT_RAKE.hold) / .16));
+      colour.multiplyScalar(.9 + .2 * Math.abs(speck(i)));
+    });
+  // The board across the top, weathered wood patched with salt, and its teeth pointing up from it, crusted white, so
+  // they stand against the sky as a comb from every side. With the teeth behind the board, the bare board read as a
+  // signboard.
+  const board_ = new THREE.Color(0x5e5446), crust = new THREE.Color(0xd8d2c6);
+  const boardShape = paintPoints(new THREE.BoxGeometry(...board, 12, 2, 2).translate(0, length + board[1] / 2 - .01, 0),
+    (x, y, z, colour, i) => colour.copy(board_).lerp(crust, Math.max(0, Math.abs(speck(i)) - .35) * 1.1));
+  const toothShape = paintPoints(new THREE.BoxGeometry(.016, tooth, .016, 1, 3, 1),
+    (x, y, z, colour, i) => colour.copy(board_).lerp(crust, .55 + .35 * Math.abs(speck(i))));
+  const parts = [new THREE.Mesh(shaftShape, plain), new THREE.Mesh(boardShape, plain)];
   for (let i = 0; i < teeth; i++) {
-    const part = new THREE.Mesh(toothShape, salted);
-    part.position.set((i / (teeth - 1) - .5) * (board[0] - .03), tooth / 2, 0);
+    const part = new THREE.Mesh(toothShape, plain);
+    part.position.set((i / (teeth - 1) - .5) * (board[0] - .03), length + board[1] - .012 + tooth / 2, 0);
     parts.push(part);
   }
   for (const part of parts) {
     part.castShadow = part.receiveShadow = true;
     rake.add(part);
   }
-  owned.push(head.geometry, pole.geometry, toothShape, wood, salted);
+  owned.push(shaftShape, boardShape, toothShape, plain);
   rake.visible = false;
   root.add(rake);
-  figure.rake = {node: rake, palm: socket};
+  figure.rake = {node: rake, palm: socket, grip: null};
 }
+
+const rakeUp = new THREE.Vector3(0, 1, 0), rakeFoot = new THREE.Vector3(), rakeAim = new THREE.Vector3();
 
 function fitSaltRake(figure, action) {
   const {node, palm} = figure.rake;
   node.visible = action !== 'sit' && action !== 'sleep' && !(figure.seated > .5);
   if (!node.visible) return;
+  // Her right forearm is raised forward, as a staff is held: her hand hangs with its palm to her thigh, so with the
+  // arm straight her closed fingers make a ring facing forward that no standing shaft can pass through. With the
+  // elbow bent the ring stands upright and the shaft stands in it.
+  const {joints} = figure;
+  poseBone(joints.upper_armR, SALT_RAKE.shoulder, 0, -.055);
+  poseBone(joints.forearmR, SALT_RAKE.elbow);
   figure.root.updateMatrixWorld(true);
   palmIn(figure.root, palm, rightPalm);
-  node.position.set(rightPalm.x, rightPalm.y - SALT_RAKE.grip, rightPalm.z);
+  // How high her fist is while she stands, the first time she holds the rake: the shaft's foot rests that far below.
+  figure.rake.grip ??= rightPalm.y;
+  // Her right hand is on the +x side and she faces +z: the foot goes a little ahead of her fist, so the shaft leans
+  // back through it and its board stands above her head.
+  rakeFoot.set(rightPalm.x + Math.sign(rightPalm.x) * SALT_RAKE.out, rightPalm.y - figure.rake.grip,
+    rightPalm.z + SALT_RAKE.ahead);
+  node.position.copy(rakeFoot);
+  node.quaternion.setFromUnitVectors(rakeUp, rakeAim.subVectors(rightPalm, rakeFoot).normalize());
 }
 
 function updateBandage(figure, show) {

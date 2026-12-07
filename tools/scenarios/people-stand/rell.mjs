@@ -228,7 +228,8 @@ function talkShot(spec) {
     const px = p => { const s = p.clone().project(camera); return [(s.x + 1) / 2 * spec.window[0], (1 - s.y) / 2 * spec.window[1]]; };
     const [cx, cy] = px(crown), [, chinY] = px(chin);
     const g = q.canvas.getContext('2d');
-    const left = Math.round(cx - spec.w / 2), top = Math.round(cy - 40);
+    // Cut from 110 px above her crown, so the salt rake's board above her head is in the picture.
+    const left = Math.round(cx - spec.w / 2), top = Math.round(cy - 110);
     g.fillStyle = '#000'; g.fillRect(spec.x, spec.y, spec.w, spec.h);
     g.drawImage(view, left, top, spec.w, spec.h, spec.x, spec.y, spec.w, spec.h);
     out = {headPixels: Math.round(chinY - cy), fromHead: +camera.position.distanceTo(crown.clone().setY((crown.y + chin.y) / 2)).toFixed(2),
@@ -316,7 +317,7 @@ export async function rellStand(context) {
     await call(settle);
   }
   const report = {spot: open};
-  await call(text, ['Rell, about fifty, round 2: her arms clear of the coat, the scarf\'s knot off her jaw, and her salt rake'], 10, 28, 22, '#fff', true);
+  await call(text, ['Rell, about fifty, round 3: her hands in her face\'s colour, the right one closed on the rake, the rake carried head up'], 10, 28, 22, '#fff', true);
   const T = {w: 528, h: 520};
   const TALK = {w: 528, h: 520, distance: 8, eye: 2.2, look: .85, fov: 55};
   // Angles from the way she faces.
