@@ -72,7 +72,7 @@ const generators = [
   // The Night 1 cast and crew have their own fitted bodies. Each crew member also has a separate first-person arm recipe.
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
   // PEOPLE-REBUILD-NIGHT-2: the story people's trial bodies, drawn only by the camera stand until they move into the game.
-  ...[['wim', ['wim', 'base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2']]]
+  ...[['wim', ['wim', 'base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']]]
     .map(([name, ids]) => ({script:'tools/blender/people-' + name + '.py', args:[], recipeOnly:true,
       glb:ids.map(id => 'public/assets/models/wasteland/trial/' + id + '.glb')})),
   armPlans[0],
