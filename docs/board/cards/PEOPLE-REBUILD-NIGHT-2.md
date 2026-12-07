@@ -317,7 +317,8 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   round 2 was body 1's last. At talk distance a player may still notice that both faces are rounder and fuller than
   the gaunt, long-jawed men in the photographs, that the head sits on a thin neck with streaks on it and under the
   brim, that walker 5's light curls under the brim are faint, and from the side a pale ring at the end of the roll.
-- **Walkers, round 3 (Claude, 7 December 2026, 02:40), body 2 only, not yet scored.** The carved head was already as
+- **Walkers, round 3 (Claude, 7 December 2026, 02:40), body 2 only: the independent judge scored walker 2 85 and
+  walker 6 84 at talk distance, and the four 85 at 8 m.** The carved head was already as
   wide as the front photograph's outline (0.21 m across at the temples); the scarf read as a cap sitting high
   because the head's sides, which face sideways, were painted from the profile photograph, and at that depth the
   profile shows her cheek and ear. `frame_face` in `tools/blender/people-walker.py` now gives each face's sides its
@@ -332,6 +333,13 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   round 2's rows: `docs/board/looks/people-night-2-walkers/round-3.jpg`. Left over: from the side the borrowed
   curls are drawn out in short horizontal streaks, and walker 2's face is still rounder than in the photograph
   (left alone, as asked).
+- **Walkers 2 and 6 (body 2) are finished (Claude, 7 December 2026).** The same independent judge scored them 76
+  and 77 in round 1, 82 and 83 in round 2 and 85 and 84 in round 3; after round 3 another round was expected to gain
+  about two points at most, so round 3 was body 2's last. At talk distance a player may still notice walker 6's neck,
+  a lighter tan than her dark face, because the neck's points still lead to the first face's skin; walker 2's face,
+  rounder and softer than the strong jaw in her photograph; a neck a little thin below the jaw; and from the side
+  her curls drawn out in short streaks. The neck is mended for every body in the next run of
+  `tools/blender/people-walker.py`, when the second face's picture takes in the neck from its own photographs.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender
