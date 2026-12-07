@@ -170,6 +170,20 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
   rake reads a little like dark iron rather than old grey wood; its wood is lightened at the start of Dace's work.
   When her body moves into the game, the rake's trial-only condition in the people view is widened and her width in
   the cast list goes from 1.13 to 1.
+- **Dace, round 1 (Claude, 6 December 2026), not yet scored.** `tools/blender/people-dace.py` dresses him from his
+  photographs on the male base at 1.58 m, the fourteen-year-old's row, starting from Rell's build. His shirt is one
+  shell from the collar to its frayed hem, his arms are bare below the rolled sleeves, and his trousers end above his
+  boots, the right knee patched. His satchel is its own solid at his left hip, painted only from the satchel on each
+  photograph. What Rell's build learned over three rounds is in from the start: his hands take his face's colour and
+  are posed in the model, the right closed and the left at rest; his lower face's shadows are lifted as one soft-edged
+  area; the hair hanging beside his jaw is cut from the front head photograph before painting; the collar's and cuffs'
+  inner caps take the undershirt's and the skin's colour; his arms rest 15 degrees out; and parked cars are hidden from
+  the talk pictures. His joints are read from his photographs, which make him 7.5 heads tall (the table says 7), with
+  legs 0.46 of his height (the table 0.5) and shorter forearms than the table. He holds up an old tin hurricane lantern
+  by its bail, built in code in the people view like Rell's rake and only on his trial body for now; its glass glows
+  dimly and its tin is dull, rusted and sooty. The Night 2 code gives him no lantern: the card puts the lantern at the
+  ford, and on Night 2 Auntie Solder's ladle is drawn beside him while he is chased and caught. The model has 6,500
+  triangles in 384 KB: `docs/board/looks/people-night-2-dace/round-1.jpg`.
 - **One model job at a time on the whole laptop.** Before every Blender run the session lists the processes named
   blender and waits while one runs that is not its own. The check is a step of its own and decides whether the build
   starts: twice in round 3 a check and a build written as one command started the build beside another job's Blender

@@ -551,8 +551,8 @@ function paintPoints(geometry, colourAt) {
   return geometry;
 }
 
-function addSaltRake(figure) {
-  const {body, joints, root, owned} = figure;
+// A socket on the right hand's bone at the middle of the hand's own points: what a carried thing is held by.
+function rightHandSocket({body, joints, root}) {
   const {position, skinIndex, skinWeight} = body.geometry.attributes;
   const hand = joints.handR;
   root.updateMatrixWorld(true);
@@ -563,24 +563,33 @@ function addSaltRake(figure) {
     palm.add(body.getVertexPosition(i, point).applyMatrix4(body.matrixWorld));
     count++;
   }
-  if (!count) return;
+  if (!count) return null;
   palm.divideScalar(count);
   const socket = new THREE.Object3D();
-  socket.position.copy(hand.bone.worldToLocal(palm.clone()));
+  socket.position.copy(hand.bone.worldToLocal(palm));
   hand.bone.add(socket);
+  return socket;
+}
+
+// The same small unevenness for every copy of a point, so a box's faces stay joined where they meet.
+const chance = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+const unevenAt = (x, y, z) => chance(Math.round(x * 997) * 7.1 + Math.round(y * 991) * 3.3 + Math.round(z * 983) * 1.7);
+function roughen(geometry, amount) {
+  const {position} = geometry.attributes, at = unevenAt;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    position.setXYZ(i, x + (at(x, y, z) - .5) * amount, y + (at(y, z, x) - .5) * amount, z + (at(z, x, y) - .5) * amount);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addSaltRake(figure) {
+  const {root, owned} = figure;
+  const socket = rightHandSocket(figure);
+  if (!socket) return;
   const {length, shaft, board, teeth, tooth, angle} = SALT_RAKE;
-  // The same small unevenness for every copy of a point, so a box's faces stay joined where they meet.
-  const chance = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
-  const at = (x, y, z) => chance(Math.round(x * 997) * 7.1 + Math.round(y * 991) * 3.3 + Math.round(z * 983) * 1.7);
-  const roughen = (geometry, amount) => {
-    const {position} = geometry.attributes;
-    for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
-      position.setXYZ(i, x + (at(x, y, z) - .5) * amount, y + (at(y, z, x) - .5) * amount, z + (at(z, x, y) - .5) * amount);
-    }
-    geometry.computeVertexNormals();
-    return geometry;
-  };
+  const at = unevenAt;
   const plain = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: 1});
   const lumpy = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: 1, flatShading: true});
   const rake = new THREE.Group();
@@ -669,6 +678,93 @@ function fitSaltRake(figure, action) {
   node.quaternion.setFromUnitVectors(rakeUp, rakeAim.subVectors(rightPalm, rakeFoot).normalize());
 }
 
+// Dace's lantern (PEOPLE-REBUILD-NIGHT-2): an old tin hurricane lantern he holds up ahead of him by its wire bail, in
+// his closed right hand, his upper arm raised forward and his forearm higher still, so it hangs at his chest's height
+// a little to his right and lights the way in front of him. It hangs straight down from his fist and swings a little.
+// Built in code like the salt rake; put away while he sits or sleeps; for now it goes only with his rebuilt trial
+// body. The tin is dull, dented and rusted, sooty at the top; the glass is dirty amber with a low glow, never bright.
+// Sizes in metres; `shoulder`, `spread` and `elbow` are his right arm's bends in radians, `sway` the most it swings.
+const LANTERN = Object.freeze({bail: .062, globe: [.034, .05, .1], fount: [.06, .064, .045], shoulder: -.85,
+  spread: .12, elbow: -1, sway: .05});
+
+function addLantern(figure) {
+  const {root, owned} = figure;
+  const socket = rightHandSocket(figure);
+  if (!socket) return;
+  const {bail, globe: [neck, belly, tall], fount: [fountTop, fountFoot, fountTall]} = LANTERN;
+  const at = unevenAt;
+  const tinMaterial = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .82});
+  // Tried first, lighter tin and clearer amber glass read by day as a new lamp with a bright orange glass.
+  const glassMaterial = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .55,
+    emissive: 0x4a2c0e, emissiveIntensity: .22});
+  const tin = new THREE.Color(0x58554d), rust = new THREE.Color(0x5a3a26), soot = new THREE.Color(0x221f1c);
+  const amber = new THREE.Color(0x4f3a22), smoked = new THREE.Color(0x231b14);
+  // Heights down from the bail's top, which is in his fist.
+  const globeTop = -.125, globeFoot = globeTop - tall, fountMiddle = globeFoot - fountTall / 2;
+  const paintTin = (geometry, sooty = 0) => paintPoints(roughen(geometry, .003), (x, y, z, colour) => {
+    colour.copy(tin).multiplyScalar(.8 + .3 * at(x, y, z));
+    if (chance(Math.round((x + 1) * 40) * 3 + Math.round((y + 1) * 40)) > .72) colour.lerp(rust, .7);
+    colour.lerp(soot, sooty);
+  });
+  const shapes = [];
+  const part = (geometry, material, x = 0, y = 0, z = 0) => {
+    shapes.push(geometry);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    return mesh;
+  };
+  const parts = [
+    // The wire bail, an arch from one side tube to the other.
+    part(paintTin(new THREE.TorusGeometry(bail, .0025, 4, 12, Math.PI), .4), tinMaterial, 0, -bail),
+    // The two side tubes, from the fount up to the bail.
+    ...[-1, 1].map(side => part(paintTin(new THREE.CylinderGeometry(.0045, .0045, -bail - fountMiddle, 5, 3)),
+      tinMaterial, side * bail, (-bail + fountMiddle) / 2)),
+    // The cap over the glass, black with soot, and its short chimney.
+    part(paintTin(new THREE.CylinderGeometry(.028, .058, .035, 10, 1), .75), tinMaterial, 0, globeTop + .0175),
+    part(paintTin(new THREE.CylinderGeometry(.016, .018, .02, 8, 1), .85), tinMaterial, 0, globeTop + .045),
+    // The fount, the oil tank it stands on, dented.
+    part(paintTin(new THREE.CylinderGeometry(fountTop, fountFoot, fountTall, 12, 2), .1), tinMaterial, 0, fountMiddle),
+    // The wire guard round the glass: two hoops and four uprights.
+    ...[globeTop - .01, globeFoot + .03].map(y => {
+      const hoop = part(paintTin(new THREE.TorusGeometry(belly + .006, .002, 3, 14), .3), tinMaterial, 0, y);
+      hoop.rotation.x = Math.PI / 2;
+      return hoop;
+    }),
+    ...[0, 1, 2, 3].map(k => part(paintTin(new THREE.CylinderGeometry(.002, .002, tall, 3, 1), .3), tinMaterial,
+      Math.cos(k * Math.PI / 2 + .4) * (belly + .006), globeTop - tall / 2, Math.sin(k * Math.PI / 2 + .4) * (belly + .006))),
+  ];
+  // The glass, swelling from its neck to its belly and back, smoked dark towards the top.
+  const outline = [[neck, 0], [belly * .92, tall * .2], [belly, tall * .5], [belly * .92, tall * .8], [neck, tall]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const glass = new THREE.LatheGeometry(outline, 12).translate(0, globeFoot, 0);
+  paintPoints(glass, (x, y, z, colour) => colour.copy(amber).multiplyScalar(.85 + .25 * at(x, y, z))
+    .lerp(smoked, Math.max(0, (y - globeFoot) / tall - .45) * 1.3));
+  parts.push(part(glass, glassMaterial));
+  const lantern = new THREE.Group();
+  lantern.name = 'story-lantern';
+  for (const piece of parts) {
+    piece.castShadow = piece.receiveShadow = true;
+    lantern.add(piece);
+  }
+  owned.push(...shapes, tinMaterial, glassMaterial);
+  lantern.visible = false;
+  root.add(lantern);
+  figure.lantern = {node: lantern, palm: socket};
+}
+
+function fitLantern(figure, action, clock) {
+  const {node, palm} = figure.lantern;
+  node.visible = action !== 'sit' && action !== 'sleep' && !(figure.seated > .5);
+  if (!node.visible) return;
+  const {joints} = figure;
+  poseBone(joints.upper_armR, LANTERN.shoulder, 0, LANTERN.spread);
+  poseBone(joints.forearmR, LANTERN.elbow);
+  figure.root.updateMatrixWorld(true);
+  palmIn(figure.root, palm, rightPalm);
+  node.position.copy(rightPalm);
+  node.rotation.set(Math.sin(clock * 1.3) * LANTERN.sway * .6, 0, Math.sin(clock * 1.7 + .8) * LANTERN.sway);
+}
+
 function updateBandage(figure, show) {
   if (show && !figure.bandage) {
     const forearm = figure.joints.forearmL?.bone, hand = figure.joints.handL?.bone;
@@ -716,6 +812,7 @@ export function createStoryPeopleView(loadAsset) {
       const figure = makeFigure(person.figure ?? person.id, asset, trialSource(person));
       if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
       if ((person.figure ?? person.id) === 'rell' && trialSource(person)) addSaltRake(figure);
+      if ((person.figure ?? person.id) === 'dace' && trialSource(person)) addLantern(figure);
       // The dialogue camera may look up this head before the next update places it in the world.
       figure.root.visible = false;
       figures.set(person.id, figure);
@@ -776,6 +873,7 @@ export function createStoryPeopleView(loadAsset) {
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
         if (figure.rake) fitSaltRake(figure, posed.action);
+        if (figure.lantern) fitLantern(figure, posed.action, clock);
         const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
         const bump = person.carBump;
         const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;
