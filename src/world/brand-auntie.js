@@ -28,6 +28,20 @@ function hangArms(root) {
   }
 }
 
+// A copy of Moss's own body standing still, at his height, his boots at its origin and his arms at his sides: among
+// Tin Town's folk (below) and beside Big Bess at the Slow Ride's meeting (src/world/gas-load-view.js).
+export function standingMoss(body) {
+  // A test's stand-in loader may give an empty scene for his file: then there is nobody to stand.
+  if (!body?.getObjectByProperty('isSkinnedMesh', true)) return null;
+  const copy = clone(body);
+  copy.position.set(0, 0, 0);
+  copy.visible = true;
+  hangArms(copy);
+  copy.position.y -= new THREE.Box3().setFromObject(copy).min.y;
+  copy.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
+  return copy;
+}
+
 export function createBrandAuntie(loadAsset) {
   const group = new THREE.Group();
   group.name = 'Auntie Solder at the forge';
@@ -45,19 +59,15 @@ export function createBrandAuntie(loadAsset) {
     // The game's kit always holds him; a test's stand-in kit may hold Auntie alone.
     if (!resident) return;
     const folkFigure = resident.node;
+    const copy = standingMoss(body);
+    if (!copy) return;
     mossBody = body;
-    const copy = clone(body);
     copy.name = 'Moss in Tin Town';
-    copy.position.set(0, 0, 0);
-    copy.visible = true;
-    hangArms(copy);
-    copy.position.y -= new THREE.Box3().setFromObject(copy).min.y;
     if (tintTown) {
       tintTown(copy);
       copy.traverse(node => { if (node.isMesh) for (const mat of [].concat(node.material)) townMaterials.add(mat); });
     }
     shadePhotographedBody(copy);
-    copy.traverse(node => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
     copy.position.add(folkFigure.position);
     copy.quaternion.copy(folkFigure.quaternion);
     folkFigure.parent.add(copy);

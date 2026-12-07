@@ -133,6 +133,12 @@ assert.ok(townResident.position.distanceTo(folkPlace.position) < .001,'the new b
   assert.equal(townMoss.visible, false, 'when a job places Moss himself, his standing copy is not drawn as well');
   syncScene(scene.group,{});
   assert.equal(townMoss.visible, true, 'outside such a job he stands in his folk place again');
+  // The same body, standing the same way, waits beside Big Bess at the Slow Ride's meeting (the old drawing there was a
+  // cylinder and a ball).
+  const bessSide = scene.group.getObjectByName('Moss beside Big Bess');
+  const bessMoss = bessSide?.getObjectByProperty('isSkinnedMesh', true);
+  assert.ok(bessMoss, 'the Slow Ride meeting draws Moss’s own body');
+  assert.ok(!bessSide.getObjectByProperty('type', 'Mesh'), 'and no drawn cylinder or ball beside it');
 }
 const townLampJob=EVERBURN_JOBS.find(job=>job.id==='everburn-get-out-and-walk');
 const townAuntie=scene.group.getObjectByName('Auntie Solder at the forge');

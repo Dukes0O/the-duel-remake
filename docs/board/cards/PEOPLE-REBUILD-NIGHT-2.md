@@ -499,10 +499,13 @@ rounds 5 and 6, on the join between her carved head and her collar, changed noth
      drawing itself stays while Nan Tallow borrows it.
   3. **The Slow Ride (`everburn-slow-ride`, behind the `story-everburn` switch, not in the released game).** A
      drawn cylinder and ball stand for him beside Big Bess (`createCinderFigure` in `src/world/gas-load-view.js`).
-     He becomes a story person there, placed as Cinder and Auntie are placed at their Everburn meetings
-     (`everburnAppointment`). When the gas is loaded he walks to Bess's cab door, climbs in (a new movement: a step
-     up with a hand on the grab, then he is hidden inside) and Bess drives. Her cab's glass is painted solid in her
-     photographed body, so nobody can be seen at her wheel, and no seated driver is drawn.
+     His own body stands there instead, the same standing copy as in Tin Town, at the meeting and only until the gas
+     is loaded, as the old figure did; he faces the player. Revised while building (Claude, 7 December 2026): the
+     first plan made him a story person who walks to Bess's cab and climbs in before she drives. That needs a new
+     movement and a change to when Bess starts, in the Everburn chapters, which Kyle rejected on 18 November as a
+     fixed route to be rebuilt around choices. Climbing in and driving wait for that rebuild. Her cab's glass is
+     painted solid in her photographed body, so nobody can be seen at her wheel, and no seated driver is drawn.
+     `createCinderFigure` had no other user, so it goes, with its lines in `test-everburn-job1`.
   Each part's tests change with it, each recorded with its reason: `test-scablands-scene` (one more body loads, and
   Moss's folk figure is hidden like Auntie's), `test-story-people` (Moss's open-world work checks his code-built tools
   on his own body; the approved borrowers lose `moss-folk` and then `cinder-procedural`), `test-everburn-job4`, and

@@ -11,7 +11,7 @@ import {createHudScreen, presentJumpHeight} from '../src/screen-hud.js';
 import {createCombatHud} from '../src/combat-hud.js';
 import {arenaPauseScreen} from '../src/screen-arena.js';
 import {WEAPON_IDS} from '../src/weapon-upgrades.js';
-import {brazierSpotsFor, createBraziers, createCinderFigure} from '../src/world/ember-pot.js';
+import {brazierSpotsFor, createBraziers} from '../src/world/ember-pot.js';
 import {LAND, createLand, movedTable} from '../src/world/scablands-names.js';
 import {ROAD_NET, roadPointFrom} from '../src/world/scablands-road.js';
 import {createKnowledge, jobFacts, learn, drawSmallMap, drawBigMap, drawGlassRing, getLandPicture, smallView, wholeView, toScreen} from '../src/world/scablands-map.js';
@@ -3034,9 +3034,6 @@ assert.deepEqual(braziers.group.children.map(stand => stand.getObjectByName('Bra
 braziers.setYardPotLoaded(false);
 assert.ok(braziers.group.children.every(stand => stand.getObjectByName('Brazier smoke column').visible));
 braziers.dispose();
-const figure = createCinderFigure();
-assert.equal(figure.name, 'Cinder at the yard gate');
-assert.ok(figure.children.some(child => child.isMesh));
 assert.ok(Math.hypot(pickup.x - brazierSpotsFor(step)[0].x, pickup.z - brazierSpotsFor(step)[0].z) >= 6);
 // Measure the real start and pickup against the gate and job solids.
 {

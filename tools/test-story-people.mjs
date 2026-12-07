@@ -187,7 +187,6 @@ import {createJob} from '../src/world/jobs/job-engine.js';
 // Approved stand-ins are exact pairs. Delete one when its named body lands.
 const approvedBorrowers = {
   'auntie-solder-folk': 'agnes nan-sprocket',
-  'cinder-procedural': 'moss',
   'clinker-folk': 'old-smoke slack',
   'dace-old': 'bram spanner',
   finch: 'tolly',

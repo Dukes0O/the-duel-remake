@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {createCinderFigure} from './ember-pot.js';
+import {shadePhotographedBody} from '../photographed-body.js';
+import {standingMoss} from './brand-auntie.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {scrapNoise} from './scrap-look.js';
 
@@ -69,10 +70,12 @@ function createHoleCrust() {
 export function createGasLoadView() {
   const group = new THREE.Group();
   group.name = 'Slow Ride meeting';
-  const moss = createCinderFigure();
+  // Moss stands at the meeting on his own body (PEOPLE-REBUILD-NIGHT-2), once the scene has loaded it (`install`), and
+  // turns to the player. Climbing into Bess waits for the Everburn story's rebuild: the card says why.
+  const moss = new THREE.Group();
   moss.name = 'Moss beside Big Bess';
-  moss.visible = true;
   group.add(moss);
+  let mossCopy = null;
   const ring = new THREE.Mesh(new THREE.RingGeometry(GAS_LOAD_RULE.meetingRadiusMetres - .15,
     GAS_LOAD_RULE.meetingRadiusMetres, 48), new THREE.MeshBasicMaterial({color: 0xe4c58a, side: THREE.DoubleSide}));
   ring.rotation.x = -Math.PI / 2;
@@ -136,7 +139,13 @@ export function createGasLoadView() {
   // `ashLands`: how long after the rules counted a sack it bursts on her tank (src/world/girder-men-look.js). `rig`: Big
   // Bess's drawn rig. Where the rig stands at her place, the holes go with it, so on the Girder Bridge they stay on her
   // tank on the deck and are not drawn down on the gorge's floor 8 m below; elsewhere they stand on the drawn ground.
-  return {group, update(worldJob, groundAt, {ashLands = null, rig = null} = {}) {
+  return {group, install(body) {
+    if (mossCopy) return;
+    mossCopy = standingMoss(body);
+    if (!mossCopy) return;
+    shadePhotographedBody(mossCopy);
+    moss.add(mossCopy);
+  }, update(worldJob, groundAt, {ashLands = null, rig = null, viewer = null} = {}) {
     const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
     group.visible = Boolean(step?.gasLoad);
     if (!group.visible) return;
@@ -169,6 +178,9 @@ export function createGasLoadView() {
     if (!meeting) return;
     const at = step.meeting.position;
     moss.position.set(at.x, groundAt(at.x, at.z), at.z);
+    // He faces the player, or his truck while the player is away.
+    const facing = viewer && Number.isFinite(viewer.x) ? viewer : step.path[0].position;
+    moss.rotation.y = Math.atan2(facing.x - at.x, facing.z - at.z);
     ring.position.set(at.x, groundAt(at.x, at.z) + .08, at.z);
     // Lower the hose to the ground when Moss starts speaking.
     const key = `${step.path[0].position.x}:${step.path[0].position.z}:${!!worldJob.job.stepState.gasMeeting}`;
@@ -180,6 +192,10 @@ export function createGasLoadView() {
         new THREE.Vector3(to.x, groundAt(to.x, to.z) + lift, to.z)]);
     }
   }, dispose() {
+    // His shapes and paints belong to the loaded body, which the scene lets go; only his copy's skeleton is his own.
+    mossCopy?.traverse(node => { if (node.isSkinnedMesh) node.skeleton.dispose(); });
+    mossCopy?.removeFromParent();
+    mossCopy = null;
     const geometries = new Set(), materials = new Set();
     group.traverse(node => {
       if (node.geometry) geometries.add(node.geometry);

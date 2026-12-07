@@ -930,6 +930,8 @@ export function createScablandsScene(course,options={}){
         place.id === 'tin-town' ? load('moss') : null,
       ]);
       if(retired)return;
+      // Moss's own body also stands beside Big Bess at the Slow Ride's meeting.
+      if(moss)gasLoadView.install(moss.scene);
       const lod=new THREE.LOD();lod.name=`${place.name} detail LOD`;
       const full=new THREE.Group();full.name=`${place.name} full detail`;
       // One wear for the place, with the place's own ground point as its origin. Places do not move, so it is set once.
@@ -1414,7 +1416,7 @@ export function createScablandsScene(course,options={}){
       townDoor.position.set(doorPose.localX,1.5,doorPose.localZ);
       braziers.group.visible=Boolean(emberStep);
       braziers.setYardPotLoaded(Boolean(emberStep?.pickup&&worldJob?.job?.stepState?.loaded));
-      gasLoadView.update(worldJob,group.userData.drawnGroundHeightAt,{ashLands:girderFrame?.ashLands,rig:bessRig});
+      gasLoadView.update(worldJob,group.userData.drawnGroundHeightAt,{ashLands:girderFrame?.ashLands,rig:bessRig,viewer:here});
       // NIGHT-1-BRIDGE-LOOK: Night 1's banks on the deck are heaps of ash, not the Ash Men's scrap barricades.
       const banks=worldJob?.night1&&emberStep?.bridgeAsh?(emberStep.barriers??noBanks).filter(barrier=>barrier.burnable===false):noBanks;
       if(banks.length&&!ashBanks){ashBanks=createAshBanks();group.add(ashBanks.group);}
