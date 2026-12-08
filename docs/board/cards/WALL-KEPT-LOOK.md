@@ -41,7 +41,10 @@ The short board entry controls current state, ownership, dependencies and locks.
   scenario fails if the apron or the armband does not follow his drawn figure. `tools/test-browser-scenarios.mjs`
   checks that the list holds each dress and each load. `tools/run-browser-scenarios.mjs` counts the new drawing as
   part of the town's look.
-- Two new cards on the board: WALL-DRESS-LOOK and WALL-ASKS-LOOK.
+- Three new cards on the board: WALL-DRESS-LOOK and WALL-ASKS-LOOK, and PLAYER-WALK. The stride pictures show the
+  player's own walk as a lunge with both feet off the ground: his body walks by a one-second loop played by the
+  clock, not by the people's walking recipe, and his walking pace is a jog. PLAYER-WALK draws his legs by that
+  recipe. This card leaves his walk as it is.
 
 **Pictures.** Round 4, sheet `docs/board/looks/wall-kept-look/round-4.jpg` with its review beside it. At the buggy
 line he wears a brown canvas apron like the workers beside him, where the old picture showed a pale board. In the

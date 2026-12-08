@@ -1122,6 +1122,17 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-ASKS-LOOK.md"
 
+  # Found from WALL-KEPT-LOOK's stride pictures, 8 December 2026.
+  - id: PLAYER-WALK
+    title: "The player's legs walk by the people's recipe: feet planted, stride from his own leg, the cycle keeping pace with the ground"
+    owner: "claude"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PLAYER-WALK.md"
+
   - id: LAMP-PLAY
     title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"
     owner: "claude"
