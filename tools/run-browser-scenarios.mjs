@@ -362,6 +362,7 @@ export const PICTURE_ONLY_SCENARIOS = Object.freeze([
   'kogane-c5-views',                                                 // KOGANE-PASS-C5
   'look-bus-ring',                                                   // OPEN-LOOK-BUS-RING
   'look-dace',                                                       // OPEN-LOOK-DACE
+  'look-furnace-chase',                                              // EVERBURN-FURNACE-LOOK
   'look-glasshouse',                                                 // OPEN-LOOK-GLASSHOUSE
   'look-home-fix-c',                                                 // HOME-GROUND-FIX-C
   'look-home-hens',                                                  // HOME-GROUND-LOOK-1

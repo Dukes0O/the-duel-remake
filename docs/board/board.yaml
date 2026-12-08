@@ -411,19 +411,6 @@ tasks:
     flag: "scablands-runs"
     details: "docs/board/cards/FIELD-BATTLE-ASH.md"
 
-  - id: EVERBURN-FURNACE-LOOK
-    title: "Old Smoke's furnace reads as a black box; make it look like a furnace"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/EVERBURN-FURNACE-LOOK`, the looks line, a new cloud session), since 14:05, 6 December 2026"
-    needs: []
-    locks: []
-    flag: "story-everburn"
-    details: "docs/board/cards/EVERBURN-FURNACE-LOOK.md"
-
   - id: BOWL-EXPAND
     title: "The Bowl far larger and in proportion to the trucks (Kyle, 19 November)"
     owner: "claude"
@@ -963,19 +950,6 @@ tasks:
     details: "docs/board/cards/TOWN-DEFEND.md"
 
   # The open Scablands (docs/story/open-scablands.md, section 22), cut by STORY-OPEN-WORLD on 21 November 2026. Listed after Show Night, which comes first (Kyle, 20 November 2026).
-  - id: TOWN-JOBS-2-LOOK
-    title: "Town jobs: the wrecks, fence bundles, towed van, fuel truck and Rats' truck drawn, not rings"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/TOWN-JOBS-2-LOOK`, the looks line, a new cloud session), since 14:05, 6 December 2026"
-    needs: []
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/TOWN-JOBS-2-LOOK.md"
-
   - id: WASTE-CARS-IN-CHASES
     title: "Which story jobs the Workshop's slow trucks may drive (a Bully cannot catch Old Smoke)"
     owner: "claude"
@@ -1026,19 +1000,6 @@ tasks:
   # From the audit of 2 December 2026, agreed by Claude and Codex (the ships collision file, the Show Night move and the driving lessons move merged that day): one more card on
   # src/app.js, one at a time (each needs the one before it and holds busy-game-files). The Story follows once Night 1
   # has settled; it has no card yet.
-  - id: NIGHT-1-WASH-LOOK
-    title: "The Wash's soft sand is seen before the car is in it: paler, rippled ground with a plain edge"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/NIGHT-1-WASH-LOOK`, the looks line, a new cloud session), since 14:05, 6 December 2026"
-    needs: []
-    locks: ["night-1-look"]
-    flag: "story-choices"
-    details: "docs/board/cards/NIGHT-1-WASH-LOOK.md"
-
   # Codex's cloud, night of 2 to 3 December 2026 (docs/board/next-run.md): cards cut from designs already settled.
   - id: GEARBOX-KICKDOWN-DRIVE
     title: "Drive the heard kick-down by hand: F42 and Titan through a nitro burn on the Scablands flats, the Banshee at the Scrapdome ramp"
@@ -1406,19 +1367,6 @@ tasks:
 
 
   # Kyle, 8 December 2026: find every old way that can interfere with the ways we now use, so he can decide what to remove.
-  - id: RETIRED-METHODS-AUDIT
-    title: "Audit: every old recipe, body, asset, code path, test baseline and doc that can interfere with the current ways, with what to remove"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude, in its own session, since 8 December 2026"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RETIRED-METHODS-AUDIT.md"
-
   # Kyle, 8 December 2026: people come out with tube arms, no hands and knees that bend backward, because nothing built
   # or checked a person whole. docs/ART_LINE.md, "A person, whole, before any detail", and tools/people-limits.mjs.
   - id: PEOPLE-MOTION-CREW
@@ -1655,3 +1603,16 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-AND-STRANDS.md"
+
+  # Left by NIGHT-1-WASH-LOOK, 8 December 2026.
+  - id: WASH-SAND-SEEN-ALWAYS
+    title: "The Wash's soft sand is drawn whenever the land is, and the firm road reaches the drawn road's edge"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/WASH-SAND-SEEN-ALWAYS.md"

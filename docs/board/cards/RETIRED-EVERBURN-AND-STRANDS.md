@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-From RETIRED-METHODS-AUDIT (8 December 2026). The findings, with their evidence, files, sizes and guards, are in
+From RETIRED-METHODS-AUDIT (closed 8 December 2026). The findings, with their evidence, files, sizes and guards, are in
 `docs/board/audits/retired-methods.md`; this card names them by number. Nothing here changes the released game unless the card says so.
 
 Finding B1 and the audit's "Questions for Kyle". Kyle ruled on 18 November to keep the rejected Everburn jobs
@@ -19,3 +19,8 @@ Everburn or town-screen card. Save readers stay either way.
 
 **Checks:** set by the answer; every deletion runs the four guards, the suites that named the deleted files,
 the save scenes, and the build.
+
+**If the town screen stays**, TOWN-JOBS-2-LOOK (merged 8 December, behind `wasteland-town`) leaves: a hand drive of
+its four jobs; the chase camera looks over the towed van's roof, which fills the foot of the picture; the town's own
+supply truck shows white photograph patches along its bed and chassis. If the town screen goes, its drawing goes too,
+except anything the open land reuses (the wrecks, the fuel bowser and the Rats' flatbed may be).
