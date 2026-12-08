@@ -1119,6 +1119,9 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
     run.tick();
     const man = world.actors.find(actor => actor.riderCrew);
     assert(man);
+    // ASH-RIDERS-CLIMB-OUT: he climbs out of his seat and walks clear of his car before he joins the fight on foot.
+    for (let i = 0; i < 600 && (man.leaving || man.crewRoute?.length); i++) run.tick();
+    assert(!man.leaving && !man.crewRoute?.length && run.stage() === 'wash-fight', 'The man is clear of his car and the fight goes on');
     const fighter = state.fighter;
     Object.assign(man, {x: fighter.x, y: fighter.y, z: fighter.z + 1});
     // Test the real hit path at the first landed blow, with the other rider
@@ -1174,18 +1177,34 @@ for (const result of ['win', 'wreck', 'surrounded', 'win-and-wreck', 'camp-taken
         assert.equal(circler.roadRider.phase, 'fighting', 'The siege rider holds its ring while the crews still run');
       const crew = world.actors.filter(actor => actor.riderCrew);
       assert.equal(crew.length, wrecked.length * RIDER_RULE.crewPerCar, 'Each wrecked rider puts out its crew');
-      const carBox = worldPose(duel, state);
-      for (const man of crew) {
+      const camp = {x: sites.camp.position.x, z: sites.camp.position.z};
+      const inPlayerCar = man => {
+        const carBox = worldPose(duel, state);
         const dx = man.x - carBox.x, dz = man.z - carBox.z, sin = Math.sin(carBox.heading), cos = Math.cos(carBox.heading);
-        assert(Math.abs(dx * cos - dz * sin) >= RIDER_RULE.crewClearHalfWidth - 1e-9 ||
-          Math.abs(dx * sin + dz * cos) >= RIDER_RULE.crewClearHalfLength - 1e-9, 'No bailing man stands in the player’s car');
+        return Math.abs(dx * cos - dz * sin) < RIDER_RULE.crewClearHalfWidth - 1e-9 &&
+          Math.abs(dx * sin + dz * cos) < RIDER_RULE.crewClearHalfLength - 1e-9;
+      };
+      // ASH-RIDERS-CLIMB-OUT: each man starts in his seat and climbs out of his door before he runs for the camp.
+      assert(crew.every(man => man.leaving && man.crewGoal?.x === camp.x && man.crewGoal?.z === camp.z),
+        'The crews climb out to run for the camp');
+      duel.step(1 / 120);
+      assert.equal(world.riderFight.outcome, null, 'The fight is not won while Ash Men on foot still run for the camp');
+      for (let i = 0; i < 600 && crew.some(man => man.leaving); i++) {
+        duel.step(1 / 120);
+        assert(!crew.some(inPlayerCar), 'No bailing man stands in the player’s car');
+      }
+      assert(crew.every(man => !man.leaving), 'Every man is out within five seconds');
+      for (const man of crew) {
+        assert(!inPlayerCar(man), 'No bailing man stands in the player’s car');
         // Nor in his own wreck: the man whose door met the player's car climbs out of the far door.
         const own = state.opponents.find(rider => man.id.startsWith(rider.jobId + '/')), wreck = worldPose(duel, own);
         const ws = Math.sin(wreck.heading), wc = Math.cos(wreck.heading), wx = man.x - wreck.x, wz = man.z - wreck.z;
         assert(Math.abs(wx * wc - wz * ws) >= 1.2 || Math.abs(wx * ws + wz * wc) >= 2.3, 'No bailing man stands in his own wreck');
-        assert.deepEqual(man.approachTarget, {x: sites.camp.position.x, z: sites.camp.position.z}, 'The crews run for the camp');
       }
-      duel.step(1 / 120);
+      for (let i = 0; i < 1200 && crew.some(man => !man.atGoal && (man.leaving || man.crewRoute?.length)); i++) duel.step(1 / 120);
+      for (const man of crew) if (!man.atGoal)
+        // Clear of his car he joins the fight on foot, which keeps him running for the camp.
+        assert.deepEqual(man.footFightKind ? man.footFightGoal : man.approachTarget, camp, 'The crews run for the camp');
       assert.equal(world.riderFight.outcome, null, 'The fight is not won while Ash Men on foot still run for the camp');
       if (campTaken) {
         for (let i = 0; i < 4800 && !view.campTaken; i++) duel.step(1 / 60);

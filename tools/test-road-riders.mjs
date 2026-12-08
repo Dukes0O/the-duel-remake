@@ -27,7 +27,7 @@ import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {stepJob} from '../src/world/jobs/job-engine.js';
 import {RIDER_RULE as RULE} from '../src/world/jobs/rider-rule.js';
 import {washRiderJob} from '../src/world/jobs/wash-riders.js';
-import {throwRiderAsh, updateRoadFight} from '../src/arena/modes/road-riders.js';
+import {throwRiderAsh, updateRoadFight, crewBail, carLocal} from '../src/arena/modes/road-riders.js';
 import {readySource, prepareSource, visitReadySource, visitSource, yardSource, loadedSource, fightSource, stateSource} from './scenarios/road-riders.mjs';
 
 const DT = 1 / 60;
@@ -262,8 +262,9 @@ function fireAndCrew() {
   const crew=toEnd.world.actors.filter(a=>a.riderCrew), positions=crew.map(a=>({x:a.x,z:a.z}));
   assert.equal(crew.length,RULE.crewPerCar);
   assert.ok(crew.every(a=>a.health>0));
-  advance(toEnd,.5);
-  assert.ok(crew.every((a,i)=>distance(a,positions[i])>.5));
+  // ASH-RIDERS-CLIMB-OUT: both men are out of the car by the time the second has stood up beside his door.
+  advance(toEnd,RULE.crewSitSec+RULE.crewNextSec+RULE.crewTurnSec+RULE.crewStandSec+DT*2);
+  assert.ok(crew.every((a,i)=>!a.leaving && distance(a,positions[i])>.5));
   assert.equal(toEnd.world.actors.filter(a=>a.riderCrew).length,crew.length);
   assert.equal(stubborn.roadRider.phase,'wrecked');
   assert.equal(toEnd.events.filter(event=>event.arenaTell?.cue==='rider.crew-bail').length,1);
@@ -274,6 +275,87 @@ function fireAndCrew() {
   assert.match(result.description,/drove the Ash riders from the Wash/);
   assert.ok(!result.actions.includes('ember-next-job'),'practice never opens an unrelated Everburn job');
   console.log('Ash aim, smoke, smothering, missed throw, smoking retreat and living crew passed.');
+}
+
+// ASH-RIDERS-CLIMB-OUT: each man starts in his seat, leaves by his own door, steps down beside it, walks clear and then
+// runs, and never passes through his car. A door against the player's car is shut: that man crosses the cabin once his
+// mate is out. A one-seat buggy puts out one man, from its middle seat, on the side away from the player.
+function climbOut() {
+  const seats=RULE.crewSeats.car, body={across:1, ahead:2.2};
+  function wreck(sim, car) {
+    applyArmorDamage(sim.duel,car,'fixed',{amount:1000,owner:'player'});
+    advance(sim,DT);
+    return sim.world.actors.filter(a=>a.riderCrew && a.id.startsWith(car.jobId+'/crew/'));
+  }
+  function follow(sim, car, crew, seconds) {
+    const pose=worldPose(sim.duel,car), tracks=crew.map(()=>[]);
+    for (let frame=0; frame<Math.ceil(seconds/DT); frame++) {
+      const player=worldPose(sim.duel,sim.state), now=worldPose(sim.duel,car);
+      crew.forEach((man,i)=>tracks[i].push({...carLocal(now,man), y:man.y, player, world:{x:man.x,z:man.z},
+        leaving:man.leaving && {...man.leaving}, out:!man.leaving, speed:man.approachSpeed}));
+      advance(sim,DT);
+    }
+    return {pose,tracks};
+  }
+
+  // Open doors: each man climbs out of his own side.
+  const open=runEvent({fightToEnd:true}), car=open.state.opponents[0];
+  const crew=wreck(open,car), {tracks}=follow(open,car,crew,4);
+  assert.equal(crew.length,seats.seats.length,'a car puts out one man for each of its two seats');
+  for (const [i,track] of tracks.entries()) {
+    const first=track[0], {seat,door}=first.leaving;
+    assert.ok(Math.abs(first.across-seat)<1e-6 && Math.abs(first.ahead-seats.ahead)<1e-6,'man '+i+' starts in his seat');
+    assert.ok(Math.abs(first.leaving.hips-first.leaving.ground-seats.hips)<1e-6 && first.leaving.stand===0,'seated, hips at the seat');
+    assert.equal(door,Math.sign(seat),'man '+i+' uses his own door');
+    const outAt=track.findIndex(row=>row.out), standing=track[outAt-1];
+    assert.ok(outAt>0,'man '+i+' climbs out');
+    assert.ok(track.slice(0,outAt).every(row=>row.across*door>=Math.abs(seat)-1e-6),'he never crosses the cabin');
+    assert.ok(Math.abs(standing.across-door*seats.stand)<.02 && standing.leaving.stand>.99,'he steps down beside his door');
+    const rises=track.slice(0,outAt).map(row=>row.leaving.stand);
+    assert.ok(rises.some(value=>value>0 && value<1),'he rises out of the seat');
+    assert.ok(rises.every((value,k)=>!k || value>=rises[k-1]),'he stands up once, without sitting back down');
+    assert.ok(track.slice(outAt).every(row=>Math.abs(row.across)>=body.across || Math.abs(row.ahead)>=body.ahead),
+      'once out he never walks into his car');
+    assert.equal(track[outAt].speed,RULE.crewWalkMps,'he walks off first');
+    assert.ok(track.slice(outAt).some(row=>row.speed===RULE.crewMps),'then runs');
+  }
+  const moves=tracks.map(track=>track.findIndex(row=>Math.abs(row.across-track[0].across)>1e-6));
+  assert.ok(Math.abs(moves[1]-moves[0])*DT>=RULE.crewNextSec-DT,'the two men do not move as one');
+
+  // A door against the player's car is shut: that man crosses once his mate is out, and leaves by the far door.
+  const shut=runEvent({fightToEnd:true}), wrecked=shut.state.opponents[0], me=worldPose(shut.duel,shut.state);
+  // Wrecked alongside, touching: the crash pushes the two cars apart within the step, so the crew are put out here, at the
+  // moment of the wreck, as the fight does it.
+  place(shut,wrecked,{x:me.x+Math.cos(me.heading)*2.4,z:me.z-Math.sin(me.heading)*2.4},me.heading);
+  applyArmorDamage(shut.duel,wrecked,'fixed',{amount:1000,owner:'player'});
+  wrecked.roadRider.phase='wrecked';
+  crewBail(shut.duel,shut.world,wrecked,null);
+  const shutCrew=shut.world.actors.filter(a=>a.riderCrew), shutRun=follow(shut,wrecked,shutCrew,5);
+  const crossing=shutRun.tracks.findIndex(track=>track[0].leaving.cross);
+  assert.ok(crossing>=0,'the man whose door meets the player’s car crosses the cabin');
+  const mate=shutRun.tracks[1-crossing], crosser=shutRun.tracks[crossing];
+  const mateOut=mate.findIndex(row=>row.out);
+  const crossStart=crosser.findIndex(row=>Math.abs(row.across-crosser[0].across)>1e-6);
+  assert.ok(crossStart>=mateOut-1,'he waits until his mate is out');
+  const door=crosser[0].leaving.door, crossOut=crosser.findIndex(row=>row.out);
+  assert.equal(door,-Math.sign(crosser[0].leaving.seat));
+  assert.ok(Math.abs(crosser[crossOut-1].across-door*seats.stand)<.02,'he steps down beside the far door');
+  for (const track of shutRun.tracks) for (const row of track) {
+    const at=carLocal(row.player,row.world);
+    assert.ok(Math.abs(at.across)>=RULE.crewClearHalfWidth-1e-6 || Math.abs(at.ahead)>=RULE.crewClearHalfLength-1e-6,
+      'no man stands in the player’s car');
+  }
+
+  // With the Ash vehicles drawn, a Wash buggy has one middle seat and puts out one man.
+  const buggy=runEvent({fightToEnd:true,flags:{...FLAGS,'ash-vehicles':true}}), rider=buggy.state.opponents[0];
+  assert.equal(rider.vehicleLook,'ash-raider-buggy');
+  const single=RULE.crewSeats['ash-raider-buggy'], lone=wreck(buggy,rider), loneRun=follow(buggy,rider,lone,3);
+  assert.equal(lone.length,1,'a one-seat buggy puts out one man');
+  const player=carLocal(loneRun.pose,worldPose(buggy.duel,buggy.state)), row=loneRun.tracks[0];
+  assert.ok(Math.abs(row[0].across)<1e-6 && Math.abs(row[0].ahead-single.ahead)<1e-6,'he starts in the middle seat');
+  assert.equal(row[0].leaving.door,player.across>0 ? -1 : 1,'he leaves on the side away from the player');
+  assert.ok(Math.abs(row[row.findIndex(step=>step.out)-1].across-row[0].leaving.door*single.stand)<.02,'and steps down beside the tub');
+  console.log('Crews start in their seats, leave by their own doors (a shut door by the far one), step down, walk and run; a buggy puts out one man.');
 }
 
 function chaseAndLoss() {
@@ -558,6 +640,9 @@ async function crewPresentation() {
     const seatId=car.arenaId+'/seat';
     assert.ok(mounted.children.some(man=>man.userData.fightActor===seatId && man.userData.clip==='ride'),
       'The rider sits in this actual opponent before its crew leaves.');
+    // ASH-RIDERS-CLIMB-OUT: the man at the wheel takes over from the seated rider in the same place, pose and coat.
+    const seated=mounted.children.find(man=>man.userData.fightActor===seatId);
+    const seatedHips=seated.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3()), seatedCoat=seated.name;
     car.armor=.5;
     applyArmorDamage(duel,car,'crossbow',{owner:'player'});
     advance(sim,DT);
@@ -580,6 +665,10 @@ async function crewPresentation() {
       assert.match(man.name,/^Ash raider/);
       assert.equal(man.getObjectsByProperty('isSkinnedMesh',true).filter(mesh=>mesh.visible).length,1);
     }
+    const driver=escaped.find(actor=>actor.leaving.seat>0), driverFigure=crew.find(man=>man.userData.fightActor===driver.id);
+    assert.ok(driverFigure.getObjectByName('pelvis').getWorldPosition(new THREE.Vector3()).distanceTo(seatedHips)<.1,
+      'the man at the wheel starts where the seated rider sat');
+    assert.equal(driverFigure.name,seatedCoat,'and in the same coat');
     const shinOffset=index=>{
       const man=crew[index];
       return man.getObjectByName('shinL').getWorldPosition(new THREE.Vector3())
@@ -592,8 +681,19 @@ async function crewPresentation() {
       effects.update({state,course:duel.course,dt:DT});
     }
     assert.ok(effects.group.getObjectByName('combat-vfx-wreck-5-smoke')?.visible);
+    // By a second and a half both men have climbed out and stand on the ground (the ankle 0.2 m up), walking off.
+    for(let frame=0;frame<75;frame++) {
+      duel.step(DT);
+      syncScene(scene.group,state,DT);
+    }
     for(const [index,offset] of offsets.entries())
-      assert.ok(shinOffset(index).distanceTo(offset)>.01,'crew member '+index+' articulates while running');
+      assert.ok(shinOffset(index).distanceTo(offset)>.01,'crew member '+index+' articulates as he climbs out and walks');
+    for(const man of crew) {
+      const actor=escaped.find(row=>row.id===man.userData.fightActor);
+      assert.ok(!actor.leaving,'he is out of the car');
+      const ankle=man.getObjectByName('footL').getWorldPosition(new THREE.Vector3()).y-actor.y;
+      assert.ok(ankle>.08 && ankle<.32,'his feet are on the ground ('+ankle.toFixed(2)+' m)');
+    }
     const retreating=state.opponents[3];
     retreating.roadRider.fightToEnd=false;
     retreating.armor=retreating.maxArmor*RULE.retreatFraction;
@@ -631,5 +731,6 @@ async function crewPresentation() {
 if (!selected||selected==='--weapons') weaponParity();
 if (!selected||selected==='--presentation') await crewPresentation();
 if (!selected||selected==='--rules') {rulesAndRoster();fireAndCrew();chaseAndLoss();}
+if (!selected||selected==='--climb') climbOut();
 if (!selected||selected==='--formation') formation();
 if (!selected||selected==='--balance') balance();

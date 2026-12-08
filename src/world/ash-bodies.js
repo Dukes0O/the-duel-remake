@@ -65,6 +65,10 @@ function makeMan(asset, role, dark) {
   return {model, mixer, actions, levels, materials, role, dark, clip:null};
 }
 
+// The Ash men's hips above the figure's origin: seated (the ride clip, whose origin is the seat) and standing (the
+// idle clip, whose origin is the ground), measured from the raider's figure (ASH-RIDERS-CLIMB-OUT).
+export const FIGURE_HIPS = Object.freeze({seated: .08, standing: .92});
+
 function showPose(man, actor, entry, options, shift) {
   const {model,mixer,actions,levels} = man, now=options.time ?? 0;
   const lamp=entry.lampPose, fight=entry.fightState;
@@ -94,6 +98,7 @@ function showPose(man, actor, entry, options, shift) {
   let clip='idle', t=now;
   if (down) {clip=age<1?'fall':'lying';t=age<1?age:0;}
   else if (actor.ashMounted) {clip='ride';}
+  else if (actor.leaving) {clip='leave-seat';}
   else if (lamp?.burner && lamp.climb>0) {clip=lamp.climb<1?'climb':'smother';t=lamp.climb<1?lamp.climb:now;}
   else if (now-man.hitAt<.3 || lamp?.stunned) {clip='struck';t=now-man.hitAt<.3?now-man.hitAt:.13;}
   else if (fight?.ash && man.role==='thrower') {
@@ -104,17 +109,32 @@ function showPose(man, actor, entry, options, shift) {
     clip=pace>2.3 || actor.approachSpeed>2.3?'sprint':'walk';
     t=Number.isFinite(actor.walkedMetres)?actor.walkedMetres*.58:now;
   } else if (turn>.004) {clip='turn';t=.23;}
-  const action=actions.get(clip);
-  if (!action) throw Error('Missing '+man.role+' movement '+clip);
-  if (man.clip!==clip) {mixer.stopAllAction();action.reset().play();action.paused=true;man.clip=clip;}
-  const duration=action.getClip().duration;
-  action.time=clip==='fall'||clip==='strike'||clip==='throw'||clip==='raise-arm'||clip==='climb'
-    ? Math.min(duration,Math.max(0,t)) : Math.max(0,t)%duration;
+  let lift=0;
+  if (clip==='leave-seat') {
+    // ASH-RIDERS-CLIMB-OUT: a man leaving his seat blends the seated pose into the standing one as he rises (by
+    // `leaving.stand`), his hips where the way out puts them (`leaving.hips`), so his feet come down to the ground.
+    const sit=actions.get('ride'), up=actions.get('idle'), stand=actor.leaving.stand;
+    if (!sit || !up) throw Error('Missing '+man.role+' movement ride or idle');
+    if (man.clip!==clip) {
+      mixer.stopAllAction();
+      for (const action of [sit,up]) {action.reset().play();action.paused=true;action.time=0;}
+      man.clip=clip;
+    }
+    sit.setEffectiveWeight(1-stand);up.setEffectiveWeight(stand);
+    lift=actor.leaving.hips-actor.y-(FIGURE_HIPS.seated+(FIGURE_HIPS.standing-FIGURE_HIPS.seated)*stand);
+  } else {
+    const action=actions.get(clip);
+    if (!action) throw Error('Missing '+man.role+' movement '+clip);
+    if (man.clip!==clip) {mixer.stopAllAction();action.reset().setEffectiveWeight(1).play();action.paused=true;man.clip=clip;}
+    const duration=action.getClip().duration;
+    action.time=clip==='fall'||clip==='strike'||clip==='throw'||clip==='raise-arm'||clip==='climb'
+      ? Math.min(duration,Math.max(0,t)) : Math.max(0,t)%duration;
+  }
   // The mixer can cache an unchanged riding frame. Undo the previous fit
   // before it runs, then keep its current pose for the next frame.
   if (man.bikePose) for (const [bone, rotation] of man.bikePose) bone.quaternion.copy(rotation);
   mixer.update(0);
-  model.position.set(actor.x,actor.y+shift,actor.z);
+  model.position.set(actor.x,actor.y+shift+lift,actor.z);
   model.rotation.y=down?man.fallYaw:yaw;
   if (actor.rideVehicle) actor.rideVehicle.getWorldQuaternion(model.quaternion);
   const cab = actor.rideVehicle?.userData.cabSeat;
@@ -252,7 +272,7 @@ export function createMountedAsh(course, loadAsset) {
   },
     update(state, world, eye, drawnShift, vehicleFor) {
       const seated = [], ashDrivers = new Set();
-      function seat(source, id, position, yaw, occupied = true) {
+      function seat(source, id, position, yaw, occupied = true, ashShade = undefined) {
         const vehicle = vehicleFor?.(source);
         if (vehicleFor && (!vehicle || !vehicle.visible)) return;
         const stock = vehicle?.userData.driver;
@@ -262,7 +282,7 @@ export function createMountedAsh(course, loadAsset) {
           stock.visible = false;
         }
         if (!occupied) return;
-        if (!occupants.has(id)) occupants.set(id, {id, ashMounted:true});
+        if (!occupants.has(id)) occupants.set(id, {id, ashMounted:true, ...(ashShade && {ashShade})});
         const actor = occupants.get(id);
         // The fitted gloves meet the rim at nine and three. Use the drawn
         // wheel centre and the entire car transform, including pitch and roll.
@@ -304,7 +324,8 @@ export function createMountedAsh(course, loadAsset) {
           const occupied = !car.combatWrecking && car.roadRider.phase !== 'wrecked' && !crewOutside && world.checkpointRoad?.driver !== car.arenaId+'/driver';
           const at = worldPose({course}, car);
           at.y = car.groundHeight ?? course.groundAt(car.s, car.lateral).y;
-          seat(car, car.arenaId+'/seat', at, at.heading, occupied);
+          // The man at the wheel wears the grey coat, as he does when he climbs out (ASH-RIDERS-CLIMB-OUT).
+          seat(car, car.arenaId+'/seat', at, at.heading, occupied, 'grey');
         }
       }
       figures.update(seated, {active:seated.length > 0, farOnly:true, time:world?.clockSec, player:eye,

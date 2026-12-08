@@ -474,27 +474,117 @@ function besideCar(x, z, carAt) {
   return lateral ? {x:x+cos*push,z:z-sin*push} : {x:x+sin*push,z:z+cos*push};
 }
 
-function crewBail(duel, world, car, goal) {
-  const at=worldPose(duel,car), target=worldPose(duel,duel.state), away=Math.atan2(at.x-target.x,at.z-target.z);
-  for(let index=0;index<R.crewPerCar;index++) {
-    let side=index%2 ? 1 : -1, along=0;
-    const door=(s,a)=>({x:at.x+Math.cos(at.heading)*s*R.crewDoor+Math.sin(at.heading)*a, z:at.z-Math.sin(at.heading)*s*R.crewDoor+Math.cos(at.heading)*a});
-    // A door against the player's car is shut: that man climbs out of the far door, a little ahead of his mate.
-    if (inCarBox(door(side,0).x, door(side,0).z, target)) { side=-side; along=R.crewFarDoorAhead; }
-    const {x,z}=besideCar(door(side,along).x, door(side,along).z, target);
+// ASH-RIDERS-CLIMB-OUT: a wrecked rider's crew climb out of their seats, each by his own door. The seats are those of the
+// vehicle as it is drawn (src/world/jobs/rider-rule.js). Positions on a vehicle are in its own metres: across it (+ to
+// the right-hand door) and ahead of its centre.
+function crewSeats(duel, car) {
+  return duel.featureFlags?.enabled('ash-vehicles') && R.crewSeats[car.vehicleLook] || R.crewSeats.car;
+}
+export const carPoint=(pose, across, ahead) => ({x:pose.x+Math.cos(pose.heading)*across+Math.sin(pose.heading)*ahead,
+  z:pose.z-Math.sin(pose.heading)*across+Math.cos(pose.heading)*ahead});
+export function carLocal(pose, at) {
+  const dx=at.x-pose.x, dz=at.z-pose.z, sin=Math.sin(pose.heading), cos=Math.cos(pose.heading);
+  return {across:dx*cos-dz*sin, ahead:dx*sin+dz*cos};
+}
+
+export function crewBail(duel, world, car, goal) {
+  const at=worldPose(duel,car), target=worldPose(duel,duel.state), layout=crewSeats(duel,car);
+  const away=Math.atan2(at.x-target.x,at.z-target.z);
+  // A door with the player's car against it, or in the way of the man walking clear, is shut (STORY-NIGHT-2-FLOW): its man
+  // crosses the cabin once his mate is out and leaves by the far door. A middle seat is left on the side away from the player.
+  const shut=door => [layout.stand, layout.stand+R.crewWalkMetres].some(across => {
+    const p=carPoint(at,door*across,layout.ahead); return inCarBox(p.x,p.z,target);
+  });
+  const men=layout.seats.map((seat,index) => {
+    let door=Math.sign(seat) || (carLocal(at,target).across>0 ? -1 : 1), cross=false;
+    if (shut(door) && !shut(-door)) { door=-door; cross=seat!==0; }
+    return {index, seat, door, cross};
+  });
+  // The man at the wheel (the right-hand seat, or the middle one) goes first, his mate after him.
+  const first=men.find(man => !man.cross && man.seat>=0) ?? men.find(man => !man.cross) ?? men[0];
+  first.start=R.crewSitSec;
+  let next=first.start+R.crewNextSec;
+  for (const man of men) if (man!==first) {
+    man.start=man.cross ? first.start+R.crewTurnSec+R.crewStandSec : next;
+    next+=R.crewNextSec;
+  }
+  for (const man of men) {
     // At the Wash they run for the Walkers' camp; elsewhere they scatter away from the player.
-    const yaw=goal ? Math.atan2(goal.x-x,goal.z-z) : away+side*R.swerveRadians;
-    const run=goal ? {x:goal.x,z:goal.z} : {x:x+Math.sin(yaw)*R.crewRunMetres,z:z+Math.cos(yaw)*R.crewRunMetres};
-    world.actors.push({id:car.jobId+'/crew/'+index,riderCrew:true,steps:0,x,y:scablandsActorHeightAt(x,z,car.groundHeight),z,yaw,
-      health:1,approachSpeed:R.crewMps,approachTarget:run});
+    const out=carPoint(at,man.door*(layout.stand+R.crewWalkMetres),layout.ahead);
+    const yaw=goal ? Math.atan2(goal.x-out.x,goal.z-out.z) : away+man.door*R.swerveRadians;
+    const run=goal ? {x:goal.x,z:goal.z} : {x:out.x+Math.sin(yaw)*R.crewRunMetres,z:out.z+Math.cos(yaw)*R.crewRunMetres};
+    // The man at the wheel keeps the grey coat he is drawn in there (src/world/ash-bodies.js); his mate wears charcoal.
+    const crew={id:car.jobId+'/crew/'+man.index, riderCrew:true, steps:0, health:1, approachSpeed:0, approachTarget:null,
+      ashShade:man===first ? 'grey' : 'charcoal',
+      crewGoal:goal ? {x:goal.x,z:goal.z} : null, crewRun:run,
+      leaving:{car:car.arenaId, layout, seat:man.seat, door:man.door, cross:man.cross, start:man.start, age:0, pose:at}};
+    placeLeavingCrew(duel, crew);
+    world.actors.push(crew);
   }
   duel.emit({arenaTell:{id:car.arenaId,cue:fightCue(duel, 'rider.crew-bail'),position:point(duel,car)}});
+}
+
+const ease=k => k*k*(3-2*k);
+const share=(age, from, to) => to>from ? Math.max(0,Math.min(1,(age-from)/(to-from))) : age>=from ? 1 : 0;
+// Where a man leaving his seat is at his age on the way out: across the vehicle, his hips above the ground, how far he
+// has stood up (the drawn figure blends its seated pose into its standing one by this share), how far he has turned
+// to his door, and whether he is out.
+export function crewLeavingPose(leave) {
+  const {layout, seat, door, cross, start, age}=leave;
+  const from=cross ? -seat : seat, turnAt=start+(cross ? R.crewCrossSec : 0);
+  const standAt=turnAt+R.crewTurnSec, outAt=standAt+R.crewStandSec;
+  if (age<turnAt) return {across:seat+(from-seat)*ease(share(age,start,turnAt)), hips:layout.hips, stand:0, turn:0, out:false};
+  if (age<standAt) {
+    const k=ease(share(age,turnAt,standAt));
+    return {across:from+(door*layout.sill-from)*k, hips:layout.hips, stand:0, turn:k, out:false};
+  }
+  const k=ease(share(age,standAt,outAt));
+  return {across:door*(layout.sill+(layout.stand-layout.sill)*k), hips:layout.hips+(R.crewStandHips-layout.hips)*k,
+    stand:k, turn:1, out:age>=outAt};
+}
+
+// Puts a man leaving his seat where his age says, on his vehicle as it stands now (or where it last stood). Once out,
+// he walks clear of his door and then runs, first round the nearer end of his vehicle if the run would cross it.
+function placeLeavingCrew(duel, crew) {
+  const leave=crew.leaving, car=duel.state.opponents.find(other => other.arenaId===leave.car);
+  if (car && !car.finished && !car.crushed) leave.pose=worldPose(duel,car);
+  const pose=leave.pose, player=worldPose(duel,duel.state);
+  leave.ground ??= car?.groundHeight ?? scablandsActorHeightAt(pose.x,pose.z);
+  const at=crewLeavingPose(leave), seated=carPoint(pose,at.across,leave.layout.ahead);
+  // Standing, he is never put inside the player's car.
+  const {x,z}=at.stand>0 ? besideCar(seated.x,seated.z,player) : seated;
+  Object.assign(crew,{x, z, y:scablandsActorHeightAt(x,z,leave.ground), yaw:pose.heading+leave.door*Math.PI/2*at.turn});
+  leave.stand=at.stand; leave.hips=leave.ground+at.hips;
+  if (!at.out) return;
+  const clear=leave.door*(leave.layout.stand+R.crewWalkMetres), walk=carPoint(pose,clear,leave.layout.ahead);
+  const route=[], end=carLocal(pose,crew.crewRun);
+  if (Math.sign(end.across)!==leave.door) {
+    const crossing=leave.layout.ahead+(end.ahead-leave.layout.ahead)*clear/(clear-end.across);
+    if (Math.abs(crossing)<R.crewClearHalfLength)
+      route.push(carPoint(pose,clear,(Math.sign(crossing) || 1)*(R.crewClearHalfLength+R.crewRoundMetres)));
+  }
+  route.push(crew.crewRun);
+  Object.assign(crew,{leaving:null, approachTarget:besideCar(walk.x,walk.z,player), approachSpeed:R.crewWalkMps, crewRoute:route});
+}
+
+// Each step: a man leaving his seat follows his way out; a man walking off takes the next point of his route as he reaches
+// the last, and runs from there. A man knocked down or drawn into the fight on foot is done with both.
+function stepCrewLeaving(duel, world, dt) {
+  for (const crew of world.actors) {
+    if (!crew.riderCrew || !crew.leaving && !crew.crewRoute) continue;
+    if (crew.knockedDown || crew.footFightKind) { crew.leaving=null; crew.crewRoute=null; continue; }
+    if (crew.leaving) { crew.leaving.age+=dt; placeLeavingCrew(duel, crew); continue; }
+    if (!crew.approachTarget || dist(crew,crew.approachTarget)>.05) continue;
+    if (crew.crewRoute.length) Object.assign(crew,{approachTarget:crew.crewRoute.shift(), approachSpeed:R.crewMps});
+    else crew.crewRoute=null;
+  }
 }
 
 // STORY-NIGHT-2-FLOW: on a step with a crew goal, the crews run for it. A hit from the player's car (the ambush rule: its middle
 // within 2.2 m while it moves at 4 m/s or more) knocks one flat for good; the first to reach the goal takes it. A man who has
 // come no nearer the goal (by crewProgressMetres) in crewStuckSec has given up the run, even if he slides about in a corner.
 export function stepRiderCrew(duel, world, step, dt) {
+  stepCrewLeaving(duel, world, dt);
   const goal=step?.crewGoal;
   if (!goal && !duel.featureFlags?.enabled('raider-flight')) return;
   const state=duel.state, car=worldPose(duel,state);
@@ -502,7 +592,7 @@ export function stepRiderCrew(duel, world, step, dt) {
   for (const crew of world.actors) {
     if (!crew.riderCrew || crew.knockedDown || crew.atGoal || crew.gaveUp) continue;
     if (moving && dist(car,crew) <= AMBUSH_RUN_DOWN_METRES) {
-      Object.assign(crew,{knockedDown:true,health:0,approachSpeed:0,approachTarget:null});
+      Object.assign(crew,{knockedDown:true,health:0,approachSpeed:0,approachTarget:null,leaving:null,crewRoute:null});
       launchRaider(duel, crew);
       duel.emit({arenaTell:{id:crew.id,targetId:'player',seconds:0,cue:'night.ash-man.down',position:{x:crew.x,y:crew.y,z:crew.z}}});
       continue;
@@ -513,6 +603,8 @@ export function stepRiderCrew(duel, world, step, dt) {
       world.crewGoalTaken=true;
       continue;
     }
+    // He has not given up while he is still climbing out or walking clear of his car (ASH-RIDERS-CLIMB-OUT).
+    if (crew.leaving || crew.crewRoute?.length) { crew.bestGoalGap=undefined; crew.stuckSec=0; continue; }
     const gap=dist(crew,goal);
     if (!(crew.bestGoalGap-gap<R.crewProgressMetres)) { crew.bestGoalGap=gap; crew.stuckSec=0; }
     else crew.stuckSec=(crew.stuckSec ?? 0)+dt;

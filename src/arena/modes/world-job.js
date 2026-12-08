@@ -2089,10 +2089,13 @@ function runNight2FootFight(duel, worldJob, step, point, dt, bopHit) {
   const chapter = worldJob.night2;
   let foes;
   if (step?.id === 'wash-fight') {
-    foes = worldJob.actors.filter(actor => actor.riderCrew && !actor.knockedDown && !actor.atGoal && !actor.gaveUp);
+    // A man climbing out of his wreck joins the fight once he has walked clear of it and is on his run for the camp
+    // (ASH-RIDERS-CLIMB-OUT), so the fight never sends him back through his car.
+    foes = worldJob.actors.filter(actor => actor.riderCrew && !actor.leaving && !actor.crewRoute?.length &&
+      !actor.knockedDown && !actor.atGoal && !actor.gaveUp);
     for (const foe of foes) {
       if (!foe.footFightKind) {
-        foe.footFightGoal = foe.approachTarget;
+        foe.footFightGoal = foe.crewGoal ?? foe.approachTarget;
         equipFootFightActor(duel, worldJob, foe, NIGHT_2_WASH_CREW);
       }
     }
