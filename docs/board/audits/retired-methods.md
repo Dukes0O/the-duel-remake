@@ -17,8 +17,8 @@ page recommends; nothing has been deleted. Each finding has a class:
 - **dead**: nothing reaches it;
 - **current**: the chosen way, or something that must stay; keep it.
 
-**Progress.** People (bodies and movement): done. Vehicles, buildings, props, ground, roads and sky: in progress.
-The story's form, the town, the lessons and the checks: in progress.
+**Progress.** People (bodies and movement): done. The checks: done. Vehicles, buildings, props, ground, roads and
+sky: in progress. The story's form, the town and the lessons: in progress.
 
 ## 1. The register of current ways
 
@@ -43,7 +43,13 @@ The story's form, the town, the lessons and the checks: in progress.
 | The story's form | (to follow) | |
 | The town | (to follow) | |
 | The lessons | (to follow) | |
-| The checks | (to follow) | |
+| The checks a card runs | The card's own checks, the lane tier once (`node tools/run-tests.mjs --tier lane --changed --jobs 4`) and `npm run build`. A card behind an off switch runs the four guards, its own suites through `--filter` and the build. After a fix, only the suites for the files changed since the last run. | `docs/HOW_WE_WORK.md` section 3, rules 1, 11, 19 and 23 (Kyle, 20 November 2026) |
+| The checks at a merge | The four guards, the card's suites, the laptop-only suites for its areas, its browser scene and look, and the build; never the whole lane tier. | HOW_WE_WORK section 4, rule 12 |
+| How many checks run at once | Four jobs or fewer, and at most two heavy jobs. | HOW_WE_WORK section 5, rule 7 |
+| The night check | A Windows task at 04:00 runs `node tools/full-check.mjs --idle-awake --no-push` on a copy of one commit. A usual night runs the smoke set, the four guards, the save and pay scenes, the main game scenes, the scenes whose files changed and the last night's failures, in 90 minutes at most. Saturday runs the full tier with four jobs, the frame check, combat balance and every scene except the picture-only ones, in 5 hours 15 minutes at most. | HOW_WE_WORK section 5, rules 2 and 13; Kyle, 8 December 2026 ("five to seven hours of checks every day is too much") |
+| The release gate | The last Saturday night and every night since cover every change. A change after the last night is covered by the lane tier since that night's commit. A failure behind an off switch never holds a release. Then the build, the frame check and balance as of their last change, and Claude's drive. | HOW_WE_WORK section 6, rule 19 (7 December 2026) |
+| The frame check | One run at the busiest view, eight cars, Performance; 95 frames in 100 drawn in 18.5 ms or less. High is timed only when its scene or code changed. | HOW_WE_WORK section 5, rule 8 |
+| How a test checks | Check what the game does rather than pin exact numbers; a pinned figure may be recorded again with a one-line reason; no new test machinery unless a card asks for it. | HOW_WE_WORK section 3, rules 10 and 18 |
 
 ## 2. Findings, most urgent first
 
@@ -62,6 +68,18 @@ The story's form, the town, the lessons and the checks: in progress.
 | P11 | Still-pose people in released modes: helicopter rescues, skiers, Brian | competing | Keep (released); decide body by body | none now |
 | P12 | Box-and-cylinder fighters (`src/onfoot-figures.js`) | current | Keep: the released Mad Max Duel draws them | none |
 | P13 | Today's people builders, the child's table, the trial woman, the people view | current | Keep | none |
+| C1 | The release gate written four ways: OPERATIONS, the Codex playbook, FACTORY and SPEC ask for a full tier on the exact release commit, and the status page's release answer is stricter than rule 19 in two places | competing | Rewrite the doc lines to point at rule 19; a card settles the status page | about 20 doc lines |
+| C2 | SPEC sections 0.5, 4.3, 4.4, 7 and 10, `package.json` and the switch file's first comment teach the September checks | teaching, competing | Rewrite | about 60 SPEC lines down to 6; 3 script lines |
+| C3 | `tools/night-check-codex.md` and `.ps1`: Codex running the night check with its sandbox and approvals turned off | dead | Delete now | 25 lines, 2.6 KB |
+| C4 | Runner choices the how-to page no longer describes: the `merge` tier (every suite at twelve jobs), the `wide` value, `runSuites`, `--changed-since` | competing, dead, pinning | Move their test cases, then delete | about 100 lines, 5 KB |
+| C5 | `LEGACY_SUITE_ORDER`: 80 suites the runner requires by name, held by a fingerprint in a test | pinning | Run suites in name order; same card as C4 | 86 lines, 3.1 KB |
+| C6 | `tools/integrate-lane.mjs`, unused since 15 October and still taught as the way to merge | competing, dead | Rewrite the docs, then delete | 315 lines, 21.6 KB; 55 doc lines |
+| C7 | `tools/test-p4-audio.mjs` holds the October sound bank by fingerprint, so every new sound joins an exclusion list | pinning | Record the fingerprint again once over today's bank | about 110 lines, 9 KB |
+| C8 | Docs that still teach `npm test` and the whole run by day | teaching | Rewrite | about 25 lines |
+| C9 | Six finished change notes kept by the hygiene check's exception list | pinning | Move each table into its current doc, then delete | 1,033 lines, 67.7 KB |
+| C10 | The two standing failures, whose causes no longer match the night's messages | pinning | `QA-STANDING-BROWSER` rewrites or clears them | 16 lines |
+| C11 | `docs/board/checks/test-audit.md` (24 October) still says the night runs the full tier | teaching (low) | Move nine timings into the runner's comment, then delete | 589 lines, 42.6 KB |
+| C12 | Three suite names and one area prefix in the scene lists that match no scene | dead | Delete now | 4 names |
 
 ### P1. The old shared figures and their chain (donor)
 
@@ -251,6 +269,12 @@ sleeve and cloth), with commands to rebuild them, and line 52 still names `test-
 `docs/WASTELAND_ART.md` line 263 says the crew reference sheet serves "code-built figure variants". Delete these with
 P5 and P7. About 240 lines (22,321 bytes).
 
+`docs/board/plan-2026-12-03-foundations.md` step 6 (line 976) lists "Today's six ways" to make a person, written the
+day before Kyle chose one: `crew-fighters.py` (gone), `story-walkers.py` with the two `open-figures` builders,
+`scablands-folk.py`, `night-1.py`, `town-walkers.py`, `rescue-people.py`, and the hands in `first-person-gear.py`.
+The page is a plan, deleted when `FOUNDATIONS-FINISH` merges; until then one line at step 6 pointing at the chosen way
+would stop a reader taking the list as current.
+
 ### P7. The September study figure in the checks (pinning)
 
 The night's browser scene `rigged-fighter` (`tools/scenarios/rigged-fighter.mjs` lines 46 and 47) answers every
@@ -323,6 +347,179 @@ reads. A line in `PEOPLE-OLD-FIGURES-CLOSED` could make the people checks read i
 and Wim's stand; `PEOPLE-REBUILD-BORROWERS` plans to empty `trial/` at the end, and that step must keep or move this
 file); `town-walkers.py` and `town/walkers.glb` as the crowd far off; `src/world/story-people-view.js` (one way of
 moving a story person; only its old-body branches go, P1); `first-person-gear.py`'s RPG, wrench and hand photographs.
+
+### C1. The release gate is written four ways (competing)
+
+HOW_WE_WORK rule 19 (amended on 7 December, `6b227097d` at 10:49) is the current release gate: the last Saturday night
+and every night since cover every change, a change after the last night is covered by the lane tier since that night's
+commit, and a failure behind an off switch never holds a release. Four older texts say otherwise, and the Release
+Manager reads one of them at every release, because HOW_WE_WORK section 6 says "The Release Manager then follows
+`docs/OPERATIONS.md`":
+
+- `docs/OPERATIONS.md` line 108: "A release always needs full green on its exact final commit."
+- `docs/CODEX_PLAYBOOK.md` lines 131 to 136 ("a later commit needs its own full pass before release"), 239 and 295 to 296.
+- `docs/FACTORY.md` lines 305 (a `FULL TIER FOR RELEASE` hold), 313 to 314 and 323 ("a release full tier still runs
+  alone").
+- `SPEC.md` lines 218 to 221 in section 0, which outranks later SPEC text ("Before every release: the full tier on the
+  exact commit being released. No exception"), and 1095 to 1096.
+
+A Release Manager who follows OPERATIONS runs a full tier by hand that rule 19 does not ask for, about an hour of the
+laptop. The status page draws a third version. `releaseCover` in `tools/build-status.mjs` (lines 445 to 470, written
+31 minutes after the rule, `88430c726` at 11:20) answers "no" for any commit after the last night that changes more than
+notes and board files, and "no" for any night since the full one that has standing failures, with no allowance for work
+behind an off switch. It does not apply the rule's lane-tier allowance either. Nothing written says whether the status
+page is meant to be stricter than the rule; the evidence fits both a deliberate choice and a gap.
+**Rewrite** the doc lines so that each points at rule 19 and states nothing of its own, and **open a card** for
+`releaseCover`: either it learns rule 19's two allowances, or a line beside it records that the status page is
+deliberately stricter. Guard: keep "the list of standing failures never passes a release" and the `--strict` and `--full`
+nights in `tools/full-check.mjs`; both match rule 19. About 20 doc lines, 1.5 KB.
+
+### C2. SPEC, `package.json` and the switch file teach the September checks (teaching, competing)
+
+`docs/README.md` line 3 sends every reader to SPEC first, `src/feature-flags.js` is the file every new switch edits,
+and `npm run test:lane`, `test:merge` and `test:full` are the commands a newcomer finds first. AGENTS.md says the how-to
+page wins over the SPEC, but a reader has to know that. What each teaches, against HOW_WE_WORK:
+
+- SPEC line 1086 names a `smoke` tier; `tools/run-tests.mjs` line 147 refuses it.
+- SPEC lines 1087, 1089, 1199 and 1201, and `package.json` lines 25 to 27, run the lane tier at eight jobs, the merge tier
+  at twelve and the full tier at ten or twelve. Rule 7 allows four or fewer, and `tools/full-check.mjs` line 248 rejects a
+  full run that is not four.
+- SPEC line 1094 makes the merge tier the merge gate; HOW_WE_WORK section 4 says "Never the whole lane tier at the
+  merge" (C4 shows what the merge tier runs).
+- SPEC line 1098: "There is no overnight schedule." The night check runs at 04:00 from a Windows task.
+- SPEC lines 1095 and 1287 to 1289 run browser scenes for every switch and every suite in every full check; the usual
+  night runs a small set, and only Saturday runs everything.
+- SPEC lines 218 to 219 stop feature merges after a night failure; HOW_WE_WORK section 5 lets merges continue while the
+  fix goes first.
+- SPEC line 1106 (section 4.4) and the first comment in `src/feature-flags.js` (lines 3 to 4) ask for "two full checks in
+  a row" before a switch moves to `beta`; HOW_WE_WORK rules 18 and 19 leave switching on to Claude after the release gate.
+- SPEC line 1210 keeps "the existing commands" until FND-06 lands; FND-06 landed in September.
+
+**Rewrite**: section 0.5's two bullets first (section 0 outranks the rest), then sections 4.3, 4.4, the check lines in 7
+and the check rows in 10, each as one line pointing at HOW_WE_WORK; the switch file's comment to cite HOW_WE_WORK
+section 6. Set `package.json` `test:lane` and `test:full` to four jobs and remove `test:merge` with C4. The wave history in
+SPEC section 12 is history and stays. About 60 SPEC lines (4.9 KB) become about six. A change to `package.json` makes the
+lane pick every suite (`fullScope` in `run-tests.mjs`, line 371), so that part belongs in the C4 card, which runs the full
+set once anyway.
+
+### C3. `tools/night-check-codex.md` and `.ps1` (dead)
+
+Added on 4 November (`ef0bd9fca`), from before Kyle gave the night check to Claude on 18 November
+(`docs/CODEX_PLAYBOOK.md` lines 291 to 294; HOW_WE_WORK section 5). The script runs
+`codex exec --dangerously-bypass-approvals-and-sandbox`, and the page tells Codex to wait for `FULL TIER FOR RELEASE`
+holds and rerun failures, an older night. Only the script names the page; the Windows task runs `full-check.mjs`
+directly; no doc, suite or tool names either file. Anyone who found and ran it would start Codex on the integration
+folder with its sandbox and approvals turned off. **Delete now** (25 lines, 2,564 bytes). No guard needed.
+
+### C4. Runner choices the how-to page no longer describes (competing, dead, pinning)
+
+In `tools/run-tests.mjs`: the `merge` tier (lines 147, 153, 538; its help line 105 says "merge: all short suites"), the
+`wide` value on the command line (lines 147, 151 to 152, 532, 620 to 623), `runSuites` (lines 176 to 201), and help line
+115 on `DUEL_SKIP_CAMPAIGNS` "for older workflows". In `tools/run-browser-scenarios.mjs`: `--changed-since` as a
+command-line choice (lines 447, 460, 479, 534, 551 to 553), with its echo in `tools/full-check.mjs` line 296.
+
+The merge tier keeps every suite and drops only the campaign suite (line 538), so `npm run test:merge` runs about 800
+suites, the 23 night-only suites among them, at twelve jobs: three times the jobs rule 7 allows, for a check HOW_WE_WORK
+section 4 forbids at a merge. Its own help calls that "all short suites". The `night` tier's help (line 108) describes
+the pick before QA-NIGHT-TIME-LIMIT; the night now asks for it with `--since HEAD` on a clean copy, which picks only the
+smoke set, the guards and `--also`. The other three are reached only by their own test cases:
+`tools/test-test-runner.mjs` (lines 22 to 23, 50, 78, 134 to 140, 177, 250, 259, 278 to 281, 566 to 571; line 278,
+"merge tier retains every other suite once", holds the merge tier in place), `tools/test-build-status.mjs` line 620 and
+`tools/test-browser-scenarios.mjs` lines 356 to 368, 512 and 607 to 608. `full-check.mjs` no longer passes
+`--changed-since` (its own test, `test-full-check.mjs` line 832, calls that the "Old rule").
+
+**Move the test cases, then delete** the four and correct the `night` help line, in one card (section 3). Nothing is
+loosened: each test case goes with the behaviour it checked, and each changed line is recorded under rule 18. The card
+changes `run-tests.mjs`, which makes the lane pick every suite, so it runs the full set once. Guard: keep
+`wideSuitesForChanges` (the night imports it), `changedSelection` (the usual night's pick), the lane and night paths of
+`selectPlan`, and `--also`. About 60 runner lines and 40 test lines, about 5 KB.
+
+### C5. `LEGACY_SUITE_ORDER` (pinning)
+
+`tools/run-tests.mjs` lines 10 to 94 hold a list of 80 suites "to preserve the established order during migration from
+package.json", a migration finished in September. `discoverSuites` (lines 158 to 167) stops every run with "Required
+test suites are missing" if any of the 80 is gone, and `tools/test-test-runner.mjs` lines 9 to 13 hold the list by count
+and fingerprint ("migration preserves the exact complete legacy order"). `docs/ARCHITECTURE.md` line 50 teaches it.
+All 80 files exist today, so nothing fails now; the trouble comes when a card retires one of them (for example
+`test-stunt-trial`, `test-drift-trial`, `test-checkpoint-rush` or `test-milestones`): every run breaks until the runner and
+the fingerprint are edited, and a changed fingerprint reads like a weakened test. Nothing depends on the order; the night
+compares runs by suite name. **Move users, then delete**, in the C4 card: `discoverSuites` returns the core suite first,
+then every `tools/test-*.mjs` in name order; the five test cases check that rule; ARCHITECTURE line 50 changes with it.
+Guard: the core suite stays first, and the smoke, guard and night-only lists stay. 86 lines, 3,084 bytes.
+
+### C6. `tools/integrate-lane.mjs` (competing as taught, dead in use)
+
+`docs/OPERATIONS.md` lines 87 to 91 and the playbook's "Integrator command" (lines 198 to 224) teach it as the way to
+merge a lane. Its run-log sentence ("<card> merged <sha>: lane n/n in ...") last appears for merges of 15 October
+(`git log -G` on `docs/board/run-log.md`: `2c00345cd`, `abea3c951`, `ecc3ced6b`); every merge since is written by hand.
+It accepts only the lane command's evidence (lines 41 to 48, "Require the targeted lane command."), so a card behind an
+off switch, which runs the guards and its own suites under rule 23, cannot be merged with it, and it neither runs nor
+records the merge's own checks. OPERATIONS also teaches a second way to remove a lane ("Recycling completed lanes on
+Windows", lines 111 to 130, including "Do not use git worktree remove"), while HOW_WE_WORK section 8 removes a lane with
+`git worktree remove`, never forced, and deletes its branch. **Rewrite** OPERATIONS lines 87 to 91 and 111 to 130 and the
+playbook's section to HOW_WE_WORK sections 4 and 8, **then delete** `tools/integrate-lane.mjs` and
+`tools/test-integrate-lane.mjs`. Guard: the steps that unlink a lane's shared folders before removing it must survive in
+the text that stays. `QA-FACTORY-RECYCLE-JUNCTION` (backlog) owns the integrator's step for those shared folders and
+would close with it. 315 lines, 21,615 bytes of code and test; about 55 doc lines.
+
+### C7. `tools/test-p4-audio.mjs` holds the October sound bank (pinning)
+
+Lines 186 to 191 hold two fingerprints of the sound bank and catalog as they stood before Phase 4, minus about 25
+exclusion sets (lines 24 to 130) for every sound added since: Everburn, Night 1, the Ledger, the town, the Bowl, Home
+Ground, Ratchet, the board, the open land. The playbook teaches the habit (line 150: "A new sound cue joins the old pin's
+exclusion list in `test-p4-audio.mjs`"), and `docs/board/checks/test-audit.md` counts the sound bank snapshots among the
+biggest causes of failures that only a pin caught. The suite has been touched by 101 commits. Its purpose, that no old
+sound or credit changes unnoticed, is worth keeping for released sounds. **Card**: record the fingerprints once over
+today's bank and catalog with a one-line reason (rule 18), keep a check per released sound, drop the exclusion sets and
+the playbook line. This changes how the suite holds the bank, not what it protects; the card must show that every
+released sound is still checked. About 110 lines, 9 KB of the 731-line suite. Thirty-nine other suites hold a fingerprint;
+most hold today's art or replays and were not read closely.
+
+### C8. Docs that still teach `npm test` and the whole run by day (teaching)
+
+`docs/ARCHITECTURE.md` lines 48 to 60 offer `npm test` with `DUEL_SKIP_CAMPAIGNS` "for a quicker complete regression
+pass"; `docs/GRAPHICS_ITERATION.md` line 63 says "Run `npm test` and `npm run build`" (`npm test` runs every suite one at
+a time). The playbook's step 5 (lines 79 to 82) says daytime builds add no browser checks, where HOW_WE_WORK sections 3
+and 4 have the card name its browser scene and look and the merge run them. `docs/board/parked.md` lines 8 to 9 say a
+passing full tier resumes feature merges (4 October). `.codex/agents/test_runner.toml` line 6 points at "a tier from
+AGENTS.md", which lists none now. **Rewrite** each to point at HOW_WE_WORK section 3. About 25 lines, 1.8 KB.
+`README.md` (lines 1055 and 1072) and `docs/VERIFICATION.md` teach the older way too; they are reported only, because no
+lane edits them.
+
+### C9. Six finished change notes kept by the hygiene check (pinning)
+
+`tools/test-repo-hygiene.mjs` lines 29 to 32 let six notes stay in `docs/changes/` with no open card: `DEEP-LIFE`,
+`DRIVE-LESSON-3`, `DRIVE-LESSON-FINISH`, `HELI-PAY-CONTINUE`, `LAB-TUNE` and `LESSONS-V2-LINES` ("Historical change notes
+with live readers"). The readers are mostly the current docs, which send the reader to a note for a table:
+`docs/DRIVING_LESSONS.md` lines 156 and 494, `docs/LAB.md` line 190, `docs/THE_DEEP.md` line 173 and
+`docs/HELICOPTER.md` line 253 (the pay table behind `src/heli/heli-pay.js`). One suite reads a note
+(`tools/test-drive-lesson-lines.mjs` line 22 reads `LESSONS-V2-LINES.md`). HOW_WE_WORK section 4 deletes a card's note at
+its merge, once anything that must outlive the card has moved into the current docs. The notes sit beside the change notes
+builders read for current work. **Move each table into its doc**, point the suite at the lesson doc, **then delete** the
+notes and the list (its fixture in `tools/test-repo-hygiene-rules.mjs` lines 183 to 188 changes with it). Guard: the
+helicopter's pay table moves before its note goes. 1,033 lines, 67,653 bytes.
+
+### C10. The two standing failures (pinning)
+
+`docs/board/checks/standing-failures.json` holds two entries from 5 November under `QA-STANDING-BROWSER`. The first
+excuses a High frame failure; rule 8 now times High only when its scene changes. On 8 December the frame stage failed
+with "Competing heavy work remains after frame timing; packet discarded." and the night counted it as new, because the
+night matches a failure to an entry by its words (`full-check.mjs` lines 521 to 545). So the entry excuses nothing and
+only misleads a reader. The second says "no second measurement is allowed", an older rule. **`QA-STANDING-BROWSER`
+rewrites or clears both** at its next night reading. 16 lines.
+
+### C11. `docs/board/checks/test-audit.md` (teaching, low)
+
+The audit of 24 October still says "the night full tier runs every importer" (lines 63 to 76); the full tier now runs on
+Saturdays only. Line 97 keeps `test-arena-shove` in lanes; it is now a night-only suite. `tools/run-tests.mjs` line 237
+cites the page for the timings behind nine night-only suites. **Copy the nine timings** into that comment **and delete
+the page**, or mark its "now" sections as of 24 October. 589 lines, 42,632 bytes.
+
+### C12. Names in the scene lists that match no scene (dead)
+
+`QUIET_SCENARIOS` in `tools/run-browser-scenarios.mjs` (lines 427, 428, 433) names `convoy-tanker-art`,
+`first-person-polish` and `vesper-art`, which are suites, not scenes; no `tools/scenarios/` file has those names. The area
+prefix `circuit-` (line 70) matches no scene. **Delete now**: three names and one prefix.
 
 ## 3. Proposed cards (not on the board)
 
@@ -435,6 +632,84 @@ moving a story person; only its old-body branches go, P1); `first-person-gear.py
     locks: []
     details: "docs/board/cards/PEOPLE-JANITOR-OLD-SHEETS.md"
     # P8 and P9.
+
+  - id: CHECKS-ONE-RELEASE-GATE
+    title: "Point every older release and check text at HOW_WE_WORK: OPERATIONS, the playbook, FACTORY, SPEC, ARCHITECTURE, GRAPHICS_ITERATION, the switch file's comment"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CHECKS-ONE-RELEASE-GATE.md"
+    # C1 (doc lines), C2 (SPEC and the switch comment), C8. Never README.md or docs/VERIFICATION.md.
+
+  - id: RELEASE-COVER-RULE-19
+    title: "The status page's release answer follows rule 19, or says why it is stricter"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RELEASE-COVER-RULE-19.md"
+    # C1 (tools/build-status.mjs releaseCover). Claude decides which; Codex may build it.
+
+  - id: RUNNER-OLD-CHOICES
+    title: "Remove the merge tier, the wide value, runSuites, --changed-since and the frozen suite order from the runners"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RUNNER-OLD-CHOICES.md"
+    # C4, C5 and the package.json lines of C2. Changes run-tests.mjs, so the full set runs once.
+
+  - id: INTEGRATE-LANE-RETIRE
+    title: "Teach the merge and lane removal from HOW_WE_WORK only, then delete integrate-lane.mjs and its test"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/INTEGRATE-LANE-RETIRE.md"
+    # C6. Closes QA-FACTORY-RECYCLE-JUNCTION. Keep the steps that unlink a lane's shared folders.
+
+  - id: P4-AUDIO-PIN-TODAY
+    title: "Record the sound bank fingerprint once over today's bank and drop the exclusion lists"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/P4-AUDIO-PIN-TODAY.md"
+    # C7. Every released sound stays checked; one independent review.
+
+  - id: CHECKS-JANITOR-OLD
+    title: "Delete the Codex night script, the dead scene names, the October test audit and the six kept change notes"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CHECKS-JANITOR-OLD.md"
+    # C3, C9 (tables move into their docs first), C11, C12.
 ```
 
 ## 4. Checked and found clean
@@ -452,6 +727,23 @@ People:
 - `test-story-people.mjs` records the stand-in table (lines 189 to 208) on purpose, so each batch updates it; it holds
   no old output in place.
 
+The checks:
+
+- Every suite named in `NIGHT_ONLY_SUITES` (23), `SMOKE_SUITES` (6) and `LANE_GUARDS` (3), every shared-file owner suite
+  and every path the runner reads by name in `tools/run-tests.mjs` exists.
+- The seven laptop-only suites that HOW_WE_WORK section 4 names all exist.
+- The 25 main game scenes all exist, and every switch they ask for is on, as HOW_WE_WORK requires. Every one of the 346
+  scenes matches an area row, and every area path exists. The picture-only, real-time and frame-stage lists name only
+  scenes that exist.
+- `tools/full-check.mjs` matches HOW_WE_WORK section 5: the usual night and Saturday, the two time limits, frames only
+  with a pass on record and a changed scene, combat only for combat files, the last night's failures, picture-only scenes
+  left out. `--strict` and `--full` still force a full night, which rule 19 needs.
+- The Windows task "The Duel full check" runs exactly the command HOW_WE_WORK names.
+- The playbook's table of checks (section 7) and its cloud section (15) match HOW_WE_WORK apart from the lines in C1, C6,
+  C7 and C8; FACTORY section 1 matches.
+- The 17 night records in `docs/board/checks/` (416 KB) are all read by the status page's release answer, and none is spare
+  yet; `full-tier.json` (17 November) is the current full-tier record.
+
 ## 5. Where the method fell short
 
 - The import graph from `src/main.js` finds code, not assets. The cast list builds its file names by joining strings
@@ -466,3 +758,9 @@ People:
   read?", followed by "what does each old builder read?".
 - The rebuild plan's own tidying steps were checked against the cast list; that is how the gap in P3 was found. The
   method did not ask for it.
+- For a check, "is it live" means "does a tool or a person run it". Tools were traced by import and by the command text
+  they run; people were traced only through the run log. A builder who types `npm run test:merge` by habit leaves no
+  record, and the run log keeps 400 lines, so the integrator's disuse (C6) rests on the log's history in git.
+- Fingerprint pins were surveyed by pattern only (39 suites hold one). Only `test-p4-audio.mjs` was read closely,
+  because the playbook teaches adding to its exclusion list.
+- The minutes each retired scene costs on a Saturday were not measured, because the audit ran no checks.
