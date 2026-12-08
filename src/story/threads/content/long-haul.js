@@ -12,10 +12,19 @@ const paid = mark('paid-a-load', "You paid the Road Rats one of Tally's loads fo
 const lost = mark('cart-lost', "The Road Rats got Tally's cart and what was left on it.");
 const home = mark('parts-home', "You brought mended parts home from the Bus Ring.");
 const holds = ['checkpoints', 'signs'];
-const convoy = (leg, minutes, rule, outcomes) => ({
+const convoy = (leg, minutes, rule, outcomes, lines) => ({
   id: `${ID}/${leg}`, kind: 'escort', by: 'car', minutes, holds, enemy: 'road-rats',
-  cars: rule.riderStarts.length, rule, outcomes,
+  cars: rule.riderStarts.length, rule: lines ? {...rule, moments: [...new Set(lines.map(row => row.moment))]} : rule,
+  outcomes, ...(lines ? {lines} : {}),
 });
+// LONG-HAUL-ESCORT-STAKES: Rats ride in sight of the convoy on these legs. They keep their distance from a cart somebody
+// is guarding and come in for one left alone (`shadow`). Tally says so on the radio when they are first seen.
+const radio = (moment, words) => ({speaker: 'tally', radio: true, moment, words});
+const leftAlone = radio('cart-alone', "One of them is going for the cart! Get back beside it before he gets his hook into a load.");
+const hooked = radio('tyres-lost', "He's hooked a load off the cart. Stay close, or they'll be back for the rest.");
+const lads = (words, extra = []) => [radio('buggies-seen', words), ...extra, leftAlone, hooked];
+const firstLeg = {'all-kept': {next: 'offer'}, 'some-kept': {next: 'lads-took-one'}, 'none-kept': {next: 'lads-took-two'},
+  'car-wrecked': {next: 'stranded'}};
 
 export default {
   id: ID,
@@ -69,21 +78,43 @@ export default {
           hidden: 'Nobody meets the convoy on the salt. The encounter begins at the lamps on the far shore.', next: 'whites-leg'},
       ],
     },
+    // A load the lads hook on the first leg is gone, and Sump's rider counts it as Sump's price at the bend.
     'mall-leg': {
-      mission: convoy('mall-leg', 2, {path: 'haul-mall-first', riderStarts: [], load: {count: 2, lostAtATime: 1, what: 'loads'},
-        gateGone, stopAt: 'sumps-gate'},
-      {'all-kept': {next: 'offer'}, 'car-wrecked': {next: 'stranded'}}),
+      mission: convoy('mall-leg', 2, {path: 'haul-mall-first', riderStarts: ['haul-lads-mall-1', 'haul-lads-mall-2'],
+        load: {count: 2, lostAtATime: 1, what: 'loads'}, shadow: true, ridersAfter: 30,
+        gateGone, extraIfGateGone: 'haul-lads-mall-3'}, firstLeg,
+      lads("Some of Sump's lads have come out to ride along with us. Stay beside the cart, and they won't dare come any closer.")),
     },
     'crow-leg': {
-      mission: convoy('crow-leg', 3, {path: 'haul-crow-first', riderStarts: [], load: {count: 2, lostAtATime: 1, what: 'loads'},
-        lookoutSpots: ['crows-step']},
-      {'all-kept': {next: 'offer'}, 'car-wrecked': {next: 'stranded'}}),
+      mission: convoy('crow-leg', 3, {path: 'haul-crow-first', riderStarts: ['haul-lads-crow-1', 'haul-lads-crow-2'],
+        load: {count: 2, lostAtATime: 1, what: 'loads'}, shadow: true, lookout: 'haul-crow-lookout'}, firstLeg,
+      [radio('lamp-turns', "That lookout's lamp has just turned twice. He saw the cart on its own, and now his lads are coming down."),
+        leftAlone, hooked]),
     },
     'whites-leg': {
       when: {part: 'dark'},
-      mission: convoy('whites-leg', 3, {path: 'haul-whites-first', riderStarts: [], load: {count: 2, lostAtATime: 1, what: 'loads'},
-        lightsAt: 'haul-meet'},
-      {'all-kept': {next: 'offer'}, 'car-wrecked': {next: 'stranded'}}),
+      mission: convoy('whites-leg', 3, {path: 'haul-whites-first', riderStarts: ['haul-lads-shore-1', 'haul-lads-shore-2'],
+        load: {count: 2, lostAtATime: 1, what: 'loads'}, shadow: true, ridersWithin: 400, lightsAt: 'haul-meet'}, firstLeg,
+      lads("There are two buggies waiting under the lamps on the shore. Keep close to the cart now, because they've seen our lights.")),
+    },
+    'lads-took-one': {
+      cue: 'open.haul.hail',
+      lines: [
+        {speaker: 'sumps-rider', when: {not: higherPrice}, words: "My lad has already had one load off your cart. I'll call that Sump's share, so drive on and we'll keep the road clear."},
+        {speaker: 'sumps-rider', when: higherPrice, words: "My lad has already had one load off your cart. I wanted two today, but I'll call that Sump's share and let you through."},
+        {speaker: 'tally', words: "That's the load we'd have paid him anyway. Stay beside the cart from here, or they'll have the other one too."},
+      ],
+      effects: [mark('lads-took-a-load', "The Road Rats hooked one of Tally's loads off the cart on the way to the bend.")],
+      next: 'paid-leg',
+    },
+    'lads-took-two': {
+      cue: 'open.haul.hail',
+      lines: [
+        {speaker: 'sumps-rider', words: "My lads have both the loads off your cart. Sump has had his share, so drive on with what's on the truck."},
+        {speaker: 'tally', words: "That's two loads gone before we've even reached the bend. I'm not losing the one on the truck as well."},
+      ],
+      effects: [mark('cart-picked-clean')],
+      next: 'paid-two-leg',
     },
     offer: {
       cue: 'open.haul.hail',
@@ -112,16 +143,24 @@ export default {
           next: 'refused-leg'},
       ],
     },
+    // The paid riders keep off the road, and they keep their word while somebody stays beside the cart.
     'paid-leg': {
-      mission: convoy('paid-leg', 1, {path: 'haul-to-break', riderStarts: [], load: {count: 1, lostAtATime: 1, what: 'load'},
-        quietPassage: true}, {'all-kept': {next: 'paid-break'}, 'car-wrecked': {next: 'stranded'}}),
+      mission: convoy('paid-leg', 1, {path: 'haul-to-break', riderStarts: ['haul-lad-car-1', 'haul-lad-car-2'],
+        load: {count: 1, lostAtATime: 1, what: 'load'}, shadow: true, ridersAfter: 0, quietPassage: true},
+      {'all-kept': {next: 'paid-break'}, 'none-kept': {effects: [mark('lost-a-load')], next: 'paid-break'},
+        'car-wrecked': {next: 'stranded'}},
+      lads("They're following us, like the rider said they would. They'll keep their word as long as somebody stays beside the cart.")),
     },
     'paid-two-leg': {
-      mission: convoy('paid-two-leg', 1, {path: 'haul-to-break', riderStarts: [], load: {count: 1, lostAtATime: 1, what: 'load'},
-        loadOn: 'truck', cartLoads: 0, quietPassage: true}, {'all-kept': {next: 'paid-break'}, 'car-wrecked': {next: 'stranded'}}),
+      mission: convoy('paid-two-leg', 1, {path: 'haul-to-break', riderStarts: ['haul-lad-car-1', 'haul-lad-car-2'],
+        load: {count: 1, lostAtATime: 1, what: 'load'}, loadOn: 'truck', cartLoads: 0, shadow: true, ridersAfter: 0,
+        quietPassage: true}, {'all-kept': {next: 'paid-break'}, 'car-wrecked': {next: 'stranded'}},
+      [radio('buggies-seen', "They're following us, but there's nothing left on the cart for them to take.")]),
     },
     'refused-leg': {
-      mission: convoy('refused-leg', 2, {path: 'haul-to-break', riderStarts: ['haul-rider-left', 'haul-rider-right'], load: {count: 2, lostAtATime: 1, what: 'loads'},
+      // The two lads waiting behind the rider follow the convoy for 30 s, then come for the cart.
+      mission: convoy('refused-leg', 2, {path: 'haul-to-break', riderStarts: ['haul-lad-car-1', 'haul-lad-car-2'],
+        ridersAfter: 0, holdOffSeconds: 30, load: {count: 2, lostAtATime: 1, what: 'loads'},
         ringRefused, extraIfRingRefused: ['haul-rider-ring-left', 'haul-rider-ring-right'],
         gateGone, extraIfGateGone: 'haul-rider-gate', repeatPaid: higherPrice},
       {'all-kept': {next: 'break'}, 'some-kept': {effects: [mark('lost-a-load')], next: 'break'},
@@ -131,7 +170,7 @@ export default {
       cue: 'open.haul.axle',
       lines: [
         {speaker: 'tally', words: "The cart axle has gone. I need a minute to mend it."},
-        {speaker: 'tally', when: {not: {after: 'paid-two-leg'}}, words: "Those riders have stopped like they said they would, but they can see us from there. I can save the load on the cart if you stay where they can see you."},
+        {speaker: 'tally', when: {not: {after: 'paid-two-leg'}}, words: "Those riders have stopped like they said they would, but they can see us from there. Stay where they can see you while I work, and they'll keep their word."},
         {speaker: 'tally', when: {after: 'paid-two-leg'}, words: "The cart's empty now, but it's still mine. Can you stay while I put the wheel back on?"},
       ],
       next: 'axle',
@@ -171,8 +210,11 @@ export default {
     },
     'mended-home': {
       mission: convoy('mended-home', 2, {path: 'haul-home', riderStarts: [], load: {count: 2, lostAtATime: 1, what: 'loads'},
-        carryManifest: true}, {'all-kept': {next: 'delivery'}, 'car-wrecked': {next: 'stranded'}}),
-      notes: 'Carry the current cart manifest forward. With no cart loads left, escort the truck load alone.',
+        carryManifest: true, shadow: true, ridersAfter: 0, ridersIfPaid: ['haul-axle-watch-left', 'haul-axle-watch-right']},
+      {'all-kept': {next: 'delivery'}, 'some-kept': {effects: [mark('lost-a-load')], next: 'delivery'},
+        'none-kept': {effects: [mark('lost-a-load')], next: 'delivery'}, 'car-wrecked': {next: 'stranded'}},
+      lads("Those two are following us home. Stay beside the cart, and we'll get what's left inside our fence.")),
+      notes: 'Carry the current cart manifest forward. With no cart loads left, escort the truck load alone. After a paid stop the two riders who watched the mending follow the convoy home.',
     },
     'truck-home': {
       mission: convoy('truck-home', 2, {path: 'haul-home', riderStarts: [], load: {count: 1, lostAtATime: 1, what: 'load'},

@@ -19,8 +19,18 @@ meets her here, before choosing anything. The part on the board carries Tally's 
 ## 3. Its cast
 
 The hauler is Tally, who counts what she carries and tells you the price before you ask. Patience is her red truck
-with one blue door. Gasket is the loader at the Bus Ring. Sump's rider makes the offer in Sump's name. The people
-and places are fixed. The cast needs no drawn roles.
+with one blue door. Gasket is the loader at the Bus Ring. Sump's rider makes the offer in Sump's name, and his lads
+ride along with the convoy on the first leg. The people and places are fixed. The cast needs no drawn roles.
+
+**On every leg with Rats about, a cart left alone draws a Rat.** The Rats ride in sight of the convoy, behind the cart
+and off to one side. While the player, in the car or on foot, stays within 35 m of the cart, they keep that place.
+Once nobody has been near the cart for 5 s, the nearest Rat drives in beside it, and 4 s beside it hooks a load off.
+When the player comes back, he drops back to his place. These Rats carry no guns. A Rat takes only from the cart, so
+with the cart empty the Rats only follow. Tally says the rule on the radio when the first Rat is seen on each leg.
+
+> **Tally:** *(radio, when a Rat goes for the cart)* One of them is going for the cart! Get back beside it before he gets his hook into a load.
+
+> **Tally:** *(radio, when a load is hooked)* He's hooked a load off the cart. Stay close, or they'll be back for the rest.
 
 ## 4. Where things stand, in this example
 
@@ -70,31 +80,50 @@ At the Ring, Gasket lowers the last crate onto the cart and pulls the strap tigh
 
 ### Scene 3a. The Mall Road
 
-On the short road Patience stays close enough for the cart's rattle to carry over the car engine. If Sump's pole still stands, Tally brakes at it and the cart jerks against its hitch. Where the pole is gone, Patience rolls past the empty post. The rider is waiting at the bend, where the road opens out.
+On the short road Patience stays close enough for the cart's rattle to carry over the car engine. If Sump's pole still stands, Tally brakes at it and the cart jerks against its hitch. Where the pole is gone, Patience rolls past the empty post. Half a minute out of the Ring, two of Sump's lads ride out from beside the road and fall in behind the cart, three when the pole is gone. The rider is waiting at the bend, where the road opens out.
+
+> **Tally:** *(radio)* Some of Sump's lads have come out to ride along with us. Stay beside the cart, and they won't dare come any closer.
 
 **The convoy reaches the meeting place.** Continue to `offer`.
+
+**The lads hooked one cart load.** Continue to `lads-took-one`.
+
+**The lads hooked both cart loads.** Continue to `lads-took-two`.
 
 **The player needs a tow.** Continue to `stranded`.
 
 ### Scene 3b. The Crow’s Step
 
-Patience drops into low gear and climbs. Above the bend, one lookout can see both the climb and the Mall Road. His lamp turns twice before the truck reaches the top. A driver who hangs back gives him time to call the riders down the other road. It takes about three minutes.
+Patience drops into low gear and climbs. Above the bend, one lookout can see both the climb and the Mall Road. If he sees the cart left alone while the truck is within 300 m of him, his lamp turns twice and two lads come down. A driver who stays beside the cart all the way up meets nobody on this leg. It takes about three minutes.
+
+> **Tally:** *(radio, when the lamp turns)* That lookout's lamp has just turned twice. He saw the cart on its own, and now his lads are coming down.
 
 **The convoy reaches the meeting place.** Continue to `offer`.
+
+**The lads hooked one cart load.** Continue to `lads-took-one`.
+
+**The lads hooked both cart loads.** Continue to `lads-took-two`.
 
 **The player needs a tow.** Continue to `stranded`.
 
 ### Scene 3c. The Whites after dark
 
-After dark, the last strip of road drops away behind Patience. Her dim tail lamps and the rattle of the cart are all the driver has to follow. If the lamps disappear, the rattle may still carry across the salt. The first other lights are the lamps at the far shore. Beyond them, at the bend, Sump's rider waits.
+After dark, the last strip of road drops away behind Patience. Her dim tail lamps and the rattle of the cart are all the driver has to follow. If the lamps disappear, the rattle may still carry across the salt. Nobody meets the convoy on the salt. The first other lights are the lamps at the far shore, where two lads wait and ride out when the truck is 400 m from the bend. Beyond them, at the bend, Sump's rider waits.
+
+> **Tally:** *(radio)* There are two buggies waiting under the lamps on the shore. Keep close to the cart now, because they've seen our lights.
 
 **The convoy reaches the lamps.** Continue to `offer`.
+
+**The lads hooked one cart load.** Continue to `lads-took-one`.
+
+**The lads hooked both cart loads.** Continue to `lads-took-two`.
 
 **The player needs a tow.** Continue to `stranded`.
 
 ### Scene 4. One load in three
 
-The rider calls through the open window and holds up an empty cargo hook. His riders idle behind him. On the first haul he asks for one cart load. The second time, if he was paid on the first, he waits at the same bend and holds up two fingers. He keeps his word on the trip he is paid for.
+Only a convoy that reaches the bend with both cart loads hears the offer. The rider stands at the door of his buggy
+and holds up an empty cargo hook. Two of his lads sit in their buggies behind him. On the first haul he asks for one cart load. The second time, if he was paid on the first, he waits at the same bend and holds up two fingers. He keeps his word on the trip he is paid for.
 
 > **Sump's rider:** *(unless both `long-haul/second-run` and `long-haul/paid-a-load` are present)* I ride for Sump. See my lads behind me? Give me one load out of those three and we'll clear the road for you.
 
@@ -114,17 +143,52 @@ The rider calls through the open window and holds up an empty cargo hook. His ri
 
 **Ledger.** On “I'll hand over both cart loads.” `long-haul/paid-two-loads` (“You paid the Road Rats two of Tally's loads for a clear road.”).
 
+### Scene 4b. The lads took one
+
+One of the lads has a load swinging from his hook. The rider counts it as Sump's share and waves the convoy on, as if
+it had been paid. A load the lads hooked does not raise the price on the second haul; only a load handed over does.
+
+> **Sump's rider:** *(unless both `long-haul/second-run` and `long-haul/paid-a-load` are present)* My lad has already had one load off your cart. I'll call that Sump's share, so drive on and we'll keep the road clear.
+
+> **Sump's rider:** *(when `long-haul/second-run` and `long-haul/paid-a-load`)* My lad has already had one load off your cart. I wanted two today, but I'll call that Sump's share and let you through.
+
+> **Tally:** That's the load we'd have paid him anyway. Stay beside the cart from here, or they'll have the other one too.
+
+**Ledger.** `long-haul/lads-took-a-load` (“The Road Rats hooked one of Tally's loads off the cart on the way to the bend.”).
+
+Continue to `paid-leg`.
+
+### Scene 4c. The lads took two
+
+Both cart loads are on the lads' hooks. The rider waves the convoy on with what is on the truck.
+
+> **Sump's rider:** My lads have both the loads off your cart. Sump has had his share, so drive on with what's on the truck.
+
+> **Tally:** That's two loads gone before we've even reached the bend. I'm not losing the one on the truck as well.
+
+**Ledger.** `long-haul/cart-picked-clean`.
+
+Continue to `paid-two-leg`.
+
 ### Scene 5a. The paid passage
 
-The player drives beside Patience for about a minute. One cart load and the truck load are left. The Rats hang back in sight and keep the road clear.
+The player drives beside Patience for about a minute. One cart load and the truck load are left. Two paid riders follow in sight off the road, and they keep their word while somebody stays beside the cart. A cart left alone still draws one of them in.
+
+> **Tally:** *(radio)* They're following us, like the rider said they would. They'll keep their word as long as somebody stays beside the cart.
 
 **The axle snaps at the bend.** Continue to `paid-break`.
+
+**The cart load was hooked on the way.** Continue to `paid-break`.
+
+**Ledger.** `long-haul/lost-a-load`.
 
 **The player needs a tow.** Continue to `stranded`.
 
 ### Scene 5b. The second price
 
-The rider lowers both cart loads to his own men. The empty cart bounces behind Patience, which still carries one load. The riders stay back.
+The rider lowers both cart loads to his own men. The empty cart bounces behind Patience, which still carries one load. Two riders follow in sight, with nothing left on the cart for them to take.
+
+> **Tally:** *(radio)* They're following us, but there's nothing left on the cart for them to take.
 
 **The axle snaps at the bend.** Continue to `paid-break`.
 
@@ -148,11 +212,11 @@ The player drives beside Patience for about two minutes, and the riders come aft
 
 ### Scene 6a. A broken axle on the paid run
 
-The axle cracks across the road. Tally puts the jack down hard. The riders can see the truck from where they stopped, and their engines stay at idle. After the higher payment the cart is empty.
+The axle cracks across the road. Tally puts the jack down hard. Two riders wait in their buggies about 80 m back up the road, where they can see the cart. After the higher payment the cart is empty.
 
 > **Tally:** The cart axle has gone. I need a minute to mend it.
 
-> **Tally:** *(when without after `paid-two-leg`)* Those riders have stopped like they said they would, but they can see us from there. I can save the load on the cart if you stay where they can see you.
+> **Tally:** *(when without after `paid-two-leg`)* Those riders have stopped like they said they would, but they can see us from there. Stay where they can see you while I work, and they'll keep their word.
 
 > **Tally:** *(when after `paid-two-leg`)* The cart's empty now, but it's still mine. Can you stay while I put the wheel back on?
 
@@ -181,7 +245,27 @@ Tally points out the cart pin and lays her tools beside the axle. Both ways leav
 
 ### Scene 8a. Hold while she mends
 
-The player stands on foot between the road and Tally while she works. Her wrench strokes and the engines on the road mark the minute. On the paid passage the riders stay off the road. On the refused passage the riders come on foot, and the player drives them off and stays until the minute is done. If they break through first, they take the cart and everything left on Patience.
+The player stands on foot between the road and Tally while she works. Her wrench strokes mark the minute. On the refused passage the riders come on foot, and the player drives them off and stays until the minute is done. If they break through first, they take the cart and everything left on Patience.
+
+On the paid passage the two riders stay in their buggies up the road, and Tally keeps the minute out loud. It counts
+only while the player stands within 30 m of her. A player who walks off stops it. After 10 s away Tally calls the
+player back, and after 20 s away the riders have had what was on the cart and the convoy goes home with it empty.
+
+> **Tally:** *(paid passage)* Stay where those riders can see you. I need a minute.
+
+> **Tally:** *(45 s left)* That's the old pin out. Give me another forty-five seconds.
+
+> **Tally:** *(30 s left)* The new pin's in. I need half a minute more to tighten the hub.
+
+> **Tally:** *(15 s left)* Fifteen more seconds and the wheel will be back on.
+
+> **Tally:** *(when the player walks off)* I've stopped until you come back. If those riders can't see you, they'll start thinking about the cart.
+
+> **Tally:** *(10 s away)* Come back where they can see you! They're looking at the cart now, not at me.
+
+> **Tally:** *(20 s away, with a load on the cart)* They've had the load off the cart while you were away. The wheel's on well enough, so let's get going.
+
+**Ledger.** On the riders taking the cart's load: `long-haul/lost-a-load`. Continue to `mended-home`.
 
 **The cart rolls again.** Continue to `mended-home`.
 
@@ -191,9 +275,15 @@ The player stands on foot between the road and Tally while she works. Her wrench
 
 ### Scene 8b. Bring the mended cart home
 
-The cart rolls behind Patience again. The player drives beside it for the last two minutes to the store, with whatever load was still aboard at the bend.
+The cart rolls behind Patience again. The player drives beside it for the last two minutes to the store, with whatever load was still aboard at the bend. After a paid stop, the two riders who watched the mending follow the convoy home, and a cart left alone still draws one of them in.
+
+> **Tally:** *(radio, after a paid stop)* Those two are following us home. Stay beside the cart, and we'll get what's left inside our fence.
 
 **Everything still aboard reaches Tin Town.** Continue to `delivery`.
+
+**A cart load was hooked on the way home.** Continue to `delivery`.
+
+**Ledger.** `long-haul/lost-a-load`.
 
 **The player needs a tow.** Continue to `stranded`.
 
@@ -310,6 +400,8 @@ cart load that reaches the bend. The mended convoy carries forward only the load
 - `long-haul/paid-a-load` records paying a third of the load.
 - `long-haul/paid-two-loads` records paying both cart loads on the repeat.
 - `long-haul/lost-a-load` records one cart load hooked away.
+- `long-haul/lads-took-a-load` records Sump's lads hooking one cart load on the first leg, which the rider counted as
+  Sump's share.
 - `long-haul/cart-picked-clean` records both cart loads hooked away.
 - `long-haul/load-lost` records losing every load.
 - `long-haul/haul-interrupted` records a wreck that ended the escort in a tow.

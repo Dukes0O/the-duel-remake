@@ -17,13 +17,17 @@ export async function run(context) {
   const point = spot => longHaulPlace([id, spot], world);
   const board = LAND.at('tin-town', -12, 18), parked = LAND.at('tin-town', -12, 40);
   const {evaluate, wait, use, walk} = await openFriendsScenario(context, id, world, parked, board);
-  // Each leg drives itself: the convoy keeps its own pace, so the scenario only lets time pass until the leg is over.
+  // Each leg drives itself: the convoy keeps its own pace. The Rats ride along and come in for a cart left alone
+  // (LONG-HAUL-ESCORT-STAKES), so the car keeps beside the cart until the leg is over.
   const leg = async (beat, at, toward) => {
     await evaluate('placeCar', at, toward);
     await evaluate('advance', .5);
     await wait('mission', id + '/' + beat);
-    for (let stretch = 0; stretch < 80 && await evaluate('mission', id + '/' + beat); stretch++)
-      await evaluate('advance', 5);
+    for (let stretch = 0; stretch < 250 && await evaluate('mission', id + '/' + beat); stretch++) {
+      const beside = await evaluate('besideCart');
+      if (beside) await evaluate('placeCar', beside.at, beside.toward);
+      await evaluate('advance', 2);
+    }
   };
 
   await evaluate('advance', .25);
@@ -41,6 +45,7 @@ export async function run(context) {
   await wait('phase', id, 'mall-leg');
   await leg('mall-leg', point('ring-out'), point('mall-way'));
   await wait('phase', id, 'offer');
+  if (await evaluate('marked', id + '/lads-took-a-load')) throw Error("Sump's lads took a load from a guarded cart.");
 
   await evaluate('placeCar', point('meet'), point('axle-bend'));
   await evaluate('advance', .25);
@@ -50,7 +55,8 @@ export async function run(context) {
   await evaluate('advance', .5);
   await wait('phase', id, 'paid-leg');
   await leg('paid-leg', point('meet'), point('axle-bend'));
-  await wait('phase', id, 'paid-break');
+  // The car ends the leg beside the cart at the bend, so Tally tells you about the axle straight away.
+  await wait('phase', id, 'axle');
 
   await evaluate('placeCar', point('axle-bend'), point('town-gate'));
   await evaluate('advance', .25);
@@ -65,6 +71,7 @@ export async function run(context) {
 
   await leg('mended-home', point('axle-bend'), point('town-gate'));
   await wait('phase', id, 'delivery');
+  if (await evaluate('marked', id + '/lost-a-load')) throw Error('The riders took a load from a guarded cart.');
   await evaluate('placeCar', point('town-gate'), point('tally-store'));
   await evaluate('advance', .25);
   await use(.6);

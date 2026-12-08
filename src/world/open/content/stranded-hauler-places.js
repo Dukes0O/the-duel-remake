@@ -144,7 +144,7 @@ export function haulerPeople(world, view) {
   const trap = haulerIsTrap(world);
   const point = gate ? haulerGate : haulerOffset(stop.truck, 0, -3.5);
   const day = {kind: 'post', at: ['tin-town', point.x - anchor.x, point.z - anchor.z], task: 'stand'};
-  return [{id: trap && !gate ? 'road-rat' : 'tally', figure: trap && !gate ? 'road-rat-lookout' : 'marigold',
+  return [{id: trap && !gate ? 'road-rat' : 'tally', figure: trap && !gate ? 'road-rat-lookout' : 'walker-7',
     home: 'tin-town', routine: {day}, talk: gate && record.end ? 'tally' : null}];
 }
 

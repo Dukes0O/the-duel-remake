@@ -20,8 +20,8 @@ Build in this order.
 
 | Who | Drawn today with (`CAST_STAND_INS`) | What must read at a glance |
 | --- | --- | --- |
-| **Tally** (`tally`) | `marigold` (Stranded Hauler and The long haul) | A solid hauler of about fifty in a quilted driver's vest over a check shirt, cropped grey hair, a pencil behind her ear |
-| **Sump's rider** (`sumps-rider`) | `road-rat-lookout` (Mall Road Toll and The long haul) | A heavy silent Road Rat, a scarf over his mouth; an empty cargo hook |
+| **Tally** (`tally`) | `walker-7-old` (Stranded Hauler and The long haul; `marigold` until 8 December 2026) | A solid hauler of about fifty in a quilted driver's vest over a check shirt, cropped grey hair, a pencil behind her ear |
+| **Sump's rider** (`sumps-rider`) | `walker-2-old` (Mall Road Toll and The long haul; `road-rat-lookout`, Parrot's figure, until 8 December 2026) | A heavy silent Road Rat, a scarf over his mouth; an empty cargo hook |
 | **Parrot** (`parrot`) | `road-rat-lookout` (Radio Hill Voice at the Pocket) | A young quick Road Rat with headphones round her neck and a faded scarf; a radio set |
 | **Miss Pell** (`miss-pell`) | `hetty` (Somebody Else's Flag) | A tired exact surveyor in the water men's white coat with a satchel of forms, hair pinned back; a printed card |
 

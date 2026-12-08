@@ -515,18 +515,35 @@ function loadSentence(rule, count) {
   return count === 1 ? 'There is 1 ' + (rule.load.one ?? what.replace(/s$/, '')) + on : 'There are ' + count + ' ' + what + on;
 }
 
+// LONG-HAUL-ESCORT-STAKES: on an escort whose rule says `shadow`, the Rats keep their distance from a cart that somebody
+// is guarding and come in for one left alone. The cart is guarded while the player, in the car or on foot, is within
+// `guardMetres` of it, and still counts as guarded for `aloneSeconds` after the player has gone.
+export const ESCORT_SHADOW = Object.freeze({guardMetres: 35, aloneSeconds: 5, lookoutSees: 300});
+const escortCart = truck => ({x: truck.x - Math.sin(truck.heading) * 8, z: truck.z - Math.cos(truck.heading) * 8});
+const playerAt = view => view.onFoot ? view.player?.position ?? view.player : view.carPosition;
+// When an escort's riders set out: on the 30th second by default, `ridersAfter` seconds in, once the truck is within
+// `ridersWithin` metres of the end, or once a lookout within sight of the truck has seen the cart left alone.
+function ridersDue(rule, next, route) {
+  if (rule.lookout) return next.signalled;
+  if (rule.ridersWithin !== undefined) return route.length - next.metres <= rule.ridersWithin;
+  return next.elapsed >= (rule.ridersAfter ?? 30);
+}
+
 const escort = {
   prepare(mission, place) {
     if (mission.rule?.stretches) return walkingEscortRoute(mission.rule, place);
     const riders = prepareRiders(mission, place), path = place(mission.rule?.path);
+    const lookout = mission.rule?.lookout && place(mission.rule.lookout);
     if (!riders || !Array.isArray(path) || path.length < 2 || path.some(point => !point) ||
-        !(mission.rule?.load?.count > 0)) return null;
-    return {...riders, path, length: path.slice(1).reduce((sum, point, i) => sum + distance(path[i], point), 0)};
+        !(mission.rule?.load?.count > 0) || mission.rule?.lookout && !lookout) return null;
+    return {...riders, path, length: path.slice(1).reduce((sum, point, i) => sum + distance(path[i], point), 0),
+      ...(lookout ? {lookout} : {})};
   },
   begin(mission, route, view) {
     if (mission.rule.stretches) return {state: {route, walkers: route.start, walked: 0, lampsLost: false, riderPickedUp: false}};
     const state = {route, elapsed: 0, metres: 0, truck: escortPoint(route.path, 0), speed: 0,
-      tyres: mission.rule.load.count, hooks: {}, wrecked: [], moments: [], sentRiders: false};
+      tyres: mission.rule.load.count, hooks: {}, wrecked: [], moments: [], sentRiders: false,
+      alone: 0, guarded: true, signalled: false};
     return {state, requests: [truckRequest(mission, state, view)]};
   },
   step(mission, state, view, dt) {
@@ -543,19 +560,42 @@ const escort = {
         events.push({type: 'threadMissionMoment', id: mission.id, moment: name, cue: row.cue});
       }
     };
+    const {rule} = mission;
     next.speed = 3 + 9 * Math.min(1, next.metres / 1000);
     next.metres = Math.min(next.route.length, next.metres + next.speed * dt);
     next.truck = escortPoint(next.route.path, next.metres);
-    if (next.elapsed >= 30) {
-      const sent = sendRiders(mission, next, view, {escort: mission.id});
+    const cart = escortCart(next.truck), player = playerAt(view);
+    next.alone = player && distance(player, cart) <= ESCORT_SHADOW.guardMetres ? 0 : (state.alone ?? 0) + dt;
+    next.guarded = next.alone < ESCORT_SHADOW.aloneSeconds;
+    // The riders hold off: shadowing Rats from a guarded cart, and the riders of a leg with `holdOffSeconds` until then.
+    next.holdOff = rule.shadow ? next.guarded : next.elapsed < (rule.holdOffSeconds ?? 0);
+    // A lookout who can see the truck signals once he sees its cart left alone (the Crow's Step).
+    if (rule.lookout && !next.signalled && !next.guarded &&
+        distance(next.truck, next.route.lookout) <= ESCORT_SHADOW.lookoutSees) {
+      next.signalled = true;
+      moment('lamp-turns');
+    }
+    if (next.route.starts.length && ridersDue(rule, next, next.route)) {
+      // A leg's riders take the road over from the same storyline's last leg, whose riders went home when it ended
+      // (a rider at home is no longer drawn). Otherwise the shore lads, at home near the bend, would hold the road.
+      const stale = view.road && view.road.id !== mission.id &&
+        view.road.id.split('/')[0] === mission.id.split('/')[0];
+      // The Rats who only shadow a convoy carry no guns; the riders after a refusal keep theirs.
+      const sent = sendRiders(mission, next, stale ? {...view, road: null} : view, {escort: mission.id,
+        ...(rule.shadow || rule.holdOffSeconds ? {shadow: true} : {}), ...(rule.shadow ? {unarmed: true} : {})});
+      if (sent.length && stale) requests.push({type: ROAD_REQUEST, action: 'clear', id: view.road.id});
       requests.push(...sent);
       if (sent.length) moment('buggies-seen');
     }
-    const cart = {x: next.truck.x - Math.sin(next.truck.heading) * 8,
-      z: next.truck.z - Math.cos(next.truck.heading) * 8};
-    for (const car of view.road?.id === mission.id ? view.road.cars : []) {
+    // Only a load on the cart can be hooked; a shadowing Rat reaches for it only while the cart is left alone.
+    const onCart = (rule.loadOn ?? 'cart') === 'cart';
+    const cars = view.road?.id === mission.id ? view.road.cars : [];
+    if (rule.shadow && onCart && next.tyres > 0 && !next.guarded && cars.some(car => !car.wrecked))
+      moment('cart-alone');
+    for (const car of cars) {
       if (car.wrecked && !next.wrecked.includes(car.id)) { next.wrecked.push(car.id); moment('buggy-wrecked'); }
-      const beside = !car.wrecked && car.fighting !== false && distance(car, cart) <= 8 &&
+      const beside = onCart && !next.holdOff &&
+        !car.wrecked && car.fighting !== false && distance(car, cart) <= 8 &&
         Math.abs((car.speed ?? next.speed) - next.speed) < 6;
       next.hooks[car.id] = beside ? (next.hooks[car.id] ?? 0) + dt : 0;
       while (next.hooks[car.id] >= 4 && next.tyres > 0) {

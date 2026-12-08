@@ -134,7 +134,9 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     event.id === mission.id && ['threadMissionCancelled', 'threadMissionOutcome'].includes(event.type));
   if (finished || decision.activeMission || isHeld(holds, 'signs')) return out;
   const staged = config.before?.(record, context, staging, rule, state, decision);
-  if (staged) return {...out, ...staged};
+  // A storyline's own step keeps what its staging asked for this frame (LONG-HAUL-ESCORT-STAKES: the riders parked at
+  // the axle bend are staged in the frame the paid minute begins).
+  if (staged) return {...out, ...staged, requests: [...out.requests, ...(staged.requests ?? [])]};
 
   // A beat's line with `moment: 'wait'` is said only in the talk that offers its scene's wait.
   const beatLines = (beat.lines ?? []).filter(row => row.moment !== 'wait');

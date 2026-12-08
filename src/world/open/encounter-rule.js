@@ -152,6 +152,9 @@ function trouble(encounter, context, dt, cars) {
 
 export function stepEncounter(encounter, context, dt, held) {
   const {view} = context, {id, group, phase} = encounter;
+  // An outside storyline's encounter ends with its road (LONG-HAUL-ESCORT-STAKES: a haul leg's riders take the road
+  // over from the last leg's, and the old encounter must not hold on with no cars).
+  if (encounter.external && view.road?.id !== id) return {encounter: null};
   const cars = view.road?.id === id ? view.road.cars : [];
   const seen = cars.some(car => car.visible);
   if (phase === 'leaving') return seen ? {encounter} : {encounter: null, requests: [roadRequest('clear', {id})]};

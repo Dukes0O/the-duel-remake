@@ -32,6 +32,8 @@ export const RIDER_RULE = Object.freeze({
   retreatFraction: .25, retreatMph: 39, homeRadius: 7, aftermathSec: 3,
   // NIGHT-2-TRY-FIXES: a rider still within its fight's getaway distance of the player drives on away in legs of this length.
   getawayLegMetres: 40,
+  // LONG-HAUL-ESCORT-STAKES: where a shadowing Rat keeps while the escorted cart is guarded, behind it and to one side.
+  shadowBack: 40, shadowSide: 30,
   // STORY-NIGHT-2-FLOW: the siege circle, the box a bailing man is kept out of round the player's car, and the run he gives up.
   circleMph: 20, circleLeadRadians: .45, crewClearHalfWidth: 1.45, crewClearHalfLength: 2.85, crewStuckSec: 4,
   crewProgressMetres: .5,

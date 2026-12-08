@@ -32,6 +32,12 @@ const toward = (from, to, metres) => {
   const span = Math.hypot(to.x - from.x, to.z - from.z);
   return {x: from.x + (to.x - from.x) * metres / span, z: from.z + (to.z - from.z) * metres / span};
 };
+// `metres` from `from` towards `to`, then `side` metres off that way (the sign picks the side, as for `beside`), facing
+// along it.
+function offFrom(from, to, metres, side) {
+  const at = toward(from, to, metres), heading = headingOf(from, to);
+  return {x: at.x - Math.cos(heading) * side, z: at.z + Math.sin(heading) * side, heading};
+}
 
 // The first leg of each way, from the Ring to the bend where the three meet.
 const FIRST_LEGS = {
@@ -39,6 +45,19 @@ const FIRST_LEGS = {
   'haul-crow-first': [R(-240, -260), R(360, -60), R(760, 340), R(1060, 740), R(1160, 1140), meet],
   'haul-whites-first': [R(-640, 440), R(-340, 940), R(160, 1240), R(560, 1340), meet],
 };
+// The point `metres` along a way of points, `side` metres off it as for `offFrom`, facing along it.
+function alongWay(points, metres, side = 0) {
+  let left = metres;
+  for (let i = 1; i < points.length; i++) {
+    const span = Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z);
+    if (left <= span || i === points.length - 1) return offFrom(points[i - 1], points[i], Math.min(left, span), side);
+    left -= span;
+  }
+  return null;
+}
+// LONG-HAUL-ESCORT-STAKES: the Crow's Step lookout stands beside the climb, where he can see the truck the whole way up.
+const CROW_LOOKOUT = offFrom(R(360, -60), R(760, 340), 280, -45);
+const SHORE = R(560, 1340);
 const PATHS = {
   'haul-to-break': [meet, along(1900), along(2100), along(2300), axleBend],
   'haul-home': [axleBend, along(2800), along(3200), along(3500), roadEnd],
@@ -69,12 +88,27 @@ export function longHaulPlace(place, world) {
     // Those who come on foot for the cart come across the ground on either side of the axle bend.
     'axle-left': beside(AXLE, -30, -10), 'axle-right': beside(AXLE, 30, 10),
     'sumps-rider': beside(MEET, 9, 14), 'tally-axle': beside(AXLE, 4, -9),
+    // Sump's rider stands at the door of his own buggy, and two of his lads wait in theirs behind it.
+    'rider-car': beside(MEET, 11.2, 14.5), 'lad-car-1': beside(MEET, 10.5, 25), 'lad-car-2': beside(MEET, 14.5, 32),
+    // The lads who ride beside the convoy on its first leg: out from beside the Ridge Road, down off the Crow's Step
+    // and out from the shore lamps across the Whites.
+    // The Mall Road's lads ride out 30 s into the leg, when the truck is about 100 m from the Ring: from beside the
+    // road some 150 m ahead of it, where they wait for the convoy to pass and fall in behind.
+    'lads-mall-1': alongWay([stop, ...FIRST_LEGS['haul-mall-first']], 240, -30),
+    'lads-mall-2': alongWay([stop, ...FIRST_LEGS['haul-mall-first']], 270, 30),
+    'lads-mall-3': alongWay([stop, ...FIRST_LEGS['haul-mall-first']], 300, -40),
+    'crow-lookout': CROW_LOOKOUT,
+    'lads-crow-1': offFrom(R(360, -60), R(760, 340), 300, -55), 'lads-crow-2': offFrom(R(360, -60), R(760, 340), 260, -60),
+    'lads-shore-1': offFrom(meet, SHORE, 140, 18), 'lads-shore-2': offFrom(meet, SHORE, 160, -18),
+    // On a paid run two riders wait up the road while Tally mends, and follow the convoy home from there.
+    'axle-watch-left': beside(AXLE, -6, -80), 'axle-watch-right': beside(AXLE, 6, -86),
     'tally-ring': {...siteSpot('bus-ring', seed, 'gate'), x: siteSpot('bus-ring', seed, 'gate').x + 2},
     'tally-board': {x: board.x + 1.6, z: board.z + .8}, 'tally-store': {x: store.x - 2, z: store.z + 1},
   })[spot] ?? null;
 }
 
-const AT_MEET = ['offer', 'paid-leg', 'paid-two-leg', 'refused-leg'];
+const AT_MEET = ['offer', 'lads-took-one', 'lads-took-two', 'paid-leg', 'paid-two-leg', 'refused-leg'];
+const AT_THE_BEND = ['offer', 'lads-took-one', 'lads-took-two'];
 const AT_AXLE = ['paid-break', 'break', 'axle', 'hold-road', 'mended-home', 'truck-home'];
 const TALLY_ON_FOOT = ['sign', 'loading', 'paid-break', 'break', 'axle', 'hold-road', 'delivery', 'again'];
 function tallyAt(world, record) {
@@ -93,11 +127,30 @@ const movedBy = (world, beats) => world.open.journal.findLast(row => row.type ==
 export function cartLoadsAtTheBend(world) {
   const by = movedBy(world, ['break', 'paid-break']);
   if (by.includes('/paid-two-leg/')) return 0;
-  if (by.includes('/paid-leg/')) return 1;
+  if (by.includes('/paid-leg/')) return by.endsWith('/none-kept') ? 0 : 1;
   return by.endsWith('/none-kept') ? 0 : by.endsWith('/some-kept') ? 1 : 2;
 }
+// What the cart carries home: nothing when the riders took it while the player left Tally mending on a paid run.
+const TAKEN = '/hold-road/taken';
+export function cartLoadsHome(world) {
+  return movedBy(world, ['mended-home']).includes(TAKEN) ? 0 : cartLoadsAtTheBend(world);
+}
+// A paid stop: the convoy reached the axle bend by a paid passage, so the riders who were paid are still about.
+const paidStop = world => /\/paid-(two-)?leg\//.test(movedBy(world, ['break', 'paid-break']));
 
 const second = world => world.ledger.marks.includes(HAUL_ID + '/second-run');
+// LONG-HAUL-ESCORT-STAKES: Tally's minute on a paid run. It counts only while the player is beside her. After AWAY_CALL
+// seconds away she calls the player back; after AWAY_TAKEN the riders have had what was on the cart, and the convoy goes
+// home with the cart empty.
+export const PAID_MINUTE = Object.freeze({awayCall: 10, awayTaken: 20});
+const MINUTE_WORDS = {
+  45: "That's the old pin out. Give me another forty-five seconds.",
+  30: "The new pin's in. I need half a minute more to tighten the hub.",
+  15: 'Fifteen more seconds and the wheel will be back on.',
+};
+const STOPPED_WORDS = "I've stopped until you come back. If those riders can't see you, they'll start thinking about the cart.";
+const CALL_WORDS = "Come back where they can see you! They're looking at the cart now, not at me.";
+const TAKEN_WORDS = "They've had the load off the cart while you were away. The wheel's on well enough, so let's get going.";
 const keep = (mission, rule) => ({...mission, rule: {...mission.rule, ...rule}});
 const atRing = {at: haul('ring-out'), by: 'car', within: 70};
 const onRoad = (key, within = 70) => ({at: haul(key), by: 'car', within});
@@ -119,6 +172,8 @@ export const longHaul = {
     'whites-leg': {...atRing, wait: view => view.partOfDay !== 'dark' && DARK_START},
     // The rider and Tally stand on the ground, so the player gets out and walks up to hear each of them.
     offer: {at: haul('sumps-rider'), by: 'foot', within: 2.5, speaker: 'sumps-rider', automatic: true},
+    // The lads' take is told at the bend from the car, as the paid break is told at the axle.
+    'lads-took-one': onRoad('meet'), 'lads-took-two': onRoad('meet'),
     'paid-leg': onRoad('meet'), 'paid-two-leg': onRoad('meet'), 'refused-leg': onRoad('meet'),
     'paid-break': {at: haul('axle-bend'), within: 70}, break: {at: haul('axle-bend'), within: 70},
     axle: {at: haul('tally-axle'), by: 'foot', within: 2.5, speaker: 'tally', automatic: true},
@@ -133,41 +188,100 @@ export const longHaul = {
   mission(mission, context, record, rule) {
     const {world} = context;
     if (mission.kind !== 'escort') return mission;
-    const leg = mission.id.slice(HAUL_ID.length + 1);
-    const refused = leg === 'refused-leg';
-    const starts = refused ? [haul('rider-left'), haul('rider-right'),
-      ...(rule.ask(mission.rule.ringRefused) ? [haul('rider-ring-left'), haul('rider-ring-right')] : []),
-      ...(rule.ask(mission.rule.gateGone) && rule.has('chose', 'mall') ? [haul('rider-gate')] : [])] : [];
+    const leg = mission.id.slice(HAUL_ID.length + 1), written = mission.rule;
+    // Every leg's riders are written in the storyline: the Ring's refusal adds two to the refused leg, the missing gate
+    // one on the Mall Road, and after a paid stop the two who watched the mending follow the convoy home.
+    const starts = [...written.riderStarts,
+      ...(written.extraIfRingRefused && rule.ask(written.ringRefused) ? written.extraIfRingRefused : []),
+      ...(written.extraIfGateGone && rule.ask(written.gateGone) && rule.has('chose', 'mall') ? [written.extraIfGateGone] : []),
+      ...(written.ridersIfPaid && paidStop(world) ? written.ridersIfPaid : [])];
     let load = mission.rule.load, loadOn = mission.rule.loadOn;
     if (leg === 'mended-home') {
-      const onCart = cartLoadsAtTheBend(world);
+      const onCart = cartLoadsHome(world);
       load = {...load, count: Math.max(1, onCart), what: 'loads'};
       loadOn = onCart ? 'cart' : 'truck';
     }
     return {...keep(mission, {riderStarts: starts, load, loadOn,
       home: NIGHT_2_SITES.gate}), cars: starts.length};
   },
-  // On a paid run the riders keep their word: Tally mends for a quiet minute while the player stays beside her on foot.
+  // On a paid run the riders keep their word while somebody watches: Tally mends for a minute, which counts only while
+  // the player stays beside her on foot. Two riders wait in sight up the road. A player who walks off stops the minute,
+  // is called back after AWAY_CALL seconds, and after AWAY_TAKEN the riders take what is on the cart (the convoy then
+  // goes home with the cart empty).
   before(record, context, staging, rule, state) {
     if (record.beat !== 'hold-road' || !rule.ask({after: 'paid-break'})) return null;
-    const {view, seconds, world} = context;
+    const {view, world, seconds} = context;
     const won = story.beats['hold-road'].mission.outcomes.won;
+    const hold = story.beats['hold-road'].mission.rule.holdSeconds;
+    const again = second(world) ? '/again' : '';
+    const say = (key, words) => ({type: 'say', lineId: HAUL_ID + '/hold-road/' + key + again, text: 'Tally: ' + words});
+    const requests = [];
+    // Each hold starts its own minute (`state.since` is when this beat began).
+    if (state.minuteSince !== state.since) {
+      Object.assign(state, {minuteSince: state.since, clock: seconds, mended: 0, away: 0, told: hold, stopped: false,
+        called: false});
+      requests.push(say('minute', 'Stay where those riders can see you. I need a minute.'));
+    }
+    const dt = Math.max(0, seconds - state.clock);
+    state.clock = seconds;
     const beside = view.onFoot && rule.ask({reach: staging.at, within: staging.within});
-    state.quietFrom = beside ? state.quietFrom ?? seconds : null;
-    if (!beside || seconds - state.quietFrom + 1e-9 < story.beats['hold-road'].mission.rule.holdSeconds) return {};
-    const id = HAUL_ID + '/hold-road/quiet' + (second(world) ? '/again' : '');
+    const onCart = cartLoadsAtTheBend(world) > 0;
+    if (beside) {
+      Object.assign(state, {mended: state.mended + dt, away: 0, stopped: false, called: false});
+      const left = hold - state.mended, next = Object.keys(MINUTE_WORDS).map(Number).find(mark => mark < state.told && left <= mark);
+      if (next !== undefined) {
+        state.told = next;
+        requests.push(say('left-' + next, MINUTE_WORDS[next]));
+      }
+    } else {
+      state.away += dt;
+      if (!state.stopped) {
+        state.stopped = true;
+        requests.push(say('stopped', STOPPED_WORDS));
+      }
+      if (onCart && !state.called && state.away + 1e-9 >= PAID_MINUTE.awayCall) {
+        state.called = true;
+        requests.push(say('call', CALL_WORDS));
+      }
+      if (onCart && state.away + 1e-9 >= PAID_MINUTE.awayTaken) {
+        const id = HAUL_ID + TAKEN + again;
+        return {
+          choices: [{id, effects: [...rule.effects([{type: 'mark', id: HAUL_ID + '/lost-a-load'}]), ...rule.move(won.next)]}],
+          events: [{type: 'threadCue', id, cue: 'open.tyres.lost', position: view.player?.position ?? view.player}],
+          requests: [...requests, say('taken', TAKEN_WORDS)],
+        };
+      }
+    }
+    if (state.mended + 1e-9 < hold) return {requests};
+    const id = HAUL_ID + '/hold-road/quiet' + again;
     return {
       choices: [{id, effects: [...rule.effects(won.effects), ...rule.move(won.next)]}],
       events: [{type: 'threadCue', id, cue: won.cue, position: view.player?.position ?? view.player}],
-      requests: won.lines.map((row, index) => ({type: 'say', lineId: id + '/' + index, text: 'Tally: ' + row.words})),
+      requests: [...requests, ...won.lines.map((row, index) => ({type: 'say', lineId: id + '/' + index, text: 'Tally: ' + row.words}))],
     };
+  },
+  // The riders the player can see: Sump's rider's buggy and two of his lads' at the bend, and the two who watch Tally
+  // mend on a paid run. Nobody sits in the rider's buggy, because he stands at its door.
+  stage({world}, record, state) {
+    const want = record.end ? '' : AT_THE_BEND.includes(record.beat) ? 'bend'
+      : record.beat === 'hold-road' && paidStop(world) ? 'axle' : '';
+    if ((state.parked ?? '') === want) return [];
+    state.parked = want;
+    const at = key => longHaulPlace(haul(key), world);
+    const posts = want === 'bend' ? [{...at('rider-car'), empty: true}, at('lad-car-1'), at('lad-car-2')]
+      : want === 'axle' ? [at('axle-watch-left'), at('axle-watch-right')] : [];
+    return [{type: 'missionLookouts', id: HAUL_ID + '/parked', group: 'road-rats', posts}];
   },
   // Tally stands where she works when she is not driving Patience; Sump's rider stands at the bend to name his price.
   people(world, record) {
     if (record.end) return [];
-    if (record.beat === 'offer')
-      return [{id: 'sumps-rider', figure: 'road-rat-lookout', position: longHaulPlace(haul('sumps-rider'), world), task: 'stand'}];
-    return TALLY_ON_FOOT.includes(record.beat) ? [{id: 'tally', figure: 'marigold', position: tallyAt(world, record), task: 'stand'}] : [];
+    // Until PEOPLE-REBUILD-BORROWERS-5 builds their own bodies, Tally is drawn with Walker 7's old drawing (a woman in a
+    // leather apron) and Sump's rider with Walker 2's (a man in a hooded poncho) (LONG-HAUL-ESCORT-STAKES).
+    if (AT_THE_BEND.includes(record.beat))
+      return [{id: 'sumps-rider', figure: 'walker-2', position: longHaulPlace(haul('sumps-rider'), world), task: 'stand'}];
+    if (record.beat === 'crow-leg')
+      return [{id: 'crow-lookout', figure: 'road-rat-lookout', position: CROW_LOOKOUT, yaw: CROW_LOOKOUT.heading, task: 'stand'}];
+    return TALLY_ON_FOOT.includes(record.beat) ? [{id: 'tally', figure: 'walker-7', position: tallyAt(world, record), task: 'stand'}] : [];
   },
 };
 
@@ -190,8 +304,10 @@ export function longHaulPatience(open) {
     const stop = ringStop(world.open.landSeed), first = FIRST_LEGS['haul-mall-first'][0];
     return {at: {...toward(stop, first, 12), heading: headingOf(stop, first)}, cart, loads: 2};
   }
-  const loads = cartLoadsAtTheBend(world);
-  if (AT_MEET.includes(record.beat)) return {at: {...meet, heading: headingOf(meet, along(MEET + 5))}, cart, loads: 2};
+  const loads = record.beat === 'mended-home' ? cartLoadsHome(world) : cartLoadsAtTheBend(world);
+  // At the bend the cart carries what the lads left on it, and on the way on what the rider was paid.
+  const atBend = {'lads-took-one': 1, 'lads-took-two': 0, 'paid-leg': 1, 'paid-two-leg': 0}[record.beat] ?? 2;
+  if (AT_MEET.includes(record.beat)) return {at: {...meet, heading: headingOf(meet, along(MEET + 5))}, cart, loads: atBend};
   if (AT_AXLE.includes(record.beat)) return {at: {...axleBend, heading: headingOf(axleBend, along(AXLE + 5))}, cart: cart && !lost,
     broken: record.beat !== 'mended-home', loads: record.beat === 'truck-home' ? 0 : loads};
   if (['delivery', 'again'].includes(record.beat)) return {at: {x: store.x - 8, z: store.z - 14, heading: 0}, cart: !lost, loads: 0};

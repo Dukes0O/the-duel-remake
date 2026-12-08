@@ -192,19 +192,18 @@ const approvedBorrowers = {
   finch: 'tolly',
   'grower-1': 'tappet',
   hetty: 'miss-pell',
-  marigold: 'tally',
   'moss-town': 'nan-tallow',
   'road-rat-lamp': 'lug',
-  'road-rat-lookout': 'chain dunk lug parrot sumps-rider',
+  'road-rat-lookout': 'chain dunk lug parrot',
   sump: 'gasket',
   'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
   'tin-cook': 'ma-clutch wick',
   'walker-1-old': 'captain-imre fathom pim',
-  'walker-2-old': 'magpie mr-pell the-tollkeeper',
+  'walker-2-old': 'magpie mr-pell sumps-rider the-tollkeeper', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-3-old': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
   'walker-4-old': 'captain-imre mrs-vane',
   'walker-6-old': 'gasket miss-quill',
-  'walker-7-old': 'pim',
+  'walker-7-old': 'pim tally', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-8-old': 'mr-penny old-tam',
   'wim-old': 'bo jinx',
 };

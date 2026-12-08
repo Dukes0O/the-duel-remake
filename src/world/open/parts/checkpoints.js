@@ -69,8 +69,10 @@ export const checkpointsPart = {
       choices.push({id: 'checkpoint/bank/' + world.ledger.night, effects: [{type: 'rest', clear: true}]});
     const camps = () => friendlyCamps(world, view.checkpointSites);
     const encounter = state.encounter ?? view.road?.external;
+    // A party rescue's or an escort's riders belong to its mission, which ends them; an escort's Rats are after the cart,
+    // so they do not give up because the player is far away (LONG-HAUL-ESCORT-STAKES).
     if (encounter && !(encounter.external && view.threadMission?.id === encounter.id &&
-        view.threadMission.mission.kind === 'party-rescue')) {
+        ['party-rescue', 'escort'].includes(view.threadMission.mission.kind))) {
       const out = stepEncounter(encounter, current, dt, held && !encounter.external);
       next.encounter = out.encounter;
       choices.push(...(out.choices ?? []));

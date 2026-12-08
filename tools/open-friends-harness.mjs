@@ -24,6 +24,14 @@ export const pageFunctions = {
     const record = window.__qaApp.duel.state.arena.worldJob.open.world.open.threads[id];
     return end ? record?.end === end : record?.beat === beat && !record.end;
   },
+  // LONG-HAUL-ESCORT-STAKES: a place 6 m to one side of the escorted cart, facing the truck, or null with no convoy out.
+  besideCart: () => {
+    const truck = window.__qaApp.duel.state.arena.worldJob.open.parts.missions?.active?.state?.truck;
+    if (!truck) return null;
+    const sin = Math.sin(truck.heading), cos = Math.cos(truck.heading);
+    return {at: {x: truck.x - sin * 8 + cos * 6, z: truck.z - cos * 8 - sin * 6}, toward: {x: truck.x, z: truck.z}};
+  },
+  marked: id => window.__qaApp.duel.state.arena.worldJob.open.world.ledger.marks.includes(id),
 };
 
 export function pageSource(name, ...args) {

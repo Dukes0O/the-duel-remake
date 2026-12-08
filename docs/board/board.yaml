@@ -1234,7 +1234,8 @@ tasks:
     owner: "claude"
     lane: "QA"
     size: "M"
-    status: "backlog"
+    status: "building"
+    claimed_by: "claude-night-rules-2026-12-08"
     needs: []
     locks: []
     details: "docs/board/cards/LONG-HAUL-ESCORT-STAKES.md"
@@ -1334,6 +1335,19 @@ tasks:
     needs: [PEOPLE-REBUILD-BORROWERS-4]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-5.md"
+
+  # Left by LONG-HAUL-ESCORT-STAKES, 8 December 2026: Marigold's figure is drawn from a man's photograph.
+  - id: MARIGOLD-FACE
+    title: "Marigold is written as an old woman but drawn from a man's photograph"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["story-people"]
+    details: "docs/board/cards/MARIGOLD-FACE.md"
 
   - id: PEOPLE-REBUILD-BORROWERS-6
     title: "Borrowers, batch 6: Ratchet's Chain, Dunk, Ma Clutch and Magpie on bodies of their own"

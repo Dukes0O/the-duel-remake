@@ -48,7 +48,7 @@ const post = (id, figure, at, home) => ({id, figure, home, talk: null,
 export const TOLL_PEOPLE = [
   post('sump', 'sump', local(-6, -4), TOLL_GATE),
   post('nan-tallow', 'moss', local(8, 17), TOLL_GATE),
-  post('sumps-rider', 'road-rat-lookout', local(-65, -352), TOLL_GATE),
+  post('sumps-rider', 'walker-2', local(-65, -352), TOLL_GATE),
   post('dot', 'dot', diner, 'tin-town'),
   post('rell', 'rell', ['tin-town', wash.x - town.x, wash.z - town.z], 'tin-town'),
 ];

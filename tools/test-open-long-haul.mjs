@@ -10,7 +10,10 @@ import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
 import {settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
-import {longHaulPlace, longHaulPatience, cartLoadsAtTheBend} from '../src/world/open/content/long-haul-places.js';
+import {longHaulPlace, longHaulPatience, cartLoadsAtTheBend, cartLoadsHome, PAID_MINUTE}
+  from '../src/world/open/content/long-haul-places.js';
+import {ESCORT_SHADOW} from '../src/world/open/content/mission-kinds.js';
+import {allowsCastBody, bodyIdFor} from '../src/world/cast.js';
 import {siteSpot} from '../src/world/open/site-rule.js';
 import {landMarks} from '../src/world/scablands-picture.js';
 import {FRIEND_STORIES, friendStory} from '../src/world/open/content/friends-threads.js';
@@ -40,16 +43,21 @@ const talk = (open, beat, value, at, extra = {}) => {
   return step(open, at, {jobEvents: [{type: 'talkChoice', scene, id: scene + '/' + value}], ...extra});
 };
 const active = open => open.parts.missions.active;
-// Drive beside the convoy until the leg ends. `riders` puts a rider beside the cart for the whole leg.
-function driveLeg(open, {riders = false, wreck = false} = {}) {
+// Drive the leg until it ends. `riders` puts a rider beside the cart for the whole leg. `away(seconds)` says how far
+// from the cart the player is at that moment of the leg (none: beside the truck). Every request the leg made is kept.
+function driveLeg(open, {riders = false, wreck = false, away = () => 0, requests = []} = {}) {
   for (let i = 0; i < 2000 && active(open)?.mission.kind === 'escort'; i++) {
-    const {truck} = active(open).state;
+    const {truck, elapsed} = active(open).state;
     const cart = {x: truck.x - Math.sin(truck.heading) * 8, z: truck.z - Math.cos(truck.heading) * 8};
+    const off = away(elapsed), at = off ? {x: cart.x + off, z: cart.z} : truck;
     const road = riders ? {id: active(open).id, cars: [{id: 'rat', x: cart.x, z: cart.z, fighting: true}]} : undefined;
-    open = step(open, truck, {road, combatWrecking: wreck}, .25);
+    const result = frame(open, at, {road, combatWrecking: wreck}, .25);
+    requests.push(...result.requests);
+    open = result.open;
   }
   return open;
 }
+const ridersSent = requests => requests.filter(row => row.type === 'riders');
 const board = longHaulPlace(['tin-town', 'board'], base()) ?? {x: 5988, z: 18};
 const signAt = openThreadSigns({world: from('sign'), view: {checkpointsEnabled: true}}).find(row => row.id === id);
 
@@ -82,6 +90,10 @@ const standing = stepOpenLand(begin(from('sign')), {player: {position: signAt.at
   checkpointsEnabled: true, openRoam: true, onFoot: true, partOfDay: 'day'}, .1, [peoplePart]).open.parts.people.cast;
 assert.ok(standing.some(row => row.id === 'tally' && Math.hypot(row.position.x - board.x, row.position.z - board.z) < 3),
   'Tally stands at the board while the notice is up');
+// LONG-HAUL-ESCORT-STAKES: Tally, a woman of about fifty, is drawn with Walker 7's old drawing (a woman in a leather
+// apron) until she has her own body; Marigold's figure is drawn from a man's photograph.
+assert.equal(standing.find(row => row.id === 'tally').figure, 'walker-7');
+assert.ok(allowsCastBody('tally', bodyIdFor('tally', 'walker-7')), "Tally's stand-in is entered in the cast");
 
 // 3. Ignored for four banked nights: the parts stay at the Ring, and Gasket says so there.
 const later = (world, night) => ({...world, ledger: {...world.ledger, night}});
@@ -130,7 +142,7 @@ for (const way of ['mall', 'crow', 'whites']) {
   const started = step(begin(legOf(way)), P('ring-out'), dark);
   assert.equal(active(started)?.mission.kind, 'escort');
   assert.deepEqual(active(started).state.route.path.at(-1), longHaulPlace('haul-meet', base()));
-  assert.equal(record(driveLeg(started)).beat, 'offer');
+  assert.equal(record(driveLeg(started)).beat, 'offer', 'a cart kept guarded reaches the bend whole');
   const wrecked = step(started, P('ring-out'), {combatWrecking: true, ...dark});
   assert.equal(record(wrecked).beat, 'stranded');
   const tow = frame(wrecked, P('ring-out'));
@@ -139,6 +151,71 @@ for (const way of ['mall', 'crow', 'whites']) {
 }
 const lengths = ['mall', 'crow', 'whites'].map(way => active(step(begin(legOf(way)), P('ring-out'), {partOfDay: 'dark'})).state.route.length);
 assert.ok(lengths[0] < lengths[1] && lengths[0] < lengths[2], 'the Ridge Road is the short way: ' + lengths.map(Math.round));
+
+// 5b. LONG-HAUL-ESCORT-STAKES: Sump's lads ride beside the first leg, each way bringing them differently. They keep
+// their distance from a guarded cart and come in for one left alone.
+const legRequests = (way, effects = [], options = {}) => {
+  const requests = [];
+  const dark = way === 'whites' ? {partOfDay: 'dark'} : {};
+  const started = step(begin(from(way + '-leg', effects)), P('ring-out'), dark);
+  return {open: driveLeg(started, {...options, requests}), requests, length: active(started).state.route.length};
+};
+{
+  // The Mall Road: two lads 30 s in, three when Sump's pole is gone.
+  const mall = legRequests('mall');
+  const [sent] = ridersSent(mall.requests);
+  assert.equal(sent.vehicles.length, 2);
+  assert.ok(sent.shadow && sent.escort === id + '/mall-leg', 'the lads shadow the convoy');
+  assert.ok(mall.requests.some(row => row.type === 'say' && row.text.includes("Sump's lads have come out to ride along")));
+  assert.equal(ridersSent(legRequests('mall', marks('mall-road-toll/gate-broken', 'chose/mall')).requests)[0].vehicles.length, 3);
+  // The Crow's Step: nobody comes down for a cart kept guarded up the climb; the lookout signals once it is left alone.
+  const guarded = legRequests('crow');
+  assert.equal(ridersSent(guarded.requests).length, 0, 'a driver who stays beside the cart meets nobody on the climb');
+  assert.equal(record(guarded.open).beat, 'offer');
+  const alone = legRequests('crow', [], {away: () => 60});
+  assert.equal(ridersSent(alone.requests)[0].vehicles.length, 2);
+  assert.ok(alone.requests.some(row => row.type === 'say' && row.text.includes("That lookout's lamp has just turned twice")));
+  const lookout = longHaulPlace([id, 'crow-lookout'], base());
+  const crowPeople = stepOpenLand(begin(legOf('crow')), {player: {position: P('ring-out')}, carPosition: P('ring-out'),
+    checkpointsEnabled: true, openRoam: true, partOfDay: 'day'}, .1, [peoplePart]).open.parts.people.cast;
+  assert.ok(crowPeople.some(row => row.id === 'crow-lookout' && Math.hypot(row.position.x - lookout.x, row.position.z - lookout.z) < 1),
+    'the lookout stands beside the climb');
+  // The Whites: nobody on the salt; the lads ride out from the shore lamps 400 m from the bend.
+  const whites = legRequests('whites');
+  const shore = ridersSent(whites.requests)[0];
+  assert.equal(shore.vehicles.length, 2);
+  for (const {start} of shore.vehicles) assert.ok(Math.hypot(start.x - P('meet').x, start.z - P('meet').z) < 250, 'they wait at the shore');
+}
+{
+  // The rule: a Rat beside a guarded cart takes nothing; left alone for ESCORT_SHADOW.aloneSeconds, he hooks a load.
+  assert.deepEqual([ESCORT_SHADOW.guardMetres, ESCORT_SHADOW.aloneSeconds], [35, 5]);
+  const guarded = legRequests('mall', [], {riders: true});
+  assert.equal(record(guarded.open).beat, 'offer', 'a Rat beside a guarded cart takes nothing');
+  // Left alone from the 2nd second to the 12th: the cart is unguarded from the 7th, and one load goes at the 11th.
+  const once = legRequests('mall', [], {riders: true, away: seconds => seconds > 2 && seconds < 12 ? 60 : 0});
+  assert.ok(once.requests.some(row => row.type === 'say' && row.text.includes('One of them is going for the cart')));
+  assert.ok(once.requests.some(row => row.type === 'say' && row.text === 'There is 1 load on the cart.'));
+  assert.equal(record(once.open).beat, 'lads-took-one');
+  // At the bend Sump's rider counts the hooked load as Sump's price, and the convoy goes on as a paid passage.
+  const tookOne = frame(once.open, P('meet'));
+  assert.ok(said(tookOne).some(text => text.startsWith("Sump's rider: My lad has already had one load off your cart. I'll call that")));
+  assert.equal(record(tookOne.open).beat, 'paid-leg');
+  assert.ok(has(tookOne.open, 'lads-took-a-load') && !has(tookOne.open, 'paid-a-load'), 'a hooked load does not raise the next price');
+  assert.equal(active(step(tookOne.open, P('meet'))).mission.rule.load.count, 1);
+  const repeat = legRequests('mall', marks('second-run', 'paid-a-load'), {riders: true, away: seconds => seconds > 2 && seconds < 12 ? 60 : 0});
+  assert.ok(said(frame(repeat.open, P('meet'))).some(text => text.includes('I wanted two today')));
+  // Left alone all the way, both cart loads go; the convoy goes on with the truck's load.
+  const clean = legRequests('mall', [], {riders: true, away: () => 60});
+  assert.equal(record(clean.open).beat, 'lads-took-two');
+  const tookTwo = frame(clean.open, P('meet'));
+  assert.ok(said(tookTwo).some(text => text.startsWith("Sump's rider: My lads have both the loads off your cart.")));
+  assert.equal(record(tookTwo.open).beat, 'paid-two-leg');
+  assert.ok(has(tookTwo.open, 'cart-picked-clean'));
+  assert.equal(longHaulPatience(clean.open).loads, 0, 'the picked cart is drawn empty at the bend');
+  // Coming back within 35 m makes the cart guarded again at once.
+  const back = legRequests('mall', [], {riders: true, away: seconds => seconds > 2 && seconds < 8 ? 60 : 0});
+  assert.equal(record(back.open).beat, 'offer', 'a driver back within a second of the Rat reaching the cart saves the load');
+}
 
 // 6. The rider's price at the bend: one load the first time, both cart loads after a paid first haul.
 const rider = P('sumps-rider'), onFoot = {onFoot: true};
@@ -158,10 +235,71 @@ assert.equal(record(talk(offer(), 'offer', 'refuse', rider, onFoot)).beat, 'refu
 const atOffer = stepOpenLand(offer(), {player: {position: P('meet')}, carPosition: P('meet'), checkpointsEnabled: true,
   openRoam: true, partOfDay: 'day'}, .1, [peoplePart]).open.parts.people.cast;
 assert.ok(atOffer.some(row => row.id === 'sumps-rider'), "Sump's rider waits at the bend");
+// LONG-HAUL-ESCORT-STAKES: he no longer wears Parrot's figure, and "See my lads behind me?" is true: his empty buggy
+// stands beside him and two lads wait in theirs behind it.
+assert.equal(atOffer.find(row => row.id === 'sumps-rider').figure, 'walker-2');
+assert.ok(allowsCastBody('sumps-rider', bodyIdFor('sumps-rider', 'walker-2')));
+{
+  const parked = frame(begin(from('offer')), P('meet')).requests.find(row => row.type === 'missionLookouts' && row.id === id + '/parked');
+  assert.equal(parked.posts.length, 3);
+  assert.deepEqual(parked.posts.map(row => !!row.empty), [true, false, false], 'the lads sit in their buggies');
+  const door = parked.posts[0];
+  assert.ok(Math.hypot(door.x - rider.x, door.z - rider.z) < 3, 'the rider stands at his own buggy');
+  for (const lad of parked.posts.slice(1)) assert.ok(Math.hypot(lad.x - rider.x, lad.z - rider.z) < 25, 'his lads are behind him');
+  const gone = frame(step(begin(from('offer')), P('meet')), P('meet'));
+  assert.ok(!gone.requests.some(row => row.type === 'missionLookouts'), 'the buggies are staged once');
+}
 
-// 7. A paid leg is quiet; a refused leg brings riders: two, two more if the Ring turned the Rats away, and one more on
-// the Mall Road when Sump's gate is gone.
-assert.equal(active(step(begin(from('paid-leg')), P('meet'))).mission.cars, 0);
+// 7. On a paid leg the two lads from the bend follow in sight and keep off a guarded cart; a refused leg brings riders:
+// two, two more if the Ring turned the Rats away, and one more on the Mall Road when Sump's gate is gone.
+assert.equal(active(step(begin(from('paid-leg')), P('meet'))).mission.cars, 2);
+{
+  const quietPaid = driveLeg(step(begin(from('paid-leg')), P('meet')), {riders: true});
+  assert.equal(record(quietPaid).beat, 'paid-break', 'they keep their word while somebody stays beside the cart');
+  assert.equal(cartLoadsAtTheBend(quietPaid.world), 1);
+  const robbedPaid = driveLeg(step(begin(from('paid-leg')), P('meet')), {riders: true, away: () => 60});
+  assert.equal(record(robbedPaid).beat, 'paid-break');
+  assert.ok(has(robbedPaid, 'lost-a-load'));
+  assert.equal(cartLoadsAtTheBend(robbedPaid.world), 0, 'a cart left alone on the paid leg reaches the bend empty');
+  // With both cart loads paid away the riders only follow: the truck's load is out of their reach.
+  const truckOnly = driveLeg(step(begin(from('paid-two-leg')), P('meet')), {riders: true, away: () => 60});
+  assert.equal(record(truckOnly).beat, 'paid-break');
+  assert.ok(!has(truckOnly, 'lost-a-load'));
+  // On the refused leg the riders follow for 30 s and then come for the cart, guarded or not.
+  const requests = [];
+  const early = driveLeg(step(begin(from('refused-leg')), P('meet')), {requests,
+    riders: true, away: seconds => seconds < 30 ? 60 : 0});
+  assert.equal(ridersSent(requests)[0].vehicles.length, 2);
+  assert.ok(has(early, 'cart-picked-clean') || has(early, 'lost-a-load'), 'after 30 s a guarded cart is not safe from them');
+  const refusedHeld = [];
+  driveLeg(step(begin(from('refused-leg')), P('meet')), {requests: refusedHeld, riders: true, away: () => 60});
+  const firstLoss = refusedHeld.findIndex(row => row.type === 'say' && row.text === 'There is 1 load on the cart.');
+  assert.ok(firstLoss > 0, 'the refused riders take loads');
+}
+{
+  // The first leg's lads went home when it ended; on the Whites their home is by the bend, so their road is still out
+  // when the next leg starts. The next leg's riders take it over (a reviewer found the refused riders held back by it).
+  const lads = {id: id + '/whites-leg', cars: [{id: 'lad', x: P('meet').x + 150, z: P('meet').z, fighting: false}]};
+  const taken = [];
+  let open = step(begin(from('refused-leg')), P('meet'), {road: lads});
+  for (let i = 0; i < 8 && !ridersSent(taken).length; i++) {
+    const result = frame(open, P('meet'), {road: lads}, .25);
+    taken.push(...result.requests);
+    open = result.open;
+  }
+  const clear = taken.findIndex(row => row.action === 'clear' && row.id === id + '/whites-leg');
+  assert.ok(clear >= 0 && clear < taken.findIndex(row => row.type === 'riders'), "the refused riders take the lads' road");
+  assert.equal(ridersSent(taken)[0].vehicles.length, 2);
+  // Another storyline's road is not taken over.
+  const other = [];
+  open = step(begin(from('refused-leg')), P('meet'), {road: {id: 'salt-mile/race', cars: []}});
+  for (let i = 0; i < 8; i++) {
+    const result = frame(open, P('meet'), {road: {id: 'salt-mile/race', cars: []}}, .25);
+    other.push(...result.requests);
+    open = result.open;
+  }
+  assert.equal(ridersSent(other).length, 0);
+}
 const riders = effects => active(step(begin(from('refused-leg', effects)), P('meet'))).mission.cars;
 assert.equal(riders([]), 2);
 assert.equal(riders(marks('whose-tools/ring-refused-the-rats')), 4);
@@ -212,19 +350,65 @@ assert.ok(atBend.cart.visible && atBend.cart.rotation.z > 0 && atBend.tyres.filt
 assert.equal(drawnAt(step(cut, P('axle-bend'))).cart.visible, false);
 look.dispose();
 
-// 9. On the paid run Tally gets a quiet minute while the player stays beside her on foot. Getting back in the car
-// starts the minute again.
+// 9. On the paid run Tally mends for a minute that counts only while the player stays beside her on foot, and says how
+// long is left. Getting back in the car stops the minute; coming back goes on with it (LONG-HAUL-ESCORT-STAKES: it used
+// to start again). Two riders wait in sight up the road.
 const quiet = from('hold-road', marks('entered/paid-break'));
-let mending = step(begin(quiet), P('axle-bend'), {onFoot: true});
+const sayings = [];
+const keep = result => { sayings.push(...said(result)); return result.open; };
+let mending = keep(frame(begin(quiet), P('axle-bend'), {onFoot: true}));
 assert.equal(active(mending), undefined, 'nobody comes for a paid cart');
-for (let i = 0; i < 40; i++) mending = step(mending, P('axle-bend'), {onFoot: true}, 1);
-mending = step(mending, P('axle-bend'));
-for (let i = 0; i < 40; i++) mending = step(mending, P('axle-bend'), {onFoot: true}, 1);
-assert.equal(record(mending).beat, 'hold-road', 'forty seconds twice is not a minute');
-const mended = frame(mending, P('axle-bend'), {onFoot: true}, 25);
-assert.equal(record(mended.open).beat, 'mended-home');
+assert.ok(sayings.includes('Tally: Stay where those riders can see you. I need a minute.'));
+for (let i = 0; i < 40; i++) mending = keep(frame(mending, P('axle-bend'), {onFoot: true}, 1));
+assert.ok(sayings.includes("Tally: That's the old pin out. Give me another forty-five seconds."));
+assert.ok(sayings.includes("Tally: The new pin's in. I need half a minute more to tighten the hub."));
+mending = keep(frame(mending, P('axle-bend')));
+assert.ok(sayings.some(text => text.startsWith("Tally: I've stopped until you come back.")));
+for (let i = 0; i < 15; i++) mending = keep(frame(mending, P('axle-bend'), {onFoot: true}, 1));
+assert.ok(sayings.includes('Tally: Fifteen more seconds and the wheel will be back on.'));
+assert.equal(record(mending).beat, 'hold-road', 'fifty-five seconds beside her is not yet a minute');
+const mended = frame(mending, P('axle-bend'), {onFoot: true}, 6);
+assert.equal(record(mended.open).beat, 'mended-home', 'forty seconds and twenty more make her minute');
 assert.ok(said(mended).includes("Tally: The wheel is back on. Get in your car and I'll get this lot home."));
 assert.ok(mended.events.some(row => row.cue === 'open.haul.repaired'));
+{
+  // Away for AWAY_CALL seconds she calls the player back; away for AWAY_TAKEN the riders take what is on the cart, and
+  // the convoy goes home with the truck's load.
+  assert.deepEqual([PAID_MINUTE.awayCall, PAID_MINUTE.awayTaken], [10, 20]);
+  const lines = [];
+  let left = step(begin(quiet), P('axle-bend'), {onFoot: true});
+  for (let i = 0; i < 25 && record(left).beat === 'hold-road'; i++) {
+    const result = frame(left, P('axle-bend'), {}, 1);
+    lines.push(...said(result));
+    left = result.open;
+  }
+  assert.ok(lines.includes("Tally: Come back where they can see you! They're looking at the cart now, not at me."));
+  assert.ok(lines.includes("Tally: They've had the load off the cart while you were away. The wheel's on well enough, so let's get going."));
+  assert.equal(record(left).beat, 'mended-home');
+  assert.ok(has(left, 'lost-a-load'));
+  assert.equal(cartLoadsHome(left.world), 0);
+  assert.equal(active(step(left, P('axle-bend'))).mission.rule.loadOn, 'truck', 'the riders took the cart load');
+  // A cart already empty gives the riders nothing to take.
+  const emptyCart = applyEffects(applyEffects(from('paid-two-leg'), {id: id + '/paid-two-leg/result/all-kept',
+    effects: [{type: 'thread', id, to: 'paid-break'}]}).world, {id: 'next', effects: [{type: 'thread', id, to: 'hold-road'},
+    ...marks('entered/paid-break')]}).world;
+  let waiting = step(begin(emptyCart), P('axle-bend'), {onFoot: true});
+  for (let i = 0; i < 30; i++) waiting = step(waiting, P('axle-bend'), {}, 1);
+  assert.equal(record(waiting).beat, 'hold-road');
+  // The two riders wait in their buggies up the road while she mends, and follow the convoy home after.
+  const paidHold = applyEffects(applyEffects(from('paid-leg'), {id: id + '/paid-leg/result/all-kept',
+    effects: [{type: 'thread', id, to: 'paid-break'}]}).world, {id: 'next', effects: [{type: 'thread', id, to: 'hold-road'},
+    ...marks('entered/paid-break')]}).world;
+  const watched = frame(begin(paidHold), P('axle-bend'), {onFoot: true});
+  const posts = watched.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/parked').posts;
+  assert.equal(posts.length, 2);
+  for (const post of posts) {
+    const off = Math.hypot(post.x - P('axle-bend').x, post.z - P('axle-bend').z);
+    assert.ok(off > 60 && off < 100 && !post.empty, 'they wait in sight, ' + Math.round(off) + ' m up the road');
+  }
+  const homeAfterPaid = applyEffects(paidHold, {id: id + '/hold-road/quiet', effects: [{type: 'thread', id, to: 'mended-home'}]}).world;
+  assert.equal(active(step(begin(homeAfterPaid), P('axle-bend'))).mission.cars, 2);
+}
 
 // 10. On the refused run the Rats come on foot: drive both out to keep the cart, or lose the haul.
 const foot = P('axle-bend');
@@ -249,6 +433,7 @@ assert.equal(homeLoads([]).load.count, 2);
 const homeWorld = applyEffects(applyEffects(from('refused-leg'), {id: id + '/refused-leg/result/some-kept',
   effects: [{type: 'thread', id, to: 'break'}]}).world, {id: 'next', effects: [{type: 'thread', id, to: 'mended-home'}]}).world;
 assert.equal(active(step(begin(homeWorld), P('axle-bend'))).mission.rule.load.count, 1);
+assert.equal(active(step(begin(homeWorld), P('axle-bend'))).mission.cars, 0, 'after a refused run the way home is quiet');
 const paidTwoHome = applyEffects(applyEffects(from('paid-two-leg'), {id: id + '/paid-two-leg/result/all-kept',
   effects: [{type: 'thread', id, to: 'paid-break'}]}).world, {id: 'next', effects: [{type: 'thread', id, to: 'mended-home'}]}).world;
 assert.equal(active(step(begin(paidTwoHome), P('axle-bend'))).mission.rule.loadOn, 'truck', 'an empty cart leaves the truck load');

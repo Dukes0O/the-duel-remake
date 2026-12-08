@@ -375,12 +375,24 @@ export function roadRiderGoal(duel,car,dt) {
   // Open escort riders want the load. The native car still takes rams and shots from the player.
   const escort = rider.escort && duel.state.arena.worldJob.open?.parts.missions?.active;
   if (escort && escort.id === rider.escort) {
-    const {truck, speed} = escort.state, side = rider.escortSide;
+    // LONG-HAUL-ESCORT-STAKES: a shadowing Rat keeps his place behind a guarded cart, on whichever side of the convoy he
+    // already rides so that he never cuts across it. While he keeps his distance he holds his fire (an armed one, after a
+    // refusal), until the player hits him first.
+    const {truck, speed} = escort.state, holdOff = rider.shadow && escort.state.holdOff !== false;
     const sin = Math.sin(truck.heading), cos = Math.cos(truck.heading);
-    const goal = {x: truck.x - sin * 8 + cos * side, z: truck.z - cos * 8 - sin * side};
+    if (holdOff && arenaParticipant(duel, car)?.lastHitBy !== 'player')
+      car.weaponsDisabledUntil = Math.max(car.weaponsDisabledUntil || 0, duel.state.stageTimeSec + .25);
+    const across = (me.x - truck.x) * cos - (me.z - truck.z) * sin;
+    if (holdOff && Math.abs(across) > 6) rider.shadowSign = Math.sign(across);
+    const side = holdOff ? (rider.shadowSign ?? Math.sign(rider.escortSide)) * R.shadowSide : rider.escortSide;
+    const back = holdOff ? R.shadowBack : 8;
+    const goal = {x: truck.x - sin * back + cos * side, z: truck.z - cos * back - sin * side};
     const forward = (goal.x - me.x) * sin + (goal.z - me.z) * cos;
     const sideways = (goal.x - me.x) * cos - (goal.z - me.z) * sin;
-    const aim = dist(me, goal) > 35 ? goal : {x: me.x + sin * 30 + cos * sideways, z: me.z + cos * 30 - sin * sideways};
+    // A shadowing Rat who is ahead of his place waits facing the way the convoy goes, so that he falls in as it passes
+    // instead of turning round twice in front of it.
+    const chase = rider.shadow ? forward > 35 : dist(me, goal) > 35;
+    const aim = chase ? goal : {x: me.x + sin * 30 + cos * sideways, z: me.z + cos * 30 - sin * sideways};
     return reachableGoal(duel, car, {...aim, speedMph: Math.max(0, Math.min(42, speed * 2.236936 + forward * .8)), boost: false});
   }
   if (rider.standingArmor !== undefined) {
@@ -852,7 +864,9 @@ function startCheckpointFight(duel, world, request) {
     Object.assign(rider, {phase:'fighting', approach:true, targetId:'player', weapon:tune.weapon});
     rider.fightToEnd = request.fightToEnd === true;
     if (request.escort) {
-      Object.assign(rider, {escort: request.escort, escortSide: ids.indexOf(id) % 2 ? -3.5 : 3.5, approach: false});
+      Object.assign(rider, {escort: request.escort, escortSide: ids.indexOf(id) % 2 ? -3.5 : 3.5, approach: false,
+        shadow: request.shadow === true});
+      if (request.unarmed) { rider.weapon = null; car.weaponLoadout = []; car.weaponsDisabledUntil = Infinity; }
       car.weaponLoadout = [];
     }
     if (request.firstCarStanding && id === ids[0]) {

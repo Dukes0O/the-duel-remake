@@ -58,7 +58,9 @@ const COUNTS = {
   'stranded-hauler': {lines: 67, thoughts: 38, questions: 20, choices: 15},
   // OPEN-WRITE-4 adds three second-shelf storylines. OPEN-T-ROAD (6 December 2026) adds Finch's later line for a try
   // that failed, and Rell's two later lines for going home first and for the learned back road.
-  'long-haul': {lines: 26, thoughts: 11, questions: 0, choices: 10},
+  // LONG-HAUL-ESCORT-STAKES (8 December 2026) adds 21 lines: Tally's radio on the escort legs (the Rats first seen, a
+  // cart left alone, a load hooked) and the two scenes at the bend after the lads took one load or both.
+  'long-haul': {lines: 47, thoughts: 11, questions: 0, choices: 10},
   // ROADBLOCK-PLAN-AND-GAP (7 December 2026) adds the thought that says how to hold the gap, and the one when the trucks jam.
   'rolling-roadblock': {lines: 18, thoughts: 12, questions: 0, choices: 7},
   // ASH-WAGON-FIXES (7 December 2026) adds the player's line after the wagon is turned back, and Rell's line asking the
