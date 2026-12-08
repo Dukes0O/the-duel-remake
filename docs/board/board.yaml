@@ -1392,3 +1392,17 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
+
+  # Kyle, 8 December 2026: find every old way that can interfere with the ways we now use, so he can decide what to remove.
+  - id: RETIRED-METHODS-AUDIT
+    title: "Audit: every old recipe, body, asset, code path, test baseline and doc that can interfere with the current ways, with what to remove"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude, in its own session, since 8 December 2026"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RETIRED-METHODS-AUDIT.md"
