@@ -3,7 +3,8 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 Kyle, 8 December 2026: the people were meant to stand on a rig with bones and joints, and they "didn't display
-that". The story people's walk is sound (`walkCycle` in `src/world/story-people-view.js`: planted feet, a stride from the leg), but on 8 December:
+that". The story people's walk is sound (`walkCycle` in `src/world/story-people-view.js`: planted feet, a stride
+from the leg), but on 8 December:
 
 - their run (lines 382 and 399 to 405) takes neither its stride from the leg nor keeps its feet planted;
 - `poseBone` turns a joint to any angle it is given, with no limit;
@@ -28,7 +29,8 @@ before any detail".
 6. **The sheet:** a six-frame strip each of walk, run, carry and sitting down, before and after, from the game camera,
    in `docs/board/looks/`.
 
-This card changes no body file and no row of `src/world/cast.js`. MARIGOLD-FACE and the rebuild cards change those.
+This card changes no body file and no row of `src/world/cast.js`. The rebuild cards (`PEOPLE-REBUILD-*`, `MARIGOLD-REBUILD`) change
+those.
 
 ## Checks
 

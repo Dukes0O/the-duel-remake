@@ -22,11 +22,12 @@ reason written beside it, never to let a body pass.
 3. **Compare with the person's row in `CAST`:** an adult with `ADULT_BODY`, `TAPER` and `HAND_PIECES`, a child with
    the row for the child's age in `tools/blender/child_proportions.py`.
 4. **A list of expected failures:** each body that fails today, each failing measure, and the card that rebuilds that
-   person (`PEOPLE-REBUILD-BORROWERS-*`, `PEOPLE-REBUILD-LATER-NIGHTS`, `MARIGOLD-FACE`). The test fails when a body
+   person (`PEOPLE-REBUILD-BORROWERS-*`, `PEOPLE-REBUILD-LATER-NIGHTS`, `MARIGOLD-REBUILD`). The test fails when a body
    on the list passes (take it off) and when a body off the list fails. A failing body with no card gets a card on the
    board, named in the list.
-5. **Prove it catches what Kyle saw:** Marigold's released body fails the hand cut and the taper; a capped tube made
-   inside the test fails; Clinker and Cinder, rebuilt on the base body, pass. Before calling a rebuilt body faulty,
+5. **Prove it catches what Kyle saw:** a capped tube and a mitten made inside the test fail the hand cut and the
+   taper; Clinker and Cinder, rebuilt on the base body, pass; Marigold's figure (still the old shared one, with sleeves
+   and gloves since MARIGOLD-FACE) is listed under `MARIGOLD-REBUILD` with whatever it fails. Before calling a rebuilt body faulty,
    measure it (`docs/ART_LINE.md`: a girth counts a sleeve, not a cape); if a limit is wrong, correct it with its reason.
 6. The test runner picks the test for a change to any body file, to `src/world/cast.js` and to
    `tools/people-limits.mjs` (look at how `test-people-bodies` is picked).
