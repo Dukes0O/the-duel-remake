@@ -132,6 +132,9 @@ Part 7 (batch 6), Ratchet's people (`docs/story/under-the-wall.md`); the town's 
 - **Magpie**, a woman, a trader who buys anything at half what it is worth, "the only one here who looks up". Chosen:
   about forty, thin, quick-eyed, a coat hung with pockets and small salvaged things pinned to it, a scarf, fingerless
   gloves.
+- **The stores guard and the lamp guard** (`ratchet-stores-guard`, `ratchet-lamp-guard`), two of the town's guards,
+  named so that nobody can hurt them, drawn today on the Road Rats' lamp man. Choose each and write it in the notes;
+  both wear the guard's armband, and they must not look like each other or like Chain and Dunk.
 
 Part 8 (batch 7), Ratchet's people (`docs/story/under-the-wall.md`):
 

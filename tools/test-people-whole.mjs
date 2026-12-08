@@ -333,7 +333,10 @@ tools/blender/story-walkers.py tools/blender/test-fighter.py tools/fidelity-shee
 tools/scenarios/rigged-fighter.mjs tools/test-blender-output.mjs tools/test-crew-fighters.mjs tools/test-night-2.mjs
 tools/test-review-evidence.mjs tools/test-rigged-fighter.mjs tools/test-story-people.mjs tools/test-town-view-art.mjs
 `.trim().split(/\s+/);
-const OLD_FIGURE_PEOPLE = 56;
+// 56 on 8 December, then 58 the same day: WALL-PEOPLE-POSTS recorded as stand-ins the two Ratchet guards named on
+// 5 December, whom the town already drew on road-rat-lamp; no new person took an old figure. They are on
+// PEOPLE-REBUILD-BORROWERS-6.
+const OLD_FIGURE_PEOPLE = 58;
 const root = new URL('../', import.meta.url);
 const readers = [];
 function readersIn(dir) {

@@ -23,6 +23,8 @@ Build in this order.
 | **Dunk** (`dunk`) | `road-rat-lookout` (Ratchet armoury) | A heavy-lidded guard in a padded coat with an armband and a key on a cord; a pose asleep on his chair |
 | **Ma Clutch** (`ma-clutch`) | `tin-cook` (Ratchet's Flat Tyre) | A wide woman in a striped apron, sleeves pushed up, hair in a scarf; arms folded |
 | **Magpie** (`magpie`) | `walker-2-old` (Ratchet's Market) | A thin quick-eyed trader in a coat hung with pockets and small salvaged things; she looks up |
+| **The stores guard** (`ratchet-stores-guard`) | `road-rat-lamp` (the Stores gate and the Flat Tyre; added by WALL-PEOPLE-POSTS, 8 December 2026) | One of the town's guards, with the guard's armband |
+| **The lamp guard** (`ratchet-lamp-guard`) | `road-rat-lamp` (the gate yard and the back door; added by WALL-PEOPLE-POSTS, 8 December 2026) | One of the town's guards, with the guard's armband; on the lamp rounds by night |
 
 ## Rules for this card
 
