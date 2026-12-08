@@ -143,7 +143,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 - Claude checks and merges one line's hand-over at a time, so that a fault in one line does not hold another.
 
 Not in any line, because each waits for Kyle: Show Night round 3, Under the Wall
-slice 3, the 28 older story cards, and the three storylines that need the join with the town.
+slice 3, and the three storylines that need the join with the town.
 
 ## Who does what
 
