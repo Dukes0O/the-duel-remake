@@ -49,6 +49,7 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     state.work = 0;
     state.offered = false;
     state.marked = '';
+    state.waitNear = false;
   }
   const placeAt = (place, cast) => config.place(place, world) ?? context.placeAt(place, cast);
   // A storyline that comes round again (a rematch) names each round, so that its beats are entered afresh.
@@ -130,9 +131,12 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
   const staged = config.before?.(record, context, staging, rule, state, decision);
   if (staged) return {...out, ...staged};
 
+  // A beat's line with `moment: 'wait'` is said only in the talk that offers its scene's wait.
+  const beatLines = (beat.lines ?? []).filter(row => row.moment !== 'wait');
   if (entered || !opening) {
     show(staging.marker ?? staging.at);
-    if (staging.wait && near(staging.at, staging.within ?? 15) && decision.interact &&
+    if (staging.waitTalk) offerWait(config, context, record, beat, staging, rule, state, decision, out);
+    else if (staging.wait && near(staging.at, staging.within ?? 15) && decision.interact &&
         !rule.ask(beat.when)) {
       out.waitSeconds = staging.wait(view, rule);
       if (out.waitSeconds) decision.interact = false;
@@ -155,9 +159,9 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     const talkStaging = follow ? follow.scene : scene;
     const talkAhead = !beat.mission && !beat.mend && !follow?.mission && (beat.choices ?? []).some(row =>
       rule.ask(row.when) && !talkStaging.destinations?.[row.id]);
-    if (talkAhead) out.requests.push(...friendLines(id + '/' + beatId, beat.lines, rule).slice(0, 1)
+    if (talkAhead) out.requests.push(...friendLines(id + '/' + beatId, beatLines, rule).slice(0, 1)
       .map(request => ({...request, call: true, givesWay: true})));
-    else say(beatId, beat.lines);
+    else say(beatId, beatLines);
     (beat.thoughts ?? []).forEach((row, index) => {
       const thought = typeof row === 'string' ? {thought: row} : row;
       if (rule.ask(thought.when)) out.requests.push({type: 'say', lineId: id + '/' + beatId + '/thought/' + index,
@@ -213,7 +217,7 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     if (at && !onFootWithinTalk(view, at, staging.talkWithin, staging.speaker)) return out;
     decision.interact = false;
     state.offered = true;
-    const lines = talkLines(beat.lines, rule);
+    const lines = talkLines(beatLines, rule);
     // The talk stays open over the reach it was opened from (TALK-READS-WHOLE).
     out.requests.push({type: 'talk', threadPriority: true, id: sceneId, speaker: staging.speaker ?? 'you',
       ...(staging.radio ? {radio: true} : {}), ...(at && {at}), within: at ? staging.talkWithin : staging.within ?? 12,
@@ -222,4 +226,24 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
         choices: available.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});
   }
   return out;
+}
+
+// A wait offered in words (ASH-WAGON-FIXES): where a scene waits for a later part of the day, the person there says why
+// nothing happens yet, and a talk offers to wait. Choosing it moves the clock on, as the use key does at a scene without
+// words. The talk is offered each time the player comes into reach on foot, and again on the use key.
+function offerWait(config, context, record, beat, staging, rule, state, decision, out) {
+  const {view} = context, talk = staging.waitTalk, waitId = config.story.id + '/' + record.beat + '/wait';
+  const at = config.place(staging.at, context.world) ?? context.placeAt(staging.at, record.cast);
+  const seconds = !rule.ask(beat.when) && staging.wait(view, rule);
+  const inReach = !!seconds && !!at && onFootWithinTalk(view, at, talk.within, staging.speaker);
+  if (seconds && view.jobEvents?.some(event => event.type === 'talkChoice' && event.id === waitId + '/yes')) {
+    out.waitSeconds = seconds;
+  } else if (inReach && (!state.waitNear || decision.interact)) {
+    decision.interact = false;
+    const lines = talkLines((beat.lines ?? []).filter(row => row.moment === 'wait'), rule);
+    out.requests.push({type: 'talk', threadPriority: true, id: waitId, speaker: staging.speaker ?? 'you', at,
+      within: talk.within, scene: {id: waitId, ...(lines.length ? {lines} : {}),
+        choices: [{id: waitId + '/yes', words: talk.words, ...(talk.plain ? {detail: talk.plain} : {})}]}});
+  }
+  state.waitNear = inReach;
 }

@@ -34,6 +34,15 @@ check('selection returns current crew, tool, aim and real loaded state', async (
   assert.equal(select(entry({weapons: {ammo: 0}}), {time: 10}).loaded, false);
   assert.equal(select(entry({weapons: {selected: 'wrench'}}), {time: 10}).weapon, 'wrench');
 });
+check('a lent hand flamer is drawn as the flamer, in Night 2 and in a defence that lends it', async () => {
+  const select = await selector();
+  const flamer = entry({weapons: {selected: 'hand-flamer'}});
+  assert.equal(select({...flamer, night2: true}, {time: 10}).weapon, 'hand-flamer');
+  // ASH-WAGON-FIXES: the camp defence lent the flamer, and the launcher was drawn in front of the view.
+  assert.equal(select({...flamer, lentFlamer: true}, {time: 10}).weapon, 'hand-flamer');
+  assert.equal(select({...flamer, lentFlamer: true}, {time: 10}).hold, 'wrench');
+  assert.equal(select(flamer, {time: 10}).weapon, 'rpg', 'elsewhere the crew gear keeps the launcher it had');
+});
 check('walking, sprinting and jumping cannot suppress successful recoil or aim', async () => {
   const select = await selector();
   for (const [motion, fighter, input] of [['walk', {speed: 4.5}, {}],

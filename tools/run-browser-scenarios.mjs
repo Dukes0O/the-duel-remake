@@ -243,8 +243,9 @@ export const SCENARIO_AREAS = [
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-long-haul.mjs']},
   {prefixes:['open-rolling-roadblock'], paths:['src/world/open/', 'src/story/threads/',
     'tools/open-friends-harness.mjs', 'tools/scenarios/open-rolling-roadblock.mjs']},
-  {prefixes:['open-ash-wagon'], paths:['src/world/open/', 'src/story/threads/',
-    'tools/open-friends-harness.mjs', 'tools/scenarios/open-ash-wagon.mjs']},
+  {prefixes:['open-ash-wagon'], paths:['src/world/open/', 'src/story/threads/', 'src/world/brand-ash-view.js',
+    'src/first-person-presentation.js', 'tools/open-friends-harness.mjs', 'tools/scenarios/open-ash-wagon.mjs',
+    'tools/scenarios/open-ash-wagon-stand.mjs']},
   // QA-NIGHT-TIME-LIMIT (7 December 2026): every scenario that had no area now has one, because a scenario with no area is no
   // longer picked on every night. Each list names the game files that scenario plays or draws, plus the tool files it needs.
   {prefixes:['story-day-4','story-kogane'], paths:['src/story/','src/world/jobs/','src/world/story-people-view.js','src/screen-yard-home.js','src/lessons/']},

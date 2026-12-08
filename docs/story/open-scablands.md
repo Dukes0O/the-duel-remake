@@ -652,6 +652,7 @@ camp: {from: 'sites',                    // sites, groups, peoples or persons
 sign: {kind: 'smoke', at: '@camp',       // a place, or {checkpoint: {who: 'traders'}}
   by: 'dot',                             // who says it or who comes, for the kinds `words` and `stranger`
   seenWithin: 3500, part: 'dark',        // optional
+  along: 140,                            // optional, tracks only: the line runs this far along the spot's heading
   lastsNights: 2, nightsNeeded: 2,       // how long it stands; nights the storyline needs before an act ends
   again: {afterNights: 2}, cue: 'open.smoke.seen'}
 
@@ -722,6 +723,7 @@ ignored: {afterNights: 4, effects: [...], next: 'left'}
 | Effects that depend on each other | In one list, the `when` of every effect is judged before any effect is made |
 | Sounds | `cue` on a line, a choice, an outcome, a question and a mission; `cues` (a list) on a beat |
 | The moment a line is said in a mission | `moment: 'buggies-seen'` on a line or a thought; the mission's rule names its moments |
+| A line asking the player to wait | `moment: 'wait'` on a beat's line: said only in the talk that offers the wait, when the scene has a `waitTalk` (ASH-WAGON-FIXES) |
 | A thought on a choice for some players only | A choice's `thought` may be `{thought, when}` |
 | A line or thought before or after the choices | `slot: 'before'` or `slot: 'after'` on a line or a thought |
 | An outcome on a condition | `when` on an outcome |

@@ -25,7 +25,8 @@ export default {
   writes: ['mark', 'word', 'feud', 'debt'],
   cast: {}, // Rell speaks for the Walkers, Wim says what she sees, and Clinker sends the wagon for Old Smoke.
   starts: {all: [{fact: 'night', atLeast: 13}, {not: {fact: 'thread', id: ID, at: 'any'}}]},
-  sign: {kind: 'tracks', at: 'ash-wagon-ruts', seenWithin: 240, lastsNights: 3, cue: 'open.wagon.ruts'},
+  // The ruts run 140 m from the camp towards the crossing, and are read from within 40 m of any part of them.
+  sign: {kind: 'tracks', at: 'ash-wagon-ruts', seenWithin: 40, along: 140, lastsNights: 3, cue: 'open.wagon.ruts'},
   beats: {
     sign: {
       when: 'sign-seen',
@@ -79,7 +80,9 @@ export default {
         id: `${ID}/stop`, kind: 'rider-fight', by: 'car', minutes: 2, holds, enemy: 'ash-men', cars: 2, outing: true,
         rule: {riderStarts: ['ash-wagon-escort-front', 'ash-wagon-escort-back']},
         outcomes: {
-          won: {cue: 'open.wagon.turned', effects: [stopped], next: 'answer'},
+          won: {cue: 'open.wagon.turned',
+            lines: [{speaker: 'you', words: "The wagon's going back to Clinker empty. Rell said his men would come to her camp next, so I'll go back there before it gets dark."}],
+            effects: [stopped], next: 'answer'},
           lost: {next: 'missed'},
         },
       },
@@ -89,6 +92,7 @@ export default {
       lines: [
         {speaker: 'rell', words: "Clinker's wagon went home empty, and now I can see his lamps coming back. There are more of them this time."},
         {speaker: 'wim', words: "Those lamps are closer now. I can see them through the gaps in our carts."},
+        {speaker: 'rell', moment: 'wait', words: "Clinker's men won't come while there's still light. Wait here by the carts with us, and you'll see their lamps long before they reach the camp."},
       ],
       choices: [
         {id: 'stand', by: 'do', words: "I'll stand here with you.",

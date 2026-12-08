@@ -15,7 +15,8 @@ export function selectFirstPersonPresentation(entry, {time = 0} = EMPTY, out = {
   const weapons = entry?.weapons || EMPTY;
   const now = Math.max(0, finite(time));
   out.crewId = crewMember(fighter.crewId) ? fighter.crewId : 'rook';
-  out.weapon = weapons.selected === 'hand-flamer' && entry?.night2 ? 'hand-flamer'
+  // The hand flamer is drawn where a story hands it over: Night 2, and a defence that lends it (ASH-WAGON-FIXES).
+  out.weapon = weapons.selected === 'hand-flamer' && (entry?.night2 || entry?.lentFlamer) ? 'hand-flamer'
     : ['shock-charge', 'wrench'].includes(weapons.selected) ? weapons.selected : 'rpg';
   out.lowered = weapons.lowered === true;
   const heldItem = entry?.heldItem;

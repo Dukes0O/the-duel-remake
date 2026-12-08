@@ -285,6 +285,16 @@ function beltToolPrompt(state, item) {
   return '';
 }
 
+// A wrecked rider hunts nobody, and once its fight is over the wreck carries no tag at all (ASH-WAGON-FIXES: two
+// wrecked escorts were still "HUNTING YOU" 750 m off through the rest of the evening).
+export function opponentTag(state, opponent) {
+  const tag = arenaMarker(state, opponent);
+  return tag && opponent?.roadRider?.phase === 'wrecked' ? {...tag, hunting: false} : tag;
+}
+export function wreckTagGone(opponent, worldJob) {
+  return opponent?.roadRider?.phase === 'wrecked' && (!worldJob?.riderFight || !!worldJob.riderFight.outcome);
+}
+
 export function footActionPresentation(state) {
   const belt = state?.footWeapons?.belt;
   const item = belt ? heldFootItem(state) : null;
@@ -677,7 +687,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     const bowlFight = state.bowlNight?.event?.type === 'lastTruckRolling';
     for (let index = 0; index < markers.length; index++) {
       const marker = markers[index], opponent = opponents[index];
-      if (!opponent || opponent.drone || washEnded && opponent.roadRider) {marker.hidden = true; continue;}
+      if (!opponent || opponent.drone || washEnded && opponent.roadRider || wreckTagGone(opponent, worldJob)) {marker.hidden = true; continue;}
       const projection = projected.find(item => item.index === index);
       const exact = projection?.visible === true;
       const position = exact ? projection : fallbackOpponentPosition(app.duel.course,
@@ -694,7 +704,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       const barName = opponentArmor.valves ? 'valve armor' : 'armor', barPrefix = opponentArmor.valves ? 'VALVES ' : '';
       // In the Scrapdome, cars carry names and a red tag when hunting you, and
       // distance is measured across the floor, not along the ring.
-      const arena = arenaMarker(state, opponent);
+      const arena = opponentTag(state, opponent);
       let gapMetres = Math.round(Math.abs(opponent.s - state.s));
       if (arena) {
         const a = app.duel.course.worldAt(opponent.s, opponent.lateral || 0);

@@ -14,7 +14,8 @@
 The Walkers reached the Wash on Night 1. The Ash Men set the tenth three days later and took the first share
 then. They come back every tenth day. The first wagon the player can see is the second collection, on Night 14.
 The director can offer this feud once, and only on the night before a collection: Night 13, 23, 33 and so on. It is offered only while the Walkers keep their own camp outside Tin Town, so not after they came inside, went with Clinker or were driven off it. The sign is the deep ruts cut by the first wagon, running
-from the Walkers' camp towards the burn. They are visible within 240 metres. Rell gives the next collection time
+from the Walkers' camp towards the burn for 140 metres. They are read from within 40 metres of any part of them
+(ASH-WAGON-FIXES: from further off they could not be made out). Rell gives the next collection time
 at the carts. The sign stays for three banked nights.
 
 ## 3. Its cast
@@ -75,6 +76,8 @@ At dusk the wagon's empty racks knock against each other. One Ash Man drives ahe
 
 **The wagon turns back empty.** Continue to `answer`.
 
+> **You:** The wagon's going back to Clinker empty. Rell said his men would come to her camp next, so I'll go back there before it gets dark.
+
 **Ledger.** `ash-wagon/wagon-stopped` (“You stopped the Ash Men's wagon before it could take the Walkers' tenth.”).
 
 **The escorts get the wagon through.** Continue to `missed`.
@@ -82,6 +85,15 @@ At dusk the wagon's empty racks knock against each other. One Ash Man drives ahe
 ### Scene 4. Who stands at the camp
 
 Dark comes after the intercepted collection. The player sees more lamps than there were on the road. Rell has put the jars under the carts, and she and Wim call out from the same side of the camp.
+
+A player who reaches the camp while there is still light finds Rell at the carts. She says why nothing happens yet, and
+offers the player a place to wait (ASH-WAGON-FIXES).
+
+> **Rell:** Clinker's men won't come while there's still light. Wait here by the carts with us, and you'll see their lamps long before they reach the camp.
+
+| You do | Then |
+| --- | --- |
+| “I'll wait here with you until dark.” | The evening passes, and the scene goes on in the dark. |
 
 > **Rell:** Clinker's wagon went home empty, and now I can see his lamps coming back. There are more of them this time.
 
@@ -96,7 +108,8 @@ Dark comes after the intercepted collection. The player sees more lamps than the
 
 ### Scene 5. Stand with them
 
-Three Ash Men come on foot, one down the road and two through the dark beside it. The stores are behind Rell. If the camp holds, the three fall back to their lamps, and Rell starts getting the carts ready for the ford. If the player goes down or leaves, the men reach the wood and the jars.
+Three Ash Men come on foot, one down the road and two through the dark beside it, each with a lamp at his belt. The
+stores are behind Rell. If the camp holds, the three fall back to their lamps, and Rell starts getting the carts ready for the ford. If the player goes down or leaves, the men reach the wood and the jars.
 
 **The Walkers keep their share.** Continue to `stood`.
 

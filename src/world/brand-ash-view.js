@@ -120,6 +120,65 @@ function createAshHealthBars(capacity) {
   return {group, bars, dispose() { materials.forEach(material => material.dispose()); }};
 }
 
+// ASH-WAGON-FIXES: the Ash Men who come on foot to a camp at night carry a lamp at the belt, so that a defender sees them
+// coming across the dark from where they set out, and Rell's "I can see his lamps coming back" is true. Each lamp is a
+// small lantern at the right hip with a soft glow that keeps about the same size on screen from far off and shrinks close
+// to, so it never fills the view at arm's length. A man who falls drops his lamp beside him, and it burns lower there.
+export const BELT_LAMP = Object.freeze({hip: .92, side: .3, ahead: .1, sway: .05, glowPerMetre: .045,
+  glowLeast: .18, glowMost: 2.4, dropped: .55});
+function createBeltLamps(capacity) {
+  const group = new THREE.Group();
+  group.name = 'Ash Men belt lamps';
+  const frameShape = new THREE.BoxGeometry(.13, .19, .13), glassShape = new THREE.BoxGeometry(.09, .12, .09);
+  const frameMaterial = new THREE.MeshStandardMaterial({color: 0x2b2622, roughness: .8, metalness: .4});
+  const glassMaterial = new THREE.MeshBasicMaterial({color: 0xffc070, toneMapped: false});
+  const glowMap = (() => {
+    const size = 32, data = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const away = Math.min(1, Math.hypot((x + .5) / size * 2 - 1, (y + .5) / size * 2 - 1)), index = (y * size + x) * 4;
+      data[index] = data[index + 1] = data[index + 2] = Math.round(Math.pow(1 - away, 2.6) * 255); data[index + 3] = 255;
+    }
+    const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
+    return map;
+  })();
+  const glowMaterial = new THREE.SpriteMaterial({map: glowMap, color: 0xffb060, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, fog: false, toneMapped: false});
+  const lamps = Array.from({length: capacity}, (_, index) => {
+    const lamp = new THREE.Group(), frame = new THREE.Mesh(frameShape, frameMaterial), glass = new THREE.Mesh(glassShape, glassMaterial);
+    const glow = new THREE.Sprite(glowMaterial);
+    lamp.name = 'Belt lamp ' + (index + 1);
+    glow.renderOrder = 3;
+    lamp.add(frame, glass);
+    lamp.visible = glow.visible = false;
+    group.add(lamp, glow);
+    return {lamp, glow};
+  });
+  return {group,
+    update(actors, figures, player) {
+      for (const [index, {lamp, glow}] of lamps.entries()) {
+        const actor = actors[index];
+        lamp.visible = glow.visible = Boolean(actor?.footFightKind === 'ash-searcher');
+        if (!lamp.visible) continue;
+        const yaw = actor.yaw ?? 0, feet = actor.y + figures.drawnShiftAt(index);
+        const down = !!actor.knockedDown;
+        const side = down ? BELT_LAMP.dropped : BELT_LAMP.side;
+        const ahead = down ? 0 : BELT_LAMP.ahead + Math.sin((actor.walkedMetres ?? 0) * Math.PI / .72) * BELT_LAMP.sway;
+        const x = actor.x + Math.cos(yaw) * side + Math.sin(yaw) * ahead;
+        const z = actor.z - Math.sin(yaw) * side + Math.cos(yaw) * ahead;
+        const y = feet + (down ? .1 : BELT_LAMP.hip);
+        lamp.position.set(x, y, z);
+        lamp.rotation.set(0, yaw, 0);
+        const away = player ? Math.hypot(player.x - x, (player.y ?? y) - y, player.z - z) : 20;
+        glow.position.set(x, y, z);
+        glow.scale.setScalar(THREE.MathUtils.clamp(away * BELT_LAMP.glowPerMetre, BELT_LAMP.glowLeast, BELT_LAMP.glowMost) *
+          (down ? .6 : 1));
+      }
+    },
+    dispose() { for (const item of [frameShape, glassShape, frameMaterial, glassMaterial, glowMap, glowMaterial]) item.dispose(); },
+  };
+}
+
 export function createBrandAshView({road = false, raidCapacity = 6, loadAsset} = {}) {
   const group = new THREE.Group();
   group.name = road ? 'Road riders and ash sacks' : 'Town Ash Men';
@@ -146,7 +205,7 @@ export function createBrandAshView({road = false, raidCapacity = 6, loadAsset} =
     group.add(warning);
     return {warning, roadAsh, mark};
   });
-  let lampEffects, healthBars, groundStains;
+  let lampEffects, healthBars, groundStains, beltLamps;
   return {group, figures,
     update(worldJob, drawnShift, burner, player) {
       const job = worldJob?.job, step = job?.steps?.[job.stepIndex];
@@ -194,6 +253,12 @@ export function createBrandAshView({road = false, raidCapacity = 6, loadAsset} =
         fill.scale.set(.64 * Math.min(1, man.health / full), .048, 1);
         fill.center.x = .32 / fill.scale.x;
       }
+      // The men who come to a camp at night, and the same men walking off again, carry their lamps.
+      const lampsLit = !road && Boolean(defenceFight || worldJob?.threadDefence ||
+        actors.some(actor => actor.footFightKind === 'ash-searcher' && actor.missionRetreat));
+      if (lampsLit && !beltLamps) { beltLamps = createBeltLamps(figureCapacity); group.add(beltLamps.group); }
+      if (beltLamps) beltLamps.group.visible = lampsLit;
+      if (lampsLit) beltLamps.update(actors, figures, player);
       if (posed && !groundStains) { groundStains = createFightStains(figureCapacity); group.add(groundStains.group); }
       if (groundStains) {
         groundStains.group.name = gate ? 'Gate lamp fight' : townFight ? 'Town fight ground stains' : 'Night 2 ground stains';
@@ -245,6 +310,7 @@ export function createBrandAshView({road = false, raidCapacity = 6, loadAsset} =
     },
     dispose() {
       groundStains?.dispose();
+      beltLamps?.dispose();
       lampEffects?.dispose();
       healthBars?.dispose();
       figures.dispose();

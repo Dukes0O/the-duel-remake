@@ -63,7 +63,8 @@ assert.equal(atHearth(13)?.beat, 'sign', 'the hearth can offer it on the night b
 assert.equal(atHearth(14), undefined);
 assert.ok(!openThreadSigns({world: from('sign'), view: {checkpointsEnabled: false}}).some(row => row.id === id));
 
-// 2. The ruts run from the Walkers' camp towards the Grey Camp and are seen within 240 metres for three seconds.
+// 2. The ruts run 140 metres from the Walkers' camp towards the Grey Camp, and are seen from within 40 metres of any part
+// of them for three seconds (ASH-WAGON-FIXES: at 200 metres they could not be read).
 const signAt = openThreadSigns({world: from('sign'), view: {checkpointsEnabled: true}}).find(row => row.id === id);
 assert.equal(signAt.sign.kind, 'tracks');
 assert.ok(Math.hypot(signAt.at.x - ruts.x, signAt.at.z - ruts.z) < 1);
@@ -82,13 +83,20 @@ const away = (metres, out = P('camp-road')) => {
   const span = Math.hypot(out.x - ruts.x, out.z - ruts.z);
   return {x: ruts.x + (out.x - ruts.x) / span * metres, z: ruts.z + (out.z - ruts.z) / span * metres};
 };
-let open = step(begin(from('sign')), away(200), {}, 1);
+assert.equal(signAt.sign.seenWithin, 40);
+assert.equal(signAt.sign.along, 140);
+const beside = (metres, side) => ({x: ruts.x + Math.sin(ruts.heading) * metres + Math.cos(ruts.heading) * side,
+  z: ruts.z + Math.cos(ruts.heading) * metres - Math.sin(ruts.heading) * side});
+let open = step(begin(from('sign')), away(120), {}, 1);
 assert.equal(record(open).beat, 'sign', 'the ruts are seen for three seconds');
-const seen = frame(open, away(200), {}, 2.2);
+const seen = frame(open, away(120), {}, 2.2);
 assert.equal(record(seen.open).beat, 'count');
 assert.deepEqual(said(seen), story.beats.sign.thoughts);
 assert.ok(seen.events.some(row => row.cue === 'open.wagon.ruts'));
-assert.equal(record(step(begin(from('sign')), away(300), {}, 4)).beat, 'sign', 'too far to make out');
+assert.equal(record(step(begin(from('sign')), beside(90, 35), {}, 4)).beat, 'count', 'read from beside the middle of them');
+assert.equal(record(step(begin(from('sign')), beside(-30, 0), {}, 4)).beat, 'count', 'read from behind the camp end');
+assert.equal(record(step(begin(from('sign')), away(200), {}, 4)).beat, 'sign', 'too far past their end to make out');
+assert.equal(record(step(begin(from('sign')), beside(90, 50), {}, 4)).beat, 'sign', 'too far to the side to make out');
 
 // 3. Rell, Wim and Dace are at the carts. Dace is not there once he has been sent away or has gone looking.
 const cast = world => stepOpenLand(begin(world), {player: {position: rell}, carPosition: rell, checkpointsEnabled: true,
@@ -159,12 +167,32 @@ assert.ok(look.parts.wagon.visible && Math.hypot(look.parts.wagon.position.x - P
 look.update(turned.open, crossing);
 assert.equal(look.parts.wagon.visible, false);
 
-// 6. After dark Rell sees the lamps coming back. Waiting at dusk waits for dark. Going home doubles the tenth and is
-// remembered; standing starts the fight on foot at the head of the ruts.
+// 6. The win says what comes next. Back at the camp at dusk, Rell says the Ash Men come once it is dark, and a talk
+// offers to wait with her; choosing it waits for dark, and the use key alone does not (ASH-WAGON-FIXES). After dark
+// Rell sees the lamps coming back. Going home doubles the tenth and is remembered; standing starts the fight on foot at
+// the head of the ruts.
 const answered = turned.open;
-assert.ok(waitedTo(answered.world, rell, DUSK_START + 10, onFoot) >= DARK_START);
-const answerTalk = frame(answered, rell, {...onFoot, ...dark});
+assert.ok(said(turned).some(text => text.endsWith(story.beats.intercept.mission.outcomes.won.lines[0].words)),
+  'the player says where to go after the win');
+const waitId = id + '/answer/wait', waitLine = story.beats.answer.lines.find(row => row.moment === 'wait');
+const byRell = {x: rell.x + 3.5, z: rell.z}, pastRell = {x: rell.x + 5, z: rell.z};
+const waitTalkOf = result => result.requests.find(row => row.type === 'talk' && row.id === waitId);
+const arrived = frame(clocked(answered.world, DUSK_START + 10), byRell, onFoot);
+assert.deepEqual(waitTalkOf(arrived)?.scene.lines.map(row => row.words), [waitLine.words], 'Rell says why nothing happens yet');
+assert.deepEqual(waitTalkOf(arrived).scene.choices.map(row => [row.id, row.words]),
+  [[waitId + '/yes', "I'll wait here with you until dark."]]);
+assert.equal(waitTalkOf(frame(arrived.open, byRell, onFoot)), undefined, 'offered once on arriving');
+assert.ok(waitTalkOf(frame(arrived.open, byRell, {...onFoot, interact: true})), 'and again on the use key');
+assert.equal(waitTalkOf(frame(clocked(answered.world, DUSK_START + 10), pastRell, onFoot)), undefined, 'not from 5 m');
+assert.equal(waitTalkOf(frame(clocked(answered.world, DUSK_START + 10), byRell)), undefined, 'not from the car');
+const away4 = frame(arrived.open, pastRell, onFoot).open;
+assert.ok(waitTalkOf(frame(away4, byRell, onFoot)), 'offered again on coming back');
+assert.ok(waitedTo(answered.world, byRell, DUSK_START + 10, onFoot) < DARK_START, 'the use key alone does not wait');
+const waited = frame(arrived.open, byRell, {...onFoot, jobEvents: [{type: 'talkChoice', id: waitId + '/yes'}]}).open;
+assert.ok(waited.daySeconds >= DARK_START, 'choosing to wait waits for dark');
+const answerTalk = frame(answered, byRell, {...onFoot, ...dark});
 assert.ok(inTalk(answerTalk).some(text => text.startsWith("Rell: Clinker's wagon went home empty")));
+assert.ok(!inTalk(answerTalk).some(text => text.endsWith(waitLine.words)), 'the wait is not asked again after dark');
 assert.deepEqual(offer(answerTalk), ['stand', 'go-home']);
 const home = frame(talk(answerTalk.open, 'answer', 'go-home', rell, {...onFoot, ...dark}), rell, {...onFoot, ...dark});
 assert.equal(record(home.open).end, 'doubled');

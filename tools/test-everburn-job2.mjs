@@ -869,7 +869,9 @@ brandView.update(brandState);
 assert.equal(brandView.group.visible, true);
 const [brandStick, brandFlame, brandLight] = brandView.group.children;
 assert.equal(brandStick.geometry.parameters.height, BRAND_RULE.brandLength);
-assert.deepEqual(brandView.group.position.toArray(), [10 - BRAND_RULE.brandHandSide,
+// Facing +z the left is +x: the brand is held on the left, leaving the Hand Flamer on the right (ASH-WAGON-FIXES: it
+// was drawn on the right, over the flamer and the men walking in).
+assert.deepEqual(brandView.group.position.toArray(), [10 + BRAND_RULE.brandHandSide,
   3 + BRAND_RULE.brandHandHeight, 20 + BRAND_RULE.brandHandForward]);
 assert.equal(brandFlame.visible, true);
 assert.equal(brandLight.intensity, BRAND_RULE.brandLightIntensity);
@@ -877,7 +879,8 @@ assert.equal(brandLight.distance, BRAND_RULE.brandLightRadius);
 assert.equal(JSON.stringify(brandState), brandBefore, 'The load view only reads the fighter and job.');
 Object.assign(brandState.arena.worldJob, {clockSec: 2.2, brandSwungAt: 2});
 brandView.update(brandState);
-assert(brandView.group.rotation.z < -.9, 'An empty-air swing visibly sweeps the carried brand.');
+assert(brandView.group.rotation.z > .9, 'An empty-air swing visibly sweeps the carried brand.');
+assert(brandView.group.position.x < 10 + BRAND_RULE.brandHandSide, 'The swing carries it across the front, towards the right.');
 brandState.arena.worldJob.clockSec = 2.5;
 brandView.update(brandState);
 assert.equal(Math.abs(brandView.group.rotation.z), 0, 'The brand returns to its carrying pose.');
@@ -886,7 +889,7 @@ assert.ok(Math.abs(brandView.group.position.y-(3+BRAND_RULE.brandHandHeight+.8))
 brandState.fighter.yaw = Math.PI / 2;
 brandView.update(brandState);
 assert(Math.abs(brandView.group.position.x - (10 + BRAND_RULE.brandHandForward)) < 1e-8);
-assert(Math.abs(brandView.group.position.z - (20 + BRAND_RULE.brandHandSide)) < 1e-8);
+assert(Math.abs(brandView.group.position.z - (20 - BRAND_RULE.brandHandSide)) < 1e-8);
 brandState.arena.worldJob.job.stepState.brandSeconds = 0;
 brandView.update(brandState);
 assert.equal(brandView.group.visible, true);

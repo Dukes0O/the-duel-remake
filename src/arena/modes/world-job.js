@@ -67,7 +67,7 @@ import {canUseFrom} from '../../world/jobs/steps/reach.js';
 import {createFighter, FIGHTER_RULES, knockdownFighter} from '../../onfoot.js';
 import {FOOT_FIGHT_RULE, footFightBody, isCarriedFootFighter} from '../../world/jobs/foot-fight-rule.js';
 import {crewPerks} from '../../crew.js';
-import {footItemRaised, footRocketCapacity, heldFootItem, resetFootWeaponUser, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
+import {footItemRaised, footRocketCapacity, heldFootItem, resetFootWeaponUser, showFootGear, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
 import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../town/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
@@ -2481,7 +2481,7 @@ function takeCampFlatbed(duel, job, view) {
   duel._storyCallout("Tin Town's flatbed is ready for the amends.", 4, true);
 }
 
-function applyOpenFootMissionRequest(duel, worldJob, request) {
+export function applyOpenFootMissionRequest(duel, worldJob, request) {
   const {state} = duel;
   if (request.type === 'searchCast') {
     worldJob.threadSearchCast = request.target ? request : null;
@@ -2500,6 +2500,7 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
         state.crewId = 'cinder';
         initializeCrewGear(duel);
         if (state.footWeapons && !state.footWeapons.belt) state.footWeapons.selected = 'hand-flamer';
+        showFootGear(duel);
       }
       request.entries.forEach((from, index) => {
         const id = request.id + '/' + index;
@@ -2516,6 +2517,7 @@ function applyOpenFootMissionRequest(duel, worldJob, request) {
       state.crewId = crew;
       if (state.footWeapons && selected && !state.footWeapons.belt) state.footWeapons.selected = selected;
       initializeCrewGear(duel);
+      showFootGear(duel);
       worldJob.threadDefence = null;
       worldJob.brandSwingHeld = false;
     }

@@ -62,13 +62,15 @@ export function createCarriedBrand() {
       if (!group.visible) return;
       const age = worldJob?.clockSec - worldJob?.brandSwungAt;
       const swing = step?.townEnding && age >= 0 && age < .43 ? Math.sin(Math.PI * age / .43) : 0;
-      const yaw = (fighter.yaw || 0) + .85 * swing;
-      // Held on the left, leaving the Hand Flamer on the right.
-      group.position.set(fighter.x - Math.cos(yaw) * R.brandHandSide + Math.sin(yaw) * R.brandHandForward,
+      // A swing sweeps it across the front, from the left towards the right.
+      const yaw = (fighter.yaw || 0) - .85 * swing;
+      // Held on the left, leaving the Hand Flamer on the right. Facing along (sin yaw, cos yaw), the left is
+      // (cos yaw, -sin yaw) (ASH-WAGON-FIXES: it was drawn on the right, and the two covered the men walking in).
+      group.position.set(fighter.x + Math.cos(yaw) * R.brandHandSide + Math.sin(yaw) * R.brandHandForward,
         fighter.y + R.brandHandHeight,
-        fighter.z + Math.sin(yaw) * R.brandHandSide + Math.cos(yaw) * R.brandHandForward);
+        fighter.z - Math.sin(yaw) * R.brandHandSide + Math.cos(yaw) * R.brandHandForward);
       group.position.y += drawnShift?.(fighter.x, fighter.z, fighter.groundY ?? fighter.y - (fighter.airHeight || 0), fighter.airHeight > 0 ? fighter.y : undefined, group) ?? 0;
-      group.rotation.set(fighter.pitch || 0, yaw, -1.1 * swing, 'YXZ');
+      group.rotation.set(fighter.pitch || 0, yaw, 1.1 * swing, 'YXZ');
       pool.position.y = .06 - R.brandHandHeight;
       // A brand in its last fifteen seconds burns low.
       const share = burning ? Math.min(1, brandSeconds / 15) : 0;

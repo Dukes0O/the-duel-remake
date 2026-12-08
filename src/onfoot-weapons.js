@@ -218,6 +218,12 @@ function showGear(duel) {
     : {name: 'LONGHORN RPG', ammo: weapons.ammo};
 }
 
+// The gear line names what is in the player's hands again after something else changed the crew or the selection (a
+// defence that lends the hand flamer and gives the crew's own gear back, ASH-WAGON-FIXES).
+export function showFootGear(duel) {
+  if (duel.state.footWeapons) showGear(duel);
+}
+
 export function initializeFootWeapons(duel) {
   const state = duel.state;
   if (!combatArmorEnabled(duel)) {

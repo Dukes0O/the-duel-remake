@@ -1392,6 +1392,7 @@ export function attachRenderer(host, app) {
     firstPersonEntry.heldItem = heldItem;
     firstPersonEntry.night1Carry = belt ? heldItem?.carry ?? null : night1Carry(st.arena?.worldJob);
     firstPersonEntry.night2=!!st.arena?.worldJob?.night2;
+    firstPersonEntry.lentFlamer=st.arena?.worldJob?.threadDefence?.weapons?.includes('hand-flamer')===true;
     // HOME-GROUND-2: the hammer or wrench in his hands while he builds on his own ground (read only).
     const homeHands=st.arena?.worldJob?.open?.parts?.home;
     firstPersonEntry.homeTool=homeHands?.on===true?homeHands.tool??null:null;

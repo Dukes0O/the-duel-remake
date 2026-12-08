@@ -141,7 +141,7 @@ export function checkTalkRow(row) {
 export const THREAD_SHAPE = Object.freeze({
   storyline: ['id', 'title', 'kind', 'reads', 'writes', 'cast', 'starts', 'sign', 'beats', 'ends', 'ignored', 'later', 'notes'],
   role: ['from', 'where', 'weightBy', 'apartFrom', 'except', 'among', 'nearest', 'optional', 'late', 'draw', 'chance', 'otherwise'],
-  sign: ['kind', 'at', 'by', 'seenWithin', 'part', 'lastsNights', 'nightsNeeded', 'again', 'cue'],
+  sign: ['kind', 'at', 'by', 'seenWithin', 'along', 'part', 'lastsNights', 'nightsNeeded', 'again', 'cue'],
   again: ['afterNights', 'when', 'at'],
   // `takes` holds the player (foot) and the car (car) while the storyline stands at the beat; `frees` lets go, true where
   // they are or putting the player beside the car at a spot; `leaves: 'hearth-bank'` ends the roam with the hearth banked

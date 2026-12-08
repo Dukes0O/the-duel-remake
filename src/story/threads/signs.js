@@ -44,11 +44,20 @@ function witnessNotice({sign, at}, view) {
   return !!view.onFoot && !!at && distanceBetween(player, at) <= (sign.seenWithin ?? 6);
 }
 
-// Tracks lie on the ground: seen from the car or on foot, close enough to make out, for three seconds.
+// Tracks lie on the ground: seen from the car or on foot, close enough to make out, for three seconds. Tracks that run
+// in a line name its length (`along`, metres from their spot along the spot's heading), and are made out from beside any
+// part of it (ASH-WAGON-FIXES).
+function nearestTrack(at, along, player) {
+  if (!(along > 0) || !Number.isFinite(at.heading)) return at;
+  const dx = Math.sin(at.heading), dz = Math.cos(at.heading);
+  const share = Math.max(0, Math.min(along, (player.x - at.x) * dx + (player.z - at.z) * dz));
+  return {x: at.x + dx * share, z: at.z + dz * share};
+}
 export function witnessTracks({sign, at}, view, elapsed, dt) {
   const player = view.onFoot ? view.player?.position ?? view.player : view.carPosition ?? view.player?.position ?? view.player;
-  const visible = !!at && !!player && distanceBetween(player, at) <= (sign.seenWithin ?? 60) &&
-    sees(player, at, {heightAt: view.signHeightAt ?? view.missionHeightAt, eye: view.onFoot ? 1.6 : 2.5, target: .4, step: 8});
+  const near = at && player ? nearestTrack(at, sign.along, player) : null;
+  const visible = !!near && distanceBetween(player, near) <= (sign.seenWithin ?? 60) &&
+    sees(player, near, {heightAt: view.signHeightAt ?? view.missionHeightAt, eye: view.onFoot ? 1.6 : 2.5, target: .4, step: 8});
   const seconds = visible ? elapsed + dt : 0;
   return {seconds, witnessed: seconds >= 3 - 1e-9};
 }

@@ -16,9 +16,9 @@ export async function run(context) {
   const id = 'ash-wagon', world = scenarioWorld();
   const point = spot => ashWagonSpot(world, spot);
   const ruts = point('ruts'), crossing = point('crossing'), rell = point('rell');
-  // The car starts 200 metres out along the ruts, where they can be made out.
+  // The car starts 110 metres out on the ruts, where they can be made out (ASH-WAGON-FIXES: within 40 m of them).
   const span = Math.hypot(crossing.x - ruts.x, crossing.z - ruts.z);
-  const start = {x: ruts.x + (crossing.x - ruts.x) / span * 200, z: ruts.z + (crossing.z - ruts.z) / span * 200};
+  const start = {x: ruts.x + (crossing.x - ruts.x) / span * 110, z: ruts.z + (crossing.z - ruts.z) / span * 110};
   const parked = {x: rell.x + (crossing.x - rell.x) / span * 8, z: rell.z + (crossing.z - rell.z) / span * 8};
   const {evaluate, wait, use, walk} = await openFriendsScenario(context, id, world, start, ruts);
   await evaluate('advance', 3.5);

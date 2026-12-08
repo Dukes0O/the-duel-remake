@@ -61,7 +61,9 @@ const COUNTS = {
   'long-haul': {lines: 26, thoughts: 11, questions: 0, choices: 10},
   // ROADBLOCK-PLAN-AND-GAP (7 December 2026) adds the thought that says how to hold the gap, and the one when the trucks jam.
   'rolling-roadblock': {lines: 18, thoughts: 12, questions: 0, choices: 7},
-  'ash-wagon': {lines: 22, thoughts: 10, questions: 0, choices: 7},
+  // ASH-WAGON-FIXES (7 December 2026) adds the player's line after the wagon is turned back, and Rell's line asking the
+  // player to wait for dark.
+  'ash-wagon': {lines: 24, thoughts: 10, questions: 0, choices: 7},
   // OPEN-WRITE-5 adds three second-shelf storylines.
   'salt-mile': {lines: 19, thoughts: 9, questions: 0, choices: 6},
   'the-hangar': {lines: 36, thoughts: 17, questions: 0, choices: 10},

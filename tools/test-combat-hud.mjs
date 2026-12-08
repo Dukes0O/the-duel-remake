@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {armorPresentation, combatSlotHidden, combatHudEnabled, combatHudVisible, damageZoneFromChange,
   fallbackOpponentPosition, footCarDirection, footAmmoPresentation,
-  footActionPresentation, footLampProgress, footBrandDirection} from '../src/combat-hud.js';
+  footActionPresentation, footLampProgress, footBrandDirection, opponentTag, wreckTagGone} from '../src/combat-hud.js';
 
 test('lamp bar reads the rule count, and the lamp row names its circle and precise distance', () => {
   const step = {brand: true, places: [{id: 'mast', position: {x: 0, z: 0}}]};
@@ -153,6 +153,19 @@ test('on-foot ammo does not imply an unbuilt weapon is ready', () => {
     {name: 'NO FOOT WEAPON', ammo: 'AMMO —'});
   assert.deepEqual(footAmmoPresentation({footGear: {name: 'RPG', ammo: 3}}),
     {name: 'RPG', ammo: 'AMMO 3'});
+});
+
+test('a wrecked rider is not hunting, and its wreck loses its tag once the fight is over', () => {
+  const state = {arena: {participants: [{id: 'escort-1', name: 'The Ash Men', targetId: 'player'}]}};
+  const rider = phase => ({arenaId: 'escort-1', roadRider: {phase}});
+  assert.equal(opponentTag(state, rider('fighting')).hunting, true);
+  assert.equal(opponentTag(state, rider('wrecked')).hunting, false);
+  assert.equal(opponentTag(state, rider('wrecked')).heading, 'The Ash Men');
+  assert.equal(wreckTagGone(rider('wrecked'), {riderFight: {outcome: null}}), false, 'the wreck is marked while the fight goes on');
+  assert.equal(wreckTagGone(rider('wrecked'), {riderFight: {outcome: 'won'}}), true);
+  assert.equal(wreckTagGone(rider('wrecked'), {}), true, 'and after the fight is cleared away');
+  assert.equal(wreckTagGone(rider('holding'), {}), false);
+  assert.equal(wreckTagGone({arenaId: 'rival'}, {}), false);
 });
 
 test('the Hand Flamer shows seconds of fuel and says how it is used', () => {

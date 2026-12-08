@@ -5,7 +5,7 @@ import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs'
 import {Duel} from '../src/game.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {night1Job, enterNight1} from '../src/world/jobs/night-1.js';
-import {applyBrandRequest, stepWorldJob} from '../src/arena/modes/world-job.js';
+import {applyBrandRequest, applyOpenFootMissionRequest, stepWorldJob} from '../src/arena/modes/world-job.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {createBrandAshView} from '../src/world/brand-ash-view.js';
 import {createFighter, damageFighter} from '../src/onfoot.js';
@@ -151,6 +151,38 @@ test('a typed searcher retreating outside the shared fight still takes one bop',
   assert.equal(searcher.health,26,'the outgoing actor never receives fallback damage');
   assert.deepEqual(staleHits,[]);
   assert.equal(world.bopHit,null);
+});
+
+test('a defence that lends the hand flamer names it, its Ash Men carry lamps, and the launcher is named again after', () => {
+  const duel=new Duel({seed:29,featureFlags:{'hidden-road':true,'story-choices':true,'crew-gear':true}});
+  const state=duel.state;
+  state.wastelandGateDiscovered=true;
+  assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',opponents:[],seed:29,
+    job:{id:'free-roam-after-stand',steps:[{kind:'roam'}],open:{world:sampleWorld('first-night')}}}));
+  Object.assign(state,{status:'racing',countdown:0});leaveCar(duel);
+  ticks(duel,64);
+  const world=state.arena.worldJob,f=state.fighter;
+  assert.equal(state.footGear.name,'LONGHORN RPG');
+  const id='ash-wagon/defend',from={x:f.x-30,y:f.y,z:f.z};
+  applyOpenFootMissionRequest(duel,world,{type:'missionDefence',id,weapons:['brand','hand-flamer'],entries:[from]});
+  assert.equal(state.footGear.name,'HAND FLAMER');
+  assert.equal(footActionPresentation(state).text,'HOLD FIRE TO BURN');
+  // ASH-WAGON-FIXES: each Ash Man walking in carries a lamp at his belt, and drops it beside him when he falls.
+  const view=createBrandAshView();
+  try {
+    view.update(world,null,null,f);
+    const lamp=view.group.getObjectByName('Belt lamp 1'),man=world.actors.find(actor=>actor.id===id+'/0');
+    assert(lamp?.visible,'the first Ash Man carries a lamp');
+    assert(Math.abs(lamp.position.y-(man.y+.92))<.01 && Math.hypot(lamp.position.x-man.x,lamp.position.z-man.z)<.5,'at his belt');
+    const glow=view.group.getObjectByName('Ash Men belt lamps').children.find(child=>child.isSprite&&child.visible);
+    assert(glow && glow.scale.x>=.18 && glow.scale.x<=2.4,'its glow is seen across the camp and never fills the view');
+    man.knockedDown=true;
+    view.update(world,null,null,f);
+    assert(Math.abs(lamp.position.y-(man.y+.1))<.01,'dropped beside him when he falls');
+  } finally {view.dispose();}
+  applyOpenFootMissionRequest(duel,world,{type:'missionDefence',id,entries:[]});
+  assert.equal(state.footWeapons.selected,'rpg');
+  assert.equal(state.footGear.name,'LONGHORN RPG','the gear line names the launcher in his hands again');
 });
 
 test('the charged belt taser interrupts one strike at arm’s length and must refill before another press', () => {
