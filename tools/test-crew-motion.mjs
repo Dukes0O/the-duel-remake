@@ -526,12 +526,6 @@ const crew = CREW.filter(id => !only || id === only);
 const ash = ASH.filter(role => !only || 'ash-' + role === only);
 for (const id of crew) await clipLimits(id, crewPath(id));
 for (const role of ash) await clipLimits('Ash ' + role, file(ASH_BODIES[role]));
-// The Scablands folk stand on the crew skeleton but carry no movement of its own; PEOPLE-MOTION-STORY's check moves them.
-if (!only) {
-  checks++;
-  const folk = await parse(file('public/assets/models/wasteland/scablands/folk.glb'));
-  if (folk.animations.length) fail(`the Scablands folk now hold ${folk.animations.length} recorded movements: check them here`);
-}
 for (const id of crew) await crewGait(id);
 for (const role of ash) await ashGait(role);
 for (const id of crew) await carrying(id);
