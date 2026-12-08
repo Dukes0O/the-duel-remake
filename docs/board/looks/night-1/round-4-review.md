@@ -8,8 +8,8 @@ What the sheet shows, at 1280 by 720, on Performance and on High, from the chase
 on the road and facing the sand:
 
 - **150 m from the sand's middle** (about 75 m before it begins beside the road). Pale sand shows beside the road
-  where the river bed opens out, plainest on the left, with a curved, ragged edge against the darker bed. From farther back the
-  gorge's near bank hides the bed; the top line already names the sand there.
+  where the river bed opens out, plainest on the left, with a curved, ragged edge against the darker bed. From farther
+  back the gorge's near bank hides the bed; the top line already names the sand there.
 - **100 m from the middle.** Pale buff sand on both sides of the road, smoother than the pebbled bed around it, with
   faint bands of sand waves across the current. The edge is a thin dark line of grit, curved and ragged, with no
   painted ring and no straight side.
