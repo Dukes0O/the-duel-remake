@@ -110,9 +110,10 @@ export const longHaul = {
   scenes: {
     loading: {at: haul('ring-gate'), by: 'foot', within: 12, speaker: 'tally', identifyDestinations: true,
       destinations: {
-        mall: {at: haul('mall-way'), by: 'car', within: 30},
-        crow: {at: haul('crow-way'), by: 'car', within: 30},
-        whites: {at: haul('whites-way'), by: 'car', within: 30},
+        // Each way names itself on the map (ROUTE-NAMES-NOT-NULL).
+        mall: {at: haul('mall-way'), by: 'car', within: 30, name: 'The Mall Road'},
+        crow: {at: haul('crow-way'), by: 'car', within: 30, name: "The Crow's Step"},
+        whites: {at: haul('whites-way'), by: 'car', within: 30, name: 'Across the Whites'},
       }},
     'mall-leg': atRing, 'crow-leg': atRing,
     'whites-leg': {...atRing, wait: view => view.partOfDay !== 'dark' && DARK_START},
@@ -125,7 +126,7 @@ export const longHaul = {
     'mended-home': onRoad('axle-bend'), 'truck-home': onRoad('axle-bend'),
     delivery: {at: ['tin-town', 'store'], within: 15},
     again: {at: haul('tally-store'), by: 'foot', within: 2.5, speaker: 'tally',
-      destinations: {'run-again': {at: haul('ring-out'), by: 'car', within: 45}}},
+      destinations: {'run-again': {at: haul('ring-out'), by: 'car', within: 45, name: 'The Bus Ring road'}}},
   },
   // Gasket answers at his own post in the Ring, where he stands every day.
   reports: {'bus-ring': ['bus-ring', 'gasket']},

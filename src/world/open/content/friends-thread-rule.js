@@ -186,7 +186,7 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
   const spoken = available.filter(row => !destinations[row.id]);
   if (staging.identifyDestinations && !state.offered) {
     out.requests.push({type:'missionDestinations', id:sceneId,
-      places:Object.entries(destinations).map(([id, row]) => ({id, ...placeAt(row.at, record.cast)}))});
+      places:Object.entries(destinations).map(([id, row]) => ({id, name: row.name, ...placeAt(row.at, record.cast)}))});
     state.offered = true;
   }
   const accepted = visiting ?? spoken.find(row => view.jobEvents?.some(

@@ -12,6 +12,8 @@ import {applyEffects} from '../src/world/open/open-effects.js';
 import {settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
 import {longHaulPlace, longHaulPatience, cartLoadsAtTheBend} from '../src/world/open/content/long-haul-places.js';
 import {siteSpot} from '../src/world/open/site-rule.js';
+import {landMarks} from '../src/world/scablands-picture.js';
+import {FRIEND_STORIES, friendStory} from '../src/world/open/content/friends-threads.js';
 import {createHaulerLook} from '../src/world/open/looks/stranded-hauler-look.js';
 import {playFriendsHeadless, pageFunctions, pageSource} from './open-friends-harness.mjs';
 import {run as scenario} from './scenarios/open-long-haul.mjs';
@@ -102,6 +104,18 @@ assert.ok(loadingLines(marks('whose-tools/ring-refused-the-rats')).some(text => 
 let open = step(begin(from('loading')), P('ring-gate'), {onFoot: true});
 const shown = frame(open, P('ring-gate'), {onFoot: true}).requests.find(row => row.type === 'missionDestinations');
 assert.deepEqual(shown.places.map(row => row.id).sort(), ['crow', 'mall', 'whites']);
+// ROUTE-NAMES-NOT-NULL: each way carries its name to the map, and a mark the register cannot name is not drawn as NULL.
+assert.deepEqual(shown.places.map(row => row.name).sort(), ["The Crow's Step", 'The Mall Road', 'Across the Whites'].sort());
+{
+  const labels = havens => landMarks({world: open.world, havens}).places.map(place => place.label);
+  const named = labels(shown.places);
+  for (const name of ["The Crow's Step", 'The Mall Road', 'Across the Whites']) assert.ok(named.includes(name), name + ' is on the map');
+  assert.ok(!landMarks({world: open.world, havens: [{id: 'nameless-way', x: 0, z: 0}]}).places.some(place => place.id === 'nameless-way'),
+    'a nameless mark is left off the map');
+  for (const {id} of FRIEND_STORIES) for (const [scene, staging] of Object.entries(friendStory(id).scenes ?? {}))
+    if (staging.identifyDestinations) for (const [way, row] of Object.entries(staging.destinations ?? {}))
+      assert.ok(typeof row.name === 'string' && row.name, id + '/' + scene + ' names its way ' + way + ' for the map');
+}
 for (const way of ['mall', 'crow', 'whites']) {
   const chosen = step(step(open, P('ring-gate'), {onFoot: true}), P(way + '-way'));
   assert.equal(record(chosen).beat, way + '-leg');

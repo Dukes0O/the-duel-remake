@@ -88,8 +88,9 @@ export function landMarks({base, world, homeGround = false, serviceSheds, havens
   const fixed = base ?? fixedLandMarks(options);
   if (!world) return fixed;
   const {sites, rumours, driven} = openMapMarks(world, positionOf, {partOfDay, storyChoices, featureFlags, beaconTrial});
+  // A marked way names itself; a mark the register cannot name is not drawn, rather than labelled NULL (ROUTE-NAMES-NOT-NULL).
   const havenMarks = havens.filter(haven => !sites.some(site => site.id === haven.id)).map(haven =>
-    ({...haven, name: haven.id === 'nobody' ? 'The Boneyard road' : nameOf(haven.id)}));
+    ({...haven, name: haven.name ?? (haven.id === 'nobody' ? 'The Boneyard road' : nameOf(haven.id))})).filter(haven => haven.name);
   const extraPlaces = [...sites, ...havenMarks].map(site => ({...site, label: site.name, flatRadius: 60, plan: []}));
   const services = serviceSheds ? SERVICE_LANDMARKS.filter(({person}) => world.ledger.encounters?.[person]) : [];
   const halt = homeGround && world.open.home?.mule?.opened != null ? IRON_LINE.find(p => p.id === 'rail-halt') : null;

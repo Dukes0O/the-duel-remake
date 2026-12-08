@@ -60,9 +60,10 @@ export const nightMail = {
   scenes: {
     'the-spare': {at:mail('hut'), by:'foot', within:9, speaker:'hetty',
       destinations:{
-        road:{at:mail('road-fork'), by:'car', within:38},
-        whites:{at:mail('salt-fork'), by:'car', within:40},
-        walk:{at:mail('walk-start'), by:'foot', within:5},
+        // Each way names itself on the map (ROUTE-NAMES-NOT-NULL).
+        road:{at:mail('road-fork'), by:'car', within:38, name:'The road, lamps lit'},
+        whites:{at:mail('salt-fork'), by:'car', within:40, name:'Across the Whites'},
+        walk:{at:mail('walk-start'), by:'foot', within:5, name:'On foot with the Walkers'},
       }, identifyDestinations: true},
     'on-the-air': {by:'car', radio:true, automatic:true},
     'road-chase': {by:'car'}, 'road-blocked': {by:'car'}, 'salt-drive': {by:'car'},

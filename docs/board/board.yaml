@@ -1259,16 +1259,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
-  - id: ROUTE-NAMES-NOT-NULL
-    title: "Route choices on the open-land map are labelled NULL"
-    owner: "claude"
-    lane: "QA"
-    size: "S"
-    status: "backlog"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ROUTE-NAMES-NOT-NULL.md"
-
   - id: SALT-MILE-AND-TOLL
     title: "The Salt Mile race, the Mall Road toll's parked cars and the night mail need fixing before they switch on"
     owner: "claude"
