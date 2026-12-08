@@ -1219,17 +1219,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
-  - id: SALT-MILE-AND-TOLL
-    title: "The Salt Mile race, the Mall Road toll's parked cars and the night mail need fixing before they switch on"
-    owner: "claude"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "claude-night-rules-2026-12-08"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SALT-MILE-AND-TOLL.md"
-
   - id: SALT-MILE-FOUL-STUCK
     title: "After a foul at the Salt Mile, Lug's car is gone instead of standing stuck in the soft salt"
     owner: "claude"
