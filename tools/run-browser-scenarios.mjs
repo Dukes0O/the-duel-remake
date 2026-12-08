@@ -139,6 +139,9 @@ export const SCENARIO_AREAS = [
   // TOWN-HAUL-LOAD-LOOK and TOWN-FIRE-STREAM-LOOK: look scenarios of the town's work trucks, run when their drawing changes.
   {prefixes:['look-haul-load'], paths:['src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js']},
   {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/town/view/work-vehicle-view.js']},
+  // TOWN-JOBS-2-LOOK: the town jobs' wrecks, fence bundles, towed van, fuel bowser and Rats' flatbed.
+  {prefixes:['look-town-jobs'], paths:['src/town/view/town-job-things-view.js','src/town/view/town-job-trucks.js',
+    'src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
   {prefixes:['open-map'], paths:['src/world/open/map-marks.js','src/world/open/parts/ground.js','src/world/scablands-map.js']},
   {prefixes:['open-find-camp'], paths:['src/world/open/parts/sites.js','src/world/open/site-rule.js','src/world/open/site-view.js','src/world/open/content/sites.js']},
   {prefixes:['open-forge-shed'], paths:['src/world/open/parts/buildings.js','src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},

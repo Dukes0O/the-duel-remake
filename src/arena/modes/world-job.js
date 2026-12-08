@@ -367,20 +367,14 @@ function playHaulEvent(duel, worldJob, event, point) {
 // TOWN-JOBS-2: the tow, repair, fence, clear and hold steps (src/world/jobs/steps/). Each of their events names its own sound
 // cue and, where the player should read it, a sentence; a finished step's `result` is kept by the step's id for the town
 // (src/world/jobs/town-jobs.js). The weight a step puts on the truck (`loadKg`, `tankL`) is the truck's weight. The things a step
-// has on the ground (wrecks, a towed van, fence bundles) are shown as rings until a scene card draws them: view-only.
+// has on the ground (wrecks, a towed van, fence bundles) are drawn from the step's own state (TOWN-JOBS-2-LOOK,
+// src/town/view/town-job-things-view.js), with no ring round them.
 const townStepHasRats = step => !!(step?.rats || step?.stops?.some(stop => stop.rats));
 function playTownStepEvent(duel, worldJob, step, event, point) {
   if (event.callout) duel._storyCallout(event.callout, 2.6, true);
   if (event.result?.sentence) worldJob.townSentence = event.result.sentence;
   if (event.cue) duel.emit({arenaTell:{id:'town-job', targetId:'player', seconds:0, cue:event.cue,
     position:event.position ? {x:event.position.x, y:scablandsSurfaceHeightAt(event.position.x, event.position.z), z:event.position.z} : {...point}}});
-}
-function markTownStepThings(duel, requests) {
-  const markers = duel.state.arena.markers ?? [];
-  const rings = requests.filter(request => request.type === 'things').flatMap(request => request.things.filter(thing => !thing.off && !thing.flat)
-    .map(thing => ({kind:'ring', id:`town-thing-${request.id}-${thing.id}`, color:'warn', radius:thing.radius ?? 3, x:thing.x, z:thing.z,
-      y:scablandsSurfaceHeightAt(thing.x, thing.z)})));
-  duel.state.arena.markers = [...markers.filter(marker => !String(marker.id).startsWith('town-thing-')), ...rings];
 }
 
 // HOME-GROUND-1: the keys the ground reads, from the walker's own input (src/input-contexts.js, footControlInput).
@@ -3557,7 +3551,6 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   if (next.steps[next.stepIndex]?.kind === 'haul') markHaulWashouts(duel, next.steps[next.stepIndex]);
   if (next.steps[next.stepIndex]?.kind === 'douse') markDouseWater(duel, next.steps[next.stepIndex], next.stepState);
-  if (TOWN_STEP_KINDS.has(currentStep?.kind)) markTownStepThings(duel, next.requests);
   worldJob.controls=null;
   standOnDeck(duel, next, previousStepState);
   const train=worldJob.actors.find(actor=>actor.train);

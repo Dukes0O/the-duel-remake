@@ -484,7 +484,8 @@ const BUILDERS = Object.freeze({
       // The Rats run for their camp on the flats, off the road to the south.
       const [a, b] = sliceLine(ROAD_NET.road(row.road).points, 1500, 1520), dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz) || 1;
       const away = [{x:a.x, z:a.z}, {x:a.x - dz / length * 420, z:a.z + dx / length * 420}].map(Object.freeze);
-      const truck = {id:'fuel-truck', renderCar:'titan_monster', health:row.health};
+      // TOWN-JOBS-2-LOOK: she is drawn as the town's tanker turned fuel bowser (src/town/view/town-job-trucks.js).
+      const truck = {id:'fuel-truck', renderCar:'titan_monster', vehicleLook:'town-fuel-bowser', health:row.health};
       return [{kind:'escort', id:'escort', what:'Stay near the fuel truck and keep the Rats off her.', actorId:truck.id,
         actor:{...truck, escort:true, speed:row.speed, path}, path, speed:row.speed, health:row.health, destination:spotOf('gate', 'the gate', path.at(-1).x, path.at(-1).z, 14),
         ambushes, raidLineId:row.lines.raid, stolen:{belowHealth:row.stolenBelow, lineId:row.lines.stolen, goto:'chase'}, then:'done',
@@ -493,7 +494,7 @@ const BUILDERS = Object.freeze({
         targetSpeed:row.chaseSpeed, contactRadius:row.catchMetres, closing:[row.lines.back]}];
     }
     return [{kind:'chase', id:'chase', what:"Catch the Rats' truck and touch it.", targetId:'rat-truck',
-      actor:{id:'rat-truck', renderCar:'dusthawk_rally', health:row.health, speed:row.speed, path}, path, targetSpeed:row.speed, contactRadius:8,
+      actor:{id:'rat-truck', renderCar:'dusthawk_rally', vehicleLook:'rats-flatbed', health:row.health, speed:row.speed, path}, path, targetSpeed:row.speed, contactRadius:8,
       startLineId:row.lines.start, closing:[row.lines.stopped]},
     {kind:'hold', id:'take', what:"Pull up beside the Rats' truck and hold still.", placeActorId:'rat-truck', placeName:"the Rats' truck", radius:12,
       gauge:{label:'kilograms taken', total:row.lootKg, seconds:row.takeSeconds}, rats:{...row.rats}, closing:[...row.closing]}];

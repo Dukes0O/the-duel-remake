@@ -87,6 +87,7 @@ import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js
 import { ARENA_FEEL } from './arena/arena-brains.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createWorkVehicleView} from './town/view/work-vehicle-view.js'; // TOWN-VEHICLES
+import {createTownJobThingsView} from './town/view/town-job-things-view.js'; // TOWN-JOBS-2-LOOK
 import {createTankerModel} from './arena/tanker-model.js';
 import {trackSnapshotPose, SNAPSHOT_FOV, buildTrackDossier} from './track-analysis.js';
 import {referenceLap} from './reference-laps.js';
@@ -498,6 +499,7 @@ export function attachRenderer(host, app) {
   // load (SALT-MILE-AND-TOLL: Nan's Rattler at the toll while `wasteland-cars` is off).
   const jobVehicleLook = actor => {const key=vehicleLook(actor,actor.renderCar);return vehicleAssets.source(key)?key:'falcone_heritage';};
   const workVehicleView=createWorkVehicleView(); // TOWN-VEHICLES: a job's work vehicle is drawn in place of the garage car
+  const townJobThings=createTownJobThingsView(); // TOWN-JOBS-2-LOOK: the wrecks, fence bundles and towed van of a town job
   function prepareVehicle(key,{retry=false,finish}={}) {
     if(disposed)return false;
     let status=vehicleAssets.status(key,{finish});
@@ -1515,6 +1517,7 @@ export function attachRenderer(host, app) {
       if(!warmup.canDraw(warmupKey)){rearView.hide();frameMetrics.suspend();adaptiveResolution.reset();return;}
     }
     if(workVehicleView.update({scene,player,camera,state:st,flags:app._switches?.()??app.duel.featureFlags})){sceneRevision++;ambientShading.refresh();}
+    if(townJobThings.update({scene,player,state:st,flags:app._switches?.()??app.duel.featureFlags})){sceneRevision++;ambientShading.refresh();}
     renderer.info.autoReset=false;renderer.info.reset();
     const updateEnded=phaseProbe?phaseProbe.now():0;
     const loadingFrame=firstWorldFrame||metricsChanged;

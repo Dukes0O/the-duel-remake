@@ -14,6 +14,7 @@ import { loadHeroVehicle } from './hero-vehicle.js';
 import { loadSpeirlingVehicle } from './speirling-vehicle.js';
 import {isWorldVehicle, loadWastelandVehicle} from './wasteland-vehicles.js';
 import {isWorkshopCar} from './town/content/workshop-cars.js';
+import {isTownJobTruck} from './town/view/town-job-trucks.js';
 
 // One source of model selection for the player, rival and personal-best ghost.
 // Nine original models are ready synchronously. Heritage and Aurora share the
@@ -31,8 +32,9 @@ export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, load
   const earnedDimensions = { ...ENZO_VEHICLE_DIMENSIONS, ...MCLAREN_F1_VEHICLE_DIMENSIONS, ...BOLIDE_VEHICLE_DIMENSIONS, ...SIRENA_VEHICLE_DIMENSIONS,
     ...(flags.enabled('deep-vasca') ? VASCA_VEHICLE_DIMENSIONS : {}) };
   const licensedKinds = { falcone_heritage: 'sport', aurora_gt: 'gt' };
-  const usesWastelandModel = key => isWorkshopCar(key) || isWorldVehicle(key);
-  const modelEnabled = key => flags.enabled(isWorldVehicle(key) ? 'ash-vehicles' : 'wasteland-cars');
+  // TOWN-JOBS-2-LOOK: the town's road-fight trucks are drawn with the town's own switch.
+  const usesWastelandModel = key => isWorkshopCar(key) || isWorldVehicle(key) || isTownJobTruck(key);
+  const modelEnabled = key => flags.enabled(isWorldVehicle(key) ? 'ash-vehicles' : isTownJobTruck(key) ? 'wasteland-town' : 'wasteland-cars');
   const source = key => usesWastelandModel(key) ? (modelEnabled(key) ? 'wasteland' : null) : key === 'nissan_skyline_gtr_r34' ? (flags.enabled('nissan-skyline') ? 'skyline' : null) : key === 'mcmurtry_speirling' ? 'speirling' : Object.hasOwn(CLASSIC_VEHICLE_DIMENSIONS,key) ? 'classic' : Object.hasOwn(UNLOCK_VEHICLE_DIMENSIONS,key) ? 'unlock' : Object.hasOwn(KOENIGSEGG_VEHICLE_DIMENSIONS,key) ? 'ultimate' : Object.hasOwn(earnedDimensions,key) ? 'earned' : Object.hasOwn(licensedKinds,key) ? 'licensed' : null;
   function status(key, options) {
     if (usesWastelandModel(key)) {
