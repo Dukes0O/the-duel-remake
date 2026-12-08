@@ -988,6 +988,58 @@ on each side, and check that an open seat has supports underneath its photograph
   without it, the furnace sank into a rise; the car, moved by its road distance with the game stopped, sank as well.
   Carry the height with the move, or move a camera in place of the car.
 
+### A person, whole, before any detail (Kyle, 8 December 2026)
+
+Kyle saw Marigold with arms like plain tubes and no hands, after rounds of work on her face and hair, and saw the
+player carry a crate through Ratchet on knees that bent the wrong way. Both passed every check we had, because every
+check looked at seams, stretched edges and the face. A person is built and judged whole first. The limits are one
+table in code, `tools/people-limits.mjs`, which the builders and the checks both read; this section says how they are
+used.
+
+**One foundation.** Every person a player can meet stands on the jointed base body (the next section), which brings
+the hands, the feet and the joints. Nobody new is built any other way. A card that changes a person still on an
+older figure moves that person onto the base body instead of patching the old figure. The older figures are the
+tube figures of `tools/blender/story-walkers.py` and the builders that borrow from it (`open-figures.py`,
+`open-figures-2.py`, the Scablands folk and the town walkers) and the box stand-in in `src/onfoot-figures.js`; the
+borrowers' batches (`PEOPLE-REBUILD-BORROWERS-*`) move their people. A card about a person names the whole person,
+never only a face or a coat.
+
+**The first check, standing still, before any face work.** `tools/test-people-whole.mjs` stands every body file a
+player can meet in its rest pose and measures it against the row for its person in `CAST` (`src/world/cast.js`): an
+adult against `ADULT_BODY`, `TAPER` and `HAND_PIECES`, a child against the child's row in
+`tools/blender/child_proportions.py`. The check fails on any measure out of range.
+
+| What it measures | What it catches |
+| --- | --- |
+| Head, crown to chin | A head too big or too small |
+| Shoulder width | Narrow posts, or a block |
+| Arm, shoulder to fingertip, and hand, wrist to fingertip | Stumps, rakes, no hand |
+| A cut across the hand, two thirds of the way to the fingertips | A tube's end or a mitten where the fingers should be |
+| Girth of upper arm, wrist, thigh and ankle, and the taper from each to the next | A tube with no taper, pole legs |
+| Leg, hip to floor, and foot, heel to toe | Short legs, stilts, no foot, flippers |
+
+The people still on older figures are named in the check's list of expected failures, each with the card that
+rebuilds that person. The list may only shrink, and a new body never joins it.
+
+**The second check: every movement keeps to a body with bones.** `tools/test-crew-motion.mjs` (the crew's twelve
+movements and everyone the crew rig moves) and `tools/test-people-motion.mjs` (story and town people) run each
+movement a person makes (stand, walk, run, carry, push, sit, talk) through a whole cycle on the real body. They fail
+on any frame where a joint leaves `JOINTS`, a planted foot slides further than `GAIT.plantedSlide`, a stride leaves
+the walk or run range for the speed the person moves at, a foot crosses the other's line, or a carried thing leaves a
+hand by more than `CARRY_GRIP` or passes through the body. Joint angles are read from where the joints are in the
+world, never from the numbers a rig stores: the crew rig's numbers looked right while its knees bent like elbows.
+
+**Movement follows the ground.** A walk or a run is driven by the distance the person covers, with a stride taken
+from the person's own leg length. When a movement plays at its own rate while the body travels at another, the feet
+slide. The player's speeds stay as they are, and the gait is chosen to fit them. A person who carries something
+holds it in a carry pose with both hands on its grip, and the thing is placed from the hands, not from the middle of
+the body.
+
+**The judge's sheet shows the whole person first,** at the nearest game camera: front, three-quarter, side and back,
+and a strip of six frames of each movement the person makes. The judge (someone other than the builder) answers
+"a person, whole?" before scoring the face: hands, feet, arms, legs, proportions and the movement. Any "no" fails
+the round, whatever the face scores.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,
@@ -1063,11 +1115,13 @@ When hand models replace the game files, keep the old camera positions and the o
    head from the front and the left. The person's sex, age, build and clothes are those the cast list gives
    (`CAST` in `src/world/cast.js`). Nobody is built from another person's photographs.
 3. *One person at a time.* Build the body by the worked example nearest to it, into
-   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, stay
-   within 8,000 triangles, and be no larger than the file it replaces.
+   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, the
+   whole-person check and the movement checks (the section "A person, whole, before any detail"; card
+   `PEOPLE-WHOLE-CHECK` builds the first), stay within 8,000 triangles, and be no larger than the file it replaces.
 4. *The sheet.* Photograph it on the camera stand beside what the game draws today, and publish one sheet a person
    in `docs/board/looks/people-trial/`, named with one word and no hyphen (`auntie.jpg`, `armsrook.jpg`: the
-   placement check takes a hyphen there for a raw photograph), 500 KB at most. Look at the sheet, and write in the change note
+   placement check takes a hyphen there for a raw photograph), 500 KB at most. The sheet shows the whole person first
+   and a strip of each movement, as "A person, whole, before any detail" says. Look at the sheet, and write in the change note
    what is still wrong on it, in plain words, with the measures: bytes, triangles, seam, arm travel, backdrop, and
    the minutes the person took.
    For a story row, capture the actor that the released location actually loads. Odessa’s old welding-bench body and Wren’s old Dace body differed from their crew bodies. Keep the same camera, action and tools on both sides of the comparison.
@@ -1341,3 +1395,66 @@ which these entries keep.
   distance (about 2.8 m from the head) and at 8 m by an independent judge who did not build the body, on one scale
   for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those
   distances. Every round's sheet and score is in `docs/board/looks/people-night-2-*/`.
+
+### A new face on an old shared figure (MARIGOLD-FACE, 8 December 2026)
+
+- **A stand-in face derived from another person's portraits.** When no unused photograph fits a person and none can
+  be made, a recipe may derive stand-in portraits from another person's set, with clear changes of age and build made
+  in code at each build (`derive_portrait` in `tools/blender/open-figures-2.py`): the hair turned grey by its colour,
+  the skin browned and its fine lines deepened, the lower face widened row by row. No derived picture is kept in the
+  repository. Marigold's come from Auntie Solder's two head portraits; her grey hair, browner skin, fuller jaw and
+  tin brim keep the two women apart. This is a stand-in only, until her own photographs exist: nobody is finished
+  from another person's photographs. Her next round rebuilds her whole on the jointed base body from her own
+  (`MARIGOLD-REBUILD`); patching the old figure part by part is how her tube arms got through.
+- **Under a wide brim, a woman's hair must show below the jaw.** At talk distance a wide brim hides the brow and the
+  crown, so tucked hair shows only as two tufts at the temples, and the judge of Marigold's first round (72) took it
+  for an old man's crop. Locks to the jaw over both ears (`MARIGOLD_LOCKS`, her own hair from above the ear, turned to
+  hang and drawn out to twice its length) were still read as a man's side hair (68). Hair that falls past the jaw
+  settles it: a grey plait over her left shoulder (`braid`), a kit piece on the chest bone with its own swatch cut
+  from her hair. Judges took a thick, even, white plait ending in a pale knob for a cord; it reads as hair when it is
+  thinner, in the grey of her hair, ends at mid-chest and is tied with dark cloth above a loose tuft.
+- **Carry the person's own hair; never build it from a tiled patch.** A lock made by turning and repeating a patch of
+  strands fans out from a seam, and its straight front edge reads as the edge of a grey cap. Marigold's side lock is
+  her own photographed hair from behind the ear, carried forward over the ear (`MARIGOLD_FALL`), with its front edge
+  broken into wisps along a line that sweeps back to the jaw. Her score rose more in that round than in any other
+  (79 to 83). Never tile hair in mirror image both ways: it makes a diamond pattern.
+- **Hair needs volume that shows.** At talk distance a head is about a fifth of a pixel to the millimetre, so hair
+  lifted 14 mm off the head went unseen. `hair_layer` copies the head wherever its painted picture is grey hair and
+  lifts the copy 15 to 30 mm, rising over 30 mm from the hairline so that it meets the skin with no step, in broad
+  uneven lumps, with its lower edge at the nape left free. When the lift was counted in rings of the mesh, the hair
+  over her ears stayed flat, because her hairline runs close to them. A kit piece placed at her nape sat inside the
+  carved bun and showed nowhere: measure the head's outline by angle (radius every 30 degrees at three heights)
+  before adding to it.
+- **A brim shades the face, and a grower's skin is weathered.** The game's light leaves a photographed face as bright
+  under a brim as in the open, and it reads as a picture laid on the head. Darken the portraits' rows under the brim
+  before painting (about half at the brow), and keep the studio colour unshaded so the carve still finds the outline.
+  A grower's face also needs uneven colour: broad patches gathered on the cheeks and nose, fine freckles and deeper
+  lines. Patches spread evenly over the forehead read as smudges by lamp light.
+- **Score with one judge across rounds.** Marigold scored 72, 68 and 74 with a new judge each round, then 75, 78,
+  79, 83, 85 and 88 with one judge kept across rounds and given only the before and after pictures and the card's
+  words. With a new judge each round, the scores differed as much between judges as between rounds.
+- **Cutting a visor away under a hat.** Auntie wears a welding visor over her brow. The recipe blanks the portrait
+  above the band's row and folds the hair or skin just below the visor's lower edge back up to that edge, so the
+  carved skull is whole and the brim covers the cut. Trace that edge on a ruled copy of the portrait with labelled
+  pixel numbers, never by reading a screen-sized copy, and stop the fold below the ear, or the ear is copied into the
+  hair.
+- **A carved head on an old figure.** The head builder (`people-head.py`, loaded through `people-story.py` as a
+  library) carves and paints the head, and its picture goes in an unused end of the figure's own strip of the shared
+  picture, so the figure keeps one material and one draw. The donor's old head is cut away above a height
+  (`donor_cut`) and the new neck starts inside the scarf. The game draws an old shared figure wider by the cast list's
+  width (Marigold's 1.21), so the recipe builds the head narrower (`narrow`) to keep the face's proportions.
+- **Pillow inside Blender.** The recipe uses Pillow and numpy. Blender 4.5 on the laptop has no Pillow; Blender 5.2
+  with `--python-use-system-env` uses the Pillow installed for the laptop's own Python. A rebuild with 5.2 changed only
+  Marigold's mesh and the shared picture; compare every other figure's counts and bounds before and after.
+- **Arms on an old shared figure.** The walker donors' arms are six-sided tubes, bent hard at the elbow and ending
+  in a point with no hand, and the game's cast width stretches them further when the hands rest on the hips. Kyle
+  asked for Marigold's to be fixed. The recipe removes the donor's faces that follow an arm's bones most strongly
+  (`on_arm`) and builds each arm from the kit on the rig's own bones (`arms`): a sleeve as thick as a grown arm with
+  uneven creases, a round elbow on the forearm's bone to fill the outside of the bend, a cuff, and a work glove with
+  four fingers and a thumb on the hand's bone. Smooth pale canvas sleeves looked like a wooden doll's arms; faded
+  blue cloth with creases reads as a shirt. `test-story-people` counts her whole figure against the people's 8,000
+  triangles (sleeves of nine rings of ten sides keep her within it) and measures her palms at her waist when her
+  hands are on her hips, so the palm sits 18 mm in from the wrist towards her body. Check every pose on the camera
+  stand, sitting and asleep included. The judge read them as arms in sleeves with gloved hands (about 75), but as a
+  slim person's arms, with stiff fingers held off the hips: an old figure's rig and poses cannot give an old, wide
+  woman's arms, and the base body's can.
