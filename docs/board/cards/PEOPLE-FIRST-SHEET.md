@@ -52,7 +52,7 @@ age or a relation to the others. All three stay empty.
 | gasket | a woman | market-day.md |
 | jinx | nine | under-the-wall.md |
 | marigold | old ("I'm too old"), wide ("too wide for a drain") | burned-camp.md, open-scablands.md |
-| miss-quill | very old in Year 22 | the-sea-works.md |
+| miss-quill | very old in Year 22 | the old Sea Works page (in git before 8 December 2026) |
 | mr-pell | small ("Little fellow with a ledger") | iron-mule.md |
 | mr-penny | about seventy | dry-pump.md |
 | nan-sprocket | old ("old Nan Sprocket") | under-the-wall.md |
@@ -61,7 +61,7 @@ age or a relation to the others. All three stay empty.
 | spanner | about thirteen | under-the-wall.md |
 | tally | about fifty | stranded-hauler.md |
 
-Ages given "in Year 22" come from `docs/story/the-sea-works.md` section 3, the page that lists who is where by then.
+Ages given "in Year 22" come from section 3 of the old Sea Works page (in git before 8 December 2026; the idea is in `docs/story/strands-set-aside.md`), the page that lists who is where by then.
 The crew (Cinder, Jax, Nell, Odessa and the others) are "grey" by Year 22 and have no age written for the years the
 game is played in.
 

@@ -187,7 +187,7 @@ to go alone. He comes back with the logbook, and it is his handwriting:
 
 ### Act 5: The Day the Sea Came Back (Years 18 to 25 or so, to 200 hours and more)
 
-Every line and job: `docs/story/the-sea-works.md`, which wins on details. There, the new gear is 24 sections, each light enough for Kestrel One's hook.
+The Sea Works was set aside on 8 December 2026 (`docs/story/strands-set-aside.md`). In it, the new gear was 24 sections, each light enough for Kestrel One's hook.
 
 The biggest thing you can build: **the Sea Works**, about two million worker hours and
 400 tonnes of steel, the work of a whole generation of your town. People who were
@@ -295,9 +295,9 @@ clock finally has a 2:15.
 gatehouse and Hollis's reveal. **It no longer leads to The Deep** (Kyle, 5 November:
 the Deep is paused). Ana's single radio line in Act 5 is the only link.
 
-Both are now written line by line: `docs/story/iron-mule.md` and
-`docs/story/ships-in-the-sand.md`. Act 3's chapters 17 to 21 and section 5's warlord jobs are
-written the same way in `docs/story/the-polite-letter.md`, and Act 5 in `docs/story/the-sea-works.md`.
+The Iron Mule is written line by line in `docs/story/iron-mule.md`. Ships in the Sand, Act 3 (the Polite Letter and
+the warlords' peace) and Act 5 (the Sea Works) were written the same way and were set aside on 8 December 2026; each is one
+paragraph in `docs/story/strands-set-aside.md`.
 
 **Later:** section 11.
 
@@ -425,7 +425,7 @@ The helicopter's own lines over the wall (`src/heli/heli-scablands.js`, on scree
 | `heli.scablands.tam.trucked` | Old Tam | The pickup set down | That's my truck back where it belongs. Please don't tell anyone I tried to drive it down the Ridge. |
 | `heli.scablands.roger.scout` | Roger | The first land seen from the air | Everything you fly over goes on the town's map, Kestrel One. Stay at least thirty metres up and you'll see the ground clearly. |
 
-### Act 3, opening lines (all the rest: `docs/story/the-polite-letter.md`)
+### Act 3, opening lines (the rest was set aside, see `docs/story/strands-set-aside.md`)
 
 | Id | Who | When | Line |
 | --- | --- | --- | --- |
@@ -443,7 +443,7 @@ The story has no last page. Each of these can become a whole strand, added as ne
 
 ## 12. This is one strand
 
-**Three new strands are written:** `docs/story/the-far-side.md`, the goat, the boring machine and the place where it rains; `docs/story/the-notice-board.md`, a favour from each of the crew, which needs no town and can be played first; and `docs/story/there-is-no-2-15.md`, Pim's railway and the train that never came in, which opens once the Mule is yours.
+**Three new strands are written:** `docs/story/the-far-side.md`, the goat, the boring machine and the place where it rains; the Notice Board, a favour from each of the crew, which needs no town and can be played first; and There Is No 2:15, Pim's railway and the train that never came in, which opens once the Mule is yours. The Notice Board and There Is No 2:15 were set aside on 8 December 2026 (`docs/story/strands-set-aside.md`).
 
 Kyle, 5 November, after reading this page: "I do like the storyline and how it's held together. But this is just one storyline... we can continue to write new stories." So nothing in the game may depend on The Long Dry being the only story. How the town is built is in `docs/MACHINES.md`, and these fit the story where they meet it:
 

@@ -233,53 +233,11 @@ All three are embedded in `crew-favours.glb` as direct colour pictures; none rep
 
 ## WW-ART-SEA photographs
 
-`sea-magnet-big-timber.jpg` and `sea-magnet-big-prop.jpg` are original
-Codex ImageGen product photographs created on 2026-11-07. The first shows a
-side-on crib of weathered railway sleepers; the second shows a side-on raking
-steel prop with its screw jack. Both were converted from the generated PNGs to
-JPEGs for measured `photo_model.py` tracing in `sea-magnet-big.py`. The original
-generated PNGs remain in the Codex generated-images folder. No existing source
-photo was replaced.
-
 `sea-old-gear.jpg` is an original Codex ImageGen
 photographs made 2026-11-06. They are the isolated face and rim panels of one
 paired reference image: a seven metre silted, rotten dam gear with open spokes,
 flat overcast light and a pale studio ground. The face photo is traced for the
 thick slab; the rim photo supplies the hub and rim material reference.
-
-`sea-gear-section.jpg` is an original Codex ImageGen product photograph made
-2026-11-06: a clean machined curved iron casting with bolt holes on a pale
-studio ground under flat light. The source was scaled in memory and its 15-degree
-casting slice is traced into the repeated gear.
-
-`sea-harbour-wall.jpg` is an original Codex ImageGen reference photograph made
-2026-11-06: one 40 metre weathered stone sea wall with a pale raised coping
-course, iron mooring rings and dried weed, in flat overcast light. Its recipe
-blends the first and last two metres in memory for a repeatable face. The top
-uses `dam-gatehouse-stone.jpg` at a half-metre tile scale.
-
-`sea-causeway.jpg` and `sea-rails.jpg` are original Codex ImageGen photo
-references made 2026-11-06: a straight stone railway bank with rails and wooden
-sleepers, plus a close strip of its track. The source is flat-lit on a pale
-studio ground. The 40 metre stone face uses the lower photo crop; the rail kit
-uses separate measured rail and sleeper crops. The recipe blends the face's
-first and last two metres in memory for repeatable joins.
-`sea-gear-hub.png` is an original Codex ImageGen product photograph made 2026-11-06: a clean machined iron hub with six open spokes and a capped central boss, dead-on against a pale studio ground. The recipe traces the spokes and scales the packed GLB copy in memory.
-
-`sea-harbour-gate.jpg` is an original Codex ImageGen reference photograph made
-2026-11-06: a closed pair of large riveted steel harbour gates in a weathered
-stone frame. The recipe uses separate left and right leaf pivots and reuses the
-existing seawall stone and coping material.
-
-`sea-harbour-ramp.jpg` is an original Codex ImageGen reference photograph made
-2026-11-06: an 8 metre stone slipway descends through an old harbour wall. The
-model has a real opening, a sloped deck, stone reveals and the raised seawall
-course.
-
-`sea-causeway-arch.jpg` is an original Codex ImageGen reference photograph
-made 2026-11-06: a low stone railway arch with daylight beyond it. The recipe
-traces the true opening and rebuilds the dark inside, sleepers and rails at
-0.87 metre centers.
 
 ## WW-ART-DAM-2 hoist wheel photos (2026-11-07)
 
@@ -292,22 +250,6 @@ dam-hoist-wheel-side.png and dam-hoist-wheel-end-on.png are original Codex Image
   wet river silt fading into pale dry ground. It textures the old gear's silt
   heap; the source file stays full size and is reduced only in the recipe's
   memory. The old gear itself reuses `sea-old-gear.jpg`, credited above.
-`sea-mule-wagon-side.jpg`, `sea-mule-wagon-end.jpg` and
-`sea-mule-wagon-overhead.jpg` are original Codex ImageGen reference photos
-made 2026-11-06: one empty, weathered flat wagon, from matched side, end and
-dead-overhead views. The side photo anchors the end and overhead views.
-
-`sea-camp-hut-side.jpg`, `sea-camp-hut-end.jpg` and `sea-camp-hut-top.jpg`,
-`sea-camp-kitchen-side.jpg`, `sea-camp-kitchen-end.jpg` and
-`sea-camp-kitchen-top.jpg`, plus `sea-camp-stilt-frame.jpg`,
-`sea-camp-ladder.jpg` and `sea-camp-washing-line.jpg` are original Codex
-ImageGen modeling-reference photos created on 2026-11-07. The hut and kitchen
-views show the unraised buildings on a pale studio floor; the frame, ladder and
-laundry references are also isolated on pale backgrounds. These JPEGs are
-converted project copies of the tool's PNG outputs; the generated originals
-remain in the Codex generated-images folder. No existing source photo was
-replaced.
-
 ## Mrs Vane reference photographs
 
 `sea-mrs-vane-coat-front.jpg`, `sea-mrs-vane-coat-side.jpg`,
@@ -318,17 +260,6 @@ woman in matched front, right profile, back and overhead views, in a white coat
 and gloves, holding one pale envelope, on a uniform mid-grey ground. No existing
 photograph was replaced.
 
-## Sea water front photographs
-
-`sea-water-front-face.jpg` and `sea-water-front-spray.jpg` are original
-Codex ImageGen pictures created 2026-11-07 for the flood-surge model. The face
-is a straight-on, edge-to-edge photograph of dirty brown-grey turbulent water,
-foam and small floating debris with no sky or ground. Its opposite edge bands
-were blended in memory in both directions before JPEG export so the texture
-repeats across X and V. The spray is an isolated dirty foam burst composited on
-charcoal for JPEG storage; the recipe derives a soft alpha mask from its dark
-background for the embedded GLB texture. Neither picture uses outside source
-art.
 ## Patience upperworks reference photos (2026-11-07)
 
 `patience-upperworks-side.jpg`, `-front.jpg`, `-rear.jpg` and `-top.jpg` are 768 x 512 crops from one Codex ImageGen turnaround of a maintained cargo-ship accommodation block. The plan crop is flipped to put the bow at the carve's front. They are measured references for `ship-patience:upperworks`; the generated source remains in Codex's generated image output folder. No existing source photo was replaced.

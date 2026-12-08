@@ -6,7 +6,7 @@ is in that file exactly as it is here. Card OPEN-WRITE-2, 26 November 2026. Noth
 
 The choice at its heart: follow lights that lead away from every road.
 
-It keeps to `docs/story/ships-in-the-sand.md`. Captain Imre never has anything to report, and no line here has him say
+It keeps to the Ships in the Sand story, set aside on 8 December 2026 (`docs/story/strands-set-aside.md`). Captain Imre never has anything to report, and no line here has him say
 otherwise. The mast is his, and nobody climbs it here. Nothing is said of the lighthouse, and no ship's log is read.
 
 ## 1. What it reads and what it writes
@@ -407,7 +407,7 @@ passes under the ships.
 ### Scene 8. Going aboard
 
 On any later day, once the ladder is down. On foot, about five minutes, with nothing to lose. One press of F at the
-foot of the ladder takes the player up to the Patience's deck, as on any ladder (`ships-in-the-sand.md`, section 3).
+foot of the ladder takes the player up to the Patience's deck, as on any ladder (the old Ships in the Sand page, section 3, in git before 8 December 2026).
 
 > **Sprat:** The Captain says that the ladder is down for you whenever you come. I'm to show you the ship, and I'm not
 > to let you touch the mast, because the mast is his.
@@ -503,7 +503,7 @@ The ladder is not put down by this road. The Deck Folk can still be made friends
 
 | When this has happened | This changes |
 | --- | --- |
-| The way aboard the Patience is made (this storyline) | The ships are a place with people, a galley and a chart table. In `ships-in-the-sand.md`, "Nothing to Report" needs a standing of 30 with Deck Town before anybody climbs for the logs: a word that rises here posts 25 toward it through the bridge of design section 17 |
+| The way aboard the Patience is made (this storyline) | The ships are a place with people, a galley and a chart table. In the old Ships in the Sand page (in git before 8 December 2026), "Nothing to Report" needs a standing of 30 with Deck Town before anybody climbs for the logs: a word that rises here posts 25 toward it through the bridge of design section 17 |
 | The fire basket was lit with Tin Town's ember (this storyline) | On Day 3 of Five Cold Nights, by the long road, Captain Imre asks one ember for the ships' watch, not two, and says why (below) |
 | The masthead watches the salt (this storyline) | In "Smoke over a friend", when the camp that burns stands on the pan, the masthead calls the smoke at once, with the way the raiders left (below). A second boat's crew, or anybody else, is never lost on the Whites for a whole night |
 | The Bell Buoy is found (this storyline) | It is a place that "The dry pump" or "Dace goes looking" can send somebody to, and that a rumour can be measured from: "two kilometres north of the bell buoy" |
@@ -569,7 +569,7 @@ ground: on the salt pan, flat (under a metre of fall across 56 m), and more than
 
 | Name | What it is |
 | --- | --- |
-| **The Whites** | A name people use, not a place on the map: the salt pan north of the Salt Road, as Tin Town calls it. `docs/story/there-is-no-2-15.md` gives the same name to Vane's old salt works on the plateau above it. One question for Claude is open on this (`docs/board/questions/OPEN-WRITE-2.md`) |
+| **The Whites** | A name people use, not a place on the map: the salt pan north of the Salt Road, as Tin Town calls it. The old There Is No 2:15 page (`docs/story/strands-set-aside.md` has its idea) gave the same name to Vane's old salt works on the plateau above it. One question for Claude is open on this (`docs/board/questions/OPEN-WRITE-2.md`) |
 | **Fathom** | A person. The Patience's leadsman, sixty, proud of a log with no blank lines |
 | **Sprat** | A person. Eleven, rated ship's boy, and navigator's mate if she was trusted to lead |
 | **Kedge** | A person. A big deckhand with a swollen ankle |

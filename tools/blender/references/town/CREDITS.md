@@ -272,46 +272,7 @@ The inventory lists all 598 image files in this folder once, in filename order. 
 | `paver-screed-rear.jpg` | [TOWN-ART-MACHINES-2 paver references (round 31)](#source-63) |
 | `paver-side.jpg` | [TOWN-ART-MACHINES-2 paver references (round 31)](#source-63) |
 | `paver-top.jpg` | [TOWN-ART-MACHINES-2 paver references (round 31)](#source-63) |
-| `peace-billboard-back.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-billboard-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-billboard-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-bound-sign-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-bound-stone-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-bound-stone-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-chair-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-decoy-oasis-overhead.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-decoy-tent-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-dust-tanker-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-dust-tanker-overhead.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-dust-tanker-rear.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-dust-tanker-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-magnus-crane-boom.jpg` | [WW-ART-PEACE Magnus crane references, 7 November 2026](#source-51) |
-| `peace-magnus-crane-front.jpg` | [WW-ART-PEACE Magnus crane references, 7 November 2026](#source-51) |
-| `peace-magnus-crane-rear.jpg` | [WW-ART-PEACE Magnus crane references, 7 November 2026](#source-51) |
-| `peace-magnus-crane-roof.jpg` | [WW-ART-PEACE Magnus crane references, 7 November 2026](#source-51) |
-| `peace-magnus-crane-side.jpg` | [WW-ART-PEACE Magnus crane references, 7 November 2026](#source-51) |
-| `peace-magnus-crane-top.jpg` | [WW-ART-PEACE Magnus crane references, 7 November 2026](#source-51) |
-| `peace-mirage-camp-chair.jpg` | [WW-ART-PEACE Mirage camp, 7 November 2026](#source-50) |
-| `peace-mirage-camp-crate-mug.jpg` | [WW-ART-PEACE Mirage camp, 7 November 2026](#source-50) |
-| `peace-mirage-camp-stove-kettle.jpg` | [WW-ART-PEACE Mirage camp, 7 November 2026](#source-50) |
-| `peace-mirage-camp-tent-front.jpg` | [WW-ART-PEACE Mirage camp, 7 November 2026](#source-50) |
-| `peace-mirage-camp-tent-overhead.jpg` | [WW-ART-PEACE Mirage camp, 7 November 2026](#source-50) |
-| `peace-mirage-camp-tent-side.jpg` | [WW-ART-PEACE Mirage camp, 7 November 2026](#source-50) |
-| `peace-mirage-camp-water-can.jpg` | [WW-ART-PEACE Mirage camp, 7 November 2026](#source-50) |
-| `peace-mirage-caravan-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-mirage-caravan-overhead.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-mirage-caravan-rear.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-mirage-caravan-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-rock-scarred.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
 | `peace-rock-untouched.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-sal-pipe-trailer-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-sal-pipe-trailer-overhead.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-sal-pipe-trailer-rear.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-sal-pipe-trailer-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-toll-cabinet-front.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-toll-cabinet-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-turret-side.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
-| `peace-turret-top.jpg` | [WW-ART-PEACE vehicles, 6 November 2026](#source-41) |
 | `pile-salvage-top.jpg` | [works-CREDITS.md](works-CREDITS.md) |
 | `pile-tyres-top.jpg` | [works-CREDITS.md](works-CREDITS.md) |
 | `pipe-rusted-steel.jpg` | [Prompts](#source-2) |
@@ -1201,33 +1162,13 @@ Generated with OpenAI built-in image generation as four-view orthographic
 turnarounds of original fictional vehicles. Each view was cropped from its
 matching generated turnaround and saved as a JPEG source for the Blender recipe.
 
-- `peace-sal-pipe-trailer-side.jpg`, `peace-sal-pipe-trailer-front.jpg`,
-  `peace-sal-pipe-trailer-rear.jpg`, `peace-sal-pipe-trailer-overhead.jpg` �
-  rusty pickup and sagging pipe trailer, clean bright pipe ends.
-- `peace-dust-tanker-side.jpg`, `peace-dust-tanker-front.jpg`,
-  `peace-dust-tanker-rear.jpg`, `peace-dust-tanker-overhead.jpg` � battered
-  tanker with painted goggles and a tied tarp.
-- `peace-mirage-caravan-side.jpg`, `peace-mirage-caravan-front.jpg`,
-  `peace-mirage-caravan-rear.jpg`, `peace-mirage-caravan-overhead.jpg` � old
-  caravan with a dummy in a large hat at its window.
 
 No third-party photographs, marks, brands or logos were used.
 
 Generated with the built-in OpenAI image generator on 6 November 2026. The originals remain in the Codex generated-images library; the game sources below are compressed JPEG copies.
 
-- `peace-toll-cabinet-front.jpg`, `peace-toll-cabinet-side.jpg` � dead-on front and left-side photos of a dented steel filing cabinet with one drawer open and stuffed with old folders. Generated for the Toll cabinet; no people, brands or third-party material.
-- `peace-bound-sign-front.jpg` � dead-on hand-painted warning sign with the exact words `DO NOT DIG HERE` on three lines. Generated as an original desert prop photo; no third-party material.
-- `peace-bound-stone-front.jpg`, `peace-bound-stone-side.jpg` � dead-on front and side photos of a squat, layered desert boundary stone. The front has a carved smiley above crossed digging tools; the back and side are unmarked stone.
-- `peace-decoy-tent-front.jpg` � a painted full-frame scene of a large army tent on a plain board. Generated as original art for the Mirage decoy; no people, lettering, brands or third-party material.
-- `peace-decoy-oasis-overhead.jpg` � dead-on overhead photo of a blue, patched tarp with four pegs, guy lines, lifted corners and an amateur painted palm. Generated as an original prop reference; no third-party material.
 
-- `peace-billboard-front.jpg` � professional painted Treatment Plant billboard, frontal view. Prompt: straight-on full-frame photograph of an 8 m by 3 m roadside wooden billboard carrying a beautiful hand-painted public works illustration of blue water tanks, white pipes and green lawn, flat overcast light, pale background, no words.
-- `peace-billboard-back.jpg` � rough timber back and two poles of an 8 m by 3 m billboard. Prompt: straight-on full-frame back view, rough dark aged battens, nails, braces, splintered ends and dust, plain pale background, overcast light.
-- `peace-billboard-side.jpg` � exact edge-on side photo of the same billboard, showing the thin sign and poles. Prompt: strict side elevation of an 8 m by 2.65 m board, 15 cm deep, with two rough poles, entire 4.7 m structure in frame, plain pale background and flat overcast light.
-- `peace-turret-side.jpg`, `peace-turret-top.jpg` � three views cropped from one generated contact sheet. Prompt: same pristine polished silver turret on circular base with three oversized bolts, side/front/overhead triptych, pale background, overcast light.
-- `peace-rock-scarred.jpg` � natural 3 m granite boulder with bullet scars on the visible side. Prompt: realistic gray-brown fractured granite, several impact pits and chips on one broad side, full object, straight-on, pale background, flat overcast light.
 - `peace-rock-untouched.jpg` � opposite-side reference of a matching untouched granite boulder. Prompt: same-sized natural gray-brown granite boulder, untouched side, full object, straight-on, pale background, flat overcast light.
-- `peace-chair-side.jpg` � four views cropped from one generated contact sheet. Prompt: the exact same dentist chair in four strict orthographic directions, side/front/rear/overhead; nearly vertical padded backrest, horizontal seat, steel hydraulic pedestal, rusty truck fender legs, thin articulated drill arm on viewer's right, round overhead lamp; 3 m high, fully in frame; pale background and flat overcast light.
 
 Images are generated original artwork. No external source material was used.
 
@@ -1469,25 +1410,6 @@ Generated with the built-in OpenAI ImageGen tool on 7 November 2026 after the in
 
 - `hermit-hut-front-gable-v2.jpg`
 - `hermit-hut-rear-gable-v2.jpg`
-
-<a id="source-50"></a>
-
-### WW-ART-PEACE Mirage camp, 7 November 2026
-
-Generated with OpenAI image generation as seven original product-photo references: a matching tent side, front and true overhead view, plus straight side views of a folding chair, a camp stove with kettle, a water can, and a crate with tin mug. The tent images share the same tent identity. Flat pale studio backgrounds, no labels, brands or third-party material.
-
-<a id="source-51"></a>
-
-### WW-ART-PEACE Magnus crane references, 7 November 2026
-
-Generated with OpenAI built-in image generation as six original documentary-style product photo references: crawler crane body side, front, rear and overhead views; one detached lattice boom side view; and one rusty corrugated roof sheet. Original PNG outputs remain in the generated-images folder. The six JPEGs below are converted copies; no external source photos were used.
-
-- `peace-magnus-crane-side.jpg` � the boomless crawler crane body, true side view.
-- `peace-magnus-crane-front.jpg` � the same type of body, front end view.
-- `peace-magnus-crane-rear.jpg` � rear end view.
-- `peace-magnus-crane-top.jpg` � directly overhead body view.
-- `peace-magnus-crane-boom.jpg` � detached open lattice boom, side view.
-- `peace-magnus-crane-roof.jpg` � one rusty corrugated tin sheet, overhead view.
 
 <a id="source-52"></a>
 
