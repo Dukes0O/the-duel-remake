@@ -78,6 +78,9 @@ for (const [stageId, kind] of [['scout', 'night-2-scout'], ['chase', 'night-2-pu
       rider.armor=2;
       assert(applyArmorDamage(duel,rider,'crossbow',{owner:'player',amount:1}));
       duel.step(tick);
+      // ASH-RIDERS-CLIMB-OUT: the wrecked rider's crew climb out by their own doors and walk clear of the car before they
+      // join the fight on foot.
+      for (let i=0; i<600 && !world.actors.some(a=>a.footFightKind===kind); i++) duel.step(tick);
     }
     stepWorldJob(duel,tick);
     const foe=world.actors.find(a=>a.footFightKind===kind);
