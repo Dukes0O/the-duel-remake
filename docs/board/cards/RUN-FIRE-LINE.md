@@ -94,7 +94,7 @@ picture (card to follow): what something costs, what it brings back, and how lon
 
 ## What it needs first (it does not start before these)
 
-EVERBURN-REMAKE job 1 tried and passed by Kyle; MACHINE-BORER and MACHINE-BORER-APPRENTICE; a car driving through a bored
+MACHINE-BORER and MACHINE-BORER-APPRENTICE; a car driving through a bored
 tunnel on the land (the save card that MACHINE-BORER put off); the town's save; `docs/FEUDS_AND_RUNS.md` step 2 (the feud).
 
 ## Slices, when it starts

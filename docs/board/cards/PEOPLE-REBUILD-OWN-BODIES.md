@@ -27,8 +27,9 @@ rebuilt on the jointed base body by `docs/ART_LINE.md`, "A person, whole, before
 the whole-body check names that reason). The audit counts a far crowd figure carved by `hull_model.py` as a current
 way (its section 1), and Brian as a still figure in a released mode to decide body by body (finding P11). The town
 view's crowd may be dressed from bodies already built, as the line of families is (`PEOPLE-REBUILD-LATER-NIGHTS`),
-with a far level light enough for 160 people at once (`TOWN_LIFE_BUDGET` in `src/town/view/town-walkers.js`). If
-Kyle's answer on `RETIRED-EVERBURN-AND-STRANDS` ends the town view, its crowd goes with it.
+with a far level light enough for 160 people at once (`TOWN_LIFE_BUDGET` in `src/town/view/town-walkers.js`). Kyle
+ended the town screen on 8 December, so the town view's crowd goes with it (`TOWN-SCREEN-REMOVE`), unless
+`TOWN-PARTS-REHOME` finds that Home Ground draws it.
 
 ## Checks
 

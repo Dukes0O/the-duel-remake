@@ -16,7 +16,6 @@ A hold stays until Kyle lifts it. Delete a line here when its work is done or Ky
   that the player switches on (`BOWL-SHOW-3`).
 - **The story of choices:** Claude maps the choices and works a chapter in full, and Kyle reads the design before the
   mechanics and art are built.
-- **The Everburn (EVERBURN-REMAKE):** Kyle tries the remade jobs before Gratian finds them.
 - **The Dig:** on hold pending Kyle's decision.
 - **Under the Wall:** Kyle and Gratian try slice 1 (Ratchet by its gate) before slice 3 is started. Claude plays each
   slice by hand before it is shown.
@@ -81,9 +80,7 @@ after 04:00 waits for the next night's check.
    wait for a play: Under the Wall's slices 3 to 6 (13 cards) wait for Kyle's and Gratian's try of Ratchet; Show
    Night round 3 waits for Gratian's play and Kyle's word. (Day 3, Day 4 and Night 5 were released by Kyle on
    5 December and are carded.) Which play comes first decides what Claude makes ready next.
-2. The 28 older story cards were written for the town screen, whose development has ended, and before the story was
-   rebuilt around choices. Should Claude rework them for Home Ground and choices, or drop them?
-3. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
+2. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
 ## Story nights first (Kyle, 5 December 2026)
@@ -175,7 +172,6 @@ card that is already building is finished. Claude reviews what Codex hands back 
 | Work | Card | Where it stands |
 | --- | --- | --- |
 | **Show Night round 2, first (Kyle, 20 November)** | BOWL-SHOW-2 | Designed 20 November after a hand drive, and cut into slices: BOWL-WALLS and BOWL-TRICKS start now (Codex), BOWL-CAMERA and BOWL-SOUND-CRUSH start now (Claude); then BOWL-HUD, BOWL-CRUSH, BOWL-OUT-SIM, BOWL-RIVALS-2, BOWL-TRICK-SCHOOL, BOWL-WEAPONS, BOWL-REX-2, BOWL-JUMP-EVENTS and BOWL-NIGHTS (Codex), and BOWL-OUT-LOOK, BOWL-WEAPONS-LOOK, BOWL-REX-LOOK and BOWL-SOUND (Claude). Nights 1 to 5 are the first release (BOWL-FINISH). Kyle answered the same day: the tour (BOWL-TOUR, nights 6 to 8) is at the Titan Monster Arena, and the tricks are for every vehicle that can play there (BOWL-TRICKS-ALL) |
-| The Everburn's first four jobs, remade | EVERBURN-REMAKE | All on integration, hidden (17 November). **Job 1, Hot Delivery:** someone on every way, the car no longer sinks. Owed, Claude's: a hand drive of each way with sound, then Kyle's second try. **Job 2, Light the Town:** remade and played to its end by hand three times; slice 13 cured the hand plays' faults and slice 14 drew the evening, the windows and the lamps' glow. Owed: Ash Men figures that do not read as toys; then Kyle's try. **Job 3, Run Him Down:** finished by hand once. Owed: the gate shown to the driver, Cinder's line only at the furnace, a hand drive of the pass through the wrecks; then Kyle's try. **Job 4, Slow Ride:** finished by hand once (91 gas). Owed: a look at the arrival, Moss and the hose drawn; then Kyle's try. Nothing is switched on before Kyle has tried it. Codex's allowance was out on the night of 17 November (back about 08:40 on the 18th): Claude built slices 13 and 14 |
 | The Dig as a toy in the Scrapdome yard | DIG-YARD-TOY | Slices 1 and 2 merged 16 November, switch `the-dig` off. Claude played it and its seven findings are cured. Owed, Claude's: a pale ring at a heap's foot (cause not found; the card says what was ruled out), one frame check in the Dig yard, then Kyle's try. The roller and the paver are left out until MACHINE-ROADS has their models |
 | The nightly check's known failures | QA-STANDING-BROWSER | A Sonnet helper found none of five was in the game: four checks cured on its branch (arena-shove, drive-lesson-run, p4-audio, and arsenal-wave1-audio passes alone). ski-finish still timed out on a busy laptop and is with the helper again, with frame-pacing's wrong file path and deep-frames leaving the nightly browser step. Not merged yet. The frame stage's 34 ms readings are two refreshes of the screen (the screens were not set to one) |
 | No credit loss for an Easy defeat | EASY-NO-PENALTY | **Merged 16 November.** Reaches the live game with the next release. Claude still owes the check of whether an earned car has a limit on where it drives |
