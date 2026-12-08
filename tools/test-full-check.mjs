@@ -10,7 +10,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, realFrameScope, realReach, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, USUAL_NIGHT_BUDGET_MS, timeLimitLines, nightFailures, carriedFailureLines } from './full-check.mjs';
 import { FRAME_STAGE_SCENARIOS, parseSuiteArguments } from './run-browser-scenarios.mjs';
-import { SMOKE_SUITES, LANE_GUARDS } from './run-tests.mjs';
 const FRAME_NAMES=['frame-pacing','tremblant-snow','tremblant-views',...FRAME_STAGE_SCENARIOS];
 import { nightIsFullTierPass, latestNight } from './build-status.mjs';
 import { fileURLToPath } from 'node:url';
@@ -1076,12 +1075,18 @@ test('QA-NIGHT-LEAN: a usual night stops starting scenes an hour and a half afte
   assert.deepEqual(browserRow(packet).args.slice(-2),['--stop-at',USUAL_STOP_AT]);
 });
 test('QA-NIGHT-LEAN: a usual night runs the smoke set and the guards, not the suites that reach the change',async()=>{
-  const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['smoke-extra']}});
-  f.deps.reach=files=>({suites:Array.from({length:40},(_,n)=>'tools/test-reach-'+n+'.mjs'),unreached:[],total:100});f.deps.frameScope=()=>[];
-  const packet=await runNight(usual(),f.deps);
-  assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
-  assert.equal(packet.sizeDetail.suites.picked,new Set([...SMOKE_SUITES,...LANE_GUARDS]).size,'the smoke set and the guards alone');
-  assert.ok(!packet.stages.find(row=>row.id==='full').args.some(arg=>arg.includes('test-reach-')),'no suite is named for reaching the change');
+  // This suite does not import run-tests.mjs itself: doing so would bring that tool's own reads within the lane picker's reach.
+  const night=async count=>{
+    const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['smoke-extra']}});
+    f.deps.reach=()=>({suites:Array.from({length:count},(_,n)=>'tools/test-reach-'+n+'.mjs'),unreached:[],total:100});f.deps.frameScope=()=>[];
+    const packet=await runNight(usual(),f.deps);
+    assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+    assert.ok(!packet.stages.find(row=>row.id==='full').args.some(arg=>arg.includes('test-reach-')),'no suite is named for reaching the change');
+    return packet.sizeDetail.suites.picked;
+  };
+  const few=await night(1),many=await night(40);
+  assert.equal(many,few,'the count does not grow with the suites that reach the change');
+  assert.ok(few>0&&few<20,'the smoke set and the guards alone: '+few);
 });
 test('QA-NIGHT-LEAN: a scene picked only because its wide area changed waits for Saturday',async()=>{
   const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['saves','own-file','main']}});
