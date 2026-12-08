@@ -14,13 +14,17 @@ becomes a card; each result goes in the run log.
 - **`ASH-VEHICLES`** (driven 7 December and found not ready; ASH-VEHICLES-FIXES fixed 8 December: the Wash starts with the switch on, and Night 5's buggies wait by the road with their drivers seated; due again): with `ash-vehicles` on, after dark: a private Wash run and Night 5's last riders (find the raider buggies by their firepots from the road, come up alongside one and look at the driver in the fire's light), the scout bike on its road and at the Ash checkpoint, and the furnace riders' chase in the Everburn (Hot Delivery and the bellows thief), where the two ember haulers come over the watch's edge. Note whether the frame rate holds with four in view, and whether the hauler's steel reads soot-black in daylight (made matte on 8 December) and its bench leather is free of rust flecks, and where a rider gets out to fight on foot, whether he climbs out of each vehicle believably. If all three read right from the seat, switch `ash-vehicles` on with the next frame check.
 - **`DAY-4-HAUL-MARKER`** (driven 7 December; the gate reads right, the marker jumped to the end of each leg; fixed and driven again the same day under DAY-4-HAUL-AND-TOWER): Day 4's girder haul out across the flats beside the Boneyard road, and home loaded: the
   marker leads back to the road ahead of the truck, and through Tin Town's gate before it shows the forge yard.
-- **`PEOPLE-REBUILD-ASH-RIDERS`** (driven 7 December; the driver at the window reads right, the way out does not; ASH-RIDERS-CLIMB-OUT): a private Wash run: come up beside the first Dusthawk by day or night and look
-  through its side window at the Ash driver, disable the car, and watch both men leave it empty.
+- **`PEOPLE-REBUILD-ASH-RIDERS`** (driven 7 December; the driver at the window reads right, the way out does not; ASH-RIDERS-CLIMB-OUT fixed 8 December; due again): a private Wash run: come up beside the first Dusthawk by day or night and look
+  through its side window at the Ash driver, disable the car, and watch both men climb out: each turns to his own door, stands up out of it, steps down and walks clear
+  before he runs (the doors themselves do not open, and with `ash-vehicles` on a buggy carries one man). Judge whether the
+  way out reads from the seat.
 - **`DAY-4-CRANE-AND-KILN`** (driven 7 December without sound; the crane, wave and kiln read right, Tin Town's standing folk stood inside the tower; fixed and seen again the same day under DAY-4-HAUL-AND-TOWER): Day 4's tower outing by hand with sound: hook, swing and lift the frame, watch the
   crew wave and listen for the pins as the tower stands, then check the first frame of the cold kiln.
-- **`NIGHTS-THINGS`, the men on the girders (merged 13:20, 6 December; driven 7 December: Night 1 reads right at 36 m, Day 3's sacks do not; GIRDER-SACK-READABLE):** Night 1's Girder Bridge, to see each man throw
+- **`NIGHTS-THINGS`, the men on the girders (merged 13:20, 6 December; driven 7 December: Night 1 reads right at 36 m, Day 3's sacks do not; GIRDER-SACK-READABLE fixed 8 December; due again):** Night 1's Girder Bridge, to see each man throw
   as his stretch's warning second starts; and Day 3's crossing behind Bess, to see from the car whether a sack can be
   picked out as it falls, with its shadow, and whether the puff on her tank reads. If the throw cannot be seen from the
-  car, a card follows (the shadow shows only faintly in `look-girder-men`).
+  car, a card follows. Since 8 December the sack is soot-dark and larger and leaves a pale trail of ash, Night 1's sack
+  bursts below the rear-view mirror, and Cinder gives the bridge warning during the bridge talk instead of as a caption on
+  the way in; judge whether each sack is picked out as it falls, and note any caption that lies over the men.
 
 Done when all four are driven and their results are in the run log.

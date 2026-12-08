@@ -247,7 +247,8 @@ tasks:
     owner: "claude"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "claude-night-rules-2026-12-08"
     needs: []
     locks: []
     details: "docs/board/cards/QA-NIGHT-CARRY-FAILURES.md"
@@ -1149,28 +1150,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/CLAUDE-HAND-DRIVES.md"
-
-  - id: ASH-RIDERS-CLIMB-OUT
-    title: "The Wash's Dusthawk crews appear outside the car instead of climbing out"
-    owner: "claude"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "claude-night-rules-2026-12-08"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ASH-RIDERS-CLIMB-OUT.md"
-
-  - id: GIRDER-SACK-READABLE
-    title: "Day 3's ash sacks can hardly be picked out from the car and their shadows are not seen"
-    owner: "claude"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "claude-night-rules-2026-12-08"
-    needs: []
-    locks: []
-    details: "docs/board/cards/GIRDER-SACK-READABLE.md"
 
   # The overnight load of 4 December 2026 for Codex's cloud (Kyle: "so we can progress through more than just refining
   # Night 1"): the second shelf of open Scablands storylines, a race, the Story's move, and what two reviews left.
