@@ -17,8 +17,8 @@ the carried crate. Behind `under-the-wall` (`dev`). Drawing only: no rule, numbe
 The third fault from WALL-BELL-PEN (the chain drawn under the road, with no posts) no longer shows: the picture
 `gate-chained` of 8 December shows the chain hanging a metre up between two posts.
 
-**Why it waits for WALL-PEOPLE-POSTS.** Sump's place in the pen is a person's post, and WALL-PEOPLE-POSTS is moving
-posts in the same town. The chair and the wire are drawn round the place that card leaves him.
+**Sump's post.** Sump's place in the pen is a person's post, and WALL-PEOPLE-POSTS (merged 8 December) moved posts in
+the same town. The chair and the wire are drawn round the place that card left him.
 
 Sound: none.
 

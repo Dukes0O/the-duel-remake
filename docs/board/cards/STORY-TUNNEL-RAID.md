@@ -124,6 +124,6 @@ the challenge and its answer; buying salt from a trader; the Flat Tyre and Sump'
 ransom and the morning report; the creep starting unseen. What is dull: traders say nothing of their own, and the
 street between the back door and the bell post is bare. Not reached, because every visit ended in the pen first: the
 Works and the Stores, dress changes, carrying and taking, the asks, being walked out, the lamps calming, dusk and the
-dark. Cards: WALL-FIRST-VISIT (Sol), WALL-WAY-IN-LOOK (Astra), and Chain's post on WALL-PEOPLE-POSTS (Claude). The
+dark. Cards: WALL-FIRST-VISIT (Sol), WALL-WAY-IN-LOOK (Astra), and Chain's post on WALL-PEOPLE-POSTS (Claude; fixed 8 December). The
 design answers are in `docs/story/under-the-wall.md` sections 13 and 19. Claude plays both slices again from the start
 when those three have merged.

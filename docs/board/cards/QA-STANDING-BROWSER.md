@@ -112,7 +112,7 @@ failure was rerun alone on `integration/wasteland` the same morning.
 | `story-night-2` | "Runtime.evaluate timed out" | passed twice on the laptop after the merge | cured by `FIGHT-WALL`'s last items: the chase advances in calls of three seconds |
 | `frame-pacing` | refused, because the frame stage had failed | not rerun | follows from `convoy-frames`, cured above; the next night proves both |
 | `home-fence-ring` | "does not export run(context)" | not a scenario | a helper kept beside the scenarios was run as one. Discovery leaves it out now, and `tools/test-browser-scenarios.mjs` pins that every discovered scenario exports `run` |
-| `look-wall-town-people` | timed out on a picture | "Runtime.evaluate timed out" | standing, on `WALL-PEOPLE-POSTS`, which names it as a check that fails today |
+| `look-wall-town-people` | timed out on a picture | "Runtime.evaluate timed out" | cured by `WALL-PEOPLE-POSTS` (merged 8 December): each picture waits until the people in view are drawn; passed on the laptop at the merge |
 | `deep-vasca` | "Runtime.evaluate: Object reference chain is too long" | the same | new and not yet cured: a page call hands back something the browser cannot copy. The Deep is last in Kyle's order of areas, so it waits on this card |
 
 The day's merge checks slowed this stage and it slowed them. From the next night, Claude starts no merge check
