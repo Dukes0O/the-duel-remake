@@ -42,8 +42,9 @@ this card (rings) beside the game after it, at each job's moment from the chase 
 - From round 2 the scenario holds the game still for each picture. Every close picture now holds its subject: the van's front on the
   hook and chain, the bowser, the flatbed. The bundles lie square, the roadside picture holds all three wrecks, the
   pushed body shows beside the rig, and the flattened car looks like a crushed car.
-- Round 3 (being taken): the stripped body browner and dustier, the bowser's drum less orange in full sun, and the
-  trucks' fittings grimier.
+- Round 3 takes the bright orange out of the stripped body, which is now browner and dustier, and out of the bowser's
+  drum in full sun; the trucks' pump box and hose reel are grimier. The gain was small, so the rounds stop here, and
+  round 3 is the sheet to judge.
 
 **What passed.** On the last code (commit `aa0005a62`; later commits change only this card and its sheets): the four
 guards (`src/test.js` with 804 passed, `test-replays`, `test-combat-replays`, `test-world-composition`), the card's own
