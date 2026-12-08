@@ -231,17 +231,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FACTORY-RECYCLE-JUNCTION.md"
 
-  - id: QA-NIGHT-TIME-LIMIT
-    title: "The night check was stopped at six hours on 6 December before it wrote its record"
-    owner: "claude"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude, merged 7 December 2026; closes when the night of 8 December writes its record"
-    needs: []
-    locks: []
-    details: "docs/board/cards/QA-NIGHT-TIME-LIMIT.md"
-
   - id: EIFEL-CROWN-C6
     title: "Eifel Crown: C6 finishing pass"
     owner: "claude"
@@ -380,7 +369,7 @@ tasks:
     lane: "DESIGN"
     size: "L"
     status: "building"
-    claimed_by: "Claude, since 21 November 2026: design, the burned camp, twelve build cards and Kyle's five rulings are in; owed: the drive of the first slice when OPEN-DOORS merges, then the other threads written in full"
+    claimed_by: "Claude, since 21 November 2026: design, the burned camp, twelve build cards and Kyle's five rulings are in; owed: the drive of the first slice when OPEN-DOORS merges; the threads of section 19 are written"
     needs: []
     locks: []
     flag: "story-choices"
