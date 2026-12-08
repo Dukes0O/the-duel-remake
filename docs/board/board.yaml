@@ -1071,6 +1071,17 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-SHADER-FREE-WATER-ROAD.md"
 
+  - id: QA-APPRENTICE-HEARTH-PRESS
+    title: "open-apprentice-run: on a busy laptop the press at the hearth on night 4 opens no talk (failed on 3 and 8 December, passes alone)"
+    owner: "claude"
+    cloud: "no"
+    model: "sonnet"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: []
+    details: "docs/board/cards/QA-APPRENTICE-HEARTH-PRESS.md"
+
   - id: WALL-KEPT-LOOK
     title: "The works apron reads as an apron and a carried crate as a crate with its mark"
     owner: "claude-cloud"
