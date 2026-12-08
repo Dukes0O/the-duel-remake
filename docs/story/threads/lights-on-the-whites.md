@@ -536,7 +536,7 @@ minutes, on any later day. A player who gives the ember and drives home has play
 | --- | --- |
 | Far lamps, as a sign: small warm points drawn where they truly are, seen from three kilometres | New. This is the one thing here that the game cannot do yet. The same work draws the hand lamps in the haze, the fire basket, and the far fires of Night 5 (`five-cold-nights.md`, section 16) |
 | The salt pan | In hand: real ground (`src/world/scablands-regions.js`), flat, fast and without landmarks |
-| The haze | In hand: the look of `dust-night` (`src/world/dust-night.js`), in white and without the beam. It changes no rule |
+| The haze | In hand: the look of `dust-night` (`src/world/dust-night.js`) without the beam: grey haze under the moon that lies low on the salt and clears upward into the night sky, with white specks blowing past (WHITES-NIGHT-HAZE). It changes no rule |
 | The three ships, their decks and the ladder | In hand (`src/world/deck-plates.js`). A fire basket at the Patience's masthead is one more lamp |
 | The handcart | In hand (`src/world/handcart-view.js`). A pole with a lamp, a coil of line and an iron weight are small things drawn in code |
 | Figures: Fathom, Sprat, Kedge, Wick | New, by the method that made the Walkers. Captain Imre stays a lamp on a rail and a voice |

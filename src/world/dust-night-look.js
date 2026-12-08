@@ -76,10 +76,23 @@ export function createDustNightLook(weather = DUST_NIGHT) {
   }
 
   // The dust dome: the storm's own colour all round, close enough to hide the sky and the far hills, which the fog does not reach.
-  const dome = new THREE.Mesh(keep(new THREE.SphereGeometry(weather.domeRadius, 32, 16)),
-    keep(new THREE.MeshBasicMaterial({color: weather.fogColor, side: THREE.BackSide, fog: false})));
+  // A haze that lies low on the ground (`domeFade`, the salt haze) is solid up to the horizon and clears by that angle above
+  // it, so the stars show overhead. It is fogged, which gives it exactly the fog's colour, so the far ground meets it with no
+  // edge, and it is drawn before the other see-through things so the blowing specks stay in front of it.
+  const domeGeometry = keep(new THREE.SphereGeometry(weather.domeRadius, 32, 16));
+  let domeMaterial;
+  if (weather.domeFade) {
+    const along = domeGeometry.attributes.position, shade = [], top = Math.sin(weather.domeFade);
+    for (let i = 0; i < along.count; i++)
+      shade.push(1, 1, 1, 1 - THREE.MathUtils.smoothstep(along.getY(i) / weather.domeRadius, 0, top));
+    domeGeometry.setAttribute('color', new THREE.Float32BufferAttribute(shade, 4));
+    domeMaterial = new THREE.MeshBasicMaterial({color: weather.fogColor, vertexColors: true, transparent: true,
+      depthWrite: false, side: THREE.BackSide});
+  } else domeMaterial = new THREE.MeshBasicMaterial({color: weather.fogColor, side: THREE.BackSide, fog: false});
+  const dome = new THREE.Mesh(domeGeometry, keep(domeMaterial));
   dome.name = 'Dust dome';
   dome.frustumCulled = false;
+  if (weather.domeFade) dome.renderOrder = -1;
   group.add(dome);
 
   // The dust: points in a box that travels with the player, blown downwind and wrapping round, the same pattern every night.
@@ -88,7 +101,7 @@ export function createDustNightLook(weather = DUST_NIGHT) {
   const dustGeometry = keep(new THREE.BufferGeometry());
   const dustPositions = new Float32Array(base.length);
   dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-  const dust = new THREE.Points(dustGeometry, keep(new THREE.PointsMaterial({color: weather.beam === false ? weather.fogColor : 0x8d6d4e, size: .22, transparent: true,
+  const dust = new THREE.Points(dustGeometry, keep(new THREE.PointsMaterial({color: weather.speckColor ?? 0x8d6d4e, size: .22, transparent: true,
     opacity: .5, depthWrite: false, sizeAttenuation: true, map: keep(speckTexture()), alphaTest: .02})));
   dust.name = 'Blowing dust';
   dust.frustumCulled = false;

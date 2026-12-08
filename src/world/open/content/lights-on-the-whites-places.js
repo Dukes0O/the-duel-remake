@@ -151,9 +151,13 @@ export function lightsGo(choice, point, landSeed) {
   return !lightsRoad(point) && toCrew < distance(p['whites-crew'], roadHome) - 40 && toShip > 85;
 }
 
+// The salt haze is a night look (it brings the night sky in with it, render3d.js). WHITES-NIGHT-HAZE: its fog is the grey of
+// haze under the moon, not a daytime white, and its dome lies inside the camera's reach (2,400 m) and clears upward into the
+// night sky, so the far salt fades into the sky with no band. It lies inside the sky too (1,900 m round the camera,
+// src/atmosphere.js), because the sky is drawn over any ground farther off than that. The blowing specks stay white.
 export const LIGHTS_HAZE = Object.freeze({
-  fogNear: 6, fogFar: story.notes.haze.sightMetres, fogColor: 0xd7d4c8, exposure: .67,
-  domeRadius: 4500, dustBox: 46, dustCount: 900, windX: 5.5, windZ: 2, beam: false,
+  fogNear: 6, fogFar: story.notes.haze.sightMetres, fogColor: 0x3a4250, speckColor: 0xd7d4c8, exposure: .67,
+  domeRadius: 1800, domeFade: .45, dustBox: 46, dustCount: 900, windX: 5.5, windZ: 2, beam: false,
 });
 const onSalt = new Set(['salt', 'crew', 'crew-after-sounding', 'buoy', 'sounding', 'back-to-cart', 'two-trips', 'walk-in']);
 export function lightsWeather(open) {
