@@ -1,5 +1,6 @@
 // The car can carry one load. Any remaining people wait at the pickup, or walk
-// to a meeting place, until the driver finds them on a later trip.
+// to a meeting place, until the driver finds them on a later trip. A `pickupCue`
+// is heard as they climb in.
 import {distance} from '../site-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 
@@ -49,7 +50,8 @@ export const rescueByCar = {
       next.aboard = Math.min(rule.seats, state.remaining);
       next.remaining -= next.aboard;
       next.phase = 'inbound';
-      if (rule.pickupMoment) events.push({type: 'threadMissionMoment', id, moment: rule.pickupMoment, position: at});
+      if (rule.pickupMoment) events.push({type: 'threadMissionMoment', id, moment: rule.pickupMoment, position: at,
+        ...(rule.pickupCue ? {cue: rule.pickupCue} : {})});
       if (rule.markRoute) requests.push(marker(view, route.home, rule.homeWithin ?? 40));
       if (isSearch) {
         next.reunion = rule.meeting?.outcome ?? rule.success;

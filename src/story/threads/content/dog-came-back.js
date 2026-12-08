@@ -131,7 +131,7 @@ export default {
           thought: "They can leave in daylight if I pay, but Sump will have my scrap.",
           hidden: 'The family is released and goes to Tin Town with the dog.',
           effects: [{type: 'scrap', by: -36}, mark('paid-toll', "You paid off the Spokes' toll at the Pocket.")],
-          cue: 'open.dog.toll', next: 'homecoming'},
+          cue: 'open.dog.toll', next: 'walk-out'},
         {id: 'parrots-price', by: 'do', when: canPayParrot, words: "I'll meet you at dusk and pay you twelve.",
           plain: 'Parrot rests a boot on the stack of wheels.',
           thought: "I can save twenty-four scrap if I wait. Until dusk they're still here with the Rats.",
@@ -165,13 +165,26 @@ export default {
           thought: "I can take them home now. Parrot still has to explain the wheels to Sump.",
           hidden: 'Parrot lets the family walk out with the dog while the watch changes.',
           effects: [{type: 'scrap', by: -12}, mark('parrots-price-paid', 'Parrot took twelve scrap and credited the Spokes for their work to clear the rest of the toll.')],
-          cue: 'open.dog.toll', next: 'homecoming'},
+          cue: 'open.dog.toll', next: 'walk-out'},
         {id: 'back-from-price', by: 'do', words: "I'll come back when I've decided what to do.",
           plain: 'Parrot sets the tin down.',
           thought: "I haven't paid her yet. I can still ask Moss for help.",
           hidden: 'No scrap changes hands. The original choices stay open.',
           next: 'pocket'},
       ],
+    },
+    // Paid out, the family waits by the last stack with the dog until the driver stops the car beside them, and rides to
+    // Tin Town in it. Nobody chases a car whose toll is paid (DOG-FINDS-POLISH).
+    'walk-out': {
+      mission: {
+        id: ID + '/walk-out', kind: 'rescue', by: 'car', minutes: 3, outing: false, holds,
+        rule: {pickup: ['the-pocket', 'wheel-gap'], home, seats: 2, people: 2, foundWithinMetres: 9,
+          loadBelowMph: 3, markRoute: true, homeWithin: 18, success: 'all-home', pickupMoment: 'aboard',
+          pickupCue: 'open.dog.aboard', moments: ['aboard']},
+        thoughts: ["Vera and Ned are waiting by the last stack with the dog. I'll stop the car beside them so they can climb in."],
+        lines: [line('vera-spoke', "Ned's got the dog on his knee, so we're ready to go whenever you are.", {moment: 'aboard'})],
+        outcomes: {'all-home': {cue: 'open.dog.home', next: 'homecoming'}},
+      },
     },
     'night-pickup': {
       when: {all: [{part: 'dark'}, {reach: ['the-pocket', 'car-turn'], within: 25}]},

@@ -11,7 +11,7 @@ import {sitePosition, distance} from '../src/world/open/site-rule.js';
 import {isSignAlive} from '../src/story/threads/signs.js';
 import {checkThread} from '../src/world/open/check-tables.js';
 import {walkThread} from './thread-crossings.mjs';
-import {CART_SITE, DOG_FIND, DOG_POCKET_SPOTS, cartSpotsFor, dogPeople, dogPlace, dogPose, familyAtGate}
+import {CART_SITE, DOG_FIND, DOG_POCKET_SPOTS, GATE_SPOTS, cartSpotsFor, dogPeople, dogPlace, dogPose, familyAtGate}
   from '../src/world/open/content/dog-came-back-places.js';
 import {findStory, findsPeople, findsPlace} from '../src/world/open/content/finds-threads.js';
 import {LAND_SITES} from '../src/world/open/content/sites.js';
@@ -22,6 +22,7 @@ import {tinTownGateFor} from '../src/world/tin-town-gate.js';
 import {forgePosts} from '../src/world/open/content/people-forge.js';
 import {placeForThread} from '../src/story/scenes/burned-camp.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
+import {scablandsRoadDistance} from '../src/world/scablands-ground.js';
 
 const SEED = 1234;
 const ID = story.id;
@@ -197,13 +198,51 @@ test('Parrot remembers the car that drove out and Lug\'s fair race', () => {
   assert.ok(!inTalk(talk(plain.open, parrotAt), 'I still can\'t think how you did it.'));
 });
 
-test('paying the full toll brings the family home and names the dog', () => {
+const wheelGap = place([POCKET_ID, 'wheel-gap']);
+const carTurn = place([POCKET_ID, 'car-turn']);
+const postAt = row => LAND.at(...row.routine.day.at);
+// Paid out, the family and the dog wait by the last stack until the car stops beside them, and ride to the gate in it.
+function walkOut(open, view = {}) {
+  open = at(open, carTurn, view);
+  open = at(open, carTurn, view);
+  assert.equal(missionId(open), ID + '/walk-out');
+  return at(open, wheelGap, {...view, carSpeedMph: 2});
+}
+const rideHome = (open, view = {}) => at(at(at(walkOut(open, view), gate, view), gate, view), gate, view);
+
+test('paying the full toll: the family waits by the last stack, rides home in the car and names the dog', () => {
   let open = at(toThePocket(), mouth, foot);
   open = click(open, parrotAt, 'pay');
   assert.equal(open.world.scrap, 8);
   assert.ok(marked(open, 'paid-toll'));
+  assert.equal(record(open).beat, 'walk-out');
+  // They walk out with the driver: in sight by the gap beside the last stack, the dog with them (DOG-FINDS-POLISH).
+  const waiting = dogPeople(open.world, position, {});
+  assert.deepEqual(waiting.map(row => row.id), ['vera-spoke', 'ned-spoke']);
+  for (const row of waiting) assert.ok(distance(postAt(row), wheelGap) < 3, row.id + ' waits by the gap');
+  const dog = dogPose(record(open), open.world, {}, null, 0, pocket);
+  assert.ok(dog && distance(dog, wheelGap) < 3, 'the dog waits with them');
+  // In the car, the map marks the gap; a car that rolls past does not take them, one that stops does.
+  const first = frame(open, carTurn), car = frame(first.open, carTurn);
+  assert.equal(missionId(car.open), ID + '/walk-out');
+  assert.ok([...first.requests, ...car.requests].some(request => request.type === 'marker' && request.place &&
+    distance(request.place, wheelGap) < 1), 'the gap is marked');
+  assert.equal(car.open.parts.missions.active.state.phase, 'pickup');
+  assert.equal(frame(car.open, wheelGap, {carSpeedMph: 8}).open.parts.missions.active.state.phase, 'pickup');
+  const stopped = frame(car.open, wheelGap, {carSpeedMph: 2});
+  const climb = stopped.events.find(event => event.type === 'threadMissionMoment' && event.moment === 'aboard');
+  assert.equal(climb?.cue, 'open.dog.aboard', 'they are heard climbing in');
+  const aboard = frame(stopped.open, wheelGap, {carSpeedMph: 2});
+  assert.ok(said(aboard, "Ned's got the dog on his knee, so we're ready to go whenever you are."));
+  assert.ok(!aboard.requests.some(request => request.type === 'riders'), 'nobody chases a car whose toll is paid');
+  const riding = {threadMission: aboard.open.parts.missions.active};
+  assert.deepEqual(dogPeople(aboard.open.world, position, riding), [], 'the family rides in the car');
+  assert.equal(dogPose(record(aboard.open), aboard.open.world, riding, null, 0, pocket), null, 'and the dog with them');
+  open = aboard.open;
+  const arrived = frame(open, gate);
+  assert.ok(arrived.events.some(event => event.type === 'threadMissionOutcome' && event.outcome === 'all-home'));
+  open = at(arrived.open, gate);
   assert.equal(record(open).beat, 'homecoming');
-  assert.deepEqual(dogPeople(open.world, position, {}), [], 'the family walks home with the driver');
   const home = frame(open, gate);
   assert.ok(said(home, "Her name's Spoon. When she was little she used to steal the spoon out of Mum's bowl."));
   assert.equal(record(home.open).end, 'family-safe');
@@ -211,7 +250,21 @@ test('paying the full toll brings the family home and names the dog', () => {
   assert.equal(open.world.ledger.words['cart-family'] ?? 'Strangers', 'Strangers');
   assert.equal(home.open.world.ledger.words['cart-family'], 'Friendly', "the family's word rises a step");
   assert.ok(familyAtGate(home.open.world));
-  assert.deepEqual(dogPeople(home.open.world, position, {}).map(row => row.id), ['vera-spoke', 'ned-spoke']);
+  const family = dogPeople(home.open.world, position, {});
+  assert.deepEqual(family.map(row => row.id), ['vera-spoke', 'ned-spoke']);
+  // At the gate they stand outside it, clear of the road, where a car arriving from the south sees them while Vera
+  // speaks: to the right, clear of the map in the screen's lower left, and within 40 degrees of straight ahead from
+  // 18 m out on the road.
+  const dogAtGate = dogPose(record(home.open), home.open.world, {}, null, 0, pocket);
+  const arriving = {x: gate.x, z: gate.z + 18};
+  for (const [name, point] of [...family.map(row => [row.id, postAt(row)]), ['the dog', dogAtGate]]) {
+    assert.ok(point.z > gate.z + 1.5, name + ' stands outside the fence');
+    assert.ok(point.x > gate.x, name + ' stands to the right of the road');
+    assert.ok(scablandsRoadDistance(point.x, point.z) >= 7, name + ' stands clear of the road');
+    const angle = Math.atan2(Math.abs(point.x - arriving.x), arriving.z - point.z) * 180 / Math.PI;
+    assert.ok(angle <= 40, name + ' is in sight from the road (' + angle.toFixed(0) + ' degrees)');
+  }
+  assert.deepEqual([dogAtGate.x, dogAtGate.z], [GATE_SPOTS.dog.x, GATE_SPOTS.dog.z]);
 });
 
 test("Parrot's price is paid at dusk, and changing your mind keeps the first choices", () => {
@@ -229,7 +282,8 @@ test("Parrot's price is paid at dusk, and changing your mind keeps the first cho
   const paid = click(met.open, parrotAt, 'pay-parrot', dusk);
   assert.equal(paid.world.scrap, 32);
   assert.ok(marked(paid, 'parrots-price-paid'));
-  assert.equal(record(paid).beat, 'homecoming');
+  assert.equal(record(paid).beat, 'walk-out');
+  assert.equal(record(rideHome(paid, dusk)).end, 'family-safe', 'the family rides home at dusk');
 });
 
 test('leaving for tonight is offered once, and Vera names the extra night on the return', () => {
@@ -247,8 +301,6 @@ test('leaving for tonight is offered once, and Vera names the extra night on the
     'the second evening has no way to leave them again');
 });
 
-const wheelGap = place([POCKET_ID, 'wheel-gap']);
-const carTurn = place([POCKET_ID, 'car-turn']);
 function toTheNightPickup() {
   let open = click(at(toThePocket(), mouth, foot), parrotAt, 'night-car');
   assert.equal(record(open).beat, 'night-pickup');
@@ -397,8 +449,7 @@ test('ignoring the cart for three nights ends the storyline, and Dot hears of th
 
 test('the later lines: Vera at the gate on the one night the family stays, Moss after they have gone', () => {
   let open = at(toThePocket(), mouth, foot);
-  open = click(open, parrotAt, 'pay');
-  open = at(at(open, gate), gate);
+  open = rideHome(click(open, parrotAt, 'pay'));
   assert.equal(record(open).end, 'family-safe');
   const family = standing(open.world);
   const vera = family.find(row => row.id === 'vera-spoke');
@@ -479,15 +530,26 @@ test('the dog keeps clear of every moving car', () => {
   assert.deepEqual([away.x, away.z], [cart.roadside.x, cart.roadside.z], 'she waits at the cart');
   // Following, she keeps to her own track beside the line to the rim and waits when the car falls behind.
   const follow = {...r, beat: 'follow'};
-  const rim = place([POCKET_ID, 'rim']);
+  const rim = place([POCKET_ID, 'rim']), from = cart['wreck-turn'], length = distance(from, rim);
+  const onLine = metres => ({x: from.x + (rim.x - from.x) * metres / length, z: from.z + (rim.z - from.z) * metres / length});
+  const along = point => ((point.x - from.x) * (rim.x - from.x) + (point.z - from.z) * (rim.z - from.z)) / length;
   let dog = null;
   for (let i = 0; i < 800; i++) {
-    const share = Math.min(1, i / 600);
-    const car = {x: cart['wreck-turn'].x + (rim.x - cart['wreck-turn'].x) * share, z: cart['wreck-turn'].z + (rim.z - cart['wreck-turn'].z) * share};
+    const car = onLine(Math.min(1, i / 600) * length);
     dog = dogPose(follow, world, {carPosition: car}, dog, .1, pocket);
-    assert.ok(distance(dog, car) >= 8, 'never under the wheels');
+    assert.ok(distance(dog, car) >= 6 - 1e-9, 'never under the wheels: 6 m to the side of the line');
   }
   assert.ok(distance(dog, rim) < 12, 'she reaches the rim');
+  // A car at the 55 km/h of the hand drive keeps her about 14 m in front of it and in sight (DOG-FINDS-POLISH).
+  assert.ok(length > 120, 'the way to the rim is long enough to try');
+  let ahead = null;
+  for (let t = 0; t * 15.3 < length - 20; t += .1) {
+    const car = onLine(t * 15.3);
+    ahead = dogPose(follow, world, {carPosition: car}, ahead, .1, pocket);
+    if (t < 4) continue;
+    assert.ok(along(ahead) - along(car) >= 12, 'she stays in front at ' + t.toFixed(1) + ' s');
+    assert.ok(distance(ahead, car) <= 18, 'and close enough to see at ' + t.toFixed(1) + ' s');
+  }
   const waiting = dogPose(follow, world, {carPosition: cart['wreck-turn']}, {x: rim.x, z: rim.z}, .1, pocket);
   assert.equal(waiting.moving, false, 'she stops when she loses sight of the car');
   // While the night pickup or the party runs, she sits on her track away from the mouth and the gap.

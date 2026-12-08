@@ -1,6 +1,6 @@
 // OPEN-T-FINDS part 2: one scripted way through The dog that came back. The dog runs beside the car at the burnt
-// cart, the driver follows her to the rim, walks down to the Pocket's mouth, pays Parrot the toll and brings the
-// Spokes home to the gate.
+// cart, the driver follows her to the rim, walks down to the Pocket's mouth, pays Parrot the toll, stops the car by
+// the last stack for the Spokes and the dog to climb in, and brings them home to the gate (DOG-FINDS-POLISH).
 import {newWorld} from '../../src/world/open/open-record.js';
 import {applyEffects} from '../../src/world/open/open-effects.js';
 import {sitePosition} from '../../src/world/open/site-rule.js';
@@ -23,6 +23,10 @@ export const pageFunctions = {
     return record?.[ended ? 'end' : 'beat'] === value;
   },
   dogDrawn: () => window.__render?.scene.getObjectByName('The burnt cart')?.visible === true,
+  aboard: () => {
+    const active = window.__qaApp.duel.state.arena.worldJob.open.parts.missions?.active;
+    return active?.id === 'dog-came-back/walk-out' && active.state.phase === 'inbound';
+  },
   scrap: () => window.__qaApp.duel.state.arena.worldJob.open.world.scrap,
   visualReady: () => window.__qaApp.visualReady,
   // The road around the car is built and drawn: no "PREPARING THE ROAD" over the picture.
@@ -102,7 +106,16 @@ export async function run(context) {
   await use();
   await wait('choose', "I'll pay the thirty-six scrap.");
   await evaluate('advance', .3);
-  await wait('beat', DOG_ID, 'homecoming');
+  await wait('beat', DOG_ID, 'walk-out');
+  // Back in the car, the driver stops beside the family and the dog at the gap by the last stack.
+  const wheelGap = place([POCKET_ID, 'wheel-gap']);
+  await evaluate('placeCar', place([POCKET_ID, 'car-turn']), wheelGap);
+  await wait('ready');
+  await evaluate('advance', .3);
+  await look('dog-family-waits-at-the-gap');
+  await evaluate('drive', wheelGap, 5, 30);
+  await evaluate('advance', .5);
+  await wait('aboard');
   const gate = tinTownGateFor(LAND).gate;
   const outside = {x: gate.x, z: gate.z + 70};
   if (scablandsFloorsAt(outside.x, outside.z, []) !== 1) throw Error('The gate approach must be off all decks.');

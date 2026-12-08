@@ -7,6 +7,7 @@ import {ROAD_REQUEST} from '../encounter-rule.js';
 import {POCKET_ID, POCKET_POSITIONS, pocketWrecks, RADIO_ID} from './radio-hill-voice-places.js';
 import {SPOKE_CART_SPOTS} from './finds-sites.js';
 import {forgePosts} from './people-forge.js';
+import {nameOf} from '../register.js';
 
 export const DOG_ID = story.id;
 export const CART_SITE = 'spoke-cart';
@@ -21,11 +22,14 @@ export const DOG_POCKET_SPOTS = Object.freeze({
   rim: [-26, 84], 'car-turn': [0, 64], 'wheel-gap': [10, 13], 'wreck-gap': [-9, 13],
   'watch-car': [26, 76], 'first-buggy': [-36, 50], 'second-buggy': [36, 50], spur: [-320, 260],
   vera: [5, 24], ned: [9, 20], 'dog-stack': [3.5, 26], 'dog-track': [-25, 22],
-  'vera-gap': [10, 11], 'ned-gap': [11.5, 14],
+  'vera-gap': [10, 11], 'ned-gap': [11.5, 14], 'dog-gap': [8, 12.5],
 });
-// Where the family and the dog wait at the Tin Town gate, inside it and clear of the cars that use it.
-const GATE_SPOTS = {vera: {x: GATE.x - 7, z: GATE.z - 7}, ned: {x: GATE.x - 9, z: GATE.z - 5},
-  dog: {x: GATE.x - 6, z: GATE.z - 4.5}, sack: {x: GATE.x + 6, z: GATE.z - 4}};
+// Where the family and the dog spend their night at the Tin Town gate: outside it (the gate's +z is the way out of
+// town), beside the east post and 7 to 10 m from the road through it, where a car arriving from the south sees them
+// to the right of the gate while Vera speaks, clear of the map in the screen's lower left (DOG-FINDS-POLISH). The dog
+// left at the gate alone sleeps on Moss's sacks inside it.
+export const GATE_SPOTS = Object.freeze({vera: {x: GATE.x + 7.5, z: GATE.z + 3}, ned: {x: GATE.x + 9.5, z: GATE.z + 2.2},
+  dog: {x: GATE.x + 7, z: GATE.z + 4.8}, sack: {x: GATE.x + 6, z: GATE.z - 4}});
 
 // The cart's spots belong to the place the Pocket stands in this land.
 export function cartSpotsFor(pocket) {
@@ -68,8 +72,8 @@ export const familyAtGate = world => world.open.threads[DOG_ID]?.end === 'family
   homeNight(world) === world.ledger.night;
 
 // Vera and Ned are at the wheel stack from the day the dog is met until somebody takes them home. They wait at the gap
-// beside the last stack after dark when a night pickup is promised, and they are out of sight while they ride in a
-// car or in Bess, or walk home with the driver.
+// beside the last stack once their toll is paid, or after dark when a night pickup is promised, and they are out of
+// sight while they ride in a car or in Bess.
 export function dogPeople(world, position, view = {}) {
   const record = world.open.threads[DOG_ID];
   if (!record) return [];
@@ -81,7 +85,7 @@ export function dogPeople(world, position, view = {}) {
   if (mission?.mission.kind === 'party-rescue' && mission.state.phase === 'escort') return [];
   const pocket = position(POCKET_ID);
   if (!pocket) return [];
-  const waiting = record.beat === 'night-pickup' && view.partOfDay === 'dark';
+  const waiting = record.beat === 'walk-out' || record.beat === 'night-pickup' && view.partOfDay === 'dark';
   const at = spot => pocketSpot(pocket, spot);
   return [post('vera-spoke', at(waiting ? 'vera-gap' : 'vera'), waiting ? 'stand' : 'work', POCKET_ID),
     post('ned-spoke', at(waiting ? 'ned-gap' : 'ned'), waiting ? 'stand' : 'work', POCKET_ID)];
@@ -94,13 +98,15 @@ export const DOG_PEOPLE = Object.freeze(['vera', 'ned'].map(spot =>
 
 const ON_THE_TRACK = new Set(['night-pickup', 'party-talk', 'party', 'party-with-rell']);
 const BY_VERA = new Set(['walk-down', 'pocket', 'pocket-wait', 'parrots-release']);
-const DOG_TRACK_OFFSET = 9;
-const DOG_LEAD = 24;
+// She runs 14 m ahead of the car and 6 m to the side of its line, as fast as a lean dog can, so a car going at the
+// 55 km/h of the hand drive keeps her in front of it (DOG-FINDS-POLISH).
+const DOG_TRACK_OFFSET = 6;
+const DOG_LEAD = 14;
 const DOG_WAITS_BEYOND = 70;
-const DOG_SPEED = 15;
+const DOG_SPEED = 20;
 
-// Where the dog is, as plain data for the look: {x, z, yaw, moving}, or null when she is out of sight (riding in the
-// car, walking home with her family, or gone). She keeps clear of every moving car: beside the door only while the
+// Where the dog is, as plain data for the look: {x, z, yaw, moving}, or null when she is out of sight (riding in a
+// car or in Bess, or gone). She keeps clear of every moving car: beside the door only while the
 // car is near the cart, on her own track beside the line to the rim, and away from the wrecks' mouth while anybody
 // drives or fights there.
 export const dogPose = (record, world, view, previous, dt, pocket) =>
@@ -137,6 +143,10 @@ function poseAt(record, world, view, previous, dt, pocket) {
     return {x: here.x + (goal.x - here.x) * step / left, z: here.z + (goal.z - here.z) * step / left,
       yaw: facing(here, goal), moving: step > 0};
   }
+  if (record.beat === 'walk-out') {
+    const mission = view.threadMission?.thread === DOG_ID ? view.threadMission : null;
+    return mission && mission.state.phase !== 'pickup' ? null : sit(pocketSpot(pocket, 'dog-gap'), pocketSpot(pocket, 'vera-gap'));
+  }
   if (BY_VERA.has(record.beat)) return sit(pocketSpot(pocket, 'dog-stack'), pocketSpot(pocket, 'vera'));
   if (ON_THE_TRACK.has(record.beat)) return sit(pocketSpot(pocket, 'dog-track'), pocketSpot(pocket, 'wheel-gap'));
   return null;
@@ -157,13 +167,18 @@ function dogFrame(record, {world, view, seconds = 0}, previous, _activeMission, 
   return {state: {seconds, pocket: ours, shown: leading || theirs, ...(dog ? {dog} : {})}, requests};
 }
 
-// The night watch comes out after the unpaid pickup, as Parrot warned, and chases the car on the road home.
+// The night watch comes out after the unpaid pickup, as Parrot warned, and chases the car on the road home. After a
+// paid walk-out, Vera says the family is aboard.
 const NIGHT_RESCUE = DOG_ID + '/night-rescue';
+const WALK_OUT = DOG_ID + '/walk-out';
 const WATCH = ['first-buggy', 'second-buggy'];
 function missionRequests(mission, context, place) {
-  if (mission.id !== NIGHT_RESCUE) return [];
   const aboard = context.previousEvents?.some(event => event.type === 'threadMissionMoment' && event.id === mission.id &&
     event.moment === 'aboard');
+  if (mission.id === WALK_OUT) return aboard ? (mission.lines ?? []).filter(row => row.moment === 'aboard').map((row, index) =>
+    ({type: 'say', lineId: mission.id + '/aboard/' + index, group: DOG_ID,
+      text: (nameOf(row.speaker) ?? row.speaker) + ': ' + row.words})) : [];
+  if (mission.id !== NIGHT_RESCUE) return [];
   const car = context.view?.carPosition;
   if (!aboard || !car) return [];
   return [{type: 'riders', id: mission.id, group: 'road-rats', fightToEnd: true,
