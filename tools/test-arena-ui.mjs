@@ -170,3 +170,24 @@ test('the UFO hops straight ahead in the arena, with no once-per-lap limit', () 
   Object.assign(s, {lateral: 16.5, headingError: Math.PI / 2});
   assert.equal(ufoDestination(duel).kind, 'blocked', 'no hop through the wall');
 });
+
+// STORY-EVERBURN-UNHOOK: a won world job that is not one of the Everburn's takes its own heading and offers no next job, and
+// the Everburn's own jobs keep their heading and their next job.
+test('a won job outside the Everburn has its own heading and no next-job button', () => {
+  const won = definition => arenaResultsScreen({arena: {mode: 'world-job', worldJob: {definition, job: {id: definition.id}},
+    result: {winnerId: 'player', settlementSaved: true, scrapEarned: 5}}}, views);
+  const town = won({id: 'town-haul-salvage', kind: 'town-job', name: 'Haul', eyebrow: 'THE TOWN', steps: [{kind: 'haul'}]});
+  assert.equal(town.eyebrow, 'THE TOWN', 'a job that names its heading keeps it');
+  assert.ok(!/NEXT JOB|ember-next-job/.test(town.actions), 'a town job has no next job');
+  const other = won({id: 'some-other-job', name: 'Some job', steps: [{kind: 'carry'}]});
+  assert.equal(other.eyebrow, 'THE SCABLANDS', 'a job with no heading of its own is on the Scablands');
+  assert.equal(other.title, 'SOME JOB');
+  assert.ok(!/NEXT JOB|ember-next-job/.test(other.actions), 'no next job for a job that is not the Everburn\'s');
+  assert.match(other.actions, /start-button[^>]*data-action="arena-yard"/, 'BACK TO THE YARD is the main button');
+  const hot = won({id: 'everburn-hot-delivery', number: 1, name: 'Hot Delivery', steps: [{kind: 'carry'}]});
+  assert.equal(hot.eyebrow, 'THE EVERBURN', 'the Everburn keeps its heading');
+  assert.match(hot.actions, /NEXT JOB: LIGHT THE TOWN/, 'and its next job');
+  const soup = won({id: 'everburn-hot-soup', name: 'Hot Soup', steps: [{kind: 'carry'}]});
+  assert.equal(soup.eyebrow, 'THE EVERBURN', 'a notice-board job keeps the Everburn heading');
+  assert.ok(!/NEXT JOB/.test(soup.actions), 'and has no next job');
+});
