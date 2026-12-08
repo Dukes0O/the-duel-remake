@@ -1447,15 +1447,211 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-MOTION-STORY.md"
 
-  # Found by PEOPLE-WHOLE-CHECK, 8 December 2026: the people who still own an old figure have no rebuild card.
+  # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
+  # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.
   - id: PEOPLE-REBUILD-OWN-BODIES
-    title: "Bodies of their own for the people still on old figures: Finch, Hetty, Bern, Sump, the growers, the Road Rats, Tin Town's three, the Bolts and Spokes, Brian, the town's crowd"
+    title: "Brian and the town view's crowd: jointed bodies, or a written reason each stays a fixed figure"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
+
+  # RETIRED-METHODS-AUDIT, 8 December 2026 (docs/board/audits/retired-methods.md).
+
+  - id: PEOPLE-REBUILD-OPEN-FIGURES
+    title: "Finch, the three growers, Hetty, Bern, Sump and the two Road Rats on bodies of their own"
     owner: "claude"
     model: "opus"
     cloud: "no"
     lane: "ART"
     size: "L"
     status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST, MARIGOLD-REBUILD]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-OPEN-FIGURES.md"
+
+  - id: PEOPLE-REBUILD-TIN-TOWN-FOLK
+    title: "Tin Town's cook, porter and child and its three residents on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
     needs: [PEOPLE-PHOTOS-REST]
     locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
+    details: "docs/board/cards/PEOPLE-REBUILD-TIN-TOWN-FOLK.md"
+
+  - id: PEOPLE-REBUILD-TRAVELLERS
+    title: "Maud and Kit Bolt and Vera and Ned Spoke on bodies of their own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-TRAVELLERS.md"
+
+  - id: ART-DOCS-TIDY
+    title: "The art docs teach one way to make a person and today's kits: ART_LINE, ASSET_PIPELINE, WASTELAND_WORLD, WASTELAND_ART, the Skyline page, the round limits"
+    owner: "claude"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ART-DOCS-TIDY.md"
+
+  - id: PEOPLE-STUDIES-RETIRE
+    title: "Delete the Rook studies, the first-person hand proofs and the September source sheets; the fighter scene checks a current crew body"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PEOPLE-STUDIES-RETIRE.md"
+
+  - id: ARMOR-KIT-NO-BOXES
+    title: "A kit that is loading or missing draws nothing and is reported; the box kit and its tests go"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "RENDER"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
+
+  - id: STORY-EVERBURN-UNHOOK
+    title: "Night 1 and the open land stop reading the Everburn's tables: places of their own, a results screen and a first note of their own"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/STORY-EVERBURN-UNHOOK.md"
+
+  - id: TOWN-PARTS-REHOME
+    title: "Move the town parts the open land and Home Ground use out of src/town into folders named for their use"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TOWN-PARTS-REHOME.md"
+
+  - id: TOWN-SWITCH-SPLIT
+    title: "Outposts, save points, tunnels, dust nights and paints take the switch of the work that uses them, not wasteland-town"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TOWN-SWITCH-SPLIT.md"
+
+  - id: DOCS-STORY-CHECKS-TIDY
+    title: "Story, town, lesson and check docs teach the current ways: head notes, the second-version lessons only, one release gate"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DOCS-STORY-CHECKS-TIDY.md"
+
+  - id: RELEASE-COVER-RULE-19
+    title: "The status page's release answer follows rule 19, or says why it is stricter"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RELEASE-COVER-RULE-19.md"
+
+  - id: RUNNER-RETIRE-OLD
+    title: "Remove the merge tier, the wide value, runSuites, --changed-since, the frozen suite order and integrate-lane.mjs"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RUNNER-RETIRE-OLD.md"
+
+  - id: P4-AUDIO-PIN-TODAY
+    title: "Record the sound bank's fingerprint once over today's bank and drop the exclusion lists"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/P4-AUDIO-PIN-TODAY.md"
+
+  - id: JANITOR-RETIRED
+    title: "Delete the dead scene names, the October test audit, the six kept change notes, the unreached town files and the Lab's unloaded models; trim the look sheets"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/JANITOR-RETIRED.md"
+
+  - id: SWITCHES-SETTLED-SWEEP
+    title: "Remove the off branches of switches that are on for good, the three lesson switches first"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SWITCHES-SETTLED-SWEEP.md"
+
+  - id: RETIRED-EVERBURN-AND-STRANDS
+    title: "Kyle: does the Everburn stay playable or only as parts, and do the 28 older story cards go? Then remove what goes"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "DESIGN"
+    size: "M"
+    status: "backlog"
+    waiting_on: "kyle"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RETIRED-EVERBURN-AND-STRANDS.md"

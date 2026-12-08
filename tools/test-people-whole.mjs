@@ -5,11 +5,11 @@
 // `node tools/test-people-whole.mjs` measures every body; `node tools/test-people-whole.mjs marigold` measures only the
 // bodies whose label holds that text, against their own rows of the list at the end.
 import assert from 'node:assert/strict';
-import {existsSync, readdirSync, readFileSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {Texture, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {ADULT_BODY, CHILD_SPREAD, HAND_PIECES, JOINT_CENTRE_ARM} from './people-limits.mjs';
-import {ASH_BODIES, CAST, CAST_BODIES, PROFILES, STORY_SOURCES} from '../src/world/cast.js';
+import {ASH_BODIES, CAST, CAST_BODIES, CAST_STAND_INS, PROFILES, STORY_SOURCES} from '../src/world/cast.js';
 
 const FOLK = STORY_SOURCES.folk;
 // The town view's crowd (src/town/view/town-walkers.js, TOWN_WALKER_MODELS.walkers).
@@ -292,22 +292,22 @@ wasteland/town/story-walkers/walker-g               arm foot handPieces       PE
 wasteland/town/story-walkers/walker-kid-a           foot handPieces           PEOPLE-REBUILD-BORROWERS
 wasteland/town/story-walkers/walker-vane            arm foot hand handPieces  PEOPLE-REBUILD-BORROWERS
 lab/brian                                           joints                    PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/bern             arm foot handPieces head  PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/finch            foot handPieces           PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/grower-1         arm foot hand handPieces  PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/grower-2         arm foot handPieces head  PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/grower-3         foot handPieces           PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/hetty            foot handPieces head      PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/road-rat-lamp    arm foot hand handPieces  PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/road-rat-lookout arm foot handPieces       PEOPLE-REBUILD-OWN-BODIES
-wasteland/scablands/open-figures-2/sump             arm foot handPieces       PEOPLE-REBUILD-OWN-BODIES
-wasteland/town/open-figures/tin-child               foot handPieces           PEOPLE-REBUILD-OWN-BODIES
-wasteland/town/open-figures/tin-cook                arm foot handPieces       PEOPLE-REBUILD-OWN-BODIES
-wasteland/town/open-figures/tin-porter              foot handPieces head      PEOPLE-REBUILD-OWN-BODIES
-wasteland/town/story-walkers/walker-b               arm foot handPieces       PEOPLE-REBUILD-OWN-BODIES
-wasteland/town/story-walkers/walker-e               foot handPieces head      PEOPLE-REBUILD-OWN-BODIES
-wasteland/town/story-walkers/walker-f               arm foot handPieces       PEOPLE-REBUILD-OWN-BODIES
-wasteland/town/story-walkers/walker-h               foot handPieces head      PEOPLE-REBUILD-OWN-BODIES
+wasteland/scablands/open-figures-2/bern             arm foot handPieces head  PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/finch            foot handPieces           PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/grower-1         arm foot hand handPieces  PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/grower-2         arm foot handPieces head  PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/grower-3         foot handPieces           PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/hetty            foot handPieces head      PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/road-rat-lamp    arm foot hand handPieces  PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/road-rat-lookout arm foot handPieces       PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/scablands/open-figures-2/sump             arm foot handPieces       PEOPLE-REBUILD-OPEN-FIGURES
+wasteland/town/open-figures/tin-child               foot handPieces           PEOPLE-REBUILD-TIN-TOWN-FOLK
+wasteland/town/open-figures/tin-cook                arm foot handPieces       PEOPLE-REBUILD-TIN-TOWN-FOLK
+wasteland/town/open-figures/tin-porter              foot handPieces head      PEOPLE-REBUILD-TIN-TOWN-FOLK
+wasteland/town/story-walkers/walker-b               arm foot handPieces       PEOPLE-REBUILD-TRAVELLERS
+wasteland/town/story-walkers/walker-e               foot handPieces head      PEOPLE-REBUILD-TRAVELLERS
+wasteland/town/story-walkers/walker-f               arm foot handPieces       PEOPLE-REBUILD-TRAVELLERS
+wasteland/town/story-walkers/walker-h               foot handPieces head      PEOPLE-REBUILD-TRAVELLERS
 wasteland/town/walkers                              joints                    PEOPLE-REBUILD-OWN-BODIES
 `.trim().split('\n').filter(Boolean);
 const board = readFileSync(new URL('../docs/board/board.yaml', import.meta.url), 'utf8');
@@ -319,3 +319,39 @@ for (const row of EXPECTED) {
 }
 console.log(chosen.length + ' bodies measured, ' + new Set(actual.map(row => row.split(' ')[0])).size + ' not whole');
 assert.deepEqual(actual.sort(), expected.sort(), 'a new body that is not whole, or a listed body that is now whole');
+
+// ---- The old shared figures are closed to new people ----
+// RETIRED-METHODS-AUDIT, P1 and P2 (8 December 2026). Marigold was built by copying an old figure four days after Kyle
+// chose the jointed base body for every person. The old figures stay only until their people have bodies of their own,
+// so no new file may read them and no new person may be drawn on them. Both numbers below may only fall: when a card
+// moves a person off an old figure, it lowers OLD_FIGURE_PEOPLE, and the last user of a file takes it off OLD_READERS.
+const OLD_FIGURE_FILE = /story-walkers\.(glb|py)|open-figures(-2)?\.(glb|py)|test-fighter\.(glb|py)|scablands\/folk\.glb|scablands-folk\.py|scablands_folk_body/;
+const OLD_READERS = `
+src/world/cast.js src/world/scablands-scene.js src/world/scablands-solids.js src/world/story-people-view.js
+tools/blender/open-figures-2.py tools/blender/open-figures.py tools/blender/scablands-folk.py
+tools/blender/story-walkers.py tools/blender/test-fighter.py tools/fidelity-sheet.mjs tools/people-photo-mask.py
+tools/scenarios/rigged-fighter.mjs tools/test-blender-output.mjs tools/test-crew-fighters.mjs tools/test-night-2.mjs
+tools/test-review-evidence.mjs tools/test-rigged-fighter.mjs tools/test-story-people.mjs tools/test-town-view-art.mjs
+`.trim().split(/\s+/);
+const OLD_FIGURE_PEOPLE = 56;
+const root = new URL('../', import.meta.url);
+const readers = [];
+function readersIn(dir) {
+  for (const name of readdirSync(new URL(dir, root))) {
+    const path = dir + name;
+    if (statSync(new URL(path, root)).isDirectory()) { if (name !== 'node_modules') readersIn(path + '/'); continue; }
+    if (!/\.(js|mjs|py|json)$/.test(name) || path === 'tools/test-people-whole.mjs') continue;
+    if (OLD_FIGURE_FILE.test(readFileSync(new URL(path, root), 'utf8'))) readers.push(path);
+  }
+}
+readersIn('src/');
+readersIn('tools/');
+assert.deepEqual(readers.sort(), [...OLD_READERS].sort(),
+  'a new file reads an old shared figure, which is closed to new people (docs/ART_LINE.md, "One foundation"), or a ' +
+  'listed file no longer does and leaves OLD_READERS');
+const oldSources = new Set([STORY_SOURCES.walkers, STORY_SOURCES.folk, STORY_SOURCES.tin, STORY_SOURCES['open-figures-2']]);
+const onOld = body => Boolean(CAST_BODIES[body]) && oldSources.has(CAST_BODIES[body].source);
+const oldPeople = Object.values(CAST).filter(person => onOld(person.body)).length +
+  CAST_STAND_INS.filter(row => onOld(row.body)).length;
+console.log(oldPeople + ' people still drawn on an old shared figure (at most ' + OLD_FIGURE_PEOPLE + ')');
+assert.ok(oldPeople <= OLD_FIGURE_PEOPLE, 'a person was added to an old shared figure; build a body of his or her own');

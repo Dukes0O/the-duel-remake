@@ -1,4 +1,8 @@
-"""Dress the Walkers' photographic skins and export the Glasshouse, Radio Hill and Rats.
+"""CLOSED to new people (Kyle, 8 December 2026): add no person to this file. A person is built on the jointed base
+body by docs/ART_LINE.md, "A person, whole, before any detail", and tools/test-people-whole.mjs fails a new reader
+of this figure or a new person drawn on it. This file is deleted with its last person (RETIRED-METHODS-AUDIT, P1).
+
+Dress the Walkers' photographic skins and export the Glasshouse, Radio Hill and Rats.
 
 Marigold's head and hair are carved and painted from portraits derived from Auntie Solder's (MARIGOLD-FACE), a
 stand-in until her own photographs exist and MARIGOLD-REBUILD builds her whole on the jointed base body.

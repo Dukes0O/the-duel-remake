@@ -166,14 +166,16 @@ stand-in derived from Auntie Solder's photographs, and nobody is finished from a
   over a faded blue work shirt, a sage scarf, worn brown leather work gloves, trousers with soil at the knees, work
   boots. Her tin brim is built in code, so she is bareheaded in the photographs.
 
-Part 11, the people who still own an old figure (`PEOPLE-REBUILD-OWN-BODIES`), added by PEOPLE-WHOLE-CHECK on
+Part 11, the people who still own an old figure (`PEOPLE-REBUILD-OPEN-FIGURES`, `-TIN-TOWN-FOLK`, `-TRAVELLERS` and
+`PEOPLE-REBUILD-OWN-BODIES`), added by PEOPLE-WHOLE-CHECK on
 8 December 2026. Each is described by his or her row in `CAST` (`src/world/cast.js`), the thread that names him or her,
 and the figure the game draws today; choose the rest and write it in the notes:
 
 - **The Glasshouse and Radio Hill:** Finch (a boy of twelve, small, Marigold's grandson), Hetty (a woman in a coat of
   seat covers, who keeps the news stall), Bern (a woman), and three of the growers.
 - **The Road Rats:** Sump (a man, who keeps the pass on the Mall Road), the lamp man and the lookout.
-- **Tin Town:** the cook, the porter and the child.
+- **Tin Town:** the cook, the porter and the child, and the three residents (`tin-town-resident-1` to `-3` in
+  `scablands/folk.glb`).
 - **Night 2's walkers' road:** Maud Bolt (a woman in a work coat), Kit Bolt (a slight man in canvas work clothes),
   Vera Spoke (a woman in a travelling coat) and Ned Spoke (a slight teenage boy in patched travelling clothes).
 - **The Lab:** Brian, as the Lab draws him today.

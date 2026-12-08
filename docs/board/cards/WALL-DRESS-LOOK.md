@@ -12,8 +12,8 @@ Claude's card (drawing). Left over from WALL-KEPT-LOOK, fixed 8 December 2026. B
   greets him as if he wore them. The pictures `close-jacket` and `close-tag` in the `look-wall-town-people` scenario
   show him so.
 
-**What to draw.** The jacket as Ratchet's workers wear it (`wall-town-figures-look.js`): heavy, worn cloth with
-sleeves, open at the front, cut from his own body the way WALL-KEPT-LOOK (fixed 8 December) cut the apron
+**What to draw.** The jacket as Ratchet's workers wear it: heavy, worn cloth with
+sleeves, open at the front, cut from his own body the way WALL-KEPT-LOOK (closed 8 December) cut the apron
 (`src/world/open/looks/wall-town-kept-look.js`, which measures the drawn figure and follows its bones). The jacket's
 sleeves follow both arm bones as well as the trunk. The tag as a small card on a cord round his neck, lying on his
 chest. His arms swinging through the crate he carries are PEOPLE-MOTION-CREW's: a carry pose in the rig, with the

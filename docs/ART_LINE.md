@@ -999,10 +999,13 @@ used.
 **One foundation.** Every person a player can meet stands on the jointed base body (the next section), which brings
 the hands, the feet and the joints. Nobody new is built any other way. A card that changes a person still on an
 older figure moves that person onto the base body instead of patching the old figure. The older figures are the
-tube figures of `tools/blender/story-walkers.py` and the builders that borrow from it (`open-figures.py`,
-`open-figures-2.py`, the Scablands folk and the town walkers) and the box stand-in in `src/onfoot-figures.js`; the
-borrowers' batches (`PEOPLE-REBUILD-BORROWERS-*`) move their people. A card about a person names the whole person,
-never only a face or a coat.
+tube figures of `tools/blender/story-walkers.py` (rigged on the September study figure, `test-fighter.py`), the
+builders that copy them (`open-figures.py`, `open-figures-2.py`), the carved Rook of the Scablands folk
+(`scablands-folk.py`) and the box stand-in in `src/onfoot-figures.js`. Those builders are closed: each says so on its
+first line, and `tools/test-people-whole.mjs` fails when a new file reads one of their figures or a new person is drawn
+on one. The rebuild cards move their people (`PEOPLE-REBUILD-BORROWERS-*` and the batches of
+`PEOPLE-REBUILD-OWN-BODIES`), and each file is deleted with its last person. A card about a person names the whole
+person, never only a face or a coat.
 
 **The first check, standing still, before any face work.** `tools/test-people-whole.mjs` stands every body a player
 can meet in its rest pose (it reads them from the game's own tables: `CAST_BODIES`, the Ash men, the Scablands folk

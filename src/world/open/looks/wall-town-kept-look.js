@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createGrainWear} from './dace-look-kit.js';
 
-// The canvas, leather and steel of Ratchet's works, and the paper of its guards' armbands (wall-town-figures-look.js).
+// The canvas, leather and steel of Ratchet's works, and the paper of its guards' armbands.
 const CANVAS = 0x66523b, WEBBING = 0x43372a, LEATHER = 0x3e352b, STEEL = 0x50544f, PAPER = 0xb6a37c, INK = 0x202825;
 const BONES = ['pelvis', 'chest', 'neck', 'thighL', 'thighR', 'shinL', 'shinR', 'upper_armL', 'forearmL'];
 const B = Object.fromEntries(BONES.map((name, i) => [name, i]));
