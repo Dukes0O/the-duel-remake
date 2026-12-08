@@ -19,6 +19,11 @@ player's hands, so there is nothing to place:
 3. `tools/test-crew-motion.mjs` judges each through its carry, as it judges the crate (`CARRY_GRIP`, nothing through
    the body).
 
+4. Claude's look at the merge (8 December): from the front, the crate and the tin panels sit in the hands by
+   their handles and ends. In `look-wall-town-people`'s `close-crate-behind`, the walker's right hand looks off the
+   crate, and in `close-crate-panels` the left hand hovers above the sheets' end. Measure the hand-to-grip distance in
+   those two frames first; change the hold only if the measure agrees with the picture.
+
 ## Checks
 
 `test-crew-motion`, the suites that name the files changed, the dry pump's browser scenes and the four guards.
