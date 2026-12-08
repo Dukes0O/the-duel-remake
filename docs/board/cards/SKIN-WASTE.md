@@ -1,5 +1,7 @@
 # SKIN-WASTE
 
+**Claude, 8 December 2026,** from a review of the finished sessions: the cloud session claimed on 26 November left no branch and no pull request, so the claim is released and the card starts again from here.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 Eight new paint finishes in `src/paint-presets.js`, appearance values only: Rust Patina, Salt Bleach, Desert Sand, Boneyard Silver, Scrap Patchwork, Bowl Flame, Soot Black and Hazard Stripe. Each must look gritty on the Titan, the rally car and a supercar. Priced in scrap, shown only with `wasteland-town` on. Check the existing paint tests still pass unchanged. Make a comparison sheet in Blender per `tools/blender/kit-sheet.py` for Claude to judge. Ember stays Tin Town's own.

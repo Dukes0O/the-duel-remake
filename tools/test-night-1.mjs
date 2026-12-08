@@ -7,6 +7,7 @@ import {worldKnockoutFade, worldReturnNotice} from '../src/screen-hud.js';
 import assert from 'node:assert/strict';
 import {stunActor} from './taser-contact-fixture.mjs';
 import {readFileSync} from 'node:fs';
+import {FIRST_NIGHT_PLACES} from '../src/story/chapter-places.js';
 import {night1Job, followNight1Road, talkCamera, NIGHT_1_WAYS, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES, NIGHT_1_DINER, night1Page} from '../src/world/jobs/night-1.js';
 import {freshNight1Pot, night1RoadAt, coolNight1Pot, stepNight1Drive, stepNight1Lamp, onNight1Bridge, night1Recovery,
   NIGHT_1_BREAKOUT, NIGHT_1_ROAD_RISK} from '../src/world/jobs/night-1-rule.js';
@@ -980,6 +981,16 @@ for (const seed of [1, 29, 1989]) {
     assert(distanceToRoad(pole.x, pole.z, ROAD_NET.road('east-road').points) > 30,
       'the drive 8 poles stand well outside the driving line');
   }
+}
+// STORY-EVERBURN-UNHOOK: Night 1's first note is its own copy of Hollis's words (five-cold-nights.md section 13), and the
+// chapter takes its yard, start and braziers from the table of shared places, not from the Everburn's job table.
+assert.equal(NIGHT_1_SCENES.note.thoughts.length, 1);
+assert.match(NIGHT_1_SCENES.note.thoughts[0], /^Driver, Tin Town's forge has gone cold, .* A woman named Cinder is waiting at the back gate of our yard with a pot of fire\. .* Go and talk to her\. Hollis$/);
+{
+  const job = night1Job(1);
+  assert.deepEqual(job.steps[0].carStart, FIRST_NIGHT_PLACES.carStart, 'Night 1 starts the car where the shared places say');
+  assert.deepEqual(NIGHT_1_SITES.yard, FIRST_NIGHT_PLACES.cinder.place, "and its yard is Cinder's place");
+  assert.deepEqual(job.steps.find(step => step.id === 'east-road').braziers, FIRST_NIGHT_PLACES.braziers, 'and its braziers are the shared braziers');
 }
 console.log('PASS Night 1: routes, questions, bridge answers, Dot, lamp, losses, old saves, replay, retry, recovery, words, maps and Night 2 stock.');
 

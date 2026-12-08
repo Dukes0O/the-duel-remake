@@ -1,7 +1,7 @@
 import {controlCaption as line, controlKey} from '../control-text.js';
 // The Far Side's words (docs/story/the-far-side.md section 4), word for word. Captions use the radio click; no voice
-// file and no new sound cue. The ids are the story page's own (`far.*`), so they register as town captions, as the
-// railway strand's do (src/story/rail-lines.js). The caller fills the placeholders: {machine} is the name the player
+// file and no new sound cue. The ids are the story page's own (`far.*`), so they register as town captions. The
+// caller fills the placeholders: {machine} is the name the player
 // gives the boring machine (Mabel by default), {apprentice} is the apprentice's name, and far.4.survey's {distance},
 // {rise}, {higher}, {up} and {grade} come from the line the machine has to hold. Words only: nothing here changes a
 // race, a job or a save.

@@ -1,8 +1,9 @@
-// SHIPS-DECKS: the job-level `vehicle` field (docs/story/ships-in-the-sand.md section 6). A job picks one of the player's own
+// SHIPS-DECKS: the job-level `vehicle` field (the strand's page is set aside, docs/story/strands-set-aside.md). A job picks one of the player's own
 // cars, or lends one for the run when they have none, and a lent drive leaves the save exactly as it was.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {jobVehicleChoice, jobForRun} from '../src/world/jobs/job-vehicle.js';
+import {controlCaption} from '../src/control-text.js';
+import {SHIPS_JOBS} from './fixtures/deck-jobs.mjs';
 
 const values = new Map();
 globalThis.localStorage = {
@@ -15,15 +16,12 @@ const {App} = await import('../src/app.js');
 const {createFeatureFlags} = await import('../src/feature-flags.js');
 const {finishArenaEvent, stepArenaEvent} = await import('../src/arena/arena-event.js');
 const {isCarUnlocked} = await import('../src/progression.js');
-// The Ships lines are word for word in src/story/ember-lines.js; SHIPS-JOBS registers them with its job file. Here, as it will.
-const {SHIPS_CAPTIONS} = await import('../src/story/ember-lines.js');
+// Big Mo's loan line, word for word as the strand's script had it, registered here for this suite only.
 const {registerStoryLines, unregisterStoryLines, captionRecord} = await import('../src/story/story-lines.js');
-if (!captionRecord('story.ships.6.mo')) registerStoryLines('ships-decks-test', {captions: SHIPS_CAPTIONS});
+if (!captionRecord('story.ships.6.mo')) registerStoryLines('ships', {captions: {'story.ships.6.mo': controlCaption('Big Mo',
+  'Owns neither the Titan nor the rally car', 'LADIES AND GENTLEMEN AND ALSO DOGS, THE SHOW TRUCK IS OUT ON LOAN! PLEASE DO NOT SCRATCH IT! HE SAID PLEASE!')}});
 
-// The Gatehouse's own field, as the story page writes it (section 5).
-const page = readFileSync(new URL('../docs/story/ships-in-the-sand.md', import.meta.url), 'utf8');
-const block = page.slice(page.indexOf('## 5. The job list, as data')).match(/```js\n([\s\S]*?)```/)[1];
-const {SHIPS_JOBS} = new Function(`${block.replace(/^export /gm, '')}\nreturn {SHIPS_JOBS};`)();
+// The Gatehouse's own field, as the job data writes it (tools/fixtures/deck-jobs.mjs).
 const gatehouse = SHIPS_JOBS.find(job => job.id === 'ships-the-gatehouse'), underTow = SHIPS_JOBS.find(job => job.id === 'ships-under-tow');
 const ridge = gatehouse.vehicle;
 assert.deepEqual(ridge.oneOf, ['titan_monster', 'dusthawk_rally']);
@@ -119,5 +117,5 @@ const withoutPay = text => JSON.parse(JSON.stringify(text), (key, value) => {
   assert.equal(app.duel.state.arena.worldJob.definition.vehicleLent, undefined);
 }
 
-unregisterStoryLines('ships-decks-test');
+unregisterStoryLines('ships');
 console.log('job vehicle: own car, lent car, work vehicle and an unchanged save passed');

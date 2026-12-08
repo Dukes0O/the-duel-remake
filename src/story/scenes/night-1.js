@@ -1,6 +1,5 @@
 // Five Cold Nights section 13. Authored words; rules live in night-1.js.
 // Words follow Kyle's prose standard of 1 December 2026: plain, direct, full sentences.
-import {EMBER_NOTE} from '../ember-lines.js';
 const line = (speaker, words, delivery = {}) => ({speaker, words, ...delivery});
 const cinder = words => line('cinder', words);
 const auntie = words => line('auntie-solder', words);
@@ -10,6 +9,9 @@ const scene = (...lines) => ({lines});
 const choice = (id, words, thought, detail) => ({id, words, ...(thought ? {thought} : {}), ...(detail ? {detail} : {})});
 export const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 export const countWord = n => COUNT_WORDS[n] ?? String(n);
+// Hollis's note stands as it is written (five-cold-nights.md section 13). Night 1 keeps its own copy of the words, so that it
+// does not read them from the Everburn's lines (STORY-EVERBURN-UNHOOK).
+export const NIGHT_1_NOTE = "Driver, Tin Town's forge has gone cold, and without a forge nobody can make boiler parts. A woman named Cinder is waiting at the back gate of our yard with a pot of fire. She has a bad attitude, and I like her. Go and talk to her. Hollis";
 export const NIGHT_1_CUES = Object.freeze(['night.one.grey', 'night.one.lamp', 'night.one.oven']);
 // GIRDER-SACK-READABLE: Cinder's warning for the Girder Bridge, said on the radio in the bridge talk while the talk holds
 // the controls, and carried by the rule's warning as the falls begin (src/world/jobs/night-1.js). Said during the drive,
@@ -27,7 +29,7 @@ export const NIGHT_1_MARKS = Object.freeze({
   'night-1-car-at-dawn': 'Your car will be towed in at dawn.',
 });
 export const NIGHT_1_SCENES = {
-  note: {thoughts: [EMBER_NOTE.text]},
+  note: {thoughts: [NIGHT_1_NOTE]},
   gate: {
     fixedQuestions: true,
     ...scene(

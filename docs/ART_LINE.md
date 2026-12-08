@@ -349,7 +349,7 @@ on each side, and check that an open seat has supports underneath its photograph
   photo laid straight on, so that it shows bare metal where the canvas stops. Build the cloth as one
   draped surface from its hanging edge up to the crown, drawn in to the tank at that edge. Close the
   ends with the end photos as thin traced plates. Flat slabs of cloth standing beside a tank fail from
-  every angle. See `town-peace-props.py`.
+  every angle.
 - **Choosing a vehicle's size.** Measure the same height on the side and front photos. Their ratio
   gives the width that goes with a length. The tanker's invented 11.2 m made its end photos 40% too
   narrow for its height, which squashed the goggles and tilted the look of everything.

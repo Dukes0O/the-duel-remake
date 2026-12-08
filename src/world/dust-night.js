@@ -1,4 +1,4 @@
-// `weather: 'dust-night'` on a job step (SHIPS-DECKS, docs/story/ships-in-the-sand.md section 6): the step runs at night in thick
+// `weather: 'dust-night'` on a job step (SHIPS-DECKS; the strand is in docs/story/strands-set-aside.md): the step runs at night in thick
 // dust, with short sight and the lighthouse beam sweeping. View only. Nothing here is written to race state and no rule reads it:
 // the renderer asks `dustNightOf(state)` each frame, and the answer comes from the job's own data. Pure: no DOM, no Three.js.
 import {LIGHTHOUSE_LAMP} from './deck-plates.js';

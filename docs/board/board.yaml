@@ -184,18 +184,17 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "backlog"
-    needs: [SUMMIT-HELI-RESCUES]
+    needs: []
     locks: []
     flag: "rescue"
     details: "docs/board/cards/RESCUE-FINISH.md"
 
   - id: WILD-ART-SRC
-    title: "Source local animals for every course (North woods first)"
+    title: "Source local animals for every course: what is still owed (the wildcat and the wolf-tracks decal)"
     owner: "claude"
     lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "claude-h3-finish-2026-11-03"
+    size: "S"
+    status: "ready"
     needs: []
     locks: []
     flag: "wildlife"
@@ -530,8 +529,7 @@ tasks:
     owner: "claude"
     lane: "UI"
     size: "S"
-    status: "building"
-    claimed_by: "Claude cloud (Sonnet), 26 November 2026"
+    status: "ready"
     needs: []
     locks: []
     details: "docs/board/cards/SKIN-WASTE.md"
@@ -574,8 +572,7 @@ tasks:
     owner: "claude-cloud"
     lane: "UI"
     size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 19 November 2026: round 1 merged behind far-rain (dev); round 2 of the look on branch cloud/FAR-RAIN-2 from Claude's verdict in docs/board/looks/far-rain/round-1-review.md"
+    status: "ready"
     needs: ["TUNNEL-TRIAL"]
     locks: []
     details: "docs/board/cards/FAR-RAIN.md"
@@ -1180,18 +1177,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
 
-  - id: STORY-EVERBURN-UNHOOK
-    title: "Night 1 and the open land stop reading the Everburn's tables: places of their own, a results screen and a first note of their own"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/STORY-EVERBURN-UNHOOK.md"
-
   - id: TOWN-PARTS-REHOME
     title: "Move the town parts the open land and Home Ground use out of src/town into folders named for their use"
     owner: "codex"
@@ -1350,18 +1335,6 @@ tasks:
     details: "docs/board/cards/RADIO-DESIGN.md"
 
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
-  - id: RETIRED-STRANDS-REMOVE
-    title: "Remove the Ships, Sea Works, railway, Notice Board and peace strands, keeping one paragraph of each idea"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RETIRED-STRANDS-REMOVE.md"
-
   - id: RETIRED-EVERBURN-REMOVE
     title: "Remove the Everburn's six-job flow, its notice board, screens and suites, keeping every part Five Cold Nights and the gas run use"
     owner: "claude"
@@ -1370,7 +1343,7 @@ tasks:
     lane: "QA"
     size: "M"
     status: "ready"
-    needs: [STORY-EVERBURN-UNHOOK]
+    needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
 

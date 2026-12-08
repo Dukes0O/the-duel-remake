@@ -39,7 +39,7 @@ water men's surveyor, who is exact, tired and fair, reads everything from a prin
 what the cards say.
 
 **How this keeps to what the pages say of Mrs Vane.** She never raises her voice, she has a survey done first, and her
-people park across a well that somebody else drank from and charge for it (`docs/story/the-polite-letter.md`, the kiosk
+people park across a well that somebody else drank from and charge for it (`docs/story/strands-set-aside.md`, the kiosk
 at Dot's Diner). Her people apologise before everything they do. All of that is here. **Nobody in this storyline says
 her name.** Her people call her "the Office", and Miss Pell has never met her. That keeps the note signed V. and her
 first letter, which come years later in the town's own story, as the first time the player learns who she is. The

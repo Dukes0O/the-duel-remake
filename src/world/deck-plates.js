@@ -1,11 +1,11 @@
 import {canUseFrom} from './jobs/steps/reach.js';
-// Still plates and ladders for climbing on foot (SHIPS-DECKS, docs/story/ships-in-the-sand.md section 6): the decks of the three
+// Still plates and ladders for climbing on foot (SHIPS-DECKS; the strand is in docs/story/strands-set-aside.md): the decks of the three
 // ships at Deck Town, the top of Patience's mast and the three landings of the lighthouse stairs. A plate is a flat outline at one
 // height; a ladder joins the ground or one plate to the next. One press of F at a ladder's foot takes the fighter to its top (and
 // at its top, back down to its foot), the way the Iron Mule's roof plates take a rider up (MULE-RAILS, src/world/jobs/steps/board.js),
 // except that these plates never move. A fall keeps the step's place and puts the fighter on the ground beside the ship.
 //
-// Heights are the job data's own (ships-in-the-sand.md section 5): a place's `y` on a deck or a stair is the height of its plate.
+// Heights are the job data's own (tools/fixtures/deck-jobs.mjs): a place's `y` on a deck or a stair is the height of its plate.
 // Positions are in the job's frame, x east and z south, the same numbers the job's places use. Pure: no DOM, no Three.js.
 
 import {LAND} from './scablands-names.js';

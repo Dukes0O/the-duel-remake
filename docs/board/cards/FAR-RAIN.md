@@ -1,5 +1,7 @@
 # FAR-RAIN
 
+**Claude, 8 December 2026,** from a review of the finished sessions: round 1 is merged behind `far-rain` (dev). Round 2 was to be built on `cloud/FAR-RAIN-2`, but that branch was never pushed, so round 2 starts again from Claude's verdict in `docs/board/looks/far-rain/round-1-review.md`.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 Rain, view only, in `src/render/` files of its own, with a switch per region: a single drop on the glass first, then more, wet ground and puddles, a grey sky, and `far.rain` coming in slowly. No race rule changes. No released course uses it, and each stays byte for byte the same.
