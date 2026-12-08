@@ -3,6 +3,7 @@ import {DUSK_START} from '../../src/world/open/day-rule.js';
 import {HOME_CROPS} from '../../src/world/open/content/home-ground.js';
 import {newHome, greenhousePots, groundPoint, readableHome} from '../../src/world/open/home-rule.js';
 import {newWorld} from '../../src/world/open/open-record.js';
+import {homeTowerPose} from '../../src/world/open/home-raid-rule.js';
 import {pageSource} from './open-home-ground.mjs';
 
 const source = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
@@ -51,6 +52,10 @@ export async function run(context) {
   const selected = process.env.HOME_SNEAKS_FRAME ?? null;
   if (selected && !cases.some(row => row.name === selected)) throw Error('Unknown greenhouse review frame: ' + selected);
   for (const scenario of cases.filter(row => !selected || row.name === selected)) {
+    // A manned tower's lookout stands where the game's climb ends, at the ladder head. When this scene set him straight
+    // onto the deck from the yard, the game stood him in the rail's corner, and from then on it searched for a free place
+    // to stand on every step: a ten-second part took 14 s instead of 3, and one passed the minute limit on the night of
+    // 8 December 2026.
     await context.evaluate(source((scenario, playerAt, dusk) => {
       document.querySelector('#home-sneak-still')?.remove();
       const app = window.__qaApp, {duel} = app, {state, course} = duel;
@@ -67,7 +72,7 @@ export async function run(context) {
       job.open.partOfDay = job.definition.open.partOfDay = 'day';
       const {x, z} = playerAt, {s, lateral} = course.nearest(x, z);
       let land; window.__render.scene.traverse(node => { if (node.name === 'The Scablands') land = node; });
-      const y = land.userData.drawnGroundHeightAt(x, z);
+      const y = playerAt.y ?? land.userData.drawnGroundHeightAt(x, z);
       Object.assign(state.fighter, {x, y, z, s, lateral, groundY: y, yaw: 0, health: state.fighter.maxHealth, knockedDown: false});
       window.__homeSneakQaStep = () => {
         state.paused = false;
@@ -110,7 +115,7 @@ export async function run(context) {
         return {seen: true, seconds: raid.seconds, phase: job.open.partOfDay, at: rat.position};
       };
       return true;
-    }, scenario, groundPoint(2, 16), DUSK_START));
+    }, scenario, scenario.tower ? homeTowerPose({row: scenario.tower, progress: 1}) : groundPoint(2, 16), DUSK_START));
     let sample;
     for (let part = 0; part < 16 && !sample?.seen; part++) {
       // A new raid body can pause simulation while its graphics prepare between chunks.
