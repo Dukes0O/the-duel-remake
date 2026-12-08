@@ -1071,19 +1071,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-APPRENTICE-HEARTH-PRESS.md"
 
-  - id: WALL-KEPT-LOOK
-    title: "The works apron reads as an apron and a carried crate as a crate with its mark"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/WALL-KEPT-LOOK`, the Ratchet line, a new cloud session), since 14:05, 6 December 2026"
-    needs: []
-    locks: ["wall-town-look"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-KEPT-LOOK.md"
-
   - id: WALL-PEOPLE-POSTS
     title: "Ratchet: the eleven posts nobody can reach and the seven that need too long a search, decided post by post"
     owner: "claude-cloud"
@@ -1097,15 +1084,15 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-POSTS.md"
 
-  # Left over from WALL-KEPT-LOOK, 8 December 2026.
+  # Left over from WALL-KEPT-LOOK (closed 8 December 2026).
   - id: WALL-DRESS-LOOK
-    title: "Ratchet: the work jacket and the hung tag drawn on him, and his arms holding the crate he carries"
+    title: "Ratchet: the work jacket and the hung tag drawn on him"
     owner: "claude"
     cloud: "yes"
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: [WALL-KEPT-LOOK]
+    needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-DRESS-LOOK.md"
@@ -1117,21 +1104,10 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: [WALL-KEPT-LOOK, WALL-PEOPLE-POSTS]
+    needs: [WALL-PEOPLE-POSTS]
     locks: ["wall-town-look"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-ASKS-LOOK.md"
-
-  # Found from WALL-KEPT-LOOK's stride pictures, 8 December 2026.
-  - id: PLAYER-WALK
-    title: "The player's legs walk by the people's recipe: feet planted, stride from his own leg, the cycle keeping pace with the ground"
-    owner: "claude"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/PLAYER-WALK.md"
 
   - id: LAMP-PLAY
     title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"

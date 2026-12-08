@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-Claude's card (drawing). Moved here from WALL-KEPT-LOOK on 8 December 2026, which kept to the apron, the armband and
+Claude's card (drawing). Moved here on 8 December 2026 from WALL-KEPT-LOOK (fixed the same day), which kept to the apron, the armband and
 the carried crate. Behind `under-the-wall` (`dev`). Drawing only: no rule, number or save changes here.
 
 **The faults.**
