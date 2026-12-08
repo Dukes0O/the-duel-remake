@@ -68,16 +68,16 @@ down out of the dark on bikes and buggies, each heading for one section of the w
   pixel edges: a black night, a rust wall, a bone-white cart, red raiders, yellow firepots and grey scrap, with
   SCORE and HIGH at the top, the wave under them, and the hopper and spare carts along the bottom. The letters are a
   small block alphabet drawn in code, not a font.
-- **What a player hears.** Short beeps made in code with the browser's sound maker, no sound files: `arcade.scrap-in`
-  (the price drops into the slot), `arcade.shot`, `arcade.empty` (the click of an empty hopper), `arcade.raider-hit`
-  (a buggy or the rig takes a shot and rides on), `arcade.raider-down`, `arcade.pot-down`, `arcade.catch`, `arcade.wall-hit`, `arcade.cart-lost`, `arcade.wave`, `arcade.rig`, `arcade.extra-cart`,
-  `arcade.game-over` and `arcade.high-score`. None plays while the game is muted or paused. Paying in the shed
-  uses the open land's existing `open.scrap.paid`.
+- **What a player hears.** Short beeps made in code with the browser's sound maker, no sound files. The game's own,
+  made in its folder: a shot, the click of an empty hopper, a buggy or the rig taking a shot and riding on, a raider
+  down, a firepot down, a catch, a wall hit, a cart lost, a new wave, the rig, an extra cart and the end of the go. The
+  cabinet's own: the price dropping into the slot (`arcade.scrap-in`) and a new row on the board
+  (`arcade.high-score`). None plays while the game is muted or paused. Paying in the shed uses the open land's
+  existing `open.scrap.paid`.
 - **Controls.** Left and right arrows, or A and D, move the cart. Space or F fires, and holding it keeps firing.
-  Pressing B twice ends a go early, and the score still counts. Escape pauses the game, as everywhere. The joystick
-  works through the same table of controls: the stick's left and right move the cart as far as it is pushed, and the
-  trigger or any face button fires. At the initials, up and down (or the stick) change the letter, a letter key types
-  it, and fire takes it.
+  Escape leaves the go and returns to Tin Town, and the score so far still counts; P pauses and M mutes, as everywhere.
+  The joystick comes later through the same keys (the stick as the arrows, the buttons as Space and F), as
+  `docs/ARCADE.md` says.
 
 **The building: Odessa's forge shed** (`forge-shed`), which a player can already enter (OPEN-DOORS). The cabinet
 stands against the east wall in the south half of the room, with its screen facing into the room. The forge is Tin
@@ -95,7 +95,7 @@ every part of the day. The scrap is taken once, by the open land's own scrap eff
 use), in the moment the go starts. With too little scrap the cabinet takes nothing and the caption says, for example,
 "A go on the cabinet costs 10 scrap. You have 4, so you need 6 more."
 
-**The high-score board** keeps eight rows of three initials, a score and the wave reached. It starts with Tin Town's
+**The high-score board** keeps eight rows of three initials and a score. It starts with Tin Town's
 people on it (Odessa, Auntie Solder, Moss, Finch, Dot, Cinder, Wim and Tally, from 4,000 down to 150) so that there is
 a score to beat, and even a first go in which the player never moves makes the bottom row. It is
 kept in the browser's game storage under its own key, `duel_arcade_hold_the_wall_v1`, beside the sound and picture settings:
@@ -104,28 +104,53 @@ backup copies it along with those settings. So the cabinet's only change to a pl
 the shed shows the board between goes, and the board shows again after each go. A damaged or unreadable entry shows
 the starting board and is written over only by the next score. The checks give the board memory-only storage.
 
-**The owner, and room for a second game** (Kyle's note of 8 December 2026). The cabinet is Odessa's. She found it
-dead at the Dead Mall, carried it home and made it run, and its marquee says so under the game's name: MADE GOOD BY
-ODESSA. Later, Odessa may treat a player Tin Town thinks well of to a second game, a new one and quite different; this
-card does not build that offer or that game. The cabinet is built so a second game needs no rework: a game is one entry
-in `src/arcade/arcade-games.js` (its rules, its price, its board's own key, its starting board) and one in
-`src/arcade/arcade-screens.js` (its pictures, sounds and help line), and the open land's part says which game the
-cabinet plays. The cabinet's screen, its model in the shed, the part and the talk that carries a go take a game by its
-id and name no game of their own. Every game plays on the same 224 by 288 screen with the same controls, and each
-keeps its own board.
+**The owner.** The cabinet is Odessa's. She found it dead at the Dead Mall, carried it home and made it run, and its
+marquee says so under the game's name: MADE GOOD BY ODESSA (Kyle's note of 8 December 2026).
+
+**The cabinet is a launcher** (Kyle's second note of 8 December 2026, settled here before the code changed). The
+contract, the way to add a game and the checks every game passes are in `docs/ARCADE.md`; in short:
+
+- Each game lives in its own folder, `arcade/games/<game-id>/`, with its own entry page and code. It imports nothing
+  from `src/`, and nothing in `src/` imports from `arcade/games/`. Hold the Wall is the first folder,
+  `arcade/games/hold-the-wall/`: its rules in `rules.js` (pure, so the headless suite tests them), its pictures and
+  beeps in `screen.js`, and the page that plays a go in `main.js`.
+- `arcade/registry.js` lists each game on one line: id, title, price, best score, the kind of cabinet, its owner and
+  where the cabinet stands (building, spot and facing). Adding a game means a folder and one line, and nothing else
+  changes: both builds, the cabinet's model and solid, the open land's part and the boards read the registry.
+- What games share is in `arcade/kit/`: the block letters and colours, beeps made in code, the link to the cabinet and
+  a page that scales the 224 by 288 screen to the window and steps the game. The cabinet in `src/` uses the kit's
+  letters for its own screens.
+- The cabinet takes the scrap and shows its start screen, full window, with the game's title and the player's initials
+  from the first three letters of the player's name; up, down and letter keys change them, and fire starts. It then
+  opens the game's page in a frame that fills the window, passing the initials, the board's top score, the go's seed
+  and whether the sound is muted. The cabinet keeps the keyboard and passes keys to the frame, so the window never
+  loses focus (losing it pauses the whole game). The game sends `ready`, its score as it changes, and `over` with the
+  final score; the cabinet then shows the board with the new row flashing and returns the player to Tin Town.
+- Escape always returns the player to Tin Town: before the go, the paid go waits in the cabinet; during a go, the last
+  score sent counts. P pauses the whole game and the cabinet pauses the frame with it; M mutes, and the cabinet tells
+  the frame.
+- The cabinet keeps the high-score boards, one for each game under the game's own key. A game keeps no storage and
+  makes no network request. Libraries: only those already in the repository.
+- `tools/test-arcade-games.mjs` checks every registry line and folder against the contract without a browser, and the
+  browser scene `arcade-games` opens every game alone and checks that it starts, plays, pauses, reports a score, ends,
+  keeps a smooth frame rate, makes no network request and is complete on the keyboard.
+- Kyle's list of games still to make is in `docs/ARCADE.md`, each as a game of our own in that style.
+
+One thing waits for a later card: today every game stands behind `tin-town-arcade` (`dev`). Before that switch is
+turned on in the game, a card settles how a game added later waits in Preview until Claude has played it.
 
 **How it is reached.** Behind `tin-town-arcade` (`dev`), which needs `story-choices` for the sheds. Walking up to the
-cabinet inside the shed shows "Press F to play Hold the Wall for 10 scrap." F starts a go. The cabinet's screen opens
-in the shape of a talk, so the land and the player stand still while it is up, as they do at the mission board, and
-it closes back into the shed when the go and the initials are done.
+cabinet inside the shed shows "Press F to play Hold the Wall for 10 scrap." F pays and opens the start screen, in the
+shape of a talk, so the land and the player stand still while the cabinet is up, as they do at the mission board. The
+cabinet closes back into the shed when the player leaves or the board has shown.
 
-**Files.** The game's rules are in `src/arcade/hold-the-wall.js`, the list of games and the owner in
-`src/arcade/arcade-games.js`, and the price and boards in `src/arcade/cabinet-rule.js`, all pure (no DOM, no
-Three.js). Hold the Wall's pictures and sounds are in `src/arcade/hold-the-wall-screen.js`; the cabinet's own screen,
-drawing, sounds and controls are the other files in `src/arcade/`; the open land's part is
-`src/world/open/parts/arcade.js` and the cabinet's model is `src/world/open/arcade-view.js`. The
-hooks: one line each in `src/world/open/parts.js`, `src/world/open/open-view.js`, `src/story/talk.js` and the world
-HUD's prompt, a small hand-over in `src/story/talk-view.js`, the switch, and the Preview launcher.
+**Files.** The game is `arcade/games/hold-the-wall/`, the list of games `arcade/registry.js`, the shared helpers
+`arcade/kit/`. In `src/`: the price and boards in `src/arcade/cabinet-rule.js` (pure), the launcher and its screens in
+`src/arcade/cabinet-screen.js`, `cabinet-draw.js` and `cabinet-sound.js`, the open land's part
+`src/world/open/parts/arcade.js`, where each cabinet stands `src/world/open/arcade-place.js` and the cabinet's model
+`src/world/open/arcade-view.js`. The hooks: one line each in `src/world/open/parts.js`, `src/world/open/open-view.js`,
+`src/story/talk.js` and the world HUD's prompt, a small hand-over in `src/story/talk-view.js`, the game pages in both
+build settings, the switch, and the Preview launcher.
 
 ## Checks
 
