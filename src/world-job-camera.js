@@ -82,8 +82,10 @@ export function night2LightBlend(value, afterDark, dt) {
 // quick player also sees the light go; and the ending takes it to dusk in two and a half seconds, when the windows light.
 export const TOWN_EVENING = Object.freeze({perLamp: .25, endingSeconds: 2.5});
 export function townEveningAmount(state) {
+  // A Night 2 record without an evening counts as none: an undefined evening made the light NaN beside the open land's
+  // own evening, and the eased light kept NaN and drew black ever after (QA-NIGHT-1-LOOK-DOOR).
   const chapter = state?.arena?.worldJob?.night2;
-  if (chapter) return chapter.evening;
+  if (chapter) return Number.isFinite(chapter.evening) ? chapter.evening : 0;
   const job = state?.arena?.mode === 'world-job' ? state.arena.worldJob?.job : null, step = job?.steps?.[job.stepIndex];
   if (!step?.brand) return 0;
   if (step.kind === 'town-raid') return 1;

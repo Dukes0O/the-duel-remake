@@ -81,6 +81,9 @@ console.log('Forge hold camera geometry and solid clearance passed.');
   const state = (step, stepState) => ({arena: {mode: 'world-job', worldJob: {job: {stepIndex: 0, steps: [step], stepState}}}});
   for (const other of [{bellows: true}, {gasLoad: true}, {ember: {}}, {kind: 'reach'}]) assert.equal(townEveningAmount(state(other, {dusk: .9, townEnding: true, endingElapsed: 9})), 0);
   assert.equal(townEveningAmount({}), 0);
+  // QA-NIGHT-1-LOOK-DOOR: a Night 2 record without an evening counts as none, never NaN.
+  assert.equal(townEveningAmount({arena: {worldJob: {night2: {routes: []}}}}), 0);
+  assert.equal(townEveningAmount({arena: {worldJob: {night2: {evening: .65}}}}), .65);
   assert.equal(townEveningAmount({arena: {mode: 'duel'}}), 0);
   assert.equal(townEveningAmount(state({brand: true}, {})), 0);
   assert.equal(townEveningAmount(state({brand: true}, {dusk: .3})), .3);
