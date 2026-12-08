@@ -107,6 +107,7 @@ const HELP=[
   '                  wide: the partial night\'s pick, every suite that reaches a changed file at any depth, long suites included; needs --since.',
   '                  night: the usual night pick (QA-NIGHT-TIME-LIMIT): the lane reach, plus the long suites that reach a changed file, the smoke set and the replay guards; needs --since.',
   '  --since COMMIT  Compare lane, wide or night changes with a commit, including working-tree and untracked files.',
+  '  --also SUITE    Add a named suite (tools/test-x.mjs) to a lane, wide or night pick. Repeat for more; a name no suite has is an error.',
   '  --json          Emit one machine-readable result object, including captured suite output.',
   '  --help, -h      Show this help.',
   '',
@@ -115,7 +116,7 @@ const HELP=[
 ].join('\n');
 
 export function parseArguments(args){
-  const options={list:false,help:false,filters:[],jobs:1,keepGoing:false,tier:null,changed:false,since:null,json:false};
+  const options={list:false,help:false,filters:[],jobs:1,keepGoing:false,tier:null,changed:false,since:null,json:false,also:[]};
   for(let index=0;index<args.length;index++){
     const argument=args[index];
     if(argument==='--list')options.list=true;
@@ -136,6 +137,11 @@ export function parseArguments(args){
       const value=argument==='--since'?args[++index]:argument.slice('--since='.length);
       if(!value||value.startsWith('-'))throw Error('--since requires a commit.');
       options.since=value;
+    }else if(argument==='--also'||argument.startsWith('--also=')){
+      // QA-NIGHT-CARRY-FAILURES: the night names the suites that failed the night before, so that they run again.
+      const value=argument==='--also'?args[++index]:argument.slice('--also='.length);
+      if(typeof value!=='string'||!value.trim()||value.startsWith('-'))throw Error('--also requires a suite such as tools/test-x.mjs.');
+      options.also.push(value.trim().replaceAll('\\','/'));
     }else if(argument==='--tier'||argument.startsWith('--tier=')){
       const value=argument==='--tier'?args[++index]:argument.slice('--tier='.length);
       if(!['lane','merge','full','wide','night'].includes(value))throw Error('--tier requires lane, merge, full, wide or night.');
@@ -145,6 +151,8 @@ export function parseArguments(args){
   if(options.since&&!['lane','wide','night'].includes(options.tier))throw Error('--since requires --tier lane, wide or night.');
   if(['wide','night'].includes(options.tier)&&!options.since)throw Error('--tier '+options.tier+' requires --since COMMIT.');
   if(options.changed&&['merge','full'].includes(options.tier))throw Error('--changed cannot narrow a merge or full tier.');
+  if(options.also.length&&!(options.changed||['lane','wide','night'].includes(options.tier)))
+    throw Error('--also requires a lane, wide or night pick; the other runs already hold every suite.');
   return options;
 }
 const isFile=path=>{try{return statSync(path).isFile();}catch{return false;}};
@@ -518,7 +526,7 @@ export function wideSuitesForChanges(suites,paths,{dependencyCache=new Map(),gra
     {value:wide.unmapped.filter(path=>lane.unmapped.includes(path))});
 }
 
-export function selectPlan(suites,{tier=null,filters=[],changed=false,affected=[]}={}){
+export function selectPlan(suites,{tier=null,filters=[],changed=false,affected=[],also=[]}={}){
   let selected;
   // QA-NIGHT-TIME-LIMIT: the night tier picks the way a lane does (see suitesForChanges) and keeps the long suites it picks.
   const wide=tier==='wide'||tier==='night';
@@ -529,6 +537,8 @@ export function selectPlan(suites,{tier=null,filters=[],changed=false,affected=[
   }else selected=[...suites];
   if(tier==='merge')selected=selected.filter(suite=>suite!==CAMPAIGN_SUITE);
   if(filters.length)selected=selectSuites(selected,filters);
+  // A suite named with --also joins the pick in its usual place, whatever the filters and the night-only list say.
+  if(also.length){const named=new Set([...selected,...also]);selected=suites.filter(suite=>named.has(suite));}
   const replayScheduled=selected.includes('tools/test-replays.mjs');
   const shards=(suite,count)=>Array.from({length:count},(_,index)=>({
     suite,label:suite+' ['+(index+1)+'/'+count+']',args:['--shard='+(index+1)+'/'+count]
@@ -606,6 +616,8 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
     if(options.help){log(HELP);return 0;}
     const root=projectRoot??PROJECT_ROOT;
     const suites=discover({projectRoot:root});
+    const unknown=options.also.filter(suite=>!suites.includes(suite));
+    if(unknown.length)throw Error('--also names no suite: '+unknown.join(', ')+'.');
     const wide=options.tier==='wide';
     const paths=options.tier==='lane'||options.changed||wide||options.tier==='night'?getChanges({cwd:root,since:options.since}):[];
     const dependencyCache=new Map(),graphCache=new Map();
@@ -615,7 +627,8 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
     const plan=selectPlan(suites,{...options,affected:impacted});
     const deferred=[];
     if((options.tier==='lane'||options.changed)&&!wide){
-      const candidates=selectSuites(suites.filter(suite=>NIGHT_ONLY_SUITES.includes(suite)&&impacted.includes(suite)),options.filters);
+      const candidates=selectSuites(suites.filter(suite=>NIGHT_ONLY_SUITES.includes(suite)&&impacted.includes(suite)&&
+        !options.also.includes(suite)),options.filters);
       for(const suite of candidates){
         const file=paths.find(path=>affected([suite],[path],{projectRoot:root,dependencyCache,graphCache,presentationFallback:false}).includes(suite));
         deferred.push({suite,pickedBy:file||'the change as a whole'});

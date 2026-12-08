@@ -71,13 +71,15 @@ export function parseNightArguments(args=[]) {
 // scenarios, and the frame and combat stages only when `frames` or `combat` is true. `scenarios` is the exact list for the
 // usual night.
 // `stopAt` (an ISO time) is the time after which the browser stage starts no new scene. `first` lists the scenes the
-// last night could not run for time; a full night runs them first (a partial night has them in its `scenarios` list).
+// last night could not run for time or saw fail; a full night runs them first (a partial night has them in its `scenarios`
+// list). `also` lists the suites the last night saw fail, which the usual night adds to its pick (a full night runs them all).
 export function nightPlan({root=ROOT,date=localDate(),evidence=path(root,'.evidence',date,'FAC-03','night'),previousSource=null,
-  size='full',frames=true,combat=true,scenarios=null,stopAt=null,first=[]}={}) {
+  size='full',frames=true,combat=true,scenarios=null,stopAt=null,first=[],also=[]}={}) {
   const frameDir=path(evidence,'frames'),browserDir=path(evidence,'browser');
   const partial=size==='partial';
   const stages=[
-    partial?{id:'full',tier:'night',args:['tools/run-tests.mjs','--tier','night','--since',previousSource,'--jobs','4','--keep-going','--json']}
+    partial?{id:'full',tier:'night',args:['tools/run-tests.mjs','--tier','night','--since',previousSource,'--jobs','4','--keep-going',
+      ...also.flatMap(suite=>['--also',suite]),'--json']}
       :{id:'full',tier:'full',args:['tools/run-tests.mjs','--tier','full','--jobs','4','--keep-going','--json']},
     {id:'frames',args:['tools/run-browser-scenarios.mjs','--scenarios',FRAME_STAGE_NAMES.join(','),
       '--timing-only','--headed','--jobs','1','--output-dir',frameDir],
@@ -328,17 +330,40 @@ async function nightHistory(date,dependencies) {
   } catch {}
   return rows;
 }
+// QA-NIGHT-CARRY-FAILURES. The browser scenes and the suites a night record says failed, from its list of failures and from
+// each stage's own list of names, standing failures included. A suite run in shards counts once, as its suite.
+const suiteOf=label=>String(label).replace(/ \[\d+\/\d+\]$/,'');
+export function nightFailures(row) {
+  const scenes=new Set(),suites=new Set();
+  const names=[...(Array.isArray(row?.failures)?row.failures:[]).map(item=>item?.name),
+    ...(Array.isArray(row?.stages)?row.stages:[]).flatMap(stage=>Array.isArray(stage?.failureNames)?stage.failureNames:[])];
+  for(const name of names) {
+    const match=/^(full|browser): (.+)$/.exec(typeof name==='string'?name:'');
+    if(match?.[1]==='browser')scenes.add(match[2]);
+    else if(match)suites.add(suiteOf(match[2]));
+  }
+  return {scenes:[...scenes],suites:[...suites]};
+}
 // QA-NIGHT-TIME-LIMIT. The browser scenes that the newest earlier night record says were not run for time (any status of
-// that night), so that this night runs them first. A record that cannot be read leaves nothing to carry over.
+// that night), so that this night runs them first, and (QA-NIGHT-CARRY-FAILURES) the scenes and suites it saw fail, so that
+// this night runs them again. A record that cannot be read leaves nothing to carry over.
 async function carriedOver(date,dependencies) {
   const names=(await dependencies.listNightFiles()).filter(name=>/^night-\d{4}-\d{2}-\d{2}\.json$/.test(name)&&name.slice(6,16)<date).sort().reverse();
   for(const name of names) try {
     const row=json(await dependencies.readText(path(dependencies.root,'docs/board/checks',name)));
     if(row.schema!==1)continue;
-    return {date:row.date||name.slice(6,16),names:nightNotRun(row).filter(item=>typeof item==='string')};
+    const failed=nightFailures(row);
+    return {date:row.date||name.slice(6,16),names:nightNotRun(row).filter(item=>typeof item==='string'),
+      failedScenes:failed.scenes,failedSuites:failed.suites};
   } catch {}
-  return {date:null,names:[]};
+  return {date:null,names:[],failedScenes:[],failedSuites:[]};
 }
+// Which of the carried names passed and which failed again, from the stage's own rows. A name with no row was not run.
+const carriedResults=(names,rows)=>{
+  const ran=new Map();
+  for(const row of rows)if(names.includes(row.name))ran.set(row.name,(ran.get(row.name)??true)&&row.passed);
+  return {passed:names.filter(name=>ran.get(name)===true),failed:names.filter(name=>ran.get(name)===false)};
+};
 const framesPassCommit=row=>row.stages?.some(stage=>stage.id==='frames'&&stage.passed===true)?row.source:
   commitPattern.test(row.framesFrom||'')?row.framesFrom:null;
 
@@ -361,9 +386,24 @@ const nameSome=names=>names.length<=10?joinWords(names):names.slice(0,10).join('
 export function timeLimitLines(packet) {
   const notRun=nightNotRun(packet);
   return [
-    ...(packet.carriedOver?[`The night of ${packet.carriedOver.from} could not start ${plural(packet.carriedOver.names.length,'browser scene')} for lack of time, so this night ran ${packet.carriedOver.names.length===1?'it':'them'} first: ${nameSome(packet.carriedOver.names)}.`]:[]),
+    ...(packet.carriedOver?.names?.length?[`The night of ${packet.carriedOver.from} could not start ${plural(packet.carriedOver.names.length,'browser scene')} for lack of time, so this night ran ${packet.carriedOver.names.length===1?'it':'them'} first: ${nameSome(packet.carriedOver.names)}.`]:[]),
     ...(notRun.length?[`The night reached its time limit before ${plural(notRun.length,'browser scene')} could start: ${nameSome(notRun)}. `+
       `Those scenes are neither passed nor failed, they run first on the next night, and a night with scenes not run is not a full-tier pass for a release.`]:[])];
+}
+// QA-NIGHT-CARRY-FAILURES: what the morning note says about the scenes and suites an earlier night saw fail, which this
+// night ran again. Empty when there were none.
+export function carriedFailureLines(packet) {
+  const carried=packet.carriedOver,scenes=carried?.failedScenes??[],suites=carried?.failedSuites??[];
+  if(!scenes.length&&!suites.length)return [];
+  const outcome=id=>packet.stages?.find(row=>row.id===id)?.carried??{passed:[],failed:[]};
+  const passed=[...outcome('browser').passed,...outcome('full').passed],failed=[...outcome('browser').failed,...outcome('full').failed];
+  const items=[...scenes,...suites],left=items.filter(name=>!passed.includes(name)&&!failed.includes(name));
+  const what=joinWords([...(scenes.length?[plural(scenes.length,'failed browser scene')]:[]),...(suites.length?[plural(suites.length,'failed suite')]:[])]);
+  const parts=[...(passed.length?['passed again: '+nameSome(passed)]:[]),...(failed.length?['failed again: '+nameSome(failed)]:[]),
+    ...(left.length?['not run: '+nameSome(left)]:[])];
+  const said=parts.join('; ');
+  return [`The night of ${carried.from} had ${what}, so this night ran ${items.length===1?'it':'them'} again. `+
+    said[0].toUpperCase()+said.slice(1)+'.'];
 }
 // The reach of a set of changed files: the suites the usual night picks for them (the same pick as a lane, with the long
 // suites kept; the night tier of run-tests.mjs makes the same pick), and the changed files that no suite reaches at any depth.
@@ -592,6 +632,7 @@ export async function runNight(options,overrides={}) {
     listNightFiles:()=>readdir(path(root,'docs/board/checks')).catch(error=>{if(error.code==='ENOENT')return[];throw error;}),
     changedFiles:async (from,to)=>String(await dependencies.git(['diff','--name-only','--no-renames','-z',from,to,'--'])).split('\0').filter(Boolean),
     reach:files=>realReach(root,files),frameScope:files=>realFrameScope(root,files),
+    suiteNames:async copyRoot=>discoverSuites({projectRoot:copyRoot}),
     freeBytes:async()=>{const disk=await statfs(root);return Number(disk.bavail)*Number(disk.bsize);},
     ...overrides};
   const source=(await dependencies.git(['rev-parse','HEAD'])).trim();
@@ -666,12 +707,22 @@ export async function runNight(options,overrides={}) {
     const known=await dependencies.scenarioNames(copy.root);
     // A full night runs --all, which leaves the picture-only scenes out, so it does not carry one over either.
     const carriedNames=carried.names.filter(name=>known.includes(name)&&!(!partial&&PICTURE_ONLY_SCENARIOS.includes(name)));
+    // QA-NIGHT-CARRY-FAILURES: the browser scenes and suites that failed on that night run again tonight, after the scenes
+    // left for time, so that a failure can pass again (and leave the standing list) without waiting for a change to its files
+    // or for Saturday. Frame-pacing only runs on a night that runs the frame check; a removed scene or suite is dropped.
+    const framesTonight=!partial||sizing.frames.run;
+    const failedScenes=carried.failedScenes.filter(name=>known.includes(name)&&!carriedNames.includes(name)&&
+      !(!partial&&PICTURE_ONLY_SCENARIOS.includes(name))&&(framesTonight||name!=='frame-pacing'));
+    const suites=carried.failedSuites.length?await dependencies.suiteNames(copy.root):[];
+    const failedSuites=carried.failedSuites.filter(suite=>suites.includes(suite));
+    const firstNames=[...carriedNames,...failedScenes];
     const stopAt=new Date(Date.parse(packet.started)+NIGHT_BUDGET_MS).toISOString();
     packet.stopAt=stopAt;
-    if(carriedNames.length)packet.carriedOver={from:carried.date,names:carriedNames};
+    if(firstNames.length||failedSuites.length)packet.carriedOver={from:carried.date,names:carriedNames,
+      ...(failedScenes.length?{failedScenes}:{}),...(failedSuites.length?{failedSuites}:{})};
     const plan=nightPlan({root:copy.root,date:options.date,evidence:copyEvidence,previousSource:base?.source,stopAt,
-      ...(partial?{size:'partial',frames:sizing.frames.run,combat:sizing.combat.run,
-        scenarios:[...carriedNames,...sizing.scenarios.names.filter(name=>!carriedNames.includes(name))]}:{first:carriedNames})});
+      ...(partial?{size:'partial',frames:sizing.frames.run,combat:sizing.combat.run,also:failedSuites,
+        scenarios:[...firstNames,...sizing.scenarios.names.filter(name=>!firstNames.includes(name))]}:{first:firstNames})});
     const assertCopy=async()=>{
       if((await dependencies.git(['rev-parse','HEAD'],copy.root)).trim()!==source||
         (await dependencies.git(['status','--porcelain'],copy.root)).trim())throw Error('Copied source changed.');
@@ -713,12 +764,16 @@ export async function runNight(options,overrides={}) {
             const actual=fullPacket(result.stdout);
             row.counts={passed:actual.passed,failed:actual.failures?.length,unrun:actual.notRun,total:actual.total};
             row.failureNames=(actual.failures||[]).map(name=>'full: '+name);
+            if(packet.carriedOver?.failedSuites)row.carried=carriedResults(packet.carriedOver.failedSuites,
+              (Array.isArray(actual.results)?actual.results:[]).map(item=>({name:suiteOf(item?.label),passed:item?.passed===true})));
           }catch{}
         }else if(stage.id==='browser') {
           try {
             const actual=json(await dependencies.readText(stage.packet));
             row.counts={passed:actual.passed,failed:actual.failed,total:actual.count,leftForSaturday:actual.leftForSaturday};
             row.failureNames=(actual.rows||[]).filter(item=>item.passed!==true).map(item=>'browser: '+item.name);
+            if(packet.carriedOver?.failedScenes)row.carried=carriedResults(packet.carriedOver.failedScenes,
+              (Array.isArray(actual.rows)?actual.rows:[]).map(item=>({name:item?.name,passed:item?.passed===true})));
             // Scenes the runner did not start for time are kept in the record: neither passed nor failed.
             if(Array.isArray(actual.notRun)&&actual.notRun.length){row.notRun=actual.notRun;row.notRunReason=actual.notRunReason;}
 
@@ -858,6 +913,7 @@ export async function runNight(options,overrides={}) {
     ...packet.nowPassing.map(row=>`Now passing: ${row.stage}: ${row.name}.`),
     ...packet.stages.map(row=>`${row.passed?'PASS':'FAIL'} ${row.id}: ${row.log}`),
     ...timeLimitLines(packet),
+    ...carriedFailureLines(packet),
     ...packet.stages.filter(row=>row.id==='frames').flatMap(row=>[
       ...(row.reports||[]).map(report=>`${report.quality}: p95 ${report.p95} ms, world build ${report.worldBuildMs} ms, full first-race load ${report.constructionMs} ms.`),
       ...(row.tremblantReports||[]).map(report=>`${report.scenario} ${report.quality} ${report.label}: p95 ${report.p95} ms, ${report.over33ms} slow frames.`),

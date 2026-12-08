@@ -120,7 +120,8 @@ Each check runs once, at the builder, on a branch with current `integration/wast
     player meets, leave every night, Saturday's too, when their card closes. One runs again when its own files change.
   - **The time budget:** the browser stage starts no scenario once the night's budget is spent (`NIGHT_BUDGET_MS` in
     `tools/full-check.mjs`), so the night always writes its record inside the six-hour limit. A scenario left for time
-    runs first the next night.
+    runs first the next night, and so does a browser scenario that failed; a suite that failed joins the next usual
+    night's pick (a full night runs every suite).
 
   Claude reads every night check and cures or cards its failures. Its result is one of three. **Passed.** **Passed
   with standing failures:** every failure is on the list in `docs/board/checks/standing-failures.json`, where each has

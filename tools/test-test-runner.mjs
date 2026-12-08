@@ -12,7 +12,7 @@ same(new Set(LEGACY_SUITE_ORDER).size,80,'legacy suite order contains no duplica
 same(createHash('sha256').update(LEGACY_SUITE_ORDER.join('\n')).digest('hex'),'948bc2c6bb4aa171d73d10af114b079e10c87885c93a2799bd08ab3ba010a40b','migration preserves the exact complete legacy order');
 check(Object.isFrozen(LEGACY_SUITE_ORDER),'discovery cannot mutate the historical order');
 
-const defaults={list:false,help:false,filters:[],jobs:1,keepGoing:false,tier:null,changed:false,since:null,json:false};
+const defaults={list:false,help:false,filters:[],jobs:1,keepGoing:false,tier:null,changed:false,since:null,json:false,also:[]};
 same(parseArguments([]),defaults,'default runs all suites');
 same(parseArguments(['--list','--filter','Reverse','--filter=HEIGHT']),{...defaults,list:true,filters:['reverse','height']},'listing and repeated case-insensitive filters compose');
 same(parseArguments(['--filter','  core  ','-h']),{...defaults,help:true,filters:['core']},'filter whitespace is normalized and short help works');
@@ -170,6 +170,29 @@ for(const args of [['--tier','night'],['--tier=night','--changed']]){
   check(flags.includes('tools/test-feature-flags.mjs')&&flags.length<actual.length/4,'a change to the feature switches picks the suites that own it, not every suite: '+flags.length);
   const wideFlags=await picked('wide',['src/game.js']),nightGame=await picked('night',['src/game.js']);
   check(nightGame.length<=wideFlags.length,'a shared game file picks no more suites on the night tier than on the wide tier');
+}
+// QA-NIGHT-CARRY-FAILURES: the night names the suites that failed the night before with --also, so that they run again.
+same(parseArguments(['--tier','night','--since','abc123','--also','tools/test-a.mjs','--also=tools/test-b.mjs']).also,
+  ['tools/test-a.mjs','tools/test-b.mjs'],'--also is repeated, in both spellings');
+for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tools/test-a.mjs'],['--tier','merge','--also','tools/test-a.mjs'],
+  ['--tier','night','--since','abc','--also'],['--tier','night','--since','abc','--also','--list']]){
+  assert.throws(()=>parseArguments(args),/requires/,'--also needs a suite and a lane, wide or night pick');checks++;
+}
+{
+  const named='tools/test-full-check.mjs',long='tools/test-run-gas-medium.mjs';
+  const night=selectPlan(actual,{tier:'night',affected:[],also:[named]}).map(task=>task.suite);
+  check(night.includes(named)&&LANE_GUARDS.every(suite=>night.includes(suite)),'--also adds a suite to the night pick and keeps the guards');
+  same(night.filter(suite=>suite===named).length,1,'once');
+  same(night,actual.filter(suite=>night.includes(suite)),'in its usual place');
+  check(selectPlan(actual,{tier:'lane',affected:[],also:[long]}).some(task=>task.suite===long),'a long suite named with --also runs in a lane too');
+  check(selectPlan(actual,{tier:'night',affected:[],filters:['core'],also:[named]}).some(task=>task.suite===named),'filters do not drop a named suite');
+  const messages=[],errors=[];
+  same(await main(['--tier','night','--since','HEAD','--also','tools/test-no-such-suite.mjs','--list'],
+    {getChanges:()=>[],log:message=>messages.push(message),error:message=>errors.push(message)}),2,'a name no suite has stops the run');
+  check(errors.some(line=>line.includes('--also names no suite: tools/test-no-such-suite.mjs')),'and says which name');
+  messages.length=0;
+  same(await main(['--tier','night','--since','HEAD','--also',named,'--list'],{getChanges:()=>[],log:message=>messages.push(message),error:()=>{}}),0);
+  check(messages.includes(named),'the listed night plan holds the named suite');
 }
 // QA-CHECKS-BY-CARD: explanations identify a changed file and survive JSON output.
 {

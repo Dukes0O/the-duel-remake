@@ -8,8 +8,9 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, realFrameScope, realReach, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, timeLimitLines } from './full-check.mjs';
+import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, realFrameScope, realReach, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, timeLimitLines, nightFailures, carriedFailureLines } from './full-check.mjs';
 import { FRAME_STAGE_SCENARIOS, parseSuiteArguments } from './run-browser-scenarios.mjs';
+import { parseArguments as parseTestArguments } from './run-tests.mjs';
 const FRAME_NAMES=['frame-pacing','tremblant-snow','tremblant-views',...FRAME_STAGE_SCENARIOS];
 import { nightIsFullTierPass, latestNight } from './build-status.mjs';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +24,7 @@ const frames = () => ({schema:1, mode:'night-simple', reports:[report('High'),re
 const full = () => ({schema:1,kind:'result',tier:'full',jobs:4,exitCode:0,passed:2,
   failures:[],notRun:0,total:2,results:[{label:'a',passed:true,exitCode:0},{label:'b',passed:true,exitCode:0}]});
 const browser = () => ({schema:1,count:1,passed:1,failed:0,rows:[{name:'smoke-extra',passed:true}]});
-function fixture({fail, missing, busy=false, change=false, copyChange=false, lastGreen=true, fullFailures=[],reportMutation=false,reportPatch={},otherMutation=false,partialFull=false,framePatch={},frameText,frameSuiteFail=false,stageScenarioFail=null,timingPatch={},timingMissing=false,timingText,browserPatch={},changed=['src/game.js'],planOptions={}}={}) {
+function fixture({fail, missing, busy=false, change=false, copyChange=false, lastGreen=true, fullFailures=[],reportMutation=false,reportPatch={},otherMutation=false,partialFull=false,framePatch={},frameText,frameSuiteFail=false,stageScenarioFail=null,timingPatch={},timingMissing=false,timingText,browserPatch={},changed=['src/game.js'],planOptions={},fullResults=null}={}) {
   const files = new Map(), committedFiles = new Map(), calls = [], logs = [], metadata = [], copies = [], messages = [];
   const copyRoot=root+'-copy/source',reportName='docs/board/checks/full-tier.json';
   const sourceReport='original copied report\n';
@@ -89,6 +90,10 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
           if(stage.tier==='night')packet.tier='night';
           if(fullFailures.length)Object.assign(packet,{exitCode:1,passed:0,total:fullFailures.length,failures:fullFailures,
             results:fullFailures.map(label=>({label,passed:false,exitCode:1}))});
+          // QA-NIGHT-CARRY-FAILURES: a suite run with some suites passing and some failing.
+          if(fullResults)Object.assign(packet,{exitCode:fullResults.some(row=>!row.passed)?1:0,passed:fullResults.filter(row=>row.passed).length,
+            total:fullResults.length,failures:fullResults.filter(row=>!row.passed).map(row=>row.label),
+            results:fullResults.map(row=>({...row,exitCode:row.passed?0:1}))});
           if(partialFull)packet.notRun=1;
           if(reportMutation)files.set(copyRoot+'/'+reportName,JSON.stringify({schema:1,commit:head,
             time:'2026-10-12T20:00:00Z',tier:'full',passed:!fullFailures.length,dirty:false,
@@ -116,7 +121,7 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
         if(stage.id==='browser'&&missing!==stage.id)files.set(stage.packet,JSON.stringify({...browser(),...browserPatch}));
         if(stage.id==='combat')text=JSON.stringify({flags:[],policyRuns:51,baselineRaces:90,
           crossbowAim:{hitRate:.5},ownBombs:{maxSpeedLossPct:10}})+'\n';        child.stdout.end(text);child.stderr.end(fail===stage.id?'actual fixture error\n':'');
-        active--;child.emit('close',fail===stage.id||stage.id==='full'&&fullFailures.length?1:0,null);
+        active--;child.emit('close',fail===stage.id||stage.id==='full'&&(fullFailures.length||fullResults?.some(row=>!row.passed))?1:0,null);
       });
       return child;
     }};
@@ -1165,6 +1170,80 @@ test('QA-NIGHT-TIME-LIMIT: the status page does not call a night with scenes not
     const clean=latestNight(folder,'2026-10-13T00:00:00Z');
     assert.equal(clean.fullTierPass,true);assert.equal(clean.notRun,undefined);
   }finally {await rm(folder,{recursive:true,force:true});}
+});
+
+// ---- QA-NIGHT-CARRY-FAILURES: a night's failed browser scenes and suites run again the next night ----
+// The newest earlier record: a failed scene, a failed shard, a failed suite that has since been removed, frame-pacing
+// (which runs only with the frame check) and a scene left for time. Its frame check passed, so a usual night reuses it.
+const failedRecord=(extra={})=>JSON.stringify({schema:1,status:'failed',source:previous,date:'2026-10-11',size:'partial',
+  failures:[{name:'full: tools/test-a.mjs [2/4]',error:'one'},{name:'full: tools/test-gone.mjs',error:'two'},{name:'frames',error:'three'},
+    {name:'browser: lab-view',error:'four'},{name:'browser: frame-pacing',error:'five'}],
+  stages:[{id:'full',passed:false,failureNames:['full: tools/test-a.mjs [2/4]','full: tools/test-gone.mjs']},{id:'frames',passed:true},
+    {id:'browser',passed:false,failureNames:['browser: lab-view','browser: frame-pacing'],notRun:['other'],notRunReason:'stop-at'}],...extra});
+const carryNight=(options)=>{
+  const f=fixture(options);
+  f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,failedRecord());
+  f.deps.reach=reachStub;f.deps.frameScope=()=>[];
+  f.deps.scenarioNames=async()=>['smoke-extra','lab-view','other','frame-pacing'];
+  f.deps.suiteNames=async()=>['tools/test-a.mjs','tools/test-b.mjs'];
+  return f;
+};
+const fullRow=packet=>packet.stages.find(row=>row.id==='full');
+const usualCarry={size:'partial',frames:false,combat:false,scenarios:['other','lab-view','smoke-extra'],also:['tools/test-a.mjs']};
+
+test('QA-NIGHT-CARRY-FAILURES: a record\'s failed scenes and suites come from its failures and its stages, a shard counting as its suite',()=>{
+  assert.deepEqual(nightFailures(JSON.parse(failedRecord())),
+    {scenes:['lab-view','frame-pacing'],suites:['tools/test-a.mjs','tools/test-gone.mjs']});
+  assert.deepEqual(nightFailures({stages:[{id:'browser',failureNames:['browser: other']}]}),{scenes:['other'],suites:[]},
+    'a stage\'s own names count when the failure list holds only the stage');
+  assert.deepEqual(nightFailures({failures:[{name:'frames: deep-frames'},{name:'context'},null,{name:7}]}),{scenes:[],suites:[]},
+    'frame-stage failures and failures of the night itself are not carried');
+  assert.deepEqual(nightFailures({}),{scenes:[],suites:[]});
+  assert.deepEqual(carriedFailureLines({carriedOver:{from:'2026-10-11',names:['other']}}),[],'scenes left for time alone add no line');
+});
+test('QA-NIGHT-CARRY-FAILURES: the usual night runs the failed scenes after the scenes left for time, and adds the failed suites to its pick',async()=>{
+  const f=carryNight({changed:['src/lab/lab-tune.js'],planOptions:usualCarry,
+    fullResults:[{label:'tools/test-a.mjs',passed:true},{label:'tools/test-b.mjs',passed:true}],
+    browserPatch:{count:3,passed:3,rows:[{name:'other',passed:true},{name:'lab-view',passed:true},{name:'smoke-extra',passed:true}]}});
+  const packet=await runNight(usual(),f.deps);
+  assert.equal(packet.size,'partial');assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.deepEqual(browserRow(packet).args.slice(1,3),['--scenarios','other,lab-view,smoke-extra'],
+    'frame-pacing waits for a night that runs the frame check');
+  const suiteArgs=fullRow(packet).args;
+  assert.deepEqual(suiteArgs.slice(0,5),['tools/run-tests.mjs','--tier','night','--since',previous]);
+  assert.deepEqual(parseTestArguments(suiteArgs.slice(1)).also,['tools/test-a.mjs'],'the removed suite is dropped before the runner is asked');
+  assert.deepEqual(packet.carriedOver,{from:'2026-10-11',names:['other'],failedScenes:['lab-view'],failedSuites:['tools/test-a.mjs']});
+  assert.deepEqual(browserRow(packet).carried,{passed:['lab-view'],failed:[]});
+  assert.deepEqual(fullRow(packet).carried,{passed:['tools/test-a.mjs'],failed:[]});
+  assert.match(morningOf(f),/The night of 2026-10-11 could not start 1 browser scene for lack of time, so this night ran it first: other\./);
+  assert.match(morningOf(f),/The night of 2026-10-11 had 1 failed browser scene and 1 failed suite, so this night ran them again\. Passed again: lab-view and tools\/test-a\.mjs\./);
+  const record=JSON.parse(f.files.get(`${root}/docs/board/checks/night-${date}.json`));
+  assert.deepEqual(record.carriedOver.failedSuites,['tools/test-a.mjs']);
+  assert.deepEqual(nightFailures(record),{scenes:[],suites:[]},'a night where they passed carries nothing to the next');
+});
+test('QA-NIGHT-CARRY-FAILURES: the note says which failed again and which were not run, and what failed again is carried on',async()=>{
+  const f=carryNight({changed:['src/lab/lab-tune.js'],planOptions:usualCarry,
+    fullResults:[{label:'tools/test-a.mjs [1/4]',passed:true},{label:'tools/test-a.mjs [2/4]',passed:false},{label:'tools/test-b.mjs',passed:true}],
+    browserPatch:{count:3,passed:2,rows:[{name:'other',passed:true},{name:'smoke-extra',passed:true}],notRun:['lab-view'],notRunReason:'stop-at'}});
+  const packet=await runNight(usual(),f.deps);
+  assert.equal(packet.status,'failed');
+  assert.deepEqual(fullRow(packet).carried,{passed:[],failed:['tools/test-a.mjs']},'one failed shard fails the suite');
+  assert.match(morningOf(f),/so this night ran them again\. Failed again: tools\/test-a\.mjs; not run: lab-view\./);
+  const record=JSON.parse(f.files.get(`${root}/docs/board/checks/night-${date}.json`));
+  assert.deepEqual(nightFailures(record).suites,['tools/test-a.mjs']);
+  assert.deepEqual(record.stages.find(item=>item.id==='browser').notRun,['lab-view'],'the scene not run is carried as one left for time');
+});
+test('QA-NIGHT-CARRY-FAILURES: a full night runs the failed scenes first and reports the failed suites, which it runs anyway',async()=>{
+  const f=carryNight({planOptions:{first:['other','lab-view','frame-pacing']},
+    fullResults:[{label:'tools/test-a.mjs',passed:true},{label:'tools/test-b.mjs',passed:true}],
+    browserPatch:{count:4,passed:4,rows:['other','lab-view','frame-pacing','smoke-extra'].map(name=>({name,passed:true}))}});
+  f.deps.scenarioSelection=async()=>[{name:'smoke-extra'}];
+  const packet=await runNight(opts(),f.deps);
+  assert.equal(packet.size,'full');assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.deepEqual(browserRow(packet).args.slice(1,4),['--all','--first','other,lab-view,frame-pacing']);
+  assert.ok(!fullRow(packet).args.includes('--also'),'the full tier already runs every suite');
+  assert.deepEqual(packet.carriedOver.failedSuites,['tools/test-a.mjs']);
+  assert.match(morningOf(f),/had 2 failed browser scenes and 1 failed suite, so this night ran them again\. Passed again: lab-view, frame-pacing and tools\/test-a\.mjs\./);
 });
 
 // ---- QA-NIGHT-TIME-LIMIT part 2: the night tests the impact of what was built, not everything ----
