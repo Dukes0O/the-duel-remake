@@ -224,7 +224,7 @@ export const SKYLARK_DOWNS = defineScriptedCourse({
   kitPlacements: Object.freeze([...paddock(), ...safety(), ...boards, ...fields(), ...dewPondStands(), ...farmLayout.walls]),
 });
 
-// Behind its own switch until it has been driven by hand with the wheel.
+// Behind its own switch until Claude has driven it by hand (the card).
 export const manifest = Object.freeze({
   id: 'skylark-downs', flag: 'skylark-downs', state: 'dev', price: 1800,
   grandPrix: true, releaseOrder: 17,

@@ -36,7 +36,7 @@ and fences instead of walls, so a mistake costs time and not the race.
         Dew Pond (hairpin)
            .-.
           |   \
-          |    \        Ridgeway (crest)
+          |    \        Mast Rise (crest)
  The Drop |     \_  _.----------------._   Beacon (fastest corner)
           |       ''  Long Acre (opens)  '-.
           |                                  '.
@@ -44,7 +44,7 @@ and fences instead of walls, so a mistake costs time and not the race.
  Downs    |                                      \  Farm Bend
  Straight |                                       |
  (The     |                                       |
-  Crown,  |                                       =  Paddock Straight
+  Brow,   |                                       =  Paddock Straight
   crest)  |                                       |  (start line, pits)
           |                                       |
            \ Skylark 3                             |
@@ -59,38 +59,42 @@ Distances are from the start line.
 
 | # | Corner | Shape | At (m) | Speed |
 | --- | --- | --- | ---: | ---: |
-| 1 | Paddock Straight | 693 m, climbs 11 m, pit lane on the right | 0 | to 324 km/h |
-| 2 | Hilltop | right 90 degrees, radius 42 m, boards 150/100/50 | 393 | 106 km/h |
-| 3 | Hedgerow 1 to 4 | right, left, right, left, 35 degrees each at 160 m, along the ridge | 684 | 180 to 220 km/h |
-| 4 | Skylark | one right of 90 degrees that **tightens**: 320 m, then 170 m, then 95 m, with no straight between | 1,493 | 255, 215, 172, 132 km/h |
-| 5 | Downs Straight and The Drop | 1,020 m, 16 m wide; **The Crown**, a crest 1.8 m high 280 m in, then a 16 m fall to the valley | 1,801 | to 324 km/h |
-| 6 | Dew Pond | right hairpin 150 degrees, radius 30 m, at the bottom of the valley: **the hard braking point**, boards 150/100/50 | 2,821 | 90 km/h |
-| 7 | Long Acre | one left of 80 degrees that **opens**: 55 m, then 130 m, then 240 m, climbing out of the valley | 3,175 | 99, 121, 140, 177 km/h |
-| 8 | Ridgeway | 250 m climbing to a **crest** 1.6 m high, then the road turns | 3,350 | 221 km/h at the top |
-| 9 | Beacon | right 70 degrees at 360 m, downhill: **the fastest corner** | 3,600 | 277 km/h and up |
-| 10 | Farm Bend | right 40 degrees, radius 60 m, boards, onto Paddock Straight | 4,427 | 129 km/h |
+| 1 | Paddock Straight | 693 m, climbs 11 m, the start line 250 m along it, pit lane on the right | 0 | to 323 km/h |
+| 2 | Hilltop | right 90 degrees, radius 42 m, boards 150/100/50 | 443 | 109 km/h |
+| 3 | Hedgerow 1 to 4 | right, left, right, left, 35 degrees each at 160 m, along the ridge | 734 | 182 to 229 km/h |
+| 4 | Skylark | one right of 90 degrees that **tightens**: 320 m, then 170 m, then 95 m, with no straight between | 1,543 | 285, 219, 164 km/h, 141 at the exit |
+| 5 | Downs Straight and The Drop | 1,020 m, 16 m wide; **The Brow**, a crest 1.2 m high 280 m in, then a 16 m fall to the valley | 1,851 | to 323 km/h |
+| 6 | Dew Pond | right hairpin 150 degrees, radius 30 m, at the bottom of the valley: **the hard braking point**, boards 150/100/50 | 2,871 | 92 km/h |
+| 7 | Long Acre | one left of 80 degrees that **opens**: 55 m, then 130 m, then 240 m, climbing out of the valley | 3,225 | 131 at the apex, then 167, 206 and 225 km/h at the exit |
+| 8 | Mast Rise | 250 m climbing 6 m to a **crest** 1.2 m high, then the road turns | 3,400 | 283 km/h at the top |
+| 9 | Beacon | right 70 degrees at 360 m, downhill: **the fastest corner** | 3,650 | 283 km/h and up |
+| 10 | Farm Bend | right 40 degrees, radius 60 m, boards, onto Paddock Straight | 4,477 | 132 km/h |
 
-The reference lap is 1:18.5; real cars on the game's line driver run slower, so a Medium race lap in a mid car should
-sit near 1:35 to 1:50, inside the 1:30 to 2:15 target of `docs/CIRCUITS.md` section 4.
+The calculation gives a lap of 1:15.2 at the limit. The reference lap (Stuttgart 959-S on Medium, `docs/CIRCUITS.md`
+7b.1) is 1:18.0, beside Tremblant Woods (1:17.1) and Harbour Lights (1:17.6). The Falcone F42, the mid car, laps in
+about 1:25 at the test driver's pace, under the 1:30 to 2:15 feel target of `docs/CIRCUITS.md` section 4; its
+reference lap is as quick as those two released circuits'. A child's pace on Easy laps in about 1:55, a three-lap
+race in about 5:45.
 
 **Why it suits a wheel.** Skylark and Long Acre are the heart of it: corners held and fed, one that asks for more lock
-as it goes and one that lets the wheel unwind while the throttle goes down. The track script could not make them
-before: two turns one after the other always straightened between, so the car unwound and turned in again. This card
-adds one generic, opt-in turn option, `flow: true`, in `src/track-script.js`: a turn flows straight on into the next
-turn the same way round, the curvature changing evenly from one radius to the next, each turn still turning its own
-angle; the racing line treats the joined turns as one corner. No existing road uses it, and every existing road builds
-byte for byte the same (checked by hashing every registered road and its racing line before and after). Downs Straight
-into Dew Pond is the long straight and the hard braking point, from top speed to 90 km/h at the bottom of a dip you feel
-compress. The Crown and the Ridgeway are the crests: tall and long enough that a fast car goes light and hops a few
-tenths of a second (the game lifts a car off a crest above about 165 to 175 km/h here), both on straight road with run-off,
-so the car always lands straight. The Hedgerows are the rhythm: four even sweeps at one speed, the thing a player
-learns lap after lap. Fast and slow alternate: no two slow corners come one after the other.
+as it goes and one that lets the wheel unwind while the throttle goes down. The track script could not make them before:
+two turns one after the other always straightened between, so the car unwound and turned in again. This card adds one
+generic, opt-in turn option, `flow: true`, in `src/track-script.js`: a turn flows straight on into the next turn the
+same way round, the curvature changing evenly from one radius to the next, each turn still turning its own angle; the
+racing line treats the joined turns as one corner, with one apex in the tightest of them. No existing road uses it, and
+every existing road builds byte for byte the same (checked by building every scripted road and its racing line with the
+old and the new script and comparing). Downs Straight into Dew Pond is the long straight and the hard braking point,
+from top speed to 92 km/h at the bottom of a dip you feel compress. The Brow and Mast Rise are the crests, 1.2 m each:
+high enough that a fast car goes light and hops for about half a second (the game lifts a car off The Brow above about
+215 km/h and off Mast Rise above about 220 km/h; the test driver's Stuttgart hops 0.53 s and 39 m over The Brow, the
+fastest car in the game 0.6 s), both on straight road with run-off, so the car always lands straight. A child's pace
+never leaves the ground. The Hedgerows are the rhythm: four even sweeps at one speed, the thing a player learns lap
+after lap. Fast and slow alternate: no two slow corners come one after the other.
 
-**What makes it different from the fifteen.** It is the only course built around corners that change radius, and it
-is fast and open: three places under 110 km/h in 4.8 km (Hilltop, the entry of Long Acre and Dew Pond), everything else
-taken at 130 km/h or more. The other
-Grand Circuits are mountain roads (Panorama Ridge, Summit Run, Kogane Pass), a street circuit (Harbour Lights) or
-forest (Tremblant Woods, Ardennes Forest, Eifel Crown); none is open grass where the next two corners can be seen
+**What makes it different from the fifteen.** It is the only course built around corners that change radius, and it is
+fast and open: two places under 110 km/h in 4.8 km (Hilltop and Dew Pond), everything else taken at 130 km/h or more.
+The other Grand Circuits are mountain roads (Panorama Ridge, Summit Run, Kogane Pass), a street circuit (Harbour Lights)
+or forest (Tremblant Woods, Ardennes Forest, Eifel Crown); none is open grass where the next two corners can be seen
 from the one before, which is what lets a player learn the rhythm.
 
 **Where it sits and how a player reaches it.** A Grand Circuit like Ardennes Forest: a pure race with no traffic, no
@@ -105,14 +109,16 @@ earned cars race in most places, the same on every setting). Nothing on the road
 or bridge, so the Titan fits too.
 
 **The switch.** `skylark-downs`, state `dev`. With it off the course is nowhere: not in the list, the shop, the Grand
-Prix or any cup, and nothing a player meets changes. It stays `dev` until Claude has driven it by hand with the wheel.
+Prix or any cup, and nothing a player meets changes. It stays `dev` until Claude has driven it by hand.
 
 **Scenery, kept clear of the road and of the next corner.** Existing kits only (this lane has no Blender, and a new
-model is not needed): the start gantry, pit garages and grandstands on Paddock Straight; catch fences 14 m out and armco
-on the outside of the fast corners; braking boards before Hilltop, Dew Pond and Farm Bend; hedgerows and drystone walls
-beyond the fences along the Hedgerows and Long Acre; a grandstand above Dew Pond; a radio mast on the ridge that shows
-over the Ridgeway crest, so the crest has a landmark to aim at. Trees only beyond the run-off, in beech and fir clumps
-on the hills, and none on the inside of Skylark, Dew Pond, Long Acre or Beacon, where they would hide the road ahead.
+model is not needed): the start gantry, pit garages and grandstands on Paddock Straight; armco just beyond the 12 m
+grass run-off on the outside of every corner, and a tyre wall on the outside of Dew Pond; marshal posts at Hilltop and
+Dew Pond; braking boards before Hilltop, Dew Pond and Farm Bend; hedgerows and drystone walls 17 m out along the
+Hedgerows, Downs Straight, The Drop, Long Acre and Mast Rise; four grandstands above the Dew Pond braking zone with the
+pond beyond them; a farm at Farm Bend; a radio mast on the ridge that shows over the Mast Rise crest, so the crest has
+a landmark to aim at. Trees only beyond the run-off, in beech and fir clumps on the hills, and none within 150 m on the
+inside of Skylark, Dew Pond, Long Acre or Beacon, where they would hide the road ahead.
 Light is a summer afternoon turning golden over the race. No new sound cue: the course adds no game event, and uses the
 existing ambience for its theme.
 
@@ -120,8 +126,9 @@ existing ambience for its theme.
 `test-feature-flags`; `test-preview-launcher`; the course's own suite `tools/test-circuit-skylark.mjs` (the road and
 its numbers, the flowing corners, the crests, the registration behind the switch, and a scripted driver on Easy who
 finishes three laps at a child's pace with no crash and no reset); `test-track-script` for the new option;
-`npm run build`. A look sheet from the chase camera at the start, Beacon (the fastest corner), the Dew Pond braking
-point and The Crown, by a picture scenario `circuit-skylark-views`.
+`test-reference-laps` for the course's reference lap; `npm run build`. A look sheet from the chase camera at the
+start, The Brow, the Dew Pond braking point and Beacon (the fastest corner), by a picture scenario
+`circuit-skylark-views`.
 
 ## Checks
 
