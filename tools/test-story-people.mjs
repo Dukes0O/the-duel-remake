@@ -193,7 +193,7 @@ const approvedBorrowers = {
   'grower-1': 'tappet',
   hetty: 'miss-pell',
   'moss-town': 'nan-tallow',
-  'road-rat-lamp': 'lug',
+  'road-rat-lamp': 'lug ratchet-lamp-guard ratchet-stores-guard', // WALL-PEOPLE-POSTS, Claude 8 December 2026
   'road-rat-lookout': 'chain dunk lug parrot',
   sump: 'gasket',
   'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
@@ -242,9 +242,11 @@ function assertListedAppearance(id, figure) {
 }
 const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
 const runaway = haven => ({ledger: {marks: []}, open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
+// Ratchet's people include the two guards listed by name; until WALL-PEOPLE-POSTS the game drew nobody in Ratchet
+// while either guard was near.
 for (const {id, figure} of [
   ...PEOPLE.filter(row => !row.id.startsWith('grower-')), ...DRY_PUMP_CAST, ...TOLL_CAST, ...LIGHTS_CAST,
-  ...HANGAR_CAST, ...DOG_CAST, ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id)),
+  ...HANGAR_CAST, ...DOG_CAST, ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id) || Object.hasOwn(CAST, row.id)),
   ...Object.entries(MARKET_FIGURES).map(([id, figure]) => ({id, figure})),
   ...flagPeople(flag).filter(row => ['miss-pell', 'gasket'].includes(row.id)),
   ...runawayPeople(runaway('bus-ring')), ...runawayPeople(runaway('deck-folk')),
@@ -419,13 +421,22 @@ for (const id of ['auntie-solder','clinker']) {
 }
 const runner = namedCast[1];
 setStoryPersonAction(runner, 'run', [{x:3, z:20}]);
+let aloft = 0, landed = 0;
 for (let i = 0; i < 20; i++) {
   runner.distance = runner.height * 1.42 * i / 20;
   rendered(4 + i / 60);
   const group = view.group.getObjectByName('story-person-dace');
-  assert.ok(Math.abs(new THREE.Box3().setFromObject(group,true).min.y) < .015,
-    'The sole of the supporting running boot stays on the ground');
+  // A run has moments with both feet off the ground (PEOPLE-MOTION-STORY): the boot that carries the weight stands on
+  // the ground, and between steps both are in the air. Until 8 December 2026 every running frame had a boot on the
+  // ground, and this check asked for that. Now no boot ever goes into the ground, and the runner comes back down onto
+  // a boot within every step (one step is 0.7 H here, 10 frames).
+  const low = new THREE.Box3().setFromObject(group,true).min.y;
+  assert.ok(low > -.015, 'No running boot goes into the ground');
+  aloft = low < .015 ? 0 : aloft + 1;
+  if (!aloft) landed++;
+  assert.ok(aloft < 10, 'The runner comes back down onto a boot within every step');
 }
+assert.ok(landed >= 5, 'A running boot carries the weight on the ground in every step');
 // Each rigid pair of handles fits the hands on its own carter, including
 // the tallest and narrowest bodies. Check flesh on the actual exported rig.
 for (const id of ['walker-1','walker-3','walker-6','walker-8']) {
@@ -709,7 +720,9 @@ setStoryPersonAction(marigold,'hands-on-hips');
 setStoryPersonAction(sump,'hold-ledger');
 setStoryPersonAction(lamp,'carry-lamp',toPath(lamp));
 setStoryPersonAction(lookout,'lookout');
-drawWork();
+// People who have just stopped walking step their feet back under their hips first (PEOPLE-MOTION-STORY); until
+// 8 December 2026 the legs stood straight the moment the walk stopped, so one frame was enough here.
+for (let frame = 0; frame < 60; frame++) drawWork();
 const localPalm = (p, side) => actorFor(p).worldToLocal(palmAt(p,side));
 for (const [side,sign] of [['L',-1],['R',1]]) {
   const hand = localPalm(marigold,side);

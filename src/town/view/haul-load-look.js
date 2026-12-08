@@ -272,8 +272,66 @@ function bar(rng, fallen) {
   return parts;
 }
 
+// ---- Timber: Dot's fence (TOWN-JOBS-2-LOOK). ----
+
+// One side of the town's wooden fence, as the gang loads it: split rails and rough posts of the town's own fence
+// (safety.glb, "fence-wood"), a stack of pales on top, wired in three places and laid on two bearers. About 25 m of fence:
+// eleven posts, twenty rails and a few dozen pales, which is the 600 kg the fence step counts. On the ground the wire is
+// cut and the gang has begun to pull it apart: the posts lie beside the stack and the pales have slid off one end.
+const TIMBER = Object.freeze([0x6b5a45, 0x5f4f3d, 0x77654d, 0x5a4b3a, 0x6f5e49]);
+// Sawn ends weather to a grey brown, darker than fresh-cut wood, so the bundle's ends do not shine in the sun.
+const END_GRAIN = 0x6c5c48, BEARER = 0x463a2c;
+function splitRail(rng, length, deep, wide) {
+  // A rail split from a log is not square: one face is the log's round, and it bows and tapers a little along its length.
+  const part = new THREE.BoxGeometry(length, deep, wide, 6, 1, 1), position = part.attributes.position;
+  const bow = rng.range(-.025, .025), taper = rng.range(.06, .16), twist = rng.range(-.05, .05);
+  for (let index = 0; index < position.count; index++) {
+    const x = position.getX(index), t = x / length + .5, squeeze = 1 - taper * t;
+    const y = position.getY(index) * squeeze, z = position.getZ(index) * squeeze;
+    position.setXYZ(index, x, y * Math.cos(twist * t) - z * Math.sin(twist * t) + bow * Math.sin(t * Math.PI), y * Math.sin(twist * t) + z * Math.cos(twist * t));
+  }
+  part.computeVertexNormals();
+  const tone = TIMBER[rng.int(0, TIMBER.length - 1)];
+  return paint(part, normal => Math.abs(normal.x) > .7 ? END_GRAIN : tone);
+}
+function fencePost(rng) {
+  // A post of 100 mm square, 1.8 m long, sharpened to a point at the end that goes in the ground.
+  const length = 1.8, side = .1, point = .16, parts = [splitRail(rng, length - point, side, side)];
+  const tip = new THREE.ConeGeometry(side * .7, point, 4, 1).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).translate(-(length - point) / 2 - point / 2, 0, 0);
+  parts.push(paint(tip, END_GRAIN));
+  return moved(parts, {x:point / 2});
+}
+function fence(rng, fallen) {
+  const parts = [], railLength = 2.4, rail = {deep:.085, wide:.11}, rows = 3, across = 6;
+  const width = across * (rail.wide + .012), bearer = .09;
+  if (!fallen) for (const x of [-.75, .75]) parts.push(box(.1, bearer, width + .14, x, bearer / 2, 0, BEARER));
+  // The rails, three layers of six.
+  for (let row = 0; row < rows; row++) for (let n = 0; n < across; n++) {
+    const z = (n - (across - 1) / 2) * (rail.wide + .012), y = (fallen ? 0 : bearer) + rail.deep / 2 + row * (rail.deep + .006);
+    const slide = rng.range(-.08, .08) + (fallen && row === rows - 1 ? rng.range(-.25, .35) : 0);
+    parts.push(...moved([splitRail(rng, railLength, rail.deep, rail.wide)], {x:slide, y, z, yaw:rng.range(-.015, .015) + (fallen && row === rows - 1 ? rng.range(-.12, .12) : 0)}));
+  }
+  const top = (fallen ? 0 : bearer) + rows * (rail.deep + .006);
+  // The posts: on the stack, two rows of four across the top; on the ground, the wire is cut and they lie beside it.
+  for (let n = 0; n < 8; n++) {
+    const post = fencePost(rng);
+    if (!fallen) parts.push(...moved(post, {x:rng.range(-.35, -.15) + (n % 2) * .02, y:top + .05 + Math.floor(n / 4) * .1, z:((n % 4) - 1.5) * .15, yaw:Math.PI + rng.range(-.02, .02)}));
+    else parts.push(...moved(post, {x:rng.range(-.4, .2), y:.05 + (n % 3 === 2 ? .1 : 0), z:width / 2 + .22 + (n % 4) * .14 + rng.range(-.03, .03), yaw:rng.range(-.25, .25) + (n % 2 ? Math.PI : 0)}));
+  }
+  // The pales, 1.4 m long, 20 by 100 mm, in a flat stack behind the posts; on the ground they have slid off the end.
+  for (let n = 0; n < 7; n++) {
+    const pale = [splitRail(rng, 1.4, .02, .1)];
+    if (!fallen) parts.push(...moved(pale, {x:.5 + rng.range(-.04, .04), y:top + .01 + n * .022, z:rng.range(-.2, .2), yaw:rng.range(-.04, .04)}));
+    else parts.push(...moved(pale, {x:1.5 + rng.range(0, .5), y:.01 + (n % 3) * .022, z:(n - 3) * .13 + rng.range(-.05, .05), yaw:rng.range(-.6, .6)}));
+  }
+  // Wire round the stack in three places; cut, it hangs loose from the ends of the bottom rails.
+  if (!fallen) for (const x of [-1.0, 0, 1.0]) parts.push(...band(x, bearer - .004, top + .08, -width / 2 - .01, width / 2 + .01, C.dark, .012));
+  else for (const x of [-1.0, 1.0]) parts.push(tube([x, .02, -width / 2 - .02], [x + .15, .01, -width / 2 - .35], .006, C.dark, 4));
+  return parts;
+}
+
 const BUILDERS = Object.freeze({skin, rib:() => rib(), beam:() => beam(), seats, gear:() => gear(), spar:() => spar(),
-  plate:steelPlate, angle, rail:() => rail(), bar});
+  plate:steelPlate, angle, rail:() => rail(), bar, fence});
 // The share of a piece's height that the heap grows by: open frames and round legs let what is thrown on them settle in.
 const FILL = Object.freeze({seats:.85, gear:.7, skin:.85, beam:.9});
 // A kind the haul step may one day name that has no drawing here: a strapped bundle of plain sections, never a bare box.
@@ -284,7 +342,13 @@ const unknown = (rng, fallen) => bar(rng, fallen);
 const WEAR = Object.freeze({
   salvage:{roughness:.6, metalness:.3, grime:[.055, .05, .045], patch:[.5, .5, .5], scratch:[.42, .44, .45], dust:[.19, .13, .085], dustAmount:.42},
   steel:{roughness:.82, metalness:.2, grime:[.2, .075, .025], patch:[.43, .8, .12], scratch:[.3, .3, .31], dust:[.19, .13, .085], dustAmount:.3},
+  // TOWN-JOBS-2-LOOK: a car body left out for years: wide patches of rust and grime, few bright scratches, thick dust on top.
+  wreck:{roughness:.92, metalness:.1, grime:[.12, .07, .04], patch:[.34, .75, .05], scratch:[.33, .3, .28], dust:[.21, .15, .1], dustAmount:.58},
+  // TOWN-JOBS-2-LOOK: sawn and split softwood gone grey in the sun. The scratches run along a piece's length, which is its grain.
+  timber:{roughness:.92, metalness:0, grime:[.11, .085, .06], patch:[.46, .55, .5], scratch:[.47, .43, .37], dust:[.2, .15, .1], dustAmount:.28},
 });
+// TOWN-JOBS-2-LOOK: the same wear for other things drawn in code with colours in their corners (the East Road's wrecks).
+export const haulWearMaterial = (good, seed) => wornMaterial(good, seed);
 function wornMaterial(good, seed) {
   const wear = WEAR[good] ?? WEAR.steel, rng = makeRng(seed);
   const uniforms = {uHaulNoise:{value:scrapNoise()}, uHaulSeed:{value:new THREE.Vector3(rng.range(0, 40), rng.range(0, 40), rng.range(0, 40))},
@@ -369,6 +433,23 @@ export function stackHaulPieces(sizes, {across, along}) {
     return {i0:clamp(Math.floor((x - fx / 2) / cell + nx / 2 + .01), nx), i1:clamp(Math.ceil((x + fx / 2) / cell + nx / 2 - .01) - 1, nx),
       k0:clamp(Math.floor((z - fz / 2) / cell + nz / 2 + .01), nz), k1:clamp(Math.ceil((z + fz / 2) / cell + nz / 2 - .01) - 1, nz)};
   }
+}
+
+/**
+ * Where bundles a gang stacks by hand lie on the bed (TOWN-JOBS-2-LOOK, Dot's fence): side by side across the bed as many
+ * as fit, then a layer on top, square and level, in the middle of the bed's length. The answer is in the same form as
+ * stackHaulPieces. A bundle's place depends only on the bundles under it, so lifting the top one off leaves the rest
+ * where they were.
+ */
+export function stackHaulBundles(sizes, {across}) {
+  const gap = .04, poses = [];
+  sizes.forEach((size, index) => {
+    const rng = makeRng(idSeed(size.id)), columns = Math.max(1, Math.floor((across + gap) / (size.width + gap)));
+    const under = index - columns, x = (index % columns - (columns - 1) / 2) * (size.width + gap);
+    poses.push({x:x + rng.range(-.02, .02), y:under >= 0 ? poses[under].y + sizes[under].height : 0, z:rng.range(-.06, .06),
+      cross:false, slope:0, yaw:rng.range(-.025, .025), turned:rng.chance(.5)});
+  });
+  return poses;
 }
 
 /** The drawing of haul pieces for one view. `piece(piece, good, {fallen})` makes one mesh; `release(mesh)` gives it back. */

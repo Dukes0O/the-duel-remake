@@ -463,6 +463,49 @@ export async function run(context) {
     await deckView('bridge-ash-warning', 2.7, 'Night 1 ash warning on the deck', 12000);
     await deckView('bridge-ash-fall', 3.5, 'Ash falling under the Girder Bridge', 80000);
     await deckView('bridge-ash-bank', 0.2, 'Night 1 ash banks', 4000, step => step.barriers[1].position);
+    // NIGHT-1-WASH-LOOK: the Wash's soft sand from the chase camera, driving down the road toward it, 150 m and 100 m
+    // from its middle. From farther back the gorge's near bank hides the river bed; the top line names the sand there.
+    // The count is of the chase camera's own pass, so the mirror does not add to it.
+    const washView = async back => {
+      const world = specimen('wash-road'), sand = world.job.steps[world.job.stepIndex].washDanger.sand;
+      const from = {x: 2001, z: 1199}, run = Math.hypot(sand.x - from.x, sand.z - from.z);
+      const tx = (sand.x - from.x) / run, tz = (sand.z - from.z) / run;
+      const name = 'wash-sand-from-' + back + '-metres';
+      await call(context, (world, at, heading) => {
+        const app = window.__qaApp, duel = app.duel, s = duel.state;
+        document.querySelector('#night-one-page-specimen')?.remove();
+        s.opponents = []; s.opponentCount = 0;
+        s.arena.participants = s.arena.participants.filter(p => p.id === 'player');
+        delete s.arena.worldJob.riderFight;
+        Object.assign(s.arena.worldJob, world);
+        s.onFoot = false; s.paused = false; s.status = 'racing'; s.stageTimeSec = 12;
+        const {s: along, lateral} = duel.course.nearest(at.x, at.z), floor = duel.course.groundAt(along, lateral).y;
+        Object.assign(s, {s: along, lateral, prevS: along, prevLateral: lateral, groundHeight: floor, prevGroundHeight: floor,
+          speedMph: 0, headingError: heading - duel.course.at(along).heading, airHeight: 0});
+        app.inspectionCamera = null; app.cameraMode = 'chase';
+        app.onFrame?.(s);
+        document.querySelector('[data-world-map-close]')?.click();
+      }, world, {x: sand.x - tx * back, z: sand.z - tz * back}, Math.atan2(tx, tz));
+      // The road and the gorge are built a piece a frame as the car nears them.
+      for (let frames = 0; frames < 45; frames += 9) await call(context, async frames => {
+        for (let i = frames; i < frames + 9; i++) {
+          window.__qaApp.onFrame?.(window.__qaApp.duel.state);
+          window.__render.renderFrame({presentationSeconds: 12 + i / 60});
+          await new Promise(requestAnimationFrame);
+        }
+      }, frames);
+      await context.waitFor('window.__qaApp.visualReady', name + ' drawn', 90000);
+      await call(context, () => { window.__qaApp.onFrame?.(window.__qaApp.duel.state); window.__render.renderFrame(); });
+      await context.screenshot(quality + '-' + name);
+      const seen = await call(context, drawnPixels, 'Night 1 Wash soft sand', null, true);
+      const least = back > 120 ? 4000 : 25000;
+      if (!seen.visible || seen.count - seen.noise < least)
+        throw Error(`${name}: the Wash's soft sand changes ${seen.count} pixels of the chase camera's picture ` +
+          `(${seen.noise} by chance); at least ${least} are needed`);
+      snapshots.push({quality, name, seen});
+    };
+    await washView(150);
+    await washView(100);
     await shot('bridge-four-riders', specimen('escape-bridge', car), null, -.18,
       {position: [car.x + 35, car.y + 25, car.z + 30], target: [car.x, car.y, car.z]});
     await shot('clinker-surround', specimen('surround', car), null);

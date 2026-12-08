@@ -1,4 +1,8 @@
-"""Dress the shipped fighter rig from the Walkers' measured photographic turnarounds.
+"""CLOSED to new people (Kyle, 8 December 2026): add no person to this file. A person is built on the jointed base
+body by docs/ART_LINE.md, "A person, whole, before any detail", and tools/test-people-whole.mjs fails a new reader
+of this figure or a new person drawn on it. This file is deleted with its last person (RETIRED-METHODS-AUDIT, P1).
+
+Dress the shipped fighter rig from the Walkers' measured photographic turnarounds.
 
 blender -b -t 4 --python-exit-code 1 --python tools/blender/story-walkers.py -- --root .
 """

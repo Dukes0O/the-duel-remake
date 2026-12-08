@@ -27,4 +27,15 @@ becomes a card; each result goes in the run log.
   bursts below the rear-view mirror, and Cinder gives the bridge warning during the bridge talk instead of as a caption on
   the way in; judge whether each sack is picked out as it falls, and note any caption that lies over the men.
 
-Done when all four are driven and their results are in the run log.
+- **`NIGHT-1-WASH-LOOK`** (merged 8 December): Night 1 from the road into the Wash on the laptop's own screen. Judge
+  whether the pale sand, the ruts and the wreck read before the car is on the sand, at the speed a player comes in.
+- **`EVERBURN-FURNACE-LOOK`** (merged 8 December, round 4): the furnace fight on the laptop's own screen, chasing from
+  behind. Judge whether a stoked door, a glowing door, a hit with its thrown shields and a broken door each read from
+  the chase camera.
+- **`PEOPLE-MOTION-STORY`** (merged 8 December): walk Tin Town on foot by day and watch its people at work: the
+  hauliers carrying sacks in front of them in both hands, the child carrying the bucket, and each one stopping. Then
+  watch Rell and Dace walk and run where their storylines put them on foot. Judge whether the feet stay where they land, whether a stop ends on
+  both feet, and whether Dace's run reads as a run at his speed. Where a body has not loaded, look at the box stand-in
+  walking: its knees should bend forward.
+
+Done when each is driven and its result is in the run log.

@@ -484,6 +484,17 @@ function drawWreck(kit,style,seed,{bonnet='shut',wheels=true}={}){
   }
 }
 
+// TOWN-JOBS-2-LOOK: one of the Nest's stripped shells on its own, for the wrecks the Road Rats leave across the East Road. `style`
+// is 'sedan', 'wagon' or 'pickup'. The answer is the shell's sheet metal, its frame and anything rubber, each one geometry with its
+// colours in its corners (or null), front +z, sills on y = 0; the caller owns and disposes them.
+export const WRECK_SHELL_STYLES=STYLE_NAMES;
+export function wreckShellGeometry(style,seed,options={}){
+  PALETTE??=makePalette();
+  const kit=assembly(),merge=list=>{const merged=list.length?mergeGeometries(list):null;for(const part of list)part.dispose();return merged;};
+  drawWreck(kit,CAR_STYLES[style]??CAR_STYLES.sedan,seed>>>0,options);
+  return {sheet:merge(kit.lists.sheet),frame:merge(kit.lists.frame),rubber:merge(kit.lists.earth)};
+}
+
 // ---- Drawing: the textures made in code -------------------------------------------------------------------------------------
 // Earth and concrete grain: soft patches, fine grit and a scatter of small stones, in greys that multiply the colour under them.
 // Smooth noise that repeats every `cells` cells across a picture `size` wide.

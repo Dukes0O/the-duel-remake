@@ -3,7 +3,7 @@
 // The crew figure (src/rigged-fighter.js) poses the movement first, then puts each holding hand's palm on its grip, so
 // the arms stop swinging and the thing rides with the chest. It then writes down where the thing goes, in the figure's
 // own frame (from the figure's feet, turned with it). The code that draws the thing reads that each frame through
-// heldPlacement(): wall-town-look.js (crates, whistler, bonnet), brand-carried.js (the town brand) and
+// heldPlacement(): wall-town-kept-look.js (crates, panels, whistler, bonnet), brand-carried.js (the town brand) and
 // first-person-night-1.js (Night 1's tools). Without a figure it keeps its old place in front of the person.
 import * as THREE from 'three';
 
@@ -11,28 +11,41 @@ import * as THREE from 'three';
 // at: where the thing's own origin sits (y and z grow with the body). turn: the thing's turn there (radians, XYZ).
 // grips: each holding hand's palm, in the thing's own frame. Each side's hand is the rig's bone of that side.
 // palms (where given): the hand lies along the thing's side. Its grip is then the point of that side the hand's
-// middle comes over, and palms says which way is into the thing from that hand.
+// middle comes over, and palms says which way is into the thing from that hand. band (where given): the side is
+// lower than a hand, and only the hand's skin between these heights (the thing's own y) rests on it.
 // elbow: the way the elbows point, for the R arm (the L arm's is mirrored): down, out and a little back unless a
 // wide load needs them further out.
 const ELBOW = [.7, -1, -.35];
-const CRATE = {at: [0, 1.12, .47], turn: [0, 0, 0], grips: {L: [-.335, -.02, -.15], R: [.335, -.02, -.15]},
+const CRATE = {at: [0, .94, .47], turn: [0, 0, 0], grips: {L: [-.31, .16, -.15], R: [.31, .16, -.15]},
   palms: {L: [1, 0, 0], R: [-1, 0, 0]}, elbow: [.5, -1, -.2]};
 export const HOLDS = Object.freeze({
-  // Ratchet's carried load (src/world/open/looks/wall-town-look.js): the group's origin is the lowest crate's middle.
+  // Ratchet's carried load (src/world/open/looks/wall-town-kept-look.js): the group's origin is on the base of the
+  // lowest crate, which is .62 m across and .36 m tall to its lid; the whistler and the bonnet sit .19 m above it.
   // A crate is held up against the belly by its sides, the hands on them near the back and the forearms along them.
-  // The whistler lies across the forearms at the chest. The bonnet is held under its back edge, like a tray.
+  // The tin panels are held the same way by their ends, the hands at the height a crate's would be. The whistler
+  // lies across the forearms at the chest. The bonnet is held under its back edge, like a tray.
   crate: CRATE,
   crates: CRATE,
-  whistler: {at: [0, 1.46, .43], turn: [0, 0, 0], grips: {L: [-.24, -.243, -.02], R: [.24, -.263, -.02]}},
-  bonnet: {at: [0, 1.16, .58], turn: [0, 0, 0], grips: {L: [-.3, -.2, -.37], R: [.3, -.2, -.37]}},
+  panels: {...CRATE, at: [0, 1.05, .47], grips: {L: [-.37, .05, -.15], R: [.37, .05, -.15]}, band: [-.005, .105]},
+  whistler: {at: [0, 1.27, .43], turn: [0, 0, 0], grips: {L: [-.24, -.053, -.02], R: [.24, -.073, -.02]}},
+  bonnet: {at: [0, .97, .58], turn: [0, 0, 0], grips: {L: [-.3, -.01, -.37], R: [.3, -.01, -.37]}},
   // The town brand (src/world/brand-carried.js): the stick stands up from the group's origin; the hand closes on it.
-  brand: {at: [.3, .86, .33], turn: [0, 0, 0], grips: {R: [0, .14, -.022]}},
+  // It is held out from the hip: at .3 m the running knee rose into the stick's foot.
+  brand: {at: [.35, .86, .33], turn: [0, 0, 0], grips: {R: [0, .14, -.022]}},
   // Night 1's tools (src/first-person-night-1.js): each tool's origin is its grip. The tongs and the burning brand
   // point forward out of the fist; the pot hangs clear of the leg.
   'ember-tongs': {at: [.29, .98, .32], turn: [.9, 0, -.1], grips: {R: [0, 0, 0]}},
   'burning-brand': {at: [.29, .98, .32], turn: [.9, 0, -.1], grips: {R: [0, 0, 0]}},
   'ember-pot': {at: [.45, 1.0, .33], turn: [0, 0, 0], grips: {R: [0, 0, 0]}},
 });
+
+// Which hold Ratchet's carried load takes: the hands go on the lowest thing in the stack, as it is drawn.
+export function loadHold(asks, cargo = []) {
+  if (asks?.bonnet === 'carried') return 'bonnet';
+  if (!cargo.length) return null;
+  if (cargo[0] === 'whistler' || cargo[0] === 'panels') return cargo[0];
+  return cargo.length > 1 ? 'crates' : 'crate';
+}
 
 let placed = null;
 
@@ -166,6 +179,7 @@ export function holdThing(rig, kind, root, model, owner) {
     q[3].setFromEuler(new THREE.Euler(...hold.turn)), v[1].set(1, 1, 1));
   thing.premultiply(ride).premultiply(model.matrixWorld);
   const thingTurn = new THREE.Quaternion().setFromRotationMatrix(thing);
+  const base = new THREE.Vector3().setFromMatrixPosition(thing), up = new THREE.Vector3(0, 1, 0).applyQuaternion(thingTurn);
   const sides = Object.keys(hold.grips);
   const out = new THREE.Vector3(), down = new THREE.Vector3(), offsets = {};
   for (const side of sides) {
@@ -186,7 +200,13 @@ export function holdThing(rig, kind, root, model, owner) {
       arm.hand.updateMatrixWorld(true);
       if (pass === 3) break;
       let sink = -Infinity;
-      for (const p of arm.wrist) sink = Math.max(sink, v[0].copy(p).applyMatrix4(arm.hand.matrixWorld).sub(target).dot(inward));
+      for (const p of arm.wrist) {
+        const at = v[0].copy(p).applyMatrix4(arm.hand.matrixWorld);
+        // A side lower than the hand (band): only the skin level with it rests on it.
+        if (hold.band) { const h = v[7].copy(at).sub(base).dot(up); if (h < hold.band[0] || h > hold.band[1]) continue; }
+        sink = Math.max(sink, at.sub(target).dot(inward));
+      }
+      if (sink === -Infinity) sink = 0;
       const slide = v[1].copy(target).sub(arm.hand.localToWorld(v[2].copy(arm.palm)));
       slide.addScaledVector(inward, -slide.dot(inward));
       wrist.add(slide).addScaledVector(inward, -sink);

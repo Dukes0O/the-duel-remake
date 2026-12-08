@@ -1,4 +1,8 @@
-"""Recreate the near carved Rook used by the seven original Scablands folk.
+"""CLOSED to new people (Kyle, 8 December 2026): add no person to this file. A person is built on the jointed base
+body by docs/ART_LINE.md, "A person, whole, before any detail", and tools/test-people-whole.mjs fails a new reader
+of this figure or a new person drawn on it. This file is deleted with its last person (RETIRED-METHODS-AUDIT, P2).
+
+Recreate the near carved Rook used by the seven original Scablands folk.
 
 The released fighter has its own jointed body. This private donor keeps the
 folk build reproducible until their own fitting card replaces these costumes.

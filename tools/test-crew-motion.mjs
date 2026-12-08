@@ -464,12 +464,13 @@ async function carrying(id) {
   const body = anatomy((await parse(crewPath(id))).scene);
   const figures = await crewFigures(id);
   figures.id = id;
-  // Ratchet's carried load (src/world/open/looks/wall-town-look.js): one crate, two crates, the whistler and the bonnet.
+  // Ratchet's carried load (src/world/open/looks/wall-town-kept-look.js, drawn by wall-town-look.js): one crate, two
+  // crates, the tin panels, the whistler and the bonnet.
   const town = createWallTown({x: 40, z: -30}, () => 0), look = buildWallTown(town);
   look.updateMatrixWorld(true);
   const load = look.getObjectByName('Ratchet/carried load');
   for (const [name, kept, asks] of [['one crate', ['crate'], {}], ['two crates', ['crate', 'crate'], {}],
-    ['the whistler', ['whistler'], {}], ['the bonnet', [], {bonnet: 'carried'}]]) {
+    ['the tin panels', ['panels'], {}], ['the whistler', ['whistler'], {}], ['the bonnet', [], {bonnet: 'carried'}]]) {
     const record = {kept: {cargo: kept, openings: {}}, asks};
     const state = fighter => ({onFoot: true, fighter, arena: {mode: 'world-job', worldJob: {wallTown: town,
       open: {world: {open: {wallTown: record}}}}}});

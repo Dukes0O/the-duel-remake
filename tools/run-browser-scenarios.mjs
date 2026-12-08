@@ -90,12 +90,13 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-rats-nest'], paths:['src/world/open/looks/rats-nest-look.js','tools/open-look-stand.js']},
   {prefixes:['look-wall-town'], paths:['src/world/open/wall-town-bell-rule.js',
     'src/world/open/wall-town-bell-record.js','src/world/open/content/wall-town-bell.js','src/world/open/content/wall-town.js','src/world/open/wall-town-ground.js',
-    'src/world/open/looks/wall-town-look.js','src/world/open/site-ground.js','src/world/open/site-view.js',
+    'src/world/open/looks/wall-town-look.js','src/world/open/looks/wall-town-kept-look.js','src/world/open/site-ground.js','src/world/open/site-view.js',
     'src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js',
     'src/world/open/wall-town-kept-rule.js','src/world/open/wall-town-kept-record.js']},
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
   // NIGHTS-THINGS: each of the card's things is pictured when its file or the shared look stand changes.
   {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
+  {prefixes:['look-furnace-chase'], paths:['src/world/furnace-fight-look.js','src/world/scablands-scene.js','tools/scenarios/look-furnace-chase.mjs']},
   {prefixes:['look-watchtower'], paths:['src/world/watchtower-look.js','src/world/day-4-look.js','src/world/forge-look.js','src/world/furnace-open-look.js',
     'tools/nights-things-stand.mjs','tools/scenarios/look-watchtower.mjs']},
   {prefixes:['look-town-lamps'], paths:['src/ambient-shading.js','src/world/lamp-night-look.js','src/world/brand-lamps.js','src/world/town-lamp-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-town-lamps.mjs']},
@@ -118,7 +119,7 @@ export const SCENARIO_AREAS = [
     'src/combat-hud.js','src/combat-hud.css','src/screen-hud.js','src/screen-hud.css','src/world/world-hud.js','src/world/world-hud.css','src/sound-bank.js']},
   {prefixes:['night-1-look'], paths:['src/world/night-1-look.js','src/story/scenes/night-1.js','src/world/jobs/night-1.js','src/first-person-night-1.js',
     'src/world/night-1-presentation.js','src/story/ledger-ui.js','src/story/talk-view.css','src/world/night-1-bridge.js',
-    'src/world/ember-ways-look.js']},
+    'src/world/ember-ways-look.js','src/world/night-1-wash.js']},
   {prefixes:['look-deck-town'], paths:['src/world/ships-layout.js','src/world/ships-solids.js']},
   {prefixes:['look-home-fix-d'], paths:['src/world/open/home-rule.js','src/world/open/home-vane-rule.js','src/world/open/parts/home.js']},
   {prefixes:['look-mission-board'], paths:['src/world/open/parts/mission-board.js','src/story/mission-board-read.css',
@@ -139,6 +140,9 @@ export const SCENARIO_AREAS = [
   // TOWN-HAUL-LOAD-LOOK and TOWN-FIRE-STREAM-LOOK: look scenarios of the town's work trucks, run when their drawing changes.
   {prefixes:['look-haul-load'], paths:['src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js']},
   {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/town/view/work-vehicle-view.js']},
+  // TOWN-JOBS-2-LOOK: the town jobs' wrecks, fence bundles, towed van, fuel bowser and Rats' flatbed.
+  {prefixes:['look-town-jobs'], paths:['src/town/view/town-job-things-view.js','src/town/view/town-job-trucks.js',
+    'src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
   {prefixes:['open-map'], paths:['src/world/open/map-marks.js','src/world/open/parts/ground.js','src/world/scablands-map.js']},
   {prefixes:['open-find-camp'], paths:['src/world/open/parts/sites.js','src/world/open/site-rule.js','src/world/open/site-view.js','src/world/open/content/sites.js']},
   {prefixes:['open-forge-shed'], paths:['src/world/open/parts/buildings.js','src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},
@@ -358,6 +362,7 @@ export const PICTURE_ONLY_SCENARIOS = Object.freeze([
   'kogane-c5-views',                                                 // KOGANE-PASS-C5
   'look-bus-ring',                                                   // OPEN-LOOK-BUS-RING
   'look-dace',                                                       // OPEN-LOOK-DACE
+  'look-furnace-chase',                                              // EVERBURN-FURNACE-LOOK
   'look-glasshouse',                                                 // OPEN-LOOK-GLASSHOUSE
   'look-home-fix-c',                                                 // HOME-GROUND-FIX-C
   'look-home-hens',                                                  // HOME-GROUND-LOOK-1

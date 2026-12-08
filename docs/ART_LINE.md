@@ -967,6 +967,27 @@ on each side, and check that an open seat has supports underneath its photograph
   warning caption shown as the danger starts lay over the men for the first 40 m; a warning that can be given earlier is
   said while a talk holds the controls.
 
+### Pieces thrown off a moving machine (EVERBURN-FURNACE-LOOK round 4, 8 December 2026)
+
+- **A part's place can be in its shape, not in its node.** The photo-carved furnace stores every part at the model's
+  middle, and each shape carries where it stands. Matching a shield to its door by the node's place took the front
+  shield off each flank at the first hit. Read a part's place from its shape's bounds (`plateSide` in
+  `src/world/scablands-scene.js`).
+- **A thing thrown from a moving machine falls back towards the chaser.** In pictures of a stopped game the shields flew
+  straight out sideways. In play the furnace drives on and the shields keep only a third of its speed, so they land
+  behind it, on the road the player is driving. Picture a throw with the machine moving (`drive` in
+  `tools/scenarios/look-furnace-chase.mjs`).
+- **Dark iron against black smoke cannot be seen.** The shields, in the furnace's own rusty photo, were lost in the broken
+  door's smoke from 30 m. They now come off a dull cherry red and cool to iron in 3 s. A bright red read as a toy.
+- **A plate lying flat is edge on to the driver.** The chase camera stands about 2 m above the road, so a plate lying flat
+  30 m ahead is a line one pixel tall. A thrown plate comes to rest propped on its bent edge, and kicks up dust.
+- **A picture on a slow machine is taken late.** In software drawing one screenshot takes nearly 4 s, so a picture timed
+  by the wall clock showed the shields long after they had landed. Film a moment: hold the game's frame loop and draw
+  each frame at a clock the scenario sets (`hold` and `frame` in `look-furnace-chase.mjs`).
+- **A thing a scenario moves keeps its height.** A job's movers carry their own floor height. Moved along the ground
+  without it, the furnace sank into a rise; the car, moved by its road distance with the game stopped, sank as well.
+  Carry the height with the move, or move a camera in place of the car.
+
 ### A person, whole, before any detail (Kyle, 8 December 2026)
 
 Kyle saw Marigold with arms like plain tubes and no hands, after rounds of work on her face and hair, and saw the
@@ -978,25 +999,31 @@ used.
 **One foundation.** Every person a player can meet stands on the jointed base body (the next section), which brings
 the hands, the feet and the joints. Nobody new is built any other way. A card that changes a person still on an
 older figure moves that person onto the base body instead of patching the old figure. The older figures are the
-tube figures of `tools/blender/story-walkers.py` and the builders that borrow from it (`open-figures.py`,
-`open-figures-2.py`, the Scablands folk and the town walkers) and the box stand-in in `src/onfoot-figures.js`; the
-borrowers' batches (`PEOPLE-REBUILD-BORROWERS-*`) move their people. A card about a person names the whole person,
-never only a face or a coat.
+tube figures of `tools/blender/story-walkers.py` (rigged on the September study figure, `test-fighter.py`), the
+builders that copy them (`open-figures.py`, `open-figures-2.py`), the carved Rook of the Scablands folk
+(`scablands-folk.py`) and the box stand-in in `src/onfoot-figures.js`. Those builders are closed: each says so on its
+first line, and `tools/test-people-whole.mjs` fails when a new file reads one of their figures or a new person is drawn
+on one. The rebuild cards move their people (`PEOPLE-REBUILD-BORROWERS-*` and the batches of
+`PEOPLE-REBUILD-OWN-BODIES`), and each file is deleted with its last person. A card about a person names the whole
+person, never only a face or a coat.
 
-**The first check, standing still, before any face work.** `tools/test-people-whole.mjs` stands every body file a
-player can meet in its rest pose and measures it against the row for its person in `CAST` (`src/world/cast.js`): an
-adult against `ADULT_BODY`, `TAPER` and `HAND_PIECES`, a child against the child's row in
-`tools/blender/child_proportions.py`. The check fails on any measure out of range.
+**The first check, standing still, before any face work.** `tools/test-people-whole.mjs` stands every body a player
+can meet in its rest pose (it reads them from the game's own tables: `CAST_BODIES`, the Ash men, the Scablands folk
+and the town's crowd) and measures it between its own joints against the row for its person in `CAST`
+(`src/world/cast.js`): an adult against `ADULT_BODY` and `HAND_PIECES`, a child's head, arm, foot and leg against the
+child's row in `tools/blender/child_proportions.py`. The check fails on any measure out of range, and on a body with
+no joints.
 
 | What it measures | What it catches |
 | --- | --- |
-| Head, crown to chin | A head too big or too small |
-| Shoulder width | Narrow posts, or a block |
-| Arm, shoulder to fingertip, and hand, wrist to fingertip | Stumps, rakes, no hand |
-| A cut across the hand, two thirds of the way to the fingertips | A tube's end or a mitten where the fingers should be |
-| Girth of upper arm, wrist, thigh and ankle, and the taper from each to the next | A tube with no taper, pole legs |
-| Leg, hip to floor, and foot, heel to toe | Short legs, stilts, no foot, flippers |
+| Cuts across each hand, from half way to nine tenths of the way to the fingertips | A tube's end or a mitten where the fingers should be: every old shared figure cuts as one piece, every rebuilt hand as three to six |
+| Arm, shoulder joint to elbow to wrist to fingertip | Short stumps and long rakes |
+| Foot, heel to toe along the ground | No foot: the old shared figures' feet are a fifth short |
+| Head, crown to chin; shoulders, joint to joint; hand, wrist to fingertip; leg, hip joint to floor | A head, a frame or legs far out of a person's proportion |
 
+The ranges were set by measuring every body built the chosen way, so a rig's joint centres, resting fingers and
+gloves do not fail a good body. Girth and the taper of a limb were tried and left out: through a coat sleeve or a
+long coat's skirt the measure could not tell a tube from a sleeve (`tools/people-limits.mjs` says how far it swung).
 The people still on older figures are named in the check's list of expected failures, each with the card that
 rebuilds that person. The list may only shrink, and a new body never joins it.
 
@@ -1064,6 +1091,9 @@ its back edge. A crate is held by its sides, each hand laid along its side:
 - Every bone a hold turns must be put back before the next pose (`armBones` in `src/rigged-fighter.js`, which now
   holds the hands as well). The animation mixer writes a bone only when its sampled turn changes, so a hand the
   crate had turned stayed turned under the bonnet that followed.
+- The grips in `HOLDS` are measured on the thing as it is drawn. When a drawing changes a thing's size or origin
+  (WALL-KEPT-LOOK put the crate's origin on its base and made it .62 m across, not .67), change its grips in the same
+  commit; `tools/test-crew-motion.mjs` fails a hand left off the thing.
 
 In `ash_smotherer.py`, `place_limb` turns the upper arm about its length so the elbow's hinge lies across the bend it
 places, or the arm reads as bending backwards.
@@ -1072,6 +1102,46 @@ places, or the arm reads as bending backwards.
 and a strip of six frames of each movement the person makes. The judge (someone other than the builder) answers
 "a person, whole?" before scoring the face: hands, feet, arms, legs, proportions and the movement. Any "no" fails
 the round, whatever the face scores.
+
+### Feet that carry the weight (PEOPLE-MOTION-STORY, 8 December 2026)
+
+On 8 December the story and town people ran with no foot ever planted, slid a stopped carrier along on one foot, bent
+knees and elbows past what a body allows, and the box stand-in's knees bent backward. Every check passed. How the
+people view (`src/world/story-people-view.js`) and the stand-in (`src/onfoot-figures.js`) move legs now:
+
+- **A foot is a thing on the ground.** Each foot has a place on the ground and stays there while it carries the
+  weight. The gait moves on by how far the person has moved, never by the clock, and a foot in the air swings to its
+  next place. Setting off, the lead foot starts half way through its swing, so both feet start under the hips. A
+  stop turns the swing into a step home, and a person standing still steps one foot at a time to turn, to sit down or
+  to stand up. A person held in place while the walked distance runs on (the camera stand) walks on the spot: the
+  ground slides back under the feet.
+- **The stride comes from the leg** (`src/stride.js`, shared by both): a walking stride from the leg, within
+  `GAIT.walkStride`; a running stride from the leg and the speed by Alexander's rule (2.5 legs times the Froude number
+  to the power 0.3), within `GAIT.runStride`, so a run has moments with both feet in the air. The speeds stay as they
+  are.
+- **The legs are drawn from where the feet are.** The hips come down as far as the legs need to reach both feet. Each
+  leg is bent by its two lengths, with the knee in front of the line from hip to ankle, square to that line in the
+  plane the foot faces. Bending the thigh by a roll and then a pitch flipped the knee (to -134 degrees) whenever the
+  leg pointed backward, as a running heel kicks up; turning the leg's frame onto the line does not.
+- **The sole's profile.** The underside of each foot is kept as its lowest point in each centimetre from heel to toe.
+  A foot rolls on the flat of its sole (a boot's upturned toe is no place to roll on), up onto its toes when the ankle
+  would bend past its range, and no point of the underside goes into the ground.
+- **Measure the joints as drawn, and correct by the difference.** A body drawn at a different scale across, up and
+  forward (auntie-solder-folk is 0.71, 0.91 and 0.81) turns its joints differently from what the rig was told: a
+  planted foot crept at a tenth of the walking speed and an ankle read 31 degrees bent. The view now reads the ankle
+  from where the joints are, aims again by the miss, and keeps the difference between the bend it gave and the bend
+  that shows for the next frame. The joints' ranges are set in `poseBone` from `JOINTS`, measured at rest from where
+  the joints are.
+- **A carried thing is placed from the hands.** A hauler's sack is set each frame between the palms as they are drawn,
+  as wide as the gap between them and no deeper than the room in front of the body; a bucket hangs from the palm by
+  its bail, with the arm turned out so it hangs clear of the hip. The drawn sacks of the Tin people are held the same
+  way, so the porter no longer carries two at once.
+- **The box stand-in was mended, not rebuilt.** Its legs are far shorter for its height than any adult's (hips at
+  0.37 of its height), so its stride is drawn, and judged, as for an adult whose hips stand where its hips do.
+- **Faults met on the way.** A run that stopped switched its stride to a walk's on the first still frame and dragged
+  the planted foot 126 cm; the gait now changes only while the person moves. A running foot that settled at 85% of its
+  swing landed far ahead with the hips sinking; it settles at 96%. A foot pitched differently in two passes of the
+  leg fit landed twice in one step; each pass places the ankle for the pitch the last pass chose.
 
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
@@ -1148,9 +1218,9 @@ When hand models replace the game files, keep the old camera positions and the o
    head from the front and the left. The person's sex, age, build and clothes are those the cast list gives
    (`CAST` in `src/world/cast.js`). Nobody is built from another person's photographs.
 3. *One person at a time.* Build the body by the worked example nearest to it, into
-   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, the
-   whole-person check and the movement checks (the section "A person, whole, before any detail"; card
-   `PEOPLE-WHOLE-CHECK` builds the first), stay within 8,000 triangles, and be no larger than the file it replaces.
+   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`,
+   `node tools/test-people-whole.mjs trial/` and the movement checks (the section "A person, whole, before any
+   detail"), stay within 8,000 triangles, and be no larger than the file it replaces.
 4. *The sheet.* Photograph it on the camera stand beside what the game draws today, and publish one sheet a person
    in `docs/board/looks/people-trial/`, named with one word and no hyphen (`auntie.jpg`, `armsrook.jpg`: the
    placement check takes a hyphen there for a raw photograph), 500 KB at most. The sheet shows the whole person first
@@ -1422,8 +1492,8 @@ which these entries keep.
   his own height with his arms turned in to hang at his sides (`standingMoss` in `src/world/brand-auntie.js`), and
   hides the old figure. The copy keeps the place's stepping aside, flinch and fall.
 - **The walk's foot slide.** Each leg stays on the ground for 55% of the cycle, and the stride comes from the
-  person's own leg (`WALK` and `poseFigure` in `src/world/story-people-view.js`); `tools/test-walk-foot-slide.mjs`
-  measures how far a planted foot moves for each metre walked.
+  person's own leg (`src/stride.js`); `tools/test-people-motion.mjs` measures how far the planted feet move for each
+  metre walked (it took over from `tools/test-walk-foot-slide.mjs` on 8 December 2026).
 - **When a person is finished.** At 95% as the player sees that person (Kyle, 6 December 2026), judged at talk
   distance (about 2.8 m from the head) and at 8 m by an independent judge who did not build the body, on one scale
   for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those

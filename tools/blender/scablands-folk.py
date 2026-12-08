@@ -1,4 +1,8 @@
-"""Build the original Scablands folk from their private carved Rook and raider rig.
+"""CLOSED to new people (Kyle, 8 December 2026): add no person to this file. A person is built on the jointed base
+body by docs/ART_LINE.md, "A person, whole, before any detail", and tools/test-people-whole.mjs fails a new reader
+of this figure or a new person drawn on it. This file is deleted with its last person (RETIRED-METHODS-AUDIT, P2).
+
+Build the original Scablands folk from their private carved Rook and raider rig.
 
 Run: blender -b --factory-startup -t 4 --python tools/blender/scablands-folk.py -- --root . --round 2
 Four threads reproduce the released carved donor's vertex order and topology.

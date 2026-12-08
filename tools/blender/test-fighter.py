@@ -1,4 +1,8 @@
-"""Rebuild GFX-00 Rook pipeline study with Blender 4.5 LTS.
+"""CLOSED to new people (Kyle, 8 December 2026): add no person to this file. A person is built on the jointed base
+body by docs/ART_LINE.md, "A person, whole, before any detail", and tools/test-people-whole.mjs fails a new reader
+of this figure or a new person drawn on it. This file is deleted with its last person (RETIRED-METHODS-AUDIT, P1).
+
+Rebuild GFX-00 Rook pipeline study with Blender 4.5 LTS.
 blender -b --python tools/blender/test-fighter.py -- --root REPO
 Blender uses Z up / -Y forward; glTF export converts once to Y up / +Z.
 """

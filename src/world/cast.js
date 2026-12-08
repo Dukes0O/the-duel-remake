@@ -259,6 +259,10 @@ export const CAST_STAND_INS = Object.freeze([
   ['bonnet-bill', 'walker-3-old', 'Ratchet band'],
   ['jinx', 'wim-old', 'Ratchet Rattlings'],
   ['nan-sprocket', 'auntie-solder-folk', 'Ratchet Rows'],
+  // The two guards were listed by name on 5 December so that nobody can hurt them. Until each has a body of his own,
+  // he wears the Road Rat body named in his row (WALL-PEOPLE-POSTS, Claude 8 December 2026).
+  ['ratchet-stores-guard', 'road-rat-lamp', 'Ratchet Stores gate and the Flat Tyre'],
+  ['ratchet-lamp-guard', 'road-rat-lamp', 'Ratchet gate yard and back door'],
 ].map(([id, body, where]) => Object.freeze({id, body, where})));
 
 const standInPairs = new Set(CAST_STAND_INS.map(({id, body}) => id + '/' + body));

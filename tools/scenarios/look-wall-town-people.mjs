@@ -11,6 +11,34 @@ const source = (fn, ...args) => {
   return code;
 };
 
+// WALL-PEOPLE-POSTS: a picture is taken once the people in view are built and drawn. The first frame with bodies the
+// page has not drawn before builds their shaders; in a browser with no graphics card that held the page for 19 s at
+// the Rows by dusk, and a screenshot may take only 20 s. The wait ends when every people drawing has finished
+// building its figures, the town has stepped twice and two frames have been drawn, with no new cast in between.
+async function peopleDrawn(context) {
+  await context.evaluate(source(() => {
+    const scene = window.__render.scene, token = {};
+    const building = () => {
+      const list = [];
+      scene.traverse(node => { if (node.name === 'Wasteland story people' && node.userData.ready) list.push(node.userData.ready); });
+      return list;
+    };
+    window.__peopleDrawn = token;
+    (async () => {
+      for (let tries = 0; tries < 20; tries++) {
+        const before = building();
+        await Promise.all(before);
+        await new Promise(done => setTimeout(done, 500));
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const after = building();
+        if (after.length === before.length && after.every((ready, i) => ready === before[i])) break;
+      }
+      if (window.__peopleDrawn === token) window.__peopleDrawn = true;
+    })();
+  }));
+  await context.waitFor('window.__peopleDrawn === true', 'the people in view drawn', 120000);
+}
+
 async function lookKept(context) {
   // Since WALK-SOLIDS-RATCHET a walker put inside a solid (a stack, a counter) is set back where he last stood clear.
   // With a reach, he stands at the first clear place within that many metres of the spot, as a player does; either
@@ -138,7 +166,59 @@ async function lookKept(context) {
   }));
   const chair = await context.screenshot('dunk-chair');
   return [{name: 'spanner-counting-house', file: spanner}, {name: 'dunk-chair', file: chair},
-    {name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate}];
+    {name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate},
+    ...await lookClose(context, put)];
+}
+
+// WALL-KEPT-LOOK: a close picture of each dress he can wear and each kind of load he can carry, by day in the Market.
+// A camera is [ahead, toward his right hand, up] from his feet, as is the point it looks at.
+export const CLOSE_PICTURES = [
+  {name: 'close-apron-front', dress: 'apron', from: [2, .35, 1.4], to: [0, 0, .95]},
+  {name: 'close-apron-stride', dress: 'apron', stride: .62, from: [0, 2.3, 1.05], to: [0, 0, .85]},
+  {name: 'close-apron-back', dress: 'apron', from: [-1.8, .6, 1.5], to: [0, 0, 1.05]},
+  {name: 'close-armband', dress: 'armband', from: [-.9, -1.3, 1.65], to: [0, -.2, 1.3]},
+  {name: 'close-jacket', dress: 'jacket', from: [2, .35, 1.4], to: [0, 0, 1.05]},
+  {name: 'close-tag', dress: 'tag', from: [2, .35, 1.4], to: [0, 0, 1.05]},
+  ...['fireworks', 'rockets', 'glasshouse', 'mall-road', 'panels'].map(kind =>
+    ({name: 'close-crate-' + kind, dress: 'own', cargo: [kind], from: [1.75, 1.05, 1.75], to: [.47, 0, .95]})),
+  {name: 'close-crates-two', dress: 'apron', cargo: ['fireworks', 'rockets'], from: [1.75, 1.05, 1.9], to: [.47, 0, 1.1]},
+  {name: 'close-crate-behind', dress: 'apron', cargo: ['glasshouse'], stride: .62, from: [-2.4, .7, 2.2], to: [.4, 0, 1]},
+];
+
+async function lookClose(context, put) {
+  const pictures = [];
+  for (const picture of CLOSE_PICTURES) {
+    await context.evaluate(source((record, picture) => {
+      const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+      record.kept.cargo = picture.cargo ?? [];
+      job.open.world.open.wallTown = record;
+      job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
+        townVisit: {notice: {dress: picture.dress}, ...(picture.dress === 'tag' ? {tag: {hung: true}, admitted: true} : {})}};
+    }, newTownRecord(), picture));
+    await context.evaluate(put(104, -16, 0, 300, 2.4));
+    await context.evaluate(source(picture => {
+      const app = window.__qaApp, state = app.duel.state, f = state.fighter, job = state.arena.worldJob;
+      // A walk is held through the picture: a drawn frame with no key down stands him still.
+      if (picture.stride) { app.keys.KeyW = true; app.advance(picture.stride); }
+      else app.advance(.3);
+      const worn = job.open.parts.people.townVisit.notice.worn;
+      if (worn !== picture.dress) throw Error(`He wears ${worn}, not ${picture.dress}, for ${picture.name}`);
+      if (JSON.stringify(job.open.world.open.wallTown.kept.cargo) !== JSON.stringify(picture.cargo ?? []))
+        throw Error('The load changed before ' + picture.name);
+      const ahead = [Math.sin(f.yaw), Math.cos(f.yaw)], hand = [Math.cos(f.yaw), -Math.sin(f.yaw)];
+      const at = ([a, r, up]) => [f.x + ahead[0] * a + hand[0] * r, (f.groundY ?? f.y) + up, f.z + ahead[1] * a + hand[1] * r];
+      app.inspectionCamera = {position: at(picture.from), target: at(picture.to)};
+    }, picture));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    // What he wears is cut from his drawn figure and follows it; the stand-in shape would not prove that.
+    const following = await context.evaluate(source(() =>
+      window.__render.scene.getObjectByName('Ratchet/kept carry')?.userData.following ?? null));
+    if (['apron', 'armband'].includes(picture.dress) && following === null)
+      throw Error(`The ${picture.dress} does not follow his drawn figure in ${picture.name}`);
+    pictures.push({name: picture.name, file: await context.screenshot(picture.name), following});
+    await context.evaluate(source(() => { window.__qaApp.keys.KeyW = false; }));
+  }
+  return pictures;
 }
 
 export const PICTURES = [
@@ -154,6 +234,8 @@ export const PICTURES = [
 ];
 
 export async function run(context) {
+  const screenshot = context.screenshot;
+  context = {...context, screenshot: async name => { await peopleDrawn(context); return screenshot(name); }};
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,home-ground,under-the-wall,warlord-cards&harness=look-wall-town');
   await context.waitFor(roam('prepare'), 'memory player', 90000);
@@ -198,8 +280,9 @@ export async function run(context) {
         y: town.floor, groundY: town.floor});
       app.advance(.05);
       if (picture.sale) {
-        // Since WALK-SOLIDS-RATCHET, Ma Clutch's own spot is solid, and a walker put inside a solid is set back where
-        // he last stood clear. Stand at the first clear place within her three metres of speech, as a player does.
+        // Since WALK-SOLIDS-RATCHET, the Flat Tyre's shop point lies in a table (Ma Clutch has stood beside it since
+        // WALL-PEOPLE-POSTS), and a walker put inside a solid is set back where he last stood clear. Stand at the first
+        // clear place within her three metres of speech, as a player does.
         const shop = {x: town.origin.x + 164, z: town.origin.z - 18}, f = state.fighter, spots = [[0, 0]];
         for (const r of [1.2, 1.8, 2.4]) for (let k = 0; k < 12; k++) spots.push([Math.cos(k * Math.PI / 6) * r, Math.sin(k * Math.PI / 6) * r]);
         const clear = spots.find(([dx, dz]) => {

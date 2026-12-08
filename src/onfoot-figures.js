@@ -1,7 +1,37 @@
 import * as THREE from 'three';
 import {crewAppearance} from './crew.js';
+import {ADULT_BODY} from '../tools/people-limits.mjs';
+import {runDuty, runStride, walkStride, WALK_STANCE} from './stride.js';
 
 export const MAX_FIGHTER_FIGURES = 12;
+
+// The legs (PEOPLE-MOTION-STORY). Each is a thigh and a shin of fixed lengths from the hip to the ankle, bent at a knee
+// that always lies in front of the line from hip to ankle, with a boot under the ankle. Until 8 December 2026 the knee
+// was drawn behind that line (bending like an elbow), the stride ran by the clock at any speed and the boots slid over
+// the ground. Now, while the stand-in walks or runs on the ground, its feet go where its stride puts them: the stride
+// comes from its leg and its speed (src/stride.js), the gait moves on by how far the stand-in has moved, and a boot on
+// the ground stays where it was put down while the body passes over it. The hips come down as far as the legs need to
+// reach the feet. Its legs are short for its height (hips at 0.68 m of about 1.82 m), so its stride is drawn as for an
+// adult whose hips stand where its hips do (`person`, from the middle of ADULT_BODY.leg in tools/people-limits.mjs).
+// Sizes in metres: where the hip and the ankle stand, the thigh's and shin's lengths (as the stand-in has always stood:
+// hip, knee and ankle 0.16, 0.17 and 0.18 out from the middle, at 0.68, 0.42 and 0.18 up), how far out from the middle
+// the hip and the ankle are, how high a swinging foot rises walking and running, and how far each leg reaches at most
+// (a share of the whole leg, so a knee is never quite straight). Standing still, the legs are drawn exactly as before.
+const LEG = Object.freeze({hip: .68, ankle: .18, thigh: Math.hypot(.01, .26), shin: Math.hypot(.01, .24), hipOut: .16,
+  ankleOut: .18, lift: {walk: .06, run: .16}, reach: .985});
+const LEG_LENGTH = LEG.thigh + LEG.shin;
+const PERSON = LEG.hip / ((ADULT_BODY.leg[0] + ADULT_BODY.leg[1]) / 2);
+// A stand-in running faster than this, in metres a second, runs (GAIT.walkSpeedLimit).
+const RUN_FROM = 2;
+const frac = value => value - Math.floor(value);
+// Where one foot is in its stride, ahead of (+) or behind (-) its hip, and how high it is lifted, `p` of the way
+// through its cycle: on the ground for `duty` of it, moving back under the body as far as the body moves on, then
+// swinging forward through the air.
+function footInStride(p, duty, span, lift, out) {
+  if (p < duty) return Object.assign(out, {z: span / 2 - span * p / duty, y: 0});
+  const q = (p - duty) / (1 - duty);
+  return Object.assign(out, {z: -span / 2 + span * q * q * (3 - 2 * q), y: lift * Math.sin(Math.PI * q)});
+}
 
 const PARTS = Object.freeze({plates: 12, limbs: 8, joints: 5, lights: 2});
 const UP = new THREE.Vector3(0, 1, 0);
@@ -115,19 +145,55 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
     part.scale.set(width, length, width);
     store('limbs', actor, index);
   }
+  // Bends a leg from `hip` to `ankle`: the knee goes in front of the line between them, square to it, where a thigh and
+  // a shin of their own lengths meet. An ankle out of reach is drawn as far along the line as the leg reaches.
+  const hipAt = new THREE.Vector3(), ankleAt = new THREE.Vector3(), kneeAt = new THREE.Vector3();
+  const legLine = new THREE.Vector3(), kneeSide = new THREE.Vector3(), foot = {z: 0, y: 0};
+  function bendLeg() {
+    legLine.subVectors(ankleAt, hipAt);
+    const length = Math.max(1e-6, legLine.length());
+    legLine.divideScalar(length);
+    const a = LEG.thigh, b = LEG.shin;
+    const span = Math.min(a + b - 1e-4, Math.max(Math.abs(a - b) + 1e-4, length));
+    ankleAt.copy(hipAt).addScaledVector(legLine, span);
+    const along = (a * a - b * b + span * span) / (2 * span), out = Math.sqrt(Math.max(0, a * a - along * along));
+    kneeSide.set(0, 0, 1).addScaledVector(legLine, -legLine.z);
+    if (kneeSide.lengthSq() < 1e-6) kneeSide.set(0, 1, 0);
+    kneeAt.copy(hipAt).addScaledVector(legLine, along).addScaledVector(kneeSide.normalize(), out);
+  }
   function pose(fighter, actor, drawnShift, lampPose) {
     const appearance=crewAppearance(fighter.crewId);
-    const last = lastPositions.get(fighter);
+    let last = lastPositions.get(fighter);
     const distance = last ? Math.hypot(fighter.x - last.x, fighter.z - last.z) : 0;
     if (last) { last.x = fighter.x; last.z = fighter.z; }
-    else lastPositions.set(fighter, {x: fighter.x, z: fighter.z});
+    else lastPositions.set(fighter, last = {x: fighter.x, z: fighter.z, phase: 0, going: false, drop: 0, span: 0,
+      duty: WALK_STANCE, lift: LEG.lift.walk});
     const down = !!fighter.knockedDown, airborne = !down && fighter.airHeight > .05;
     const flight = fighter.flightPose;
-    const gait = lampPose ? lampPose.gait : flight ? flight.flail * .5 : !down && !airborne && distance > .003
-      ? Math.sin((fighter.steps || 0) * .11) * .17 : 0;
+    // On the ground and moving (a jump of more than a metre and a half is a move to a new place, not a step), the feet
+    // go where the stride puts them; otherwise both stand under the hips.
+    const onGround = !lampPose && !flight && !down && !airborne;
+    if (onGround && distance > .0005 && distance < 1.5) {
+      const speed = Number.isFinite(fighter.speed) && fighter.speed > 0 ? fighter.speed : 0;
+      const running = speed > RUN_FROM;
+      const stride = running ? runStride(LEG_LENGTH, PERSON, speed) : walkStride(LEG_LENGTH, PERSON);
+      const duty = running ? runDuty(LEG_LENGTH, stride) : WALK_STANCE;
+      // Setting off, the left foot is half way through its swing and the right half way through carrying the weight,
+      // so both start under the hips.
+      if (!last.going) last.phase = (1 + duty) / 2;
+      last.going = true;
+      last.phase = frac(last.phase + distance / stride);
+      Object.assign(last, {span: duty * stride, duty, lift: running ? LEG.lift.run : LEG.lift.walk});
+    } else last.going = false;
+    if (!last.going) last.span = 0;
+    const reach = LEG.reach * LEG_LENGTH;
+    const needed = last.span ? LEG.hip - LEG.ankle - Math.sqrt(Math.max(0, reach * reach - last.span * last.span / 4)) : 0;
+    last.drop += (Math.max(0, needed) - last.drop) * .3;
+    if (last.drop < 1e-4 && !needed) last.drop = 0;
+    const gait = lampPose ? lampPose.gait : flight ? flight.flail * .5 : 0;
     root.position.set(fighter.x, fighter.y + (down ? .48 : 0), fighter.z);
     actorShifts[actor]=drawnShift?.(fighter.x,fighter.z,fighter.groundY??fighter.y-(fighter.airHeight||0),fighter.airHeight>0?fighter.y:undefined,feetRigs[actor],fighter)??0;
-    root.position.y+=actorShifts[actor];
+    root.position.y+=actorShifts[actor]-last.drop;
     root.rotation.set(down ? -Math.PI / 2 : 0, fighter.yaw || 0, 0, 'YXZ');
     if (lampPose) {
       const {fall, burner, climb} = lampPose;
@@ -171,7 +237,12 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
 
     for (const side of [-1, 1]) {
       const offset = side < 0 ? 0 : 2;
-      const step = side * gait, lift = flight ? .35 + side * flight.flail * .2 : airborne ? .15 : 0;
+      const lift = flight ? .35 + side * flight.flail * .2 : airborne ? .15 : 0;
+      // Where this foot is: in its stride on the ground, or where the jump, the fall or the lamp scene puts it.
+      if (last.span) footInStride(frac(last.phase + (side < 0 ? 0 : .5)), last.duty, last.span, last.lift, foot);
+      else Object.assign(foot, {z: side * gait, y: 0});
+      // The arms swing against the legs: each hand goes back as the foot on its own side goes forward.
+      const step = last.span ? foot.z * .7 : side * gait;
       const work=pitCrew?Number(fighter.work)||0:0;
       let handZ = work ? .32 + Math.sin(work * 18) * .07 : -step * .9 + (airborne ? .16 : 0);
       let elbowZ = -step * .4 + (airborne ? .08 : 0);
@@ -195,13 +266,21 @@ export function createOnFootFigures({capacity = MAX_FIGHTER_FIGURES, pitCrew = f
         side * .41, elbowY, elbowZ, .17);
       limb(actor, offset + 1, side * .41, elbowY, elbowZ,
         handX, handY, handZ, .14);
-      limb(actor, 4 + offset, side * .16, .68, 0,
-        side * .17, .42 + lift, step * .3 + lift, .22);
-      limb(actor, 5 + offset, side * .17, .42 + lift, step * .3 + lift,
-        side * .18, .18 + lift, step + lift * .5, .18);
       const boxIndex = side < 0 ? 5 : 6;
-      block('plates', actor, boxIndex, side * .18, .115 + lift,
-        step + .11 + lift * .5, .24, .20, .36);
+      if (!last.span && !lift && !gait && !last.drop) {
+        // Standing still with both feet under the hips: each leg stands straight, as the stand-in has always stood.
+        limb(actor, 4 + offset, side * .16, .68, 0, side * .17, .42, 0, .22);
+        limb(actor, 5 + offset, side * .17, .42, 0, side * .18, .18, 0, .18);
+        block('plates', actor, boxIndex, side * .18, .115, .11, .24, .20, .36);
+      } else {
+        // The body is drawn `drop` lower while it walks or runs; the feet stay on the ground.
+        hipAt.set(side * LEG.hipOut, LEG.hip, 0);
+        ankleAt.set(side * LEG.ankleOut, LEG.ankle + lift + foot.y + last.drop, foot.z + lift * .5);
+        bendLeg();
+        limb(actor, 4 + offset, hipAt.x, hipAt.y, hipAt.z, kneeAt.x, kneeAt.y, kneeAt.z, .22);
+        limb(actor, 5 + offset, kneeAt.x, kneeAt.y, kneeAt.z, ankleAt.x, ankleAt.y, ankleAt.z, .18);
+        block('plates', actor, boxIndex, ankleAt.x, ankleAt.y - .065, ankleAt.z + .11, .24, .20, .36);
+      }
       block('plates', actor, boxIndex + 2, handX, handY - .01,
         handZ, .15, .16, .16);
     }

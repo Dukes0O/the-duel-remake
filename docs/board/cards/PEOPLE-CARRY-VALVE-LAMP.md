@@ -14,7 +14,7 @@ player's hands, so there is nothing to place:
 ## What to build
 
 1. Draw the valve in the player's hands while it is carried: a `HOLDS` entry with its grips, and the look places it
-   with `placeHeld()` as `wall-town-look.js` places the crate.
+   with `placeHeld()` as `wall-town-kept-look.js` places the crate.
 2. The same for the lamp, once it is settled which lamp it is.
 3. `tools/test-crew-motion.mjs` judges each through its carry, as it judges the crate (`CARRY_GRIP`, nothing through
    the body).

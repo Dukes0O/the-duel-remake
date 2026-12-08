@@ -18,7 +18,7 @@ export const footClip = speed => speed > WALK_SPEED_LIMIT ? 'sprint' : 'walk';
 
 // A person holding a load in both hands (src/hold-pose.js HOLDS with two grips) runs shorter and keeps the knees
 // under it.
-const TWO_HANDED = new Set(['crate', 'crates', 'whistler', 'bonnet']);
+const TWO_HANDED = new Set(['crate', 'crates', 'panels', 'whistler', 'bonnet']);
 export const haulClip = (clip, hold, gait) =>
   clip === 'sprint' && TWO_HANDED.has(hold) && gait?.haul > 0 ? 'haul' : clip;
 
