@@ -1421,19 +1421,6 @@ tasks:
 
   # Kyle, 8 December 2026: people come out with tube arms, no hands and knees that bend backward, because nothing built
   # or checked a person whole. docs/ART_LINE.md, "A person, whole, before any detail", and tools/people-limits.mjs.
-  - id: PEOPLE-WHOLE-CHECK
-    title: "A check that every body a player can meet is a whole person: proportions, tapered limbs and hands with fingers"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude, in its own session, since 8 December 2026"
-    needs: []
-    locks: []
-    details: "docs/board/cards/PEOPLE-WHOLE-CHECK.md"
-
   - id: PEOPLE-MOTION-CREW
     title: "The crew rig's knees bend forward, its walk and run follow the ground, and a carried crate sits in the hands"
     owner: "claude"
@@ -1459,3 +1446,16 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-MOTION-STORY.md"
+
+  # Found by PEOPLE-WHOLE-CHECK, 8 December 2026: the people who still own an old figure have no rebuild card.
+  - id: PEOPLE-REBUILD-OWN-BODIES
+    title: "Bodies of their own for the people still on old figures: Finch, Hetty, Bern, Sump, the growers, the Road Rats, Tin Town's three, the Bolts and Spokes, Brian, the town's crowd"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
