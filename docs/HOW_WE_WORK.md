@@ -101,24 +101,26 @@ Each check runs once, at the builder, on a branch with current `integration/wast
 ## 5. The night check, heavy jobs and frames
 
 - **The night check (rules 2 and 13)** runs at 04:00 with a six-hour ceiling (Windows task "The Duel full check"), on
-  a copy of one commit: `node tools/full-check.mjs --idle-awake --no-push`. It tests the impact of what was merged
-  since the last night that ran, whatever that night's result, and not everything (Kyle, 7 December 2026). The report
-  says what it ran and why. Nobody chooses the size by hand.
-  - **No night check:** nothing was merged, or only docs, board, notes, art sheets or files no test reads.
-  - **A usual night** runs the suites and browser scenarios of what changed, picked as the lane tier picks suites: one
-    that imports a changed file or names its path within two steps, never through a hub and never for importing a
-    shared file (`game.js`, `main.js`, `render3d.js`, `app.js`, `config.js`, `feature-flags.js`). The long suites that
-    name a changed file run too. Every night also runs the smoke set, the four guards, the scenarios that guard saved
-    progress or pay, and the main-game scenarios (`MAIN_GAME_SCENARIOS` in `tools/run-browser-scenarios.mjs`: races,
-    the menus, the Bowl, the hidden road, the arena, on foot, the helicopter, the Lab and the Deep; only what a player
-    can reach, so none needs a switch that is off). Combat balance runs when a
-    combat file changed, and the frame check when the timed scene or its code changed. Work behind an off switch is
-    checked by its own suites and scenarios only, until its switch goes on.
+  a copy of one commit: `node tools/full-check.mjs --idle-awake --no-push`. The builder already ran the suites and
+  scenes that reach a change when its card merged, so on a usual night the check runs only what a player meets every
+  day and what is left over, and on Saturday it runs everything (Kyle, 8 December 2026: five to seven hours of checks
+  every day is too much). The report says what it ran and why. Nobody chooses the size by hand.
+  - **No night check:** nothing was merged since the last night that ran, or only docs, board, notes, art sheets or
+    files no test reads.
+  - **On a usual night** the check runs the smoke set, the four guards, the scenarios that guard saved progress or pay, the
+    main-game scenarios (`MAIN_GAME_SCENARIOS` in `tools/run-browser-scenarios.mjs`: races, the menus, the Bowl, the
+    hidden road, the arena, on foot, the helicopter, the Lab and the Deep; only what a player can reach, so none needs a
+    switch that is off), and any scenario whose own file or helper changed. Combat balance runs when a combat file
+    changed, and the frame check when the timed scene or its code changed since the last frame pass; with no frame pass
+    on record, the frame check runs only on Saturday. The suites and scenarios that reach a change only through its
+    wider area or its imports, and the long drives, also run only on Saturday. A usual night's check takes about an
+    hour.
   - **The full night** is Saturday's: the full tier (always `--jobs 4`), the frame check, combat balance and every
     browser scenario but the picture-only ones.
   - **Picture-only scenarios** (`PICTURE_ONLY_SCENARIOS`), which take pictures for a look review and check nothing a
     player meets, leave every night, Saturday's too, when their card closes. One runs again when its own files change.
-  - **The time budget:** the browser stage starts no scenario once the night's budget is spent (`NIGHT_BUDGET_MS` in
+  - **The time budget:** the browser stage starts no scenario once the night's budget is spent: an hour and a half on
+    a usual night (`USUAL_NIGHT_BUDGET_MS`) and five hours and a quarter on Saturday (`NIGHT_BUDGET_MS`, both in
     `tools/full-check.mjs`), so the night always writes its record inside the six-hour limit. A scenario left for time
     runs first the next night, and so does a browser scenario that failed; a suite that failed joins the next usual
     night's pick (a full night runs every suite).
