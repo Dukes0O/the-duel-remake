@@ -53,9 +53,11 @@ const place = (x, z, heading = 0) => `(() => {const duel=window.__qaApp.duel,sta
   state.headingError=${heading}-duel.course.at(pose.s).heading;return true;})()`;
 const chase = `(() => { const app = window.__qaApp; app.inspectionCamera = null; app.setCamera('chase'); return true; })()`;
 // A camera stood at `from` looking at `at`, both in the named object's own metres (+Z forward).
+// The game is held from the moment the camera is placed, so the thing does not drive out of the picture.
 const closeTo = (name, from, at) => `(() => {
   const app = window.__qaApp, thing = window.__render.scene.getObjectByName(${JSON.stringify(name)});
   if (!thing) throw Error(${JSON.stringify(name)} + ' is not drawn.');
+  app.duel.state.paused = true;
   thing.updateMatrixWorld(true);
   const V = thing.position.constructor, local = ([x, y, z]) => thing.localToWorld(new V(x, y, z)).toArray();
   app.inspectionCamera = {position: local(${JSON.stringify(from)}), target: local(${JSON.stringify(at)})};
@@ -64,6 +66,7 @@ const closeTo = (name, from, at) => `(() => {
 // A camera at a world point looking at another, heights over the drawn ground.
 const worldCamera = (from, at) => `(() => {
   const app = window.__qaApp, scene = window.__render.scene;
+  app.duel.state.paused = true;
   const land = scene.children.find(child => typeof child.userData?.drawnGroundHeightAt === 'function');
   const y = (x, z) => land?.userData.drawnGroundHeightAt(x, z) ?? 0, from = ${JSON.stringify(from)}, at = ${JSON.stringify(at)};
   app.inspectionCamera = {position: [from.x, y(from.x, from.z) + from.up, from.z], target: [at.x, y(at.x, at.z) + at.up, at.z]};
