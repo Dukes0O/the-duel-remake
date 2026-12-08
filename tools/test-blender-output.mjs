@@ -462,6 +462,8 @@ check('all Blender asset generators are covered', () => {
     'the registered story generator loads its head-carving library');
   const crewLibraries = {'people-crew.py':['crew_rig','crew_shell','crew_review','ash_smotherer'],
     'scablands-folk.py':['scablands_folk_body']};
+  // crew_rig places the walk, the run and the turn from crew_gait's plan (PEOPLE-MOTION-CREW).
+  assert.ok(readFileSync(join(root,'tools/blender/crew_rig.py'),'utf8').includes('from crew_gait import '), 'crew_rig imports crew_gait');
   for (const [script, modules] of Object.entries(crewLibraries)) {
     const source = readFileSync(join(root,'tools/blender',script),'utf8');
     for (const module of modules) {
@@ -469,7 +471,7 @@ check('all Blender asset generators are covered', () => {
       assert.ok(source.includes('from '+module+' import '), script+' imports '+module);
     }
   }
-  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','people-head.py','child_proportions.py','photo_carve.py','evidence_date.py',...Object.values(crewLibraries).flat().map(module => module+'.py')].includes(name))
+  const actual = readdirSync(join(root, 'tools/blender')).filter(name => name.endsWith('.py') && !['fidelity-sheet.py','town_base.py','photo_model.py','hull_model.py','people-head.py','child_proportions.py','photo_carve.py','evidence_date.py','crew_gait.py',...Object.values(crewLibraries).flat().map(module => module+'.py')].includes(name))
     .map(name => `tools/blender/${name}`);
   assert.deepEqual(actual.sort(), [...generators.filter(item => item.script.startsWith('tools/blender/')), ...reviewHelpers, ...privateGenerators, ...nativeGenerators, ...kitGenerators].map(item => item.script).sort());
 });

@@ -4,6 +4,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {createOnFootFigures, MAX_FIGHTER_FIGURES} from './onfoot-figures.js';
 import {selectFighterPresentation} from './fighter-presentation.js';
+import {countSteps, createSteps, gaitOf, haulClip, turningOnTheSpot} from './gait.js';
+import {clearHeld, holdRig, holdThing} from './hold-pose.js';
 
 const CREW = new Set(['rook', 'nell', 'jax', 'odessa', 'cinder', 'dune', 'wren', 'tusk', 'vesper']);
 const REQUIRED_CLIPS = ['idle', 'walk', 'knockdown'];
@@ -133,10 +135,14 @@ export function createRiggedFighterFigures({
     root.add(model);
     const mixer = new THREE.AnimationMixer(model);
     const actions = Object.fromEntries(loaded.animations.map(clip => [clip.name, mixer.clipAction(clip)]));
-    const figure = {root, model, mixer, actions, meshes: [], flightBones: [], fighter: null, local: false, clip: null, presentation: {pose: {}}};
+    const figure = {root, model, mixer, actions, meshes: [], flightBones: [], armBones: [], fighter: null, local: false,
+      clip: null, presentation: {pose: {}}, gait: gaitOf(loaded.scene), steps: createSteps(), holdRig: holdRig(model)};
     model.traverse(mesh => {
       if (mesh.isBone && /^(upper_arm|forearm|thigh|shin)[._]/.test(mesh.name))
         figure.flightBones.push({bone: mesh, rest: mesh.quaternion.clone(), animated: mesh.quaternion.clone()});
+      // A hold (src/hold-pose.js) turns these; the next pose puts back what the clip gave them.
+      if (mesh.isBone && /^(upper_arm|forearm|hand)[._]?[LR]$/.test(mesh.name))
+        figure.armBones.push({bone: mesh, animated: mesh.quaternion.clone()});
       if (!mesh.isMesh) return;
       figure.meshes.push({mesh, detail: detailOf(mesh)});
       mesh.castShadow = true;
@@ -159,8 +165,22 @@ export function createRiggedFighterFigures({
     // animation samples, so resetting ordinary bones to rest breaks paused poses.
     if (figure.flailing) for (const {bone, animated} of figure.flightBones) bone.quaternion.copy(animated);
     figure.flailing = false;
+    if (figure.holding) for (const {bone, animated} of figure.armBones) bone.quaternion.copy(animated);
+    figure.holding = false;
     presentationClock.time = time;
     const selected = selectFighterPresentation(entry, presentationClock, figure.presentation);
+    // Steps by distance (src/gait.js): the walk and the run move as far as the figure is drawn moving, and a figure
+    // turning where it stands steps round. A file without strides keeps the clock.
+    if (figure.gait) {
+      const who = entry.fighter || entry, at = selected.pose;
+      selected.clip = haulClip(selected.clip, entry.hold, figure.gait);
+      countSteps(figure.steps, who.id ?? (entry.local ? 'local' : who.crewId), at.x, at.z, at.yaw, time, figure.gait, selected.clip);
+      if (['walk', 'sprint', 'haul'].includes(selected.clip)) selected.clipProgress = figure.steps.phase;
+      else if (selected.clip === 'idle' && figure.actions.turn && turningOnTheSpot(figure.steps, time)) {
+        selected.clip = 'turn';
+        selected.clipProgress = figure.steps.turn;
+      }
+    }
     // The old injected three-clip pipeline remains a useful loader control.
     const clip = figure.actions[selected.clip] ? selected.clip
       : selected.clip === 'sprint' ? 'walk' : 'idle';
@@ -197,6 +217,12 @@ export function createRiggedFighterFigures({
         bone.rotation.z += side * (/arm/.test(bone.name) ? .9 : .35);
       }
       figure.flailing = true;
+    } else if (entry.hold && figure.holdRig && !fighter.knockedDown) {
+      // Both hands, or the one, on the carried thing's grips; the code that draws the thing places it from them
+      // (src/hold-pose.js).
+      for (const item of figure.armBones) item.animated.copy(item.bone.quaternion);
+      holdThing(figure.holdRig, entry.hold, figure.root, figure.model, group);
+      figure.holding = true;
     }
     figure.root.visible = true;
     // Retain the original active-roster names used by the GFX-00 control.
@@ -219,6 +245,7 @@ export function createRiggedFighterFigures({
 
   function update(fighters = EMPTY, options = DEFAULT_OPTIONS) {
     if (disposed) return 0;
+    clearHeld(group);
     const active = options.active === true, enabled = options.enabled === true;
     const time = Number.isFinite(options.time) ? Math.max(0, options.time) : 0;
     const entries = Array.isArray(fighters) ? fighters : EMPTY;

@@ -1,11 +1,108 @@
-"""The released crew skeleton and its twelve authored movements."""
+"""The released crew skeleton and its fourteen authored movements.
+
+Every knee bends forward and every joint keeps within JOINTS in tools/people-limits.mjs (PEOPLE-MOTION-CREW). The
+walk, the run ('sprint'), the run with a load in both hands ('haul') and the turn on the spot are placed foot by foot
+from crew_gait.py: the feet go where the plan puts them and the knees follow, so a foot on the ground keeps still while
+the game moves the body by distance.
+"""
 import math
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
+
+from crew_gait import GAIT, plan, stride_of
 
 CREW_DURATIONS = {'idle':2, 'walk':1, 'sprint':.65, 'jump':.8, 'knockdown':1, 'get-up':1.2,
-                  'aim':1, 'fire':.3, 'reload':2.2, 'repair':1.2, 'enter':.8, 'exit':.8}
+                  'aim':1, 'fire':.3, 'reload':2.2, 'repair':1.2, 'enter':.8, 'exit':.8, 'turn':.75,
+                  'haul':.75}
+
+
+def place_bone(pb, head, tail, yaw=0.):
+    """Point a bone from head to tail, turned `yaw` about the upright first, so a knee keeps facing its foot."""
+    turned = Matrix.Rotation(yaw, 3, 'Z') @ pb.bone.matrix_local.to_3x3()
+    swing = (turned @ Vector((0, 1, 0))).rotation_difference((tail - head).normalized()).to_matrix()
+    pb.matrix = Matrix.Translation(head) @ (swing @ turned).to_4x4()
+    bpy.context.view_layer.update()
+
+
+def ankle_bend(shin, foot):
+    """The ankle's bend from rest in radians, positive with the toes pointed (as tools/test-crew-motion.mjs reads it)."""
+    def between(a, b):
+        return a.angle(b)
+    rest = between(shin.bone.tail_local - shin.bone.head_local, foot.bone.tail_local - foot.bone.head_local)
+    return rest - between(shin.tail - shin.head, foot.tail - foot.head)
+
+
+def place_leg(rig, suffix, ankle, pitch=0., yaw=0., free=None):
+    """Put the ankle at `ankle` (rig space) with the knee bent forward, over the foot. A positive pitch lifts the toes.
+
+    free: for a foot in the air, the ankle's allowed bend (radians, toes pointed positive). The foot keeps to it
+    by following its shin, as a swinging foot does."""
+    thigh, shin, foot = (rig.pose.bones[name + '.' + suffix] for name in ('thigh', 'shin', 'foot'))
+    hip = thigh.head.copy()
+    first, second = thigh.bone.length, shin.bone.length
+    reach = Vector(ankle) - hip
+    distance = max(abs(first - second) + 1e-4, min(reach.length, first + second - 1e-4))
+    direction = reach.normalized()
+    ahead = Matrix.Rotation(yaw, 3, 'Z') @ Vector((0, -1, 0))
+    ahead -= direction * ahead.dot(direction)
+    along = (first * first - second * second + distance * distance) / (2 * distance)
+    knee = hip + direction * along + ahead.normalized() * math.sqrt(max(0., first * first - along * along))
+    place_bone(thigh, hip, knee, yaw)
+    place_bone(shin, knee, hip + direction * distance, yaw)
+    def tilt(angle):
+        turn = Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(-angle, 3, 'X')
+        foot.matrix = Matrix.Translation(foot.head.copy()) @ (turn @ foot.bone.matrix_local.to_3x3()).to_4x4()
+        bpy.context.view_layer.update()
+    tilt(pitch)
+    if free:
+        bend = ankle_bend(shin, foot)
+        if bend < free[0]:
+            tilt(pitch - (free[0] - bend))
+        elif bend > free[1]:
+            tilt(pitch + (bend - free[1]))
+
+
+def measure_legs(rig, body):
+    """The legs as built, at rest: hip and ankle joints, bone lengths, and each boot's sole, heel and toe edges."""
+    bpy.context.view_layer.update()
+    to_rig = rig.matrix_world.inverted() @ body.matrix_world
+    evaluated = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    groups = {g.index: g.name for g in body.vertex_groups}
+    legs = {}
+    for suffix in 'LR':
+        thigh, shin, foot = (rig.pose.bones[name + '.' + suffix] for name in ('thigh', 'shin', 'foot'))
+        ankle = foot.head.copy()
+        boot = [to_rig @ evaluated.data.vertices[v.index].co for v in body.data.vertices
+                if any(groups[g.group] == 'foot.' + suffix and g.weight > .65 for g in v.groups)]
+        low = min(p.z for p in boot)
+        sole = [p for p in boot if p.z < low + .02]
+        heel = max(sole, key=lambda p: p.y)
+        toe = min(sole, key=lambda p: p.y)
+        legs[suffix] = {'hip': tuple(thigh.head), 'ankle': tuple(ankle),
+                        'heel': (heel.y - ankle.y, heel.z - ankle.z), 'toe': (toe.y - ankle.y, toe.z - ankle.z),
+                        'sole': low - ankle.z}
+        legs['reach'] = thigh.bone.length + shin.bone.length
+    legs['leg'] = sum(legs[s]['hip'][2] for s in 'LR') / 2
+    return legs
+
+
+def pose_gait(rig, row, clip, legs):
+    """One sample of crew_gait's plan: hips, chest and arms first, then each leg to its foot."""
+    g = GAIT[clip]
+    bones = rig.pose.bones
+    bones['root'].location = (row['sway'], row['hip'] - legs['leg'], 0)
+    bones['pelvis'].rotation_euler = (row['lean'] * .5, row['pelvis_yaw'], 0)
+    bones['chest'].rotation_euler = (row['lean'] * .5, row['chest_yaw'], 0)
+    bones['head'].rotation_euler = (-row['lean'] * .6, 0, 0)
+    for suffix in 'LR':
+        bones['upper_arm.' + suffix].rotation_euler = (row['arm'][suffix], 0, 0)
+        bones['forearm.' + suffix].rotation_euler = (-row['elbow'][suffix], 0, 0)
+    bpy.context.view_layer.update()
+    for suffix in 'LR':
+        # JOINTS.ankle is -30 to 50 degrees; a foot in the air keeps a margin inside it.
+        free = None if row['ground'][suffix] else (math.radians(-24), math.radians(44))
+        place_leg(rig, suffix, row['ankle'][suffix], row['pitch'][suffix], row['yaw'][suffix], free)
 
 
 def make_rig(name, height, wide):
@@ -94,13 +191,25 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
         best=min([i*.1 for i in range(-25,26)],key=error)
         best=min([best+(i-5)*.012 for i in range(11)],key=error)
         pb.rotation_euler.x=best
+    legs = measure_legs(rig, body)
+    # How far one cycle of each foot movement carries the person (radians for the turn). The exporter writes it on
+    # the skeleton's node; src/gait.js reads it there and moves the movement by distance.
+    rig['gait'] = {clip: round(stride_of(clip, legs), 5) for clip in durations if clip in GAIT}
+
+    def sagittal(pb, forward):
+        """Point a leg bone `forward` radians ahead of straight down, keeping its rest splay to the side."""
+        rest = pb.bone.matrix_local.to_3x3() @ Vector((0, 1, 0))
+        turn = Matrix.Rotation(-(forward - math.atan2(-rest.y, -rest.z)), 3, 'X')
+        return turn @ rest
+
     for clip, duration in durations.items():
-        # Key the smotherer's staggered joints and brief strike on actual frames.
-        # The released crew retains its original nine support samples.
-        samples = round(duration*24) if pose else 8
+        # Key the smotherer's staggered joints, brief strike and every foot movement on actual frames.
+        # The released crew retains its original nine support samples for the other movements.
+        samples = round(duration*24) if pose or clip in GAIT else 8
         frames = [1+round(duration*24*i/samples) for i in range(samples+1)]
+        steps = plan(clip, legs, samples) if clip in GAIT else None
         action=bpy.data.actions.new(clip)
-        rig.animation_data.action=action
+        rig.animation_data.action=None
         for i,frame in enumerate(frames):
             p=i/samples
             wave=math.sin(p*math.tau)
@@ -110,30 +219,23 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
             def rot(label,x=0,y=0,z=0):
                 rig.pose.bones[label].rotation_euler=(x,y,z)
             if clip=='idle':
+                # Soft knees: a thigh turning forward (negative) and a shin turning back (positive) bend them forward.
                 rot('chest',.012*wave)
                 rot('head',0,.035*wave)
-                rot('thigh.L',.035)
-                rot('shin.L',-.07)
-                rot('thigh.R',.02)
-                rot('shin.R',-.04)
-            elif clip in ['walk','sprint']:
-                stride=.46 if clip=='walk' else .78
-                rot('chest',-.04 if clip=='walk' else -.15,0,.035*wave)
-                for side,suffix in [(-1,'L'),(1,'R')]:
-                    leg=side*wave
-                    rot('thigh.'+suffix,stride*leg)
-                    rot('shin.'+suffix,-(.08+.72*max(0,-leg)))
-                    rot('foot.'+suffix,.04+.22*max(0,leg)-.10*max(0,-leg))
-                    rot('upper_arm.'+suffix,-side*stride*.7*wave)
-                    rot('forearm.'+suffix,-.25 if clip=='walk' else -.85)
-                rig.pose.bones['pelvis'].location.x=.018*wave
-                rot('pelvis',0,.025*wave,-.04*wave)
+                rot('thigh.L',-.035)
+                rot('shin.L',.07)
+                rot('thigh.R',-.02)
+                rot('shin.R',.04)
+            elif steps:
+                pose_gait(rig, steps[i], clip, legs)
             elif clip=='jump':
+                # Knees and hips tuck up and forward; the toes point down.
                 lift=math.sin(p*math.pi)
                 rot('chest',-.12*lift)
                 for suffix in ['L','R']:
-                    rot('thigh.'+suffix,.45*lift)
-                    rot('shin.'+suffix,-.7*lift)
+                    rot('thigh.'+suffix,-.7*lift)
+                    rot('shin.'+suffix,1.1*lift)
+                    rot('foot.'+suffix,.35*lift)
                     rot('upper_arm.'+suffix,-.4*lift)
                     rot('forearm.'+suffix,-.5*lift)
             elif clip=='knockdown':
@@ -142,34 +244,42 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
                 rot('chest',-.05*fall)
                 rot('upper_arm.L',-.19*fall,0,-.55*fall)
                 rot('upper_arm.R',-.19*fall,0,.62*fall)
-                rot('shin.L',-.08*fall)
-                rot('shin.R',-.04*fall)
-                rot('foot.L',1.0*fall)
-                rot('foot.R',1.0*fall)
+                rot('shin.L',.08*fall)
+                rot('shin.R',.04*fall)
+                rot('foot.L',.75*fall)
+                rot('foot.R',.75*fall)
             elif clip=='get-up':
-                # Prone -> palms and knee -> one planted boot -> crouch -> rise.
-                # Each row is an authored support phase, not one diagonal lift.
+                # Prone -> palms and one knee drawn under -> the other boot planted ahead -> crouch -> rise.
+                # Each row is an authored support phase, not one diagonal lift. The legs are given as angles
+                # ahead of straight down in the world, so every knee bends forward: a shin always lies further
+                # back than its thigh. The hip bends by the thigh's angle plus the body's pitch. Lying prone, the
+                # toes point about 40 degrees, inside JOINTS.ankle on every body.
                 stages=[
-                    (1.54,-.05,0,-.08,0,-.04,1.0,-.19,0),
-                    (1.50,-.10,.1,-.3,.08,-.2,.95,-.3,-.15),
-                    (1.38,-.30,.5,-1.0,.25,-.6,.85,-.6,-.3),
-                    (1.10,.20,-.9,-1.9,.5,-1.3,.6,-.9,-.3),
-                    (.90,.25,-.8,-2.0,.8,-1.2,.4,-.9,-.15),
-                    (.55,.15,-.4,-1.4,.6,-1.0,.3,-.7,-.4),
-                    (.20,.05,.2,-.5,.2,-.5,.08,-.4,-.3),
-                    (.05,0,.1,-.2,.1,-.2,.02,-.1,-.1),
-                    (0,0,0,0,0,0,0,0,0)]
-                root_pitch,chest_pitch,thigh_l,knee_l,thigh_r,knee_r,ankle,arm,elbow=stages[i]
-                rot('root',root_pitch)
-                rot('chest',chest_pitch)
-                rot('thigh.L',thigh_l)
-                rot('shin.L',knee_l)
-                rot('thigh.R',thigh_r)
-                rot('shin.R',knee_r)
-                for suffix in ['L','R']:
-                    rot('foot.'+suffix,ankle)
-                    rot('upper_arm.'+suffix,arm,0,-.35 if suffix=='L' else .4)
-                    rot('forearm.'+suffix,elbow)
+                    (1.54,-.05,-1.50,-1.58,-1.52,-1.58,.72,-.19,0),
+                    (1.50,-.10,-1.38,-1.58,-1.45,-1.62,.72,-.3,-.15),
+                    (1.38,-.30,-.85,-1.70,-1.20,-1.65,.70,-.6,-.3),
+                    (1.10,.20,-.05,-1.55,-1.00,-1.35,.55,-.9,-.3),
+                    (.90,.25,.05,-1.50,.65,-.25,.4,-.9,-.15),
+                    (.55,.15,.95,-.42,.80,-.38,.3,-.7,-.4),
+                    (.20,.05,.55,-.35,.45,-.30,.08,-.4,-.3),
+                    (.05,0,.18,-.12,.15,-.10,.02,-.1,-.1),
+                    None]
+                if stages[i]:
+                    root_pitch,chest_pitch,thigh_l,shin_l,thigh_r,shin_r,ankle,arm,elbow=stages[i]
+                    rot('root',root_pitch)
+                    rot('chest',chest_pitch)
+                    bpy.context.view_layer.update()
+                    for suffix,thigh,shin in [('L',thigh_l,shin_l),('R',thigh_r,shin_r)]:
+                        upper=rig.pose.bones['thigh.'+suffix]
+                        lower=rig.pose.bones['shin.'+suffix]
+                        hip=upper.head.copy()
+                        knee=hip+sagittal(upper,thigh)*upper.bone.length
+                        place_bone(upper,hip,knee)
+                        place_bone(lower,knee,knee+sagittal(lower,shin)*lower.bone.length)
+                    for suffix in ['L','R']:
+                        rot('foot.'+suffix,ankle)
+                        rot('upper_arm.'+suffix,arm,0,-.35 if suffix=='L' else .4)
+                        rot('forearm.'+suffix,elbow)
             elif clip in ['aim','fire','reload']:
                 recoil=math.sin(p*math.pi)*.16 if clip=='fire' else .015*wave
                 rot('upper_arm.R',-1.12-recoil,0,-.2)
@@ -183,8 +293,8 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
                 rot('head',.025*wave)
             elif clip=='repair':
                 rot('chest',-.32+.045*wave)
-                rot('thigh.L',.12)
-                rot('shin.L',-.25)
+                rot('thigh.L',-.12)
+                rot('shin.L',.25)
                 rot('head',.12)
                 rot('upper_arm.R',-.85+.22*wave,0,-.1)
                 rot('forearm.R',-.7-.2*wave)
@@ -194,10 +304,12 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
                 t=p if clip=='enter' else 1-p
                 crouch=math.sin(t*math.pi*.75)
                 rot('chest',-.5*crouch,0,-.25*t)
-                rot('thigh.L',.8*crouch)
-                rot('shin.L',-1.15*crouch)
-                rot('thigh.R',.36*crouch)
-                rot('shin.R',-.58*crouch)
+                # The left leg steps up into the car, its knee forward. A thigh lifted further than .6 rad pulls the
+                # cloth that follows the pelvis (Rook's and Odessa's) past 1.6 times its length over the knee.
+                rot('thigh.L',-.6*crouch)
+                rot('shin.L',1.15*crouch)
+                rot('thigh.R',-.36*crouch)
+                rot('shin.R',.58*crouch)
                 rot('upper_arm.R',-1.12*crouch,0,-.45*t)
                 rot('forearm.R',-.45*crouch)
                 rot('upper_arm.L',-.5*crouch,0,.2*t)
@@ -205,14 +317,24 @@ def animate(rig, body, height, durations=CREW_DURATIONS, pose=None, reach=None):
                 pose(clip,p,rot)
                 if reach:
                     reach(rig,clip,p)
-            for pb in rig.pose.bones:
+            # Key the pose as placed. The recording is attached only now: while it is attached, every scene update
+            # puts the bones back to the keys already written, and the placing above updates the scene to read joints.
+            values=[(pb,tuple(pb.rotation_euler),tuple(pb.location)) for pb in rig.pose.bones]
+            rig.animation_data.action=action
+            for pb,rotation,location in values:
+                pb.rotation_euler=rotation
+                pb.location=location
                 pb.keyframe_insert(data_path='rotation_euler',frame=frame)
                 pb.keyframe_insert(data_path='location',frame=frame)
-        # Grounded samples. Jump adds no root rise: simulation owns airHeight.
-        for frame in frames:
+            rig.animation_data.action=None
+        rig.animation_data.action=action
+        # Grounded samples. Jump adds no root rise: simulation owns airHeight. The foot movements are placed on the
+        # ground already, and a runner's flight must stay in the air.
+        for frame in frames if not steps else ():
             scene.frame_set(frame)
             bpy.context.view_layer.update()
-            if clip=='get-up' and frame>=frames[3]:
+            # The right boot is planted from the row that brings it forward; before that its toes rest behind.
+            if clip=='get-up' and frame>=frames[4]:
                 sides=['L','R'] if frame>=frames[6] else ['R']
                 for suffix in sides:
                     plant_sole(suffix)

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createGrainWear} from './dace-look-kit.js';
+import {loadHold, placeHeld} from '../../../hold-pose.js';
 
 // The canvas, leather and steel of Ratchet's works, and the paper of its guards' armbands.
 const CANVAS = 0x66523b, WEBBING = 0x43372a, LEATHER = 0x3e352b, STEEL = 0x50544f, PAPER = 0xb6a37c, INK = 0x202825;
@@ -628,12 +629,15 @@ export function createKeptCarry() {
       }
     }
     if (load.visible) {
-      // The load rides at his chest's height as it bobs with his stride.
-      const rest = figure?.chest ?? chestAt.set(...STAND_IN.chest);
-      const bob = (v.copy(rest).applyMatrix4(matrices[B.chest]).y - rest.y) * .8;
-      load.position.set(at.x, at.y + .84 + bob, at.z);
-      load.position.add(v.set(Math.sin(at.yaw) * .47, 0, Math.cos(at.yaw) * .47));
-      load.rotation.set(0, at.yaw, 0);
+      // When his figure holds the load, it sits where his hands put it (PEOPLE-MOTION-CREW, src/hold-pose.js).
+      // Otherwise the load rides at his chest's height as it bobs with his stride.
+      if (!placeHeld(load, loadHold(asks, cargo), at, at.yaw)) {
+        const rest = figure?.chest ?? chestAt.set(...STAND_IN.chest);
+        const bob = (v.copy(rest).applyMatrix4(matrices[B.chest]).y - rest.y) * .8;
+        load.position.set(at.x, at.y + .84 + bob, at.z);
+        load.position.add(v.set(Math.sin(at.yaw) * .47, 0, Math.cos(at.yaw) * .47));
+        load.rotation.set(0, at.yaw, 0);
+      }
       load.updateMatrixWorld(true);
       bonnet.visible = bonnetCarried;
       whistler.visible = !bonnetCarried && cargo[0] === 'whistler';

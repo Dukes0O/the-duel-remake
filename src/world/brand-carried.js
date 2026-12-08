@@ -4,6 +4,22 @@ import * as THREE from 'three';
 import {BRAND_RULE as R, defenceBrandSeconds} from './jobs/brand-rule.js';
 import {heldFootItem} from '../onfoot-weapons.js';
 import {createFlameMaterial, createGroundGlowMaterial} from './scrap-look.js';
+import {placeHeld} from '../hold-pose.js';
+
+// Whether the player carries the brand now (src/carry-hold.js asks the same, to close the hand on it).
+export function brandShown(state) {
+  const worldJob = state?.arena?.mode === 'world-job' ? state.arena.worldJob : null;
+  const job = worldJob?.job;
+  const step = job?.steps?.[job.stepIndex], fighter = state?.fighter;
+  const defenceBrand = worldJob?.threadDefence?.weapons.includes('brand');
+  const belt = state?.footWeapons?.belt;
+  const hasBrand = belt ? heldFootItem(state)?.use === 'swing' : defenceBrand || step?.brand && job?.stepState?.brandsUsed > 0;
+  return Boolean(!worldJob?.night1 && hasBrand && state.onFoot && fighter && !fighter.knockedDown);
+}
+
+// Where the hand closes on the stick (src/hold-pose.js HOLDS.brand), up from the stick's foot.
+const BRAND_GRIP = .14;
+const SWING_GRIP = new THREE.Vector3(), SWING_TURN = new THREE.Quaternion(), SWING_EULER = new THREE.Euler();
 
 export function createCarriedBrand() {
   const group = new THREE.Group();
@@ -52,8 +68,7 @@ export function createCarriedBrand() {
       const brandSeconds = defenceBrand
         ? belt ? defenceBrandSeconds(worldJob.threadDefence, state.stageTimeSec ?? 0) : 15
         : carried?.brandSeconds;
-      const hasBrand = belt ? heldFootItem(state)?.use === 'swing' : defenceBrand || step?.brand && carried?.brandsUsed > 0;
-      group.visible = Boolean(!worldJob?.night1 && hasBrand && state.onFoot && fighter && !fighter.knockedDown);
+      group.visible = brandShown(state);
       const burning = group.visible && brandSeconds > 0;
       light.intensity = burning ? R.brandLightIntensity : 0;
       flame.visible = burning; pool.visible = burning;
@@ -64,14 +79,25 @@ export function createCarriedBrand() {
       const swing = step?.townEnding && age >= 0 && age < .43 ? Math.sin(Math.PI * age / .43) : 0;
       // A swing sweeps it across the front, from the left towards the right.
       const yaw = (fighter.yaw || 0) - .85 * swing;
-      // Held on the left, leaving the Hand Flamer on the right. Facing along (sin yaw, cos yaw), the left is
-      // (cos yaw, -sin yaw) (ASH-WAGON-FIXES: it was drawn on the right, and the two covered the men walking in).
-      group.position.set(fighter.x + Math.cos(yaw) * R.brandHandSide + Math.sin(yaw) * R.brandHandForward,
-        fighter.y + R.brandHandHeight,
-        fighter.z - Math.sin(yaw) * R.brandHandSide + Math.cos(yaw) * R.brandHandForward);
-      group.position.y += drawnShift?.(fighter.x, fighter.z, fighter.groundY ?? fighter.y - (fighter.airHeight || 0), fighter.airHeight > 0 ? fighter.y : undefined, group) ?? 0;
-      group.rotation.set(fighter.pitch || 0, yaw, 1.1 * swing, 'YXZ');
-      pool.position.y = .06 - R.brandHandHeight;
+      const lift = drawnShift?.(fighter.x, fighter.z, fighter.groundY ?? fighter.y - (fighter.airHeight || 0), fighter.airHeight > 0 ? fighter.y : undefined, group) ?? 0;
+      // In the player's hand when the figure holds it (PEOPLE-MOTION-CREW): placed from the hand each frame, a swing
+      // turning it about the grip.
+      if (placeHeld(group, 'brand', {x: fighter.x, y: fighter.y + lift, z: fighter.z}, fighter.yaw || 0)) {
+        if (swing) {
+          const grip = SWING_GRIP.set(0, BRAND_GRIP, 0).applyQuaternion(group.quaternion).add(group.position);
+          group.quaternion.multiply(SWING_TURN.setFromEuler(SWING_EULER.set(0, -.85 * swing, 1.1 * swing, 'YXZ')));
+          group.position.copy(grip).sub(SWING_GRIP.set(0, BRAND_GRIP, 0).applyQuaternion(group.quaternion));
+        }
+        pool.position.y = .06 - (group.position.y - fighter.y - lift);
+      } else {
+        // Held on the left, leaving the Hand Flamer on the right. Facing along (sin yaw, cos yaw), the left is
+        // (cos yaw, -sin yaw) (ASH-WAGON-FIXES: it was drawn on the right, and the two covered the men walking in).
+        group.position.set(fighter.x + Math.cos(yaw) * R.brandHandSide + Math.sin(yaw) * R.brandHandForward,
+          fighter.y + R.brandHandHeight + lift,
+          fighter.z - Math.sin(yaw) * R.brandHandSide + Math.cos(yaw) * R.brandHandForward);
+        group.rotation.set(fighter.pitch || 0, yaw, 1.1 * swing, 'YXZ');
+        pool.position.y = .06 - R.brandHandHeight;
+      }
       // A brand in its last fifteen seconds burns low.
       const share = burning ? Math.min(1, brandSeconds / 15) : 0;
       tongues.forEach((tongue, index) => {
