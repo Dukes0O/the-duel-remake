@@ -1299,15 +1299,6 @@ tasks:
     locks: []
     details: "docs/board/cards/HOME-SNEAKS-LAMP-AND-TOWER.md"
 
-  - id: QA-FURNACE-SEAT
-    title: "Old Smoke sits 0.217 m above the furnace step in look-furnace-open"
-    owner: "claude"
-    lane: "TOOLS"
-    size: "S"
-    status: "backlog"
-    needs: []
-    details: "docs/board/cards/QA-FURNACE-SEAT.md"
-
   - id: QA-NIGHT-1-LOOK-DOOR
     title: "night-1-look: neither the door nor the cart is in view at 40 m"
     owner: "claude"
