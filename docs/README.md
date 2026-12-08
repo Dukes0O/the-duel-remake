@@ -38,6 +38,7 @@ choose which one to read; they do not override the spec or current board.
 | The Wasteland world | [Wasteland world](WASTELAND_WORLD.md): the Scablands, the Everburn and later stories, job kinds, the Bowl, and their cards |
 | When a boss comes out | [Feuds and runs](FEUDS_AND_RUNS.md): agreed 11 November 2026: feuds between communities, recurring escort runs, field battles and Scrapdome challenges |
 - `docs/HOME_GROUND.md`: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (a design, waiting for Kyle and Gratian to read it; it replaces the way the town plays).
+- `docs/story/strands-set-aside.md`: five older strands (Ships in the Sand, the Sea Works, There Is No 2:15, the Notice Board, the Polite Letter) and the town screen's own jobs, one paragraph each, set aside on 8 December 2026 for a later choice story.
 - `docs/story/under-the-wall.md`: the tunnel raid under an enemy's wall and the open town inside it, for later in the story (design, 29 November 2026).
 - [Save points](SAVE_POINTS.md): open-land progress, payment and return rules.
 - `docs/MISSION_BOARD.md`: the board in Tin Town that shows what he could do next, what each is worth, a few at a time

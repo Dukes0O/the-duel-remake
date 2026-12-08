@@ -1587,8 +1587,12 @@ def build(key, spec):
     for level,photo,_ in rest_pairs:
         level.data.vertices.foreach_set('co',photo)
         level.data.update()
+    # Every movement starts at 0 s (PEOPLE-MOTION-CREW). The keys sit from frame 1, and without the slide the file
+    # held the first pose for a frame and then ran one frame late: the game moves the walk and the run by distance
+    # from 0, and a planted foot slid one frame of ground.
     bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', use_selection=True, export_yup=True,
                               export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True,
+                              export_anim_slide_to_zero=True,
                               export_skins=True, export_materials='EXPORT', export_extras=True,
                               export_image_format='AUTO')
     if 'rest_arm_degrees' in spec:

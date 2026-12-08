@@ -1,5 +1,4 @@
-// TOWN-JOBS-2: the hold step (docs/WASTELAND_TOWN.md sections 7 and 11; docs/story/the-polite-letter.md section 7 says how the
-// gauge works). Drive to a place, stop inside its ring, and stay there while a gauge fills. Pure: no DOM, no Three.js, nothing
+// TOWN-JOBS-2: the hold step (docs/WASTELAND_TOWN.md sections 7 and 11; written for Free Water Day, see docs/story/strands-set-aside.md). Drive to a place, stop inside its ring, and stay there while a gauge fills. Pure: no DOM, no Three.js, nothing
 // from app.js; repeatable from what the vehicle did.
 //
 // The gauge (`gauge: {label, total, seconds}`) counts up to `total` over `seconds` of holding. It pauses whenever the vehicle is

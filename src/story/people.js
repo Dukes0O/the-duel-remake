@@ -40,7 +40,7 @@ export const STORY_PEOPLE = Object.freeze({
   'old-smoke': 'Old Smoke',
   traders: 'The traders',
   travellers: 'Travellers on foot',
-  'water-men': 'The water men',   // her name is kept back (docs/story/the-polite-letter.md, chapters 17 and 18)
+  'water-men': 'The water men',   // her name is kept back (docs/story/strands-set-aside.md, the Polite Letter)
   'mrs-vane': 'Mrs Vane',
   'captain-imre': 'Captain Imre',
   // The storylines written in full (docs/story/threads/).

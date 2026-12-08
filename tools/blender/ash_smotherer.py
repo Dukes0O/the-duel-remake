@@ -158,13 +158,17 @@ def raider_fitting(work_clothes, byte_limit):
     }
 
 
-# Times are seconds. The fall lasts 24 frames at 24 Hz; the lying pose holds its final key.
-DURATIONS = {'idle': 2, 'walk': 1, 'sprint': .65, 'turn': .5, 'raise-arm': .5,
+# Times are seconds. The fall lasts 24 frames at 24 Hz; the lying pose holds its final key. The walk, the run
+# ('sprint') and the turn on the spot are the crew's own foot movements (crew_gait.py), placed on these legs.
+DURATIONS = {'idle': 2, 'walk': 1, 'sprint': .65, 'turn': .75, 'raise-arm': .5,
              'strike': .25, 'struck': .3, 'fall': 1., 'lying': 1., 'climb': 1., 'smother': .8}
 
 
 def pose(clip, t, rotate, body='smotherer'):
-    """Set the non-locomotion joints. The exporter plants the lowest skin vertex at each key."""
+    """Set the non-locomotion joints. The exporter plants the lowest skin vertex at each key.
+
+    A leg bends forward at the knee: the thigh turns forward with a negative angle and the shin back with a positive
+    one (PEOPLE-MOTION-CREW)."""
     def ease(start, end, time=t):
         x = min(1., max(0., (time-start)/(end-start)))
         return x*x*(3.-2.*x)
@@ -188,20 +192,25 @@ def pose(clip, t, rotate, body='smotherer'):
         rotate('neck', -.23*neck_catch)
         rotate('head', -.09*neck_catch, .09*head)
         for suffix, side in [('L',-1), ('R',1)]:
-            rotate('thigh.'+suffix, (1.10 if side < 0 else .94)*buckle)
-            rotate('shin.'+suffix, -(1.73 if side < 0 else 1.48)*buckle-.08*hip)
+            # The knees buckle forward as he drops, then straighten as he lies back.
+            rotate('thigh.'+suffix, -(1.10 if side < 0 else .94)*buckle)
+            rotate('shin.'+suffix, (1.73 if side < 0 else 1.48)*buckle+.08*hip)
             rotate('foot.'+suffix, -.42*hip+.48*buckle)
             rotate('upper_arm.'+suffix, -.64*arms_catch-.17*head, 0, side*.66*shoulder)
             rotate('forearm.'+suffix, -.36*arms_catch-.10*head)
     elif clip == 'ride':
         # The Dusthawk has a low roof. Roll the hips under, lean from the
         # waist towards the wheel, and keep his gaze up through the screen.
-        rotate('pelvis', -.27)
-        rotate('chest', -.40)
+        # The hips roll .41 further under (from -.27) so the thighs stay within JOINTS.hipSwing. The chest takes back
+        # all but .15 of it: his back sits a little more upright, which keeps his shoulders where the gloves reach the
+        # rim and his hood under the Dusthawk's roof. Each thigh starts .41 further on, so the reach below leaves the
+        # legs turned as before and the knees bend forward (PEOPLE-MOTION-CREW).
+        rotate('pelvis', -.68)
+        rotate('chest', .16)
         rotate('neck', .22)
         rotate('head', .28)
         for suffix, side in [('L',-1),('R',1)]:
-            rotate('thigh.'+suffix, 1.23, 0, side*.37)
+            rotate('thigh.'+suffix, 1.64, 0, side*.37)
             rotate('shin.'+suffix, -1.71)
             rotate('foot.'+suffix, .27)
             rotate('upper_arm.'+suffix, -1.00, 0, side*.11)
@@ -215,8 +224,8 @@ def pose(clip, t, rotate, body='smotherer'):
         rotate('upper_arm.R', -.48*lift-2.10*release*recovery, -.14*lift, .98*lift)
         rotate('forearm.R', -1.65*lift-.20*release*recovery)
         rotate('upper_arm.L', -.35*lift-.24*release*recovery, 0, -.34*lift)
-        rotate('thigh.L', .21*lift)
-        rotate('shin.L', -.39*lift)
+        rotate('thigh.L', -.21*lift)
+        rotate('shin.L', .39*lift)
     elif clip in ('raise-arm', 'strike'):
         wind = ease(0,1) if clip == 'raise-arm' else 1.-ease(0,.82)
         swing = 0. if clip == 'raise-arm' else ease(0,.65)
@@ -230,10 +239,6 @@ def pose(clip, t, rotate, body='smotherer'):
         rotate('head', .13*recoil)
         rotate('forearm.L', -.33*recoil)
         rotate('forearm.R', -.23*recoil)
-    elif clip == 'turn':
-        look = math.sin(t*math.pi)
-        rotate('chest', 0, .18*look)
-        rotate('head', 0, .30*look)
     elif clip in ('climb','smother'):
         settle = ease(0,1) if clip == 'climb' else 1.
         wave = math.sin(t*math.tau)
@@ -242,8 +247,9 @@ def pose(clip, t, rotate, body='smotherer'):
             reach = settle*(1.75 + sign*.14*wave)
             rotate('upper_arm.'+suffix, -reach, 0, sign*.20*settle)
             rotate('forearm.'+suffix, (-.63+sign*.18*wave)*settle)
-            rotate('thigh.'+suffix, (.46+sign*.28*wave)*settle)
-            rotate('shin.'+suffix, (-.72-sign*.30*wave)*settle)
+            # Climbing knees come up in front of him, one then the other.
+            rotate('thigh.'+suffix, -(.46+sign*.28*wave)*settle)
+            rotate('shin.'+suffix, (.72+sign*.30*wave)*settle)
 
 
 def place_limb(rig, side, chain, destination, joint_towards, blend):
@@ -260,7 +266,12 @@ def place_limb(rig, side, chain, destination, joint_towards, blend):
     inverse = rig.matrix_world.inverted()
     upper, lower, hand = [rig.pose.bones[name+'.'+side] for name in chain]
     root = upper.head.copy()
-    wrist = hand.head.lerp(inverse @ Vector(destination), blend)
+    # Blend the hand's direction and its distance from the shoulder apart, so a hand passing from in front of the
+    # shoulder to behind it never cuts close to the shoulder and folds the arm shut (PEOPLE-MOTION-CREW).
+    start, end = hand.head-root, inverse @ Vector(destination)-root
+    way = start.lerp(end, blend)
+    wrist = (root+way.normalized()*(start.length+(end.length-start.length)*blend) if way.length > 1e-4
+             else hand.head.lerp(inverse @ Vector(destination), blend))
     first = (lower.head-root).length
     second = (hand.head-lower.head).length
     direction = (wrist-root).normalized()
@@ -270,6 +281,21 @@ def place_limb(rig, side, chain, destination, joint_towards, blend):
     outside -= direction*outside.dot(direction)
     elbow = root+direction*along+outside.normalized()*math.sqrt(max(0.,first*first-along*along))
     aim(upper, lower.head.copy(), elbow)
+    # An elbow is a hinge across the upper arm (the bone's x axis; the forearm bends with a negative turn about it).
+    # Turn the upper arm about its own length so the hinge lies across the bend this places, or the arm reads as
+    # bending backwards (PEOPLE-MOTION-CREW).
+    bent = (elbow-root).cross(root+direction*distance-elbow)
+    if chain[0] == 'upper_arm' and bent.length > 1e-4:
+        along_bone = (elbow-root).normalized()
+        hinge = upper.matrix.to_3x3().col[0]
+        want = -bent.normalized()
+        now = (hinge-along_bone*hinge.dot(along_bone)).normalized()
+        want = (want-along_bone*want.dot(along_bone)).normalized()
+        turn = math.atan2(now.cross(want).dot(along_bone), now.dot(want))
+        start = upper.head.copy()
+        upper.matrix = (Matrix.Translation(start) @ Matrix.Rotation(turn, 4, along_bone) @ Matrix.Translation(-start)
+                        @ upper.matrix)
+        bpy.context.view_layer.update()
     aim(lower, hand.head.copy(), root+direction*distance)
 
 
@@ -283,7 +309,10 @@ def reach_burner(rig, clip, phase):
     for side, sign in [('L', -1), ('R', 1)]:
         wave = math.sin(phase*math.tau)*sign
         wrist = (sign*(.152+.013*wave), -.570-.015*wave, 1.55+.034*wave)
-        place_limb(rig, side, ('upper_arm','forearm','hand'), wrist, (sign*.37,-.23,1.25), blend)
+        # While the arm still hangs nearly straight, its elbow points back and out, so it bends the way an elbow
+        # bends; it reaches its photographed side as the hands reach the lantern (PEOPLE-MOTION-CREW).
+        towards = tuple(a+(b-a)*blend for a, b in zip((sign*.40,.15,1.15), (sign*.37,-.23,1.25)))
+        place_limb(rig, side, ('upper_arm','forearm','hand'), wrist, towards, blend)
 
 
 def throw_wrist(rig, clip, phase):
@@ -313,10 +342,22 @@ def riding_limbs(rig, clip, phase):
     hip = (rig.matrix_world @ rig.pose.bones['pelvis'].head).z
     # The footwell is narrow. The toes point towards the pedals and the
     # wrists aim behind the rim so that the glove, rather than the wrist,
-    # closes on it. Coordinates here are relative to the seated pelvis.
+    # closes on it. Coordinates here are relative to the seated pelvis. The
+    # boots are his lowest point, which the export sets on the ground and the
+    # seats place on the floor: move them only with the seats' checks.
+    from mathutils import Matrix, Quaternion
     for side, sign in [('L',-1),('R',1)]:
         place_limb(rig, side, ('thigh','shin','foot'), (sign*.115,-.390,hip+.104),
                    (sign*.175,-.30,hip+.32), 1.)
+        # Each boot keeps the turn from its rest that it had in the released
+        # file before PEOPLE-MOTION-CREW (read from ash-raider.glb), whatever
+        # the shin does: the toes point in towards the pedals, and the boot
+        # stays the lowest point at the height the seats were fitted to.
+        turn = Quaternion((.62094, -.26414, sign*-.27401, sign*-.68526))
+        foot = rig.pose.bones['foot.'+side]
+        foot.matrix = (Matrix.Translation(foot.head.copy()) @
+                       (turn.to_matrix() @ foot.bone.matrix_local.to_3x3()).to_4x4())
+        bpy.context.view_layer.update()
         place_limb(rig, side, ('upper_arm','forearm','hand'), (sign*.198,-.453,hip+.235),
                    (sign*.30,-.14,hip+.18), 1.)
 

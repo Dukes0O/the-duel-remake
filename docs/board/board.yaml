@@ -1040,18 +1040,44 @@ tasks:
   # Kyle, 8 December 2026: find every old way that can interfere with the ways we now use, so he can decide what to remove.
   # Kyle, 8 December 2026: people come out with tube arms, no hands and knees that bend backward, because nothing built
   # or checked a person whole. docs/ART_LINE.md, "A person, whole, before any detail", and tools/people-limits.mjs.
-  - id: PEOPLE-MOTION-CREW
-    title: "The crew rig's knees bend forward, its walk and run follow the ground, and a carried crate sits in the hands"
+  # Left from PEOPLE-MOTION-CREW, 8 December 2026: the valve and the lamp are not drawn in the player's hands.
+  - id: PEOPLE-CARRY-VALVE-LAMP
+    title: "The dry pump's valve, and the lamp, drawn in the player's hands and placed from them like the crate"
     owner: "claude"
-    model: "opus"
+    model: "sonnet"
     cloud: "no"
     lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude, in its own session, since 8 December 2026"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
+
+  # Found on PEOPLE-MOTION-CREW's sheet, 8 December 2026: the run shows each boot's sole, drawn black.
+  - id: CREW-BOOT-SOLES
+    title: "The crew's boot soles in worn dark rubber, not black, now that the run shows them on every step"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
     needs: []
     locks: ["crew-rig"]
-    details: "docs/board/cards/PEOPLE-MOTION-CREW.md"
+    details: "docs/board/cards/CREW-BOOT-SOLES.md"
+
+  # Found while closing PEOPLE-MOTION-CREW, 8 December 2026: test-walk-solids fails on integration since PEOPLE-MOTION-STORY.
+  - id: NIGHT-2-OUTLINES-RECUT
+    title: "Night 2's ladle and handcart outlines cut again after PEOPLE-MOTION-STORY moved the hands"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/NIGHT-2-OUTLINES-RECUT.md"
 
   # Left by PEOPLE-MOTION-STORY, 8 December 2026.
   - id: PEOPLE-MOTION-HOME-SHEET
@@ -1250,19 +1276,68 @@ tasks:
     locks: []
     details: "docs/board/cards/SWITCHES-SETTLED-SWEEP.md"
 
-  # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
-  - id: RETIRED-STRANDS-REMOVE
-    title: "Remove the Ships, Sea Works, railway, Notice Board and peace strands, keeping one paragraph of each idea"
+  # Kyle's order of 8 December 2026 (docs/board/next-run.md).
+  - id: CAR-RECIPE
+    title: "Cars for the wheel: a car recipe that judges the whole car at the nearest camera, the McLaren F1 rebuilt on it, then the cars Gratian drives most"
     owner: "claude"
-    model: "sonnet"
+    model: "opus"
     cloud: "no"
-    lane: "QA"
+    lane: "ART"
+    size: "L"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CAR-RECIPE.md"
+
+  - id: WHEEL-COURSES
+    title: "One or two new courses made for the wheel, with long fast corners and hard braking points, by 25 December"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "RACE"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/WHEEL-COURSES"
+    needs: []
+    locks: []
+    details: "docs/board/cards/WHEEL-COURSES.md"
+
+  - id: FIRST-CUT-PLAY
+    title: "Claude plays Days 3 and 4 and Night 5 by hand, mends what the play finds, and readies the five nights for Kyle and Gratian"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "FINISH"
     size: "M"
     status: "ready"
     needs: []
     locks: []
-    details: "docs/board/cards/RETIRED-STRANDS-REMOVE.md"
+    details: "docs/board/cards/FIRST-CUT-PLAY.md"
 
+  - id: ARCADE-CABINET-1
+    title: "The arcade in Tin Town: one cabinet with a game of our own in an old arcade style, paid in scrap, with a high-score board"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "UI"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/ARCADE-CABINET-1"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-CABINET-1.md"
+
+  - id: RADIO-DESIGN
+    title: "The radio: trade and trouble in the open Scablands, a hold-out fight of growing waves, and marks that stay on the land (design and cards)"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/RADIO-DESIGN"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RADIO-DESIGN.md"
+
+  # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
   - id: RETIRED-EVERBURN-REMOVE
     title: "Remove the Everburn's six-job flow, its notice board, screens and suites, keeping every part Five Cold Nights and the gas run use"
     owner: "claude"

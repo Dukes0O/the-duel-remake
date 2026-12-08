@@ -12,7 +12,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const script = join(root, 'tools/blender/rook-p2.py');
 const output = join(root, 'art-build/crew/rook-p2');
-const clips = ['idle','walk','sprint','jump','knockdown','get-up',
+// PEOPLE-MOTION-CREW added 'haul' and 'turn' to the crew rig; the Rook candidate takes its clips from rook.glb.
+const clips = ['idle','walk','sprint','haul','turn','jump','knockdown','get-up',
   'aim','fire','reload','repair','enter','exit'];
 const crew = ['rook','nell','jax','odessa','cinder','dune','wren','tusk'];
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -369,7 +370,7 @@ test('optional garment source paints only its calibrated roles and embeds exact 
     `${reviewed[i]}: synthetic test leaves reviewed art trial unchanged`);
 });
 
-test('candidate rebuild exports bounded skinned near/far Rook, painted atlas and twelve deforming clips without altering crew', async () => {
+test('candidate rebuild exports bounded skinned near/far Rook, painted atlas and fourteen deforming clips without altering crew', async () => {
   const frozen = Object.fromEntries([...crew.map(id=>`public/assets/models/wasteland/crew/${id}.glb`),
     'tools/blender/people-crew.py'].map(path=>[path,fileHash(path)]));
   const blender=process.env.BLENDER_BIN||'C:/Users/kyleb/AppData/Local/Programs/Blender/current/blender.exe';

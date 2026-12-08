@@ -205,8 +205,9 @@ export async function run(context) {
         evidence.captures.push({crew:id,quality,clip:'aim',time:result.time,view:'front',yaw:0,path,sha256:sha(bytes)});
       }
     }
+    // A person walks up to 2 m/s and runs above it (src/gait.js, PEOPLE-MOTION-CREW).
     const actionCases = [
-      ['walk',{speed:4.5},{}],['sprint',{speed:7.5,locomotion:'sprint'},{sprint:true}],
+      ['walk',{speed:1.5},{}],['sprint',{speed:7.5,locomotion:'sprint'},{sprint:true}],
       ['jump',{airHeight:1.1,verticalSpeed:.2,y:1.1},{}],
       ['knockdown',{knockedDown:true,knockdownDuration:3,knockdownRemaining:2},{}],
       ['get-up',{presentation:{clip:'get-up',startedAt:9.75,duration:.8}},{}],

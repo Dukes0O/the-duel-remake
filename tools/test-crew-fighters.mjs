@@ -103,7 +103,8 @@ const FRONT_MASK = {
   }
 };
 
-const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up',
+// PEOPLE-MOTION-CREW added 'haul' (running with a load in both hands) and 'turn' (turning on the spot).
+const CLIPS = ['idle', 'walk', 'sprint', 'haul', 'turn', 'jump', 'knockdown', 'get-up',
   'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
 const checks = [];
 const check = (name, run) => checks.push({name, run});
@@ -509,7 +510,7 @@ for (const id of [...CREW,'vesper']) {
       }
     }
   });
-  check(`${id}: all twelve clips deform the bound skin`, async () => {
+  check(`${id}: all fourteen clips deform the bound skin`, async () => {
     const asset = await parseAsset(readGlb(id).bytes);
     const skins = meshes(asset.scene).filter(mesh => detailOf(mesh) === 'near');
     assert.ok(skins.length, `${id}: no near skin to animate`);
