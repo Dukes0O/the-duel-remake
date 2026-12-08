@@ -31,7 +31,6 @@ if(qaParams.get('p4-kits-native')==='1'){
   window.P4KitsQa=Object.freeze({Group,Box3,Vector3,AnimationMixer,Raycaster,LoopOnce,GLTFLoader});
 }
 const {app,refreshRaceSetup}=await import('../src/main.js');
-window.__qaApp=app;
 if (qaParams.get('harness') === 'story-talk') {
   const [{mountTalkView}, {promptControlOptions}] = await Promise.all([
     import('../src/story/talk-view.js'), import('../src/controls-help.js'),
@@ -182,3 +181,6 @@ const drive=document.createElement('button');drive.textContent='Start driving pe
 const performanceReview=installPerformanceReview(app,document.querySelector('#view3d'),panel,{hudSource:'production HUD with active rear-view mirror'});
 if(import.meta.hot)import.meta.hot.dispose(()=>performanceReview.dispose());
 document.body.append(panel);
+// Scenes wait for window.__qaApp, so the page names the app only once its panels and QA tools stand. Named before the
+// imports above, a scene on a busy laptop read the page between them and found no panels (night of 8 December 2026).
+window.__qaApp=app;
