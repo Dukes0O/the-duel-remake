@@ -12,7 +12,7 @@ The night is now full only on Saturday, by hand or with no earlier record; every
 compares with the newest night record and picks suites with a new `--tier night` and scenarios by area, with the save
 and pay guards and 25 main-game scenarios added every night. 19 picture-only scenes run only for their own files. The
 release question is answered by `releaseCover` in `tools/build-status.mjs`. A night that failed is not yet carried into
-the next night's pick; that is QA-NIGHT-CARRY-FAILURES.
+the next night's pick; that is QA-NIGHT-CARRY-FAILURES fixed 8 December.
 
 **Merged (7 December 2026, Claude).** At the merge Claude took five story and open-land scenes and two that switch on
 unfinished work off the main-game list, put seven scenes a player can reach in their place, and added a test that no
