@@ -233,7 +233,9 @@ function setPose(kind, action, t, owner, row, belt) {
       // Start at rest, then follow the arm the production reload raises while both feet stay planted.
       if (t>0) Object.assign(s.footWeapons,{serial:1,nextFireAt:s.stageTimeSec+1,lastFireAt:s.stageTimeSec-.23-2.2*t});
     }
-    if (action==='walk'||action==='sprint') {f.speed=action==='walk'?3:7; f.locomotion=action;}
+    // A walk is up to 2 m/s and a run above it, and the feet step by the distance covered (src/gait.js,
+    // PEOPLE-MOTION-CREW): the figure goes forward at its speed for the scene's clock, and the photograph follows it.
+    if (action==='walk'||action==='sprint') {f.speed=action==='walk'?1.5:7; f.locomotion=action; f.z+=f.speed*t;}
     if (action==='aim') s.fighterInput.aim=true;
     if (action==='jump') {f.airHeight=.03+Math.sin(Math.PI*t)*1.1; f.y+=f.airHeight; f.verticalSpeed=5.5*(1-2*t);}
     if (action==='knockdown') {f.knockedDown=true; f.knockdownRemaining=1-t;}
@@ -333,6 +335,9 @@ function ready() {
     return group.visible === (expected !== null);
   }
   if (!q.actor?.visible) return false;
+  // The turn row shows the figure standing at each heading. Turning on the spot takes steps (src/gait.js), so once
+  // the figure has stepped round, the clock moves on until it stands.
+  if (kind==='crew' && action==='turn' && q.actor.userData.clip==='turn') { q.s.stageTimeSec+=.3; return false; }
   if (kind==='crew') return q.actor.userData.clip===(action==='raise-arm'?(t===0?'idle':'reload'):['rest','turn'].includes(action)?'idle':action);
   return true;
 }
