@@ -1154,18 +1154,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
 
-  - id: STORY-EVERBURN-UNHOOK
-    title: "Night 1 and the open land stop reading the Everburn's tables: places of their own, a results screen and a first note of their own"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/STORY-EVERBURN-UNHOOK.md"
-
   - id: TOWN-PARTS-REHOME
     title: "Move the town parts the open land and Home Ground use out of src/town into folders named for their use"
     owner: "codex"
@@ -1283,7 +1271,7 @@ tasks:
     lane: "QA"
     size: "M"
     status: "ready"
-    needs: [STORY-EVERBURN-UNHOOK]
+    needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
 

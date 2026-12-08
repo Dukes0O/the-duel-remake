@@ -58,8 +58,8 @@ export const FIRST_NIGHT_PLACES = firstNightPlaces(LAND, ROAD_NET);
 // A place is listed only where listing it takes nothing off the land that stands there today. Left out, because each would
 // take small things, poles, posts or boulders off the land: Cinder's place and figure and the yard and halfway braziers, the
 // Steps, Night 1's diner, oven and Wash tracks, Night 2's camp, Wash approach, west cut, west gap and scout wall, Day 3's
-// forge yard, Day 4's west fence and bridge-rise towers, and Night 5's smoke stops and ash lamp. The note in
-// docs/changes/STORY-EVERBURN-UNHOOK.md counts them.
+// forge yard, Day 4's west fence and bridge-rise towers, and Night 5's smoke stops and ash lamp. The commit that closed
+// STORY-EVERBURN-UNHOOK counts them.
 const CLEARED_FIRST_SCENES = ['story-day-4', 'story-night-5'];
 const firstScenes = CHAPTERS.filter(row => CLEARED_FIRST_SCENES.includes(row.id)).map(row => row.firstScene.position);
 const night2 = ['hearth', 'gate', 'gateOutside', 'store', 'storeApproach', 'carHome', 'hearthApproach', 'pump', 'watchPost']
