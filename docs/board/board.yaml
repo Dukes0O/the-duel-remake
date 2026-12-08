@@ -1349,6 +1349,120 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-DESIGN.md"
 
+  # The radio's ten build cards, from RADIO-DESIGN (docs/story/the-radio.md section 10). The first two wait until
+  # the director has taken the design's summary to Kyle.
+  - id: RADIO-GOODS
+    title: "The radio, trade 1: eggs, water, fuel and parts as loads carried in the car and on the flatbed"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    waiting_on: "kyle"
+    needs: []
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-GOODS.md"
+
+  - id: RADIO-WANTS
+    title: "The radio, trade 2: seven places that want different goods, wants that move, errands, and hearing who wants what"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODS]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-WANTS.md"
+
+  - id: RADIO-HOLDOUT-RULE
+    title: "The radio, fight 1: the hold-out's rule of growing waves, its pick-ups and the wrecker, measured on Easy"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    waiting_on: "kyle"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RADIO-HOLDOUT-RULE.md"
+
+  - id: RADIO-HOLDOUT-HOME
+    title: "The radio, fight 2: about one raid in three at Home Ground becomes a big night in waves"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-HOLDOUT-RULE]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-HOLDOUT-HOME.md"
+
+  - id: RADIO-CALLS
+    title: "The radio, calls: a call on the radio, answered or not, and a hold-out at Dot's diner (first slice for Kyle)"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-WANTS, RADIO-HOLDOUT-HOME]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-CALLS.md"
+
+  - id: RADIO-CALLS-PLACES
+    title: "The radio, calls from the Glasshouse, Radio Hill, the Bus Ring, the ships and Old Tam"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-CALLS]
+    locks: []
+    details: "docs/board/cards/RADIO-CALLS-PLACES.md"
+
+  - id: RADIO-LOOKOUT
+    title: "The radio, marks 1: build a lookout and a beacon by hand at a building spot, and name it"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODS]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-LOOKOUT.md"
+
+  - id: RADIO-RIM
+    title: "The radio, marks 2: the Rim at the land's edge, the first building spot, and the big map unrolling from it"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "backlog"
+    needs: [RADIO-LOOKOUT]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-RIM.md"
+
+  - id: RADIO-OUTPOST-MAST
+    title: "The radio, marks 3: an outpost to save at and a mast that brings farther places into reach"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-LOOKOUT]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-OUTPOST-MAST.md"
+
+  - id: RADIO-MARKS-TROUBLE
+    title: "The radio, marks 4: riders round the player's marks, and the Road Rats at Home Ground's fence while the player is out"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
+
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
   - id: RETIRED-STRANDS-REMOVE
     title: "Remove the Ships, Sea Works, railway, Notice Board and peace strands, keeping one paragraph of each idea"

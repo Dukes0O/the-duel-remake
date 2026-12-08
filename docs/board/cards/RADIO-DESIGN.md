@@ -40,6 +40,46 @@ beacon and somebody else's flag first), `docs/HOME_GROUND.md` (the hens, raids, 
 Write it for Kyle: plain prose, a picture or two drawn in code where a picture says it faster. Then stop: push the
 branch with a one-page summary at the top of the design page. Kyle reads the summary before anything is built.
 
+## Design
+
+Settled by Claude on 8 December 2026. The whole design is `docs/story/the-radio.md`, with a one-page summary for Kyle
+at the top. Each question above is answered there, and the reasons are here.
+
+1. **Trade** (section 3). Four goods, each one load: a crate of eggs, four cans of water, a drum of fuel, a box of
+   parts. The car carries one load and the flatbed ten, as Home Ground's raid and the Timber Road already do. Seven
+   places want them, each wanting some goods badly and having plenty of others; a want moves with deliveries, trouble,
+   a nightly named draw and the storylines' facts. A person names one price in one sentence, and the word of that
+   place changes it. Reason: it uses what the land already keeps (eggs, the tank, Moss's drums, wrecks, the word), so
+   a child learns it by driving, never from a table. A load is never saved, so the first trade card is off the save.
+2. **Trouble** (section 4). A call needs a set at both ends, so who can call grows with friends and masts. A friend
+   calls when riders, a breakdown, a chase or a shortage hits. Calls come only while the player roams free, with a new
+   hold system `calls` that every job holds, so missions, talks and acts with a clock are never interrupted. About one
+   call in a quarter of an hour, three at most in a sitting. "I can't come now" costs nothing; promising and never
+   coming costs a word; an unanswered place is knocked about and the riders grow bolder there. Reason: Kyle's balance
+   between a storyline straight through and a free half hour, and a pre-teen player who must be able to say no.
+3. **The hold-out** (section 5). Our own form: one heart to guard, three approaches, waves that grow, a lull between
+   them to mend, and pick-ups dropped by wrecks that last only for that fight, with something ridiculous at three of a
+   kind. Four waves on Easy (about four minutes) to six on Hard (about seven and a half). One new foot kind, the
+   wrecker. Easy is measured at 55 to 70 wins in 100 scripted players. Reason: Gratian loves waves that never stop, and
+   every piece already exists (`defend`, the foot fight rule, rider cars, Home Ground's raid), so only the form is new.
+4. **Marks that stay** (section 6). A lookout, a beacon, an outpost and a mast, built by hand with Home Ground's
+   hammer at building spots, named by the player, and kept for good in a new optional part of the save,
+   `world.open.built`. The first spot is the Rim, the top of the ridge at the land's edge, where Kyle stood. Reason:
+   Kyle asked for something permanent there; a lookout on the Rim fills the big map from the highest ground a car
+   can reach. Marks are called `built` in the code, so nobody confuses them with the ledger's marks.
+5. **How it meets the rest** (sections 7 and 9). The radio draws no trouble calls while Five Cold Nights runs, and reads
+   what the act left. Home Ground is the farm and the fort, and about one raid in three becomes a big night in waves.
+   Tin Town sells drums, buys parts and has the set where wants are heard; it is never the place of a radio hold-out.
+   All nineteen storylines meet the radio through facts in a table; none names the radio's files and the radio names
+   none of theirs.
+6. **The build cards** (section 10). Ten cards, each one lane round, all `claude-cloud`: RADIO-GOODS, RADIO-WANTS,
+   RADIO-HOLDOUT-RULE, RADIO-HOLDOUT-HOME, RADIO-CALLS (the first slice for Kyle), RADIO-CALLS-PLACES, RADIO-LOOKOUT,
+   RADIO-RIM, RADIO-OUTPOST-MAST and RADIO-MARKS-TROUBLE. All are behind a new `dev` switch, `scablands-radio`.
+
+Three things wait for Kyle, asked in the summary: where on the edge he stood, whether calls may come during Five Cold
+Nights (the design says no), and whether every raid should come in waves (the design says one in three). The first
+two build cards wait on Kyle until the director has taken him the summary.
+
 ## How this lane works
 
 - Branch `cloud/RADIO-DESIGN` from `origin/integration/wasteland`. Push that branch when a round is ready; never push
