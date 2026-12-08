@@ -45,7 +45,15 @@ this card (rings) beside the game after it, at each job's moment from the chase 
 - Round 3 (being taken): the stripped body browner and dustier, the bowser's drum less orange in full sun, and the
   trucks' fittings grimier.
 
-**What passed.** The checks on the last commit are running; this line gets their result.
+**What passed.** On the last code (commit `aa0005a62`; later commits change only this card and its sheets): the four
+guards (`src/test.js` with 804 passed, `test-replays`, `test-combat-replays`, `test-world-composition`), the card's own
+suites (`test-town-jobs`, `test-town-chapters`, `test-world-jobs`, `test-wasteland-cars`, `test-vehicle-assets`,
+`test-town-vehicles`, `test-wasteland-vehicles`, `test-rats-nest-look`), the older suites that name the haul and
+work-vehicle drawing (`test-home-ground`, `test-open-roam-start`, `test-water-cannon`) and `npm run build`. Earlier in
+the day, 165 of the 166 suites the lane tier picks for the changed files passed. `test-full-check` failed only because
+its test makes a Windows folder link with PowerShell, which this machine lacks; this card does not touch it. The test
+runner left seven suites to the night check: `test-arena-shove`, `test-convoy-tanker-art`, `test-everburn-easy`,
+`test-field-battle`, `test-first-person-polish`, `test-old-smoke` and `test-opponents`. No frame check, as the card says.
 
 **Left for the laptop.**
 
