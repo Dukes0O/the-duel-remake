@@ -1249,16 +1249,6 @@ tasks:
     locks: []
     details: "docs/board/cards/LONG-HAUL-ESCORT-STAKES.md"
 
-  - id: QA-SCABLANDS-MAP-TIMING
-    title: "The map slice timing check failed while other browser work was running"
-    owner: "claude"
-    lane: "TOOLS"
-    size: "S"
-    status: "building"
-    claimed_by: "claude-night-rules-2026-12-08"
-    needs: []
-    details: "docs/board/cards/QA-SCABLANDS-MAP-TIMING.md"
-
   # Left by BOXES-ASIDE-ALL, 7 December 2026: four moved boxes have no scenario moment that shows them.
   - id: BOXES-ASIDE-LOOK
     title: "See in play the four moved boxes no scenario pictures: the car's reward line, the SEEN bar, the burst gauge and the Deep's ticked goal"
