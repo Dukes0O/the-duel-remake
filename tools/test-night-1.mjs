@@ -27,7 +27,7 @@ import {eastRiderAtStation, night1BridgeLaneGoal, night1RiderRamReady,
   NIGHT_1_RIDER_ARRIVAL_LINE, NIGHT_1_RIDER_WARNING_SECONDS} from '../src/world/jobs/night-1-combat.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
-import {NIGHT_1_SCENES, NIGHT_1_CUES, night1Arrival, night1Closing} from '../src/story/scenes/night-1.js';
+import {NIGHT_1_SCENES, NIGHT_1_CUES, NIGHT_1_BRIDGE_WARNING, night1Arrival, night1Closing} from '../src/story/scenes/night-1.js';
 import {validateTalkScene, startTalk, actOnTalk, talkScreen} from '../src/story/talk.js';
 import {settleNight1, keepNight1Replay} from '../src/story/night-1-save.js';
 import {night2Job, createNight2, enterNight2Step} from '../src/world/jobs/night-2.js';
@@ -1608,8 +1608,11 @@ for (const [lit, guardDown, reserve, sawPot = true] of [[true, true, false], [tr
   assert.equal(worldJob.job.steps[worldJob.job.stepIndex].id, 'bridge');
   assert.equal(worldJob.lastKmh, 0, 'the authored stop clears recorded road speed');
   const pot = structuredClone(worldJob.night1.pot);
-  worldJob.talkAction = {type: 'advance'};
-  stepWorldJob(duel, 0);
+  // Clinker's line, then Cinder's warning on the radio (GIRDER-SACK-READABLE).
+  for (let line = 0; line < NIGHT_1_SCENES.bridge.lines.length; line++) {
+    worldJob.talkAction = {type: 'advance'};
+    stepWorldJob(duel, 0);
+  }
   stepWorldJob(duel, 0);
   assert.deepEqual(worldJob.night1.pot, pot, 'the talk stop does not jolt the pot');
   const cross = worldJob.job.steps[worldJob.job.stepIndex];
@@ -1622,6 +1625,47 @@ for (const [lit, guardDown, reserve, sawPot = true] of [[true, true, false], [tr
   assert.equal(worldJob.job.stepState.stuckSeconds ?? 0, 0, 'Clinker closing the talk takes no road time');
   const centre = NIGHT_1_SITES.bridge.position;
   assert.match(model({...centre, y: centre.y - 8}).line, /back on the bridge/);
+}
+
+// GIRDER-SACK-READABLE: Cinder gives the bridge warning on the radio in the bridge talk, while the talk holds the controls.
+// Said there, the drive's warning lays no caption over the men on the girders and starts the falls with the Ash Men's horn;
+// a drive that reaches the bridge without the talk still shows it.
+{
+  const warning = NIGHT_1_SCENES.bridge.lines.find(line => line.speaker === 'cinder');
+  assert(warning?.radio && warning.words === NIGHT_1_BRIDGE_WARNING, 'Cinder says the bridge warning on the radio in the bridge talk');
+  assert.equal(night1Job(29).steps.find(step => step.id === 'cross-bridge').bridgeAsh.warningText,
+    'Cinder (radio): ' + NIGHT_1_BRIDGE_WARNING, "the rule's warning carries the same words");
+  for (const talked of [true, false]) {
+    const {duel, state, worldJob, step, place} = combatFixture(talked ? 'bridge' : 'cross-bridge');
+    const captions = [], tells = [];
+    let radio = 0;
+    duel.onStoryCaption = line => captions.push(line);
+    duel.onChange((_, event) => { if (event.arenaTell) tells.push(event.arenaTell.cue); if (event.talkRadio) radio++; });
+    if (talked) {
+      assert.equal(step.id, 'bridge');
+      for (let i = 0; i < 6 && worldJob.job.steps[worldJob.job.stepIndex].kind === 'talk'; i++) {
+        stepWorldJob(duel, 0);
+        if (worldJob.job.stepState.screen?.line?.words === NIGHT_1_BRIDGE_WARNING) assert.equal(radio, 1, "Cinder's talk line sounds on the radio");
+        worldJob.talkAction = {type: 'advance'};
+      }
+      stepWorldJob(duel, 0);
+      assert.equal(worldJob.night1.bridgeAshWarned, true, 'the talk counts as the warning');
+    }
+    const cross = worldJob.job.steps[worldJob.job.stepIndex];
+    assert.equal(cross.id, 'cross-bridge');
+    assert(!worldJob.job.stepState.bridgeAsh?.started, 'the falls wait for the car to come onto the bridge');
+    place(state, cross.path[0].position);
+    captions.length = 0; tells.length = 0; radio = 0;
+    stepWorldJob(duel, .016);
+    assert.equal(worldJob.job.stepState.bridgeAsh?.started, true, 'the falls begin');
+    if (talked) {
+      assert(!captions.some(line => line.includes(NIGHT_1_BRIDGE_WARNING)), 'no caption lies over the men once Cinder has said it');
+      assert(tells.includes('world.ashmen.horn') && radio === 0, "the Ash Men's horn starts the falls");
+    } else {
+      assert(captions.includes('Cinder (radio): ' + NIGHT_1_BRIDGE_WARNING) && radio === 1, 'without the talk the warning is shown');
+      assert(!tells.includes('world.ashmen.horn'));
+    }
+  }
 }
 
 // Use the arena's fixed-step pilot, real driver input and swept vehicle bodies

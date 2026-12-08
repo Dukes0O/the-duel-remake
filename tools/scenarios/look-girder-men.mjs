@@ -8,6 +8,11 @@
 //            behind her, the burst on her tank, and the first hole in her tank open, under the ash crust, and the crust
 //            crumbling;
 //   the frame time on Performance on the bridge with the men drawn and with them hidden, on both days.
+// GIRDER-SACK-READABLE (8 December 2026) adds, from the chase camera behind the car: on Night 1, 19 m and 36 m short of
+// the man throwing, the sack and its trail in flight and the puff, counted where they can be seen (the rear-view mirror is
+// drawn over the picture), with the burst's place on screen against the mirror's frame (and where the old burst, 0.9 m
+// above the chord tops, would be); on Day 3, from the car 16 m behind Bess at a quarter, a half and three quarters of the
+// flight, the sack and its trail, and the sack alone at its old size without the trail, for the before and after.
 // Nothing here changes a job's rules: each sample sets the job's state and draws it.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -46,6 +51,97 @@ function hideMen(hidden) {
   return hidden;
 }
 
+// How many pixels of the picture the named things change together (drawn with them and without them), how many change
+// strongly (by more than 90 in the sum of red, green and blue), and the box they lie in, in drawing pixels from the top
+// left. Only the chase camera's own pass hides them, so whatever the rear-view mirror covers is not counted. Only pixels
+// within `margin` of where the given world points fall on screen are looked at, and only those the same in two drawings
+// with the things shown: moving flames, dust and figures elsewhere in the picture do not count.
+function seenPixels(names, points, margin = 40) {
+  const {renderer, scene, camera: chaseCamera} = window.__render;
+  const nodes = names.map(name => scene.getObjectByName(name));
+  if (nodes.some(node => !node)) throw Error('Not all of ' + names.join(', ') + ' are in the scene');
+  const gl = renderer.getContext(), width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+  const grab = () => {
+    window.__render.renderFrame({presentationSeconds: 12.7});
+    const data = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    return data;
+  };
+  const shown = grab(), again = grab(), original = renderer.render;
+  renderer.render = function (current, camera) {
+    if (current !== scene || camera !== chaseCamera) return original.call(this, current, camera);
+    const was = nodes.map(node => node.visible);
+    nodes.forEach(node => { node.visible = false; });
+    try { return original.call(this, current, camera); } finally { nodes.forEach((node, i) => { node.visible = was[i]; }); }
+  };
+  let hidden;
+  try { hidden = grab(); } finally { renderer.render = original; }
+  const apart = (a, b, i) => Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+  const look = points.map(point => new chaseCamera.position.constructor(point.x, point.y, point.z).project(chaseCamera))
+    .filter(at => at.z < 1).map(at => ({x: (at.x + 1) / 2 * width, y: (1 - at.y) / 2 * height}));
+  if (!look.length) throw Error('None of ' + names.join(', ') + ' is in front of the camera');
+  const area = {left: Math.max(0, Math.min(...look.map(at => at.x)) - margin), right: Math.min(width - 1, Math.max(...look.map(at => at.x)) + margin),
+    top: Math.max(0, Math.min(...look.map(at => at.y)) - margin), bottom: Math.min(height - 1, Math.max(...look.map(at => at.y)) + margin)};
+  let count = 0, strong = 0, noise = 0, box = null;
+  for (let i = 0, p = 0; i < shown.length; i += 4, p++) {
+    const px = p % width, py = height - 1 - Math.floor(p / width);
+    if (px < area.left || px > area.right || py < area.top || py > area.bottom) continue;
+    if (apart(shown, again, i) > 12) { noise++; continue; }
+    const d = apart(shown, hidden, i);
+    if (d <= 30) continue;
+    count++;
+    if (d > 90) strong++;
+    box = box ? {left: Math.min(box.left, px), right: Math.max(box.right, px), top: Math.min(box.top, py), bottom: Math.max(box.bottom, py)}
+      : {left: px, right: px, top: py, bottom: py};
+  }
+  // `noise` is the moving pixels left out; `least` below asks for the count alone.
+  return {visible: nodes.every(node => node.visible), count, strong, noise: 0, moving: noise, box, area, pixels: width * height};
+}
+
+// Where a point in the world lies on the screen (in page pixels), and the rear-view mirror's frame there.
+function onScreen(point) {
+  const {renderer, camera} = window.__render;
+  const at = new camera.position.constructor(point.x, point.y, point.z).project(camera);
+  const canvas = renderer.domElement.getBoundingClientRect(), frame = document.querySelector('.rear-view-frame');
+  const mirror = frame && frame.offsetParent !== null ? frame.getBoundingClientRect() : null;
+  return {x: canvas.left + (at.x + 1) / 2 * canvas.width, y: canvas.top + (1 - at.y) / 2 * canvas.height, ahead: at.z < 1,
+    mirror: mirror?.width > 0 ? {left: mirror.left, right: mirror.right, top: mirror.top, bottom: mirror.bottom} : null};
+}
+const behindMirror = point => !!point.mirror && point.x >= point.mirror.left && point.x <= point.mirror.right &&
+  point.y >= point.mirror.top && point.y <= point.mirror.bottom;
+
+// Day 3's before: the sack at its old size (1.35) and in its old pale cloth (0x9b9383), without its trail, against the
+// same picture; then as it is drawn now.
+function oldSack(scale, cloth) {
+  const scene = window.__render.scene, sack = scene.getObjectByName('Girder ash sack');
+  const trail = scene.getObjectByName('Girder ash sack trail'), meshes = [];
+  sack.traverse(node => { if (node.isMesh) meshes.push(node); });
+  const now = {scale: sack.scale.x, cloth: meshes[0].material.color.getHex()};
+  sack.scale.setScalar(scale); trail.visible = false;
+  meshes.forEach(mesh => mesh.material.color.setHex(cloth));
+  window.__render.renderFrame();
+  return now;
+}
+function newSack(now) {
+  const scene = window.__render.scene, sack = scene.getObjectByName('Girder ash sack');
+  sack.scale.setScalar(now.scale);
+  sack.traverse(node => { if (node.isMesh) node.material.color.setHex(now.cloth); });
+  scene.getObjectByName('Girder ash sack trail').visible = true;
+  window.__render.renderFrame();
+  return true;
+}
+// The posed bridge of Day 3 still shows the caption the road from the well opened with, which in play has long gone by
+// the bridge: it is hidden for the driver's-seat pictures so that they show what lies behind it.
+function staleCaption(hidden) {
+  let style = document.getElementById('girder-stale-caption');
+  if (hidden && !style) {
+    style = document.createElement('style'); style.id = 'girder-stale-caption';
+    style.textContent = '#race-callout { visibility: hidden !important }';
+    document.head.append(style);
+  } else if (!hidden) style?.remove();
+  return hidden;
+}
+
 // The bodies of the men are loaded and drawn (never the fallback boxes).
 function menReady(least) {
   window.__render.renderFrame();
@@ -60,7 +156,7 @@ function menFrame() {
   const frame = window.__render.scene.getObjectByName('Men on the girders')?.userData.frame;
   if (!frame) return null;
   const {kind, thrower, held, sack, burst, ashLands, men} = frame;
-  return {kind, thrower, held, sack, burst, ashLands,
+  return {kind, thrower, held, sack, burst, ashLands, trail: frame.trail?.map(({x, y, z, age}) => ({x, y, z, age})) ?? null,
     shadow: frame.shadow && {x: frame.shadow.x, z: frame.shadow.z, height: frame.shadow.height, on: frame.shadow.on},
     men: men.map(({id, x, y, z, side, local, along, clip, yaw}) => ({id, x, y, z, side, local, along, clip, yaw}))};
 }
@@ -86,6 +182,11 @@ function poseNight1(world, inspection) {
   const car = world.specimenCar, near = app.duel.course.nearest(car.x, car.z);
   Object.assign(s, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral, speedMph: 0});
   app.inspectionCamera = inspection;
+  // The chase camera follows the car, which faces the way it is given (`specimenCar.heading`), not the road's own way.
+  if (!inspection) {
+    app.cameraMode = 'chase';
+    s.headingError = Number.isFinite(car.heading) ? car.heading - app.duel.course.at(near.s).heading : 0;
+  }
   app.onFrame?.(s);
   document.querySelector('[data-world-map-close]')?.click();
   window.__render.renderFrame();
@@ -298,6 +399,34 @@ async function nightOne(context, snapshots) {
   await context.screenshot('night-1-thrower-without-men');
   await call(context, hideMen, false);
 
+  // GIRDER-SACK-READABLE: from the chase camera, the car 19 m and 36 m short of the man above the second stretch, in its
+  // warning second: the sack and its trail halfway through the flight, and the puff 0.12 s after the burst.
+  for (const short of [19, 36]) for (const [what, into] of [['flight', GIRDER_MEN.night1Flight / 2], ['puff', GIRDER_MEN.night1Flight + .12]]) {
+    const name = `night-1-chase-${short}m-${what}`, {world, plan} = bridgeSpecimen(2 + into), gap = plan.gaps[1];
+    world.specimenCar = {x: gap.x - plan.tx * short, z: gap.z - plan.tz * short, heading: Math.atan2(plan.tx, plan.tz)};
+    await call(context, poseNight1, world, null);
+    await call(context, settle, 45);
+    await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`, name + ' drawn', 90000);
+    await call(context, poseNight1, world, null);
+    const frame = await call(context, menFrame), shot = {name, short, into, frame};
+    if (frame?.thrower !== 1 || (what === 'flight' ? !frame.sack || !frame.trail : !frame.burst))
+      throw Error(name + ': ' + JSON.stringify(frame));
+    if (what === 'flight') {
+      shot.seen = await call(context, seenPixels, ['Girder ash sack', 'Girder ash sack trail'], [frame.sack, ...frame.trail]);
+      least(shot.seen, short < 30 ? 400 : 200, name + ': the sack and its trail in the open');
+    } else {
+      shot.seen = await call(context, seenPixels, ['Girder ash sack puff'], [frame.burst], 150);
+      shot.burst = await call(context, onScreen, frame.burst);
+      // The old burst stood 0.9 m above the chord tops, 2.1 m above this one, in the same place across and along.
+      shot.oldBurst = await call(context, onScreen, {...frame.burst, y: frame.burst.y + .9 - GIRDER_MEN.night1Rise});
+      if (!shot.burst.mirror || !shot.burst.ahead) throw Error(name + ': the mirror or the burst is not on screen: ' + JSON.stringify(shot.burst));
+      if (behindMirror(shot.burst)) throw Error(name + ': the burst lies behind the rear-view mirror: ' + JSON.stringify(shot.burst));
+      least(shot.seen, short < 30 ? 1500 : 600, name + ': the puff in the open');
+    }
+    await context.screenshot(name);
+    snapshots.push(shot);
+  }
+
   assertQuality(await context.evaluate("window.__qaApp.setGraphicsQuality('performance')"));
   await context.waitFor('window.__qaApp.visualReady', 'Performance drawing ready', 90000);
   await call(context, settle, 30);
@@ -411,6 +540,23 @@ async function dayThree(context, snapshots) {
     shot.sackPixels = await call(context, drawnPixels, 'Girder ash sack', null, true);
     shot.shadowPixels = await call(context, drawnPixels, 'Girder sack shadow', null, true);
   });
+  // GIRDER-SACK-READABLE: from the car 16 m behind her, at a quarter, a half and three quarters of the flight, the sack and
+  // its trail as drawn now, and the sack alone at its old size and in its old pale cloth without the trail, against the same
+  // picture. On 8 December the old sack changed 113, 28 and 191 pixels and the new one with its trail 566, 833 and 1505;
+  // the limits below are about half of what was measured then.
+  await call(context, staleCaption, true);
+  for (const share of [.25, .5, .75]) {
+    const name = `day-3-driver-seat-${Math.round(share * 100)}`;
+    await day3Shot(name, at(GIRDER_MEN.release + flight * share), async (frame, _hole, shot) => {
+      if (!frame.sack || !frame.trail) throw Error(name + ': ' + JSON.stringify(frame));
+      shot.seen = await call(context, seenPixels, ['Girder ash sack', 'Girder ash sack trail'], [frame.sack, ...frame.trail]);
+      const now = await call(context, oldSack, 1.35, 0x9b9383);
+      try { shot.before = await call(context, seenPixels, ['Girder ash sack'], [frame.sack]); } finally { await call(context, newSack, now); }
+      least(shot.seen, 300, name + ': the sack and its trail from the car');
+      if (!(shot.seen.strong > shot.before.strong)) throw Error(name + ': the sack reads no better than before: ' + JSON.stringify(shot));
+    });
+  }
+  await call(context, staleCaption, false);
   // The sack bursts on her tank in the lamp fight's puff.
   const burst = lands + .12;
   await day3Shot('day-3-sack-burst', {...at(burst), inspection: await high(burst)}, async (frame, _hole, shot) => {

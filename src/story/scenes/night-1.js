@@ -11,6 +11,11 @@ const choice = (id, words, thought, detail) => ({id, words, ...(thought ? {thoug
 export const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 export const countWord = n => COUNT_WORDS[n] ?? String(n);
 export const NIGHT_1_CUES = Object.freeze(['night.one.grey', 'night.one.lamp', 'night.one.oven']);
+// GIRDER-SACK-READABLE: Cinder's warning for the Girder Bridge, said on the radio in the bridge talk while the talk holds
+// the controls, and carried by the rule's warning as the falls begin (src/world/jobs/night-1.js). Said during the drive,
+// its caption lay over the men on the girders for the first 40 m.
+export const NIGHT_1_BRIDGE_WARNING =
+  'The Ash Men on the girders will throw ash down onto the deck. Cross each dark patch just after its ash has fallen.';
 export const NIGHT_1_MARKS = Object.freeze({
   'night-1-reserve': 'Cinder gave you the lump she had kept back.',
   'ash-saw-pot': 'The Ash Men saw you carrying the fire.',
@@ -46,7 +51,8 @@ export const NIGHT_1_SCENES = {
         'Scavengers block part of the road so they can reach the pot.'),
     ],
   },
-  bridge: scene(clinker("I can see a glow in that car from here. Old Smoke doesn't like any glow that he didn't light himself.")),
+  bridge: scene(clinker("I can see a glow in that car from here. Old Smoke doesn't like any glow that he didn't light himself."),
+    line('cinder', NIGHT_1_BRIDGE_WARNING, {radio: true})),
   surround: {...scene(clinker('Tip half of your fire into my pot. Then you can drive on with the rest, and with all four wheels still on your car.')),
     choices: [choice('tip-half', "Tip half the lumps into Clinker's pot"), choice('break-out', 'Try to break out and get across the bridge')]},
   tracks: {thoughts: ['Some people camped here not long ago. They came on foot, pulling carts.']},

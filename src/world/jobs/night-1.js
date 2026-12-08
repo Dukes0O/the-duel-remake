@@ -12,7 +12,7 @@ import {NIGHT_2_SITES as town, night2Point} from './night-2-sites.js';
 import {EVERBURN_JOBS} from './everburn.js';
 import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
-import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
+import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, NIGHT_1_BRIDGE_WARNING, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
 import {freshNight1Pot, night1RoadAt, NIGHT_1_ROAD_RISK} from './night-1-rule.js';
 import {thingPoint} from '../../town/town-world-things.js';
 import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO, NIGHT_1_ROAD_HINT, NIGHT_1_ROAD_HEADING} from '../../story/night-1-guidance.js';
@@ -136,7 +136,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
   const eastPursuit = {pursuit, pursuitStart: bridgePoint(115), direction: {tx, tz}};
   const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz,
     gaps: hot.bridgeAsh.gaps.map((gap, index) => ({...gap, halfLength: 6 + index})),
-    warningSeconds: 1.5, warningText: 'Cinder (radio): The Ash Men are tipping ash onto the deck. Cross each dark patch just after its ash has fallen.'},
+    warningSeconds: 1.5, warningText: 'Cinder (radio): ' + NIGHT_1_BRIDGE_WARNING},
     bridgeStart: entry, barriers: banks, rails,
     lentWeapon: 'flamethrower'};
   // A car taking the open half beside a bank is clear of the falling ash.

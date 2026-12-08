@@ -93,6 +93,7 @@ import {sitePosition} from '../../world/open/site-rule.js';
 import {SITES as OPEN_SITES} from '../../world/open/register.js';
 import {distanceToPerson, TALK_RANGE} from '../../world/open/parts/people.js';
 import {ROUTINE_CUES} from '../../story/scenes/routine-offer.js';
+import {NIGHT_1_BRIDGE_WARNING} from '../../story/scenes/night-1.js';
 import {OPEN_TALK_HAIL} from '../../world/open/open-cues.js';
 import {WAITING_LINE} from '../../world/open/content/talk-town.js';
 import {refreshTalkAmounts, startTalk, talkScreen, validateTalkScene} from '../../story/talk.js';
@@ -2719,6 +2720,8 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       }
     } else if (worldJob.open && next.events.length) worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), ...next.events];
     worldJob.storySpeaker = screen?.line && !screen.line.radio ? screen.line.speaker : null;
+    // GIRDER-SACK-READABLE: Cinder's bridge warning said in the bridge talk is not shown again as the falls begin.
+    if (worldJob.night1 && screen?.line?.words === NIGHT_1_BRIDGE_WARNING) worldJob.night1.bridgeAshWarned = true;
     if (!resumeTalk) {
       if (chosen) duel.emit({storyChoice: chosen});
       if (next.stepIndex !== previousStep) {
@@ -3312,7 +3315,8 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         worldJob.night1.bridgeAshWarned = true;
         duel._storyCallout(event.text, EMBER_CAPTION_SECONDS, true);
         duel.emit({talkRadio: true});
-      }
+      // GIRDER-SACK-READABLE: Cinder said it in the bridge talk, so no caption lies over the men; their horn marks the start.
+      } else duel.emit({arenaTell: {id: 'bridge-ash', seconds: 0, cue: 'world.ashmen.horn', position: {...currentStep.bridgeAsh}}});
       continue;
     }
     if (event.type === 'night1Cue') night2Cue(duel, event.cue);

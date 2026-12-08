@@ -1166,7 +1166,8 @@ tasks:
     owner: "claude"
     lane: "QA"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "claude-night-rules-2026-12-08"
     needs: []
     locks: []
     details: "docs/board/cards/GIRDER-SACK-READABLE.md"

@@ -951,6 +951,22 @@ on each side, and check that an open seat has supports underneath its photograph
 - **A heap in code:** a fine grid, a rounded-square foot, lumps from a fixed pattern, flat-shaded faces, dark at the
   foot and pale at the top, one lump in nine nearly black. A smooth pale mound reads as a pillow.
 
+### A thrown thing seen from the car (GIRDER-SACK-READABLE, 8 December 2026)
+
+- **One shade cannot stand out against both the sky and the girders.** The girder sack in pale cloth showed only against
+  open sky and was lost against the rust-brown girders and the beams across the top (28 changed pixels halfway through
+  its flight, from the car behind Bess). Give the thing one shade and its trail the other: a soot-dark sack for the sky,
+  a pale trail of its own ash for the girders. The trail also marks the arc after the thing has gone by. Trail clouds a
+  third of the burst's size did not show from the car; at the burst's size they did.
+- **Count pixels near the thing, and only steady ones.** `drawnPixels` counts the whole picture. On a bridge with
+  flames, dust and walking figures two drawings of the same moment differ in 2,000 to 4,000 pixels, which swamped a
+  sack's few hundred. Count within a margin of where the thing falls on screen, and only pixels that are the same in two
+  drawings with it shown (`seenPixels` in `tools/scenarios/look-girder-men.mjs`).
+- **The rear-view mirror and the captions lie over the picture.** The mirror is drawn into the same picture, so a count
+  of the chase camera's own pass leaves out what it covers; check where the moment's middle falls against its frame. A
+  warning caption shown as the danger starts lay over the men for the first 40 m; a warning that can be given earlier is
+  said while a talk holds the controls.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,

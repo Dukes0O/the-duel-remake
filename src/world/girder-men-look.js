@@ -6,6 +6,8 @@
 // On Day 3 four men stand along the bridge, and at each sack the rules count (`day3Sack`, kept as `stepState.sack`) the man
 // nearest ahead of Big Bess throws: the sack falls in an arc onto her tank and bursts in the lamp fight's puff, with a
 // soft dark shadow under it on whatever it is over, wide and faint when it leaves his hand, small and dark as it lands.
+// GIRDER-SACK-READABLE (the design settled on 8 December 2026): on both days the sack leaks a trail of the same grey ash
+// it bursts into, so its arc from his hand can be followed from the car against the girders as well as the sky.
 //
 // `girderMenFrame` reads the job and the drawn bridge and says what is drawn this frame: the men's places, who is
 // throwing and how far into his throw, and where the sack, its burst and its shadow are. `createGirderMen().update(frame)`
@@ -14,6 +16,7 @@
 import * as THREE from 'three';
 import {createAshFigures} from './ash-bodies.js';
 import {createLampEffects} from './brand-ash-view.js';
+import {createSmokeMaterial} from './scrap-look.js';
 import {BRIDGE_ASH} from './jobs/ember-rule.js';
 import {nearestOnLine, pathLength, sliceLine} from './scablands-ways.js';
 import {drawnDeckHeight} from './night-1-bridge.js';
@@ -31,14 +34,22 @@ export const GIRDER_MEN = Object.freeze({
   // The thrower's own throw (`throw_wrist` in tools/blender/ash_smotherer.py): 0.8 s long; the arm goes back until
   // 0.33 s, comes over, and the sack leaves his hand at 0.58 s.
   throwSeconds: .8, release: .58,
-  // Night 1: the sack goes 3 m in over the road and a little up, and bursts there 0.3 s after it leaves his hand.
-  night1Flight: .3, night1Inward: 3, night1Rise: .9, night1Puff: 3,
+  // Night 1: he throws the sack down and 3 m in over the road, and it bursts 1.2 m below the chord tops (about 4.5 m above
+  // the deck) 0.45 s after it leaves his hand, where the falling ash's front is by then. Seen from the car 19 m short of
+  // him, the burst lies below the rear-view mirror's frame, not behind its corner (GIRDER-SACK-READABLE).
+  night1Flight: .45, night1Inward: 3, night1Rise: -1.2, night1Puff: 3,
   // Day 3: the sack's flight lasts longer the longer the throw (0.75 s and a second for every 18 m across, between 0.85
   // and 1.9 s), and falls under gravity; a man up to 4 m behind Bess's own place still counts as ahead of her.
   flightBase: .75, flightPerMetre: 1 / 18, flight: Object.freeze([.85, 1.9]), gravity: 9.8, aheadSlack: 4,
-  // The burst lasts as long as the lamp fight's puff. The girder sack is a little larger than the lamp fight's, since it
-  // carries enough ash to smother a hole in a tank.
-  puffSeconds: .53, sackScale: 1.35, tankPuff: 1.6,
+  // The burst lasts as long as the lamp fight's puff. The girder sack is larger than the lamp fight's, about a feed sack
+  // (0.62 m across, 0.8 m tall), since it carries enough ash to smother a hole in a tank; it hangs `holdDrop` below his
+  // hand while he winds up. Its cloth is soot-dark (`sackCloth`), so that it stands out against the pale sky, while its
+  // pale trail stands out against the dark girders.
+  puffSeconds: .53, sackScale: 1.8, sackCloth: 0x4f4a44, holdDrop: .16, tankPuff: 1.6,
+  // The trail: while the sack flies it drops a cloud of the puff's dust every `every` seconds of its flight. Each cloud
+  // starts `from` metres across, spreads to `to`, sinks at `sink` m/s and fades from `fade` to nothing over `life` seconds,
+  // so a grey streak several metres long follows the sack and lies a moment after it. At most `most` are drawn.
+  trail: Object.freeze({every: .05, life: .8, from: .6, to: 1.6, sink: .5, fade: .9, most: 18}),
   // Big Bess's tank in her rig's metres (+z forward, y up from the road): its crown is 3 m up over the tank's middle
   // (`BESS_TANK_TOP` in src/world/scablands-scene.js), it runs from z -3.65 to 1.45 and is 1.32 m wide each side of the
   // middle at 2 m up (measured with rays for src/world/bess-plate-look.js). Its top is drawn as an arch between the two.
@@ -122,10 +133,25 @@ function flight(from, to, share, seconds, yaw) {
     share, flight: seconds, yaw, spin: share * 5};
 }
 
+// The clouds the sack has left behind it `flown` seconds after it left his hand, on a flight of `seconds` from `from` to
+// `to`: one dropped at each `trail.every` seconds of the flight (none after it lands), each `age` seconds old and sunk by
+// its age, while it is younger than `trail.life`. On Day 3 `to` is her tank where it is now, so the trail is laid along
+// the sack's arc to her and moves with her, as the sack does.
+function trailOf(from, to, flown, seconds, yaw) {
+  const {every, life, sink} = M.trail, clouds = [];
+  for (let k = Math.max(0, Math.ceil((flown - life) / every)); k * every <= Math.min(flown, seconds) + 1e-9; k++) {
+    const dropped = Math.min(k * every, seconds), age = flown - dropped;
+    if (age >= life) continue;
+    const at = flight(from, to, dropped / seconds, seconds, yaw);
+    clouds.push({x: at.x, y: at.y - sink * age, z: at.z, age});
+  }
+  return clouds.length ? clouds : null;
+}
+
 function frameFor(kind, bridge, men) {
   const a = onBridge(bridge, 0, 0, 0), b = onBridge(bridge, 0, 0, 1), length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
   return {kind, men, along: {x: (b.x - a.x) / length, z: (b.z - a.z) / length},
-    thrower: -1, held: -1, sack: null, burst: null, shadow: null, ashLands: null};
+    thrower: -1, held: -1, sack: null, burst: null, shadow: null, trail: null, ashLands: null};
 }
 
 function night1Frame(worldJob, step, bridge) {
@@ -142,7 +168,9 @@ function night1Frame(worldJob, step, bridge) {
   const left = interval - into;
   if (left < M.release && next !== now) { men[next].clip = M.release - left; frame.held = next; }
   const burst = onBridge(bridge, man.side * (M.chordX - M.night1Inward), M.chordTop + M.night1Rise, man.local);
-  if (into < M.night1Flight) frame.sack = flight(releasePoint(man, man.yaw), burst, into / M.night1Flight, M.night1Flight, man.yaw);
+  const from = releasePoint(man, man.yaw);
+  frame.trail = trailOf(from, burst, into, M.night1Flight, man.yaw);
+  if (into < M.night1Flight) frame.sack = flight(from, burst, into / M.night1Flight, M.night1Flight, man.yaw);
   else if (into < M.night1Flight + M.puffSeconds) frame.burst = {...burst, age: into - M.night1Flight, scale: M.night1Puff};
   return frame;
 }
@@ -206,6 +234,7 @@ function day3Frame(worldJob, step, bridge, bess, deckAt) {
   if (since < M.release) { frame.held = plan.index; return frame; }
   // The sack comes down onto her tank wherever she is (or onto the planks where she would have been, if she is not drawn).
   const target = tankTop(bess) ?? plan.landing;
+  frame.trail = trailOf(plan.from, target, since - M.release, plan.flight, plan.yaw);
   if (since < lands) {
     frame.sack = flight(plan.from, target, (since - M.release) / plan.flight, plan.flight, plan.yaw);
     const surfaceAt = surfaceUnder(bess, deckAt), under = surfaceAt(frame.sack.x, frame.sack.z);
@@ -264,6 +293,34 @@ function createSackShadow() {
   }, dispose() { geometry.dispose(); material.dispose(); }};
 }
 
+// The sack's trail: `trail.most` soft clouds of the lamp fight puff's dust (src/world/brand-ash-view.js), each with its own
+// copy of the smoke drawing so each can fade by its own age (the noise picture is shared).
+const TRAIL_DUST = 0x6b655d;
+function createSackTrail() {
+  const group = new THREE.Group(), shape = new THREE.PlaneGeometry(1, 1);
+  group.name = 'Girder ash sack trail';
+  const clouds = Array.from({length: M.trail.most}, (_, index) => {
+    const material = createSmokeMaterial(TRAIL_DUST);
+    material.uniforms.uSeed.value = index * .37;
+    const cloud = new THREE.Mesh(shape, material);
+    cloud.renderOrder = 3; cloud.visible = false; cloud.frustumCulled = false;
+    group.add(cloud);
+    return cloud;
+  });
+  return {group, update(trail) {
+    const {life, from, to, fade} = M.trail;
+    clouds.forEach((cloud, index) => {
+      const at = trail?.[index];
+      cloud.visible = !!at;
+      if (!at) return;
+      const t = clamp(at.age / life, 0, 1);
+      cloud.position.set(at.x, at.y, at.z);
+      cloud.scale.setScalar(lerp(from, to, Math.sqrt(t)));
+      cloud.material.uniforms.uFade.value = fade * (1 - t) ** .8;
+    });
+  }, dispose() { shape.dispose(); for (const cloud of clouds) cloud.material.dispose(); }};
+}
+
 export function createGirderMen(loadAsset) {
   const group = new THREE.Group();
   group.name = 'Men on the girders'; group.visible = false;
@@ -275,10 +332,11 @@ export function createGirderMen(loadAsset) {
   const puff = effects.group.getObjectByName('Ash sack landing puff');
   effects.group.name = 'Girder sack and its puff'; sack.name = 'Girder ash sack'; puff.name = 'Girder ash sack puff';
   sack.scale.setScalar(M.sackScale);
-  sack.traverse(node => { if (node.isMesh) node.castShadow = true; });
+  // This sack's cloth is its own (one lamp-effects set is made for the girders), so darkening it leaves the lamp fight's.
+  sack.traverse(node => { if (node.isMesh) { node.castShadow = true; node.material.color.setHex(M.sackCloth); } });
   group.add(effects.group);
-  const shadow = createSackShadow();
-  group.add(shadow.mesh);
+  const shadow = createSackShadow(), trail = createSackTrail();
+  group.add(shadow.mesh, trail.group);
   const actors = new Map(), hands = new WeakMap(), noLanding = {clockSec: 0, sackLanding: null};
   const handOf = model => {
     if (!hands.has(model)) hands.set(model, model.getObjectByName('handR') ?? model.getObjectByName('hand.R') ?? null);
@@ -290,10 +348,10 @@ export function createGirderMen(loadAsset) {
     if (hand) {
       model.updateMatrixWorld(true);
       group.worldToLocal(hand.getWorldPosition(sack.position));
-      sack.position.y -= .12;
+      sack.position.y -= M.holdDrop;
     } else {
       const at = fromMan(man, man.yaw, throwWrist((man.clip ?? 0) / M.throwSeconds));
-      sack.position.set(at.x, at.y - .12, at.z);
+      sack.position.set(at.x, at.y - M.holdDrop, at.z);
     }
     sack.rotation.set(0, man.yaw, .3);
     sack.visible = true;
@@ -304,7 +362,7 @@ export function createGirderMen(loadAsset) {
       group.userData.frame = frame ?? null;
       if (!frame) {
         figures.update([], {active: false});
-        sack.visible = false; effects.update(noLanding); shadow.update(null);
+        sack.visible = false; effects.update(noLanding); shadow.update(null); trail.update(null);
         return;
       }
       const entries = frame.men.map(man => {
@@ -326,9 +384,10 @@ export function createGirderMen(loadAsset) {
       effects.update(frame.burst ? {clockSec: frame.burst.age, sackLanding: {at: 0, position: frame.burst}} : noLanding);
       puff.scale.setScalar(frame.burst?.scale ?? 1);
       shadow.update(frame.shadow);
+      trail.update(frame.trail);
     },
     dispose() {
-      figures.dispose(); effects.dispose(); shadow.dispose();
+      figures.dispose(); effects.dispose(); shadow.dispose(); trail.dispose();
       actors.clear(); group.clear(); group.visible = false;
     }};
 }
