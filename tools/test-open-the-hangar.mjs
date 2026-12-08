@@ -256,18 +256,32 @@ test('a banked hearth records seizure even before the player leaves town again',
   assert.equal(now.ledger.history.filter(row => row.key === story.id + '/lost-bought-load').length, 1);
 });
 
-test('the sign is a lamp seen within 1,800 metres after dark, for three nights, and needs two nights to play', async () => {
+test('the sign is a lamp seen within 1,100 metres after dark, from the roads, for three nights, and needs two nights to play', async () => {
   const {witnessSign, isSignAlive} = await import('../src/story/threads/signs.js');
   const {directThreads} = await import('../src/story/threads/director.js');
+  const {HANGAR_GLOW, HANGAR_SEEN_WITHIN} = await import('../src/world/open/content/the-hangar-places.js');
+  const {ROAD_NET} = await import('../src/world/scablands-road.js');
+  const {scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
   assert.equal(story.sign.kind, 'lights');
+  assert.equal(story.sign.seenWithin, HANGAR_SEEN_WITHIN, 'the lamp counts as seen only as far as its glow is drawn');
   const world = worldAt('lamp');
   const [sign] = openThreadSigns({world, view: {openRoam: true, checkpointsEnabled: true, partOfDay: 'dark'}})
     .filter(row => row.id === story.id);
   const lamp = p['east-lamp'];
-  const seen = metres => witnessSign(sign, {player: {position: {x: lamp.x - metres, z: lamp.z}}, partOfDay: 'dark',
-    missionHeightAt: () => 0}, 0, 3.1).witnessed;
-  assert.equal(seen(1790), true);
-  assert.equal(seen(1810), false);
+  const sees = (point, heightAt = () => 0) => witnessSign(sign, {player: {position: point}, partOfDay: 'dark',
+    missionHeightAt: heightAt}, 0, 3.1).witnessed;
+  const seen = (x, z) => sees({x: HANGAR_GLOW.x + x, z: HANGAR_GLOW.z + z});
+  // The lamp counts as seen as far as its glow is drawn, from any side, and no farther (HANGAR-LAMP-READS).
+  assert.equal(seen(0, -1090), true, 'from the north');
+  assert.equal(seen(0, -1110), false, 'not beyond its glow');
+  assert.equal(seen(1090, 0), true, 'from the side');
+  // A driver on either road past the Hangar can find it by the lamp, over the land as it lies.
+  for (const id of ['boneyard-road', 'mall-boneyard-road']) {
+    const nearest = ROAD_NET.road(id).points.reduce((best, point) =>
+      Math.hypot(point.x - lamp.x, point.z - lamp.z) < Math.hypot(best.x - lamp.x, best.z - lamp.z) ? point : best);
+    assert.ok(Math.hypot(nearest.x - lamp.x, nearest.z - lamp.z) < HANGAR_SEEN_WITHIN - 100, id + ' passes within sight');
+    assert.equal(sees(nearest, scablandsSurfaceHeightAt), true, 'the lamp is seen from the ' + id);
+  }
   const began = record({world}).began;
   assert.deepEqual([0, 1, 2, 3].map(n => isSignAlive(story, record({world}), began + n)), [true, true, true, false]);
   const fresh = newWorld({seed: 1989, night: 2, scrap: 110});
@@ -335,7 +349,7 @@ test('the Hangar and Dace\'s ruin are one ruin, with the bays under its standing
   const {DACE_SITE_LAYOUT} = await import('../src/world/open/looks/dace-sites-look.js');
   const {createDaceLook} = await import('../src/world/open/looks/dace-goes-looking-look.js');
   const {createHangarLook} = await import('../src/world/open/looks/the-hangar-look.js');
-  const {HANGAR_ENGINES, HANGAR_SEEN_WITHIN, hangarStands} = await import('../src/world/open/content/the-hangar-places.js');
+  const {HANGAR_ENGINES, HANGAR_GLOW, HANGAR_SEEN_WITHIN, hangarStands} = await import('../src/world/open/content/the-hangar-places.js');
   const H = DACE_SITE_LAYOUT.hangar, roof = p.roof, local = key => ({x: p[key].x - roof.x, z: p[key].z - roof.z});
   const standing = H.front - (H.fallen.findIndex(fallen => fallen > 0) - 1) * H.bay;
   for (const key of ['east-bay', 'west-bay', 'east-lamp']) {
@@ -364,6 +378,19 @@ test('the Hangar and Dace\'s ruin are one ruin, with the bays under its standing
   dace.dispose();
 
   // The Hangar's own look adds the beds, the engines and the lamp, and no roof of its own.
+  // After dark the lamp glows as far as it counts as seen, and fog does not swallow it (HANGAR-LAMP-READS).
+  const glowing = createHangarLook(placeAt);
+  const night = world => ({...open(world), parts: {threads: {places: {checkpointsEnabled: true, partOfDay: 'dark'}}}});
+  const far = glowing.group.getObjectByName('The Hangar lamp seen from afar');
+  glowing.update(night(world), null, {x: roof.x, z: roof.z - 900}, 10, 0);
+  assert.ok(far.visible && far.material.fog === false, 'the lamp glows from the roads north of the ruin');
+  assert.ok(Math.abs(far.position.x - HANGAR_GLOW.x) < 1e-9 && Math.abs(far.position.z - HANGAR_GLOW.z) < 1e-9 &&
+    far.position.y === HANGAR_GLOW.y, 'in the middle of the standing bays');
+  glowing.update(night(world), null, {x: roof.x, z: roof.z - HANGAR_SEEN_WITHIN - 50}, 10, 0);
+  assert.ok(!far.visible, 'not beyond the distance it counts as seen');
+  glowing.update(open(world), null, {x: roof.x, z: roof.z - 900}, 10, 0);
+  assert.ok(!far.visible, 'and not by day');
+  glowing.dispose();
   const hangar = createHangarLook(placeAt);
   hangar.update(open(world), null, roof, 10, 0);
   assert.ok(hangar.group.visible);

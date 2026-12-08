@@ -4,6 +4,7 @@ import {DARK_START, DUSK_START} from '../../src/world/open/day-rule.js';
 import {HANGAR_ID, HANGAR_PLACES as p} from '../../src/world/open/content/the-hangar-places.js';
 import {NIGHT_2_SITES} from '../../src/world/jobs/night-2-sites.js';
 import {scablandsFloorsAt, scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
+import {ROAD_NET} from '../../src/world/scablands-road.js';
 import {pageFunctions as common} from './open-burned-scout.mjs';
 import {pageFunctions as toll} from './open-mall-road-toll.mjs';
 import {pageFunctions as camp} from './open-burned-camp.mjs';
@@ -37,6 +38,17 @@ export const pageFunctions = {
     return document.querySelector('#race-callout')?.hidden === true;
   },
   caption: () => document.querySelector('#callout-text')?.textContent ?? '',
+  // Where the lamp's far glow falls on the screen, in the picture's own pixels, and whether it is drawn.
+  glowOnScreen: () => {
+    const {scene, camera, renderer} = window.__render, glow = scene.getObjectByName('The Hangar lamp seen from afar');
+    if (!glow) return null;
+    glow.updateWorldMatrix(true, false);
+    const at = glow.getWorldPosition(glow.position.clone()).project(camera), canvas = renderer.domElement.getBoundingClientRect();
+    let shown = glow.visible;
+    for (let node = glow.parent; node; node = node.parent) shown = shown && node.visible;
+    return {shown, lit: glow.material.uniforms.uLit.value, x: canvas.left + (at.x + 1) / 2 * canvas.width,
+      y: canvas.top + (1 - at.y) / 2 * canvas.height, ahead: at.z < 1};
+  },
   loaded: () => !!window.__qaApp.duel.state.arena.worldJob.open.parts.threads?.finds?.['the-hangar']?.cargo,
 };
 export const pageSource = (name, ...values) =>
@@ -88,6 +100,16 @@ export async function run(context) {
   }
   await wait('roamReady');
   await evaluate('loadWorld', worldAt('qa/hangar', 'lamp'), DARK_START);
+  // The lamp from the Boneyard road at night, about 900 m off, where a driver finds the Hangar by it (HANGAR-LAMP-READS).
+  const lamp = p['east-lamp'], away = point => Math.hypot(point.x - lamp.x, point.z - lamp.z);
+  const road = ROAD_NET.road('boneyard-road').points.reduce((best, point) => away(point) < away(best) ? point : best);
+  await evaluate('placeCar', road, lamp);
+  await wait('ready');
+  await evaluate('advance', .6);
+  await look('hangar-lamp-from-the-road');
+  const glow = await evaluate('glowOnScreen');
+  if (!glow?.shown || !glow.lit || !glow.ahead) throw Error('The lamp does not glow ahead from the road: ' + JSON.stringify(glow));
+  console.log('The lamp glows from the road at ' + Math.round(glow.x) + ', ' + Math.round(glow.y) + '.');
   const car = p['car-stop'], bay = p['east-bay'];
   if (scablandsFloorsAt(p.approach.x, p.approach.z, []) !== 1) throw Error('The Hangar approach must be off all decks.');
   await evaluate('placeCar', p.approach, car);

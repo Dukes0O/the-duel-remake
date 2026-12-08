@@ -1,7 +1,46 @@
 import * as THREE from 'three';
 import {createTownLamp} from '../../town-lamp-look.js';
 import {distanceBetween} from '../../../story/threads/cast.js';
-import {HANGAR_ENGINES, HANGAR_ID, HANGAR_PLACES, hangarStands} from '../content/the-hangar-places.js';
+import {HANGAR_ENGINES, HANGAR_GLOW, HANGAR_ID, HANGAR_PLACES, hangarStands} from '../content/the-hangar-places.js';
+
+// The lamp seen from afar after dark: the lit inside of the standing bays, an orange point about 1.6 degrees across
+// however far off it is, as a lit window looks at night, so a driver on the roads 0.8 to 1 km away can find the Hangar
+// by it (HANGAR-LAMP-READS). It is painted over what lies behind it rather than added to it, so it stays orange against
+// the pale band of evening sky at the horizon, and fog does not swallow it. It is drawn up to 24 m nearer along the
+// same line of sight, so the ruin's own ribs and sheets do not hide the light that leaks through their gaps, while a
+// hill in front still does. Within 40 m it gives way to the lamp itself.
+function createFarGlow() {
+  const material = new THREE.ShaderMaterial({
+    uniforms: {uLit: {value: 0}, uTime: {value: 0}},
+    vertexShader: `varying vec2 vUv;varying float vFar;
+      void main(){
+        vUv=uv;
+        vec4 centre=modelViewMatrix*vec4(0.0,0.0,0.0,1.0);
+        float off=-centre.z;
+        vFar=smoothstep(14.0,40.0,off);
+        float nearer=(off-clamp(off-30.0,0.0,24.0))/off;
+        centre.xyz*=nearer;
+        centre.xy+=position.xy*max(1.6,off*.028)*nearer;
+        gl_Position=projectionMatrix*centre;
+      }`,
+    fragmentShader: `uniform float uLit;uniform float uTime;varying vec2 vUv;varying float vFar;
+      void main(){
+        vec2 p=(vUv-.5)*2.0;
+        float r=dot(p,p);
+        float flick=.84+.16*sin(uTime*7.3)*sin(uTime*4.1+1.3);
+        float glow=clamp((1.3*exp(-r*5.0)+.45*exp(-r*2.0))*(1.0-smoothstep(.8,1.0,r))*uLit*vFar*flick,0.0,1.0);
+        gl_FragColor=vec4(vec3(1.25,.62,.16)*(.75+.25*glow),glow);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, fog: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+  mesh.name = 'The Hangar lamp seen from afar';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 4;
+  return {mesh, material};
+}
 
 // The ruin itself is Dace's lattice-ribbed hangar, drawn by `dace-goes-looking-look.js` while this storyline stands there.
 // This look adds what the family brought into it: the beds in the east bay, the engines under their tarpaulins and the lamp.
@@ -15,7 +54,6 @@ export function createHangarLook(positionAt) {
   lamp.group.scale.setScalar(.7);
   const frame = new THREE.MeshStandardMaterial({color: 0x4e423b, roughness: .88});
   const cloth = new THREE.MeshStandardMaterial({color: 0x6c7156, roughness: .96});
-  const ember = new THREE.MeshBasicMaterial({color: 0xffa643, transparent: true, opacity: .72, depthWrite: false});
   const mesh = (parent, geometry, material, x, y, z) => {
     const shape = new THREE.Mesh(geometry, material);
     shape.position.set(x, y, z);
@@ -39,9 +77,8 @@ export function createHangarLook(positionAt) {
   covered(spill, 6);
   covered(load, 2);
   load.scale.setScalar(.44);
-  const glow = mesh(lamp.group, new THREE.SphereGeometry(.15, 10, 8), ember,
-    lamp.lantern.x, lamp.lantern.y, lamp.lantern.z);
-  group.add(bay, engines, spill, load, lamp.group);
+  const far = createFarGlow();
+  group.add(bay, engines, spill, load, lamp.group, far.mesh);
   return {
     group,
     update(open, sign, here, seconds, shift) {
@@ -57,12 +94,15 @@ export function createHangarLook(positionAt) {
       lamp.group.visible = !!stand;
       const lit = !!sign || !!stand && open.parts.threads?.places?.partOfDay === 'dark';
       lamp.setLit(lit, seconds);
-      glow.visible = lit;
-      glow.scale.setScalar(1 + Math.min(8, distanceBetween(here, HANGAR_PLACES['east-lamp']) / 180));
+      far.mesh.visible = lit && !!stand;
+      far.material.uniforms.uLit.value = lit ? 1 : 0;
+      far.material.uniforms.uTime.value = seconds;
       if (stand) {
         positionAt(bay, HANGAR_PLACES.roof, shift);
         positionAt(engines, {x: HANGAR_PLACES.roof.x + HANGAR_ENGINES.x, z: HANGAR_PLACES.roof.z + HANGAR_ENGINES.z}, shift);
         positionAt(lamp.group, HANGAR_PLACES['east-lamp'], shift);
+        positionAt(far.mesh, HANGAR_GLOW, shift);
+        far.mesh.position.y += HANGAR_GLOW.y;
       }
       if (spill.visible) positionAt(spill, HANGAR_PLACES['spill-culvert'], shift);
       const cargo = open?.parts.threads?.finds?.[HANGAR_ID]?.cargo;
@@ -77,8 +117,7 @@ export function createHangarLook(positionAt) {
       lamp.dispose();
       group.remove(lamp.group);
       group.traverse(node => node.geometry?.dispose());
-      glow.geometry.dispose();
-      [frame, cloth, ember].forEach(material => material.dispose());
+      [frame, cloth, far.material].forEach(material => material.dispose());
     },
   };
 }

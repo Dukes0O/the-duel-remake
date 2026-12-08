@@ -30,8 +30,12 @@ export const HANGAR_YARD = LAND.at('tin-town', -36, 55);
 // Where the engines stand under their tarpaulins, behind the beds, from the site's point.
 export const HANGAR_ENGINES = Object.freeze({x: 4.6, z: -19.5});
 
-// While the Hangar's storyline stands at the site, its ruin is drawn as far off as its lamp can be seen.
-export const HANGAR_SEEN_WITHIN = 1800;
+// While the Hangar's storyline stands at the site, its ruin and its lamp's glow are drawn as far off as the lamp can be
+// seen: 1,100 m, past the three roads that pass 790 to 980 m north of it (HANGAR-LAMP-READS).
+export const HANGAR_SEEN_WITHIN = 1100;
+// Seen from afar, the lamp is the lit inside of the standing bays, drawn 2.6 m up in the middle of them. Its glow shows
+// wherever the sign counts it seen: after dark, within this distance, with the land clear between.
+export const HANGAR_GLOW = Object.freeze({...at(1.5, -10), y: 2.6});
 export function hangarStands(world, here) {
   const record = world?.open.threads[HANGAR_ID];
   return !!record && record.end !== 'missed' && !!here &&

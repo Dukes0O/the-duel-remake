@@ -73,7 +73,7 @@ export default {
   writes: ['find', 'mark', 'scrap', 'word', 'favour', 'feud', 'made'],
   cast: {},
   starts: {all: [{fact: 'night', atLeast: 2}, {fact: 'draw', name: 'start', chance: .55}]},
-  sign: {kind: 'lights', at: ['hangar', 'east-lamp'], part: 'dark', seenWithin: 1800,
+  sign: {kind: 'lights', at: ['hangar', 'east-lamp'], part: 'dark', seenWithin: 1100,
     lastsNights: 3, nightsNeeded: 2, cue: 'open.hangar.lamp'},
   beats: {
     lamp: {
