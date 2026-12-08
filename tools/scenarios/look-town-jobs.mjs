@@ -145,11 +145,11 @@ async function roadClear(context) {
     return true;
   })()`);
   // Moved in steps, as a push carries it, so the drawing turns it as it goes.
-  // The rig stands behind it, nose to it, facing the way it was pushed (across the road).
-  const pushedTo = {x: a.x + fz * 15 + fx * 3, z: a.z - fx * 15 + fz * 3}, back = a.radius + 3.8;
+  // The rig has backed off 7 m from it, still facing the way it pushed it (across the road), so that the camera sees it.
+  const pushedTo = {x: a.x + fz * 15 + fx * 3, z: a.z - fx * 15 + fz * 3}, back = a.radius + 3.8 + 7;
   await context.evaluate(place(pushedTo.x - fz * back, pushedTo.z + fx * back, first.heading + Math.PI / 2));
   await context.evaluate(`window.__qaApp.advance(.4)`);
-  await picture(context, 'clear-pushed', 'Road Clear: the stripped body pushed to the road\'s edge, the scrap car flattened behind (chase camera)');
+  await picture(context, 'clear-pushed', 'Road Clear: the stripped body pushed to the road\'s edge, the rig backed off (chase camera)');
   await context.evaluate(worldCamera({x: b.x - fx * 5 + fz * 5, z: b.z - fz * 5 - fx * 5, up: 2.4}, {x: b.x, z: b.z, up: .3}));
   await picture(context, 'clear-flat-close', 'Road Clear: the scrap car flattened where it lay, from 7 m');
   await context.evaluate(chase);
