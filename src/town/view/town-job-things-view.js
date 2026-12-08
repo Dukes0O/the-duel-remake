@@ -142,6 +142,34 @@ function deadVanMaterial(source, seed = 0, frame = {value:new THREE.Matrix4()}) 
   return material;
 }
 
+// A smooth bumpiness over the ground plan, 0 to 1, about half a metre across: the same at the same point, so that corners
+// shared by two faces move together and the body does not split.
+function bumps(x, z, seed) {
+  const cell = (i, j) => share(seed, (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0);
+  const fx = x / .55, fz = z / .55, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  const su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+  return (cell(i, j) * (1 - su) + cell(i + 1, j) * su) * (1 - sv) + (cell(i, j + 1) * (1 - su) + cell(i + 1, j + 1) * su) * sv;
+}
+// A wreck hit hard enough is not pressed into a neat slab: the roof and bonnet buckle in, the sides bulge out unevenly. Only a
+// wreck's own shapes are bent (a van body's shape is the town's shared model, so it is only pressed).
+function crumple(inner, seed) {
+  inner.traverse(object => {
+    if (!object.isMesh || object.geometry.userData.sharedAsset) return;
+    const position = object.geometry.attributes.position;
+    object.geometry.computeBoundingBox();
+    const top = Math.max(.01, object.geometry.boundingBox.max.y);
+    for (let index = 0; index < position.count; index++) {
+      const x = position.getX(index), y = position.getY(index), z = position.getZ(index), up = y / top;
+      const dent = bumps(x, z, seed), bulge = bumps(z, x, seed ^ 0x5bd1);
+      position.setY(index, y * (1 - .55 * up * dent));
+      position.setX(index, x * (1 + (bulge - .4) * .14 * up));
+    }
+    position.needsUpdate = true;
+    object.geometry.computeVertexNormals();
+    object.geometry.computeBoundingBox(); object.geometry.computeBoundingSphere();
+  });
+}
+
 export function createTownJobThingsView({loadVan = defaultLoad} = {}) {
   const group = new THREE.Group();
   group.name = 'Town job things';
@@ -296,6 +324,7 @@ export function createTownJobThingsView({loadVan = defaultLoad} = {}) {
       if (moved > 0 && moved < 8) entry.turned = Math.max(-PUSH_TURN.most, Math.min(PUSH_TURN.most, entry.turned + (share(entry.seed, 31) < .5 ? -1 : 1) * moved * PUSH_TURN.perMetre));
       entry.x = row.x; entry.z = row.z;
       const flat = row.flat === true || row.cleared === 'crushed';
+      if (flat && !entry.crumpled && row.kind !== 'van') { crumple(entry.inner, entry.seed); entry.crumpled = true; }
       entry.inner.scale.set(flat ? FLAT.spread : 1, flat ? FLAT.height : 1, flat ? 1.03 : 1);
       entry.inner.rotation.z = flat ? entry.roll * 2 : entry.roll;
       stand(entry.root, row.x, row.z, entry.heading + entry.turned, .005);
