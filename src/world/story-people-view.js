@@ -33,6 +33,9 @@ export const FAR_LEVEL_METRES = 12;
 // People and the handcart they push stand on the drawn surface itself, the ground or a road's ribbon
 // (src/world/scablands-drawn-feet.js). A scene's shift that does not know the option ignores it.
 const ON_FOOT = Object.freeze({standOnDrawnSurface: true});
+// A seat on a rig stands with the rig, which keeps the ground's own footing: Old Smoke on his furnace's step sat 8.7 cm
+// above it once people stood on the road's ribbon and the rig did not (QA-FURNACE-SEAT).
+const RIG_SEATS = new Set(['furnace-step']);
 
 // The body a person is drawn with: anyone who borrows a rebuilt Night 2 figure keeps its old drawing (bodyIdFor in
 // src/world/cast.js).
@@ -1091,7 +1094,8 @@ export function createStoryPeopleView(loadAsset) {
           figure.body.visible = !figure.far.visible;
         }
         updateBandage(figure, person.bandaged === true);
-        const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root, undefined, ON_FOOT) ?? 0;
+        const shift = drawnShift?.(at.x, at.z, at.y, undefined, figure.root, undefined,
+          RIG_SEATS.has(person.seat) ? undefined : ON_FOOT) ?? 0;
         const hasStool = person.action === 'sit' && !person.seat || person.action === 'sleep' && person.seat === 'stool';
         if (hasStool && !figure.stool) {
           figure.stool = createCampStool(person.height);
