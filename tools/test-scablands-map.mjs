@@ -65,20 +65,35 @@ const picture = createLandPicture({marks: landMarks({solids: SCABLANDS_SOLIDS})}
   }
 }
 const clock = () => performance.now();
-const began = clock();
-const buildMs = picture.build();
-console.log(`the picture of the land: ${picture.width} by ${picture.height} cells of ${PICTURE_CELL} m, made in ${buildMs.toFixed(0)} ms in one go`);
+// QA-SCABLANDS-MAP-TIMING: on the shared laptop the process can wait seconds for the machine with no processor time at all
+// (8 December, with browser checks running), so a time limit counts only the time this process was running. Windows
+// counts processor time in ticks of about 16 ms.
+const TICK_MS = 16;
+const running = () => { const {user, system} = process.cpuUsage(); return (user + system) / 1000; };
+const began = clock(), buildRunning = running();
+const buildWall = picture.build(), buildMs = Math.min(buildWall, running() - buildRunning + TICK_MS);
+console.log(`the picture of the land: ${picture.width} by ${picture.height} cells of ${PICTURE_CELL} m, made in ${buildWall.toFixed(0)} ms in one go (${buildMs.toFixed(0)} ms running)`);
 check(picture.done && picture.width * picture.cell === SCABLANDS_LAYOUT.halfWidth * 2 && picture.height * picture.cell === SCABLANDS_LAYOUT.halfDepth * 2, 'the picture covers the whole land, 14 km by 10 km');
 check(buildMs < 5000, 'the picture is made in a few seconds at the most even on a slow machine (in the game it is made in slices, a few milliseconds a frame)');
 {
   // The same picture made in slices of a few milliseconds: the same pixels, and no slice runs far over its budget.
   const sliced = createLandPicture({marks: picture.marks});
-  let slices = 0, worst = 0;
-  while (!sliced.done) { const before = clock(); sliced.step(4); worst = Math.max(worst, clock() - before); slices++; }
+  // A slice counts against the limit when the process ran for nearly all of it; one the machine set aside is a wait.
+  let slices = 0, worst = 0, longest = 0, waits = 0;
+  while (!sliced.done) {
+    const before = clock(), ran = running();
+    sliced.step(4);
+    const wall = clock() - before, used = running() - ran;
+    worst = Math.max(worst, wall);
+    if (used >= wall - TICK_MS) longest = Math.max(longest, wall);
+    else if (wall >= 40) waits++;
+    slices++;
+  }
   check(Buffer.compare(Buffer.from(sliced.pixels), Buffer.from(picture.pixels)) === 0, 'made in slices, the picture is the same one');
-  check(slices > 10 && worst < 40, `the picture is spread over many slices (${slices}), none of them long (${worst.toFixed(1)} ms)`);
+  check(slices > 10 && longest < 40, `the picture is spread over many slices (${slices}), none of them long (${longest.toFixed(1)} ms)`);
   check(sliced.progress === 1 && sliced.labels.length === picture.labels.length, 'a finished picture says so, and has named its grounds');
-  console.log(`in slices of 4 ms: ${slices} slices, the longest ${worst.toFixed(1)} ms`);
+  console.log(`in slices of 4 ms: ${slices} slices, the longest ${longest.toFixed(1)} ms; by the wall clock ${worst.toFixed(1)} ms, ` +
+    `with ${waits} ${waits === 1 ? 'slice' : 'slices'} waiting for the machine`);
 }
 
 // Every place, road and crossing of the data is on the picture, at its own position.
