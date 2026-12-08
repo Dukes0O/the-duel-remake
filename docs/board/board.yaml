@@ -1288,6 +1288,67 @@ tasks:
     locks: []
     details: "docs/board/cards/SWITCHES-SETTLED-SWEEP.md"
 
+  # Kyle's order of 8 December 2026 (docs/board/next-run.md).
+  - id: CAR-RECIPE
+    title: "Cars for the wheel: a car recipe that judges the whole car at the nearest camera, the McLaren F1 rebuilt on it, then the cars Gratian drives most"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CAR-RECIPE.md"
+
+  - id: WHEEL-COURSES
+    title: "One or two new courses made for the wheel, with long fast corners and hard braking points, by 25 December"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "RACE"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/WHEEL-COURSES"
+    needs: []
+    locks: []
+    details: "docs/board/cards/WHEEL-COURSES.md"
+
+  - id: FIRST-CUT-PLAY
+    title: "Claude plays Days 3 and 4 and Night 5 by hand, mends what the play finds, and readies the five nights for Kyle and Gratian"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "FINISH"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/FIRST-CUT-PLAY.md"
+
+  - id: ARCADE-CABINET-1
+    title: "The arcade in Tin Town: one cabinet with a game of our own in an old arcade style, paid in scrap, with a high-score board"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "UI"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/ARCADE-CABINET-1"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-CABINET-1.md"
+
+  - id: RADIO-DESIGN
+    title: "The radio: trade and trouble in the open Scablands, a hold-out fight of growing waves, and marks that stay on the land (design and cards)"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/RADIO-DESIGN"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RADIO-DESIGN.md"
+
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
   - id: RETIRED-STRANDS-REMOVE
     title: "Remove the Ships, Sea Works, railway, Notice Board and peace strands, keeping one paragraph of each idea"

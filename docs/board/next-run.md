@@ -83,6 +83,30 @@ after 04:00 waits for the next night's check.
 2. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
+## Kyle's order of 8 December 2026
+
+Kyle, 8 December 2026, after the Everburn and the older strands were dropped: the game keeps a balance of freedom and
+stories. A player can finish a storyline straight through, or spend half an hour exploring, building and fighting, and
+leave something permanent on the land. Gratian loves intense battles (the Scrap Dome, Show Night, the waves of
+Vampire Survivors), exploring and building, and the wheel and joystick arrive on 25 December. Kyle agreed Claude's
+order and asked for parallel lanes, many of them in the cloud, with Claude as director and an integration session
+merging, so that Claude does not hold up the work. Fixed job lists, and items made only to add items, stop.
+
+| Order | Line | Card | Where |
+| --- | --- | --- | --- |
+| 1 | Cars for the wheel, by 25 December: a car recipe that judges the whole car at the nearest camera against photographs, the McLaren F1 rebuilt on it, then the cars Gratian drives most | `CAR-RECIPE` | Laptop session (photographs, pictures, Blender) |
+| 1 | Courses for the wheel, by 25 December: one or two new courses with long fast corners and hard braking points | `WHEEL-COURSES` | Cloud session |
+| 2 | The first cut: Claude plays Days 3 and 4 and Night 5 by hand and mends what the play finds; then Kyle and Gratian play the five nights and Ratchet | `FIRST-CUT-PLAY` | Laptop session |
+| 3 | The arcade in Tin Town: one cabinet first, a game of our own in an old arcade style, paid in scrap, with a high-score board | `ARCADE-CABINET-1` | Cloud session |
+| 4 | The radio: trade and trouble in the open Scablands, a hold-out fight of growing waves, and marks that stay on the land | `RADIO-DESIGN`, then its build cards | Cloud session, design first; Kyle reads a short summary before the build |
+| 5 | The forest: the Far Side's green land, where timber for Home Ground comes from | Later | |
+
+**Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
+branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four
+guards, the laptop-only checks and the build on the result with current integration merged in. Then it merges,
+publishes and closes the card. A look or a play verdict goes to Claude, and a fault goes back to the lane that made it.
+Claude directs: the order, the designs, the verdicts and Kyle's questions.
+
 ## Story nights first (Kyle, 5 December 2026)
 
 Kyle, 5 December 2026: "let's continue with story building. The ability to earn and buy weapons is a small component
