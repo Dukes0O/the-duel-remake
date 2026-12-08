@@ -490,6 +490,9 @@ export function attachRenderer(host, app) {
   const vehicleAssets=createVehicleAssets();
   // A road opponent keeps its physical garage car when its job draws a different body.
   const vehicleLook = (actor, fallback) => actor?.vehicleLook && vehicleAssets.source(actor.vehicleLook) ? actor.vehicleLook : fallback;
+  // A job's car whose model is switched off is drawn as the Heritage, so the game does not wait for a model it will never
+  // load (SALT-MILE-AND-TOLL: Nan's Rattler at the toll while `wasteland-cars` is off).
+  const jobVehicleLook = actor => {const key=vehicleLook(actor,actor.renderCar);return vehicleAssets.source(key)?key:'falcone_heritage';};
   const workVehicleView=createWorkVehicleView(); // TOWN-VEHICLES: a job's work vehicle is drawn in place of the garage car
   function prepareVehicle(key,{retry=false,finish}={}) {
     if(disposed)return false;
@@ -773,7 +776,7 @@ export function attachRenderer(host, app) {
       const key=vehicleLook(opponent,opponent.car);
       if(key!==carKey&&!prepareVehicle(key)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     }
-    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(vehicleLook(actor,actor.renderCar))){frameMetrics.suspend();adaptiveResolution.reset();return;}
+    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(jobVehicleLook(actor))){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!terrainReady(next)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if (course !== next || worldKey!==kitWorldKey(next)) {
       if(world&&worldKey===kitWorldKey(next)&&!winterEnabled(next)){course=next;lighting.apply({course,mood:app.lightingMood,winter:winterEnabled(course)?winterLightingSettings:undefined});}
@@ -825,7 +828,7 @@ export function attachRenderer(host, app) {
       if(!actor.renderCar)continue;
       let entry=worldJobVehicles.find(item=>item.id===actor.id);
       if(!entry){
-        const mesh=vehicleAssets.create(vehicleLook(actor,actor.renderCar),{color:0x806a4d,accent:0x32291e});
+        const mesh=vehicleAssets.create(jobVehicleLook(actor),{color:0x806a4d,accent:0x32291e});
         mesh.name=`World job actor: ${actor.id}`;scene.add(mesh);
         entry={id:actor.id,mesh};worldJobVehicles.push(entry);sceneRevision++;ambientShading.refresh();
       }
@@ -1275,6 +1278,11 @@ export function attachRenderer(host, app) {
       const actor=jobActors.find(item=>item.id===entry.id);entry.mesh.visible=!menu&&!!actor;
       if(!entry.mesh.visible)continue;
       entry.mesh.userData.updateFirepot?.(chapterNightShare, motionTime);
+      // SALT-MILE-AND-TOLL: a parked car whose post says it is empty is drawn with no driver. Only a driver hidden here is
+      // shown again, so a seated crew body that hides the stock driver keeps it hidden.
+      {const driver=entry.mesh.userData.driver;
+      if(driver&&actor.empty===true){driver.visible=false;entry.mesh.userData.emptyHidden=true;}
+      else if(driver&&entry.mesh.userData.emptyHidden){driver.visible=true;entry.mesh.userData.emptyHidden=false;}}
       actorMeshes.set(actor,entry.mesh);
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh);

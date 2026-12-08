@@ -13,6 +13,8 @@ const fairLoss = mark('lost-fairly', 'Lug beat you on the Salt Mile and kept the
 const lugAfterLoss = line('lug', "I've got the stake this time. Come back another dusk and see if you can take mine.");
 
 const duskAtStart = {all: [{part: 'dusk'}, {reach: ['salt-course', 'start'], within: 18}]};
+// SALT-MILE-AND-TOLL: a driver who has raced Lug before is not told his name again.
+const racedBefore = {any: ['won-clean', 'threw-it', 'lost-fairly', 'left-mile'].map(marked)};
 
 export default {
   id: ID,
@@ -36,11 +38,14 @@ export default {
     },
     stake: {
       when: duskAtStart,
+      // SALT-MILE-AND-TOLL: the terms come last, so they stand above the choices.
       lines: [
-        line('lug', "I'm Lug. I'll race anyone who can get to the first drum."),
-        line('lug', "I wrote that board to make people stop. If you lose, I'll take your stake and wave you home in your own car."),
-        line('lug', 'We each put up twelve scrap. If you win, you get the pot. If you promise instead, you bring me twelve by the third dusk if I win.'),
+        line('lug', "I'm Lug. I'll race anyone who can get to the first drum.", {when: {not: racedBefore}}),
+        line('lug', "I wrote that board to make people stop. If you lose, I'll take your stake and wave you home in your own car.",
+          {when: {not: racedBefore}}),
+        line('lug', 'Back for another go? Same stake as before.', {when: racedBefore}),
         line('lug', 'The salt holds between the drums. Go outside them and it breaks like the top of a pie.'),
+        line('lug', 'We each put up twelve scrap. If you win, you get the pot. If you promise instead, you bring me twelve by the third dusk if I win.'),
       ],
       choices: [
         {id: 'scrap-stake', by: 'do', when: {all: [stake, {not: owed}]}, words: "I'll put my twelve scrap in the tin.",
@@ -97,6 +102,8 @@ export default {
             {at: ['salt-course', 'drum-three']},
           ],
           metres: 1609.344, width: 12, soft: true, softSpeedMph: 30, closeLengths: 2,
+          // Lug pulls up 200 m past the line, 8 m to its left, and the outcome waits for him (SALT-MILE-AND-TOLL).
+          pullUp: {metres: 200, side: 8},
         },
         thoughts: ["I can see the next pair of drums. If I miss them, I'll be driving on the soft stuff."],
         outcomes: {

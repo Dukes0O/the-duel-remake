@@ -64,8 +64,9 @@ const COUNTS = {
   // ASH-WAGON-FIXES (7 December 2026) adds the player's line after the wagon is turned back, and Rell's line asking the
   // player to wait for dark.
   'ash-wagon': {lines: 24, thoughts: 10, questions: 0, choices: 7},
-  // OPEN-WRITE-5 adds three second-shelf storylines.
-  'salt-mile': {lines: 19, thoughts: 9, questions: 0, choices: 6},
+  // OPEN-WRITE-5 adds three second-shelf storylines. SALT-MILE-AND-TOLL (8 December 2026) adds Lug's welcome back for a
+  // rematch.
+  'salt-mile': {lines: 20, thoughts: 9, questions: 0, choices: 6},
   'the-hangar': {lines: 36, thoughts: 17, questions: 0, choices: 10},
   // OPEN-T-FINDS round 2 adds Vera's line about the extra night at the Pocket; DOG-FINDS-POLISH adds the paid walk-out's
   // thought at the last stack and Vera's line as the family climbs into the car.

@@ -77,7 +77,9 @@ import {validateTalkScene} from '../src/story/talk.js';
   const atTin = frame(arrived.open, lug);
   const talk = atTin.requests.find(row => row.type === 'talk');
   assert.ok(talk, "Lug's talk opens at his tin");
-  assert.deepEqual(talk.scene.lines.map(row => row.words), saltMile.beats.stake.lines.map(row => row.words));
+  // Before the first race Lug does not welcome the driver back (SALT-MILE-AND-TOLL).
+  assert.deepEqual(talk.scene.lines.map(row => row.words), saltMile.beats.stake.lines.map(row => row.words)
+    .filter(words => words !== 'Back for another go? Same stake as before.'));
   assert.equal(talk.within, 3);
   assert.equal(atTin.requests.some(row => row.type === 'say'), false, 'the call is not said again');
 }

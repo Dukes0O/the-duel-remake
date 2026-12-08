@@ -317,5 +317,12 @@ const squeezeRule = stagedToll(withBeat('stand', [marked('stands-dot'), marked('
 const route = prepareThreadMission(squeezeRule, tollPlace);
 assert.equal(MISSION_KINDS.squeeze.begin(squeezeRule, route, {}).state.riders.length, 4);
 assert.equal(squeezeRule.rule.holdSeconds - (squeezeRule.rule.standing - 3) * squeezeRule.rule.lessForEachBeyondThree, 150);
+// SALT-MILE-AND-TOLL: the cars parked by the gate are empty (their people stand at the gate), and Nan's is the Rattler.
+{
+  const parked = frame(begin(withBeat('gate'))).requests.find(row => row.type === 'missionLookouts' &&
+    row.id === TOLL_ID + '/gate');
+  assert.ok(parked.posts.length === 5 && parked.posts.every(post => post.empty === true), 'nobody sits in the parked cars');
+  assert.equal(parked.posts[0].car, 'rattler', "Nan's car is the worn Rattler");
+}
 for (const name of Object.keys(pageFunctions)) assert.doesNotThrow(() => new Function(pageSource(name)));
-console.log('Open Mall Road Toll tests passed: sight, all endings, timing, promises, and browser expressions.');
+console.log('Open Mall Road Toll tests passed: sight, all endings, timing, promises, parked cars, and browser expressions.');

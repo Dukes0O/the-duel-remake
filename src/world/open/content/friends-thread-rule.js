@@ -23,6 +23,10 @@ export function talkLines(rows, rule) {
     ...(row.radio ? {radio: true} : {}), ...(row.low ? {low: true} : {})}));
 }
 
+// A radio talk that opens on its own while driving waits until the car is at or below this speed (SALT-MILE-AND-TOLL).
+export const RADIO_ANSWER_MPH = 20;
+export const RADIO_SLOW_WORDS = 'Slow down to answer the radio.';
+
 // Every line a storyline says names it for the caption queue; the arrival's thoughts give way to its next line, so the
 // sign's words do not stand under the first person's talk (OPEN-T-SALT-MILE round 2, src/story/caption-queue.js). A talk
 // names its storyline too, so that a line calling the player over gives way when the talk opens; a call is not said when
@@ -50,6 +54,7 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     state.offered = false;
     state.marked = '';
     state.waitNear = false;
+    state.radioHint = false;
   }
   const placeAt = (place, cast) => config.place(place, world) ?? context.placeAt(place, cast);
   // A storyline that comes round again (a rematch) names each round, so that its beats are entered afresh.
@@ -215,6 +220,13 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
   } else if (spoken.length && (decision.interact || staging.automatic && !state.offered)) {
     const at = staging.talkAt && placeAt(staging.talkAt, record.cast);
     if (at && !onFootWithinTalk(view, at, staging.talkWithin, staging.speaker)) return out;
+    // SALT-MILE-AND-TOLL: a radio talk that opens on its own while driving waits until the car is slow enough to
+    // answer, and says so once (the night mail's radio talk opened at 97 mph).
+    if (staging.radio && staging.automatic && !view.onFoot && Math.abs(view.carSpeedMph ?? 0) > RADIO_ANSWER_MPH) {
+      if (!state.radioHint) out.requests.push({type: 'say', lineId: id + '/' + beatId + '/slow-to-answer', text: RADIO_SLOW_WORDS});
+      state.radioHint = true;
+      return out;
+    }
     decision.interact = false;
     state.offered = true;
     const lines = talkLines(beatLines, rule);

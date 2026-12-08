@@ -3,12 +3,27 @@ import {PERSONS, nameOf} from '../register.js';
 
 const EPS = 1e-8;
 const CAR_LENGTH = 4.5;
+// SALT-MILE-AND-TOLL: the rival's pace is a share of the player's own top speed on the ground the race is run on
+// (`view.panTopKmh`), by difficulty, within 2 per cent either way from the night's draw. He pulls away from the line at
+// RIVAL_ACCELERATION metres a second each second, as a car does. A headless run of the game's car flat out through the
+// Salt Mile's drums took 26.5 s at 66.8 m/s; these shares make the rival's mile about 31.5 s on Easy, 30 s on Medium
+// and 27.5 s on Hard.
+export const RIVAL_PACE_SHARE = Object.freeze({easy: .92, medium: .97, hard: 1.02});
+export const RIVAL_ACCELERATION = 11;
+// Once the race is decided the rival drives over the line and pulls up `rule.pullUp` past it; the outcome waits for him
+// to stop, for WIND_DOWN_SECONDS at most.
+export const WIND_DOWN_SECONDS = 20;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const shift = (p, side) => ({...p, x: p.x + Math.cos(p.heading) * side, z: p.z - Math.sin(p.heading) * side});
 const say = (id, text) => ({type: 'say', lineId: id, text, urgent: true});
 const ends = {won: 'You crossed the line first.', lost: 'Your rival crossed first.',
   'lost-close': 'Your rival just beat you to the line.',
   'won-by-a-foul': 'You crossed first after pushing your rival off the line.', left: 'You left the race.'};
+export const RACE_WORDS = Object.freeze({
+  missedGate: 'You went outside the drums. Turn back and drive between them.',
+  missedFinish: 'You missed the finish. Turn back and cross between the last drums.',
+  soft: 'The salt is soft outside the drums. Get back between them.',
+});
 
 // A named draw from the save's seed, hashed as `namedThrow` (src/story/ledger.js) hashes its name, so that each race
 // on each night has its own pace and its own mistake.
@@ -41,10 +56,33 @@ function project(a, b, p) {
 
 // Intersect the movement with a finite gate perpendicular to its incoming leg.
 function crossing(a, b, from, to, width) {
+  const passed = gateLine(a, b, from, to);
+  return passed && passed.offset <= width/2 ? passed.t : null;
+}
+// Where the movement crosses the line through a gate, perpendicular to its incoming leg: the share of the movement
+// and the distance from the gate's middle, or null if it does not cross.
+function gateLine(a, b, from, to) {
   const before = project(a,b,from), after = project(a,b,to);
   if (after.along < after.length-EPS || before.along > before.length+EPS || after.along <= before.along) return null;
   const t = Math.max(0, (before.length-before.along)/(after.along-before.along));
-  return Math.abs(before.side + t*(after.side-before.side)) <= width/2 ? t : null;
+  return {t, offset: Math.abs(before.side + t*(after.side-before.side))};
+}
+
+// Whether the player's car stands just ahead of the rival in his lane, so that his next `step` metres would run into it.
+function inTheWay(car, from, step) {
+  if (!car) return false;
+  const dx = car.x - from.x, dz = car.z - from.z;
+  const forward = dx*Math.sin(from.heading) + dz*Math.cos(from.heading);
+  const across = dx*Math.cos(from.heading) - dz*Math.sin(from.heading);
+  return forward > 0 && forward < step + CAR_LENGTH && Math.abs(across) < 1.9;
+}
+
+// The rival's place once he is over the line: straight on along the last leg, easing over to the pull-up side.
+function pastTheLine(path, rule, past) {
+  const a = path.at(-2), b = path.at(-1), heading = Math.atan2(b.x - a.x, b.z - a.z);
+  const share = Math.min(1, past / rule.pullUp.metres);
+  return shift({x: b.x + Math.sin(heading) * past, z: b.z + Math.cos(heading) * past, heading},
+    2 + (rule.pullUp.side - 2) * share);
 }
 
 // Sample the player's ordered route progress at the instant the rival finishes.
@@ -94,8 +132,10 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
       const car = view.onFoot ? null : view.carPosition;
       if (!state.pace) {
         const rng = namedRng(world.seed, id + '/night-' + world.ledger.night);
-        const pace = {easy: 30, medium: 31, hard: 33}[view.difficulty] ?? 31;
-        next.pace = pace + rng.range(-5,5);
+        const spread = rng.range(-5,5);
+        next.pace = Number.isFinite(view.panTopKmh) && view.panTopKmh > 0
+          ? view.panTopKmh / 3.6 * (RIVAL_PACE_SHARE[view.difficulty] ?? RIVAL_PACE_SHARE.medium) * (1 + spread * .004)
+          : ({easy: 30, medium: 31, hard: 33}[view.difficulty] ?? 31) + spread;
         next.mistake = view.difficulty === 'hard' ? null : rng.int(1, Math.max(1,path.length-2));
       }
       for (let second=0; second<=3; second++) {
@@ -110,13 +150,41 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
       if (!time || next.elapsed <= 3+EPS) return {state:next, requests, events, outcome:null};
 
       const last = metres.at(-1);
+      // SALT-MILE-AND-TOLL: once the race is decided the rival drives on over the line and pulls up past it, and the
+      // outcome waits for him to stop. A car in his way holds him, as it does in the race.
+      if (state.decided) {
+        let advance;
+        if (state.coast) {
+          const speed = Math.max(0, state.coast.speed - state.coast.brake * time);
+          const past = Math.min(rule.pullUp.metres, state.coast.past + (state.coast.speed + speed) / 2 * time);
+          advance = () => {
+            next.coast = {...state.coast, speed, past};
+            next.rival = pastTheLine(path, rule, past);
+          };
+          if (!inTheWay(car, state.rival, past - state.coast.past)) advance();
+        } else {
+          const along = Math.min(last, state.along + next.pace * time);
+          advance = () => {
+            next.along = along;
+            next.rival = shift(escortPoint(path, along), 2);
+            if (along >= last - EPS)
+              next.coast = {speed: next.pace, brake: next.pace * next.pace / (2 * rule.pullUp.metres), past: 0};
+          };
+          if (!inTheWay(car, state.rival, along - state.along)) advance();
+        }
+        requests.push(actor(mission, next.rival));
+        const stopped = next.coast && (next.coast.speed <= EPS || next.coast.past >= rule.pullUp.metres - 1e-6);
+        const over = next.elapsed - state.decided.at >= WIND_DOWN_SECONDS - EPS;
+        return {state: next, requests, events, outcome: stopped || over ? state.decided.outcome : null};
+      }
       const leg = Math.max(1, metres.findIndex(m => m > state.along && m > 0));
       const left = metres[leg]-state.along, bend = rule.marks?.[leg-1]?.bend;
       // Drift wide on approach, then steer back to the rival's own lane.
       // A straight with no intermediate mark has its run-wide on the approach to the finish.
       const wideAt = next.mistake ? (path.length === 2 ? last * .65 : metres[next.mistake]) : Infinity;
       const wide = Math.max(0,1-Math.abs(wideAt-state.along)/25);
-      let speed = next.pace * (bend && left < 30 ? .64 : 1);
+      // He pulls away from the line as a car does, then holds his pace.
+      let speed = Math.min(next.pace * (bend && left < 30 ? .64 : 1), RIVAL_ACCELERATION * Math.max(time, next.elapsed - 3));
       if (rule.soft && Math.abs(2+wide*(rule.width/2+2)+state.shove) > rule.width/2)
         speed = Math.min(speed,rule.softSpeedMph*.44704);
       next.along = Math.min(last,state.along+speed*time);
@@ -151,12 +219,26 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
       if (player) {
         const away = Math.min(...path.slice(1).map((p,i)=>project(path[i],p,player).away));
         if (away > 150) outcome = 'left';
-        else if (rule.soft && away > rule.width/2) requests.push({type:'threadCarSpeedCap',mph:rule.softSpeedMph});
+        else if (rule.soft && away > rule.width/2) {
+          requests.push({type:'threadCarSpeedCap',mph:rule.softSpeedMph});
+          // SALT-MILE-AND-TOLL: the first time the race puts the car on the soft salt, it says why it slowed.
+          if (!state.softSaid) {
+            next.softSaid = true;
+            requests.push(say(id+'/soft',RACE_WORDS.soft));
+          }
+        }
         while (!held && next.index < path.length) {
           const t = crossing(path[next.index-1],path[next.index],state.previous,player,rule.width);
           if (t === null) break;
           if (++next.index === path.length) playerFinish = t*dt;
           else requests.push(marker(view,path[next.index],rule.width/2));
+        }
+        // SALT-MILE-AND-TOLL: a car that passes a gate's line outside its drums is told so, once for each gate.
+        const gate = next.index;
+        if (!held && gate < path.length && !(state.missed ?? []).includes(gate) &&
+            gateLine(path[gate-1],path[gate],state.previous,player)) {
+          next.missed = [...(state.missed ?? []), gate];
+          requests.push(say(id+'/missed/'+gate, gate === path.length-1 ? RACE_WORDS.missedFinish : RACE_WORDS.missedGate));
         }
         next.previous = {...player};
       }
@@ -173,10 +255,21 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
         outcome = playerFinish <= rivalFinish ? (next.foul ? 'won-by-a-foul' : 'won')
           : lossAtFinish(state, player, rivalFinish / dt, rule);
       if (outcome) requests.push(say(id+'/'+outcome,ends[outcome]));
-      else if (progress !== null && Math.floor(next.elapsed/2) !== Math.floor(state.elapsed/2))
-        requests.push(say(id+'/gap',gapLine(nameOf(rule.rival), Math.round((next.along-progress)/CAR_LENGTH) || 0)));
+      // SALT-MILE-AND-TOLL: the gap is called every second, and each call takes the place of the one before it on
+      // the screen at once (its own caption group), so the call read is never older than a second. It is not urgent,
+      // so it never cuts short the words for a missed gate or the soft salt.
+      else if (progress !== null && Math.floor(next.elapsed) !== Math.floor(state.elapsed))
+        requests.push({...say(id+'/gap',gapLine(nameOf(rule.rival), Math.round((next.along-progress)/CAR_LENGTH) || 0)),
+          urgent: false, group: id + '/gap', givesWay: true});
+      // A race with a pull-up decides here but ends when the rival has stopped past the line.
+      if (rule.pullUp && ['won', 'lost', 'lost-close'].includes(outcome)) {
+        next.decided = {outcome, at: next.elapsed};
+        outcome = null;
+      }
       return {state:next,requests,events,outcome};
     },
+    // A race decided at the line and cut short while the rival pulls up keeps its result (SALT-MILE-AND-TOLL).
+    settled(state) { return state.decided?.outcome ?? null; },
     end(mission) { return [lookoutsRequest(mission,[]), {type:'marker',place:null}]; },
   };
 }

@@ -567,7 +567,8 @@ test('when the Salt Mile and the family both want Parrot at dusk, she stands whe
   const {peoplePart} = await import('../src/world/open/parts/people.js');
   const {saltMilePlace} = await import('../src/world/open/content/salt-mile-places.js');
   const start = saltMilePlace(['salt-course', 'parrot']);
-  const withDog = beat => apply(fresh(), [{type: 'thread', id: ID, to: beat}, {type: 'thread', id: 'salt-mile', to: 'rematch'},
+  // The Salt Mile is at Lug's tin; on the night of a race (SALT-MILE-AND-TOLL) she waits by the line instead.
+  const withDog = beat => apply(fresh(), [{type: 'thread', id: ID, to: beat}, {type: 'thread', id: 'salt-mile', to: 'stake'},
     {type: 'find', site: POCKET_ID}]);
   const both = withDog('parrots-release');
   const parrots = (world, here) => stepOpenLand(beginOpenLand({id: 'roam', steps: [{kind: 'roam'}], open: {world}}), {

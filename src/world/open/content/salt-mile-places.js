@@ -19,6 +19,7 @@ const off = (p, heading, forward, left) => ({x: p.x + Math.sin(heading) * forwar
 // One mile along the hard edge of the Whites, surveyed by land.at('ships-in-sand', ...): 820 m east to the bend, then
 // the rest of the mile twenty degrees off it. It keeps 290 m from the nearest buoy and clear of every road and deck.
 export const SALT_MILE_METRES = story.beats.mile.mission.rule.metres;
+const PULL_UP = story.beats.mile.mission.rule.pullUp;
 const START = ships(1780, 900);
 const BEND = ships(2600, 900);
 const TURN = 20 * Math.PI / 180;
@@ -40,6 +41,11 @@ const spots = {
   // Parrot waits beside the driver's door of the place the race puts the player.
   parrot: {...off(START, OUT, -3, -4.2), heading: OUT - Math.PI / 2},
   sump: {...off(FINISH, HOME, 6, 24), heading: HOME - Math.PI / 2},
+  // SALT-MILE-AND-TOLL: after a race Lug's car stands where the race pulls it up past the line, Lug at its door
+  // facing the strip, and Parrot waits at its front corner; Sump stays by the line.
+  'lug-pulled-up': {...off(FINISH, HOME, PULL_UP.metres, PULL_UP.side), heading: HOME},
+  'lug-at-door': {...off(FINISH, HOME, PULL_UP.metres + .6, PULL_UP.side - 2.2), heading: HOME + Math.PI / 2},
+  'parrot-at-car': {...off(FINISH, HOME, PULL_UP.metres + 3.2, PULL_UP.side - 2.6), heading: HOME + Math.PI * .4},
 };
 const dot = LAND.at('tin-town', 16, 19);
 
@@ -79,6 +85,13 @@ export function saltMileRound(world) {
 const atDusk = view => view.partOfDay === 'dusk' || view.partOfDay === 'dark';
 const racing = (view, record) => view.threadMission?.thread === ID ||
   record.beat === 'mile' && view.missionActive === true;
+// The rest of the night after a race (the rematch waits for the next night): Lug's car is pulled up past the line. A
+// driver who left the race left Lug at the start.
+const racedTonight = (world, record) => {
+  const raced = record.beat === 'rematch' && world.open.journal.findLast(row =>
+    row.type === 'thread' && row.key === ID && row.after?.beat === 'rematch');
+  return raced?.night === world.ledger.night && !raced.choiceId?.endsWith('/result/left');
+};
 const pendingReports = world => story.later.filter(row =>
   !world.ledger.marks.includes(ID + '/later/' + row.id) && isTrue(row.when, world));
 
@@ -116,20 +129,23 @@ export const saltMile = {
     if (record.beat === 'mile' && (spent || !atDusk(view))) return {};
     return null;
   },
-  // Lug's car is parked at the start from dusk while the storyline lasts. The race draws its own rival car.
-  stage({view}, record, state, _rule, decision) {
+  // Lug's car is parked at the start from dusk while the storyline lasts, and after a race where the race pulled it up
+  // past the line. The race draws its own rival car. Nobody sits in the parked car (SALT-MILE-AND-TOLL).
+  stage({view, world}, record, state, _rule, decision) {
     const show = !record.end && atDusk(view) && !decision.activeMission && !racing(view, record);
-    if (!!state.lugCar === show) return [];
-    state.lugCar = show;
+    const spot = show ? (racedTonight(world, record) ? 'lug-pulled-up' : 'lug-car') : '';
+    if ((state.lugCar || '') === spot) return [];
+    state.lugCar = spot;
     return [{type: 'missionLookouts', id: ID + '/lug', group: 'road-rats',
-      posts: show ? [{...spots['lug-car'], car: 'falcone_heritage'}] : []}];
+      posts: spot ? [{...spots[spot], car: 'falcone_heritage', empty: true}] : []}];
   },
   people(world, record, view) {
     const people = pendingReports(world).length ? [{id: 'dot', figure: 'dot', position: dot, task: 'stand'}] : [];
     if (record.end || !atDusk(view)) return people;
     const stand = (id, figure, at) => people.push({id, figure, position: spots[at], yaw: spots[at].heading, task: 'stand'});
-    if (!racing(view, record)) stand('lug', 'road-rat-lamp', 'lug');
-    stand('parrot', 'road-rat-lookout', 'parrot');
+    const after = !racing(view, record) && racedTonight(world, record);
+    if (!racing(view, record)) stand('lug', 'road-rat-lamp', after ? 'lug-at-door' : 'lug');
+    stand('parrot', 'road-rat-lookout', after ? 'parrot-at-car' : 'parrot');
     stand('sump', 'sump', 'sump');
     return people;
   },

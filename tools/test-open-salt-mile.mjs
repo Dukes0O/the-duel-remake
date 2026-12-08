@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import story from '../src/story/threads/content/salt-mile.js';
 import {OPEN_THREADS, createThreadsPart, openThreadSigns, threadsAtBankedHearth} from '../src/world/open/parts/threads.js';
-import {missionsPart, prepareThreadMission} from '../src/world/open/parts/missions.js';
+import {abandonOpenMission, missionsPart, prepareThreadMission} from '../src/world/open/parts/missions.js';
 import {escortPoint} from '../src/world/open/content/mission-kinds.js';
 import {FRIEND_STORIES, friendsPeople} from '../src/world/open/content/friends-threads.js';
 import {SALT_MILE_METRES, saltMileDrums, saltMilePlace, saltMileRound} from '../src/world/open/content/salt-mile-places.js';
@@ -58,6 +58,9 @@ const choice = (open, beat, pick, at, extra = {}) => {
 const choices = (open, beat, at, extra = {}) =>
   offered(frame(open, at, {interact: true, ...extra}), beat)?.scene.choices.map(row => row.id.split('/').at(-1)) ?? [];
 const line = (beat, index) => story.beats[beat].lines[index].words;
+// SALT-MILE-AND-TOLL: before the first race Lug says four lines, the stake's terms last; a rematch opens with its own.
+const AGAIN = 'Back for another go? Same stake as before.';
+const firstStake = story.beats.stake.lines.filter(row => row.words !== AGAIN).map(row => row.words);
 
 // 1. The roster, and the switch: with story-choices off nothing of the Salt Mile loads, begins or is seen.
 assert.ok(OPEN_THREADS.includes(story) && FRIEND_STORIES.includes(story), 'the open land loads The Salt Mile');
@@ -172,10 +175,13 @@ assert.ok(OPEN_THREADS.includes(story) && FRIEND_STORIES.includes(story), 'the o
   assert.equal(said(frame(begin(world), {x: start.x - 40, z: start.z}), line('stake', 0)), false);
   const dusk = frame(begin(world), start);
   // Lug calls the player over with his first line; his talk at the tin holds all four (TALK-READS-WHOLE).
-  assert.ok(said(dusk, line('stake', 0)), 'Lug calls the player over');
-  for (let index = 1; index < 4; index++) assert.equal(said(dusk, line('stake', index)), false, 'line ' + index + ' waits for the talk');
+  assert.ok(said(dusk, firstStake[0]), 'Lug calls the player over');
+  for (let index = 1; index < 4; index++) assert.equal(said(dusk, firstStake[index]), false, 'line ' + index + ' waits for the talk');
   const atTin = offered(frame(dusk.open, lug), 'stake');
-  for (let index = 0; index < 4; index++) assert.ok(atTin.scene.lines[index].words.endsWith(line('stake', index)), 'the talk holds line ' + index);
+  assert.equal(atTin.scene.lines.length, 4, 'a first talk does not welcome the driver back');
+  for (let index = 0; index < 4; index++) assert.ok(atTin.scene.lines[index].words.endsWith(firstStake[index]), 'the talk holds line ' + index);
+  assert.ok(atTin.scene.lines.at(-1).words.endsWith('by the third dusk if I win.'),
+    "the stake's terms are Lug's last line, so they stand above the choices");
   assert.ok(has(dusk.open, 'entered/stake'));
   const parked = dusk.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/lug');
   assert.equal(parked.posts.length, 1, "Lug's car is parked at the start");
@@ -195,7 +201,7 @@ assert.ok(OPEN_THREADS.includes(story) && FRIEND_STORIES.includes(story), 'the o
 }
 
 // Up to the start line: the stake, the offer and the race begun. `deal` takes Parrot's deal.
-function toTheLine({stake = 'scrap-stake', deal = false, world = from('stake')} = {}) {
+function toTheLine({stake = 'scrap-stake', deal = false, world = from('stake'), view = {}} = {}) {
   let open = step(begin(world), start);
   const staked = choice(open, 'stake', stake, lug);
   open = staked.open;
@@ -211,23 +217,27 @@ function toTheLine({stake = 'scrap-stake', deal = false, world = from('stake')} 
   open = choice(offer.open, 'offer', deal ? 'take-the-deal' : 'race-for-it', parrot).open;
   assert.equal(record(open).beat, 'mile');
   assert.equal(step(open, start).parts.missions.active, undefined, 'the race waits for the car');
-  open = step(open, start, {onFoot: false});
+  open = step(open, start, {onFoot: false, ...view});
   assert.equal(open.parts.missions.active?.id, id + '/race');
   return {open, staked};
 }
 
-// Run the race to its end. `place` puts the car for each tenth of a second after the count.
-function race(open, place) {
-  const along = {player: -3};
+// Run the race to its end. `place` puts the car for each tenth of a second after the count. `raceLog` also keeps each
+// step's requests with the race as it stood after the step.
+function raceLog(open, place, view = {}) {
+  const along = {player: -3}, log = [];
   for (let tick = 0; tick < 3000; tick++) {
     const active = open.parts.missions.active;
-    if (!active) return open;
+    if (!active) return {open, log};
     const {state} = active;
     const car = state.elapsed < 3 ? {...state.previous, mph: 0} : place(state, along, tick);
-    open = step(open, car, {onFoot: false, carSpeedMph: car.mph ?? 40}, .1);
+    const out = frame(open, car, {onFoot: false, carSpeedMph: car.mph ?? 40, ...view}, .1);
+    log.push({requests: out.requests, state: out.open.parts.missions.active?.state, beat: record(out.open).beat});
+    open = out.open;
   }
   throw Error('The race did not end.');
 }
+const race = (open, place) => raceLog(open, place).open;
 const onLine = (state, metres, side = 0) => {
   const p = escortPoint(state.route.path, metres);
   return {x: p.x + Math.cos(p.heading) * side, z: p.z - Math.sin(p.heading) * side};
@@ -328,7 +338,10 @@ const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2
   const back = frame(begin(nextNight(lost.world)), start);
   assert.equal(record(back.open).beat, 'stake');
   later = frame(back.open, start);
-  assert.ok(said(later, line('stake', 0)), 'Lug says it all again');
+  assert.ok(said(later, AGAIN) && !said(later, firstStake[0]), 'Lug welcomes the driver back without his name');
+  const rematchTalk = offered(frame(later.open, lug), 'stake').scene.lines.map(row => row.words);
+  assert.ok(rematchTalk[0].endsWith(AGAIN) && rematchTalk.length === 3 && rematchTalk[2].endsWith('by the third dusk if I win.'),
+    'the rematch talk is the welcome, the soft-salt warning and the terms');
   assert.ok(has(later.open, 'entered/stake/1'));
   assert.deepEqual(choices(later.open, 'stake', lug), ['pay-lug', 'keep-the-car-home']);
   const paid = choice(later.open, 'stake', 'pay-lug', lug).open;
@@ -467,6 +480,15 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
     seen.talking = !!activeTalkStep(duel.state);
     seen.lug = captions.advance(duel.state.stageTimeSec);
     seen.spoken = duel.state.arena.worldJob.job.stepState.screen?.line?.words ?? '';
+    // SALT-MILE-AND-TOLL: read on to the choices; with no line on the screen Lug is still the speaker, so he keeps
+    // facing the driver.
+    const talkScreen = () => duel.state.arena.worldJob.job.stepState.screen;
+    for (let tries = 0; tries < 8 && !talkScreen()?.options?.length; tries++) {
+      duel.talkInput({type: 'advance'}, talkScreen());
+      globalThis.window.__qaApp.advance(.05);
+    }
+    seen.choosing = !!talkScreen()?.options?.length && !talkScreen().line;
+    seen.speaker = duel.state.arena.worldJob.storySpeaker;
     // TALK-READS-WHOLE: the talk opened within 3 m stays open a step back from it, and closes a metre beyond.
     await walk({x: lug.x - 3.6, z: lug.z});
     seen.stepBack = !!activeTalkStep(duel.state);
@@ -483,6 +505,8 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
   // TALK-READS-WHOLE: Lug's words are in his talk, and the caption under it holds neither the board's line nor his call.
   assert.match(seen.spoken, /^I'm Lug\./, "the talk opens on Lug's first line: " + seen.spoken);
   assert.equal(seen.lug, '', "the board's line and Lug's call give way when his talk opens: " + seen.lug);
+  assert.ok(seen.choosing, "Lug's talk shows its choices");
+  assert.equal(seen.speaker, 'lug', 'while the choices show, Lug is still the speaker');
   assert.ok(seen.stepBack, 'a step back from Lug keeps the talk open');
   assert.equal(seen.walkedOff, false, 'walking a metre beyond the reach closes the talk');
   assert.ok(Math.abs(seen.lift) < .05, "Lug's parked car stands on the salt, not " + seen.lift.toFixed(2) + ' m above it');
@@ -531,6 +555,156 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
   assert.deepEqual(early, [], 'no step or key press reaches a game that is not ready');
 }
 
+// 17. SALT-MILE-AND-TOLL. The race calls the gap every second, each call taking the place of the one before it on the
+// screen at once, and it names a missed gate, a missed finish and the soft salt once each. Lug's pace is a share of the
+// car's own top speed on the salt: a car driven flat out as the game's own car was (a run of 8 December) beats him on
+// every level, and one a tenth slower loses on Medium. Once the race is decided he drives on over the line and pulls up
+// 200 m past it before the outcome comes, and his empty car stands there for the rest of the night.
+{
+  const PAN_TOP_KMH = 64.4 * 3.6;
+  // The game's own Heritage on the salt, flat out from the line: metres per second at each 2 s, then 66.8 to the end.
+  const MEASURED = [0, 30.4, 54, 66.7, 66.8];
+  const flatOut = (share = 1, side = () => -2) => (state, along) => {
+    const t = Math.max(0, state.elapsed + .05 - 3), i = Math.min(MEASURED.length - 2, Math.floor(t / 2));
+    const speed = share * (t >= 8 ? MEASURED.at(-1) : MEASURED[i] + (MEASURED[i + 1] - MEASURED[i]) * (t / 2 - i));
+    along.player += speed * .1;
+    return {...onLine(state, along.player, side(along.player, state)), mph: speed / .44704};
+  };
+  const says = (log, ending) => log.flatMap(({requests}) => requests.filter(row => row.type === 'say' &&
+    row.lineId?.endsWith(ending)));
+  const lugAt = log => log.at(-1).requests.find(row => row.type === 'missionLookouts' && row.id === id + '/race')
+    ?.posts?.[0];
+  const decidedAt = log => log.findIndex(row => row.state?.decided);
+
+  // The clean run beats Lug on every level (his mile is about 31 s on Easy, 30 s on Medium and 27.5 s on Hard, the
+  // clean run 26.5 s). A run a tenth slower still wins on Easy and loses on Hard; one 15 per cent slower loses on Medium.
+  const runs = {};
+  for (const [difficulty, share] of [['easy', 1], ['medium', 1], ['hard', 1], ['easy', .9], ['hard', .9], ['medium', .85]]) {
+    const view = {difficulty, panTopKmh: PAN_TOP_KMH};
+    const {open} = toTheLine({view});
+    runs[difficulty + share] = raceLog(open, flatOut(share), view);
+  }
+  const pace = runs.medium1.log[0].state.pace;
+  assert.ok(Math.abs(pace / (PAN_TOP_KMH / 3.6 * .97) - 1) <= .02 + 1e-9, "Lug's pace on Medium is near 0.97 of the car's top: " + pace);
+  for (const difficulty of ['easy', 'medium', 'hard'])
+    assert.ok(has(runs[difficulty + 1].open, 'won-clean'), 'a clean flat-out run beats Lug on ' + difficulty);
+  assert.ok(has(runs['easy0.9'].open, 'won-clean'), 'a run a tenth slower still wins on Easy');
+  assert.ok(has(runs['hard0.9'].open, 'lost-fairly'), 'and loses on Hard');
+  assert.ok(has(runs['medium0.85'].open, 'lost-fairly'), 'a run 15 per cent slower loses on Medium');
+  const firstSecond = runs.medium1.log.find(row => row.state.elapsed > 4 - 1e-6).state.along + 3;
+  assert.ok(firstSecond > 4 && firstSecond < 7, 'Lug pulls away from the line as a car does, not at full pace: ' +
+    firstSecond.toFixed(1) + ' m in the first second');
+
+  // The gap is called once a second, each call in its own group, giving way to the next.
+  const gaps = says(runs.medium1.log, id + '/race/gap');
+  assert.ok(gaps.length >= 20, 'the gap is called through the race: ' + gaps.length);
+  assert.ok(gaps.every(row => row.group === id + '/race/gap' && row.givesWay === true), 'each gap call gives way to the next');
+  assert.ok(gaps.every(row => row.urgent === false), 'and never cuts short the words for a fault');
+  const called = runs.medium1.log.filter(row => row.requests.some(request => request.lineId === id + '/race/gap'))
+    .map(row => Math.floor(row.state.elapsed + 1e-6));
+  assert.equal(new Set(called).size, called.length, 'never twice in one second');
+
+  // The finish: the end line is said when the race is decided, Lug drives on and pulls up 200 m past the line, and
+  // the outcome waits for him.
+  const won = runs.medium1.log, decided = decidedAt(won);
+  assert.ok(decided > 0 && won[decided].requests.some(row => row.lineId === id + '/race/won'), 'the end line comes at once');
+  assert.equal(won[decided].beat, 'mile', 'the outcome waits');
+  assert.ok(won.at(-1).state === undefined && won.at(-2).state.coast.past > 199.9, 'Lug stops 200 m past the line');
+  const pulledUp = spot('lug-pulled-up'), last = lugAt(won);
+  assert.ok(Math.hypot(last.x - pulledUp.x, last.z - pulledUp.z) < .5, 'he stops where his car is parked afterwards');
+  const winding = (won.length - 1 - decided) / 10;
+  assert.ok(winding > 5 && winding < 20, 'the outcome comes when he has stopped: ' + winding + ' s');
+  // When Lug wins he coasts down from his pace over the 200 m.
+  const lost = runs['medium0.85'].log, lugWon = decidedAt(lost);
+  assert.ok(lost[lugWon].requests.some(row => row.lineId === id + '/race/lost'));
+  const coasting = (lost.length - 1 - lugWon) / 10, expected = 2 * 200 / lost[lugWon].state.pace;
+  assert.ok(Math.abs(coasting - expected) < .35, 'he coasts to a stop in ' + coasting + ' s, not ' + expected);
+  // A car parked in his way holds him; the outcome comes 20 s after the race was decided.
+  {
+    const {open} = toTheLine({view: {difficulty: 'medium', panTopKmh: PAN_TOP_KMH}});
+    const run = flatOut(.9);
+    const blocked = raceLog(open, (state, along) => state.decided
+      ? {x: state.rival.x + Math.sin(state.rival.heading) * 6, z: state.rival.z + Math.cos(state.rival.heading) * 6, mph: 0}
+      : run(state, along), {difficulty: 'medium', panTopKmh: PAN_TOP_KMH});
+    const at = decidedAt(blocked.log);
+    assert.ok(Math.abs((blocked.log.length - 1 - at) / 10 - 20) < .15, 'the outcome comes 20 s after the finish at most');
+    assert.ok(has(blocked.open, 'won-clean'), 'and it is the outcome decided at the line');
+  }
+  // A race decided at the line keeps its result when it is cut short while Lug pulls up; one not yet decided does not.
+  {
+    const view = {difficulty: 'medium', panTopKmh: PAN_TOP_KMH};
+    for (const decided of [true, false]) {
+      let {open} = toTheLine({view});
+      const run = flatOut(), along = {player: -3};
+      for (let tick = 0; tick < 600; tick++) {
+        const {state} = open.parts.missions.active;
+        if (decided ? state.decided : state.elapsed > 10) break;
+        const car = state.elapsed < 3 ? {...state.previous, mph: 0} : run(state, along);
+        open = step(open, car, {onFoot: false, carSpeedMph: car.mph, ...view}, .1);
+      }
+      const cut = frame(open, start, {onFoot: false, missionLeaving: true, ...view});
+      assert.equal(cut.open.parts.missions.active, undefined, 'the race is over');
+      assert.equal(has(cut.open, 'won-clean'), decided, decided ? 'a race won at the line is paid when cut short' :
+        'a race cut short before the line is not');
+      assert.equal(cut.open.world.scrap, decided ? 44 : 20);
+      // Leaving the open land from the pause menu closes the arena without a step; the result is kept the same way.
+      const closed = abandonOpenMission(open);
+      assert.equal(closed.parts.missions.active, undefined);
+      assert.equal(has(closed, 'won-clean'), decided, 'closing the arena keeps a decided result');
+      assert.equal(closed.world.scrap, decided ? 44 : 20);
+      assert.equal(record(closed).beat, decided ? 'rematch' : 'mile');
+    }
+  }
+
+  // After the race his car stands there empty for the rest of the night, Lug at its door and Parrot by the line.
+  const after = frame(runs.medium1.open, start);
+  const parked = after.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/lug').posts;
+  assert.ok(parked.length === 1 && parked[0].empty === true &&
+    Math.hypot(parked[0].x - pulledUp.x, parked[0].z - pulledUp.z) < 1e-6, "Lug's empty car stands where he pulled up");
+  const standing = Object.fromEntries(friendsPeople(after.open.world, {partOfDay: 'dusk'}).map(row => [row.id, row.position]));
+  for (const [who, at] of [['lug', 'lug-at-door'], ['parrot', 'parrot-at-car']])
+    assert.ok(Math.hypot(standing[who].x - spot(at).x, standing[who].z - spot(at).z) < 1e-6, who + ' stands at ' + at);
+  // The next dusk it is back at the start.
+  const home = spot('lug-car');
+  // A driver who left the race left Lug's car at the start.
+  {
+    const {open} = toTheLine();
+    const left = race(open, state => ({...state.previous, mph: 0}));
+    assert.ok(has(left, 'left-mile'));
+    const atStart = frame(left, start).requests.find(row => row.type === 'missionLookouts' && row.id === id + '/lug').posts[0];
+    assert.ok(Math.hypot(atStart.x - spot('lug-car').x, atStart.z - spot('lug-car').z) < 1e-6, 'his car stays at the start');
+  }
+  const second = frame(begin(nextNight(runs.medium1.open.world)), start);
+  const startCar = second.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/lug')?.posts?.[0];
+  assert.ok(startCar && Math.hypot(startCar.x - home.x, startCar.z - home.z) < 1e-6 && startCar.empty === true,
+    'the next dusk his car is back at the start');
+
+  // A missed gate is named once, however often the car crosses its line outside the drums; so is the soft salt.
+  {
+    const {open} = toTheLine();
+    const gateOne = open.parts.missions.active.state.route.metres[1];
+    const wobble = raceLog(open, (state, along, tick) => {
+      if (state.elapsed > 30) return {...state.previous, mph: 0};
+      along.player = gateOne + (tick % 40 < 20 ? -6 : 6);
+      return {...onLine(state, along.player, -10), mph: 20};
+    });
+    assert.equal(says(wobble.log, id + '/race/missed/1').length, 1, 'the missed gate is named once');
+    assert.equal(says(wobble.log, id + '/race/missed/1')[0].text, 'You went outside the drums. Turn back and drive between them.');
+    assert.equal(says(wobble.log, id + '/race/soft').length, 1, 'the soft salt is named once');
+    assert.equal(says(wobble.log, id + '/race/soft')[0].text, 'The salt is soft outside the drums. Get back between them.');
+  }
+  // A missed finish has its own words.
+  {
+    const {open} = toTheLine();
+    const finish = open.parts.missions.active.state.route.metres.at(-1);
+    const wide = raceLog(open, flatOut(.5, metres => metres > finish - 30 ? -10 : -2));
+    const missed = says(wide.log, id + '/race/missed/4');
+    assert.equal(missed.length, 1);
+    assert.equal(missed[0].text, 'You missed the finish. Turn back and cross between the last drums.');
+    assert.ok(has(wide.open, 'lost-fairly'), 'a missed finish is not a win');
+  }
+}
+
 console.log('The Salt Mile: switch, director, course, board, ignoring, tin, offer, six race ends, rematch, outing, ' +
-  'saves, people, look, the browser script, the dusk light, the parked car, the board\'s line and the scenes\' wait ' +
-  'for the game passed.');
+  'saves, people, look, the browser script, the dusk light, the parked car, the board\'s line, the scenes\' wait ' +
+  'for the game, the gap call, the fault words, Lug\'s pace and the pull-up passed.');

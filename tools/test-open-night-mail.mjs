@@ -88,6 +88,15 @@ assert.ok(has(ignored,'dawn-missed') && has(ignored,'left-the-mail'));
 let open=step(step(begin(world),road),hut,{onFoot:true});
 open=step(open,road);
 assert.equal(record(open).beat,'on-the-air');
+// SALT-MILE-AND-TOLL: driving fast, the radio talk waits until the car is down to 20 mph, and says why once.
+const slowWords = out => out.requests.filter(row => row.type === 'say' && row.text === 'Slow down to answer the radio.');
+const fast=frame(open,road,{carSpeedMph:97});
+assert.equal(fast.requests.some(row => row.type === 'talk'),false,'the radio waits while the car is fast');
+assert.equal(slowWords(fast).length,1,'and says why');
+const stillFast=frame(fast.open,road,{carSpeedMph:-60});
+assert.equal(stillFast.requests.some(row => row.type === 'talk'),false,'reversing fast counts as fast');
+assert.equal(slowWords(stillFast).length,0,'the words are said once');
+assert.ok(frame(stillFast.open,road,{carSpeedMph:20}).requests.some(row => row.type === 'talk'),'at 20 mph the radio opens');
 let call=frame(open,road);
 // TALK-READS-WHOLE: the voice's question is in the radio talk that asks for the answer, not captioned under it.
 assert.equal(call.requests.find(row => row.type === 'talk')?.scene.lines.filter(row => row.speaker === 'A voice on the radio' &&

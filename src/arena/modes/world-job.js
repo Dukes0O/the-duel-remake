@@ -238,6 +238,11 @@ function sayLine(duel, worldJob, lineId, marked, {group, givesWay} = {}) {
     group ? {group, givesWay: givesWay === true} : null);
   rememberEndLine(worldJob, lineId, text);
 }
+// The car's top speed on the salt pan, in km/h: the salt riders chase at it, and a race's rival paces from it.
+function saltPanTopKmh(duel) {
+  return Math.min(duel.car.topSpeed,
+    arenaFloorSpeed(duel.course.def.scrapdome, duel.car.topSpeed) * SCABLANDS_DRIVE['salt-pan'].top) * MPH_TO_KMH;
+}
 const WELL_WEAR_RANGE = 10;
 const WELL_WEAR_PER_SECOND = 1;
 
@@ -1218,8 +1223,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     }
     return;
   }
-  const panTop = saltRider ? Math.min(duel.car.topSpeed,
-    arenaFloorSpeed(duel.course.def.scrapdome, duel.car.topSpeed) * SCABLANDS_DRIVE['salt-pan'].top) * MPH_TO_KMH : 0;
+  const panTop = saltRider ? saltPanTopKmh(duel) : 0;
   const pursuitSpeed = saltRider ? saltRiderSpeed(panTop, duel.state.cpuDifficulty) :
     (roadRider || bellowsRider || night1Rider) && duel.state.cpuDifficulty === 'easy' ? 5 : 18;
   const pose = worldPose(duel, duel.state), playerSpeed = (duel.state.speedMph || 0) * DRIVE.mphToWorld;
@@ -2719,7 +2723,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         dt = 0;
       }
     } else if (worldJob.open && next.events.length) worldJob.openJobEvents = [...(worldJob.openJobEvents ?? []), ...next.events];
-    worldJob.storySpeaker = screen?.line && !screen.line.radio ? screen.line.speaker : null;
+    // SALT-MILE-AND-TOLL: while a standing talk shows its choices its own person is still the speaker, so he keeps
+    // facing the player instead of turning back to his post. A talk that has moved on (a choice made) has no speaker.
+    worldJob.storySpeaker = screen?.line ? (screen.line.radio ? null : screen.line.speaker) :
+      next.stepIndex === previousStep && talkStep?.openPerson && !talkStep.openRadio ? talkStep.openPerson : null;
     // GIRDER-SACK-READABLE: Cinder's bridge warning said in the bridge talk is not shown again as the falls begin.
     if (worldJob.night1 && screen?.line?.words === NIGHT_1_BRIDGE_WARNING) worldJob.night1.bridgeAshWarned = true;
     if (!resumeTalk) {
@@ -3044,6 +3051,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     carrying: worldJob.carrying, inventory: worldJob.inventory ?? [], lamps: worldJob.job.steps[worldJob.job.stepIndex]?.lamps ?? [],
     places: worldJob.places ?? {}, placeHealth: worldJob.placeHealth,
     difficulty: state.cpuDifficulty,
+    panTopKmh: duel.car?.topSpeed ? saltPanTopKmh(duel) : undefined,
     controls: currentStep?.kind === 'mesa-bore' ? worldJob.mesaMachineInput : worldJob.controls ?? {},
     boringGround: currentStep?.kind === 'mesa-bore' ? worldJob.mesaGround : undefined,
     interact: state.input?.interact === true,
@@ -3537,6 +3545,8 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
             y: (position.y ?? scablandsSurfaceHeightAt(position.x, position.z)) + (position.heap?.height ?? 0)},
           hasFloorHeight: true, heading: position.heading ?? 0, renderCar: position.car ?? ROAD_GROUPS[request.group]?.car,
           health: 100, speed: 0,
+          // A parked car's post may say nobody sits in it (SALT-MILE-AND-TOLL): it is drawn with no driver.
+          ...(position.empty === true ? {empty: true} : {}),
         }));
       } else if (checkpointsEnabled && applyOpenFootMissionRequest(duel, worldJob, request)) {
         continue;

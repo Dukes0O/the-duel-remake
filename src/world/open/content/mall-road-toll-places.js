@@ -194,8 +194,11 @@ export function pastTollPole(point) {
 
 export function tollParkedCars(world, record, fighting) {
   if (!tollGateStanding(world) || record.beat === 'stand' || fighting) return [];
-  const nan = {...tollPosition(11, 23), car: 'falcone_heritage'};
-  return [nan, ...[spots['fire-left'], spots['fire-right'], spots['fire-back'], spots['hill-rider']]];
+  // SALT-MILE-AND-TOLL: the parked cars are empty (their people stand at the gate), and Nan's is the worn Rattler (drawn
+  // as the Heritage while the workshop cars' switch, `wasteland-cars`, is off).
+  const nan = {...tollPosition(11, 23), car: 'rattler'};
+  return [nan, ...[spots['fire-left'], spots['fire-right'], spots['fire-back'], spots['hill-rider']]]
+    .map(post => ({...post, empty: true}));
 }
 
 export function tollAfterEnd(context, record, interact) {
