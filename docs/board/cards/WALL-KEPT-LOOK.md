@@ -50,8 +50,15 @@ bare box. The close pictures show the apron from three sides and mid-stride, the
 crates stacked and the panels. Claude drew four rounds, each clearly better than the one before, and stopped there:
 a fifth would only have brought small touches such as a ragged hem.
 
-**What passed** (on this branch, from `integration/wasteland` at 4912e91e9, in the cloud):
-CHECKS-PLACEHOLDER
+**What passed** (in the cloud, on this branch with `integration/wasteland` at effb3b22c merged in; memory-only saves):
+- rule 23's set, `node tools/run-tests.mjs --jobs 4 --keep-going` with the four guards (`core`, `test-replays`,
+  `test-combat-replays`, `test-world-composition`), the card's own `test-browser-scenarios`, and the older suites
+  that name the town's drawing (`test-under-the-wall`, `test-wall-room-cutaway`, `test-wall-room-dress`,
+  `test-home-hens-look`): 9 passed, 0 failed, both before and after the merge;
+- the browser scenario `look-wall-town-people`: 30 pictures, no warnings, no errors (round 4, before the merge);
+- `npm run build`, `node tools/test-board.mjs` and `node tools/test-repo-hygiene.mjs`.
+
+No world signature was regenerated: the walking outlines read only the town's panels, not what he carries.
 
 **Left for the laptop.** The merge itself, after the laptop's own run of the same checks with current integration
 merged in. No frame check was run here, since a cloud session runs none. The apron or the armband is drawn as one
