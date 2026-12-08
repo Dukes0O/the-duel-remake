@@ -2,6 +2,63 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
+## Change note (cloud session, 8 December 2026, branch `cloud/TOWN-JOBS-2-LOOK`)
+
+**Choices made here without asking Kyle, and why.** Claude took each choice the card and `docs/board/decisions.md` point to.
+
+- No job uses the `tow` step yet, so the look scenario writes a tow step into the Road Clear for its pictures only.
+  The game's jobs are unchanged.
+- The town's truck photographs carry near-white patches. On the two job trucks the drawing turns those patches to
+  dirt grey, so the trucks look worn. The town's own supply truck keeps its patches: its look belongs to TOWN-VEHICLES.
+- Dot's bundles lie square on the bed, two side by side and a second layer on top, as a gang stacks timber by hand.
+  The heap the haul jobs use for thrown-on scrap left one long bundle hanging in the air.
+- The chase camera is unchanged, though the towed van fills the foot of its picture (left below).
+- The picture runner never publishes sheets, so each round's sheet was made from the run's own sheet with the
+  repository's sheet writer, which keeps the 500 KB limit and never overwrites a sheet.
+
+**What changed.** All of it is drawing, behind `wasteland-town`; no rule, save, pay or timing changes.
+
+- `src/town/view/town-job-things-view.js` (new) draws the East Road's wrecks (a stripped car body from the Rats'
+  Nest, Tin Town's photographed scrap car, the clinic's van stripped to a dead van body), each pushed off and turned
+  where it stopped or pressed flat and crumpled where it lay. It also draws the dead van on the tow rig's chain, its
+  front wheels lifted, and each fence bundle beside the truck where the gang lifted it off, wire cut and burst.
+- `src/town/view/town-job-trucks.js` (new) draws the fuel bowser (the town's water tanker, its drum in faded oxide red
+  with a hazard plate, a hose reel, a pump box and jerrycans) and the Rats' flatbed (a plate welded over the windscreen
+  with a slot, a ram of scrap pipe, tally marks on the door, its load roped down, tyres chained on and an oil drum).
+- `src/town/view/haul-load-look.js` builds the fence bundle from the town fence's parts and gives wrecks and timber
+  their wear; `src/town/view/work-vehicle-view.js` puts a bundle on the bed for each stop still to come.
+- `src/arena/modes/world-job.js` no longer puts amber rings round the job's things. The ring that marks where to
+  drive next stays, as on every job.
+- `src/render3d.js`, `src/vehicle-assets.js`, `src/wasteland-vehicles.js`, `src/world/jobs/town-jobs.js` and
+  `src/world/open/looks/rats-nest-look.js` switch the drawing in and name the two trucks' looks. The trucks keep the
+  Titan's and the rally car's speed, weight and size.
+- `tools/scenarios/look-town-jobs.mjs` (new) takes the pictures; `tools/run-browser-scenarios.mjs` names it.
+
+**The pictures.** `docs/board/looks/town-jobs-2-look/round-1.jpg` to `round-3.jpg`. Each sheet shows the game before
+this card (rings) beside the game after it, at each job's moment from the chase camera and from close by.
+
+- In round 1 the game drew every thing. The close pictures of the tow, the bowser and the flatbed missed them, because the game
+  kept running while each picture was drawn; a bundle hung over the deck; the roadside camera stood almost on a wreck.
+- From round 2 the scenario holds the game still for each picture. Every close picture now holds its subject: the van's front on the
+  hook and chain, the bowser, the flatbed. The bundles lie square, the roadside picture holds all three wrecks, the
+  pushed body shows beside the rig, and the flattened car looks like a crushed car.
+- Round 3 (being taken): the stripped body browner and dustier, the bowser's drum less orange in full sun, and the
+  trucks' fittings grimier.
+
+**What passed.** The checks on the last commit are running; this line gets their result.
+
+**Left for the laptop.**
+
+- A hand drive of the four jobs on the laptop's own graphics card. These pictures were drawn in software at about a
+  frame a second.
+- While towing, the chase camera looks over the dead van's roof, which fills the foot of the picture: a camera card.
+- The town's own supply truck shows white photograph patches along its bed and chassis (TOWN-VEHICLES), plain in the
+  fence pictures.
+- The merge: `integration/wasteland` has ten newer commits (night-check tools and board papers), none in a file this
+  card changed. `tools/test-full-check.mjs` needs Windows, and the night check runs seven suites the test runner leaves to it.
+- The before pictures of the bowser and the flatbed from close by show empty road: they were taken before the scenario
+  held the game still.
+
 Claude's card (a look). TOWN-JOBS-2 (merged 27 November 2026) shows the things its jobs are about as amber rings,
 because their drawing belonged to a later card. Draw each as the thing it is, in code first and from the town's own
 models where one exists, gritty and worn: the wrecks across the East Road for the road clear (they are pushed and can
