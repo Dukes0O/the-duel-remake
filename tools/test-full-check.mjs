@@ -10,7 +10,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, realFrameScope, realReach, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, timeLimitLines, nightFailures, carriedFailureLines } from './full-check.mjs';
 import { FRAME_STAGE_SCENARIOS, parseSuiteArguments } from './run-browser-scenarios.mjs';
-import { parseArguments as parseTestArguments } from './run-tests.mjs';
 const FRAME_NAMES=['frame-pacing','tremblant-snow','tremblant-views',...FRAME_STAGE_SCENARIOS];
 import { nightIsFullTierPass, latestNight } from './build-status.mjs';
 import { fileURLToPath } from 'node:url';
@@ -1211,7 +1210,7 @@ test('QA-NIGHT-CARRY-FAILURES: the usual night runs the failed scenes after the 
     'frame-pacing waits for a night that runs the frame check');
   const suiteArgs=fullRow(packet).args;
   assert.deepEqual(suiteArgs.slice(0,5),['tools/run-tests.mjs','--tier','night','--since',previous]);
-  assert.deepEqual(parseTestArguments(suiteArgs.slice(1)).also,['tools/test-a.mjs'],'the removed suite is dropped before the runner is asked');
+  assert.deepEqual(suiteArgs.filter((arg,n)=>suiteArgs[n-1]==='--also'),['tools/test-a.mjs'],'the removed suite is dropped before the runner is asked');
   assert.deepEqual(packet.carriedOver,{from:'2026-10-11',names:['other'],failedScenes:['lab-view'],failedSuites:['tools/test-a.mjs']});
   assert.deepEqual(browserRow(packet).carried,{passed:['lab-view'],failed:[]});
   assert.deepEqual(fullRow(packet).carried,{passed:['tools/test-a.mjs'],failed:[]});
