@@ -289,18 +289,6 @@ tasks:
     locks: []
     details: "docs/board/cards/LAB-LOOK.md"
 
-  - id: EVERBURN-RUN-AT-TOWN
-    title: "Old Smoke is seen before he is fought, and his last fight is a run at Tin Town"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (Director) with Sonnet helpers, since 11 November 2026"
-    needs: []
-    locks: []
-    flag: "story-everburn"
-    details: "docs/board/cards/EVERBURN-RUN-AT-TOWN.md"
-
   - id: RUN-GAS
     title: "The gas run: Big Bess to Tin Town again and again, and the Ash Men's feud"
     owner: "claude"
@@ -308,7 +296,7 @@ tasks:
     size: "L"
     status: "building"
     claimed_by: "Claude (Director) with Sonnet helpers, since 11 November 2026"
-    needs: [EVERBURN-RUN-AT-TOWN]
+    needs: []
     locks: []
     flag: "scablands-runs"
     details: "docs/board/cards/RUN-GAS.md"
@@ -375,30 +363,6 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/STORY-OPEN-WORLD.md"
 
-  - id: EVERBURN-REMAKE
-    title: "The Everburn is off for players until its jobs are worth playing (Kyle's play, 14 November)"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (Director) with Sonnet helpers, since 14 November 2026"
-    needs: []
-    locks: []
-    flag: "story-everburn"
-    details: "docs/board/cards/EVERBURN-REMAKE.md"
-
-  - id: EVERBURN-PLAY-FIXES
-    title: "The Everburn's first full play: captions, cameras, starts and the yard after job 6"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (Director) with Codex and a Sonnet helper, since 12 November 2026"
-    needs: []
-    locks: []
-    flag: "story-everburn"
-    details: "docs/board/cards/EVERBURN-PLAY-FIXES.md"
-
   - id: FIELD-BATTLE-ASH
     title: "The Ash Men's war party: the patched furnace hunts Big Bess on the Boneyard road"
     owner: "claude"
@@ -422,17 +386,6 @@ tasks:
     locks: [circuit-registry]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-EXPAND.md"
-
-  - id: WW-FINISH
-    title: "Claude plays the Everburn end to end, frames, release"
-    owner: "claude"
-    lane: "FINISH"
-    size: "M"
-    status: "backlog"
-    needs: [CREW-STORY-JOIN, WW-EVERBURN-JOBS, WW-SCENE, WW-HUD, WW-SCREENS, WW-BOSS]
-    locks: []
-    flag: "story-everburn"
-    details: "docs/board/cards/WW-FINISH.md"
 
   - id: BOWL-FINISH
     title: "Claude plays Show Night, frames, release"
@@ -587,30 +540,6 @@ tasks:
 
 
 
-  - id: SHIPS-JOBS
-    title: "Ships in the Sand, six jobs, proved on Easy"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["SHIPS-DECKS","SHIPS-LINES","TOWN-VANE","TOWN-VEHICLES"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/SHIPS-JOBS.md"
-
-  - id: SHIPS-FINISH
-    title: "Claude plays Ships in the Sand; pictures to Kyle"
-    owner: "claude"
-    lane: "FINISH"
-    size: "S"
-    status: "backlog"
-    waiting_on: "claude"
-    needs: ["SHIPS-JOBS"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/SHIPS-FINISH.md"
-
 
 
 
@@ -640,87 +569,6 @@ tasks:
     flag: "wasteland-town"
     details: "docs/board/cards/TOWN-STORE-RESTORE.md"
 
-  - id: TOWN-SUPPORT
-    title: "Town: support vehicles"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["TOWN-FIRE-JOB"]
-    locks: []
-    details: "docs/board/cards/TOWN-SUPPORT.md"
-
-  - id: SEA-WORKS
-    title: "Act 5: the Sea Works as town work, years of it"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "ready"
-    needs: ["TOWN-PACE","TOWN-VANE","TOWN-DEFEND","MACHINE-PLANT","MACHINE-ROADS","SHIPS-JOBS"]
-    locks: []
-    details: "docs/board/cards/SEA-WORKS.md"
-
-  - id: SEA-JOBS-1
-    title: "Act 5: The Long Ember, Finally, The Pour, The Haul"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: ["SEA-WORKS","TOWN-PEACE","WW-ART-SEA"]
-    locks: []
-    details: "docs/board/cards/SEA-JOBS-1.md"
-
-  - id: SEA-LIFT
-    title: "Act 5: The Lift, on Kestrel One's hook"
-    owner: "claude"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: ["SEA-WORKS", "HELI-RUSTWALL", "WW-ART-SEA"]
-    locks: []
-    details: "docs/board/cards/SEA-LIFT.md"
-
-  - id: SEA-JOBS-2
-    title: "Act 5: The Spillway, The Line, The Wheel, The Convoy"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: ["SEA-JOBS-1","BOWL-RIVALS","WW-ART-DAM-2"]
-    locks: []
-    details: "docs/board/cards/SEA-JOBS-2.md"
-
-  - id: SEA-FLOOD
-    title: "Act 5: the sea on the map, for good"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "ready"
-    needs: ["TOWN-WORLD","WW-ART-SEA"]
-    locks: [save-shape]
-    details: "docs/board/cards/SEA-FLOOD.md"
-
-  - id: SEA-RUN
-    title: "Act 5: The Last Run, A Fortnight and Bo's answer"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: ["SEA-FLOOD","SEA-JOBS-2","SEA-LIFT"]
-    locks: []
-    details: "docs/board/cards/SEA-RUN.md"
-
-  - id: SEA-FINISH
-    title: "Claude plays Act 5 end to end; pictures to Kyle"
-    owner: "claude"
-    lane: "FINISH"
-    size: "M"
-    status: "ready"
-    needs: ["SEA-RUN"]
-    locks: []
-    details: "docs/board/cards/SEA-FINISH.md"
-
   - id: FAR-RAIN
     title: "Rain: the first anyone has seen out here"
     owner: "claude-cloud"
@@ -742,163 +590,10 @@ tasks:
     locks: []
     details: "docs/board/cards/FAR-REGION.md"
 
-  - id: FAR-BORE
-    title: "The Far Side: into the rock, the lunch tin, the water, daylight"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "ready"
-    needs: ["FAR-REGION","FAR-RAIN"]
-    locks: []
-    details: "docs/board/cards/FAR-BORE.md"
-
-  - id: FAR-JOBS-2
-    title: "The Far Side: Highwater, the Top Pond and Twelve Bar"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: ["FAR-BORE","TOWN-PIPES","MACHINE-TRENCHER"]
-    locks: []
-    details: "docs/board/cards/FAR-JOBS-2.md"
-
-  - id: FAR-FINISH
-    title: "Claude plays The Far Side; first rain to Kyle and Gratian"
-    owner: "claude"
-    lane: "FINISH"
-    size: "M"
-    status: "ready"
-    needs: ["FAR-JOBS-2"]
-    locks: []
-    details: "docs/board/cards/FAR-FINISH.md"
-
-  - id: BOARD-JOBS
-    title: "The Notice Board: twelve jobs, one story for each of the crew"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: ["BOARD-LINES","SKIN-WASTE"]
-    locks: []
-    details: "docs/board/cards/BOARD-JOBS.md"
-
-  - id: BOARD-FINISH
-    title: "Claude plays The Notice Board"
-    owner: "claude"
-    lane: "FINISH"
-    size: "S"
-    status: "ready"
-    needs: ["BOARD-JOBS","WW-ART-CREW","WW-FINISH"]
-    locks: []
-    details: "docs/board/cards/BOARD-FINISH.md"
-
-  - id: RAIL-JOBS-1
-    title: "A railway: Satisfactory, Fireman, the Coal Heap, Passing Place, the Wagons"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["RAIL-STEPS","WW-ART-RAIL"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/RAIL-JOBS-1.md"
-
-  - id: RAIL-JOBS-2
-    title: "The 2:15: the letter, the Drift and the Whites"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["RAIL-JOBS-1","RAIL-REGION"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/RAIL-JOBS-2.md"
-
-  - id: RAIL-PROPERTY
-    title: "Lost Property: eleven deliveries and the Office at the Halt"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["RAIL-JOBS-2"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/RAIL-PROPERTY.md"
-
-  - id: RAIL-JOBS-3
-    title: "Nobody Asked, Downhill and Eleven Minutes"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["RAIL-PROPERTY"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/RAIL-JOBS-3.md"
-
-  - id: RAIL-TIMETABLE
-    title: "The Timetable: run trains you have taught people to drive"
-    owner: "claude"
-    lane: "UI"
-    size: "L"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["RAIL-JOBS-3"]
-    locks: []
-    flag: "wasteland-town"
-    details: "docs/board/cards/RAIL-TIMETABLE.md"
-
-  - id: RAIL-FINISH
-    title: "Claude plays There Is No 2:15"
-    owner: "claude"
-    lane: "FINISH"
-    size: "S"
-    status: "ready"
-    needs: ["RAIL-JOBS-3","RAIL-TIMETABLE"]
-    locks: []
-    details: "docs/board/cards/RAIL-FINISH.md"
-
-  - id: TOWN-BOWL-LINK
-    title: "Town: the Bowl's gate, tickets, crowd and the Rex in the square"
-    owner: "claude"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["TOWN-WORLD","TOWN-HOOKS","BOWL-HOOKS","BOWL-REX-FIGHT"]
-    locks: [busy-game-files]
-    details: "docs/board/cards/TOWN-BOWL-LINK.md"
 
 
 
 
-  - id: TOWN-PEACE
-    title: "Town: what became of the warlords"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["TOWN-DEEDS","WW-ART-PEACE"]
-    locks: []
-    details: "docs/board/cards/TOWN-PEACE.md"
-
-
-
-  - id: TOWN-JOBS-3
-    title: "Town: Free Water Day and both sides of the road"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["TOWN-VANE","TOWN-ART-TRUCKS-2"]
-    locks: []
-    details: "docs/board/cards/TOWN-JOBS-3.md"
 
   - id: MACHINE-YARD-NEXT
     title: "The machine yard after its first hand plays: what the road machines and the drill still need"
@@ -929,7 +624,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "backlog"
-    needs: ["EVERBURN-REMAKE","MACHINE-BORER","MACHINE-BORER-APPRENTICE"]
+    needs: ["MACHINE-BORER","MACHINE-BORER-APPRENTICE"]
     locks: []
     details: "docs/board/cards/RUN-FIRE-LINE.md"
 
@@ -937,17 +632,6 @@ tasks:
 
 
 
-
-  - id: TOWN-DEFEND
-    title: "Town: radar, scouts and defending the works"
-    owner: "claude"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    waiting_on: "claude"
-    needs: ["TOWN-REPORTS","TOWN-PIPES","TOWN-WORLD"]
-    locks: []
-    details: "docs/board/cards/TOWN-DEFEND.md"
 
   # The open Scablands (docs/story/open-scablands.md, section 22), cut by STORY-OPEN-WORLD on 21 November 2026. Listed after Show Night, which comes first (Kyle, 20 November 2026).
   - id: WASTE-CARS-IN-CHASES
@@ -1604,18 +1288,42 @@ tasks:
     locks: []
     details: "docs/board/cards/SWITCHES-SETTLED-SWEEP.md"
 
-  - id: RETIRED-EVERBURN-AND-STRANDS
-    title: "Kyle: does the Everburn stay playable or only as parts, and do the 28 older story cards go? Then remove what goes"
+  # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
+  - id: RETIRED-STRANDS-REMOVE
+    title: "Remove the Ships, Sea Works, railway, Notice Board and peace strands, keeping one paragraph of each idea"
     owner: "claude"
-    model: "opus"
+    model: "sonnet"
     cloud: "no"
-    lane: "DESIGN"
+    lane: "QA"
     size: "M"
-    status: "backlog"
-    waiting_on: "kyle"
+    status: "ready"
     needs: []
     locks: []
-    details: "docs/board/cards/RETIRED-EVERBURN-AND-STRANDS.md"
+    details: "docs/board/cards/RETIRED-STRANDS-REMOVE.md"
+
+  - id: RETIRED-EVERBURN-REMOVE
+    title: "Remove the Everburn's six-job flow, its notice board, screens and suites, keeping every part Five Cold Nights and the gas run use"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: [STORY-EVERBURN-UNHOOK]
+    locks: []
+    details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
+
+  - id: TOWN-SCREEN-REMOVE
+    title: "Remove the stand-alone town screen, keeping every save reader and the parts the open land and Home Ground use"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "L"
+    status: "ready"
+    needs: [TOWN-PARTS-REHOME, TOWN-SWITCH-SPLIT]
+    locks: []
+    details: "docs/board/cards/TOWN-SCREEN-REMOVE.md"
 
   # Left by NIGHT-1-WASH-LOOK, 8 December 2026.
   - id: WASH-SAND-SEEN-ALWAYS

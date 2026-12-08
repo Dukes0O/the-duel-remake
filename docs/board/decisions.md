@@ -37,7 +37,7 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 
 - Give characters something to say and choices a consequence the player can meet later. Sharing embers might win a friend, attract more visitors or bring the next dangerous run forward.
   Branches may be written ahead.
-- Keep the rejected Everburn jobs hidden. Parts can be reused.
+- Remove the rejected Everburn jobs (Kyle, 8 December 2026). Keep the parts Five Cold Nights uses.
 - Five Cold Nights has five nights. Old Smoke can make peace. Someone can leave for good. After a replay, the player chooses which outcome stands.
   A fresh Preview starts at the story.
 - Build crossing storylines. On the open Scablands, people walk around, buildings can be entered, and town offers washing and repairs. Hidden camps and side stories reward exploring.

@@ -11,4 +11,4 @@ hose reel grimier. The gain over round 2 was small, so the rounds stop here, and
 Claude's look at the merge (8 December): the rings are gone and each job's thing is drawn as what it is. Left:
 while towing, the chase camera looks over the van's roof; the town's own supply truck shows white photograph
 patches; the before pictures of the bowser and flatbed from close by show empty road (taken before the scene held
-the game still). These wait on `RETIRED-EVERBURN-AND-STRANDS`, which decides whether the town screen stays.
+the game still). Kyle ended the town screen on 8 December; these go with it (`TOWN-SCREEN-REMOVE`).
