@@ -30,6 +30,16 @@ the results screen its own default.
 - `src/story/ember-save.js` and `test-ember-save.mjs` (finding K1: the Everburn was on for players on 13 and 14
   November), `test-ember-pot.mjs`, `test-old-smoke.mjs` and `test-field-battle.mjs`.
 
+## Freeze the Everburn's clear ground first
+
+`STORY-EVERBURN-UNHOOK` (closed 8 December) found that the open land keeps its things clear of every Everburn job place.
+With the Everburn's jobs gone from that list, the land would gain 1,557 small things and more poles, posts and
+boulders, some on roads the chapters use. So before the six-job flow is deleted, the ground the Everburn kept clear is
+written as plain data of its own (a list of places and radii, in `src/story/chapter-places.js` or beside
+`src/world/scablands-things.js`), read by the clearing with no value changed. The same before-and-after dump that card
+used (sites, roads, starts, driving legs, fixed things and boulders for three seeds, and every small thing) must be
+byte for byte the same before and after this card.
+
 ## Checks
 
 The four guards and the lane tier (the open land shows under other switches); every `test-night-*` and `test-day-*`

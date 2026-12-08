@@ -1,5 +1,7 @@
 # WILD-ART-SRC
 
+**Claude, 8 December 2026,** from a review of the finished sessions: the session that claimed this card on 3 November is finished. The desert and city animals have closed since, and only the wildcat and the wolf-tracks decal appear to be owed. Check that against the table below before building.
+
 ## Current instruction, North woods round 3 of 3
 
 Claude's round 2 verdict: white-tailed deer, black bear, beaver and eastern

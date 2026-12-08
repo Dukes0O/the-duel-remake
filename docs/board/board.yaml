@@ -184,18 +184,17 @@ tasks:
     lane: "FINISH"
     size: "S"
     status: "backlog"
-    needs: [SUMMIT-HELI-RESCUES]
+    needs: []
     locks: []
     flag: "rescue"
     details: "docs/board/cards/RESCUE-FINISH.md"
 
   - id: WILD-ART-SRC
-    title: "Source local animals for every course (North woods first)"
+    title: "Source local animals for every course: what is still owed (the wildcat and the wolf-tracks decal)"
     owner: "claude"
     lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "claude-h3-finish-2026-11-03"
+    size: "S"
+    status: "ready"
     needs: []
     locks: []
     flag: "wildlife"
@@ -530,8 +529,7 @@ tasks:
     owner: "claude"
     lane: "UI"
     size: "S"
-    status: "building"
-    claimed_by: "Claude cloud (Sonnet), 26 November 2026"
+    status: "ready"
     needs: []
     locks: []
     details: "docs/board/cards/SKIN-WASTE.md"
@@ -574,8 +572,7 @@ tasks:
     owner: "claude-cloud"
     lane: "UI"
     size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 19 November 2026: round 1 merged behind far-rain (dev); round 2 of the look on branch cloud/FAR-RAIN-2 from Claude's verdict in docs/board/looks/far-rain/round-1-review.md"
+    status: "ready"
     needs: ["TUNNEL-TRIAL"]
     locks: []
     details: "docs/board/cards/FAR-RAIN.md"
