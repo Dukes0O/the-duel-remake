@@ -12,7 +12,7 @@ const ROUND = Number(process.env.SKYLARK_LOOK_ROUND || 0);
 const VIEWS = [
   {name: 'start', label: 'Start: the grid on Paddock Straight'},
   {name: 'brow', label: 'The Brow: over the crest on Downs Straight', piece: 'Downs Straight', share: .5, before: 15},
-  {name: 'dew-pond', label: 'Dew Pond: the braking point at the foot of The Drop', piece: 'Dew Pond', share: 0, before: 140},
+  {name: 'dew-pond', label: 'Dew Pond: braking into the hairpin, its tyre wall beyond', piece: 'Dew Pond', share: 0, before: 40},
   {name: 'beacon', label: 'Beacon: the fastest corner, from the top of Mast Rise, the mast beyond', piece: 'Beacon', share: 0, before: 60},
 ];
 

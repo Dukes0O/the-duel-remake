@@ -210,7 +210,8 @@ function addPit(group, course, roadMaterial) {
   const pit = new THREE.Group();
   pit.name = 'pit-facility';
   group.add(pit);
-  // Opt-in damp courses share the real textured road; other pits keep their legacy material.
+  // Opt-in damp courses, and a course whose pit lane asks for the road's own surface (`pitLane.roadSurface`), share the
+  // real textured road; other pits keep their legacy material.
   const asphalt = roadMaterial ?? new THREE.MeshStandardMaterial({color: 0x41454a, roughness: .95});
   const road = new THREE.Mesh(strip(course, s => lane.offsetAt(s) - 4.5,
     s => lane.offsetAt(s) + 4.5, .045, lane.entry, lane.exit), asphalt);

@@ -14,6 +14,13 @@ import {createFeatureFlags} from '../src/feature-flags.js';
 import {COURSE_PRICES} from '../src/course-access.js';
 import {normalizeKitPlacements} from '../src/track-kits.js';
 import {driveCircuit} from './track-script-drive.mjs';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createTrackKits} from '../src/track-kits.js';
+import {beechTreePlacements} from '../src/vegetation.js';
+import {renderedGroundHeight} from '../src/rendered-ground.js';
+import {buildEnvironment, disposeTree} from '../src/world.js';
 
 const road = buildTrackScript(SKYLARK_DOWNS);
 const course = new Course(SKYLARK_DOWNS, 1989);
@@ -26,6 +33,7 @@ const curve = s => {
 const NAMES = ['Paddock Straight', 'Hilltop', 'Hedgerow 1', 'Hedgerow 2', 'Hedgerow 3', 'Hedgerow 4', 'Skylark 1', 'Skylark 2',
   'Skylark 3', 'Downs Straight', 'The Drop', 'Dew Pond', 'Long Acre 1', 'Long Acre 2', 'Long Acre 3', 'Mast Rise', 'Beacon', 'Farm Bend'];
 // The corners whose inside must stay open, so the road ahead shows across them.
+const LONG_ACRE_END = road.pieces.find(piece => piece.name === 'Long Acre 3').s1;
 const OPEN_INSIDE = ['Skylark 1', 'Skylark 2', 'Skylark 3', 'Dew Pond', 'Long Acre 1', 'Long Acre 2', 'Long Acre 3', 'Beacon'];
 
 test('the road: 22 pieces, 4.79 km, clockwise, closed with changes too small to see', () => {
@@ -151,6 +159,94 @@ test('scenery stands clear of the road, its run-off and the insides of the long 
   // The mast stands beyond the Mast Rise crest, on the right, where the road turns.
   const mast = SKYLARK_DOWNS.circuitLandmarks.find(item => item.id === 'downs-mast');
   assert.ok(mast.s > named('Mast Rise').s1 && mast.s < named('Beacon').s1 && mast.lateral < 0);
+});
+
+test('the downs: low round hills, beech woods with a few firs, hedges with broken tops', () => {
+  // The course's own relief: from 20 m beyond the edge the alpine hills fall to a third, so no ground within 400 m
+  // stands more than 35 m above its own road (84 m without it), and the road and its first 20 m are as they were.
+  const alpine = new Course({...SKYLARK_DOWNS, relief: undefined}, 1989);
+  let highest = 0, alpineHighest = 0;
+  for (let s = 0; s < course.length; s += 10) for (const off of [-400, -250, -150, 150, 250, 400]) {
+    highest = Math.max(highest, renderedGroundHeight(course, course.groundAt(s, off)) - course.groundAt(s, 0).y);
+    alpineHighest = Math.max(alpineHighest, renderedGroundHeight(alpine, alpine.groundAt(s, off)) - alpine.groundAt(s, 0).y);
+  }
+  assert.ok(highest < 35 && alpineHighest > 70, `highest ground ${highest.toFixed(1)} m (alpine ${alpineHighest.toFixed(1)} m)`);
+  assert.equal(course.features.mountains.length, 0, 'no peaks');
+  for (let s = 0; s < course.length; s += 50) for (const out of [0, 12, 20])
+    for (const side of [-1, 1]) {
+      const off = side * (road.halfWidthAt(s) + out);
+      assert.equal(course.groundAt(s, off).y, alpine.groundAt(s, off).y, `ground ${out} m out at ${s}`);
+    }
+  // Beech on the hills, a fir kept among every few: more than half the trees are beech, and between Ardennes' and
+  // Eifel's counts of beech, so the drawing cost stays where theirs is.
+  const beeches = beechTreePlacements(course), trees = course.features.trees.length;
+  assert.ok(beeches.length >= 300 && beeches.length <= 450, `beeches ${beeches.length}`);
+  assert.ok(beeches.length > 1.5 * (trees - beeches.length), `beeches ${beeches.length}, firs ${trees - beeches.length}`);
+  for (const beech of beeches) assert.ok(Math.abs(beech.lateral) - road.halfWidthAt(beech.s) >= 16, 'beech beyond 16 m');
+  // Hedges: every piece its own height and shade, with pieces missing, so the top is broken and the line has gaps.
+  const hedges = SKYLARK_DOWNS.kitPlacements.filter(row => row.id === 'hedge-row');
+  const heights = hedges.map(row => row.scale[1]), shades = new Set(hedges.map(row => row.bands[0][1].toFixed(2)));
+  assert.ok(Math.max(...heights) - Math.min(...heights) > .4, 'hedge heights vary');
+  assert.ok(shades.size > 15, `hedge shades ${shades.size}`);
+  const mastHedge = hedges.filter(row => row.s > LONG_ACRE_END && row.s < named('Mast Rise').s1 && row.lateral > 0)
+    .map(row => row.s).sort((a, b) => a - b);
+  const steps = mastHedge.slice(1).map((s, i) => s - mastHedge[i]);
+  assert.ok(steps.filter(step => step > 6 && step < 12).length >= 3, 'single pieces missing beside Mast Rise');
+});
+
+test('the pit lane shares the road surface, grip unchanged, and the start says THE DUEL once', async () => {
+  assert.equal(SKYLARK_DOWNS.pitLane.roadSurface, true);
+  assert.equal(SKYLARK_DOWNS.dampRoad, undefined, 'a dry road: no damp shader');
+  assert.equal(SKYLARK_DOWNS.finishBanner, false);
+  // Grip in the pit lane is asphalt with or without the shared surface.
+  const plain = new Course({...SKYLARK_DOWNS, pitLane: {straight: 'Paddock Straight', side: 'right'}}, 1989), lane = course.pitLane;
+  for (const s of [lane.entry + 20, lane.box, lane.exit - 20]) {
+    const off = lane.offsetAt(s);
+    assert.equal(course.gripKindAt(s, off), 'asphalt');
+    assert.deepEqual(course.surfaceAt(s, off), plain.surfaceAt(s, off));
+  }
+  // The drawn world: the pit lane is drawn in the road's own material, and only the gantry kit spans the line.
+  const context = new Proxy({measureText: text => ({width: String(text).length * 8}),
+    createLinearGradient: () => ({addColorStop() {}}), createRadialGradient: () => ({addColorStop() {}}),
+    getImageData: () => ({data: new Uint8ClampedArray(4)}), createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})},
+  {get: (target, key) => key in target ? target[key] : () => {}});
+  const hadSelf = Object.getOwnPropertyDescriptor(globalThis, 'self'), hadDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const load = THREE.TextureLoader.prototype.load;
+  globalThis.self ??= globalThis;
+  const loader = new GLTFLoader(), worlds = [];
+  // The kits load from their real files first; only the world's own canvas and texture reads are stood in for.
+  const draw = async def => {
+    const drawn = new Course(def, 1989);
+    const kits = createTrackKits(drawn, {loadAsset: async path => {
+      const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+      return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    }});
+    assert.equal(await kits.ready, true, kits.error?.message);
+    globalThis.document = {createElement: () => ({width: 0, height: 0, getContext: () => context})};
+    THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
+    try {
+      const world = buildEnvironment(drawn, {trackKits: kits});
+      worlds.push([world, kits]);
+      return world;
+    } finally {
+      THREE.TextureLoader.prototype.load = load;
+      if (hadDocument) Object.defineProperty(globalThis, 'document', hadDocument); else delete globalThis.document;
+    }
+  };
+  try {
+    const world = await draw(SKYLARK_DOWNS), legacy = await draw({...SKYLARK_DOWNS, finishBanner: undefined});
+    const pit = world.getObjectByName('pit-lane-road');
+    let sharing = 0;
+    world.traverse(node => { if (node.isMesh && node !== pit && node.material === pit.material) sharing++; });
+    assert.ok(sharing >= 1 && pit.material.map, 'the pit lane is drawn in the textured road material');
+    // The older banner stands on two 9 m posts: the legacy drawing has them, this course does not.
+    const posts = group => { let n = 0; group.traverse(node => { const p = node.geometry?.parameters;
+      if (node.isMesh && node.geometry.type === 'BoxGeometry' && p.width === .5 && p.height === 9) n++; }); return n; };
+    assert.equal(posts(legacy) - posts(world), 2, 'no red banner over the gantry');
+  } finally {
+    for (const [world, kits] of worlds) { disposeTree(world); kits.dispose(); }
+    if (hadSelf) Object.defineProperty(globalThis, 'self', hadSelf); else delete globalThis.self;
+  }
 });
 
 test('behind its own switch: hidden from the game until it is turned on', () => {

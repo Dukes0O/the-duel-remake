@@ -48,7 +48,14 @@ const base = {
   // A smooth line: across the road no faster than 8 cm a metre, so the computer cars take Skylark and Long Acre as
   // single corners and the Hedgerows as one flowing line.
   racingLine: Object.freeze({maxSlope: .08}),
-  pitLane: Object.freeze({straight: 'Paddock Straight', side: 'right'}),
+  // The pit lane is drawn in the road's own surface, so its taper reads as part of the road (look only: its grip is
+  // asphalt either way).
+  pitLane: Object.freeze({straight: 'Paddock Straight', side: 'right', roadSurface: true}),
+  // The start gantry kit carries the course's one THE DUEL board; the older red banner is not drawn over it.
+  finishBanner: false,
+  // Downland: the land beyond the road rolls gently. From 20 m to 140 m beyond the edge the relief eases to 0.3 of the
+  // theme's, so the hills stand 10 to 22 m high within 250 m of the road and no slope is steeper than about a third.
+  relief: Object.freeze({from: 20, to: 140, scale: .3}),
   // The field keeps the room a comfortable stop needs behind the car ahead (Eifel Crown's following), so the long
   // brake into Dew Pond is a place to pass, not a pile-up.
   fieldFollow: Object.freeze({reaction: .4, margin: 3.5, comfort: .5, leadBraking: 1.6, wallRoom: 1,
@@ -112,23 +119,38 @@ function safety() {
 const boards = road.boards.map(board => row(`braking-board-${board.distance}`, board.s,
   board.side * (road.halfWidthAt(board.s) + 2.4), {heading: Math.PI}));
 
-// Field edges, as on the downs: a drystone wall (1.2 m) or a clipped hedge (1.8 m) 17 m beyond the road edge, with a
+// Field edges, as on the downs: a drystone wall (1.2 m) or a hedge (about 1.8 m) 17 m beyond the road edge, with a
 // gateway now and then, and cross walls dividing the fields. None on the inside of a corner tighter than 150 m, where
 // it would hide the way out.
 const FIELD_OFFSET = 17;
+// A hedge is grown, not built: each 4 m piece has its own height, depth, shade of green and a little wander, and now
+// and then a piece is missing, so the line has a broken top and gaps instead of reading as one long box.
+function hedgeLook(n) {
+  const a = unit(n), b = unit(n + .37), c = unit(n + .71), shade = .6 + .3 * a;
+  return {scale: [1.08, .72 + .5 * b, .85 + .35 * c], bands: [[shade * (.92 + .1 * c), shade, shade * (.82 + .14 * b)]],
+    wander: (unit(n + .13) - .5) * .7, missing: unit(n + .91) < .13};
+}
 function fieldLine(id, from, to, side, {out = FIELD_OFFSET, gapEvery = 0, gapLength = 8} = {}) {
   const rows = [];
   for (let s = from; s < to; s += 4) {
     if (gapEvery && (s - from) % gapEvery < gapLength) continue;
     const piece = road.pieceAt(wrap(s));
     if (piece.kind === 'turn' && side === piece.dir && piece.radius < 150) continue;
-    rows.push(row(id, s, side * edge(s, out), {heading: facing(side), solid: true}));
+    if (id !== 'hedge-row') { rows.push(row(id, s, side * edge(s, out), {heading: facing(side), solid: true})); continue; }
+    const look = hedgeLook(s * .731 + side * 17.3);
+    if (look.missing) continue;
+    rows.push(row(id, s, side * (edge(s, out) + look.wander), {heading: facing(side), solid: true, scale: look.scale, bands: look.bands}));
   }
   return rows;
 }
 function crossLine(id, at, side, {from = FIELD_OFFSET, to = 56} = {}) {
   const rows = [];
-  for (let out = from + 2; out < to; out += 4) rows.push(row(id, at, side * edge(at, out), {heading: 0, solid: true}));
+  for (let out = from + 2; out < to; out += 4) {
+    if (id !== 'hedge-row') { rows.push(row(id, at, side * edge(at, out), {heading: 0, solid: true})); continue; }
+    const look = hedgeLook(at * .517 + out * 3.1);
+    if (look.missing) continue;
+    rows.push(row(id, at + look.wander, side * edge(at, out), {heading: 0, solid: true, scale: look.scale, bands: look.bands}));
+  }
   return rows;
 }
 function fields() {
@@ -171,9 +193,9 @@ function farm() {
 }
 const farmLayout = farm();
 
-// Beech clumps on the hills: the Ardennes beech, 40 m or more beyond the road edge.
-const BEECH_CLUMPS = [['Hedgerow 2', .5], ['Hedgerow 4', .6], ['Downs Straight', .25], ['Mast Rise', .4], ['Beacon', .7], ['Paddock Straight', .1]];
-
+// Beech woods on the downs: every clump on the hills and every tree beyond 16 m of the road edge is the Ardennes
+// beech, with a fir kept among every few (vegetation.js), so the hills read as beech hangers, not pine forest.
+const BEECH_EVERY = 120;
 export const SKYLARK_DOWNS = defineScriptedCourse({
   ...base,
   sections: Object.freeze(sectionNames.map((name, i) => Object.freeze({theme: 'alpine', name,
@@ -190,16 +212,14 @@ export const SKYLARK_DOWNS = defineScriptedCourse({
       houseStyle: 'ardennes-stone', roofColours: Object.freeze([0x4a3a30, 0x553f33, 0x3f342d]),
       houses: farmLayout.houses, lamps: Object.freeze([])}),
   ]),
-  beech: Object.freeze({scales: Object.freeze([.9, 1, 1.15]), setback: 40,
-    groves: Object.freeze(BEECH_CLUMPS.map(([name, fraction]) => {
-      const piece = named(name);
-      return Object.freeze({s: wrap(piece.s0 + (piece.s1 - piece.s0) * fraction), reach: 40});
-    }))}),
+  beech: Object.freeze({scales: Object.freeze([.9, 1, 1.15]), setback: 16, farForest: true,
+    groves: Object.freeze(Array.from({length: Math.ceil(road.length / BEECH_EVERY)},
+      (_, i) => Object.freeze({s: i * BEECH_EVERY, reach: BEECH_EVERY / 2 + 1})))}),
   kitLook: Object.freeze({'ardennes-beech': Object.freeze({leafColour: 0x5d8a3c})}),
   scenery: Object.freeze({trees: 260, rocks: 40, mountains: false,
     // Clumps and spinneys on the far hills, open grass between them: downland, not forest.
     farForest: Object.freeze({from: 70, to: 320, thin: .55, scale: Object.freeze([1.4, 2.5]), jitter: .8,
-      groves: Object.freeze({every: 28, chance: .3, radius: Object.freeze([18, 40]), spacing: 7, crowd: 1.4, size: .3,
+      groves: Object.freeze({every: 28, chance: .2, radius: Object.freeze([18, 40]), spacing: 7, crowd: 1.4, size: .3,
         lone: 4, minGrove: 5, rise: 6})}),
     clear: Object.freeze([
       // The paddock, the grid and the stands.
