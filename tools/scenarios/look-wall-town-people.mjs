@@ -11,6 +11,34 @@ const source = (fn, ...args) => {
   return code;
 };
 
+// WALL-PEOPLE-POSTS: a picture is taken once the people in view are built and drawn. The first frame with bodies the
+// page has not drawn before builds their shaders; in a browser with no graphics card that held the page for 19 s at
+// the Rows by dusk, and a screenshot may take only 20 s. The wait ends when every people drawing has finished
+// building its figures, the town has stepped twice and two frames have been drawn, with no new cast in between.
+async function peopleDrawn(context) {
+  await context.evaluate(source(() => {
+    const scene = window.__render.scene, token = {};
+    const building = () => {
+      const list = [];
+      scene.traverse(node => { if (node.name === 'Wasteland story people' && node.userData.ready) list.push(node.userData.ready); });
+      return list;
+    };
+    window.__peopleDrawn = token;
+    (async () => {
+      for (let tries = 0; tries < 20; tries++) {
+        const before = building();
+        await Promise.all(before);
+        await new Promise(done => setTimeout(done, 500));
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const after = building();
+        if (after.length === before.length && after.every((ready, i) => ready === before[i])) break;
+      }
+      if (window.__peopleDrawn === token) window.__peopleDrawn = true;
+    })();
+  }));
+  await context.waitFor('window.__peopleDrawn === true', 'the people in view drawn', 120000);
+}
+
 async function lookKept(context) {
   // Since WALK-SOLIDS-RATCHET a walker put inside a solid (a stack, a counter) is set back where he last stood clear.
   // With a reach, he stands at the first clear place within that many metres of the spot, as a player does; either
@@ -206,6 +234,8 @@ export const PICTURES = [
 ];
 
 export async function run(context) {
+  const screenshot = context.screenshot;
+  context = {...context, screenshot: async name => { await peopleDrawn(context); return screenshot(name); }};
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
   await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,home-ground,under-the-wall,warlord-cards&harness=look-wall-town');
   await context.waitFor(roam('prepare'), 'memory player', 90000);
@@ -250,8 +280,9 @@ export async function run(context) {
         y: town.floor, groundY: town.floor});
       app.advance(.05);
       if (picture.sale) {
-        // Since WALK-SOLIDS-RATCHET, Ma Clutch's own spot is solid, and a walker put inside a solid is set back where
-        // he last stood clear. Stand at the first clear place within her three metres of speech, as a player does.
+        // Since WALK-SOLIDS-RATCHET, the Flat Tyre's shop point lies in a table (Ma Clutch has stood beside it since
+        // WALL-PEOPLE-POSTS), and a walker put inside a solid is set back where he last stood clear. Stand at the first
+        // clear place within her three metres of speech, as a player does.
         const shop = {x: town.origin.x + 164, z: town.origin.z - 18}, f = state.fighter, spots = [[0, 0]];
         for (const r of [1.2, 1.8, 2.4]) for (let k = 0; k < 12; k++) spots.push([Math.cos(k * Math.PI / 6) * r, Math.sin(k * Math.PI / 6) * r]);
         const clear = spots.find(([dx, dz]) => {

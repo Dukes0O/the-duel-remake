@@ -5,6 +5,7 @@ import {townAskBandTime, townDunkOnDuty} from './wall-town-asks-rule.js';
 import {stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
 import {WALL_TOWN_PEOPLE, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
 import {DUSK_START, DARK_START} from './day-rule.js';
+import {WALL_TOWN} from './content/wall-town.js';
 import {routinePose, followRoutine, createRoutineRouteStep} from './routine-rule.js';
 import {FOOT_GRADE} from '../scablands-movers.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
@@ -16,10 +17,100 @@ export const WALL_TOWN_CUES = Object.freeze({greeting: 'open.talk.hail', tag: 'o
   band: 'open.market.voices', bonnet: 'home.fence.hammer', works: 'home.fence.hammer'});
 const near = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const isDay = part => part === 'day' || part === 'dawn';
-const local = (town, x, z, rise = 0) => {
+// A post with no rise stands on what a walker on the ground there steps onto: Chain's hut floor sits a step
+// above the old bank beneath it (WALL-PEOPLE-POSTS).
+export const wallTownPostAt = (town, x, z, rise = 0) => {
   const at = {x: town.origin.x + x, z: town.origin.z + z};
-  return {...at, y: rise ? town.floor + rise : scablandsActorHeightAt(at.x, at.z, town.floor)};
+  if (rise) return {...at, y: town.floor + rise};
+  return {...at, y: scablandsActorHeightAt(at.x, at.z, scablandsActorHeightAt(at.x, at.z, town.floor))};
 };
+const local = wallTownPostAt;
+
+// The route search checks a 2 m grid. The doors of the wash-house, Chain's hut and the counting house fall between
+// its lines, and the walled Stores yard has one gate, which the search checks only after many failed tries
+// (WALL-PEOPLE-POSTS). So a resident leaving a room or the yard makes for its door or gate first, and one bound for
+// a room or the yard makes for its door or gate before going in: he leaves the innermost place first and enters the
+// outermost first. The rooms stay as they are drawn. A walker bound for a room raised off the ground (the
+// Rattlings' den, the House of Doors) walks as before.
+const PLACES = new WeakMap();
+function placesOf(town) {
+  if (PLACES.has(town)) return PLACES.get(town);
+  const s = WALL_TOWN.stores, gate = z => wallTownPostAt(town, s.gate, z);
+  const yard = {id: 'stores', within: p => {
+    const x = p.x - town.origin.x, z = p.z - town.origin.z;
+    return x > s.west && x < s.east && z > s.north && z < s.south && p.y < town.floor + 3;
+  }, doors: [{at: gate(s.north), outside: gate(s.north - 3), inside: gate(s.north + 3), width: s.width, normal: {x: 0, z: -1}}]};
+  const rooms = town.rooms.filter(room => !room.rise).map(room => ({id: room.id, room: true,
+    doors: town.ways.filter(way => way.building === room.id && way.kind === 'door')})).filter(room => room.doors.length);
+  const places = [yard, ...rooms];
+  PLACES.set(town, places);
+  return places;
+}
+// The yard and the room a point is in, the yard first.
+const around = (town, places, p) => {
+  const room = town.roomAt(p)?.id;
+  return places.filter(place => place.room ? place.id === room : place.within(p));
+};
+// Metres outside the door's wall (less than nought inside), and whether a walker there is in line with the gap.
+const doorway = (door, p) => {
+  const dx = p.x - door.at.x, dz = p.z - door.at.z;
+  const out = dx * door.normal.x + dz * door.normal.z;
+  return {out, inLine: Math.abs(dx * door.normal.z - dz * door.normal.x) <= Math.max(.3, door.width / 2 - .3)};
+};
+const nearestDoor = (doors, cost) => doors.reduce((best, door) => cost(door) < cost(best) ? door : best);
+const aimAt = (point, target) => ({x: point.x, y: point.y, z: point.z, yaw: target.yaw,
+  task: target.travelTask ?? 'walk', travelTask: target.travelTask});
+// Between the gate yard and the town a walker goes round the sunken Rats' Nest, past its drain pit and two lean-tos,
+// and over the drain by the back door: too far for one search. A walker going between the gate side and the town
+// follows these corners, the next one ahead each time; someone in the nest between follows them toward either
+// end. A walker on them keeps to the guards' round at the gate yard and passes east of the pit, clear of the
+// lean-tos.
+const GATE_WAY = [[-30, 29], [10.5, 29], [11, 18], [11.5, -4], [17, -6], [17, -15], [32, -16]];
+const townSide = (town, p) => {
+  const x = p.x - town.origin.x, z = p.z - town.origin.z;
+  return x < 9 && z > 21 || x < -45 ? 'gate' : x > 20 || z < -20 ? 'town' : 'nest';
+};
+function gateWayAim(town, from, target) {
+  const start = townSide(town, from), end = townSide(town, target);
+  if (start === end || end === 'nest') return null;
+  const corners = GATE_WAY.map(([x, z]) => wallTownPostAt(town, x, z));
+  const along = [0];
+  for (let i = 1; i < corners.length; i++) along.push(along[i - 1] + near(corners[i - 1], corners[i]));
+  let at = 0, gap = near(from, corners[0]);
+  for (let i = 1; i < corners.length; i++) {
+    const a = corners[i - 1], b = corners[i], length = along[i] - along[i - 1];
+    const t = Math.max(0, Math.min(1, ((from.x - a.x) * (b.x - a.x) + (from.z - a.z) * (b.z - a.z)) / length ** 2));
+    const d = Math.hypot(from.x - a.x - (b.x - a.x) * t, from.z - a.z - (b.z - a.z) * t);
+    if (d < gap) [at, gap] = [along[i - 1] + length * t, d];
+  }
+  const ahead = end === 'town' ? along.findIndex(s => s > at + 1) : along.findLastIndex(s => s < at - 1);
+  return ahead < 0 ? null : aimAt(corners[ahead], target);
+}
+
+export function wallTownWayTo(town, from, target) {
+  if (!town?.ways || !town.rooms || !from || !target) return target;
+  const places = placesOf(town);
+  const here = around(town, places, from), there = around(town, places, target);
+  // Just out of a doorway, a walker carries on clear of the wall before turning.
+  for (const place of places) {
+    if (here.includes(place) || there.includes(place)) continue;
+    const door = place.doors.find(d => (({out, inLine}) => inLine && out > -.2 && out < 1)(doorway(d, from)));
+    if (door) return aimAt(door.outside, target);
+  }
+  let shared = 0;
+  while (shared < here.length && here[shared] === there[shared]) shared++;
+  if (here.length > shared) {
+    const door = nearestDoor(here.at(-1).doors, d => near(from, d.inside) + near(d.outside, target));
+    return aimAt(doorway(door, from).inLine ? door.outside : door.inside, target);
+  }
+  const corner = gateWayAim(town, from, target);
+  if (corner) return corner;
+  if (there.length === shared) return target;
+  const door = nearestDoor(there[shared].doors, d => near(from, d.outside) + near(d.inside, target));
+  const {out, inLine} = doorway(door, from);
+  return aimAt(inLine && out <= 3.4 ? door.inside : door.outside, target);
+}
+
 export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part === 'dusk' || part === 'dark' && darkSeconds < LAST_SONG_SECONDS + extraSong;
 
 // Pure schedules, including sleepers and people outside the town. Only the live
@@ -39,24 +130,30 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
     if (part === 'dark' && playing && ['ma-clutch', 'bonnet-bill', ...Array.from({length: 8}, (_, i) => 'ratchet-worker-' + (i + 1)),
       ...Array.from({length: 6}, (_, i) => 'ratchet-stallholder-' + (i + 1)), 'lug', 'tappet', 'spanner'].includes(source.id)) plan = source.routine.dusk;
     if (part === 'dark' && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(source.id)) {
+      // Between the gate yard and the back door the guards pass east of the lean-to that a straight line from
+      // (11, 18) to (14, -16) ran through (WALL-PEOPLE-POSTS). Their corners lie a metre inside a walker's
+      // (GATE_WAY), so that the lamp guard, a step to the side at three lamps, keeps off the Nest's bank. The way is
+      // as long as before, so the guards keep to the round's times.
       const districts = [
-        [[-30, 29], [12, 29], [14, 18], [14, -16], [32, -16]],
+        [[-30, 29], [10.5, 29], [11, 18], [11.5, -4], [16, -6], [16, -15], [32, -16]],
         [[108, -16], [114, -16], [120, -25]],
         [[135, -44], [118, -44], [104, -44]],
         [[85, -49], [85, -43], [104, -43], [104, -16], [84, -16]],
-        [[84, 14], [84, 20], [90, 23], [91, 39], [80, 42], [56, 39], [56, 57], [56, 35], [53, 20], [84, 14], [84, 10], [84, -16], [32, -16], [14, -16], [14, 18], [12, 29]],
+        [[84, 14], [84, 20], [90, 23], [91, 39], [80, 42], [56, 39], [56, 57], [56, 35], [53, 20], [84, 14], [84, 10], [84, -16], [32, -16], [16, -15], [16, -6], [11.5, -4], [11, 18], [10.5, 29]],
       ];
       const districtSeconds = lamps >= 2 ? DISTRICT_SECONDS / 2 : DISTRICT_SECONDS;
       const pace = lamps >= 2 ? 5 : 2.5;
+      // With three lamps the pair walk side by side. The rule adds the lamp guard's side step to his points before
+      // it measures their ground, so on a slope he stands on the ground beside his partner.
+      const beside = lamps >= 3 && source.id === 'ratchet-lamp-guard' ? 1.2 : 0;
       plan = {kind: 'track', place: 'round', stops: districts.flatMap((points, district) => {
         const path = [...points, districts[(district + 1) % districts.length][0]];
         const travel = points.reduce((sum, p, i) => sum + Math.hypot(path[i + 1][0] - p[0], path[i + 1][1] - p[1]) / pace, 0);
-        return points.map((p, i) => ({at: [...p, 0], task: 'stand', seconds: i ? 0 : Math.max(0, districtSeconds - travel)}));
+        return points.map((p, i) => ({at: [p[0] + beside, p[1], 0], task: 'stand', seconds: i ? 0 : Math.max(0, districtSeconds - travel)}));
       })};
       const phase = source.id === 'ratchet-lamp-guard' ? (lamps >= 3 ? 2 : 2 * districtSeconds) : 0;
       const roundSeconds = (darkSeconds + phase) % (districts.length * districtSeconds);
       const target = routinePose({id: source.id, day: plan, pace, resolveAt: p => local(town, ...p)}, roundSeconds, seed);
-      if (lamps >= 3 && source.id === 'ratchet-lamp-guard') target.x += 1.2;
       return {...source, plan, target, place: ['gate-yard', 'market', 'works', 'rows', 'stores'][Math.floor((darkSeconds + phase) / districtSeconds) % districts.length],
         awake: true, lamp: true, pace};
     }
