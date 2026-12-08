@@ -52,6 +52,13 @@ function night(job) {
   for (let n = 0; n < 3; n++) duel.step(1 / 120);
   const actor = world.actors.find(row => row.riderCrew);
   if (!actor) throw Error('Native wreck did not release a fleeing crew');
+  // ASH-RIDERS-CLIMB-OUT: the crew climb out of their seats first. The car meets the man once he has stepped down and
+  // stands as far from his wreck as the crew used to appear (1.7 m), not while he is still inside it.
+  const wreck = actor.leaving?.pose;
+  duel.setInput({throttle: 0, brake: 0, steer: 0});
+  for (let n = 0; n < 600 && wreck && (actor.leaving || Math.hypot(actor.x - wreck.x, actor.z - wreck.z) < 1.7); n++)
+    duel.step(1 / 120);
+  if (actor.leaving) throw Error('The crew did not climb out of the wreck');
   actor.weapon = 'rpg';
   const at = duel.course.nearest(actor.x, actor.z);
   Object.assign(state, {s: at.s, prevS: at.s, lateral: at.lateral, prevLateral: at.lateral,
