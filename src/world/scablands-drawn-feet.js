@@ -65,7 +65,7 @@ export function createScablandsDrawnFeet({near, gorge, riverField, course, roads
     best.share=1-s*s*(3-2*s);
     return best;
   }
-  // The top of what is drawn under a person's boot: the drawn ground, or the road's ribbon where it lies above it.
+  // The top of what is drawn under a boot or a tyre: the drawn ground, or the road's ribbon where it lies above it.
   function standingAt(x,z) {
     const land=groundAt(x,z), road=roadAt(x,z);
     return road&&road.height>land ? land+(road.height-land)*road.share : land;
@@ -93,8 +93,9 @@ export function createScablandsDrawnFeet({near, gorge, riverField, course, roads
     // either surface is half their separation; outside the band it is exact.
     return river + (top - river) * (distance - 77) / 6;
   }
-  // `footing.standOnDrawnSurface`: a person on foot, whose boots stand on the drawn surface itself (see standingAt).
-  // Everything else keeps the answer below, which takes off the plain's drawing lift.
+  // `footing.standOnDrawnSurface`: a person on foot or a vehicle, whose boots or tyres rest on the drawn surface itself
+  // (see standingAt; CARS-ON-THE-ROAD for vehicles). Everything else keeps the answer below, which takes off the plain's
+  // drawing lift.
   function rawShift(x, z, support, airborneFeet, footing) {
     const actorFeet=Number.isFinite(airborneFeet)?airborneFeet:support;
     if(Number.isFinite(actorFeet)&&inTunnel(x,z,actorFeet))return null;

@@ -741,7 +741,9 @@ export function createScablandsScene(course,options={}){
     // Layered job movers carry their actual support height, including beneath a deck.
     const layered=onGround&&actor.hasFloorHeight&&Number.isFinite(at?.y);
     rig.position.set(x,layered?at.y:(onGround?scablandsSurfaceHeightAt(x,z):0)+(at?.y??0),z);
-    rig.position.y+=group.userData.drawnFeet?.shiftFor(rig,clock,x,z,layered?at.y:undefined,onGround?undefined:rig.position.y)??0;
+    // CARS-ON-THE-ROAD: a moving rig's tyres rest on the drawn surface, the road's ribbon where one is drawn.
+    rig.position.y+=group.userData.drawnFeet?.shiftFor(rig,clock,x,z,layered?at.y:undefined,onGround?undefined:rig.position.y,
+      {standOnDrawnSurface:true})??0;
     rig.rotation.y=Number.isFinite(actor.heading)?actor.heading:headingToward(actor,path,aim,rig.rotation.y);
   };
   // The ground, the road and the edited chunks share one look, drawn in code over their plain colours (SCABLANDS-LAND).
@@ -1176,7 +1178,8 @@ export function createScablandsScene(course,options={}){
       // The town's windows light when the third lamp is lit (Light the Town's ending), and are dark in every other job.
       {const townJob=worldJob?.job,townStep=townJob?.steps?.[townJob.stepIndex];
         tinTownShacks.userData.lightWindows(townStep?.brand&&townJob.stepState?.townEnding?townJob.stepState.endingElapsed??0:null);}
-      // A seventh argument `{standOnDrawnSurface: true}` is a person on foot (scablands-drawn-feet.js); a sixth is the actor.
+      // A seventh argument `{standOnDrawnSurface: true}` rests a person or a vehicle on the drawn surface
+      // (scablands-drawn-feet.js); a sixth is the actor.
       const drawnShift=(x,z,support,airborneFeet,object,_actor,footing)=>object?
         group.userData.drawnFeet.shiftFor(object,clock,x,z,support,airborneFeet,footing):
         group.userData.drawnFeet.shift(x,z,support,airborneFeet,footing);

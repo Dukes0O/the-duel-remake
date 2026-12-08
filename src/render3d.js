@@ -415,14 +415,18 @@ export function attachRenderer(host, app) {
   let drawingSeconds=0;
   const cameraFeetRig={userData:{}};
   const actorMeshes=new WeakMap();
-  const drawnShift=(x,z,support,airborneFeet,object,actor)=>{
+  // A seventh argument `{standOnDrawnSurface: true}` rests the thing on the surface drawn under it (scablands-drawn-feet.js).
+  const drawnShift=(x,z,support,airborneFeet,object,actor,footing)=>{
     if(object&&actor)actorMeshes.set(actor,object);
     const feet=world?.userData?.drawnFeet;
-    return feet?(object?feet.shiftFor(object,drawingSeconds,x,z,support,airborneFeet):feet.shift(x,z,support,airborneFeet)):0;
+    return feet?(object?feet.shiftFor(object,drawingSeconds,x,z,support,airborneFeet,footing):feet.shift(x,z,support,airborneFeet,footing)):0;
   };
+  // CARS-ON-THE-ROAD: a vehicle's tyres rest on the drawn surface, the road's ribbon where one is drawn, as people's boots
+  // do; before, they sat 5.5 to 7.7 cm under the ribbon.
+  const ON_TYRES=Object.freeze({standOnDrawnSurface:true});
   drawnShift.forActor=actor=>world?.userData?.drawnFeet?actorMeshes.get(actor)?.userData.scablandsFeet?.value:0;
   const effectPoint=(at,actor)=>({...at,y:at.y+(drawnShift.forActor(actor)??drawnShift(at.x,at.z))});
-  const carShift=(x,z,actor,object)=>drawnShift(x,z,actor?.groundHeight,actor?.airborne?scablandsActorFeet(actor,actor.groundHeight):undefined,object);
+  const carShift=(x,z,actor,object)=>drawnShift(x,z,actor?.groundHeight,actor?.airborne?scablandsActorFeet(actor,actor.groundHeight):undefined,object,undefined,ON_TYRES);
   const applyVehicleTerrainPose=(mesh,course,actor)=>{
     applyPhysicalVehicleTerrainPose(mesh,course,actor);
     if(course.def?.scablands){actorMeshes.set(actor,mesh);mesh.position.y+=carShift(mesh.position.x,mesh.position.z,actor,mesh);}
@@ -1285,7 +1289,7 @@ export function attachRenderer(host, app) {
       else if(driver&&entry.mesh.userData.emptyHidden){driver.visible=true;entry.mesh.userData.emptyHidden=false;}}
       actorMeshes.set(actor,entry.mesh);
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
-      entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh);
+      entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh,undefined,ON_TYRES);
       entry.mesh.userData.updateWorldRide?.(drawnGround);
     }
     const refillCrate=st.arena?.mode==='world-job'?st.arena.worldJob?.refillCrate:null;

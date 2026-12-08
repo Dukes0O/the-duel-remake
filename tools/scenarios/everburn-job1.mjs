@@ -23,7 +23,7 @@ export function mapFailures(name, measurement, start = false, metBarricade = fal
 export function pictureFailures(name, measurement, options = {}) {
   const failures = [];
   if (!measurement.visible || !measurement.inView) failures.push(`${name}: ${measurement.target} is not visible inside the picture`);
-  if (options.carAboveGround && !measurement.carAboveGround) failures.push(`${name}: the rider's car is below its ground`);
+  if (options.carAboveGround && !measurement.carAboveGround) failures.push(`${name}: the rider's car is below its ground (${JSON.stringify(measurement.carHeights)})`);
   if (options.distance != null && Math.abs((measurement.actorDistance ?? -100) - options.distance) > (options.slack ?? .1)) failures.push(`${name}: the car is not ${options.distance} metres from the rider`);
   if (options.loaded && !measurement.loaded) failures.push(`${name}: the pot is not on the car`);
   if (options.pot && !measurement.potInView) failures.push(`${name}: the pot is not visible inside the picture`);
@@ -117,7 +117,7 @@ export async function run(context) {
         const at = duel.course.worldAt(state.s, state.lateral);
         const ground = duel.course.groundAt(state.s, state.lateral);
         const jobActor = job.actors.find(actor => target === `World job actor: ${actor.id}`);
-        let carAboveGround = false;
+        let carAboveGround = false, carHeights = null;
         if (node && jobActor) {
           const drawn = pointFor(node);
           let top = -Infinity;
@@ -127,7 +127,13 @@ export async function run(context) {
             const bounds = part.geometry.boundingBox?.clone().applyMatrix4(part.matrixWorld);
             if (bounds) top = Math.max(top, bounds.max.y);
           });
-          carAboveGround = Math.abs(drawn.y - jobActor.position.y) <= .05 && top > jobActor.position.y + .5;
+          // CARS-ON-THE-ROAD: a car rests on the surface drawn under it, the road's ribbon where one is drawn, 6 cm above
+          // the ground the game drives on. A river crossing, a deck or an edited yard keeps its own drawing (shift 0).
+          const feet = render.scene.getObjectByName('The Scablands')?.userData.drawnFeet, at = jobActor.position;
+          const surface = at.y + (feet?.shift(at.x, at.z, jobActor.hasFloorHeight ? at.y : undefined, undefined,
+            {standOnDrawnSurface: true}) ?? 0);
+          carAboveGround = Math.abs(drawn.y - surface) <= .05 && top > surface + .5;
+          carHeights = {drawn: +drawn.y.toFixed(3), surface: +surface.toFixed(3), ground: +jobActor.position.y.toFixed(3), top: +top.toFixed(3)};
         }
         const actorDistance = jobActor ? Math.hypot(at.x - jobActor.position.x, at.z - jobActor.position.z) : null;
         const aboveCar = !!node && pointFor(node).y > ground.y + 1.5;
@@ -144,7 +150,7 @@ export async function run(context) {
           projection:projection && {x:projection.x,y:projection.y,z:projection.z}, map:map?.innerText ?? null,
           mapWays:map ? [...map.querySelectorAll('.world-hud-way strong')].map(item => item.innerText) : [],
           namedInView:[...new Set(inPicture)], forgeFire:job.forgeFire ?? null,
-          aboveCar, carAboveGround, actorDistance, holdElapsed:job.arrivalHold?.elapsed ?? null};
+          aboveCar, carAboveGround, carHeights, actorDistance, holdElapsed:job.arrivalHold?.elapsed ?? null};
       }, target, options, drawFocusedPicture.toString());
       report.pictures.push({name, ...measurement});
       report.failures.push(...pictureFailures(name, measurement, options));

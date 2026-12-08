@@ -288,8 +288,10 @@ assert.ok(Math.abs(bessRig.rotation.y-BESS_REST.heading)<.001,'outside a job, sh
 assert.ok(!EVERBURN_JOBS[3].steps[0].actor.renderCar,'job 4 spawns no stand-in car for Big Bess: the Scablands scene draws her truck');
 const bessActor={id:'big-bess',position:{x:boneyard.x+100,y:0,z:boneyard.z},heading:1.2};
 syncScene(scene.group,{arena:{mode:'world-job',worldJob:{definition:{storyId:'everburn'},clockSec:0,job:{stepIndex:0,steps:[{kind:'escort',path:[]}]},actors:[bessActor]}}});
-assert.ok(bessAt().distanceTo(new THREE.Vector3(boneyard.x+100,scablandsSurfaceHeightAt(boneyard.x+100,boneyard.z)+scene.group.userData.drawnFeet.shift(boneyard.x+100,boneyard.z),boneyard.z))<.001,
-  'in the escort, Big Bess takes the position of her actor, on the ground');
+// CARS-ON-THE-ROAD (8 December 2026): her tyres rest on the drawn surface, as people's boots do.
+const bessShift=scene.group.userData.drawnFeet.shift(boneyard.x+100,boneyard.z,undefined,undefined,{standOnDrawnSurface:true});
+assert.ok(bessAt().distanceTo(new THREE.Vector3(boneyard.x+100,scablandsSurfaceHeightAt(boneyard.x+100,boneyard.z)+bessShift,boneyard.z))<.001,
+  'in the escort, Big Bess takes the position of her actor, on the drawn surface');
 // A mover that has selected a floor carries an absolute height, including below a deck.
 const bessBeforeFloorSwitch=bessRig.userData.scablandsFeet.value;
 bessActor.hasFloorHeight=true;bessActor.position.y=-12;

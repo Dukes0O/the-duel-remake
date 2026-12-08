@@ -119,8 +119,11 @@ try {
   syncScene(scene.group,{s:near.s,lateral:near.lateral});
   const furnaceActor={id:'old-smoke-furnace',position:{x:2690,y:own,z:-2445},heading:0};
   syncScene(scene.group,{s:near.s,lateral:near.lateral,arena:{mode:'world-job',worldJob:{definition:{storyId:'everburn'},job:{stepIndex:0,steps:[{kind:'chase',path:[]}]},actors:[furnaceActor]}}});
-  assert.ok(Math.abs(scene.group.getObjectByName("Old Smoke's moving furnace rig").position.y-own-feet.shift(2690,-2445,own))<1e-8,
-    'The furnace keeps its absolute base height and receives the ground correction.');
+  // CARS-ON-THE-ROAD (8 December 2026): a rig's tyres rest on the drawn surface, as people's boots do.
+  const onTyres=feet.shift(2690,-2445,undefined,own,{standOnDrawnSurface:true});
+  assert.ok(Math.abs(onTyres-(feet.standingAt(2690,-2445)-own))<1e-9,'Resting on the drawn surface lifts by the surface drawn there.');
+  assert.ok(Math.abs(scene.group.getObjectByName("Old Smoke's moving furnace rig").position.y-own-onTyres)<1e-8,
+    'The furnace keeps its absolute base height and rests on the drawn surface.');
   for(let frame=0;frame<100;frame++)for(const actor of actors)sink+=feet.shift(actor.x,actor.z);
   const start=performance.now();
   for(let frame=0;frame<2000;frame++)for(const actor of actors)sink+=feet.shift(actor.x,actor.z);
