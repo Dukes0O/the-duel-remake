@@ -435,6 +435,23 @@ export function stackHaulPieces(sizes, {across, along}) {
   }
 }
 
+/**
+ * Where bundles a gang stacks by hand lie on the bed (TOWN-JOBS-2-LOOK, Dot's fence): side by side across the bed as many
+ * as fit, then a layer on top, square and level, in the middle of the bed's length. The answer is in the same form as
+ * stackHaulPieces. A bundle's place depends only on the bundles under it, so lifting the top one off leaves the rest
+ * where they were.
+ */
+export function stackHaulBundles(sizes, {across}) {
+  const gap = .04, poses = [];
+  sizes.forEach((size, index) => {
+    const rng = makeRng(idSeed(size.id)), columns = Math.max(1, Math.floor((across + gap) / (size.width + gap)));
+    const under = index - columns, x = (index % columns - (columns - 1) / 2) * (size.width + gap);
+    poses.push({x:x + rng.range(-.02, .02), y:under >= 0 ? poses[under].y + sizes[under].height : 0, z:rng.range(-.06, .06),
+      cross:false, slope:0, yaw:rng.range(-.025, .025), turned:rng.chance(.5)});
+  });
+  return poses;
+}
+
 /** The drawing of haul pieces for one view. `piece(piece, good, {fallen})` makes one mesh; `release(mesh)` gives it back. */
 export function createHaulLoadLook({layer = null} = {}) {
   const shapes = new Map();

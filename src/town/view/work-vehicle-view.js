@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {workVehicleDefinition} from '../work-vehicles.js';
 import {createWaterStreamView} from '../../arsenal/water-stream-view.js';
-import {createHaulLoadLook, stackHaulPieces} from './haul-load-look.js';
+import {createHaulLoadLook, stackHaulBundles, stackHaulPieces} from './haul-load-look.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {createGroundShade} from '../../world/scrap-look.js';
 import {createDrillView} from '../../machines/drill-view.js';
@@ -195,7 +195,9 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
       shown.stackKey = key; shown.stackIds = pieces?.load.map(piece => piece.id) ?? [];
       if (pieces && shown.bedBox) {
         const box = shown.bedBox, bed = {across:box.max.x - box.min.x, along:box.max.z - box.min.z};
-        const poses = stackHaulPieces(pieces.load.map(piece => ({id:piece.id, ...look.sizeOf(piece)})), bed);
+        // Dot's fence bundles are stacked square by hand; any other load is a heap.
+        const stack = pieces.load.every(piece => piece.kind === 'fence') ? stackHaulBundles : stackHaulPieces;
+        const poses = stack(pieces.load.map(piece => ({id:piece.id, ...look.sizeOf(piece)})), bed);
         pieces.load.forEach((piece, index) => {
           const mesh = look.piece(piece, pieces.good), pose = poses[index];
           // A piece's length is its own x. Along the bed that is the truck's z; `turned` lays it end for end.
