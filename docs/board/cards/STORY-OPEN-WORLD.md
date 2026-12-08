@@ -45,7 +45,8 @@ land and story.
 2. Claude's drive of the first slice by hand when OPEN-DOORS has merged; then Kyle's try.
 3. The join with the town building is its own development, later (Kyle, 21 November 2026). The threads "Water under
    the grey", "A place to stand" and "The watch line" wait for it.
-4. The other threads of section 19, each written in full before its card is cut.
+4. Done, 8 December 2026: every thread of section 19 is written in full under `docs/story/threads/`, except the three
+   in item 3 that wait for the town building.
 
 ## Two departures from the brief, for the record
 
