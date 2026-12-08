@@ -3,10 +3,22 @@
 export const TOWN_PEOPLE_LIMIT = 12;
 export const DISTRICT_SECONDS = 90;
 export const LAST_SONG_SECONDS = 360;
-const post = (place, x, z, task = 'stand', rise = 0) => ({kind: 'post', at: [x, z, rise], task, place});
+const post = (place, x, z, task = 'stand', rise = 0, yaw) => ({kind: 'post', at: [x, z, rise], task, place,
+  ...(yaw === undefined ? {} : {yaw})});
 const sleep = (place, x, z, rise = 0) => post(place, x, z, 'sleep', rise);
 const bar = i => post('flat-tyre', 155 + i % 4 * 2, -21 + Math.floor(i / 4) * 2, 'sit');
-const home = i => sleep('home-' + (6 + i % 5), 38 + i % 5 * 14, -28);
+// WALL-PEOPLE-POSTS: every post below is one a walker's body fits on, reached from the outer gate
+// (tools/ratchet-reach-check.mjs). The rows' homes 6 to 10 are closed shells, so their people sleep out on the
+// street side, two beds each side of the roof ladder at the middle; the Rattlings sleep in their own den.
+const BEDS = [-4, -2.6, 2.6, 4];
+const home = (house, bed) => sleep('home-' + (6 + house), 38 + house * 14 + BEDS[bed], -24.4);
+const doorstep = (house, task) => post('home-' + (6 + house), 38 + house * 14 + BEDS[1], -24.4, task);
+// Homes 1 to 3 are the mothers' homes, with the same roof ladder at the middle of the south side.
+const motherHome = (i, task) => post('home-' + (i + 1), -44.6 + i * 16, -61.4, task);
+// Stallholders stand out in front of their own counters, facing the street: behind a counter is half a metre deep.
+const STALLS = [84.5, 89, 95.5, 107, 115, 123];
+// Beside a buggy on the line, never inside its frame.
+const BUGGIES = [[124.6, -60], [130, -60], [134.6, -60], [144, -60], [123, -55], [130, -55], [137, -55]];
 const children = i => ({kind: 'track', place: 'rattlings-den', rise: 3.6, stops:
   [[59 + i * .7, -40], [97, -40], [97, -28], [94 - i * .7, -28]].map(at => ({at: [...at, 3.6], seconds: 4, task: 'stand'}))});
 const row = (id, name, figure, day, dusk, dark, extra = {}) => ({id, name, figure,
@@ -14,28 +26,29 @@ const row = (id, name, figure, day, dusk, dark, extra = {}) => ({id, name, figur
 
 export const WALL_TOWN_PEOPLE = Object.freeze([
   row('chain', 'Chain', 'road-rat-lookout', post('gate', -39, 29), post('chain-hut', -33, 35), sleep('chain-hut', -35, 35)),
-  row('ma-clutch', 'Ma Clutch', 'tin-cook', post('flat-tyre', 164, -18, 'cook'), post('flat-tyre', 164, -18, 'cook'), sleep('flat-tyre', 164, -18)),
+  row('ma-clutch', 'Ma Clutch', 'tin-cook', post('flat-tyre', 164, -16.9, 'cook', 0, Math.PI), post('flat-tyre', 164, -16.9, 'cook', 0, Math.PI),
+    sleep('flat-tyre', 162, -24)),
   row('magpie', 'Magpie', 'walker-2', post('magpie-shed', 72, -4), post('magpie-shed', 72, -4), sleep('magpie-shed', 72, -3, 3.6)),
-  row('spanner', 'Spanner', 'dace', post('counting-house', 93, 27, 'inspect'), bar(0), home(0)),
+  row('spanner', 'Spanner', 'dace', post('counting-house', 93, 27, 'inspect'), bar(0), home(0, 0)),
   row('dunk', 'Dunk', 'road-rat-lookout', post('armoury', 54, 39, 'sit'), post('armoury', 54, 39, 'sit'), sleep('armoury', 54, 39)),
-  row('tappet', 'Tappet', 'grower-1', post('tappet-office', 113, -36, 'inspect'), bar(1), home(1)),
-  row('bonnet-bill', 'Bonnet Bill', 'walker-3', bar(2), post('band', 157, -13, 'inspect'), home(2)),
+  row('tappet', 'Tappet', 'grower-1', post('tappet-office', 113, -36, 'inspect'), bar(1), home(1, 0)),
+  row('bonnet-bill', 'Bonnet Bill', 'walker-3', bar(2), post('band', 157, -13.5, 'inspect'), home(2, 0)),
   row('jinx', 'Jinx', 'wim', children(0), post('nan-bus', 36, -40, 'sit'), sleep('nan-bus', 36, -40)),
   row('nan-sprocket', 'Nan Sprocket', 'auntie-solder-folk', post('nan-bus', 33, -40, 'sit'), post('nan-bus', 33, -40, 'sit'), sleep('nan-bus', 33, -40)),
-  row('lug', 'Lug', 'road-rat-lookout', post('gate-yard', -6, 29), bar(3), home(3)),
+  row('lug', 'Lug', 'road-rat-lookout', post('gate-yard', -6, 29), bar(3), home(3, 0)),
   row('sump', 'Sump', 'sump', post('sump-shack', -13, -6), post('house-of-doors', 138, 65, 'stand', 8), post('house-of-doors', 138, 65, 'stand', 8)),
   ...Array.from({length: 5}, (_, i) => row('rattling-' + (i + 1), 'A Rattling', 'wim',
-    children(i + 1), post('home-' + (i + 6), 38 + i * 14, -28, 'sit'), home(i))),
+    children(i + 1), doorstep(i, 'sit'), sleep('rattlings-den', 56 + i * 1.5, -41, 3.6))),
   ...Array.from({length: 8}, (_, i) => row('ratchet-worker-' + (i + 1), 'A worker', 'grower-' + (1 + i % 3),
-    i === 7 ? post('tyre-shop', 151, -36, 'inspect') : post('buggy-line', 123 + i % 4 * 7, -60 + Math.floor(i / 4) * 5, 'inspect'),
-    i < 2 ? post('band', 155 + i * 4, -11) : bar(i + 4), home(i))),
+    i === 7 ? post('tyre-shop', 151, -36, 'inspect') : post('buggy-line', ...BUGGIES[i], 'inspect'),
+    i < 2 ? post('band', 155 + i * 4, -11) : bar(i + 4), i < 5 ? home(i, 2) : home([3, 1, 2][i - 5], 3))),
   ...Array.from({length: 6}, (_, i) => row('ratchet-stallholder-' + (i + 1), 'A stallholder', 'walker-' + (1 + i),
-    post('market', 83 + i * 8, -9), bar(i + 12), home(i))),
+    post('market', STALLS[i], -10.5, 'stand', 0, Math.PI), bar(i === 5 ? 18 : i + 12), i < 5 ? home(i, 1) : home(0, 3))),
   ...Array.from({length: 3}, (_, i) => row('ratchet-trader-' + (i + 1), 'An outside trader', 'walker-' + (5 + i),
     post('market', 38 + i * 11, -7), post('outside', -100 - i * 3, 29), post('outside', -100 - i * 3, 29), {leaves: true})),
   ...Array.from({length: 3}, (_, i) => row('ratchet-mother-' + (i + 1), 'A mother', 'walker-2',
-    post('wash-house', 46 + i * 3, -61, 'scrub'), post('home-' + (i + 1), -42 + i * 16, -65, 'sit'), sleep('home-' + (i + 1), -42 + i * 16, -65))),
-  row('ratchet-back-guard', 'A guard', 'road-rat-lookout', post('back-door', 26, -16), bar(20), home(4)),
+    post('wash-house', 46 + i * 3, -61, 'scrub'), motherHome(i, 'sit'), motherHome(i, 'sleep'))),
+  row('ratchet-back-guard', 'A guard', 'road-rat-lookout', post('back-door', 26, -16), bar(20), home(4, 0)),
   row('ratchet-stores-guard', 'A guard', 'road-rat-lamp', post('stores-gate', 84, 14), post('pie', 150, -15), post('round', 84, 14)),
   row('ratchet-relief-guard', 'A guard', 'road-rat-lookout', post('gate-yard', -8, 33), post('gate', -39, 29), post('chain-hut', -33, 35, 'sit')),
   row('ratchet-lamp-guard', 'A guard', 'road-rat-lamp', post('gate-yard', -4, 33), post('back-door', 26, -16), post('round', 26, -16)),

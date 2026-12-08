@@ -16,10 +16,14 @@ export const WALL_TOWN_CUES = Object.freeze({greeting: 'open.talk.hail', tag: 'o
   band: 'open.market.voices', bonnet: 'home.fence.hammer', works: 'home.fence.hammer'});
 const near = (a, b) => a && b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const isDay = part => part === 'day' || part === 'dawn';
-const local = (town, x, z, rise = 0) => {
+// A post with no rise stands on what a walker on the ground there steps onto: Chain's hut floor sits a step
+// above the old bank beneath it (WALL-PEOPLE-POSTS).
+export const wallTownPostAt = (town, x, z, rise = 0) => {
   const at = {x: town.origin.x + x, z: town.origin.z + z};
-  return {...at, y: rise ? town.floor + rise : scablandsActorHeightAt(at.x, at.z, town.floor)};
+  if (rise) return {...at, y: town.floor + rise};
+  return {...at, y: scablandsActorHeightAt(at.x, at.z, scablandsActorHeightAt(at.x, at.z, town.floor))};
 };
+const local = wallTownPostAt;
 export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part === 'dusk' || part === 'dark' && darkSeconds < LAST_SONG_SECONDS + extraSong;
 
 // Pure schedules, including sleepers and people outside the town. Only the live
@@ -40,23 +44,25 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
       ...Array.from({length: 6}, (_, i) => 'ratchet-stallholder-' + (i + 1)), 'lug', 'tappet', 'spanner'].includes(source.id)) plan = source.routine.dusk;
     if (part === 'dark' && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(source.id)) {
       const districts = [
-        [[-30, 29], [12, 29], [14, 18], [14, -16], [32, -16]],
+        [[-30, 29], [10.5, 29], [11, 18], [14, -16], [32, -16]],
         [[108, -16], [114, -16], [120, -25]],
         [[135, -44], [118, -44], [104, -44]],
         [[85, -49], [85, -43], [104, -43], [104, -16], [84, -16]],
-        [[84, 14], [84, 20], [90, 23], [91, 39], [80, 42], [56, 39], [56, 57], [56, 35], [53, 20], [84, 14], [84, 10], [84, -16], [32, -16], [14, -16], [14, 18], [12, 29]],
+        [[84, 14], [84, 20], [90, 23], [91, 39], [80, 42], [56, 39], [56, 57], [56, 35], [53, 20], [84, 14], [84, 10], [84, -16], [32, -16], [14, -16], [11, 18], [10.5, 29]],
       ];
       const districtSeconds = lamps >= 2 ? DISTRICT_SECONDS / 2 : DISTRICT_SECONDS;
       const pace = lamps >= 2 ? 5 : 2.5;
+      // With three lamps the pair walk side by side. The side step moves the lamp guard's points before their
+      // ground is measured, so on a slope he stands on the ground beside his partner.
+      const beside = lamps >= 3 && source.id === 'ratchet-lamp-guard' ? 1.2 : 0;
       plan = {kind: 'track', place: 'round', stops: districts.flatMap((points, district) => {
         const path = [...points, districts[(district + 1) % districts.length][0]];
         const travel = points.reduce((sum, p, i) => sum + Math.hypot(path[i + 1][0] - p[0], path[i + 1][1] - p[1]) / pace, 0);
-        return points.map((p, i) => ({at: [...p, 0], task: 'stand', seconds: i ? 0 : Math.max(0, districtSeconds - travel)}));
+        return points.map((p, i) => ({at: [p[0] + beside, p[1], 0], task: 'stand', seconds: i ? 0 : Math.max(0, districtSeconds - travel)}));
       })};
       const phase = source.id === 'ratchet-lamp-guard' ? (lamps >= 3 ? 2 : 2 * districtSeconds) : 0;
       const roundSeconds = (darkSeconds + phase) % (districts.length * districtSeconds);
       const target = routinePose({id: source.id, day: plan, pace, resolveAt: p => local(town, ...p)}, roundSeconds, seed);
-      if (lamps >= 3 && source.id === 'ratchet-lamp-guard') target.x += 1.2;
       return {...source, plan, target, place: ['gate-yard', 'market', 'works', 'rows', 'stores'][Math.floor((darkSeconds + phase) / districtSeconds) % districts.length],
         awake: true, lamp: true, pace};
     }

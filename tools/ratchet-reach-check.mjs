@@ -13,7 +13,7 @@ import {TOWN_SHOPS, TOWN_HEARD} from '../src/world/open/content/wall-town-trade.
 import {TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
 import {DUSK_START} from '../src/world/open/day-rule.js';
 import {wallTownSupportHeight, wallTownClimb} from '../src/world/open/wall-town-ground.js';
-import {wallTownSchedule} from '../src/world/open/wall-town-people-rule.js';
+import {wallTownSchedule, wallTownPostAt} from '../src/world/open/wall-town-people-rule.js';
 
 // Exact authored footprints reached in this card's one admitted outing. The
 // expected exceptions are grouped by local coordinate. A trailing ! records a
@@ -27,11 +27,11 @@ const expectedMisses = [
   ['167,-59',
     'place/hook-crane fixture/hook'],
   ['164,-18',
-    'shop/flat-tyre person/ma-clutch/flat-tyre'],
+    'shop/flat-tyre'],
   ['123,-9',
-    'heard/pie person/ratchet-stallholder-6/market!'],
+    'heard/pie'],
   ['83,-9',
-    'heard/porch person/ratchet-stallholder-1/market!'],
+    'heard/porch'],
   ['122,-59',
     'fixture/lead/1 fixture/pin/1'],
   ['127.1,-59',
@@ -80,48 +80,6 @@ const expectedMisses = [
     'fixture/stack/9'],
   ['85.5,52',
     'fixture/stack/10'],
-  ['123,-60',
-    'person/ratchet-worker-1/buggy-line'],
-  ['137,-60',
-    'person/ratchet-worker-3/buggy-line'],
-  ['91,-9',
-    'person/ratchet-stallholder-2/market!'],
-  ['99,-9',
-    'person/ratchet-stallholder-3/market!'],
-  ['107,-9',
-    'person/ratchet-stallholder-4/market!'],
-  ['115,-9',
-    'person/ratchet-stallholder-5/market!'],
-  ['38,-28',
-    'person/ratchet-stallholder-1/home-6! person/ratchet-stallholder-6/home-6! person/rattling-1/home-6! person/spanner/home-6! person/ratchet-worker-1/home-6! person/ratchet-worker-6/home-6!'],
-  ['52,-28',
-    'person/ratchet-stallholder-2/home-7! person/rattling-2/home-7! person/tappet/home-7! person/ratchet-worker-2/home-7! person/ratchet-worker-7/home-7!'],
-  ['66,-28',
-    'person/ratchet-stallholder-3/home-8! person/rattling-3/home-8! person/bonnet-bill/home-8! person/ratchet-worker-3/home-8! person/ratchet-worker-8/home-8!'],
-  ['80,-28',
-    'person/ratchet-stallholder-4/home-9! person/rattling-4/home-9! person/lug/home-9! person/ratchet-worker-4/home-9!'],
-  ['94,-28',
-    'person/ratchet-stallholder-5/home-10! person/rattling-5/home-10! person/ratchet-back-guard/home-10! person/ratchet-worker-5/home-10!'],
-  ['-42,-65',
-    'person/ratchet-mother-1/home-1!'],
-  ['-26,-65',
-    'person/ratchet-mother-2/home-2!'],
-  ['-10,-65',
-    'person/ratchet-mother-3/home-3!'],
-  ['-33,35',
-    'person/chain/chain-hut person/ratchet-relief-guard/chain-hut'],
-  ['157,-13',
-    'person/bonnet-bill/band person/ratchet-stallholder-6/flat-tyre'],
-  ['14,18',
-    'person/ratchet-stores-guard/round person/ratchet-lamp-guard/round'],
-  ['-28.8,29',
-    'person/ratchet-lamp-guard/round'],
-  ['13.2,29',
-    'person/ratchet-lamp-guard/round'],
-  ['15.2,18',
-    'person/ratchet-lamp-guard/round'],
-  ['54.2,20',
-    'person/ratchet-lamp-guard/round'],
 ];
 
 function checkExpectedMisses(misses) {
@@ -138,6 +96,9 @@ function posts(town) {
     x += town.origin.x; z += town.origin.z;
     return {x, z, y: rise ? town.floor + rise : scablandsActorHeightAt(x, z, town.floor)};
   };
+  // A person's post is measured where the game stands him (WALL-PEOPLE-POSTS): on the floor a walker on the
+  // ground there steps onto, with the lamp guard's side step already in the round's own points.
+  const stand = ([x, z, rise]) => wallTownPostAt(town, x, z, rise);
   function add(id, position, phase, mode, range, owner) {
     const key = [id, position.x, position.z, position.y, mode].join('/');
     if (!rows.has(key)) rows.set(key, {id, position, phase: new Set(), mode, range, owner});
@@ -172,8 +133,7 @@ function posts(town) {
   for (const [phase, options] of phases) for (const person of wallTownSchedule(town, options)) {
     const plan = person.plan;
     for (const stop of plan.stops ?? [plan]) {
-      const position = local(stop.at);
-      if (options.lamps === 3 && options.partOfDay === 'dark' && person.id === 'ratchet-lamp-guard') position.x += 1.2;
+      const position = stand(stop.at);
       add('person/' + person.id + '/' + plan.place, position, phase, 'speech', TALK_RANGE, person.id);
     }
   }
