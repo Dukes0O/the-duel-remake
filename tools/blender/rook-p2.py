@@ -919,10 +919,11 @@ def build_candidate(args, paths, paint=None, garment_paint=None):
     bpy.ops.object.delete(use_global=False)
     bpy.ops.import_scene.gltf(filepath=str(donor))
     rig = next((obj for obj in bpy.context.scene.objects if obj.type == 'ARMATURE'), None)
-    clips = ('idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up',
+    # PEOPLE-MOTION-CREW added 'haul' (running with a load in both hands) and 'turn' (turning on the spot).
+    clips = ('idle', 'walk', 'sprint', 'haul', 'turn', 'jump', 'knockdown', 'get-up',
              'aim', 'fire', 'reload', 'repair', 'enter', 'exit')
     if rig is None or {track.name for track in rig.animation_data.nla_tracks} != set(clips):
-        raise ValueError('The local Rook animation donor lacks the exact twelve clips')
+        raise ValueError('The local Rook animation donor lacks the exact fourteen clips')
     for obj in list(bpy.context.scene.objects):
         if obj.type == 'MESH':
             bpy.data.objects.remove(obj, do_unlink=True)

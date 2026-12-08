@@ -6,6 +6,7 @@ import {ASH_BODIES} from './cast.js';
 import {nameOf} from './open/register.js';
 import {worldPose} from '../arena/arena-floor.js';
 import {fitBikeRider} from '../trail-bike.js';
+import {countSteps, createSteps, footClip, gaitOf, turningOnTheSpot} from '../gait.js';
 
 const roles = ['smotherer', 'thrower', 'raider'];
 // Night 2's own men (PEOPLE-REBUILD-NIGHT-2, 7 December 2026). The scout, sent to see and not be seen, wears the
@@ -62,7 +63,7 @@ function makeMan(asset, role, dark) {
     }
   });
   model.name = 'Ash '+role+' · '+(dark?'charcoal':'grey');
-  return {model, mixer, actions, levels, materials, role, dark, clip:null};
+  return {model, mixer, actions, levels, materials, role, dark, clip:null, gait:gaitOf(asset.scene), steps:createSteps()};
 }
 
 // The Ash men's hips above the figure's origin: seated (the ride clip, whose origin is the seat) and standing (the
@@ -95,7 +96,12 @@ function showPose(man, actor, entry, options, shift) {
   const pace=dt>0 ? distance/dt : 0;
   const turn=Math.abs(Math.atan2(Math.sin(yaw-(man.yaw??yaw)),Math.cos(yaw-(man.yaw??yaw))));
   man.lastX=actor.x;man.lastZ=actor.z;man.lastTime=now;man.yaw=yaw;
-  let clip='idle', t=now;
+  // Steps by distance (src/gait.js, PEOPLE-MOTION-CREW): a man walks up to the walking limit and runs above it, his feet
+  // moving as far as he is drawn moving. A file without strides keeps the old count.
+  const footSpeed=actor.approachSpeed>0 ? actor.approachSpeed : pace;
+  const stepClip=man.gait ? footClip(footSpeed) : pace>2.3 || actor.approachSpeed>2.3?'sprint':'walk';
+  if (man.gait) countSteps(man.steps,actor.id ?? 'ash',actor.x,actor.z,yaw,now,man.gait,stepClip);
+  let clip='idle', t=now, progress=null;
   if (down) {clip=age<1?'fall':'lying';t=age<1?age:0;}
   else if (actor.ashMounted) {clip='ride';}
   else if (actor.leaving) {clip='leave-seat';}
@@ -106,9 +112,10 @@ function showPose(man, actor, entry, options, shift) {
   } else if (fight?.strike != null) {clip='raise-arm';t=.5-fight.strike;}
   else if (now-man.swungAt<.25) {clip='strike';t=now-man.swungAt;}
   else if (pace>.05 || now-actor.walkedAt<.12) {
-    clip=pace>2.3 || actor.approachSpeed>2.3?'sprint':'walk';
-    t=Number.isFinite(actor.walkedMetres)?actor.walkedMetres*.58:now;
-  } else if (turn>.004) {clip='turn';t=.23;}
+    clip=stepClip;
+    if (man.gait) progress=man.steps.phase;
+    else t=Number.isFinite(actor.walkedMetres)?actor.walkedMetres*.58:now;
+  } else if (man.gait ? turningOnTheSpot(man.steps,now) : turn>.004) {clip='turn';t=.23;if (man.gait) progress=man.steps.turn;}
   let lift=0;
   if (clip==='leave-seat') {
     // ASH-RIDERS-CLIMB-OUT: a man leaving his seat blends the seated pose into the standing one as he rises (by
@@ -127,7 +134,8 @@ function showPose(man, actor, entry, options, shift) {
     if (!action) throw Error('Missing '+man.role+' movement '+clip);
     if (man.clip!==clip) {mixer.stopAllAction();action.reset().setEffectiveWeight(1).play();action.paused=true;man.clip=clip;}
     const duration=action.getClip().duration;
-    action.time=clip==='fall'||clip==='strike'||clip==='throw'||clip==='raise-arm'||clip==='climb'
+    action.time=progress!=null ? progress*duration
+      : clip==='fall'||clip==='strike'||clip==='throw'||clip==='raise-arm'||clip==='climb'
       ? Math.min(duration,Math.max(0,t)) : Math.max(0,t)%duration;
   }
   // The mixer can cache an unchanged riding frame. Undo the previous fit

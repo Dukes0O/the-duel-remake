@@ -10,6 +10,7 @@ import {corrugatedSurface} from './home-hens-look.js';
 import {dressTown, isTownBus, townWreck} from './wall-town-detail.js';
 import {roomCamera} from '../building-view.js';
 import {townBandPlaying} from '../wall-town-people-rule.js';
+import {placeHeld} from '../../../hold-pose.js';
 
 const COLORS = {tin: 0x817767, steel: 0x58646a, block: 0x8b8677, wood: 0x735238,
   rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x213532, cloth: 0x8d8560, wreck: 0xffffff, sign: 0xffffff};
@@ -453,7 +454,10 @@ export function buildWallTown(town, inspectWalkingPart) {
     };
     if (apron.visible) place(apron, .177, 1.13);
     if (load.visible) {
-      place(load, .49, 1.03);
+      // From the hands when the player's figure holds the load (PEOPLE-MOTION-CREW, src/hold-pose.js).
+      const kind = bonnetCarried ? 'bonnet' : kept?.cargo[0] === 'whistler' ? 'whistler' : kept?.cargo.length > 1 ? 'crates' : 'crate';
+      if (!placeHeld(load, kind, {x: here.x, y: here.y + lift, z: here.z}, yaw, {x: origin.x, y: group.position.y, z: origin.z}))
+        place(load, .49, 1.03);
       bonnet.visible = bonnetCarried;
       whistler.visible = !bonnetCarried && kept?.cargo[0] === 'whistler';
       loads.forEach((mesh, index) => {mesh.visible = !bonnetCarried && !whistler.visible && index < (kept?.cargo.length ?? 0);});

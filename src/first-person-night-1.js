@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {updateTaserTool} from './taser-view.js';
 import {createLoosePot} from './world/ember-pot.js';
 import {createFlameMaterial, createScrapWear} from './world/scrap-look.js';
+import {placeHeld} from './hold-pose.js';
 
 export const NIGHT_1_HAND_TOOLS = ['ember-tongs', 'burning-brand', 'ember-pot'];
 
@@ -47,9 +48,13 @@ export function createNight1WorldCarry({loadTool = createNight1HandTool} = {}) {
     if (!model) return;
     const lift = drawnShift?.forActor?.(fighter) ?? drawnShift?.(fighter.x, fighter.z,
       fighter.groundY ?? fighter.y, fighter.airHeight > 0 ? fighter.y : undefined, group) ?? 0;
-    group.position.set(fighter.x + Math.cos(yaw) * .30 + Math.sin(yaw) * .25,
-      fighter.y + 1.05 + lift, fighter.z - Math.sin(yaw) * .30 + Math.cos(yaw) * .25);
-    group.rotation.set(0, yaw, -.15);
+    // In the figure's hand when it holds the tool (PEOPLE-MOTION-CREW, src/hold-pose.js); otherwise at the hand's
+    // old place.
+    if (!placeHeld(group, carry.tool, {x: fighter.x, y: fighter.y + lift, z: fighter.z}, yaw)) {
+      group.position.set(fighter.x + Math.cos(yaw) * .30 + Math.sin(yaw) * .25,
+        fighter.y + 1.05 + lift, fighter.z - Math.sin(yaw) * .30 + Math.cos(yaw) * .25);
+      group.rotation.set(0, yaw, -.15);
+    }
     if (carry.tool === 'taser') updateTaserTool(model,carry.charge);
     model.userData.animate?.(time, carry.heat, model);
   }, dispose() {

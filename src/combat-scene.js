@@ -1,4 +1,5 @@
 import {createSmokeMaterial} from './world/scrap-look.js';
+import {holdOf} from './carry-hold.js';
 import {createFlameResources, createFlameView, createFlameScorch, createFlameLighting} from './flame-view.js';
 import {FLAME_RULES} from './arsenal/flamethrower.js';
 import {waterStreamStart} from './arsenal/water-cannon.js';
@@ -602,7 +603,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
   }
   const fighterRoster = new Array(12).fill(null);
   const localFighterEntry = {
-    fighter:null, local:true, input:null, weapons:null, presentation:null
+    fighter:null, local:true, input:null, weapons:null, presentation:null, hold:null
   };
   const raiderEntries = Array.from({
     length:12
@@ -744,6 +745,8 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       localFighterEntry.presentation = showDeparted ? departed.presentation : s.fighter.presentation;
       localFighterEntry.input = s.fighterInput;
       localFighterEntry.weapons = showDeparted || s.arena?.worldJob?.night2?.holstered ? null : s.footWeapons;
+      // What the player carries, so the figure's hands close on it (PEOPLE-MOTION-CREW, src/carry-hold.js).
+      localFighterEntry.hold = showDeparted ? null : holdOf(s);
       fighterRoster[fighterCount++] = localFighterEntry;
     }
     for (let index = fighterCount; index < fighterRoster.length; index++) fighterRoster[index] = null;

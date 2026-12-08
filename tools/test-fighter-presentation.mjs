@@ -32,7 +32,10 @@ check('stationary fighter uses its crew and simulation world pose', async () => 
   assert.ok(Number.isFinite(result.clipTime) && result.clipTime >= 0);
 });
 check('movement distinguishes walk, sprint and airborne motion', async () => {
-  assert.equal((await select({fighter: fighter({speed: 4.5}), input: {}})).clip, 'walk');
+  // The gait follows the speed (PEOPLE-MOTION-CREW, tools/people-limits.mjs GAIT.walkSpeedLimit): 4.5 m/s is a run
+  // whether or not sprint is held, and only up to 2 m/s is a walk.
+  assert.equal((await select({fighter: fighter({speed: 4.5}), input: {}})).clip, 'sprint');
+  assert.equal((await select({fighter: fighter({speed: 1.8}), input: {}})).clip, 'walk');
   assert.equal((await select({fighter: fighter({speed: 7.5}), input: {sprint: true}})).clip, 'sprint');
   const jumping = await select({fighter: fighter({speed: 4.5, y: 3.1,
     airHeight: 1.1, verticalSpeed: .2}), input: {sprint: true}});

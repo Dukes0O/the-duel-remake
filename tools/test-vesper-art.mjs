@@ -14,7 +14,8 @@ const SOURCE = 'tools/blender/references/shared/vesper-front.jpg';
 const RELEASED = 'public/assets/models/wasteland/crew/vesper.glb';
 const RECIPE = 'tools/blender/vesper-blackiron.py';
 const CONFIG = 'tools/art/vesper-fit.json';
-const CLIPS = ['idle', 'walk', 'sprint', 'jump', 'knockdown', 'get-up', 'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
+// PEOPLE-MOTION-CREW added 'haul' (running with a load in both hands) and 'turn' (turning on the spot).
+const CLIPS = ['idle', 'walk', 'sprint', 'haul', 'turn', 'jump', 'knockdown', 'get-up', 'aim', 'fire', 'reload', 'repair', 'enter', 'exit'];
 const SOURCES = Object.freeze({
   'tools/blender/references/shared/vesper-front.jpg': '0c949bdde043c11f09aa77cb9026f553d61140877a5ab953c0e7f8784fee3db0',
   'tools/blender/references/shared/vesper-left.jpg': 'b27fdc4e08642eae5c3d188f3f40e47fe93a17a967fcae2ff2be9c1d51d519ae',
@@ -160,7 +161,7 @@ function geometryAudit(asset) {
   return measured;
 }
 async function animationAudit(asset) {
-  same(asset.animations.map(c => c.name).sort(), [...CLIPS].sort(), 'all twelve retained action names');
+  same(asset.animations.map(c => c.name).sort(), [...CLIPS].sort(), 'all fourteen retained action names');
   for (const name of CLIPS) {
     const clip = asset.animations.find(c => c.name === name);
     ok(clip.duration > 0 && clip.tracks.length > 0, `${name}: actual animated tracks`);
@@ -179,20 +180,23 @@ async function animationAudit(asset) {
     mixer.stopAllAction(); mixer.uncacheRoot(asset.scene);
   }
 }
-// Frozen from the released Vesper before the jointed fit.
+// Frozen from the released Vesper. Read again after PEOPLE-MOTION-CREW, which rebuilt the walk, run and get-up,
+// started every clip's keys at time 0 and added 'haul' and 'turn'.
 const ORIGINAL_MOTION = Object.freeze({
-  "idle": "d34e188ab98f9dcb13eb48f61d6f054f054e085ea9f1183259370f6109b5f271",
-  "walk": "6212b6cf96eb1fbe39102704d122dc754132e0f5b211602d812dc74a41efa0f5",
-  "sprint": "8029be53dcaa94bf7a1fac4a4522835cf7211f82534d88087b424fb7dd23ac62",
-  "jump": "9aff846a2fc9ff1e747182e9638cb6e0d0d2ca80e74184ba0d9ec77d77767e99",
-  "knockdown": "c352e2ad91d60da87703cef34d1f600f61ce090a61a41f43a9bb782df0075ea4",
-  "get-up": "d113c55f4e2074261871180258e790b48b83fc12e13216dc4a0ccbc02e3340b9",
-  "aim": "31602184cc0eaadf1944703ca266185a7a27109959453ae808cf3fcfb7c58a27",
-  "fire": "db6fab637165b26f2f001011ffe8643aae260ce708a77f6948e1e8494042866b",
-  "reload": "7c9b205d64be5807b71f6fa0d20151d820fb0a39c2336e1fa54259a9042d2323",
-  "repair": "de9e1cbe5cc5d5431b3c37f3ca565f8d4f67e32173d19bd89269f8abc271893e",
-  "enter": "61c423c33d6ec09419b697a803685f192b6bf308a3661e3884a56e2af18acade",
-  "exit": "4d52fdeee1dc2103eb9871f94c879cdd1718a29aa4bb548d2bf4e0962e6a757b"
+  "idle": "4024af607b91ec621f3bbacd07f7e3e461e6a859f68a861982966e29cec7dc56",
+  "walk": "7363c1a6a333395ed12d0c761e45d00c4448280a5715d30455563a5b2427083f",
+  "sprint": "d17f89a71ed7a0c3dd0bf0ee00037812b2860eae26a7f0a47e73c3371758c65f",
+  "haul": "ceb7c51ba9ea39e0576ea245cccb58041bc23c0b94b7a6ea8216b99dcaff7f3c",
+  "turn": "84148bc7343a21f80219de3776585a6ca450f7fcd62cf659a99d393a9a2172d8",
+  "jump": "918e1a63fdc76ad32b7d97518c6a44a3749eaf3116c247da9e1099a70978cd73",
+  "knockdown": "76d156ec302dc7c786d6aef156e25e4c5ee9cb187422cbe900287c346f611660",
+  "get-up": "ddb6299d41daa235e5c06a0ae1e93742352453d53188b33bd684e6f7add8d103",
+  "aim": "c29baf03a407583a91471e3931f5f3db747a246a0ce99c300d12fa2470bc63bc",
+  "fire": "1d82d017f9031192ac543b2c4eaad5c19aa0189657a5ba309aa02de9d93ba7ba",
+  "reload": "8dfca51273a6da8b4311f077a228c128943263931c84ddbb187af508d3797937",
+  "repair": "9038f7e00120f7f7b8789dfedbe6b66ec376402ab2ac81d92350989f82712f8c",
+  "enter": "49a0f59ba39b12d2b73b94c8b2f4ad343304cd59d89aa95c1bbc1eb1e29b0964",
+  "exit": "70f1c64d82055abac0a8f87c3b9be177ff5a37e4589fc1e1678e7f7c192406a3"
 });
 function authoredMotion(raw) {
   const {json, binary}=raw;
@@ -293,7 +297,7 @@ check('baseline: actual released Vesper both LODs, bound weights, atlas and geom
   // Read both exported meshes separately, including each level's effective draw count.
   same(measured, {near: {triangles: 6340, draws: 1}, far: {triangles: 1720, draws: 1}}, 'native release geometry, counted per visible level');
 });
-check('baseline: all twelve genuine Vesper actions deform the skin', async () => animationAudit(await parse(sourceRaw().bytes)));
+check('baseline: all fourteen genuine Vesper actions deform the skin', async () => animationAudit(await parse(sourceRaw().bytes)));
 check('baseline: genuine Vesper loads, switches detail, clones twelve figures and disposes', async () => lifecycle(sourceRaw().bytes));
 check('preservation: existing source/public/crew/roster/save code and every replay stay byte exact', protectedFiles);
 check('private recipe: a separate costume-fitting recipe exists before export', () => required(RECIPE, 'Vesper costume-fitting recipe'));
@@ -375,7 +379,7 @@ check('candidate: retained bones/bind pose, topology, normalized weights and UV 
     }
   }
 });
-check('candidate: all twelve original action tracks/times/values remain and visibly deform', async () => {
+check('candidate: all fourteen original action tracks/times/values remain and visibly deform', async () => {
   const raw=candidateRaw();
   same(authoredMotion(raw), ORIGINAL_MOTION, 'all original key times and authored joint motion survive the fit');
   const a = await parse(sourceRaw().bytes), b = await parse(raw.bytes);

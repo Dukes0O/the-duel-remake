@@ -1,4 +1,5 @@
 import {FIGHTER_RULES} from './onfoot.js';
+import {footClip} from './gait.js';
 
 const EMPTY = Object.freeze({});
 const EVENT_CLIPS = new Set(['get-up', 'enter', 'exit']);
@@ -64,7 +65,9 @@ export function selectFighterPresentation(entry, {time = 0} = EMPTY, output) {
     result.clip = result.clipTime < .22 ? 'fire' : 'reload';
     if (result.clip === 'reload') result.clipTime -= .22;
   } else if (fighter.speed > .01) {
-    result.clip = fighter.locomotion === 'sprint' || input.sprint ? 'sprint' : 'walk';
+    // A person walks up to WALK_SPEED_LIMIT and runs above it, whatever the rules call the pace (PEOPLE-MOTION-CREW).
+    // The figure moves the feet by the distance drawn (src/gait.js).
+    result.clip = footClip(fighter.speed);
   } else if (input.aim && weapons.selected === 'rpg') {
     result.clip = 'aim';
   }

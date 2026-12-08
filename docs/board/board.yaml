@@ -1422,18 +1422,31 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-WHOLE-CHECK.md"
 
-  - id: PEOPLE-MOTION-CREW
-    title: "The crew rig's knees bend forward, its walk and run follow the ground, and a carried crate sits in the hands"
+  # Left from PEOPLE-MOTION-CREW, 8 December 2026: the valve and the lamp are not drawn in the player's hands.
+  - id: PEOPLE-CARRY-VALVE-LAMP
+    title: "The dry pump's valve, and the lamp, drawn in the player's hands and placed from them like the crate"
     owner: "claude"
-    model: "opus"
+    model: "sonnet"
     cloud: "no"
     lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude, in its own session, since 8 December 2026"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
+
+  # Found on PEOPLE-MOTION-CREW's sheet, 8 December 2026: the run shows each boot's sole, drawn black.
+  - id: CREW-BOOT-SOLES
+    title: "The crew's boot soles in worn dark rubber, not black, now that the run shows them on every step"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
     needs: []
     locks: ["crew-rig"]
-    details: "docs/board/cards/PEOPLE-MOTION-CREW.md"
+    details: "docs/board/cards/CREW-BOOT-SOLES.md"
 
   - id: PEOPLE-MOTION-STORY
     title: "Story people run on planted feet, stand still when they stop, and no joint bends past what a body allows"

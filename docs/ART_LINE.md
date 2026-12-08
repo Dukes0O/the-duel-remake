@@ -1000,7 +1000,7 @@ adult against `ADULT_BODY`, `TAPER` and `HAND_PIECES`, a child against the child
 The people still on older figures are named in the check's list of expected failures, each with the card that
 rebuilds that person. The list may only shrink, and a new body never joins it.
 
-**The second check: every movement keeps to a body with bones.** `tools/test-crew-motion.mjs` (the crew's twelve
+**The second check: every movement keeps to a body with bones.** `tools/test-crew-motion.mjs` (the crew's fourteen
 movements and everyone the crew rig moves) and `tools/test-people-motion.mjs` (story and town people) run each
 movement a person makes (stand, walk, run, carry, push, sit, talk) through a whole cycle on the real body. They fail
 on any frame where a joint leaves `JOINTS`, a planted foot slides further than `GAIT.plantedSlide`, a stride leaves
@@ -1013,6 +1013,60 @@ from the person's own leg length. When a movement plays at its own rate while th
 slide. The player's speeds stay as they are, and the gait is chosen to fit them. A person who carries something
 holds it in a carry pose with both hands on its grip, and the thing is placed from the hands, not from the middle of
 the body.
+
+**How the crew rig makes its foot movements (PEOPLE-MOTION-CREW).** `tools/blender/crew_gait.py` plans one cycle of
+the walk, the run ('sprint'), the run with a load in both hands ('haul') and the turn on the spot: where each foot is,
+its tilt, and the hips. `crew_rig.py` measures the legs on the built body, puts each foot where the plan says and lets
+the knee follow (a two-bone reach with the knee pointing over the foot), and writes each movement's stride on the
+skeleton. The game (`src/gait.js`) moves the movement by the distance the figure is drawn moving, divided by that
+stride, so a foot on the ground keeps still at any speed; a walk up to 2 m/s, a run above. Faults found on the way:
+
+- A swinging foot that travels while it is near the ground slides, even if it lands with no speed. Each swing lifts
+  first, then steps, then sets down (`rise` and `settle` in `GAIT`), and the turn's swing does the same.
+- Keying a pose while the movement's recording is attached to the rig: every scene update puts the bones back to the
+  keys already written, and the reach updates the scene to read the joints. Pose with the recording detached, then
+  attach it to key.
+- The exporter wrote each movement from 1/24 s, because the keys start at frame 1. Played from 0 by distance, the
+  movement held its first pose for a frame and then ran a frame late: one frame of ground under a planted foot.
+  `people-crew.py` exports with `export_anim_slide_to_zero`.
+- The thread count changes some meshes. Rebuild the crew batch with `-t 2`, then rebuild Dune alone with `-t 4`
+  (`--only dune`): his released mesh is the four-thread build, and at two threads his sleeve and belt rows miss
+  their limits in `test-crew-fighters` by one or two pixels. Compare every rebuilt body's mesh buffers with the
+  released file before installing it. A change to the movements leaves every mesh buffer as it was.
+- A seated pose is placed by its lowest skin point. The export sets the lowest point of each frame on the ground, and
+  the seats (`src/world/ash-bodies.js`) put that ground on the floor or the seat point, so the Ash raider's boots
+  decide where his whole body sits. Lowering his feet, or letting a foot follow a shin that turned, lifted him off
+  the hauler's bench and through the Dusthawk's roof. To bring his hips within `JOINTS.hipSwing`, the pelvis rolls
+  under while the feet, and each foot's turn, stay where the seats were fitted; the chest takes back most of the roll.
+  An extra pelvis roll also turns every child bone that the reach only aims: add the same turn to the thigh first, or
+  the knee's own forward flips and the knee reads as bending backwards. Run `test-ash-ember-hauler` and
+  `test-onfoot-figures` after any change to the ride.
+- A thigh lifted forward pulls the cloth that follows the pelvis over it. Rook's and Odessa's coats stretched past
+  1.6 times their length when the step into the car lifted the left thigh .8 rad; .6 keeps them within it
+  (`test-crew-fighters`, "raised arms never stretch a triangle edge").
+
+**Holding a thing (`src/hold-pose.js`).** After the movement is posed, each holding palm goes on its grip and the thing
+is placed from the palms each frame. The palm is the arm's end in the reach, not the wrist: on the photographed crew
+the skinned forearm and glove lie at an angle to the arm bones, so a reach that ends at the wrist bone misses the
+palm by several centimetres. The gloves are 12 to 15 cm across, so a hand on a thing has its middle 5 to 7 cm from
+the thing, and the check reads the hand's skin. The whistler lies across the forearms and the bonnet is held under
+its back edge. A crate is held by its sides, each hand laid along its side:
+
+- A hand that points its fingers at the side touches the crate with its fingertips only, and from the game camera
+  it hangs 10 cm off the crate.
+- Turning the hand on the forearm to lay the palm flat fails. The skin round the wrist is carried partly by both
+  bones, so a turned wrist folds it into the crate, and a glove's cuff or a coat sleeve over the hand (Jax's cuff,
+  Odessa's sleeve) stands 8 to 10 cm proud of the palm.
+- What works: keep the wrist straight (the hand at its rest turn on the forearm), so the skin round it keeps its rest
+  shape exactly; put the elbow level with the wrist off the side, so the forearm runs along the crate; then slide the
+  wrist until the hand's middle is over the grip and the nearest skin of hand, wrist or cuff, read from the rest
+  shape, rests on the side.
+- Every bone a hold turns must be put back before the next pose (`armBones` in `src/rigged-fighter.js`, which now
+  holds the hands as well). The animation mixer writes a bone only when its sampled turn changes, so a hand the
+  crate had turned stayed turned under the bonnet that followed.
+
+In `ash_smotherer.py`, `place_limb` turns the upper arm about its length so the elbow's hinge lies across the bend it
+places, or the arm reads as bending backwards.
 
 **The judge's sheet shows the whole person first,** at the nearest game camera: front, three-quarter, side and back,
 and a strip of six frames of each movement the person makes. The judge (someone other than the builder) answers
