@@ -59,7 +59,12 @@ export const HOME_DIG = Object.freeze({depth: 1.5, scoops: 4, seconds: 1.8, widt
 // A four-metre square pond at 1.5 metres deep holds 24 cubic metres.
 export const HOME_POND = Object.freeze({width: 2, depth: 2, litres: 24000, seconds: HOME_TANK.seconds, reach: HOME_TANK.reach});
 export const HOME_WELL = Object.freeze({width: 1, depth: 1, reach: 1.5, pumpSeconds: 6, cuttingTime: 1 / 3});
-export const HOME_TOWER = Object.freeze({platform: 4.4, climbSeconds: 2, reach: 2.5, rocketReach: 1.25});
+// HOME-SNEAKS-LAMP-AND-TOWER: above its deck the drawn tower keeps a real rail's heights (railScale times the model's) and
+// its roof rises roofLift on the corner posts above roofFrom (in the model's metres over its deck), so a lookout sees over
+// the rail and stands under the eave. The climb ends at the ladder head, `ladderHead` metres from the deck's middle on the
+// ladder side and clear of the lookout's low stool in its middle; then he walks up to `walk` metres from the middle in each direction.
+export const HOME_TOWER = Object.freeze({platform: 4.4, climbSeconds: 2, reach: 2.5, rocketReach: 1.25,
+  railScale: 1.15, roofFrom: 1, roofLift: .8, walk: 1, ladderHead: .4});
 export const HOME_BRACING = Object.freeze({seconds: 8 * 3600, hammer: 6, panel: 1, tower: 6,
   panelStages: 1, towerStages: 4, platform: 5.4, rocketReach: 4 / 3, crossbowReach: 30});
 export const homeTowerHeight = row => row?.level === 2 ? HOME_BRACING.platform : HOME_TOWER.platform;
@@ -67,6 +72,9 @@ export const homeTowerHeight = row => row?.level === 2 ? HOME_BRACING.platform :
 export const HOME_SNEAK = Object.freeze({
   dropSeconds: 30, dropMetres: 80, climb: 3, latch: 25, giveUp: 40, lostMetres: 60,
   pots: 2, lampReach: 15, playerSight: 15, scareReach: 6, sackReach: 2.5, buildSeconds: 4,
+  // HOME-SNEAKS-LAMP-AND-TOWER: a player who runs into a sneak (within catchReach while faster than catchSpeed) fells him.
+  // A walk is 4.5 m/s and a sprint 7.5 m/s (FIGHTER_RULES), so only a run catches him.
+  catchReach: 1, catchSpeed: 5,
 });
 export const HOME_RAID = Object.freeze({
   firstSitting: 4, earliest: 75 * 60, latest: 105 * 60, seconds: 4 * 60,

@@ -6,8 +6,9 @@ import {borrowedMachine} from '../../machines/input.js';
 import {createRaidZones} from '../../raiders.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {homeTowerPose} from '../../world/open/home-raid-rule.js';
-import {buildingDoor, powerStrength, outsideGarlic} from '../../world/open/home-rule.js';
+import {buildingDoor, buildInLand, powerStrength, outsideGarlic} from '../../world/open/home-rule.js';
 import {LAND_SITES} from '../../world/open/content/sites.js';
+import {HOME_TOWER} from '../../world/open/content/home-ground.js';
 import {sitePosition} from '../../world/open/site-rule.js';
 import {SCABLANDS_PLACES} from '../../world/scablands.js';
 import {stepMover, FOOT_GRADE} from '../../world/scablands-movers.js';
@@ -237,9 +238,15 @@ export function syncHomeGround(duel, world, dt = 0) {
   if (fighter && (home.tower || world.homeTower)) {
     const pose = home.tower ? homeTowerPose(home.tower) : buildingDoor(world.homeTower.row);
     const y = home.tower ? pose.y : scablandsSurfaceHeightAt(pose.x, pose.z);
-    const near = duel.course.nearest(pose.x, pose.z, fighter.s);
-    Object.assign(fighter, {x: pose.x, y, z: pose.z, groundY: y, s: near.s, lateral: near.lateral,
-      airHeight: 0, verticalSpeed: 0, speed: 0});
+    // HOME-SNEAKS-LAMP-AND-TOWER: at the top the lookout walks the platform, up to HOME_TOWER.walk from its middle in
+    // each direction, so he can step to the rail facing the yard and never off the deck through the ladder's gap. The
+    // tower's walking outline stops him at the rail. On the ladder he stays on its line.
+    const walk = home.tower?.progress === 1 ? HOME_TOWER.walk : 0, middle = walk ? buildInLand(home.tower.row) : pose;
+    const x = middle.x + Math.max(-walk, Math.min(walk, fighter.x - middle.x));
+    const z = middle.z + Math.max(-walk, Math.min(walk, fighter.z - middle.z));
+    const near = duel.course.nearest(x, z, fighter.s);
+    Object.assign(fighter, {x, y, z, groundY: y, s: near.s, lateral: near.lateral,
+      airHeight: 0, verticalSpeed: 0, speed: walk ? fighter.speed : 0});
     if (home.tower && !world.homeTower) selectFootGear(duel, 1);
   }
   world.homeTower = home.tower;

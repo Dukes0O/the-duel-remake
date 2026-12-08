@@ -238,9 +238,9 @@ store as if it had been harvested. If he gets 60 m out with the sack, the food i
   loud rattling (`home.sneak.latch`), and the lookout calls him at the first rattle wherever he is. A player who comes
   within 6 m sends him running before the latch gives.
 - **The lamp** (built now). The lamp of section 5, a seconds-build: a post with a lantern that is lit at dusk and
-  lights 15 m, as section 9's table says. A sneak will not cross lit ground while a tower is manned (by the player or
-  a friend): he goes round to the dark side. A greenhouse lit on every side keeps him out in the dark until he gives
-  up after 40 seconds. Lamps also let the towers see riders at night, as the table already says.
+  lights 15 m, as section 9's table says. A sneak will not cross lit ground, whether or not anyone is in a tower: he
+  goes round to the dark side. A greenhouse lit on every side keeps him out in the dark until he gives up after 40
+  seconds. Lamps also let the towers see riders at night, as the table already says.
 - **The dog** (waits). The dog comes home with the storyline “The Dog Came Back” (second shelf), and its card is cut
   when that storyline is built. Then it barks 20 seconds before the lookout sees anything, as the table says, and a
   sneak it reaches drops his sack and runs.
@@ -252,8 +252,9 @@ store as if it had been harvested. If he gets 60 m out with the sack, the food i
 | --- | --- | --- | --- | --- | --- |
 | Rat on foot | 3.0 m/s | 5.2 m/s | 40 | 15 at 1.2 m | |
 
-He goes down as the Ash Men go down, and he is taken away when the raid ends, as the riders are. Stink garlic turns
-him back as it turns back every raider on foot; spinach can throw him; beets halve his blows.
+He goes down as the Ash Men go down, and he is taken away when the raid ends, as the riders are. A player who runs
+into him (within 1 m, faster than a walk) brings him down too, unless he is up on the tin. Stink garlic turns him back
+as it turns back every raider on foot; spinach can throw him; beets halve his blows.
 
 **A player knocked out during a raid.** The screen darkens over 2.5 seconds, the raid is settled at that moment by
 its own rule (won if every rider is wrecked or fled, otherwise lost, with the egg loss the rule already has), every
@@ -631,10 +632,13 @@ download URL, source hash and complete recipe for the existing `renderTake` rend
   loses at most `floor(stored eggs / 10)` eggs. Leaving costs nothing and grants no win. Loot belongs to HOME-GROUND-4B.
   The call sends him up a finished tower if one stands; otherwise it sends him to the fence. Entering the car
   keeps the existing crew-gear refill rule. When it adds rockets, the HUD names the car's supplies as their source.
-- G offers the 2×2 tower. Deliver its load on the flatbed, then hammer legs, platform, ladder, rail and roof. F at
-  the ladder climbs in two seconds; F on top descends. The platform is 4.4 m high, putting the eye about 6 m up.
-  The tower holds the launcher ready and gives its rockets 25% more reach. The builders can raise a second tower
-  in 45 minutes after the first is built. Numbers live in `src/world/open/content/home-ground.js`.
+- G offers the 2×2 tower. Deliver its load on the flatbed, then hammer legs, platform, ladder, rail and roof. F at the
+  ladder climbs in two seconds; F on top descends. The platform is 4.4 m high, putting the eye about 6 m up. The climb
+  ends at the ladder head, beside the lookout's low stool in the deck's middle, and the lookout walks the deck within 1 m of its
+  middle; the rail stands about 1.1 m and the eave about 2.1 m above the deck, so from the rail he sees the ground from
+  about 7 m out from the tower's foot (about 11 m on the back, behind its broad top board). The tower holds the launcher
+  ready and gives its rockets 25% more reach. The builders can raise a second tower in 45 minutes after the first is
+  built. Numbers live in `src/world/open/content/home-ground.js`.
 - The old town tower is adapted in `home-tower-look.js`; `home-raiders-look.js` draws scrap bikes and the buggy
   with the existing Road Rat figures. The mode adapter connects their hit bodies to existing combat, and removes
   them when a raid ends. Named cues: `home.raid.call`, `.bike`, `.ram`, `.won`, `.lost`, `home.fence.fall`,

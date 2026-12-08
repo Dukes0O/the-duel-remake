@@ -193,7 +193,8 @@ function moveRider(raid, rider, home, dt, view) {
   const moved = stepMover(from, clipped, {radius, grade: TRUCK_GRADE, grid});
   const covered = gap(from, moved), blocked = covered < travel * .2 ? rider.blocked + dt : 0;
   const entered = rider.entered || outsideBy(moved.x, moved.z, home) === 0;
-  const gaveUp = !entered && blocked >= ratsGiveUpSeconds({giveUpSeconds: tuning(view.difficulty).blockedSeconds,
+  // HOME-SNEAKS-LAMP-AND-TOWER: a rider held at a fence turns back after the give-up time, inside the fence as well as out.
+  const gaveUp = blocked >= ratsGiveUpSeconds({giveUpSeconds: tuning(view.difficulty).blockedSeconds,
     easyGiveUpSeconds: tuning(view.difficulty).blockedSeconds}, view.difficulty);
   return {home, rider: {...rider, ...(rider.townFood === 'jumpingBeans' ? {hop} : {}), position: {x: moved.x, z: moved.z}, yaw, entered, blocked,
     ramBack: ram.held.length ? {x: from.x + raid.normal.x * 4, z: from.z + raid.normal.z * 4} : rider.ramBack,
@@ -328,10 +329,13 @@ export function stepHomeTower(tower, row, pressed, dt) {
   const progress = Math.max(0, Math.min(1, tower.progress + direction * Math.max(0, dt) / HOME_TOWER.climbSeconds));
   return direction < 0 && progress === 0 ? null : {...tower, progress, direction: progress === 1 ? 0 : direction};
 }
+// HOME-SNEAKS-LAMP-AND-TOWER: the climb ends at the ladder head, on the ladder side of the deck's middle.
 export function homeTowerPose(tower) {
-  const door = buildingDoor(tower.row), top = buildInLand(tower.row), t = tower.progress;
+  const door = buildingDoor(tower.row), middle = buildInLand(tower.row), t = tower.progress;
+  const k = HOME_TOWER.ladderHead / Math.hypot(door.x - middle.x, door.z - middle.z);
+  const top = {x: middle.x + (door.x - middle.x) * k, z: middle.z + (door.z - middle.z) * k};
   return {x: door.x + (top.x - door.x) * t, z: door.z + (top.z - door.z) * t,
-    y: scablandsSurfaceHeightAt(top.x, top.z) + homeTowerHeight(tower.row) * t};
+    y: scablandsSurfaceHeightAt(middle.x, middle.z) + homeTowerHeight(tower.row) * t};
 }
 
 // Shared by ordinary raids and the collection clerks. It changes no stored goods or raid counters.

@@ -359,11 +359,23 @@ function observedSneaks(next, view, events) {
     const health = actor ? Math.min(sneak.health, actor.health) : sneak.health;
     if (health > 0) return {...sneak, health};
     // The actor may already be airborne from spinach or another registered hit.
-    const position = sneak.toppled ? sneak.position : actor?.position ?? sneak.position;
-    if (sneak.foods.length) next.sacks.push({id: sneak.id + '/sack', position, foods: sneak.foods, pots: sneak.pots});
-    events.push(cue(HOME_CUES.sneakDown));
-    return {...sneak, health: 0, position, foods: [], fellAt: next.seconds, climb: null, latch: null};
+    return fellSneak(next, sneak, sneak.toppled ? sneak.position : actor?.position ?? sneak.position, events);
   });
+}
+
+// A felled sneak drops his sack where he falls and lies there until the raid ends.
+function fellSneak(next, sneak, position, events) {
+  if (sneak.foods.length) next.sacks.push({id: sneak.id + '/sack', position, foods: sneak.foods, pots: sneak.pots});
+  events.push(cue(HOME_CUES.sneakDown));
+  return {...sneak, health: 0, position, foods: [], fellAt: next.seconds, climb: null, latch: null};
+}
+
+// HOME-SNEAKS-LAMP-AND-TOWER: a player who runs into a sneak brings him down, unless he is up on the tin.
+function caughtSneaks(next, view, events) {
+  const runner = view.onFoot && view.fighter;
+  if (!runner?.position || runner.knockedDown || runner.health <= 0 || !((runner.speed ?? 0) >= R.catchSpeed)) return next.sneaks;
+  return next.sneaks.map(sneak => sneak.health > 0 && !sneak.fled && !sneak.climb &&
+    gap(runner.position, sneak.position) <= R.catchReach ? fellSneak(next, sneak, sneak.position, events) : sneak);
 }
 
 export function stepHomeSneaks(home, raid, view, dt, events) {
@@ -374,6 +386,7 @@ export function stepHomeSneaks(home, raid, view, dt, events) {
     if (next.sneaks.length) events.push(cue(HOME_CUES.sneakDrop));
   }
   next.sneaks = observedSneaks(next, view, events);
+  next.sneaks = caughtSneaks(next, view, events);
 
   const sack = view.sneakUse && nearestSneakSack(next.sacks, view.fighter, view.peopleGrid?.walking ?? view.walkingGrid);
   if (sack) {
@@ -382,8 +395,9 @@ export function stepHomeSneaks(home, raid, view, dt, events) {
     events.push({type: 'homeSneakSack'}, cue(HOME_CUES.sneakSack));
   }
   if (!next.sneaks.some(row => row.health > 0 && !row.fled) || dt <= 0) return {home, raid: next};
+  // HOME-SNEAKS-LAMP-AND-TOWER: a sneak keeps off lit ground whether or not anyone is in the tower.
   const lamps = homeLampPoints(home, view.partOfDay), towers = mannedTowers(home, view);
-  const avoid = towers.length ? lamps : [];
+  const avoid = lamps;
   const routeKey = JSON.stringify([home.bounds, home.growth, home.builds, home.pieces, home.boxes.map(row => [row.i, row.j]),
     home.ditch, home.well?.pump, view.gateOpen, avoid]);
   const walking = view.peopleGrid?.walking ?? view.walkingGrid;

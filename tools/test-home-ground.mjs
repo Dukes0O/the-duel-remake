@@ -26,7 +26,7 @@ import {homeOrderPay} from '../src/world/open/home-order-rule.js';
 import {backupBeforeMigration, captureCareer, needsCareerMigration} from '../src/career-backup.js';
 import {createHash} from 'node:crypto';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {Texture} from 'three';
+import {DoubleSide, Raycaster, Texture} from 'three';
 import {buildSawpit, SAWPIT_KIT} from '../src/world/open/looks/home-timber-look.js';
 import {canRunTimber, startTimberRun, packTimberFood, tradeTimber, finishTimberRun, timberLoadKg, timberRoadEvent,
   stepTimberRun, timberBattle, timberEventPoint, timberRoadPoint, timberFade, TIMBER_ROAD_LENGTH} from '../src/world/open/home-timber-rule.js';
@@ -1586,6 +1586,25 @@ const memory = values => {
   const dead = {...raid, riders: raid.riders.map(row => ({...row, health: 0}))};
   equal(stepHomeRaid(eligible, dead, view, DT, seed).raid.outcome, 'won', 'wrecking every raider wins');
   equal(stepHomeRaid(eligible, raid, view, 8, seed), stepHomeRaid(eligible, raid, view, 8, seed), 'the same inputs repeat movement and fence results');
+  // HOME-SNEAKS-LAMP-AND-TOWER: a bike held at a fence inside Home Ground turns back after the give-up time, as one
+  // held outside does. Here a pen of tin round him stands between him and the coop.
+  {
+    const pen = [{i: 14, j: 14, axis: 'x'}, {i: 14, j: 15, axis: 'x'}, {i: 14, j: 14, axis: 'z'}, {i: 15, j: 14, axis: 'z'}]
+      .map(row => ({kind: 'panel', level: 2, ...row}));
+    const penned = {...eligible, pieces: [...eligible.pieces, ...pen]}, middle = groundPoint(14.5, 14.5);
+    const medium = startHomeRaid(penned, seed, false, 'medium'), bike = medium.riders.findIndex(row => row.kind === 'bike');
+    let held = {home: penned, raid: {...medium, riders: medium.riders.map((row, n) =>
+      ({...row, entered: true, position: middle, health: n === bike ? row.health : 0}))}};
+    const away = {...view, difficulty: 'medium', onFoot: false, fighter: null, carPosition: groundPoint(40, 40)};
+    const hold = seconds => {
+      for (let t = 0; t < seconds - 1e-9; t += .25) held = stepHomeRaid(held.home, held.raid, away, .25, seed);
+      return held.raid.riders[bike];
+    };
+    const inPen = rider => Math.abs(rider.position.x - middle.x) < 1 && Math.abs(rider.position.z - middle.z) < 1;
+    const early = hold(64);
+    check(!early.retreat && inPen(early) && early.blocked > 60, 'a bike held inside by a fence keeps trying for 64 seconds on Medium');
+    check(hold(2).retreat, 'after 65 seconds held he turns back, inside the fence as well as out');
+  }
   const panel = {kind: 'panel', i: 5, j: 0, axis: 'x'}, fenced = build(home, panel);
   const from = groundPoint(5.5, -3), to = groundPoint(5.5, 3);
   for (const [speed, kind] of [[25, 'buggy'], [40, 'bike']])
@@ -1635,6 +1654,23 @@ const memory = values => {
   equal(job.actors.length, 3, 'raid actors enter the existing combat hit pipeline');
   check(job.actors.every(actor => actor.homeRaid && actor.ambushKey), 'home combat bodies cannot revive as roadside raiders');
   equal(game.state.fighter.y, homeTowerPose(top).y, 'the adapter puts the real fighter on the platform');
+  // HOME-SNEAKS-LAMP-AND-TOWER: the climb ends at the ladder head, and on top the lookout is held within a metre of the
+  // deck's middle. The walk across the deck, against the tower's real walking outline, is checked in home-walk-checks.mjs.
+  {
+    const fighter = game.state.fighter, head = homeTowerPose(top), middle = buildInLand(row);
+    check(Math.abs(Math.hypot(head.x - middle.x, head.z - middle.z) - HOME_TOWER.ladderHead) < 1e-9 &&
+      Math.hypot(head.x - door.x, head.z - door.z) < Math.hypot(middle.x - door.x, middle.z - door.z),
+      'the climb ends at the ladder head, on the ladder side of the middle');
+    Object.assign(fighter, {x: middle.x - 3, z: middle.z + 2.5, speed: FIGHTER_RULES.walkMetersPerSecond});
+    syncHomeGround(game, job);
+    check(Math.abs(fighter.x - middle.x + HOME_TOWER.walk) < 1e-9 && Math.abs(fighter.z - middle.z - HOME_TOWER.walk) < 1e-9,
+      'the lookout is held within a metre of the middle, so the ladder gap never lets him off the deck');
+    equal([fighter.y, fighter.speed], [head.y, FIGHTER_RULES.walkMetersPerSecond], 'he stays on the platform, walking');
+    const ladder = {row, progress: .5, direction: -1}, rung = homeTowerPose(ladder);
+    live.tower = ladder; syncHomeGround(game, job);
+    equal([fighter.x, fighter.z, fighter.speed], [rung.x, rung.z, 0], 'on the ladder he keeps to its line');
+    live.tower = top; syncHomeGround(game, job);
+  }
   game.state.fighterInput = {fire: true};
   stepFootWeapons(game, DT);
   const rocket = game.state.combat.projectiles.find(item => item.kind === 'rpg');
@@ -3024,6 +3060,62 @@ const memory = values => {
 }
 
 
+// HOME-SNEAKS-LAMP-AND-TOWER: from the tower the lookout sees the yard. Rays from his eye, 1.62 m above the deck, in the
+// middle and at the rail, are cast against the drawn tower (all four stages) to find the nearest ground he sees on each
+// side. At the rail he stands 0.85 m or more from the middle (the walking test above stops him there). The rocket leaves
+// along the same line a little further out, so what he sees it can reach. The old tower hid all ground within 40 m.
+{
+  const pending = [];
+  const look = createHomeGroundView({loadAsset(url) {
+    const loader = new GLTFLoader();
+    loader.register(() => ({name: 'TOWER_HEADLESS_TEXTURE', loadTexture: () => Promise.resolve(new Texture())}));
+    const bytes = readFileSync(new URL('../public' + url, import.meta.url));
+    const asset = loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    pending.push(asset);
+    return asset;
+  }});
+  const record = {...newHome('Rail'), builds: [{kind: 'tower', i: 13, j: 7, turn: 0, stage: 4, level: 1}]};
+  const job = {open: {parts: {home: {on: true}}, world: {seed: 29, open: {home: record}, ledger: {marks: [], history: [], obligations: [], words: {}}}}};
+  look.update(job, null, 0); await Promise.all(pending); look.update(job, null, 0);
+  const drawn = look.group.children.find(node => node.name === 'home-tower' && node.visible).clone(true);
+  drawn.position.set(0, 0, 0); drawn.rotation.set(0, 0, 0); drawn.updateMatrixWorld(true);
+  const meshes = [];
+  drawn.traverseVisible(node => {
+    if (!node.isMesh) return;
+    for (const material of [node.material].flat()) material.side = DoubleSide;
+    meshes.push(node);
+  });
+  const deck = HOME_TOWER.platform, eye = deck + 1.62, ray = new Raycaster();
+  const hit = (from, to) => {
+    const direction = new Vector3().subVectors(to, from), far = direction.length();
+    ray.set(from, direction.normalize()); ray.far = far - .05;
+    return ray.intersectObjects(meshes, false)[0];
+  };
+  // Metres from the tower's middle to the nearest ground from which every point straight out to 40 m is in view.
+  const nearestGround = (step, [x, z]) => {
+    const from = new Vector3(x * step, eye, z * step);
+    for (let d = 40; d >= 1; d -= .1) if (hit(from, new Vector3(x * d, 0, z * d))) return d + .1;
+    return 1;
+  };
+  const sides = {ladder: [0, 1], left: [1, 0], right: [-1, 0], back: [0, -1]};
+  const seen = Object.fromEntries(Object.entries(sides).map(([name, side]) =>
+    [name, [nearestGround(.85, side), nearestGround(0, side)]]));
+  for (const name of ['ladder', 'left', 'right']) {
+    check(seen[name][0] <= 9, `from the rail on the ${name} side he sees the ground from about 7 m out from the tower's foot`);
+    check(seen[name][1] <= 18.5, `from the middle on the ${name} side he sees the ground from about 16 m out`);
+  }
+  // The back keeps the model's broad top board, 29 cm deep against the front rail's 8 cm.
+  check(seen.back[0] <= 12.5 && seen.back[1] <= 23, 'on the back his broad top board hides the ground out to about 11 m from the foot');
+  for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+    const floor = hit(new Vector3(x, eye, z), new Vector3(x, deck - 1, z));
+    check(floor && Math.abs(floor.point.y - deck) < .05, `the deck carries him at ${x}, ${z}`);
+    const overhead = hit(new Vector3(x, deck + .05, z), new Vector3(x, deck + 5, z));
+    check(overhead && overhead.point.y - deck >= 2.1, `he stands under the roof with room to spare at ${x}, ${z}`);
+  }
+  console.log('Tower sight, metres from the middle to the nearest ground seen (from the rail, from the middle): ' +
+    Object.entries(seen).map(([name, [rail, middle]]) => `${name} ${rail.toFixed(1)}, ${middle.toFixed(1)}`).join('; ') + '.');
+}
+
 // Step 10: the same crew clock, material store and hammer, with older records intact.
 {
   const panel = {kind: 'panel', i: 5, j: 0, axis: 'x'};
@@ -4332,7 +4424,38 @@ const memory = values => {
     const manned = {homeTower: {row: tower, progress: 1}};
     const stopped = advance(raidCase(lit), 140, manned);
     check(first(stopped)?.fled && !take(stopped), 'the manned tower and lamp keep the sneak in dark ground until he leaves');
-    equal(take(advance(raidCase(lit), 125)), 2, 'the light alone does not stop him');
+    // HOME-SNEAKS-LAMP-AND-TOWER: the lamp turns him back on its own, with the tower empty or not built at all.
+    for (const record of [lit, {...lit, builds: [greenhouse, shed]}]) {
+      const alone = advance(raidCase(record), 140);
+      check(first(alone)?.fled && !take(alone), 'the lamp alone keeps the sneak in dark ground until he leaves');
+    }
+    equal(take(advance(raidCase({...lit, lamps: []}), 125)), 2, 'without the lamp he reaches the pots');
+  });
+  // HOME-SNEAKS-LAMP-AND-TOWER: a player who runs into a sneak brings him down, unless he is up on the tin.
+  sneakCase('running catch', () => {
+    let carried = raidCase(home);
+    for (let i = 0; i < 500 && take(carried) < 2; i++) carried = advance(carried, .25);
+    const at = first(carried).position;
+    const runner = (gap, speed, extra = {}) =>
+      ({fighter: {...view.fighter, position: {x: at.x + gap, y: 0, z: at.z}, speed, health: 100, ...extra}});
+    const sprint = FIGHTER_RULES.sprintMetersPerSecond;
+    const walked = advance(carried, .25, runner(.7, FIGHTER_RULES.walkMetersPerSecond));
+    check(first(walked).health > 0 && !walked.raid.sacks?.length, 'a walking player beside him does not bring him down');
+    const caught = advance(carried, .25, runner(.7, sprint));
+    equal(first(caught).health, 0, 'a sprinting player within a metre brings him down');
+    equal(caught.raid.sacks?.[0]?.foods, ['firePeppers', 'firePeppers'], 'he drops his sack');
+    check(Math.hypot(caught.raid.sacks[0].position.x - at.x, caught.raid.sacks[0].position.z - at.z) < 1e-6, 'the sack lies where he fell');
+    equal(cuesAt(caught, HOME_CUES.sneakDown).length, 1, 'his fall is heard');
+    const lying = advance(caught, 30, runner(.7, 0));
+    check(first(lying).health === 0 && Math.hypot(first(lying).position.x - at.x, first(lying).position.z - at.z) < 1e-6,
+      'he lies where he fell');
+    check(first(advance(carried, .25, runner(1.5, sprint))).health > 0, 'a sprint a metre and a half away does not reach him');
+    check(first(advance(carried, .25, runner(.7, sprint, {knockedDown: true}))).health > 0, 'a knocked-down player catches no one');
+    let climbing = raidCase({...home, pieces: ring.map(row => single(row) ? {...row, level: 1} : row)});
+    for (let i = 0; i < 400 && !first(climbing)?.climb; i++) climbing = advance(climbing, .25);
+    const on = first(climbing).position;
+    const up = advance(climbing, .25, {fighter: {...view.fighter, position: {x: on.x + .5, y: 0, z: on.z}, speed: sprint, health: 100}});
+    check(first(climbing)?.climb && first(up).health > 0, 'a sneak up on the tin is not caught');
   });
   sneakCase('food, sack and F', () => {
     let carried = raidCase(home);

@@ -6,7 +6,10 @@ import {HOME_WALK} from '../src/world/home-walk-outlines.js';
 import {checkWalkOpening} from './town-walk-checks.mjs';
 import {createJobSolidGrid, nearestFreeWalkPoint, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {scablandsSurfaceHeightAt as ground} from '../src/world/scablands-ground.js';
-import {newHome, homeSolids, buildInLand, pieceInLand, wellInLand, groundPoint} from '../src/world/open/home-rule.js';
+import {newHome, homeSolids, buildInLand, pieceInLand, wellInLand, groundPoint, homeFootPlatforms} from '../src/world/open/home-rule.js';
+import {homeTowerPose} from '../src/world/open/home-raid-rule.js';
+import {HOME_TOWER} from '../src/world/open/content/home-ground.js';
+import {createFighter, stepFighter, FIGHTER_STEP_SECONDS} from '../src/onfoot.js';
 
 export async function checkHomeWalking(duel) {
   const jambs = new Map(), bareFrames = new Map();
@@ -129,5 +132,39 @@ export async function checkHomeWalking(duel) {
     home.builds[0].stage=4;
     home.collection={target:'filter',where:'road'}; install();
     assert(!nearby(at).some(s=>s.walkState==='filter/2'),'the stolen settling tank disappears from walking');
+    delete home.collection; home.filter.plan=false;
+    // HOME-SNEAKS-LAMP-AND-TOWER: on a finished tower the real walker, inside the tower's own walking outline, crosses
+    // the deck from the ladder head to the rail and stops there, and never leaves the deck, not even through the gap the
+    // ladder comes up through. The lookout's low stool in the deck's middle is walked round.
+    {
+      const row={kind:'tower',i:5,j:5,turn:0,stage:4,level:1}, top={row,progress:1,direction:0};
+      home.builds=[row];
+      const head=homeTowerPose(top), middle=buildInLand(row), kept={fighter:duel.state.fighter,onFoot:duel.state.onFoot};
+      const near=duel.course.nearest(head.x,head.z), fighter=createFighter(duel.course,duel.state,near);
+      Object.assign(fighter,{x:head.x,y:head.y,z:head.z,groundY:head.y,s:near.s,lateral:near.lateral,yaw:0});
+      Object.assign(duel.state,{fighter,onFoot:true});
+      try {
+        install({tower:top});
+        const platforms=homeFootPlatforms(home,ground), path=[];
+        const walk=(yaw,frames)=>{
+          fighter.yaw=yaw;
+          for (let n=0;n<frames;n++) {
+            stepFighter(duel.course,duel.state,fighter,{forward:true,homePlatforms:platforms},FIGHTER_STEP_SECONDS);
+            syncHomeGround(duel,world);
+            path.push({x:fighter.x-middle.x,y:fighter.y-head.y,z:fighter.z-middle.z});
+          }
+          return path.at(-1);
+        };
+        const rail=walk(-Math.PI/2,120);
+        assert(rail.x<=-.85 && rail.x>-HOME_TOWER.walk && Math.abs(rail.z-HOME_TOWER.ladderHead)<.05,
+          'walking from the ladder head toward the rail takes him there, and the rail stops him: '+JSON.stringify(rail));
+        const gap=walk(0,120);
+        assert(gap.z<=HOME_TOWER.walk+1e-9,'walking toward the ladder gap stops at the end of his walk: '+JSON.stringify(gap));
+        walk(Math.PI/2,240); walk(Math.PI,240);
+        assert(path.every(at=>Math.abs(at.x)<=HOME_TOWER.walk+1e-9 && Math.abs(at.z)<=HOME_TOWER.walk+1e-9 && Math.abs(at.y)<1e-9),
+          'he stays on the deck the whole time');
+        assert(Math.max(...path.map(at=>at.x))-Math.min(...path.map(at=>at.x))>1.6,'he walks right across the deck');
+      } finally { Object.assign(duel.state,kept); }
+    }
   } finally { world.solidGrid=previous; world.open=previousOpen; }
 }

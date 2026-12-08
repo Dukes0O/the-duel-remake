@@ -1,5 +1,6 @@
 // Reuse the old town's tower, in four hand-built stages. Its old tall legs become
-// poles under a 4.4 m platform; the rail and roof retain room for a standing lookout.
+// poles under a 4.4 m platform; the rail keeps a real rail's height and the roof rises on its posts, so a standing
+// lookout sees over the rail and stands under the eave (HOME-SNEAKS-LAMP-AND-TOWER).
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {HOME_TOWER, HOME_BRACING} from '../content/home-ground.js';
@@ -53,8 +54,11 @@ export function createHomeTowerLook(loadAsset) {
         const y = p.getY(n), deck = 7.64;
         const x = pole ? centre.x + (p.getX(n) - centre.x) * .45 : p.getX(n);
         const z = pole ? centre.z + (p.getZ(n) - centre.z) * .45 : p.getZ(n);
-        p.setXYZ(n, -x * 1.8, y <= deck ? y * HOME_TOWER.platform / deck :
-          HOME_TOWER.platform + (y - deck) * 1.5, -z * 1.8);
+        // The deck boards lie 5 mm under the platform height: the deck's walking box rounds up to the next millimetre,
+        // and a lookout standing at the platform height must be above it to walk the deck.
+        const above = y - deck;
+        p.setXYZ(n, -x * 1.8, y <= deck ? y * (HOME_TOWER.platform - .005) / deck : HOME_TOWER.platform +
+          above * HOME_TOWER.railScale + (above > HOME_TOWER.roofFrom ? HOME_TOWER.roofLift : 0), -z * 1.8);
       }
       geometry.computeVertexNormals();
       const material = Array.isArray(node.material) ? node.material[0] : node.material;
