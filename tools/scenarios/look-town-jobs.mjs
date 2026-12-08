@@ -37,10 +37,14 @@ const screens = hidden => `(() => {
   return true;
 })()`;
 const drawOnce = '(() => { window.__render.renderFrame(); return true; })()';
+// The game is held still while a picture is drawn: at this machine's slow drawing a moving rig would leave a placed camera behind.
+const hold = still => `(() => { const state = window.__qaApp.duel.state; state.paused = ${still}; return true; })()`;
 async function picture(context, name, label) {
+  await context.evaluate(hold(true));
   for (let i = 0; i < 10; i++) await context.evaluate(drawOnce);
   await context.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
   const path = await context.screenshot(name);
+  await context.evaluate(hold(false));
   if (label) shots.push({name, label, path});
 }
 // Put the player's vehicle at a world point, stopped, facing along `heading` (radians, as the World Job's poses are).
