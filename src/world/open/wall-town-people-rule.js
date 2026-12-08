@@ -129,12 +129,16 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
     if (part === 'dark' && playing && ['ma-clutch', 'bonnet-bill', ...Array.from({length: 8}, (_, i) => 'ratchet-worker-' + (i + 1)),
       ...Array.from({length: 6}, (_, i) => 'ratchet-stallholder-' + (i + 1)), 'lug', 'tappet', 'spanner'].includes(source.id)) plan = source.routine.dusk;
     if (part === 'dark' && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(source.id)) {
+      // Between the gate yard and the back door the round passes east of the lean-to that a straight line from
+      // (11, 18) to (14, -16) ran through (WALL-PEOPLE-POSTS). Its corners lie a metre inside a walker's (GATE_WAY),
+      // so that the lamp guard's side step keeps off the Nest's bank. The way is as long as before, so the round
+      // keeps its times.
       const districts = [
-        [[-30, 29], [10.5, 29], [11, 18], [14, -16], [32, -16]],
+        [[-30, 29], [10.5, 29], [11, 18], [11.5, -4], [16, -6], [16, -15], [32, -16]],
         [[108, -16], [114, -16], [120, -25]],
         [[135, -44], [118, -44], [104, -44]],
         [[85, -49], [85, -43], [104, -43], [104, -16], [84, -16]],
-        [[84, 14], [84, 20], [90, 23], [91, 39], [80, 42], [56, 39], [56, 57], [56, 35], [53, 20], [84, 14], [84, 10], [84, -16], [32, -16], [14, -16], [11, 18], [10.5, 29]],
+        [[84, 14], [84, 20], [90, 23], [91, 39], [80, 42], [56, 39], [56, 57], [56, 35], [53, 20], [84, 14], [84, 10], [84, -16], [32, -16], [16, -15], [16, -6], [11.5, -4], [11, 18], [10.5, 29]],
       ];
       const districtSeconds = lamps >= 2 ? DISTRICT_SECONDS / 2 : DISTRICT_SECONDS;
       const pace = lamps >= 2 ? 5 : 2.5;

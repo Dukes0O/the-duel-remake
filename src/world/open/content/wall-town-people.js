@@ -9,8 +9,9 @@ const sleep = (place, x, z, rise = 0) => post(place, x, z, 'sleep', rise);
 const bar = i => post('flat-tyre', 155 + i % 4 * 2, -21 + Math.floor(i / 4) * 2, 'sit');
 // WALL-PEOPLE-POSTS: every post below is one a walker's body fits on, reached from the outer gate
 // (tools/ratchet-reach-check.mjs). The rows' homes 6 to 10 are closed shells, so their people sleep out on the
-// street side, two beds each side of the roof ladder at the middle; the Rattlings sleep in their own den.
-const BEDS = [-4, -2.6, 2.6, 4];
+// street side, two beds each side of the roof ladder at the middle; the Rattlings sleep in their own den. A sleeper
+// lies across the way he faces, so the beds of a pair are 2 m apart.
+const BEDS = [-4.6, -2.6, 2.6, 4.6];
 const home = (house, bed) => sleep('home-' + (6 + house), 38 + house * 14 + BEDS[bed], -24.4);
 const doorstep = (house, task) => post('home-' + (6 + house), 38 + house * 14 + BEDS[1], -24.4, task);
 // Homes 1 to 3 are the mothers' homes, with the same roof ladder at the middle of the south side.
@@ -25,8 +26,9 @@ const row = (id, name, figure, day, dusk, dark, extra = {}) => ({id, name, figur
   routine: {day, dusk, dark}, ...(name.startsWith('A ') || name.startsWith('An ') ? {role: name.replace(/^An? /, '')} : {}), ...extra});
 
 export const WALL_TOWN_PEOPLE = Object.freeze([
-  // Chain sleeps on the door side of his hut: the road hatch's inside sill ramp runs across the far side.
-  row('chain', 'Chain', 'road-rat-lookout', post('gate', -39, 29), post('chain-hut', -33, 35), sleep('chain-hut', -32.3, 36.3)),
+  // Chain sleeps along the south wall of his hut, facing into it, clear of the road hatch's inside sill ramp.
+  row('chain', 'Chain', 'road-rat-lookout', post('gate', -39, 29), post('chain-hut', -33, 35),
+    post('chain-hut', -32.8, 36.45, 'sleep', 0, Math.PI)),
   row('ma-clutch', 'Ma Clutch', 'tin-cook', post('flat-tyre', 164, -16.9, 'cook', 0, Math.PI), post('flat-tyre', 164, -16.9, 'cook', 0, Math.PI),
     sleep('flat-tyre', 162, -24)),
   row('magpie', 'Magpie', 'walker-2', post('magpie-shed', 72, -4), post('magpie-shed', 72, -4), sleep('magpie-shed', 72, -3, 3.6)),

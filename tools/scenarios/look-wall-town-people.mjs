@@ -198,8 +198,9 @@ export async function run(context) {
         y: town.floor, groundY: town.floor});
       app.advance(.05);
       if (picture.sale) {
-        // Since WALK-SOLIDS-RATCHET, Ma Clutch's own spot is solid, and a walker put inside a solid is set back where
-        // he last stood clear. Stand at the first clear place within her three metres of speech, as a player does.
+        // Since WALK-SOLIDS-RATCHET, the Flat Tyre's shop point lies in a table (Ma Clutch has stood beside it since
+        // WALL-PEOPLE-POSTS), and a walker put inside a solid is set back where he last stood clear. Stand at the first
+        // clear place within her three metres of speech, as a player does.
         const shop = {x: town.origin.x + 164, z: town.origin.z - 18}, f = state.fighter, spots = [[0, 0]];
         for (const r of [1.2, 1.8, 2.4]) for (let k = 0; k < 12; k++) spots.push([Math.cos(k * Math.PI / 6) * r, Math.sin(k * Math.PI / 6) * r]);
         const clear = spots.find(([dx, dz]) => {
