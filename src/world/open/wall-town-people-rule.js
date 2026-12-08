@@ -60,10 +60,11 @@ const doorway = (door, p) => {
 const nearestDoor = (doors, cost) => doors.reduce((best, door) => cost(door) < cost(best) ? door : best);
 const aimAt = (point, target) => ({x: point.x, y: point.y, z: point.z, yaw: target.yaw,
   task: target.travelTask ?? 'walk', travelTask: target.travelTask});
-// Between the gate yard and the town the way winds round the sunken Rats' Nest, past its drain pit and two lean-tos,
+// Between the gate yard and the town a walker goes round the sunken Rats' Nest, past its drain pit and two lean-tos,
 // and over the drain by the back door: too far for one search. A walker going between the gate side and the town
 // follows these corners, the next one ahead each time; someone in the nest between follows them toward either
-// end. They keep the guards' round at the gate yard and pass east of the pit, clear of the lean-tos.
+// end. A walker on them keeps to the guards' round at the gate yard and passes east of the pit, clear of the
+// lean-tos.
 const GATE_WAY = [[-30, 29], [10.5, 29], [11, 18], [11.5, -4], [17, -6], [17, -15], [32, -16]];
 const townSide = (town, p) => {
   const x = p.x - town.origin.x, z = p.z - town.origin.z;
@@ -129,10 +130,10 @@ export function wallTownSchedule(town, {partOfDay = 'day', seconds = 0, clockSec
     if (part === 'dark' && playing && ['ma-clutch', 'bonnet-bill', ...Array.from({length: 8}, (_, i) => 'ratchet-worker-' + (i + 1)),
       ...Array.from({length: 6}, (_, i) => 'ratchet-stallholder-' + (i + 1)), 'lug', 'tappet', 'spanner'].includes(source.id)) plan = source.routine.dusk;
     if (part === 'dark' && ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(source.id)) {
-      // Between the gate yard and the back door the round passes east of the lean-to that a straight line from
-      // (11, 18) to (14, -16) ran through (WALL-PEOPLE-POSTS). Its corners lie a metre inside a walker's (GATE_WAY),
-      // so that the lamp guard's side step keeps off the Nest's bank. The way is as long as before, so the round
-      // keeps its times.
+      // Between the gate yard and the back door the guards pass east of the lean-to that a straight line from
+      // (11, 18) to (14, -16) ran through (WALL-PEOPLE-POSTS). Their corners lie a metre inside a walker's
+      // (GATE_WAY), so that the lamp guard, a step to the side at three lamps, keeps off the Nest's bank. The way is
+      // as long as before, so the guards keep to the round's times.
       const districts = [
         [[-30, 29], [10.5, 29], [11, 18], [11.5, -4], [16, -6], [16, -15], [32, -16]],
         [[108, -16], [114, -16], [120, -25]],

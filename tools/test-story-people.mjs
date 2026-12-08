@@ -242,7 +242,8 @@ function assertListedAppearance(id, figure) {
 }
 const flag = {open: {threads: {[FLAG_ID]: {cast: {camp: 'bus-ring'}}}}};
 const runaway = haven => ({ledger: {marks: []}, open: {threads: {runaway: {end: 'sent-on', cast: {haven}}}}});
-// Ratchet's people include the two guards listed by name, whose body the drawing refused until WALL-PEOPLE-POSTS.
+// Ratchet's people include the two guards listed by name; until WALL-PEOPLE-POSTS the game drew nobody in Ratchet
+// while either guard was near.
 for (const {id, figure} of [
   ...PEOPLE.filter(row => !row.id.startsWith('grower-')), ...DRY_PUMP_CAST, ...TOLL_CAST, ...LIGHTS_CAST,
   ...HANGAR_CAST, ...DOG_CAST, ...SAWPIT_PEOPLE, ...RAIDOUT_FRIENDS, ...WALL_TOWN_PEOPLE.filter(row => townNamed(row.id) || Object.hasOwn(CAST, row.id)),
