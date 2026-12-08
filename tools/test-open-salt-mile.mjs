@@ -311,7 +311,7 @@ const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2
 {
   const {open} = toTheLine();
   // Two shoves on the door put Lug off the strip; then the car drives clear.
-  const fouled = race(open, (state, along, tick) => {
+  const {open: fouled, log: foulLog} = raceLog(open, (state, along, tick) => {
     if (!state.foul && state.elapsed < 12) {
       const sideways = tick % 2 ? -1 : -3;
       const {x, z, heading} = state.rival;
@@ -322,6 +322,26 @@ const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2
   });
   assert.equal(record(fouled).end, 'door-shut');
   assert.ok(has(fouled, 'won-by-a-foul'));
+  // SALT-MILE-FOUL-STUCK: the race leaves Lug's car where the shove left it, empty and sunk in the soft salt, through
+  // the night; by day it is gone.
+  const {path} = open.parts.missions.active.state.route;
+  const stuck = foulLog.at(-1).requests.findLast(row => row.type === 'missionLookouts' && row.id === id + '/race')?.posts;
+  assert.equal(stuck?.length, 1, "Lug's car stays after the foul");
+  assert.ok(stuck[0].empty === true && stuck[0].sunk > .2, 'empty and sunk in the salt');
+  const fouledAt = foulLog.find(row => row.state?.foul).state.rival;
+  assert.ok(Math.hypot(stuck[0].x - fouledAt.x, stuck[0].z - fouledAt.z) < 1e-6, 'it stopped where the shove left it');
+  const offStrip = Math.min(...path.slice(1).map((b, i) => {
+    const a = path[i], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((stuck[0].x - a.x) * dx +
+      (stuck[0].z - a.z) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(stuck[0].x - a.x - dx * t, stuck[0].z - a.z - dz * t);
+  }));
+  assert.ok(offStrip > 6, 'it stands off the strip, in the soft salt: ' + offStrip.toFixed(1) + ' m from its line');
+  const clears = (out) => out.requests.some(row => row.type === 'missionLookouts' && row.id === id + '/race');
+  assert.equal(clears(frame(fouled, start, {partOfDay: 'dark'})), false, 'it stands through the night');
+  const day = frame(fouled, start, {partOfDay: 'day'});
+  assert.deepEqual(day.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/race')?.posts, [],
+    'by day it is gone');
+  assert.equal(clears(frame(day.open, start, {partOfDay: 'day'})), false, 'and the day says so once');
   assert.equal(fouled.world.ledger.words['road-rats'], 'Cold');
   assert.equal(feudOf(fouled.world, 'road-rats'), 'Raiding');
   assert.equal(fouled.world.scrap, 44, 'Lug keeps his word about the finish');

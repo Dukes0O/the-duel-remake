@@ -131,12 +131,18 @@ export const saltMile = {
   },
   // Lug's car is parked at the start from dusk while the storyline lasts, and after a race where the race pulled it up
   // past the line. The race draws its own rival car. Nobody sits in the parked car (SALT-MILE-AND-TOLL).
+  // After a foul the race leaves Lug's car sunk where it left the strip, until day comes (SALT-MILE-FOUL-STUCK).
   stage({view, world}, record, state, _rule, decision) {
+    const requests = [];
+    if (record.end === 'door-shut' && view.partOfDay === 'day' && !state.stuckGone) {
+      state.stuckGone = true;
+      requests.push({type: 'missionLookouts', id: ID + '/race', group: 'road-rats', posts: []});
+    }
     const show = !record.end && atDusk(view) && !decision.activeMission && !racing(view, record);
     const spot = show ? (racedTonight(world, record) ? 'lug-pulled-up' : 'lug-car') : '';
-    if ((state.lugCar || '') === spot) return [];
+    if ((state.lugCar || '') === spot) return requests;
     state.lugCar = spot;
-    return [{type: 'missionLookouts', id: ID + '/lug', group: 'road-rats',
+    return [...requests, {type: 'missionLookouts', id: ID + '/lug', group: 'road-rats',
       posts: spot ? [{...spots[spot], car: 'falcone_heritage', empty: true}] : []}];
   },
   people(world, record, view) {

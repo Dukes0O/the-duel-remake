@@ -3539,10 +3539,12 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         const prefix = request.id + '/lookout/';
         worldJob.actors = worldJob.actors.filter(actor => !actor.id?.startsWith(prefix));
         // A parked car's height is already the ground's (and its heap's), so it is not laid on the course's ground again
-        // (OPEN-T-SALT-MILE round 2: Lug's car stood 0.65 m above the salt).
+        // (OPEN-T-SALT-MILE round 2: Lug's car stood 0.65 m above the salt). A post may say how far its car is sunk into
+        // soft ground (SALT-MILE-FOUL-STUCK).
         request.posts.forEach((position, index) => worldJob.actors.push({
           id: prefix + index, position: {...position,
-            y: (position.y ?? scablandsSurfaceHeightAt(position.x, position.z)) + (position.heap?.height ?? 0)},
+            y: (position.y ?? scablandsSurfaceHeightAt(position.x, position.z)) + (position.heap?.height ?? 0) -
+              (position.sunk ?? 0)},
           hasFloorHeight: true, heading: position.heading ?? 0, renderCar: position.car ?? ROAD_GROUPS[request.group]?.car,
           health: 100, speed: 0,
           // A parked car's post may say nobody sits in it (SALT-MILE-AND-TOLL): it is drawn with no driver.

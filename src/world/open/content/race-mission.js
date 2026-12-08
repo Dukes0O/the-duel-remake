@@ -13,6 +13,10 @@ export const RIVAL_ACCELERATION = 11;
 // Once the race is decided the rival drives over the line and pulls up `rule.pullUp` past it; the outcome waits for him
 // to stop, for WIND_DOWN_SECONDS at most.
 export const WIND_DOWN_SECONDS = 20;
+// SALT-MILE-FOUL-STUCK: after a foul the rival's car stays where the shove left it, this far down in the soft salt and
+// turned this far away from the strip, with nobody in it.
+export const STUCK_DEPTH = .35;
+const STUCK_TURN = .3;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const shift = (p, side) => ({...p, x: p.x + Math.cos(p.heading) * side, z: p.z - Math.sin(p.heading) * side});
 const say = (id, text) => ({type: 'say', lineId: id, text, urgent: true});
@@ -213,6 +217,11 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
         next.ranWide = true;
         events.push({type:'threadMissionMoment',id,moment:'ran-wide'});
       }
+      // SALT-MILE-FOUL-STUCK: a rival shoved off a soft strip is stuck where the shove left him, turned a little away.
+      if (next.foul && rule.soft) {
+        if (state.foul) Object.assign(next, {along: state.along, rival: state.rival});
+        else next.rival = {...next.rival, heading: next.rival.heading + (Math.sign(next.shove) || 1) * STUCK_TURN};
+      }
       requests.push(actor(mission,next.rival));
       const player = held ? grid(route) : car;
       let playerFinish = Infinity, outcome = null;
@@ -255,6 +264,7 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
         outcome = playerFinish <= rivalFinish ? (next.foul ? 'won-by-a-foul' : 'won')
           : lossAtFinish(state, player, rivalFinish / dt, rule);
       if (outcome) requests.push(say(id+'/'+outcome,ends[outcome]));
+      if (outcome === 'won-by-a-foul' && rule.soft) next.stuck = true;
       // SALT-MILE-AND-TOLL: the gap is called every second, and each call takes the place of the one before it on
       // the screen at once (its own caption group), so the call read is never older than a second. It is not urgent,
       // so it never cuts short the words for a missed gate or the soft salt.
@@ -270,6 +280,10 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
     },
     // A race decided at the line and cut short while the rival pulls up keeps its result (SALT-MILE-AND-TOLL).
     settled(state) { return state.decided?.outcome ?? null; },
-    end(mission) { return [lookoutsRequest(mission,[]), {type:'marker',place:null}]; },
+    end(mission, state) {
+      const stuck = state?.stuck && state.rival ? [{...state.rival, car: mission.rule.car ?? 'falcone_heritage', empty: true,
+        sunk: STUCK_DEPTH}] : [];
+      return [lookoutsRequest(mission, stuck), {type:'marker',place:null}];
+    },
   };
 }
