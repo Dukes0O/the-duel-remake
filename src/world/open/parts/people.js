@@ -41,7 +41,7 @@ import {findsPeople, findsWaitAtPost} from '../content/finds-threads.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
-import {stepWallTownVisit, wallTownRows, wallTownGreeting} from '../wall-town-people-rule.js';
+import {stepWallTownVisit, wallTownRows, wallTownGreeting, wallTownWayTo} from '../wall-town-people-rule.js';
 import {townAskBandTime} from '../wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
 import {townNoticeTarget, townSearchClimb, townSees} from '../wall-town-notice-rule.js';
@@ -297,11 +297,14 @@ export const peoplePart = {
         const patrol = search && peopleGrid?.walking ? {walking: {near: (...bounds) =>
           peopleGrid.walking.near(...bounds).filter(solid => solid.id !== (row.id === 'ratchet-lamp-guard'
             ? 'ratchet-stores-guard' : 'ratchet-lamp-guard'))}} : peopleGrid;
-        return [walkRoutine(person, target, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
+        // On an ordinary walk a resident goes in and out of a room by its door (WALL-PEOPLE-POSTS).
+        const aim = escort || retreat || search || notice?.step ? target
+          : wallTownWayTo(view.wallTown, person.position, target);
+        return [walkRoutine(person, aim, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
           car: carPosition, grid: patrol, routeGrid: peopleGrid?.movers?.walking ?? peopleGrid, routeExact: true,
           routeGrade: search ? FOOT_GRADE : undefined,
           returnBounds: [{x: view.wallTown.origin.x - 55, z: view.wallTown.origin.z - 78},
-            {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, target]})];
+            {x: view.wallTown.origin.x + 178, z: view.wallTown.origin.z + 78}, aim]})];
       }
       let person = state.cast.find(item => item.id === row.id);
       const group = armedInTinTown && (nameRow(row.id)?.of ?? (WALKER_COMPANIONS.includes(row) ? 'walkers' : row.home));

@@ -14,7 +14,7 @@ import {buildingWalls} from '../src/world/open/building-rule.js';
 import {Course} from '../src/course.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {installSiteGround} from '../src/world/open/site-ground.js';
-import {wallTownSchedule} from '../src/world/open/wall-town-people-rule.js';
+import {wallTownSchedule, wallTownWayTo} from '../src/world/open/wall-town-people-rule.js';
 import {brandAshAim, brandSites} from '../src/world/jobs/brand-sites.js';
 import {PEOPLE} from '../src/world/open/content/people.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../src/world/open/content/people-town.js';
@@ -135,13 +135,15 @@ function checkTownPaths() {
 
   const step = .05;
   const tinRows = new Map([...PEOPLE, ...TOWN_BACKGROUND, ...WALKER_COMPANIONS].map(row => [row.id, row]));
-  // Recorded on 4213250c1 with this same full-cast driver and .4 m arrival test.
+  // Recorded on 4213250c1 with this same full-cast driver and .4 m arrival test. For WALL-PEOPLE-POSTS Claude
+  // raised Ratchet's counts to the people who arrive with that card's moved posts, its aims through doors and the
+  // Stores gate and its corners on the gate side (on integration just before, 23, 40, 23, 39 and 22 arrived).
   for (const [from, to, clock, baseline] of [
-    ['dark', 'dawn', 0, [10, 16]],
+    ['dark', 'dawn', 0, [34, 16]],
     ['dawn', 'day', 120, [40, 16]],
-    ['day', 'dusk', DUSK_START, [23, 15]],
+    ['day', 'dusk', DUSK_START, [36, 15]],
     ['dusk', 'dark', DARK_START, [39, 16]],
-    ['dusk', 'day', 120, [13, 16]],
+    ['dusk', 'day', 120, [32, 16]],
   ]) {
     const fromClock = from === 'dusk' && to === 'day' ? DUSK_START : clock;
     const schedule = (partOfDay, elapsed) => wallTownSchedule(town, {partOfDay, seed,
@@ -163,9 +165,11 @@ function checkTownPaths() {
       ratchet.setStoryPeople(cast.map(p => ({...p, action: p.task})));
       cast = schedule(to, elapsed).map((row, n) => {
         const person = cast[n], target = row.target;
-        const moved = row.awake ? followRoutine(person, target, step, {pace: row.pace, radius: person.radius,
+        // The game's own aim, through a room's door; arrival is still measured at the post.
+        const aim = wallTownWayTo(town, person.position, target);
+        const moved = row.awake ? followRoutine(person, aim, step, {pace: row.pace, radius: person.radius,
           grid: ratchet, routeGrid: ratchet, routeExact: true, routeStep,
-          returnBounds: [{x: origin.x - 55, z: origin.z - 78}, {x: origin.x + 178, z: origin.z + 78}, target]})
+          returnBounds: [{x: origin.x - 55, z: origin.z - 78}, {x: origin.x + 178, z: origin.z + 78}, aim]})
           : {...person, position: target, task: 'sleep'};
         if (distance(moved.position, target) <= .4) reached.add(row.id);
         return moved;

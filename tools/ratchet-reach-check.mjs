@@ -96,8 +96,8 @@ function posts(town) {
     x += town.origin.x; z += town.origin.z;
     return {x, z, y: rise ? town.floor + rise : scablandsActorHeightAt(x, z, town.floor)};
   };
-  // A person's post is measured where the game stands him (WALL-PEOPLE-POSTS): on the floor a walker on the
-  // ground there steps onto, with the lamp guard's side step already in the round's own points.
+  // The check measures a person's post where the game draws him (WALL-PEOPLE-POSTS): on the floor that a walker
+  // on the ground there steps onto. The round's own points already hold the lamp guard's side step.
   const stand = ([x, z, rise]) => wallTownPostAt(town, x, z, rise);
   function add(id, position, phase, mode, range, owner) {
     const key = [id, position.x, position.z, position.y, mode].join('/');

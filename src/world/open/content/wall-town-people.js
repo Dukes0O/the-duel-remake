@@ -25,7 +25,8 @@ const row = (id, name, figure, day, dusk, dark, extra = {}) => ({id, name, figur
   routine: {day, dusk, dark}, ...(name.startsWith('A ') || name.startsWith('An ') ? {role: name.replace(/^An? /, '')} : {}), ...extra});
 
 export const WALL_TOWN_PEOPLE = Object.freeze([
-  row('chain', 'Chain', 'road-rat-lookout', post('gate', -39, 29), post('chain-hut', -33, 35), sleep('chain-hut', -35, 35)),
+  // Chain sleeps on the door side of his hut: the road hatch's inside sill ramp runs across the far side.
+  row('chain', 'Chain', 'road-rat-lookout', post('gate', -39, 29), post('chain-hut', -33, 35), sleep('chain-hut', -32.3, 36.3)),
   row('ma-clutch', 'Ma Clutch', 'tin-cook', post('flat-tyre', 164, -16.9, 'cook', 0, Math.PI), post('flat-tyre', 164, -16.9, 'cook', 0, Math.PI),
     sleep('flat-tyre', 162, -24)),
   row('magpie', 'Magpie', 'walker-2', post('magpie-shed', 72, -4), post('magpie-shed', 72, -4), sleep('magpie-shed', 72, -3, 3.6)),
@@ -48,7 +49,8 @@ export const WALL_TOWN_PEOPLE = Object.freeze([
     post('market', 38 + i * 11, -7), post('outside', -100 - i * 3, 29), post('outside', -100 - i * 3, 29), {leaves: true})),
   ...Array.from({length: 3}, (_, i) => row('ratchet-mother-' + (i + 1), 'A mother', 'walker-2',
     post('wash-house', 46 + i * 3, -61, 'scrub'), motherHome(i, 'sit'), motherHome(i, 'sleep'))),
-  row('ratchet-back-guard', 'A guard', 'road-rat-lookout', post('back-door', 26, -16), bar(20), home(4, 0)),
+  // Bar seat 20 is worker 1's place by the band, so the back guard drinks at seat 19.
+  row('ratchet-back-guard', 'A guard', 'road-rat-lookout', post('back-door', 26, -16), bar(19), home(4, 0)),
   row('ratchet-stores-guard', 'A guard', 'road-rat-lamp', post('stores-gate', 84, 14), post('pie', 150, -15), post('round', 84, 14)),
   row('ratchet-relief-guard', 'A guard', 'road-rat-lookout', post('gate-yard', -8, 33), post('gate', -39, 29), post('chain-hut', -33, 35, 'sit')),
   row('ratchet-lamp-guard', 'A guard', 'road-rat-lamp', post('gate-yard', -4, 33), post('back-door', 26, -16), post('round', 26, -16)),
