@@ -1350,18 +1350,6 @@ tasks:
     details: "docs/board/cards/RADIO-DESIGN.md"
 
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
-  - id: RETIRED-STRANDS-REMOVE
-    title: "Remove the Ships, Sea Works, railway, Notice Board and peace strands, keeping one paragraph of each idea"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RETIRED-STRANDS-REMOVE.md"
-
   - id: RETIRED-EVERBURN-REMOVE
     title: "Remove the Everburn's six-job flow, its notice board, screens and suites, keeping every part Five Cold Nights and the gas run use"
     owner: "claude"
