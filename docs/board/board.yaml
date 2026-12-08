@@ -1224,10 +1224,21 @@ tasks:
     owner: "claude"
     lane: "QA"
     size: "M"
-    status: "backlog"
+    status: "building"
+    claimed_by: "claude-night-rules-2026-12-08"
     needs: []
     locks: []
     details: "docs/board/cards/SALT-MILE-AND-TOLL.md"
+
+  - id: WHITES-NIGHT-HAZE
+    title: "At night in the open land a pale band of haze stands against the dark sky over the Whites"
+    owner: "claude"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/WHITES-NIGHT-HAZE.md"
 
   - id: LONG-HAUL-ESCORT-STAKES
     title: "The long haul's escort legs have nothing to do and nothing to lose"
