@@ -1279,16 +1279,6 @@ tasks:
     locks: []
     details: "docs/board/cards/LONG-HAUL-ESCORT-STAKES.md"
 
-  - id: ASH-WAGON-FIXES
-    title: "The ash wagon: wrecked escorts keep hunting tags, Rell waits for dark unsaid, and the defence needs a fair drive"
-    owner: "claude"
-    lane: "QA"
-    size: "M"
-    status: "backlog"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ASH-WAGON-FIXES.md"
-
   - id: HOME-SNEAKS-LAMP-AND-TOWER
     title: "Home Ground's sneaks ignore a lit lamp without a manned tower, and the tower cannot see the yard"
     owner: "claude"
