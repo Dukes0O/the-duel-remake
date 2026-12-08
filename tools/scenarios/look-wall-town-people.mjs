@@ -138,7 +138,59 @@ async function lookKept(context) {
   }));
   const chair = await context.screenshot('dunk-chair');
   return [{name: 'spanner-counting-house', file: spanner}, {name: 'dunk-chair', file: chair},
-    {name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate}];
+    {name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate},
+    ...await lookClose(context, put)];
+}
+
+// WALL-KEPT-LOOK: a close picture of each dress he can wear and each kind of load he can carry, by day in the Market.
+// A camera is [ahead, toward his right hand, up] from his feet, as is the point it looks at.
+export const CLOSE_PICTURES = [
+  {name: 'close-apron-front', dress: 'apron', from: [2, .35, 1.4], to: [0, 0, .95]},
+  {name: 'close-apron-stride', dress: 'apron', stride: .62, from: [0, 2.3, 1.05], to: [0, 0, .85]},
+  {name: 'close-apron-back', dress: 'apron', from: [-1.8, .6, 1.5], to: [0, 0, 1.05]},
+  {name: 'close-armband', dress: 'armband', from: [-.9, -1.3, 1.65], to: [0, -.2, 1.3]},
+  {name: 'close-jacket', dress: 'jacket', from: [2, .35, 1.4], to: [0, 0, 1.05]},
+  {name: 'close-tag', dress: 'tag', from: [2, .35, 1.4], to: [0, 0, 1.05]},
+  ...['fireworks', 'rockets', 'glasshouse', 'mall-road', 'panels'].map(kind =>
+    ({name: 'close-crate-' + kind, dress: 'own', cargo: [kind], from: [1.75, 1.05, 1.75], to: [.47, 0, .95]})),
+  {name: 'close-crates-two', dress: 'apron', cargo: ['fireworks', 'rockets'], from: [1.75, 1.05, 1.9], to: [.47, 0, 1.1]},
+  {name: 'close-crate-behind', dress: 'apron', cargo: ['glasshouse'], stride: .62, from: [-2.4, .7, 2.2], to: [.4, 0, 1]},
+];
+
+async function lookClose(context, put) {
+  const pictures = [];
+  for (const picture of CLOSE_PICTURES) {
+    await context.evaluate(source((record, picture) => {
+      const app = window.__qaApp, job = app.duel.state.arena.worldJob;
+      record.kept.cargo = picture.cargo ?? [];
+      job.open.world.open.wallTown = record;
+      job.open.parts.people = {...job.open.parts.people, cast: [], active: null,
+        townVisit: {notice: {dress: picture.dress}, ...(picture.dress === 'tag' ? {tag: {hung: true}, admitted: true} : {})}};
+    }, newTownRecord(), picture));
+    await context.evaluate(put(104, -16, 0, 300, 2.4));
+    await context.evaluate(source(picture => {
+      const app = window.__qaApp, state = app.duel.state, f = state.fighter, job = state.arena.worldJob;
+      // A walk is held through the picture: a drawn frame with no key down stands him still.
+      if (picture.stride) { app.keys.KeyW = true; app.advance(picture.stride); }
+      else app.advance(.3);
+      const worn = job.open.parts.people.townVisit.notice.worn;
+      if (worn !== picture.dress) throw Error(`He wears ${worn}, not ${picture.dress}, for ${picture.name}`);
+      if (JSON.stringify(job.open.world.open.wallTown.kept.cargo) !== JSON.stringify(picture.cargo ?? []))
+        throw Error('The load changed before ' + picture.name);
+      const ahead = [Math.sin(f.yaw), Math.cos(f.yaw)], hand = [Math.cos(f.yaw), -Math.sin(f.yaw)];
+      const at = ([a, r, up]) => [f.x + ahead[0] * a + hand[0] * r, (f.groundY ?? f.y) + up, f.z + ahead[1] * a + hand[1] * r];
+      app.inspectionCamera = {position: at(picture.from), target: at(picture.to)};
+    }, picture));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    // What he wears is cut from his drawn figure and follows it; the stand-in shape would not prove that.
+    const following = await context.evaluate(source(() =>
+      window.__render.scene.getObjectByName('Ratchet/kept carry')?.userData.following ?? null));
+    if (['apron', 'armband'].includes(picture.dress) && following === null)
+      throw Error(`The ${picture.dress} does not follow his drawn figure in ${picture.name}`);
+    pictures.push({name: picture.name, file: await context.screenshot(picture.name), following});
+    await context.evaluate(source(() => { window.__qaApp.keys.KeyW = false; }));
+  }
+  return pictures;
 }
 
 export const PICTURES = [

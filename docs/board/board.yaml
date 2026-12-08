@@ -1071,19 +1071,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-APPRENTICE-HEARTH-PRESS.md"
 
-  - id: WALL-KEPT-LOOK
-    title: "The works apron reads as an apron and a carried crate as a crate with its mark"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud session, branch `cloud/WALL-KEPT-LOOK`, the Ratchet line, a new cloud session), since 14:05, 6 December 2026"
-    needs: []
-    locks: ["wall-town-look"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-KEPT-LOOK.md"
-
   - id: WALL-PEOPLE-POSTS
     title: "Ratchet: the eleven posts nobody can reach and the seven that need too long a search, decided post by post"
     owner: "claude-cloud"
@@ -1096,6 +1083,31 @@ tasks:
     locks: ["wall-town"]
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-POSTS.md"
+
+  # Left over from WALL-KEPT-LOOK (closed 8 December 2026).
+  - id: WALL-DRESS-LOOK
+    title: "Ratchet: the work jacket and the hung tag drawn on him"
+    owner: "claude"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-DRESS-LOOK.md"
+
+  - id: WALL-ASKS-LOOK
+    title: "Ratchet: Spanner drawn as herself, Dunk's chair with a back and a standing lamp, Sump seated in a pen with wire"
+    owner: "claude"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [WALL-PEOPLE-POSTS]
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-ASKS-LOOK.md"
 
   - id: LAMP-PLAY
     title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"
@@ -1406,3 +1418,44 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/RETIRED-METHODS-AUDIT.md"
+
+  # Kyle, 8 December 2026: people come out with tube arms, no hands and knees that bend backward, because nothing built
+  # or checked a person whole. docs/ART_LINE.md, "A person, whole, before any detail", and tools/people-limits.mjs.
+  - id: PEOPLE-MOTION-CREW
+    title: "The crew rig's knees bend forward, its walk and run follow the ground, and a carried crate sits in the hands"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude, in its own session, since 8 December 2026"
+    needs: []
+    locks: ["crew-rig"]
+    details: "docs/board/cards/PEOPLE-MOTION-CREW.md"
+
+  - id: PEOPLE-MOTION-STORY
+    title: "Story people run on planted feet, stand still when they stop, and no joint bends past what a body allows"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude, in its own session, since 8 December 2026"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PEOPLE-MOTION-STORY.md"
+
+  # Found by PEOPLE-WHOLE-CHECK, 8 December 2026: the people who still own an old figure have no rebuild card.
+  - id: PEOPLE-REBUILD-OWN-BODIES
+    title: "Bodies of their own for the people still on old figures: Finch, Hetty, Bern, Sump, the growers, the Road Rats, Tin Town's three, the Bolts and Spokes, Brian, the town's crowd"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"

@@ -8,6 +8,7 @@ import {createFlameMaterial, createGroundGlowMaterial, createScrapWear} from '..
 import {createGrainWear} from './dace-look-kit.js';
 import {corrugatedSurface} from './home-hens-look.js';
 import {dressTown, isTownBus, townWreck} from './wall-town-detail.js';
+import {createKeptCarry} from './wall-town-kept-look.js';
 import {roomCamera} from '../building-view.js';
 import {townBandPlaying} from '../wall-town-people-rule.js';
 
@@ -415,49 +416,17 @@ export function buildWallTown(town, inspectWalkingPart) {
     fixtures.add(lid);
   }
 
-  const load = new THREE.Group();
-  load.name = 'Ratchet/carried load';
-  const wood = new THREE.MeshStandardMaterial({color: 0x68513a, roughness: .9});
-  const steel = new THREE.MeshStandardMaterial({color: 0x626767, roughness: .8});
-  const loads = [0, 1].map(i => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(.67, .39, .42), wood);
-    mesh.position.y = i * .39;
-    load.add(mesh);
-    return mesh;
-  });
-  const whistler = new THREE.Mesh(new THREE.CylinderGeometry(.15, .22, 1.6, 10).rotateZ(Math.PI / 2), steel);
-  load.add(whistler);
-  const bonnet = new THREE.Mesh(new THREE.BoxGeometry(1.18, .12, .73, 4, 1, 3), steel);
-  bonnet.rotation.x = -.24;
-  load.add(bonnet);
-  load.visible = false;
-  fixtures.add(load);
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(.37, .64), new THREE.MeshStandardMaterial({
-    color: 0xa69878, roughness: 1, side: THREE.DoubleSide,
-  }));
-  apron.name = 'Ratchet/worn apron';
-  apron.visible = false;
-  fixtures.add(apron);
+  // What he wears and carries, drawn on his figure (wall-town-kept-look.js, WALL-KEPT-LOOK).
+  const carry = createKeptCarry();
+  fixtures.add(carry.group);
   group.userData.updateKeptDriver = (kept, worn, here, drawnShift, asks) => {
     const yaw = here.wallTownYaw;
-    const onFoot = Number.isFinite(yaw);
-    const bonnetCarried = asks?.bonnet === 'carried';
-    load.visible = onFoot && (bonnetCarried || !!kept?.cargo.length);
-    apron.visible = onFoot && worn === 'apron';
-    if (!load.visible && !apron.visible) return;
-    const lift = drawnShift?.(here.x, here.z, here.y, undefined, group) ?? 0;
-    const place = (mesh, distance, height) => {
-      mesh.position.set(here.x - origin.x + Math.sin(yaw) * distance, here.y + height + lift,
-        here.z - origin.z + Math.cos(yaw) * distance);
-      mesh.rotation.y = yaw;
-    };
-    if (apron.visible) place(apron, .177, 1.13);
-    if (load.visible) {
-      place(load, .49, 1.03);
-      bonnet.visible = bonnetCarried;
-      whistler.visible = !bonnetCarried && kept?.cargo[0] === 'whistler';
-      loads.forEach((mesh, index) => {mesh.visible = !bonnetCarried && !whistler.visible && index < (kept?.cargo.length ?? 0);});
-    }
+    if (!Number.isFinite(yaw)) return carry.hide();
+    let lift = null;
+    // His figure stands on the drawn ground; the town's own group is lifted a little above it.
+    const at = {x: here.x - origin.x, z: here.z - origin.z, yaw,
+      get y() { lift ??= drawnShift?.(here.x, here.z, here.y, undefined, group) ?? 0; return here.y + lift - group.position.y; }};
+    carry.update({kept, worn, asks, at, world: here});
   };
   group.userData.cutawaySets = cutawaySets;
   group.userData.roomThings = roomThings;
