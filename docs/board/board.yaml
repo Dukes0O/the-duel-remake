@@ -1299,15 +1299,6 @@ tasks:
     locks: []
     details: "docs/board/cards/HOME-SNEAKS-LAMP-AND-TOWER.md"
 
-  - id: QA-NIGHT-1-LOOK-DOOR
-    title: "night-1-look: neither the door nor the cart is in view at 40 m"
-    owner: "claude"
-    lane: "TOOLS"
-    size: "S"
-    status: "backlog"
-    needs: []
-    details: "docs/board/cards/QA-NIGHT-1-LOOK-DOOR.md"
-
   - id: QA-SCABLANDS-MAP-TIMING
     title: "The map slice timing check failed while other browser work was running"
     owner: "claude"
