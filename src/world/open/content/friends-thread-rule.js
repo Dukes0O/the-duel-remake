@@ -5,6 +5,7 @@ import {nameOf} from '../register.js';
 import {prepareThreadMission} from '../parts/missions.js';
 
 const pointOf = view => view.player?.position ?? view.player;
+const DRIVEN_HINT = 'Say what you will do here, or drive to its place marked on the map.';
 const inMode = (by, view) => by === 'foot' ? view.onFoot : by === 'car' ? !view.onFoot : true;
 
 export function friendLines(id, rows, rule) {
@@ -47,6 +48,7 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     state.since = seconds;
     state.work = 0;
     state.offered = false;
+    state.marked = '';
   }
   const placeAt = (place, cast) => config.place(place, world) ?? context.placeAt(place, cast);
   // A storyline that comes round again (a rematch) names each round, so that its beats are entered afresh.
@@ -184,12 +186,18 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
   const sceneId = id + '/' + beatId + '/decision';
   const available = (beat.choices ?? []).filter(row => rule.ask(row.when));
   const spoken = available.filter(row => !destinations[row.id]);
-  if (staging.identifyDestinations && !state.offered) {
-    out.requests.push({type:'missionDestinations', id:sceneId,
-      places:Object.entries(destinations).map(([id, row]) => ({id, name: row.name, ...placeAt(row.at, record.cast)}))});
-    state.offered = true;
+  const driven = available.filter(row => destinations[row.id]);
+  // The map marks each place a choice open now is made at, by name, and marks again when that changes
+  // (ROADBLOCK-PLAN-AND-GAP: the Ring is marked only once Gasket offers the spikes).
+  const marked = driven.map(row => row.id).join(',');
+  if (staging.identifyDestinations && marked !== state.marked) {
+    out.requests.push({type:'missionDestinations', id:sceneId, places:driven.map(row => ({id: row.id,
+      name: destinations[row.id].name, ...placeAt(destinations[row.id].at, record.cast)}))});
+    state.marked = marked;
   }
-  const accepted = visiting ?? spoken.find(row => view.jobEvents?.some(
+  // A talk lists the driven choices as well as the spoken ones, and saying one chooses it as driving there does, so
+  // no talk offers only the choice that gives up (ROADBLOCK-PLAN-AND-GAP).
+  const accepted = visiting ?? available.find(row => view.jobEvents?.some(
     event => event.type === 'talkChoice' && event.id === sceneId + '/' + row.id));
   if (accepted) {
     say('choice/' + accepted.id, accepted.lines);
@@ -210,7 +218,8 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     out.requests.push({type: 'talk', threadPriority: true, id: sceneId, speaker: staging.speaker ?? 'you',
       ...(staging.radio ? {radio: true} : {}), ...(at && {at}), within: at ? staging.talkWithin : staging.within ?? 12,
       scene: {id: sceneId, ...(lines.length ? {lines} : {}),
-        choices: spoken.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});
+        ...(driven.length ? {choiceHint: DRIVEN_HINT} : {}),
+        choices: available.map(row => ({id: sceneId + '/' + row.id, words: row.words, detail: row.plain}))}});
   }
   return out;
 }

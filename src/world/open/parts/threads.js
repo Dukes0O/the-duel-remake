@@ -54,6 +54,7 @@ import daceStory from '../../../story/threads/content/dace-goes-looking.js';
 import {DACE_ID, DACE_PLACES} from '../content/dace-goes-looking-places.js';
 import {daceCanCast, daceSignIsOut, daceStep} from '../content/dace-goes-looking-rule.js';
 import {FRIEND_STORIES, friendStory, friendsPlace, friendsExtraSigns} from '../content/friends-threads.js';
+import {ROADBLOCK_ID, roadblockGapSolids} from '../content/rolling-roadblock-places.js';
 import {friendsStep} from '../content/friends-thread-rule.js';
 
 import {FIND_STORIES, findStory, findsPlace, findsAtBankedHearth, findsFrame} from '../content/finds-threads.js';
@@ -958,6 +959,13 @@ export function createThreadsPart(threads) {
       if (!!previous.tollParked !== !!showParked) requests.push({type: 'missionLookouts', id: TOLL_ID + '/gate',
         group: 'road-rats', posts: showParked ? tollParkedCars(world, tollRecord, fighting) : []});
       state.tollParked = !!showParked;
+      // The wrecks at the rolling roadblock's gap stand across the East Road from its start until it ends
+      // (ROADBLOCK-PLAN-AND-GAP).
+      const roadblock = enabled && world.open.threads[ROADBLOCK_ID];
+      const gapStanding = !!roadblock && !roadblock.end;
+      if (gapStanding !== !!previous.roadblockGap) requests.push({type: 'solids', id: ROADBLOCK_ID + '/wrecks',
+        solids: gapStanding ? roadblockGapSolids(world, scablandsSurfaceHeightAt) : []});
+      state.roadblockGap = state.places.roadblockGap = gapStanding;
       const pass = gateStanding && unusedTollPass(world);
       if (pass && !view.onFoot && pastTollPole(view.carPosition)) choices.push({id: pass, effects: [mark(pass)]});
       const signs = [...liveSigns(availableThreads.filter(thread => thread !== runaway || runawayVisible),

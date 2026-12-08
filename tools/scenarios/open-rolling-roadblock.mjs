@@ -1,5 +1,5 @@
-// One memory-only dusk: see Finch's cart in the ditch, hear him out, watch the trucks from the Crow's Step, hold the gap
-// between the wrecks and leave the week of cool trips to the growers.
+// One memory-only dusk: see Finch's cart in the ditch, hear him out from the car, watch the trucks from the Crow's Step,
+// hold the opening between the wrecks until the trucks jam, and leave the week of cool trips to the growers.
 import {newWorld} from '../../src/world/open/open-record.js';
 import {applyEffects} from '../../src/world/open/open-effects.js';
 import {sitePosition} from '../../src/world/open/site-rule.js';
@@ -18,17 +18,15 @@ export async function run(context) {
   const point = spot => roadblockPlace(spot, world);
   const ditch = point('ditch'), gap = point('gap'), lookout = sitePosition('crows-step', world.open.landSeed);
   const approach = {x: ditch.x + (ditch.x - gap.x) / 2, z: ditch.z + (ditch.z - gap.z) / 2};
-  // The car holds the gap from five metres to one side of it.
-  const holding = {x: gap.x - Math.cos(gap.heading) * 5, z: gap.z + Math.sin(gap.heading) * 5};
   const {evaluate, wait, use, walk} = await openFriendsScenario(context, id, world, approach, ditch);
   await evaluate('advance', 3.5);
   await wait('phase', id, 'finch');
   await evaluate('placeCar', ditch, gap);
   await evaluate('advance', .5);
   await wait('phase', id, 'plan');
-  await use(.6);
-  await walk(point('finch'));
+  // Finch's plan opens from the car: the Crow's Step is chosen by driving there (ROADBLOCK-PLAN-AND-GAP).
   await evaluate('advance', .5);
+  await context.screenshot('rolling-roadblock-plan-marked');
 
   await evaluate('placeCar', lookout, gap);
   await evaluate('advance', .5);
@@ -43,9 +41,14 @@ export async function run(context) {
   await evaluate('placeCar', point('inside'), gap);
   await evaluate('advance', .5);
   await wait('mission', id + '/gap');
-  await evaluate('placeCar', holding, point('roadblock-turn'));
-  await context.screenshot('rolling-roadblock-holding-the-gap');
-  for (let stretch = 0; stretch < 10; stretch++) await evaluate('advance', 5);
+  // In the opening between the wrecks, facing the way the trucks come back from their turn.
+  await evaluate('placeCar', gap, point('roadblock-turn'));
+  await evaluate('advance', .5);
+  await context.screenshot('rolling-roadblock-gap-between-the-wrecks');
+  // After a clean watch the trucks come from 290 m at 10 m/s and jam at the wrecks after about 28 s.
+  for (let stretch = 0; stretch < 6; stretch++) await evaluate('advance', 5);
+  await context.screenshot('rolling-roadblock-trucks-jammed');
+  for (let stretch = 0; stretch < 4; stretch++) await evaluate('advance', 5);
   await wait('phase', id, 'week-open');
 
   await evaluate('placeCar', ditch, gap);

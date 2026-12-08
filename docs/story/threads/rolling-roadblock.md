@@ -54,7 +54,7 @@ Continue to `plan`.
 
 ### Scene 3. Which road to take
 
-Finch points up to the Crow's Step. By the roadside the driver can see the line of track to the first wreck. The driver chooses by driving: up to the Crow's Step, to the Ring, to the gap between the wrecks, to the burn edge, or away from the road. Coming back from the Ring or the lookout does not start a fight.
+Finch points up to the Crow's Step. By the roadside the driver can see the line of track to the first wreck. The driver chooses by driving, or by saying it to Finch: up to the Crow's Step, to the Ring, to the gap between the wrecks, to the burn edge, or away from the road. Each place is marked on the map by name as soon as Finch has spoken, and the gap's name, "The gap, past the Girder Bridge", says which way to go. Coming back from the Ring or the lookout does not start a fight.
 
 > **Finch:** *(when `salt-mile/won-clean`)* Lug is in the middle truck now. I heard him tell the others he'd leave room for the driver who beat him fair on the salt, but only once.
 
@@ -100,9 +100,15 @@ From the Crow's Step the three engines sound like one. Below, their lamps line u
 
 ### Scene 5a. Run the gap
 
-At dusk the middle truck bears down on the car. Ahead, the gap is only wide enough for one truck. From the lookout's inside approach the car can reach it before the trucks line up. If the driver unrolls Gasket's spikes, the last truck backs off. If Lug knows the driver, he eases up once. Two trucks that try to turn in together grind their bumpers into the wrecks and wedge sideways.
+Four stacks of wrecks narrow the East Road to an opening one truck wide. At dusk the three trucks come back from their turn abreast and bear down on the gap. From the lookout's inside approach the car can reach it before the trucks line up. If the driver unrolls Gasket's spikes, the last truck backs off. If Lug knows the driver, he eases up once. When the car is in the opening as they arrive, the trucks try to turn in together, grind their bumpers into the wrecks and wedge sideways, and the car holds the opening until they give up.
 
 > *They can take up a whole road, but they can't take up a gap wider than one truck.*
+
+> *I'll stop the car between the wrecks before their lamps get here, and stay there until they give up.*
+
+When the trucks jam:
+
+> *They've turned in together and jammed against the wrecks. I'll keep the car right here.*
 
 **The gap is run.** Continue to `week-open`.
 
@@ -195,7 +201,9 @@ daylight. The gap buys a week. Drawing the Ash Men down ends the blockade at the
 Two sittings of about six minutes cover the dusk watch and the first run, or one sitting if the driver goes straight
 to the road. A return gap run takes a third sitting of about four minutes. Reuse the truck, the cart, beans, wrecks,
 lookout lamps, chase and road solids. The one new thing to make is the borrowed strip of folding road spikes.
-OPEN-T-ROADBLOCK stages three trucks in the squeeze and makes the chase pass the lookout before it can count as away.
+The gap is its own play (`src/world/open/content/gap-mission.js`, ROADBLOCK-PLAN-AND-GAP): the trucks come back from
+their turn, and the car must be in the opening when they reach the wrecks, then hold it. The chase must pass the
+lookout before it can count as away.
 At the lookout, eight continuous seconds in the beam give the car away. A sighting still gives the turn location,
 but the alerted Rats line up sooner. Use the clean scout's inside approach if earned, let the player retrieve the
 borrowed spikes before leaving and let Lug lift only once across the encounter. A pass opens seven banked nights.

@@ -3055,7 +3055,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       deferCheckpointRecovery, threadSearchCast: worldJob.threadSearchCast, missionLookoutPosts: threadMission?.state.route.posts,
       roadEncounter: worldJob.open.parts.checkpoints?.encounter,
       finchRide: worldJob.open.parts.checkpoints?.finchRide,
-      ...(threadMission?.mission.kind === 'squeeze' ? {missionWeapons: state.combat?.cooldowns} : {}),
+      ...(['squeeze', 'gap'].includes(threadMission?.mission.kind) ? {missionWeapons: state.combat?.cooldowns} : {}),
       ...(checkpointsEnabled && {threadMission, threadConvoy: worldJob.threadConvoy,
         friendScenes: worldJob.open.parts.threads?.friends}),
       missionBoard: duel.featureFlags?.enabled('mission-board') === true,

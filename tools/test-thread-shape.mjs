@@ -59,7 +59,8 @@ const COUNTS = {
   // OPEN-WRITE-4 adds three second-shelf storylines. OPEN-T-ROAD (6 December 2026) adds Finch's later line for a try
   // that failed, and Rell's two later lines for going home first and for the learned back road.
   'long-haul': {lines: 26, thoughts: 11, questions: 0, choices: 10},
-  'rolling-roadblock': {lines: 18, thoughts: 10, questions: 0, choices: 7},
+  // ROADBLOCK-PLAN-AND-GAP (7 December 2026) adds the thought that says how to hold the gap, and the one when the trucks jam.
+  'rolling-roadblock': {lines: 18, thoughts: 12, questions: 0, choices: 7},
   'ash-wagon': {lines: 22, thoughts: 10, questions: 0, choices: 7},
   // OPEN-WRITE-5 adds three second-shelf storylines.
   'salt-mile': {lines: 19, thoughts: 9, questions: 0, choices: 6},

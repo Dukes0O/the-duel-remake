@@ -37,6 +37,10 @@ const insideSide = seed => {
 // The East Road crosses a gully on a bridge just below the Crow's Step, so the gap is on firm road past it.
 const DITCH = -150, GAP = 240, EXIT = 300, TURN = 390;
 const LUG_ROOM = 60, OUT_OF_TOWN = 800;
+// The gap (ROADBLOCK-PLAN-AND-GAP): four wreck stacks across the road leave an opening about 6.5 m wide, one truck wide.
+// At dusk the trucks come back from their turn abreast, from 230 m beyond the gap, and stop jammed 9 m short of it.
+const GAP_WRECK_SIDES = [-10.5, -5.2, 5.2, 10.5];
+const TRUCKS_FROM = 230, SCOUTED_ROOM = 60, ALERTED_ROOM = -60, LUG_GAP_ROOM = 30, TRUCK_LANES = [-3.6, 0, 3.6];
 
 export function roadblockPlace(place, world) {
   const seed = world.open.landSeed;
@@ -63,28 +67,38 @@ export function roadblockPlace(place, world) {
   })[spot] ?? null;
 }
 
+// The wreck stacks either side of the opening, each lying along the road.
+export const roadblockGapWrecks = world => GAP_WRECK_SIDES.map(side => below(world.open.landSeed, GAP, side));
+export const roadblockGapSolids = (world, heightAt) => roadblockGapWrecks(world).map((at, index) => ({
+  ...at, id: ROADBLOCK_ID + '/wreck/' + index, kind: 'prop', shape: 'box', base: heightAt(at.x, at.z),
+  halfX: 1.85, halfZ: 3, height: 2}));
+
 const marked = (world, name) => world.ledger.marks.includes(ROADBLOCK_ID + '/' + name);
 // The trucks run at dusk. By day the player can wait for it; once dark has come, the next dusk is after the hearth.
 const dusk = {wait: view => ['dawn', 'day'].includes(view.partOfDay) && DUSK_START};
-const atFinch = {at: rr('finch'), by: 'foot', within: 2.5, speaker: 'finch'};
-const byCar = (at, within) => ({at, by: 'car', within});
+// Finch's plan opens once his lines have been heard at the ditch, from the car or on foot; what is said to him is said
+// on foot beside him. Each driven plan is marked on the map by name (ROADBLOCK-PLAN-AND-GAP).
+const atFinch = {at: rr('ditch'), within: 40, talkAt: rr('finch'), talkWithin: 2.5, speaker: 'finch',
+  identifyDestinations: true};
+const byCar = (at, within, name) => ({at, by: 'car', within, ...(name ? {name} : {})});
+const GAP_NAME = 'The gap, past the Girder Bridge';
 export const rollingRoadblock = {
   story,
   place: roadblockPlace,
   sign: {...story.sign, at: rr('ditch')},
   scenes: {
     finch: {at: rr('ditch'), within: 40},
-    // The driver chooses by driving: the gap is chosen at its inside approach, off the road, so driving along the East
-    // Road does not choose it. Leaving the road to the trucks is said to Finch.
+    // The driver chooses by driving there or by saying it to Finch: the gap is chosen at its inside approach, off the
+    // road, so driving along the East Road does not choose it.
     plan: {...atFinch, destinations: {
-      watch: byCar('crows-step', 60), borrow: byCar('bus-ring', 90),
-      gap: byCar(rr('inside'), 15), burn: byCar('burn-edge-turn', 30),
+      watch: byCar('crows-step', 60, "The Crow's Step"), borrow: byCar('bus-ring', 90, 'The Bus Ring'),
+      gap: byCar(rr('inside'), 15, GAP_NAME), burn: byCar('burn-edge-turn', 30, 'The burn edge'),
     }},
     ring: {at: 'bus-ring', within: 90},
     watch: {...byCar('crows-step', 60), ...dusk},
     gap: {...byCar(rr('gap'), 40), ...dusk},
     chase: {...byCar('burn-edge-turn', 40), ...dusk},
-    'week-open': {...atFinch, destinations: {'take-gap-again': byCar(rr('inside'), 15)}},
+    'week-open': {...atFinch, destinations: {'take-gap-again': byCar(rr('inside'), 15, GAP_NAME)}},
   },
   reports: {glasshouse: ['glasshouse', 'cart'], 'tin-town': rr('rell')},
   // Finch goes into the ditch while the player is out on the roads, so the director offers this trouble to a driver out
@@ -95,20 +109,19 @@ export const rollingRoadblock = {
   },
   mission(mission, context, record, rule) {
     const lug = rule.ask(mission.rule.liftOnce) && !marked(context.world, 'ran-the-gap-again');
-    if (mission.kind === 'squeeze') {
-      const gap = roadblockPlace('wreck-gap', context.world), far = roadblockPlace('roadblock-gap-exit', context.world);
-      const along = {x: gap.x + Math.sin(gap.heading) * 3, z: gap.z + Math.cos(gap.heading) * 3, heading: gap.heading};
-      const scouted = rule.ask(mission.rule.scouted) && !rule.ask(mission.rule.alerted);
-      return {...mission, rule: {...mission.rule,
-        // The gap's line is what the trucks press on from either side; the car holds it by blocking them.
-        carts: [{id: 'gap', at: gap, promise: true, priority: 1}, {id: 'gap-far', at: along, promise: false, priority: 0}],
-        passage: far ? 'roadblock-gap-exit' : mission.rule.passage,
-        // A clean scout and Lug's lift each shorten the wait for the trucks to wedge. Alerted Rats line up sooner.
-        standing: 3 + (scouted ? 1 : 0) + (lug ? 1 : 0), holdSeconds: 45, lessForEachBeyondThree: 10,
-        outOfLineSeconds: rule.ask(mission.rule.alerted) ? 4 : 6, promiseMetres: 30,
-        // Gasket's spikes turn the last truck back, so two trucks come instead of three.
-        warned: true, extraCarsIfWarned: rule.ask(mission.rule.spikes) ? 0 : 1,
-        offerAfter: 1e6, offerWithin: 24}};
+    if (mission.kind === 'gap') {
+      const seed = context.world.open.landSeed, alerted = rule.ask(mission.rule.alerted);
+      const scouted = rule.ask(mission.rule.scouted) && !alerted;
+      // The trucks' road back from their turn to the gap: a clean scout sees them coming sooner, alerted Rats sooner still.
+      const from = TRUCKS_FROM + (scouted ? SCOUTED_ROOM : 0) + (alerted ? ALERTED_ROOM : 0);
+      const path = Array.from({length: Math.round(from / 5) + 1}, (_, i) => below(seed, GAP + from - i * 5));
+      // Gasket's spikes turn the last truck back, so two trucks come instead of three. Lug's middle truck hangs back once.
+      const lanes = rule.ask(mission.rule.spikes) ? TRUCK_LANES.slice(0, 2) : TRUCK_LANES;
+      const standing = (scouted ? 1 : 0) + (lug ? 1 : 0);
+      return {...mission, rule: {...mission.rule, path, lanes, lags: lanes.map((_, i) => lug && i === 1 ? LUG_GAP_ROOM : 0),
+        speed: 10, stopMetres: 9, inGapMetres: 3.5, holdMetres: 6,
+        // A clean scout and Lug's lift each take five seconds off the hold.
+        holdSeconds: 20 - 5 * standing, outOfLineSeconds: alerted ? 4 : 6}};
     }
     // The trucks' lamps swing slowly enough that a car lingering on the Crow's Step sits in a beam for its eight
     // seconds; at the written twelve-second turn no car could ever be lit for that long.

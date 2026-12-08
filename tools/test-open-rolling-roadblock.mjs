@@ -15,7 +15,7 @@ import {sitePosition, siteSpot} from '../src/world/open/site-rule.js';
 import {DUSK_START} from '../src/world/open/day-rule.js';
 import {lookoutSees} from '../src/world/open/content/mission-kinds.js';
 import {scablandsSurfaceHeightAt, scablandsFloorsAt} from '../src/world/scablands-ground.js';
-import {roadblockPlace} from '../src/world/open/content/rolling-roadblock-places.js';
+import {roadblockPlace, roadblockGapWrecks} from '../src/world/open/content/rolling-roadblock-places.js';
 import {playFriendsHeadless, pageFunctions, pageSource} from './open-friends-harness.mjs';
 import {run as scenario} from './scenarios/open-rolling-roadblock.mjs';
 
@@ -81,8 +81,9 @@ const toldBy = frame(seen.open, ditch);
 assert.equal(record(toldBy.open).beat, 'plan');
 assert.equal(said(toldBy).length, 4);
 
-// 3. Finch stands by his cart. Walking up to him starts the plan; leaving the road to the trucks is said to him, and
-// every other choice is made by driving.
+// 3. Finch stands by his cart. His plan opens once his lines are heard at the ditch, from the car or on foot: each
+// place a plan is made at is marked on the map by name, and driving there chooses it. Walking up to him opens a talk that
+// holds every plan open to the driver; saying one chooses it as driving there does (ROADBLOCK-PLAN-AND-GAP).
 const cast = world => stepOpenLand(begin(world), {player: {position: finch}, carPosition: finch, checkpointsEnabled: true,
   openRoam: true, onFoot: true, partOfDay: 'day'}, .1, [peoplePart]).open.parts.people.cast.filter(row => row.id === 'finch');
 assert.equal(cast(from('plan')).length, 1, 'one Finch');
@@ -93,8 +94,22 @@ assert.ok(planLines(marks('salt-mile/won-clean')).some(text => text.startsWith('
 assert.ok(planLines(marks('whose-tools/ring-refused-the-rats')).some(text => text.includes("I'll lend you our road spikes")));
 assert.ok(!planLines(marks('whose-tools/ring-refused-the-rats', 'borrowed-spikes')).some(text => text.includes('road spikes')));
 const planned = (effects = []) => step(begin(from('plan', effects)), finch, onFoot);
+const mapMarks = result => result.requests.find(row => row.type === 'missionDestinations')?.places.map(row => row.name);
+const GAP_NAME = 'The gap, past the Girder Bridge';
+const heardFromCar = step(toldBy.open, ditch);
+assert.deepEqual(mapMarks(frame(heardFromCar, ditch)), ["The Crow's Step", GAP_NAME, 'The burn edge']);
+assert.equal(record(step(heardFromCar, inside)).beat, 'gap', 'driving to the gap chooses it without walking up to Finch');
+const ringOffered = step(begin(from('plan', marks('whose-tools/ring-refused-the-rats'))), ditch);
+assert.deepEqual(mapMarks(frame(ringOffered, ditch)), ["The Crow's Step", 'The Bus Ring', GAP_NAME, 'The burn edge'],
+  'the Ring is marked only when Gasket offers the spikes');
 const offered = frame(planned(), finch, {onFoot: true, interact: true}).requests.find(row => row.type === 'talk');
-assert.deepEqual(offered.scene.choices.map(row => row.id.split('/').pop()), ['leave']);
+assert.deepEqual(offered.scene.choices.map(row => row.id.split('/').pop()), ['watch', 'gap', 'burn', 'leave']);
+assert.match(offered.scene.choiceHint, /drive to its place marked on the map/);
+assert.equal(frame(planned(), ditch, {interact: true}).requests.find(row => row.type === 'talk'), undefined,
+  'the talk is had on foot beside Finch');
+const toldFinch = talk(planned(), 'plan', 'gap', finch, onFoot);
+assert.equal(record(toldFinch).beat, 'gap', 'saying a driven plan to Finch chooses it');
+assert.ok(has(toldFinch, 'chose/gap'));
 const left = talk(planned(), 'plan', 'leave', finch, onFoot);
 assert.equal(record(left).end, 'left');
 assert.ok(has(left, 'road-shut-at-dusk'));
@@ -110,6 +125,8 @@ assert.equal(record(toRing).beat, 'ring');
 const lent = frame(toRing, ring);
 assert.equal(record(lent.open).beat, 'plan');
 assert.ok(has(lent.open, 'borrowed-spikes'));
+assert.deepEqual(mapMarks(frame(lent.open, ditch)), ["The Crow's Step", GAP_NAME, 'The burn edge'],
+  'the Ring is no longer marked once the spikes are lent');
 assert.ok(said(lent).includes("Gasket: Here are the spikes. Bring them back when you're done, and don't leave them out for a bean cart."));
 assert.equal(record(step(lent.open, ring)).beat, 'plan', 'the spikes are lent once');
 
@@ -127,35 +144,73 @@ assert.equal(record(lingering).beat, 'plan');
 assert.ok(has(lingering, 'watched-the-turn') && has(lingering, 'lookout-seen'));
 assert.equal(record(step(planned(marks('watched-the-turn')), step_)).beat, 'plan', 'the turn is watched once');
 
-// 5. The gap: three trucks press on its line at dusk. Holding beside it wedges them; leaving it or firing first loses.
+// 5. The gap: four wreck stacks narrow the East Road to an opening one truck wide while the storyline runs. At dusk the
+// trucks come back from their turn abreast; a car in the opening when they reach the wrecks jams them, and holding it
+// wins the road. Anywhere else when they arrive, out of the opening too long, or firing first, loses it.
+const across = at => (at.x - gap.x) * Math.cos(gap.heading) - (at.z - gap.z) * Math.sin(gap.heading);
+const wrecks = roadblockGapWrecks(base());
+assert.equal(wrecks.length, 4);
+const opening = 2 * (Math.min(...wrecks.map(at => Math.abs(across(at)))) - 1.85);
+assert.ok(opening > 6 && opening < 7, 'an opening one truck wide: ' + opening.toFixed(1) + ' m');
+const gapSolids = result => result.requests.find(row => row.type === 'solids' && row.id === id + '/wrecks')?.solids;
+assert.equal(gapSolids(frame(begin(from('plan')), ditch))?.length, 4, 'the wrecks stand while the storyline runs');
+assert.deepEqual(gapSolids(frame(left, finch, onFoot)), [], 'and are gone when it ends');
 const gapMission = (effects = []) => active(step(begin(from('gap', effects)), gap, dusk));
 assert.equal(active(step(begin(from('gap')), gap)), undefined, 'the trucks run at dusk');
-assert.equal(gapMission().mission.kind, 'squeeze');
-assert.equal(gapMission().state.riders.length, 3);
-assert.equal(gapMission(marks('borrowed-spikes')).state.riders.length, 2, 'the spikes turn the last truck back');
-const hold = effects => {
-  const {rule} = gapMission(effects).mission;
-  return rule.holdSeconds - (rule.standing - 3) * rule.lessForEachBeyondThree;
-};
-assert.equal(hold([]), 45);
-assert.equal(hold(marks('watched-the-turn')), 35, 'a clean scout gets there first');
-assert.equal(hold(marks('watched-the-turn', 'lookout-seen')), 45, 'the Rats saw the lookout');
-assert.equal(hold(marks('salt-mile/won-clean')), 35, 'Lug gives room once');
-assert.equal(hold(marks('salt-mile/won-clean', 'ran-the-gap-again')), 45, 'Lug has spent his lift');
+assert.equal(gapMission().mission.kind, 'gap');
+assert.equal(gapMission().mission.rule.lanes.length, 3);
+assert.equal(gapMission(marks('borrowed-spikes')).mission.rule.lanes.length, 2, 'the spikes turn the last truck back');
+const holdOf = effects => gapMission(effects).mission.rule.holdSeconds;
+assert.equal(holdOf([]), 20);
+assert.equal(holdOf(marks('watched-the-turn')), 15, 'a clean scout gets there first');
+assert.equal(holdOf(marks('watched-the-turn', 'lookout-seen')), 20, 'the Rats saw the lookout');
+assert.equal(holdOf(marks('salt-mile/won-clean')), 15, 'Lug gives room once');
+assert.equal(holdOf(marks('salt-mile/won-clean', 'ran-the-gap-again')), 20, 'Lug has spent his lift');
+assert.equal(holdOf(marks('watched-the-turn', 'salt-mile/won-clean')), 10);
 assert.equal(gapMission(marks('lookout-seen')).mission.rule.outOfLineSeconds, 4, 'alerted Rats line up sooner');
-const holdingSpot = {x: gap.x - Math.cos(gap.heading) * 5, z: gap.z + Math.sin(gap.heading) * 5};
-let held = step(begin(from('gap')), gap, dusk);
-for (let i = 0; i < 60 && active(held); i++) held = step(held, holdingSpot, dusk, 1);
+assert.equal(gapMission().mission.rule.outOfLineSeconds, 6);
+const roadOf = effects => {
+  const {path} = gapMission(effects).mission.rule;
+  assert.ok(path.every(point => scablandsFloorsAt(point.x, point.z, []) === 1), "the trucks' road is clear of bridges");
+  return path.slice(1).reduce((sum, point, i) => sum + Math.hypot(point.x - path[i].x, point.z - path[i].z), 0);
+};
+assert.ok(Math.abs(roadOf([]) - 230) < 1);
+assert.ok(Math.abs(roadOf(marks('watched-the-turn')) - 290) < 1, 'a clean scout sees them coming sooner');
+assert.ok(Math.abs(roadOf(marks('watched-the-turn', 'lookout-seen')) - 170) < 1, 'alerted Rats come sooner');
+const trucks = result => result.requests.find(row => row.type === 'missionLookouts' && row.id === id + '/gap')?.posts;
+const fromGap = at => Math.hypot(at.x - gap.x, at.z - gap.z);
+const started = frame(begin(from('gap')), gap, dusk);
+assert.equal(trucks(started).length, 3);
+assert.ok(trucks(started).every(at => fromGap(at) > 200), 'the trucks start back at their turn');
+const atGap = {x: gap.x, z: gap.z}, aside = {x: inside.x, z: inside.z};
+let held = started.open, closest = Infinity;
+const heldLines = [];
+for (let i = 0; i < 120 && active(held); i++) {
+  const result = frame(held, atGap, dusk, .5);
+  heldLines.push(...said(result));
+  for (const at of trucks(result) ?? []) closest = Math.min(closest, fromGap(at));
+  assert.notDeepEqual(gapSolids(result), [], 'the wrecks stand through the run and its end');
+  held = result.open;
+}
 assert.equal(record(held).beat, 'week-open');
 assert.ok(has(held, 'road-open-at-dusk'));
 assert.equal(held.world.ledger.words.glasshouse, 'Friendly');
-let broke = step(begin(from('gap')), gap, dusk);
-for (let i = 0; i < 60 && active(broke); i++) broke = step(broke, {x: gap.x + 200, z: gap.z}, dusk, 1);
-assert.equal(record(broke).beat, 'lost');
-const lostLines = frame(broke, gap, dusk);
+assert.ok(heldLines.includes("They've turned in together and jammed against the wrecks. I'll keep the car right here."));
+assert.ok(closest > 7.5, 'the jammed trucks stop short of the car in the opening: ' + closest.toFixed(1) + ' m');
+let late = step(begin(from('gap')), gap, dusk);
+for (let i = 0; i < 40 && active(late); i++) late = step(late, aside, dusk, 1);
+assert.equal(record(late).beat, 'lost', 'a car beside the road when the trucks arrive loses the gap');
+const lostLines = frame(late, gap, dusk);
 assert.equal(record(lostLines.open).end, 'left');
 assert.ok(has(lostLines.open, 'pushed-off') && has(lostLines.open, 'road-shut-at-dusk'));
 assert.ok(said(lostLines).includes(`Finch: ${story.beats.lost.lines[0].words}`));
+let leaving = step(begin(from('gap')), gap, dusk);
+for (let i = 0; i < 25; i++) leaving = step(leaving, atGap, dusk, 1);
+assert.ok(active(leaving)?.state.wedged, 'the trucks have jammed');
+for (let i = 0; i < 5; i++) leaving = step(leaving, aside, dusk, 1);
+assert.ok(active(leaving), 'a few seconds out of the opening are forgiven');
+leaving = step(leaving, aside, dusk, 1);
+assert.equal(record(leaving).beat, 'lost', 'six seconds out of the opening let a truck through');
 const fired = step(step(begin(from('gap')), gap, dusk), gap, {...dusk, missionShot: true});
 assert.equal(record(fired).beat, 'lost', 'an early shot lets the trucks close the gap');
 
@@ -185,7 +240,7 @@ const later = (world, nights) => ({...world, ledger: {...world.ledger, night: wo
 const again = step(begin(later(week.world, 7)), inside);
 assert.equal(record(again).beat, 'gap');
 assert.ok(has(again, 'ran-the-gap-again'));
-assert.equal(active(step(again, gap, dusk)).mission.rule.standing, 3, 'no second lift from Lug on the return run');
+assert.equal(active(step(again, gap, dusk)).mission.rule.holdSeconds, 20, 'no second lift from Lug on the return run');
 
 // 8. Ignored for three banked nights, the trucks keep the road.
 const ignored = step(begin(later(from('sign'), 3)), {x: 0, z: 0});

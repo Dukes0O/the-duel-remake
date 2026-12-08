@@ -99,11 +99,16 @@ export default {
     gap: {
       when: {all: [{reach: 'wreck-gap'}, {part: 'dusk'}]},
       cue: 'open.roadblock.engines',
-      thoughts: ["They can take up a whole road, but they can't take up a gap wider than one truck."],
+      thoughts: ["They can take up a whole road, but they can't take up a gap wider than one truck.",
+        "I'll stop the car between the wrecks before their lamps get here, and stay there until they give up."],
       mission: {
-        id: `${ID}/gap`, kind: 'squeeze', by: 'car', minutes: 2, holds, enemy: 'road-rats', cars: 3,
-        rule: {at: 'wreck-gap', passage: 'roadblock-gap-exit', scouted: marked('watched-the-turn'),
-          alerted: marked('lookout-seen'), liftOnce: lugRespectsYou, spikes, returnSpikes: 'bus-ring'},
+        // The trucks come back from their turn abreast; the car must be in the opening when they reach the wrecks
+        // (ROADBLOCK-PLAN-AND-GAP).
+        id: `${ID}/gap`, kind: 'gap', by: 'car', minutes: 2, holds, enemy: 'road-rats', cars: 3,
+        rule: {at: 'wreck-gap', scouted: marked('watched-the-turn'), alerted: marked('lookout-seen'),
+          liftOnce: lugRespectsYou, spikes, returnSpikes: 'bus-ring', moments: ['wedged']},
+        thoughts: [{thought: "They've turned in together and jammed against the wrecks. I'll keep the car right here.",
+          moment: 'wedged'}],
         outcomes: {
           held: {cue: 'open.roadblock.through', lines: [
             {speaker: 'finch', radio: true, words: "I saw them try to turn together. Two of them are stuck sideways, and the third is towing them out one at a time."},

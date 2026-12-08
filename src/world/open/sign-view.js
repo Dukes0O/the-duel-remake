@@ -30,6 +30,7 @@ import {RADIO_ID, POCKET_ID, RADIO_MARK, radioMarked, radioPlace, pocketWrecks} 
 import {heistLampPose} from './content/mission-kinds.js';
 import {lookoutHeading} from './content/mission-kinds.js';
 import {TOLL_GATE, TOLL_ID, TOLL_WRECKS, tollPlace} from './content/mall-road-toll-places.js';
+import {roadblockGapWrecks} from './content/rolling-roadblock-places.js';
 import {createDaceLook} from './looks/dace-goes-looking-look.js';
 import {DACE_ID, DACE_LANDMARKS} from './content/dace-goes-looking-places.js';
 import {createFlagSiteView} from './looks/somebody-elses-flag-look.js';
@@ -365,7 +366,7 @@ export function createSignView({loadAsset} = {}) {
   group.add(campHeap);
   const heaps = new Map();
   const stalls = new Map();
-  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, beaconLook, boatFlare, mailLook, hangarLook, dogLook;
+  let daceLook, dryPumpLook, lightsLook, tollLook, tollBuggy, tollLamp, gapLook, beaconLook, boatFlare, mailLook, hangarLook, dogLook;
   let saltLook;
   const flare = lookoutFlare();
   group.add(flare);
@@ -527,6 +528,21 @@ export function createSignView({loadAsset} = {}) {
         tollLook = wreckageGate(drawnShift);
         group.add(tollLook.root);
       }
+      // The rolling roadblock's gap: four wreck stacks along the East Road, seen from 700 m (ROADBLOCK-PLAN-AND-GAP).
+      const gapWrecks = view.roadblockGap ? roadblockGapWrecks(open.world) : null;
+      const gapVisible = !!gapWrecks && distanceBetween(here, gapWrecks[1]) <= 700;
+      if (gapVisible && !gapLook) {
+        gapLook = new THREE.Group();
+        gapLook.name = 'The rolling roadblock gap wrecks';
+        for (const at of gapWrecks) {
+          const wreck = lookoutHeap(at);
+          wreck.scale.set(.95, .58, 1.35);
+          wreck.position.y += drawnShift?.(at.x, at.z) ?? 0;
+          gapLook.add(wreck);
+        }
+        group.add(gapLook);
+      }
+      if (gapLook) gapLook.visible = gapVisible;
       if (tollLook) {
         tollLook.root.visible = !!tollVisible;
         if (tollVisible) {
@@ -618,6 +634,7 @@ export function createSignView({loadAsset} = {}) {
       dogLook?.dispose();
       radio.dispose();
       if (tollBuggy) disposeMeshes(tollBuggy);
+      if (gapLook) disposeMeshes(gapLook);
       if (tollLamp) disposeMeshes(tollLamp);
       if (tollLook) {
         tollLook.sign?.material.map?.dispose();
