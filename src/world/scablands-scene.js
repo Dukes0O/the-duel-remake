@@ -5,6 +5,7 @@ import {shadePhotographedBody} from '../photographed-body.js';
 import {createNight1Look} from './night-1-look.js';
 import {createDotDiner, dotOvenLit} from './dot-diner-look.js';
 import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
+import {createNight1Wash} from './night-1-wash.js';
 import {createStoryPeopleView} from './story-people-view.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -854,7 +855,7 @@ export function createScablandsScene(course,options={}){
   let chapterLamp, longCold;
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
-  let night1, night2, night1Bridge, dotDiner = null;
+  let night1, night2, night1Bridge, night1Wash, dotDiner = null;
   let createOpenView;
   let openLand;   // OPEN-SHARED: the open land's drawn parts, made the first time a job begins in the open
   let peopleSeconds = 0;
@@ -1217,6 +1218,10 @@ export function createScablandsScene(course,options={}){
         group.add(night1Bridge.group);
       }
       if (night1Bridge) night1Bridge.group.visible = !!worldJob?.night1;
+      // NIGHT-1-WASH-LOOK: the Wash's soft sand, seen before the car is in it (src/world/night-1-wash.js).
+      const washDanger = worldJob?.night1 && worldJob.definition.steps.find(step => step.washDanger)?.washDanger;
+      if (washDanger && !night1Wash) { night1Wash = createNight1Wash(washDanger, group.userData.drawnGroundHeightAt); group.add(night1Wash.group); }
+      if (night1Wash) night1Wash.group.visible = !!worldJob?.night1;
       if (worldJob?.night2 && !night2) {
         night2 = createNight2Look(course);
         group.add(night2.group);
@@ -1520,7 +1525,7 @@ export function createScablandsScene(course,options={}){
     }
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose(); exileView?.dispose(); girderMen?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
-    storyPeople.dispose(); night1Bridge?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
+    storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
