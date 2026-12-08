@@ -58,7 +58,7 @@ a fifth would only have brought small touches such as a ragged hem.
   `test-combat-replays`, `test-world-composition`), the card's own `test-browser-scenarios`, and the older suites
   that name the town's drawing (`test-under-the-wall`, `test-wall-room-cutaway`, `test-wall-room-dress`,
   `test-home-hens-look`): 9 passed, 0 failed, both before and after the merge;
-- the browser scenario `look-wall-town-people`: 30 pictures, no warnings, no errors (round 4, before the merge);
+- the browser scenario `look-wall-town-people`: 30 pictures, no warnings, no errors, before and after the merge;
 - `npm run build`, `node tools/test-board.mjs` and `node tools/test-repo-hygiene.mjs`.
 
 No world signature was regenerated: the walking outlines read only the town's panels, not what he carries.
