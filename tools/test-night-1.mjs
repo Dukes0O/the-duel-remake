@@ -38,6 +38,7 @@ import {normalizeStory} from '../src/story/story-save.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {yardHomeScreen} from '../src/screen-yard-home.js';
 import {createNight1Look} from '../src/world/night-1-look.js';
+import {createNight1Wash, WASH_SAND_REACH} from '../src/world/night-1-wash.js';
 import {night1Carry, night1CarPot} from '../src/world/night-1-presentation.js';
 import {createNight1WorldCarry} from '../src/first-person-night-1.js';
 import {selectFirstPersonPresentation} from '../src/first-person-presentation.js';
@@ -2395,6 +2396,31 @@ function eastRamFixture() {
   stepWorldJob(duel, 0);
   assert.equal(state.opponents.length, 2, 'the sighting brings two real riders at the camp');
   assert(state.opponents.every(car => car.roadRider.shotRange === 42), 'the Wash keeps its existing Easy shot range');
+}
+
+// NIGHT-1-WASH-LOOK: the drawn soft sand covers every place the rule bogs a car on, and its ragged border reaches no
+// more than WASH_SAND_REACH.far past the rule's edge. Read as the drawing reads it, across the sheet's triangles.
+{
+  const danger = night1Job(29).steps.find(step => step.washDanger).washDanger, {sandRadius} = NIGHT_1_ROAD_RISK.wash;
+  const wash = createNight1Wash(danger, scablandsSurfaceHeightAt);
+  assert.equal(wash.sheet.name, 'Night 1 Wash soft sand');
+  let soft = 0;
+  for (let dz = -sandRadius - 8; dz <= sandRadius + 8; dz += .9) for (let dx = -sandRadius - 8; dx <= sandRadius + 8; dx += .97) {
+    const x = danger.sand.x + dx, z = danger.sand.z + dz, ground = scablandsDriveAt(x, z);
+    // The rule's own test (stepNight1Drive): soft ground, or the river bed within the sand's radius.
+    const bogs = ground.soft || ground.id === 'river-bed' && Math.hypot(dx, dz) <= sandRadius;
+    const drawn = wash.marginAt(x, z);
+    if (bogs) {
+      soft++;
+      assert(drawn !== null && drawn + WASH_SAND_REACH.near >= 0, `the rule's sand at ${dx.toFixed(1)}, ${dz.toFixed(1)} is drawn`);
+    }
+    if (drawn !== null && drawn + WASH_SAND_REACH.far >= 0)
+      assert(wash.margin(x, z) >= -WASH_SAND_REACH.far - .5, `sand drawn ${dx.toFixed(1)}, ${dz.toFixed(1)} lies near the rule's edge`);
+  }
+  assert(soft > 10000, 'the Wash has soft sand to draw');
+  const wreck = wash.wreck.position;
+  assert(wash.margin(wreck.x, wreck.z) > 2, 'the half-buried wreck lies in the sand');
+  wash.dispose();
 }
 
 {
