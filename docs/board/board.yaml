@@ -1097,6 +1097,31 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/WALL-PEOPLE-POSTS.md"
 
+  # Left over from WALL-KEPT-LOOK, 8 December 2026.
+  - id: WALL-DRESS-LOOK
+    title: "Ratchet: the work jacket and the hung tag drawn on him, and his arms holding the crate he carries"
+    owner: "claude"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [WALL-KEPT-LOOK]
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-DRESS-LOOK.md"
+
+  - id: WALL-ASKS-LOOK
+    title: "Ratchet: Spanner drawn as herself, Dunk's chair with a back and a standing lamp, Sump seated in a pen with wire"
+    owner: "claude"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [WALL-KEPT-LOOK, WALL-PEOPLE-POSTS]
+    locks: ["wall-town-look"]
+    flag: "under-the-wall"
+    details: "docs/board/cards/WALL-ASKS-LOOK.md"
+
   - id: LAMP-PLAY
     title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"
     owner: "claude"
