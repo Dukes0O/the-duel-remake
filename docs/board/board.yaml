@@ -1232,15 +1232,6 @@ tasks:
     locks: []
     details: "docs/board/cards/BOXES-ASIDE-LOOK.md"
 
-  - id: CARS-ON-THE-ROAD
-    title: "Measure whether cars' tyres sink into the road's drawn surface in the Scablands, as people's boots did"
-    owner: "claude"
-    lane: "QA"
-    size: "S"
-    status: "ready"
-    needs: []
-    details: "docs/board/cards/CARS-ON-THE-ROAD.md"
-
   # The borrowers, cut into batches by Claude on 7 December 2026 (PEOPLE-REBUILD-BORROWERS). Codex photographs every
   # person still to be rebuilt; Claude builds the bodies one batch at a time, after PEOPLE-REBUILD-LATER-NIGHTS.
   - id: PEOPLE-PHOTOS-REST
