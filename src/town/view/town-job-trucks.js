@@ -68,13 +68,14 @@ function paintedDrum(source) {
         vec3 c = diffuseColor.rgb;
         float lum = dot(c, vec3(.3, .59, .11));
         float rusty = smoothstep(.02, .09, c.r - c.b);
-        vec3 paintColour = vec3(.31, .09, .055) * (.45 + 1.05 * lum);
-        float worn = smoothstep(.5, .7, lum);
-        vec3 painted = mix(paintColour, c * vec3(.9, .86, .8), worn * .55);
-        diffuseColor.rgb = mix(painted, c * vec3(.75, .5, .38), rusty * .5);
+        // Oxide red primer faded by the sun: dull brown-red, chalky where the photograph is brightest, never back to white.
+        vec3 paintColour = vec3(.17, .068, .048) * (.55 + .8 * lum);
+        float worn = smoothstep(.55, .8, lum);
+        vec3 painted = mix(paintColour, vec3(.3, .22, .18) * (.6 + .5 * lum), worn * .35);
+        diffuseColor.rgb = mix(painted, c * vec3(.55, .36, .27), rusty * .5);
       }`);
   };
-  material.customProgramCacheKey = () => 'town-fuel-bowser-drum-1';
+  material.customProgramCacheKey = () => 'town-fuel-bowser-drum-2';
   return material;
 }
 
