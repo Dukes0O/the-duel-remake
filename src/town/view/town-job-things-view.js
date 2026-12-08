@@ -117,11 +117,14 @@ function deadVanMaterial(source, seed = 0, frame = {value:new THREE.Matrix4()}) 
         c = mix(c, vec3(dot(c, vec3(.33))), .3) * vec3(.74, .69, .6);
         // Height above the ground the van stands on, in its own metres.
         float high = vVanHigh;
-        float big = vanNoise(vVanPos * 1.6), fine = vanNoise(vVanPos * 9.0);
-        // Rust through the paint in patches, thickest low down, and run down in streaks from the seams.
-        float streak = vanNoise(vec3(vVanPos.x * 7.0, vVanPos.y * .7, vVanPos.z * 7.0));
-        float rust = smoothstep(.58, .72, big * .75 + fine * .25 + (1.0 - smoothstep(.2, 1.6, high)) * .22);
-        rust = max(rust, smoothstep(.7, .86, streak) * .7 * smoothstep(.3, 1.2, high));
+        float big = vanNoise(vVanPos * 1.6), fine = vanNoise(vVanPos * 9.0), spots = vanNoise(vVanPos * 4.2);
+        // Rust through the paint in spots and along the seams, thickest low down where the sand has scoured it, and run down
+        // in thin streaks from under the windows and the roof. The glass (dark in the photographs) takes none.
+        float low = 1.0 - smoothstep(.25, 1.3, high);
+        float rust = smoothstep(.66, .8, spots * .6 + fine * .25 + big * .15 + low * .3);
+        float streak = vanNoise(vec3(vVanPos.x * 11.0, vVanPos.y * .55, vVanPos.z * 11.0));
+        rust = max(rust, smoothstep(.74, .9, streak) * .6 * smoothstep(.5, 1.4, high) * (.4 + .6 * big));
+        rust *= smoothstep(.1, .24, lum);
         vec3 rustColour = mix(vec3(.2, .095, .045), vec3(.36, .18, .08), fine);
         c = mix(c, rustColour, rust * .85);
         // Sand caked on from the ground up.
