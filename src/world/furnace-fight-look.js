@@ -146,13 +146,13 @@ function doorSmoke(group, material, door, count, name, seed) {
     puff.onBeforeRender = () => { material.uniforms.uFade.value = puff.userData.fade; material.uniforms.uSeed.value = seed + i * .29; material.uniformsNeedUpdate = true; };
     group.add(puff); puffs.push(puff);
   }
-  return {puffs, door, place(seconds, drift, strength, {rate = .32, rise = 5.5, size = 1.1, grow = 3.6, back = .55} = {}) {
+  return {puffs, door, place(seconds, drift, strength, {rate = .32, rise = 5.5, size = 1.1, grow = 3.6, back = .55, reach = 1.1} = {}) {
     const {x, y, z, tall, out} = door;
     puffs.forEach((puff, i) => {
       const age = (seconds * rate + i / count + hash(seed, i) * .1) % 1;
       // Out of the door and up its face, then back along the body as the furnace drives on.
-      puff.position.set(x + out.x * (.35 + 1.1 * age) + Math.sin(seconds * .5 + i * 2.1) * .4 * age,
-        y + tall / 2 + age * rise, z + out.z * (.35 + 1.1 * age) - Math.min(drift, 30) * back * age);
+      puff.position.set(x + out.x * (.35 + reach * age) + Math.sin(seconds * .5 + i * 2.1) * .4 * age,
+        y + tall / 2 + age * rise, z + out.z * (.35 + reach * age) - Math.min(drift, 30) * back * age);
       puff.scale.setScalar(size + grow * age);
       puff.userData.fade = strength * Math.min(1, age / .08) * Math.pow(1 - age, 1.25);
       puff.visible = puff.userData.fade > .004;
@@ -327,9 +327,10 @@ export function createFurnaceFightLook({heightAt = () => 0} = {}) {
         // Black smoke pours out of a broken door: heavy for the first seconds after the hit, then steady; thinner on the wreck.
         const since = seconds - part.brokenAt, gust = part.broken ? 1 + 1.4 * Math.max(0, 1 - since / 4) : 0;
         part.smoke.place(seconds, drift, part.broken && !state.hidden ? (state.wreck ? .45 : .6) * gust : 0);
-        // The stoked door leaks orange smoke as it warms.
+        // The stoked door leaks orange smoke as it warms, out past its side of the body, so that a driver behind sees which
+        // side is coming.
         const leaking = state.stoked === name && !state.hidden ? state.heat : 0;
-        part.leak.place(seconds, drift, .55 * leaking, {rate: .45, rise: 3.2, size: .7, grow: 2.2, back: .45});
+        part.leak.place(seconds, drift, .8 * leaking, {rate: .45, rise: 3.2, size: 1, grow: 3, back: .45, reach: 2.4});
         for (const [i, tongue] of part.tongues.entries()) if (tongue.visible) tongue.scale.y = tongue.userData.tall * (.78 + .32 * Math.abs(Math.sin(seconds * (4.4 + i * .9) + i * 2.1)));
       }
       stokeSmoke.color.copy(STOKE_GREY).lerp(STOKE_ORANGE, state.heat);

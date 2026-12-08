@@ -9,7 +9,8 @@ was drawn in software on the cloud machine; the colours have not yet been seen o
 
 All of it is drawn in code (`src/world/furnace-fight-look.js`); no model file changed.
 
-- The stoked door: coals catch behind its bars and orange smoke leaks out on its side, warmer through the stoke.
+- The stoked door: coals catch behind its bars and orange smoke leaks out past its side of the body, warmer through the
+  stoke.
 - The glowing door: fire bursts out past the side of the body and lights the road; the door's light is deep orange fire
   behind the bars, not white.
 - A hit: sparks and a gust of black smoke burst out of the door, and its two shields fly off that side, a dull red as they
@@ -21,9 +22,8 @@ All of it is drawn in code (`src/world/furnace-fight-look.js`); no model file ch
 ## Against the card's points, from the chasing car at 30 m
 
 1. Facing and doors: yes, as in round 3.
-2. Stoke and glow: yes, a little better than round 3. From behind, the stoked side now leaks orange smoke of its own, a
-   small puff beside the chimney's; the door warming behind its bars shows only from the side, where round 3 showed
-   nothing. The glowing door's fire stands further out past its side of the body than round 3's thin tongue, with sparks
+2. Stoke and glow: yes, better than round 3. From behind, the stoked side now leaks an orange plume of its own out past
+   the body, beside the chimney's; the door warming behind its bars shows from the side, where round 3 showed nothing. The glowing door's fire stands further out past its side of the body than round 3's thin tongue, with sparks
    and wider light on the road.
 3. Damage: yes, now clearly. Each broken door hangs out from the body like a wing, with black smoke on that side; the
    shields are seen flying off and lying on the road. Before, one hit and two hits looked the same from behind.
@@ -40,7 +40,6 @@ drives.
 
 ## Known faults
 
-- From behind, the stoke still reads mostly from the chimney's orange smoke; its own side's puff is small.
 - The wreck's lean is slight from behind.
 - From 13 m on the left, a broken door's leaf is seen almost edge on; it reads from behind and from the front.
 - No frame check (the story is off).

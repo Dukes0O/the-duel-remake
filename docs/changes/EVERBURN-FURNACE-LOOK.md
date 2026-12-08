@@ -147,6 +147,7 @@ has the decisions taken on the way.
   61 of 62 pass, the four guards among them; `test-full-check` needs PowerShell, which this cloud lacks.
 - `npm run build`: pass. Browser: `look-furnace-chase` and `look-furnace-open` pass; `field-battle` and `story-night-5`
   time out on this cloud with and without the change, and are left for the laptop.
+- With `integration/wasteland` merged in: the four guards, the scene test, the build and `look-furnace-chase` pass.
 - Look (Claude): from the chase camera 30 m behind and from 13 m on four sides, before and after, with the hit filmed.
 - No frame check (rule 9).
 

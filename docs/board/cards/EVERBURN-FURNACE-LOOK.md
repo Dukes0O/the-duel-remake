@@ -18,7 +18,8 @@ drawn in code first); nothing here waits for Kyle.
 **What changed.**
 
 - `src/world/furnace-fight-look.js` (new), wired in by `src/world/scablands-scene.js`, all drawn in code:
-  - The stoked door: coals catch behind its bars and orange smoke leaks out on its side, warmer through the stoke.
+  - The stoked door: coals catch behind its bars and orange smoke leaks out past its side of the body, warmer through
+    the stoke.
   - The glowing door: fire bursts out past the side of the body and lights the road wider; the door lights are deep
     orange fire behind the bars, not white.
   - A hit: sparks and a gust of black smoke burst out of the door; its two shields fly off that side, tumble and land on
@@ -40,8 +41,8 @@ drawn in code first); nothing here waits for Kyle.
 **The pictures.** `docs/board/looks/everburn-furnace/round-4.jpg`, with `round-4-review.md`: the game before and after,
 from the chasing car at 30 m and from 13 m. From the car, each broken door now hangs out like a wing with black smoke on
 its side, and the wreck has all three hanging; before, one hit, two hits and the wreck looked almost the same from behind.
-The glowing door's fire stands further out past its side than round 3's thin tongue, and the stoked side leaks a small
-orange puff of its own. Two filmed pictures show the first hit at 0.3 s (both shields in the air beside the left flank)
+The glowing door's fire stands further out past its side than round 3's thin tongue, and the stoked side leaks an
+orange plume of its own out past the body. Two filmed pictures show the first hit at 0.3 s (both shields in the air beside the left flank)
 and at 1.5 s (both on the road, 11 and 14 m behind the furnace). From 13 m: the stoked door's coals, the doors, the
 dull red holes and the thrown shields.
 
@@ -51,7 +52,9 @@ dull red holes and the thrown shields.
 no PowerShell. `npm run build`. Browser: `look-furnace-chase` (23 pictures) and `look-furnace-open` (Night 5's open
 furnace, unchanged) pass. `field-battle` and `story-night-5` run out of time on this cloud at the same early steps with
 and without round 4 (the battle waits 60 s for the yard, and software drawing takes longer), so they did not reach the
-furnace here. The card's own `everburn-well` check no longer exists under that name. No frame check (rule 9).
+furnace here. The card's own `everburn-well` check no longer exists under that name. With the current `integration/wasteland` merged in
+(8 December), the four guards, `test-scablands-scene`, `test-browser-scenarios`, the two tidiness suites, the build and
+`look-furnace-chase` pass again. No frame check (rule 9).
 
 **Left for the laptop.** A look on the real screen (every picture here was drawn in software); a hand drive of the
 battle; the browser checks `field-battle` and `story-night-5`, which time out on this cloud; the three suites this cloud
