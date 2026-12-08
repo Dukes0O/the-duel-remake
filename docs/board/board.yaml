@@ -1235,7 +1235,7 @@ tasks:
   # The borrowers, cut into batches by Claude on 7 December 2026 (PEOPLE-REBUILD-BORROWERS). Codex photographs every
   # person still to be rebuilt; Claude builds the bodies one batch at a time, after PEOPLE-REBUILD-LATER-NIGHTS.
   - id: PEOPLE-PHOTOS-REST
-    title: "Photographs of everyone still to be rebuilt: the later nights' people first, then the borrowers batch by batch"
+    title: "Photographs of everyone still to be rebuilt: the later nights' people first, then the borrowers batch by batch, then Marigold"
     owner: "codex"
     model: "astra"
     cloud: "no"
@@ -1306,18 +1306,18 @@ tasks:
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-BORROWERS-5.md"
 
-  # Left by LONG-HAUL-ESCORT-STAKES, 8 December 2026: Marigold's figure is drawn from a man's photograph.
-  - id: MARIGOLD-FACE
-    title: "Marigold is written as an old woman but drawn from a man's photograph"
+  # Left by MARIGOLD-FACE, 8 December 2026: her face and arms there are a stand-in on the old figure.
+  - id: MARIGOLD-REBUILD
+    title: "Marigold rebuilt whole on the jointed base body from her own photographs, with real hands"
     owner: "claude"
     model: "opus"
     cloud: "no"
     lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST]
     locks: ["story-people"]
-    details: "docs/board/cards/MARIGOLD-FACE.md"
+    details: "docs/board/cards/MARIGOLD-REBUILD.md"
 
   - id: PEOPLE-REBUILD-BORROWERS-6
     title: "Borrowers, batch 6: Ratchet's Chain, Dunk, Ma Clutch and Magpie on bodies of their own"
