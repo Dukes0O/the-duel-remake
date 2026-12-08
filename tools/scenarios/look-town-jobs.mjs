@@ -26,7 +26,7 @@ const job = 'window.__qaApp.duel.state.arena?.worldJob';
 const YEAR_TICKS = 24 * 30 * 12;
 const shots = [];
 // The pictures that go on the comparison sheet; the rest stay in the evidence folder for the review.
-const ON_SHEET = new Set(['clear-ahead', 'clear-kinds-close', 'clear-pushed', 'clear-flat-close', 'tow-standing', 'tow-hooked', 'tow-hooked-close',
+const ON_SHEET = new Set(['clear-ahead', 'clear-kinds-close', 'clear-pushed', 'clear-pushed-close', 'clear-flat-close', 'tow-standing', 'tow-hooked', 'tow-hooked-close',
   'fence-loaded', 'fence-loaded-close', 'fence-dropped', 'fence-dropped-close', 'escort-bowser', 'escort-bowser-close', 'raid-flatbed', 'raid-flatbed-close']);
 
 const screens = hidden => `(() => {
@@ -134,9 +134,12 @@ async function roadClear(context) {
   await context.evaluate(screens(false));
   await picture(context, 'clear-ahead-screens', 'Road Clear: the same, with the game\'s screens up');
   await context.evaluate(screens(true));
-  // A camera on the road's shoulder, 9 m to the side of the first three, looking across them.
+  // A camera off the road's side, level with the middle of the first three and far enough out to hold all three.
   const mid = {x: (a.x + b.x + c.x) / 3, z: (a.z + b.z + c.z) / 3};
-  await context.evaluate(worldCamera({x: mid.x + fz * 11 - fx * 14, z: mid.z - fx * 11 - fz * 14, up: 3.2}, {x: mid.x, z: mid.z, up: .6}));
+  const span = Math.max(Math.hypot(a.x - b.x, a.z - b.z), Math.hypot(a.x - c.x, a.z - c.z), Math.hypot(b.x - c.x, b.z - c.z));
+  const side = Math.max(16, span * .8 + 6);
+  console.log(`clear: the first three wrecks lie within ${span.toFixed(0)} m; the roadside camera stands ${side.toFixed(0)} m out`);
+  await context.evaluate(worldCamera({x: mid.x + fz * side, z: mid.z - fx * side, up: 3 + side * .12}, {x: mid.x, z: mid.z, up: .6}));
   await picture(context, 'clear-kinds-close', 'Road Clear: a stripped car body, a scrap car and a van body, from the roadside');
   for (const [wreck, tag] of [[a, 'shell'], [b, 'car'], [c, 'van']]) {
     await context.evaluate(worldCamera({x: wreck.x - fx * 6 + fz * 4, z: wreck.z - fz * 6 - fx * 4, up: 2.2}, {x: wreck.x, z: wreck.z, up: .5}));
@@ -152,11 +155,14 @@ async function roadClear(context) {
     return true;
   })()`);
   // Moved in steps, as a push carries it, so the drawing turns it as it goes.
-  // The rig has backed off 7 m from it, still facing the way it pushed it (across the road), so that the camera sees it.
-  const pushedTo = {x: a.x + fz * 15 + fx * 3, z: a.z - fx * 15 + fz * 3}, back = a.radius + 3.8 + 7;
-  await context.evaluate(place(pushedTo.x - fz * back, pushedTo.z + fx * back, first.heading + Math.PI / 2));
+  // The rig has backed off and faces along the road again, 13 m short of it and 9 m in from it, so the chase camera sees it
+  // off the rig's nose and is not looking at it through the rig.
+  const pushedTo = {x: a.x + fz * 15 + fx * 3, z: a.z - fx * 15 + fz * 3};
+  await context.evaluate(place(a.x - fx * 10 + fz * 6, a.z - fz * 10 - fx * 6, first.heading));
   await context.evaluate(`window.__qaApp.advance(.4)`);
   await picture(context, 'clear-pushed', 'Road Clear: the stripped body pushed to the road\'s edge, the rig backed off (chase camera)');
+  await context.evaluate(worldCamera({x: pushedTo.x - fx * 6 - fz * 5, z: pushedTo.z - fz * 6 + fx * 5, up: 2.4}, {x: pushedTo.x, z: pushedTo.z, up: .4}));
+  await picture(context, 'clear-pushed-close', 'Road Clear: the stripped body where the push left it, turned, from 8 m');
   await context.evaluate(worldCamera({x: b.x - fx * 5 + fz * 5, z: b.z - fz * 5 - fx * 5, up: 2.4}, {x: b.x, z: b.z, up: .3}));
   await picture(context, 'clear-flat-close', 'Road Clear: the scrap car flattened where it lay, from 7 m');
   await context.evaluate(chase);
