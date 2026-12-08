@@ -1320,3 +1320,66 @@ which these entries keep.
   distance (about 2.8 m from the head) and at 8 m by an independent judge who did not build the body, on one scale
   for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those
   distances. Every round's sheet and score is in `docs/board/looks/people-night-2-*/`.
+
+### A new face on an old shared figure (MARIGOLD-FACE, 8 December 2026)
+
+- **A stand-in face derived from another person's portraits.** When no unused photograph fits a person and none can
+  be made, a recipe may derive stand-in portraits from another person's set, with clear changes of age and build made
+  in code at each build (`derive_portrait` in `tools/blender/open-figures-2.py`): the hair turned grey by its colour,
+  the skin browned and its fine lines deepened, the lower face widened row by row. No derived picture is kept in the
+  repository. Marigold's come from Auntie Solder's two head portraits; her grey hair, browner skin, fuller jaw and
+  tin brim keep the two women apart. This is a stand-in only, until her own photographs exist: nobody is finished
+  from another person's photographs. Her next round rebuilds her whole on the jointed base body from her own
+  (`MARIGOLD-REBUILD`); patching the old figure part by part is how her tube arms got through.
+- **Under a wide brim, a woman's hair must show below the jaw.** At talk distance a wide brim hides the brow and the
+  crown, so tucked hair shows only as two tufts at the temples, and the judge of Marigold's first round (72) took it
+  for an old man's crop. Locks to the jaw over both ears (`MARIGOLD_LOCKS`, her own hair from above the ear, turned to
+  hang and drawn out to twice its length) were still read as a man's side hair (68). Hair that falls past the jaw
+  settles it: a grey plait over her left shoulder (`braid`), a kit piece on the chest bone with its own swatch cut
+  from her hair. Judges took a thick, even, white plait ending in a pale knob for a cord; it reads as hair when it is
+  thinner, in the grey of her hair, ends at mid-chest and is tied with dark cloth above a loose tuft.
+- **Carry the person's own hair; never build it from a tiled patch.** A lock made by turning and repeating a patch of
+  strands fans out from a seam, and its straight front edge reads as the edge of a grey cap. Marigold's side lock is
+  her own photographed hair from behind the ear, carried forward over the ear (`MARIGOLD_FALL`), with its front edge
+  broken into wisps along a line that sweeps back to the jaw. Her score rose more in that round than in any other
+  (79 to 83). Never tile hair in mirror image both ways: it makes a diamond pattern.
+- **Hair needs volume that shows.** At talk distance a head is about a fifth of a pixel to the millimetre, so hair
+  lifted 14 mm off the head went unseen. `hair_layer` copies the head wherever its painted picture is grey hair and
+  lifts the copy 15 to 30 mm, rising over 30 mm from the hairline so that it meets the skin with no step, in broad
+  uneven lumps, with its lower edge at the nape left free. When the lift was counted in rings of the mesh, the hair
+  over her ears stayed flat, because her hairline runs close to them. A kit piece placed at her nape sat inside the
+  carved bun and showed nowhere: measure the head's outline by angle (radius every 30 degrees at three heights)
+  before adding to it.
+- **A brim shades the face, and a grower's skin is weathered.** The game's light leaves a photographed face as bright
+  under a brim as in the open, and it reads as a picture laid on the head. Darken the portraits' rows under the brim
+  before painting (about half at the brow), and keep the studio colour unshaded so the carve still finds the outline.
+  A grower's face also needs uneven colour: broad patches gathered on the cheeks and nose, fine freckles and deeper
+  lines. Patches spread evenly over the forehead read as smudges by lamp light.
+- **Score with one judge across rounds.** Marigold scored 72, 68 and 74 with a new judge each round, then 75, 78,
+  79, 83, 85 and 88 with one judge kept across rounds and given only the before and after pictures and the card's
+  words. With a new judge each round, the scores differed as much between judges as between rounds.
+- **Cutting a visor away under a hat.** Auntie wears a welding visor over her brow. The recipe blanks the portrait
+  above the band's row and folds the hair or skin just below the visor's lower edge back up to that edge, so the
+  carved skull is whole and the brim covers the cut. Trace that edge on a ruled copy of the portrait with labelled
+  pixel numbers, never by reading a screen-sized copy, and stop the fold below the ear, or the ear is copied into the
+  hair.
+- **A carved head on an old figure.** The head builder (`people-head.py`, loaded through `people-story.py` as a
+  library) carves and paints the head, and its picture goes in an unused end of the figure's own strip of the shared
+  picture, so the figure keeps one material and one draw. The donor's old head is cut away above a height
+  (`donor_cut`) and the new neck starts inside the scarf. The game draws an old shared figure wider by the cast list's
+  width (Marigold's 1.21), so the recipe builds the head narrower (`narrow`) to keep the face's proportions.
+- **Pillow inside Blender.** The recipe uses Pillow and numpy. Blender 4.5 on the laptop has no Pillow; Blender 5.2
+  with `--python-use-system-env` uses the Pillow installed for the laptop's own Python. A rebuild with 5.2 changed only
+  Marigold's mesh and the shared picture; compare every other figure's counts and bounds before and after.
+- **Arms on an old shared figure.** The walker donors' arms are six-sided tubes, bent hard at the elbow and ending
+  in a point with no hand, and the game's cast width stretches them further when the hands rest on the hips. Kyle
+  asked for Marigold's to be fixed. The recipe removes the donor's faces that follow an arm's bones most strongly
+  (`on_arm`) and builds each arm from the kit on the rig's own bones (`arms`): a sleeve as thick as a grown arm with
+  uneven creases, a round elbow on the forearm's bone to fill the outside of the bend, a cuff, and a work glove with
+  four fingers and a thumb on the hand's bone. Smooth pale canvas sleeves looked like a wooden doll's arms; faded
+  blue cloth with creases reads as a shirt. `test-story-people` counts her whole figure against the people's 8,000
+  triangles (sleeves of nine rings of ten sides keep her within it) and measures her palms at her waist when her
+  hands are on her hips, so the palm sits 18 mm in from the wrist towards her body. Check every pose on the camera
+  stand, sitting and asleep included. The judge read them as arms in sleeves with gloved hands (about 75), but as a
+  slim person's arms, with stiff fingers held off the hips: an old figure's rig and poses cannot give an old, wide
+  woman's arms, and the base body's can.

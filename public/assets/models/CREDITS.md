@@ -203,6 +203,8 @@ Five original fictional studio photographs each of the smotherer, thrower and ra
 
 Auntie Solder, Dot Mulligan and Clinker in `wasteland/people/` use the female or male Quaternius **Universal Base Characters, Standard** hands and joint placement as a starting point (CC0 1.0). The photographed heads, hair, clothes, visor and scarf are original geometry. The photographs are in `tools/blender/references/night-1/`. The builders are `tools/blender/people-story.py` and `tools/blender/people-head.py`. Each person uses one original photo atlas. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
 
+Marigold’s head and hair in `wasteland/scablands/open-figures-2.glb` are original geometry, carved and painted by `tools/blender/open-figures-2.py` (with `people-story.py` and `people-head.py`) from two portraits that the recipe derives from Auntie Solder’s Night 1 head photographs: grey hair let down over the ears and worn in a plait, sun-weathered skin, a fuller lower face, and the welding visor cut away under her tin brim (MARIGOLD-FACE, 8 December 2026). Her shirt sleeves and work gloves are original geometry from the same recipe, cut from the game’s own canvas and seat-leather photographs, in place of the donor figure’s arms.
+
 ## Night 2 source photographs
 
 Wim's five fictional studio views were generated with Codex image generation on 5 December 2026. [Photo method and scale](../../../tools/blender/references/night-2/people-photos.md)
