@@ -6,6 +6,8 @@
 // TOWN-HAUL-JOB: on a haul, the pieces on the bed are drawn as a stack that grows as the gang loads and shrinks as
 // pieces fall, and every piece thrown off lies on the ground where it fell until the job ends.
 // TOWN-HAUL-LOAD-LOOK: each piece is drawn as what it is (src/town/view/haul-load-look.js), on the bed and on the ground.
+// TOWN-JOBS-2-LOOK: on Dot's fence the bed carries a bundle of fence for each stop still to come; the bundles lifted off
+// are drawn on the ground by src/town/view/town-job-things-view.js.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {workVehicleDefinition} from '../work-vehicles.js';
@@ -42,6 +44,13 @@ export function haulPiecesToDraw(state) {
     return {good: 'salvage',
       load: Array.from({length: loaded}, (_, index) => ({id: 'girder-bed-' + index, kind: 'beam', kg: GIRDER_KG})),
       shed: (job.stepState?.dropped ?? []).map(row => ({...row.position, id: row.id, kind: 'beam', kg: GIRDER_KG}))};
+  }
+  // TOWN-JOBS-2-LOOK: Dot's fence, a bundle for each stop still to come. The next stop's bundle is on top, so the one the
+  // gang lifts off is the top one and the rest of the stack does not move.
+  if (step?.kind === 'fence') {
+    const stops = step.stops ?? [], done = Math.max(0, job.stepState?.index ?? 0);
+    return {good:'timber', load:stops.map((stop, index) => ({id:`fence-bundle-${stop.id ?? index}`, kind:'fence', kg:stop.kg ?? step.bundleKg ?? 600}))
+      .slice(done).reverse(), shed:[]};
   }
   if (step?.kind !== 'haul') return null;
   return {good:step.good, load:job.stepState?.load ?? [], shed:job.stepState?.shed ?? []};
