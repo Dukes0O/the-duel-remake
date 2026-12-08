@@ -8,13 +8,16 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, realFrameScope, realReach, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, timeLimitLines, nightFailures, carriedFailureLines } from './full-check.mjs';
+import { parseNightArguments, classifyNight, nightPlan, validateFramePacket, validateTremblantFramePacket, runChild, runNight, heavyProcesses, createCheckCopy, removeCheckCopy, chooseNightSize, nightSizeLine, realFrameScope, realReach, browserStageNames, NIGHT_FREE_BYTES, NIGHT_BUDGET_MS, USUAL_NIGHT_BUDGET_MS, timeLimitLines, nightFailures, carriedFailureLines } from './full-check.mjs';
 import { FRAME_STAGE_SCENARIOS, parseSuiteArguments } from './run-browser-scenarios.mjs';
+import { SMOKE_SUITES, LANE_GUARDS } from './run-tests.mjs';
 const FRAME_NAMES=['frame-pacing','tremblant-snow','tremblant-views',...FRAME_STAGE_SCENARIOS];
 import { nightIsFullTierPass, latestNight } from './build-status.mjs';
 import { fileURLToPath } from 'node:url';
 
 const STARTED = '2026-10-12T20:00:00Z', STOP_AT = new Date(Date.parse(STARTED) + 5.25 * 3600 * 1000).toISOString();
+// QA-NIGHT-LEAN: a usual night starts no browser scene after an hour and a half.
+const USUAL_STOP_AT = new Date(Date.parse(STARTED) + 1.5 * 3600 * 1000).toISOString();
 const date = '2026-10-12', head = 'a'.repeat(40), previous = 'b'.repeat(40), merge = 'c'.repeat(40);
 const root = 'C:/qa/the-duel-remake';
 const report = quality => ({quality, course:'harbour-lights', cars:8, night:true,
@@ -65,7 +68,7 @@ function fixture({fail, missing, busy=false, change=false, copyChange=false, las
       if(files.get(copyRoot+'/'+reportName)!==sourceReport||files.has(copyRoot+'/src/game.js'))throw Error('Copy is changed; nonforced cleanup refused.');
       copies.push(['remove',copy.source]);
     },
-    makeTemp:async prefix=>{const evidence=prefix+'fixture-'+(++invocations);plan=nightPlan({date,root:copyRoot,evidence:copyRoot+'/.evidence/'+date+'/FAC-03/'+evidence.split('/').at(-1),previousSource:(lastGreen || files.has(`${root}/docs/board/checks/night-${date}.json`))?previous:null,stopAt:STOP_AT,...planOptions});return evidence;},
+    makeTemp:async prefix=>{const evidence=prefix+'fixture-'+(++invocations);plan=nightPlan({date,root:copyRoot,evidence:copyRoot+'/.evidence/'+date+'/FAC-03/'+evidence.split('/').at(-1),stopAt:planOptions.size==='partial'?USUAL_STOP_AT:STOP_AT,...planOptions});return evidence;},
     refreshStatus:async()=>{metadata.push(['build-status']);files.set(`${root}/docs/board/STATUS.md`,'mock refreshed status');},
     recycleText:async file=>{metadata.push(['recycle',file]);files.delete(file);},
     processes:async()=>busy?[{pid:99,command:'node tools/run-tests.mjs --tier lane'}]:[],
@@ -836,7 +839,8 @@ test('a full night runs every browser scenario with --all, whatever the day, and
   assert.equal(nightPlan({date:'2026-11-16'})[3].args[1], '--all');
   for(const day of ['2026-11-16','2026-11-14'])assert.ok(!args(day).includes('--changed-since'));
   assert.deepEqual(nightPlan({date:'2026-11-16',previousSource:previous,size:'partial',scenarios:['a','b']})[0].args.slice(0,6),
-    ['tools/run-tests.mjs','--tier','night','--since',previous,'--jobs'],'the usual night asks the night tier for its suites');
+    ['tools/run-tests.mjs','--tier','night','--since','HEAD','--jobs'],
+    'the usual night asks the night tier for what changed since the clean copy\'s own commit: the smoke set and the guards');
 });
 
 // ---- QA-NIGHT-SIZED: the night's size comes from the files changed since the last night that passed ----
@@ -908,7 +912,7 @@ test('night report: the first line gives the size and reason, a partial night ru
   assert.equal(packet.size,'partial');
   assert.deepEqual(f.calls,['full','browser'],'no frame or combat stage when neither changed');
   const stage=packet.stages.find(row=>row.id==='full');
-  assert.deepEqual(stage.args,['tools/run-tests.mjs','--tier','night','--since',previous,'--jobs','4','--keep-going','--json']);
+  assert.deepEqual(stage.args,['tools/run-tests.mjs','--tier','night','--since','HEAD','--jobs','4','--keep-going','--json']);
   assert.equal(packet.framesFrom,previous);
   const morning=f.files.get(`${root}/docs/board/checks/night-${date}.md`),json=f.files.get(`${root}/docs/board/checks/night-${date}.json`);
   assert.match(morning.split('\n')[0],/^Partial night: 1 file changed, all under src\/lab\/; \d+ of 100 suites, 1 of 1 browser scenarios, frames reused from bbbbbbbbb, combat balance not needed\.$/);
@@ -927,10 +931,14 @@ test('night report: a partial night runs frames when the timed scene changed and
   assert.deepEqual(f.calls,['full','frames','combat','browser']);
   assert.match(packet.sizeLine,/frames run \(the timed scene or its code changed\), combat balance run\.$/);
   assert.equal(packet.framesFrom,undefined);
-  // With no frame pass on record, frames run too.
-  const first=fixture({changed:['src/arsenal/crossbow.js'],planOptions:{size:'partial',frames:true,combat:true,scenarios:['smoke-extra']}});
-  first.deps.reach=reachStub;first.deps.frameScope=()=>[];
-  assert.match((await runNight(usual(),first.deps)).sizeLine,/frames run \(no earlier frame pass is on record\)/);
+  // QA-NIGHT-LEAN. Old rule: with no frame pass on record, frames ran every usual night. New rule: they wait for Saturday.
+  const first=fixture({changed:['src/arsenal/crossbow.js'],planOptions:{size:'partial',frames:false,combat:true,scenarios:['smoke-extra']}});
+  first.deps.reach=reachStub;first.deps.frameScope=files=>files;
+  const firstPacket=await runNight(usual(),first.deps);
+  assert.equal(firstPacket.status,'passed',JSON.stringify(firstPacket.failures));
+  assert.deepEqual(first.calls,['full','combat','browser']);
+  assert.match(firstPacket.sizeLine,/frames left for Saturday \(no frame pass is on record\), combat balance run\.$/);
+  assert.equal(firstPacket.framesFrom,undefined);
 });
 test('night report: a partial night runs frames when the area of a frame-stage scenario changed, and not for a scenario with no area',async()=>{
   const row={schema:1,status:'passed',source:previous,date:'2026-10-11',size:'full',stages:[{id:'frames',passed:true}]};
@@ -1057,6 +1065,34 @@ test('QA-NIGHT-TIME-LIMIT: the night gives the browser stage a stop time five ho
   assert.equal(row.notRun,undefined,'a night that ran everything records nothing as not run');
   assert.ok(!morningOf(f).includes('time limit'));
 });
+// QA-NIGHT-LEAN (Kyle, 8 December 2026: five to seven hours of checks every day is too much).
+test('QA-NIGHT-LEAN: a usual night stops starting scenes an hour and a half after it began',async()=>{
+  assert.equal(USUAL_NIGHT_BUDGET_MS,90*60*1000,'an hour and a half');
+  const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['smoke-extra']}});
+  f.deps.reach=reachStub;f.deps.frameScope=()=>[];
+  const packet=await runNight(usual(),f.deps);
+  assert.equal(packet.size,'partial');assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.equal(Date.parse(packet.stopAt)-Date.parse(packet.started),90*60*1000);
+  assert.deepEqual(browserRow(packet).args.slice(-2),['--stop-at',USUAL_STOP_AT]);
+});
+test('QA-NIGHT-LEAN: a usual night runs the smoke set and the guards, not the suites that reach the change',async()=>{
+  const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['smoke-extra']}});
+  f.deps.reach=files=>({suites:Array.from({length:40},(_,n)=>'tools/test-reach-'+n+'.mjs'),unreached:[],total:100});f.deps.frameScope=()=>[];
+  const packet=await runNight(usual(),f.deps);
+  assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
+  assert.equal(packet.sizeDetail.suites.picked,new Set([...SMOKE_SUITES,...LANE_GUARDS]).size,'the smoke set and the guards alone');
+  assert.ok(!packet.stages.find(row=>row.id==='full').args.some(arg=>arg.includes('test-reach-')),'no suite is named for reaching the change');
+});
+test('QA-NIGHT-LEAN: a scene picked only because its wide area changed waits for Saturday',async()=>{
+  const f=fixture({changed:['src/lab/lab-tune.js'],planOptions:{size:'partial',frames:false,combat:false,scenarios:['saves','own-file','main']}});
+  f.deps.reach=reachStub;f.deps.frameScope=()=>[];
+  f.deps.scenarioNames=async()=>['saves','area-only','own-file','main'];
+  f.deps.scenarioSelection=async()=>[{name:'saves',reason:'guards saved progress or pay'},{name:'area-only',reason:'area changed'},
+    {name:'own-file',reason:'scenario or helper changed'},{name:'main',reason:'plays the main game'}];
+  const packet=await runNight(usual(),f.deps);
+  assert.deepEqual(browserRow(packet).args.slice(1,3),['--scenarios','saves,own-file,main']);
+  assert.match(packet.sizeLine,/; \d+ of 100 suites, 3 of 4 browser scenarios, /);
+});
 test('QA-NIGHT-TIME-LIMIT: scenes the newest earlier record left not run go first tonight, and the note says so',async()=>{
   const f=fixture({planOptions:{first:['lab-view']},browserPatch:{count:2,passed:2,rows:[{name:'lab-view',passed:true},{name:'smoke-extra',passed:true}]}});
   f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['lab-view']));
@@ -1108,7 +1144,8 @@ test('QA-NIGHT-TIME-LIMIT: a partial night adds the carried scenes to its scenar
   assert.equal(packet.size,'partial');assert.equal(packet.status,'passed',JSON.stringify(packet.failures));
   assert.deepEqual(browserRow(packet).args.slice(1,3),['--scenarios','lab-view,smoke-extra']);
   assert.ok(!browserRow(packet).args.includes('--first'));
-  assert.deepEqual(browserRow(packet).args.slice(-2),['--stop-at',STOP_AT]);
+  // QA-NIGHT-LEAN. Old rule: a usual night had the full night's five hours and a quarter. New rule: an hour and a half.
+  assert.deepEqual(browserRow(packet).args.slice(-2),['--stop-at',USUAL_STOP_AT]);
 });
 test('QA-NIGHT-TIME-LIMIT: scenes not run for time are kept in the record, are neither a pass nor a failure, and are named in the note',async()=>{
   const f=fixture({browserPatch:{count:2,passed:1,failed:0,rows:[{name:'smoke-extra',passed:true}],notRun:['other'],notRunReason:'stop-at'}});
@@ -1209,7 +1246,7 @@ test('QA-NIGHT-CARRY-FAILURES: the usual night runs the failed scenes after the 
   assert.deepEqual(browserRow(packet).args.slice(1,3),['--scenarios','other,lab-view,smoke-extra'],
     'frame-pacing waits for a night that runs the frame check');
   const suiteArgs=fullRow(packet).args;
-  assert.deepEqual(suiteArgs.slice(0,5),['tools/run-tests.mjs','--tier','night','--since',previous]);
+  assert.deepEqual(suiteArgs.slice(0,5),['tools/run-tests.mjs','--tier','night','--since','HEAD']);
   assert.deepEqual(suiteArgs.filter((arg,n)=>suiteArgs[n-1]==='--also'),['tools/test-a.mjs'],'the removed suite is dropped before the runner is asked');
   assert.deepEqual(packet.carriedOver,{from:'2026-10-11',names:['other'],failedScenes:['lab-view'],failedSuites:['tools/test-a.mjs']});
   assert.deepEqual(browserRow(packet).carried,{passed:['lab-view'],failed:[]});
@@ -1259,7 +1296,7 @@ test('QA-NIGHT-IMPACT: the usual night compares with the newest night record, wh
   assert.equal(compared[0],previous,'the files changed since the newest record, which failed');
   assert.equal(packet.sizeDetail.base,previous,'the record says which night it compared with');
   assert.equal(packet.lastGreen,merge,'the last green night is still named, for the first-merge note');
-  assert.deepEqual(packet.stages.find(row=>row.id==='full').args.slice(0,5),['tools/run-tests.mjs','--tier','night','--since',previous]);
+  assert.deepEqual(packet.stages.find(row=>row.id==='full').args.slice(0,5),['tools/run-tests.mjs','--tier','night','--since','HEAD']);
   // With no record at all the night is full, and it compares with nothing.
   const first=fixture({lastGreen:false});
   const firstNight=await runNight(usual(),first.deps);
