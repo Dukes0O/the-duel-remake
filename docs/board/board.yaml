@@ -1269,26 +1269,6 @@ tasks:
     locks: []
     details: "docs/board/cards/SALT-MILE-AND-TOLL.md"
 
-  - id: HANGAR-LAMP-READS
-    title: "The Hangar's lamp cannot be seen from the road at night"
-    owner: "claude"
-    lane: "QA"
-    size: "S"
-    status: "backlog"
-    needs: []
-    locks: []
-    details: "docs/board/cards/HANGAR-LAMP-READS.md"
-
-  - id: DOG-FINDS-POLISH
-    title: "The dog is easy to lose, Parrot's price is lost, and the family vanishes after paying"
-    owner: "claude"
-    lane: "QA"
-    size: "S"
-    status: "backlog"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DOG-FINDS-POLISH.md"
-
   - id: LONG-HAUL-ESCORT-STAKES
     title: "The long haul's escort legs have nothing to do and nothing to lose"
     owner: "claude"
