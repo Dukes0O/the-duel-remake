@@ -927,10 +927,13 @@ function updateJobActors(duel, worldJob, dt) {
   syncJobCarSolids(worldJob);
   // FIELD-BATTLE-ASH: an escort step may also carry the furnace that hunts the escorted truck.
   if (step?.furnaceActor) updateBattleFurnace(duel, worldJob, step, dt);
-  if (step?.roadRiders && worldJob.actors.some(actor => actor.furnace && !actor.furnace.dead)) {
+  // Night 5's road riders wait by the road from the step's start, firepots lit, so they can be found from the road;
+  // they give chase once the furnace is out (ASH-VEHICLES-FIXES).
+  if (step?.roadRiders) {
+    const furnaceOut = worldJob.actors.some(actor => actor.furnace && !actor.furnace.dead);
     for (const rider of step.roadRiders) {
       updateJobActor(duel, worldJob, rider, 0);
-      pursueJobRider(duel, worldJob, rider, dt);
+      if (furnaceOut) pursueJobRider(duel, worldJob, rider, dt);
     }
   }
 }
@@ -975,6 +978,33 @@ function stopScout(duel, worldJob, scout) {
   scout.speed = 0;
   worldJob.job.stepState.scoutStopped = true;
   sayLine(duel, worldJob, worldJob.job.stepState.campAwake ? 'scout.stopped.awake' : 'scout.stopped', true);
+}
+
+// Job movers pass through job cars (a car is solid only to the player), so two riders chasing one car met on one spot
+// (ASH-VEHICLES-FIXES). A rider's step keeps it at least both vehicles' reach from every other job car: a step into one
+// slides round it instead, and two that already overlap part at RIDER_APART.partMetresPerSecond.
+export const RIDER_APART = Object.freeze({reach: Object.freeze({'ash-ember-hauler': 2.7}), otherReach: 2.2, partMetresPerSecond: 8});
+const riderReach = actor => RIDER_APART.reach[actor.vehicleLook] ?? RIDER_APART.otherReach;
+export function keepRiderApart(actors, rider, target, dt) {
+  let x = target.x, z = target.z;
+  for (const other of actors) {
+    if (other === rider || !other.renderCar || !other.position) continue;
+    const gap = riderReach(rider) + riderReach(other);
+    const dx = x - other.position.x, dz = z - other.position.z, distance = Math.hypot(dx, dz);
+    if (distance >= gap) continue;
+    const now = Math.hypot(rider.position.x - other.position.x, rider.position.z - other.position.z);
+    // Never closer than it stands now, and out by at most the parting speed in one step.
+    const allowed = Math.max(distance, Math.min(gap, now + RIDER_APART.partMetresPerSecond * Math.max(0, dt)));
+    let nx = dx, nz = dz, length = distance;
+    if (length < 1e-3) {
+      // Two on one spot part sideways, each to its own side by its place in the list.
+      const side = actors.indexOf(rider) < actors.indexOf(other) ? 1 : -1, heading = rider.heading ?? 0;
+      nx = Math.cos(heading) * side; nz = -Math.sin(heading) * side; length = 1;
+    }
+    x = other.position.x + nx / length * allowed;
+    z = other.position.z + nz / length * allowed;
+  }
+  return {x, z};
 }
 
 // The waiting cars begin pursuit when the loaded pot comes close to their post.
@@ -1060,7 +1090,8 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     if (distance > 3 && !retreat.stopped && dt > 0) {
       const travel = Math.min(distance, 18 * dt), before = rider.position;
       rider.heading = Math.atan2(dx, dz);
-      const moved = stepMover(before, {x:before.x + dx / distance * travel, z:before.z + dz / distance * travel},
+      const moved = stepMover(before, keepRiderApart(worldJob.actors, rider,
+        {x:before.x + dx / distance * travel, z:before.z + dz / distance * travel}, dt),
         {radius:1.3, grid:worldJob.solidGrid?.movers ?? worldJob.solidGrid, height:before.y});
       rider.position = {x:moved.x, y:moved.y, z:moved.z};
       rider.speed = Math.hypot(moved.x - before.x, moved.z - before.z) / dt;
@@ -1167,6 +1198,12 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   if (distance > 8) rider.ramContact = false;
   if (distance <= 3 || dt <= 0) {
     rider.speed = 0;
+    // A rider waiting at the car still makes room for another on the same spot.
+    const room = dt > 0 && keepRiderApart(worldJob.actors, rider, rider.position, dt);
+    if (room && (room.x !== rider.position.x || room.z !== rider.position.z)) {
+      const moved = stepMover(rider.position, room, {radius:1.3, grid:worldJob.solidGrid?.movers ?? worldJob.solidGrid, height:rider.position.y});
+      rider.position = {x:moved.x, y:moved.y, z:moved.z};
+    }
     if (!actorDef.gasRaid && ramRider && dt > 0 && distance > 0 && !rider.ramContact && Math.abs(car.y - rider.position.y) < 3) {
       const pose = worldPose(duel, duel.state);
       const playerSpeed = (duel.state.speedMph || 0) * DRIVE.mphToWorld;
@@ -1192,7 +1229,8 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   rider.heading = Math.atan2(aimDx, aimDz);
   const travel = Math.min(Math.max(0, aimDistance - (saltRider ? 0 : 3)), pursuitSpeed * dt);
   const before = rider.position;
-  const moved = stepMover(before, {x: before.x + aimDx / (aimDistance || 1) * travel, z: before.z + aimDz / (aimDistance || 1) * travel},
+  const moved = stepMover(before, keepRiderApart(worldJob.actors, rider,
+    {x: before.x + aimDx / (aimDistance || 1) * travel, z: before.z + aimDz / (aimDistance || 1) * travel}, dt),
     {radius: 1.3, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid, height: before.y});
   rider.position = {x: moved.x, y: moved.y, z: moved.z};
   rider.speed = Math.hypot(moved.x - before.x, moved.z - before.z) / dt;

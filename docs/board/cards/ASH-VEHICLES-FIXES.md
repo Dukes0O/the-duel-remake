@@ -26,3 +26,31 @@ come up).
 
 Done when a hand drive with `ash-vehicles` on passes the Wash, Night 5's road with seated drivers found from the road,
 and a hauler that reads soot-black by day; then the switch goes on with the next frame check.
+
+## Design (settled 7 December 2026, Claude)
+
+- **Sockets.** `src/vehicle-sockets.js` gets entries for the three world vehicles, from their measured models: the
+  buggy (2.34 by 1.54 by 3.48 m; front frame .37 to .88 m up, cage top 1.54 m), the scout bike (.82 by 1.2 by 2.1 m;
+  its roof socket stands behind the seat, where a flag pole can rise past the rider) and the hauler (2.73 by 2.53 by
+  5.38 m; its cab is open, so the roof socket sits on the cab's back frame, 1.85 m up at 1 m ahead of centre).
+  `tools/test-vehicle-sockets.mjs` expects the cars plus `WORLD_VEHICLES` from `src/wasteland-vehicles.js`, and checks
+  each world vehicle's real model takes its sockets.
+- **Seated drivers.** `step.roadRiders` joins the seated set in `src/world/ash-bodies.js`.
+- **Apart.** A pursuing rider's step is kept at least the two vehicles' reach apart from every other job car (the
+  hauler reaches 2.7 m from its centre, any other 2.2 m): the step slides round the other car instead of into it, eased
+  at 8 m a second so two that start together part smoothly. It applies to the chase and the sideways retreat, so it
+  covers Night 5's buggies, the Hot Delivery furnace riders and the Bellows riders.
+- **Found from the road.** Night 5's road riders are made when the road step starts and wait by the road, firepots lit,
+  where they stand now (60 m short of where the furnace comes out, 9 m each side). They start the chase when the
+  furnace comes out, as now. The map already marks a last-night rider, so the map shows them too.
+- **Soot by day.** Measured in the Bellows job's noon (sun linear 1, .72, .41): the code-drawn cage, rails and cab frame
+  kept their full sheen and read khaki, and the photographed body read yellow-dark. Both get the matte soot finish (a
+  quarter of the sheen) and a stronger blue cast (.8, .95, 1.35) on near-grey soot only, so leather, heat tints and ash
+  keep their colours. Lit side after: body 34, 31, 26 and cage 42, 38, 33 (before 37, 32, 23 and 69, 61, 46).
+- **No generic armour on the Ash vehicles** (found in the build, once the sockets let the Wash start). The fight then
+  bolted the cars' code-drawn armour kit onto the open buggy (box plates, a slab on the nose, two floating stacks) and
+  asked for a kit file the buggy has not got. `src/armor-kit-meshes.js` now leaves the kit off every world vehicle and
+  asks for no file: the buggy's own frame and cage are its armour. The rider's combat bumper and bow still show, as on
+  every fighting car, so the player can see what he carries.
+- Not in this card: the player's car passes through Night 5's buggies (job cars are solid only in Nights 1 and 2, Hot
+  Delivery, the Bellows and the gas run). That was true in the chase before this card and is left as it is.

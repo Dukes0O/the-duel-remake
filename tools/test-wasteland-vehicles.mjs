@@ -101,6 +101,11 @@ assert.equal(firepot.visible, false);
 const rim = ash.userData.steeringPivot.position, frontAxle = ash.userData.wheelPivots[0].position;
 assert.ok(Math.abs(rim.x) < .01 && Math.abs(rim.y-frontAxle.y-.5308) < .001 &&
   Math.abs(rim.z-frontAxle.z+1.3694) < .001, 'the buggy exposes the measured steering rim beside its seat');
+// ASH-VEHICLES-FIXES: the fight scene hangs its pieces on the buggy's sockets; a missing entry stopped the Wash.
+const sockets = ensureVehicleSockets(ash), shell = new THREE.Box3().setFromObject(ash);
+assert.ok(Math.abs(sockets.roof.position.y - shell.max.y) < .15, 'the roof socket sits on the cage top');
+assert.ok(Math.abs(sockets.front.position.z - shell.max.z) < .15 && sockets.front.position.y > .37 && sockets.front.position.y < .88,
+  'the front socket is on the nose frame');
 const support = prepareVehicleGrounding(ash);
 assert.ok(Math.abs(support.contactY) < .02 && support.wheels.every(w => w.radius > .39 && w.radius < .44));
 const outside = createVehicleAssets({flags});

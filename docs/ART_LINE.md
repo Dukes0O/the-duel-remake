@@ -353,6 +353,11 @@ on each side, and check that an open seat has supports underneath its photograph
 - **Choosing a vehicle's size.** Measure the same height on the side and front photos. Their ratio
   gives the width that goes with a length. The tanker's invented 11.2 m made its end photos 40% too
   narrow for its height, which squashed the goggles and tilted the look of everything.
+- **Black steel judged only at dawn turns olive at noon** (ASH-VEHICLES-FIXES, 7 December 2026). The ember hauler was
+  tuned in Night 5's dawn light; in the Bellows job's noon sun (warm, linear 1, .72, .41) its code-drawn cage and rails,
+  left with their full sheen, read khaki, and its photographed body yellow-dark. Give every part of a black vehicle the
+  same matte finish (photographed and code-drawn alike), give its soot a blue cast that takes back part of the sun's
+  warmth (`SOOT_CAST` in `src/ash-ember-hauler.js`), and judge it in full sun as well as at dawn and at night.
 
 ### Buildings
 

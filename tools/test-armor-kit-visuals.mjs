@@ -30,6 +30,27 @@ function fixture() {
   return {actors, vehicles, duel, meshes};
 }
 
+test('the Ash Men vehicles wear no generic kit and ask for no kit file (ASH-VEHICLES-FIXES)', async () => {
+  const registry = createVehicleAttachmentRegistry(), asked = [];
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: car => { asked.push(car); return Promise.reject(Error('no file')); }});
+  const {actors, vehicles, duel, meshes} = fixture();
+  // A piece shows only when it and every parent up to its vehicle are visible.
+  const shown = (car, node) => { for (let n = node; n && n !== car; n = n.parent) if (!n.visible) return false; return !!node; };
+  try {
+    vehicles[1].userData.vehicleKey = 'ash-raider-buggy';
+    vehicles[2].userData.vehicleKey = 'ash-ember-hauler';
+    actors[1].combatArmorKit = 'raider';
+    kits.update(duel, meshes, true);
+    await new Promise(done => setTimeout(done, 0));
+    for (const index of [1, 2]) for (const name of ['bull-bar', 'plate-0-0', 'hood-plate', 'stack-0', 'cage-0'])
+      assert.equal(shown(vehicles[index], vehicles[index].getObjectByName(`armor-kit-${index}-${name}`)), false, name + ' on an Ash vehicle');
+    assert.deepEqual(asked.filter(car => car.startsWith('ash-')), [], 'no kit file is asked for an Ash vehicle');
+    assert.ok(vehicles[3].getObjectByName('armor-kit-3-plate-0-0')?.visible, 'an ordinary car keeps its kit');
+  } finally {
+    kits.dispose?.();
+  }
+});
+
 test('four socket-mounted kits lose plates and show tiers without changing armor', () => {
   const registry = createVehicleAttachmentRegistry();
   const kits = createArmorKitMeshes(registry);

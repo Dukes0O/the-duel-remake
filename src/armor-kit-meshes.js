@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {wastelandRulesActive} from './wasteland-access.js';
+import {isWorldVehicle} from './wasteland-vehicles.js';
 import {gunnTurretMount, gunnTurretHeading, gunnTurretPitch} from './warlords/gunn-turret.js';
 import {MAGNUS_MAGNET_ASSET, magnusMagnetMount, magnusMagnetGlow} from './warlords/magnus-look.js';
 
@@ -329,7 +330,8 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
       attachments.attach({owner: `armor-kit-${rig.index}-${socket}`,
         vehicle, socket, object: root, fallback: group});
     }
-    requestAuthored(rig, vehicle);
+    // The Ash Men's vehicles have no kit file: their own frame and cage are their armour (ASH-VEHICLES-FIXES).
+    if (!isWorldVehicle(vehicle.userData.vehicleKey)) requestAuthored(rig, vehicle);
     const {width, length, height} = vehicle.userData.size;
     rig.bullBar.scale.set(width * 1.17, 0.1, 0.11);
     rig.bullBar.position.y = -0.08;
@@ -386,7 +388,9 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
       const gunn = actor?.warlordId === 'gunn' && !!actor.gunnBarrage;
       const hasTurret = turretLook || gunn;
       // A Show Night truck carries the Bowl's own weapons and bolt-ons instead (src/bowl/bowl-weapons-view.js).
+      // Nor do they wear the code-drawn plates: on an open frame those read as boxes and floating stacks.
       const visible = enabled && !!actor && !actor.crushed && !!vehicle && !state.bowlNight &&
+        !isWorldVehicle(vehicle.userData.vehicleKey) &&
         Number.isFinite(actor.maxArmor) && (tier > 0 || sideSaws || turretLook || crownLook);
       if (visible && hasTurret) requestTurret(rig, vehicle);
       const magnus = actor?.warlordId === 'magnus' && !!actor.magnusPull;

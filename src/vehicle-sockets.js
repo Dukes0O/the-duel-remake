@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { featureFlags } from './feature-flags.js';
 
 // Model-local metres. Every car uses its authored size, then a small adjustment
-// for its nose, roof and body center. +Z is forward on all eleven vehicle models.
+// for its nose, roof and body center. +Z is forward on every vehicle model.
 const ADJUSTMENTS = Object.freeze({
   rattler: Object.freeze({frontY: .48, roofLift: .10, roofZ: -.24, shieldLift: .1}),
   longhaul: Object.freeze({frontY: .95, roofLift: .10, roofZ: 1.4, shieldLift: .2}),
@@ -25,6 +25,12 @@ const ADJUSTMENTS = Object.freeze({
   mcmurtry_speirling: Object.freeze({ frontY: 0.32, roofLift: 0.08, roofZ: -0.10, shieldLift: 0 }),
   // The Kogane prize car exists only with its switch on (as in config.js); without sockets its first appearance in a race or garage threw.
   ...(featureFlags.enabled('nissan-skyline') ? { nissan_skyline_gtr_r34: Object.freeze({ frontY: 0.46, roofLift: 0.08, roofZ: -0.22, shieldLift: 0 }) } : {}),
+  // The Ash Men's world vehicles (src/wasteland-vehicles.js WORLD_VEHICLES). Without these the Wash never started with
+  // `ash-vehicles` on (ASH-VEHICLES-FIXES). The buggy's front frame runs .37 to .88 m up and its cage tops out at
+  // 1.54 m; the bike's roof stands behind the seat; the hauler's cab is open, so its roof is the cab's back frame.
+  'ash-raider-buggy': Object.freeze({ frontY: .55, roofLift: .08, roofZ: .1, shieldLift: .1 }),
+  'ash-scout-bike': Object.freeze({ frontY: .6, roofY: 1.0, roofLift: .1, roofZ: -.7, shieldLift: .1 }),
+  'ash-ember-hauler': Object.freeze({ frontY: .8, roofY: 1.85, roofLift: .1, roofZ: 1.0, shieldLift: .2 }),
 });
 
 export const VEHICLE_SOCKET_KEYS = Object.freeze(Object.keys(ADJUSTMENTS));

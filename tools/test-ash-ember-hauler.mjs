@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {HAULER_SOURCE} from '../src/ash-ember-hauler.js';
+import {HAULER_SOURCE, SOOT_CAST, SOOT_SHEEN} from '../src/ash-ember-hauler.js';
+import {ensureVehicleSockets} from '../src/vehicle-sockets.js';
 import {loadWastelandVehicle, wastelandModelUrl, isWorldVehicle} from '../src/wasteland-vehicles.js';
 import {createVehicleAssets} from '../src/vehicle-assets.js';
 import {prepareVehicleGrounding} from '../src/vehicle-grounding.js';
@@ -125,6 +126,33 @@ hauler.traverse(node => {
     assert.ok(Math.max(...c) < .3 && Math.max(...c) - Math.min(...c) < .12, 'no bright paint on ' + node.name);
   }
 });
+
+// --- Soot by day (ASH-VEHICLES-FIXES): in noon sun the code-drawn cage read khaki and the body olive. Every steel
+// surface is matte (a quarter of the sheen) and its soot takes the blue cast; the cage keeps leather, heat and ash.
+const include = name => `#include <${name}>`;
+const fakeShader = () => ({uniforms: {}, vertexShader: [include('common'), include('begin_vertex')].join('\n'),
+  fragmentShader: [include('common'), include('map_fragment'), include('color_fragment'), include('roughnessmap_fragment'),
+    include('lights_fragment_end')].join('\n')});
+const cast = `vec3(${SOOT_CAST.map(v => v.toFixed(2)).join(', ')})`, steel = [];
+hauler.traverse(node => {
+  const key = node.isMesh && node.material.customProgramCacheKey?.();
+  if (!/^ash-hauler-(soot-photo|wear)/.test(key ?? '')) return;
+  const shader = fakeShader();
+  node.material.onBeforeCompile(shader, null);
+  assert.equal(node.material.roughness, 1); assert.equal(node.material.metalness, 0);
+  for (const part of ['directSpecular', 'indirectSpecular'])
+    assert.ok(shader.fragmentShader.includes(`reflectedLight.${part} *= ${SOOT_SHEEN.toFixed(2)}`), key + ' is matte');
+  assert.ok(shader.fragmentShader.includes(cast), key + ' has the soot cast');
+  steel.push(key);
+});
+assert.ok(steel.some(key => key.startsWith('ash-hauler-wear')) && steel.some(key => key.startsWith('ash-hauler-soot-photo')),
+  'both the drawn cage and the photographed body: ' + steel);
+assert.ok(SOOT_CAST[2] > SOOT_CAST[1] && SOOT_CAST[1] > SOOT_CAST[0], 'the cast is blue, against the warm noon sun');
+// The hauler's sockets: the cab is open, so the roof is its back frame; the nose is the bumper.
+const sockets = ensureVehicleSockets(assets.create(key));
+assert.ok(sockets.roof.position.y < size.y && sockets.roof.position.y > 1.6 && sockets.roof.position.z > .36,
+  'the roof socket stands on the back frame of the cab');
+assert.ok(Math.abs(sockets.front.position.z - size.z / 2) < .2, 'the front socket is at the bumper');
 
 // --- The fire: a glowing bed in its basket, lit only at night, no shadows.
 const fire = hauler.getObjectByName('Ash firepot'), vents = hauler.getObjectByName('Ash hauler draught holes');

@@ -22,7 +22,9 @@ const RIGS = {
 };
 RIGS['ash-raider-buggy'] = {wheels: [[.95,.404,1.3489],[-.95,.404,1.3489],[.95,.423,-1.2341],[-.95,.423,-1.2341]],
   steeringCentre: [0,.9348,-.0205], paint: /^Photo/};
-export const isWorldVehicle = id => id === 'ash-raider-buggy' || id === 'ash-scout-bike' || id === 'ash-ember-hauler';
+// The Ash Men's vehicles: drawn in the world and the fights, never in the garage.
+export const WORLD_VEHICLES = Object.freeze(['ash-raider-buggy', 'ash-scout-bike', 'ash-ember-hauler']);
+export const isWorldVehicle = id => WORLD_VEHICLES.includes(id);
 const pending = new Map();
 const defaultLoad = url => new GLTFLoader().loadAsync(url);
 export const wastelandModelUrl = id => id === 'ash-ember-hauler' ? HAULER_SOURCE.url

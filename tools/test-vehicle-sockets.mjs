@@ -8,10 +8,22 @@ import { createVehicleAttachmentRegistry } from '../src/vehicle-attachments.js';
 import { createRoofBow, seatRoofBow, ROOF_BOW } from '../src/combat-roof-bow.js';
 import { detachRetiredVehicleVisuals } from '../src/render3d.js';
 import { models } from './audit-vehicle-grounding.mjs';
+import { WORLD_VEHICLES } from '../src/wasteland-vehicles.js';
+import { createAshScoutBike } from '../src/ash-scout-bike.js';
 
-const expectedKeys = Object.keys(CARS).sort();
-assert.deepEqual([...VEHICLE_SOCKET_KEYS].sort(), expectedKeys, 'all ten cars have a socket adjustment');
+// Every car, and the Ash Men's world vehicles: without theirs the Wash never started with `ash-vehicles` on.
+const expectedKeys = [...Object.keys(CARS), ...WORLD_VEHICLES].sort();
+assert.deepEqual([...VEHICLE_SOCKET_KEYS].sort(), expectedKeys, 'every car and world vehicle has a socket adjustment');
 let checks = 1;
+// The scout bike is drawn in code, so its real model is checked here (the buggy in test-wasteland-vehicles, the hauler
+// in test-ash-ember-hauler): the roof stands behind the seat, clear of the rider, and the nose is at the front wheel.
+{
+  const bike = createAshScoutBike(), sockets = ensureVehicleSockets(bike), box = new THREE.Box3().setFromObject(bike);
+  assert.ok(sockets.roof.position.z < -.5 && sockets.roof.position.y > .8 && sockets.roof.position.y < box.max.y,
+    'the roof socket of the bike is behind the seat');
+  assert.ok(Math.abs(sockets.front.position.z - box.max.z) < .15, 'the front socket of the bike is at its nose');
+  checks++;
+}
 
 function vehicleFor(key) {
   const vehicle = models.find(model => model.key === key)?.vehicle;
@@ -36,7 +48,7 @@ const poses = [
   { name: 'jump', position: [-18, 7.6, -11], rotation: [-0.25, 1.4, 0.09] },
 ];
 
-for (const key of expectedKeys) {
+for (const key of Object.keys(CARS).sort()) {
   const vehicle = vehicleFor(key);
   const layout = vehicleSocketLayout(key, vehicle.userData.size);
   const sockets = ensureVehicleSockets(vehicle);
@@ -197,7 +209,7 @@ retirementRegistry.clear();
 // COMBAT-ROOF-BOW-LOOK: on every car the roof crossbow stands on the roof's own skin (each foot's pad, measured by a ray that
 // ignores the bow), its point stays behind the windscreen's top edge, and it is sized to the car.
 const down = new THREE.Vector3(0, -1, 0), probe = new THREE.Raycaster();
-for (const key of expectedKeys) {
+for (const key of Object.keys(CARS).sort()) {
   const vehicle = vehicleFor(key), socket = ensureVehicleSockets(vehicle).roof, bow = createRoofBow(`roof-bow-check-${key}`);
   // The pose checks above leave each car tilted; measure it standing level so a box in the world's axes is one in the car's.
   vehicle.position.set(0, 0, 0); vehicle.rotation.set(0, 0, 0);

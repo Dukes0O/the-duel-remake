@@ -285,7 +285,7 @@ export function createMountedAsh(course, loadAsset) {
         const riders = new Set([...(world.riderFight?.riders ?? []), ...(world.checkpointRoad?.cars ?? [])]);
         const parked = new Set([...(step?.waitingActors ?? []).filter(car=>!car.gasBlockCar),
           ...(step?.gasRaiders ?? []), ...(step?.furnaceRiders ?? []),
-          ...(step?.saltRiders ?? []), ...(step?.bellowsRiders ?? []), step?.scout].map(car => car?.id));
+          ...(step?.saltRiders ?? []), ...(step?.bellowsRiders ?? []), ...(step?.roadRiders ?? []), step?.scout].map(car => car?.id));
         for (const car of world.actors ?? []) {
           const thief = step?.bellows && car.id === step.targetId;
           // Night 2's buggies at the Wash are open frames with no driver of their own: on the siege ring, and while

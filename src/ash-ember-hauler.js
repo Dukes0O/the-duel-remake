@@ -147,6 +147,22 @@ function prepareHauler(source) {
     size: {width: box.max.x - box.min.x, length: box.max.z - box.min.z}};
 }
 
+// Soot is matte. A plain rough surface still mirrors a little sky, and on
+// near-black steel that sheen reads as dark olive plastic: in the Bellows job's
+// noon the code-drawn cage and rails, with their full sheen, read khaki (sunlit
+// pixels 51, 46, 37) beside the photographed body's 11, 12, 12 (ASH-VEHICLES-FIXES).
+export const SOOT_SHEEN = .25;
+const MATTE_SOOT = `#include <lights_fragment_end>
+        reflectedLight.directSpecular *= ${SOOT_SHEEN.toFixed(2)};
+        reflectedLight.indirectSpecular *= ${SOOT_SHEEN.toFixed(2)};`;
+// Soot has a blue cast. The noon sun is warm (linear 1, .72, .41) and the sky
+// warm too, so neutral black steel in sun reads yellow-dark, which the eye calls
+// olive (the photographed body 37, 32, 23 with the old faint cast .93, .97, 1.12).
+// This cast takes about half the sun's warmth back out: lit soot reads a warm
+// grey-black, and at dawn and by the coals it is still black.
+export const SOOT_CAST = Object.freeze([.8, .95, 1.35]);
+const CAST = `vec3(${SOOT_CAST.map(v => v.toFixed(2)).join(', ')})`;
+
 // The town's olive photographs read as soot-black steel. Their pale road grime
 // becomes ash, thickest low on the body where the road throws it.
 function sootPhoto(material, wheel) {
@@ -162,11 +178,11 @@ function sootPhoto(material, wheel) {
         // the top). In the game's daylight the code-drawn soot (.012) reads as
         // dark as the ash ground, so the photographed steel is pressed into a
         // narrow band round it (.006 to .02): panels, dents and rivets still
-        // show, but the whole truck is black. Soot has a faint blue cast;
-        // without it the warm sky and ground turn black steel olive. Only the
-        // lightest, muddiest texels turn to ash, and almost only low down.
+        // show, but the whole truck is black. Soot has a blue cast (SOOT_CAST);
+        // without it the warm sun, sky and ground turn black steel olive. Only
+        // the lightest, muddiest texels turn to ash, and almost only low down.
         float photoLight = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-        vec3 soot = vec3(.93, .97, 1.12) * (.006 + .031 * min(photoLight, .45));
+        vec3 soot = ${CAST} * (.006 + .031 * min(photoLight, .45));
         float grime = smoothstep(.30, .55, photoLight);
         float low = 1.0 - smoothstep(.40, 1.10, haulerPoint.y);
         float dust = clamp(grime * (.08 + .7 * low), 0.0, .7);
@@ -174,14 +190,10 @@ function sootPhoto(material, wheel) {
         float studio = smoothstep(.42, .55, photoLight);
         // Below the running boards the carve shows the floor between the wheels.
         ${wheel ? '' : 'studio = max(studio, (1.0 - smoothstep(.56, .68, haulerPoint.y)) * smoothstep(.17, .3, photoLight));'}
-        diffuseColor.rgb = mix(sooted, vec3(.012), studio);`)
-      // Soot is matte. A plain rough surface still mirrors a little sky, and
-      // on near-black steel that sheen reads as dark olive plastic.
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.directSpecular *= .25;
-        reflectedLight.indirectSpecular *= .25;`);
+        diffuseColor.rgb = mix(sooted, ${CAST} * .012, studio);`)
+      .replace('#include <lights_fragment_end>', MATTE_SOOT);
   };
-  result.customProgramCacheKey = () => 'ash-hauler-soot-photo-8' + (wheel ? '-wheel' : '');
+  result.customProgramCacheKey = () => 'ash-hauler-soot-photo-9' + (wheel ? '-wheel' : '');
   return result;
 }
 
@@ -424,8 +436,21 @@ function createHauler(template) {
   const merged = mergeGeometries(builder.parts, false);
   builder.parts.forEach(g => g.dispose());
   merged.translate(o.x, o.y, o.z);
-  const material = bikeSurface();
-  material.customProgramCacheKey = () => 'ash-hauler-wear-1';
+  // The scout's worn finish, made as matte as the photographed soot.
+  const material = bikeSurface(), wear = material.onBeforeCompile;
+  material.roughness = 1; material.metalness = 0;
+  material.onBeforeCompile = (shader, renderer) => {
+    wear.call(material, shader, renderer);
+    // Only the dark, near-grey soot takes the cast; the leather, the heat
+    // tints and the pale ash keep their own colours.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
+        float sootTop = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+        float sootSpread = sootTop - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+        float sootShare = (1.0 - smoothstep(.003, .012, sootSpread)) * (1.0 - smoothstep(.04, .08, sootTop));
+        diffuseColor.rgb *= mix(vec3(1.0), ${CAST}, sootShare);
+        #include <roughnessmap_fragment>`).replace('#include <lights_fragment_end>', MATTE_SOOT);
+  };
+  material.customProgramCacheKey = () => 'ash-hauler-wear-2';
   const fittings = new THREE.Mesh(merged, material);
   fittings.name = 'Ash hauler fittings';
   fittings.castShadow = fittings.receiveShadow = true;

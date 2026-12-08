@@ -13,7 +13,9 @@ import {GAS_RUN_PATHS, GAS_RUN_ROADS, FIELD_BATTLE, fieldBattleAmbushes, fieldBa
 import {LAND} from '../src/world/scablands-names.js';
 import {alongPath, metresAtPlace} from '../src/world/jobs/steps/escort.js';
 import {pathShare} from '../src/world/jobs/furnace-sightings.js';
-import {reportWorldJobThingHit} from '../src/arena/modes/world-job.js';
+import {RIDER_APART, keepRiderApart, reportWorldJobThingHit} from '../src/arena/modes/world-job.js';
+import {night5RoadBattle} from '../src/world/jobs/night-5-last.js';
+import {nightLedger} from './nights-things-stand.mjs';
 import {SCABLANDS_SOLIDS} from '../src/world/scablands-scene.js';
 import {App} from '../src/app.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
@@ -761,6 +763,64 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
     check(wallOf(app).includes(EMBER_BATTLE_SENTENCE) && app.gasRun('boneyard') && worldOf(app.duel).definition.battle === true, 'a damaged furnaceDead reads as false: the battle is offered');
     app.dispose?.();
   }
+}
+
+// ---- Night 5's road riders (ASH-VEHICLES-FIXES) ---------------------------------------------------------------------------------
+{
+  // Two on one spot part sideways, each its own way; one stepping into another slides round it; neither ever ends closer.
+  const a = {id: 'a', renderCar: 'x', vehicleLook: 'ash-raider-buggy', heading: 0, position: {x: 0, z: 0}};
+  const b = {id: 'b', renderCar: 'x', vehicleLook: 'ash-raider-buggy', heading: 0, position: {x: 0, z: 0}};
+  const gap = RIDER_APART.otherReach * 2, actors = [a, b];
+  const stepA = keepRiderApart(actors, a, a.position, .1), stepB = keepRiderApart(actors, b, b.position, .1);
+  check(Math.abs(stepA.x - .8) < 1e-9 && Math.abs(stepB.x + .8) < 1e-9 && stepA.z === 0 && stepB.z === 0,
+    'two riders on one spot part sideways at the parting speed, each its own way');
+  b.position = {x: gap + 1, z: 0};
+  const slide = keepRiderApart(actors, b, {x: .5, z: 2}, .1);
+  check(Math.abs(Math.hypot(slide.x, slide.z) - gap) < 1e-9 && slide.z > 0, 'a step into another rider stops on its edge and slides round it');
+  b.position = {x: 2, z: 0};
+  const closer = keepRiderApart(actors, b, {x: 1, z: 0}, .1);
+  check(Math.abs(closer.x - 2.8) < 1e-9, 'an overlapping rider never steps closer and eases out');
+  const hauler = {...a, vehicleLook: 'ash-ember-hauler', position: {x: 0, z: 0}};
+  b.position = {x: 20, z: 0};
+  const byHauler = keepRiderApart([hauler, b], b, {x: 1, z: 0}, .1);
+  check(Math.abs(byHauler.x - (RIDER_APART.reach['ash-ember-hauler'] + RIDER_APART.otherReach)) < 1e-9, 'a hauler is given more room');
+}
+{
+  // In a real game: the buggies wait by the road from the start, seated where the step puts them, and give chase only once
+  // the furnace is out; at the car they never share a spot (the hand drive of 7 December saw two 0.2 to 0.3 m apart).
+  const road = night5RoadBattle({ledger: nightLedger([]), lastNight: {aid: {}, first: 'road'}});
+  const job = fieldBattleJob({runs: 0, difficulty: 'medium'});
+  const duel = startBattle('medium', {job: {...job, steps: [{...road, ambushes: [], then: 'done'}]}});
+  const riders = () => road.roadRiders.map(def => worldOf(duel).actors.find(actor => actor.id === def.id));
+  check(runUntil(duel, () => duel.state.status === 'racing', 30), 'the road step starts');
+  duel.step(1 / 120);
+  check(!furnaceOf(duel) && riders().every(Boolean), 'the riders are on the road before the furnace is out');
+  // The player follows Bess past them: the car stands 20 m from the pair while the furnace is still in.
+  const carNear = ahead => {
+    const [one, two] = riders(), heading = road.carStart.heading;
+    const pose = duel.course.nearest((one.position.x + two.position.x) / 2 + Math.sin(heading) * ahead,
+      (one.position.z + two.position.z) / 2 + Math.cos(heading) * ahead);
+    Object.assign(duel.state, {s: pose.s, prevS: pose.s, lateral: pose.lateral, prevLateral: pose.lateral, speedMph: 0});
+  };
+  carNear(20);
+  runUntil(duel, () => false, 2);
+  check(riders().every((rider, i) => Math.hypot(rider.position.x - road.roadRiders[i].start.position.x,
+    rider.position.z - road.roadRiders[i].start.position.z) < .01 && !rider.pursuing), 'each waits at its own place by the road');
+  check(runUntil(duel, () => !!furnaceOf(duel), 200), 'the furnace comes out');
+  // Both come up behind the car along the road. The hand drive found the pair on one spot, 0.2 to 0.3 m apart: put the
+  // second there, and they must part within a second and stay apart for the rest of the chase.
+  carNear(80);
+  const [first, second] = riders();
+  second.position = {...first.position, x: first.position.x + .25};
+  let nearest = Infinity, chased = false, seconds = 0;
+  runUntil(duel, () => false, 25, () => {
+    const [one, two] = riders();
+    chased ||= one.pursuing || two.pursuing;
+    if ((seconds += 1 / 120) > 1 && one.health > 0 && two.health > 0)
+      nearest = Math.min(nearest, Math.hypot(one.position.x - two.position.x, one.position.z - two.position.z));
+  });
+  check(chased, 'the riders give chase once the furnace is out');
+  check(nearest > RIDER_APART.otherReach * 2 - .5, 'two buggies on one spot part and stay apart in the chase: ' + nearest.toFixed(2) + ' m');
 }
 
 console.log(`test-field-battle: ${checks} checks passed`);
