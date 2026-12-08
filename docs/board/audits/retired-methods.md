@@ -17,8 +17,8 @@ page recommends; nothing has been deleted. Each finding has a class:
 - **dead**: nothing reaches it;
 - **current**: the chosen way, or something that must stay; keep it.
 
-**Progress.** People (bodies and movement): done. Vehicles, buildings, props, ground, roads and sky: done. The checks:
-done. The story's form, the town and the lessons: in progress.
+**Progress.** Every area is done: people; vehicles, buildings, props, ground, roads and sky; the story's form, the town
+and the lessons; the checks.
 
 ## 1. The register of current ways
 
@@ -52,9 +52,11 @@ done. The story's form, the town and the lessons: in progress.
 | Ground a machine has changed | `src/world/open/ground-view.js` and `roads-view.js`. | ART_LINE lines 503 to 531 |
 | The course world (circuits) | One file per job: `world.js` puts the course together, `world-surfaces.js` draws ground, road and shoulders, `world-props.js` the furniture, `scene-lighting.js` the sky and lights; `tools/test-world-composition.mjs` holds the signatures. | `docs/ARCHITECTURE.md` |
 | The Lab's room and benches | Node scripts that write the models: `tools/art/lab-props.mjs` with `lab-hangar.mjs`, `lab-benches*.mjs`, `lab-kit.mjs`. | `docs/LAB.md` line 250 |
-| The story's form | (to follow) | |
-| The town | (to follow) | |
-| The lessons | (to follow) | |
+| The story's form | Choices with consequences kept in a ledger: Five Cold Nights, one chapter a night, and the open Scablands with crossing storylines written as data (`src/story/ledger*.js`, `src/story/chapters.js`, `src/world/jobs/night-*.js` and `day-*.js`; switches `story-choices`, `story-day-3`, `story-day-4`, `story-night-5`, all `dev`). | `docs/board/decisions.md` "The story is rebuilt around choices" (Kyle, 18 November 2026: "Keep the rejected Everburn jobs hidden. Parts can be reused."); `docs/story/five-cold-nights.md` sections 1, 6 and 17; `docs/story/open-scablands.md` |
+| The jobs Tin Town offers | One mission board in Tin Town that reveals jobs as the player goes (`src/story/mission-board*.js`, switch `mission-board`, `dev`). | decisions.md "A mission board in Tin Town" (Kyle, 29 November 2026); `docs/MISSION_BOARD.md` |
+| The town | Home Ground, built by hand in the Scablands beside Tin Town (`world.open.home`, switch `home-ground`, `dev`). "The old stand-alone town screen is not continued. Its drawn buildings, people and water rules are reused where they fit." | decisions.md "Home Ground" (Kyle, 27 to 29 November 2026); `docs/HOME_GROUND.md` section 2 |
+| Driving lessons | The second version: a real piece of road and four steps (Watch me, Follow me, Your turn, Beat me) with targets on screen (`src/lessons/`, switch `driving-lessons`, on since 26 October). | `docs/DRIVING_LESSONS.md` section 14 (27 October 2026), which "replaces sections 3.2 to 3.6 and the matching parts of 12.2 to 12.4" |
+| The Lab's lessons | The classroom with Brian as tutor, all sixteen lessons (`src/lab/classroom/`; switches `lab`, `lab-2`, `lab-classroom`, all on). | `docs/LAB.md` section 13 (Kyle, 31 October 2026) |
 | The checks a card runs | The card's own checks, the lane tier once (`node tools/run-tests.mjs --tier lane --changed --jobs 4`) and `npm run build`. A card behind an off switch runs the four guards, its own suites through `--filter` and the build. After a fix, only the suites for the files changed since the last run. | `docs/HOW_WE_WORK.md` section 3, rules 1, 11, 19 and 23 (Kyle, 20 November 2026) |
 | The checks at a merge | The four guards, the card's suites, the laptop-only suites for its areas, its browser scene and look, and the build; never the whole lane tier. | HOW_WE_WORK section 4, rule 12 |
 | How many checks run at once | Four jobs or fewer, and at most two heavy jobs. | HOW_WE_WORK section 5, rule 7 |
@@ -65,46 +67,68 @@ done. The story's form, the town and the lessons: in progress.
 
 ## 2. Findings, most urgent first
 
+The table is in order of urgency across every area. The details follow by area: people (P), vehicles, buildings and
+ground (V), the story, the town and the lessons (S, T, B, L), the checks (C), switches and records (G), and what must stay
+(K).
+
 | # | Item | Class | Recommendation | Would free |
 | --- | --- | --- | --- | --- |
 | P1 | The old shared figures and their chain: `test-fighter.glb` → `story-walkers` → `open-figures` and `open-figures-2` | donor | Close the builders to new people now; move their people, then delete | 5.65 MB in `public/`, 1,977 lines of builders |
+| S1 | Night 1 and the open land's layout read the rejected Everburn's job table | donor | Move the shared places into a table of their own, with no change to where anything stands | none (about 40 lines move) |
+| B1 | Cards and plan lines that still build the Everburn and the town screen, two of them in cloud sessions now | competing, teaching | A question for Kyle (section 3); until he answers, take no new Everburn or town-screen card | about 45 board entries |
+| V1 | ASSET_PIPELINE tells builders to carve a vehicle with `hull_model.py` directly, not `carve_object`; the step van of 6 December was built that way | teaching | Rewrite now | none (about 10 lines change) |
 | P2 | The carved Rook kept for the Tin Town folk: `scablands_folk_body.py`, `scablands-folk.py`, `folk.glb` | donor | Move its people, then delete | 2.16 MB, 849 lines |
 | P3 | Nineteen people who own an old figure and are on no card | the gap behind P1 and P2 | Three new rebuild cards (section 3) | (counted in P1 and P2) |
+| T1 | The open land and Home Ground import about 30 files from `src/town/`, the ended town screen's folder; `town-home-ground.js` shares Home Ground's name | donor | Move the shared parts to folders named for their use, with no change in play | none (marks 126 KB that only the screen uses) |
+| T2 | The ended town screen's switch also decides the neighbours' outposts, their save points, tunnels, dust nights and Wasteland paints | competing | Give each part the switch of the work that uses it | about 20 places |
+| C3 | `tools/night-check-codex.md` and `.ps1`: Codex running the night check with its sandbox and approvals turned off | dead | Delete now | 25 lines, 2.6 KB |
+| V2 | The box armor kit shown while a kit model loads and for good when it fails, held in place by a test | competing, pinning | Show nothing and report the failure, rewrite the tests, then delete | about 50 lines of builder, plus placement code |
+| S2 | The world-job results screen and Night 1's first note fall back to the Everburn's; a "NEXT JOB" button may do nothing | donor, competing | Give the screen its own default; give Night 1 its own note; look once at the button | none (about 20 lines) |
+| C1 | The release gate written four ways: OPERATIONS, the Codex playbook, FACTORY and SPEC ask for a full tier on the exact release commit, and the status page's release answer is stricter than rule 19 in two places | competing | Rewrite the doc lines to point at rule 19; a card settles the status page | about 20 doc lines |
 | P4 | Art line sections that teach a carved or patched person | teaching | Rewrite now | about 80 lines |
+| S7 | The Preview switches on the Everburn and the town screen, and a test requires it | competing, pinning | Decide with B1's answer | about 60 characters, 2 test lines |
+| C2 | SPEC sections 0.5, 4.3, 4.4, 7 and 10, `package.json` and the switch file's first comment teach the September checks | teaching, competing | Rewrite | about 60 SPEC lines down to 6; 3 script lines |
+| V3 | The Skyline's car doc says "cars are built in code" | teaching | Rewrite now; Claude settles how a new car's body is built | about 18 lines |
+| S3 | Docs and switch comments that still present the fixed-route Everburn as the current story | teaching | A head note now; cut the sections after B1 | 96 lines, 7.3 KB later |
+| T3 | Docs that still teach the stand-alone town as the way the town plays | teaching | A head note now; rewrite after B1 | 66 lines now, 44 KB later |
+| V5 | "At most three rounds" in fifteen docs | teaching | Rewrite now, one line each | none |
+| V6 | WASTELAND_WORLD section 9 and WASTELAND_ART's fitting rules hold up models made before the photo kits | teaching | Rewrite now | about 24 lines |
+| L1 | The lessons doc carries the first version of the driving lessons ahead of the second | teaching | Rewrite now | about 320 lines, 19.6 KB |
 | P5 | The retired Rook studies: crew P2 sculpt and first-person P1 and P2 hands, with their suites | dead, pinning | Move the few checks of today's files, then delete | about 18,500 lines (11,000 of them one data table), 0.69 MB of code and data, 0.65 MB of sheets |
 | P6 | Asset pipeline sections that teach the Rook studies | teaching | Delete with P5 | 240 lines |
+| S4 | Everburn suites and scenes hold the old jobs' numbers and run on the night's time | pinning | Decide with B1 | up to 11,393 lines, 763 KB |
+| T4 | Town-screen suites and scenes; three save scenes run every night | pinning, current | Keep the save checks; the rest go with the screen | up to 690 KB |
+| C4 | Runner choices the how-to page no longer describes: the `merge` tier (every suite at twelve jobs), the `wide` value, `runSuites`, `--changed-since` | competing, dead, pinning | Move their test cases, then delete | about 100 lines, 5 KB |
+| C5 | `LEGACY_SUITE_ORDER`: 80 suites the runner requires by name, held by a fingerprint in a test | pinning | Run suites in name order; same card as C4 | 86 lines, 3.1 KB |
 | P7 | The September study figure in the checks (`rigged-fighter` scene, `test-rigged-fighter`) | pinning | Point the scene at a current crew body; delete with P1 | 0.44 MB, about 540 lines |
+| C6 | `tools/integrate-lane.mjs`, unused since 15 October and still taught as the way to merge | competing, dead | Rewrite the docs, then delete | 315 lines, 21.6 KB; 55 doc lines |
+| V4 | Recipes that still model flames and ground that the game removes at load and draws in code | competing, pinning | Drop those parts at each model's next rebuild | about 50 recipe lines, about 76 KB of model data |
+| S5 | Four older strand scripts the game never reaches (the Notice Board, the Far Side, the railway, the sea works) and the Ships lines | dead, teaching | Decide with B1 | 126 KB of code and suites, 282 KB of pages |
+| S6 | Three ways to offer Tin Town's jobs besides the mission board | competing | Each leaves with its own strand (B1) | counted in S4, S5, T5 |
+| T5 | Town files the game never reaches | dead | Delete the route tool, routes, links, teaching and book views now; the rest with B1 | 663 lines, 49 KB |
 | P8 | `src/world/open/looks/wall-town-figures-look.js` | dead, teaching | Delete now | 228 lines, 13.9 KB |
+| C7 | `tools/test-p4-audio.mjs` holds the October sound bank by fingerprint, so every new sound joins an exclusion list | pinning | Record the fingerprint again once over today's bank | about 110 lines, 9 KB |
+| V7 | ASSET_PIPELINE's opening, "Next asset production steps" and prompts from before the kits | teaching | Rewrite the opening; delete the plan; keep the prompts as records | about 18 lines, 2.9 KB |
+| C8 | Docs that still teach `npm test` and the whole run by day | teaching | Rewrite | about 25 lines |
+| C9 | Six finished change notes kept by the hygiene check's exception list | pinning | Move each table into its current doc, then delete | 1,033 lines, 67.7 KB |
 | P9 | Source-sheet tools and picture-only scenes for the September crew and hands | dead | Delete with a janitor card | about 690 lines, 41 KB |
+| V10 | The Lab's wind tunnel made two ways; two Blender lesson models nothing loads | dead | Delete once nothing in the classrooms needs them | 4.47 MB, 398 lines |
+| G1 | 59 switches are on for good, yet their off branches stay in the code | dead | A sweep card; three in the lessons first | not measured |
+| C10 | The two standing failures, whose causes no longer match the night's messages | pinning | `QA-STANDING-BROWSER` rewrites or clears them | 16 lines |
+| C11 | `docs/board/checks/test-audit.md` (24 October) still says the night runs the full tier | teaching (low) | Move nine timings into the runner's comment, then delete | 589 lines, 42.6 KB |
+| C12 | Three suite names and one area prefix in the scene lists that match no scene | dead | Delete now | 4 names |
+| V11 | Stale test comments, one false claim in a test, one citation of a removed recipe | pinning (minor) | Rewrite now | none |
+| V8 | Two Scablands ground looks and two lights behind `scablands-realism` | competing (switched off) | Keep until Kyle's word on the trial; fix the file's first comment now | a large part of a 657-line file, later |
+| V9 | Fire and smoke from generated flipbook pictures beside `scrap-look.js` | competing (low) | Keep; one line in ART_LINE says which is current | none now |
+| G2 | The look-sheet folder holds 136 MB against a 20 MB target | dead (records) | A janitor card | about 116 MB |
 | P10 | The list of expected failures in `tools/test-people-bodies.mjs` | pinning | Keep; rows leave with their bodies | (39 rows) |
 | P11 | Still-pose people in released modes: helicopter rescues, skiers, Brian | competing | Keep (released); decide body by body | none now |
 | P12 | Box-and-cylinder fighters (`src/onfoot-figures.js`) | current | Keep: the released Mad Max Duel draws them | none |
 | P13 | Today's people builders, the child's table, the trial woman, the people view | current | Keep | none |
-| V1 | ASSET_PIPELINE tells builders to carve a vehicle with `hull_model.py` directly, not `carve_object`; the step van of 6 December was built that way | teaching | Rewrite now | none (about 10 lines change) |
-| V2 | The box armor kit shown while a kit model loads and for good when it fails, held in place by a test | competing, pinning | Show nothing and report the failure, rewrite the tests, then delete | about 50 lines of builder, plus placement code |
-| V3 | The Skyline's car doc says "cars are built in code" | teaching | Rewrite now; Claude settles how a new car's body is built | about 18 lines |
-| V4 | Recipes that still model flames and ground that the game removes at load and draws in code | competing, pinning | Drop those parts at each model's next rebuild | about 50 recipe lines, about 76 KB of model data |
-| V5 | "At most three rounds" in fifteen docs | teaching | Rewrite now, one line each | none |
-| V6 | WASTELAND_WORLD section 9 and WASTELAND_ART's fitting rules hold up models made before the photo kits | teaching | Rewrite now | about 24 lines |
-| V7 | ASSET_PIPELINE's opening, "Next asset production steps" and prompts from before the kits | teaching | Rewrite the opening; delete the plan; keep the prompts as records | about 18 lines, 2.9 KB |
-| V8 | Two Scablands ground looks and two lights behind `scablands-realism` | competing (switched off) | Keep until Kyle's word on the trial; fix the file's first comment now | a large part of a 657-line file, later |
-| V9 | Fire and smoke from generated flipbook pictures beside `scrap-look.js` | competing (low) | Keep; one line in ART_LINE says which is current | none now |
-| V10 | The Lab's wind tunnel made two ways; two Blender lesson models nothing loads | dead | Delete with the lessons (L-findings) | 4.47 MB, 398 lines |
-| V11 | Stale test comments, one false claim in a test, one citation of a removed recipe | pinning (minor) | Rewrite now | none |
 | V12 | The Road Rats' buggy drawn in code while carved buggies exist | current (unsure) | Keep | none |
 | V13 | Three drawings of the Scrapdome yard, one per scene | current (unsure) | Keep | none |
-| C1 | The release gate written four ways: OPERATIONS, the Codex playbook, FACTORY and SPEC ask for a full tier on the exact release commit, and the status page's release answer is stricter than rule 19 in two places | competing | Rewrite the doc lines to point at rule 19; a card settles the status page | about 20 doc lines |
-| C2 | SPEC sections 0.5, 4.3, 4.4, 7 and 10, `package.json` and the switch file's first comment teach the September checks | teaching, competing | Rewrite | about 60 SPEC lines down to 6; 3 script lines |
-| C3 | `tools/night-check-codex.md` and `.ps1`: Codex running the night check with its sandbox and approvals turned off | dead | Delete now | 25 lines, 2.6 KB |
-| C4 | Runner choices the how-to page no longer describes: the `merge` tier (every suite at twelve jobs), the `wide` value, `runSuites`, `--changed-since` | competing, dead, pinning | Move their test cases, then delete | about 100 lines, 5 KB |
-| C5 | `LEGACY_SUITE_ORDER`: 80 suites the runner requires by name, held by a fingerprint in a test | pinning | Run suites in name order; same card as C4 | 86 lines, 3.1 KB |
-| C6 | `tools/integrate-lane.mjs`, unused since 15 October and still taught as the way to merge | competing, dead | Rewrite the docs, then delete | 315 lines, 21.6 KB; 55 doc lines |
-| C7 | `tools/test-p4-audio.mjs` holds the October sound bank by fingerprint, so every new sound joins an exclusion list | pinning | Record the fingerprint again once over today's bank | about 110 lines, 9 KB |
-| C8 | Docs that still teach `npm test` and the whole run by day | teaching | Rewrite | about 25 lines |
-| C9 | Six finished change notes kept by the hygiene check's exception list | pinning | Move each table into its current doc, then delete | 1,033 lines, 67.7 KB |
-| C10 | The two standing failures, whose causes no longer match the night's messages | pinning | `QA-STANDING-BROWSER` rewrites or clears them | 16 lines |
-| C11 | `docs/board/checks/test-audit.md` (24 October) still says the night runs the full tier | teaching (low) | Move nine timings into the runner's comment, then delete | 589 lines, 42.6 KB |
-| C12 | Three suite names and one area prefix in the scene lists that match no scene | dead | Delete now | 4 names |
+| K1 | Save readers for the Everburn, the town, the lessons and the Lab | current | Keep | none |
+| K2 | The released fixed-route stories: the Water Road and the Kogane Invitation | current | Keep | none |
 
 ### P1. The old shared figures and their chain (donor)
 
@@ -501,7 +525,9 @@ is redrawn when its own card comes.
 `public/assets/models/lab/tunnel-parts.glb` (1.86 MB, from `tools/blender/lab-tunnel-parts.py`) and
 `workshop-lesson-props.glb` (2.61 MB, from `lab-workshop-props.py`) are named by no file under `src/`; the Lab draws its
 wind tunnel from `tools/art/lab-benches3.mjs`. `docs/LAB.md` line 254 still lists both Blender files as the Lab's art, and
-only `tools/test-blender-output.mjs` reads them. The lessons findings decide them. 4.47 MB, 398 recipe lines.
+only `tools/test-blender-output.mjs` reads them. They were made for the Lab's close teaching view (26 October), which
+came before the classrooms. **Delete** both recipes, both models, their rows in `test-blender-output.mjs` and the LAB.md
+line once the card confirms that no classroom uses them (card `STORY-LAB-JANITOR`). 4.47 MB, 398 recipe lines.
 
 ### V11. Stale test comments and a false claim (pinning, minor)
 
@@ -521,6 +547,229 @@ The Scrapdome yard is drawn three times (`yard.glb` from `scrapdome-yard.py` for
 yard in `src/world/scablands-yard-look.js` for the Scablands, and `dome.glb` for the town screen), one per scene. **Keep**;
 whether the Scablands drawing replaces the others when the Scablands goes live is a question for when it does.
 
+### S1. Night 1 and the open land's layout read the rejected Everburn's job table (donor)
+
+`src/world/jobs/night-1.js` imports `EVERBURN_JOBS` (line 12) and takes Hot Delivery, the Everburn's first job, as its own
+(line 20: `const hot = EVERBURN_JOBS[0].steps[0]`). From it Night 1 takes the yard (line 47: `yard: hot.pickup.place`),
+the car's start, the braziers, the bridge's ash and Cinder's standing place. `src/world/scablands-things.js` (lines 271
+to 374) keeps the open land's things at least 30 m from every Everburn job place and keeps their driving corridors clear;
+Five Cold Nights' own places are not on that list and stay clear only where they share a place with an Everburn job.
+`src/course.js` line 90 takes the realism trial's car starts from the same tables. So a current chapter's places are
+defined as the places of the Everburn's first job: anyone who edits or removes an Everburn job (open cards are still
+changing them, B1) moves Night 1's yard, start and braziers and changes which ground the land keeps clear, without
+touching a Night 1 file. A builder adding a Day 3 place finds the clearing rule keyed to the Everburn and copies it.
+**Move the users**: put the shared places (yard, Cinder's place, car start, braziers, the bridge's ash) in a small table
+of their own beside `src/story/chapters.js`, read by both `everburn.js` and `night-1.js`, with no value changed; and have
+`scablands-things.js` take its places from a list that names the chapters' places as well. Guard: nothing on the land may
+move. `tools/test-scablands-things.mjs` and `tools/test-night-1.mjs` must give the same layout before and after, and no
+world signature is made again without a reviewed picture. The open land shows under other switches, so the card runs the
+lane tier, not rule 23's small set. Card `STORY-PLACES-OWN-TABLE`.
+
+### S2. The world-job results screen and Night 1's first note fall back to the Everburn's (donor, competing)
+
+In `src/screen-arena.js`, a world job that is not a chapter and has no exit of its own reaches the Everburn's results:
+its heading becomes "THE EVERBURN" unless the job names one (line 323; only `src/world/jobs/town-jobs.js` does), its last
+line falls back to `EMBER_CAPTIONS` (line 290), and its next job is chosen from `EVERBURN_JOBS` (lines 277 to 283). Night
+1's opening note is the Everburn's note from Hollis (`src/story/scenes/night-1.js` line 30, `EMBER_NOTE.text`). From the
+code alone: for a won job whose id is not an Everburn id, line 279 turns "not found" into the first job, so the screen
+offers "NEXT JOB" for the Everburn's second job, and the button's handler (`src/screen-router.js` lines 417 to 420) reads
+a job number that such a job does not have, so the button would do nothing. No current job was found that certainly
+reaches this path; it needs one look in the game. `src/story/ember-lines.js` also holds the whole Ships in the Sand script
+(lines 88 to 185), which no game file reads, so the file's name hides what is in it. **Move the users**: give the results
+screen its own default heading ("THE SCABLANDS" or the job's own name), keep the Everburn's branch only for the Everburn's
+ids, and give Night 1 its own copy of the note (five-cold-nights.md section 13 is the source of Night 1's words). Guard:
+the Everburn's own results must keep working while Kyle keeps it. Card `ARENA-RESULT-OWN-DEFAULT`.
+
+### B1. Cards and plan lines that still build the retired ways (competing, teaching)
+
+On the board: `EVERBURN-REMAKE`, `EVERBURN-PLAY-FIXES`, `EVERBURN-RUN-AT-TOWN` and `RUN-GAS` (building, Claude),
+`EVERBURN-FURNACE-LOOK` (building in a cloud session), `WW-FINISH` (backlog: "Claude plays the Everburn end to end,
+frames, release") and `RUN-FIRE-LINE` (backlog, after `EVERBURN-REMAKE`); for the town screen, `TOWN-JOBS-2-LOOK`
+(building in a cloud session, "Behind `wasteland-town`") and `TOWN-SUPPORT`, `TOWN-BOWL-LINK`, `TOWN-PEACE`, `TOWN-JOBS-3`
+and `TOWN-DEFEND` (ready); and the older strand cards (`SEA-*`, `RAIL-*`, `FAR-*`, `SHIPS-*`, `BOARD-*`). In
+`docs/board/next-run.md`, line 19 keeps a hold that reads as if the remade Everburn will be switched on ("Kyle tries the
+remade jobs before Gratian finds them"). Kyle rejected the remade Everburn twice (five-cold-nights.md line 6) and ruled on
+18 November to keep it hidden, and development of the town screen ended with Home Ground. This is the Marigold pattern
+in the plan itself: a session that picks up `EVERBURN-PLAY-FIXES` or `TOWN-JOBS-2-LOOK` today spends art and play rounds
+on a retired way. `EVERBURN-FURNACE-LOOK` is partly an exception: Night 5 reuses the furnace (five-cold-nights.md section
+16). next-run.md lines 84 to 85 already ask Kyle about the 28 older story cards written for the town screen, and that
+question is unanswered. **For Kyle** (section 3, "Questions for Kyle"). Until he answers, the audit recommends that
+Claude take no new Everburn or town-screen card, pause `TOWN-JOBS-2-LOOK`, and aim `EVERBURN-FURNACE-LOOK` at Night 5's
+furnace. Guard: Kyle's holds are his to lift.
+
+### T1. The open land and Home Ground are built from the ended town screen's folder (donor)
+
+`src/town/` holds 105 files (12,551 lines, 813 KB). Only 15 of them (1,746 lines, 126 KB) are reached solely through the
+screen's own entry, `src/town/town-entry.js`; current code imports the rest. Five Cold Nights and the open land use the
+outposts, the outpost people and the radio lines (`src/world/jobs/night-1.js` lines 2, 3 and 17, `night-5.js`,
+`src/world/open/save-point-places.js`, `src/world/sites-walking.js`, `src/world/site-people.js`,
+`src/story/story-radio.js`); the Scablands scene draws with seven of the town's view files; Home Ground and the machines
+use the work vehicles, the haul look, goods, ground, apprentices and work (`src/arena/modes/home-ground.js`,
+`src/machines/plant.js`, `drill.js`, `dig-sandbox.js`); the cars use `content/workshop-cars.js`. HOME_GROUND section 2
+allows this reuse of "drawn buildings, people and water rules". The trouble is that nothing marks which files are shared
+parts and which belong to the ended screen (game-year clocks, grid regions, menus, reports), so a builder of Home Ground
+is sent into a folder of 90 files that follow the old way: the Marigold pattern again. `src/town/town-home-ground.js`
+(120 lines) is the screen's "home plots" on the town grid, not today's Home Ground (`src/world/open/parts/home.js`), and a
+builder who searches for "home ground" finds it first. **Move the users**: one card moves the shared parts into folders named for their
+use (for example `src/world/neighbours/` for the outposts and their people, `src/world/open/` for the work vehicles and the
+haul look, `src/machines/` for goods and ground), updating imports with no change in play; `town-home-ground.js` goes
+with the screen. What is left under `src/town/` is then the screen, its saves and its tests, which wait on B1's answer.
+Guard: every save reader stays (K1); the art the open land draws stays. Card `TOWN-PARTS-REHOME`.
+
+### T2. The ended town screen's switch decides parts of the current game (competing)
+
+`wasteland-town` (`dev`) is read well outside the town screen. With it off, the open land draws no neighbours' outposts or
+Mrs Vane's things (`src/world/scablands-scene.js` lines 684 and 692), offers no outpost save points
+(`src/world/open/save-point-places.js` line 39) and turns off the site people step (`src/arena/modes/world-job.js` line
+2818). It also decides ground tunnels on every course a race builds (`src/game.js` lines 360 and 645), dust nights
+(`src/render3d.js` line 924), the Wasteland paints in the garage (`src/paint-presets.js`, through `src/app.js` and
+`src/screen-garage.js`), work vehicles other than Home Ground's (`world-job.js` line 481), the Dig's town
+(`src/machines/dig-sandbox.js` line 156) and the Wasteland cars (`src/app.js` line 2073). Five Cold Nights and Home Ground
+will ship behind `story-choices` and `home-ground`, but the neighbours they pass, their save points, tunnels and dust
+nights stay dark unless the ended screen's switch is on too, and turning it on also puts THE TOWN on the yard
+(`src/screen-yard-home.js` line 103). Retiring the switch would take those parts with it. **Move the users**: give each
+part the switch of the work that uses it (outposts and their save points to `story-choices` or `home-ground`; tunnels to
+the open land or `the-dig`; paints and dust nights to their own cards), then leave `wasteland-town` deciding only the
+screen, and correct its comment. Guard: with every switch off nothing may change for players, and `game.js` and
+`render3d.js` are released files, so the card runs the lane tier. Card `TOWN-SWITCH-SPLIT`; Claude settles which switch
+each part takes.
+
+### S7. The Preview switches on the retired ways (competing, pinning)
+
+`start-preview.bat` line 11 switches on `story-everburn`, `scablands-runs` and `wasteland-town`, and
+`tools/test-preview-launcher.mjs` lines 85 to 98 require every `dev` switch in the Preview ("preview launch requests every
+current dev switch"). With them on, the yard's story wall shows THE EVERBURN and its TIN TOWN NOTICE BOARD
+(`src/story/ember-ui.js`) beside Five Cold Nights' ledger, and the yard shows THE TOWN. The switch file has no state for
+"retired": a retired switch is `dev`, like one being built, so the test turns every retired switch on in the Preview.
+**Decide with B1**: if the Everburn stays only as parts, take the three switches out of the Preview and add them to the
+test's list of exceptions with a one-line reason (rule 18; the test still requires every switch being built). If Kyle
+keeps it playable for his own try (the hold on next-run.md line 19), the Preview keeps it until he has tried it.
+
+### S3. Docs and switch comments that still present the fixed-route Everburn as current (teaching)
+
+`docs/WASTELAND_WORLD.md` section 5 (lines 108 to 184, "The first story: The Everburn") and line 383 (`story-everburn` and
+`scablands-runs` "both on since 13 November 2026", false since 14 November); `docs/FEUDS_AND_RUNS.md` section 5 (lines 77
+to 95: "What this changes in the Everburn, the story being finished now. The six jobs stay."); `docs/story/the-long-dry.md`
+line 121; `docs/README.md` line 38 and line 44 (five-cold-nights.md "a design, waiting for Kyle to read it", although
+Nights 1 and 2 are built); the comments on the Everburn's switches in `src/feature-flags.js` ("once Everburn job 6 is
+won"); and the playbook's worked examples of a long suite, a narrow run and the check for "a new solid on the land"
+(`docs/CODEX_PLAYBOOK.md` lines 120, 145, 157 and 169), which are Everburn suites. **Rewrite now**: a two-line note at the
+head of WASTELAND_WORLD section 5 and FEUDS_AND_RUNS section 5 ("Kyle rejected this on 18 November and keeps it hidden;
+the current story is `docs/story/five-cold-nights.md`; the parts it reuses are listed in its section 6"); correct line 383
+and the README lines; point the playbook's examples at Night 1 or Day 3 suites. Cut the sections after B1. 96 lines,
+7.3 KB later.
+
+### T3. Docs that still teach the stand-alone town (teaching)
+
+`docs/WASTELAND_TOWN.md` (528 lines, 43,961 bytes) opens as "Wasteland Tycoon: the town around the Scrapdome" with no
+note that development ended; HOME_GROUND line 4 says HOME_GROUND wins where the two differ, but a reader who starts at
+WASTELAND_TOWN is not told. `docs/README.md` lists it as current and still calls HOME_GROUND "a design, waiting for Kyle
+and Gratian to read it" (Kyle settled it on 27 November). `docs/story/the-long-dry.md` builds the town "around the
+Scrapdome" over "twenty-five game years", where decisions.md puts it beside Tin Town and says nothing counts game years,
+and its first lines rank it above WASTELAND_WORLD as the map of every Wasteland story. `docs/story/open-scablands.md`
+section 20 (lines 816 to 881, written 21 November, before Home Ground) joins the open land to the town screen's own
+rules. `docs/MACHINES.md` line 331 runs its code cards "under the same rules as `docs/WASTELAND_TOWN.md` section 15".
+**Rewrite now**: a head note in WASTELAND_TOWN naming what HOME_GROUND reuses (buildings, people, water rules) and saying
+the rest is not continued; correct the README lines; point MACHINES line 331 at HOW_WE_WORK. Rewrite open-scablands
+section 20 and the-long-dry's town paragraphs to Home Ground after B1. Guard: the sections of WASTELAND_TOWN that
+HOME_GROUND reuses stay until they are copied into HOME_GROUND.
+
+### S4. Everburn suites and scenes (pinning)
+
+Nineteen suites (`tools/test-everburn-*.mjs`, `test-ember-lines`, `test-ember-screens`, `test-ember-side-jobs`,
+`test-run-gas`, `test-run-gas-medium` and `tools/everburn-job1-drive.mjs`; 10,125 lines, 673 KB, of which
+`test-everburn-job1.mjs` alone is 3,268 lines) and eight scenes (`tools/scenarios/everburn*.mjs` and `run-gas.mjs`;
+1,268 lines, 90 KB). Two of the suites are night-only (`tools/run-tests.mjs` line 225), so they run every Saturday and on
+usual nights when their files change, and Saturday runs every scene. The lane picks them for any change to the shared
+files they import (`world-job.js`, `scablands-things.js`, `game.js`), so a current change to the open land that moves an
+Everburn number fails them, and the builder's way out is to keep the Everburn's numbers, not the chapter's. The
+playbook's check for a new solid on the land protects the Everburn's starts, not Five Cold Nights'. **Decide with B1**:
+if the Everburn stays playable, keep them, add a solids check on the chapters' starts and change the playbook line; if it
+stays only as parts, delete the six-job flow's suites and scenes with the flow. Guard: keep `test-ember-save.mjs` (K1),
+`test-ember-pot.mjs` (Night 1's pot), `test-old-smoke.mjs` and `test-field-battle.mjs` (Night 5 reuses them).
+
+### T4. Town-screen suites and scenes (pinning, current)
+
+Forty-nine suites `tools/test-town-*.mjs` (8,585 lines, 589 KB), twelve scenes `tools/scenarios/town-*.mjs` and
+`look-town-*.mjs` (1,266 lines, 101 KB) and `tools/soak-town.mjs`. Every usual night runs `town-opens`, `town-fire-save`
+and `town-haul-save` as save guards (`tools/run-browser-scenarios.mjs` line 304). Suites that import T1's shared parts are
+picked by lanes working on the open land, so the ended screen's numbers hold the open land's parts in place. **Keep** the
+save suites (`test-town-store.mjs`, `test-town-backup-file.mjs`, the career copy suites) and the three save scenes while
+any town record can exist (K1). After T1's move and B1's answer, delete the screen-only suites with the screen and move
+the shared parts' checks to suites named for their current users.
+
+### L1. The lessons doc carries the first version ahead of the second (teaching)
+
+`docs/DRIVING_LESSONS.md` sections 3.2 to 3.6 (try 1 brake late, try 2, "three in a row"), 6 (the first version's radio
+lines), 10 (the first cards), 12.2 to 12.4 (each lesson's tries and streak) and 12.7 (the first lines) come before section
+14, which "replaces sections 3.2 to 3.6 and the matching parts of 12.2 to 12.4" wherever they disagree, and section 0
+("What the game does today") was checked on 14 October. A builder of `LESSONS-V2-FINISH` or `LAB-EITHER-SET`, or anyone
+adding a lesson, has to work out section by section which half is current, and the first version is the longer half.
+`docs/README.md` line 51 still describes the lessons as "starting with braking for a sharp corner". The code holds only the
+second version (`src/lessons/` uses only the 23 `drive.radio.v2.*` lines, and both voice folders hold only
+`drive-radio-v2-*` files). **Rewrite now**: delete the replaced sections, keep 3.7, 7, 12.5 and 12.6 as section 14 says,
+check section 0 again and correct the README line. About 320 lines, 19.6 KB.
+
+### S5. Older strand scripts the game never reaches (dead, teaching)
+
+`src/story/board-lines.js`, `far-lines.js`, `rail-lines.js`, `sea-lines.js` and `src/world/jobs/far-side.js` (989 lines,
+103 KB), the Ships script inside `src/story/ember-lines.js`, their six suites (335 lines, 23 KB), their story pages
+(`docs/story/the-notice-board.md`, `the-far-side.md`, `there-is-no-2-15.md`, `the-sea-works.md`, `ships-in-the-sand.md`,
+`the-polite-letter.md`; 2,375 lines, 282 KB) and the switches `far-jobs` and `far-rain`. Only tests reach the code; it was
+written for the town screen's jobs. Two strands have already been carried into the current way (the Iron Mule runs through
+Home Ground; the Water Road and Kogane are released). A builder writing a new strand finds four full scripts in the fixed
+form and copies it. **Decide with B1**: if Kyle drops them, delete code, suites and pages together; if he wants them
+reworked, the pages are the quarry and the line files go. The models made for these strands (the rail, sea and peace sets,
+listed under "Checked" for vehicles) wait on the same answer.
+
+### S6. Three ways to offer Tin Town's jobs (competing)
+
+Besides the mission board (the current way, decisions.md 29 November): the Everburn's TIN TOWN NOTICE BOARD
+(`EVERBURN_SIDE_JOBS` in `src/world/jobs/everburn.js` lines 317 to 346), the Notice Board strand (S5, card `BOARD-JOBS`) and
+the town screen's mission card and jobs (`src/town/ui/town-mission-card.js`, `src/world/jobs/town-jobs.js`). All three
+show in the Preview (S7), and their names overlap ("notice board", "mission card", "mission board"). **Decide with B1**:
+each leaves with its own strand.
+
+### T5. Town files the game never reaches (dead)
+
+`src/town/town-chapters.js`, `content/chapters-act1.js`, `town-links.js`, `town-routes.js`, `ui/town-route-tool.js`,
+`town-scrapyard.js`, `content/machine-parts.js`, `ui/town-book-view.js` and `ui/town-teach.js` (663 lines, 49 KB); only
+suites import them. `town-chapters.js` and `chapters-act1.js` are a third "chapters" table beside `src/story/chapters.js`
+(Five Cold Nights) and `src/story/water-chapters.js` (the Water Road), easily confused by name. **Delete** the route tool,
+routes, links, teaching and book views with their own suites (check first that Home Ground's water work does not want the
+route planner; the book view only draws saved pages, so removing it loses no save). The chapters files and the scrapyard
+(which holds the Far Side's borer parts) wait for B1. Card `STORY-LAB-JANITOR`.
+
+### G1. Switches that are on for good still keep their off branches (dead)
+
+59 of the 99 switches are `on`, and for an `on` switch the off branch runs only when a test forces it. In the lessons,
+`lab-2` (on since 26 October), `lab-classroom` (on since 31 October) and `driving-lessons` (on since 26 October) are still
+read in `src/lab/lab-view.js`, `lesson-ui.js`, `lab-save.js`, `src/game.js` and `src/lessons/drive-lesson-controller.js`,
+with no second way behind them, and the first lines of `src/lab/classroom/classroom-lessons.js` still say "the rest keep
+the five-step frame", although no five-step code is left. **Correct the comment now**; settling the switches (removing
+the reads) is a sweep card, low urgency, three in the lessons first. The other 56 were not traced one by one.
+
+### G2. Look-sheet folders (dead records)
+
+`docs/board/looks/` holds 136 MB against the 20 MB target in `tools/size-targets.json`
+(`tools/test-repo-hygiene.mjs` reports it as advisory). Most of it records rounds long closed. **A janitor card** keeps the
+sheets a current card or doc cites and deletes the rest. About 116 MB.
+
+### K1. Save readers (current, keep)
+
+`src/story/ember-save.js` (the Everburn was on for players on 13 and 14 November, so a save can hold `story.ember`);
+`story-save.js`, `water-save.js`, `ledger-save.js` and the night saves; `src/town/town-store.js`, `town-migrate.js`,
+`town-page-store.js` and the town records in `src/career-backup.js` and `career-recovery.js`; `src/lessons/drive-lesson-save.js`
+(its lesson ids are save keys, not first-version leftovers); `src/lab/lab-save.js`; and their suites. The switch history
+says no released build could make a town, but the career copy files carry town records anyway (Kyle's choice, 5 December),
+so a real one cannot be ruled out from the repository. **Keep**: removing the Everburn's flow or the town screen must leave
+every reader in place, and removing a reader is Kyle's decision (AGENTS.md, "What waits for Kyle").
+
+### K2. Released fixed-route stories (current, keep)
+
+The Water Road and the Kogane Invitation are fixed-route stories, but players use them and nothing replaces them. **Keep.**
+They are not the form for new stories; S3's head notes can say so.
+
 ### C1. The release gate is written four ways (competing)
 
 HOW_WE_WORK rule 19 (amended on 7 December, `6b227097d` at 10:49) is the current release gate: the last Saturday night
@@ -537,7 +786,7 @@ Manager reads one of them at every release, because HOW_WE_WORK section 6 says "
   exact commit being released. No exception"), and 1095 to 1096.
 
 A Release Manager who follows OPERATIONS runs a full tier by hand that rule 19 does not ask for, about an hour of the
-laptop. The status page draws a third version. `releaseCover` in `tools/build-status.mjs` (lines 445 to 470, written
+laptop. `tools/build-status.mjs` calculates a third version for the status page. `releaseCover` in `tools/build-status.mjs` (lines 445 to 470, written
 31 minutes after the rule, `88430c726` at 11:20) answers "no" for any commit after the last night that changes more than
 notes and board files, and "no" for any night since the full one that has standing failures, with no allowance for work
 behind an off switch. It does not apply the rule's lane-tier allowance either. Nothing written says whether the status
@@ -696,6 +945,16 @@ prefix `circuit-` (line 70) matches no scene. **Delete now**: three names and on
 
 ## 3. Proposed cards (not on the board)
 
+### Questions for Kyle
+
+1. **The Everburn.** You ruled on 18 November to keep the rejected Everburn jobs hidden. Does that mean it stays
+   playable behind its switch (its seven open cards are then paused, not built), or that it stays only as a source of
+   parts (then its six-job flow, screens, cards and suites go: S4, S6, S7)? Its save reader stays either way (K1).
+2. **The 28 older story cards** (already asked in `docs/board/next-run.md` item 2): rework them for Home Ground and
+   choices, or drop them? The strand scripts (S5), the town screen's remaining files and suites (T4, T5) and about
+   21 MB of models made for those strands wait on the answer.
+
+
 ```yaml
   - id: PEOPLE-OLD-FIGURES-CLOSED
     title: "Close the old shared figures to new people: a first line in each old builder and a check that fails on a new borrower"
@@ -833,6 +1092,110 @@ prefix `circuit-` (line 70) matches no scene. **Delete now**: three names and on
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
     # V2. Released fights: armor-kit-visuals scene and test-combat-replays.
 
+  - id: STORY-PLACES-OWN-TABLE
+    title: "Night 1's places and the land's clear ground come from a table of their own, not the Everburn's jobs; nothing moves"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/STORY-PLACES-OWN-TABLE.md"
+    # S1. Lane tier; same layout before and after; no world signature made again.
+
+  - id: ARENA-RESULT-OWN-DEFAULT
+    title: "A world job's results screen names its own job, Night 1 has its own note, and the next-job button is checked"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARENA-RESULT-OWN-DEFAULT.md"
+    # S2. Claude looks once at the suspected button first.
+
+  - id: TOWN-PARTS-REHOME
+    title: "Move the town parts the open land and Home Ground use out of src/town into folders named for their use"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TOWN-PARTS-REHOME.md"
+    # T1. No change in play; every save reader stays.
+
+  - id: TOWN-SWITCH-SPLIT
+    title: "Outposts, save points, tunnels, dust nights and paints take the switch of the work that uses them, not wasteland-town"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TOWN-SWITCH-SPLIT.md"
+    # T2. Claude settles each part's switch; lane tier (released files).
+
+  - id: STORY-TOWN-LESSONS-DOCS
+    title: "Head notes on the Everburn and town pages, and the driving lessons page with the second version only"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/STORY-TOWN-LESSONS-DOCS.md"
+    # S3, T3, L1 and the G1 comment, with the docs/README.md index lines (not the root README.md).
+
+  - id: STORY-LAB-JANITOR
+    title: "Delete the unreached town route, link, teaching and book files and the Lab's two unloaded Blender models"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/STORY-LAB-JANITOR.md"
+    # T5 (the part that does not wait for Kyle) and V10.
+
+  - id: SWITCHES-SETTLED-SWEEP
+    title: "Remove the off branches of switches that are on for good, the three lesson switches first"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SWITCHES-SETTLED-SWEEP.md"
+    # G1. Low urgency.
+
+  - id: LOOKS-JANITOR
+    title: "Keep the look sheets a current card or doc cites and delete the rest"
+    owner: "codex"
+    model: "sol"
+    cloud: "yes"
+    lane: "QA"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOKS-JANITOR.md"
+    # G2.
+
   - id: CHECKS-ONE-RELEASE-GATE
     title: "Point every older release and check text at HOW_WE_WORK: OPERATIONS, the playbook, FACTORY, SPEC, ARCHITECTURE, GRAPHICS_ITERATION, the switch file's comment"
     owner: "claude"
@@ -965,6 +1328,22 @@ Vehicles, buildings, props, ground and sky:
   ART_LINE and ASSET_PIPELINE, yet its model has never been seen in play), `scablands/crew-favours.glb` (4.05 MB), the sea
   set (7.3 MB; Act 5's `sea-lines.js` is not reached from `main.js`), the peace set (7.1 MB) and the two Lab files in V10.
 
+The story, the town and the lessons:
+
+- Lesson code holds only the second version, and both voice folders hold only its lines. The names
+  `test-drive-lessons-view-2.mjs` and `scenarios/drive-lessons-view-2.mjs` come from a first-version card, but both were
+  rewritten for section 14.
+- All sixteen Lab lessons open as classrooms; the old five-step code is gone (only G1's comment is left). The benches in
+  `src/lab/benches/` are current: the classrooms call them.
+- `road-riders` is the current skirmish form; `wash-riders.js` serves the Night 2 review tool.
+- The Everburn parts the chapters reuse and the design names (`gas-run.js`, `old-smoke.js`, the field battle,
+  `ember-rule.js`, the `brand-*.js` files, `hand-flame.js`) are current parts, not retired ways.
+- `src/story/iron-lines.js` is reached through Home Ground's Iron Mule, so it has already moved to the current way.
+- Every story switch being built has current cards.
+- Noted outside these areas: `SPEC.md` section 16 lists "Gore or blood" as out of scope, which Kyle's 3 December rule now
+  allows in a small form; the root `DECISIONS.md` line 5 sends readers to SPEC section 15 for Wasteland decisions, which
+  now live in `docs/board/decisions.md`.
+
 ## 5. Where the method fell short
 
 - The import graph from `src/main.js` finds code, not assets. The cast list builds its file names by joining strings
@@ -991,3 +1370,13 @@ Vehicles, buildings, props, ground and sky:
 - The audit did not check that every car that can wear a kit has a kit file (21 exist), nor how long the box kit shows
   while a kit loads.
 - No source says how a new real car's body is built (the Skyline's loft or `carve_object`); V3 asks for it.
+- For the story and the town, "live" was traced through imports; the game also loads town files through `import()` in
+  `src/app.js` and `src/world/scablands-scene.js`, which were read by hand. Which code runs depends on switches, so
+  "reached" here means "reached with some switch on".
+- S2's suspected button was found by reading; no current job was found that certainly reaches it.
+- Whether any real player holds a town record cannot be settled from the repository (K1).
+- How much of the Everburn's game code could be freed is not summed, because Kyle said to keep it hidden; it depends on
+  his answer (section 3).
+- The checks findings were read by a helper and then checked again here against the files; the four-ways release gate,
+  the Codex night script, the merge tier, the frozen suite order, the integrator and the sound pin were each confirmed.
+  The six kept change notes do have readers after all: four current docs send the reader to them for tables (C9).
