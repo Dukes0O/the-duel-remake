@@ -72,8 +72,11 @@ const scene=createScablandsScene(course,{loadAsset:async path=>{
   if(path===SCABLANDS_ASSETS.bess||path===SCABLANDS_ASSETS.furnace){
     for(const name of ['Big Bess gas truck',"Old Smoke's rolling furnace"]){
       const part=new THREE.Group();part.name=name;root.add(part);
-      if(name==="Old Smoke's rolling furnace")for(const plateName of ['Furnace side armor','Furnace side armor','Hanging torn furnace plate','Hanging torn furnace plate','Furnace torn corner plate','Furnace torn corner plate']){
-        const plate=new THREE.Group();plate.name=plateName;part.add(plate);
+      // The six shields stand where the real model's do, each placed by its shape, as in the real model (where every part
+      // stands at the model's middle). The right flank's armour comes first, so the left flank's two must be found by place.
+      if(name==="Old Smoke's rolling furnace")for(const [plateName,x,y,z] of [['Furnace side armor',-1.34,1.55,.53],['Furnace side armor',1.34,1.55,.53],
+        ['Hanging torn furnace plate',1.34,1.55,-1.91],['Hanging torn furnace plate',-1.34,1.55,-1.91],['Furnace torn corner plate',.96,1.54,-2.73],['Furnace torn corner plate',-.96,1.54,-2.73]]){
+        const plate=new THREE.Mesh(new THREE.BoxGeometry(.05,.7,.9).translate(x,y,z),new THREE.MeshStandardMaterial());plate.name=plateName;part.add(plate);
       }
       // Each truck carries six wheels named as its recipe names them; they turn about the model's X axis.
       if(name==='Big Bess gas truck'||name==="Old Smoke's rolling furnace")for(let index=1;index<=3;index++)for(const side of ['left','right']){
@@ -374,6 +377,10 @@ assert.equal(visiblePlates(),6,'all plates are on before the first hit');
 furnaceActor.furnace={phase:'stagger',door:null,hits:1,phaseSec:0};
 syncScene(scene.group,chaseState);
 assert.equal(visiblePlates(),4,'a plate falls off the furnace with each hit');
+// EVERBURN-FURNACE-LOOK round 4: the first hit breaks the left door, so the two shields that go are the left flank's.
+const plateX=plate=>{plate.geometry.computeBoundingBox();return plate.geometry.boundingBox.getCenter(new THREE.Vector3()).x;};
+assert.deepEqual(plates.filter(plate=>!plate.visible).map(plate=>plateX(plate)>0),[true,true],'the first hit takes the two shields off the furnace\'s left flank');
+assert.equal(scene.group.getObjectByName("Shields thrown off Old Smoke's furnace").children.filter(shield=>shield.name==='Shield thrown off the furnace'&&shield.visible).length,2,'the first hit throws those two shields off the furnace');
 furnaceActor.furnace={phase:'rollin',door:null,hits:3,phaseSec:0};
 syncScene(scene.group,chaseState);
 assert.equal(visiblePlates(),0,'every plate has gone by the third hit');

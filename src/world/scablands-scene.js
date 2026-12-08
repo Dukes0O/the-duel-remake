@@ -40,7 +40,8 @@ import {createTinTownGate,TIN_TOWN_GATE,tinTownDoorPose} from './tin-town-gate.j
 import {createTinTownShacks,createTinTownChimneySmoke} from './tin-town-shacks.js';
 import {createForge} from './forge-look.js';
 import {createDay4Look} from './day-4-look.js';
-import {createFurnaceOpenLook} from './furnace-open-look.js';
+import {createFurnaceOpenLook,createFurnaceFlameMaterial} from './furnace-open-look.js';
+import {createFurnaceFightLook,createDoorFire} from './furnace-fight-look.js';
 import {createBessPlate} from './bess-plate-look.js';
 import {createEmberTheft} from './ember-theft-look.js';
 import {createBrandLamps} from './brand-lamps.js';
@@ -431,11 +432,14 @@ function headingToward(actor,path,aim,fallback){
 }
 
 const SOOT_GREY=new THREE.Color(0x302c28),SOOT_BLACK=new THREE.Color(0x0c0b0a),SOOT_ORANGE=new THREE.Color(0xc8641c);
+// The dull red of a door being stoked, behind its bars (round 4); at the door's dark strength it never reads as a glowing door.
+const STOKE_RED=new THREE.Color(0xff2a06);
 // The furnace's three fire doors in the rig's own metres (+X is the furnace's left): the middle of each door and
 // the way it faces. Two tongues of fire stand in each door.
 const FURNACE_DOORS=Object.freeze({left:{x:2.0,y:2.26,z:-1,out:{x:1,z:0}},right:{x:-2.0,y:2.26,z:-1,out:{x:-1,z:0}},
   rear:{x:0,y:2.22,z:-4.1,out:{x:0,z:-1}}});
-const DOOR_FLAMES=Object.freeze([['left',2.15,-1.45],['left',2.15,-.55],['right',-2.15,-1.45],['right',-2.15,-.55],['rear',-.45,-4.3],['rear',.45,-4.3]]);
+// Round 4: the tongues stand a little out from the door, so that more of them shows past the body from behind.
+const DOOR_FLAMES=Object.freeze([['left',2.4,-1.45],['left',2.4,-.55],['right',-2.4,-1.45],['right',-2.4,-.55],['rear',-.45,-4.45],['rear',.45,-4.45]]);
 const SMOKE_PUFFS=14;
 // The doors in the order they break, and the furnace as the dead wreck a Boneyard run shows once the battle is won
 // (FIELD-BATTLE-ASH): all three doors broken, no fire, and a thin plume.
@@ -448,7 +452,8 @@ const LAST_FIRE=Object.freeze([[0,0,3.4,7.5],[-.5,-.4,2.6,5.2]]);
 const LAST_FIRE_SEC=5,LAST_SMOKE_SEC=12,LAST_SMOKE=1.7;
 function addFurnaceFire(parent,place,scale=1.5){
   const effects=new THREE.Group();effects.name="Old Smoke's furnace fire and chimney smoke";
-  const flame=createFlameMaterial(),soot=createSmokeMaterial(0x302c28),card=new THREE.PlaneGeometry(1,1);
+  // The furnace's own deep orange flame (round 4), which Night 5's open furnace burns with too: the shared one is white at its foot.
+  const flame=createFurnaceFlameMaterial(),soot=createSmokeMaterial(0x302c28),card=new THREE.PlaneGeometry(1,1);
   const standing=new THREE.PlaneGeometry(1,1);standing.translate(0,.5,0);
   // Fire drawn in code: it faces the viewer, flickers, and shows only while its door glows.
   DOOR_FLAMES.forEach(([door,x,z],index)=>{
@@ -476,7 +481,7 @@ function addFurnaceFire(parent,place,scale=1.5){
   });
   const sparks=createSparks();sparks.visible=false;effects.add(sparks);
   const glowMaterial=createGroundGlowMaterial(),glow=new THREE.Mesh(card,glowMaterial);
-  glow.name='Firelight on the ground';glow.rotation.x=-Math.PI/2;glow.scale.setScalar(11);glow.visible=false;glow.renderOrder=1;effects.add(glow);
+  glow.name='Firelight on the ground';glow.rotation.x=-Math.PI/2;glow.scale.setScalar(15);glow.visible=false;glow.renderOrder=1;effects.add(glow);
   const shade=new THREE.Mesh(card,createGroundShade());shade.name='Shade under the furnace';
   shade.rotation.x=-Math.PI/2;shade.position.set(0,.1,1);shade.scale.set(7.6,14,1);effects.add(shade);
   parent.add(effects);
@@ -719,6 +724,11 @@ export function createScablandsScene(course,options={}){
   };
   const furnaceVents=[],furnacePlates=[];
   let furnaceEffects=null, furnaceRig=null, furnaceModel=null, furnacePlace=null, furnaceOpen=null;
+  // EVERBURN-FURNACE-LOOK round 4: the stoked, glowing and broken doors and the thrown shields (src/world/furnace-fight-look.js).
+  // `fightActor`, `fightBroken` and `fightBare` are the furnace, its broken doors and its doors without shields at the last frame,
+  // so that a door breaking now is seen.
+  let furnaceFight=null, fightActor=null, fightBroken=[false,false,false], fightBare=[false,false,false];
+  const doorFire=createDoorFire();
   // The furnace's surfaces are photos, which carry their own rust and soot; the code adds only the road dust.
   const furnaceWear=createScrapWear({paint:0});
   const furnaceTravel=createTravelMeter(),furnaceWheels=[];
@@ -972,6 +982,8 @@ export function createScablandsScene(course,options={}){
             const ventMatch=name.match(/old-smoke-vent-\d+-glow|Flank vent ([+-]?)1 \d+ ember/i);
             if(!node.isMesh||!ventMatch)return;
             node.material=Array.isArray(node.material)?node.material.map(material=>material.clone()):node.material.clone();
+            // The light behind the bars moves like coals and flame.
+            for(const material of [].concat(node.material))doorFire.apply(material);
             // A door's lights are hidden until it glows, so the photo's own shut door shows.
             node.visible=false;
             furnaceVents.push({door:ventMatch[1]===undefined?'rear':ventMatch[1]==='-'?'right':'left',material:node.material,mesh:node});
@@ -983,14 +995,23 @@ export function createScablandsScene(course,options={}){
           model.position.x=0;model.rotation.y=0;model.scale.setScalar(1.5);
           furnaceModel=model;furnaceRig.add(model);group.add(furnaceRig);
           // The left side's plates fall with the first hit (the left door), the right side's with the second,
-          // and the rear corner shields with the third.
-          const plateRank=plate=>/corner/.test(plate.name)?2:plate.position.x>0?0:1;
+          // and the rear corner shields with the third. A plate's side is where its shape stands: the photo model stores
+          // every plate at the model's middle, with its place in the shape itself.
+          const plateSide=plate=>{
+            if(!plate.geometry)return plate.position.x;
+            plate.geometry.computeBoundingBox();plate.updateMatrix();
+            return plate.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(plate.matrix).x;
+          };
+          const plateRank=plate=>/corner/.test(plate.name)?2:plateSide(plate)>0?0:1;
           furnacePlates.sort((a,b)=>plateRank(a)-plateRank(b));
           furnaceEffects=addFurnaceFire(furnaceRig,place,1.5);
           furnaceWheels.push(...wheelsOf(model,FURNACE_WHEEL));
           furnaceEffects.effects.add(furnaceEffects.dust=createDustTrail());
           // NIGHTS-THINGS: the furnace stopped with its doors open and its step let down (src/world/furnace-open-look.js).
           furnaceOpen=createFurnaceOpenLook();furnaceRig.add(furnaceOpen.group);
+          furnaceFight=createFurnaceFightLook({heightAt:(x,z)=>group.userData.drawnGroundHeightAt?.(x,z)??scablandsSurfaceHeightAt(x,z)});
+          furnaceRig.add(furnaceFight.group);group.add(furnaceFight.debris);
+          furnaceFight.takeShields({left:furnacePlates.slice(0,2),right:furnacePlates.slice(2,4),rear:furnacePlates.slice(4,6)});
           return;
         }
         if(key==='bess'){
@@ -1123,13 +1144,15 @@ export function createScablandsScene(course,options={}){
       furnaceEffects.flame.uniforms.uTime.value=seconds;furnaceEffects.glowMaterial.uniforms.uTime.value=seconds;
       furnaceEffects.flames.forEach((flame,index)=>{flame.scale.y=3.8*(.85+.25*Math.abs(Math.sin(seconds*5.3+index*1.9)));});
       if(furnaceOpen?.group.visible){furnaceOpen.follow(furnaceRig);furnaceOpen.animate(seconds);}
+      doorFire.uniforms.uDoorTime.value=seconds;
+      if(furnaceFight){furnaceFight.follow(furnaceRig);furnaceFight.animate(seconds,furnaceDrift);}
       // The last fire sinks as it burns out.
       furnaceEffects.lastFire.forEach((flame,index)=>{flame.scale.y=Math.max(.01,flame.userData.tall*lastFire*(.8+.3*Math.abs(Math.sin(seconds*5.9+index*2.7))));});
       const door=FURNACE_DOORS[furnaceEffects.glowingDoor];
       furnaceEffects.sparks.visible=furnaceEffects.glow.visible=Boolean(door);
       if(door){
         furnaceEffects.sparks.userData.place(seconds,door,door.out,door.out.z?0:furnaceDrift*.25);
-        furnaceEffects.glow.position.set(door.x+door.out.x*3.2,.14,door.z+door.out.z*3.2);
+        furnaceEffects.glow.position.set(door.x+door.out.x*4.2,.14,door.z+door.out.z*4.2);
       }
     },
     sync(state, dt = 0, presentationDt = dt){
@@ -1499,18 +1522,44 @@ export function createScablandsScene(course,options={}){
       // lights and tongues stay hidden behind it; put out, the same doors stand open on a black firebox.
       furnaceOpen?.update({doors: exposed ? 1 : 0, fire: stepNow?.furnaceQuenched ? 'out' : 'roaring', step: exposed});
       const glowingDoor = exposed ? null : actor && furnace ? furnaceGlowingDoor(furnace) : null;
+      // EVERBURN-FURNACE-LOOK round 4: the door that comes next warms red behind its bars through the stoke, and cools after it
+      // slams shut, so the player sees which side to go to. It is drawn only; the door still opens for a hit only while it glows.
+      const stokedDoor = !exposed && actor && furnace && !furnace.dead && (furnace.phase === 'stoke' || furnace.phase === 'shut') ? furnace.door ?? null : null;
+      const stokeHeat = !stokedDoor ? 0 : furnace.phase === 'stoke' ? Math.min(1, furnace.phaseSec / (furnace.battle?.stokeSec ?? OLD_SMOKE.stokeSec)) :
+        .5 * Math.max(0, 1 - furnace.phaseSec / OLD_SMOKE.shutSec);
       for(const flame of furnaceEffects?.flames??[])flame.visible=flame.userData.door===glowingDoor;
       if(furnaceEffects)furnaceEffects.glowingDoor=glowingDoor;
-      for(const vent of furnaceVents)vent.mesh.visible=vent.door===glowingDoor;
+      for(const vent of furnaceVents)vent.mesh.visible=vent.door===glowingDoor||(vent.door===stokedDoor&&stokeHeat>.02);
       if(furnaceRig)furnaceWear.follow(furnaceRig);
+      if(furnaceFight&&furnaceRig&&furnaceModel){
+        // A door hangs broken once a hit has broken it. A door the battle's furnace comes out hurt with has lost its shields and is
+        // scorched, but still shuts: it glows and is hit like the others, and hangs only after that hit.
+        const hitGone=index=>index<(furnace?.hits??0);
+        const broken=FURNACE_DOOR_ORDER.filter((_,index)=>hitGone(index)),wreckNow=furnaceDeadNow&&!exposed;
+        // A door that breaks while the player watches bursts and throws its shields, if they were still on; one already broken
+        // when the furnace appears does neither.
+        if(fightActor!==actor){fightActor=actor;fightBroken=FURNACE_DOOR_ORDER.map((_,index)=>hitGone(index));
+          fightBare=FURNACE_DOOR_ORDER.map((_,index)=>doorGone(index));furnaceFight.clear();}
+        else if(actor&&!exposed)FURNACE_DOOR_ORDER.forEach((door,index)=>{
+          const now=hitGone(index);
+          if(now&&!fightBroken[index]&&furnaceRig.visible)furnaceFight.hit(door,furnaceRig,furnaceTravel.speed,!fightBare[index]);
+          if(!now&&fightBroken[index])furnaceFight.clear();
+          fightBroken[index]=now;fightBare[index]=doorGone(index);
+        });
+        furnaceFight.update({glowing:glowingDoor,stoked:stokedDoor,heat:stokeHeat,broken,wreck:wreckNow,hidden:exposed||!furnaceRig.visible});
+        // The wreck sits low on a broken axle; the fight's drawing leans with it.
+        furnaceModel.rotation.set(furnaceFight.group.rotation.x,0,furnaceFight.group.rotation.z);
+        furnaceModel.position.y=furnaceFight.group.position.y;
+      }
       if(!actor)return;
       for(const vent of furnaceVents){
-        const active=vent.door===glowingDoor;
+        const active=vent.door===glowingDoor,warm=!active&&vent.door===stokedDoor?stokeHeat:0;
         const materials=Array.isArray(vent.material)?vent.material:[vent.material];
+        // A glowing door is fire behind the bars, deep orange rather than white; a stoked door shows only coals catching, dull red.
         for(const material of materials){
-          if(material.emissive)material.emissive.set(active?0xff7020:0x160904);
+          if(material.emissive)material.emissive.set(active?0xff5a12:0x160904).lerp(STOKE_RED,warm);
           if('emissiveIntensity' in material)material.emissiveIntensity=active?2.8:.15;
-          if(material.color)material.color.set(active?0xffad46:0x241a14);
+          if(material.color)material.color.set(active?0x6a2a0c:0x241a14);
         }
       }
     },

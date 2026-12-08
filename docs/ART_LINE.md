@@ -967,6 +967,27 @@ on each side, and check that an open seat has supports underneath its photograph
   warning caption shown as the danger starts lay over the men for the first 40 m; a warning that can be given earlier is
   said while a talk holds the controls.
 
+### Pieces thrown off a moving machine (EVERBURN-FURNACE-LOOK round 4, 8 December 2026)
+
+- **A part's place can be in its shape, not in its node.** The photo-carved furnace stores every part at the model's
+  middle, and each shape carries where it stands. Matching a shield to its door by the node's place took the front
+  shield off each flank at the first hit. Read a part's place from its shape's bounds (`plateSide` in
+  `src/world/scablands-scene.js`).
+- **A thing thrown from a moving machine falls back towards the chaser.** In pictures of a stopped game the shields flew
+  straight out sideways. In play the furnace drives on and the shields keep only a third of its speed, so they land
+  behind it, on the road the player is driving. Picture a throw with the machine moving (`drive` in
+  `tools/scenarios/look-furnace-chase.mjs`).
+- **Dark iron against black smoke cannot be seen.** The shields, in the furnace's own rusty photo, were lost in the broken
+  door's smoke from 30 m. They now come off a dull cherry red and cool to iron in 3 s. A bright red read as a toy.
+- **A plate lying flat is edge on to the driver.** The chase camera stands about 2 m above the road, so a plate lying flat
+  30 m ahead is a line one pixel tall. A thrown plate comes to rest propped on its bent edge, and kicks up dust.
+- **A picture on a slow machine is taken late.** In software drawing one screenshot takes nearly 4 s, so a picture timed
+  by the wall clock showed the shields long after they had landed. Film a moment: hold the game's frame loop and draw
+  each frame at a clock the scenario sets (`hold` and `frame` in `look-furnace-chase.mjs`).
+- **A thing a scenario moves keeps its height.** A job's movers carry their own floor height. Moved along the ground
+  without it, the furnace sank into a rise; the car, moved by its road distance with the game stopped, sank as well.
+  Carry the height with the move, or move a camera in place of the car.
+
 ### A person, whole, before any detail (Kyle, 8 December 2026)
 
 Kyle saw Marigold with arms like plain tubes and no hands, after rounds of work on her face and hair, and saw the

@@ -123,3 +123,38 @@ No new game event. Big Bess has no engine sound of her own in job 4; that was tr
 
 The stand-in sports car for Big Bess; the box-art vehicles recipe and model; the Lab's brushed-steel board
 background and outline helicopter and car.
+
+# EVERBURN-FURNACE-LOOK, round 4
+
+Claude, 8 December 2026, in a cloud session. The furnace in a fight, as a chasing driver sees it; the card's change note
+has the decisions taken on the way.
+
+## What changed
+
+- `src/world/furnace-fight-look.js` (new): the stoked door's coals and orange smoke, the glowing door's fire bursting out
+  past the body, the hit (sparks, smoke and two shields thrown onto the road), the broken door hanging off its hinge with
+  fire and black smoke in the hole, and the wreck leaning with all three doors open. Drawn in code; no model file changed.
+- `src/world/scablands-scene.js`: wires it in; shields matched to their door by where their shape stands; the furnace's
+  deep orange flame for the door fire; a wider pool of firelight; the door lights deep orange, and dull red coals through
+  the stoke.
+- `tools/scenarios/look-furnace-chase.mjs` (new) and its area in `tools/run-browser-scenarios.mjs`.
+- `tools/test-scablands-scene.mjs`: stand-in shields where the real ones stand, and two added checks.
+- `docs/ART_LINE.md`: six new faults. `docs/board/looks/everburn-furnace/round-4.jpg` and its note.
+
+## Checks
+
+- `node tools/test-scablands-scene.mjs`: pass. Lane tier with `test-old-smoke`, `test-field-battle` and `test-arena-shove`:
+  61 of 62 pass, the four guards among them; `test-full-check` needs PowerShell, which this cloud lacks.
+- `npm run build`: pass. Browser: `look-furnace-chase` and `look-furnace-open` pass; `field-battle` and `story-night-5`
+  time out on this cloud with and without the change, and are left for the laptop.
+- With `integration/wasteland` merged in: the four guards, the scene test, the build and `look-furnace-chase` pass.
+- Look (Claude): from the chase camera 30 m behind and from 13 m on four sides, before and after, with the hit filmed.
+- No frame check (rule 9).
+
+## Sound
+
+No new game event.
+
+## Removed
+
+Nothing.
