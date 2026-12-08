@@ -138,7 +138,7 @@ Part 8 (batch 7), Ratchet's people (`docs/story/under-the-wall.md`):
 - **Spanner**, a girl of about thirteen, "with a pencil behind each ear", about 1.52 m. Chosen: a counting-house
   apron over an old jumper, hair tied back, ink on her fingers.
 - **Tappet**, a man, who runs the Works where the Rats' buggies are built. Chosen: about fifty, thick arms, the works
-  apron of oiled canvas (a bib to the chest, a skirt to the knee, `WALL-KEPT-LOOK`), welding goggles round his neck,
+  apron of oiled canvas (a bib to the chest, a skirt to the knee, `WALL-KEPT-LOOK fixed 8 December`), welding goggles round his neck,
   a cap.
 - **Bonnet Bill**, a man who beats a car bonnet in the band. Chosen: lanky, about thirty, a battered top hat, a
   long frayed coat, fingerless gloves, a grin with missing teeth. His bonnet is built later.

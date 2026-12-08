@@ -13,7 +13,7 @@ the game"; the rules every batch shares are on `PEOPLE-REBUILD-BORROWERS`.
 
 Two children: Spanner is about thirteen and about 1.52 m, between the table's rows for twelve and fourteen; Jinx is nine
 and about 1.31 m, made from the row for nine and ten that Bo was made from. Spanner is drawn as herself
-(`WALL-KEPT-LOOK`, 3 December), not as a smaller Dace.
+(`WALL-KEPT-LOOK fixed 8 December`, 3 December), not as a smaller Dace.
 
 ## The people: Ratchet: the counting house, the Works, the band, the Rows, the Rattlings
 

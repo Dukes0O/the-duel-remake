@@ -48,7 +48,7 @@ test('Iron Line look sends valid page programs without starting a browser', asyn
 });
 
 test('WALL-KEPT look sends valid page programs without starting a browser', async () => {
-  const {run} = await import('./scenarios/look-wall-town-people.mjs');
+  const {run, CLOSE_PICTURES} = await import('./scenarios/look-wall-town-people.mjs');
   const outputDir = await mkdtemp(join(tmpdir(), 'duel-wall-kept-'));
   const parse = source => { new Function(`return (${source})`); };
   const shots = [];
@@ -67,6 +67,11 @@ test('WALL-KEPT look sends valid page programs without starting a browser', asyn
   assert(shots.includes('buggy-line-apron'));
   assert(shots.includes('market-carried-crate'));
   assert(shots.includes('gate-chained') && shots.includes('sump-in-the-pen'));
+  // WALL-KEPT-LOOK: a close picture of each dress and each kind of load.
+  for (const dress of ['apron', 'armband', 'jacket', 'tag'])
+    assert(CLOSE_PICTURES.some(row => row.dress === dress && shots.includes(row.name)), dress);
+  for (const kind of ['fireworks', 'rockets', 'glasshouse', 'mall-road', 'panels'])
+    assert(shots.includes('close-crate-' + kind), kind);
 });
 
 test('The mission failure scenario proves restart and refusal using the native result', async () => {
