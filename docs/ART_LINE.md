@@ -967,6 +967,58 @@ on each side, and check that an open seat has supports underneath its photograph
   warning caption shown as the danger starts lay over the men for the first 40 m; a warning that can be given earlier is
   said while a talk holds the controls.
 
+### A person, whole, before any detail (Kyle, 8 December 2026)
+
+Kyle saw Marigold with arms like plain tubes and no hands, after rounds of work on her face and hair, and saw the
+player carry a crate through Ratchet on knees that bent the wrong way. Both passed every check we had, because every
+check looked at seams, stretched edges and the face. A person is built and judged whole first. The limits are one
+table in code, `tools/people-limits.mjs`, which the builders and the checks both read; this section says how they are
+used.
+
+**One foundation.** Every person a player can meet stands on the jointed base body (the next section), which brings
+the hands, the feet and the joints. Nobody new is built any other way. A card that changes a person still on an
+older figure moves that person onto the base body instead of patching the old figure. The older figures are the
+tube figures of `tools/blender/story-walkers.py` and the builders that borrow from it (`open-figures.py`,
+`open-figures-2.py`, the Scablands folk and the town walkers) and the box stand-in in `src/onfoot-figures.js`; the
+borrowers' batches (`PEOPLE-REBUILD-BORROWERS-*`) move their people. A card about a person names the whole person,
+never only a face or a coat.
+
+**The first check, standing still, before any face work.** `tools/test-people-whole.mjs` stands every body file a
+player can meet in its rest pose and measures it against the row for its person in `CAST` (`src/world/cast.js`): an
+adult against `ADULT_BODY`, `TAPER` and `HAND_PIECES`, a child against the child's row in
+`tools/blender/child_proportions.py`. The check fails on any measure out of range.
+
+| What it measures | What it catches |
+| --- | --- |
+| Head, crown to chin | A head too big or too small |
+| Shoulder width | Narrow posts, or a block |
+| Arm, shoulder to fingertip, and hand, wrist to fingertip | Stumps, rakes, no hand |
+| A cut across the hand, two thirds of the way to the fingertips | A tube's end or a mitten where the fingers should be |
+| Girth of upper arm, wrist, thigh and ankle, and the taper from each to the next | A tube with no taper, pole legs |
+| Leg, hip to floor, and foot, heel to toe | Short legs, stilts, no foot, flippers |
+
+The people still on older figures are named in the check's list of expected failures, each with the card that
+rebuilds that person. The list may only shrink, and a new body never joins it.
+
+**The second check: every movement keeps to a body with bones.** `tools/test-crew-motion.mjs` (the crew's twelve
+movements and everyone the crew rig moves) and `tools/test-people-motion.mjs` (story and town people) run each
+movement a person makes (stand, walk, run, carry, push, sit, talk) through a whole cycle on the real body. They fail
+on any frame where a joint leaves `JOINTS`, a planted foot slides further than `GAIT.plantedSlide`, a stride leaves
+the walk or run range for the speed the person moves at, a foot crosses the other's line, or a carried thing leaves a
+hand by more than `CARRY_GRIP` or passes through the body. Joint angles are read from where the joints are in the
+world, never from the numbers a rig stores: the crew rig's numbers looked right while its knees bent like elbows.
+
+**Movement follows the ground.** A walk or a run is driven by the distance the person covers, with a stride taken
+from the person's own leg length. When a movement plays at its own rate while the body travels at another, the feet
+slide. The player's speeds stay as they are, and the gait is chosen to fit them. A person who carries something
+holds it in a carry pose with both hands on its grip, and the thing is placed from the hands, not from the middle of
+the body.
+
+**The judge's sheet shows the whole person first,** at the nearest game camera: front, three-quarter, side and back,
+and a strip of six frames of each movement the person makes. The judge (someone other than the builder) answers
+"a person, whole?" before scoring the face: hands, feet, arms, legs, proportions and the movement. Any "no" fails
+the round, whatever the face scores.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,
@@ -1042,11 +1094,13 @@ When hand models replace the game files, keep the old camera positions and the o
    head from the front and the left. The person's sex, age, build and clothes are those the cast list gives
    (`CAST` in `src/world/cast.js`). Nobody is built from another person's photographs.
 3. *One person at a time.* Build the body by the worked example nearest to it, into
-   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, stay
-   within 8,000 triangles, and be no larger than the file it replaces.
+   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, the
+   whole-person check and the movement checks (the section "A person, whole, before any detail"; card
+   `PEOPLE-WHOLE-CHECK` builds the first), stay within 8,000 triangles, and be no larger than the file it replaces.
 4. *The sheet.* Photograph it on the camera stand beside what the game draws today, and publish one sheet a person
    in `docs/board/looks/people-trial/`, named with one word and no hyphen (`auntie.jpg`, `armsrook.jpg`: the
-   placement check takes a hyphen there for a raw photograph), 500 KB at most. Look at the sheet, and write in the change note
+   placement check takes a hyphen there for a raw photograph), 500 KB at most. The sheet shows the whole person first
+   and a strip of each movement, as "A person, whole, before any detail" says. Look at the sheet, and write in the change note
    what is still wrong on it, in plain words, with the measures: bytes, triangles, seam, arm travel, backdrop, and
    the minutes the person took.
    For a story row, capture the actor that the released location actually loads. Odessa’s old welding-bench body and Wren’s old Dace body differed from their crew bodies. Keep the same camera, action and tools on both sides of the comparison.
