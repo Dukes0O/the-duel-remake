@@ -17,8 +17,8 @@ page recommends; nothing has been deleted. Each finding has a class:
 - **dead**: nothing reaches it;
 - **current**: the chosen way, or something that must stay; keep it.
 
-**Progress.** People (bodies and movement): done. The checks: done. Vehicles, buildings, props, ground, roads and
-sky: in progress. The story's form, the town and the lessons: in progress.
+**Progress.** People (bodies and movement): done. Vehicles, buildings, props, ground, roads and sky: done. The checks:
+done. The story's form, the town and the lessons: in progress.
 
 ## 1. The register of current ways
 
@@ -38,8 +38,20 @@ sky: in progress. The story's form, the town and the lessons: in progress.
 | Moving a crew fighter or an Ash man | The twelve authored movements in `tools/blender/crew_rig.py` (idle, walk, sprint, jump, knockdown, get up, aim, fire, reload, repair, enter, exit), and the Ash men's own clips. | SPEC 0.3 family 1; `crew_rig.py` |
 | What a person carries | Built in code in the people view and aimed through the right palm each frame (Rell's rake, Dace's lantern, Moss's brush and pail). | ART_LINE "Rebuilt people in the game" |
 | A crowd figure far off | `hull_model.py` carved from photographs; worked example `tools/blender/town-walkers.py`. | ART_LINE "The method", kit table, step 5 |
-| Vehicles, buildings, props | (to follow) | |
-| Ground, roads and sky | (to follow) | |
+| Where any art starts | Search the game's own models and the credited sets first and adapt one; build from nothing only when nothing fits. | `docs/ART_LINE.md` line 10 (Kyle, 6 December 2026); `SPEC.md` 0.11 |
+| How graphics improve | Blender, in measured rounds against reference pictures; this replaced "Code-built primitive figures and kits as the final look". | `SPEC.md` section 0 table, line 49 |
+| A vehicle or building that must look real | Carved from generated photographs by filling in a table for `carve_object` in `tools/blender/photo_carve.py` (from 6 November 2026). Worked example: Dot's Diner in `tools/blender/town-outposts.py`; for a vehicle, `bully.py` or `ash-buggy.py`. | ART_LINE "The method", step 5 and its kit table |
+| A head, a far figure, a shape the table cannot describe | `tools/blender/hull_model.py` called directly (`town-walkers.py`, `rattler-photo.py`). | ART_LINE kit table |
+| Lattices, plate work, drums, round parts, wheels, lamps | `tools/blender/photo_model.py` (`trace`, `slab`, `box`, `lathe`, `tyre`, `headlamp`); examples in `town-trucks-1.py` and `rail-trains.py`. | ART_LINE kit table |
+| A real car the player drives | The car line in `docs/FACTORY.md` (lines 121 to 150): photographs and the closest model to start from, then a Blender recipe judged against the photographs, about six rounds. Newest example: the Skyline, a shell lofted from outlines measured off the photographs (`tools/blender/cars/nissan-skyline-gtr-r34.py`), its moving parts in code (`src/skyline-vehicle.js`). | FACTORY car line |
+| Fire, smoke, sparks, light, dust, scorch, water, weather, wear | Drawn in game code with `src/world/scrap-look.js`; flat story pictures are HTML. | `docs/board/decisions.md` "Art and sound"; ART_LINE step 4 (Kyle, 11 November 2026) |
+| A site or prop that code can draw | Code first, then a Blender file only where code cannot reach; shared scrap kit `scrapBuilder` in `src/world/scablands-yard-look.js`. Worked example: OPEN-LOOK-RATS-NEST. | Kyle, 11 November 2026; ART_LINE lines 533 to 560 |
+| A model that is missing | The game says so; it does not draw a box. | ART_LINE lines 465 to 468 (19 November 2026) |
+| How many look rounds | A guide, not a stop: six is usual, another while each round improves the piece, a change of method after two rounds without a gain. | `SPEC.md` 0.11 as revised (Kyle, 16 November 2026); ART_LINE line 124 |
+| Large ground | Photographed surfaces with no visible repeat. In the Scablands this is on trial behind the `scablands-realism` switch (off): light and air, then six CC0 ground photographs, then things at every size. Owed before it goes on: a real drive, a frame check and Kyle's word. | decisions.md "Art and sound"; `docs/WASTELAND_ART.md` rule 10 (Kyle, 1 October 2026); `docs/board/cards/SCABLANDS-LAND.md` (Kyle, 14 November 2026) |
+| Ground a machine has changed | `src/world/open/ground-view.js` and `roads-view.js`. | ART_LINE lines 503 to 531 |
+| The course world (circuits) | One file per job: `world.js` puts the course together, `world-surfaces.js` draws ground, road and shoulders, `world-props.js` the furniture, `scene-lighting.js` the sky and lights; `tools/test-world-composition.mjs` holds the signatures. | `docs/ARCHITECTURE.md` |
+| The Lab's room and benches | Node scripts that write the models: `tools/art/lab-props.mjs` with `lab-hangar.mjs`, `lab-benches*.mjs`, `lab-kit.mjs`. | `docs/LAB.md` line 250 |
 | The story's form | (to follow) | |
 | The town | (to follow) | |
 | The lessons | (to follow) | |
@@ -68,6 +80,19 @@ sky: in progress. The story's form, the town and the lessons: in progress.
 | P11 | Still-pose people in released modes: helicopter rescues, skiers, Brian | competing | Keep (released); decide body by body | none now |
 | P12 | Box-and-cylinder fighters (`src/onfoot-figures.js`) | current | Keep: the released Mad Max Duel draws them | none |
 | P13 | Today's people builders, the child's table, the trial woman, the people view | current | Keep | none |
+| V1 | ASSET_PIPELINE tells builders to carve a vehicle with `hull_model.py` directly, not `carve_object`; the step van of 6 December was built that way | teaching | Rewrite now | none (about 10 lines change) |
+| V2 | The box armor kit shown while a kit model loads and for good when it fails, held in place by a test | competing, pinning | Show nothing and report the failure, rewrite the tests, then delete | about 50 lines of builder, plus placement code |
+| V3 | The Skyline's car doc says "cars are built in code" | teaching | Rewrite now; Claude settles how a new car's body is built | about 18 lines |
+| V4 | Recipes that still model flames and ground that the game removes at load and draws in code | competing, pinning | Drop those parts at each model's next rebuild | about 50 recipe lines, about 76 KB of model data |
+| V5 | "At most three rounds" in fifteen docs | teaching | Rewrite now, one line each | none |
+| V6 | WASTELAND_WORLD section 9 and WASTELAND_ART's fitting rules hold up models made before the photo kits | teaching | Rewrite now | about 24 lines |
+| V7 | ASSET_PIPELINE's opening, "Next asset production steps" and prompts from before the kits | teaching | Rewrite the opening; delete the plan; keep the prompts as records | about 18 lines, 2.9 KB |
+| V8 | Two Scablands ground looks and two lights behind `scablands-realism` | competing (switched off) | Keep until Kyle's word on the trial; fix the file's first comment now | a large part of a 657-line file, later |
+| V9 | Fire and smoke from generated flipbook pictures beside `scrap-look.js` | competing (low) | Keep; one line in ART_LINE says which is current | none now |
+| V10 | The Lab's wind tunnel made two ways; two Blender lesson models nothing loads | dead | Delete with the lessons (L-findings) | 4.47 MB, 398 lines |
+| V11 | Stale test comments, one false claim in a test, one citation of a removed recipe | pinning (minor) | Rewrite now | none |
+| V12 | The Road Rats' buggy drawn in code while carved buggies exist | current (unsure) | Keep | none |
+| V13 | Three drawings of the Scrapdome yard, one per scene | current (unsure) | Keep | none |
 | C1 | The release gate written four ways: OPERATIONS, the Codex playbook, FACTORY and SPEC ask for a full tier on the exact release commit, and the status page's release answer is stricter than rule 19 in two places | competing | Rewrite the doc lines to point at rule 19; a card settles the status page | about 20 doc lines |
 | C2 | SPEC sections 0.5, 4.3, 4.4, 7 and 10, `package.json` and the switch file's first comment teach the September checks | teaching, competing | Rewrite | about 60 SPEC lines down to 6; 3 script lines |
 | C3 | `tools/night-check-codex.md` and `.ps1`: Codex running the night check with its sandbox and approvals turned off | dead | Delete now | 25 lines, 2.6 KB |
@@ -347,6 +372,154 @@ reads. A line in `PEOPLE-OLD-FIGURES-CLOSED` could make the people checks read i
 and Wim's stand; `PEOPLE-REBUILD-BORROWERS` plans to empty `trial/` at the end, and that step must keep or move this
 file); `town-walkers.py` and `town/walkers.glb` as the crowd far off; `src/world/story-people-view.js` (one way of
 moving a story person; only its old-body branches go, P1); `first-person-gear.py`'s RPG, wrench and hand photographs.
+
+### V1. ASSET_PIPELINE tells builders to carve a vehicle with `hull_model.py` directly (teaching)
+
+`docs/ASSET_PIPELINE.md` lines 390 to 408, "Vehicles and anything that curves in every direction", say "Use
+`tools/blender/hull_model.py` instead, with the fire truck in `tools/blender/town-trucks-1.py` as the worked example",
+and walk the builder through writing the carving functions by hand. ART_LINE line 6 sends builders to this page for the
+kits' instructions. The fire truck was built on 5 November, the day before `carve_object` existed. ART_LINE's kit table
+now names `carve_object` (`tools/blender/photo_carve.py`) for vehicles and buildings and `hull_model.py` directly only for
+what the table cannot reach; `carve_object` carries the lessons of the first carves (scale from measured spans, arches cut
+and dark, noses and windscreens, masks saved for a look). ASSET_PIPELINE line 405 records what the old way cost: "Numbers
+read by eye were 40 pixels out". Twelve recipes call `carve_hull` without `carve_object`. The newest vehicle, Dot's step
+van (`tools/blender/day-4-bakery-van.py`, 6 December, loaded by `src/world/day-4-look.js`), imports `carve_hull` from
+`hull_model` (line 34) and calls it directly (line 124), as this section teaches, although a van is what `carve_object`
+was made for. Whether the van came out worse was not judged; the evidence is that the section was followed.
+**Rewrite now**: vehicles and buildings by `carve_object` and its table (Dot's Diner, or `bully.py` for a vehicle);
+`hull_model.py` directly only for a head, a far figure or a shape the table cannot describe (`rattler-photo.py`). Keep
+the list of lessons as lessons. `town-trucks-1.py` and `rail-trains.py` stay: they are the recipes for their files and the
+worked examples for the tow rig, wheels and lamps. About 10 lines change.
+
+### V2. The box armor kit (competing, pinning)
+
+`src/armor-kit-meshes.js` lines 84 to 133 build, for each of four kits, a kit of plain shapes: bull bar, guards, side
+plates, hood plate, stacks, cage bars, saw discs, spikes, and a grey ball and an orange ball for smoke and fire. Line 227
+keeps them when a kit model fails to load (`/* Keep the explicit loading/failure fallback. */`), and line 427 shows them
+whenever the authored kit has not arrived, so they show while the model loads and for good if it never does. The released
+fights draw the kits (`src/combat-scene.js` line 554; also `src/warlord-card-art.js` line 59). The current way is the
+authored kit from `tools/blender/armor-kits.py`, one file per car in `public/assets/models/wasteland/kits/` (21 files).
+SPEC section 0 names "Code-built primitive figures and kits as the final look" as the thing replaced, and ART_LINE lines
+465 to 468 say a missing model should be reported, not covered by a box: the yard's roller and paver went unnoticed for
+eleven days that way. `tools/test-armor-kit-visuals.mjs` lines 33 to 48 make the kit file fail to load and then check
+"an ordinary car keeps its kit", that is, that the boxes show; three more tests build kits that cannot load in Node and so
+check the boxes. A missing or misnamed kit file therefore fails no check and shows the player grey blocks on the car.
+**Move users, then delete**: while a kit loads, show the car bare; when a load fails, draw nothing and report it where a
+builder sees it; rewrite the four tests to hand in an authored kit, as `tools/test-armor-kit-authored.mjs` already does,
+and to check that a failed load draws nothing and is reported; keep plates breaking off by copying the authored plate
+(lines 542 to 548 already do). The authored kits are live in the released fights, so players lose nothing. Guard: armor
+tiers, plates breaking off, the turret and magnet mounts, the Ash vehicles' "no generic kit" check and
+`test-combat-replays` must still pass; a car with no kit file must show bare. Card `ARMOR-KIT-NO-BOXES` (section 3).
+About 50 lines of builder, plus the box placement code, which was not counted. The boxes were read from the code, not seen
+in a browser.
+
+### V3. The Skyline's car doc says cars are built in code (teaching)
+
+`docs/cars/nissan-skyline-gtr-r34.md` is the only page for one car, and FACTORY's car line asks the next builder for "the
+closest existing model or recipe to start from", so the next car builder opens it. Its section "The donor (settled
+here)" (lines 349 to 366) says "`tools/blender/` holds no car recipe ... So cars are built in code" and starts from the
+Stuttgart 959-S in `src/classic-vehicles.js`; line 293 says "At most three rounds". The page never records that the
+Skyline's body became a Blender loft from outlines measured off the photographs in its fourth round
+(`tools/blender/cars/nissan-skyline-gtr-r34.py`, 28 October). **Rewrite now** with what was built, and the six-round
+guide. Keep the code-built released cars (`classic-vehicles.js`, `unlock-vehicles.js`, `mclaren-f1-vehicle.js`,
+`enzo-vehicle.js`, `koenigsegg-vehicle.js`): players drive them and the code is their only recipe. **Open question for
+Claude**: for a new real car's body, is the current way the Skyline's loft (28 October) or `carve_object` (6 November,
+which ART_LINE names for vehicles)? FACTORY says only "Blender recipe". The rewrite settles it. About 18 lines.
+
+### V4. Recipes that still model what the game now draws in code (competing, pinning)
+
+`tools/blender/scablands-everburn.py` lines 202 to 230 model the well's flame (four parts in `everburn.glb`, about 47 KB);
+`src/world/scablands-scene.js` lines 951 to 952 remove every part named "flame" at load, and `src/world/everburn-fire.js`
+draws the fire in code. `tools/blender/bowl-crush.py` lines 425 to 440 model eight flame tongues in `bowl/crush.glb`
+(about 28 KB); `src/bowl/bowl-view.js` line 182 takes only the stacks and heaps and draws the fire itself.
+`scablands-mall.py` models four sand drifts and `scablands-boneyard.py` a ground slab, which `scablands-scene.js` lines
+311 to 316 and 349 to 352 remove. `tools/test-blender-output.mjs` lines 1947 to 1948 and 1952 require the Everburn flame
+parts and materials in the model, while `tools/test-bowl-course.mjs` lines 312 to 313 check that "The model's cone flames
+are not used": one test requires the old flame in the file and another requires the game to throw it away. A builder
+making a new burning thing who copies the nearest recipe will model the flame in Blender, and the tests will pass it.
+**Drop these parts at each model's next rebuild**, and in the same change delete the code that removes them and the
+flame rows in the two tests. A rebuild needs a visual comparison and both models are live, so no model is rebuilt for
+this alone. The Bowl's wall clearing is a "Keep these" item and is not touched. `town-food.py` lines 341 to 362 may be a
+fifth case (the soup kitchen's flames beside the town view's sprite flames); that was not confirmed. About 50 recipe lines,
+76 KB of model data, 15 lines of removing code.
+
+### V5. "At most three rounds" in fifteen docs (teaching)
+
+SPEC 0.11 now says rounds are "a guide, not a stop (Kyle, 16 November 2026; it was three, then six on 6 November)".
+These still state a three-round limit, most of them citing SPEC 0.11: `docs/ARSENAL.md` 171, `docs/CIRCUITS.md` 895,
+`docs/courses/eifel-crown.md` 280 and 384, `docs/courses/kogane-pass.md` 283, 420 and 579, `docs/EARNED_CARS.md` 354,
+`docs/HELI_FIRE.md` 510 and 583, `docs/HELI_RESCUE.md` 440 and 535, `docs/HELI_SKIING.md` 151, `docs/LAB.md` 257,
+`docs/PILOT_MAP.md` 221, `docs/WASTELAND_ART.md` 60, `docs/WASTELAND_WORLD.md` 393 and the Skyline page, line 293. A
+builder working from a course or helicopter page stops at round three on a piece Kyle wants carried on while it improves.
+**Rewrite now**, one line each: "rounds are a guide (SPEC 0.11)". Closed records in `docs/history/`, `docs/changes/` and
+the look sheets stay as they are.
+
+### V6. WASTELAND_WORLD section 9 and WASTELAND_ART's fitting rules (teaching)
+
+`docs/WASTELAND_WORLD.md` section 9, "Art recipes" (lines 388 to 411), says "Three rounds at most" and "Round sheets are
+made in Blender ... as Chrome is not available to Codex", and lists the recipes for Tin Town, the Boneyard, the mall, the
+Everburn and the kit as the ones to follow. `docs/WASTELAND_ART.md` "Fitting existing models" rules 4 and 5 (lines 56 to
+64) judge on sheets, allow three rounds, and keep the current art if a fitted model has not beaten it by round three.
+These pages are where a Wasteland builder starts. The five recipes are still the only recipes for their files, so they
+are current as recipes but not as examples for new work. **Rewrite now**: section 9 becomes a pointer to ART_LINE's kit
+table, listing the five recipes as the sources of their files; rules 4 and 5 move to the six-round guide and to judging
+in the game. Keep rule 7 ("Replace means remove") and rule 10 (no visible repeat on large ground, Kyle). About 24 lines.
+
+### V7. ASSET_PIPELINE's opening, plan and prompts (teaching)
+
+Lines 1 to 8 describe "ten playable cars", the Koenigsegg "authored directly in `src/koenigsegg-vehicle.js`" and "Image
+generation supplies modeling references and runtime surface textures": cars in code and textures from generated
+pictures, the two ways ART_LINE replaced, on the page ART_LINE sends builders to. "Next asset production steps" (lines
+316 to 325) is a plan from the Redline days. **Rewrite the opening** as a short list of what the page holds, **delete the
+plan**, and keep the two prompts (lines 357 to 373) under a heading that says they are records: they explain where
+`alpine-granite.png` and `pine-bough.png` came from, and both are still used. The Rook sections (lines 68 to 307) are P6.
+About 18 lines, 2.9 KB.
+
+### V8. Two Scablands ground looks and two lights behind `scablands-realism` (competing, switched off)
+
+`src/world/scablands-ground-look.js` (657 lines) opens by saying the ground is "drawn in code over plain colours ...
+Nothing here is a picture file", yet lines 52 to 75 load ground photographs and branches through lines 198 to 479 draw a
+second, photographed look when the trial is on. The light has a trial branch too (`src/render3d.js` line 371,
+`src/scene-lighting.js` lines 12 to 14 and 123, `src/world/scablands.js` line 39), and `src/course.js` lines 89 to 94 add
+things at every size. The whole Scablands is behind a `dev` switch, so no player reaches either look, but a builder who
+changes the Scablands ground or light has to keep both working, and the file's first comment describes only the old one.
+**Keep both** until the owed drive, frame check and Kyle's word on the trial; then fold the switch in and delete the
+code-only branch and the trial light switch. **Correct the first comment now** so that it says the photographs exist
+behind the switch. Guard: `test-world-composition` must pass, and the change touches only the Scablands ("Keep these"
+names Summit's hillside and the monster truck rocks on other courses).
+
+### V9. Fire and smoke from generated flipbook pictures (competing, low)
+
+`src/combat-effects.js` (flipbooks generated on 23 September), `src/bowl/bowl-view.js`, the helicopter's `fire-fx.png`,
+`flame-view.js` and `explosion.js` draw fire from pictures, beside `scrap-look.js`, which 50 files use. Builders still
+reach for the flipbooks in new work (RACE-RAIDERS-FLY, 29 November), and no rule says which is current. **Keep**: released
+modes use them. Add one line to ART_LINE step 4 saying the flipbooks are older and new fire uses `scrap-look.js`; each place
+is redrawn when its own card comes.
+
+### V10. The Lab's wind tunnel made two ways (dead)
+
+`public/assets/models/lab/tunnel-parts.glb` (1.86 MB, from `tools/blender/lab-tunnel-parts.py`) and
+`workshop-lesson-props.glb` (2.61 MB, from `lab-workshop-props.py`) are named by no file under `src/`; the Lab draws its
+wind tunnel from `tools/art/lab-benches3.mjs`. `docs/LAB.md` line 254 still lists both Blender files as the Lab's art, and
+only `tools/test-blender-output.mjs` reads them. The lessons findings decide them. 4.47 MB, 398 recipe lines.
+
+### V11. Stale test comments and a false claim (pinning, minor)
+
+`tools/test-blender-output.mjs` says the Scarab's round-3 model "waits for Claude's look verdict and a later install card"
+(it is installed and loaded by `src/wasteland-vehicles.js`) and that the mall's model is kept out of `public/` (it is in
+`public/` and loaded). `tools/test-town-view-art.mjs` line 57 says the peace endings read `peace-camp`, `peace-crane` and
+`peace-props`; no file under `src/` does. ART_LINE line 434 cites `scablands-vehicles.py`, which EVERBURN-FURNACE-LOOK
+removed; the lesson itself is still right. **Rewrite** the comments; mark the citation "(recipe since removed)".
+
+### V12 and V13. Current, with a doubt
+
+The Road Rats' buggy, bike and crate are drawn in code (`createHomeRideModel` in
+`src/world/open/looks/home-raiders-look.js`) while carved buggies exist (`ash-raider-buggy.glb`, 6 December, by
+`carve_object`). For keeping it: the Rats' Nest is itself a code-drawn site and Kyle chose code first on 11 November.
+Against: the Ash buggy shows the carved way works for this kind of vehicle. No source makes either the old way. **Keep.**
+The Scrapdome yard is drawn three times (`yard.glb` from `scrapdome-yard.py` for the Scrapdome and the Dig, the code-drawn
+yard in `src/world/scablands-yard-look.js` for the Scablands, and `dome.glb` for the town screen), one per scene. **Keep**;
+whether the Scablands drawing replaces the others when the Scablands goes live is a question for when it does.
 
 ### C1. The release gate is written four ways (competing)
 
@@ -633,6 +806,33 @@ prefix `circuit-` (line 70) matches no scene. **Delete now**: three names and on
     details: "docs/board/cards/PEOPLE-JANITOR-OLD-SHEETS.md"
     # P8 and P9.
 
+  - id: ART-DOCS-KITS-TIDY
+    title: "Make ASSET_PIPELINE, WASTELAND_WORLD, WASTELAND_ART, the Skyline page and fifteen round limits teach today's kits and the six-round guide"
+    owner: "claude"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ART-DOCS-KITS-TIDY.md"
+    # V1, V3 (Claude settles how a new car's body is built), V5, V6, V7, the V8 first comment, the V9 line in ART_LINE, V11.
+    # Could run with ART-LINE-PEOPLE-TIDY.
+
+  - id: ARMOR-KIT-NO-BOXES
+    title: "A kit that is loading or missing draws nothing and is reported; the box kit and its tests go"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "RENDER"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
+    # V2. Released fights: armor-kit-visuals scene and test-combat-replays.
+
   - id: CHECKS-ONE-RELEASE-GATE
     title: "Point every older release and check text at HOW_WE_WORK: OPERATIONS, the playbook, FACTORY, SPEC, ARCHITECTURE, GRAPHICS_ITERATION, the switch file's comment"
     owner: "claude"
@@ -744,6 +944,27 @@ The checks:
 - The 17 night records in `docs/board/checks/` (416 KB) are all read by the status page's release answer, and none is spare
   yet; `full-tier.json` (17 November) is the current full-tier record.
 
+Vehicles, buildings, props, ground and sky:
+
+- The Blender recipes made before the photo kits (`scablands-kit`, `-mall`, `-tintown`, `-everburn`, `-boneyard`,
+  `longhaul`, `scarab`, `town-machines-1`, `town-homes`, `town-dome`, `town-stages`, `town-water`, `bowl-crush`,
+  `bowl-trucks`, `town-sanitation`, `town-vane`, `water-works`, `scrapdome-yard`, `armor-kits`, `magnus-magnet`): each is
+  the only recipe for a file the game loads, so each is current apart from the parts in V4.
+- Done properly already: `scablands-vehicles.py` was removed (only the citation in V11 is left); Big Bess has no stand-in
+  car; the earlier car prototypes in ASSET_PIPELINE are gone.
+- No model falls back to another model. The one choice between two files (`src/lab/lab-scene.js` line 172, a wreck by
+  lesson kind) is deliberate.
+- Every texture in `public/assets/textures` is named somewhere in `src/`, and every far-off track kit model is loaded.
+- The course world has one file per job, as ARCHITECTURE says; no second sky, fog or ground. Fog and background are set
+  only in separate scenes (the Dig, the town screen, skiing, the Lab, the Deep, the rear view).
+- The Everburn's props reuse `kit.glb`, the adapt-first way; Cinder's ember pot drawn in code does a different job.
+- Plain blocks inside carved recipes (`town-outposts.py`, `town-safety.py`) are parts, which ART_LINE allows.
+- The car exporters in `tools/art/` write review pictures outside `public/`; the Lab's Node model scripts are its recipe.
+- Outside this audit but worth a card of its own: about 29.5 MB of models built with today's kits ship in `public/` and
+  nothing loads them yet: `rail/rail-trains.glb` and `rail-props.glb` (6.5 MB; `rail-trains.py` is the worked example in
+  ART_LINE and ASSET_PIPELINE, yet its model has never been seen in play), `scablands/crew-favours.glb` (4.05 MB), the sea
+  set (7.3 MB; Act 5's `sea-lines.js` is not reached from `main.js`), the peace set (7.1 MB) and the two Lab files in V10.
+
 ## 5. Where the method fell short
 
 - The import graph from `src/main.js` finds code, not assets. The cast list builds its file names by joining strings
@@ -764,3 +985,9 @@ The checks:
 - Fingerprint pins were surveyed by pattern only (39 suites hold one). Only `test-p4-audio.mjs` was read closely,
   because the playbook teaches adding to its exclusion list.
 - The minutes each retired scene costs on a Saturday were not measured, because the audit ran no checks.
+- For vehicles and ground, file names built by joining strings (track kits, Lab parts, the Deep, the Scablands
+  photographs) were traced by hand; a path made another way could hide a user. The Deep's list names `giant-clam` and
+  `sunken-boat`, and no loader was found that names them, but the Deep may read its list whole.
+- The audit did not check that every car that can wear a kit has a kit file (21 exist), nor how long the box kit shows
+  while a kit loads.
+- No source says how a new real car's body is built (the Skyline's loft or `carve_object`); V3 asks for it.
