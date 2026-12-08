@@ -983,20 +983,23 @@ tube figures of `tools/blender/story-walkers.py` and the builders that borrow fr
 borrowers' batches (`PEOPLE-REBUILD-BORROWERS-*`) move their people. A card about a person names the whole person,
 never only a face or a coat.
 
-**The first check, standing still, before any face work.** `tools/test-people-whole.mjs` stands every body file a
-player can meet in its rest pose and measures it against the row for its person in `CAST` (`src/world/cast.js`): an
-adult against `ADULT_BODY`, `TAPER` and `HAND_PIECES`, a child against the child's row in
-`tools/blender/child_proportions.py`. The check fails on any measure out of range.
+**The first check, standing still, before any face work.** `tools/test-people-whole.mjs` stands every body a player
+can meet in its rest pose (it reads them from the game's own tables: `CAST_BODIES`, the Ash men, the Scablands folk
+and the town's crowd) and measures it between its own joints against the row for its person in `CAST`
+(`src/world/cast.js`): an adult against `ADULT_BODY` and `HAND_PIECES`, a child's head, arm, foot and leg against the
+child's row in `tools/blender/child_proportions.py`. The check fails on any measure out of range, and on a body with
+no joints.
 
 | What it measures | What it catches |
 | --- | --- |
-| Head, crown to chin | A head too big or too small |
-| Shoulder width | Narrow posts, or a block |
-| Arm, shoulder to fingertip, and hand, wrist to fingertip | Stumps, rakes, no hand |
-| A cut across the hand, two thirds of the way to the fingertips | A tube's end or a mitten where the fingers should be |
-| Girth of upper arm, wrist, thigh and ankle, and the taper from each to the next | A tube with no taper, pole legs |
-| Leg, hip to floor, and foot, heel to toe | Short legs, stilts, no foot, flippers |
+| Cuts across each hand, from half way to nine tenths of the way to the fingertips | A tube's end or a mitten where the fingers should be: every old shared figure cuts as one piece, every rebuilt hand as three to six |
+| Arm, shoulder joint to elbow to wrist to fingertip | Short stumps and long rakes |
+| Foot, heel to toe along the ground | No foot: the old shared figures' feet are a fifth short |
+| Head, crown to chin; shoulders, joint to joint; hand, wrist to fingertip; leg, hip joint to floor | A head, a frame or legs far out of a person's proportion |
 
+The ranges were set by measuring every body built the chosen way, so a rig's joint centres, resting fingers and
+gloves do not fail a good body. Girth and the taper of a limb were tried and left out: through a coat sleeve or a
+long coat's skirt the measure could not tell a tube from a sleeve (`tools/people-limits.mjs` says how far it swung).
 The people still on older figures are named in the check's list of expected failures, each with the card that
 rebuilds that person. The list may only shrink, and a new body never joins it.
 
@@ -1094,9 +1097,9 @@ When hand models replace the game files, keep the old camera positions and the o
    head from the front and the left. The person's sex, age, build and clothes are those the cast list gives
    (`CAST` in `src/world/cast.js`). Nobody is built from another person's photographs.
 3. *One person at a time.* Build the body by the worked example nearest to it, into
-   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`, the
-   whole-person check and the movement checks (the section "A person, whole, before any detail"; card
-   `PEOPLE-WHOLE-CHECK` builds the first), stay within 8,000 triangles, and be no larger than the file it replaces.
+   `public/assets/models/wasteland/trial/<id>.glb`. It has to pass `node tools/test-people-bodies.mjs trial/`,
+   `node tools/test-people-whole.mjs trial/` and the movement checks (the section "A person, whole, before any
+   detail"), stay within 8,000 triangles, and be no larger than the file it replaces.
 4. *The sheet.* Photograph it on the camera stand beside what the game draws today, and publish one sheet a person
    in `docs/board/looks/people-trial/`, named with one word and no hyphen (`auntie.jpg`, `armsrook.jpg`: the
    placement check takes a hyphen there for a raw photograph), 500 KB at most. The sheet shows the whole person first

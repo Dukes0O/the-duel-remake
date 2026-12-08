@@ -5,35 +5,34 @@
 // tools/test-people-whole.mjs (the body standing still) and the movement checks (tools/test-crew-motion.mjs and
 // tools/test-people-motion.mjs).
 //
-// Lengths are shares of the person's standing height H, measured on the body as it stands (crown to sole). The adult
-// ranges are rounded from ordinary adult body tables (segment lengths after Drillis and Contini; girths from adult
-// survey ranges) and widened to take every adult build the cast list writes (slight to wide). A child's rows come from
-// tools/blender/child_proportions.py for the child's age instead. A girth is the distance round the limb at the named
-// place, measured on the largest closed loop of a cut across the limb.
+// Lengths are shares of the person's standing height H, measured on the body as it stands (crown to sole, a hat or a
+// hood included), between the rig's own joints. The ranges were set on 8 December 2026 by measuring every body built
+// the chosen way (`people/`, `crew/` and the Ash men's files) with tools/test-people-whole.mjs, and widened a little
+// past them. A body table measures a straight, bare body between bony landmarks; a rig measures between joint centres
+// with its fingers resting curled and its hands often in gloves, so its arm reads about a tenth shorter than a table's
+// (JOINT_CENTRE_ARM) and its hand anywhere from a fist to a long glove. A child's head, arm, foot and leg come from the
+// child's row in tools/blender/child_proportions.py instead, within CHILD_SPREAD of each value.
+//
+// Girth and the taper of a limb were tried on 8 December and left out: through a coat sleeve, a long coat's skirt or a
+// separate clothing shell the cut swung from a tenth to half of H on bodies that are fine, so it could not tell a tube
+// from a sleeve. A tube arm is caught by its end instead (HAND_PIECES) and by the arm's length.
 
 export const ADULT_BODY = Object.freeze({
-  head: [0.115, 0.155],          // crown to chin
-  shoulders: [0.21, 0.31],       // across the outside of the upper arms at the shoulder joints
-  arm: [0.40, 0.48],             // shoulder joint to the tip of the longest finger, arm straight
-  hand: [0.09, 0.125],           // wrist joint to the tip of the longest finger
-  foot: [0.13, 0.165],           // heel to toe
-  leg: [0.44, 0.54],             // hip joint to the floor
-  upperArmGirth: [0.13, 0.24],   // half way from shoulder to elbow (a sleeve counts, a cape does not)
-  wristGirth: [0.075, 0.13],
-  thighGirth: [0.24, 0.42],      // half way from hip to knee
-  ankleGirth: [0.11, 0.18],
+  head: [0.115, 0.17],           // crown to chin; the rebuilt bodies measure 0.128 to 0.164
+  shoulders: [0.15, 0.31],       // between the shoulder joints; 0.158 (Rell) to 0.304 (the Ash thrower's armour)
+  arm: [0.355, 0.45],            // shoulder joint to elbow to wrist to the farthest fingertip; 0.366 to 0.426
+  hand: [0.06, 0.15],            // wrist joint to the farthest fingertip, straight; 0.064 (a fist) to 0.141 (a glove)
+  foot: [0.128, 0.20],           // heel to toe along the ground; 0.131 to 0.199 (boots). The old shared figures: 0.091 to 0.127
+  leg: [0.46, 0.56],             // hip joint to the floor; 0.484 to 0.543
 });
+export const JOINT_CENTRE_ARM = 0.9;
+export const CHILD_SPREAD = 0.15;
 
-// A limb is not a tube: it is thicker near the body than at its end.
-export const TAPER = Object.freeze({
-  upperArmToWrist: 1.15,         // the upper arm's girth is at least this many times the wrist's
-  thighToAnkle: 1.4,
-});
-
-// A hand has a palm, a thumb and fingers. Cut across the hand two thirds of the way from the wrist to the fingertips,
-// and the cut must cross at least this many separate pieces (fingers, or fingers and thumb). A tube's end, a mitten
-// or a box crosses one. A glove counts when its fingers are modelled.
-export const HAND_PIECES = 3;
+// A hand has a palm, a thumb and fingers. Cut across the hand at five places from half way to nine tenths of the way
+// from the wrist to the farthest fingertip, and at one of them the cut must cross at least this many separate pieces.
+// A tube's end, a mitten or a box crosses one. Every rebuilt bare hand crosses 3 to 6; a gloved crew hand resting in a
+// grip crosses 2 or more, its thumb apart from its fingers. Every old shared figure crosses 1.
+export const HAND_PIECES = 2;
 
 // The joints, as a person's body allows them, in degrees. They are measured from the joint positions in the world,
 // never from the numbers a rig stores, because two rigs can store the same bend with opposite signs (the crew rig did,
