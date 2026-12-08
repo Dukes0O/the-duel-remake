@@ -282,7 +282,7 @@ export function createTownJobThingsView({loadVan = defaultLoad} = {}) {
       const material = kind === 'rubber' ? new THREE.MeshStandardMaterial({vertexColors:true, roughness:.97}) : haulWearMaterial('wreck', seed + kind.length);
       if (kind === 'sheet') { material.side = THREE.DoubleSide; material.flatShading = true; }
       // Out on the road in full sun the Nest's rust reads too bright: years of dust take the orange down.
-      if (kind !== 'rubber') material.color.setRGB(.76, .7, .66);
+      if (kind !== 'rubber') material.color.setRGB(.64, .59, .56);
       materials.push(material);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = true; mesh.receiveShadow = true;

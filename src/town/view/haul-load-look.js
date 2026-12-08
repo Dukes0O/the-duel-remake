@@ -343,7 +343,7 @@ const WEAR = Object.freeze({
   salvage:{roughness:.6, metalness:.3, grime:[.055, .05, .045], patch:[.5, .5, .5], scratch:[.42, .44, .45], dust:[.19, .13, .085], dustAmount:.42},
   steel:{roughness:.82, metalness:.2, grime:[.2, .075, .025], patch:[.43, .8, .12], scratch:[.3, .3, .31], dust:[.19, .13, .085], dustAmount:.3},
   // TOWN-JOBS-2-LOOK: a car body left out for years: wide patches of rust and grime, few bright scratches, thick dust on top.
-  wreck:{roughness:.9, metalness:.12, grime:[.17, .075, .035], patch:[.4, .7, .06], scratch:[.33, .3, .28], dust:[.2, .14, .09], dustAmount:.5},
+  wreck:{roughness:.92, metalness:.1, grime:[.12, .07, .04], patch:[.34, .75, .05], scratch:[.33, .3, .28], dust:[.21, .15, .1], dustAmount:.58},
   // TOWN-JOBS-2-LOOK: sawn and split softwood gone grey in the sun. The scratches run along a piece's length, which is its grain.
   timber:{roughness:.92, metalness:0, grime:[.11, .085, .06], patch:[.46, .55, .5], scratch:[.47, .43, .37], dust:[.2, .15, .1], dustAmount:.28},
 });
