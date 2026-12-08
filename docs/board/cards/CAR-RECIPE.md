@@ -22,3 +22,26 @@ The wheel arrives on 25 December, and the cars must hold up when he drives them 
 
 The recipe's measuring check; the car suites that name the files changed; every replay unchanged (a car's drawing
 changes no race rule); `npm run build`; a before-and-after sheet for each car with its review beside it.
+
+## The cars Gratian meets first, worst first (round 1, 8 December)
+
+Found from the menus and the first courses: the two starters, the six cars bought with credits, and the three earned
+cars. They are ordered by how often a player drives each one and how far it falls short, judged from the before
+pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a round of its own.
+
+| Order | Car | Follows | Where it stands |
+| --- | --- | --- | --- |
+| done, round 1 | McLaren F1 | McLaren F1 | 35% to 76% as seen; the five faults left are in `docs/board/looks/car-recipe/round-1-review.md` |
+| 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Needs photographs |
+| 2 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Needs photographs |
+| 3 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |
+| 4 | Viper Prototype | a circuit prototype | toy-like, a bubble canopy and a tall wing |
+| 5 | Banshee Muscle | a muscle coupe | closest of the bought cars to its type; boxy panels |
+| 6 | Ferrari Enzo (earned) | Ferrari Enzo | tracks 4% wide, front wheels 7% large; photographs in the art library |
+| 7 | Bugatti Bolide (earned) | Bugatti Bolide | 19% too tall, 3% too wide; photographs in the art library |
+| 8 | Falcone Heritage and Aurora GTR | the earlier F42 body, a carbon GT | the best drawn of the list; one shared lofted body |
+| 9 | Titan Monster | a stadium monster truck | judged last: its course is its own |
+
+Photographs needed before the starters' rounds (none is in the art library): the Ferrari F40 and the Porsche 959, each
+in the views the F1's folder has: square side, front, front three-quarter, rear three-quarter and straight behind. The fictional cars are judged against photographs of their type of car, also not yet in
+the library. Until those arrive, round 2 is the F1's second round or the Enzo, whose photographs are there.

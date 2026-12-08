@@ -35,12 +35,23 @@ vehicle.traverseVisible(mesh => {
   triangles += (geometry.index?.count ?? geometry.attributes.position.count) / 3; draws++;
 });
 const size = bounds.getSize(new THREE.Vector3());
-near(size.x, 2.00, .025, 'Model width matches its collision footprint');
+// CAR-RECIPE: the body is drawn at the real car's width, 1.82 m (it was stretched to the 2.00 m collision box); with
+// its mirrors it stays inside that box, which is a race rule and unchanged.
+ok(size.x <= 2.00, `Model with its mirrors stays inside the 2.00 m collision footprint: ${size.x}`);
 near(size.z, 4.28, .025, 'Model length matches its collision footprint');
 near(size.y, 1.14, .025, 'Low roof and air scoop match declared height');
 ok(triangles <= 73600 && draws <= 66, `Budget: ${triangles} triangles / ${draws} draws`);
 
 const paint = data.damageMeshes.filter(({ mesh }) => mesh.material === data.paint).map(({ mesh }) => mesh);
+let bodyHalfWidth = 0;
+for (const skin of paint) {
+  const positions = skin.geometry.attributes.position, point = new THREE.Vector3();
+  for (let i = 0; i < positions.count; i++) {
+    point.fromBufferAttribute(positions, i).applyMatrix4(skin.matrixWorld);
+    if (point.y < .70) bodyHalfWidth = Math.max(bodyHalfWidth, Math.abs(point.x));
+  }
+}
+near(bodyHalfWidth * 2, 1.82, .02, 'The painted body, below its mirrors, is the real car\'s 1.82 m wide');
 const glass = data.damageMeshes.filter(({ mesh }) => mesh.material.name === 'Glass').map(({ mesh }) => mesh);
 const trim = data.damageMeshes.filter(({ mesh }) => mesh.material.name === 'Carbon and trim').map(({ mesh }) => mesh);
 const seats = data.damageMeshes.filter(({ mesh }) => mesh.material.name === 'Cabin fabric').map(({ mesh }) => mesh);
@@ -51,11 +62,22 @@ const heightAt = (meshes, x, z, from = 3) => {
 };
 // Test the physical shape rather than feature labels stored beside the model.
 ok(heightAt(paint, 0, 1.80) > .48, 'The short rounded nose remains broad at its centre');
-ok(heightAt(paint, 0, 1.80) > heightAt(paint, .66, 1.80) - .15, 'The nose has no low Formula One beak');
+// CAR-RECIPE: the lamp pods now fill the wings' fronts, so the beak check compares the nose with the wing beside a pod.
+ok(heightAt(paint, 0, 1.80) > heightAt(paint, .80, 1.70) - .15, 'The nose has no low Formula One beak');
 ok(heightAt(paint, 0, -.15) > 1.08, 'A broad central cabin rises over the low bonnet');
 ok(heightAt(paint, 0, -.34) > 1.125, 'The air scoop rises above the roof');
 ok(heightAt(paint, .50, -1.60) > .65, 'The engine deck is short and smooth');
-ok(heightAt(paint, 0, -1.85) < .80, 'No high racing wing crosses the tail');
+// CAR-RECIPE: the deck follows the side photograph (.955 m at z -1.86; the old bound of .80 held the old, wrongly
+// placed deck). No wing: nothing painted behind the rear axle stands above the deck's own line, which falls to the tail.
+let tailTop = 0;
+for (const skin of paint) {
+  const positions = skin.geometry.attributes.position, point = new THREE.Vector3();
+  for (let i = 0; i < positions.count; i++) {
+    point.fromBufferAttribute(positions, i).applyMatrix4(skin.matrixWorld);
+    if (point.z < -1.7) tailTop = Math.max(tailTop, point.y);
+  }
+}
+ok(tailTop < 1.0 && heightAt(paint, 0, -2.10) < heightAt(paint, 0, -1.75), `No high racing wing crosses the tail: ${tailTop}`);
 for (const x of [-.40, 0, .40]) {
   const z = x === 0 ? .05 : -.38;
   ok(heightAt(seats, x, z, .65) > .36, `Seat cushion at ${x}, ${z}`);
@@ -63,9 +85,12 @@ for (const x of [-.40, 0, .40]) {
   ok(deck === undefined || deck < .32, `No painted deck cuts through seat ${x}`);
 }
 const driverBounds = new THREE.Box3().setFromObject(data.driver);
-// Claude's round2 replaces the bubble top with a solid roof. Preserve the
-// helmet's original 1 cm clearance against that real roof, below the snorkel.
-ok(driverBounds.max.y < heightAt(paint, 0, .04, 1.09) - .01, 'Driver helmet fits below the actual solid roof');
+// Claude's round2 replaces the bubble top with a solid roof. Preserve the helmet's original 1 cm clearance against
+// that real roof. CAR-RECIPE: the body is one skin, lined under the roof, so the roof is found from below, at its lining.
+const lining = data.damageMeshes.filter(({ mesh }) => mesh.material.name === 'Cabin lining').map(({ mesh }) => mesh);
+ray.set(new THREE.Vector3(0, .6, .04), new THREE.Vector3(0, 1, 0));
+const headliner = ray.intersectObjects(lining, false)[0]?.point.y;
+ok(headliner > 1.0 && driverBounds.max.y < headliner - .01, `Driver helmet fits below the actual solid roof: ${driverBounds.max.y} under ${headliner}`);
 // The old centreline glazing rays described the removed bubble. Test each real
 // windscreen/rear/side pane instead, with the same finite-intersection guarantee.
 for (const [x, z] of [[.18, -.80], [-.65, -.4], [.65, -.4], [-.65, 0], [.65, 0], [.18, .4], [.18, .78]])
@@ -76,12 +101,16 @@ for (const x of [-.40, 0, .40]) for (const z of [-.30, 0, .20]) {
 }
 ok(data.paint.opacity === 1 && !data.paint.transparent, 'The body-colour roof is physically opaque');
 ok(glass.every(mesh => mesh.material.opacity >= .75 && mesh.material.color.getHSL({}).l < .20), 'Dark tinted panes show the driver as a shape');
+// CAR-RECIPE: the old ray from (.59, .79, 1.2) now starts inside the wider cowl of the photographed car. The painted
+// pillar is found from the side instead, between the door glass and the windscreen's foot.
 for (const side of [-1, 1]) {
-  ray.set(new THREE.Vector3(side * .59, .79, 1.2), new THREE.Vector3(0, 0, -1));
-  const frame = ray.intersectObjects(paint, false)[0];
-  ok(frame && frame.point.z > .45 && frame.point.z < .75, `Painted swept windscreen frame at side ${side}`);
+  ray.set(new THREE.Vector3(side * 3, .86, .82), new THREE.Vector3(-side, 0, 0));
+  const frame = ray.intersectObjects([...paint, ...glass], false)[0];
+  ok(frame && paint.includes(frame.object) && Math.abs(frame.point.x) > .6, `Painted swept windscreen frame at side ${side}`);
 }
-ray.set(new THREE.Vector3(0, 1.106, .60), new THREE.Vector3(0, 0, -1));
+// CAR-RECIPE: the roof follows the side photograph (1.10 to 1.11 m), so the snorkel's mouth stands on it at 1.107 to
+// 1.135 m and the ray runs through the mouth's middle.
+ray.set(new THREE.Vector3(0, 1.121, .60), new THREE.Vector3(0, 0, -1));
 const intakeMouth = ray.intersectObjects([...paint, ...trim], false)[0];
 ok(intakeMouth && trim.includes(intakeMouth.object) && intakeMouth.point.z > .12 && intakeMouth.point.z < .15, 'The central roof snorkel has an exposed forward intake mouth');
 // A side ray through each side window reaches the actual driver, while the
@@ -91,12 +120,18 @@ for (const side of [-1, 1]) {
   ray.set(new THREE.Vector3(side * 3, .91, .04), new THREE.Vector3(-side, 0, 0));
   ok(ray.intersectObjects(driverMeshes, false).length > 0, `Driver visible from side ${side}`);
   ok(ray.intersectObjects(paint, false).length === 0, `No painted panel blocks the driver from side ${side}`);
-  ray.set(new THREE.Vector3(side * 3, .43, -.73), new THREE.Vector3(-side, 0, 0));
-  ok(ray.intersectObjects(trim, false).some(hit => Math.abs(hit.point.x) > .85), `Lower triangular side intake at side ${side}`);
+  // CAR-RECIPE: the scoop runs along the door to its dark, bladed inlet ahead of the rear wheel, as photographed.
+  ray.set(new THREE.Vector3(side * 3, .43, -1.0), new THREE.Vector3(-side, 0, 0));
+  const inlet = ray.intersectObjects([...paint, ...data.damageMeshes.map(({ mesh }) => mesh)], false)[0];
+  ok(inlet && inlet.object.material.name === 'Grille mesh' && Math.abs(inlet.point.x) > .75, `Lower side intake at side ${side}`);
 }
 const lamps = data.damageMeshes.filter(({ mesh }) => mesh.material.name === 'Headlamp lenses').map(({ mesh }) => mesh);
-for (const side of [-1, 1]) for (const [x, z] of [[.52, 1.78], [.72, 1.73]]) {
-  const target = new THREE.Vector3(side * x, heightAt(lamps, side * x, z), z), origin = target.clone().add(new THREE.Vector3(0, 1, 2));
+// CAR-RECIPE: the lamps sit in the pods on the wings' fronts, found from ahead at their own height.
+for (const side of [-1, 1]) for (const [x, y] of [[.50, .515], [.625, .54]]) {
+  ray.set(new THREE.Vector3(side * x, y, 4), new THREE.Vector3(0, 0, -1));
+  const z = ray.intersectObjects(lamps, false)[0]?.point.z;
+  ok(Number.isFinite(z), `A lens in the pod at ${side * x}, ${y}`);
+  const target = new THREE.Vector3(side * x, y, z), origin = target.clone().add(new THREE.Vector3(0, 1, 2));
   ray.set(origin, target.clone().sub(origin).normalize());
   const hits = ray.intersectObjects([...paint, ...lamps], false);
   ok(hits.length > 0 && lamps.includes(hits[0].object), `Real front lens at ${side * x}, ${z} is exposed`);
@@ -112,20 +147,25 @@ for (const side of [-1, 1]) for (const [x, z] of [[.52, 1.78], [.72, 1.73]]) {
   ok(!lensBounds.isEmpty() && lensSize.x < .065 && lensSize.y < .065 && lensSize.z < .065, `Small corner optic at ${side * x}, ${z}, not a large exposed white disk`);
 }
 for (const lamp of lamps) ok(lamp.material.emissiveIntensity < .5, 'Tinted corner lenses avoid the old bright white circles');
+// CAR-RECIPE: the mirror stands on its stalk outside the narrower real body, so it is found beyond the body's side
+// above the shoulder, at the windscreen's base.
 for (const side of [-1, 1]) {
   const mirrorBounds = new THREE.Box3(), point = new THREE.Vector3();
   for (const skin of paint) {
     const positions = skin.geometry.attributes.position;
     for (let i = 0; i < positions.count; i++) {
       point.fromBufferAttribute(positions, i).applyMatrix4(skin.matrixWorld);
-      if (point.x * side > .70 && point.x * side < .85 && point.y > .735 && point.y < .82 && point.z > .58 && point.z < .77) mirrorBounds.expandByPoint(point);
+      if (point.x * side > .86 && point.y > .78 && point.z > .4 && point.z < 1.1) mirrorBounds.expandByPoint(point);
     }
   }
-  const mirrorSize = mirrorBounds.getSize(new THREE.Vector3());
-  ok(!mirrorBounds.isEmpty() && mirrorSize.x < .14 && mirrorSize.y < .06 && mirrorSize.z < .14, `Small mirror at the windscreen base, side ${side}`);
+  const mirrorSize = mirrorBounds.getSize(new THREE.Vector3()), centre = mirrorBounds.getCenter(new THREE.Vector3());
+  ok(!mirrorBounds.isEmpty() && mirrorSize.x < .14 && mirrorSize.y < .09 && mirrorSize.z < .16 && centre.z > .65 && centre.z < .90,
+    `Small mirror at the windscreen base, side ${side}`);
 }
-for (const side of [-1, 1]) for (const x of [.48, .70]) {
-  ray.set(new THREE.Vector3(side * x, .525, -4), new THREE.Vector3(0, 0, 1));
+// CAR-RECIPE: the four round lamps stand in the tail's black band at the photographs' height; the inner pair are the
+// red brake lamps and the outer pair the amber ones seen in the rear photographs.
+for (const side of [-1, 1]) for (const x of [.475]) {
+  ray.set(new THREE.Vector3(side * x, .615, -4), new THREE.Vector3(0, 0, 1));
   const hits = ray.intersectObjects([...paint, ...data.brakeLights], false);
   ok(hits.length > 0 && data.brakeLights.includes(hits[0].object), `Round rear brake lamp at ${side * x} is exposed`);
 }
@@ -140,10 +180,11 @@ updateDriver(data.driver, 0);
 const grounding = prepareVehicleGrounding(vehicle);
 near(grounding.contactY, 0, .001, 'All tires touch local y=0');
 equal(grounding.wheels.length, 4, 'All four wheels support grounding');
-for (const wheel of grounding.wheels) near(wheel.radius, .335, .001, 'Actual tire radius');
+// CAR-RECIPE: the real tyres, 235/45 R17 in front (.3215 m) and 315/45 R17 behind (.3575 m); both were .335.
+for (const wheel of grounding.wheels) near(wheel.radius, wheel.z > 0 ? .3215 : .3575, .001, 'Actual tire radius');
 placeGroundedVehicle(vehicle, { x: 2, y: 5, z: 7, heading: 1.2 }, 0, 1);
 near(vehicle.position.y + grounding.contactY, 5 + TIRE_CLEARANCE, .0001, 'World grounding adds only tire clearance');
-for (const wheel of data.wheels) near(wheel.rotation.x, 1 / .335, .001, 'Wheel travel uses actual radius');
+for (const wheel of data.wheels) near(wheel.rotation.x, 1 / wheel.parent.userData.radius, .001, 'Wheel travel uses actual radius');
 vehicle.position.set(0, 0, 0); vehicle.rotation.set(0, 0, 0);
 for (const wheel of data.wheels) wheel.rotation.set(0, 0, 0);
 vehicle.updateMatrixWorld(true);
