@@ -127,8 +127,8 @@ function deadVanMaterial(source, seed = 0, frame = {value:new THREE.Matrix4()}) 
         rust *= smoothstep(.1, .24, lum);
         vec3 rustColour = mix(vec3(.2, .095, .045), vec3(.36, .18, .08), fine);
         c = mix(c, rustColour, rust * .85);
-        // Sand caked on from the ground up.
-        float caked = (1.0 - smoothstep(.05, .95, high)) * (.55 + .45 * big);
+        // Sand caked on from the ground up. The tyres (dark rubber in the photographs) only take a dusting.
+        float caked = (1.0 - smoothstep(.05, .95, high)) * (.55 + .45 * big) * mix(.3, 1.0, smoothstep(.08, .22, lum));
         c = mix(c, vec3(.36, .29, .2) * (.8 + .4 * fine), caked * .75);
         // Grime in the dents and the dust settled on top.
         c *= .78 + .3 * fine;
