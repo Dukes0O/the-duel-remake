@@ -43,7 +43,15 @@ function compareGlow(acrossTown) {
     gl.readPixels(left, bottom, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     return pixels;
   };
-  const lit = sample();
+  // The game's own frame can run between the stand's frame and this check, and the first draw after it differs from the
+  // next in a few thousand pixels with or without the lamp (night check of 8 December 2026: one level in the sky patch).
+  // So the lit sample is taken only once two draws in a row agree, and the lamp's own effect is measured from there.
+  let lit = sample(), next = sample();
+  for (let draws = 2; !lit.every((value, i) => value === next[i]); draws++) {
+    if (draws >= 4) throw Error('The lamp view did not settle in four draws');
+    lit = next;
+    next = sample();
+  }
   const hidden = acrossTown ? halo : lamp, wasVisible = hidden.visible;
   hidden.visible = false;
   try {

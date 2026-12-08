@@ -157,6 +157,15 @@ an age or a relation, so all three are chosen:
 - **Tolly**, a boy of about twelve, about 1.45 m, who stacks the dry wood: a cut-down jacket, a knitted hat, a sack
   apron.
 
+Part 10, Marigold (`MARIGOLD-REBUILD`), added by MARIGOLD-FACE on 8 December 2026. Her face in the game today is a
+stand-in derived from Auntie Solder's photographs, and nobody is finished from another person's:
+
+- **Marigold**, a woman, old and wide (`character('female', 'old', 'wide', ...)` in `src/world/cast.js`), who keeps
+  the Glasshouse and leads its nine growers; Finch is her grandson. Chosen, from the figure the game draws today:
+  about seventy, broad and solid, sun-weathered, grey hair in one plait over her left shoulder, a long green poncho
+  over a faded blue work shirt, a sage scarf, worn brown leather work gloves, trousers with soil at the knees, work
+  boots. Her tin brim is built in code, so she is bareheaded in the photographs.
+
 Everyone belongs to the Scablands: worn, patched, gritty, never toy-like. Nobody is clean and nothing is bright. A
 child is a small person and not a doll: an ordinary child's face, no oversized eyes, no smooth round face. Where this
 card gives no detail, keep to what the person's role says, and write in the photo notes what was chosen.
@@ -178,12 +187,14 @@ again when the views disagree, and say how many tries each person took.
 
 ## Where the pictures go
 
-- `tools/blender/references/later-nights/` for part 1 and `tools/blender/references/borrowers/` for the rest, each
-  with its own `people-photos.md` written as Night 2's is, the files named `<id>-front.jpg`, `<id>-left.jpg`,
-  `<id>-rear.jpg`, `<id>-head-front.jpg` and `<id>-head-left.jpg` with the ids in `src/world/cast.js`.
+- `tools/blender/references/later-nights/` for part 1, `tools/blender/references/borrowers/` for parts 2 to 9 and
+  `tools/blender/references/scablands/` for part 10, each with its own `people-photos.md` written as Night 2's is,
+  the files named `<id>-front.jpg`, `<id>-left.jpg`, `<id>-rear.jpg`, `<id>-head-front.jpg` and `<id>-head-left.jpg`
+  with the ids in `src/world/cast.js`.
 - `tools/art/catalog.json` and the credits where the Night 1 and Night 2 sets are credited: added lines only.
 - One sheet a part in `docs/board/looks/people-photos/`: `later-nights.jpg`, then `borrowers-1.jpg` to
-  `borrowers-8.jpg`, each under 500 KB, added to the sheet paths `test-repo-hygiene` knows, as Night 2's were.
+  `borrowers-8.jpg`, then `marigold.jpg`, each under 500 KB, added to the sheet paths `test-repo-hygiene` knows, as
+  Night 2's were.
 
 If the picture tool is out of allowance or refuses a person, stop, write that in the change note and return the card.
 Do not draw the people by hand and do not use a stock photograph of a real person.

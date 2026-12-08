@@ -21,13 +21,19 @@ export const NIGHT_FREE_BYTES=10*2**30;
 // checks shared the laptop). A scene already running at the stop time is allowed to finish, so the 45 minutes left over
 // cover that scene with room to spare, and also the record, the morning note, the status page and the cleanup.
 export const NIGHT_BUDGET_MS=(5*60+15)*60*1000;
+// QA-NIGHT-LEAN (Kyle, 8 December 2026: five to seven hours of checks every day is too much). A usual night starts no browser
+// scene after an hour and a half; what it could not start runs first the next night, and Saturday's full night runs everything.
+export const USUAL_NIGHT_BUDGET_MS=90*60*1000;
 const usage='Usage: node tools/full-check.mjs --idle-awake --no-push [--date YYYY-MM-DD] [--strict] [--full]';
 const commitPattern=/^[a-f0-9]{40}$/;
 // QA-NIGHT-SIZED, then QA-NIGHT-TIME-LIMIT part 2 (Kyle, 7 December 2026: the night tests the impact of what was built, not
-// everything). The night is full only on Saturday, when asked for by hand (--full or --strict) or when no earlier night is on
-// record. Every other night is the usual night: it tests what changed since the newest night record. No list of shared,
-// save or physics files makes a night full any more. These paths are built with path() on purpose: a whole path written out
-// as text is read by the lane picker as a file this tool reads, which would pick this tool's suite for every edit to a document.
+// everything), then QA-NIGHT-LEAN (Kyle, 8 December 2026). The night is full only on Saturday, when asked for by hand (--full or
+// --strict) or when no earlier night is on record. Every other night is the usual night. The builder already ran the suites and
+// scenes that reach each change when its card merged, so on the usual night this tool runs only what a player meets every day
+// (the smoke set, the guards, the scenes that guard saves and pay, the main game), the scenes whose own files changed, and what
+// failed or was left for time the night before. The files changed since the newest night record decide only whether it runs.
+// These paths are built with path() on purpose: a whole path written out as text is read by the lane picker as a file this
+// tool reads, which would pick this tool's suite for every edit to a document.
 const under=(folder,names)=>names.map(name=>path(folder,name));
 const gameFile=file=>/^(?:src|public)\//.test(file)||/^index\.html$/.test(file)||/\.css$/.test(file);
 // Combat balance runs on a partial night only when one of these changed.
@@ -67,18 +73,19 @@ export function parseNightArguments(args=[]) {
   return options;
 }
 // A full night runs every suite and every browser scenario except the picture-only ones. The usual night (size 'partial') runs
-// the night tier's pick of suites since `previousSource` (the base: the newest earlier night record), the named browser
-// scenarios, and the frame and combat stages only when `frames` or `combat` is true. `scenarios` is the exact list for the
-// usual night.
+// the smoke set, the replay and world-signature guards and the suites named in `also`, the named browser scenarios, and the
+// frame and combat stages only when `frames` or `combat` is true. `scenarios` is the exact list for the usual night.
 // `stopAt` (an ISO time) is the time after which the browser stage starts no new scene. `first` lists the scenes the
 // last night could not run for time or saw fail; a full night runs them first (a partial night has them in its `scenarios`
 // list). `also` lists the suites the last night saw fail, which the usual night adds to its pick (a full night runs them all).
-export function nightPlan({root=ROOT,date=localDate(),evidence=path(root,'.evidence',date,'FAC-03','night'),previousSource=null,
+export function nightPlan({root=ROOT,date=localDate(),evidence=path(root,'.evidence',date,'FAC-03','night'),
   size='full',frames=true,combat=true,scenarios=null,stopAt=null,first=[],also=[]}={}) {
   const frameDir=path(evidence,'frames'),browserDir=path(evidence,'browser');
   const partial=size==='partial';
   const stages=[
-    partial?{id:'full',tier:'night',args:['tools/run-tests.mjs','--tier','night','--since',previousSource,'--jobs','4','--keep-going',
+    // QA-NIGHT-LEAN: the usual night asks the night tier for what changed since HEAD. The copy is a clean checkout of HEAD, so
+    // nothing counts as changed, and the pick is the smoke set, the replay and world-signature guards and the `also` suites.
+    partial?{id:'full',tier:'night',args:['tools/run-tests.mjs','--tier','night','--since','HEAD','--jobs','4','--keep-going',
       ...also.flatMap(suite=>['--also',suite]),'--json']}
       :{id:'full',tier:'full',args:['tools/run-tests.mjs','--tier','full','--jobs','4','--keep-going','--json']},
     {id:'frames',args:['tools/run-browser-scenarios.mjs','--scenarios',FRAME_STAGE_NAMES.join(','),
@@ -431,8 +438,8 @@ export function realFrameScope(root,files) {
 }
 // The size of the night, chosen from the files changed since the base: the newest night record, whatever its result
 // (QA-NIGHT-TIME-LIMIT part 2). `changed` is the files changed between the base's commit and this one, and `reach(files)` says
-// which suites the usual night picks for them. The night is full on Saturday, when forced and when there is no base. Otherwise
-// it is empty when only notes, board files or files no suite reads changed, and the usual night when anything else changed.
+// which suites reach them. The night is full on Saturday, when forced and when there is no base. Otherwise it is empty when
+// only notes, board files or files no suite reads changed, and the usual night when anything else changed.
 // Returns the size and the reason in plain words.
 export function chooseNightSize({date,force=false,base=null,changed=[],reach=()=>({suites:[],unreached:[],total:0})}={}) {
   const full=reason=>({size:'full',reason});
@@ -469,7 +476,8 @@ async function decideNight({options,source,history,base,dependencies}) {
   const choice=chooseNightSize({date:options.date,force,base,changed,reach:files=>dependencies.reach(files)});
   const size={size:choice.size,reason:choice.reason,base:base?.source??null,changedFiles:changed.length};
   if(choice.size==='partial') {
-    const picked=new Set([...SMOKE_SUITES,...LANE_GUARDS,...choice.suites]);
+    // QA-NIGHT-LEAN: the smoke set and the guards; the suites that failed the night before join them in runNight.
+    const picked=new Set([...SMOKE_SUITES,...LANE_GUARDS]);
     size.suites={picked:picked.size,total:choice.total};
     const framesBase=history.map(framesPassCommit).find(Boolean)??null;
     const sceneChanges=framesBase?await dependencies.frameScope(await dependencies.changedFiles(framesBase,source)):[];
@@ -477,13 +485,19 @@ async function decideNight({options,source,history,base,dependencies}) {
     // partial night runs it when one of them is picked by its own area or its own files (not merely for having no area).
     const stageScenarios=framesBase?(await dependencies.scenarioSelection(dependencies.root,[...FRAME_STAGE_SCENARIOS],base.source))
       .filter(row=>FRAME_STAGE_SCENARIOS.includes(row.name)&&['area changed','scenario or helper changed'].includes(row.reason)):[];
-    const framesRun=!framesBase||sceneChanges.length>0||stageScenarios.length>0;
+    // QA-NIGHT-LEAN: with no frame pass on record there is nothing to compare a change with, so this tool runs the frame check
+    // only on Saturday's full night, not every night (with the laptop to itself) until one passes.
+    const framesRun=Boolean(framesBase)&&(sceneChanges.length>0||stageScenarios.length>0);
     size.frames={run:framesRun,reusedFrom:framesRun?null:framesBase,
-      note:framesRun?'run ('+(framesBase?(sceneChanges.length?'the timed scene or its code changed':'the area of '+joinWords(stageScenarios.map(row=>row.name))+' changed'):'no earlier frame pass is on record')+')':'reused from '+shortCommit(framesBase)};
+      note:framesRun?'run ('+(sceneChanges.length?'the timed scene or its code changed':'the area of '+joinWords(stageScenarios.map(row=>row.name))+' changed')+')':
+        framesBase?'reused from '+shortCommit(framesBase):'left for Saturday (no frame pass is on record)'};
     const combatRun=changed.some(combatFile);
     size.combat={run:combatRun,note:combatRun?'run':'not needed'};
     const names=await dependencies.scenarioNames(dependencies.root);
-    const chosen=(await dependencies.scenarioSelection(dependencies.root,names,base.source)).map(row=>row.name)
+    // QA-NIGHT-LEAN: a scene picked only because a file somewhere in its wide area changed runs only on Saturday. The builder
+    // ran the scenes that name the change when its card merged.
+    const chosen=(await dependencies.scenarioSelection(dependencies.root,names,base.source))
+      .filter(row=>row.reason!=='area changed').map(row=>row.name)
       // Reusing the frame pass leaves no frame packet for this night's frame-pacing scenario to copy.
       .filter(name=>framesRun||name!=='frame-pacing');
     size.scenarios={picked:chosen.length,total:names.length,names:chosen};
@@ -716,11 +730,11 @@ export async function runNight(options,overrides={}) {
     const suites=carried.failedSuites.length?await dependencies.suiteNames(copy.root):[];
     const failedSuites=carried.failedSuites.filter(suite=>suites.includes(suite));
     const firstNames=[...carriedNames,...failedScenes];
-    const stopAt=new Date(Date.parse(packet.started)+NIGHT_BUDGET_MS).toISOString();
+    const stopAt=new Date(Date.parse(packet.started)+(partial?USUAL_NIGHT_BUDGET_MS:NIGHT_BUDGET_MS)).toISOString();
     packet.stopAt=stopAt;
     if(firstNames.length||failedSuites.length)packet.carriedOver={from:carried.date,names:carriedNames,
       ...(failedScenes.length?{failedScenes}:{}),...(failedSuites.length?{failedSuites}:{})};
-    const plan=nightPlan({root:copy.root,date:options.date,evidence:copyEvidence,previousSource:base?.source,stopAt,
+    const plan=nightPlan({root:copy.root,date:options.date,evidence:copyEvidence,stopAt,
       ...(partial?{size:'partial',frames:sizing.frames.run,combat:sizing.combat.run,also:failedSuites,
         scenarios:[...firstNames,...sizing.scenarios.names.filter(name=>!firstNames.includes(name))]}:{first:firstNames})});
     const assertCopy=async()=>{
