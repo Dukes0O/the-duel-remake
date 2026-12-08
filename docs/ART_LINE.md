@@ -1046,6 +1046,46 @@ and a strip of six frames of each movement the person makes. The judge (someone 
 "a person, whole?" before scoring the face: hands, feet, arms, legs, proportions and the movement. Any "no" fails
 the round, whatever the face scores.
 
+### Feet that carry the weight (PEOPLE-MOTION-STORY, 8 December 2026)
+
+On 8 December the story and town people ran with no foot ever planted, slid a stopped carrier along on one foot, bent
+knees and elbows past what a body allows, and the box stand-in's knees bent backward. Every check passed. How the
+people view (`src/world/story-people-view.js`) and the stand-in (`src/onfoot-figures.js`) move legs now:
+
+- **A foot is a thing on the ground.** Each foot has a place on the ground and stays there while it carries the
+  weight. The gait moves on by how far the person has moved, never by the clock, and a foot in the air swings to its
+  next place. Setting off, the lead foot starts half way through its swing, so both feet start under the hips. A
+  stop turns the swing into a step home, and a person standing still steps one foot at a time to turn, to sit down or
+  to stand up. A person held in place while the walked distance runs on (the camera stand) walks on the spot: the
+  ground slides back under the feet.
+- **The stride comes from the leg** (`src/stride.js`, shared by both): a walking stride from the leg, within
+  `GAIT.walkStride`; a running stride from the leg and the speed by Alexander's rule (2.5 legs times the Froude number
+  to the power 0.3), within `GAIT.runStride`, so a run has moments with both feet in the air. The speeds stay as they
+  are.
+- **The legs are drawn from where the feet are.** The hips come down as far as the legs need to reach both feet. Each
+  leg is bent by its two lengths, with the knee in front of the line from hip to ankle, square to that line in the
+  plane the foot faces. Bending the thigh by a roll and then a pitch flipped the knee (to -134 degrees) whenever the
+  leg pointed backward, as a running heel kicks up; turning the leg's frame onto the line does not.
+- **The sole's profile.** The underside of each foot is kept as its lowest point in each centimetre from heel to toe.
+  A foot rolls on the flat of its sole (a boot's upturned toe is no place to roll on), up onto its toes when the ankle
+  would bend past its range, and no point of the underside goes into the ground.
+- **Measure the joints as drawn, and correct by the difference.** A body drawn at a different scale across, up and
+  forward (auntie-solder-folk is 0.71, 0.91 and 0.81) turns its joints differently from what the rig was told: a
+  planted foot crept at a tenth of the walking speed and an ankle read 31 degrees bent. The view now reads the ankle
+  from where the joints are, aims again by the miss, and keeps the difference between the bend it gave and the bend
+  that shows for the next frame. The joints' ranges are set in `poseBone` from `JOINTS`, measured at rest from where
+  the joints are.
+- **A carried thing is placed from the hands.** A hauler's sack is set each frame between the palms as they are drawn,
+  as wide as the gap between them and no deeper than the room in front of the body; a bucket hangs from the palm by
+  its bail, with the arm turned out so it hangs clear of the hip. The drawn sacks of the Tin people are held the same
+  way, so the porter no longer carries two at once.
+- **The box stand-in was mended, not rebuilt.** Its legs are far shorter for its height than any adult's (hips at
+  0.37 of its height), so its stride is drawn, and judged, as for an adult whose hips stand where its hips do.
+- **Faults met on the way.** A run that stopped switched its stride to a walk's on the first still frame and dragged
+  the planted foot 126 cm; the gait now changes only while the person moves. A running foot that settled at 85% of its
+  swing landed far ahead with the hips sinking; it settles at 96%. A foot pitched differently in two passes of the
+  leg fit landed twice in one step; each pass places the ankle for the pitch the last pass chose.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,
@@ -1395,8 +1435,8 @@ which these entries keep.
   his own height with his arms turned in to hang at his sides (`standingMoss` in `src/world/brand-auntie.js`), and
   hides the old figure. The copy keeps the place's stepping aside, flinch and fall.
 - **The walk's foot slide.** Each leg stays on the ground for 55% of the cycle, and the stride comes from the
-  person's own leg (`WALK` and `poseFigure` in `src/world/story-people-view.js`); `tools/test-walk-foot-slide.mjs`
-  measures how far a planted foot moves for each metre walked.
+  person's own leg (`src/stride.js`); `tools/test-people-motion.mjs` measures how far the planted feet move for each
+  metre walked (it took over from `tools/test-walk-foot-slide.mjs` on 8 December 2026).
 - **When a person is finished.** At 95% as the player sees that person (Kyle, 6 December 2026), judged at talk
   distance (about 2.8 m from the head) and at 8 m by an independent judge who did not build the body, on one scale
   for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those

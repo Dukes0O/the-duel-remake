@@ -1369,18 +1369,18 @@ tasks:
     locks: ["crew-rig"]
     details: "docs/board/cards/PEOPLE-MOTION-CREW.md"
 
-  - id: PEOPLE-MOTION-STORY
-    title: "Story people run on planted feet, stand still when they stop, and no joint bends past what a body allows"
+  # Left by PEOPLE-MOTION-STORY, 8 December 2026.
+  - id: PEOPLE-MOTION-HOME-SHEET
+    title: "Home Ground's builders hold the tin sheet and the hammer in their palms, not at the wrists"
     owner: "claude"
-    model: "opus"
+    model: "sonnet"
     cloud: "no"
     lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude, in its own session, since 8 December 2026"
+    size: "S"
+    status: "backlog"
     needs: []
     locks: []
-    details: "docs/board/cards/PEOPLE-MOTION-STORY.md"
+    details: "docs/board/cards/PEOPLE-MOTION-HOME-SHEET.md"
 
   # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
   # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.

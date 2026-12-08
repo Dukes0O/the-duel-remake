@@ -11,6 +11,8 @@ import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
 import {allowsCastBody, bodyIdFor, CAST_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
+import {JOINTS} from '../../tools/people-limits.mjs';
+import {runDuty, runStride, walkStride, WALK_STANCE} from '../stride.js';
 
 const {walkers: WALKERS, folk: FOLK, tin: TIN_PEOPLE,
   'open-figures-2': OPEN_FIGURES_2} = STORY_SOURCES;
@@ -19,14 +21,25 @@ const foot = new THREE.Vector3(), up = new THREE.Vector3();
 const EMPTY = Object.freeze([]);
 const SIDES = Object.freeze([['L', -1], ['R', 1]]);
 const tinCast = new Set(Object.keys(TIN_TASKS));
-// The walk (PEOPLE-REBUILD-NIGHT-2, "The walk's foot slide"). Each leg spends `stance` of a cycle on the ground and
-// the rest swinging forward. On the ground its foot lies from `reach` (radians of thigh) ahead of the hip to `reach`
-// behind it, moving back exactly as fast as the body moves on, so the planted foot keeps still: the cycle's length is
-// what that foot covers, from the person's own leg length (hip to ankle). The walking legs also keep their line while
-// the hips turn and rock. A sine swing at a fixed share of the height left the planted feet sliding 25 cm for each
-// metre on Wim; now about 2 to 3.5 cm. Running keeps its sine for now.
-const WALK = Object.freeze({reach: .46, stance: .55, knee: .75, kneeLift: .5, toe: .19});
+// The walk (PEOPLE-REBUILD-NIGHT-2, "The walk's foot slide"). Each leg spends part of a cycle on the ground and the rest
+// swinging forward, and its stride comes from the person's own leg (src/stride.js). PEOPLE-MOTION-STORY keeps that walk
+// and draws the legs from where the feet are (see "Feet that carry the weight" below); `lift` is how high a swinging
+// ankle rises, as a share of the leg.
+const WALK = Object.freeze({lift: .085});
+// The run (PEOPLE-MOTION-STORY). The stride and the time a foot spends on the ground come from the leg and the speed
+// (src/stride.js), so for most of each step neither foot is on the ground. A foot lands `ahead` of the hip; the hips run
+// `drop` lower than standing and rise and fall `bob` over each step; a swinging ankle rises `lift`, highest early, as
+// the heel kicks up (all shares of the leg).
+const RUN = Object.freeze({ahead: .42, drop: .07, bob: .03, lift: .3});
 const carrying = new Set(['haul-sack', 'carry-bucket']);
+const RAD = Math.PI / 180;
+// The joints' ranges (tools/people-limits.mjs), in radians, measured as the test measures them: from where the joints
+// are, never from the rig's numbers. A foot keeps a little inside the ankle's range, 6 degrees from its toes-up end and
+// 4 from its toes-down end, and the bend as it is seen from the side corrects the rest (`bias` in fitLegs).
+const KNEE_RANGE = JOINTS.knee.map(d => d * RAD), ELBOW_RANGE = JOINTS.elbow.map(d => d * RAD);
+const HIP_RANGE = JOINTS.hipSwing.map(d => d * RAD), ANKLE_RANGE = JOINTS.ankle.map(d => d * RAD);
+const FOOT_RANGE = [ANKLE_RANGE[0] + 6 * RAD, ANKLE_RANGE[1] - 4 * RAD];
+const X_AXIS = new THREE.Vector3(1, 0, 0);
 // A rebuilt body with two levels (Wim and the walkers) draws its lighter level beyond this distance from the player's
 // eye, as the town's crowd sees the walkers (PEOPLE-REBUILD-NIGHT-2, Claude's list, "The crowd").
 export const FAR_LEVEL_METRES = 12;
@@ -123,6 +136,8 @@ function poseBone(joint, pitch = 0, yaw = 0, roll = 0, under = null) {
   // Gestures are authored about the standing figure's axes. In these rigs a
   // thigh bone points down and the opposite arm's bind axes are mirrored.
   // `under` turns first, ahead of the gesture: the undoing of a parent's turn.
+  // A hip, knee, elbow or ankle bends no further than a body allows (`limit`, set by jointLimits).
+  if (joint.limit) pitch = Math.min(joint.limit[1], Math.max(joint.limit[0], pitch));
   rotation.setFromEuler(angles.set(pitch, yaw, roll));
   if (under) rotation.premultiply(under);
   joint.bone.quaternion.copy(joint.inverse).multiply(rotation).multiply(joint.parent).multiply(joint.rest);
@@ -281,24 +296,41 @@ function makeFigure(id, asset, drawn, trial = null, level = trial ? 'near' : nul
   joints.head.bone.add(anchor);
   anchor.position.copy(joints.head.bone.worldToLocal(up.set(0, profile.height + (id === 'dot' ? 0 : .12), 0)));
   const soles = soleVertices(body, 0, profile.height);
-  // Hip to ankle, measured on this body as it stands: a straight leg swings its ankle, and the flat foot under it, on
-  // this radius, and the walk's stride is drawn from it.
-  const hipToAnkle = side =>
-    joints['thigh' + side].bone.getWorldPosition(up).y - joints['foot' + side].bone.getWorldPosition(up).y;
-  const leg = (hipToAnkle('L') + hipToAnkle('R')) / 2;
+  jointLimits(joints);
+  const rig = legRig(root, joints, body, soles);
   const work = source === OPEN_FIGURES_2 ? prepareWorkKit(root, body, joints, looseTools, id) : null;
-  return {root, model, joints, body, far, owned, soles, props, work, routineProp: null, leg,
+  return {root, model, joints, body, far, owned, soles, props, work, held: null, bucket: null, rig, gait: null,
     baseY:model.position.y, facing: {yaw:0, headYaw:0},
     first:true, seated:0, asleep:0, armReach:0};
+}
+
+// How far each joint may turn from where it stands, in the rig's own pitch: a knee, elbow, hip or ankle keeps to the
+// ranges a body allows (JOINTS), measured from the joints' places as this body stands, as the motion check measures
+// them (tools/test-people-motion.mjs). A thigh's pitch carries the foot back as it grows, a shin's bends the knee, a
+// forearm's straightens the elbow and a foot's points the toes.
+function jointLimits(joints) {
+  const at = name => joints[name].bone.getWorldPosition(new THREE.Vector3());
+  for (const [side] of SIDES) {
+    const hip = at('thigh' + side), knee = at('shin' + side), ankle = at('foot' + side);
+    const thigh = knee.clone().sub(hip), shin = ankle.clone().sub(knee);
+    const bend = thigh.angleTo(shin) * (thigh.clone().cross(shin).x < 0 ? -1 : 1);
+    const swing = Math.atan2(thigh.z, -thigh.y);
+    joints['thigh' + side].limit = [swing - HIP_RANGE[1], swing - HIP_RANGE[0]];
+    joints['shin' + side].limit = [KNEE_RANGE[0] - bend, KNEE_RANGE[1] - bend];
+    joints['foot' + side].limit = ANKLE_RANGE;
+    const shoulder = at('upper_arm' + side), elbow = at('forearm' + side), wrist = at('hand' + side);
+    const rest = elbow.clone().sub(shoulder).angleTo(wrist.clone().sub(elbow));
+    joints['forearm' + side].limit = [rest - ELBOW_RANGE[1], rest - ELBOW_RANGE[0]];
+  }
 }
 
 // Set the shafts' width and pitch once from this person's relaxed, pushing
 // grip. The axle and both handles stay rigid throughout the walking cycle.
 function fitCart(figure, person) {
   const actor = {id:person.id, position:{x:0,y:0,z:0}, yaw:0, action:'push-cart', distance:0};
-  const {seated, asleep, armReach, first} = figure;
+  const {seated, asleep, armReach, first, gait} = figure;
   const savedFacing = {...figure.facing};
-  Object.assign(figure,{seated:0,asleep:0,armReach:1,first:true});
+  Object.assign(figure,{seated:0,asleep:0,armReach:1,first:true,gait:null});
   poseFigure(figure,actor,null,false,0,0,0);
   figure.root.updateMatrixWorld(true);
   const {body,joints} = figure, {position,skinIndex,skinWeight} = body.geometry.attributes;
@@ -315,37 +347,403 @@ function fitCart(figure, person) {
       weight += w;
     }
   }
-  Object.assign(figure,{seated,asleep,armReach,first});
+  Object.assign(figure,{seated,asleep,armReach,first,gait});
   Object.assign(figure.facing,savedFacing);
   if (!weight) return undefined;
   centre.divideScalar(weight);
   return {spread:centre.x, height:centre.y, back:centre.z-HANDCART.axleAhead+.055};
 }
 
-// One walking cycle for both legs at a distance walked (metres). Each leg's foot is `ahead` of the hip, as a share of
-// half a step; `thigh`, `shin` and `foot` are the pitches the pose gives its bones (a negative thigh pitch carries the
-// foot forward). On the ground the leg is straight and the foot ahead of the hip by leg x sin(thigh), falling back
-// in step with the walk; the foot is turned to lie flat. In the air the knee bends and the foot swings ahead again.
-function walkCycle(leg, distance, offset) {
-  const step = 2 * leg * Math.sin(WALK.reach);
-  const cycle = step / WALK.stance;
-  const result = {};
-  for (const [side, half] of [['R', 0], ['L', .5]]) {
-    const at = distance / cycle + offset + half;
-    const part = at - Math.floor(at);
-    let ahead, bend = 0, toe = 0;
-    if (part < WALK.stance) ahead = 1 - 2 * part / WALK.stance;
-    else {
-      const air = (part - WALK.stance) / (1 - WALK.stance);
-      ahead = -Math.cos(Math.PI * air);
-      bend = Math.sin(Math.PI * air);
-      toe = bend;
+// --- Feet that carry the weight (PEOPLE-MOTION-STORY) ----------------------------------------------------------------
+// Kyle saw people whose legs moved in ways no body with bones can (8 December 2026). Each foot is now a thing on the
+// ground: while it carries the weight it stays where it landed, and the leg is drawn to it from the hip (a hip that
+// pitches and rolls, a knee that only bends forward, an ankle that keeps the foot flat or lifts the heel). How far the
+// feet go and how fast they step follows how far the person actually moves, never the clock. A person who stops steps
+// both feet back under the hips; one who turns, sits or stands up steps the feet to their new places, one at a time.
+
+// Each leg as the body stands, in the person's own frame (forward +z, the right hand at +x, up +y, the ground at 0):
+// where its hip, knee and ankle are, the thigh and shin between them, how high the ankle stands over the sole and how
+// far the sole reaches ahead of the ankle (`toe`) and behind it (`heel`). `seat` is where the ankle rests while the
+// person sits (the old seated pose: thighs forward, knees bent and a little apart), and `seatDrop` how far the hips
+// come down to sit.
+const SIT_LEGS = Object.freeze({thigh: -1.43, shin: 1.65, roll: .23});
+const chainMatrix = new THREE.Matrix4();
+// The angle from line `a` to line `b` seen from the person's side (about the left-to-right axis).
+const sideBend = (a, b) => Math.atan2(a.y * b.z - a.z * b.y, a.dot(b));
+function legRig(root, joints, body, soles) {
+  root.updateMatrixWorld(true);
+  const at = name => joints[name].bone.getWorldPosition(new THREE.Vector3());
+  const point = new THREE.Vector3(), legs = {};
+  for (const [side, sign] of SIDES) {
+    const hip = at('thigh' + side), knee = at('shin' + side), ankle = at('foot' + side);
+    let low = Infinity, toe = -Infinity, heel = Infinity;
+    for (const index of soles) {
+      body.getVertexPosition(index, point).applyMatrix4(body.matrixWorld);
+      if (point.x * sign > 0) low = Math.min(low, point.y);
     }
-    const thigh = -Math.asin(ahead * Math.sin(WALK.reach)) - WALK.knee * WALK.kneeLift * bend;
-    const shin = WALK.knee * bend;
-    result[side] = {ahead, thigh, shin, foot: -(thigh + shin) - WALK.toe * toe};
+    // The underside of the foot, seen from the side: its lowest point in each centimetre from heel to toe. The foot
+    // rolls on the flat of its sole (the points within 6 mm of the ground; a boot's toe that turns up off the ground is
+    // no place to roll on), and the whole underside stays above the ground as it rolls.
+    const bins = new Map();
+    for (let index = 0; index < body.geometry.attributes.position.count; index++) {
+      body.getVertexPosition(index, point).applyMatrix4(body.matrixWorld);
+      if (point.x * sign <= 0 || point.y > low + .04) continue;
+      const bin = Math.round(point.z / .01), best = bins.get(bin);
+      if (!best || point.y < best.y) bins.set(bin, {index, y: point.y, z: point.z});
+      if (point.y < low + .006) { toe = Math.max(toe, point.z); heel = Math.min(heel, point.z); }
+    }
+    const profile = [...bins.values()].map(({index, y, z}) => ({index, y: y - ankle.y, z: z - ankle.z}));
+    const thigh = knee.clone().sub(hip), shin = ankle.clone().sub(knee);
+    rotation.setFromEuler(angles.set(SIT_LEGS.thigh, 0, sign * SIT_LEGS.roll));
+    const seat = shin.clone().applyAxisAngle(X_AXIS, SIT_LEGS.shin).add(thigh).applyQuaternion(rotation).add(hip);
+    // The joints from the body's model down to the ankle, to read where the ankle really is.
+    const chain = [];
+    for (let node = joints['foot' + side].bone; node && node !== root; node = node.parent) chain.unshift(node);
+    // A point on the foot (the middle of its sole), held in the foot's own frame, to measure the ankle's bend by where
+    // the knee, ankle and foot really are: on a body drawn unevenly, or a foot turned out, the bend seen from the side
+    // differs from the turn given to the joint.
+    const middle = profile.reduce((sum, p) => sum.add(point.set(0, p.y, p.z)), new THREE.Vector3())
+      .divideScalar(Math.max(1, profile.length)).add(ankle);
+    middle.x = ankle.x;
+    chainMatrix.identity();
+    for (const node of chain) { node.updateMatrix(); chainMatrix.multiply(node.matrix); }
+    const sole = middle.clone().applyMatrix4(chainMatrix.clone().invert());
+    legs[side] = {side, sign, hip, thigh, shin, ankle, seat, profile, soles: profile.map(point => point.index), chain,
+      knee0: joints['shin' + side].bone, sole, bend: sideBend(shin, middle.clone().sub(ankle)), bias: 0,
+      length: ankle.distanceTo(hip),
+      rise: ankle.y - low, toe: Math.max(.03, toe - ankle.z), heel: Math.max(.02, ankle.z - heel),
+      knee: joints['shin' + side].limit};
   }
-  return result;
+  // A body drawn wider, narrower or shallower than its rig (the cast list's width, or a scale in its model) reaches less
+  // far, or further, across and forward than up and down: `spread` turns a distance across and forward into the rig's
+  // own measure against its height.
+  const scale = new THREE.Vector3();
+  new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(joints.pelvis.bone.parent.matrixWorld)
+    .decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);
+  return {pelvis: at('pelvis'), legs, length: (legs.L.length + legs.R.length) / 2,
+    spread: {x: scale.y / scale.x, z: scale.y / scale.z},
+    seatDrop: Math.max(legs.L.rise - legs.L.seat.y, legs.R.rise - legs.R.seat.y)};
+}
+
+// Where a leg's ankle is now, in the person's frame, read from the joints themselves.
+function ankleNow(leg, out) {
+  chainMatrix.identity();
+  for (const node of leg.chain) { node.updateMatrix(); chainMatrix.multiply(node.matrix); }
+  return out.setFromMatrixPosition(chainMatrix);
+}
+// How far the ankle is bent from standing, seen from the side, read from where the knee, ankle and middle of the sole
+// are now (radians, positive as the toes point down).
+const kneeNow = new THREE.Vector3(), ankleSeen = new THREE.Vector3(), soleNow = new THREE.Vector3();
+function ankleBendNow(leg) {
+  chainMatrix.identity();
+  for (const node of leg.chain) {
+    node.updateMatrix();
+    chainMatrix.multiply(node.matrix);
+    if (node === leg.knee0) kneeNow.setFromMatrixPosition(chainMatrix);
+  }
+  ankleSeen.setFromMatrixPosition(chainMatrix);
+  soleNow.copy(leg.sole).applyMatrix4(chainMatrix).sub(ankleSeen);
+  return wrapAngle(sideBend(ankleSeen.sub(kneeNow), soleNow) - leg.bend);
+}
+
+const frac = value => value - Math.floor(value);
+const clamp01 = value => Math.min(1, Math.max(0, value));
+const ease = value => value * value * (3 - 2 * value);
+const wrapAngle = value => value - 2 * Math.PI * Math.round(value / (2 * Math.PI));
+// A step taken standing (to turn, to stop, to sit down or to stand up): how long it takes, how high the ankle rises
+// (shares of the leg), and how far a foot may be from its place, or turned from the body, before it steps.
+const STEP = Object.freeze({time: .3, lift: .07, off: .035, turn: .35});
+// When a swinging foot moves on over the ground: from `[0]` of the way through its swing, for `[1]` of it. A walking foot
+// arrives early and is set down; a running foot arrives as it lands, or the body would still be far behind it.
+const SETTLE = Object.freeze({walk: [.05, .8], run: [.02, .96]});
+
+// Where a foot stands, in the gait's ground: under its hip as the body stands (or where it rests seated), and `ahead`
+// metres on along `dir`.
+function footHome(rig, side, at, yaw, seated, ground, ahead = 0, dir = null) {
+  const spot = seated ? rig.legs[side].seat : rig.legs[side].ankle;
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  return {x: at.x - ground.x + spot.x * c + spot.z * s + (dir ? dir.x * ahead : 0),
+    z: at.z - ground.z - spot.x * s + spot.z * c + (dir ? dir.z * ahead : 0)};
+}
+
+function newGait(rig, person, at, yaw, seated) {
+  const ground = {x: 0, z: 0}, feet = {};
+  const stride = walkStride(rig.length, STORY_FIGURES[person.figure ?? person.id].height);
+  for (const [side] of SIDES) feet[side] = {...footHome(rig, side, at, yaw, seated, ground), yaw, pitch: 0, swing: null};
+  return {feet, ground, last: {x: at.x, z: at.z, distance: person.distance ?? 0}, u: 0, still: 1, speed: 0,
+    moving: false, motion: 0, run: 0, drop: 0, dir: {x: Math.sin(yaw), z: Math.cos(yaw)}, running: false,
+    stride, duty: WALK_STANCE, ahead: stride * WALK_STANCE / 2, rise: WALK.lift * rig.length,
+    early: .8};
+}
+
+// A foot in the air: from where it left (and how high it was then) to `to`, `s` of the way through its swing; a swing
+// that began part way (a person setting off from standing) counts from `start`.
+function lift(foot, start, height = 0) {
+  return {from: {x: foot.x, z: foot.z}, height, yaw: foot.yaw, pitch: foot.pitch, start, s: start, to: null, timed: false,
+    settle: SETTLE.walk};
+}
+function land(foot) {
+  Object.assign(foot, foot.swing.to);
+  foot.yaw = foot.swing.toYaw;
+  foot.swing = null;
+}
+// Where a swinging foot is now, and how high its ankle has risen. It rises a little before it moves on and comes down
+// the last part of the way without moving on, so it neither scuffs as it leaves nor slides as it lands.
+function swingPlace(foot, rise, early) {
+  const w = foot.swing, q = clamp01((w.s - w.start) / Math.max(1e-6, 1 - w.start));
+  const on = ease(clamp01((q - w.settle[0]) / w.settle[1]));
+  return {x: w.from.x + (w.to.x - w.from.x) * on, z: w.from.z + (w.to.z - w.from.z) * on,
+    yaw: w.yaw + wrapAngle(w.toYaw - w.yaw) * on,
+    lift: w.height * (1 - q) + rise * Math.sin(Math.PI * Math.pow(q, early)), pitch: w.pitch * (1 - q) * (1 - q), q};
+}
+
+// Moves the feet on for this frame, from how far the person moved since the last one. `at` and `yaw` are where the body
+// stands and faces. A person held in place while the person's walked distance runs on (a camera stand, a check that sets the
+// distance) walks on the spot: the ground slides back under the feet.
+function moveFeet(figure, person, at, yaw, dt) {
+  const {rig} = figure, leg = rig.length, height = STORY_FIGURES[person.figure ?? person.id].height;
+  const seated = person.action === 'sit';
+  let g = figure.gait;
+  if (!g || Math.hypot(at.x - g.last.x, at.z - g.last.z) > 1.5) g = figure.gait = newGait(rig, person, at, yaw, seated);
+  const dx = at.x - g.last.x, dz = at.z - g.last.z, moved = Math.hypot(dx, dz);
+  const walked = (person.distance ?? 0) - g.last.distance;
+  Object.assign(g.last, {x: at.x, z: at.z, distance: person.distance ?? 0});
+  const held = walked > moved + 1e-6 && walked < 1 ? walked - moved : 0;
+  const travel = moved + held;
+  if (moved > 1e-5) { g.dir.x = dx / moved; g.dir.z = dz / moved; }
+  else if (held) { g.dir.x = Math.sin(yaw); g.dir.z = Math.cos(yaw); }
+  g.ground.x -= g.dir.x * held; g.ground.z -= g.dir.z * held;
+  if (dt > 0) {
+    g.speed += (travel / dt - g.speed) * (1 - Math.exp(-dt / .15));
+    g.still = travel > 4e-4 ? 0 : g.still + dt;
+  }
+  // A frame without movement holds the gait as it is (a stop is only a stop once the body has been still a moment).
+  const moving = g.still < .07;
+  if (travel > 0) {
+    const running = person.action === 'run' || g.speed > 2.6;
+    const stride = running ? runStride(leg, height, g.speed) : walkStride(leg, height);
+    Object.assign(g, {stride, running, duty: running ? runDuty(leg, stride) : WALK_STANCE,
+      ahead: running ? RUN.ahead * leg : stride * WALK_STANCE / 2, rise: (running ? RUN.lift : WALK.lift) * leg,
+      early: running ? .6 : .8});
+  }
+  const {stride, duty, ahead, running} = g;
+  const blend = 1 - Math.exp(-10 * dt);
+  g.run += ((moving && running ? 1 : 0) - g.run) * blend;
+  g.motion += ((moving ? 1 : 0) - g.motion) * blend;
+  if (moving && (travel > 0 || !g.moving)) {
+    if (!g.moving) {
+      // Setting off: the foot already in the air, or else the one further behind, is half way through its swing; the
+      // other is half way through carrying the weight, where it stands.
+      const along = side => g.feet[side].x * g.dir.x + g.feet[side].z * g.dir.z;
+      const lead = g.feet.L.swing ? 'L' : g.feet.R.swing ? 'R' : along('L') < along('R') - .01 ? 'L' : 'R';
+      const p = duty + (1 - duty) / 2;
+      g.u = p - (lead === 'L' ? .5 : 0);
+      const foot = g.feet[lead];
+      if (foot.swing) {
+        const now = swingPlace(foot, foot.swing.timed ? STEP.lift * leg : g.rise, foot.swing.timed ? .8 : g.early);
+        Object.assign(foot, {x: now.x, z: now.z, yaw: now.yaw, pitch: foot.swing.drawn ?? now.pitch});
+        foot.swing = lift(foot, p, now.lift);
+      } else foot.swing = lift(foot, (p - duty) / (1 - duty));
+      foot.swing.start = (p - duty) / (1 - duty);
+    }
+    g.u += travel / stride;
+    for (const [side] of SIDES) {
+      const foot = g.feet[side], p = frac(g.u + (side === 'L' ? .5 : 0));
+      // A foot in the air comes down when its phase comes round again; one on the ground lifts once its share is done.
+      const wrapped = foot.p !== undefined && p < foot.p - .5;
+      foot.p = p;
+      if (foot.swing && !foot.swing.timed && wrapped) land(foot);
+      if (p >= duty || foot.swing && !foot.swing.timed) {
+        const s = clamp01((p - duty) / (1 - duty));
+        if (!foot.swing) foot.swing = lift(foot, s);
+        else if (foot.swing.timed) {
+          const now = swingPlace(foot, STEP.lift * leg, .8);
+          Object.assign(foot, {x: now.x, z: now.z, yaw: now.yaw, pitch: foot.swing.drawn ?? now.pitch});
+          foot.swing = lift(foot, Math.min(s, .9), now.lift);
+        }
+        foot.swing.s = Math.max(foot.swing.s, s);
+        foot.swing.settle = running ? SETTLE.run : SETTLE.walk;
+        foot.swing.to = footHome(rig, side, at, yaw, false, g.ground, (1 - p) * stride + ahead, g.dir);
+        foot.swing.toYaw = yaw;
+      }
+    }
+  } else if (!moving) {
+    for (const [side] of SIDES) {
+      const foot = g.feet[side];
+      foot.p = undefined;
+      if (!foot.swing) continue;
+      if (!foot.swing.timed) {
+        // Stopping with a foot in the air: it comes down under its hip.
+        const now = swingPlace(foot, g.rise, g.early);
+        Object.assign(foot, {x: now.x, z: now.z, yaw: now.yaw, pitch: foot.swing.drawn ?? now.pitch});
+        foot.swing = {...lift(foot, 0, now.lift), timed: true, time: 0, duration: .25};
+      }
+      const w = foot.swing;
+      w.time += dt;
+      w.s = clamp01(w.time / w.duration);
+      w.to = footHome(rig, side, at, yaw, seated, g.ground);
+      w.toYaw = yaw;
+      if (w.s >= 1) land(foot);
+    }
+    if (!g.feet.L.swing && !g.feet.R.swing) {
+      // The foot furthest from its place (or most turned from the body) steps there.
+      let worst = null, most = 1;
+      for (const [side] of SIDES) {
+        const foot = g.feet[side], home = footHome(rig, side, at, yaw, seated, g.ground);
+        const off = Math.hypot(foot.x - home.x, foot.z - home.z) / STEP.off + Math.abs(wrapAngle(foot.yaw - yaw)) / STEP.turn;
+        if (off > most) { most = off; worst = side; }
+      }
+      if (worst) {
+        const foot = g.feet[worst];
+        foot.swing = {...lift(foot, 0), timed: true, time: 0, duration: STEP.time,
+          to: footHome(rig, worst, at, yaw, seated, g.ground), toYaw: yaw};
+      }
+    }
+  }
+  g.moving = moving;
+  g.seated = seated;
+}
+
+// The leg drawn from its hip to its ankle: the knee's bend (a shin pitch) that makes the leg as long as the hip-to-ankle
+// distance, then the thigh's turn that lays the bent leg along that line with the knee forward of it, square to the
+// line in the person's own upright plane (so a heel kicked up behind still has its knee in front, never to the side).
+// `out.turn` is the thigh's turn, `out.knee` the shin's pitch, and `out.tilt` the shin's tilt from standing, positive as
+// the knee comes forward over the ankle.
+const reach = new THREE.Vector3(), legLine0 = new THREE.Vector3(), kneeSide0 = new THREE.Vector3();
+const legLine1 = new THREE.Vector3(), kneeSide1 = new THREE.Vector3(), shinNow = new THREE.Vector3();
+const frame0 = new THREE.Matrix4(), frame1 = new THREE.Matrix4(), across0 = new THREE.Vector3(), across1 = new THREE.Vector3();
+function kneeSide(line, out, yaw = 0) {
+  // Square to the line, on its front: the line turned a quarter forward about the left-to-right axis of the way the
+  // foot faces (`yaw` from the body's), so the knee and the foot point the same way.
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const z = line.x * s + line.z * c;
+  out.set(line.y * s, -z, line.y * c).negate();
+  if (out.lengthSq() < 1e-8) out.set(s, 0, c);
+  return out.addScaledVector(line, -out.dot(line)).normalize();
+}
+function solveLeg(leg, hip, ankle, out, yaw = 0) {
+  const t = leg.thigh, s = leg.shin;
+  reach.subVectors(ankle, hip);
+  const a = t.y * s.y + t.z * s.z, b = t.z * s.y - t.y * s.z, c = t.x * s.x;
+  const want = (reach.lengthSq() - t.lengthSq() - s.lengthSq() - 2 * c) / (2 * Math.hypot(a, b));
+  const knee = Math.min(leg.knee[1], Math.max(leg.knee[0], Math.atan2(b, a) + Math.acos(Math.min(1, Math.max(-1, want)))));
+  shinNow.copy(s).applyAxisAngle(X_AXIS, knee);
+  legLine0.copy(t).add(shinNow).normalize();
+  kneeSide0.copy(t).addScaledVector(legLine0, -t.dot(legLine0));
+  if (kneeSide0.lengthSq() < 1e-8 * t.lengthSq()) kneeSide(legLine0, kneeSide0); else kneeSide0.normalize();
+  legLine1.copy(reach).normalize();
+  kneeSide(legLine1, kneeSide1, yaw);
+  across0.crossVectors(legLine0, kneeSide0);
+  across1.crossVectors(legLine1, kneeSide1);
+  frame0.makeBasis(legLine0, kneeSide0, across0);
+  frame1.makeBasis(legLine1, kneeSide1, across1);
+  frame1.multiply(frame0.transpose());
+  (out.turn ??= new THREE.Quaternion()).setFromRotationMatrix(frame1);
+  out.knee = knee;
+  shinNow.applyQuaternion(out.turn);
+  out.tilt = Math.atan2(s.z, -s.y) - Math.atan2(shinNow.z, -shinNow.y);
+  return out;
+}
+
+// Where the ankle is over a foot that stands at `x`,`z` (the ankle's place when the foot is flat) with its toes
+// pitched down by `pitch` (radians; negative lifts the toes): a foot rolls up onto its toes, or back onto its heel.
+function pivot(leg, pitch, out) {
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  out.on = pitch >= 0 ? leg.toe * (1 - c) + leg.rise * s : -leg.heel * (1 - c) + leg.rise * s;
+  out.up = 0;
+  for (const point of leg.profile) out.up = Math.max(out.up, point.z * s - point.y * c);
+  return out;
+}
+
+const hipAt = new THREE.Vector3(), ankleAt = new THREE.Vector3(), pelvisTurn = new THREE.Quaternion();
+const footTurn = new THREE.Quaternion(), shinTurn = new THREE.Quaternion();
+const aim = new THREE.Vector3(), miss = new THREE.Vector3(), actual = new THREE.Vector3();
+const legPose = {L: {}, R: {}}, footPlace = {L: {}, R: {}}, lifted = {};
+// Poses both legs to where the feet are this frame and returns how far the hips sit below standing. `under` undoes the
+// pelvis's turn (`turn`) so each leg keeps its own line; `drop` is how far the hips should come down (sitting, running),
+// and the legs' reach may bring them lower still.
+function fitLegs(figure, at, yaw, turn, under, drop) {
+  const {rig, gait: g, joints} = figure;
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  for (const [side] of SIDES) {
+    const foot = g.feet[side], place = foot.swing ? swingPlace(foot, foot.swing.timed ? STEP.lift * rig.length : g.rise,
+      foot.swing.timed ? .8 : g.early) : {x: foot.x, z: foot.z, yaw: foot.yaw, lift: 0, pitch: foot.pitch};
+    const wx = place.x + g.ground.x - at.x, wz = place.z + g.ground.z - at.z;
+    Object.assign(footPlace[side], {x: wx * c - wz * s, z: wx * s + wz * c, lift: place.lift, yaw: wrapAngle(place.yaw - yaw),
+      pitch: foot.swing ? place.pitch : foot.pitch, planted: !foot.swing});
+  }
+  let low = drop;
+  for (let pass = 0; pass < 3; pass++) {
+    low = drop;
+    for (const [side] of SIDES) {
+      const leg = rig.legs[side], f = footPlace[side];
+      if (pass) f.pitch = f.next;
+      pivot(leg, f.pitch, lifted);
+      ankleAt.set(f.x + Math.sin(f.yaw) * lifted.on, f.lift + lifted.up, f.z + Math.cos(f.yaw) * lifted.on);
+      f.ankle = f.ankle ?? new THREE.Vector3();
+      f.ankle.copy(ankleAt);
+      hipAt.copy(leg.hip).sub(rig.pelvis).applyQuaternion(turn).add(rig.pelvis);
+      f.hip = f.hip ?? new THREE.Vector3();
+      f.hip.copy(hipAt);
+      const across = Math.hypot((ankleAt.x - hipAt.x) * rig.spread.x, (ankleAt.z - hipAt.z) * rig.spread.z);
+      const longest = leg.length * (!g.moving ? 1 : g.running ? .985 : .995);
+      low = Math.min(low, ankleAt.y + Math.sqrt(Math.max(0, longest * longest - across * across)) - hipAt.y);
+    }
+    for (const [side] of SIDES) {
+      const leg = rig.legs[side], f = footPlace[side], pose = legPose[side];
+      solveLeg(leg, f.hip.setY(f.hip.y + low), f.ankle, pose, f.yaw);
+      // A foot carrying the weight lies flat until the ankle would bend further than it can; then the heel lifts.
+      // A foot in the air eases from how it left the ground towards flat, within the ankle's range.
+      // The next pass (and the next frame) places the ankle for this pitch; this pass draws the one it placed it for.
+      f.next = f.planted ? Math.max(0, pose.tilt + FOOT_RANGE[0] - leg.bias) :
+        Math.min(pose.tilt + FOOT_RANGE[1] - leg.bias, Math.max(pose.tilt + FOOT_RANGE[0] - leg.bias, f.pitch));
+    }
+  }
+  figure.model.position.y = figure.baseY + low;
+  for (const [side] of SIDES) {
+    const pose = legPose[side], f = footPlace[side], leg = rig.legs[side];
+    if (f.planted) g.feet[side].pitch = f.next;
+    else g.feet[side].swing.drawn = f.pitch;
+    const thigh = joints['thigh' + side];
+    const draw = () => {
+      shinTurn.copy(under).multiply(pose.turn);
+      thigh.bone.quaternion.copy(thigh.inverse).multiply(shinTurn).multiply(thigh.parent).multiply(thigh.rest);
+      poseBone(joints['shin' + side], pose.knee);
+    };
+    draw();
+    // A rig that does not turn quite as the standing body measures (a body scaled unevenly) puts the ankle a little
+    // off: aim again by the miss, twice at most.
+    aim.copy(f.ankle);
+    for (let k = 0; k < 2; k++) {
+      miss.subVectors(ankleNow(leg, actual), f.ankle);
+      if (miss.lengthSq() < 1e-6) break;
+      solveLeg(leg, f.hip, aim.sub(miss), pose, f.yaw);
+      draw();
+    }
+    // The foot keeps within the ankle's range against the shin as it is finally drawn.
+    f.pitch = Math.min(pose.tilt + FOOT_RANGE[1] - leg.bias, Math.max(pose.tilt + FOOT_RANGE[0] - leg.bias, f.pitch));
+    // The foot's own turn: flat on the ground (or on its toes or heel), facing where it was put down.
+    const joint = joints['foot' + side];
+    const drawFoot = () => {
+      footTurn.setFromAxisAngle(X_AXIS, pose.knee);
+      shinTurn.copy(pose.turn).multiply(footTurn).invert();
+      footTurn.setFromEuler(angles.set(f.pitch, f.yaw, 0));
+      shinTurn.multiply(footTurn);
+      joint.bone.quaternion.copy(joint.inverse).multiply(shinTurn).multiply(joint.parent).multiply(joint.rest);
+    };
+    drawFoot();
+    // The ankle's bend as it is seen (the knee, ankle and sole where they really are) can differ a little from the turn
+    // given to the foot: on a body drawn unevenly, or a foot turned out from the way the body faces. `bias` keeps that
+    // difference for the next frame's feet, and a bend seen past the ankle's range is brought back inside it now.
+    const seen = ankleBendNow(leg);
+    leg.bias = seen - (f.pitch - pose.tilt);
+    const over = Math.min(0, seen - ANKLE_RANGE[0] - RAD) + Math.max(0, seen - ANKLE_RANGE[1] + RAD);
+    if (over) {
+      f.pitch -= over;
+      drawFoot();
+    }
+  }
+  return low;
 }
 
 function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob = false, wave = false) {
@@ -358,7 +756,8 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
       figure.asleep = 1;
     }
     facing.yaw = person.yaw;
-    if (person.action === 'sit' && person.seat === 'handcart') figure.seated = 1;
+    // Someone already seated when the scene opens is drawn seated, not sitting down.
+    if (person.action === 'sit') figure.seated = 1;
     figure.first = false;
   }
   attendTo(person, facing, target, dt);
@@ -374,42 +773,55 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   const sideRest = flatSleep ? sleep : 0;
   // Asleep on a stool (Old Smoke at the shared fire): the legs stay seated on it while the body slumps and the head drops.
   const campSleep = flatSleep || person.seat === 'stool' ? 0 : sleep;
-  const moving = person.action === 'walk' || person.action === 'run' || person.action === 'push-cart' ||
-    person.action === 'home-carry-sheet' ||
-    person.action === 'walk-tied' || person.action === 'carry-frame' || person.action === 'carry-lamp' ||
-    carrying.has(person.action);
-  const running = person.action === 'run';
-  const phase = 2 * Math.PI * person.distance / (profile.height * 1.42) + profile.index * .93;
-  const walk = moving && !running ? walkCycle(figure.leg, person.distance, profile.index * .93 / (2 * Math.PI)) : null;
+  // The legs are drawn from where the feet are (fitLegs), except while the person lies or sleeps, or climbs, when the
+  // old pose holds them and the lowest boot is put on the ground.
+  const feet = sideRest <= .0001 && sleep < .02 && !person.homeSneak?.climb;
+  if (feet) moveFeet(figure, person, at, facing.yaw, dt);
+  else figure.gait = null;
+  const gait = figure.gait;
+  const motion = gait ? gait.motion : 0, running = gait ? gait.run : 0;
   // Positive while the right foot is ahead, for the arms, hips and chest.
-  const stride = walk ? walk.R.ahead : moving ? Math.sin(phase) : 0;
+  let stride = 0;
+  if (gait) {
+    const s = Math.sin(facing.yaw), c = Math.cos(facing.yaw);
+    const along = side => { const f = gait.feet[side]; return (f.x - root.position.x + gait.ground.x) * s + (f.z - root.position.z + gait.ground.z) * c; };
+    stride = Math.max(-1, Math.min(1, (along('R') - along('L')) / (2 * gait.ahead))) * motion;
+  }
   const breath = Math.sin(clock * 1.87 + profile.index * 1.5);
   const settle = Math.sin(clock * .63 + profile.index * 2.1);
   const gesture = speaking ? .5 + .5 * Math.sin(clock * 2.4 + profile.index) : 0;
-  const hipTurn = stride * .07, hipRoll = (moving ? stride * .023 : settle * .011) * (1 - sit);
+  const hipTurn = stride * .07, hipRoll = (stride * .023 + settle * .011 * (1 - motion)) * (1 - sit);
   poseBone(joints.pelvis, 0, hipTurn, hipRoll);
-  // A walking leg keeps its own line under the turning, rocking hips: a planted foot would swing with them.
-  const hips = walk ? legLine.setFromEuler(angles.set(0, hipTurn, hipRoll)).invert() : null;
-  poseBone(joints.chest, running ? .17 : push * .12 + sit * .06 - sleep * .28 + .011 * breath,
+  // Each leg keeps its own line under the turning, rocking hips: a planted foot would swing with them.
+  const turn = pelvisTurn.setFromEuler(angles.set(0, hipTurn, hipRoll));
+  const hips = legLine.copy(turn).invert();
+  poseBone(joints.chest, .17 * running + (push * .12 + sit * .06 - sleep * .28) * (1 - running) + .011 * breath,
     -.07 * stride + .06 * gesture, .017 * settle + .28 * sleep);
   poseBone(joints.neck, .007 * breath + .045 * gesture + .46 * sleep, facing.headYaw * .68 - .10 * sleep);
   poseBone(joints.head, .035 * gesture * Math.sin(clock * 3.1) + .38 * sleep,
     facing.headYaw * .32 - .10 * sleep, .33 * sleep);
+  let drop = 0;
+  if (gait) {
+    // The hips come down to sit, run a little low, and rise and fall over each running step.
+    const leg = figure.rig.length;
+    const want = figure.rig.seatDrop * sit - RUN.drop * leg * running;
+    gait.drop += (want - gait.drop) * (1 - Math.exp(-12 * dt));
+    const p = frac(gait.u), mid = (gait.duty + .5) / 2;
+    drop = gait.drop + (gait.running ? RUN.bob * leg * Math.cos(4 * Math.PI * (p - mid)) * running : 0);
+    drop = fitLegs(figure, root.position, facing.yaw, turn, hips, drop);
+  }
   for (const [side, sign] of SIDES) {
     const swing = sign * stride;
-    const runLift = running ? Math.max(0, sign * Math.cos(phase)) : 0;
-    const leg = walk?.[side];
-    const longLeg = sign < 0 ? campSleep : 0;
-    const thigh = leg ? leg.thigh : -swing * (running ? .81 : 0);
-    const shin = leg ? leg.shin : runLift * 1.07;
-    const sole = leg ? leg.foot : -runLift * .19;
-    poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg + thigh, 0, sign * .23 * sit, hips);
-    poseBone(joints['shin' + side], 1.65 * sit + 1.20 * campSleep - 2.77 * longLeg + shin);
-    poseBone(joints['foot' + side], -.26 * sit - .44 * campSleep + 1.29 * longLeg + sole);
+    if (!gait) {
+      const longLeg = sign < 0 ? campSleep : 0;
+      poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg, 0, sign * .23 * sit, hips);
+      poseBone(joints['shin' + side], 1.65 * sit + 1.20 * campSleep - 2.77 * longLeg);
+      poseBone(joints['foot' + side], -.26 * sit - .44 * campSleep + 1.29 * longLeg);
+    }
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
-    poseBone(joints['upper_arm' + side], swing * (running ? .5 : .31) * (1 - push) -
+    poseBone(joints['upper_arm' + side], swing * (.31 + .19 * running) * (1 - push) -
       .68 * push - .43 * sit - .23 * gestureSide, 0, -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * sleep));
-    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * sleep - (running ? .69 : 0) - .5 * gestureSide,
+    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * sleep - .69 * running - .5 * gestureSide,
       0, -sign * (sign < 0 ? .34 : .25) * sleep);
   }
   if (wave || person.action === 'wave') {
@@ -418,7 +830,6 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   }
   if (tinCast.has(person.id) || person.action === 'cook' || person.action === 'bank-kiln' || carrying.has(person.action))
     poseTinTask(figure, person, clock);
-  if (figure.routineProp) figure.routineProp.visible = carrying.has(person.action);
   if (figure.work || person.action === 'show-hands') poseWork(figure, person, clock, stride);
   // Home builders use the same rig-space posing as every other person. Their work clock belongs to the rule.
   if (person.action === 'home-carry-sheet' && person.carrying) {
@@ -453,7 +864,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
       poseBone(joints.upper_armR, -1.16 + push, 0, -.17);
       poseBone(joints.forearmR, -.55 - push);
     } else {
-      poseBone(joints.chest, running ? .29 : .47, -.08 * stride);
+      poseBone(joints.chest, .47 - .18 * running, -.08 * stride);
       poseBone(joints.neck, -.2);
       poseBone(joints.upper_armR, -.73, 0, -.14);
       poseBone(joints.forearmR, -1.03);
@@ -466,14 +877,18 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     model.rotation.set(0, 0, 0);
     model.position.x = 0;
   }
-  model.position.y = figure.baseY;
+  model.position.y = figure.baseY + drop;
   root.updateWorldMatrix(true, false);
   root.updateMatrixWorld(true);
   let lowest = Infinity;
-  for (const index of figure.soles) {
+  // Drawn from its feet, a person stands its planted feet on the ground (and leaves the hips where the legs put them
+  // while both feet are in the air); otherwise the lowest boot goes on the ground.
+  const soles = gait ? SIDES.flatMap(([side]) => gait.feet[side].swing ? EMPTY : figure.rig.legs[side].soles) : figure.soles;
+  for (const index of soles) {
     figure.body.getVertexPosition(index, foot).applyMatrix4(figure.body.matrixWorld);
     lowest = Math.min(lowest, foot.y);
   }
+  if (lowest === Infinity) lowest = root.position.y;
   if (sideRest > .001) {
     // Each height band supplies the leftmost body point from the rest mesh.
     // These contacts follow the hip, sleeve and head as the skeleton rolls.
@@ -535,7 +950,8 @@ const tinPoses = {
   'carry-bucket': [-.19,-.18,.04,-.08,.13,.06],
   cook: [-.32,-.87,-.58,-.54,.08,.19],
   'bank-kiln': [-.48,-.62,-.78,-.76,.25,.22],
-  'haul-sack': [-.69,-.96,-.56,-1.12,-.12,.07],
+  // A sack held in front with both hands at the waist (PEOPLE-MOTION-STORY), leaning back a little against its weight.
+  'haul-sack': [-.36,-1.2,-.36,-1.2,-.12,.07],
 };
 function poseTinTask(figure, person, clock) {
   const {joints} = figure;
@@ -551,8 +967,8 @@ function poseTinTask(figure, person, clock) {
       poseBone(joints.upper_armL, pose[0]+stroke, 0, .21);
       poseBone(joints.forearmL, pose[1]);
     }
-    poseBone(joints.upper_armR, pose[2]+stroke, stir,
-      tools && person.action === 'carry-bucket' ? MOSS_TOOLS.pailSpread : -.21);
+    poseBone(joints.upper_armR, pose[2]+stroke, stir, person.action !== 'carry-bucket' ? -.21 :
+      tools ? MOSS_TOOLS.pailSpread : figure.bucket ? BUCKET.spread : -.21);
     poseBone(joints.forearmR, pose[3]-stroke*.5);
     poseBone(joints.chest, pose[4]);
     poseBone(joints.head, pose[5], figure.facing.headYaw*.32);
@@ -583,37 +999,148 @@ function fitForgeTools(joints, props, owned) {
   }
 }
 
-function addRoutineProp(figure, id) {
-  const prop = new THREE.Group();
-  // Cinder and the porter haul sacks; the child carries a bucket.
-  const sack = id === 'cinder' || id === 'tin-porter';
-  const material = new THREE.MeshStandardMaterial({color: sack ? 0x796346 : 0x666761, roughness: .91, side: THREE.DoubleSide});
-  const mesh = geometry => {
-    const part = new THREE.Mesh(geometry, material);
-    figure.owned.push(geometry);
-    part.castShadow = true;
-    prop.add(part);
-    return part;
-  };
-  if (sack) {
-    mesh(new THREE.SphereGeometry(1, 9, 7)).scale.set(.17, .25, .11);
-    const neck = mesh(new THREE.CylinderGeometry(.045, .07, .09, 7));
+// What the town's carriers carry (PEOPLE-MOTION-STORY). A hauler holds a sack in front of the body with both hands, one
+// on each side of it; the child carries a bucket by its bail in the right hand. On 8 Dec the sacks rode on a shoulder
+// or the back while both hands closed on nothing in front of the chest, the porter carried two sacks at once, and the
+// child's bucket hung through the child's hip. Cinder's sack is built here; the Tin people's drawn sacks
+// (`<id>_haul-sack_*` in their model) are held the same way, so the porter carries one sack.
+// Each frame the sack is set between the palms as they are drawn: its middle midway between them, its width the gap
+// between them less `inset` on each side, so each hand holds its side wherever the arms are, and no deeper than the room
+// between the hands and the body's front less `clear` (within `depth`). The hands hold it at its widest within `band`
+// of its height from its middle. Sizes in metres.
+const HELD_SACK = Object.freeze({inset: .005, clear: .03, band: .25, depth: [.1, .3]});
+// The bucket: its rim's and base's radii and its height; the bail rises over the rim to `top` above the bucket's
+// middle and runs from front to back, as a bucket hangs beside the leg. `spread` is the right arm's roll out from the
+// side (radians), so the bucket hangs clear of the hip.
+const BUCKET = Object.freeze({rim: .105, base: .08, height: .17, top: .19, spread: -.42});
+function addCarriedThings(figure, id, open) {
+  const sack = figure.props.filter(({action}) => action === 'haul-sack').map(({node}) => node);
+  // The town's routines (open land only) give Cinder, the porter and the child their loads.
+  if (!sack.length && open && (id === 'cinder' || id === 'tin-porter')) {
+    const material = new THREE.MeshStandardMaterial({color: 0x796346, roughness: .91, side: THREE.DoubleSide});
+    const bag = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 7), material);
+    bag.scale.set(.17, .25, .11);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(.045, .07, .09, 7), material);
     neck.position.y = .25;
-    prop.position.set(-.15, 1.17, -.19);
-    figure.root.add(prop);
-    figure.joints.chest.bone.attach(prop);
-  } else {
-    mesh(new THREE.CylinderGeometry(.105, .08, .17, 12, 1, true));
-    mesh(new THREE.CircleGeometry(.08, 12)).rotateX(-Math.PI / 2).position.y = -.084;
-    mesh(new THREE.TorusGeometry(.105, .009, 5, 12, Math.PI)).position.y = .085;
-    figure.joints.handR.bone.getWorldPosition(prop.position);
-    prop.position.y -= .18;
-    figure.root.add(prop);
-    figure.joints.handR.bone.attach(prop);
+    for (const part of [bag, neck]) { part.castShadow = true; figure.owned.push(part.geometry); }
+    figure.owned.push(material);
+    sack.push(bag, neck);
   }
-  prop.visible = false;
-  prop.userData.dispose = () => material.dispose();
-  figure.routineProp = prop;
+  if (sack.length) holdSack(figure, sack);
+  if (open && id === 'tin-child') addBucket(figure);
+}
+
+function holdSack(figure, pieces) {
+  const {root} = figure;
+  const L = handSocket(figure, 'L'), R = handSocket(figure, 'R');
+  if (!L || !R) return;
+  const holder = new THREE.Group(), shape = new THREE.Group();
+  holder.name = 'held-sack';
+  holder.add(shape);
+  root.add(holder);
+  root.updateMatrixWorld(true);
+  for (const piece of pieces) shape.attach(piece);
+  // The sack's points as the person stands, to find its size and where the hands hold it.
+  const points = [], box = new THREE.Box3();
+  for (const piece of pieces) {
+    piece.updateMatrix();
+    const {position} = piece.geometry.attributes;
+    for (let i = 0; i < position.count; i++) points.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(piece.matrix));
+  }
+  for (const point of points) box.expandByPoint(point);
+  const size = box.getSize(new THREE.Vector3()), middle = box.getCenter(new THREE.Vector3());
+  let left = null, right = null;
+  for (const point of points) {
+    if (Math.abs(point.y - middle.y) > HELD_SACK.band * size.y) continue;
+    if (!left || point.x < left.x) left = point;
+    if (!right || point.x > right.x) right = point;
+  }
+  const grip = left.clone().add(right).multiplyScalar(.5), width = right.x - left.x;
+  // The sack drawn one unit wide (hand to hand), high and deep, with the point between the hands at its holder's middle.
+  shape.scale.set(1 / width, 1 / size.y, 1 / size.z);
+  shape.position.set(-grip.x / width, -grip.y / size.y, -grip.z / size.z);
+  figure.held = {holder, L, R, height: size.y, depth: size.z, back: Math.max(.05, (grip.z - box.min.z) / size.z),
+    trunk: trunkPoints(figure)};
+}
+
+// A few points of the body's trunk (those its chest, pelvis or neck mostly move), on the body and anything bound to the
+// same joints, to find where the body's front is.
+function trunkPoints({model, body, joints}) {
+  const wanted = new Set(['chest', 'pelvis', 'neck'].filter(name => joints[name]).map(name => joints[name].index));
+  const out = [];
+  model.traverse(mesh => {
+    if (!mesh.isSkinnedMesh || (mesh.skeleton !== body.skeleton && mesh.skeleton.bones !== body.skeleton.bones)) return;
+    if (mesh !== body && (mesh.userData?.lod === 'far' || mesh.name.includes('-far'))) return;
+    const {skinIndex, skinWeight, position} = mesh.geometry.attributes;
+    for (let index = 0; index < position.count; index++) {
+      let slot = 0;
+      for (let n = 1; n < 4; n++) if (skinWeight.getComponent(index, n) > skinWeight.getComponent(index, slot)) slot = n;
+      if (skinWeight.getComponent(index, slot) >= .6 && wanted.has(skinIndex.getComponent(index, slot))) out.push({mesh, index});
+    }
+  });
+  const step = Math.max(1, Math.floor(out.length / 160));
+  return out.filter((_, k) => k % step === 0);
+}
+
+const sackAcross = new THREE.Vector3(), sackUp = new THREE.Vector3(), sackAhead = new THREE.Vector3();
+const sackBasis = new THREE.Matrix4(), toPerson = new THREE.Matrix4();
+function fitHeldSack(figure, action) {
+  const {held, root} = figure, {holder} = held;
+  holder.visible = action === 'haul-sack';
+  if (!holder.visible) return;
+  root.updateMatrixWorld(true);
+  palmIn(root, held.L, leftPalm);
+  palmIn(root, held.R, rightPalm);
+  sackAcross.subVectors(rightPalm, leftPalm);
+  const gap = Math.max(.1, sackAcross.length());
+  sackAcross.normalize();
+  sackUp.set(0, 1, 0).addScaledVector(sackAcross, -sackAcross.y).normalize();
+  sackAhead.crossVectors(sackAcross, sackUp);
+  holder.position.addVectors(leftPalm, rightPalm).multiplyScalar(.5);
+  holder.quaternion.setFromRotationMatrix(sackBasis.makeBasis(sackAcross, sackUp, sackAhead));
+  // The body's front behind the sack, read from the trunk as it is drawn now.
+  const mid = holder.position, half = gap / 2 + .04;
+  const low = mid.y - held.height / 2 - .04, high = mid.y + held.height / 2 + .04;
+  toPerson.copy(root.matrixWorld).invert();
+  let front = -Infinity;
+  for (const {mesh, index} of held.trunk) {
+    mesh.getVertexPosition(index, foot).applyMatrix4(mesh.matrixWorld).applyMatrix4(toPerson);
+    if (foot.y > low && foot.y < high && Math.abs(foot.x - mid.x) < half) front = Math.max(front, foot.z);
+  }
+  const room = front === -Infinity ? held.depth : (mid.z - front - HELD_SACK.clear) / held.back;
+  holder.scale.set(gap - 2 * HELD_SACK.inset, held.height,
+    Math.min(held.depth, HELD_SACK.depth[1], Math.max(HELD_SACK.depth[0], room)));
+}
+
+function addBucket(figure) {
+  const palm = handSocket(figure, 'R');
+  if (!palm) return;
+  const material = new THREE.MeshStandardMaterial({color: 0x666761, roughness: .91, side: THREE.DoubleSide});
+  const node = new THREE.Group();
+  const part = geometry => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = true;
+    figure.owned.push(geometry);
+    node.add(mesh);
+    return mesh;
+  };
+  const {rim, base, height, top} = BUCKET;
+  part(new THREE.CylinderGeometry(rim, base, height, 12, 1, true));
+  part(new THREE.CircleGeometry(base, 12).rotateX(-Math.PI / 2)).position.y = -height / 2 + .001;
+  part(new THREE.TorusGeometry(rim, .009, 5, 12, Math.PI).rotateY(Math.PI / 2)).position.y = top - rim;
+  figure.owned.push(material);
+  node.visible = false;
+  figure.root.add(node);
+  figure.bucket = {node, palm};
+}
+// The bucket hangs straight down from the right palm by its bail.
+function fitBucket(figure, action) {
+  const {bucket, root} = figure;
+  bucket.node.visible = action === 'carry-bucket';
+  if (!bucket.node.visible) return;
+  root.updateMatrixWorld(true);
+  palmIn(root, bucket.palm, rightPalm);
+  bucket.node.position.set(rightPalm.x, rightPalm.y - BUCKET.top, rightPalm.z);
 }
 
 // Rell's salt rake (PEOPLE-REBUILD-NIGHT-2), carried like a staff in her closed right hand, her forearm raised, head
@@ -640,10 +1167,13 @@ function paintPoints(geometry, colourAt) {
   return geometry;
 }
 
-// A socket on the right hand's bone at the middle of the hand's own points: what a carried thing is held by.
-function rightHandSocket({body, joints, root}) {
+// A socket on a hand's bone at the middle of the hand's own points: what a carried thing is held by.
+function rightHandSocket(figure) {
+  return handSocket(figure, 'R');
+}
+function handSocket({body, joints, root}, side) {
   const {position, skinIndex, skinWeight} = body.geometry.attributes;
-  const hand = joints.handR;
+  const hand = joints['hand' + side];
   root.updateMatrixWorld(true);
   const palm = new THREE.Vector3(), point = new THREE.Vector3();
   let count = 0;
@@ -1010,7 +1540,6 @@ function updateBandage(figure, show) {
 function releaseFigure(figure) {
   figure.cart?.dispose();
   figure.stool?.dispose();
-  figure.routineProp?.userData.dispose();
   const skeletons = new Set();
   figure.root.traverse(node => { if (node.skeleton) skeletons.add(node.skeleton); });
   for (const skeleton of skeletons) skeleton.dispose();
@@ -1041,7 +1570,7 @@ export function createStoryPeopleView(loadAsset) {
         if (figure.far) wearLook(figure.far, look, looks, sources[index] + '|far');
         figure.look = look;
       }
-      if (open && ['cinder', 'tin-porter', 'tin-child'].includes(person.id)) addRoutineProp(figure, person.id);
+      addCarriedThings(figure, person.id, open);
       // Rell's rake, Dace's lantern and Moss's tools go with their rebuilt bodies, not with a borrower's old drawing.
       const rebuilt = !!trial || drawn.source.startsWith(STORY_SOURCES.people);
       if (figureId === 'rell' && rebuilt) addSaltRake(figure);
@@ -1115,6 +1644,8 @@ export function createStoryPeopleView(loadAsset) {
         if (figure.rake) fitSaltRake(figure, posed.action);
         if (figure.lantern) fitLantern(figure, posed.action, clock, worldNight(worldJob));
         if (figure.mossTools) fitMossTools(figure, posed.action, clock);
+        if (figure.held) fitHeldSack(figure, posed.action);
+        if (figure.bucket) fitBucket(figure, posed.action);
         const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
         const bump = person.carBump;
         const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;

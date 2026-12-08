@@ -34,7 +34,7 @@ and the lessons; the checks.
 | The player's own arms | The jointed base body's arms with the crew photograph's sleeve and glove, skin painted in code: `tools/blender/people-arms.py`, `people-arm-skin.mjs`, `people-arm-contact.mjs`. | Kyle, 4 December 2026 ("We will go with B"); `PEOPLE-REBUILD-ARMS`, `PEOPLE-ARMS-SKIN` (closed) |
 | The player's on-foot body (overhead view) | The crew fighter's own body file (`crew/<id>.glb`), drawn by `src/rigged-fighter.js`. | SPEC 0.1 (on-foot camera); crew rebuild |
 | A child | The child's table `tools/blender/child_proportions.py` (rows for 6, 9 to 10 and 14), never an adult made smaller. | ART_LINE "A child's body" (5 December 2026) |
-| Moving a story person (walk, talk, work, sit) | No recorded movements: `poseFigure` and `poseBone` in `src/world/story-people-view.js` turn seventeen named joints each frame; the walk keeps each foot planted 55% of the cycle (`WALK`), measured by `tools/test-walk-foot-slide.mjs`. | ART_LINE "Faults met while building the first one" and "The walk's foot slide" |
+| Moving a story person (walk, talk, work, sit) | No recorded movements: `poseFigure` and `poseBone` in `src/world/story-people-view.js` turn seventeen named joints each frame; the walk keeps each foot planted 55% of the cycle (`WALK`), measured by `tools/test-people-motion.mjs`. | ART_LINE "Faults met while building the first one" and "The walk's foot slide" |
 | Moving a crew fighter or an Ash man | The twelve authored movements in `tools/blender/crew_rig.py` (idle, walk, sprint, jump, knockdown, get up, aim, fire, reload, repair, enter, exit), and the Ash men's own clips. | SPEC 0.3 family 1; `crew_rig.py` |
 | What a person carries | Built in code in the people view and aimed through the right palm each frame (Rell's rake, Dace's lantern, Moss's brush and pail). | ART_LINE "Rebuilt people in the game" |
 | A crowd figure far off | `hull_model.py` carved from photographs; worked example `tools/blender/town-walkers.py`. | ART_LINE "The method", kit table, step 5 |
@@ -392,7 +392,7 @@ reads. A line in `PEOPLE-OLD-FIGURES-CLOSED` could make the people checks read i
 `people-wim.py`, `people-dace.py`, `people-moss.py`, `people-rell.py`, `crew_rig.py`, `crew_shell.py`,
 `crew_review.py`, `ash_smotherer.py`, `child_proportions.py`, `people-arm-skin.mjs`, `people-arm-contact.mjs`;
 `vesper-blackiron.py` (it runs `people-crew.py --only vesper` into a private folder for Vesper's own check);
-`public/assets/models/wasteland/trial/base-woman.glb` (the plain woman for scale, read by `tools/test-walk-foot-slide.mjs`
+`public/assets/models/wasteland/trial/base-woman.glb` (the plain woman for scale, read by `tools/test-people-motion.mjs`
 and Wim's stand; `PEOPLE-REBUILD-BORROWERS` plans to empty `trial/` at the end, and that step must keep or move this
 file); `town-walkers.py` and `town/walkers.glb` as the crowd far off; `src/world/story-people-view.js` (one way of
 moving a story person; only its old-body branches go, P1); `first-person-gear.py`'s RPG, wrench and hand photographs.
