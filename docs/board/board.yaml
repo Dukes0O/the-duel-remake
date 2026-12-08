@@ -1219,16 +1219,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
-  - id: WHITES-NIGHT-HAZE
-    title: "At night in the open land a pale band of haze stands against the dark sky over the Whites"
-    owner: "claude"
-    lane: "QA"
-    size: "S"
-    status: "backlog"
-    needs: []
-    locks: []
-    details: "docs/board/cards/WHITES-NIGHT-HAZE.md"
-
   # Left by BOXES-ASIDE-ALL, 7 December 2026: four moved boxes have no scenario moment that shows them.
   - id: BOXES-ASIDE-LOOK
     title: "See in play the four moved boxes no scenario pictures: the car's reward line, the SEEN bar, the burst gauge and the Deep's ticked goal"
