@@ -27,6 +27,8 @@ keeps, so it gets the lane tier and one independent review.
   load ever saved: one field, `load`, on the outpost's row of `world.open.built`, naming one of the four goods (with
   how much of a crate of eggs is still whole). A record without it reads as an empty bench.
 - **The outpost's set relays calls** within 3 km of it, as the design's table 4.1 says.
+- **Hetty's spare set:** with the ledger mark `goodwill/hetty/spare-set` (written by RADIO-GOODWILL, read by fact,
+  so either card may merge first), outposts and masts reach half as far again.
 - **The mast** is a radio mast with guy wires, from 2 loads of tin and 2 boxes of parts, built only on high ground:
   the Rim, the Lookout hill and the mesa tops. Places within 4 km of it (8 km on the Rim) can call the player, and the
   player is heard there. At the mast's foot, F plays a short round on the radio plate of what the places in its reach

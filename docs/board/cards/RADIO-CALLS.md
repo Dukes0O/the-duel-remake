@@ -25,11 +25,13 @@ Kyle and Gratian to try. Its wins pay scrap, so it gets one independent review.
   friend's cart to keep whole); short of something (an errand due before dusk, through RADIO-WANTS).
 - **The first call a player ever hears** is riders at Dot's door, once Dot has been met and the Road Rats are Watching
   or worse.
-- **When:** only in the step `roam` with nothing busy (the test of `canSaveOpenArrival`), with nobody holding the new
-  system `calls`, and with no act with a clock running. `calls` joins the systems every job holds unless it says
-  otherwise. No call in a sitting's first five minutes of roaming, six minutes at least after the last one ended,
-  then a named draw once a minute at one in eight. One call alive, three at most in a sitting, and a place rests two
-  banked nights after it calls.
+- **When:** only in the step `roam` with nothing busy (the test of `canSaveOpenArrival`) and with nobody holding the
+  new system `calls`, which joins the systems every job holds unless it says otherwise. So every mission, talk and
+  story night holds calls off, and calls come from the first day, between Five Cold Nights' nights too (Kyle, 8
+  December). About once every 15 minutes of roaming free: `CALL_EVERY_MINUTES = 15`, one row in
+  `src/world/open/content/radio-calls.js`, to change after play. The wait before each call is a named draw between
+  two thirds and four thirds of it, counted only in minutes of roaming free. One call alive, and a place rests two
+  banked nights after it calls. The caller says where; a player far away says "I can't come now", which costs nothing.
 - **Answering:** the caller speaks on the radio plate. "I'm on my way." puts a marker on both maps and the arrow on
   the screen, and the place holds for the time a car needs at a steady 70 km/h plus a minute and a half. "I can't come
   now." or twenty seconds with no answer: the trouble plays out without the player. Late: the place is knocked about,
@@ -38,6 +40,7 @@ Kyle and Gratian to try. Its wins pay scrap, so it gets one independent review.
   banked night, a favour, scrap from wrecks, a gift, a rest of five banked nights for that place from that group, and
   a mark in plain words; the feud to Raiding if it was below. Lost: the place's goods go, its wants rise, a return
   call within three banked nights. Promised and never came: the goodwill rule's `left`, said to the player's face.
+  The mark for a won or held call is written so RADIO-GOODWILL can count it as a good turn without naming this card.
 - **Ignoring:** each unanswered call at a place brings the next there a night sooner and one rider stronger; after
   three, Dot boards her windows and serves from the van by day only, until a hold-out is won there.
 - **Later lines:** two or three for Dot, as `later` rows of her talk table.
@@ -57,8 +60,9 @@ New: `src/world/open/radio-rule.js`, `src/world/open/content/radio-calls.js` (se
 
 ## Checks
 
-- `tools/test-radio-calls.mjs` (new): no call during any mission, talk, encounter, raid or act with a clock; no call
-  in the first five minutes; the gap after a call; three at most in a sitting; a call is heard only within reach;
+- `tools/test-radio-calls.mjs` (new): no call during any mission, talk, encounter, raid or story night; calls
+  between Five Cold Nights' nights; the gaps between calls fall between 10 and 20 minutes of roaming free and average
+  about 15 over many seeds, and minutes in a mission do not count; a call is heard only within reach;
   the first call is Dot's; each answer leads where the design says; "on my way" and never coming costs one word and
   "I can't come" costs none; three unanswered calls board Dot's windows and a won hold-out mends them; the same seed
   gives the same calls.

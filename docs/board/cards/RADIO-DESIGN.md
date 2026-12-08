@@ -42,8 +42,9 @@ branch with a one-page summary at the top of the design page. Kyle reads the sum
 
 ## Design
 
-Settled by Claude on 8 December 2026. The whole design is `docs/story/the-radio.md`, with a one-page summary for Kyle
-at the top. Each question above is answered there, and the reasons are here.
+Settled by Claude on 8 December 2026, and revised the same day with Kyle's answers to the first summary. The whole
+design is `docs/story/the-radio.md`, with a one-page summary for Kyle at the top. Each question above is answered
+there, and the reasons are here.
 
 1. **Trade** (section 3). Four goods, each one load: a crate of eggs, four cans of water, a drum of fuel, a box of
    parts. The car carries one load and the flatbed ten, as Home Ground's raid and the Timber Road already do. Seven
@@ -53,10 +54,12 @@ at the top. Each question above is answered there, and the reasons are here.
    a child learns it by driving, never from a table. A load is never saved, so the first trade card is off the save.
 2. **Trouble** (section 4). A call needs a set at both ends, so who can call grows with friends and masts. A friend
    calls when riders, a breakdown, a chase or a shortage hits. Calls come only while the player roams free, with a new
-   hold system `calls` that every job holds, so missions, talks and acts with a clock are never interrupted. About one
-   call in a quarter of an hour, three at most in a sitting. "I can't come now" costs nothing; promising and never
-   coming costs a word; an unanswered place is knocked about and the riders grow bolder there. Reason: Kyle's balance
-   between a storyline straight through and a free half hour, and a pre-teen player who must be able to say no.
+   hold system `calls` that every job holds, so missions, talks and the story's nights are never interrupted. Kyle's
+   answer: calls start from the first day, not after Five Cold Nights, because they lengthen the time to finish the
+   story, and come about once every 15 minutes, one number to change after play. "I can't come now" costs nothing, so
+   a player far away just says no; promising and never coming costs a word; an unanswered place is knocked about and
+   the riders grow bolder there. Reason: Kyle's balance between a storyline straight through and a free half hour,
+   and a pre-teen player who must be able to say no.
 3. **The hold-out** (section 5). Our own form: one heart to guard, three approaches, waves that grow, a lull between
    them to mend, and pick-ups dropped by wrecks that last only for that fight, with something ridiculous at three of a
    kind. Four waves on Easy (about four minutes) to six on Hard (about seven and a half). One new foot kind, the
@@ -64,21 +67,38 @@ at the top. Each question above is answered there, and the reasons are here.
    every piece already exists (`defend`, the foot fight rule, rider cars, Home Ground's raid), so only the form is new.
 4. **Marks that stay** (section 6). A lookout, a beacon, an outpost and a mast, built by hand with Home Ground's
    hammer at building spots, named by the player, and kept for good in a new optional part of the save,
-   `world.open.built`. The first spot is the Rim, the top of the ridge at the land's edge, where Kyle stood. Reason:
-   Kyle asked for something permanent there; a lookout on the Rim fills the big map from the highest ground a car
-   can reach. Marks are called `built` in the code, so nobody confuses them with the ledger's marks.
-5. **How it meets the rest** (sections 7 and 9). The radio draws no trouble calls while Five Cold Nights runs, and reads
-   what the act left. Home Ground is the farm and the fort, and about one raid in three becomes a big night in waves.
-   Tin Town sells drums, buys parts and has the set where wants are heard; it is never the place of a radio hold-out.
-   All nineteen storylines meet the radio through facts in a table; none names the radio's files and the radio names
-   none of theirs.
-6. **The build cards** (section 10). Ten cards, each one lane round, all `claude-cloud`: RADIO-GOODS, RADIO-WANTS,
-   RADIO-HOLDOUT-RULE, RADIO-HOLDOUT-HOME, RADIO-CALLS (the first slice for Kyle), RADIO-CALLS-PLACES, RADIO-LOOKOUT,
-   RADIO-RIM, RADIO-OUTPOST-MAST and RADIO-MARKS-TROUBLE. All are behind a new `dev` switch, `scablands-radio`.
+   `world.open.built`. Marks are called `built` in the code, so nobody confuses them with the ledger's marks. Kyle does
+   not remember where he climbed the cliff, so the Rim is the place on the land's edge nearest Tin Town that a car can
+   climb, about a kilometre east of Tin Town on a first look at the heights: a face too steep head-on, climbed across at
+   an angle, which is the hillside driving on decisions.md's "Keep these" list. Nothing in the car changes for it, and
+   RADIO-RIM measures the real land by driving it before it names the site.
+5. **What goodwill pays** (section 7, Kyle's new direction). Good turns are remembered, one sentence and one ledger
+   mark each, at most one a people a banked night. Five steps (Strangers, Friendly, Sworn, One of us, Family) bring
+   prices that fall from full to nothing, first in line when a people is short, and favours by particular people:
+   Odessa's sand tyres and new springs, the arcade keeper's second cabinet with a completely different game, and
+   favours from Dot, Hetty, Marigold and Gasket. Each is said by the person in a sentence; no number is shown. Reason:
+   the word alone stops at Sworn after two good deeds, and Kyle asked for goodwill that grows over time. The tyres and
+   springs change only the ground row the world job reads, so every race replay stays byte for byte the same.
+6. **Home Ground grows up** (section 8, Kyle's new direction). Raids stay random, and the Road Rats' feud shortens the
+   time between them and adds waves (one wave at Watching, as built, to four at War party). A home raid never moves the
+   feud, so raids never feed themselves. The people who move in keep posts by a fixed rule, so the ground holds a raid
+   with less of him and finally without him; he can join, climb the tower and fight from it, or stay away. Timber from
+   the Timber Road builds a braced gate, firing steps, the gatehouse and a tall tower from which he works the egg
+   thrower. The forest's own cards come later, and section 8.6 lists what they would need. Reason: it builds on
+   `docs/HOME_GROUND.md` (raids, bracing, Finch, the folk, the collection's cannon and thrower) and adds no second
+   system.
+7. **How it meets the rest** (sections 9 and 11). Five Cold Nights' nights hold calls off, and the radio reads what the
+   act left. Tin Town sells drums, buys parts, has the set where wants are heard, and holds the forge and the arcade on
+   the ladder; it is never the place of a radio hold-out. All nineteen storylines meet the radio through facts in a
+   table; none names the radio's files and the radio names none of theirs.
+8. **The build cards** (section 12). Fifteen cards, each one lane round, all `claude-cloud`, in four lanes: trade
+   (RADIO-GOODS, RADIO-WANTS, RADIO-LOOKOUT, RADIO-RIM, RADIO-OUTPOST-MAST), fight (RADIO-HOLDOUT-RULE,
+   RADIO-HOLDOUT-HOME, RADIO-CALLS, RADIO-CALLS-PLACES), goodwill (RADIO-GOODWILL, RADIO-FORGE-UPGRADES,
+   RADIO-ARCADE-TREAT) and home (RADIO-HOME-KEEPERS, RADIO-HOME-TIMBER), joined by RADIO-MARKS-TROUBLE. All are
+   behind a new `dev` switch, `scablands-radio`.
 
-Three things wait for Kyle, asked in the summary: where on the edge he stood, whether calls may come during Five Cold
-Nights (the design says no), and whether every raid should come in waves (the design says one in three). The first
-two build cards wait on Kyle until the director has taken him the summary.
+Kyle answered the three questions of the first summary on 8 December (the Rim, calls from the start, raids by feud).
+The first two build cards still wait on Kyle until the director has taken him the revised summary.
 
 ## How this lane works
 

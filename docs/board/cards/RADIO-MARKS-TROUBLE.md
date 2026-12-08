@@ -2,7 +2,7 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Session:** where the two lanes join, after RADIO-CALLS-PLACES and RADIO-OUTPOST-MAST.
+**Session:** where the lanes join, after RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST and RADIO-HOME-KEEPERS.
 
 Kyle, 8 December 2026: what the player builds should be permanent, and the radio should call the player to trouble.
 The design is `docs/story/the-radio.md`, section 6.5. This card makes the two calls that only come once marks exist:
@@ -24,10 +24,11 @@ while the player is away costs what a lost raid costs today, so this card gets o
   bench.
 - **Rats at your fence.** With a mast at Home Ground, a raid that falls due while the player is out within the mast's
   reach comes as a call, instead of waiting for the player to be home at dusk. "I'm on my way": Home Ground's
-  defences (towers, Finch, fences, the ditch) hold by the raid's own rule, stepped without the player, until the
-  player arrives and joins. "I can't come" or no answer: the raid is settled by the defences alone, won or lost by the
-  same rule, and a lost raid costs what it costs today, at most a tenth of the eggs in the store. A big night is never
-  called this way: it waits for the player at dusk.
+  keepers and defences hold by the raid's own rule and RADIO-HOME-KEEPERS' posts, stepped without the player, until
+  the player arrives and joins. This is the last stage of the design's section 8.3. "I can't come" or no answer: the
+  raid is settled by the keepers and defences alone, won or lost by the same rule, and a lost raid costs what it costs
+  today, at most a tenth of the eggs in the store. A raid in waves comes this way too, with as many waves as the feud
+  brings, because the keepers are there to hold it.
 - **Without a mast at home** nothing changes: raids come at dusk as built.
 - **What it writes:** a mark defended writes `radio/` marks in plain words as RADIO-CALLS does; a raid settled from
   afar writes the raid's own news line, said by whoever lives at Home Ground when the player gets back.
@@ -40,9 +41,9 @@ while the player is away costs what a lost raid costs today, so this card gets o
 Changed: `src/world/open/radio-rule.js` (the two kinds of call), `src/world/open/content/radio-calls.js` (lines),
 `src/world/open/content/holdout-places.js` (a layout from a building spot), `src/world/open/built-rule.js` (knocked
 down, mended), `src/world/open/parts/built.js`, `src/world/open/looks/built-look.js` (the burned look),
-`src/world/open/home-raid-rule.js` (a raid stepped without the player), `src/world/open/parts/home.js` (a due raid
-handed to the radio when a mast stands), `src/world/open/open-cues.js`, `src/sound-bank.js` (aliases, holding
-`sound-bank`).
+`src/world/open/home-raid-rule.js` (a raid stepped without the player, with RADIO-HOME-KEEPERS' posts),
+`src/world/open/parts/home.js` (a due raid handed to the radio when a mast stands), `src/world/open/open-cues.js`,
+`src/sound-bank.js` (aliases, holding `sound-bank`).
 
 ## Checks
 

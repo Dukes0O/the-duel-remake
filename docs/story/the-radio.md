@@ -1,16 +1,20 @@
 # The radio: trade and trouble in the open Scablands
 
 Claude, 8 December 2026, card RADIO-DESIGN. A design for Kyle to read before anything is built. Nothing on this page
-is built yet. Section 10 cuts it into build cards. Kyle and Gratian can overrule anything here.
+is built yet. Section 12 cuts it into build cards. Kyle answered the first summary the same day, and the page
+shows his answers. Kyle and Gratian can overrule anything here.
 
 ## For Kyle: the whole design on one page
+
+Revised on 8 December 2026 with Kyle's answers to the first summary (section 1).
 
 **What a half hour looks like.** Gratian packs a crate of eggs at Home Ground and drives it down to Dot's Diner. Dot
 has run out, so she pays well and puts a pie on the seat. On the road home the car's radio crackles: "This is Dot at
 the diner. Three buggies have just pulled into my yard." He can turn round, or say he can't come. If he goes, it is a
 hold-out: riders come at the diner in waves, each wave bigger than the last, and every wreck drops something that
-makes him stronger until the fight ends. Afterwards he drives up to the cliff at the land's edge and hammers up a
-lookout, and the big map fills in for kilometres around it.
+makes him stronger until the fight ends. Afterwards he drives to the cliff at the land's edge, finds it too steep to
+drive straight up, works his way up across the face, and hammers up a lookout on top. The big map fills in for
+kilometres around it.
 
 **Trade.** Four goods: eggs from his hens, water from his well, fuel bought from Moss, and parts from wrecks. Each
 travels as one load: a crate, four cans, a drum or a box. The car carries one load and the flatbed ten. Each place
@@ -19,10 +23,11 @@ market, a delivery. He finds out by going there, by hearing it on the radio, or 
 on the big map. Nobody shows him a price list. A person names one price in one sentence, and he sells or keeps the
 load. Eggs crack on a hard landing. Land a big jump with a crate aboard and the windscreen gets an omelette.
 
-**Trouble.** Friends with a radio set call when riders, a breakdown or a shortage hits them. A call comes only while
-he is roaming free, never during a storyline's mission or a talk, and about once in a quarter of an hour. Saying no
-costs him nothing. Promising to come and then never coming costs a friend's good word. A call he does not answer
-still changes the land: the place is knocked about, it wants more, and the riders grow bolder there.
+**Trouble.** Friends with a radio set call when riders, a breakdown or a shortage hits them. From the first day of
+the game, a call comes about once every 15 minutes while he roams free in the open Scablands, and never during a
+storyline's mission or a talk. The 15 minutes is one number, to change once you have played. Saying no costs nothing,
+so a player who is far away just says no. Promising to come and then never coming costs a friend's good word. A call
+he does not answer still changes the land: the place is knocked about, it wants more, and the riders grow bolder there.
 
 **The hold-out** is our own fight, built from the fights on foot, the hand weapons, the rider cars and Home Ground's
 raids. He guards one thing, such as Dot's door or his own coop, against four waves on Easy (about four minutes) and up
@@ -31,21 +36,29 @@ crates and pies, and three of one kind does something ridiculous: three rocket c
 fireworks. Easy is tuned so a child wins it about six times in ten, and a lost hold-out costs a little, never his
 progress.
 
+**What goodwill pays.** Every good turn he does for a people is remembered, and a people that has had enough of them
+treats him better, step by step: lower prices that keep falling, first in line when something is short, and then a
+favour only that person does. Odessa at the forge fits sand tyres to his car, and later new springs, so the car runs
+faster over rough ground and the ember in the pot loses less heat. The arcade's keeper wheels out a second cabinet
+with a completely different game, and it is his to play for nothing. Each person tells him in a sentence when it
+happens. The tyres and springs work in the open Scablands and the story only, and no race changes.
+
+**Home Ground grows up.** Raids still come at random, but a feud with Sump's Road Rats brings them sooner and in more
+waves. That sends him for timber, down the Timber Road today and from the forest once it is built, to brace his walls
+and raise a tall tower. The people who move in take posts, and stage by stage the ground learns to hold a raid with
+less of him, until the keepers can hold one alone. Then he chooses: join the fight, climb the tall tower and work a
+weapon from the top, or leave them to it.
+
 **Marks on the land.** He builds four things by hand where he chooses: a lookout that draws the land around it on the
 big map, a beacon seen at night for kilometres, an outpost to save at, and a radio mast on high ground that brings
-farther places into reach. The first site is the cliff at the land's edge, which we call the Rim.
+farther places into reach. The first site is the cliff at the land's edge nearest Tin Town, which we call the Rim.
 
-**The order.** Ten build cards in two lanes, trade and the fight side by side. The first slice for Kyle and Gratian to
-try is the eggs-to-Dot's half hour, after five cards.
+**The order.** Fifteen build cards in four lanes. The first slice for Kyle and Gratian to try is still the
+eggs-to-Dot's half hour, after five cards. Goodwill, the tyres and Home Ground's keepers come next.
 
-**Three things to settle with you.**
-
-1. Where on the edge did you stand? If you don't remember, we take the nearest place to Tin Town where a car can get
-   to the top.
-2. Calls start once Five Cold Nights is over (or at once, for a player who plays without the story), so the nights
-   keep the balance they were tuned for. Say if you want calls during the nights.
-3. Home Ground's raids stay as they are, and about one raid in three becomes a big night in waves. Say if every raid
-   should come in waves.
+**Settled with you on 8 December.** The Rim is the nearest cliff to Tin Town that a car can climb, and its card
+measures the land before naming the spot. Calls start at once and come about every 15 minutes. Raids are random, and
+a feud brings more of them and more waves. The first cards start when you are happy with this page.
 
 ---
 
@@ -60,9 +73,19 @@ there. Gratian loves intense battles: the Scrap Dome, Show Night, and the waves 
 Claude kept the design to four rules of the game that already stand. **No new parallel systems:** every part reads and
 writes the one ledger and the open record (`docs/story/open-scablands.md` sections 10 to 12), and asks its questions
 in the one vocabulary of facts (`src/world/open/facts.js`). **A storyline's file never names the radio, and the
-radio's tables never name a storyline's file;** they meet through facts (section 9). **Nothing happens while the game
+radio's tables never name a storyline's file;** they meet through facts (section 11). **Nothing happens while the game
 is closed,** and nothing counts but play. **For a pre-teen:** losing is fine, Easy is won about six times in ten, no
 paperwork and no menus of numbers.
+
+**Kyle's answers, later on 8 December.** He read the first summary and answered it. He does not remember where he
+climbed the cliff: he was exploring, found the edge of the map and a very steep face, failed to drive straight up it,
+and reached the very top by climbing at a gentle angle. Calls come about once a quarter hour while roaming free, from
+the start of the game rather than after Five Cold Nights, because they lengthen the time to finish the story. Goodwill
+must pay off over time and not only in things: a good citizen gets priority and discounts that grow, and particular
+people do favours, such as the arcade's owner treating him to a new and totally different game, or a mechanic fitting
+tyres and springs that make the car faster. Raids at Home Ground stay random, but a feud with a warlord brings more
+raids and more waves, which sends him for timber to brace walls and build a tower, until he graduates from doer to
+manager. Sections 6.3, 7 and 8 answer these.
 
 ## 2. A half hour in the open, drawn
 
@@ -147,7 +170,8 @@ Home Ground's order board gives 2 scrap an egg, so a crate handed over there wou
 | A box of parts | 30 | 20 | 10 | nothing |
 
 So carrying a load where it is wanted badly pays half again what the board pays, and carrying it where it is not
-wanted pays half. With these prices, Kyle's rule of 16 November holds: doing the job by hand is always the better bargain.
+wanted pays half. With these prices, Kyle's rule of 16 November holds: doing the job by hand is always the better
+bargain.
 
 **A price follows the word,** as services already do (`open-scablands.md` section 13), turned round for selling.
 Friendly people pay the price and add a gift: a pie from Dot, a bag of beans from Marigold, a rumour from Hetty. Sworn
@@ -285,15 +309,17 @@ The radio's director (`src/world/open/radio-rule.js`) draws a call only when all
   already).
 - **Nobody holds the radio.** The radio is a new system on the list of holds, `calls`. Every job holds it unless its
   definition says otherwise, exactly as checkpoints and signs are held today, so a storyline's writer cannot forget it.
-- **No act with a clock is running.** While Five Cold Nights runs, the radio carries only the story's own calls, such
-  as Dace in trouble at the tunnel. Its trouble calls begin when the act has ended, or at once for a player who never
-  started it. The nights were tuned around one outing a day, and a call that takes the afternoon would unbalance
-  them.
-- **It has been long enough.** No call in the first five minutes of roaming in a sitting, and at least six minutes
-  after the last call ended. After that, once a minute, a named draw at one in eight. So a call comes on average about
-  thirteen minutes into a sitting and then every quarter of an hour or so.
-- **Not too many.** One call alive at a time. Three calls at most in one sitting. A place that has called rests for
-  two banked nights.
+- **The story's nights are their own.** Calls come from the very start of the game, between Five Cold Nights' nights
+  as at any other time the player roams free. Each night and each mission holds the radio, as every job does. Kyle
+  wants it this way: calls lengthen the time it takes to finish the story, and so lengthen play.
+- **It has been long enough.** A call comes about once every 15 minutes of roaming free. Kyle: start with 15 and
+  change it after play, so the number is one row in the radio's content, `CALL_EVERY_MINUTES` in
+  `src/world/open/content/radio-calls.js`. The wait before each call is a named draw between two thirds and four
+  thirds of it (10 to 20 minutes), counted only in minutes spent roaming free, so a mission or a talk never brings a
+  call nearer.
+- **Not too many.** One call alive at a time. A place that has called rests for two banked nights.
+- **Far away is fine.** The caller says where the trouble is, and a player who is far off says "I can't come now",
+  which costs nothing (4.4).
 
 A call never interrupts a storyline, because every storyline's mission holds the radio, and a storyline's sign can
 stand in the land beside a call without either waiting for the other.
@@ -322,7 +348,7 @@ player came.
 
 | How it went | What follows |
 | --- | --- |
-| **Answered, and won** | The people's word rises one step, once in a banked night (the goodwill rule's `helped`). They owe a favour. The wrecks pay scrap as every won fight does. A gift: Dot's pies, a crate of Marigold's beans, a box of Bern's parts. The trouble group leaves that place alone for five banked nights. A ledger mark in plain words: "You drove the Road Rats out of Dot's yard." The group's feud rises to Raiding if it was below, and no higher |
+| **Answered, and won** | The people's word rises one step, once in a banked night (the goodwill rule's `helped`). They owe a favour. The wrecks pay scrap as every won fight does. A gift: Dot's pies, a crate of Marigold's beans, a box of Bern's parts. The trouble group leaves that place alone for five banked nights. A ledger mark in plain words: "You drove the Road Rats out of Dot's yard." It is a good turn for that people (section 7). The group's feud rises to Raiding if it was below, and no higher |
 | **Answered, and lost** | The riders take what they came for, which is the place's goods and never the player's. The place wants everything one level more for two nights. The car is towed home by the open land's own rule. No word is lost. The riders come back to the same place within three banked nights, so there is a second chance |
 | **"I can't come," or no answer** | The trouble plays out by itself. If something the player built or arranged stands there (a lookout in sight with a keeper, a favour owed by a people within a kilometre and a half, Finch's crossbow at Home Ground), a named draw weighted by it may hold the place without the player. Otherwise the place is knocked about for two banked nights (boarded windows, a dented water tank), wants everything one level more, and somebody mentions it later in a plain line. No word is lost |
 | **"I'm on my way," and never came** | A broken promise, said to the player's face, and one word down, as every broken promise costs. Banking the hearth or ending the outing without going is not coming |
@@ -460,13 +486,8 @@ hold-out, as the game's rules require.
 ### 5.5 Where hold-outs happen
 
 - **Radio calls** of the kind "riders at the door", at a friend's place (section 4).
-- **Home Ground's raids.** A raid as built today is one wave of two bikes and a buggy, and that stays. About one real
-  raid in three becomes a **big night**: a hold-out of the Road Rats in waves at Home Ground, with the coop and the
-  store as its heart, and with everything Home Ground's defences already do (towers, Finch, fences, the ditch, the
-  water cannon, the pumpkin thrower, the dog once it comes home). A loud raid-out on the Rats' Nest makes the next real
-  raid a big night. Which raid is big is a named draw on the raid's own number, so nothing new is saved. The lesson
-  with one bike stays harmless. A won big night leaves more wrecks and crates outside than a plain raid, one more of
-  each for every wave after the first.
+- **Home Ground's raids** in waves, as many as the Road Rats' feud brings (section 8.2), with the coop and the store as
+  the heart and everything Home Ground's keepers and defences do (section 8.4).
 - **The player's own marks,** once they can be attacked (section 6.5).
 - **Storylines, later.** The beacon's watch against the Road Rats, and the riders who come for the Bell Buoy's light,
   are already a hold-out in all but name. A later card can move that scene onto this form; this design changes no
@@ -514,12 +535,27 @@ The first spots are a dozen rows. More are added by Claude after a drive, never 
 
 ### 6.3 The Rim, the first site
 
-Kyle drove to the top of the steep cliff at the very edge of the Scablands. The land rises at its edge in a ridge about
-a hundred metres above the plain, with a last wall beyond it, so the top of that ridge is the highest ground in the
-land that a car can stand on. We call it **the Rim.** It is the first building spot, and the card that builds it
-(RADIO-RIM) starts by finding Kyle's spot: Kyle says where, or else the card takes the place on the Rim nearest Tin
-Town where a car can reach the top. If no such place is flat enough to build on without cutting the ground, the card
-stops and asks, because changing the land's height changes the world's signatures.
+Kyle found it exploring: the edge of the map, a very steep cliff, a car that failed to drive straight up it, and the
+very top reached by climbing across the face at a gentle angle. He does not remember where it was, so **the Rim is the
+place on the land's edge nearest Tin Town where a car can reach the top,** and the way up is part of finding it.
+
+**What the land is there.** The land rises at its edge in a ridge about 108 m high, with the land's last wall beyond
+it. Claude's first look at the heights (`src/world/scablands-height.js`, 8 December) finds the nearest stretch about a
+kilometre east of Tin Town. There the face climbs about 108 m in about 60 m, more than two metres up for each metre
+across at its steepest, far too steep for any car head-on. The top is a crest about 30 m wide, and behind it the ground
+drops again to the foot of the wall, which no car climbs.
+
+**The way up is the find.** A car driven across the face, gaining a little height at a time, gets to the top, as Kyle's
+did. That is the hillside driving Kyle keeps ("Keep these" in `docs/board/decisions.md`: a driver can leave Summit
+Run's course and drive along the mountainside), and the design is built around it as it is. Nothing in the car
+changes for the Rim, and nothing is added to the face: no ramp, no road, no sign saying how. RADIO-RIM measures the
+real land before it names the site: in a browser, on memory-only storage, it drives the car at the face head-on and
+across it at several angles, and takes the place nearest Tin Town where head-on fails and across succeeds. If no place
+nearby can be climbed without changing the ground, the card stops and asks, because changing the land's height changes
+the world's signatures.
+
+**Building up there.** The same measurement says whether the flatbed can climb the face too. If it cannot, the loads
+go up one at a time in the car, four climbs for a lookout, and every climb is the drive Kyle enjoyed.
 
 **What the Rim gives.** A lookout there sees farther than anywhere else, so its 6 km of sight fills in a great part of
 the big map. A mast there reaches 8 km, far enough to bring the land's far side into reach. A beacon there is seen at
@@ -549,9 +585,9 @@ What stands in the open is a target (MACHINES section 7). Once marks exist, two 
   tin. A mark is never removed and never taken out of the save.
 - **Rats at your fence.** With a mast at Home Ground, a raid that is due can come as a call while the player is out
   within the mast's reach, instead of waiting for the player to be home at dusk as it does today. "I'm on my way":
-  Home Ground's defences hold by themselves, by the raid's own rule, until the player arrives and joins. "I can't come":
-  the raid is settled by the defences alone, and a lost raid costs what it costs today. This is where everything
-  built at Home Ground pays: towers, Finch, fences and the ditch fight for the player while the player is away.
+  Home Ground's keepers and defences hold by themselves, by the raid's own rule, until the player arrives and joins.
+  "I can't come": the raid is settled by the keepers and defences alone, and a lost raid costs what it costs today.
+  This is the last stage of section 8.3: everything built at Home Ground fights for the player while he is away.
 
 ### 6.6 Kept in the save
 
@@ -560,45 +596,289 @@ The marks are kept in a new part of the open record, `world.open.built`: for eac
 Nothing is ever removed from it. RADIO-LOOKOUT and RADIO-OUTPOST-MAST touch the save, so each gets the lane tier and
 one independent review.
 
-## 7. How it meets Five Cold Nights, Home Ground and Tin Town
+## 7. What goodwill pays
 
-**Five Cold Nights.** While the act runs, the radio draws no trouble calls (4.3), and trade works as it does at any
-time: a player who has hens can sell eggs. No written night changes. What the act leaves, the radio reads: the
-ending's mark sets who the trouble is (the Ash Men at War party after "The hearth holds, alone"; Clinker's riders
-after "Shared fire"), the Walkers' word decides whether Rell's people are callers and friends with a whistle, Dot's
-word decides how Dot greets the player, and a tower built on the fourth day is a lookout with its keeper. The act's
-lamps, brand, Hand Flamer, smotherers and throwers are the Ash Men's hold-out on foot, so a player who learnt the
-fourth night knows how to fight one.
+Kyle, 8 December: answering calls must pay off over time, and not only in scrap, objects and a friend's word. A good
+citizen gets priority and discounts that grow with goodwill, and particular people do favours of their own.
+
+### 7.1 What the land keeps already
+
+Each people has a word: Cold, Wary, Strangers, Friendly or Sworn (`open-scablands.md` section 17). Tin Town's word sets
+what the forge and the wash charge (`src/world/open/service-rule.js`): a quarter more when Wary, full price as
+Strangers, three quarters when Friendly, half when Sworn. A people can owe up to two favours, spent on a tow or a
+friend who rides in. The page **What people remember** shows the word and a sentence for each thing done. Goodwill
+never fades by itself, and nothing moves while the game is closed.
+
+That stops at Sworn. Two good deeds can reach it, and after that nothing more comes of being a friend. The ladder below
+carries it on.
+
+### 7.2 Good turns
+
+A **good turn** is a thing done for a people that its people will remember:
+
+- a call answered and won or held (4.5);
+- an errand kept (3.4);
+- a load brought to a place that wanted it badly (3.2);
+- something mended for them (the open land's goodwill rule, `mend`).
+
+Each good turn is written twice, as a sentence on What people remember ("You drove the Road Rats out of Dot's yard.")
+and as a ledger mark, `turn/<people>/<number>`, so the page and the rule always agree. A people counts at most one good
+turn in one banked night, so the ladder cannot be climbed in one afternoon of errands. A good turn is never taken back.
+The word still moves as the open land says: up for standing with a people, down for a broken promise. The good turns
+are what its people remember, and the word is how its people feel today.
+
+This adds a count to goodwill, which until now was the word alone. Claude settled it this way because Kyle asked for
+goodwill that grows over time, and five words run out too soon.
+
+### 7.3 The ladder
+
+Every people has the same five steps, and its people say each one in their own words.
+
+| Step | Reached when | What it brings |
+| --- | --- | --- |
+| **Strangers** | At first | Full price |
+| **Friendly** | Their word is Friendly | Three quarters of the price for what they sell or do; a gift with a load sold to them (3.2); no checkpoints near their place |
+| **Sworn** | Their word is Sworn | Half price. **First in line:** when they are short of something, they keep the last of it for him, and anybody below Sworn hears "That's spoken for." They come when called |
+| **One of us** | Sworn, and three good turns | A third of the price, and their first favour (7.4) |
+| **Family** | Sworn, and six good turns | They take no scrap from him for what they sell or do, and they do their big favour (7.4) |
+
+So the discount keeps growing, from full price to nothing, and a player who keeps helping one people sees it every
+time he pays them. A word that falls below Sworn pauses the two top steps and their prices until it climbs back; a
+favour already given (a tyre fitted, a cabinet in the arcade) is never taken away.
+
+**Priority for a good citizen.** Tin Town is a people like any other, so its ladder is the town's. At Sworn, Tin Town's
+gate opens as his car drives up, and the mission board keeps its newest job back for him for a banked night ("Auntie
+Solder kept this one for you"). At One of us, Moss keeps a drum back for him whenever fuel is short in town.
+
+### 7.4 Who does what
+
+| Person | One of us | Family |
+| --- | --- | --- |
+| **Odessa**, at the forge in Tin Town (Tin Town's good turns) | **Sand tyres** on the car (7.5) | **New springs** on the car (7.5) |
+| **The arcade's keeper**, in Tin Town (Tin Town's good turns; ARCADE-CABINET-1 names the keeper and the building) | Every go on the first cabinet is on the house | **A second cabinet, a completely different game** (7.6) |
+| **Dot**, at the diner | A pie on the car seat each time he stops at the diner: health back to full when eaten, as the hold-out's pie | Dot's van comes to Home Ground on raid nights, and every keeper knocked down gets up once (8.4) |
+| **Hetty**, on Radio Hill | At dusk she reads him the wants by name and tells him which friend is nearest | She gives him the hill's spare set: his outposts and masts reach half as far again |
+| **Marigold**, at the Glasshouse | Seeds of a power food he does not grow yet | Her growers raise a greenhouse at Home Ground with no wait |
+| **Gasket**, at the Bus Ring | A box of parts waiting at the ring every third banked night | His tinkers ride in to mend the heart of any hold-out within 3 km, without a favour spent |
+
+More rows come as more people are written. Each favour is the person's own, done by the person in the place, never a
+button.
+
+**How he hears of it, in plain words.** When a step is reached, the person says so, face to face or on the radio, in
+one sentence ("Three times you've pulled this town out of trouble. Bring the car round and I'll see about those
+tyres."), and does it at the next meeting. The step before a favour gets a hint from the same person ("Help us out a
+few more times and I'll look at those springs."). What people remember gets one line for each person, saying what
+that person now does for him: "Odessa fits sand tyres to any car you bring her." No number is shown anywhere.
+
+### 7.5 Odessa's tyres and springs
+
+The car rolls into the forge's bay, goes up on blocks, and Odessa swaps the wheels or the springs in a ten-second scene
+with the sounds the forge has. She fits them to any car he brings once the step is reached, for nothing. What is
+fitted is kept for that car in the save (`world.open.car.fitted`, a new optional part that reads as nothing fitted
+in an older save).
+
+- **Sand tyres** (One of us): on loose ground (the flats, sand, the river bed, soft sand and the salt pan) the car's
+  share of its top speed rises by a tenth, and its grip by a twentieth.
+- **New springs** (Family): on rough ground (the scab plates, the Steps, the wreck fields and the burn) the car's
+  share of its top speed rises by a fifth, the shake halves, and the speed at which the ember in the pot takes nothing
+  from the ground rises by 10 km/h (the scab plates from 50 to 60, the Steps from 20 to 30). So the ember loses less
+  heat on rough ground, in the open land and on the story's nights.
+
+**Where they act.** Only where the car reads the Scablands' ground table, `DRIVE` in `src/world/scablands-regions.js`,
+which the world job reads (`src/arena/modes/world-job.js`): the open Scablands and the story's nights. Race courses,
+the Scrapdome, Show Night and the replays never read that table, so every race course's replays stay byte for byte
+the same; the guards `test-replays` and `test-combat-replays` prove it on the card. Easy, Medium and Hard get the
+same tyres.
+
+**The over-the-top moment.** The first time he drives the new springs down the Steps with the pot aboard, Cinder
+says, "Did we just go down the Steps? The pot didn't even rattle." The first dune with sand tyres throws a plume of
+sand ten metres high over whatever is following him.
+
+### 7.6 The arcade's treat
+
+ARCADE-CABINET-1 (on the board now) builds the arcade's first cabinet in Tin Town: a game of our own in an old arcade
+style, paid for in scrap, with a shared high-score board. When Tin Town reaches Family, the keeper wheels a second
+cabinet out of the back room under a sheet, drums on a bin lid, and pulls the sheet off: **a completely different
+game**, of another old arcade kind from the first (if the first is a shooter, the second is a driving or a digging
+game), with the same rules as the first card: our own theme, no copied game, two to five minutes a go. It is his to
+play for nothing, for good, and its high-score board starts with one name already on it: the keeper's, which he can
+beat. The game itself is settled on its own card, after the first cabinet has been played.
+
+### 7.7 What the ladder never does
+
+It never shows a number. It never takes back a favour given. It never moves while the game is closed. It never asks
+the player to choose from a menu. And no good turn can be bought: each one is done in the land, for a people, by the
+player.
+
+## 8. Home Ground: from doing it to running it
+
+Kyle, 8 December: raids at Home Ground stay random, but a feud with a warlord brings more raids and more waves. More
+raids push the player to fetch timber to brace his walls and build a tower, so the ground withstands raids with less of
+him. He graduates from doer to manager: defenders and defences hold the raid, and he can join the skirmish if he wants,
+or climb the tower for a higher view and work a weapon from there. This section builds on `docs/HOME_GROUND.md` and on
+the Home Ground rules in `docs/board/decisions.md`; it adds no second system.
+
+### 8.1 What Home Ground has today
+
+- **Raids** come at random while he plays, never in his first three sittings, then once in every 75 to 105 minutes of
+  play (`HOME_RAID` in `src/world/open/content/home-ground.js`). A real raid is two bikes and a buggy, with one more
+  bike once he has raided the Rats' Nest and one more when Mrs Vane adds one. A lost raid costs at most a tenth of the
+  store.
+- **Defences:** tin fence panels, braced with timber to level 2 so that a panel takes three buggies; the watchtower,
+  climbed with the shoulder rocket launcher, a metre higher when braced; Finch's crossbow in the first finished tower
+  (25 m, 30 m braced); lamps; the ditch dug with the digger; the latch against sneaks.
+- **Working pieces from Mrs Vane's collection:** the water cannon by the tank and the egg thrower, each fired with one
+  press.
+- **People who move in:** Slack, Finch, Dace, Hetty, Mr Penny, Marigold's growers, Lug and Mr Pell, and the crew, Rook
+  and Wren.
+- **Timber** comes down the Timber Road: food buys it at the Sawpit, in bundles of 40 kg, by his own run first and then
+  by an apprentice.
+
+### 8.2 Raids grow with the feud
+
+The raiders are Sump's Road Rats, and their feud word decides how often they come and how many waves they bring. The
+word is the one the open land keeps (`world.open.feuds['road-rats']`: Watching, Raiding, Hunting, War party).
+
+| The Road Rats' feud | Time between raids, in minutes of play | Waves in a real raid (Medium) |
+| --- | --- | --- |
+| **Watching** | 75 to 105, as today | 1, the raid as built |
+| **Raiding** | 60 to 85 | 2 |
+| **Hunting** | 45 to 65 | 3 |
+| **War party** | 35 to 50 | 4, the last led by one named rider |
+
+The time is still a named draw from the save's seed, as `raidInterval` draws it today, shortened by the feud. Easy has
+one wave fewer and Hard one more, never fewer than one. Each raid in waves is a hold-out (section 5) with the coop and
+the store as its heart: wave 1 is the raid as built, and the waves after it follow the hold-out's table, with its
+pick-ups. A won raid leaves one more wreck and one more crate outside for every wave after the first. The lesson raid
+with one bike, the first three sittings without raids, and the cost of a lost raid stay as they are.
+
+**What moves the feud.** The ways the open land already has: beating the Rats' riders on the road and refusing the
+toll on the Mall Road raise it, and paying the toll and peace with Sump lower it. One new thing raises it: a loud
+raid-out on the Rats' Nest. A raid at Home Ground, won or lost, never moves it, so raids never feed themselves. More
+raids are something the player brought on, and he can calm them the same ways.
+
+**How he hears of it.** Somebody at Home Ground says it in a line when the word changes: "The Rats are hunting us now.
+They'll be back sooner, and more of them." Hetty's mast, once she has moved in, still calls each raid a minute early.
+
+### 8.3 From doer to manager
+
+The graduation is not a setting. It is what he has built and who has moved in, and the raid rule plays it fairly.
+
+| Stage | What stands | Who holds the raid | What he does |
+| --- | --- | --- | --- |
+| **1. On his own** | A tin fence and a tower | He does | Every raid is his fight, from the car, on foot or the tower (as built) |
+| **2. With Finch** | A tower that Finch keeps | Finch's crossbow, lamps, the ditch | He fights; Finch thins the riders |
+| **3. Keepers** | A post for each person who has moved in (8.4) | The keepers at their posts and the defences | He goes where it is hardest; the keepers hold the rest |
+| **4. The ground holds** | Braced fence on the raid sides, the braced gate, firing steps and the tall tower (8.5) | The keepers and the defences, against the feud's waves | He chooses: join the fight, climb the tall tower and work its weapon, or, with a mast at home (6.5), stay out on the land |
+
+**Learning what to build next.** After every raid one keeper says in one line what would have helped: "If the east
+side had timber in it, that buggy would have bounced off." So he learns what to build next from his people, never from
+a number.
+
+**The graduation moment.** The first raid in waves won without the player firing a shot or ramming anything, the
+keepers carry him round the coop on their shoulders, and drop him in the pond if he has dug one. Finch: "We didn't
+need you this time. Next time, bring sandwiches." The gate board remembers the night.
+
+### 8.4 Keepers and their posts
+
+Each person who has moved in keeps the post that suits that person, by a fixed rule. He manages by what he builds and
+where he puts it (the digger moves a building that stands in the wrong place), never from a menu.
+
+| Person | Post | In a raid |
+| --- | --- | --- |
+| **Finch** | The first tower, as built | His crossbow, 25 m, or 30 m from a braced tower |
+| **Rook and Wren** | A second tower, or a firing step (8.5) | Crossbows, as Finch |
+| **Slack** | The gate | Shuts it when the dog barks or the lookout calls, and opens it for the player's car |
+| **Mr Penny** | The water cannon, set by the tank | Knocks riders off their bikes, while the tank is more than a quarter full |
+| **Marigold's growers** | The egg thrower | Throws gone-off eggs at buggies; a buggy hit in the windscreen drives blind for three seconds |
+| **Dace** | No post: he mends | Stands knocked-down fence panels back up between waves |
+| **Hetty** | The mast | Calls the raid a minute early, as built, and says which side it comes from |
+| **Lug** | His buggy, if he moved in | Rides out at the last wave and rams once |
+
+A person who has not moved in leaves the post empty, and an empty post does nothing. A keeper is never killed: one hit
+hard enough sits down for the rest of the raid ("I'm all right, just winded."), and Dot's van, at Family (7.4), gets
+each of them up once.
+
+### 8.5 What timber builds
+
+Timber already braces fence panels (one bundle each) and the tower (six bundles), and it went into the Filter House.
+More raids mean more timber wanted, which sends him down the Timber Road more often. This design adds four things that
+only timber builds, each raised by hand with Home Ground's building rule and keys, and each a level 2 drawing as
+Kyle's levels rule asks.
+
+| Build | Timber | What it does |
+| --- | --- | --- |
+| **Braced gate** | 4 bundles | Holds like braced fence: three rams from a buggy |
+| **Firing step** | 2 bundles for each 2 m of braced fence | A walkway behind the fence where a keeper stands and shoots over it |
+| **Gatehouse** | 12 bundles and 2 loads of tin | One of Home Ground's big builds (HOME_GROUND section 5): a roofed gate with a room over it. The gate cannot be rammed open while Slack is inside |
+| **The tall tower** | 20 bundles and 4 loads of tin | A timber tower about 10 m high, twice the watchtower. From the top he sees the whole ground and 300 m beyond it; the rocket launcher reaches half again as far; and a rope and lever on the platform work the egg thrower below, so he can aim it from the top |
+
+**The over-the-top moment.** If he has grown a giant pumpkin for Fair Day, the tall tower's lever can throw it, once.
+It flattens a buggy and rolls on through the Rats behind it.
+
+### 8.6 The forest, later
+
+Kyle (8 December): the timber is fetched from the forest on the Far Side, which is built later. Until then the Timber
+Road brings it as it does today, by a run that fades out on the way and fades in at the Sawpit. Home Ground needs
+nothing new when the forest arrives, because its timber is the same bundles. The forest's own cards would need:
+
+- the forest as a place, drawn with the Far Side's art kit (`public/assets/models/wasteland/far-side/far-side.glb`),
+  and a road to it out of the Scablands, which means an opening in the land's last wall and so a reviewed change of the
+  world's signatures;
+- the Sawpit and its woodcutters as a place to drive into, with the food-for-timber trade moved there from the fade;
+- felling by hand the first times, then an apprentice, as Kyle's rule for long work asks;
+- timber as a load the car and the flatbed carry, which makes it a fifth good for trade (3.1);
+- the Timber Road's ambushes and washed-out bridge moved onto the real road;
+- the apprentice's trip kept as it is, two real days away.
+
+The Far Side's own story (Highwater, the tunnel, the rain) stays separate, as `docs/story/the-far-side.md` keeps it.
+
+## 9. How it meets Five Cold Nights, Home Ground and Tin Town
+
+**Five Cold Nights.** Calls come from the start of the game, between the nights, whenever the player roams free (4.3);
+each night and each of its missions holds them off. Trade works as it does at any time: a player who has hens can sell
+eggs. No written night changes, and the springs (7.5) are the one thing that can change how a night drives. What the
+act leaves, the radio reads: the ending's mark sets who the trouble is (the Ash Men at War party after "The hearth
+holds, alone"; Clinker's riders after "Shared fire"), the Walkers' word decides whether Rell's people are callers and
+friends with a whistle, Dot's word decides how Dot greets the player, and a tower built on the fourth day is a lookout
+with its keeper. The act's lamps, brand, Hand Flamer, smotherers and throwers are the Ash Men's hold-out on foot, so a
+player who learnt the fourth night knows how to fight one.
 
 **Home Ground.** It is the land's farm and its fort. Eggs and water come from it. Its order board stays as it is.
-Its builders raise a player's second and later marks. About one raid in three is a big night in waves, and a mast at
-home turns a due raid into a call (6.5). The goods the player sells pay into the wallet the outing already settles,
-and nothing new is added to Home Ground's own record.
+Its builders raise a player's second and later marks. Its raids grow with the Road Rats' feud, and it grows from a
+place he defends into a place that defends itself (section 8); a mast at home turns a due raid into a call (6.5). The
+goods the player sells pay into the wallet the outing already settles. Home Ground's own record gains only the timber
+builds of section 8.5.
 
 **Tin Town.** Moss sells fuel drums and buys back a drum that comes home unsold. Odessa buys parts. Tin Town's set is
 where the player hears who wants what. Tin Town is never the place of a radio hold-out: its fights belong to Five
 Cold Nights and to Auntie Solder's fence, which are written and tuned. After a market has been held there, its gate
-buys all four goods (3.3). The arcade and the mission board are untouched.
+buys all four goods (3.3). Odessa and the arcade's keeper stand on the goodwill ladder (section 7), and the mission
+board keeps its newest job back for a good citizen (7.3).
 
-## 8. What is saved, and what never is
+## 10. What is saved, and what never is
 
 | Kept | Where | Card |
 | --- | --- | --- |
 | What each place has been brought, by good and night, and which wants the player has heard | `world.open.trade` (new, optional) | RADIO-WANTS |
 | The marks: spot, kind, name, stage, keeper | `world.open.built` (new, optional), and the ledger's `made` | RADIO-LOOKOUT |
 | The one load an outpost keeps | Its row in `world.open.built` | RADIO-OUTPOST-MAST |
+| Good turns, one sentence each | The ledger's marks, `turn/<people>/<number>` | RADIO-GOODWILL |
+| Tyres and springs fitted, for each car | `world.open.car.fitted` (new, optional) | RADIO-FORGE-UPGRADES |
+| The braced gate, firing steps, gatehouse and tall tower | Home Ground's record, as its builds are kept | RADIO-HOME-TIMBER |
 | Words, favours, feuds, promises, marks in plain words, scrap | The ledger and the open record, through the effects that exist | Each card |
 
-**Never saved:** a load in a vehicle (3.1), a call in progress, a hold-out in progress, pick-ups, which raid is a big
-night (a named draw), the radio's timing within a sitting. A load left at the player's outpost is the one load that is
-kept. A save from before these cards loads unchanged, because both new parts are optional and start empty. The cards
+**Never saved:** a load in a vehicle (3.1), a call in progress, a hold-out in progress, pick-ups, how many waves a
+raid brings (read from the feud), which keeper stands where (a fixed rule), the radio's timing within a sitting. A
+load left at the player's outpost is the one load that is kept. A save from before these cards loads unchanged,
+because every new part is optional and starts empty. The cards
 that add to the save get one independent review, as Kyle's rule asks of anything that touches saves, money or pay.
 
-## 9. The storylines, through facts
+## 11. The storylines, through facts
 
 The radio's tables name places, people and facts. They never name a storyline's file, and no storyline's file names
 the radio. Each line below is a fact a storyline writes and the radio reads, or the other way round, and each has an
-answer when the fact was never written: the radio plays as section 3 to 6 say.
+answer when the fact was never written: the radio plays as sections 3 to 8 say.
 
 | Storyline | What it gives the radio | What the radio gives it |
 | --- | --- | --- |
@@ -619,61 +899,76 @@ answer when the fact was never written: the radio plays as section 3 to 6 say.
 | **The ash wagon** | The tithe ended: the Walkers' wants ease. The Ash Men's feud chooses the Ash trouble | |
 | **Whose tools** | The Glasshouse and the Bus Ring at odds (`hostileTo`): standing with one in a hold-out makes the other Wary, said aloud by somebody, as the open land's rule already says | |
 | **The runaway** | The boy at Tin Town: in an Ash Men's hold-out, he says which approach they will use first | |
-| **The dog that came back** | The dog at Home Ground barks twenty seconds before each wave of a big night | |
+| **The dog that came back** | The dog at Home Ground barks twenty seconds before each wave of a raid, and Slack shuts the gate when it does | |
 | **Dace goes looking** | Dace's pickup carries four loads. A site Dace finds can hold a building spot after Claude's drive | |
 
-## 10. The build cards, in order
+## 12. The build cards, in order
 
-Ten cards, each one lane round, in two lanes that run side by side and then join. Every card is behind a new switch,
-`scablands-radio` (`dev`), as well as `story-choices`; the Home Ground cards are also behind `home-ground`. Each card
-registers the sounds it names as aliases of sounds the game has, as Home Ground's cards do, and holds the
-`sound-bank` lock while it does. The three cards that add to the save hold `save-shape`. Two cards that hold the same
+Fifteen cards, each one lane round, in four lanes that run side by side and then join. Every card is behind a new
+switch, `scablands-radio` (`dev`), as well as `story-choices`; the Home Ground cards are also behind `home-ground`.
+Each card registers the sounds it names as aliases of sounds the game has, as Home Ground's cards do, and holds the
+`sound-bank` lock while it does. The five cards that add to the save hold `save-shape`. Two cards that hold the same
 lock take turns, so the lanes overlap where their locks allow.
 
 ```
- trade lane:  RADIO-GOODS --> RADIO-WANTS ---------------------+
-                   |                                           v
- fight lane:  RADIO-HOLDOUT-RULE --> RADIO-HOLDOUT-HOME --> RADIO-CALLS --> RADIO-CALLS-PLACES --+
-                   |                                       (first slice:                        |
-                   |                                        Kyle's eggs)                        v
- marks lane:  (after RADIO-GOODS) RADIO-LOOKOUT --> RADIO-RIM                       RADIO-MARKS-TROUBLE
-                                        |                                                  ^
-                                        +--> RADIO-OUTPOST-MAST ---------------------------+
+ (every name starts RADIO-)
+
+ trade lane     GOODS --> WANTS --> LOOKOUT --> RIM --> OUTPOST-MAST -----------------+
+                             \                                                        |
+ fight lane     HOLDOUT-RULE --> HOLDOUT-HOME --> CALLS --> CALLS-PLACES -------------+
+                                      |             |                                 |
+ goodwill lane                        |             +--> GOODWILL --> FORGE-UPGRADES  |
+                                      |                     |                         |
+                                      |                     +--> ARCADE-TREAT         |
+                                      |                          (after ARCADE-CABINET-1)
+ home lane                            +--> HOME-KEEPERS --> HOME-TIMBER               |
+                                                |                                     v
+                                                +----------------------------> MARKS-TROUBLE
 ```
 
-The marks cards are built by the trade lane's session once its first two cards are done, so two sessions build all
-ten.
+CALLS needs WANTS as well as HOLDOUT-HOME, because a call of the kind "short of something" is an errand. The marks
+cards are built by the trade lane's session once its first two cards are done.
 
 | | Card | What a player can do when it merges | Needs | Saves or pay |
 | --- | --- | --- | --- | --- |
 | 1 | **RADIO-GOODS** | Pack eggs and fill water cans at Home Ground, take parts from wrecks, carry one load in the car and ten on the flatbed, crack eggs on a jump | Nothing | No (off-switch rules) |
 | 2 | **RADIO-WANTS** | Sell a load at seven places, each wanting different goods that change with what happens; take and keep an errand; buy a drum from Moss; hear the wants at Tin Town's set; see them on the big map | 1 | Yes: `open.trade`, scrap. Review |
 | 3 | **RADIO-HOLDOUT-RULE** | Nothing yet: the hold-out's rule, its tables and its pick-ups, measured on Easy | Nothing | Design numbers. Review |
-| 4 | **RADIO-HOLDOUT-HOME** | Fight a big night at Home Ground in waves, with pick-ups, from the car, the tower or on foot | 3 | Pay (loot). Review |
-| 5 | **RADIO-CALLS** | Hear a call on the radio, answer it or not, and fight a hold-out at Dot's diner; mend a broken-down cart; chase off riders. **First slice for Kyle** | 2 and 4 | Pay (scrap from wrecks). Review |
+| 4 | **RADIO-HOLDOUT-HOME** | Meet Home Ground's raids in waves, sooner and in more waves as the Road Rats' feud grows, with pick-ups, from the car, the tower or on foot | 3 | Pay (loot). Review |
+| 5 | **RADIO-CALLS** | Hear a call about every 15 minutes from the first day, answer it or not, and fight a hold-out at Dot's diner; mend a broken-down cart; chase off riders. **First slice for Kyle** | 2 and 4 | Pay (scrap from wrecks). Review |
 | 6 | **RADIO-CALLS-PLACES** | Be called to the Glasshouse, Radio Hill, the Bus Ring, the ships and Old Tam, each with its own layout for a hold-out | 5 | No |
-| 7 | **RADIO-LOOKOUT** | Build a lookout and a beacon by hand at a building spot, name it, and see the big map filled in round it and the beacon's light at night | 1 | Yes: `open.built`. Review |
-| 8 | **RADIO-RIM** | Drive up to the Rim, build there, and watch the big map unroll from it | 7 | No |
-| 9 | **RADIO-OUTPOST-MAST** | Build an outpost to save at and a mast that brings farther places into reach | 7 | Save points read `open.built`, which keeps the load left at an outpost. Review |
-| 10 | **RADIO-MARKS-TROUBLE** | Defend a mark against riders and mend it after; be called home to a raid at Home Ground's fence | 6 and 9 | Home raid settled while away. Review |
+| 7 | **RADIO-GOODWILL** | Be remembered for every good turn; see a people's prices fall step by step to nothing; be first in line when things are short; get Dot's, Hetty's, Marigold's and Gasket's favours | 5 | Pay (prices). Review |
+| 8 | **RADIO-FORGE-UPGRADES** | Have Odessa fit sand tyres and then new springs to any car he brings, faster on loose and rough ground, with a steadier ember | 7 | Yes: `open.car.fitted`. Review. Race replays unchanged |
+| 9 | **RADIO-ARCADE-TREAT** | Be treated to a second arcade cabinet with a completely different game, free for good | 7 and ARCADE-CABINET-1 | Scores. Review |
+| 10 | **RADIO-HOME-KEEPERS** | Watch the people who moved in keep their posts in a raid, hear what to build next, and win a raid without firing a shot | 4 | Pay (what a raid costs and leaves). Review |
+| 11 | **RADIO-HOME-TIMBER** | Build a braced gate, firing steps, the gatehouse and the tall tower with timber, and work the egg thrower from the top | 10 | Yes: Home Ground's record. Review |
+| 12 | **RADIO-LOOKOUT** | Build a lookout and a beacon by hand at a building spot, name it, and see the big map filled in round it and the beacon's light at night | 1 | Yes: `open.built`. Review |
+| 13 | **RADIO-RIM** | Find the Rim, climb it across the face, build there, and watch the big map unroll from it | 12 | No |
+| 14 | **RADIO-OUTPOST-MAST** | Build an outpost to save at and a mast that brings farther places into reach | 12 | Save points read `open.built`, which keeps the load left at an outpost. Review |
+| 15 | **RADIO-MARKS-TROUBLE** | Defend a mark against riders and mend it after; be called home to a raid that the keepers hold until he comes | 6, 10 and 14 | Home raid settled while away. Review |
 
 **The first slice is cards 1 to 5,** which make Kyle's half hour. Claude plays it by hand on the laptop as soon as
-card 5 has merged, and Kyle and Gratian can try it then. Cards 6 to 10 follow while they play.
+card 5 has merged, and Kyle and Gratian can try it then. **The second slice is cards 7, 8 and 10:** goodwill that
+pays, the tyres and springs, and the keepers. The rest follow while they play.
 
-**Each card's checks** are on its own page in `docs/board/cards/`. Four new suites carry the line:
-`tools/test-radio-trade.mjs`, `tools/test-radio-holdout.mjs`, `tools/test-radio-calls.mjs` and
-`tools/test-radio-marks.mjs`, each written by the first card that needs it and added to by the cards after.
+**Each card's checks** are on its own page in `docs/board/cards/`. Six new suites carry the line:
+`tools/test-radio-trade.mjs`, `tools/test-radio-holdout.mjs`, `tools/test-radio-calls.mjs`,
+`tools/test-radio-goodwill.mjs`, `tools/test-radio-home.mjs` and `tools/test-radio-marks.mjs`, each written by the
+first card that needs it and added to by the cards after.
 
-## 11. Left for later
+## 13. Left for later
 
 - A hold-out at Tin Town itself, and moving the beacon's watch onto the hold-out form: each is a card of its own when
   a storyline needs it.
-- Timber as a fifth good, which waits for the forest (Kyle's order of 8 December: the forest comes later).
+- The forest on the Far Side, and timber as a fifth good, with the cards section 8.6 lists (Kyle's order of 8
+  December: the forest comes later).
+- More favours on the ladder (7.4) as more people are written, each a row of the same table.
+- The arcade's second game itself, settled on RADIO-ARCADE-TREAT after the first cabinet has been played.
 - Level 2 marks braced with timber, as Home Ground's buildings get them.
 - Marks that friends keep and grow, the way a camp grows into an outpost (`open-scablands.md` section 20), which waits
   for the join with the town.
 
-## 12. New names
+## 14. New names
 
 | Name | What it is |
 | --- | --- |
@@ -684,18 +979,25 @@ card 5 has merged, and Kyle and Gratian can try it then. Cards 6 to 10 follow wh
 | **A call** | A message on the radio from somebody in trouble |
 | **The hold-out** | The fight of growing waves for a place's heart |
 | **The heart** | The one thing a hold-out guards |
-| **A big night** | A Home Ground raid fought as a hold-out |
+| **A raid in waves** | A Home Ground raid of two or more waves, fought as a hold-out (8.2) |
+| **A good turn** | A thing done for a people that its people remember (7.2) |
+| **The ladder** | Strangers, Friendly, Sworn, One of us, Family: what goodwill brings, step by step (7.3) |
+| **Sand tyres, new springs** | Odessa's favours for the car, acting in the open Scablands and the story only (7.5) |
+| **A keeper, a post** | A person who has moved in to Home Ground, and the defence that person keeps in a raid (8.4) |
+| **The tall tower** | Home Ground's timber tower, about 10 m high (8.5) |
 | **A pick-up** | A thing dropped in a hold-out that makes the player stronger until it ends |
 | **A building spot** | A place where a mark can stand |
 | **Lookout, beacon, outpost, mast** | The four marks on the land |
 | `wrecker` | A Road Rat on foot with a crowbar, a row of the foot fight's table |
 | `calls` | The radio, as a system on the list of holds |
 | `scablands-radio` | The switch for the whole line |
-| `trade/`, `radio/`, `holdout/`, `built/` | The beginnings of the marks and ids the line writes, so a reader knows who wrote them |
+| `trade/`, `radio/`, `holdout/`, `built/`, `turn/`, `goodwill/` | The beginnings of the marks and ids the line writes, so a reader knows who wrote them |
 
 **Sound cues**, named by the cards that add them, in `src/world/open/open-cues.js`: `open.trade.load` (a crate set
 down), `open.trade.crack` (eggs cracking), `open.trade.splat` (the windscreen), `open.trade.drum.burst`,
 `open.trade.sold` (scrap counted onto a counter), `open.radio.call` (the set crackling into a voice),
 `open.radio.answer`, `open.holdout.horn` (a wave coming, from its side), `open.holdout.wave.broken`,
 `open.holdout.pickup`, `open.holdout.third` (the over-the-top moment), `open.holdout.won`, `open.holdout.lost`,
-`open.built.stage`, `open.built.flag`, `open.built.beacon.lit`, `open.map.unroll`.
+`open.built.stage`, `open.built.flag`, `open.built.beacon.lit`, `open.map.unroll`, `open.goodwill.step` (a step
+reached), `open.forge.fitted` (wheels swapped in the bay), `open.arcade.unveil` (the sheet pulled off),
+`home.raid.keepers` (the keepers' cheer), `home.tall.stage`.

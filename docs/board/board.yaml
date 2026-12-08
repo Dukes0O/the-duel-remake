@@ -1349,8 +1349,8 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-DESIGN.md"
 
-  # The radio's ten build cards, from RADIO-DESIGN (docs/story/the-radio.md section 10). The first two wait until
-  # the director has taken the design's summary to Kyle.
+  # The radio's fifteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
+  # answers of 8 December. The first two wait until the director has taken the revised summary to Kyle.
   - id: RADIO-GOODS
     title: "The radio, trade 1: eggs, water, fuel and parts as loads carried in the car and on the flatbed"
     owner: "claude-cloud"
@@ -1387,7 +1387,7 @@ tasks:
     details: "docs/board/cards/RADIO-HOLDOUT-RULE.md"
 
   - id: RADIO-HOLDOUT-HOME
-    title: "The radio, fight 2: about one raid in three at Home Ground becomes a big night in waves"
+    title: "The radio, fight 2: Home Ground's raids in waves, sooner and in more waves as the Road Rats' feud grows"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
@@ -1398,7 +1398,7 @@ tasks:
     details: "docs/board/cards/RADIO-HOLDOUT-HOME.md"
 
   - id: RADIO-CALLS
-    title: "The radio, calls: a call on the radio, answered or not, and a hold-out at Dot's diner (first slice for Kyle)"
+    title: "The radio, calls: a call about every 15 minutes from the first day, answered or not, and a hold-out at Dot's diner (first slice for Kyle)"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
@@ -1419,6 +1419,61 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-CALLS-PLACES.md"
 
+  - id: RADIO-GOODWILL
+    title: "The radio, goodwill: good turns remembered, prices that fall step by step, first in line, and favours from Dot, Hetty, Marigold and Gasket"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-CALLS]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-GOODWILL.md"
+
+  - id: RADIO-FORGE-UPGRADES
+    title: "The radio, goodwill: Odessa fits sand tyres and new springs, faster on loose and rough ground with a steadier ember, open land only"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODWILL]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
+
+  - id: RADIO-ARCADE-TREAT
+    title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODWILL, ARCADE-CABINET-1]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
+
+  - id: RADIO-HOME-KEEPERS
+    title: "The radio, home: the people who moved in keep posts in a raid, so the ground holds with less of the player"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-HOLDOUT-HOME]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
+
+  - id: RADIO-HOME-TIMBER
+    title: "The radio, home: timber builds a braced gate, firing steps, the gatehouse and a tall tower that works the egg thrower"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-HOME-KEEPERS]
+    locks: [save-shape, sound-bank, walk-solids]
+    details: "docs/board/cards/RADIO-HOME-TIMBER.md"
+
   - id: RADIO-LOOKOUT
     title: "The radio, marks 1: build a lookout and a beacon by hand at a building spot, and name it"
     owner: "claude-cloud"
@@ -1431,7 +1486,7 @@ tasks:
     details: "docs/board/cards/RADIO-LOOKOUT.md"
 
   - id: RADIO-RIM
-    title: "The radio, marks 2: the Rim at the land's edge, the first building spot, and the big map unrolling from it"
+    title: "The radio, marks 2: find the Rim, the cliff nearest Tin Town that a car climbs across the face, build there, and unroll the big map"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
@@ -1459,7 +1514,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "backlog"
-    needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST]
+    needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST, RADIO-HOME-KEEPERS]
     locks: [sound-bank]
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
 
