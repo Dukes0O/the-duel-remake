@@ -41,32 +41,36 @@ down out of the dark on bikes and buggies, each heading for one section of the w
   full. Each shot takes one. A raider who is shot drops the scrap he was made of, and the pieces tumble down the screen.
   The cart catches a piece by being under it, and the piece goes back in the hopper. A piece that falls past the cart
   is lost. With an empty hopper the gun only clicks, so the player has to catch to fight. When the hopper is empty and
-  no scrap is falling, the town's yard throws one piece up onto the screen every second and a bit, so a go can never
-  stall. In the best-known game of this kind (Space Invaders) shots are free and a block of aliens marches from side to
+  no scrap is falling, the town's yard throws one piece up onto the screen near the cart every second, so a go can
+  never stall. In the best-known game of this kind (Space Invaders) shots are free and a block of aliens marches from side to
   side; here every shot is paid for and caught back, and each raider rides his own weaving line at one section of the
   wall.
-- **The wall and the carts.** The wall has seven sections of three planks each. A raider who reaches the wall rams
+- **The wall and the carts.** The wall has seven sections of four planks each. A raider who reaches the wall rams
   his section and knocks out one plank. A raider who reaches a section with no planks left rides through into Tin
   Town, and that costs a cart. A firepot that hits the cart also costs a cart; one that hits the wall knocks out a
   plank. The player has three carts. A new cart comes with a full hopper. The go ends when the last cart is lost.
-- **Raiders and points.** A bike takes one shot, is worth 10 and drops one piece. A buggy takes two shots, is worth
-  25, drops two pieces and throws firepots at the cart. A firepot can be shot for 5. Every fourth wave the war rig
-  crosses the top of the screen as well: twelve shots, 250 points, six pieces, and firepots of its own. A caught piece
-  is worth 2. A cleared wave pays 10 for every plank still standing, and then one plank goes back on the weakest
-  section. An extra cart comes at every 3,000 points, five carts at most.
-- **How a go grows harder.** Wave n sends 6 + 2n raiders (30 at most). Bikes ride at 24 + 4n screen points a second
-  and buggies at 18 + 3n. The gap between arrivals shortens from 1.4 seconds by a tenth each wave, to 0.4 at the least.
-  Buggies are a tenth of a wave at wave 1 and up to six tenths later, and each throws its firepots faster as the waves
-  go on. A player who stands still loses in about a minute and a half; a beginner lasts two or three minutes; it takes
-  real catching to see wave 8. The numbers are tuned in the suite, which checks that each wave asks more than the one
-  before, and the change note gives the go lengths measured.
+- **Raiders and points.** A bike takes one shot, is worth 10 and drops two pieces. A buggy takes two shots, is worth
+  25, drops three pieces and throws firepots at the cart, aimed near it but never dead on. A firepot can be shot for
+  5. Every fourth wave the war rig crosses the top of the screen as well: twelve shots, 250 points, eight pieces, and
+  a firepot of its own every 1.4 seconds; it drives off unpaid when its wave's riders are spent. A caught piece is
+  worth 2. A cleared wave pays 10 for every plank still standing, and then two planks go back on the weakest
+  sections. An extra cart comes at every 3,000 points, five carts at most.
+- **How a go grows harder.** Wave n sends 4 + 2n raiders (30 at most), so wave 1 is six bikes. Bikes ride at
+  20 + 2.5n screen points a second (72 at most) and buggies at 16 + 2n (58 at most). The gap between arrivals is
+  1.7 seconds less a tenth for each wave, to 0.5 at the least. Wave 1 has no buggies; from wave 2 they are a tenth of
+  a wave, growing by a tenth each wave to six tenths, and their firepots come faster and fall faster as the waves go
+  on. Measured with the finished rules, over six seeds: a player who stands still loses in 39 to 65 seconds (wave 2
+  or 3); one who holds fire and never moves lasts 53 to 75 seconds; one who chases the nearest raider and fires
+  without stopping lasts 55 to 78 seconds (wave 3 or 4); one who catches scrap and dodges firepots lasts 106 to 169
+  seconds and reaches wave 5 to 8. The suite checks that each wave asks at least as much as the one before, and more
+  up to wave 10.
 - **What a player sees.** The cabinet's screen is drawn in code on a canvas at 224 by 288 points, scaled up with hard
   pixel edges: a black night, a rust wall, a bone-white cart, red raiders, yellow firepots and grey scrap, with
   SCORE and HIGH at the top, the wave under them, and the hopper and spare carts along the bottom. The letters are a
   small block alphabet drawn in code, not a font.
 - **What a player hears.** Short beeps made in code with the browser's sound maker, no sound files: `arcade.scrap-in`
-  (the price drops into the slot), `arcade.shot`, `arcade.empty` (the click of an empty hopper), `arcade.raider-down`,
-  `arcade.catch`, `arcade.wall-hit`, `arcade.cart-lost`, `arcade.wave`, `arcade.rig`, `arcade.extra-cart`,
+  (the price drops into the slot), `arcade.shot`, `arcade.empty` (the click of an empty hopper), `arcade.raider-hit`
+  (a buggy or the rig takes a shot and rides on), `arcade.raider-down`, `arcade.pot-down`, `arcade.catch`, `arcade.wall-hit`, `arcade.cart-lost`, `arcade.wave`, `arcade.rig`, `arcade.extra-cart`,
   `arcade.game-over` and `arcade.high-score`. None plays while the game is muted or paused. Paying in the shed
   uses the open land's existing `open.scrap.paid`.
 - **Controls.** Left and right arrows, or A and D, move the cart. Space or F fires, and holding it keeps firing.
@@ -92,21 +96,34 @@ use), in the moment the go starts. With too little scrap the cabinet takes nothi
 "A go on the cabinet costs 10 scrap. You have 4, so you need 6 more."
 
 **The high-score board** keeps eight rows of three initials, a score and the wave reached. It starts with Tin Town's
-people on it (Odessa, Auntie Solder, Moss, Finch, Dot, Cinder, Wim and Tally) so that there is a score to beat. It is
-kept in the browser's game storage under its own key, `duel_arcade_board_v1`, the way the sound and picture settings
-are kept: one board for the laptop, shared by Kyle and Gratian whichever career is playing, and in no career's save.
-So the cabinet's only change to a career is the scrap it takes. The board is read by the cabinet itself: its screen in
+people on it (Odessa, Auntie Solder, Moss, Finch, Dot, Cinder, Wim and Tally, from 4,000 down to 150) so that there is
+a score to beat, and even a first go in which the player never moves makes the bottom row. It is
+kept in the browser's game storage under its own key, `duel_arcade_hold_the_wall_v1`, beside the sound and picture settings:
+one board for the laptop, shared by Kyle and Gratian whichever player is driving, and in no player's profile. A career
+backup copies it along with those settings. So the cabinet's only change to a player's progress is the scrap it takes. The board is read by the cabinet itself: its screen in
 the shed shows the board between goes, and the board shows again after each go. A damaged or unreadable entry shows
 the starting board and is written over only by the next score. The checks give the board memory-only storage.
+
+**The owner, and room for a second game** (Kyle's note of 8 December 2026). The cabinet is Odessa's. She found it
+dead at the Dead Mall, carried it home and made it run, and its marquee says so under the game's name: MADE GOOD BY
+ODESSA. Later, Odessa may treat a player Tin Town thinks well of to a second game, a new one and quite different; this
+card does not build that offer or that game. The cabinet is built so a second game needs no rework: a game is one entry
+in `src/arcade/arcade-games.js` (its rules, its price, its board's own key, its starting board) and one in
+`src/arcade/arcade-screens.js` (its pictures, sounds and help line), and the open land's part says which game the
+cabinet plays. The cabinet's screen, its model in the shed, the part and the talk that carries a go take a game by its
+id and name no game of their own. Every game plays on the same 224 by 288 screen with the same controls, and each
+keeps its own board.
 
 **How it is reached.** Behind `tin-town-arcade` (`dev`), which needs `story-choices` for the sheds. Walking up to the
 cabinet inside the shed shows "Press F to play Hold the Wall for 10 scrap." F starts a go. The cabinet's screen opens
 in the shape of a talk, so the land and the player stand still while it is up, as they do at the mission board, and
 it closes back into the shed when the go and the initials are done.
 
-**Files.** The game's rules are in `src/arcade/hold-the-wall.js` and the cabinet's price and board in
-`src/arcade/cabinet-rule.js`, both pure (no DOM, no Three.js). The screen and its sounds are in `src/arcade/`; the
-open land's part is `src/world/open/parts/arcade.js` and the cabinet's model is `src/world/open/arcade-view.js`. The
+**Files.** The game's rules are in `src/arcade/hold-the-wall.js`, the list of games and the owner in
+`src/arcade/arcade-games.js`, and the price and boards in `src/arcade/cabinet-rule.js`, all pure (no DOM, no
+Three.js). Hold the Wall's pictures and sounds are in `src/arcade/hold-the-wall-screen.js`; the cabinet's own screen,
+drawing, sounds and controls are the other files in `src/arcade/`; the open land's part is
+`src/world/open/parts/arcade.js` and the cabinet's model is `src/world/open/arcade-view.js`. The
 hooks: one line each in `src/world/open/parts.js`, `src/world/open/open-view.js`, `src/story/talk.js` and the world
 HUD's prompt, a small hand-over in `src/story/talk-view.js`, the switch, and the Preview launcher.
 

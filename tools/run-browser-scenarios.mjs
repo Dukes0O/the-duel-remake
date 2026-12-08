@@ -124,6 +124,9 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-home-fix-d'], paths:['src/world/open/home-rule.js','src/world/open/home-vane-rule.js','src/world/open/parts/home.js']},
   {prefixes:['look-mission-board'], paths:['src/world/open/parts/mission-board.js','src/story/mission-board-read.css',
     'src/story/mission-board-ui.js','src/story/mission-board-look.js','src/story/talk-view.js']},
+  // ARCADE-CABINET-1: the cabinet in the forge shed, its screen and a go played through the talk view.
+  {prefixes:['look-arcade-cabinet'], paths:['src/arcade/','src/world/open/arcade-view.js','src/world/open/arcade-place.js',
+    'src/world/open/parts/arcade.js','src/story/talk-view.js','src/story/talk.js']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
   {prefixes:['look-iron-line'], paths:['src/world/iron-line-scene.js','src/world/iron-line-layout.js','src/world/iron-line.js',

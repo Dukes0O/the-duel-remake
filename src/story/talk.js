@@ -74,6 +74,14 @@ function boardNote(note) {
     summary: String(note.summary ?? ''), time: String(note.time ?? ''), fresh: note.fresh === true};
 }
 
+// ARCADE-CABINET-1: a talk that is the cabinet's screen says which game, which go, its seed and its price, and
+// nothing more. The cabinet's screen knows the games by these ids (src/arcade/arcade-games.js).
+function cabinetGo(cabinet) {
+  const whole = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  const game = typeof cabinet.game === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(cabinet.game) ? cabinet.game : '';
+  return {game, go: whole(cabinet.go), seed: whole(cabinet.seed) >>> 0, price: whole(cabinet.price)};
+}
+
 // The open-land rule supplies fresh limits after confirming. Keep other rows' selections in range.
 export function refreshTalkAmounts(scene, state, confirmed = []) {
   const amounts = Object.fromEntries((scene.amounts ?? []).map(row =>
@@ -120,6 +128,7 @@ export function talkScreen(scene, state, facts = []) {
     ...(scene.choiceHint ? {choiceHint: scene.choiceHint} : {}),
     ...(Array.isArray(scene.news) ? {news: scene.news.map(String)} : {}),
     ...(scene.walking ? {walking: true} : {}),
+    ...(scene.cabinet ? {cabinet: cabinetGo(scene.cabinet)} : {}),
     thoughts: state.phase === 'thoughts' ? scene.thoughts.slice(0, state.index + 1) : [],
     stocks: Object.fromEntries(['embers', 'gas'].filter(key => Number.isFinite(scene.stocks?.[key])).map(key => [key, scene.stocks[key]]))};
 }
