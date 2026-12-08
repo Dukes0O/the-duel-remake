@@ -1322,6 +1322,30 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-CABINET-1.md"
 
+  - id: SHOW-NIGHT-EGG-LOCK
+    title: "Show Night opens once the player has found the Wasteland's easter egg; a player who has played it keeps it"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop helper), since 8 December 2026, on branch lane/SHOW-NIGHT-EGG-LOCK"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SHOW-NIGHT-EGG-LOCK.md"
+
+  - id: SHOW-NIGHT-CHALLENGE
+    title: "A Show Night challenge from inside the Scablands: a friendly rivalry with rivals or his own townsfolk (design, then cards)"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "S"
+    status: "backlog"
+    needs: [RADIO-DESIGN]
+    locks: []
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE.md"
+
   - id: RADIO-DESIGN
     title: "The radio: trade and trouble in the open Scablands, a hold-out fight of growing waves, and marks that stay on the land (design and cards)"
     owner: "claude-cloud"
