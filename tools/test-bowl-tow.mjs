@@ -223,7 +223,7 @@ for (const [kind, sourceKind] of [['car', 'junkCar'], ['bus', 'bowlBus']]) {
     wait(run, dt);
   }
   ok(run.events.some(event => event.bowlTow?.phase === 'snap'), 'the cable snaps');
-  ok(said(run, 'tow.snapped') && /press G/.test(BIG_MO['tow.snapped']), 'and Big Mo says how to fire it again');
+  ok(said(run, 'tow.snapped') && /fire the hook again/.test(BIG_MO['tow.snapped']), 'and Big Mo says how to fire it again');
   ok(prop.lateral < outside.wall && !prop.bowlHooked, 'the car never passes through the wall');
 }
 
