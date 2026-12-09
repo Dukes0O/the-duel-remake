@@ -37,7 +37,10 @@ Ratchet's walking outlines (`tools/ratchet-outlines.mjs`), so none of them moved
 marked as walked through. `packedRatchet()` still equals `RATCHET_WALK` (the comparison `test-walk-solids` makes). A
 crate left unmarked makes that comparison fail, so the check is a real one.
 
-**Checks**, with `origin/integration/wasteland` merged in at f43331503 (branched from `cloud/WALL-DRESS-LOOK`):
+**Checks**, with `origin/integration/wasteland` merged in at f43331503 (branched from `cloud/WALL-DRESS-LOOK`). After
+integration moved to f84e8ca2f (ARCADE-CABINET-1, no file in common), it was merged again and the guards, both node 22
+suites, the town, Nest, people and board suites, `test-browser-scenarios`, the outline comparison and the build were run
+again on the merge: all pass.
 
 - The four guards: all pass. Core passes 804 checks.
 - `test-world-composition` and `test-deep-look-zone` under node 22: pass.
