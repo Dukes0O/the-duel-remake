@@ -1,5 +1,7 @@
 # ARCADE-CABINET-1, round 1
 
+Status: ready to merge
+
 Built by Claude in a cloud lane, 8 and 9 December 2026, on `cloud/ARCADE-CABINET-1`. New switch: `tin-town-arcade`
 (dev, off); it needs `story-choices` for the sheds. The design is the card's (`docs/board/cards/ARCADE-CABINET-1.md`),
 settled before the code, with Kyle's two notes of 8 December (the owner, and the cabinet as a launcher) settled on the
@@ -51,14 +53,13 @@ The card was kept in step as the design moved, so it reads as built. Three small
 
 ## Checks
 
-All on `cloud/ARCADE-CABINET-1` with `integration/wasteland` merged in (merge `39db28b7d`; the branch was level with it
-at the end). The game's code is the same at `89f73a22d` and `3f181abd1`; the last commit changes only the look scene and
-its sheet.
+All after the integration review's fixes (`8923d23c9`), on the merge of current `integration/wasteland` into the branch
+(`60bef8ee5`; the two commits it brought touch only the board's pages).
 
 - The four guards (`node tools/run-tests.mjs --jobs 4 --filter core --filter test-replays --filter test-combat-replays
-  --filter test-world-composition`), on `3f181abd1`: 4 passed. Replay fingerprints 306 checks, combat replays 12, world
-  composition 65: every replay and world picture is the same as before.
-- `tools/test-arcade-cabinet.mjs`: 251 checks passed. `tools/test-arcade-games.mjs`: 197 checks passed for 1 game.
+  --filter test-world-composition`): 4 passed. Replay fingerprints 306 checks, combat replays 12, world composition 65:
+  every replay and world picture is the same as before.
+- `tools/test-arcade-cabinet.mjs`: 264 checks passed. `tools/test-arcade-games.mjs`: 197 checks passed for 1 game.
 - `test-feature-flags` (153 checks) and `test-preview-launcher` (25 checks): passed.
 - The older suites that name what the card changed, 25 in all with the four above: `test-story-talk`,
   `test-story-talk-input`, `test-talk-reads-whole`, `test-story-ui`, `test-story-hooks`, `test-world-hud`,
@@ -66,14 +67,15 @@ its sheet.
   `test-mission-board`, `test-home-ground`, `test-under-the-wall`, `test-town-hooks`, `test-browser-scenarios`,
   `test-browser-harness`, `test-build-update`, `test-repo-hygiene`, `test-repo-hygiene-rules` and `test-test-runner`:
   25 passed, 0 failed.
-- Browser scene `look-arcade-cabinet`, on `3f181abd1`: passed, 5 pictures, 0 warnings, 0 errors. The sheet is
-  `docs/board/looks/arcade-cabinet-1/round-1.jpg` (188 KB), with `round-1-review.md` beside it. Scrap in the scene: 60,
-  50 paid, 60 after Escape before the go, 50 after the played go; KYL on the board with the go's score.
-- Browser scene `arcade-games` (the contract, for every registry line), on the code of `89f73a22d`: passed. Hold the
-  Wall was ready 0.135 s after Space, held 60 frames a second, its own work took 0.5 ms or less in 95 frames of 100,
-  made no network request, paused and carried on, ended by itself after 56.2 s when left alone, scored 366, exited, and
+- Browser scene `look-arcade-cabinet`, on the code of `8923d23c9`: passed, 5 pictures, 0 warnings, 0 errors. The sheet
+  is `docs/board/looks/arcade-cabinet-1/round-1.jpg` (182 KB), with `round-1-review.md` beside it. Scrap in the scene:
+  60, 50 paid, 60 after Escape before the go, then F again once the price showed, 50 after the played go; KYL on the
+  board with the go's score.
+- Browser scene `arcade-games` (the contract, for every registry line), on the code of `8923d23c9`: passed. Hold the
+  Wall was ready 0.137 s after Space, held 59.9 frames a second, its own work took 0.5 ms or less in 95 frames of 100,
+  made no network request, paused and carried on, ended by itself after 56.3 s when left alone, scored 366, exited, and
   needed only the keyboard.
-- `npm run build`, on `3f181abd1`: passed; `dist/arcade/games/hold-the-wall/index.html` and its script are built.
+- `npm run build`: passed; `dist/arcade/games/hold-the-wall/index.html` and its script are built.
 
 ## Independent reviews
 
