@@ -8,7 +8,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Tools and saves, on branch cloud/CAREER-IMPORT-TOWNS"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/CAREER-IMPORT-TOWNS"
     needs: [SAVE-COPY-FILES]
     locks: [career-storage]
     details: "docs/board/cards/CAREER-IMPORT-TOWNS.md"
@@ -431,7 +431,7 @@ tasks:
     lane: "AUDIO"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Insane mode, on branch cloud/BOWL-SOUND"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Insane mode, on branch lane/BOWL-SOUND"
     waiting_on: "claude"
     needs: [BOWL-WALLS, BOWL-TRICKS, BOWL-OUT-SIM, BOWL-WEAPONS, BOWL-REX-2, BOWL-JUMP-EVENTS, BOWL-NIGHTS, BOWL-SOUND-CRUSH, BOWL-NIGHT-4, BOWL-FREESTYLE-NIGHTS]
     locks: [sound-bank]
@@ -456,7 +456,7 @@ tasks:
     lane: "UI"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Insane mode, on branch cloud/BOWL-INSANE-MODE"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Insane mode, on branch lane/BOWL-INSANE-MODE"
     needs: []
     locks: [bowl-night, save-shape]
     flag: "bowl-insane"
@@ -589,23 +589,23 @@ tasks:
     flag: "wasteland-town"
     details: "docs/board/cards/TOWN-STORE-RESTORE.md"
 
-  - id: FAR-RAIN
-    title: "Rain: the first anyone has seen out here"
-    owner: "claude-cloud"
+  - id: FAR-RAIN-LAPTOP-LOOK
+    title: "Rain on the laptop: frame time, colours and the first minute"
+    owner: "claude"
     lane: "UI"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Rain, on branch cloud/FAR-RAIN"
-    needs: ["TUNNEL-TRIAL"]
+    size: "S"
+    status: "ready"
+    needs: []
     locks: []
-    details: "docs/board/cards/FAR-RAIN.md"
+    details: "docs/board/cards/FAR-RAIN-LAPTOP-LOOK.md"
 
   - id: FAR-REGION
     title: "The Far Side: a new region through the tunnel"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "SIM"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line The Far Side, on branch cloud/FAR-REGION"
     needs: ["MACHINE-BORER"]
     locks: []
     details: "docs/board/cards/FAR-REGION.md"
@@ -739,11 +739,12 @@ tasks:
   # Left over from WALL-KEPT-LOOK (closed 8 December 2026).
   - id: WALL-DRESS-LOOK
     title: "Ratchet: the work jacket and the hung tag drawn on him"
-    owner: "claude"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-DRESS-LOOK"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -751,11 +752,12 @@ tasks:
 
   - id: WALL-ASKS-LOOK
     title: "Ratchet: Spanner drawn as herself, Dunk's chair with a back and a standing lamp, Sump seated in a pen with wire"
-    owner: "claude"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-ASKS-LOOK"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -1068,7 +1070,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-CARRY-VALVE-LAMP"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
@@ -1081,7 +1084,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/CREW-BOOT-SOLES"
     needs: []
     locks: ["crew-rig"]
     details: "docs/board/cards/CREW-BOOT-SOLES.md"
@@ -1094,7 +1098,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/NIGHT-2-OUTLINES-RECUT"
     needs: []
     locks: []
     details: "docs/board/cards/NIGHT-2-OUTLINES-RECUT.md"
@@ -1107,7 +1112,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-MOTION-HOME-SHEET"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-MOTION-HOME-SHEET.md"
@@ -1184,7 +1190,7 @@ tasks:
     lane: "QA"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/PEOPLE-STUDIES-RETIRE"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/PEOPLE-STUDIES-RETIRE"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-STUDIES-RETIRE.md"
@@ -1197,7 +1203,7 @@ tasks:
     lane: "RENDER"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/ARMOR-KIT-NO-BOXES"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/ARMOR-KIT-NO-BOXES"
     needs: []
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
@@ -1210,7 +1216,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Town parts, on branch cloud/TOWN-PARTS-REHOME"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Town parts, on branch lane/TOWN-PARTS-REHOME"
     needs: []
     locks: []
     details: "docs/board/cards/TOWN-PARTS-REHOME.md"
@@ -1223,7 +1229,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Town parts, on branch cloud/TOWN-SWITCH-SPLIT"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Town parts, on branch lane/TOWN-SWITCH-SPLIT"
     needs: []
     locks: []
     details: "docs/board/cards/TOWN-SWITCH-SPLIT.md"
@@ -1236,7 +1242,7 @@ tasks:
     lane: "DESIGN"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Tools and saves, on branch cloud/DOCS-STORY-CHECKS-TIDY"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/DOCS-STORY-CHECKS-TIDY"
     needs: []
     locks: []
     details: "docs/board/cards/DOCS-STORY-CHECKS-TIDY.md"
@@ -1249,7 +1255,7 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Tools and saves, on branch cloud/RELEASE-COVER-RULE-19"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/RELEASE-COVER-RULE-19"
     needs: []
     locks: []
     details: "docs/board/cards/RELEASE-COVER-RULE-19.md"
@@ -1262,7 +1268,7 @@ tasks:
     lane: "QA"
     size: "M"
     status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/RUNNER-RETIRE-OLD"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/RUNNER-RETIRE-OLD"
     needs: []
     locks: []
     details: "docs/board/cards/RUNNER-RETIRE-OLD.md"
@@ -1275,7 +1281,7 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/P4-AUDIO-PIN-TODAY"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/P4-AUDIO-PIN-TODAY"
     needs: []
     locks: []
     details: "docs/board/cards/P4-AUDIO-PIN-TODAY.md"
@@ -1288,7 +1294,7 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/JANITOR-RETIRED"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/JANITOR-RETIRED"
     needs: []
     locks: []
     details: "docs/board/cards/JANITOR-RETIRED.md"
@@ -1342,17 +1348,28 @@ tasks:
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
 
-  - id: ARCADE-CABINET-1
-    title: "The arcade in Tin Town: one cabinet with a game of our own in an old arcade style, paid in scrap, with a high-score board"
+  - id: ARCADE-CABINET-MENDS
+    title: "The arcade cabinet's leftovers: scrap kept on a quit, the world behind the cabinet, the pad during a go, how a new game waits"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "UI"
-    size: "M"
+    size: "S"
     status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/ARCADE-CABINET-1"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Arcade, on branch cloud/ARCADE-CABINET-MENDS"
     needs: []
     locks: []
-    details: "docs/board/cards/ARCADE-CABINET-1.md"
+    details: "docs/board/cards/ARCADE-CABINET-MENDS.md"
+
+  - id: RAIDER-DOWN-SOUND
+    title: "A raider going down is heard again: raider.down no longer waits on the retired wasteland2 switch"
+    owner: "claude"
+    model: "sonnet"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [sound-bank]
+    details: "docs/board/cards/RAIDER-DOWN-SOUND.md"
 
   - id: SHOW-NIGHT-EGG-LOCK
     title: "Show Night opens once the player has found the Wasteland's easter egg; a player who has played it keeps it"
@@ -1373,13 +1390,26 @@ tasks:
     cloud: "yes"
     lane: "DESIGN"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Show Night challenge, on branch cloud/SHOW-NIGHT-CHALLENGE"
     needs: []
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE.md"
 
   # The radio's fifteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
   # answers of 8 December. The first two wait until the director has taken the revised summary to Kyle.
+  - id: RADIO-DESIGN
+    title: "The radio, round 3: a reason to climb to the Rim, a chain of beacons, and price lists"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Radio design, on branch cloud/RADIO-DESIGN"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RADIO-DESIGN.md"
+
   - id: RADIO-GOODS
     title: "The radio, trade 1: eggs, water, fuel and parts as loads carried in the car and on the flatbed"
     owner: "claude-cloud"
@@ -1477,7 +1507,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "backlog"
-    needs: [RADIO-GOODWILL, ARCADE-CABINET-1]
+    needs: [RADIO-GOODWILL]
     locks: [sound-bank]
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
