@@ -1376,6 +1376,19 @@ tasks:
     flag: "arcade-preview"
     details: "docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md"
 
+  - id: ARCADE-RAIDER-RUN
+    title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "L"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "arcade-preview"
+    details: "docs/board/cards/ARCADE-RAIDER-RUN.md"
+
   - id: ARCADE-JUNK-GIANT
     title: "The arcade's second game: Junk Giant, two monsters of our own (one on the keyboard, one on the joystick) that climb, smash and eat their way through the Scablands' towns, the mechanics of the 1980s city-smashing machines"
     owner: "claude-cloud"
