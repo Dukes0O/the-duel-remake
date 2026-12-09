@@ -7,7 +7,7 @@ export const FIREWORKS = Object.freeze({
   // The results card waits this long, so the first shells are seen with a clear screen; they go on behind it.
   before: 4, shells: 20, every: .45, rise: .9, hang: 1.6,
   // Where a shell bursts, from the camera: how far ahead, how far to either side and how high above it.
-  ahead: 55, side: 28, low: 12, high: 26,
+  ahead: 55, side: 40, low: 7, high: 19,
   // How far the camera lifts its eyes while they go up, in metres at the point it looks at.
   lift: 5,
 });
