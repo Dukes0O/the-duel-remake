@@ -1,4 +1,4 @@
-# Watcher (seat name: Marlow)
+# Watcher (seat name: Halden)
 
 **Purpose.** Keep every line moving: spot ready branches, stalls and new questions, and wake the one session that
 needs to act.

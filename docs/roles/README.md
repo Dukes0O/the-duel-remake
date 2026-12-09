@@ -11,7 +11,7 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 | Director | Juno | the laptop session "Director Juno: direction, cards and the board" | Opus, high | [director.md](director.md) |
 | Integrator | Tamsin | the laptop session "Integrator Tamsin: merge the lanes' hand-backs" | Sonnet, medium | [integrator.md](integrator.md) |
 | Look judge | Argus | the laptop session "Look judge Argus: score every look sheet" | Opus, high | [look-judge.md](look-judge.md) |
-| Watcher | Marlow | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | [watcher.md](watcher.md) |
+| Watcher | Halden | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | [watcher.md](watcher.md) |
 | Session keeper | picked at its next start | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
 
 **Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
