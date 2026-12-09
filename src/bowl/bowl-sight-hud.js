@@ -13,7 +13,7 @@ export function sightReadout(state) {
   return {
     locked: missile.locked,
     range: Number.isFinite(missile.range) ? `${Math.round(missile.range)} m` : '',
-    words: loading ? 'Loading the next missile' : missile.locked ? 'LOCKED: left click to fire'
+    words: loading ? 'Loading the next missile' : missile.locked ? 'LOCKED: click to fire'
       : missile.target != null ? 'Hold it in the ring' : 'Left click fires. Right click or Esc lowers the sight.',
     loaded: loading ? 1 - missile.load / MISSILE_RULES.loadSeconds : 1,
   };

@@ -328,7 +328,7 @@ export const BIG_MO = Object.freeze({
   'tow.truck.tin-lizard': 'Did that truck just drag Tin Lizard into the crowd? Somebody give our driver a bonus!',
   'tow.truck.dragon-wagon': 'Did that truck just drag Dragon Wagon into the crowd? Somebody give our driver a bonus!',
   'tow.again': 'There goes another one, and the people up there had better make some room.',
-  'tow.snapped': 'The cable caught on something and snapped, so press G to fire it again.',
+  'tow.snapped': 'The cable caught on something and snapped, so fire the hook again.',
   'night.won': 'That is the end of the show, and what a show it was. Thank you all for coming, and that includes the dogs.',
   // A Turn Show go (BOWL-TURNS): one go each, so nobody is told to try again.
   'turn.open': 'Here comes the next driver, so give them a big cheer!',
