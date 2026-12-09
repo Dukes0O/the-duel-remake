@@ -18,7 +18,7 @@ import {ARCADE_GAMES, arcadeGame, gamePage} from '../arcade/registry.js';
 import {createCabinetLink, readAddress} from '../arcade/kit/cabinet-link.js';
 import {startGamePage} from '../arcade/kit/page.js';
 import {BOARD_ROWS, STARTING_PEOPLE, backLine, boardKey, canPay, refundChoice, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
-  readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard} from '../src/arcade/cabinet-rule.js';
+  readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard, MOST_CONTINUES, continueChoice, withSecond} from '../src/arcade/cabinet-rule.js';
 import {ARCADE_SWITCH, CABINET_SCENE, REST_SECONDS, arcadePart, atCabinet, beginCabinetGo, cabinetGoUp, cabinetScene, unplayedGo,
   withUnplayedScrap} from '../src/world/open/parts/arcade.js';
 import {ARCADE_PREVIEW, CABINETS, FACING, UPRIGHT, placeCabinet} from '../src/world/open/arcade-place.js';
@@ -1309,6 +1309,163 @@ const raider = (go, kind, x, y) => {
   check(/\(\) => app\.arcadePad\?\.\(\) \?\? null\);/.test(source('src/render3d.js')) &&
     /export function mountTalkView\(stage, send, controlOptions = \(\) => \(\{\}\), padControls = \(\) => null\)/.test(source('src/story/talk-view.js')) &&
     /\n\s+padControls\}\);/.test(source('src/story/talk-view.js')), 'the pad reaches the cabinet from the app, through the talk view');
+}
+
+// 17. ARCADE-JUNK-GIANT: a monster that is out may continue for the price again (the land takes the scrap, never gives it
+// back, and never takes it twice for one ask), and a game for two puts both players' rows on its board.
+{
+  const JG = arcadeGame('junk-giant');
+  check(JG && JG.price === 15 && JG.reach === 'preview', 'Junk Giant is on the registry at fifteen scrap, waiting for Claude\'s play');
+  // The rule: a continue has its own id and one price.
+  equal(continueChoice(3, 2, 15), {id: 'arcade/continue/3/2', effects: [{type: 'scrap', by: -15}]}, 'a continue is the price again, under its own id');
+  for (const [go, count, price] of [[0, 1, 15], [3, 0, 15], [3, MOST_CONTINUES + 1, 15], [3, 1, 0]])
+    assert.throws(() => continueChoice(go, count, price), TypeError), checks++;
+  // Two rows on one board, the first player's first: a tie leaves the second below; the second may push the first off.
+  const fresh = startingBoard(JG);
+  equal(fresh.rows.map(row => row.score), [20000, 15000, 12000, 9000, 7000, 5000, 2000, 750], 'Junk Giant\'s starting board');
+  const rows = (first, second) => {
+    const one = withScore(fresh, {initials: 'AAA', score: first});
+    return withSecond(one, {initials: 'BBB', score: second}, placeFor(fresh, first));
+  };
+  equal(rows(13000, 14000).places, [3, 2], 'the second player\'s higher score takes the place above the first');
+  equal(rows(10000, 10000).places, [3, 4], 'a tie stays below');
+  equal(rows(800, 900).places, [-1, 7], 'a second row can push the first off the board');
+  equal(rows(10, 20).places, [-1, -1], 'scores that earn nothing are put nowhere');
+  check(readableBoard(rows(13000, 14000).board, JG) && fresh.rows[0].score === 20000, 'the board stays readable, and the old one is not changed');
+
+  // Through the game's own talk: the price is taken by the land's scrap effect, once for each ask, once the go has begun.
+  const scene = cabinetScene({seed: 5}, 3, JG, 'KYL'), screen = talkScreen(scene, startTalk(scene));
+  const talk = scrap => ({status: 'racing', paused: false, arena: {worldJob: {talkAction: null,
+    open: {world: {...sampleWorld('first-night'), scrap}}, job: {steps: [{kind: 'talk', scene}], stepIndex: 0, stepState: {screen}}}}});
+  const ask = (state, player = 0, on = screen) => Duel.prototype.talkInput.call({state}, {type: 'cabinetContinue', player}, on);
+  const state = talk(40), job = state.arena.worldJob, rowsOf = () => job.open.world.open.journal.map(row => row.choiceId);
+  check(!ask(state) && job.open.world.scrap === 40, 'a go whose game has not begun cannot continue, and nothing is taken');
+  job.arcadeBegun = 3;
+  check(ask(state) && job.open.world.scrap === 25 && ask(state, 1) && job.open.world.scrap === 10, 'each ask takes the price once');
+  equal(rowsOf(), ['arcade/continue/3/1', 'arcade/continue/3/2'], 'under ids that count them');
+  check(!ask(state) && job.open.world.scrap === 10 && rowsOf().length === 2, 'with too little scrap nothing is taken and the answer is no');
+  check(!ask(state, 2) && !ask(state, -1) && job.open.world.scrap === 10, 'only the two players may ask');
+  check(!ask(state, 0, {...screen}) && job.open.world.scrap === 10, 'an old screen\'s ask is refused');
+  state.paused = true;
+  check(!ask(state) && job.open.world.scrap === 10, 'and not while the whole game is paused');
+  const closed = talk(40);
+  closed.arena.worldJob.arcadeBegun = 3;
+  check(withUnplayedScrap({...sampleWorld('first-night'), scrap: 40}, {showing: {go: 3}}, 3).scrap === 40,
+    'a go that has begun gives nothing back, whatever its continues');
+  const rich = talk(15 * (MOST_CONTINUES + 5));
+  rich.arena.worldJob.arcadeBegun = 3;
+  let paid = 0;
+  for (let i = 0; i < MOST_CONTINUES + 5; i++) if (ask(rich)) paid++;
+  check(paid === MOST_CONTINUES && rich.arena.worldJob.open.world.scrap === 15 * 5, 'a go has at most ' + MOST_CONTINUES + ' continues, however many are asked');
+  check(/continued: player => current\?\.cabinet \? send\(\{type: 'cabinetContinue', player\}, current\)/.test(readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8')),
+    'the talk view carries the cabinet\'s ask to the outing');
+
+  // The launcher, on a stand-in page.
+  const origin = 'http://127.0.0.1:5175';
+  let now = 0, nextFrame = 1;
+  const frames = new Map(), listeners = {}, posted = [];
+  const gameWin = {postMessage: message => posted.push(message), dispatchEvent() {}, KeyboardEvent: class { constructor(type, init) { Object.assign(this, {type}, init); } }};
+  const win = {location: {origin}, performance: {now: () => now},
+    addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: type => { delete listeners[type]; },
+    requestAnimationFrame: fn => { frames.set(nextFrame, fn); return nextFrame++; }, cancelAnimationFrame: id => frames.delete(id)};
+  const node = tag => {
+    const made = {tag, style: {}, dataset: {}, children: [], hidden: false, isConnected: false, parent: null,
+      append(...kids) { for (const kid of kids) Object.assign(kid, {isConnected: true, parent: made}) && made.children.push(kid); },
+      setAttribute() {}, remove() { made.isConnected = false; if (made.parent) made.parent.children = made.parent.children.filter(kid => kid !== made); },
+      getContext: () => ({fillRect() {}, set fillStyle(colour) {}})};
+    if (tag === 'iframe') made.contentWindow = gameWin;
+    return made;
+  };
+  const doc = {createElement: node, defaultView: win, hidden: false};
+  const overlay = {dataset: {paused: 'false', muted: 'false'}};
+  const stage = Object.assign(node('div'), {ownerDocument: doc, querySelector: () => overlay});
+  const tick = (count = 1) => { for (let i = 0; i < count; i++) { now += 1000 / 60; const due = [...frames.values()]; frames.clear(); for (const fn of due) fn(now); } };
+  const press = (code, type = 'keydown') => ({type, code, key: code, repeat: false, ctrlKey: false, metaKey: false, altKey: false,
+    preventDefault() {}, stopImmediatePropagation() {}});
+  const memory = new Map(), storage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value))};
+  const done = [], asked = [];
+  let answer = true;
+  const launcher = mountCabinetScreen(stage, {storage, done: index => { done.push(index); return true; }, begun: () => true,
+    continued: player => { asked.push(player); return answer; }});
+  const say = data => listeners.message({source: gameWin, origin, data});
+  const play = initials => {
+    launcher.start({game: JG.id, go: 1, seed: 7, price: JG.price, initials});
+    launcher.key(press('Space'));
+    return launcher.phase;
+  };
+  check(play('ABC') === 'loading', 'Space opens Junk Giant in its frame');
+  posted.length = 0;
+  say({arcade: 'continue', player: 0});
+  check(!asked.length && posted.some(m => m.arcade === 'continued' && m.ok === false), 'a game still opening is told no, and the land is not asked');
+  say({arcade: 'ready'});
+  posted.length = 0;
+  say({arcade: 'continue', player: 1});
+  equal([asked, posted.filter(m => m.arcade === 'continued')], [[1], [{arcade: 'continued', player: 1, ok: true}]],
+    'a continue asked in play is put to the land, and the game is told that it was paid');
+  answer = false;
+  posted.length = 0;
+  say({arcade: 'continue', player: 0});
+  equal(posted.filter(m => m.arcade === 'continued'), [{arcade: 'continued', player: 0, ok: false}], 'a continue the land refuses is told no');
+  answer = true;
+  asked.length = 0;
+  for (let i = 0; i < MOST_CONTINUES + 3; i++) say({arcade: 'continue', player: 0});
+  check(asked.length === MOST_CONTINUES - 1, 'and the launcher puts at most ' + MOST_CONTINUES + ' paid continues to the land in one go');
+  posted.length = 0;
+  say({arcade: 'continue', player: 0});
+  equal(posted.filter(m => m.arcade === 'continued'), [{arcade: 'continued', player: 0, ok: false}], 'past that, the answer is no');
+
+  // Two scores: the first player's row goes on at once, and the second is asked for their initials.
+  say({arcade: 'score', score: 20500, second: 9500});
+  say({arcade: 'over', score: 20500, second: 9500});
+  tick();
+  check(launcher.phase === 'second' && readBoard(storage, JG).rows[0].initials === 'ABC', 'the first row is on the board, and the second player is asked for theirs');
+  for (const code of ['KeyK', 'KeyY', 'KeyL']) launcher.key(press(code));
+  launcher.key(press('Enter'));
+  tick();
+  check(launcher.phase === 'second', 'fire pressed in the second after the go ended does not skip their initials');
+  tick(70);
+  launcher.key(press('Enter'));
+  tick();
+  const kept = readBoard(storage, JG).rows;
+  check(launcher.phase === 'board' && kept[0].initials === 'ABC' && kept[4].initials === 'KYL' && kept[4].score === 9500,
+    'their row goes in under what they typed');
+  launcher.key(press('Escape'));
+  tick();
+  equal(done, [PLAYED], 'and the go was played');
+  launcher.hide(); tick();
+  // A second score that earns nothing is never asked about.
+  check(play('ABC') === 'loading', 'another go');
+  say({arcade: 'ready'});
+  say({arcade: 'over', score: 100, second: 50});
+  check(launcher.phase === 'board', 'a second score that earns no place goes straight to the board');
+  launcher.key(press('Escape')); tick(); launcher.hide(); tick();
+  // Escape on the second player's screen keeps their row as it stands.
+  check(play('ABC') === 'loading', 'one more go');
+  say({arcade: 'ready'});
+  say({arcade: 'over', score: 100, second: 9900});
+  check(launcher.phase === 'second', 'a second score that earns a place is asked about');
+  launcher.key(press('Escape'));
+  tick();
+  check(launcher.phase === 'done' && readBoard(storage, JG).rows.some(row => row.score === 9900 && row.initials === 'AAA'),
+    'Escape there keeps their row as it stands');
+  // Escape during the go puts the second player's row on as AAA when it earns a place.
+  launcher.hide(); tick();
+  check(play('ABC') === 'loading', 'and again');
+  say({arcade: 'ready'});
+  say({arcade: 'score', score: 100, second: 9800});
+  launcher.key(press('Escape'));
+  tick();
+  check(launcher.phase === 'done' && readBoard(storage, JG).rows.some(row => row.score === 9800 && row.initials === 'AAA'),
+    'Escape during the go puts the second player\'s row on as AAA');
+  // The kit's link: the second score travels with the first when there is one, and only then.
+  const sent = [], fakeParent = {postMessage: message => sent.push(message)};
+  const linkWin = {parent: fakeParent, location: {origin}, addEventListener() {}, removeEventListener() {}};
+  const link = createCabinetLink(linkWin);
+  link.score(100); link.score(100, 50); link.score(100, 50); link.over(7, 3);
+  equal(sent, [{arcade: 'score', score: 100}, {arcade: 'score', score: 100, second: 50}, {arcade: 'over', score: 7, second: 3}],
+    'the game\'s link sends the second score only when there is one, and each change once');
+  link.askContinue(1);
+  equal(sent.at(-1), {arcade: 'continue', player: 1}, 'and asks the cabinet for a continue');
 }
 
 console.log(`Arcade cabinet: ${checks} checks passed.`);
