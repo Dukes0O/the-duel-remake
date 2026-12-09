@@ -1,68 +1,49 @@
----
-task: RETIRED-EVERBURN-REMOVE
-status: done
-flag: scablands-runs
-player_facing: no
----
-
 # RETIRED-EVERBURN-REMOVE: the rejected six-job Everburn is removed
 
-Claude (Sonnet 5.5 helper), 8 December 2026. Card `docs/board/cards/RETIRED-EVERBURN-REMOVE.md`; findings S3, S4, S6 and S7 of
-`docs/board/audits/retired-methods.md`. The Everburn was off for players, so nothing changes in the released game.
+Status: ready to merge
 
-## The clear ground first
+Card `docs/board/cards/RETIRED-EVERBURN-REMOVE.md` (findings S3, S4, S6, S7 of `docs/board/audits/retired-methods.md`). The Everburn was
+off for players, so the released game does not change. A helper did most of the work; it was finished and checked on this lane.
 
-The open land keeps its small things, poles, posts and boulders away from every Everburn job place and driving leg
-(`src/world/scablands-things.js`, `src/course.js`). That ground is now plain data in `src/world/scablands-clear-ground.js`
-(72 places, the legs before and after the gas run, 2 route lines, 8 car starts), written from the jobs' own tables with no value
-changed. `tools/test-scablands-things.mjs` has a new check that compares the data with the same ground worked out again from
-`tools/fixtures/everburn-parts.mjs`. Before anything was deleted, the 18-file before-and-after dump (jobs, Night 1, sites, roads,
-starts, driving legs, fixed things and boulders for seeds 1, 2026 and 424242, a real course's cleared things, and all 3,233,966
-small things of seed 2026) was compared byte for byte: 0 of 18 files differ. No world signature was made again.
+**Clear ground first.** The open land keeps its small things away from every Everburn job place and leg. That ground is now plain
+data in `src/world/scablands-clear-ground.js` (72 places, legs before and after the gas run, 2 route lines, 8 car starts). A new
+check in `tools/test-scablands-things.mjs` compares it with the same ground worked out from the old jobs (kept as
+`tools/fixtures/everburn-parts.mjs`). Before deleting, an 18-file before-and-after dump of the land (all small things of seed 2026
+included) matched byte for byte. No world signature was made again.
 
-## What went
+**Removed:** the six jobs and the notice-board jobs (`src/world/jobs/everburn.js`, now only a test fixture), the Story Wall's
+Everburn section and the gas run's two wall buttons (`src/story/ember-ui.js` and its hooks in `story-controller.js`, `app.js`,
+`screen-router.js`, `screen-yard-home.js`, `screen-arena.js`), 12 `test-everburn-*` suites, `test-ember-lines`, `test-ember-screens`,
+`test-ember-side-jobs`, 7 `everburn*` scenes, and the `story-everburn` switch (also out of `start-preview.bat`). What the switch
+held (the Wasteland jobs' sounds, the offer of a job outside the chapters) moved to `scablands-runs`, still off for players.
+`docs/WASTELAND_WORLD.md` and `docs/FEUDS_AND_RUNS.md` section 5 are now two lines pointing at `docs/story/five-cold-nights.md`.
 
-- `src/world/jobs/everburn.js` moved to `tools/fixtures/everburn-parts.mjs` (only its import paths changed). The six jobs and three
-  notice-board jobs are no longer in the game; the definitions stay only as test fixtures for the suites that still use a job as
-  an example.
-- `src/story/ember-ui.js` (the story wall's THE EVERBURN and TIN TOWN NOTICE BOARD, the yard's Next up for it, its results line),
-  the Everburn start paths in `src/story/story-controller.js`, `src/app.js` and `src/screen-router.js`, the NEXT JOB button of the
-  results screen, and `emberStoryProps` with its job names and notes (`src/story/ember-road.js` keeps the gas run's results words).
-- The suites and scenes of the flow: `tools/test-everburn-*.mjs` (12), `test-ember-lines`, `test-ember-screens`,
-  `test-ember-side-jobs`, `tools/everburn-job1-drive.mjs` and `tools/scenarios/everburn*.mjs` (7).
-- The `story-everburn` switch: out of `start-preview.bat`, then out of `src/feature-flags.js`. What it held moved to
-  `scablands-runs`, which is off for players like it was: the Wasteland jobs' own sounds in `src/sound-bank.js`, and the
-  availability of a job outside the chapters (the gas runs and the field battle).
-- `docs/WASTELAND_WORLD.md` section 5 and `docs/FEUDS_AND_RUNS.md` section 5 are two lines pointing at
-  `docs/story/five-cold-nights.md`; the switch line of WASTELAND_WORLD, two lines of `docs/README.md` and three examples in
-  `docs/CODEX_PLAYBOOK.md` are corrected.
+**Kept:** the pot run, gas load, lamps, brand, ash throwers, Hand Flamer, furnace on wheels, field battle and feud, the gas run and
+its pay tables, and every save reader (`src/story/ember-save.js` is untouched). The gas run is offered under the same two
+conditions (its switch, the sixth job marked in the save); it now starts only from the open land's own exits.
 
-## What stays
+**Changed assertions (rule 18):** about 35 suites changed only their import path (to the fixture) and, where they turned on
+`story-everburn`, to turn on `scablands-runs`. `test-run-gas` and `test-field-battle` lost their checks of the wall and its two
+buttons and now check the same facts from the save and the pay tables. `test-world-job-mode`, `test-far-rain`, `test-open-state`,
+`test-feature-flags` (86 + 3 switches, now 88, `story-everburn` gone), `test-test-runner` and `test-browser-scenarios` lost the
+lines that started or named the six jobs, which no longer exist.
 
-The pot run, the gas load on Big Bess, the lamps, the brand, the ash throwers, the Hand Flamer, the walker's arrow, the furnace
-on wheels, the field battle and the feud (all in their own `src/` files), the gas run with `test-run-gas`, `test-run-gas-medium`
-and the `run-gas` scene, `src/story/ember-save.js` with `test-ember-save`, `test-ember-pot`, `test-old-smoke` and
-`test-field-battle`. The gas run is still offered under the same two conditions as before (its switch, and the sixth job marked
-in the save); its two wall buttons went with the wall, so it starts from the open land's own exits only.
+**Checks** (with integration merged, twice): lane tier 791 of 794. The three failures: `test-combat-balance` (a 'CLI exits promptly'
+timing check, passes alone, 34 of 34), `test-scablands-drawn-feet` (0.157 ms against a 0.15 ms cap under load, passes alone),
+`test-walk-solids` (Night 2 cart rows, fails the same on clean integration). After the second integration merge the guards,
+every suite naming the Everburn, `test-feature-flags`, `test-preview-launcher` and `npm run build` were run again (see the end of
+this note). 10 of 10 scenes pass: `run-gas`, `open-roam`, `open-home-ground`, `open-apprentice-run`, `town-opens`,
+`town-fire-save`, `town-haul-save`, `story-day-3`, `story-night-2`, `story-night-5`.
 
-## Suites and scenes changed to stand without the flow
+**Review:** one independent review (the gas run's offer and pay count as pay). No dangling import, save reader or pay table
+changed; the clear-ground data equals the old jobs' (all lists deep-compared except the legs before the gas run, compared by
+count and order). The gas run's offer dropped the `story-everburn` half of its condition; both switches were `dev`, so the offer is
+the same. The gas run's road buttons on the Story Wall are gone, as the card asked.
 
-About 35 suites changed only their import path (to the fixture) and, where they turned on `story-everburn`, to turn on
-`scablands-runs`. `test-run-gas` and `test-field-battle` lost their checks of the wall and its two buttons and now check the same
-facts from the save and the pay tables. `test-world-job-mode`, `test-far-rain`, `test-open-state`, `test-feature-flags`,
-`test-test-runner` and `test-browser-scenarios` lost the lines that started or named the six jobs. The look scenes that started
-Light the Town or Run Him Down through the story wall now start the same definition through `tools/yard-page.mjs`.
+**Left (follow-on cards):** (1) branches keyed on the id `everburn-hot-delivery` in ten `src/` files can never run now; about 35 suites
+still use the job as a fixture and reach them. (2) The direct lamp, brand, bellows and gas load rule checks went with the deleted
+job 2, 3, 4 suites; the rules stay in `src/` and need new checks against the rule files. (3) The gas run needs the sixth job
+marked in the save, which a new save cannot do; design says Bess's run needs none of it, so changing the offer is its own card.
+(4) `markEmberJob` and `markEmberRead` in `ember-save.js` are only called by tests now.
 
-## Left over (follow-on cards)
-
-1. The branches keyed on the id `everburn-hot-delivery` in ten `src/` files (`world-job.js`, `world-hud.js`,
-   `scablands-scene.js`, `scablands-map.js`, `scablands-solids.js`, `people-harm-runtime.js`, `furnace-sightings.js`,
-   `tin-town-exile-places.js`, `screen-arena.js`) can never run in the game now. About 35 suites still use the job as a fixture
-   and reach them, so they stay until those suites stop doing so.
-2. The deleted suites `test-everburn-job2`, `job3` and `job4` also held the lamp, brand, bellows and gas load rule checks. The
-   rules stay in `src/`; their direct checks went with the suites, as the card says. A card should write them again against the
-   rule files.
-3. The gas run still needs the sixth job marked in the save, and a new save cannot mark it now. The design says Bess's run reads
-   none of that (`docs/story/five-cold-nights.md`, "The Everburn's jobs are not needed for Bess's run"); changing the condition
-   is a change to when the gas run is offered, so it is left for its own card.
-4. The browser scenes were edited and checked for syntax only; none was run in a browser.
+**After the second integration merge:** the four guards, `test-scablands-things`, `test-far-rain`, `test-ash-*`, `test-feature-flags`, `test-preview-launcher`, `test-run-gas*`, `test-field-battle`, `test-old-smoke`, `test-test-runner`, `test-browser-scenarios` and every `ember` suite: 25 of 25 passed. `npm run build` passed.
