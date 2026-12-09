@@ -14,6 +14,7 @@ import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
 import {atSawpit,drawSawpitMap} from './open/sawpit-map.js';
+import {atFarSide, drawFarSideMap} from './far-side/far-side-map.js';
 import {HOT_DELIVERY_WAYS, WATCH, routeFor, roadWay, describeWay, sees, nearestOnLine} from './scablands-ways.js';
 import {LAND} from './scablands-names.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
@@ -1145,10 +1146,12 @@ export function createWorldHud({host, app = null, picture = null}) {
         lastSmall = now; lastKnowledgeVersion = knowledge.version;
         const before = clock();
         const sawpit = atSawpit(worldJob);
-        const marker = sawpit ? drawSawpitMap(smallContext,frame,SMALL_MAP) : drawSmallMap(smallContext, frame, SMALL_MAP);
+        // FAR-REGION: in the Far Side the small map draws the valley (it lies outside the Scablands' picture).
+        const farSideMap = !sawpit && atFarSide(duel.course, frame.car);
+        const marker = sawpit ? drawSawpitMap(smallContext,frame,SMALL_MAP) : farSideMap ? drawFarSideMap(smallContext, frame, SMALL_MAP) : drawSmallMap(smallContext, frame, SMALL_MAP);
         const cost = clock() - before;
         stats.smallDraws++; stats.smallMs += cost; stats.smallMaxMs = Math.max(stats.smallMaxMs, cost);
-        const label = sawpit ? 'Map of the Sawpit: the clearing, Agnes, the timber and the south post home. North at the top.' : `Map of the land round your car, north at the top. ${frame.target ? (marker?.onMap ? `${frame.target.name} is on the map.` : `${frame.target.name} is ${marker?.km?.toFixed(1)} km away.`) : ''}`;
+        const label = sawpit ? 'Map of the Sawpit: the clearing, Agnes, the timber and the south post home. North at the top.' : farSideMap ? 'Map of the Far Side round your car: the valley, the river, the track and the tunnel home. North at the top.' : `Map of the land round your car, north at the top. ${frame.target ? (marker?.onMap ? `${frame.target.name} is on the map.` : `${frame.target.name} is ${marker?.km?.toFixed(1)} km away.`) : ''}`;
         const dace = frame.actors.find(actor => actor.id === 'dace');
         const tracking = dace?.kind === 'dace' ? ' Dace is in sight.' : dace ? ' Dace’s last seen position is marked.' : '';
         if (smallCanvas.getAttribute('aria-label') !== label + tracking) smallCanvas.setAttribute('aria-label', label + tracking);

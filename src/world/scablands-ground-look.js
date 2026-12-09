@@ -79,7 +79,7 @@ const PHOTO_UNIFORMS = [['flats', 'Flats'], ['plates', 'Plate'], ['pan', 'Salt']
 // A photograph is read at two sizes that never line up, the larger one turned, so that its repeat does not show: the small one
 // near the camera, the large one where a pixel covers more than a few centimetres of ground (`far`), and only the one that shows
 // is read. The slopes of the picture are passed in (`dx`, `dy`) because the pictures are read inside a region's own branch.
-const PHOTO_FUNCTIONS = `
+export const PHOTO_FUNCTIONS = `
   const mat2 gTurn=mat2(.8,.6,-.6,.8);
   vec3 gPhotoCol(sampler2D map,vec2 q,float size,vec2 dx,vec2 dy,float far){
     vec3 a=vec3(0.0),b=vec3(0.0);float wide=size*4.3;
