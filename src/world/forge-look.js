@@ -248,19 +248,19 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   // round it and one thin thread of smoke, so that it can be picked out from the crates and the bench beside it.
   const ashGroup = new THREE.Group(); ashGroup.name = 'Cold ash on the hearth'; ashGroup.visible = false; group.add(ashGroup);
   {
-    const grey = new THREE.MeshStandardMaterial({color: 0x817e78, roughness: 1, emissive: 0x2c2b29}), pale = new THREE.MeshStandardMaterial({color: 0x9a968e, roughness: 1, emissive: 0x3a3936});
+    const grey = new THREE.MeshStandardMaterial({color: 0x817e78, roughness: 1, emissive: 0x3a3936}), pale = new THREE.MeshStandardMaterial({color: 0x9a968e, roughness: 1, emissive: 0x4a4946});
     const black = new THREE.MeshStandardMaterial({color: 0x1a1816, roughness: .95});
-    const floor = FORGE.pit.y - .12;
+    const floor = FORGE.pit.y - .03;
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.1), grey); bed.rotation.x = -Math.PI / 2; bed.position.set(0, floor + .02, .25); ashGroup.add(bed);
-    const heap = (x, z, r, material) => { const mound = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material); mound.scale.set(1, .32, 1); mound.position.set(x, floor + .02, z); ashGroup.add(mound); };
-    [[-.5, .05, .42], [.45, .3, .36], [0, .62, .3], [-.2, -.35, .28], [.7, -.25, .24]].forEach(([x, z, r], i) => heap(x, z, r, i % 2 ? pale : grey));
+    const heap = (x, z, r, material) => { const mound = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material); mound.scale.set(1, .85, 1); mound.position.set(x, floor + .04, z); ashGroup.add(mound); };
+    [[-.5, .05, .5], [.45, .3, .44], [0, .7, .38], [-.2, -.35, .34], [.7, -.25, .3]].forEach(([x, z, r], i) => heap(x, z, r, i % 2 ? pale : grey));
     // Blackened stones: a ring round the bed, and a few that have rolled out over the front sill.
     [[-1.05, -.4, .22], [-1.1, .3, .2], [-.8, 1.0, .17], [1.05, -.35, .2], [1.1, .4, .21], [.85, 1.0, .16], [-.3, -.95, .19], [.4, -.95, .18],
       [-.45, 1.25, .1], [.25, 1.4, .09]].forEach(([x, z, r], i) => {
-      const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), black); stone.scale.set(1, .7, 1.1); stone.rotation.set(i * .7, i * 1.3, 0);
-      stone.position.set(x, floor + r * .5, z); ashGroup.add(stone);
+      const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), black); stone.scale.set(1.3, 1, 1.4); stone.rotation.set(i * .7, i * 1.3, 0);
+      stone.position.set(x, floor + r * .7, z); ashGroup.add(stone);
     });
-    const thread = createSmokeColumn({height: 3.4, foot: .05, top: .4, strength: .55, colour: 0x6a6660, pale: 0x9d978e}); thread.name = 'Thread of smoke from the cold hearth';
+    const thread = createSmokeColumn({height: 3.4, foot: .08, top: .5, strength: .8, colour: 0x6a6660, pale: 0x9d978e}); thread.name = 'Thread of smoke from the cold hearth';
     thread.position.set(.05, floor + .1, .3); ashGroup.add(thread);
     ashGroup.userData.thread = thread;
   }
