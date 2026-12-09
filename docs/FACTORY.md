@@ -323,3 +323,8 @@ or queue exists.
 
 Frame timing still needs the laptop alone (rule 8). What a release needs is
 `docs/HOW_WE_WORK.md` section 6 (rule 19).
+
+The factory's status for Kyle's Command Center is `node tools/factory-status.mjs` (FACTORY-STATUS-FEED). It reads the board, 
+the staff roster, the run log, the switches, the bulletin and the hand-back branches, writes nothing, and prints one JSON 
+document in under five seconds. Its output is never committed: the repository is public. It does not fetch, so the reader 
+that runs it fetches `origin` first when it wants fresh branches.
