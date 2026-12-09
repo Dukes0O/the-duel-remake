@@ -10,7 +10,7 @@ const question = (id, speaker, words, answer) => ({id, words, lines: [line(speak
 export const DAY_3_WAYS = Object.freeze([
   {id: 'bridge', name: 'The Girder Bridge', known: "Short. The Ash Men's ground. A toll or a fight."},
   {id: 'ships', name: 'The long road, by the ships', known: 'Long. There will be riders. Somebody lives on those ships.'},
-  {id: 'ford', name: 'The South Ford, by night', known: 'Only with the Walkers. No riders. Bess will weep gas the whole way.'},
+  {id: 'ford', name: 'The South Ford, by night', known: 'Only with the Walkers. No riders at the ford. Bess will weep gas the whole way.'},
   {id: 'mesa', name: 'Under the mesa', known: 'No run today. A road under the Ash Men from tomorrow, for good.'},
 ]);
 
@@ -98,6 +98,34 @@ export function day3Kiln({gas, embers, stopped, spent, extraHeat, walkers, gaveW
     lines.push(cinder(`Bess brought home ${gas} units of gas. I'll have ${count} baked by dark.`));
   }
   return {lines};
+}
+
+// DAY-3-SCOUT: when the well road's scout got home, Moss calls before Bess sets off on the road home, with the sums from
+// the gas she carries. Units are in figures and embers in words, as the kiln's count is: Cinder bakes one ember for every
+// 20 units, and the plate's six bumps take a unit each but never her last.
+const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
+const unitWords = units => units === 1 ? '1 unit' : `${units} units`;
+const emberWords = embers => embers === 0 ? 'no embers' : embers === 1 ? 'one ember' : `${embers} embers`;
+const emberCount = embers => embers === 0 ? 'none' : embers === 1 ? 'one' : String(embers);
+
+export function day3HomeRadio({gas, riders, tollPaid, overPlate}) {
+  const units = Math.max(0, Math.floor(gas)), after = overPlate(units);
+  const embers = Math.floor(units / 20), embersAfter = Math.floor(after / 20);
+  const waiting = riders === 1 ? "There's one rider waiting at the bend before the gate."
+    : `There are ${NUMBERS[riders] ?? riders} riders waiting at the bend before the gate.`;
+  const sum = embersAfter === embers
+    ? `Over the plate, she'll come home with ${unitWords(after)}, and that's still ${emberWords(embers)}.`
+    : `Over the plate, she'll come home with ${unitWords(after)}, which is ${emberWords(embersAfter)} instead of ${emberCount(embers)}.`;
+  const moss = words => line('moss', words, {radio: true});
+  return {lines: [
+    ...(tollPaid ? [moss('Clinker sold us his bridge. He never said a word about the road.')] : []),
+    moss(`That scout got home before us. ${waiting}`),
+    moss(`She has ${unitWords(units)} in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her.`),
+    moss(sum),
+  ], choices: [
+    choice('keep-road', "Keep to the road. I'll keep them off her."),
+    choice('take-plate', 'Take her over the plate.'),
+  ]};
 }
 
 export const DAY_3_SCENES = {

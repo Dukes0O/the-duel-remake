@@ -709,8 +709,9 @@ are friends. Rook, if his lost car was fetched.
 traded, one burned in the night), the Walkers Friendly and owing a watch, the Ash Men Watching, Word on the road 1.
 
 **How long the run is.** The well is eleven kilometres off and Bess is slow, so the road is not driven end to end. It
-is played as three stretches of two or three minutes each, with the empty road between them passed over in a line of
-text: leaving the well, the crossing, and the last kilometre to the gate. About eight minutes of driving in all.
+is played as three stretches, with the empty road between them passed over in a line of text: leaving the well, the
+crossing, and the road home to the gate. The first and the last take a minute or two each, and each holds something to
+watch or decide.
 
 ### Scene 1. The forge yard, first light
 
@@ -752,16 +753,42 @@ The map of the Scablands opens. Four ways are drawn on it, each with what is kno
 | --- | --- | --- |
 | 1 | The Girder Bridge | Short. The Ash Men's ground. A toll or a fight |
 | 2 | The long road, by the ships | Long. There will be riders. Somebody lives on those ships |
-| 3 | The South Ford, by night | Only with the Walkers. No riders. Bess will weep gas the whole way |
+| 3 | The South Ford, by night | Only with the Walkers. No riders at the ford. Bess will weep gas the whole way |
 | 4 | Under the mesa | No run today. Embers 2 to 1 tonight and none baked. A road under the Ash Men from tomorrow, for good |
 
-### 1. The Girder Bridge
+### Leaving the well: the scout
 
-Leaving the well is the first stretch: nobody troubles you.
+Leaving the well is the first stretch on every way that runs today.
 
 > **Moss (radio):** Bess is full. Stay with us until we are clear of the well.
 
-The bridge is the second. There is ash heaped across it in
+An Ash scout on his bike waits off the road. As Bess comes level with him he sets off at her pace and rides beside her,
+well out on the sand, all the way to the turn. The small map marks him as a rider.
+
+> **Moss (radio):** There's a rider on our right, keeping pace with us. He's one of Old Smoke's scouts, and he's
+> counting our gas.
+>
+> **Moss (radio):** If he gets home, there will be riders waiting for us at the bend before the gate.
+
+| | You do | What happens |
+| --- | --- | --- |
+| a | Go after him | He bolts for the Ash Men's ground, weaving from side to side. A hit from the car stops him, and so does wrecking his bike. But once the car has been away from Bess for a few seconds, a second rider comes in at her tank. He comes only once |
+| b | Stay with Bess | He keeps pace with her to the turn, then rides off home |
+
+> **Moss (radio), as the car leaves:** Don't go far. They like it when we're on our own.
+>
+> **Moss (radio), when the second rider comes:** There's another one at the tank! He was waiting for you to leave us.
+
+Hit by the car, the scout leaves his bike and flies, and his bike rolls on without him before it falls over.
+
+> **Moss (radio), when the scout is stopped:** He flew farther than his bike did. He'll be walking home, and it's a
+> long walk.
+>
+> **Moss (radio), when the scout gets away:** He's away, so they'll know we're coming.
+
+### 1. The Girder Bridge
+
+The bridge is the second stretch. There is ash heaped across it in
 two banks, men on the girders above with sacks, and Clinker standing in the middle of the road.
 
 > **Clinker:** That's a lot of gas for such a small town. This is Old Smoke's bridge, and crossing it costs something.
@@ -775,7 +802,7 @@ two banks, men on the girders above with sacks, and Clinker standing in the midd
 | --- | --- | --- | --- |
 | a | Pay. Cinder hands down the pot | Embers 2 to 1. Clinker tips the ember into a bucket of ash and watches it. **Clinker:** There, it's gone grey. You see? Everything goes grey in the end. The banks are dragged aside and Bess crosses untouched. The feud cools one step. Mark: "You paid the ash toll." | The toll is two next time. On the fifth night Old Smoke says: "You paid me once, so you'll pay me again." |
 | b | Refuse, and fight Bess across | **The bridge, by car, about three minutes.** Burn the two ash banks, keep the riders off Bess, mind the men above: ash on a hole stops it being plugged. Bess comes over with what gas she still holds. The feud rises one step. **Clinker:** You'll want to cross this bridge again one day, and I'll be here waiting. I'm always here. | The Ash Men come over the wall a night sooner |
-| c | Turn back for the long road | You lose the light. The last kilometre is driven in the dark, where riders are hard to see | |
+| c | Turn back for the long road | You lose the light. The road home is driven in the dark, where riders are hard to see | |
 
 **If Rook rides with Bess** (he does if you fetched his lost car):
 
@@ -869,9 +896,43 @@ If the apprentice is caught, Auntie Solder hears what happened:
 
 > **Auntie Solder (radio):** The Ash Men have our apprentice and Mabel. We'll have to go and get them.
 
-### How the day closes, on every way that brought gas home
+### The road home
 
-> **Moss (radio), on the last stretch:** There is nothing moving on the empty road. We are coming up to the last kilometre.
+What waits on the last stretch depends on the scout.
+
+**The scout stopped.** The road home is short and clear.
+
+> **Moss (radio):** There's nobody at the bend today, because their scout is still sitting in the sand by the well.
+>
+> **Moss (radio):** When word of this gets round, we'll have half the Scablands at our gate tomorrow.
+
+**The scout home.** Before Bess moves, Moss calls with the sums from the gas she carries, units in figures and embers
+in words, as Cinder counts them. In this example she carries 83 units, and the Ash Men are Watching.
+
+> **Moss (radio):** That scout got home before us. There are two riders waiting at the bend before the gate.
+>
+> **Moss (radio):** She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes
+> a unit out of her.
+>
+> **Moss (radio):** Over the plate, she'll come home with 77 units, which is 3 embers instead of 4.
+
+When the plate costs no ember, his last line says so: "Over the plate, she'll come home with 80 units, and that's still
+4 embers." After the paid bridge he says one line first: "Clinker sold us his bridge. He never said a word about the
+road."
+
+| | You say | What happens |
+| --- | --- | --- |
+| a | Keep to the road. I'll keep them off her. | The riders come out from the bend when Bess is partway along: two at Watching, three at Raiding or worse, and one fewer on Easy. The ships' watch marks them early |
+| b | Take her over the plate. | Bess leaves the road and crosses the open ground beside it to the gate. At each of six bumps gas splashes out of her filler and the count drops by one unit, but a bump never takes her last. No riders come |
+
+> **Moss (radio), at the first bump:** That's one. I'm counting, and so is Cinder.
+>
+> **Moss (radio), at the sixth bump:** That one nearly put me through the roof of the cab.
+
+At the sixth bump Bess's front wheels leave the ground. Nothing about the scout is saved: he changes only the gas Bess
+brings home.
+
+### How the day closes, on every way that brought gas home
 
 The kiln is lit at the gate. The count rises while you watch. In the example Bess came home by the long road with the
 ships' watch calling the riders early, and with a full tank.

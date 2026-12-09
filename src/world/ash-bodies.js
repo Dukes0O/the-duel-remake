@@ -313,15 +313,17 @@ export function createMountedAsh(course, loadAsset) {
         const riders = new Set([...(world.riderFight?.riders ?? []), ...(world.checkpointRoad?.cars ?? [])]);
         const parked = new Set([...(step?.waitingActors ?? []).filter(car=>!car.gasBlockCar),
           ...(step?.gasRaiders ?? []), ...(step?.furnaceRiders ?? []),
-          ...(step?.saltRiders ?? []), ...(step?.bellowsRiders ?? []), ...(step?.roadRiders ?? []), step?.scout].map(car => car?.id));
+          ...(step?.saltRiders ?? []), ...(step?.bellowsRiders ?? []), ...(step?.roadRiders ?? []), step?.scout,
+          step?.day3Scout].map(car => car?.id));
         for (const car of world.actors ?? []) {
           const thief = step?.bellows && car.id === step.targetId;
           // Night 2's buggies at the Wash are open frames with no driver of their own: on the siege ring, and while
           // they wait by the player's car, each has its rider at the wheel (PEOPLE-REBUILD-NIGHT-2).
           const washRider = world.night2 && car.vehicleLook === 'ash-raider-buggy';
           if (car.renderCar && car.position && (thief || washRider || parked.has(car.id))) {
+            // Day 3's scout leaves his bike when he is stopped (DAY-3-SCOUT): his flight is drawn, not his seat.
             seat(car, car.id+'/seat', car.position, car.heading ?? 0,
-              !thief || !world.actors.some(actor => actor.bellowsThief));
+              (!thief || !world.actors.some(actor => actor.bellowsThief)) && !car.riderThrown);
           }
         }
         for (const car of state?.opponents ?? []) {
