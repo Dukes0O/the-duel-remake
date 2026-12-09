@@ -30,6 +30,8 @@ export function arenaWallNormal(duel, actor) {
 export function containInArena(duel, actor, dt) {
   // The Bowl's trucks meet the physical walls in the subsequent contact sweep.
   if (duel.course.def.scrapdome?.wallBounce && !actor.combatWrecking && actor.kind !== 'junkCar') return 0;
+  // BOWL-TOW (insane mode): a thing on the cable, or lying in the stands, is not pulled back onto the floor.
+  if (duel.state.bowlTow && (actor.bowlTowed || actor.lateral > duel.course.features.bowl.outside.wall)) return 0;
   actor._arenaWallCooldown = Math.max(0, (actor._arenaWallCooldown || 0) - (dt || 0));
   const limit = floorLimit(duel);
   if (!(Math.abs(actor.lateral) > limit)) return 0;

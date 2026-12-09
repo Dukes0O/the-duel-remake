@@ -23,6 +23,13 @@ export const BOWL_TRICK_GUIDE = Object.freeze([
   {kind: 'sideFlip', name: 'Side flip', controls: [['turn'], ['boost', 'turn']], points: '80, 320 or 720 points.', repeat: true},
 ]);
 
+// BOWL-TOW: what the trick card and Trick School say about the hook in an insane night. It names the key and
+// what the hook pulls, and nothing about where to.
+export function bowlTowControlLine(options) {
+  const name = helpBindingName('car', ['tow-hook'], {...options, keyCode: 'KeyG'}) || 'G';
+  return `The tow hook: ${name} pulls a car or a knocked-out truck behind you.`;
+}
+
 const trickKeys = {throttle: 'KeyW', brake: 'KeyS'};
 const steeringMotion = {steerLeft: 'left', steerRight: 'right'};
 const secretControls = {Up: 'throttle', Down: 'brake', Left: 'steerLeft', Right: 'steerRight'};

@@ -511,6 +511,10 @@ export function createBowlOutsideView(course, {photo, drawn, hash, glow, stand})
       const near = aimed ? Math.hypot(truck.x - entry.column.position.x, truck.z - entry.column.position.z) : 0;
       entry.column.material.uniforms.uStrength.value = aimed ? (.75 + .25 * Math.sin(now * .004)) * Math.min(1, Math.max(0, (near - 10) / 25)) : 0;
     }
+    // BOWL-TOW: the drawn car park cars are copies, so a towed one is moved here.
+    outside.parking.forEach((car, index) => {
+      if (car.bowlMoved) Object.assign(parked[index], {x: car.x, y: car.y, z: car.z, heading: car.heading});
+    });
     if (cars) cars.userData.updateSimulation(state || {}, dt);
   }};
 }

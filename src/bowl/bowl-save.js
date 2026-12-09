@@ -99,6 +99,27 @@ export function recordBowlScore(profile, event, score, {insane = false} = {}) {
   return result({...profile, bowl: {...bowl, [field]: {...scores, [event]: score}}}, true);
 }
 
+// BOWL-TOW: the scrap Big Mo pays for a knocked-out rival truck dragged into the crowd. Each night pays it once,
+// however often it is played, into the wallet its purse goes into.
+export const BOWL_TOW_BONUS = 300;
+export const bowlTowBonusPaid = (profile, night) =>
+  Array.isArray(profile?.bowl?.towBonusNights) && profile.bowl.towBonusNights.includes(night);
+
+export function payBowlTowBonus(profile, night) {
+  if (ownsNewerBowl(profile)) return result(profile, false, 'This Bowl save belongs to a newer version of the game.');
+  if (!object(profile) || profile.bowl != null && !object(profile.bowl) ||
+      profile.bowl?.towBonusNights != null && !Array.isArray(profile.bowl.towBonusNights) ||
+      !Number.isSafeInteger(night) || night < 1 || night > 5) return result(profile, false, 'Unknown Bowl record.');
+  if (bowlTowBonusPaid(profile, night)) return result(profile);
+  if (ownsNewerWasteland(profile)) return result(profile, false, 'This Wasteland save belongs to a newer version of the game.');
+  const oldScrap = Number.isSafeInteger(profile.wasteland?.scrap) && profile.wasteland.scrap >= 0
+    ? Math.min(profile.wasteland.scrap, MAX_SCRAP) : 0;
+  const wasteland = {...(object(profile.wasteland) ? profile.wasteland : {}),
+    scrap: Math.min(MAX_SCRAP, oldScrap + BOWL_TOW_BONUS)};
+  return result({...profile, wasteland, bowl: {...profile.bowl,
+    towBonusNights: [...(profile.bowl?.towBonusNights ?? []), night]}}, true);
+}
+
 // Pay each of the five show nights at most once. A loss remains retryable.
 // Scrap uses the existing Wasteland wallet; only permanent Bowl awards live
 // in profile.bowl.

@@ -4,7 +4,7 @@ import {bestsOf, insaneBestsOf} from '../show-board.js';
 import {BOWL_INSANE_LINES, BOWL_SOUND_CUES} from './bowl-lines.js';
 import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
 import {insaneSwitchOn} from './bowl-insane.js';
-import {bowlInsaneChoice, bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret,
+import {bowlInsaneChoice, bowlSchoolRecord, bowlTowBonusPaid, foundBowlTricks, payBowlTowBonus, recordBowlSchool, recordBowlSecret,
   setBowlInsane} from './bowl-save.js';
 import {beginGo, createTurnShow, currentTurn, noteSettled, passKeyboard, recordGo,
   settleTurnGo, turnScoreboard, turnShowNights} from './bowl-turns.js';
@@ -24,6 +24,7 @@ class BowlController {
     this._pendingSecrets = new Map();
     this._pendingBowlSchool = new Map();
     this._pendingInsane = new Map();
+    this._pendingTowBonus = new Map();
   }
 
   showNightAvailable() {
@@ -130,12 +131,14 @@ class BowlController {
     host._refreshPlayer();
     const owned = isCarUnlocked(host.profile, SHOW_TRUCK);
     host._prepareBowlRace(SHOW_TRUCK);
+    this._flushTowBonus(host.player.id);
     const started = host.duel.startBowlNight({
       night, owned, foundTricks: this.foundTricksForDriver(), upgrades: getUpgradeLevels(host.profile, SHOW_TRUCK),
       playerId: host.player.id, driverId: getEquippedDriverId(host.profile), difficulty: host.difficulty,
       cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
       seed: 1989, eventIndex, turn, school: school ? this._bowlSchoolForDriver() : null,
       insane: insane ?? this.showNightInsane(),
+      towBonusPaid: bowlTowBonusPaid(host.profile, night) || !!this._pendingTowBonus.get(host.player.id)?.has(night),
     });
     if (!started) return false;
     this._bowlRun = {
@@ -161,6 +164,40 @@ class BowlController {
     return true;
   }
 
+  // BOWL-TOW: Big Mo's bonus for a rival dragged into the crowd, saved to the driver's own wallet as it is earned.
+  // A save that fails is kept and tried again; bowl-save.js pays each night's bonus once.
+  payTowBonus(state, bonus) {
+    const host = this.host, run = this.showNightRun(), night = state?.bowlNight;
+    if (!night?.insane || night.school || !run || run.school || run.runId !== host.runId || state !== host.duel.state ||
+        state.playerId !== run.playerId || night.towBonus?.rival !== bonus?.rival) return false;
+    const pending = this._pendingTowBonus.get(run.playerId) ?? new Set();
+    this._pendingTowBonus.set(run.playerId, pending.add(night.night));
+    run.towBonusUnsaved = !this._flushTowBonus(run.playerId);
+    return true;
+  }
+
+  _flushTowBonus(id) {
+    const nights = [...(this._pendingTowBonus.get(id) ?? [])];
+    if (!nights.length) return true;
+    const durable = this._durableBowlOwner(id);
+    if (!durable) return false;
+    const {registry, owner} = durable;
+    let updated = owner.profile;
+    for (const night of nights) {
+      const edit = payBowlTowBonus(updated, night);
+      if (!edit.ok) return false;
+      updated = edit.profile;
+    }
+    const saved = this.host._saveProfile({
+      registry: replacePlayerProfile(registry, id, updated),
+      changed: updated !== owner.profile,
+      mergeUnsaved: profile => nights.reduce((current, night) => payBowlTowBonus(current, night).profile, profile),
+    });
+    if (!saved) return false;
+    this._pendingTowBonus.delete(id);
+    return true;
+  }
+
   // Save the purse and records once for the run that earned them.
   _settleShowNight(result, state) {
     const host = this.host;
@@ -168,6 +205,7 @@ class BowlController {
     if (!run || run.settled || run.runId !== host.runId || state !== host.duel.state ||
         state.playerId !== host.player.id || run.playerId !== host.player.id ||
         result?.playerId !== host.player.id) return false;
+    this._flushTowBonus(host.player.id);
     host._refreshPlayer();
     const {profile, ...outcome} = settleShowNight(host.profile, result);
     let saved = true;

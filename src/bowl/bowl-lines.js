@@ -312,6 +312,15 @@ export const BIG_MO = Object.freeze({
   'out.big-kettle': 'Big Kettle is out, and all the steam has gone out of it.',
   'out.tin-lizard': 'Tin Lizard is out! It was not quick enough to get away this time.',
   'out.dragon-wagon': 'Dragon Wagon is out, and its fire has gone out too.',
+  // BOWL-TOW: said only after the driver has dragged something up there. Nothing names the stands before it.
+  'tow.car': 'That car has a better seat than I do now.',
+  'tow.truck.old-bess': 'Did that truck just drag Old Bess into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.rust-rhino': 'Did that truck just drag Rust Rhino into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.big-kettle': 'Did that truck just drag Big Kettle into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.tin-lizard': 'Did that truck just drag Tin Lizard into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.dragon-wagon': 'Did that truck just drag Dragon Wagon into the crowd? Somebody give our driver a bonus!',
+  'tow.again': 'There goes another one, and the people up there had better make some room.',
+  'tow.snapped': 'The cable caught on something and snapped, so press G to fire it again.',
   'night.won': 'That is the end of the show, and what a show it was. Thank you all for coming, and that includes the dogs.',
   // A Turn Show go (BOWL-TURNS): one go each, so nobody is told to try again.
   'turn.open': 'Here comes the next driver, so give them a big cheer!',
@@ -332,6 +341,8 @@ export const BOWL_RESULTS = Object.freeze({
   // A missing or partial record reads as nought, so the result card can never fail on it (release check, 21 November).
   eventRexPoints: ({boxes, fall} = {}) => `The battery boxes earned ${(Number(boxes) || 0).toLocaleString()} points, and the fall earned ${(Number(fall) || 0).toLocaleString()}.`,
   eventRexYard: 'The Scrapasaurus is going to stand in your yard from now on.',
+  towBonus: (rival, scrap) => `You dragged ${rival} into the crowd, and Big Mo paid you a bonus of ${scrap} scrap.`,
+  towBonusUnsaved: scrap => `Your bonus of ${scrap} scrap is waiting to be saved.`,
   pickTitle: 'SHOW NIGHT',
   pickIntro: 'Big Mo runs three events every night. Choose a night to see what is on.',
   pickTruckOwned: 'You will drive your own Titan tonight.',
@@ -436,6 +447,7 @@ export const BOWL_TURN_LINES = Object.freeze({
   goBestInsane: (name, event) => `That is ${name}'s best ever score in ${event} in insane mode.`,
   goNightWon: (name, night) => `${name} won every event, so night ${night} is won in ${name}'s own save.`,
   goPurse: (name, scrap) => `Big Mo paid ${name} a purse of ${scrap.toLocaleString()} scrap, and it is in ${name}'s own wallet now.`,
+  goTowBonus: (name, rival, scrap) => `${name} dragged ${rival} into the crowd, and Big Mo paid ${name} a bonus of ${scrap} scrap.`,
   goPurseAlready: name => `${name} already won the purse for this night, so this time the points were for the scoreboard.`,
   goUnsaved: name => `${name}'s save could not be written, so this go lasts only until you close the game.`,
   goNext: (name, event) => `${name} is up next in ${event}.`,

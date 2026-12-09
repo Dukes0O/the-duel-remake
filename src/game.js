@@ -990,6 +990,8 @@ export class Duel {
       (night.event?.type === 'scrapasaurus' || night.event?.type === 'lastTruckRolling') && this.featureFlags.enabled('titan-bowl');
     if (partial.interact != null && (this.state.footTransition || bowlFight))
       input.interact = !!partial.interact;
+    // BOWL-TOW: G is read only in an insane night, so nothing else's inputs change.
+    if (partial.tow != null && night?.insane) input.tow = !!partial.tow;
     if (partial.interact != null) this._deepLift = !!partial.interact && this.state.deepJourney?.phase === 'underwater'; // DEEP-SIRENA-VIEW: F lifts
   }
 

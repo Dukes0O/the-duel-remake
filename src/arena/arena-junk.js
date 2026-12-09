@@ -82,7 +82,7 @@ export function stepArenaJunk(duel, dt) {
   }
   for (let i = 0; i < props.length; i++) for (let j = i + 1; j < props.length; j++) {
     const a = props[i], b = props[j];
-    if (a.kind !== 'junkCar' || b.kind !== 'junkCar' ||
+    if (a.kind !== 'junkCar' || b.kind !== 'junkCar' || a.bowlHooked || b.bowlHooked ||
         duel.state.crushedProps.includes(a.id) || duel.state.crushedProps.includes(b.id)) continue;
     const key = a.id + '/' + b.id;
     const start = duel.course.worldAt(a.prevS, a.prevLateral);

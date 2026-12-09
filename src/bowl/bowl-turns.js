@@ -92,6 +92,7 @@ export function recordGo(show, result) {
     // BOWL-RIVALS: who the go raced in Side by Side, and how Last Truck Rolling ended.
     rival: result.rival ?? null, knockouts: result.knockouts ?? 0, timeUp: result.timeUp === true,
     ...(healthDecided ? {decidedBy: 'health'} : {}),
+    ...(result.towBonus ? {towBonus: Object.freeze({...result.towBonus})} : {}),
     settled: null});
   return {ok: true, go, show: Object.freeze({...show, phase: 'result', goes: Object.freeze([...show.goes, go])})};
 }

@@ -21,6 +21,8 @@ import {SHOW_NIGHTS, createShowNight, crowdAfter, finishShowEvent,
 import {observeBowlOutside} from './bowl-outside.js';
 import {recordBowlScore, settleBowlNight} from './bowl-save.js';
 import {insaneSwitchOn} from './bowl-insane.js';
+import {stepCrowdRamp} from './bowl-crowd-ramp.js';
+import {prepareTow, releaseTow, stepTow} from './bowl-tow.js';
 import {BIG_MO, BOWL_EVENT_NAMES, BOWL_GOALS, bowlCrushCues, bowlCrushHintLine, bowlCrushKind, freestyleLines} from './bowl-lines.js';
 import {BOWL_COURSE} from './bowl-course.js';
 import {BOWL_SCHOOL_REASONS, featuredSchoolTrick, isSchoolTrick, nextSchoolLesson} from './bowl-school.js';
@@ -399,6 +401,7 @@ export const bowlEventType = night => night.school ? 'trickSchool'
 // a stunt or the crowd is made only when Big Mo is not already talking.
 const REMARK = /^(moment|crowd)\./;
 export function sayBowlLine(duel, id, options) { say(duel, id, options); }
+export const scoreBowlFact = (duel, fact) => addFact(duel, fact);
 function say(duel, id, {once = false, text = BIG_MO[id], cue = 'bowl.mo'} = {}) {
   const night = duel.state.bowlNight;
   if (!night || !text || once && night.said.includes(id)) return;
@@ -440,7 +443,9 @@ export function startBowlNight(duel, options = {}) {
   duel.state.bowlNight = {
     version: 1, night: number, show: createShowNight(number, eventIndex), phase: 'event', turn,
     ...(singleEvent ? {singleEvent} : {}),
-    ...(options.insane === true && insaneSwitchOn(duel.featureFlags) ? {insane: true} : {}),
+    // BOWL-TOW: a night whose bonus has been paid before says nothing about another.
+    ...(options.insane === true && insaneSwitchOn(duel.featureFlags)
+      ? {insane: true, towBonusPaid: options.towBonusPaid === true, towBonus: null} : {}),
     school: school ? {completed: [...new Set((Array.isArray(school.completed) ? school.completed : []).filter(isSchoolTrick))]} : null,
     featuredTricks: school ? [] : featuredBowlTricks(number),
     cpuDifficulty: school ? 'easy' : DIFFICULTIES.includes(options.cpuDifficulty) ? options.cpuDifficulty : 'medium',
@@ -462,6 +467,7 @@ function loadBowlEvent(duel) {
   duel._bowlEventCourse = {...BOWL_COURSE, laps: runner.laps,
     ...(dressing ? {bowlDressing: dressing} : {}),
     ...(floor ? {bowlFloor: floor} : {}),
+    ...(night.insane && type !== 'scrapasaurus' ? {bowlCrowdRamp: true} : {}),
     ...(!night.school ? {bowlColours: definition.colours, bowlNightName: definition.name} : {}),
   };
   duel.startCampaign({...night.start, startStage: standInStage(), mode: 'duel', opponentCount: 0,
@@ -476,6 +482,7 @@ function loadBowlEvent(duel) {
     crowdPeak: 0, crowdMark: 0,
     flight: null, metres: 0, playerDoneAt: null, rivalDoneAt: null};
   runner.place(duel, night);
+  prepareTow(duel, night);
   if (night.school) { s.status = 'racing'; s.countdown = 0; }
   else say(duel, night.turn ? 'turn.open' : `event.${type}.intro`, {text: night.event.freestyleLines?.intro});
 }
@@ -605,6 +612,7 @@ function finishEvent(duel, outcome) {
   const result = {...outcome, event: event.type, eventIndex: event.eventIndex, attempt: event.attempt,
     won: outcome.won === true, score: event.score, ...measured,
     ...(event.rexPoints ? {rexPoints: {...event.rexPoints}} : {}),
+    ...(event.towBonus ? {towBonus: {...event.towBonus}} : {}),
     metres: +event.metres.toFixed(1),
     crowdPeak: +event.crowdPeak.toFixed(1), playerId: night.playerId};
   night.attempts.push(result);
@@ -614,6 +622,7 @@ function finishEvent(duel, outcome) {
   night.captionQueue.length = 0;
   if (!night.singleEvent) night.show = finishShowEvent(night.show, event.type, result.won).state;
   night.phase = night.turn ? 'turn' : night.show.complete ? 'complete' : 'result';
+  releaseTow(duel);
   s.status = 'bowl_break'; s.boosting = false;
   duel.emit({bowlEventResult: result, cue: result.won ? 'bowl.event.won' : 'bowl.event.lost'});
   // A Turn Show go ends here: the Turn Show keeps the scores and pays any purse.
@@ -631,7 +640,8 @@ function finishEvent(duel, outcome) {
     night.result = {night: night.night, won: true, score: won.reduce((sum, entry) => sum + entry.score, 0),
       events: won.map(entry => ({event: entry.event, score: entry.score})), bests,
       purse: BOWL_PURSE[night.night - 1], lent: night.lent, playerId: night.playerId,
-      ...(night.insane ? {insane: true} : {})};
+      ...(night.insane ? {insane: true} : {}),
+      ...(night.towBonus ? {towBonus: {...night.towBonus}} : {})};
     night.secretHint = secretHint((night.start.seed ?? 1989) + night.night, night.foundTricks);
     if (night.secretHint) duel.emit({bowlSecretHint: {cue: 'bowl.secret.hint'}});
     duel.emit({bowlNightResult: night.result});
@@ -664,6 +674,10 @@ export function stepBowlNight(duel, dt) {
   if (s.status !== 'racing') return false;
   observeBowlOutside(duel, dt, addFact, say);
   observeTruck(duel, dt);
+  if (s.bowlTow) {
+    stepCrowdRamp(duel, s, dt);
+    stepTow(duel, night, dt, {score: fact => addFact(duel, fact), say});
+  }
   const done = runner.step(duel, night, dt);
   if (!done) return event.goFadeUntil != null || event.schoolDonutRelease === true;
   finishEvent(duel, done);

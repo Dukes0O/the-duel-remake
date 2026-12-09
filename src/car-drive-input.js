@@ -12,7 +12,10 @@ export function readCarDrive(duel, keys, pad, context, dt, {arena, steering, thr
   const keyboardSteer = steering.update(keyboardSteeringDirection(keys, context), dt, st.speedMph, tyreKeyboard);
   const pressedThrottle = amount('throttle');
   const keyboardThrottle = arena ? pressedThrottle : throttle.update(pressedThrottle, dt);
+  // BOWL-TOW: G, or the controller's hook button, is a job only in an insane Show Night.
+  const tow = st.bowlNight?.insane ? {tow: amount('tow-hook') > 0 || !!pad.tow} : {};
   return {
+    ...tow,
     throttle: pressedThrottle ? keyboardThrottle : pad.throttle,
     brake: amount('brake') || pad.brake,
     steer: keyboardSteer || pad.steer,

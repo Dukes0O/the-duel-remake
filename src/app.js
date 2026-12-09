@@ -328,6 +328,9 @@ export class App {
       else if(event.gameover&&!state.bowlNight)this._settleResult(state.results||{},state);
       // BOWL-HOOKS: Show Night pays its purse once, and each new event has its sound.
       if(event.bowlNightResult)this._settleShowNight(event.bowlNightResult,state);
+      // BOWL-TOW: the bonus is saved as it is earned; the tow and delivery have their own sounds.
+      if(event.bowlTowBonus)this._bowl.payTowBonus(state,event.bowlTowBonus);
+      if(event.bowlTowCue)this._showNightCue(event.bowlTowCue);
       const bowlCue = event.bowlCaption?.cue ?? event.bowlScore?.cue;
       if (bowlCue) this._showNightCue(bowlCue);
       if (event.bowlSchool) {
@@ -3466,10 +3469,12 @@ export class App {
         drive.steer = stronger(drive.steer, input.steer);
         const boost = amount('boost') >= .5;
         const interact = amount('interact') >= .5;
+        const tow = !!this.duel.state.bowlNight?.insane && amount('tow-hook') >= .5;
         const spray = context === 'firetruck' && amount('spray') >= .5;
-        if (used(input) || !paused && pressed && (boost || interact || spray)) this.activePromptDevice = pad;
+        if (used(input) || !paused && pressed && (boost || interact || spray || tow)) this.activePromptDevice = pad;
         drive.boost ||= boost;
         drive.interact ||= interact;
+        if (tow) drive.tow = true;
         drive.spray ||= spray;
       } else if (context === 'foot') {
         const input = configuredFootInput(pad, bindings, dt);

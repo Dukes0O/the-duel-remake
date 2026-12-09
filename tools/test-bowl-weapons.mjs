@@ -210,6 +210,41 @@ for (const [level, expected] of [['easy', 4], ['medium', 13.5], ['hard', 13.5]])
   assert.equal(night.lastResult.knockedOut,true);
   assert.equal(s.armor,0);sums(s);
 }
+// BOWL-TOW: in an insane night the stands are still in the Bowl. Only the car park is out, and the driver's own truck
+// keeps fifteen seconds there; a throw over the wall no longer ends a rival.
+function wild(kind='hammer') {
+  const duel=new Duel({seed:1989});
+  duel.featureFlags={enabled:name=>name==='titan-bowl'||name==='bowl-insane'};
+  assert.ok(duel.startBowlNight({night:5,eventIndex:1,cpuDifficulty:'medium',seed:1989,insane:true}));
+  assert.ok(chooseShowWeapon(duel,kind));
+  while(duel.state.status==='countdown') duel.step(dt);
+  duel.state.invulnerableSec=0;
+  duel.state.arena.participants.forEach(p=>p.protectedSec=0);
+  return duel;
+}
+{
+  const d=wild('launcher'),s=d.state,[v]=s.opponents,wall=d.course.features.bowl.outside.wall;
+  line(d);place(d,s,34,wall-8,Math.PI/2);place(d,v,34,wall-3.4,Math.PI/2);
+  s.input.interact=true;d.step(dt);
+  let crossed=false;
+  for(let k=0;k<240;k++){d.step(dt);if(v.lateral>wall)crossed=true;}
+  assert.ok(crossed,'the launcher throws a rival over the wall');
+  assert.ok(!s.bowlNight.event.rivals[0].out&&s.bowlNight.event.knockouts===0,'and in the stands it is still in the show');
+}
+{
+  const d=wild(),s=d.state,night=s.bowlNight,o=d.course.features.bowl.outside;
+  const [v]=s.opponents;
+  line(d);place(d,s,34,o.wall+6,Math.PI/2);
+  ticks(d,1);
+  assert.equal(night.event.returnSeconds??null,null,'no count runs on the terraces');
+  place(d,s,34,o.back+22);ticks(d,1);
+  assert.ok(night.event.returnSeconds>14.9,'the car park starts the fifteen seconds');
+  place(d,s,34,o.wall+6);ticks(d,1);
+  assert.equal(night.event.returnSeconds,null,'and back on the terraces the count stops');
+  place(d,s,34,0);place(d,v,60,o.back+22);
+  for(let k=0;k<3;k++)d.step(dt);
+  assert.ok(night.event.rivals[0].out,'a rival in the car park is out');
+}
 // The three difficulty levels change the rivals' warning time for the fire weapon.
 for (const [level,seconds] of [['easy',.8],['medium',.6],['hard',.4]]) {
   const d=fight('hammer',level),s=d.state, enemy=s.opponents[0];

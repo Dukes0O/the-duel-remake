@@ -78,6 +78,8 @@ export function createTurnScreens({app, escapeHTML, eventGuide}) {
     }
     if (go.event === 'sideBySide') lines.push(WORDS.goRace(name, go.won, BOWL_RIVALS[go.rival]?.name)); // BOWL-RIVALS: the rival by name
     if (go.event === 'lastTruckRolling') lines.push(WORDS.goKnockouts(name, go));
+    // BOWL-TOW: the bonus goes to the driver whose go this was.
+    if (go.towBonus) lines.push(WORDS.goTowBonus(name, BOWL_RIVALS[go.towBonus.rival]?.name, go.towBonus.scrap));
     const wild = view.show.insane === true;
     for (const best of settled.bests || []) lines.push((wild ? WORDS.goBestInsane : WORDS.goBest)(name, eventName(best)));
     lines.push(...boardStandingLines(app.showBoard, name, settled.bests, {insane: wild}));

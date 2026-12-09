@@ -208,9 +208,14 @@ export function stepShowWeapons(duel,night,dt) {
   for(const actor of actors) tickWeapon(duel,actor,night,dt,contactBudget);
   for(const actor of actors) if(!actor.bowlCut) actor.bowlWasCut=false;
   const outside=duel.course.features.bowl.outside, wall=outside.wall;
+  // BOWL-TOW (insane mode): the stands are part of the fight, and only the car park is out of the Bowl.
+  const standsIn=!!duel.state.bowlTow;
+  // A driver who is back up in the stands is back in the Bowl.
+  if(standsIn && duel.state.lateral<=outside.back && (duel.state.groundHeight??0)>=outside.firstHeight-.5) e.returnSeconds=null;
   for(const actor of actors) {
-    if(actor.combatWrecking || !actor.airborne || actor.lateral<=wall || actor.prevLateral>wall) continue;
-    if(outsideGateAt(outside,duel.course.phase(actor.s))) continue;
+    if(actor.combatWrecking) continue;
+    if(standsIn ? actor.bowlTowed || actor.lateral<=outside.back
+      : !actor.airborne || actor.lateral<=wall || actor.prevLateral>wall || outsideGateAt(outside,duel.course.phase(actor.s))) continue;
     if(actor===duel.state) {
       if(e.returnSeconds==null) {e.returnSeconds=15; cue(duel,'bowl.out.of.the.bowl');}
     } else {
