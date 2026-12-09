@@ -19,3 +19,7 @@ Honest read, by Claude (cloud line "Night 5 mends"), 9 December 2026. Pictures a
   the hearth. The name is out of the way; the panel is not this card's change.
 - The kiln-bank case reads 30 embers and 30 nights on its card, which is the settled "A cold night" count, not a fault here.
 - The hand drive and the full `story-night-5` scenario cannot finish in this container (about 1.4 frames a second), so both are owed on the laptop.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: The EMBERS plate now sits in one place under the logo, clear of the lap map and the heading (4/5). The car step's caption is one line and the mirror is clear (5/5). The far walk has no "YOUR CAR" pill at 2.7 km (5/5). The ending's name is pinned above the picture as the card asked, but as a small chip, while the generic "What people remember" is the headline, so a player cannot tell at a glance which ending they reached (2/5). The paper panel still covers the middle of both ending pictures, and on "Shared fire" no fire can be seen at all: the picture shows an empty plain and one figure under the panel (2/5). Merge, and the card closes, because items 1 to 4 are done as written. One new card for the Night 5 mends line: make the ending's name the page's title, and move or shrink the panel so each ending's picture (the shared fire, the cold hearth) shows whole. When this merges beside NIGHT-5-COLD-ENDING round 5, check that the cold town card keeps round 5's lower, wider camera, which puts the hearth under the panel.

@@ -1492,20 +1492,6 @@ tasks:
     flag: "story-night-5"
     details: "docs/board/cards/NIGHT-5-ROADS.md"
 
-  - id: NIGHT-5-SCREENS
-    title: "Night 5's screens: the EMBERS tile on the logo, the caption over the mirror, a car pill 2.7 km away, ending names over the picture"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-SCREENS"
-    lane: "UI"
-    size: "S"
-    needs: []
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-SCREENS.md"
-
   - id: NIGHT-5-BUGGY-LOOK
     title: "Night 5's raider buggies (ash-vehicles on): seat a driver and let the wheels follow the ground"
     owner: "claude-cloud"
