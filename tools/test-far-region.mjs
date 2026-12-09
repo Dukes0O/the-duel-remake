@@ -17,7 +17,7 @@ import {SCABLANDS_LAYOUT} from '../src/world/scablands.js';
 import {FAR_CAMERA_RISE, FAR_JOIN, JOIN, joinMove} from '../src/world/far-side/far-side-join.js';
 import {inNarrowBore, NARROW_BORE, narrowBoreChase, raiseScablandsCamera, stepNarrowBore} from '../src/camera-clearance.js';
 import {FAR_LAND, FAR_PLACES, FAR_RIVER, FAR_TRACK, farPlace, farPondEdge, farSideHeightAt, farSideWaterAt, inLongBottom, nearestOnLine, pondShoreAt} from '../src/world/far-side/far-side-land.js';
-import {createFarSideScene} from '../src/world/far-side/far-side-scene.js';
+import {createFarSideScene, needsFineGround} from '../src/world/far-side/far-side-scene.js';
 import {createFarWaterMaterial, FAR_MOUTH_FADE_SECONDS, FAR_WATER, mouthVeilOpacity} from '../src/world/far-side/far-side-look.js';
 import * as THREE from 'three';
 import {atFarSide, drawFarSideBigMap, drawFarSideMap, farBigView, farFloorEdge, farSideWayHome, FAR_MAP_HOME, FAR_MAP_NAMES} from '../src/world/far-side/far-side-map.js';
@@ -422,7 +422,33 @@ check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.r
     if (Math.min(...values) < 0 && Math.max(...values) > 0 && Math.min(...values.map(Math.abs)) > 3) flips++;
     tris++;
   }
-  check(tris > 200000, `the near ground is a fine grid (${tris} triangles)`);
+  // Slice 5: 2 m only where the ground shows its detail, 4 m blocks on the open meadow, and no crack where they meet: every
+  // edge inside the mesh is shared by two triangles, and an edge used once lies on the mesh's outer edge.
+  check(tris > 70000 && tris < 120000, `the near ground is fine only where it shows detail (${tris} triangles, 218,240 at 2 m everywhere)`);
+  const edges = new Map(), key = (p, q) => p < q ? `${p},${q}` : `${q},${p}`;
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    for (let k = 0; k < 3; k++) { const edge = key(corners[k], corners[(k + 1) % 3]); edges.set(edge, (edges.get(edge) ?? 0) + 1); }
+  }
+  let inner = 0, over = 0;
+  for (const [edge, uses] of edges) {
+    if (uses > 2) over++;
+    if (uses !== 1) continue;
+    const [p, q] = edge.split(',').map(Number), onRim = n => [position.getX(n) === -260, position.getX(n) === 360, position.getZ(n) === -452, position.getZ(n) === 252];
+    if (!onRim(p).some((on, side) => on && onRim(q)[side])) inner++;
+  }
+  check(inner === 0 && over === 0, `the near ground has no cracks (${inner} open edges inside it, ${over} edges used three times)`);
+  // Every triangle faces up.
+  let down = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const [p, q, r] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    const ax = position.getX(q) - position.getX(p), az = position.getZ(q) - position.getZ(p), bx = position.getX(r) - position.getX(p), bz = position.getZ(r) - position.getZ(p);
+    if (az * bx - ax * bz <= 0) down++;
+  }
+  check(down === 0, `every triangle of the near ground faces up (${down} do not)`);
+  for (const [x, z, what] of [[6, -104, 'the ford'], [-180, 150, 'the Top Pond'], [0, -400, 'the mouth'], [160, -60, 'the Long Bottom'], [-11, -250, 'the track']])
+    check(needsFineGround(x, z), `the ground at ${what} is drawn at 2 m`);
+  check(!needsFineGround(-150, -200) && !needsFineGround(250, 200), 'and the open meadow at 4 m');
   check(flips === 0, `the track's measure flips only on the track (${flips} triangles flip away from it)`);
   let onLine = 0;
   for (let i = 0; i < position.count; i += 97) {

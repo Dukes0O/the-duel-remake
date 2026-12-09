@@ -22,6 +22,9 @@
 //
 // Round 4 (slice 4) is the Top Pond's bank: FAR_REGION_ONLY=top-pond,pond-from-track,pond-shore with FAR_REGION_BEFORE set to
 // a folder of the earlier pictures of those three views.
+//
+// Round 5 (slice 5) is the ground's cost: FAR_REGION_ONLY=out-of-the-tunnel,long-bottom,river-ford,top-pond, with
+// FAR_REGION_BEFORE set to the same views taken on slice 4's code, sets the 4 m meadow beside the 2 m one.
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
@@ -31,7 +34,7 @@ import {FAR_SIDE_REGION} from '../../src/world/far-side/far-side-region.js';
 
 const A = RAIN_LOOK.arrival;
 const RAIN_FULL = Math.max(A.dropsFullAt, A.fallFullAt, A.greyFullAt, A.wetFullAt, A.puddlesFullAt, A.soundFullAt) + 5;
-const SHEET_ROUND = 4;
+const SHEET_ROUND = 5;
 
 // The valley's views: where the car stands in the Far Side's own frame, which way it faces (0 is south, +z) and the camera.
 export const VIEWS = Object.freeze([
