@@ -1163,6 +1163,7 @@ export function createScablandsScene(course,options={}){
     },
     sync(state, dt = 0, presentationDt = dt){
       syncTunnels();
+      farSide?.join(state?.farSideJoin,presentationDt); // FAR-REGION: the mouth ahead fades in after the join
       if(tunnelLining?.userData.look&&locate(state))lightTunnel(state);
       // The detailed ground follows the player, and what stands in a place is drawn and updated only while the player is near it.
       const worldJob=state?.arena?.mode==='world-job'?state.arena.worldJob:null;

@@ -58,7 +58,7 @@ import { updateDriver } from './driver.js';
 import { createAmbientShading } from './ambient-shading.js';
 import { styleGhostVehicle } from './ghost-vehicle.js';
 import { renderedGroundHeight } from './rendered-ground.js';
-import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids } from './camera-clearance.js';
+import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids, inNarrowBore, narrowBoreChase, stepNarrowBore } from './camera-clearance.js';
 import {FAR_CAMERA_RISE} from './world/far-side/far-side-join.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
 import {createTalkSpeakerLookup, mountTalkView, talkCameraPose, talkRoomPose} from './story/talk-view.js';
@@ -644,6 +644,7 @@ export function attachRenderer(host, app) {
   }
   const camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
   let farSideJoinSeen = null; // FAR-REGION: the last join move the camera followed (state.farSideJoin.count)
+  let narrowBoreShare = 0; // FAR-REGION: how far the chase camera has come in for a narrow bore (src/camera-clearance.js)
   const cameraBodyTarget = new THREE.Vector3(), cameraBodyProjection = new THREE.Vector3();
   const rearKitForward = new THREE.Vector3();
   const nightWorldInput = {};
@@ -1025,8 +1026,11 @@ export function attachRenderer(host, app) {
       camera.fov=THREE.MathUtils.damp(camera.fov,55+Math.min(speed/200,1)*10+(st.boosting?7:0)+impact*7,4,dt);
     } else {
       const mode = app.cameraMode || 'chase';
-      const back = mode === 'hood' ? .8 : mode === 'wide' ? -16 : tall?-12:-8.7;
-      const height = mode === 'hood' ? (tall?3.2:1.38) : mode === 'wide' ? (tall?7.5:5.6) : tall?5.8:3.65;
+      const farSide=course.farSide===true;
+      // FAR-REGION: in the Far Side's narrow bore the chase and wide cameras come in closer and lower (src/camera-clearance.js).
+      narrowBoreShare=farSide?stepNarrowBore(narrowBoreShare,(mode==='chase'||mode==='wide')&&inNarrowBore(course.groundTunnels,pp,scablandsActorFeet(st,pp.y)),st.paused?0:dt):0;
+      const {back,height}=narrowBoreChase(mode,tall,narrowBoreShare,mode === 'hood' ? .8 : mode === 'wide' ? -16 : tall?-12:-8.7,
+        mode === 'hood' ? (tall?3.2:1.38) : mode === 'wide' ? (tall?7.5:5.6) : tall?5.8:3.65);
       const cp = worldAtExtended(course, distance + back, lateral);
       const supportLift=(Number.isFinite(st.groundHeight)?st.groundHeight-course.groundAt(distance,lateral).y:0)+carShift(pp.x,pp.z,st,player);
       const groundLift = pp.y - course.at(distance).y+supportLift+(st.airHeight||0)*.65;
@@ -1036,7 +1040,6 @@ export function attachRenderer(host, app) {
       // EVERBURN-PLAY-FIXES: a world job's chase camera stands behind the car along the car's own facing, not along the oval.
       // FAR-REGION: the Far Side's drive is far from the oval, whose frame no longer points the way the car does, so its driver's
       // seat looks along the car's facing too; and in its bore the camera stands on the bore's floor, not the hill above it.
-      const farSide=course.farSide===true;
       if(st.arena?.mode==='world-job'&&(mode==='chase'||mode==='wide'||mode==='hood'&&(carFightEnabled(app.duel)||farSide))){
         const facing=facingChaseView({x:pp.x,y:pp.y+supportLift+(st.airHeight||0)*.65,z:pp.z},pp.heading+(st.headingError||0),
           {back:-back,height,ahead:mode==='hood'?42:26,aimHeight:tall?1.65:1.05});
