@@ -288,7 +288,7 @@ function lastTrucks(options = {}) {
   truck.combatWreckTimer = 0;
   bowlHealthLoss(run.duel, truck, 2, 'player');
   wait(run, .5);
-  ok(truck.combatWrecking && state.bowlNight.event.rivals[0].out, 'knocked out by the arena's own rule');
+  ok(truck.combatWrecking && state.bowlNight.event.rivals[0].out, "knocked out by the arena's own rule");
   haul(run);
   wait(run, 1);
   ok(truck.lateral > outside.wall + .5 && inTheCrowd(course, state.bowlTow.things['rival-0']),
