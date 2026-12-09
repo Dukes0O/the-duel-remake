@@ -244,6 +244,27 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   smoke.userData.walkThrough = 'smoke';
   smoke.position.set(FORGE.chimney.x, FORGE.chimney.y, FORGE.chimney.z); smoke.visible = false; group.add(smoke);
 
+  // NIGHT-5-COLD-ENDING round 5: a hearth that has gone out (the cold town's pictures) is a grate of grey ash with blackened stones
+  // round it and one thin thread of smoke, so that it can be picked out from the crates and the bench beside it.
+  const ashGroup = new THREE.Group(); ashGroup.name = 'Cold ash on the hearth'; ashGroup.visible = false; group.add(ashGroup);
+  {
+    const grey = new THREE.MeshStandardMaterial({color: 0x6a6761, roughness: 1, emissive: 0x201f1d}), pale = new THREE.MeshStandardMaterial({color: 0x7b7770, roughness: 1, emissive: 0x292826});
+    const black = new THREE.MeshStandardMaterial({color: 0x1a1816, roughness: .95});
+    const floor = FORGE.pit.y - .03;
+    const bed = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.1), grey); bed.rotation.x = -Math.PI / 2; bed.position.set(0, floor + .02, .25); ashGroup.add(bed);
+    const heap = (x, z, r, material) => { const mound = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material); mound.scale.set(1.15, .6, 1.15); mound.position.set(x, floor + .04, z); ashGroup.add(mound); };
+    [[-.5, .05, .5], [.45, .3, .44], [0, .7, .38], [-.2, -.35, .34], [.7, -.25, .3]].forEach(([x, z, r], i) => heap(x, z, r, i % 2 ? pale : grey));
+    // Blackened stones: a ring round the bed, and a few that have rolled out over the front sill.
+    [[-1.05, -.4, .22], [-1.1, .3, .2], [-.8, 1.0, .17], [1.05, -.35, .2], [1.1, .4, .21], [.85, 1.0, .16], [-.3, -.95, .19], [.4, -.95, .18],
+      [-.45, 1.25, .1], [.25, 1.4, .09]].forEach(([x, z, r], i) => {
+      const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), black); stone.scale.set(1.3, 1, 1.4); stone.rotation.set(i * .7, i * 1.3, 0);
+      stone.position.set(x, floor + r * .7, z); ashGroup.add(stone);
+    });
+    const thread = createSmokeColumn({height: 3.4, foot: .08, top: .5, strength: .8, colour: 0x6a6660, pale: 0x9d978e}); thread.name = 'Thread of smoke from the cold hearth';
+    thread.position.set(.05, floor + .1, .3); ashGroup.add(thread);
+    ashGroup.userData.thread = thread;
+  }
+
   // What the crane is doing. `bearing` is the arm's turn (0 points south, along +z), `reach` the trolley's distance from the
   // tower, `length` the line paid out. While it only watches a car it moves at a rate. Once the pot is handed over its work is
   // set by the clock alone (FORGE.times, seconds after the hand-over), so the ember lands in the hearth at the same moment
@@ -251,7 +272,7 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   // count of its hold whenever the scene passes it (`hold`), so a pause stops the crane and the fire with the game.
   const park = {bearing: pitBearing + .9, reach: 7};
   let towerFrame = null, towerWork = null;
-  let bearing = park.bearing, reach = park.reach, length = lengthUp, last = null, car = null, job = null, grade = null, tip = 0, gasFire = null;
+  let bearing = park.bearing, reach = park.reach, length = lengthUp, last = null, car = null, job = null, grade = null, tip = 0, gasFire = null, deadHearth = false;
   const place = () => {
     arm.rotation.y = bearing; trolley.position.z = reach;
     for (const line of lines) line.scale.y = length;
@@ -284,6 +305,7 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
 
   return {
     group, plan,
+    ash(dead) { deadHearth = !!dead; },
     gas(share) { gasFire = share == null ? null : Math.max(0, Math.min(1, share)); },
     towerWork(state) {
       towerWork = state;
@@ -373,6 +395,8 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
       const burst = burning != null && burning < 1.4;
       sparks.visible = burst || (grade === 'bright' && eased > .5);
       if (sparks.visible) { sparks.geometry.setDrawRange(0, burst ? 36 : 14); sparks.userData.place(seconds, {x: FORGE.pit.x, y: FORGE.pit.y + .3, z: FORGE.pit.z}, {x: 0, z: 1}, 0); }
+      ashGroup.visible = deadHearth && !fire;
+      if (ashGroup.visible) ashGroup.userData.thread.userData.update(seconds);
       smoke.visible = !!fire && eased > .05;
       if (smoke.visible) { smoke.material.uniforms.uStrength.value = eased * (.45 + .55 * fire.size); smoke.userData.update(seconds); }
     },

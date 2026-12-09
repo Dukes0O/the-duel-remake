@@ -34,3 +34,48 @@ Items 1 and 2 are decided and mended, items 3 and 4 are mended or answered on th
 Easy and on Medium, once driving 300 m ahead of Bess and once keeping behind her, shows the player told and able to recover.
 `tools/test-night-5.mjs`, `tools/test-night-5-last.mjs`, the suites naming the files changed, the `story-night-5` scenario,
 the four guards and the build pass.
+
+## Director's picks, 9 December 2026
+
+1. Shorten the bridge road to about 1,400 m, following `docs/story/day-3-pace.md`, and let Clinker's pot-light show on the
+   bridge from far off, so the road has a goal in sight.
+2. When the car is more than 150 m ahead of Big Bess, say one line ("Bess is falling behind, so get back to her before the
+   furnace finds her.") and point the marker back at her.
+3. The caption names the way: "Ram the glowing door, or shoot it while it glows." Keep a test that the guns' reach covers a
+   side door.
+4. When riders hit Bess, say a line and mark them.
+
+Every spoken line is a full conversational sentence with a clear job.
+
+## Settled design (Claude, 9 December 2026, before the code)
+
+**1. The bridge road.** Day 3's answer was to start a stretch partway along (the road home "starts 450 m from the gate"),
+and this card does the same: the car's drive starts 1,400 m before the bridge, at a cut from the boy's run at the gate, so
+the 2,730 m becomes 1,400 m (about 56 s at 90 km/h, about 100 s at Bess's own pace). The route marks and the small map's
+way start there too. The ember stays at 100: nothing on this road changes it, and the card does not ask for that.
+What the road has in sight: Clinker's pot-light. From the first metre of the road the pot stands on the bridge, Clinker
+stands beside it in his sack blanket, and the pot's near light is on; beyond about 100 m the real pot is a speck, so a
+warm halo is drawn over it, as big on the screen at 1,400 m as a lantern would be and shrinking to nothing as the real
+pot takes over. The halo is drawn in the Scablands' Long Cold view (`createLongColdView`, which already draws the tower's
+far fires the same way). It is a look only.
+
+**2. Falling behind (the East Road, the last night).** The escort step gets an opt-in `roadWatch` that nothing else uses
+(Day 3's and the Everburn's escorts do not carry it, so their runs do not change). When the car is more than 150 m ahead
+of Big Bess along the road, Moss says the director's line once, and the marker the road draws moves from the road's end to
+Bess. It comes back when the car is within 90 m of her again (so a car hovering at 150 does not flicker), and the line is
+said again only if the car goes ahead of her a second time.
+
+**3. The caption.** The East Road's top card reads "Follow Big Bess. Ram the glowing door, or shoot it while it glows."
+The test that keeps the reach (`tools/test-night-5-roads.mjs`) reads the game's own numbers: a side door sits 2.4 m off the
+furnace's centre line with a hit radius of 1.2 m (2 m on Easy), the road is wide enough to drive that line 18 to 44 m
+behind, and a bolt from the car's guns flies farther than 44 m. It cannot move a mouse; the hand drive on the laptop still
+owes that.
+
+**4. Riders on Bess.** The wear the ambush raiders put on Bess (any standing raider within 30 m) is already counted every
+tick. The job now also keeps who they are, and the escort step with `roadWatch` says a line when a group first reaches her
+(Moss: "There are riders on Bess, so drive at them before they burn her down." for the first group, and "More riders are on
+Bess, so drive at them." for each group after) and draws the marker on the riders while they are on her. The riders' mark
+takes priority over the falling-behind mark, because Bess is losing health now.
+
+**Saves.** Nothing is saved. No rule, number, pay or ledger entry changes except the road's length and these lines; the
+replay of the night is the same.
