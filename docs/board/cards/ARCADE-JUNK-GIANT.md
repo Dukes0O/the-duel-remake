@@ -111,8 +111,8 @@ as well. Punching a harm hurts (wire 12 and a stun, dynamite 16, cactus 7); it g
 along the street, and a monster on the street eats one with a punch (5). New ones appear in the windows as long as
 fewer than a day's limit are showing, so there is always something to eat, but only in a window that still has glass.
 
-**Health is a bar** of 100 that drains 0.5 a second, and by every hit: a guard's shot 4, a truck's shell 9, a
-helicopter's bullet 5, a punch from the other monster 5. It refills by eating. At nothing the monster shrinks for 1.2
+**Health is a bar** of 100 that drains 1.05 a second, and by every hit: a guard's shot 6, a truck's shell 11, a
+helicopter's bullet 7, a punch from the other monster 5 (numbers tuned so the scripted player reaches day 3 about half the time). It refills by eating. At nothing the monster shrinks for 1.2
 seconds (the Junk Giant to a heap of scrap that rattles away, Big Henny to a hen that runs off clucking) and its player
 has 9.9 seconds to continue. A monster just hit is struck-proof for 0.5 s.
 
@@ -125,7 +125,7 @@ of the air (5 points). Monsters can punch each other: 5 health and a stagger, 20
 
 **The days.** Day 1 is Tin Town, day 2 the Dead Mall, day 3 Ratchet's wall, day 4 the Boneyard sheds, then round again, with
 the day number going up. A day has 3 buildings, then 4 from day 4 and 5 from day 7, taller as the days go on, with more
-guards (2 plus the day's number, up to 8) and a faster fire, steel windows from day 3, trucks from day 2, helicopters
+guards (3 plus the day's number, up to 9) and a faster fire, steel windows from day 3, trucks from day 2, helicopters
 from day 3 and, from day 6, two helicopters at once. When every building is down the day ends with a count of what was
 eaten and what was destroyed (3 seconds, 300 times the day's number as a bonus), and the next day opens. Every fourth day
 is a bonus day: all windows hold food, nothing fights back and the bar does not drain, for 20 seconds; no building

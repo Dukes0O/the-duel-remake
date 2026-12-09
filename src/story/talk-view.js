@@ -577,7 +577,8 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
       // itself once its page has gone for good (the outing ended).
       if (page?.cabinet) {
         cabinet ??= mountCabinetScreen(stage, {done: index => current?.cabinet ? send({type: 'select', index}, current) : false,
-          begun: () => current?.cabinet ? send({type: 'cabinetBegun'}, current) : false});
+          begun: () => current?.cabinet ? send({type: 'cabinetBegun'}, current) : false,
+          continued: player => current?.cabinet ? send({type: 'cabinetContinue', player}, current) : false});
         // A go the launcher put away while its talk was gone opens on its start screen again.
         if (page === cabinetPage && cabinet.phase) cabinet.show();
         else cabinet.start(page.cabinet);
