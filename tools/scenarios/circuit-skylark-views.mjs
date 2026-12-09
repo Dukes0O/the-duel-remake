@@ -25,8 +25,8 @@ const VIEWS = [
 ];
 
 // The nearest clump of three or more old beeches (mature trees taller than the kit, within 35 m of each other) whose
-// every tree stands whole inside the frame, from foot to crown top and a third of its height either side: its box on
-// the screen in pixels, its distance and its trees' heights. Null when none is whole in the frame.
+// every tree stands whole inside the frame, from foot to crown top and a third of its height either side, with no
+// other tree in front of it: its box on the screen in pixels, its distance and its trees' heights. Null when none is.
 const CLUMP_IN_VIEW = `(() => {
   const course = window.__qaApp.duel.course, camera = window.__render.camera, width = innerWidth, height = innerHeight;
   camera.updateMatrixWorld(true);
@@ -36,6 +36,19 @@ const CLUMP_IN_VIEW = `(() => {
     const near = clumps.find(clump => clump.some(other => Math.hypot(other.x - tree.x, other.z - tree.z) < 35));
     if (near) near.push(tree); else clumps.push([tree]);
   }
+  // Nothing stands in front of it: no other tree's crown (taken at its largest drawn size) crosses the line from the
+  // camera to the middle of any of the clump's crowns.
+  const eye = camera.position, clear = clump => clump.every(tree => {
+    const tall = tree.scale * 7.477, dx = tree.x - eye.x, dz = tree.z - eye.z, d2 = dx * dx + dz * dz, dy = tree.y + .55 * tall - eye.y;
+    return course.features.trees.every(other => {
+      if (clump.includes(other)) return true;
+      const along = ((other.x - eye.x) * dx + (other.z - eye.z) * dz) / d2;
+      if (along <= 0 || along >= .97) return true;
+      const high = other.scale * 7.477 * 1.15;
+      return Math.hypot(eye.x + dx * along - other.x, eye.z + dz * along - other.z) >= .42 * high ||
+        Math.abs(eye.y + dy * along - other.y - .55 * high) >= .5 * high;
+    });
+  });
   let best = null;
   for (const clump of clumps.filter(item => item.length >= 3)) {
     let left = Infinity, top = Infinity, rightmost = -Infinity, bottom = -Infinity, whole = true;
@@ -49,7 +62,7 @@ const CLUMP_IN_VIEW = `(() => {
         left = Math.min(left, px); rightmost = Math.max(rightmost, px); top = Math.min(top, py); bottom = Math.max(bottom, py);
       }
     }
-    if (!whole) continue;
+    if (!whole || !clear(clump)) continue;
     const distance = Math.min(...clump.map(tree => Math.hypot(tree.x - camera.position.x, tree.z - camera.position.z)));
     if (!best || distance < best.distance) best = {box: {x: left, y: top, width: rightmost - left, height: bottom - top},
       distance: Math.round(distance), trees: clump.length,
@@ -58,10 +71,11 @@ const CLUMP_IN_VIEW = `(() => {
   return best;
 })()`;
 
-// Through Long Acre the road turns towards a clump on a swell: the nearest the chase camera sees whole on the lap.
+// Through Long Acre the road turns towards a clump on a swell: the one place on the lap where the chase camera sees
+// a clump whole with no tree in front of it.
 const CLUMP_STOP = {name: 'clump', piece: 'Long Acre 1', share: .3, before: 0};
-// Drive on a frame at a time until a clump of old beeches stands whole in the frame within 520 m, then draw the
-// same frame again with the camera showing only the part round it, at the frame's full size, and put it back.
+// Drive on a frame at a time until a clump of old beeches stands whole and clear in the frame within 520 m, then draw
+// the same frame again with the camera showing only the part round it, at the frame's full size, and put it back.
 async function zoomOnClump(context) {
   for (let step = 0; step < 240; step++) {
     const found = await context.evaluate(`(() => { const s = window.__qaApp.duel.state, before = JSON.stringify(s);
@@ -93,7 +107,7 @@ async function zoomOnClump(context) {
     }
     await context.evaluate(`(() => { const a = window.__qaApp; for (let i = 0; i < 6; i++) a.advance(1/60, 1/60); })()`);
   }
-  throw Error('No clump of old beeches stood whole in the chase camera through Long Acre');
+  throw Error('No clump of old beeches stood whole and clear in the chase camera through Long Acre');
 }
 
 async function writeSheet(context, path, title, shots) {

@@ -395,8 +395,10 @@ function matureBeeches() {
 }
 const MATURE_BEECHES = matureBeeches();
 
-// Beech woods on the downs: every clump on the hills and every tree beyond 16 m of the road edge is the Ardennes
-// beech, with a fir kept among every few (vegetation.js), so the hills read as beech hangers, not pine forest.
+// Beech woods on the downs: every clump on the hills and every tree beyond 16 m of the road edge is a beech, with a
+// fir kept among every few (vegetation.js), so the hills read as beech hangers, not pine forest. Each grove's beech is
+// drawn as a beech's rounded dome (`domes`, vegetation.js `oldBeeches`), not the Ardennes kit's young beech, whose
+// flat crown read as an umbrella from every camera place; the hedge beside Mast Rise keeps the kit's small beeches.
 const BEECH_EVERY = 120;
 export const SKYLARK_DOWNS = defineScriptedCourse({
   ...base,
@@ -415,7 +417,7 @@ export const SKYLARK_DOWNS = defineScriptedCourse({
       houseStyle: 'ardennes-stone', roofColours: Object.freeze([0x4a3a30, 0x553f33, 0x3f342d]),
       houses: farmLayout.houses, lamps: Object.freeze([])}),
   ]),
-  beech: Object.freeze({scales: Object.freeze([.9, 1, 1.15]), setback: 16, farForest: true,
+  beech: Object.freeze({scales: Object.freeze([.9, 1, 1.15]), setback: 16, farForest: true, domes: true,
     groves: Object.freeze(Array.from({length: Math.ceil(road.length / BEECH_EVERY)},
       (_, i) => Object.freeze({s: i * BEECH_EVERY, reach: BEECH_EVERY / 2 + 1})))}),
   kitLook: Object.freeze({'ardennes-beech': Object.freeze({leafColour: 0x5d8a3c})}),

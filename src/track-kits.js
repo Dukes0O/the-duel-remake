@@ -1,5 +1,5 @@
 import {isSummitAttack} from './summit-attack.js';
-import {beechTreePlacements, usesBeeches} from './vegetation.js';
+import {beechTreePlacements, oldBeeches} from './vegetation.js';
 import * as THREE from 'three';
 import {renderedGroundHeight} from './rendered-ground.js';
 import {escapeFrame} from './escape-roads.js';
@@ -686,9 +686,9 @@ export function createTrackKits(course, options) {
     for (const instance of instances) for (const lamp of instance.lamps)
       lamp.material.emissiveIntensity = lamp.index <= lights ? lamp.intensity : 0;
   }
-  // A course with old beeches (`crown` on a mature tree, src/vegetation.js) draws them from the beech kit's leaves.
-  const oldBeeches = course.features?.trees?.some(tree=>tree.crown) && usesBeeches(course) ? ['ardennes-beech'] : [];
-  const ids = failed ? [] : [...new Set([...rows.map(row=>row.id),...requiredIds,...oldBeeches])];
+  // A course with old beeches (src/vegetation.js `oldBeeches`) draws them from the beech kit's leaves.
+  const domes = course.features?.trees && oldBeeches(course).length ? ['ardennes-beech'] : [];
+  const ids = failed ? [] : [...new Set([...rows.map(row=>row.id),...requiredIds,...domes])];
   const ready = failed ? Promise.resolve(false) : !ids.length ? Promise.resolve(true) :
     Promise.all(ids.flatMap(id => ['high','low'].map(async version => {
       const path = '/assets/models/circuits/kits/'+id+(version === 'low' ? '-lod' : '')+'.glb';
