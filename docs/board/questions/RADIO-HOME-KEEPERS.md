@@ -48,8 +48,11 @@ note (row 12).
     add 4 to 8 each. Slowing the cannon and the thrower from every 8 s to every 12 s left the player at 96, so Claude
     left them at the card's 8 s. On the first, one-hut version of the ground the heart's bar was swept from 285 down to
     70: the player went from 98 to 67 and the keepers alone from 33 to 28, so the bar moves the two together, and the
-    director ruled the raid's own numbers out. Pick: the test keeps the card's band as written and so fails on the
-    steady-player figure, and the card does not merge until Kyle chooses one of: (a) the band applies to a ground with
-    no keeper moved in, where it holds (61); (b) the band moves up to the measured figure for a ground with every
-    keeper at post; or (c) a card for a heavier Easy War party raid for grounds with keepers, which the director has to
-    allow, since it changes the raid's numbers. Claude recommends (a) with (c) as the next card.
+    director ruled the raid's own numbers out for this card.
+
+    **Director: (a), 9 December 2026.** The 55 to 70 band applies to a bare ground, where it holds. For the ground with
+    every keeper at post the test records the measured figure and asserts that the player does better with the keepers
+    than without. The keepers-alone band (a third or more) stays. The heavier Easy War party raid is the next card,
+    RADIO-RAID-MATCHES-DEFENCE (a raid's war party grows with the ground's standing defence, so Easy with every keeper at
+    post comes back to 55 to 75), and when it is done this card's test goes back to asserting the band with every keeper
+    at post.

@@ -6,10 +6,13 @@ The design is the card's (`docs/board/cards/RADIO-HOME-KEEPERS.md`, its Design s
 `docs/story/the-radio.md`, section 8.3. Claude raised twelve questions, each with a pick, and the director answered that
 all picks stand. A thirteenth, raised after the measurement, is open (see "The measurement").
 
-Status: **not ready to merge.** One check the card names fails and cannot be mended by tuning the keepers: Easy at War
-party with every keeper at post is not between 55 and 70 (see "The measurement"). Everything else passes. The card
-waits for Kyle's pick on row 13 of `docs/board/questions/RADIO-HOME-KEEPERS.md`. Claude recommends the pick under (a)
-there, which needs no code change and one edit to the card's number.
+Status: ready to merge.
+
+The director took pick (a) on row 13 of `docs/board/questions/RADIO-HOME-KEEPERS.md`: the card's 55 to 70 band applies to a
+bare ground, where it holds, and for a ground with every keeper at post the test records the measured figure and asserts
+that the keepers help. Easy at War party with every keeper at post is not 55 to 70 (see "The measurement").
+RADIO-RAID-MATCHES-DEFENCE is the card that brings it back, and after it this card's test goes back to asserting the band
+with every keeper at post.
 
 ## What was built
 
@@ -52,6 +55,7 @@ moved in, a second tower, a full tank, a greenhouse, a gate):
 | Ground and who plays | Won of 100 |
 | --- | --- |
 | The steady player, every keeper at post | 98 |
+| The steady player on a bare ground (the switch on, only Hetty moved in, no second tower) | 64 |
 | The keepers alone, fence braced with timber | 58 |
 | The keepers alone, fence as the probe has it | 48 |
 | The steady player, switch off (the raid as built), Hetty only moved in | 61 |
@@ -68,10 +72,9 @@ cannon, thrower, Dace and Lug each add 4 to 8 more. Slowing the cannon and the t
 swept from 285 to 70 moved the player from 98 to 67 and the keepers alone from 33 to 28: the bar moves the two together,
 and the director ruled the raid's own numbers out, so the bar is as it was.
 
-`tools/test-radio-home.mjs` keeps the card's band as written, so its steady-player check fails. Claude did not loosen it.
-The lane tier passes everything else. The older suites that name what changed pass: test-home-ground (7472 checks),
-test-home-sneaks-2, test-radio-holdout, test-radio-holdout-home (its own measurement, 60 of 100 at Easy and War party
-with the player alone, is unchanged), test-p4-audio, test-sound-bank, test-open-state and test-feature-flags.
+`tools/test-radio-home.mjs` asserts, as the director settled it: the 55 to 70 band on a bare ground (64, and 61 with the
+switch off), the keepers alone at a third or more (58), and that the steady player does better with every keeper at post
+(98) than on a bare ground. The figure with every keeper at post is printed each run.
 
 ## Checks
 
@@ -80,11 +83,11 @@ With `origin/integration/wasteland` merged in (9d5f9b24e):
 - The four guards pass: `core` (804), `test-replays` (306 checks), `test-combat-replays` (12) and `test-world-composition` (65).
 - `npm run build` passes.
 - The lane tier (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`) picked 154 suites and 151 pass.
-  The three that fail: `test-radio-home` (the steady-player band above, and only that: its other 197 checks pass with
-  `--no-measure`), `test-walk-solids` (the cart rows, which integration's batch 5 note names as known to fail) and
+  The three that fail: `test-radio-home` (that run was before the director's answer moved its band; after it all 204 checks pass, measurement included),
+  `test-walk-solids` (the cart rows, which integration's batch 5 note names as known to fail) and
   `test-full-check` (its Git-copy check needs `pwsh`, which this cloud container does not have). Neither of the last two
   reaches a file this card changed.
-- `tools/test-radio-home.mjs` (new, 197 checks without the measurement): the posts table, Rook and Wren's crossbows, the
+- `tools/test-radio-home.mjs` (new, 204 checks with the measurement): the posts table, Rook and Wren's crossbows, the
   warning and the walk, the cannon, the thrower and the blind buggy through the real raid step, a keeper winded and
   Dot's van, Dace, Lug, what the rule saw and the after-raid lines, Hetty's side, Slack and the gate through the part,
   the carry and its ledger mark, the figures, the look, the sounds and the words.
@@ -131,7 +134,7 @@ for Claude's drive of the running game, with the figures the story's people give
 - The dog, when it is built, as one more warning for Slack.
 - A firing step for Rook and Wren from RADIO-HOME-TIMBER, when it builds one.
 - The lookout's warning through `homeWarned` (today only Hetty's mast call sets it).
-- Row 13: the band for Easy at War party with the keepers. Not left for later: it holds the merge.
+- Row 13: the band for Easy at War party with every keeper at post waits for RADIO-RAID-MATCHES-DEFENCE, after which this card's test asserts it.
 - A fixed place for Hetty's `radio-hill` fallback in `home-folk-rule.js`: with her moved in and no resident row for her,
   `LAND.at('radio-hill')` throws in a page whose land has no such place. It is as built, and Claude has not found a
   way to reach it in the running game, so it is not mended here.
