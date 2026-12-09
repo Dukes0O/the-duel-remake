@@ -32,7 +32,13 @@ import {forgePosts} from '../src/world/open/content/people-forge.js';
 import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
 import {startTalk, talkScreen, validateTalkScene} from '../src/story/talk.js';
 import {CABINET_CUES} from '../src/arcade/cabinet-sound.js';
-import {GAME_KEYS, LEFT, MUTE_KEY, PLAYED, READY_SECONDS, gameAddress, mountCabinetScreen} from '../src/arcade/cabinet-screen.js';
+import {GAME_KEYS, LEFT, MUTE_KEY, PAD_KEYS, PAD_PHASES, PLAYED, READY_SECONDS, gameAddress, mountCabinetScreen,
+  padKeys} from '../src/arcade/cabinet-screen.js';
+import {ARCADE_CONTROLS, INPUT_CONTEXTS, arcadeControls} from '../src/input-contexts.js';
+import {layoutJob} from '../src/controller-layout.js';
+import {connectedControllers} from '../src/input-setup.js';
+import {createPretendPads} from './pretend-pads.mjs';
+import {activeTalkStep} from '../src/world/jobs/steps/talk.js';
 import {SCREEN, drawAttract, drawBoard, drawNotice, drawStart} from '../src/arcade/cabinet-draw.js';
 
 const GAME = arcadeGame('hold-the-wall');
@@ -891,6 +897,418 @@ const raider = (go, kind, x, y) => {
   check(/const cabinetGo = talkView\?\.cabinetOpen \? cabinetGoUp\(app\.duel\.state\) : null;/.test(source('src/render3d.js')) &&
     /get cabinetOpen\(\) \{ return !!cabinet\?\.isOpen; \}/.test(source('src/story/talk-view.js')),
   'the world rests behind the cabinet while its launcher is on the screen');
+}
+
+// 16. PAD-ARCADE-AND-PAUSE: a pad plays a go, read through the arcade's controls in the controls layer and passed to
+// the game as the keys it answers; and the pad's pause reaches the game during a talk, through the app's own step.
+{
+  // The arcade's controls are named after the keys the cabinet passes on, and the controls layer names the same keys.
+  equal(ARCADE_CONTROLS, Object.keys(PAD_KEYS), 'the arcade\'s controls are the ones the cabinet turns into keys');
+  check(ARCADE_CONTROLS.every(name => INPUT_CONTEXTS.arcade.actions[name].keyboard[0] === PAD_KEYS[name]),
+    'and each stands for the key the controls layer gives it');
+  const named = readFileSync(new URL('../docs/ARCADE.md', import.meta.url), 'utf8');
+  check(['arrow keys', 'Space', '`F`', 'Escape'].every(word => named.includes(word)), 'docs/ARCADE.md names those keys');
+
+  // A standard pad, with the controls setup off: the left stick or the direction pad, A, X and B.
+  const buttons = Array.from({length: 17}, () => ({pressed: false, value: 0}));
+  const pad = {id: 'Test pad (STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 1};
+  const push = (index, down) => Object.assign(buttons[index], {pressed: down, value: down ? 1 : 0});
+  const held = (pads, options) => Object.entries(arcadeControls(pads, options)).filter(([, on]) => on).map(([name]) => name);
+  equal(held([pad]), [], 'a pad at rest holds nothing');
+  pad.axes = [-.8, -.7, 0, 0];
+  equal(held([pad]), ['up', 'left'], 'its left stick pushed up and left is up and left');
+  pad.axes = [.3, .3, 0, 0];
+  equal(held([pad]), [], 'and barely pushed, nothing');
+  pad.axes = [0, 0, 0, 0];
+  for (const [index, name] of [[12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'], [0, 'fire'], [2, 'use'], [1, 'back']]) {
+    push(index, true);
+    equal(held([pad]), [name], 'button ' + index + ' is ' + name);
+    equal(held([pad], {controlsSetup: true, bindingsFor: () => ({})}), [name], 'and the same with the controls setup on');
+    push(index, false);
+  }
+  for (const index of [3, 4, 5, 6, 7, 8, 9, 10, 11]) push(index, true);
+  pad.axes = [0, 0, 1, 1];
+  equal(held([pad]), [], 'no other button or stick plays');
+  for (const index of [3, 4, 5, 6, 7, 8, 9, 10, 11]) push(index, false);
+  pad.axes = [0, 0, 0, 0];
+
+  // A taught joystick and a set-up wheel, with the controls setup on (pretend devices, as the controls suites use).
+  const devices = createPretendPads();
+  devices.connect('wheel');
+  devices.connect('joystick');
+  const button = index => ({kind: 'button', index});
+  const stick = (index, positive = 1) => ({kind: 'axis', index, center: 0, positive, negative: -positive});
+  const joystick = {'machine.swing': stick(0), 'machine.boom': stick(1, -1), 'foot.fire': button(0), 'foot.aim': button(1),
+    'menu.menu-confirm': button(0), 'menu.menu-back': button(1), 'menu.menu-up': button(16)};
+  const wheel = {'menu.menu-up': button(13), 'menu.menu-right': button(14), 'menu.menu-down': button(15),
+    'menu.menu-left': button(16), 'menu.menu-confirm': button(0), 'menu.menu-back': button(1), 'foot.use': button(6)};
+  const setUp = {controlsSetup: true, bindingsFor: id => id.includes('Wheel') ? wheel : joystick};
+  const played = () => held(connectedControllers(devices), setUp);
+  equal(played(), [], 'a wheel and a joystick at rest hold nothing, the wheel\'s pedals included');
+  equal(held(connectedControllers(devices)), [], 'and with the setup off neither is read, since neither is a standard pad');
+  check(layoutJob('joystick', 'arcade.up')?.step.id === 'machine.boom' && layoutJob('joystick', 'arcade.left')?.step.id === 'machine.swing' &&
+    layoutJob('joystick', 'arcade.fire')?.step.id === 'foot.fire' && layoutJob('joystick', 'arcade.use')?.step.id === 'foot.aim',
+  'the joystick\'s stick, trigger and thumb button have jobs at the arcade');
+  for (const [move, value, name] of [[1, -.9, 'up'], [1, .9, 'down'], [0, -.9, 'left'], [0, .9, 'right']]) {
+    devices.axis('joystick', move, value);
+    equal(played(), [name], 'the joystick\'s stick pushed ' + name + ' is ' + name);
+    devices.axis('joystick', move, 0);
+  }
+  devices.button('joystick', 0, true);
+  equal(played(), ['fire'], 'its trigger fires');
+  devices.button('joystick', 0, false);
+  devices.button('joystick', 1, true);
+  equal(played(), ['use', 'back'], 'its thumb button is use, and back where back is taken');
+  devices.button('joystick', 1, false);
+  for (const [direction, name] of [['up', 'up'], ['right', 'right'], ['down', 'down'], ['left', 'left']]) {
+    devices.hat('wheel', direction, true);
+    equal(played(), [name], 'the wheel\'s direction pad ' + direction + ' is ' + name);
+    devices.hat('wheel', direction, false);
+  }
+  devices.button('wheel', 0, true);
+  devices.button('wheel', 6, true);
+  equal(played(), ['fire', 'use'], 'the wheel\'s confirm button fires, and its use button is use');
+  devices.button('wheel', 0, false);
+  devices.button('wheel', 6, false);
+  devices.button('wheel', 1, true);
+  equal(played(), [], 'a set-up wheel\'s Back button is not back at the cabinet: it pauses the whole game, as everywhere');
+  devices.button('wheel', 1, false);
+  const view = readFileSync(new URL('../src/input-setup-view.js', import.meta.url), 'utf8');
+  check(/\['Arcade cabinet', 'arcade', \{/.test(view) && ARCADE_CONTROLS.every(name => new RegExp('\\b' + name + ": '").test(
+    view.slice(view.indexOf("['Arcade cabinet'")))), 'the setup lists each arcade control by name, so each can be set by hand');
+
+  // The keys each phase takes from the pad.
+  const all = Object.fromEntries(ARCADE_CONTROLS.map(name => [name, true]));
+  equal([...padKeys(all, 'start')].sort(), ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'Escape', 'Space'],
+    'on the start screen: the directions, fire and back, and not F, a letter of the initials');
+  equal([...padKeys(all, 'play')].sort(), ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'KeyF', 'Space'],
+    'during play: the directions, fire and use, and not Escape, so a stray press never ends a paid go');
+  equal(PAD_PHASES.loading, PAD_PHASES.play, 'the same while the game opens');
+  equal([...padKeys(all, 'board')].sort(), ['Escape', 'Space'], 'on the board: fire and back, and not use');
+  equal([...padKeys(all, 'broken')], ['Escape'], 'on a broken cabinet: back');
+  equal([...padKeys(all, 'done')], [], 'and nothing once the go is done');
+  equal([...padKeys(null, 'play')], [], 'with no pad, nothing');
+
+  // The launcher on a stand-in page, played with the pad alone.
+  const origin = 'http://127.0.0.1:5175';
+  let now = 0, nextFrame = 1;
+  const frames = new Map(), listeners = {}, posted = [], dispatched = [];
+  const gameWin = {postMessage: message => posted.push(message), dispatchEvent: event => dispatched.push(event),
+    KeyboardEvent: class { constructor(type, init) { Object.assign(this, {type}, init); } }};
+  const win = {location: {origin}, performance: {now: () => now},
+    addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: type => { delete listeners[type]; },
+    requestAnimationFrame: fn => { frames.set(nextFrame, fn); return nextFrame++; }, cancelAnimationFrame: id => frames.delete(id)};
+  const node = tag => {
+    const made = {tag, style: {}, dataset: {}, children: [], hidden: false, isConnected: false, parent: null,
+      append(...kids) { for (const kid of kids) Object.assign(kid, {isConnected: true, parent: made}) && made.children.push(kid); },
+      setAttribute() {}, remove() { made.isConnected = false; if (made.parent) made.parent.children = made.parent.children.filter(kid => kid !== made); },
+      getContext: () => ({fillRect() {}, set fillStyle(colour) {}})};
+    if (tag === 'iframe') made.contentWindow = gameWin;
+    return made;
+  };
+  const doc = {createElement: node, defaultView: win, hidden: false};
+  const overlay = {dataset: {paused: 'false', muted: 'false'}};
+  const stage = Object.assign(node('div'), {ownerDocument: doc, querySelector: () => overlay});
+  const tick = (count = 1) => { for (let i = 0; i < count; i++) { now += 1000 / 60; const due = [...frames.values()]; frames.clear(); for (const fn of due) fn(now); } };
+  const hands = Object.fromEntries(ARCADE_CONTROLS.map(name => [name, false]));
+  let asked = 0;
+  const done = [];
+  const launcher = mountCabinetScreen(stage, {storage: null, done: index => { done.push(index); return true; },
+    padControls: () => { asked++; return {...hands}; }});
+  const hold = (name, down = true) => { hands[name] = down; tick(); };
+  const tap = name => { hold(name); hold(name, false); };
+  const say = data => listeners.message({source: gameWin, origin, data});
+  const sent = () => dispatched.splice(0).map(event => event.type + ' ' + event.code);
+  const press = (code, type = 'keydown', extra = {}) => ({type, code, key: code, repeat: false, ctrlKey: false, metaKey: false,
+    altKey: false, preventDefault() {}, stopImmediatePropagation() {}, ...extra});
+
+  launcher.start({game: GAME.id, go: 1, seed: 7, price: 10, initials: 'KYL'});
+  tick();
+  check(asked > 0, 'the launcher asks what the pad holds each frame');
+  hold('up');
+  tick(20);
+  hold('up', false);
+  tap('right');
+  tap('down');
+  tap('use');
+  tick();
+  check(launcher.phase === 'start', 'up, right, down and use leave the start screen up');
+  tap('fire');
+  check(launcher.phase === 'loading' && launcher.frame?.src.includes('initials=LXL'),
+    'up stepped K to L once however long it was held, right moved on, down stepped Y back to X, use typed nothing, and fire started');
+  say({arcade: 'ready'});
+  tick();
+  sent();
+  hold('left');
+  tick(10);
+  equal(sent(), ['keydown ArrowLeft'], 'during play the stick held left is the left arrow pressed once');
+  hold('fire');
+  hold('use');
+  equal(sent(), ['keydown Space', 'keydown KeyF'], 'fire and use are Space and F');
+  hold('fire', false);
+  equal(sent(), ['keyup Space'], 'fire let go is Space let go');
+  tap('back');
+  check(launcher.phase === 'play' && !sent().length && !done.length, 'back during play reaches nothing and the go goes on');
+  // The pause: the game is put out of sight with the pad's keys let go, and a control still held is pressed again.
+  overlay.dataset.paused = 'true';
+  launcher.hide();
+  equal(sent().sort(), ['keyup ArrowLeft', 'keyup KeyF'], 'paused, everything the pad held is let go in the game');
+  overlay.dataset.paused = 'false';
+  hands.use = false;
+  launcher.show();
+  tick();
+  equal(sent(), ['keydown ArrowLeft'], 'back from the pause, the stick still held left is pressed again');
+  hold('left', false);
+  sent();
+  // The board: use does not close it, so a use button held as the talk closes cannot pay for a new go; fire does.
+  hold('fire');
+  say({arcade: 'over', score: 40});
+  check(launcher.phase === 'board', 'the go over, the board shows');
+  tick(70);
+  hold('fire', false);
+  tap('use');
+  tick();
+  check(launcher.phase === 'board' && !done.length, 'use leaves the board up');
+  tap('fire');
+  tick();
+  equal(done, [PLAYED], 'fire returns to Tin Town, with the go played');
+  launcher.hide();
+  tick();
+  check(!launcher.key(press('Space', 'keydown', {repeat: true})) && !launcher.key(press('KeyF', 'keydown', {repeat: true})),
+    'the pad\'s keys are never kept from the land as the keyboard\'s held keys are');
+  // Back on the start screen leaves before the go starts, so its scrap comes back; on the board it returns too.
+  done.length = 0;
+  launcher.start({game: GAME.id, go: 2, seed: 7, price: 10, initials: 'KYL'});
+  tick();
+  tap('back');
+  tick();
+  equal(done, [LEFT], 'back on the start screen leaves, and the go\'s scrap comes back');
+  launcher.hide();
+  tick();
+  done.length = 0;
+  launcher.start({game: GAME.id, go: 3, seed: 7, price: 10, initials: 'KYL'});
+  tick();
+  tap('fire');
+  say({arcade: 'ready'});
+  hold('right');
+  sent();
+  say({arcade: 'over', score: 10});
+  tick(70);
+  tap('back');
+  tick();
+  equal(done, [PLAYED], 'back on the board returns to Tin Town');
+  hold('right', false);
+  launcher.hide();
+  tick();
+  // A go put away with a control held lets it go in the game.
+  launcher.start({game: GAME.id, go: 4, seed: 7, price: 10, initials: 'KYL'});
+  tick();
+  tap('fire');
+  sent();
+  say({arcade: 'ready'});
+  hold('up');
+  equal(sent(), ['keydown ArrowUp'], 'a press in the very frame the go starts counts');
+  launcher.stop();
+  equal(sent(), ['keyup ArrowUp'], 'a go put away lets go what the pad held');
+  hold('up', false);
+
+  // The review's findings. A or B pressed on the pause card, and still down as the start screen comes back, neither
+  // starts the go nor leaves it; let go and pressed again, they do.
+  done.length = 0;
+  launcher.start({game: GAME.id, go: 5, seed: 7, price: 10, initials: 'KYL'});
+  tick();
+  overlay.dataset.paused = 'true';
+  launcher.hide();
+  hands.back = hands.fire = true;
+  overlay.dataset.paused = 'false';
+  launcher.show();
+  tick(5);
+  check(launcher.phase === 'start' && !done.length, 'A and B held from the pause card neither start nor leave the go');
+  hold('back', false);
+  hold('fire', false);
+  tap('fire');
+  check(launcher.phase === 'loading', 'let go and pressed again, A starts it');
+  // A button already down when the phase changes waits to be let go: X held from the start screen never reaches the
+  // game, and B held as the go ends never skips the board.
+  launcher.stop();
+  launcher.start({game: GAME.id, go: 6, seed: 7, price: 10, initials: 'KYL'});
+  tick();
+  hold('use');
+  tap('fire');
+  say({arcade: 'ready'});
+  tick(3);
+  check(!sent().includes('keydown KeyF'), 'X held from the start screen into the go is not F in the game');
+  hold('use', false);
+  hold('use');
+  equal(sent(), ['keydown KeyF'], 'let go and pressed again, it is');
+  hold('use', false);
+  hold('back');
+  say({arcade: 'over', score: 30});
+  tick(70);
+  check(launcher.phase === 'board' && !done.length, 'B held as the go ends leaves the board up');
+  hold('back', false);
+  tap('back');
+  tick();
+  equal(done, [PLAYED], 'let go and pressed again, B returns to Tin Town');
+  launcher.hide();
+  tick();
+  // The keyboard and the pad holding the same arrow: the game lets go only when both have.
+  launcher.start({game: GAME.id, go: 7, seed: 7, price: 10, initials: 'KYL'});
+  tick();
+  tap('fire');
+  say({arcade: 'ready'});
+  tick();
+  sent();
+  launcher.key(press('ArrowLeft'));
+  hold('left');
+  hold('left', false);
+  check(!sent().includes('keyup ArrowLeft'), 'the pad letting go of an arrow the keyboard holds does not let it go in the game');
+  launcher.key(press('ArrowLeft', 'keyup'));
+  check(sent().includes('keyup ArrowLeft'), 'the keyboard letting go then does');
+  hold('right');
+  launcher.key(press('ArrowRight'));
+  launcher.key(press('ArrowRight', 'keyup'));
+  check(!sent().includes('keyup ArrowRight'), 'nor does the keyboard letting go of an arrow the pad holds');
+  hold('right', false);
+  check(sent().includes('keyup ArrowRight'), 'until the pad lets go too');
+  launcher.dispose();
+
+  // Through the game itself, with memory-only saves: the app reads the arcade's controls only during a go, and the
+  // pad's pause reaches the game during a talk through the app's own step.
+  const memory = new Map();
+  globalThis.localStorage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)),
+    removeItem: key => memory.delete(key)};
+  Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {getGamepads: () => [pad]}});
+  const app = new App();
+  app.audio.unlock = () => {};
+  app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true, scrap: 50},
+    story: {...app.profile.story, version: 1, open: newWorld({seed: 37, night: 4}).open}};
+  assert(app._saveProfile());
+  app.duel.featureFlags = {enabled: id => ['hidden-road', 'crew-gear', 'warlord-cards', 'story-choices'].includes(id)};
+  assert(app.visitWasteland());
+  app.advance(8);
+  assert(app.startOpenRoam());
+  app.advance(4);
+  const state = app.duel.state, job = state.arena.worldJob.job;
+  check(app.arcadePad() === null, 'out in the land, no go is up and the app reads no arcade controls');
+  const scene = cabinetScene({seed: 5}, 3, GAME, 'KYL'), screen = talkScreen(scene, startTalk(scene));
+  const talkStep = (talk = {kind: 'talk', scene}) => { state.arena.worldJob.job = {...job, steps: [talk], stepIndex: 0, stepState: {screen}}; };
+  // The world's own step is held still: the talk is the subject here, and only the app reads the pad.
+  app.duel.step = () => {};
+  const actions = [];
+  const realAction = app._inputAction.bind(app);
+  app._inputAction = action => { actions.push(action); realAction(action); };
+  const frame = () => app.advance(1 / 60);
+  talkStep();
+  check(activeTalkStep(state) && cabinetGoUp(state), 'a cabinet\'s go is up');
+  push(0, true);
+  equal(app.arcadePad().fire, true, 'during a go the app reads the arcade\'s controls');
+  push(0, false);
+  frame();
+  push(9, true);
+  frame();
+  check(state.paused, 'with the controls setup off, the pad\'s Start pauses the game during a go');
+  check(app.arcadePad() === null, 'and while paused the app reads no arcade controls');
+  frame(); frame();
+  check(state.paused, 'held, it pauses once');
+  push(9, false);
+  frame();
+  push(9, true);
+  frame();
+  push(9, false);
+  frame();
+  check(!state.paused, 'pressed again, the game carries on');
+  // An ordinary talk: the pause, and nothing else.
+  const other = {kind: 'talk', scene: {...scene, id: 'odessa/forge'}};
+  talkStep(other);
+  check(activeTalkStep(state) && !cabinetGoUp(state) && app.arcadePad() === null, 'an ordinary talk is up, and no go');
+  actions.length = 0;
+  for (const index of [0, 1, 2, 3, 4, 5, 8, 12, 13, 14, 15]) push(index, true);
+  frame();
+  equal(actions, [], 'during a talk the pad\'s other buttons reach nothing');
+  push(9, true);
+  frame();
+  check(state.paused && actions.join() === 'pause', 'and its Start pauses the game, as Escape does');
+  push(9, false);
+  frame();
+  push(9, true);
+  frame();
+  push(9, false);
+  frame();
+  check(!state.paused, 'and carries on again');
+  // The talk ends with the pad's buttons still held: no fresh press reaches the player after it.
+  state.arena.worldJob.job = job;
+  actions.length = 0;
+  frame();
+  check(!activeTalkStep(state) && !actions.length, 'a button held through the talk is no fresh press after it');
+  check(app._readGamepad(1 / 60).jump === false, 'nor is A held through it a held jump after it');
+  for (const index of [0, 1, 2, 3, 4, 5, 8, 12, 13, 14, 15]) push(index, false);
+  frame();
+  push(3, true);
+  frame();
+  const own = INPUT_CONTEXTS[app.activeInputContext()].gamepad.find(([index]) => index === 3)?.[1];
+  check(own && actions.join() === own, 'pressed again after the talk, a button does its own job once more (' + own + ')');
+  push(3, false);
+  frame();
+  push(0, true);
+  check(app._readGamepad(1 / 60).jump === true, 'and A, let go and pressed again, jumps');
+  push(0, false);
+  frame();
+  // With the controls setup on (Preview): during a go, where no menu holds the pad, Start pauses and carries on, and
+  // the app reads the arcade's controls through the setup.
+  app.duel.featureFlags = {enabled: id => ['story-choices', 'controls-setup'].includes(id)};
+  app.controllerSetup = {open: false, bindingsFor: () => ({}), isConfigured: () => true, update() {}};
+  app.menuNavigation = {active: false, sync() {}, handleControllerFrame() {}};
+  app._menuInputCaptured = false;
+  talkStep();
+  frame();
+  push(2, true);
+  equal(app.arcadePad().use, true, 'with the setup on, the app reads the arcade\'s controls through it');
+  app.controllerSetup.open = true;
+  check(app.arcadePad() === null, 'and none while the setup holds the pad');
+  app.controllerSetup.open = false;
+  push(2, false);
+  actions.length = 0;
+  push(9, true);
+  frame();
+  check(state.paused, 'with the setup on, Start pauses the game during a go');
+  push(9, false);
+  frame();
+  app.menuNavigation.active = true;
+  push(9, true);
+  frame();
+  check(state.paused, 'on the pause card, Start held waits for its release');
+  push(9, false);
+  frame();
+  check(!state.paused && actions.join() === 'pause,pause', 'and let go, the game carries on');
+  // An ordinary talk with the setup on is a menu for the pad, and its Back button pauses as before; Start does not.
+  talkStep(other);
+  frame();
+  push(9, true);
+  frame();
+  push(9, false);
+  frame();
+  check(!state.paused, 'with the setup on, an ordinary talk\'s menu keeps the pad as before');
+  // A held as the talk ends is no jump after it with the setup on either, until it is let go.
+  push(0, true);
+  frame();
+  state.arena.worldJob.job = job;
+  app.menuNavigation.active = false;
+  frame();
+  check(app.activeInputContext() === 'foot' && app._readGamepad(1 / 60).jump === false,
+    'with the setup on, A held through the talk is no held jump after it');
+  push(0, false);
+  frame();
+  push(0, true);
+  check(app._readGamepad(1 / 60).jump === true, 'let go and pressed again, it jumps');
+  push(0, false);
+  frame();
+
+  // The wiring: the view hands the app's reading to the talk view, which hands it to the cabinet.
+  const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  check(/\(\) => app\.arcadePad\?\.\(\) \?\? null\);/.test(source('src/render3d.js')) &&
+    /export function mountTalkView\(stage, send, controlOptions = \(\) => \(\{\}\), padControls = \(\) => null\)/.test(source('src/story/talk-view.js')) &&
+    /\n\s+padControls\}\);/.test(source('src/story/talk-view.js')), 'the pad reaches the cabinet from the app, through the talk view');
 }
 
 console.log(`Arcade cabinet: ${checks} checks passed.`);

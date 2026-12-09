@@ -5,7 +5,7 @@
 //   node tools/browser-harness.mjs scenario skin-waste-look
 import {readFileSync} from 'node:fs';
 
-const entry = '/tools/menu-check.html?flags=wasteland-town';
+const entry = '/tools/menu-check.html?flags=wasteland-paints';
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/saves/01-single-profile.json', import.meta.url), 'utf8'));
 const CARS = ['titan_monster', 'dusthawk_rally', 'koenigsegg_jesko'];
 const FINISHES = ['rust-patina', 'salt-bleach', 'desert-sand', 'boneyard-silver', 'scrap-patchwork', 'bowl-flame', 'soot-black', 'hazard-stripe'];
@@ -69,7 +69,7 @@ export async function run(context) {
     for (const id of ['factory', ...FINISHES]) {
       await context.evaluate(resume);
       const chosen = await context.evaluate(wear(car, id));
-      if (chosen !== id) throw Error(`${car}: the menu paint is ${chosen}, not ${id}. Is wasteland-town on?`);
+      if (chosen !== id) throw Error(`${car}: the menu paint is ${chosen}, not ${id}. Is wasteland-paints on?`);
       await context.command('Runtime.evaluate', {expression: frames, awaitPromise: true});
       await context.command('Runtime.evaluate', {expression: pause, awaitPromise: true});
       for (const view of ['front', 'side']) {

@@ -2,8 +2,9 @@ import {SHIPS, SHIPS_LIGHTHOUSE, SHIPS_BOAT_START, SHIPS_BOAT_HOME, SHIPS_LOCKUP
 import {featureFlags} from '../feature-flags.js';
 
 let outlines, loading;
+// DAY-3-LOOKS: Day 3 stands the three ships on its ships way with story-day-3 on, so their collision data loads then too.
 export function prepareShipsSolids(flags = featureFlags) {
-  if (flags.enabled('deck-town') !== true) return Promise.resolve(false);
+  if (flags.enabled('deck-town') !== true && flags.enabled('story-day-3') !== true) return Promise.resolve(false);
   return loading ??= import('./ships-outlines.js').then(module => {
     outlines = module.SHIPS_OUTLINES;
     return true;
@@ -29,3 +30,6 @@ export function shipsSolids({boatHome = false} = {}) {
       height: y1 - y0, verticalClearance: true};
   });
 }
+
+// The three ships' hulls alone (Day 3 without Deck Town): no lighthouse, pilot boat or lockup.
+export const shipsHullSolids = () => shipsSolids().filter(row => row.placeId.startsWith('ship-'));

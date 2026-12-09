@@ -379,7 +379,7 @@ for (const id of ['girder-bridge', 'the-pipe']) {
   const trial = westScarpTrial(scablandsSurfaceHeightAt), {start, end, radius} = trial.segment;
   const dx = (end.x - start.x) / 100, dz = (end.z - start.z) / 100;
   for (const car of ['titan_monster', 'falcone_f42']) for (const direction of [1, -1]) {
-    const d = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'wasteland-town': true}});
+    const d = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'the-dig': true}});
     d.state.wastelandGateDiscovered = true;
     assert.equal(d.startArenaEvent({venueId: 'scablands', mode: 'last-car-rolling', car, seed: 1989, opponents: [{car: 'dusthawk_rally'}]}), true);
     d.state.arena.timeLimitSec = Infinity;
@@ -420,7 +420,7 @@ for (const speed of [40, 80]) {
   const {wrapHeading} = await import('../src/offroad-physics.js');
   const trial = westScarpTrial(scablandsSurfaceHeightAt), {start, end} = trial.segment;
   const dx = (end.x - start.x) / 100, dz = (end.z - start.z) / 100;
-  const d = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'wasteland-town': true}});
+  const d = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'the-dig': true}});
   d.state.wastelandGateDiscovered = true;
   assert.equal(d.startArenaEvent({venueId: 'scablands', mode: 'last-car-rolling', car: 'titan_monster', seed: 1989, opponents: [{car: 'dusthawk_rally'}]}), true);
   d.state.arena.timeLimitSec = Infinity;
@@ -462,7 +462,7 @@ for (const speed of [40, 80]) {
     const dx = (q.x-p.x)/length, dz = (q.z-p.z)/length;
     const x = crossing.x+dz*27, z = crossing.z-dx*27, heading = Math.atan2(dx,dz);
     for (const car of ['falcone_f42', 'titan_monster']) {
-      const duel = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'wasteland-town': true}});
+      const duel = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'the-dig': true}});
       duel.state.wastelandGateDiscovered = true;
       assert.ok(duel.startArenaEvent({venueId:'scablands', mode:'world-job', car, seed:1989,
         opponents:[], job:{...EVERBURN_JOBS[0], seed:1989}}));
@@ -917,7 +917,7 @@ console.log('Tunnel support, joined segments, wall contact and simulated driving
   const {createScablandsScene} = await import('../src/world/scablands-scene.js');
   const {syncScene} = await import('../src/scene-systems.js');
   const enabledBefore = featureFlags.enabled;
-  featureFlags.enabled = name => name === 'wasteland-town';
+  featureFlags.enabled = name => name === 'the-dig';
   const course = new Course(SCABLANDS_VENUE, 1989, {tunnelsEnabled: true});
   const scene = createScablandsScene(course, {openMarks: [], loadAsset: async () => ({scene: new THREE.Group()})});
   try {

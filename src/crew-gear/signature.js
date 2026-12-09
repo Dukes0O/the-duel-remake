@@ -60,7 +60,9 @@ export function refillCrewGear(duel) {
   user.grapple = null;
   user.fireHeld = false;
   user.lastX = user.lastZ = null;
-  if (duel.state.footWeapons) duel.state.footWeapons.ammo = COMBAT_TUNING.foot.rpgAmmo;
+  // RADIO-HOLDOUT-HOME: with the rocket crates of a hold-out, the launcher is filled to its larger capacity.
+  if (duel.state.footWeapons) duel.state.footWeapons.ammo = COMBAT_TUNING.foot.rpgAmmo +
+    (duel.state.holdoutRockets > 0 ? duel.state.holdoutRockets : 0);
 }
 export function showSignatureGear(duel) {
   const user = duel.state.crewGear;

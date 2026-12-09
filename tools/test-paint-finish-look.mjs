@@ -20,13 +20,13 @@ const equal=(actual,expected,message)=>{assert.deepEqual(actual,expected,message
 
 // The eight presets name their own drawn finish, and the table covers exactly those eight.
 const profile={...createProfile(),unlockedCars:Object.keys(CARS),wasteland:{...createProfile().wasteland,version:1,discoveredGate:true,scrap:5000}};
-const wasteland=paintPresetsFor(profile,'titan_monster',{wastelandTownEnabled:true}).filter(preset=>preset.currency==='scrap');
+const wasteland=paintPresetsFor(profile,'titan_monster',{wastelandPaintsEnabled:true}).filter(preset=>preset.currency==='scrap');
 equal(wasteland.map(preset=>preset.id).sort(),[...PAINT_FINISH_IDS].sort(),'every Wasteland preset has a drawn finish and nothing else does');
 for(const preset of wasteland){
   equal(preset.appearance.pattern,preset.id,`${preset.id}: the appearance names its drawn finish`);
   equal([preset.price,preset.currency],[250,'scrap'],`${preset.id}: price stays as merged`);
 }
-ok(paintPresetsFor(profile,'titan_monster',{wastelandTownEnabled:false}).every(preset=>!preset.appearance?.pattern),'no drawn finish without the wasteland-town switch');
+ok(paintPresetsFor(profile,'titan_monster',{wastelandPaintsEnabled:false}).every(preset=>!preset.appearance?.pattern),'no drawn finish without the wasteland-paints switch');
 ok(!isPaintFinish('ember')&&!isPaintFinish(undefined),'Ember and unknown names are not drawn finishes');
 
 // The look table: every number finite, every colour a colour with roughness, metalness and coat in range.

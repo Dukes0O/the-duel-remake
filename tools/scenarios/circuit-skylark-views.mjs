@@ -2,12 +2,16 @@
 // point and through Beacon, the fastest corner. An eight-car Grand Prix on Medium, the player's car driven by the
 // racing-line test driver; memory-only saves; render never writes race state. The first lap must be clean.
 // SKYLARK_LOOK_ROUND=<n> also writes the sheet to docs/board/looks/wheel-courses/round-<n>.jpg.
+// SKYLARK_LOOK_BEFORE=<folder> puts an earlier round's Beacon and Dew Pond pictures (skylark-beacon.png and
+// skylark-dew-pond.png in that folder) beside this round's, before on the left, labelled with SKYLARK_LOOK_BEFORE_LABEL.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {nativeBundle} from './p4-panorama.mjs';
 import {publishReviewSheet} from './review-sheet.mjs';
 
 const ROUND = Number(process.env.SKYLARK_LOOK_ROUND || 0);
+const BEFORE = process.env.SKYLARK_LOOK_BEFORE || '', BEFORE_LABEL = process.env.SKYLARK_LOOK_BEFORE_LABEL || 'before';
+const COMPARED = ['beacon', 'dew-pond'];
 // `before` is how far short of the place the car is when the picture is taken.
 const VIEWS = [
   {name: 'start', label: 'Start: the grid on Paddock Straight'},
@@ -97,6 +101,16 @@ export async function run(context) {
       if (s.completedLaps < 1 || s.stageCrashes || s.boundaryResets) throw Error('The first lap was not clean: ' + JSON.stringify({laps: s.completedLaps, crashes: s.stageCrashes, resets: s.boundaryResets}));
       return {laps: s.completedLaps, lapSeconds: +s.lapTimes[0].toFixed(1), crashes: s.stageCrashes, resets: s.boundaryResets};
     })()`);
+    // With an earlier round to compare: each compared view's earlier picture, then this round's, then the rest.
+    if (BEFORE) {
+      const now = new Map(VIEWS.map((view, i) => [view.name, shots[i]])), paired = [];
+      for (const name of COMPARED) {
+        const view = VIEWS.find(item => item.name === name), path = join(BEFORE, `skylark-${name}.png`);
+        await readFile(path);
+        paired.push({label: `${view.label}, ${BEFORE_LABEL}`, path}, {...now.get(name), label: `${now.get(name).label}, now`});
+      }
+      shots.splice(0, shots.length, ...paired, ...VIEWS.filter(view => !COMPARED.includes(view.name)).map(view => now.get(view.name)));
+    }
     const sheet = join(context.outputDir, 'sheet.png');
     await writeSheet(context, sheet, `WHEEL-COURSES${ROUND ? ` round ${ROUND}` : ''}: Skylark Downs from the chase camera (eight-car Grand Prix on Medium, memory-only saves)`, shots);
     if (ROUND) report.published = await publishReviewSheet(context, sheet, 'wheel-courses', ROUND);

@@ -73,7 +73,7 @@ import { renderMainView } from './scene-presentation.js';
 import { createSceneLighting } from './scene-lighting.js';
 import { animateScene, syncScene } from './scene-systems.js';
 import {createEmberPot} from './world/ember-pot.js';
-import {createRidingLoads, createWindscreenSplash, eggSplashFrame} from './world/open/looks/trade-loads-look.js';
+import {createRidingLoads, createWindscreenSplash, windscreenSplashFor} from './world/open/looks/trade-loads-look.js';
 import {setSaltFlatsHeatEnabled} from './arena/venues/salt-flats.js';
 import { environmentKey } from './environment-key.js';
 import { createRenderWarmup, compileWarmupPipeline, compileWarmupScene, compileWarmupLighting, guardLightingWarmup, isRenderWarmupEnabled, preparationKey } from './render-warmup.js';
@@ -217,7 +217,7 @@ export function attachRenderer(host, app) {
   renderer.domElement.setAttribute('aria-label', 'The Duel three-dimensional racing scene');
   const fightView = createFightImpactView(host, renderer);
   const scene = new THREE.Scene();
-  let talkView, heldWorldSeconds, litChapter, chapterNightShare = 0;
+  let talkView, heldWorldSeconds, litChapter, litCut = null, chapterNightShare = 0;
   const talkHead = new THREE.Vector3(), talkProjection = new THREE.Vector3(), daceProjection = new THREE.Vector3();
   const findTalkSpeaker = createTalkSpeakerLookup(scene);
   function speakerHead(step, speaker, now) {
@@ -938,12 +938,20 @@ export function attachRenderer(host, app) {
     const lightsNight = choices?.checkpointsEnabled && choices.partOfDay === 'dark' &&
       !!open.world.open.threads[LIGHTS_ID] && !open.world.open.threads[LIGHTS_ID].end;
     const dustNight = lightsWeather(open) ??
-      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
+      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('deck-town') ? dustNightOf(st) : null);
     chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
+    // DAY-3-LOOKS: a step marked `lightCut` is a cut to another time of day (Day 3's tow at dawn after the night ford), so
+    // its light is whole from its first frame instead of fading in over the night's dusk seconds and the sky's blend.
+    const lightStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+    const cutTo = lightStep?.lightCut ? worldJob.job.stepIndex + ':' + lightStep.id : null;
+    const lightCutNow = !!cutTo && (litCut?.worldJob !== worldJob || litCut.key !== cutTo);
+    if (lightCutNow) { litCut = {worldJob, key: cutTo}; chapterNightShare = chapter?.night ? 1 : 0; }
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
-        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1) : Math.max(townEveningAmount(st), openEveningAmount(st)),
+        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1)
+          // DAY-3-LOOKS: a day that ends at dawn (`dawnLight`) has The Long Cold's dawn light.
+          : chapter?.dawnLight ? .25 : Math.max(townEveningAmount(st), openEveningAmount(st)),
       chapterNight: chapterNightShare,
-      blend: 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
+      blend: lightCutNow ? 1 : 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
       menu, weather: farRain.lighting});
     // Arena event weather only closes the fog in.
@@ -1276,7 +1284,8 @@ export function attachRenderer(host, app) {
         projected = {x: .5 + talkProjection.x * .5, y: .5 - talkProjection.y * .5};
       }
       talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
-        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
+        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {},
+        () => app.arcadePad?.() ?? null);
       talkView.update(talk, storyCut?.caption ?? projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
@@ -1473,8 +1482,9 @@ export function attachRenderer(host, app) {
       } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&(!st.onFoot||carry.potOnSeat)&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
       const trade=worldJob?.open?.parts.trade;
       ridingLoads.update(trade?.on === true ? player : null, trade, workVehicleView.deck());
-      // The splash shows only while the outing is being driven: it never outlives the outing on the result screen.
-      windscreenSplash.update(trade?.on === true && trade.driving && st.status === 'racing' && !worldJob.settled ? eggSplashFrame(trade.splash) : null);
+      // The windscreen splash shows only in the hood view while the outing is driven, so it never outlives the outing;
+      // in the chase and wide views the eggs burst on the car itself (the riding loads above).
+      windscreenSplash.update(windscreenSplashFor(trade,{cameraMode:app.cameraMode,status:st.status,settled:worldJob?.settled===true,onFoot:st.onFoot===true},camera.aspect));
       // Where the pot stands on the car, in the world's own metres, for the forge's crane to find it (src/world/forge-look.js).
       // It is forgotten whenever the pot is off the car for any other reason, so that a later job never reads an old place.
       if(emberPot.group.visible&&emberPot.group.parent)world.userData.emberPotAt=world.worldToLocal(emberPot.group.getWorldPosition(emberPotAt));

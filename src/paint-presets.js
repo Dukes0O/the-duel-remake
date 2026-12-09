@@ -56,7 +56,7 @@ const sirenaIds=['sea-wreck','restored-1966'];
 const skylineIds=['skyline_white','skyline_silver','skyline_black'];
 const sirenaOn=options=>options?.labEnabled===true&&options?.deepEnabled===true;
 function allowedIds(profile,car,options){
-  const wasteland=options?.wastelandTownEnabled===true&&profile?.wasteland?.version===1&&profile.wasteland.discoveredGate===true?WASTELAND_PAINT_IDS:[];
+  const wasteland=options?.wastelandPaintsEnabled===true&&profile?.wasteland?.version===1&&profile.wasteland.discoveredGate===true?WASTELAND_PAINT_IDS:[];
   if(car==='falcone_sirena'&&sirenaOn(options))return sirenaIds;
   return [...ordinaryIds,...wasteland,...(car==='nissan_skyline_gtr_r34'?skylineIds:[]),...rewardIds(profile,car,options)];
 }
@@ -69,7 +69,7 @@ export function normalizePaintState(value,allowed=ordinaryIds){
 }
 export function normalizeCosmetics(value,profile){
   if(!value||typeof value!=='object'||Array.isArray(value))return Object.freeze({});
-  return Object.freeze(Object.fromEntries(Object.entries(value).filter(([car])=>knownCar(car)).map(([car,state])=>[car,normalizePaintState(state,[...allowedIds(profile,car,{includeInactiveRewards:true,wastelandTownEnabled:true}),...(car==='falcone_sirena'?sirenaIds:[])])])));
+  return Object.freeze(Object.fromEntries(Object.entries(value).filter(([car])=>knownCar(car)).map(([car,state])=>[car,normalizePaintState(state,[...allowedIds(profile,car,{includeInactiveRewards:true,wastelandPaintsEnabled:true}),...(car==='falcone_sirena'?sirenaIds:[])])])));
 }
 export function getPaintState(profile,car,options){
   if(!ownsCar(profile,car))return factory;
@@ -98,7 +98,7 @@ function operation(profile,car,id,buy,options){
   const cost=owned?0:preset.price,wastelandCurrency=preset.currency==='scrap';
   const balance=wastelandCurrency?profile?.wasteland?.scrap:profile?.credits;
   const funds=Number.isFinite(balance)?Math.min(1_000_000_000,Math.max(0,Math.floor(balance))):0;
-  if(wastelandCurrency&&(options?.wastelandTownEnabled!==true||profile?.wasteland?.version!==1||profile.wasteland.discoveredGate!==true))return fail('Open the Wasteland town before buying this finish.');
+  if(wastelandCurrency&&(options?.wastelandPaintsEnabled!==true||profile?.wasteland?.version!==1||profile.wasteland.discoveredGate!==true))return fail('Open the Wasteland town before buying this finish.');
   if(cost>funds)return fail(`You need ${cost-funds} more ${wastelandCurrency?'scrap':'credits'}.`);
   if(owned&&state.selected===id)return {profile,ok:true,reason:'',cost:0,purchased:false,changed:false};
   const cosmetics=Object.freeze({...normalizeCosmetics(profile.cosmetics,profile),[car]:makeState([...new Set([...(normalizeCosmetics(profile.cosmetics,profile)[car]?.owned??[]),...state.owned,...(owned?[]:[id])])],id)});

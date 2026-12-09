@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, renameSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, lstatSync, rmSync, renameSync, symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -144,3 +144,56 @@ test('Recycle Bin failure leaves lane and branch intact with committed merge met
   assert.equal(git(f.integration, 'rev-parse', 'refs/heads/codex/recycle-failure'), options.evidence.commit);
   assert.equal(git(f.integration, 'status', '--porcelain'), '');
 });
+
+// QA-FACTORY-RECYCLE-JUNCTION: a real junction to a dependency folder that has files in it, as every lane has.
+const windows = {skip: process.platform !== 'win32' && 'directory junctions are a Windows matter'};
+function dependencies(folder) {
+  mkdirSync(join(folder, 'three'), {recursive: true});
+  writeFileSync(join(folder, 'three', 'package.json'), '{"name":"three"}\n');
+}
+const kept = folder => readFileSync(join(folder, 'three', 'package.json'), 'utf8') === '{"name":"three"}\n';
+const owned = (options, name) => ({...options, runId: 'today', runStartedAt: new Date(Date.now() - 60_000).toISOString(),
+  cleanup: {newlyCreated: true, lane: options.lane, branch: 'codex/' + name, runId: 'today', createdAt: new Date().toISOString()}});
+
+test('cleanup unlinks the dependency junction without a prompt and keeps what it points at', windows, async t => {
+  const f = fixture(t), options = f.lane('linked'), modules = join(f.integration, 'node_modules');
+  dependencies(modules);
+  symlinkSync(modules, join(options.lane, 'node_modules'), 'junction');
+  let linkAtRecycle = null;
+  const result = await integrateLane({...owned(options, 'linked'), recycle: path => {
+    linkAtRecycle = lstatSync(join(path, 'node_modules'), {throwIfNoEntry: false}) !== undefined;
+    rmSync(path, {recursive: true});
+  }});
+  assert.equal(result.recycled, true);
+  assert.equal(linkAtRecycle, false, 'the junction is gone before the lane is recycled');
+  assert.ok(kept(modules), 'the shared dependency folder keeps its files');
+});
+
+test('cleanup refuses a dependency link to anywhere else, or a real folder, and changes nothing', windows, async t => {
+  const f = fixture(t), modules = join(f.integration, 'node_modules'), elsewhere = join(f.root, 'elsewhere');
+  dependencies(modules); dependencies(elsewhere);
+  for (const [name, make] of [['astray', path => symlinkSync(elsewhere, path, 'junction')], ['solid', dependencies]]) {
+    const options = f.lane(name), own = join(options.lane, 'node_modules');
+    make(own);
+    const before = git(f.integration, 'rev-parse', 'HEAD');
+    await assert.rejects(integrateLane({...owned(options, name), recycle: () => assert.fail('nothing may be recycled')}),
+      /integration-only dependency junction/);
+    assert.equal(git(f.integration, 'rev-parse', 'HEAD'), before);
+    assert.ok(kept(own) && kept(elsewhere) && kept(modules));
+  }
+});
+
+test('a junction that cannot be unlinked stops the cleanup before the Recycle Bin', windows, async t => {
+  const f = fixture(t), options = f.lane('stuck'), modules = join(f.integration, 'node_modules');
+  const link = join(options.lane, 'node_modules');
+  dependencies(modules);
+  symlinkSync(modules, link, 'junction');
+  // A read-only link refuses to be deleted. /L sets the mark on the link, not on the folder it points at.
+  const mark = flag => execFileSync('attrib', [flag, link, '/L'], {windowsHide: true});
+  mark('+r');
+  t.after(() => { if (existsSync(link)) mark('-r'); });
+  await assert.rejects(integrateLane({...owned(options, 'stuck'), recycle: () => assert.fail('nothing may be recycled')}),
+    /powershell\.exe/);
+  assert.ok(existsSync(options.lane) && lstatSync(link).isSymbolicLink() && kept(modules));
+});
+
