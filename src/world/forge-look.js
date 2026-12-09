@@ -248,7 +248,7 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   // round it and one thin thread of smoke, so that it can be picked out from the crates and the bench beside it.
   const ashGroup = new THREE.Group(); ashGroup.name = 'Cold ash on the hearth'; ashGroup.visible = false; group.add(ashGroup);
   {
-    const grey = new THREE.MeshStandardMaterial({color: 0x817e78, roughness: 1}), pale = new THREE.MeshStandardMaterial({color: 0x9a968e, roughness: 1});
+    const grey = new THREE.MeshStandardMaterial({color: 0x817e78, roughness: 1, emissive: 0x2c2b29}), pale = new THREE.MeshStandardMaterial({color: 0x9a968e, roughness: 1, emissive: 0x3a3936});
     const black = new THREE.MeshStandardMaterial({color: 0x1a1816, roughness: .95});
     const floor = FORGE.pit.y - .12;
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.1), grey); bed.rotation.x = -Math.PI / 2; bed.position.set(0, floor + .02, .25); ashGroup.add(bed);

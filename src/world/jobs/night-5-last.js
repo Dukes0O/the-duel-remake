@@ -193,15 +193,15 @@ function coldEscape(chapter) {
 // NIGHT-5-COLD-ENDING round 3: "The cold town" card stands on the cold town itself, the dead hearth in Tin Town with Auntie
 // Solder beside it and the pot as the count leaves it (the same picture as the ending's own opening still, at night).
 function coldCard(chapter) {
-  const count = coldRoadEmbers(chapter), spot = near(hearth, .2, 1.6);
+  const count = coldRoadEmbers(chapter), spot = near(hearth, -1.55, 1.9);
   return {id: 'cold-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
     what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: potLight(spot, count), deadHearth: true,
     // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
-    // pot all stand in the lower half, under it.
+    // pot all stand in the lower half, under it, with Auntie and the pot to one side so that the hearth's grate of ash is in the open.
     camera: cut(raise(near(hearth, 2.2, 8.4), 2.0), raise(near(hearth, .6, 1.2), 3.0), 44),
     // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
     // the camera (as at the arrival).
-    chapterStage: stage([person('auntie-solder', near(hearth, .9, 1.4), .45)], null, pose(near(hearth, 5.6, 17), hearth))};
+    chapterStage: stage([person('auntie-solder', near(hearth, -2.6, 1.6), .2)], null, pose(near(hearth, 5.6, 17), hearth))};
 }
 
 // Once the pot is handed down, only Cinder's kept-back ember goes on: the rest of the road and its arrival say so.
