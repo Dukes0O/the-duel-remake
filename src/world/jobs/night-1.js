@@ -1,6 +1,6 @@
 import {NIGHT_1_WALK} from '../night-1-walk-outlines.js';
-import {townOutpostWorld} from '../../town/town-outpost-world.js';
-import {OUTPOSTS_WORLD} from '../../town/content/outposts-world.js';
+import {townOutpostWorld} from '../neighbours/town-outpost-world.js';
+import {OUTPOSTS_WORLD} from '../neighbours/content/outposts-world.js';
 // Carry it in. Section 13's route graph and ledger, separate from presentation.
 import {LAND} from '../scablands-names.js';
 import {ROAD_NET, roadPointFrom} from '../scablands-road.js';
@@ -14,7 +14,7 @@ import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, NIGHT_1_BRIDGE_WARNING, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
 import {freshNight1Pot, night1RoadAt, NIGHT_1_ROAD_RISK} from './night-1-rule.js';
-import {thingPoint} from '../../town/town-world-things.js';
+import {thingPoint} from '../neighbours/town-world-things.js';
 import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO, NIGHT_1_ROAD_HINT, NIGHT_1_ROAD_HEADING} from '../../story/night-1-guidance.js';
 import {EMBER_RULE} from './ember-rule.js';
 const place = (id, p, radius = 25) => ({id, position: night2Point(p.x, p.z), radius});
@@ -64,6 +64,8 @@ const washDanger = {
     return {start: night2Point(camp.x + side * 14, camp.z + 18), home: {x: camp.x + side * 42, z: camp.z + 50}};
   }),
 };
+// The same sand as the Scablands scene draws it in every mode (src/world/night-1-wash.js, WASH-SAND-SEEN-ALWAYS).
+export const NIGHT_1_WASH_DANGER = washDanger;
 const boneRoad = routeFor([{road: 'mall-road'}, {road: 'mall-boneyard-road', until: 'south-ford'},
   {to: 'south-ford'}, {road: 'mall-boneyard-road', from: 'south-ford', until: 'boneyard'}],
   {start: point(firstNight.cinder.place), destination: dinerAt, land: LAND, net: ROAD_NET});

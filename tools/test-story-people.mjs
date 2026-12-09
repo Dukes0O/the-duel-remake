@@ -4,7 +4,7 @@ import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, bodyIdFor} from '../src/world/cast.js';
 import {CREW, VESPER} from '../src/crew.js';
-import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
+import {OUTPOSTS_WORLD} from '../src/world/neighbours/content/outposts-world.js';
 import {PERSONS} from '../src/world/open/register.js';
 import {DRY_PUMP_CAST, LIGHTS_CAST, PEOPLE, TOLL_CAST} from '../src/world/open/content/people.js';
 import {MARKET_FIGURES} from '../src/world/open/content/market-day-places.js';

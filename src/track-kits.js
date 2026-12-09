@@ -3,6 +3,7 @@ import {beechTreePlacements} from './vegetation.js';
 import * as THREE from 'three';
 import {renderedGroundHeight} from './rendered-ground.js';
 import {escapeFrame} from './escape-roads.js';
+import {kitStandsClearOfRoad} from './kit-footprints.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {applyNightWash} from './night-wash.js';
@@ -88,6 +89,9 @@ export function normalizeKitPlacements(course, entries) {
     const bands = entry.bands;
     if (bands && (!Array.isArray(bands) || !bands.length || !bands.every(band => Array.isArray(band) && band.length === 3 && band.every(finite))))
       fail('bands must be a list of [r,g,b] colours.');
+    // `roadClear`: a piece far out on the land, left out where it would stand nearer the road (src/kit-footprints.js).
+    if (entry.roadClear !== undefined && !(finite(entry.roadClear) && entry.roadClear > 0))
+      fail('roadClear must be a positive distance.');
     return Object.freeze({id:entry.id,s:entry.s,lateral:entry.lateral,
       heading:entry.heading ?? 0,scale:Object.freeze(scale),lift:entry.lift ?? 0,
       ...(bands ? {bands:Object.freeze(bands.map(band => Object.freeze([...band])))} : {}),
@@ -95,6 +99,7 @@ export function normalizeKitPlacements(course, entries) {
       ...(snowmanId ? {snowmanId} : {}),
       ...(patch ? {physicalPatch:patch} : {}),
       ...(nodeTranslations ? {nodeTranslations} : {}),
+      ...(entry.roadClear !== undefined ? {roadClear:entry.roadClear} : {}),
       ...(worldPosition !== undefined ? {worldPosition:Object.freeze({x:worldPosition.x,z:worldPosition.z})} : {})});
   }));
 }
@@ -432,7 +437,7 @@ export function createTrackKits(course, options) {
   let activeView = null;
   let brokenSnowmen = new Set();
   const rearScopes = [];
-  let retired = false, failed = false, status = 'loading', error = null, rows = [];
+  let retired = false, failed = false, status = 'loading', error = null, rows = [], standing = [];
   const loader = loadAsset ? null : new GLTFLoader();
   const load = loadAsset ?? (path => loader.loadAsync(path));
   const release = resource => {
@@ -456,6 +461,9 @@ export function createTrackKits(course, options) {
   try {
     if (typeof validateClearance !== 'boolean') fail('clearance option must be boolean.');
     rows = normalizeKitPlacements(course,[...placements,...extraPlacements,...(options?.placements===undefined?beechTreePlacements(course):[])]);
+    // A piece far out on the land that would stand near this course's road is kept in its row (so every row keeps its
+    // index) but never drawn (`roadClear`, src/kit-footprints.js).
+    standing = rows.map(row=>kitStandsClearOfRoad(course,row));
     if (!Array.isArray(requiredIds) || !requiredIds.every(id => approved.has(id))) fail('required id is unknown.');
   } catch (caught) {failed = true;status = 'error';error = caught;}
   const stats = {high:0,low:0,visibleChunks:0,
@@ -479,6 +487,7 @@ export function createTrackKits(course, options) {
       for (const version of ['high','low']) {
         const asset = assetFor(row,version);
         placedBounds.union((asset.visualBounds ?? asset.bounds).clone().applyMatrix4(matrix));
+        if (!standing[index]) continue;
         if (!validateClearance) stats.clearance.runtimeSkipped++;
         else if (checkPlacementClearance(course,row,asset.model,matrix,asset.visualBounds ?? asset.bounds,roadBoxes))
           stats.clearance.trianglePlacements++;
@@ -605,7 +614,8 @@ export function createTrackKits(course, options) {
     for (const chunk of chunks.values()) {
       const version = !view.rear && view.high && position &&
         chunk.bounds.distanceToPoint(position) <= LOD_DISTANCE ? 'high' : 'low';
-      const selected = chosen.has(chunk) ? chunk.entries.filter(({instance,row}) => {
+      const selected = chosen.has(chunk) ? chunk.entries.filter(({instance,row,index}) => {
+        if(!standing[index])return false;
         if(row.snowmanId && brokenSnowmen.has(row.snowmanId))return false;
         if (frustum && !frustum.intersectsBox(instance.bounds)) return false;
         if (!position) return true;

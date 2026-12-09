@@ -5,7 +5,7 @@ export {canRunTimber};
 // Food is reserved in the existing store until spent. A timber crate carries its tender until home.
 // Leaving drops only unbanked trades, so loading, saving or reloading never destroys food.
 import {makeRng} from '../../rng.js';
-import {workVehicleDefinition} from '../../town/work-vehicles.js';
+import {workVehicleDefinition} from '../../vehicles/work-vehicles.js';
 import {HOME_CROPS, HOME_RAID, HOME_LOOT} from './content/home-ground.js';
 import {TIMBER, timberHome, TIMBER_WORDS, TIMBER_CUES, SAWPIT_PEOPLE, apprenticeAway, apprenticeBundles,
   timberBundlesFor, APPRENTICE_SECONDS} from './content/home-timber.js';

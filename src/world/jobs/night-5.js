@@ -3,7 +3,7 @@ import {ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_5_HEARTH, NIGHT_5_BELL, NIGHT_5_INSIDE, NIGHT_5_WALL, NIGHT_5_SENT_HOME,
   NIGHT_5_CLINKER, NIGHT_5_RELL, NIGHT_5_DOT, NIGHT_5_PARLEY_OFFER, NIGHT_5_TOWER_TIN_TOWN,
   night5Gate, night5Bo, night5OneShort, night5Parley, night5Tower} from '../../story/scenes/night-5.js';
-import {OUTPOST_WORLD_BY_ID} from '../../town/content/outposts-world.js';
+import {OUTPOST_WORLD_BY_ID} from '../neighbours/content/outposts-world.js';
 import {LAND} from '../scablands-names.js';
 import {ROAD_NET} from '../scablands-road.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';

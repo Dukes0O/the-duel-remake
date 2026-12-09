@@ -1,4 +1,4 @@
-import {registerTownSystem} from './town-sim.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 const ROAD_SPEED_KMH=Object.freeze({dirt:15,plank:25,paved:40});
 const nodeKey=cell=>`${cell.regionId||'scablands'}:${cell.x}:${cell.z}`;
 const parseNode=key=>{const [regionId,x,z]=key.split(':');return {regionId,x:Number(x),z:Number(z)};};
@@ -92,7 +92,7 @@ export function stepSalvageGang(agent,roads,salvageKg=2000) {
   }
   return stepHauler(agent,roads);
 }
-import {goodDefinition} from './town-goods.js';
+import {goodDefinition} from '../machines/work/town-goods.js';
 
 // Machine-built roads and their haulers remain optional on older towns.
 registerTownSystem('machine-road-haulers', 25, 1, ({town}) => {

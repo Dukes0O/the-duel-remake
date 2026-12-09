@@ -361,7 +361,8 @@ const { audio, context } = await makeAudio();
   const st = duel.state, armor = st.armor, damage = {...st.damageZones};
   st.countdown = 0; st.status = 'racing';
   let maxImpact = 0;
-  for (const offset of [-10, -15, -10, -15]) {
+  // The shoulder is 17 m out: the firm road now reaches the drawn edge at 16.8 m (WASH-SAND-SEEN-ALWAYS), as in test-scablands-solid.
+  for (const offset of [-10, -17, -10, -17]) {
     const pose = duel.course.nearest(TIN_TOWN_GATE.x + offset, TIN_TOWN_GATE.z);
     Object.assign(st, {s: pose.s, lateral: pose.lateral, speedMph: 10, gear: 1, airborne: false, _jumpY: null});
     st.stageTimeSec += 1;

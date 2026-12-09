@@ -1,8 +1,8 @@
 // SAVE-COPY-FILES: after the career is saved, send one complete copy to the game's own server, which writes it to a
 // file on this laptop. The request is same-origin and nothing leaves the laptop. It runs only in the built game on
 // localhost:5174, never in the Preview, a QA build, a dev server or with memory-only storage.
-import {addTownRecords} from './career-backup.js';
-import {createBudgetCareerExport} from './career-budget.js';
+import {addTownRecords, TOWN_POINTER_KEY} from './career-backup.js';
+import {careerTownStore, createBudgetCareerExport} from './career-budget.js';
 import {onCareerSaved} from './career-save-signal.js';
 import {PLAYERS_KEY, PROFILE_KEY} from './progression.js';
 import {LEADERBOARD_KEY} from './leaderboard.js';
@@ -31,6 +31,20 @@ export function hasCareerData(storage) {
 // Everything a complete export holds: the career entries, the older records and the towns.
 export async function createCareerCopy(storage, {townStore, now} = {}) {
   return addTownRecords(createBudgetCareerExport(storage, now), storage, townStore);
+}
+
+// The Players menu's career file holds all the laptop copy holds. When a town cannot be read, the career is still given,
+// without its towns and with a warning: after a failed save this file may be the only way to get the progress out.
+export async function createCareerFile(storage, {townStore, now} = {}) {
+  const named = storage.getItem(TOWN_POINTER_KEY) !== null;
+  try {
+    if (named) townStore ??= await careerTownStore();
+    return {text: await createCareerCopy(storage, {townStore, now}), warning: ''};
+  } catch (error) {
+    if (!named) throw error;
+    return {text: createBudgetCareerExport(storage, now), warning: 'A saved town could not be read. The downloaded ' +
+      'file holds your career without it, and the game cannot load that file by itself. Keep it, and export again.'};
+  }
 }
 
 async function put(url, text, fetchImpl) {

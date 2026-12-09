@@ -235,7 +235,7 @@ import {createTown} from '../src/town/town-state.js';
 import {createTownWorld} from '../src/town/town-world.js';
 import {setScablandsTownLayout, clearScablandsTownLayout} from '../src/world/scablands-ground.js';
 import {cleanupWorldJobLoan, setJobVehicleSpray} from '../src/arena/modes/world-job.js';
-import {truckStreamToDraw} from '../src/town/view/work-vehicle-view.js';
+import {truckStreamToDraw} from '../src/vehicles/view/work-vehicle-view.js';
 import {stepDouse} from '../src/world/jobs/steps/douse.js';
 
 function truck({gap = 8, side = 0} = {}) {
