@@ -188,7 +188,7 @@ function retellColdRoad(chapter, job) {
 
 // The town's people at the hearth on the morning of a cold night, wrapped in blankets (NIGHT-5-COLD-ENDING).
 const wrapped = point => [
-  person('tin-cook', near(point, 2.2, 2.9), facing(near(point, 2.2, 2.9), near(hearth, 0, -2)), {wrap: 'rust'}),
+  person('tin-cook', near(point, -3.9, 1.1), facing(near(point, -3.9, 1.1), near(hearth, 0, -2)), {wrap: 'rust'}),
   person('tin-child', near(point, 3.1, 1.7), facing(near(point, 3.1, 1.7), near(hearth, 0, -2)), {wrap: 'grey'}),
   person('tin-porter', near(point, -2.6, 2.6), facing(near(point, -2.6, 2.6), near(hearth, 0, -2)), {wrap: 'olive'}),
 ];
