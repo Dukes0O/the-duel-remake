@@ -8,17 +8,18 @@ function productionPoses() {
     nearest:(x,z)=>({s:z,lateral:x}), obstaclesNear:()=>[]};
   const car = {s:0,lateral:0};
   const idle = createFighter(course,car,{s:0,lateral:0});
-  const walk = createFighter(course,car,{s:0,lateral:0});
+  // Forward on the keys is faster than a walk, so the game draws a run (src/gait.js).
+  const sprint = createFighter(course,car,{s:0,lateral:0});
   const knockdown = createFighter(course,car,{s:0,lateral:0});
   for (let tick=0;tick<30;tick++) {
     stepFighter(course,car,idle,{});
-    stepFighter(course,car,walk,{forward:true});
+    stepFighter(course,car,sprint,{forward:true});
   }
   knockdownFighter(knockdown);
   for (let tick=0;tick<120;tick++) stepFighter(course,car,knockdown,{});
-  if (!(walk.speed>0) || idle.speed!==0 || knockdown.speed!==0)
+  if (!(sprint.speed>0) || idle.speed!==0 || knockdown.speed!==0)
     throw Error('Production pose movement state is invalid');
-  return {idle,walk,knockdown};
+  return {idle,sprint,knockdown};
 }
 
 // Uses the production combat hook, loaded skin and quality pipelines. The
@@ -29,7 +30,7 @@ export async function run(context) {
   const captureBase = relative(root,directory).replaceAll('\\','/');
   await mkdir(directory, {recursive:true});
   const samples = productionPoses();
-  const evidence = {movementSource:'Production createFighter/stepFighter: 30 fixed steps idle/walk, knockdownFighter then 120 fixed steps down', qualities: ['high','performance'], captures: [], counts: {}, loadErrors: []};
+  const evidence = {movementSource:'Production createFighter/stepFighter: 30 fixed steps idle/run, knockdownFighter then 120 fixed steps down', qualities: ['high','performance'], captures: [], counts: {}, loadErrors: []};
   for (const quality of evidence.qualities) {
     await context.command('Emulation.setDeviceMetricsOverride',
       {width:900,height:800,deviceScaleFactor:1,mobile:false});
@@ -109,7 +110,8 @@ export async function run(context) {
     })()`);
     evidence.loadErrors.push(...setup.loadErrors);
     evidence.counts[quality] = {firstPerson:setup};
-    for (const [clip,time] of [['idle',.25],['walk',.25],['knockdown',1]]) {
+    // Steps follow the distance walked, so a runner that has not moved stands at the start of its stride.
+    for (const [clip,time] of [['idle',.25],['sprint',0],['knockdown',1]]) {
       for (const [view,yaw] of [['front',0],['side',Math.PI/2],['back',Math.PI]]) {
         const result = await context.evaluate(`(() => {
           const r=window.__render,app=window.__qaApp,s=app.duel.state;

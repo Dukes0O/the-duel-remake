@@ -30,4 +30,8 @@ and `crew-fighters` scenes, the build, and one independent review, because check
 4. **Catalog rows.** The rows of the deleted source-sheet tools record packs that were looked at in September.
    None of them credits a shipped file (the shipped body parts are credited in
    `public/assets/models/CREDITS.md`), and Kyle answered the two marked "awaiting-kyle" on 30 September by keeping
-   the women crew as they were (commit `b4c5aea85`). The rows go with their tools.
+   the women crew as they were (commit `b4c5aea85`). Six rows go with their tools. The row
+   `quaternius-base-standard-crew-w` stays, now marked as the source of `tools/blender/people-story.py`, because it
+   is the only checksum record of the Quaternius body that today's people recipes read.
+5. **The scene's moving figure runs.** Forward on the keys is faster than a walk, and `crew/rook.glb` has a run, so
+   the `rigged-fighter` scene asks for the run at the start of its stride where it asked for a walk.
