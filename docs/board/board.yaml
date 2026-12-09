@@ -1492,6 +1492,17 @@ tasks:
     flag: "story-night-5"
     details: "docs/board/cards/NIGHT-5-ROADS.md"
 
+  - id: NIGHT-5-ENDING-PAGES
+    title: "Night 5's ending pages: the ending's name as the title, and the paper panel off the middle of the picture"
+    owner: "claude"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-ENDING-PAGES.md"
+
   - id: NIGHT-5-BUGGY-LOOK
     title: "Night 5's raider buggies (ash-vehicles on): seat a driver and let the wheels follow the ground"
     owner: "claude-cloud"
