@@ -38,3 +38,16 @@ its top over its foot, the mast 12 to 25 percent to its right, the watchers 4 or
 outside the arm's sweep); and the hearth (the rule, its reply and the raid's announcement look the same way, and the two
 who speak stand in the left third, head and feet). The older test that the watchers stand clear of the finished tower's legs
 still passes.
+
+With current integration merged: the lane tier since the card's base, with `tools/test-day-4.mjs`, `test-world-composition`,
+`test-prompt-names` and `test-day-3-screens` added, is 64 suites, 63 passed; the one failure is `test-full-check`
+(`spawnSync pwsh ENOENT`, this container has no PowerShell), as on integration. The four guards (`src/test.js`, `test-replays`,
+`test-combat-replays`, `test-world-composition`) and `npm run build` pass. A trial merge with `cloud/DAY-4-SHIPS` is clean
+and `tools/test-day-4.mjs` passes on it (24 tests); the new tests stand at the end of the file so the two cards merge
+beside each other.
+
+## What I did not run
+
+The `story-day-4` browser scenario (it times out in this container), and the hand drive the card asks for. The rule scene, the
+crane and the standing tower are worked out from the cameras' own projection, not seen; the laptop's hand drive should look at
+all three.
