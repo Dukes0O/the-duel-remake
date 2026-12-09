@@ -508,7 +508,10 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     let previousKind;
     page.options.forEach((option, index) => {
       if (grouped && option.kind !== previousKind) {
-        const speaker = page.history.findLast(line => line.speaker !== 'you')?.speaker;
+        // DAY-3-SCREENS: the page names who answers its questions (askOf), or no one when several people do. A page
+        // without that word asks the last person who spoke, as before.
+        const speaker = page.askOf !== undefined ? page.askOf
+          : page.history.findLast(line => line.speaker !== 'you')?.speaker;
         nodes.push(create('h3', 'story-option-heading', option.kind === 'ask'
           ? 'Ask ' + (speaker ? speakerName(speaker) : 'a question')
           : page.choiceHeading ?? 'Choose what to do'));

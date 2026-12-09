@@ -1,7 +1,7 @@
 import {DAY_3_SCENES, DAY_3_WAYS, day3Bridge, day3Forge, day3FordEnd, day3Kiln, day3Ships} from '../../story/scenes/day-3.js';
 import {applyChoice, extraHeatTonight, ledgerPageData} from '../../story/ledger.js';
 import {replaceLedgerNight, savedLedger} from '../../story/ledger-save.js';
-import {day3LedgerMemories} from '../../story/ledger-ui.js';
+import {day3CrossedBridge, day3LedgerMemories} from '../../story/ledger-ui.js';
 import {replayTelling} from '../../story/ledger-replay.js';
 import {settleOpenWorld} from '../open/open-save.js';
 import {LAND} from '../scablands-names.js';
@@ -88,12 +88,14 @@ const kilnCamera = {position: {x: kiln.x + 6.5, y: kiln.y + 2.35, z: kiln.z + 10
   target: {x: kiln.x + .8, y: kiln.y + 1.35, z: kiln.z + 2.4}, fov: 51};
 
 export const day3FirstScene = () => forge();
-export function day3Page(ledger) {
+// `outcome` is the day's own ending when the page is made at its close: Bess towed in at dawn leaves no mark of its own.
+export function day3Page(ledger, outcome = null) {
   const page = ledgerPageData(ledger);
-  return page && {...page, memories: day3LedgerMemories(ledger)};
+  return page && {...page, memories: day3LedgerMemories(ledger, outcome)};
 }
-export const day3Remembered = ledger => ledger?.marks.includes('fought-the-bridge')
-  ? 'The Ash Men remember that you fought your way across the bridge.'
+export const day3Remembered = (ledger, outcome = null) => ledger?.marks.includes('fought-the-bridge')
+  ? day3CrossedBridge(ledger, outcome) ? 'The Ash Men remember that you fought your way across the bridge.'
+    : 'The Ash Men remember that you refused their toll and fought them at the bridge.'
   : ledger?.marks.includes('paid-ash-toll') ? 'Clinker remembers the ember you gave him at the bridge.'
     : ledger?.marks.includes('ships-watch') ? 'The Deck Folk remember the embers you promised.'
       : 'Cinder remembers how much gas Bess brought home.';
@@ -105,7 +107,15 @@ function stage(positions, light, carStart, footStart) {
 const person = (id, point, dx = 0, dz = 0, yaw = 0) =>
   ({id, position: night2Point(point.x + dx, point.z + dz), yaw});
 
-const mapWays = () => DAY_3_WAYS.map(row => ({...row, points: row.id === 'mesa'
+// DAY-3-SCREENS: the map marks each way with the number its choice has in the forge talk (questions first, then the ways),
+// so the map and the choices name a way alike. A way the talk does not offer today has no number.
+const talkNumbers = scene => new Map((scene.choices ?? []).map((row, index) => [row.id, String((scene.questions?.length ?? 0) + index + 1)]));
+// Each number stands on the stretch only its way takes (the ways share the well road and the last of the east road, where
+// their numbers sat on top of one another by Tin Town).
+const markPlaces = (mesa = mesaCrossingPlaces()) => ({bridge: bridgeAt, ships: shipsAt, ford: fordAt,
+  mesa: mesa[Math.floor(mesa.length / 2)]?.position});
+const mapWays = (scene = {}, numbers = talkNumbers(scene), places = markPlaces()) => DAY_3_WAYS.map(row => ({...row,
+  mark: numbers.get(row.id) ?? null, markAt: places[row.id] ?? null, points: row.id === 'mesa'
   ? [crossroads.well.at(-1), ...mesaCrossingPlaces().map(place => place.position), crossroads.home[0]]
   : [wellPath[0], ...crossroads[row.id], ...crossroads.home]}));
 
@@ -243,7 +253,9 @@ function advanceDay3(worldJob, previous, next) {
       const stage = upcoming.chapterStage;
       const withRell = outcome.stopped && day3Roads(chapter.ledger).includes('ford');
       upcoming = {...upcoming, embers: outcome.embers, seconds: outcome.embers ? 3.5 : 1.25,
-        chapterStage: withRell ? {...stage, positions: [...stage.positions, person('rell', hearth(), 2, 0)]} : stage};
+        // DAY-3-SCREENS: Rell speaks at the kiln in the towed ending, so she stands at its mouth beside Cinder, facing the
+        // player, not at the hearth out of the kiln camera's sight.
+        chapterStage: withRell ? {...stage, positions: [...stage.positions, person('rell', kiln, -.9, 4.7, 1.2)]} : stage};
       next.stepState = {...next.stepState, baked: 0};
     }
     if (upcoming.id === 'kiln') {
@@ -257,7 +269,8 @@ function advanceDay3(worldJob, previous, next) {
   }
   if (next.done) {
     chapter = finishDay3(chapter, chapter, {holds: worldJob.open?.holds});
-    chapter = {...chapter, page: day3Page(chapter.ledger), remembered: day3Remembered(chapter.ledger)};
+    chapter = {...chapter, page: day3Page(chapter.ledger, chapter.outcome),
+      remembered: day3Remembered(chapter.ledger, chapter.outcome)};
   }
   if (step.kind === 'day-3-road' && next.stepIndex === previous) {
    const length = pathLength(step.path.map(row => row.position));
@@ -283,6 +296,7 @@ const lifecycle = {
 export function day3Job(seed, {world, snapshot = null} = {}) {
   const {ledger} = world, started = createDay3(world);
   const roads = started.spent ? [] : day3Roads(ledger);
+  const forgeScene = day3Forge(ledger.stocks.embers, roads);
   const base = gasRunJob({road: 'long'}).steps[0];
   const bridge = night1Job(seed).steps.find(step => step.id === 'cross-bridge');
   const forgeStage = stage([person('moss', forge(), 1.8, 1.5), person('cinder', forge(), -.2, 2),
@@ -320,7 +334,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
   return {
     id: DAY_3_ID, seed: ledger.seed, name: 'Bess goes for gas', startsAtOnce: true, escortTruck: 'big-bess',
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
-    mapWays: mapWays(), captions: {
+    mapWays: mapWays(forgeScene), captions: {
       ...GAS_RAID_LINES, 'gas.flash': GAS_FLASH_LINE, 'gas.dry': GAS_DRY_LINE,
       'day-3-loaded': 'Moss: Bess is full. Stay with us until we are clear of the well.',
       'day-3-last-road': 'Moss: There is nothing moving on the empty road. We are coming up to the last kilometre.',
@@ -330,7 +344,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       'day-3-recovered': 'Moss: Back on the road behind Bess.',
     },
     steps: [
-      talk('forge', day3Forge(ledger.stocks.embers, roads), started.spent ? 'kiln-count' : 'road-well',
+      talk('forge', forgeScene, started.spent ? 'kiln-count' : 'road-well',
         {chapterStage: forgeStage, actor: yardBess, showChapterMap: !started.spent, branches: {mesa: 'mesa-arrive'}}),
       ...mesaSteps(ledger),
       gasRoad('road-well', 'well', 'meet-bridge', base, {

@@ -28,7 +28,8 @@ export function mesaSteps(ledger) {
       'mesa-bore', site),
     {id: 'mesa-bore', kind: 'mesa-bore', then: 'mesa-finisher', stationary: true, showMesa: true,
       chapterStage: {...site.chapterStage, footStart: null, carStart: foot},
-      what: 'Raise the thrust lever to cut, lower it to clear a stall, and use the slope controls to follow the survey.'},
+      // The road line names the player's own keys for these (mesaCutWords in src/world/world-hud.js); this is the keyboard's.
+      what: 'Raise the thrust lever with W to cut, lower it with S to clear a stall, and follow the survey with ↑ and ↓.'},
     talk('mesa-finisher', finishers[who], 'mesa-dusk', site),
     talk('mesa-dusk', [], 'done'),
   ];

@@ -29,3 +29,34 @@ memory-only saves). The pictures are on `docs/board/looks/first-cut-play/round-1
 
 Each item above is mended or answered on this card, a hand drive sees the forge, the cut and the results page, and
 `tools/test-day-3.mjs`, `tools/test-day-3-mesa.mjs`, the four guards and the build pass.
+
+## Settled, 9 December 2026
+
+Taken by Claude in the cloud on `cloud/DAY-3-SCREENS`, with the director's leave for the Day 3 mends line.
+
+1. **The forge's map sits beside the choices.** When a chapter map opens by itself at a talk's choices (Day 3's forge is
+   the only one), it stands at the left of the screen and the talk's choices stay at the right, readable and pressable,
+   with the number keys working as before. The map keeps its list of ways (number, name and what is known of each)
+   under the land, in two columns, and the choices are unchanged. If the player asks a question, the map steps aside
+   for the answer and comes back with the choices.
+   CLOSE puts it away for the rest of the talk. Night 1's gate keeps its own map, as it is.
+2. **The same mark in both places.** On the map each of Bess's ways is marked with the number its choice has in the talk
+   (5 to 8 when every question is there, 4 to 6 when the ford is not offered), in the ring on its line and in the map's
+   list. Each ring stands on its own way's stretch (the bridge, the ships, the ford, the mesa crossing), not where the
+   ways leave Tin Town together. A way the talk does not offer today has no number on the map.
+3. **The header names who answers.** A talk's question list is headed "Ask" and the one person who answers every
+   question in it. When the questions are answered by more than one person, as at the forge, the header names no one:
+   "Ask a question". This is the talk's own rule, so it holds for every talk, not only Day 3's.
+4. **The cut names its keys from the player's own bindings.** "Raise the thrust lever with W to cut, lower it with S to
+   clear a stall, and follow the survey with ↑ and ↓." On a pad the same sentence names the pad's controls (the left
+   stick up and down for the lever, the right stick for the slope), read from the machine bindings, as the controls
+   help names them.
+5. **The results page has the panel.** Every dawn page that shows what people remember (Day 3, Day 4 and The Long Cold,
+   as Night 1 already did) has Night 1's paper panel behind it.
+6. **The ending lines say what happened.** When the bridge was fought and the car was wrecked, or Bess was towed in at
+   dawn, the page says "You refused the toll and fought at the Girder Bridge." beside "Your car was wrecked and can't
+   answer the night's alarm.", and the line at the top says "The Ash Men remember that you refused their toll and
+   fought them at the bridge." Only a crossing made says "You fought your way across the Girder Bridge." The marks
+   saved in the ledger do not change.
+7. **Rell stands at the kiln when she speaks there.** In the towed ending with the Walkers, Rell stands beside Cinder
+   at the kiln mouth for the count and her line, instead of at the hearth out of sight.
