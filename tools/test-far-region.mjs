@@ -1,0 +1,272 @@
+// FAR-REGION (docs/board/cards/FAR-REGION.md): the Far Side as a region through the tunnel under The Teeth.
+//
+// A headless car crosses the join both ways with its speed, heading and armour kept; mud slows a narrow tyre more than a wide
+// one; every place of the region's data sits on its ground; the lining's lamps stand where they stood across the join; and with
+// the switch off nothing of this is read: no mark, no bore, the Scablands' ground as it was.
+import assert from 'node:assert/strict';
+import {readFileSync, readdirSync} from 'node:fs';
+import {Duel} from '../src/game.js';
+import {CARS} from '../src/config.js';
+import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
+import {TUNNEL_LAMP_EVERY} from '../src/world/tunnel-look.js';
+import {regionAt, REGIONS} from '../src/world/regions.js';
+import {getScablandsOpenMarks, scablandsSurfaceHeightAt, setScablandsOpenMarks} from '../src/world/scablands-ground.js';
+import {scablandsHeightAt} from '../src/world/scablands-height.js';
+import {SCABLANDS_LAYOUT} from '../src/world/scablands.js';
+import {FAR_JOIN, JOIN, joinMove} from '../src/world/far-side/far-side-join.js';
+import {FAR_LAND, FAR_PLACES, FAR_RIVER, farPlace, farSideHeightAt, farSideWaterAt, inLongBottom, nearestOnLine} from '../src/world/far-side/far-side-land.js';
+import {FAR_KIT, kitCorners} from '../src/world/far-side/far-side-kit.js';
+import {FAR_DRIVE, MUD, mudDrive, TYRE_WIDTH_M, tyreWidthFor} from '../src/world/far-side/far-side-ground.js';
+import {FAR_SIDE_MARK, FAR_SIDE_PLACES, FAR_SIDE_REGION, farSideWorldDriveAt, farToWorld, inFarSide} from '../src/world/far-side/far-side-region.js';
+import {moveCarAcross, moveFighterAcross} from '../src/world/far-side/far-side-step.js';
+import {FAR_SIDE_VISIT} from '../src/world/far-side/far-side-visit.js';
+
+let checks = 0;
+const check = (condition, message) => { assert.ok(condition, message); checks++; };
+const near = (a, b, tolerance, message) => check(Math.abs(a - b) <= tolerance, `${message}: ${a} against ${b}`);
+const DT = 1 / 120;
+const flags = on => createFeatureFlags({storage: null, overrides: on ? {'far-side-open': true} : {}});
+
+// --- The switch. ---
+check(FEATURE_STATES['far-side-open'] === 'dev', 'far-side-open is a dev switch');
+check(!createFeatureFlags({storage: null, qa: false}).enabled('far-side-open'), 'far-side-open is off for players');
+
+// --- The rules' files import nothing that draws, and nothing from the app (the scene, which draws, is the one file that may). ---
+const farFiles = readdirSync(new URL('../src/world/far-side/', import.meta.url));
+check(farFiles.includes('far-side-scene.js'), 'the Far Side has its scene');
+for (const name of farFiles.filter(file => file !== 'far-side-scene.js')) {
+  const text = readFileSync(new URL(`../src/world/far-side/${name}`, import.meta.url), 'utf8');
+  const imports = [...text.matchAll(/^import[^'"]*['"]([^'"]+)['"]/gm)].map(match => match[1]);
+  check(imports.every(path => path.startsWith('./') || path.startsWith('../') && !/render|app\.js|three|scene|look/.test(path)),
+    `${name} imports only pure files: ${imports.join(', ')}`);
+  check(!/\b(document|window|THREE)\b/.test(text.replace(/\/\/.*$/gm, '')), `${name} touches no DOM and no Three.js`);
+}
+
+// --- With the switch off: the Far Side's job is a plain Scablands drive, and nothing of the Far Side is read. ---
+function startVisit(on, car = 'titan_monster') {
+  const duel = new Duel({seed: 7, featureFlags: flags(on)});
+  duel.state.wastelandGateDiscovered = true;
+  check(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car, seed: 7, opponents: [], job: FAR_SIDE_VISIT}),
+    `the visit starts (${on ? 'switch on' : 'switch off'})`);
+  duel.state.status = 'racing';
+  return duel;
+}
+const inside = farToWorld(0, 0), farMouth = FAR_JOIN.farSide.mouth;
+{
+  const duel = startVisit(false);
+  check(duel.course.farSide !== true && !duel.course.groundTunnels, 'switch off: no Far Side and no bore on the course');
+  check(!getScablandsOpenMarks().has(FAR_SIDE_MARK), 'switch off: the mark is not set');
+  check(regionAt(inside.x, inside.z, getScablandsOpenMarks()) === null, 'switch off: no region south of the wall');
+  near(scablandsSurfaceHeightAt(inside.x, inside.z), scablandsHeightAt(inside.x, inside.z), 1e-9,
+    'switch off: the ground south of the wall is the closed world\'s');
+  check(duel.state.weatherRegion === undefined, 'switch off: no weather region');
+}
+
+// --- The Scablands is the same with the mark open as without it: the Far Side is outside all of it. ---
+{
+  const half = SCABLANDS_LAYOUT.halfWidth;
+  setScablandsOpenMarks([]);
+  const samples = [];
+  for (let x = -half; x <= half; x += 211) for (let z = -SCABLANDS_LAYOUT.halfDepth; z <= SCABLANDS_LAYOUT.halfDepth; z += 197) samples.push([x, z, scablandsSurfaceHeightAt(x, z)]);
+  setScablandsOpenMarks([FAR_SIDE_MARK]);
+  const moved = samples.filter(([x, z, y]) => scablandsSurfaceHeightAt(x, z) !== y);
+  check(moved.length === 0, `the Scablands' ground is unchanged with the Far Side's mark open (${samples.length} points)`);
+  setScablandsOpenMarks([]);
+}
+
+// --- The region is a row of data. ---
+check(REGIONS.includes(FAR_SIDE_REGION) && FAR_SIDE_REGION.opensWith === FAR_SIDE_MARK, 'the Far Side is a row of REGIONS');
+check(regionAt(inside.x, inside.z, [FAR_SIDE_MARK])?.id === 'far-side', 'its mark opens it');
+check(FAR_SIDE_REGION.origin.z - SCABLANDS_LAYOUT.halfDepth + FAR_SIDE_REGION.bounds.minZ > 500,
+  'it lies wholly south of the Scablands\' drawn land, with room between');
+
+// --- The join. ---
+check(JOIN.lampEvery === TUNNEL_LAMP_EVERY, 'the join\'s lamp spacing is the lining\'s');
+near(FAR_JOIN.jumpM / TUNNEL_LAMP_EVERY, Math.round(FAR_JOIN.jumpM / TUNNEL_LAMP_EVERY), 1e-6,
+  'the jump is a whole number of lamp spacings, so the lamps stand where they stood');
+near(FAR_JOIN.farSide.mouth.y, FAR_LAND.mouthFloor, 1e-9, 'the Far Side\'s mouth is at the bench');
+near(farSideHeightAt(0, -420), FAR_LAND.mouthFloor, .01, 'the bench is level with the bore\'s floor at its mouth');
+check(scablandsHeightAt(FAR_JOIN.scablands.mouth.x, FAR_JOIN.scablands.mouth.z + JOIN.faceWithin) -
+  FAR_JOIN.scablands.mouth.y >= JOIN.face, 'the Scablands\' mouth has its face within 12 m');
+check(farSideHeightAt(0, -420 - JOIN.faceWithin) - FAR_LAND.mouthFloor >= JOIN.face, 'and so has the Far Side\'s');
+{
+  const floorAt = z => FAR_JOIN.scablands.mouth.y - (z - FAR_JOIN.scablands.mouth.z) * JOIN.grade;
+  const z = FAR_JOIN.scablands.join.z + .4;
+  check(joinMove(farMouth.x, z, floorAt(z))?.to === 'far-side', 'a car on the floor past the Scablands join is sent on');
+  check(joinMove(farMouth.x, z, floorAt(z) + 40) === null, 'one far above the tube is not');
+  check(joinMove(farMouth.x + 20, z, floorAt(z)) === null, 'nor one beside it');
+  check(joinMove(farMouth.x, FAR_JOIN.scablands.join.z - .4, floorAt(z)) === null, 'nor one short of the join');
+}
+
+// A car on the floor of a tube, at speed, facing along it.
+function placeCar(duel, x, z, heading, speedMph) {
+  const {state, course} = duel, at = course.nearest(x, z, state.s);
+  const floor = course.groundTunnels.groundAt({x, y: 1e3, z}, 1e3, -1e3);
+  const tubeFloor = z < FAR_JOIN.scablands.end.z + 1 ? FAR_JOIN.scablands.mouth.y - (z - FAR_JOIN.scablands.mouth.z) * JOIN.grade :
+    farMouth.y - (z - farMouth.z) * JOIN.grade;
+  Object.assign(state, {s: at.s, prevS: at.s, lateral: at.lateral, prevLateral: at.lateral, headingError: heading - course.at(at.s).heading,
+    speedMph, yawVelocity: 0, pushVelocity: 0, groundHeight: tubeFloor, prevGroundHeight: tubeFloor, _jumpY: tubeFloor,
+    _verticalSpeed: 0, airborne: false, airHeight: 0});
+  return floor;
+}
+const worldHeading = duel => duel.course.at(duel.state.s).heading + duel.state.headingError;
+// Hold the tube's line and a speed, by the car's own controls.
+function drive(duel, seconds, heading, speedMph, onStep = () => {}) {
+  const {state, course} = duel;
+  for (let i = 0; i < Math.round(seconds / DT); i++) {
+    const p = course.worldAt(state.s, state.lateral), h = worldHeading(duel);
+    const off = (p.x - farMouth.x) * Math.cos(heading), want = heading - off * .05;
+    const error = Math.atan2(Math.sin(h - want), Math.cos(h - want));
+    duel.setInput({throttle: state.speedMph < speedMph ? 1 : 0, brake: 0, steer: Math.max(-1, Math.min(1, error * 2))});
+    const before = {speed: state.speedMph, heading: h, armour: state.armor, at: p};
+    duel.step(DT);
+    if (onStep(before) === false) break;
+  }
+}
+
+// The move itself, on its own: everything on the car but where it is stays as it was.
+{
+  const duel = startVisit(true);
+  check(duel.course.farSide === true && duel.course.groundTunnels?.segments?.length === 3, 'switch on: the Far Side is open with its bore');
+  check(getScablandsOpenMarks().has(FAR_SIDE_MARK), 'switch on: the mark is set');
+  const z = FAR_JOIN.scablands.join.z + .3;
+  placeCar(duel, farMouth.x + .6, z, .02, 44);
+  const s = duel.state;
+  Object.assign(s, {yawVelocity: .07, armor: s.armor - 13, damageZones: {front: .2, rear: 0, left: .1, right: 0}});
+  const before = {...s, damageZones: {...s.damageZones}}, at = duel.course.worldAt(s.s, s.lateral), heading = worldHeading(duel);
+  const move = moveCarAcross(duel.course, s);
+  check(move?.to === 'far-side', 'the car past the join is moved to the Far Side');
+  const after = duel.course.worldAt(s.s, s.lateral);
+  near(after.x - at.x, FAR_JOIN.offset.x, .02, 'by the join\'s offset across');
+  near(after.z - at.z, FAR_JOIN.offset.z, .02, 'and along');
+  near(s.groundHeight - before.groundHeight, FAR_JOIN.offset.y, 1e-9, 'and up');
+  near(worldHeading(duel), heading, 1e-9, 'its heading is kept');
+  for (const key of ['speedMph', 'yawVelocity', 'pushVelocity', 'armor', 'airborne', 'airHeight', '_verticalSpeed', 'boost'])
+    check(Object.is(s[key], before[key]), `${key} is kept`);
+  assert.deepEqual(s.damageZones, before.damageZones, 'dents are kept'); checks++;
+  check(s.prevS === s.s && s.prevLateral === s.lateral, 'the swept contact starts afresh where it now is');
+  const person = {x: farMouth.x, y: FAR_JOIN.farSide.join.y + .1, z: FAR_JOIN.farSide.join.z - .5};
+  check(moveFighterAcross(duel.course, person)?.to === 'scablands' && Math.abs(person.z - (FAR_JOIN.scablands.join.z - .5)) < 1e-9,
+    'a person on foot crosses the same way');
+}
+
+// Driven across, south then north.
+{
+  const duel = startVisit(true), events = [];
+  const emit = duel.emit.bind(duel);
+  duel.emit = event => { if (event.farSideJoin) events.push(event.farSideJoin); return emit(event); };
+  let crossing = null, previous = null;
+  // South: the car starts on its marks, facing the bore, and drives in.
+  drive(duel, 30, 0, 45, before => {
+    if (!crossing && events.length) crossing = {before, after: duel.state.speedMph, previous};
+    previous = before;
+    return !(crossing && duel.course.worldAt(duel.state.s, duel.state.lateral).z > farMouth.z + 30);
+  });
+  check(events.length === 1 && events[0].to === 'far-side', 'driven south, the car crosses the join once, to the Far Side');
+  check(crossing && Math.abs(crossing.after - crossing.before.speed) < .5, `its speed is kept across (${crossing?.before.speed} to ${crossing?.after} mph)`);
+  check(crossing.before.speed > 30, 'at speed');
+  const out = duel.course.worldAt(duel.state.s, duel.state.lateral);
+  check(out.z > farMouth.z && inFarSide(out.x, out.z), 'and drives out of the Far Side\'s mouth');
+  check(duel.state.armor === CARS.titan_monster.armor || duel.state.armor === duel.state.maxArmor, 'with no harm from the drive');
+  check(duel.state.weatherRegion === 'far-side', 'the rain\'s region is the Far Side');
+  near(duel.state.groundHeight, scablandsSurfaceHeightAt(out.x, out.z), .3, 'its wheels are on the Far Side\'s ground');
+
+  // North: back up the Far Side's tube from just inside its mouth, at speed, and through.
+  placeCar(duel, farMouth.x, farMouth.z - 20, Math.PI, 0);
+  crossing = null; previous = null;
+  drive(duel, 30, Math.PI, 40, before => {
+    if (!crossing && events.length === 2) crossing = {before, after: duel.state.speedMph};
+    return !(crossing && duel.course.worldAt(duel.state.s, duel.state.lateral).z < FAR_JOIN.scablands.mouth.z - 20);
+  });
+  check(events.length === 2 && events[1].to === 'scablands', 'driven north, the car crosses back to the Scablands');
+  check(crossing && Math.abs(crossing.after - crossing.before.speed) < .5 && crossing.before.speed > 25,
+    `its speed is kept across (${crossing?.before.speed} to ${crossing?.after} mph)`);
+  const home = duel.course.worldAt(duel.state.s, duel.state.lateral);
+  check(home.z < FAR_JOIN.scablands.mouth.z && !inFarSide(home.x, home.z), 'and drives out on the Scablands');
+  check(duel.state.weatherRegion === undefined, 'where the Far Side\'s rain is not');
+  check(duel.state.farSideJoin?.count === 2, 'the state counts both moves, for the camera');
+}
+
+// --- Mud and tyres. ---
+check(Object.keys(CARS).every(id => Number.isFinite(TYRE_WIDTH_M[id]) && TYRE_WIDTH_M[id] > .15 && TYRE_WIDTH_M[id] < 1.2),
+  'every car has a tyre width');
+check(tyreWidthFor('titan_monster') > tyreWidthFor('nissan_skyline_gtr_r34'), 'a monster truck\'s tyre is wider than a Skyline\'s');
+{
+  const narrow = mudDrive(MUD.narrowM), wide = mudDrive(MUD.wideM);
+  check(narrow.top < wide.top && narrow.grip < wide.grip && narrow.scrub > wide.scrub && narrow.mud > wide.mud,
+    'the mud holds a narrow tyre more than a wide one: less speed, less grip, more drag, deeper');
+  check(farSideWorldDriveAt(...Object.values(farToWorld(160, -60)), 'nissan_skyline_gtr_r34').id === 'far-mud', 'the Long Bottom is mud');
+}
+// Each car, full throttle from rest for four seconds, in the Long Bottom and on the meadow beside it. The share of its meadow
+// distance a car makes in the mud is its own, so a fast car and a slow one compare fairly.
+function distance(car, localX, localZ) {
+  const duel = startVisit(true, car), {state, course} = duel, start = farToWorld(localX, localZ);
+  const at = course.nearest(start.x, start.z, state.s), y = scablandsSurfaceHeightAt(start.x, start.z);
+  Object.assign(state, {s: at.s, prevS: at.s, lateral: at.lateral, prevLateral: at.lateral, headingError: Math.PI / 2 - course.at(at.s).heading,
+    speedMph: 0, groundHeight: y, prevGroundHeight: y, _jumpY: y, airborne: false, airHeight: 0, _verticalSpeed: 0});
+  const regions = new Set();
+  for (let i = 0; i < 4 / DT; i++) {
+    duel.setInput({throttle: 1, brake: 0, steer: 0});
+    duel.step(DT);
+    regions.add(state.groundRegion);
+  }
+  const end = course.worldAt(state.s, state.lateral);
+  return {metres: Math.hypot(end.x - start.x, end.z - start.z), regions: [...regions], mud: state.surfaceMud};
+}
+{
+  const shares = {};
+  for (const car of ['nissan_skyline_gtr_r34', 'titan_monster']) {
+    const mud = distance(car, 112, -60), meadow = distance(car, 112, -10);
+    check(mud.regions.every(id => id === 'far-mud'), `${car} stays in the mud (${mud.regions})`);
+    check(meadow.regions.every(id => id === 'far-meadow'), `${car} stays on the meadow (${meadow.regions})`);
+    check(mud.mud > 0, `${car}'s wheels sink in the mud`);
+    shares[car] = mud.metres / meadow.metres;
+  }
+  check(shares.nissan_skyline_gtr_r34 < shares.titan_monster * .75,
+    `the mud slows the Skyline's narrow tyres more than the monster truck's wide ones (${shares.nissan_skyline_gtr_r34.toFixed(2)} against ${shares.titan_monster.toFixed(2)} of their meadow distance)`);
+}
+
+// --- Every place of the region's data sits on its ground. ---
+setScablandsOpenMarks([FAR_SIDE_MARK]);
+check(FAR_SIDE_PLACES.length === FAR_PLACES.length && FAR_SIDE_PLACES.every(place => place.region === 'far-side'), 'every place is the Far Side\'s');
+for (const place of FAR_SIDE_PLACES) {
+  const {x, y, z} = place.position, local = FAR_PLACES.find(row => row.id === place.id);
+  near(y, scablandsSurfaceHeightAt(x, z), .01, `${place.id} sits on the ground`);
+  check(inFarSide(x, z), `${place.id} is inside the Far Side`);
+  const water = farSideWaterAt(local.x, local.z);
+  if (place.water) check(water?.kind === 'pond', `${place.id} is the pond's water`);
+  else check(water === null, `${place.id} is dry`);
+}
+for (const id of ['low-road', 'low-road-family-1', 'low-road-family-2']) {
+  const local = FAR_PLACES.find(row => row.id === id), heights = [];
+  for (let a = 0; a < 8; a++) heights.push(farSideHeightAt(local.x + Math.cos(a) * local.radius * .6, local.z + Math.sin(a) * local.radius * .6));
+  check(Math.max(...heights) - Math.min(...heights) < .25, `${id} stands on level ground`);
+}
+// The kit's buildings stand on level, dry ground over their whole footprint; everything else of the kit is on dry ground.
+for (const item of FAR_KIT) {
+  if (item.place) check(Math.hypot(item.x - farPlace(item.place).x, item.z - farPlace(item.place).z) <= farPlace(item.place).radius + 30,
+    `${item.part} stands at ${item.place}`);
+  check(farSideWaterAt(item.x, item.z) === null && !inLongBottom(item.x, item.z), `${item.part} stands on dry ground`);
+  if (!item.footprint) continue;
+  const [a, b, , d] = kitCorners(item), heights = [];
+  for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) {
+    const x = a.x + (b.x - a.x) * i / 12 + (d.x - a.x) * j / 12, z = a.z + (b.z - a.z) * i / 12 + (d.z - a.z) * j / 12;
+    heights.push(farSideHeightAt(x, z));
+    check(farSideWaterAt(x, z) === null, `${item.part}'s footprint is dry at (${x.toFixed(1)}, ${z.toFixed(1)})`);
+  }
+  check(Math.max(...heights) - Math.min(...heights) < .25, `${item.part} stands on level ground (${(Math.max(...heights) - Math.min(...heights)).toFixed(2)} m)`);
+}
+// The mill's wheel side faces the river: the wheel, at the part's +X, is the side nearest the river.
+{
+  const mill = FAR_KIT.find(item => item.part === 'highwater-mill'), c = Math.cos(mill.yaw), s = Math.sin(mill.yaw);
+  const wheel = {x: mill.x + 5.58 * c, z: mill.z - 5.58 * s}, back = {x: mill.x - 4 * c, z: mill.z + 4 * s};
+  check(nearestOnLine(FAR_RIVER, wheel.x, wheel.z).distance < nearestOnLine(FAR_RIVER, back.x, back.z).distance,
+    'the mill\'s wheel is on its river side');
+}
+// The places FAR-JOBS needs from section 5 are all here.
+for (const id of ['far-portal', 'highwater-mill', 'long-bottom', 'top-pond', 'low-road', 'spill-flag-1', 'spill-flag-4'])
+  check(FAR_SIDE_PLACES.some(place => place.id === id), `the place ${id} is in the data`);
+check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.river.waterDepth, 'the ford is shallower than the river');
+setScablandsOpenMarks([]);
+
+console.log(`FAR-REGION: ${checks} checks pass.`);

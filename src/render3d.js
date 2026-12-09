@@ -642,6 +642,7 @@ export function attachRenderer(host, app) {
     host.dataset.worldBuildMs=(performance.now()-buildStart).toFixed(0);firstWorldFrame=true;
   }
   const camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
+  let farSideJoinSeen = null; // FAR-REGION: the last join move the camera followed (state.farSideJoin.count)
   const cameraBodyTarget = new THREE.Vector3(), cameraBodyProjection = new THREE.Vector3();
   const rearKitForward = new THREE.Vector3();
   const nightWorldInput = {};
@@ -1103,6 +1104,13 @@ export function attachRenderer(host, app) {
     const cameraFeet=scablandsActorFeet(st,pp.y)+carShift(pp.x,pp.z,st,player), drawnGround=world?.userData?.drawnFeet?.groundAt??world?.userData?.drawnGroundHeightAt;
     if(groundChase)raiseScablandsCamera(course,camTarget,player.position,cameraFeet,drawnGround);
     camera.position.y-=machineLiftApplied;machineLiftApplied=0; // the height a big machine gave the camera last frame is not part of where it stands
+    // FAR-REGION: a car moved across the bore's join takes the camera with it, by the same offset, so that the camera does not
+    // swing through the hills to catch it up (src/world/far-side/far-side-step.js). Drawing only.
+    {
+      const join=st.farSideJoin,count=join?.count??0;
+      if(farSideJoinSeen!==null&&count>farSideJoinSeen&&join?.offset){camera.position.x+=join.offset.x;camera.position.y+=join.offset.y;camera.position.z+=join.offset.z;}
+      farSideJoinSeen=count;
+    }
     if (!ready || menu || st.onFoot || journeyView.camera || spurCamera || yardHomePose || deepPose || heliPose || rampCamera ||
         bowlShot?.hold === 'rexFall') camera.position.copy(camTarget);
     else {

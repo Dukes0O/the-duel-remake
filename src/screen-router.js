@@ -518,6 +518,11 @@ root.addEventListener('click',e => {
         .catch(error=>{garageMessage='The machine yard could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);console.warn('THE DIG failed to open:',error?.message||error);});
       return;
     }
+    // FAR-REGION: the dev drive to the Far Side.
+    case 'yard-far-side':
+      if(!app.isYardHomeActive?.()||app._switches().enabled('far-side-open')!==true)return;
+      if(app.startFarSideVisit?.()){yardPanel='home';lastScreen=null;}
+      return;
     case 'yard-the-town': {
       if(!app.isYardHomeActive?.()||app._switches().enabled('wasteland-town')!==true)return;
       const onOpenError=error=>{garageMessage=error?.message||'The town could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);};
