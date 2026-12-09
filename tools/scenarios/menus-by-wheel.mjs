@@ -143,7 +143,7 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     const registry = Object.values(storage)[0];
     registry.players[0].profile.courses = {version: 1, unlocked: ['kogane-pass']};
     const flags = [
-      'hidden-road', 'scrapdome', 'grand-prix', 'story-choices', 'story-everburn', 'save-points', 'scablands-runs',
+      'hidden-road', 'scrapdome', 'grand-prix', 'story-choices', 'scablands-runs', 'save-points',
       'kogane-invitation', 'kogane-pass', 'kogane-pass-night', 'nissan-skyline', 'helicopter', 'driving-lessons',
     ];
     const entry = new URL(url, 'http://qa.invalid');

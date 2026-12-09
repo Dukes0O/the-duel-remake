@@ -15,7 +15,7 @@ import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {nearGroundHeightAt} from '../src/world/near-ground.js';
 import {RIVER, RIVER_LAND} from '../src/world/scablands-regions.js';
 import {IRON_LINE, nearestIronLineDistance} from '../src/world/iron-line.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 import {GAS_RUN_ROADS, gasRunJob, fieldBattleJob} from '../src/world/jobs/gas-run.js';
 import {STORY_FIGURES} from '../src/world/jobs/story-people.js';
 import {createJobSolidGrid, pushOutOfSolids, SCABLANDS_SOLIDS, WHEEL_HEIGHT} from '../src/world/scablands-solids.js';

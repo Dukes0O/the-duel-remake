@@ -46,7 +46,7 @@ const EMBER_CUES = new Set(['world.lamp.lighting', 'world.ember.spark', 'world.e
 for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
   ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
   EMBER_CUES.add(id);
-  assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'});
+  assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], aliasOf: source, flag: 'scablands-runs'});
 }
 // Only the named Preview cues are absent from the historical bank projection.
 for (const id of ['world.harm.warning.radio', 'world.harm.mission-failed']) {
@@ -641,12 +641,12 @@ for (const id of CUES) {
 // OPEN-SOUND: use the production loader and scheduler with only story-choices enabled.
 // File reads are local and the audio device is in memory; player storage is never used.
 {
-  const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, 'story-everburn': true, 'story-choices': false}});
+  const duel = new Duel({seed: 29, featureFlags: {'hidden-road': true, 'scablands-runs': true, 'story-choices': false}});
   duel.state.wastelandGateDiscovered = true;
   assert.equal(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42',
     opponents: [], job: night1Job(29)}), false, 'Night 1 cannot start with Story Choices off');
   const storyChoiceCues = [...OPEN_BANK_CUES, ...NIGHTS_RAID_CUES, night1RiderHorn];
-  const audio = new EngineAudio({flags: {enabled: name => name === 'story-everburn'}});
+  const audio = new EngineAudio({flags: {enabled: name => name === 'scablands-runs'}});
   audio.context = new CueContext(); audio.master = audio.context.createGain();
   audio.noiseBuffer = {duration: 2}; audio.muted = false;
   for (const id of storyChoiceCues) assert.equal(audio._playCue(id), null, `${id}: silent with story-choices off`);
@@ -717,7 +717,7 @@ for (const id of CUES) {
     assert(!plays(cue, 'gas-run'), `${cue}: a Day 4 switch leaves the old gas run gated`);
   }
   flags.clear();
-  flags.add('story-everburn');
+  flags.add('scablands-runs');
   for (const cue of cueIds) assert(plays(cue, 'gas-run'), `${cue}: the old gas run still schedules audio alone`);
   for (const source of audio.context.sources) source.onended?.();
 }

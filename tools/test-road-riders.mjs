@@ -23,7 +23,7 @@ import {targetFor} from '../src/arsenal/targeting.js';
 import {WEAPON_IDS, ARSENAL_WEAPONS} from '../src/weapon-upgrades.js';
 import {scablandsActorHeightAt, scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {sees} from '../src/world/scablands-ways.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {stepJob} from '../src/world/jobs/job-engine.js';
 import {RIDER_RULE as RULE} from '../src/world/jobs/rider-rule.js';
 import {washRiderJob} from '../src/world/jobs/wash-riders.js';
@@ -72,7 +72,7 @@ function rulesAndRoster() {
   globalThis.localStorage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,String(value)),removeItem:key=>saved.delete(key)};
   globalThis.cancelAnimationFrame ??= ()=>{};
   const app=new App();app.audio.unlock=()=>{};
-  app.duel.featureFlags=createFeatureFlags({storage:null,overrides:{...FLAGS,'story-everburn':true}});
+  app.duel.featureFlags=createFeatureFlags({storage:null,overrides:{...FLAGS,'scablands-runs':true}});
   app.addPlayer('Wasteland QA');
   app.profile={...app.profile,wasteland:{...app.profile.wasteland,version:1,discoveredGate:true}};
   assert.ok(app._saveProfile());

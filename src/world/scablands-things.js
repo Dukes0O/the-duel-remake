@@ -8,7 +8,7 @@ import {RIVER_LAND} from './scablands-regions.js';
 import {sampleLine, nearestOnLine, HOT_DELIVERY_WAYS, routeFor} from './scablands-ways.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {stepsWayFor, RIVER} from './scablands-regions.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './jobs/everburn.js';
+import {CLEAR_PLACES, CLEAR_LEGS_BEFORE_GAS, CLEAR_LEGS_AFTER_GAS, CLEAR_ROUTE_LINES} from './scablands-clear-ground.js';
 import {CHAPTER_CLEAR_PLACES} from '../story/chapter-places.js';
 import {GAS_RUN_PATHS} from './jobs/gas-run.js';
 import {LAND} from './scablands-names.js';
@@ -267,17 +267,9 @@ function getRouteCells() {
   if (routeCells) return;
   routeCells = new Map();
   jobLegCells = new Map();
-  // Job markers are destinations, not decoration: leave room to reach each one.
-  jobPlaces = [];
-  for (const job of [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS]) for (const step of job.steps) {
-    for (const key of ['origin', 'destination', 'place', 'zone', 'carPlace', 'escapePlace', 'home', 'returnToCar']) {
-      const point = step[key]?.position;
-      if (point) jobPlaces.push(point);
-    }
-    for (const key of ['places', 'finds', 'people', 'safePoints', 'path', 'returnPath']) {
-      for (const place of step[key] ?? []) if (place?.position) jobPlaces.push(place.position);
-    }
-  }
+  // Job markers are destinations, not decoration: leave room to reach each one. The places of the Everburn's old jobs are
+  // kept as plain data (src/world/scablands-clear-ground.js), so the land stands as it did when those jobs were retired.
+  jobPlaces = CLEAR_PLACES.map(([x, z]) => ({x, z}));
   for (const path of Object.values(GAS_RUN_PATHS)) for (const place of path) {
     if (place.position) jobPlaces.push(place.position);
   }
@@ -296,10 +288,7 @@ function getRouteCells() {
     start: LAND.yard, destination: LAND.at('tin-town'),
   }), width: 7}));
   for (const path of Object.values(GAS_RUN_PATHS)) routeLines.push({points: path.map(place => place.position), width: 8});
-  for (const job of [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS]) for (const step of job.steps) {
-    if (step.path && (step.kind === 'escort' || step.actor?.id === 'old-smoke-furnace'))
-      routeLines.push({points: step.path.map(place => place.position), width: 8});
-  }
+  for (const points of CLEAR_ROUTE_LINES) routeLines.push({points: points.map(([x, z]) => ({x, z})), width: 8});
   const stepsWay = stepsWayFor();
   if (stepsWay) routeLines.push({width: 7, points: [-1, 1].map(side => ({
     x: stepsWay.x + side * stepsWay.nx * stepsWay.reach,
@@ -319,29 +308,12 @@ function getRouteCells() {
 // The places are ordered as the job presents them to the driver. Keep these
 // corridors separate so small, non-solid decoration can remain on the legs.
 export function jobDrivingLegs() {
-  const routes = [];
-  for (const job of [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS]) {
-    let previous = null;
-    for (const step of job.steps) {
-      const places = [];
-      const add = value => { const point = value?.position ?? value; if (Number.isFinite(point?.x) && Number.isFinite(point?.z)) places.push(point); };
-      add(step.carStart ?? previous);
-      if (step.kind === 'carry') { add(step.origin); for (const p of step.safePoints ?? []) add(p); add(step.destination); }
-      else if (step.kind === 'explore') for (const p of step.finds ?? []) add(p);
-      else if (step.kind === 'rescue') { for (const p of step.people ?? []) add(p); add(step.home); }
-      else if (step.kind === 'heist') { add(step.carPlace); for (const p of step.returnPath ?? []) add(p); add(step.escapePlace); }
-      else if (step.path) for (const p of step.path) add(p);
-      else { add(step.origin); add(step.place); for (const p of step.places ?? []) add(p); add(step.returnToCar); }
-      if (places.length > 1) routes.push(places);
-      previous = places.at(-1) ?? previous;
-    }
-  }
-  for (const path of Object.values(GAS_RUN_PATHS)) routes.push(path.map(place => place.position));
-  for (const job of [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS]) for (const step of job.steps) {
-    for (const entry of step.raiderEntries ?? []) if (step.raiderHold) routes.push([entry.position, step.raiderHold.position]);
-    for (const path of [step.path, step.actor?.path]) if (path?.length > 1) routes.push(path.map(place => place.position ?? place));
-  }
-  return routes;
+  const leg = points => points.map(([x, z]) => ({x, z}));
+  return [
+    ...CLEAR_LEGS_BEFORE_GAS.map(leg),
+    ...Object.values(GAS_RUN_PATHS).map(path => path.map(place => place.position)),
+    ...CLEAR_LEGS_AFTER_GAS.map(leg),
+  ];
 }
 function routeWithin(x, z, radius, cells = null) {
   getRouteCells();

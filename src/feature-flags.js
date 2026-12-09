@@ -76,8 +76,6 @@ export const FEATURE_STATES = Object.freeze({
   'controls-setup': 'dev',
   'control-courses': 'dev',
   belt: 'dev',
-  // Everburn story screens and Scablands jobs. Off for players since 14 November 2026: Kyle played it and found it not ready to be seen (docs/board/cards/EVERBURN-REMAKE.md says what must be true before it comes back).
-  'story-everburn': 'dev',
   'road-riders': 'dev',
   // Five Cold Nights and the shared Wasteland ledger.
   'story-choices': 'dev', 'story-day-3': 'dev', 'story-day-4': 'dev', 'story-night-5': 'dev',
@@ -85,7 +83,7 @@ export const FEATURE_STATES = Object.freeze({
   'mission-board': 'dev',
   'save-points': 'dev',
   'people-harm': 'dev',
-  // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run on the story wall once Everburn job 6 is won, and the Ash Men's feud. Needs story-everburn. Off for players since 14 November 2026, with the story.
+  // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run once Everburn job 6 is won in the save, and the Ash Men's feud. It also holds the Wasteland jobs' own sounds and lets a job outside the chapters start (the Everburn's own switch, story-everburn, went with the Everburn on 8 December 2026). Off for players since 14 November 2026.
   'scablands-runs': 'dev',
   // SCABLANDS-LAND, "Kyle on realism": the realism trial on the Scablands (light and air first, then photographed surfaces, then things at every size). Off in the game.
   'scablands-realism': 'dev',

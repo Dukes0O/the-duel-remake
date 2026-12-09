@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {townRaidTrial} from '../../src/world/jobs/town-raid.js';
-import {pageFunctions as yard} from './everburn-job2.mjs';
+import {pageFunctions as yard} from '../yard-page.mjs';
 
 export async function run(context) {
   const call = (fn, ...args) => context.evaluate('(' + fn.toString() + ')(...' + JSON.stringify(args) + ')');
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,crew-gear');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,crew-gear');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#wasteland-visit')", 'memory-only menu', 90000);
   await call(yard.prepare);
   await context.waitFor('(' + yard.yard.toString() + ')()', 'yard', 60000);

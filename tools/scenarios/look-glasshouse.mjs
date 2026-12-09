@@ -25,7 +25,8 @@ import {LAND} from '../../src/world/scablands-names.js';
 import {ROAD_NET} from '../../src/world/scablands-road.js';
 import {GLASSHOUSE_LAYOUT, GLASSHOUSE_BUDGET} from '../../src/world/open/looks/glasshouse-look.js';
 import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
-import {pageSource as job2} from './everburn-job2.mjs';
+import {pageSource as job2} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 export const SITE = Object.freeze({x: LAND.at('ships-in-sand', 2000, 700).x, z: LAND.at('ships-in-sand', 2000, 700).z});
@@ -82,14 +83,14 @@ export const PICTURES = Object.freeze([
 export const pageFunctions = {
   ready: () => window.__qaApp?.visualReady && window.__qaApp.duel.state.status === 'menu' &&
     !!window.__render && !!document.querySelector('#graphics-quality') &&
-    [...document.querySelectorAll('details button')].some(button => !button.disabled && button.textContent.startsWith('Create temporary player ready for job 2:')),
+    [...document.querySelectorAll('details button')].some(button => !button.disabled && button.textContent.startsWith('Create temporary player in the Wasteland')),
   prepare: () => {
     const app = window.__qaApp;
     if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only player required');
     const quality = document.querySelector('#graphics-quality');
     quality.value = 'performance';
     quality.dispatchEvent(new Event('change', {bubbles: true}));
-    const player = [...document.querySelectorAll('details button')].find(button => button.textContent.startsWith('Create temporary player ready for job 2:'));
+    const player = [...document.querySelectorAll('details button')].find(button => button.textContent.startsWith('Create temporary player in the Wasteland'));
     player.click();
     if (!app.visitWasteland({arrived: true})) throw Error('Could not enter the memory-only yard');
     return true;
@@ -218,13 +219,13 @@ export async function run(context) {
     const source = await lookBundle(), all = views();
     report.roadView = {road: all.far.road, metres: all.far.metres};
     // Light the Town is the job that has an evening, so the camp can be seen at dusk as well as by day.
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-realism,story-choices&harness=look-glasshouse');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,scablands-realism,story-choices&harness=look-glasshouse');
     await context.waitFor(pageSource('ready'), 'memory-only menu', 90000);
     await context.evaluate(pageSource('prepare'));
     await context.waitFor(job2('yard'), 'yard', 90000);
-    await context.evaluate(job2('start'));
+    await context.evaluate(job2('start', EVERBURN_JOBS[1]));
     await context.evaluate('window.__qaApp.advance(4)');
-    await context.waitFor(job2('loaded'), 'Light the Town and the Scablands art', 120000);
+    await context.waitFor(job2('loaded', 'everburn-get-out-and-walk'), 'Light the Town and the Scablands art', 120000);
     await context.evaluate(pageSource('hideInterface'));
     report.spots = await context.evaluate(pageSource('load', source));
     let standing = null;

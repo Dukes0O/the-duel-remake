@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {App} from '../src/app.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {finishArenaEvent} from '../src/arena/arena-event.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 
 let checks=0;const check=(value,label)=>{assert(value,label);checks++;};
 const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
@@ -190,7 +190,7 @@ try {
   for (const lockAtFinish of [canvas, outside]) {
     const app = new App(), duel = app.duel, state = duel.state;
     try {
-      duel.featureFlags = createFeatureFlags({storage:null, overrides:{'hidden-road':true,'story-everburn':true,arsenal:true}});
+      duel.featureFlags = createFeatureFlags({storage:null, overrides:{'hidden-road':true,'scablands-runs':true,arsenal:true}});
       state.wastelandGateDiscovered = true;
       assert(duel.startArenaEvent({venueId:'scablands', mode:'world-job', car:'falcone_f42', seed:1989, opponents:[], job:EVERBURN_JOBS[2]}));
       Object.assign(state, {status:'racing',countdown:0}); duel.step(1/120);

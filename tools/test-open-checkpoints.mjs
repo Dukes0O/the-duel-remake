@@ -7,7 +7,7 @@ import {arenaActor, arenaParticipant} from '../src/combat-teams.js';
 import {placeActor} from '../src/arena/arena-event.js';
 import {applyCheckpointRoadRequest} from '../src/arena/modes/road-riders.js';
 import {worldPose} from '../src/arena/arena-floor.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 import {GAS_RUN_ROADS, fieldBattleJob, gasRunJob} from '../src/world/jobs/gas-run.js';
 import {night2Job} from '../src/world/jobs/night-2.js';
 import {openTownJobs, townJobDefinition} from '../src/world/jobs/town-jobs.js';

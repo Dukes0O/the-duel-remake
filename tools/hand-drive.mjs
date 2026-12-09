@@ -4,7 +4,7 @@
 // player pauses to think. Saves are memory-only: use the QA page, never port 5174.
 //   1. Serve the game on a private port from a lane or Claude's worktree, for example
 //        node node_modules/vite/bin/vite.js --host localhost --port 5191 --strictPort
-//   2. node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-everburn"
+//   2. node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-choices"
 //   3. node tools/hand-drive.mjs do <step> <step> ...   steps run in order:
 //        hold:ArrowUp+ArrowLeft:3000        keys held for that many milliseconds of real time
 //        hold:ArrowUp:3000:name             the same, with a picture taken just before the keys are let go
@@ -16,7 +16,7 @@
 //                                                     (since LAMP-HANDS the capturing click does nothing else, and each pause lets the mouse go)
 //      Keys: the arrows, Space, Escape, Enter, Tab, ShiftLeft and the letters W A S D Q P C F E H M V G R X Z B N, the two brackets (BracketLeft, BracketRight) and the digits 1 to 4 (as ArrowUp, KeyW, Digit4 and so on).
 //   Raid QA uses a private memory-only menu with these flags:
-//        node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,crew-gear"
+//        node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-choices,crew-gear"
 //        node tools/hand-drive.mjs raid watching
 //   Other named ledgers: hunting, dark, hunting-dark and witnesses. Use a dedicated Chrome port.
 //   Set HAND_DRIVE_AUDIO=1 before start to hear the game during a sound review.
@@ -98,8 +98,8 @@ if (command === 'start') {
       const app = window.__qaApp;
       if (!app?.visualReady || !window.name.startsWith('__duel_qa_tab_v2:'))
         throw Error('The memory-only QA menu did not load.');
-      if (!['story-choices', 'story-everburn'].every(flag => app.duel.featureFlags.enabled(flag)))
-        throw Error('Enable story-choices and story-everburn on the QA page.');
+      if (app.duel.featureFlags.enabled('story-choices') !== true)
+        throw Error('Enable story-choices on the QA page.');
       if (!app.isYardHomeActive()) {
         if (app.duel.state.status !== 'menu') app.returnToYard();
         if (!app.isYardHomeActive()) {

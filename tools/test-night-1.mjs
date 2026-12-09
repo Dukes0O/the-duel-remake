@@ -402,7 +402,7 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   assert(app._saveProfile());
   assert(app.visitWasteland());
   assert(app.isYardHomeActive(), 'a known gate skips the first arrival');
-  assert(app.startNight1(), 'the Night 1 button starts it with story-everburn off');
+  assert(app.startNight1(), 'the Night 1 button starts it with scablands-runs off');
   const w = app.duel.state.arena.worldJob;
   assert(app.restart(), 'restart before choosing a road also keeps Night 1 running');
   assert.equal(w.job.steps[w.job.stepIndex].id, 'note');

@@ -702,9 +702,6 @@ export class App {
   _cancelStoryThanks(...args) { return this._story._cancelStoryThanks(...args); }
   _waterRoad(...args) { return this._story._waterRoad(...args); }
   waterStep(...args) { return this._story.waterStep(...args); }
-  everburnStep(...args) { return this._story.everburnStep(...args); }
-  _sideJobOpen(...args) { return this._story._sideJobOpen(...args); }
-  everburnSideJob(...args) { return this._story.everburnSideJob(...args); }
 
   // Leaving a world job that is still in play, from the pause screen's BACK TO THE YARD: the game's own resume clears the pause, then the job
   // ends as left (nothing is paid) and its results screen, with TRY AGAIN and BACK TO THE YARD, shows at once.
@@ -2188,7 +2185,7 @@ export class App {
       (chapter ? chapterEnabled(chapter, this._switches()) :
         job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true ||
           job.id === OPEN_ROAM_ID && tinTownGateShut(job.open?.world.open, this._switches()) :
-        ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
+        ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('scablands-runs')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
         mode === 'ambush-alley' ? this.ambushAlleyAvailable() : this.arenaAvailable();

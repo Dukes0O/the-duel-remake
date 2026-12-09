@@ -128,7 +128,7 @@ export async function run(context) {
     if (!await evaluate(name, text, true)) throw Error('The button is unavailable: ' + text);
   };
 
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,scablands-runs,story-everburn,warlord-cards,crew-gear&harness=open-apprentice-run');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,scablands-runs,warlord-cards,crew-gear&harness=open-apprentice-run');
   await wait('temporaryReady');
   if (!await evaluate('prepare')) throw Error('The temporary player button is unavailable.');
   const ledger = bankHearth(createLedger({seed: 19, night: 2, embers: 4})).ledger;

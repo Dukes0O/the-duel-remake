@@ -17,7 +17,8 @@ import {join} from 'node:path';
 import {HOME_CORNER} from '../../src/world/open/content/home-ground.js';
 import {HOME_HENS_BUDGET, HOME_HENS_LAYOUT, HOME_HENS_STAND} from '../../src/world/open/looks/home-hens-look.js';
 import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
-import {pageSource as job2} from './everburn-job2.mjs';
+import {pageSource as job2} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 export const SITE = Object.freeze({x: HOME_CORNER.x + HOME_HENS_STAND.x, z: HOME_CORNER.z + HOME_HENS_STAND.z});
 const EYE = 1.6;
@@ -60,14 +61,14 @@ export const PICTURES = Object.freeze([
 export const pageFunctions = {
   ready: () => window.__qaApp?.visualReady && window.__qaApp.duel.state.status === 'menu' && !!window.__render && !!window.__openLookStand &&
     !!document.querySelector('#graphics-quality') &&
-    [...document.querySelectorAll('details button')].some(button => !button.disabled && button.textContent.startsWith('Create temporary player ready for job 2:')),
+    [...document.querySelectorAll('details button')].some(button => !button.disabled && button.textContent.startsWith('Create temporary player in the Wasteland')),
   prepare: () => {
     const app = window.__qaApp;
     if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only player required');
     const quality = document.querySelector('#graphics-quality');
     quality.value = 'performance';
     quality.dispatchEvent(new Event('change', {bubbles: true}));
-    const player = [...document.querySelectorAll('details button')].find(button => button.textContent.startsWith('Create temporary player ready for job 2:'));
+    const player = [...document.querySelectorAll('details button')].find(button => button.textContent.startsWith('Create temporary player in the Wasteland'));
     player.click();
     if (!app.visitWasteland({arrived: true})) throw Error('Could not enter the memory-only yard');
     return true;
@@ -155,13 +156,13 @@ export async function run(context) {
   const report = {card: 'HOME-GROUND-LOOK-1', round: Number(process.env.HOME_HENS_ROUND ?? 1), site: SITE, quality: 'performance', budget: HOME_HENS_BUDGET, pictures: [], failures: []};
   const persist = () => writeFile(join(context.outputDir, 'look-home-hens.json'), JSON.stringify(report, null, 2) + '\n');
   try {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-realism,story-choices,home-ground&harness=look-home-hens&open-look-stand=1');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,scablands-realism,story-choices,home-ground&harness=look-home-hens&open-look-stand=1');
     await context.waitFor(pageSource('ready'), 'memory-only menu with the look stand', 90000);
     await context.evaluate(pageSource('prepare'));
     await context.waitFor(job2('yard'), 'yard', 90000);
-    await context.evaluate(job2('start'));
+    await context.evaluate(job2('start', EVERBURN_JOBS[1]));
     await context.evaluate('window.__qaApp.advance(4)');
-    await context.waitFor(job2('loaded'), 'Light the Town and the Scablands art', 120000);
+    await context.waitFor(job2('loaded', 'everburn-get-out-and-walk'), 'Light the Town and the Scablands art', 120000);
     await context.evaluate(pageSource('hideInterface'));
     let standing = null, duskSet = false;
     for (const picture of PICTURES) {

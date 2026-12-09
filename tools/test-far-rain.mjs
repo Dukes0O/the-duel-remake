@@ -15,6 +15,7 @@ import {RAIN_LOOK} from '../src/render/rain-look.js';
 import {RAIN_REGIONS, rainPlace, rainWanted} from '../src/render/rain-regions.js';
 import {createRainSky} from '../src/render/rain-sky.js';
 import {createRainView} from '../src/render/rain-view.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 
 const values = new Map();
 globalThis.localStorage = {
@@ -57,7 +58,7 @@ function fingerprint(state) {
   return createHash('sha256').update(text).digest('hex');
 }
 
-const FLAGS = {'hidden-road': true, 'story-everburn': true, arsenal: true, 'arsenal-wave3': true, 'far-rain': true};
+const FLAGS = {'hidden-road': true, 'scablands-runs': true, arsenal: true, 'arsenal-wave3': true, 'far-rain': true};
 function hotDelivery() {
   values.clear();
   const app = new App(); app.audio.unlock = () => {};
@@ -67,8 +68,7 @@ function hotDelivery() {
   const state = app.duel.state;
   state.status = 'exploring'; state.playerId = app.player.id;
   state.hiddenRoadJourney = {id: 'test-yard', phase: 'arrived', departed: true}; state.wastelandGateDiscovered = true;
-  assert.equal(app.everburnStep('read'), true);
-  assert.equal(app.everburnStep('hot-delivery'), true);
+  assert.ok(app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: EVERBURN_JOBS[0]}));
   assert.equal(app.duel.state.arena.mode, 'world-job');
   return app;
 }

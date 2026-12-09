@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pageSource as peoplePage} from './story-people.mjs';
-import {EVERBURN_JOBS} from '../../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 export function referenceJob(tableau) {
   const [gx,gy,gz]=tableau.gateWorld;
@@ -76,7 +76,7 @@ export async function run(context) {
   }
   const fixture=referenceJob(data);
   await context.command('Emulation.setDeviceMetricsOverride',{width:data.width,height:data.height,deviceScaleFactor:1,mobile:false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-plate-reference');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards&harness=story-plate-reference');
   await context.waitFor(peoplePage('ready'),'memory-only menu',60000);
   await context.evaluate(peoplePage('prepare'));
   await context.waitFor(peoplePage('yard'),'yard',60000);

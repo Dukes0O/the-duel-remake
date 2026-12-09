@@ -117,7 +117,7 @@ night when they name a changed file), and every suite that takes
 three minutes or more alone belongs there (Kyle, 16 November 2026, after the
 audit: two suites of 69 and 26 minutes were 63% of a lane run's check
 minutes). A card whose own subject is such a suite's subject names it and runs
-it in its narrowest form (`test-everburn-easy.mjs --job <name>`). The lane
+it in its narrowest form (`test-night-1-easy.mjs`, which has a hard-rider form, `--hard-riders`). The lane
 tier prints the long suites it left to the night. Unmapped game files do not
 trigger a full daytime run; deeper effects belong to the full check.
 A failing lane blocks that lane. A full-check failure puts its fix first while
@@ -142,7 +142,7 @@ assertions or fingerprints without a reviewed reason.
 Before a lane hands over a change to a job's rules, places, lines or sounds,
 the builder searches `tools/` for that job's ids, place names, line ids and cue
 names and runs every suite found, once. A long one is run in its narrowest
-form for the job in hand (`test-everburn-easy.mjs --job <name>`); the whole of
+form for the job in hand (`test-night-1-easy.mjs`, or `--hard-riders`); the whole of
 it, and `test-run-gas-medium.mjs` when the card does not change the gas run,
 are left to the night. Short rounds that run only the
 suites being worked on never meet these. At the merge of the remade Hot
@@ -154,8 +154,8 @@ of a metre, so that it keeps its exact offset when that suite moves the place.
 
 Three more from the same merge, each found only by the last lane tier:
 
-- **A new solid** on the land: run `test-everburn-play-start.mjs` (every job's
-  car and camera start 3 m clear of every solid) before anything else.
+- **A new solid** on the land: run `test-night-1.mjs` and `test-night-2.mjs` (the
+  chapters' own starts and routes) before anything else.
 - **The renderer's text is read by suites.** `test-frame-metrics.mjs` and
   `test-scene-presentation.mjs` match the lines of `src/render3d.js` between the
   main view's draw and the mirror's. Put a new rule in the module that owns the

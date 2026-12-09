@@ -21,7 +21,8 @@ import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
 import {sees} from '../../src/world/scablands-ways.js';
 import {BUS_RING_BUDGET, BUS_RING_LAYOUT, busRingWeld} from '../../src/world/open/looks/bus-ring-look.js';
 import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
-import {pageSource as job2} from './everburn-job2.mjs';
+import {pageSource as job2} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 export const SITE = Object.freeze({x: LAND.at('ridge', -665, -345).x, z: LAND.at('ridge', -665, -345).z});
 const EYE = 1.6, CAR_HEIGHT = 1.2;
@@ -87,14 +88,14 @@ export function viewFor(picture, stood) {
 export const pageFunctions = {
   ready: () => window.__qaApp?.visualReady && window.__qaApp.duel.state.status === 'menu' && !!window.__render && !!window.__openLookStand &&
     !!document.querySelector('#graphics-quality') &&
-    [...document.querySelectorAll('details button')].some(button => !button.disabled && button.textContent.startsWith('Create temporary player ready for job 2:')),
+    [...document.querySelectorAll('details button')].some(button => !button.disabled && button.textContent.startsWith('Create temporary player in the Wasteland')),
   prepare: () => {
     const app = window.__qaApp;
     if (!window.name.startsWith('__duel_qa_tab_v2:')) throw Error('Memory-only player required');
     const quality = document.querySelector('#graphics-quality');
     quality.value = 'performance';
     quality.dispatchEvent(new Event('change', {bubbles: true}));
-    const player = [...document.querySelectorAll('details button')].find(button => !button.disabled && button.textContent.startsWith('Create temporary player ready for job 2:'));
+    const player = [...document.querySelectorAll('details button')].find(button => !button.disabled && button.textContent.startsWith('Create temporary player in the Wasteland'));
     player.click();
     if (!app.visitWasteland({arrived: true})) throw Error('Could not enter the memory-only yard');
     return true;
@@ -205,13 +206,13 @@ export async function run(context) {
     const seconds = weldMoment();
     report.weld = {seconds, strength: busRingWeld(seconds)};
     report.road = roadView();
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-realism,story-choices&harness=look-bus-ring&open-look-stand=1');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,scablands-realism,story-choices&harness=look-bus-ring&open-look-stand=1');
     await context.waitFor(pageSource('ready'), 'memory-only menu with the look stand', 90000);
     await context.evaluate(pageSource('prepare'));
     await context.waitFor(job2('yard'), 'yard', 90000);
-    await context.evaluate(job2('start'));
+    await context.evaluate(job2('start', EVERBURN_JOBS[1]));
     await context.evaluate(pageSource('advance', 4));
-    await context.waitFor(job2('loaded'), 'Light the Town and the Scablands art', 120000);
+    await context.waitFor(job2('loaded', 'everburn-get-out-and-walk'), 'Light the Town and the Scablands art', 120000);
     await context.evaluate(pageSource('hideInterface'));
     let standing = null, duskSet = false;
     for (const picture of PICTURES) {

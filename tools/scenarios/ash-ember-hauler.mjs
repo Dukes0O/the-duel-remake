@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {call,cut,raise,turn,nightLedger,startNight5} from '../nights-things-stand.mjs';
-import {EVERBURN_JOBS} from '../../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 import {FURNACE_SKYLINE} from '../../src/world/jobs/furnace-sightings.js';
 import {sees} from '../../src/world/scablands-ways.js';
 import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';

@@ -17,7 +17,7 @@ import {SCABLANDS_PLACES, SCABLANDS_LAYOUT, SCABLANDS_VENUE} from '../src/world/
 import {scablandsHeightAt} from '../src/world/scablands-height.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {LAND, createLand, movedTable} from '../src/world/scablands-names.js';
-import {buildEverburn} from '../src/world/jobs/everburn.js';
+import {buildEverburn} from './fixtures/everburn-parts.mjs';
 import {gasRunPaths, gasRunWreck} from '../src/world/jobs/gas-run.js';
 import {furnaceMarks} from '../src/world/jobs/furnace-sightings.js';
 import {roadNet, EAST_ROAD, roadPointFrom} from '../src/world/scablands-road.js';
@@ -400,7 +400,7 @@ test('moving a place in a copy of the table moves everything that belongs to it,
 });
 
 test('no file that places a thing in the land holds a bare coordinate of it', () => {
-  const files = ['src/world/jobs/everburn.js', 'src/world/jobs/gas-run.js', 'src/world/jobs/furnace-sightings.js', 'src/world/scablands-road.js', 'src/world/scablands-regions.js', 'src/world/scablands-draw.js', 'src/world/scablands-road-geometry.js',
+  const files = ['tools/fixtures/everburn-parts.mjs', 'src/world/jobs/gas-run.js', 'src/world/jobs/furnace-sightings.js', 'src/world/scablands-road.js', 'src/world/scablands-regions.js', 'src/world/scablands-draw.js', 'src/world/scablands-road-geometry.js',
     'src/world/tin-town-gate.js', 'src/world/tin-town-shacks.js', 'src/world/boneyard-wrecks.js', 'src/world/iron-line.js', 'src/world/regions.js',
     // Slice 2b: the new files that place or move a thing in the land.
     'src/world/scablands-solids.js', 'src/world/scablands-scarps.js', 'src/world/scablands-ground-rules.js', 'src/world/scablands-movers.js', 'src/world/everburn-props.js', 'src/sim-scablands.js',

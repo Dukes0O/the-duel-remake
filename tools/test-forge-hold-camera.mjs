@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {forgeHoldView, townEndingMiddle, townEndingView, townThiefStand, townEveningAmount, TOWN_ENDING_VIEW} from '../src/world-job-camera.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {brandThiefPose, BRAND_RULE} from '../src/world/jobs/brand-rule.js';
 import {SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
 import {raiseCameraOutOfSolids} from '../src/camera-clearance.js';

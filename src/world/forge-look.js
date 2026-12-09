@@ -23,7 +23,7 @@ const BRICK = [0x8f5b45, 0x9c6a50, 0x7c4f3e, 0xa37a62, 0x6a4a3c], ASH = 0x4a4540
 const CONCRETE = [0x6b6964, 0x5d5a55, 0x77736b], PAINT = [0x7d6a2e, 0x6e5c2a, 0x8a7436];
 
 // Metres. The hearth and the tower are placed from Tin Town's middle (east, south); the delivery bay's ring is centred 25 m east
-// and 14 m south of it with a radius of 8 m (src/world/jobs/everburn.js), and both stand just outside that ring on its north side.
+// and 14 m south of it with a radius of 8 m (tools/fixtures/everburn-parts.mjs), and both stand just outside that ring on its north side.
 export const FORGE = Object.freeze({
   // Every place here is a whole number of eighths of a metre, so that a thing keeps its exact offset when a test moves the town.
   hearth: Object.freeze({east: 27.25, south: 2.375}),

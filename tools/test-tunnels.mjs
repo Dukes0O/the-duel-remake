@@ -258,7 +258,7 @@ for (const id of ['girder-bridge', 'the-pipe']) {
 // each deck. The car is not placed near the raider for this crossing check.
 {
   const {Duel} = await import('../src/game.js');
-  const {EVERBURN_JOBS} = await import('../src/world/jobs/everburn.js');
+  const {EVERBURN_JOBS} = await import('./fixtures/everburn-parts.mjs');
   for (const id of ['girder-bridge', 'the-pipe']) {
     const crossing = RIVER_LAND.crossings.find(item => item.id === id);
     const {points, along} = RIVER_LAND.line;
@@ -294,7 +294,7 @@ for (const id of ['girder-bridge', 'the-pipe']) {
 // Exercise the job update, not only the mover helper.
 {
   const {Duel} = await import('../src/game.js');
-  const {EVERBURN_JOBS} = await import('../src/world/jobs/everburn.js');
+  const {EVERBURN_JOBS} = await import('./fixtures/everburn-parts.mjs');
   for (const id of ['girder-bridge', 'the-pipe']) {
     const crossing = RIVER_LAND.crossings.find(item => item.id === id);
     const hit = ROAD_NET.nearest(crossing.x, crossing.z);
@@ -452,7 +452,7 @@ for (const speed of [40, 80]) {
 // all-terrain pose update, so their stored floor must follow the flight step.
 {
   const {Duel} = await import('../src/game.js');
-  const {EVERBURN_JOBS} = await import('../src/world/jobs/everburn.js');
+  const {EVERBURN_JOBS} = await import('./fixtures/everburn-parts.mjs');
   const {placeActor} = await import('../src/arena/arena-event.js');
   const {scablandsActorFeet} = await import('../src/world/scablands-ground.js');
   for (const id of ['girder-bridge', 'the-pipe']) {
@@ -531,7 +531,7 @@ for (const speed of [40, 80]) {
 {
   const {Duel} = await import('../src/game.js');
   const {placeActor} = await import('../src/arena/arena-event.js');
-  const {EVERBURN_SIDE_JOBS} = await import('../src/world/jobs/everburn.js');
+  const {EVERBURN_SIDE_JOBS} = await import('./fixtures/everburn-parts.mjs');
   const {wrapHeading} = await import('../src/offroad-physics.js');
   const definition = EVERBURN_SIDE_JOBS.find(job => job.id === 'everburn-survey-flags');
   const duel = new Duel({seed: 1, featureFlags: {'hidden-road': true, arsenal: true}});
