@@ -61,7 +61,10 @@ in the hands is for Kyle and Gratian; it is on the board below.
   window.
 - Look sheet `docs/board/looks/arcade-hold-the-wall/round-2.jpg`, with `round-2-review.md`: the same six moments as
   round 1, drawn for a 1920 by 1080 window.
-- The lane run and the build: below, under "Round 2's lane run".
+- The lane run (`run-tests.mjs --tier lane --since origin/integration/wasteland`), after merging the current
+  integration (which now holds Junk Giant round 3): 27 passed and 1 failed. The one failure is `test-full-check`, which
+  needs `pwsh` (`spawnSync pwsh ENOENT`) and fails the same way without this card. The four guards (`src/test.js`,
+  `test-replays`, `test-combat-replays`, `test-world-composition`) passed, and `npm run build` passes.
 
 ## Round 1: what changed
 
