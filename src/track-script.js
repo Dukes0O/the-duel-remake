@@ -46,7 +46,7 @@ export class TrackScriptError extends Error {
 }
 
 const STRAIGHT_OPTIONS = ['climb', 'width', 'crest', 'walls', 'surface', 'boards', 'name'];
-const TURN_OPTIONS = [...STRAIGHT_OPTIONS, 'bank', 'kerbs'];
+const TURN_OPTIONS = [...STRAIGHT_OPTIONS, 'bank', 'kerbs', 'flow'];
 const WALL_VALUES = ['both', 'left', 'right', 'none'];
 
 // ---------------------------------------------------------------------------
@@ -63,7 +63,7 @@ export function resolvePieces(script, { id = 'script', defaults = {} } = {}) {
   let width = defaults.width ?? TRACK_SCRIPT.defaultWidth;
   let walls = defaults.walls ?? 'none';
   let surface = defaults.surface ?? 'asphalt';
-  return script.map((entry, index) => {
+  const pieces = script.map((entry, index) => {
     if (!Array.isArray(entry)) throw new TrackScriptError(`${label(id, index)} must be a list such as ['straight', 200, {}].`);
     const kind = entry[0];
     const turn = kind === 'turn';
@@ -91,6 +91,8 @@ export function resolvePieces(script, { id = 'script', defaults = {} } = {}) {
       piece.bank = opts.bank === undefined ? 0 : finite(opts.bank, 'bank');
       if (piece.bank < 0) throw new TrackScriptError(`${label(id, index, name)}: bank is a positive number of degrees leaning into the turn.`);
       piece.kerbs = opts.kerbs !== false;
+      if (opts.flow !== undefined && typeof opts.flow !== 'boolean') throw new TrackScriptError(`${label(id, index, name)}: flow is true or false.`);
+      piece.flow = opts.flow === true;
     } else {
       piece.dir = 0;
       piece.length = finite(entry[1], 'the length');
@@ -119,15 +121,28 @@ export function resolvePieces(script, { id = 'script', defaults = {} } = {}) {
     piece.boards = opts.boards; // undefined: automatic
     return piece;
   });
+  // A turn with `flow` runs straight on into the next turn the same way round: the bend changes radius without
+  // straightening between (a corner that tightens or opens). The last piece has no next piece to flow into.
+  pieces.forEach((piece, index) => {
+    if (!piece.flow) return;
+    const next = pieces[index + 1];
+    if (!next || next.kind !== 'turn' || next.dir !== piece.dir)
+      throw new TrackScriptError(`${label(id, index, piece.name)}: flow needs the next piece to be a turn the same way round.`);
+  });
+  return pieces;
 }
 
 // The same road driven backwards: pieces in reverse order, turns flipped,
 // climbs negated. Walls swap sides because left and right swap.
 export function reversePieces(pieces) {
   const flip = { left: 'right', right: 'left', both: 'both', none: 'none' };
-  return pieces.slice().reverse().map((piece, index) => ({
-    ...piece, index, dir: -piece.dir, climb: -piece.climb, walls: flip[piece.walls],
-  }));
+  const n = pieces.length;
+  return pieces.slice().reverse().map((piece, index) => {
+    const reversed = { ...piece, index, dir: -piece.dir, climb: -piece.climb, walls: flip[piece.walls] };
+    // A join that flowed from piece j into j + 1 flows the other way when driven backwards.
+    if (piece.kind === 'turn' && pieces.some(item => item.flow)) reversed.flow = index < n - 1 && pieces[n - 2 - index].flow === true;
+    return reversed;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -145,6 +160,26 @@ function prepareTurns(pieces, id) {
         `too short for a ${TRACK_SCRIPT.minEase} m eased join. Use a larger angle or radius.`);
     }
     piece.length = piece.ease + arc; // two eases of ease/2 turn each, plus the arc between
+    delete piece.kIn; delete piece.kOut; delete piece.arcLength;
+  }
+  // Flow joins: the ease out of one turn and the ease into the next become one even change of curvature from the
+  // first radius to the second, so the bend never straightens between them. Each turn still turns its own angle:
+  // its arc is shortened or lengthened by what its eases now turn. Turns without a flow join keep the sums above.
+  pieces.forEach((piece, index) => {
+    if (piece.kind !== 'turn' || !piece.flow) return;
+    const next = pieces[index + 1], a = 1 / piece.radius, b = 1 / next.radius;
+    const join = (a * next.ease + b * piece.ease) / (piece.ease + next.ease);
+    piece.kOut = join; next.kIn = join;
+  });
+  for (const piece of pieces) {
+    if (piece.kind !== 'turn' || (piece.kIn === undefined && piece.kOut === undefined)) continue;
+    const k = 1 / piece.radius, kIn = piece.kIn ?? 0, kOut = piece.kOut ?? 0;
+    piece.arcLength = (piece.angle - piece.ease * (kIn + k) / 2 - piece.ease * (k + kOut) / 2) / k;
+    if (piece.arcLength < 0) {
+      throw new TrackScriptError(`${label(id, piece.index, piece.name)}: a ${piece.degrees} degree turn at ${piece.radius} m radius is too short to flow ` +
+        `into the turns beside it. Use a larger angle.`);
+    }
+    piece.length = 2 * piece.ease + piece.arcLength;
   }
 }
 
@@ -175,10 +210,11 @@ function elementsFor(pieces) {
       elements.push({ piece, type: 'line', s0: s, length: piece.length, k0: 0, k1: 0 });
       s += piece.length;
     } else {
-      const k = piece.dir / piece.radius, arc = piece.radius * piece.angle - piece.ease;
-      elements.push({ piece, type: 'ease-in', s0: s, length: piece.ease, k0: 0, k1: k });
+      const k = piece.dir / piece.radius, arc = piece.arcLength ?? piece.radius * piece.angle - piece.ease;
+      const kIn = piece.kIn === undefined ? 0 : piece.dir * piece.kIn, kOut = piece.kOut === undefined ? 0 : piece.dir * piece.kOut;
+      elements.push({ piece, type: 'ease-in', s0: s, length: piece.ease, k0: kIn, k1: k });
       elements.push({ piece, type: 'arc', s0: s + piece.ease, length: arc, k0: k, k1: k });
-      elements.push({ piece, type: 'ease-out', s0: s + piece.ease + arc, length: piece.ease, k0: k, k1: 0 });
+      elements.push({ piece, type: 'ease-out', s0: s + piece.ease + arc, length: piece.ease, k0: k, k1: kOut });
       piece.arcStart = s + piece.ease;
       piece.arcEnd = s + piece.ease + arc;
       s += piece.length;
@@ -447,7 +483,8 @@ function construct(def) {
       s0: shift(piece.s0), s1: shift(piece.s1),
       arcStart: piece.arcStart === undefined ? undefined : shift(piece.arcStart),
       arcEnd: piece.arcEnd === undefined ? undefined : shift(piece.arcEnd),
-      ease: piece.ease, width: piece.width, boards: piece.boards, walls: piece.walls, surface: piece.surface, climb: piece.climb, crest: piece.crest, bank: piece.bank, kerbs: piece.kerbs });
+      ease: piece.ease, width: piece.width, boards: piece.boards, walls: piece.walls, surface: piece.surface, climb: piece.climb, crest: piece.crest, bank: piece.bank, kerbs: piece.kerbs,
+      ...(piece.flow ? { flow: true } : {}) });
   });
 
   // Optional local clear-ground bands leave the fitted road unchanged. Copy
@@ -620,16 +657,29 @@ export function buildRacingLine(geometry, dynamics = REFERENCE_DYNAMICS) {
   const margin = dynamics.lineMargin ?? TRACK_SCRIPT.lineMargin;
   const room = s => Math.max(0, geometry.halfWidthAt(s) - margin);
   const keys = [];
+  const apexOf = piece => piece.s0 + (piece.s1 - piece.s0) * TRACK_SCRIPT.apexShare;
+  // A gentle bend between walls needs only a small sweep across the road: with `lineSwing` the
+  // line crosses no more than that share of the bend's sagitta (how far its arc bows from the chord).
+  const swingOf = piece => {
+    const sagitta = piece.radius * (1 - Math.cos(piece.degrees * Math.PI / 360));
+    return dynamics.lineSwing ? clamp(dynamics.lineSwing * sagitta / Math.max(.1, room(apexOf(piece))), .2, 1) : 1;
+  };
+  // Turns joined by `flow` (a corner that tightens or opens) are one corner for the line: outside where the first
+  // begins, one apex in the tightest of them, outside where the last ends. Every other turn is a corner of its own.
+  const corners = [];
   for (const piece of turns) {
-    const apex = piece.s0 + (piece.s1 - piece.s0) * TRACK_SCRIPT.apexShare;
+    if (geometry.pieces[piece.index - 1]?.flow === true && corners.length) corners.at(-1).push(piece);
+    else corners.push([piece]);
+  }
+  for (const corner of corners) {
+    const first = corner[0], last = corner.at(-1);
+    const tightest = corner.reduce((best, piece) => (piece.radius < best.radius ? piece : best));
+    const apex = apexOf(tightest);
     // The apex goes to the inside edge unless the corner is tighter than the car
     // can turn: then the line runs wide to give the car a bigger circle.
-    const inside = clamp((piece.radius - (dynamics.minRadius ?? 0)) / Math.max(.1, room(apex)), -1, 1);
-    // A gentle bend between walls needs only a small sweep across the road: with `lineSwing` the
-    // line crosses no more than that share of the bend's sagitta (how far its arc bows from the chord).
-    const sagitta = piece.radius * (1 - Math.cos(piece.degrees * Math.PI / 360));
-    const swing = dynamics.lineSwing ? clamp(dynamics.lineSwing * sagitta / Math.max(.1, room(apex)), .2, 1) : 1;
-    keys.push({ s: piece.s0, side: -piece.dir * swing }, { s: apex, side: piece.dir * inside * swing }, { s: piece.s1, side: -piece.dir * swing });
+    const inside = clamp((tightest.radius - (dynamics.minRadius ?? 0)) / Math.max(.1, room(apex)), -1, 1);
+    keys.push({ s: first.s0, side: -first.dir * swingOf(first) }, { s: apex, side: tightest.dir * inside * swingOf(tightest) },
+      { s: last.s1, side: -last.dir * swingOf(last) });
   }
   keys.sort((a, b) => a.s - b.s);
   const merged = [];

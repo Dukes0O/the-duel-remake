@@ -17,6 +17,13 @@ before more art rounds. Two things the sheet did not prove, to check in the firs
 wheel seen from the road (no picture shows the wheel side), and Maud's and Wick's faces, which read grey and flat on the
 sheet; if they still do in the game, they go back to the people line for a round.
 
+**8 December 2026, the cloud line's three questions** (`docs/board/questions/FAR-REGION.md` on `cloud/FAR-REGION`).
+All three picks stand. 1. The far mouth's daylight may appear at the join in slice 1. The first look must show the
+moment just after the move from the driver's seat and the chase camera. If the light pops in, the next slice fades
+the far mouth in over about a second and a half, like eyes adjusting. 2. A fixed Scablands tube at the first face south
+of `mabel-portal`, shown only while `far-side-open` is on, so that the join is driven both ways. 3. The tyre widths go
+in a table in the Far Side's ground file, and move to the cars when a second ground needs them.
+
 ## Claude (cloud) decided, for Claude to review
 
 **9 December 2026, line The Far Side, before code.** The card left these open; each pick is what slice 1 builds.

@@ -31,7 +31,7 @@ export function finishVegetationCell(mesh, key, entries) {
 }
 
 // The courses whose forest mixes in beeches (`beech` on the course): the beech kit is shared.
-const BEECH_COURSES = new Set(['ardennes-forest', 'eifel-crown']);
+const BEECH_COURSES = new Set(['ardennes-forest', 'eifel-crown', 'skylark-downs']);
 export const usesBeeches = course => BEECH_COURSES.has(course?.def?.id) && !!course.def.beech;
 
 // Presentation-only replacement of existing Ardennes trees; never draws simulation RNG.
@@ -46,10 +46,11 @@ export function beechTreePlacements(course) {
     throw Error('Ardennes beech setback must be a finite distance beyond the road edge.');
   const rows=[];
   for (const tree of course.features.trees) {
-    // Far-band trees (ARDENNES-FAR-FOREST) are never beeches: the beech set stays the accepted one.
-    if (tree.farForest) continue;
+    // Far-band trees (ARDENNES-FAR-FOREST) are never beeches, so the Ardennes and Eifel beech sets stay the accepted
+    // ones. A course whose own hills are beech woods (`beech.farForest`, Skylark Downs) lets its far groves turn too.
+    if (tree.farForest && spec.farForest!==true) continue;
     if (!spec.groves.some(grove=>Math.abs(tree.s-grove.s)<=grove.reach) ||
-        Math.abs(tree.off)<course.roadHalfWidthAt(tree.s)+Math.max(course.def.scenery.forest.from,spec.setback??0)) continue;
+        Math.abs(tree.off)<course.roadHalfWidthAt(tree.s)+Math.max(course.def.scenery.forest?.from??0,spec.setback??0)) continue;
     let hash=2166136261;
     for (let i=0;i<tree.id.length;i++) hash=Math.imul(hash^tree.id.charCodeAt(i),16777619)>>>0;
     if (hash%3===0) continue; // Keep actual firs interleaved inside each group.
