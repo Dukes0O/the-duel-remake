@@ -3,8 +3,8 @@
 Status: ready to merge
 
 The four things on Day 3's looks that FIRST-CUT-PLAY's hand drives found, mended. The design is settled in writing on
-the card (`docs/board/cards/DAY-3-LOOKS.md`, "Settled, 9 December 2026"), with its three picks on
-`docs/board/questions/DAY-3-LOOKS.md`. The before-and-after sheet, taken in the game with its screens up, is
+the card (`docs/board/cards/DAY-3-LOOKS.md`, "Settled, 9 December 2026"); its three picks stand, with Claude's answers
+recorded on the card ("Claude answers, 9 December 2026"). The before-and-after sheet, taken in the game with its screens up, is
 `docs/board/looks/day-3-looks/round-1.jpg`, with its notes beside it. Day 3 stays behind `story-day-3`; nothing is
 switched on for players. No save, pay or money code changed: the job's rules, its ledger marks and the gas Bess brings
 home are the same.

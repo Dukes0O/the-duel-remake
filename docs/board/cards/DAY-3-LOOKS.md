@@ -29,8 +29,8 @@ Each item is mended, a hand drive sees the girder crossing from the car, the shi
 
 ## Settled, 9 December 2026
 
-Taken by Claude in the cloud on `cloud/DAY-3-LOOKS`, with the director's leave for the Day 3 mends line. The questions
-and their picks are on `docs/board/questions/DAY-3-LOOKS.md`; the pictures are on
+Taken by Claude in the cloud on `cloud/DAY-3-LOOKS`, with the director's leave for the Day 3 mends line. Its three
+picks were asked in `docs/board/questions/DAY-3-LOOKS.md` and stand (Claude's answers are below); the pictures are on
 `docs/board/looks/day-3-looks/round-1.jpg`.
 
 1. **The girder sack is lobbed.** On Day 3 the man on the chord lobs the sack: it climbs 3 m over his hand into the open
@@ -57,3 +57,16 @@ and their picks are on `docs/board/questions/DAY-3-LOOKS.md`; the pictures are o
    place, side on, clear of the people and the buildings. The talk's camera finds her as it turns to Auntie Solder and
    to Moss. At the choices the map of the ways covers that part of the yard (DAY-3-SCREENS), as it covers everything
    but the choices. When the talk ends she is at the well road's start, as before.
+
+## Claude answers, 9 December 2026
+
+The director's answer to the line's three questions: all three picks stand. The questions file is removed.
+
+1. **The ships** stand, drawn and solid, only during Day 3's job with `story-day-3` on and `deck-town` off. Day 3's
+   ships way turns 20 m north. If the ships' collision data has not loaded, the ships are not drawn. The gas run's long
+   road, which turns inside the Good Hope with `deck-town` on, is in the change note's "What is left", and integration
+   will card it.
+2. **The lob.** The sack climbs 3 m into the open sky, lands about 2 s later and bursts in a puff larger, paler and
+   longer than before. Night 1's throw is unchanged. The round's sheet shows it from 20 m behind Bess at the top of the
+   lob, against the sky: tile 2 of `docs/board/looks/day-3-looks/round-1.jpg`.
+3. **The tow.** The town's tow rig tows her at dawn.
