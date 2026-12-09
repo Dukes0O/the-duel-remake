@@ -263,8 +263,8 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
       const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), black); stone.scale.set(1.3, 1, 1.4); stone.rotation.set(i * .7, i * 1.3, 0);
       stone.position.set(x, floor + r * .7, z); ashGroup.add(stone);
     });
-    // The thread: a dozen soft grey puffs one behind another, each rising, widening and fading, so there is no edge to see.
-    const puffs = 14, seeds = new Float32Array(puffs);
+    // The thread: a column of soft grey puffs one behind another, each rising, widening and fading, so there is no edge to see.
+    const puffs = 64, seeds = new Float32Array(puffs);
     for (let i = 0; i < puffs; i++) seeds[i] = (i + .37 * ((i * 7) % 5)) / puffs;
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(puffs * 3), 3)); geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.6, 0), 6);
@@ -274,8 +274,8 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
           float t=fract(aSeed+uTime*.055);
           vec3 p=vec3(sin(t*5.3+aSeed*40.)*.1*t+.28*t*t,t*uHeight,cos(t*4.1+aSeed*25.)*.06*t);
           vec4 view=modelViewMatrix*vec4(p,1.);
-          gl_PointSize=uScale*(.1+.45*t)/-view.z;
-          vFade=smoothstep(0.,.1,t)*pow(1.-t,1.7)*.5;
+          gl_PointSize=uScale*(.22+.75*t)/-view.z;
+          vFade=smoothstep(0.,.1,t)*pow(1.-t,1.5)*.34;
           gl_Position=projectionMatrix*view;}`,
       fragmentShader: `varying float vFade;
         void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*3.2)*step(r,1.)*vFade;gl_FragColor=vec4(vec3(.5,.49,.47),a);}`});
