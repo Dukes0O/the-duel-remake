@@ -181,8 +181,9 @@ few combat lines that read those fields (`src/combat-armor.js`, `src/onfoot-weap
 `src/combat-projectiles.js` for the fireworks, `src/arena/modes/world-job.js` for the tin can and the hedgehog), the
 raid's look (`src/world/open/looks/holdout-look.js`, `home-raiders-look.js` for the Rats on foot), the combat
 screen's pennants and bar (`src/world/open/holdout-hud.js`, `src/combat-hud.js`, `src/combat-hud.css`), and
-`src/feature-flags.js` (the switch). New tools: `tools/holdout-home-player.mjs` (the measurement's player) and
-`tools/test-radio-holdout-home.mjs` (this card's checks).
+`src/feature-flags.js` (the switch). New tools: `tools/holdout-home-player.mjs` (the measurement's player),
+`tools/test-radio-holdout-home.mjs` (this card's checks) and `tools/scenarios/open-home-holdout.mjs` (the pictures),
+with its area in `tools/run-browser-scenarios.mjs`.
 
 ## Checks
 
@@ -200,7 +201,10 @@ screen's pennants and bar (`src/world/open/holdout-hud.js`, `src/combat-hud.js`,
   `tools/test-p4-audio.mjs` (every declared Home Ground cue has a sound), `tools/test-sound-bank.mjs`,
   `tools/test-open-state.mjs` (the feud effect).
 - The lane tier once and `npm run build`. One independent review of the loot and the raid times.
-- Pictures for Claude's look: a raid in its third wave, each pick-up on the ground, and each third of a kind.
+- Pictures for Claude's look: a raid in its third wave, each pick-up on the ground, and each third of a kind. The
+  browser scenario `open-home-holdout` starts a raid in waves through the page's own dusk call and takes the third
+  wave, the screen, the pick-ups, the heart's smoke and a Rat climbing. The thirds are moments of the car and the
+  launcher in play, so they are pictured in Claude's drive.
 
 ## How this lane works
 
