@@ -280,6 +280,83 @@ test('reverse builds the same road backwards', () => {
   assert.ok(buildTrackScript({ ...leftOnly, reverse: true }).walls.every(w => w.side === -1));
 });
 
+// WHEEL-COURSES: a turn marked `flow` runs on into the next turn the same way round, so a corner can tighten or open
+// without straightening in the middle. An open road, so the shape need not close.
+const FLOWING = { ...base, id: 'flowing', closed: false, laps: 1, script: [
+  ['straight', 400],
+  ['turn', 'R', 25, 320, { name: 'Tighten 1', flow: true }], ['turn', 'R', 30, 170, { name: 'Tighten 2', flow: true }],
+  ['turn', 'R', 35, 95, { name: 'Tighten 3' }],
+  ['straight', 300],
+  ['turn', 'L', 40, 55, { name: 'Open 1', flow: true }], ['turn', 'L', 25, 130, { name: 'Open 2', flow: true }],
+  ['turn', 'L', 15, 240, { name: 'Open 3' }],
+  ['straight', 300],
+] };
+
+test('a flowing corner tightens or opens without straightening, and each turn keeps its angle', () => {
+  const road = buildTrackScript(FLOWING);
+  const curve = s => {
+    const i = Math.min(road.count - 1, Math.floor(s / road.step)), u = s / road.step - i;
+    return road.samples[i].curvature * (1 - u) + road.samples[i + 1].curvature * u;
+  };
+  const heading = s => {
+    const i = Math.min(road.count - 1, Math.floor(s / road.step)), u = s / road.step - i;
+    return road.samples[i].heading + angleDiff(road.samples[i + 1].heading, road.samples[i].heading) * u;
+  };
+  const named = name => road.pieces.find(piece => piece.name === name);
+  for (const [first, last, tightens] of [['Tighten 1', 'Tighten 3', true], ['Open 1', 'Open 3', false]]) {
+    const a = named(first), b = named(last), widest = Math.max(a.radius, b.radius);
+    // Curvature only grows (tightening) or only falls (opening) from the first arc to the last, and never drops
+    // below the widest radius's on the way: the bend does not straighten at the joins. (The table is read one
+    // step inside each end, where its interpolation has not yet reached the eases.)
+    let previous = Math.abs(curve(a.arcStart + road.step));
+    for (let s = a.arcStart + road.step; s <= b.arcEnd - road.step; s += .5) {
+      const k = Math.abs(curve(s));
+      assert.ok(k >= 1 / widest * .99, `${first}: still turning at ${s.toFixed(1)} (${k})`);
+      assert.ok(tightens ? k >= previous - 1e-6 : k <= previous + 1e-6, `${first}: ${tightens ? 'tightens' : 'opens'} evenly at ${s.toFixed(1)}`);
+      previous = k;
+    }
+    near(Math.abs(curve(a.s0)), 0, 1e-3, `${first}: starts straight`);
+    near(Math.abs(curve(b.s1)), 0, 1e-3, `${last}: ends straight`);
+    // Each turn still turns its own angle and holds its own radius in the middle.
+    for (let i = a.index; i <= b.index; i++) {
+      const piece = road.pieces[i];
+      near(Math.abs(angleDiff(heading(piece.s1), heading(piece.s0))), piece.degrees * Math.PI / 180, .004, `${piece.name}: turns its angle`);
+      near(Math.abs(curve((piece.arcStart + piece.arcEnd) / 2)), 1 / piece.radius, 1 / piece.radius * .02, `${piece.name}: holds its radius`);
+    }
+    // The racing line takes the whole bend as one corner: one swing from the outside where it starts to a single
+    // apex in its tightest turn, and back out where it ends, with no wiggle at the joins.
+    const line = buildRacingLine(road), tightest = tightens ? b : a;
+    const apex = tightest.s0 + (tightest.s1 - tightest.s0) * TRACK_SCRIPT.apexShare;
+    assert.ok(line.offsetAt(a.s0) * a.dir < 0 && line.offsetAt(b.s1) * a.dir < 0, `${first}: the line starts and ends outside`);
+    assert.ok(line.offsetAt(apex) * a.dir > 0, `${first}: the apex is inside, in the tightest turn`);
+    for (let s = a.s0 + 1; s <= b.s1; s += 1) {
+      const inward = (line.offsetAt(s) - line.offsetAt(s - 1)) * a.dir;
+      if (Math.abs(s - apex) > road.step) assert.ok(s < apex ? inward >= -1e-9 : inward <= 1e-9, `${first}: one swing, ${s < apex ? 'in' : 'out'} at ${s.toFixed(0)}`);
+    }
+  }
+  // Without `flow` the same turns straighten between them: the curvature falls to zero at each join.
+  const plain = buildTrackScript({ ...FLOWING, id: 'flowing-plain',
+    script: FLOWING.script.map(piece => piece[0] === 'turn' ? ['turn', piece[1], piece[2], piece[3], { name: piece[4].name }] : piece) });
+  const join = plain.pieces.find(piece => piece.name === 'Tighten 1').s1;
+  near(plain.samples[Math.round(join / plain.step)].curvature, 0, 1e-3, 'a plain join straightens');
+  // Driven backwards, the tightening corner opens and the joins move with it.
+  const back = buildTrackScript({ ...FLOWING, id: 'flowing-back', reverse: true });
+  const flows = road => road.pieces.filter(piece => piece.flow).map(piece => piece.name);
+  assert.deepEqual(flows(road), ['Tighten 1', 'Tighten 2', 'Open 1', 'Open 2']);
+  assert.deepEqual(flows(back), ['Open 3', 'Open 2', 'Tighten 3', 'Tighten 2']);
+  near(back.length, road.length, 1e-6);
+});
+
+test('clear errors for a flow join that cannot be built', () => {
+  const build = script => buildTrackScript({ ...base, id: 'bad-flow', closed: false, script });
+  assert.throws(() => build([['straight', 100], ['turn', 'L', 40, 100, { flow: 'yes' }], ['turn', 'L', 40, 100]]), /flow is true or false/);
+  assert.throws(() => build([['straight', 100], ['turn', 'L', 40, 100, { flow: true }], ['straight', 100]]), /flow needs the next piece to be a turn the same way round/);
+  assert.throws(() => build([['straight', 100], ['turn', 'L', 40, 100, { flow: true }], ['turn', 'R', 40, 100]]), /flow needs the next piece to be a turn the same way round/);
+  assert.throws(() => build([['straight', 100], ['turn', 'L', 40, 100, { flow: true }]]), /flow needs the next piece/);
+  assert.throws(() => build([['straight', 100], ['turn', 'L', 12, 200, { flow: true }], ['turn', 'L', 90, 25]]), /too short to flow/);
+  assert.throws(() => build([['straight', 100, { flow: true }]]), /unknown option "flow"/);
+});
+
 test('the start line can sit part way along a straight', () => {
   const moved = buildTrackScript({ ...PILOT, id: 'pilot-moved', scriptStart: 80 }), plain = buildTrackScript(PILOT);
   near(moved.length, plain.length, 1e-9);
