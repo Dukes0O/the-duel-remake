@@ -6,8 +6,10 @@ comes next and stops for its independent review before it merges.
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.
 
-Built by Claude (cloud), 9 December 2026, on `cloud/ARCADE-RAIDER-RUN`, from `origin/integration/wasteland` (merged in
-at 6c491a1cc), with Junk Giant's branch merged in for the kit's full-window page and the two-player messages. The
+Built by Claude (cloud), 9 December 2026, on `cloud/ARCADE-RAIDER-RUN`, from `origin/integration/wasteland` (last
+merged in at 9851afdb8), with Junk Giant's branch merged in (last at 0bfd5caf5, round 5 with its quicker start) for the
+kit's full-window page, the two-player messages and the forge shed's places. **It merges after Junk Giant**: integration
+reverted Junk Giant's round 5 (41fd3cd08), and this branch carries it back the way Junk Giant's branch does. The
 design is on the card, `docs/board/cards/ARCADE-RAIDER-RUN.md` (the director's design, then my "Design details"); the
 questions and my picks are in `docs/board/questions/ARCADE-RAIDER-RUN.md`.
 
