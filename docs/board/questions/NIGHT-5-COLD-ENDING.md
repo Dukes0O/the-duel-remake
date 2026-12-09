@@ -15,3 +15,7 @@
    EMBER gauge read the same number. Pick: leave both as they are on this card (the gauge says the pot is hot, which is
    true), and judge the flame from the pictures; if it reads as a bonfire, a smaller flame for the count is a small
    follow-up card, not a hold on this one.
+
+## Answered (director, 9 December 2026)
+
+All three picks stand: a banked fire at a lost or unpaid midnight is a cold night; with more than one ember on the cold road Clinker asks for the pot and the store becomes one; the pot on the seat burns as it is, and a smaller flame for the count is a later card if the pictures call for it.
