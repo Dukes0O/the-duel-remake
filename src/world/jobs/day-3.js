@@ -116,6 +116,13 @@ export function day3Riders(path, amount, ridersPerRaid = 3) {
   return {gasRaids: raids, gasRaiders: riders, gasRaidCount: ridersPerRaid};
 }
 
+// DAY-3-BRIDGE-FIGHT: Day 3's own riders turn on the player's car once it hits them (src/world/jobs/day-3-riders.js).
+// Day 4 builds its riders with day3Riders too, and they keep going for Bess.
+function day3RoadRiders(path, amount) {
+  const riders = day3Riders(path, amount);
+  return {...riders, gasRaiders: riders.gasRaiders.map(rider => ({...rider, turnsOnCar: true}))};
+}
+
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
 
 function pointAlong(path, metres) {
@@ -141,12 +148,12 @@ export function advanceFordGuide(worldJob, step, progress) {
 }
 
 function prepareRoad(chapter, step) {
-  if (step.id === 'road-ships') return {...step, ...day3Riders(step.path, day3RaidCount(chapter.ledger)),
+  if (step.id === 'road-ships') return {...step, ...day3RoadRiders(step.path, day3RaidCount(chapter.ledger)),
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   if (step.id === 'road-bridge') return chapter.tollPaid
     ? {...step, barriers: [], blocks: [], ashOnBridge: null,
       chapterStage: {...step.chapterStage, positions: []}, what: 'Follow Bess across the cleared bridge.'}
-    : {...step, ...day3Riders(step.path, 1)};
+    : {...step, ...day3RoadRiders(step.path, 1)};
   if (step.id === 'road-home') return {...step,
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   return step;
@@ -268,7 +275,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     escortCarStart(crossroads.ford, -13, 0), null);
   const ashBanks = bridge.barriers.map(row => ({...row, burnable: true}));
   const blocks = ashBanks.map(row => ({...row, metres: nearestOnLine(crossroads.bridge, row.position.x, row.position.z).along}));
-  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? day3Riders(crossroads.ford.map(point => ({position: point})), 1) : {};
+  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? day3RoadRiders(crossroads.ford.map(point => ({position: point})), 1) : {};
   const gapMetres = 603, marker = place(sliceLine(crossroads.bridge, gapMetres, gapMetres + .01)[0], 'rooks-gap');
   const homePath = crossroads.home;
   const ridePath = sampleLine(sliceLine(homePath, pathLength(homePath) - 63, pathLength(homePath) - 5), 18)
@@ -285,6 +292,8 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       'day-3-last-road': 'Moss: There is nothing moving on the empty road. We are coming up to the last kilometre.',
       'ford-wheel': "Moss: She's dropped a wheel. Show me the lantern line again and I'll pull her out.",
       'ford-free': "Moss: She's free. Keep to the lantern this time.",
+      'day-3-rider-turns': 'Moss: You hit one of them, and now he is coming for your car.',
+      'day-3-recovered': 'Moss: Back on the road behind Bess.',
     },
     steps: [
       talk('forge', day3Forge(ledger.stocks.embers, roads), started.spent ? 'kiln-count' : 'road-well',
@@ -298,6 +307,10 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       talk('toll-grey', DAY_3_SCENES.paid, 'road-bridge'),
       gasRoad('road-bridge', 'bridge', 'bridge-fought', base, {barriers: ashBanks, blocks,
         ashOnBridge: {from: 410, to: 715, gap: ledger.marks.includes('rook-car-fetched'), gapMetres, marker},
+        // Where the deck stands over the river channel, in metres along Bess's bridge road: the ground has a second floor
+        // under the road from 490 m to 655 m (measured with scablandsFloorsAt, 9 December 2026), widened by 10 m at each end.
+        // A rider whose run is over drives off it before it leaves the road (DAY-3-BRIDGE-FIGHT).
+        deck: {from: 480, to: 670},
         // The Ash Men up on the girders, who throw the sacks, are drawn by src/world/girder-men-look.js.
         chapterStage: stage([], 'day', escortCarStart(crossroads.bridge, 13, 0, 3), null),
         what: 'Burn both ash banks and get Bess across the Girder Bridge.'}),
