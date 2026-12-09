@@ -986,6 +986,18 @@ tasks:
     locks: ["crew-rig"]
     details: "docs/board/cards/CREW-BOOT-SOLES.md"
 
+  - id: ASH-BOOT-SOLES
+    title: "The Ash men's boot soles in worn dark rubber, not a black cap, as the crew's now are"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: ["CREW-BOOT-SOLES"]
+    locks: ["crew-rig"]
+    details: "docs/board/cards/ASH-BOOT-SOLES.md"
+
   # Left by PEOPLE-MOTION-STORY, 8 December 2026.
   - id: PEOPLE-MOTION-HOME-SHEET
     title: "Home Ground's builders hold the tin sheet and the hammer in their palms, not at the wrists"
