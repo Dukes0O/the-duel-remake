@@ -101,8 +101,10 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const hashObject = value => hash(JSON.stringify(value));
 const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.meta.url)));
 // RACE-RAIDERS-DOWN's alias of the Ash Man's fall.
-assert.deepEqual(SOUND_BANK['raider.down'], {...SOUND_BANK['night.ash-man.down'],
-  aliasOf: 'night.ash-man.down', flag: 'wasteland2'});
+// RAIDER-DOWN-SOUND: the alias takes the whole sound but no switch.
+const {flag: ashManSwitch, ...ashManDown} = SOUND_BANK['night.ash-man.down'];
+assert.equal(ashManSwitch, 'story-choices');
+assert.deepEqual(SOUND_BANK['raider.down'], {...ashManDown, aliasOf: 'night.ash-man.down'});
 assert.deepEqual(SOUND_BANK['raider.launch'], {...SOUND_BANK['weapon.bomb.flight'],
   aliasOf: 'weapon.bomb.flight', flag: 'raider-flight', volume: .65, limit: 3});
 assert.equal(SOUND_BANK['raider.thump'].flag, 'raider-flight-seen');

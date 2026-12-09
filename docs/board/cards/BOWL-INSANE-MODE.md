@@ -25,6 +25,20 @@ built now (`BOWL-SHOW-3`).
 6. The switch is reached and changed with the menu's own buttons, as every other choice on that screen is, so it works
    from the keyboard and mouse and from the wheel and joystick.
 
+## Settled further by the builder (Claude, 8 December 2026, before code)
+
+- **The one question.** `insaneNight(state)` in `src/bowl/bowl-insane.js`. A night, a Turn Show go and Trick School take
+  the choice as they start and carry it in `state.bowlNight.insane`, so a race replays from its seed and inputs. It is
+  true only when the `bowl-insane` switch and the player's choice are both on. Nothing else reads the profile.
+- **A Turn Show** plays the same way for everyone: it takes the choice of the player who sets it up, and its setup
+  screen says when insane mode is on.
+- **Records stay apart.** An insane run's best scores go into `bowl.insaneScores` and never into `bowl.bestScores`, so
+  an insane score can never replace an ordinary record. Nights won, trophies and purses are the same in both: a night
+  won in insane mode is won, and pays once as before.
+- **The mark.** The shared board keeps its ordinary ranking as it is. When anybody has an insane score for the tab
+  shown, a second list headed INSANE MODE follows, ranked on its own, with a small orange bolt beside each score. The
+  board file gains an optional `insane` list per player; a board with none is written as before.
+
 ## Checks
 
 The four guards; every `tools/test-bowl-*.mjs` suite and `test-show-board`; `test-feature-flags` and

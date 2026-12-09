@@ -317,7 +317,7 @@ ok(createPlayerRegistry().players.every(entry => !Object.hasOwn(entry.profile, '
     goCrush: [['Kyle', {count: 5, total: 31}], ['Gratian', {count: 31, total: 31}]], goRace: [['Gratian', true], ['Gratian', false], ['Gratian', true, 'Old Bess'], ['Gratian', false, 'Old Bess']],
     goKnockouts: [['Kyle', {won: true}], ['Kyle', {won: true, timeUp: true}], ['Kyle', {won: false, timeUp: true}],
       ['Kyle', {won: false}], ['Kyle', {won: false, knockouts: 1}], ['Kyle', {won: false, knockouts: 2}]],
-    goBest: [['Kyle', 'Side by Side']], goNightWon: [['Gratian', 1]], goPurse: [['Gratian', 250]],
+    goBest: [['Kyle', 'Side by Side']], goBestInsane: [['Kyle', 'Side by Side']], goTowBonus: [['Kyle', 'Old Bess', 300]], goNightWon: [['Gratian', 1]], goPurse: [['Gratian', 250]],
     goPurseAlready: [['Gratian']], goUnsaved: [['Kyle']], goNext: [['Kyle', 'Car Crush']],
     boardWinner: [['Gratian', 3, 900], ['Kyle', 1, 10], ['Kyle', 0, 0]], boardLeading: [['Gratian', 2, 640]],
     boardTie: [[['Kyle', 'Gratian']], [['Kyle', 'Gratian', 'Ana']]], boardLevel: [[['Kyle', 'Gratian']]]};

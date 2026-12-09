@@ -40,7 +40,7 @@ and Trick School list G as "the tow hook: G pulls a car or a knocked-out truck b
    `src/bowl/bowl-lines.js`: the pop-up "INTO THE CROWD! +500"; Big Mo for a truck: "Did that truck just drag Rust Rhino
    into the crowd? Somebody give our driver a bonus!" (the rival by name); for a car: "That car has a better seat than I
    do now."; the result card: "You dragged Rust Rhino into the crowd, and Big Mo paid you a bonus of 300 scrap."; when the
-   cable snaps: "The cable caught on something and snapped, so press G to fire it again."
+   cable snaps: "The cable caught on something and snapped, so fire the hook again." (the trick card names the key)
 8. **Events:** `bowlTow {phase: 'fire' | 'bite' | 'snap' | 'letgo', what}`, `bowlDelivered {what, points}`,
    `bowlTowBonus {rival, scrap}`.
 
@@ -81,3 +81,27 @@ Behind `titan-bowl`, but it changes pay and the save, so the lane tier and its r
 covered"): `node tools/run-tests.mjs --tier lane --changed --jobs 4` and `npm run build`, recorded in
 `docs/changes/BOWL-TOW.md` with a Removed line (the old "over the wall is out" rule). No Chrome under `codex exec`.
 Memory-only saves. No new dependency, network request or key. Clean up nothing outside this lane.
+
+## Settled further by the builder (Claude, 8 December 2026, before code)
+
+- **Insane mode only** (Kyle, 8 December 2026). The hook, the ramp, delivery, the bonus and the terraces rule are all
+  part of insane mode. With it off, the Bowl's course, rules, save and keys are what they were.
+- **G** is a new driving action, `tow-hook`: key G, controller button 10, and the wheel's draw button. The truck reads
+  it only in an insane night, and the controller setup lists it only while the `bowl-insane` switch is on.
+- **What can be hooked:** the junk cars, buses and RV on the floor, a Bus Pile's top bus first, the cars in the car
+  park, Freestyle's parked cars and a knocked-out rival. Not the burning stacks, and not the Long Jump's own buses,
+  which that event measures.
+- **The follow rule:** the towed thing moves only while it is farther behind than the cable is long, and moves to the
+  places the truck has already been, in order, at the truck's own height there. A cable hooked at up to 25 m reels in
+  to 15 m. It is caught when its next move would pass into the Spine or the stand wall, and snaps after a second.
+- **Weight:** a show truck settles near 50 mph on this floor, so the caps are 45 mph with a car, 35 with a bus and 30
+  with a truck, and more with nitro.
+- **The ramp's place** (BOWL-SHOW-3-LOOK dresses it): the head of the Crush Straight, 148 m round the lap, 6 m wide at
+  full height, from 16 m out up to the terrace deck at the wall. It is in the course only in an insane night, so the
+  ordinary Bowl's world signature does not change.
+- **Delivered:** up on the terraces, either let go there or at rest on the cable for half a second.
+- **The bonus** is paid as the truck is delivered, into the driver's own wallet, and recorded in
+  `bowl.towBonusNights`. A night already paid says nothing about a bonus.
+- **The chase:** a rival that is after the driver when the driver goes up the ramp drives to the ramp's foot, climbs it
+  and fights on the terraces; when the driver comes down, it comes down the ramp.
+

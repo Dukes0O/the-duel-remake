@@ -616,7 +616,9 @@ export function _staticContacts(car, player, journeyColliders = null) {
       const clearsWall = (car.airborne || car.prevAirHeight > 0) && feet >= top;
       const gate = outsideGateAt(exterior, this.course.phase(rimS));
       const shut = shutters?.some(shutter => shutter.gateName === gate?.name);
-      if (!clearsWall && (!gate || shut)) {
+      const ramp = this.course.features.bowl.crowdRamp;
+      const up = ramp && Math.abs(this.course.phase(rimS) - ramp.s) <= ramp.halfWidth;
+      if (!clearsWall && !up && (!gate || shut)) {
         const yaw = this.course.at(rimS).heading, nx = -Math.cos(yaw), nz = Math.sin(yaw);
         const wrongFace = first?.obstacle.arenaWall && first.obstacle.off === exterior.wall &&
           first.nx * nx + first.nz * nz < .5;
@@ -1203,7 +1205,8 @@ export function _crushProps(actor) {
   const carCrush = !inParking && state.bowlNight?.event?.type === 'carCrush' && this.course.def.bowlDressing === 'carCrush';
   for (const prop of props || []) {
     const movable = !!state.arena && prop.kind === 'junkCar' && !inParking;
-    if (state.crushedProps.includes(prop.id)) continue;
+    // BOWL-TOW: a car on a cable is not driven over; one that has been let go is, where it lies.
+    if (state.crushedProps.includes(prop.id) || prop.bowlHooked) continue;
     const titanWreck = this.course.def.id === 'titan-arena' && prop.kind === 'junkCar';
     const collider = titanWreck ? {...prop, exactCarCorners: true} : prop;
     const hit = sweepObstacle(start, end, collider, heading, spec);

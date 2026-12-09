@@ -914,20 +914,24 @@ export const SOUND_BANK = {
   ...Object.fromEntries(Object.entries({
     weapons: ['hammer.rise', 'hammer.hit', 'hammer.miss', 'saw.spin', 'saw.cut', 'saw.hot', 'launcher.tell', 'launcher.fire',
       'launcher.fill', 'rhino.horn', 'dragon.fire', 'weapon.pick', 'hook.fire', 'hook.bite', 'hook.clang', 'hook.tight',
-      'hook.jerk', 'hook.letgo'],
+      'hook.jerk', 'hook.letgo', 'tow.fire', 'tow.bite', 'tow.snap', 'tow.letgo', 'missile.fire', 'missile.fly'],
     impacts: ['knockout', 'wall.bounce', 'wall.hard', 'wall.big', 'wall.scrape', 'trick.land', 'trick.slam', 'rival.jump',
       'rival.jump.fallback', 'best.rival.slam', 'health.hit', 'rex.scorch', 'rex.bump', 'rex.throw.land', 'rex.fall',
-      'rex.box.out', 'rex.box.drag', 'out.stands', 'gate.shut', 'gate.open'],
+      'rex.box.out', 'rex.box.drag', 'out.stands', 'gate.shut', 'gate.open', 'tow.drag', 'missile.hit', 'missile.miss',
+      'rex.bomb.land', 'rex.bomb.burst', 'rex.stagger'],
     vehicle: ['trick.wheelie', 'trick.go', 'best.rival', 'rex.throw'],
     // The beast's own voice and fire: the tells a driver must hear over the engine.
     weapons_: ['rex.roar', 'rex.fire', 'rex.fire.end', 'rex.box.open', 'rex.lift', 'rex.burst', 'rex.sag', 'rex.rise',
-      'rex.sweep', 'rex.brace', 'rex.gate'],
+      'rex.sweep', 'rex.brace', 'rex.gate', 'rex.eyes.aim', 'rex.eyes.lock', 'rex.beam', 'rex.beam.over', 'rex.bomb.hatch',
+      'rex.bomb.launch', 'rex.bomb.whistle', 'rex.bomb.tick'],
     interface: ['out.of.the.bowl', 'trick.new', 'trick.cyclone', 'trick.late', 'secret.start', 'secret.found', 'secret.cheer',
       'secret.armed', 'secret.hint', 'health.danger', 'card.open', 'school.tick', 'school.next', 'school.why', 'school.done',
       'crush.chain', 'crush.hint', 'crush.fullhouse', 'free.rival', 'free.lead', 'free.behind', 'free.beaten', 'free.bar',
       'out.over', 'out.leap', 'out.gate', 'out.back', 'race.lights', 'race.finish',
       'go.ready', 'long.clear', 'high.clear', 'high.fail', 'best.round.won', 'best.round.lost', 'night.open', 'night.new',
-      'mo', 'crowd.rise', 'event.won', 'event.lost', 'purse', 'turn.up', 'turn.winner'],
+      'mo', 'crowd.rise', 'event.won', 'event.lost', 'purse', 'turn.up', 'turn.winner', 'tow.bonus', 'crowd.delivered',
+      'missile.sight', 'missile.seek', 'missile.lock', 'missile.loaded', 'replay.start', 'replay.end', 'firework.burst',
+      'firework.crowd'],
   }).flatMap(([bus, names]) => names.map(name => [`bowl.${name}`, cue(bus.replace('_', ''), {flag: 'titan-bowl', volume: 4.2,
     priority: bus === 'interface' ? 62 : 74, limit: 2, files: [`bowl/${name.replaceAll('.', '-')}.ogg`]})]))),
   'combat.explosion-fallback': cue('impacts', {
@@ -996,8 +1000,11 @@ SOUND_BANK['world.harm.mission-failed'] = cue('interface', {flag: 'people-harm',
   volume: .42, loop: false,
   layers: [tone(146, .62, .52, 'triangle', 0, 55), tone(110, .48, .23, 'sine', .12, 43)]});
 
-SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
-  aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+// Raiders are part of the released Wasteland race, so this cue waits on no switch (RAIDER-DOWN-SOUND).
+{
+  const {flag: _storySwitch, ...sound} = SOUND_BANK['night.ash-man.down'];
+  SOUND_BANK['raider.down'] = {...sound, aliasOf: 'night.ash-man.down'};
+}
 SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,
   layers: [tone(100, .16, .7, 'sine', 0, 38), noise(540, .09, .45, 'lowpass')]});
 SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],
