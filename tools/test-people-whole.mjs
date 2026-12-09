@@ -329,9 +329,9 @@ const OLD_FIGURE_FILE = /story-walkers\.(glb|py)|open-figures(-2)?\.(glb|py)|tes
 const OLD_READERS = `
 src/world/cast.js src/world/scablands-scene.js src/world/scablands-solids.js src/world/story-people-view.js
 tools/blender/open-figures-2.py tools/blender/open-figures.py tools/blender/scablands-folk.py
-tools/blender/story-walkers.py tools/blender/test-fighter.py tools/fidelity-sheet.mjs tools/people-photo-mask.py
-tools/scenarios/rigged-fighter.mjs tools/test-blender-output.mjs tools/test-crew-fighters.mjs tools/test-night-2.mjs
-tools/test-review-evidence.mjs tools/test-rigged-fighter.mjs tools/test-story-people.mjs tools/test-town-view-art.mjs
+tools/blender/story-walkers.py tools/blender/test-fighter.py tools/people-photo-mask.py
+tools/test-blender-output.mjs tools/test-crew-fighters.mjs tools/test-night-2.mjs
+tools/test-review-evidence.mjs tools/test-story-people.mjs tools/test-town-view-art.mjs
 `.trim().split(/\s+/);
 // 56 on 8 December, then 58 the same day: WALL-PEOPLE-POSTS recorded as stand-ins the two Ratchet guards named on
 // 5 December, whom the town already drew on road-rat-lamp; no new person took an old figure. They are on

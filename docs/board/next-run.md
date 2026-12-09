@@ -156,24 +156,43 @@ A laptop line that has to wait for a free heavy-job slot ends its turn, and the 
 minutes to count again. When a card waits on something outside its line, the director sets `waiting_on` on the board,
 and the alarm clock leaves that line alone.
 
-**Waiting for Kyle:** trying the arcade cabinet and Skylark Downs once Claude has played them. Kyle read the radio's
-round 3 summary and said "yes, start the radio build" (8 December 2026, night). (The F40 and 959 are settled: Codex
-made their pictures, now in the art library.)
+**Waiting for Kyle:** trying the arcade cabinet and Skylark Downs once Claude has played them; playing the five nights
+(above); whether his phone's Command Center companion may show the factory panel (`FACTORY-STATUS-FEED`); and, at the
+first weekly review, which game specifics in Claude's notes become written rules.
 
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
 branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four
 guards, the laptop-only checks and the build on the result with current integration merged in. Then it merges,
-publishes and closes the card. A look or a play verdict goes to Claude, and a fault goes back to the lane that made it.
+publishes and closes the card. A look verdict comes from the look judge and a play verdict from the director; a fault goes back to the lane that
+made it.
 Claude directs: the order, the designs, the verdicts and Kyle's questions.
 
 **Questions from a line.** A line never waits on a question. A cloud line writes it to
 `docs/board/questions/<CARD>.md` on its own branch (what needs deciding, the choices, the one it picked), pushes at
-once and carries on with its pick. A laptop line may message Claude's directing session instead. A line stops the card
+once and carries on with its pick. A laptop line may message the director instead. A line stops the card
 (`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. The watcher
 sends each new questions file to the director. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
 messages the line too, because a cloud session that has gone idle reads nothing more until a message reaches it. The
 line then merges `origin/integration/wasteland`, follows the answer, and removes its questions file in its next
 commit. A question only Kyle can settle, Claude puts to Kyle.
+
+## Five Cold Nights by 25 December (director, 9 December 2026)
+
+The five nights are Gratian's Christmas present (Kyle, 9 December 2026): Kyle tries them, Gratian does not play them
+before Christmas. Every story switch stays `dev` (Preview only) in the live game until Kyle gives the word to switch
+them on for Christmas, so the code can ship to the live game first with the switches off.
+
+| Step | What | When |
+| --- | --- | --- |
+| 1 | Night 5's last cards: `NIGHT-5-COLD-ENDING` (one short look round), `NIGHT-5-ROADS`, `NIGHT-5-SCREENS`, `NIGHT-5-BUGGY-LOOK` | by 11 December |
+| 2 | Day 4's last cards: `DAY-4-SHIPS`, then `DAY-4-SCREENS` (both hold `story-day-4`) | by 11 December |
+| 3 | `FIRST-CUT-PLAY` plays Day 4 and Night 5 by hand on the merged result, and mends what it finds | 11 to 12 December |
+| 4 | Kyle plays the five nights in Preview | about 12 December |
+| 5 | Mends from Kyle's play; release with the story switches off in the live game | 14 to 16 December |
+| 6 | Kyle's word: switch the story on for Christmas | before 25 December |
+
+Risk: several hundred changes have gone unreleased since 7 December, so the release in step 5 checks every area the
+batches touched, and starts early enough to leave a week of margin.
 
 ## Story nights first (Kyle, 5 December 2026)
 
@@ -185,7 +204,7 @@ So the remaining chapters of Five Cold Nights come before every other line of wo
 are nine cards in three lines (the table below, and section 17 of `docs/story/five-cold-nights.md`). When the Codex
 director has a free session, a card of these lines is taken before any other ready card. `NIGHTS-GROUNDWORK` starts
 now, and both story lines open from its merge. Each chapter stays behind its own switch until Claude has played it by
-hand; Kyle's and Gratian's play of Nights 1 and 2 still comes, and what it finds is mended in these chapters too.
+hand; Kyle's play of the five nights still comes, and what it finds is mended in these chapters too.
 
 Day 3's road under the mesa does not wait for the Dig (Kyle, 5 December 2026: "if they are actually independent, then
 remove the artificial gate"). The hold on the Dig above is on the Dig in the Scrapdome yard.

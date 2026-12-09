@@ -20,7 +20,7 @@ after(() => console.log(`Review evidence: ${checks} checks`));
 
 function pathsOnly(mode, extraEnv = {}) {
   const run = spawnSync(process.execPath, [join(root, 'tools', 'fidelity-sheet.mjs'),
-    ...(mode ? [mode, '3'] : []), '--paths-only'], {
+    mode, '3', '--paths-only'], {
     cwd: root, encoding: 'utf8', windowsHide: true, timeout: 10_000,
     env: { ...process.env, ...extraEnv },
   });
@@ -40,17 +40,20 @@ function inEvidence(path, family) {
 test('every fidelity mode plans raw sheets and provenance in dated ignored evidence', () => {
   for (const [mode, family, supplement, round] of [['--crew-round', 'crew', false, 3],
     ['--first-person-round', 'first-person', false, 3], ['--first-person-tools-round', 'first-person', true, 3],
-    ['--rustwall-round', 'rustwall', false, 3], [null, 'test-fighter', false, 1]]) {
+    ['--rustwall-round', 'rustwall', false, 3]]) {
     const planned = pathsOnly(mode);
     const directory = inEvidence(planned.directory, family);
-    check(directory.includes(`/${family}/round-${round}`), `${mode || 'default'} must keep its round in its family folder`);
+    check(directory.includes(`/${family}/round-${round}`), `${mode} must keep its round in its family folder`);
     for (const key of ['output', 'manifest']) {
       const path = inEvidence(planned[key], family);
       check(dirname(planned[key]) === planned.directory, `${key} must stay beside raw captures for ${mode}: ${path}`);
     }
     const summary = supplement ? null : join(root, 'docs', 'board', 'looks', family, `round-${round}.jpg`);
-    check(planned.summary === summary, `${mode || 'default'} must plan ${supplement ? 'no duplicate review sheet' : 'one JPG review sheet'}: ${planned.summary}`);
+    check(planned.summary === summary, `${mode} must plan ${supplement ? 'no duplicate review sheet' : 'one JPG review sheet'}: ${planned.summary}`);
   }
+  const unnamed = spawnSync(process.execPath, [join(root, 'tools', 'fidelity-sheet.mjs'), '--paths-only'],
+    { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 10_000 });
+  check(unnamed.status !== 0 && /Name a family/.test(unnamed.stderr), 'a sheet run with no family is refused');
 });
 
 test('fidelity evidence root can be redirected without writing review files', () => {
@@ -122,16 +125,11 @@ test('browser, Blender and fidelity rounds plan the same raw evidence directory'
   for (const env of [plainEnv, { ...plainEnv,
     DUEL_EVIDENCE_DIR: join(root, '.evidence', 'acceptance', 'test-fighter', 'round-1') }]) {
     const browser = browserHarness.reviewRoundOutputDir('rigged-fighter', now, root, env);
-    const fidelity = spawnSync(process.execPath, [join(root, 'tools', 'fidelity-sheet.mjs'), '--paths-only'],
-      { cwd: root, env, encoding: 'utf8', windowsHide: true, timeout: 10_000 });
-    check(fidelity.status === 0, `test-fighter fidelity path plan must run: ${fidelity.stderr || fidelity.stdout}`);
     const blender = spawnSync('python', [join(root, 'tools', 'blender', 'test-fighter.py'), '--',
       '--root', root, '--paths-only'], { cwd: root, env, encoding: 'utf8', windowsHide: true, timeout: 10_000 });
     check(blender.status === 0, `test-fighter Blender path plan must run: ${blender.stderr || blender.stdout}`);
-    const fidelityDir = JSON.parse(fidelity.stdout).directory;
     const blenderDirs = JSON.parse(blender.stdout).evidence;
     check(Array.isArray(blenderDirs) && blenderDirs.length === 1, 'test-fighter Blender plan must name one capture directory');
-    check(browser === fidelityDir, `rigged-fighter browser and fidelity must share raw evidence: ${browser} vs ${fidelityDir}`);
     check(browser === blenderDirs[0], `rigged-fighter browser and Blender must share raw evidence: ${browser} vs ${blenderDirs[0]}`);
   }
   check(browserHarness.reviewRoundOutputDir('audio-race', now, root, plainEnv) === null,

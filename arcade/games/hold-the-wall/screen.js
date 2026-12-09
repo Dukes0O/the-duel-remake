@@ -1,14 +1,17 @@
-// HOLD THE WALL's pictures and sounds (docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md). Drawn in code on a 2D canvas
-// of 224 by 288 points with the kit's block alphabet and colours (arcade/kit/letters.js), and beeps made in code with
-// the kit's sound maker (arcade/kit/beeps.js). Every function draws on the context it is given and keeps no state.
+// HOLD THE WALL's pictures and sounds (docs/arcade-hold-the-wall.md). Drawn in code in the
+// field's 640 by 360 points with the kit's block alphabet and colours (arcade/kit/letters.js), on the kit's crisp
+// screen (arcade/kit/crisp.js), which draws every block at the window's own resolution; beeps made in code with the
+// kit's sound maker (arcade/kit/beeps.js). Every function draws on the context it is given and keeps no state.
 // The mechanics are the invaders machines'; these are our assets: Scablands raiders on rigs, buggies and bikes, Tin
 // Town's cart for a gun, heaps of the wall's planks for bunkers, and a gunship for the mystery raider.
-import {BUNKER, FIELD, FORMATION, GUN, MYSTERY, bunkerCellsLeft, raiderX, raiderY} from './rules.js';
+import {BUNKER, FIELD, FORMATION, GUN, MYSTERY, SHOT, bunkerCellsLeft, raiderX, raiderY} from './rules.js';
 import {COLOURS, drawText, pad, sprite} from '../../kit/letters.js';
 import {notes, noise, tone} from '../../kit/beeps.js';
 
 // Small pictures as rows of letters, one letter for each colour of the cabinet's palette and a dot for nothing. Each
 // raider has two frames, for the two steps of the march.
+// Every sprite pixel is two points square (PIXEL), so the pieces are sized to the wide screen.
+const PIXEL = 2;
 const SPRITES = {
   cart: ['.......BB.......', '.......BB.......', '....BBBBBBBB....', '..BBBBBBBBBBBB..',
     '.BBRRBBBBBBRRBB.', 'BBBBBBBBBBBBBBBB', '.GG..........GG.', '.GG..........GG.'],
@@ -40,13 +43,14 @@ function drawBunker(ctx, bunker) {
 
 function drawBomb(ctx, bomb, seconds) {
   const x = Math.round(bomb.x), y = Math.round(bomb.y);
-  if (bomb.kind === 'pot') sprite(ctx, SPRITES.pot, x, y);
+  const p = PIXEL;
+  if (bomb.kind === 'pot') sprite(ctx, SPRITES.pot, x, y, false, p);
   else if (bomb.kind === 'rolling') {
     ctx.fillStyle = COLOURS.flame;
-    for (let i = 0; i < 6; i++) ctx.fillRect(x - 1 + (Math.floor(seconds * 12 + i) % 2), y - 4 + i, 2, 1);
+    for (let i = 0; i < 6; i++) ctx.fillRect(x - p + (Math.floor(seconds * 12 + i) % 2) * p, y - 4 * p + i * p, 2 * p, p);
   } else {
     ctx.fillStyle = COLOURS.bone;
-    for (let i = 0; i < 6; i++) ctx.fillRect(x - 1 + ((i + Math.floor(seconds * 14)) % 2) * 2, y - 4 + i, 1, 1);
+    for (let i = 0; i < 6; i++) ctx.fillRect(x - p + ((i + Math.floor(seconds * 14)) % 2) * 2 * p, y - 4 * p + i * p, p, p);
   }
 }
 
@@ -55,48 +59,49 @@ function drawBomb(ctx, bomb, seconds) {
 export function drawGo(ctx, go, look = {}) {
   const seconds = look.seconds ?? go.seconds;
   const blink = Math.floor(seconds * 3) % 2 === 0;
+  const p = PIXEL, middle = FIELD.width / 2;
   ctx.fillStyle = COLOURS.night;
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
-  drawText(ctx, look.initials || 'SCORE', 4, 3, COLOURS.ember);
-  drawText(ctx, pad(go.score), 4, 12);
-  drawText(ctx, 'HIGH', 220, 3, COLOURS.ember, 1, 'right');
-  drawText(ctx, pad(Math.max(go.score, look.high ?? 0)), 220, 12, COLOURS.bone, 1, 'right');
-  drawText(ctx, 'WAVE ' + go.wave, 112, 7, COLOURS.flame, 1, 'center');
+  drawText(ctx, look.initials || 'SCORE', 8, 4, COLOURS.ember);
+  drawText(ctx, pad(go.score), 8, 14, COLOURS.bone, 2);
+  drawText(ctx, 'HIGH', FIELD.width - 8, 4, COLOURS.ember, 1, 'right');
+  drawText(ctx, pad(Math.max(go.score, look.high ?? 0)), FIELD.width - 8, 14, COLOURS.bone, 2, 'right');
+  drawText(ctx, 'WAVE ' + go.wave, middle, 10, COLOURS.flame, 2, 'center');
   // The raiders, on their kinds' two frames.
-  for (const raider of go.raiders) sprite(ctx, SPRITES[raider.kind][go.march.frame], raiderX(go, raider), raiderY(go, raider));
-  if (go.mystery) sprite(ctx, SPRITES.gunship, go.mystery.x, MYSTERY.y, go.mystery.dir < 0);
-  if (go.popup) drawText(ctx, String(go.popup.points), go.popup.x, MYSTERY.y - 3, COLOURS.flame, 1, 'center');
+  for (const raider of go.raiders) sprite(ctx, SPRITES[raider.kind][go.march.frame], raiderX(go, raider), raiderY(go, raider), false, p);
+  if (go.mystery) sprite(ctx, SPRITES.gunship, go.mystery.x, MYSTERY.y, go.mystery.dir < 0, p);
+  if (go.popup) drawText(ctx, String(go.popup.points), go.popup.x, MYSTERY.y - 7, COLOURS.flame, 2, 'center');
   for (const bunker of go.bunkers) drawBunker(ctx, bunker);
   for (const bomb of go.bombs) drawBomb(ctx, bomb, seconds);
   if (go.shot) {
     ctx.fillStyle = COLOURS.flame;
-    ctx.fillRect(Math.round(go.shot.x), Math.round(go.shot.y - 4), 1, 7);
+    ctx.fillRect(Math.round(go.shot.x) - 1, Math.round(go.shot.y - SHOT.halfHeight), 2, SHOT.halfHeight * 2 - 2);
   }
   const gun = go.gun;
-  if (gun.downSeconds <= 0 && !(gun.shieldSeconds > 0 && !blink) && !go.over) sprite(ctx, SPRITES.cart, gun.x, GUN.y);
+  if (gun.downSeconds <= 0 && !(gun.shieldSeconds > 0 && !blink) && !go.over) sprite(ctx, SPRITES.cart, gun.x, GUN.y, false, p);
   if (gun.downSeconds > 0) {
     ctx.fillStyle = blink ? COLOURS.flame : COLOURS.ember;
-    for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(gun.x) - 9 + i * 3, GUN.y - 4 + (i % 2) * 4, 2, 2);
+    for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(gun.x) - 18 + i * 6, GUN.y - 8 + (i % 2) * 8, 4, 4);
   }
   // The ground, and a cart for each spare gun.
   ctx.fillStyle = COLOURS.steel;
-  ctx.fillRect(0, FIELD.ground, FIELD.width, 1);
-  drawText(ctx, String(Math.max(0, go.guns)), 6, 279, COLOURS.bone);
+  ctx.fillRect(0, FIELD.ground, FIELD.width, 2);
+  drawText(ctx, String(Math.max(0, go.guns)), 8, 349, COLOURS.bone);
   const spare = Math.max(0, go.guns - 1);
-  for (let i = 0; i < spare; i++) sprite(ctx, SPRITES.cart, 28 + i * 20, 283);
+  for (let i = 0; i < spare; i++) sprite(ctx, SPRITES.cart, 36 + i * 24, 352);
   if (go.phase === 'banner' && !go.over) {
-    drawText(ctx, 'WAVE ' + go.nextWave, 112, 104, COLOURS.flame, 3, 'center');
-    drawText(ctx, 'HOLD THE WALL!', 112, 136, COLOURS.bone, 1, 'center');
+    drawText(ctx, 'WAVE ' + go.nextWave, middle, 120, COLOURS.flame, 6, 'center');
+    drawText(ctx, 'HOLD THE WALL!', middle, 176, COLOURS.bone, 2, 'center');
     if (go.nextWave === 1) {
-      drawText(ctx, 'ONE SHOT AT A TIME', 112, 160, COLOURS.steel, 1, 'center');
-      drawText(ctx, 'HIDE BEHIND THE BUNKERS', 112, 172, COLOURS.steel, 1, 'center');
+      drawText(ctx, 'ONE SHOT AT A TIME', middle, 204, COLOURS.steel, 2, 'center');
+      drawText(ctx, 'HIDE BEHIND THE BUNKERS', middle, 224, COLOURS.steel, 2, 'center');
     }
   }
   if (look.over) {
     ctx.fillStyle = COLOURS.night;
-    ctx.fillRect(20, 100, 184, 52);
-    drawText(ctx, 'GAME OVER', 112, 110, COLOURS.ember, 3, 'center');
-    drawText(ctx, go.overrun ? 'THEY REACHED THE WALL' : 'THE LAST CART IS GONE', 112, 138, COLOURS.steel, 1, 'center');
+    ctx.fillRect(middle - 180, 128, 360, 96);
+    drawText(ctx, 'GAME OVER', middle, 142, COLOURS.ember, 6, 'center');
+    drawText(ctx, go.overrun ? 'THEY REACHED THE WALL' : 'THE LAST CART IS GONE', middle, 196, COLOURS.steel, 2, 'center');
   }
   void FORMATION; void bunkerCellsLeft;
 }
@@ -119,10 +124,10 @@ export const SOUNDS = Object.freeze({
   'arcade.game-over': notes([392, 330, 262, 196], .18),
 });
 
-// The game's events, and the cue each one plays.
+// The game's events, and the cue each one plays. A step of the march is silent: the beat plays the march's notes.
 export const EVENT_CUES = Object.freeze({shot: 'arcade.shot', raiderDown: 'arcade.raider-down', bombDown: 'arcade.bomb-down',
-  bunkerHit: 'arcade.bunker-hit', gunLost: 'arcade.gun-lost', march: 'arcade.march-0', mysteryIn: 'arcade.mystery',
+  bunkerHit: 'arcade.bunker-hit', gunLost: 'arcade.gun-lost', beat: 'arcade.march-0', mysteryIn: 'arcade.mystery',
   mysteryDown: 'arcade.mystery-down', wave: 'arcade.wave', extraGun: 'arcade.extra-gun', gameOver: 'arcade.game-over'});
 
-// The cue an event plays: a step of the march plays its note of four.
-export const cueFor = event => event.type === 'march' ? 'arcade.march-' + (event.note & 3) : EVENT_CUES[event.type] ?? null;
+// The cue an event plays: a note of the beat plays its note of four.
+export const cueFor = event => event.type === 'beat' ? 'arcade.march-' + (event.note & 3) : EVENT_CUES[event.type] ?? null;

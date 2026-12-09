@@ -42,8 +42,9 @@ export async function createCareerFile(storage, {townStore, now} = {}) {
     return {text: await createCareerCopy(storage, {townStore, now}), warning: ''};
   } catch (error) {
     if (!named) throw error;
-    return {text: createBudgetCareerExport(storage, now), warning: 'A saved town could not be read. The downloaded ' +
-      'file holds your career without it, and the game cannot load that file by itself. Keep it, and export again.'};
+    return {text: createBudgetCareerExport(storage, now), warning: 'The career file was saved, but without its town, ' +
+      'because a saved town could not be read. Loading this file leaves the town in the game as it is. Keep the file, ' +
+      'and export again to get one that holds the town.'};
   }
 }
 

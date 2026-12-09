@@ -27,7 +27,7 @@ the director when the script fails.
 **Numbers.** Stalls caught. False alarms. Idle lines missed, which the director counts from board and branch times at
 the weekly review, never the watcher itself.
 
-**Start.** Each run: read this sheet, run the script, send its messages, and end. Pick the seat's name if the roster has none. Post the name and a check-in
-to the director on the bulletin.
+**Start.** Each run: read this sheet, run the script, send its messages, and end. Only while the roster has no name for this seat:
+pick one, and post it once, as the seat's check-in, to the director on the bulletin.
 
 **Handoff.** The script's `state.json` carries what the next run needs. Post any new lesson to the director.

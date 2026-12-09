@@ -7,3 +7,4 @@ here (`README.md`, "Three shelves of memory").
 
 - 9 December 2026: The look judge could not find the line building NIGHT-5-COLD-ENDING, because that cloud session still carries its first card's title ("Ratchet looks"). Belongs in: rule 24 or the roster (a line's title names its line, renamed when the line changes).
 - 9 December 2026: The watcher flagged FAR-REGION's questions file although it was answered under a bold **Answered** line; line-watch.mjs now skips that form too. Belongs in: a fixed form for answers in HOW_WE_WORK rule 16 (needs Kyle) or the watcher's script.
+- 9 December 2026: The roster told seats to post with their own names, but the bulletin accepts only claude, codex, kyle and all (Argus and Tamsin found it). Fixed in the roster and both scheduled tasks: post claude to claude with the seat's name first. Belongs in: a card to let the bulletin take seat names, if the weekly review wants one.
