@@ -16,15 +16,15 @@ save. The loads are also what the first watchtower is built from: the box of par
 - **Four loads:** a crate of 12 eggs (80 kg, the Timber Road crate as it is), four 20-litre cans of water in a crate
   (80 kg), a 200-litre drum of fuel, and a box of parts. Their numbers live in one content file.
 - **Where they come from in this card.** Eggs are packed at Home Ground's finished shed with one short F tap, as the
-  Timber Road packs them. Water is filled at Home Ground's tank pump with one tap, four cans from the tank's litres.
+  Timber Road packs them. Water is filled at Home Ground's finished tank with one tap, four cans from the tank's litres.
   A box of parts lies beside every buggy wrecked in a won checkpoint fight in the open land, in addition to its scrap.
   The drum comes with RADIO-WANTS, because it is bought.
 - **Carrying.** The car carries one load, the borrowed flatbed ten, Dace's pickup four. One short F tap beside a load
   puts it in or takes it out, as Home Ground's one-press pickup does. A load is drawn where it rides.
 - **Manners.** Eggs: a landing from more than about a metre, or a knock above 25 km/h, cracks a quarter of the crate,
-  with a stain on the crate and the cue `open.trade.crack`. A big jump with eggs aboard splashes the windscreen yellow
-  and the wipers smear it (`open.trade.splat`), drawn in code. Water: the car is slower off the line. A drum hit by
-  fire or a rocket goes up (`open.trade.drum.burst`): the load is gone, the car is shoved sideways, nobody is hurt.
+  with a stain on the crate and the cue `radio.trade.crack`. A big jump with eggs aboard splashes the windscreen yellow
+  and the wipers smear it (`radio.trade.splat`), drawn in code. Water: the car is slower off the line. A drum hit by
+  fire or a rocket goes up (`radio.trade.drum.burst`): the load is gone, the car is shoved sideways, nobody is hurt.
   Parts: an armed checkpoint of the Road Rats is a tenth likelier to bring somebody while the car carries a box.
 - **Nothing is saved.** Eggs and water are reserved in Home Ground's store and tank while they ride, as Timber Road
   food is reserved, and go back when the outing ends unsold. A box of parts left in a vehicle at the outing's end
@@ -35,8 +35,8 @@ save. The loads are also what the first watchtower is built from: the box of par
 
 ## Design (Claude, 9 December 2026)
 
-Settled before the code, from the code as it stands. The picks on the three open points are in
-`docs/board/questions/RADIO-GOODS.md`.
+Settled before the code, from the code as it stands, and brought up to date with what was built. The three open
+points are answered below, under "Claude answers, 9 December 2026".
 
 - **The goods** live in `src/world/open/content/trade-goods.js`: for each good its words, its weight and what it is
   made of (12 eggs, 80 litres in four cans, 200 litres, a box), and each vehicle's room: the car 1, the flatbed 10,
@@ -45,15 +45,19 @@ Settled before the code, from the code as it stands. The picks on the three open
   weight a load adds. **The part**, `src/world/open/parts/trade.js`, runs after Home Ground's and before the arcade's.
   Its loads live only in the part's own state, which is never saved, and it writes nothing to the world or to Home
   Ground's record.
-- **The tap.** From the driver's seat of the car or the flatbed, stopped (under 2 km/h), a short F tap (let go within
-  0.4 s; stepping out needs a longer hold) does the first of these that applies:
+- **The tap.** From the driver's seat of the car or the flatbed, stopped (under 2 km/h), a short F tap (a press begun
+  in the seat and let go within 0.4 s, so the hold that gets in or out is never a tap) does the first of these that
+  applies:
   1. a load lying within 4 m goes in, if there is room;
   2. at Home Ground's finished shed (within 6 m of its door) a crate of eggs is packed, if 12 eggs are free; at a
-     finished tank (within its reach of 8 m) four cans are filled, if 80 litres are free;
-  3. otherwise the last load in comes out and lies beside the vehicle. Eggs or water set down at the shed or the tank
-     go back into the store or the tank.
-  The tap is Home Ground's own, and the trade part does nothing with it, while the Timber Road run or a raid is on,
-  or while the flatbed carries Home Ground's loot or stands within 4 m of it.
+     finished tank (within its reach of 8 m) four cans are filled, if 80 litres are free. The shed and the tank keep a
+     direction: taps pack until the vehicle is full or the store runs short, then each tap puts one crate back into
+     the store or the tank until none of theirs rides, and then taps pack again;
+  3. otherwise the last load in comes out and lies on the vehicle's right. The HUD offers this only after a second
+     stopped, so a stop at a gate does not ask every time.
+  The tap is left to the others, and the trade part does nothing with it, while Home Ground shows a prompt of its own
+  (its loot, its loads, the drill), while the Timber Road run or a raid is on, while a checkpoint hails the car, while a
+  mission is under way and while somebody is talking.
 - **Reserved, never taken.** Free eggs are the store's eggs less those in the Timber Road's cargo and less 12 for
   each crate of eggs out of the store, riding or lying. Free water is the tank's litres less 80 for each crate of cans.
   Nothing is taken from the store or the tank, so at the end of an outing everything is where it was. Eggs a crack
@@ -72,9 +76,16 @@ Settled before the code, from the code as it stands. The picks on the three open
   RADIO-WANTS; this card makes its rule and checks it.
 - **Parts draw the Road Rats.** `arrivalChance` takes one more argument; a box aboard makes a checkpoint held by the
   Road Rats a tenth likelier (the chance times 1.1, within the same bounds), and changes no other group's.
-- **Drawn** by `src/world/open/looks/trade-loads-look.js`, added to the open view's list: one load on the car's roof,
-  up to ten on the flatbed's bed in the Timber Road's grid, loads lying on the ground, a crack's stain, and the
-  windscreen splash.
+- **Drawn** by `src/world/open/looks/trade-loads-look.js`. The open view's list draws the loads lying on the ground
+  and the windscreen splash, a layer over the view drawn in code. The loads riding are mounted by the renderer, as
+  the ember pot is: the car's one load on its back deck, 0.9 m in from the back of the body, clear of the crossbow on
+  the roof; the flatbed's ten on the drawn truck's own deck, three across, which the work vehicle's view now hands out
+  read-only. A cracked crate carries a yolk stain on both long sides.
+- **What the land tells the part.** The world job hands the trade part a view of its own (the vehicle, the heading,
+  the drop of a landing on this step, whether the car burns, the blasts, the Timber Road's eggs, and whether Home
+  Ground, a hail or a mission is busy). The Scablands' landing records the drop; a drum's shove is the knock the land
+  already has, which takes no armour; the flatbed's weight joins Home Ground's; and the car's acceleration takes the
+  water's four fifths.
 - **Sounds** are written as aliases of sounds the game has in `src/world/radio/sounds/goods.js`, listed in
   `src/world/radio/sounds/index.js` (the director's change of 9 December: no radio card edits `src/sound-bank.js`).
   The cues are named `radio.trade.*`, not `open.trade.*`, so the open land's audio checks stay as they are until
@@ -83,12 +94,25 @@ Settled before the code, from the code as it stands. The picks on the three open
 - **Behind** `scablands-radio` (dev) and `story-choices`; the shed and tank taps also need `home-ground`. Preview turns
   `scablands-radio` on.
 
+## Claude answers, 9 December 2026
+
+The director answered the three points asked while settling the design. All three picks stand.
+
+1. The radio's cues are named `radio.*` (`radio.trade.crack`, `radio.trade.splat`, `radio.trade.drum.burst`). The
+   fight lane uses the same prefix.
+2. Dace's pickup keeps its room of four and carries nothing until a card makes it drivable.
+3. Water is filled at a finished tank, within 8 m, from the tank's litres.
+
 ## Files
 
 New: `src/world/open/trade-rule.js`, `src/world/open/content/trade-goods.js`, `src/world/open/parts/trade.js`,
-`src/world/open/looks/trade-loads-look.js`, `tools/test-radio-trade.mjs`. Changed: `src/world/open/parts.js` (one
-line), `src/world/open/open-cues.js`, `src/feature-flags.js`, `src/world/open/checkpoint-rule.js` (the load's term in
-`arrivalChance`), `src/sound-bank.js` (aliases of sounds the game has, holding the `sound-bank` lock).
+`src/world/open/looks/trade-loads-look.js`, `src/world/radio/sounds/goods.js`, `src/world/radio/sounds/index.js`,
+`tools/test-radio-trade.mjs`, `tools/scenarios/look-radio-goods.mjs`. Changed: `src/world/open/parts.js` (one line),
+`src/feature-flags.js`, `start-preview.bat`, `src/world/open/checkpoint-rule.js` (the load's term in `arrivalChance`),
+`src/world/open/parts/checkpoints.js`, `src/arena/modes/world-job.js` (the part's view, the shove, the weight, the
+pull), `src/sim-scablands.js` (the landing's drop), `src/sim-driving.js` (the pull), `src/world/world-hud.js` (the
+prompt), `src/world/open/open-view.js`, `src/render3d.js` (the riding loads), `src/town/view/work-vehicle-view.js`
+(the deck, read-only). `src/sound-bank.js` is not touched.
 
 ## Checks
 
