@@ -19,3 +19,7 @@ deck and trusses with the car on it, as intended.
 
 **Owed on the laptop.** One hand drive of the whole bridge road with the mouse and the East Road, and the full `story-night-5` scenario
 (this container renders about 1.4 frames a second, so the scenario cannot finish here).
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: The road is plainly shorter, and Clinker's pot-light gives it a goal. At 700 m the light sits at the road's far end on the skyline, and at 300 m it is a warm glow over the bridge's dark shape (4/5). The bridge deck and its rusted trusses read well at 20 m (4/5). At 1,300 m the light is a warm dot about as bright as the stars beside it, findable only because nothing else is warm (3/5). At 20 m neither Clinker nor the pot can be picked out on the deck. The 150 m and 60 m frames cannot be judged, because the camera had not settled. Merge, behind the story-night-5 switch. The card stays open for its laptop hand drive (its own Done when) and one retaken sheet.

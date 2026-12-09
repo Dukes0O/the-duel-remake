@@ -30,3 +30,7 @@ browsers ran at once.
 
 The look judge's laptop session could not be reached from this cloud session; the sheet is pushed on `cloud/NIGHT-5-COLD-ENDING` for
 integration to pass on.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: The pot's light now follows its count. I measured the glow against the bare ground in tiles 1 and 2: 1.16 times for one ember and 1.62 for two, close to the builder's 1.1 and 1.5 (4/5). On the cold town card, the hearth now stands in the open under the panel, Auntie Solder's head is clear of "Continue", and the scene reads as a dark, cold town with people standing about (4/5). "A cold night" shows the relit hearth with its flame drawn and people round it (3/5). Three small faults remain, none worth a round. The thread of smoke over the dead hearth is a solid white ribbon with hard edges, like a paper streamer, and the ash under it reads as a white cloth. The pot, which carries the count, is half cut off by the bottom of the frame on the card. "A cold night" is lit like midday, with a bright blue sky and white clouds, where the director's pick was a grey dawn. Merge, and the card closes. Those three go on the board as one small card for the Night 5 mends line.

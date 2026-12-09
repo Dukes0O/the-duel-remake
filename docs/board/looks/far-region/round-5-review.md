@@ -39,3 +39,7 @@ contact shading's depth pass and the rear-view mirror).
 
 **What to look at on the laptop:** the frame time in the valley, which this round is for; the open meadow from close
 in, at a low sun or in headlights, where a 4 m facet would show first if it showed at all.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: The coarser meadow cannot be told from the finer ground. I compared each before-and-after pair myself: the tunnel, the mud, the ford and the pond differ by under one level in 255 on average, with almost no pixel past a faint difference. The two pairs from the track and the east shore differ by 3 to 4 levels, and those are the rain streaks and drops, which fall differently each run. There is no seam, no facet and no changed shore, mud or margin (5/5), for 385,000 fewer triangles a frame. Merge, and this look closes. The laptop owes the frame time in the valley and one look at the open meadow at a low sun or in headlights, where a facet would show first.
