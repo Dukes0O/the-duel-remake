@@ -53,3 +53,28 @@ it.
   controls.
 - A look sheet shows a formation, the bunkers half eaten, the mystery raider and a game over.
 - The four guards and the build pass.
+
+## Round 2: the wide window (the director, 9 December 2026)
+
+Round 1's field was the old upright tube, 224 by 288, a tall screen in the middle of the wide window with black bars
+down the sides. Round 2 makes it fill the laptop's wide window and keeps every mechanic above. Settled before building:
+
+- **The field** is 640 by 360 points, the shape of a wide screen. It is drawn at the window's own resolution by a new
+  kit helper, `arcade/kit/crisp.js`: every block of a letter or a sprite is rounded to whole pixels of the real
+  screen, so the look stays sharp and blocky at any size, with no small screen scaled up and no seams between blocks.
+  A window of another shape gets the night colour round the field, not black bars.
+- **Five rows of eleven, spread across the width**: 36 points between columns (16 before) and 26 between rows (14),
+  the formation 384 points across of the 608 inside the margins.
+- **Bigger pieces, sized to the screen**: raiders, the cart, the gunship, shots and bombs are drawn at two points to the
+  sprite pixel; each bunker keeps its 12 by 8 cells at 4 points a cell (48 by 32), and the four stand at 80, 240, 400 and
+  560, evenly across the width. Hit boxes grow with them.
+- **A crossing takes the old machine's time.** On the old field the full formation had room for 9 steps before its
+  first drop; here it has room for 28 steps of 8 points. Each step's time is scaled by 9/28, so the full formation
+  crosses in the same 8.1 seconds, and it still speeds up as raiders fall, to the last one racing. The four-note beat
+  keeps the old pace (one note each 0.9 seconds at full, faster as they fall), and the raiders' legs move on the beat,
+  as on the machines, where the march sound was never one note for each step.
+- **The same times elsewhere**: the formation needs 18 drops to reach the cart, as before (7 points a drop); a shot
+  crosses the screen in about a second (280 a second); bombs, the gunship (123 a second, 5.5 seconds a crossing) and
+  the cart (160 a second, twice its old speed for twice its old size) are scaled to match.
+- The rules suite keeps every check; its coordinates and numbers change with the field, and it adds the crossing
+  time and the beat. The look sheet is drawn at 1920 by 1080.
