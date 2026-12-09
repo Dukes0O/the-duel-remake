@@ -19,7 +19,7 @@ const TILT = THREE.MathUtils.degToRad(25), FOV = 38;
 // How much bigger than its own size each thing is drawn. On a field this wide a car at its own size is a speck, so the
 // cars, raiders and people are drawn about one and a half to two times their hit boxes (a shooter's sprites are larger
 // than what hits them; the bosses are already as big as their parts).
-const SCALE = Object.freeze({car: 1.7, buggy: 2, truck: 1.8, turret: 1.5, bike: 2.3, person: 3, rig: 2.6, gunship: 2.8});
+const SCALE = Object.freeze({car: 1.7, buggy: 2, truck: 1.8, turret: 1.5, bike: 2.3, person: 3.6, rig: 2.6, gunship: 2.8});
 // Each stage's ground: its picture and tint, the banks at its sides, its light, and the haze far off.
 const LANDS = Object.freeze({
   wash: {ground: 'pebbles', tint: 0xd0c8b8, tile: 30, bank: 'rock', bankTint: 0xb09a84, middle: null, sun: 0xffe2b8, haze: 0xb8a890, props: 'boulders'},
@@ -49,7 +49,7 @@ function macroTexture(name) {
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   });
   const dark = {wash: 'rgba(40,30,20,.32)', salt: 'rgba(120,110,100,.18)', ash: 'rgba(8,6,6,.45)', road: 'rgba(60,40,24,.3)'}[name];
-  const light = {wash: 'rgba(220,204,170,.22)', salt: 'rgba(255,255,255,.4)', ash: 'rgba(170,166,160,.38)', road: 'rgba(230,200,160,.28)'}[name];
+  const light = {wash: 'rgba(220,204,170,.22)', salt: 'rgba(255,255,255,.2)', ash: 'rgba(120,96,80,.14)', road: 'rgba(230,200,160,.28)'}[name];
   for (let i = 0; i < 26; i++) blob(rand() * size, rand() * size, 40 + rand() * 110, i % 2 ? dark : light);
   ctx.lineCap = 'round';
   if (name === 'wash') {
@@ -62,7 +62,8 @@ function macroTexture(name) {
       tiled(() => { ctx.strokeStyle = 'rgba(150,140,128,.35)'; ctx.lineWidth = 2; ctx.beginPath();
         for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2; ctx.lineTo(x + Math.cos(a) * r * (.8 + (k % 2) * .3), y + Math.sin(a) * r); } ctx.stroke(); }); }
   } else if (name === 'ash') {
-    for (let i = 0; i < 30; i++) blob(rand() * size, rand() * size, 20 + rand() * 50, 'rgba(200,196,190,.3)');
+    // Soot and cinder patches, darker than the ground: light patches on dark ground read as smoke.
+    for (let i = 0; i < 30; i++) blob(rand() * size, rand() * size, 20 + rand() * 50, i % 3 ? 'rgba(10,8,8,.3)' : 'rgba(110,52,30,.16)');
   } else if (name === 'road') {
     // Ruts and old tyre tracks.
     for (let i = 0; i < 10; i++) { const x = rand() * size, w = 3 + rand() * 5;
@@ -300,13 +301,18 @@ export function createScene(win, doc) {
       group.userData.rest = arm ? arm.rotation.clone() : null;
     }
     const radius = RESCUE.radius * POINT;
-    const ring = new THREE.Mesh(new THREE.RingGeometry(radius - .35, radius, 48).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({color: 0x7affc8, transparent: true, opacity: .75, depthWrite: false, toneMapped: false}));
-    ring.position.y = .12;
-    const fill = new THREE.Mesh(new THREE.CircleGeometry(radius - .35, 48).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({color: 0x7affc8, transparent: true, opacity: .3, depthWrite: false, toneMapped: false}));
-    fill.position.y = .1;
-    group.add(ring, fill);
+    const green = (opacity, extra = {}) => new THREE.MeshBasicMaterial({color: 0x7affc8, transparent: true, opacity, depthWrite: false, toneMapped: false, ...extra});
+    const ring = new THREE.Mesh(new THREE.RingGeometry(radius - .55, radius, 48).rotateX(-Math.PI / 2), green(.75));
+    ring.position.y = .3;
+    ring.renderOrder = 2;
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(radius - .55, 48).rotateX(-Math.PI / 2), green(.35));
+    fill.position.y = .25;
+    fill.renderOrder = 2;
+    // A soft column of light over them, so a stranded person is found at a glance, and still seen under the car.
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.6, 14, 20, 1, true).translate(0, 7, 0),
+      green(.18, {side: THREE.DoubleSide, blending: THREE.AdditiveBlending}));
+    beam.renderOrder = 3;
+    group.add(ring, fill, beam);
     group.userData.ring = ring;
     group.userData.fill = fill;
     return group;
