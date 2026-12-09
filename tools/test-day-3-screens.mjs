@@ -78,7 +78,8 @@ test("the cut names the player's own keys for the lever and the slope", () => {
   assert.equal(mesaCutWords({leverUp: 'W', leverDown: 'S', slopeUp: '↑', slopeDown: '↓'}),
     'Raise the thrust lever with W to cut, lower it with S to clear a stall, and follow the survey with ↑ and ↓.');
   const cut = day3Job(37, {world: night3()}).steps.find(row => row.id === 'mesa-bore');
-  assert.doesNotMatch(cut.what, /slope controls/, 'the fallback names keys too');
+  assert.match(cut.what, /slope controls/, 'the fallback is the keyless sentence');
+  assert.doesNotMatch(cut.what, /\b[WASD]\b|[↑↓←→]|\barrow/, 'the fallback names no key: no W, A, S, D, arrows or key glyphs');
 });
 
 test('every dawn page has the panel, and the ending lines say whether the bridge was crossed', () => {
