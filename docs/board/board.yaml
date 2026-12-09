@@ -1366,7 +1366,8 @@ tasks:
     model: "sonnet"
     lane: "TOOLS"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/FACTORY-STATUS-FEED"
     needs: []
     locks: []
     details: "docs/board/cards/FACTORY-STATUS-FEED.md"
