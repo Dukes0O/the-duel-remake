@@ -46,9 +46,9 @@ How it is built:
   they are drawn only beside a passer-by, as now. Lug's day post moves to the east end of the gate yard and he takes a
   nearer seat at the bar, so that his walk to the band fits in the time. At dusk the Rattlings sit on the roofs above
   their doorsteps, on the plank road they walk by day, so no child needs a ladder: no new movement.
-- **The ledge.** The stairs to the House of Doors start inside the Stores yard. Sump, bound for the ledge, enters the yard
-  by its gate and climbs the stairs by their corners, and comes down the same way; until now he left the yard and stood
-  outside its north-east corner.
+- **The ledge.** The stairs to the House of Doors start inside the Stores yard. Sump, bound for the ledge, enters the
+  yard by its gate and climbs the stairs by their corners, and comes down the same way; until now he left the yard and
+  stood outside its north-east corner.
 - **Doors.** A walker going through a doorway lines up on its middle first, so that the back guard no longer catches a
   shoulder on the Flat Tyre's street door jamb. The crowds at the wash-house and the Flat Tyre are measured as each
   walker's arrival time, before and after.
@@ -56,3 +56,37 @@ How it is built:
 **Checks** as the card lists, with the raised arrival counts recorded in `test-open-routines` and the reason in its
 comment, `test-walk-solids` for the cut outlines, and a look at the steps and the town at each change of the part of
 day.
+
+**Found while building (Claude, 9 December 2026).**
+
+- **Doors.** Lining every walker up on a doorway's middle (within 0.2 m) jammed the Flat Tyre: fifteen drinkers could
+  not all reach the middle line in a crowd, and day to dusk fell to 31 arrivals. What the back guard, worker 4 and Lug
+  caught was a jamb. A wall's end stops a walker as a square corner as far out as his shoulder reaches, so a walker
+  half a metre off the middle of the Flat Tyre's street door counted as in line with it, caught the jamb, backed off
+  until he was in line again and caught it again. A walker now heads through a doorway only when his straight line to
+  the point 3 m beyond it keeps his shoulders half a metre inside both jambs: close to the door that is stricter than
+  the old line-up, and from 3 m out it is the same. A walker just in through a doorway carries on clear of the wall
+  before turning for his place, as one coming out already did, unless his place is nearer the door than that.
+- **Lug.** His day post is the east end of the gate yard, (8, 22), two metres clear of the walkers' line round the
+  Nest. At dusk he drinks at the bar seat by the Flat Tyre's street door, which was worker 5's, and worker 5 takes
+  Lug's old seat. Lug arrives at 112 s at day to dusk (113 s at dusk to day, 115 s at dark to dawn).
+- **The corners round the Nest.** A walker follows them as far as the point on them nearest his place and then goes
+  straight there, and inside the Nest too while he is on them: from the back passage's west mouth, which already
+  counts as the Nest, Sump walked straight across the drain pit to his shack. A walker far beyond either end of the
+  line makes for that end first: from the far side of the town the next corner lay behind the rock toe.
+- **Chain's steps in the game.** The game walks its people on outlines cut from the drawn town and the kept buildings'
+  doors, which `test-open-routines` does not load. On those outlines two rubble stones of the Rats' Nest lay at the
+  foot of the steps, and Chain stood against them. The Nest drawing leaves out the rubble at the steps' foot under the
+  wall (every other stone keeps its place) and the outlines are cut again. The Rattlings' roof seats move a metre to
+  the street side of the planks, where the outlines let a walker stand on all five roofs.
+- **Measured in the game's own walking** (the same forty people on the drawn outlines, 120 s): day to dusk 28 before,
+  31 after; dusk to day 29 and 31; dark to dawn 29 and 29. Chain and the Rattlings now arrive, and nobody who arrived
+  before stops arriving at day to dusk. What still stops walkers there is older than this card and lies off the
+  arrival check's ground: a band of clutter between the gate side and the back passage (x 13 to 15.5) where Lug and
+  the lamp guard stall or drop into the drain pit; the kept buildings' closed panels (the counting house holds Spanner
+  and Sump in, and a House of Doors wall stops Sump short of his post); the relief guard against the lamp pole by the
+  gate; Tappet and some workers between the bar and the buggy line; the outside traders, who stop at the gate chain
+  short of their posts. Those go on a new card, with the game's outlines loaded into `test-open-routines`.
+- **Still walking at 120 s on the arrival check, both at a change a player never sees:** Sump coming down from the
+  ledge to his shack at dawn (about 135 s), and the lamp guard coming off his round at dawn, who slides along the
+  Tappet office's wall for 20 s before the route search takes him round.

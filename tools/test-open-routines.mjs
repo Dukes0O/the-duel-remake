@@ -139,9 +139,9 @@ function checkTownPaths() {
   // raised Ratchet's counts to the people who arrive with that card's moved posts, its aims through doors and the
   // Stores gate and its corners on the gate side (on integration just before, 23, 40, 23, 39 and 22 arrived).
   // RATCHET-WALKS-LEFT raised them again to the people who arrive with Chain's steps, the stairs to the ledge, the
-  // plank road, the turn clear of the back passage's rock toe, the nearer posts and the walk on in through a doorway
-  // (on integration just before, 34, 40, 36, 39 and 32 arrived). Sump coming down from the ledge and the lamp guard
-  // coming off his round are still walking at dawn.
+  // plank road, the turn clear of the back passage's rock toe, the nearer posts, the walk on in through a doorway and
+  // the line through a doorway clear of both jambs (on integration just before, 34, 40, 36, 39 and 32 arrived). Sump
+  // coming down from the ledge and the lamp guard coming off his round are still walking at dawn.
   for (const [from, to, clock, baseline] of [
     ['dark', 'dawn', 0, [38, 16]],
     ['dawn', 'day', 120, [40, 16]],

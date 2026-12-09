@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createFlameMaterial,createScrapWear,scrapNoise} from '../../scrap-look.js';
-import {WALL_TOWN_ROOMS} from '../content/wall-town.js';
+import {CHAIN_STEPS, WALL_TOWN_ROOMS} from '../content/wall-town.js';
 import {TOWN_MARKET_TRACK} from '../content/wall-town-way-in.js';
 
 import scrapyardWrecks from './rats-nest-wrecks.json' with {type: 'json'};
@@ -624,14 +624,19 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     [sx - sw / 2 - .3, sx + sw / 2 + .3, sz - sd / 2 - .3, sz + sd / 2 + .3],
     [sx - sw / 2 - 1.5, sx - sw / 2, sz - .85, sz + .85],
   ];
-  let oldGround = true;
+  // Chain's steps are cut into the gate yard's south bank, and no rubble lies at their foot, where a walker steps onto
+  // them from the yard floor (RATCHET-WALKS-LEFT). The stones are still drawn in order, so every later one keeps its place.
+  const [[footX, footZ]] = CHAIN_STEPS;
+  const stepsFoot = [footX - .4, footX + 1.4, footZ - 1.3, footZ + .85];
+  let oldGround = true, rubble = false;
   const trim = (kind, geometry) => {
     if (!(oldGround && ['earth', 'frame'].includes(kind)) && kind !== 'marks') return;
+    const areas = rubble ? [...clear, stepsFoot] : clear;
     const p = geometry.attributes.position, index = geometry.index, kept = [];
     for (let i = 0; i < index.count; i += 3) {
       const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
       const xs = face.map(v => p.getX(v)), zs = face.map(v => p.getZ(v));
-      if (!clear.some(([west, east, north, south]) => Math.max(...xs) > west && Math.min(...xs) < east &&
+      if (!areas.some(([west, east, north, south]) => Math.max(...xs) > west && Math.min(...xs) < east &&
         Math.max(...zs) > north && Math.min(...zs) < south)) kept.push(...face);
     }
     geometry.setIndex(kept);
@@ -714,6 +719,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
   // Rubble at the foot of every wall: broken rock, and lumps of old concrete with their bars showing.
   {
     const random=mulberry(0x5c4ee),between=(low,high)=>low+(high-low)*random();
+    rubble = true;
     rimPoints.forEach((rim,index)=>{
       if(random()<.34)return;
       const inward=between(7.3,8.7),x=rim.x-rim.nx*inward,z=rim.z-rim.nz*inward;
@@ -728,6 +734,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
         }
       });
     });
+    rubble = false;
   }
 
   oldGround = false;

@@ -52,10 +52,17 @@ const around = (town, places, p) => {
   return places.filter(place => place.room ? place.id === room : place.within(p));
 };
 // Metres outside the door's wall (less than nought inside), and whether a walker there is in line with the gap.
+// A walker heading through a doorway is clear of it when his straight line to the point 3 m beyond it stays half a metre
+// inside both jambs where his shoulders pass them: a wall's end stops a walker as a square corner, as far out as his
+// shoulder reaches (about half a metre either side of the wall). Close to the doorway that is stricter than being in line
+// with it: half a metre off the middle, the back guard and worker 4 caught the Flat Tyre's street door jamb on their way
+// out, backed off until they were in line again and caught it again (RATCHET-WALKS-LEFT). A walker on a clear line stays
+// clear along it.
 const doorway = (door, p) => {
-  const dx = p.x - door.at.x, dz = p.z - door.at.z;
-  const out = dx * door.normal.x + dz * door.normal.z;
-  return {out, inLine: Math.abs(dx * door.normal.z - dz * door.normal.x) <= Math.max(.3, door.width / 2 - .3)};
+  const dx = p.x - door.at.x, dz = p.z - door.at.z, half = door.width / 2;
+  const out = dx * door.normal.x + dz * door.normal.z, across = Math.abs(dx * door.normal.z - dz * door.normal.x);
+  return {out, inLine: across <= Math.max(.3, half - .3),
+    clear: across <= Math.max(.3, Math.min(half - .3, (half - .5) * (3 + Math.abs(out)) / 3.5))};
 };
 const nearestDoor = (doors, cost) => doors.reduce((best, door) => cost(door) < cost(best) ? door : best);
 const aimAt = (point, target) => ({x: point.x, y: point.y, z: point.z, yaw: target.yaw,
@@ -203,14 +210,14 @@ export function wallTownWayTo(town, from, target) {
   while (shared < here.length && here[shared] === there[shared]) shared++;
   if (here.length > shared) {
     const door = nearestDoor(here.at(-1).doors, d => near(from, d.inside) + near(d.outside, target));
-    return aimAt(doorway(door, from).inLine ? door.outside : door.inside, target);
+    return aimAt(doorway(door, from).clear ? door.outside : door.inside, target);
   }
   const corner = gateWayAim(town, from, target);
   if (corner) return corner;
   if (there.length === shared) return target;
   const door = nearestDoor(there[shared].doors, d => near(from, d.outside) + near(d.inside, target));
-  const {out, inLine} = doorway(door, from);
-  return aimAt(inLine && out <= 3.4 ? door.inside : door.outside, target);
+  const {out, clear} = doorway(door, from);
+  return aimAt(clear && out <= 3.4 ? door.inside : door.outside, target);
 }
 
 export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part === 'dusk' || part === 'dark' && darkSeconds < LAST_SONG_SECONDS + extraSong;

@@ -15,7 +15,8 @@ const BEDS = [-4.6, -2.6, 2.6, 4.6];
 const home = (house, bed) => sleep('home-' + (6 + house), 38 + house * 14 + BEDS[bed], -24.4);
 // At dusk the Rattlings sit on the roofs above their doorsteps, on the plank road they run along by day: no walker
 // climbs the den's ladder, so a child sent down to a doorstep stood on a roof edge (RATCHET-WALKS-LEFT).
-const roofEdge = (house, task) => post('home-' + (6 + house), 38 + house * 14 + BEDS[1], -26.3, task, 3.6);
+// They sit a metre on the street side of the planks, where a player can stand on every one of the five roofs.
+const roofEdge = (house, task) => post('home-' + (6 + house), 38 + house * 14 + BEDS[1], -27, task, 3.6);
 // Homes 1 to 3 are the mothers' homes, with the same roof ladder at the middle of the south side.
 const motherHome = (i, task) => post('home-' + (i + 1), -44.6 + i * 16, -61.4, task);
 // Stallholders stand out in front of their own counters, facing the street: behind a counter is half a metre deep.
@@ -45,15 +46,16 @@ export const WALL_TOWN_PEOPLE = Object.freeze([
   row('bonnet-bill', 'Bonnet Bill', 'walker-3', bar(2), post('band', 157, -13.5, 'inspect'), home(2, 0)),
   row('jinx', 'Jinx', 'wim', children(0), post('nan-bus', 36, -40, 'sit'), sleep('nan-bus', 36, -40)),
   row('nan-sprocket', 'Nan Sprocket', 'auntie-solder-folk', post('nan-bus', 33, -40, 'sit'), post('nan-bus', 33, -40, 'sit'), sleep('nan-bus', 33, -40)),
-  // Lug keeps the east end of the gate yard by day, beside the passage round the Nest and clear of its walkers, and takes
-  // the bar seat by the street door at dusk, so that his walk to the band fits in the time (RATCHET-WALKS-LEFT).
-  row('lug', 'Lug', 'road-rat-lookout', post('gate-yard', 8, 22), bar(4), home(3, 0)),
+  // Lug keeps the east end of the gate yard by day, beside the passage round the Nest and clear of its walkers, and
+  // drinks at the seat by the street door, so that his walk to the bar and back fits in the time (RATCHET-WALKS-LEFT).
+  row('lug', 'Lug', 'road-rat-lookout', post('gate-yard', 8, 22), bar(8), home(3, 0)),
   row('sump', 'Sump', 'sump', post('sump-shack', -13, -6), post('house-of-doors', 138, 65, 'stand', 8), post('house-of-doors', 138, 65, 'stand', 8)),
   ...Array.from({length: 5}, (_, i) => row('rattling-' + (i + 1), 'A Rattling', 'wim',
     children(i + 1), roofEdge(i, 'sit'), sleep('rattlings-den', 56 + i * 1.5, -41, 3.6))),
+  // Worker 5 drinks at the seat Lug had before (RATCHET-WALKS-LEFT).
   ...Array.from({length: 8}, (_, i) => row('ratchet-worker-' + (i + 1), 'A worker', 'grower-' + (1 + i % 3),
     i === 7 ? post('tyre-shop', 151, -36, 'inspect') : post('buggy-line', ...BUGGIES[i], 'inspect'),
-    i < 2 ? post('band', 155 + i * 4, -11) : bar(i + 4), i < 5 ? home(i, 2) : home([3, 1, 2][i - 5], 3))),
+    i < 2 ? post('band', 155 + i * 4, -11) : bar(i === 4 ? 3 : i + 4), i < 5 ? home(i, 2) : home([3, 1, 2][i - 5], 3))),
   ...Array.from({length: 6}, (_, i) => row('ratchet-stallholder-' + (i + 1), 'A stallholder', 'walker-' + (1 + i),
     post('market', STALLS[i], -10.5, 'stand', 0, Math.PI), bar(i === 5 ? 18 : i + 12), i < 5 ? home(i, 1) : home(0, 3))),
   ...Array.from({length: 3}, (_, i) => row('ratchet-trader-' + (i + 1), 'An outside trader', 'walker-' + (5 + i),
