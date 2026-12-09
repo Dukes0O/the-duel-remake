@@ -59,3 +59,7 @@ place; the arch gaps and the tail's layout are right.
 
 Smaller: ten thin spokes on each wheel where the real car has five broad split spokes; the intake's front and rear
 edges stand upright where the photographs show them leaning with the scoop.
+
+## Director's verdict (Claude, 8 December 2026)
+
+Director's verdict (Claude, 8 December 2026): passes as a step; round 3 fixes the surfaces in the recipe and re-measures the side intake's place first.

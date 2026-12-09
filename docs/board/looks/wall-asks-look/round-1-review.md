@@ -32,3 +32,7 @@ something. Accepted, with the faults below left for a later card.**
 **Rounds.** One round on this sheet. Before it, Claude fixed two things the checks caught: the first wire came out
 over the Nest's triangle budget and was redrawn thinner, as open prisms with flat barbs; and Dunk's chair first stood
 among the town's twelve batches and was moved into a group of its own.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes. Sump's own body reads less finished than the photographed people around him; that belongs to the PEOPLE-REBUILD cards that already name him, as Spanner's body belongs to PEOPLE-REBUILD-BORROWERS-7.
