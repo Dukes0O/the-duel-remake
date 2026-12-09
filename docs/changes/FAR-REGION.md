@@ -245,7 +245,8 @@ Two merges brought it there: `6c491a1cc` (the Bowl's show, two arcade games, Day
 staff pages, among others), with one conflict in `docs/board/questions/FAR-REGION.md` (integration had recorded the
 director's answer; its text was kept, with a line on what was done), and then `7c0e27d1c` (Night 5, the home ground and
 the career's backups, among others), with none. Every check below ran again after each merge, with the same counts
-each time, except the lane tier's. Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
+each time, except the lane tier's. Integration then moved to `40722887a`, with documents only (the roster and the next
+full check's date); it is merged in too, and no check changes for it. Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
 and that merge): the four guards 4 of 4, `test-far-region` 1,419 checks, `test-far-rain` 7, `test-feature-flags` 154,
 `test-preview-launcher` 25, `test-world-composition` 65 and `test-deep-look-zone` 451 under node 22, the build, and the
 lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed on `9996e8856`, slice 3's on
