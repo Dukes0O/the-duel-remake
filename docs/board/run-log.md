@@ -359,3 +359,8 @@
 - 8 December 2026, 19:31: FAR-RAIN closed: rain on the far side of The Teeth now reads as rain, drawing and sound only, behind the dev switch far-rain; the laptop look is FAR-RAIN-LAPTOP-LOOK.
 - 8 December 2026, 20:11: ARCADE-CABINET-1 closed: Tin Town has its first arcade cabinet, with Hold the Wall paid in scrap, behind the dev switch tin-town-arcade; what is left is ARCADE-CABINET-MENDS, and Claude plays it before the switch goes on.
 - 8 December 2026, 20:55: CAR-PICTURES closed: Codex made five views each of the F40, the 959 and the 1969 Boss 429 (art library, `*/generated`); Claude passed all fifteen as reference for CAR-RECIPE.
+- 8 December 2026, 20:57: RELEASE-COVER-RULE-19 closed: the status page's release answer now follows rule 19 and names what is left open.
+- 8 December 2026, 20:57: SHOW-NIGHT-CHALLENGE closed: the design is settled and stays in its card file, with five build cards in the backlog.
+- 8 December 2026, 20:57: DOCS-STORY-CHECKS-TIDY closed: the story, town, lesson and check pages now describe the current ways.
+- 8 December 2026, 20:57: JANITOR-RETIRED closed: unreached town files, two Lab models, dead scene names and 96 old look pictures are gone.
+- 8 December 2026, 20:57: P4-AUDIO-PIN-TODAY closed: each released sound is now recorded one by one, so a new sound needs no test change.

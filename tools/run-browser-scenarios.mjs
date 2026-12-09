@@ -435,13 +435,13 @@ export const QUIET_SCENARIOS = Object.freeze([
   ...REALTIME_SCENARIOS,
   'arena-ambush-alley', 'arena-fuel-run', 'arena-pit', 'arena-shove',
   'armor-kit-visuals', 'arsenal-core', 'blackiron', 'combat-armor-frame-pacing',
-  'combat-ramming', 'convoy-frames', 'convoy-raid', 'convoy-tanker-art',
-  'crew-fighters', 'deep-frames', 'everburn-frames', 'fire-view', 'first-person-gear', 'first-person-polish', 'frame-pacing',
+  'combat-ramming', 'convoy-frames', 'convoy-raid',
+  'crew-fighters', 'deep-frames', 'everburn-frames', 'fire-view', 'first-person-gear', 'frame-pacing',
   'grand-prix', 'gunn', 'harbour-night', 'hidden-road-discovery',
   'onfoot-camera-choice', 'p4-daynight', 'p4-snow', 'polish-arena', 'polish-flame',
   'rustwall', 'rustwall-frame', 'sal-art', 'salt-flats', 'scrapdome',
   'scrapdome-review', 'tin-town-gate-road', 'track-kits',
-  'vesper-art', 'wasteland-beta',
+  'wasteland-beta',
 ]);
 
 // QA-NIGHT-TIMING-ALONE: these frame-time scenarios belong to the night's frame stage, which refuses to start with

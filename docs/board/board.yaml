@@ -1236,32 +1236,6 @@ tasks:
     locks: []
     details: "docs/board/cards/TOWN-SWITCH-SPLIT.md"
 
-  - id: DOCS-STORY-CHECKS-TIDY
-    title: "Story, town, lesson and check docs teach the current ways: head notes, the second-version lessons only, one release gate"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "DESIGN"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/DOCS-STORY-CHECKS-TIDY"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DOCS-STORY-CHECKS-TIDY.md"
-
-  - id: RELEASE-COVER-RULE-19
-    title: "The status page's release answer follows rule 19, or says why it is stricter"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/RELEASE-COVER-RULE-19"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RELEASE-COVER-RULE-19.md"
-
   - id: RUNNER-RETIRE-OLD
     title: "Remove the merge tier, the wide value, runSuites, --changed-since, the frozen suite order and integrate-lane.mjs"
     owner: "codex"
@@ -1274,32 +1248,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/RUNNER-RETIRE-OLD.md"
-
-  - id: P4-AUDIO-PIN-TODAY
-    title: "Record the sound bank's fingerprint once over today's bank and drop the exclusion lists"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/P4-AUDIO-PIN-TODAY"
-    needs: []
-    locks: []
-    details: "docs/board/cards/P4-AUDIO-PIN-TODAY.md"
-
-  - id: JANITOR-RETIRED
-    title: "Delete the dead scene names, the October test audit, the six kept change notes, the unreached town files and the Lab's unloaded models; trim the look sheets"
-    owner: "codex"
-    model: "sol"
-    cloud: "yes"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/JANITOR-RETIRED"
-    needs: []
-    locks: []
-    details: "docs/board/cards/JANITOR-RETIRED.md"
 
   - id: SWITCHES-SETTLED-SWEEP
     title: "Remove the off branches of switches that are on for good, the three lesson switches first"
@@ -1386,17 +1334,68 @@ tasks:
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-EGG-LOCK.md"
 
-  - id: SHOW-NIGHT-CHALLENGE
-    title: "A Show Night challenge from inside the Scablands: a friendly rivalry with rivals or his own townsfolk (design, then cards)"
+  # The Show Night challenge's five build cards, from SHOW-NIGHT-CHALLENGE (its card, section 10). Each card's checks
+  # are on its own page: the four guards, tools/test-bowl-challenge.mjs or tools/test-open-challenge.mjs, the older
+  # suites that name what it changes, and npm run build. BOUT and WAGON pay or save, so each gets one review.
+  - id: SHOW-NIGHT-CHALLENGE-BOUT
+    title: "Show Night challenge 1: a bout at the Bowl, one event against one challenger, run, settled and paid, with Go again"
     owner: "claude-cloud"
     cloud: "yes"
-    lane: "DESIGN"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-EGG-LOCK]
+    locks: [bowl-night, bowl-rivals, bowl-screens]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-BOUT.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-WAGON
+    title: "Show Night challenge 2: Cinder, Lug and the show's rivals challenge him, Big Mo's bill on the board, and Big Mo's wagon to the Bowl and back"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-BOUT]
+    locks: [busy-game-files, sound-bank, walk-solids]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-WAGON.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-CANNON
+    title: "Show Night challenge 3: the loser of every bout goes out of Big Mo's forfeit cannon into the tyres"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-BOUT]
+    locks: [bowl-night, sound-bank]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-CANNON.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-HOME
+    title: "Show Night challenge 4: Slack, Dace, Finch and Mr Penny challenge him at Home Ground, the home crowd, and the trophy board by his gate"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-WAGON]
+    locks: [sound-bank, walk-solids]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-HOME.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-RADIO
+    title: "Show Night challenge 5: a standing challenge on Tin Town's set, a Tin Town bout as a good turn, and no load to the Bowl"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Show Night challenge, on branch cloud/SHOW-NIGHT-CHALLENGE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE.md"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-WAGON, RADIO-CALLS, RADIO-GOODWILL]
+    locks: [sound-bank]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-RADIO.md"
 
   # The radio's fifteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
   # answers of 8 December. The first two wait until the director has taken the revised summary to Kyle.
