@@ -13,3 +13,7 @@ director judges.
 Measured in the same scene, the tip ranged from about -9 degrees to +9 degrees. The walking measure of the card (four
 pushers, 1.0 to 3.5 m of travel) gave -9 to 0 degrees, so the positive side belongs to this scene, where the walker is
 moved by hand instead of by the game. Not chased further.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes. From the chase camera's height the barrow tips only slightly between the low and high points of the stride, the wheel stays down, and her hands hold the handles in both (4/5). Left: the hips drop 9 to 10 cm a stride (a real walk drops 4 to 5), and Dace's ladle. Both go to the people's motion line as What is left.
