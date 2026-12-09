@@ -1,4 +1,4 @@
-# Integrator (seat name: picked at its next start)
+# Integrator (seat name: Tamsin)
 
 **Purpose.** Merge every finished hand-back into `integration/wasteland`, and close its card.
 

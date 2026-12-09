@@ -9,8 +9,8 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 | Role | Seat name | Who (session title or task) | Model and effort | Sheet |
 | --- | --- | --- | --- | --- |
 | Director | Juno | the laptop session "Director Juno: direction, cards and the board" | Opus, high | [director.md](director.md) |
-| Integrator | picked at its next start | the laptop session "Integration: merge the lanes' hand-backs" | Sonnet, medium | [integrator.md](integrator.md) |
-| Look judge | picked at its next start | the laptop session "Look judge: score every look sheet" | Opus, high | [look-judge.md](look-judge.md) |
+| Integrator | Tamsin | the laptop session "Integrator Tamsin: merge the lanes' hand-backs" | Sonnet, medium | [integrator.md](integrator.md) |
+| Look judge | Argus | the laptop session "Look judge Argus: score every look sheet" | Opus, high | [look-judge.md](look-judge.md) |
 | Watcher | picked at its next start | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | [watcher.md](watcher.md) |
 | Session keeper | picked at its next start | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
 
@@ -23,7 +23,8 @@ messaging other staff.
 **Who writes in this folder (Kyle, 9 December 2026).** Only the director edits `docs/roles/`, so no other seat leaves
 an uncommitted file in a checkout that merges. Every other seat and every contractor posts to the director on the
 bulletin instead: a seat name and session title, a check-in, or a lesson
-(`node tools/board.mjs post <seat> director "Lesson: ..." 8`). The bulletin lives on its own branch and a post
+(`node tools/board.mjs post claude claude "<Seat name>, <role>: Lesson: ..." 8`; the bulletin knows only claude, codex,
+kyle and all, so the seat's name starts the words). The bulletin lives on its own branch and a post
 changes no checkout. The director sweeps these posts into the roster, the sheet headings and `lessons.md`.
 
 ## Contractors
