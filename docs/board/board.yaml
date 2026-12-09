@@ -1396,6 +1396,69 @@ tasks:
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE.md"
 
+  # The Show Night challenge's five build cards, from SHOW-NIGHT-CHALLENGE (its card, section 10). Each card's checks
+  # are on its own page: the four guards, tools/test-bowl-challenge.mjs or tools/test-open-challenge.mjs, the older
+  # suites that name what it changes, and npm run build. BOUT and WAGON pay or save, so each gets one review.
+  - id: SHOW-NIGHT-CHALLENGE-BOUT
+    title: "Show Night challenge 1: a bout at the Bowl, one event against one challenger, run, settled and paid, with Go again"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-EGG-LOCK]
+    locks: [bowl-night, bowl-rivals, bowl-screens]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-BOUT.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-WAGON
+    title: "Show Night challenge 2: Cinder, Lug and the show's rivals challenge him, Big Mo's bill on the board, and Big Mo's wagon to the Bowl and back"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-BOUT]
+    locks: [busy-game-files, sound-bank, walk-solids]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-WAGON.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-CANNON
+    title: "Show Night challenge 3: the loser of every bout goes out of Big Mo's forfeit cannon into the tyres"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-BOUT]
+    locks: [bowl-night, sound-bank]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-CANNON.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-HOME
+    title: "Show Night challenge 4: Slack, Dace, Finch and Mr Penny challenge him at Home Ground, the home crowd, and the trophy board by his gate"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-WAGON]
+    locks: [sound-bank, walk-solids]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-HOME.md"
+
+  - id: SHOW-NIGHT-CHALLENGE-RADIO
+    title: "Show Night challenge 5: a standing challenge on Tin Town's set, a Tin Town bout as a good turn, and no load to the Bowl"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "backlog"
+    needs: [SHOW-NIGHT-CHALLENGE-WAGON, RADIO-CALLS, RADIO-GOODWILL]
+    locks: [sound-bank]
+    flag: "show-night-challenge"
+    details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-RADIO.md"
+
   # The radio's fifteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
   # answers of 8 December. The first two wait until the director has taken the revised summary to Kyle.
   - id: RADIO-DESIGN
