@@ -62,13 +62,17 @@ export function stepClimbers(duel, night) {
   if (up && state.bowlRampPass) event.climbed = true;
   if (!up && state.lateral <= ramp.from) event.climbed = false;
   const most = BOWL_CLIMB_MOST[night.cpuDifficulty] ?? BOWL_CLIMB_MOST.medium;
-  let following = state.opponents.filter(truck => truck.bowlClimb).length;
+  let following = state.opponents.filter(truck => truck.bowlClimb && truck.bowlClimb !== 'descend').length;
   event.rivals.forEach((entry, index) => {
     const truck = state.opponents[index], participant = state.arena.participants[index + 1];
     if (!truck) return;
     if (entry.out) { truck.bowlClimb = null; return; }
     if (!truck.bowlClimb) {
-      if (event.climbed && up && following < most && participant.targetId === 'player') { truck.bowlClimb = 'approach'; following++; }
+      // Thrown up there with the driver on the floor, it has its own way back: down the ramp.
+      const stranded = !up && !truck.airborne && truck.lateral > outside.wall && truck.lateral <= outside.back &&
+        duel.course.groundAt(truck.s, truck.lateral).y > ramp.height - 1;
+      if (stranded) truck.bowlClimb = 'descend';
+      else if (event.climbed && up && following < most && participant.targetId === 'player') { truck.bowlClimb = 'approach'; following++; }
       return;
     }
     const phase = duel.course.phase(truck.s), at = placeOf(duel, truck);
@@ -96,6 +100,13 @@ export function climbGoal(duel, actor, goal) {
   if (actor.bowlClimb === 'terrace') {
     const at = placeOf(duel, state);
     return {x: at.x, z: at.z, speedMph: goal.speedMph, boost: false, fixedLine: true};
+  }
+  // Far round the stands, it follows them to the ramp rather than aiming across the wall.
+  const length = duel.course.length, behind = ramp.s - duel.course.phase(actor.s);
+  const gap = ((behind % length) + length * 1.5) % length - length / 2;
+  if (actor.lateral > ramp.to && Math.abs(gap) > 8) {
+    const next = point(duel, actor.s + Math.sign(gap) * 10, ramp.to + 5);
+    return {x: next.x, z: next.z, speedMph: 26, boost: false, fixedLine: true};
   }
   const mouth = point(duel, ramp.s, ramp.to);
   const here = placeOf(duel, actor);

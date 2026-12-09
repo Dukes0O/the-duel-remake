@@ -314,6 +314,8 @@ export const BIG_MO = Object.freeze({
   'out.dragon-wagon': 'Dragon Wagon is out, and its fire has gone out too.',
   // BOWL-TOW: said only after the driver has dragged something up there. Nothing names the stands before it.
   'tow.car': 'That car has a better seat than I do now.',
+  'tow.bus': 'That bus has a better seat than I do now.',
+  'tow.rv': 'That camper has a better seat than I do now.',
   'tow.truck.old-bess': 'Did that truck just drag Old Bess into the crowd? Somebody give our driver a bonus!',
   'tow.truck.rust-rhino': 'Did that truck just drag Rust Rhino into the crowd? Somebody give our driver a bonus!',
   'tow.truck.big-kettle': 'Did that truck just drag Big Kettle into the crowd? Somebody give our driver a bonus!',

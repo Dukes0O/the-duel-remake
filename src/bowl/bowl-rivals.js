@@ -324,8 +324,10 @@ registerBowlEventRunner('lastTruckRolling', {
     truck.bowlClimb = null;
     // BOWL-TOW (insane mode): a rival knocked out up in the stands pays its own points, and no bonus.
     const outside = duel.course.features.bowl.outside;
-    if (duel.state.bowlTow && truck.lateral > outside.wall && truck.lateral <= outside.back)
+    if (duel.state.bowlTow && truck.lateral > outside.wall && truck.lateral <= outside.back) {
+      entry.downedInStands = true;
       scoreBowlFact(duel, {type: 'towDowned', points: BOWL_RIVAL_RULES.downedInStandsPoints});
+    }
     if (levelOf(night) === 'easy') participants[index + 1].targetId = null;
     if (wreck.creditedId === 'player') event.knockouts++;
     sayBowlLine(duel, `out.${entry.id}`);

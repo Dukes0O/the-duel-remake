@@ -9,6 +9,7 @@ import {SHOW_NIGHTS} from '../src/bowl/bowl-show.js';
 import {chooseShowWeapon} from '../src/bowl/bowl-weapons.js';
 import {TOW_RULES, inTheCrowd, towMark, towTargets} from '../src/bowl/bowl-tow.js';
 import {BOWL_CROWD_RAMP} from '../src/bowl/bowl-crowd-ramp.js';
+import {bowlHealthLoss} from '../src/bowl/bowl-weapons.js';
 import {createBowlStadium} from '../src/bowl/bowl-stadium.js';
 import {BIG_MO, BOWL_RESULTS} from '../src/bowl/bowl-lines.js';
 import {bowlTowControlLine} from '../src/bowl/bowl-hud.js';
@@ -246,6 +247,62 @@ function lastTrucks(options = {}) {
   ok(said(run, 'tow.again'), 'and says nothing about one');
 }
 
+// Knocked out for real (the checks above only mark a rival out): the arena leaves the wreck where the driver pulls it.
+{
+  const run = lastTrucks(), {state, course} = run, outside = course.features.bowl.outside, truck = state.opponents[0];
+  run.standAtRamp(0);
+  truck.combatWreckTimer = 0;
+  bowlHealthLoss(run.duel, truck, 2, 'player');
+  wait(run, .5);
+  ok(truck.combatWrecking && state.bowlNight.event.rivals[0].out, 'knocked out by the arena's own rule');
+  haul(run);
+  wait(run, 1);
+  ok(truck.lateral > outside.wall + .5 && inTheCrowd(course, state.bowlTow.things['rival-0']),
+    `the wreck lies up in the stands (${truck.lateral.toFixed(1)} m out)`);
+  equal([delivered(run).length, state.bowlNight.towBonus?.rival], [1, state.bowlNight.event.rivals[0].id], 'delivered and paid');
+
+  // A bus has its own line.
+  const bus = lastTrucks();
+  const prop = bus.course.features.crushables.find(entry => entry.sourceKind === 'bowlBus' && !entry.bowlCrushGroup) ??
+    bus.course.features.crushables.find(entry => entry.sourceKind === 'junkCar');
+  ok(BIG_MO['tow.bus'].includes('bus') && BIG_MO['tow.rv'].includes('camper') && prop, 'a bus and a camper are named as they are');
+}
+
+// Knocked out up in the stands: its own points, it stays there, and the hook cannot sell it to the crowd.
+{
+  const run = lastTrucks(), {state, course} = run, outside = course.features.bowl.outside, truck = state.opponents[0];
+  const lateral = outside.wall + 5, y = course.groundAt(AT, lateral).y;
+  run.standAtRamp(0);
+  Object.assign(truck, {lateral, prevLateral: lateral, groundHeight: y, _jumpY: y, combatWreckTimer: 0});
+  const before = state.bowlNight.event.score;
+  bowlHealthLoss(run.duel, truck, 2, 'player');
+  wait(run, 1);
+  ok(truck.lateral > outside.wall + .5, `it stays in the stands (${truck.lateral.toFixed(1)} m out)`);
+  ok(state.bowlNight.event.score >= before + 200, 'and pays its 200 points');
+  place(run, AT - 9, lateral, [AT, lateral]);
+  press(run);
+  wait(run, 1.5);
+  equal(state.bowlTow.phase, 'towing', 'the driver can still hook it');
+  press(run);
+  equal([delivered(run).length, state.bowlNight.towBonus ?? null], [0, null], 'but nothing was pulled into the crowd');
+}
+
+// A rival thrown up there with the driver on the floor drives back to the ramp and down.
+{
+  const run = lastTrucks({cpuDifficulty: 'hard'}), {state, course} = run, outside = course.features.bowl.outside;
+  const truck = state.opponents[0], lateral = outside.wall + 6, s = AT - 30, y = course.groundAt(s, lateral).y;
+  Object.assign(truck, {s, prevS: s, lateral, prevLateral: lateral, groundHeight: y, _jumpY: y, speedMph: 0});
+  place(run, 40, 0);
+  let down = null;
+  for (let i = 0; i < 30 / dt && state.status === 'racing' && down === null; i++) {
+    state.armor = state.maxArmor;
+    run.duel.setInput({throttle: 0, steer: 0, brake: 0});
+    run.duel.step(dt);
+    if (truck.lateral <= BOWL_CROWD_RAMP.from) down = i * dt;
+  }
+  ok(down !== null, `it comes down (${down === null ? `still ${truck.lateral.toFixed(1)} m out` : `after ${down.toFixed(1)} s`})`);
+}
+
 // The ramp: 25 mph at its foot goes up, slower rolls back.
 for (const [mph, up] of [[19, false], [32, true]]) {
   const run = show(), {state, course} = run;
@@ -324,8 +381,19 @@ for (const [mph, up] of [[19, false], [32, true]]) {
   earn();
   equal(scrap('Gratian'), before + BOWL_TOW_BONUS, 'and once');
   app.leaveShowNight('menu');
+  ok(!app.duel.state.bowlTow && !app.duel.state.bowlNight, 'leaving the night takes the hook with it');
   ok(app.startShowNight(1, {cpuDifficulty: 'easy'}) && app.duel.state.bowlNight.towBonusPaid === true, 'played again, the night knows it was paid');
   app.leaveShowNight('menu');
+
+  // A bonus that could not be saved waits, and is saved the next time the game passes by.
+  ok(app.startShowNight(2, {cpuDifficulty: 'easy'}), 'the second night');
+  const write = store.setItem, held = scrap('Gratian');
+  store.setItem = () => { throw new Error('quota'); };
+  earn();
+  ok(app.showNightRun().towBonusUnsaved && app.towBonusPending(app.player.id), 'the card says it is waiting');
+  store.setItem = write;
+  app.leaveShowNight('menu');
+  ok(!app.towBonusPending(app.player.id) && scrap('Gratian') === held + BOWL_TOW_BONUS, 'leaving the night saves it');
 
   ok(app.addPlayer('Kyle').ok, 'a second player');
   const kyle = app.player.id, gratian = app.players.players.find(player => player.name === 'Gratian').id;
@@ -336,6 +404,17 @@ for (const [mph, up] of [[19, false], [32, true]]) {
   equal([scrap('Kyle'), scrap('Gratian')], [kyleBefore + BOWL_TOW_BONUS, gratianBefore], 'which goes to Kyle alone');
   app.leaveTurnShow();
   app.dispose?.();
+}
+
+// Another floor after an insane night: nothing of the stands comes with it.
+{
+  const run = show(), {duel} = run;
+  duel.state.wastelandGateDiscovered = true;
+  duel.featureFlags = {enabled: () => false};
+  ok(duel.startArenaEvent({car: 'banshee_muscle', seed: 1989, opponents: [{car: 'dusthawk_rally'}]}), 'a Scrapdome fight starts');
+  ok(!duel.state.bowlTow && !duel.state.bowlNight, 'with no hook');
+  for (let i = 0; i < 6 / dt; i++) { duel.setInput({throttle: 1, steer: .4}); duel.step(dt); }
+  ok(duel.state.arena && Number.isFinite(duel.state.lateral), 'and runs');
 }
 
 console.log(`bowl tow: ${checks} checks passed`);

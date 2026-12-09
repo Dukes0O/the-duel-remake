@@ -350,7 +350,7 @@ export class Duel {
     if (s.mode === 'grandprix' && !grandPrix) s.mode = 'duel';
     // Show Night (src/bowl/bowl-night.js) loads each event on the Bowl; any other load ends the night.
     const bowlEvent = this._bowlEventCourse ?? null; this._bowlEventCourse = null;
-    if (!bowlEvent) delete s.bowlNight;
+    if (!bowlEvent) { delete s.bowlNight; delete s.bowlTow; }
     const original = bowlEvent ?? (grandPrix ? courseForGrandPrix(COURSE[idx]) : COURSE[idx]);
     const laps = bowlEvent ? bowlEvent.laps : this.featureFlags.enabled('lap-choice') && supportsLapChoice(COURSE[idx],s.mode)
       ? chosenRaceLaps(COURSE[idx],s.mode,this._requestedLaps,true) : original.laps;
@@ -634,6 +634,7 @@ export class Duel {
 
   _loadArena(venue, mode, opponentSpecs, job = null) {
     delete this.state.bowlNight;
+    delete this.state.bowlTow; // BOWL-TOW: another floor has no stands to tow into
     delete this.state.wildCrossing; // WILD-PLENTY: an arena has no crossing
     clearArsenalState(this);
     const s = this.state;

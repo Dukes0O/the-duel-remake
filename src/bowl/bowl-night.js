@@ -660,7 +660,10 @@ export function stepBowlNight(duel, dt) {
   if (night.phase !== 'event') return true;
   const {event} = night, runner = RUNNERS.get(event.type);
   if (event.goFadeUntil != null) {
-    if (event.goResetAt != null && night.clock + 1e-8 >= event.goResetAt) runner.reset(duel, night);
+    if (event.goResetAt != null && night.clock + 1e-8 >= event.goResetAt) {
+      releaseTow(duel); // BOWL-TOW: the next go starts with an empty cable
+      runner.reset(duel, night);
+    }
     if (night.clock + 1e-8 < event.goFadeUntil) return true;
     event.goFadeUntil = null;
   }

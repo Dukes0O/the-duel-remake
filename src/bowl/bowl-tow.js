@@ -23,7 +23,7 @@ export const TOW_CUES = Object.freeze({fire: 'bowl.hook.fire', bite: 'bowl.hook.
   letgo: 'bowl.hook.letgo', delivered: 'bowl.secret.cheer', bonus: 'bowl.purse'});
 
 const newTow = () => ({phase: 'idle', held: false, id: null, kind: null, time: 0, length: TOW_LENGTH,
-  trail: [], snag: 0, rest: 0, tip: null, origin: null, things: {}, delivered: [], capMph: null});
+  trail: [], snag: 0, rest: 0, tip: null, origin: null, things: {}, delivered: [], capMph: null, pullIn: false});
 
 export function prepareTow(duel, night) {
   const state = duel.state;
@@ -148,7 +148,7 @@ function free(duel) {
     if (thing) { delete thing.bowlTowed; delete thing.contactExempt; delete thing.bowlHooked; }
   }
   Object.assign(tow, {phase: 'idle', id: null, kind: null, time: 0, trail: [], snag: 0, rest: 0, tip: null,
-    length: TOW_LENGTH, capMph: null});
+    length: TOW_LENGTH, capMph: null, pullIn: false});
 }
 
 export function releaseTow(duel, phase = 'letgo') {
@@ -164,13 +164,17 @@ function deliver(duel, night, id, kind, hooks) {
   if (tow.delivered.includes(id)) return;
   tow.delivered.push(id);
   const index = id.startsWith('rival-') ? +id.slice(6) : null;
-  const rival = index == null ? null : night.event.rivals[index].id;
+  const entry = index == null ? null : night.event.rivals[index];
+  const rival = entry?.id ?? null;
   const points = hooks.score({type: 'towDelivery', points: TOW_RULES.points[kind]});
   duel.emit({bowlDelivered: {what: kind, points, rival}, bowlTowCue: TOW_CUES.delivered});
   night.event.trickPopups = [{notice: 'INTO THE CROWD!', detail: `+${points}`, at: night.clock}];
-  // Big Mo asks for a bonus only in a night that has one left to pay.
-  const bonus = kind === 'truck' && !night.towBonus && !night.towBonusPaid;
-  hooks.say(duel, kind !== 'truck' ? 'tow.car' : bonus ? `tow.truck.${rival}` : 'tow.again', {once: true});
+  // Big Mo asks for a bonus only in a night that has one left to pay, and never for a truck knocked out up there.
+  const bonus = kind === 'truck' && !entry.downedInStands && !night.towBonus && !night.towBonusPaid;
+  const big = kind === 'bus' && propsOf(duel.course).find(prop => prop.id === id)?.sourceKind;
+  const line = kind === 'truck' ? bonus ? `tow.truck.${rival}` : 'tow.again'
+    : big === 'bowlRv' ? 'tow.rv' : kind === 'bus' ? 'tow.bus' : 'tow.car';
+  hooks.say(duel, line, {once: true});
   if (!bonus) return;
   night.towBonus = night.event.towBonus = {rival, scrap: TOW_RULES.bonusScrap};
   duel.emit({bowlTowBonus: {...night.towBonus}, bowlTowCue: TOW_CUES.bonus});
@@ -221,7 +225,8 @@ export function stepTow(duel, night, dt, hooks) {
   if (state.combatWrecking) { releaseTow(duel); return; }
   if (press) {
     if (tow.phase !== 'idle') {
-      const id = tow.id, kind = tow.kind, there = tow.phase === 'towing' && inTheCrowd(duel.course, tow.things[id]);
+      const id = tow.id, kind = tow.kind;
+      const there = tow.phase === 'towing' && tow.pullIn && inTheCrowd(duel.course, tow.things[id]);
       releaseTow(duel);
       if (there) deliver(duel, night, id, kind, hooks);
       return;
@@ -245,13 +250,16 @@ export function stepTow(duel, night, dt, hooks) {
     if (!thing) { free(duel); return; }
     place(duel, thing.id, thing);
     Object.assign(tow, {phase: 'towing', time: 0, trail: [], snag: 0, rest: 0,
-      length: Math.max(TOW_LENGTH, Math.hypot(from.x - thing.x, from.z - thing.z))});
+      length: Math.max(TOW_LENGTH, Math.hypot(from.x - thing.x, from.z - thing.z)),
+      // A thing already lying in the crowd has not been pulled there until it has been out of it.
+      pullIn: !inTheCrowd(duel.course, tow.things[thing.id])});
     emit(duel, 'bite', tow.kind);
     return;
   }
   tow.length = Math.max(TOW_LENGTH, tow.length - TOW_RULES.reelMps * dt);
   follow(duel, tow, from, dt);
   const thing = tow.things[tow.id];
+  if (!inTheCrowd(duel.course, thing)) tow.pullIn = true;
   tow.tip = {x: thing.x, y: thing.y + .6, z: thing.z};
   // The weight on the cable: the truck eases down to the share of its speed it keeps; nitro lifts it as ever.
   tow.capMph = TOW_RULES.topMph * TOW_RULES.share[tow.kind];
@@ -262,7 +270,7 @@ export function stepTow(duel, night, dt, hooks) {
     hooks.say(duel, 'tow.snapped');
     return;
   }
-  if (tow.rest >= TOW_RULES.restSeconds && inTheCrowd(duel.course, thing)) {
+  if (tow.rest >= TOW_RULES.restSeconds && tow.pullIn && inTheCrowd(duel.course, thing)) {
     const id = tow.id, kind = tow.kind;
     releaseTow(duel);
     deliver(duel, night, id, kind, hooks);
