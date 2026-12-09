@@ -11,13 +11,17 @@
 // PAD-ARCADE-AND-PAUSE: a pad plays too. Each frame the launcher asks `padControls()` what the controllers hold, read by the app
 // through the arcade's controls (src/input-contexts.js), and turns each control pressed or let go into the key it
 // stands for, which it then treats as that key.
+// A game for two says so in its `score` and `over` messages, which then carry the second player's score as `second`: the
+// board takes both rows, and the second player is asked for their initials when their score earns a place. A game whose
+// monster or cart is out may ask `{arcade: 'continue', player}`; the cabinet answers `{arcade: 'continued', player, ok}`
+// once the land has taken the price again (`continued(player)` below says whether it did).
 //
 // `done(index)` closes the talk: 0 when the go was played, 1 when the player left before it started, so the open land
 // gives the go's scrap back. The boards are kept in the browser's game storage under each game's own key
 // (src/arcade/cabinet-rule.js), in no player's profile.
 import {arcadeGame, gamePage} from '../../arcade/registry.js';
-import {INITIALS, LETTERS, cleanInitials, cleanScore, placeFor, readBoard, stepLetter, withScore,
-  writeBoard} from './cabinet-rule.js';
+import {INITIALS, LETTERS, MOST_CONTINUES, cleanInitials, cleanScore, placeFor, readBoard, stepLetter, withScore,
+  withSecond, writeBoard} from './cabinet-rule.js';
 import {createCabinetSound} from './cabinet-sound.js';
 import {COLOURS, SCREEN, drawBoard, drawNotice, drawStart} from './cabinet-draw.js';
 import {pad} from '../../arcade/kit/letters.js';
@@ -59,7 +63,7 @@ export function gameAddress(game, {initials, high, seed, muted}) {
   return base() + gamePage(game.id) + '?' + query;
 }
 
-export function mountCabinetScreen(stage, {done, begun, storage, padControls} = {}) {
+export function mountCabinetScreen(stage, {done, begun, continued, storage, padControls} = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView;
   const store = () => storage ?? browserStorage(win);
   const overlay = () => stage.querySelector('#overlay')?.dataset ?? {};
@@ -116,8 +120,8 @@ export function mountCabinetScreen(stage, {done, begun, storage, padControls} = 
     owner.textContent = game ? 'Made good by ' + game.owner : '';
     root.setAttribute('aria-label', game ? game.title + ', the arcade cabinet' : 'The arcade cabinet');
     run = {cabinet, game, board, phase: game ? 'start' : 'broken', seconds: 0, left: game ? 0 : BROKEN_SECONDS,
-      letters: [...cleanInitials(cabinet.initials)], at: 0, score: 0, highlight: -1, muted: !audible(), handed: false,
-      begun: false};
+      letters: [...cleanInitials(cabinet.initials)], at: 0, score: 0, second: null, two: null, highlight: -1, highlightTwo: -1,
+      muted: !audible(), handed: false, begun: false, continues: 0};
     if (!root.isConnected) stage.append(root);
     sound.play('arcade.scrap-in');
     show();
@@ -182,12 +186,40 @@ export function mountCabinetScreen(stage, {done, begun, storage, padControls} = 
     run.result = index;
   }
 
-  function over(score) {
-    closeGame();
-    keepScore(score);
-    if (run.highlight >= 0) sound.play('arcade.high-score');
+  // The second player's initials: asked for when their score earns a row once the first player's is on the board.
+  function keepSecond() {
+    const two = run.two, latest = readBoard(store(), run.game);
+    const {board, places} = withSecond(latest, {initials: two.letters.join(''), score: two.score}, run.highlight);
+    run.board = board;
+    run.highlight = places[0];
+    run.highlightTwo = places[1];
+    if (places.some(place => place >= 0)) writeBoard(store(), board, run.game);
+    run.two = null;
     run.phase = 'board';
     run.left = BOARD_SECONDS;
+  }
+
+  function over(score, second) {
+    closeGame();
+    keepScore(score);
+    if (second != null) run.second = cleanScore(second);
+    if (run.highlight >= 0) sound.play('arcade.high-score');
+    // The first player's row is on the board already; the second is put on once they have said their initials.
+    if (run.second != null && placeFor(run.board, run.second) >= 0) {
+      run.two = {score: run.second, letters: [...'AAA'], at: 0, since: run.seconds};
+      run.at = 0;
+      run.phase = 'second';
+      return;
+    }
+    run.phase = 'board';
+    run.left = BOARD_SECONDS;
+  }
+
+  // A game asks for another go for a monster or a cart that is out. The land takes the price, or says it cannot.
+  function askContinue(player) {
+    const ok = run.phase === 'play' && run.continues < MOST_CONTINUES && continued?.(player) === true;
+    if (ok) run.continues++;
+    post({arcade: 'continued', player, ok});
   }
 
   function hear(event) {
@@ -201,8 +233,12 @@ export function mountCabinetScreen(stage, {done, begun, storage, padControls} = 
       post({arcade: 'muted', muted: run.muted});
       if (!shown) post({arcade: 'pause'});
     }
-    else if (data.arcade === 'score' && run.phase === 'play') run.score = cleanScore(data.score);
-    else if (data.arcade === 'over' && (run.phase === 'play' || run.phase === 'loading')) over(data.score);
+    else if (data.arcade === 'score' && run.phase === 'play') {
+      run.score = cleanScore(data.score);
+      if (data.second != null) run.second = cleanScore(data.second);
+    }
+    else if (data.arcade === 'continue') askContinue(data.player === 1 ? 1 : 0);
+    else if (data.arcade === 'over' && (run.phase === 'play' || run.phase === 'loading')) over(data.score, data.second);
   }
   win.addEventListener('message', hear);
 
@@ -263,10 +299,12 @@ export function mountCabinetScreen(stage, {done, begun, storage, padControls} = 
     if (run.phase === 'done') return;
     if (run.phase === 'start') return drawStart(ctx, {game: run.game, letters: run.letters, at: run.at, seconds: run.seconds});
     if (run.phase === 'loading') return drawNotice(ctx, ['STARTING ' + run.game.title.toUpperCase()], run.seconds);
+    if (run.phase === 'second') return drawStart(ctx, {game: run.game, letters: run.two.letters, at: run.at, seconds: run.seconds,
+      label: 'PLAYER 2 INITIALS', go: 'SPACE OR ENTER KEEPS THEM'});
     if (run.phase === 'broken') return drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR SCRAP COMES BACK'], run.seconds);
-    if (run.phase === 'board') drawBoard(ctx, run.board, {highlight: run.highlight, seconds: run.seconds, game: run.game,
+    if (run.phase === 'board') drawBoard(ctx, run.board, {highlight: [run.highlight, run.highlightTwo], seconds: run.seconds, game: run.game,
       foot: [run.highlight === 0 ? 'A NEW HIGH SCORE!' : run.highlight > 0 ? 'YOU MADE THE BOARD!' :
-        'YOUR SCORE ' + pad(run.score), 'FIRE: BACK TO TIN TOWN']});
+        'YOUR SCORE ' + pad(run.score), run.second != null ? 'PLAYER 2 ' + pad(run.second) : '', 'FIRE: BACK TO TIN TOWN']});
   }
 
   function step(now) {
@@ -296,7 +334,7 @@ export function mountCabinetScreen(stage, {done, begun, storage, padControls} = 
     // ARCADE-CABINET-MENDS: the go has started once its game is playing on the screen; the outing is told, so that a
     // quit or a save from here on keeps the go spent (docs/ARCADE.md). A go on its board, or ended as played, has
     // started too, even if its game skipped straight to `over`. Asked again until the game takes it.
-    const started = run.phase === 'play' || run.phase === 'board' || (run.phase === 'done' && run.result === PLAYED);
+    const started = run.phase === 'play' || run.phase === 'second' || run.phase === 'board' || (run.phase === 'done' && run.result === PLAYED);
     if (started && !run.begun) run.begun = begun?.() === true;
     // The talk closes and the open land hears how. Asked again until the game takes it.
     if (run.phase === 'done' && !run.handed) run.handed = done?.(run.result) !== false;
@@ -331,24 +369,40 @@ export function mountCabinetScreen(stage, {done, begun, storage, padControls} = 
   }
 
   function escape() {
+    // The second player's row is put on as it stands: they had played their go.
+    if (run.phase === 'second') {
+      keepSecond();
+      return finish(PLAYED);
+    }
     if (run.phase === 'play') {
       keepScore(run.score);
+      // The second player's row, if it earns a place, goes on as AAA: they had no chance to type.
+      if (run.second != null && placeFor(run.board, run.second) >= 0) {
+        run.two = {score: run.second, letters: [...'AAA'], at: 0, since: run.seconds};
+        keepSecond();
+      }
       return finish(PLAYED);
     }
     finish(run.phase === 'board' ? PLAYED : LEFT);
   }
 
   function startKey(event) {
+    // On the second player's screen the letters are theirs; the start screen's are the first player's.
+    const letters = run.phase === 'second' ? run.two.letters : run.letters;
     const letter = /^Key([A-Z])$/.exec(event.code)?.[1];
     if (letter && LETTERS.includes(letter)) {
       if (event.repeat) return;
-      run.letters[run.at] = letter;
+      letters[run.at] = letter;
       run.at = Math.min(INITIALS - 1, run.at + 1);
     } else if (event.code === 'Backspace' || event.code === 'ArrowLeft') run.at = Math.max(0, run.at - 1);
     else if (event.code === 'ArrowRight') run.at = Math.min(INITIALS - 1, run.at + 1);
-    else if (event.code === 'ArrowUp') run.letters[run.at] = stepLetter(run.letters[run.at], 1);
-    else if (event.code === 'ArrowDown') run.letters[run.at] = stepLetter(run.letters[run.at], -1);
-    else if (START_KEYS.includes(event.code) && !event.repeat) openGame();
+    else if (event.code === 'ArrowUp') letters[run.at] = stepLetter(letters[run.at], 1);
+    else if (event.code === 'ArrowDown') letters[run.at] = stepLetter(letters[run.at], -1);
+    else if (START_KEYS.includes(event.code) && !event.repeat) {
+      // Players still mashing fire when the go ended must not skip the second player's initials.
+      if (run.phase !== 'second') openGame();
+      else if (run.seconds - run.two.since >= BOARD_GRACE) keepSecond();
+    }
   }
 
   // Every key while the launcher is up. Returns true when the talk underneath must not see the key.
@@ -395,7 +449,7 @@ export function mountCabinetScreen(stage, {done, begun, storage, padControls} = 
       if (!event.repeat && run.phase !== 'done') escape();
       return true;
     }
-    if (run.phase === 'start') startKey(event);
+    if (run.phase === 'start' || run.phase === 'second') startKey(event);
     else if (run.phase === 'board' && BOARD_KEYS.includes(event.code) && !event.repeat &&
       run.left < BOARD_SECONDS - BOARD_GRACE) finish(PLAYED);
     return true;

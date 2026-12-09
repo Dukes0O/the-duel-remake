@@ -10,7 +10,7 @@ import {corrugatedSurface} from './home-hens-look.js';
 import {dressTown, isTownBus, townWreck} from './wall-town-detail.js';
 import {createKeptCarry} from './wall-town-kept-look.js';
 import {roomCamera} from '../building-view.js';
-import {townBandPlaying} from '../wall-town-people-rule.js';
+import {dunkChairPlace, townBandPlaying} from '../wall-town-people-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
 import {STORY_FIGURES} from '../../jobs/story-people.js';
 
@@ -351,7 +351,6 @@ export function buildWallTown(town, inspectWalkingPart) {
     return light;
   });
   group.userData.update = (seconds = 0, night = false, phase = night ? 'dusk' : 'day', darkSeconds = 0, extraSong = 0) => {
-    placeDunkChair(phase);
     setGateClosed(phase === 'dusk' || phase === 'dark' || bellRinging);
     lit.visible = night; group.userData.night = night; bounce.value = night ? .085 : 0;
     const playing = townBandPlaying(phase, darkSeconds, extraSong);
@@ -396,21 +395,20 @@ export function buildWallTown(town, inspectWalkingPart) {
   chair.add(chairDress);
   // Dunk's chair stands at his post and faces the way he sits there (WALL-PEOPLE-POSTS gives the post no heading, so
   // he faces north, to the armoury door). Anyone seated with no seat of their own sits on the people drawing's
-  // folding stool, which stays inside this chair's seat. When the town is dark he sleeps on that spot, and the chair
-  // stands against the armoury wall beside him. Not a walking outline: walked through.
-  const dunkPost = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day.at;
+  // folding stool, which stays inside this chair's seat, and Dunk sleeps on that stool in the dark, slumped in the
+  // chair (townSleepSeat), so the chair never moves (dunkChairPlace). It is cut into the walking outlines where it is
+  // drawn (tools/ratchet-outlines.mjs), and the car meets it as townDunkPostRequest's box.
   const dunkStature = STORY_FIGURES[WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').figure].height;
   // In its own group, as the pen chair is: the town's twelve batches stay twelve.
   const dunkChair = new THREE.Group(), dunkSeat = new THREE.Mesh(woodenChair(dunkStature * .263 + .012), chairWood);
   dunkChair.name = 'Ratchet/Dunk-chair';
-  dunkSeat.userData.walkThrough = 'Dunk\'s chair';
   dunkSeat.castShadow = dunkSeat.receiveShadow = true;
   dunkChair.add(dunkSeat);
-  const placeDunkChair = phase => {
-    if (phase === 'dark') { dunkChair.position.set(dunkPost[0] - 2.5, floor, 40.62); dunkChair.rotation.y = Math.PI; }
-    else { dunkChair.position.set(dunkPost[0], floor, dunkPost[1] - .033); dunkChair.rotation.y = 0; }
-  };
-  placeDunkChair('day');
+  {
+    const at = dunkChairPlace();
+    dunkChair.position.set(at.x, floor, at.z);
+    dunkChair.rotation.y = at.heading;
+  }
   group.add(dunkChair);
   const penLamp = new THREE.PointLight(0xffc27d, 36, 10, 2);
   penLamp.position.set(at.x - origin.x - 2, at.y + 2.4, at.z - origin.z + 2);
@@ -467,9 +465,10 @@ export function buildWallTown(town, inspectWalkingPart) {
     marker.userData.lookOnly = true; marker.userData.parts = data.parts;
     group.add(marker);
   }
-  group.userData.updateRoom = (id, feet, kept, asks) => {
+  // A door held open for a town person passing through it is drawn open (townDoorHeld, RATCHET-WALKS-OUTLINES).
+  group.userData.updateRoom = (id, feet, kept, asks, held) => {
     const missing = missingTownThings(kept, asks);
-    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
+    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] && !held?.includes(way) &&
       !(id && way.startsWith(id + '/'));
     const missingKey = [...missing].join('/');
     const missingChanged = missingKey !== lastMissing;

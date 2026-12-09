@@ -1,4 +1,4 @@
-import {DAY_3_SCENES, DAY_3_WAYS, day3Bridge, day3Forge, day3FordEnd, day3Kiln, day3Ships} from '../../story/scenes/day-3.js';
+import {DAY_3_SCENES, DAY_3_WAYS, day3Bridge, day3Forge, day3FordEnd, day3HomeRadio, day3Kiln, day3Ships} from '../../story/scenes/day-3.js';
 import {applyChoice, extraHeatTonight, ledgerPageData} from '../../story/ledger.js';
 import {replaceLedgerNight, savedLedger} from '../../story/ledger-save.js';
 import {day3CrossedBridge, day3LedgerMemories} from '../../story/ledger-ui.js';
@@ -12,14 +12,20 @@ import {night1Job} from './night-1.js';
 import {GAS_RUN_PATHS, gasRunJob} from './gas-run.js';
 import {GAS_DRY_LINE, GAS_FLASH_LINE, GAS_RAID_LINES} from './gas-load-rule.js';
 import {escortCarStart, escortTruckStart} from './steps/escort.js';
-import {chooseDay3, createDay3, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads} from './day-3-rule.js';
+import {chooseDay3, createDay3, day3BendRiders, day3GaveWalkersEmber, day3HasWatch, day3Outcome, day3RaidCount, day3Roads} from './day-3-rule.js';
+import {day3Scout, day3SecondRider, plateBumpMetres, unitsOverPlate} from './day-3-scout.js';
 import {finishDay3} from './day-3-close.js';
 import {mesaCrossingPlaces, mesaDusk, mesaSteps} from './day-3-mesa.js';
 import {createMesaGround, mesaStartedEffects} from './day-3-mesa-rule.js';
 
 const DAY_3_ID = 'story-day-3';
 const mps = 30 / 3.6;
-const roadLength = 1200;
+// DAY-3-SCOUT: the well road ends 720 m along Bess's road from where she starts (36 m from the well), and the road home
+// starts 450 m from its end when the scout was stopped and 700 m from its end when he got home. Over the plate, she
+// leaves the road at the same place as the longer road home and crosses the open ground in a straight line to the road
+// 60 m short of its end, just outside Tin Town's gate (622 m, 19 m or more from every solid).
+const roadLength = 720;
+const homeLength = 700, clearHomeLength = 450, plateEnd = 60;
 const wellPath = GAS_RUN_PATHS.long.map(place => place.position);
 const east = ROAD_NET.road('east-road').points;
 const fordRoad = ROAD_NET.road('mall-boneyard-road').points;
@@ -31,6 +37,8 @@ const shipsAt = LAND.at('ships-in-sand', -60, 50);
 // hull. The gas run's own long road is unchanged.
 const shipsBend = LAND.at('ships-in-sand', -60, 70);
 const shipsWay = wellPath.map(point => Math.hypot(point.x - shipsAt.x, point.z - shipsAt.z) < 1 ? {...point, x: shipsBend.x, z: shipsBend.z} : point);
+const eastLength = pathLength(east);
+const eastAt = metres => sliceLine(east, metres, metres + .01)[0];
 
 const near = (points, at, before, after) => {
   const {along} = nearestOnLine(points, at.x, at.z);
@@ -42,7 +50,9 @@ const crossroads = {
   bridge: near(east, bridgeAt, 570, 630),
   ships: near(shipsWay, shipsBend, 600, 600),
   ford: near(fordRoad, fordAt, 130, 138),
-  home: sliceLine(east, pathLength(east) - 1100, pathLength(east)),
+  home: sliceLine(east, eastLength - homeLength, eastLength),
+  homeClear: sliceLine(east, eastLength - clearHomeLength, eastLength),
+  plate: [eastAt(eastLength - homeLength), eastAt(eastLength - plateEnd)],
 };
 const fordWidth = 3.2;
 const boatLamp = {id: 'ships-watch-lamp', position: {...night2Point(shipsAt.x + 12, shipsAt.z + 17), lamp: true}, radius: 8};
@@ -80,7 +90,7 @@ const roadPose = (points, metres) => {
 };
 // What the map and the road arrow call the end of each of Bess's roads; without a name they read "ROAD WELL/18".
 const ROAD_ENDS = {well: 'Clear of the well', bridge: 'Across the bridge', ships: 'Past the ships',
-  ford: 'Across the ford', home: 'Tin Town'};
+  ford: 'Across the ford', home: 'Tin Town', homeClear: 'Tin Town', plate: "Tin Town's gate"};
 // The kiln count is watched as Day 4 watches it (src/world/jobs/day-4.js): Cinder at the kiln mouth, the player beside
 // her and the camera behind them both. Standing at the hearth, a player faced north with the kiln behind.
 const kiln = night2Point(6027.25, 2.375);
@@ -135,10 +145,10 @@ function gasRoad(id, key, then, base, extra = {}) {
     ...extra};
 }
 
-export function day3Riders(path, amount, ridersPerRaid = 3) {
+export function day3Riders(path, amount, ridersPerRaid = 3, at = [.18, .49, .8]) {
   const points = path.map(row => row.position);
   const length = pathLength(points);
-  const shares = [.18, .49, .8].slice(0, amount);
+  const shares = at.slice(0, amount);
   const raids = shares.map((share, index) => {
     const near = sliceLine(points, length * share, length * share + 10);
     const at = near[0], next = near.at(-1), yaw = Math.atan2(next.x - at.x, next.z - at.z);
@@ -155,13 +165,30 @@ export function day3Riders(path, amount, ridersPerRaid = 3) {
 }
 
 // DAY-3-BRIDGE-FIGHT: Day 3's own riders turn on the player's car once it hits them (src/world/jobs/day-3-riders.js).
-// Day 4 builds its riders with day3Riders too, and they keep going for Bess.
-function day3RoadRiders(path, amount) {
-  const riders = day3Riders(path, amount);
+// Day 4 builds its riders with day3Riders too, and they keep going for Bess. DAY-3-SCOUT's riders at the bend are placed
+// by the same rule at their own share of the road home.
+function day3RoadRiders(path, amount, ridersPerRaid, at) {
+  const riders = day3Riders(path, amount, ridersPerRaid, at);
   return {...riders, gasRaiders: riders.gasRaiders.map(rider => ({...rider, turnsOnCar: true}))};
 }
 
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
+
+// DAY-3-SCOUT: Moss's lines for the scout on the well road, the second rider, the clear road home and the plate
+// (docs/story/day-3-pace.md, "The answer"). The scout's side is the one he rides on.
+const DAY_3_SCOUT_LINES = Object.freeze({
+  'day-3-scout.right': "Moss: There's a rider on our right, keeping pace with us. He's one of Old Smoke's scouts, and he's counting our gas.",
+  'day-3-scout.left': "Moss: There's a rider on our left, keeping pace with us. He's one of Old Smoke's scouts, and he's counting our gas.",
+  'day-3-scout.home': 'Moss: If he gets home, there will be riders waiting for us at the bend before the gate.',
+  'day-3-scout.leaving': "Moss: Don't go far. They like it when we're on our own.",
+  'day-3-scout.second-rider': "Moss: There's another one at the tank! He was waiting for you to leave us.",
+  'day-3-scout.stopped': "Moss: He flew farther than his bike did. He'll be walking home, and it's a long walk.",
+  'day-3-scout.away': "Moss: He's away, so they'll know we're coming.",
+  'day-3-scout.nobody': "Moss: There's nobody at the bend today, because their scout is still sitting in the sand by the well.",
+  'day-3-scout.word': "Moss: When word of this gets round, we'll have half the Scablands at our gate tomorrow.",
+  'day-3-plate.first': "Moss: That's one. I'm counting, and so is Cinder.",
+  'day-3-plate.last': 'Moss: That one nearly put me through the roof of the cab.',
+});
 
 function pointAlong(path, metres) {
   return sliceLine(path.map(row => row.position), metres, metres + .01)[0] ?? path.at(-1).position;
@@ -185,19 +212,26 @@ export function advanceFordGuide(worldJob, step, progress) {
   return light;
 }
 
-function prepareRoad(chapter, step) {
+// DAY-3-SCOUT: the riders at the bend come out when Bess is about 300 m along the longer road home.
+const bendShare = 300 / homeLength;
+
+function prepareRoad(chapter, step, difficulty) {
   if (step.id === 'road-ships') return {...step, ...day3RoadRiders(step.path, day3RaidCount(chapter.ledger)),
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   if (step.id === 'road-bridge') return chapter.tollPaid
     ? {...step, barriers: [], blocks: [], ashOnBridge: null,
       chapterStage: {...step.chapterStage, positions: []}, what: 'Follow Bess across the cleared bridge.'}
     : {...step, ...day3RoadRiders(step.path, 1)};
-  if (step.id === 'road-home') return {...step,
-    chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
+  if (step.id === 'road-home') {
+    const road = chapter.scoutStopped ? step.clearRoad : {...step,
+      ...day3RoadRiders(step.path, 1, 3, [bendShare]), gasRaidCount: day3BendRiders(chapter.ledger, difficulty)};
+    return {...road, chapterStage: {...road.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
+  }
+  if (step.id === 'road-plate') return {...step, chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   return step;
 }
 
-function advanceDay3(worldJob, previous, next) {
+function advanceDay3(worldJob, previous, next, {difficulty = 'medium'} = {}) {
   const step = worldJob.job.steps[previous];
   let chapter = worldJob.chapter;
   const choice = next.events.find(event => event.type === 'talkChoice');
@@ -223,12 +257,15 @@ function advanceDay3(worldJob, previous, next) {
   const road = next.events.find(event => ['day3Arrived', 'day3Wrecked', 'day3Stopped'].includes(event.type));
   if (road) {
     const wrecked = road.type === 'day3Wrecked';
-    const stopped = road.type === 'day3Stopped';
+    // DAY-3-SCOUT: a wreck on the well road, before any crossing, ends the day as the tow does; Bess does not come home
+    // full on the running board.
+    const stopped = road.type === 'day3Stopped' || wrecked && step.id === 'road-well';
     const gas = step.id === 'road-ford' ? Math.min(75, road.gas) : road.gas;
     // DAY-3-LOOKS: a run that stops ends at dawn, so the tow, the kiln count and the page are lit as a dawn.
-    chapter = {...chapter, gas, holes: road.holes ?? 0, wrecked, stopped, ...(stopped && {dawnLight: true})};
+    chapter = {...chapter, gas, holes: road.holes ?? 0, wrecked, stopped, ...(stopped && {dawnLight: true}),
+      ...(step.id === 'road-well' && {scoutStopped: road.scoutStopped === true})};
     if (wrecked || stopped) {
-      next.stepIndex = next.steps.findIndex(candidate => candidate.id === (wrecked ? 'wrecked-road' : 'towed-at-dawn'));
+      next.stepIndex = next.steps.findIndex(candidate => candidate.id === (stopped ? 'towed-at-dawn' : 'wrecked-road'));
       next.done = false;
     } else if (step.id === 'road-well') {
       next.stepIndex = next.steps.findIndex(candidate => candidate.id === `meet-${chapter.route}`);
@@ -236,10 +273,19 @@ function advanceDay3(worldJob, previous, next) {
       next.stepIndex = next.steps.findIndex(candidate => candidate.id === 'road-home');
     }
   }
+  // DAY-3-SCOUT: when the scout got home, every way onto the road home goes first through Moss's call.
+  if (next.stepIndex !== previous && !next.done && next.steps[next.stepIndex]?.id === 'road-home' &&
+      step.id !== 'home-radio' && !chapter.scoutStopped) next.stepIndex = next.steps.findIndex(candidate => candidate.id === 'home-radio');
   if (next.stepIndex !== previous && !next.done) {
     let upcoming = next.steps[next.stepIndex];
+    if (upcoming.id === 'home-radio') {
+      const home = next.steps.find(candidate => candidate.id === 'road-home');
+      upcoming = {...upcoming, scene: day3HomeRadio({gas: chapter.gas, riders: day3BendRiders(chapter.ledger, difficulty),
+        tollPaid: chapter.tollPaid === true, overPlate: unitsOverPlate}),
+        chapterStage: {...home.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
+    }
     if (upcoming.kind === 'day-3-road') {
-      upcoming = prepareRoad(chapter, upcoming);
+      upcoming = prepareRoad(chapter, upcoming, difficulty);
       next.stepState = {...next.stepState, gas: chapter.gas, holes: chapter.holes, gasLoaded: true};
     }
     if (upcoming.id === 'mesa-bore') worldJob.mesaGround = createMesaGround(chapter.opening.seed);
@@ -276,9 +322,13 @@ function advanceDay3(worldJob, previous, next) {
    const length = pathLength(step.path.map(row => row.position));
     const progress = next.stepState.roadMetres ?? 0;
     const watch = day3HasWatch(chapter.ledger, chapter.dark);
-    chapter = {...chapter, mapMarks: watch ? (step.gasRaids ?? [])
+    // The well road's scout is marked as a rider while he rides.
+    const scout = step.day3Scout && ['waiting', 'pacing', 'bolting'].includes(next.stepState.scout?.phase ?? 'waiting') &&
+      worldJob.actors.find(actor => actor.id === step.day3Scout.id);
+    chapter = {...chapter, mapMarks: [...(watch ? (step.gasRaids ?? [])
       .filter(raid => progress < raid.share * length && progress + step.speed * 60 >= raid.share * length)
-      .map(raid => ({id: raid.id, kind: 'rider', position: raid.place.position})) : []};
+      .map(raid => ({id: raid.id, kind: 'rider', position: raid.place.position})) : []),
+      ...(scout?.position ? [{id: scout.id, kind: 'rider', position: {...scout.position}}] : [])]};
     const lantern = advanceFordGuide(worldJob, step, progress);
     if (lantern) chapter = {...chapter, lantern};
   } else chapter = {...chapter, mapMarks: [], lantern: null};
@@ -331,13 +381,25 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
   const rideStart = escortCarStart(ridePath, 0, -2, 3);
   const riderTruck = {...base.actor, path: ridePath, speed: mps, start: escortTruckStart(ridePath, 3)};
   const atKiln = stage([person('cinder', kiln, 1.5, 3.9, .76)], 'dusk', null, pose(night2Point(kiln.x + 3.8, kiln.z + 6.3), Math.PI));
+  // DAY-3-SCOUT: the well road's scout, who bolts for the Ash Men's ground by the Girder Bridge, and the second rider who
+  // comes at Bess's tank if the car leaves her for long.
+  const well = gasRoad('road-well', 'well', 'meet-bridge', base, {
+    startLineId: 'day-3-loaded', what: "A scout is counting Bess's gas. Stop him, or stay with her."});
+  const scout = day3Scout(well.path.map(row => row.position), 36, bridgeAt);
+  const wellRoad = {...well, day3Scout: scout, ...day3SecondRider(scout)};
+  const plate = gasRoad('road-plate', 'plate', 'kiln-count', base, {what: "Lead Bess over the plate to Tin Town's gate."});
+  const plateRoad = {...plate, plate: {bumps: plateBumpMetres(pathLength(plate.path.map(row => row.position)))}};
+  // The road home: the longer one, with riders at the bend, when the scout got home; the clear one when he was stopped.
+  const homeRoad = {...gasRoad('road-home', 'home', 'kiln-count', base, {what: 'Keep the riders off Bess and bring her to Tin Town.'}),
+    clearRoad: gasRoad('road-home', 'homeClear', 'kiln-count', base, {startLineId: 'day-3-scout.nobody',
+      afterStartLineId: 'day-3-scout.word', what: 'Drive the last of the road with Bess to Tin Town.'})};
   return {
     id: DAY_3_ID, seed: ledger.seed, name: 'Bess goes for gas', startsAtOnce: true, escortTruck: 'big-bess',
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
     mapWays: mapWays(forgeScene), captions: {
       ...GAS_RAID_LINES, 'gas.flash': GAS_FLASH_LINE, 'gas.dry': GAS_DRY_LINE,
       'day-3-loaded': 'Moss: Bess is full. Stay with us until we are clear of the well.',
-      'day-3-last-road': 'Moss: There is nothing moving on the empty road. We are coming up to the last kilometre.',
+      ...DAY_3_SCOUT_LINES,
       'ford-wheel': "Moss: She's dropped a wheel. Show me the lantern line again and I'll pull her out.",
       'ford-free': "Moss: She's free. Keep to the lantern this time.",
       'day-3-rider-turns': 'Moss: You hit one of them, and now he is coming for your car.',
@@ -347,8 +409,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       talk('forge', forgeScene, started.spent ? 'kiln-count' : 'road-well',
         {chapterStage: forgeStage, actor: yardBess, showChapterMap: !started.spent, branches: {mesa: 'mesa-arrive'}}),
       ...mesaSteps(ledger),
-      gasRoad('road-well', 'well', 'meet-bridge', base, {
-        startLineId: 'day-3-loaded', what: 'Leave the well with Big Bess. Keep her in sight.'}),
+      wellRoad,
       talk('meet-bridge', day3Bridge({canPay: ledger.stocks.embers >= 1, rookAboard: ledger.marks.includes('rook-car-fetched')}),
         'road-bridge', {chapterStage: bridgeStage,
           branches: {'pay-toll': 'toll-grey', 'fight-bridge': 'road-bridge', 'turn-back': 'meet-ships'}}),
@@ -376,8 +437,10 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
         {chapterStage: stage([person('rell', crossroads.ford.at(-1), 3, 1)], 'dark', null, null),
           branches: {'keep-watch': 'ford-watch'}}),
       talk('ford-watch', DAY_3_SCENES.watch, 'road-home'),
-      gasRoad('road-home', 'home', 'kiln-count', base, {
-        startLineId: 'day-3-last-road', what: 'Drive the last kilometre with Bess to Tin Town.'}),
+      talk('home-radio', day3HomeRadio({gas: 100, riders: 2, tollPaid: false, overPlate: unitsOverPlate}), 'road-home',
+        {chapterStage: homeRoad.chapterStage, branches: {'take-plate': 'road-plate'}}),
+      homeRoad,
+      plateRoad,
       talk('wrecked-road', DAY_3_SCENES.wrecked, 'running-board'),
       {id: 'running-board', kind: 'day-3-ride', then: 'kiln-count', stationary: true, seconds: 6,
         what: "Ride home on Bess's running board.", speed: mps, path: ridePath, actor: riderTruck, rideEscort: 'big-bess',

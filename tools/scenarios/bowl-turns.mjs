@@ -12,6 +12,9 @@ export const page = {
     for (const name of ['Turn Kyle', 'Turn Gratian']) if (!app.addPlayer(name).ok) throw Error('Could not create a memory-only player');
     const kyle = app.players.players.find(player => player.name === 'Turn Kyle');
     if (!app.selectPlayer(kyle.id)) throw Error('Could not select the host');
+    // Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK); the host who sets up the show has found it.
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    if (!app._saveProfile()) throw Error('Could not save the host');
     app.advance(1); app.onFrame?.(app.duel.state); return true; })()`,
   frame: `(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))()`,
   saves: `(() => { const data = JSON.parse(localStorage.getItem('the-duel-players-v2') || 'null'); return JSON.stringify(data?.players.map(player => ({id: player.id, name: player.name, scrap: player.profile.wasteland?.scrap ?? 0, bests: player.profile.bowl?.bestScores ?? {}, nightsWon: player.profile.bowl?.nightsWon ?? [], credits: player.profile.credits})) ?? []); })()`,

@@ -1,9 +1,10 @@
 import {getEquippedDriverId} from '../drivers.js';
 import {getUpgradeLevels, isCarUnlocked, replacePlayerProfile} from '../progression.js';
 import {bestsOf} from '../show-board.js';
+import {wastelandUnlocked} from '../wasteland-access.js';
 import {BOWL_SOUND_CUES} from './bowl-lines.js';
 import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
-import {bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret} from './bowl-save.js';
+import {bowlSchoolRecord, foundBowlTricks, holdsBowlRecord, recordBowlSchool, recordBowlSecret} from './bowl-save.js';
 import {beginGo, createTurnShow, currentTurn, noteSettled, passKeyboard, recordGo,
   settleTurnGo, turnScoreboard, turnShowNights} from './bowl-turns.js';
 
@@ -23,8 +24,12 @@ class BowlController {
     this._pendingBowlSchool = new Map();
   }
 
+  // Show Night opens with the Wasteland's easter egg (SHOW-NIGHT-EGG-LOCK). The active player must have found the gate,
+  // or already hold a Show Night record, so nobody who played before loses it. Nothing here writes to a save.
   showNightAvailable() {
-    return this.host._switches().enabled('titan-bowl') === true;
+    if (this.host._switches().enabled('titan-bowl') !== true) return false;
+    const profile = this.host.profile;
+    return wastelandUnlocked(profile) || holdsBowlRecord(profile);
   }
 
   // A driver who has no Titan borrows the show's truck for the race only.
