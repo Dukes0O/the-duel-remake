@@ -31,8 +31,17 @@ const picture = async (context, name) => {
   await context.screenshot(name);
 };
 const drawFrames = `(async () => { const app = window.__qaApp; app.start();
-  for (let i = 0; i < 20; i++) await new Promise(resolve => requestAnimationFrame(resolve));
+  for (let i = 0; i < 30; i++) await new Promise(resolve => requestAnimationFrame(resolve));
   app.stop(); return true; })()`;
+// Run the game's own loop until something is true, then stop it.
+const liveUntil = test => `(async () => { const app = window.__qaApp; app.start();
+  for (let i = 0; i < 1800 && !(${test}); i++) await new Promise(resolve => requestAnimationFrame(resolve));
+  app.stop(); if (!(${test})) throw Error('never came: ' + ${JSON.stringify(test)}); return true; })()`;
+// The test driver stands the truck still and gives these inputs at every step.
+const driver = (input, each = '') => `(() => { const app = window.__qaApp;
+  app._driveAutopilot = function () { const duel = this.duel; ${each}
+    duel.setInput(${input}); };
+  app.autopilot = true; return true; })()`;
 
 export async function run(context) {
   await context.navigate('/tools/menu-check.html?flags=titan-bowl,bowl-insane');
@@ -67,6 +76,17 @@ export async function run(context) {
       if (i % 12 === 0) { app.onFrame?.(state); await new Promise(resolve => requestAnimationFrame(resolve)); }
     }
     return true; })()`);
+  await context.evaluate(driver('{throttle: 0, brake: 1, steer: 0, tow: false}'));
+  await context.evaluate(drawFrames);
+  await picture(context, 'insane-look-on-the-terraces');
+  // Let go up there, go back down, and look up at what was left in the crowd.
+  await context.evaluate(driver('{throttle: 0, brake: 1, steer: 0, tow: true}'));
+  await context.evaluate(drawFrames);
+  const left = await context.evaluate(`(() => { const things = Object.values(window.__qaApp.duel.state.bowlTow.things);
+    return things.length ? {s: things[0].s, lateral: things[0].lateral} : null; })()`);
+  assert.ok(left && left.lateral > 22.4, 'a car lies in the crowd');
+  await context.evaluate(driver('{throttle: 0, brake: 1, steer: 0, tow: false}'));
+  await context.evaluate(place(left.s - 6, 0, left.s, left.lateral));
   await context.evaluate(drawFrames);
   await picture(context, 'insane-look-car-in-the-crowd');
   await context.evaluate(place(ramp - 14, -4, ramp, 34));
@@ -81,42 +101,30 @@ export async function run(context) {
   await context.waitFor(racing, 'Last Truck Rolling is running', 60000);
   await context.waitFor(page.drawn, 'the Bowl is drawn again', 120000);
   await context.evaluate(freeze);
-  const hold = `(() => { const duel = window.__qaApp.duel, state = duel.state;
-    state.armor = state.maxArmor;
+  const hold = `{ const state = duel.state; state.armor = state.maxArmor;
     state.opponents.forEach((truck, index) => {
       const s = index ? 220 + index * 8 : 70, lateral = index ? 12 : 0, y = duel.course.groundAt(s, lateral).y;
+      if (truck.bowlFlight || truck.combatWrecking) return;
       Object.assign(truck, {s, prevS: s, lateral, prevLateral: lateral, speedMph: 0, pushVelocity: 0, groundHeight: y, headingError: 0});
-    });
-    return true; })()`;
-  const aimed = (seconds, shots) => `(() => { const app = window.__qaApp;
-    for (let i = 0; i < ${Math.round(seconds / dt)}; i++) {
-      ${hold};
-      app.duel.setInput({throttle: 0, brake: 0, steer: 0, sight: true, sightYaw: 0, sightPitch: -.02, shots: ${shots}, skips: 0});
-      app.duel.step(${dt});
-    }
-    app.onFrame?.(app.duel.state); return true; })()`;
+    }); }`;
+  const aim = (sight, shots) => driver(`{throttle: 0, brake: 0, steer: 0, sight: ${sight}, sightYaw: 0, sightPitch: -.02, shots: ${shots}, skips: 0}`, hold);
   await context.evaluate(place(46, 0, 90, 0));
-  await context.evaluate(aimed(.2, 0));
+  await context.evaluate(aim(true, 0));
   await context.evaluate(drawFrames);
   await picture(context, 'insane-look-sight');
-  await context.evaluate(aimed(2, 0));
-  await context.evaluate(drawFrames);
+  await context.evaluate(liveUntil('app.duel.state.bowlMissile?.locked'));
   await picture(context, 'insane-look-sight-locked');
-  await context.evaluate(aimed(.25, 1));
-  await context.evaluate(drawFrames);
+  // Fire, drop the sight, and watch the round go from behind the truck.
+  await context.evaluate(aim(true, 1));
+  await context.evaluate(liveUntil('app.duel.state.bowlMissile.flight'));
+  await context.evaluate(aim(false, 1));
+  await context.evaluate(liveUntil('(app.duel.state.bowlMissile.flight?.age ?? 9) > .42'));
   await picture(context, 'insane-look-missile-flying');
-  // Step until the burst, then draw it a few frames old.
-  await context.evaluate(`(() => { const app = window.__qaApp;
-    for (let i = 0; i < 600 && !app.duel.state.bowlMissile.burst; i++) {
-      ${hold};
-      app.duel.setInput({throttle: 0, brake: 0, steer: 0, sight: true, sightYaw: 0, sightPitch: -.02, shots: 1, skips: 0});
-      app.duel.step(${dt});
-    }
-    app.onFrame?.(app.duel.state); return true; })()`);
-  await context.evaluate(page.frame);
-  await context.screenshot('insane-look-burst');
-  await context.evaluate(aimed(1.6, 1));
-  await context.evaluate(drawFrames);
+  await context.evaluate(liveUntil('app.duel.state.bowlMissile.burst && app.duel.state.bowlNight.clock - app.duel.state.bowlMissile.burst.at > .08'));
+  await picture(context, 'insane-look-burst');
+  await context.evaluate(liveUntil('app.duel.state.bowlNight.replay?.elapsed > .5'));
   await picture(context, 'insane-look-replay');
+  await context.evaluate(liveUntil('app.duel.state.bowlNight.replay && app.duel.state.bowlNight.replay.elapsed > app.duel.state.bowlNight.replay.length - .9'));
+  await picture(context, 'insane-look-replay-hit');
   assert.deepEqual(context.issues, [], 'no page error');
 }
