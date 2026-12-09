@@ -240,8 +240,13 @@ sloped bore, `FAR_CAMERA_RISE`), `src/camera-clearance.js` (`raiseScablandsCamer
 
 ## Checks and results
 
-Slices 5 and 6's, on the final code: the branch with `integration/wasteland` at `9de671e38` merged in (it added one
-card and its board entry, nothing else). Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
+Slices 5 and 6's, on the final code: the branch at `903b4644a`, with `integration/wasteland` at `7c0e27d1c` merged in.
+Two merges brought it there: `6c491a1cc` (the Bowl's show, two arcade games, Day 3, the wall town and the factory's
+staff pages, among others), with one conflict in `docs/board/questions/FAR-REGION.md` (integration had recorded the
+director's answer; its text was kept, with a line on what was done), and then `7c0e27d1c` (Night 5, the home ground and
+the career's backups, among others), with none. Every check below ran again after each merge, with the same counts
+each time, except the lane tier's. Integration then moved to `40722887a`, with documents only (the roster and the next
+full check's date); it is merged in too, and no check changes for it. Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
 and that merge): the four guards 4 of 4, `test-far-region` 1,419 checks, `test-far-rain` 7, `test-feature-flags` 154,
 `test-preview-launcher` 25, `test-world-composition` 65 and `test-deep-look-zone` 451 under node 22, the build, and the
 lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed on `9996e8856`, slice 3's on
@@ -259,14 +264,13 @@ lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed 
 - **`tools/test-far-rain.mjs`**: 7 checks pass. **`test-feature-flags`**: 154 checks pass. **`test-preview-launcher`**:
   25 checks pass. **`test-review-evidence`**: 11 of 11, with rounds 5 and 6 and their reviews.
 - **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 2 --keep-going`):
-89 suites picked, 87 pass. Two fail, and neither is this card's:
-  - `test-full-check`: its Windows junction test calls PowerShell, which the cloud container lacks (`spawnSync pwsh
-    ENOENT`), as in every slice.
-  - `test-walk-solids`: the Night 2 walk outline's cart rows (line 234). It fails the same way on plain
-    `integration/wasteland` (slice 3's check), and integration's own batch-5 note (`2d9827996`) records it failing there
-    on the same rows.
-  - Left to the night by the tier: `test-arena-shove`, `test-convoy-tanker-art`, `test-field-battle`,
-    `test-first-person-cloth`, `test-first-person-polish`, `test-old-smoke`.
+  on the final code, 43 suites picked (only this branch's own difference from integration now), 42 pass. One fails,
+  and it is not this card's: `test-full-check`, whose Windows junction test calls PowerShell, which the cloud
+  container lacks (`spawnSync pwsh ENOENT`), as in every slice. Left to the night by the tier: `test-arena-shove` and
+  `test-convoy-tanker-art`. After the first merge it picked 42 and 41 passed, with the same one failure. Before the merge, on `58e725794`,
+  the tier picked 89 suites and 87 passed; the other failure was `test-walk-solids` (the Night 2 walk outline's cart
+  rows, line 234), which failed the same way on plain `integration/wasteland` in slice 3's check, and which
+  integration's own batch-5 note (`2d9827996`) records failing there. On the merged code it passes.
 - **`npm run build`**: passes.
 - **The round 5 look** (`tools/scenarios/far-region.mjs`, `FAR_REGION_SHEET=1`,
   `FAR_REGION_ONLY=out-of-the-tunnel,long-bottom,river-ford,top-pond,pond-from-track,pond-shore`, `FAR_REGION_BEFORE` set
@@ -274,14 +278,17 @@ lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed 
   warnings, no errors, and the saved profile is the same before and after. The sheet
   `docs/board/looks/far-region/round-5.jpg` is 264 KB, each picture beside round 4's. Claude's cloud verdict is in
   `round-5-review.md`: the 4 m meadow cannot be told from the 2 m one, and no seam shows where they meet.
+  The look judge passed round 5 on 9 December and closed that look; the laptop still owes the valley's frame time and
+  the open meadow at a low sun or in headlights.
 - **The join and the veil, with the scene's new catch** (`FAR_REGION_ONLY=join`): passes, 6 pictures, no warnings, no
   errors. Just after the join the veil was held at 1; part way it was caught at 0.695 and the picture showed 0.70;
   cleared, 0. In the cloud the fade runs slowly, as before; the catch is what makes it hold on the laptop too, and the
   director's next run there is its proof.
 - **The round 6 look** (`FAR_REGION_ONLY=reeds,top-pond`, `FAR_REGION_BEFORE` set to the same views on slice 5's code):
-  the reed view is taken after this commit and pushed with its review as `round-6.jpg`. A first run timed out waiting
-  for the rain's wet ground at the reed view while the lane tier ran beside it; its Top Pond picture, drawn with the
-  swaying reeds, showed them in place and the page logged no error.
+  passes, 2 pictures, no warnings, no errors, and the saved profile is the same before and after. The sheet
+  `docs/board/looks/far-region/round-6.jpg` is 95 KB, each picture beside round 5's. Claude's cloud verdict is in
+  `round-6-review.md`: the reeds bend from the foot up with the rain's wind, their feet still. A first run timed out
+  waiting for the rain's wet ground at the reed view while the lane tier ran beside it; run alone, it passed.
 - **Saves, money and pay:** none touched. The drive pays nothing and saves nothing, and the looks' saved profile did not
   change.
 
@@ -322,11 +329,10 @@ For the board, none of it holding this card:
 
 - **The frame time on the laptop** in the valley stays the director's (a hand drive, as FAR-RAIN's look is). Slice 5
   takes the valley from 1.30 to 1.41 million triangles a frame down to 0.91 to 1.02 million, with the same 256 to 529
-  draw calls; round 1, before the 2 m ground, drew 0.80 to 0.86 million. The swaying reeds add no triangles.
+  draw calls; round 1, before the 2 m ground, drew 0.80 to 0.86 million. The swaying reeds add no triangles. With it,
+  the look judge's one look at the open meadow at a low sun or in headlights, where a 4 m facet would show first.
 - **The look's veil on the laptop:** the scene's new catch should end the time-out the director found; the cloud cannot
   run at the laptop's frame rate, so the director's next run of `far-region` there is the proof.
-- **`test-walk-solids` fails on `integration/wasteland` itself** (Night 2's walk outline; see the checks above). Not
-  this card's.
 - **The director's slice 1 and 2 reviews are done in the cloud.** All six points of slice 1's review, the water of
   slice 2's and the Top Pond of slice 3's are met. What is left of them is the laptop's: the frame time and the colours
   on the real graphics card (the director's drive), and Maud's and Wick's faces (FAR-PEOPLE-FACES).

@@ -27,3 +27,5 @@ Pick 1 stands: the valley's open meadow goes back to a 4 m ground, with 2 m kept
 back to 4 m on the open meadow, with no cracks where the two meet; the note gives the triangles per frame before and
 after, and the look sets each valley picture beside round 4's. Then the reeds sway (3); other cars in a bore (2) only if
 it is small. Done in slice 5 (pick 1) and slice 6 (3, and 2 if small).
+Done on the branch: pick 1 in slice 5, with the look beside round 4's. Then, as the director's message of the same day
+asked, the reeds sway in slice 6; other cars in a bore were not small and stay under What is left in the change note.
