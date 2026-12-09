@@ -157,11 +157,13 @@ second player's initials screen is up, only the first player's row is kept.
 
 ## Guards and what failed in the lane
 
-On round 4's final tree (current `integration/wasteland`, 746bb1c3a, merged in), the lane run passed `src/test.js` (core), `test-replays`,
-`test-combat-replays`, `test-world-composition`, `test-arcade-games`, `test-arcade-cabinet`, `test-arcade-junk-giant`, and
-`npm run build` builds. Two suites failed, neither from this card: `tools/test-full-check.mjs` needs `pwsh`, which this
-cloud container does not have; and `tools/test-walk-solids.mjs` fails the same way on the bare tip of
-`origin/integration/wasteland` (an extracted copy of it, checked here), on the walkers' cart solids. Both go on the board.
+On round 4's tree with current `integration/wasteland` merged in again (66c14bbcd, which by then held Junk Giant round 3;
+the merge's one conflict was a blank comment line in `src/arcade/cabinet-screen.js`), the lane run passed 43 suites,
+among them `src/test.js` (core), `test-replays`, `test-combat-replays`, `test-world-composition`, `test-arcade-games`,
+`test-arcade-cabinet`, `test-arcade-junk-giant` and `test-walk-solids`, and `npm run build` builds. Two failed:
+`tools/test-full-check.mjs` needs `pwsh`, which this cloud container does not have; and `tools/test-review-evidence.mjs`,
+which integration now uses to hold every round sheet to 500 KB, failed on round 4's 560 KB sheet. The sheet is
+re-encoded at 477 KB and that suite passes on its own.
 
 ## What differs from the card
 
@@ -177,4 +179,5 @@ cloud container does not have; and `tools/test-walk-solids.mjs` fails the same w
 - The laptop's headed run of the `arcade-games` scene (Junk Giant's frame rate on a real graphics card) before it merges.
 - Kyle's eyes on round 4 in motion on the laptop: the peck's timing, a building's sink, the shards and dust, and the
   frame time on the laptop's own graphics with Performance set (measured here only in software; see "Frame time").
-- The look sheet is 560 KB, over the 500 KB advisory target; shrinking it further blurred the windows.
+- The look sheet was 560 KB; current integration's `test-review-evidence` now holds every round sheet to 500 KB, so it is
+  re-encoded at 477 KB (a little softer in the windows). Round 5's sheet replaces it.
