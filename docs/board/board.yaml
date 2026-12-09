@@ -600,6 +600,16 @@ tasks:
     locks: []
     details: "docs/board/cards/FAR-RAIN.md"
 
+  - id: FAR-RAIN-LAPTOP-LOOK
+    title: "Rain on the laptop: frame time, colours and the first minute"
+    owner: "claude"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: ["FAR-RAIN"]
+    locks: []
+    details: "docs/board/cards/FAR-RAIN-LAPTOP-LOOK.md"
+
   - id: FAR-REGION
     title: "The Far Side: a new region through the tunnel"
     owner: "claude"
