@@ -11,7 +11,7 @@ tower cannot be moved under it. What tile 7 shows is a picture whose middle is e
 by the map, the crane's mast at 55, the watchers on the right.
 
 - **A. Recompose the picture: the camera looks between the tower and the mast, so the tower stands at 45 percent with the hook
-  above it and the mast at 64; the watchers stand in a row to the right.** (Picked.) Nothing is moved in the world but the
+  above it and the mast at 65; the watchers stand in a row to the right.** (Picked.) Nothing is moved in the world but the
   watchers; the lift, the footing and the hook are as built.
 - B. Move the tower's footing nearer the crane's mast so that it stands under the jib's middle. That changes where the tower
   stands in Tin Town for every Day after, and the later nights place things by it. Against the card's "no change to the build".
