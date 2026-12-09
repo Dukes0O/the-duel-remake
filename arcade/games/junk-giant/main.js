@@ -1,18 +1,13 @@
 // JUNK GIANT's page: one go for one or two players, played with the keys, drawn and heard
-// (docs/board/cards/ARCADE-JUNK-GIANT.md and docs/ARCADE.md). The rules are rules.js; the picture is scene.js, in 3D at
-// the window's own resolution with The Duel's own models, with hud.js's words over it; the beeps are sounds.js. The kit
-// reads the keys, steps the go and talks to the cabinet, and waits for the first day's models before the go opens. The page tells the cabinet the scores as they
+// (docs/board/cards/ARCADE-JUNK-GIANT.md and docs/ARCADE.md). The rules are rules.js, the pictures and beeps screen.js;
+// the kit scales the screen, reads the keys and talks to the cabinet. The page tells the cabinet the scores as they
 // change and, a few seconds after the last monster is gone, the final scores. A monster that is out asks the cabinet
 // for another go with its punch key, and the cabinet takes the scrap and answers.
 import {startGamePage} from '../../kit/page.js';
-import {STEP_SECONDS, answerContinue, askContinue, canContinue, newGo, stepGo} from './rules.js';
-import {SOUNDS, cueFor} from './sounds.js';
-import {createScene} from './scene.js';
-import {createHud} from './hud.js';
+import {FIELD, STEP_SECONDS, answerContinue, askContinue, canContinue, newGo, stepGo} from './rules.js';
+import {SOUNDS, cueFor, drawGo, loadArt} from './screen.js';
 
-const scene = createScene(window, document), hud = createHud(document);
-// The events of the steps since the last frame, for the picture's breaking glass, dust and sparks.
-let events = [];
+loadArt();
 
 // Player 1 moves and climbs with the arrows or W, A, S, D, punches with Space and jumps with F. Player 2 moves with
 // I, J, K, L, punches with U and jumps with O: on 25 December the joystick comes through the same keys as a second set
@@ -34,7 +29,6 @@ function inputFor(set, held, pressed) {
 
 function begin(page, seed) {
   const state = {go: newGo(seed), endSeconds: 0, asked: [null, null]};
-  events = [];
   if (!state.listening) {
     state.listening = true;
     page.link.on('continued', (player, ok) => {
@@ -47,7 +41,7 @@ function begin(page, seed) {
 }
 
 startGamePage({
-  fill: true, prepare: () => scene.prepare(), stepSeconds: STEP_SECONDS, sounds: SOUNDS,
+  width: FIELD.width, height: FIELD.height, stepSeconds: STEP_SECONDS, sounds: SOUNDS,
   begin: page => begin(page, page.address.seed),
   step(state, {held, pressed}, seconds, page) {
     const go = state.go, scores = () => [go.monsters[0].score, go.monsters[1].state === 'unjoined' ? null : go.monsters[1].score];
@@ -66,7 +60,7 @@ startGamePage({
           if (state.asked[player] <= 0) { state.asked[player] = null; answerContinue(go, player, false, []); }
         }
       }
-      for (const event of stepGo(go, inputs, seconds)) { page.play(cueFor(event)); events.push(event); }
+      for (const event of stepGo(go, inputs, seconds)) page.play(cueFor(event));
       page.link.score(...scores());
       return state;
     }
@@ -78,10 +72,6 @@ startGamePage({
     return state;
   },
   draw(ctx, state, clock, page) {
-    scene.frame(state.go, events, clock, performance.now());
-    events = [];
-    const {width, height, ratio} = scene.stats();
-    hud.size(width, height, ratio);
-    hud.draw(state.go, {initials: page.address.initials, high: page.address.high}, clock);
+    drawGo(ctx, state.go, {initials: page.address.initials, high: page.address.high}, clock);
   },
 });

@@ -31,7 +31,7 @@ export const MONSTERS = Object.freeze([
   Object.freeze({id: 'henny', name: 'BIG HENNY', shrinks: 'a hen'}),
 ]);
 export const PLACES = Object.freeze(['TIN TOWN', 'THE DEAD MALL', 'RATCHETS WALL', 'THE BONEYARD']);
-export const HEALTH = Object.freeze({max: 100, drain: 1.0, struckProof: .5, stun: .4, wireStun: .7, shrink: 1.2});
+export const HEALTH = Object.freeze({max: 100, drain: .9, struckProof: .5, stun: .4, wireStun: .7, shrink: 1.2});
 export const MONSTER = Object.freeze({halfWidth: 14, height: 56, speed: 44, climb: 48, slide: 170, reach: 20, fistY: 26,
   fistHalf: 7, punchGap: .26, punchSeconds: .18, hop: 30, hopSeconds: .55, leap: 70, leapFall: 200, startX: 24, left: 16,
   right: 304, cling: 6, eat: .3, joinGap: 60, returnProof: 2});
@@ -125,7 +125,7 @@ function startDay(go, day, events) {
   go.plan = plan;
   const cols = Array.from({length: plan.towers}, () => plan.towers === 5 ? 3 : rng.int(3, 4));
   const total = cols.reduce((sum, count) => sum + count * SQUARE, 0);
-  const gap = clamp(Math.floor((TOWER.roomRight - TOWER.left - total) / plan.towers), 8, 48);
+  const gap = clamp(Math.floor((TOWER.roomRight - TOWER.left - total) / plan.towers), 8, 22);
   let left = TOWER.left;
   go.towers = cols.map((count, index) => {
     const rows = rng.int(plan.rowsLeast, plan.rowsMost);
