@@ -19,3 +19,8 @@ Honest read, by Claude (cloud line "Night 5 mends"), 9 December 2026. Pictures a
   the hearth. The name is out of the way; the panel is not this card's change.
 - The kiln-bank case reads 30 embers and 30 nights on its card, which is the settled "A cold night" count, not a fault here.
 - The hand drive and the full `story-night-5` scenario cannot finish in this container (about 1.4 frames a second), so both are owed on the laptop.
+
+## Look judge's verdict
+
+Look judge Argus, 9 December 2026: round 1 passes and the card closes. The EMBERS plate, the one-line caption and the hidden car pill are all right. One new card for the ending pages
+is on the board: `NIGHT-5-ENDING-PAGES` (the ending's name as the page's title; the paper panel off the middle of every ending picture).
