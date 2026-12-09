@@ -1,6 +1,6 @@
 # FAR-REGION: the Far Side, slices 1 and 2
 
-Status: in progress (slice 2's code is in; its look and its checks are running, and this note is rewritten when they pass)
+Status: ready to merge
 
 Claude, cloud line The Far Side, 9 December 2026. Branch `cloud/FAR-REGION`. The design is settled on the card
 (`docs/board/cards/FAR-REGION.md`, "Claude (cloud) decided, for Claude to review"), and Claude's three answers of
@@ -24,9 +24,10 @@ grass and along the track's verge, the mud's standing water, and wet earth and p
 is matte (roughness 0.76 to 0.9): rain's own wet ground (FAR-RAIN) lays the sheen and mirrors the sky in its puddles,
 and the sun never glints off the ground.
 
-**2. Darker, rougher water, and banks that follow the ground.** The river and the Top Pond are dark, with small moving
-waves, and fade out at the shore by the water's depth at each corner, so the shoreline follows the ground, not the
-mesh's edge. The ground is now a 2 m grid over the whole valley floor (it was 4 m), its heights worked out once. The
+**2. Darker, rougher water, and banks that follow the ground.** The river and the Top Pond are dark and rough, with
+small moving waves, and their reflection at a low angle is capped, so the low sun cannot glint off a reach of the river.
+They fade out at the shore by the water's depth at each corner, so the shoreline follows the ground, not the mesh's
+edge. The ground is now a 2 m grid over the whole valley floor (it was 4 m), its heights worked out once. The
 river's bank meets its channel with a foot 1.2 m wide (`FAR_LAND.bankFoot`) and no step; the Top Pond's basin rises to
 its rim and then up the shelf at the same gentle slope, with no 1 m step; the pond is drawn as rings out to 26 m, not a
 disc; the pond's bank kit stands 0.25 m into the water so that its toe is wet.
@@ -92,7 +93,46 @@ sloped bore, `FAR_CAMERA_RISE`), `src/camera-clearance.js` (`raiseScablandsCamer
 
 ## Checks and results
 
-Running on the final code; this section is filled in when they finish.
+All on `b8d50126c`, which has `integration/wasteland` at `cfb88a249` merged in. That merge had two conflicts, both
+because both lines added a dev switch (`far-side-open` here, `arcade-preview` there): the preview turns both on, and
+the switch test counts 87 and lists both.
+
+- **The four guards** (`node tools/run-tests.mjs --jobs 2 --keep-going --filter core --filter test-replays --filter
+  test-combat-replays --filter test-world-composition`): 4 of 4 pass. Core 804 passed; replay fingerprints 306 checks
+  across 34 cases, three FPS values and three runs; combat replays 12 checks across 4 encounters; world composition 65
+  checks across 32 events. Every existing replay is the same byte for byte, and no world signature was made again.
+- **Under node 22** (`npx node@22`): `tools/test-world-composition.mjs`, 65 checks pass; `tools/test-deep-look-zone.mjs`,
+  451 checks pass.
+- **`tools/test-far-region.mjs`**: 827 checks pass (665 in slice 1). Slice 1's checks stand: the switch is dev and off
+  for players; the rules' files import nothing that draws and nothing from the app; with the switch off the visit is a
+  plain Scablands drive with no mark, no bore, no region and no rain region, and the Scablands' ground grid is
+  unchanged even with the mark open; the lamps stand where they stood across the join; a car moved across keeps its
+  speed, spin, heading, armour and dents; a person on foot crosses too; a headless Titan crosses to the Far Side at
+  45 mph and back with its speed kept; mud holds a narrow tyre more than a wide one; every place and every kit piece
+  stands on its ground. Slice 2's are listed above.
+- **`tools/test-far-rain.mjs`**: 7 checks pass. **`test-feature-flags`**: 154 checks pass. **`test-preview-launcher`**:
+  25 checks pass.
+- **Older suites that name a file slice 2 changed**: `test-vehicle-grounding` (10,525 checks), `test-camera-clearance`
+  (2,093), `test-tunnels`, `test-world-hud`, `test-scablands-map` (1,805), `test-scablands-scene`, `test-open-map` and
+  `test-board` (656) pass.
+- **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 2 --keep-going`):
+  263 suites picked, 261 pass, among them every suite above. Two fail, and neither is this card's:
+  - `test-full-check`: its Windows junction test calls PowerShell, which the cloud container lacks (`spawnSync pwsh
+    ENOENT`), as in slice 1. It touches nothing this card changed.
+  - `test-walk-solids`: the Night 2 walk outline's cart rows differ from `NIGHT_2_WALK` (line 234). It fails the same
+    way, line for line, on plain `integration/wasteland` at `cfb88a249` in a separate worktree, so it is already on
+    integration.
+  - Left to the night by the tier: `test-arena-shove`, `test-circuit-layouts`, `test-convoy-tanker-art`,
+    `test-everburn-easy`, `test-field-battle`, `test-first-person-cloth`, `test-first-person-polish`,
+    `test-old-smoke`, `test-opponents`.
+- **`npm run build`**: passes.
+- **The round-2 look** (`tools/scenarios/far-region.mjs`, `FAR_REGION_SHEET=1`, `FAR_REGION_BEFORE` set to round 1's
+  pictures, memory-only browser): passes, 12 pictures, no warnings, no errors, and the saved profile is the same before
+  and after. The sheet `docs/board/looks/far-region/round-2.jpg` is 470 KB. Claude's cloud verdict is in
+  `docs/board/looks/far-region/round-2-review.md`: all six of the director's points are met, and the car's tilt in the
+  bore was the real cause of round 1's "tall and boxy" car.
+- **Saves, money and pay:** none touched. The drive pays nothing and saves nothing, and the look's saved profile did not
+  change.
 
 ## Removed
 
@@ -124,7 +164,12 @@ For the board, none of it holding this card:
       details: "docs/board/cards/FAR-PEOPLE-FACES.md"
   ```
 
-- **The frame time on the laptop** in the valley stays the director's (a hand drive, as FAR-RAIN's look is).
+- **The frame time on the laptop** in the valley stays the director's (a hand drive, as FAR-RAIN's look is). The look
+  counted 256 to 515 draw calls in the valley, as in round 1, and 1.11 to 1.36 million triangles a frame, against 0.80
+  to 0.86 million: the 2 m ground is drawn more than once a frame (the view, the mirror and the other passes). If the
+  laptop shows it, the ground can stay at 2 m near the water and the track and go back to 4 m elsewhere.
+- **`test-walk-solids` fails on `integration/wasteland` itself** (Night 2's walk outline; see the checks above). Not
+  this card's.
 - **The big map (M)** in the Far Side still shows the Scablands; only the small map draws the valley.
 - **Other cars in a ground bore** (a rival, a ghost), and road cars in the Scablands' own bores, are still tilted with
   the ground over the bore; only the player's car in the Far Side's drive takes the bore's grade. Under the Scablands'
