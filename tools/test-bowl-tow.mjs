@@ -203,7 +203,8 @@ for (const [kind, sourceKind] of [['car', 'junkCar'], ['bus', 'bowlBus']]) {
   place(run, gate - 10, lateral, [gate, lateral]);
   state.bowlTow.trail = [];
   wait(run, 1);
-  ok(state.bowlTow.phase === 'towing' && state.bowlTow.things[prop.id].y > deck - .5,
+  // The truck is in the stands too, so the car may be delivered by now; either way it must not sink through the deck.
+  ok(state.bowlTow.things[prop.id].y > deck - .5,
     `the car stays up there (${state.bowlTow.things[prop.id].y.toFixed(1)} m up)`);
 }
 
