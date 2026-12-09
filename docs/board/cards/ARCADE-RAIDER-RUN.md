@@ -85,3 +85,65 @@ independent review with memory-only storage, and the contract in `docs/ARCADE.md
   - the medal count at a stage's end.
 - A scripted player clears stage 1 on a first go about half the time.
 - The four guards and the build pass.
+
+## Design details (Claude, cloud arcade line, 9 December 2026)
+
+Built on the branch `cloud/ARCADE-RAIDER-RUN`, which carries Junk Giant's cabinet work (the second score, the continue
+messages) because Raider Run is a game for two and reads the same launcher. The mechanics are Sky Force Reloaded's, kept
+as the card lists them; everything below is the numbers and the shape.
+
+**The screen** is 240 by 320, upright, like the cabinet's own screens turned to the game. The ground scrolls down at 36
+points a second, in strips seen from straight above (`art/atlas.js`, below). The car steers in the lower two thirds at
+90 points a second and has no brakes; its guns fire on their own.
+
+**A go** is: the first stage the player has not yet cleared (or the garage first, when the player has stars to spend),
+the stage, its medal count, the garage, the next stage; the go ends when every car is wrecked. Left alone the garage
+rides out by itself after 30 seconds, so a go left alone always ends. Four stages, each on two difficulties: the Wash
+(riverbed; bikes and buggies; the war rig), the Salt Crust (the salt pan; buggies, trucks and turrets; the gunship), the
+Everburn (ash; squads of bikes and trucks; Ratchet's gate) and the Dead Mall road (everything; a double rig). The second
+difficulty of a stage opens when all four of its medals are won on the first; the next stage opens when the one before it
+is cleared.
+
+**Health and hits.** 100 health, and 15 more for each level of armour. A bullet takes 10, a ram 20, a boss's shell 15;
+a hit gives 1.2 seconds in which nothing hurts. The special weapon (Space, or U for the second car) clears the enemy
+shots, hits everything on the screen for 30 and a boss's parts for 10, and has 2 charges a stage, one more at special
+levels 2 and 4.
+
+**Stars and upgrades.** A bike drops 1 star, a buggy 2, a turret 3, a truck 5, a boss part 8 and a boss 30. The magnet
+pulls in stars within 24 points, 14 more for each level. Eight upgrades of five levels each, in the garage: the main
+gun, wing guns, side guns, homing rockets, armour, the magnet, the special weapon and the stage-opening shield. A level
+costs 30 times (level+1) to the power 1.5, rounded to 10: 30, 80, 150, 240, 340 (each upgrade costs 840 in all; a clear
+of the first stage earns about 80 to 120 stars, so the first purchases come quickly and the last take many goes).
+
+**Medals.** Down 70 per cent of the stage's raiders and turrets; down all of them; take no hit; rescue every stranded
+person (4 to 6 a stage). A raider that drives off the bottom of the screen has got away. A person is rescued by the car
+staying within 13 points for half a second at less than 30 points a second sideways: the ground carries the person past
+in about 0.7 seconds, so the car must go to meet them and hold on.
+
+**Bonus cards.** A buggy, truck or turret drops a card piece one time in 16. Three pieces of a card finish it: Lucky
+Charm (always on: stars are worth a quarter more), Thick Skin (one go: 25 more health) and Big Bang (one go: 2 more
+special charges). A one-go card is used up when a go begins.
+
+**Two players.** The second car joins the moment any of I, J, K, L, U is pressed, at no charge, and shares the first
+player's stars, upgrades and medals (the garage is the family's), with its own health and special charges. The go ends
+when both cars are wrecked. The score is one score, and `second` carries the second player's share for the board, as in
+Junk Giant.
+
+**The art.** `tools/arcade-strips-raider-run.mjs` samples the land's own height field and road net (the same functions
+the Scablands ground uses: `scablandsSurfaceHeightAt`, `distanceToNet`) over a long strip at each of four real places
+(the Wash, the Dry Dam's salt, the Everburn, the Dead Mall road), shades it from the north-west like a top-down render,
+colours it from `GROUND_COLOURS`, and writes the strips into `art/atlas.js` as a data address. The cars, trucks,
+turret, gunship and people come from The Duel's own models, rendered from above in the same Chromium pipeline as Junk
+Giant's sprites (`tools/arcade-sprites-raider-run.mjs`); the bikes, the gate and the war rig's trailer are code shapes.
+
+**Keeping stars (the cabinet's one change).** The progress is a small record, kept under the player's initials in
+`duel_arcade_raider_run_progress_v1`, beside and apart from the board, in the arcade's own storage, never in a career
+save. The cabinet sends the game `{arcade: 'progress', progress}` after `ready` (the record for those initials, or null)
+and the game sends `{arcade: 'keep', progress}` when the record changes (at most every two seconds in play, and at a
+stage's end, a purchase and a wreck). The cabinet accepts only a plain record: integers up to 99,999,999 and short
+lower-case keys, at most 3 deep and 1,500 characters, eight sets of initials a game (the oldest goes). Any other message
+is ignored and nothing is written. The independent review reads this part with memory-only storage.
+
+**Where the cabinet stands.** The forge shed's east strip is the only floor left; the two cabinets already there leave
+no room for a third. My pick (see the questions file): the three stand there together, Hold the Wall moved 15 cm south
+along the east wall, Junk Giant 25 cm north of the door side, and Raider Run facing east between them.
