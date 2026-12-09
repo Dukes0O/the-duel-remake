@@ -252,8 +252,8 @@ const stood = {at: {x: 1000, z: -2000}, land: 12, spots: Object.fromEntries(Obje
   {x: 1000 + spot.x, y: 12 + spot.y, z: -2000 + spot.z, looksAt: spot.looksAt ? {x: 1000 + spot.looksAt.x, y: 12 + spot.looksAt.y, z: -2000 + spot.looksAt.z} : null}]))};
 // The stand adds the ground-edge spot in the page (tools/open-look-stand.js); here it is a stand-in of the same shape.
 stood.spots['ground-edge'] = {x: 935.5, y: 12, z: -2010, looksAt: {x: 936, y: 12.15, z: -1988}};
-const sources = [pageSource.memoryMenu(), pageSource.prepare(), pageSource.enterYard(), pageSource.quality('performance'), pageSource.yard(), pageSource.wall(), pageSource.click('[data-action="yard-cards"]'),
-  pageSource.noteRead(), pageSource.racing(), pageSource.landReady(), pageSource.hideScreens(), pageSource.stand('day'), pageSource.stand('night'), pageSource.advance(1.5), pageSource.count()];
+const sources = [pageSource.memoryMenu(), pageSource.prepare(), pageSource.enterYard(), pageSource.quality('performance'), pageSource.yard(), pageSource.click('[data-action="yard-cards"]'),
+  pageSource.racing(), pageSource.landReady(), pageSource.hideScreens(), pageSource.stand('day'), pageSource.stand('night'), pageSource.advance(1.5), pageSource.count()];
 for (const picture of PICTURES) {
   const view = cameraFor(picture, stood);
   assert.ok([...view.position, ...view.target, view.car.x, view.car.z].every(Number.isFinite), `${picture.name} has no camera`);
@@ -266,7 +266,7 @@ for (const picture of PICTURES) {
   const reach = Math.hypot(drain.position[0] - (1000 + L.drain.from), drain.position[2] - (-2000 + L.drain.z));
   assert.ok(reach > 9 && reach < 11, `the drain's picture is taken from ${reach} m`);
 }
-assert.equal(Object.keys(pageSource).length, 15, 'every page string is checked here');
+assert.equal(Object.keys(pageSource).length, 13, 'every page string is checked here');
 for (const source of sources) assert.doesNotThrow(() => new Function('return ' + source), source.slice(0, 60));
 
 console.log(`The Rats' Nest look passed: day ${built.day.draws} draws and ${built.day.triangles} triangles, night ${built.night.draws} draws, ${built.night.triangles} triangles and ${built.night.lights} lights; ${solids.length} solids, ${Object.keys(L.spots).length} named spots, ${sources.length} page strings; ${contacts.size} ground contacts (${Math.min(...contacts.values()).toFixed(3)} to ${Math.max(...contacts.values()).toFixed(3)} m); ${supportGaps.length} roof and wreck contacts (${Math.min(...supportGaps).toFixed(3)} to ${Math.max(...supportGaps).toFixed(3)} m).`);

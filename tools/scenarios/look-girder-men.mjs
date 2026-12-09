@@ -336,7 +336,7 @@ function bridgeSpecimen(elapsed) {
 
 async function nightOne(context, snapshots) {
   const oven = NIGHT_1_SITES.oven.position;
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices&harness=story-talk');
   await context.waitFor('!!window.__qaApp?.visualReady && !!window.__render', 'memory-only menu', 90000);
   // The same start as tools/scenarios/night-1-look.mjs: the yard, then Night 1 begun at Dot's oven.
   const definition = night1Job(29);

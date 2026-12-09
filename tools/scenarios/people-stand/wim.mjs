@@ -14,7 +14,7 @@ import {NIGHT_2_SITES} from '../../../src/world/jobs/night-2-sites.js';
 import {createStoryPeople} from '../../../src/world/jobs/story-people.js';
 import {newWorld} from '../../../src/world/open/open-record.js';
 import {beginOpenLand} from '../../../src/world/open/open-land.js';
-import {pageFunctions as yard} from '../everburn-job2.mjs';
+import {pageFunctions as yard} from '../../yard-page.mjs';
 
 const TABLE = {height: 1.16, headsTall: 5.5, legs: .45, shouldersInHeads: 1.5};
 // Her body photographs: metres for each pixel, the soles' row and each view's centre column.
@@ -425,7 +425,7 @@ function sheet() {
 export async function wimStand(context) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 800, height: 540, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu', 90000);
   await call(yard.prepare);
   await context.waitFor(script(yard.yard), 'yard', 60000);

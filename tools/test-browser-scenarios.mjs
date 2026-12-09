@@ -419,9 +419,9 @@ test('saved progress scenarios always run and temporary player setup does not qu
 test('warlord settlement and world job files select their scenario areas', () => {
   const warlord=suite.SCENARIO_AREAS.find(row=>row.prefixes.includes('warlord-'));
   assert.ok(warlord.paths.includes('src/arena/warlord-settlement.js'));
-  const everburn=suite.SCENARIO_AREAS.filter(row=>row.prefixes.some(prefix=>prefix.startsWith('everburn')));
-  assert.equal(everburn.length,2);
-  for(const row of everburn) for(const file of ['src/arena/modes/world-job.js','src/arena/arena-event.js'])
+  const worldAreas=suite.SCENARIO_AREAS.filter(row=>row.prefixes.some(prefix=>['scablands-','rescue-'].includes(prefix)));
+  assert.equal(worldAreas.length,2);
+  for(const row of worldAreas) for(const file of ['src/arena/modes/world-job.js','src/arena/arena-event.js'])
     assert.ok(row.paths.includes(file));
   const riders=suite.SCENARIO_AREAS.find(row=>row.prefixes.includes('road-riders'));
   for (const file of ['src/arena/modes/road-riders.js','src/sim-contacts.js','src/combat-hud.js','src/sound-bank.js'])

@@ -154,7 +154,7 @@ function brakeForEastBolt(bridge, road) {
 export async function run(context) {
   const oven = NIGHT_1_SITES.oven.position;
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices&harness=story-talk');
   await context.waitFor('!!window.__qaApp?.visualReady && !!window.__render', 'memory-only menu', 90000);
   const definition = night1Job(29);
   const first = definition.steps.find(step => step.id === 'dot-oven');

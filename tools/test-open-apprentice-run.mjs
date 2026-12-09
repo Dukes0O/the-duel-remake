@@ -197,7 +197,7 @@ test('open banks carry gas, bake before the burn, settle only once and leave the
   assert.equal(settleOpenWorld(broken, after).profile, broken, 'a damaged known routine is not overwritten');
 });
 
-const flags = choices => ({enabled: id => ['hidden-road', 'story-everburn', 'scablands-runs', ...(choices ? ['story-choices'] : [])].includes(id)});
+const flags = choices => ({enabled: id => ['hidden-road', 'scablands-runs', ...(choices ? ['story-choices'] : [])].includes(id)});
 const jobOf = app => app.duel.state.arena.worldJob;
 const disk = () => activePlayer(loadPlayers(localStorage)).profile;
 const source = JSON.parse(readFileSync(new URL('./fixtures/saves/26-story-open.json', import.meta.url))).storage;

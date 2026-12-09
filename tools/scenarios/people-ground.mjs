@@ -10,7 +10,7 @@ import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createStoryPeople} from '../../src/world/jobs/story-people.js';
 import {night2Cast} from '../../src/world/jobs/night-2-sites.js';
 import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
-import {pageFunctions as yard} from './everburn-job2.mjs';
+import {pageFunctions as yard} from '../yard-page.mjs';
 
 const first = NIGHT_1_SITES.home.position;
 // The stand's spot, 6 m from Night 1's home, at the ground's height there (the home's own height is 6 cm above it).
@@ -113,7 +113,7 @@ function photograph(ids) {
 export async function run(context) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 800, height: 540, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu', 90000);
   await call(yard.prepare);
   await context.waitFor(script(yard.yard), 'yard', 60000);

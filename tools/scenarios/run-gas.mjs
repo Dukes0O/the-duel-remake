@@ -7,7 +7,7 @@ const click=(c,selector)=>c.evaluate(`(()=>{const b=document.querySelector(${JSO
 const SIX=`['hot-delivery','get-out-and-walk','run-him-down','slow-ride','key-under-the-mall','the-everburn']`;
 
 export async function run(c) {
-  await c.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-runs&harness=run-gas');
+  await c.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards&harness=run-gas');
   await c.waitFor('window.__qaApp?.duel.state.status==="menu"','menu',60000);
   const ember=`a.profile={...a.profile,wasteland:{...a.profile.wasteland,version:1,discoveredGate:true},story:{...a.profile.story,ember:{...(a.profile.story?.ember||{}),read:true,jobs:${SIX}}}};a._saveProfile();`;
   await c.evaluate(`(()=>{const a=window.__qaApp;if(!window.name.startsWith('__duel_qa_tab_v2:'))throw Error('memory-only storage missing');${ember}})()`);
@@ -16,24 +16,10 @@ export async function run(c) {
   await click(c,'#wasteland-visit');
   await c.waitFor('window.__qaApp?.isYardHomeActive?.()','yard',60000);
   await c.evaluate(`(()=>{const a=window.__qaApp;${ember}})()`);
-  await click(c,'[data-action="yard-cards"]');
-  await c.waitFor('document.querySelector("[data-ember-run=\\"boneyard\\"]")','the gas run on the wall');
   const out={};
-  out.wall=await c.evaluate(`(()=>{const row=document.querySelector('[data-ember-job="gas-run"]');
-    if(!row)throw Error('No GAS RUN entry');
-    const text=row.innerText,buttons=[...row.querySelectorAll('[data-ember-run]')].map(b=>({road:b.dataset.emberRun,text:b.innerText.replace(/\\s+/g,' ').trim()}));
-    if(!/GAS RUN/.test(text))throw Error('The entry is not called GAS RUN');
-    if(!text.includes('The Ash Men are raiding the Boneyard road.'))throw Error('Wrong feud sentence: '+text);
-    if(buttons.length!==2)throw Error('Expected two road buttons, found '+buttons.length);
-    if(!/LONG ROAD.*scrap/.test(buttons.find(b=>b.road==='long')?.text||''))throw Error('The long road button shows no pay');
-    if(!/BONEYARD ROAD.*scrap/.test(buttons.find(b=>b.road==='boneyard')?.text||''))throw Error('The Boneyard road button shows no pay');
-    if(row.classList.contains('is-done'))throw Error('The gas run shows a tick');
-    return {text:text.replace(/\\s+/g,' ').trim(),buttons};})()`);
-  await c.evaluate(`document.querySelector('[data-ember-job="gas-run"]').scrollIntoView({block:'center'})`);
-  await c.screenshot('run-gas-wall');
 
   // A Boneyard road run: wait until it is racing, then drive ahead of Big Bess to its first ambush.
-  await click(c,'[data-ember-run="boneyard"]');
+  if(!await c.evaluate("window.__qaApp.gasRun('boneyard')"))throw Error('The boneyard run did not start.');
   // Big Bess joins the run on its first moment of play, a moment after the race is racing (a loaded laptop showed the gap).
   await c.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job"&&window.__qaApp.duel.state.status==="racing"&&window.__qaApp.duel.state.arena.worldJob.actors.some(x=>x.id==="big-bess")','the Boneyard road run racing, with Big Bess on her road',90000);
   out.boneyard=await c.evaluate(`(()=>{const a=window.__qaApp,s=a.duel.state,j=s.arena.worldJob,d=j.definition;
@@ -86,9 +72,7 @@ export async function run(c) {
   await c.waitFor('window.__qaApp?.isYardHomeActive?.()','yard again',60000);
   out.leftAlone=await c.evaluate(`JSON.stringify(window.__qaApp.profile.story.ember)===${JSON.stringify(before)}`);
   if(!out.leftAlone)throw Error('Leaving a run changed the save');
-  await click(c,'[data-action="yard-cards"]');
-  await c.waitFor('document.querySelector("[data-ember-run=\\"long\\"]")','the gas run on the wall again');
-  await click(c,'[data-ember-run="long"]');
+  if(!await c.evaluate("window.__qaApp.gasRun('long')"))throw Error('The long run did not start.');
   await c.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job"&&window.__qaApp.duel.state.status==="racing"','the long road run racing',90000);
   await c.evaluate('window.__qaApp.advance(4)');
   out.long=await c.evaluate(`(()=>{const a=window.__qaApp,j=a.duel.state.arena.worldJob,d=j.definition,bess=j.actors.find(x=>x.id==='big-bess');

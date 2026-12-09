@@ -1,20 +1,21 @@
 // MULE-SCENE: pictures from the running Scablands, with memory-only saves.
-import {pageSource as job2} from './everburn-job2.mjs';
+import {pageSource as job2} from '../yard-page.mjs';
 import {pageSource as look} from './look-radio-hill.mjs';
 import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
 import {LAND} from '../../src/world/scablands-names.js';
 import {IRON_BRIDGE, IRON_DAM} from '../../src/world/iron-line-layout.js';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-realism,story-choices,iron-line&harness=look-iron-line');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,scablands-realism,story-choices,iron-line&harness=look-iron-line');
   await context.waitFor(`(${job2('ready')}) && !!document.querySelector('#graphics-quality') && !!document.querySelector('#wasteland-visit:not(:disabled)')`, 'memory menu', 90000);
   await context.evaluate(job2('prepare'));
   await context.waitFor(job2('yard'), 'yard', 90000);
-  await context.evaluate(job2('start'));
+  await context.evaluate(job2('start', EVERBURN_JOBS[1]));
   await context.evaluate('window.__qaApp.advance(4)');
-  await context.waitFor(job2('loaded'), 'Scablands art', 120000);
+  await context.waitFor(job2('loaded', 'everburn-get-out-and-walk'), 'Scablands art', 120000);
   await context.waitFor("window.__render.scene.getObjectByName('The Iron Line')?.userData.ready === true", 'Iron Line geometry', 120000);
   await context.evaluate(source(() => {
     const dam = window.__render.scene.getObjectByName('Dry Dam');

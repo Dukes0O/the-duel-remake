@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Duel} from '../src/game.js';
 import {stepWorldJob} from '../src/arena/modes/world-job.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {night1Job} from '../src/world/jobs/night-1.js';
 import {tinTownDoorPose} from '../src/world/tin-town-gate.js';
 
@@ -17,7 +17,7 @@ function night1(on) {
   return {duel,world,rails:world.job.steps.find(step => step.id === 'cross-bridge').rails};
 }
 function hot(on) {
-  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':on}});
+  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'scablands-runs':true,'story-choices':on}});
   duel.state.wastelandGateDiscovered = true;
   assert.ok(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:19,
     cpuDifficulty:'medium',opponents:[],job:{...hotDelivery,seed:19}}));

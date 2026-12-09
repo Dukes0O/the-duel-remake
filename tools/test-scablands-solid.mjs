@@ -33,7 +33,7 @@ import {EVERBURN_PROP_FORM, createEverburnProps, EVERBURN_PROPS} from '../src/wo
 import {girderBridgeGeometry, pipeGeometry} from '../src/world/scablands-draw.js';
 import {tinTownFence, TIN_TOWN_ROADS} from '../src/world/tin-town-shacks.js';
 import {SALT_RIDERS} from '../src/world/jobs/ember-rule.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {fieldBattleJob} from '../src/world/jobs/gas-run.js';
 import {featureFlags} from '../src/feature-flags.js';
 import {createScablandsScene, SCABLANDS_ASSETS} from '../src/world/scablands-scene.js';
@@ -296,7 +296,7 @@ test('the bridge has a truss each side and the pipe a deck with a fall off the s
 
 function runHimDownDuel() {
   const job = EVERBURN_JOBS.find(item => item.id === 'everburn-run-him-down');
-  const duel = new Duel({seed:1989, featureFlags:{'hidden-road':true, 'story-everburn':true, 'scablands-realism':true}});
+  const duel = new Duel({seed:1989, featureFlags:{'hidden-road':true, 'scablands-runs':true, 'scablands-realism':true}});
   duel.state.wastelandGateDiscovered = true;
   assert.ok(duel.startArenaEvent({venueId:'scablands', mode:'world-job', car:'falcone_f42', seed:1989, opponents:[], job}));
   Object.assign(duel.state, {onFoot:false, fighter:null, status:'racing', countdown:0});

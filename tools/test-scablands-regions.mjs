@@ -56,7 +56,7 @@ test('the old dirt ring round the yard and the delivery road are gone', () => {
     const x = Math.cos(step / 36 * Math.PI * 2) * 600, z = Math.sin(step / 36 * Math.PI * 2) * 430;
     assert.equal(scablandsSurfaceAt(x, z).road, distanceToNet(x, z) <= ROAD_HALF_WIDTH, `the ring no longer passes ${Math.round(x)}, ${Math.round(z)}`);
   }
-  for (const file of ['src/world/scablands-road.js', 'src/world/scablands-scene.js', 'src/world/scablands-ground.js', 'src/world/jobs/everburn.js', 'src/world/jobs/ember-rule.js', 'src/world/jobs/steps/carry.js']) {
+  for (const file of ['src/world/scablands-road.js', 'src/world/scablands-scene.js', 'src/world/scablands-ground.js', 'tools/fixtures/everburn-parts.mjs', 'src/world/jobs/ember-rule.js', 'src/world/jobs/steps/carry.js']) {
     const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.ok(!/DELIVERY_ROAD|deliveryRoad|ellipseClosest|roadRibbon|roughFreeKmh|onRoad: view/.test(text), `${file} no longer holds the ring or the delivery road`);
   }

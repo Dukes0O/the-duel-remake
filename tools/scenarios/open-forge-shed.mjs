@@ -118,7 +118,7 @@ export async function run(context) {
   const wait = (name,...args) => context.waitFor(pageSource(name,...args),name,90000);
   const shots = [];
   for (const phase of ['day','dark']) {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=open-forge-shed');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices&harness=open-forge-shed');
     await wait('ready');
     await page('enter');
     await wait('yard');

@@ -4,7 +4,7 @@ import {createHudScreen} from '../src/screen-hud.js';
 import {Duel} from '../src/game.js';
 import {gasRunJob} from '../src/world/jobs/gas-run.js';
 import {createJob} from '../src/world/jobs/job-engine.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 
 let checks = 0;
 function check(value, message) { assert.ok(value, message); checks++; }

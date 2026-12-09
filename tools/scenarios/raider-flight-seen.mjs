@@ -102,7 +102,7 @@ function frame(age) {
 }
 
 export async function run(context) {
-  await context.navigate('/tools/menu-check.html?flags=raider-flight-seen,hidden-road,story-choices,story-everburn,road-riders,scablands-realism');
+  await context.navigate('/tools/menu-check.html?flags=raider-flight-seen,hidden-road,story-choices,scablands-runs,road-riders,scablands-realism');
   await context.waitFor('!!window.__qaApp && !!window.__render && window.__qaApp.visualReady === true', 'flight review app', 60000);
   await context.evaluate(`(${prepare})()`);
   const shots = [];

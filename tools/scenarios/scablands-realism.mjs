@@ -9,6 +9,8 @@ import {join} from 'node:path';
 import {LAND} from '../../src/world/scablands-names.js';
 import {ROAD_NET} from '../../src/world/scablands-road.js';
 import {pointAlong} from '../../src/world/scablands-road-geometry.js';
+import {pageSource as yardPage} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const at = (id, dx = 0, dz = 0) => LAND.at(id, dx, dz);
 const alongRoad = (id, metres) => { const road = ROAD_NET.road(id); return {from: pointAlong(road.points, metres), to: pointAlong(road.points, metres + 60)}; };
@@ -43,7 +45,7 @@ const setQuality = (context, quality) => context.evaluate(`(() => { const select
   select.value = ${JSON.stringify(quality)}; select.dispatchEvent(new Event('change', {bubbles: true})); return true; })()`);
 
 async function enterJob(context, flags) {
-  await context.navigate(`/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards${flags}&harness=scablands-realism`);
+  await context.navigate(`/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards${flags}&harness=scablands-realism`);
   await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render', 'memory-only menu', 90000);
   await context.evaluate(`(() => {
     const a = window.__qaApp;
@@ -54,12 +56,7 @@ async function enterJob(context, flags) {
   await setQuality(context, 'performance');
   await click(context, '#wasteland-visit');
   await context.waitFor('window.__qaApp?.isYardHomeActive?.()', 'Scablands yard', 90000);
-  await click(context, '[data-action="yard-cards"]');
-  await context.waitFor('document.querySelector(".ember-wall")', 'Hollis note on the Story Wall', 30000);
-  // The second pass finds the note already read: the memory-only save lasts as long as the tab.
-  if (!await context.evaluate('window.__qaApp.profile.story?.ember?.read===true')) await click(context, '[data-ember-step="read"]');
-  await context.waitFor('window.__qaApp.profile.story?.ember?.read===true', 'Hollis note read');
-  await click(context, '[data-ember-step="hot-delivery"]');
+  await context.evaluate(yardPage('start', EVERBURN_JOBS[0]));
   await context.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady', 'Hot Delivery racing', 120000);
   await context.waitFor(`(() => {let root = null; window.__render.scene.traverse(n => {if (n.name === 'The Scablands') root = n;});
     return root?.userData.assetStatus === 'ready';})()`, 'the Scablands art', 120000);

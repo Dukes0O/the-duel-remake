@@ -88,7 +88,7 @@ export async function run(context) {
     await page('press', 'Space', 'keyup');
     await wait('state', [phase, text], text);
   }
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices&harness=story-talk');
   await wait('ready', [], 'the memory-only menu', 60000);
   await page('enterYard');
   await wait('yard', [], 'the yard', 60000);

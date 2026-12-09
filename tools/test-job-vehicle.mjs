@@ -54,7 +54,7 @@ assert.deepEqual(ridge.oneOf, ['titan_monster', 'dusthawk_rally']);
 function startApp(unlockedCars) {
   values.clear();
   const app = new App(); app.audio.unlock = () => {};
-  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'story-everburn': true, 'wasteland-town': true}});
+  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'scablands-runs': true, 'wasteland-town': true}});
   app.profile = {...app.profile, unlockedCars, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
   assert.equal(app._saveProfile(), true);
   const state = app.duel.state; state.status = 'exploring'; state.playerId = app.player.id;
@@ -111,7 +111,7 @@ const withoutPay = text => JSON.parse(JSON.stringify(text), (key, value) => {
 // With the town's switch off, the field is not read and the chosen car is driven, as before.
 {
   const app = startApp([]);
-  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'story-everburn': true}});
+  app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'scablands-runs': true}});
   assert.equal(app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job}), true);
   assert.equal(app.duel.state.car, app.menuCar, 'switch off: the chosen car');
   assert.equal(app.duel.state.arena.worldJob.definition.vehicleLent, undefined);

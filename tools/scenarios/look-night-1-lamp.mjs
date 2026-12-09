@@ -2,7 +2,7 @@
 import {night1Job, createNight1, enterNight1, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createFootFight, FOOT_FIGHT_RULE} from '../../src/world/jobs/foot-fight-rule.js';
 import {drawnPixels} from './night-1-look.mjs';
-import {pageFunctions as yard} from './everburn-job2.mjs';
+import {pageFunctions as yard} from '../yard-page.mjs';
 
 const script = (fn, ...args) => {
   const source = '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
@@ -127,7 +127,7 @@ export function pose(label, fight, lamp, entries, maxHealth, deadline, before = 
 export async function prepareLampLook(context, extraFlags = [], {loadTrial = false} = {}) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  const flags = ['hidden-road', 'story-everburn', 'story-choices', ...extraFlags].join(',');
+  const flags = ['hidden-road', 'scablands-runs', 'story-choices', ...extraFlags].join(',');
   const nativeKits = loadTrial ? '&p4-kits-native=1' : '';
   await context.navigate('/tools/menu-check.html?flags=' + flags + '&harness=story-talk' + nativeKits);
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only menu', 90000);

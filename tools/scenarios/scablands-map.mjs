@@ -9,6 +9,8 @@ import {join} from 'node:path';
 import {LAND} from '../../src/world/scablands-names.js';
 import {ROAD_NET} from '../../src/world/scablands-road.js';
 import {pointAlong} from '../../src/world/scablands-road-geometry.js';
+import {pageSource as yardPage} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const QUALITY = 'performance';
 const at = (id, dx = 0, dz = 0) => LAND.at(id, dx, dz);
@@ -42,7 +44,7 @@ export async function run(context) {
   const persist = () => writeFile(join(context.outputDir, 'scablands-map.json'), JSON.stringify(report, null, 2) + '\n');
   const pictures = new Map();
   try {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards&harness=scablands-map');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards&harness=scablands-map');
     await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render', 'memory-only menu', 90000);
     await context.evaluate(`(() => {
       const a = window.__qaApp, select = document.querySelector('#graphics-quality');
@@ -53,11 +55,7 @@ export async function run(context) {
     })()`);
     await click(context, '#wasteland-visit');
     await context.waitFor('window.__qaApp?.isYardHomeActive?.()', 'Scablands yard', 90000);
-    await click(context, '[data-action="yard-cards"]');
-    await context.waitFor('document.querySelector(".ember-wall")', 'Hollis note on the Story Wall', 30000);
-    await click(context, '[data-ember-step="read"]');
-    await context.waitFor('window.__qaApp.profile.story?.ember?.read===true', 'Hollis note read');
-    await click(context, '[data-ember-step="hot-delivery"]');
+    await context.evaluate(yardPage('start', EVERBURN_JOBS[0]));
     await context.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady', 'Hot Delivery racing', 120000);
     await context.waitFor(`(() => {let root = null; window.__render.scene.traverse(n => {if (n.name === 'The Scablands') root = n;});
       return root?.userData.assetStatus === 'ready';})()`, 'the Scablands art', 120000);

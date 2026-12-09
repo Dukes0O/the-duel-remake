@@ -4,7 +4,7 @@ import {createRoadLook} from '../src/world/scablands-ground-look.js';
 import {ROAD_NET} from '../src/world/scablands-road.js';
 import {TIN_TOWN_GATE as gate} from '../src/world/tin-town-gate.js';
 import {gatePageSource, gateReadouts} from './scenarios/tin-town-gate-road.mjs';
-import {pageSource as job2} from './scenarios/everburn-job2.mjs';
+import {pageSource as job2} from './yard-page.mjs';
 
 function compile(options) {
   const material = createRoadLook(options).apply(new THREE.MeshStandardMaterial());

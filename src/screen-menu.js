@@ -22,7 +22,6 @@ import {frontDoorMarkup, chooseNextUp, nextUpMarkup} from './menu-front-door.js'
 import {medalCarsToGrant} from './medals.js';
 import {createStoryUi, storyOn, storyButtonMarkup, syncStoryButton} from './story/story-ui.js';
 import './story/water-ui.js'; // WATER-SCREENS: the Water Road's card joins the Story button
-import './story/ember-ui.js'; // WW-SCREENS: registers the Everburn card without affecting it while switched off
 import {KOGANE_SKYLINE} from './story/story-save.js';
 // MENU-NEXT-UP (behind the 'menu-next-up' switch): one Next up line under the masthead and NEW tags on buttons the menu
 // already has. Both are worked out from the profile each time the menu is drawn; nothing here is saved.
@@ -115,7 +114,6 @@ export function createMenuScreen(ctx) {
     storyUi=createStoryUi({host:root.querySelector('#stage')??root,app,onChange:()=>{syncStory();refreshNextUp();},onRaceSetup:showStoryRace,
       actions:{lesson:press('[data-drive-open]'),supplies:press('[data-action="heli-visit"]'),
         // The Water Road's chapters: a race fills the setup here; Scrapdome games and fights go to the yard; a road not owned opens Your Courses.
-        ember:()=>press('[data-action="wasteland-visit"]')(),
         water:id=>{
           const step=app.storyProps?.('water')?.steps?.find(item=>item.id===id);
           if(step?.action?.type==='yard'){press('[data-action="wasteland-visit"]')();return;}

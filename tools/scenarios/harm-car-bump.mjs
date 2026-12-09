@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {pageFunctions as yard} from './everburn-job2.mjs';
-import {EVERBURN_JOBS} from '../../src/world/jobs/everburn.js';
+import {pageFunctions as yard} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 export async function run(context) {
   const call = (fn,...args) => context.evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
   const ready = fn => '('+fn.toString()+')()';
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,story-everburn,people-harm');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,scablands-runs,people-harm');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#wasteland-visit')",'memory-only menu',90000);
   await call(yard.prepare);
   await context.waitFor(ready(yard.yard),'yard',60000);

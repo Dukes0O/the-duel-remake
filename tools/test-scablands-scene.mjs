@@ -10,7 +10,7 @@ import {SCABLANDS_VENUE,SCABLANDS_LAYOUT} from '../src/world/scablands.js';
 import {ROAD_HALF_WIDTH} from '../src/world/scablands-road.js';
 import {TIN_TOWN_GATE, tinTownGateSolids} from '../src/world/tin-town-gate.js';
 import {SCABLANDS_PLACES} from '../src/world/scablands.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {GAS_RUN_PATHS} from '../src/world/jobs/gas-run.js';
 import {scablandsSurfaceHeightAt,scablandsGroundEdit,resetScablandsGroundEdit} from '../src/world/scablands-ground.js';
 import {createScablandsScene,SCABLANDS_ASSETS,SCABLANDS_SOLIDS,BIG_MACHINE_BOXES} from '../src/world/scablands-scene.js';

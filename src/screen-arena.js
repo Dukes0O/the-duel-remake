@@ -10,7 +10,6 @@ import {teamTotal} from './arena/warlord-event.js';
 import {convoyValveArmor} from './arena/modes/convoy-raid.js';
 import {WARLORDS} from './warlords.js';
 import {EMBER_CAPTIONS} from './story/ember-lines.js';
-import {EVERBURN_JOBS, REMADE_EVERBURN_JOBS, sideJobKey} from './world/jobs/everburn.js';
 import {EMBER_BATTLE_RESULTS, emberFeudSentence} from './story/ember-road.js';
 import {bellowsClosingLineId} from './world/jobs/bellows-rule.js';
 import {CARS} from './config.js';
@@ -245,7 +244,7 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
   if (!result) return null;
   if (arena.mode === 'world-job') {
     const definition = arena.worldJob?.definition ?? arena.worldJob?.job?.definition ?? arena.worldJob?.job;
-    const job = definition ?? EVERBURN_JOBS.find(item => item.id === arena.worldJob?.job?.id);
+    const job = definition;
     const worldJob = definition?.kind === 'town-job' ? arena.worldJob : null;
     // Claim the shared warning only when these results are drawn.
     if (typeof worldJob?.townSaveMessage === 'function') worldJob.townSaveMessage = worldJob.townSaveMessage();
@@ -274,16 +273,10 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     if (chapter) return {eyebrow: 'FIVE COLD NIGHTS', title: chapter.title.toUpperCase(),
       description: chapter.resultCards?.unfinished ?? `You left ${chapterLabel(chapter)} unfinished.`,
       metrics: '', extra: '', actions: action('BACK TO THE YARD', 'arena-yard', true) + action('MAIN MENU', 'menu')};
-    const storyIndex = EVERBURN_JOBS.findIndex(item => item.id === job?.id);
-    // The Everburn's own jobs: its six, its notice-board jobs, the gas runs and the field battle. Any other job gets its own
-    // heading and the plain captions, and never the Everburn's next job (STORY-EVERBURN-UNHOOK).
-    const everburnJob = storyIndex >= 0 || sideJobKey(job) !== null || job?.storyId === 'everburn';
-    // Only one of the Everburn's six jobs has a next job (a rider fight follows one only when it is one of them). A
-    // notice-board job has none: it ends at BACK TO THE YARD.
-    const candidate = won && storyIndex >= 0 && job?.run !== true ? EVERBURN_JOBS[storyIndex + 1] : null;
+    // The gas runs and the field battle keep the Everburn's captions and heading. Any other job gets its own heading and the
+    // plain captions.
+    const everburnJob = job?.storyId === 'everburn';
     const captionFor = id => everburnJob ? EMBER_CAPTIONS[id]?.text : captionText(id);
-    const next = candidate && REMADE_EVERBURN_JOBS.includes(candidate.id) ? candidate : null;
-    const awaitingRemake = won && candidate && !next && REMADE_EVERBURN_JOBS.includes(job?.id);
     // RUN-GAS: a gas run says where the Ash Men stand now, and how many runs have arrived.
     const run = job?.run === true && won ? result.gasRun : null;
     const bellows = arena.worldJob?.bellowsResult;
@@ -323,11 +316,11 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
       actions: action('TRY AGAIN', 'world-job-retry', true) + action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu'),
     };
     const item = won && result.settlementSaved ? (result.weaponEarned || result.placeFound || result.findEarned) : null;
-    return {eyebrow: job?.eyebrow ?? (everburnJob ? 'THE EVERBURN' : 'THE SCABLANDS'), title: escapeHTML(String(job?.name ?? 'WORLD JOB').toUpperCase()), description: `${description}${haulSentence ? ` ${haulSentence}` : ''}${fireSentence ? ` ${fireSentence}` : ''}${townSentence ? ` ${townSentence}` : ''}${townSaveSentence}${emberSentence ? ` ${emberSentence}` : ''}${brandSentence ? ` ${brandSentence}` : ''}${bellowsSentence ? ` ${bellowsSentence}` : ''}${gasSentence ? ` ${gasSentence}` : ''}${awaitingRemake ? ' The next job is being made.' : ''}`, closing,
+    return {eyebrow: job?.eyebrow ?? (everburnJob ? 'THE EVERBURN' : 'THE SCABLANDS'), title: escapeHTML(String(job?.name ?? 'WORLD JOB').toUpperCase()), description: `${description}${haulSentence ? ` ${haulSentence}` : ''}${fireSentence ? ` ${fireSentence}` : ''}${townSentence ? ` ${townSentence}` : ''}${townSaveSentence}${emberSentence ? ` ${emberSentence}` : ''}${brandSentence ? ` ${brandSentence}` : ''}${bellowsSentence ? ` ${bellowsSentence}` : ''}${gasSentence ? ` ${gasSentence}` : ''}`, closing,
       metrics: rewards + (run ? metric('THE ASH MEN', escapeHTML(String(run.word).toUpperCase())) + metric('GAS RUNS', String(run.runs)) : '') + (item ? metric(result.placeFound ? 'PLACE FOUND' : 'FOUND', escapeHTML(String(item).replaceAll('-', ' ').toUpperCase())) : ''),
       extra: '', actions: won ? (job?.run === true ? action(job.routineRun ? (result.routineSaveIssue ? 'TRY SAVING AGAIN' : 'BACK TO THE HEARTH') :
-          'DRIVE ANOTHER RUN', 'world-job-retry', true) : next ? action(`NEXT JOB: ${next.name.toUpperCase()}`, 'ember-next-job', true) : '') +
-        action('BACK TO THE YARD', 'arena-yard', !next && job?.run !== true) + (awaitingRemake ? '' : action('MAIN MENU', 'menu')) :
+          'DRIVE ANOTHER RUN', 'world-job-retry', true) : '') +
+        action('BACK TO THE YARD', 'arena-yard', job?.run !== true) + action('MAIN MENU', 'menu') :
         action('TRY AGAIN', 'world-job-retry', true) + action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu')};
   }
   if (arena.mode === 'ambush-alley') {

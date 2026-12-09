@@ -100,7 +100,6 @@ Release cover from nights: no; no full night has passed with every scene run.
 | controls-setup | dev |
 | control-courses | dev |
 | belt | dev |
-| story-everburn | dev |
 | road-riders | dev |
 | story-choices | dev |
 | story-day-3 | dev |

@@ -1,9 +1,9 @@
 // Fixed camera views of the real world-job cast in the harness's memory-only tab.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {pageFunctions as lightTown} from './everburn-job2.mjs';
+import {pageFunctions as lightTown} from '../yard-page.mjs';
 import {TIN_TOWN_GATE} from '../../src/world/tin-town-gate.js';
-import {EVERBURN_JOBS} from '../../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 import {createStoryPeople, walkerGroupAt, setStoryPersonAction} from '../../src/world/jobs/story-people.js';
 import {scablandsSurfaceHeightAt as ground} from '../../src/world/scablands-ground.js';
 
@@ -180,7 +180,7 @@ export function pageSource(name, ...args) {
 export async function run(context) {
   const evaluate = (name, ...args) => context.evaluate(pageSource(name,...args));
   await context.command('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-people');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards&harness=story-people');
   await context.waitFor(pageSource('ready'),'memory-only menu',60000);
   await evaluate('prepare');
   await context.waitFor(pageSource('yard'),'yard',60000);
