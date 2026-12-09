@@ -133,12 +133,12 @@ export const HOLDOUT_PICKUPS = freeze({
 });
 
 export const HOLDOUT_CUES = freeze({
-  horn: 'open.holdout.horn',
-  broken: 'open.holdout.wave.broken',
-  pickup: 'open.holdout.pickup',
-  third: 'open.holdout.third',
-  won: 'open.holdout.won',
-  lost: 'open.holdout.lost',
+  horn: 'radio.holdout.horn',
+  broken: 'radio.holdout.wave.broken',
+  pickup: 'radio.holdout.pickup',
+  third: 'radio.holdout.third',
+  won: 'radio.holdout.won',
+  lost: 'radio.holdout.lost',
 });
 
 // The measurement's place and the tests': a heart on open ground with two approaches and three lamps.

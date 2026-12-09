@@ -25,7 +25,8 @@ Status: draft, waiting for the review.
 - **Sounds.** `src/world/radio/sounds/radio-holdout-rule.js` gives the six cues as aliases of sounds the game has
   (the bowl's horn and pick-up, a rider breaking off, Home Ground's power chime, a rider fight won and surrounded).
   `src/world/radio/sounds/index.js` is new, with one line for this card and a note on the form for the other radio
-  cards. `src/sound-bank.js` is not touched; RADIO-SOUNDS-WIRE wires the index in.
+  cards. Every id starts `radio.` (`radio.holdout.horn` and the rest), as the director asked, and the design page's
+  list of the radio's cues now reads `radio.` throughout. `src/sound-bank.js` is not touched; RADIO-SOUNDS-WIRE wires the index in.
 - **The test.** `tools/test-radio-holdout.mjs`, with the measurement at its end.
 - **The card.** Its Design section now gives the measured bar.
 
@@ -34,7 +35,8 @@ checks `scablands-radio`, which RADIO-GOODS declares. Nothing is saved.
 
 ## What differs from the card, and what the card left open
 
-The questions file (`docs/board/questions/RADIO-HOLDOUT-RULE.md`) gives each pick with its reasons.
+The card's section "Claude answers, 9 December 2026" records each pick. The first round asked eight questions in
+`docs/board/questions/RADIO-HOLDOUT-RULE.md`; the director kept every pick, and the file is gone.
 
 - **The heart's bar** is 1,300 on Easy, 1,170 on Medium and 1,040 on Hard, the card's 500, 450 and 400 scaled by 2.6.
   With the card's numbers the scripted player lost every Easy hold-out.
@@ -52,7 +54,7 @@ The questions file (`docs/board/questions/RADIO-HOLDOUT-RULE.md`) gives each pic
 - **The clock.** The 40 s floor holds for the last wave too, so a win never comes before 190 s. A rider who has been
   leaving for 25 s is out of the fight wherever he is, so a caller's solids cannot hold a hold-out open. A wave of
   five or more comes by two approaches. Every distance is measured from the heart's edge.
-- **The measurement's player** follows the Design's recipe, with four additions in the questions file (pick 8). The
+- **The measurement's player** follows the Design's recipe, with four additions the director kept. The
   card's Checks name the raid probe's recipe; the Design's own recipe, with the brand swing of
   `tools/fight-wall-balance.mjs`, is the one used.
 

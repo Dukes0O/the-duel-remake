@@ -82,7 +82,7 @@ measures it. Its numbers are design numbers, so it gets one independent review.
   knock-out on foot with a rider within 12 m of the heart; a knock-out with none there is a win settled at that
   moment. A wrecked car changes nothing but the ways a pick-up can be taken. Foods eaten in the fight are listed so
   the caller keeps them until it ends. Nothing is saved; the favour a whistle spends is an event for the caller.
-- **Sounds.** The rule names `open.holdout.horn`, `.wave.broken`, `.pickup`, `.third`, `.won` and `.lost`. Their
+- **Sounds.** The rule names `radio.holdout.horn`, `.wave.broken`, `.pickup`, `.third`, `.won` and `.lost`. Their
   aliases, on sounds the game has, are in `src/world/radio/sounds/radio-holdout-rule.js`, with one line in
   `src/world/radio/sounds/index.js` (the director's plan of 9 December: no radio card edits `src/sound-bank.js`).
 - **The measurement's player.** Road Rats, a test place with two approaches, 100 seeds a difficulty. He drives at the
@@ -92,6 +92,29 @@ measures it. Its numbers are design numbers, so it gets one independent review.
   with a seeded reaction of 0.03 to 0.18 s and a seeded swing error of ±1.35 rad (the recipe of
   `tools/fight-wall-balance.mjs`), and gets back in when the heart is clear. In a breath he mends below 60%. He takes
   pick-ups he passes over. No rockets, no foods, no friends.
+
+## Claude answers, 9 December 2026
+
+The director read the eight questions this card raised in its first round and kept every pick:
+
+- **The heart's bar** is scaled, and every blow to the heart stays as designed: 1,300 on Easy, 1,170 on Medium and
+  1,040 on Hard.
+- **Medium and Hard** keep Home Ground's raid shares for retreat and the bar's ratio for now. No wins in 100 on Medium
+  is a warning, not a result. RADIO-HOLDOUT-HOME ends with a steady player, using the car's weapons and the rocket
+  launcher, who wins Medium about four times in ten and Hard about two in ten, while Easy stays near six in ten. Those
+  targets go into RADIO-HOLDOUT-HOME's "done when" when that card starts.
+- **Riders the card did not number** borrow rows the game has: the ram truck and the fuel bowser carry twice a buggy's
+  health at 7 m/s, the ember hauler twice an Ash rider's, Ash riders 100 times the riders' armour, water pickups a
+  buggy's health and pace, and the bowser rams for 30.
+- **Armour plate** drops from every wrecked car bigger than a bike.
+- **The Ash Men's riders and throwers** wait 30 m out until the last lamp is out.
+- **The shove** is a push the rule reports and the caller applies, 2.5 m/s toward the heart; pinned within 6 m, the
+  heart loses 8 a second.
+- **The friends' crate** comes at the end of every wave but the last, broken or run to 68 s.
+- **The measurement's player** lifts off to 8 m/s to turn, parks on the side where the men are, always chases a bike
+  with a crate, and lets a shove push his car.
+- **Sound names.** Every radio cue starts `radio.` (`radio.holdout.*`, as the trade lane's `radio.trade.*`), so the
+  open land's audio suite is not asked about them before RADIO-SOUNDS-WIRE.
 
 ## Files
 
