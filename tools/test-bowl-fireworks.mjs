@@ -46,6 +46,20 @@ ok(seen.z > 20 && seen.y > camera.position.y, 'ahead of the camera and above it'
 const again = [...first.array.slice(0, 30)];
 view.update(night, null, camera, 0);
 equal([...first.array.slice(0, 30)], again, 'a stopped clock holds them where they are');
+// A camera that turns and moves while the shells are up keeps them in front of it.
+camera.fov = 55; camera.aspect = 1.6; camera.updateProjectionMatrix();
+camera.position.set(40, 5, -30); camera.lookAt(80, 3, -30); camera.updateMatrixWorld(true);
+night.bowlNight.clock = 12.2;
+view.update(night, null, camera, 0);
+{
+  const count = points.geometry.drawRange.count, here = new THREE.Vector3();
+  let inView = 0;
+  for (let i = 0; i < count; i++) {
+    here.fromBufferAttribute(points.geometry.attributes.position, i).project(camera);
+    if (Math.abs(here.x) < 1.25 && Math.abs(here.y) < 1.3 && here.z < 1) inView++;
+  }
+  ok(count > 200 && inView > count * .8, `after the camera turned, ${inView} of ${count} points are in front of it`);
+}
 night.bowlNight.clock = 10 + fireworksSeconds() + 1;
 view.update(night, null, camera, 1);
 ok(!points.visible, 'then they end');
