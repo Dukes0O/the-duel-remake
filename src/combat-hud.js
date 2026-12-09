@@ -410,7 +410,6 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     <div class="combat-home-powers" hidden>${homePowerIds.map(id =>
       `<span class="combat-home-leaf" data-home-power="${id}" hidden><i></i></span>`).join('')}</div>`;
   root.querySelector('.race-health').append(footHealth);
-  const holdoutHud = createHoldoutHud(host, root.querySelector('.race-health'));
   const powerLeaves = footHealth.querySelector('.combat-home-powers');
   const leaves = homePowerIds.map(id => {
     const leaf = powerLeaves.querySelector(`[data-home-power="${id}"]`);
@@ -430,6 +429,8 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
   loanSlot.innerHTML = `<span class="combat-slot-ring" aria-hidden="true"></span><span class="combat-slot-key">4 ↓</span><span class="combat-slot-name">${WEAPONS.flamethrower.name}</span><span class="combat-slot-state"></span>`;
   // The loaned flamethrower joins the bar only while it is on loan, so the bar always holds the car's real slots.
   loanSlot.hidden = true; buttons.push(loanSlot);
+  // RADIO-HOLDOUT-HOME: made after the car's own parts, so they keep the order the screen and its tests know.
+  const holdoutHud = createHoldoutHud(host, root.querySelector('.race-health'));
   const hitMarker = host.querySelector('.combat-hit-marker');
   const damageArrow = host.querySelector('.combat-damage-direction');
   const xpToast = host.querySelector('.combat-xp-toast');
