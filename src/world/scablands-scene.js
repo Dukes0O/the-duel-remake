@@ -69,6 +69,7 @@ import {createBraziers,brazierSpotsFor,createLoosePot} from './ember-pot.js';
 import {NIGHT_5_ID, NIGHT_5_FIRE_PLACES, NIGHT_5_PLACES} from './jobs/night-5.js';
 import {createGasLoadView} from './gas-load-view.js';
 import {createGirderMen, girderMenFrame} from './girder-men-look.js';
+import {createPlateSplash, plateJolt} from './day-3-plate-look.js';
 import {createDay3Tow, day3TowFrame} from './day-3-tow-look.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scablandsSolids,SCABLANDS_SOLIDS} from './scablands-solids.js';
@@ -678,7 +679,7 @@ export function createScablandsScene(course,options={}){
   // FAR-REGION: the Far Side, on a course that has it open (src/world/far-side/far-side-step.js). Its land is shown only while the
   // player is in it, and then the Scablands' own ground is not (see `sync`).
   const farSide=course.farSide===true?createFarSideScene({tunnels:course.groundTunnels,loadAsset}):null;
-  if(farSide)group.add(farSide.group);
+  if(farSide){group.add(farSide.group);group.userData.farSideRain=level=>farSide.rain(level);} // FAR-REGION: rain rings on its water
   const townLayout=getScablandsTownLayout();
   const addTown=async()=>{
     if(!townLayout)return;
@@ -764,7 +765,7 @@ export function createScablandsScene(course,options={}){
   const furnaceTravel=createTravelMeter(),furnaceWheels=[];
   const gateFire=addGateFire();group.add(gateFire.effects);gateFire.animate(0);
   // Big Bess has her own rig, like the furnace's: the Everburn escort moves it, and it stands at her Boneyard place otherwise.
-  let bessRig=null,bessPlace=null,bessEffects=null,bessPlate=null;
+  let bessRig=null,bessPlace=null,bessEffects=null,bessPlate=null,bessSplash=null;
   // Cinders in the air between the furnace's chimney and Big Bess's tank (FIELD-BATTLE-ASH), drawn only while the
   // battle's furnace is throwing them. `clock` is the last drawn second, so that the furnace's last fire can be timed.
   const cinderArc=createCinderArc();cinderArc.visible=false;group.add(cinderArc);
@@ -1054,6 +1055,9 @@ export function createScablandsScene(course,options={}){
           bessEffects=addBessEffects(bessRig);
           // NIGHTS-THINGS: Odessa's plate on the tank, drawn while she is plated (src/world/bess-plate-look.js).
           bessPlate=createBessPlate();bessRig.add(bessPlate.group);
+          // DAY-3-SCOUT: she is pitched about her width over the plate, so her turn is applied after her heading.
+          bessRig.rotation.order='YXZ';
+          bessSplash=createPlateSplash();bessSplash.group.position.set(BESS_TANK_TOP.x,BESS_TANK_TOP.y,BESS_TANK_TOP.z);bessRig.add(bessSplash.group);
           bessWheels.push(...wheelsOf(model,BESS_WHEEL));
           return;
         }
@@ -1416,6 +1420,11 @@ export function createScablandsScene(course,options={}){
           worldJob?.definition?.storyId === 'everburn' || worldJob?.definition?.escortTruck === 'big-bess'
             ? worldJob.actors?.find(item => item.id === 'big-bess') : null;
         placeRig(bessRig,escort,worldJob?.job?.steps?.[worldJob.job.stepIndex]?.path||[],0,true,bessPlace,BESS_REST);
+        // DAY-3-SCOUT: her jolt and the gas splashing from her filler at each bump of the plate (src/world/day-3-plate-look.js).
+        const plateStep = worldJob?.job?.steps?.[worldJob.job.stepIndex]?.plate && escort ? worldJob.job.stepState : null;
+        const jolt = plateJolt(plateStep);
+        bessRig.rotation.x = jolt.pitch; bessRig.position.y += jolt.lift;
+        bessSplash?.place(jolt.splash);
         bessRig.userData.plated = escort?.plated === true;
         bessPlate?.update({plated: bessRig.userData.plated, lost: escort?.platesLost ?? 0});
         bessPlate?.follow(bessRig);
@@ -1614,7 +1623,7 @@ export function createScablandsScene(course,options={}){
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose(); exileView?.dispose(); girderMen?.dispose(); day3Tow?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
-    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
+    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();bessSplash?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();farSide?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();

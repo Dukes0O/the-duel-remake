@@ -155,15 +155,15 @@ async function lookKept(context) {
     const app = window.__qaApp, job = app.duel.state.arena.worldJob, town = job.wallTown;
     app.advance(.3);
     const dunk = job.storyPeople?.find(person => person.id === 'dunk');
-    if (dunk?.action !== 'sit' || Math.hypot(dunk.position.x - town.origin.x - 54, dunk.position.z - town.origin.z - 39) > .1)
+    if (dunk?.action !== 'sit' || Math.hypot(dunk.position.x - town.origin.x - 55, dunk.position.z - town.origin.z - 38.7) > .1)
       throw Error('Dunk is not sitting at his post: ' + JSON.stringify(dunk && {action: dunk.action, position: dunk.position}));
     app.inspectionCamera = {position: [town.origin.x + 50.5, town.floor + 2.4, town.origin.z + 34.5],
-      target: [town.origin.x + 54, town.floor + 1, town.origin.z + 39]};
+      target: [town.origin.x + 55, town.floor + 1, town.origin.z + 38.7]};
     app.advance(.05);
   }));
   const seated = await context.screenshot('dunk-seated');
   // Dunk's own seat is solid; he is spoken to from beside it.
-  await context.evaluate(put(54, 39, 0, 1000, 2.4));
+  await context.evaluate(put(55, 38.7, 0, 1000, 2.4));
   // Nothing kept is in reach of the chair, so the talk key opens Dunk's ask directly.
   await choose('Mind the chair.');
   await context.waitFor(source(() => {
@@ -174,7 +174,7 @@ async function lookKept(context) {
   await context.evaluate(source(() => {
     const app = window.__qaApp, town = app.duel.state.arena.worldJob.wallTown;
     app.inspectionCamera = {position: [town.origin.x + 50.5, town.floor + 2.4, town.origin.z + 34.5],
-      target: [town.origin.x + 54, town.floor + 1, town.origin.z + 39]};
+      target: [town.origin.x + 55, town.floor + 1, town.origin.z + 38.7]};
     app.advance(.05);
   }));
   const chair = await context.screenshot('dunk-chair');

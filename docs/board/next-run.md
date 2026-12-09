@@ -78,6 +78,22 @@ after 04:00 waits for the next night's check.
 2. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
+## Codex's lines from 10 December 2026
+
+Codex has quota again from 10 December. Each line is one continuing Codex session, model Sol, that works through its
+cards in order, on `codex/<CARD>` branches, and hands each back for integration:
+
+| Codex line | Cards, in order |
+| --- | --- |
+| Radio trade | `RADIO-WANTS`, `RADIO-CALLS`, `RADIO-CALLS-PLACES`, `RADIO-GOODWILL`, `RADIO-FORGE-UPGRADES`, `RADIO-ARCADE-TREAT` |
+| Radio marks | after `RADIO-CALLS` merges: `RADIO-LOOKOUT`, `RADIO-RIM`, `RADIO-WATCH-LINE`, `RADIO-OUTPOST-MAST`, `RADIO-MARKS-TROUBLE` |
+| Show Night challenge | after the insane-mode batch frees the Bowl's locks: `SHOW-NIGHT-CHALLENGE-BOUT`, `-CANNON`, `-WAGON`, `-HOME`, `-RADIO` |
+| People photographs (Astra) | `PEOPLE-PHOTOS-REST` |
+
+The radio's fight cards stay with the Claude cloud line (`RADIO-HOME-KEEPERS`, `RADIO-RAID-MATCHES-DEFENCE`,
+`RADIO-HOME-TIMBER`), and the arcade's with the arcade line. A card that only adds saved fields with defaults takes no
+`save-shape` lock (`docs/FACTORY.md`).
+
 ## Kyle's order of 8 December 2026
 
 Kyle, 8 December 2026, after the Everburn and the older strands were dropped: the game keeps a balance of freedom and
@@ -127,8 +143,9 @@ free, so no new laptop line starts: new lines run in the cloud, which runs its o
 
 | Role | Who | When it works |
 | --- | --- | --- |
-| Director | Claude's directing session, "Night one character/animation issues" | answers questions, judges looks and plays, gives each line its next card, keeps the board; works whenever a message reaches it |
-| Integration | the integration session | merges each hand-back and closes its card; checks every 30 to 45 minutes, and at once when a message reaches it |
+| Director | Claude's directing session, "Night one character/animation issues" | answers questions of direction, drives plays, gives each line its next card, keeps the board; works whenever a message reaches it |
+| Integration | the session "Integration: merge the lanes' hand-backs" | merges each hand-back and closes its card; checks every 30 to 45 minutes, and at once when a message reaches it. Its checks at a merge are those of `docs/HOW_WE_WORK.md` section 4, "The merge" (rule 12): the four guards, each card's own suites, the laptop-only suites for areas a card touches, each card's browser scenario and look, and the build, never the whole lane tier; a resolved code conflict reruns only the suites for those files; a cloud-built card's own suites also run on the laptop. The wide suites belong to the night check (rule 23) |
+| Look judge | the session "Look judge: score every look sheet" (Opus, high effort) | scores every look sheet that integration or a line sends it, writes the verdict line, sends faults to the line and sheets Kyle should see to Kyle (Kyle, 9 December 2026) |
 | Lines | one session for each line in the table above | build their cards in order, hand each one back, and go straight on to the next |
 | Alarm clock | a scheduled task on Haiku, every 30 minutes | builds nothing; messages integration when a branch is ready and not merged, the director when a branch stops or asks a question, and an idle line that still has an open card |
 | Session review | a scheduled task, once a day at 9 a.m. | finds finished Duel sessions and archives them, after unlinking each worktree's `node_modules` junction, and reports to the director |

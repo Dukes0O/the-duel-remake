@@ -5,6 +5,10 @@ import { join } from 'node:path';
 // Render reference, candidate and a reference control in the same native
 // offline clock. Separate stereo outputs retain each engine's complete graph.
 // The strict pre-limiter and repeat-control thresholds are unchanged.
+// The repeat control judges the signal that is judged: the pre-limiter
+// control (before the limiter). The final-output repeat is reported as
+// information, because the limiter can amplify a one-sample rounding
+// difference between two renders of the same engine.
 // Accepted mastering changes make final-output differences informational only.
 export async function run(context) {
   const ref = process.env.DUEL_AUDIO_BASELINE || 'cf72d9c';
@@ -138,12 +142,12 @@ export async function run(context) {
   await writeFile(
     join(context.outputDir, 'baseline-comparison.json'),
     JSON.stringify({ ref, memoryOnlySaves: true,
-      acceptance: 'Historical pre-bank voices before mastering; strict pre-limiter and repeat control.',
+      acceptance: 'Historical pre-bank voices before mastering; strict pre-limiter comparison and pre-limiter repeat control (final-output repeat is information only).',
       finalOutput: 'Informational only: accepted +6.4 dB and 4x ceiling curve; mastering and crash recipes judge final output.',
       rows }, null, 2) + '\n',
   );
   console.log(JSON.stringify(rows));
-  if (rows.some((row) => row.repeatPeak > 0.000002))
+  if (rows.some((row) => row.beforeLimiterControl > 0.000002))
     throw Error(
       'Baseline control is not repeatable at the unchanged threshold.',
     );
