@@ -15,7 +15,7 @@ import {BIG_MO, BOWL_RESULTS} from '../src/bowl/bowl-lines.js';
 import {bowlTowControlLine} from '../src/bowl/bowl-hud.js';
 import {BOWL_TOW_BONUS, bowlTowBonusPaid, payBowlTowBonus} from '../src/bowl/bowl-save.js';
 import {inputActions} from '../src/input-contexts.js';
-import {createProfile, loadPlayers} from '../src/progression.js';
+import {createProfile, loadPlayers, savePlayers} from '../src/progression.js';
 
 let checks = 0;
 const ok = (actual, label) => { assert.ok(actual, label); checks++; };
@@ -433,6 +433,12 @@ for (const [mph, up] of [[19, false], [32, true]]) {
   app.leaveShowNight('menu');
 
   // A bonus that could not be saved waits, and is saved the next time the game passes by.
+  // Night two opens when night one is won, so the saved player has won it.
+  {
+    const registry = loadPlayers(store), gratian = registry.players.find(player => player.name === 'Gratian');
+    gratian.profile = {...gratian.profile, bowl: {...gratian.profile.bowl, nightsWon: [1]}};
+    ok(savePlayers(registry), 'night one is saved as won');
+  }
   ok(app.startShowNight(2, {cpuDifficulty: 'easy'}), 'the second night');
   const write = store.setItem, held = scrap('Gratian');
   store.setItem = () => { throw new Error('quota'); };
