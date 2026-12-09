@@ -462,7 +462,7 @@ tasks:
     size: "L"
     status: "backlog"
     needs: [BOWL-INSANE-MODE]
-    locks: [bowl-night, bowl-rivals, bowl-floor, save-shape]
+    locks: [bowl-night, bowl-rivals, bowl-floor]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-TOW.md"
 
@@ -506,7 +506,7 @@ tasks:
     size: "L"
     status: "ready"
     needs: [BOWL-NIGHTS, BOWL-TRICKS-ALL, BOWL-FINISH]
-    locks: [bowl-night, bowl-rivals, save-shape]
+    locks: [bowl-night, bowl-rivals]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-TOUR.md"
 
@@ -1388,7 +1388,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: []
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-WANTS.md"
 
   - id: RADIO-CALLS
@@ -1432,7 +1432,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-GOODWILL]
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
   - id: RADIO-ARCADE-TREAT
@@ -1478,7 +1478,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-HOME-KEEPERS]
-    locks: [save-shape, walk-solids]
+    locks: [walk-solids]
     details: "docs/board/cards/RADIO-HOME-TIMBER.md"
 
   - id: RADIO-LOOKOUT
@@ -1489,7 +1489,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-CALLS]
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-LOOKOUT.md"
 
   - id: RADIO-RIM
@@ -1522,7 +1522,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-LOOKOUT]
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-OUTPOST-MAST.md"
 
   - id: RADIO-MARKS-TROUBLE
