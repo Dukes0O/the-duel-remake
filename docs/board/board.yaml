@@ -1633,6 +1633,40 @@ tasks:
     flag: "story-day-3"
     details: "docs/board/cards/DAY-3-LOOKS.md"
 
+  # Left by FIRST-CUT-PLAY's Day 4 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-2.jpg).
+  - id: DAY-4-RAID-STALLS
+    title: "Day 4's town raid stands still for seconds when a raider arrives and when it ends, and once did not come back from a knock-down"
+    owner: "claude"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-RAID-STALLS.md"
+
+  - id: DAY-4-SHIPS
+    title: "Day 4's ships outing: say the fire runs down, give the arrival a moment, and stop pointing at a car 7 km away"
+    owner: "claude"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-SHIPS.md"
+
+  - id: DAY-4-SCREENS
+    title: "Day 4's screens: the rule's choices stop covering the speakers, the crane names its keys, the tower stands under its hook"
+    owner: "claude"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-SCREENS.md"
+
   - id: DAY-3-SCOUT
     title: "Day 3's empty roads get shorter and an Ash scout decides the road home"
     owner: "claude-cloud"

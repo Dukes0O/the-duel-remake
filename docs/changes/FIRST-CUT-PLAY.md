@@ -74,3 +74,55 @@ ignored `.evidence`:
   "hearth is not defined", because this round's kiln change had removed the hearth helper that the talk still uses. No
   node suite reaches that step change. The helper was put back, and `story-day-3-mesa` passed on its rerun (21:22).
 - `npm run build` passed.
+
+## Round 2: Day 4
+
+### How it was played
+
+`tools/hand-drive.mjs` in a visible Chrome on a private port, sound on, memory-only saves, with only Day 4's switches on
+(`hidden-road`, `story-choices`, `story-day-3`, `story-day-4`, `crew-gear`, `warlord-cards`). Two plays on Easy: the tower
+outing from the gate through Dot, Odessa, the woodpile, the girder haul, the crane, the kiln and the hearth rule to the
+raid and its results; and the ships outing (Imre's promise on, no toll paid) over the whole 7.2 km road to the ships,
+then the kiln, the rule and a raid fought by a script that closes in and burns. Medium was played in the raid through its
+trial (`node tools/hand-drive.mjs raid dark`), three times. Not played: the gas outing, the boxed-in branch of the ships
+road, and a whole Day 4 on Medium. The cars and the people were driven and walked with real key presses; a walking
+route finder over the town's solid boxes was written to reach the lamps.
+
+The pictures are on one sheet, `docs/board/looks/first-cut-play/round-2.jpg`, with its note beside it.
+
+### What a player meets
+
+- **Fun:** the queue at the gate and Dot's priced answers, the radio call from Imre that sets the ships outing up, the
+  girder haul's leading marker (it stays 55 to 155 m ahead and is right as designed), the crane lift and its cue, and
+  the clear "Down. Returning to the hearth." with the brand's relight.
+- **Bored:** nothing long. The ships road is about five minutes of driving with the fire running down, which keeps the
+  driver busy.
+- **Stuck:** nothing a player met. The walker stalled on the town's solids; that was the walking script's fault, not the
+  game's.
+- **Unclear on screen:** the pot's fire runs down and no line says so; the rule's choices cover the people at the hearth;
+  the crane line names no key; a pill points at a car 7,426 m away (DAY-4-SHIPS, DAY-4-SCREENS).
+- **Unfair:** nothing found. A lost raid costs the store's embers and is plain about it.
+- **Faults seen:** the arrival at the ships is no moment, and the town raid stands still for seconds when a raider
+  arrives and when it ends; once the page stopped answering after a knock-down (DAY-4-SHIPS, DAY-4-RAID-STALLS).
+
+### Mended
+
+Nothing in `src`. Each fault found needs a design or a look, or a measured fix, and went to a card.
+
+### What went to cards
+
+| Card | What |
+| --- | --- |
+| DAY-4-RAID-STALLS | Gaps of 0.5 to 4.5 s, one of 17.9 s, at each raider and at the end; the knock-down hang |
+| DAY-4-SHIPS | The pot's fire unexplained, no arrival, the car pill at 7 km |
+| DAY-4-SCREENS | The rule's choices over the speakers, the crane's keys, the tower beside its crane |
+
+### Verdict
+
+Day 4 plays from the gate to the raid and its end on the tower and ships outings. It is not ready for Kyle and Gratian
+until DAY-4-RAID-STALLS is understood: a game that stands still for seconds inside a fight is not one to hand over.
+
+### Checks
+
+No file under `src` or `tools` changed in this round, so no suite was run for it. The round merges
+`integration/wasteland` (158 commits) without a conflict. The merge's own checks are the integration session's.
