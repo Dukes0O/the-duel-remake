@@ -1,6 +1,6 @@
-import {buildingById} from './content/registry.js';
-import {registerTownSystem} from './town-sim.js';
-import {registerTownCommand} from './town-commands.js';
+import {buildingById} from '../machines/work/content/registry.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {registerTownCommand} from '../machines/work/town-commands.js';
 import {ensureHomeGround} from './town-home-ground.js';
 
 const HOURS_PER_YEAR = 360 * 24;

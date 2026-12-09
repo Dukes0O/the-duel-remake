@@ -160,6 +160,11 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
   justify-content: flex-end; gap: 8px;
 }
 .story-talk[data-scene="gate"]:is([data-phase="options"], [data-phase="amounts"]) .story-talk-body { bottom: 8px }
+/* DAY-3-SCREENS: with a chapter map beside them (src/world/world-hud.css), the choices take the screen's right side. */
+body:has(.world-map-beside) .story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-talk-body {
+  top: 4%; bottom: 9%; left: calc(min(52vw, (100vh - 250px) * 1.4 + 24px) + 1.5vw + 16px);
+}
+body:has(.world-map-beside) .story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-speech { max-height: 26% }
 .story-talk:is([data-phase="options"], [data-phase="amounts"]) .story-speech {
   position: relative; top: auto!important; left: auto!important; right: auto; margin: 0;
   width: 100%; max-width: none; max-height: 38%; overflow: auto; flex-shrink: 0;
@@ -195,6 +200,7 @@ body:has(.in-story-talk) #story-caption, .in-story-talk .rear-view-frame, .in-st
 .story-dawn-active .modal-layer { background: none; backdrop-filter: none; pointer-events: none }
 /* Keep the conversation intact so it can return when the Night 1 page closes. */
 body:has(.night-one-dawn) .story-talk { display: none }
+body:has(.story-dawn-page) .story-talk { display: none }
 /* The dawn note shows over a clear picture: no racing HUD (speedometer with gear and nitro, lap map, armor, car buttons). */
 .story-dawn-active .speedometer, .story-dawn-active .route-hud, .story-dawn-active .race-health, .story-dawn-active .combat-player-armor,
 .story-dawn-active .combat-slot-bar, .story-dawn-active .style-score, .story-dawn-active .rear-view-frame { display: none }
@@ -206,8 +212,8 @@ body:has(.night-one-dawn) .story-talk { display: none }
 .story-dawn button { min-height: 42px; padding: 10px 26px; background: #27332de8; border: 1px solid #8f805e; color: #f6ecd6; font: 700 14px system-ui, sans-serif; letter-spacing: .04em; cursor: pointer }
 .story-dawn button:hover { background: #465344 }
 .story-dawn button:focus-visible { outline: 3px solid #f3c565; outline-offset: 2px }
-.night-one-dawn { justify-content: center; gap: 16px; padding: 24px 0; box-sizing: border-box }
-.night-one-dawn .story-ledger, .yard-home-panel.story-replay.story-tin-ledger {
+.story-dawn-page { justify-content: center; gap: 16px; padding: 24px 0; box-sizing: border-box }
+.story-dawn-page .story-ledger, .yard-home-panel.story-replay.story-tin-ledger {
   box-sizing: border-box; width: min(720px, 90vw); max-height: calc(100% - 130px); overflow-y: auto;
   margin: 0; padding: 22px 30px; pointer-events: auto; color: #101211;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.08' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E"), linear-gradient(#c3c7ca, #b4b8bc);
@@ -215,11 +221,11 @@ body:has(.night-one-dawn) .story-talk { display: none }
   box-shadow: inset 0 0 0 2px #303638, 0 0 0 3px #252a2b, 5px 7px 0 #111716b3;
   font: 400 clamp(16px, 1.35vw, 20px)/1.45 'Special Elite', 'Courier New', monospace;
 }
-.night-one-dawn .story-ledger h3, .story-tin-ledger h3 { margin: 0 0 16px; color: #101211; font: 400 27px/1.2 'Black Ops One', sans-serif }
-.night-one-dawn .story-ledger h4 { margin: 16px 0 6px; color: #252a2b; font: inherit; font-weight: bold }
-.night-one-dawn .story-ledger p, .night-one-dawn .story-ledger li { color: #101211 }
-.night-one-dawn .story-ledger ul { margin: 0; padding-left: 22px }
-.night-one-dawn .story-ledger .ledger-tonight { border-color: #695027 }
+.story-dawn-page .story-ledger h3, .story-tin-ledger h3 { margin: 0 0 16px; color: #101211; font: 400 27px/1.2 'Black Ops One', sans-serif }
+.story-dawn-page .story-ledger h4 { margin: 16px 0 6px; color: #252a2b; font: inherit; font-weight: bold }
+.story-dawn-page .story-ledger p, .story-dawn-page .story-ledger li { color: #101211 }
+.story-dawn-page .story-ledger ul { margin: 0; padding-left: 22px }
+.story-dawn-page .story-ledger .ledger-tonight { border-color: #695027 }
 .yard-home-panel.story-replay.story-tin-ledger { width: min(920px, 94vw); max-height: calc(100% - 48px); margin: auto }
 .story-tin-ledger .story-replay-comparison { font: inherit }
 .story-tin-ledger th { background: #74797d; color: #101211 }
@@ -229,8 +235,8 @@ body:has(.night-one-dawn) .story-talk { display: none }
 .story-tin-ledger footer button { color: #f4e9c9; background: #252a2b; border: 2px solid #74797d; font: inherit }
 .story-tin-ledger footer button:hover { background: #3b4142 }
 .story-tin-ledger :is(button,.story-replay-comparison):focus-visible { outline-color: #695027 }
-.night-one-dawn footer { margin: 0 }
-.night-one-dawn .story-dawn-note, .night-one-dawn .story-dawn-issue { margin: 0 }
+.story-dawn-page footer { margin: 0 }
+.story-dawn-page .story-dawn-note, .story-dawn-page .story-dawn-issue { margin: 0 }
 @keyframes story-dawn-in { from { opacity: 0; transform: translateY(-6px) } }
 @media (prefers-reduced-motion: reduce) { .story-dawn-note, .story-dawn-issue { animation: none } }
 .story-journal { margin: auto }

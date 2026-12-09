@@ -642,9 +642,11 @@ export function drawBigMap(ctx, frame, {width, height}) {
   for (const road of [...marks.roads].sort((a, b) => b.length - a.length)) textAlong(ctx, view, boxes, road.points, road.name.toUpperCase(), {size: 18, colour: INK.road, spacing: 1.5, halo: '#14120ee6'});
   textAlong(ctx, view, boxes, marks.river.points, marks.river.name.toUpperCase(), {size: 22, colour: '#b9ac8a', spacing: 7, italic: true, halo: '#14120ee6'}, [.14, .3, .75, .5, .9, .2, .6, .4], false);
   ways.forEach((way, index) => {
-    const mid = way.points[Math.floor(way.points.length * (.3 + .12 * index))], at = toScreen(view, mid.x, mid.z);
+    // DAY-3-SCREENS: a chapter's way is marked with its number in the talk; a way the talk does not offer has no ring.
+    if (way.mark === null) return;
+    const mid = way.markAt ?? way.points[Math.floor(way.points.length * (.3 + .12 * index))], at = toScreen(view, mid.x, mid.z);
     ctx.beginPath(); ctx.arc(at.x, at.y, 13, 0, Math.PI * 2); ctx.fillStyle = wayColour(index); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK.paper; ctx.stroke();
-    text(ctx, String.fromCharCode(65 + index), at.x, at.y + 1, {size: 17, colour: INK.paper, halo: 'transparent'});
+    text(ctx, way.mark ?? String.fromCharCode(65 + index), at.x, at.y + 1, {size: 17, colour: INK.paper, halo: 'transparent'});
   });
   drawActors(ctx, view, actors, 7);
   drawServiceMarks(ctx, view, marks.services, 8);

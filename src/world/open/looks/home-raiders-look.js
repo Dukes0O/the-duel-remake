@@ -153,7 +153,8 @@ export function createHomeRaidersLook(loadAsset) {
         const truck = record.flatbed, behind = -.1 - out.crates.filter((item, index) => index < n && item.loaded).length * 1.3;
         return [{...row, position: {x: truck.x + Math.sin(truck.yaw) * behind, z: truck.z + Math.cos(truck.yaw) * behind}, bed: true}];
       });
-      for (const row of [...rows, ...loot, ...crates]) {
+      // RADIO-HOLDOUT-HOME: a later wave's Rat on foot is a walking figure, drawn with the cast below, and has no machine.
+      for (const row of [...rows.filter(row => !row.foot), ...loot, ...crates]) {
         const {root, wheels, body} = model(row.kind, row.id), {x, z} = row.position;
         const wreck = row.health <= 0 && row.kind !== 'crate';
         root.visible = !row.fled;
@@ -179,15 +180,22 @@ export function createHomeRaidersLook(loadAsset) {
         for (const {spin, radius} of wheels) spin.rotation.x = row.travel / radius;
       }
       const key = alive.map(row => row.id).join('|');
+      // A Rat on foot walks, and climbs a tin panel in the sneak's arc.
+      const lift = row => row.foot ? (row.climb ? Math.sin(Math.PI * row.climb.elapsed / HOME_SNEAK.climb) * 1.8 : 0) : .15 + (row.hop ?? 0);
       if (key !== castKey) {
         castKey = key;
-        cast = createStoryPeople(alive.map((row, index) => ({id: row.id,
+        // A Rat on foot is made standing and set walking each frame below, as the sneaks' look does: a figure made
+        // walking needs a path, and the raid gives him a place, not a path.
+        cast = createStoryPeople(alive.map((row, index) => row.foot ? {id: row.id, figure: 'road-rat-lamp', action: 'stand',
+          position: {x: row.position.x, y: scablandsSurfaceHeightAt(row.position.x, row.position.z) + lift(row), z: row.position.z},
+          yaw: row.yaw} : {id: row.id,
           figure: row.kind === 'bike' || index % 2 ? 'road-rat-lookout' : 'road-rat-lamp', action: 'sit', seat: 'handcart',
-          position: {x: row.position.x, y: scablandsSurfaceHeightAt(row.position.x, row.position.z) + .15 + (row.hop ?? 0), z: row.position.z}, yaw: row.yaw})));
+          position: {x: row.position.x, y: scablandsSurfaceHeightAt(row.position.x, row.position.z) + lift(row), z: row.position.z}, yaw: row.yaw}));
       }
       cast.forEach((person, index) => {
         const row = alive[index], {x, z} = row.position;
-        person.position = {x, z, y: scablandsSurfaceHeightAt(x, z) + .15 + (row.hop ?? 0)}; person.yaw = row.yaw;
+        person.position = {x, z, y: scablandsSurfaceHeightAt(x, z) + lift(row)}; person.yaw = row.yaw;
+        if (row.foot) Object.assign(person, {action: row.climb ? 'stand' : 'walk', distance: row.travel ?? 0});
       });
       // The shared pose's ground correction starts upright, never from last frame's lean.
       for (const root of figures.group.children) resetBikeRiderLean(root);
@@ -207,6 +215,7 @@ export function createHomeRaidersLook(loadAsset) {
         }
         if (!rider) return;
         unmatched.delete(rider.id);
+        if (rider.foot) return;
         root.rotation.order = 'YXZ';
         root.rotation.x = rider?.kind === 'bike' ? .26 : .08;
         if (rider?.kind === 'bike') {

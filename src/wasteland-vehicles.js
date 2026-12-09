@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {WORKSHOP_CARS, isWorkshopCar} from './town/content/workshop-cars.js';
+import {WORKSHOP_CARS, isWorkshopCar} from './vehicles/content/workshop-cars.js';
 import {createDriver} from './driver.js';
 import {fitAshFirepot} from './ash-firepot.js';
 import {createAshScoutBike} from './ash-scout-bike.js';

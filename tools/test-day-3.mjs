@@ -23,6 +23,10 @@ import {pathLength} from '../src/world/scablands-ways.js';
 import {SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
 import {placeActor} from '../src/arena/arena-event.js';
 import {DAY_3_PLATE_LOOK, plateJolt} from '../src/world/day-3-plate-look.js';
+import {day3Riders} from '../src/world/jobs/day-3.js';
+import {day3ChargeCost, day3LeaveAim, day3LeaveRoute, day3RiderCharges, day3RoadAlong, day3RoadPlace} from '../src/world/jobs/day-3-riders.js';
+import {worldJobPosition} from '../src/arena/modes/world-job.js';
+import {worldHudModel} from '../src/world/world-hud.js';
 
 const night3 = () => newWorld({seed: 37, night: 3, embers: 2});
 const effect = (world, effects) => ({...world, ledger: applyChoice(world.ledger, {id: 'fixture/' + world.ledger.history.length, effects}).ledger});
@@ -340,6 +344,150 @@ test('a dry or wrecked return banks through the App and a wreck can restart', ()
     assert.equal(savedLedger(app.profile).night, 4);
     assert.equal(savedLedger(app.profile).stocks.embers, 4);
     assert.equal(savedOpenRecord(app.profile).car.armour, 0);
+  });
+});
+
+// DAY-3-BRIDGE-FIGHT, item 1: a rider whose run is over drives off the deck and out of the road, each to its own spot.
+test('a Day 3 rider whose run is over leaves the deck and the road', () => {
+  const step = day3Job(37, {world: night3()}).steps.find(row => row.id === 'road-bridge');
+  assert.deepEqual(step.deck, {from: 480, to: 670});
+  const onDeck = day3RoadPlace(step, 560, 2), car = day3RoadPlace(step, 540);
+  const route = day3LeaveRoute(step, onDeck, car, {place: 1});
+  assert.deepEqual([route.way, route.exit, route.out], [1, 700, 79], 'away from the car, 30 m past the deck');
+  const along = day3LeaveAim(step, route, onDeck);
+  assert.equal(along.phase, 'road');
+  const ahead = day3RoadAlong(step, along.target);
+  assert(ahead > 560 && ahead <= 700, 'it drives along the deck first');
+  const road = day3RoadPlace(step, ahead);
+  assert(Math.abs(Math.hypot(along.target.x - road.x, along.target.z - road.z) - 4) < .5, 'on its own side of the road');
+  const [bank] = step.barriers, bankAlong = day3RoadAlong(step, bank.position);
+  const passing = day3LeaveAim(step, {...route, side: -1}, day3RoadPlace(step, bankAlong - 10, -4), [bank]);
+  const passRoad = day3RoadPlace(step, day3RoadAlong(step, passing.target));
+  const bankRoad = day3RoadPlace(step, bankAlong);
+  const sideOf = point => Math.sign((point.x - passRoad.x) * Math.cos(passRoad.heading) - (point.z - passRoad.z) * Math.sin(passRoad.heading));
+  assert.notEqual(sideOf(passing.target), Math.sign((bank.position.x - bankRoad.x) * Math.cos(bankRoad.heading) -
+    (bank.position.z - bankRoad.z) * Math.sin(bankRoad.heading)), 'it passes a standing ash bank on its open side');
+  const off = day3LeaveAim(step, route, day3RoadPlace(step, 699, 4));
+  assert.equal(off.phase, 'off');
+  const stop = day3RoadPlace(step, day3RoadAlong(step, off.target));
+  assert(Math.hypot(off.target.x - stop.x, off.target.z - stop.z) > 75, 'it stops well out of the road');
+  const back = day3LeaveRoute(step, day3RoadPlace(step, 520), day3RoadPlace(step, 600));
+  assert.deepEqual([back.way, back.exit], [-1, 450], 'a rider behind the car leaves by the near end');
+  const open = day3LeaveRoute(step, day3RoadPlace(step, 300), car);
+  assert(Math.abs(open.exit - 300) < 1);
+  assert.equal(day3LeaveAim(step, open, day3RoadPlace(step, 300)).phase, 'off', 'off the deck it turns off at once');
+  assert.deepEqual(['easy', 'medium', 'hard'].map(day3RiderCharges), [2, 3, 4]);
+  assert.deepEqual([day3ChargeCost(65, 'medium'), day3ChargeCost(65, 'easy'), day3ChargeCost(8, 'medium')], [15, 7.5, 0]);
+  assert(day3Riders(step.path, 1).gasRaiders.every(rider => !rider.turnsOnCar), "Day 4's riders keep going for Bess");
+});
+
+// Bess is driven on until she stands at the first ash bank on the deck with the bridge riders beside her. The car is put
+// back on the road behind her with the recover key, as a player would.
+function day3DeckFight({app, world, tick, stepId, tell, choose, endRoad}, difficulty) {
+  app.cpuDifficulty = difficulty;
+  assert(app.startChapter('story-day-3'));
+  tell(4);
+  choose('The Girder Bridge');
+  endRoad();
+  tell(3);
+  choose('Refuse');
+  assert.equal(stepId(), 'road-bridge');
+  const step = world().job.steps[world().job.stepIndex];
+  assert.equal(step.gasRaiders.length, 3);
+  assert(step.gasRaiders.every(def => def.turnsOnCar), "Day 3's own riders turn on the car");
+  const bess = () => world().actors.find(actor => actor.id === step.actorId);
+  const riders = () => step.gasRaiders.map(def => world().actors.find(actor => actor.id === def.id));
+  for (let i = 0; i < 120 && !(day3RoadAlong(step, bess().position) > 505 &&
+      riders().every(rider => rider && Math.hypot(rider.position.x - bess().position.x, rider.position.z - bess().position.z) < 20)); i++) tick(1);
+  assert(day3RoadAlong(step, bess().position) > 505, 'Bess is on the deck');
+  app._inputAction('deep-ping');
+  const car = worldJobPosition(app.duel, app.duel.state);
+  assert(Math.abs(Math.hypot(car.x - bess().position.x, car.z - bess().position.z) - 20) < 1, 'R puts the car 20 m behind Bess');
+  return {step, bess, riders};
+}
+
+test('a rider the car knocks charges the car until its run is over, then leaves the deck', () => {
+  withDay3(world => world, context => {
+    const {app, world, tick, stepId} = context;
+    const {step, riders} = day3DeckFight(context, 'medium');
+    const state = app.duel.state, armour = state.armor;
+    const [rider] = riders();
+    // The knock the car's contact sweep records (src/sim-contacts.js) when the car drives into a rider.
+    world().carContacts = [{actor: rider, nx: 0, nz: 1, kmh: 25}];
+    tick(1 / 60);
+    assert(rider.turnedOnCar, 'the knocked rider turns on the car');
+    assert(riders().slice(1).every(other => !other.turnedOnCar), 'the riders left alone keep going for Bess');
+    assert.match(worldHudModel({worldJob: world(), player: worldJobPosition(app.duel, state)}).line, /An Ash rider is coming for your car/);
+    for (let i = 0; i < 40 && !rider.leaving; i++) {
+      world().job.stepState.gas = 100;
+      tick(1);
+    }
+    assert.equal(rider.turnedOnCar.charges, 3, 'three charges on Medium');
+    assert(Math.abs(armour - state.armor - 45) < .01, 'each charge at a standing car costs 15 on Medium');
+    for (let i = 0; i < 40 && !rider.leaving?.done; i++) {
+      // The two riders left alone keep opening holes in Bess; her gas is kept up so that the road lasts this long.
+      world().job.stepState.gas = 100;
+      tick(1);
+    }
+    assert.equal(stepId(), 'road-bridge');
+    assert(world().actors.includes(rider));
+    assert(rider.leaving.done, 'it stops once it is out of the road');
+    const along = day3RoadAlong(step, rider.position), road = day3RoadPlace(step, along);
+    assert(along > step.deck.to, 'not on the deck');
+    assert(Math.hypot(rider.position.x - road.x, rider.position.z - road.z) > 60, 'not on the road');
+  });
+});
+
+// DAY-3-BRIDGE-FIGHT, items 4 and 5: a damaged car is wrecked by the riders' charges, in play, and the wrecked
+// talk holds it where it stopped (no respawn, no fresh car).
+test('the riders can wreck a damaged car, and the wrecked talk holds the wreck where it stopped', () => {
+  withDay3(world => world, context => {
+    const {app, world, tick, stepId, tell} = context;
+    const {riders} = day3DeckFight(context, 'medium');
+    const state = app.duel.state;
+    // Day 3 starts every car whole; this one has been knocked about earlier in the day.
+    state.armor = 30;
+    world().carContacts = [{actor: riders()[0], nx: 0, nz: 1, kmh: 25}];
+    for (let i = 0; i < 40 && stepId() === 'road-bridge'; i++) tick(.5);
+    assert.equal(stepId(), 'wrecked-road');
+    assert(state.combatWrecking, 'a real wreck, from the charges');
+    const wreck = worldJobPosition(app.duel, state);
+    tick(2);
+    const still = worldJobPosition(app.duel, state);
+    assert(Math.hypot(still.x - wreck.x, still.z - wreck.z) < .01, 'the wreck stays where it stopped through the talk');
+    assert(state.combatWrecking && state.armor === 0, 'and stays a wreck');
+    tell(1);
+    assert.equal(stepId(), 'running-board');
+    tick(10);
+    assert.equal(stepId(), 'kiln');
+    tell(1);
+    assert.equal(savedOpenRecord(app.profile).car.armour, 0);
+    assert(savedLedger(app.profile).marks.includes('day-3-player-car-wrecked'));
+  });
+});
+
+// DAY-3-BRIDGE-FIGHT, item 2: a car down in the river channel is offered the recover key, which puts it behind Bess.
+test('the recover key puts a car in the river channel back on the road behind Bess', () => {
+  withDay3(world => world, context => {
+    const {app, world, tick} = context;
+    const {step, bess} = day3DeckFight(context, 'easy');
+    const state = app.duel.state;
+    const channel = day3RoadPlace(step, 560, 20), near = app.duel.course.nearest(channel.x, channel.z);
+    Object.assign(state, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral, speedMph: 0, groundHeight: null});
+    tick(2);
+    assert(worldJobPosition(app.duel, state).y < -5, 'down in the channel');
+    assert.equal(world().day3Lost, true);
+    assert.match(worldHudModel({worldJob: world(), player: worldJobPosition(app.duel, state)}).line,
+      /Press R to put the car back on the road behind Bess/);
+    const armour = state.armor;
+    app._inputAction('deep-ping');
+    const car = worldJobPosition(app.duel, state), along = day3RoadAlong(step, car), road = day3RoadPlace(step, along);
+    assert(Math.hypot(car.x - road.x, car.z - road.z) < 2, 'on the road');
+    assert(along <= day3RoadAlong(step, bess().position) - 19, 'behind Bess');
+    assert.equal(state.armor, armour, 'with its armour as it was');
+    tick(1);
+    assert(worldJobPosition(app.duel, state).y > -3, 'up on the deck or its approach');
+    assert.equal(world().day3Lost, false);
   });
 });
 
@@ -768,6 +916,7 @@ test('in the App a scout who got home brings the call, and both of its answers r
         assert.equal(stepId(), 'road-home');
         assert(Math.abs(pathLength(pointsOf(road)) - 700) < 1);
         assert.equal(road.gasRaidCount, riders);
+        assert(road.gasRaiders.every(rider => rider.turnsOnCar), 'the riders at the bend turn on the car');
         assert.equal(road.gasRaids.length, 1);
         assert(Math.abs(road.gasRaids[0].share * 700 - 300) < 1, 'the riders come out when she is about 300 m along');
       } else {
@@ -791,6 +940,12 @@ test('the day ends with the same ledger for a stopped and an escaped scout that 
   assert(!JSON.stringify(stopped.ledger).includes('scout'), 'nothing about the scout is saved');
 });
 
+test("the second rider is one of Day 3's own riders and turns on the car (DAY-3-BRIDGE-FIGHT)", () => {
+  const well = stepOf(day3Job(37, {world: night3()}), 'road-well');
+  assert.equal(well.gasRaiders.length, 1);
+  assert(well.gasRaiders.every(rider => rider.turnsOnCar));
+});
+
 test('a wreck on the well road ends the day as the tow does', () => {
   withDay3(world => world, ({app, world, stepId, startRoad, tell, tick}) => {
     startRoad();
@@ -798,6 +953,7 @@ test('a wreck on the well road ends the day as the tow does', () => {
     app.duel.state.combatWrecking = true;
     tick();
     assert.equal(stepId(), 'towed-at-dawn', 'Bess does not come home full on the running board');
+    assert.equal(world().chapter.dawnLight, true, 'the tow is lit as a dawn (DAY-3-LOOKS)');
     tick(8);
     assert.equal(stepId(), 'kiln');
     tell(1);

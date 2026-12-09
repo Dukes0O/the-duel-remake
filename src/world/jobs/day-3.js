@@ -1,7 +1,7 @@
 import {DAY_3_SCENES, DAY_3_WAYS, day3Bridge, day3Forge, day3FordEnd, day3HomeRadio, day3Kiln, day3Ships} from '../../story/scenes/day-3.js';
 import {applyChoice, extraHeatTonight, ledgerPageData} from '../../story/ledger.js';
 import {replaceLedgerNight, savedLedger} from '../../story/ledger-save.js';
-import {day3LedgerMemories} from '../../story/ledger-ui.js';
+import {day3CrossedBridge, day3LedgerMemories} from '../../story/ledger-ui.js';
 import {replayTelling} from '../../story/ledger-replay.js';
 import {settleOpenWorld} from '../open/open-save.js';
 import {LAND} from '../scablands-names.js';
@@ -32,6 +32,11 @@ const fordRoad = ROAD_NET.road('mall-boneyard-road').points;
 const bridgeAt = LAND.at('girder-bridge');
 const fordAt = LAND.at('south-ford');
 const shipsAt = LAND.at('ships-in-sand', -60, 50);
+// DAY-3-LOOKS: the gas run's long road turns at the Ships in the Sand on a point inside the Good Hope's hull, so Day 3's
+// ships way, which stands the ships (src/arena/modes/world-job.js), turns 20 m north of it instead: 15 m clear of every
+// hull. The gas run's own long road is unchanged.
+const shipsBend = LAND.at('ships-in-sand', -60, 70);
+const shipsWay = wellPath.map(point => Math.hypot(point.x - shipsAt.x, point.z - shipsAt.z) < 1 ? {...point, x: shipsBend.x, z: shipsBend.z} : point);
 const eastLength = pathLength(east);
 const eastAt = metres => sliceLine(east, metres, metres + .01)[0];
 
@@ -43,7 +48,7 @@ const place = (point, id) => ({id, position: night2Point(point.x, point.z), radi
 const crossroads = {
   well: sliceLine(wellPath, 0, roadLength + 36),
   bridge: near(east, bridgeAt, 570, 630),
-  ships: near(wellPath, shipsAt, 600, 600),
+  ships: near(shipsWay, shipsBend, 600, 600),
   ford: near(fordRoad, fordAt, 130, 138),
   home: sliceLine(east, eastLength - homeLength, eastLength),
   homeClear: sliceLine(east, eastLength - clearHomeLength, eastLength),
@@ -51,8 +56,31 @@ const crossroads = {
 };
 const fordWidth = 3.2;
 const boatLamp = {id: 'ships-watch-lamp', position: {...night2Point(shipsAt.x + 12, shipsAt.z + 17), lamp: true}, radius: 8};
+// DAY-3-LOOKS: Captain Imre calls by radio as the car sets out on the ships way, about 650 m short of the ships. His talk
+// is seen from behind the car, looking along the way at the middle of the three hulls, narrowed (`fov`) and turned down
+// `down` radians, so that the ships stand above the radio's panel instead of behind it.
+export const DAY_3_SHIPS_CAMERA = Object.freeze({back: 10, up: 4.5, fov: 24, down: 6 * Math.PI / 180});
+const shipsCamera = start => {
+  const middle = LAND.at('ships-in-sand', 0, 25), length = Math.hypot(middle.x - start.x, middle.z - start.z);
+  const dx = (middle.x - start.x) / length, dz = (middle.z - start.z) / length, {back, up, fov, down} = DAY_3_SHIPS_CAMERA;
+  const position = night2Point(start.x - dx * back, start.z - dz * back);
+  position.y += up;
+  return {position, target: {x: position.x + dx * 100, y: position.y - 100 * Math.tan(down), z: position.z + dz * 100}, fov};
+};
 const pose = (point, heading = 0) => ({...point, heading});
 const forge = () => night2Point(5980, 12);
+// Where Bess stands for the forge talk, from the forge's talking place (the player's), and which way she faces.
+export const DAY_3_YARD_BESS = Object.freeze({x: -3, z: 17, heading: Math.PI / 2});
+// DAY-3-LOOKS: where the player watches the tow at dawn: `aside` metres to the side of the end of the tow's road and
+// `back` metres short of it, turned to look up the road at the point `ahead` metres along it, so that the rig, its bar
+// and Bess are seen three-quarter on as they come in, and pass beside the player, not through.
+export const DAY_3_TOW_WATCH = Object.freeze({aside: 9, back: 22, ahead: 18});
+const towWatch = path => {
+  const points = path.map(row => row.position), length = pathLength(points), {aside, back, ahead} = DAY_3_TOW_WATCH;
+  const [at, next] = sliceLine(points, length - back, length - back + 1), look = sliceLine(points, ahead, ahead + .01)[0];
+  const along = Math.atan2(next.x - at.x, next.z - at.z), x = at.x + Math.cos(along) * aside, z = at.z - Math.sin(along) * aside;
+  return pose(night2Point(x, z), Math.atan2(look.x - x, look.z - z));
+};
 // The mesa way's dusk talk is held at the hearth.
 const hearth = () => NIGHT_2_SITES.hearthApproach.position;
 // Where a road is `metres` along, facing the way it runs.
@@ -70,12 +98,14 @@ const kilnCamera = {position: {x: kiln.x + 6.5, y: kiln.y + 2.35, z: kiln.z + 10
   target: {x: kiln.x + .8, y: kiln.y + 1.35, z: kiln.z + 2.4}, fov: 51};
 
 export const day3FirstScene = () => forge();
-export function day3Page(ledger) {
+// `outcome` is the day's own ending when the page is made at its close: Bess towed in at dawn leaves no mark of its own.
+export function day3Page(ledger, outcome = null) {
   const page = ledgerPageData(ledger);
-  return page && {...page, memories: day3LedgerMemories(ledger)};
+  return page && {...page, memories: day3LedgerMemories(ledger, outcome)};
 }
-export const day3Remembered = ledger => ledger?.marks.includes('fought-the-bridge')
-  ? 'The Ash Men remember that you fought your way across the bridge.'
+export const day3Remembered = (ledger, outcome = null) => ledger?.marks.includes('fought-the-bridge')
+  ? day3CrossedBridge(ledger, outcome) ? 'The Ash Men remember that you fought your way across the bridge.'
+    : 'The Ash Men remember that you refused their toll and fought them at the bridge.'
   : ledger?.marks.includes('paid-ash-toll') ? 'Clinker remembers the ember you gave him at the bridge.'
     : ledger?.marks.includes('ships-watch') ? 'The Deck Folk remember the embers you promised.'
       : 'Cinder remembers how much gas Bess brought home.';
@@ -87,7 +117,15 @@ function stage(positions, light, carStart, footStart) {
 const person = (id, point, dx = 0, dz = 0, yaw = 0) =>
   ({id, position: night2Point(point.x + dx, point.z + dz), yaw});
 
-const mapWays = () => DAY_3_WAYS.map(row => ({...row, points: row.id === 'mesa'
+// DAY-3-SCREENS: the map marks each way with the number its choice has in the forge talk (questions first, then the ways),
+// so the map and the choices name a way alike. A way the talk does not offer today has no number.
+const talkNumbers = scene => new Map((scene.choices ?? []).map((row, index) => [row.id, String((scene.questions?.length ?? 0) + index + 1)]));
+// Each number stands on the stretch only its way takes (the ways share the well road and the last of the east road, where
+// their numbers sat on top of one another by Tin Town).
+const markPlaces = (mesa = mesaCrossingPlaces()) => ({bridge: bridgeAt, ships: shipsAt, ford: fordAt,
+  mesa: mesa[Math.floor(mesa.length / 2)]?.position});
+const mapWays = (scene = {}, numbers = talkNumbers(scene), places = markPlaces()) => DAY_3_WAYS.map(row => ({...row,
+  mark: numbers.get(row.id) ?? null, markAt: places[row.id] ?? null, points: row.id === 'mesa'
   ? [crossroads.well.at(-1), ...mesaCrossingPlaces().map(place => place.position), crossroads.home[0]]
   : [wellPath[0], ...crossroads[row.id], ...crossroads.home]}));
 
@@ -124,6 +162,14 @@ export function day3Riders(path, amount, ridersPerRaid = 3, at = [.18, .49, .8])
     stationSide: raid.side * (raidIndex === 1 ? -1 : 1), renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health: 100,
   })));
   return {gasRaids: raids, gasRaiders: riders, gasRaidCount: ridersPerRaid};
+}
+
+// DAY-3-BRIDGE-FIGHT: Day 3's own riders turn on the player's car once it hits them (src/world/jobs/day-3-riders.js).
+// Day 4 builds its riders with day3Riders too, and they keep going for Bess. DAY-3-SCOUT's riders at the bend are placed
+// by the same rule at their own share of the road home.
+function day3RoadRiders(path, amount, ridersPerRaid, at) {
+  const riders = day3Riders(path, amount, ridersPerRaid, at);
+  return {...riders, gasRaiders: riders.gasRaiders.map(rider => ({...rider, turnsOnCar: true}))};
 }
 
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
@@ -170,15 +216,15 @@ export function advanceFordGuide(worldJob, step, progress) {
 const bendShare = 300 / homeLength;
 
 function prepareRoad(chapter, step, difficulty) {
-  if (step.id === 'road-ships') return {...step, ...day3Riders(step.path, day3RaidCount(chapter.ledger)),
+  if (step.id === 'road-ships') return {...step, ...day3RoadRiders(step.path, day3RaidCount(chapter.ledger)),
     chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   if (step.id === 'road-bridge') return chapter.tollPaid
     ? {...step, barriers: [], blocks: [], ashOnBridge: null,
       chapterStage: {...step.chapterStage, positions: []}, what: 'Follow Bess across the cleared bridge.'}
-    : {...step, ...day3Riders(step.path, 1)};
+    : {...step, ...day3RoadRiders(step.path, 1)};
   if (step.id === 'road-home') {
     const road = chapter.scoutStopped ? step.clearRoad : {...step,
-      ...day3Riders(step.path, 1, 3, [bendShare]), gasRaidCount: day3BendRiders(chapter.ledger, difficulty)};
+      ...day3RoadRiders(step.path, 1, 3, [bendShare]), gasRaidCount: day3BendRiders(chapter.ledger, difficulty)};
     return {...road, chapterStage: {...road.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
   }
   if (step.id === 'road-plate') return {...step, chapterStage: {...step.chapterStage, light: chapter.dark ? 'dark' : 'day'}};
@@ -215,7 +261,8 @@ function advanceDay3(worldJob, previous, next, {difficulty = 'medium'} = {}) {
     // full on the running board.
     const stopped = road.type === 'day3Stopped' || wrecked && step.id === 'road-well';
     const gas = step.id === 'road-ford' ? Math.min(75, road.gas) : road.gas;
-    chapter = {...chapter, gas, holes: road.holes ?? 0, wrecked, stopped,
+    // DAY-3-LOOKS: a run that stops ends at dawn, so the tow, the kiln count and the page are lit as a dawn.
+    chapter = {...chapter, gas, holes: road.holes ?? 0, wrecked, stopped, ...(stopped && {dawnLight: true}),
       ...(step.id === 'road-well' && {scoutStopped: road.scoutStopped === true})};
     if (wrecked || stopped) {
       next.stepIndex = next.steps.findIndex(candidate => candidate.id === (stopped ? 'towed-at-dawn' : 'wrecked-road'));
@@ -252,7 +299,9 @@ function advanceDay3(worldJob, previous, next, {difficulty = 'medium'} = {}) {
       const stage = upcoming.chapterStage;
       const withRell = outcome.stopped && day3Roads(chapter.ledger).includes('ford');
       upcoming = {...upcoming, embers: outcome.embers, seconds: outcome.embers ? 3.5 : 1.25,
-        chapterStage: withRell ? {...stage, positions: [...stage.positions, person('rell', hearth(), 2, 0)]} : stage};
+        // DAY-3-SCREENS: Rell speaks at the kiln in the towed ending, so she stands at its mouth beside Cinder, facing the
+        // player, not at the hearth out of the kiln camera's sight.
+        chapterStage: withRell ? {...stage, positions: [...stage.positions, person('rell', kiln, -.9, 4.7, 1.2)]} : stage};
       next.stepState = {...next.stepState, baked: 0};
     }
     if (upcoming.id === 'kiln') {
@@ -266,7 +315,8 @@ function advanceDay3(worldJob, previous, next, {difficulty = 'medium'} = {}) {
   }
   if (next.done) {
     chapter = finishDay3(chapter, chapter, {holds: worldJob.open?.holds});
-    chapter = {...chapter, page: day3Page(chapter.ledger), remembered: day3Remembered(chapter.ledger)};
+    chapter = {...chapter, page: day3Page(chapter.ledger, chapter.outcome),
+      remembered: day3Remembered(chapter.ledger, chapter.outcome)};
   }
   if (step.kind === 'day-3-road' && next.stepIndex === previous) {
    const length = pathLength(step.path.map(row => row.position));
@@ -296,11 +346,17 @@ const lifecycle = {
 export function day3Job(seed, {world, snapshot = null} = {}) {
   const {ledger} = world, started = createDay3(world);
   const roads = started.spent ? [] : day3Roads(ledger);
+  const forgeScene = day3Forge(ledger.stocks.embers, roads);
   const base = gasRunJob({road: 'long'}).steps[0];
   const bridge = night1Job(seed).steps.find(step => step.id === 'cross-bridge');
   const forgeStage = stage([person('moss', forge(), 1.8, 1.5), person('cinder', forge(), -.2, 2),
     person('auntie-solder', forge(), -1.7, 1.7), person('odessa', forge(), 3, -.4),
     ...(roads.includes('ford') ? [person('rell', forge(), -3.2, 2.2)] : [])], 'dawn', null, pose(forge()));
+  // DAY-3-LOOKS: Bess stands in the forge yard for the morning talk about her run, side on beyond the people where the
+  // talk looks, still (a talk asks no one to follow), as The Long Cold parks her for its scene (src/world/jobs/night-5-last.js).
+  const yardBessAt = night2Point(forge().x + DAY_3_YARD_BESS.x, forge().z + DAY_3_YARD_BESS.z);
+  const yardBess = {...base.actor, path: [place(yardBessAt, 'day-3-yard-bess')], start: {position: yardBessAt},
+    speed: 0, heading: DAY_3_YARD_BESS.heading};
   const bridgeFront = {x: bridgeAt.x - 72, z: bridgeAt.z + 12};
   const bridgeHeading = escortCarStart(crossroads.bridge).heading;
   // The car stops 14 m short of Clinker: posed on his own spot, it stood around him through the talk.
@@ -317,7 +373,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     escortCarStart(crossroads.ford, -13, 0), null);
   const ashBanks = bridge.barriers.map(row => ({...row, burnable: true}));
   const blocks = ashBanks.map(row => ({...row, metres: nearestOnLine(crossroads.bridge, row.position.x, row.position.z).along}));
-  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? day3Riders(crossroads.ford.map(point => ({position: point})), 1) : {};
+  const fordRaids = ledger.marks.includes('ash-men-know-south-ford') ? day3RoadRiders(crossroads.ford.map(point => ({position: point})), 1) : {};
   const gapMetres = 603, marker = place(sliceLine(crossroads.bridge, gapMetres, gapMetres + .01)[0], 'rooks-gap');
   const homePath = crossroads.home;
   const ridePath = sampleLine(sliceLine(homePath, pathLength(homePath) - 63, pathLength(homePath) - 5), 18)
@@ -340,16 +396,18 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
   return {
     id: DAY_3_ID, seed: ledger.seed, name: 'Bess goes for gas', startsAtOnce: true, escortTruck: 'big-bess',
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
-    mapWays: mapWays(), captions: {
+    mapWays: mapWays(forgeScene), captions: {
       ...GAS_RAID_LINES, 'gas.flash': GAS_FLASH_LINE, 'gas.dry': GAS_DRY_LINE,
       'day-3-loaded': 'Moss: Bess is full. Stay with us until we are clear of the well.',
       ...DAY_3_SCOUT_LINES,
       'ford-wheel': "Moss: She's dropped a wheel. Show me the lantern line again and I'll pull her out.",
       'ford-free': "Moss: She's free. Keep to the lantern this time.",
+      'day-3-rider-turns': 'Moss: You hit one of them, and now he is coming for your car.',
+      'day-3-recovered': 'Moss: Back on the road behind Bess.',
     },
     steps: [
-      talk('forge', day3Forge(ledger.stocks.embers, roads), started.spent ? 'kiln-count' : 'road-well',
-        {chapterStage: forgeStage, showChapterMap: !started.spent, branches: {mesa: 'mesa-arrive'}}),
+      talk('forge', forgeScene, started.spent ? 'kiln-count' : 'road-well',
+        {chapterStage: forgeStage, actor: yardBess, showChapterMap: !started.spent, branches: {mesa: 'mesa-arrive'}}),
       ...mesaSteps(ledger),
       wellRoad,
       talk('meet-bridge', day3Bridge({canPay: ledger.stocks.embers >= 1, rookAboard: ledger.marks.includes('rook-car-fetched')}),
@@ -358,14 +416,18 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       talk('toll-grey', DAY_3_SCENES.paid, 'road-bridge'),
       gasRoad('road-bridge', 'bridge', 'bridge-fought', base, {barriers: ashBanks, blocks,
         ashOnBridge: {from: 410, to: 715, gap: ledger.marks.includes('rook-car-fetched'), gapMetres, marker},
+        // Where the deck stands over the river channel, in metres along Bess's bridge road: the ground has a second floor
+        // under the road from 490 m to 655 m (measured with scablandsFloorsAt, 9 December 2026), widened by 10 m at each end.
+        // A rider whose run is over drives off it before it leaves the road (DAY-3-BRIDGE-FIGHT).
+        deck: {from: 480, to: 670},
         // The Ash Men up on the girders, who throw the sacks, are drawn by src/world/girder-men-look.js.
         chapterStage: stage([], 'day', escortCarStart(crossroads.bridge, 13, 0, 3), null),
         what: 'Burn both ash banks and get Bess across the Girder Bridge.'}),
       talk('bridge-fought', DAY_3_SCENES.fought, 'road-home', {chapterStage: foughtStage}),
       talk('meet-ships', day3Ships(ledger.stocks.embers >= 1), 'road-ships',
         {chapterStage: stage([], 'day', escortCarStart(crossroads.ships), null), signalLamp: boatLamp.position,
-          branches: {'refuse-imre': 'ships-refused'}}),
-      talk('ships-refused', DAY_3_SCENES.refused, 'road-ships'),
+          sceneCamera: shipsCamera(escortCarStart(crossroads.ships)), branches: {'refuse-imre': 'ships-refused'}}),
+      talk('ships-refused', DAY_3_SCENES.refused, 'road-ships', {sceneCamera: shipsCamera(escortCarStart(crossroads.ships))}),
       gasRoad('road-ships', 'ships', 'road-home', base),
       talk('meet-ford', DAY_3_SCENES.ford, 'road-ford', {chapterStage: fordStage}),
       gasRoad('road-ford', 'ford', 'ford-end', base,
@@ -383,9 +445,12 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       {id: 'running-board', kind: 'day-3-ride', then: 'kiln-count', stationary: true, seconds: 6,
         what: "Ride home on Bess's running board.", speed: mps, path: ridePath, actor: riderTruck, rideEscort: 'big-bess',
         chapterStage: stage([], 'dusk', null, pose(rideStart, rideStart.heading))},
-      {id: 'towed-at-dawn', kind: 'day-3-ride', then: 'kiln-count', stationary: true, seconds: 5.5,
+      // DAY-3-LOOKS: the town's tow rig is drawn ahead of her (`towRig`, src/world/day-3-tow-look.js), and the light cuts
+      // to dawn on the first frame (`lightCut`, src/render3d.js) and stays dawn to the day's end (`chapter.dawnLight`).
+      // The player stands beside her road outside the gate, turned up it, so the tow is seen from the side as it comes in.
+      {id: 'towed-at-dawn', kind: 'day-3-ride', then: 'kiln-count', stationary: true, seconds: 5.5, towRig: true, lightCut: true,
         what: 'Bess is towed in at dawn.', speed: 5, path: ridePath, actor: riderTruck,
-        chapterStage: stage([], 'dawn', null, pose(NIGHT_2_SITES.gateOutside.position))},
+        chapterStage: stage([], 'dawn', null, towWatch(ridePath))},
       {id: 'kiln-count', kind: 'day-3-kiln', then: 'kiln', what: 'Watch Cinder count the embers at the kiln.', stationary: true,
         chapterStage: atKiln, sceneCamera: kilnCamera},
       talk('kiln', day3Kiln(day3Outcome(started)), 'done'),

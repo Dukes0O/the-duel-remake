@@ -20,7 +20,7 @@ const carActions = Object.freeze({
   'weapon:bomb': inputBinding('edge', ['Digit2'], {button: 15}),
   'weapon:crossbow': inputBinding('edge', ['Digit3'], {button: 13}),
   'weapon:star': inputBinding('edge', ['Digit4'], {button: 14}),
-  'deep-ping': inputBinding('edge', ['KeyR'], {button: 1}), // Sonar in the dive and recover on the Night 1 bridge.
+  'deep-ping': inputBinding('edge', ['KeyR'], {button: 1}), // Sonar in the dive, recover on the Night 1 bridge and on Day 3's roads.
   'deep-surface': inputBinding('edge', ['KeyU']),
   'town-bell': inputBinding('edge', ['KeyB']),
   mute: inputBinding('edge', ['KeyM']),
@@ -173,6 +173,25 @@ const machineActions = Object.freeze({
   interact: inputBinding('held', ['KeyF'], {button: 10}),
 });
 
+// PAD-ARCADE-AND-PAUSE: a go at an arcade cabinet. Each control is named after the key the cabinet passes to its game
+// (docs/ARCADE.md, "Keys"): the arrows, Space, F and Escape. The cabinet decides which of them reach the game.
+const arcadeActions = Object.freeze({
+  up: inputBinding('held', ['ArrowUp'], rawStickAxis(1, -1)),
+  down: inputBinding('held', ['ArrowDown'], rawStickAxis(1, 1)),
+  left: inputBinding('held', ['ArrowLeft'], rawStickAxis(0, -1)),
+  right: inputBinding('held', ['ArrowRight'], rawStickAxis(0, 1)),
+  fire: inputBinding('held', ['Space'], {button: 0}),
+  use: inputBinding('held', ['KeyF'], {button: 2}),
+  back: inputBinding('held', ['Escape'], {button: 1}),
+});
+// Each arcade control also takes the matching control of another set, so the direction pad moves, and a wheel set up
+// for the menus plays with its direction pad and its confirm and back buttons.
+const ARCADE_SHARED = Object.freeze({
+  up: ['menu', 'menu-up'], down: ['menu', 'menu-down'], left: ['menu', 'menu-left'], right: ['menu', 'menu-right'],
+  fire: ['menu', 'menu-confirm'], back: ['menu', 'menu-back'], use: ['foot', 'use'],
+});
+export const ARCADE_CONTROLS = Object.freeze(Object.keys(arcadeActions));
+
 // Use the same lookups as the other contexts during their migration.
 function actionContext(actions) {
   const keyboard = {}, gamepad = [], held = {};
@@ -209,6 +228,8 @@ export const INPUT_CONTEXTS = Object.freeze({
     help: inputBinding('edge', [], carActions.help.gamepad),
     spray: inputBinding('held', carActions.help.keyboard),
   })),
+  // PAD-ARCADE-AND-PAUSE: a go at an arcade cabinet.
+  arcade: actionContext(arcadeActions),
 });
 
 // Slash is reserved for Help. H remains an alias where it has no other job.
@@ -418,6 +439,28 @@ export function configuredAmount(context, name, pad, bindings) {
     return Math.abs(value) >= .18 ? value : 0;
   }
   return actionAmount(context, name, {pad, controlsSetup: true});
+}
+
+// PAD-ARCADE-AND-PAUSE: what the controllers hold at a cabinet's go, each control true or false. With the controls
+// setup on, each controller is read through its own setup (a taught joystick plays with its stick, trigger and thumb
+// button). With it off, only pads the browser reports as standard are read, by their standard buttons: a wheel or a
+// joystick read that way would hold a direction at rest (a wheel's pedals rest at the end of their travel). `context`
+// is the activity under the cabinet, whose pause control stays the whole game's.
+export function arcadeControls(pads, {controlsSetup = false, bindingsFor = () => undefined, context = 'foot'} = {}) {
+  const held = Object.fromEntries(ARCADE_CONTROLS.map(name => [name, false]));
+  for (const pad of pads ?? []) {
+    if (!pad || !controlsSetup && pad.mapping !== 'standard') continue;
+    const bindings = controlsSetup ? bindingsFor(pad.id) : undefined;
+    const amount = (context, name) => controlsSetup ? configuredAmount(context, name, pad, bindings) :
+      actionAmount(context, name, {pad});
+    // A set-up wheel has no pause button of its own, so its Back button pauses the whole game: back does not take it.
+    const pauseIsBack = controlsSetup && !!backPauseBinding(context, pad, bindings);
+    for (const name of ARCADE_CONTROLS) {
+      const shared = name === 'back' && pauseIsBack ? 0 : amount(...ARCADE_SHARED[name]);
+      if (amount('arcade', name) >= .5 || shared >= .5) held[name] = true;
+    }
+  }
+  return held;
 }
 
 export function configuredEdges(context, pad, previous, bindings) {

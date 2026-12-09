@@ -69,13 +69,14 @@ export function day3Scout(points, startAlong, home) {
 }
 
 // The second rider, made as src/world/jobs/day-3.js's day3Riders makes the ships road's riders: a gas raid of one that
-// no share of the road sets off. Day 3's road rule starts it, and the job mode places him when it does.
+// no share of the road sets off. Day 3's road rule starts it, and the job mode places him when it does. He is one of Day
+// 3's own riders (DAY-3-BRIDGE-FIGHT): hit by the car, he turns on it (src/world/jobs/day-3-riders.js).
 export function day3SecondRider(scout) {
   const id = 'day-3-second-rider';
   return {gasRaids: [{id, share: Infinity, side: -scout.side, place: {position: scout.start.position}}],
     gasRaiders: [{id: `${id}-1`, gasRaid: true, raidId: id, raidIndex: 0,
       start: {position: scout.start.position}, stationSide: -scout.side,
-      renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health: 100}],
+      renderCar: 'dusthawk_rally', vehicleLook: 'ash-raider-buggy', health: 100, turnsOnCar: true}],
     gasRaidCount: 1, secondRider: id};
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {advanceWork, advanceDelegatedWork, canDelegate, createTown, createWorkOrder, finishTeachingSession, startTeachingSession, updateTeachingSession} from '../src/town/index.js';
-import {recordBorerLesson} from '../src/town/town-apprentices.js';
+import {recordBorerLesson} from '../src/machines/work/town-apprentices.js';
 
 let checks = 0;
 function check(value, message) { assert.ok(value, message); checks++; }
