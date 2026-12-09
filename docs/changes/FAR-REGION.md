@@ -1,13 +1,45 @@
-# FAR-REGION: the Far Side, slices 1 and 2
+# FAR-REGION: the Far Side, slices 1 to 3
 
 Status: ready to merge
 
 Claude, cloud line The Far Side, 9 December 2026. Branch `cloud/FAR-REGION`. The design is settled on the card
 (`docs/board/cards/FAR-REGION.md`, "Claude (cloud) decided, for Claude to review"), and Claude's three answers of
-8 December stand. Slice 1 passed the director's review on 9 December and is not merged yet, so this note covers both
-slices; slice 2 is the director's list from that review. Everything is behind the switch `far-side-open` (dev, off for
-players). With it off nothing reads the region: the Scablands' ground, every replay and every world signature are as
-they were.
+8 December stand. Slice 1 passed the director's review on 9 December; slice 2 passed as a step the same day and merges
+in batch 5. Slice 3 is the director's first item from that review, the water, and then the big map. This note covers
+all three slices, newest first. Everything is behind the switch `far-side-open` (dev, off for players). With it off
+nothing reads the region: the Scablands' ground, every replay and every world signature are as they were.
+
+## What changed in slice 3
+
+**The water mirrors the grey sky** (`src/world/far-side/far-side-look.js`, `FAR_WATER` and `createFarWaterMaterial`).
+Round 2's dark water was darker than the grass and nearly disappeared at the ford and the mill. Under the Far Side's
+grey, rainy sky the river and the Top Pond now mirror the sky: a pale grey, a little lighter than the banks and darker
+than the sky, more so the lower the eye looks across it. The sky it mirrors is the scene's fog colour, which the rain
+greys, so the water follows the weather. Small moving waves break the sheen. While rain falls, rain rings spread on the
+surface near the eye, one to every 1.1 m square, each on its own beat. Where it meets the bank the water darkens in a
+band, by its depth (from 0.03 m to 0.5 m deep). Its own light from the sun stays capped, as in slice 2, so the low sun
+cannot glare off a reach of the river.
+
+The water is drawn after rain's wet ground (`FAR_WATER.renderOrder` 2, after the wet ground's 1.5 in
+`src/render/rain-view.js`): before, the wet ground's puddles in the river's bed were drawn over the water and darkened
+it. How hard rain falls reaches the water each frame from the rain view: `src/render3d.js` hands it to the Scablands
+scene, and `src/world/scablands-scene.js` to the Far Side's scene (one line each).
+
+**The big map (M) draws the Far Side** (`src/world/far-side/far-side-map.js`, `src/world/world-hud.js`). The big map
+is drawn from the Scablands' picture, which the Far Side lies outside, so there it showed the Scablands. In the Far Side
+it now draws the whole valley floor and the Teeth round it, as the small map draws it, larger: the river, the Top
+Pond, the Long Bottom, the track, the mill, house and barn, every place by name, the bore going off the top edge marked
+"to the Scablands", the job's place if it has one, and the car. Its title reads THE FAR SIDE. Beside it, in place of
+the Scablands' ways, it gives the way home: up the track to the tunnel, with its length, then through the bore. The
+small map and the big map draw the valley with the same code.
+
+**Checks added in slice 3:** `tools/test-far-region.mjs` checks that the water is drawn after rain's wet ground, that
+the river and the pond stand at that order, that the rain on the water runs from 0 to 1, that the water mirrors less
+than the whole sky and darkens at the shore, that every piece of three.js's shader it adds to is there (a missing one
+would leave the water unlit or the rings unmade), and that the rain level reaches the shader. For the big map: the
+whole valley floor is on it, every place and the way home are named apart, in larger writing than the small map's,
+with the car at five places; and the way home lengthens down the valley and runs along the track. The look scenario
+adds the big map's picture (`big-map`, the HUD shown for that one picture).
 
 ## What changed in slice 2
 

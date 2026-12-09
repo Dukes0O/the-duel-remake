@@ -159,7 +159,10 @@ export async function run(context) {
     if (wanted('big-map')) {
       await evaluate(context, `window.__farPlace({x: ${origin.x + 40}, z: ${origin.z - 104}, heading: ${Math.PI / 2}})`);
       await hold(context);
+      // The harness's own panels (test saves, frame samples) are not the game's, and are hidden for the picture.
       await evaluate(context, `(() => { document.getElementById('far-region-only-3d').disabled = true;
+        const style = document.createElement('style'); style.id = 'far-region-no-qa'; style.textContent = '.qa-temporary-saves, body > details {display: none !important}';
+        document.head.appendChild(style);
         document.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyM', key: 'm', bubbles: true})); return true; })()`);
       await context.waitFor(`(() => { const map = document.querySelector('.world-hud-map'); return !!map && !map.hidden && map.querySelector('header b')?.textContent === 'THE FAR SIDE'; })()`, 'the big map of the Far Side', 60000);
       await pause(1500);
@@ -168,7 +171,7 @@ export async function run(context) {
           ways: map.querySelector('.world-hud-ways').textContent, label: map.querySelector('canvas').getAttribute('aria-label')}; })()`)});
       await persist();
       await evaluate(context, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', {code: 'Escape', key: 'Escape', bubbles: true}));
-        document.getElementById('far-region-only-3d').disabled = false; return true; })()`);
+        document.getElementById('far-region-no-qa').remove(); document.getElementById('far-region-only-3d').disabled = false; return true; })()`);
     }
     await evaluate(context, 'window.__rain?.stop()');
     report.savedUnchanged = savedBefore === await evaluate(context, 'JSON.stringify(window.__qaApp.profile)');
