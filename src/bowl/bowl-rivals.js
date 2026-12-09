@@ -9,6 +9,8 @@
 // The fight uses the arena's teams, computer drivers and wreck rules. The
 // show supplies its own weapons and armor, removes crates and keeps knocked
 // out trucks where they stopped until the end of the fight.
+import {inTheCrowd} from './bowl-tow.js';
+import {truckPoint} from './bowl-hook.js';
 import {BOWL_NIGHT_RULES, SHOW_TRUCK, addComputerTruck, bowlLayout, registerBowlEventRunner,
   sayBowlLine, scoreBowlFact, startBowlEventAt} from './bowl-night.js';
 import {stepClimbers, stepCrowdRamp} from './bowl-crowd-ramp.js';
@@ -323,8 +325,8 @@ registerBowlEventRunner('lastTruckRolling', {
     holdWreck(truck);
     truck.bowlClimb = null;
     // BOWL-TOW (insane mode): a rival knocked out up in the stands pays its own points, and no bonus.
-    const outside = duel.course.features.bowl.outside;
-    if (duel.state.bowlTow && truck.lateral > outside.wall && truck.lateral <= outside.back) {
+    if (duel.state.bowlTow &&
+      inTheCrowd(duel.course, {lateral: truck.lateral, y: truckPoint(duel.course, truck).y - 1.15})) {
       entry.downedInStands = true;
       scoreBowlFact(duel, {type: 'towDowned', points: BOWL_RIVAL_RULES.downedInStandsPoints});
     }

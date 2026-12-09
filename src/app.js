@@ -2635,8 +2635,10 @@ export class App {
   _saveBowlProgress({registry, changed, mergeUnsaved}) {
     if (changed && !savePlayers(registry)) return false;
     if (this.profileSaved === false) {
-      // Keep unrelated unsaved edits in the session.
+      // Keep unrelated unsaved edits in the session, and in the list that switching players writes.
       this.profile = mergeUnsaved(this.profile);
+      this.players = replacePlayerProfile(this.players, this.player.id, this.profile);
+      this.player = activePlayer(this.players);
     } else {
       this.players = registry;
       this.player = activePlayer(registry);
