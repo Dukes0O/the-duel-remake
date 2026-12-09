@@ -5,7 +5,9 @@
 // for another go with its punch key, and the cabinet takes the scrap and answers.
 import {startGamePage} from '../../kit/page.js';
 import {FIELD, STEP_SECONDS, answerContinue, askContinue, canContinue, newGo, stepGo} from './rules.js';
-import {SOUNDS, cueFor, drawGo} from './screen.js';
+import {SOUNDS, cueFor, drawGo, loadArt} from './screen.js';
+
+loadArt();
 
 // Player 1 moves and climbs with the arrows or W, A, S, D, punches with Space and jumps with F. Player 2 moves with
 // I, J, K, L, punches with U and jumps with O: on 25 December the joystick comes through the same keys as a second set

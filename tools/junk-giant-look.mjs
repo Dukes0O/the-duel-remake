@@ -16,7 +16,8 @@ const {chromium} = createRequire(import.meta.url)('playwright');
 
 const page = `<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=sheet></canvas><script type=module>
 import * as R from '/arcade/games/junk-giant/rules.js';
-import {drawGo} from '/arcade/games/junk-giant/screen.js';
+import {drawGo, loadArt} from '/arcade/games/junk-giant/screen.js';
+await loadArt();
 import {createBot} from '/tools/junk-giant-bot.mjs';
 const none = {move: 0, climb: 0, punch: false, jump: false};
 function run(seed, until, limit = 40000, second = true) {
@@ -61,7 +62,7 @@ scenes.forEach(([name, make], i) => {
 window.__done = {url: sheet.toDataURL('image/jpeg', .9), failures};
 </script>`;
 
-const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json'};
+const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png'};
 const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
   if (path === '/') { response.writeHead(200, {'content-type': 'text/html'}); response.end(page); return; }

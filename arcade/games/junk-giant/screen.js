@@ -8,6 +8,37 @@
 import {CONTINUE, FIELD, HEALTH, MONSTER, MONSTERS, SCORE, SQUARE, TOWER, towerRight} from './rules.js';
 import {COLOURS, drawText, pad} from '../../kit/letters.js';
 import {notes, noise, tone} from '../../kit/beeps.js';
+import {ATLAS} from './art/atlas.js';
+
+// The sprite sheet (art/sprites.png), rendered from The Duel's own models by tools/arcade-sprites-junk-giant.mjs. Until
+// it has loaded, and wherever there is no Image (a check that draws without a page), the shapes below stand in.
+let sheet = null;
+function sheetReady() {
+  if (!sheet && typeof Image !== 'undefined') { sheet = new Image(); sheet.src = new URL('./art/sprites.png', import.meta.url).href; }
+  return sheet && sheet.complete && sheet.naturalWidth > 0 ? sheet : null;
+}
+// Starts the sheet loading and says when it is ready (the page does not wait for it; a check that draws does).
+export function loadArt() {
+  sheetReady();
+  return !sheet ? Promise.resolve(false) : new Promise(done => {
+    if (sheet.complete) done(sheet.naturalWidth > 0);
+    else { sheet.addEventListener('load', () => done(true)); sheet.addEventListener('error', () => done(false)); }
+  });
+}
+// A sprite centred on x with its feet at `bottom`, turned round when it faces left.
+function stamp(ctx, name, x, bottom, flip = false) {
+  const image = sheetReady(), r = ATLAS[name];
+  if (!image || !r) return false;
+  const left = Math.round(x - r.w / 2), top = Math.round(bottom - r.h);
+  if (flip) {
+    ctx.save();
+    ctx.translate(left + r.w, top);
+    ctx.scale(-1, 1);
+    ctx.drawImage(image, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+    ctx.restore();
+  } else ctx.drawImage(image, r.x, r.y, r.w, r.h, left, top, r.w, r.h);
+  return true;
+}
 
 // A palette for each place, and for a bonus day.
 const PLACES = {
@@ -29,6 +60,14 @@ function drawSky(ctx, palette, clock) {
     const w = 14 + seed % 22, h = 20 + (seed >> 5) % 46;
     rect(ctx, palette.far, x, FIELD.ground - h, w, h);
     x += w;
+  }
+  // Tin Town's own shells stand in the far haze, drawn from the models.
+  if (sheetReady()) for (let i = 0, at = 6; at < FIELD.width; i++) {
+    const name = 'skyline-' + (i * 3 + 1) % 4;
+    ctx.globalAlpha = .55;
+    stamp(ctx, name, at + ATLAS[name].w / 2, FIELD.ground - 2 - (i % 2) * 6);
+    ctx.globalAlpha = 1;
+    at += ATLAS[name].w + 18 + (i * 7) % 20;
   }
   void clock;
   rect(ctx, COLOURS.soot, 0, FIELD.ground, FIELD.width, FIELD.height - FIELD.ground);
@@ -170,6 +209,7 @@ function drawShrunk(ctx, monster, clock) {
 }
 
 function drawCar(ctx, car) {
+  if (stamp(ctx, 'car-' + car.model % 4, car.x, FIELD.ground, car.vx < 0)) return;
   const x = Math.round(car.x), y = FIELD.ground - 3;
   const colour = [COLOURS.ember, '#4a7aa0', COLOURS.flame, '#5a9a5a', '#a05aa0'][car.model % 5];
   rect(ctx, colour, x - 13, y - 9, 26, 6);
@@ -182,6 +222,7 @@ function drawCar(ctx, car) {
 
 function drawTruck(ctx, truck) {
   const x = Math.round(truck.x), y = FIELD.ground - 2, f = Math.sign(truck.vx) || 1;
+  if (stamp(ctx, 'truck', truck.x, FIELD.ground, f < 0)) return;
   rect(ctx, '#4a5a3a', x - 14, y - 14, 20, 10);
   rect(ctx, '#3a4a2a', f > 0 ? x + 4 : x - 14, y - 12, 10, 8);
   rect(ctx, COLOURS.steel, f > 0 ? x - 10 : x + 2, y - 19, 8, 4);
@@ -192,6 +233,11 @@ function drawTruck(ctx, truck) {
 function drawHeli(ctx, heli, clock) {
   const x = Math.round(heli.x), y = Math.round(heli.y), f = heli.dir;
   const spin = heli.state === 'spin' ? Math.floor(clock * 20) % 2 : 0;
+  if (stamp(ctx, 'heli', heli.x, heli.y + ATLAS.heli.h / 2, f < 0)) {
+    // The rotor blurs across the top, and flickers as it spins down.
+    if (!spin) rect(ctx, COLOURS.steel, x - 16, y - ATLAS.heli.h / 2 - 1, 32, 1);
+    return;
+  }
   rect(ctx, '#4a5a3a', x - 10, y - 4, 20, 8);
   rect(ctx, '#bcd8e8', f > 0 ? x + 4 : x - 10, y - 3, 6, 4);
   rect(ctx, '#4a5a3a', f > 0 ? x - 20 : x + 10, y - 2, 10, 2);
@@ -202,6 +248,7 @@ function drawHeli(ctx, heli, clock) {
 
 function drawWalker(ctx, walker, clock) {
   const x = Math.round(walker.x), y = FIELD.ground - 8, step = Math.floor(clock * 8 + walker.id) % 2;
+  if (stamp(ctx, 'walker-' + walker.model % 4, walker.x, FIELD.ground + step * 0, walker.vx < 0)) return;
   rect(ctx, '#e0b890', x - 1, y, 3, 3);
   rect(ctx, ['#5a8a5a', '#3a5a9a', '#9a5a3a', '#7a5a9a'][walker.model % 4], x - 2, y + 3, 5, 4);
   rect(ctx, SOOT, x - 2, y + 7, 2, 1 + step);
