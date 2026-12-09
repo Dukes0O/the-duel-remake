@@ -3,11 +3,12 @@
 Status: ready to merge
 
 Built by Claude in a cloud session, 9 December 2026, on `cloud/RATCHET-WALKS-OUTLINES`, cut from
-`origin/integration/wasteland` at 904728e5c with `cloud/RATCHET-WALKS-LEFT` merged in (this card needs it), and merged
-with `origin/integration/wasteland` at cfb88a249 (WALL-ASKS-LOOK's chair, crate and wire) before the checks. The design
-is settled on the card under "Claude answers (9 December 2026)", with the director's added item (the pen's wire, Dunk's
-chair and the lamp's crate) above it. The card holds the `walk-solids` lock. Behind `under-the-wall`, like the rest of
-Ratchet.
+`origin/integration/wasteland` at 904728e5c with `cloud/RATCHET-WALKS-LEFT` merged in (this card needs it), merged with
+`origin/integration/wasteland` at cfb88a249 (WALL-ASKS-LOOK's chair, crate and wire), and merged again at f54fd23c1
+(batch 3, RATCHET-WALKS-LEFT among it) before the last checks. The walking outlines cut from that merge come out the
+same. The design is settled on the card under "Claude answers (9 December 2026)", with the director's added item (the
+pen's wire, Dunk's chair and the lamp's crate) above it. The card holds the `walk-solids` lock. Behind `under-the-wall`,
+like the rest of Ratchet.
 
 ## What changed
 
@@ -109,14 +110,17 @@ how. The world signatures do not move (`test-world-composition`, below), so no s
 
 ## Checks
 
-All at 91a9ee138, in this cloud session, with memory-only storage.
+In this cloud session, with memory-only storage. The last run is at 20374e389, this card's work with
+`origin/integration/wasteland` at f54fd23c1 merged in.
 
-- **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 3 --keep-going`): 99
-  passed, 2 failed, in 639 s. The runner picked 101 suites that read what this card changed, the guards among them.
-  - The four guards passed: `src/test.js` (core, 77 s), `test-replays` (139 s), `test-combat-replays` (4 s) and
-    `test-world-composition` (65 checks across 32 events, 52 s). The world signatures do not move.
-  - The card's own suite, `test-open-routines`, passed (166 s), with the counts under "Measured".
-  - `test-under-the-wall` passed (66 s: 108 production walks, 8 hatch climbs, 15 rooms, 16 closed buildings, off-state
+- **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 3 --keep-going`): 87
+  passed, 2 failed, in 581 s. The runner picked 89 suites that read what this card changed, the guards among them.
+  Before the last merge, at 91a9ee138, the same tier picked 101 suites (RATCHET-WALKS-LEFT's files counted then) and
+  gave 99 passed with the same two failures.
+  - The four guards passed: `src/test.js` (core, 74 s), `test-replays` (119 s), `test-combat-replays` (4 s) and
+    `test-world-composition` (65 checks across 32 events, 46 s). The world signatures do not move.
+  - The card's own suite, `test-open-routines`, passed (130 s), with the counts under "Measured".
+  - `test-under-the-wall` passed (67 s: 108 production walks, 8 hatch climbs, 15 rooms, 16 closed buildings, off-state
     exact). It runs `ratchet-reach-check` and `ratchet-state-check`, which passed inside it.
   - Older suites that name what moved passed, among them `test-story-people`, `test-people-whole`,
     `test-rats-nest-look`, `test-burned-camp-pen`, `test-crew-motion`, `test-site-ground`, `test-site-reach`,
@@ -126,16 +130,20 @@ All at 91a9ee138, in this cloud session, with memory-only storage.
   - `test-full-check` failed: its copy step needs `pwsh`, which this container does not have (`spawnSync pwsh ENOENT`).
     It fails the same way on clean `origin/integration/wasteland` at cfb88a249.
   - `test-walk-solids` failed at line 234 (Night 2's camp cart attachments, `deepStrictEqual`). It fails the same way on
-    clean `origin/integration/wasteland` at cfb88a249; this card does not touch Night 2.
+    clean `origin/integration/wasteland` at cfb88a249 and at f54fd23c1, whose merge note names it; this card does not
+    touch Night 2.
   - Left to the night by the runner: `test-arena-shove`, `test-convoy-tanker-art`, `test-first-person-cloth` and
     `test-first-person-polish`.
 - **`walk-low-headroom-check`**, run on its own because `test-walk-solids` stops before it: passed.
 - **`npm run build`**: passed (built in 2.7 s).
-- **`look-ratchet-walks`** (browser scenario): passed, 14 pictures, 0 warnings, 0 errors.
+- **`look-ratchet-walks`** (browser scenario): passed, 14 pictures, 0 warnings, 0 errors, at 91a9ee138 (the look
+  sheet's) and again at 20374e389. Against the first take, no picture changes in more than 1.5 per cent of its pixels,
+  where a person stands a step apart.
 - **`look-wall-town-people`** (browser scenario, WALL-ASKS-LOOK's pictures, which frame Dunk's post): passed, 35
-  pictures, 0 warnings, 0 errors. Dunk is seated within 0.1 m of (55, 39) by day and hands the chair over; its
-  `dunk-seated` and `dunk-chair` pictures show the doorway clear between his chair and the lamp, and no box drawn over
-  the lamp.
+  pictures, 0 warnings, 0 errors, at 91a9ee138 and again at 20374e389. Dunk is seated within 0.1 m of (55, 39) by day
+  and hands the chair over; its `dunk-seated` and `dunk-chair` pictures show the doorway clear between his chair and the
+  lamp, and no box drawn over the lamp. After the merge the jacket views change with WALL-DRESS-LOOK's new jacket cloth,
+  and the street views with the sky's clouds; the town is the same.
 
 ## What is left
 
