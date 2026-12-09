@@ -1,6 +1,6 @@
 import {canUseFrom} from '../jobs/steps/reach.js';
 import {KEPT_BUILDINGS} from './wall-town-kept-rule.js';
-import {buggyLineRoof, CHAIN_STEPS, DUNK_LAMP, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
+import {buggyLineRoof, CHAIN_STEPS, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
 import {PEN_WIRE_TOP, RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
 import {buildingWalls, roomAt} from './building-rule.js';
 
@@ -194,9 +194,6 @@ export function createWallTown(origin, naturalAt) {
     solid('stores-south', (s.west + s.east) / 2, s.south, (s.east - s.west) / 2, .12, floor, 3));
   for (const [a, b] of [[s.west, s.gate - s.width / 2], [s.gate + s.width / 2, s.east]])
     solids.push(solid('stores-north-' + a, (a + b) / 2, s.north, (b - a) / 2, .12, floor, 3));
-  // Dunk's lamp on its crate on its stand, as a car meets it (RATCHET-WALKS-OUTLINES). People meet the drawn stand,
-  // crate and cage in the walking outlines.
-  solids.push(solid('dunk-lamp', DUNK_LAMP.x, DUNK_LAMP.z, DUNK_LAMP.half, DUNK_LAMP.half, floor, DUNK_LAMP.height, 'post'));
   for (let z = -76; z <= 76; z += 4.5) for (let layer = 0; layer < 4; layer++)
     solids.push(solid('east-wreck-' + z + '-' + layer, 179, z, 1.1, 2.2, natural(179, z) + layer * 1.3, 1.3, 'wreck'));
 

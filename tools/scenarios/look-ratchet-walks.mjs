@@ -14,7 +14,7 @@ import {join} from 'node:path';
 import {pageSource as roam} from './open-roam.mjs';
 import {newTownRecord} from '../../src/world/open/wall-town-notice-rule.js';
 import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
-import {DUSK_START} from '../../src/world/open/day-rule.js';
+import {DARK_START, DUSK_START} from '../../src/world/open/day-rule.js';
 
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 
@@ -73,6 +73,13 @@ const VIEWS = [
     from: [34.5, 3.2, -11], to: [24, 1, -16]},
   {name: 'counting-house-door-dusk', clock: DUSK_START - 1, stand: [80, 22], who: ['spanner'],
     until: {id: 'spanner', at: [88, 29], within: 1, seconds: 40}, from: [80.5, 3, 23.5], to: [88.5, 1.2, 29]},
+  // Dunk keeps the armoury door from beside it, a metre east of its middle, and his chair stands clear of the door's way
+  // in; in the dark he sleeps there and the chair stands against the wall west of the door (RATCHET-WALKS-OUTLINES).
+  {name: 'dunk-post-day', clock: 300, stand: [49, 33], who: ['dunk'], until: {id: 'dunk', at: [55, 39], within: .15, seconds: 20},
+    from: [50.5, 2.4, 34.5], to: [55, 1, 39]},
+  // A sleeper is drawn only within 6 m of the player (wallTownRows), so the player stands 5.6 m from Dunk, out of frame.
+  {name: 'dunk-asleep-dark', clock: DARK_START + 30, stand: [60, 36.5], who: ['dunk'], until: {seconds: 3},
+    from: [50.5, 2.4, 34.5], to: [53.5, .6, 39.5]},
   {name: 'flat-tyre-door-dusk', clock: DUSK_START - 1, stand: [138, -12], who: ['spanner', 'ratchet-worker-1', 'ratchet-stallholder-1'],
     until: {seconds: 40}, from: [143, 2.6, -9.5], to: [153, 1.2, -16]},
 ];

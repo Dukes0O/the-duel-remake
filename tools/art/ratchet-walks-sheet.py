@@ -23,7 +23,7 @@ SHEETS = {
                             'rattlings-roofs-dusk', 'sump-ledge-stairs-dusk', 'flat-tyre-door-dusk']),
     'ratchet-walks-outlines': ("RATCHET'S WALKS ON THE GAME'S OUTLINES: RATCHET-WALKS-OUTLINES",
                                ['gate-gap-day', 'relief-guard-day', 'back-guard-day', 'counting-house-door-dusk',
-                                'sump-ledge-stairs-dusk', 'sump-porch-dusk']),
+                                'sump-ledge-stairs-dusk', 'sump-porch-dusk', 'dunk-post-day', 'dunk-asleep-dark']),
 }
 
 
@@ -43,11 +43,13 @@ CAPTIONS = {
     'rattlings-roofs-dusk': 'Dusk: the Rattlings on the roofs',
     'sump-ledge-stairs-dusk': 'Dusk: Sump on the ledge stairs',
     'flat-tyre-door-dusk': "Dusk: the Flat Tyre's street door, 40 s on",
-    'gate-gap-day': "The gate's gap by day, 1.2 m between the posts",
+    'gate-gap-day': "The gate's gap by day, a metre clear beside the hut post",
     'relief-guard-day': "The relief guard's day post, clear of the lamp pole",
     'back-guard-day': 'The back guard beside the back door, the passage clear',
     'counting-house-door-dusk': "Dusk: Spanner in the counting house's door, held open",
     'sump-porch-dusk': "Dusk: Sump on his porch, beside the first door",
+    'dunk-post-day': "Dunk's post beside the armoury door, the way in clear",
+    'dunk-asleep-dark': 'Dark: Dunk asleep at his post, the chair by the wall',
 }
 report = json.loads((args.pictures / 'look-ratchet-walks.json').read_text())
 title_text, names = SHEETS[args.card]

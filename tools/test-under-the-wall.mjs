@@ -746,6 +746,9 @@ try {
     let elapsed = 0, lastStop = -1, stalled = 0;
     try { while (elapsed < 600 && searched.size < 25) {
       const result = checkedOpenStep(open, view, .2, [peoplePart]); open = result.open;
+      // The walking outlines stand Dunk's chair where the game's part of day stands it (RATCHET-WALKS-OUTLINES): this
+      // search runs in the dark, when the chair is against the armoury wall and not in front of its door.
+      walkJob.open.parts = {sites: {partOfDay: open.partOfDay}};
       const search = open.parts.people.townVisit.notice.search;
       assert(search, 'search runs while watched from the rim');
       const guards = open.parts.people.cast.filter(p => ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(p.id));
@@ -760,7 +763,7 @@ try {
     assert.equal(searched.size, 25, 'pair finishes every building; last=' + JSON.stringify(open.parts.people.townVisit.notice.search) +
       ', guards=' + JSON.stringify(open.parts.people.cast.filter(p => p.id.includes('lamp-guard') || p.id.includes('stores-guard')).map(p => p.position)));
     assert(elapsed < 600, 'the whole search finishes in one dark');
-    } finally { grid.setStoryPeople([]); }
+    } finally { grid.setStoryPeople([]); delete walkJob.open.parts; }
     const ladder = town.climbs.find(c => c.id === 'children-ladder');
     const climbed = townSearchClimb({position: ladder.from}, {climb: ladder}, .1);
     assert(Math.hypot(climbed.position.x - ladder.from.x, climbed.position.y - ladder.from.y, climbed.position.z - ladder.from.z) <= .180001);
@@ -1015,7 +1018,7 @@ check('a jacket, the right answer, a fizz and Dunk’s chair leave one lamp at d
   for (const choice of notice.choices) session = applyEffects(session, choice).world;
   context.world = session;
   assert.equal(session.open.wallTown.memories.spanner.word, 'The new lad');
-  const dunk = {id: 'dunk', awake: true, position: world(54, 39), task: 'sit'};
+  const dunk = {id: 'dunk', awake: true, position: world(55, 39), task: 'sit'};
   context.townPeople = [dunk];
   view.fighter.position = dunk.position;
   const visit = {notice: {...notice.state, inside: true}};
@@ -1672,7 +1675,7 @@ check('firecrackers draw everybody within thirty metres for twenty seconds', () 
 function checkRoundTwoMenus() {
 for (const [person, name, part, seconds, at] of [
   ['spanner', 'Spanner', 'day', 300, [93, 27]],
-  ['dunk', 'Dunk', 'dusk', DUSK_START, [54, 39]],
+  ['dunk', 'Dunk', 'dusk', DUSK_START, [55, 39]],
   ['sump', 'Sump', 'day', 540, [95, 31]],
 ]) check('round 2 shared kept menu: ' + person, () => {
   let session = sampleWorld('first-night'), state = peoplePart.begin();

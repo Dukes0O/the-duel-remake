@@ -398,7 +398,7 @@ export function buildWallTown(town, inspectWalkingPart) {
   // he faces north, to the armoury door). Anyone seated with no seat of their own sits on the people drawing's
   // folding stool, which stays inside this chair's seat. When the town is dark he sleeps on that spot, and the chair
   // stands against the armoury wall beside him (dunkChairPlace). It is cut into the walking outlines at both places
-  // (tools/ratchet-outlines.mjs, through userData.place), and the car meets it as townDunkChairRequest's box.
+  // (tools/ratchet-outlines.mjs, through userData.place), and the car meets it as townDunkPostRequest's box.
   const dunkStature = STORY_FIGURES[WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').figure].height;
   // In its own group, as the pen chair is: the town's twelve batches stay twelve.
   const dunkChair = new THREE.Group(), dunkSeat = new THREE.Mesh(woodenChair(dunkStature * .263 + .012), chairWood);

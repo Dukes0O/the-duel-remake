@@ -64,7 +64,7 @@ export function installRatchetWalking(grid, job, initialClosed) {
     });
   }};
   grid.setOpenWalking('ratchet',walking,replaced);
-  // The car retains its gate, closed sheets, Dunk's chair and the original Nest hulls.
-  for (const id of ['ratchet/kept','ratchet/gate-chain','ratchet/dunk-chair','rats-nest']) grid.setOpenWalking(id,empty,replaced);
+  // The car retains its gate, closed sheets, Dunk's chair and lamp and the original Nest hulls.
+  for (const id of ['ratchet/kept','ratchet/gate-chain','ratchet/dunk-post','rats-nest']) grid.setOpenWalking(id,empty,replaced);
   return true;
 }

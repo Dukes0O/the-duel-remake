@@ -6,7 +6,7 @@ import {townAskBandTime, townDunkOnDuty} from './wall-town-asks-rule.js';
 import {KEPT_BUILDINGS, stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
 import {WALL_TOWN_PEOPLE, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
 import {DUSK_START, DARK_START} from './day-rule.js';
-import {WALL_TOWN} from './content/wall-town.js';
+import {DUNK_LAMP, WALL_TOWN} from './content/wall-town.js';
 import {routinePose, followRoutine, createRoutineRouteStep} from './routine-rule.js';
 import {FOOT_GRADE} from '../scablands-movers.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
@@ -268,23 +268,25 @@ export function townDoorHeld(town, position, aim) {
   return way?.id ?? null;
 }
 
-// Dunk's chair (WALL-ASKS-LOOK) stands at his post, facing north, until dark, and against the armoury wall beside his
-// bed in the dark. Metres from the Nest's middle; heading 0 faces +z. The drawing, the walking outlines and the car's
-// solid all take its place from here (RATCHET-WALKS-OUTLINES).
+// Dunk's chair (WALL-ASKS-LOOK) stands at his post, facing north, until dark, and in the dark against the armoury wall
+// west of the door, beside his lamp. Metres from the Nest's middle; heading 0 faces +z. The drawing, the walking
+// outlines and the car's solid all take its place from here (RATCHET-WALKS-OUTLINES).
 export const DUNK_CHAIR = Object.freeze({halfX: .31, halfZ: .25, z: -.01, height: 1.05});
 export function dunkChairPlace(dark) {
   const [x, z] = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day.at;
-  return dark ? {x: x - 2.5, z: 40.62, heading: Math.PI} : {x, z: z - .033, heading: 0};
+  return dark ? {x: 51.5, z: 40.62, heading: Math.PI} : {x, z: z - .033, heading: 0};
 }
 
-// The chair as a car meets it, moved when the town goes dark and back at dawn, as the gate chain is. People on foot meet
-// it in the walking outlines instead (installRatchetWalking).
-export function townDunkChairRequest(town, dark) {
+// Dunk's chair and his lamp as a car meets them: the chair moves when the town goes dark and back at dawn, as the gate
+// chain does, and the lamp on its crate on its stand stays. People on foot meet both in the walking outlines instead
+// (installRatchetWalking). Every solid in town.solids is drawn as a box, so these two are sent here.
+export function townDunkPostRequest(town, dark) {
   const at = dunkChairPlace(dark), {halfX, halfZ, z, height} = DUNK_CHAIR;
   const middle = {x: at.x - Math.sin(at.heading) * z, z: at.z + Math.cos(at.heading) * z};
-  return {type: 'solids', id: 'ratchet/dunk-chair', solids: [{id: 'ratchet/dunk-chair', kind: 'post', shape: 'box',
-    x: town.origin.x + middle.x, z: town.origin.z + middle.z, heading: at.heading, halfX, halfZ, base: town.floor, height,
-    verticalClearance: true}]};
+  const box = (id, x, z, heading, halfX, halfZ, height) => ({id, kind: 'post', shape: 'box', x: town.origin.x + x,
+    z: town.origin.z + z, heading, halfX, halfZ, base: town.floor, height, verticalClearance: true});
+  return {type: 'solids', id: 'ratchet/dunk-post', solids: [box('ratchet/dunk-chair', middle.x, middle.z, at.heading, halfX, halfZ, height),
+    box('ratchet/dunk-lamp', DUNK_LAMP.x, DUNK_LAMP.z, 0, DUNK_LAMP.half, DUNK_LAMP.half, DUNK_LAMP.height)]};
 }
 
 export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part === 'dusk' || part === 'dark' && darkSeconds < LAST_SONG_SECONDS + extraSong;
@@ -520,7 +522,7 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   if (closed !== previous.chainClosed) requests.push(townGateChainRequest(town, closed));
   state.chainClosed = closed;
   const chairAtWall = part === 'dark';
-  if (chairAtWall !== previous.chairAtWall) requests.push(townDunkChairRequest(town, chairAtWall));
+  if (chairAtWall !== previous.chairAtWall) requests.push(townDunkPostRequest(town, chairAtWall));
   state.chairAtWall = chairAtWall;
   const townRecord = noticed.choices.findLast(c => c.effects.some(e => e.type === 'wallTown'))?.effects.find(e => e.type === 'wallTown')?.record ?? world.open.wallTown;
   const trade = stepWallTownTrade(previous.trade, state, {...context,

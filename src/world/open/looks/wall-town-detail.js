@@ -662,7 +662,7 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
     // A mullion and hanging curtain break the blank luminous rectangle.
     box('wood', pane.x + Math.sin(pane.yaw) * .08, pane.y, pane.z + Math.cos(pane.yaw) * .08, .045, 1.1, .045);
   }
-  // Dunk's fixed lamp stands beside his authored chair spot, leaving his body
+  // Dunk's fixed lamp stands at the armoury door's west side, across the doorway from his chair, leaving his body
   // and hand-held lamp to PEOPLE. Cage joins existing batches; bulb joins panes.
   const lamp = {x: DUNK_LAMP.x, y: floor + 1.25, z: DUNK_LAMP.z, yaw: Math.PI, dark: true, w: .14, h: .25, lamp: true};
   box('wood', lamp.x, floor + .75, lamp.z, .45, .07, .45);
