@@ -192,8 +192,10 @@ they were. All of it is in. The test driver's three laps take the same time with
 
 - The ridge humps stand 18 to 36 m, higher than the swells' 8 to 25 m, so that they show as a skyline at 900 to 1,100
   m. From the four places on the sheet the skyline stands at most 3 degrees above the eye, a low line, not hills.
-- The new swells and walls are seen from the sheet's places at 300 m and more, so a wall in the middle distance is a
-  thin grey line; the walls on the slopes to either side read most clearly.
+- A far wall reads only where it crosses a slope that faces the camera. Beyond Dew Pond the walls on the left and
+  right slopes show the land's shape; the wall that runs straight away from the hairpin is seen end on and does not
+  show. From the top of Mast Rise no far wall reads in the frame, and the swells and beech clumps carry the shape
+  there. Moving walls to suit one camera place would not help the driver, who sees them from the whole lap.
 
 ### Checks and results (round 3)
 
