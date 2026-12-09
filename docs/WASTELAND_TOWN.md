@@ -1,5 +1,9 @@
 # Wasteland Tycoon: the town around the Scrapdome
 
+> **Development of this town screen has ended** (Kyle, 27 to 29 November 2026). Where this page and
+> `docs/HOME_GROUND.md` differ, HOME_GROUND wins. The buildings, people and water rules here are reused where they
+> fit Home Ground; the rest is not continued, and card `TOWN-SCREEN-REMOVE` removes the screen.
+
 Claude, 5 November 2026, from Kyle: a mix of city building, theme park tycoon and
 board game property, wrapped around the action we already have. "You earn credits
 and you can build clean water, sanitation, protective fencing." "Zoom out and see

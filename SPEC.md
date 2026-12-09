@@ -50,7 +50,7 @@ section 0.6 into board cards before starting other new work.
 | On-foot camera | **First person by default**, with an **overhead option**: behind and above the fighter, looking down at an angle. Both stay playable until Kyle picks after trying them | First person only |
 | Tone | **Gritty, about PG.** Heavier explosions, scorched and burning wrecks, tumbling knockdowns. A small pool of blood is fine, and so is a man who goes down when shot. No gratuitous gore. People can be injured, and health can always be lost. (Kyle, 3 December 2026) | Assumption 5, cartoon arcade tone |
 | Career | **A separate Wasteland career** with its own currency, **scrap**, and a **territory map** held by the warlords (0.4) | Assumption 8 and Q3, credits only |
-| Build tracking | Checks sized to the change: the builder checks once, the merge runs only what the builder could not, a full run nightly and before every release, one status page, and backups (0.5) | Focused checks only after `e34f2cc` |
+| Build tracking | Checks sized to the change: the builder checks once, the merge runs only what the builder could not, a night check, one status page, and backups (0.5; each check is in `docs/HOW_WE_WORK.md`) | Focused checks only after `e34f2cc` |
 
 ### 0.2 The Hidden Road: how players find the Wasteland
 
@@ -211,15 +211,9 @@ hours while about 15 features merged on top, and the last live release shipped
 with one failing test. Nothing in normal play broke, but nobody knew. From now
 on:
 
-- **Checks sized to the change** (Kyle, 24 October 2026): each card names the
-  checks that prove it; the builder runs them, the lane tier and the build
-  once; the merge runs only what the builder could not (laptop-only suites,
-  browser scenarios, looks) and the build. Docs-only changes get the board and
-  placement checks. The full tier runs once a night and before every release;
-  a real failure stops feature merges until a fix lands. Details in AGENTS.md,
-  "Gates".
-- **Before every release:** the full tier on the exact commit being released.
-  No exception for small or tuning-only changes.
+- **Checks sized to the change** (Kyle, 24 October 2026). What the builder runs, what the merge runs, the night
+  check and the release gate (rule 19) are in `docs/HOW_WE_WORK.md` sections 3 to 6, which replace the lines that
+  stood here.
 - **One status page.** `tools/build-status.mjs` writes `docs/board/STATUS.md`:
   the live commit and build version, the integration head, the last full run
   on that exact commit (passed, failed, when), each switch and its state,
@@ -1081,21 +1075,8 @@ Each lane uses its own port (see the playbook), so its browser saves can never t
 
 ### 4.3 Test tiers and gates
 
-| Tier | Command (after FND-06) | Contents | Target time |
-| --- | --- | --- | --- |
-| smoke | `node tools/run-tests.mjs --tier smoke` | Every module loads, plus about ten quick suites | 30 s |
-| lane | `node tools/run-tests.mjs --tier lane --changed --jobs 8` | Smoke, every suite that imports a changed file (found by reading imports), replay fingerprints | 5 min |
-| merge | `node tools/run-tests.mjs --tier merge --jobs 12` plus build and browser smoke | Every suite except the long campaign runs, all run to the end even after a failure | 10 min |
-| full | `node tools/run-tests.mjs --tier full --jobs 12` | Everything, with the campaign runs split into parallel shards | 15 min |
-
-| Gate | When | Must pass |
-| --- | --- | --- |
-| Lane gate | Before review | lane tier, production build |
-| Merge gate | Before each merge into integration | merge tier, build, browser smoke with zero console errors, fingerprints unchanged unless the card says behavior changes |
-| Full check | Before every release, and at the end of every session | full tier, balance targets, browser scenarios for every feature switch, frame pacing compared with the last release, art check, storage budget |
-| Release gate | Before touching the live folder | full check green on that exact commit, change notes compiled, feature switch list reviewed |
-
-There is no overnight schedule. The Integrator starts the full check itself, while you're working, and it takes about 15–45 minutes. It runs in its own folder, so the live game isn't touched. It uses at most half the computer's processor threads so a game being played stays smooth. The frame-rate part measures a scripted race in a hidden browser. If the computer is busy (for example, someone is playing), that part is marked "not measured" rather than failed, and runs again next time.
+The checks, the night check and the release gate are in `docs/HOW_WE_WORK.md` sections 3 to 6. That page replaces
+the tier and gate tables that stood here.
 
 ### 4.4 Feature switches and releases
 
@@ -1103,15 +1084,15 @@ There is no overnight schedule. The Integrator starts the full check itself, whi
 
 | State | Visible where | Moves on when |
 | --- | --- | --- |
-| `dev` | Test builds and `?flags=` | Its acceptance tests and browser scenario pass two full checks in a row → `beta` |
-| `beta` | QA builds only (the Experimental menu was removed, 0.12) | Kyle plays it, or three days pass with no serious play-test note → `on` |
+| `dev` | Test builds and `?flags=` | Claude switches it on after the release gate and a drive of the whole feature (`docs/HOW_WE_WORK.md` section 6) → `on` |
+| `beta` | QA builds only (the Experimental menu was removed, 0.12); no switch uses it today | Claude switches it on, as for `dev` |
 | `on` | Everyone | The switch is removed after one clean release |
 
-A release (standing rule D3): full check green → Release Manager fast-forwards `master` and installs the staged build. Fix faults forward; retain no rollback build (Kyle, 15 October 2026). The running game offers "Reload" from its menu. A plain-language "What's new to try" note goes into `docs/playtest-inbox.md`.
+A release (standing rule D3): the release gate (`docs/HOW_WE_WORK.md` section 6) → Release Manager fast-forwards `master` and installs the staged build. Fix faults forward; retain no rollback build (Kyle, 15 October 2026). The running game offers "Reload" from its menu. A plain-language "What's new to try" note goes into `docs/playtest-inbox.md`.
 
 ### 4.5 Stop the line and escalation
 
-- Integration red → a fix card goes to the top. Only fixes merge until green.
+- A night failure → its fix goes first while other merges continue (`docs/HOW_WE_WORK.md` section 5).
 - Three review rounds without a clean result → the card returns to the Director to be split.
 - A change that needs a file outside its card → the lane stops and asks the Director.
 - A question the spec can't answer → the Director decides, logs it and carries on (4.7). Kyle sees the decision log and can reverse anything.
@@ -1196,9 +1177,7 @@ Lanes: OPS, TOOL, SIM, CMB (combat and on foot), VIS (3D), UI (menus, HUD, input
 npm ci
 npm run dev                                   # lane folders only, never the live folder
 node tools/run-tests.mjs --list
-node tools/run-tests.mjs --tier lane --changed --jobs 8
-node tools/run-tests.mjs --tier merge --jobs 12
-node tools/run-tests.mjs --tier full --jobs 12
+node tools/run-tests.mjs --tier lane --changed --jobs 4
 npm run build
 npm run qa:build
 node tools/browser-harness.mjs smoke
@@ -1207,7 +1186,7 @@ node tools/combat-balance.mjs --runs 12
 node tools/check-art-intake.mjs
 ```
 
-Until FND-06 lands, the existing commands apply (`npm test`, `--filter`, `DUEL_SKIP_CAMPAIGNS=1`). Always report skipped runs.
+Which checks a change needs is in `docs/HOW_WE_WORK.md` section 3. Always report skipped runs.
 
 ## 8. Project structure
 
@@ -1284,9 +1263,9 @@ export function weaponStats(id, level = 0) {
 | Behavior pinning | Recorded inputs replayed for every event and mode at 30, 60 and 144 FPS; fingerprints must match | `tools/replays/`, `tools/test-replays.mjs` |
 | Balance | Autopilot races per difficulty and weapon policy against the targets in section 13 | `tools/combat-balance.mjs`, `tools/test-combat-balance.mjs` |
 | Saves | Every historical save shape loads without loss; storage budget with maximum content | `tools/fixtures/saves/`, `tools/test-save-fixtures.mjs`, `tools/test-storage-budget.mjs` |
-| Browser | Smoke plus one scenario per feature switch: menus, races in both quality settings, rigs and kits on all nine cars, figures, effects, HUD, photo capture, war paint, gallery with storage blocked | `tools/browser-harness.mjs`, `tools/scenarios/` |
-| Frame pacing | Combat race and arena fight compared with an ordinary race on the same route and settings | harness scenario plus `tools/menu-check.html` |
-| Whole game | Every existing suite, including the campaign runs, in every full check | full tier |
+| Browser | Scenarios in the real game, run as `docs/HOW_WE_WORK.md` sections 3 to 5 say: menus, races in both quality settings, rigs and kits on all nine cars, figures, effects, HUD, photo capture, war paint, gallery with storage blocked | `tools/browser-harness.mjs`, `tools/scenarios/` |
+| Frame pacing | One run at the busiest view with eight cars (`docs/HOW_WE_WORK.md` section 5, rule 8) | harness scenario plus `tools/menu-check.html` |
+| Whole game | Every existing suite, including the campaign runs, on Saturday's full night | full tier |
 
 Rules:
 
@@ -1749,7 +1728,7 @@ Later cards whose `needs` are met may start before a wave is finished. The finis
 - A combat race stays within 10% of an ordinary race's average frame time on the same route and settings, in both quality modes. Budgets: 64 projectiles, 48 blasts, 12 fighters, 6 pickups, 8 crates at once.
 - *(v3, replaces the photo and gallery line)* Graphics families 1–5 pass the Blender fidelity loop (0.3): in-game resemblance 4 or better against their references, with contact sheets for every round in `docs/board/looks/`.
 - *(v3)* A new player can find the Hidden Road without being told, drive it with any car without a reset, reach the gate and enter; ordinary race fingerprints are unchanged.
-- *(v3)* `docs/board/STATUS.md` is current after every merge, and no release ships without a full run on its exact commit.
+- *(v3)* `docs/board/STATUS.md` is current after every merge, and every release passes the release gate (`docs/HOW_WE_WORK.md` section 6, rule 19).
 - Every shipped image has a recorded prompt and passes the art check.
 
 ## 14. Risks
