@@ -56,6 +56,14 @@ unchanged. Sheet and review: `docs/board/looks/night-5-cold-ending/round-2.jpg` 
 pick, is at the end of the review (the card stands at the yard, not on the dead hearth). Tests: `tools/test-night-5-last.mjs`
 and `tools/test-ember-pot.mjs` extended. Integration is merged in again.
 
+**Round 3 (pictures), 9 December 2026.** The card for "The cold town" now stands at the dead hearth in Tin Town, not at the yard: a short
+`cold-card` step after the arrival cuts to the hearth, with Auntie Solder and the pot as the count leaves it, and parks the car back in
+Tin Town (the hearth is drawn only while the car is near it). The arrival "at the Scrapdome yard" was open ground because the yard is
+drawn only for a job that says `yard: true`, and only Night 1 does; the road that ends at the yard now asks for it (`showYard` on its
+steps, read in `src/world/scablands-scene.js`), so the arrival shows the wall, the container towers and the mast. It is drawn only: its
+walls are not made solid. The caption's name for the place stays "the Scrapdome yard". The other three havens are unchanged and were not
+checked for drawing. Sheet and review: `docs/board/looks/night-5-cold-ending/round-3.jpg` and `round-3-review.md`.
+
 **Checks**, with `origin/integration/wasteland` merged in at 3810e9c70 (docs only since the last merge):
 
 - The four guards: all pass. Core 804 checks, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65.
