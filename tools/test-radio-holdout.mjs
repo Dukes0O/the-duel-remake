@@ -161,7 +161,7 @@ same(Object.fromEntries(Object.entries(HOLDOUT_PICKUPS).map(([kind, row]) => [ki
   const before = h.heart;
   ({h, events} = run(h, FAR, 20, h => h.riders.some(rider => rider.gone === 'fled')));
   ok(events.some(event => event.type === 'holdoutCrateLost' && event.id === grabbed.id), 'the crate gets away 60 m out');
-  same(before - h.heart, HOLDOUT.crateCost, 'a lost crate takes 30 off the heart');
+  near(before - h.heart, h.bar * HOLDOUT.crateShare, 1e-9, 'a lost crate takes 6% of the bar off the heart (78 on Easy)');
 }
 {
   // The same bike wrecked with the crate on his back drops it unharmed.
@@ -227,11 +227,73 @@ same(Object.fromEntries(Object.entries(HOLDOUT_PICKUPS).map(([kind, row]) => [ki
   let {h} = run(fresh('water-men'), {car: pinned}, 30, h => h.pinned);
   ok(h.pinned && h.shove && Math.abs(h.shove.z - 1) < 1e-6, 'a pickup shoves the car against the heart');
   const held = run(h, {car: pinned}, 1);
-  const rammed = held.events.filter(event => event.type === 'holdoutHeart').reduce((sum, event) => sum + event.damage, 0);
+  const rammed = held.events.filter(event => event.type === 'holdoutHeart' && event.why !== 'pin')
+    .reduce((sum, event) => sum + event.damage, 0);
+  same(held.events.filter(event => event.why === 'pin').map(event => event.damage), [HOLDOUT.shove.perSecond],
+    'each second pinned is told to the caller');
   near(h.heart - held.h.heart - rammed, HOLDOUT.shove.perSecond, .3, 'pinned, the heart loses 8 a second');
   ok(!held.events.some(event => event.type === 'holdoutRam'), 'the pickups never ram while they shove');
   const away = run(fresh('water-men'), FAR, 40).events.filter(event => event.type === 'holdoutRam');
   ok(away.length && away.every(event => event.damage === 15), 'with the car away they ram the heart for 15');
+}
+
+// ---- The review's cases ------------------------------------------------------------------------------------------------
+{
+  // A wave broken late still gets its full 10 s of breath.
+  let {h} = run(fresh(), FAR, DT);
+  const horn = h.horn;
+  ({h} = run(h, {...FAR, move: frozen}, 62));
+  const late = run(h, wreckAll, 30);
+  const broken = late.events.find(event => event.type === 'holdoutWaveBroken');
+  const next = late.events.find(event => event.type === 'holdoutHorn');
+  ok(broken.when - horn > 62, 'a wave can break after 62 s');
+  near(next.when - broken.when, HOLDOUT.breathSeconds, DT * 1.5, 'a wave broken after 62 s still gives 10 s of breath');
+}
+{
+  // A rider left over from an earlier wave cannot hold the hold-out open after the last wave breaks.
+  for (const [group, kind] of [['ash-men', 'ash-rider'], ['road-rats', 'buggy']]) {
+    let spared = null;
+    const view = h => {
+      spared ??= live(h).find(rider => rider.kind === kind)?.id ?? null;
+      return {...FAR, hits: live(h).filter(rider => rider.id !== spared).map(rider => ({id: rider.id, damage: 1e6})),
+        // The spared rider is held 30 m out by a solid, and every lamp burns.
+        move: (rider, from, to) => rider.id === spared && fromHeart({place}, to) < 30 ? from : to};
+    };
+    const {h} = run(fresh(group), view, 900);
+    ok(spared && h.outcome === 'won' && h.endedAt <= 480,
+      `${group}: a ${kind} from an earlier wave held off still lets the hold-out end, at ${h.endedAt?.toFixed(0)} s`);
+  }
+}
+{
+  // A rider who turns for home sheds what he carries, once; wrecked afterwards he drops nothing more.
+  let {h} = run(fresh(), wreckAll, 200, h => h.wave === 1 && live(h).some(rider => rider.kind === 'buggy'));
+  const buggy = live(h).find(rider => rider.kind === 'buggy');
+  const turned = stepHoldout(h, {...FAR, hits: [{id: buggy.id, damage: buggy.maxHealth * .25}]}, DT);
+  same(turned.events.filter(event => event.type === 'holdoutDrop').map(event => event.kind), ['plate'],
+    'a buggy that turns for home sheds his plate');
+  const wrecked = stepHoldout(turned.holdout, {...FAR, hits: [{id: buggy.id, damage: 1e6}]}, DT);
+  ok(!wrecked.events.some(event => event.type === 'holdoutDrop'), 'wrecked afterwards, he drops nothing more');
+}
+{
+  // Smothering starts again when nobody is at the lamp, as on the fourth night.
+  const h = lift(fresh('ash-men'), {lamps: fresh('ash-men').lamps.map((lamp, n) => n ? lamp : {...lamp, smother: 3.9})});
+  same(stepHoldout(h, FAR, DT).holdout.lamps[0].smother, 0, 'a lamp left alone starts its smothering again');
+}
+{
+  // The water men give up a shove that pins nothing and ram the heart once, so a car kept 15 m out does not stop them.
+  const parked = {car: {x: 0, z: -(R + 15)}};
+  const {events} = run(fresh('water-men'), parked, 60);
+  ok(events.some(event => event.type === 'holdoutRam' && event.damage === 15),
+    'with the car parked 15 m out the pickups still ram the heart');
+  // The Ash Men's patience: lamps lit again and again hold the riders off for 30 s at most.
+  const relight = h => ({...FAR, relit: h.lamps.filter(lamp => !lamp.lit).map(lamp => lamp.index),
+    hits: live(h).filter(rider => rider.kind !== 'ash-rider').map(rider => ({id: rider.id, damage: 1e6}))});
+  const ash = run(fresh('ash-men', 'easy'), relight, 140);
+  ok(ash.h.lamps.every(lamp => lamp.lit), 'every lamp is kept burning');
+  const first = ash.events.find(event => event.type === 'holdoutRam');
+  ok(first, 'an Ash rider still comes for the heart when his patience runs out');
+  const rider = ash.h.riders.find(row => row.id === first.id);
+  ok(first.when - rider.setOff >= HOLDOUT.waitSeconds, 'and not before he has waited 30 s');
 }
 
 // ---- A wrecked car, and a knock-out --------------------------------------------------------------------------------
@@ -417,7 +479,7 @@ export function playHoldout(seed, difficulty, group = 'road-rats') {
   let h = createHoldout({seed, group, difficulty, place, id: 'measure'});
   const car = {x: 0, z: -15, yaw: 0, speed: 0}, rams = new Map(), seen = new Map();
   let onFoot = false, player = null, aimYaw = 0, aimClock = 0, getOut = 0, getIn = 0, mending = false, swingAt = null, readyAt = 0;
-  const tally = {rams: 0, swings: 0, ram: 0, pry: 0, crate: 0, sack: 0};
+  const tally = {rams: 0, swings: 0, ram: 0, pry: 0, crate: 0, sack: 0, pin: 0, taken: 0};
   for (let n = 0; n < 30 * 600 && !h.outcome; n++) {
     const t = h.seconds, powers = holdoutPowers(h), hits = [], standing = live(h);
     const atHeart = standing.filter(rider => rider.body === 'foot' && !rider.retreat && !rider.home &&
@@ -487,7 +549,10 @@ export function playHoldout(seed, difficulty, group = 'road-rats') {
     const step = stepHoldout(h, {car: {x: car.x, z: car.z}, onFoot, player, hits,
       mending: onFoot && mending && fromHeart(h, player) <= HOLDOUT.mend.reach ? 'wrench' : null}, DT);
     h = step.holdout;
-    for (const event of step.events) if (event.type === 'holdoutHeart') tally[event.why] += event.damage;
+    for (const event of step.events) {
+      if (event.type === 'holdoutHeart') tally[event.why] += event.damage;
+      if (event.type === 'holdoutTaken') tally.taken++;
+    }
   }
   return {outcome: h.outcome, seconds: h.endedAt, heart: h.heart, wave: h.wave, stack: h.stack, tally};
 }
@@ -499,7 +564,9 @@ const measure = (group, difficulty) => {
   const mean = key => Math.round(rows.reduce((sum, row) => sum + row.tally[key], 0) / rows.length);
   return {wins: wins.length, rows, line: `${group} ${difficulty}: ${wins.length}/100 won; fights ${seconds[0].toFixed(0)} to ` +
     `${seconds[99].toFixed(0)} s (median ${seconds[50].toFixed(0)}); the heart lost on average ${mean('ram')} to rams, ` +
-    `${mean('pry')} to prying, ${mean('crate')} to crates; ${mean('rams')} rams and ${mean('swings')} swings a fight`};
+    `${mean('pry')} to prying, ${mean('crate')} to crates, ${mean('pin')} to pinning, ${mean('sack')} to sacks; ` +
+    `${mean('rams')} rams, ${mean('swings')} swings and ${(rows.reduce((sum, row) => sum + row.tally.taken, 0) / 100).toFixed(1)} ` +
+    `pick-ups a fight`};
 };
 for (const difficulty of ['easy', 'medium', 'hard']) {
   const result = measure('road-rats', difficulty);

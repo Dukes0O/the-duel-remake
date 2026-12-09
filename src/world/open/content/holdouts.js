@@ -14,16 +14,17 @@ export const HOLDOUT = freeze({
   spreadSeconds: 20,       // a wave's riders set off evenly over this long
   startMetres: 80,         // where an approach starts
   goneMetres: 60,          // a rider leaving and this far off is out of the fight
-  leavingSeconds: 25,      // a rider who has been leaving this long is out of it too, wherever he is
+  leavingSeconds: 20,      // a rider who has been leaving this long is out of it too, wherever he is
   breathSeconds: 10,
   shortestWave: 40,        // the breath never starts sooner than this after the horn
   longestWave: 68,         // the next horn sounds this long after the last, broken or not
   waitMetres: 30,          // Ash riders keep this far out while a lamp burns
+  waitSeconds: 30,         // and wait no longer than this
   contactMetres: 1.5,      // a car's ram lands this close to the heart
   backOffMetres: 12,
   backOffMps: 3,           // Home Ground's raid backs a rammer off at this pace
   grabSeconds: 2,
-  crateCost: 30,
+  crateShare: .06,         // a crate that gets away costs this share of the bar: the card's 30 of 500
   // The heart's bar: the card's 500, 450 and 400, scaled by the measurement (tools/test-radio-holdout.mjs) until the
   // child's-aim player won Easy about six times in ten.
   bar: freeze({easy: 1300, medium: 1170, hard: 1040}),
@@ -32,7 +33,7 @@ export const HOLDOUT = freeze({
     hard: HOME_RAID.hard.retreatHealth}),
   mend: freeze({reach: 3.5, perSecond: 30 / 3}),   // a fence panel: 3 s of hammering for 30 of the heart
   knockoutMetres: 12,
-  shove: freeze({carMetres: 25, contactMetres: 3.5, pinMetres: 6, perSecond: 8, mps: 2.5}),
+  shove: freeze({carMetres: 25, contactMetres: 3.5, pinMetres: 6, perSecond: 8, mps: 2.5, giveUpSeconds: 8}),
   friendsCrate: freeze({metres: 6, below: .5, favourKm: 1.5, spread: 1.5}),
   pickReach: freeze({car: 3, foot: 1.5}),
   most: 3,

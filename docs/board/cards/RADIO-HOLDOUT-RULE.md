@@ -49,19 +49,22 @@ measures it. Its numbers are design numbers, so it gets one independent review.
   start, 80 m from the heart, spread evenly over the next 20 s. A wave is broken when each of its riders is wrecked
   or more than 60 m off. The breath of 10 s starts when the wave is broken, but never sooner than 40 s after its
   horn. If a wave is still unbroken 68 s after its horn, the next horn sounds anyway and its riders stay. The last
-  wave has no next: at 68 s every rider still standing turns for home. So a won hold-out lasts about 190 to 320 s on
-  Easy, 240 to 400 on Medium and 290 to 480 on Hard.
+  wave has no next: at its 68 s every rider still standing, from any wave, turns for home, and a rider who has been
+  leaving for 20 s is out of the fight wherever he is. So a hold-out that is not settled by a knock-out lasts about
+  190 to 320 s on Easy, 240 to 400 on Medium and 290 to 480 on Hard.
 - **Who does what, in numbers.** Bikes ride at 7 m/s, take a crate at the heart in 2 s and ride out with it; a crate
-  that gets 60 m away takes 30 off the heart, and a bike wrecked with it drops it unharmed. Buggies ride at 9 m/s and
-  ram the heart for 25, back off 12 m and come again. The Road Rats' ram truck (drawn as the Rats' flatbed) rams for
-  60. Wreckers walk at 3.2 m/s and pry at the heart with the foot fight's strike of 20, its windup and its recovery.
-  The Ash Men put out lamps first (4 s within 2 m, as on the fourth night), and their riders, their ember hauler and
-  their throwers go for the heart only when every lamp is out; a smotherer with no lamp left pries like a wrecker.
-  The water men's pickups never shoot: with the car within 25 m of the heart they push it against the heart, and
-  while the car is pinned within 6 m of it the heart loses 8 a second; otherwise they ram it for 15. Health comes from
-  Home Ground's raid (bikes and buggies), the foot fight's table (men on foot) and the riders' armour by difficulty
-  (Ash cars). Every rider turns for home when his health falls to the raid's retreat share for the difficulty (Easy
-  after losing a fifth); the named rider never does.
+  that gets 60 m away takes 6% of the heart's bar (78 on Easy), and a bike wrecked with it drops it unharmed. Buggies
+  ride at 9 m/s and ram the heart for 25, back off 12 m and come again. The Road Rats' ram truck (drawn as the Rats'
+  flatbed) rams for 60. Wreckers walk at 3.2 m/s and pry at the heart with the foot fight's strike of 20, its windup
+  and its recovery. The Ash Men put out lamps first (4 s within 2 m, as on the fourth night), and their riders, their
+  ember hauler and their throwers go for the heart only when every lamp is out, or after waiting 30 s; a smotherer
+  with no lamp left pries like a wrecker, and a lamp's smothering starts again when nobody is at it. The water men's
+  pickups never shoot: with the car within 25 m of the heart they push it against the heart, and while the car is
+  pinned within 6 m of it the heart loses 8 a second; otherwise they ram it for 15. A pickup whose shove has pinned
+  nothing for 8 s rams the heart once before he tries again. Health comes from Home Ground's raid (bikes and buggies),
+  the foot fight's table (men on foot) and the riders' armour by difficulty (Ash cars). Every rider turns for home
+  when his health falls to the raid's retreat share for the difficulty (Easy after losing a fifth); the named rider
+  never does.
 - **The last push's machine and name.** The Road Rats bring the ram truck and Lug in his buggy; the Ash Men the ember
   hauler and Clinker on foot; the water men the fuel bowser and Miss Pell in a pickup, reading her card through a
   loudhailer. Miss Pell's card is read before every water men's wave, one card a wave, from the content file.
@@ -69,8 +72,9 @@ measures it. Its numbers are design numbers, so it gets one independent review.
   scaled by the measurement until Easy was won about six times in ten (`docs/changes/RADIO-HOLDOUT-RULE.md`). Holding
   the wrench or the hammer within 3.5 m of it (the wrench's reach) mends it at a fence panel's rate: a panel is 3 s of
   hammering, and a panel's worth of heart is 30.
-- **Pick-ups.** Every wrecked buggy, ram truck or ember hauler drops armour plate; one wrecked bike in three, a named
-  draw, drops spikes; the ram truck also drops a rocket crate; every fallen Ash man on foot drops lamp oil. The
+- **Pick-ups.** A rider sheds what he carries once, when he is wrecked or turns for home: every car bigger than a
+  bike an armour plate, one bike in three spikes (a named draw), the ram truck a rocket crate as well, and every Ash
+  man on foot lamp oil. The
   friends' crate (a rocket crate and a pie) lands 6 m from the heart at the end of a wave if the heart is below half,
   and the first one also holds a whistle when a people within 1.5 km owes a favour. Taken within 3 m of the car's
   middle or 1.5 m of the player on foot, by the way the design's table says. Each kind stacks to three: plates take
@@ -106,7 +110,7 @@ The director read the eight questions this card raised in its first round and ke
 - **Riders the card did not number** borrow rows the game has: the ram truck and the fuel bowser carry twice a buggy's
   health at 7 m/s, the ember hauler twice an Ash rider's, Ash riders 100 times the riders' armour, water pickups a
   buggy's health and pace, and the bowser rams for 30.
-- **Armour plate** drops from every wrecked car bigger than a bike.
+- **Armour plate** comes from every car bigger than a bike (when, the Design's pick-ups say).
 - **The Ash Men's riders and throwers** wait 30 m out until the last lamp is out.
 - **The shove** is a push the rule reports and the caller applies, 2.5 m/s toward the heart; pinned within 6 m, the
   heart loses 8 a second.

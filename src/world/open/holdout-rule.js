@@ -7,6 +7,8 @@
 //   hits [{id, damage}] (already scaled by holdoutPowers), relit [lamp index], mending (the wrench or the hammer held),
 //   favours [{people, km}] (peoples who owe a favour), foods [food id eaten], move(rider, from, to) (optional solids).
 // It steps in thirtieths of a second whatever dt it is given, and every draw is a named draw from the seed.
+// A rider whose order is 'waiting' has not yet set off: he is not in the place, so the caller draws none of them and
+// can hit none of them.
 // Nothing here is saved, and nothing in the game calls it yet: its first caller checks `scablands-radio`.
 import {makeRng} from '../../rng.js';
 import {FOOT_FIGHT_RULE} from '../jobs/foot-fight-rule.js';
@@ -61,7 +63,7 @@ export function createHoldout({seed, group, difficulty = 'medium', place, id = '
     lamps: (place.lamps ?? []).map((lamp, index) => ({index, x: lamp.x, z: lamp.z, lit: true, smother: 0})),
     ground: [], stack: Object.fromEntries(HOLDOUT_PICKUP_KINDS.map(kind => [kind, 0])), over: {},
     crates: 0, friend: null, favourSpent: false, foods: [],
-    pinned: false, shove: null,
+    pinned: false, pinFor: 0, shove: null, turnedHome: false,
     outcome: null, endedAt: null, settled: null,
   };
 }
@@ -71,7 +73,9 @@ export function holdoutPowers(holdout) {
   const s = holdout.stack, over = holdout.over;
   return {
     carTakes: .75 ** s.plate,                     // share of each knock the car takes
-    ram: s.spikes ? 1 + .5 * s.spikes : 1,       // 1.5, 2, 2.5: the first is the arsenal's own spiked ram
+    // 1.5, 2, 2.5: the first is the arsenal's own spiked ram, so the caller uses this in place of the car's own
+    // spiked bonus, never on top of it.
+    ram: s.spikes ? 1 + .5 * s.spikes : 1,
     spiked: s.spikes > 0,
     rockets: s.rockets,                          // rockets more than the launcher carries
     flame: 1 + s.oil / 3,                        // the brand and the Hand Flamer
@@ -115,7 +119,8 @@ function soundHorn(h, events) {
       name: row.name ?? null, approach: way.id, position, yaw: way.yaw + Math.PI, health, maxHealth: health,
       setOff: h.seconds + H.hornLead + H.spreadSeconds * index / kinds.length,
       order: 'waiting', crate: false, grab: 0, backOff: null, strike: null, strikeWait: 0, throwWait: 0,
-      pushing: false, retreat: false, home: false, leavingFor: 0, gone: null});
+      pushing: false, shoveFor: 0, ramOnce: false, waited: 0, retreat: false, home: false, leavingFor: 0,
+      dropped: false, gone: null});
   });
   h.wave = k; h.horn = h.seconds; h.waveEnded = null; h.breath = false;
   h.nextHorn = h.horn + H.longestWave;   // the latest it can be; a wave broken sooner brings it forward
@@ -176,17 +181,21 @@ function stepRider(h, rider, view, events) {
     moveRider(h, rider, lamp, row.mps, view, FOOT_FIGHT_RULE.lamp.smotherReach * .75);
     return;
   }
-  if (row.lamps && anyLit(h)) {
-    // The Ash Men's riders and throwers keep off until the last lamp is out.
-    rider.order = 'wait';
+  if (row.lamps && anyLit(h) && rider.waited + EPSILON < H.waitSeconds) {
+    // The Ash Men's riders and throwers keep off until the last lamp is out, or until their patience runs out, so a
+    // lamp lit again and again cannot hold them off for ever.
+    rider.order = 'wait'; rider.waited += H.tick;
     const heart = h.place.heart, outAt = (heart.radius ?? 0) + H.waitMetres;
     moveRider(h, rider, {x: heart.x + Math.sin(way.yaw) * outAt, z: heart.z + Math.cos(way.yaw) * outAt}, row.mps, view);
     return;
   }
-  const car = row.does === 'shove' ? carNear(h, view) : null;
+  const car = row.does === 'shove' && !rider.ramOnce ? carNear(h, view) : null;
   if (car) {
     rider.order = 'shove'; rider.backOff = null;
     rider.pushing = moveRider(h, rider, car, row.mps, view, H.shove.contactMetres);
+    // A shove that pins nothing is given up after a while, and he rams the heart once before trying again.
+    rider.shoveFor = h.pinned ? 0 : rider.shoveFor + H.tick;
+    if (rider.shoveFor + EPSILON >= H.shove.giveUpSeconds) { rider.ramOnce = true; rider.shoveFor = 0; }
     return;
   }
   if (row.does === 'grab') {
@@ -211,6 +220,7 @@ function stepRider(h, rider, view, events) {
     hurtHeart(h, row.ram, events, 'ram', rider.id);
     events.push({type: 'holdoutRam', id: rider.id, damage: row.ram});
     rider.backOff = besideHeart(h, rider.position, H.backOffMetres, way.yaw);
+    rider.ramOnce = false;
     return;
   }
   const kind = FOOT_FIGHT_RULE.kinds[row.foot];
@@ -237,18 +247,24 @@ function dropOnGround(h, kind, at, events, extra = {}) {
   events.push({type: 'holdoutDrop', kind, at: {x: at.x, z: at.z}});
 }
 
+// A rider beaten off sheds what he carries, wrecked or turning for home, once: a plate torn off, the spikes, the oil.
+function shed(h, rider, events) {
+  if (rider.dropped) return;
+  rider.dropped = true;
+  const row = HOLDOUT_RIDERS[rider.kind], drops = [...row.drops];
+  if (row.spikes && holdoutDraw(h.seed, `${rider.id}/spikes`).chance(H.spikesChance)) drops.push('spikes');
+  drops.forEach((kind, index) => dropOnGround(h, kind,
+    {x: rider.position.x + (index - (drops.length - 1) / 2) * 1.2, z: rider.position.z}, events));
+}
+
 function wreck(h, rider, events) {
-  const row = HOLDOUT_RIDERS[rider.kind];
   rider.health = 0; rider.gone = 'wrecked'; rider.order = 'wrecked'; rider.pushing = false;
   events.push({type: 'holdoutWrecked', id: rider.id, kind: rider.kind});
   if (rider.crate) {
     rider.crate = false;
     events.push({type: 'holdoutCrateSaved', id: rider.id});
   }
-  const drops = [...row.drops];
-  if (row.spikes && holdoutDraw(h.seed, `${rider.id}/spikes`).chance(H.spikesChance)) drops.push('spikes');
-  drops.forEach((kind, index) => dropOnGround(h, kind,
-    {x: rider.position.x + (index - (drops.length - 1) / 2) * 1.2, z: rider.position.z}, events));
+  shed(h, rider, events);
 }
 
 function applyHits(h, hits, events) {
@@ -261,6 +277,7 @@ function applyHits(h, hits, events) {
     else if (!rider.name && !rider.retreat && rider.health <= rider.maxHealth * share) {
       rider.retreat = true;
       events.push({type: 'holdoutRetreat', id: rider.id});
+      shed(h, rider, events);
     }
   }
 }
@@ -270,7 +287,7 @@ function stepLamps(h, events) {
   for (const lamp of h.lamps) {
     if (!lamp.lit) continue;
     const at = h.riders.some(rider => !out(rider) && rider.order === 'lamp' && gap(rider.position, lamp) <= reach + EPSILON);
-    if (!at) continue;
+    if (!at) { lamp.smother = 0; continue; }
     lamp.smother += H.tick;
     if (lamp.smother + EPSILON < FOOT_FIGHT_RULE.lamp.smotherSeconds) continue;
     lamp.lit = false; lamp.smother = 0;
@@ -278,14 +295,19 @@ function stepLamps(h, events) {
   }
 }
 
-function stepShove(h, view) {
+function stepShove(h, view, events) {
   const pushers = h.riders.filter(rider => !out(rider) && rider.pushing);
   h.shove = pushers.length && view.car ? (() => {
     const heart = h.place.heart, far = gap(view.car, heart) || 1;
     return {x: (heart.x - view.car.x) / far, z: (heart.z - view.car.z) / far, mps: H.shove.mps, by: pushers.map(r => r.id)};
   })() : null;
   h.pinned = !!(h.shove && fromHeart(h, view.car) <= H.shove.pinMetres);
-  if (h.pinned) h.heart = Math.max(0, h.heart - H.shove.perSecond * H.tick);
+  if (!h.pinned) { h.pinFor = 0; return; }
+  h.heart = Math.max(0, h.heart - H.shove.perSecond * H.tick);
+  h.pinFor += H.tick;
+  if (h.pinFor + EPSILON < 1) return;
+  h.pinFor = Math.max(0, h.pinFor - 1);
+  events.push({type: 'holdoutHeart', damage: H.shove.perSecond, why: 'pin', id: h.shove.by[0]});
 }
 
 function stepMend(h, view) {
@@ -328,7 +350,7 @@ function stepGone(h, events) {
     if (fromHeart(h, rider.position) <= H.goneMetres && rider.leavingFor + EPSILON < H.leavingSeconds) continue;
     rider.gone = 'fled'; rider.order = 'gone';
     if (rider.crate) {
-      hurtHeart(h, H.crateCost, events, 'crate', rider.id);
+      hurtHeart(h, h.bar * H.crateShare, events, 'crate', rider.id);
       events.push({type: 'holdoutCrateLost', id: rider.id});
     }
   }
@@ -350,29 +372,30 @@ function friendsCrate(h, view, events) {
 }
 
 function stepWaves(h, view, events) {
-  if (h.wave < 0 || h.waveEnded !== null) return;
+  if (h.wave < 0) return;
   const last = h.wave === h.waves.length - 1, since = h.seconds - h.horn;
+  if (last && !h.turnedHome && since + EPSILON >= H.longestWave) {
+    // The last wave has no next: at its 68 s every rider still standing, from any wave, turns for home.
+    h.turnedHome = true;
+    for (const rider of h.riders) if (!out(rider)) { rider.home = true; rider.backOff = null; rider.strike = null; }
+    events.push({type: 'holdoutTurnHome'});
+  }
+  if (h.waveEnded !== null) return;
   const broken = h.riders.filter(rider => rider.wave === h.wave).every(out);
   if (broken && since + EPSILON >= H.shortestWave) {
     h.waveEnded = h.seconds;
     events.push({type: 'holdoutWaveBroken', wave: h.wave}, cue(HOLDOUT_CUES.broken));
     if (!last) {
       h.breath = true;
-      h.nextHorn = Math.min(h.seconds + H.breathSeconds, h.horn + H.longestWave);
+      h.nextHorn = h.seconds + H.breathSeconds;
       friendsCrate(h, view, events);
     }
     return;
   }
-  if (since + EPSILON < H.longestWave) return;
+  if (since + EPSILON < H.longestWave || last) return;
   h.waveEnded = h.seconds;
-  if (!last) {
-    h.nextHorn = h.seconds;
-    friendsCrate(h, view, events);
-    return;
-  }
-  // The last wave has no next: every rider still standing turns for home.
-  for (const rider of h.riders) if (!out(rider)) { rider.home = true; rider.backOff = null; rider.strike = null; }
-  events.push({type: 'holdoutTurnHome'});
+  h.nextHorn = h.seconds;
+  friendsCrate(h, view, events);
 }
 
 function finish(h, outcome, events, settled = null) {
@@ -386,7 +409,7 @@ function tick(h, view, events) {
   if (h.wave < h.waves.length - 1 && h.seconds + EPSILON >= h.nextHorn) soundHorn(h, events);
   for (const rider of h.riders) stepRider(h, rider, view, events);
   stepLamps(h, events);
-  stepShove(h, view);
+  stepShove(h, view, events);
   stepMend(h, view);
   stepPickups(h, view, events);
   stepGone(h, events);
