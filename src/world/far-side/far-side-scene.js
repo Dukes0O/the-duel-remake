@@ -266,7 +266,7 @@ function litLamps(root) {
 /**
  * The Far Side's drawing for a course with it open. `land` is the region (shown while the player is in it); `scablandsSide`
  * is the portal at the Scablands' mouth, in world space. `update(x, z)` shows or hides the land for where the player is and
- * says whether they are in it; `animate(seconds)` turns the mill's wheel.
+ * says whether they are in it; `animate(seconds)` turns the mill's wheel, ripples the water and sways the reeds.
  */
 export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader().loadAsync(path), groundPhotos} = {}) {
   const group = new THREE.Group(); group.name = 'The Far Side';
@@ -291,7 +291,8 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   river.renderOrder = pond.renderOrder = FAR_WATER.renderOrder;
   land.add(river, pond);
   // Reeds in patches along the pond's gentle, muddy shore (drawn in code, so they stand before the kit arrives).
-  land.add(createReeds(farPondEdge().reeds.map(r => place(r.x, r.y - .05, r.z, r.yaw, r.size))));
+  const reeds = createReeds(farPondEdge().reeds.map(r => place(r.x, r.y - .05, r.z, r.yaw, r.size)));
+  land.add(reeds);
 
   // The veils at the bore's two mouths, a few metres in, across the bore (which falls 1 in 10 going south).
   const veils = {'far-side': createMouthVeil('Far Side mouth veil'), scablands: createMouthVeil('Scablands mouth veil')};
@@ -362,7 +363,7 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   function animate(seconds) {
     // The wheel turns on X at its own origin, slowly, as the race drives it.
     if (wheel && land.visible) wheel.rotation.x = -seconds * .55;
-    if (land.visible) water.animate(seconds);
+    if (land.visible) { water.animate(seconds); reeds.userData.farReeds.animate(seconds); }
   }
   // After a join the mouth ahead is veiled, and the veil clears (`record` is the state's `farSideJoin`). A scene made after a
   // join, or a race started again, shows no veil.
@@ -385,6 +386,7 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
     group.traverse(node => {
       if (node.geometry) geometries.add(node.geometry);
       for (const material of [].concat(node.material || [])) materials.add(material);
+      if (node.customDepthMaterial) materials.add(node.customDepthMaterial); // the reeds' shadows
     });
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
@@ -394,8 +396,9 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   }
   group.userData.assetStatus = 'loading'; group.userData.loadErrors = [];
   update(NaN, NaN);
-  // How hard rain falls on the water (0 to 1), from the rain view each frame: the rings spread only while it rains.
-  const rain = level => water.rain(level);
+  // How hard rain falls (0 to 1), from the rain view each frame: the rings spread on the water and the reeds sway harder
+  // only while it rains.
+  const rain = level => { reeds.userData.farReeds.rain(level); return water.rain(level); };
   return {group, land, scablandsSide, ready, update, animate, join, rain, dispose, isInside: () => inside,
     veilOpacity: () => veils[joinTo]?.material.opacity ?? 0};
 }

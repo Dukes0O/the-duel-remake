@@ -18,3 +18,8 @@ Maud's and Wick's faces (FAR-PEOPLE-FACES, Claude's on the laptop). So the next 
 **My pick: 1**, in slice 5 on the same branch, with a look that sets each valley picture beside round 4's or round 3's,
 so that the coarser meadow can be judged. I carry on with it now; if the director wants another, slice 5 stops there and
 takes it.
+
+**Answered** (the director, 9 December 2026): pick 1 stands. Slice 5 keeps 2 m ground where it shows detail and goes
+back to 4 m on the open meadow, with no cracks where the two meet; the note gives the triangles per frame before and
+after, and the look sets each valley picture beside round 4's. Then the reeds sway (3); other cars in a bore (2) only if
+it is small. Done in slice 5 (pick 1) and slice 6 (3, and 2 if small).
