@@ -2,12 +2,13 @@
 // point and through Beacon, the fastest corner. An eight-car Grand Prix on Medium, the player's car driven by the
 // racing-line test driver; memory-only saves; render never writes race state. The first lap must be clean.
 // SKYLARK_LOOK_ROUND=<n> also writes the sheet to docs/board/looks/wheel-courses/round-<n>.jpg.
-// The sheet also carries a zoomed crop of the nearest clump of old beeches the chase camera sees whole on the lap
-// (through Long Acre, 340 m off): the same frame, with the camera drawing only the part round the clump at the
+// The sheet also carries a zoomed crop of the nearest clump of old beeches the chase camera sees whole, with no other
+// tree in front of it, on the lap (through Long Acre, 497 m off): the same frame, with the camera drawing only the part round the clump at the
 // frame's full size (`setViewOffset`), beside a drawn guide to an open-grown beech's shape, because no photograph
-// of a beech is in our art (docs/board/questions/WHEEL-COURSES.md).
-// SKYLARK_LOOK_BEFORE=<folder> puts an earlier round's Beacon and Dew Pond pictures (skylark-beacon.png and
-// skylark-dew-pond.png in that folder) beside this round's, before on the left, labelled with SKYLARK_LOOK_BEFORE_LABEL.
+// of a beech is in our art (docs/board/cards/WHEEL-COURSES.md, "Claude answers, 9 December 2026").
+// SKYLARK_LOOK_BEFORE=<folder> puts an earlier round's pictures of the compared places (skylark-<place>.png in that
+// folder) beside this round's, before on the left, labelled with SKYLARK_LOOK_BEFORE_LABEL. The compared places are
+// SKYLARK_LOOK_COMPARE (names from VIEWS, with commas), Beacon and Dew Pond when it is not set.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {nativeBundle} from './p4-panorama.mjs';
@@ -15,7 +16,7 @@ import {publishReviewSheet} from './review-sheet.mjs';
 
 const ROUND = Number(process.env.SKYLARK_LOOK_ROUND || 0);
 const BEFORE = process.env.SKYLARK_LOOK_BEFORE || '', BEFORE_LABEL = process.env.SKYLARK_LOOK_BEFORE_LABEL || 'before';
-const COMPARED = ['beacon', 'dew-pond'];
+const COMPARED = (process.env.SKYLARK_LOOK_COMPARE || 'beacon,dew-pond').split(',');
 // `before` is how far short of the place the car is when the picture is taken.
 const VIEWS = [
   {name: 'start', label: 'Start: the grid on Paddock Straight'},
@@ -23,6 +24,7 @@ const VIEWS = [
   {name: 'dew-pond', label: 'Dew Pond: braking into the hairpin, its tyre wall beyond', piece: 'Dew Pond', share: 0, before: 40},
   {name: 'beacon', label: 'Beacon: the fastest corner, from the top of Mast Rise, the mast beyond', piece: 'Beacon', share: 0, before: 60},
 ];
+if (COMPARED.some(name => !VIEWS.some(view => view.name === name))) throw Error(`SKYLARK_LOOK_COMPARE names a place not in VIEWS: ${COMPARED}`);
 
 // The nearest clump of three or more old beeches (mature trees taller than the kit, within 35 m of each other) whose
 // every tree stands whole inside the frame, from foot to crown top and a third of its height either side, with no
