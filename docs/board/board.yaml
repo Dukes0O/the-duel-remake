@@ -1282,7 +1282,7 @@ tasks:
     lane: "UI"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop helper), since 8 December 2026, on branch lane/SHOW-NIGHT-EGG-LOCK"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/SHOW-NIGHT-EGG-LOCK"
     needs: []
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-EGG-LOCK.md"
@@ -1576,7 +1576,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/RETIRED-EVERBURN-REMOVE"
     needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
