@@ -1045,20 +1045,6 @@ tasks:
     locks: ["crew-rig"]
     details: "docs/board/cards/CREW-BOOT-SOLES.md"
 
-  # Found while closing PEOPLE-MOTION-CREW, 8 December 2026: test-walk-solids fails on integration since PEOPLE-MOTION-STORY.
-  - id: NIGHT-2-OUTLINES-RECUT
-    title: "Night 2's ladle and handcart outlines cut again after PEOPLE-MOTION-STORY moved the hands"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/NIGHT-2-OUTLINES-RECUT"
-    needs: []
-    locks: []
-    details: "docs/board/cards/NIGHT-2-OUTLINES-RECUT.md"
-
   # Left by PEOPLE-MOTION-STORY, 8 December 2026.
   - id: PEOPLE-MOTION-HOME-SHEET
     title: "Home Ground's builders hold the tin sheet and the hammer in their palms, not at the wrists"
