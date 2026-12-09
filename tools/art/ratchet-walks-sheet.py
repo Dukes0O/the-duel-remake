@@ -31,7 +31,7 @@ CAPTIONS = {
     'chain-at-the-porch-dusk': 'Dusk: Chain at his porch',
     'lug-east-gate-yard-day': "Lug's day post, the gate yard's east end",
     'rattlings-roofs-dusk': 'Dusk: the Rattlings on the roofs',
-    'sump-ledge-stairs-dusk': 'Dusk: Sump on the stairs to the ledge',
+    'sump-ledge-stairs-dusk': 'Dusk: Sump on the ledge stairs',
     'flat-tyre-door-dusk': "Dusk: the Flat Tyre's street door, 40 s on",
 }
 report = json.loads((args.pictures / 'look-ratchet-walks.json').read_text())
@@ -54,6 +54,8 @@ for index, view in enumerate(views):
         caption += ' (' + view['opened'].replace('-', ' ') + ' door open)'
     draw.text((left + 6, top + cell_h + 6), caption, fill='#f1e4ca', font=bold)
     who = ', '.join(f"{name} {where}" for name, where in view['people'].items())
+    if 'inside' in view:
+        who = f"{view['inside']} people inside, {view['atTheDoor']} within 2.5 m of the street door"
     draw.text((left + 6, top + cell_h + 34), who[:86], fill='#c2c8c3', font=font)
 out.parent.mkdir(parents=True, exist_ok=True)
 for quality in range(86, 40, -6):
