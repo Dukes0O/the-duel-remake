@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 Found by FIRST-CUT-PLAY's hand drives of Day 3 on 8 December 2026 (`story-day-3` on, Easy and Medium, sound on,
-memory-only saves). The pictures are on `docs/board/looks/first-cut-play/day-3.jpg`.
+memory-only saves). The pictures are on `docs/board/looks/first-cut-play/round-1.jpg`.
 
 ## What a player meets
 

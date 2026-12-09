@@ -1601,7 +1601,7 @@ tasks:
     flag: "under-the-wall"
     details: "docs/board/cards/RATCHET-WALKS-LEFT.md"
 
-  # Left by FIRST-CUT-PLAY's Day 3 play, 8 December 2026 (sheet docs/board/looks/first-cut-play/day-3.jpg).
+  # Left by FIRST-CUT-PLAY's Day 3 play, 8 December 2026 (sheet docs/board/looks/first-cut-play/round-1.jpg).
   - id: DAY-3-BRIDGE-FIGHT
     title: "Day 3's bridge fight: riders that leave the road, a recover key, and a wreck that can happen and reads as one"
     owner: "codex"

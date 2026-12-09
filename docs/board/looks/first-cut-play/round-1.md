@@ -1,6 +1,6 @@
 # Day 3 by hand, 8 December 2026
 
-Sheet: `day-3.jpg`, taken in the game with its screens up (FIRST-CUT-PLAY round 1).
+Sheet: `round-1.jpg`, taken in the game with its screens up (FIRST-CUT-PLAY round 1).
 
 1. The forge: the map of the four ways covers the choices (DAY-3-SCREENS).
 2. Before: Clinker stood inside the car at the toll talk.

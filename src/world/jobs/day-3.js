@@ -43,6 +43,8 @@ const fordWidth = 3.2;
 const boatLamp = {id: 'ships-watch-lamp', position: {...night2Point(shipsAt.x + 12, shipsAt.z + 17), lamp: true}, radius: 8};
 const pose = (point, heading = 0) => ({...point, heading});
 const forge = () => night2Point(5980, 12);
+// The mesa way's dusk talk is held at the hearth.
+const hearth = () => NIGHT_2_SITES.hearthApproach.position;
 // Where a road is `metres` along, facing the way it runs.
 const roadPose = (points, metres) => {
   const piece = sliceLine(points, metres, metres + 2);

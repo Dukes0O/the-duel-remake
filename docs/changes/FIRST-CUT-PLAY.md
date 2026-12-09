@@ -14,7 +14,7 @@ and the toll refused on Easy and on Medium. The riders never damaged the car on 
 ending was reached by setting the wreck by script; that one ending was seen, not played. The way "Turn back for the
 long road" joins the ships way, which was played, and was not played again on its own.
 
-The pictures are on one sheet, `docs/board/looks/first-cut-play/day-3.jpg`, with its note beside it.
+The pictures are on one sheet, `docs/board/looks/first-cut-play/round-1.jpg`, with its note beside it.
 
 ### What a player meets
 
@@ -62,4 +62,15 @@ done: a refused toll can end with the car boxed in and the day lost through no c
 
 ### Checks
 
-Listed in the commit that closes the round.
+Run once on the branch with `integration/wasteland` merged in (8 December, 19:57 to 20:11), output kept in the lane's
+ignored `.evidence`:
+
+- 35 suites in one run: the four guards (`src/test.js` 804 passed, `test-replays`, `test-combat-replays`,
+  `test-world-composition`), `test-day-3`, `test-day-3-mesa`, `test-day-4`, `test-barricades-walking`, the 22 suites
+  that name `src/render3d.js`, `test-board`, `test-repo-hygiene` and `test-review-evidence`. 34 passed. The hygiene
+  suite failed on the sheet's name, `day-3.jpg`, which the placement rule reads as a raw capture; the sheet was renamed
+  `round-1.jpg` and the suite passed on its rerun.
+- Browser scenarios `story-day-3` and `story-day-4` passed. `story-day-3-mesa` failed: the mesa way's dusk talk threw
+  "hearth is not defined", because this round's kiln change had removed the hearth helper that the talk still uses. No
+  node suite reaches that step change. The helper was put back, and `story-day-3-mesa` passed on its rerun (21:22).
+- `npm run build` passed.
