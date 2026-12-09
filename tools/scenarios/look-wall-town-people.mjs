@@ -178,6 +178,11 @@ export const CLOSE_PICTURES = [
   {name: 'close-apron-back', dress: 'apron', from: [-1.8, .6, 1.5], to: [0, 0, 1.05]},
   {name: 'close-armband', dress: 'armband', from: [-.9, -1.3, 1.65], to: [0, -.2, 1.3]},
   {name: 'close-jacket', dress: 'jacket', from: [2, .35, 1.4], to: [0, 0, 1.05]},
+  // WALL-DRESS-LOOK: the jacket from behind, mid-stride, and as the talk camera sees him over his shoulder
+  // (talkCameraPose in src/story/talk-view.js, with the one he speaks to 2.4 m ahead): the nearest camera that shows him.
+  {name: 'close-jacket-back', dress: 'jacket', from: [-1.8, .6, 1.5], to: [0, 0, 1.05]},
+  {name: 'close-jacket-stride', dress: 'jacket', stride: .62, from: [1.2, -2.2, 1.3], to: [0, 0, 1]},
+  {name: 'close-jacket-talk', dress: 'jacket', from: [-1.65, .85, 1.9], to: [2.4, 0, 1.47]},
   {name: 'close-tag', dress: 'tag', from: [2, .35, 1.4], to: [0, 0, 1.05]},
   ...['fireworks', 'rockets', 'glasshouse', 'mall-road', 'panels'].map(kind =>
     ({name: 'close-crate-' + kind, dress: 'own', cargo: [kind], from: [1.75, 1.05, 1.75], to: [.47, 0, .95]})),
@@ -213,7 +218,7 @@ async function lookClose(context, put) {
     // What he wears is cut from his drawn figure and follows it; the stand-in shape would not prove that.
     const following = await context.evaluate(source(() =>
       window.__render.scene.getObjectByName('Ratchet/kept carry')?.userData.following ?? null));
-    if (['apron', 'armband'].includes(picture.dress) && following === null)
+    if (['apron', 'armband', 'jacket', 'tag'].includes(picture.dress) && following === null)
       throw Error(`The ${picture.dress} does not follow his drawn figure in ${picture.name}`);
     pictures.push({name: picture.name, file: await context.screenshot(picture.name), following});
     await context.evaluate(source(() => { window.__qaApp.keys.KeyW = false; }));
