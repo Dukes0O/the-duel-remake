@@ -94,9 +94,21 @@ Built on the branch `cloud/ARCADE-RAIDER-RUN`, which carries Junk Giant's cabine
 messages) because Raider Run is a game for two and reads the same launcher. The mechanics are Sky Force Reloaded's, kept
 as the card lists them; everything below is the numbers and the shape.
 
-**The screen** is 240 by 320, upright, like the cabinet's own screens turned to the game. The ground scrolls down at 36
-points a second, in strips seen from straight above (`art/atlas.js`, below). The car steers in the lower two thirds at
-90 points a second and has no brakes; its guns fire on their own.
+**The field** (the wide window, settled 9 December 2026 after Kyle's "no screen on a screen"; this replaces the first
+design's upright 240 by 320 screen): the rules play on a field 480 points wide and 320 deep, twice the first design's
+width, because the game fills a wide laptop window and Sky Force Reloaded on a wide screen plays across all of it. Every
+number across the field doubles with it (where the raiders come in, how far they sweep and swoop, the bosses' sway, the
+car's room), and the car steers at 180 points a second across and 90 up and down, so it crosses the field in the same
+time as before. Nothing up and down the field changes: the ground still scrolls down at 36 points a second, and the car
+keeps the lower half of the field. The scripted player is scaled the same way and must still clear stage 1 on a first
+go about half the time.
+
+**The picture** is live 3D, drawn with Three.js at the window's own size and resolution, as Junk Giant is. One point is
+0.3 metres, so The Duel's own models are drawn at their own size: a buggy is about the size of its hit box. The camera
+is high above the field and a little behind it, tilted about 25 degrees from straight down, and placed so the field's
+near edge spans the window and its far edge reaches the top; whatever the window shows beyond the field is more of the
+same land. Over the 3D a 2D layer at the window's resolution draws the score, the health bars, the special charges, the
+stars, the stage's name, the garage, the medal count and GAME OVER.
 
 **A go** is: the first stage the player has not yet cleared (or the garage first, when the player has stars to spend),
 the stage, its medal count, the garage, the next stage; the go ends when every car is wrecked. Left alone the garage
@@ -131,12 +143,23 @@ player's stars, upgrades and medals (the garage is the family's), with its own h
 when both cars are wrecked. The score is one score, and `second` carries the second player's share for the board, as in
 Junk Giant.
 
-**The art.** `tools/arcade-strips-raider-run.mjs` samples the land's own height field and road net (the same functions
-the Scablands ground uses: `scablandsSurfaceHeightAt`, `distanceToNet`) over a long strip at each of four real places
-(the Wash, the Dry Dam's salt, the Everburn, the Dead Mall road), shades it from the north-west like a top-down render,
-colours it from `GROUND_COLOURS`, and writes the strips into `art/atlas.js` as a data address. The cars, trucks,
-turret, gunship and people come from The Duel's own models, rendered from above in the same Chromium pipeline as Junk
-Giant's sprites (`tools/arcade-sprites-raider-run.mjs`); the bikes, the gate and the war rig's trailer are code shapes.
+**The art** (live 3D; this replaces the first design's pre-drawn strips, which no longer fit a game drawn live). The
+game loads The Duel's own files from the ones the game already serves, and imports no code from `src/`:
+- **The ground** of each stage is The Duel's own Scablands ground textures (`public/assets/textures/scablands-*`): the
+  Wash on the river pebbles with banks of scab rock at its sides, the Salt Crust on the salt crust, the Everburn on
+  hardpan darkened to soot with grey ash drifts, and the Dead Mall road on the gravel road over hardpan. The ground
+  scrolls with the rules' scroll, and each stage has props beside and on the field: rocks, wrecks, the mall's and the
+  Everburn's own scenery at the sides where they load.
+- **The raiders**: buggies are the ash raider buggy, trucks the Longhaul, turrets the Gunn turret from the kits, the
+  stranded people The Duel's walkers, waving. There is no bike model, so a bike is a code shape (a frame, two wheels and
+  a rider in the raiders' red), as the first design said.
+- **The bosses**: the war rig is the Longhaul pulling the convoy tanker, with its pods as turrets on it; the gunship is
+  the Kestrel; Ratchet's gate is built in code from rusted plates and two towers; the double rig is two rigs side by
+  side. A boss's parts are where the rules put them, and each part breaks away when it is shot down.
+- **The player's car** is one of our own cars with a turret on its roof, and its upgrades show on it: wing-gun pods,
+  side guns and a rocket rack appear as they are bought.
+- **Shots, stars and blasts**: glowing tracers and balls, spinning gold stars, and fire and smoke from The Duel's own
+  flipbook textures.
 
 **Keeping stars (the cabinet's one change).** The progress is a small record, kept under the player's initials in
 `duel_arcade_raider_run_progress_v1`, beside and apart from the board, in the arcade's own storage, never in a career
