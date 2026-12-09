@@ -568,6 +568,31 @@ line per kind of miss (late, early, too fast, slid, off the road), one pass
 line per lesson. The old lines that no longer play are removed with their
 files. Voice lines ship without Kyle listening first.
 
+| Id | Words |
+| --- | --- |
+| `drive.radio.v2.corner.intro` | Welcome to the track. Brake while the car is straight, then release the brake as you turn. |
+| `drive.radio.v2.line.intro` | Today we use the whole road. Start wide, touch the inside of each bend, then let the car run wide as you leave. |
+| `drive.radio.v2.gears.intro` | Today you change gear yourself. Change up at the lights and change down while you brake. |
+| `drive.radio.v2.snow.intro` | Snow gives your tyres less grip. Brake early and steer gently, and do your slowing before the ice. |
+| `drive.radio.v2.shared.watch` | Watch my line and where I brake. This run is just to show you how. |
+| `drive.radio.v2.corner.watch-late` | Watch what happens when I brake late. The tyres slide and the car runs wide. |
+| `drive.radio.v2.shared.follow` | Follow my car and use the guides. This is practice, so nothing is scored. |
+| `drive.radio.v2.shared.your-turn` | Your turn, with the guides on. Keep it clean, and hit every brake zone or beat my time. |
+| `drive.radio.v2.shared.beat` | Now beat me with a clean run. The painted line is gone, but the brake zones and targets stay. |
+| `drive.radio.v2.shared.late` | You braked late and left too little room to slow. Brake in the zone while the car is straight. |
+| `drive.radio.v2.shared.early` | You braked early. Wait for the brake zone so you keep your speed along the straight. |
+| `drive.radio.v2.shared.fast` | You carried too much speed into the corner. Slow while straight so the tyres have grip left to turn. |
+| `drive.radio.v2.shared.slid` | I heard the tyres slide. Sliding tyres grip less, so slow before turning and keep it smooth. |
+| `drive.radio.v2.shared.off` | You ran out of road. Slow before turning and keep the car on the road. |
+| `drive.radio.v2.shared.slow` | You slowed too much in the corner. Use the target on screen to keep the car moving smoothly. |
+| `drive.radio.v2.shared.lift` | This bend needs a lift of the accelerator. Leave the brakes alone and let the car settle. |
+| `drive.radio.v2.shared.pace` | That run still needs to be quicker. Keep it clean and use the whole road. |
+| `drive.radio.v2.shared.clean` | Clean on every corner. Same again, a little quicker. |
+| `drive.radio.v2.corner.pass` | Well driven. You kept it clean and beat me, and you have earned your braking reward. |
+| `drive.radio.v2.line.pass` | Well driven. You used the road and beat me, and you have earned your handling reward. |
+| `drive.radio.v2.gears.pass` | Well driven. You kept the engine pulling and beat me, and you have earned your engine reward. |
+| `drive.radio.v2.snow.pass` | Smooth and clean on snow, and quicker than me. Well driven, you have earned your tyre reward. |
+
 ### 14.12 Room to beat him (Claude, 27 October 2026, night)
 
 The finishing pass measured the instructor against a clean run of his own
