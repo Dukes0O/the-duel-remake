@@ -76,7 +76,7 @@ const probe = probeHome();
   }
   same(FEATURE_STATES['scablands-radio'], 'dev', 'the radio\'s switch is on in development only');
   // Through Home Ground's part: the switch decides whether the word is read at all.
-  const dusk = (word, radio) => {
+  const dusk = (word, radio, difficulty = 'medium') => {
     let world = newWorld({seed: 5, night: 2});
     world = {...world, open: {...world.open, feuds: {...world.open.feuds, 'road-rats': word}}};
     let home = {...probe, raids: {...probe.raids, nextDue: 0}};
@@ -84,7 +84,7 @@ const probe = probeHome();
     const me = {...groundPoint(10, 10), yaw: 0};
     const view = partOfDay => ({openRoam: true, homeGround: true, onFoot: true, fighter: {position: {x: me.x, y: 0, z: me.z}, yaw: 0},
       carPosition: null, interact: false, people: [], playerName: 'Gratian', jobEvents: [], homeKeys: {}, partOfDay,
-      difficulty: 'medium', ...(radio ? {homeRadio: true} : {})});
+      difficulty, ...(radio ? {homeRadio: true} : {})});
     let open = beginOpenLand({id: 'roam-test', steps: [{kind: 'roam'}], open: {world: {...world, open: {...world.open, home}}}});
     open = stepOpenLand(open, view('day'), 1, [homePart]).open;
     const out = stepOpenLand(open, view('dusk'), 1, [homePart]);
@@ -92,6 +92,16 @@ const probe = probeHome();
   };
   const off = dusk('War party', false), watching = dusk('Watching', true), war = dusk('War party', true);
   ok(off.raid && !off.raid.waves && !off.raid.word, 'with the switch off a raid at War party is the raid as built');
+  // The independent review found Hard bringing two waves with the switch off; it is the raid as built on every difficulty.
+  for (const difficulty of ['easy', 'hard']) {
+    const offAt = dusk('War party', false, difficulty);
+    const built = startHomeRaid(offAt.home, 5, false, difficulty);
+    same(offAt.raid.riders.map(row => [row.id, row.kind]), built.riders.map(row => [row.id, row.kind]),
+      `with the switch off, ${difficulty} at War party brings the riders of the raid as built`);
+    ok(!offAt.raid.waves && !offAt.raid.word && !offAt.raid.holdout, `and it has no waves (${difficulty})`);
+  }
+  for (let seed = 1; seed <= 6; seed++) ok(!startHomeRaid(probe, seed, false, 'hard', null).waves,
+    `seed ${seed}: with no word, Hard is one wave`);
   same(watching.raid, off.raid, 'with the switch on, a raid at Watching is the raid as built');
   same(watching.home.raids, off.home.raids, 'and its next raid is due when the raid as built would be');
   same([war.raid.waves, war.raid.word], [4, 'War party'], 'with the switch on, War party at Medium brings four waves');
@@ -222,6 +232,24 @@ const probe = probeHome();
   same(state.outcome, 'lost', 'a knock-out before the last wave ends the raid lost');
   ok(step.events.some(event => event.type === 'homeCue' && event.cue === HOME_CUES.raidWake) && gap(state.wakeAt, shed) < 6,
     'and he wakes by the shed');
+  // A knock-out after the last wave has come, with every rider out but the heart broken (the last rider rode off with a
+  // crate while he was down), ends the raid lost and pays no loot (the independent review's case).
+  {
+    let kh = probe, kr = startHomeRaid(probe, 6, false, 'medium', 'Raiding');
+    let ks = stepHomeRaid(kh, kr, {...view, onFoot: false, carPosition: groundCentre(probe),
+      actors: kr.riders.map(row => ({id: row.id, health: 0}))}, DT, 6);
+    kh = ks.home; kr = ks.raid;
+    ok(kr.holdout && !kr.outcome, 'a raid at Raiding hands over to its hold-out');
+    const h = kr.holdout;
+    kr = {...kr, knockout: FOOT_FIGHT_RULE.down.seconds - DT / 2, riders: kr.riders.filter(row => !row.holdout),
+      holdout: {...h, wave: h.waves.length - 1, heart: 0, outcome: 'lost',
+        riders: h.riders.map(rider => ({...rider, gone: rider.gone ?? 'home'}))}};
+    ks = stepHomeRaid(kh, kr, {...view, onFoot: true, fighter: {position: {x: shed.x + 4, z: shed.z}, health: 0,
+      knockedDown: true}, actors: []}, DT, 6);
+    same(ks.raid.outcome, 'lost', 'a knock-out after the heart broke ends the raid lost, every rider out or not');
+    same(ks.home.loot, kh.loot, 'and it leaves no loot');
+    same(ks.home.raids.won, kh.raids.won, 'and it counts no win');
+  }
   // Finch in his tower shoots the later waves too.
   const finchHome = {...probe, folk: [{id: 'finch', hut: {i: 16, j: 14}, arrived: true}],
     builds: [...probe.builds, {kind: 'hut', i: 16, j: 14, turn: 0, stage: 4}]};

@@ -64,8 +64,9 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium', word = nu
       health, maxHealth: health, entered: false, retreat: false, fled: false, blocked: 0, travel: 0};
   });
   const raid = {id, test, side, entry, normal, riders, sneaks: [], sacks: [], forcedDoors: [], seconds: 0, outcome: null, rattled: false};
-  // A raid at Watching on Easy or Medium carries nothing new, so it is the raid as built, field for field.
-  const waves = test ? 1 : raidWaveCount(word, difficulty);
+  // With the radio's switch off there is no word, and the raid is the raid as built on every difficulty. A raid at
+  // Watching on Easy or Medium carries nothing new either, so it is the raid as built, field for field.
+  const waves = test || !word ? 1 : raidWaveCount(word, difficulty);
   if (waves > 1) raid.waves = waves;
   if (!test && word && raidWord(word) !== 'Watching') raid.word = raidWord(word);
   return raid;
@@ -599,9 +600,10 @@ function stepRaidWaves(home, raid, view, dt, seed) {
     if (knockout + 1e-9 < FOOT_FIGHT_RULE.down.seconds) return {home, raid: next, events};
     const shed = home.builds.find(row => row.kind === 'shed' && row.stage === 4);
     next = {...next, sneaks: [], forcedDoors: [], wakeAt: shed ? buildingDoor(shed) : groundCentre(home)};
-    // Settled as the sneaks rule settles one: won only if the last wave has come and every rider is out.
+    // Settled as the sneaks rule settles one: won only if the last wave has come and every rider is out, and the heart
+    // still stands (a last rider who rode off with a crate can break it while he is down).
     const h = next.holdout, lastCame = h.wave === h.waves.length - 1;
-    const allOut = lastCame && h.riders.every(rider => rider.gone !== null) &&
+    const allOut = lastCame && h.outcome !== 'lost' && h.riders.every(rider => rider.gone !== null) &&
       next.riders.every(row => row.holdout || row.health <= 0 || row.fled);
     const done = finishHomeRaid(home, next, allOut ? 'won' : 'lost', seed);
     return {...done, events: [...events, ...done.events, cue(HOME_CUES.raidWake)]};
