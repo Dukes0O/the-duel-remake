@@ -1,13 +1,14 @@
-// HOLD THE WALL, the game in the cabinet in Odessa's forge shed (docs/board/cards/ARCADE-CABINET-1.md, "Design").
-// Pure rules: no DOM and no Three.js, so a headless suite can play a whole go. The cabinet's screen
-// (src/arcade/cabinet-screen.js) steps a go at a fixed rate, draws it and plays the sounds its events name.
+// HOLD THE WALL, the first game in Tin Town's arcade (docs/board/cards/ARCADE-CABINET-1.md, "Design"; the contract
+// between cabinet and game is docs/ARCADE.md). Pure rules: no DOM and no Three.js, so a headless suite can play a
+// whole go. The game's page (main.js) steps a go at a fixed rate, draws it (screen.js) and plays the sounds its
+// events name.
 //
-// A go is one plain object, changed in place by stepGo. Its randomness comes from the seeded generator in src/rng.js,
-// so the same seed and the same inputs always play the same go.
+// A go is one plain object, changed in place by stepGo. Its randomness comes from the kit's seeded generator, so the
+// same seed and the same inputs always play the same go.
 //
 // THE ONE CENTRAL RULE: every shot is a piece of scrap. The cart's hopper holds HOPPER pieces. A raider who is shot
 // drops the scrap he was made of, and the cart catches it back by being under it.
-import {makeRng} from '../rng.js';
+import {makeRng} from '../../kit/seeded.js';
 
 export const GAME_ID = 'hold-the-wall';
 export const GAME_TITLE = 'HOLD THE WALL';
@@ -23,7 +24,7 @@ export const RAIDERS = Object.freeze({
   rig: Object.freeze({hits: 12, points: 250, scrap: 8, halfWidth: 18, halfHeight: 9}),
 });
 export const SCRAP = Object.freeze({fall: 60, drift: 18, catchPoints: 2, yardSeconds: 1, yardHeight: 70, halfWidth: 3});
-export const FIREPOT = Object.freeze({points: 5, halfWidth: 3, halfHeight: 3, rigGap: 1.4, aimError: 14});
+export const FIREPOT = Object.freeze({points: 5, halfWidth: 3, halfHeight: 3, rigGap: 1.4, nearest: 5, aimError: 14});
 export const PLANK_BONUS = 10;
 export const PATCH_PLANKS = 2;
 export const EXTRA_CART_EVERY = 3000;
@@ -92,7 +93,9 @@ function spawnRaider(go) {
 
 function throwPot(go, from, speed) {
   const fall = Math.max(1, CART.y - from.y);
-  const aim = go.cart.x + go.rng.range(-FIREPOT.aimError, FIREPOT.aimError);
+  // Near the cart but never dead on: to one side or the other, by a few points or more.
+  const side = go.rng.chance(.5) ? 1 : -1;
+  const aim = go.cart.x + side * go.rng.range(FIREPOT.nearest, FIREPOT.aimError);
   const vx = clamp((aim - from.x) * speed / fall, -30, 30);
   go.pots.push({id: go.nextId++, x: from.x, y: from.y + 6, vx, vy: speed});
 }
@@ -203,12 +206,17 @@ function stepRaiders(go, dt, events) {
   }
   const arrived = go.raiders.filter(raider => raider.y + RAIDERS[raider.kind].halfHeight >= WALL.top);
   go.raiders = go.raiders.filter(raider => !arrived.includes(raider));
-  for (const raider of arrived) {
-    if (go.over) break;
+  for (let i = 0; i < arrived.length && !go.over; i++) {
+    const raider = arrived[i];
     if (!hitWall(go, raider.x, events)) {
       events.push({type: 'through', section: sectionAt(raider.x)});
       loseCart(go, events, 'through');
-      if (go.cart.downSeconds > 0) break;
+      // The field holds still while the cart is down; the riders who arrived with this one wait at the wall and
+      // ram it, or ride through, when it moves again.
+      if (go.cart.downSeconds > 0) {
+        go.raiders.push(...arrived.slice(i + 1));
+        break;
+      }
     }
   }
 }
@@ -351,11 +359,4 @@ export function stepGo(go, input = {}, dt = STEP_SECONDS) {
   stepScrap(go, dt, events);
   if (go.spawned >= go.plan.count && !go.raiders.length && !go.rig) clearWave(go, events);
   return events;
-}
-
-// The player steps away before the end (B twice on the cabinet). The score still counts.
-export function endGo(go) {
-  if (go.over) return [];
-  go.over = true;
-  return [{type: 'gameOver', score: go.score, wave: go.wave, early: true}];
 }

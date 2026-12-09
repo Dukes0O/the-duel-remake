@@ -93,9 +93,9 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
   recall.setAttribute('aria-expanded', 'false');
   controls.append(next, recall);
   const body = create('div', 'story-talk-body');
-  // ARCADE-CABINET-1: a talk whose page carries `cabinet` is the cabinet's screen in the forge shed. The cabinet draws
-  // it and takes the keys first; the talk's plate stays hidden, and the talk's one choice is sent when the player
-  // steps back (src/arcade/cabinet-screen.js).
+  // ARCADE-CABINET-1: a talk whose page carries `cabinet` is the arcade cabinet's launcher (src/arcade/cabinet-screen.js).
+  // The launcher draws it and takes the keys first; the talk's plate stays hidden. It sends the talk's first choice
+  // when a go was played and its second when the player left before the go started (docs/ARCADE.md).
   let cabinet = null, cabinetPage = null;
   // MISSION-BOARD-READ: the board's head, its chalked news and the note in his hand. Styled in mission-board-read.css.
   const boardHead = create('h2', 'story-board-head', 'Work in Tin Town'), boardNews = create('p', 'story-board-news');
@@ -279,7 +279,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     },
     horizontalGroup: element => current?.phase === 'amounts' && element.closest('[data-amount-id]'),
     handle(action, focused) {
-      // The cabinet reads the joystick itself; a pad's menu buttons must not press the hidden plate's choice.
+      // A pad's menu buttons must not press the hidden plate's choice while the cabinet is up.
       if (cabinet?.isOpen) return true;
       if (action === 'menu-back') {
         if (history.hidden) return false;
@@ -305,7 +305,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     },
   });
   function key(event) {
-    if (cabinet?.isOpen && cabinet.key(event)) return;
+    if (cabinet?.key(event)) return;
     if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
     const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code) ?? /^([0-9])$/.exec(event.key);
     const number = digit ? Number(digit[1]) || 10 : 0;
@@ -574,7 +574,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
       // ARCADE-CABINET-1: the cabinet's page carries its go. The game hands no page while it is paused, and the same
       // page again after, so the go waits hidden and carries on; any other page ends it.
       if (page?.cabinet) {
-        cabinet ??= mountCabinetScreen(stage, {done: () => current?.cabinet ? send({type: 'select', index: 0}, current) : false});
+        cabinet ??= mountCabinetScreen(stage, {done: index => current?.cabinet ? send({type: 'select', index}, current) : false});
         if (page === cabinetPage) cabinet.show();
         else cabinet.start(page.cabinet);
         cabinetPage = page;

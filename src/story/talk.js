@@ -74,12 +74,13 @@ function boardNote(note) {
     summary: String(note.summary ?? ''), time: String(note.time ?? ''), fresh: note.fresh === true};
 }
 
-// ARCADE-CABINET-1: a talk that is the cabinet's screen says which game, which go, its seed and its price, and
-// nothing more. The cabinet's screen knows the games by these ids (src/arcade/arcade-games.js).
+// ARCADE-CABINET-1: a talk that is the arcade cabinet's launcher says which game, which go, its seed, its price and
+// the initials it offers, and nothing more. The launcher knows the games by these ids (arcade/registry.js).
 function cabinetGo(cabinet) {
   const whole = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
   const game = typeof cabinet.game === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(cabinet.game) ? cabinet.game : '';
-  return {game, go: whole(cabinet.go), seed: whole(cabinet.seed) >>> 0, price: whole(cabinet.price)};
+  const initials = typeof cabinet.initials === 'string' && /^[A-Z]{3}$/.test(cabinet.initials) ? cabinet.initials : 'AAA';
+  return {game, go: whole(cabinet.go), seed: whole(cabinet.seed) >>> 0, price: whole(cabinet.price), initials};
 }
 
 // The open-land rule supplies fresh limits after confirming. Keep other rows' selections in range.

@@ -1,14 +1,19 @@
-// ARCADE-CABINET-1: the cabinet in the forge shed and its game, HOLD THE WALL (docs/board/cards/ARCADE-CABINET-1.md).
-// The card's checks: scoring, carts, a go grows harder, scrap taken once per go and never with too little, and the
-// high-score board with initials. Everything here is headless, and the board uses memory-only storage.
+// ARCADE-CABINET-1: the cabinet in the forge shed and its game, HOLD THE WALL (docs/board/cards/ARCADE-CABINET-1.md and
+// docs/ARCADE.md). The card's checks: scoring, carts, a go grows harder, scrap taken once per go and never with too
+// little, the high-score board with initials, and the launcher's side of the contract with a game. Everything here is
+// headless, and the boards use memory-only storage. Every game's folder is checked against the contract by
+// tools/test-arcade-games.mjs.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {BANNER_SECONDS, CART, EXTRA_CART_EVERY, FIELD, FIREPOT, PATCH_PLANKS, PLANK_BONUS, RAIDERS, SCRAP,
-  STEP_SECONDS, WALL, endGo, newGo, planksStanding, stepGo, wavePlan} from '../src/arcade/hold-the-wall.js';
-import {ARCADE_PRICE, BOARD_KEY, BOARD_ROWS, STARTING_ROWS, canPay, cleanInitials, payChoice, placeFor, readBoard,
+  STEP_SECONDS, WALL, newGo, planksStanding, stepGo, wavePlan} from '../arcade/games/hold-the-wall/rules.js';
+import {EVENT_CUES, SOUNDS, drawGo} from '../arcade/games/hold-the-wall/screen.js';
+import {ARCADE_GAMES, arcadeGame, gamePage} from '../arcade/registry.js';
+import {createCabinetLink, readAddress} from '../arcade/kit/cabinet-link.js';
+import {BOARD_ROWS, STARTING_PEOPLE, boardKey, canPay, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
   readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard} from '../src/arcade/cabinet-rule.js';
 import {ARCADE_SWITCH, CABINET_SCENE, arcadePart, atCabinet, cabinetScene} from '../src/world/open/parts/arcade.js';
-import {CABINET} from '../src/world/open/arcade-place.js';
+import {CABINETS, FACING, UPRIGHT, placeCabinet} from '../src/world/open/arcade-place.js';
 import {OPEN_PARTS} from '../src/world/open/parts.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {sampleWorld} from '../src/world/open/samples.js';
@@ -17,11 +22,12 @@ import {pointInBuilding, roomAt} from '../src/world/open/building-rule.js';
 import {forgePosts} from '../src/world/open/content/people-forge.js';
 import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
 import {startTalk, talkScreen, validateTalkScene} from '../src/story/talk.js';
-import {ARCADE_GAMES, ARCADE_OWNER, FIRST_GAME, arcadeGame} from '../src/arcade/arcade-games.js';
-import {GAME_SCREENS, gameScreen} from '../src/arcade/arcade-screens.js';
 import {CABINET_CUES} from '../src/arcade/cabinet-sound.js';
-import {SCREEN, drawAttract, drawBoard, drawInitials} from '../src/arcade/cabinet-draw.js';
+import {GAME_KEYS, LEFT, PLAYED, gameAddress} from '../src/arcade/cabinet-screen.js';
+import {SCREEN, drawAttract, drawBoard, drawNotice, drawStart} from '../src/arcade/cabinet-draw.js';
 
+const GAME = arcadeGame('hold-the-wall');
+const CABINET = CABINETS.find(cabinet => cabinet.game === GAME.id);
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
@@ -164,6 +170,20 @@ const raider = (go, kind, x, y) => {
   check(through.some(event => event.type === 'through') && go.carts === CART.carts - 2,
     'a raider who reaches a gap rides through and costs a cart');
   run(go, {}, CART.downSeconds + .1);
+  // Two riders reach gaps on one step: the first costs a cart, and the second waits at the wall until the next cart
+  // comes up, then rides through (review, 8 December 2026: the second used to vanish).
+  go.carts = 3;
+  go.wall[section] = 0;
+  go.wall[section + 1] = 0;
+  raider(go, 'bike', x, WALL.top - 5);
+  raider(go, 'bike', x + WALL.sectionWidth, WALL.top - 5);
+  const pair = stepGo(go, {});
+  check(pair.filter(event => event.type === 'through').length === 1 && go.carts === 2 && go.raiders.length === 1,
+    'of two riders through gaps on one step, the second waits at the wall');
+  const later = run(go, {}, CART.downSeconds + .1);
+  check(later.some(event => event.type === 'through') && go.carts === 1 && !go.raiders.length,
+    'and rides through when the next cart is up');
+  run(go, {}, CART.downSeconds + .1);
   go.wall[section] = 0;
   raider(go, 'bike', x, WALL.top - 5);
   const last = stepGo(go, {});
@@ -187,29 +207,43 @@ const raider = (go, kind, x, y) => {
   check(go.carts === CART.mostCarts, 'never more than five carts');
 }
 
+// 7b. A firepot is thrown near the cart but never dead on: to one side or the other, by FIREPOT.nearest or more.
+{
+  let thrown = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const go = fighting(seed);
+    const buggy = raider(go, 'buggy', go.cart.x, 100);
+    buggy.potSeconds = 0;
+    stepGo(go, {});
+    const pot = go.pots.at(-1);
+    if (!pot) continue;
+    thrown++;
+    const aim = buggy.x + pot.vx * (CART.y - buggy.y) / pot.vy;
+    check(Math.abs(aim - go.cart.x) >= FIREPOT.nearest - 1e-6 && Math.abs(aim - go.cart.x) <= FIREPOT.aimError + 1e-6,
+      `go ${seed}'s firepot is aimed near the cart, never dead on`);
+  }
+  check(thrown === 40, 'every buggy threw its firepot');
+}
+
 // 8. Easy to start, and it ends: a player who stands still lasts a while and then loses; a go never runs for ever.
 {
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const go = newGo(seed);
     run(go, {}, 300);
     check(go.over && go.seconds >= 30 && go.seconds <= 120, `standing still, go ${seed} lasts half a minute to two minutes`);
-    check(go.score > 0 && placeFor(startingBoard(), go.score) >= 0, `even standing still, go ${seed} makes the starting board`);
+    check(go.score > 0 && placeFor(startingBoard(GAME), go.score) >= 0, `even standing still, go ${seed} makes the starting board`);
   }
-  const quit = newGo(9);
-  run(quit, {fire: true}, 20);
-  const early = endGo(quit);
-  check(quit.over && early[0]?.type === 'gameOver' && early[0].early && early[0].score === quit.score,
-    'a go ended early keeps its score');
 }
 
 // 9. The price: taken once per go, never with too little, and said plainly.
 {
-  equal(ARCADE_PRICE, 10, 'a go costs 10 scrap');
-  check(!canPay(9) && canPay(10) && canPay(250) && !canPay(NaN), 'a go needs the whole price');
-  equal(shortLine(4), 'A go on the cabinet costs 10 scrap. You have 4, so you need 6 more.', 'the short sentence');
-  equal(shortLine(0), 'A go on the cabinet costs 10 scrap. You have no scrap, so you need 10 more.', 'the short sentence with none');
-  equal(payChoice(3), {id: 'arcade/go/3', effects: [{type: 'scrap', by: -10}]}, 'one scrap effect, with the count in its id');
-  assert.throws(() => payChoice(0), TypeError);
+  equal(GAME.price, 10, 'a go of Hold the Wall costs 10 scrap');
+  check(!canPay(9, 10) && canPay(10, 10) && canPay(250, 10) && !canPay(NaN, 10) && !canPay(50, 0), 'a go needs the whole price');
+  equal(shortLine(4, 10), 'A go on the cabinet costs 10 scrap. You have 4, so you need 6 more.', 'the short sentence');
+  equal(shortLine(0, 10), 'A go on the cabinet costs 10 scrap. You have no scrap, so you need 10 more.', 'the short sentence with none');
+  equal(payChoice(3, 10), {id: 'arcade/go/3', effects: [{type: 'scrap', by: -10}]}, 'one scrap effect, with the count in its id');
+  assert.throws(() => payChoice(0, 10), TypeError);
+  assert.throws(() => payChoice(1, 0), TypeError);
 }
 
 // 10. The high-score board: eight rows, ordered, ties below, initials cleaned, its own key, damage read as the start.
@@ -219,29 +253,37 @@ const raider = (go, kind, x, y) => {
     return {rows, getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, String(value))};
   };
   const storage = memory();
-  const fresh = readBoard(storage);
-  check(readableBoard(fresh) && fresh.rows.length === BOARD_ROWS && storage.rows.size === 0, 'a missing board reads as the start and writes nothing');
-  equal(fresh.rows.map(row => row.initials), STARTING_ROWS.map(row => row.initials), 'the starting board is Tin Town');
+  const fresh = readBoard(storage, GAME);
+  check(readableBoard(fresh, GAME) && fresh.rows.length === BOARD_ROWS && storage.rows.size === 0,
+    'a missing board reads as the start and writes nothing');
+  equal(fresh.rows.map(row => [row.initials, row.score]), [['ODE', 4000], ['SOL', 3000], ['MOS', 2400], ['FIN', 1800],
+    ['DOT', 1400], ['CIN', 1000], ['WIM', 400], ['TAL', 150]], 'the starting board is Tin Town, from the best score down');
+  equal(STARTING_PEOPLE.length, BOARD_ROWS, 'one of Tin Town\'s people for each row');
+  equal(boardKey(GAME), 'duel_arcade_hold_the_wall_v1', 'the board\'s own key');
   equal(placeFor(fresh, 4001), 0, 'a top score takes the top');
   equal(placeFor(fresh, 4000), 1, 'a tie stays below the score it ties');
-  equal(placeFor(fresh, STARTING_ROWS.at(-1).score), -1, 'the last score must be beaten');
+  equal(placeFor(fresh, 150), -1, 'the last score must be beaten');
   equal(placeFor(fresh, 0), -1, 'nothing scores nothing');
-  const board = withScore(fresh, {initials: 'gr8', score: 2000, wave: 5});
+  const board = withScore(fresh, {initials: 'gr8', score: 2000});
   equal(board.rows.map(row => row.initials), ['ODE', 'SOL', 'MOS', 'GRA', 'FIN', 'DOT', 'CIN', 'WIM'],
     'a new score goes in its place and the last row drops off');
   check(fresh.rows.length === BOARD_ROWS && fresh.rows[3].initials === 'FIN', 'the board given is not changed');
-  equal(cleanInitials('k'), 'KAA', 'initials are three capital letters');
-  check(writeBoard(storage, board) && storage.rows.has(BOARD_KEY) && storage.rows.size === 1, 'the board is written to its own key and nothing else');
-  equal(readBoard(storage), board, 'and read back');
+  equal([cleanInitials('k'), initialsFrom('Gratian'), initialsFrom('Kyle'), initialsFrom(''), initialsFrom(null)],
+    ['KAA', 'GRA', 'KYL', 'AAA', 'AAA'], 'initials are three capital letters, offered from the player\'s name');
+  check(writeBoard(storage, board, GAME) && storage.rows.has(boardKey(GAME)) && storage.rows.size === 1,
+    'the board is written to its own key and nothing else');
+  equal(readBoard(storage, GAME), board, 'and read back');
   for (const damaged of ['{', '[]', JSON.stringify({...board, rows: board.rows.slice(1)}),
-    JSON.stringify({...board, rows: [...board.rows].reverse()}), JSON.stringify({...board, version: 9})]) {
+    JSON.stringify({...board, rows: [...board.rows].reverse()}), JSON.stringify({...board, version: 9}),
+    JSON.stringify({...board, game: 'another-game'})]) {
     const bad = memory();
-    bad.setItem(BOARD_KEY, damaged);
-    equal(readBoard(bad), startingBoard(), 'a damaged board reads as the start');
-    check(bad.rows.get(BOARD_KEY) === damaged, 'reading a damaged board leaves it as it was');
+    bad.setItem(boardKey(GAME), damaged);
+    equal(readBoard(bad, GAME), startingBoard(GAME), 'a damaged board reads as the start');
+    check(bad.rows.get(boardKey(GAME)) === damaged, 'reading a damaged board leaves it as it was');
   }
-  check(!writeBoard(storage, {rows: []}) && readBoard(storage).rows.length === BOARD_ROWS, 'an unreadable board is never written');
-  check(!writeBoard(null, board), 'no storage, no write');
+  check(!writeBoard(storage, {rows: []}, GAME) && readBoard(storage, GAME).rows.length === BOARD_ROWS,
+    'an unreadable board is never written');
+  check(!writeBoard(null, board, GAME), 'no storage, no write');
   equal([stepLetter('A', -1), stepLetter('Z', 1), stepLetter('M', 2)], ['Z', 'A', 'O'], 'letters go round');
 }
 
@@ -250,25 +292,31 @@ const raider = (go, kind, x, y) => {
   const forge = BUILDINGS.find(row => row.id === 'forge-shed');
   check(roomAt({x: CABINET.x, z: CABINET.z})?.id === 'forge-shed' && roomAt(CABINET.use)?.id === 'forge-shed',
     'the cabinet and its place to stand are inside the forge shed');
+  equal([CABINET.room.halfX, CABINET.room.halfZ, CABINET.heading, CABINET.room.use], [.36, .33, -Math.PI / 2, [2.05 - .75, 1.2]],
+    'it stands against the east wall with its screen to the west, as the card settled');
   const odessa = pointInBuilding(forge, forge.room.spots.work);
   check(Math.hypot(CABINET.use.x - odessa.x, CABINET.use.z - odessa.z) > 2.5, 'F at the cabinet is out of Odessa\'s reach');
   const door = pointInBuilding(forge, [0, forge.size[1] / 2]);
   check(Math.abs(CABINET.x - door.x) - CABINET.solid.halfX > forge.door.width / 2 + .5, 'the cabinet leaves the door clear');
-  check(atCabinet(CABINET.use) && !atCabinet(null) && !atCabinet({x: CABINET.use.x + 3.5, z: CABINET.use.z}),
+  check(atCabinet(CABINET.use) === CABINET && atCabinet(null) === null && atCabinet({x: CABINET.use.x + 3.5, z: CABINET.use.z}) === null,
     'the cabinet answers only at its front, inside the shed');
   check(OPEN_PARTS.includes(arcadePart) && OPEN_PARTS.at(-1) === arcadePart, 'the cabinet is the open land\'s last part');
   equal(FEATURE_STATES[ARCADE_SWITCH], 'dev', 'the cabinet is behind its own development switch');
   const flags = on => createFeatureFlags({storage: null, qa: true, search: on ? '?flags=' + ARCADE_SWITCH : ''});
-  const scene = cabinetScene({seed: 5}, 2);
+  const scene = cabinetScene({seed: 5}, 2, GAME, 'KYL');
   validateTalkScene(scene);
   const page = talkScreen(scene, startTalk(scene));
-  check(page.phase === 'options' && page.options.length === 1 && page.cabinet?.go === 2 && page.cabinet.price === 10 &&
-    Number.isSafeInteger(page.cabinet.seed) && !page.walking, 'the cabinet opens as a talk that fills the screen and stands still');
+  check(page.phase === 'options' && page.options.length === 2 && page.cabinet?.go === 2 && page.cabinet.price === 10 &&
+    page.cabinet.game === GAME.id && page.cabinet.initials === 'KYL' && Number.isSafeInteger(page.cabinet.seed) && !page.walking,
+    'the cabinet opens as a talk that fills the screen and stands still');
+  equal(scene.choices.map(choice => choice.id), [CABINET_SCENE + '/2/done', CABINET_SCENE + '/2/back'],
+    'its first choice says the go was played, its second that the player left before it started');
+  equal([PLAYED, LEFT], [0, 1], 'and the launcher sends them in that order');
 
-  const cabinet = (scrap, {on = true, sheds = true} = {}) => {
+  const cabinet = (scrap, {on = true, sheds = true, name = 'Kyle'} = {}) => {
     let land = beginOpenLand({open: {world: {...sampleWorld('first-night'), scrap}}, steps: [{kind: 'roam'}]});
     const base = {serviceSheds: sheds, featureFlags: flags(on), onFoot: true, fighter: {position: {...CABINET.use}},
-      people: forgePosts('day', () => 0)};
+      people: forgePosts('day', () => 0), playerName: name};
     return {
       step(extra = {}) { const out = stepOpenLand(land, {...base, ...extra}, 1 / 60, [arcadePart]); land = out.open; return out; },
       get scrap() { return land.world.scrap; },
@@ -276,6 +324,8 @@ const raider = (go, kind, x, y) => {
       get journal() { return land.world.open.journal; },
     };
   };
+  const chose = (go, end = 'done') => ({jobEvents: [{type: 'talkChoice', scene: CABINET_SCENE, id: `${CABINET_SCENE}/${go}/${end}`},
+    {type: 'openTalkClosed', scene: CABINET_SCENE, finished: true}]});
   const off = cabinet(50, {on: false});
   const quiet = off.step({interact: true});
   check(!quiet.requests.length && !quiet.changes.length && off.scrap === 50 && !off.state.on, 'with the switch off there is no cabinet');
@@ -284,44 +334,69 @@ const raider = (go, kind, x, y) => {
 
   const poor = cabinet(4);
   const first = poor.step();
-  equal(first.requests.filter(r => r.type === 'solids'), [{type: 'solids', id: CABINET.id, solids: [CABINET.solid]}], 'the cabinet stands as a solid');
+  equal(first.requests.filter(r => r.type === 'solids'), [{type: 'solids', id: CABINET_SCENE, solids: CABINETS.map(c => c.solid)}],
+    'every cabinet stands as a solid');
   check(/to play Hold the Wall for 10 scrap/.test(poor.state.prompt), 'walking up shows the price');
   const short = poor.step({interact: true});
   const line = short.requests.find(r => r.type === 'say');
-  check(line?.text === shortLine(4) && !short.requests.some(r => r.type === 'talk'), 'too little scrap: the plain sentence, no go');
+  check(line?.text === shortLine(4, 10) && !short.requests.some(r => r.type === 'talk'), 'too little scrap: the plain sentence, no go');
   check(poor.scrap === 4 && !short.changes.length && !poor.journal.length, 'and nothing is taken');
 
-  const rich = cabinet(25);
+  const rich = cabinet(25, {name: 'Gratian'});
   rich.step();
   const pay = rich.step({interact: true});
   check(rich.scrap === 15 && pay.changes.length === 1 && pay.changes[0].choiceId === 'arcade/go/1', 'F takes the price once');
-  check(!pay.requests.some(r => r.type === 'talk'), 'the screen waits for the payment to be written');
+  check(!pay.requests.some(r => r.type === 'talk'), 'the launcher waits for the payment to be written');
   const open = rich.step({interact: true});
   const talk = open.requests.find(r => r.type === 'talk');
-  check(talk?.id === CABINET_SCENE && talk.scene.cabinet.go === 1 && talk.threadPriority, 'then the go starts on the screen');
+  check(talk?.id === CABINET_SCENE && talk.scene.cabinet.go === 1 && talk.threadPriority, 'then the launcher opens on the go');
+  equal(talk.scene.cabinet.initials, 'GRA', 'offering the initials from the player\'s name');
   check(open.requests.some(r => r.type === 'shedCue' && r.cue === 'open.scrap.paid'), 'with the sound of the scrap paid');
-  for (let i = 0; i < 5; i++) rich.step({interact: true});
   check(rich.scrap === 15 && rich.journal.length === 1, 'holding F never pays twice');
-  rich.step({jobEvents: [{type: 'talkChoice', scene: CABINET_SCENE, id: CABINET_SCENE + '/1/done'}]});
-  check(rich.state.credit == null && rich.state.showing == null && rich.state.played === 1, 'the go is played');
+  // The land stands still while the launcher is up, and hears how it closed on its next step.
+  rich.step(chose(1));
+  check(rich.state.credits[GAME.id] == null && rich.state.showing == null && rich.state.played === 1, 'the go is played');
   rich.step();
   rich.step({interact: true});
   const second = rich.step();
   check(rich.scrap === 5 && second.requests.find(r => r.type === 'talk')?.scene.cabinet.go === 2, 'a second go pays again');
-  rich.step({jobEvents: [{type: 'openTalkClosed', scene: CABINET_SCENE}]});
+  // The review's money finding: a pad's button can be both the cabinet's fire and the use key. Pressed to close the
+  // launcher after F was tapped to pay, it must not pay for another go until it is let go and pressed again.
+  const tapped = cabinet(40);
+  tapped.step();
+  tapped.step({interact: true});
+  tapped.step();
+  for (let i = 0; i < 3; i++) tapped.step({...(i === 0 ? chose(1) : {}), interact: true});
+  check(tapped.scrap === 30 && tapped.journal.length === 1 && tapped.state.played === 1,
+    'the use key held as the launcher closes pays for nothing');
+  tapped.step();
+  tapped.step({interact: true});
+  check(tapped.scrap === 20, 'let go and pressed again, it pays for the next go');
+  rich.step(chose(2));
   rich.step();
   const broke = rich.step({interact: true});
-  check(rich.scrap === 5 && broke.requests.find(r => r.type === 'say')?.text === shortLine(5), 'and with 5 left, the sentence again');
+  check(rich.scrap === 5 && broke.requests.find(r => r.type === 'say')?.text === shortLine(5, 10), 'and with 5 left, the sentence again');
 
-  // A go that another talk pushed off the screen stays on the cabinet, and opens without a second payment.
-  const pushed = cabinet(30);
-  pushed.step();
-  pushed.step({interact: true});
-  pushed.step();
-  pushed.step({jobEvents: [{type: 'openTalkSkipped', scene: CABINET_SCENE}]});
-  check(pushed.state.credit === 1 && pushed.state.showing == null && /your go/.test(pushed.state.prompt), 'a pushed-off go stays as a credit');
-  const resumed = pushed.step({interact: true});
-  check(resumed.requests.find(r => r.type === 'talk')?.scene.cabinet.go === 1 && pushed.scrap === 20, 'and opens on the next press, unpaid');
+  // A go waits in its cabinet, and opens later without a second payment, when: another talk pushed it off the screen;
+  // the player left the launcher before the go started; the talk closed without a choice; or the game dropped the
+  // talk without a word.
+  for (const [why, events] of [['pushed off the screen', [{type: 'openTalkSkipped', scene: CABINET_SCENE}]],
+    ['left before it started', chose(1, 'back').jobEvents], ['closed without a choice', [{type: 'openTalkClosed', scene: CABINET_SCENE}]],
+    ['dropped without a word', null]]) {
+    const waiting = cabinet(30);
+    waiting.step();
+    waiting.step({interact: true});
+    waiting.step();
+    check(waiting.state.showing?.go === 1, why + ': the launcher was asked for');
+    if (events) waiting.step({jobEvents: events});
+    else for (let i = 0; i < 2; i++) waiting.step();
+    check(waiting.state.credits[GAME.id] === 1 && waiting.state.showing == null && /your go/.test(waiting.state.prompt) &&
+      !waiting.state.played, why + ': the go waits in the cabinet');
+    waiting.step();
+    const again = waiting.step({interact: true});
+    check(again.requests.find(r => r.type === 'talk')?.scene.cabinet.go === 1 && waiting.scrap === 20,
+      why + ': it opens on the next press, unpaid');
+  }
 
   // From the car, or from outside the shed's wall, F does nothing at the cabinet.
   const car = cabinet(30);
@@ -334,77 +409,89 @@ const raider = (go, kind, x, y) => {
     'not through the shed\'s wall');
 }
 
-// 12. The hooks: the screen is handed the cabinet by the talk, the HUD shows the prompt, Preview asks for the switch.
+// 12. The hooks: the launcher is handed the cabinet by the talk, the HUD shows the prompt, the game's page is built.
 {
   const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-  check(/cabinet/.test(source('src/story/talk.js')) && /mountCabinetScreen/.test(source('src/story/talk-view.js')),
-    'the talk carries the cabinet to its screen');
-  // The screen plays whatever game its page names: it reaches the rules and the pictures only through the two lists.
-  const screen = source('src/arcade/cabinet-screen.js');
-  check(!/hold-the-wall/.test(screen) && /arcadeGame/.test(screen) && /gameScreen/.test(screen),
-    'the cabinet\'s screen names no game of its own');
-  check(!/hold-the-wall/.test(source('src/world/open/arcade-view.js') + source('src/world/open/parts/arcade.js')),
-    'nor do the cabinet in the shed and its part');
+  check(/cabinet/.test(source('src/story/talk.js')) && /mountCabinetScreen/.test(source('src/story/talk-view.js')) &&
+    /send\(\{type: 'select', index\}/.test(source('src/story/talk-view.js')), 'the talk carries the cabinet to its launcher, and back');
+  // The cabinet's side reaches a game only through the registry.
+  for (const path of ['src/arcade/cabinet-screen.js', 'src/arcade/cabinet-draw.js', 'src/arcade/cabinet-rule.js',
+    'src/world/open/arcade-view.js', 'src/world/open/arcade-place.js', 'src/world/open/parts/arcade.js'])
+    check(!/hold-the-wall|Hold the Wall/.test(source(path).replace(/^\/\/.*$/gm, '')), path + ' names no game in its code');
   check(/parts\.arcade\?\.prompt/.test(source('src/world/world-hud.js')), 'the HUD shows the cabinet\'s prompt');
   check(/createArcadeView/.test(source('src/world/open/open-view.js')), 'the cabinet is drawn in the open land');
-  const rules = source('src/arcade/hold-the-wall.js') + source('src/arcade/cabinet-rule.js') + source('src/arcade/arcade-games.js');
+  const rules = source('arcade/games/hold-the-wall/rules.js') + source('src/arcade/cabinet-rule.js') + source('arcade/registry.js');
   check(!/\bdocument\b|\bwindow\b|from 'three'|localStorage/.test(rules), 'the rules use no DOM, no Three.js and no storage of their own');
+  check(/arcadePages/.test(source('vite.config.js')) && /arcadePages/.test(source('tools/vite-qa.config.js')),
+    'both builds take each game\'s page from the registry');
 }
 
-// 13. The cabinet is Odessa's, and it is built for more than one game (Kyle, 8 December 2026: later, the owner may
-// treat a player with a lot of goodwill to a second game). A game is an entry in each of two lists; nothing else names it.
+// 13. The cabinet is Odessa's, and its launcher keeps its side of the contract with a game (docs/ARCADE.md).
 {
-  equal([ARCADE_OWNER.id, ARCADE_OWNER.name], ['odessa', 'Odessa'], 'the cabinet is Odessa\'s');
-  check(FIRST_GAME === arcadeGame('hold-the-wall') && FIRST_GAME.title === 'Hold the Wall' && arcadeGame('nothing') === null,
-    'Hold the Wall is the first game');
-  check(new Set(ARCADE_GAMES.map(game => game.id)).size === ARCADE_GAMES.length &&
-    new Set(ARCADE_GAMES.map(game => game.boardKey)).size === ARCADE_GAMES.length, 'each game has its own id and its own board');
-  equal(Object.keys(GAME_SCREENS).sort(), ARCADE_GAMES.map(game => game.id).sort(), 'every game has a screen, and only games do');
-  for (const game of ARCADE_GAMES) {
-    const {rules} = game, look = gameScreen(game.id);
-    check(['newGo', 'stepGo', 'endGo'].every(name => typeof rules[name] === 'function') && rules.STEP_SECONDS > 0 &&
-      rules.FIELD.width === SCREEN.width && rules.FIELD.height === SCREEN.height, game.id + ' plays on the cabinet\'s screen');
-    check(Number.isSafeInteger(game.price) && game.price > 0 && /^duel_arcade_[a-z_]+_v1$/.test(game.boardKey) &&
-      game.startingRows.length === BOARD_ROWS && game.marquee === game.title.toUpperCase(), game.id + ' has a price, a board and a marquee');
-    check(['drawGo', 'drawTitle'].every(name => typeof look[name] === 'function') && typeof look.HELP === 'string',
-      game.id + ' draws its own go and title page');
-    check(Object.values(look.EVENT_CUES).every(cue => look.SOUNDS[cue] || CABINET_CUES[cue]) &&
-      !Object.keys(look.SOUNDS).some(cue => CABINET_CUES[cue]), game.id + '\'s events play cues it or the cabinet has');
-    // Every picture draws on a stand-in canvas, so it needs no browser.
-    let fills = 0;
-    const ctx = {fillRect() { fills++; }, set fillStyle(colour) {}};
-    const go = rules.newGo(4);
-    for (let i = 0; i < 400; i++) rules.stepGo(go, {fire: i % 2 === 0, move: Math.sin(i / 30)}, rules.STEP_SECONDS);
-    look.drawGo(ctx, go, {high: 4000, seconds: 3, notice: 'PRESS B AGAIN TO STEP AWAY', over: true});
-    drawAttract(ctx, startingBoard(game), 1, {game, screen: look});
-    drawAttract(ctx, startingBoard(game), 7, {game, screen: look});
-    drawBoard(ctx, startingBoard(game), {highlight: 2, reached: game.reached});
-    drawInitials(ctx, {score: 300, letters: ['K', 'Y', 'L'], at: 1});
-    check(fills > 2000, game.id + '\'s pictures draw');
-  }
-  // A second game keeps its own board: a board is read and written only under its own game's key.
-  const second = {...FIRST_GAME, id: 'second-game', boardKey: 'duel_arcade_second_game_v1',
-    startingRows: STARTING_ROWS.map(row => ({...row, score: row.score + 1}))};
+  equal([GAME.owner, GAME.cabinet, GAME.house, GAME.facing], ['Odessa', 'upright', 'forge-shed', 'west'],
+    'Hold the Wall\'s cabinet is Odessa\'s upright, in her forge shed');
+  check(arcadeGame('nothing') === null && ARCADE_GAMES[0] === GAME && gamePage(GAME.id) === 'arcade/games/hold-the-wall/index.html',
+    'Hold the Wall is the first game, with its own page');
+  // The address: initials, the board's best, the seed and the sound, and nothing else.
+  equal(gameAddress(GAME, {initials: 'kyl', high: 4000, seed: 7, muted: true}),
+    '/arcade/games/hold-the-wall/index.html?initials=KYL&high=4000&seed=7&muted=1', 'the launcher opens the game\'s page');
+  equal(readAddress('?initials=KYL&high=4000&seed=7&muted=1'), {initials: 'KYL', high: 4000, seed: 7, muted: true},
+    'and the game reads it back');
+  equal(readAddress(''), {initials: 'AAA', high: 0, seed: 1, muted: false}, 'a page opened alone plays with plain defaults');
+  equal(readAddress('?initials=<b>&high=-5&seed=99999999999&muted=yes'), {initials: 'AAA', high: 0, seed: 1, muted: false},
+    'and anything else in the address is read as the defaults');
+  equal(GAME_KEYS, ['KeyP', 'KeyM'], 'during a go, P and M stay with the whole game');
+  // The link: ready once, the score when it changes, over once, and nothing after it; it hears only its own cabinet.
+  const sent = [], heard = [];
+  const listeners = {};
+  const parent = {postMessage: (message, origin) => sent.push([message, origin])};
+  const win = {parent, location: {origin: 'http://127.0.0.1:5175'}, addEventListener: (type, fn) => { listeners[type] = fn; },
+    removeEventListener() {}};
+  const link = createCabinetLink(win);
+  link.on('pause', () => heard.push('pause'));
+  link.on('muted', value => heard.push('muted ' + value));
+  link.ready(); link.ready(); link.score(0); link.score(0); link.score(20); link.over(270.9); link.score(300); link.over(400);
+  equal(sent, [[{arcade: 'ready'}, win.location.origin], [{arcade: 'score', score: 0}, win.location.origin],
+    [{arcade: 'score', score: 20}, win.location.origin], [{arcade: 'over', score: 270}, win.location.origin]],
+  'a game says ready once, its score when it changes, and over once');
+  check(link.inCabinet && !link.again(), 'in the cabinet a game never plays a second go');
+  listeners.message({origin: win.location.origin, source: parent, data: {arcade: 'pause'}});
+  listeners.message({origin: 'http://elsewhere', source: parent, data: {arcade: 'pause'}});
+  listeners.message({origin: win.location.origin, source: {}, data: {arcade: 'pause'}});
+  listeners.message({origin: win.location.origin, source: parent, data: {arcade: 'muted', muted: true}});
+  equal(heard, ['pause', 'muted true'], 'and hears only the cabinet that opened it');
+  // Every picture draws on a stand-in canvas, so it needs no browser.
+  let fills = 0;
+  const ctx = {fillRect() { fills++; }, set fillStyle(colour) {}};
+  const go = newGo(4);
+  for (let i = 0; i < 400; i++) stepGo(go, {fire: i % 2 === 0, move: Math.sin(i / 30)}, STEP_SECONDS);
+  drawGo(ctx, go, {initials: 'KYL', high: 4000, seconds: 3, over: true});
+  check(fills > 800, 'the game\'s go draws');
+  fills = 0;
+  drawStart(ctx, {game: GAME, letters: ['K', 'Y', 'L'], at: 1, seconds: 0});
+  drawAttract(ctx, startingBoard(GAME), 1, GAME);
+  drawAttract(ctx, startingBoard(GAME), 7, GAME);
+  drawBoard(ctx, startingBoard(GAME), {highlight: 2, game: GAME, foot: ['A NEW HIGH SCORE!', 'FIRE: BACK TO TIN TOWN']});
+  drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR GO WAITS IN IT']);
+  check(fills > 2000 && SCREEN.width === FIELD.width && SCREEN.height === FIELD.height, 'the launcher\'s screens draw, on the game\'s size');
+  check(Object.values(EVENT_CUES).every(cue => SOUNDS[cue]) && !Object.keys(SOUNDS).some(cue => CABINET_CUES[cue]),
+    'the game\'s events play its own beeps, apart from the cabinet\'s');
+  // A second game keeps its own board, and a second cabinet stands where its line says.
+  const second = {...GAME, id: 'second-game', best: 5000, at: [-1.2, 1.4], facing: 'north'};
+  equal(boardKey(second), 'duel_arcade_second_game_v1', 'a second game has its own board\'s key');
   const rows = new Map(), storage = {getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, String(value))};
-  check(writeBoard(storage, startingBoard(), FIRST_GAME) && !writeBoard(storage, startingBoard(), second) &&
-    writeBoard(storage, withScore(startingBoard(second), {initials: 'GRA', score: 9000, wave: 3}), second),
-    'a board is written only as its own game\'s');
-  check(readBoard(storage, second).rows[0].initials === 'GRA' && readBoard(storage).rows[0].initials === 'ODE' &&
-    rows.size === 2, 'and each game reads its own');
-  // The part prices, names and plays the game it is set to; a go paid for stays a go of that game.
-  const flags = createFeatureFlags({storage: null, qa: true, search: '?flags=' + ARCADE_SWITCH});
-  let land = beginOpenLand({open: {world: {...sampleWorld('first-night'), scrap: 40}}, steps: [{kind: 'roam'}]});
-  const view = {serviceSheds: true, featureFlags: flags, onFoot: true, fighter: {position: {...CABINET.use}}, people: forgePosts('day', () => 0)};
-  const step = (extra = {}) => { const out = stepOpenLand(land, {...view, ...extra}, 1 / 60, [arcadePart]); land = out.open; return out; };
-  step();
-  check(land.parts.arcade.game === FIRST_GAME.id, 'the part says which game the cabinet plays');
-  step({interact: true});
-  const opened = step().requests.find(r => r.type === 'talk');
-  equal(opened?.scene.cabinet && [opened.scene.cabinet.game, opened.scene.title], [FIRST_GAME.id, FIRST_GAME.title],
-    'and the go it opens is a go of that game');
-  equal(talkScreen(opened.scene, startTalk(opened.scene)).cabinet.game, FIRST_GAME.id, 'the talk carries the game\'s id');
-  equal(talkScreen({...opened.scene, cabinet: {...opened.scene.cabinet, game: '<b>'}}, startTalk(opened.scene)).cabinet.game, '',
-    'and nothing but a game\'s id');
+  check(writeBoard(storage, startingBoard(GAME), GAME) && !writeBoard(storage, startingBoard(GAME), second) &&
+    writeBoard(storage, withScore(startingBoard(second), {initials: 'GRA', score: 9000}), second),
+  'a board is written only as its own game\'s');
+  check(readBoard(storage, second).rows[0].initials === 'GRA' && readBoard(storage, GAME).rows[0].initials === 'ODE' &&
+    startingBoard(second).rows[0].score === 5000 && rows.size === 2, 'and each game reads its own');
+  const placed = placeCabinet(second);
+  equal([placed.room.use, placed.room.halfX, placed.room.halfZ, placed.heading],
+    [[-1.2, 1.4 - UPRIGHT.stand], UPRIGHT.width / 2, UPRIGHT.depth / 2, FACING.north.heading], 'a cabinet facing north');
+  check(atCabinet(placed.use, [CABINET, placed]) === placed && atCabinet(CABINET.use, [CABINET, placed]) === CABINET,
+    'and the player plays the cabinet whose front they stand at');
+  check(placeCabinet({...second, house: 'nowhere'}) === null && placeCabinet({...second, facing: 'up'}) === null,
+    'a line with no such building or facing places no cabinet');
 }
 
 console.log(`Arcade cabinet: ${checks} checks passed.`);

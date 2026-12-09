@@ -59,10 +59,10 @@ down out of the dark on bikes and buggies, each heading for one section of the w
   20 + 2.5n screen points a second (72 at most) and buggies at 16 + 2n (58 at most). The gap between arrivals is
   1.7 seconds less a tenth for each wave, to 0.5 at the least. Wave 1 has no buggies; from wave 2 they are a tenth of
   a wave, growing by a tenth each wave to six tenths, and their firepots come faster and fall faster as the waves go
-  on. Measured with the finished rules, over six seeds: a player who stands still loses in 39 to 65 seconds (wave 2
-  or 3); one who holds fire and never moves lasts 53 to 75 seconds; one who chases the nearest raider and fires
-  without stopping lasts 55 to 78 seconds (wave 3 or 4); one who catches scrap and dodges firepots lasts 106 to 169
-  seconds and reaches wave 5 to 8. The suite checks that each wave asks at least as much as the one before, and more
+  on. Measured with the finished rules, over six seeds: a player who stands still loses in 52 to 73 seconds (wave 3
+  or 4); one who holds fire and never moves lasts 52 to 82 seconds; one who chases the nearest raider and fires
+  without stopping lasts 70 to 83 seconds (wave 4); one who catches scrap and dodges firepots lasts 123 to 164
+  seconds and reaches wave 6 to 8. The suite checks that each wave asks at least as much as the one before, and more
   up to wave 10.
 - **What a player sees.** The cabinet's screen is drawn in code on a canvas at 224 by 288 points, scaled up with hard
   pixel edges: a black night, a rust wall, a bone-white cart, red raiders, yellow firepots and grey scrap, with

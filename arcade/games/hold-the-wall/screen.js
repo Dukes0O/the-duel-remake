@@ -1,10 +1,9 @@
-// HOLD THE WALL's screen: its pictures, its sounds and its help line (docs/board/cards/ARCADE-CABINET-1.md,
-// "Design"). Drawn in code on the cabinet's 2D canvas of 224 by 288 points, with the cabinet's block alphabet and
-// colours (src/arcade/cabinet-draw.js). Every function draws on the context it is given and keeps no state.
-// The cabinet finds this file by the game's id in src/arcade/arcade-screens.js.
-import {CART, FIELD, WALL, planksStanding} from './hold-the-wall.js';
-import {COLOURS, drawText, pad, sprite} from './cabinet-draw.js';
-import {notes, noise, tone} from './cabinet-sound.js';
+// HOLD THE WALL's pictures and sounds (docs/board/cards/ARCADE-CABINET-1.md, "Design"). Drawn in code on a 2D canvas
+// of 224 by 288 points with the kit's block alphabet and colours (arcade/kit/letters.js), and beeps made in code with
+// the kit's sound maker (arcade/kit/beeps.js). Every function draws on the context it is given and keeps no state.
+import {CART, FIELD, WALL, planksStanding} from './rules.js';
+import {COLOURS, drawText, pad, sprite} from '../../kit/letters.js';
+import {notes, noise, tone} from '../../kit/beeps.js';
 
 // Small pictures as rows of letters, one letter for each colour of the cabinet's palette and a dot for nothing.
 const SPRITES = {
@@ -54,14 +53,14 @@ function drawWall(ctx, wall) {
   }
 }
 
-// One frame of a go. `look` is {high, seconds, notice}: the best score to show, the screen's clock for blinking, and
-// a line that the cabinet wants read over the field.
+// One frame of a go. `look` is {initials, high, seconds, over}: the player's initials over the score, the board's best
+// score, the screen's clock for blinking, and whether the go has ended.
 export function drawGo(ctx, go, look = {}) {
   const seconds = look.seconds ?? go.seconds;
   const blink = Math.floor(seconds * 3) % 2 === 0;
   ctx.fillStyle = COLOURS.night;
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
-  drawText(ctx, 'SCORE', 4, 3, COLOURS.ember);
+  drawText(ctx, look.initials || 'SCORE', 4, 3, COLOURS.ember);
   drawText(ctx, pad(go.score), 4, 12);
   drawText(ctx, 'HIGH', 220, 3, COLOURS.ember, 1, 'right');
   drawText(ctx, pad(Math.max(go.score, look.high ?? 0)), 220, 12, COLOURS.bone, 1, 'right');
@@ -95,7 +94,6 @@ export function drawGo(ctx, go, look = {}) {
     }
   } else if (cart.hopper === 0 && cart.downSeconds <= 0 && !go.over && blink)
     drawText(ctx, 'CATCH SCRAP TO FIRE', 112, 226, COLOURS.flame, 1, 'center');
-  if (look.notice) drawText(ctx, look.notice, 112, 200, COLOURS.flame, 1, 'center');
   if (look.over) {
     ctx.fillStyle = COLOURS.night;
     ctx.fillRect(28, 100, 168, 52);
@@ -105,25 +103,7 @@ export function drawGo(ctx, go, look = {}) {
 }
 
 
-// The first page of the attract loop: the game's name, what it is about, and how it plays.
-export function drawTitle(ctx, seconds) {
-  ctx.fillStyle = COLOURS.night;
-  ctx.fillRect(0, 0, FIELD.width, FIELD.height);
-  drawText(ctx, 'HOLD THE', 112, 36, COLOURS.ember, 3, 'center');
-  drawText(ctx, 'WALL', 112, 64, COLOURS.ember, 3, 'center');
-  drawText(ctx, 'RAIDERS ARE COMING FOR', 112, 104, COLOURS.bone, 1, 'center');
-  drawText(ctx, "TIN TOWN'S WALL", 112, 116, COLOURS.bone, 1, 'center');
-  const t = seconds % 4;
-  sprite(ctx, SPRITES.bike, 70 + 20 * Math.sin(seconds * 2), 146 + t * 6);
-  sprite(ctx, SPRITES.buggy, 150, 140 + t * 4);
-  sprite(ctx, SPRITES.scrap, 112, 160 + (seconds * 30) % 40);
-  drawText(ctx, 'EVERY SHOT IS SCRAP', 112, 206, COLOURS.steel, 1, 'center');
-  drawText(ctx, 'CATCH IT BACK', 112, 218, COLOURS.steel, 1, 'center');
-  sprite(ctx, SPRITES.cart, 112, 236);
-  drawWall(ctx, [4, 4, 3, 4, 2, 4, 4]);
-}
-
-// Its sounds: short beeps made in code, as the cabinet's are ("What a player hears").
+// Its sounds: short beeps made in code ("What a player hears").
 export const SOUNDS = Object.freeze({
   'arcade.shot': [tone(900, 300, .07)],
   'arcade.empty': [tone(140, 120, .03, 'square', .6)],
@@ -136,13 +116,11 @@ export const SOUNDS = Object.freeze({
   'arcade.wave': notes([523, 659, 784], .09),
   'arcade.rig': [tone(110, 110, .32, 'sawtooth'), tone(98, 98, .4, 'sawtooth')],
   'arcade.extra-cart': notes([784, 988, 1175, 1568], .07),
+  'arcade.game-over': notes([392, 330, 262, 196], .18),
 });
 
-// The game's events, and the cue each one plays. The end of a go plays the cabinet's own.
+// The game's events, and the cue each one plays.
 export const EVENT_CUES = Object.freeze({shot: 'arcade.shot', empty: 'arcade.empty', raiderHit: 'arcade.raider-hit',
   raiderDown: 'arcade.raider-down', potDown: 'arcade.pot-down', catch: 'arcade.catch', wallHit: 'arcade.wall-hit',
   cartLost: 'arcade.cart-lost', wave: 'arcade.wave', rig: 'arcade.rig', extraCart: 'arcade.extra-cart',
   gameOver: 'arcade.game-over'});
-
-export const HELP = 'Left and right, or A and D, or the stick: move.  Space or F, or the trigger: fire.  ' +
-  'B twice: step away.  Esc: pause.';

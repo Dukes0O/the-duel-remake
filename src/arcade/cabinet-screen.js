@@ -1,23 +1,41 @@
-// The cabinet's screen during a go (docs/board/cards/ARCADE-CABINET-1.md, "Design"). The talk view
-// (src/story/talk-view.js) hands it a talk whose page carries `cabinet`: {game, go, seed, price}. The go was already
-// paid for by the open land's part (src/world/open/parts/arcade.js); this screen only plays it, keeps the game's
-// high-score board, and says `done` when the player steps back.
+// The cabinet's launcher (docs/ARCADE.md, "The contract between cabinet and game"). The talk view
+// (src/story/talk-view.js) hands it a talk whose page carries `cabinet`: {game, go, seed, price, initials}. The go was
+// already paid for by the open land's part (src/world/open/parts/arcade.js).
 //
-// It plays the game the page names (src/arcade/arcade-games.js for its rules, src/arcade/arcade-screens.js for its
-// pictures and sounds; HOLD THE WALL now) at the game's fixed step, sixty a second, so a fast or slow laptop plays
-// the same game, and it holds still while the game is paused. It draws the initials and the board with
-// src/arcade/cabinet-draw.js, plays src/arcade/cabinet-sound.js and reads src/arcade/cabinet-controls.js.
-// Each game's board is kept in the browser's game storage under its own key (src/arcade/cabinet-rule.js), in no
-// player's profile.
-import {FIRST_GAME, arcadeGame} from './arcade-games.js';
-import {gameScreen} from './arcade-screens.js';
-import {INITIALS, LETTERS, placeFor, readBoard, stepLetter, withScore, writeBoard} from './cabinet-rule.js';
-import {PASSED_KEYS, cabinetInput, cabinetKey} from './cabinet-controls.js';
-import {CABINET_CUES, createCabinetSound} from './cabinet-sound.js';
-import {COLOURS, SCREEN, drawBoard, drawInitials} from './cabinet-draw.js';
+// The launcher fills the window. Its start screen shows the game and the player's initials, which the player may
+// change; Space or Enter starts. It then opens the game's own page (arcade/games/<id>/index.html, named by the
+// registry) in a frame over the whole window, and keeps the keyboard itself: it passes each key to the frame, so the
+// window never loses its focus (losing it pauses the whole game). Escape always returns the player to Tin Town.
+// When the game says the go is over, the launcher puts the score on the game's board and shows the board.
+//
+// `done(index)` closes the talk: 0 when the go was played, 1 when the player left before it started, so the paid go
+// waits in the cabinet. The boards are kept in the browser's game storage under each game's own key
+// (src/arcade/cabinet-rule.js), in no player's profile.
+import {arcadeGame, gamePage} from '../../arcade/registry.js';
+import {INITIALS, LETTERS, cleanInitials, cleanScore, placeFor, readBoard, stepLetter, withScore,
+  writeBoard} from './cabinet-rule.js';
+import {createCabinetSound} from './cabinet-sound.js';
+import {COLOURS, SCREEN, drawBoard, drawNotice, drawStart} from './cabinet-draw.js';
+import {pad} from '../../arcade/kit/letters.js';
 
-const OVER_SECONDS = 2.5, BOARD_SECONDS = 6, QUIT_SECONDS = 2, LETTER_REPEAT = .2;
+// A game that has not said `ready` in this long is closed, and the go waits in the cabinet.
+export const READY_SECONDS = 10;
+const BOARD_SECONDS = 8, BROKEN_SECONDS = 3, BOARD_GRACE = 1;
+export const PLAYED = 0, LEFT = 1;
+// On the start screen F is a letter, so Space and Enter start. On the board, F steps back too.
+const START_KEYS = ['Space', 'Enter', 'NumpadEnter'];
+const BOARD_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyF'];
+// During a go these stay with the whole game and never reach the frame: P pauses and M mutes.
+export const GAME_KEYS = Object.freeze(['KeyP', 'KeyM']);
 const browserStorage = win => { try { return win?.localStorage ?? null; } catch { return null; } };
+const base = () => import.meta.env?.BASE_URL ?? '/';
+
+// The address the game's page opens at.
+export function gameAddress(game, {initials, high, seed, muted}) {
+  const query = new URLSearchParams({initials: cleanInitials(initials), high: String(cleanScore(high)),
+    seed: String(seed >>> 0), muted: muted ? '1' : '0'});
+  return base() + gamePage(game.id) + '?' + query;
+}
 
 export function mountCabinetScreen(stage, {done, storage} = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView;
@@ -44,45 +62,115 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
   canvas.width = SCREEN.width;
   canvas.height = SCREEN.height;
   bezel.append(canvas);
-  const help = make('p', {margin: '0', color: '#cfc4ad', fontSize: '1.7vh', letterSpacing: '.1vh', fontFamily: 'inherit'});
-  root.append(marquee, bezel, help);
+  const owner = make('p', {margin: '0', color: '#cfc4ad', fontSize: '1.7vh', letterSpacing: '.1vh', fontFamily: 'inherit'});
+  root.append(marquee, bezel, owner);
   const ctx = canvas.getContext('2d');
-  const sound = createCabinetSound(win, () => overlay().muted !== 'true' && overlay().paused !== 'true');
-  // Keys held now, and keys pressed since the last step: a tap shorter than a frame still counts for one step.
-  const keys = new Set(), tapped = new Set();
-  let run = null, frame = 0, last = 0, shown = false;
-
-  function cue(name) { if (name) sound.play(name, run?.cues ?? CABINET_CUES); }
-  function pads() {
-    try { return [...(win.navigator?.getGamepads?.() ?? [])].filter(Boolean); } catch { return []; }
-  }
+  const audible = () => overlay().muted !== 'true' && overlay().paused !== 'true';
+  const sound = createCabinetSound(win, audible);
+  // Keys passed down to the game and still held there, so they can be let go when the game is put away.
+  const passed = new Set();
+  let run = null, frame = null, tick = 0, last = 0, shown = false, escapeHeld = false;
 
   function start(cabinet) {
-    // A game this cabinet does not know (an older or newer page) plays the first game.
-    const game = arcadeGame(cabinet.game) ?? FIRST_GAME, screen = gameScreen(game.id);
-    const board = readBoard(store(), game);
-    marquee.textContent = game.marquee;
-    help.textContent = screen.HELP;
-    root.setAttribute('aria-label', game.title + ', the cabinet in the forge shed');
-    run = {cabinet, game, screen, rules: game.rules, cues: {...CABINET_CUES, ...screen.SOUNDS},
-      go: game.rules.newGo(cabinet.seed || 1), phase: 'play', seconds: 0, left: 0, board,
-      high: board.rows[0]?.score ?? 0, quitSeconds: 0, letters: [...'AAA'], at: 0, letterSeconds: 0,
-      highlight: -1, input: {}, lastInput: {}, handed: false};
-    keys.clear();
-    tapped.clear();
+    stop();
+    const game = arcadeGame(cabinet.game);
+    const board = game ? readBoard(store(), game) : null;
+    marquee.textContent = game ? game.title.toUpperCase() : 'OUT OF ORDER';
+    owner.textContent = game ? 'Made good by ' + game.owner : '';
+    root.setAttribute('aria-label', game ? game.title + ', the arcade cabinet' : 'The arcade cabinet');
+    run = {cabinet, game, board, phase: game ? 'start' : 'broken', seconds: 0, left: game ? 0 : BROKEN_SECONDS,
+      letters: [...cleanInitials(cabinet.initials)], at: 0, score: 0, highlight: -1, muted: !audible(), handed: false};
     if (!root.isConnected) stage.append(root);
-    cue('arcade.scrap-in');
+    sound.play('arcade.scrap-in');
     show();
   }
 
-  // Out of sight while the game is paused (the pause menu is drawn under the talk's layer): the go waits, holding
-  // still, and carries on where it stopped when its talk comes back.
+  function post(message) {
+    try { frame?.contentWindow?.postMessage(message, win.location.origin); } catch {}
+  }
+
+  function pass(event) {
+    const target = frame?.contentWindow;
+    if (!target) return;
+    try {
+      const Maker = target.KeyboardEvent ?? win.KeyboardEvent;
+      target.dispatchEvent(new Maker(event.type, {code: event.code, key: event.key, repeat: !!event.repeat,
+        bubbles: true, cancelable: true}));
+    } catch {}
+  }
+
+  // Keys the game was holding are let go, so nothing stays held while the game is away.
+  function letGo() {
+    for (const code of passed) pass({type: 'keyup', code, key: '', repeat: false});
+    passed.clear();
+  }
+
+  function openGame() {
+    const {game, cabinet} = run;
+    frame = doc.createElement('iframe');
+    frame.className = 'arcade-game';
+    frame.title = game.title;
+    // The frame never takes the keyboard or the mouse: the launcher keeps both and passes the keys on.
+    frame.tabIndex = -1;
+    frame.setAttribute('allow', 'autoplay');
+    Object.assign(frame.style, {position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0',
+      background: '#000', pointerEvents: 'none', zIndex: '1'});
+    frame.src = gameAddress(game, {initials: run.letters.join(''), high: run.board.rows[0]?.score ?? 0,
+      seed: cabinet.seed, muted: !audible()});
+    root.append(frame);
+    run.phase = 'loading';
+    run.left = READY_SECONDS;
+  }
+
+  function closeGame() {
+    letGo();
+    frame?.remove();
+    frame = null;
+  }
+
+  // The go's score goes on the board if it earns a place. The board is read again first: it is the laptop's, and only
+  // the newest copy is written over.
+  function keepScore(score) {
+    run.score = cleanScore(score);
+    const latest = readBoard(store(), run.game);
+    run.highlight = placeFor(latest, run.score);
+    run.board = withScore(latest, {initials: run.letters.join(''), score: run.score});
+    if (run.highlight >= 0) writeBoard(store(), run.board, run.game);
+  }
+
+  function finish(index) {
+    closeGame();
+    run.phase = 'done';
+    run.result = index;
+  }
+
+  function over(score) {
+    closeGame();
+    keepScore(score);
+    if (run.highlight >= 0) sound.play('arcade.high-score');
+    run.phase = 'board';
+    run.left = BOARD_SECONDS;
+  }
+
+  function hear(event) {
+    if (!run || !frame || event.source !== frame.contentWindow || event.origin !== win.location.origin) return;
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.arcade === 'ready' && run.phase === 'loading') run.phase = 'play';
+    else if (data.arcade === 'score' && run.phase === 'play') run.score = cleanScore(data.score);
+    else if (data.arcade === 'over' && (run.phase === 'play' || run.phase === 'loading')) over(data.score);
+  }
+  win.addEventListener('message', hear);
+
+  // Out of sight while the whole game is paused (the pause menu is drawn under the talk's layer): the game is told to
+  // pause and holds still, and carries on where it stopped when its talk comes back.
   function hide() {
-    if (frame) win.cancelAnimationFrame(frame);
-    frame = 0;
+    if (tick) win.cancelAnimationFrame(tick);
+    tick = 0;
+    if (!shown) return;
     shown = false;
-    keys.clear();
-    tapped.clear();
+    letGo();
+    post({arcade: 'pause'});
     root.hidden = true;
     root.style.display = 'none';
   }
@@ -92,140 +180,120 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     shown = true;
     root.hidden = false;
     root.style.display = 'flex';
+    post({arcade: 'resume'});
     last = win.performance?.now?.() ?? 0;
-    frame = win.requestAnimationFrame(tick);
+    tick = win.requestAnimationFrame(step);
   }
 
   function stop() {
     hide();
+    closeGame();
     run = null;
   }
 
-  // Edges of the joystick and the held keys, for the screens after a go.
-  const rose = name => !!run.input[name] && !run.lastInput[name];
-
-  function takeLetter() {
-    run.at++;
-    if (run.at < INITIALS) return;
-    const entry = {initials: run.letters.join(''), score: run.go.score, wave: run.go.wave};
-    // Read the board again first: it is the laptop's, and only the newest copy is written over.
-    const latest = readBoard(store(), run.game);
-    run.highlight = placeFor(latest, entry.score);
-    run.board = withScore(latest, entry);
-    writeBoard(store(), run.board, run.game);
-    showBoard();
-  }
-
-  function showBoard() {
-    run.phase = 'board';
-    run.left = BOARD_SECONDS;
-  }
-
-  function finishGo() {
-    run.phase = 'over';
-    run.left = OVER_SECONDS;
-  }
-
-  function step(dt) {
-    run.seconds += dt;
-    run.lastInput = run.input;
-    run.input = cabinetInput(tapped.size ? new Set([...keys, ...tapped]) : keys, pads());
-    tapped.clear();
-    if (run.phase === 'play') {
-      if (rose('back')) {
-        if (run.quitSeconds > 0) {
-          for (const event of run.rules.endGo(run.go)) cue(run.screen.EVENT_CUES[event.type]);
-          return finishGo();
-        }
-        run.quitSeconds = QUIT_SECONDS;
-      }
-      run.quitSeconds = Math.max(0, run.quitSeconds - dt);
-      run.left += dt;
-      const {STEP_SECONDS: each, stepGo} = run.rules;
-      while (run.left >= each && !run.go.over) {
-        run.left -= each;
-        for (const event of stepGo(run.go, run.input, each)) cue(run.screen.EVENT_CUES[event.type]);
-      }
-      if (run.go.over) finishGo();
-      return;
-    }
-    run.left -= dt;
-    if (run.phase === 'over') {
-      if (run.left > 0) return;
-      if (placeFor(run.board, run.go.score) >= 0) {
-        run.phase = 'initials';
-        cue('arcade.high-score');
-      } else showBoard();
-      return;
-    }
-    if (run.phase === 'initials') {
-      run.letterSeconds = Math.max(0, run.letterSeconds - dt);
-      const way = run.input.up ? 1 : run.input.down ? -1 : 0;
-      if (way && (rose('up') || rose('down') || run.letterSeconds <= 0)) {
-        run.letters[run.at] = stepLetter(run.letters[run.at], way);
-        run.letterSeconds = LETTER_REPEAT;
-      }
-      if (rose('fire')) takeLetter();
-      return;
-    }
-    if (run.phase === 'board' && (run.left <= 0 || (run.left < BOARD_SECONDS - 1 && rose('fire')))) run.phase = 'done';
-  }
-
   function draw() {
-    if (!run) return;
-    if (run.phase === 'initials') return drawInitials(ctx, {score: run.go.score, letters: run.letters, at: run.at, seconds: run.seconds});
-    if (run.phase === 'board' || run.phase === 'done') return drawBoard(ctx, run.board, {highlight: run.highlight, reached: run.game.reached,
-      seconds: run.seconds, foot: run.phase === 'done' ? '' : 'FIRE TO STEP BACK'});
-    run.screen.drawGo(ctx, run.go, {high: run.high, seconds: run.seconds, over: run.phase === 'over',
-      notice: run.quitSeconds > 0 ? 'PRESS B AGAIN TO STEP AWAY' : ''});
+    if (run.phase === 'done') return;
+    if (run.phase === 'start') return drawStart(ctx, {game: run.game, letters: run.letters, at: run.at, seconds: run.seconds});
+    if (run.phase === 'loading') return drawNotice(ctx, ['STARTING ' + run.game.title.toUpperCase()], run.seconds);
+    if (run.phase === 'broken') return drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR GO WAITS IN IT'], run.seconds);
+    if (run.phase === 'board') drawBoard(ctx, run.board, {highlight: run.highlight, seconds: run.seconds, game: run.game,
+      foot: [run.highlight >= 0 ? 'A NEW HIGH SCORE!' : 'YOUR SCORE ' + pad(run.score), 'FIRE: BACK TO TIN TOWN']});
   }
 
-  function tick(now) {
-    frame = win.requestAnimationFrame(tick);
+  function step(now) {
+    tick = win.requestAnimationFrame(step);
     const dt = Math.max(0, Math.min(.1, ((now ?? last) - last) / 1000));
     last = now ?? last;
     if (!run) return;
-    // Paused, or the window hidden: the go holds still, as the rest of the game does.
-    if (overlay().paused !== 'true' && !doc.hidden) step(dt);
-    draw();
-    // What the screen shows, for the browser scene's waits: read only.
-    for (const [name, value] of [['phase', run.phase], ['wave', run.go.wave], ['score', run.go.score]])
+    if (overlay().paused !== 'true' && !doc.hidden) {
+      run.seconds += dt;
+      if (['loading', 'board', 'broken'].includes(run.phase)) run.left -= dt;
+      if (run.phase === 'loading' && run.left <= 0) {
+        closeGame();
+        run.phase = 'broken';
+        run.left = BROKEN_SECONDS;
+      } else if (run.phase === 'broken' && run.left <= 0) finish(LEFT);
+      else if (run.phase === 'board' && run.left <= 0) finish(PLAYED);
+    }
+    const muted = !audible();
+    if (frame && muted !== run.muted) post({arcade: 'muted', muted});
+    run.muted = muted;
+    if (run.phase !== 'play') draw();
+    // What the launcher shows, for the browser scene's waits: read only.
+    for (const [name, value] of [['phase', run.phase], ['score', run.score], ['game', run.game?.id ?? '']])
       if (root.dataset[name] !== String(value)) root.dataset[name] = String(value);
-    // The player has stepped back: the talk closes, and the open land hears it. Asked again until the game takes it.
-    if (run?.phase === 'done' && !run.handed) run.handed = done?.() !== false;
+    // The talk closes and the open land hears how. Asked again until the game takes it.
+    if (run.phase === 'done' && !run.handed) run.handed = done?.(run.result) !== false;
   }
 
-  // Keys while the cabinet is up. Returns true when the conversation underneath must not see the key.
+  const swallow = event => { event.preventDefault(); event.stopImmediatePropagation(); };
+
+  function escape() {
+    escapeHeld = true;
+    if (run.phase === 'play') {
+      keepScore(run.score);
+      return finish(PLAYED);
+    }
+    finish(run.phase === 'board' ? PLAYED : LEFT);
+  }
+
+  function startKey(event) {
+    const letter = /^Key([A-Z])$/.exec(event.code)?.[1];
+    if (letter && LETTERS.includes(letter)) {
+      if (event.repeat) return;
+      run.letters[run.at] = letter;
+      run.at = Math.min(INITIALS - 1, run.at + 1);
+    } else if (event.code === 'Backspace' || event.code === 'ArrowLeft') run.at = Math.max(0, run.at - 1);
+    else if (event.code === 'ArrowRight') run.at = Math.min(INITIALS - 1, run.at + 1);
+    else if (event.code === 'ArrowUp') run.letters[run.at] = stepLetter(run.letters[run.at], 1);
+    else if (event.code === 'ArrowDown') run.letters[run.at] = stepLetter(run.letters[run.at], -1);
+    else if (START_KEYS.includes(event.code) && !event.repeat) openGame();
+  }
+
+  // Every key while the launcher is up. Returns true when the talk underneath must not see the key.
   function key(event) {
-    if (!run || event.ctrlKey || event.metaKey || event.altKey) return false;
-    if (event.code === 'Escape') return false;
-    if (event.type === 'keyup') {
-      keys.delete(event.code);
+    // An Escape that closed the cabinet may still be held: its repeats must not pause the game in the shed.
+    if (escapeHeld && event.code === 'Escape') {
+      if (event.type === 'keyup') escapeHeld = false;
+      else swallow(event);
       return true;
     }
-    if (PASSED_KEYS.includes(event.code)) return true;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (event.repeat) return true;
-    if (run.phase === 'initials') {
-      const letter = /^Key([A-Z])$/.exec(event.code)?.[1];
-      if (letter && LETTERS.includes(letter)) {
-        run.letters[run.at] = letter;
-        takeLetter();
+    if (!run || !shown || event.ctrlKey || event.metaKey || event.altKey) return false;
+    const down = event.type === 'keydown';
+    if (run.phase === 'play' || run.phase === 'loading') {
+      if (GAME_KEYS.includes(event.code)) return true;
+      swallow(event);
+      if (event.code === 'Escape') {
+        if (down && !event.repeat) escape();
         return true;
       }
-      if (event.code === 'Backspace' && run.at > 0) { run.at--; return true; }
+      if (down) passed.add(event.code);
+      else passed.delete(event.code);
+      pass(event);
+      return true;
     }
-    if (cabinetKey(event.code)) { keys.add(event.code); tapped.add(event.code); }
+    swallow(event);
+    if (!down) return true;
+    if (event.code === 'Escape') {
+      if (!event.repeat && run.phase !== 'done') escape();
+      return true;
+    }
+    if (run.phase === 'start') startKey(event);
+    else if (run.phase === 'board' && BOARD_KEYS.includes(event.code) && !event.repeat &&
+      run.left < BOARD_SECONDS - BOARD_GRACE) finish(PLAYED);
     return true;
   }
 
   return {
     get isOpen() { return !!run && shown; },
     get phase() { return run?.phase ?? null; },
+    get frame() { return frame; },
     start, show, hide, stop, key,
-    // For the browser scene's pictures: the go on the screen, read only.
-    get go() { return run?.go ?? null; },
-    dispose() { stop(); sound.dispose(); root.remove(); },
+    dispose() {
+      stop();
+      win.removeEventListener('message', hear);
+      sound.dispose();
+      root.remove();
+    },
   };
 }
