@@ -11,9 +11,6 @@ of each day now goes into play and pictures.
 
 A hold stays until Kyle lifts it. Delete a line here when its work is done or Kyle has given the word.
 
-- **Show Night:** round 3 is held until Gratian has played the existing nights and Kyle gives the word. The hold
-  covers the building too (Kyle, 5 December 2026), no sooner than 12 December; it is then built as a mode of its own
-  that the player switches on (`BOWL-SHOW-3`).
 - **The story of choices:** Claude maps the choices and works a chapter in full, and Kyle reads the design before the
   mechanics and art are built.
 - **The Dig:** on hold pending Kyle's decision.
@@ -64,9 +61,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
   BOWL-SOUND, BOWL-FINISH, EVERBURN-FURNACE-LOOK.
 - **It needs a browser, a frame check or Windows:** QA-STANDING-BROWSER, QA-RESCUE-FINISH-FLAKY,
   QA-REVIEW-RUNUP-START, WILD-FRAMES, EARN-FRAMES, QA-FIRE-VIEW-FRAMES, QA-FACTORY-RECYCLE-JUNCTION and every release.
-- **A hold of Kyle's covers it** (the list above): Show Night round 3, the Everburn's jobs, the Dig,
-  the helicopter's story, and the 28 older story cards written for the town screen (Ships in the Sand's jobs, the
-  railway, the Sea Works, the Far Side, the Notice Board and the older town cards).
+- **A hold of Kyle's covers it** (the list above): the Dig and the helicopter's story.
 
 **The laptop sets the size of a wave, not the cloud.** Each finished card needs Claude's reading of the whole
 change, what it lists under "For Claude to run", the four guards, its own suites and the build, and at most two heavy
@@ -100,6 +95,24 @@ merging, so that Claude does not hold up the work. Fixed job lists, and items ma
 | 3 | The arcade in Tin Town: one cabinet first, a game of our own in an old arcade style, paid in scrap, with a high-score board | `ARCADE-CABINET-1` | Cloud session |
 | 4 | The radio: trade and trouble in the open Scablands, a hold-out fight of growing waves, and marks that stay on the land | `RADIO-DESIGN`, then its build cards | Cloud session, design first; Kyle reads a short summary before the build |
 | 5 | The forest: the Far Side's green land, where timber for Home Ground comes from | Later | |
+
+**Every ready card whose groundwork exists (Kyle, 8 December 2026, later).** Kyle asked for every ready card to be
+built now, except the cards that rest on a recipe still being refined, which wait for it: the car cards wait for
+`CAR-RECIPE` (the Skyline, the Wasteland paints, the art pages) and the course cards for `WHEEL-COURSES` (Eifel Crown,
+Kogane Pass). Show Night round 3 is built now as insane mode. Each cloud line is one session that works through its
+cards in order and hands each one back on its own branch:
+
+| Line | Cards, in order |
+| --- | --- |
+| Insane mode | `BOWL-INSANE-MODE`, `BOWL-TOW`, `BOWL-MISSILE`, `BOWL-REPLAY`, `BOWL-FIREWORKS`, `BOWL-SHOW-3-LOOK`, `BOWL-SOUND` |
+| Clear-out (Codex's cards until Friday) | `P4-AUDIO-PIN-TODAY`, `JANITOR-RETIRED`, `PEOPLE-STUDIES-RETIRE`, `ARMOR-KIT-NO-BOXES`, `RUNNER-RETIRE-OLD` |
+| Town parts | `TOWN-PARTS-REHOME`, `TOWN-SWITCH-SPLIT`, then `TOWN-SCREEN-REMOVE` |
+| Ground and walks | `WASH-SAND-SEEN-ALWAYS`, `RATCHET-WALKS-LEFT` |
+| Rain | `FAR-RAIN`, round 2 |
+| Tools and saves | `RELEASE-COVER-RULE-19`, `DOCS-STORY-CHECKS-TIDY`, `CAREER-IMPORT-TOWNS` |
+
+The people's motion cards (`CREW-BOOT-SOLES`, `NIGHT-2-OUTLINES-RECUT`, `PEOPLE-MOTION-HOME-SHEET`,
+`PEOPLE-CARRY-VALVE-LAMP`) need laptop pictures and start on the laptop when a helper there finishes.
 
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
 branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four
@@ -166,7 +179,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 - A card with several parts (the OPEN-T cards) hands each part over as it passes and goes straight on to the next.
 - Claude checks and merges one line's hand-over at a time, so that a fault in one line does not hold another.
 
-Not in any line, because each waits for Kyle: Show Night round 3, Under the Wall
+Not in any line, because each waits for Kyle: Under the Wall
 slice 3, and the three storylines that need the join with the town.
 
 ## Who does what

@@ -7,7 +7,8 @@ tasks:
     owner: "claude"
     lane: "SIM"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Tools and saves, on branch cloud/CAREER-IMPORT-TOWNS"
     needs: [SAVE-COPY-FILES]
     locks: [career-storage]
     details: "docs/board/cards/CAREER-IMPORT-TOWNS.md"
@@ -236,7 +237,7 @@ tasks:
     lane: "FINISH"
     size: "M"
     status: "backlog"
-    needs: [EIFEL-CROWN-C3]
+    needs: [EIFEL-CROWN-C3, WHEEL-COURSES]
     locks: []
     details: "docs/board/cards/EIFEL-CROWN-C6.md"
 
@@ -256,7 +257,7 @@ tasks:
     lane: "OPS"
     size: "S"
     status: "ready"
-    needs: []
+    needs: [WHEEL-COURSES]
     locks: [release]
     details: "docs/board/cards/KOGANE-PASS-C7.md"
 
@@ -266,7 +267,7 @@ tasks:
     lane: "OPS"
     size: "S"
     status: "backlog"
-    needs: []
+    needs: [CAR-RECIPE]
     locks: [release]
     details: "docs/board/cards/NISSAN-SKYLINE-GTR-R34-V7.md"
 
@@ -426,10 +427,11 @@ tasks:
 
   - id: BOWL-SOUND
     title: "Bowl: every other new cue chosen and listened to"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "AUDIO"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Insane mode, on branch cloud/BOWL-SOUND"
     waiting_on: "claude"
     needs: [BOWL-WALLS, BOWL-TRICKS, BOWL-OUT-SIM, BOWL-WEAPONS, BOWL-REX-2, BOWL-JUMP-EVENTS, BOWL-NIGHTS, BOWL-SOUND-CRUSH, BOWL-NIGHT-4, BOWL-FREESTYLE-NIGHTS]
     locks: [sound-bank]
@@ -442,43 +444,64 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "backlog"
-    waiting_on: "kyle"
-    needs: [BOWL-FINISH, BOWL-TOW, BOWL-MISSILE, BOWL-REPLAY, BOWL-SHOW-3-LOOK]
+    needs: [BOWL-INSANE-MODE, BOWL-TOW, BOWL-MISSILE, BOWL-REPLAY, BOWL-FIREWORKS, BOWL-SHOW-3-LOOK]
     locks: []
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-SHOW-3.md"
 
+  - id: BOWL-INSANE-MODE
+    title: "Show Night's insane mode: one switch on the Show Night screen, remembered for each player, that the round 3 parts ask"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Insane mode, on branch cloud/BOWL-INSANE-MODE"
+    needs: []
+    locks: [bowl-night, save-shape]
+    flag: "bowl-insane"
+    details: "docs/board/cards/BOWL-INSANE-MODE.md"
+
+  - id: BOWL-FIREWORKS
+    title: "Show Night's insane mode: fireworks over the Bowl after a won night"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    needs: [BOWL-INSANE-MODE]
+    locks: [bowl-night]
+    flag: "bowl-insane"
+    details: "docs/board/cards/BOWL-FIREWORKS.md"
+
   - id: BOWL-TOW
     title: "Bowl: the tow hook for every truck, the crowd ramp, delivery to the crowd and its bonus, rivals on the terraces"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "SIM"
     size: "L"
     status: "backlog"
-    waiting_on: "kyle"
-    needs: [BOWL-FINISH]
+    needs: [BOWL-INSANE-MODE]
     locks: [bowl-night, bowl-rivals, bowl-floor, save-shape]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-TOW.md"
 
   - id: BOWL-MISSILE
     title: "Bowl: a missile aimed through a sight with the mouse, a lock, a flight across the arena and a hit"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "SIM"
     size: "L"
     status: "backlog"
-    waiting_on: "kyle"
-    needs: [BOWL-FINISH]
+    needs: [BOWL-INSANE-MODE]
     locks: [bowl-night, bowl-rivals]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-MISSILE.md"
 
   - id: BOWL-REPLAY
     title: "Bowl: the replay of a missile hit, the camera following the missile half way and then watching from there"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "UI"
     size: "M"
     status: "backlog"
-    waiting_on: "kyle"
     needs: [BOWL-MISSILE]
     locks: [bowl-night]
     flag: "titan-bowl"
@@ -486,11 +509,10 @@ tasks:
 
   - id: BOWL-SHOW-3-LOOK
     title: "Bowl: the crowd ramp, towed things in the crowd, the missile and its sight drawn, and every round 3 cue listened to"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "ART"
     size: "M"
     status: "backlog"
-    waiting_on: "kyle"
     needs: [BOWL-TOW, BOWL-MISSILE]
     locks: []
     flag: "titan-bowl"
@@ -530,7 +552,7 @@ tasks:
     lane: "UI"
     size: "S"
     status: "ready"
-    needs: []
+    needs: [CAR-RECIPE]
     locks: []
     details: "docs/board/cards/SKIN-WASTE.md"
 
@@ -572,7 +594,8 @@ tasks:
     owner: "claude-cloud"
     lane: "UI"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Rain, on branch cloud/FAR-RAIN"
     needs: ["TUNNEL-TRIAL"]
     locks: []
     details: "docs/board/cards/FAR-RAIN.md"
@@ -1149,7 +1172,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: []
+    needs: [CAR-RECIPE]
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
 
@@ -1160,7 +1183,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/PEOPLE-STUDIES-RETIRE"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-STUDIES-RETIRE.md"
@@ -1172,7 +1196,8 @@ tasks:
     cloud: "no"
     lane: "RENDER"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/ARMOR-KIT-NO-BOXES"
     needs: []
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
@@ -1184,7 +1209,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Town parts, on branch cloud/TOWN-PARTS-REHOME"
     needs: []
     locks: []
     details: "docs/board/cards/TOWN-PARTS-REHOME.md"
@@ -1196,7 +1222,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Town parts, on branch cloud/TOWN-SWITCH-SPLIT"
     needs: []
     locks: []
     details: "docs/board/cards/TOWN-SWITCH-SPLIT.md"
@@ -1208,7 +1235,8 @@ tasks:
     cloud: "yes"
     lane: "DESIGN"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Tools and saves, on branch cloud/DOCS-STORY-CHECKS-TIDY"
     needs: []
     locks: []
     details: "docs/board/cards/DOCS-STORY-CHECKS-TIDY.md"
@@ -1220,7 +1248,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Tools and saves, on branch cloud/RELEASE-COVER-RULE-19"
     needs: []
     locks: []
     details: "docs/board/cards/RELEASE-COVER-RULE-19.md"
@@ -1232,7 +1261,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/RUNNER-RETIRE-OLD"
     needs: []
     locks: []
     details: "docs/board/cards/RUNNER-RETIRE-OLD.md"
@@ -1244,7 +1274,8 @@ tasks:
     cloud: "yes"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/P4-AUDIO-PIN-TODAY"
     needs: []
     locks: []
     details: "docs/board/cards/P4-AUDIO-PIN-TODAY.md"
@@ -1256,7 +1287,8 @@ tasks:
     cloud: "yes"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Clear-out, on branch cloud/JANITOR-RETIRED"
     needs: []
     locks: []
     details: "docs/board/cards/JANITOR-RETIRED.md"
@@ -1391,7 +1423,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/WASH-SAND-SEEN-ALWAYS"
     needs: []
     locks: []
     details: "docs/board/cards/WASH-SAND-SEEN-ALWAYS.md"
@@ -1404,7 +1437,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/RATCHET-WALKS-LEFT"
     needs: []
     locks: []
     flag: "under-the-wall"
