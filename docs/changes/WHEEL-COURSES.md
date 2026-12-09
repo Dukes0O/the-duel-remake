@@ -1,8 +1,9 @@
-# WHEEL-COURSES: Skylark Downs, rounds 1 and 2
+# WHEEL-COURSES: Skylark Downs, rounds 1 to 3
 
 Claude, cloud lane, 8 and 9 December 2026. Branch `cloud/WHEEL-COURSES`. The design is settled on the card
 (`docs/board/cards/WHEEL-COURSES.md`, "Design"), and the card now carries the built numbers. Round 1 built the course;
-round 2 (below, after round 1's checks) gave it its own land, after the independent verdict on round 1.
+round 2 (below, after round 1's checks) gave it its own land, after the independent verdict on round 1; round 3
+(after round 2) shaped the land beyond the road, after the director's verdict on round 2.
 
 ## What was built
 
@@ -141,6 +142,110 @@ All on `77e27685e` plus the sheet, its review and this note, with `integration/w
 - Browser scenario `circuit-skylark-views`: passes, 4 pictures, 0 warnings, 0 errors, the first lap clean in 87.9 s.
   The sheet `docs/board/looks/wheel-courses/round-2.jpg` was published by the harness with `SKYLARK_LOOK_ROUND=2`,
   with `round-2-review.md` beside it.
+
+## Round 3: the land beyond the road
+
+The director's verdict on round 2 passed it as an improvement and asked for round 3 on the same branch: in the Dew Pond
+and Beacon frames the land past about 200 m was an even green plain running to a ruler-straight horizon. The request:
+gentle swells 8 to 25 m high and 300 to 1,500 m across, a low skyline ridge in some directions so the horizon is never
+straight, drystone walls and beech clumps that follow the swells, and the road, its heights and the lap exactly as
+they were. All of it is in. The test driver's three laps take the same time with and without the far land.
+
+### What changed
+
+- **The far land** (`farLand` on a course, `installFarLand` in `src/circuit-hills.js`, an option no other course
+  sets): round domes placed in the world, each with its own length, width, turn and height. Where two overlap they
+  join as a rounded maximum, so they make one broader swell, not a taller one. The land rises into them from 80 m to
+  260 m beyond the road's edge. Over the same distance the theme's own relief eases to a quarter, because far from the
+  road that relief is read by distance from the road and drew rings round the Dew Pond hairpin. Skylark Downs has 51
+  swells, one in each 520 m square of the far ground, 8 to 25 m high and 300 to 1,500 m across; two of them were
+  placed by hand where the views still met level ground. Three skyline ridges stand to the west, the south and the
+  east, each a chain of seven humps of 18 to 36 m, so the crest rises and dips along the horizon. The highest far land
+  stands 34.7 m.
+- **The drawn far ground carries the swells where they stand.** The far ground's 16 m grid reads each corner by its
+  nearest place on the road, and behind a hairpin a whole fan of corners shares one place, so swells read from that
+  place came out as flat terraces. The course's `farGroundY`, which is given the corner itself, now adds the swells at
+  the corner. Measured 300 m and more from the road, the drawn ground stands above the same land without domes by the
+  swells' own height, within half a metre, at 6,030 places.
+- **Seven far field walls** (1,015 drystone pieces of 6 m, the 4 m kit drawn half as long again): long straight walls
+  that run up and over the swells, west of Downs Straight and The Drop, beyond Dew Pond, ahead from the top of Mast
+  Rise, south of Beacon, east of the start and north of the Hedgerows. Each wall is 648 to 1,302 m long and climbs 8.6
+  to 28 m of swell. Each piece stands on the drawn ground, 63.5 m or more beyond the nearest road edge and never on the
+  inside of a corner. A piece is placed at its exact place along the road, so it stands on its wall's line even 300 m
+  outside a hairpin.
+- **Beech clumps on the swells** (`swell` on a course's far groves, `src/track-script-course.js`): a far grove starts
+  only where the swells stand 6 m or more. All 402 far trees stand on swells more than 4 m high, so the clumps crown
+  the rises with open grass between them. 357 beeches and 173 firs in all.
+- **The road and the lap unchanged.** The ground at the road and out to 78 m from its edge, where a car is put back on
+  the road, is identical with and without the far land. Lap times are the same to the hundredth.
+- **A far piece stands only clear of the road it is built beside** (`roadClear` on a kit row, a new generic option in
+  `src/kit-footprints.js`, read by `src/track-script-course.js` and `src/track-kits.js`). The layout suite
+  (`tools/test-circuit-layouts.mjs`) drives every circuit backwards on a reverse built from its own kit rows, each read
+  along the reversed road. A wall 300 m out from one stretch then lands somewhere else, and on Skylark's reverse one
+  landed on the road: the car stopped against it and never finished. That suite had been left to the night in rounds 1
+  and 2, and it found the fault in round 3. Each far wall piece now carries `roadClear: 60`. Where a piece would stand
+  nearer than that to the edge of the road it is built beside, it gets no box and is never drawn, and it keeps its row,
+  so every other row keeps its index (the code that seats the stands' crowds and moves the lift's chairs looks pieces up
+  by index). On Skylark's own road every piece stands, so the forward course, its boxes and its drawing are unchanged
+  (tested). On the layout suite's reverse 54 pieces are left out, and the reverse drives three clean laps in the same
+  times as in round 2 (85.7, 80.6 and 80.6 s). No other course sets `roadClear`.
+- **Checks added** to `tools/test-circuit-skylark.mjs`, two new tests. The first covers the swell and ridge sizes; more
+  than 40% of the far ground raised more than 4 m; the ground a car can reach unchanged; the drawn far ground following
+  the swells; the skyline from the four places on the sheet, every 2 degrees across 40 degrees either side of the road
+  ahead, out to the fog at 1,650 m; the walls' distance from the road and their climb; the far trees on the swells; and
+  the test driver's lap times with and without the far land. The skyline is never level across 20 degrees from any of
+  the four places, and it turns 8 times beyond Dew Pond and 5 times from the top of Mast Rise (3 at The Brow, 1 at the
+  start). Without the far land the skyline beyond Dew Pond does not turn at all and has 25 level stretches of 20
+  degrees. The round 2 land test now builds its alpine comparison without the far land as well. Its claim for this
+  course is unchanged and still holds with the swells: no ground within 400 m stands more than 35 m above its own road
+  (31.1 m). The second checks that every far wall piece stands on Skylark's own road, and that on a reverse built from
+  the same rows the pieces that would stand within 60 m of the road get no box and are not drawn, while every other far
+  piece is drawn and every row keeps its place.
+
+### What differs from the request
+
+- The ridge humps stand 18 to 36 m, higher than the swells' 8 to 25 m, so that they show as a skyline at 900 m to
+  1,100 m. From the four places on the sheet the skyline stands at most 3 degrees above the eye, a low line, not hills.
+- A far wall reads only where it crosses a slope that faces the camera. Beyond Dew Pond the walls on the left and
+  right slopes show the land's shape; the wall that runs straight away from the hairpin is seen end on and does not
+  show. From the top of Mast Rise no far wall reads in the frame, and the swells and beech clumps carry the shape
+  there. Moving walls to suit one camera place would not help the driver, who sees them from the whole lap.
+
+### Checks and results (round 3)
+
+**Status: ready to merge.** All on `ea9b924d8`, with `integration/wasteland` at `f43331503` merged in (it already
+holds rounds 1 and 2).
+
+- **Lane tier** (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`): 216 suites picked, 213 pass.
+  The three that fail need Kyle's laptop and fail before they check anything, as in round 2: `test-full-check`
+  (`spawnSync pwsh ENOENT`), `test-salt-flats-art` (Blender at its Windows path) and `test-salt-flats` (the art library
+  at its Windows path). Among the 213: `test-circuit-skylark`, `test-circuits` (the hand-run check), `test-course-kit`,
+  `test-feature-flags`, `test-preview-launcher`, `test-track-kits` (Skylark's 2,987 drawn placements validated),
+  `test-track-script`, `test-reference-laps`, `test-circuit-ardennes`, `test-circuit-eifel`, `test-circuit-ground`,
+  `test-pit-lane`, `test-vegetation-cells` and `test-world-composition`.
+- **The four guards** (`node tools/run-tests.mjs --jobs 4 --filter core --filter test-replays --filter
+  test-combat-replays --filter test-world-composition`): 4 of 4 pass. Every existing course replays byte for byte the
+  same, and no world signature was made again.
+- **Left to the night by the tier, run by hand on the same head:** `test-circuit-layouts` 19 of 19 (it found the
+  reverse fault above, and passes with the fix), `test-terrain` passes, `test-grand-prix-existing` passes (11,774
+  checks), `test-opponents` passes (404 checks across 31 courses). Left to the night, not run here and unrelated to
+  this card's files: `test-convoy-tanker-art`, `test-first-person-cloth`, `test-first-person-polish`,
+  `test-rustwall-p2`.
+- `npm run build`: passes.
+- `tools/test-circuit-skylark.mjs`: 12 of 12. A child's pace on Easy: 346.1 s (118.1, 114.0, 114.0), no crash, no
+  reset, never off the road or in the air. The test driver: 237.8 s, best lap 77.2 s, flights over The Brow 0.53 s
+  and Mast Rise 0.48 s. All the same as rounds 1 and 2.
+- Reference laps (`tools/test-reference-laps.mjs`): 425 checks pass; Skylark's lap did not need building again.
+- Field check (`LINE_SKILL=.95 node tools/test-circuit-skylark.mjs --pace easy|medium|hard`, six seeded eight-car
+  races a level): passes at every level. Every car finishes, and no computer car crashes on its own. Contacts between
+  cars: Easy 0, Medium 0, Hard 4, the same as round 2. It ran on `c40a6cff9`, before the `roadClear` fix, which does
+  not change the forward course: every far piece stands and the course's boxes are the same (tested).
+- Browser scenario `circuit-skylark-views`: passes, 4 pictures, 0 warnings, 0 errors, the first lap clean in 87.9 s.
+  The sheet `docs/board/looks/wheel-courses/round-3.jpg` was published by the harness with `SKYLARK_LOOK_ROUND=3` on
+  `c40a6cff9` (the forward world is unchanged since), with `round-3-review.md` beside it.
+- Cost: 2,630 kit rows (Ardennes Forest has 2,232) and up to 307 obstacles in one contact query, 139 on average
+  (Ardennes Forest 820 and 471, Kogane Pass 755 and 484). A far wall piece beyond 160 m is drawn with the kit's own
+  low-detail model (146 triangles).
 
 ## Left for later cards
 
