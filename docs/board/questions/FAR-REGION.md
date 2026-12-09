@@ -18,3 +18,7 @@ Maud's and Wick's faces (FAR-PEOPLE-FACES, Claude's on the laptop). So the next 
 **My pick: 1**, in slice 5 on the same branch, with a look that sets each valley picture beside round 4's or round 3's,
 so that the coarser meadow can be judged. I carry on with it now; if the director wants another, slice 5 stops there and
 takes it.
+
+## Answered (director, 9 December 2026)
+
+Pick 1 stands: the valley's open meadow goes back to a 4 m ground, with 2 m kept where the ground shows detail, in slice 5 on this branch, with a look that sets each valley picture beside round 4's or round 3's.
