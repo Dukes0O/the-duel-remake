@@ -905,7 +905,8 @@ function activeMenu() {
   if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
   const story = root.querySelector('.story-layer');
   if (story) return {root: story};
-  const map = app.worldMapOpen && root.querySelector('.world-hud-map:not([hidden])');
+  // DAY-3-SCREENS: a map beside a talk's choices leaves the menu to the talk.
+  const map = app.worldMapOpen && !app.worldMapBeside && root.querySelector('.world-hud-map:not([hidden])');
   if (map) return {root: map};
   const name = root.querySelector('.world-hud-name:not([hidden])');
   if (name?.checkVisibility()) return {root: name};
