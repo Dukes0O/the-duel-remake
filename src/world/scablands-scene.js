@@ -1344,7 +1344,8 @@ export function createScablandsScene(course,options={}){
       // so the town's fire burns behind the people at the end.
       const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
         (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined) ?? gasStep?.hearthEmbers;
-      forge.ash(gasStep?.deadHearth === true);
+      // The result card is shown after the last step, over the picture that step left: a dead hearth stays ash behind the card.
+      forge.ash((gasStep ?? (worldJob?.job?.done ? worldJob.job.steps.at(-1) : null))?.deadHearth === true);
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
         gasStep?.gasLoad ? GAS_LOAD_RULE.forgeBeforeGasShare +
           (1 - GAS_LOAD_RULE.forgeBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : null);
