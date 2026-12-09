@@ -144,7 +144,9 @@ turned on in the game, a card settles how a game added later waits in Preview un
 **How it is reached.** Behind `tin-town-arcade` (`dev`), which needs `story-choices` for the sheds. Walking up to the
 cabinet inside the shed shows "Press F to play Hold the Wall for 10 scrap." F pays and opens the start screen, in the
 shape of a talk, so the land and the player stand still while the cabinet is up, as they do at the mission board. The
-cabinet closes back into the shed when the player leaves or the board has shown.
+cabinet closes back into the shed when the player leaves or the board has shown. For a second after it closes the
+prompt is gone and the use key starts nothing, and the cabinet keeps the repeats of any key still held from it, so a
+key held at the cabinet never pays for a second go (the integration review, 9 December).
 
 **Files.** The game is `arcade/games/hold-the-wall/`, the list of games `arcade/registry.js`, the shared helpers
 `arcade/kit/`. In `src/`: the price and boards in `src/arcade/cabinet-rule.js` (pure), the launcher and its screens in

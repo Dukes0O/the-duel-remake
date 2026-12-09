@@ -77,7 +77,8 @@ its sheet.
 
 ## Independent reviews
 
-Two reviewers, each a separate subagent given only the diff and the card.
+Two reviewers, each a separate subagent given only the diff and the card, and then the integration session's
+reviewer.
 
 **Review 1**, on the first build (`4422201ab`, before the launcher shape):
 
@@ -109,6 +110,20 @@ Two reviewers, each a separate subagent given only the diff and the card.
 - No faults found in the scrap within one outing (no double charge, no charge with too little, no free go), in the
   board (shape checked, scores held to 0 to 999,999, messages only from the game's own frame and origin), or with the
   switch off.
+
+**The integration review**, on `fe09fa0f1` (a fresh reviewer for the integration session, both points checked in the
+code there):
+
+- Holding F could pay for a second go. F closed the board at the cabinet, so the land never saw it go down; its
+  repeats, half a second later, reached the land as a fresh press of the use key, and 10 more scrap went on a new go.
+  Fixed twice over. The launcher keeps the repeats of every key still down when a go closes (F, Space, Enter, Escape)
+  until that key is let go, in place of the old Escape-only guard. The land's part lets the use key rest for one second
+  of its clock after the cabinet closes, with the prompt hidden until then. Checked in that order on the stand-in page
+  and in the land's flows, which wait out the rest where a new go is meant.
+- Refunds grew the save. A refund was named `arcade/go/N/refund`, and a banked save folds only a trailing number, so
+  every refund kept a summary row of its own. Refunds are now `arcade/refund/N` (`refundChoice` in
+  `src/arcade/cabinet-rule.js`). Checked through the save's own folding: three payments and three refunds fold into two
+  rows at a bank.
 
 ## For later cards
 

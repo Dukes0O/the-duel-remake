@@ -11,12 +11,13 @@ import {EVENT_CUES, SOUNDS, drawGo} from '../arcade/games/hold-the-wall/screen.j
 import {ARCADE_GAMES, arcadeGame, gamePage} from '../arcade/registry.js';
 import {createCabinetLink, readAddress} from '../arcade/kit/cabinet-link.js';
 import {startGamePage} from '../arcade/kit/page.js';
-import {BOARD_ROWS, STARTING_PEOPLE, backLine, boardKey, canPay, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
+import {BOARD_ROWS, STARTING_PEOPLE, backLine, boardKey, canPay, refundChoice, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
   readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard} from '../src/arcade/cabinet-rule.js';
-import {ARCADE_SWITCH, CABINET_SCENE, arcadePart, atCabinet, cabinetScene} from '../src/world/open/parts/arcade.js';
+import {ARCADE_SWITCH, CABINET_SCENE, REST_SECONDS, arcadePart, atCabinet, cabinetScene} from '../src/world/open/parts/arcade.js';
 import {CABINETS, FACING, UPRIGHT, placeCabinet} from '../src/world/open/arcade-place.js';
 import {OPEN_PARTS} from '../src/world/open/parts.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
+import {compactOpenJournal} from '../src/world/open/open-save.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {BUILDINGS} from '../src/world/open/content/buildings.js';
 import {pointInBuilding, roomAt} from '../src/world/open/building-rule.js';
@@ -325,6 +326,8 @@ const raider = (go, kind, x, y) => {
       get journal() { return land.world.open.journal; },
     };
   };
+  // The land's steps are 1/60 s; after the cabinet closes, the use key rests REST_SECONDS before it pays again.
+  const rest = land => { for (let i = 0; i <= Math.ceil(REST_SECONDS * 60); i++) land.step(); };
   const chose = (go, end = 'done') => ({jobEvents: [{type: 'talkChoice', scene: CABINET_SCENE, id: `${CABINET_SCENE}/${go}/${end}`},
     {type: 'openTalkClosed', scene: CABINET_SCENE, finished: true}]});
   const off = cabinet(50, {on: false});
@@ -357,7 +360,14 @@ const raider = (go, kind, x, y) => {
   // The land stands still while the launcher is up, and hears how it closed on its next step.
   rich.step(chose(1));
   check(rich.state.showing == null && rich.state.played === 1 && rich.scrap === 15, 'the go is played, and its scrap stays paid');
+  // The integration review's order: F closed the board at the cabinet, so the land never saw it go down, and its
+  // repeats reach the land a moment later as a fresh press. Within the rest it pays for nothing, and no prompt shows.
   rich.step();
+  check(rich.state.prompt === '', 'just after the cabinet closes, no prompt shows');
+  for (let i = 0; i < Math.floor(REST_SECONDS * 60) - 3; i++) rich.step(i % 2 ? {} : {interact: true});
+  check(rich.scrap === 15 && rich.journal.length === 1, 'F pressed again within the rest after the cabinet pays for nothing');
+  rest(rich);
+  check(/for 10 scrap/.test(rich.state.prompt), 'after the rest the price shows again');
   rich.step({interact: true});
   const second = rich.step();
   check(rich.scrap === 5 && second.requests.find(r => r.type === 'talk')?.scene.cabinet.go === 2, 'a second go pays again');
@@ -370,11 +380,14 @@ const raider = (go, kind, x, y) => {
   for (let i = 0; i < 3; i++) tapped.step({...(i === 0 ? chose(1) : {}), interact: true});
   check(tapped.scrap === 30 && tapped.journal.length === 1 && tapped.state.played === 1,
     'the use key held as the launcher closes pays for nothing');
+  rest(tapped);
+  for (let i = 0; i < 90; i++) tapped.step({interact: true});
+  check(tapped.scrap === 30, 'held on through the rest, it still pays for nothing');
   tapped.step();
   tapped.step({interact: true});
   check(tapped.scrap === 20, 'let go and pressed again, it pays for the next go');
   rich.step(chose(2));
-  rich.step();
+  rest(rich);
   const broke = rich.step({interact: true});
   check(rich.scrap === 5 && broke.requests.find(r => r.type === 'say')?.text === shortLine(5, 10), 'and with 5 left, the sentence again');
 
@@ -392,8 +405,8 @@ const raider = (go, kind, x, y) => {
     const outs = [];
     if (events) outs.push(left.step({jobEvents: events}));
     else for (let i = 0; i < 2; i++) outs.push(left.step());
-    left.step();
-    check(left.scrap === 30 && left.journal.filter(change => change.choiceId === 'arcade/go/1/refund').length === 1 &&
+    rest(left);
+    check(left.scrap === 30 && left.journal.filter(change => change.choiceId === 'arcade/refund/1').length === 1 &&
       left.state.showing == null && !left.state.played && /for 10 scrap/.test(left.state.prompt), why + ': the scrap comes back, once');
     check(outs.some(out => out.requests.some(r => r.type === 'say' && r.text === backLine(10))), why + ': with a plain sentence');
     for (let i = 0; i < 3; i++) left.step();
@@ -404,6 +417,21 @@ const raider = (go, kind, x, y) => {
       why + ': the next press pays for a new go');
   }
   equal(backLine(10), 'Your 10 scrap drops back out of the cabinet.', 'the sentence says what came back');
+  // The integration review's save finding: at a bank every payment and every refund folds into one summary row each,
+  // so goes given back never grow the save.
+  const banked = cabinet(50);
+  for (let go = 1; go <= 3; go++) {
+    banked.step({interact: true});
+    banked.step();
+    banked.step(chose(go, 'back'));
+    rest(banked);
+  }
+  check(banked.scrap === 50 && banked.journal.length === 6, 'three goes left before they started: three payments, three refunds');
+  const night = banked.journal[0].night;
+  const folded = compactOpenJournal({journal: banked.journal}, night + 1, {atBank: true}).record.journal;
+  equal(folded.map(row => [row.type, row.choicePrefix, row.entries]), [['summary', 'arcade/go', 3], ['summary', 'arcade/refund', 3]],
+    'at a bank they fold into two rows');
+  check(refundChoice(4, 10).id === 'arcade/refund/4' && refundChoice(4, 10).effects[0].by === 10, 'a refund is named by its go');
   // The player who pays and steps away in the same moment still gets the launcher.
   const away = cabinet(30);
   away.step();
@@ -587,6 +615,29 @@ const raider = (go, kind, x, y) => {
   tick();
   check(launcher.phase === null && !launcher.frame, 'once its talk is gone, the ended go is put away');
   check(!launcher.key(press('Escape')), 'a fresh Escape, its key-up missed, is the player\'s again');
+  // The integration review's order: F closes the board, the cabinet goes, and F's repeats arrive half a second later.
+  // They stay with the cabinet until F is let go, so the land never takes them for a fresh press of the use key.
+  done.length = 0;
+  begin();
+  say({arcade: 'ready'});
+  launcher.key(press('Space'));
+  say({arcade: 'over', score: 50});
+  check(launcher.phase === 'board', 'the go over, the board shows');
+  tick(70);
+  launcher.key(press('KeyF'));
+  tick();
+  equal(done, [PLAYED], 'F closes the board');
+  launcher.hide();
+  tick();
+  stopped = 0;
+  check(launcher.key(press('KeyF', 'keydown', {repeat: true})) && launcher.key(press('KeyF', 'keydown', {repeat: true})) &&
+    stopped === 2, 'F\'s repeats after the cabinet closed stay with the cabinet');
+  check(launcher.key(press('Space', 'keydown', {repeat: true})) && stopped === 3,
+    'and so do the repeats of the fire key held since the go');
+  check(launcher.key(press('KeyF', 'keyup')) && stopped === 3, 'F let go is let go everywhere');
+  check(!launcher.key(press('KeyF')), 'and pressed again, F is the player\'s, to pay for a new go');
+  launcher.key(press('KeyF', 'keyup'));
+  launcher.key(press('Space', 'keyup'));
   // A go whose talk went away while the whole game is not paused (its outing ended) is put away with its frame.
   begin();
   say({arcade: 'ready'});

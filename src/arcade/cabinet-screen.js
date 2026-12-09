@@ -75,7 +75,12 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
   const sound = createCabinetSound(win, audible);
   // Keys passed down to the game and still held there, so they can be let go when the game is put away.
   const passed = new Set();
-  let run = null, frame = null, tick = 0, last = 0, shown = false, escapeHeld = false, away = 0, awayFrames = 0;
+  let run = null, frame = null, tick = 0, last = 0, shown = false, away = 0, awayFrames = 0;
+  // The keys down while the launcher is up, and those still down when it closed on a go that ended. A kept key's
+  // repeats stay with the cabinet until it is let go, so the land never takes F, Space or Escape held at the cabinet
+  // for a fresh press (a held F would pay for another go). A fresh press is the player's again, even if its key-up was
+  // missed while the window was away.
+  const heldKeys = new Set(), kept = new Set();
 
   function start(cabinet) {
     stop();
@@ -181,6 +186,8 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     tick = 0;
     if (!shown) return;
     shown = false;
+    if (run?.phase === 'done') for (const code of heldKeys) kept.add(code);
+    heldKeys.clear();
     letGo();
     post({arcade: 'pause'});
     root.hidden = true;
@@ -261,7 +268,6 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
   const swallow = event => { event.preventDefault(); event.stopImmediatePropagation(); };
 
   function escape() {
-    escapeHeld = true;
     if (run.phase === 'play') {
       keepScore(run.score);
       return finish(PLAYED);
@@ -284,22 +290,23 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
 
   // Every key while the launcher is up. Returns true when the talk underneath must not see the key.
   function key(event) {
-    // An Escape that closed the cabinet may still be held: its repeats must not pause the game in the shed. A fresh
-    // press is the player's again, even if the key-up was missed while the window was away.
-    if (escapeHeld && event.code === 'Escape') {
-      if (event.type === 'keyup') {
-        escapeHeld = false;
+    const down = event.type === 'keydown';
+    if (kept.has(event.code)) {
+      if (!down) {
+        kept.delete(event.code);
         return true;
       }
       if (event.repeat) {
         swallow(event);
         return true;
       }
-      escapeHeld = false;
+      kept.delete(event.code);
     }
-    const down = event.type === 'keydown';
+    if (!run || !shown) return false;
+    if (down) heldKeys.add(event.code);
+    else heldKeys.delete(event.code);
     // A key let go with Ctrl, Alt or the system key down still reaches a game that was holding it.
-    if (!run || !shown || (down && (event.ctrlKey || event.metaKey || event.altKey))) return false;
+    if (down && (event.ctrlKey || event.metaKey || event.altKey)) return false;
     if (run.phase === 'play' || run.phase === 'loading') {
       if (GAME_KEYS.includes(event.code)) return true;
       swallow(event);

@@ -86,8 +86,9 @@ export async function run(context) {
   await tap('Escape');
   await inShed();
   await wait(() => window.__qaApp.duel.state.arena.worldJob.open.world.scrap === 60, 'the scrap back', 30000);
+  // The use key rests for a second of the land's clock after the cabinet, and the price shows again when it has.
   await wait(() => document.querySelector('.world-hud-prompt')?.textContent.includes('to play Hold the Wall for 10 scrap.'),
-    'the price again', 30000);
+    'the price again', 120000);
   const back = await land();
   if (back.part.showing || back.paused !== 'false' || back.part.played)
     throw Error('Escape before the go should give its scrap back: ' + JSON.stringify(back));

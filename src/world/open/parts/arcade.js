@@ -14,7 +14,7 @@
 // (src/arcade/cabinet-rule.js).
 import {controlKey} from '../../../control-text.js';
 import {arcadeGame} from '../../../../arcade/registry.js';
-import {backLine, canPay, initialsFrom, payChoice, shortLine} from '../../../arcade/cabinet-rule.js';
+import {backLine, canPay, initialsFrom, payChoice, refundChoice, shortLine} from '../../../arcade/cabinet-rule.js';
 import {CABINETS} from '../arcade-place.js';
 import {roomAt} from '../building-rule.js';
 
@@ -22,6 +22,10 @@ export const ARCADE_SWITCH = 'tin-town-arcade';
 export const CABINET_SCENE = 'arcade/cabinet';
 // Land steps that may pass without a word about a talk asked for, before the go is counted as still waiting.
 const UNHEARD_STEPS = 2;
+// After the cabinet's talk closes, the use key rests this long (land seconds) before it pays again, and the prompt
+// waits with it: a key that closed the cabinet and is still held must not start a second go, however its repeats reach
+// the land. The launcher keeps those repeats itself as well (src/arcade/cabinet-screen.js).
+export const REST_SECONDS = 1;
 const cue = id => ({type: 'shedCue', cue: id});
 const say = (id, text) => ({type: 'say', lineId: 'arcade/' + id, text});
 
@@ -60,16 +64,16 @@ function nextCount(state, world) {
 
 export const arcadePart = {
   id: 'arcade',
-  step(previous, {world, view, changes = [], events = []}) {
+  step(previous, {world, view, seconds = 0, changes = [], events = []}) {
     if (!arcadeOn(view)) return;
     const state = {...previous, on: true}, choices = [], requests = [];
     if (!state.solids) {
       requests.push({type: 'solids', id: CABINET_SCENE, solids: CABINETS.map(cabinet => cabinet.solid)});
       state.solids = true;
     }
-    // A go that never started: its scrap goes back, once, under the payment's own id.
+    // A go that never started: its scrap goes back, once, under the go's own count.
     const giveBack = go => {
-      if (go.paid > 0) choices.push({id: go.id + '/refund', effects: [{type: 'scrap', by: go.paid}]});
+      if (go.paid > 0) choices.push(refundChoice(go.go, go.paid));
       requests.push(say('back', backLine(go.paid)));
     };
     // What became of the launcher asked for on an earlier tick the land moved.
@@ -79,6 +83,7 @@ export const arcadePart = {
       heard = true;
       // The use key that closed the launcher (a pad's button can be both) must be let go before it pays again.
       held = true;
+      state.closedAt = seconds;
       if (!state.showing || !['talkChoice', 'openTalkClosed', 'openTalkSkipped'].includes(event.type)) continue;
       if (event.type === 'talkChoice' && !String(event.id ?? '').endsWith('/back')) state.played = (state.played ?? 0) + 1;
       else giveBack(state.showing);
@@ -101,7 +106,7 @@ export const arcadePart = {
       state.paying = null;
       if (receipt?.owed) {
         const taken = receipt.before - receipt.after;
-        if (taken) choices.push({id: id + '/refund', effects: [{type: 'scrap', by: taken}]});
+        if (taken > 0) choices.push(refundChoice(go, taken));
         requests.push(say('short', shortLine(receipt.before, paidGame?.price ?? 0)));
       } else if (receipt) {
         state.showing = {game: paidFor, go, id, paid: receipt.before - receipt.after};
@@ -113,7 +118,8 @@ export const arcadePart = {
     const feet = view.onFoot ? view.fighter?.position ?? view.player?.position : null;
     const cabinet = atCabinet(feet);
     const game = cabinet ? arcadeGame(cabinet.game) : null;
-    const pressed = !!view.interact && !held && !events.some(event => event.type === 'routineInteraction');
+    const resting = seconds - (state.closedAt ?? -Infinity) < REST_SECONDS;
+    const pressed = !!view.interact && !held && !resting && !events.some(event => event.type === 'routineInteraction');
     state.held = !!view.interact;
     if (game && pressed && !state.showing && !state.paying) {
       if (!canPay(world.scrap, game.price)) requests.push(say('short', shortLine(world.scrap, game.price)));
@@ -124,7 +130,7 @@ export const arcadePart = {
         state.paying = {id: choice.id, go: state.count, game: game.id};
       }
     }
-    state.prompt = game && !state.showing && !state.paying ?
+    state.prompt = game && !state.showing && !state.paying && !resting ?
       `Press ${controlKey('play', 'interact')} to play ${game.title} for ${game.price} scrap.` : '';
     return {state, choices, requests};
   },

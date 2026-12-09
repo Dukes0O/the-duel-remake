@@ -54,6 +54,14 @@ export function payChoice(count, price) {
   return {id: 'arcade/go/' + count, effects: [{type: 'scrap', by: -price}]};
 }
 
+// The scrap of go `count` given back. Its id ends in the count, as the payment's does, so a banked save folds every
+// refund into one summary row (src/world/open/open-save.js folds a trailing number).
+export function refundChoice(count, paid) {
+  if (!Number.isSafeInteger(count) || count < 1) throw new TypeError('A go is counted from 1.');
+  if (!Number.isSafeInteger(paid) || paid < 1) throw new TypeError('Only scrap that was paid comes back.');
+  return {id: 'arcade/refund/' + count, effects: [{type: 'scrap', by: paid}]};
+}
+
 // Three capital letters: the first three letters of what is given, filled out with A.
 export function cleanInitials(text) {
   const letters = String(text ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, INITIALS);
