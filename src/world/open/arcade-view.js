@@ -103,9 +103,11 @@ function buildCabinet(cabinet, game, geometries, materials) {
     group.add(mesh);
     return mesh;
   };
-  const glass = plane(W * .74, W * .74 * SCREEN.height / SCREEN.width * .82, lit(screen));
-  glass.position.set(0, 1.36, D * .12 + .004);
-  glass.rotation.x = -.12;
+  // The glass stands flat on the upper body's front: tilted, its top half sank behind that front and only the
+  // bottom of the screen showed. Its top edge stays under the marquee's hood.
+  const glassHeight = W * .74 * SCREEN.height / SCREEN.width * .82;
+  const glass = plane(W * .74, glassHeight, lit(screen));
+  glass.position.set(0, H - .24 - .02 - glassHeight / 2, D * .12 + .004);
   const sign = plane(W * .96, .2, lit(marquee));
   sign.position.set(0, H - .12, D * .32 + .002);
   const slot = plane(.2, .2, lit(door));
