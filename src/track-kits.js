@@ -1,5 +1,5 @@
 import {isSummitAttack} from './summit-attack.js';
-import {beechTreePlacements} from './vegetation.js';
+import {beechTreePlacements, oldBeeches} from './vegetation.js';
 import * as THREE from 'three';
 import {renderedGroundHeight} from './rendered-ground.js';
 import {escapeFrame} from './escape-roads.js';
@@ -686,7 +686,9 @@ export function createTrackKits(course, options) {
     for (const instance of instances) for (const lamp of instance.lamps)
       lamp.material.emissiveIntensity = lamp.index <= lights ? lamp.intensity : 0;
   }
-  const ids = failed ? [] : [...new Set([...rows.map(row=>row.id),...requiredIds])];
+  // A course with old beeches (src/vegetation.js `oldBeeches`) draws them from the beech kit's leaves.
+  const domes = course.features?.trees && oldBeeches(course).length ? ['ardennes-beech'] : [];
+  const ids = failed ? [] : [...new Set([...rows.map(row=>row.id),...requiredIds,...domes])];
   const ready = failed ? Promise.resolve(false) : !ids.length ? Promise.resolve(true) :
     Promise.all(ids.flatMap(id => ['high','low'].map(async version => {
       const path = '/assets/models/circuits/kits/'+id+(version === 'low' ? '-lod' : '')+'.glb';
@@ -765,6 +767,19 @@ export function createTrackKits(course, options) {
       if (status === 'ready' && !retired && activeView) applyView(activeView);
     },
     getPlacementPose(index) {return instances[index]?.matrix.clone() ?? null;},
+    // The beech kit's own bark and leaf materials (shared, owned here), for the old beeches' domes (src/vegetation.js).
+    beechParts() {
+      if(retired || status!=='ready')return null;
+      const scene=assets.get('ardennes-beech/high')?.model.scene, found={};
+      scene?.traverse(node=>{
+        if(!node.isMesh)return;
+        const name=node.material?.name ?? '';
+        if(name.startsWith('smooth grey beech bark'))found.bark=node.material;
+        else if(name.startsWith('summer beech leaves'))found.leaves=node.material;
+        else if(name.startsWith('dark beech leaf underside'))found.underside=node.material;
+      });
+      return found.bark&&found.leaves&&found.underside?found:null;
+    },
     // Clones share the approved owner resources; presentation must retire before this owner.
     snowmanPart(name,high=true) {
       if(retired || status!== 'ready' || !['hat','carrot'].includes(name))return null;

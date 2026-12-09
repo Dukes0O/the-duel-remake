@@ -1,13 +1,45 @@
-# FAR-REGION: the Far Side, slices 1 and 2
+# FAR-REGION: the Far Side, slices 1 to 3
 
 Status: ready to merge
 
 Claude, cloud line The Far Side, 9 December 2026. Branch `cloud/FAR-REGION`. The design is settled on the card
 (`docs/board/cards/FAR-REGION.md`, "Claude (cloud) decided, for Claude to review"), and Claude's three answers of
-8 December stand. Slice 1 passed the director's review on 9 December and is not merged yet, so this note covers both
-slices; slice 2 is the director's list from that review. Everything is behind the switch `far-side-open` (dev, off for
-players). With it off nothing reads the region: the Scablands' ground, every replay and every world signature are as
-they were.
+8 December stand. Slice 1 passed the director's review on 9 December; slice 2 passed as a step the same day and merges
+in batch 5. Slice 3 is the director's first item from that review, the water, and then the big map. This note covers
+all three slices, newest first. Everything is behind the switch `far-side-open` (dev, off for players). With it off
+nothing reads the region: the Scablands' ground, every replay and every world signature are as they were.
+
+## What changed in slice 3
+
+**The water mirrors the grey sky** (`src/world/far-side/far-side-look.js`, `FAR_WATER` and `createFarWaterMaterial`).
+Round 2's dark water was darker than the grass and nearly disappeared at the ford and the mill. Under the Far Side's
+grey, rainy sky the river and the Top Pond now mirror the sky: a pale grey, a little lighter than the banks and darker
+than the sky, more so the lower the eye looks across it. The sky it mirrors is the scene's fog colour, which the rain
+greys, so the water follows the weather. Small moving waves break the sheen. While rain falls, rain rings spread on the
+surface near the eye, one to every 1.1 m square, each on its own beat. Where it meets the bank the water darkens in a
+band, by its depth (from 0.03 m to 0.5 m deep). Its own light from the sun stays capped, as in slice 2, so the low sun
+cannot glare off a reach of the river.
+
+The water is drawn after rain's wet ground (`FAR_WATER.renderOrder` 2, after the wet ground's 1.5 in
+`src/render/rain-view.js`): before, the wet ground's puddles in the river's bed were drawn over the water and darkened
+it. How hard rain falls reaches the water each frame from the rain view: `src/render3d.js` hands it to the Scablands
+scene, and `src/world/scablands-scene.js` to the Far Side's scene (one line each).
+
+**The big map (M) draws the Far Side** (`src/world/far-side/far-side-map.js`, `src/world/world-hud.js`). The big map
+is drawn from the Scablands' picture, which the Far Side lies outside, so there it showed the Scablands. In the Far Side
+it now draws the whole valley floor and the Teeth round it, as the small map draws it, larger: the river, the Top
+Pond, the Long Bottom, the track, the mill, house and barn, every place by name, the bore going off the top edge marked
+"to the Scablands", the job's place if it has one, and the car. Its title reads THE FAR SIDE. Beside it, in place of
+the Scablands' ways, it gives the way home: up the track to the tunnel, with its length, then through the bore. The
+small map and the big map draw the valley with the same code.
+
+**Checks added in slice 3:** `tools/test-far-region.mjs` checks that the water is drawn after rain's wet ground, that
+the river and the pond stand at that order, that the rain on the water runs from 0 to 1, that the water mirrors less
+than the whole sky and darkens at the shore, that every piece of three.js's shader it adds to is there (a missing one
+would leave the water unlit or the rings unmade), and that the rain level reaches the shader. For the big map: the
+whole valley floor is on it, every place and the way home are named apart, in larger writing than the small map's,
+with the car at five places; and the way home lengthens down the valley and runs along the track. The look scenario
+adds the big map's picture (`big-map`, the HUD shown for that one picture).
 
 ## What changed in slice 2
 
@@ -93,51 +125,50 @@ sloped bore, `FAR_CAMERA_RISE`), `src/camera-clearance.js` (`raiseScablandsCamer
 
 ## Checks and results
 
-All on `b8d50126c`, which has `integration/wasteland` at `cfb88a249` merged in. That merge had two conflicts, both
-because both lines added a dev switch (`far-side-open` here, `arcade-preview` there): the preview turns both on, and
-the switch test counts 87 and lists both.
+Slice 3's, on the branch with `integration/wasteland` merged in (at `fc2c0f52a` for the work, and at `8c3d8fc7c`
+before the hand-back, which changed only `docs/board/board.yaml`). Since the four guards ran, no file under `src/`
+changed: only the look's scenario, this note, the look and the board. Slice 2's checks passed on `b8d50126c`, as this
+note recorded then.
 
 - **The four guards** (`node tools/run-tests.mjs --jobs 2 --keep-going --filter core --filter test-replays --filter
-  test-combat-replays --filter test-world-composition`): 4 of 4 pass. Core 804 passed; replay fingerprints 306 checks
-  across 34 cases, three FPS values and three runs; combat replays 12 checks across 4 encounters; world composition 65
-  checks across 32 events. Every existing replay is the same byte for byte, and no world signature was made again.
-- **Under node 22** (`npx node@22`): `tools/test-world-composition.mjs`, 65 checks pass; `tools/test-deep-look-zone.mjs`,
-  451 checks pass.
-- **`tools/test-far-region.mjs`**: 827 checks pass (665 in slice 1). Slice 1's checks stand: the switch is dev and off
-  for players; the rules' files import nothing that draws and nothing from the app; with the switch off the visit is a
-  plain Scablands drive with no mark, no bore, no region and no rain region, and the Scablands' ground grid is
-  unchanged even with the mark open; the lamps stand where they stood across the join; a car moved across keeps its
-  speed, spin, heading, armour and dents; a person on foot crosses too; a headless Titan crosses to the Far Side at
-  45 mph and back with its speed kept; mud holds a narrow tyre more than a wide one; every place and every kit piece
-  stands on its ground. Slice 2's are listed above.
+  test-combat-replays --filter test-world-composition`): 4 of 4 pass. Replay fingerprints 306 checks across 34 cases,
+  three FPS values and three runs. Every existing replay is the same byte for byte, and no world signature was made
+  again.
+- **Under node 22** (the container's node is 22.23): `tools/test-world-composition.mjs`, 65 checks pass;
+  `tools/test-deep-look-zone.mjs`, 451 checks pass.
+- **`tools/test-far-region.mjs`**: 852 checks pass (827 after slice 2, 665 after slice 1). Slice 3's are listed
+  above; slices 1 and 2's stand.
 - **`tools/test-far-rain.mjs`**: 7 checks pass. **`test-feature-flags`**: 154 checks pass. **`test-preview-launcher`**:
   25 checks pass.
-- **Older suites that name a file slice 2 changed**: `test-vehicle-grounding` (10,525 checks), `test-camera-clearance`
-  (2,093), `test-tunnels`, `test-world-hud`, `test-scablands-map` (1,805), `test-scablands-scene`, `test-open-map` and
-  `test-board` (656) pass.
+- **Older suites that name a file slice 3 changed** (`src/world/world-hud.js`, `src/render3d.js`,
+  `src/world/scablands-scene.js`): `test-world-hud`, `test-scablands-map` (1,805 checks), `test-scablands-scene`,
+  `test-open-map`, `test-night-1`, `test-everburn-job1`, `test-open-roam` and `test-home-ground` pass.
 - **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 2 --keep-going`):
-  263 suites picked, 261 pass, among them every suite above. Two fail, and neither is this card's:
+  122 suites picked, 119 pass, among them every suite above. Three failed:
+  - `test-review-evidence`: the new sheet `round-3.jpg` had no review note yet. With `round-3-review.md` written it
+    passes, 11 of 11.
   - `test-full-check`: its Windows junction test calls PowerShell, which the cloud container lacks (`spawnSync pwsh
-    ENOENT`), as in slice 1. It touches nothing this card changed.
-  - `test-walk-solids`: the Night 2 walk outline's cart rows differ from `NIGHT_2_WALK` (line 234). It fails the same
-    way, line for line, on plain `integration/wasteland` at `cfb88a249` in a separate worktree, so it is already on
-    integration.
-  - Left to the night by the tier: `test-arena-shove`, `test-circuit-layouts`, `test-convoy-tanker-art`,
-    `test-everburn-easy`, `test-field-battle`, `test-first-person-cloth`, `test-first-person-polish`,
-    `test-old-smoke`, `test-opponents`.
+    ENOENT`), as in slices 1 and 2. It touches nothing this card changed.
+  - `test-walk-solids`: the Night 2 walk outline (line 234). It fails the same way, line for line, on plain
+    `integration/wasteland` at `8c3d8fc7c` in a separate worktree, so it is already on integration.
+  - Left to the night by the tier: `test-arena-shove`, `test-convoy-tanker-art`, `test-field-battle`,
+    `test-first-person-cloth`, `test-first-person-polish`, `test-old-smoke`.
 - **`npm run build`**: passes.
-- **The round-2 look** (`tools/scenarios/far-region.mjs`, `FAR_REGION_SHEET=1`, `FAR_REGION_BEFORE` set to round 1's
-  pictures, memory-only browser): passes, 12 pictures, no warnings, no errors, and the saved profile is the same before
-  and after. The sheet `docs/board/looks/far-region/round-2.jpg` is 470 KB. Claude's cloud verdict is in
-  `docs/board/looks/far-region/round-2-review.md`: all six of the director's points are met, and the car's tilt in the
-  bore was the real cause of round 1's "tall and boxy" car.
+- **The round-3 look** (`tools/scenarios/far-region.mjs`, `FAR_REGION_SHEET=1`,
+  `FAR_REGION_ONLY=river-ford,mill-wheel,top-pond,big-map`, `FAR_REGION_BEFORE` set to round 2's pictures,
+  memory-only browser): passes, 4 pictures, no warnings, no errors, and the saved profile is the same before and
+  after. The sheet `docs/board/looks/far-region/round-3.jpg` is 158 KB: the ford, the mill race and the Top Pond from
+  the chase camera, round 2 beside round 3, and the big map. Claude's cloud verdict is in
+  `docs/board/looks/far-region/round-3-review.md`: the director's water item is met, and the big map draws the Far
+  Side. Triangles and draw calls in the valley are round 2's.
 - **Saves, money and pay:** none touched. The drive pays nothing and saves nothing, and the look's saved profile did not
   change.
 
 ## Removed
 
 Nothing that was in the game before this card: no file, switch, check or behaviour. Within the card's own work, in
-slice 2: the ground's flat-coloured material and its 4 m grid near the valley (the photographed material and the 2 m
+slice 3: the dark water of slice 2 (the water that mirrors the sky replaces it). The small map's drawing moved into
+one function that the big map shares, and draws as it did. In slice 2: the ground's flat-coloured material and its 4 m grid near the valley (the photographed material and the 2 m
 grid replace them), the Top Pond's disc (rings replace it), the river bank's last step down to the channel, the pond's
 1 m step from basin to shelf, and the scene's own cutting of the mouths (the ground's material cuts them now). In
 slice 1: the questions file (answered and removed), the bench's front lip before the far mouth, and the river's
@@ -167,10 +198,12 @@ For the board, none of it holding this card:
 - **The frame time on the laptop** in the valley stays the director's (a hand drive, as FAR-RAIN's look is). The look
   counted 256 to 515 draw calls in the valley, as in round 1, and 1.11 to 1.36 million triangles a frame, against 0.80
   to 0.86 million: the 2 m ground is drawn more than once a frame (the view, the mirror and the other passes). If the
-  laptop shows it, the ground can stay at 2 m near the water and the track and go back to 4 m elsewhere.
+  laptop shows it, the ground can stay at 2 m near the water and the track and go back to 4 m elsewhere. Round 3's
+  water adds no triangles (501 to 515 draw calls and 1.33 to 1.36 million triangles in the valley).
 - **`test-walk-solids` fails on `integration/wasteland` itself** (Night 2's walk outline; see the checks above). Not
   this card's.
-- **The big map (M)** in the Far Side still shows the Scablands; only the small map draws the valley.
+- **The water on the laptop**: its grey against the sky and the grass on the real graphics card, and the rain rings
+  in motion (a still picture shows them only as speckle). The look's review lists what to watch.
 - **Other cars in a ground bore** (a rival, a ghost), and road cars in the Scablands' own bores, are still tilted with
   the ground over the bore; only the player's car in the Far Side's drive takes the bore's grade. Under the Scablands'
   gentle hills that is a few degrees; where a face stands over a bore it would show as it did here.
