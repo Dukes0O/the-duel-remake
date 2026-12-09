@@ -1,4 +1,4 @@
-import {CAREER_FORMAT,LEGACY_SHARED_BEST_KEY,TOWN_POINTER_KEY,captureCareer,parseCareerExport} from './career-backup.js';
+import {CAREER_FORMAT,LEGACY_SHARED_BEST_KEY,TOWN_POINTER_KEY,captureCareer,openedTownRecords,parseCareerExport} from './career-backup.js';
 import {ARCHIVE_POINTER_KEY,readCareerArchivePointer} from './career-archives.js';
 import {loadLeaderboard} from './leaderboard.js';
 import {loadGhosts} from './ghost.js';
@@ -410,12 +410,13 @@ export async function careerTownStore(){
   const {pageTownStore}=await import('./town/town-page-store.js');
   return pageTownStore();
 }
-// The towns the career names now, for the backup. An unfinished earlier load is settled first.
-async function heldTowns(storage,townStore){
+// Every town this load could replace, for the backup: those the career names now, and any saved under one of the
+// file's ids that the career no longer names.
+async function heldTowns(storage,townStore,incoming){
   const {readTownPointer}=await import('./town/town-store.js');
-  const ids=readTownPointer(storage);
-  for(const id of ids)await townStore.load(id);
-  return ids.length?(await townStore.towns(ids)).filter(Boolean):[];
+  const named=readTownPointer(storage),others=incoming.map(record=>record.id).filter(id=>!named.includes(id));
+  const saved=others.length?await townStore.towns(others):[];
+  return (await openedTownRecords(townStore,[...named,...others.filter((_id,index)=>saved[index])])).filter(Boolean);
 }
 export async function importBudgetCareer(text,{storage,store,townStore}={}){
   if(!storage?.physical||!store?.save||!store?.load)throw new Error('Career budget import is unavailable.');
@@ -436,7 +437,7 @@ async function replaceCareer(imported,towns,{storage,store,townStore}){
   assertWriter();
   const prior=validateSnapshot(await store.load(PRIMARY_ID));
   assertWriter();
-  const held=townStore?await heldTowns(storage,townStore):[];
+  const held=townStore?await heldTowns(storage,townStore,towns):[];
   assertWriter();
   const recovery={id:'career-'+Date.now()+'-'+(globalThis.crypto?.randomUUID?.()??Math.random()),
     reason:'before-import',createdAt:new Date().toISOString(),entries:captureCareer(storage),archives:null,
