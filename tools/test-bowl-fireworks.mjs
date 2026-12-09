@@ -4,7 +4,7 @@
 // test-reads: src/bowl/
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {FIREWORKS, burstAt, burstsBy, createBowlFireworksView, fireworksSeconds, fireworksSince} from '../src/bowl/bowl-fireworks.js';
+import {FIREWORKS, burstAt, burstsBy, createBowlFireworksView, fireworksSeconds, fireworksSince, shellOffset} from '../src/bowl/bowl-fireworks.js';
 
 let checks = 0;
 const ok = (actual, label) => { assert.ok(actual, label); checks++; };
@@ -23,6 +23,13 @@ equal(fireworksSince(turn, {lastGo: {settled: {wonNight: true}}}), 2, 'the go th
 equal([burstsBy(null), burstsBy(0), burstsBy(burstAt(0)), burstsBy(burstAt(3)), burstsBy(99)], [0, 0, 1, 4, FIREWORKS.shells],
   'shells burst one after another');
 ok(fireworksSeconds() > FIREWORKS.before + 4, 'and go on well after the results card comes up');
+{
+  // The results card stands in the middle of the picture, so no shell bursts there, and both sides get some.
+  const offsets = Array.from({length: FIREWORKS.shells}, (_, index) => shellOffset(index));
+  ok(offsets.every(({side}) => Math.abs(side) >= FIREWORKS.sideMin && Math.abs(side) <= FIREWORKS.side), 'none bursts behind the results card');
+  ok(offsets.filter(({side}) => side < 0).length >= 5 && offsets.filter(({side}) => side > 0).length >= 5, 'and both sides of it get some');
+  equal(shellOffset(3), shellOffset(3), 'a shell bursts in the same place every time');
+}
 
 const view = createBowlFireworksView(), camera = new THREE.PerspectiveCamera();
 camera.position.set(0, 5, 0);
