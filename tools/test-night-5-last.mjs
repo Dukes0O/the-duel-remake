@@ -5,6 +5,7 @@ import {brazierSpotsFor} from '../src/world/ember-pot.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {night5Job} from '../src/world/jobs/night-5.js';
+import {potLight} from '../src/world/jobs/night-5-last.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
 import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
@@ -129,6 +130,7 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     const picture = rows['last-picture'];
     assert.equal(rows['last-dawn'].hearthEmbers, 2, 'the dawn shows a fire caught in the hearth, enough for the forge to light its named flames');
     assert.equal(picture.hearthEmbers, 2);
+    assert.equal(picture.deadHearth, undefined, 'the relit hearth is not drawn as ash');
     // Tin Town's forge (its flames, its glow) is drawn and run only while the car is near the town. After the road fight the car is
     // out on the East Road, so the lit hearth showed a pot and a glow but never a flame: the picture brings the car back, behind the camera.
     for (const row of [rows['last-dawn'], picture]) {
@@ -165,6 +167,17 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(card.hearthEmbers, undefined, 'the hearth on the card is dead');
   assert.equal(card.potEmbers, 1, 'the pot on the card holds what the count left');
   assert.equal(card.showYard, undefined, 'the card is Tin Town, not the yard');
+  assert.equal(card.deadHearth, true, 'the card draws the dead hearth as a grate of ash');
+  assert.equal(one.rows['last-picture'].deadHearth, true, 'so does the cold town\'s ending picture');
+  // The pot's light follows its count: one ember a small dim red glow, two a little wider and warmer, never the old wide pool.
+  {
+    const light = [arrive.sceneLight, card.sceneLight, one.rows['last-picture'].sceneLight];
+    assert.ok(light.every(row => row.intensity < 5 && row.distance < 5 && row.color === 0xff3a14), 'one ember: small, dim, red');
+    const two = potLight({x: 0, y: 0, z: 0}, 2), more = potLight({x: 0, y: 0, z: 0}, 4);
+    assert.ok(two.intensity > light[0].intensity && two.distance > light[0].distance, 'two embers: wider and brighter');
+    assert.ok((two.color >> 8 & 255) > (light[0].color >> 8 & 255), 'two embers: warmer (more green in the red)');
+    assert.ok(more.intensity > two.intensity && more.distance > two.distance && more.intensity < 25, 'more embers go on growing, below the old lamp');
+  }
   assert.ok(Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) > 8 &&
     Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) < 40,
     'the car is back in Tin Town (the hearth is drawn only while it is near), behind the camera and clear of the pot');
