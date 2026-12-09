@@ -14,7 +14,7 @@ taken from The Duel. No other company's name, characters, art or audio goes in.
 
 ## Design (Claude, director, 9 December 2026, rewritten to Kyle's word the same day)
 
-**Working title: Junk Giant.** Kyle and Gratian may rename it; the id stays `junk-giant`.
+**Working title: Junk Giant.** Kyle and Gratian may rename it and the monsters; the id stays `junk-giant`.
 
 **Two players at once.** Player 1 uses the keyboard: the arrows or WASD, Space to punch, F to jump. Player 2 uses the
 joystick (25 December): the cabinet passes the stick and two buttons to the game as a second key set (I, J, K, L, U to
@@ -23,7 +23,13 @@ player can join at any time, and either can play alone.
 
 **The two monsters are our own,** from the Scablands:
 - the Junk Giant, Odessa's scrap giant (barrel chest, girder legs, bucket head);
-- Big Henny, a Home Ground hen grown huge.
+- Big Henny, a Home Ground hen grown huge. Kyle, 9 December 2026: "Big Henry the chicken can peck at the buildings and
+  people as it's primary assault. Maybe it can use its wings to cause damage too or fly off of buildings that will
+  fall, but the hen pecking would be hilarious." So Big Henny's punch is a peck: her head darts in, the beak knocks a
+  window out, and she pecks people up off the sills and the street to eat them. Her wings beat in a flap that strikes
+  everything on both sides of her at once, at a shorter reach than a peck. When a building she is on starts to fall,
+  her jump is a flutter: she flaps off it and glides down a little way, where the Junk Giant would fall with the
+  building. The peck must look funny: quick, jerky, head-bobbing, with a squawk.
 
 Each has its own walk, climb, punch, eat and fall pictures. When a monster's health runs out, it shrinks back to its
 small self: a heap of scrap that rattles away, or an ordinary hen that runs off clucking.
