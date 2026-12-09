@@ -240,11 +240,12 @@ sloped bore, `FAR_CAMERA_RISE`), `src/camera-clearance.js` (`raiseScablandsCamer
 
 ## Checks and results
 
-Slices 5 and 6's, on the final code: the branch at `c60a914ff`, with `integration/wasteland` at `6c491a1cc` merged in
-(the Bowl's show, two arcade games, Day 3, the wall town and the factory's staff pages, among others). The merge had
-one conflict, in `docs/board/questions/FAR-REGION.md`: integration had recorded the director's answer, and its text
-was kept, with a line on what was done. Every check below ran again after that merge, with the same counts as before
-it, except the lane tier's. Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
+Slices 5 and 6's, on the final code: the branch at `903b4644a`, with `integration/wasteland` at `7c0e27d1c` merged in.
+Two merges brought it there: `6c491a1cc` (the Bowl's show, two arcade games, Day 3, the wall town and the factory's
+staff pages, among others), with one conflict in `docs/board/questions/FAR-REGION.md` (integration had recorded the
+director's answer; its text was kept, with a line on what was done), and then `7c0e27d1c` (Night 5, the home ground and
+the career's backups, among others), with none. Every check below ran again after each merge, with the same counts
+each time, except the lane tier's. Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
 and that merge): the four guards 4 of 4, `test-far-region` 1,419 checks, `test-far-rain` 7, `test-feature-flags` 154,
 `test-preview-launcher` 25, `test-world-composition` 65 and `test-deep-look-zone` 451 under node 22, the build, and the
 lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed on `9996e8856`, slice 3's on
@@ -262,10 +263,10 @@ lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed 
 - **`tools/test-far-rain.mjs`**: 7 checks pass. **`test-feature-flags`**: 154 checks pass. **`test-preview-launcher`**:
   25 checks pass. **`test-review-evidence`**: 11 of 11, with rounds 5 and 6 and their reviews.
 - **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 2 --keep-going`):
-  on the merged code, 42 suites picked (only this branch's own difference from integration now), 41 pass. One fails,
+  on the final code, 43 suites picked (only this branch's own difference from integration now), 42 pass. One fails,
   and it is not this card's: `test-full-check`, whose Windows junction test calls PowerShell, which the cloud
-  container lacks (`spawnSync pwsh ENOENT`), as in every slice. Left to the night by the tier: `test-arena-shove`,
-  `test-convoy-tanker-art`, `test-first-person-cloth`, `test-first-person-polish`. Before the merge, on `58e725794`,
+  container lacks (`spawnSync pwsh ENOENT`), as in every slice. Left to the night by the tier: `test-arena-shove` and
+  `test-convoy-tanker-art`. After the first merge it picked 42 and 41 passed, with the same one failure. Before the merge, on `58e725794`,
   the tier picked 89 suites and 87 passed; the other failure was `test-walk-solids` (the Night 2 walk outline's cart
   rows, line 234), which failed the same way on plain `integration/wasteland` in slice 3's check, and which
   integration's own batch-5 note (`2d9827996`) records failing there. On the merged code it passes.
