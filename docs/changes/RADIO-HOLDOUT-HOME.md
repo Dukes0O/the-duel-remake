@@ -123,7 +123,7 @@ flat grey discs.
 
 | Check | Result |
 | --- | --- |
-| `node tools/test-radio-holdout-home.mjs` (with the measurement) | 154 checks passed; every band met |
+| `node tools/test-radio-holdout-home.mjs` (with the measurement) | 154 checks passed; every band met. After the director's answers and the second merge: 158, with the four checks that each third's line is one full sentence |
 | `node tools/test-radio-holdout.mjs` | 226 checks passed; the bare place's measurement unchanged (Easy 64, Medium 0, Hard 0) |
 | `node tools/test-home-ground.mjs` | 7472 checks passed |
 | `node tools/test-home-sneaks-2.mjs`, `test-p4-audio.mjs`, `test-sound-bank.mjs`, `test-open-state.mjs`, `test-feature-flags.mjs` | passed |
@@ -133,6 +133,7 @@ flat grey discs.
 | The four guards: `src/test.js` (core), `test-replays`, `test-combat-replays`, `test-world-composition` | all passed |
 | `test-preview-launcher` and `test-screen-places`, after their fixes | both passed |
 | `npm run build`, after the merge | passed |
+| After the second merge: `npm run build`, the four guards, `test-home-ground` (7472) and `test-radio-holdout` (226) | all passed |
 
 Of the lane tier's six failures, two were this card's and are fixed: `test-preview-launcher` (the private Preview
 must ask for every dev switch, so `start-preview.bat` now asks for `scablands-radio` beside `far-side-open`) and
