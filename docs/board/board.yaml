@@ -728,19 +728,6 @@ tasks:
     details: "docs/board/cards/QA-APPRENTICE-HEARTH-PRESS.md"
 
   # Left over from WALL-KEPT-LOOK (closed 8 December 2026).
-  - id: WALL-DRESS-LOOK
-    title: "Ratchet: the work jacket and the hung tag drawn on him"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-DRESS-LOOK"
-    needs: []
-    locks: ["wall-town-look"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-DRESS-LOOK.md"
-
   - id: LAMP-PLAY
     title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"
     owner: "claude"
@@ -1567,43 +1554,16 @@ tasks:
     details: "docs/board/cards/TOWN-SCREEN-REMOVE.md"
 
   # Left by NIGHT-1-WASH-LOOK, 8 December 2026.
-  - id: WASH-SAND-SEEN-ALWAYS
-    title: "The Wash's soft sand is drawn whenever the land is, and the firm road reaches the drawn road's edge"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/WASH-SAND-SEEN-ALWAYS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/WASH-SAND-SEEN-ALWAYS.md"
-
   # Left by WALL-PEOPLE-POSTS, 8 December 2026.
-  - id: RATCHET-WALKS-LEFT
-    title: "Ratchet's last wrong walks: a way up the bank to the hut, the long walks after dusk, the crowds at doors"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/RATCHET-WALKS-LEFT"
-    needs: []
-    locks: []
-    flag: "under-the-wall"
-    details: "docs/board/cards/RATCHET-WALKS-LEFT.md"
-
   # Left by FIRST-CUT-PLAY's Day 3 play, 8 December 2026 (sheet docs/board/looks/first-cut-play/round-1.jpg).
   - id: DAY-3-BRIDGE-FIGHT
     title: "Day 3's bridge fight: riders that leave the road, a recover key, and a wreck that can happen and reads as one"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-BRIDGE-FIGHT"
     needs: []
     locks: [story-day-3]
     flag: "story-day-3"
@@ -1611,12 +1571,12 @@ tasks:
 
   - id: DAY-3-SCREENS
     title: "Day 3's screens: the forge map beside its choices, the cut's keys named, a backed results page, true ending lines"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-SCREENS"
     needs: []
     locks: [story-day-3]
     flag: "story-day-3"
@@ -1624,28 +1584,29 @@ tasks:
 
   - id: DAY-3-LOOKS
     title: "Day 3's looks: a girder sack a player can follow, the ships drawn on the ships way, a dawn tow, Bess at the forge"
-    owner: "codex"
-    model: "astra"
-    cloud: "no"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-LOOKS"
     needs: []
     locks: [story-day-3]
     flag: "story-day-3"
     details: "docs/board/cards/DAY-3-LOOKS.md"
 
-  - id: DAY-3-PACE
-    title: "Design: something to watch or decide on Day 3's empty well road and road home, or shorter roads"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "DESIGN"
+  - id: DAY-3-SCOUT
+    title: "Day 3's empty roads get shorter and an Ash scout decides the road home"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-SCOUT"
     needs: []
-    locks: []
-    details: "docs/board/cards/DAY-3-PACE.md"
+    locks: [story-day-3]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-SCOUT.md"
 
   # Left by RATCHET-WALKS-LEFT, 9 December 2026, from Claude's answer on that card. Line Ground and walks.
   - id: RATCHET-WALKS-OUTLINES
@@ -1655,7 +1616,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RATCHET-WALKS-LEFT]
+    needs: []
     locks: []
     flag: "under-the-wall"
     details: "docs/board/cards/RATCHET-WALKS-OUTLINES.md"

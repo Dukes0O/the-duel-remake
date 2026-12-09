@@ -371,3 +371,7 @@
 - 8 December 2026, 21:24: ARCADE-CABINET-MENDS closed: an unplayed go's scrap is given back on a quit or a save, the world rests behind the cabinet, the pad reads nothing under it, and a new game waits in Preview behind arcade-preview.
 - 8 December 2026, 21:24: WALL-ASKS-LOOK closed: Sump sits in his chair in the pen with its wire and stakes, and Dunk has a chair and a lamp on a crate, behind under-the-wall.
 - 8 December 2026, 21:24: RADIO-DESIGN closed: round 3 of the radio's design (a reason to climb the Rim, the watch line, price lists) passes with all seven picks standing; its build cards wait for Kyle to read the new summary.
+- 8 December 2026, 22:13: RATCHET-WALKS-LEFT closed: Chain climbs his steps to his porch, the Rattlings sit on the roofs at dusk, Sump comes down the ledge stairs and the Flat Tyre's door works, behind under-the-wall; the walks still stopped on the game's outlines are RATCHET-WALKS-OUTLINES.
+- 8 December 2026, 22:13: WALL-DRESS-LOOK closed: the Rat's jacket is one patched-canvas cloth with seams, pockets and turned edges, and the tag and goggles read, behind under-the-wall.
+- 8 December 2026, 22:13: WASH-SAND-SEEN-ALWAYS closed: the Wash's sand, ruts and wreck are drawn whenever the land is, the firm road reaches the drawn road's edge, and Night 1's boneyard sheet starts at 65 m so the careful driver is never costed.
+- 8 December 2026, 22:13: DAY-3-PACE closed: Day 3's two empty roads get shorter and an Ash scout decides the road home (design on docs/story/day-3-pace.md); its build card DAY-3-SCOUT is on the board.

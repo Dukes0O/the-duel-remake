@@ -20,3 +20,7 @@ through.
 
 The world signatures do not move: `test-world-composition` passes on the branch, as the card expected, because the
 Scablands is not one of the scenes it signs. A hand drive of the road's edge at the Wash stays on `CLAUDE-HAND-DRIVES`.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes; from 120 m up the sand's edge is a crisp near-circle, which a later look may roughen.

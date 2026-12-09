@@ -3,8 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 Written by DAY-3-PACE (Claude, 9 December 2026). The design, with every line and number, is on
-[DAY-3-PACE](DAY-3-PACE.md) under "The answer", and the picks behind it are in [the questions
-file](../questions/DAY-3-PACE.md). On Day 3's well road and road home a player drove about two minutes each behind
+[the Day 3 pace design](../../story/day-3-pace.md) under "The answer", and all nine of its picks stand. On Day 3's well road and road home a player drove about two minutes each behind
 Bess with nothing to do (FIRST-CUT-PLAY, 8 December 2026). With this card both stretches are shorter, and an Ash scout
 rides beside Bess on the well road; if he gets home, riders wait on the road home.
 

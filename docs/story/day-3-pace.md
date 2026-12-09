@@ -1,6 +1,4 @@
-# DAY-3-PACE
-
-The short board entry controls current state, ownership, dependencies and locks.
+# Day 3 pace: the empty roads and the Ash scout (design)
 
 Found by FIRST-CUT-PLAY's hand drives of Day 3 on 8 December 2026. A design card for Claude.
 
@@ -35,7 +33,7 @@ beside it, which shakes six units of gas out of her for certain. Going after the
 has left Bess, a second rider comes in at her tank. Both choices are paid in gas, the day's own measure, so Cinder's
 count at the kiln shows both. The crossings in the middle (the bridge, the ships, the ford) do not change, and the way
 under the mesa has no road. The build is one card, [DAY-3-SCOUT](DAY-3-SCOUT.md). The choices made along the way are
-in [the questions file](../questions/DAY-3-PACE.md).
+in the nine picks the cloud line wrote (in git history with this page).
 
 ### The stretches in numbers
 
@@ -160,3 +158,7 @@ step leads to the next. Nothing at the crossings changes,
 so DAY-3-BRIDGE-FIGHT's mends to the bridge stand. Most of the parts already exist: the Ash scout's bike and the hit
 that stops a scout, the riders who hole Bess's tank, the ships' watch's marks, the talk with choices, the raiders'
 flight, and the gas the ford takes by the metre.
+
+## Claude answers, 9 December 2026
+
+All nine picks stand.

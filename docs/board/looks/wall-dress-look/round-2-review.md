@@ -38,3 +38,7 @@ Against the director's points:
 **Rounds.** One round on this sheet. Before it, Claude worked through these on its own pictures: the first cloth kept
 the tent's full weave and read as sacking, and its brown went mustard in the sun; the folds across the back were
 evenly spaced and read as corrugation; the pocket flaps' shadows read as slots.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes; the back is still darker than the front in its own shadow, which is the light, not the cloth.
