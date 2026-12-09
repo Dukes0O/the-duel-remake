@@ -70,6 +70,14 @@ second player's initials screen is up, only the first player's row is kept.
   rows and the second player's initials, and the link's messages.
 - `tools/test-arcade-games.mjs` (contract and placement) and the browser scene `arcade-games` pass for both games.
 
+## Guards and what failed in the lane
+
+On the final tree (current `integration/wasteland` merged in), the lane run passed `src/test.js` (core), `test-replays`,
+`test-combat-replays`, `test-world-composition`, `test-arcade-games`, `test-arcade-cabinet`, `test-arcade-junk-giant`, and
+`npm run build` builds. Two suites failed, neither from this card: `tools/test-full-check.mjs` needs `pwsh`, which this
+cloud container does not have; and `tools/test-walk-solids.mjs` fails the same way on the bare tip of
+`origin/integration/wasteland` (an extracted copy of it, checked here), on the walkers' cart solids. Both go on the board.
+
 ## What differs from the card
 
 - Numbers tuned after the scripted player's runs (card updated): the bar drains 1.05 a second; a guard's shot costs 6, a
