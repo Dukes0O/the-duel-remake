@@ -1,4 +1,4 @@
-import {CAREER_FORMAT,LEGACY_SHARED_BEST_KEY,captureCareer,parseCareerExport} from './career-backup.js';
+import {CAREER_FORMAT,LEGACY_SHARED_BEST_KEY,TOWN_POINTER_KEY,captureCareer,openedTownRecords,parseCareerExport} from './career-backup.js';
 import {ARCHIVE_POINTER_KEY,readCareerArchivePointer} from './career-archives.js';
 import {loadLeaderboard} from './leaderboard.js';
 import {loadGhosts} from './ghost.js';
@@ -52,7 +52,9 @@ export function acquireCareerWriter({locks=globalThis.navigator?.locks,name=CARE
 }
 const isGameKey=key=>key.startsWith('the-duel-')||key.startsWith('duel_');
 const has=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
-const same=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
+// Town records hold BigInts, which plain JSON refuses.
+const exact=value=>JSON.stringify(value,(_key,item)=>typeof item==='bigint'?{$townBigInt:String(item)}:item);
+const same=(left,right)=>exact(left)===exact(right);
 
 export function originStorageBytes(storage){
   let total=0;
@@ -402,29 +404,65 @@ function importedEntries(archive){
   delete entries[LEGACY_SHARED_BEST_KEY];
   return entries;
 }
-export async function importBudgetCareer(text,{storage,store}={}){
+// The towns this page reads and writes: the browser's database in the game, memory only in a QA build. Loaded only
+// when a career has towns, so that town code stays out of the first download.
+export async function careerTownStore(){
+  const {pageTownStore}=await import('./town/town-page-store.js');
+  return pageTownStore();
+}
+// Every town this load could replace, for the backup: those the career names now, and any saved under one of the
+// file's ids that the career no longer names.
+async function heldTowns(storage,townStore,incoming){
+  const {readTownPointer}=await import('./town/town-store.js');
+  const named=readTownPointer(storage),others=incoming.map(record=>record.id).filter(id=>!named.includes(id));
+  const saved=others.length?await townStore.towns(others):[];
+  return (await openedTownRecords(townStore,[...named,...others.filter((_id,index)=>saved[index])])).filter(Boolean);
+}
+export async function importBudgetCareer(text,{storage,store,townStore}={}){
   if(!storage?.physical||!store?.save||!store?.load)throw new Error('Career budget import is unavailable.');
+  storage.assertWriter();
+  const archive=parseCareerExport(text),entries=importedEntries(archive),towns=archive.townRecords??[];
+  if(!towns.length&&storage.getItem(TOWN_POINTER_KEY)===null)return replaceCareer(entries,towns,{storage,store});
+  const {withTownSaveLock}=await import('./town/town-store.js');
+  townStore??=await careerTownStore();
+  // A town save waits until the career and its towns are both in.
+  return withTownSaveLock(()=>replaceCareer(entries,towns,{storage,store,townStore}));
+}
+async function replaceCareer(imported,towns,{storage,store,townStore}){
   const assertWriter=()=>storage.assertWriter();
-  assertWriter();
-  const archive=parseCareerExport(text),entries=importedEntries(archive),physical=storage.physical;
+  const physical=storage.physical;
   storage.beginImport();
   try{
   await storage.flush();
   assertWriter();
   const prior=validateSnapshot(await store.load(PRIMARY_ID));
   assertWriter();
+  const held=townStore?await heldTowns(storage,townStore,towns):[];
+  assertWriter();
   const recovery={id:'career-'+Date.now()+'-'+(globalThis.crypto?.randomUUID?.()??Math.random()),
-    reason:'before-import',createdAt:new Date().toISOString(),entries:captureCareer(storage),archives:null};
+    reason:'before-import',createdAt:new Date().toISOString(),entries:captureCareer(storage),archives:null,
+    ...(held.length?{townRecords:held}:{})};
   await store.save(recovery);
   assertWriter();
   const verifiedRecovery=await store.load(recovery.id);
   assertWriter();
   if(!same(verifiedRecovery,recovery))throw new Error('The pre-import career backup could not be verified.');
+  // The town store keeps what it replaces until the career names this load, by its restoreId.
+  let entries=imported,restoreId;
+  if(towns.length){
+    restoreId=globalThis.crypto?.randomUUID?.()??'restore-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    entries={...imported,[TOWN_POINTER_KEY]:JSON.stringify({version:1,ids:towns.map(record=>record.id),restoreId})};
+  }
   const next={id:PRIMARY_ID,version:1,revision:prior.revision+1,entries};
   const marker={version:1,from:prior.revision,to:next.revision,backupId:recovery.id};
-  physical.setItem(ORIGIN_POINTER_KEY,JSON.stringify(marker));
   try{
+    if(towns.length){
+      await townStore.install(towns,{retainRecovery:true,restoreId});
+      const written=await townStore.towns(towns.map(record=>record.id));
+      if(written.some((record,index)=>!same(record,towns[index])))throw new Error('The loaded towns could not be verified.');
+    }
     assertWriter();
+    physical.setItem(ORIGIN_POINTER_KEY,JSON.stringify(marker));
     await store.save(next);
     assertWriter();
     const saved=validateSnapshot(await store.load(PRIMARY_ID));
@@ -448,8 +486,11 @@ export async function importBudgetCareer(text,{storage,store}={}){
     }catch(rollbackError){
       throw new Error('Import failed and rollback failed. Recovery backup '+recovery.id+' remains available. '+rollbackError.message,{cause:error});
     }
+    // The career does not name this load, so each town goes back to what it was; failing that, at its next opening.
+    for(const record of towns){try{await townStore.load(record.id);}catch{}}
     throw new Error('Import failed; the previous career was restored. '+error.message,{cause:error});
   }
+  for(const record of towns){try{await townStore.finishInstallRecovery(record.id);}catch{/* The next opening keeps it. */}}
   return {backupId:recovery.id,playerCount:entries['the-duel-players-v2']?JSON.parse(entries['the-duel-players-v2']).players.length:1};
   }finally{storage.endImport();}
 }

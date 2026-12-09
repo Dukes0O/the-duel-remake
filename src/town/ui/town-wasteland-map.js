@@ -1,5 +1,5 @@
 import {keyboardControlName} from '../../control-text.js';
-import {TOWN_DEEDS, TOWN_DEED_TERRITORIES} from '../content/deeds.js';
+import {TOWN_DEEDS, TOWN_DEED_TERRITORIES} from '../../machines/work/content/deeds.js';
 
 const list=value=>Array.isArray(value)?value:[];
 const record=value=>value&&typeof value==='object'&&!Array.isArray(value);

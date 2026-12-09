@@ -441,7 +441,7 @@ root.addEventListener('click',e => {
   if(button.dataset.challenge!=null){const stageIndex=Number(button.dataset.challenge);if(!isCourseUnlocked(profile(),stageIndex)){garageOpen=false;coursesOpen=true;courseMessage='Unlock the recommended course here, then select it.';lastScreen=null;renderState(app.duel.state);return;}choices.startStage=stageIndex;updateMenuScene();closeGarage();return;}
   if (button.dataset.garageCar) { garageCar = button.dataset.garageCar; app.menuCar = garageCar; garageMessage = ''; lastScreen = null; renderState(app.duel.state); return; }
   if(button.dataset.roofLook){const selected=app.selectRoofLook(garageCar,button.dataset.roofLook==='none'?null:button.dataset.roofLook);refreshGarage(selected.ok?'Roof look selected.':selected.reason);return;}
-  if(button.dataset.paint){const options={muddyHollowEnabled:true,yetiEnabled:app._switches().enabled('yeti'),labEnabled:app._switches().enabled('lab'),deepEnabled:app._switches().enabled('the-deep'),wastelandTownEnabled:app._switches().enabled('wasteland-town')},preset=paintPresetFor(profile(),garageCar,button.dataset.paint,options);if(!preset)return;const result=app.purchasePaint(garageCar,button.dataset.paint);refreshGarage(result.ok?`${preset.name} applied to ${CARS[garageCar].name}.${result.purchased?` Purchased for ${credits(result.cost)} ${preset.currency==='scrap'?'scrap':'credits'}.`:''}`:result.reason);return;}
+  if(button.dataset.paint){const options={muddyHollowEnabled:true,yetiEnabled:app._switches().enabled('yeti'),labEnabled:app._switches().enabled('lab'),deepEnabled:app._switches().enabled('the-deep'),wastelandPaintsEnabled:app._switches().enabled('wasteland-paints')},preset=paintPresetFor(profile(),garageCar,button.dataset.paint,options);if(!preset)return;const result=app.purchasePaint(garageCar,button.dataset.paint);refreshGarage(result.ok?`${preset.name} applied to ${CARS[garageCar].name}.${result.purchased?` Purchased for ${credits(result.cost)} ${preset.currency==='scrap'?'scrap':'credits'}.`:''}`:result.reason);return;}
   if(handleDriverAction(button,{app,refreshGarage,root,garageCar,credits}))return;
   if(handleGarageUpgrade(button,{app,garageCar,refreshGarage,profile,credits}))return;
   if(handleTuneAction(button,{app,garageCar,refreshGarage,root}))return; // LAB-TUNE-VIEW
@@ -518,6 +518,11 @@ root.addEventListener('click',e => {
         .catch(error=>{garageMessage='The machine yard could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);console.warn('THE DIG failed to open:',error?.message||error);});
       return;
     }
+    // FAR-REGION: the dev drive to the Far Side.
+    case 'yard-far-side':
+      if(!app.isYardHomeActive?.()||app._switches().enabled('far-side-open')!==true)return;
+      if(app.startFarSideVisit?.()){yardPanel='home';lastScreen=null;}
+      return;
     case 'yard-the-town': {
       if(!app.isYardHomeActive?.()||app._switches().enabled('wasteland-town')!==true)return;
       const onOpenError=error=>{garageMessage=error?.message||'The town could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);};
@@ -671,7 +676,7 @@ root.addEventListener('change',event=>{
       try{
         const content=await file.text(),archive=parseCareerExport(content);
         const count=archive.entries['the-duel-players-v2']?JSON.parse(archive.entries['the-duel-players-v2']).players.length:1;
-        if(!window.confirm('Replace every local player, record and setting with the '+count+' player career in '+file.name+'? The current save will be backed up first.'))return;
+        if(!window.confirm('Replace every local player, record, setting and town with the '+count+' player career in '+file.name+'? The current save will be backed up first.'))return;
         await importBudgetCareer(content,{storage:budgetStorage.storage,store:backupStore});
         window.location.reload();
       }catch(error){backupMessage='Import failed: '+error.message;lastScreen=null;renderState(app.duel.state);root.querySelector('[data-action="career-import"]')?.focus();}
@@ -905,7 +910,8 @@ function activeMenu() {
   if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
   const story = root.querySelector('.story-layer');
   if (story) return {root: story};
-  const map = app.worldMapOpen && root.querySelector('.world-hud-map:not([hidden])');
+  // DAY-3-SCREENS: a map beside a talk's choices leaves the menu to the talk.
+  const map = app.worldMapOpen && !app.worldMapBeside && root.querySelector('.world-hud-map:not([hidden])');
   if (map) return {root: map};
   const name = root.querySelector('.world-hud-name:not([hidden])');
   if (name?.checkVisibility()) return {root: name};

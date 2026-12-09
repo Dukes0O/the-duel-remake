@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
 import {Duel} from '../src/game.js';
 import {createTown, serializeTown, deserializeTown} from '../src/town/town-state.js';
 import {stepTown, raiseTownReport, dispatchTownCommand} from '../src/town/index.js';
-import {stockpileAt} from '../src/town/town-goods.js';
+import {stockpileAt} from '../src/machines/work/town-goods.js';
 import {getTownNext} from '../src/town/town-chapters.js';
 import {TOWN_CAPTIONS} from '../src/town/content/lines.js';
 import {createTownMissionClock, townMissionResult, townMissionDropCell, TOWN_MISSION_SETTLED_LIMIT} from '../src/town/town-missions.js';

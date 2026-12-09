@@ -18,7 +18,7 @@ import { buildCityParking } from './city-parking-layout.js';
 import { expansionPoint, expansionHeight } from './expansion-courses.js';
 import { buildCourseSetPieces } from './course-set-pieces.js';
 import { buildFreestyleFeatures, freestyleSurfaceHeightAt, onFreestyleDrag } from './freestyle-course.js';
-import { installBasins, installFarGround, installHillPads, installReliefScale } from './circuit-hills.js';
+import { installBasins, installFarGround, installFarLand, installHillPads, installReliefScale } from './circuit-hills.js';
 import {scablandsActorHeightAt,scablandsSurfaceAt,scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {openGateSegments} from './bowl/bowl-outside.js';
 import {buildBowlFeatures, bowlRingPoint, bowlReliefAt} from './bowl/bowl-course.js';
@@ -119,6 +119,7 @@ export class Course {
       if(def.basins)installBasins(this);
       if(def.hills?.some(hill=>hill.pads?.length))installHillPads(this);
       if(def.farGround)installFarGround(this);
+      if(def.farLand)installFarLand(this);
     }
     this._build();
     if(hiddenRoad && def.id === 'pacific-canyon') installHiddenRoad(this);

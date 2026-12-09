@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
 import {createTown} from '../src/town/town-state.js';
-import {GOODS} from '../src/town/content/goods.js';
-import {RECIPES} from '../src/town/content/recipes.js';
-import {priceForGood,runTownRecipe,stockMassKg,storeGood,takeGood} from '../src/town/town-goods.js';
+import {GOODS} from '../src/machines/work/content/goods.js';
+import {RECIPES} from '../src/machines/work/content/recipes.js';
+import {priceForGood,runTownRecipe,stockMassKg,storeGood,takeGood} from '../src/machines/work/town-goods.js';
 import {createHauler,dispatchSalvageGang,findHaulRoute,stepHauler,stepSalvageGang} from '../src/town/town-haulers.js';
 
 let checks=0;

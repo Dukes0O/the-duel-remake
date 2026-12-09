@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {TOWN_CELL_METRES} from '../town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 import {townChunkLod} from './town-chunks.js';
 
 // TOWN-VIEW-ART: the town's buildings, homes, sites and ruins are drawn from the art families (town-art.js). This file

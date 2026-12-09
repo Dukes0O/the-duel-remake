@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createFlameMaterial,createScrapWear,scrapNoise} from '../../scrap-look.js';
-import {WALL_TOWN_ROOMS} from '../content/wall-town.js';
+import {CHAIN_STEPS, WALL_TOWN_ROOMS} from '../content/wall-town.js';
 import {TOWN_MARKET_TRACK} from '../content/wall-town-way-in.js';
 
 import scrapyardWrecks from './rats-nest-wrecks.json' with {type: 'json'};
@@ -624,14 +624,19 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
     [sx - sw / 2 - .3, sx + sw / 2 + .3, sz - sd / 2 - .3, sz + sd / 2 + .3],
     [sx - sw / 2 - 1.5, sx - sw / 2, sz - .85, sz + .85],
   ];
-  let oldGround = true;
+  // Chain's steps are cut into the gate yard's south bank, and no rubble lies at their foot, where a walker steps onto
+  // them from the yard floor (RATCHET-WALKS-LEFT). The stones are still drawn in order, so every later one keeps its place.
+  const [[footX, footZ]] = CHAIN_STEPS;
+  const stepsFoot = [footX - .4, footX + 1.4, footZ - 1.3, footZ + .85];
+  let oldGround = true, rubble = false;
   const trim = (kind, geometry) => {
     if (!(oldGround && ['earth', 'frame'].includes(kind)) && kind !== 'marks') return;
+    const areas = rubble ? [...clear, stepsFoot] : clear;
     const p = geometry.attributes.position, index = geometry.index, kept = [];
     for (let i = 0; i < index.count; i += 3) {
       const face = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
       const xs = face.map(v => p.getX(v)), zs = face.map(v => p.getZ(v));
-      if (!clear.some(([west, east, north, south]) => Math.max(...xs) > west && Math.min(...xs) < east &&
+      if (!areas.some(([west, east, north, south]) => Math.max(...xs) > west && Math.min(...xs) < east &&
         Math.max(...zs) > north && Math.min(...zs) < south)) kept.push(...face);
     }
     geometry.setIndex(kept);
@@ -714,6 +719,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
   // Rubble at the foot of every wall: broken rock, and lumps of old concrete with their bars showing.
   {
     const random=mulberry(0x5c4ee),between=(low,high)=>low+(high-low)*random();
+    rubble = true;
     rimPoints.forEach((rim,index)=>{
       if(random()<.34)return;
       const inward=between(7.3,8.7),x=rim.x-rim.nx*inward,z=rim.z-rim.nz*inward;
@@ -728,6 +734,7 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
         }
       });
     });
+    rubble = false;
   }
 
   oldGround = false;
@@ -1272,6 +1279,47 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
         else mark('soft','pools',lamp.x,lamp.z,0,8,8,new THREE.Color(.42,.24,.08));
       }
     }
+  }
+
+  // WALL-ASKS-LOOK, under the wall only: the pen's wire. An iron stake rises through each tyre plug between the wrecks
+  // and beside each gate post, and three strands of barbed wire run from stake to stake over the wrecks, round the ring
+  // from one side of the gate to the other. Drawn last, on its own seed, so nothing placed before it moves; walked
+  // through, so the Nest's walking outlines and solids are unchanged.
+  if(underTheWall){
+    const random=mulberry(0x5eed),between=(low,high)=>low+(high-low)*random(),pen=L.pen,first=Object.fromEntries(Object.entries(kit.lists).map(([kind,list])=>[kind,list.length]));
+    const gateHalf=Math.asin(pen.gate.width/2/pen.ring),carAngle=2*Math.asin(2.29/pen.ring),slack=(2*Math.PI-2*gateHalf-9*carAngle)/2;
+    const top=3.05,stakes=[];
+    const stake=(x,z)=>{const y=ground(x,z),lean=[between(-.06,.06),between(-.06,.06)];tube('frame',[x,y-.2,z],[x+lean[0],y+top+.08,z+lean[1]],.024,P.iron,5);stakes.push([x+lean[0]*.97,y,z+lean[1]*.97]);};
+    stake(pen.gate.x-pen.gate.width/2-.5,pen.gate.z-.15);
+    for(let slot=0;slot<8;slot++){const gap=Math.PI/2+gateHalf+slack+(slot+1)*carAngle;stake(pen.x+Math.cos(gap)*pen.ring,pen.z+Math.sin(gap)*pen.ring);}
+    stake(pen.gate.x+pen.gate.width/2+.5,pen.gate.z-.15);
+    // Wire is a three-sided tube with no ends, and a barb two crossed slips of sheet: the Nest keeps within its budget.
+    const wire=(a,b,radius)=>{
+      direction.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+      side.set(-direction.z,0,direction.x).normalize();lift.crossVectors(side,direction);
+      const ring=centre=>[0,1,2].map(k=>{const t=k*2*Math.PI/3,c=Math.cos(t)*radius,s=Math.sin(t)*radius;return [centre[0]+side.x*c+lift.x*s,centre[1]+side.y*c+lift.y*s,centre[2]+side.z*c+lift.z*s];});
+      const p=ring(a),q=ring(b),positions=[];
+      for(let k=0;k<3;k++){const n=(k+1)%3;positions.push(...p[k],...q[k],...q[n],...p[k],...q[n],...p[n]);}
+      faces('frame',positions,P.iron);
+    };
+    const direction=new THREE.Vector3(),side=new THREE.Vector3(),lift=new THREE.Vector3();
+    for(let strand=0;strand<3;strand++){
+      const rise=top-.42+strand*.2;
+      for(let index=0;index<stakes.length-1;index++){
+        const a=stakes[index],b=stakes[index+1],span=Math.hypot(b[0]-a[0],b[2]-a[2]),pieces=Math.max(4,Math.round(span/.8)),sag=.05+.02*span;
+        const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+rise-sag*4*t*(1-t),a[2]+(b[2]-a[2])*t];
+        for(let piece=0;piece<pieces;piece++)wire(at(piece/pieces),at((piece+1)/pieces),.007);
+        // A barb every 0.4 m: two short wires twisted across the strand.
+        for(let barb=.2;barb<span-.1;barb+=.4){
+          const p=at(barb/span),turn=between(0,Math.PI),c=Math.cos(turn)*.04,s=Math.sin(turn)*.04,w=.006,positions=[];
+          for(const [dx,dy,dz,ex,ey,ez] of [[c,.03,s,0,w,0],[c,-.03,s,w*Math.sin(turn),0,-w*Math.cos(turn)]])
+            positions.push(p[0]-dx-ex,p[1]-dy-ey,p[2]-dz-ez, p[0]+dx-ex,p[1]+dy-ey,p[2]+dz-ez, p[0]+dx+ex,p[1]+dy+ey,p[2]+dz+ez,
+              p[0]-dx-ex,p[1]-dy-ey,p[2]-dz-ez, p[0]+dx+ex,p[1]+dy+ey,p[2]+dz+ez, p[0]-dx+ex,p[1]-dy+ey,p[2]-dz+ez);
+          faces('sheet',positions,P.rust[1]);
+        }
+      }
+    }
+    for(const [kind,list] of Object.entries(kit.lists))for(const geometry of list.slice(first[kind]))geometry.userData.walkThrough='the pen\'s wire';
   }
 
   // Merge each material's pieces, put the wear over the scrap, and add the fires, the smoke and (at night) the lights.

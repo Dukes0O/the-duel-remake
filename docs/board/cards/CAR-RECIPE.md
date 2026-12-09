@@ -31,7 +31,7 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 
 | Order | Car | Follows | Where it stands |
 | --- | --- | --- | --- |
-| done, round 1 | McLaren F1 | McLaren F1 | 35% to 76% as seen; the five faults left are in `docs/board/looks/car-recipe/round-1-review.md` |
+| done, rounds 1 and 2 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2; the five faults left are in `docs/board/looks/car-recipe/round-2-review.md` |
 | 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Codex's pictures in the art library |
 | 2 | Banshee Muscle, to become the '69 Boss 429 | 1969 Ford Mustang Boss 429 | Kyle, 8 December: "make the muscle car into a '69 BOSS 302 or 429, just an absolute beast". Codex's pictures in the art library |
 | 3 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Codex's pictures in the art library |
