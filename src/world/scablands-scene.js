@@ -654,7 +654,7 @@ export function createScablandsScene(course,options={}){
   // FAR-REGION: the Far Side, on a course that has it open (src/world/far-side/far-side-step.js). Its land is shown only while the
   // player is in it, and then the Scablands' own ground is not (see `sync`).
   const farSide=course.farSide===true?createFarSideScene({tunnels:course.groundTunnels,loadAsset}):null;
-  if(farSide)group.add(farSide.group);
+  if(farSide){group.add(farSide.group);group.userData.farSideRain=level=>farSide.rain(level);} // FAR-REGION: rain rings on its water
   const townLayout=getScablandsTownLayout();
   const addTown=async()=>{
     if(!townLayout)return;

@@ -174,38 +174,75 @@ export function createFarGroundMaterial({mouths = [], photos = null} = {}) {
 }
 
 /**
- * The water's material: dark and rough under a grey sky, so that it neither mirrors the sky nor catches the sun's glint. The
- * mesh carries `aDepth`, the water's depth at each corner (negative where the ground stands above it), which fades the water
- * out where it meets the bank, so that the shore follows the ground rather than the mesh's edge. `animate(seconds)` moves its
- * small waves.
+ * The water: under the Far Side's grey, rainy sky it mirrors the sky, so it is a pale grey, a little lighter than its
+ * banks and darker than the sky, brighter the lower the eye looks across it (round 3: the director's word on round 2,
+ * where dark water nearly disappeared at the ford and the mill). The sky it mirrors is the scene's fog colour, which the
+ * rain greys; small moving waves break the sheen, rain rings spread on it near the eye while rain falls, and it darkens
+ * in a band where it meets the bank. Its own light from the sun stays small (`specularIntensity` caps how much it mirrors
+ * at a low angle, so the low sun cannot glare off a reach of the river).
+ *
+ * The mesh carries `aDepth`, the water's depth at each corner (negative where the ground stands above it), which shapes
+ * the shore. `animate(seconds)` moves the waves and the rings; `rain(level)` is how hard rain falls on it, 0 to 1.
+ * Each mesh drawn with it stands at `FAR_WATER.renderOrder`, after rain's wet ground (src/render/rain-view.js, 1.5), so
+ * that the wet ground's puddles in the river's bed are not drawn over the water.
  */
+export const FAR_WATER = Object.freeze({
+  colour: 0x29302f, renderOrder: 2,
+  mirror: Object.freeze({facing: .35, low: .6}),          // the share of the sky it mirrors, looked at from above and across
+  waves: .22,                                              // how much the waves break the sheen
+  rings: Object.freeze({cell: 1.1, seconds: 1.1, width: 12, reach: 40, bright: 1}),
+  edge: Object.freeze({from: .03, to: .5, dark: .55}),     // the darker band at the shore, by the water's depth in metres
+  alpha: Object.freeze({shallow: .78, deep: .95}),
+  sky: Object.freeze([.3, .31, .33]),                      // the sky's grey where a scene has no fog
+});
 export function createFarWaterMaterial() {
-  // `specularIntensity` also caps how much the water mirrors at a low angle (three.js: the reflectance there is this, not 1),
-  // so the low sun over the valley cannot turn a reach of the river into a pale glare (round 2's look at the ford, with 0.45
-  // and roughness 0.3).
-  const material = new THREE.MeshPhysicalMaterial({color: 0x1b2523, roughness: .5, metalness: 0, specularIntensity: .2,
-    envMapIntensity: .5, transparent: true, depthWrite: false});
-  const uniforms = {uFarNoise: {value: scrapNoise()}, uFarTime: {value: 0}};
+  const material = new THREE.MeshPhysicalMaterial({color: FAR_WATER.colour, roughness: .6, metalness: 0, specularIntensity: .15,
+    envMapIntensity: .3, transparent: true, depthWrite: false});
+  const uniforms = {uFarNoise: {value: scrapNoise()}, uFarTime: {value: 0}, uFarRain: {value: 0}};
+  const {mirror, rings, edge, alpha} = FAR_WATER, f = value => Number(value).toFixed(4);
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aDepth;varying float vFarDepth;varying vec2 vFarWater;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFarDepth=aDepth;vFarWater=(modelMatrix*vec4(transformed,1.0)).xz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFarDepth;varying vec2 vFarWater;uniform sampler2D uFarNoise;uniform float uFarTime;')
+      .replace('#include <common>', `#include <common>
+        varying float vFarDepth;varying vec2 vFarWater;uniform sampler2D uFarNoise;uniform float uFarTime,uFarRain;
+        float farHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float fDeep=smoothstep(0.0,.9,vFarDepth);
-        // Shallow water shows the bed through it; at the shore it is gone.
-        diffuseColor.a=smoothstep(0.0,.12,vFarDepth)*mix(.6,.94,fDeep);
-        diffuseColor.rgb*=mix(1.4,1.0,fDeep);`)
+        float fDeep=smoothstep(0.0,.9,vFarDepth),fEdge=1.0-smoothstep(${f(edge.from)},${f(edge.to)},vFarDepth);
+        // At the shore line it gives way to the bank over a few centimetres of depth.
+        diffuseColor.a=smoothstep(0.0,.035,vFarDepth)*mix(${f(alpha.shallow)},${f(alpha.deep)},fDeep);
+        diffuseColor.rgb*=1.0-${f(edge.dark)}*fEdge;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec2 fW1=texture2D(uFarNoise,vFarWater/5.0+vec2(uFarTime*.021,uFarTime*.013)).gb-.5;
         vec2 fW2=texture2D(uFarNoise,vFarWater/1.6-vec2(uFarTime*.037,-uFarTime*.029)).gb-.5;
         vec2 fTilt=fW1*.24+fW2*.18;
-        normal=normalize((viewMatrix*vec4(normalize(vec3(fTilt.x,1.0,fTilt.y)),0.0)).xyz);`);
+        // Rain rings: one to a cell, each on its own beat, spreading and fading; only near the eye, where they read.
+        float fRing=0.0;vec2 fRingTilt=vec2(0.0);
+        if(uFarRain>0.0){
+          vec2 rc=vFarWater/${f(rings.cell)},ri=floor(rc),rf=fract(rc)-.5-(vec2(farHash(ri+5.0),farHash(ri+9.0))-.5)*.5;
+          float phase=fract(uFarTime/${f(rings.seconds)}+farHash(ri+13.0)),rd=length(rf),ring=(rd-phase*.48)*${f(rings.width)};
+          fRing=exp(-ring*ring)*(1.0-phase)*uFarRain*(1.0-smoothstep(${f(rings.reach * .6)},${f(rings.reach)},length(vViewPosition)));
+          fRingTilt=normalize(rf+1e-5)*fRing*sin(ring*2.0)*.45;
+        }
+        normal=normalize((viewMatrix*vec4(normalize(vec3(fTilt.x+fRingTilt.x,1.0,fTilt.y+fRingTilt.y)),0.0)).xyz);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // The sky it mirrors: the fog's grey, which the rain sets.
+        #ifdef USE_FOG
+          vec3 fSky=fogColor;
+        #else
+          vec3 fSky=vec3(${FAR_WATER.sky.map(f).join(',')});
+        #endif
+        float fFacing=clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
+        float fMirror=mix(${f(mirror.facing)},${f(mirror.low)},pow(1.0-fFacing,2.0));
+        fMirror*=(1.0+${f(FAR_WATER.waves)}*(fTilt.x-fTilt.y)+${f(rings.bright)}*fRing)*(1.0-${f(edge.dark)}*fEdge);
+        totalEmissiveRadiance+=fSky*fMirror;`);
   };
-  material.customProgramCacheKey = () => 'far-side-water-2';
-  return {material, animate: seconds => { uniforms.uFarTime.value = seconds; }};
+  material.customProgramCacheKey = () => 'far-side-water-3';
+  return {material, animate: seconds => { uniforms.uFarTime.value = seconds; },
+    rain: level => { uniforms.uFarRain.value = Math.max(0, Math.min(1, Number(level) || 0)); return uniforms.uFarRain.value; },
+    uniforms};
 }
 
 /**
