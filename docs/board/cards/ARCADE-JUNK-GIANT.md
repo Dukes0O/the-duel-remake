@@ -73,3 +73,79 @@ another Tin Town building a player can enter. It goes in with `reach: 'preview'`
   helicopter.
 - A scripted go reaches block 3 on its first try about half the time, so a tween can see the helicopter.
 - The four guards and the build pass.
+
+## Design details (Claude, cloud arcade line, 9 December 2026)
+
+The director's design above stands. These are the numbers and rules it left open, settled before any code. Every
+number is a first setting that the scripted-go checks below tune; the rules suite pins what the card asks for.
+
+**Screen.** A wide screen of 320 by 200 points (the kit's page takes any size and scales it up, so a 1280 by 800
+window shows it at exactly four times). The street is the bottom 24 points; the sky and the towers fill the rest, under
+a strip of score. A square of a tower is 10 points on a side, and the giant is 28 points wide and 56 tall, so a
+square is about a fifth of the giant's height.
+
+**The street and the towers.** The towers are facades along the street and the giant stands in front of them. Left and
+right walk. Up climbs a tower's face when the giant stands against it (its middle is within 6 points of the tower's
+sides), and down comes back; while it hangs on a face it cannot walk off it, and at the street it walks anywhere.
+Space punches (hold to keep punching, one punch every 0.26 s). A punch lands on the square in front of the fist, 20
+points ahead of the giant's middle and 26 points above its feet: a giant on the street reaches the third row, and a
+climbing giant reaches the row at the height it has climbed to. A square breaks in one punch; a reinforced square
+(from block 3, drawn with a steel plate) cracks first and breaks on the second. A tower with half its squares broken
+shakes for a second, then falls for under a second into dust, and leaves a low heap. Towers have 4 or 5 squares across
+and 6 to 11 floors, more floors as the blocks go on, and a block has 3 towers, then 4 from block 3 and 5 from block 5.
+When the last tower of a block is down, GO RIGHT flashes and the giant walks off the right edge into the next block.
+
+**The giant's body is its health.** It has twelve pieces: two arm plates, two shoulders, the chest plate, the belt, the
+back tank, two knee plates, two shin plates and, last, the bucket head. A hit knocks off the next piece in that order,
+and the piece is seen flying away. When the bucket falls the frame collapses and the go ends. There is no bar and no
+count on the screen. Grab (F) a car from the street and the giant bolts back the last two pieces it lost; a crate
+mends one. After a hit the giant is struck-proof for 0.9 s, so a burst costs one piece. The body carries from block to
+block, and a new block does not mend it.
+
+**People are rescued, never eaten.** A window holds a squatter, a guard or a crate, on the fourth floor or higher, so
+the giant on the street never meets one. A fist stops at the sill of a window with a squatter or a crate in it, so
+a squatter is never hit. F with a squatter in front of the hands sets them down safely on the street beside the giant,
+and they run off waving: 150 points. A tower that falls with squatters still inside gives its bonus less 100 points
+for each (never less than nothing), and the squatters climb out of the dust, shaking their fists. A crate taken from a
+ledge mends one piece. Guards who lose their window run off, 25 points, and are not hurt.
+
+**What fights back.** A guard in a window throws a bottle at the giant when it is within 130 points, every 6 s in block
+1 and more often in later blocks; from block 2 some guards fire slings instead, a straight and faster stone. A punch
+knocks any bottle, stone or shell out of the air, 5 points. From block 2 a truck drives in and stops 96 points from the
+giant and fires a shell every 3 to 4 s; it takes 3 punches, 100 points, and leaves a crate on the street. From block 3
+the gunship crosses at a height the giant can reach by climbing: it stops over the giant for two seconds and fires
+three-shot bursts, and one punch knocks it spinning off the screen, 1,000 points. From block 5 a crane-truck stops by
+the tower with the most broken squares and mends one broken square every 1.4 s until a fourth punch smashes it, 150
+points. Enemies hold still during the block's banner and after a block is cleared.
+
+**Score.** 10 a broken square (15 for a reinforced one), 250 a tower and 300 a block times the block's number, 150 a
+rescue, 100 a truck, 150 a crane, 1,000 the gunship, 25 a guard, 20 for a car or crate, 5 a shot knocked down. The
+best score on the starting board is 20,000. No score is ever taken away.
+
+**Keys.** Arrows or WASD move and climb, Space punches, F or Enter grabs. Nothing else.
+
+**How a go grows.** Each block has more guards (2 plus the block's number, up to 8), a faster throw, trucks from block
+2, the gunship from block 3 and the crane from block 5, and taller towers with more steel in them. A steady go
+(about three to eight minutes) reaches blocks 3 to 5.
+
+**Checks that tune it.** A scripted player (in the rules suite: it climbs, punches, mends when it is down to half its
+body, and never dodges) must reach block 3 on its first try, from a fresh seed, about half the time (between 35 and 65
+in 100 seeds), and must fall at least one time in ten before block 2, so no one tunes the game to a walkover. A giant
+left alone must lose its body within three minutes, and a giant that only sweeps left and right with Space held must
+score inside a minute and live for 20 seconds, which is what the browser scene `arcade-games` needs.
+
+**The cabinet.** Price 15 scrap; best 20,000. Odessa's forge shed (the first cabinet's room) is where it stands, on the
+east wall to the north of the first, its screen facing north. Slice 3 sets the exact spot with the contract suite.
+This differs from the card's "another Tin Town building": the only other building a player can enter is Bess's wash
+shed, 4 by 3 metres, and no spot in it keeps the cabinet's player more than 2.5 metres from Moss's place at the hose,
+which `tools/test-arcade-games.mjs` requires, so the cabinet cannot stand there without breaking that check. A new
+building would change the town's shell and the world's signatures, and is a card of its own. It goes in with `reach:
+'preview'`, as every new game does.
+
+**Pictures, in three slices.** Slice 1 (the rules, their suite and a playable block) draws everything in code with
+plain shapes, so it can be played and its balance tuned; it is not the finished look. Slice 2 is the sprite tool and
+its sheets, from our own models: the towers' facades from the Tin Town shells (`homes.glb` and the other town
+shells), cars from `cars/*.glb`, people from the crew bodies in `crew/*.glb` and the helicopter from the Kestrel
+(`heli/kestrel-one.glb`). The game has no gunship of its own; the Kestrel, painted as the guards' own, is the
+helicopter, and the card's "gunship" is the role it plays. Slice 3 is the cabinet, the contract suite, the browser
+scene and the hand back.
