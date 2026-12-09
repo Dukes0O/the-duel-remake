@@ -7,6 +7,17 @@ Claude builds it (the show camera's line, as BOWL-CAMERA was). The replay of a m
 replay, maybe about half the distance, then stop so you can watch the missile and the whole scene from a distance."
 Needs BOWL-MISSILE.
 
+## Settled by the builder, 8 December 2026
+
+- **Insane mode only**, since only the missile makes a hit to replay.
+- **The hold starts one second after the hit**, so that what the blast did has been drawn and can be shown again. The
+  player sees the blast once live. A knock-out that ends the fight holds the result until its replay is over.
+- **Kept and shown again:** where each truck stood and how it leaned, and the missile with its smoke and burst. The
+  crowd and the sparks are not rewound.
+- **Skipping:** any new key press or mouse click, counted as a race input; Esc and P still pause. A replay lowers the
+  sight, so the click that skips cannot fire.
+- **Sound** is borrowed until BOWL-SOUND records the replay's own.
+
 ## What to build
 
 1. **When:** every missile hit that knocks a truck out, and the first missile hit in each event, in a solo night and a

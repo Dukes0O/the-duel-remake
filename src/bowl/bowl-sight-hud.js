@@ -8,7 +8,7 @@ export const SIGHT_RING_SHARE = Math.tan(MISSILE_RULES.ring) / Math.tan(MISSILE_
 
 export function sightReadout(state) {
   const missile = state?.bowlMissile;
-  if (!missile?.sight || state.status !== 'racing' || state.paused) return null;
+  if (!missile?.sight || state.status !== 'racing' || state.paused || state.bowlNight?.replay) return null;
   const loading = missile.load > 0;
   return {
     locked: missile.locked,

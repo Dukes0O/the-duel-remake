@@ -11,7 +11,9 @@ export const missileSightAvailable = state => !!state?.bowlNight?.insane && stat
   state.status === 'racing' && !state.paused && !state.combatWrecking;
 
 export function createBowlSight({duel, onMouse = () => {}}) {
-  let up = false, yaw = 0, pitch = 0, shots = 0, held = false, run = null;
+  let up = false, yaw = 0, pitch = 0, shots = 0, skips = 0, held = false, run = null;
+  // BOWL-REPLAY: while a hit is shown again, any new key or click skips it.
+  const replaying = () => !!duel().state?.bowlNight?.replay && !duel().state.paused;
   const free = () => {
     const page = globalThis.document;
     if (page?.pointerLockElement) page.exitPointerLock?.();
@@ -31,7 +33,7 @@ export function createBowlSight({duel, onMouse = () => {}}) {
   // The sight comes down with the fight it was raised in.
   const settle = () => {
     const state = duel().state;
-    if (state !== run || !missileSightAvailable(state)) { run = state; lower(); }
+    if (state !== run || !missileSightAvailable(state) || state.bowlNight.replay) { run = state; lower(); }
   };
 
   return {
@@ -42,12 +44,13 @@ export function createBowlSight({duel, onMouse = () => {}}) {
       settle();
       const state = duel().state;
       return state.bowlNight?.insane && state.bowlWeapon?.kind === 'missile'
-        ? {sight: up, sightYaw: yaw, sightPitch: pitch, shots} : null;
+        ? {sight: up, sightYaw: yaw, sightPitch: pitch, shots, skips} : null;
     },
     listen(target, page, signal) {
       const picture = element => element?.closest?.('#view3d canvas') ?? null;
       target.addEventListener('mousedown', event => {
         settle();
+        if (replaying()) { event.preventDefault(); skips++; return; }
         const canvas = picture(event.target) ?? (up ? picture(page?.pointerLockElement) : null);
         if (!canvas || !missileSightAvailable(duel().state)) return;
         if (event.button === 2) { event.preventDefault(); onMouse(); if (!lower()) raise(canvas); }
@@ -62,6 +65,8 @@ export function createBowlSight({duel, onMouse = () => {}}) {
         if (picture(event.target) && missileSightAvailable(duel().state)) event.preventDefault();
       }, {signal});
       target.addEventListener('keydown', event => {
+        // Esc and P still pause.
+        if (replaying() && !event.repeat && event.code !== 'Escape' && event.code !== 'KeyP') skips++;
         if (event.code !== 'Escape' || !lower()) return;
         event.preventDefault();
         event.stopImmediatePropagation();

@@ -8,6 +8,7 @@ import {BOWL_FLOOR, BOWL_STADIUM} from './bowl-course.js';
 import {truckPoint} from './bowl-hook.js';
 import {outsideGateAt} from './bowl-outside.js';
 import {bowlHealthLoss} from './bowl-weapons.js';
+import {queueReplay} from './bowl-replay.js';
 
 const DEG = Math.PI / 180;
 export const MISSILE_RULES = Object.freeze({
@@ -123,7 +124,7 @@ function fire(duel, night, missile, from, direction) {
   const heading = {x: direction.x / flat * Math.cos(up), y: Math.sin(up), z: direction.z / flat * Math.cos(up)};
   const start = {x: from.x, y: from.y, z: from.z};
   missile.flight = {...start, from: start, line: direction, velocity: target == null ? direction : heading, range,
-    target, aimedAt: null, age: 0, travelled: 0, dodgeRoll: rng.float(), dodgeSide: rng.chance(.5) ? 1 : -1,
+    target, launchAt: night.clock, aimedAt: null, age: 0, travelled: 0, dodgeRoll: rng.float(), dodgeSide: rng.chance(.5) ? 1 : -1,
     asked: false, dodged: null, s: duel.state.s};
   Object.assign(missile, {load: MISSILE_RULES.loadSeconds, target: null, progress: 0, locked: false});
   emit(duel, 'fire', {from: start, at: night.clock, to: target == null ? null : night.event.rivals[target].id});
@@ -184,6 +185,9 @@ function hit(duel, night, missile, target) {
   missile.flight = null;
   emit(duel, 'hit', {from: flight.from, to, at: night.clock, target: target.id, knockout: truck.armor <= 0,
     distance: flight.travelled, seconds: flight.age});
+  // BOWL-REPLAY: this hit may be shown again, a second from now.
+  queueReplay(night, {launchAt: flight.launchAt, hitAt: night.clock, from: flight.from, to, target: target.index,
+    knockout: truck.armor <= 0});
 }
 
 // A miss bursts where it lands: it pushes any truck close by and damages none, the driver's own included.

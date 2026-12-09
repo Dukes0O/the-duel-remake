@@ -299,3 +299,10 @@
 }
 .bowl-sight-words { margin: 0; font-size: 15px; white-space: nowrap; }
 .bowl-sight-load { width: 160px; height: 10px; }
+
+/* BOWL-REPLAY: the word in the corner, a thin bar top and bottom, and the fade back to play. */
+.bowl-replay { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.bowl-replay-fade { position: absolute; inset: 0; background: #000; opacity: 0; }
+.bowl-replay-frame { position: absolute; inset: 0; border-top: 4vh solid #000d; border-bottom: 4vh solid #000d; }
+.bowl-replay-word { position: absolute; top: 12px; right: 18px; color: #fff2c9; font-size: 24px; letter-spacing: .18em; text-shadow: 0 1px 3px #000; }
+.bowl-replay-skip { position: absolute; bottom: 12px; right: 18px; color: #fff2c9; font-size: 13px; text-shadow: 0 1px 3px #000; }

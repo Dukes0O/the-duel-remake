@@ -355,6 +355,7 @@ registerBowlEventRunner('lastTruckRolling', {
       if (!truck) return;
       if (entry.out) holdWreck(truck);
     });
+    if (event.replayDue) return null; // BOWL-REPLAY: the replay of a hit comes before the result
     const facts = () => ({knockouts: event.knockouts, rivalsOut: event.rivals.filter(entry => entry.out).map(entry => entry.id)});
     if (s.combatWrecking) {
       // A weapon acts before the arena step. Let the arena announce and credit

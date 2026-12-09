@@ -12,6 +12,7 @@ import {createTurnScreens} from './bowl-turns-screens.js'; // BOWL-TURNS: the Tu
 import {chooseShowWeapon, SHOW_WEAPONS} from './bowl-weapons.js';
 import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: the weapons as drawn
 import {createBowlSightHud} from './bowl-sight-hud.js';
+import {createBowlReplayHud} from './bowl-replay-hud.js';
 import {BOWL_RIVALS} from './bowl-rivals.js';
 import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlLessonInstruction, bowlLessonReason, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTowControlLine, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
 import {helpBindingName, promptControlOptions} from '../controls-help.js';
@@ -25,6 +26,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   let jumpFade = null, schoolPanel = null, renderedLesson = null, openingSound = null;
   const renderHud = createBowlHud({stage: ui.stage, app, projectPlayer});
   const renderSight = createBowlSightHud(ui.stage); // BOWL-MISSILE
+  const renderReplay = createBowlReplayHud(ui.stage); // BOWL-REPLAY
   const turns = createTurnScreens({app, escapeHTML, eventGuide});
   const say = text => `<p>${escapeHTML(text)}</p>`;
   // A card shows Big Mo's line for what just happened, whatever he is still saying aloud.
@@ -315,6 +317,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       }
       renderHud(state, course, strip, !!(show?.school && view && state.bowlOutside?.gate));
       renderSight(state);
+      renderReplay(state);
     },
     // A Show Night button. Returns true when it was one.
     handle(target) {

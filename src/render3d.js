@@ -82,6 +82,7 @@ import {createFuelRunView} from './arena/modes/fuel-run-view.js';
 import {createBountyHuntView} from './arena/modes/bounty-hunt-view.js';
 import {createAmbushAlleyView} from './arena/modes/ambush-alley-view.js';
 import {createBowlView} from './bowl/bowl-view.js';
+import {createBowlReplayView} from './bowl/bowl-replay-view.js';
 import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,createSightCamera,stepBowlCamera,stepSightCamera} from './bowl/bowl-camera.js';
 import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js';
 import { ARENA_FEEL } from './arena/arena-brains.js';
@@ -566,7 +567,7 @@ export function attachRenderer(host, app) {
   const ambushView=createAmbushAlleyView(disposeTree);scene.add(ambushView.group);
   // The Bowl view owns only course art; its switch never participates in race rules.
   // Bowl art retires mid-session (a new event, a left fight); a warmup poll may still hold its materials, so free them when idle.
-  const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];
+  const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];const bowlReplay=createBowlReplayView(); // BOWL-REPLAY
   const bountyEntries=Array.from({length:4},()=>({id:null,mesh:null,actor:null}));
   let bopCord;
   const firstPersonGear=createFirstPersonGear();scene.add(firstPersonGear.group);
@@ -1223,7 +1224,7 @@ export function attachRenderer(host, app) {
     const dust = dustGround === 'burn' ? 0x898681 : (DUST_GROUNDS[dustGround] ?? DUST_GROUNDS.flats).dust;
     drawRoadDirt(player, openLand?.world?.open.car.dirt ?? 0, dust);
     // BOWL-MISSILE: the sight takes the camera from wherever it stands and hands it back the same way, never cutting.
-    const sightShot=!menu&&(st.bowlMissile||sightCamera.share)?stepSightCamera(sightCamera,
+    const sightShot=!menu&&!st.bowlNight?.replay&&(st.bowlMissile||sightCamera.share)?stepSightCamera(sightCamera,
       {x:player.position.x,y:player.position.y,z:player.position.z,heading:pp.heading+(st.headingError||0)},st.bowlMissile,st.paused?0:dt):null;
     if(sightShot){
       camera.position.lerp(new THREE.Vector3(sightShot.position.x,sightShot.position.y,sightShot.position.z),sightShot.share);
@@ -1406,7 +1407,14 @@ export function attachRenderer(host, app) {
     ambushView.update(st);
     const flags=app._switches?.()??app.duel.featureFlags;
     bowlTrucks.length=0;if(!menu){bowlTrucks.push(player,rival);for(const entry of extraOpponents)bowlTrucks.push(entry.mesh);}
-    bowlView.update(course,menu?{crushedProps:[]}:st,ambientNow,
+    // BOWL-REPLAY: during a replay the trucks stand where they stood, seen by the replay's own camera.
+    const replayShot=menu?null:bowlReplay.update(st,bowlTrucks);
+    if(replayShot){
+      player.visible=true;
+      camera.position.set(replayShot.pose.position.x,replayShot.pose.position.y,replayShot.pose.position.z);
+      camera.fov=55;camera.lookAt(replayShot.pose.target.x,replayShot.pose.target.y,replayShot.pose.target.z);camera.updateProjectionMatrix();
+    }
+    bowlView.update(course,menu?{crushedProps:[]}:replayShot?.state??st,ambientNow,
       flags?.enabled('titan-bowl')===true,menu?null:bowlTrucks); // BOWL-WEAPONS-LOOK: the drawn trucks carry the weapons
     firstPersonEntry.fighter=st.fighter;
     firstPersonEntry.input=st.fighterInput;

@@ -23,6 +23,7 @@ import {recordBowlScore, settleBowlNight} from './bowl-save.js';
 import {insaneSwitchOn} from './bowl-insane.js';
 import {stepCrowdRamp} from './bowl-crowd-ramp.js';
 import {prepareTow, releaseTow, stepTow} from './bowl-tow.js';
+import {startDueReplay, stepReplayHold} from './bowl-replay.js';
 import {BIG_MO, BOWL_EVENT_NAMES, BOWL_GOALS, bowlCrushCues, bowlCrushHintLine, bowlCrushKind, freestyleLines} from './bowl-lines.js';
 import {BOWL_COURSE} from './bowl-course.js';
 import {BOWL_SCHOOL_REASONS, featuredSchoolTrick, isSchoolTrick, nextSchoolLesson} from './bowl-school.js';
@@ -623,6 +624,7 @@ function finishEvent(duel, outcome) {
   if (!night.singleEvent) night.show = finishShowEvent(night.show, event.type, result.won).state;
   night.phase = night.turn ? 'turn' : night.show.complete ? 'complete' : 'result';
   releaseTow(duel);
+  if (night.insane) night.replay = night.event.replayDue = null; // BOWL-REPLAY
   if (s.bowlMissile) Object.assign(s.bowlMissile, {sight: false, target: null, locked: false, flight: null}); // BOWL-MISSILE
   s.status = 'bowl_break'; s.boosting = false;
   duel.emit({bowlEventResult: result, cue: result.won ? 'bowl.event.won' : 'bowl.event.lost'});
@@ -655,6 +657,8 @@ function finishEvent(duel, outcome) {
 export function stepBowlNight(duel, dt) {
   const s = duel.state, night = s.bowlNight;
   if (!night) return false;
+  // BOWL-REPLAY: while a hit is shown again the whole night stands still, its clock with it.
+  if (night.replay) { stepReplayHold(duel, night, dt); return true; }
   night.clock += dt;
   if (night.caption && night.clock >= night.caption.until) nextCaption(duel);
   playCrushChainTick(duel, night);
@@ -683,7 +687,10 @@ export function stepBowlNight(duel, dt) {
     stepTow(duel, night, dt, {score: fact => addFact(duel, fact), say});
   }
   const done = runner.step(duel, night, dt);
-  if (!done) return event.goFadeUntil != null || event.schoolDonutRelease === true;
+  if (!done) {
+    startDueReplay(duel, night); // BOWL-REPLAY: this step finishes; the next one holds
+    return event.goFadeUntil != null || event.schoolDonutRelease === true;
+  }
   finishEvent(duel, done);
   return true;
 }
