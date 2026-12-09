@@ -158,22 +158,41 @@ function coldEscape(chapter) {
   const last = path.at(-1);
   last.name = haven.name;
   const point = night2Point(haven.point.x, haven.point.z);
+  // NIGHT-5-COLD-ENDING round 3: the Scrapdome yard is only drawn for a job that says `yard` (Night 1), and the arrival there stood
+  // on open ground under the night sky. A road that ends at the yard has the yard drawn for all of its steps (drawing only; its
+  // walls are not made solid for this road).
+  const yard = haven.person === 'cinder' ? {showYard: true} : {};
   return [
-    {id: 'cold-road', kind: 'night-5-escape', then: 'cold-arrive', path, what: takeTo(count, haven),
+    {id: 'cold-road', kind: 'night-5-escape', then: 'cold-arrive', path, what: takeTo(count, haven), ...yard,
       chapterStage: stage([], null, carStart), waitingActors: riders('last-lump-rider', from, carStart.heading, [-26, 26, 35, -35]),
       ember: {start: 100}, braziers: []},
-    talk('cold-surround', night5Surround(count), 'cold-reserve', {camera: cut(raise(near(from, 3, 5), 1.5), raise(from, .9)),
+    talk('cold-surround', night5Surround(count), 'cold-reserve', {...yard, camera: cut(raise(near(from, 3, 5), 1.5), raise(from, .9)),
       chapterStage: stage([person('clinker', near(from, 0, 2), Math.PI)], pose(near(from, 0, 4), from))}),
-    talk('cold-reserve', scenes.reserve, 'cold-arrive', {sceneLight: lamp(from),
+    talk('cold-reserve', scenes.reserve, 'cold-arrive', {...yard, sceneLight: lamp(from),
       chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)], pose(near(from, 0, 4), from))}),
-    {id: 'cold-arrive', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 4,
-      what: reached(count, haven), pot: point, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(point),
+    {id: 'cold-arrive', kind: 'night-5-action', action: 'still', stationary: true, then: 'cold-card', seconds: 4,
+      what: reached(count, haven), pot: point, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(point), ...yard,
       camera: cut(raise(near(point, 1.8, -4), 1.6), raise(point, .9)),
       // The car is left behind the camera: the road ended on the pot's own spot, and a car burning from its damage there
       // read as a bonfire standing on the one ember.
       chapterStage: stage([person(haven.person, near(point, .9, 1.1), Math.PI, {figure: haven.figure})], null,
         pose(near(point, 4.5, -11), point))},
+    coldCard(chapter),
   ];
+}
+
+// NIGHT-5-COLD-ENDING round 3: "The cold town" card stands on the cold town itself, the dead hearth in Tin Town with Auntie
+// Solder beside it and the pot as the count leaves it (the same picture as the ending's own opening still, at night).
+function coldCard(chapter) {
+  const count = coldRoadEmbers(chapter), spot = near(hearth, .2, 1.6);
+  return {id: 'cold-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
+    what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(spot, 5),
+    // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
+    // pot all stand in the lower half, under it.
+    camera: cut(raise(near(hearth, 2.9, 6.9), 3.4), raise(near(hearth, .6, 1.2), 2.65), 51),
+    // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
+    // the camera (as at the arrival).
+    chapterStage: stage([person('auntie-solder', near(hearth, .9, 1.4), .45)], null, pose(near(hearth, 5.6, 13.5), hearth))};
 }
 
 // Once the pot is handed down, only Cinder's kept-back ember goes on: the rest of the road and its arrival say so.
@@ -183,6 +202,7 @@ function retellColdRoad(chapter, job) {
   for (const row of [...job.steps]) {
     if (row.id === 'cold-breakout') put(job, {...row, what: takeTo(count, haven)});
     if (row.id === 'cold-arrive') put(job, {...row, what: reached(count, haven), potHeat: potGlow(count), potEmbers: count});
+    if (row.id === 'cold-card') put(job, coldCard(chapter));
   }
 }
 
@@ -307,10 +327,11 @@ function showSurround(job, road, stopped) {
   put(job, {...road, id: 'cold-breakout', path, breakingOut: true, waitingActors: [],
     chapterStage: {...stage([], null, carStart), carArmour: 25}});
   const {scene: surround} = job.steps.find(row => row.id === 'cold-surround');
-  put(job, talk('cold-surround', surround, 'cold-reserve', {
+  const yard = road.showYard ? {showYard: true} : {};
+  put(job, talk('cold-surround', surround, 'cold-reserve', {...yard,
     camera: cut(raise(camp, 1.6), raise(from, .9)), sceneLight: lamp(from),
     chapterStage: stage([person('clinker', near(from, 0, 2), Math.PI)])}));
-  put(job, talk('cold-reserve', scenes.reserve, 'cold-breakout', {sceneLight: lamp(from),
+  put(job, talk('cold-reserve', scenes.reserve, 'cold-breakout', {...yard, sceneLight: lamp(from),
     chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)])}));
 }
 
