@@ -1577,7 +1577,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Ground and walks, on branch cloud/RATCHET-WALKS-BODY"
     needs: []
     locks: [walk-solids]
     flag: "under-the-wall"
