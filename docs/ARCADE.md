@@ -165,6 +165,7 @@ when Kyle chooses it.
 - **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall is
   being put back to those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
+- **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt
   crust and the Everburn's ash.
 - **A climb-and-dodge game on girders: The Derrick.** A climber goes up a broken oil derrick while a raider crew at the
