@@ -31,7 +31,7 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 
 | Order | Car | Follows | Where it stands |
 | --- | --- | --- | --- |
-| done, round 1 | McLaren F1 | McLaren F1 | 35% to 76% as seen; the five faults left are in `docs/board/looks/car-recipe/round-1-review.md` |
+| done, rounds 1 and 2 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2; the five faults left are in `docs/board/looks/car-recipe/round-2-review.md` |
 | 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Needs photographs |
 | 2 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Needs photographs |
 | 3 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |
@@ -44,4 +44,4 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 
 Photographs needed before the starters' rounds (none is in the art library): the Ferrari F40 and the Porsche 959, each
 in the views the F1's folder has: square side, front, front three-quarter, rear three-quarter and straight behind. The fictional cars are judged against photographs of their type of car, also not yet in
-the library. Until those arrive, round 2 is the F1's second round or the Enzo, whose photographs are there.
+the library. Until those arrive, the next round is the F1's third or the Enzo, whose photographs are there.
