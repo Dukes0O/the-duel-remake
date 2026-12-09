@@ -4,7 +4,7 @@ import {inSiteClearing} from './open/site-rule.js';
 import * as THREE from 'three';
 import {smallThingsInCell, thingSolids, realismThingsData, THINGS_CELL, THINGS_RANGE} from './scablands-things.js';
 import {nearGroundHeightAt} from './near-ground.js';
-import {scablandsRegionAt} from './scablands-regions.js';
+import {scablandsScatterRegionAt} from './scablands-regions.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {makeRng} from '../rng.js';
 import {SMALL_THING_KINDS, smallThingShape, standingThingShape, thingSurface, pylonShape, pylonSurface} from './scablands-things-look.js';
@@ -60,7 +60,7 @@ export function createSmallThingsView({seed, jobStarts, heightAt = scablandsSurf
           items = smallThingsInCell(seed, a, b, jobStarts);
           for (const item of items) {
             item.drawY = drawnHeightAt?.(item.x, item.z) ?? nearGroundHeightAt(item.x, item.z, heightAt);
-            item.tint = item.kind === 'stone' ? STONE_TINT[scablandsRegionAt(item.x, item.z)] ?? STONE_PLAIN : 1;
+            item.tint = item.kind === 'stone' ? STONE_TINT[scablandsScatterRegionAt(item.x, item.z)] ?? STONE_PLAIN : 1;
           }
         }
         nextCells.set(key, items);
@@ -152,7 +152,7 @@ export function createFixedThingsView(fixed, loneBoulders = [], photos = null, g
         const tree = part.kind === 'dead-tree' || part.kind === 'snag';
         object.scale.set((tree ? part.height : part.size[0]) * grown, part.size[1] * grown, (tree ? part.height : part.size[2]) * grown);
         object.updateMatrix();
-        if (tinted) mesh.setColorAt(count, tint.setScalar(part.tint ??= STONE_TINT[scablandsRegionAt(part.x, part.z)] ?? STONE_PLAIN));
+        if (tinted) mesh.setColorAt(count, tint.setScalar(part.tint ??= STONE_TINT[scablandsScatterRegionAt(part.x, part.z)] ?? STONE_PLAIN));
         mesh.userData.groundAnchorOffsets[count] = part.kind === 'fence-post' && fallen.has(part.id)
           ? part.size[0] / 2 : part.size[1] * grown / 2;
         mesh.setMatrixAt(count++, object.matrix);

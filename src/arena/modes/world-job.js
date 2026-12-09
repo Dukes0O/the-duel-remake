@@ -1,3 +1,4 @@
+import {stepFarSideJoin} from '../../world/far-side/far-side-step.js';
 import {stepSitePeople} from '../../world/site-people.js';
 import {installCampWalking, installDamWalking, installOutpostWalking, installShipsWalking, installVaneWalking, installKerbWalking} from '../../world/sites-walking.js';
 import {followNight1Road, createNight1, enterNight1, routeNight1, restartNight1Road, NIGHT_1_SITES} from '../../world/jobs/night-1.js';
@@ -2609,6 +2610,9 @@ export function applyOpenFootMissionRequest(duel, worldJob, request) {
 export function stepWorldJob(duel, dt) {
   const state = duel.state, worldJob = state.arena?.worldJob;
   if (!worldJob || worldJob.settled || state.arena.result) return null;
+  // FAR-REGION: past a join of the bore under The Teeth, the player is moved to the other tube (only on a course with the Far
+  // Side open: src/world/far-side/far-side-step.js).
+  if (duel.course.farSide === true) stepFarSideJoin(duel);
   const bopHit = worldJob.bopHit;
   if (!bopHit) return runWorldJobStep(duel, worldJob, dt);
   const man = worldJob.actors.find(actor => actor.id === bopHit);

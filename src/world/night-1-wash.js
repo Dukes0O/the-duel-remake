@@ -1,9 +1,11 @@
-// Night 1's soft sand in the Wash (NIGHT-1-WASH-LOOK), drawn so that a driver sees it before the car is in it. Drawing only:
-// the rule that bogs a fast car is src/world/jobs/night-1-rule.js, and nothing here changes it.
+// The soft sand in the Wash (NIGHT-1-WASH-LOOK), drawn so that a driver sees it before the car is in it. Drawing only: the
+// ground that slows a car is riverSoftAt in src/world/scablands-regions.js, and Night 1's rule that bogs a fast car is
+// src/world/jobs/night-1-rule.js; nothing here changes either. The ground drives soft wherever the land is driven, so the
+// Scablands scene draws the sand wherever the land is drawn, not only in Night 1 (WASH-SAND-SEEN-ALWAYS).
 //
 // The sand is a sheet laid on the drawn river bed. It covers the ground the rule calls soft (`washSandMargin`): the river
 // bed by the driving's own wavy edge (src/world/scablands-regions.js), within the rule's radius of the Wash's middle, and
-// never the road. Its border is pushed out by a pattern 0.6 to 3 m past the rule's edge and never falls short of it, so a
+// never the firm road, which reaches the drawn road's edge. Its border is pushed out by a pattern 0.6 to 3 m past the rule's edge and never falls short of it, so a
 // car never bogs before the sand the driver can see. The sand is pale and smooth beside the grey pebbled bed, with ripples
 // a hand apart near the car and sand waves a few metres apart; where it thins over the bed's grit at its border it is dark.
 // Ruts run in from the road where drivers cut the corner toward the camp and end in churned holes, and one car lies half
@@ -12,9 +14,8 @@
 import * as THREE from 'three';
 import {scrapNoise} from './scrap-look.js';
 import {GROUND_PHOTOS} from './scablands-ground-look.js';
-import {RIVER, RIVER_LAND, edgeWarp} from './scablands-regions.js';
+import {RIVER, RIVER_LAND, WASH_SOFT_RADIUS, edgeWarp} from './scablands-regions.js';
 import {ROAD_NET} from './scablands-road.js';
-import {NIGHT_1_ROAD_RISK} from './jobs/night-1-rule.js';
 import wreckShapes from './open/looks/rats-nest-wrecks.json' with {type: 'json'};
 
 // How far the drawn border may lie outside the rule's edge, in metres: never less than `near`, never more than `far`.
@@ -22,20 +23,20 @@ export const WASH_SAND_REACH = Object.freeze({near: .6, far: 3});
 // The sheet's grid, in metres, and how far it lies above the drawn bed (under the road's ribbon, which lies 6 cm up).
 const CELL = 1.25, LIFT = .035;
 
-// The roads that pass within reach of the Wash, as short stretches: a road is firm ground, never soft sand.
+// The roads that pass within reach of the Wash, as short stretches: a road is firm ground out to its drawn edge, never soft sand.
 function roadStretches(sand, reach) {
   const stretches = [];
   for (const road of ROAD_NET.roads) for (let i = 0; i + 1 < road.points.length; i++) {
     const a = road.points[i], b = road.points[i + 1];
-    const near = p => Math.hypot(p.x - sand.x, p.z - sand.z) < reach + road.halfWidth + Math.hypot(b.x - a.x, b.z - a.z);
-    if (near(a) || near(b)) stretches.push({a, b, halfWidth: road.halfWidth});
+    const near = p => Math.hypot(p.x - sand.x, p.z - sand.z) < reach + road.firmHalfWidth + Math.hypot(b.x - a.x, b.z - a.z);
+    if (near(a) || near(b)) stretches.push({a, b, halfWidth: road.firmHalfWidth});
   }
   return stretches;
 }
 
 // How many metres a place lies inside the rule's soft sand: positive inside, negative outside. It is the same ground
 // scablandsDriveAt calls 'river-bed-soft' and the Night 1 rule bogs a car on.
-export function washSandMargin(x, z, sand, {radius = NIGHT_1_ROAD_RISK.wash.sandRadius, river = RIVER_LAND,
+export function washSandMargin(x, z, sand, {radius = WASH_SOFT_RADIUS, river = RIVER_LAND,
   roads = roadStretches(sand, radius)} = {}) {
   const circle = radius - Math.hypot(x - sand.x, z - sand.z);
   const hit = river.nearest(x, z);
@@ -301,10 +302,11 @@ function halfBuriedWreck({at, heading, heightAt, sandLook}) {
   return {mesh, mound, map, geometry, drift, material};
 }
 
-// `danger` is Night 1's washDanger (src/world/jobs/night-1.js); `heightAt` the height of the drawn ground (the scene's
-// drawnGroundHeightAt), which in the river is the drawn bed itself.
+// `danger` is Night 1's washDanger (src/world/jobs/night-1.js, NIGHT_1_WASH_DANGER): the sand's middle and the way the drive
+// leaves it, which the ruts and the flow are laid from in every mode. `heightAt` is the height of the drawn ground (the
+// scene's drawnGroundHeightAt), which in the river is the drawn bed itself.
 export function createNight1Wash(danger, heightAt, {approach} = {}) {
-  const sand = danger.sand, radius = NIGHT_1_ROAD_RISK.wash.sandRadius, half = radius + WASH_SAND_REACH.far + 3;
+  const sand = danger.sand, radius = WASH_SOFT_RADIUS, half = radius + WASH_SAND_REACH.far + 3;
   const group = new THREE.Group();
   group.name = 'Night 1 Wash';
   const roads = roadStretches(sand, half);

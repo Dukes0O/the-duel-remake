@@ -59,6 +59,7 @@ import { createAmbientShading } from './ambient-shading.js';
 import { styleGhostVehicle } from './ghost-vehicle.js';
 import { renderedGroundHeight } from './rendered-ground.js';
 import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids } from './camera-clearance.js';
+import {FAR_CAMERA_RISE} from './world/far-side/far-side-join.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
 import {cabinetGoUp} from './world/open/parts/arcade.js';
 import {createTalkSpeakerLookup, mountTalkView, talkCameraPose, talkRoomPose} from './story/talk-view.js';
@@ -645,6 +646,7 @@ export function attachRenderer(host, app) {
     host.dataset.worldBuildMs=(performance.now()-buildStart).toFixed(0);firstWorldFrame=true;
   }
   const camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
+  let farSideJoinSeen = null; // FAR-REGION: the last join move the camera followed (state.farSideJoin.count)
   const cameraBodyTarget = new THREE.Vector3(), cameraBodyProjection = new THREE.Vector3();
   const rearKitForward = new THREE.Vector3();
   const nightWorldInput = {};
@@ -1044,12 +1046,15 @@ export function attachRenderer(host, app) {
       const aim = worldAtExtended(course, distance + (mode === 'hood' ? 42 : 26), lateral);
       lookTarget.set(aim.x, aim.y + (tall?1.65:1.05) + groundLift, aim.z);
       // EVERBURN-PLAY-FIXES: a world job's chase camera stands behind the car along the car's own facing, not along the oval.
-      if(st.arena?.mode==='world-job'&&(mode==='chase'||mode==='wide'||mode==='hood'&&carFightEnabled(app.duel))){
+      // FAR-REGION: the Far Side's drive is far from the oval, whose frame no longer points the way the car does, so its driver's
+      // seat looks along the car's facing too; and in its bore the camera stands on the bore's floor, not the hill above it.
+      const farSide=course.farSide===true;
+      if(st.arena?.mode==='world-job'&&(mode==='chase'||mode==='wide'||mode==='hood'&&(carFightEnabled(app.duel)||farSide))){
         const facing=facingChaseView({x:pp.x,y:pp.y+supportLift+(st.airHeight||0)*.65,z:pp.z},pp.heading+(st.headingError||0),
           {back:-back,height,ahead:mode==='hood'?42:26,aimHeight:tall?1.65:1.05});
         camTarget.set(facing.position.x,facing.position.y,facing.position.z);lookTarget.set(facing.target.x,facing.target.y,facing.target.z);
         const behind=course.nearest(camTarget.x,camTarget.z,distance);
-        camTarget.y=Math.max(camTarget.y,course.groundAt(behind.s,behind.lateral).y+.65);
+        camTarget.y=Math.max(camTarget.y,(farSide?course.groundAt(behind.s,behind.lateral,scablandsActorFeet(st,pp.y)+FAR_CAMERA_RISE):course.groundAt(behind.s,behind.lateral)).y+.65);
       }
       // BOWL-CAMERA: in a Show Night event the camera stands behind the way the truck is travelling, not the lap, and
       // rises over the walls and stands (src/bowl/bowl-camera.js). Drawing only: it reads the state and changes nothing.
@@ -1113,8 +1118,16 @@ export function attachRenderer(host, app) {
     const groundChase=!menu&&!st.onFoot&&['chase','wide'].includes(app.cameraMode||'chase')&&
       !deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&!yardHomePose&&!app.inspectionCamera;
     const cameraFeet=scablandsActorFeet(st,pp.y)+carShift(pp.x,pp.z,st,player), drawnGround=world?.userData?.drawnFeet?.groundAt??world?.userData?.drawnGroundHeightAt;
-    if(groundChase)raiseScablandsCamera(course,camTarget,player.position,cameraFeet,drawnGround);
+    const boreRise=course.farSide===true?FAR_CAMERA_RISE:0;
+    if(groundChase)raiseScablandsCamera(course,camTarget,player.position,cameraFeet,drawnGround,boreRise);
     camera.position.y-=machineLiftApplied;machineLiftApplied=0; // the height a big machine gave the camera last frame is not part of where it stands
+    // FAR-REGION: a car moved across the bore's join takes the camera with it, by the same offset, so that the camera does not
+    // swing through the hills to catch it up (src/world/far-side/far-side-step.js). Drawing only.
+    {
+      const join=st.farSideJoin,count=join?.count??0;
+      if(farSideJoinSeen!==null&&count>farSideJoinSeen&&join?.offset){camera.position.x+=join.offset.x;camera.position.y+=join.offset.y;camera.position.z+=join.offset.z;}
+      farSideJoinSeen=count;
+    }
     if (!ready || menu || st.onFoot || journeyView.camera || spurCamera || yardHomePose || deepPose || heliPose || rampCamera ||
         bowlShot?.hold === 'rexFall') camera.position.copy(camTarget);
     else {
@@ -1151,7 +1164,7 @@ export function attachRenderer(host, app) {
         pp.heading + (st.headingError || 0), mode === 'wide' ? 16 : (tall ? 12 : 8.7), height, st.airHeight || 0, st.airborne, landingBlend, dt,
         drawnGround || scablandsSurfaceHeightAt);
     } else landingBlend = 0;
-    if(groundChase)raiseScablandsCamera(course,camera.position,player.position,cameraFeet,drawnGround);
+    if(groundChase)raiseScablandsCamera(course,camera.position,player.position,cameraFeet,drawnGround,boreRise);
     const forgeHold = !menu && st.arena?.mode === 'world-job' && st.arena.worldJob?.arrivalHold;
     if (forgeHold) {
       const pose = forgeHoldView(player.position, forgePlan(), drawnGround || scablandsSurfaceHeightAt);
@@ -1427,8 +1440,8 @@ export function attachRenderer(host, app) {
     firstPersonOptions.active = !menu && st.onFoot && st.status === 'racing' &&
       (!!belt || !st.arena?.worldJob?.night2?.holstered);
     if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
-    // The kiln handoff and the mission board are watched with empty hands.
-    if (townStep?.kind === 'day-3-kiln' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
+    // The kiln handoff, the rides home on Bess and the mission board are watched with empty hands.
+    if (townStep?.kind === 'day-3-kiln' || townStep?.kind === 'day-3-ride' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
       firstPersonOptions.active = false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
