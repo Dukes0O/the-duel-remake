@@ -58,3 +58,7 @@ to 4 m elsewhere.
 
 **What to look at on the laptop:** the frame time in the valley and in the far tube; the fade at speed, both ways; the
 mud's darkness and the river's colour on the real graphics card; the chase camera in the bore at speed.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: slice 2 passes as a step. The car in the bore is drawn level and whole, the bore is dry, the minimap shows the region, the far mouth fades in, and the mud and track read as worked ground (4/5). The water is now dark and dull, darker than the grass, and at the ford it nearly disappears (3/5). Under a grey sky it should be a pale grey, a little lighter than its banks, with rain rings: slice 3's first item. These pictures used software graphics, so Claude drives the region on the laptop for frame time and colour.

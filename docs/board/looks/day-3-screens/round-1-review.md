@@ -20,3 +20,7 @@ memory-only saves, 1600 by 900). Before is ae143e445 (FIRST-CUT-PLAY round 1); a
 12. After: the same page on the panel.
 
 Verdict: the six mends read right in the game. A hand drive by a person, with a pad as well, is left.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes. The forge map stands beside the choices with its key (4/5). The cut's caption names W, S and the arrow keys (4/5). The results stand on a backed paper panel and read at once (4/5). Rell speaks at the kiln (4/5). The pad's hand drive waits for a pad and goes to What is left.

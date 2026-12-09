@@ -1,4 +1,4 @@
-// DAY-3-LOOKS: the tow at dawn (docs/board/cards/DAY-3-LOOKS.md, settled 9 December 2026). When Bess runs dry on Day 3
+// DAY-3-LOOKS: the tow at dawn (docs/story/day-3-looks.md, settled 9 December 2026). When Bess runs dry on Day 3
 // she is towed in at dawn, and what tows her is seen: the town's tow rig (the work vehicle of
 // src/town/content/work-vehicles.js, drawn from trucks-1.glb as the town's work vehicles are) drives ahead of her on her
 // road, facing the way she goes, with a tow bar from its hook to her front. The step moves Bess (`towRig` on the step marks

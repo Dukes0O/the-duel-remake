@@ -26,3 +26,7 @@ Moss's caption over tiles 1 to 6 is the riders' warning, which was up when Bess 
 
 Verdict: the four mends read right in the game. A hand drive by a person is left: the girder crossing from the car,
 the ships way and the tow.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes. The lobbed sack climbs into open sky where the player can follow it, and its burst is larger and paler (4/5). The ships stand on the ships way and read from the road (4/5). The town's tow rig brings Bess in (4/5), though the light reads as day rather than dawn. Bess stands at the forge (4/5). The dawn light goes to What is left.

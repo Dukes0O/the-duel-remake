@@ -1,5 +1,5 @@
 // DAY-3-LOOKS: the girder sack's lob and its burst, the ships on Day 3's ships way, the tow at dawn and its light, and
-// Bess in the forge yard (docs/board/cards/DAY-3-LOOKS.md, settled 9 December 2026). Memory-only saves.
+// Bess in the forge yard (docs/story/day-3-looks.md, settled 9 December 2026). Memory-only saves.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';

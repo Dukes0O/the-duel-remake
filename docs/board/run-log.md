@@ -385,3 +385,5 @@
 - 9 December 2026, 09:15: PAD-ARCADE-AND-PAUSE closed: a pad plays the arcade's games, and its pause reaches the whole game in any talk.
 - 9 December 2026, 09:17: QA-FACTORY-RECYCLE-JUNCTION closed: the lane integrator now removes a lane's node_modules junction in a way that works in Windows PowerShell 5 with no prompt, with three new cases in its test.
 - 9 December 2026, 09:15: TOWN-SWITCH-SPLIT closed: each town part takes the switch of the work that uses it (story-choices, the-dig, deck-town, the new wasteland-paints, people-harm); wasteland-town names only the town screen.
+- 9 December 2026, 09:21: DAY-3-LOOKS closed: Day 3's girder sack is lobbed into open sky and its burst is bigger, the ships stand on the ships way, the town's tow rig brings Bess in and Bess stands at the forge; the dawn light of the tow is left.
+- 9 December 2026, 09:21: DAY-3-SCREENS closed: the forge map stands beside Day 3's choices, the cut names its keys, the results stand on a paper panel and Rell speaks at the kiln; a hand drive with a pad is left.
