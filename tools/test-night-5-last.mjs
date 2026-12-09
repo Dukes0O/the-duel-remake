@@ -129,6 +129,12 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     const picture = rows['last-picture'];
     assert.equal(rows['last-dawn'].hearthEmbers, 1, 'the dawn shows a fire just caught in the hearth');
     assert.equal(picture.hearthEmbers, 1);
+    // Tin Town's forge (its flames, its glow) is drawn and run only while the car is near the town. After the road fight the car is
+    // out on the East Road, so the lit hearth showed a pot and a glow but never a flame: the picture brings the car back, behind the camera.
+    for (const row of [rows['last-dawn'], picture]) {
+      const car = row.chapterStage.carStart, pot = row.pot, apart = Math.hypot(car.x - pot.x, car.z - pot.z);
+      assert.ok(apart > 8 && apart < 45, 'the car is back in Tin Town, clear of the pot (' + apart.toFixed(1) + ' m) so the hearth fire is drawn');
+    }
     assert.equal(picture.potHeat, .92, 'the kiln pot beside the hearth is bright');
     assert.deepEqual(picture.dawnLamps, [], 'the raid took the lamps');
     assert.match(lines(picture), /one cold night/);

@@ -244,7 +244,11 @@ function endingPicture(chapter) {
     sceneLight: coldTown ? lamp(near(point, .2, 1.6), 5) : lamp(hearth, coldNight ? 12 : 25),
     camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: coldTown || coldNight ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
-    chapterStage: {...stage(cast), ...(quiet && {townGateOpen: false})}});
+    // Tin Town's hearth, its flames and its shacks are drawn and run only while the car is near the town. After the road fight the
+    // car is out on the East Road, so the lit hearth of a cold night showed its pot and glow but never a flame. The car comes back
+    // to the town for the picture, behind the camera (twice as far from the hearth as the camera, on the same line).
+    chapterStage: {...stage(cast, null, pose(near(point, (listener.x - point.x) * 2.4, (listener.z - point.z) * 2.4), point)),
+      ...(quiet && {townGateOpen: false})}});
 }
 
 function sharedRoad() {
