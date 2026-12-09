@@ -121,7 +121,7 @@ for (const [kind, sourceKind] of [['car', 'junkCar'], ['bus', 'bowlBus']]) {
   ok(inTheCrowd(course, state.bowlTow.things[prop.id]), 'it stays up there');
   ok(!towTargets(run.duel).some(entry => entry.id === prop.id), 'and cannot be hooked and paid again');
   equal(state.bowlNight.event.trickPopups[0].notice, 'INTO THE CROWD!', 'the pop-up says where it went');
-  ok(said(run, 'tow.car') && !state.bowlNight.towBonus, 'Big Mo remarks on it, and there is no bonus');
+  ok(said(run, `tow.${kind}`) && !state.bowlNight.towBonus, 'Big Mo remarks on it in its own words, and there is no bonus');
 }
 
 // The weight on the cable.
