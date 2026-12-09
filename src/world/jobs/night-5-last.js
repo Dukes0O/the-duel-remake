@@ -73,8 +73,8 @@ export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', ri
   ridersAgainLineId: 'night-5-road-riders-on-bess-again'});
 export const ROAD_WATCH_CAPTIONS = Object.freeze({
   [ROAD_WATCH.behindLineId]: 'Moss: Bess is falling behind, so get back to her before the furnace finds her.',
-  [ROAD_WATCH.ridersLineId]: 'Moss: Riders have jumped on Bess, so knock them off her before she wears out.',
-  [ROAD_WATCH.ridersAgainLineId]: 'Moss: More riders are on Bess, so clear them off her again.',
+  [ROAD_WATCH.ridersLineId]: 'Moss: There are riders on Bess, so drive at them before they burn her down.',
+  [ROAD_WATCH.ridersAgainLineId]: 'Moss: More riders are on Bess, so drive at them.',
 });
 
 export function night5RoadBattle(chapter) {
