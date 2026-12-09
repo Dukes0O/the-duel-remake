@@ -112,5 +112,6 @@ export function climbGoal(duel, actor, goal) {
   const here = placeOf(duel, actor);
   const near = Math.hypot(here.x - mouth.x, here.z - mouth.z) < 5 || actor.lateral <= ramp.to;
   const aim = near ? start : mouth;
-  return {x: aim.x, z: aim.z, speedMph: 26, boost: false, fixedLine: true};
+  // Slow at the head of the ramp: a truck coming along the stands too fast swings past the gap.
+  return {x: aim.x, z: aim.z, speedMph: actor.lateral > ramp.to - 2 ? 12 : 26, boost: false, fixedLine: true};
 }

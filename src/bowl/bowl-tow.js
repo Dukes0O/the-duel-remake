@@ -140,10 +140,22 @@ function emit(duel, phase, what) {
   duel.emit({bowlTow: {phase, what}, bowlTowCue: TOW_CUES[phase]});
 }
 
+// A thing let go in the air, or frozen there by a go reset, is set down on what is under it: the floor, or the
+// terraces, whose deck also runs over a gate's tunnel.
+function setDown(duel, id) {
+  const thing = duel.state.bowlTow.things[id];
+  if (!thing) return;
+  const course = duel.course;
+  const deck = inTheCrowd(course, thing) ? terraceHeight(course.features.bowl.outside, thing.lateral) : 0;
+  const rest = Math.max(deck, course.groundAt(thing.s, thing.lateral).y);
+  if (thing.y > rest + .05) place(duel, id, {...thing, y: rest});
+}
+
 function free(duel) {
   const tow = duel.state.bowlTow;
   // Off the cable a thing is solid again, where it lies.
   if (tow.id) {
+    if (tow.phase === 'towing') setDown(duel, tow.id);
     const thing = actorOf(duel.state, tow.id) ?? propsOf(duel.course).find(entry => entry.id === tow.id);
     if (thing) { delete thing.bowlTowed; delete thing.contactExempt; delete thing.bowlHooked; }
   }

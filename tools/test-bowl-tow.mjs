@@ -173,6 +173,22 @@ for (const [kind, sourceKind] of [['car', 'junkCar'], ['bus', 'bowlBus']]) {
   equal(delivered(run), [], 'letting go on the floor delivers nothing');
 }
 
+// Let go in the air, by G or by a go reset, the car comes down.
+{
+  const run = show(), {state, course} = run;
+  const prop = course.features.crushables.find(entry => entry.sourceKind === 'junkCar');
+  const kicker = course.features.ramps.find(ramp => ramp.id === 'jump-kicker');
+  move(course, prop, kicker.start - 8, 0);
+  place(run, kicker.start - 18, 0, [kicker.start, 0]);
+  press(run);
+  wait(run, .4);
+  const floor = () => course.groundAt(state.bowlTow.things[prop.id].s, state.bowlTow.things[prop.id].lateral).y;
+  Object.assign(state.bowlTow.things[prop.id], {y: floor() + 6});
+  prop.y = state.bowlTow.things[prop.id].y;
+  press(run);
+  ok(state.bowlTow.phase === 'idle' && Math.abs(prop.y - floor()) < .1, `it comes down (${prop.y.toFixed(2)} m up)`);
+}
+
 // Behind a solid the cable is caught and snaps.
 {
   const run = show(), {state, course} = run;
@@ -287,6 +303,18 @@ function lastTrucks(options = {}) {
   equal([delivered(run).length, state.bowlNight.towBonus ?? null], [0, null], 'but nothing was pulled into the crowd');
 }
 
+// A rival knocked out in a gate's tunnel is under the stands, not up in them.
+{
+  const run = lastTrucks(), {state, course} = run, outside = course.features.bowl.outside, truck = state.opponents[0];
+  const s = outside.gates[0].s, lateral = outside.wall + 5, y = course.groundAt(s, lateral).y;
+  run.standAtRamp(0);
+  Object.assign(truck, {s, prevS: s, lateral, prevLateral: lateral, groundHeight: y, _jumpY: y, combatWreckTimer: 0});
+  bowlHealthLoss(run.duel, truck, 2, 'player');
+  wait(run, .5);
+  ok(y < 1 && state.bowlNight.event.rivals[0].out && !state.bowlNight.event.rivals[0].downedInStands,
+    'no stands points down there, and the bonus is still to be won');
+}
+
 // A rival thrown up there with the driver on the floor drives back to the ramp and down.
 {
   const run = lastTrucks({cpuDifficulty: 'hard'}), {state, course} = run, outside = course.features.bowl.outside;
@@ -394,6 +422,14 @@ for (const [mph, up] of [[19, false], [32, true]]) {
   store.setItem = write;
   app.leaveShowNight('menu');
   ok(!app.towBonusPending(app.player.id) && scrap('Gratian') === held + BOWL_TOW_BONUS, 'leaving the night saves it');
+
+  // With other changes still waiting to be saved, the list that switching players writes keeps the bonus too.
+  app.profileSaved = false;
+  app._saveBowlProgress({registry: loadPlayers(store), changed: false,
+    mergeUnsaved: profile => payBowlTowBonus(profile, 5).profile});
+  ok(bowlTowBonusPaid(app.players.players.find(player => player.id === app.player.id).profile, 5) &&
+    bowlTowBonusPaid(app.profile, 5), 'the session and its list of players agree');
+  app.profileSaved = app._saveProfile();
 
   ok(app.addPlayer('Kyle').ok, 'a second player');
   const kyle = app.player.id, gratian = app.players.players.find(player => player.name === 'Gratian').id;
