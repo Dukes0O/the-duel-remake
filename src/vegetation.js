@@ -50,7 +50,8 @@ export function beechTreePlacements(course) {
     // ones. A course whose own hills are beech woods (`beech.farForest`, Skylark Downs) lets its far groves turn too.
     if (tree.farForest && spec.farForest!==true) continue;
     // On such a course a mature tree the circuit placed (`scenery.mature`, track-script-course.js) is a beech wherever
-    // it stands, at its own scale.
+    // it stands, at its own scale; one with a `crown` is drawn as an old beech's dome below, not by the kit.
+    if (tree.crown) continue;
     if (!tree.mature && !spec.groves.some(grove=>Math.abs(tree.s-grove.s)<=grove.reach) ||
         Math.abs(tree.off)<course.roadHalfWidthAt(tree.s)+Math.max(course.def.scenery.forest?.from??0,spec.setback??0)) continue;
     let hash=2166136261;
@@ -66,8 +67,11 @@ export function beechTreePlacements(course) {
 export function addPineTrees(group, trees, course, {kits} = {}) {
   if (!trees.length) return;
   const selected=beechTreePlacements(course), ids=new Set(selected.map(row=>row.scenery.id));
-  if (selected.length && kits?.status!=='ready') throw Error('Ardennes beech needs its prepared original track-kit owner.');
-  const allPines=selected.length?trees.filter(tree=>!ids.has(tree.id)):trees;
+  // Old beeches (`crown` on a mature tree, WHEEL-COURSES round 5): drawn as domes from the beech kit's own leaves.
+  const domes=usesBeeches(course)?trees.filter(tree=>tree.crown):[];
+  if ((selected.length || domes.length) && kits?.status!=='ready') throw Error('Ardennes beech needs its prepared original track-kit owner.');
+  const domed=new Set(domes.map(tree=>tree.id));
+  const allPines=selected.length||domes.length?trees.filter(tree=>!ids.has(tree.id)&&!domed.has(tree.id)):trees;
   // Far-band firs (60 m and more from every road) are drawn by their own light meshes below; the first band's cells
   // are exactly what they were before the far band existed.
   const farPines=allPines.filter(tree=>tree.farForest), pines=farPines.length?allPines.filter(tree=>!tree.farForest):allPines;
@@ -128,6 +132,36 @@ export function addPineTrees(group, trees, course, {kits} = {}) {
       group.add(crowns);
     }
   }
+  if (domes.length) {
+    const parts=kits.beechParts?.();
+    if (!parts) throw Error('Old beeches need the beech kit\'s leaves and bark.');
+    // The kit's leaves are tinted a bright, yellow summer green; an old beech's take a greyer green, and a dark heart
+    // fills the crown behind them, so it reads deep and dark.
+    const leaves=parts.leaves.clone(), underside=parts.underside.clone(),
+      heart=new THREE.MeshStandardMaterial({color:0x2c4522,roughness:1});
+    leaves.color.setHex(0x7a9466); underside.color.setHex(0x55703f);
+    for (const material of [leaves,underside]) material.userData={...material.userData,sharedAsset:false};
+    for (const crown of MATURE_BEECH_CROWNS) {
+      const shape=matureBeechCrown(crown), own=domes.filter(tree=>tree.crown===crown);
+      if (!own.length) { for (const geometry of Object.values(shape)) geometry.dispose(); continue; }
+      const looks=[[shape.trunk,parts.bark],[shape.heart,heart],[shape.leaves,leaves],[shape.underside,underside]];
+      for (const { key, entries } of vegetationCells(own, FAR_PINE_CELL_SIZE)) {
+        const meshes=looks.map(([geometry,material])=>new THREE.InstancedMesh(geometry,material,entries.length));
+        meshes.forEach((mesh,part)=>{mesh.name=`Old beech ${['trunks','hearts','leaves','undersides'][part]} ${crown} ${key}`;});
+        entries.forEach(({ feature: tree }, i) => {
+          object.position.set(tree.x, tree.y - .24, tree.z); object.rotation.set(0, tree.heading, 0); object.scale.setScalar(tree.scale); object.updateMatrix();
+          for (const mesh of meshes) mesh.setMatrixAt(i, object.matrix);
+          instances.set(tree.id, {tree, index:i, meshes, root:object.position.clone(), upright:object.matrix.clone(), progress:null});
+        });
+        for (const mesh of meshes) {
+          finishVegetationCell(mesh, key, entries);
+          // Old beeches stand 80 m and more from the road, beyond the sun's shadow box (45 m round the car).
+          mesh.castShadow = false; mesh.userData.vegetationCell.size = FAR_PINE_CELL_SIZE;
+          group.add(mesh);
+        }
+      }
+    }
+  }
   if (selected.length) {
     const byId=new Map(trees.map(tree=>[tree.id,tree]));
     for (const [index,row] of kits.placements.entries()) if (row.id==='ardennes-beech' && ids.has(row.scenery?.id)) {
@@ -180,6 +214,83 @@ export function addPineTrees(group, trees, course, {kits} = {}) {
     }
     if (changedKits) kits.refresh();
   };
+}
+
+// An old beech (WHEEL-COURSES round 5): the shape of a mature open-grown beech, not the kit's young tree scaled up.
+// The crown is a tall, full, rounded dome as broad as two thirds of the tree's height, built as a beech's crown
+// grows: rounded masses of leaves, one on top, a ring of four over the shoulders, five round the middle and five
+// low down, so its outline billows. `low` brings the crown down to an eighth of the height, as on the outside of a
+// clump where the light reaches the lower limbs; `high` starts it at a third, over a short grey trunk. A dark heart
+// fills each mass, so the crown is dense, and cards of the kit's own leaf sprays cover them, each turned to face out
+// of its mass, so the edge is ragged and leafy; each card is lit as part of its mass and of the whole dome, so the
+// sun lights the crown as rounded masses on one rounded form. Built for the kit's height at scale 1 (7.477 m), so a
+// tree's scale means the same height as the kit beech's.
+export const MATURE_BEECH_CROWNS = Object.freeze(['low', 'high']);
+export const MATURE_BEECH_TALL = 7.477;
+export function matureBeechLobes(crown) {
+  if (!MATURE_BEECH_CROWNS.includes(crown)) throw Error('An old beech\'s crown is low or high.');
+  const tall = MATURE_BEECH_TALL, base = (crown === 'low' ? .125 : .33) * tall, lobes = [];
+  // [height of the ring's centres, its distance from the trunk, the masses' radius, how many, turn]: in tree heights.
+  const rings = [[.755, 0, .19, 1, 0], [.655, .13, .17, 4, .4], [base / tall + (.96 - base / tall) * .45, .17, .15, 5, 1.1],
+    [base / tall + .13, .15, .13, 5, .2]];
+  for (const [height, out, radius, count, turn] of rings) for (let k = 0; k < count; k++) {
+    const angle = turn + k / count * Math.PI * 2 + .25 * Math.sin(k * 2.3 + turn * 5);
+    const wobble = 1 + .08 * Math.sin(k * 3.7 + turn * 3);
+    lobes.push({x: Math.sin(angle) * out * tall * wobble, y: height * tall, z: Math.cos(angle) * out * tall * wobble,
+      radius: radius * tall * (1 + .06 * Math.cos(k * 1.9 + turn))});
+  }
+  return {tall, base, lobes};
+}
+export function matureBeechCrown(crown) {
+  const {tall, base, lobes} = matureBeechLobes(crown), card = .12 * tall;
+  const centre = new THREE.Vector3(0, (tall + base) / 2, 0), half = tall / 3, reach = (tall - base) / 2;
+  const inside = (p, own) => lobes.some((lobe, i) => i !== own && p.distanceTo(new THREE.Vector3(lobe.x, lobe.y, lobe.z)) < lobe.radius * .92);
+  const heartParts = [], leafParts = [], undersideParts = [], p = new THREE.Vector3(), q = new THREE.Quaternion(),
+    up = new THREE.Vector3(0, 0, 1);
+  let n = 0;
+  lobes.forEach((lobe, own) => {
+    const heart = new THREE.IcosahedronGeometry(lobe.radius * .8, 1);
+    heart.translate(lobe.x, lobe.y, lobe.z); heartParts.push(heart);
+    // Points spread evenly over the mass's surface, as many as its size holds.
+    const count = Math.max(8, Math.round(4 * Math.PI * lobe.radius * lobe.radius / (card * card) * 2.2));
+    for (let i = 0; i < count; i++, n++) {
+      const y = 1 - 2 * (i + .5) / count, ring = Math.sqrt(1 - y * y), turn = i * 2.39996 + own;
+      const local = new THREE.Vector3(Math.cos(turn) * ring, y, Math.sin(turn) * ring);
+      p.set(lobe.x, lobe.y, lobe.z).addScaledVector(local, lobe.radius * (.96 + .08 * Math.sin(n * 4.3)));
+      if (inside(p, own) || p.y < base - .02 * tall) continue;
+      // Lit as part of its mass and of the whole dome.
+      const whole = new THREE.Vector3(p.x / half, (p.y - centre.y) / reach * .8, p.z / half).normalize();
+      const normal = local.clone().multiplyScalar(.6).addScaledVector(whole, .4).normalize();
+      for (const lean of [-.45, .45]) {
+        const g = new THREE.PlaneGeometry(card * (1 + .2 * Math.sin(n * 1.9 + lean)), card * .85);
+        g.rotateZ(n * 1.3 + lean * 2);
+        g.rotateX(lean); g.rotateY(lean * .7);
+        q.setFromUnitVectors(up, local); g.applyQuaternion(q);
+        g.translate(p.x, p.y, p.z);
+        const normals = g.attributes.normal;
+        for (let k = 0; k < normals.count; k++) normals.setXYZ(k, normal.x, normal.y, normal.z);
+        (normal.y < -.3 ? undersideParts : leafParts).push(g);
+      }
+    }
+  });
+  // A core fills the dome between its masses' hearts, so no sky shows through the middle of the crown; it stays
+  // inside the masses' leaves.
+  const coreFoot = base + .06 * tall, coreTop = .93 * tall, core = new THREE.IcosahedronGeometry(1, 2);
+  core.scale(.25 * tall, (coreTop - coreFoot) / 2, .25 * tall); core.translate(0, (coreTop + coreFoot) / 2, 0);
+  heartParts.push(core);
+  const heart = mergeGeometries(heartParts), leaves = mergeGeometries(leafParts), underside = mergeGeometries(undersideParts);
+  [...heartParts, ...leafParts, ...undersideParts].forEach(g => g.dispose());
+  // The heart is lit as the whole dome.
+  const position = heart.attributes.position, normals = heart.attributes.normal;
+  for (let k = 0; k < position.count; k++) {
+    const whole = new THREE.Vector3(position.getX(k) / half, (position.getY(k) - centre.y) / reach * .8, position.getZ(k) / half).normalize();
+    const own = new THREE.Vector3(normals.getX(k), normals.getY(k), normals.getZ(k));
+    own.multiplyScalar(.5).addScaledVector(whole, .5).normalize(); normals.setXYZ(k, own.x, own.y, own.z);
+  }
+  // The trunk: smooth and grey, a fortieth of the height across at the foot, up into the crown.
+  const trunk = new THREE.CylinderGeometry(.012 * tall, .02 * tall, base + .25 * tall, 10, 1, true);
+  trunk.translate(0, (base + .25 * tall) / 2, 0);
+  return {trunk, heart, leaves, underside};
 }
 
 // A far fir (ARDENNES-FAR-FOREST-LIGHT): the near fir's crown built from 7 tiers of 7 arms with two cards each (98

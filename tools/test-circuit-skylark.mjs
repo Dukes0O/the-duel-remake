@@ -19,7 +19,7 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createTrackKits} from '../src/track-kits.js';
-import {beechTreePlacements} from '../src/vegetation.js';
+import {beechTreePlacements, MATURE_BEECH_CROWNS, MATURE_BEECH_TALL, matureBeechCrown, matureBeechLobes} from '../src/vegetation.js';
 import {renderedGroundHeight} from '../src/rendered-ground.js';
 import {buildEnvironment, disposeTree} from '../src/world.js';
 
@@ -184,10 +184,12 @@ test('the downs: low round hills, beech woods with a few firs, hedges with broke
       assert.equal(course.groundAt(s, off).y, alpine.groundAt(s, off).y, `ground ${out} m out at ${s}`);
     }
   // Beech on the hills, a fir kept among every few: more than half the trees are beech, and between Ardennes' and
-  // Eifel's counts of beech, so the drawing cost stays where theirs is.
+  // Eifel's counts of beech, so the drawing cost stays where theirs is. The beeches are the kit's and the old beeches
+  // drawn as domes (their own test below) together.
   const beeches = beechTreePlacements(course), trees = course.features.trees.length;
-  assert.ok(beeches.length >= 300 && beeches.length <= 450, `beeches ${beeches.length}`);
-  assert.ok(beeches.length > 1.5 * (trees - beeches.length), `beeches ${beeches.length}, firs ${trees - beeches.length}`);
+  const beechCount = beeches.length + course.features.trees.filter(tree => tree.crown).length;
+  assert.ok(beechCount >= 300 && beechCount <= 450, `beeches ${beechCount}`);
+  assert.ok(beechCount > 1.5 * (trees - beechCount), `beeches ${beechCount}, firs ${trees - beechCount}`);
   for (const beech of beeches) assert.ok(Math.abs(beech.lateral) - road.halfWidthAt(beech.s) >= 16, 'beech beyond 16 m');
   // Hedges: every piece its own height and shade, with pieces missing, so the top is broken and the line has gaps.
   const hedges = SKYLARK_DOWNS.kitPlacements.filter(row => row.id === 'hedge-row');
@@ -346,6 +348,34 @@ test('a far wall stands only clear of the road it is built on: a reverse from th
   } finally { kits.dispose(); }
 });
 
+// The world as the game draws it: the kits load from their real files first; only the world's own canvas and
+// texture reads are stood in for. The caller disposes the world and its kits.
+const STAND_IN_CONTEXT = new Proxy({measureText: text => ({width: String(text).length * 8}),
+  createLinearGradient: () => ({addColorStop() {}}), createRadialGradient: () => ({addColorStop() {}}),
+  getImageData: () => ({data: new Uint8ClampedArray(4)}), createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})},
+{get: (target, key) => key in target ? target[key] : () => {}});
+async function drawWorld(drawn) {
+  globalThis.self ??= globalThis;
+  const loader = new GLTFLoader();
+  const kits = createTrackKits(drawn, {loadAsset: async path => {
+    const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  }});
+  assert.equal(await kits.ready, true, kits.error?.message);
+  const hadDocument = Object.getOwnPropertyDescriptor(globalThis, 'document'), load = THREE.TextureLoader.prototype.load;
+  globalThis.document = {createElement: () => ({width: 0, height: 0, getContext: () => STAND_IN_CONTEXT})};
+  THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
+  try {
+    return {world: buildEnvironment(drawn, {trackKits: kits}), kits};
+  } catch (error) {
+    kits.dispose();
+    throw error;
+  } finally {
+    THREE.TextureLoader.prototype.load = load;
+    if (hadDocument) Object.defineProperty(globalThis, 'document', hadDocument); else delete globalThis.document;
+  }
+}
+
 // The Ardennes beech kit, measured from its file: its height at scale 1, and how far its crown reaches from the trunk.
 async function beechKit() {
   globalThis.self ??= globalThis;
@@ -364,21 +394,53 @@ async function beechKit() {
   disposeTree(gltf.scene);
   return {tall, reach};
 }
+// An old beech's dome as drawn (vegetation.js `matureBeechCrown`), measured at scale 1: its top, its breadth both
+// ways, how far it reaches from the trunk, its lowest leaf, how far it reaches in each tenth of its height, and its
+// dark heart's triangles.
+function domeShape(crown) {
+  const parts = matureBeechCrown(crown), bands = Array(10).fill(0), heart = [];
+  let top = 0, lowest = Infinity, reach = 0;
+  const x = [Infinity, -Infinity], z = [Infinity, -Infinity];
+  for (const name of ['heart', 'leaves', 'underside']) {
+    const position = parts[name].attributes.position;
+    for (let i = 0; i < position.count; i++) {
+      const px = position.getX(i), py = position.getY(i), pz = position.getZ(i), out = Math.hypot(px, pz);
+      top = Math.max(top, py); reach = Math.max(reach, out);
+      if (name !== 'heart') lowest = Math.min(lowest, py);
+      x[0] = Math.min(x[0], px); x[1] = Math.max(x[1], px); z[0] = Math.min(z[0], pz); z[1] = Math.max(z[1], pz);
+      const band = Math.min(9, Math.floor(py / MATURE_BEECH_TALL * 10));
+      bands[band] = Math.max(bands[band], out);
+    }
+  }
+  const position = parts.heart.attributes.position, index = parts.heart.index;
+  for (let t = 0; t < (index ? index.count : position.count); t += 3)
+    heart.push([0, 1, 2].map(k => { const i = index ? index.getX(t + k) : t + k; return [position.getX(i), position.getY(i), position.getZ(i)]; }));
+  for (const geometry of Object.values(parts)) geometry.dispose();
+  return {top, width: x[1] - x[0], depth: z[1] - z[0], reach, lowest, bands, heart};
+}
+const inTriangle = (x, y, a, b, c) => {
+  const d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+  if (Math.abs(d) < 1e-12) return false;
+  const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / d, v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / d;
+  return u >= 0 && v >= 0 && u + v <= 1;
+};
 const segmentDistance = (p, a, b) => {
   const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
 };
 
 test('mature beeches: 15 to 25 m, on the swells and along a far wall, off every sight line into a braking point', async () => {
-  const {tall, reach} = await beechKit();
+  const {reach} = await beechKit();
   const mature = course.features.trees.filter(tree => tree.mature && tree.scale > 1);
-  const beeches = new Map(beechTreePlacements(course).map(row => [row.scenery.id, row]));
-  // Old beech, each at its own height, 15 to 25 m (to the centimetre the scale is written in).
+  const kitBeeches = new Set(beechTreePlacements(course).map(row => row.scenery.id));
+  const shapes = Object.fromEntries(MATURE_BEECH_CROWNS.map(crown => [crown, domeShape(crown)]));
+  // Old beech, each drawn as an old beech's dome (not the kit's young beech) at its own height, 15 to 25 m (to the
+  // centimetre the scale is written in). The next test shows each dome drawn at its tree's place and scale.
   assert.ok(mature.length >= 30, `mature beeches ${mature.length}`);
   for (const tree of mature) {
-    const height = tree.scale * tall;
+    assert.ok(MATURE_BEECH_CROWNS.includes(tree.crown) && !kitBeeches.has(tree.id), `${tree.id} is an old beech`);
+    const height = tree.scale * shapes[tree.crown].top;
     assert.ok(height >= 14.99 && height <= 25.01, `${tree.id} ${height.toFixed(2)} m tall`);
-    assert.equal(beeches.get(tree.id)?.scale, tree.scale, `${tree.id} is a beech at its own size`);
   }
   // Far from the road: 80 m or more beyond the nearest edge, 160 m on the inside of a corner, so none stands at a
   // corner's apex or where a car leaving the road could reach (a car is put back on the road at 78 m).
@@ -401,7 +463,9 @@ test('mature beeches: 15 to 25 m, on the swells and along a far wall, off every 
   assert.ok(byWall.length >= 8, `beside a far wall ${byWall.length}`);
   // Off the sight lines: the racing line brakes from the highest speed before each corner to the lowest in it. From
   // the racing line over the 300 m before that braking point, the line of sight to any place on the racing line
-  // between the braking point and the slowest place passes 2 m or more clear of every mature crown.
+  // between the braking point and the slowest place passes 2 m or more clear of every mature crown. The crown is
+  // measured as the kit beech's, which reaches further from the trunk than an old beech's dome.
+  for (const crown of MATURE_BEECH_CROWNS) assert.ok(shapes[crown].reach < reach, `the ${crown} dome reaches ${shapes[crown].reach.toFixed(2)} m`);
   const line = course.racingLine, step = 5, braking = [];
   const speed = s => line.speedAt(((s % road.length) + road.length) % road.length);
   for (let s = 0; s < road.length; s += step)
@@ -436,8 +500,91 @@ test('mature beeches: 15 to 25 m, on the swells and along a far wall, off every 
   assert.ok(withTrees.completed && withTrees.laps === 3);
   assert.deepEqual(withTrees.lapTimes, without.lapTimes);
   console.log(`mature beeches: ${mature.length} (${clumps.filter(clump => clump.length >= 3).length} clumps, ${byWall.length} by a wall), ` +
-    `${Math.min(...mature.map(tree => tree.scale * tall)).toFixed(1)} to ${Math.max(...mature.map(tree => tree.scale * tall)).toFixed(1)} m; ` +
+    `${Math.min(...mature.map(tree => tree.scale * shapes[tree.crown].top)).toFixed(1)} to ` +
+    `${Math.max(...mature.map(tree => tree.scale * shapes[tree.crown].top)).toFixed(1)} m; ` +
     `${braking.length} braking zones, ${lines} sight lines`);
+});
+
+test('old beeches: a full, rounded dome two thirds as broad as it is tall, the crown low on a clump\'s outer trees', async () => {
+  // Built for the kit beech's height at scale 1, so a tree's scale means the same height drawn either way.
+  const {tall, reach} = await beechKit();
+  assert.ok(Math.abs(MATURE_BEECH_TALL - tall) < .001, `the kit stands ${tall.toFixed(3)} m`);
+  for (const crown of MATURE_BEECH_CROWNS) {
+    const shape = domeShape(crown), widest = Math.max(...shape.bands);
+    // As tall as the kit beech, and as broad as about two thirds of that height, seen from any side.
+    assert.ok(shape.top > .98 * tall && shape.top <= tall + .01, `${crown}: top ${(shape.top / tall).toFixed(3)} of the kit`);
+    for (const across of [shape.width, shape.depth])
+      assert.ok(across / shape.top >= .62 && across / shape.top <= .76, `${crown}: ${(across / shape.top).toFixed(2)} as broad as tall`);
+    // A dome, not an umbrella: the crown is as full halfway up as at its widest, and rounds off to the top, where
+    // it is little more than half as broad (an umbrella's crown is broadest at the top and bare halfway up).
+    assert.ok(shape.bands[4] >= .85 * widest, `${crown}: ${(shape.bands[4] / widest).toFixed(2)} as broad halfway up`);
+    assert.ok(shape.bands[9] <= .6 * widest, `${crown}: ${(shape.bands[9] / widest).toFixed(2)} as broad at the top`);
+    // Reaching no further than the kit beech's crown, with which every distance rule is measured.
+    assert.ok(shape.reach < reach, `${crown}: reaches ${shape.reach.toFixed(2)} m`);
+    // Dense: seen from the front and from the side, the dark heart covers the middle half of the crown's breadth
+    // from just above its foot to near its top, so no sky shows through the leaves there.
+    const {base} = matureBeechLobes(crown), heart = shape.heart;
+    for (let y = base + .1 * tall; y <= .85 * tall; y += .05 * tall) {
+      const band = shape.bands[Math.min(9, Math.floor(y / tall * 10))];
+      for (let x = -.5 * band; x <= .5 * band + 1e-9; x += .05 * band)
+        for (const axis of [0, 2]) assert.ok(heart.some(([a, b, c]) => inTriangle(x, y, [a[axis], a[1]], [b[axis], b[1]], [c[axis], c[1]])),
+          `${crown}: a gap ${x.toFixed(2)} m across, ${y.toFixed(2)} m up`);
+    }
+  }
+  // The crown comes well down the trunk on the low form, to an eighth of the height; the high form starts it at a
+  // fifth to a third, over a short grey trunk.
+  const low = domeShape('low'), high = domeShape('high');
+  assert.ok(low.lowest <= .15 * tall, `low crown from ${(low.lowest / tall).toFixed(2)} of the height`);
+  assert.ok(high.lowest >= .2 * tall && high.lowest <= .35 * tall, `high crown from ${(high.lowest / tall).toFixed(2)} of the height`);
+  // On a clump's outer trees the crown is low: in every clump on the swells (trees within 35 m of each other, the
+  // wall's line left out), each tree but the one nearest the clump's middle has the low form.
+  const mature = course.features.trees.filter(tree => tree.mature && tree.scale > 1);
+  const farWall = SKYLARK_DOWNS.kitPlacements.filter(row => row.roadClear !== undefined).map(row => course.worldAt(row.s, row.lateral));
+  const clumps = [];
+  for (const tree of mature.filter(tree => course.farLandAt(tree.x, tree.z) >= 8 && !farWall.some(p => Math.hypot(p.x - tree.x, p.z - tree.z) < 7))) {
+    const clump = clumps.find(group => group.some(other => Math.hypot(other.x - tree.x, other.z - tree.z) < 35));
+    if (clump) clump.push(tree); else clumps.push([tree]);
+  }
+  let outer = 0;
+  for (const clump of clumps.filter(group => group.length >= 3)) {
+    const x = clump.reduce((sum, tree) => sum + tree.x, 0) / clump.length, z = clump.reduce((sum, tree) => sum + tree.z, 0) / clump.length;
+    const byMiddle = [...clump].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+    for (const tree of byMiddle.slice(1)) { assert.equal(tree.crown, 'low', `${tree.id} on a clump's outside`); outer++; }
+  }
+  assert.ok(outer >= 12, `outer trees ${outer}`);
+  // Drawn: every old beech once, as a dome of its own form at its own place and scale, in the kit beech's own
+  // leaves and bark; none of them is a kit beech.
+  globalThis.self ??= globalThis;
+  const {world, kits} = await drawWorld(course);
+  try {
+    const kitLeaves = kits.beechParts().leaves, drawn = new Map(), light = color => color.r + color.g + color.b;
+    const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), turn = new THREE.Quaternion(), scale = new THREE.Vector3();
+    world.traverse(node => {
+      // Behind the leaves, a heart darker than the kit's leaves, so the crown reads deep and dark green.
+      if (node.isInstancedMesh && /^Old beech hearts /.test(node.name))
+        assert.ok(light(node.material.color) < .6 * light(kitLeaves.color), 'a dark heart');
+      const form = /^Old beech leaves (low|high) /.exec(node.name)?.[1];
+      if (!node.isInstancedMesh || !form) return;
+      // A copy of the kit's leaf material: its own leaf sprays and cut-out.
+      const leaves = node.material;
+      assert.ok(leaves !== kitLeaves && leaves.name === kitLeaves.name && leaves.map === kitLeaves.map &&
+        leaves.alphaTest === kitLeaves.alphaTest, 'the kit beech\'s own leaves');
+      for (let i = 0; i < node.count; i++) {
+        node.getMatrixAt(i, matrix); matrix.decompose(position, turn, scale);
+        const tree = mature.find(item => Math.hypot(item.x - position.x, item.z - position.z) < .01);
+        assert.ok(tree && !drawn.has(tree.id), 'each old beech drawn once');
+        assert.equal(form, tree.crown, `${tree.id} in its own form`);
+        assert.ok(Math.abs(scale.x - tree.scale) < 1e-6 && Math.abs(scale.y - tree.scale) < 1e-6 && Math.abs(position.y - tree.y + .24) < 1e-3,
+          `${tree.id} at its own size, on its ground`);
+        drawn.set(tree.id, form);
+      }
+    });
+    assert.equal(drawn.size, mature.length, 'every old beech drawn');
+    for (const row of kits.placements) assert.ok(!drawn.has(row.scenery?.id), `${row.scenery?.id} is not a kit beech`);
+  } finally {
+    disposeTree(world);
+    kits.dispose();
+  }
 });
 
 test('the beech hedge beside Mast Rise: a ragged, leafy top over a dark foot, with gaps, after a wall', () => {
@@ -484,33 +631,8 @@ test('the pit lane shares the road surface, grip unchanged, and the start says T
     assert.deepEqual(course.surfaceAt(s, off), plain.surfaceAt(s, off));
   }
   // The drawn world: the pit lane is drawn in the road's own material, and only the gantry kit spans the line.
-  const context = new Proxy({measureText: text => ({width: String(text).length * 8}),
-    createLinearGradient: () => ({addColorStop() {}}), createRadialGradient: () => ({addColorStop() {}}),
-    getImageData: () => ({data: new Uint8ClampedArray(4)}), createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})},
-  {get: (target, key) => key in target ? target[key] : () => {}});
-  const hadSelf = Object.getOwnPropertyDescriptor(globalThis, 'self'), hadDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  const load = THREE.TextureLoader.prototype.load;
-  globalThis.self ??= globalThis;
-  const loader = new GLTFLoader(), worlds = [];
-  // The kits load from their real files first; only the world's own canvas and texture reads are stood in for.
-  const draw = async def => {
-    const drawn = new Course(def, 1989);
-    const kits = createTrackKits(drawn, {loadAsset: async path => {
-      const bytes = readFileSync(new URL('../public' + path, import.meta.url));
-      return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
-    }});
-    assert.equal(await kits.ready, true, kits.error?.message);
-    globalThis.document = {createElement: () => ({width: 0, height: 0, getContext: () => context})};
-    THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
-    try {
-      const world = buildEnvironment(drawn, {trackKits: kits});
-      worlds.push([world, kits]);
-      return world;
-    } finally {
-      THREE.TextureLoader.prototype.load = load;
-      if (hadDocument) Object.defineProperty(globalThis, 'document', hadDocument); else delete globalThis.document;
-    }
-  };
+  const hadSelf = Object.getOwnPropertyDescriptor(globalThis, 'self'), worlds = [];
+  const draw = async def => { const {world, kits} = await drawWorld(new Course(def, 1989)); worlds.push([world, kits]); return world; };
   try {
     const world = await draw(SKYLARK_DOWNS), legacy = await draw({...SKYLARK_DOWNS, finishBanner: undefined});
     const pit = world.getObjectByName('pit-lane-road');
