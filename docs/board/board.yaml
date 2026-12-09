@@ -1458,6 +1458,18 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
 
+  - id: RADIO-RAID-MATCHES-DEFENCE
+    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: ["RADIO-HOME-KEEPERS"]
+    locks: []
+    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
+
   - id: RADIO-HOME-TIMBER
     title: "The radio, home: timber builds a braced gate, firing steps, the gatehouse and a tall tower that works the egg thrower"
     owner: "claude-cloud"
