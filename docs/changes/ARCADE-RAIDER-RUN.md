@@ -82,3 +82,26 @@ as far (1 gave 21 clears of 24, too easy; 1.5 gave 15; 2 gave 6), and the star m
 (at 24 a clear earned 57 stars, below the suite's 60). Now: the human-like player clears 13 of 24, the perfect player
 8 of 8, the same human-like player with upgrades bought 12 of 12, and a clear earns 72 stars. No check was loosened;
 the suite's bounds and the bots were only scaled by `ACROSS`.
+
+## The independent review of keeping progress
+
+One independent reviewer (a separate Claude agent, given only the commit, using memory-only stand-in storage, touching
+no real save) read c7663b6ac and passed it, with six small findings. I fixed all six before handing back (f636fca6e),
+the reviewer read the fixes and found one more (a `getItem` that throws let a keep write over the other seven
+players), I fixed that (433fa5198), and the reviewer passed the final state. What was found and fixed:
+
+- **A late record could wipe progress.** The game takes its record only in the first 0.6 s; had the cabinet's record
+  arrived later, the go would have played from nothing and its first keep would have written over the stars and
+  upgrades kept. Now, in a cabinet, the go waits at its start until the record comes (the cabinet always sends one,
+  null for new initials) and keeps nothing until then; if none comes within 3 s of play it plays on and keeps nothing.
+- **One damaged player's record lost all eight**: the entry is now cleaned as it is read, keeping every good record.
+- **A tampered count** (`next` behind the players' numbers, or at the largest safe number) could evict the record just
+  written or make the entry unreadable: the entry is renumbered on reading, so neither can happen.
+- **A read that throws** let a keep write an entry of one: a keep now writes nothing when the storage would not be read.
+- **A very wide record** was walked to its end before being refused: each key now counts against the length as read.
+- **The checks**: section 18 now checks a keep from an earlier go's frame, all eight initials kept, a tampered entry
+  of 52 players, a throwing storage, and that no game's id could make its board key another's progress key.
+
+What is left as it is, on purpose: an entry that is not JSON at all reads as empty and the next keep writes afresh,
+the way the boards already behave. The game's wait for its record is checked by reading `main.js`, not by playing it in
+a cabinet; a browser check of that is a leftover.
