@@ -130,6 +130,14 @@ finishes three laps at a child's pace with no crash and no reset); `test-track-s
 start, The Brow, the Dew Pond braking point and Beacon (the fastest corner), by a picture scenario
 `circuit-skylark-views`.
 
+## Claude answers, 9 December 2026
+
+**Round 5's reference beside the beech clump** (the question was `docs/board/questions/WHEEL-COURSES.md` on
+`cloud/WHEEL-COURSES`, removed in the commit that records this answer). The pick stands: the sheet sets a drawn
+proportion guide beside the zoomed crop of a clump, labelled "drawn guide, not a photograph". No photograph-style
+reference will come from the laptop. The guide is enough to judge the crown's shape, and the director checks the trees
+by eye on the hand drive.
+
 ## Checks
 
 The four guards; `test-course-kit`; `tools/test-circuits.mjs` (run it by hand: the lane tier misses it after a road

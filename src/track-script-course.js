@@ -362,7 +362,8 @@ function scatterScenery(course) {
   const shoreForest = course.def.scenery?.shoreForest;
   if (shoreForest) plantBand(shoreForest, makeRng(0x73686f ^ (course.def.stage + 1) * 0x2545f491), 'shore-forest',
     {zones: shoreForest.clear ?? [], drawnGround: true});
-  // Mature trees (`scenery.mature: { clear, trees: [{ s, lateral, scale, angle, clear }] }`, WHEEL-COURSES round 4):
+  // Mature trees (`scenery.mature: { clear, trees: [{ s, lateral, scale, angle, clear, crown }] }`, WHEEL-COURSES rounds
+  // 4 and 5):
   // trees a circuit places one by one, each at its own scale (a mature beech 15 to 25 m tall, or a small one in a
   // hedge), on the drawn ground. A tree is planted only where it stands at least `clear` (its own, or the list's)
   // beyond the edge of the road nearest it on the course being built:
@@ -376,6 +377,11 @@ function scatterScenery(course) {
     if (Math.abs(n.lateral) - course.roadHalfWidthAt(n.s) < (row.clear ?? mature.clear)) return;
     const tree = add(`mature-${index}`, 'tree', row.s, row.lateral, .23 * row.scale, .23 * row.scale, row.angle ?? 0, { scale: row.scale });
     tree.y = renderedGroundHeight(course, tree); tree.farForest = true; tree.mature = true;
+    // `crown` (`low` or `high`): an old beech, drawn as one (vegetation.js `matureBeechCrown`) on a course of beeches.
+    if (row.crown !== undefined) {
+      if (row.crown !== 'low' && row.crown !== 'high') throw Error(`Mature tree ${index}: crown is low or high.`);
+      tree.crown = row.crown;
+    }
     f.trees.push(tree);
   });
   // `scenery.onDrawnGround` (KOGANE-PASS-C6): on steep switchbacks the ground drawn beside the road can lie tens of
