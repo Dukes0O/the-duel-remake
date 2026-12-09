@@ -1,14 +1,14 @@
 import {applyChoice, hearthHeatNeeded, ledgerPageData} from '../../story/ledger.js';
 import {day4Dot, day4DotReply, day4FriendScene, day4Gate, day4Kiln, day4Odessa, day4OutingScene, day4Pie,
   day4PlateLine, day4RaidIntro, day4Rule, day4RuleReply, day4School, day4SchoolRefusal, day4Ships,
-  day4ShipsBroken, day4ShipsSurround, day4TowerKeeper, day4TowerSite, day4Woodpile} from '../../story/scenes/day-4.js';
-import {advanceFordGuide, day3Job, day3Riders} from './day-3.js';
+  day4ShipsBroken, day4ShipsSurround, day4ShipsThanks, day4TowerKeeper, day4TowerSite, day4Woodpile} from '../../story/scenes/day-4.js';
+import {advanceFordGuide, day3Job, day3Riders, shipsCamera} from './day-3.js';
 import {day3HasWatch, day3RaidCount} from './day-3-rule.js';
-import {pathLength} from '../scablands-ways.js';
+import {pathLength, sliceLine} from '../scablands-ways.js';
 import {applyDay4Raid, finishDay4, prepareDay4Evening} from './day-4-close.js';
 import {createDay4, day4Friends, day4Promise, day4TowerKeepers, answerDay4, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing} from './day-4-rule.js';
-import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsStep} from './day-4-outing.js';
+import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsPot, day4ShipsStep} from './day-4-outing.js';
 import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTunnelSegments, mesaTrouble,
   pendingMesaAnswer, settleMesaAtDusk} from './day-3-mesa-rule.js';
 import {mesaRadioScene} from './day-3-mesa.js';
@@ -217,15 +217,18 @@ function gasPick(ledger) {
     choices: roads.map(([id, words]) => ({id, words}))};
 }
 
-function prepareStep(worldJob, chapter, upcoming, next) {
+function prepareStep(worldJob, chapter, upcoming, next, difficulty) {
   const {id} = upcoming;
+  if (id === 'ships-drive' || id === 'ships-breakout') return {...upcoming, ...day4ShipsPot(difficulty)};
   if (Object.hasOwn(asks, id)) return {...upcoming, scene: asks[id](chapter)};
   if (id === 'ships-surround') return {...upcoming, scene: day4ShipsSurround(chapter.roadFriend)};
   if (id === 'tower-site') return {...upcoming, scene: day4TowerSite(chapter.ledger)};
   if (id === 'tower-keeper') return {...upcoming, scene: day4TowerKeeper(chapter.ledger)};
   if (id === 'gas-pick') return {...upcoming, scene: gasPick(chapter.ledger)};
   if (id === 'rule-reply') return {...upcoming, scene: day4RuleReply(chapter.rule)};
-  if (id === 'kiln-count') return {...upcoming, embers: chapter.gas?.baked ?? 0};
+  // DAY-4-SHIPS: the cut from the ships brings the car home with the player, to the car's place at Tin Town's gate.
+  if (id === 'kiln-count') return {...upcoming, embers: chapter.gas?.baked ?? 0,
+    ...(chapter.outing === 'ships' && {chapterStage: {...upcoming.chapterStage, carStart: NIGHT_2_SITES.car}})};
   if (id === 'kiln') return {...upcoming, scene: day4Kiln(chapter.gas, hearthHeatNeeded(chapter.ledger)),
     then: chapter.ledger.marks.includes('imre-promise-broken') ? 'ships-broken' : 'rule'};
   if (id === 'pie') return {...upcoming, scene: day4Pie(chapter.ledger)};
@@ -287,7 +290,7 @@ function resumeMesa(worldJob, chapter, previous, next) {
   return chapter;
 }
 
-function advanceDay4(worldJob, previous, next) {
+function advanceDay4(worldJob, previous, next, {difficulty = 'medium'} = {}) {
   const step = worldJob.job.steps[previous];
   let chapter = worldJob.chapter;
   const selected = next.events.find(event => event.type === 'talkChoice')?.id;
@@ -324,7 +327,7 @@ function advanceDay4(worldJob, previous, next) {
     let upcoming = next.steps[next.stepIndex];
     const returningFromMesa = step.id === 'mesa-interrupt';
     if (upcoming.id === 'kiln-count') chapter = prepareDay4Evening(chapter, {holds: worldJob.open?.holds});
-    if (!returningFromMesa) upcoming = prepareStep(worldJob, chapter, upcoming, next);
+    if (!returningFromMesa) upcoming = prepareStep(worldJob, chapter, upcoming, next, difficulty);
     replaceStep(next, upcoming.id, upcoming);
     if (upcoming.kind === 'day-3-road') chapter = {...chapter, activeGas: upcoming.id};
     if (upcoming.chapterStage) chapter = {...chapter, night: upcoming.chapterStage.light === 'dark'};
@@ -373,6 +376,12 @@ function copiedGasSteps(base, ledger) {
     copy('home', 'kiln-count'), day4TunnelGasStep(ledger)];
 }
 
+// DAY-4-SHIPS: Imre's thanks looks at the ships from the road's last 34 m, the ring's edge, as Day 3's ships talk does.
+function shipsThanksCamera(ships) {
+  const points = ships.path.map(row => row.position), end = pathLength(points);
+  return shipsCamera(sliceLine(points, end - 34, end - 33)[0]);
+}
+
 export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
   const chapter = createDay4(world), {ledger, queue} = chapter;
   const day3 = day3Job(seed, {world, snapshot});
@@ -392,7 +401,7 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
       action('odessa', 'woodpile'), action('woodpile', day4Promise(ledger, IMRE_PROMISE) ? 'ships-radio' : 'outing'),
       talk('ships-radio', day4Ships, 'outing'), action('outing', 'kiln-count'),
       action('tower-site', 'tower-keeper'), action('tower-keeper', 'haul-girders'), action('friend', 'kiln-count'),
-      ships,
+      ships, talk('ships-thanks', day4ShipsThanks, 'kiln-count', {sceneCamera: shipsThanksCamera(ships)}),
       action('ships-surround', 'kiln-count', {potOnCar: true}),
       {...ships, id: 'ships-breakout', breakingOut: true, chapterStage: null},
       day4GirdersStep(), day4CraneStep(), action('gas-pick', 'day-4-gas-well'),

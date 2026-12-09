@@ -60,7 +60,7 @@ const boatLamp = {id: 'ships-watch-lamp', position: {...night2Point(shipsAt.x + 
 // is seen from behind the car, looking along the way at the middle of the three hulls, narrowed (`fov`) and turned down
 // `down` radians, so that the ships stand above the radio's panel instead of behind it.
 export const DAY_3_SHIPS_CAMERA = Object.freeze({back: 10, up: 4.5, fov: 24, down: 6 * Math.PI / 180});
-const shipsCamera = start => {
+export const shipsCamera = start => {
   const middle = LAND.at('ships-in-sand', 0, 25), length = Math.hypot(middle.x - start.x, middle.z - start.z);
   const dx = (middle.x - start.x) / length, dz = (middle.z - start.z) / length, {back, up, fov, down} = DAY_3_SHIPS_CAMERA;
   const position = night2Point(start.x - dx * back, start.z - dz * back);

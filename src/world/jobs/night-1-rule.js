@@ -164,7 +164,7 @@ export function stepNight1Drive(step, state, view, dt = 0) {
     difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: Math.max(view.hitKmh ?? 0, view.night1SheetHit ?? 0),
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
-    difficulty: view.difficulty, severeHit: view.severeHit,
+    difficulty: view.difficulty, severeHit: view.severeHit, ...(step.coldFactor !== undefined && {coldFactor: step.coldFactor}),
     ...(view.night1EastRiderHit && view.difficulty === 'easy' ? {
       hitHeatScale: NIGHT_1_ROAD_RISK.pursuit.easyHitHeatScale,
       hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap,

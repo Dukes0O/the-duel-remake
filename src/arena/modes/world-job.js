@@ -458,9 +458,11 @@ export function initializeWorldJob(duel, definition) {
   // DAY-3-LOOKS: with story-day-3 on and Deck Town off, Day 3 stands the three ships of the Ships in the Sand beside its
   // ships way, drawn and solid, and no other job has them. Their collision data is loaded with the page (src/main.js); a
   // Day 3 started before it is loaded has no ships, never ships that cannot be hit.
-  const shipsDrawn=!shipsEnabled&&!!duel.course.def?.scablands&&duel.featureFlags?.enabled('story-day-3')===true;
+  // DAY-4-SHIPS: Day 4's ships outing ends beside them, so Day 4 stands them too, with the same solids.
+  const shipsDrawn=!shipsEnabled&&!!duel.course.def?.scablands&&
+    (duel.featureFlags?.enabled('story-day-3')===true||duel.featureFlags?.enabled('story-day-4')===true);
   setScablandsShipsDrawn(shipsDrawn);
-  if(shipsDrawn&&definition.id==='story-day-3'&&shipsSolidsReady())worldJob.day3Ships={solidsReady:false};
+  if(shipsDrawn&&['story-day-3','story-day-4'].includes(definition.id)&&shipsSolidsReady())worldJob.day3Ships={solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed, undefined, {underTheWall: wallTownEnabled(duel.featureFlags)});
     if (release.wallTown) {
