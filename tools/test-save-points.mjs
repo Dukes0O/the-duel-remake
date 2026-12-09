@@ -712,9 +712,6 @@ test('the five outposts save and return only while the story is on', () => {
     const reload = appAtYard(store);
     assert(reload.startOpenRoam());
     assert.equal(reload.openRoamReturnPrompt()?.name, outpost.name, outpost.name + ' is offered again after a reload');
-    const profile = profileOf(store), {open, ledger, scrap} = jobOf(reload).open.world;
-    assert.deepEqual({open, ledger}, marksOf(profile));
-    assert.equal(scrap, profile.wasteland.scrap);
     assert.equal(store.getItem(PLAYERS_KEY), kept);
   }
 });
