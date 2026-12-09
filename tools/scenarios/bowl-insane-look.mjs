@@ -108,7 +108,7 @@ export async function run(context) {
       Object.assign(truck, {s, prevS: s, lateral, prevLateral: lateral, speedMph: 0, pushVelocity: 0, groundHeight: y, headingError: 0});
     }); }`;
   const aim = (sight, shots) => driver(`{throttle: 0, brake: 0, steer: 0, sight: ${sight}, sightYaw: 0, sightPitch: -.02, shots: ${shots}, skips: 0}`, hold);
-  await context.evaluate(place(46, 0, 90, 0));
+  await context.evaluate(place(46, 0, 70, 0));
   await context.evaluate(aim(true, 0));
   await context.evaluate(drawFrames);
   await picture(context, 'insane-look-sight');
