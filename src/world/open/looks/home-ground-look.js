@@ -18,7 +18,7 @@ import {orderBoardSpot, sameBraceTarget, braceStore} from '../home-rule.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scrapBuilder, yardSurface} from '../../scablands-yard-look.js';
-import {createHaulLoadLook} from '../../../town/view/haul-load-look.js';
+import {createHaulLoadLook} from '../../../vehicles/view/haul-load-look.js';
 import {createStoryPeople} from '../../jobs/story-people.js';
 import {createStoryPeopleView} from '../../story-people-view.js';
 import {BOX_HOLDS, HOME_BOX, HOME_BUILDS, HOME_CREW_STROKE_SECONDS, HOME_LOAD_STACK, HOME_CORNER, HOME_PANELS, HOME_PIECES, HOME_STEP, HOME_TANK} from '../content/home-ground.js';

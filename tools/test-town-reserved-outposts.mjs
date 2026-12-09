@@ -5,13 +5,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createTown, deserializeTown, dispatchTownCommand, serializeTown} from '../src/town/index.js';
-import {OUTPOSTS_WORLD, OUTPOST_GROUND_MARGIN} from '../src/town/content/outposts-world.js';
+import {OUTPOSTS_WORLD, OUTPOST_GROUND_MARGIN} from '../src/world/neighbours/content/outposts-world.js';
 import {TOWN_NEIGHBOURS} from '../src/town/content/neighbours.js';
-import {townOutpostWorld} from '../src/town/town-outpost-world.js';
-import {thingPoint} from '../src/town/town-world-things.js';
+import {townOutpostWorld} from '../src/world/neighbours/town-outpost-world.js';
+import {thingPoint} from '../src/world/neighbours/town-world-things.js';
 import {createTownWorld} from '../src/town/town-world.js';
 import {cellIsReserved, RESERVED_GROUND_SENTENCE, reservedGroundSentence, SCABLANDS_TOWN_REGION, TOWN_CELL_METRES}
-  from '../src/town/town-world-data.js';
+  from '../src/machines/work/town-world-data.js';
 
 let checks = 0;
 const check = (value, message) => { assert.ok(value, message); checks++; };

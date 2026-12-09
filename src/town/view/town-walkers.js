@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {makeRng} from '../../rng.js';
-import {TOWN_CELL_METRES} from '../town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {WILDLIFE_MODELS, WILDLIFE_MODEL_DIR} from '../../wildlife-models.js';
 

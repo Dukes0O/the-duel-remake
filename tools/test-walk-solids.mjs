@@ -22,7 +22,7 @@ import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
 import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {NIGHT_2_SITES as town} from '../src/world/jobs/night-2-sites.js';
-import {thingPoint} from '../src/town/town-world-things.js';
+import {thingPoint} from '../src/world/neighbours/town-world-things.js';
 import {yardPlan} from '../src/world/scablands-yard-look.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 

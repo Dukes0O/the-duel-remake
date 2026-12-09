@@ -47,7 +47,7 @@ export const FAR_LAND = freeze({
   rimCentre: freeze({x: 40, z: 40}), rimX: 780, rimZ: 600, rimStart: .78, rimRun: .3,
   bounds: freeze({minX: -900, maxX: 900, minZ: -900, maxZ: 900}),
   // The river: half its width, its depth in the middle, and the ford's.
-  riverHalfWidth: 6, riverDepth: .85, fordDepth: .25, fordReach: 9,
+  riverHalfWidth: 6, riverDepth: .85, fordDepth: .25, fordReach: 9, bankFoot: 1.2,
   trackHalfWidth: 3.5,
 });
 
@@ -165,16 +165,20 @@ function channel(height, x, z, river) {
   if (d > w + 30) return height;
   const fromFord = Math.hypot(x - FAR_FORD.x, z - FAR_FORD.z);
   const depth = FAR_LAND.riverDepth + (FAR_LAND.fordDepth - FAR_LAND.riverDepth) * (1 - smooth((fromFord - FAR_LAND.fordReach) / 8));
-  const bank = river.y + .22 + .3 * Math.max(0, d - w);
-  if (d < w) return river.y - depth * (1 - (d / w) ** 2) - .04;
+  // The bank climbs .3 in 1 from a hand above the water. In its first `bankFoot` metres it comes down to meet the bed, so that
+  // the shore is one slope through the water's edge (slice 1 left a 0.26 m step there, which the water showed as a hard line).
+  if (d < w) return river.y - .04 - depth * (1 - (d / w) ** 2);
+  const bank = river.y + .22 + .3 * (d - w) - .26 * (1 - smooth((d - w) / FAR_LAND.bankFoot));
   return Math.min(height, bank);
 }
 
-// The Top Pond's basin: dished under its water.
+// The Top Pond's basin: dished under its water, and its shore going on at the dish's own slope until it meets the shelf, so
+// that the shore is one smooth slope (slice 1 stepped a metre from the dish's rim up to the shelf).
+const POND_DEPTH = 2.6, POND_RIM = FAR_LAND.pondWater - .05, POND_SHORE = 2 * POND_DEPTH / FAR_LAND.pondBasin;
 function basin(height, x, z) {
   const r = Math.hypot(x - POND.x, z - POND.z);
-  if (r >= FAR_LAND.pondBasin) return height;
-  return Math.min(height, FAR_LAND.pondWater - 2.6 * (1 - (r / FAR_LAND.pondBasin) ** 2) - .05);
+  if (r >= FAR_LAND.pondBasin) return Math.min(height, POND_RIM + POND_SHORE * (r - FAR_LAND.pondBasin));
+  return Math.min(height, POND_RIM - POND_DEPTH * (1 - (r / FAR_LAND.pondBasin) ** 2));
 }
 
 /** The Far Side's ground height (world metres) at (x, z) in its own frame. */

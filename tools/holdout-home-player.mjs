@@ -1,3 +1,4 @@
+import {pathToFileURL} from 'node:url';
 // RADIO-HOLDOUT-HOME: the measurement's player at Home Ground (the card's Design, "The measurement's player at Home
 // Ground"). The probe home (a closed fence with its gate shut, a finished coop, shed and tower, no Finch) meets a raid at
 // a Road Rats' word through the real raid rule and Home Ground's mover, and a scripted player defends it with the game's
@@ -266,7 +267,7 @@ export function measureHome(word, difficulty, seeds = 100, options = {}) {
     `${JSON.stringify(rows.filter(row => row.outcome !== 'won').reduce((m, row) => ({...m, [row.reached]: (m[row.reached] ?? 0) + 1}), {}))}`};
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [word = 'Raiding', difficulty = 'medium', seeds = '20'] = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
   const result = measureHome(word, difficulty, Number(seeds));
   console.log(process.argv.includes('--json') ? JSON.stringify({wins: result.wins, line: result.line}) : result.line);

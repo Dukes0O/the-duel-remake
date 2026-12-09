@@ -7,8 +7,8 @@ import {createGroundEdit} from '../world/ground-edit.js';
 import {createGroundTunnels} from '../world/ground-tunnels.js';
 import {HILLS} from '../world/scablands-height.js';
 import {borerApprenticeControls, borerCutLesson, borerHasFace, createBorerState, stepBorer} from './borer.js';
-import {advanceDelegatedWork, canDelegate, recordBorerLesson} from '../town/town-apprentices.js';
-import {createWorkOrder} from '../town/town-work.js';
+import {advanceDelegatedWork, canDelegate, recordBorerLesson} from './work/town-apprentices.js';
+import {createWorkOrder} from './work/town-work.js';
 import {resetScablandsGroundEdit, scablandsNaturalHeightAt, setScablandsGroundEdit} from '../world/scablands-ground.js';
 import {SCABLANDS_PLACES} from '../world/scablands.js';
 import {solidsNear} from '../world/scablands-solids.js';
@@ -153,7 +153,7 @@ const suppliedGroundWork = new WeakMap();
 
 /** Use the player's current difficulty for this visit, without reading a save. */
 export function createDigSandboxForApp(app) {
-  return createDigSandbox({playerId:app?.player?.id ?? 'player', easy:app?.cpuDifficulty === 'easy', town:(app?._switches?.() ?? app?.duel?.featureFlags)?.enabled('wasteland-town') === true});
+  return createDigSandbox({playerId:app?.player?.id ?? 'player', easy:app?.cpuDifficulty === 'easy', town:(app?._switches?.() ?? app?.duel?.featureFlags)?.enabled('the-dig') === true});
 }
 
 /** Make the free yard simulation. This module has no DOM, renderer or career-save access. */

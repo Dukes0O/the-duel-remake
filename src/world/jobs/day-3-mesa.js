@@ -28,7 +28,8 @@ export function mesaSteps(ledger) {
       'mesa-bore', site),
     {id: 'mesa-bore', kind: 'mesa-bore', then: 'mesa-finisher', stationary: true, showMesa: true,
       chapterStage: {...site.chapterStage, footStart: null, carStart: foot},
-      what: 'Raise the thrust lever to cut, lower it to clear a stall, and use the slope controls to follow the survey.'},
+      // The road line names the player's own keys for these (mesaCutWords in src/world/world-hud.js); this fallback shows only when those names cannot be read, so it names no key.
+      what: 'Raise the thrust lever to cut, lower it to clear a stall, and follow the survey with the slope controls.'},
     talk('mesa-finisher', finishers[who], 'mesa-dusk', site),
     talk('mesa-dusk', [], 'done'),
   ];

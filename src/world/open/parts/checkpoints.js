@@ -26,7 +26,7 @@ function mastheadPreview(world, view, point, camps, inside) {
       Math.cos(Math.atan2(row.position.x - point.x, row.position.z - point.z) - heading) > .65)
     .sort((a, b) => a.distance - b.distance);
   return early.find(({row}) => drawCheckpoint(row, world, (world.open.crossings[row.id] ?? 0) + 1,
-    {difficulty: view.difficulty, camps}))?.row.position ?? null;
+    {difficulty: view.difficulty, camps, partsAboard: view.trade?.partsAboard === true}))?.row.position ?? null;
 }
 
 const REST_NIGHT = 'checkpoint/rest-night-';
@@ -110,7 +110,8 @@ export const checkpointsPart = {
     if (!isArmed(inside, world, friendly)) return {state: next, choices, requests};
     const number = (world.open.crossings[inside.id] ?? 0) + 1;
     const effects = [{type: 'crossing', checkpoint: inside.id}];
-    const draw = drawCheckpoint(inside, world, number, {difficulty: view.difficulty, camps: friendly});
+    const draw = drawCheckpoint(inside, world, number, {difficulty: view.difficulty, camps: friendly,
+      partsAboard: view.trade?.partsAboard === true});
     if (draw) {
       effects.push({type: 'rest', checkpoint: inside.id}, {type:'mark', id:REST_NIGHT + world.ledger.night});
       const {encounter, requests: start} = startEncounter(inside, number, draw, {...point, heading: view.checkpointHeading ?? point.heading});
