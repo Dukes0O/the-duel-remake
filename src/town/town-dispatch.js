@@ -1,6 +1,6 @@
-import {registerTownCommand} from './town-commands.js';
-import {registerTownSystem} from './town-sim.js';
-import {TOWN_TIME} from './town-calendar.js';
+import {registerTownCommand} from '../machines/work/town-commands.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {TOWN_TIME} from '../machines/work/town-calendar.js';
 import {TOWN_DISPATCH_LOGS} from './content/logs.js';
 
 const CREW_IDS = new Set(['cinder','odessa','wren','dune','tusk','nell','jax','rook','vesper']);

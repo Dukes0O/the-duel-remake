@@ -22,6 +22,7 @@ import {createRainArrival} from './rain-arrival.js';
 import {createRainGlass, createRainWiper} from './rain-glass.js';
 import {RAIN_LOOK} from './rain-look.js';
 import {rainPlace, rainWanted} from './rain-regions.js';
+import {scablandsActorFeet} from '../world/scablands-ground.js';
 import {createRainSky} from './rain-sky.js';
 import {createRainSound} from './rain-sound.js';
 
@@ -420,6 +421,19 @@ function findDrawnGround(scene, depth = 3) {
 }
 
 // ---- The whole rain ----------------------------------------------------------------------------------------------
+// FAR-REGION: under rock in one of the course's bored tubes (src/world/ground-tunnels.js), where the rain cannot reach. The
+// oval's own tunnels are the course's `tunnelAt`; a bore, such as the Far Side's, is found from where the player is and the
+// height of their feet (a car's, or a person's on foot), so that a car on the hill above a bore is still out in the rain.
+export function inGroundBore(state, course) {
+  const tunnels = course?.groundTunnels;
+  if (!state || typeof tunnels?.tubeAt !== 'function') return false;
+  const onFoot = state.onFoot === true && Number.isFinite(state.fighter?.x) && Number.isFinite(state.fighter?.z);
+  const at = onFoot ? state.fighter : Number.isFinite(state.s) ? course.worldAt?.(state.s, state.lateral || 0) : null;
+  const feet = onFoot ? state.fighter.y : scablandsActorFeet(state, NaN);
+  if (!Number.isFinite(at?.x) || !Number.isFinite(at?.z) || !Number.isFinite(feet)) return false;
+  return !!tunnels.tubeAt({x: at.x, y: feet, z: at.z}, feet, .6);
+}
+
 export function createRainView({scene, look = RAIN_LOOK, qa = qaBuild(), host = globalThis} = {}) {
   const group = new THREE.Group();
   group.name = 'Rain (FAR-RAIN)';
@@ -503,7 +517,7 @@ export function createRainView({scene, look = RAIN_LOOK, qa = qaBuild(), host = 
       const flags = app?.duel?.featureFlags ?? featureFlags;
       place = rainPlace(state, course);
       wanted = rainWanted(place, {enabled: name => flags.enabled(name), released: RELEASED, forcedRegion});
-      sheltered = wanted && !!(course?.tunnelAt?.(state?.s, state?.lateral));
+      sheltered = wanted && (!!(course?.tunnelAt?.(state?.s, state?.lateral)) || inGroundBore(state, course));
       const step = hold || state?.paused ? 0 : Math.min(.1, Math.max(0, dt));
       speedKmh = Math.abs(Number(state?.speedMph) || 0) * 1.609344;
       const levels = arrival.levels;
@@ -610,7 +624,7 @@ export function createRainView({scene, look = RAIN_LOOK, qa = qaBuild(), host = 
     advance(seconds, dt = 1 / 60) { for (let t = 0; t < seconds - 1e-9; t += dt) { const step = Math.min(dt, seconds - t); simulate(step); clock += step; } return qaApi.status(); },
     status() {
       const levels = arrival.levels;
-      return {wanted, forcedRegion, place, hold, view, high, elapsed: levels.elapsed, drops: levels.drops, fall: levels.fall, grey: levels.grey,
+      return {wanted, forcedRegion, place, hold, view, high, sheltered, elapsed: levels.elapsed, drops: levels.drops, fall: levels.fall, grey: levels.grey,
         wet: levels.wet, puddles: levels.puddles, sound: levels.sound, beads: glass?.count ?? 0, lensBeads: lens?.count ?? 0,
         hits: glass?.hits ?? 0, wiperOn: wiper.on, tilesReady: built?.ground.ready ?? 0, tiles: built?.ground.slots ?? 0, cue: look.sound.cue};
     },

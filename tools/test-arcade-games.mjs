@@ -9,10 +9,11 @@ import assert from 'node:assert/strict';
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {dirname, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {ARCADE_GAMES, CABINET_KINDS, FACINGS, gamePage} from '../arcade/registry.js';
+import {ARCADE_GAMES, CABINET_KINDS, FACINGS, REACHES, gamePage} from '../arcade/registry.js';
 import {arcadePages} from './arcade-pages.mjs';
 import {BUILDINGS} from '../src/world/open/content/buildings.js';
-import {placeCabinet} from '../src/world/open/arcade-place.js';
+import {ARCADE_PREVIEW, CABINETS, cabinetsFor, placeCabinet, reachable} from '../src/world/open/arcade-place.js';
+import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
 import {SCREEN} from '../arcade/kit/letters.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -93,7 +94,7 @@ const fromFloor = (room, [x, z]) => Math.hypot(Math.max(0, Math.abs(x - room.at[
   const folders = existsSync(GAMES) ? readdirSync(GAMES, {withFileTypes: true}).filter(entry => entry.isDirectory())
     .map(entry => entry.name).sort() : [];
   equal(folders, [...ids].sort(), 'every folder under arcade/games/ has a line in the registry, and every line a folder');
-  const fields = ['id', 'title', 'price', 'best', 'how', 'cabinet', 'owner', 'house', 'at', 'facing'];
+  const fields = ['id', 'title', 'price', 'best', 'how', 'cabinet', 'owner', 'house', 'at', 'facing', 'reach'];
   for (const game of ARCADE_GAMES) {
     const name = game.id;
     equal(Object.keys(game).sort(), [...fields].sort(), `${name}: the line has every field and nothing more`);
@@ -110,6 +111,7 @@ const fromFloor = (room, [x, z]) => Math.hypot(Math.max(0, Math.abs(x - room.at[
     check(CABINET_KINDS.includes(game.cabinet), `${name}: its cabinet is a kind the arcade has`);
     check(typeof game.owner === 'string' && /^[A-Z][A-Za-z' -]{1,15}$/.test(game.owner), `${name}: its cabinet has an owner by name`);
     check(FACINGS.includes(game.facing), `${name}: its screen faces north, east, south or west`);
+    check(REACHES.includes(game.reach), `${name}: it says who finds its cabinet, Preview only or every player`);
     check(Array.isArray(game.at) && game.at.length === 2 && game.at.every(Number.isFinite), `${name}: it stands on a spot`);
   }
 }
@@ -216,6 +218,31 @@ const fromFloor = (room, [x, z]) => Math.hypot(Math.max(0, Math.abs(x - room.at[
   const crowded = {id: 'crowded', house: 'forge-shed', at: [-1.2, -.55], facing: 'south'};
   const placed = placeCabinet(crowded), room = roomOf(BUILDINGS.find(row => row.id === 'forge-shed'));
   check(room.things.some(thing => fromFloor(placed.room, thing.at) < .5), 'a cabinet set down on the forge\'s things would be caught');
+}
+
+// 7. How a new game waits (ARCADE-CABINET-MENDS, docs/ARCADE.md): a line that says reach 'preview' stands only where
+// arcade-preview is on, a development switch only Preview turns on; 'players' stands wherever the arcade is on.
+{
+  equal([FEATURE_STATES[ARCADE_PREVIEW], REACHES], ['dev', ['preview', 'players']], 'arcade-preview is a development switch');
+  const preview = createFeatureFlags({storage: null, qa: true, search: '?flags=tin-town-arcade,' + ARCADE_PREVIEW});
+  const arcadeOnly = createFeatureFlags({storage: null, qa: true, search: '?flags=tin-town-arcade'});
+  const players = createFeatureFlags({storage: null, qa: false, search: '?flags=tin-town-arcade,' + ARCADE_PREVIEW});
+  check(!players.enabled(ARCADE_PREVIEW) && preview.enabled(ARCADE_PREVIEW), 'the players\' build never turns it on');
+  const waits = {id: 'waits', reach: 'preview'}, ready = {id: 'ready', reach: 'players'};
+  equal([reachable(waits, preview), reachable(waits, arcadeOnly), reachable(waits, players), reachable(waits, null)],
+    [true, false, false, false], 'a game waiting for Claude\'s play stands only in Preview');
+  equal([reachable(ready, preview), reachable(ready, arcadeOnly), reachable(ready, players)], [true, true, true],
+    'a game Claude has played stands wherever the arcade is on');
+  check(!reachable({id: 'unsaid'}, preview) && !reachable({id: 'odd', reach: 'everyone'}, preview),
+    'a line that does not say, or says something else, stands nowhere');
+  const pair = [{game: 'waits'}, {game: 'ready'}];
+  equal([cabinetsFor(preview, pair, [waits, ready]), cabinetsFor(arcadeOnly, pair, [waits, ready])], [pair, [pair[1]]],
+    'the land holds the cabinets its switches allow');
+  equal(cabinetsFor(preview).length, CABINETS.length, 'in Preview every cabinet stands');
+  for (const game of ARCADE_GAMES) check(game.reach === 'preview' || game.reach === 'players', `${game.id}: reach is said`);
+  check(ARCADE_GAMES.find(game => game.id === 'hold-the-wall')?.reach === 'preview',
+    'Hold the Wall waits in Preview until Claude has played a go of it at its cabinet');
+  check(readFileSync(join(ROOT, 'start-preview.bat'), 'utf8').includes(',' + ARCADE_PREVIEW), 'Preview turns arcade-preview on');
 }
 
 console.log(`Arcade games: ${checks} checks passed for ${ARCADE_GAMES.length} game(s).`);

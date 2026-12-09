@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createTown,registeredTownSystems,townFoodSummary} from '../src/town/index.js';
-import {storeGood} from '../src/town/town-goods.js';
+import {storeGood} from '../src/machines/work/town-goods.js';
 import {stepTownFood} from '../src/town/town-food.js';
 import {stepTownWeather} from '../src/town/town-weather.js';
 import {stepTownPeople} from '../src/town/town-people.js';

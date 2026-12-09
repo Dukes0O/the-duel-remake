@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_PLACES} from '../../world/scablands.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
-import {TOWN_CELL_METRES} from '../town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 import {TOWN_CHUNK_METRES, visibleTownChunks, townChunkLod} from './town-chunks.js';
 import {buildTownChunkInstances, createTownPlacementGhost, TOWN_INSTANCE_COLORS} from './town-instances.js';
 import {createTownCamera, moveTownCamera, resizeTownCamera, updateTownCamera} from './town-camera.js';

@@ -9,6 +9,7 @@ import { clamp } from './sim-common.js';
 import { onHiddenRoad } from './hidden-road.js';
 import { arenaFloorSpeed } from './arena/venues.js';
 import { scablandsDriveAt } from './world/scablands-regions.js';
+import { farSideWorldDriveAt } from './world/far-side/far-side-region.js';
 import { scablandsDeckRoofAt } from './world/scablands-ground.js';
 import { stepKnock } from './vehicle-knock.js';
 import {arsenalEnabled,hazardsActive} from './combat-weapons.js';
@@ -60,9 +61,13 @@ export function _drivingSurface(distance, lateral, car = this.car, hasContact = 
     // The Scablands floor drives by region (SCABLANDS-LAND round 4, slice 2a, src/world/scablands-regions.js): the region's share
     // of the floor's top speed (the salt pan's is above 1, up to the car's own top speed), its grip, drag and shake. Every other
     // venue keeps the one floor it has.
-    const at = this.course.worldAt(distance, lateral), ground = scablandsDriveAt(at.x, at.z);
+    const at = this.course.worldAt(distance, lateral);
+    // FAR-REGION: with the Far Side open its ground drives by its own records, the same shape, and its mud and water carry how
+    // deep they are (src/world/far-side/far-side-ground.js); mud is by the car's tyre width.
+    const far = this.course.farSide === true ? farSideWorldDriveAt(at.x, at.z, car === this.car ? this.state.car : car) : null, ground = far ?? scablandsDriveAt(at.x, at.z);
     surface.traction = ground.grip; surface.speedLimit = Math.min(car.topSpeed, surface.speedLimit * ground.top);
     surface.scrub = ground.scrub; surface.roughness = ground.roughness; surface.region = ground;
+    if (far && hasContact) { surface.mud = far.mud ?? 0; surface.waterDepth = far.waterDepth ?? 0; }
     return surface;
   }
   const hidden = car === this.car && onHiddenRoad(this.course, { s: distance, lateral });
@@ -129,6 +134,7 @@ export function _drive(dt) {
   const towTop = s.field ? 1 + FIELD.towTopSpeed * s.field.tow : 1, towPush = s.field ? 1 + FIELD.towAccel * s.field.tow : 1;
   let accelerationShare = (arsenalEnabled(this) ? carAcceleration(s) : 1) * towPush;
   if (s.fuel?.dry) accelerationShare *= LAB_TUNE.fuel.dryPower; // LAB-TUNE: an empty tank is 40% power until the pit stop
+  if (s.tradePull) accelerationShare *= s.tradePull; // RADIO-GOODS: cans of water in the car (set only in the open land)
   const nitroSpeedShare = (arsenalEnabled(this) ? carEffect(s, 'nitro')?.topSpeed || 1 : 1) * towTop;
   // A crash that knocked the car loose: it slides and spins until the tyres
   // bite, and the driver has no control meanwhile (docs/CRASH_PHYSICS.md).

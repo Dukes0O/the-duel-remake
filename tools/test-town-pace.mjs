@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createTown, dispatchTownCommand, stepTown, TOWN_TIME, createBuildingWorkOrder, advanceWork, buildingById} from '../src/town/index.js';
 import {getTownNext} from '../src/town/town-chapters.js';
-import {groundWaterAt} from '../src/town/town-ground.js';
+import {groundWaterAt} from '../src/machines/work/town-ground.js';
 
 const ticksPerDay=TOWN_TIME.ticksPerDay;
 const daysPerYear=TOWN_TIME.daysPerMonth*TOWN_TIME.monthsPerYear;
