@@ -134,6 +134,7 @@ export function _drive(dt) {
   const towTop = s.field ? 1 + FIELD.towTopSpeed * s.field.tow : 1, towPush = s.field ? 1 + FIELD.towAccel * s.field.tow : 1;
   let accelerationShare = (arsenalEnabled(this) ? carAcceleration(s) : 1) * towPush;
   if (s.fuel?.dry) accelerationShare *= LAB_TUNE.fuel.dryPower; // LAB-TUNE: an empty tank is 40% power until the pit stop
+  if (s.tradePull) accelerationShare *= s.tradePull; // RADIO-GOODS: cans of water in the car (set only in the open land)
   const nitroSpeedShare = (arsenalEnabled(this) ? carEffect(s, 'nitro')?.topSpeed || 1 : 1) * towTop;
   // A crash that knocked the car loose: it slides and spins until the tyres
   // bite, and the driver has no control meanwhile (docs/CRASH_PHYSICS.md).

@@ -444,6 +444,7 @@ export class Duel {
     clearDeepJourney(this);
     resetSummitAvalanche(this);
     delete this.state.yeti;
+    delete this.state.tradePull; // RADIO-GOODS: a stage never starts with the open land's water in the car
     const s = this.state;
     s.s = 0; s.lateral = 0; s.speedMph = 0; s.gear = 0; s.autoShiftCooldown = 0; s.revs = 0; s.overrevSec = 0; s.reverseHoldSec = 0;
     s.paused = false; s.offRoad = false; s.steerVisual = 0;

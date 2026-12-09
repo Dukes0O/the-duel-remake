@@ -436,7 +436,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
       potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
       night1Bank || renderControlText(raid?.prompt, controlOptions, onFoot) || renderControlText(worldJob?.open?.parts.missionBoard?.prompt, controlOptions, onFoot) ||
-      renderControlText(worldJob?.open?.parts.arcade?.prompt, controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
+      renderControlText(worldJob?.open?.parts.arcade?.prompt, controlOptions, onFoot) ||
+      renderControlText(worldJob?.open?.parts.trade?.on ? worldJob.open.parts.trade.prompt : '', controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
       (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
         (onFoot ? entry && `HOLD ${entry} TO RETURN TO YOUR CAR` : exit && `HOLD ${exit} TO GET OUT`) : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
