@@ -39,6 +39,7 @@ import {grandPrixCourse, courseForGrandPrix, initializeField, stepStartSequence,
 import { CARS, DEFAULT_CAR, DIFFICULTY, DEFAULT_DIFFICULTY, CPU_DIFFICULTY, DEFAULT_CPU_DIFFICULTY, COURSE, LIVES, DRIVE, SCORING } from './config.js';
 import { Course } from './course.js';
 import {setScablandsOpenMarks} from './world/scablands-ground.js';
+import {farSideWanted, openFarSide} from './world/far-side/far-side-step.js';
 import { onHiddenRoad } from './hidden-road.js';
 import {initializeHiddenRoadJourney, checkHiddenRoadDeparture, stepHiddenRoadJourney,
   queueHiddenRoadChoice, hiddenRoadColliders, prepareHiddenRoadVisit} from './hidden-road-journey.js';
@@ -66,6 +67,7 @@ import {warlordEnabled} from './warlords/index.js';
 import {initializeArenaJunk, stepArenaJunk} from './arena/arena-junk.js';
 import {ARENA_MODES, applyArenaArmor, createArenaEvent, placeActor, startingSlots, stepArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
+import {beginCabinetGo} from './world/open/parts/arcade.js';
 import './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: night five's Scrapasaurus registers its Show Night runner
 import {initializeWorldJob, nameHomeGround} from './arena/modes/world-job.js';
 import {startBowlNight, continueBowlNight, retryBowlEvent, stepBowlNight, observeBowlNight} from './bowl/bowl-night.js';
@@ -642,9 +644,12 @@ export class Duel {
     s.stageIndex = Math.max(0, COURSE.findIndex(course => course.id === 'titan-arena'));
     const mesaGround = this.featureFlags.enabled('story-choices') && this.featureFlags.enabled('story-day-3') &&
       (job?.groundTunnels || job?.steps?.some(step => step.kind === 'mesa-bore'));
-    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town') || !!mesaGround,
+    // FAR-REGION: a job that asks for the Far Side opens it, while far-side-open is on (src/world/far-side/far-side-step.js).
+    const farSide = mode === 'world-job' && farSideWanted(this.featureFlags, venue, job);
+    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town') || !!mesaGround || farSide,
       scablandsRealism: this.featureFlags.enabled('scablands-realism')});
     if (mesaGround && job.groundTunnels?.length) this.course.setGroundTunnels(job.groundTunnels);
+    if (farSide) openFarSide(this.course);
     delete s.tyreSlipRules; delete s.tyreSlip; delete s.engineCurve;
     delete s.tune; delete s.fuel; // LAB-TUNE: an arena event is never tuned, and never inherits a tank
     this._obstacleQueryCache = new Map(); this._obstacleArray = this.course.features.obstacles;
@@ -968,7 +973,10 @@ export class Duel {
   // Accept one action for the displayed screen. A click from an old bubble cannot answer a new question.
   talkInput(action, screen) {
     const world = this.state.arena?.worldJob;
-    if (this.state.paused || !screen || !activeTalkStep(this.state) || world.job.stepState.screen !== screen || world.talkAction) return false;
+    if (this.state.paused || !screen || !activeTalkStep(this.state) || world.job.stepState.screen !== screen) return false;
+    // ARCADE-CABINET-MENDS: the cabinet's game is playing; the go is no longer one that never started.
+    if (action?.type === 'cabinetBegun') return beginCabinetGo(world, screen);
+    if (world.talkAction) return false;
     world.talkAction = action;
     return true;
   }

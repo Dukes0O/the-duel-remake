@@ -9,6 +9,10 @@ export const WALL_TOWN = Object.freeze({
   stores: {west: 28, east: 102, north: 16, south: 62, gate: 84, width: 6},
 });
 
+// Chain's steps, foot then head, in metres from the Nest centre: from the gate yard floor up the south bank to the east
+// edge of his porch (RATCHET-WALKS-LEFT). The walkers' rule aims at the same two points.
+export const CHAIN_STEPS = Object.freeze([Object.freeze([-15, 34.6]), Object.freeze([-27, 34.6])]);
+
 // Finished buggy-line roof, including the overhang at its open end.
 export function buggyLineRoof(row) {
   const [x,z] = row.at, [width,depth,height] = row.size;
