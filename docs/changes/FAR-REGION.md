@@ -245,9 +245,13 @@ Two merges brought it there: `6c491a1cc` (the Bowl's show, two arcade games, Day
 staff pages, among others), with one conflict in `docs/board/questions/FAR-REGION.md` (integration had recorded the
 director's answer; its text was kept, with a line on what was done), and then `7c0e27d1c` (Night 5, the home ground and
 the career's backups, among others), with none. Every check below ran again after each merge, with the same counts
-each time, except the lane tier's. Integration then moved to `40722887a`, with documents only (the roster and the next
-full check's date); it is merged in too, and no check changes for it. Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
-and that merge): the four guards 4 of 4, `test-far-region` 1,419 checks, `test-far-rain` 7, `test-feature-flags` 154,
+each time, except the lane tier's.
+
+Integration then merged slices 5 and 6 (`58e725794`, batch 10) and moved to `33a474116`; that is merged in too. Since
+then the branch's code is the same as integration's, and it differs only by four documents: the round 6 look and its
+review, this note and the questions file. `test-review-evidence` ran again on it, 11 of 11.
+
+Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f` and that merge): the four guards 4 of 4, `test-far-region` 1,419 checks, `test-far-rain` 7, `test-feature-flags` 154,
 `test-preview-launcher` 25, `test-world-composition` 65 and `test-deep-look-zone` 451 under node 22, the build, and the
 lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed on `9996e8856`, slice 3's on
 `91b702928` and slice 2's on `b8d50126c`, as this note recorded then.
@@ -289,6 +293,8 @@ lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed 
   `docs/board/looks/far-region/round-6.jpg` is 95 KB, each picture beside round 5's. Claude's cloud verdict is in
   `round-6-review.md`: the reeds bend from the foot up with the rain's wind, their feet still. A first run timed out
   waiting for the rain's wet ground at the reed view while the lane tier ran beside it; run alone, it passed.
+  The look judge passed round 6 on 9 December and closed the reeds' look: the cattails lean with the wind from
+  their feet up, and no blade is cut or stretched.
 - **Saves, money and pay:** none touched. The drive pays nothing and saves nothing, and the looks' saved profile did not
   change.
 
@@ -338,6 +344,8 @@ For the board, none of it holding this card:
   on the real graphics card (the director's drive), and Maud's and Wick's faces (FAR-PEOPLE-FACES).
 - **The reeds' sway in motion** on the laptop (a still picture shows only the lean), and the pond's margin has no
   sound of its own (it uses the Long Bottom's mud cue).
+- **The reed clumps stand at rather even spacing**, a little like a planted row (the look judge, round 6: not enough
+  to need a round). `farPondEdge` could vary the gaps and group a few clumps closer, if a later look asks.
 - **The water on the laptop**: its grey against the sky and the grass on the real graphics card, and the rain rings
   in motion (a still picture shows them only as speckle). The look's review lists what to watch.
 - **Other cars in a ground bore** (a rival, a ghost, the people's cars, traffic, police), and road cars in the
