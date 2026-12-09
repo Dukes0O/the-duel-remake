@@ -53,15 +53,29 @@ small self: a heap of scrap that rattles away, or an ordinary hen that runs off 
   player's scrap, so the change needs one independent review.
 - **Score** comes from every punch, every bite, every building down and every helicopter.
 
-**The look.** A side view in the style of an 1980s arcade screen (the kit's page scales the small screen up). The
-pictures are sprite sheets rendered from our own models into `arcade/games/junk-giant/art/` by a tool script committed
-with them:
-- The Duel's buildings: Tin Town's shacks and gate, the Dead Mall, Ratchet's wall and huts, the Boneyard sheds;
-- our cars and trucks;
-- the crew bodies, for people;
-- our gunship.
+**The look (Kyle, 9 December 2026, after round 3).** "pixel art for junk giant is too blocky ... Buildings are too small
+compared to the chicken. This game ought to be playable on full screen. we're not playing a screen on a screen ... this
+style is even more rudimentary than the 1987 game, when I'd asked for something closer to the 2018 game." So round 4
+replaces the 320 by 200 pixel screen with a modern look:
+- **Full window, full resolution.** The game draws with Three.js at the window's own size, from a side-on camera with a
+  little depth, as modern versions of this kind of game do. No pixel screen, no scaling up.
+- **The Duel's own models, live.** The buildings are The Duel's building models (Tin Town's shacks and gate, the forge,
+  the Dead Mall, Ratchet's wall and huts, the Boneyard sheds), stacked and scaled to tower height. The cars and trucks
+  are our cars. The people are the crew bodies with their walk. The helicopter is the Kestrel. All are loaded from the
+  files the game already serves.
+- **Buildings dwarf the monsters.** A tall building stands about three times a monster's height, and a short one about
+  twice, so the monsters climb a long way.
+- **Damage you can see.** A punched or pecked window breaks out in pieces. Holes spread across the face. A falling
+  building cracks, shakes and sinks into a cloud of dust and rubble.
+- **The two monsters in 3D:**
+  - The Junk Giant is built from real-looking scrap pieces: barrel chest, girder legs, bucket head, plate arms.
+  - Big Henny is a big, feathered, comic hen. Her peck, flap and flutter play in full motion, with the wind-up, the dart
+    and the bob back.
+- The rules in `rules.js` stay the rules. Only their sizes change, for the taller buildings; the rules suite's numbers
+  change with them and are not weakened.
+- It must hold the game's frame time on Performance on this laptop.
 
-The two monsters are new. Sounds come from the kit's beeps and our own arcade samples. No network, no storage, nothing
+Sounds come from the kit's beeps, our own arcade samples and The Duel's own sounds. No network, no storage, nothing
 imported from `src/` (`docs/ARCADE.md`).
 
 **The cabinet.** A second upright, priced at 15 scrap a go and the same again to continue. It stands in a Tin Town
@@ -70,7 +84,7 @@ asked after the go. It goes in with `reach: 'preview'` until Claude has played a
 
 ## Done when
 
-- The game's folder, its registry line, and the sprite tool with its rendered sheets are in. The cabinet change for
+- The game's folder and its registry line are in, and round 4 draws it full screen with The Duel's own models. The cabinet change for
   player 2's keys and for continues is in, with its independent review.
 - `tools/test-arcade-games.mjs` covers the contract. A rules suite covers climbing, punching, buildings falling, eating
   and healing, harmful windows, the attackers, a monster's end, continues, two players at once, and the days.
