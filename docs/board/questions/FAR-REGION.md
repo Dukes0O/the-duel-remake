@@ -22,3 +22,8 @@ takes it.
 ## Answered (director, 9 December 2026)
 
 Pick 1 stands: the valley's open meadow goes back to a 4 m ground, with 2 m kept where the ground shows detail, in slice 5 on this branch, with a look that sets each valley picture beside round 4's or round 3's.
+
+**Answered** (the director, 9 December 2026): pick 1 stands. Slice 5 keeps 2 m ground where it shows detail and goes
+back to 4 m on the open meadow, with no cracks where the two meet; the note gives the triangles per frame before and
+after, and the look sets each valley picture beside round 4's. Then the reeds sway (3); other cars in a bore (2) only if
+it is small. Done in slice 5 (pick 1) and slice 6 (3, and 2 if small).

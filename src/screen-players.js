@@ -11,9 +11,10 @@ function playerNameChoices(players) {
   return suggestions;
 }
 
-export function createPlayerScreen({app, profile, escapeHTML, credits, getPlayerMessage, getBackupMessage, navigation = false}) {
+export function createPlayerScreen({app, profile, escapeHTML, credits, getPlayerMessage, getBackupMessage, getImportBackup = () => null, navigation = false}) {
   return function playerScreen() {
-    const playerMessage = getPlayerMessage(), backupMessage = getBackupMessage();
+    const playerMessage = getPlayerMessage(), backupMessage = getBackupMessage(), importBackup = getImportBackup();
+    const when = importBackup && !Number.isNaN(new Date(importBackup.createdAt).getTime()) ? new Date(importBackup.createdAt).toLocaleString(undefined, {dateStyle: 'long', timeStyle: 'short'}) : 'an earlier day';
     const history = profile().history.slice(-5).reverse();
     const presets = navigation ? `<p>Or pick a name</p><div class="result-actions" role="group" aria-label="Ready player names">
       ${playerNameChoices(app.players.players).map(name => `<button type="button" class="secondary-button" data-action="player-name-preset" data-name-preset="${escapeHTML(name)}">${escapeHTML(name)}</button>`).join('')}
@@ -22,6 +23,8 @@ export function createPlayerScreen({app, profile, escapeHTML, credits, getPlayer
       <h3>CAREER BACKUP</h3>
       <p>Export every local player's progress, records, ghosts and settings. Import replaces them after checking the file and saving a recovery copy in this browser.</p>
       <div><button type="button" class="secondary-button" data-action="career-export">EXPORT CAREER</button> <button type="button" class="secondary-button" data-action="career-import">IMPORT CAREER</button><input id="career-import-file" type="file" accept=".json,application/json" hidden></div>
+      ${importBackup ? `<p>Before the last import this browser saved your career on ${escapeHTML(when)}.</p>
+      <div><button type="button" class="secondary-button" data-action="career-restore">PUT THAT CAREER BACK</button></div>` : ''}
       <p role="status" class="career-message">${escapeHTML(backupMessage)}</p>
     </section>` : '';
     return `<section class="career-panel player-panel" role="dialog" aria-modal="true" aria-labelledby="player-title">

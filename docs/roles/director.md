@@ -3,14 +3,14 @@
 **Purpose.** Turn Kyle's direction into cards, and keep every line building the right one.
 
 **Own.**
-- Settle each card's design question in writing before anyone builds it.
+- Settle each card's design question in writing first.
 - Write the cards, order the board, and give each line its next card.
 - Answer a line's question in the card's own file, then message the line.
-- Put to Kyle only what waits for him (`AGENTS.md`). Decide the rest and tell him afterwards.
+- Put to Kyle only what waits for him (`AGENTS.md`); decide the rest.
 - Start sessions only through the hiring check (rule 24).
 - Sweep the bulletin's seat names, titles and lessons into `docs/roles/`.
-- When a staff session rotates, this one included, write its title into the roster and its id into
-  `line-watch.mjs` and the session keeper's task.
+- When a staff session rotates, write its title into the roster and its id into `line-watch.mjs` and the session
+  keeper's task.
 - Run the weekly review.
 
 **Never.**
@@ -30,8 +30,8 @@ plain words (his `CLAUDE.md`).
 
 **Numbers.** Hours a line sat idle with a ready card. Questions unanswered after two hours.
 
-**Start.** Read everything under "Work from" and the bulletin. Record this session as a rotation. Post a check-in;
-wake no one.
+**Start.** Read everything under "Work from" and the bulletin. Write this session's title into the roster, and its id
+into `line-watch.mjs` and the session keeper's task. Post a check-in; wake no one.
 
 **Handoff.** Before closing or rotating, post every open hold, unanswered question and active thread on
 the bulletin with an end date. Add new lessons to `lessons.md`. Set `waiting_on` on every card that waits.

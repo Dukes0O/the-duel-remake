@@ -1,4 +1,4 @@
-# FAR-REGION: the Far Side, slices 1 to 4
+# FAR-REGION: the Far Side, slices 1 to 6
 
 Status: ready to merge
 
@@ -7,8 +7,88 @@ Claude, cloud line The Far Side, 9 December 2026. Branch `cloud/FAR-REGION`. The
 8 December stand. Slice 1 passed the director's review on 9 December; slice 2 passed as a step the same day and merges
 in batch 5. Slice 3 is the director's first item from that review, the water, and then the big map; it passed the same
 day and merges in batch 6. Slice 4 is the director's one fault from that review: the Top Pond read as a grey disc laid
-on the grass. This note covers all four slices, newest first. Everything is behind the switch `far-side-open` (dev, off for players). With it off
+on the grass. After slice 4 the director asked for the next item of the slice 1 and 2 reviews. Every cloud item of
+those is done, so slice 5 takes the one the cloud can work on ahead of the laptop, the valley's frame cost
+(`docs/board/questions/FAR-REGION.md` sets out the choices and the pick; the director confirmed it, and the file is
+marked answered). The director added one fault to slice 5: the look's scene timed out on the laptop waiting for the
+veil part way. Slice 6 makes the reeds sway, the director's next item. This note covers all six slices, newest first. Everything is behind the switch `far-side-open` (dev, off for players). With it off
 nothing reads the region: the Scablands' ground, every replay and every world signature are as they were.
+
+## What changed in slice 6
+
+**The Top Pond's reeds sway** (`src/world/far-side/far-side-look.js`, `FAR_REEDS.sway` and `reedSwayAt`). The director's
+answer of 9 December put the reeds next, after slice 5. Each blade bends with the square of its height, so its foot
+stays where it stands and its tip moves most; the tip comes down a little as it bends, so the blade keeps its length.
+In still air a tall clump nods by about 6 cm. In full rain it sways harder and leans with the wind that drives the
+rain (`RAIN_LOOK.fall.wind`, east and a little south): the tallest tip (2.37 m) moves up to 0.39 m, and on the whole
+0.15 m downwind. Gusts run downwind across the pond 18 m apart, so that neighbouring clumps move together and the far
+ones do not move in step. The bend is drawn in the reeds' shader and in their shadows' (their own depth material), from
+the race's clock and the rain view's level, as the water's rings are. The contact shading leaves the reeds out: its
+pass draws its own depth without the bend, which would leave a still dark ghost beside each swaying blade.
+`reedSwayAt` is the same bend in plain JavaScript, for the checks.
+
+**Checks added in slice 6:** `tools/test-far-region.mjs` checks, over 30 clumps for 12 seconds, that a reed's foot never
+moves, its tip drops under 0.1 m as it bends, the tallest tip sways more than 0.2 m and under 0.5 m in the rain and
+more than 2 cm and under 12 cm in still air, the reeds lean downwind on the whole in the rain, the clumps do not sway
+in step, and a blade bends most at its tip. It checks that the reeds' shader and their shadows' shader both bend them
+from the same clock, that the contact shading leaves them out, that the scene passes its time and the rain on, and
+that it frees the reeds' shadow material when it goes.
+
+**Other cars in a bore stay as they are** (the director: "only if it's small"). It is not small: five places in
+`src/render3d.js` tilt other cars with the ground (the ghost, the rival, the people's cars, the traffic and the
+police), each would need its own feet in the bore, and the Scablands' own road cars are outside the switch, so the
+change would reach the released Scablands. No other car drives in the Far Side's bores today. It stays under What is
+left.
+
+## What changed in slice 5
+
+**The valley's ground costs fewer triangles** (`src/world/far-side/far-side-scene.js`, `needsFineGround` and
+`FAR_FINE_GROUND`). Round 2 found that the 2 m ground grid of slice 2 added about half a million triangles a frame in
+the valley. The grid is drawn by blocks of 4 m now. A block keeps its four 2 m cells where the ground shows its detail:
+within 16 m of the river's channel, 14 m of the track or 30 m of a building, in the Long Bottom, and within 70 m of the
+Top Pond's middle or of the tunnel's mouth. That is a fifth of the floor. On the open meadow a block is two
+triangles, as slice 1's grid was. A meadow block beside a fine one is a fan from its middle that takes in the middle of
+each edge it shares with the fine block, so no crack opens where they meet. The near ground is 89,930 triangles,
+where it was 218,240. The heights, colours and kinds at every corner are as before, and the ground under a car is
+still read from the land's data, not from the mesh.
+
+**Triangles a frame, before and after** (the look's own count from the renderer, the same six views on slice 4's code
+and on slice 5's, in full rain; the last two rows' slice 4 counts are round 4's own, from another run):
+
+| View | Draw calls | Triangles, slice 4 | Triangles, slice 5 | Fewer |
+| --- | ---: | ---: | ---: | ---: |
+| Out of the tunnel | 495 | 1,329,387 | 944,457 | 384,930 |
+| The Long Bottom's mud | 256 | 1,295,577 | 910,647 | 384,930 |
+| The river at the ford | 506 | 1,329,032 | 944,102 | 384,930 |
+| The Top Pond and its bank | 529 | 1,406,961 | 1,022,031 | 384,930 |
+| The Top Pond from the track's nearest point | 286 | 1,321,569 | 936,637 | 384,932 |
+| The Top Pond's east shore, close | 295 | 1,312,035 | 927,107 | 384,928 |
+
+Every view loses 384,930 triangles, give or take two (the count moves by two between runs of the same code, as
+round 4's own Top Pond did): the near ground's 128,310 fewer, drawn three times a frame (the view, the contact
+shading's depth pass and the rear-view mirror; the ground casts no shadow). The draw calls do not change. The valley
+draws 0.91 to 1.02 million triangles a frame, against 1.30 to 1.41 million in slice 4, and 0.80 to 0.86 million in
+round 1, before the 2 m grid. The director confirmed the pick on 9 December, and the questions file is marked
+answered. The look (`docs/board/looks/far-region/round-5.jpg` and its review) sets each valley picture beside round
+4's: the 4 m meadow cannot be told from the 2 m one, and no seam shows where they meet.
+
+**The look's scene caught the veil's fade only on a slow machine** (`tools/scenarios/far-region.mjs`). The director
+found that on the laptop the scene timed out in every run, even alone, waiting for the veil "part way" (between .15
+and .7); `test-far-region` passed. The fault was the scene's wait, not the fade. The fade runs on the frame clock, which
+steps at most .05 s a frame (`src/render3d.js`), so its 1.5 s (the director's answer of 8 December) last 1.5 s at the
+laptop's 60 frames a second, and many seconds in the cloud's software renderer, where each frame takes far longer. The
+scene looked for the stage from outside the page every 250 ms, and only after it had held the car, waited 0.9 s and
+taken the picture just after the join. On the laptop the veil had cleared before that look began, so the window was
+never seen; in the cloud the fade was still running. The fade keeps its timing. The scene now looks at every frame
+from inside the page and pauses the race on the frame the stage is reached (`window.__farCatch`); a paused race steps
+the fade by nothing, so the veil holds for its picture whatever the frame rate. The picture just after the join is
+caught the same way, so it shows the veil still dark on the laptop too, where before it would have shown it nearly
+clear. The window stays .15 to .7, and the scene fails if the veil in the picture differs from the one it caught.
+
+**Checks added in slice 5:** `tools/test-far-region.mjs` checks that the near ground is fine only where it shows
+detail (between 70,000 and 120,000 triangles). Every edge inside the mesh is shared by two triangles and no edge by
+three, so no crack. Every triangle faces up. The ground at the ford, the Top Pond, the mouth, the Long Bottom and the
+track is drawn at 2 m, and the open meadow at 4 m.
 
 ## What changed in slice 4
 
@@ -160,46 +240,57 @@ sloped bore, `FAR_CAMERA_RISE`), `src/camera-clearance.js` (`raiseScablandsCamer
 
 ## Checks and results
 
-Slice 4's, on the branch at `9996e8856` with `integration/wasteland` at `9d5f9b24e` merged in. Since then the branch took
-integration at `746bb1c3a`, which changed four arcade documents and nothing else, and this note and the look were added.
-Slice 3's checks passed on `91b702928` and slice 2's on `b8d50126c`, as this note recorded then. The merge of
-`9d5f9b24e` had two conflicts, both lists of dev switches (integration added `wasteland-paints`); integration's lists
-were taken, as they already held `far-side-open`.
+Slices 5 and 6's, on the final code: the branch with `integration/wasteland` at `9de671e38` merged in (it added one
+card and its board entry, nothing else). Slice 5's own ground was checked first, alone, on `5fff5dd67` (`1adbbbf4f`
+and that merge): the four guards 4 of 4, `test-far-region` 1,419 checks, `test-far-rain` 7, `test-feature-flags` 154,
+`test-preview-launcher` 25, `test-world-composition` 65 and `test-deep-look-zone` 451 under node 22, the build, and the
+lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed on `9996e8856`, slice 3's on
+`91b702928` and slice 2's on `b8d50126c`, as this note recorded then.
 
-- **The four guards** (`node tools/run-tests.mjs --jobs 3 --keep-going --filter core --filter test-replays --filter
-  test-combat-replays --filter test-world-composition`): 4 of 4 pass on the final code. Replay fingerprints 306 checks
-  across 34 cases, three FPS values and three runs. Every existing replay is the same byte for byte, and no world
-  signature was made again.
+- **The four guards** (`node tools/run-tests.mjs --jobs 2 --keep-going --filter core --filter test-replays --filter
+  test-combat-replays --filter test-world-composition`): 4 of 4 pass. `src/test.js` 804 checks; replay fingerprints
+  306 checks across 34 cases, three FPS values and three runs; combat replays 12 checks across 4 encounters; world
+  composition 65 checks across 32 events. Every existing replay is the same byte for byte, and no world signature was
+  made again.
 - **Under node 22** (the container's node is 22.23): `tools/test-world-composition.mjs`, 65 checks pass;
   `tools/test-deep-look-zone.mjs`, 451 checks pass.
-- **`tools/test-far-region.mjs`**: 1,411 checks pass (852 after slice 3). Slice 4's are listed above; the earlier
-  slices' stand.
+- **`tools/test-far-region.mjs`**: 4,311 checks pass (1,419 after slice 5; the sway's checks run over 30 clumps for 12
+  seconds each). Slices 5's and 6's are listed above; the earlier slices' stand.
 - **`tools/test-far-rain.mjs`**: 7 checks pass. **`test-feature-flags`**: 154 checks pass. **`test-preview-launcher`**:
-  25 checks pass. **`test-review-evidence`**: 11 of 11.
-- **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 2 --keep-going`, on
-  `9996e8856`): 89 suites picked, 87 pass. Two fail, and neither is this card's:
+  25 checks pass. **`test-review-evidence`**: 11 of 11, with rounds 5 and 6 and their reviews.
+- **Lane tier** (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --jobs 2 --keep-going`):
+89 suites picked, 87 pass. Two fail, and neither is this card's:
   - `test-full-check`: its Windows junction test calls PowerShell, which the cloud container lacks (`spawnSync pwsh
     ENOENT`), as in every slice.
-  - `test-walk-solids`: the Night 2 walk outline's cart rows (line 234). It failed the same way on plain
-    `integration/wasteland` at `8c3d8fc7c` in slice 3's check, and integration's own batch-5 note
-    (`2d9827996`) records it failing there on the same rows.
+  - `test-walk-solids`: the Night 2 walk outline's cart rows (line 234). It fails the same way on plain
+    `integration/wasteland` (slice 3's check), and integration's own batch-5 note (`2d9827996`) records it failing there
+    on the same rows.
   - Left to the night by the tier: `test-arena-shove`, `test-convoy-tanker-art`, `test-field-battle`,
     `test-first-person-cloth`, `test-first-person-polish`, `test-old-smoke`.
 - **`npm run build`**: passes.
-- **The round-4 look** (`tools/scenarios/far-region.mjs`, `FAR_REGION_SHEET=1`,
-  `FAR_REGION_ONLY=top-pond,pond-from-track,pond-shore`, `FAR_REGION_BEFORE` set to the same views on slice 3's code,
-  memory-only browser): passes, 3 pictures, no warnings, no errors, and the saved profile is the same before and after.
-  The sheet `docs/board/looks/far-region/round-4.jpg` is 145 KB: the Top Pond from the same place, from the track's
-  nearest point and close at its east shore, before and after. Claude's cloud verdict is in
-  `docs/board/looks/far-region/round-4-review.md`: the fault is mended. From the track's nearest point the pond cannot be
-  seen, before or after: it lies 300 m off and 43 m up, behind its shelf.
-- **Saves, money and pay:** none touched. The drive pays nothing and saves nothing, and the look's saved profile did not
+- **The round 5 look** (`tools/scenarios/far-region.mjs`, `FAR_REGION_SHEET=1`,
+  `FAR_REGION_ONLY=out-of-the-tunnel,long-bottom,river-ford,top-pond,pond-from-track,pond-shore`, `FAR_REGION_BEFORE` set
+  to the same views on slice 4's code, memory-only browser, built from slice 5's code): passes, 6 pictures, no
+  warnings, no errors, and the saved profile is the same before and after. The sheet
+  `docs/board/looks/far-region/round-5.jpg` is 264 KB, each picture beside round 4's. Claude's cloud verdict is in
+  `round-5-review.md`: the 4 m meadow cannot be told from the 2 m one, and no seam shows where they meet.
+- **The join and the veil, with the scene's new catch** (`FAR_REGION_ONLY=join`): passes, 6 pictures, no warnings, no
+  errors. Just after the join the veil was held at 1; part way it was caught at 0.695 and the picture showed 0.70;
+  cleared, 0. In the cloud the fade runs slowly, as before; the catch is what makes it hold on the laptop too, and the
+  director's next run there is its proof.
+- **The round 6 look** (`FAR_REGION_ONLY=reeds,top-pond`, `FAR_REGION_BEFORE` set to the same views on slice 5's code):
+  the reed view is taken after this commit and pushed with its review as `round-6.jpg`. A first run timed out waiting
+  for the rain's wet ground at the reed view while the lane tier ran beside it; its Top Pond picture, drawn with the
+  swaying reeds, showed them in place and the page logged no error.
+- **Saves, money and pay:** none touched. The drive pays nothing and saves nothing, and the looks' saved profile did not
   change.
 
 ## Removed
 
 Nothing that was in the game before this card: no file, switch, check or behaviour. Within the card's own work, in
-slice 4: the Top Pond's round shore and its fixed 24 m basin (the wandering shore replaces them), and the shore checks'
+slice 6: the reeds' still material (a material that bends them replaces it), and their contact shading (the pass
+leaves them out). In slice 5: the 2 m ground on the open meadow (4 m blocks replace it, as in slice 1), and the look's
+wait for the veil from outside the page (the catch inside the page replaces it, with the same window). In slice 4: the Top Pond's round shore and its fixed 24 m basin (the wandering shore replaces them), and the shore checks'
 five fixed directions at 24 m (checks every 10 degrees at the wandering shore replace them, with the same bound). In
 slice 3: the dark water of slice 2 (the water that mirrors the sky replaces it). The small map's drawing moved into
 one function that the big map shares, and draws as it did. In slice 2: the ground's flat-coloured material and its 4 m grid near the valley (the photographed material and the 2 m
@@ -229,22 +320,24 @@ For the board, none of it holding this card:
       details: "docs/board/cards/FAR-PEOPLE-FACES.md"
   ```
 
-- **The frame time on the laptop** in the valley stays the director's (a hand drive, as FAR-RAIN's look is). The look
-  counted 256 to 515 draw calls in the valley, as in round 1, and 1.11 to 1.36 million triangles a frame, against 0.80
-  to 0.86 million: the 2 m ground is drawn more than once a frame (the view, the mirror and the other passes). If the
-  laptop shows it, the ground can stay at 2 m near the water and the track and go back to 4 m elsewhere. Round 3's
-  water adds no triangles (501 to 515 draw calls and 1.33 to 1.36 million triangles in the valley).
+- **The frame time on the laptop** in the valley stays the director's (a hand drive, as FAR-RAIN's look is). Slice 5
+  takes the valley from 1.30 to 1.41 million triangles a frame down to 0.91 to 1.02 million, with the same 256 to 529
+  draw calls; round 1, before the 2 m ground, drew 0.80 to 0.86 million. The swaying reeds add no triangles.
+- **The look's veil on the laptop:** the scene's new catch should end the time-out the director found; the cloud cannot
+  run at the laptop's frame rate, so the director's next run of `far-region` there is the proof.
 - **`test-walk-solids` fails on `integration/wasteland` itself** (Night 2's walk outline; see the checks above). Not
   this card's.
 - **The director's slice 1 and 2 reviews are done in the cloud.** All six points of slice 1's review, the water of
   slice 2's and the Top Pond of slice 3's are met. What is left of them is the laptop's: the frame time and the colours
   on the real graphics card (the director's drive), and Maud's and Wick's faces (FAR-PEOPLE-FACES).
-- **The reeds do not sway**, and the pond's margin has no sound of its own (it uses the Long Bottom's mud cue).
+- **The reeds' sway in motion** on the laptop (a still picture shows only the lean), and the pond's margin has no
+  sound of its own (it uses the Long Bottom's mud cue).
 - **The water on the laptop**: its grey against the sky and the grass on the real graphics card, and the rain rings
   in motion (a still picture shows them only as speckle). The look's review lists what to watch.
-- **Other cars in a ground bore** (a rival, a ghost), and road cars in the Scablands' own bores, are still tilted with
-  the ground over the bore; only the player's car in the Far Side's drive takes the bore's grade. Under the Scablands'
-  gentle hills that is a few degrees; where a face stands over a bore it would show as it did here.
+- **Other cars in a ground bore** (a rival, a ghost, the people's cars, traffic, police), and road cars in the
+  Scablands' own bores, are still tilted with the ground over the bore; only the player's car in the Far Side's drive
+  takes the bore's grade. Not small (slice 6 above): five places in `src/render3d.js`, each needing its own feet in
+  the bore, and a change that would reach the released Scablands. No other car drives in the Far Side's bores today.
 - **The grass photograph** is the game's own meadow, not a CC0 scan: the repo has no grass scan, and fetching one is
   not open to a cloud lane.
 - **Not placed yet:** the kit's `prudence`, `prudence-gallery`, `spoil-heap`, `goat-fourteen` and `tunnel-ring`.

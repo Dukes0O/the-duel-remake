@@ -104,6 +104,25 @@ export const HOME_RAID_WAVES = Object.freeze({
   // A later wave's rider turns for home when his health falls to this share (in place of the hold-out's own).
   retreat: Object.freeze({easy: 0, medium: 0, hard: 0}),
 });
+// RADIO-HOME-KEEPERS: what the keepers say, in plain words and one full sentence each. {side} is north, east, south or west.
+export const HOME_KEEPER_WORDS = Object.freeze({
+  winded: "I'm all right, just winded.",
+  // The line after a raid, one for the cause the rule saw first (docs/story/the-radio.md, section 8.3).
+  after: Object.freeze({
+    fell: "If the {side} fence had timber in it, that buggy would have bounced off.",
+    winded: "Riders got right up to my post and winded me, so a braced fence out in front of it would have kept the riders back.",
+    noTank: "The tank was too low for the cannon, so keep it filled and the Rats will go on being knocked off their bikes.",
+    noTower: "Nothing could shoot at the {side} side, so a tower near it would have thinned the riders out before the fence.",
+    secondTower: "A second tower would give Rook and me somewhere to shoot from, so build one and we will use it.",
+    well: "Nothing got past us this time, so keep the tin braced and the tank full.",
+    lost: "The Rats got through in the end, so put timber in every side of the fence and keep the tank full.",
+  }),
+  leader: "the Rats' leader",
+  warPartyNoLug: "The Rats have a war party out. They'll be back soon, and the Rats' leader will bring the last of them.",
+  carried: "We didn't need you this time. Next time, bring sandwiches.",
+  board: "Written at the gate: the night your people held the ground without you and carried you round the coop for it.",
+  mast: "Hetty says, 'Riders are coming, driver, at the {side} fence. You have a minute before dusk.'",
+});
 // Said once at Home Ground when the Road Rats' word first reaches each of these, and at each later wave's horn.
 export const HOME_RAID_WAVE_WORDS = Object.freeze({
   Raiding: "The Rats are raiding us now. They'll be back sooner, and more of them.",

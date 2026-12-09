@@ -23,3 +23,7 @@ Verdict: built to the look judge's list, for the judge to score and Kyle to try.
 
 What a still cannot show: the blink's speed (two or three blinks a hit), the climb and punch in motion, and the frame
 time on the laptop. Those wait for Kyle's eyes and the laptop's headed scene.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: Round 5 fixes what round 4 left. The Junk Giant now reads as one upright figure at the play camera, with a bucket head, two glowing ember eyes that pick him out even against brown walls, tyre shoulders, arms ending in engine-block fists, and girder legs (4/5). His hit is a short red blink over his own colours (4/5). The "CONTINUE?" box now stands below and apart from the day's count (5/5). People on the street are about a fifth of the Giant's height, with a pale outline (4/5). The towers, Big Henny and the words hold their round 4 scores (4/5 each). The helicopter is still small, but it reads as a helicopter beside him (3/5), and it does not need a round. Merge. The look is done at 95 per cent as the player sees it, so no more look rounds; the card waits only for the director's go in Preview and Kyle's try. I am sending Kyle this sheet, because he saw round 4 with the old Giant.

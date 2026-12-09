@@ -125,7 +125,7 @@ mean to put the hearth out before it can spread.
 | **Night 2. Strangers at the gate** | The Walkers ask for one ember | Give it. Trade it for a watch. Take them in. Refuse | The Walkers' word. Word on the road. A watch on the fence. Dace |
 | **Day 3. Bess goes for gas** | Which road Big Bess takes home from the well, or whether to spend the day digging a new one | The bridge, through the Ash Men. The long road by the ships. The South Ford by night. Or no run today: bore under the mesa | How much gas comes home, so how many embers. The feud. The Deck Folk's watch. A road under the Ash Men for good |
 | **Day 4. Word gets round** | Who gets fire, now that people know, and whether wood is burned or built with | Dot's oven. Miss Quill's school. Odessa's plating for Bess. A watchtower. Then the town's rule: fire for work, fire for anyone, or fire for Tin Town | Who stands with you. How many come asking. What the town can see coming. Whether peace is possible. That night the Ash Men come over the wall |
-| **Night 5. The Long Cold** | A boy from the Ash Men asks for an ember for Old Smoke's sick stoker | Give it. Hold the boy. Send him away | Whether Old Smoke comes to talk before he comes to fight. Then the last night, and one of four endings |
+| **Night 5. The Long Cold** | A boy from the Ash Men asks for an ember for Old Smoke's sick stoker | Give it. Hold the boy. Send him away | Whether Old Smoke comes to talk before he comes to fight. Then the last night, and one of five endings |
 
 **Night 1 in a little more detail** (and in full in section 13). The pot run exists and keeps its rules: the ember fades with time, rough ground
 and hits, and is fed at braziers. What changes is that the ways are now a choice with a price that lasts.
@@ -170,7 +170,7 @@ Wasteland's story already has, and each ask is a different kind of sum:
 - Send Dace away, and he is seen riding with Clinker. On the last night one lamp is smothered before you reach it.
 - Set the rule to fire for Tin Town, and fewer people ask. Each family turned away is one more rider for Old Smoke.
 
-**The four endings, and what each opens** (the fifth night is in full in section 15).
+**The five endings, and what each opens** (the fifth night is in full in section 15).
 
 1. **The hearth holds, with friends on the fence.** Tin Town is a known light. People come to settle. The town-building
    strand opens from here, and the forge makes steel, as the Long Dry already says.
@@ -180,6 +180,8 @@ Wasteland's story already has, and each ask is a different kind of sum:
 4. **The cold town.** The hearth is put out. You drive the last ember out through the dark in the pot, to whichever
    friend the ledger still holds: the Walkers' camp, Dot's, the ships, or the yard if there is nobody. The next act
    is bringing the fire back. Nothing is lost for good.
+5. **A cold night.** The hearth is put out, but the furnace's fire was banked in the kiln. The town has one cold night
+   and lights the hearth again at dawn, with a month of fire in store. (Added by NIGHT-5-COLD-ENDING, 9 December 2026.)
 
 After the act, the long aim is the one the old story had: relight the Everburn itself, so that embers stop being
 scarce. Who helps, and what it costs, comes from this ledger.
@@ -638,7 +640,7 @@ back is tomorrow's outing, and tomorrow is a day you needed for something else.
 
 Kyle: "Something that can allow a player to redo this story a few times and get different results."
 
-- **The Story Wall keeps score of what has been seen.** "Endings found: 1 of 4. Choices seen: 9 of 36." The gaps are
+- **The Story Wall keeps score of what has been seen.** "Endings found: 1 of 5. Choices seen: 9 of 36." The gaps are
   the reason to play again.
 - **Play a night again.** A finished night opens **What people remember** with the differences side by side. **Keep
   how it stands** has focus. **Keep this time** asks for confirmation before replacing the night's entry. The ledger
@@ -1495,7 +1497,7 @@ About twenty minutes: six of talk, four or five on the outing, four in the raid.
 
 ## 15. Night 5 in full: The Long Cold
 
-The last night of the act, and its four endings. Old Smoke can be somebody you make peace with (Kyle's ruling of
+The last night of the act, and its five endings. Old Smoke can be somebody you make peace with (Kyle's ruling of
 18 November 2026, section 11).
 
 **People in it.** Everybody the ledger still holds. Old Smoke, who speaks slowly and is certain. Clinker. And one new
@@ -1729,16 +1731,18 @@ sitting on the step of it. Nobody is badly hurt.
 | b | Leave it lit, and leave it his | **You:** Keep your fire. Come and ask us when you're ready. The feud ends at Watching. He may come, in another act |
 | c | Put it out | **Old Smoke:** It's gone grey. *(He nearly smiles.)* There you are. I knew you were like me underneath. |
 
-This choice does not change which ending is reached. It is a mark, and it is the first thing the next act reads.
+This choice is a mark, and it is the first thing the next act reads. It changes which ending is reached only when the
+hearth is lost that night: banked in the kiln, the fire makes it a cold night (ending 5) instead of the cold town.
 
-### The four endings
+### The five endings
 
 | | Ending | What must be true at dawn | The last picture |
 | --- | --- | --- | --- |
 | 1 | **The hearth holds, with friends on the fence** | The hearth is alight, and two peoples or more who are Friendly or Sworn stood with you | Dawn. The lamps are lit. Auntie Solder is feeding people she does not know and complaining about every one of them |
 | 2 | **The hearth holds, alone** | The hearth is alight, and fewer than two stood with you | Dawn. The lamps are lit. The gate is shut. Nobody is in the road outside |
 | 3 | **Shared fire** | Old Smoke sat down at your hearth | Dawn. Old Smoke is asleep on Auntie Solder's stool. Out on the East Road, Clinker is leading a line of grey riders away, and his boy looks back |
-| 4 | **The cold town** | The hearth was smothered, or the store was empty at midnight | Dark. One lump in the pot, on your seat, and the road |
+| 4 | **The cold town** | The hearth was smothered, or the store was empty at midnight, and nothing was banked | Dark. The hearth is dead. The pot at Auntie Solder's feet glows for the embers it holds, and then the road |
+| 5 | **A cold night** | The hearth was smothered, or the store was empty at midnight, and the furnace's fire was banked in the kiln | A grey dawn. The lamps are still out. Cinder has lit the hearth from the kiln's pot, and the town's people stand round it wrapped in blankets |
 
 > **Auntie Solder:** *(1)* I'm not cooking for all of these people. Well, I'm cooking for most of them. Sit down,
 > whoever you are.
@@ -1750,14 +1754,21 @@ This choice does not change which ending is reached. It is a mark, and it is the
 > wakes.
 >
 > **Auntie Solder:** *(4)* Take the last ember and go wherever somebody will have you. We'll still be here. We'll be
-> cold, but we'll be here.
+> cold, but we'll be here. *(With more than one in the pot: "Take the town's three embers...")*
+>
+> **Auntie Solder:** *(5)* That was one cold night, with the hearth out and all of us wrapped in blankets, but the town
+> got through it.
+>
+> **Cinder:** *(5)* I've carried fire over from the kiln to light the hearth again, and there's enough banked in there
+> for thirty nights. *(The number is the store's.)*
 
-**The cold town's road.** In ending 4 you drive the last lump out through the dark, with riders after it, to whichever
-friend the ledger still holds: the Walkers' camp, Dot's, the ships, or the yard if there is nobody. The surround can
-happen on this road too. If the last lump is handed down, Cinder still has the one she kept back, and the next act
-begins from that. Nothing is lost for good.
+**The cold town's road.** In ending 4 you drive the pot out through the dark, with riders after it, to whichever
+friend the ledger still holds: the Walkers' camp, Dot's, the ships, or the yard if there is nobody. The pot carries
+the whole store, and the captions say how many: the last ember, or the town's three embers. The surround can happen on
+this road too. If the pot is handed down, Cinder still has the one she kept back, the store is that one, and the next
+act begins from it. Nothing is lost for good.
 
-On every ending the page **What people remember** opens, and the Story Wall says what was found: "Endings found: 1 of 4."
+On every ending the page **What people remember** opens, and the Story Wall says what was found: "Endings found: 1 of 5."
 
 ### How you can lose tonight
 

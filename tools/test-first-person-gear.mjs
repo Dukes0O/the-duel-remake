@@ -92,6 +92,14 @@ check('shared tools are textured and RPG has an independently hideable loaded ro
   assert.ok(rockets.length, 'last-rocket state needs a separate loaded-rocket mesh');
   assert.ok(meshes(rpg.scene).some(mesh => !rockets.includes(mesh)), 'empty launcher stays present');
 });
+// The arm recipe records each game hand's bytes; a hand file changes only with a new recorded build.
+check('all eight game hand files are the ones the arm recipe recorded', () => {
+  const {people} = JSON.parse(readFileSync(file('tools/blender/people-arm-colours.json'), 'utf8'));
+  assert.deepEqual(Object.keys(people).sort(), [...CREW].sort());
+  for (const [id, {gameHandSha256}] of Object.entries(people))
+    assert.equal(createHash('sha256').update(readFileSync(file(modelPath(`hands/${id}`)))).digest('hex'),
+      gameHandSha256, `${id}: the hand file changed without a new record`);
+});
 // Every crew model has a separate pose for each held item.
 function checkItemGrips(mesh) {
   const keys=new Set(['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer','shock-charge','hand-flamer',
@@ -278,9 +286,10 @@ check('off-belt coil sits across the palm and pot and belt retain every released
     'ember-pot':'94f4ee658b027ea086df7c4cd84c6676c803f0288d233f8392e2aa9ffcdef27f',
   };
   for(const [item,expected] of Object.entries(retained)) {
+    // The loose pot gained its ember lumps and flame (NIGHT-5-COLD-ENDING round 2); only the released parts are pinned here.
     const {scene}=loadFootTool(item);
     scene.updateMatrixWorld(true);
-    const poses=meshes(scene).map(mesh=>[mesh.name,...mesh.matrixWorld.toArray().map(value=>+value.toFixed(8))]);
+    const poses=meshes(scene).filter(mesh=>!/^(Ember lump \d|Flame over the loose pot)$/.test(mesh.name)).map(mesh=>[mesh.name,...mesh.matrixWorld.toArray().map(value=>+value.toFixed(8))]);
     assert.equal(createHash('sha256').update(JSON.stringify(poses)).digest('hex'),expected,item);
   }
 });
