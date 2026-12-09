@@ -6,13 +6,25 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 
 ## Staff
 
-| Role | Who | Model and effort | Sheet |
-| --- | --- | --- | --- |
-| Director | the laptop session "Night one character/animation issues" | Opus, high | [director.md](director.md) |
-| Integrator | the laptop session "Integration: merge the lanes' hand-backs" | Sonnet, medium | To be written from the director's sheet. Until then: merges each hand-back with the checks of `docs/HOW_WE_WORK.md` section 4 (rule 12), never the whole lane tier, and leaves the wide suites to the night check (rule 23). |
-| Look judge | the laptop session "Look judge: score every look sheet" | Opus, high | To be written. Until then: scores every look sheet, sends faults to the line, and sends Kyle the sheets he should see. |
-| Watcher | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | To be written. Until then: runs `line-watch.mjs` and wakes idle lines, sends ready branches to the integrator, and sends stalls and questions to the director. |
-| Session keeper | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | To be written. Until then: archives finished sessions after unlinking each worktree's `node_modules` junction, and reports to the director. |
+| Role | Seat name | Who (session title or task) | Model and effort | Sheet |
+| --- | --- | --- | --- | --- |
+| Director | Juno | the laptop session "Director Juno: direction, cards and the board" | Opus, high | [director.md](director.md) |
+| Integrator | picked at its next start | the laptop session "Integration: merge the lanes' hand-backs" | Sonnet, medium | [integrator.md](integrator.md) |
+| Look judge | picked at its next start | the laptop session "Look judge: score every look sheet" | Opus, high | [look-judge.md](look-judge.md) |
+| Watcher | picked at its next start | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | [watcher.md](watcher.md) |
+| Session keeper | picked at its next start | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
+
+**Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
+picks its seat's name at its first start from its sheet, unless Kyle has named it, and the director writes it here and in
+the sheet's heading. A laptop staff session's title gives the role and the name, then what it does, such as "Director Juno:
+direction, cards and the board". A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
+messaging other staff.
+
+**Who writes in this folder (Kyle, 9 December 2026).** Only the director edits `docs/roles/`, so no other seat leaves
+an uncommitted file in a checkout that merges. Every other seat and every contractor posts to the director on the
+bulletin instead: a seat name and session title, a check-in, or a lesson
+(`node tools/board.mjs post <seat> director "Lesson: ..." 8`). The bulletin lives on its own branch and a post
+changes no checkout. The director sweeps these posts into the roster, the sheet headings and `lessons.md`.
 
 ## Contractors
 
@@ -25,13 +37,18 @@ keeper then archives it. Codex's lines are contractors too.
 - A sheet boots a session into its role. It is not a job description: 200 to 250 words at most.
 - Write in the active, imperative voice, with no filler.
 - Point to the standing documents instead of repeating them.
-- Use the director's sheet as the template: purpose, own, never, work from, receive and report, run on, numbers, start.
+- Use the director's sheet as the template: purpose, own, never, work from, receive and report, run on, numbers, start,
+  handoff.
+- Every sheet lists `lessons.md` under "Work from".
+- "Handoff" says what the role writes down before its session closes or rotates: open holds, active threads and
+  status, on the bulletin with an end date, and new lessons, posted to the director.
 
 ## Three shelves of memory
 
 1. **Role sheets** hold who a role is. They change only by Kyle's word or at the weekly review.
-2. **Lessons** go in [lessons.md](lessons.md): one dated line each, from any session. At the weekly review the director
-   moves each lesson into the document it belongs in, or deletes it, so the file empties every week.
+2. **Lessons** go in [lessons.md](lessons.md): one dated line each. Any session posts a lesson to the director on the
+   bulletin, and the director copies it in. At the weekly review the director moves each lesson into the document it
+   belongs in, or deletes it, so the file empties every week.
 3. **Passing status** (quota, holds, today's batch, who is away) goes on the bulletin with an end date
    (`node tools/board.mjs post`), never in a role sheet, a lesson or a memory note.
 
