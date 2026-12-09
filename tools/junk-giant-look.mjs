@@ -44,7 +44,7 @@ const scenes = [
 ];
 const scale = 2, w = 320 * scale, h = 200 * scale, gap = 8, bar = 18;
 const sheet = document.getElementById('sheet');
-sheet.width = (w + gap) * 2 + gap; sheet.height = (h + bar + gap) * 3 + gap;
+sheet.width = (w + gap) * 2 + gap; sheet.height = (h + bar + gap) * 3 + gap + 330;
 const out = sheet.getContext('2d'); out.fillStyle = '#18141c'; out.fillRect(0, 0, sheet.width, sheet.height);
 out.imageSmoothingEnabled = false;
 const small = document.createElement('canvas'); small.width = 320; small.height = 200;
@@ -58,6 +58,25 @@ scenes.forEach(([name, make], i) => {
     out.drawImage(small, x, y + bar, w, h);
   } catch (error) { failures.push(name + ': ' + error.message); }
   out.fillStyle = '#f2e6c8'; out.font = '12px monospace'; out.fillText((i + 1) + '  ' + name, x, y + 13);
+});
+// Big Henny's peck in four beats, and the Giant beside her, close up: wind-up, dart, bob back, a person in the beak.
+const beats = [
+  ['Wind-up', go => go.monsters[1].peck > 0 && go.monsters[1].peck <= .42 * .75 && go.monsters[1].peck > .42 * .6],
+  ['Dart', go => go.monsters[1].peck > 0 && go.monsters[1].peck <= .42 * .55 && go.monsters[1].peck > .42 * .45],
+  ['Bob back', go => go.monsters[1].peck > 0 && go.monsters[1].peck <= .42 * .25],
+  ['A person in the beak', go => go.monsters[1].heldFor > .25 && go.monsters[1].peck < .42 * .3],
+];
+const zoom = 3.6, cropW = 84, cropH = 84, top = (h + bar + gap) * 3 + gap;
+beats.forEach(([name, ready], i) => {
+  try {
+    const go = [3, 4, 5, 6, 8, 9].reduce((found, seed) => { try { return found ?? run(seed, go => go.monsters[1].state === 'walk' && go.monsters[1].struckProof <= 0 && go.monsters[1].hurt <= 0 && ready(go)); } catch { return found; } }, null);
+    if (!go) throw new Error('no such moment');
+    drawGo(ctx, go, {initials: 'KYL', high: 20000}, go.seconds);
+    const m = go.monsters[1], sx = Math.max(0, Math.min(320 - cropW, Math.round(m.x - cropW / 2 + 20 * m.facing))), sy = Math.max(0, Math.min(200 - cropH, Math.round(R.FIELD.ground - m.h - m.jump - 66)));
+    const x = gap + i * (cropW * zoom + gap);
+    out.drawImage(small, sx, sy, cropW, cropH, x, top + bar, cropW * zoom, cropH * zoom);
+    out.fillStyle = '#f2e6c8'; out.font = '12px monospace'; out.fillText('Henny: ' + name, x, top + 13);
+  } catch (error) { failures.push('peck ' + name + ': ' + error.message); }
 });
 window.__done = {url: sheet.toDataURL('image/jpeg', .9), failures};
 </script>`;

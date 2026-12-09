@@ -976,8 +976,9 @@ const raider = (go, kind, x, y) => {
     return launcher.phase;
   };
   check(play('ABC') === 'loading', 'Space opens Junk Giant in its frame');
+  posted.length = 0;
   say({arcade: 'continue', player: 0});
-  check(!asked.length && !posted.some(m => m.arcade === 'continued'), 'a game still opening is not asked for a continue');
+  check(!asked.length && posted.some(m => m.arcade === 'continued' && m.ok === false), 'a game still opening is told no, and the land is not asked');
   say({arcade: 'ready'});
   posted.length = 0;
   say({arcade: 'continue', player: 1});
@@ -1003,6 +1004,10 @@ const raider = (go, kind, x, y) => {
   for (const code of ['KeyK', 'KeyY', 'KeyL']) launcher.key(press(code));
   launcher.key(press('Enter'));
   tick();
+  check(launcher.phase === 'second', 'fire pressed in the second after the go ended does not skip their initials');
+  tick(70);
+  launcher.key(press('Enter'));
+  tick();
   const kept = readBoard(storage, JG).rows;
   check(launcher.phase === 'board' && kept[0].initials === 'ABC' && kept[4].initials === 'KYL' && kept[4].score === 9500,
     'their row goes in under what they typed');
@@ -1025,6 +1030,15 @@ const raider = (go, kind, x, y) => {
   tick();
   check(launcher.phase === 'done' && readBoard(storage, JG).rows.some(row => row.score === 9900 && row.initials === 'AAA'),
     'Escape there keeps their row as it stands');
+  // Escape during the go puts the second player's row on as AAA when it earns a place.
+  launcher.hide(); tick();
+  check(play('ABC') === 'loading', 'and again');
+  say({arcade: 'ready'});
+  say({arcade: 'score', score: 100, second: 9800});
+  launcher.key(press('Escape'));
+  tick();
+  check(launcher.phase === 'done' && readBoard(storage, JG).rows.some(row => row.score === 9800 && row.initials === 'AAA'),
+    'Escape during the go puts the second player\'s row on as AAA');
   // The kit's link: the second score travels with the first when there is one, and only then.
   const sent = [], fakeParent = {postMessage: message => sent.push(message)};
   const linkWin = {parent: fakeParent, location: {origin}, addEventListener() {}, removeEventListener() {}};

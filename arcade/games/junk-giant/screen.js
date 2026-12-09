@@ -5,16 +5,16 @@
 // Slice 1 draws everything with plain shapes so the game can be played and tuned. The finished look swaps the
 // buildings, cars, people and helicopter for sprites rendered from The Duel's own models (slice 2); the two monsters
 // are always drawn in code, from their parts.
-import {CONTINUE, FIELD, HEALTH, MONSTER, MONSTERS, SCORE, SQUARE, TOWER, towerRight} from './rules.js';
+import {CONTINUE, FIELD, HEALTH, HENNY, MONSTER, MONSTERS, SCORE, SQUARE, TOWER, towerRight} from './rules.js';
 import {COLOURS, drawText, pad} from '../../kit/letters.js';
 import {notes, noise, tone} from '../../kit/beeps.js';
-import {ATLAS} from './art/atlas.js';
+import {ATLAS, SHEET_IMAGE} from './art/atlas.js';
 
-// The sprite sheet (art/sprites.png), rendered from The Duel's own models by tools/arcade-sprites-junk-giant.mjs. Until
+// The sprite sheet (art/atlas.js carries it as a data address), rendered from The Duel's own models by tools/arcade-sprites-junk-giant.mjs. Until
 // it has loaded, and wherever there is no Image (a check that draws without a page), the shapes below stand in.
 let sheet = null;
 function sheetReady() {
-  if (!sheet && typeof Image !== 'undefined') { sheet = new Image(); sheet.src = new URL('./art/sprites.png', import.meta.url).href; }
+  if (!sheet && typeof Image !== 'undefined') { sheet = new Image(); sheet.src = SHEET_IMAGE; }
   return sheet && sheet.complete && sheet.naturalWidth > 0 ? sheet : null;
 }
 // Starts the sheet loading and says when it is ready (the page does not wait for it; a check that draws does).
@@ -145,50 +145,102 @@ function drawTower(ctx, palette, tower, clock) {
   }
 }
 
-// The Junk Giant, drawn in code from his parts: bucket head, barrel chest, plate arms, girder legs.
+// The Junk Giant, drawn in code from his parts: a bucket head, a barrel chest in plate, thick girder legs. He stands as
+// tall as Big Henny and a good deal broader (32 points across).
 function drawGiant(ctx, monster, clock) {
   const x = Math.round(monster.x), feet = Math.round(FIELD.ground - monster.h - monster.jump), f = monster.facing;
   const step = monster.on !== null || Math.floor(clock * 6) % 2 ? 0 : 1;
   const flash = monster.hurt > 0 && Math.floor(clock * 20) % 2;
-  const body = flash ? COLOURS.bone : COLOURS.rust, plate = flash ? COLOURS.bone : COLOURS.steel;
-  rect(ctx, SOOT, x - 9, feet - 20, 5, 20 - step);
-  rect(ctx, SOOT, x + 4, feet - 20, 5, 20 - (1 - step));
-  rect(ctx, plate, x - 10, feet - 12, 7, 4);
-  rect(ctx, plate, x + 3, feet - 12, 7, 4);
-  rect(ctx, body, x - 12, feet - 40, 24, 22);
-  rect(ctx, SOOT, x - 12, feet - 28, 24, 2);
-  rect(ctx, plate, x - 6, feet - 38, 12, 8);
-  rect(ctx, COLOURS.flame, x - 2, feet - 36, 4, 2);
-  const swing = monster.punch > 0 ? 14 : 4;
-  rect(ctx, plate, f > 0 ? x + 8 : x - 8 - swing, feet - 36, swing + 4, 6);
-  rect(ctx, body, f > 0 ? x + 8 + swing : x - 12 - swing, feet - 37, 6, 8);
-  rect(ctx, SOOT, f > 0 ? x - 14 : x + 8, feet - 36, 6, 14);
-  rect(ctx, plate, x - 7, feet - 56, 14, 14);
-  rect(ctx, SOOT, x - 7, feet - 54, 14, 2);
-  rect(ctx, COLOURS.ember, x + f * 2 - 1, feet - 51, 3, 2);
+  const body = flash ? COLOURS.bone : COLOURS.rust, plate = flash ? COLOURS.bone : COLOURS.steel, dark = flash ? COLOURS.steel : SOOT;
+  // Girder legs and slab feet.
+  rect(ctx, dark, x - 14, feet - 22, 9, 22 - step);
+  rect(ctx, dark, x + 5, feet - 22, 9, 22 - (1 - step));
+  rect(ctx, plate, x - 14, feet - 22, 2, 22 - step);
+  rect(ctx, plate, x + 12, feet - 22, 2, 22 - (1 - step));
+  rect(ctx, plate, x - 16, feet - 5, 13, 5);
+  rect(ctx, plate, x + 3, feet - 5, 13, 5);
+  // The far arm hangs at his side; the barrel chest, belt and riveted plates.
+  rect(ctx, body, f > 0 ? x - 21 : x + 13, feet - 44, 8, 22);
+  rect(ctx, dark, f > 0 ? x - 21 : x + 13, feet - 26, 8, 4);
+  rect(ctx, body, x - 16, feet - 46, 32, 26);
+  rect(ctx, dark, x - 16, feet - 29, 32, 3);
+  rect(ctx, plate, x - 10, feet - 42, 20, 11);
+  rect(ctx, COLOURS.flame, x - 3, feet - 39, 6, 3);
+  for (const rx of [-14, -8, 6, 12]) rect(ctx, dark, x + rx, feet - 44, 2, 2);
+  rect(ctx, plate, x - 19, feet - 48, 38, 5);
+  // The punching arm, a thick piston with a slab fist.
+  const reach = monster.punch > 0 ? 17 : 5, fistX = f > 0 ? x + 14 + reach : x - 14 - reach - 8;
+  rect(ctx, plate, f > 0 ? x + 12 : x - 12 - reach - 2, feet - 42, reach + 4, 9);
+  rect(ctx, body, fistX, feet - 44, 8, 13);
+  rect(ctx, dark, fistX, feet - 40, 8, 2);
+  // The bucket head: wide, with a visor slit and a hot eye.
+  rect(ctx, plate, x - 9, feet - 56, 18, 10);
+  rect(ctx, dark, x - 9, feet - 56, 18, 2);
+  rect(ctx, dark, x - 7, feet - 51, 14, 3);
+  rect(ctx, COLOURS.ember, x + (f > 0 ? 1 : -4), feet - 51, 4, 2);
 }
 
-// Big Henny: a Home Ground hen grown huge. Quick, jerky, head-bobbing, with a squawk (a peck is a dart of the head).
+// Big Henny: a Home Ground hen grown huge. Quick, jerky and head-bobbing. A peck reads in three beats, wind-up with the
+// head pulled back, a dart with the neck stretched, the beak open and a spark at the window, and a bob back (the
+// monster's `peck` runs from 0.42 s to nothing). After a person she has the person in her beak for a moment.
 function drawHenny(ctx, monster, clock) {
   const x = Math.round(monster.x), feet = Math.round(FIELD.ground - monster.h - monster.jump), f = monster.facing;
   const jerk = Math.floor(clock * 10) % 2;
   const flash = monster.hurt > 0 && Math.floor(clock * 20) % 2;
-  const feather = flash ? COLOURS.bone : '#e8d8b0', comb = COLOURS.ember;
-  rect(ctx, COLOURS.flame, x - 7, feet - 16, 3, 16);
-  rect(ctx, COLOURS.flame, x + 4, feet - 16, 3, 16 - jerk);
-  rect(ctx, feather, x - 13, feet - 40, 26, 26);
-  rect(ctx, '#c8b890', x - 13, feet - 22, 26, 3);
+  const feather = flash ? COLOURS.bone : '#ecdcb4', shade = flash ? COLOURS.bone : '#c8b488', comb = COLOURS.ember;
+  rect(ctx, COLOURS.flame, x - 9, feet - 16, 4, 16);
+  rect(ctx, COLOURS.flame, x + 5, feet - 16, 4, 16 - jerk);
+  rect(ctx, COLOURS.flame, x - 11, feet - 2, 8, 2);
+  rect(ctx, COLOURS.flame, x + 3, feet - 2, 8, 2);
+  rect(ctx, feather, x - 14, feet - 42, 28, 28);
+  rect(ctx, shade, x - 14, feet - 22, 28, 4);
+  rect(ctx, feather, f > 0 ? x - 18 : x + 12, feet - 40, 6, 12);
   const flap = monster.flap > 0;
-  rect(ctx, '#d8c898', x - 15, feet - 38 - (flap ? 12 : 0), 6, 18 + (flap ? 8 : 0));
-  rect(ctx, '#d8c898', x + 9, feet - 38 - (flap ? 12 : 0), 6, 18 + (flap ? 8 : 0));
-  const dart = monster.punch > 0 ? 16 : jerk * 3;
-  const headX = x + f * (6 + dart), headY = feet - 56 + (monster.punch > 0 ? 8 : jerk * 2);
-  rect(ctx, feather, x + f * 3 - 3, feet - 50, 6, 12);
-  rect(ctx, feather, headX - 7, headY, 14, 12);
-  rect(ctx, comb, headX - 3, headY - 4, 6, 4);
-  rect(ctx, COLOURS.flame, f > 0 ? headX + 6 : headX - 12, headY + 5, 6, 4);
-  rect(ctx, SOOT, headX + f * 2 - 1, headY + 3, 2, 2);
-  if (monster.punch > 0 && monster.eat <= 0) rect(ctx, COLOURS.bone, headX + f * 8, headY - 5, 2, 3);
+  rect(ctx, shade, x - 17, feet - 40 - (flap ? 12 : 0), 7, 20 + (flap ? 8 : 0));
+  rect(ctx, shade, x + 10, feet - 40 - (flap ? 12 : 0), 7, 20 + (flap ? 8 : 0));
+  // The head's place: where it rests, jerking as she walks, and where the peck throws it.
+  const t = monster.peck > 0 ? 1 - monster.peck / HENNY.peckShow : -1;
+  let reach = 4 + jerk * 2, lift = jerk * 2, open = false, spark = 0;
+  if (t >= 0 && t < .3) { reach = -5; lift = -4; }                       // wind-up: the head pulled back and up
+  else if (t >= .3 && t < .55) { reach = 24; lift = 12; open = true; spark = (t - .3) / .25; }  // the dart
+  else if (t >= .55) { const b = (t - .55) / .45; reach = 24 - 20 * b + Math.sin(b * 12) * 3; lift = 12 - 12 * b; }  // the bob back
+  const headX = x + f * (6 + reach), headY = feet - 58 + lift;
+  // The neck stretches from the shoulders to the head.
+  const neckLeft = Math.min(x, headX), neckWidth = Math.abs(headX - x) + 4;
+  rect(ctx, feather, neckLeft - 2, headY + 6, neckWidth, 5 + (open ? 0 : 3));
+  rect(ctx, feather, x + f * 2 - 4, feet - 52, 8, 14);
+  rect(ctx, feather, headX - 8, headY, 16, 14);
+  rect(ctx, comb, headX - 4, headY - 5, 8, 5);
+  rect(ctx, comb, headX - 1, headY + 13, 4, 4);
+  const tip = f > 0 ? headX + 8 : headX - 8 - 8;
+  if (open) {
+    rect(ctx, COLOURS.flame, tip, headY + 3, 10, 3);
+    rect(ctx, COLOURS.flame, tip, headY + 9, 10, 3);
+    rect(ctx, COLOURS.ember, tip + (f > 0 ? 0 : 2), headY + 6, 8, 3);
+  } else rect(ctx, COLOURS.flame, tip, headY + 5, 8, 5);
+  rect(ctx, SOOT, headX + f * 3 - 1, headY + 3, 3, 3);
+  rect(ctx, COLOURS.bone, headX + f * 3, headY + 3, 1, 1);
+  // A person held in the beak, kicking, just after a bite.
+  if (monster.heldFor > 0 && monster.held && !open) {
+    const kick = Math.floor(clock * 14) % 2, px = f > 0 ? tip + 8 : tip - 3;
+    rect(ctx, '#e0b890', px, headY + 2, 4, 4);
+    rect(ctx, '#e8e0c8', px, headY + 6, 4, 6);
+    rect(ctx, '#e0b890', px - 1 + kick * 4, headY + 12, 2, 4);
+    rect(ctx, '#e0b890', px + 3 - kick * 4, headY + 12, 2, 4);
+    rect(ctx, '#e0b890', px - 2, headY + 6 + kick * 2, 2, 4);
+    rect(ctx, '#e0b890', px + 4, headY + 8 - kick * 2, 2, 4);
+  }
+  // The hit spark at the window.
+  if (spark > 0) {
+    const sx = f > 0 ? tip + 12 : tip - 6, sy = headY + 7, r = 2 + Math.round(spark * 4);
+    rect(ctx, COLOURS.flame, sx - 1, sy - r, 3, r * 2);
+    rect(ctx, COLOURS.flame, sx - r, sy - 1, r * 2, 3);
+    rect(ctx, COLOURS.bone, sx - 1, sy - 1, 3, 3);
+    rect(ctx, COLOURS.bone, sx - r + 1, sy - r + 1, 2, 2);
+    rect(ctx, COLOURS.bone, sx + r - 2, sy + r - 2, 2, 2);
+    rect(ctx, COLOURS.bone, sx + r - 2, sy - r + 1, 2, 2);
+    rect(ctx, COLOURS.bone, sx - r + 1, sy + r - 2, 2, 2);
+  }
 }
 
 const drawMonster = (ctx, monster, clock) => (monster.index === 0 ? drawGiant : drawHenny)(ctx, monster, clock);

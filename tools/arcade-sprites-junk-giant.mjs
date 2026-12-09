@@ -1,10 +1,11 @@
 // Renders Junk Giant's sprite sheet from The Duel's own models (docs/board/cards/ARCADE-JUNK-GIANT.md, "Pictures").
 // Each model is drawn from the side (or the front, for the far skyline) with Three.js in the pre-installed Chromium,
 // at eight times its size, brought down to its size in steps, pushed onto a small palette, given a one-point dark
-// outline, and packed into one sheet. Usage:
+// outline (a pale one for the people, so they read against the road), and packed into one sheet. Usage:
 //   node tools/arcade-sprites-junk-giant.mjs
-// It writes arcade/games/junk-giant/art/sprites.png and arcade/games/junk-giant/art/atlas.js (where each sprite is on
-// the sheet), and the same sheet again, ten times larger, to .evidence/junk-giant-sprites/sheet-big.png for looking at.
+// It writes arcade/games/junk-giant/art/atlas.js: where each sprite is on the sheet, and the sheet itself as a data
+// address the page loads (a text file, so the repository holds no raw image). The sheet and a larger copy of it go to
+// .evidence/junk-giant-sprites/ for looking at.
 // It reads the models under public/assets, serves the repository on a private port and makes no outside request.
 // The two monsters are not here: they are drawn in code from their parts (screen.js).
 import {createServer} from 'node:http';
@@ -27,10 +28,10 @@ const SPRITES = [
   {name: 'car-2', file: CARS + 'ash-raider-buggy.glb', view: 'side', width: 30, gain: 2.1},
   {name: 'car-3', file: CARS + 'bully.glb', view: 'side', width: 30, gain: 2.1},
   {name: 'truck', file: CARS + 'longhaul.glb', view: 'side', width: 32, gain: 2.1},
-  {name: 'walker-0', file: CREW + 'jax.glb', view: 'front', height: 18, gain: 2.1},
-  {name: 'walker-1', file: CREW + 'wren.glb', view: 'front', height: 18, gain: 2.1},
-  {name: 'walker-2', file: CREW + 'nell.glb', view: 'front', height: 18, gain: 2.1},
-  {name: 'walker-3', file: CREW + 'dune.glb', view: 'front', height: 18, gain: 2.1},
+  {name: 'walker-0', file: CREW + 'jax.glb', view: 'front', height: 18, gain: 3.4, outline: [238, 228, 200]},
+  {name: 'walker-1', file: CREW + 'wren.glb', view: 'front', height: 18, gain: 3.4, outline: [238, 228, 200]},
+  {name: 'walker-2', file: CREW + 'nell.glb', view: 'front', height: 18, gain: 3.4, outline: [238, 228, 200]},
+  {name: 'walker-3', file: CREW + 'dune.glb', view: 'front', height: 18, gain: 3.4, outline: [238, 228, 200]},
   {name: 'heli', file: 'heli/kestrel-one.glb', view: 'side', width: 48},
   {name: 'skyline-0', file: TOWN + 'homes.glb', only: 'block-a', view: 'front', width: 44, levels: 4, gain: 1.7},
   {name: 'skyline-1', file: TOWN + 'homes.glb', only: 'block-b', view: 'front', width: 44, levels: 4, gain: 1.7},
@@ -96,7 +97,7 @@ async function draw(spec) {
     const i = y * W + x;
     if (solid[i]) continue;
     if ((x > 0 && solid[i - 1]) || (x < W - 1 && solid[i + 1]) || (y > 0 && solid[i - W]) || (y < H - 1 && solid[i + W])) {
-      d[i * 4] = OUTLINE[0]; d[i * 4 + 1] = OUTLINE[1]; d[i * 4 + 2] = OUTLINE[2]; d[i * 4 + 3] = 255;
+      const line = spec.outline ?? OUTLINE; d[i * 4] = line[0]; d[i * 4 + 1] = line[1]; d[i * 4 + 2] = line[2]; d[i * 4 + 3] = 255;
     }
   }
   o.putImageData(image, 0, 0);
@@ -144,11 +145,11 @@ try {
   mkdirSync(art, {recursive: true});
   mkdirSync(evidence, {recursive: true});
   const png = data => Buffer.from(data.split(',')[1], 'base64');
-  writeFileSync(join(art, 'sprites.png'), png(done.sheet));
+  writeFileSync(join(evidence, 'sprites.png'), png(done.sheet));
   writeFileSync(join(evidence, 'sheet-big.png'), png(done.big));
   const lines = Object.entries(done.atlas).map(([name, r]) => `  '${name}': Object.freeze({x: ${r.x}, y: ${r.y}, w: ${r.w}, h: ${r.h}}),`);
   writeFileSync(join(art, 'atlas.js'), `// Where each sprite is on sprites.png. Written by tools/arcade-sprites-junk-giant.mjs; do not edit by hand.\n` +
-    `export const SHEET = Object.freeze({width: ${done.size.w}, height: ${done.size.h}});\nexport const ATLAS = Object.freeze({\n${lines.join('\n')}\n});\n`);
-  console.log(`Sheet: ${join(art, 'sprites.png')} (${done.size.w} by ${done.size.h}), ${Object.keys(done.atlas).length} sprites`);
+    `export const SHEET = Object.freeze({width: ${done.size.w}, height: ${done.size.h}});\nexport const SHEET_IMAGE = '${done.sheet}';\nexport const ATLAS = Object.freeze({\n${lines.join('\n')}\n});\n`);
+  console.log(`Sheet: ${join(art, 'atlas.js')} (${done.size.w} by ${done.size.h}), ${Object.keys(done.atlas).length} sprites`);
   if (problems.length) { console.error(problems.join('\n')); process.exitCode = 1; }
 } finally { await browser.close(); server.close(); }

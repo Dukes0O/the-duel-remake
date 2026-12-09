@@ -18,3 +18,8 @@ width. My pick: 320 by 200, scaled by the kit's page. The cabinet's own screens 
 joins free, because the two share one go, and pays the same as anyone to continue.
 
 **Where does the second row's score go if player 2 never joins?** No second row; the board takes one.
+
+## Answered (director, 9 December 2026)
+
+All five picks stand: the forge shed beside the first cabinet, the Kestrel in the guards' paint, 320 by 200, player 2 joins
+free and pays to continue, and one row when one plays.

@@ -177,11 +177,11 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
   function over(score, second) {
     closeGame();
     keepScore(score);
-    run.second = second == null ? null : cleanScore(second);
+    if (second != null) run.second = cleanScore(second);
     if (run.highlight >= 0) sound.play('arcade.high-score');
     // The first player's row is on the board already; the second is put on once they have said their initials.
     if (run.second != null && placeFor(run.board, run.second) >= 0) {
-      run.two = {score: run.second, letters: [...'AAA'], at: 0};
+      run.two = {score: run.second, letters: [...'AAA'], at: 0, since: run.seconds};
       run.at = 0;
       run.phase = 'second';
       return;
@@ -212,7 +212,7 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
       run.score = cleanScore(data.score);
       if (data.second != null) run.second = cleanScore(data.second);
     }
-    else if (data.arcade === 'continue' && run.phase === 'play') askContinue(data.player === 1 ? 1 : 0);
+    else if (data.arcade === 'continue') askContinue(data.player === 1 ? 1 : 0);
     else if (data.arcade === 'over' && (run.phase === 'play' || run.phase === 'loading')) over(data.score, data.second);
   }
   win.addEventListener('message', hear);
@@ -320,6 +320,11 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
     }
     if (run.phase === 'play') {
       keepScore(run.score);
+      // The second player's row, if it earns a place, goes on as AAA: they had no chance to type.
+      if (run.second != null && placeFor(run.board, run.second) >= 0) {
+        run.two = {score: run.second, letters: [...'AAA'], at: 0, since: run.seconds};
+        keepSecond();
+      }
       return finish(PLAYED);
     }
     finish(run.phase === 'board' ? PLAYED : LEFT);
@@ -337,7 +342,11 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
     else if (event.code === 'ArrowRight') run.at = Math.min(INITIALS - 1, run.at + 1);
     else if (event.code === 'ArrowUp') letters[run.at] = stepLetter(letters[run.at], 1);
     else if (event.code === 'ArrowDown') letters[run.at] = stepLetter(letters[run.at], -1);
-    else if (START_KEYS.includes(event.code) && !event.repeat) run.phase === 'second' ? keepSecond() : openGame();
+    else if (START_KEYS.includes(event.code) && !event.repeat) {
+      // Players still mashing fire when the go ended must not skip the second player's initials.
+      if (run.phase !== 'second') openGame();
+      else if (run.seconds - run.two.since >= BOARD_GRACE) keepSecond();
+    }
   }
 
   // Every key while the launcher is up. Returns true when the talk underneath must not see the key.

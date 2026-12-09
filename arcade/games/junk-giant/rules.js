@@ -35,7 +35,7 @@ export const MONSTER = Object.freeze({halfWidth: 14, height: 56, speed: 44, clim
   right: 304, cling: 6, eat: .3, joinGap: 60, returnProof: 2});
 // Big Henny pecks (a quicker punch with the beak), her hop is a flap of both wings that strikes both sides at a short reach, and
 // off a falling building she flutters down slowly where the Junk Giant slides.
-export const HENNY = Object.freeze({peckGap: .2, flapReach: 16, flutterSlide: 55});
+export const HENNY = Object.freeze({peckGap: .2, flapReach: 16, flutterSlide: 55, peckShow: .42, heldShow: .6});
 export const CONTINUE = Object.freeze({seconds: 9.9});
 export const TOWER = Object.freeze({fallShare: .4, shake: 1, fall: .9, windowFrom: 3, mostRows: 11, left: 52, roomRight: 308});
 export const HEAL = Object.freeze({squatter: 6, worker: 6, guard: 8, beans: 14, pie: 18, ham: 22, walker: 5, pilot: 12});
@@ -97,7 +97,7 @@ function addScore(go, player, points) {
 function newMonster(index) {
   return {index, id: MONSTERS[index].id, state: index === 0 ? 'walk' : 'unjoined', x: MONSTER.startX, h: 0, jump: 0, air: 0,
     leaping: 0, on: null, facing: 1, health: HEALTH.max, score: 0, struckProof: 0, punchGap: 0, punch: 0, stun: 0, eat: 0,
-    hurt: 0, flap: 0, seconds: 0, ask: 0, waiting: false, jumped: false, continues: 0, eaten: 0};
+    hurt: 0, flap: 0, peck: 0, held: null, heldFor: 0, seconds: 0, ask: 0, waiting: false, jumped: false, continues: 0, eaten: 0};
 }
 
 export function newGo(seed = 1) {
@@ -437,6 +437,9 @@ function stepMonster(go, monster, input, dt, events) {
   monster.hurt = Math.max(0, monster.hurt - dt);
   monster.eat = Math.max(0, monster.eat - dt);
   monster.flap = Math.max(0, monster.flap - dt);
+  // Only the picture reads these: how long Big Henny's peck shows, and what she holds in her beak.
+  monster.peck = Math.max(0, monster.peck - dt);
+  monster.heldFor = Math.max(0, monster.heldFor - dt);
   monster.stun = Math.max(0, monster.stun - dt);
   if (go.phase === 'play' && !go.plan.bonus) {
     monster.health -= HEALTH.drain * dt;
@@ -499,6 +502,7 @@ function eat(go, monster, type, events) {
   const amount = HEAL[type], kind = FOLK[type] ?? 'person';
   heal(go, monster, amount);
   monster.eat = MONSTER.eat;
+  if (kind === 'person') { monster.held = type; monster.heldFor = HENNY.heldShow; }
   monster.eaten++;
   go.stats.eaten++;
   go.tally.eaten++;
@@ -511,6 +515,7 @@ function punch(go, monster, events) {
   const fist = fistOf(monster), reach = MONSTER.fistHalf;
   monster.punchGap = monster.index === 1 ? HENNY.peckGap : MONSTER.punchGap;
   monster.punch = MONSTER.punchSeconds;
+  if (monster.index === 1) monster.peck = HENNY.peckShow;
   go.stats.punches++;
   events.push({type: 'punch', player: monster.index});
   // Anything in the air in front of the fist is knocked down.
@@ -538,6 +543,8 @@ function punch(go, monster, events) {
     if (cockpit) {
       heal(go, monster, HEAL.pilot);
       monster.eat = MONSTER.eat;
+      monster.held = 'pilot';
+      monster.heldFor = HENNY.heldShow;
       addScore(go, monster.index, SCORE.pilot + SCORE.heli);
       go.stats.eaten++;
       go.tally.eaten++;
@@ -578,6 +585,8 @@ function punch(go, monster, events) {
       go.walkers.splice(go.walkers.indexOf(walker), 1);
       heal(go, monster, HEAL.walker);
       monster.eat = MONSTER.eat;
+      monster.held = 'walker';
+      monster.heldFor = HENNY.heldShow;
       addScore(go, monster.index, SCORE.walker);
       go.stats.eaten++;
       go.tally.eaten++;
