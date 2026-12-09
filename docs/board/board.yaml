@@ -1213,6 +1213,33 @@ tasks:
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
 
+  # Left by FIRST-CUT-PLAY's Day 4 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-2.jpg).
+  - id: DAY-4-RAID-STALLS
+    title: "Day 4's town raid stands still for seconds when a raider arrives and when it ends, and once did not come back from a knock-down"
+    owner: "claude"
+    model: "sonnet"
+    lane: "SIM"
+    size: "M"
+    status: "review"
+    claimed_by: "Claude (laptop session), line FIRST-CUT-PLAY: built 9 December 2026 on branch lane/DAY-4-RAID-STALLS (change note docs/changes/DAY-4-RAID-STALLS.md); waits for the merge"
+    needs: []
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-RAID-STALLS.md"
+
+  # Left by DAY-4-RAID-STALLS, 9 December 2026.
+  - id: DAY-4-JOB-START-STALL
+    title: "Day 4's job stands still for seconds when it begins (the town's lights go from ten to 22) and for half a second at Rook's first sight"
+    owner: "claude"
+    model: "sonnet"
+    lane: "SIM"
+    size: "S"
+    status: "backlog"
+    needs: [DAY-4-RAID-STALLS]
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-JOB-START-STALL.md"
+
   - id: RAIDER-DOWN-SOUND
     title: "A raider going down is heard again: raider.down no longer waits on the retired wasteland2 switch"
     owner: "claude"

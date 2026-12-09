@@ -48,3 +48,12 @@ serves both raids (`town-raid`), so one cause is likely.
 The raid trial and the chapter's raid show no frame gap over 250 ms after the first second of the step, measured as above
 in a hand drive; a knock-down in the raid carries on to the hearth; `tools/test-town-raid.mjs`, the other suites naming
 `town-raid` and `render-warmup`, the four guards and the build pass.
+
+## Built (9 December 2026)
+
+The stalls were light-count recompiles (an ember's light coming and going, the carried brand's light on a knock-down, the lamps'
+lights when the job ended), a raider's whole-town route search worked out in the step he arrives in, and charcoal coat
+materials thrown away with each man. The knock-down hang was a thrown error in `brandRecoveryPose` (men standing on every clear
+place) that ended the frame loop. All five are cured; the numbers, what changed and what is left are in
+`docs/changes/DAY-4-RAID-STALLS.md`. Left for new cards: the stall when the job that holds a raid begins (the town's ten lights
+become 22), and the first sight of a story person's material (160 to 500 ms).
