@@ -1594,3 +1594,55 @@ tasks:
     locks: []
     flag: "under-the-wall"
     details: "docs/board/cards/RATCHET-WALKS-LEFT.md"
+
+  # Left by FIRST-CUT-PLAY's Day 3 play, 8 December 2026 (sheet docs/board/looks/first-cut-play/round-1.jpg).
+  - id: DAY-3-BRIDGE-FIGHT
+    title: "Day 3's bridge fight: riders that leave the road, a recover key, and a wreck that can happen and reads as one"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-3]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-BRIDGE-FIGHT.md"
+
+  - id: DAY-3-SCREENS
+    title: "Day 3's screens: the forge map beside its choices, the cut's keys named, a backed results page, true ending lines"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-3]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-SCREENS.md"
+
+  - id: DAY-3-LOOKS
+    title: "Day 3's looks: a girder sack a player can follow, the ships drawn on the ships way, a dawn tow, Bess at the forge"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-3]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-LOOKS.md"
+
+  - id: DAY-3-PACE
+    title: "Design: something to watch or decide on Day 3's empty well road and road home, or shorter roads"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "DESIGN"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-3-PACE.md"
