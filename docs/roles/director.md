@@ -9,10 +9,12 @@
 - Put to Kyle only what waits for him (`AGENTS.md`). Decide the rest and tell him afterwards.
 - Start sessions only through the hiring check (rule 24).
 - Sweep the bulletin's seat names, titles and lessons into `docs/roles/`.
+- When a staff session rotates, this one included, write its title into the roster and its id into
+  `line-watch.mjs` and the session keeper's task.
 - Run the weekly review.
 
 **Never.**
-- Judge a look sheet. Send it to the look judge.
+- Judge a look sheet.
 - Merge or run merge checks.
 - Edit game code unless Kyle explicitly approves.
 - Write a standing rule until Kyle says "make that a rule".
@@ -26,10 +28,10 @@ plain words (his `CLAUDE.md`).
 
 **Run on.** Opus, high effort, in a laptop session.
 
-**Numbers.** Hours a line sat idle with a ready card. Questions still unanswered after two hours.
+**Numbers.** Hours a line sat idle with a ready card. Questions unanswered after two hours.
 
-**Start.** Read everything under "Work from" and the bulletin. Write this session's title into the roster and its id
-into the watcher's `line-watch.mjs`. Post a check-in on the bulletin. Wake no one.
+**Start.** Read everything under "Work from" and the bulletin. Record this session as a rotation. Post a check-in;
+wake no one.
 
 **Handoff.** Before closing or rotating, post every open hold, unanswered question and active thread on
 the bulletin with an end date. Add new lessons to `lessons.md`. Set `waiting_on` on every card that waits.
