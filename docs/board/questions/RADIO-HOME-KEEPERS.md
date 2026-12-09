@@ -40,15 +40,16 @@ note (row 12).
     numbers before the heart's bar, and report both honestly in the change note.
 13. **The 55 to 70 band cannot be held with Finch at post.** Raised by Claude after the measurement, 9 December 2026.
     The card asks for Easy at War party at 55 to 70 of 100 with the steady player and every keeper at post, and for the
-    keepers alone with a braced fence at a third or more. The measured figures are in the change note. Finch's tower as
-    already built takes the steady player from 61 to 80 on its own, before any keeper this card adds, and every keeper
-    added after Finch lifts it further. The keepers alone can reach a third only through the crossbows (Finch, Rook and
-    Wren), and the same crossbows are what lift the player. The heart's bar was swept from 285 down to 70 and the two
-    numbers moved together (the player from 98 to 67, the keepers alone from 33 to 28), so the bar cannot reconcile
-    them either, and the director ruled the raid's own numbers out. Pick: the keepers are tuned as far as they can go
-    (the cannon and the thrower fire every 6 s, which takes the keepers alone from 33 to 42 and the player from 98 to
-    95), the test keeps the card's band as written and so fails on the steady-player figure, and the card does not
-    merge until Kyle chooses one of: (a) the band applies to a ground with no keeper moved in, where it holds (61); (b)
-    the band moves up to the measured figure for a ground with every keeper at post; or (c) a card for a heavier Easy
-    War party raid for grounds with keepers, which the director has to allow, since it changes the raid's numbers.
-    Claude recommends (a) with (c) as the next card.
+    keepers alone with a braced fence at a third or more. Measured on the keepers' ground, 100 seeds each: the player
+    with every keeper at post wins 98, the keepers alone with a braced fence win 58 and with the fence as the probe has
+    it 48. The second holds with room to spare. The first does not, and the keepers cannot be tuned to it. Finch's tower
+    as already built takes the steady player from 61 to 80 on its own, with the radio's switch off and before any keeper
+    this card adds. Rook and Wren's crossbows take the player from 61 to 83 alone, and the cannon, thrower, Dace and Lug
+    add 4 to 8 each. Slowing the cannon and the thrower from every 8 s to every 12 s left the player at 96, so Claude
+    left them at the card's 8 s. On the first, one-hut version of the ground the heart's bar was swept from 285 down to
+    70: the player went from 98 to 67 and the keepers alone from 33 to 28, so the bar moves the two together, and the
+    director ruled the raid's own numbers out. Pick: the test keeps the card's band as written and so fails on the
+    steady-player figure, and the card does not merge until Kyle chooses one of: (a) the band applies to a ground with
+    no keeper moved in, where it holds (61); (b) the band moves up to the measured figure for a ground with every
+    keeper at post; or (c) a card for a heavier Easy War party raid for grounds with keepers, which the director has to
+    allow, since it changes the raid's numbers. Claude recommends (a) with (c) as the next card.

@@ -58,8 +58,8 @@ it is outing state and none of it is saved. Nothing is saved but the one ledger 
 | Finch | The first finished tower | As built: his crossbow, 25 m (30 m braced) |
 | Rook and Wren | The second finished tower | One crossbow each, half a cooldown apart, Finch's reach and damage. A firing step joins this row when RADIO-HOME-TIMBER builds one |
 | Slack | The gate, if there is one | Shuts it from the warning, opens it for the player only |
-| Mr Penny | The water cannon, 2.2 m from the finished tank | A bike rider or a Rat on foot in the stream is knocked down, every 6 s, 20 litres a shot, while the tank would still hold a quarter after the shot |
-| Marigold's growers | The egg thrower, beside the finished greenhouse | An egg at the nearest buggy within 26 m every 6 s, from a basket of 12 that is theirs: it blinds the buggy for 3 s |
+| Mr Penny | The water cannon, 2.2 m from the finished tank | A bike rider or a Rat on foot in the stream is knocked down, every 8 s, 20 litres a shot, while the tank would still hold a quarter after the shot |
+| Marigold's growers | The egg thrower, beside the finished greenhouse | An egg at the nearest buggy within 26 m every 8 s, from a basket of 12 that is theirs: it blinds the buggy for 3 s |
 | Dace | None | Between waves stands one fallen panel up every 3 s, the one nearest the heart |
 | Hetty | The mast | Calls the raid a minute early, as built, and now says the side |
 | Lug | His buggy | In the last wave, 12 s after its horn, rams the nearest buggy-class rider once and wrecks it |

@@ -56,8 +56,8 @@ export const HOME_KEEPERS = Object.freeze({
   upSeconds: 5,
   names: Object.freeze({finch: 'Finch', rook: 'Rook', wren: 'Wren', slack: 'Slack', 'mr-penny': 'Mr Penny',
     growers: 'Marigold', dace: 'Dace', hetty: 'Hetty', lug: 'Lug'}),
-  cannon: Object.freeze({seconds: 6, litres: 20, keep: .25, beside: 2.2}),
-  thrower: Object.freeze({seconds: 6, reach: 26, blind: 3, basket: 12, beside: 2.2}),
+  cannon: Object.freeze({seconds: 8, litres: 20, keep: .25, beside: 2.2}),
+  thrower: Object.freeze({seconds: 8, reach: 26, blind: 3, basket: 12, beside: 2.2}),
   mend: Object.freeze({seconds: 3}),
   lug: Object.freeze({after: 12}),
   // The carry after a raid won without the player's hand: round the coop on a ring, then the pond or the coop's door.
