@@ -1309,7 +1309,7 @@ test('QA-NIGHT-IMPACT: the usual night compares with the newest night record, wh
   assert.equal(firstNight.sizeDetail.base,null);
 });
 test('QA-NIGHT-IMPACT: a full night leaves the picture-only scenes out of its scenario list and does not carry one over',async()=>{
-  const names=['smoke-extra','look-dace','art-source-hands'];
+  const names=['smoke-extra','look-dace','art-source-rustwall'];
   const f=fixture();f.deps.scenarioNames=async()=>names;
   f.files.set(`${root}/docs/board/checks/night-2026-10-11.json`,carryRecord(['look-dace']));
   const packet=await runNight(opts(),f.deps);

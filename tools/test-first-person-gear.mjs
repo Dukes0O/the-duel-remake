@@ -92,6 +92,14 @@ check('shared tools are textured and RPG has an independently hideable loaded ro
   assert.ok(rockets.length, 'last-rocket state needs a separate loaded-rocket mesh');
   assert.ok(meshes(rpg.scene).some(mesh => !rockets.includes(mesh)), 'empty launcher stays present');
 });
+// The arm recipe records each game hand's bytes; a hand file changes only with a new recorded build.
+check('all eight game hand files are the ones the arm recipe recorded', () => {
+  const {people} = JSON.parse(readFileSync(file('tools/blender/people-arm-colours.json'), 'utf8'));
+  assert.deepEqual(Object.keys(people).sort(), [...CREW].sort());
+  for (const [id, {gameHandSha256}] of Object.entries(people))
+    assert.equal(createHash('sha256').update(readFileSync(file(modelPath(`hands/${id}`)))).digest('hex'),
+      gameHandSha256, `${id}: the hand file changed without a new record`);
+});
 // Every crew model has a separate pose for each held item.
 function checkItemGrips(mesh) {
   const keys=new Set(['ember-pot','ember-tongs','burning-brand','rpg','wrench','hammer','shock-charge','hand-flamer',

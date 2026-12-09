@@ -108,9 +108,7 @@ for(const filter of [null,'reverse','core','no-such-runner-suite']){
 // FAC-03: only proven native heavyweight suites leave daytime lane dispatch.
 {
   const heavy=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs','tools/test-arena-shove.mjs','tools/test-old-smoke.mjs','tools/test-field-battle.mjs',
-    'tools/test-audio-crash-peak.mjs','tools/test-convoy-tanker-art.mjs',
-    'tools/test-first-person-contact.mjs','tools/test-first-person-cloth.mjs','tools/test-first-person-polish.mjs',
-    'tools/test-rustwall-p2-relief.mjs','tools/test-rook-p2-candidate.mjs',
+    'tools/test-audio-crash-peak.mjs','tools/test-convoy-tanker-art.mjs','tools/test-rustwall-p2-relief.mjs',
     'tools/test-rustwall-p2.mjs','tools/test-rustwall-atlas-isolation.mjs',
     // QA-TEST-AUDIT: slow suites with no real catch in 30 days.
     'tools/test-campaigns.mjs','tools/test-expansion-driving.mjs','tools/test-opponents.mjs',

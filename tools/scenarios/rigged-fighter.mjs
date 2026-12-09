@@ -38,13 +38,13 @@ export async function run(context) {
       'private fighter scene', 60_000);
     await context.evaluate(`(() => {
       if (!Object.getOwnPropertyDescriptor(window,'localStorage')?.value) throw Error('Memory storage missing');
-      // GFX-00 remains a retained single-asset loader control after GFX-01.
+      // Every crew body is answered with Rook's, so the checks draw one known body the game ships.
       const originalFetch = window.fetch.bind(window);
       window.fetch = (input, init) => {
         const url = typeof input === 'string' ? input : input.url;
         const path = new URL(url, location.href).pathname;
         return path.startsWith('/assets/models/wasteland/crew/') && path.endsWith('.glb')
-          ? originalFetch('/assets/models/wasteland/test-fighter.glb', init)
+          ? originalFetch('/assets/models/wasteland/crew/rook.glb', init)
           : originalFetch(input, init);
       };
       const select=document.querySelector('#graphics-quality');
@@ -75,7 +75,7 @@ export async function run(context) {
     const setup = await context.evaluate(`(() => {
       const r=window.__render,s=window.__qaApp.duel.state;
       const rig=r.scene.getObjectByName('Rigged on-foot fighters');
-      const skin=rig.getObjectByProperty('isSkinnedMesh',true);
+      let skin;rig.getObjectByName('rigged-fighter-0').traverse(n=>{if(n.isSkinnedMesh&&n.visible)skin=n;});
       const local=s.fighter, camera=r.camera;
       camera.position.set(local.x,local.y+1.62,local.z);
       skin.onBeforeRender(null,null,camera);
@@ -132,7 +132,7 @@ export async function run(context) {
           const png=r.renderer.domElement.toDataURL('image/png');
           const allPasses={drawCalls:r.renderer.info.render.calls,triangles:r.renderer.info.render.triangles};
           const materialSet=new Set();let triangles=0,meshes=0;
-          review.rig.traverse(n=>{if(n.isSkinnedMesh&&n.parent.visible){
+          review.rig.traverse(n=>{if(n.isSkinnedMesh&&n.visible&&n.parent.visible){
             meshes++;triangles+=(n.geometry.index?.count||n.geometry.attributes.position.count)/3;
             for(const m of [].concat(n.material))materialSet.add(m);
           }});
@@ -163,7 +163,8 @@ export async function run(context) {
       r.renderer.info.reset();r.renderer.render(r.scene,r.camera);
       const counts={drawCalls:r.renderer.info.render.calls,triangles:r.renderer.info.render.triangles};
       const bones=new Set();let figures=0;
-      review.rig.traverse(n=>{if(n.isSkinnedMesh){figures++;bones.add(n.skeleton);}});
+      const drawn=node=>{for(let n=node;n;n=n.parent)if(!n.visible)return false;return true;};
+      review.rig.traverse(n=>{if(n.isSkinnedMesh&&drawn(n)){figures++;bones.add(n.skeleton);}});
       if(figures!==12||bones.size!==12||counts.drawCalls>24)throw Error('Twelve independent rigs exceeded budget');
       return {...counts,figures,skeletons:bones.size,scope:'fighter-only colour pass; no floor, shadows or compositor'};
     })()`);

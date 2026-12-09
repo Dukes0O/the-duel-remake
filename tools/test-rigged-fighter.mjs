@@ -1,11 +1,6 @@
-import {mkdtempSync, mkdirSync, copyFileSync, rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join, dirname, resolve, relative, isAbsolute, win32} from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {createFighter, stepFighter, FIGHTER_STEP_SECONDS} from '../src/onfoot.js';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createCombatScene} from '../src/combat-scene.js';
@@ -77,12 +72,20 @@ function pose(group) {
   group.updateMatrixWorld(true);
   return skins(group).flatMap(mesh => mesh.skeleton.bones.flatMap(bone => bone.matrixWorld.toArray()));
 }
+// The real-file checks use a body the game draws: Rook's.
+const BODY = 'public/assets/models/wasteland/crew/rook.glb';
+function loadBody() {
+  const bytes = readFileSync(file(BODY)), loader = new GLTFLoader();
+  // Node cannot decode browser images; only texture decoding is substituted.
+  loader.register(() => ({name: 'TEST_EMBEDDED_TEXTURE', loadTexture: () => Promise.resolve(new THREE.Texture())}));
+  return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+}
 
 check('regeneration script and self-contained GLB', () => {
-  assert.ok(!existsSync(file('public/assets/models/wasteland/test-fighter.blend')), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
-  const script = file('tools/blender/test-fighter.py');
+  assert.ok(!existsSync(file(BODY.replace('.glb', '.blend'))), 'SPEC 0.7: Blender files are rebuilt by the script and never shipped in public/');
+  const script = file('tools/blender/people-crew.py');
   assert.ok(existsSync(script) && readFileSync(script).length > 100, 'regeneration script is missing or empty');
-  const bytes = readFileSync(file('public/assets/models/wasteland/test-fighter.glb'));
+  const bytes = readFileSync(file(BODY));
   assert.equal(bytes.toString('ascii', 0, 4), 'glTF');
   assert.equal(bytes.readUInt32LE(4), 2);
   assert.equal(bytes.readUInt32LE(8), bytes.length);
@@ -93,16 +96,17 @@ check('regeneration script and self-contained GLB', () => {
 });
 
 check('actual asset has finite weighted geometry, ground alignment and budget', async () => {
-  assert.ok(existsSync(file('public/assets/models/wasteland/test-fighter.glb')), 'exported test-fighter.glb is missing');
-  const bytes = readFileSync(file('public/assets/models/wasteland/test-fighter.glb'));
-  const asset = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  assert.ok(existsSync(file(BODY)), 'the exported crew body is missing');
+  const asset = await loadBody();
   const meshes = skins(asset.scene);
   assert.ok(meshes.length, 'GLTFLoader must produce a SkinnedMesh');
+  // The game draws one level of detail at a time, so the triangle limit is the near figure's.
+  assert.deepEqual(meshes.map(mesh => mesh.userData.lod).sort(), ['far', 'near']);
   let triangles = 0; const materials = new Set();
   asset.scene.updateMatrixWorld(true);
   for (const mesh of meshes) {
     const geometry = mesh.geometry;
-    triangles += (geometry.index?.count || geometry.attributes.position.count) / 3;
+    if (mesh.userData.lod === 'near') triangles += (geometry.index?.count || geometry.attributes.position.count) / 3;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
     assert.ok(mesh.skeleton.bones.length && mesh.skeleton.boneInverses.length === mesh.skeleton.bones.length);
     for (const attribute of Object.values(geometry.attributes))
@@ -257,28 +261,8 @@ check('combat scene gates loading by mode and switch and passes simulation time'
   assert.notDeepEqual(pose(scene.group), first, 'combat hook must pass simulation time to the rig'); scene.dispose();
 });
 
-check('matched-sheet provenance retains asset, camera, pose and cost evidence', () => {
-  const root = 'docs/board/looks/test-fighter/round-1';
-  const fixture = 'tools/fixtures/art-review/test-fighter/round-1.json';
-  // SPEC 0.7: raw sheets live outside Git. When a local copy exists, it must still be a real image.
-  if (existsSync(file(`${root}.png`))) {
-    const png = readFileSync(file(`${root}.png`));
-    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    assert.ok(png.readUInt32BE(16) >= 400 && png.readUInt32BE(20) >= 200, 'contact sheet must contain useful image evidence');
-  }
-  assert.ok(existsSync(file(fixture)), 'contact sheet provenance fixture is missing');
-  const evidence = JSON.parse(readFileSync(file(fixture), 'utf8'));
-  const hash = createHash('sha256').update(readFileSync(file('public/assets/models/wasteland/test-fighter.glb'))).digest('hex');
-  assert.equal(evidence.assetHash, hash, 'provenance hash must identify the checked-in fighter');
-  assert.match(evidence.observationCommit, /^[a-f0-9]{7,40}$/);
-  assert.ok(evidence.camera && evidence.clip && Number.isFinite(evidence.time), 'provenance must identify camera and clip/time');
-  for (const kind of ['reference', 'blender', 'high', 'performance']) assert.ok(evidence[kind], `provenance needs ${kind} image sources`);
-  assert.ok(evidence.counts && evidence.qualities, 'provenance must record triangle/material/draw-call counts and quality modes');
-});
-
 check('production movement selects the same GLB clip and pose at 30/60/144 FPS', async () => {
   const create = await factory();
-  const bytes = readFileSync(file('public/assets/models/wasteland/test-fighter.glb'));
   const course = {def: {},
     groundAt: (s, lateral) => ({x: lateral, y: 0, z: s, heading: 0}),
     nearest: (x, z) => ({s: z, lateral: x}), obstaclesNear: () => []};
@@ -287,8 +271,7 @@ check('production movement selects the same GLB clip and pose at 30/60/144 FPS',
     // Each renderer receives the same production simulation, sampled at its
     // own display rate. No speed, displacement or clip is supplied by the test.
     const actor = createFighter(course, car, {s: 0, lateral: 0});
-    const asset = await new GLTFLoader().parseAsync(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    const asset = await loadBody();
     const view = create({loadAsset: async () => asset});
     const roster = [actor];
     let tick = 0, frame = 1;
@@ -320,42 +303,6 @@ check('production movement selects the same GLB clip and pose at 30/60/144 FPS',
     'stopped production fighter must be idle at shared ticks 4 and 8 regardless of render FPS');
   for (const result of results.slice(1))
     assert.deepEqual(result.samples, results[0].samples, `${result.fps} FPS must reproduce the same GLB bone pose as 30 FPS`);
-});
-
-check('retained capture and contact-sheet paths survive checkout relocation', () => {
-  const repository = fileURLToPath(file(''));
-  const captures = JSON.parse(readFileSync(file('tools/fixtures/art-review/test-fighter/captures.json'), 'utf8'));
-  const evidence = JSON.parse(readFileSync(file('tools/fixtures/art-review/test-fighter/round-1.json'), 'utf8'));
-  const paths = [...captures.captures.map(capture => capture.path), evidence.reference.path,
-    ...evidence.blender, ...evidence.high, ...evidence.performance, evidence.output];
-  assert.ok(paths.length > 18, 'retained evidence must include both game quality modes and source images');
-  const relocated = mkdtempSync(join(tmpdir(), 'duel-gfx00-relocated-'));
-  try {
-    for (const path of new Set(paths)) {
-      assert.equal(typeof path, 'string');
-      assert.ok(!isAbsolute(path) && !win32.isAbsolute(path) && !/^[a-z]+:/i.test(path),
-        `retained capture path must be repository-relative: ${path}`);
-      const target = resolve(relocated, path);
-      const inside = relative(relocated, target);
-      assert.ok(inside && !inside.startsWith('..') && !isAbsolute(inside),
-        `retained capture path must stay inside the relocated checkout: ${path}`);
-      // SPEC 0.7: raw captures are no longer committed; copy only local copies that exist.
-      if (!existsSync(resolve(repository, path))) continue;
-      mkdirSync(dirname(target), {recursive: true});
-      copyFileSync(resolve(repository, path), target);
-    }
-    // Resolve only against the new checkout: no original-lane fallback is used.
-    for (const path of paths) {
-      if (!existsSync(resolve(repository, path))) continue;
-      const retained = readFileSync(resolve(relocated, path));
-      assert.ok(retained.length > 8, `relocated image must be readable: ${path}`);
-      assert.equal(retained.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    }
-  } finally {
-    const withinTemp = relative(resolve(tmpdir()), resolve(relocated));
-    assert.ok(withinTemp.startsWith('duel-gfx00-relocated-') && !isAbsolute(withinTemp));
-    rmSync(relocated, {recursive: true, force: true});
-  }
 });
 
 let failures = 0;
