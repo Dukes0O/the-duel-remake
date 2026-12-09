@@ -64,6 +64,8 @@ const washDanger = {
     return {start: night2Point(camp.x + side * 14, camp.z + 18), home: {x: camp.x + side * 42, z: camp.z + 50}};
   }),
 };
+// The same sand as the Scablands scene draws it in every mode (src/world/night-1-wash.js, WASH-SAND-SEEN-ALWAYS).
+export const NIGHT_1_WASH_DANGER = washDanger;
 const boneRoad = routeFor([{road: 'mall-road'}, {road: 'mall-boneyard-road', until: 'south-ford'},
   {to: 'south-ford'}, {road: 'mall-boneyard-road', from: 'south-ford', until: 'boneyard'}],
   {start: point(firstNight.cinder.place), destination: dinerAt, land: LAND, net: ROAD_NET});

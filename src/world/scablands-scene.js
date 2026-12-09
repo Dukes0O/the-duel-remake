@@ -6,6 +6,7 @@ import {createNight1Look} from './night-1-look.js';
 import {createDotDiner, dotOvenLit} from './dot-diner-look.js';
 import {createAshBanks, createDeckAshWarning, createNight1Bridge, drawnDeckHeight} from './night-1-bridge.js';
 import {createNight1Wash} from './night-1-wash.js';
+import {NIGHT_1_WASH_DANGER} from './jobs/night-1.js';
 import {createStoryPeopleView} from './story-people-view.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {SALT_RIDERS} from './jobs/ember-rule.js';
@@ -1248,10 +1249,9 @@ export function createScablandsScene(course,options={}){
         group.add(night1Bridge.group);
       }
       if (night1Bridge) night1Bridge.group.visible = !!worldJob?.night1;
-      // NIGHT-1-WASH-LOOK: the Wash's soft sand, seen before the car is in it (src/world/night-1-wash.js).
-      const washDanger = worldJob?.night1 && worldJob.definition.steps.find(step => step.washDanger)?.washDanger;
-      if (washDanger && !night1Wash) { night1Wash = createNight1Wash(washDanger, group.userData.drawnGroundHeightAt); group.add(night1Wash.group); }
-      if (night1Wash) night1Wash.group.visible = !!worldJob?.night1;
+      // NIGHT-1-WASH-LOOK: the Wash's soft sand, seen before the car is in it (src/world/night-1-wash.js). The ground drives soft
+      // there in every mode, so it is drawn whenever the land is (WASH-SAND-SEEN-ALWAYS), made on the scene's first frame.
+      if (!night1Wash) { night1Wash = createNight1Wash(NIGHT_1_WASH_DANGER, group.userData.drawnGroundHeightAt); group.add(night1Wash.group); }
       if (worldJob?.night2 && !night2) {
         night2 = createNight2Look(course);
         group.add(night2.group);
