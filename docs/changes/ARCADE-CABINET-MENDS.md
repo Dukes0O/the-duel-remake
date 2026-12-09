@@ -38,13 +38,49 @@ Also fixed: the sentence in `docs/ARCADE.md` and the part's comment that said no
 
 ## Checks
 
-On `REPLACE_HEAD` (this branch with current `integration/wasteland` merged in), all with memory-only storage:
+On `c982e48f6` (this branch with current `integration/wasteland` merged in), all with memory-only storage:
 
-REPLACE_CHECKS
+- The four guards (`node tools/run-tests.mjs --jobs 2 --filter core --filter test-replays --filter test-combat-replays
+  --filter test-world-composition`): 4 passed. Core 804 checks, replays 306 (every replay byte for byte the same),
+  combat replays 12, world composition 65 (no signature regenerated).
+- The card's own suites: `tools/test-arcade-cabinet.mjs` 303 checks (was 264), `tools/test-arcade-games.mjs` 208 checks
+  (was 197). Each mend has a check that fails with that mend switched off, tried one by one: the quit, the save point,
+  each of the three pad readers, the go started (including a game that skips to its board), and `reach`.
+- `test-feature-flags` 154 checks (86 named switches now, `arcade-preview` among the development ones),
+  `test-preview-launcher` 25.
+- Older suites that name what changed: `test-input-contexts`, `test-controls-help`, `test-gamepad-weapons`,
+  `test-save-points`, `test-home-sneaks-2`, `test-open-roam`, `test-open-state`, `test-world-job-mode`,
+  `test-story-talk`, `test-story-talk-input`, `test-talk-reads-whole`, `test-world-hud`, `test-browser-scenarios`, and
+  the three suites the merge taught to copy `arcade/` (`test-course-kit`, `test-earned-cars-ui`, `test-medals`): all
+  passed.
+- Browser scene `arcade-games`: passed (ready in 0.13 s, 60 frames a second, the game's own work 0.5 ms in 95 frames of
+  100, no network, pauses, ends alone, exits, keyboard only). Its check page passes no `begun`, so the review's fix
+  below does not touch its path.
+- Browser scene `look-arcade-cabinet`, now with `arcade-preview` in its switches: passed. Scrap 60, 50 paid, 60 back
+  after Escape on the start screen, 50 after a played go. During the go the world drew no frame (the renderer's count
+  stayed at REPLACE_ATGO while the go's score went from REPLACE_SCORES), and the pause menu drew it again (REPLACE_PAUSED).
+- `npm run build`: passed.
 
 ## Independent review of the scrap change
 
-REPLACE_REVIEW
+One reviewer, a separate subagent given the card, the diff and the save code, on `c881c955f` with integration merged
+in. It ran the suite and its own memory-only sequence script.
+
+- **No scrap duplicated.** Checked: a save point while a go waits, then the go played, then another save (50, then
+  40); a save point on the very tick a go is paid; the cabinet's own refund after such a save (logged once); one go
+  played and a second waiting; "Restart from last save" (a new outing, so the started mark resets, and go numbers skip
+  those already saved); a second refund under the same id (adds nothing).
+- **No scrap lost.** Only the pause menu's quit and a save point write the live outing, and both use the refunded copy;
+  that covers the bank exit, the exile camp save and the other exits. Story-chapter writes never save the outing the
+  arcade runs in. Nothing saves when the game closes.
+- **The live outing is not changed** by `withUnplayedScrap`: the effects work on copies.
+- **One small risk, fixed.** A game that sends `over` before `ready`, or both in one frame, skips the play phase and
+  goes straight to the board as a played go, so the outing was never told the go had started; a quit during the board
+  would then give back a played go's price. The launcher now tells the outing from the board too (and from a go ended
+  as played), never for a go left before it started. Checked both ways (`c982e48f6`).
+- Two notes, not new and left as they are: with save points on, a quit saves nothing, so a go paid after the last save
+  point comes back like every other spend since that save; and a go's screen that came back after its outing had
+  ended would reopen on its start screen, which cannot happen while the land is held.
 
 ## For later cards
 
