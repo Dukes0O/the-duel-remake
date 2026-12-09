@@ -82,7 +82,7 @@ import {createFuelRunView} from './arena/modes/fuel-run-view.js';
 import {createBountyHuntView} from './arena/modes/bounty-hunt-view.js';
 import {createAmbushAlleyView} from './arena/modes/ambush-alley-view.js';
 import {createBowlView} from './bowl/bowl-view.js';
-import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,stepBowlCamera} from './bowl/bowl-camera.js';
+import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,createSightCamera,stepBowlCamera,stepSightCamera} from './bowl/bowl-camera.js';
 import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js';
 import { ARENA_FEEL } from './arena/arena-brains.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -732,6 +732,7 @@ export function attachRenderer(host, app) {
   let ready = false, lastMenu = null, previousT = performance.now(), machineLiftNow = 0, machineLiftApplied = 0, landingBlend = 0;
   let homeLift = 0; // HOME-GROUND-1: how far the camera has risen over the player's ground, drawing only
   const bowlCamera = createBowlCamera(); let bowlFrame = 0; // BOWL-CAMERA: the show camera's own memory of the truck's path (drawing only)
+  const sightCamera = createSightCamera(); // BOWL-MISSILE
   let lastPresentationSeconds = 0, lastSaltHeatEnabled = false;
   function frame(now = performance.now(),measure=false,presentation={}) {
     if(disposed)return;
@@ -1221,8 +1222,17 @@ export function attachRenderer(host, app) {
     const dustGround = buildings?.dustGround;
     const dust = dustGround === 'burn' ? 0x898681 : (DUST_GROUNDS[dustGround] ?? DUST_GROUNDS.flats).dust;
     drawRoadDirt(player, openLand?.world?.open.car.dirt ?? 0, dust);
+    // BOWL-MISSILE: the sight takes the camera from wherever it stands and hands it back the same way, never cutting.
+    const sightShot=!menu&&(st.bowlMissile||sightCamera.share)?stepSightCamera(sightCamera,
+      {x:player.position.x,y:player.position.y,z:player.position.z,heading:pp.heading+(st.headingError||0)},st.bowlMissile,st.paused?0:dt):null;
+    if(sightShot){
+      camera.position.lerp(new THREE.Vector3(sightShot.position.x,sightShot.position.y,sightShot.position.z),sightShot.share);
+      lookTarget.lerp(new THREE.Vector3(sightShot.target.x,sightShot.target.y,sightShot.target.z),sightShot.share);
+      camera.fov=THREE.MathUtils.lerp(camera.fov,sightShot.fov,sightShot.share);
+      if(sightShot.share>.6)player.visible=false;
+    }
     ready = true; camera.lookAt(lookTarget); camera.updateProjectionMatrix();
-    if(!menu&&!st.onFoot&&!st.catastrophic&&!deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&
+    if(!menu&&!sightShot&&!st.onFoot&&!st.catastrophic&&!deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&
         !yardHomePose&&!app.inspectionCamera&&!landingBlend&&!forgeHold&&!talk&&!chapterCamera&&['chase','wide'].includes(app.cameraMode||'chase')){
       camera.updateMatrixWorld();
       cameraBodyTarget.copy(player.position);cameraBodyTarget.y+=tall?1.65:1.05;

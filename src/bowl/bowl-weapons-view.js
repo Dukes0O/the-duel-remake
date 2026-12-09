@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {SHOW_WEAPONS} from './bowl-weapons.js';
 import {createFlameMaterial, createScrapWear, createSmokeMaterial, createSparks, scrapNoise} from '../world/scrap-look.js';
 import {createSpray} from './bowl-fx.js';
+import {createBowlMissileView} from './bowl-missile-view.js';
 
 // BOWL-WEAPONS-LOOK: the show weapons bolted on the trucks in Last Truck Rolling (the hammer, the saw and the
 // launcher), each rival's own bolt-ons, and the damage a truck shows. Drawing only: it reads each truck's
@@ -613,6 +614,14 @@ function buildRig(look, mesh) {
     rig.sparks = createSpray(120, 'Saw sparks'); rig.sparks.visible = false;
   }
   if (look.weapon === 'launcher') rig.built.launcher = buildLauncher(root, m);
+  // BOWL-MISSILE: a plain tube on the roof; BOWL-SHOW-3-LOOK draws it properly.
+  if (look.weapon === 'missile') {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1.6, 12, 1, true).rotateX(Math.PI / 2),
+      new THREE.MeshStandardMaterial({color: 0x55595a, metalness: .7, roughness: .5, side: THREE.DoubleSide}));
+    tube.name = 'Bowl missile tube';
+    tube.position.set(0, 3, -.2);
+    root.add(tube);
+  }
   // Fire: the dragon's breath, and tongues of flame for a burning truck.
   rig.flame = createFlameMaterial();
   rig.breath = look.weapon === 'fire' ? [false, true].map(hot => {
@@ -704,7 +713,8 @@ export function createBowlWeaponsView({retire = release => release()} = {}) {
   const puffs = createPuffs(240), rings = createRings();
   const hitSparks = createSparks(64); hitSparks.name = 'Hammer hit sparks'; hitSparks.visible = false;
   const flash = createFlash();
-  group.add(puffs.group, rings.group, hitSparks, flash);
+  const missileView = createBowlMissileView({puffs}); // BOWL-MISSILE
+  group.add(puffs.group, rings.group, hitSparks, flash, missileView.group);
   const rigs = new Map();
   let lastNow = null, hitUntil = 0, hitStart = 0, hitAt = new THREE.Vector3(), hitOut = new THREE.Vector3();
   group.userData.builds = 0;
@@ -969,12 +979,14 @@ export function createBowlWeaponsView({retire = release => release()} = {}) {
         flash.scale.setScalar(3 + 3.5 * easeOut(t));
         flash.material.uniforms.uFade.value = (1 - t) ** 1.2;
       }
+      missileView.update(state, trucks, dt, fightOn && fight);
       if (!fightOn) { puffs.clear(); rings.clear(); }
       puffs.step(dt); rings.step(dt);
     },
     dispose() {
       for (const [mesh, rig] of rigs) disposeRig(rig, mesh);
       rigs.clear();
+      missileView.dispose();
       group.removeFromParent();
       group.traverse(node => { if (node.isPoints) { node.geometry.dispose(); node.material.dispose(); } });
       puffs.material.dispose(); puffs.card.dispose(); rings.geometry.dispose(); flash.geometry.dispose(); flash.material.dispose();
