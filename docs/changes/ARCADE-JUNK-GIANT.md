@@ -43,6 +43,13 @@ and the crew bodies after `ready` and compile them in the background, which this
 
 The branch also brings round 5 back (it reverts integration's revert), so it merges as round 5 plus this fix.
 
+Checks on the branch with integration 9851afdb8 merged in: `test-arcade-junk-giant` 174, `test-arcade-games` 449,
+`test-arcade-cabinet` 326; the lane (`run-tests --tier lane --since origin/integration/wasteland`) 26 passed and 2
+failed, neither from this branch: `test-full-check` needs `pwsh`, which this container lacks, and `test-repo-hygiene`
+fails on integration 9851afdb8 itself (`docs/changes/QA-AUDIO-BASELINE-CONTROL.md` has no active card since its card
+was closed). The four guards pass (`core` 804, `test-replays` 306, `test-combat-replays`, `test-world-composition`
+65), and `npm run build` passes. Left to the night: `test-arena-shove` (picked by the arcade scene's path).
+
 ## Round 5: the look judge's six fixes
 
 The look judge passed round 4's full-window 3D, the towers, the buildings' height, Big Henny and her peck and the crisp
