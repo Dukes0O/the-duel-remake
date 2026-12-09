@@ -67,19 +67,19 @@ export function createBowlFireworksView() {
   const points = new THREE.Points(geometry, material);
   points.name = 'Bowl fireworks'; points.frustumCulled = false; points.visible = false;
   const group = new THREE.Group(); group.add(points);
-  const places = new Map(), colour = new THREE.Color(), ahead = new THREE.Vector3();
-  let night = null, lift = 0;
+  const colour = new THREE.Color(), ahead = new THREE.Vector3(), place = {x: 0, y: 0, z: 0, from: 0};
+  let lift = 0;
 
-  // A shell's place is fixed as it leaves the ground, ahead of where the camera looks then.
+  // A shell's place is found again every frame from where the camera is and which way it faces now, so a camera that
+  // is still turning or moving when the show starts keeps the shells in front of it.
   function placeOf(index, camera) {
-    let place = places.get(index);
-    if (place) return place;
     camera.getWorldDirection(ahead);
     const flat = Math.hypot(ahead.x, ahead.z) || 1, x = ahead.x / flat, z = ahead.z / flat;
     const far = FIREWORKS.ahead + (part(index, 1) - .5) * 20, side = (part(index, 2) - .5) * 2 * FIREWORKS.side;
-    place = {x: camera.position.x + x * far - z * side, z: camera.position.z + z * far + x * side,
-      y: camera.position.y + FIREWORKS.low + part(index, 3) * (FIREWORKS.high - FIREWORKS.low), from: camera.position.y - 4};
-    places.set(index, place);
+    place.x = camera.position.x + x * far - z * side;
+    place.z = camera.position.z + z * far + x * side;
+    place.y = camera.position.y + FIREWORKS.low + part(index, 3) * (FIREWORKS.high - FIREWORKS.low);
+    place.from = camera.position.y - 4;
     return place;
   }
 
@@ -87,7 +87,6 @@ export function createBowlFireworksView() {
     // Returns how far up the camera should look this frame, in metres.
     update(state, turnView, camera, dt) {
       const since = fireworksSince(state, turnView);
-      if (since == null || state.bowlNight !== night) { night = since == null ? null : state.bowlNight; places.clear(); lift = since == null ? 0 : lift; }
       points.visible = since != null && since < fireworksSeconds();
       lift += ((points.visible ? FIREWORKS.lift : 0) - lift) * Math.min(1, (dt || 0) * 2.5);
       if (since == null) { lift = 0; return 0; }
