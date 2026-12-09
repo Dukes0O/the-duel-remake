@@ -83,8 +83,7 @@ replaced or explicitly dropped; being idle is not permission to remove one.
 6. Hand the exact source, green lane/build evidence and review to the Integrator.
    An independent clean lane can merge after another lane without syncing
    or rerunning solely because integration advanced.
-7. Merge immediately. A clean merge does not rerun the lane tier. A conflict
-   returns to the builder for resolution, one fresh targeted lane/build and review.
+7. Merge immediately, as `docs/HOW_WE_WORK.md` section 4 describes.
    Commit board/inbox/STATUS at once and add one run-log sentence per merge.
 
 Record design, test or behavior changes, verdicts and Removed in the change
