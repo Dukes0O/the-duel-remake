@@ -1167,19 +1167,6 @@ tasks:
     flag: "story-day-4"
     details: "docs/board/cards/DAY-4-JOB-START-STALL.md"
 
-  - id: SHOW-NIGHT-EGG-LOCK
-    title: "Show Night opens once the player has found the Wasteland's easter egg; a player who has played it keeps it"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/SHOW-NIGHT-EGG-LOCK"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SHOW-NIGHT-EGG-LOCK.md"
-
   # The Show Night challenge's five build cards, from SHOW-NIGHT-CHALLENGE (its card, section 10). Each card's checks
   # are on its own page: the four guards, tools/test-bowl-challenge.mjs or tools/test-open-challenge.mjs, the older
   # suites that name what it changes, and npm run build. BOUT and WAGON pay or save, so each gets one review.
@@ -1190,7 +1177,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [SHOW-NIGHT-EGG-LOCK]
+    needs: []
     locks: [bowl-night, bowl-rivals, bowl-screens]
     flag: "show-night-challenge"
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-BOUT.md"
