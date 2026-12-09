@@ -137,9 +137,9 @@ A laptop line that has to wait for a free heavy-job slot ends its turn, and the 
 minutes to count again. When a card waits on something outside its line, the director sets `waiting_on` on the board,
 and the alarm clock leaves that line alone.
 
-**Waiting for Kyle:** reading the radio's one-page summary at the top of `docs/story/the-radio.md` before its build
-starts; the F40 and 959 photographs the car line lists, before any download; trying the arcade cabinet and Skylark
-Downs once Claude has played them.
+**Waiting for Kyle:** reading the radio's round 3 summary at the top of `docs/story/the-radio.md` before its build
+starts; trying the arcade cabinet and Skylark Downs once Claude has played them. (The F40 and 959 are settled: Codex
+makes their pictures, `CAR-PICTURES`.)
 
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
 branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four
