@@ -1,8 +1,5 @@
 // One private browser pass through the real Armory and an equipped race.
 // menu-check installs disposable memory-only storage before importing the game.
-
-// The player's car is found through its fitted kit: src/armor-kit-meshes.js numbers each kit by actor, 0 the player.
-const PLAYER_KIT = "(()=>{let kit;window.__render.scene.traverse(node=>{if(node.userData.kitActor===0)kit=node;});return kit;})()";
 export async function run(context) {
   await context.navigate('/tools/menu-check.html');
   await context.waitFor(`!!window.__qaApp && !!window.__render &&
@@ -64,7 +61,7 @@ export async function run(context) {
   })()`);
   await context.waitFor(`(() => {
     window.__render.renderFrame();
-    return ${PLAYER_KIT}?.visible;
+    return window.__render.scene.getObjectByName('armor-kit-0-front')?.visible;
   })()`, 'equipped kit rendered after race warmup', 60_000);
   const visual = await context.evaluate(`({kit: window.__qaApp.duel.state.combatArmorKit,
     armor: window.__qaApp.duel.state.maxArmor})`);

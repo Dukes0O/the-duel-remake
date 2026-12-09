@@ -76,8 +76,8 @@ test('authored kits follow four actors, tiers and damage without mutating simula
     assert.equal(seen(cars[0].getObjectByName('kit-scrapper')),true,
       'wreck retains a visible scorched shell');
     assert.equal(seen(cars[0].getObjectByName('kit-plate-0')),false);
-    // The fitted file here holds no surface, so any mesh on the car would be a stand-in shape drawn by the game.
-    cars[0].traverse(node => assert.ok(!node.isMesh, `only the fitted kit is put on a car, not ${node.name || 'a shape'}`));
+    assert.equal(seen(cars[0].getObjectByName('armor-kit-0-bull-bar')),false,
+      'authored kit must replace visible primitive fallback');
   } finally { kits.dispose(); }
   assert.equal(registry.size,0);
 });

@@ -5,8 +5,6 @@ import {join} from 'node:path';
 import {wavFromPcm} from './audio-race.mjs';
 import {ffmpeg} from '../audio/codec.mjs';
 
-// The player's car is found through its fitted kit: src/armor-kit-meshes.js numbers each kit by actor, 0 the player.
-const PLAYER_KIT = "(()=>{let kit;window.__render.scene.traverse(node=>{if(node.userData.kitActor===0)kit=node;});return kit;})()";
 const cars = ['stuttgart_959s', 'falcone_f42'];
 const views = ['side', 'three-quarter', 'top'];
 
@@ -87,7 +85,7 @@ async function prepare(context, quality, car) {
   await context.waitFor(`(() => {
     const app=window.__qaApp,r=window.__render;
     app.onFrame?.(app.duel.state,0);r.renderFrame();
-    const car=${PLAYER_KIT}?.parent?.parent;
+    const car=r.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
     const root=car?.getObjectByName('gunn-turret-root');
     let visible=!!root;
     for(let node=root;node;node=node.parent)visible=visible&&node.visible;
@@ -100,7 +98,7 @@ async function prepare(context, quality, car) {
 async function capture(context, quality, carKey, mode) {
   await context.evaluate(`(() => {
     const app=window.__qaApp,r=window.__render;
-    const car=${PLAYER_KIT}?.parent?.parent;
+    const car=r.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
     if(car?.userData.vehicleKey!==${JSON.stringify(carKey)})throw Error('Comparison changed cars');
     car.updateMatrixWorld(true);
     const points=[],low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
@@ -139,7 +137,7 @@ async function capture(context, quality, carKey, mode) {
       throw Error('Actual car/turret geometry leaves the full comparison frame');
     if(JSON.stringify(app.duel.state)!==q.before||JSON.stringify(app.profile)!==window.__gunnReviewProfile)
       throw Error('Comparison camera/render changed native state or career');
-    const car=${PLAYER_KIT}?.parent?.parent;
+    const car=r.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
     const root=car.getObjectByName('gunn-turret-root'),panel=root.getObjectByName('gunn-turret-heat-panel');
     const heat=[];panel.traverse(n=>{if(n.isMesh)for(const m of [].concat(n.material))
       if(m.emissive)heat.push(m.emissive.getHex());});

@@ -1,8 +1,5 @@
 // Private, memory-only review of Sawtooth Sal's Banshee saw rig in both
 // graphics modes. Raw captures stay ignored; only the bounded sheet ships.
-
-// The player's car is found through its fitted kit: src/armor-kit-meshes.js numbers each kit by actor, 0 the player.
-const PLAYER_KIT = "(()=>{let kit;window.__render.scene.traverse(node=>{if(node.userData.kitActor===0)kit=node;});return kit;})()";
 export function salReviewPaths(round) {
   if (!Number.isInteger(round) || round < 1 || round > 3)
     throw Error('Sal review round must be an integer from 1 to 3.');
@@ -41,7 +38,7 @@ async function capture(context, quality, phase, label=phase, elapsed=.8) {
 async function setReviewCamera(context, chase=false) {
   await context.evaluate(`(() => {
     const app=window.__qaApp,render=window.__render;
-    const car=${PLAYER_KIT}?.parent?.parent;
+    const car=render.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
     if(!car)throw Error('Banshee render root missing');
     car.updateMatrixWorld(true);const size=car.userData.size;
     const eye=car.localToWorld(car.position.clone().set(
