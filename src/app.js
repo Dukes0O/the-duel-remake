@@ -76,6 +76,7 @@ import {night2Banked} from './world/jobs/night-2.js';
 import {FIRST_NIGHT, SECOND_NIGHT, chapterById, chapterEnabled, chapterForJob} from './story/chapters.js';
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
+import {FAR_SIDE_VISIT} from './world/far-side/far-side-visit.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
 import {EXILE_CAMP, tinTownJobUsesGate} from './world/tin-town-exile-places.js';
@@ -895,6 +896,7 @@ export class App {
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
     if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
+    if(definition.farSide===true)return this.startFarSideVisit(); // FAR-REGION
     return this._story.retryEmberJob(definition);
   }
   _restartAfterPeopleHarm(job) {
@@ -2050,6 +2052,12 @@ export class App {
     if (mode === 'world-job' && !this._story.canStartEmberJob(venueId, job, restartOwner?.profile)) return false;
     return this._startArenaFight({venueId, mode, opponents, job, restartOwner});
   }
+  // FAR-REGION: the dev drive to the Far Side, from the yard, while far-side-open is on (src/world/far-side/far-side-visit.js).
+  // It has no goal, so it pays nothing and saves nothing; it ends when the player leaves it.
+  startFarSideVisit() {
+    if (this._switches().enabled('far-side-open') !== true) return false;
+    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: FAR_SIDE_VISIT});
+  }
   async startTownDrive(town) {
     if (this._switches().enabled('wasteland-town') !== true || !town || !this.isYardHomeActive()) return false;
     const {createTownWorld} = await import('./town/town-world.js');
@@ -2193,6 +2201,7 @@ export class App {
       (chapter ? chapterEnabled(chapter, this._switches()) :
         job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true ||
           job.id === OPEN_ROAM_ID && tinTownGateShut(job.open?.world.open, this._switches()) :
+        job.farSide===true?this._switches().enabled('far-side-open')===true:
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :

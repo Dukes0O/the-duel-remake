@@ -23,3 +23,7 @@ Tyre's door shows one drinker going in. The door rule is measured, not pictured:
 The world signatures do not move: `test-world-composition` passes on the branch, and the Rats' Nest drawing without
 the wall is unchanged (`test-under-the-wall`). A hand walk of the gate yard and Chain's steps at dusk stays on
 `CLAUDE-HAND-DRIVES` if Kyle wants one.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes; the walks still stopped on the game's outlines are RATCHET-WALKS-OUTLINES.

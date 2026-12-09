@@ -19,11 +19,14 @@ export function scablandsLandingCamera(course, position, target, car, heading, b
 }
 
 // Keep the camera over the visible ground, while using the car's floor under a roof.
-export function raiseScablandsCamera(course, position, car, feet, drawnHeightAt) {
+// `rise` (FAR-REGION): how far a sloped bore's floor may climb between the car and the camera behind it. The Far Side's bore
+// falls 1 in 10, so 8.7 m behind a car going down it the floor is 0.87 m above the car's feet. Without it the camera there is
+// not in the bore and stands on the hill above. Nothing else passes it.
+export function raiseScablandsCamera(course, position, car, feet, drawnHeightAt, rise = 0) {
   if (!course.def?.scablands || !Number.isFinite(feet) || !drawnHeightAt) return false;
   const tunnels = course.groundTunnels;
   const carBore = tunnels?.tubeAt(car, feet, .6);
-  const cameraBore = carBore && tunnels.tubeAt(position, feet, .6);
+  const cameraBore = carBore && (tunnels.tubeAt(position, feet, .6) ?? (rise > 0 ? tunnels.tubeAt(position, feet, .6 + rise) : null));
   let ground;
   if (cameraBore) {
     ground = cameraBore.floor;
