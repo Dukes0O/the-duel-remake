@@ -83,6 +83,7 @@ import {createBountyHuntView} from './arena/modes/bounty-hunt-view.js';
 import {createAmbushAlleyView} from './arena/modes/ambush-alley-view.js';
 import {createBowlView} from './bowl/bowl-view.js';
 import {createBowlReplayView} from './bowl/bowl-replay-view.js';
+import {createBowlFireworksView} from './bowl/bowl-fireworks.js';
 import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,createSightCamera,stepBowlCamera,stepSightCamera} from './bowl/bowl-camera.js';
 import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js';
 import { ARENA_FEEL } from './arena/arena-brains.js';
@@ -568,6 +569,7 @@ export function attachRenderer(host, app) {
   // The Bowl view owns only course art; its switch never participates in race rules.
   // Bowl art retires mid-session (a new event, a left fight); a warmup poll may still hold its materials, so free them when idle.
   const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];const bowlReplay=createBowlReplayView(); // BOWL-REPLAY
+  const bowlFireworks=createBowlFireworksView();scene.add(bowlFireworks.group); // BOWL-FIREWORKS
   const bountyEntries=Array.from({length:4},()=>({id:null,mesh:null,actor:null}));
   let bopCord;
   const firstPersonGear=createFirstPersonGear();scene.add(firstPersonGear.group);
@@ -1414,6 +1416,9 @@ export function attachRenderer(host, app) {
       camera.position.set(replayShot.pose.position.x,replayShot.pose.position.y,replayShot.pose.position.z);
       camera.fov=55;camera.lookAt(replayShot.pose.target.x,replayShot.pose.target.y,replayShot.pose.target.z);camera.updateProjectionMatrix();
     }
+    // BOWL-FIREWORKS: while shells go up after a won insane night the camera lifts its eyes to them.
+    const lift=bowlFireworks.update(menu?null:st,st.bowlNight?.turn?app.turnShowView?.():null,camera,dt);
+    if(lift)camera.lookAt(lookTarget.x,lookTarget.y+lift,lookTarget.z);
     bowlView.update(course,menu?{crushedProps:[]}:replayShot?.state??st,ambientNow,
       flags?.enabled('titan-bowl')===true,menu?null:bowlTrucks); // BOWL-WEAPONS-LOOK: the drawn trucks carry the weapons
     firstPersonEntry.fighter=st.fighter;
@@ -1663,6 +1668,7 @@ export function attachRenderer(host, app) {
       bountyView.dispose();
       ambushView.dispose();
       bowlView.dispose();
+      bowlFireworks.dispose();
       fuelView.dispose();
       tanker?.dispose();
       rearView.dispose();

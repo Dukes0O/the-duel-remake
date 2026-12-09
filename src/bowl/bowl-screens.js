@@ -13,6 +13,7 @@ import {chooseShowWeapon, SHOW_WEAPONS} from './bowl-weapons.js';
 import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: the weapons as drawn
 import {createBowlSightHud} from './bowl-sight-hud.js';
 import {createBowlReplayHud} from './bowl-replay-hud.js';
+import {FIREWORKS, createFireworksSound, fireworksSince} from './bowl-fireworks.js';
 import {BOWL_RIVALS} from './bowl-rivals.js';
 import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlLessonInstruction, bowlLessonReason, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTowControlLine, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
 import {helpBindingName, promptControlOptions} from '../controls-help.js';
@@ -27,6 +28,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   const renderHud = createBowlHud({stage: ui.stage, app, projectPlayer});
   const renderSight = createBowlSightHud(ui.stage); // BOWL-MISSILE
   const renderReplay = createBowlReplayHud(ui.stage); // BOWL-REPLAY
+  const soundFireworks = createFireworksSound(id => app._showNightCue?.(id)); // BOWL-FIREWORKS
   const turns = createTurnScreens({app, escapeHTML, eventGuide});
   const say = text => `<p>${escapeHTML(text)}</p>`;
   // A card shows Big Mo's line for what just happened, whatever he is still saying aloud.
@@ -42,6 +44,10 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       if(fallenEvent!==event){fallenEvent=event;firstFallFrame=performance.now();}
       if(performance.now()-firstFallFrame<10000)return false;
     }else fallenEvent=null;
+    // BOWL-FIREWORKS: the card holds back while the first shells go up over a clear screen.
+    const state = app.duel?.state;
+    const since = state?.bowlNight === show ? fireworksSince(state, app.turnShowView?.()) : null;
+    if (since != null && since < FIREWORKS.before) return false;
     return bowlResultReady(show);
   }
 
@@ -318,6 +324,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       renderHud(state, course, strip, !!(show?.school && view && state.bowlOutside?.gate));
       renderSight(state);
       renderReplay(state);
+      soundFireworks(state, app.turnShowView?.());
     },
     // A Show Night button. Returns true when it was one.
     handle(target) {
