@@ -328,4 +328,4 @@ Creative additions Claude proposes, as Kyle invited:
 ## 14. Cards
 
 Listed on the board under MACHINE-, GROUND- and TOWN-. Slice **T0, The Dig**, comes first and needs no town: GROUND-EDIT, GROUND-VIEW, MACHINE-CORE, MACHINE-INPUT, MACHINE-VIEW,
-MACHINE-TRENCHER, MACHINE-HAUL and THE-DIG, with TUNNEL-TRIAL beside them. Code cards here run under the same rules as `docs/WASTELAND_TOWN.md` section 15.
+MACHINE-TRENCHER, MACHINE-HAUL and THE-DIG, with TUNNEL-TRIAL beside them. Code cards here run under the rules in `docs/HOW_WE_WORK.md`.

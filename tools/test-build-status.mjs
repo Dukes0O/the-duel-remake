@@ -669,8 +669,8 @@ export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
     check(/night of 2026-12-07 failed/.test(failed.reason), 'the reason says so: ' + failed.reason);
     const unrun = { stages: [{ id: 'browser', passed: true, notRun: ['lab-view'], notRunReason: 'stop-at' }] };
     same(cover([A, { ...B, ...unrun }, C], sha('c')).covered, false, 'a usual night with scenes not run for time leaves them untested');
-    same(cover([{ ...A, ...unrun }], sha('a')).covered, false, 'a full night with scenes not run is not a full night for this question');
-    same(cover([{ ...A, status: 'standing' }], sha('a')).covered, false, 'a full night with known failures standing does not start a chain');
+    same(cover([{ ...A, ...unrun }], sha('a')).covered, false, 'a full night with scenes not run does not cover them');
+    same(cover([{ ...A, status: 'standing' }], sha('a')).covered, false, 'a full night with known failures standing does not cover its commit');
     same(cover([A, { ...B, status: 'failed' }, full('2026-12-08', sha('c'), { sizeDetail: { base: sha('b') } })], sha('c')).covered, true, 'a later full night starts the chain again, whatever came before it');
     same(cover([A, usual('2026-12-07', sha('b'), sha('a'))], sha('b')).fullNight, '2026-12-06', 'the answer names the full night');
     same(cover([], sha('a')).covered, false, 'no night at all covers nothing');
@@ -685,6 +685,47 @@ export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
     same(result.release.covered, false, 'the fixture\'s own commit follows those nights, so it is not covered');
     const line = renderStatus(result, f.root).split('\n').find(row => row.startsWith('Release cover from nights:'));
     check(/^Release cover from nights: no; commits after the night of 2026-12-07 /.test(line), 'the status page gives the answer in words: ' + line);
+  });
+  // RELEASE-COVER-RULE-19: "every failure they found is cured and has passed again" is read from the records, and what the
+  // records cannot show (a lane run, an off switch) is named for a person to check.
+  await test('release cover follows rule 19: a failure that passed again no longer holds, and what is left is named', () => {
+    const sha = letter => letter.repeat(40);
+    const night = (date, source, extra = {}) => ({ schema: 1, date, source, status: 'passed', size: 'partial', ...extra });
+    const failedFull = night('2026-12-06', sha('a'), { size: 'full', status: 'failed',
+      failures: [{ name: 'full: tools/test-a.mjs [2/4]' }, { name: 'browser: scene-x' }, { name: 'frames' }] });
+    const cure = (extra = {}) => night('2026-12-07', sha('b'), { sizeDetail: { base: sha('a') }, stages: [
+      { id: 'full', passed: true, carried: { passed: ['tools/test-a.mjs'], failed: [] } },
+      { id: 'frames', passed: true },
+      { id: 'browser', passed: true, passedNames: ['scene-x', 'scene-late'] }], ...extra });
+    const cured = releaseCover([failedFull, cure()], sha('b'));
+    same([cured.covered, cured.fullNight, cured.toCheck], [true, '2026-12-06', null],
+      'the newest full night starts the chain even though it failed, and a later night that passed each failure again cures it');
+    check(/every failure they found has passed again/.test(cured.reason), 'the answer does not claim the nights all passed: ' + cured.reason);
+
+    const open = releaseCover([failedFull, cure({ stages: [{ id: 'browser', passed: true, passedNames: ['scene-x'] }] })], sha('b'));
+    same([open.covered, open.toCheck.failures, open.toCheck.laneSince], [false, ['full: tools/test-a.mjs', 'frames'], null],
+      'a suite and a frame check that did not run again stay open, a sharded suite once under its own name');
+    same(releaseCover([failedFull, cure({ status: 'failed', failures: [{ name: 'browser: scene-x' }], stages: [] })], sha('b')).toCheck.failures,
+      ['full: tools/test-a.mjs', 'browser: scene-x', 'frames'], 'a thing that failed again is still open, once');
+
+    const left = night('2026-12-06', sha('a'), { size: 'full', stages: [{ id: 'browser', passed: true, notRun: ['scene-late', 'scene-never'] }] });
+    const partly = releaseCover([left, cure()], sha('b'));
+    same([partly.covered, partly.toCheck.notRun], [false, ['scene-never']], 'a scene left for time stays open until a later night runs it');
+    same(releaseCover([night('2026-12-06', sha('a'), { size: 'full', status: 'failed', failures: [{ name: 'browser' }] }), cure()], sha('b')).covered,
+      false, 'a stage that never ran its checks is not made good by a later usual night');
+
+    const after = releaseCover([failedFull, cure()], sha('c'));
+    same([after.covered, after.toCheck.failures, after.toCheck.laneSince], [false, [], sha('b')],
+      'commits after the newest night are never called covered, and the lane tier since that night is what they need');
+    same(releaseCover([failedFull, cure({ sizeDetail: { base: sha('z') } })], sha('b')).toCheck, null, 'a broken chain offers nothing to check by hand');
+
+    const f = fixture('release-cover-rule-19');
+    put(join(f.root, 'docs/board/checks/night-2026-12-06.json'), JSON.stringify(failedFull));
+    const page = renderStatus(report(f), f.root);
+    const line = page.split('\n').find(row => row.startsWith('Rule 19 still asks for:'));
+    check(line?.includes('full: tools/test-a.mjs, browser: scene-x, frames'), 'the page names what has not passed again: ' + line);
+    check(line?.includes('`node tools/run-tests.mjs --tier lane --changed --since aaaaaaaaa --jobs 4`'), 'and the lane run for the later commits');
+    check(line?.endsWith('This page cannot see a lane run or what is behind a switch.'), 'and what it cannot see');
   });
 } finally {
   // Only the unique temporary fixture directory created above is removed.
