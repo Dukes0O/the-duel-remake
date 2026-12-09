@@ -1491,20 +1491,6 @@ tasks:
     flag: "story-night-5"
     details: "docs/board/cards/NIGHT-5-ROADS.md"
 
-  - id: NIGHT-5-COLD-ENDING
-    title: "Night 5's cold-town ending shows 30 embers and a bonfire under the name 'The cold town'"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-COLD-ENDING"
-    lane: "SIM"
-    size: "S"
-    needs: []
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-COLD-ENDING.md"
-
   - id: NIGHT-5-SCREENS
     title: "Night 5's screens: the EMBERS tile on the logo, the caption over the mirror, a car pill 2.7 km away, ending names over the picture"
     owner: "claude-cloud"

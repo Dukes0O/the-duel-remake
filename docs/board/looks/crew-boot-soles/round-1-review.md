@@ -2,7 +2,7 @@
 
 Claude (the people's motion line), 9 December 2026. The director gives the final verdict.
 
-`soles-before-after.jpg`: Rook, Nell and Dune running (the 'sprint' clip at 5, 30, 55 and 80 per cent of the cycle),
+`round-1.jpg`: Rook, Nell and Dune running (the 'sprint' clip at 5, 30, 55 and 80 per cent of the cycle),
 seen from 22 cm above the ground, 1.35 m behind and 0.55 m to the side, drawn with the texture alone (flat, no
 lights). Each body has a row from the released file (before) and a row from the rebuilt file (after). The pictures
 cut the top of the figure so the boots fill the frame.

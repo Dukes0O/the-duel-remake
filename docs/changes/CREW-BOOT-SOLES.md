@@ -42,7 +42,7 @@ Run from PowerShell on this branch (with `integration/wasteland` merged in):
 
 ## The look
 
-`docs/board/looks/crew-boot-soles/soles-before-after.jpg`, verdict beside it in `VERDICT.md`: Rook, Nell and Dune
+`docs/board/looks/crew-boot-soles/round-1.jpg`, verdict beside it in `round-1-review.md`: Rook, Nell and Dune
 running, before and after, from 22 cm above the ground behind them. The soles read as dark brown rubber and nothing
 else changed. The sheet is a flat texture view in Blender, not the game's lights; the game's overhead walking camera
 and a seated figure were not photographed.
