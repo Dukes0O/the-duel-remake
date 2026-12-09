@@ -1,0 +1,69 @@
+# NIGHT-5-COLD-ENDING
+
+Status: ready to merge
+
+Claude (cloud line "Night 5 mends"), 9 December 2026. This card changes a rule, a number and a save: the last night has a
+fifth ending, the Story Wall counts five, and the cold road's count is the store's. The design is settled on the card
+(`docs/board/cards/NIGHT-5-COLD-ENDING.md`, with the director's picks of 9 December and the settled design). Three
+questions with my picks are in `docs/board/questions/NIGHT-5-COLD-ENDING.md`.
+
+**What changed.**
+
+- *A fifth ending, "A cold night"* (`src/world/jobs/night-5-last-rule.js`, `night-5-last.js`, `src/story/scenes/night-5.js`).
+  When the furnace's fire is banked into the kiln and the hearth was lost or cold at midnight, the town lives: it had one
+  cold night, and the kiln holds 30 nights. That case now ends `cold-night`, with its own card ("A cold night", 30 embers,
+  30 nights), its own two lines (Auntie Solder: the cold night got through; Cinder: the fire carried over from the kiln, and
+  how many nights it holds), and a grey-dawn picture of the hearth lit again with Cinder, the kiln's pot and three of the
+  town's people wrapped in blankets. The old ending list and the Story Wall read five (`src/story/night-5-save.js`,
+  `src/screen-yard-home.js`: "Endings found: N of 5"). An older game that reads a save holding `cold-night` drops that one
+  name from the discoveries the next time it writes; nothing else in the save changes.
+- *"The cold town" is only a lost hearth with nothing banked*, and its count and picture match: the hearth is dead (no
+  flame, no glow in the forge's mouth), the pot at Auntie's feet glows for what it holds (`potGlow`: dull red for one ember,
+  brighter with more), the lines and the road's captions name the true count ("the last ember", "the town's three embers"),
+  and the card counts the same number. The pot carries the whole store; handing it down at the surround leaves only
+  Cinder's kept-back ember, so the store becomes 1 and every later caption and the card say so (`retellColdRoad`).
+- *The step caption's "the last ember"* now says "the town's N embers" when the store holds more than one.
+- *Blankets* (`src/world/story-wrap.js`, new; `story-people-view.js`, `story-people.js`). A cloth drawn over a person's own
+  skeleton, fitted to the body's measured reach, with an open front, folds and two stripes at the hem. A person's placement
+  can name one (`wrap: 'rust' | 'grey' | 'olive' | 'blue'`). Only the cold night uses it, on three people; the speakers never
+  wear one.
+- *The cold road's arrival.* The road ended on the pot's own spot, so the car sat under the pot and its damage fire (a car
+  below 10% armour burns) read as a bonfire on the one ember. The car is now left behind the camera at the arrival
+  (`night-5-last.js`). That showed a second fault, fixed here: the chase camera's "keep the car in sight" step in
+  `src/render3d.js` ran for any Night 5 still, because their camera lives on the chapter, and swung the shot round to the
+  parked car. It now leaves a chapter's own camera cut alone (`!chapter?.camera`, one condition; no sim, save or signature
+  reads it).
+- *Docs* (`docs/story/five-cold-nights.md`): five endings, the cold night's lines and the Story Wall's "1 of 5".
+- *The scenario* (`tools/scenarios/story-night-5.mjs`): a `kiln` case that banks the fire into the kiln, with its ending,
+  hearth and card asserted (hearth lit with 3 wraps for the cold night, dead with 0 for the cold town), and the Story Wall.
+
+**Look.** Sheet and review: `docs/board/looks/night-5-cold-ending/round-1.jpg` (458,815 bytes) and `round-1-review.md`, all
+five endings through the game's own steps with memory-only saves. Faults left for later are listed in the review (the
+blankets' stiff drape, the cold town's card showing the car's damage fire behind it, the car's road pot staying at full heat).
+
+**Independent review** of the save and count changes (a separate reviewer, given the diff and not my conclusions): no real
+bugs in the save, the ember arithmetic or the step flow. It named two test gaps, now closed in `tools/test-night-5-last.mjs`
+and `tools/test-night-5.mjs`: driving on with a pot of several embers arrives whole; a cold night can be kept as the
+retelling and leaves the store at 30. One downgrade nit stands and is in the code comment: an older build drops the name
+`cold-night` from the discoveries when it next writes the entry (a Story Wall discovery only; the ledger mark stays).
+
+**Checks**, with `origin/integration/wasteland` merged in at 3810e9c70 (docs only since the last merge):
+
+- The four guards: all pass. Core 804 checks, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65.
+  Node is 22.23.5 here, so the composition run is also the node 22 run.
+- The card's own suites: `test-night-5-last` and `test-night-5` (both extended) pass.
+- Older suites that name what the card changed: 35 of 36 pass (`test-arena-ui`, `test-field-battle`, `test-mission-board`,
+  `test-night-1`, `test-night-2`, `test-people-motion`, `test-people-whole`, `test-save-points`, `test-scablands-scene`,
+  every `test-story-*`, `test-town-hooks`, `test-town-view-art`, `test-walker-looks`, `test-yard-next`, `test-feature-flags`,
+  `test-water-screens`, `test-fight-wall`, `test-open-missions`, and others). `test-walk-solids` fails on the walking
+  outlines of carts and walkers; it fails the same way on a clean checkout of `origin/integration/wasteland`, so it is not
+  this card's.
+- `test-deep-look-zone`, `test-board`, `test-repo-hygiene` and its rules, `test-boarding` and `test-browser-scenarios`: pass.
+- `npm run build`: passes.
+
+**Owed on the laptop.** The full `story-night-5` scenario (and its `kiln` case) could not finish in this container: it draws
+about 1.4 frames a second, and the scenario's 90-second waits meet about 70 seconds per auto-advanced line. `node --check`
+passes on it; the endings were taken here through a scratch driver that steps the same job. It should be run once on the
+laptop before the release gate.
+
+**Needs a hand drive.** The cold night's blankets and the relit hearth at grey dawn, and the cold town's arrival.
