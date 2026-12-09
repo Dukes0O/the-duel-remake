@@ -8,6 +8,11 @@
 // soft dark shadow under it on whatever it is over, wide and faint when it leaves his hand, small and dark as it lands.
 // GIRDER-SACK-READABLE (the design settled on 8 December 2026): on both days the sack leaks a trail of the same grey ash
 // it bursts into, so its arc from his hand can be followed from the car against the girders as well as the sky.
+// DAY-3-LOOKS (the design settled on 9 December 2026): from the car the soot-dark sack was lost against the truss's dark
+// top bracing, which its flat throw crossed in about a second. On Day 3 he now lobs it: it climbs `lob` metres over his
+// hand into the open sky above the truss, where it shows dark as he does, and drops onto her tank about 2 s after it
+// leaves his hand. It bursts there in a larger, paler puff that lasts longer, so its landing stands out against her rusted
+// tank and the bridge's browns. Night 1's throw is unchanged.
 //
 // `girderMenFrame` reads the job and the drawn bridge and says what is drawn this frame: the men's places, who is
 // throwing and how far into his throw, and where the sack, its burst and its shadow are. `createGirderMen().update(frame)`
@@ -38,14 +43,17 @@ export const GIRDER_MEN = Object.freeze({
   // the deck) 0.45 s after it leaves his hand, where the falling ash's front is by then. Seen from the car 19 m short of
   // him, the burst lies below the rear-view mirror's frame, not behind its corner (GIRDER-SACK-READABLE).
   night1Flight: .45, night1Inward: 3, night1Rise: -1.2, night1Puff: 3,
-  // Day 3: the sack's flight lasts longer the longer the throw (0.75 s and a second for every 18 m across, between 0.85
-  // and 1.9 s), and falls under gravity; a man up to 4 m behind Bess's own place still counts as ahead of her.
-  flightBase: .75, flightPerMetre: 1 / 18, flight: Object.freeze([.85, 1.9]), gravity: 9.8, aheadSlack: 4,
-  // The burst lasts as long as the lamp fight's puff. The girder sack is larger than the lamp fight's, about a feed sack
-  // (0.62 m across, 0.8 m tall), since it carries enough ash to smother a hole in a tank; it hangs `holdDrop` below his
-  // hand while he winds up. Its cloth is soot-dark (`sackCloth`), so that it stands out against the pale sky, while its
-  // pale trail stands out against the dark girders.
-  puffSeconds: .53, sackScale: 1.8, sackCloth: 0x4f4a44, holdDrop: .16, tankPuff: 1.6,
+  // Day 3: the sack is lobbed. It climbs `lob` metres over the point where it leaves his hand and falls under gravity
+  // from there onto her tank, so its flight lasts as long as that climb and fall take (about 2 s from the top chord);
+  // a man up to 4 m behind Bess's own place still counts as ahead of her.
+  lob: 3, gravity: 9.8, aheadSlack: 4,
+  // On Night 1 the burst lasts as long as the lamp fight's puff. The girder sack is larger than the lamp fight's, about a
+  // feed sack (0.62 m across, 0.8 m tall), since it carries enough ash to smother a hole in a tank; it hangs `holdDrop`
+  // below his hand while he winds up. Its cloth is soot-dark (`sackCloth`), so that it stands out against the pale sky,
+  // while its pale trail stands out against the dark girders. On Day 3 the burst on her tank is `tankPuff` times the lamp
+  // fight's puff, lasts `tankPuffSeconds` and is a paler ash (`tankAsh`), so that it shows against her rusted tank.
+  puffSeconds: .53, sackScale: 1.8, sackCloth: 0x4f4a44, holdDrop: .16, tankPuff: 2.4, tankPuffSeconds: 1.1,
+  tankAsh: 0xa8a196,
   // The trail: while the sack flies it drops a cloud of the puff's dust every `every` seconds of its flight. Each cloud
   // starts `from` metres across, spreads to `to`, sinks at `sink` m/s and fades from `fade` to nothing over `life` seconds,
   // so a grey streak several metres long follows the sack and lies a moment after it. At most `most` are drawn.
@@ -171,9 +179,14 @@ function night1Frame(worldJob, step, bridge) {
   const from = releasePoint(man, man.yaw);
   frame.trail = trailOf(from, burst, into, M.night1Flight, man.yaw);
   if (into < M.night1Flight) frame.sack = flight(from, burst, into / M.night1Flight, M.night1Flight, man.yaw);
-  else if (into < M.night1Flight + M.puffSeconds) frame.burst = {...burst, age: into - M.night1Flight, scale: M.night1Puff};
+  else if (into < M.night1Flight + M.puffSeconds)
+    frame.burst = {...burst, age: into - M.night1Flight, scale: M.night1Puff, seconds: M.puffSeconds};
   return frame;
 }
+
+// How long a lob takes: the climb of `lob` metres over the point it leaves his hand, and the fall from its top to `toY`.
+export const lobSeconds = (fromY, toY) =>
+  Math.sqrt(2 * M.lob / M.gravity) + Math.sqrt(2 * Math.max(0, M.lob + fromY - toY) / M.gravity);
 
 // Day 3: which man throws the sack the rules counted, which way he faces, where it leaves his hand and how long it flies.
 // The sack lands where Bess will be when it comes down, at her road speed; it is worked out once for each sack.
@@ -182,14 +195,15 @@ function sackPlan(step, men, sack, deckAt) {
   if (plans.has(sack)) return plans.get(sack);
   const points = step.path.map(place => place.position), length = pathLength(points), speed = step.speed ?? 0;
   const ahead = men.filter(man => man.along >= sack.metres - M.aheadSlack), pool = ahead.length ? ahead : men;
-  let seconds = 1.1, plan = null;
+  let seconds = 2, plan = null;
   for (let pass = 0; pass < 2; pass++) {
     const metres = clamp(sack.metres + speed * (M.release + seconds), 0, length);
     const man = pool.reduce((best, item) => Math.abs(item.along - metres) < Math.abs(best.along - metres) ? item : best);
     const at = sliceLine(points, metres, metres + .01)[0] ?? points.at(-1);
     const yaw = Math.atan2(at.x - man.x, at.z - man.z), from = releasePoint(man, yaw);
-    seconds = clamp(M.flightBase + Math.hypot(at.x - from.x, at.z - from.z) * M.flightPerMetre, M.flight[0], M.flight[1]);
-    plan = {index: men.indexOf(man), yaw, from, flight: seconds, landing: {x: at.x, y: deckAt(at.x, at.z) + M.tank.crown, z: at.z}};
+    const landing = {x: at.x, y: deckAt(at.x, at.z) + M.tank.crown, z: at.z};
+    seconds = lobSeconds(from.y, landing.y);
+    plan = {index: men.indexOf(man), yaw, from, flight: seconds, landing};
   }
   plans.set(sack, plan);
   return plan;
@@ -225,7 +239,7 @@ function day3Frame(worldJob, step, bridge, bess, deckAt) {
   const plan = sackPlan(step, men, sack, deckAt), since = now - sack.seconds, lands = M.release + plan.flight;
   // How long after the rules count the sack it bursts on her tank: the ash over a hole in her tank lies from then.
   frame.ashLands = lands;
-  if (since < 0 || since >= lands + M.puffSeconds + .4) return frame;
+  if (since < 0 || since >= lands + M.tankPuffSeconds + .4) return frame;
   const man = men[plan.index];
   frame.thrower = plan.index;
   // He turns to face where the sack will land as he winds up, and back over the road once it has gone.
@@ -239,7 +253,8 @@ function day3Frame(worldJob, step, bridge, bess, deckAt) {
     frame.sack = flight(plan.from, target, (since - M.release) / plan.flight, plan.flight, plan.yaw);
     const surfaceAt = surfaceUnder(bess, deckAt), under = surfaceAt(frame.sack.x, frame.sack.z);
     frame.shadow = {x: frame.sack.x, z: frame.sack.z, height: frame.sack.y - under.y, on: under.on, surfaceAt};
-  } else frame.burst = {...target, age: since - lands, scale: M.tankPuff};
+  } else if (since < lands + M.tankPuffSeconds)
+    frame.burst = {...target, age: since - lands, scale: M.tankPuff, seconds: M.tankPuffSeconds, ash: M.tankAsh};
   return frame;
 }
 
@@ -329,7 +344,8 @@ export function createGirderMen(loadAsset) {
   group.add(figures.group);
   // The gate lamp fight's knotted sack and its puff of ash (src/world/brand-ash-view.js), one of each.
   const effects = createLampEffects(1), sack = effects.sacks[0];
-  const puff = effects.group.getObjectByName('Ash sack landing puff');
+  const puff = effects.group.getObjectByName('Ash sack landing puff'), puffAsh = puff.children[0].material.uniforms.uColor.value;
+  const lampAsh = puffAsh.getHex();
   effects.group.name = 'Girder sack and its puff'; sack.name = 'Girder ash sack'; puff.name = 'Girder ash sack puff';
   sack.scale.setScalar(M.sackScale);
   // This sack's cloth is its own (one lamp-effects set is made for the girders), so darkening it leaves the lamp fight's.
@@ -381,8 +397,12 @@ export function createGirderMen(loadAsset) {
         sack.rotation.set(frame.sack.spin, frame.sack.yaw, .3);
         sack.visible = true;
       }
-      effects.update(frame.burst ? {clockSec: frame.burst.age, sackLanding: {at: 0, position: frame.burst}} : noLanding);
-      puff.scale.setScalar(frame.burst?.scale ?? 1);
+      // The lamp fight's puff runs for `puffSeconds`; a longer burst plays it slower.
+      const burst = frame.burst;
+      const played = burst && burst.age * M.puffSeconds / (burst.seconds ?? M.puffSeconds);
+      effects.update(burst ? {clockSec: played, sackLanding: {at: 0, position: burst}} : noLanding);
+      puff.scale.setScalar(burst?.scale ?? 1);
+      puffAsh.setHex(burst?.ash ?? lampAsh);
       shadow.update(frame.shadow);
       trail.update(frame.trail);
     },

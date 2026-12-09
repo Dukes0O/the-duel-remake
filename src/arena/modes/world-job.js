@@ -24,9 +24,9 @@ import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
-import {setScablandsDeckTown} from '../../world/scablands-ground.js';
+import {setScablandsDeckTown, setScablandsShipsDrawn} from '../../world/scablands-ground.js';
 import {shipsSceneState} from '../../world/ships-layout.js';
-import {shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
+import {shipsHullSolids, shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
 import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
@@ -415,7 +415,15 @@ function syncIronLine(duel, worldJob) {
   worldJob.ironLine = {...next, solidsReady: true};
 }
 
+function syncDay3Ships(duel, worldJob) {
+  if (!worldJob.day3Ships || worldJob.day3Ships.solidsReady) return;
+  worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+  worldJob.solidGrid.setOpenSolids('day-3-ships', shipsHullSolids());
+  worldJob.day3Ships = {solidsReady: true};
+}
+
 function syncDeckTown(duel, worldJob) {
+  syncDay3Ships(duel, worldJob);
   if (!worldJob.deckTown) return;
   const next = shipsSceneState(worldJob.open?.world ?? worldJob.definition.open?.world);
   if (!worldJob.deckTown.solidsReady || next.boatHome !== worldJob.deckTown.boatHome) {
@@ -437,6 +445,12 @@ export function initializeWorldJob(duel, definition) {
   if(ironEnabled)worldJob.ironLine={owned:false,gateBroken:false,solidsReady:false};
   setScablandsDeckTown(shipsEnabled);
   if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
+  // DAY-3-LOOKS: with story-day-3 on and Deck Town off, Day 3 stands the three ships of the Ships in the Sand beside its
+  // ships way, drawn and solid, and no other job has them. Their collision data is loaded with the page (src/main.js); a
+  // Day 3 started before it is loaded has no ships, never ships that cannot be hit.
+  const shipsDrawn=!shipsEnabled&&!!duel.course.def?.scablands&&duel.featureFlags?.enabled('story-day-3')===true;
+  setScablandsShipsDrawn(shipsDrawn);
+  if(shipsDrawn&&definition.id==='story-day-3'&&shipsSolidsReady())worldJob.day3Ships={solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed, undefined, {underTheWall: wallTownEnabled(duel.featureFlags)});
     if (release.wallTown) {
