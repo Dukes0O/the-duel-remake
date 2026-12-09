@@ -3,6 +3,6 @@
 // over with the tin can (src/arena/modes/world-job.js), and the fireworks' bang when a rocket bursts in colour
 // (src/combat-projectiles.js). tools/test-radio-holdout-home.mjs checks that every source is in the sound bank.
 export const RADIO_HOLDOUT_HOME_SOUNDS = Object.freeze({
-  'radio.holdout.tincan': ['home.collection.crash', .7, 'impacts'],
+  'radio.holdout.tincan': ['heli.bucket.dent', .7, 'impacts'],
   'radio.holdout.fireworks': ['raider.fireworks', .8, 'impacts'],
 });

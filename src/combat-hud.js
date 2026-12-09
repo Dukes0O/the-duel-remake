@@ -24,6 +24,7 @@ import {FOOT_FIGHT_RULE} from './world/jobs/foot-fight-rule.js';
 import {brandWaysFor, prepareBrandWays, townCarWay} from './world/jobs/brand-ways.js';
 import {brandSites} from './world/jobs/brand-sites.js';
 import {bowlHealth, bowlSegmentsMarkup, drawBowlSegments} from './bowl/bowl-hud.js';
+import {createHoldoutHud} from './world/open/holdout-hud.js';
 
 export function footBrandDirection(state) {
   const worldJob = state?.arena?.mode === 'world-job' && state.arena.worldJob;
@@ -409,6 +410,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     <div class="combat-home-powers" hidden>${homePowerIds.map(id =>
       `<span class="combat-home-leaf" data-home-power="${id}" hidden><i></i></span>`).join('')}</div>`;
   root.querySelector('.race-health').append(footHealth);
+  const holdoutHud = createHoldoutHud(host, root.querySelector('.race-health'));
   const powerLeaves = footHealth.querySelector('.combat-home-powers');
   const leaves = homePowerIds.map(id => {
     const leaf = powerLeaves.querySelector(`[data-home-power="${id}"]`);
@@ -521,6 +523,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       night?.night1 && night.job?.steps?.[night.job.stepIndex]?.kind === 'night-1-lamp';
     const showHealth = showCombat && onFoot && !watching && (!lampFight || state.fighter.health < state.fighter.maxHealth);
     footHealth.hidden = !showHealth;
+    holdoutHud.update(state, showCombat && !watching);
     const hurtAge = night?.clockSec - night?.lampHurtAt;
     host.classList.toggle('lamp-hurt', !!lampFight && onFoot && hurtAge >= 0 && hurtAge < .46);
     const stage = root.querySelector('#stage');
@@ -757,5 +760,5 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     previousZones = {...state.damageZones};
   }
 
-  return {update, dispose() {off(); host.remove(); playerArmor.remove(); footHealth.remove();}};
+  return {update, dispose() {off(); host.remove(); playerArmor.remove(); footHealth.remove(); holdoutHud.dispose();}};
 }

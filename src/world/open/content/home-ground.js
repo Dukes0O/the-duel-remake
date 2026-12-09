@@ -97,8 +97,12 @@ export const HOME_RAID_WAVES = Object.freeze({
   insideMetres: 4,
   startMetres: 80,        // and sets off this far out beyond the entry
   lootMetres: 5,          // each wave after the first leaves a crate this far out beyond the entry, the next 2 m further
-  // The heart's bar at Home Ground for each wave after the first, set by the measurement (tools/test-radio-holdout.mjs).
-  barPerWave: Object.freeze({easy: 400, medium: 400, hard: 400}),
+  // The heart's bar at Home Ground by difficulty and by the raid's number of waves, set by the measurement
+  // (tools/test-radio-holdout-home.mjs): the last push of Lug and the ram truck does most of a raid's harm.
+  bar: Object.freeze({easy: Object.freeze({2: 40, 3: 285}), medium: Object.freeze({2: 20, 3: 65, 4: 240}),
+    hard: Object.freeze({2: 20, 3: 40, 4: 150, 5: 415})}),
+  // A later wave's rider turns for home when his health falls to this share (in place of the hold-out's own).
+  retreat: Object.freeze({easy: 0, medium: 0, hard: 0}),
 });
 // Said once at Home Ground when the Road Rats' word first reaches each of these, and at each later wave's horn.
 export const HOME_RAID_WAVE_WORDS = Object.freeze({
@@ -107,6 +111,13 @@ export const HOME_RAID_WAVE_WORDS = Object.freeze({
   'War party': "The Rats have a war party out. They'll be back soon, and Lug will lead the last of them.",
   horn: "They're coming at the {side} fence!",
   hornTwo: "They're coming at the {side} fence and the {other} fence!",
+  // The third of a kind, said by the same lookout (docs/story/the-radio.md, the pick-ups' table).
+  thirds: Object.freeze({
+    tinCan: "That's three plates on the car. They'll bounce off you like a tin can!",
+    hedgehog: "That's three lots of spikes. Hit a bike now and it goes over the coop!",
+    fireworks: "That's three rocket crates. Every rocket you fire goes up like fireworks!",
+    fullOfPie: "That's three pies. You're full of pie, so run!",
+  }),
 });
 // Auntie Solder has the panels stacked at the ground for him: 76 fence the edge round the gate, and four are over.
 export const HOME_PANELS = 80;

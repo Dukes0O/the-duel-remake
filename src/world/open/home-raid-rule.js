@@ -425,8 +425,8 @@ export function homeRaidRows(waves, difficulty) {
 export function homeHoldoutPlace(home, raid, seed, difficulty) {
   const level = holdoutLevel(difficulty), hearts = homeHeartParts(home);
   return {heart: hearts[0], hearts, approaches: homeApproaches(home, raid, seed), lamps: [],
-    crate: groundCentre(home), giveUpSeconds: tuning(level).blockedSeconds,
-    bar: W.barPerWave[level] * Math.max(1, raid.waves - 1)};
+    crate: groundCentre(home), giveUpSeconds: tuning(level).blockedSeconds, retreat: W.retreat[level],
+    bar: W.bar[level][raid.waves] ?? Object.values(W.bar[level]).at(-1)};
 }
 
 function startRaidWaves(home, raid, view, seed, events) {
@@ -453,17 +453,29 @@ function ditchStep(mover, rider, target, radius) {
   return route[0] ?? null;
 }
 
+// The home's solids for the hold-out's mover, kept while the home and the gate are unchanged (a ram or a grab makes a
+// new home). Reading the ground's height for every panel on every tick was most of a raid's time.
+const solidsMemo = new WeakMap();
+function holdoutSolids(home, gateOpen) {
+  const kept = solidsMemo.get(home);
+  if (kept?.gateOpen === gateOpen) return kept.solids;
+  const solids = homeSolids(home, {gateOpen, heightAt: scablandsSurfaceHeightAt});
+  solidsMemo.set(home, {gateOpen, solids});
+  return solids;
+}
+
 // The hold-out's `move` at Home Ground: the same fences, gate, ditch, garlic and rams as wave 1.
 function homeHoldoutMove(mover, view) {
   const garlic = powerStrength(view.homePowers?.stinkGarlic), fighter = view.onFoot ? view.fighter?.position : null;
   const sourceGrid = view.peopleGrid?.movers ?? view.peopleGrid;
-  const solidsOf = () => mover.solids ??= homeSolids(mover.home, {gateOpen: view.gateOpen, heightAt: scablandsSurfaceHeightAt});
+  const solidsOf = () => mover.solids ??= holdoutSolids(mover.home, !!view.gateOpen);
   const grid = {near(ax, az, bx, bz, pad) {
     return [...(sourceGrid?.near(ax, az, bx, bz, pad) ?? []).filter(row => !String(row.id).startsWith('home/')),
       ...solidsOf().map(row => ({...row, y: row.base}))];
   }};
   return (rider, from, to, target) => {
     const row = HOLDOUT_RIDERS[rider.kind], foot = row.body === 'foot';
+    if (foot && mover.climbs[rider.id]) return climbStep(mover, rider.id);
     const radius = foot ? .35 : rider.kind === 'bike' ? .45 : .85, step = gap(from, to);
     if (!(step > 0)) return null;
     let aim = to;
@@ -489,8 +501,12 @@ function homeHoldoutMove(mover, view) {
       }
     }
     const solids = solidsOf(), yaw = Math.atan2(aim.x - from.x, aim.z - from.z);
-    const hit = solids.map(solid => sweepObstacle(from, aim, solid, yaw, {halfWidth: radius, halfLength: radius}))
-      .filter(Boolean).sort((a, b) => a.t - b.t)[0];
+    const hit = solids.map(solid => {
+      const contact = sweepObstacle(from, aim, solid, yaw, {halfWidth: radius, halfLength: radius});
+      return contact && {...contact, solid};
+    }).filter(Boolean).sort((a, b) => a.t - b.t)[0];
+    // A Rat on foot climbs a tin panel as a sneak does; a braced panel holds him.
+    if (foot && hit && tinPanel(mover.home, hit.solid)) return startClimb(mover, rider.id, from, hit.solid);
     const clipped = hit ? {x: from.x + (aim.x - from.x) * Math.max(0, hit.t - .01),
       z: from.z + (aim.z - from.z) * Math.max(0, hit.t - .01)} : aim;
     const moved = stepMover(from, clipped, {radius, grade: foot ? FOOT_GRADE : TRUCK_GRADE, grid});
@@ -498,16 +514,38 @@ function homeHoldoutMove(mover, view) {
   };
 }
 
+const tinPanel = (home, solid) => String(solid.id).startsWith('home/panel/') &&
+  [...home.pieces, ...growthStakes(home)].some(piece => piece.kind === 'panel' && !piece.down && piece.level !== 2 &&
+    `home/panel/${piece.axis}/${piece.i}/${piece.j}` === solid.id);
+
+// Over the panel and 0.6 m past its line on the far side, in the sneak's time and with the sneak's sound.
+function startClimb(mover, id, from, panel) {
+  const normal = {x: Math.sin(panel.heading), z: Math.cos(panel.heading)};
+  const cross = (from.x - panel.x) * normal.x + (from.z - panel.z) * normal.z, past = cross + Math.sign(cross || 1) * .6;
+  mover.climbs[id] = {from: {x: from.x, z: from.z}, to: {x: from.x - normal.x * past, z: from.z - normal.z * past}, elapsed: 0};
+  mover.events.push(cue(HOME_CUES.sneakClimb));
+  return {x: from.x, z: from.z};
+}
+
+function climbStep(mover, id) {
+  const climb = mover.climbs[id], elapsed = Math.min(HOME_SNEAK.climb, climb.elapsed + HOLDOUT.tick);
+  const t = Math.max(0, Math.min(1, (elapsed / HOME_SNEAK.climb - .25) * 2));
+  const at = {x: climb.from.x + (climb.to.x - climb.from.x) * t, z: climb.from.z + (climb.to.z - climb.from.z) * t};
+  if (elapsed + 1e-9 >= HOME_SNEAK.climb) delete mover.climbs[id];
+  else mover.climbs[id] = {...climb, elapsed};
+  return at;
+}
+
 // The hold-out's riders who have set off, as rows of the raid: the arena's adapter gives them bodies and the raid's
 // look draws them. A bike is a bike, every other car a buggy, and a Rat on foot a wrecker.
-function mirrorRows(holdout, before) {
+function mirrorRows(holdout, before, climbs = {}) {
   const old = new Map(before.filter(row => row.holdout).map(row => [row.id, row]));
   return holdout.riders.filter(rider => rider.order !== 'waiting').map(rider => {
     const was = old.get(rider.id), foot = HOLDOUT_RIDERS[rider.kind].body === 'foot';
     return {id: rider.id, kind: foot ? 'wrecker' : rider.kind === 'bike' ? 'bike' : 'buggy', holdout: rider.kind,
       wave: rider.wave + 2, name: rider.name, foot, position: {x: rider.position.x, z: rider.position.z}, yaw: rider.yaw,
       health: rider.health, maxHealth: rider.maxHealth, fled: rider.gone === 'fled', retreat: !!(rider.retreat || rider.home),
-      crate: !!rider.crate, entered: true, blocked: 0,
+      crate: !!rider.crate, entered: true, blocked: 0, ...(climbs[rider.id] ? {climb: {elapsed: climbs[rider.id].elapsed}} : {}),
       travel: (was?.travel ?? 0) + (was ? gap(was.position, rider.position) : 0)};
   });
 }
@@ -537,7 +575,7 @@ function stepRaidWaves(home, raid, view, dt, seed) {
     });
     left -= slice;
   }
-  const mover = {home, solids: null, routes: {...(raid.routes ?? {})}, events: []};
+  const mover = {home, solids: null, routes: {...(raid.routes ?? {})}, climbs: {...(raid.climbs ?? {})}, events: []};
   const stepped = stepHoldout(raid.holdout, {car: view.carPosition ?? null, carWrecked: !!view.carWrecked,
     onFoot: !!view.onFoot, player: view.fighter?.position ?? null, hits, mending: !!view.mending,
     favours: [], foods: [], move: homeHoldoutMove(mover, view)}, step);
@@ -547,8 +585,11 @@ function stepRaidWaves(home, raid, view, dt, seed) {
     if (event.type === 'holdoutCue' && (event.cue === HOLDOUT_CUES.won || event.cue === HOLDOUT_CUES.lost)) continue;
     events.push(event.type === 'holdoutCue' ? {type: 'homeCue', cue: event.cue} : event);
   }
-  next = {...next, holdout: stepped.holdout, routes: mover.routes,
-    riders: [...next.riders.filter(row => !row.holdout), ...mirrorRows(stepped.holdout, next.riders)]};
+  // A climber knocked off the fence climbs no further.
+  const climbs = Object.fromEntries(Object.entries(mover.climbs).filter(([id]) =>
+    stepped.holdout.riders.some(rider => rider.id === id && rider.gone === null && rider.health > 0)));
+  next = {...next, holdout: stepped.holdout, routes: mover.routes, climbs,
+    riders: [...next.riders.filter(row => !row.holdout), ...mirrorRows(stepped.holdout, next.riders, climbs)]};
   const changed = stepHomeSneaks(home, next, view, step, events);
   home = changed.home; next = changed.raid;
   const down = view.onFoot && (view.fighter?.knockedDown || view.fighter?.health === 0 || next.fighterHealth === 0);
@@ -594,5 +635,6 @@ export function raidWavesStatus(raid) {
   const broken = Array.from({length: raid.waves}, (_, n) => n === 0 ? !!h :
     !!h && h.wave >= n - 1 && h.riders.filter(rider => rider.wave === n - 1).every(rider => rider.gone !== null));
   return {waves: raid.waves, broken, heart: h?.heart ?? null, bar: h?.bar ?? null, breath: !!h?.breath,
+    wave: h ? h.wave + 2 : 1, nextHornIn: h?.breath ? Math.max(0, h.nextHorn - h.seconds) : null,
     outcome: raid.outcome ?? h?.outcome ?? null};
 }

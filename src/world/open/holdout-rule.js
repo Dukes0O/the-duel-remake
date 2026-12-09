@@ -328,7 +328,7 @@ function wreck(h, rider, events) {
 }
 
 function applyHits(h, hits, events) {
-  const share = H.retreat[h.difficulty];
+  const share = h.place.retreat ?? H.retreat[h.difficulty];
   for (const hit of hits ?? []) {
     const rider = h.riders.find(row => row.id === hit.id);
     if (!rider || out(rider) || !started(h, rider) || !(hit.damage > 0)) continue;

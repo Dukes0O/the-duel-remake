@@ -753,12 +753,15 @@ export const homePart = {
       record = stepped.home; next.raid = stepped.raid;
       events.push(...stepped.events);
       // RADIO-HOLDOUT-HOME: at each later wave's horn, somebody at Home Ground says which side they come at.
+      const lookout = () => hasHomeFolk(record, 'hetty') ? 'Hetty' : hasHomeFolk(record, 'finch') ? 'Finch' :
+        record.builds.some(row => row.kind === 'tower' && row.stage === 4) ? 'Wren' : 'Cinder';
       for (const event of stepped.events) if (event.type === 'holdoutHorn') {
         const [side, other] = event.approaches ?? [event.approach];
-        const lookout = hasHomeFolk(record, 'hetty') ? 'Hetty' : hasHomeFolk(record, 'finch') ? 'Finch' :
-          record.builds.some(row => row.kind === 'tower' && row.stage === 4) ? 'Wren' : 'Cinder';
         const line = (other ? HOME_RAID_WAVE_WORDS.hornTwo : HOME_RAID_WAVE_WORDS.horn).replace('{side}', side).replace('{other}', other);
-        requests.push({...say('raid-horn/' + event.wave, lookout + ': “' + line + '”'), urgent: true});
+        requests.push({...say('raid-horn/' + event.wave, lookout() + ': “' + line + '”'), urgent: true});
+      } else if (event.type === 'holdoutThird' && HOME_RAID_WAVE_WORDS.thirds[event.moment]) {
+        // The third of a kind has its moment: the lookout says what it does.
+        requests.push({...say('raid-third/' + event.moment, lookout() + ': “' + HOME_RAID_WAVE_WORDS.thirds[event.moment] + '”'), urgent: true});
       }
       // The raid's foods end with it.
       if (holdout && stepped.raid.outcome) for (const id of Object.keys(next.powers)) if (next.powers[id] > 0) {
