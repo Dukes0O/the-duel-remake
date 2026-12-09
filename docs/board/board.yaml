@@ -1387,6 +1387,18 @@ tasks:
 
   # The radio's fifteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
   # answers of 8 December. The first two wait until the director has taken the revised summary to Kyle.
+  - id: RADIO-DESIGN
+    title: "The radio, round 3: a reason to climb to the Rim, a chain of beacons, and price lists"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "DESIGN"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Radio design, on branch cloud/RADIO-DESIGN"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RADIO-DESIGN.md"
+
   - id: RADIO-GOODS
     title: "The radio, trade 1: eggs, water, fuel and parts as loads carried in the car and on the flatbed"
     owner: "claude-cloud"
