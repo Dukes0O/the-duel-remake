@@ -1657,6 +1657,51 @@ tasks:
     flag: "story-day-4"
     details: "docs/board/cards/DAY-4-SCREENS.md"
 
+  # Left by FIRST-CUT-PLAY's Night 5 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-3.jpg).
+  - id: NIGHT-5-ROADS
+    title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"
+    owner: "claude"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-ROADS.md"
+
+  - id: NIGHT-5-COLD-ENDING
+    title: "Night 5's cold-town ending shows 30 embers and a bonfire under the name 'The cold town'"
+    owner: "claude"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-COLD-ENDING.md"
+
+  - id: NIGHT-5-SCREENS
+    title: "Night 5's screens: the EMBERS tile on the logo, the caption over the mirror, a car pill 2.7 km away, ending names over the picture"
+    owner: "claude"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-SCREENS.md"
+
+  - id: NIGHT-5-BUGGY-LOOK
+    title: "Night 5's raider buggies (ash-vehicles on): seat a driver and let the wheels follow the ground"
+    owner: "claude"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-night-5]
+    flag: "ash-vehicles"
+    details: "docs/board/cards/NIGHT-5-BUGGY-LOOK.md"
+
   - id: DAY-3-SCOUT
     title: "Day 3's empty roads get shorter and an Ash scout decides the road home"
     owner: "claude-cloud"

@@ -28,6 +28,12 @@ clock did not move; the page did not answer for over ten minutes and had to be c
 1.4 GB). That was not reproduced: two Medium raid trials ended without a knock-down, and a third left the fighter standing
 at the hearth. Treat it as a second report to chase, not a settled cause.
 
+A second sighting came in Night 5's town raid (9 December, Easy, `story-night-5` on): after the fighter was knocked down
+the game clock stood at the same value for about 100 s while the page's own frame loop kept running, and it moved again
+only after the fighter was knocked down a second time. The hand-drive tool pauses the game between steps, so this was
+checked by stepping the game by hand and by watching the live loop; no exception was thrown. The same knock-down code
+serves both raids (`town-raid`), so one cause is likely.
+
 ## What to do
 
 1. **Find the cause of each stall.** The likely cause is first use of a material or light the shader warm-up

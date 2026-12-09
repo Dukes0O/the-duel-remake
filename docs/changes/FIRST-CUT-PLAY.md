@@ -126,3 +126,73 @@ until DAY-4-RAID-STALLS is understood: a game that stands still for seconds insi
 
 No file under `src` or `tools` changed in this round, so no suite was run for it. The round merges
 `integration/wasteland` (158 commits) without a conflict. The merge's own checks are the integration session's.
+
+## Round 3: Night 5
+
+### How it was played
+
+`tools/hand-drive.mjs` in a visible Chrome on a private port, sound on, memory-only saves, with only Night 5's switches on
+(`hidden-road`, `story-choices`, `story-night-5`, `crew-gear`, `warlord-cards`; `ash-vehicles` added for the buggy look).
+Two plays on Easy. The peace branch ran from the hearth, the gate and Clinker's boy, the bridge road, Clinker's pot, the
+parley, the tower and the midnight talk to the shared-fire ending and the yard after it. The fight branch ran from the last
+stand talk through the East Road (Big Bess, the furnace and the ambush riders), the town raid, the "his fire" choice
+(bank it) and the cold road to the cold-town ending. A third short run with `ash-vehicles` on took pictures of the raider
+buggies. Not played: the friends and alone endings, refusing the parley, paying for peace, and a whole Night 5 on Medium.
+The cold road's 74 checkpoints were reached by placing the car at each, not by driving the 5.9 km, so its look at speed
+was seen only in its first kilometre. The fight on the road was won by ramming the glowing door; a mouse-held fixed aim
+scored no hit, which proves nothing about the guns.
+
+The pictures are on one sheet, `docs/board/looks/first-cut-play/round-3.jpg`, with its note beside it.
+
+### What a player meets
+
+- **Fun:** Clinker's boy at the gate (his questions cost nothing), Clinker beside the pot on the girder bridge, the parley
+  on the bridge and the tower's "They're all still lit." with the lamps on the horizon, the furnace glowing door by door,
+  the open furnace with Old Smoke on its steps, and the peace ending's end card with everyone on it.
+- **Bored:** the bridge road, about 170 s with nothing on it (NIGHT-5-ROADS); the cold road, 5.9 km with the riders
+  trailing.
+- **Stuck:** a driver who goes ahead of Big Bess leaves the fight 950 m behind in 80 s, and no line says to go back
+  (NIGHT-5-ROADS).
+- **Unclear on screen:** the EMBERS tile sits on the logo at the gate; the top caption reaches the mirror; "YOUR CAR 2,776 m"
+  on foot; the ending names lie over the picture (NIGHT-5-SCREENS); the road caption does not say how to break a door.
+- **Unfair:** nothing found. The third ambush group took 48 of the car's 121 armor in about 10 s on Easy, with no call-out.
+- **Faults seen:** after banking the furnace's fire the cold-town ending shows 30 embers beside a bonfire under "The cold
+  town" (NIGHT-5-COLD-ENDING); the raider buggies have no driver in the seat and the wheels on one side hang in the air
+  (NIGHT-5-BUGGY-LOOK); the game clock stood still for about 100 s after a knock-down in the town raid, as on Day 4
+  (second sighting, added to DAY-4-RAID-STALLS).
+
+### Mended
+
+Nothing in `src`. Each fault found needs a decision or a measured fix, and went to a card.
+
+### What went to cards
+
+| Card | What |
+| --- | --- |
+| NIGHT-5-ROADS | The empty bridge road, the driver who outruns Big Bess and is told nothing, the door caption, the ambush riders |
+| NIGHT-5-COLD-ENDING | 30 embers and a bonfire under "The cold town" |
+| NIGHT-5-SCREENS | The EMBERS tile, the caption over the mirror, the car pill at 2.7 km, the ending names |
+| NIGHT-5-BUGGY-LOOK | A driver in the buggy's seat, wheels that follow the ground |
+| DAY-4-RAID-STALLS | The clock freeze after a knock-down, second sighting |
+
+### CLAUDE-HAND-DRIVES items taken
+
+- **ASH-VEHICLES, Night 5's buggies:** with `ash-vehicles` on, two buggies wait by the East Road 560 m from its start, one on
+  each side, and their firepots show them from about 35 m in the dark (sheet tile 12). Up close there is no driver and the
+  wheels on one side hang in the air (tile 13). Only two buggies were in view, so the frame rate with four in view was not
+  measured. The scout bike and the Everburn chase were not part of this round. The switch should stay off until
+  NIGHT-5-BUGGY-LOOK is done.
+- **DAY-4-HAUL-MARKER:** seen in round 2 (the marker stays 55 to 155 m ahead and reads right). **DAY-4-CRANE-AND-KILN:** seen
+  in round 2 (the crane line names no key, the tower stands beside its crane; both on DAY-4-SCREENS).
+
+### Verdict
+
+Night 5 plays from the hearth to an ending on both branches, and its best moments are among the best in the game. It is not
+ready for Kyle and Gratian until NIGHT-5-ROADS and NIGHT-5-COLD-ENDING are done: a driver can lose the whole fight without
+being told, and the cold-town ending contradicts itself on screen.
+
+### Checks
+
+No file under `src` or `tools` changed in this round, so no suite was run for it beyond the board and hygiene suites that
+read the new cards and the sheet (see the run log line for their result). The round merges `integration/wasteland` with one
+conflict in the run log, mended by keeping both lines.
