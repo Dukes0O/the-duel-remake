@@ -72,78 +72,93 @@ asked after the go. It goes in with `reach: 'preview'` until Claude has played a
 - A scripted player alone reaches day 3 about half the time on one go.
 - The four guards and the build pass.
 
-## Design details (Claude, cloud arcade line, 9 December 2026)
+## Design details (Claude, cloud arcade line, 9 December 2026, for the rewritten design)
 
-The director's design above stands. These are the numbers and rules it left open, settled before any code. Every
-number is a first setting that the scripted-go checks below tune; the rules suite pins what the card asks for.
+The design above stands. These are the numbers and rules it left open, settled before the code. Every number is a
+first setting that the scripted-player check tunes.
 
-**Screen.** A wide screen of 320 by 200 points (the kit's page takes any size and scales it up, so a 1280 by 800
-window shows it at exactly four times). The street is the bottom 24 points; the sky and the towers fill the rest, under
-a strip of score. A square of a tower is 10 points on a side, and the giant is 28 points wide and 56 tall, so a
-square is about a fifth of the giant's height.
+**Screen.** 320 by 200 points, scaled by the kit's page (exactly four times in a 1280 by 800 window). A strip of two
+health bars and scores on top, the street along the bottom 24 points, the buildings between. A window is a square of 10
+points; a monster is 28 points wide and 56 tall.
 
-**The street and the towers.** The towers are facades along the street and the giant stands in front of them. Left and
-right walk. Up climbs a tower's face when the giant stands against it (its middle is within 6 points of the tower's
-sides), and down comes back; while it hangs on a face it cannot walk off it, and at the street it walks anywhere.
-Space punches (hold to keep punching, one punch every 0.26 s). A punch lands on the square in front of the fist, 20
-points ahead of the giant's middle and 26 points above its feet: a giant on the street reaches the third row, and a
-climbing giant reaches the row at the height it has climbed to. A square breaks in one punch; a reinforced square
-(from block 3, drawn with a steel plate) cracks first and breaks on the second. A tower with half its squares broken
-shakes for a second, then falls for under a second into dust, and leaves a low heap. Towers have 4 or 5 squares across
-and 6 to 11 floors, more floors as the blocks go on, and a block has 3 towers, then 4 from block 3 and 5 from block 5.
-When the last tower of a block is down, GO RIGHT flashes and the giant walks off the right edge into the next block.
+**Players and keys.** One go, one or two players. Player 1: arrows or WASD move and climb, Space punches, F jumps.
+Player 2: I, J, K, L move and climb, U punches, O jumps. Player 1 is in from the start. Player 2 joins by pressing any
+of their keys at any time during a day, drops in at full health with a score of nothing, and is a second row on the
+board. Player 1 is the Junk Giant and player 2 is Big Henny; the monsters play the same.
 
-**The giant's body is its health.** It has twelve pieces: two arm plates, two shoulders, the chest plate, the belt, the
-back tank, two knee plates, two shin plates and, last, the bucket head. A hit knocks off the next piece in that order,
-and the piece is seen flying away. When the bucket falls the frame collapses and the go ends. There is no bar and no
-count on the screen. Grab (F) a car from the street and the giant bolts back the last two pieces it lost; a crate
-mends one. After a hit the giant is struck-proof for 0.9 s, so a burst costs one piece. The body carries from block to
-block, and a new block does not mend it.
+**Climbing and jumping.** On the street a monster walks anywhere. Up, against a building (its middle within 6 points of the
+building's sides), starts a climb; a climbing monster moves along the face and up and down it, and cannot walk off it.
+Jump on the street is a hop of 30 points that clears a truck's shell; jump on a wall is a leap off it, away from the
+wall, down to the street.
 
-**People are rescued, never eaten.** A window holds a squatter, a guard or a crate, on the fourth floor or higher, so
-the giant on the street never meets one. A fist stops at the sill of a window with a squatter or a crate in it, so
-a squatter is never hit. F with a squatter in front of the hands sets them down safely on the street beside the giant,
-and they run off waving: 150 points. A tower that falls with squatters still inside gives its bonus less 100 points
-for each (never less than nothing), and the squatters climb out of the dust, shaking their fists. A crate taken from a
-ledge mends one piece. Guards who lose their window run off, 25 points, and are not hurt.
+**Windows, in two punches.** A building's face is a grid of windows, 4 or 5 across and 6 to 11 high. A punch lands on
+the window in front of the fist (20 points ahead, 26 above the feet, so the street reaches the third row and a hop the
+fourth). A glass window takes two punches: the first smashes the glass, the second knocks a hole. A steel window
+(from day 3) takes three. A building with two fifths of its windows holed shakes for a second, falls for under a second
+in dust, and leaves a low heap; a monster hanging on it slides to the street unhurt.
 
-**What fights back.** A guard in a window throws a bottle at the giant when it is within 130 points, every 6 s in block
-1 and more often in later blocks; from block 2 some guards fire slings instead, a straight and faster stone. A punch
-knocks any bottle, stone or shell out of the air, 5 points. From block 2 a truck drives in and stops 96 points from the
-giant and fires a shell every 3 to 4 s; it takes 3 punches, 100 points, and leaves a crate on the street. From block 3
-the gunship crosses at a height the giant can reach by climbing: it stops over the giant for two seconds and fires
-three-shot bursts, and one punch knocks it spinning off the screen, 1,000 points. From block 5 a crane-truck stops by
-the tower with the most broken squares and mends one broken square every 1.4 s until a fourth punch smashes it, 150
-points. Enemies hold still during the block's banner and after a block is cleared.
+**Eat to heal.** Windows from the third floor up hold, one at a time and for a few seconds, then they duck away: a guard,
+a worker or a squatter; a food (a pie, a ham bone or a can of beans); or a harm (a live wire, a lit stick of dynamite,
+a cactus pot). Punching a window with a person or a food eats it: the monster bites, the person or food is gone, and the
+health bar refills (squatter and worker 6, guard 8, beans 14, pie 18, ham 22, out of 100); the punch smashes the window
+as well. Punching a harm hurts (wire 12 and a stun, dynamite 16, cactus 7); it goes with the punch. People also run
+along the street, and a monster on the street eats one with a punch (5). New ones appear in the windows as long as
+fewer than a day's limit are showing, so there is always something to eat, but only in a window that still has glass.
 
-**Score.** 10 a broken square (15 for a reinforced one), 250 a tower and 300 a block times the block's number, 150 a
-rescue, 100 a truck, 150 a crane, 1,000 the gunship, 25 a guard, 20 for a car or crate, 5 a shot knocked down. The
-best score on the starting board is 20,000. No score is ever taken away.
+**Health is a bar** of 100 that drains 0.5 a second, and by every hit: a guard's shot 4, a truck's shell 9, a
+helicopter's bullet 5, a punch from the other monster 5. It refills by eating. At nothing the monster shrinks for 1.2
+seconds (the Junk Giant to a heap of scrap that rattles away, Big Henny to a hen that runs off clucking) and its player
+has 9.9 seconds to continue. A monster just hit is struck-proof for 0.5 s.
 
-**Keys.** Arrows or WASD move and climb, Space punches, F or Enter grabs. Nothing else.
+**What fights back.** Guards in windows fire at the nearest monster within 130 points. Trucks (from day 2) drive in,
+stop 96 points from a monster and fire shells; a monster punches one three times to wreck it. Helicopters (from day 3,
+our Kestrel in the guards' paint) fly in at a height a climbing monster reaches, stop over it and fire three-shot
+bursts. A punch at its cockpit, the front half, eats the pilot (12 health, 500 points) and sends it spinning off; a
+punch at the body takes three to bring it down (500 points). From day 5 more of everything. A punch knocks any shot out
+of the air (5 points). Monsters can punch each other: 5 health and a stagger, 20 points.
 
-**How a go grows.** Each block has more guards (2 plus the block's number, up to 8), a faster throw, trucks from block
-2, the gunship from block 3 and the crane from block 5, and taller towers with more steel in them. A steady go
-(about three to eight minutes) reaches blocks 3 to 5.
+**The days.** Day 1 is Tin Town, day 2 the Dead Mall, day 3 Ratchet's wall, day 4 the Boneyard sheds, then round again, with
+the day number going up. A day has 3 buildings, then 4 from day 4 and 5 from day 7, taller as the days go on, with more
+guards (2 plus the day's number, up to 8) and a faster fire, steel windows from day 3, trucks from day 2, helicopters
+from day 3 and, from day 6, two helicopters at once. When every building is down the day ends with a count of what was
+eaten and what was destroyed (3 seconds, 300 times the day's number as a bonus), and the next day opens. Every fourth day
+is a bonus day: all windows hold food, nothing fights back and the bar does not drain, for 20 seconds; no building
+falls, and each food eaten scores 200. Then the next place.
 
-**Checks that tune it.** A scripted player (in the rules suite: it climbs, punches, mends when it is down to half its
-body, and never dodges) must reach block 3 on its first try, from a fresh seed, about half the time (between 35 and 65
-in 100 seeds), and must fall at least one time in ten before block 2, so no one tunes the game to a walkover. A giant
-left alone must lose its body within three minutes, and a giant that only sweeps left and right with Space held must
-score inside a minute and live for 20 seconds, which is what the browser scene `arcade-games` needs.
+**Continue.** When a player has pressed their punch key within the 9.9 seconds, the game sends the cabinet `{arcade:
+'continue', player}`. The cabinet takes the price again if the player has the scrap (through the open land's own scrap
+effect, as for a go) and answers `{arcade: 'continued', player, ok}`. On ok the monster climbs back in at full health with
+its score kept, struck-proof for 2 seconds; on not ok, or when the seconds run out, the player is out. When both players
+are out the go ends. A continue counts as part of the go: it stays spent when the outing ends, as a go does once it
+has started.
 
-**The cabinet.** Price 15 scrap; best 20,000. Odessa's forge shed (the first cabinet's room) is where it stands, on the
-east wall to the north of the first, its screen facing north. Slice 3 sets the exact spot with the contract suite.
-This differs from the card's "another Tin Town building": the only other building a player can enter is Bess's wash
-shed, 4 by 3 metres, and no spot in it keeps the cabinet's player more than 2.5 metres from Moss's place at the hose,
-which `tools/test-arcade-games.mjs` requires, so the cabinet cannot stand there without breaking that check. A new
-building would change the town's shell and the world's signatures, and is a card of its own. It goes in with `reach:
-'preview'`, as every new game does.
+**Score.** 10 a smashed window, 20 a hole, 100 for a person eaten (150 a guard), 200 a food, 50 a car smashed, 300 a
+truck, 500 a building down times nothing and plus 100 for each day, 500 a helicopter (and a pilot), 20 a punch on the
+other monster, 5 a shot knocked down. No score is ever taken away. The best score on the starting board is 20,000.
 
-**Pictures, in three slices.** Slice 1 (the rules, their suite and a playable block) draws everything in code with
-plain shapes, so it can be played and its balance tuned; it is not the finished look. Slice 2 is the sprite tool and
-its sheets, from our own models: the towers' facades from the Tin Town shells (`homes.glb` and the other town
-shells), cars from `cars/*.glb`, people from the crew bodies in `crew/*.glb` and the helicopter from the Kestrel
-(`heli/kestrel-one.glb`). The game has no gunship of its own; the Kestrel, painted as the guards' own, is the
-helicopter, and the card's "gunship" is the role it plays. Slice 3 is the cabinet, the contract suite, the browser
-scene and the hand back.
+**The cabinet changes, in src/ (slice 3).** The cabinet sends the game nothing new for player 2: it already passes every
+key but Escape, P and M. It gains the continue (the message above, the scrap, the refund rules) and two players on the
+board: the game's `score` and `over` messages carry an optional `second`, the second player's score. After `over` the
+board takes the first player's row with their initials, and when there is a `second` it asks the second player for their
+initials (a screen like the start screen's) and adds that row. The joystick's keys for player 2 are the controls layer's
+job on 25 December (PAD-ARCADE-AND-PAUSE gives player 1 their pad keys). This change takes scrap, so it gets one
+independent review.
+
+**The scripted player and what the suite checks.** A scripted player alone (it climbs, punches windows, eats what it
+reaches, rests at the street when the bar is low and never dodges) must reach day 3 on one go about half the time, from
+a fresh seed (between 35 and 65 in 100). A monster left alone must be out within three minutes. A monster that only
+sweeps left and right with punch held must score inside a minute and stay in the game for 25 seconds, because the browser
+scene `arcade-games` needs that. The rules suite checks every mechanic named on the card, and the two-player and continue
+rules.
+
+**The cabinet's place.** It stands in Odessa's forge shed, on the east wall to the north of the first, its screen facing
+north, owner Odessa, 15 scrap a go and the same again for a continue. The card says another building, but the only other
+one a player can enter, Bess's wash shed (4 by 3 metres), cannot hold a cabinet (see the questions file). It goes in with
+`reach: 'preview'`.
+
+**Pictures, in three slices.** Slice 1: the rules, the suite and a playable day, drawn in code with plain shapes so it can be
+played and tuned (not the finished look). Slice 2: the sprite tool and its sheets, rendered from The Duel's own models:
+buildings from the town shells (`models/wasteland/town/*.glb`), cars and trucks from `cars/*.glb`, people from the crew
+bodies, the helicopter from the Kestrel (`heli/kestrel-one.glb`; the game has no other gunship). The two monsters are
+drawn in code from their parts. Slice 3: the cabinet's continue and second row, its independent review, the contract
+suite, the browser scenes and the hand back.
