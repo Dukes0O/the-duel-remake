@@ -39,6 +39,7 @@ for (let i = 0; i < 60 * 6; i++) {
 }
 ok(points.visible && most > 300 && most <= points.geometry.attributes.position.count, `drawn in one batch (${most} points at most)`);
 ok(lift > FIREWORKS.lift * .9, 'the camera lifts its eyes');
+ok(points.material.depthTest === false, 'the stands never hide a shell');
 const first = points.geometry.attributes.position;
 const seen = new THREE.Vector3().fromBufferAttribute(first, 0);
 ok(seen.z > 20 && seen.y > camera.position.y, 'ahead of the camera and above it');
