@@ -144,6 +144,10 @@ export async function run(context) {
   const row = board?.rows?.find(item => item.initials === 'KYL');
   if (!row || row.score < Number(ended.score)) throw Error('The board was not written with the go: ' + JSON.stringify({board, ended}));
 
+  // The sentence from the scrap given back runs on the land's clock, which stood still through the go: it ends before
+  // the land stops for the close-ups.
+  await wait(() => { const line = document.querySelector('#race-callout');
+    return !line || line.hidden || !line.textContent.includes('drops back'); }, 'the scrap sentence ended', 120000);
   // The cabinet close up, with the board on its attract screen. The rules stop here; only drawing runs.
   const floor = scablandsSurfaceHeightAt(pointInBuilding(shed).x, pointInBuilding(shed).z);
   const aside = pointInBuilding(shed, [-1.2, 1.4]);

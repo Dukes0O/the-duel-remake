@@ -16,6 +16,8 @@ Verdict: accepted by Claude as design lead, for Kyle to try.
   whole.
 - The scene's second close-up (kept beside the sheet in `.evidence/`, not on it) shows the board between goes with KYL
   on its bottom row.
+- The same scene checks the money in the browser: 60 scrap before, 50 once the go is paid, 60 again after Escape on the
+  start screen (the go never started, so its scrap comes back), and 50 after the go that was played.
 - The contract scene, `tools/scenarios/arcade-games.mjs`, takes two more pictures of the game opened by the launcher on
   its check page: a go in play and the board after it, with the new row in yellow and "YOU MADE THE BOARD!" under it.
 
