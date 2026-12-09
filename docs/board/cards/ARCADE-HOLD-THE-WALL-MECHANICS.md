@@ -33,7 +33,8 @@ it.
 - The gun is Tin Town's cart.
 - The four bunkers are heaps of the wall's planks and scrap.
 - The mystery raider is the gunship or a raider's kite.
-- The sounds are the kit's beeps, and the colours and screen size stay as they are.
+- The sounds are the kit's beeps. The game fills the window at its own resolution (Kyle: no screen on a screen); it keeps
+  the invaders' sharp, blocky look on purpose, drawn crisp at full size, never a small screen scaled up.
 - The board keeps its key, so the high-score board stays as it is. Odessa's best score is re-set to suit the new
   scoring.
 
