@@ -3,12 +3,12 @@ import {prepareRatchetWalking} from './world/ratchet-walking-loader.js';
 import {App} from './app.js';
 import {kelpCoastProvider} from './deep/zones/kelp-coast.js';
 import {mountScreenRouter} from './screen-router.js';
-import {backupBeforeMigration, backupBeforeOriginBudget, captureCareer, createCompleteCareerExport, createIndexedDbBackupStore, requestPersistentStorage, retireSharedBest} from './career-backup.js';
+import {backupBeforeMigration, backupBeforeOriginBudget, captureCareer, createCompleteCareerExport, createIndexedDbBackupStore, requestPersistentStorage, retireSharedBest, TOWN_POINTER_KEY} from './career-backup.js';
 import {grantCareer, grantNoticeText} from './career-grant-2026-11-16.js';
 import {prepareScablandsStory} from './world/scablands-story-loader.js';
 import {prepareShipsSolids} from './world/ships-solids.js';
-import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, createBudgetCareerExport, ORIGIN_POINTER_KEY} from './career-budget.js';
-import {careerCopyAllowed, fetchLatestCopy, hasCareerData, startCareerCopies} from './career-copy.js';
+import {acquireCareerWriter, careerTownStore, CAREER_WRITER_LOCK, prepareCareerBudget, ORIGIN_POINTER_KEY} from './career-budget.js';
+import {careerCopyAllowed, createCareerCopy, fetchLatestCopy, hasCareerData, startCareerCopies} from './career-copy.js';
 import {createShowBoard} from './show-board-client.js';
 import {addStartNewCareer, copySentence, loadSavedCopy, LOST_CODE, showCopyCheckFailed, showCopyFound, startNewCareer} from './career-recovery.js';
 
@@ -43,7 +43,10 @@ async function downloadCareer(){
     try{snapshot=await backupStore.load('origin-primary-v1');}catch{}
     if(snapshot)throw new Error('The IndexedDB career snapshot needs recovery. Reload after restoring browser storage before exporting.');
   }
-  const content=budgetStorage?createBudgetCareerExport(budgetStorage.storage):await createCompleteCareerExport(undefined,backupStore);
+  // The export holds the towns the career names, as the laptop copy does.
+  const content=budgetStorage?await createCareerCopy(budgetStorage.storage,
+    {townStore:budgetStorage.storage.getItem(TOWN_POINTER_KEY)===null?undefined:await careerTownStore()})
+    :await createCompleteCareerExport(undefined,backupStore);
   const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='the-duel-career-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
