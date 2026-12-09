@@ -189,7 +189,7 @@ function coldCard(chapter) {
     what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(spot, 5),
     // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
     // pot all stand in the lower half, under it.
-    camera: cut(raise(near(hearth, 2.9, 6.9), 3.4), raise(near(hearth, .6, 1.2), 3.2), 51),
+    camera: cut(raise(near(hearth, 2.9, 6.9), 3.4), raise(near(hearth, .6, 1.2), 2.65), 51),
     // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
     // the camera (as at the arrival).
     chapterStage: stage([person('auntie-solder', near(hearth, .9, 1.4), .45)], null, pose(near(hearth, 5.6, 13.5), hearth))};
