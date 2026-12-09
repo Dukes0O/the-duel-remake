@@ -13,6 +13,7 @@ import {circuitsEnabled} from '../src/circuits/index.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {COURSE_PRICES} from '../src/course-access.js';
 import {normalizeKitPlacements} from '../src/track-kits.js';
+import {kitStandsClearOfRoad} from '../src/kit-footprints.js';
 import {driveCircuit} from './track-script-drive.mjs';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -300,6 +301,43 @@ test('the far land: swells and low ridges beyond 80 m, walls and beech clumps ov
   assert.deepEqual(withLand.lapTimes, without.lapTimes);
   console.log(`far land: ${swells.length} swells, ${humps.length} ridge humps, highest ${tallest.toFixed(1)} m; ` +
     `${runs.length} far walls; ${farTrees.length} far trees; laps ${withLand.lapTimes.map(t => t.toFixed(2)).join(', ')} s`);
+});
+
+test('a far wall stands only clear of the road it is built on: a reverse from the same rows leaves out the rest', async () => {
+  // Each far wall piece is read along the road, so on a road built backwards from the same rows (the layout suite's
+  // reverse drive) its place lands somewhere else, and some would stand on that road. Those pieces get no box and are
+  // never drawn, and every other row keeps its index. On its own road every piece stands.
+  const far = SKYLARK_DOWNS.kitPlacements.map((row, index) => ({row, index})).filter(({row}) => row.roadClear !== undefined);
+  assert.ok(far.length > 900 && far.every(({row}) => row.id === 'drystone-wall' && row.roadClear === 60));
+  assert.ok(far.every(({row}) => kitStandsClearOfRoad(course, row)), 'every far wall piece stands on its own road');
+  assert.equal(course.features.kitSolids.length, SKYLARK_DOWNS.kitPlacements.filter(row => row.solid).length);
+  const reverse = new Course({...SKYLARK_DOWNS, id: 'skylark-downs-reverse-test', reverse: true, noTraffic: true}, 1989);
+  const leftOut = new Set(far.filter(({row}) => !kitStandsClearOfRoad(reverse, row)).map(({index}) => index));
+  assert.ok(leftOut.size > 0, 'the reverse leaves some pieces out');
+  const solidRows = new Set(reverse.features.kitSolids.map(solid => Number(/^kit-solid-(\d+)-/.exec(solid.id)[1])));
+  for (const index of leftOut) assert.ok(!solidRows.has(index), `row ${index} has no box on the reverse`);
+  for (const solid of reverse.features.kitSolids) {
+    const index = Number(/^kit-solid-(\d+)-/.exec(solid.id)[1]);
+    if (SKYLARK_DOWNS.kitPlacements[index].roadClear === undefined) continue;
+    assert.ok(Math.abs(solid.off) - road.halfWidthAt(solid.s) >= 60, `row ${index} stands ${Math.abs(solid.off).toFixed(0)} m out`);
+  }
+  assert.throws(() => normalizeKitPlacements(course, [{...far[0].row, roadClear: 0}]), /roadClear/);
+  // The drawing: a left-out piece is never drawn; every other far piece is, from a view with no camera limits.
+  globalThis.self ??= globalThis;
+  const loader = new GLTFLoader();
+  const kits = createTrackKits(reverse, {validateClearance: false, loadAsset: async path => {
+    const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  }});
+  try {
+    assert.equal(await kits.ready, true, kits.error?.message);
+    assert.equal(kits.placements.length, SKYLARK_DOWNS.kitPlacements.length + beechTreePlacements(reverse).length, 'every row kept');
+    kits.update({high: false});
+    const drawn = new Set();
+    kits.group.traverse(node => { for (const index of node.userData?.trackKitDrawnPlacementIndices ?? []) drawn.add(index); });
+    for (const index of leftOut) assert.ok(!drawn.has(index), `row ${index} is not drawn on the reverse`);
+    for (const {index} of far) if (!leftOut.has(index)) assert.ok(drawn.has(index), `row ${index} is drawn`);
+  } finally { kits.dispose(); }
 });
 
 test('the pit lane shares the road surface, grip unchanged, and the start says THE DUEL once', async () => {

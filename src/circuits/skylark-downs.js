@@ -237,7 +237,9 @@ function farLand() {
 // drawn ground, so the eye reads the rise and fall of the land along them. They stand where the four views and the
 // driver look: west and south of Downs Straight and The Drop, south of Mast Rise and Beacon, east of the start and
 // north of the Hedgerows. A piece is 6 m (the 4 m kit drawn half as long again), and no piece stands within 60 m of
-// any road's edge or on the inside of a corner.
+// any road's edge or on the inside of a corner. Each piece carries that 60 m as `roadClear` (src/kit-footprints.js),
+// so a road built backwards from these rows, where a place read along the road lands somewhere else, leaves out any
+// piece that would stand on or beside it.
 const FAR_WALLS = [
   // West of Downs Straight and The Drop: one along the field, one out across it.
   [[-1560, 150], [-1560, -1150]], [[-1330, -420], [-2050, -420]],
@@ -276,7 +278,7 @@ function farWalls() {
       if (Math.abs(place.lateral) - road.halfWidthAt(place.s) < FAR_CLEAR) continue;
       if (piece.kind === 'turn' && Math.sign(place.lateral) === piece.dir) continue;
       out.push(row('drystone-wall', place.s, place.lateral, {heading: direction - place.heading + Math.PI / 2, solid: true,
-        scale: [FAR_PIECE / 4, 1, 1]}));
+        scale: [FAR_PIECE / 4, 1, 1], roadClear: FAR_CLEAR}));
     }
   }
   return out;

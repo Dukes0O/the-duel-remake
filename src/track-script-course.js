@@ -8,7 +8,7 @@ import { hillLocal, hillReach, hillHeight, runWeight, basinReach } from './circu
 import { makeRng } from './rng.js';
 import { renderedGroundHeight } from './rendered-ground.js';
 import {installPitLane, pitAt} from './pit-lane.js';
-import { KIT_FOOTPRINTS } from './kit-footprints.js';
+import { KIT_FOOTPRINTS, kitStandsClearOfRoad } from './kit-footprints.js';
 
 // Cars are slower than the course's top speed on tight corners; the racing line
 // is stored for a reference car and computer racers scale it to their own. A
@@ -435,7 +435,7 @@ const THIN_PIECE = .8;
 function kitSolids(course) {
   const solids = [];
   (course.def.kitPlacements ?? []).forEach((piece, index) => {
-    if (!piece.solid) return;
+    if (!piece.solid || !kitStandsClearOfRoad(course, piece)) return;
     const foot = KIT_FOOTPRINTS[piece.id];
     if (!foot) throw new TrackScriptError(`Kit piece "${piece.id}" is marked solid but has no footprint in src/kit-footprints.js.`);
     const scale = Array.isArray(piece.scale) ? piece.scale : Array(3).fill(piece.scale ?? 1);
