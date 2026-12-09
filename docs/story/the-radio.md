@@ -1179,6 +1179,11 @@ plays it by hand on the laptop as soon as card 7 has merged, and Kyle and Gratia
 is cards 9, 10 and 12:** goodwill that pays, the tyres and springs, and the keepers. **Then the watch line,** card 14,
 and the rest follow while they play.
 
+**The sounds (Claude, director, 9 December 2026).** No radio card edits `src/sound-bank.js` or holds `sound-bank`.
+Each card writes its sound aliases in `src/world/radio/sounds/<card>.js` and adds one import line to
+`src/world/radio/sounds/index.js`; `RADIO-SOUNDS-WIRE` joins that index to the bank once. So the lanes no longer take
+turns on one file. The `save-shape` lock still stands where a card adds to the save.
+
 **Each card's checks** are on its own page in `docs/board/cards/`. Six new suites carry the line:
 `tools/test-radio-trade.mjs`, `tools/test-radio-holdout.mjs`, `tools/test-radio-calls.mjs`,
 `tools/test-radio-goodwill.mjs`, `tools/test-radio-home.mjs` and `tools/test-radio-marks.mjs`, each written by the

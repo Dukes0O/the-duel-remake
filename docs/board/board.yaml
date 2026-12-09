@@ -1363,16 +1363,52 @@ tasks:
 
   # The radio's sixteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
   # answers and notes of 8 December. The first two wait until the director has taken the revised summary to Kyle.
+  - id: RADIO-SOUNDS-WIRE
+    title: "The radio's sounds heard: its own alias files joined to the sound bank once"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [RADIO-GOODS]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-SOUNDS-WIRE.md"
+
+  - id: CAREER-IMPORT-MENDS
+    title: "Career copies: an import never drops a town, a way back from the backup, older copies read, a true export message"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/CAREER-IMPORT-MENDS"
+    needs: []
+    locks: [save-shape]
+    details: "docs/board/cards/CAREER-IMPORT-MENDS.md"
+
+  - id: PAD-ARCADE-AND-PAUSE
+    title: "A pad plays an arcade go, and a pad's pause reaches the game during a talk"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PAD-ARCADE-AND-PAUSE.md"
+
   - id: RADIO-GOODS
     title: "The radio, trade 1: eggs, water, fuel and parts as loads carried in the car and on the flatbed"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "backlog"
-    waiting_on: "kyle"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/RADIO-GOODS"
     needs: []
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-GOODS.md"
 
   - id: RADIO-WANTS
@@ -1383,7 +1419,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-GOODS]
-    locks: [save-shape, sound-bank]
+    locks: [save-shape]
     details: "docs/board/cards/RADIO-WANTS.md"
 
   - id: RADIO-HOLDOUT-RULE
@@ -1392,8 +1428,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "backlog"
-    waiting_on: "kyle"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio fight, on branch cloud/RADIO-HOLDOUT-RULE"
     needs: []
     locks: []
     details: "docs/board/cards/RADIO-HOLDOUT-RULE.md"
@@ -1406,7 +1442,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-HOLDOUT-RULE]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-HOLDOUT-HOME.md"
 
   - id: RADIO-CALLS
@@ -1417,7 +1453,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-WANTS, RADIO-HOLDOUT-HOME]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-CALLS.md"
 
   - id: RADIO-CALLS-PLACES
@@ -1439,7 +1475,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-CALLS]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-GOODWILL.md"
 
   - id: RADIO-FORGE-UPGRADES
@@ -1450,7 +1486,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-GOODWILL]
-    locks: [save-shape, sound-bank]
+    locks: [save-shape]
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
   - id: RADIO-ARCADE-TREAT
@@ -1461,7 +1497,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-GOODWILL]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
   - id: RADIO-HOME-KEEPERS
@@ -1472,7 +1508,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-HOLDOUT-HOME]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
 
   - id: RADIO-HOME-TIMBER
@@ -1483,7 +1519,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-HOME-KEEPERS]
-    locks: [save-shape, sound-bank, walk-solids]
+    locks: [save-shape, walk-solids]
     details: "docs/board/cards/RADIO-HOME-TIMBER.md"
 
   - id: RADIO-LOOKOUT
@@ -1494,7 +1530,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-GOODS, RADIO-CALLS]
-    locks: [save-shape, sound-bank]
+    locks: [save-shape]
     details: "docs/board/cards/RADIO-LOOKOUT.md"
 
   - id: RADIO-RIM
@@ -1505,7 +1541,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-LOOKOUT]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-RIM.md"
 
   - id: RADIO-WATCH-LINE
@@ -1516,7 +1552,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-RIM]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-WATCH-LINE.md"
 
   - id: RADIO-OUTPOST-MAST
@@ -1527,7 +1563,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-LOOKOUT]
-    locks: [save-shape, sound-bank]
+    locks: [save-shape]
     details: "docs/board/cards/RADIO-OUTPOST-MAST.md"
 
   - id: RADIO-MARKS-TROUBLE
@@ -1538,7 +1574,7 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST, RADIO-HOME-KEEPERS]
-    locks: [sound-bank]
+    locks: []
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
 
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
