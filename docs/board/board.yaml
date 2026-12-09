@@ -462,7 +462,7 @@ tasks:
     size: "L"
     status: "backlog"
     needs: [BOWL-INSANE-MODE]
-    locks: [bowl-night, bowl-rivals, bowl-floor, save-shape]
+    locks: [bowl-night, bowl-rivals, bowl-floor]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-TOW.md"
 
@@ -506,7 +506,7 @@ tasks:
     size: "L"
     status: "ready"
     needs: [BOWL-NIGHTS, BOWL-TRICKS-ALL, BOWL-FINISH]
-    locks: [bowl-night, bowl-rivals, save-shape]
+    locks: [bowl-night, bowl-rivals]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-TOUR.md"
 
@@ -1256,11 +1256,11 @@ tasks:
   # suites that name what it changes, and npm run build. BOUT and WAGON pay or save, so each gets one review.
   - id: SHOW-NIGHT-CHALLENGE-BOUT
     title: "Show Night challenge 1: a bout at the Bowl, one event against one challenger, run, settled and paid, with Go again"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [SHOW-NIGHT-EGG-LOCK]
     locks: [bowl-night, bowl-rivals, bowl-screens]
     flag: "show-night-challenge"
@@ -1268,11 +1268,11 @@ tasks:
 
   - id: SHOW-NIGHT-CHALLENGE-WAGON
     title: "Show Night challenge 2: Cinder, Lug and the show's rivals challenge him, Big Mo's bill on the board, and Big Mo's wagon to the Bowl and back"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [SHOW-NIGHT-CHALLENGE-BOUT]
     locks: [busy-game-files, sound-bank, walk-solids]
     flag: "show-night-challenge"
@@ -1280,11 +1280,11 @@ tasks:
 
   - id: SHOW-NIGHT-CHALLENGE-CANNON
     title: "Show Night challenge 3: the loser of every bout goes out of Big Mo's forfeit cannon into the tyres"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "ART"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [SHOW-NIGHT-CHALLENGE-BOUT]
     locks: [bowl-night, sound-bank]
     flag: "show-night-challenge"
@@ -1292,11 +1292,11 @@ tasks:
 
   - id: SHOW-NIGHT-CHALLENGE-HOME
     title: "Show Night challenge 4: Slack, Dace, Finch and Mr Penny challenge him at Home Ground, the home crowd, and the trophy board by his gate"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [SHOW-NIGHT-CHALLENGE-WAGON]
     locks: [sound-bank, walk-solids]
     flag: "show-night-challenge"
@@ -1304,11 +1304,11 @@ tasks:
 
   - id: SHOW-NIGHT-CHALLENGE-RADIO
     title: "Show Night challenge 5: a standing challenge on Tin Town's set, a Tin Town bout as a good turn, and no load to the Bowl"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "S"
-    status: "backlog"
+    status: "ready"
     needs: [SHOW-NIGHT-CHALLENGE-WAGON, RADIO-CALLS, RADIO-GOODWILL]
     locks: [sound-bank]
     flag: "show-night-challenge"
@@ -1383,66 +1383,66 @@ tasks:
 
   - id: RADIO-WANTS
     title: "The radio, trade 2: price lists at seven places, prices that move with dry spells, stopped wells, raids and gluts, and a spoken price only for a one-off job"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: []
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-WANTS.md"
 
   - id: RADIO-CALLS
     title: "The radio, calls: a call about every 15 minutes from the first day, the first on the road home from Dot's, answered or not, and a hold-out at Dot's diner"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-WANTS]
     locks: []
     details: "docs/board/cards/RADIO-CALLS.md"
 
   - id: RADIO-CALLS-PLACES
     title: "The radio, calls from the Glasshouse, Radio Hill, the Bus Ring, the ships and Old Tam"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-CALLS]
     locks: []
     details: "docs/board/cards/RADIO-CALLS-PLACES.md"
 
   - id: RADIO-GOODWILL
     title: "The radio, goodwill: good turns remembered, services that fall step by step to nothing, a friend's price on the board, first in line, and favours from Dot, Hetty, Marigold and Gasket"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-CALLS]
     locks: []
     details: "docs/board/cards/RADIO-GOODWILL.md"
 
   - id: RADIO-FORGE-UPGRADES
     title: "The radio, goodwill: Odessa fits sand tyres and new springs, faster on loose and rough ground with a steadier ember, open land only"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-GOODWILL]
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
   - id: RADIO-ARCADE-TREAT
     title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-GOODWILL]
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
@@ -1479,60 +1479,60 @@ tasks:
     size: "M"
     status: "backlog"
     needs: [RADIO-HOME-KEEPERS]
-    locks: [save-shape, walk-solids]
+    locks: [walk-solids]
     details: "docs/board/cards/RADIO-HOME-TIMBER.md"
 
   - id: RADIO-LOOKOUT
     title: "The radio, marks 1: a watchtower (a lookout with its beacon) built by hand, kept by a keeper, warning of riders before they arrive"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-CALLS]
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-LOOKOUT.md"
 
   - id: RADIO-RIM
     title: "The radio, marks 2: Dot says why the Rim, the player finds the way up across the face and lights the first watchtower's fire (first slice for Kyle)"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-LOOKOUT]
     locks: []
     details: "docs/board/cards/RADIO-RIM.md"
 
   - id: RADIO-WATCH-LINE
     title: "The radio, marks 3: the watch line, a warning passed fire to fire, and the Lookout, Mall Knob and Burn Knob as the next links"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-RIM]
     locks: []
     details: "docs/board/cards/RADIO-WATCH-LINE.md"
 
   - id: RADIO-OUTPOST-MAST
     title: "The radio, marks 4: an outpost to save at and a mast that brings farther places into reach"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-LOOKOUT]
-    locks: [save-shape]
+    locks: []
     details: "docs/board/cards/RADIO-OUTPOST-MAST.md"
 
   - id: RADIO-MARKS-TROUBLE
     title: "The radio, marks 5: riders round the player's marks, and the Road Rats at Home Ground's fence while the player is out"
-    owner: "claude-cloud"
-    cloud: "yes"
+    owner: "codex"
+    model: "sol"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "ready"
     needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST, RADIO-HOME-KEEPERS]
     locks: []
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"

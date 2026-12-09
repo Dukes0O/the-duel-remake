@@ -78,6 +78,22 @@ after 04:00 waits for the next night's check.
 2. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
+## Codex's lines from 10 December 2026
+
+Codex has quota again from 10 December. Each line is one continuing Codex session, model Sol, that works through its
+cards in order, on `codex/<CARD>` branches, and hands each back for integration:
+
+| Codex line | Cards, in order |
+| --- | --- |
+| Radio trade | `RADIO-WANTS`, `RADIO-CALLS`, `RADIO-CALLS-PLACES`, `RADIO-GOODWILL`, `RADIO-FORGE-UPGRADES`, `RADIO-ARCADE-TREAT` |
+| Radio marks | after `RADIO-CALLS` merges: `RADIO-LOOKOUT`, `RADIO-RIM`, `RADIO-WATCH-LINE`, `RADIO-OUTPOST-MAST`, `RADIO-MARKS-TROUBLE` |
+| Show Night challenge | after the insane-mode batch frees the Bowl's locks: `SHOW-NIGHT-CHALLENGE-BOUT`, `-CANNON`, `-WAGON`, `-HOME`, `-RADIO` |
+| People photographs (Astra) | `PEOPLE-PHOTOS-REST` |
+
+The radio's fight cards stay with the Claude cloud line (`RADIO-HOME-KEEPERS`, `RADIO-RAID-MATCHES-DEFENCE`,
+`RADIO-HOME-TIMBER`), and the arcade's with the arcade line. A card that only adds saved fields with defaults takes no
+`save-shape` lock (`docs/FACTORY.md`).
+
 ## Kyle's order of 8 December 2026
 
 Kyle, 8 December 2026, after the Everburn and the older strands were dropped: the game keeps a balance of freedom and
