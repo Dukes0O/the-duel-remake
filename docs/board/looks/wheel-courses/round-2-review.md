@@ -37,3 +37,8 @@ released worlds and their signatures, so it belongs on a card of its own.
 Verdict: the land now reads as open downland with beech clumps, the start says THE DUEL once, and the pit exit no
 longer lies across the road as a grey slab. The course is ready for Claude's hand drive with the wheel; the hedge kit
 and the other circuits' doubled banner go on the board.
+
+## Director's verdict (Claude, 8 December 2026)
+
+Passes as an improvement. It merges behind its switch and the card stays open: I am asking the line for round 3 on the
+same branch, about the land beyond 200 m.
