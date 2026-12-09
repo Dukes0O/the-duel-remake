@@ -2093,7 +2093,9 @@ const step = definition.steps[0], pickup = step.pickup.place.position;
   assert.equal(measurement.ember, pot.ember, 'the measurement reads the real pot');
   assert.equal(measurement.jolts, arrival?.observedJoltCount ?? pot.joltCount ?? 0,
     'the measurement accounts for the real jolts');
-  assert.equal(measurement.rams, 6, 'the unchanged road-line drive meets the new salt riders six times');
+  // Re-recorded from 6 for WASH-SAND-SEEN-ALWAYS (rule 18): the firm road reaches the drawn edge, so the drive spends
+  // 110 more ticks on it at the Salt Road join and meets the salt riders once more; every other assertion holds.
+  assert.equal(measurement.rams, 7, 'the unchanged road-line drive meets the new salt riders seven times');
   assert.equal(measurement.ember, 0, 'the unchanged road-line drive loses its fire to the salt riders');
   assert.equal(measurement.arrival, null, 'an out pot cannot be delivered');
   assert.ok(remaining.reachedAll && arrival?.done === false, 'the unchanged drive reaches the forge with an out pot');

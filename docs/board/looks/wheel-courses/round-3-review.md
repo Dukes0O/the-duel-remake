@@ -37,3 +37,7 @@ Verdict: the land beyond the road now reads as downland in both frames the direc
 hollows between, beech clumps on the rises and a skyline that rises and dips, where round 2 had a plain and a ruler
 line. The walls show the shape of the slopes beyond Dew Pond; from Mast Rise the swells and clumps carry it on their
 own. The road and the lap are untouched. Round 3 is ready to merge.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes. Left for a later look, not this merge: the hedge on the left at Beacon reads as a flat bright green box, so make it a ragged beech hedge or take it out; the trees on the downs are small and sparse for beech country.

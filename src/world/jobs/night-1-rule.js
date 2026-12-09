@@ -27,7 +27,10 @@ export const NIGHT_1_ROAD_RISK = Object.freeze({
     easyEastShotRange: 18, easyHitHeatScale: 3, hitHeatCap: 90, easyBoltHeat: 60, easyRamHeat: 90, hardBoltHeatCap: 31},
   wash: {sandRadius: 75, bogAbove: 65, bogSeconds: 3, bogHeat: 12, easyBogHeat: 36,
     crawlKmh: 8, slowSeconds: 1, noticeMetres: 150, dustAbove: 67, dustSeconds: 1, scoutRange: 155},
-  boneyard: {range: 60, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
+  // The sheet starts sliding when a car comes within `range` metres. 65 since WASH-SAND-SEEN-ALWAYS: with the firm road
+  // out to the drawn edge, at 60 the sheet caught the careful driver on 3 drives of 10; at 65 on none, and the plain
+  // driver still on all ten.
+  boneyard: {range: 65, spawnOffset: {x: -8, z: 8}, count: 3, dragSeconds: 2,
     sheetWidth: 3.2, sheetStart: 3.7, sheetEnd: .55, knockKmh: 20,
     chaseSpeed: 22 / 3.6, grabRange: 2.4, grabSeconds: 2, grabHeat: 8},
 });

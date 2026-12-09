@@ -133,12 +133,20 @@ free, so no new laptop line starts: new lines run in the cloud, which runs its o
 | Alarm clock | a scheduled task on Haiku, every 30 minutes | builds nothing; messages integration when a branch is ready and not merged, the director when a branch stops or asks a question, and an idle line that still has an open card |
 | Session review | a scheduled task, once a day at 9 a.m. | finds finished Duel sessions and archives them, after unlinking each worktree's `node_modules` junction, and reports to the director |
 
+**Models and effort (Kyle, 8 December 2026, night: "if extra effort isn't required, let's tone it down. if sonnet 5.5
+can do the work, then it should.").** Sonnet 5.5 builds, merges and plays: integration, the clear-out, tools and
+saves and town parts at medium effort; insane mode (it changes the save) and the first-cut play at high. Opus keeps
+only the car recipe, at high, because the cars are judged against photographs and the recipe itself is being worked
+out. The alarm clock runs on Haiku and the session review on Sonnet. A new line or helper starts on Sonnet at medium,
+and goes higher only when its card changes a save, scrap or pay, or is graphics judged at 95 per cent as seen. Cloud
+sessions keep the model they started with; a new cloud line starts on Sonnet unless its card is design or graphics.
+
 A laptop line that has to wait for a free heavy-job slot ends its turn, and the alarm clock wakes it within 30
 minutes to count again. When a card waits on something outside its line, the director sets `waiting_on` on the board,
 and the alarm clock leaves that line alone.
 
-**Waiting for Kyle:** reading the radio's round 3 summary at the top of `docs/story/the-radio.md` before its build
-starts; trying the arcade cabinet and Skylark Downs once Claude has played them. (The F40 and 959 are settled: Codex
+**Waiting for Kyle:** trying the arcade cabinet and Skylark Downs once Claude has played them. Kyle read the radio's
+round 3 summary and said "yes, start the radio build" (8 December 2026, night). (The F40 and 959 are settled: Codex
 made their pictures, now in the art library.)
 
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper

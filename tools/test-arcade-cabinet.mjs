@@ -4,6 +4,12 @@
 // headless, and the boards use memory-only storage. Every game's folder is checked against the contract by
 // tools/test-arcade-games.mjs.
 import assert from 'node:assert/strict';
+import {App} from '../src/app.js';
+import {Duel} from '../src/game.js';
+import {newWorld} from '../src/world/open/open-record.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
+import {savedOpenRecord} from '../src/world/open/open-save.js';
+import {activePlayer, loadPlayers} from '../src/progression.js';
 import {readFileSync} from 'node:fs';
 import {BANNER_SECONDS, CART, EXTRA_CART_EVERY, FIELD, FIREPOT, PATCH_PLANKS, PLANK_BONUS, RAIDERS, SCRAP,
   STEP_SECONDS, WALL, newGo, planksStanding, stepGo, wavePlan} from '../arcade/games/hold-the-wall/rules.js';
@@ -13,8 +19,9 @@ import {createCabinetLink, readAddress} from '../arcade/kit/cabinet-link.js';
 import {startGamePage} from '../arcade/kit/page.js';
 import {BOARD_ROWS, STARTING_PEOPLE, backLine, boardKey, canPay, refundChoice, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
   readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard} from '../src/arcade/cabinet-rule.js';
-import {ARCADE_SWITCH, CABINET_SCENE, REST_SECONDS, arcadePart, atCabinet, cabinetScene} from '../src/world/open/parts/arcade.js';
-import {CABINETS, FACING, UPRIGHT, placeCabinet} from '../src/world/open/arcade-place.js';
+import {ARCADE_SWITCH, CABINET_SCENE, REST_SECONDS, arcadePart, atCabinet, beginCabinetGo, cabinetGoUp, cabinetScene, unplayedGo,
+  withUnplayedScrap} from '../src/world/open/parts/arcade.js';
+import {ARCADE_PREVIEW, CABINETS, FACING, UPRIGHT, placeCabinet} from '../src/world/open/arcade-place.js';
 import {OPEN_PARTS} from '../src/world/open/parts.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {compactOpenJournal} from '../src/world/open/open-save.js';
@@ -304,7 +311,9 @@ const raider = (go, kind, x, y) => {
     'the cabinet answers only at its front, inside the shed');
   check(OPEN_PARTS.includes(arcadePart) && OPEN_PARTS.at(-1) === arcadePart, 'the cabinet is the open land\'s last part');
   equal(FEATURE_STATES[ARCADE_SWITCH], 'dev', 'the cabinet is behind its own development switch');
-  const flags = on => createFeatureFlags({storage: null, qa: true, search: on ? '?flags=' + ARCADE_SWITCH : ''});
+  // The arcade's switch, and arcade-preview, under which a game whose line says reach 'preview' stands (Preview only).
+  const flags = (on, preview = true) => createFeatureFlags({storage: null, qa: true,
+    search: on ? '?flags=' + ARCADE_SWITCH + (preview ? ',' + ARCADE_PREVIEW : '') : ''});
   const scene = cabinetScene({seed: 5}, 2, GAME, 'KYL');
   validateTalkScene(scene);
   const page = talkScreen(scene, startTalk(scene));
@@ -315,15 +324,16 @@ const raider = (go, kind, x, y) => {
     'its first choice says the go was played, its second that the player left before it started');
   equal([PLAYED, LEFT], [0, 1], 'and the launcher sends them in that order');
 
-  const cabinet = (scrap, {on = true, sheds = true, name = 'Kyle'} = {}) => {
+  const cabinet = (scrap, {on = true, preview = true, sheds = true, name = 'Kyle'} = {}) => {
     let land = beginOpenLand({open: {world: {...sampleWorld('first-night'), scrap}}, steps: [{kind: 'roam'}]});
-    const base = {serviceSheds: sheds, featureFlags: flags(on), onFoot: true, fighter: {position: {...CABINET.use}},
+    const base = {serviceSheds: sheds, featureFlags: flags(on, preview), onFoot: true, fighter: {position: {...CABINET.use}},
       people: forgePosts('day', () => 0), playerName: name};
     return {
       step(extra = {}) { const out = stepOpenLand(land, {...base, ...extra}, 1 / 60, [arcadePart]); land = out.open; return out; },
       get scrap() { return land.world.scrap; },
       get state() { return land.parts.arcade; },
       get journal() { return land.world.open.journal; },
+      get world() { return land.world; },
     };
   };
   // The land's steps are 1/60 s; after the cabinet closes, the use key rests REST_SECONDS before it pays again.
@@ -335,6 +345,14 @@ const raider = (go, kind, x, y) => {
   check(!quiet.requests.length && !quiet.changes.length && off.scrap === 50 && !off.state.on, 'with the switch off there is no cabinet');
   const shedless = cabinet(50, {sheds: false});
   check(!shedless.step({interact: true}).requests.length && shedless.scrap === 50, 'outside the story outing there is no cabinet');
+  // ARCADE-CABINET-MENDS: Hold the Wall waits for Claude's play, so outside Preview its cabinet does not stand.
+  const waiting = cabinet(50, {preview: false});
+  const unseen = waiting.step();
+  waiting.step({interact: true});
+  waiting.step();
+  check(GAME.reach === 'preview' && waiting.state.on && !unseen.requests.some(r => r.type === 'solids') &&
+    !waiting.state.prompt && waiting.scrap === 50 && !waiting.journal.length && !waiting.state.cabinets.length,
+  'a game still waiting for Claude\'s play has no cabinet, prompt or price without arcade-preview');
 
   const poor = cabinet(4);
   const first = poor.step();
@@ -448,6 +466,31 @@ const raider = (go, kind, x, y) => {
   const behind = {x: CABINET.x + 1, z: CABINET.z};
   check(roomAt(behind) === null && !outside.step({fighter: {position: behind}, interact: true}).changes.length,
     'not through the shed\'s wall');
+
+  // ARCADE-CABINET-MENDS: what a save keeps of a go that waits on its launcher (the outing ended or saved, or the game
+  // closed after a save).
+  const waits = cabinet(30);
+  waits.step();
+  waits.step({interact: true});
+  check(waits.scrap === 20 && waits.state.paying && unplayedGo(waits.state) === 1, 'a go paid on this tick has not started');
+  const keptPaying = withUnplayedScrap(waits.world, waits.state);
+  check(keptPaying.scrap === 30 && keptPaying.open.journal.at(-1)?.choiceId === 'arcade/refund/1' && waits.scrap === 20,
+    'saved then, its scrap is back in what is saved, and the outing itself is not changed');
+  waits.step();
+  check(waits.state.showing?.go === 1 && unplayedGo(waits.state) === 1, 'with its launcher up it has still not started');
+  const keptShowing = withUnplayedScrap(waits.world, waits.state);
+  equal([keptShowing.scrap, keptShowing.open.journal.map(row => row.choiceId)], [30, ['arcade/go/1', 'arcade/refund/1']],
+    'saved then, its price is given back once, under the refund the cabinet itself would use');
+  check(withUnplayedScrap(keptShowing, waits.state).scrap === 30, 'given back again, it adds nothing');
+  check(unplayedGo(waits.state, 1) === null && withUnplayedScrap(waits.world, waits.state, 1) === waits.world,
+    'a go whose game began stays spent');
+  check(unplayedGo(waits.state, 2) === 1, 'another go having begun does not make this one begun');
+  waits.step(chose(1, 'back'));
+  check(waits.scrap === 30 && !waits.state.showing && withUnplayedScrap(waits.world, waits.state) === waits.world,
+    'a go the cabinet already gave back leaves nothing to give back');
+  check(withUnplayedScrap(waits.world, {showing: {go: 1}}).scrap === 30, 'even read from a stale state');
+  check(withUnplayedScrap(waits.world, undefined) === waits.world && withUnplayedScrap(waits.world, {on: true}) === waits.world,
+    'an outing with no go waiting saves as it stands');
 }
 
 // 12. The hooks: the launcher is handed the cabinet by the talk, the HUD shows the prompt, the game's page is built.
@@ -561,8 +604,10 @@ const raider = (go, kind, x, y) => {
   let stopped = 0;
   const press = (code, type = 'keydown', extra = {}) => ({type, code, key: code, repeat: false, ctrlKey: false, metaKey: false,
     altKey: false, preventDefault() {}, stopImmediatePropagation() { stopped++; }, ...extra});
-  const done = [];
-  const launcher = mountCabinetScreen(stage, {storage: null, done: index => { done.push(index); return true; }});
+  const done = [], begun = [];
+  let begunTaken = true;
+  const launcher = mountCabinetScreen(stage, {storage: null, done: index => { done.push(index); return true; },
+    begun: () => { begun.push(launcher.phase); return begunTaken; }});
   const say = data => listeners.message({source: gameWin, origin, data});
   const begin = () => {
     launcher.start({game: GAME.id, go: 1, seed: 7, price: 10, initials: 'KYL'});
@@ -646,6 +691,37 @@ const raider = (go, kind, x, y) => {
   check(launcher.phase === 'play', 'a talk away for a moment keeps its go');
   tick(2);
   check(launcher.phase === null && !launcher.frame, 'a talk gone with its outing takes the game away with it');
+  // ARCADE-CABINET-MENDS: the outing is told the go has started once its game plays on the screen, and not before.
+  begun.length = 0;
+  begunTaken = false;
+  begin();
+  tick(3);
+  check(!begun.length, 'a go whose game is still opening has not started');
+  overlay.dataset.paused = 'true';
+  launcher.hide();
+  say({arcade: 'ready'});
+  tick(3);
+  check(launcher.phase === 'play' && !begun.length, 'nor has one whose game became ready behind the pause');
+  overlay.dataset.paused = 'false';
+  launcher.show();
+  tick();
+  equal(begun, ['play'], 'once its game plays on the screen, the outing is told the go has started');
+  tick(2);
+  check(begun.length === 3, 'and told again on each frame until the game takes it');
+  begunTaken = true;
+  tick(3);
+  check(begun.length === 4, 'and then no more');
+  // A game that says `over` before `ready` goes straight to its board: that go has started too (the review's point).
+  begun.length = 0;
+  begin();
+  say({arcade: 'over', score: 30});
+  tick();
+  equal([launcher.phase, begun], ['board', ['board']], 'a go that skipped to its board has started');
+  // A go that never started and ends as left (the game would not open) is never said to have started.
+  begun.length = 0;
+  begin();
+  tick(Math.ceil(READY_SECONDS * 60) + 4 * 60 + 4);
+  check(launcher.phase === 'done' && !begun.length, 'a go left before it started is never said to have started');
   // A game that never says ready: the go is closed after READY_SECONDS and its scrap comes back.
   done.length = 0;
   begin();
@@ -678,6 +754,143 @@ const raider = (go, kind, x, y) => {
   on.blur();
   drawn(3000 / 60 + 3);
   equal(steps.at(-1), [[], []], 'and a key let go, or the window lost, lets go');
+}
+
+// 15. ARCADE-CABINET-MENDS through the game itself, with memory-only saves: the pause menu's quit and a save point give
+// an unplayed go's scrap back; the cabinet's talk tells the outing when its go starts; during a go the window and the
+// pad are the cabinet's alone.
+{
+  const memory = new Map();
+  globalThis.localStorage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)),
+    removeItem: key => memory.delete(key)};
+  globalThis.cancelAnimationFrame ??= () => {};
+  const roaming = names => {
+    memory.clear();
+    const app = new App();
+    app.audio.unlock = () => {};
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true, scrap: 50},
+      story: {...app.profile.story, version: 1, open: newWorld({seed: 37, night: 4}).open}};
+    assert(app._saveProfile());
+    app.duel.featureFlags = {enabled: id => ['hidden-road', 'crew-gear', 'warlord-cards', 'story-choices', ...names].includes(id)};
+    assert(app.visitWasteland());
+    app.advance(8);
+    assert(app.startOpenRoam());
+    app.advance(4);
+    return app;
+  };
+  const stored = () => activePlayer(loadPlayers()).profile;
+  const pay = job => {
+    job.open.world = applyEffects(job.open.world, payChoice(1, GAME.price)).world;
+    job.open.parts.arcade = {on: true, showing: {game: GAME.id, go: 1, id: 'arcade/go/1', paid: GAME.price}};
+  };
+  const ids = profile => savedOpenRecord(profile).journal.map(row => row.choiceId).filter(id => id.startsWith('arcade/'));
+
+  // The pause menu's "Home to the yard", save points off: the outing is kept, the unplayed go's scrap with it.
+  const quit = roaming([]);
+  pay(quit.duel.state.arena.worldJob);
+  check(quit.duel.state.arena.worldJob.open.world.scrap === 40, 'the go is paid for');
+  assert(quit.leaveWorldJob());
+  check(quit.duel.state.arena.result.settlementSaved === true, 'the quit saves the outing');
+  quit.returnToYard();
+  equal([stored().wasteland.scrap, ids(stored())], [50, ['arcade/go/1', 'arcade/refund/1']],
+    'quit from the pause menu with the start screen up, the go\'s scrap comes back');
+  const played = roaming([]);
+  pay(played.duel.state.arena.worldJob);
+  played.duel.state.arena.worldJob.arcadeBegun = 1;
+  assert(played.leaveWorldJob());
+  played.returnToYard();
+  equal([stored().wasteland.scrap, ids(stored())], [40, ['arcade/go/1']], 'quit after the go began, it stays spent');
+
+  // A save point while a go waits keeps the scrap; "Restart from last save" and a closed game come back to it.
+  const saving = roaming(['save-points']), flags = saving.duel.featureFlags;
+  const outing = saving.duel.state.arena.worldJob;
+  pay(outing);
+  check(saving._writeOpenSavePoint(saving.duel.state, outing, 'glasshouse', flags), 'a save point is written');
+  equal([stored().wasteland.scrap, ids(stored()), outing.open.world.scrap], [50, ['arcade/go/1', 'arcade/refund/1'], 40],
+    'it keeps the unplayed go\'s scrap, and the outing itself carries on with the go paid for');
+  outing.arcadeBegun = 1;
+  outing.open.parts.arcade = {on: true, showing: null, played: 1};
+  check(saving._writeOpenSavePoint(saving.duel.state, outing, 'glasshouse', flags), 'a later save point is written');
+  equal([stored().wasteland.scrap, ids(stored())], [40, ['arcade/go/1']], 'once the go is played, the next save keeps it spent');
+  const again = roaming(['save-points']);
+  pay(again.duel.state.arena.worldJob);
+  assert(again._writeOpenSavePoint(again.duel.state, again.duel.state.arena.worldJob, 'glasshouse', again.duel.featureFlags));
+  assert(again.restartOpenRoamFromSave());
+  check(again.duel.state.arena.worldJob.open.world.scrap === 50 && !again.duel.state.arena.worldJob.arcadeBegun,
+    'restarted from that save, the scrap is there to spend');
+
+  // The cabinet's talk tells the outing the go has started; nothing else about the talk changes.
+  const scene = cabinetScene({seed: 5}, 3, GAME, 'KYL'), screen = talkScreen(scene, startTalk(scene));
+  const talking = (paused = false) => ({status: 'racing', paused, arena: {worldJob: {talkAction: {type: 'select', index: 0},
+    job: {steps: [{kind: 'talk', scene}], stepIndex: 0, stepState: {screen}}}}});
+  const said = state => [Duel.prototype.talkInput.call({state}, {type: 'cabinetBegun'}, screen), state.arena.worldJob.arcadeBegun,
+    state.arena.worldJob.talkAction];
+  equal(said(talking()), [true, 3, {type: 'select', index: 0}], 'the go started is heard, even with a choice waiting');
+  equal(said(talking(true)).slice(0, 2), [false, undefined], 'not while the whole game is paused');
+  const other = talking();
+  equal([Duel.prototype.talkInput.call({state: other}, {type: 'cabinetBegun'}, {...screen}), other.arena.worldJob.arcadeBegun],
+    [false, undefined], 'nor from a page that is not the talk\'s');
+  check(!beginCabinetGo(other.arena.worldJob, {cabinet: {go: 'one'}}) && !beginCabinetGo(null, screen), 'and only with a go\'s number');
+  check(cabinetGoUp(talking()) && !cabinetGoUp(talking(true)) && !cabinetGoUp({...talking(), status: 'menu'}) &&
+    !cabinetGoUp({status: 'racing', arena: {worldJob: {job: {steps: [{kind: 'talk', scene: {id: 'odessa/forge'}}], stepIndex: 0}}}}),
+  'a cabinet\'s go is up only while its talk is the step and the game is not paused');
+
+  // The pad during a go: every button and both sticks pressed reach nothing but the pause.
+  const buttons = Array.from({length: 17}, () => ({pressed: false, value: 0}));
+  const pad = {id: 'Test pad (STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 1};
+  Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {getGamepads: () => [pad]}});
+  const hold = down => {
+    for (const button of buttons) Object.assign(button, {pressed: down, value: down ? 1 : 0});
+    pad.axes = down ? [1, -1, 1, -1] : [0, 0, 0, 0];
+  };
+  const padApp = roaming([]);
+  const actions = [];
+  padApp._inputAction = action => actions.push(action);
+  const goState = Object.assign(padApp.duel.state, {status: 'racing', paused: false, onFoot: true});
+  const realArena = goState.arena;
+  goState.arena = {...realArena, worldJob: {...realArena.worldJob, job: {steps: [{kind: 'talk', scene}], stepIndex: 0,
+    stepState: {screen}}}};
+  check(cabinetGoUp(goState), 'the go is up');
+  hold(false); padApp._readGamepad(1 / 60);
+  hold(true);
+  equal(padApp._readGamepad(1 / 60), {throttle: 0, brake: 0, steer: 0, boost: false, interact: false},
+    'during a go the pad walks and drives nothing');
+  equal(actions, ['pause'], 'and starts nothing but the pause');
+  // With controls-setup on (Preview), through the setup's readers.
+  actions.length = 0;
+  hold(false);
+  padApp.duel.featureFlags = {enabled: id => ['story-choices', 'controls-setup'].includes(id)};
+  padApp.controllerSetup = {open: false, bindingsFor: () => ({}), isConfigured: () => true, update() {}};
+  // No menu holds the pad (the talk's plate is hidden under the cabinet), so only the guard stands between it and
+  // the walking controls.
+  const frames = [], helps = [];
+  padApp.menuNavigation = {active: false, sync() {}, handleControllerFrame: frame => frames.push(frame)};
+  padApp.toggleHelp = device => helps.push(device);
+  padApp._menuInputCaptured = false;
+  padApp._controllerFrame = [pad];
+  padApp._readGamepad(1 / 60);
+  hold(true);
+  padApp._controllerFrame = [{...pad, buttons: buttons.map(button => ({...button})), axes: [...pad.axes]}];
+  const setupInput = padApp._readGamepad(1 / 60);
+  check(Object.values(setupInput).every(value => !value) && !helps.length && actions.every(action => action === 'pause'),
+    'with the controls setup on, the pad walks, opens and starts nothing either but the pause');
+  // A menu that is up under the cabinet (the talk's own) is not handed the pad's menu buttons.
+  hold(false);
+  padApp.menuNavigation.active = true;
+  padApp._readMenuNavigation([pad], 0);
+  hold(true);
+  padApp._readMenuNavigation([{...pad, buttons: buttons.map(button => ({...button})), axes: [...pad.axes]}], 16);
+  check(!frames.length && actions.every(action => action === 'pause'), 'and its menu buttons reach nothing under the cabinet');
+  goState.arena = realArena;
+
+  // The wiring between them: the talk view carries the go started to the outing, and the world's drawing rests while
+  // the cabinet fills the window (the look scene counts the world's frames during a go).
+  const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  check(/begun: \(\) => current\?\.cabinet \? send\(\{type: 'cabinetBegun'\}, current\)/.test(source('src/story/talk-view.js')),
+    'the talk view tells the outing when the go has started');
+  check(/const cabinetGo = talkView\?\.cabinetOpen \? cabinetGoUp\(app\.duel\.state\) : null;/.test(source('src/render3d.js')) &&
+    /get cabinetOpen\(\) \{ return !!cabinet\?\.isOpen; \}/.test(source('src/story/talk-view.js')),
+  'the world rests behind the cabinet while its launcher is on the screen');
 }
 
 console.log(`Arcade cabinet: ${checks} checks passed.`);

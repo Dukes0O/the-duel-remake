@@ -76,11 +76,13 @@ import {night2Banked} from './world/jobs/night-2.js';
 import {FIRST_NIGHT, SECOND_NIGHT, chapterById, chapterEnabled, chapterForJob} from './story/chapters.js';
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
+import {FAR_SIDE_VISIT} from './world/far-side/far-side-visit.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
 import {EXILE_CAMP, tinTownJobUsesGate} from './world/tin-town-exile-places.js';
 import {EXILE_REFUSAL, returningAfterAmends, tinTownGateShut} from './world/open/tin-town-exile.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
+import {cabinetGoUp, withUnplayedScrap} from './world/open/parts/arcade.js';
 import {returnSneakSacks} from './world/open/home-sneak-rule.js';
 import {playJournalNote, playLedgerChoice} from './story/ledger-ui.js';
 import {savedLedger} from './story/ledger-save.js';
@@ -894,6 +896,7 @@ export class App {
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
     if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
+    if(definition.farSide===true)return this.startFarSideVisit(); // FAR-REGION
     return this._story.retryEmberJob(definition);
   }
   _restartAfterPeopleHarm(job) {
@@ -1590,7 +1593,10 @@ export class App {
     if (!wastelandUnlocked(owner.profile) || this.profileSaved === false && !matchesSaveOwner(owner, verified)) return false;
 
     const source = this.profileSaved === false ? this.profile : owner.profile;
-    const {world, daySeconds} = job.open;
+    const {daySeconds} = job.open;
+    // ARCADE-CABINET-MENDS: a save point never keeps a cabinet's go paid for and not started; "Restart from last save"
+    // and a closed game come back to this save.
+    const world = withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun);
     const armour = job.tinTownExileLoan ? job.tinTownExileOwnArmour : state.armor;
     const open = {...world.open, car: {...world.open.car, armour}};
     const kept = settleOpenSavePoint(source, {...world, open}, {pointId, daySeconds,
@@ -1646,7 +1652,8 @@ export class App {
         return false;
       }
       const previous = this.profileSaved === false ? this.profile : owner.profile;
-      const world = job.open.world;
+      // ARCADE-CABINET-MENDS: a cabinet's go paid for and never started gives its scrap back in what is saved.
+      const world = withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun);
       const armour = job.tinTownExileLoan ? job.tinTownExileOwnArmour : state.armor;
       const open = {...world.open, car: {...world.open.car, armour}};
       const homeState = job.open.parts?.home;
@@ -2045,6 +2052,12 @@ export class App {
     if (mode === 'world-job' && !this._story.canStartEmberJob(venueId, job, restartOwner?.profile)) return false;
     return this._startArenaFight({venueId, mode, opponents, job, restartOwner});
   }
+  // FAR-REGION: the dev drive to the Far Side, from the yard, while far-side-open is on (src/world/far-side/far-side-visit.js).
+  // It has no goal, so it pays nothing and saves nothing; it ends when the player leaves it.
+  startFarSideVisit() {
+    if (this._switches().enabled('far-side-open') !== true) return false;
+    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: FAR_SIDE_VISIT});
+  }
   async startTownDrive(town) {
     if (this._switches().enabled('wasteland-town') !== true || !town || !this.isYardHomeActive()) return false;
     const {createTownWorld} = await import('./town/town-world.js');
@@ -2188,6 +2201,7 @@ export class App {
       (chapter ? chapterEnabled(chapter, this._switches()) :
         job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true ||
           job.id === OPEN_ROAM_ID && tinTownGateShut(job.open?.world.open, this._switches()) :
+        job.farSide===true?this._switches().enabled('far-side-open')===true:
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
@@ -3270,7 +3284,10 @@ export class App {
     if (!pad) { this._gamepadButtons = []; this._releasedSkiInput = null; return neutral; }
     const pressed = pad.buttons.map(b => b.pressed);
     if (pressed.some(Boolean)) this.audio.unlock();
-    const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons);
+    // ARCADE-CABINET-MENDS: during a cabinet's go only the cabinet reads the controls; the pad's pause still pauses.
+    const cabinet = !!cabinetGoUp(this.duel.state);
+    const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)
+      .filter(action => !cabinet || action === 'pause');
     if (this.heliSession?.phase === 'skiing' && pad.mapping === 'standard') {
       const ski = skiPadInput(pad);
       const previous = this._releasedSkiInput;
@@ -3281,6 +3298,7 @@ export class App {
     } else this._releasedSkiInput = null;
     for (const action of actions) this._inputAction(action);
     this._gamepadButtons = pressed;
+    if (cabinet) return {...neutral, interact: false};
     const context = this.activeInputContext();
     if (context === 'heli') return {...neutral, pad};
     if (context === 'foot') return footGamepadInput(pad, pressed, dt);
@@ -3340,6 +3358,15 @@ export class App {
     // A button still held when a panel closes cannot become a driving control.
     this._menuInputCaptured = menuActive || (this._menuInputCaptured && heldMenuInput);
     if (this._controllerSetupCaptured) return;
+    // ARCADE-CABINET-MENDS: during a cabinet's go the pad's menu buttons reach nothing under the cabinet; its pause
+    // still pauses.
+    if (cabinetGoUp(this.duel.state)) {
+      if (actions.has('pause')) {
+        this.audio.unlock();
+        this._inputAction('pause');
+      }
+      return;
+    }
     if (helpOpen) {
       if (actions.has('menu-back')) this.toggleHelp();
       else if (actions.has('menu-up')) this.scrollControlsHelp(-1);
@@ -3373,6 +3400,8 @@ export class App {
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
+    // ARCADE-CABINET-MENDS: during a cabinet's go the pad drives, walks and opens nothing; its pause still pauses.
+    const cabinet = !!cabinetGoUp(this.duel.state);
     const drive = {...neutral, interact: false};
     const foot = {};
     const flight = {};
@@ -3420,7 +3449,7 @@ export class App {
       }
 
       const helpButton = controlsHelpButton(pad, bindings);
-      if ((helpOpen || !paused && !menuFocus) && helpButton !== null) {
+      if ((helpOpen || !paused && !menuFocus && !cabinet) && helpButton !== null) {
         const pressed = frame => {
           const button = frame?.buttons?.[helpButton];
           return button?.pressed || button?.value >= .5;
@@ -3432,6 +3461,7 @@ export class App {
       const amount = name => configuredAmount(context, name, pad, bindings);
       for (const action of configuredEdges(context, pad, previous, bindings)) {
         if (action === 'help') continue; // The dedicated control owns help in every activity.
+        if (cabinet && action !== 'pause') continue;
         if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
         // In the pause card, wait for release so the setup hold can win.
         if (paused && action === 'pause') starts.add(slot);
@@ -3444,7 +3474,7 @@ export class App {
         if (amount('pause') >= .5) starts.add(slot);
         else edgeActions.add('pause');
       }
-      if (menuFocus) continue;
+      if (menuFocus || cabinet) continue;
       const pressed = snapshot.buttons.some((button, index) =>
         (button.pressed || button.value >= .2) && !(previous?.buttons[index]?.pressed || previous?.buttons[index]?.value >= .2));
       const used = input => !paused && (moved || pressed) && Object.values(input).some(Boolean);

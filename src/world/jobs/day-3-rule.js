@@ -56,7 +56,10 @@ const fordLine = (step, state, view, dt) => {
   const offset = onLine.gap;
   const atExit = onLine.metres >= step.fordLength - 3;
   const off = !atExit && offset > step.fordWidth && ahead > -4 && ahead < 45;
-  const stuck = off || state.fordStuck && (offset > step.fordWidth || ahead < 5 || ahead > 45);
+  // The lantern line ends at the far bank, so a car waiting there can never be 5 m ahead of a Bess stuck in the
+  // last metres. She is let off there instead of draining dry (FIRST-CUT-PLAY, 8 December 2026).
+  const freeAtExit = atExit && truckLine.metres >= step.fordLength - 12;
+  const stuck = off || state.fordStuck && !freeAtExit && (offset > step.fordWidth || ahead < 5 || ahead > 45);
   const recover = state.fordStuck && !stuck;
   const travelled = Math.max(0, truckLine.metres - (state.fordMetres ?? 0));
   const gas = Math.max(0, state.gas - travelled * step.fordLeak - (stuck ? .55 * dt : 0));

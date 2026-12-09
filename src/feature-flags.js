@@ -98,6 +98,9 @@ export const FEATURE_STATES = Object.freeze({
   'far-rain': 'dev',
   // FAR-JOBS-1: the first three Far Side jobs. Pure rules first; story integration follows.
   'far-jobs': 'dev',
+  // FAR-REGION: the Far Side as a region through the tunnel under The Teeth (docs/board/cards/FAR-REGION.md), and the dev
+  // drive there from the yard. Off in the game; with it off the Scablands and every replay are as they were.
+  'far-side-open': 'dev',
   // The Wasteland town and its shop finishes are still in development.
   'wasteland-town': 'dev',
   'wasteland-cars': 'dev',
@@ -118,6 +121,9 @@ export const FEATURE_STATES = Object.freeze({
   // ARCADE-CABINET-1: the cabinet in Odessa's forge shed and its game, Hold the Wall, paid in scrap. Needs story-choices
   // for the sheds. Off in the game until Claude has played it.
   'tin-town-arcade': 'dev',
+  // ARCADE-CABINET-MENDS: arcade games whose registry line says reach 'preview' (docs/ARCADE.md, "How a new game
+  // waits"): on only in Preview, so a new game stands only there until Claude has played it.
+  'arcade-preview': 'dev',
 });
 export const EXPERIMENTAL_KEY = 'duel_experimental_v1';
 

@@ -147,6 +147,10 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
       const blockedAt = makingHeadway ? undefined : blockedSince ?? routeStep.seconds;
       if (blockedAt !== undefined && routeStep.seconds >= blockedAt + rule.retrySeconds) {
         returnRoute = null;
+      } else if (atOldGoal && separation(goal, target) > BRAND_RULE.alleyReachMetres) {
+        // The route is walked and the aim has moved on within the repath distance, as a town walker's corners do: keeping
+        // the route sent him back to its end each time he left it, and he stood on that ring (RATCHET-WALKS-LEFT).
+        returnRoute = null;
       } else {
         returnRoute = {goal, route: index ? route.slice(index) : route, blockedSince: blockedAt};
       }

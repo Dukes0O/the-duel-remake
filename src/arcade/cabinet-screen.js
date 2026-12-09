@@ -41,7 +41,7 @@ export function gameAddress(game, {initials, high, seed, muted}) {
   return base() + gamePage(game.id) + '?' + query;
 }
 
-export function mountCabinetScreen(stage, {done, storage} = {}) {
+export function mountCabinetScreen(stage, {done, begun, storage} = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView;
   const store = () => storage ?? browserStorage(win);
   const overlay = () => stage.querySelector('#overlay')?.dataset ?? {};
@@ -90,7 +90,8 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     owner.textContent = game ? 'Made good by ' + game.owner : '';
     root.setAttribute('aria-label', game ? game.title + ', the arcade cabinet' : 'The arcade cabinet');
     run = {cabinet, game, board, phase: game ? 'start' : 'broken', seconds: 0, left: game ? 0 : BROKEN_SECONDS,
-      letters: [...cleanInitials(cabinet.initials)], at: 0, score: 0, highlight: -1, muted: !audible(), handed: false};
+      letters: [...cleanInitials(cabinet.initials)], at: 0, score: 0, highlight: -1, muted: !audible(), handed: false,
+      begun: false};
     if (!root.isConnected) stage.append(root);
     sound.play('arcade.scrap-in');
     show();
@@ -261,6 +262,11 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     // What the launcher shows, for the browser scene's waits: read only.
     for (const [name, value] of [['phase', run.phase], ['score', run.score], ['game', run.game?.id ?? '']])
       if (root.dataset[name] !== String(value)) root.dataset[name] = String(value);
+    // ARCADE-CABINET-MENDS: the go has started once its game is playing on the screen; the outing is told, so that a
+    // quit or a save from here on keeps the go spent (docs/ARCADE.md). A go on its board, or ended as played, has
+    // started too, even if its game skipped straight to `over`. Asked again until the game takes it.
+    const started = run.phase === 'play' || run.phase === 'board' || (run.phase === 'done' && run.result === PLAYED);
+    if (started && !run.begun) run.begun = begun?.() === true;
     // The talk closes and the open land hears how. Asked again until the game takes it.
     if (run.phase === 'done' && !run.handed) run.handed = done?.(run.result) !== false;
   }

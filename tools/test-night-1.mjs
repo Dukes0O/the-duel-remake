@@ -2443,10 +2443,12 @@ function eastRamFixture() {
     place(state, point, Math.atan2(passage.tx, passage.tz));
     state.speedMph = speed / 1.609344;
   };
-  driveAt(along(-61), 75);
+  // A metre either side of the sheet's range, read from the tune: it was 61 m and 59 m for a range of 60, and
+  // WASH-SAND-SEEN-ALWAYS moved the range to 65 (rule 18).
+  driveAt(along(-(tune.range + 1)), 75);
   stepWorldJob(duel, 1 / 60);
   assert.equal(worldJob.night1.wreckSheet, undefined, 'the door is still beside the road out of range');
-  const start = along(-59);
+  const start = along(-(tune.range - 1));
   driveAt(start, 75);
   stepWorldJob(duel, 1 / 60);
   const zone = state.raids.zones.find(zone => zone.night1Scavengers);
