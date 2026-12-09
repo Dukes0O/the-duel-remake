@@ -177,7 +177,8 @@ second player's initials screen is up, only the first player's row is kept.
 
 ## Checks
 
-- `tools/test-arcade-junk-giant.mjs` (170 checks after round 4, which added the short building at about twice a
+- `tools/test-arcade-junk-giant.mjs` (174 checks after round 5, which added the continue box clear of the day's count
+  panel at four window sizes; 170 after round 4, which added the short building at about twice a
   monster's height, the tall one at about three times, and the tallest day fitting the field; no check was loosened, and
   the day-3 band is still 35 to 65 of 100, 57 now): determinism, climbing, windows, buildings falling, eating,
   harms, street walkers and cars, health and drain, the bonus day, shrinking and continues, two players, guards, trucks,
@@ -193,6 +194,13 @@ second player's initials screen is up, only the first player's row is kept.
   files (the game's models), and it takes its pause picture from a WebGL canvas by copying it in a frame callback.
 
 ## Guards and what failed in the lane
+
+On round 5's tree with current `integration/wasteland` merged in (6c491a1cc, a clean merge), the lane run passed 28
+suites and failed one: `src/test.js` (core), `test-replays`, `test-combat-replays`, `test-world-composition`,
+`test-arcade-games`, `test-arcade-cabinet`, `test-arcade-junk-giant` (174 checks, round 5's continue-box section
+included) and `test-review-evidence` (round 5's sheet at 484 KB) pass, and `npm run build` builds. The one failure is
+`tools/test-full-check.mjs`, which needs `pwsh`, not in this cloud container. The `arcade-games` browser scene's frame-rate
+gate for Junk Giant still needs the laptop's headed run.
 
 On round 4's tree with current `integration/wasteland` merged in again (66c14bbcd, which by then held Junk Giant round 3;
 the merge's one conflict was a blank comment line in `src/arcade/cabinet-screen.js`), the lane run passed 43 suites,
