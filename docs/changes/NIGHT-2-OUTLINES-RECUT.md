@@ -62,7 +62,7 @@ the barrow tipped away from hands that were still on it. Following the wrists th
 
 ## The look
 
-`docs/board/looks/night-2-outlines-recut/pusher-chase-camera.png`, with my verdict in `VERDICT.md` beside it: one
+`docs/board/looks/night-2-outlines-recut/pusher-chase-camera.jpg`, with my verdict in `VERDICT.md` beside it: one
 pusher at the chase camera's height (3.65 m, 5.2 m away), at a low point of a stride (left) and a high point (right).
 I see no rocking seesaw at this distance and the hands rest on the handles in both; the director judges. The scene
 walked the pusher by hand and measured a tip from -9 to +9 degrees; the walking measure of the four pushers gave -9

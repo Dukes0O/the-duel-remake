@@ -2,7 +2,7 @@
 
 Claude (the people's motion line), 9 December 2026. The director gives the final verdict.
 
-`pusher-chase-camera.png`: walker 1 pushing her cart, seen from the chase camera's height (3.65 m above the ground,
+`pusher-chase-camera.jpg`: walker 1 pushing her cart, seen from the chase camera's height (3.65 m above the ground,
 72 degree view) 5.2 m away, from the side and behind. Left: a low point of the stride (barrow tipped about 4 degrees
 down at the handles). Right: a high point (barrow level). Cropped from the scene's two pictures.
 
