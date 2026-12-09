@@ -711,6 +711,17 @@ const raider = (go, kind, x, y) => {
   begunTaken = true;
   tick(3);
   check(begun.length === 4, 'and then no more');
+  // A game that says `over` before `ready` goes straight to its board: that go has started too (the review's point).
+  begun.length = 0;
+  begin();
+  say({arcade: 'over', score: 30});
+  tick();
+  equal([launcher.phase, begun], ['board', ['board']], 'a go that skipped to its board has started');
+  // A go that never started and ends as left (the game would not open) is never said to have started.
+  begun.length = 0;
+  begin();
+  tick(Math.ceil(READY_SECONDS * 60) + 4 * 60 + 4);
+  check(launcher.phase === 'done' && !begun.length, 'a go left before it started is never said to have started');
   // A game that never says ready: the go is closed after READY_SECONDS and its scrap comes back.
   done.length = 0;
   begin();
