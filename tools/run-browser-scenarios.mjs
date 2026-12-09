@@ -124,6 +124,12 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-home-fix-d'], paths:['src/world/open/home-rule.js','src/world/open/home-vane-rule.js','src/world/open/parts/home.js']},
   {prefixes:['look-mission-board'], paths:['src/world/open/parts/mission-board.js','src/story/mission-board-read.css',
     'src/story/mission-board-ui.js','src/story/mission-board-look.js','src/story/talk-view.js']},
+  // ARCADE-CABINET-1: the cabinet in the forge shed, its screen and a go played through the talk view.
+  {prefixes:['look-arcade-cabinet'], paths:['arcade/','src/arcade/','src/world/open/arcade-view.js','src/world/open/arcade-place.js',
+    'src/world/open/parts/arcade.js','src/story/talk-view.js','src/story/talk.js']},
+  // ARCADE-CABINET-1: every game in the arcade's registry, opened alone and checked against docs/ARCADE.md's contract.
+  {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js',
+    'src/arcade/']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
   {prefixes:['look-iron-line'], paths:['src/world/iron-line-scene.js','src/world/iron-line-layout.js','src/world/iron-line.js',
@@ -429,13 +435,13 @@ export const QUIET_SCENARIOS = Object.freeze([
   ...REALTIME_SCENARIOS,
   'arena-ambush-alley', 'arena-fuel-run', 'arena-pit', 'arena-shove',
   'armor-kit-visuals', 'arsenal-core', 'blackiron', 'combat-armor-frame-pacing',
-  'combat-ramming', 'convoy-frames', 'convoy-raid', 'convoy-tanker-art',
-  'crew-fighters', 'deep-frames', 'everburn-frames', 'fire-view', 'first-person-gear', 'first-person-polish', 'frame-pacing',
+  'combat-ramming', 'convoy-frames', 'convoy-raid',
+  'crew-fighters', 'deep-frames', 'everburn-frames', 'fire-view', 'first-person-gear', 'frame-pacing',
   'grand-prix', 'gunn', 'harbour-night', 'hidden-road-discovery',
   'onfoot-camera-choice', 'p4-daynight', 'p4-snow', 'polish-arena', 'polish-flame',
   'rustwall', 'rustwall-frame', 'sal-art', 'salt-flats', 'scrapdome',
   'scrapdome-review', 'tin-town-gate-road', 'track-kits',
-  'vesper-art', 'wasteland-beta',
+  'wasteland-beta',
 ]);
 
 // QA-NIGHT-TIMING-ALONE: these frame-time scenarios belong to the night's frame stage, which refuses to start with

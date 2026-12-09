@@ -2,8 +2,6 @@ import assert from 'node:assert/strict';
 import {townReportsPanelModel, townReportsPanelMarkup, bindTownReportsPanel} from '../src/town/ui/town-reports-panel.js';
 import {townCardModel, townCardMarkup, bindTownCard} from '../src/town/ui/town-card.js';
 import {townLedgerModel, townLedgerMarkup} from '../src/town/ui/town-ledger.js';
-import {townBookViewModel, townBookViewMarkup} from '../src/town/ui/town-book-view.js';
-import {townTeachModel, townTeachMarkup, bindTownTeach} from '../src/town/ui/town-teach.js';
 
 let checks = 0;
 function ok(value, message) { assert.ok(value, message); checks++; }
@@ -19,10 +17,6 @@ const town = {
   money:{loans:200n,entries:[{debit:'cash',credit:'grant-income',amount:1500n,kind:'founding-grant',year:1,month:1}],
     months:{'1-01':{income:1500n,expense:50n}},years:{'1':{income:1500n,expense:50n}},
     balances:{cash:{debit:1500n,credit:50n},'grant-income':{debit:0n,credit:1500n},'upkeep-expense':{debit:50n,credit:0n}}},
-  bookPages:[{year:1n,text:'The first people made a home here.',entries:['The town was founded.']}],
-  book:[{tick:120n,text:'Ada <arrived>.'},{tick:121n,text:'The well came in. <It is brown>.'}],
-  teachingSessions:[{id:'session-1',personId:'ada',kind:'trench',elapsedSeconds:30,requiredSeconds:60,completed:false}],
-  apprenticeships:[{personId:'ada',kind:'trench',skill:0.25}],
 };
 const before = JSON.stringify(town, (_key,value) => typeof value === 'bigint' ? `${value}n` : value);
 
@@ -67,25 +61,6 @@ ok(moneyControls.includes('data-town-till-in="100"')&&moneyControls.includes('da
 ok(moneyControls.includes('data-town-till-in="100"')&&moneyControls.includes('clear the shortfall'),'the Ledger offers a deposit for the exact shortage');
 ok(moneyControls.includes('Take out 100 scrap. You get 50.'),'a withdrawal button states the amount the player receives after the levy');
 ok(!townLedgerMarkup(townLedgerModel(town,{profile:{wasteland:{scrap:750}},canTrade:false})).includes('data-town-till-in'),'a look-only visit has no wallet controls');
-
-const book = townBookViewModel(town);
-equal(book.pages.length,1,'the Book keeps its saved yearly page');
-ok(townBookViewMarkup(book).includes('The Book of Rustwall &lt;Camp&gt;'),'the Book safely names its town');
-ok(townBookViewMarkup(book).includes('Ada &lt;arrived&gt;'),'the Book escapes chronicle text');
-ok(townBookViewMarkup(book).includes('The well came in. &lt;It is brown&gt;.'),'the Book keeps individual chronicle entries beside yearly pages');
-
-const teaching = townTeachModel(town,{jobs:[{kind:'trench',label:'Trenching',machineId:'trencher'}]});
-ok(townTeachMarkup(teaching).includes('30 of 60 seconds'),'teaching reports measured demonstration time in words');
-ok(townTeachMarkup(teaching).includes('25 out of 100'),'teaching explains skill as a readable amount');
-ok(townTeachMarkup(teaching).includes('A second is a unit of time.'),'teaching explains its time unit');
-const teachRoot = {addEventListener(_type,fn){this.click=fn;},removeEventListener(){}};
-let started;
-const teachControls = bindTownTeach(teachRoot,{onStartDemonstration:value=>{started=value;}});
-const teachButton = {dataset:{personId:'ada',jobKind:'trench',machineId:'trencher'},closest:selector=>selector.includes('data-town-teach-start')?teachButton:null};
-teachRoot.click({target:teachButton});
-equal(started.type,'startTeachingSession','teaching starts a measured session through its callback');
-equal(started.machineId,'trencher','teaching uses the matching machine');
-teachControls();
 
 equal(JSON.stringify(town, (_key,value) => typeof value === 'bigint' ? `${value}n` : value),before,'all panels leave town state unchanged');
 console.log(`TOWN-PANELS: ${checks} checks passed.`);

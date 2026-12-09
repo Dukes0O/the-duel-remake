@@ -815,6 +815,9 @@ marked mile, first across the line. Every other scene uses a kind the land alrea
 
 ## 20. The town in the same land
 
+> **Written before Home Ground.** Development of the town screen ended in late November 2026, so the parts of this
+> section that rest on the screen's own rules are not continued. See `docs/HOME_GROUND.md`.
+
 Answers Kyle's section 9: "integrating the wasteland tycoon into the scablands story."
 
 The town of `docs/WASTELAND_TOWN.md` and the machines of `docs/MACHINES.md` are built and stand behind their own
