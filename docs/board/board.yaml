@@ -1388,6 +1388,16 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
 
+  - id: FACTORY-STATUS-FEED
+    title: "The factory's status in Kyle's Command Center: a plain script prints the staff, lines, merge queue and what waits for Kyle, and Command Center shows it"
+    owner: "claude"
+    model: "sonnet"
+    lane: "TOOLS"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/FACTORY-STATUS-FEED.md"
   - id: RADIO-RAID-MATCHES-DEFENCE
     title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
     owner: "claude-cloud"

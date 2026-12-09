@@ -6,13 +6,20 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 
 ## Staff
 
-| Role | Who | Model and effort | Sheet |
-| --- | --- | --- | --- |
-| Director | the laptop session "Night one character/animation issues" | Opus, high | [director.md](director.md) |
-| Integrator | the laptop session "Integration: merge the lanes' hand-backs" | Sonnet, medium | To be written from the director's sheet. Until then: merges each hand-back with the checks of `docs/HOW_WE_WORK.md` section 4 (rule 12), never the whole lane tier, and leaves the wide suites to the night check (rule 23). |
-| Look judge | the laptop session "Look judge: score every look sheet" | Opus, high | To be written. Until then: scores every look sheet, sends faults to the line, and sends Kyle the sheets he should see. |
-| Watcher | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | To be written. Until then: runs `line-watch.mjs` and wakes idle lines, sends ready branches to the integrator, and sends stalls and questions to the director. |
-| Session keeper | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | To be written. Until then: archives finished sessions after unlinking each worktree's `node_modules` junction, and reports to the director. |
+| Role | Seat name | Who (session title or task) | Model and effort | Sheet |
+| --- | --- | --- | --- | --- |
+| Director | Juno | the laptop session "Director Juno: direction, cards and the board" | Opus, high | [director.md](director.md) |
+| Integrator | picked at its next start | the laptop session "Integration: merge the lanes' hand-backs" | Sonnet, medium | [integrator.md](integrator.md) |
+| Look judge | picked at its next start | the laptop session "Look judge: score every look sheet" | Opus, high | [look-judge.md](look-judge.md) |
+| Watcher | picked at its next start | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | [watcher.md](watcher.md) |
+| Session keeper | picked at its next start | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
+
+**Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
+picks its seat's name at its first start from its sheet, unless Kyle has named it, and writes it here and in its sheet's
+heading. A laptop staff session's title gives the role and the name, then what it does, such as "Director Juno:
+direction, cards and the board". A session that takes up a seat writes its own title into this table, and posts a
+one-line check-in on the bulletin (`node tools/board.mjs post <seat> all "<check-in>" 1`) instead of messaging other
+staff, so a start wakes no one.
 
 ## Contractors
 
@@ -25,7 +32,11 @@ keeper then archives it. Codex's lines are contractors too.
 - A sheet boots a session into its role. It is not a job description: 200 to 250 words at most.
 - Write in the active, imperative voice, with no filler.
 - Point to the standing documents instead of repeating them.
-- Use the director's sheet as the template: purpose, own, never, work from, receive and report, run on, numbers, start.
+- Use the director's sheet as the template: purpose, own, never, work from, receive and report, run on, numbers, start,
+  handoff.
+- Every sheet lists `lessons.md` under "Work from".
+- "Handoff" says what the role writes down before its session closes or rotates: open holds, active threads and
+  status, on the bulletin with an end date, and new lessons in `lessons.md`.
 
 ## Three shelves of memory
 
