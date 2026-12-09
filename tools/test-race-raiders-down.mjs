@@ -63,7 +63,7 @@ test('60 km/h native drive flings a camper, leaves him down next lap, and scores
   assert.equal(events.filter(event => event.arenaTell?.cue === 'raider.launch').length, 1);
   assert.equal(events.filter(event => event.arenaTell?.cue === 'raider.down').length, 1);
   assert.equal(SOUND_BANK['raider.down'].aliasOf, 'night.ash-man.down');
-  assert.equal(SOUND_BANK['raider.down'].flag, 'wasteland2');
+  assert.equal(SOUND_BANK['raider.down'].flag, undefined, 'raiders are released, so the cue waits on no switch');
   assert.ok(state.combat.bursts.some(burst => burst.kind === 'raider-dust'));
 });
 

@@ -1000,8 +1000,11 @@ SOUND_BANK['world.harm.mission-failed'] = cue('interface', {flag: 'people-harm',
   volume: .42, loop: false,
   layers: [tone(146, .62, .52, 'triangle', 0, 55), tone(110, .48, .23, 'sine', .12, 43)]});
 
-SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
-  aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+// Raiders are part of the released Wasteland race, so this cue waits on no switch (RAIDER-DOWN-SOUND).
+{
+  const {flag: _storySwitch, ...sound} = SOUND_BANK['night.ash-man.down'];
+  SOUND_BANK['raider.down'] = {...sound, aliasOf: 'night.ash-man.down'};
+}
 SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,
   layers: [tone(100, .16, .7, 'sine', 0, 38), noise(540, .09, .45, 'lowpass')]});
 SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],

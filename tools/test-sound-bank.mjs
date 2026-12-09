@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { SOUND_BANK, BUS_NAMES } from '../src/sound-bank.js';
+import { FEATURE_STATES } from '../src/feature-flags.js';
 import { SoundMixer, spatialMotion } from '../src/sound-mixer.js';
 
 class Param {
@@ -230,6 +231,10 @@ assert(
   lowStops > before,
   'higher-priority blast displaces a low-priority voice at budget',
 );
+// RAIDER-DOWN-SOUND: nobody ever hears a cue that waits on a switch the game no longer has.
+assert.deepEqual(Object.entries(SOUND_BANK)
+  .filter(([, row]) => row.flag != null && !Object.hasOwn(FEATURE_STATES, row.flag))
+  .map(([id, row]) => `${id} names ${row.flag}`), [], 'every cue names a switch src/feature-flags.js still has');
 console.log('Sound bank and mixer acceptance passed.');
 
 assert.equal(
