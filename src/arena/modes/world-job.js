@@ -1750,9 +1750,24 @@ export function runDownRaiders(duel, worldJob, car) {
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !(raider.health > 0) || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
     if (raider.ambushKey === 'night-1-scavengers' && raider.grabTime > 0 && !raider.tookLump) continue;
-    if (Math.hypot(raider.x - car.x, raider.z - car.z) <= AMBUSH_RUN_DOWN_METRES)
-      damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player'});
+    if (Math.hypot(raider.x - car.x, raider.z - car.z) > AMBUSH_RUN_DOWN_METRES) continue;
+    const thirds = raider.homeRaid ? state.holdoutThirds : null;
+    if (thirds?.tinCan || thirds?.hedgehog && raider.homeKind === 'bike') holdoutFling(duel, raider, car, thirds);
+    damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player'});
   }
+}
+
+// RADIO-HOLDOUT-HOME: the thirds of a Home Ground hold-out. With the tin can a rider the car runs over bounces off with
+// a clang and takes the raider flight's big fling; with the hedgehog a bike's rider sails toward the coop and over its
+// roof. The fling is the one an ambush knock-down takes, aimed and lengthened; the knock-down itself is unchanged.
+function holdoutFling(duel, raider, car, thirds) {
+  const heart = duel.state.holdoutHeart;
+  const over = thirds.hedgehog && raider.homeKind === 'bike' && heart;
+  const impact = over ? {x: heart.x - raider.x, z: heart.z - raider.z} : {x: raider.x - car.x, z: raider.z - car.z};
+  const speed = Math.abs(duel.state.speedMph || 0) * DRIVE.mphToWorld;
+  launchRaider(duel, raider, {impact, speedMps: Math.max(speed, over ? 40 : 50), carHit: false});
+  if (thirds.tinCan) duel.emit({arenaTell: {id: 'radio.holdout.tincan', cue: 'radio.holdout.tincan',
+    position: {x: raider.x, y: raider.y + 1, z: raider.z}}});
 }
 
 // FIELD-BATTLE-ASH: the battle is over. It pays its four shares only when it was won; Big Bess arriving with the furnace still
@@ -3336,7 +3351,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       onRoad: ground.id === 'road', ashHit: worldJob.ashHit, clockSec: worldJob.clockSec, jobEvents: worldJob.openJobEvents ?? [],
       // HOME-GROUND-1: the player's own ground reads its switch, the keys held this tick and a name typed in its box;
       // HOME-GROUND-2: and the clock read once as the outing opened (src/app.js).
-      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
+      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, homeRadio: duel.featureFlags?.enabled('scablands-radio') === true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
         muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: resumeTalk ? {} : homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],

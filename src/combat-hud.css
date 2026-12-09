@@ -121,3 +121,16 @@
 #view3d.fight-silhouette{z-index:1000}
 #view3d.fight-silhouette ~ #overlay,#view3d.fight-silhouette .rear-view-frame{visibility:hidden}
 .combat-upgraded-hud.lamp-hurt::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(126,24,15,.68) 100%);pointer-events:none}
+/* RADIO-HOLDOUT-HOME: a raid in waves. Pennants at the top fall as waves break; the heart's bar stands with health. */
+.combat-holdout-waves[hidden],.combat-holdout-heart[hidden]{display:none}
+.combat-holdout-waves{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 12px 7px;background:#1a2024db;border-bottom:2px solid #e6ab70}
+.combat-holdout-waves>b{font-size:10px;letter-spacing:1.2px;color:#fff1d4;font-variant-numeric:tabular-nums}
+.combat-holdout-pennants{display:flex;gap:9px}
+.combat-holdout-pennants i{display:block;width:14px;height:18px;background:#e6ab70;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);transition:transform .4s,opacity .4s}
+.combat-holdout-pennants i.is-current{background:#ffd9a0;box-shadow:0 0 8px #ffb86b}
+.combat-holdout-pennants i.is-broken{background:#6b5a4d;opacity:.55;transform:translateY(5px) scaleY(.6)}
+.combat-holdout-heart{order:-1;width:100%;display:flex;flex-direction:column;gap:4px;padding:5px 7px 6px;background:#1a2024db;border:1px solid #d9c27a7a;border-left:3px solid #f2d27a}
+.combat-holdout-heart>span{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.combat-holdout-heart b{font-size:8px;letter-spacing:.7px;color:#fbe7b0}.combat-holdout-heart strong{font-size:10px;color:#fff1d4;font-variant-numeric:tabular-nums}
+.combat-holdout-heart i{background:linear-gradient(90deg,#d99a2b,#f8de8a)}
+.combat-holdout-heart.is-critical{border-color:#f26758}.combat-holdout-heart.is-critical i{background:#f26758}
