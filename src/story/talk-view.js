@@ -65,7 +65,7 @@ export function speechPlacement(point, width, height, bubbleWidth, bubbleHeight)
   return {left, top, below, tail: clamp(x - left, 4, bubbleWidth - 4)};
 }
 
-export function mountTalkView(stage, send, controlOptions = () => ({})) {
+export function mountTalkView(stage, send, controlOptions = () => ({}), padControls = () => null) {
   const doc = stage.ownerDocument, win = doc.defaultView;
   const gameCanvas = stage.querySelector('#view3d canvas');
   const create = (tag, cls, words) => {
@@ -95,7 +95,8 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
   const body = create('div', 'story-talk-body');
   // ARCADE-CABINET-1: a talk whose page carries `cabinet` is the arcade cabinet's launcher (src/arcade/cabinet-screen.js).
   // The launcher draws it and takes the keys first; the talk's plate stays hidden. It sends the talk's first choice
-  // when a go was played and its second when the player left before the go started (docs/ARCADE.md).
+  // when a go was played and its second when the player left before the go started (docs/ARCADE.md), and tells the
+  // outing once the go's game is playing (ARCADE-CABINET-MENDS).
   let cabinet = null, cabinetPage = null;
   // MISSION-BOARD-READ: the board's head, its chalked news and the note in his hand. Styled in mission-board-read.css.
   const boardHead = create('h2', 'story-board-head', 'Work in Tin Town'), boardNews = create('p', 'story-board-news');
@@ -507,7 +508,10 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     let previousKind;
     page.options.forEach((option, index) => {
       if (grouped && option.kind !== previousKind) {
-        const speaker = page.history.findLast(line => line.speaker !== 'you')?.speaker;
+        // DAY-3-SCREENS: the page names who answers its questions (askOf), or no one when several people do. A page
+        // without that word asks the last person who spoke, as before.
+        const speaker = page.askOf !== undefined ? page.askOf
+          : page.history.findLast(line => line.speaker !== 'you')?.speaker;
         nodes.push(create('h3', 'story-option-heading', option.kind === 'ask'
           ? 'Ask ' + (speaker ? speakerName(speaker) : 'a question')
           : page.choiceHeading ?? 'Choose what to do'));
@@ -575,7 +579,10 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
       // page again after, so the go waits hidden and carries on; any other page ends it. The launcher puts a go away
       // itself once its page has gone for good (the outing ended).
       if (page?.cabinet) {
-        cabinet ??= mountCabinetScreen(stage, {done: index => current?.cabinet ? send({type: 'select', index}, current) : false});
+        cabinet ??= mountCabinetScreen(stage, {done: index => current?.cabinet ? send({type: 'select', index}, current) : false,
+          begun: () => current?.cabinet ? send({type: 'cabinetBegun'}, current) : false,
+          // PAD-ARCADE-AND-PAUSE: what the pad holds at the go, read by the app through the arcade's controls.
+          padControls});
         // A go the launcher put away while its talk was gone opens on its start screen again.
         if (page === cabinetPage && cabinet.phase) cabinet.show();
         else cabinet.start(page.cabinet);
@@ -620,10 +627,15 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     speech.style.setProperty('--tail', pos.tail + 'px');
     speech.classList.toggle('below', pos.below);
   }
-  return {update, dispose() {
-    if (current) update(null);
-    cabinet?.dispose();
-    events.abort();
-    root.remove();
-  }};
+  return {
+    update,
+    // ARCADE-CABINET-MENDS: the cabinet's launcher is on the screen, filling the window (src/render3d.js rests then).
+    get cabinetOpen() { return !!cabinet?.isOpen; },
+    dispose() {
+      if (current) update(null);
+      cabinet?.dispose();
+      events.abort();
+      root.remove();
+    },
+  };
 }

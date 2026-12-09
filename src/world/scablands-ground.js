@@ -14,6 +14,11 @@ let ironLineEnabled=false;
 let deckTownEnabled=false;
 export function setScablandsDeckTown(enabled){deckTownEnabled=enabled===true;}
 export function getScablandsDeckTown(){return deckTownEnabled;}
+// DAY-3-LOOKS: with story-day-3 on and Deck Town off, the scenery carries the three ships of the Ships in the Sand (not
+// Deck Town's town) for Day 3 to show. Drawing only: the ground keeps its own shape and no deck is walked.
+let shipsDrawn=false;
+export function setScablandsShipsDrawn(enabled){shipsDrawn=enabled===true;}
+export function getScablandsShipsDrawn(){return shipsDrawn;}
 export function setScablandsIronLine(enabled){ironLineEnabled=enabled===true;}
 export function getScablandsIronLine(){return ironLineEnabled;}
 
@@ -69,6 +74,7 @@ export function setScablandsGroundEdit(groundEdit){
 
 export function resetScablandsGroundEdit(){
   setScablandsDeckTown(false);
+  setScablandsShipsDrawn(false);
   setScablandsIronLine(false);
   setScablandsOpenMarks([]);
   const groundEdit=setScablandsGroundEdit(createScablandsGroundEdit());

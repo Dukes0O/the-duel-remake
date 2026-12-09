@@ -1,5 +1,5 @@
-import {registerTownSystem} from './town-sim.js';
-import {TOWN_TIME} from './town-calendar.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {TOWN_TIME} from '../machines/work/town-calendar.js';
 import {TOWN_BOOK_FORMS, townBookSentence} from './content/book-text.js';
 
 const HOURS_PER_YEAR = BigInt(TOWN_TIME.ticksPerDay * TOWN_TIME.daysPerMonth * TOWN_TIME.monthsPerYear);

@@ -1,5 +1,5 @@
 // WEAPON-WATER-CANNON: how a stream of water looks, drawn the same wherever it comes from, so a player learns one thing: the
-// fire truck's cannon on flames or on a car (src/town/view/work-vehicle-view.js) and the Armory's car cannon in a fight
+// fire truck's cannon on flames or on a car (src/vehicles/view/work-vehicle-view.js) and the Armory's car cannon in a fight
 // (src/combat-scene.js).
 // TOWN-FIRE-STREAM-LOOK: the stream is a jet, drawn in code. It leaves the nozzle as one tight rope of water, arcs, tears into
 // ropes and drops as it goes and lands as spray. On a wall it runs down and leaves the wall dark and wet for a while; on

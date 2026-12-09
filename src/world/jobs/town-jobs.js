@@ -10,17 +10,17 @@ import {LAND} from '../scablands-names.js';
 import {ROAD_NET, ROAD_HALF_WIDTH} from '../scablands-road.js';
 import {sliceLine} from '../scablands-ways.js';
 import {createTownWorld} from '../../town/town-world.js';
-import {TOWN_CELL_METRES} from '../../town/town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 import {createTownMissionClock, townMissionDropCell, townMissionResult, TOWN_MISSION_MAX_LITRES, townChapterJobOpen, townRepeatJobOpen,
   townJobReport} from '../../town/town-missions.js';
 import {stepTown} from '../../town/index.js';
 import {StaleTownSaveError, TownSavePruningError} from '../../town/town-store.js';
 import {townCaptionText, TOWN_CAPTIONS} from '../../town/content/lines.js';
-import {buildingById} from '../../town/content/registry.js';
+import {buildingById} from '../../machines/work/content/registry.js';
 import {fuelHours} from '../../town/town-fire.js';
 import {DOUSE_WATER, tapFlowLpm} from './steps/douse.js';
 import {TOWN_REPEAT_JOBS, townJobRow} from '../../town/content/jobs.js';
-import {OUTPOSTS_WORLD} from '../../town/content/outposts-world.js';
+import {OUTPOSTS_WORLD} from '../neighbours/content/outposts-world.js';
 import {makeRng} from '../../rng.js';
 
 export const TOWN_JOB_KIND = 'town-job';
@@ -346,7 +346,7 @@ function holdingFires(step, ids) {
 // ---- TOWN-JOBS-2: the jobs that are not fights ------------------------------------------------------------------------------
 // The neighbours' chapters (Act 2, chapters 11 to 16) and section 7's jobs that come round again. Each is a row of
 // src/town/content/jobs.js; this turns a row and the town into steps for the World Job engine. The neighbours stand where the
-// land has them (src/town/town-outpost-world.js, read once from the town's layout), so a replay is repeatable from seed, inputs
+// land has them (src/world/neighbours/town-outpost-world.js, read once from the town's layout), so a replay is repeatable from seed, inputs
 // and that layout. Reading the town here writes nothing to it.
 
 // Where a job that ends at the gate ends: on the road out, beside the truck bay.

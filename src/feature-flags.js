@@ -98,8 +98,13 @@ export const FEATURE_STATES = Object.freeze({
   'far-rain': 'dev',
   // FAR-JOBS-1: the first three Far Side jobs. Pure rules first; story integration follows.
   'far-jobs': 'dev',
-  // The Wasteland town and its shop finishes are still in development.
+  // FAR-REGION: the Far Side as a region through the tunnel under The Teeth (docs/board/cards/FAR-REGION.md), and the dev
+  // drive there from the yard. Off in the game; with it off the Scablands and every replay are as they were.
+  'far-side-open': 'dev',
+  // The stand-alone town screen (docs/WASTELAND_TOWN.md), which has ended: only the screen still reads this switch.
   'wasteland-town': 'dev',
+  // TOWN-SWITCH-SPLIT: the garage's Wasteland paint finishes, bought with scrap. They had the town's switch before.
+  'wasteland-paints': 'dev',
   'wasteland-cars': 'dev',
   'ash-vehicles': 'dev',
   // WEAPON-WATER-CANNON: the water cannon as a car weapon, offered in the Armory once your town has a Fire Station
@@ -121,6 +126,12 @@ export const FEATURE_STATES = Object.freeze({
   // ARCADE-CABINET-1: the cabinet in Odessa's forge shed and its game, Hold the Wall, paid in scrap. Needs story-choices
   // for the sheds. Off in the game until Claude has played it.
   'tin-town-arcade': 'dev',
+  // ARCADE-CABINET-MENDS: arcade games whose registry line says reach 'preview' (docs/ARCADE.md, "How a new game
+  // waits"): on only in Preview, so a new game stands only there until Claude has played it.
+  'arcade-preview': 'dev',
+  // RADIO-GOODS: the radio's loads (docs/story/the-radio.md): eggs, water, fuel and parts carried in the car and on the
+  // flatbed in the open land. Needs story-choices; the shed and tank taps also need home-ground.
+  'scablands-radio': 'dev',
 });
 export const EXPERIMENTAL_KEY = 'duel_experimental_v1';
 

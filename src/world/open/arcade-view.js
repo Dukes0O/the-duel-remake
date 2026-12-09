@@ -152,7 +152,9 @@ export function createArcadeView({storage} = {}) {
     const fresh = part.played !== played;
     played = part.played;
     for (const shown of cabinets) {
-      shown.group.visible = !here || Math.hypot(here.x - shown.cabinet.x, here.z - shown.cabinet.z) < NEAR;
+      // Only the cabinets the land holds under its switches (ARCADE-CABINET-MENDS).
+      shown.group.visible = !!part.cabinets?.includes(shown.game.id) &&
+        (!here || Math.hypot(here.x - shown.cabinet.x, here.z - shown.cabinet.z) < NEAR);
       if (!shown.group.visible || !shown.screen) continue;
       if (fresh || seconds - shown.boardSeconds > BOARD_SECONDS) {
         shown.board = readBoard(storage ?? browserStorage(), shown.game);

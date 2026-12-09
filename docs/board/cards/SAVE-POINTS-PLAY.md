@@ -129,3 +129,9 @@ Small things seen, none carded, for the look after Kyle's try:
 
 Still owed on this card, unchanged: arriving at a stop with raiders chasing; "Restart from last save" after
 wrecking a borrowed vehicle on a town job; a return at a found camp; the cue, which Kyle judges at his try.
+
+Changed by TOWN-SWITCH-SPLIT (8 December 2026): the five outpost stops now show with `story-choices`, not `wasteland-town`
+(a switch that never ships), so the small thing about a save held at an outpost with `wasteland-town` off no longer
+applies. The open land draws a building only at Dot's Diner, and only in the later chapters. Miss Quill's school, Old
+Tam's hut, Deck Town and Rail Halt are bare ground beside a road. Judge in the same play whether a stop with no building
+should be offered at all, and do not switch `save-points` on before that is settled.

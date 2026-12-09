@@ -20,3 +20,16 @@ export const KIT_FOOTPRINTS = Object.freeze({
   'marshal-post': { width: 2.5, height: 3.2, depth: 2.2 },
   'chairlift-tower': { width: 4, height: 10, depth: 1.5 },
 });
+
+// A piece far out on the land (`roadClear: m` on one of a circuit's `kitPlacements`, a field wall hundreds of metres
+// out) stands only where it is at least `m` metres beyond the edge of the road nearest it on the course it is built
+// on; elsewhere it is left out: no box is built for it (src/track-script-course.js) and it is never drawn, though it
+// keeps its row, so every other row keeps its index (src/track-kits.js). A
+// piece's place is read along the road, and so far from the road that place means nothing on another road (a reverse
+// built from the same rows): there the piece could land on the road itself. On its own road every such piece already
+// stands that far out, so nothing changes there.
+export function kitStandsClearOfRoad(course, piece) {
+  if (piece.roadClear === undefined) return true;
+  const at = course.groundAt(piece.s, piece.lateral), near = course.nearest(at.x, at.z);
+  return Math.abs(near.lateral) - course.roadHalfWidthAt(near.s) >= piece.roadClear;
+}

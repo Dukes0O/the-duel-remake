@@ -9,6 +9,10 @@ import {layOutRoad, throughVertex, toward, beyond} from './scablands-road-geomet
 
 // Metres from the centre line to each edge of the graded road. The drawn ribbon is 1.2 times as wide (ruts, a berm and its edge).
 export const ROAD_HALF_WIDTH = 14;
+export const ROAD_DRAWN_REACH = 1.2;
+// The firm road a car drives on reaches the drawn ribbon's edge, so that nothing drawn as road drives as the ground beside it
+// (WASH-SAND-SEEN-ALWAYS). The graded half width above still sets where things stand clear of a road and where a job's road is.
+export const ROAD_FIRM_HALF_WIDTH = ROAD_HALF_WIDTH * ROAD_DRAWN_REACH;
 // How far from the yard a road starts: the yard's own place is not road.
 const YARD_CLEAR = 30;
 // The tightest corner a road takes. A car at 185 km/h on this ground turns inside the half width at 450 m or more.
@@ -59,22 +63,22 @@ const NAMES = Object.freeze({
 });
 
 // A cell index over the segments of every road, so that "is this point on a road" asks only the segments nearby (a car asks it
-// every step). Cells are 256 m; a segment is listed in every cell its half-width neighbourhood touches.
+// every step). Cells are 256 m; a segment is listed in every cell its firm half-width neighbourhood touches.
 const CELL = 256;
 const cellKey = (i, j) => i * 100003 + j;
 
-// The road net for a land: {roads, road(id), nearest(x, z)}.
+// The road net for a land: {roads, road(id), nearest(x, z), firm(x, z)}.
 export function roadNet(land) {
   const roads = Object.entries(roadNodes(land)).map(([id, nodes]) => {
     const laid = layOutRoad(nodes, {radius: CORNER});
-    return Object.freeze({id, name: NAMES[id], halfWidth: ROAD_HALF_WIDTH, points: Object.freeze(laid.points.map(({x, z}) => Object.freeze({x, z}))),
+    return Object.freeze({id, name: NAMES[id], halfWidth: ROAD_HALF_WIDTH, firmHalfWidth: ROAD_FIRM_HALF_WIDTH, points: Object.freeze(laid.points.map(({x, z}) => Object.freeze({x, z}))),
       length: laid.length, minRadius: laid.minRadius, nodes: Object.freeze(nodes.map(({x, z, derived}) => Object.freeze({x, z, derived: derived === true})))});
   });
   const byId = new Map(roads.map(road => [road.id, road]));
   const cells = new Map();
   for (const road of roads) {
     for (let index = 0; index + 1 < road.points.length; index++) {
-      const a = road.points[index], b = road.points[index + 1], reach = road.halfWidth + 2;
+      const a = road.points[index], b = road.points[index + 1], reach = road.firmHalfWidth + 2;
       const i0 = Math.floor((Math.min(a.x, b.x) - reach) / CELL), i1 = Math.floor((Math.max(a.x, b.x) + reach) / CELL);
       const j0 = Math.floor((Math.min(a.z, b.z) - reach) / CELL), j1 = Math.floor((Math.max(a.z, b.z) + reach) / CELL);
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
@@ -84,8 +88,8 @@ export function roadNet(land) {
       }
     }
   }
-  // The road under (x, z): {road, distance, along} for the nearest road within its half width, or null.
-  const nearest = (x, z) => {
+  // The road under (x, z): {road, distance, index, t} for the nearest road within `width(road)` of its line, or null.
+  const within = (x, z, width) => {
     const list = cells.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
     if (!list) return null;
     let best = null;
@@ -93,11 +97,15 @@ export function roadNet(land) {
       const a = road.points[index], b = road.points[index + 1], dx = b.x - a.x, dz = b.z - a.z, length = dx * dx + dz * dz;
       const t = length > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / length)) : 0;
       const distance = Math.hypot(x - a.x - t * dx, z - a.z - t * dz);
-      if (distance <= road.halfWidth && (!best || distance < best.distance)) best = {road, distance, index, t};
+      if (distance <= width(road) && (!best || distance < best.distance)) best = {road, distance, index, t};
     }
     return best;
   };
-  return Object.freeze({roads: Object.freeze(roads), road: id => byId.get(id), nearest});
+  // Within the graded half width: the road a job or a sign means.
+  const nearest = (x, z) => within(x, z, road => road.halfWidth);
+  // Within the firm half width: the road a car drives on (src/world/scablands-regions.js).
+  const firm = (x, z) => within(x, z, road => road.firmHalfWidth);
+  return Object.freeze({roads: Object.freeze(roads), road: id => byId.get(id), nearest, firm});
 }
 
 export const ROAD_NET = roadNet(LAND);

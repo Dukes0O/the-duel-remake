@@ -4,7 +4,7 @@ import {createSolidGrid} from './scablands-solids.js';
 import {scablandsSurfaceHeightAt as heightAt} from './scablands-ground.js';
 import {IRON_BRIDGE, IRON_DAM} from './iron-line-layout.js';
 import {SHIPS, SHIPS_LIGHTHOUSE, SHIPS_LOCKUP, SHIPS_BOAT_START, SHIPS_BOAT_HOME} from './ships-layout.js';
-import {OUTPOST_FENCE} from '../town/content/outposts-world.js';
+import {OUTPOST_FENCE} from './neighbours/content/outposts-world.js';
 import {landSite} from './open/content/sites.js';
 import {LAND} from './scablands-names.js';
 import {glasshouseCartPose} from './open/glasshouse-cart.js';

@@ -240,8 +240,10 @@ function lockupArt(steel) {
 }
 
 // Used by the game and by the headless outline check on the actual shipped GLB.
-export function createShipsArt(source) {
-  const group = new THREE.Group(); group.name = 'Deck Town';
+// `town: false` (DAY-3-LOOKS) draws the three ships alone, with their working-deck rails: none of Deck Town's own works
+// (the lighthouse and its beam, the pilot boat, the lockup, the deck plates and the ladders).
+export function createShipsArt(source, {town = true} = {}) {
+  const group = new THREE.Group(); group.name = town ? 'Deck Town' : 'Ships in the Sand';
   const wear = createScrapWear({paint: .15});
   const steel = wear.apply(new THREE.MeshStandardMaterial({color: 0x58534a, metalness: .3, roughness: .85}));
   const mastPlate = SHIPS_PLATES.find(p => p.id === 'whites-patience-mast-top');
@@ -294,6 +296,7 @@ export function createShipsArt(source) {
     }
     group.add(fitted);
   }
+  if (!town) return {group, boat: null, beam: null};
 
   // The old art's small interior needs room for the approved 4.5 m landing plates.
   // Remap its authored landing/gallery heights, keeping the photographed masonry.
@@ -342,17 +345,17 @@ export function createShipsArt(source) {
   return {group, boat, beam};
 }
 
-export function createShipsScene({loadAsset = path => new GLTFLoader().loadAsync(path)} = {}) {
+export function createShipsScene({loadAsset = path => new GLTFLoader().loadAsync(path), town = true} = {}) {
   const group = new THREE.Group(); group.name = 'Deck Town scenery';
   let retired = false, art = null, source = null, elapsed = 0;
   const ready = Promise.resolve().then(() => loadAsset(SHIPS_ASSET)).then(asset => {
     source = asset.scene;
     if (retired) { dispose(); return false; }
-    art = createShipsArt(source); group.add(art.group); group.userData.ready = true;
+    art = createShipsArt(source, {town}); group.add(art.group); group.userData.ready = true;
     return true;
   }).catch(error => { group.userData.error = String(error?.message ?? error); throw error; });
   function update(state, focus, dt = 0) {
-    if (!art || retired) return;
+    if (!art?.beam || retired) return;
     elapsed += Math.max(0, dt);
     art.beam.rotation.y = elapsed * .22;
     art.boat.position.copy(vector(state?.boatHome ? SHIPS_BOAT_HOME : SHIPS_BOAT_START));

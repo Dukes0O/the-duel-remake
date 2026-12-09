@@ -46,8 +46,10 @@ function isFootArena(arena) {
   return FOOT_ARENAS.includes(arena?.mode) || arena?.format === 'convoy-raid';
 }
 
+// RADIO-HOLDOUT-HOME: each rocket crate taken in a hold-out carries one rocket more while it lasts.
 export function footRocketCapacity(state) {
-  return state.footWeapons?.belt && !isFootArena(state.arena) ? BELT_ROCKET_CAPACITY : T.rpgAmmo;
+  const more = state.holdoutRockets > 0 ? state.holdoutRockets : 0;
+  return (state.footWeapons?.belt && !isFootArena(state.arena) ? BELT_ROCKET_CAPACITY : T.rpgAmmo) + more;
 }
 
 function isWatchtower(state) {

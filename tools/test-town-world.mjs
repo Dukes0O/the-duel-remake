@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createTown} from '../src/town/town-state.js';
 import {createTownWorld} from '../src/town/town-world.js';
-import {cellIsReserved} from '../src/town/town-world-data.js';
+import {cellIsReserved} from '../src/machines/work/town-world-data.js';
 import {setScablandsTownLayout, clearScablandsTownLayout, scablandsSurfaceAt} from '../src/world/scablands-ground.js';
 import {Course} from '../src/course.js';
 import {ARENA_VENUES} from '../src/arena/venues.js';
