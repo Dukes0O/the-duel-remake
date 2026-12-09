@@ -20,7 +20,7 @@ const carActions = Object.freeze({
   'weapon:bomb': inputBinding('edge', ['Digit2'], {button: 15}),
   'weapon:crossbow': inputBinding('edge', ['Digit3'], {button: 13}),
   'weapon:star': inputBinding('edge', ['Digit4'], {button: 14}),
-  'deep-ping': inputBinding('edge', ['KeyR'], {button: 1}), // Sonar in the dive and recover on the Night 1 bridge.
+  'deep-ping': inputBinding('edge', ['KeyR'], {button: 1}), // Sonar in the dive, recover on the Night 1 bridge and on Day 3's roads.
   'deep-surface': inputBinding('edge', ['KeyU']),
   'town-bell': inputBinding('edge', ['KeyB']),
   mute: inputBinding('edge', ['KeyM']),

@@ -369,6 +369,16 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       Math.hypot(pointOf(player).x - pointOf(barrier).x, pointOf(player).z - pointOf(barrier).z) <= 40);
   if (nearbyBlock) next.line = flame
     ? `Burn the block: get within 9 m and hold ${flame}.` : 'Get within 9 m to burn the block.';
+  // DAY-3-BRIDGE-FIGHT: a rider the player hit charges the car until its run is over, and R puts a lost car back on the road.
+  if (step?.kind === 'day-3-road' && !onFoot && job.stepState?.gasLoaded) {
+    const charging = (step.gasRaiders ?? []).some(def => def.turnsOnCar && worldJob.actors?.some(actor =>
+      actor.id === def.id && actor.turnedOnCar && !actor.leaving && actor.health > 0));
+    if (charging) next.line = flame ? `An Ash rider is coming for your car. Burn him with ${flame} to send him off.`
+      : 'An Ash rider is coming for your car. Burn him to send him off.';
+    const recover = controlNames?.recover ?? 'R';
+    if (worldJob.day3Lost) next.line = recover ? `Press ${recover} to put the car back on the road behind Bess.`
+      : 'Put the car back on the road behind Bess.';
+  }
   if (step?.ember && step.pickup && !step.pickup.atCar && finitePoint(player) && !onFoot) {
     const loaded = job.stepState.loaded;
     const ring = loaded ? step.destination : step.pickup.place;
@@ -436,7 +446,8 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
       potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
       night1Bank || renderControlText(raid?.prompt, controlOptions, onFoot) || renderControlText(worldJob?.open?.parts.missionBoard?.prompt, controlOptions, onFoot) ||
-      renderControlText(worldJob?.open?.parts.arcade?.prompt, controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
+      renderControlText(worldJob?.open?.parts.arcade?.prompt, controlOptions, onFoot) ||
+      renderControlText(worldJob?.open?.parts.trade?.on ? worldJob.open.parts.trade.prompt : '', controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
       (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
         (onFoot ? entry && `HOLD ${entry} TO RETURN TO YOUR CAR` : exit && `HOLD ${exit} TO GET OUT`) : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.

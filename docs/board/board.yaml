@@ -1232,7 +1232,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line CAR-RECIPE, on branch c/car-recipe-60817d"
     needs: []
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
@@ -1252,11 +1253,12 @@ tasks:
   - id: FIRST-CUT-PLAY
     title: "Claude plays Days 3 and 4 and Night 5 by hand, mends what the play finds, and readies the five nights for Kyle and Gratian"
     owner: "claude"
-    model: "opus"
+    model: "sonnet"
     cloud: "no"
     lane: "FINISH"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line FIRST-CUT-PLAY, on branch c/first-cut-play-4f873b"
     needs: []
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
@@ -1280,7 +1282,7 @@ tasks:
     lane: "UI"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop helper), since 8 December 2026, on branch lane/SHOW-NIGHT-EGG-LOCK"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/SHOW-NIGHT-EGG-LOCK"
     needs: []
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-EGG-LOCK.md"
@@ -1574,7 +1576,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/RETIRED-EVERBURN-REMOVE"
     needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
@@ -1594,19 +1597,6 @@ tasks:
   # Left by NIGHT-1-WASH-LOOK, 8 December 2026.
   # Left by WALL-PEOPLE-POSTS, 8 December 2026.
   # Left by FIRST-CUT-PLAY's Day 3 play, 8 December 2026 (sheet docs/board/looks/first-cut-play/round-1.jpg).
-  - id: DAY-3-BRIDGE-FIGHT
-    title: "Day 3's bridge fight: riders that leave the road, a recover key, and a wreck that can happen and reads as one"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-BRIDGE-FIGHT"
-    needs: []
-    locks: [story-day-3]
-    flag: "story-day-3"
-    details: "docs/board/cards/DAY-3-BRIDGE-FIGHT.md"
-
   - id: DAY-3-SCREENS
     title: "Day 3's screens: the forge map beside its choices, the cut's keys named, a backed results page, true ending lines"
     owner: "claude-cloud"
