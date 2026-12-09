@@ -290,11 +290,10 @@ function validateBrowser(packet,names) {
 // The names the browser stage was asked to run, in the order the runner lists them: the carried-over scenes first, then
 // the rest of the pick (a partial night already holds the carried-over scenes in its own list). --all leaves the
 // picture-only scenes out, as the runner does.
-async function expectedBrowserNames(stage,copyRoot,previousSource,dependencies) {
+async function expectedBrowserNames(stage,copyRoot,dependencies) {
   const allNames=await dependencies.scenarioNames(copyRoot);
   const every=stage.args.includes('--all');
-  const picked=stage.scenarios ?? (stage.args.includes('--changed-since') ? (await dependencies.scenarioSelection(copyRoot,allNames,previousSource)).map(row=>row.name) :
-    allNames.filter(name=>!(every&&PICTURE_ONLY_SCENARIOS.includes(name))));
+  const picked=stage.scenarios ?? allNames.filter(name=>!(every&&PICTURE_ONLY_SCENARIOS.includes(name)));
   const first=(stage.first??[]).filter(name=>!(every&&PICTURE_ONLY_SCENARIOS.includes(name)));
   return [...first,...picked.filter(name=>!first.includes(name))];
 }
@@ -796,7 +795,7 @@ export async function runNight(options,overrides={}) {
         let browserResult;
         if(stage.id==='browser') {
           const actual=json(await dependencies.readText(stage.packet));
-          const selected=await expectedBrowserNames(stage,copy.root,base?.source,dependencies);
+          const selected=await expectedBrowserNames(stage,copy.root,dependencies);
           const notRun=actual?.notRun??[],ran=selected.filter(name=>!notRun.includes(name));
           if(actual?.schema!==1 || !Array.isArray(actual.rows) || !Array.isArray(notRun) || new Set(notRun).size!==notRun.length ||
             notRun.some(name=>!selected.includes(name)) || (notRun.length>0&&actual.notRunReason!=='stop-at') ||
@@ -886,7 +885,7 @@ export async function runNight(options,overrides={}) {
         else if(stage.id==='frames') {if(frameError)throw frameError;}
         else if(stage.id==='browser') {
           const actual=json(await dependencies.readText(stage.packet));
-          const selected=await expectedBrowserNames(stage,copy.root,base?.source,dependencies);
+          const selected=await expectedBrowserNames(stage,copy.root,dependencies);
           if(!actual.failed)validateBrowser(actual,selected);
         }
         else validateCombat(json(result.stdout));

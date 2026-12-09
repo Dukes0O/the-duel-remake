@@ -47,7 +47,7 @@ Static features need no registered system. The registry is a small lifecycle hel
 
 ## Tests and safe visual checks
 
-`npm test` runs the original suites in their established order, then discovers additional `tools/test-*.mjs` files. Missing original suites are an error. Use `node tools/run-tests.mjs --list` to see the plan and `node tools/run-tests.mjs --filter scene --filter world` for focused work. Direct calls also avoid PowerShell/npm argument forwarding differences. `--filter core` selects the simulation suite.
+`npm test` runs the core suite, `src/test.js`, and then every `tools/test-*.mjs` file in name order. Use `node tools/run-tests.mjs --list` to see the plan and `node tools/run-tests.mjs --filter scene --filter world` for focused work. Direct calls also avoid PowerShell/npm argument forwarding differences. `--filter core` selects the simulation suite.
 
 By default the core suite includes its expensive campaign matrix. For a quicker complete regression pass in PowerShell:
 
