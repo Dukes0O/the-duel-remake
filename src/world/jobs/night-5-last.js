@@ -69,6 +69,15 @@ function atGateOffer(walking = false) {
     ...(!walking && {pot: near(visitor, .4, -.7), potHeat: 0}), chapterStage: stage([ashRider])};
 }
 
+// NIGHT-5-ROADS: Moss talks the East Road. Each line is one whole sentence with one job (Kyle's rule for spoken lines).
+export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', ridersLineId: 'night-5-road-riders-on-bess',
+  ridersAgainLineId: 'night-5-road-riders-on-bess-again'});
+export const ROAD_WATCH_CAPTIONS = Object.freeze({
+  [ROAD_WATCH.behindLineId]: 'Moss: Bess is falling behind, so get back to her before the furnace finds her.',
+  [ROAD_WATCH.ridersLineId]: 'Moss: There are riders on Bess, so drive at them before they burn her down.',
+  [ROAD_WATCH.ridersAgainLineId]: 'Moss: More riders are on Bess, so drive at them.',
+});
+
 export function night5RoadBattle(chapter) {
   const {aid} = chapter.lastNight;
   const {halfLost} = lastNightFightStart(chapter, 'road');
@@ -91,7 +100,7 @@ export function night5RoadBattle(chapter) {
   });
   if (aid.tunnel === 'friends') ambushes.splice(1, 1);
   return {...base, id: 'last-road', then: 'last-summary', path: road, destination: road.at(-1), carStart, speed,
-    what: 'Follow Big Bess. Break the furnace doors while they glow.',
+    what: 'Follow Big Bess. Ram the glowing door, or shoot it while it glows.', roadWatch: ROAD_WATCH,
     startLineId: null, raidLineId: null, giveUpLineId: null, restLineId: null,
     actor: {...base.actor, health, speed, plated: aid.bess, path: road, start: escortTruckStart(road, 12)}, furnaceActor, ambushes,
     roadRiders: riders('long-cold-furnace-rider', roadAt(from + comesOutAtMetres - 60),
