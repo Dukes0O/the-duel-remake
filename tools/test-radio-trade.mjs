@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {TRADE, TRADE_CUES, TRADE_GOODS, TRADE_ROOM, TRADE_WORDS} from '../src/world/open/content/trade-goods.js';
 import {applyTap, besideVehicle, crackEggs, cracksEggs, drumShove, drumsHit, freeEggs, freeLitres, hasRoom, nextMode,
-  partsAboard, ridingIn, splashes, tapAction, timberEggs, tradeLoadKg, tradePull, wreckBoxes} from '../src/world/open/trade-rule.js';
+  partsAboard, ridingIn, splashes, tapAction, timberEggs, tradeLoadKg, tradePull, wreckBoxes, landYolk, washesOff} from '../src/world/open/trade-rule.js';
 import {tradePart} from '../src/world/open/parts/trade.js';
 import {OPEN_PARTS} from '../src/world/open/parts.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
@@ -18,8 +18,8 @@ import {SOUND_BANK} from '../src/sound-bank.js';
 import * as RADIO_SOUNDS from '../src/world/radio/sounds/index.js';
 import {GOODS_SOUNDS} from '../src/world/radio/sounds/goods.js';
 import {FEATURE_STATES, createFeatureFlags} from '../src/feature-flags.js';
-import {eggSplashFrame, bedSlot, carBack, CAR_BACK, createRidingLoads, createTradeLoadsView, createWindscreenSplash}
-  from '../src/world/open/looks/trade-loads-look.js';
+import {eggSplashFrame, bedSlot, carBack, CAR_BACK, CAN_ROW, CAN_SPOTS, createRidingLoads, createTradeLoadsView, createWindscreenSplash,
+  shellFlight, windscreenSplashFor, WIPERS, yolkMarks} from '../src/world/open/looks/trade-loads-look.js';
 import * as THREE from 'three';
 
 let checks = 0;
@@ -126,12 +126,62 @@ equal(cracked.loads[1].eggs, 12, 'a crate on the ground does not crack');
 check(splashes([crate], 'car', 3.4), 'a big jump with eggs aboard splashes the windscreen');
 check(!splashes([crate], 'car', 2.5), 'a smaller one does not');
 check(!splashes([], 'car', 6), 'nor a big jump with no eggs');
+// Round 2 (the director's verdict on round 1): the screen splash is the hood view's only, three or four eggs that never
+// cover more than a third of the view, smeared by three sweeps of the wipers, whose blades show only while they sweep.
 const frame = eggSplashFrame({left: 3, seconds: 4, seed: 99});
-check(frame.blobs.length === 7 && frame.blobs.every(blob => blob.x > 0 && blob.x < 1 && blob.y > 0 && blob.y < 1), 'the yolks land on the glass');
-check(frame.smear > 0 && frame.wipers.length === 2, 'the wipers are sweeping and smearing');
+check([3, 4].includes(frame.blobs.length) && frame.blobs.every(blob => blob.x > 0 && blob.x < 1 && blob.y > 0 && blob.y < 1),
+  'three or four eggs land on the glass');
+check(frame.smear > 0 && frame.wipers.length === 2, 'a second in, the wipers are sweeping and smearing');
 equal(eggSplashFrame({left: 0, seconds: 4, seed: 99}), null, 'the splash is gone at the end');
 equal(eggSplashFrame({left: 4, seconds: 4, seed: 99}).smear, 0, 'the wipers start after the splash');
+equal(eggSplashFrame({left: 4, seconds: 4, seed: 99}).wipers, [], 'and no blade shows until they sweep');
 check(eggSplashFrame({left: .3, seconds: 4, seed: 99}).fade < 1, 'it fades as it ends');
+{
+  let most = 0, sweepsSeen = 0;
+  for (const aspect of [4 / 3, 16 / 10, 16 / 9, 21 / 9]) for (let seed = 1; seed <= 120; seed++) for (let age = 0; age < 4; age += .1) {
+    most = Math.max(most, eggSplashFrame({left: 4 - age, seconds: 4, seed}, aspect).cover);
+  }
+  check(most > 0 && most <= WIPERS.maxCover, `the splashes never cover more than a third of the view (at most ${most.toFixed(3)})`);
+  let sweeping = false;
+  for (let age = 0; age < 4; age += .02) {
+    const now = eggSplashFrame({left: 4 - age, seconds: 4, seed: 5}).wipers.length > 0;
+    if (now && !sweeping) sweepsSeen++;
+    sweeping = now;
+  }
+  equal(sweepsSeen, 3, 'the wipers sweep three times');
+  equal(eggSplashFrame({left: .2, seconds: 4, seed: 5}).sweeps, 3, 'and by the end all three have passed');
+  check(eggSplashFrame({left: 2.2, seconds: 4, seed: 5}).wipers.every(wiper => wiper.reach < .5), 'the blades are short');
+}
+{
+  const trade = {on: true, driving: 'car', vehicle: 'car', splash: {left: 2, seconds: 4, seed: 9}};
+  const racing = {status: 'racing', settled: false, onFoot: false};
+  check(windscreenSplashFor(trade, {...racing, cameraMode: 'hood'}) !== null, 'the hood view shows the splash on the windscreen');
+  for (const cameraMode of ['chase', 'wide', 'back'])
+    equal(windscreenSplashFor(trade, {...racing, cameraMode}), null, 'no screen splash in the ' + cameraMode + ' view');
+  equal(windscreenSplashFor(trade, {...racing, cameraMode: 'hood', onFoot: true}), null, 'nor on foot');
+  equal(windscreenSplashFor(trade, {...racing, cameraMode: 'hood', settled: true}), null, 'nor once the outing is over');
+  equal(windscreenSplashFor(trade, {...racing, cameraMode: 'hood', status: 'arena_result'}), null, 'nor on the result screen');
+  equal(windscreenSplashFor({...trade, vehicle: 'flatbed', driving: 'flatbed'}, {...racing, cameraMode: 'hood'}), null, 'nor in the truck');
+}
+// The shells: out of the crate for the first second, up and back, then gone.
+{
+  const from = {x: 0, y: 1, z: -1};
+  const early = shellFlight({left: 3.8, seconds: 4, seed: 11}, from), later = shellFlight({left: 3.6, seconds: 4, seed: 11}, from);
+  equal(early.length, TRADE.shells, 'a burst throws eight bits of shell and yolk');
+  check(early.some(bit => bit.yolk) && early.filter(bit => !bit.yolk).length > early.length / 2, 'mostly shell, with a few drops of yolk');
+  check(early.every(shell => shell.y > from.y), 'they fly up out of the crate');
+  check(later.reduce((sum, shell) => sum + shell.z, 0) / later.length < from.z, 'and back');
+  equal(shellFlight({left: 2.9, seconds: 4, seed: 11}, from), [], 'after a second they are gone');
+  equal(shellFlight(null, from), [], 'with no burst there are none');
+}
+// The yolk: a burst at a time, up to three, until a wash.
+{
+  let yolk = landYolk(null, 41, 'car');
+  equal(yolk, {seed: 41, bursts: 1, vehicle: 'car'}, 'a big jump leaves yolk on the car');
+  yolk = landYolk(landYolk(landYolk(yolk, 99, 'car'), 7, 'car'), 8, 'car');
+  equal(yolk, {seed: 41, bursts: TRADE.yolkBursts, vehicle: 'car'}, 'more jumps add more, up to three bursts, where the first landed');
+  check(washesOff(yolk, .3) && !washesOff(yolk, .2) && !washesOff(null, 1), 'water a quarter deep washes it off, shallower water does not');
+}
 
 equal(tradePull([{...crate, good: 'water', from: 'tank'}], 'car'), TRADE.waterPull, 'water in the car pulls it back');
 equal(tradePull([crate], 'car'), 1, 'eggs do not');
@@ -225,8 +275,15 @@ tick(viewAt({x: 300, z: 300}));
 equal(land.parts.trade.loads[0].eggs, 9, 'once');
 out = tick(viewAt({x: 300, z: 300}, {}, {landedDrop: 3.5}));
 check(land.parts.trade.splash?.left > 0 && out.events.some(event => event.cue === TRADE_CUES.splat), 'a big jump splashes the windscreen');
+equal(land.parts.trade.yolk, {seed: land.parts.trade.splash.seed, bursts: 1, vehicle: 'car'}, 'and leaves yolk on the car');
 for (let n = 0; n < 4 * 60 + 2; n++) tick(viewAt({x: 300, z: 300}));
-equal(land.parts.trade.splash, null, 'the wipers clear it in four seconds');
+equal(land.parts.trade.splash, null, 'the wipers clear the windscreen in four seconds');
+check(land.parts.trade.yolk?.bursts === 1, 'the yolk on the car stays');
+tick(viewAt({x: 300, z: 300}, {}, {waterDepth: .2}));
+check(land.parts.trade.yolk?.bursts === 1, 'shallow water does not wash it');
+out = tick(viewAt({x: 300, z: 300}, {}, {waterDepth: .4}));
+equal(land.parts.trade.yolk, null, 'driving through water washes it off');
+check(out.requests.some(request => request.type === 'say' && request.text === TRADE_WORDS.washed), 'and says so');
 equal(JSON.stringify(land.world), before, 'cracked eggs change nothing saved');
 // A drum in the car, set off by fire: the load is gone, the car is shoved, nothing else is asked.
 land = {...land, parts: {...land.parts, trade: {...land.parts.trade, loads: [{id: 'drum', good: 'fuel', from: 'given', riding: 'car', at: null}]}}};
@@ -265,12 +322,12 @@ equal(JSON.stringify(land.world), before, 'the whole outing changed nothing in t
     loads: [{id: 'r', good: 'eggs', riding: 'car', eggs: 12, stained: 0, at: null}, {id: 'g', good: 'parts', riding: null, at: {x: 3, z: 1, yaw: 0}}]};
   riding.update(car, part);
   onGround.update({open: {parts: {trade: part}}}, null, 0, null);
-  check(riding.group.parent === car && riding.group.children.length === 1, 'the crate of eggs rides on the car\'s model');
-  check(Math.abs(riding.group.children[0].position.z - spot.z) < 1e-6 && Math.abs(riding.group.children[0].position.y - spot.y) < 1e-6, 'at its back');
+  check(riding.group.parent === car && riding.loads.children.length === 1, 'the crate of eggs rides on the car\'s model');
+  check(Math.abs(riding.loads.children[0].position.z - spot.z) < 1e-6 && Math.abs(riding.loads.children[0].position.y - spot.y) < 1e-6, 'at its back');
   check(onGround.group.children.length === 1 && onGround.group.children[0].name === 'trade-box-of-parts', 'the box lies on the ground');
   riding.update(car, {...part, loads: [{...part.loads[0], eggs: 9, stained: 1}]});
-  const stains = riding.group.children[0]?.children.filter(mesh => mesh.material?.color?.getHex() === 0xe0a21c) ?? [];
-  check(riding.group.children.length === 1 && stains.length === 2 && stains.some(mesh => mesh.position.z < -.265) && stains.some(mesh => mesh.position.z > .265),
+  const stains = riding.loads.children[0]?.children.filter(mesh => mesh.material?.color?.getHex() === 0xe0a21c) ?? [];
+  check(riding.loads.children.length === 1 && stains.length === 2 && stains.some(mesh => mesh.position.z < -.265) && stains.some(mesh => mesh.position.z > .265),
     'a cracked crate shows its stain on both long sides, outside the slats, so the chase camera sees it from behind');
   riding.update(car, {...part, loads: []});
   check(riding.group.parent === null, 'with nothing riding the model carries nothing');
@@ -281,11 +338,11 @@ equal(JSON.stringify(land.world), before, 'the whole outing changed nothing in t
   riding.update(car, onBed, null);
   check(riding.group.parent === null, 'while the truck is not drawn its loads are not drawn on the hidden car either');
   riding.update(car, onBed, {object: truck, box: deckBox});
-  check(riding.group.parent === truck && riding.group.children.length === 10, 'the flatbed\'s ten loads stand on the drawn truck');
-  check(riding.group.children.every(model => deckBox.containsPoint(model.position.clone().setY(1.5)) && model.position.y === 1.2),
+  check(riding.group.parent === truck && riding.loads.children.length === 10, 'the flatbed\'s ten loads stand on the drawn truck');
+  check(riding.loads.children.every(model => deckBox.containsPoint(model.position.clone().setY(1.5)) && model.position.y === 1.2),
     'each on the deck\'s floor, inside the deck');
   riding.update(car, part);
-  check(riding.group.parent === car && riding.group.children.length === 1, 'back in the car, the crate rides on the car again');
+  check(riding.group.parent === car && riding.loads.children.length === 1, 'back in the car, the crate rides on the car again');
   riding.detach();
   check(riding.group.parent === null && car.children.every(child => child.name !== 'radio-trade-riding'),
     'taken off before the renderer throws the car model away');
@@ -298,10 +355,83 @@ equal(JSON.stringify(land.world), before, 'the whole outing changed nothing in t
   pot.add(new THREE.Mesh(new THREE.BoxGeometry(.5, .6, .5).translate(0, 1.2, -1.3))); second.add(pot);
   later.update(car, onBed, {object: truck, box: deckBox});
   later.update(second, part);
-  const crateAt = later.group.children[0]?.position;
-  check(later.group.parent === second && later.group.children.length === 1 && Math.abs(crateAt.y - spot.y) < 1e-6 && Math.abs(crateAt.z - spot.z) < 1e-6,
+  const crateAt = later.loads.children[0]?.position;
+  check(later.group.parent === second && later.loads.children.length === 1 && Math.abs(crateAt.y - spot.y) < 1e-6 && Math.abs(crateAt.z - spot.z) < 1e-6,
     'the crate stands on the body\'s own back deck, measured before the bed\'s crates or the pot could count');
   later.dispose();
+
+  // Round 2: a big jump with eggs aboard bursts them on the car. The yolk lies on the body's own surface around the crate,
+  // the deck and the cabin's top here, flat and facing up, never on the pot or the hidden flame.
+  const yolk = {seed: 3141, bursts: 1, vehicle: 'car'};
+  const marks = yolkMarks(second, spot, yolk);
+  equal(marks.length, TRADE.yolkMarks, 'one burst lays five marks of yolk');
+  check(marks.every(mark => (Math.abs(mark.y - .8) < 1e-6 || Math.abs(mark.y - 1.3) < 1e-6) && mark.normal.y > .99),
+    'each on the car\'s own deck or cabin top, facing up');
+  check(marks.some(mark => mark.z > spot.z), 'some run on towards the cabin');
+  equal(yolkMarks(second, spot, {...yolk, bursts: 3}).length, 3 * TRADE.yolkMarks, 'three bursts lay fifteen');
+  equal(yolkMarks(second, spot, null), [], 'no yolk, no marks');
+  const burst = createRidingLoads(), eggsAboard = {...part, loads: [part.loads[0]], yolk, splash: {left: 3.7, seconds: 4, seed: 3141}};
+  burst.update(second, eggsAboard);
+  equal(burst.yolk.children.length, TRADE.yolkMarks, 'the marks ride on the car');
+  check(burst.yolk.children.every(mark => mark.children.every(mesh => mesh.material.roughness >= .95 && mesh.material.metalness === 0 &&
+    !mesh.material.emissive?.getHex())), 'matte: nothing on them shines or glows');
+  equal(burst.shells.children.filter(shell => shell.visible).length, TRADE.shells, 'bits of shell fly from the crate');
+  const drops = burst.shells.children.filter(bit => bit.name === 'yolk-drop');
+  check(drops.length > 0 && drops.every(drop => drop.material.roughness >= .9 && drop.material.metalness === 0 && !drop.material.emissive?.getHex()),
+    'with matte drops of yolk among them');
+  burst.update(second, {...eggsAboard, splash: {left: 2, seconds: 4, seed: 3141}});
+  equal(burst.shells.children.filter(shell => shell.visible).length, 0, 'and are gone after a second');
+  equal(burst.yolk.children.length, TRADE.yolkMarks, 'the yolk stays');
+  burst.update(second, {...eggsAboard, loads: [], splash: null});
+  check(burst.group.parent === second && burst.yolk.children.length === TRADE.yolkMarks, 'with the crate set down the yolk is still on the car');
+  burst.update(second, {...eggsAboard, loads: [], splash: null, yolk: null});
+  check(burst.group.parent === null, 'washed off, the car carries nothing of ours');
+  // On the flatbed the marks lie on its flat deck.
+  burst.update(car, {...onBed, yolk: {seed: 5, bursts: 1, vehicle: 'flatbed'}}, {object: truck, box: deckBox});
+  check(burst.yolk.children.length > 0 && burst.yolk.children.every(mark => Math.abs(mark.position.y - 1.204) < 1e-6 &&
+    deckBox.containsPoint(mark.position.clone().setY(1.5))), 'on the flatbed the yolk lies on its deck');
+  burst.dispose();
+}
+
+// Round 2: four separate jerry cans, and a crate of parts with nothing standing upright out of it.
+{
+  const view = createTradeLoadsView();
+  view.update({open: {parts: {trade: {on: true, loads: [{id: 'w', good: 'water', riding: null, at: {x: 0, z: 0, yaw: 0}},
+    {id: 'p', good: 'parts', riding: null, at: {x: 5, z: 0, yaw: 0}}]}}}}, null, 0, null);
+  const [cans, crate] = view.group.children;
+  cans.updateMatrixWorld(true); crate.updateMatrixWorld(true);
+  const each = cans.children.filter(child => child.name === 'jerry-can');
+  equal(each.length, 4, 'the crate of water is four jerry cans');
+  check(each.every(can => can.children.length >= 8), 'each with its body, its pressed cross, its handle and its cap');
+  const boxes = each.map(can => new THREE.Box3().setFromObject(can.children[0]));
+  let gap = Infinity;
+  for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+    const one = boxes[a], two = boxes[b];
+    const apart = Math.max(one.min.x - two.max.x, two.min.x - one.max.x, one.min.z - two.max.z, two.min.z - one.max.z);
+    gap = Math.min(gap, apart);
+  }
+  check(gap > .04, `with gaps between them (at least ${(gap * 100).toFixed(1)} cm)`);
+  check(new Set(CAN_SPOTS.map(spot => spot[2])).size === 4 && new Set(CAN_ROW.map(spot => spot[2])).size === 4, 'each turned a little');
+  const across = each.map(can => can.position.x), deep = each.map(can => can.position.z);
+  check(Math.max(...across) - Math.min(...across) > .6 && Math.max(...deep) - Math.min(...deep) < .1, 'set down, they stand in a row');
+  const car = new THREE.Group(); car.add(new THREE.Mesh(new THREE.BoxGeometry(1.8, .8, 4.4).translate(0, .4, 0)));
+  const riding = createRidingLoads();
+  riding.update(car, {on: true, vehicle: 'car', loads: [{id: 'w', good: 'water', riding: 'car'}]});
+  const aboard = riding.loads.children[0].children.filter(child => child.name === 'jerry-can').map(can => can.position);
+  check(aboard.length === 4 && Math.max(...aboard.map(at => at.x)) - Math.min(...aboard.map(at => at.x)) < .3, 'riding, two by two, to fit the deck');
+  riding.dispose();
+  const names = []; crate.traverse(node => names.push(node.name));
+  check(['gear', 'coil-spring', 'pipe'].every(name => names.includes(name)), 'the crate of parts holds a gear, a coil spring and a pipe');
+  const upright = [], quat = new THREE.Quaternion(), axis = new THREE.Vector3();
+  crate.traverse(node => {
+    if (!node.isMesh || !['CylinderGeometry', 'TubeGeometry'].includes(node.geometry.type)) return;
+    node.getWorldQuaternion(quat); axis.set(0, 1, 0).applyQuaternion(quat);
+    if (Math.abs(axis.y) > .75) upright.push(node.name || node.geometry.type);
+  });
+  equal(upright, [], 'nothing round stands upright out of it');
+  const pipe = crate.getObjectByName('pipe'), pipeBox = new THREE.Box3().setFromObject(pipe), crateBox = new THREE.Box3().setFromObject(crate.children[0]);
+  check(pipeBox.max.x > crateBox.max.x + .05 || pipeBox.min.x < crateBox.min.x - .05, 'the pipe lies out over the rim');
+  view.dispose();
 }
 
 // The windscreen splash: a layer over the 3D view, made only when a splash is first drawn, hidden whenever it is not.
@@ -454,5 +584,20 @@ check(!Object.hasOwn(app.duel.state, 'tradePull'), 'once the outing is over the 
 app.duel.state.tradePull = TRADE.waterPull;
 app.duel.startCampaign({mode: 'duel', car: app.duel.state.car});
 check(!Object.hasOwn(app.duel.state, 'tradePull'), 'and a race never starts with the water\'s pull');
+
+// The yolk is never saved: the next outing starts with a clean car.
+app = readyApp();
+app.duel.featureFlags = flags([...base, 'scablands-radio']);
+assert(app.startOpenRoam());
+app.advance(5);
+job = app.duel.state.arena.worldJob;
+job.open.parts.trade = {...job.open.parts.trade, yolk: {seed: 3, bursts: 2, vehicle: 'car'}};
+app.leaveWorldJob();
+app = readyApp();
+app.duel.featureFlags = flags([...base, 'scablands-radio']);
+assert(app.startOpenRoam());
+app.advance(5);
+equal(app.duel.state.arena.worldJob.open.parts.trade.yolk, null, 'the next outing starts with a clean car');
+app.leaveWorldJob();
 
 console.log(`radio trade: ${checks} checks passed`);

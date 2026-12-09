@@ -111,24 +111,25 @@ windscreen splash (1/5) read as lights or a fault, not as egg; the four cans (3/
 parts (2/5) read as a dynamite plunger. Settled before the code:
 
 - **Eggs burst on the car, in the chase and wide views.** A big jump (a landing from more than 3 m) with eggs riding
-  in the car throws eight bits of shell out of the crate. They fly up and back over about a second, turning, and are
-  gone; they are drawn from the splash's own four-second timer, so nothing new is kept for them. Yolk lands on the car:
-  five matte marks, each a yellow centre in a thin ring of egg white, laid where a ray straight down meets the body,
-  on the rear deck and the back window around the crate. Nothing on them shines or glows. The marks stay in the
-  part's state (`yolk`, a seed and a count of bursts, never saved) until a wash: driving through water at least a
-  quarter deep, which the driving already measures in a river or the muddy hollow (`waterDepth`), says "The water
-  washes the egg off the car." and clears them. The end of the outing also clears them. A second big jump adds five more
-  marks, up to three bursts. On the flatbed the shells fly from its crates and the marks lie on its flat deck around
-  them.
+  in the car throws eight bits out of the crate, mostly shell with a few drops of yolk. They fly up and back over
+  about a second, turning, and are gone; they are drawn from the splash's own four-second timer, so nothing new is
+  kept for them. Yolk lands on the car: five matte marks, each a yellow centre in a ring of egg white with a smear
+  running down from it, laid where a ray straight down meets the body, on the rear deck and the back window around
+  the crate. Nothing on them shines or glows. The marks stay in the part's state (`yolk`, a seed and a count of
+  bursts, never saved) until a wash: driving through water at least a quarter deep, which the driving already
+  measures in a river or the muddy hollow (`waterDepth`), says "The water washes the egg off the car." and clears
+  them. The end of the outing also clears them. A second big jump adds five more marks, up to three bursts. On the
+  flatbed the shells fly from its crates and the marks lie on its flat deck around them.
 - **The screen splash is drawn only in the hood view**, the view that looks out over the bonnet. In the chase and wide
   views there is none. In the hood view it is smaller, matte and partly see-through: three or four splashes, each egg
   white that the road shows through with a yellow yolk in its middle, in flat colour with no glow. The wipers sweep
   three times in the four seconds, and each sweep smears and thins what it crosses. The wipers are drawn short and
   thin from the bottom edge, and only while they sweep. The splashes together never cover more than a third of the
   view.
-- **Four jerry cans.** The crate of water is four separate 20-litre jerry cans standing two by two with gaps between
-  them, each with its handle on top, its cap and the pressed cross on its sides, each turned a little, and no crate
-  around them.
+- **Four jerry cans.** The crate of water is four separate 20-litre jerry cans with gaps between them, each with its
+  handle on top, its cap and the pressed cross on its sides, each turned a little, and no crate around them. Riding,
+  they stand two by two to fit the deck; set down, they stand in a row across, so that all four show from behind the
+  car.
 - **The box of parts** is an open wooden crate with a gear, a coil spring and a length of pipe lying over its rim. No
   rod stands up out of it.
 - **Pictures.** A new sheet from the game's own chase camera, with the same four panels: the loads beside the car,

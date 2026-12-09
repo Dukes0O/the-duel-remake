@@ -73,7 +73,7 @@ import { renderMainView } from './scene-presentation.js';
 import { createSceneLighting } from './scene-lighting.js';
 import { animateScene, syncScene } from './scene-systems.js';
 import {createEmberPot} from './world/ember-pot.js';
-import {createRidingLoads, createWindscreenSplash, eggSplashFrame} from './world/open/looks/trade-loads-look.js';
+import {createRidingLoads, createWindscreenSplash, windscreenSplashFor} from './world/open/looks/trade-loads-look.js';
 import {setSaltFlatsHeatEnabled} from './arena/venues/salt-flats.js';
 import { environmentKey } from './environment-key.js';
 import { createRenderWarmup, compileWarmupPipeline, compileWarmupScene, compileWarmupLighting, guardLightingWarmup, isRenderWarmupEnabled, preparationKey } from './render-warmup.js';
@@ -1466,8 +1466,9 @@ export function attachRenderer(host, app) {
       } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&(!st.onFoot||carry.potOnSeat)&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
       const trade=worldJob?.open?.parts.trade;
       ridingLoads.update(trade?.on === true ? player : null, trade, workVehicleView.deck());
-      // The splash shows only while the outing is being driven: it never outlives the outing on the result screen.
-      windscreenSplash.update(trade?.on === true && trade.driving && st.status === 'racing' && !worldJob.settled ? eggSplashFrame(trade.splash) : null);
+      // The windscreen splash shows only in the hood view while the outing is driven, so it never outlives the outing;
+      // in the chase and wide views the eggs burst on the car itself (the riding loads above).
+      windscreenSplash.update(windscreenSplashFor(trade,{cameraMode:app.cameraMode,status:st.status,settled:worldJob?.settled===true,onFoot:st.onFoot===true},camera.aspect));
       // Where the pot stands on the car, in the world's own metres, for the forge's crane to find it (src/world/forge-look.js).
       // It is forgotten whenever the pot is off the car for any other reason, so that a later job never reads an old place.
       if(emberPot.group.visible&&emberPot.group.parent)world.userData.emberPotAt=world.worldToLocal(emberPot.group.getWorldPosition(emberPotAt));

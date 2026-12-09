@@ -30,6 +30,12 @@ export const tradePull = (loads, vehicle) =>
 // Whether a box of parts rides in the vehicle being driven: the Road Rats smell it (checkpoint-rule.js, arrivalChance).
 export const partsAboard = (loads, vehicle) => ridingIn(loads, vehicle).some(load => load.good === 'parts');
 
+// Yolk on the vehicle after a big jump: the first burst's seed (so earlier marks stay where they landed) and a count of
+// bursts, up to TRADE.yolkBursts. It stays until a wash: water at least TRADE.washDepth deep under the vehicle.
+export const landYolk = (yolk, seed, vehicle) =>
+  ({seed: yolk?.seed ?? seed, bursts: Math.min(TRADE.yolkBursts, (yolk?.bursts ?? 0) + 1), vehicle: yolk?.vehicle ?? vehicle});
+export const washesOff = (yolk, waterDepth) => !!yolk && Number.isFinite(waterDepth) && waterDepth >= TRADE.washDepth;
+
 // The eggs the Timber Road has packed from the store and not yet spent, from Home Ground's own state: the run's cargo
 // and the load being packed for Wren. A timber crate traded at the Sawpit carries its food as its tender until home, so
 // the tender counts. Wren's crates once she has gone are not counted: sending her spends their food from the store.

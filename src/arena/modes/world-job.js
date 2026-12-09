@@ -1373,7 +1373,7 @@ function furnaceHurts(duel, furnace, amount) {
 function tradeViewOf(duel, worldJob, state, landedDrop) {
   const home = worldJob.open.parts.home, encounter = worldJob.open.parts.checkpoints?.encounter;
   return {vehicle: worldJob.vehicle ? worldJob.vehicle.id === 'flatbed' ? 'flatbed' : null : 'car',
-    heading: worldPose(duel, state).heading, landedDrop, burning: !!carEffect(state, 'burning'),
+    heading: worldPose(duel, state).heading, landedDrop, waterDepth: state.waterDepth ?? 0, burning: !!carEffect(state, 'burning'),
     blasts: (state.combat?.bursts ?? []).filter(burst => burst.kind === 'blast').map(({id, x, z}) => ({id, x, z})),
     timberEggs: home?.on ? timberEggs(home) : 0,
     homeBusy: home?.on === true && !!home.prompt, homeRun: !!(home?.timberRun || home?.raid || home?.raidOut),
