@@ -1,8 +1,9 @@
 # RADIO-HOLDOUT-HOME
 
 Built by Claude (cloud session, the radio's fight lane), 9 December 2026, on `cloud/RADIO-HOLDOUT-HOME`, cut from
-`origin/cloud/RADIO-HOLDOUT-RULE` as the director asked, with `origin/integration/wasteland` merged in at f54fd23c1.
-RADIO-HOLDOUT-RULE was not yet in integration at that merge, so this branch carries it; merge the rule first or
+`origin/cloud/RADIO-HOLDOUT-RULE` as the director asked, with `origin/integration/wasteland` merged in at f54fd23c1
+and again at b813b769c, after the director's answers (integration had gained one board commit).
+RADIO-HOLDOUT-RULE was not yet in integration at either merge, so this branch carries it; merge the rule first or
 together. The design is the card's (`docs/board/cards/RADIO-HOLDOUT-HOME.md`, its Design section settled before the
 code and brought up to date after the measurement and the review) and `docs/story/the-radio.md`, sections 5 and 8.2.
 Claude raised seventeen questions, each with a pick. The director answered them on 9 December: every pick stands,
