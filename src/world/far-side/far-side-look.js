@@ -149,14 +149,14 @@ export function createFarGroundMaterial({mouths = [], photos = null} = {}) {
         fc=mix(fc,fTrackColour,fTrack);
         fc=mix(fc,fc*.42,fPuddle);
         diffuseColor.rgb=fc;
-        // How rough each ground is. Rain's own wet ground (src/render/rain-view.js) lays the sheen and mirrors the sky in its
-        // puddles; this keeps to a little less roughness where the ground holds water, and never so smooth that the sun
-        // glints off it (round 2's first look: mud at 0.35 caught the sun as a sheet of white, and its standing water at 0.46
-        // as pale patches like snow).
-        fRough=wGrass*(.84-.06*fBroad.g)+wMud*(.66-.06*fFine.g)+wRock*.72+wBank*.62+wApron*.7;
-        fRough=mix(fRough,.74,fWorn*.8);
-        fRough=mix(fRough,mix(.7,.56,fRut),fTrack*(1.0-fCrown));
-        fRough=mix(fRough,.6,max(fPuddle,fRutWater));
+        // How rough each ground is: matte. Rain's own wet ground (src/render/rain-view.js) lays the sheen and mirrors the grey
+        // sky in its puddles; the sun, low over the valley in the rain, must not glint off the ground itself (round 2's first
+        // looks: mud at 0.35 caught it as a sheet of white, standing water at 0.46 as pale patches like snow, and mud at 0.63
+        // as a tan glare that read as dry sand).
+        fRough=wGrass*(.9-.04*fBroad.g)+wMud*(.84-.04*fFine.g)+wRock*.84+wBank*.82+wApron*.84;
+        fRough=mix(fRough,.86,fWorn*.8);
+        fRough=mix(fRough,mix(.84,.78,fRut),fTrack*(1.0-fCrown));
+        fRough=mix(fRough,.76,max(fPuddle,fRutWater));
         // The relief: each scan's own, the mud's and worn grass's from their light and dark, and the ruts' sides.
         fRel=vec2(0.0);
         ${relief('rock', 'wRock')}${relief('pebbles', 'wBank')}${relief('gravel', 'max(wApron,fTrack*(1.0-fCrown))')}
