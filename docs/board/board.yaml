@@ -589,24 +589,13 @@ tasks:
     flag: "wasteland-town"
     details: "docs/board/cards/TOWN-STORE-RESTORE.md"
 
-  - id: FAR-RAIN
-    title: "Rain: the first anyone has seen out here"
-    owner: "claude-cloud"
-    lane: "UI"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Rain, on branch cloud/FAR-RAIN"
-    needs: ["TUNNEL-TRIAL"]
-    locks: []
-    details: "docs/board/cards/FAR-RAIN.md"
-
   - id: FAR-RAIN-LAPTOP-LOOK
     title: "Rain on the laptop: frame time, colours and the first minute"
     owner: "claude"
     lane: "UI"
     size: "S"
     status: "ready"
-    needs: ["FAR-RAIN"]
+    needs: []
     locks: []
     details: "docs/board/cards/FAR-RAIN-LAPTOP-LOOK.md"
 
