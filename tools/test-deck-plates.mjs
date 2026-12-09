@@ -1,27 +1,23 @@
-// SHIPS-DECKS: still plates, ladders and the night storm (docs/story/ships-in-the-sand.md section 6). Headless.
+// SHIPS-DECKS: still plates, ladders and the night storm (the strand's page is set aside, docs/story/strands-set-aside.md). Headless.
 // The four facts on the card: F at a ladder's foot moves the fighter up; a fall keeps the step's place and puts the fighter on the
 // ground beside the ship; a plate's height matches the job data; the weather `dust-night` changes no rule and no replay.
 import assert from 'node:assert/strict';
-import {readFileSync, existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {Duel} from '../src/game.js';
 import {stepArenaEvent} from '../src/arena/arena-event.js';
 import {createFighter} from '../src/onfoot.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
 import {DECK_PLATES, DECK_LADDERS, DECK_CUES, deckPlate, groundBeside, insideOutline, plateForPlace, routeToLevel} from '../src/world/deck-plates.js';
 import {DUST_NIGHT, dustNightOf, beamHeading} from '../src/world/dust-night.js';
+import {SHIPS_JOBS} from './fixtures/deck-jobs.mjs';
 
 const root = new URL('../', import.meta.url);
 const DT = 1 / 120;
 const flags = {'wasteland-town': true, 'hidden-road': true, arsenal: true};
 
-// The job data as Claude wrote it (section 5); SHIPS-JOBS copies it into src/world/jobs/ships-in-the-sand.js as it stands.
-const page = readFileSync(new URL('docs/story/ships-in-the-sand.md', root), 'utf8');
-const block = page.slice(page.indexOf('## 5. The job list, as data')).match(/```js\n([\s\S]*?)```/)[1];
-const fromPage = new Function(`${block.replace(/^export /gm, '')}\nreturn {SHIPS_JOBS, SHIPS_SIDE_JOBS};`)();
-const jobFile = new URL('src/world/jobs/ships-in-the-sand.js', root);
-const jobSets = [['the story page', fromPage.SHIPS_JOBS]];
-if (existsSync(jobFile)) jobSets.push(['src/world/jobs/ships-in-the-sand.js', (await import(jobFile.href)).SHIPS_JOBS]);
-const jobById = id => fromPage.SHIPS_JOBS.find(job => job.id === id);
+// The job data as Claude wrote it, kept word for word in tools/fixtures/deck-jobs.mjs.
+const jobSets = [['the job data', SHIPS_JOBS]];
+const jobById = id => SHIPS_JOBS.find(job => job.id === id);
 
 // Pure sim files: no DOM, no Three.js, nothing from src/app.js.
 for (const file of ['src/world/deck-plates.js', 'src/world/dust-night.js', 'src/world/jobs/steps/onfoot.js']) {

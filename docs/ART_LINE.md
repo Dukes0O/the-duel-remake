@@ -349,7 +349,7 @@ on each side, and check that an open seat has supports underneath its photograph
   photo laid straight on, so that it shows bare metal where the canvas stops. Build the cloth as one
   draped surface from its hanging edge up to the crown, drawn in to the tank at that edge. Close the
   ends with the end photos as thin traced plates. Flat slabs of cloth standing beside a tank fail from
-  every angle. See `town-peace-props.py`.
+  every angle.
 - **Choosing a vehicle's size.** Measure the same height on the side and front photos. Their ratio
   gives the width that goes with a length. The tanker's invented 11.2 m made its end photos 40% too
   narrow for its height, which squashed the goggles and tilted the look of everything.
@@ -987,6 +987,60 @@ on each side, and check that an open seat has supports underneath its photograph
 - **A thing a scenario moves keeps its height.** A job's movers carry their own floor height. Moved along the ground
   without it, the furnace sank into a rise; the car, moved by its road distance with the game stopped, sank as well.
   Carry the height with the move, or move a camera in place of the car.
+
+### A car, whole, before any detail (CAR-RECIPE, 8 December 2026)
+
+Gratian took one look at the McLaren F1 and called it garbage. Every check had passed: the triangle budget, the lamps,
+the damage, the grounding. None of them compared the car with a McLaren F1. Its axles had been fitted to a wrong
+wheelbase, its roof was a bubble, its lamps were flat decals, its skirts floated and its wheels were toy-sized.
+A car is built and judged whole first, the same way a person is (the next section).
+
+**Judge the whole car at the cameras the player uses, against photographs.** The nearest camera is the menu's
+three-quarter view; the one a player watches longest is the chase camera. Put photographs of the real car beside the
+game's pictures at both, and at a square side view, a front three-quarter and a rear three-quarter. Judge against
+the photographs, never against a description or an earlier model. `tools/scenarios/car-whole-look.mjs` takes the five
+pictures for any car (`CAR_WHOLE_CARS`), and `tools/art/car-whole-sheet.py` lays photographs, before and after on one
+sheet. The photographs are licensed to share alike, so a sheet that carries them stays outside the public repository
+(the tool stops rather than write one there); the sheet committed beside the review shows the game's pictures only.
+
+**The order of work.** First the things that make a car read from across a room: proportions, stance, ride height,
+the wheels' size and place in the arches, the glass, the lights and the shut lines. Surfaces come next (a crease, a
+flat flank, a sharp tail corner). Small parts come last. Time spent on a part while the wheelbase is wrong is
+wasted.
+
+**The measuring check.** `tools/test-car-whole.mjs` measures every car that follows a real one, as drawn, against
+the maker's published sizes: length, height, the body's width (mirrors left out), wheelbase, both tracks, and each
+wheel's diameter worked out from its tyre size. A car not yet rebuilt is in the check's list of expected failures with
+the card that rebuilds it. The list may only shrink: the check fails when a listed car starts to pass, so it is taken
+off. The collision box is a race rule and is never changed to fit a drawing; a narrower real car simply sits inside it.
+
+**Someone other than the builder scores the car,** from the pictures alone: a reviewer shown the photographs and the
+game's pictures, never the code or the builder's notes. The reviewer gives a percentage for each view and one for the
+car as the player sees it (menu and chase count most), then the five worst faults against the photographs, worst
+first, and anything the round made worse. A car is done at 95 per cent as the player sees it, at the nearest
+camera, with no endless rounds: when another round no longer raises the score, the builder puts what is left on a
+card.
+
+**Drawing a car in code (`src/car-body.js`).** The old F1 was drawn from boxes and panels and had no closed skin.
+`loftSkin` lofts the body through stations along its length (each gives the sill, the widest point, the shoulder and the
+roof at that point), with smooth curves between them, real wheel wells cut by the arches and closed ends. Then:
+
+- Draw glass, lamps, vents and grilles as `region`s: an outline in a side, top or front view cuts the skin's triangles
+  cleanly along the outline, with an optional dark frame inset from its edge. Marking whole triangles instead gave
+  staircase edges.
+- Press a recess (an intake, a lamp pod) a short way into the skin with `press`, eased to nothing at its edge. A deep
+  press along the normals of a curved nose folded the surface into an X; draw a deep mouth as a dark region instead.
+- Place small parts from the skin, not from numbers: the F1's headlamps are found by a ray from ahead and set on the
+  surface they hit, at its angle.
+- `roadWheel` builds a wheel from the real tyre size (section, aspect, rim): the rim fills the tyre to its bead, and a
+  raised lip shines at its edge. The old F1's wheels were toy-sized, with small rims.
+- A car's drawing changes no race rule. The physics, the collision box and every replay stay as they were.
+
+Faults found in the F1's rounds, the costliest first: a tail drawn as a panel with lamps on it, where the real car has a
+full black band holding four round lamps under a sharp deck shelf; a side scoop drawn as a box on the flank, where the
+real one runs along the door into a deep intake; flat lamp slits on top of the wings, where the real lamps sit in
+teardrop pods in the wings' fronts; swollen flanks with dents in them, where the real car is taut and flat (still the
+F1's worst fault after round 1).
 
 ### A person, whole, before any detail (Kyle, 8 December 2026)
 

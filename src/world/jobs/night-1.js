@@ -9,7 +9,7 @@ import {HOT_DELIVERY_WAYS, routeFor, nearestOnLine, sliceLine, roadWay} from '..
 import {createJob} from './job-engine.js';
 import {BRAND_RULE} from './brand-rule.js';
 import {NIGHT_2_SITES as town, night2Point} from './night-2-sites.js';
-import {EVERBURN_JOBS} from './everburn.js';
+import {FIRST_NIGHT_PLACES as firstNight} from '../../story/chapter-places.js';
 import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, NIGHT_1_BRIDGE_WARNING, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
@@ -17,7 +17,6 @@ import {freshNight1Pot, night1RoadAt, NIGHT_1_ROAD_RISK} from './night-1-rule.js
 import {thingPoint} from '../../town/town-world-things.js';
 import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO, NIGHT_1_ROAD_HINT, NIGHT_1_ROAD_HEADING} from '../../story/night-1-guidance.js';
 import {EMBER_RULE} from './ember-rule.js';
-const hot = EVERBURN_JOBS[0].steps[0];
 const place = (id, p, radius = 25) => ({id, position: night2Point(p.x, p.z), radius});
 const point = p => p.position ?? p;
 const east = ROAD_NET.road('east-road');
@@ -44,7 +43,7 @@ const lamp = {...place('night-1-gate-lamp', {x: town.gate.x + 8, z: town.gate.z 
 lamp.smotherFoot = night2Point(lamp.position.x + .4, lamp.position.z - .8);
 const home = {...place('night-1-town-gate', town.carHome.position, 12), name: 'Tin Town gate'};
 export const NIGHT_1_ID = 'story-night-1';
-export const NIGHT_1_SITES = {diner, dinerDoor, dotWindow, oven, ovenMouth, hearth, lamp, home, bridge: place('night-1-bridge', bridge), yard: hot.pickup.place};
+export const NIGHT_1_SITES = {diner, dinerDoor, dotWindow, oven, ovenMouth, hearth, lamp, home, bridge: place('night-1-bridge', bridge), yard: firstNight.cinder.place};
 const washBed = routeFor(HOT_DELIVERY_WAYS.find(w => w.id === 'river-bed').legs,
   {start: LAND.yard, destination: home.position, land: LAND, net: ROAD_NET});
 // Leave the gorge on the Steps' marked crossing. A straight arrow to town
@@ -67,11 +66,11 @@ const washDanger = {
 };
 const boneRoad = routeFor([{road: 'mall-road'}, {road: 'mall-boneyard-road', until: 'south-ford'},
   {to: 'south-ford'}, {road: 'mall-boneyard-road', from: 'south-ford', until: 'boneyard'}],
-  {start: point(hot.pickup.place), destination: dinerAt, land: LAND, net: ROAD_NET});
+  {start: point(firstNight.cinder.place), destination: dinerAt, land: LAND, net: ROAD_NET});
 // Every choice leaves Cinder's back gate. Go around the outside of the
 // yard before joining the northbound Mall road; never turn through its wall.
-const gateBeyond = {x: hot.carStart.x + Math.sin(hot.carStart.heading) * 100,
-  z: hot.carStart.z + Math.cos(hot.carStart.heading) * 100, radius: 8};
+const gateBeyond = {x: firstNight.carStart.x + Math.sin(firstNight.carStart.heading) * 100,
+  z: firstNight.carStart.z + Math.cos(firstNight.carStart.heading) * 100, radius: 8};
 const mallStart = ROAD_NET.road('mall-road').points[0];
 const mallLength = Math.hypot(mallStart.x - LAND.yard.x, mallStart.z - LAND.yard.z);
 const mallBeyond = {x: LAND.yard.x + (mallStart.x - LAND.yard.x) / mallLength * 150,
@@ -104,7 +103,7 @@ const driveName = id => id === 'return-yard' ? 'Cinder at the yard' : id === 'bo
 const drive = (id, points, next, extra = {}) => ({id, kind: 'night-1-drive', ember: EMBER_RULE,
   path: points.map((p, i) => ({...place(id + '-' + i, point(p), p.radius ?? extra.pathRadius ?? 35),
     name: p.name ?? driveName(id), ...(p.bankLane ? {bankLane: true} : {})})), destination: home, radius: 12,
-  braziers: hot.braziers, townGate: town.gateOutside, then: next, what: 'Carry the fire to Tin Town.', ...extra});
+  braziers: firstNight.braziers, townGate: town.gateOutside, then: next, what: 'Carry the fire to Tin Town.', ...extra});
 export function night1Job(seed, {dotFriend = false} = {}) {
   const before = sliceLine(east.points, 0, along - 145).slice(1);
   const after = sliceLine(east.points, along + 145, 1e9).slice(1);
@@ -134,8 +133,8 @@ export function night1Job(seed, {dotFriend = false} = {}) {
     home: bridgePoint(175, side * 22),
   }));
   const eastPursuit = {pursuit, pursuitStart: bridgePoint(115), direction: {tx, tz}};
-  const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...hot.bridgeAsh, exitX: tx, exitZ: tz,
-    gaps: hot.bridgeAsh.gaps.map((gap, index) => ({...gap, halfLength: 6 + index})),
+  const bridgeRun = {bridge: true, bridgeCentre: bridge, bridgeAsh: {...firstNight.bridgeAsh, exitX: tx, exitZ: tz,
+    gaps: firstNight.bridgeAsh.gaps.map((gap, index) => ({...gap, halfLength: 6 + index})),
     warningSeconds: 1.5, warningText: 'Cinder (radio): ' + NIGHT_1_BRIDGE_WARNING},
     bridgeStart: entry, barriers: banks, rails,
     lentWeapon: 'flamethrower'};
@@ -145,7 +144,7 @@ export function night1Job(seed, {dotFriend = false} = {}) {
     index === 0 ? gap : {...gap, ...bridgePoint(index === 1 ? -22 : 46)})};
   return {id: NIGHT_1_ID, name: 'Carry it in', title: 'Carry it in', yard: true, startsAtOnce: true, seed,
     dotFriend, steps: [
-      {...talk('note'), carStart: hot.carStart},
+      {...talk('note'), carStart: firstNight.carStart},
       {...talk('gate'), branches: {east: 'east-road', wash: 'wash-road', boneyard: 'boneyard-road'}},
       drive('east-road', before, 'bridge'), talk('bridge'),
       drive('cross-bridge', bridgePath, 'east-home', {...bridgeRun, bridgeAsh: crossBridgeAsh, eastPursuit, pathRadius: 14}),
@@ -167,13 +166,13 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       reach('dot-oven', {...ovenMouth, name: "Dot's oven"}, 'give-dot', "Get out and walk to Dot's oven. It stands outside the diner, on the road side."),
       talk('give-dot', 'bone-home'), talk('promise-dot', 'bone-home'), talk('pass-dot', 'bone-home'),
       drive('bone-home', boneHome, 'walk-hearth', {scavengers, stopAtDestination: true, townArrival: true}),
-      drive('return-yard', [point(hot.pickup.place)], 'reserve', {yardArrival: hot.pickup.place, what: 'The fire in the pot has gone out. Drive back to Cinder at the yard.', reserveTrip: true}),
-      talk('reserve'), drive('reserve-home', (roadWay(point(hot.pickup.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true, townArrival: true}),
+      drive('return-yard', [point(firstNight.cinder.place)], 'reserve', {yardArrival: firstNight.cinder.place, what: 'The fire in the pot has gone out. Drive back to Cinder at the yard.', reserveTrip: true}),
+      talk('reserve'), drive('reserve-home', (roadWay(point(firstNight.cinder.place), home.position) ?? east.points).slice(1), 'walk-hearth', {reserveTrip: true, stopAtDestination: true, townArrival: true}),
       reach('walk-hearth', hearth, 'hearth', 'Get out of the car and carry the pot to the hearth.'),
       talk('hearth'), {id: 'tip-hearth', kind: 'night-1-hearth', hearth, then: 'count', what: 'Tip the red lumps gently into the hearth.'},
       talk('count'), talk('pie', 'moss'), talk('moss'), talk('lamp'),
       talk('company', 'light-gate'),
-      {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth, hearthFront: hearth, places: [lamp], braziers: hot.braziers, then: 'walkers',
+      {id: 'light-gate', kind: 'night-1-lamp', brand: true, hearth, hearthFront: hearth, places: [lamp], braziers: firstNight.braziers, then: 'walkers',
         what: 'Carry the brand to the gate lamp and stand in the circle around it.'},
       {id: 'carried-in', kind: 'night-1-carried', hearth, hearthFront: hearth, then: 'close'},
       talk('walkers'), talk('close', 'done'),
@@ -231,7 +230,7 @@ export function enterNight1(worldJob, carAt) {
   if (step.kind === 'night-1-drive') {
     if (carAt) step.pathStart = {...carAt};
     if (step.id === 'return-yard' && carAt) {
-      const points = roadWay(carAt, point(hot.pickup.place));
+      const points = roadWay(carAt, point(firstNight.cinder.place));
       if (points?.length > 1) step.path = points.slice(1).map((p, i) => ({...place('return-yard-' + i, p, 35), name: 'Cinder at the yard'}));
     }
     step.pot = structuredClone(chapter.pot);
@@ -267,7 +266,7 @@ export function enterNight1(worldJob, carAt) {
   }
   let cast = [], focus;
   const person = (id, p, figure = id) => ({id, figure, position: night2Point(p.x, p.z), yaw: 0});
-  if (['note', 'gate', 'reserve'].includes(step.id)) cast = [person('cinder', hot.pickup.figure.position)];
+  if (['note', 'gate', 'reserve'].includes(step.id)) cast = [person('cinder', firstNight.cinder.figure.position)];
   else if (step.id === 'bridge') {
     const hit = ROAD_NET.nearest(bridge.x, bridge.z);
     const a = hit.road.points[hit.index], b = hit.road.points[hit.index + 1];
@@ -290,7 +289,7 @@ export function enterNight1(worldJob, carAt) {
       person('cinder', {x: town.hearth.position.x - 4, z: town.hearth.position.z + 3})];
   // Standing people remain present between conversations. Their collision bodies
   // follow these same simulation positions, never a renderer's pose.
-  const residents = [person('cinder', hot.pickup.figure.position), person('dot', dinerAt),
+  const residents = [person('cinder', firstNight.cinder.figure.position), person('dot', dinerAt),
     person('auntie-solder', town.auntie.position), person('moss', {x: town.hearth.position.x + 5, z: town.hearth.position.z + 1})];
   cast.push(...residents.filter(person => !cast.some(present => present.id === person.id)));
   worldJob.storyPeople = createStoryPeople(cast);
@@ -309,7 +308,7 @@ export function enterNight1(worldJob, carAt) {
   worldJob.solidGrid?.setWalkingCamp(NIGHT_1_WALK, state => night1WalkVisible(state, worldJob),
     id => id !== 'dot' || chapter.route === 'boneyard');
   focus = cast.find(p => p.id === step.scene?.lines?.[0]?.speaker)?.position ?? cast[0]?.position;
-  chapter.camera = step.kind === 'talk' && focus ? talkCamera(focus, carAt ?? hot.carStart) : null;
+  chapter.camera = step.kind === 'talk' && focus ? talkCamera(focus, carAt ?? firstNight.carStart) : null;
   if (step.id === 'walkers') chapter.camera = town.tower;
   if (step.id === 'tracks') {
     const p = NIGHT_1_SITES.washTracks.position;
@@ -324,7 +323,7 @@ export function enterNight1(worldJob, carAt) {
 export function followNight1Road(worldJob, here) {
   const chapter = worldJob.night1, job = worldJob.job, step = job.steps[job.stepIndex];
   if (!chapter || step?.kind !== 'night-1-drive' || step.reserveTrip || step.escape) return null;
-  const route = night1RoadAt(here, chapter.route, NIGHT_1_WAYS, hot.pickup.place, home);
+  const route = night1RoadAt(here, chapter.route, NIGHT_1_WAYS, firstNight.cinder.place, home);
   if (!route) return null;
   chapter.pot = structuredClone(job.stepState.pot ?? chapter.pot);
   chapter.route = route;

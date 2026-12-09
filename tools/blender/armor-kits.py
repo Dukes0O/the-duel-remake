@@ -22,7 +22,8 @@ SIZES = {
     'titan_monster': (2.80, 5.20, 3.60),
     'koenigsegg_jesko': (2.10, 4.95, 1.25),
     'ferrari_enzo': (2.04, 4.70, 1.15),
-    'mclaren_f1': (2.00, 4.28, 1.14),
+    # CAR-RECIPE: the F1 is drawn at the real car's width, 1.82 m (its collision box stays 2.00 by 4.28).
+    'mclaren_f1': (1.82, 4.28, 1.14),
     # The body's height; the Bolide's wing stands above the kit.
     'bugatti_bolide': (2.06, 4.82, 1.05),
     # The 1966 Sirena (SIRENA-KIT): its model is built in code (src/sirena-vehicle.js), so the shell comes from the

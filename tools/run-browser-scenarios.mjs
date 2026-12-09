@@ -81,7 +81,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['everburn','rescue-','fire-finish','fire-view','map-finish','map-view','tunnel-trial'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
   {prefixes:['track-kits','track-review'], paths:['src/track-kits.js','src/track-script.js','src/track-script-scene.js','src/track-script-course.js']},
   {prefixes:['enzo-look'], paths:['src/enzo-vehicle.js']},
-  {prefixes:['mclaren-f1-look'], paths:['src/mclaren-f1-vehicle.js']},
+  {prefixes:['car-whole-look'], paths:['tools/vehicle-art-check.js','src/mclaren-f1-vehicle.js']},
   {prefixes:['skyline-audio'], paths:['src/skyline-vehicle.js','src/audio.js']},
   {prefixes:['earned-cars'], paths:['src/earned-cars-ui.js','src/unlock-vehicles.js']},
   {prefixes:['skin-waste'], paths:['src/paint-finish-look.js','src/vehicle-paint.js','src/paint-presets.js']},
@@ -362,6 +362,7 @@ export const PICTURE_ONLY_SCENARIOS = Object.freeze([
   'art-source-current', 'art-source-hands', 'art-source-rustwall',   // ART-SRC-CREW, ART-SRC-HANDS, ART-SRC-RUSTWALL
   'arms-skin-look',                                                  // PEOPLE-ARMS-SKIN
   'arena-fuel-look',                                                 // SCRAPDOME-TANKER-FIX
+  'car-whole-look',                                                  // CAR-RECIPE
   'deep-look',                                                       // DEEP-LOOK, DEEP-WATER
   'eifel-c5-views', 'eifel-scenery-views',                           // EIFEL-CROWN-C5, EIFEL-CROWN-C4
   'heli-skin-view',                                                  // SKIN-VIEW
@@ -375,7 +376,6 @@ export const PICTURE_ONLY_SCENARIOS = Object.freeze([
   'look-iron-line',                                                  // IRON-LINE-LOOK-4
   'look-radio-hill',                                                 // OPEN-LOOK-RADIO-HILL
   'look-rats-nest',                                                  // OPEN-LOOK-RATS-NEST
-  'mclaren-f1-look',                                                 // EARN-CAR-2
 ]);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;
 

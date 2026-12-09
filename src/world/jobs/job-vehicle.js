@@ -1,4 +1,4 @@
-// SHIPS-DECKS: the job-level `vehicle` field (docs/story/ships-in-the-sand.md section 6). A job picks what the player drives:
+// SHIPS-DECKS: the job-level `vehicle` field (the strand is in docs/story/strands-set-aside.md). A job picks what the player drives:
 //   'tow-rig' (or {id, loadKg, tankL})       a town work vehicle, run by TOWN-VEHICLES (src/town/work-vehicles.js) as before;
 //   {oneOf:[cars], lendIfNone, lendLineId}   one of the player's own garage cars: the car they have chosen if it is in the list,
 //                                            else the first of the list they own; with none of them, `lendIfNone` is lent for

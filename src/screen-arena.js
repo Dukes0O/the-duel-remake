@@ -2,7 +2,7 @@ import {chapterById, chapterForJob, chapterLabel} from './story/chapters.js';
 import {amendsProgress, tinTownGateShut} from './world/open/tin-town-exile.js';
 import {EXILE_CAMP} from './world/tin-town-exile-places.js';
 import {keyboardControlName} from './control-text.js';
-import {captionWithControls} from './story/story-lines.js';
+import {captionWithControls, captionText} from './story/story-lines.js';
 import {helpBindingName, renderControlText} from './controls-help.js';
 import {AMBUSH_RULES} from './arena/modes/ambush-alley.js';
 import {arenaTeams} from './arena/arena-event.js';
@@ -275,10 +275,13 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
       description: chapter.resultCards?.unfinished ?? `You left ${chapterLabel(chapter)} unfinished.`,
       metrics: '', extra: '', actions: action('BACK TO THE YARD', 'arena-yard', true) + action('MAIN MENU', 'menu')};
     const storyIndex = EVERBURN_JOBS.findIndex(item => item.id === job?.id);
-    // Only an authored Everburn chapter can follow a rider fight.
-    const jobIndex = arena.worldJob?.riderFight ? storyIndex : Math.max(0,storyIndex);
-    // A notice-board job has no next job: it ends at BACK TO THE YARD.
-    const candidate = won && jobIndex >= 0 && job?.run !== true && !sideJobKey(job) ? EVERBURN_JOBS[jobIndex + 1] : null;
+    // The Everburn's own jobs: its six, its notice-board jobs, the gas runs and the field battle. Any other job gets its own
+    // heading and the plain captions, and never the Everburn's next job (STORY-EVERBURN-UNHOOK).
+    const everburnJob = storyIndex >= 0 || sideJobKey(job) !== null || job?.storyId === 'everburn';
+    // Only one of the Everburn's six jobs has a next job (a rider fight follows one only when it is one of them). A
+    // notice-board job has none: it ends at BACK TO THE YARD.
+    const candidate = won && storyIndex >= 0 && job?.run !== true ? EVERBURN_JOBS[storyIndex + 1] : null;
+    const captionFor = id => everburnJob ? EMBER_CAPTIONS[id]?.text : captionText(id);
     const next = candidate && REMADE_EVERBURN_JOBS.includes(candidate.id) ? candidate : null;
     const awaitingRemake = won && candidate && !next && REMADE_EVERBURN_JOBS.includes(job?.id);
     // RUN-GAS: a gas run says where the Ash Men stand now, and how many runs have arrived.
@@ -287,7 +290,7 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     // TOWN-FIRE-JOB: a fire call's line follows what was saved.
     const lineId = bellows ? bellowsClosingLineId(bellows.bellows) : arena.worldJob?.fireResult?.lineId ?? job?.resultLineId ?? job?.steps?.at(-1)?.arrivalLineId ?? job?.steps?.at(-1)?.wonLineId;
     const storyLine = lineId ? renderControlText(
-      captionWithControls(lineId, job?.captions?.[lineId] ?? EMBER_CAPTIONS[lineId]?.text), promptOptions, state.onFoot) : null;
+      captionWithControls(lineId, job?.captions?.[lineId] ?? captionFor(lineId)), promptOptions, state.onFoot) : null;
     // FIELD-BATTLE-ASH: the battle's result says in one sentence which ending it was.
     const riderOutcome = result.reason === 'rider-fight-lost' && arena.worldJob?.job?.storyMarks?.riderFight?.outcome;
     const riderLine = riderOutcome && (job?.riderResultLines?.[riderOutcome] ||
@@ -311,8 +314,8 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     // EVERBURN-PLAY-FIXES: the story lines said as the job was decided, in order, "Who: words", above the result line. A line the result
     // line already shows is not said twice.
     const closing = won ? [...new Set((arena.worldJob?.endLines ?? []).filter(line => line.lineId !== lineId &&
-      !(EMBER_CAPTIONS[line.lineId]?.text && description.includes(renderControlText(
-        captionWithControls(line.lineId, EMBER_CAPTIONS[line.lineId].text), promptOptions, state.onFoot)))).map(line => renderControlText(line.controlText ?? captionWithControls(line.lineId, line.text), promptOptions, state.onFoot)))] : [];
+      !(captionFor(line.lineId) && description.includes(renderControlText(
+        captionWithControls(line.lineId, captionFor(line.lineId)), promptOptions, state.onFoot)))).map(line => renderControlText(line.controlText ?? captionWithControls(line.lineId, line.text), promptOptions, state.onFoot)))] : [];
     const rewards = won && result.settlementSaved ? metric('SCRAP EARNED', `+${Number.isSafeInteger(result.scrapEarned) ? result.scrapEarned : 0}`, true) : '';
     if (worldJob?.townSaveStale) return {
       eyebrow: 'THE TOWN', title: escapeHTML(String(job?.name ?? 'TOWN JOB').toUpperCase()),
@@ -320,7 +323,7 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
       actions: action('TRY AGAIN', 'world-job-retry', true) + action('BACK TO THE YARD', 'arena-yard') + action('MAIN MENU', 'menu'),
     };
     const item = won && result.settlementSaved ? (result.weaponEarned || result.placeFound || result.findEarned) : null;
-    return {eyebrow: job?.eyebrow ?? 'THE EVERBURN', title: escapeHTML(String(job?.name ?? 'WORLD JOB').toUpperCase()), description: `${description}${haulSentence ? ` ${haulSentence}` : ''}${fireSentence ? ` ${fireSentence}` : ''}${townSentence ? ` ${townSentence}` : ''}${townSaveSentence}${emberSentence ? ` ${emberSentence}` : ''}${brandSentence ? ` ${brandSentence}` : ''}${bellowsSentence ? ` ${bellowsSentence}` : ''}${gasSentence ? ` ${gasSentence}` : ''}${awaitingRemake ? ' The next job is being made.' : ''}`, closing,
+    return {eyebrow: job?.eyebrow ?? (everburnJob ? 'THE EVERBURN' : 'THE SCABLANDS'), title: escapeHTML(String(job?.name ?? 'WORLD JOB').toUpperCase()), description: `${description}${haulSentence ? ` ${haulSentence}` : ''}${fireSentence ? ` ${fireSentence}` : ''}${townSentence ? ` ${townSentence}` : ''}${townSaveSentence}${emberSentence ? ` ${emberSentence}` : ''}${brandSentence ? ` ${brandSentence}` : ''}${bellowsSentence ? ` ${bellowsSentence}` : ''}${gasSentence ? ` ${gasSentence}` : ''}${awaitingRemake ? ' The next job is being made.' : ''}`, closing,
       metrics: rewards + (run ? metric('THE ASH MEN', escapeHTML(String(run.word).toUpperCase())) + metric('GAS RUNS', String(run.runs)) : '') + (item ? metric(result.placeFound ? 'PLACE FOUND' : 'FOUND', escapeHTML(String(item).replaceAll('-', ' ').toUpperCase())) : ''),
       extra: '', actions: won ? (job?.run === true ? action(job.routineRun ? (result.routineSaveIssue ? 'TRY SAVING AGAIN' : 'BACK TO THE HEARTH') :
           'DRIVE ANOTHER RUN', 'world-job-retry', true) : next ? action(`NEXT JOB: ${next.name.toUpperCase()}`, 'ember-next-job', true) : '') +

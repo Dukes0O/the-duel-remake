@@ -7,7 +7,7 @@
 import {furnaceMarks} from './furnace-sightings.js';
 import {escortCarStart} from './steps/escort.js';
 import {GAS_LOAD_RULE, GAS_LOAD_LINES, GAS_RAID_LINES, GAS_FLASH_LINE, GAS_DRY_LINE} from './gas-load-rule.js';
-import {EMBER_RULE, SALT_RIDERS, bedMistFor, bridgeAshPlan} from './ember-rule.js';
+import {EMBER_RULE, SALT_RIDERS, bedMistFor} from './ember-rule.js';
 import {riverFor} from '../scablands-regions.js';
 import {bessRest} from '../boneyard-wrecks.js';
 import {HOT_DELIVERY_WAYS, routeFor, sliceLine} from '../scablands-ways.js';
@@ -15,7 +15,7 @@ import {LAND} from '../scablands-names.js';
 import {tinTownGateFor} from '../tin-town-gate.js';
 import {ROAD_NET, roadNet, roadPointFrom} from '../scablands-road.js';
 import {scablandsSurfaceHeightAt, scablandsFloorsAt} from '../scablands-ground.js';
-import {yardPlan} from '../scablands-yard-look.js';
+import {FIRST_NIGHT_PLACES, firstNightPlaces} from '../../story/chapter-places.js';
 import {brandSites} from './brand-sites.js';
 import {BRAND_LINES} from './brand-rule.js';
 import {BELLOWS_RULE, BELLOWS_LINES, bellowsFootStart, bellowsWreckRoute} from './bellows-rule.js';
@@ -32,28 +32,13 @@ export function buildEverburn(land) {
   const carStart = (point, toward) => Object.freeze({x:point.x, z:point.z, heading:Math.atan2(toward.position.x - point.x, toward.position.z - point.z)});
   const marks = furnaceMarks(land);
 
-  const yard = place('yard-gate', land.yard), tinTown = place('tin-town', at('tin-town'), 18);
-  const boneyard = place('boneyard', at('boneyard'), 18), mall = place('dead-mall', at('dead-mall'), 14);
-  const well = place('everburn', at('everburn'), 18), safeRoad = place('safe-road', at('safe-road'), 16);
+  // The yard, Cinder, the car's start, the braziers and the Girder Bridge's ash are shared with Night 1, so they live in a table of
+  // their own (src/story/chapter-places.js) and are read from there.
   const net = land === LAND ? ROAD_NET : roadNet(land), eastRoad = net.road('east-road');
-  const gate = yardPlan(net.roads).gate;
-  const forward = {x:Math.sin(gate.bearing), z:Math.cos(gate.bearing)};
-  const gatePoint = at('yard', gate.x, gate.z);
-  const gateStart = at('yard', gate.x - forward.x * 40, gate.z - forward.z * 40);
-  // The stop, Cinder and her brazier share the road's line through the gate.
-  const pickupAt = at('yard', gate.x - forward.x * 16, gate.z - forward.z * 16);
-  const cinderAt = {x:pickupAt.x - forward.z * 4, z:pickupAt.z + forward.x * 4};
-  const yardBrazierAt = {x:cinderAt.x - forward.x * 6 - forward.z * 4, z:cinderAt.z - forward.z * 6 + forward.x * 4};
-  const beside = (from, toward) => {
-    const dx = toward.x - from.x, dz = toward.z - from.z, length = Math.hypot(dx, dz) || 1;
-    return {x:from.x + dz / length * 9, z:from.z - dx / length * 9};
-  };
-  const brazier = (id, point) => Object.freeze({id, position:Object.freeze({
-    x:point.x, y:scablandsSurfaceHeightAt(point.x, point.z), z:point.z,
-  })});
-  const braziers = path(brazier('yard-brazier', yardBrazierAt),
-    brazier('halfway-brazier', beside(safeRoad.position, tinTown.position)),
-    brazier('wash-brazier', at('the-wash')));
+  const shared = land === LAND ? FIRST_NIGHT_PLACES : firstNightPlaces(land, net);
+  const {yard, tinTown, safeRoad, braziers} = shared;
+  const boneyard = place('boneyard', at('boneyard'), 18), mall = place('dead-mall', at('dead-mall'), 14);
+  const well = place('everburn', at('everburn'), 18);
   const wellRaidersHold = place('everburn-well-raiders-hold', at('everburn', -2, -1), 8);
   const wellRaiderEntries = Object.freeze([[0, 64], [64, 0], [0, -64], [-64, 0]]
     .map(([dx, dz], index) => place(`everburn-well-raiders-${index + 1}`, at('everburn', dx, dz), 8)));
@@ -215,11 +200,11 @@ export function buildEverburn(land) {
       // moves to the nearest brazier (the yard gate, or the halfway camp once passed), where a stop gives a fresh scoop.
       steps:[step('carry',{what:"Carry Cinder's ember pot to Tin Town.", load:'everburn-ember-pot', origin:yard, destination:forge, radius:forge.radius, stopAtDestination:true,
         arrivalHold:Object.freeze({seconds:9, catchAt:5}),
-        carStart:carStart(gateStart, place('east-gate', gatePoint)),
-        pickup:Object.freeze({place:place('cinder', pickupAt, 6), figure:place('cinder-figure', cinderAt), radius:6, lines:Object.freeze(['story.ember.cinder.pickup.1', 'story.ember.cinder.pickup.2', 'story.ember.cinder.pickup.3'])}),
+        carStart:shared.carStart,
+        pickup:Object.freeze({place:shared.cinder.place, figure:shared.cinder.figure, radius:6, lines:Object.freeze(['story.ember.cinder.pickup.1', 'story.ember.cinder.pickup.2', 'story.ember.cinder.pickup.3'])}),
         bessGreeting:bessRest(land), safePoints:path(safeRoad), braziers, ember:EMBER_RULE, coldRegions:Object.freeze({'salt-pan':1.5}),
         bedMist:Object.freeze(bedMistFor(riverFor(land))),
-        bridgeAsh:Object.freeze(bridgeAshPlan(at('girder-bridge'), net, at('the-steps'))),
+        bridgeAsh:shared.bridgeAsh,
         burnable:true, spillLineId:'story.ember.cinder.4',
         barriers:path(ashBarricade1, ashBarricade2), waitingActors:ashRiders, furnaceRiders, scout, saltRiders,
         saltPost:Object.freeze({...saltPost, name:'The salt lean-to'}), saltRidge:at('ridge'),

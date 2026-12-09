@@ -9,6 +9,7 @@ import {RIVER_LAND, riverDepthAt, stepsWayFor} from '../src/world/scablands-regi
 import {createRiverDraw} from '../src/world/scablands-draw.js';
 import {GAS_RUN_PATHS} from '../src/world/jobs/gas-run.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
+import {FIRST_NIGHT_PLACES, firstNightPlaces, CHAPTER_CLEAR_PLACES, CHAPTER_CLEAR_STARTS} from '../src/story/chapter-places.js';
 import {SCARPS, scarpsFor} from '../src/world/scablands-scarps.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {clearedFixedThings, clearedLoneBoulder, thingSolids, thingSolidGrid, realismThingsData, thingLandmarkLines} from '../src/world/scablands-things.js';
@@ -1040,4 +1041,28 @@ test('small things remain on ways away from roads', () => {
     }
   }
   assert.ok(found, 'a named way retains small things');
+});
+
+// STORY-EVERBURN-UNHOOK: the places Night 1 shares with the Everburn's first job live in a table of their own, with no value
+// changed, and the chapters' places are kept clear of things beside the Everburn's.
+test('the shared places are the places of the Everburn\'s first job', () => {
+  const hot = EVERBURN_JOBS[0].steps[0];
+  assert.deepEqual(FIRST_NIGHT_PLACES.carStart, hot.carStart);
+  assert.deepEqual(FIRST_NIGHT_PLACES.cinder.place, hot.pickup.place);
+  assert.deepEqual(FIRST_NIGHT_PLACES.cinder.figure, hot.pickup.figure);
+  assert.deepEqual(FIRST_NIGHT_PLACES.braziers, hot.braziers);
+  assert.deepEqual(FIRST_NIGHT_PLACES.bridgeAsh, hot.bridgeAsh);
+  assert.deepEqual(FIRST_NIGHT_PLACES.yard, hot.origin);
+  const again = firstNightPlaces(LAND, ROAD_NET);
+  assert.deepEqual(again, FIRST_NIGHT_PLACES, 'building the places again gives the same numbers');
+});
+
+test('the chapters\' own places and starts are listed for the land to keep clear', () => {
+  assert.ok(CHAPTER_CLEAR_PLACES.length > 0 && CHAPTER_CLEAR_PLACES.every(p => Number.isFinite(p.x) && Number.isFinite(p.z)));
+  assert.deepEqual(CHAPTER_CLEAR_STARTS, [FIRST_NIGHT_PLACES.carStart], 'Night 1 keeps its start clear');
+  // A place the chapters list stays clear of fixed things as well as small ones: no thing stands within the job-place ring.
+  const jobStarts = [];
+  for (const place of CHAPTER_CLEAR_PLACES) {
+    assert.equal(thingFootprintClear(place.x + 12, place.z, .3, jobStarts, {jobLegs: false}), false, 'a thing may not stand 12 m from a chapter place');
+  }
 });
