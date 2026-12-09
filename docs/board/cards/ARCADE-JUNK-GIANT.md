@@ -139,8 +139,8 @@ are out the go ends. A continue counts as part of the go: it stays spent when th
 has started.
 
 **Score.** 10 a smashed window, 20 a hole, 100 for a person eaten (150 a guard), 200 a food, 50 a car smashed, 300 a
-truck, 500 a building down times nothing and plus 100 for each day, 500 a helicopter (and a pilot), 20 a punch on the
-other monster, 5 a shot knocked down. No score is ever taken away. The best score on the starting board is 20,000.
+truck, 500 for a building down, plus 100 for each day, 500 a helicopter (and 500 for the pilot), 20 a punch on the
+other monster, 5 a shot knocked down, and 300 times the day's number when a day ends (nothing at a bonus day's end). No score is ever taken away. The best score on the starting board is 20,000.
 
 **The cabinet changes, in src/ (slice 3).** The cabinet sends the game nothing new for player 2: it already passes every
 key but Escape, P and M. It gains the continue (the message above, the scrap, the refund rules) and two players on the
@@ -168,3 +168,11 @@ buildings from the town shells (`models/wasteland/town/*.glb`), cars and trucks 
 bodies, the helicopter from the Kestrel (`heli/kestrel-one.glb`; the game has no other gunship). The two monsters are
 drawn in code from their parts. Slice 3: the cabinet's continue and second row, its independent review, the contract
 suite, the browser scenes and the hand back.
+
+### Big Henny's moves, as built (Claude, 9 December 2026, after Kyle's "peck, flap, flutter")
+
+Her punch is a peck: the head darts in and out, the gap between pecks is 0.2 s against the Giant's 0.26 s, so she is
+quicker and jerkier, and her head bobs as she walks. A peck at a person is a bite with a squawk. On the ground her hop is
+a flap: both wings strike the street both ways within 30 points of her. Off a falling building she flutters down at 55
+points a second where the Giant slides at 130. No central rule differs between the two monsters; only these moves and
+their look do.
