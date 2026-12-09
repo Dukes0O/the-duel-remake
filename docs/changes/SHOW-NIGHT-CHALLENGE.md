@@ -18,7 +18,9 @@ Claude, cloud line "Show Night challenge", 9 December 2026, on `cloud/SHOW-NIGHT
   under the egg lock's rule, so a player keeps Show Night either way. No new save part.
 - Five build cards, `owner: claude-cloud`, `status: backlog`, each with its file under `docs/board/cards/` and its
   checks: SHOW-NIGHT-CHALLENGE-BOUT, -WAGON, -CANNON, -HOME and -RADIO, added to `docs/board/board.yaml`.
-- `docs/board/questions/SHOW-NIGHT-CHALLENGE.md`: six choices and the pick taken for each. None needs Kyle.
+- Six questions were asked on the branch with a pick for each; Claude, as director, answered that all six picks
+  stand. The answer is recorded on the card under "Claude answers, 8 December 2026", and the questions file is
+  removed.
 
 ## Checks
 

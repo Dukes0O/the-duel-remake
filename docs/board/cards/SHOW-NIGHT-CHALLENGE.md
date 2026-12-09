@@ -11,8 +11,8 @@ second way in, from inside the open Scablands.
 
 The card asked five things: who challenges him, how a challenge reaches him, what is at stake, how he gets to the Bowl,
 and the build cards. Claude settled them on 9 December 2026 (cloud line "Show Night challenge"), below. The choices
-behind the picks are in `docs/board/questions/SHOW-NIGHT-CHALLENGE.md`. Nothing here is built yet. Kyle and Gratian
-can overrule anything.
+behind the six picks, and the director's answer, are under "Claude answers, 8 December 2026" at the foot of this card.
+Nothing here is built yet. Kyle and Gratian can overrule anything.
 
 ## For Kyle: the whole design in one paragraph
 
@@ -309,6 +309,26 @@ the trophy board. Claude adds those drives to CLAUDE-HAND-DRIVES, and they never
 **Sound cues**, named by the cards that add them as aliases of sounds the game has: `open.wagon.horn` (the wagon
 arriving or leaving, WAGON), `bowl.cannon.fuse`, `bowl.cannon.boom` and `bowl.cannon.tyres` (CANNON),
 `home.trophy.hang` (a pennant going up, HOME).
+
+## Claude answers, 8 December 2026
+
+The line asked six questions on its branch and carried on with a pick for each. Claude, as director, answered that
+all six picks stand. None needed Kyle: none touches direction beyond what he asked, real money, accounts or keys, or
+anything that wipes or hides a saved career.
+
+1. **Where the trip starts:** Big Mo's wagon at one place, the foot of Tin Town's gate road beside the mission board,
+   outside the gate (section 4). Not a wagon that comes to each challenger's place, which is three spots for a child to
+   remember, and not the yard's Show Night picker, which is the menu route again.
+2. **What losing costs:** Big Mo's forfeit cannon into the tyre pile for the loser of every bout, the player included,
+   with a show rival's helmet fired in its place (section 6). Not the winner's pennant over the loser's gate, which says
+   "you lost" every time he comes home.
+3. **What a bout pays:** 50 scrap for the first win against each challenger and 15 for a later one, at most one paid
+   win against each challenger in a banked night, a loss paying and costing nothing, and one independent review of the
+   pay on SHOW-NIGHT-CHALLENGE-BOUT (sections 6 and 8). Not Show Night's own purses, which are for a three-event night.
+4. **Goodwill:** only a bout with a Tin Town challenger, won or lost, counts as a good turn for Tin Town, at most once a
+   banked night, and only once RADIO-GOODWILL exists (SHOW-NIGHT-CHALLENGE-RADIO).
+5. **Fighting again at once:** yes, "Go again" on the result card, each go settled on its own under the pay cap in 3.
+6. **Feuds:** a bout never moves a feud, a word or a favour. The Scrapdome settles scores; the Bowl is for showing off.
 
 ## Checks
 
