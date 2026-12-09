@@ -65,9 +65,10 @@ measures it. Its numbers are design numbers, so it gets one independent review.
 - **The last push's machine and name.** The Road Rats bring the ram truck and Lug in his buggy; the Ash Men the ember
   hauler and Clinker on foot; the water men the fuel bowser and Miss Pell in a pickup, reading her card through a
   loudhailer. Miss Pell's card is read before every water men's wave, one card a wave, from the content file.
-- **The heart's bar** is 500 on Easy, 450 on Medium and 400 on Hard, set by the measurement. Holding the wrench or the
-  hammer within 3.5 m of it (the wrench's reach) mends it at a fence panel's rate: a panel is 3 s of hammering, and
-  a panel's worth of heart is 30.
+- **The heart's bar** is 1,300 on Easy, 1,170 on Medium and 1,040 on Hard: the 500, 450 and 400 first written here,
+  scaled by the measurement until Easy was won about six times in ten (`docs/changes/RADIO-HOLDOUT-RULE.md`). Holding
+  the wrench or the hammer within 3.5 m of it (the wrench's reach) mends it at a fence panel's rate: a panel is 3 s of
+  hammering, and a panel's worth of heart is 30.
 - **Pick-ups.** Every wrecked buggy, ram truck or ember hauler drops armour plate; one wrecked bike in three, a named
   draw, drops spikes; the ram truck also drops a rocket crate; every fallen Ash man on foot drops lamp oil. The
   friends' crate (a rocket crate and a pie) lands 6 m from the heart at the end of a wave if the heart is below half,
