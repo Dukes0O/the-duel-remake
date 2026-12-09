@@ -35,7 +35,7 @@ function groundCorner(x, z, y, slope, river, colour, kinds, k) {
   const fromShore = shore ? fromPond - shore.radius : Infinity;
   const underWater = river.distance < FAR_LAND.riverHalfWidth + 1 && y < river.y + .05 || fromShore < 1 && y < FAR_LAND.pondWater + .05;
   // Wet earth and pebbles at the water's edge, out past the pond's muddy margin.
-  const bank = Math.max(1 - smooth((river.distance - FAR_LAND.riverHalfWidth) / 4.5), shore ? 1 - smooth((fromShore - shore.margin - .5) / 3) : 0);
+  const bank = Math.max(1 - smooth((river.distance - FAR_LAND.riverHalfWidth) / 4.5), shore ? 1 - smooth((fromShore - shore.margin - .5 - 1.5 * patch) / 2.5) : 0);
   const teeth = onTheTeeth(x, z);
   const rock = teeth ? 1 : smooth((slope - .45) / .2);
   // The Long Bottom's mud, and the pond's muddy margin (far-side-land.js pondMarginAt).

@@ -130,7 +130,8 @@ const longBottomShare = (x, z) => {
   return Math.hypot(u, v);
 };
 
-// The Top Pond's shore (slice 4: the director saw a perfect ellipse with a clean edge, a grey disc laid on the grass). Away
+// The Top Pond's shore (slice 4: the director saw a perfect ellipse with a clean edge, a grey disc laid on the grass). The
+// margin is at least 1.8 m wide, because the ground's mesh is a 2 m grid and cannot draw a narrower band. Away
 // from its stone bank the shore wanders in and out by up to a fifth of the pond's width, in long bays and small points; its
 // bank climbs from the water at a slope that changes round the pond, gentle where a muddy margin lies along the water and
 // steeper where the bank stands close; and a low crest stands a few metres back from the water, so that the ground dips down
@@ -140,8 +141,8 @@ const longBottomShare = (x, z) => {
 const POND_DAM = FAR_KIT.find(item => item.part === 'top-pond-bank');
 const DAM_ANGLE = Math.atan2(POND_DAM.z - POND.z, POND_DAM.x - POND.x);
 const DAM_SLOPE = 2 * 2.6 / FAR_LAND.pondBasin;
-export const POND_SHAPE = freeze({wander: freeze([[3, .095, .7], [5, .06, 2.1], [9, .035, 4.2], [15, .018, 1.9]]), damReach: .5,
-  slopes: freeze([.13, .26]), margins: freeze([.8, 3.6]), crest: freeze({height: .9, back: 7, width: 6})});
+export const POND_SHAPE = freeze({wander: freeze([[3, .095, .7], [5, .06, 2.1], [9, .035, 4.2], [15, .028, 1.9], [23, .02, 5.3]]), damReach: .5,
+  slopes: freeze([.13, .26]), margins: freeze([1.8, 4.2]), crest: freeze({height: .9, back: 7, width: 6})});
 const wrapAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 export function pondShoreAt(angle) {
   // 0 along the stone bank, 1 away from it.

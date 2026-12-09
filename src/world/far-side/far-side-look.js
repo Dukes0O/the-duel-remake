@@ -247,11 +247,11 @@ export function createFarWaterMaterial() {
 
 /**
  * Reeds at the Top Pond's edge (slice 4), drawn in code: one clump is two dozen tapering blades, 1.1 to 1.9 m tall, leaning
- * a little every way from a hand's width of ground, dark olive at the foot and straw at the tip, and three seed heads on
+ * a little every way from a hand's width of ground, dark olive at the foot and a dull olive-straw at the tip, and three seed heads on
  * stalks of their own. `createReeds(transforms)` gives one instanced mesh of every clump (a THREE.Matrix4 each: where it
  * stands, its turn and its size). About 70 triangles a clump.
  */
-export const FAR_REEDS = Object.freeze({blades: 24, heads: 3, foot: 0x34401f, tip: 0x9a8a55, head: 0x3a2a1b});
+export const FAR_REEDS = Object.freeze({blades: 24, heads: 3, foot: 0x2f3b1c, tip: 0x77764a, head: 0x3a2a1b});
 export function reedClumpGeometry() {
   let n = 7;
   const next = () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
