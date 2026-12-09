@@ -52,9 +52,20 @@ state, and `settleDay3` sees only the gas, as before.
 
 ## Checks
 
-Integration `f54fd23c1` is the branch's base and had not moved at hand-back, so there was nothing to merge.
+Current integration (`9d5f9b24e`, with DAY-3-BRIDGE-FIGHT, DAY-3-SCREENS and DAY-3-LOOKS merged) is merged into the
+branch. Three files conflicted and are settled so the scout and the bridge fight's road riders work together:
 
-- `tools/test-day-3.mjs`: 26 of 26 pass. The new tests show the well road's 720 m and the road home's two starts; the
+- `src/world/jobs/day-3.js`: the riders at the bend and the ships road's riders are made by the bridge fight's
+  `day3RoadRiders`, which now passes `ridersPerRaid` and the raid's shares through to `day3Riders`; so the bend's
+  riders turn on the car once it hits them, as every Day 3 road rider does. The second rider is one of Day 3's own
+  riders too (`turnsOnCar` in `src/world/jobs/day-3-scout.js`). A road that stops keeps LOOKS's `dawnLight` beside the
+  scout's `scoutStopped`, so a wreck on the well road is lit as the dawn tow. The ships way's turn north and the road
+  home's `eastLength` stand side by side.
+- `src/world/scablands-scene.js`: the plate's jolt and splash and LOOKS's tow look, both imports kept.
+- `tools/test-day-3.mjs`: both sets of imports kept, with new asserts that the bend's riders and the second rider turn
+  on the car and that a well-road wreck is lit as dawn.
+
+- `tools/test-day-3.mjs` after the merge: 31 of 31 pass (26 of 26 before the merge; the merge brought in the bridge fight and LOOKS tests, and the joins add two asserts and one test). The new tests show the well road's 720 m and the road home's two starts; the
   scout's line beside Bess and the plate clear of every solid by 8 m (255 m and 19.7 m at their nearest); the scout
   pacing, bolting at 120 m and weaving, away at 500 m and at the turn; a hit while the car closes stopping him, and not a
   car standing still, a car creeping, a car driving away or one he outruns, by the job's check and by the sweep's; the
@@ -65,17 +76,23 @@ Integration `f54fd23c1` is the branch's base and had not moved at hand-back, so 
   thrown, his bike fallen and the short clear road home after; in the App, the call after the paid bridge, the road on
   Medium (two riders) and Easy (one) and the plate, each to the kiln; the same ledger and world at the day's end for a
   stopped and an escaped scout with the same gas; and a wreck on the well road ending as the tow does.
-- `tools/test-day-3-mesa.mjs`, `tools/test-day-4.mjs`, `tools/test-story-chapters.mjs`, `tools/test-feature-flags.mjs`,
-  `tools/test-p4-audio.mjs` and `tools/test-barricades-walking.mjs` (the suites that name Day 3) pass.
-- The lane tier since `f54fd23c1` (`node tools/run-tests.mjs --tier lane --since f54fd23c1 --also
-  tools/test-world-composition.mjs --also tools/test-day-3-mesa.mjs`): 143 suites, 141 passed. The four guards (`core`,
-  `test-replays`, `test-combat-replays`, `test-world-composition`) pass. The two failures are this container's, the
-  same on integration `f54fd23c1`: `test-full-check` cannot start `pwsh`, and `test-walk-solids` fails only on Night
-  2's cart rows (`NIGHT_2_WALK_ATTACHMENTS`).
+- `tools/test-day-3-mesa.mjs`, `tools/test-day-3-looks.mjs` and `tools/test-day-3-screens.mjs` pass after the merge
+  (`tools/test-day-4.mjs`, `tools/test-story-chapters.mjs`, `tools/test-feature-flags.mjs`, `tools/test-p4-audio.mjs`
+  and `tools/test-barricades-walking.mjs` passed before it, and are in the lane tier below).
+- The lane tier since the merge (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --also
+  tools/test-world-composition.mjs --also tools/test-day-3-mesa.mjs --also tools/test-day-3-looks.mjs --also
+  tools/test-day-3-screens.mjs`): 147 suites, 145 passed. The four guards (`core`, `test-replays`,
+  `test-combat-replays`, `test-world-composition`) pass. The two failures are this container's: `test-full-check`
+  cannot start `pwsh`, and `test-walk-solids` fails only on Night 2's cart rows (`NIGHT_2_WALK_ATTACHMENTS`), as on
+  integration.
 - `npm run build` passes.
-- The cost run (`docs/board/cards/DAY-3-SCOUT.md`, "The cost run"): a quick chase cost 7.5 units on Medium, under ten,
-  so the second rider's wait stays at 5 s.
-- Six of the seven suites the lane leaves to the night were run here as well: `test-field-battle`, `test-old-smoke`,
+- The cost run (`docs/board/cards/DAY-3-SCOUT.md`, "The cost run"), repeated on the merged code: a quick chase still
+  costs 7.5 units on Medium (9.8 on Easy), under ten, so the second rider's wait stays at 5 s, and the road home and the
+  plate cost what they did (0, 82 and 6 units on Medium with the car ramming, never ramming and over the plate; 0, 23.6
+  and 6 on Easy). The ships road's own riders now turn on the car (the bridge fight), which wrecks the run's simple
+  ramming driver on Medium, so the merged run measured the road home from the gas the earlier run carried to it.
+- Before the merge, six of the seven suites the lane leaves to the night were run here (the merge touched no file they
+  pick beyond Day 3's own): `test-field-battle`, `test-old-smoke`,
   `test-arena-shove` and `test-opponents` pass. `test-convoy-tanker-art` needs the laptop's art library (a `C:\` path)
   and `test-first-person-polish` needs Blender, so both fail here before reaching anything this card touched.
 - Not run here: `test-everburn-easy` (night only, about an hour in this container), and the browser scenario
@@ -86,8 +103,4 @@ Integration `f54fd23c1` is the branch's base and had not moved at hand-back, so 
 - A hand drive of each way, chasing and staying, before Kyle and Gratian play Day 3 (on the card).
 - The browser scenario `story-day-3` on the laptop, with its new picture of Moss's call, and a look at the plate's
   jolt and splash and the scout's flight and fallen bike in the game.
-- When DAY-3-BRIDGE-FIGHT merges, its riders' handling (`day3RoadRiders`, `turnsOnCar`) should reach the second rider
-  and the riders at the bend, which are made by `day3Riders` here; `src/world/jobs/day-3.js` will need its two
-  `prepareRoad` changes joined by hand. DAY-3-LOOKS also changes `src/world/jobs/day-3.js` and
-  `src/world/scablands-scene.js` near these lines.
 - Whether Old Smoke names the stopped scout on Night 5 waits for a story card; it would need a saved mark.

@@ -144,3 +144,8 @@ The director's answer to the line's six questions: all six picks stand. The ques
 5. **The plate** is 622 m, ends 60 m short of the road's end, and has six evenly spaced bumps.
 6. **The riders.** The second rider starts 165 m out on Bess's other side from the scout, and the bend's riders are one
    `day3Riders` raid at 300 m along the road home.
+
+Repeated 9 December 2026 on the code merged with the bridge fight's riders, which now turn on the car: the quick chase
+costs the same (7.5 on Medium, 9.8 on Easy) and the road home and plate cost the same (Medium 0, 82 and 6 with the car
+ramming, never ramming and over the plate; Easy 0, 23.6 and 6). The merged ships road's riders wreck the run's simple
+ramming driver on Medium, so that run measured the road home from the gas the earlier one carried to it.
