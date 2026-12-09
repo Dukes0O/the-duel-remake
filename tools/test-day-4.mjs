@@ -10,7 +10,7 @@ import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
   day4TowerKeepers, deliverDay4Friend, DOT_PROMISE, finishDay4Promises, FIRE_RULES, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing, TOWERS} from '../src/world/jobs/day-4-rule.js';
-import {day4CraneStep, day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
+import {day4CraneLine, day4CraneStep, day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
 import * as THREE from 'three';
 import {createBrandAuntie} from '../src/world/brand-auntie.js';
 import {craneTowerPlace, forgePlan} from '../src/world/forge-look.js';
@@ -18,7 +18,7 @@ import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {WATCHTOWER} from '../src/world/watchtower-look.js';
 import {gasRunJob} from '../src/world/jobs/gas-run.js';
 import {townRaidStep} from '../src/world/jobs/town-raid.js';
-import {worldHudStep} from '../src/world/world-hud.js';
+import {worldHudModel, worldHudStep} from '../src/world/world-hud.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {reserveOuting} from '../src/world/open/day-rule.js';
@@ -149,6 +149,75 @@ test('the ships road uses the two-ember pot and a real group of riders can box i
   const wreck = stepDay4Ships(step, {}, {...view, combatWrecking: true}, 1);
   assert.equal(wreck.events[0].type, 'day4Ships');
   assert.equal(wreck.events[0].wrecked, true);
+});
+
+// DAY-4-SCREENS: where a point of the ground stands in a scene camera's picture, as percentages across and down.
+const seen = (view, x, y, z) => {
+  const camera = new THREE.PerspectiveCamera(view.fov, 16 / 9, .5, 2000);
+  camera.position.set(view.position.x, view.position.y, view.position.z);
+  camera.lookAt(view.target.x, view.target.y, view.target.z);
+  camera.updateMatrixWorld();
+  const point = new THREE.Vector3(x, y, z).project(camera);
+  return {across: (point.x + 1) * 50, down: (1 - point.y) * 50, ahead: point.z < 1};
+};
+
+test('the crane lines name the player\u2019s keys and say what each does and how long it takes', () => {
+  const keys = {hook: 'F', swing: '\u2192', lift: '\u2191 / W'};
+  const hook = day4CraneLine({}, keys), swing = day4CraneLine({hooked: true, slew: .3}, keys), lift = day4CraneLine({hooked: true, slew: 1, lift: .2}, keys);
+  assert.equal(hook, 'Press F to hook the tower frame.');
+  assert.match(swing, /^Hold \u2192 to swing the frame to the right, over its footings\. The swing takes about three seconds/);
+  assert.match(swing, /stays where it stops/, 'the swing is described');
+  assert.match(lift, /^Hold \u2191 \/ W to raise the frame\. It takes about four seconds, and then it has to stand for three\.$/);
+  assert.equal(day4CraneLine({hooked: true, slew: 1, lift: 1}, keys), '');
+  assert(!/accelerator|Interact|Steer right/.test(lift + hook), 'the key, not the control\u2019s name');
+  // Without names, the lines name the controls and no key at all.
+  for (const state of [{}, {hooked: true, slew: .3}, {hooked: true, slew: 1, lift: .2}])
+    assert(!/\b[A-Z]\b|arrow|\u2192|\u2191/.test(day4CraneLine(state)), 'the fallback names no key: ' + day4CraneLine(state));
+  // The hud reads the names from the car's own bindings.
+  const model = state => worldHudModel({worldJob: {job: {steps: [day4CraneStep()], stepIndex: 0, stepState: state}}, controlOptions: {}}).line;
+  assert.equal(model({}), 'Press F to hook the tower frame.');
+  assert.match(model({hooked: true, slew: .2}), /^Hold \u2192 to swing/);
+  assert.match(model({hooked: true, slew: 1, lift: .1}), /^Hold \u2191 \/ W to raise the frame/);
+});
+
+test('the raised tower stands under the crane\u2019s hook in the middle of the picture, and the watchers stand apart', () => {
+  const step = day4CraneStep(), view = step.sceneCamera, plan = forgePlan(), tower = craneTowerPlace(plan, 1);
+  const foot = seen(view, tower.x, 0, tower.z), top = seen(view, tower.x, 9, tower.z), mast = seen(view, plan.tower.x, 0, plan.tower.z);
+  assert(foot.ahead && top.ahead && mast.ahead);
+  assert(foot.across >= 40 && foot.across <= 52, 'the tower stands in the middle of the picture (' + foot.across.toFixed(0) + '%)');
+  assert(Math.abs(foot.across - top.across) < 3, 'its top is over its foot');
+  assert(mast.across - foot.across >= 12 && mast.across - foot.across <= 25, 'the crane\u2019s mast stands to its right, the hook between');
+  const people = step.chapterStage.positions.map(person => ({id: person.id, ...seen(view, person.position.x, 1.2, person.position.z)}))
+    .sort((a, b) => a.across - b.across);
+  assert.equal(people.length, 3);
+  for (let i = 1; i < people.length; i++) assert(people[i].across - people[i - 1].across >= 4,
+    `${people[i - 1].id} and ${people[i].id} overlap (${people[i - 1].across.toFixed(1)}% and ${people[i].across.toFixed(1)}%)`);
+  for (const person of people) {
+    assert(person.ahead && person.across > mast.across && person.across < 92 && person.down > 55 && person.down < 85,
+      `${person.id} shows plainly (${person.across.toFixed(0)}%, ${person.down.toFixed(0)}%)`);
+  }
+  // The arm sweeps the sector round its mast from bearing -60 to -106 degrees as it lifts the frame, 11 m out: the watchers
+  // stand beside it, not in it (the ground rows of DAY-4-HAUL-AND-TOWER keep the finished tower's legs clear as well).
+  for (const person of step.chapterStage.positions) {
+    const dx = person.position.x - plan.tower.x, dz = person.position.z - plan.tower.z, bearing = Math.atan2(dx, dz) * 180 / Math.PI;
+    assert(Math.hypot(dx, dz) > 12 || bearing > -50 || bearing < -116, person.id + ' stands in the crane\u2019s sweep');
+  }
+});
+
+test('the hearth\u2019s camera keeps the two who speak in the left third, clear of the rule\u2019s choices', () => {
+  const job = day4Job(37, {world: world()}), steps = ['rule', 'rule-reply', 'raid-intro'].map(id => job.steps.find(step => step.id === id));
+  const stage = steps[0].chapterStage, view = steps[0].sceneCamera;
+  assert(view?.fov, 'the rule has a camera');
+  for (const step of steps) assert.deepEqual(step.sceneCamera, view, step.id + ' looks the same way');
+  assert.deepEqual(['auntie-solder', 'cinder'], stage.positions.map(person => person.id).sort());
+  for (const person of stage.positions) {
+    const head = seen(view, person.position.x, 1.75, person.position.z), feet = seen(view, person.position.x, 0, person.position.z);
+    // The choices begin a third of the way across (src/story/talk-view.css, `left: calc(100% / 3 + 12px)`).
+    for (const at of [head, feet]) assert(at.ahead && at.across >= 6 && at.across <= 31 && at.down >= 25 && at.down <= 85,
+      `${person.id} is in the left third (${at.across.toFixed(0)}% across, ${at.down.toFixed(0)}% down)`);
+  }
+  const [auntie, cinder] = ['auntie-solder', 'cinder'].map(id => stage.positions.find(person => person.id === id));
+  assert(Math.hypot(auntie.position.x - cinder.position.x, auntie.position.z - cinder.position.z) >= 1.5, 'the two do not stand in each other');
 });
 
 test('a girder can fall, be picked up at its resting place, and be raised only with the crane', () => {

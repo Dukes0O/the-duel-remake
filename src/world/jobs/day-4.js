@@ -38,7 +38,10 @@ const queueCamera = cameraAt(gate, [13, 5, 26], [0, 1.6, 9], 54);
 const dotCamera = cameraAt(gate, [-7.2, 2.8, 14.4], [4.8, .1, 10.1], 47);
 const schoolCamera = cameraAt(gate, [8.7, 2.7, 13], [1.1, 1.05, 7], 48);
 const kilnCamera = cameraAt(kiln, [6.5, 2.35, 10], [.8, 1.35, 2.4], 51);
-const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [.7, 1.1, -.6], 49);
+// DAY-4-SCREENS: the rule's choices fill the screen from its third to its right edge, so the hearth camera looks across the
+// hearth and the two who talk stand in the left third: Auntie Solder at about 27 percent across, Cinder at about 15.
+const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [3.35, 1.1, 2.63], 52);
+export const DAY_4_HEARTH_CAMERA = hearthCamera;
 
 export const day4FirstScene = () => gate;
 
@@ -379,7 +382,7 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
   const atGate = stage(at(gate, 0, 21), day4QueuePeople(queue), 'dawn');
   const atKiln = stage(at(kiln, 3.8, 6.3), [person('cinder', kiln, 1.5, 3.9, {yaw: .76})], 'dusk');
   const atHearth = stage(at(hearth, 1, 2), [person('auntie-solder', hearth, 1, 0, {action: 'sit'}),
-    person('cinder', hearth, -2, 0)], 'dusk');
+    person('cinder', hearth, -.8, 0)], 'dusk');
   const ships = day4ShipsStep(ledger);
   return {id: ID, seed: ledger.seed, name: 'Word gets round', startsAtOnce: true, escortTruck: 'big-bess',
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle, captions: day3.captions,

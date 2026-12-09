@@ -167,32 +167,46 @@ export function stepDay4Girders(step, state, view, dt) {
 }
 
 const TOWER_HOLD_SECONDS = 3;
+export const DAY_4_CRANE_CAMERA = Object.freeze({position: Object.freeze({x: 6001, y: 8.5, z: 16}),
+  target: Object.freeze({x: 6015.7, y: 4.6, z: 1.7}), fov: 54});
 
 export function day4CraneStep() {
   const footing = night2Point(6014, .9);
+  // DAY-4-SCREENS: the three watchers stand in a row across the view, 3.4 to 3.8 m apart, south of the sector the crane's arm
+  // sweeps (8 m from its mast, between bearings -43 and +8 degrees; the frame lies in the sector from -60 to -106), so that
+  // each shows plainly and none stands in the frame's way. The camera looks between the standing tower and the crane's
+  // mast, so the tower stands under the hook at the middle of the picture, not at its left edge.
   const witnesses = [
-    ['cinder', night2Point(6019.2, 8.6)], ['odessa', night2Point(6020.5, 8.5)], ['moss', night2Point(6021.7, 7.9)],
+    ['cinder', night2Point(6017.9, 9.6)], ['odessa', night2Point(6021, 11.1)], ['moss', night2Point(6024.7, 11.8)],
   ].map(([id, position]) => ({id, position, yaw: Math.atan2(footing.x - position.x, footing.z - position.z)}));
   // The tower goes up where Tin Town's standing folk keep their row, so they are away from the yard while it is raised
   // (`townFolkAway`, read by src/world/brand-auntie.js); the three named watchers stand clear (DAY-4-HAUL-AND-TOWER).
   return {id: 'raise-tower', kind: 'day-4-crane', then: 'kiln-count', stationary: true, townFolkAway: true,
     what: 'Work the forge crane to raise the tower.', craneControls: true,
     chapterStage: {...driveStage({...forge, heading: 0}, null), positions: witnesses},
-    sceneCamera: {position: {x: 6001, y: 8.5, z: 16}, target: {x: 6018, y: 4.6, z: 4.5}, fov: 54}};
+    sceneCamera: DAY_4_CRANE_CAMERA};
 }
 
-export function day4CraneLine(state) {
-  if (!state.hooked) return 'Use Interact to hook the tower frame.';
-  if ((state.slew ?? 0) < 1) return 'Steer right to swing the frame over its footings.';
-  return state.lift === 1 ? '' : 'Hold the accelerator to raise the frame.';
+// DAY-4-SCREENS: the crane's three lines name the keys from the player's own bindings (`keys`, read by the hud as the car's
+// interact, steer-right and throttle, so a pad's button or a wheel's pedal is named when that is what is plugged in) and say
+// what each does and how long it takes: the swing takes 2.6 s of steering right and stays where it stops, the lift 4.2 s
+// of throttle, and the frame must then stand for three seconds. With no names to give, the lines name the controls and no key.
+export const DAY_4_CRANE_SWING_SECONDS = 2.6, DAY_4_CRANE_LIFT_SECONDS = 4.2;
+export function day4CraneLine(state, keys = null) {
+  if (!state.hooked) return keys ? `Press ${keys.hook} to hook the tower frame.` : 'Use your car\u2019s interact control to hook the tower frame.';
+  if ((state.slew ?? 0) < 1) return (keys ? `Hold ${keys.swing} to swing the frame to the right, over its footings. `
+    : 'Steer right to swing the frame to the right, over its footings. ') +
+    'The swing takes about three seconds, and the frame stays where it stops.';
+  return state.lift === 1 ? '' : (keys ? `Hold ${keys.lift} to raise the frame. ` : 'Hold the accelerator to raise the frame. ') +
+    'It takes about four seconds, and then it has to stand for three.';
 }
 
 export function stepDay4Crane(step, state, view, dt) {
   const hooked = state.hooked || view.interact === true;
   const {steer = 0, throttle = 0} = view.controls ?? {};
-  const slew = hooked ? Math.min(1, (state.slew ?? 0) + Math.max(0, steer) * dt / 2.6) : 0;
+  const slew = hooked ? Math.min(1, (state.slew ?? 0) + Math.max(0, steer) * dt / DAY_4_CRANE_SWING_SECONDS) : 0;
   const before = state.lift ?? 0;
-  const raisePerSecond = Math.max(0, throttle) / 4.2;
+  const raisePerSecond = Math.max(0, throttle) / DAY_4_CRANE_LIFT_SECONDS;
   const lift = slew >= 1 ? Math.min(1, before + raisePerSecond * dt) : 0;
   const stood = lift === 1 && before < 1;
   // Only time spent fully upright counts toward the camera hold.
