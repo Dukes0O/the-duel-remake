@@ -442,30 +442,87 @@ export function nightNotRun(record) {
 export function nightIsFullTierPass(record) {
   return (record?.size ?? 'full') === 'full' && record?.status === 'passed' && nightNotRun(record).length === 0;
 }
-// QA-NIGHT-TIME-LIMIT part 2: the release question. Is a commit covered by the newest full night that passed with every scene run,
-// plus every night since it? Each night since must have passed with nothing left unrun (cured, not merely standing), and must have
-// compared with the night before it, so that no commit between two nights escapes. `records` are the valid night records;
-// `covers(source, commit)` says whether `commit` adds nothing to `source` that a night would need to test (the same commit, or
-// notes and board files only). A night with nothing to check writes no record, and the next night compares with the last record,
-// so it leaves no gap.
+// RELEASE-COVER-RULE-19: the release question (HOW_WE_WORK rule 19), answered from the night records. The newest full night,
+// whatever its result, and every night since it cover the commits up to the newest night's own. Each failure they found must
+// have run again later in that chain and passed, and each scene left for time must have run. Each night since must have
+// compared with the night before it, so that no commit between two nights escapes (a night with nothing to check writes no
+// record, and the next night compares with the last record, so it leaves no gap).
+// `records` are the valid night records; `covers(source, commit)` says whether `commit` adds nothing to `source` that a night
+// would need to test (the same commit, or notes and board files only).
+// Rule 19 also lets a lane tier cover the commits after the last night, and lets a failure behind an off switch stand. No night
+// record shows either, so the answer here is never yes on their account: `toCheck` names what a person still has to check.
+const listOf = value => Array.isArray(value) ? value : [];
+const stageOf = (row, id) => listOf(row?.stages).find(stage => stage?.id === id) ?? null;
+// What a night record says failed, as 'stage: name' or a bare stage. A suite run in shards counts once, as its suite.
+function recordedFailures(row) {
+  const names = [...listOf(row.failures).map(item => item?.name), ...listOf(row.stages).flatMap(stage => listOf(stage?.failureNames))];
+  return [...new Set(names.filter(name => typeof name === 'string' && name).map(name => name.replace(/ \[\d+\/\d+\]$/, '')))];
+}
+// Did this night run the failed thing again, and did it pass?
+function passedAgain(row, failure) {
+  const match = /^(full|browser|frames): (.+)$/.exec(failure);
+  if (match) {
+    const [, kind, name] = match;
+    return (kind === 'full' ? ['full'] : ['browser', 'frames']).some(id => {
+      const stage = stageOf(row, id);
+      return listOf(stage?.carried?.passed).includes(name) || listOf(stage?.passedNames).includes(name);
+    });
+  }
+  // The frame check and combat balance are the same check every time, so a later pass of the stage is a pass again.
+  if (failure === 'frames' || failure === 'combat') return stageOf(row, failure)?.passed === true;
+  // A bare 'full' or 'browser', 'context' or 'night' says that a night did not run its checks, and a later usual night does
+  // not run them for it: only the next full night, which starts a new chain, makes that good.
+  if (['full', 'browser', 'context', 'night'].includes(failure)) return false;
+  // Anything else is a fault in the night tool itself (publication, clean-up, the standing list).
+  return row.status === 'passed';
+}
 export function releaseCover(records, commit, covers = (source, other) => source === other) {
   const nights = [...records].filter(row => row?.schema === 1 && row.source && row.date)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   let start = -1;
-  nights.forEach((row, index) => { if (nightIsFullTierPass(row)) start = index; });
-  if (start < 0) return {covered: false, reason: 'no full night has passed with every scene run', fullNight: null, nights: []};
-  const full = nights[start], since = nights.slice(start + 1);
-  const answer = (covered, reason) => ({covered, reason, fullNight: full.date, nights: since.map(row => row.date)});
-  let before = full;
-  for (const row of since) {
-    if (row.status !== 'passed') return answer(false, `the night of ${row.date} ${row.status === 'standing' ? 'has known failures that are still standing' : 'failed'}, so it is not cured`);
-    if (nightNotRun(row).length) return answer(false, `the night of ${row.date} left ${nightNotRun(row).length} browser scenes not run for time`);
-    const base = row.sizeDetail?.base;
-    if (base !== before.source) return answer(false, `the night of ${row.date} did not compare with the night of ${before.date}, so some commits were never tested`);
+  nights.forEach((row, index) => { if ((row.size ?? 'full') === 'full') start = index; });
+  if (start < 0) return {covered: false, reason: 'no full night is on record', fullNight: null, nights: [], toCheck: null};
+  const chain = nights.slice(start), full = chain[0], since = chain.slice(1);
+  const answer = (covered, reason, toCheck = null) => ({covered, reason, fullNight: full.date, nights: since.map(row => row.date), toCheck});
+  // Each map holds what is still open, with the newest night that left it so. A failed night that names nothing cannot be cured.
+  const failing = new Map(), unrun = new Map(), unnamed = [];
+  let before = null;
+  for (const row of chain) {
+    if (before && row.sizeDetail?.base !== before.source) return answer(false, `the night of ${row.date} did not compare with the night of ${before.date}, so some commits were never tested`);
+    const failures = recordedFailures(row);
+    for (const name of [...failing.keys()]) if (passedAgain(row, name)) failing.delete(name);
+    for (const scene of [...unrun.keys()]) if (passedAgain(row, `browser: ${scene}`) || failures.includes(`browser: ${scene}`)) unrun.delete(scene);
+    for (const name of failures) failing.set(name, row);
+    for (const scene of nightNotRun(row)) unrun.set(scene, row);
+    if (row.status !== 'passed' && !failures.length) unnamed.push(row);
     before = row;
   }
-  if (!covers(before.source, commit)) return answer(false, `commits after the night of ${before.date} (${String(before.source).slice(0, 9)}) have not been tested`);
-  return answer(true, since.length ? `the full night of ${full.date} and ${since.length} night${since.length === 1 ? '' : 's'} since, all passed` : `the full night of ${full.date} passed`);
+  const newest = rows => rows.sort((a, b) => String(a.date).localeCompare(String(b.date))).at(-1);
+  const bad = newest([...failing.values(), ...unnamed]), late = newest([...unrun.values()]);
+  const later = !covers(before.source, commit);
+  if (!bad && !late && !later) {
+    const nightsSince = `${since.length} night${since.length === 1 ? '' : 's'} since`;
+    const clean = chain.every(row => row.status === 'passed');
+    return answer(true, since.length ? `the full night of ${full.date} and ${nightsSince}, ${clean ? 'all passed' : 'and every failure they found has passed again'}`
+      : `the full night of ${full.date} passed`);
+  }
+  const reason = bad ? `the night of ${bad.date} ${bad.status === 'standing' ? 'has known failures that are still standing' : 'failed'}, so it is not cured`
+    : late ? `the night of ${late.date} left ${[...unrun.values()].filter(row => row === late).length} browser scenes not run for time`
+      : `commits after the night of ${before.date} (${String(before.source).slice(0, 9)}) have not been tested by a night`;
+  return answer(false, reason, {failures: [...failing.keys()], unnamed: unnamed.map(row => row.date), notRun: [...unrun.keys()],
+    laneSince: later ? before.source : null});
+}
+// The second line of the release answer: what rule 19 still asks for, in words.
+function releaseToCheck(left) {
+  if (!left) return [];
+  const some = names => names.length <= 10 ? names.join(', ') : `${names.slice(0, 10).join(', ')} and ${names.length - 10} more`;
+  const parts = [
+    ...(left.failures.length ? [`each of these that a player can reach must be cured and pass again: ${some(left.failures)}`] : []),
+    ...(left.unnamed.length ? [`someone must read the failures that the record of ${left.unnamed.join(' and ')} does not name`] : []),
+    ...(left.notRun.length ? [`${left.notRun.length} browser scenes left for time must run and pass: ${some(left.notRun)}`] : []),
+    ...(left.laneSince ? [`the commits after the newest night need the lane tier since it (\`node tools/run-tests.mjs --tier lane --changed --since ${left.laneSince.slice(0, 9)} --jobs 4\`)`] : []),
+  ];
+  return [`Rule 19 still asks for: ${parts.join('; ')}. This page cannot see a lane run or what is behind a switch.`, ''];
 }
 export function nightRecords(root) {
   const directory = join(root, 'docs/board/checks');
@@ -525,7 +582,8 @@ export function renderStatus(report, root = ROOT) {
     `Full tier: ${report.fullRun.status}; exact HEAD passed: ${report.fullRun.exactHead ? 'yes' : 'no'}.`, '',
     `Last recorded full run: ${report.fullRun.time ?? 'unknown'}; tested commit: ${report.fullRun.commit ?? 'unknown'}.`, '',
     `Latest nightly check: ${report.night ? `${report.night.date}; commit ${report.night.commit}; ${report.night.size === 'partial' ? 'partial night, not a full-tier pass; ' : ''}${report.night.notRun ? `${report.night.notRun} browser scenes not run for time, so not a full-tier pass; ` : ''}${report.night.result}${report.night.nights > 1 ? `; none for ${report.night.nights} nights` : ''}.` : 'none recorded.'}`, '',
-    ...(report.release ? [`Release cover from nights: ${report.release.covered ? 'yes' : 'no'}; ${report.release.reason}.`, ''] : []),
+    ...(report.release ? [`Release cover from nights: ${report.release.covered ? 'yes' : 'no'}; ${report.release.reason}.`, '',
+      ...releaseToCheck(report.release.toCheck)] : []),
     '## Feature switches', '', '| Switch | State |', '| --- | --- |',
     ...Object.entries(report.features).map(([name, state]) => `| ${cell(name)} | ${cell(state)} |`), '',
     '## Lane branches', '', 'Age is whole days since the last branch commit. Removal candidates are suggestions only; this tool never removes a worktree.', '',

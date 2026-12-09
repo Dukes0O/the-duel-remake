@@ -5,8 +5,8 @@
 Claude, 4 October: park this separate audio-capture diagnostic lane. Work
 on it only when no feature card can move. Its committed metadata and
 tests stay in the lane; nothing is merged or discarded. Never change
-the crash-audio test, assertions or tolerances. Full tiers run alone
-with four jobs; a passing full tier resumes feature merges.
+the crash-audio test, assertions or tolerances. Its checks follow
+`docs/HOW_WE_WORK.md` section 3.
 
 ## Audio evidence cleanup
 
