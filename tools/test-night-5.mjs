@@ -454,5 +454,9 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
   assert.deepEqual(night5Record(kilnFound.profile).endings, [...night5Record(comparison.profile).endings, 'cold-night']);
   assert.equal(night5Count(kilnFound.profile).endings, 3);
   assert.deepEqual(kilnFound.profile.wasteland, first.profile.wasteland, 'the discovery pays nothing');
+  const kilnKept = keepNight5Replay(kilnFound.profile, kilnTelling, kilnFound.replay.expected, {ownerId});
+  assert.equal(kilnKept.ok, true, 'the cold night can be kept as the telling, like the other endings');
+  assert.ok(savedLedger(kilnKept.profile).marks.includes('long-cold-ending/cold-night'));
+  assert.equal(savedLedger(kilnKept.profile).stocks.embers, 30, 'the kiln holds thirty nights');
   assert.deepEqual(profile, before, 'input profile is never mutated');
 }

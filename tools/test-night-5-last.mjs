@@ -15,7 +15,7 @@ const word = (person, set) => ({type: 'word', person, set});
 const allies = [word('walkers', 'Friendly'), word('deck-folk', 'Sworn'), mark('ships-watch'), mark('dot-pies')];
 
 function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 'refuse-last-toll', shared = false,
-    fire = 'leave-his-fire', surround = false, lostHearth = false} = {}) {
+    fire = 'leave-his-fire', surround = false, lostHearth = false, driveOn = false} = {}) {
   const start = newWorld({night: 5, seed: 45, embers});
   const {ledger} = applyChoice(start.ledger, {id: 'last-night-test', effects});
   const world = {...start, ledger};
@@ -40,7 +40,7 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     if (row.kind === 'talk' && progress.screen) {
       if (progress.screen.phase === 'options') {
         const answer = {'last-stand': standing, 'last-bill': bill, 'his-fire': fire,
-          'cold-surround': 'hand-down-last-lump'}[row.id];
+          'cold-surround': driveOn ? 'drive-last-lump' : 'hand-down-last-lump'}[row.id];
         assert.ok(answer, 'fixture choice for ' + row.id);
         view.talkAction = {type: 'select', index: row.scene.choices.findIndex(choice => choice.id === answer)};
       } else view.talkAction = {type: 'advance'};
@@ -164,6 +164,10 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(handed.rows['cold-arrive'].what, 'The last ember reached the Scrapdome yard.');
   assert.deepEqual([handed.state.page.embers, handed.state.page.nights], [1, 1]);
   assert.match(one.rows['cold-surround'].scene.lines[0].words, /Put the lump down/);
+  const droveOn = drive({embers: 5, lostHearth: true, surround: true, driveOn: true});
+  assert.ok(!droveOn.state.lastNight.potHandedDown, 'driving on keeps the whole pot');
+  assert.equal(droveOn.rows['cold-arrive'].what, "The town's three embers reached the Scrapdome yard.");
+  assert.deepEqual([droveOn.state.page.embers, droveOn.state.page.nights], [3, 3], 'the pot driven on arrives whole');
   // The other endings keep the hearth lit behind their people, and their cards count the store left after the dawn bank.
   for (const [run, ending, name] of [[drive({effects: allies}), 'friends', 'The hearth holds, with friends on the fence'],
       [drive({standing: 'stand-in-town'}), 'alone', 'The hearth holds, alone'],
