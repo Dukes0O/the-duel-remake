@@ -85,6 +85,29 @@ export const HOME_RAID = Object.freeze({
   medium: Object.freeze({bikeHealth: 60, buggyHealth: 140, retreatHealth: .3, blockedSeconds: 65}),
   hard: Object.freeze({bikeHealth: 75, buggyHealth: 170, retreatHealth: .2, blockedSeconds: 85}),
 });
+// RADIO-HOLDOUT-HOME: with the radio's switch on, the Road Rats' word, read when a raid starts, brings raids sooner and
+// in more waves (docs/story/the-radio.md, section 8.2; the card's Design). Watching is the raid as built.
+export const HOME_RAID_WAVES = Object.freeze({
+  gaps: Object.freeze({Watching: Object.freeze([HOME_RAID.earliest, HOME_RAID.latest]),
+    Raiding: Object.freeze([60 * 60, 85 * 60]), Hunting: Object.freeze([45 * 60, 65 * 60]),
+    'War party': Object.freeze([35 * 60, 50 * 60])}),
+  waves: Object.freeze({Watching: 1, Raiding: 2, Hunting: 3, 'War party': 4}),   // at Medium
+  more: Object.freeze({easy: -1, medium: 0, hard: 1}),
+  outsideMetres: 3,       // a later wave comes to its side's entry this far outside the fence, then this far in
+  insideMetres: 4,
+  startMetres: 80,        // and sets off this far out beyond the entry
+  lootMetres: 5,          // each wave after the first leaves a crate this far out beyond the entry, the next 2 m further
+  // The heart's bar at Home Ground for each wave after the first, set by the measurement (tools/test-radio-holdout.mjs).
+  barPerWave: Object.freeze({easy: 400, medium: 400, hard: 400}),
+});
+// Said once at Home Ground when the Road Rats' word first reaches each of these, and at each later wave's horn.
+export const HOME_RAID_WAVE_WORDS = Object.freeze({
+  Raiding: "The Rats are raiding us now. They'll be back sooner, and more of them.",
+  Hunting: "The Rats are hunting us now. They'll be back sooner, and more of them.",
+  'War party': "The Rats have a war party out. They'll be back soon, and Lug will lead the last of them.",
+  horn: "They're coming at the {side} fence!",
+  hornTwo: "They're coming at the {side} fence and the {other} fence!",
+});
 // Auntie Solder has the panels stacked at the ground for him: 76 fence the edge round the gate, and four are over.
 export const HOME_PANELS = 80;
 // The lane runs from the gate straight across the ground to the far fence, as wide as the gate (section 6).

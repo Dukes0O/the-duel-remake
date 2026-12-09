@@ -121,6 +121,9 @@ export const FEATURE_STATES = Object.freeze({
   // ARCADE-CABINET-MENDS: arcade games whose registry line says reach 'preview' (docs/ARCADE.md, "How a new game
   // waits"): on only in Preview, so a new game stands only there until Claude has played it.
   'arcade-preview': 'dev',
+  // RADIO-GOODS: the radio's loads (docs/story/the-radio.md): eggs, water, fuel and parts carried in the car and on the
+  // flatbed in the open land. Needs story-choices; the shed and tank taps also need home-ground.
+  'scablands-radio': 'dev',
 });
 export const EXPERIMENTAL_KEY = 'duel_experimental_v1';
 
