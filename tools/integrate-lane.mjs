@@ -85,8 +85,10 @@ export function recycleDirectory(path) {
     false, {...process.env, DUEL_FACTORY_RECYCLE: path});
 }
 function unlinkJunction(path, target) {
+  // Windows PowerShell 5's Remove-Item asks about child items for a junction, which fails with no one to answer.
+  // DirectoryInfo.Delete() takes no recursion: it removes the link itself, and refuses a real folder with files in it.
   command(dirname(path), 'powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    'Remove-Item -LiteralPath $env:DUEL_FACTORY_JUNCTION -ErrorAction Stop'],
+    '$ErrorActionPreference = "Stop"; [System.IO.DirectoryInfo]::new($env:DUEL_FACTORY_JUNCTION).Delete()'],
     false, {...process.env, DUEL_FACTORY_JUNCTION: path});
   if (existsSync(path) || !existsSync(target)) fail('Junction unlink failed; cleanup stops.');
 }
