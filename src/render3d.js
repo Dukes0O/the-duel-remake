@@ -217,7 +217,7 @@ export function attachRenderer(host, app) {
   renderer.domElement.setAttribute('aria-label', 'The Duel three-dimensional racing scene');
   const fightView = createFightImpactView(host, renderer);
   const scene = new THREE.Scene();
-  let talkView, heldWorldSeconds, litChapter, chapterNightShare = 0;
+  let talkView, heldWorldSeconds, litChapter, litCut = null, chapterNightShare = 0;
   const talkHead = new THREE.Vector3(), talkProjection = new THREE.Vector3(), daceProjection = new THREE.Vector3();
   const findTalkSpeaker = createTalkSpeakerLookup(scene);
   function speakerHead(step, speaker, now) {
@@ -939,10 +939,18 @@ export function attachRenderer(host, app) {
     const dustNight = lightsWeather(open) ??
       (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
     chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
+    // DAY-3-LOOKS: a step marked `lightCut` is a cut to another time of day (Day 3's tow at dawn after the night ford), so
+    // its light is whole from its first frame instead of fading in over the night's dusk seconds and the sky's blend.
+    const lightStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+    const cutTo = lightStep?.lightCut ? worldJob.job.stepIndex + ':' + lightStep.id : null;
+    const lightCutNow = !!cutTo && (litCut?.worldJob !== worldJob || litCut.key !== cutTo);
+    if (lightCutNow) { litCut = {worldJob, key: cutTo}; chapterNightShare = chapter?.night ? 1 : 0; }
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
-        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1) : Math.max(townEveningAmount(st), openEveningAmount(st)),
+        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1)
+          // DAY-3-LOOKS: a day that ends at dawn (`dawnLight`) has The Long Cold's dawn light.
+          : chapter?.dawnLight ? .25 : Math.max(townEveningAmount(st), openEveningAmount(st)),
       chapterNight: chapterNightShare,
-      blend: 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
+      blend: lightCutNow ? 1 : 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
       menu, weather: farRain.lighting});
     // Arena event weather only closes the fog in.
