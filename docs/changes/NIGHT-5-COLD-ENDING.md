@@ -75,6 +75,8 @@ a half fire lights them. Checked in the cloud with the kiln route of the scenari
 `flames` read 0 in both; after it, `{pot: true, flames: 1 (the named tongue), glow: true, wraps: 3}` in both, which is what `story-night-5`
 asserts for the kiln case, and the picture shows the hearth burning behind Auntie Solder. The full `story-night-5` cannot finish in this
 container (about 1.4 frames a second), so it still needs one pass on the laptop.
+After round 4: the four guards pass (core 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65), as do
+`test-night-5-last`, `test-night-5`, `test-everburn-job4`, `test-scablands-scene` and `npm run build`.
 
 **Checks**, with `origin/integration/wasteland` merged in at 3810e9c70 (docs only since the last merge):
 
