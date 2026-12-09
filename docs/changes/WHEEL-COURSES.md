@@ -1,4 +1,6 @@
-# WHEEL-COURSES: Skylark Downs, rounds 1 to 4
+# WHEEL-COURSES: Skylark Downs, rounds 1 to 5
+
+Status: stopped
 
 Claude, cloud lane, 8 and 9 December 2026. Branch `cloud/WHEEL-COURSES`. The design is settled on the card
 (`docs/board/cards/WHEEL-COURSES.md`, "Design"), and the card now carries the built numbers. Round 1 built the course;
@@ -214,7 +216,7 @@ they were. All of it is in. The test driver's three laps take the same time with
 
 ### Checks and results (round 3)
 
-**Status: ready to merge.** All on `ea9b924d8`, with `integration/wasteland` at `f43331503` merged in (it already
+Ready to merge then. All on `ea9b924d8`, with `integration/wasteland` at `f43331503` merged in (it already
 holds rounds 1 and 2).
 
 - **Lane tier** (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`): 216 suites picked, 213 pass.
@@ -317,7 +319,7 @@ the lap and the replays stay unchanged. Both are in; the hedge stays, grown from
 
 ### Checks and results (round 4)
 
-**Status: ready to merge.** All on `8f26fda61` (round 4 at `8381af5d7` with `integration/wasteland` at `904728e5c`
+Ready to merge then. All on `8f26fda61` (round 4 at `8381af5d7` with `integration/wasteland` at `904728e5c`
 merged in; round 3 is not in integration yet, so this branch carries rounds 3 and 4).
 
 - **Lane tier** (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`): 220 suites picked, 217 pass.
