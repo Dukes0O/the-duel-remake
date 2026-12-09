@@ -190,6 +190,10 @@ export const SCENARIO_AREAS = [
   {prefixes:['open-home-sneaks'], paths:['src/world/open/home-sneak-rule.js','src/world/open/home-raid-rule.js',
     'src/world/open/home-rule.js','src/world/open/parts/home.js','src/world/open/looks/home-sneaks-look.js',
     'src/world/open/looks/home-garden-look.js','src/world/home-walking.js','src/arena/modes/home-ground.js']},
+  // RADIO-HOLDOUT-HOME: the dusk call starts a raid in waves, and pictures of it (the third wave, the screen, the
+  // pick-ups, the smoke, a climb).
+  {prefixes:['open-home-holdout'], paths:['src/world/open/looks/holdout-look.js','src/world/open/holdout-hud.js',
+    'src/world/open/looks/home-raiders-look.js','src/world/open/holdout-rule.js','tools/holdout-home-player.mjs']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',

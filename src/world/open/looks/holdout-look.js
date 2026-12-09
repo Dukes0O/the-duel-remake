@@ -28,7 +28,7 @@ export function createHoldoutLook() {
   const red = new THREE.MeshStandardMaterial({color: 0xb9372c, roughness: .6});
   const crust = new THREE.MeshStandardMaterial({color: 0xd6a35c, roughness: .8});
   const green = new THREE.MeshStandardMaterial({color: 0x5f8f4a, roughness: .6});
-  const smokeMaterial = new THREE.MeshBasicMaterial({color: 0x3b3835, transparent: true, opacity: .45, depthWrite: false});
+  const smokeMaterial = new THREE.MeshBasicMaterial({color: 0x4d4843, transparent: true, opacity: .45, depthWrite: false});
   const box = new THREE.BoxGeometry(1, 1, 1), cylinder = new THREE.CylinderGeometry(1, 1, 1, 14);
   const cone = new THREE.ConeGeometry(1, 1, 8), ring = new THREE.RingGeometry(.55, .8, 32), puff = new THREE.IcosahedronGeometry(1, 1);
   const glows = new Map(Object.entries(GLOW).map(([kind, colour]) => [kind, new THREE.MeshBasicMaterial({color: colour,
@@ -86,7 +86,8 @@ export function createHoldoutLook() {
         for (let n = 0; n < SMOKE_PUFFS; n++) {
           const id = partIndex + '/' + n;
           let mesh = smoke.get(id);
-          if (!mesh) { mesh = new THREE.Mesh(puff, smokeMaterial); group.add(mesh); smoke.set(id, mesh); }
+          // Each puff has its own material, so it can thin out as it rises.
+          if (!mesh) { mesh = new THREE.Mesh(puff, smokeMaterial.clone()); group.add(mesh); smoke.set(id, mesh); }
           mesh.visible = n < row.puffs;
           if (!mesh.visible) continue;
           smoked.add(id);
@@ -94,6 +95,7 @@ export function createHoldoutLook() {
           const x = row.x + Math.sin(angle) * row.radius * .5, z = row.z + Math.cos(angle) * row.radius * .5;
           mesh.position.set(x + t * .8, scablandsSurfaceHeightAt(x, z) + (shift?.(x, z) ?? 0) + 2.4 + t * 4, z);
           mesh.scale.setScalar(.5 + t * 1.3);
+          mesh.material.opacity = .62 * (1 - t) + .06;
         }
       });
       for (const [id, mesh] of smoke) if (!smoked.has(id)) mesh.visible = false;
@@ -101,6 +103,7 @@ export function createHoldoutLook() {
     dispose() {
       for (const geometry of [box, cylinder, cone, ring, puff]) geometry.dispose();
       for (const material of [steel, rust, wood, red, crust, green, smokeMaterial, ...glows.values()]) material.dispose();
+      for (const mesh of smoke.values()) mesh.material.dispose();
       group.clear(); items.clear(); smoke.clear();
     },
   };

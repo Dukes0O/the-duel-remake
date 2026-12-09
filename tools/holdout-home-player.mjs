@@ -56,7 +56,8 @@ export function probeHome() {
 const bodies = raid => [...raid.riders, ...(raid.sneaks ?? [])];
 const standing = (raid, hurt) => bodies(raid).filter(row => !row.fled && Math.min(row.health, hurt.get(row.id) ?? row.health) > 0);
 
-export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(), log = null} = {}) {
+// `until(raid, seconds)` stops the raid part-way, for a picture of a moment in it (tools/scenarios/open-home-holdout.mjs).
+export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(), log = null, until = null} = {}) {
   const P = HOME_PLAYER, rng = holdoutDraw(seed, 'measurement/home-player');
   const b = homeBounds(start), low = groundPoint(b.i0, b.j0), high = groundPoint(b.i1, b.j1);
   const yard = {x0: low.x + P.wallInset, z0: low.z + P.wallInset, x1: high.x - P.wallInset, z1: high.z - P.wallInset};
@@ -76,7 +77,7 @@ export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(),
     ram: 0, pry: 0, crate: 0, crates: 0, pin: 0, sack: 0};
   const heartOf = () => raid.holdout?.place.hearts ?? [];
   const atWall = row => raid.holdout && row.foot && row.holdout && fromHeart(raid.holdout, row.position) <= P.atWall;
-  for (let n = 0; n < 30 * 1500 && !raid.outcome; n++) {
+  for (let n = 0; n < 30 * 1500 && !raid.outcome && !until?.(raid, seconds); n++) {
     const t = seconds, h = raid.holdout, powers = h ? holdoutPowers(h) : null, live = standing(raid, hurt);
     const prying = live.filter(atWall);
     if (!(h?.breath && h.heart < h.bar)) mending = false;

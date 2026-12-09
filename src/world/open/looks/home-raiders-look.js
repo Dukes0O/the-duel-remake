@@ -184,7 +184,9 @@ export function createHomeRaidersLook(loadAsset) {
       const lift = row => row.foot ? (row.climb ? Math.sin(Math.PI * row.climb.elapsed / HOME_SNEAK.climb) * 1.8 : 0) : .15 + (row.hop ?? 0);
       if (key !== castKey) {
         castKey = key;
-        cast = createStoryPeople(alive.map((row, index) => row.foot ? {id: row.id, figure: 'road-rat-lamp', action: 'walk',
+        // A Rat on foot is made standing and set walking each frame below, as the sneaks' look does: a figure made
+        // walking needs a path, and the raid gives him a place, not a path.
+        cast = createStoryPeople(alive.map((row, index) => row.foot ? {id: row.id, figure: 'road-rat-lamp', action: 'stand',
           position: {x: row.position.x, y: scablandsSurfaceHeightAt(row.position.x, row.position.z) + lift(row), z: row.position.z},
           yaw: row.yaw} : {id: row.id,
           figure: row.kind === 'bike' || index % 2 ? 'road-rat-lookout' : 'road-rat-lamp', action: 'sit', seat: 'handcart',

@@ -29,6 +29,11 @@ import * as RADIO_SOUNDS from '../src/world/radio/sounds/index.js';
 import {FEATURE_STATES} from '../src/feature-flags.js';
 import {holdoutHudPresentation} from '../src/world/open/holdout-hud.js';
 import {holdoutLookRows} from '../src/world/open/looks/holdout-look.js';
+import {createHomeRaidersLook} from '../src/world/open/looks/home-raiders-look.js';
+import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
+import {readFile} from 'node:fs/promises';
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const run = promisify(execFile);
 let checks = 0;
@@ -336,6 +341,33 @@ const probe = probeHome();
   ok(rows.smoke.length === 1 && rows.smoke[0].puffs >= 1, 'a heart below two thirds smokes');
   ok(holdoutLookRows({holdout: {...h, heart: 2}}).smoke[0].puffs > rows.smoke[0].puffs, 'and smokes more as it runs down');
   same(holdoutLookRows(startHomeRaid(probe, 6, false, 'medium')), {items: [], smoke: []}, 'a raid of one wave draws nothing new');
+}
+// The raid's look draws a later wave's Rats on foot, walking and climbing, from the real figures. The first picture run
+// found the look making a walking figure without a path, which the figures refuse.
+{
+  const loader = new GLTFLoader();
+  loader.register(() => ({name: 'NODE_COLOR_IMAGE', loadTexture: () => Promise.resolve(new THREE.Texture())}));
+  const loadAsset = async path => {
+    const bytes = await readFile(new URL('../public' + path, import.meta.url));
+    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
+  };
+  const view = createHomeRaidersLook(loadAsset), at = groundPoint(9, 9);
+  const foot = (id, dx, extra) => ({id, kind: 'wrecker', foot: true, holdout: true, health: 60, maxHealth: 60, fled: false,
+    position: {x: at.x + dx, z: at.z}, yaw: 0, travel: 4, ...extra});
+  const raid = {id: 'look', seconds: 120, normal: {x: 0, z: 1}, sneaks: [], riders: [foot('look/walk', 0), foot('look/climb', 3,
+    {climb: {elapsed: 1.5}}), {id: 'look/bike', kind: 'bike', holdout: true, health: 100, maxHealth: 100, fled: false,
+    position: {x: at.x - 4, z: at.z}, yaw: 0, travel: 9}]};
+  const world = {open: {parts: {home: {raid}}, world: {open: {home: {loot: []}}}}};
+  const draw = () => view.update(world, at, 1, () => 0);
+  draw();
+  await Promise.all(view.group.children.map(node => node.userData.ready));
+  draw(); draw();
+  const people = view.group.children.find(node => node.name === 'Wasteland story people');
+  same(people.userData.loadError, null, 'the Rats\' figures load');
+  same(people.children.filter(node => node.visible).length, 3, 'two Rats on foot and the bike\'s rider are drawn');
+  const lifted = people.children.filter(node => node.visible)
+    .map(node => node.position.y - scablandsSurfaceHeightAt(node.position.x, node.position.z));
+  ok(lifted.some(y => y > 1.5), 'the climbing Rat is drawn halfway over the panel, high in his arc');
 }
 
 // ---- The line and the feud ---------------------------------------------------------------------------------------
