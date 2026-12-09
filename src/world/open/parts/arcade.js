@@ -9,14 +9,15 @@
 //
 // A go that was paid for and never started gives its scrap back at once, by the same scrap effect: when another talk
 // takes the screen on that tick, when the player leaves the launcher before the go starts, when the game will not
-// start, or when the talk ends without a word. Nothing paid waits in a cabinet, so nothing is lost when an outing
-// ends. The high-score boards are not kept here: the launcher keeps each game's under its own key
-// (src/arcade/cabinet-rule.js).
+// start, or when the talk ends without a word. An outing that ends or is saved while a go waits on its launcher saves
+// that go's scrap given back (withUnplayedScrap, ARCADE-CABINET-MENDS). The high-score boards are not kept here: the
+// launcher keeps each game's under its own key (src/arcade/cabinet-rule.js).
 import {controlKey} from '../../../control-text.js';
 import {arcadeGame} from '../../../../arcade/registry.js';
 import {backLine, canPay, initialsFrom, payChoice, refundChoice, shortLine} from '../../../arcade/cabinet-rule.js';
-import {CABINETS} from '../arcade-place.js';
+import {CABINETS, cabinetsFor} from '../arcade-place.js';
 import {roomAt} from '../building-rule.js';
+import {applyEffects} from '../open-effects.js';
 
 export const ARCADE_SWITCH = 'tin-town-arcade';
 export const CABINET_SCENE = 'arcade/cabinet';
@@ -62,13 +63,54 @@ function nextCount(state, world) {
   return count;
 }
 
+// ARCADE-CABINET-MENDS: the cabinet's talk is the outing's step and the whole game is not paused. The window and the
+// controls are the cabinet's alone then (src/render3d.js, src/app.js).
+export function cabinetGoUp(state) {
+  const job = state?.status === 'racing' && !state.paused && state.arena?.worldJob?.job;
+  const step = job?.steps?.[job.stepIndex];
+  return step?.kind === 'talk' && step.scene?.id === CABINET_SCENE ? step : null;
+}
+
+// The launcher says the go's game is playing. The outing keeps the go's number: from here on the go counts as played,
+// whichever way the outing ends.
+export function beginCabinetGo(worldJob, screen) {
+  const go = screen?.cabinet?.go;
+  if (!worldJob || !Number.isSafeInteger(go)) return false;
+  worldJob.arcadeBegun = go;
+  return true;
+}
+
+// The go paid for and not started, if any: its launcher is up (or was asked for on the tick it was paid) and its game
+// never began. `begun` is the number of the go whose game began.
+export function unplayedGo(part, begun) {
+  const go = part?.showing?.go ?? part?.paying?.go;
+  return Number.isSafeInteger(go) && go !== begun ? go : null;
+}
+
+// The world as a save must keep it: an unplayed go's price given back by the land's own scrap effect, under the same
+// refund id the cabinet uses, so that a later refund of the same go adds nothing. Used by the pause menu's quit and by
+// a save point; a closed game keeps the last of those.
+export function withUnplayedScrap(world, part, begun) {
+  const go = unplayedGo(part, begun);
+  if (go === null) return world;
+  const night = world.ledger.night;
+  const paid = world.open.journal.find(change => change.choiceId === 'arcade/go/' + go && change.type === 'scrap' &&
+    change.night === night);
+  const taken = paid ? paid.before - paid.after : 0;
+  return taken > 0 ? applyEffects(world, refundChoice(go, taken)).world : world;
+}
+
 export const arcadePart = {
   id: 'arcade',
   step(previous, {world, view, seconds = 0, changes = [], events = []}) {
     if (!arcadeOn(view)) return;
     const state = {...previous, on: true}, choices = [], requests = [];
-    if (!state.solids) {
-      requests.push({type: 'solids', id: CABINET_SCENE, solids: CABINETS.map(cabinet => cabinet.solid)});
+    // The cabinets that stand under these switches: a game still waiting for Claude's play stands only in Preview
+    // (docs/ARCADE.md, "How a new game waits"). The drawing shows the same ones.
+    const standing = cabinetsFor(view.featureFlags);
+    state.cabinets = standing.map(cabinet => cabinet.game);
+    if (!state.solids && standing.length) {
+      requests.push({type: 'solids', id: CABINET_SCENE, solids: standing.map(cabinet => cabinet.solid)});
       state.solids = true;
     }
     // A go that never started: its scrap goes back, once, under the go's own count.
@@ -116,7 +158,7 @@ export const arcadePart = {
       }
     }
     const feet = view.onFoot ? view.fighter?.position ?? view.player?.position : null;
-    const cabinet = atCabinet(feet);
+    const cabinet = atCabinet(feet, standing);
     const game = cabinet ? arcadeGame(cabinet.game) : null;
     const resting = seconds - (state.closedAt ?? -Infinity) < REST_SECONDS;
     const pressed = !!view.interact && !held && !resting && !events.some(event => event.type === 'routineInteraction');
