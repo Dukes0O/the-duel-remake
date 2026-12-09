@@ -123,6 +123,9 @@ export function scablandsLanded(duel, actor) {
   if (player) {
     duel.state.scablandsHitKmh = (duel.state.scablandsHitKmh || 0) + hit.kmh;
     if (duel.state.arena?.worldJob && drop > 3) duel.state.scablandsLongFall = true;
+    // RADIO-GOODS: the drop itself, for the eggs in the open land; read and cleared by the world job on its next step.
+    const job = duel.state.arena?.worldJob;
+    if (job) job.landedDrop = Math.max(job.landedDrop ?? 0, drop);
   }
   if (combatArmorEnabled(duel) && (player || duel.state.opponents.includes(actor)) && !actor.combatWrecking && Number.isFinite(actor.maxArmor)) {
     // Never the last of the armour: a fall cannot end a job by itself.

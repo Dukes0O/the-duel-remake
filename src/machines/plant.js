@@ -1,7 +1,7 @@
 // The concrete chain: crusher, belt, piles, loader, batch plant, mixer truck and forms.
 // Every stored kilogram moves through TOWN-GOODS, so the same rules run against a
 // yard ledger or a real town. No DOM, no renderer and no save access here.
-import {storeGood, stockpileAt, takeGood} from '../town/town-goods.js';
+import {storeGood, stockpileAt, takeGood} from './work/town-goods.js';
 import {createMachineState, stepMachine} from './machine.js';
 import {machineLoadMassKg} from './tools.js';
 import {machineDefinition} from './content/machines.js';

@@ -17,7 +17,7 @@ import {newWorld} from '../../src/world/open/open-record.js';
 import {beginOpenLand} from '../../src/world/open/open-land.js';
 import {SIGNATURE_GEAR} from '../../src/crew-gear/gear.js';
 import {CREW, VESPER} from '../../src/crew.js';
-import {OUTPOSTS_WORLD} from '../../src/town/content/outposts-world.js';
+import {OUTPOSTS_WORLD} from '../../src/world/neighbours/content/outposts-world.js';
 import {PEOPLE, LIGHTS_CAST, DRY_PUMP_CAST, TOLL_CAST} from '../../src/world/open/content/people.js';
 import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
 import {MARKET_FIGURES} from '../../src/world/open/content/market-day-places.js';

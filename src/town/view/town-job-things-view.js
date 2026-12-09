@@ -1,21 +1,21 @@
 // TOWN-JOBS-2-LOOK: the things the town's jobs are about, drawn as what they are, where the amber rings of TOWN-JOBS-2 stood.
 // The wrecks across the East Road for the road clear (pushed off, or flattened where they lay), Dot's fence bundles on the
 // ground beside the truck at each stop, and the dead van on the tow rig's chain. The bundles still on the truck are drawn by
-// the work vehicle's own stack (src/town/view/work-vehicle-view.js). It reads state and never writes it, and it draws only
+// the work vehicle's own stack (src/vehicles/view/work-vehicle-view.js). It reads state and never writes it, and it draws only
 // while `wasteland-town` is on and a town job's step has such things; otherwise it removes what it drew.
 //
 // What each is drawn from (docs/board/cards/TOWN-JOBS-2-LOOK.md):
 // - a stripped car body: the Rats' Nest's own shell, drawn in code (src/world/open/looks/rats-nest-look.js);
 // - a scrap car: Tin Town's photographed scrapyard car, the shape and photograph the Rats' Nest already borrows;
 // - a van body and the towed van: the town's one van, the clinic's ambulance (trucks-2.glb), its paint worn back to bare;
-// - a fence bundle: the town's wooden fence in pieces, drawn in code (src/town/view/haul-load-look.js).
+// - a fence bundle: the town's wooden fence in pieces, drawn in code (src/vehicles/view/haul-load-look.js).
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {createGroundShade} from '../../world/scrap-look.js';
 import {wreckShellGeometry, WRECK_SHELL_STYLES} from '../../world/open/looks/rats-nest-look.js';
 import scrapyardCars from '../../world/open/looks/rats-nest-wrecks.json' with {type: 'json'};
-import {createHaulLoadLook, haulWearMaterial} from './haul-load-look.js';
+import {createHaulLoadLook, haulWearMaterial} from '../../vehicles/view/haul-load-look.js';
 
 const VAN_SOURCE = Object.freeze({url:'/assets/models/wasteland/town/trucks-2.glb', node:'ambulance'});
 const SCRAPYARD_PHOTO = '/assets/textures/rats-nest-wrecks.jpg';
@@ -179,7 +179,7 @@ export function createTownJobThingsView({loadVan = defaultLoad} = {}) {
   const shade = createGroundShade(), shadeShape = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   let towed = null, chain = null;
 
-  // The ground as it is drawn, as the work vehicle's fallen pieces find it (src/town/view/work-vehicle-view.js).
+  // The ground as it is drawn, as the work vehicle's fallen pieces find it (src/vehicles/view/work-vehicle-view.js).
   let land = null;
   const findLand = scene => { if (land?.parent !== scene) land = scene.children.find(child => typeof child.userData?.drawnGroundHeightAt === 'function') ?? null; };
   const groundAt = (x, z) => {

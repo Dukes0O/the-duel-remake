@@ -8,7 +8,7 @@ import {HOME_SNEAK} from '../src/world/open/content/home-ground.js';
 import {createMountedAsh} from '../src/world/ash-bodies.js';
 import {prepareVehicleGrounding} from '../src/vehicle-grounding.js';
 import {CARS} from '../src/config.js';
-import {WORKSHOP_CARS} from '../src/town/content/workshop-cars.js';
+import {WORKSHOP_CARS} from '../src/vehicles/content/workshop-cars.js';
 import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {Duel} from '../src/game.js';
 import {applyCheckpointRoadRequest} from '../src/arena/modes/road-riders.js';

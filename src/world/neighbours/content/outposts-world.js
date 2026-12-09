@@ -14,7 +14,7 @@
 // wildlife models (src/wildlife-models.js) once their species has a row there; until then they are placed but not drawn.
 //
 // `ground` is the sentence town planning answers with when a building or a home plot is asked for on the outpost's ground
-// (TOWN-RESERVED-OUTPOSTS). That ground is the fenced ground and OUTPOST_GROUND_MARGIN past it (src/town/town-outpost-world.js).
+// (TOWN-RESERVED-OUTPOSTS). That ground is the fenced ground and OUTPOST_GROUND_MARGIN past it (src/world/neighbours/town-outpost-world.js).
 
 const row = value => Object.freeze(value);
 

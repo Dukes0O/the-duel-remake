@@ -1,6 +1,6 @@
-import {campWaypoint} from '../world/camp-route.js';
-import {scablandsSurfaceHeightAt} from '../world/scablands-ground.js';
-import {advanceStoryPeople, setStoryPersonAction} from '../world/jobs/story-people.js';
+import {campWaypoint} from '../camp-route.js';
+import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
+import {advanceStoryPeople, setStoryPersonAction} from '../jobs/story-people.js';
 
 // A person steps aside when a car is this close to them (metres), and goes back once it is this far away.
 export const OUTPOST_STEP_ASIDE = Object.freeze({near: 9, clear: 22});

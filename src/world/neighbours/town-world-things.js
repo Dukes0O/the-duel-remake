@@ -5,8 +5,8 @@
 // to (cos h, -sin h) and its own z to (sin h, cos h). Its `bounds` are [west, north, east, south] in its own metres (x east, z south at
 // no turn). Each `box` is [west, north, east, south, height], cut from the model at a cell of 1 m (as src/world/scablands-solids.js
 // cuts Tin Town), and tools/test-town-outposts-scene.mjs reads the model again to check that every part taller than a wheel is inside one.
-import {scablandsSurfaceHeightAt} from '../world/scablands-ground.js';
-import {ROAD_NET} from '../world/scablands-road.js';
+import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
+import {ROAD_NET} from '../scablands-road.js';
 
 // Anything this tall or less is driven over (src/world/scablands-solids.js says the same).
 export const TOWN_THING_WHEEL = .9;

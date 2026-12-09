@@ -2,10 +2,10 @@
 import {LAND} from '../scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {FAR_CAPTIONS} from '../../story/far-lines.js';
-import {OUTPOSTS_WORLD} from '../../town/content/outposts-world.js';
-import {townOutpostWorld} from '../../town/town-outpost-world.js';
+import {OUTPOSTS_WORLD} from '../neighbours/content/outposts-world.js';
+import {townOutpostWorld} from '../neighbours/town-outpost-world.js';
 import {createTownWorld} from '../../town/town-world.js';
-import {TOWN_CELL_METRES} from '../../town/town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 
 const freeze = Object.freeze;
 const step = (kind, fields) => freeze({kind, waitForCaptions:true, ...fields});

@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {VANE_MODEL, VANE_PIECES, VANE_REACH} from '../content/vane-world.js';
-import {thingBase} from '../town-world-things.js';
-import {createTownModelKit} from './town-world-models.js';
+import {thingBase} from '../../world/neighbours/town-world-things.js';
+import {createTownModelKit} from '../../world/neighbours/view/town-world-models.js';
 
 // Her kiosks and her sites are drawn this near the car (metres). Vane Reach is drawn as far as the camera sees (VANE_REACH.drawRange).
 export const VANE_DRAW_RANGE = 1400;

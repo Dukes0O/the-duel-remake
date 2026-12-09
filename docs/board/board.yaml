@@ -728,19 +728,6 @@ tasks:
     details: "docs/board/cards/QA-APPRENTICE-HEARTH-PRESS.md"
 
   # Left over from WALL-KEPT-LOOK (closed 8 December 2026).
-  - id: WALL-DRESS-LOOK
-    title: "Ratchet: the work jacket and the hung tag drawn on him"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-DRESS-LOOK"
-    needs: []
-    locks: ["wall-town-look"]
-    flag: "under-the-wall"
-    details: "docs/board/cards/WALL-DRESS-LOOK.md"
-
   - id: LAMP-PLAY
     title: "Claude plays Night 1's lamp by hand: the attacked route both ways, the arrival without an attack, the three proofs; pictures to Kyle"
     owner: "claude"
@@ -1186,19 +1173,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
 
-  - id: TOWN-PARTS-REHOME
-    title: "Move the town parts the open land and Home Ground use out of src/town into folders named for their use"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Town parts, on branch lane/TOWN-PARTS-REHOME"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TOWN-PARTS-REHOME.md"
-
   - id: TOWN-SWITCH-SPLIT
     title: "Outposts, save points, tunnels, dust nights and paints take the switch of the work that uses them, not wasteland-town"
     owner: "claude"
@@ -1245,7 +1219,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line CAR-RECIPE, on branch c/car-recipe-60817d"
     needs: []
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
@@ -1265,11 +1240,12 @@ tasks:
   - id: FIRST-CUT-PLAY
     title: "Claude plays Days 3 and 4 and Night 5 by hand, mends what the play finds, and readies the five nights for Kyle and Gratian"
     owner: "claude"
-    model: "opus"
+    model: "sonnet"
     cloud: "no"
     lane: "FINISH"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line FIRST-CUT-PLAY, on branch c/first-cut-play-4f873b"
     needs: []
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
@@ -1293,7 +1269,7 @@ tasks:
     lane: "UI"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop helper), since 8 December 2026, on branch lane/SHOW-NIGHT-EGG-LOCK"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/SHOW-NIGHT-EGG-LOCK"
     needs: []
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-EGG-LOCK.md"
@@ -1389,12 +1365,13 @@ tasks:
 
   - id: PAD-ARCADE-AND-PAUSE
     title: "A pad plays an arcade go, and a pad's pause reaches the game during a talk"
-    owner: "claude"
+    owner: "claude-cloud"
     model: "sonnet"
     cloud: "yes"
     lane: "UI"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/PAD-ARCADE-AND-PAUSE"
     needs: []
     locks: []
     details: "docs/board/cards/PAD-ARCADE-AND-PAUSE.md"
@@ -1440,7 +1417,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio fight, on branch cloud/RADIO-HOLDOUT-HOME"
     needs: [RADIO-HOLDOUT-RULE]
     locks: []
     details: "docs/board/cards/RADIO-HOLDOUT-HOME.md"
@@ -1585,7 +1563,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/RETIRED-EVERBURN-REMOVE"
     needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
@@ -1598,35 +1577,61 @@ tasks:
     lane: "QA"
     size: "L"
     status: "ready"
-    needs: [TOWN-PARTS-REHOME, TOWN-SWITCH-SPLIT]
+    needs: [TOWN-SWITCH-SPLIT]
     locks: []
     details: "docs/board/cards/TOWN-SCREEN-REMOVE.md"
 
   # Left by NIGHT-1-WASH-LOOK, 8 December 2026.
-  - id: WASH-SAND-SEEN-ALWAYS
-    title: "The Wash's soft sand is drawn whenever the land is, and the firm road reaches the drawn road's edge"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/WASH-SAND-SEEN-ALWAYS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/WASH-SAND-SEEN-ALWAYS.md"
-
   # Left by WALL-PEOPLE-POSTS, 8 December 2026.
-  - id: RATCHET-WALKS-LEFT
-    title: "Ratchet's last wrong walks: a way up the bank to the hut, the long walks after dusk, the crowds at doors"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
+  # Left by FIRST-CUT-PLAY's Day 3 play, 8 December 2026 (sheet docs/board/looks/first-cut-play/round-1.jpg).
+  - id: DAY-3-SCREENS
+    title: "Day 3's screens: the forge map beside its choices, the cut's keys named, a backed results page, true ending lines"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-SCREENS"
+    needs: []
+    locks: [story-day-3]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-SCREENS.md"
+
+  - id: DAY-3-LOOKS
+    title: "Day 3's looks: a girder sack a player can follow, the ships drawn on the ships way, a dawn tow, Bess at the forge"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-LOOKS"
+    needs: []
+    locks: [story-day-3]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-LOOKS.md"
+
+  - id: DAY-3-SCOUT
+    title: "Day 3's empty roads get shorter and an Ash scout decides the road home"
+    owner: "claude-cloud"
+    cloud: "yes"
     lane: "SIM"
     size: "S"
     status: "building"
-    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/RATCHET-WALKS-LEFT"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-SCOUT"
+    needs: []
+    locks: [story-day-3]
+    flag: "story-day-3"
+    details: "docs/board/cards/DAY-3-SCOUT.md"
+
+  # Left by RATCHET-WALKS-LEFT, 9 December 2026, from Claude's answer on that card. Line Ground and walks.
+  - id: RATCHET-WALKS-OUTLINES
+    title: "Ratchet's walks on the game's own walking outlines: the check loads them, and each blocker is cleared by its cause"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
     needs: []
     locks: []
     flag: "under-the-wall"
-    details: "docs/board/cards/RATCHET-WALKS-LEFT.md"
+    details: "docs/board/cards/RATCHET-WALKS-OUTLINES.md"

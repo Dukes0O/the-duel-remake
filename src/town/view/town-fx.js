@@ -6,7 +6,7 @@
 // never written, and nothing here draws from the town's random stream.
 import * as THREE from 'three';
 import {spriteLayer, FIRE_FX_URL, FIRE_FX_TABLE_URL} from '../../heli/heli-fire-view.js';
-import {TOWN_CELL_METRES} from '../town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
 import {TOWN_CAMP, townLifeHash, townLifePlaces, townLifeSignature} from './town-walkers.js';
 

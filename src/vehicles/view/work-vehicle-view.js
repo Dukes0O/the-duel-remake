@@ -5,7 +5,7 @@
 // the renderer already has applies to it too.
 // TOWN-HAUL-JOB: on a haul, the pieces on the bed are drawn as a stack that grows as the gang loads and shrinks as
 // pieces fall, and every piece thrown off lies on the ground where it fell until the job ends.
-// TOWN-HAUL-LOAD-LOOK: each piece is drawn as what it is (src/town/view/haul-load-look.js), on the bed and on the ground.
+// TOWN-HAUL-LOAD-LOOK: each piece is drawn as what it is (src/vehicles/view/haul-load-look.js), on the bed and on the ground.
 // TOWN-JOBS-2-LOOK: on Dot's fence the bed carries a bundle of fence for each stop still to come; the bundles lifted off
 // are drawn on the ground by src/town/view/town-job-things-view.js.
 import * as THREE from 'three';
@@ -427,5 +427,9 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
   /** True while a work vehicle is driven: the renderer then sets its cameras as it does for the tall Titan. */
   const drawsFor = (state, flags) => workVehicleToDraw(state, flags) !== null;
 
-  return {update, drawsFor, get shown() { return shown?.id ?? null; }};
+  /** RADIO-GOODS: the drawn truck's deck, read-only, for loads that ride on it: the object to stand them in (the truck's turned
+   *  frame) and the deck's box in that frame. Null while no truck with a bed is drawn. */
+  const deck = () => shown?.bedBox ? {object: shown.turned, box: shown.bedBox} : null;
+
+  return {update, drawsFor, deck, get shown() { return shown?.id ?? null; }};
 }

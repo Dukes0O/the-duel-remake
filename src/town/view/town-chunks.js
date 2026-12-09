@@ -1,4 +1,4 @@
-import {TOWN_CELL_METRES, TOWN_CHUNK_CELLS} from '../town-world-data.js';
+import {TOWN_CELL_METRES, TOWN_CHUNK_CELLS} from '../../machines/work/town-world-data.js';
 
 export const TOWN_CHUNK_METRES = TOWN_CELL_METRES * TOWN_CHUNK_CELLS;
 

@@ -54,3 +54,7 @@ judge.
 
 **What to look at on the laptop:** the frame time in the valley with and without rain; the far mouth's pop at speed,
 both ways; the mud at speed in a narrow-tyred car; the water's brightness on the real graphics card.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes as slice 1. The valley's ground and water read as flat colour beside the Scablands' photographed ground, so slice 2 gives them real surfaces, with the mouth's fade, the rain kept out of the bore, the minimap and the chase camera in the bore.

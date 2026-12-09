@@ -1,5 +1,5 @@
-import {registerTownSystem} from './town-sim.js';
-import {raiseTownReport} from './town-reports.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {raiseTownReport} from '../machines/work/town-reports.js';
 
 const DAY_TICKS = 24;
 const LATrine_CAPACITY = 20;

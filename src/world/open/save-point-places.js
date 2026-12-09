@@ -1,6 +1,6 @@
 import {installCampWalking} from '../sites-walking.js';
-import {OUTPOSTS_WORLD} from '../../town/content/outposts-world.js';
-import {placeOutpost} from '../../town/town-outpost-world.js';
+import {OUTPOSTS_WORLD} from '../neighbours/content/outposts-world.js';
+import {placeOutpost} from '../neighbours/town-outpost-world.js';
 import {ROAD_NET} from '../scablands-road.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {createJobSolidGrid, pushOutOfSolids, siteSolidRows, SOLID_GRID} from '../scablands-solids.js';

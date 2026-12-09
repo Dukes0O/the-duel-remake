@@ -7,7 +7,7 @@
 // `update({lit, viewer, building}, seconds)`: `lit` from `dotOvenLit(ledger)`; `viewer` the car or camera in the land's metres
 // (nothing is drawn beyond `DOT_DINER.drawRange` of it); `building` false where the town's own outposts already draw the diner.
 import * as THREE from 'three';
-import {createTownOutpostsScene} from '../town/view/town-outposts-scene.js';
+import {createTownOutpostsScene} from './neighbours/view/town-outposts-scene.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createFurnaceFlameMaterial} from './furnace-open-look.js';
 import {createSmokeColumn} from './smoke-column.js';

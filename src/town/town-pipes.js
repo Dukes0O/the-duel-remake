@@ -1,5 +1,5 @@
-import {registerTownSystem} from './town-sim.js';
-import {TOWN_CELL_METRES,TOWN_REGIONS} from './town-world-data.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {TOWN_CELL_METRES,TOWN_REGIONS} from '../machines/work/town-world-data.js';
 
 const PIPE_SIZES = Object.freeze({50:0.05,100:0.1,200:0.2});
 const MIN_PERSON_WATER_LITRES_DAY = 15;

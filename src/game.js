@@ -175,7 +175,7 @@ export class Duel {
   }
 
   get car() {
-    // TOWN-VEHICLES: a job's work vehicle is driven in place of the garage car (src/town/work-vehicles.js).
+    // TOWN-VEHICLES: a job's work vehicle is driven in place of the garage car (src/vehicles/work-vehicles.js).
     const workVehicle = this.state.arena?.worldJob?.vehicle?.car; if (workVehicle) return workVehicle;
     const base = CARS[this.state.car], upgrades = base.factoryMaxed ? FACTORY_MAX_UPGRADES : this.state.upgrades;
     const driverId = normalizeDriverId(this.state.driverId);
@@ -444,6 +444,7 @@ export class Duel {
     clearDeepJourney(this);
     resetSummitAvalanche(this);
     delete this.state.yeti;
+    delete this.state.tradePull; // RADIO-GOODS: a stage never starts with the open land's water in the car
     const s = this.state;
     s.s = 0; s.lateral = 0; s.speedMph = 0; s.gear = 0; s.autoShiftCooldown = 0; s.revs = 0; s.overrevSec = 0; s.reverseHoldSec = 0;
     s.paused = false; s.offRoad = false; s.steerVisual = 0;

@@ -1,4 +1,4 @@
-import {TOWN_REGIONS, cellIsReserved, getTownChunk} from './town-world-data.js';
+import {TOWN_REGIONS, cellIsReserved, getTownChunk} from '../machines/work/town-world-data.js';
 import {TOWN_HOME_TYPES} from './content/homes.js';
 
 export const TOWN_SAVE_VERSION = 1;

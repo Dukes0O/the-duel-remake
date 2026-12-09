@@ -4,11 +4,11 @@
 // tiers, the book's dead, how many roads came after each road); the only chance is the street things' scatter, and
 // that comes from each road cell's own seeded stream (src/rng.js), seeded from the town's seed and the cell.
 import {makeRng} from '../../rng.js';
-import {OUTPOSTS_WORLD} from '../content/outposts-world.js';
-import {placeOutpost} from '../town-outpost-world.js';
+import {OUTPOSTS_WORLD} from '../../world/neighbours/content/outposts-world.js';
+import {placeOutpost} from '../../world/neighbours/town-outpost-world.js';
 import {VANE_PIECES} from '../content/vane-world.js';
 import {townVaneWorld} from '../town-vane-world.js';
-import {TOWN_CELL_METRES} from '../town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 import {TOWN_BUILDING_ART, TOWN_HOME_ART, TOWN_LINE_ART, TOWN_LINE_RUIN, TOWN_RUIN_ART, TOWN_SITE_ART, TOWN_SITE_MACHINES,
   TOWN_STREET_RULE, TOWN_STREET_THINGS, TOWN_UTILITY_ART, TOWN_WORLD_ART} from './town-art-table.js';
 

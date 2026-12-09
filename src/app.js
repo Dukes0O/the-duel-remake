@@ -68,7 +68,7 @@ import {createShowBoard} from './show-board-client.js';
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, recoverDay3Road, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {emberBattleOpen, emberFurnaceDead, emberOf, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
@@ -2099,7 +2099,7 @@ export class App {
     const playerId=this.player.id;
     const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},
       {loadTownForFlight,saveTownAfterFlight}]=await Promise.all([
-      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./town/town-commands.js'),import('./town/town-page-store.js')]);
+      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./machines/work/town-commands.js'),import('./town/town-page-store.js')]);
     let record;
     try { ({town,record}=await loadTownForFlight(town,playerId,departureRecord)); }
     catch(error){
@@ -3136,7 +3136,7 @@ export class App {
     }
     if (!action) return;
     if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
-    if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
+    if (action === 'deep-ping' && (recoverNight1Bridge(this.duel) || recoverDay3Road(this.duel))) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
     if (action === 'pause' && this.heliMapOpen && !this.controlsHelpOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();

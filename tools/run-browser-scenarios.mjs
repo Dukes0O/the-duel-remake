@@ -73,7 +73,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['onfoot-','first-person-'], paths:['src/onfoot.js','src/onfoot-camera.js','src/onfoot-figures.js','src/onfoot-hints.js','src/onfoot-race.js','src/onfoot-transition.js','src/onfoot-weapons.js']},
   {prefixes:['machine-','the-dig'], paths:['src/machines/']},
   {prefixes:['bowl-'], paths:['src/bowl/']},
-  {prefixes:['town-'], paths:['src/town/']},
+  // The town screen also runs on the parts that moved out of src/town/ (TOWN-PARTS-REHOME).
+  {prefixes:['town-'], paths:['src/town/','src/machines/work/','src/vehicles/','src/world/neighbours/']},
   {prefixes:['armor-kit-','armored-ram','car-loadout-'], paths:['src/armor-kits.js','src/armor-kit-meshes.js','src/car-loadout.js','src/screen-armory.js']},
   {prefixes:['raider-'], paths:['src/raiders.js','src/raider-markers.js']},
   {prefixes:['grand-prix'], paths:['src/grand-prix-cups.js','src/grand-prix-career.js']},
@@ -95,10 +96,14 @@ export const SCENARIO_AREAS = [
     'src/world/open/looks/wall-town-look.js','src/world/open/looks/wall-town-kept-look.js','src/world/open/site-ground.js','src/world/open/site-view.js',
     'src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js',
     'src/world/open/wall-town-kept-rule.js','src/world/open/wall-town-kept-record.js']},
+  {prefixes:['look-ratchet-walks'], paths:['src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js',
+    'src/world/open/wall-town-ground.js','src/world/open/looks/rats-nest-look.js','src/world/ratchet-walk-outlines.js',
+    'tools/scenarios/look-ratchet-walks.mjs']},
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
   // NIGHTS-THINGS: each of the card's things is pictured when its file or the shared look stand changes.
   {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
   {prefixes:['look-furnace-chase'], paths:['src/world/furnace-fight-look.js','src/world/scablands-scene.js','tools/scenarios/look-furnace-chase.mjs']},
+  {prefixes:['look-wash-sand'], paths:['src/world/night-1-wash.js','tools/scenarios/look-wash-sand.mjs']},
   {prefixes:['look-watchtower'], paths:['src/world/watchtower-look.js','src/world/day-4-look.js','src/world/forge-look.js','src/world/furnace-open-look.js',
     'tools/nights-things-stand.mjs','tools/scenarios/look-watchtower.mjs']},
   {prefixes:['look-town-lamps'], paths:['src/ambient-shading.js','src/world/lamp-night-look.js','src/world/brand-lamps.js','src/world/town-lamp-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-town-lamps.mjs']},
@@ -134,6 +139,7 @@ export const SCENARIO_AREAS = [
     'src/arcade/']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
+  {prefixes:['look-radio-goods'], paths:['src/world/open/looks/trade-loads-look.js','src/world/open/trade-rule.js','src/world/open/content/trade-goods.js','src/world/open/parts/trade.js','tools/scenarios/look-radio-goods.mjs']},
   {prefixes:['look-iron-line'], paths:['src/world/iron-line-scene.js','src/world/iron-line-layout.js','src/world/iron-line.js',
     'src/world/scablands-ground.js','public/assets/models/wasteland/scablands/mule.glb','public/assets/models/wasteland/scablands/dam.glb']},
   // HOME-GROUND-LOOK-1: the hens, the crate nest box, the tin coop and the egg, stood on his fenced ground.
@@ -146,11 +152,11 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-dace'], paths:['src/world/open/looks/dace-goes-looking-look.js','src/world/open/looks/dace-pickup-look.js',
     'src/world/open/looks/dace-sites-look.js','src/world/open/looks/dace-look-kit.js','tools/open-look-stand.js']},
   // TOWN-HAUL-LOAD-LOOK and TOWN-FIRE-STREAM-LOOK: look scenarios of the town's work trucks, run when their drawing changes.
-  {prefixes:['look-haul-load'], paths:['src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js']},
-  {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/town/view/work-vehicle-view.js']},
+  {prefixes:['look-haul-load'], paths:['src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js']},
+  {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/vehicles/view/work-vehicle-view.js']},
   // TOWN-JOBS-2-LOOK: the town jobs' wrecks, fence bundles, towed van, fuel bowser and Rats' flatbed.
   {prefixes:['look-town-jobs'], paths:['src/town/view/town-job-things-view.js','src/town/view/town-job-trucks.js',
-    'src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
+    'src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
   {prefixes:['open-map'], paths:['src/world/open/map-marks.js','src/world/open/parts/ground.js','src/world/scablands-map.js']},
   {prefixes:['open-find-camp'], paths:['src/world/open/parts/sites.js','src/world/open/site-rule.js','src/world/open/site-view.js','src/world/open/content/sites.js']},
   {prefixes:['open-forge-shed'], paths:['src/world/open/parts/buildings.js','src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},
@@ -378,6 +384,8 @@ export const PICTURE_ONLY_SCENARIOS = Object.freeze([
   'look-iron-line',                                                  // IRON-LINE-LOOK-4
   'look-radio-hill',                                                 // OPEN-LOOK-RADIO-HILL
   'look-rats-nest',                                                  // OPEN-LOOK-RATS-NEST
+  'look-ratchet-walks',                                              // RATCHET-WALKS-LEFT
+  'look-wash-sand',                                                  // WASH-SAND-SEEN-ALWAYS
 ]);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;
 

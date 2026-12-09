@@ -511,7 +511,7 @@ the unfinished telling or changing the player's saved journal.
 | The walker's arrow that leads by ways that can be walked | The chases on foot through the alleys |
 | The furnace on wheels and the field battle | The last night, when Old Smoke comes himself |
 | The feud and its four words; the two roads home | They become part of the ledger |
-| The town's reports with answers (`src/town/content/report-text.js`) | The start of the talk screen: a line, then choices that are whole sentences |
+| The town's reports with answers (`src/machines/work/content/report-text.js`) | The start of the talk screen: a line, then choices that are whole sentences |
 | The Scablands, Tin Town, the Wash, the South Ford, the Dead Mall, the bridge | Every place in the act exists on the land already |
 | Hollis, Cinder, Auntie Solder, Moss, Old Smoke, Clinker, Odessa, Dot, Miss Quill and Bo, Captain Imre | All keep their voices |
 

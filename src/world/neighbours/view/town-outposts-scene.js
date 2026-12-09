@@ -2,16 +2,16 @@
 // Quill's school, Old Tam's hut, Deck Town and the Rail Halt, each from public/assets/models/wasteland/town/outposts.glb, with its people
 // standing about, Bo going round the school, Tuesday the dog on the platform, Tam's goats, and the fence protection builds.
 //
-// Drawing only. Where each thing stands, and its solids, come from the drive's layout (src/town/town-outpost-world.js), which the job
+// Drawing only. Where each thing stands, and its solids, come from the drive's layout (src/world/neighbours/town-outpost-world.js), which the job
 // reads too. During an outing the drawing follows the job's resident and yield positions. Animals stay passable and
 // move along their own paths when a walker approaches. The standalone view also runs the cast for model checks.
 import * as THREE from 'three';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {createStoryPeopleView} from '../../world/story-people-view.js';
-import {advanceStoryPeople, createStoryPeople} from '../../world/jobs/story-people.js';
-import {scablandsSurfaceHeightAt} from '../../world/scablands-ground.js';
-import {WILDLIFE_MODELS, WILDLIFE_MODEL_DIR} from '../../wildlife-models.js';
-import {makeRng} from '../../rng.js';
+import {createStoryPeopleView} from '../../story-people-view.js';
+import {advanceStoryPeople, createStoryPeople} from '../../jobs/story-people.js';
+import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
+import {WILDLIFE_MODELS, WILDLIFE_MODEL_DIR} from '../../../wildlife-models.js';
+import {makeRng} from '../../../rng.js';
 import {OUTPOST_ANIMAL_SPECIES, OUTPOST_DRAW_RANGE, OUTPOST_FENCE, OUTPOST_MODEL, OUTPOST_WORLD_BY_ID} from '../content/outposts-world.js';
 import {thingBase, thingSeed} from '../town-world-things.js';
 import {createTownModelKit} from './town-world-models.js';

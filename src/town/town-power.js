@@ -1,4 +1,4 @@
-import {registerTownSystem} from './town-sim.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 import {ensureUtilityState} from './town-pipes.js';
 
 const finite=Number.isFinite;
