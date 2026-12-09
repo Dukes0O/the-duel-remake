@@ -4,10 +4,7 @@ import {hasTelling, replayTelling} from './ledger-replay.js';
 import {savedOpenRecord, settleOpenWorld} from '../world/open/open-save.js';
 
 const KEY = 'night-5';
-// NIGHT-5-COLD-ENDING added 'cold-night' at the end, so an older save's endings keep their order. An older game drops the
-// name it does not know when it next writes the entry.
-const endings = ['friends', 'alone', 'shared-fire', 'cold-town', 'cold-night'];
-export const NIGHT_5_ENDINGS_TOTAL = endings.length;
+const endings = ['friends', 'alone', 'shared-fire', 'cold-town'];
 const choices = words => [...new Set(Array.isArray(words) ? words.filter(word =>
   typeof word === 'string' && /^[a-z0-9/-]{1,60}$/.test(word)) : [])].slice(0, 36);
 const found = words => Array.isArray(words) ? endings.filter(ending => words.includes(ending)) : [];

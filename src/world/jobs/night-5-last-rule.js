@@ -2,14 +2,12 @@ import {applyChoice, bankHearth, FEUD_WORDS, ledgerPageData} from '../../story/l
 import {night5FireRule} from './night-5-rule.js';
 import {townRaidEffects} from './town-raid-rule.js';
 
-export const NIGHT_5_ENDINGS = ['friends', 'alone', 'shared-fire', 'cold-town', 'cold-night'];
+export const NIGHT_5_ENDINGS = ['friends', 'alone', 'shared-fire', 'cold-town'];
 export const NIGHT_5_ENDING_NAMES = {
   friends: 'The hearth holds, with friends on the fence',
   alone: 'The hearth holds, alone',
   'shared-fire': 'Shared fire',
   'cold-town': 'The cold town',
-  // NIGHT-5-COLD-ENDING: the hearth was lost but the furnace's fire was banked, so the kiln is full and the town lives.
-  'cold-night': 'A cold night',
 };
 const towerIds = ['tower-west-fence', 'tower-wash', 'tower-bridge-rise'];
 const fireChoices = {
@@ -107,11 +105,9 @@ export function decideLastNight(chapter, id) {
     return rememberLastNight(patch(chapter, {first: id === 'stand-on-road' ? 'road' : 'town'}), id, [mark(id)]);
   if (id === 'call-great-favour' && !run.favourUsed && run.aid.favour)
     return rememberLastNight(patch(chapter, {favourUsed: true}), id, [{type: 'settle', id: run.aid.favour}]);
-  // The pot carries the whole store. Handed down, it leaves only the one Cinder kept back (NIGHT-5-COLD-ENDING).
   if (id === 'hand-down-last-lump' && !run.potHandedDown)
     return rememberLastNight(patch(chapter, {potHandedDown: true}), id,
-      [mark('last-lump-handed-down'), mark('cinder-last-reserve'),
-        ...(chapter.ledger.stocks.embers > 1 ? [stock(1 - chapter.ledger.stocks.embers)] : [])]);
+      [mark('last-lump-handed-down'), mark('cinder-last-reserve')]);
   if (Object.hasOwn(fireChoices, id) && !run.fire && run.fights.road?.stopped) {
     const feud = id === 'leave-his-fire' ? FEUD_WORDS.indexOf(chapter.ledger.feud) : 0;
     return rememberLastNight(patch(chapter, {fire: id}), id, [mark(fireChoices[id]),
@@ -140,14 +136,10 @@ export function chooseLastNightEnding(chapter) {
   const {lastNight: run, midnight} = chapter;
   if (run.ending) return chapter;
   const cold = run.coldAtMidnight || !midnight.hearth.burned || run.fights.town?.hearthSmothered;
-  // A cold hearth with the furnace's fire banked in the kiln is one cold night; with nothing banked it is the cold town.
-  const ending = midnight.oldSmokeIn ? 'shared-fire' : cold ? run.fire === 'bank-his-fire' ? 'cold-night' : 'cold-town'
+  const ending = midnight.oldSmokeIn ? 'shared-fire' : cold ? 'cold-town'
     : run.aid.peoples.length + Number(run.favourUsed && !run.aid.peoples.includes('walkers')) >= 2 ? 'friends' : 'alone';
   return patch(chapter, {ending});
 }
-
-// How many embers the pot carries on the cold road: the store, or the one lump the town keeps back when the store is empty.
-export const coldRoadEmbers = chapter => Math.max(1, chapter.ledger.stocks.embers);
 
 export function finishLastNight(chapter) {
   if (chapter.completed || !chapter.lastNight.ending) return chapter;

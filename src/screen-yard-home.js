@@ -8,7 +8,7 @@ import {warlordEnabled} from './warlords/index.js';
 import {featureFlags as defaultFeatureFlags} from './feature-flags.js';
 import {waterNextUp, waterWallMarkup} from './story/water-ui.js';
 import {emberNextUp, emberWallMarkup} from './story/ember-ui.js';
-import {NIGHT_5_ENDINGS_TOTAL, night5Count, night5ReplayAvailable} from './story/night-5-save.js';
+import {night5Count, night5ReplayAvailable} from './story/night-5-save.js';
 import {savedLedger} from './story/ledger-save.js';
 import {CHAPTERS, chapterForNight, chapterOffered, chapterTitle} from './story/chapters.js';
 import {night2Page} from './world/jobs/night-2.js';
@@ -26,7 +26,7 @@ function nightsFound(profile, ledger, exiled) {
   const count = night5Count(profile);
   const replay = night5ReplayAvailable(profile, ledger);
   return '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
-    '<p>Endings found: ' + count.endings + ' of ' + NIGHT_5_ENDINGS_TOTAL + '. Choices seen: ' + count.choices + ' of 36.</p>' +
+    '<p>Endings found: ' + count.endings + ' of 4. Choices seen: ' + count.choices + ' of 36.</p>' +
     (replay ? exiled ? '<p>' + EXILE_REFUSAL + '</p>' : button('Play Night 5 again', 'story-night-5') : '') + '</article>';
 }
 const courseNames = new Map(COURSE.map(course => [course.id, course.name]));
