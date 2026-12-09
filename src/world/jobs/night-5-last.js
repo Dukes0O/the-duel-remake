@@ -187,7 +187,9 @@ function coldCard(chapter) {
   const count = coldRoadEmbers(chapter), spot = near(hearth, .2, 1.6);
   return {id: 'cold-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
     what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(spot, 5),
-    camera: cut(raise(near(hearth, 1.9, 4.6), 1.58), raise(hearth, 1.13)),
+    // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
+    // pot all stand in the lower half, under it.
+    camera: cut(raise(near(hearth, 2.9, 6.9), 3.4), raise(near(hearth, .6, 1.2), 3.2), 51),
     chapterStage: stage([person('auntie-solder', near(hearth, .9, 1.4), .45)])};
 }
 
