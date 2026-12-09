@@ -45,10 +45,16 @@ before the app sees them.
   when the game is put away, as the keyboard's keys are.
 - No game changes: Hold the Wall already answers the arrows, Space and F.
 
-**2. The pad's pause during a talk.** With `controls-setup` off, during a talk that is not walked through, the app's
-step now reads the pad for its pause and nothing else: Start pauses the game and, pressed again, carries on, as Escape
+**2. The pad's pause during a talk.** During a talk that is not walked through, the app's step now reads the pad for
+its pause and nothing else. With `controls-setup` off, Start pauses the game and, pressed again, carries on, as Escape
 does. The pad still walks, drives and opens nothing during a talk, and a button held through the talk is not taken
-for a fresh press when the talk ends. With `controls-setup` on the setup's own readers are left as they are.
+for a fresh press when the talk ends.
+
+With `controls-setup` on (Preview), a talk is a menu for the pad and its Back button already pauses, as before. A
+cabinet's go hides that menu, though, and the arcade stands only in Preview, so without more a pad could not pause a
+go at all. The same read therefore goes through the setup's own reader too, which lets the pad's pause through only
+where no menu holds the pad: during a go its Start pauses, and on the pause card it carries on as it does elsewhere.
+An ordinary talk with the setup on behaves as before.
 
 **Checks added** to `tools/test-arcade-cabinet.mjs`: the arcade's controls on a standard pad, a joystick and a wheel
 through the controls layer; the cabinet's keys from the pad in each phase; the press again after a pause and the let
