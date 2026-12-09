@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {FAR_JOIN} from './far-side-join.js';
-import {FAR_LAND, FAR_RIVER, FAR_TRACK, farSideHeightAt, farTrackDistance, inLongBottom, nearestOnLine, onTheTeeth} from './far-side-land.js';
-import {createFarGroundMaterial, createFarWaterMaterial, createMouthVeil, FAR_WATER, loadFarGroundPhotos, mouthVeilOpacity} from './far-side-look.js';
+import {FAR_LAND, FAR_RIVER, FAR_TRACK, farPondEdge, farSideHeightAt, farTrackDistance, inLongBottom, nearestOnLine, onTheTeeth, pondMarginAt, pondShoreAt} from './far-side-land.js';
+import {createFarGroundMaterial, createFarWaterMaterial, createMouthVeil, createReeds, FAR_WATER, loadFarGroundPhotos, mouthVeilOpacity} from './far-side-look.js';
 import {FAR_SIDE_REGION, farSideWorldHeightAt, inFarSide} from './far-side-region.js';
 import {FAR_KIT, PORTAL_ARCH} from './far-side-kit.js';
 
@@ -30,12 +30,17 @@ const POND = {x: -180, z: 150};
 function groundCorner(x, z, y, slope, river, colour, kinds, k) {
   const broad = .5 + .5 * Math.sin(x * .021 + z * .017) * Math.cos(z * .013 - x * .008);
   const patch = .5 + .5 * Math.sin(x * .061 - z * .047 + 1.3) * Math.sin(z * .053 + x * .029);
-  const fromPond = Math.hypot(x - POND.x, z - POND.z);
-  const underWater = river.distance < FAR_LAND.riverHalfWidth + 1 && y < river.y + .05 || fromPond < FAR_LAND.pondBasin + 1 && y < FAR_LAND.pondWater + .05;
-  const bank = Math.max(1 - smooth((river.distance - FAR_LAND.riverHalfWidth) / 4.5), 1 - smooth((fromPond - FAR_LAND.pondBasin) / 4.5));
+  // The Top Pond's shore wanders (far-side-land.js pondShoreAt): how far this corner stands from it, out from the water.
+  const fromPond = Math.hypot(x - POND.x, z - POND.z), shore = fromPond < 60 ? pondShoreAt(Math.atan2(z - POND.z, x - POND.x)) : null;
+  const fromShore = shore ? fromPond - shore.radius : Infinity;
+  const underWater = river.distance < FAR_LAND.riverHalfWidth + 1 && y < river.y + .05 || fromShore < 1 && y < FAR_LAND.pondWater + .05;
+  // Wet earth and pebbles at the water's edge, out past the pond's muddy margin.
+  const bank = Math.max(1 - smooth((river.distance - FAR_LAND.riverHalfWidth) / 4.5), shore ? 1 - smooth((fromShore - shore.margin - .5 - 1.5 * patch) / 2.5) : 0);
   const teeth = onTheTeeth(x, z);
   const rock = teeth ? 1 : smooth((slope - .45) / .2);
-  const mud = inLongBottom(x, z) ? 1 : 0;
+  // The Long Bottom's mud, and the pond's muddy margin (far-side-land.js pondMarginAt).
+  const margin = shore ? pondMarginAt(x, z) : 0;
+  const mud = Math.max(inLongBottom(x, z) ? 1 : 0, margin);
   const bench = Math.hypot(x / 28, Math.min(0, z + 408) / 22);
   const apron = teeth ? 0 : (1 - smooth((bench - .7) / .3)) * (1 - smooth((z + 400) / 8));
   // The broad colour: the meadow's, darker and paler in wide patches, with more earth on steeper ground.
@@ -142,12 +147,14 @@ function riverGeometry() {
 // The Top Pond's water: rings round its middle, close together at its shore, out past the shore to where the bank stands
 // above it, each corner with its depth, as the river's.
 function pondGeometry() {
-  const surface = FAR_LAND.pondWater + .03, segments = 128, rings = [0, 4, 8, 12, 16, 19, 21, 22.5, 23.5, 24, 24.5, 25, 25.5, 26.2];
+  // The rings are shares of the shore's radius in each direction, so that they follow its bays and points out past the water.
+  const surface = FAR_LAND.pondWater + .03, segments = 192, rings = [0, .17, .33, .5, .67, .79, .875, .94, .98, 1, 1.02, 1.04, 1.065, 1.1];
   const positions = [], depths = [], indices = [];
   for (const [ring, r] of rings.entries()) {
     const around = ring === 0 ? 1 : segments;
     for (let i = 0; i < around; i++) {
-      const angle = i / segments * Math.PI * 2, x = POND.x + r * Math.cos(angle), z = POND.z + r * Math.sin(angle);
+      const angle = i / segments * Math.PI * 2, reach = r * pondShoreAt(angle).radius;
+      const x = POND.x + reach * Math.cos(angle), z = POND.z + reach * Math.sin(angle);
       positions.push(x, surface, z); depths.push(surface - farSideHeightAt(x, z));
     }
   }
@@ -249,6 +256,8 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   const pond = new THREE.Mesh(pondGeometry(), water.material); pond.name = 'The Top Pond';
   river.renderOrder = pond.renderOrder = FAR_WATER.renderOrder;
   land.add(river, pond);
+  // Reeds in patches along the pond's gentle, muddy shore (drawn in code, so they stand before the kit arrives).
+  land.add(createReeds(farPondEdge().reeds.map(r => place(r.x, r.y - .05, r.z, r.yaw, r.size))));
 
   // The veils at the bore's two mouths, a few metres in, across the bore (which falls 1 in 10 going south).
   const veils = {'far-side': createMouthVeil('Far Side mouth veil'), scablands: createMouthVeil('Scablands mouth veil')};
@@ -296,6 +305,8 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
     const rocks = scatter(26, 23, {minX: -20, maxX: 420, minZ: -430, maxZ: 120, keepOff: 4,
       near: (x, z) => nearestOnLine(FAR_RIVER, x, z).distance < FAR_LAND.riverHalfWidth + 10});
     land.add(instanced(part('wet-rock'), rocks.map(r => place(r.x, r.y - .15, r.z, r.yaw, r.size)), 'Far Side wet rocks'));
+    // The Top Pond's edge: a few groups of wet stones, half in the water, where its bank is steep.
+    land.add(instanced(part('wet-rock'), farPondEdge().stones.map(r => place(r.x, r.y - .12 * r.size, r.z, r.yaw, r.size)), 'Top Pond stones'));
     const sheep = scatter(6, 31, {minX: 90, maxX: 260, minZ: 0, maxZ: 90, keepOff: 10});
     for (const one of sheep) {
       const copy = part('sheep').clone(true);

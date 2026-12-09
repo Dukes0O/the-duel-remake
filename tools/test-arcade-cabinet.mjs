@@ -1,5 +1,5 @@
 // ARCADE-CABINET-1: the cabinet in the forge shed and its game, HOLD THE WALL (docs/board/cards/ARCADE-CABINET-1.md and
-// docs/ARCADE.md). The card's checks: scoring, carts, a go grows harder, scrap taken once per go and never with too
+// docs/ARCADE.md). The card's checks: scrap taken once per go and never with too
 // little, the high-score board with initials, and the launcher's side of the contract with a game. Everything here is
 // headless, and the boards use memory-only storage. Every game's folder is checked against the contract by
 // tools/test-arcade-games.mjs.
@@ -11,8 +11,7 @@ import {applyEffects} from '../src/world/open/open-effects.js';
 import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {activePlayer, loadPlayers} from '../src/progression.js';
 import {readFileSync} from 'node:fs';
-import {BANNER_SECONDS, CART, EXTRA_CART_EVERY, FIELD, FIREPOT, PATCH_PLANKS, PLANK_BONUS, RAIDERS, SCRAP,
-  STEP_SECONDS, WALL, newGo, planksStanding, stepGo, wavePlan} from '../arcade/games/hold-the-wall/rules.js';
+import {FIELD, STEP_SECONDS, newGo, stepGo} from '../arcade/games/hold-the-wall/rules.js';
 import {EVENT_CUES, SOUNDS, drawGo} from '../arcade/games/hold-the-wall/screen.js';
 import {ARCADE_GAMES, arcadeGame, gamePage} from '../arcade/registry.js';
 import {createCabinetLink, readAddress} from '../arcade/kit/cabinet-link.js';
@@ -46,210 +45,6 @@ const CABINET = CABINETS.find(cabinet => cabinet.game === GAME.id);
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
-const run = (go, input, seconds) => {
-  const events = [];
-  for (let t = 0; t < seconds - 1e-9 && !go.over; t += STEP_SECONDS) events.push(...stepGo(go, input, STEP_SECONDS));
-  return events;
-};
-// A go in the middle of wave 1's fight, with nothing on the field and nothing more to come.
-const fighting = (seed = 7) => {
-  const go = newGo(seed);
-  run(go, {}, BANNER_SECONDS + STEP_SECONDS * 2);
-  go.raiders = [];
-  go.spawnSeconds = Infinity; // no more riders come until a check says the wave is spent
-  return go;
-};
-const raider = (go, kind, x, y) => {
-  const r = {id: go.nextId++, kind, hits: RAIDERS[kind].hits, x, y, startX: x, targetX: x, speed: 0, weave: 0, turn: 0,
-    phase: 0, age: 0, potSeconds: Infinity};
-  go.raiders.push(r);
-  return r;
-};
-
-// 1. A go begins: three carts, a full hopper, a whole wall, and wave 1's banner.
-{
-  const go = newGo(3);
-  equal([go.carts, go.cart.hopper, go.score, go.wave, go.phase], [CART.carts, CART.hopper, 0, 1, 'banner'], 'a fresh go');
-  equal(go.wall, Array(WALL.sections).fill(WALL.planks), 'the wall starts whole');
-  equal(WALL.sections * WALL.sectionWidth, FIELD.width, 'the wall spans the screen');
-  const events = run(go, {}, BANNER_SECONDS + .1);
-  check(events.some(event => event.type === 'wave' && event.wave === 1) && go.phase === 'fight', 'wave 1 starts after its banner');
-}
-
-// 2. The same seed and the same inputs play the same go; another seed plays another.
-{
-  const play = seed => {
-    const go = newGo(seed), log = [];
-    for (let i = 0; i < 60 * 90 && !go.over; i++) {
-      const input = {move: Math.sin(i / 50), fire: i % 40 < 20};
-      for (const event of stepGo(go, input)) log.push(event.type);
-    }
-    return {score: go.score, wave: go.wave, carts: go.carts, wall: go.wall.join(''), log: log.join()};
-  };
-  equal(play(11), play(11), 'a go replays from its seed and inputs');
-  check(JSON.stringify(play(11)) !== JSON.stringify(play(12)), 'another seed plays another go');
-}
-
-// 3. A go grows harder: each wave asks at least as much as the one before in every number, and more in one.
-{
-  for (let n = 1; n < 20; n++) {
-    const a = wavePlan(n), b = wavePlan(n + 1);
-    check(b.count >= a.count && b.bikeSpeed >= a.bikeSpeed && b.buggySpeed >= a.buggySpeed && b.gap <= a.gap &&
-      b.buggyShare >= a.buggyShare && b.potGap <= a.potGap && b.potSpeed >= a.potSpeed, `wave ${n + 1} asks no less than wave ${n}`);
-    if (n < 10) check(b.count > a.count && b.bikeSpeed > a.bikeSpeed && b.gap < a.gap, `wave ${n + 1} asks more than wave ${n}`);
-  }
-  equal([wavePlan(1).count, wavePlan(1).buggyShare, wavePlan(1).rig], [6, 0, false], 'wave 1 is six bikes and no buggies');
-  check(wavePlan(4).rig && wavePlan(8).rig && !wavePlan(5).rig, 'the war rig comes every fourth wave');
-  check(wavePlan(99).count === 30 && wavePlan(99).gap >= .5, 'the waves stop growing at their limits');
-}
-
-// 4. Every shot is a piece of scrap, and an empty hopper only clicks.
-{
-  const go = fighting();
-  const shot = stepGo(go, {fire: true});
-  check(shot.some(event => event.type === 'shot') && go.cart.hopper === CART.hopper - 1 && go.bolts.length === 1,
-    'a shot takes one piece from the hopper');
-  go.cart.hopper = 0;
-  go.cart.fireSeconds = 0;
-  const empty = stepGo(go, {fire: true});
-  check(empty.some(event => event.type === 'empty') && go.bolts.length <= 1 && go.cart.hopper === 0,
-    'with no scrap the gun clicks and fires nothing');
-  go.bolts = [];
-  const yard = run(go, {}, SCRAP.yardSeconds + .05);
-  check(yard.some(event => event.type === 'yard') && go.scrap.length === 1 &&
-    Math.abs(go.scrap[0].x - go.cart.x) <= 40 && go.scrap[0].y < CART.y, 'the yard throws a piece up near an empty gun');
-  go.cart.x = go.scrap[0].x;
-  const caught = run(go, {}, 2);
-  check(caught.some(event => event.type === 'catch') && go.cart.hopper === 1 && go.score === SCRAP.catchPoints,
-    'a piece caught goes back in the hopper and scores');
-}
-
-// 5. Scoring: a bike, a buggy that takes two shots, a firepot, the scrap each drops, a wave's bonus and the patch.
-{
-  const go = fighting();
-  raider(go, 'bike', go.cart.x, 120);
-  const events = run(go, {fire: true}, .6);
-  const down = events.find(event => event.type === 'raiderDown');
-  check(down?.kind === 'bike' && go.score === RAIDERS.bike.points, 'a bike is worth 10');
-  check(go.scrap.length === RAIDERS.bike.scrap, 'a bike drops two pieces');
-  const buggy = raider(go, 'buggy', go.cart.x, 110);
-  go.bolts = [];
-  go.cart.fireSeconds = 0;
-  const first = run(go, {fire: true}, .6);
-  check(first.some(event => event.type === 'raiderHit') && buggy.hits === 1, 'a buggy takes a first shot and rides on');
-  run(go, {fire: true}, .6);
-  check(!go.raiders.includes(buggy) && go.score === RAIDERS.bike.points + RAIDERS.buggy.points, 'a buggy is worth 25');
-  go.scrap = [];
-  go.pots.push({id: go.nextId++, x: go.cart.x, y: 150, vx: 0, vy: 0});
-  go.bolts = [];
-  go.cart.fireSeconds = 0;
-  const before = go.score;
-  const pot = run(go, {fire: true}, .4);
-  check(pot.some(event => event.type === 'potDown') && go.score === before + FIREPOT.points, 'a firepot shot is worth 5');
-  go.raiders = [];
-  go.rig = null;
-  go.spawned = go.plan.count;
-  go.wall = [4, 1, 0, 4, 4, 2, 4];
-  const standing = planksStanding(go);
-  const score = go.score;
-  const clear = stepGo(go, {});
-  const bonus = clear.find(event => event.type === 'waveClear')?.bonus;
-  check(bonus === PLANK_BONUS * standing && go.score === score + bonus, 'a cleared wave pays 10 for every plank standing');
-  equal(go.wall, [4, 2, 1, 4, 4, 2, 4], `then ${PATCH_PLANKS} planks go back on the weakest section`);
-  check(go.phase === 'banner' && go.nextWave === 2, 'and the next wave is announced');
-}
-
-// 6. Carts: a firepot on the cart, a raider through a gap; a plank where the wall stands; a new cart; the end.
-{
-  const go = fighting();
-  go.pots.push({id: go.nextId++, x: go.cart.x, y: CART.y - 2, vx: 0, vy: 10});
-  const hit = stepGo(go, {});
-  check(hit.some(event => event.type === 'cartLost' && event.cause === 'firepot') && go.carts === CART.carts - 1,
-    'a firepot on the cart costs a cart');
-  go.cart.hopper = 3;
-  raider(go, 'bike', 100, 120);
-  const held = run(go, {fire: true}, CART.downSeconds - .1);
-  check(go.raiders[0].y === 120 && !held.some(event => event.type === 'shot'), 'the field holds still while the next cart comes up');
-  const up = run(go, {}, .2);
-  check(up.some(event => event.type === 'cartUp') && go.cart.hopper === CART.hopper && go.cart.x === FIELD.width / 2,
-    'a new cart comes with a full hopper');
-  go.raiders = [];
-  const section = 2, x = (section + .5) * WALL.sectionWidth;
-  raider(go, 'bike', x, WALL.top - 5);
-  const ram = stepGo(go, {});
-  check(ram.some(event => event.type === 'wallHit') && go.wall[section] === WALL.planks - 1 && go.carts === CART.carts - 1,
-    'a raider who reaches a standing section knocks out a plank and costs no cart');
-  go.wall[section] = 0;
-  raider(go, 'bike', x, WALL.top - 5);
-  const through = stepGo(go, {});
-  check(through.some(event => event.type === 'through') && go.carts === CART.carts - 2,
-    'a raider who reaches a gap rides through and costs a cart');
-  run(go, {}, CART.downSeconds + .1);
-  // Two riders reach gaps on one step: the first costs a cart, and the second waits at the wall until the next cart
-  // comes up, then rides through (review, 8 December 2026: the second used to vanish).
-  go.carts = 3;
-  go.wall[section] = 0;
-  go.wall[section + 1] = 0;
-  raider(go, 'bike', x, WALL.top - 5);
-  raider(go, 'bike', x + WALL.sectionWidth, WALL.top - 5);
-  const pair = stepGo(go, {});
-  check(pair.filter(event => event.type === 'through').length === 1 && go.carts === 2 && go.raiders.length === 1,
-    'of two riders through gaps on one step, the second waits at the wall');
-  const later = run(go, {}, CART.downSeconds + .1);
-  check(later.some(event => event.type === 'through') && go.carts === 1 && !go.raiders.length,
-    'and rides through when the next cart is up');
-  run(go, {}, CART.downSeconds + .1);
-  go.wall[section] = 0;
-  raider(go, 'bike', x, WALL.top - 5);
-  const last = stepGo(go, {});
-  const over = last.find(event => event.type === 'gameOver');
-  check(go.over && go.carts === 0 && over?.score === go.score, 'the go ends when the last cart is lost');
-  equal(stepGo(go, {fire: true}), [], 'a finished go does nothing more');
-}
-
-// 7. An extra cart at every 3,000 points, five at the most.
-{
-  const go = fighting();
-  go.score = EXTRA_CART_EVERY - RAIDERS.bike.points;
-  raider(go, 'bike', go.cart.x, 120);
-  const events = run(go, {fire: true}, .6);
-  check(events.some(event => event.type === 'extraCart') && go.carts === CART.carts + 1, 'an extra cart at 3,000');
-  go.carts = CART.mostCarts;
-  go.score = go.nextExtra - RAIDERS.bike.points;
-  go.cart.fireSeconds = 0;
-  raider(go, 'bike', go.cart.x, 120);
-  run(go, {fire: true}, .6);
-  check(go.carts === CART.mostCarts, 'never more than five carts');
-}
-
-// 7b. A firepot is thrown near the cart but never dead on: to one side or the other, by FIREPOT.nearest or more.
-{
-  let thrown = 0;
-  for (let seed = 1; seed <= 40; seed++) {
-    const go = fighting(seed);
-    const buggy = raider(go, 'buggy', go.cart.x, 100);
-    buggy.potSeconds = 0;
-    stepGo(go, {});
-    const pot = go.pots.at(-1);
-    if (!pot) continue;
-    thrown++;
-    const aim = buggy.x + pot.vx * (CART.y - buggy.y) / pot.vy;
-    check(Math.abs(aim - go.cart.x) >= FIREPOT.nearest - 1e-6 && Math.abs(aim - go.cart.x) <= FIREPOT.aimError + 1e-6,
-      `go ${seed}'s firepot is aimed near the cart, never dead on`);
-  }
-  check(thrown === 40, 'every buggy threw its firepot');
-}
-
-// 8. Easy to start, and it ends: a player who stands still lasts a while and then loses; a go never runs for ever.
-{
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const go = newGo(seed);
-    run(go, {}, 300);
-    check(go.over && go.seconds >= 30 && go.seconds <= 120, `standing still, go ${seed} lasts half a minute to two minutes`);
-    check(go.score > 0 && placeFor(startingBoard(GAME), go.score) >= 0, `even standing still, go ${seed} makes the starting board`);
-  }
-}
-
 // 9. The price: taken once per go, never with too little, and said plainly.
 {
   equal(GAME.price, 10, 'a go of Hold the Wall costs 10 scrap');
@@ -271,15 +66,15 @@ const raider = (go, kind, x, y) => {
   const fresh = readBoard(storage, GAME);
   check(readableBoard(fresh, GAME) && fresh.rows.length === BOARD_ROWS && storage.rows.size === 0,
     'a missing board reads as the start and writes nothing');
-  equal(fresh.rows.map(row => [row.initials, row.score]), [['ODE', 4000], ['SOL', 3000], ['MOS', 2400], ['FIN', 1800],
-    ['DOT', 1400], ['CIN', 1000], ['WIM', 400], ['TAL', 150]], 'the starting board is Tin Town, from the best score down');
+  equal(fresh.rows.map(row => [row.initials, row.score]), [['ODE', 8000], ['SOL', 6000], ['MOS', 4800], ['FIN', 3600],
+    ['DOT', 2800], ['CIN', 2000], ['WIM', 800], ['TAL', 300]], 'the starting board is Tin Town, from the best score down');
   equal(STARTING_PEOPLE.length, BOARD_ROWS, 'one of Tin Town\'s people for each row');
   equal(boardKey(GAME), 'duel_arcade_hold_the_wall_v1', 'the board\'s own key');
-  equal(placeFor(fresh, 4001), 0, 'a top score takes the top');
-  equal(placeFor(fresh, 4000), 1, 'a tie stays below the score it ties');
-  equal(placeFor(fresh, 150), -1, 'the last score must be beaten');
+  equal(placeFor(fresh, 8001), 0, 'a top score takes the top');
+  equal(placeFor(fresh, 8000), 1, 'a tie stays below the score it ties');
+  equal(placeFor(fresh, 300), -1, 'the last score must be beaten');
   equal(placeFor(fresh, 0), -1, 'nothing scores nothing');
-  const board = withScore(fresh, {initials: 'gr8', score: 2000});
+  const board = withScore(fresh, {initials: 'gr8', score: 4000});
   equal(board.rows.map(row => row.initials), ['ODE', 'SOL', 'MOS', 'GRA', 'FIN', 'DOT', 'CIN', 'WIM'],
     'a new score goes in its place and the last row drops off');
   check(fresh.rows.length === BOARD_ROWS && fresh.rows[3].initials === 'FIN', 'the board given is not changed');

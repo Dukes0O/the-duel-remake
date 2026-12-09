@@ -36,14 +36,11 @@ export const REX_CUES=Object.freeze({
   sag:'bowl.rex.sag',rise:'bowl.rex.rise',sweep:'bowl.rex.sweep',brace:'bowl.rex.brace',
   hookFire:'bowl.hook.fire',bite:'bowl.hook.bite',clang:'bowl.hook.clang',tight:'bowl.hook.tight',
   jerk:'bowl.hook.jerk',letgo:'bowl.hook.letgo',boxOut:'bowl.rex.box.out',drag:'bowl.rex.box.drag',
+  beamAim:'bowl.rex.eyes.aim',beamLock:'bowl.rex.eyes.lock',beam:'bowl.rex.beam',beamOver:'bowl.rex.beam.over',
+  bombTell:'bowl.rex.bomb.hatch',bombThrow:'bowl.rex.bomb.launch',bombWhistle:'bowl.rex.bomb.whistle',
+  bombLand:'bowl.rex.bomb.land',bombTick:'bowl.rex.bomb.tick',bombBurst:'bowl.rex.bomb.burst',stagger:'bowl.rex.stagger',
 });
-// BOWL-REX-3's events play no sound until BOWL-SOUND records each its own take (tools/test-bowl-sound.mjs
-// admits no stand-in). Each event's cue, for that card to add to REX_CUES and BOWL_SOUND_CUES with its recording:
-//   beamAim `bowl.rex.eyes.aim` (a rising whine while the line follows), beamLock `bowl.rex.eyes.lock` (two beeps),
-//   beam `bowl.rex.beam`, beamOver `bowl.rex.beam.over` (the crowd), bombTell `bowl.rex.bomb.hatch` (clank and
-//   klaxon), bombThrow `bowl.rex.bomb.launch` (a thump), bombWhistle `bowl.rex.bomb.whistle` (the second in the
-//   air), bombLand `bowl.rex.bomb.land` (a clank), bombTick `bowl.rex.bomb.tick` (one per tick, quickening),
-//   bombBurst `bowl.rex.bomb.burst`, stagger `bowl.rex.stagger`. A hit is `bowl.rex.scorch`, the hook `bowl.hook.bite`.
+// BOWL-REX-3's events, each with a take of its own (BOWL-SOUND). A hit is `bowl.rex.scorch`, the hook `bowl.hook.bite`.
 export const REX_3_EVENTS=Object.freeze(['beamAim','beamLock','beam','beamOver','bombTell','bombThrow','bombWhistle',
   'bombLand','bombTick','bombBurst','stagger']);
 

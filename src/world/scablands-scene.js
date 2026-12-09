@@ -869,7 +869,7 @@ export function createScablandsScene(course,options={}){
   cinder.visible = false;
   group.add(cinder);
   const gasLoadView=createGasLoadView();group.add(gasLoadView.group);
-  const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
+  const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group,brandLamps.stand);
   let chapterLamp, longCold;
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
@@ -881,7 +881,7 @@ export function createScablandsScene(course,options={}){
   let dustNight = null, stormLook = null, dustSeconds = 0;
   const dustHere = {x: 0, y: 0, z: 0};
   const brandAuntie=createBrandAuntie(loadAsset);group.add(brandAuntie.group);
-  const carriedBrand=createCarriedBrand();group.add(carriedBrand.group);
+  const carriedBrand=createCarriedBrand();group.add(carriedBrand.group,carriedBrand.stand);
   const brandAshView=createBrandAshView({loadAsset});group.add(brandAshView.group);
   let townRaidAshView;
   let roadRidersView;
@@ -1303,7 +1303,9 @@ export function createScablandsScene(course,options={}){
       townRaidAshView?.view.update(inRaid ? worldJob : null, drawnShift, brandLamps.firstLantern, walker);
       // NIGHTS-THINGS: each ember carried off from the store, in tongs, and its light going over the wall (src/world/ember-theft-look.js).
       const raidRoster = worldJob?.job?.stepState?.roster;
-      emberTheft.update(raidRoster ? (worldJob.actors ?? []).filter(actor => raidRoster[actor.id]?.phase === 'carrying') : [], clock);
+      emberTheft.update(raidRoster ? (worldJob.actors ?? []).filter(actor => raidRoster[actor.id]?.phase === 'carrying') : [], clock,
+        // The ember lights join the lamps' as the job that holds a raid begins, so the first thief does not add three.
+        Boolean(worldJob?.job?.steps?.some(step => step.kind === 'town-raid')));
       if (worldJob?.riderFight && !roadRidersView) {
         roadRidersView = createBrandAshView({road:true,loadAsset});
         group.add(roadRidersView.group);

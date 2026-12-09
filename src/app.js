@@ -121,6 +121,7 @@ import {INPUT_CONTEXTS,MENU_NAVIGATION,arcadeControls,keyboardAction,actionAmoun
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
 import {createBowlController} from './bowl/bowl-controller.js';
+import {createBowlSight} from './bowl/bowl-sight-input.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
@@ -172,6 +173,8 @@ export class App {
     this.keys = {};
     this._footPointer={lookX:0,lookY:0,fire:false,aim:false};
     this._footPointerReleasedAt=-Infinity;
+    // BOWL-MISSILE: the mouse while the missile's sight is up.
+    this._bowlSight = createBowlSight({duel: () => this.duel, onMouse: () => { this.activePromptDevice = null; }});
     this._keyboardSteering=createKeyboardSteering();
     this._arenaKeyboardSteering=createKeyboardSteering({arena:true});
     this._keyboardThrottle=createKeyboardThrottle();
@@ -330,6 +333,9 @@ export class App {
       else if(event.gameover&&!state.bowlNight)this._settleResult(state.results||{},state);
       // BOWL-HOOKS: Show Night pays its purse once, and each new event has its sound.
       if(event.bowlNightResult)this._settleShowNight(event.bowlNightResult,state);
+      // BOWL-TOW: the bonus is saved as it is earned; the tow and delivery have their own sounds.
+      if(event.bowlTowBonus)this._bowl.payTowBonus(state,event.bowlTowBonus);
+      if(event.bowlTowCue)this._showNightCue(event.bowlTowCue);
       const bowlCue = event.bowlCaption?.cue ?? event.bowlScore?.cue;
       if (bowlCue) this._showNightCue(bowlCue);
       if (event.bowlSchool) {
@@ -341,7 +347,7 @@ export class App {
         this._bowl.recordSecret(state, secret.kind);
         this._showNightCue('bowl.secret.cheer');
       }
-      for (const message of [secret, event.bowlSecretStart, event.bowlSecretArmed, event.bowlTrickLate, event.bowlSecretHint])
+      for (const message of [secret, event.bowlSecretStart, event.bowlSecretArmed, event.bowlTrickLate, event.bowlSecretHint, event.bowlTrickGo])
         if (message?.cue) this._showNightCue(message.cue);
       if(event.bowlTrick)for(const cue of event.bowlTrick.cues)this._showNightCue(cue);
       if(event.bowlEventResult)this._showNightCue(event.cue);
@@ -353,6 +359,8 @@ export class App {
       }
       if(event.bowlEventResult&&state.bowlNight?.turn)this._recordTurnGo(event.bowlEventResult,state); // BOWL-TURNS
       if(event.bowlWeaponCue)this._showNightCue(event.bowlWeaponCue);
+      if(event.bowlMissileCue)this._showNightCue(event.bowlMissileCue); // BOWL-MISSILE
+      if(event.bowlReplayCue)this._showNightCue(event.bowlReplayCue); // BOWL-REPLAY
       if(event.bowlOutsideCue)this._showNightCue(event.bowlOutsideCue);
       if(event.bowlWall?.cue)this._showNightCue(event.bowlWall.cue);
       if(event.bowlRex?.cue)this._showNightCue(event.bowlRex.cue); // BOWL-REX-FIGHT: each thing the Scrapasaurus does has its sound
@@ -436,19 +444,24 @@ export class App {
         this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
         this._readMenuNavigation(this._controllerFrame, t);
       }
-      const diagnostics=this.frameDiagnostics;
-      if(diagnostics?.active){
-        const started=diagnostics.now();
-        this._simulate(dt);const simulated=diagnostics.now();
-        this._updateAudio();const sounded=diagnostics.now();
-        this.onFrame?.(this.duel.state,dt);const presented=diagnostics.now();
-        diagnostics.recordAppFrame(t,simulated-started,sounded-simulated,presented-sounded);
-      }else{
-        this._simulate(dt);
-        this._updateAudio();
-        this.onFrame?.(this.duel.state, dt);
+      // The next frame is asked for whatever this one does: a frame that throws is reported by the browser, but must not end
+      // the loop, which left the page drawing nothing new for good after one fault (DAY-4-RAID-STALLS).
+      try{
+        const diagnostics=this.frameDiagnostics;
+        if(diagnostics?.active){
+          const started=diagnostics.now();
+          this._simulate(dt);const simulated=diagnostics.now();
+          this._updateAudio();const sounded=diagnostics.now();
+          this.onFrame?.(this.duel.state,dt);const presented=diagnostics.now();
+          diagnostics.recordAppFrame(t,simulated-started,sounded-simulated,presented-sounded);
+        }else{
+          this._simulate(dt);
+          this._updateAudio();
+          this.onFrame?.(this.duel.state, dt);
+        }
+      }finally{
+        if(this.running)this.raf = requestAnimationFrame(loop);
       }
-      this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -2626,7 +2639,10 @@ export class App {
   }
   showNightAvailable(...args) { return this._bowl.showNightAvailable(...args); }
   showNightChoices(...args) { return this._bowl.showNightChoices(...args); }
+  showNightInsane(...args) { return this._bowl.showNightInsane(...args); }
+  setShowNightInsane(...args) { return this._bowl.setShowNightInsane(...args); }
   clearShowNightMessage(...args) { return this._bowl.clearShowNightMessage(...args); }
+  towBonusPending(...args) { return this._bowl.towBonusPending(...args); }
   skipBowlSchoolOffer(...args) { return this._bowl.skipBowlSchoolOffer(...args); }
   startBowlSchool(...args) { return this._bowl.startBowlSchool(...args); }
   showNightRun(...args) { return this._bowl.showNightRun(...args); }
@@ -2647,8 +2663,10 @@ export class App {
   _saveBowlProgress({registry, changed, mergeUnsaved}) {
     if (changed && !savePlayers(registry)) return false;
     if (this.profileSaved === false) {
-      // Keep unrelated unsaved edits in the session.
+      // Keep unrelated unsaved edits in the session, and in the list that switching players writes.
       this.profile = mergeUnsaved(this.profile);
+      this.players = replacePlayerProfile(this.players, this.player.id, this.profile);
+      this.player = activePlayer(this.players);
     } else {
       this.players = registry;
       this.player = activePlayer(registry);
@@ -3000,6 +3018,7 @@ export class App {
     if (!wasHelpOpen) this.controlCourse?.visitOverlay('pause', st.paused);
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
+    this._bowlSight?.lower();
     if (st.paused) {
       this._footPointer.capture = null;
       if (footMouseLocked()) document.exitPointerLock();
@@ -3034,6 +3053,7 @@ export class App {
     this._footPointer.fire = this._footPointer.aim = false;
     this._footPointer.capture = null;
     if (footMouseLocked()) document.exitPointerLock();
+    this._bowlSight?.lower();
     this.keys = {};
     this._resetKeyboardInput();
     const st = this.duel.state;
@@ -3050,6 +3070,8 @@ export class App {
     st.hiddenRoadJourney = null; st.hiddenRoadVisit = null;
     st.muddyHollowDeparture = null; st.arena = null;
     delete st.bowlNight; // Leaving the night hands the show truck back.
+    delete st.bowlTow;
+    delete st.bowlMissile;
     this._bowl.clearRun();
     if (wasVisit) this._applyRaceSettings(this._raceSettings);
     st.driverId=getEquippedDriverId(this.profile);
@@ -3219,6 +3241,8 @@ export class App {
   }
   _applyInput(dt) {
     const st = this.duel.state;
+    // BOWL-MISSILE: read first, so the sight comes down (and the mouse is freed) when its fight ends or pauses.
+    const sight = this._bowlSight?.read();
     const pad = this._readGamepad(dt);
     const context = this.activeInputContext();
     if (st.paused) {this._resetKeyboardInput();return;}
@@ -3272,6 +3296,7 @@ export class App {
       steering: arena ? this._arenaKeyboardSteering : this._keyboardSteering,
       throttle: this._keyboardThrottle,
     }));
+    if (sight) this.duel.setInput(sight);
     if (context === 'firetruck') {
       const spray = actionAmount(context, 'spray', {keys: k}) > 0;
       setJobVehicleSpray(this.duel, spray || !!pad.spray);
@@ -3534,10 +3559,12 @@ export class App {
         drive.steer = stronger(drive.steer, input.steer);
         const boost = amount('boost') >= .5;
         const interact = amount('interact') >= .5;
+        const tow = !!this.duel.state.bowlNight?.insane && amount('tow-hook') >= .5;
         const spray = context === 'firetruck' && amount('spray') >= .5;
-        if (used(input) || !paused && pressed && (boost || interact || spray)) this.activePromptDevice = pad;
+        if (used(input) || !paused && pressed && (boost || interact || spray || tow)) this.activePromptDevice = pad;
         drive.boost ||= boost;
         drive.interact ||= interact;
+        if (tow) drive.tow = true;
         drive.spray ||= spray;
       } else if (context === 'foot') {
         const input = configuredFootInput(pad, bindings, dt);
@@ -3708,6 +3735,7 @@ export class App {
   _bindKeys() {
     if (typeof window === 'undefined') return;
     this._inputEvents=new AbortController();const signal=this._inputEvents.signal;
+    this._bowlSight?.listen(window, globalThis.document, signal); // BOWL-MISSILE: first, so its Esc is its own
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
       const preview = this._switches()?.enabled?.('controls-setup') === true;
@@ -3801,6 +3829,7 @@ export class App {
     // Headless tests provide a window without a document; pointer lock needs both.
     if(typeof document!=='undefined')document.addEventListener('pointerlockchange',()=>{
       const pointer = this._footPointer;
+      if (this._bowlSight?.up) return; // BOWL-MISSILE: the sight holds the mouse, not the fighter on foot.
       if (footMouseLocked()) {
         // A capture is the player's whenever the fighter is walking, even if its request's state was lost on the way.
         if (footMouseActive(this.duel.state)) {
