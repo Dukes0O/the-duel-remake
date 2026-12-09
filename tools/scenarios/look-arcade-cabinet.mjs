@@ -21,8 +21,12 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const GAME = arcadeGame('hold-the-wall');
 const CABINET = CABINETS.find(cabinet => cabinet.game === GAME.id);
 const BOARD_KEY = boardKey(GAME);
-// The bottom row of the starting board: a go earns a place by beating it.
-const LAST_PLACE = startingBoard(GAME).rows.at(-1).score;
+// A go earns a place on the board by beating its bottom row.
+// The scripted go here sweeps and holds fire in a slow headless tab and is lost in under half a minute of play, so the
+// board is seeded with a low bottom row (everything above is Tin Town's starting board) for its score to earn a place.
+const SEEDED = startingBoard(GAME);
+SEEDED.rows[SEEDED.rows.length - 1].score = 100;
+const LAST_PLACE = SEEDED.rows.at(-1).score;
 const KEYS = {Space: [' ', 32], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], Enter: ['Enter', 13],
   KeyK: ['k', 75], KeyY: ['y', 89], KeyL: ['l', 76], KeyP: ['p', 80], Escape: ['Escape', 27]};
 const screenData = "({...document.querySelector('.arcade-cabinet').dataset, " +
@@ -64,6 +68,7 @@ export async function run(context) {
     return app.duel.state.arena.worldJob.open.world.scrap;
   }, CABINET.use, BOARD_KEY));
   if (before !== 60) throw Error('The fixture carries 60 scrap, not ' + before);
+  await context.evaluate(source((key, board) => localStorage.setItem(key, JSON.stringify(board)), BOARD_KEY, SEEDED));
   await wait(() => document.querySelector('.world-hud-prompt')?.textContent.includes('to play Hold the Wall for 10 scrap.') &&
     window.__render.scene.getObjectByName('arcade-cabinet')?.visible === true, 'the cabinet and its price');
   await sleep(800);
@@ -141,7 +146,7 @@ export async function run(context) {
   const resumed = await context.evaluate(screenData);
   if (resumed.phase !== 'play' || Number(resumed.score) < Number(paused.score))
     throw Error('The pause did not keep the go: ' + JSON.stringify({paused, resumed}));
-  // Play on until the go has earned a place on the board (the bottom row of the starting board).
+  // Play on until the go has earned a place on the board (the seeded bottom row).
   await key('Space', true);
   for (let i = 0; i < 120 && Number((await context.evaluate(screenData)).score) <= LAST_PLACE; i++) await sweep(2);
   await key('Space', false);

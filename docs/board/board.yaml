@@ -1347,7 +1347,8 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/ARCADE-HOLD-THE-WALL-MECHANICS"
     needs: []
     locks: []
     flag: "arcade-preview"
