@@ -128,9 +128,9 @@ export async function run(context) {
   await picture(context, 'insane-look-missile-flying');
   await context.evaluate(liveUntil('app.duel.state.bowlMissile.burst && app.duel.state.bowlNight.clock - app.duel.state.bowlMissile.burst.at > .08'));
   await picture(context, 'insane-look-burst');
-  await context.evaluate(liveUntil('app.duel.state.bowlNight.clock - app.duel.state.bowlMissile.burst.at > .3'));
+  await context.evaluate(liveUntil("(o => o.visible && o.material.uniforms.uFade.value < .85)(window.__render.scene.getObjectByName('Bowl missile fireball 6'))"));
   await picture(context, 'insane-look-burst-largest');
-  await context.evaluate(liveUntil('app.duel.state.bowlNight.clock - app.duel.state.bowlMissile.burst.at > 1.1'));
+  await context.evaluate(liveUntil("!window.__render.scene.getObjectByName('Bowl missile fireball 5').visible"));
   await picture(context, 'insane-look-burst-smoke');
   await context.evaluate(liveUntil('app.duel.state.bowlNight.replay?.elapsed > .5'));
   await picture(context, 'insane-look-replay');

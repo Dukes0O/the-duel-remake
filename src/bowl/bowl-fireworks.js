@@ -20,7 +20,7 @@ export const FIREWORKS = Object.freeze({
   // How far the camera lifts its eyes while they go up, in metres at the point it looks at.
   lift: 11,
 });
-const STARS = 52, OPENER_STARS = 96, SMOKES = 4, DRAG = 1.5;
+const STARS = 64, OPENER_STARS = 140, SMOKES = 4, DRAG = 1.5;
 // The crowd once, then one bang for every shell that bursts.
 export const FIREWORK_CUES = Object.freeze({crowd: 'bowl.firework.crowd', burst: 'bowl.firework.burst'});
 
@@ -54,7 +54,7 @@ export const isOpener = index => index === 0;
 // How far ahead of the camera, how far to the side and how high (degrees above its level) shell `index` bursts, and how
 // big it is. Each is the same every time.
 export function shellOffset(index) {
-  if (isOpener(index)) return {far: FIREWORKS.ahead + 6, side: 0, deg: FIREWORKS.lowDeg + 3, size: 1.55};
+  if (isOpener(index)) return {far: FIREWORKS.ahead + 6, side: 0, deg: FIREWORKS.lowDeg + 3, size: 2.1};
   return {far: FIREWORKS.ahead + (part(index, 1) - .5) * 18,
     side: (index % 2 ? -1 : 1) * (FIREWORKS.sideMin + part(index, 2) * (FIREWORKS.side - FIREWORKS.sideMin)),
     deg: FIREWORKS.lowDeg + part(index, 3) * (FIREWORKS.highDeg - FIREWORKS.lowDeg), size: index === 1 ? 1.25 : 1 + part(index, 5) * .2};
@@ -122,7 +122,7 @@ function softPoints(name, {additive, cap}) {
 
 export function createBowlFireworksView() {
   const budget = 12 * STARS + OPENER_STARS + 8 * 2;
-  const streaks = createStreaks(budget, {width: .1, pixels: .0034, name: 'Bowl firework streaks'});
+  const streaks = createStreaks(budget, {width: .035, pixels: .0017, name: 'Bowl firework streaks'});
   const CORES = 40, SMOKE_BUDGET = FIREWORKS.shells * SMOKES;
   const cores = softPoints('Bowl firework centres', {additive: true, cap: 110});
   const smoke = softPoints('Bowl firework smoke', {additive: false, cap: 230});
@@ -164,7 +164,7 @@ export function createBowlFireworksView() {
         const out = Math.sqrt(Math.max(0, 1 - up * up)), a = star * 2.39996;
         across = Math.sin(a) * out; depth = Math.cos(a) * out;
       }
-      const speed = (shape === 1 ? 9.5 : 12) * size * (.7 + .5 * part(index, star + 11));
+      const speed = (shape === 1 ? 12 : 15.5) * size * (.7 + .5 * part(index, star + 11));
       const at = (time, into2) => {
         const run = speed * (1 - Math.exp(-DRAG * time)) / DRAG;
         return into2.set(place.x + (way.x * depth - way.z * across) * run, place.y + up * run - .5 * gravity * time * time,
@@ -230,7 +230,7 @@ export function createBowlFireworksView() {
         const burst = age - FIREWORKS.rise, size = shellOffset(index).size;
         if (burst < lifeOf(index)) count = drawStars(index, age, count, way);
         // The white-hot centre, brightest at the burst and gone in half a second.
-        if (burst < .55) putCore(place, [1, .93, .75], (8 + 6 * size) * (1 - burst / .55) ** .6, 1.7 * (1 - burst / .55) ** 2);
+        if (burst < .55) putCore(place, [1, .93, .75], (4.5 + 3.5 * size) * (1 - burst / .55) ** .6, 1.5 * (1 - burst / .55) ** 2);
         // The smoke that stays: a few thin grey puffs round the burst, drifting and spreading, each lit by the next shell.
         const smokeAge = burst, smokeLife = FIREWORKS.smoke;
         if (smokeAge < smokeLife) {
@@ -253,8 +253,8 @@ export function createBowlFireworksView() {
             const g = smoke.geometry.attributes, i = smokeCount++, fadeIn = Math.min(1, smokeAge / .5), fadeOut = Math.min(1, (smokeLife - smokeAge) / 1.8);
             g.position.setXYZ(i, centreOf.x, centreOf.y, centreOf.z);
             g.color.setXYZ(i, Math.min(1, lit[0]), Math.min(1, lit[1]), Math.min(1, lit[2]));
-            g.aSize.setX(i, (7 + 7 * size) * (.8 + .6 * Math.sqrt(smokeAge / smokeLife)));
-            g.aAlpha.setX(i, .2 * fadeIn * fadeOut);
+            g.aSize.setX(i, (4.5 + 4 * size) * (.8 + .6 * Math.sqrt(smokeAge / smokeLife)));
+            g.aAlpha.setX(i, .15 * fadeIn * fadeOut);
           }
         }
       }

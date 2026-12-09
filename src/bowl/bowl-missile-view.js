@@ -48,8 +48,8 @@ function glow(colour, name, size = 0) {
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(0.0,0.0,0.0,1.0);
       mv.xy+=position.xy*vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `uniform vec3 uColour;uniform float uFade;uniform float uCap;varying vec2 vUv;
-      void main(){float d=length((vUv-.5)*2.0);float a=(1.0-smoothstep(0.0,1.0,d))*uFade*uCap;
-        gl_FragColor=vec4(uColour*(1.0+a),a);
+      void main(){float d=length((vUv-.5)*2.0);float a=(1.0-smoothstep(0.12,1.0,d))*uFade*uCap;
+        gl_FragColor=vec4(uColour*(1.0+2.0*a),min(1.0,a*1.5));
         #include <colorspace_fragment>
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -103,7 +103,7 @@ export function createBowlMissileView({puffs}) {
     return {mesh, dx: unit(i, 1) - .5, dz: unit(i, 2) - .5, dy: unit(i, 3), grow: .55 + unit(i, 4) * .75, rise: 1.5 + unit(i, 5) * 3.4,
       late: unit(i, 6) * .14, life: FIRE_SECONDS * (.62 + unit(i, 7) * .38)};
   });
-  const sparks = createStreaks(SPARKS, {width: .07, name: 'Bowl missile sparks'});
+  const sparks = createStreaks(SPARKS, {width: .035, pixels: .0017, name: 'Bowl missile sparks'});
   group.add(missile, ring, exhaust, muzzle, flash, sparks.mesh, trail.mesh, ...blobs.map(blob => blob.mesh));
   const at = new THREE.Vector3(), heading = new THREE.Vector3(), back = new THREE.Vector3(), centre = new THREE.Vector3();
   const last = new THREE.Vector3(), lay = new THREE.Vector3(), head = new THREE.Vector3(), tail = new THREE.Vector3();
@@ -136,7 +136,7 @@ export function createBowlMissileView({puffs}) {
       if (!mesh.visible) continue;
       const t = age / blob.life, swell = Math.min(1, age / .18);
       mesh.position.set(centre.x + blob.dx * MISSILE_RULES.blast * 1.5, centre.y + blob.dy * 1.1 + blob.rise * age * (.4 + t), centre.z + blob.dz * MISSILE_RULES.blast * 1.5);
-      mesh.scale.setScalar(MISSILE_RULES.blast * blob.grow * (.5 + 1.1 * swell) * (1 - .25 * t));
+      mesh.scale.setScalar(MISSILE_RULES.blast * blob.grow * (.9 + 1.7 * swell) * (1 - .25 * t));
       const colour = mesh.material.uniforms.uColour.value;
       colour.setRGB(1, 1 - .55 * t, Math.max(0, .35 - .7 * t));
       mesh.material.uniforms.uFade.value = (1 - t) ** 1.5;

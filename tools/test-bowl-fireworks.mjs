@@ -83,7 +83,7 @@ const at = since => { night.bowlNight.clock = 10 + since; return view.update(nig
 {
   at(burstAt(2) + .05);
   const sizes = [...cores.geometry.attributes.aSize.array.slice(0, cores.geometry.drawRange.count)];
-  ok(sizes.length >= 1 && Math.max(...sizes) > 8, 'a white-hot centre at the burst');
+  ok(sizes.length >= 1 && Math.max(...sizes) > 6, 'a white-hot centre at the burst');
 }
 // Smoke stays after each burst and the light flashes at each.
 {

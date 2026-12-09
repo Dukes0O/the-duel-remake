@@ -108,7 +108,9 @@ export function createStreaks(count = 96, {width = .09, pixels = .0032, name = '
         vColour=color;
         gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position+across*aSide*w,1.0);}`,
     fragmentShader: `varying vec3 vColour;
-      void main(){gl_FragColor=vec4(vColour,1.0);#include <colorspace_fragment>}`,
+      void main(){gl_FragColor=vec4(vColour,1.0);
+      #include <colorspace_fragment>
+      }`,
     transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Mesh(geometry, material);
