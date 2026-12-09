@@ -43,6 +43,16 @@ const ownsNewerWasteland = profile => Number.isSafeInteger(profile?.wasteland?.v
 export function foundBowlTricks(profile) {
   return uniqueIds(profile?.bowl?.foundTricks).filter(id => secretOf(id));
 }
+// Any Show Night record the profile already holds: a won night, a Bowl event score, a found trick, or the school
+// offered or begun. Show Night stays open to a player who holds one, with or without the Wasteland's gate.
+export function holdsBowlRecord(profile) {
+  const bowl = profile?.bowl;
+  if (!object(bowl)) return false;
+  const school = bowlSchoolRecord(profile);
+  return bowlOf(profile).nightsWon.length > 0 || Object.keys(bowlOf(profile).bestScores).length > 0 ||
+    foundBowlTricks(profile).length > 0 || school.offered || school.completed.length > 0;
+}
+
 export function recordBowlSecret(profile, kind) {
   if (!object(profile) || profile.bowl != null && !object(profile.bowl) ||
       profile.bowl?.foundTricks != null && !Array.isArray(profile.bowl.foundTricks) || ownsNewerBowl(profile) || !secretOf(kind)) return result(profile, false, 'Unknown Bowl record.');

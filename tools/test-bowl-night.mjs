@@ -556,6 +556,10 @@ for (const name of readdirSync(new URL('./fixtures/saves/', import.meta.url)).fi
   flags.base = flags;
   app.duel.featureFlags = flags;
   ok(app.addPlayer('Bowl App').ok && app.menuCar !== SHOW_TRUCK, 'a new player has no Titan and another car on the menu');
+  // Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK), so this driver has found it.
+  ok(app.showNightChoices() === null, 'before the gate is found the App offers no Show Night');
+  app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+  ok(app._saveProfile(), 'the gate is saved in the memory-only save');
   const menuSeed = app.duel.seed;
   ok(app.showNightChoices().lent && app.startShowNight(1, {from: 'menu', cpuDifficulty: 'easy'}), 'the App starts night one');
   const s = app.duel.state;
