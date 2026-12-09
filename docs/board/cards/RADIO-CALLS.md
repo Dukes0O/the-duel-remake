@@ -7,8 +7,9 @@ the trade lane.
 
 Kyle, 8 December 2026: on the way home to Tin Town a radio message says the diner is being harassed, so the player
 goes out and joins a skirmish to chase the raiders off. The design is `docs/story/the-radio.md`, section 4. This card
-makes the radio's calls, with Dot's Diner as the first place a hold-out is fought, and finishes the first slice for
-Kyle and Gratian to try. Its wins pay scrap, so it gets one independent review.
+makes the radio's calls, with Dot's Diner as the first place a hold-out is fought. RADIO-LOOKOUT and RADIO-RIM then
+finish the first slice, Kyle's half hour, by sending the player from that fight to the Rim. Its wins pay scrap, so it
+gets one independent review.
 
 ## What is settled
 
@@ -22,9 +23,13 @@ Kyle and Gratian to try. Its wins pay scrap, so it gets one independent review.
 - **Four kinds:** riders at the door (a hold-out at the place: in this card only Dot's Diner, with the door and the
   oven as its heart and the Boneyard road both ways and the wreck field as its approaches); broken down (the
   checkpoints' "in trouble" encounter, moved to the caller's road); chased (the checkpoints' fight encounter, with a
-  friend's cart to keep whole); short of something (an errand due before dusk, through RADIO-WANTS).
-- **The first call a player ever hears** is riders at Dot's door, once Dot has been met and the Road Rats are Watching
-  or worse.
+  friend's cart to keep whole); short of something (an errand at a spoken price, through RADIO-WANTS, from a place
+  whose board shows a good two steps up).
+- **The first call a player ever hears** is riders at Dot's door, about the Road Rats. It comes on the road home from
+  the player's first sale at Dot's board, as soon as he is a kilometre from the diner, whatever the wait says. A
+  player who has not sold there when the first wait runs out still hears Dot first, once he has met her. A won
+  hold-out at the diner leaves a box of parts in the yard, as every wrecked buggy does (RADIO-GOODS); what Dot says
+  then is RADIO-RIM's.
 - **When:** only in the step `roam` with nothing busy (the test of `canSaveOpenArrival`) and with nobody holding the
   new system `calls`, which joins the systems every job holds unless it says otherwise. So every mission, talk and
   story night holds calls off, and calls come from the first day, between Five Cold Nights' nights too (Kyle, 8
@@ -38,12 +43,15 @@ Kyle and Gratian to try. Its wins pay scrap, so it gets one independent review.
   no word lost.
 - **Outcomes,** as the design's table 4.5, all through effects the land has: the goodwill rule's `helped` once a
   banked night, a favour, scrap from wrecks, a gift, a rest of five banked nights for that place from that group, and
-  a mark in plain words; the feud to Raiding if it was below. Lost: the place's goods go, its wants rise, a return
+  a mark in plain words; the feud to Raiding if it was below. Lost: the place's goods go, its board shows the raid (a
+  `radio/` mark that RADIO-WANTS reads: parts and what was taken one step up for three banked nights), a return
   call within three banked nights. Promised and never came: the goodwill rule's `left`, said to the player's face.
   The mark for a won or held call is written so RADIO-GOODWILL can count it as a good turn without naming this card.
 - **Ignoring:** each unanswered call at a place brings the next there a night sooner and one rider stronger; after
   three, Dot boards her windows and serves from the van by day only, until a hold-out is won there.
 - **Later lines:** two or three for Dot, as `later` rows of her talk table.
+- **Room for a warning.** Each call carries a warning of so many minutes, none in this card: RADIO-LOOKOUT fills it
+  for places a kept watchtower can see, and the place then holds for those minutes as well.
 - **The marks it writes** begin with `radio/`, so that RADIO-WANTS can read trouble at a place without naming this
   card.
 - **Behind** `scablands-radio` and `story-choices`.
@@ -70,16 +78,18 @@ New: `src/world/open/radio-rule.js`, `src/world/open/content/radio-calls.js` (se
   `tools/test-open-shared.mjs` (holds), `tools/test-open-missions.mjs`, `tools/test-radio-holdout.mjs`,
   `tools/test-radio-trade.mjs`, `tools/test-sound-bank.mjs`.
 - The lane tier once and `npm run build`. One independent review of the pay.
-- **For Claude to run on the laptop after the merge:** Kyle's half hour by hand, from a crate of eggs at Home Ground
-  to a won hold-out at Dot's diner, on Easy, then on Medium.
+- **For Claude to run on the laptop after the merge:** the first part of Kyle's half hour by hand, from the morning
+  prices at Home Ground to a won hold-out at Dot's diner, on Easy, then on Medium. The whole half hour is played after
+  RADIO-RIM.
 
 ## How this lane works
 
-- Branch `cloud/RADIO-CALLS` from `origin/integration/wasteland`, once the cards it needs have merged. Push that branch when
-  a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's integration session
-  merges after its checks.
+- Branch `cloud/RADIO-CALLS` from `origin/integration/wasteland`, once the cards it needs have merged. Push that
+  branch when a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's
+  integration session merges after its checks.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
-- Write `docs/changes/RADIO-CALLS.md` for each round: what was built, what differs from the card, each check and its result.
+- Write `docs/changes/RADIO-CALLS.md` for each round: what was built, what differs from the card, each check and its
+  result.
 - Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/the-radio.md` first. Never read or write a real player's
   save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never weaken a
   test, never make a world signature again without a reviewed picture.

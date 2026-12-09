@@ -38,3 +38,12 @@ export function placeCabinet(game, buildings = BUILDINGS) {
 
 // Every cabinet in the registry, one for each game.
 export const CABINETS = Object.freeze(ARCADE_GAMES.map(game => placeCabinet(game)).filter(Boolean));
+
+// ARCADE-CABINET-MENDS: how a new game waits (docs/ARCADE.md). A game whose line says reach 'preview' stands only where
+// the development switch arcade-preview is on, which only Preview turns on; 'players' stands wherever the arcade is.
+export const ARCADE_PREVIEW = 'arcade-preview';
+export const reachable = (game, flags) => game?.reach === 'players' ||
+  (game?.reach === 'preview' && flags?.enabled?.(ARCADE_PREVIEW) === true);
+// The cabinets the land holds under these switches.
+export const cabinetsFor = (flags, cabinets = CABINETS, games = ARCADE_GAMES) =>
+  cabinets.filter(cabinet => reachable(games.find(game => game.id === cabinet.game), flags));

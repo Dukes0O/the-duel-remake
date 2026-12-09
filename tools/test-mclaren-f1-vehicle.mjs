@@ -109,10 +109,11 @@ for (const side of [-1, 1]) {
   ok(frame && paint.includes(frame.object) && Math.abs(frame.point.x) > .6, `Painted swept windscreen frame at side ${side}`);
 }
 // CAR-RECIPE: the roof follows the side photograph (1.10 to 1.11 m), so the snorkel's mouth stands on it at 1.107 to
-// 1.135 m and the ray runs through the mouth's middle.
+// 1.135 m and the ray runs through the mouth's middle. Round 2: the front and side photographs put the mouth right at
+// the top of the windscreen (z .30), not 17 cm behind it, so its face is looked for there.
 ray.set(new THREE.Vector3(0, 1.121, .60), new THREE.Vector3(0, 0, -1));
 const intakeMouth = ray.intersectObjects([...paint, ...trim], false)[0];
-ok(intakeMouth && trim.includes(intakeMouth.object) && intakeMouth.point.z > .12 && intakeMouth.point.z < .15, 'The central roof snorkel has an exposed forward intake mouth');
+ok(intakeMouth && trim.includes(intakeMouth.object) && intakeMouth.point.z > .28 && intakeMouth.point.z < .30, 'The central roof snorkel has an exposed forward intake mouth');
 // A side ray through each side window reaches the actual driver, while the
 // painted shell stays below that ray: the centre seat is visible through glass.
 const driverMeshes = []; data.driver.traverse(node => { if (node.isMesh) driverMeshes.push(node); });
@@ -120,10 +121,14 @@ for (const side of [-1, 1]) {
   ray.set(new THREE.Vector3(side * 3, .91, .04), new THREE.Vector3(-side, 0, 0));
   ok(ray.intersectObjects(driverMeshes, false).length > 0, `Driver visible from side ${side}`);
   ok(ray.intersectObjects(paint, false).length === 0, `No painted panel blocks the driver from side ${side}`);
-  // CAR-RECIPE: the scoop runs along the door to its dark, bladed inlet ahead of the rear wheel, as photographed.
-  ray.set(new THREE.Vector3(side * 3, .43, -1.0), new THREE.Vector3(-side, 0, 0));
-  const inlet = ray.intersectObjects([...paint, ...data.damageMeshes.map(({ mesh }) => mesh)], false)[0];
-  ok(inlet && inlet.object.material.name === 'Grille mesh' && Math.abs(inlet.point.x) > .75, `Lower side intake at side ${side}`);
+  // CAR-RECIPE round 2: the photographs put the deep intake at the front of the door, just behind the front wheel,
+  // with one blade across it, and the door's scoop running back from it (round 1 had it ahead of the rear wheel). Seen
+  // square from the side, above and below the blade, the intake's black back lies deep inside the flank.
+  for (const y of [.39, .47]) {
+    ray.set(new THREE.Vector3(side * 3, y, .55), new THREE.Vector3(-side, 0, 0));
+    const inlet = ray.intersectObjects(data.damageMeshes.map(({ mesh }) => mesh), false)[0];
+    ok(inlet && inlet.object.material.name === 'Grille mesh' && Math.abs(inlet.point.x) < .72, `Deep side intake behind the front wheel at side ${side}, height ${y}`);
+  }
 }
 const lamps = data.damageMeshes.filter(({ mesh }) => mesh.material.name === 'Headlamp lenses').map(({ mesh }) => mesh);
 // CAR-RECIPE: the lamps sit in the pods on the wings' fronts, found from ahead at their own height.
@@ -168,6 +173,14 @@ for (const side of [-1, 1]) for (const x of [.475]) {
   ray.set(new THREE.Vector3(side * x, .615, -4), new THREE.Vector3(0, 0, 1));
   const hits = ray.intersectObjects([...paint, ...data.brakeLights], false);
   ok(hits.length > 0 && data.brakeLights.includes(hits[0].object), `Round rear brake lamp at ${side * x} is exposed`);
+  // CAR-RECIPE round 2: the lamps stand back in the band, which is recessed under the deck's shelf as in the chase
+  // camera's photograph, not drawn on the tail's face.
+  ok(hits[0].point.z > bounds.min.z + .035, `Brake lamp at ${side * x} is set back in the band: ${hits[0].point.z}`);
+}
+for (const x of [-.30, 0, .30]) {
+  ray.set(new THREE.Vector3(x, .55, -4), new THREE.Vector3(0, 0, 1));
+  const back = ray.intersectObjects(data.damageMeshes.map(({ mesh }) => mesh), false)[0];
+  ok(back && back.object.material.name === 'Grille mesh' && back.point.z > bounds.min.z + .10, `The tail's black band is recessed at x ${x}`);
 }
 ok(data.fractures.length === 4 && data.fractures.every(f => f.rest.length >= 60), 'Four actual glazing fracture zones');
 console.log('F1 glazing fracture floats: '+JSON.stringify(Object.fromEntries(data.fractures.map(f=>[f.zone,f.rest.length]))));
