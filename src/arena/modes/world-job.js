@@ -89,6 +89,8 @@ import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
 import {townGuard} from '../../world/open/wall-town-notice-rule.js';
 import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
+import {timberEggs} from '../../world/open/trade-rule.js';
+import {carEffect} from '../../arsenal/car-effects.js';
 import {sitePosition} from '../../world/open/site-rule.js';
 import {SITES as OPEN_SITES} from '../../world/open/register.js';
 import {distanceToPerson, TALK_RANGE} from '../../world/open/parts/people.js';
@@ -1361,6 +1363,20 @@ function furnaceHurts(duel, furnace, amount) {
   const state = duel.state;
   const allowed = furnace.won ? Math.min(amount, Math.max(0, (state.armor ?? 0) - 1)) : amount;
   return allowed > 0 ? applyArmorDamage(duel, state, 'fixed', {owner: FURNACE_ID, amount: allowed}) : 0;
+}
+
+// RADIO-GOODS: what the radio's loads read of the job (src/world/open/parts/trade.js): the vehicle and its heading, the
+// drop of a landing on this step, fire on the car, the blasts, and Home Ground's own use of the tap, read from its part's
+// state as the last tick left it. Only read; nothing here changes the job.
+function tradeViewOf(duel, worldJob, state, landedDrop) {
+  const home = worldJob.open.parts.home, encounter = worldJob.open.parts.checkpoints?.encounter;
+  return {vehicle: worldJob.vehicle ? worldJob.vehicle.id === 'flatbed' ? 'flatbed' : null : 'car',
+    heading: worldPose(duel, state).heading, landedDrop, burning: !!carEffect(state, 'burning'),
+    blasts: (state.combat?.bursts ?? []).filter(burst => burst.kind === 'blast').map(({id, x, z}) => ({id, x, z})),
+    timberEggs: home?.on ? timberEggs(home, worldJob.open.world.open.home) : 0,
+    homeBusy: home?.on === true && !!home.prompt, homeRun: !!(home?.timberRun || home?.raid || home?.raidOut),
+    hail: !!encounter && ['pass', 'trouble'].includes(encounter.phase), mission: !!worldJob.open.parts.missions?.active,
+    partsAboard: worldJob.open.parts.trade?.partsAboard === true};
 }
 
 function shoveCar(duel, shove) {
@@ -2982,6 +2998,9 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     (worldJob.lastKmh > 80 && kmh < 1 && worldJob.lastKmh - kmh > 80);
   state.scablandsHitKmh = 0;
   state.scablandsLongFall = false;
+  // RADIO-GOODS: the drop of this step's landing (src/sim-scablands.js), for the eggs.
+  const landedDrop = worldJob.landedDrop ?? 0;
+  delete worldJob.landedDrop;
   worldJob.riderHitKmh = 0;
   worldJob.riderContactShedKmh = 0;
   worldJob.lastKmh = kmh;
@@ -3138,7 +3157,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
         homeVehicle: worldJob.vehicle?.id ?? null, homeCarId: duel.car?.id, homeCarHeading: worldPose(duel, state).heading,
         homePowers: worldJob.open.parts.home?.powers, homeDaySeconds: worldJob.open.daySeconds,
-        homeMachineInput: worldJob.homeMachineInput ?? null} : {})}, dt);
+        homeMachineInput: worldJob.homeMachineInput ?? null} : {}),
+      // RADIO-GOODS: the radio's loads, behind their own switch.
+      ...(openRoam && checkpointsEnabled && duel.featureFlags?.enabled('scablands-radio') === true ?
+        {trade: tradeViewOf(duel, worldJob, state, landedDrop)} : {})}, dt);
     worldJob.homeMachineInput = null;
     if (worldJob.homeNameInput) worldJob.homeNameInput = null;
     worldJob.ashHit = false;
@@ -3214,8 +3236,12 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   if (worldJob.open && currentStep?.kind === 'roam' && worldJob.vehicle?.id === 'flatbed' &&
       !worldJob.tinTownAmends?.trip?.loadKg && duel.featureFlags?.enabled('home-ground') === true) {
-    syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);
+    syncHaulVehicle(worldJob, (worldJob.open.parts.home?.loadKg ?? 0) + (worldJob.open.parts.trade?.loadKg ?? 0));
   }
+  // RADIO-GOODS: cans of water in the car make it slower off the line (src/sim-driving.js reads the share).
+  const tradePull = worldJob.open?.parts.trade?.on && !worldJob.vehicle ? worldJob.open.parts.trade.pull : 1;
+  if (tradePull < 1) state.tradePull = tradePull;
+  else if (Object.hasOwn(state, 'tradePull')) delete state.tradePull;
   if (currentStep?.kind === 'day-4-girders' && currentStep === next.steps[next.stepIndex]) syncHaulVehicle(worldJob);
   if (currentStep?.kind === 'haul') {
     syncHaulVehicle(worldJob);
@@ -3506,6 +3532,9 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     for (const request of openStep.requests.filter(request => !isTalk(request))) {
       if (applyHomeMuleRequest(duel, worldJob, request)) {
         continue;
+      } else if (request.type === 'tradeShove') {
+        // RADIO-GOODS: a drum going up shoves the car sideways; it takes no armour.
+        if (!state.onFoot) shoveCar(duel, request);
       } else if (worldJob.wallTown && request.type === 'solids' && request.id === 'ratchet/gate-chain') {
         applyRequests(duel, worldJob, [request]);
       } else if (checkpointsEnabled && !state.onFoot && request.type === 'threadCarSpeedCap') {
