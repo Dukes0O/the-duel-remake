@@ -256,7 +256,7 @@ This is what lets a town of 10,000 exist and also lets you dig a trench by hand.
   recipe. Weight changes how a truck drives. Particles are for show only.
 - **Demonstrations.** `src/machines/demo.js` records joint angles and drive at a low rate, as `src/ghost.js` does for cars, compact and
   capped per job kind, and measures speed, accuracy and spill.
-- **Apprentices.** `src/town/town-apprentices.js`: a person, a job kind, a machine, a skill, who taught them and the demonstration.
+- **Apprentices.** `src/machines/work/town-apprentices.js`: a person, a job kind, a machine, a skill, who taught them and the demonstration.
   `canDelegate(kind)` is true only after a teaching session. Rate and accuracy come from what was measured, with a floor on Easy, and
   improve with use. A teacher with enough skill can teach others.
 

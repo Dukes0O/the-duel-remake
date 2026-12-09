@@ -6,7 +6,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 `src/bowl/bowl-controller.js`, and a bout asks the egg lock's one answer, `showNightAvailable()`).
 
 Kyle, 8 December 2026: a second way to play Show Night from inside the Scablands, a friendly rivalry with opponents or
-with his own townsfolk. The design is `docs/board/cards/SHOW-NIGHT-CHALLENGE.md`, sections 1, 5, 6 and 8. This card
+with his own townsfolk. The design is `docs/story/show-night-challenge.md`, sections 1, 5, 6 and 8. This card
 makes the bout itself: one event at the Bowl against one challenger, run, settled and paid. The land's side (who asks,
 the bill, the wagon and the trip) is SHOW-NIGHT-CHALLENGE-WAGON. It pays scrap and writes the ledger, so it gets one
 independent review.
@@ -84,6 +84,6 @@ settling once), `src/bowl/bowl-screens.js` (Big Mo's bout card and the result ca
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
 - Write `docs/changes/SHOW-NIGHT-CHALLENGE-BOUT.md` for each round: what was built, what differs from the card, each
   check and its result.
-- Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/board/cards/SHOW-NIGHT-CHALLENGE.md` first. Never read or write a
+- Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/show-night-challenge.md` first. Never read or write a
   real player's save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never
   weaken a test, never make a world signature again without a reviewed picture.

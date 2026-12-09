@@ -1,6 +1,6 @@
 // SAVE-COPY-FILES: the way back when Chrome has lost the career. Nothing here changes a save until the player presses
 // a button, and before anything is cleared, what is left in the browser is written to the saves folder.
-import {LEGACY_SHARED_BEST_KEY, parseCareerExport} from './career-backup.js';
+import {LEGACY_SHARED_BEST_KEY, TOWN_POINTER_KEY, parseCareerExport} from './career-backup.js';
 import {ARCHIVE_POINTER_KEY} from './career-archives.js';
 import {ORIGIN_JOURNAL_KEY, ORIGIN_POINTER_KEY, importBudgetCareer, prepareCareerBudget} from './career-budget.js';
 import {hasCareerData, sendLeftover} from './career-copy.js';
@@ -16,7 +16,6 @@ export const CONFIRM_NEW = 'Start a new career? The old career will not come bac
 const isBrowserCareerKey = key => key.startsWith('the-duel-') || key.startsWith('duel_') ||
   key === ORIGIN_JOURNAL_KEY || key === ORIGIN_POINTER_KEY;
 const withBigInts = (_key, value) => typeof value === 'bigint' ? {$townBigInt: String(value)} : value;
-const exact = value => JSON.stringify(value, withBigInts);
 
 function browserKeys(physical) {
   const keys = [];
@@ -66,7 +65,8 @@ const rows = (entries, key, current, archived) => {
 
 // Read the stored career back and compare it with the copy it came from.
 function verifyLoaded(archive, saved) {
-  const rebuilt = new Set([LEADERBOARD_KEY, GHOST_KEY, ARCHIVE_POINTER_KEY, LEGACY_SHARED_BEST_KEY]);
+  // The import writes its own town pointer, and checks the towns themselves.
+  const rebuilt = new Set([LEADERBOARD_KEY, GHOST_KEY, ARCHIVE_POINTER_KEY, LEGACY_SHARED_BEST_KEY, TOWN_POINTER_KEY]);
   const entries = saved?.entries;
   const same = entries && Object.entries(archive.entries)
     .every(([key, value]) => rebuilt.has(key) || entries[key] === value);
@@ -87,9 +87,7 @@ export async function loadSavedCopy({text, physical, store, writer, storage = nu
   if (storage ? hasCareerData(storage) : await store.load(PRIMARY_ID)) {
     throw new Error('A saved career is already here. Nothing was changed.');
   }
-  const records = archive.townRecords ?? [];
-  const townIds = records.map(record => record.id);
-  if (records.length || globalThis.indexedDB) townStore ??= await defaultTownStore();
+  if (archive.townRecords?.length || globalThis.indexedDB) townStore ??= await defaultTownStore();
   writer?.assertActive();
   await send(await collectLeftover({physical, store, townStore, now}));
   writer?.assertActive();
@@ -99,15 +97,8 @@ export async function loadSavedCopy({text, physical, store, writer, storage = nu
     const held = writer && {claim() {}, assertActive: () => writer.assertActive()};
     storage = (await prepareCareerBudget({physical, store, writer: held})).storage;
   }
-  // Towns first: until the career itself is in, the next start offers this copy again.
-  if (records.length) {
-    await townStore.install(records);
-    const saved = await townStore.towns(townIds);
-    if (saved.some((record, index) => exact(record) !== exact(records[index]))) {
-      throw new Error('The loaded towns could not be verified.');
-    }
-  }
-  await importBudgetCareer(text, {storage, store});
+  // Until the career itself is in, the next start offers this copy again.
+  await importBudgetCareer(text, {storage, store, townStore});
   await storage.flush();
   verifyLoaded(archive, await store.load(PRIMARY_ID));
 }

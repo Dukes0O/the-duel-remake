@@ -670,6 +670,24 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
   for (const up of [-.18, .19]) add('rust', new THREE.CylinderGeometry(.18, .2, .065, 10).translate(lamp.x, lamp.y + up, lamp.z));
   for (const dx of [-.14, .14]) beam('steel', [lamp.x + dx, lamp.y - .18, lamp.z], [lamp.x + dx, lamp.y + .22, lamp.z], .018);
   add('rust', new THREE.TorusGeometry(.13, .015, 5, 12, Math.PI).translate(lamp.x, lamp.y + .26, lamp.z));
+  // WALL-ASKS-LOOK: the lamp stands on a small slatted crate on its stand, its foot on the crate's lid. The stand and
+  // the cage above are walking outlines and keep their places; the crate is walked through (walk-solids is not here).
+  {
+    const low = floor + .785, high = lamp.y - .2125, crate = [];
+    const slat = (cx, cy, cz, w, h, d, colour) => crate.push(tint(new THREE.BoxGeometry(w, h, d).translate(cx, cy, cz), colour));
+    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
+      const y = low + .02 + (i + .5) * (high - low - .04) / 3;
+      slat(lamp.x, y, lamp.z + side * .155, .32, .06, .02, i % 2 ? 0x8a7458 : 0x9c8664);
+      slat(lamp.x + side * .155, y, lamp.z, .02, .06, .28, i % 2 ? 0x9c8664 : 0x8a7458);
+    }
+    for (const dx of [-.15, .15]) for (const dz of [-.15, .15]) slat(lamp.x + dx, (low + high) / 2, lamp.z + dz, .035, high - low, .035, 0x6f5a44);
+    for (let i = 0; i < 4; i++) slat(lamp.x - .12 + i * .08, high - .01, lamp.z, .072, .02, .34, i % 2 ? 0xa18b6a : 0x8f7a5c);
+    slat(lamp.x, low + .01, lamp.z, .32, .02, .32, 0x6f5a44);
+    for (const geometry of crate) {
+      geometry.userData.walkThrough = 'the lamp\'s crate on its stand';
+      add('wood', geometry);
+    }
+  }
   windows.push(lamp);
   const gateLatch = dressWayIn(town, {add, box, beam, tint, tube, tyre, ground, sign, windows});
   dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube, tyre, cloth});

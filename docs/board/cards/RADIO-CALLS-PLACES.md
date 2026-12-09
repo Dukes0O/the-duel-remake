@@ -48,11 +48,12 @@ Changed: `src/world/open/content/holdout-places.js`, `src/world/open/content/rad
 
 ## How this lane works
 
-- Branch `cloud/RADIO-CALLS-PLACES` from `origin/integration/wasteland`, once the cards it needs have merged. Push that branch when
-  a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's integration session
-  merges after its checks.
+- Branch `cloud/RADIO-CALLS-PLACES` from `origin/integration/wasteland`, once the cards it needs have merged. Push
+  that branch when a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's
+  integration session merges after its checks.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
-- Write `docs/changes/RADIO-CALLS-PLACES.md` for each round: what was built, what differs from the card, each check and its result.
+- Write `docs/changes/RADIO-CALLS-PLACES.md` for each round: what was built, what differs from the card, each check
+  and its result.
 - Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/the-radio.md` first. Never read or write a real player's
   save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never weaken a
   test, never make a world signature again without a reviewed picture.

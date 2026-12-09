@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import '../src/town/systems/index.js';
 import {createTown,dispatchTownCommand,stepTown,serializeTown,deserializeTown} from '../src/town/index.js';
-import {buyTownDeed,guardTownDeed,hasTownDeedPerk,missionResult,placeTownDeedBid,recordTownRoadPassage,townDeedReports,townDeedState} from '../src/town/town-deeds.js';
-import {TOWN_DEEDS,TOWN_DEED_TERRITORIES} from '../src/town/content/deeds.js';
+import {buyTownDeed,guardTownDeed,hasTownDeedPerk,missionResult,placeTownDeedBid,recordTownRoadPassage,townDeedReports,townDeedState} from '../src/machines/work/town-deeds.js';
+import {TOWN_DEEDS,TOWN_DEED_TERRITORIES} from '../src/machines/work/content/deeds.js';
 import {townLedger} from '../src/town/town-money.js';
 
 const town=createTown(607,'Deed Test');

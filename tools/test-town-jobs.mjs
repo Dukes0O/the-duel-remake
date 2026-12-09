@@ -348,12 +348,12 @@ test('the job engine runs the five kinds, the screen has a line for each, and ev
 // Each job is then run ten times on Easy by a seeded child-pace driver against the real engine and the real step rules.
 import {readFileSync} from 'node:fs';
 import {createTown, serializeTown, deserializeTown} from '../src/town/town-state.js';
-import {townCalendarAt} from '../src/town/town-calendar.js';
+import {townCalendarAt} from '../src/machines/work/town-calendar.js';
 import {stepTown, raiseTownReport} from '../src/town/index.js';
-import {stockpileAt} from '../src/town/town-goods.js';
+import {stockpileAt} from '../src/machines/work/town-goods.js';
 import {getTownNext} from '../src/town/town-chapters.js';
 import {TOWN_CAPTIONS} from '../src/town/content/lines.js';
-import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
+import {OUTPOSTS_WORLD} from '../src/world/neighbours/content/outposts-world.js';
 import {OUTPOST_CHAPTERS} from '../src/town/content/neighbours.js';
 import {TOWN_CHAPTER_JOBS, TOWN_REPEAT_JOBS, TOWN_JOB_ROWS} from '../src/town/content/jobs.js';
 import {townMissionResult, townMissionDropCell} from '../src/town/town-missions.js';

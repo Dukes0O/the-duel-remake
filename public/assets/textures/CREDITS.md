@@ -82,3 +82,11 @@ grain and relief of one ground of the Scablands, behind the switch `scablands-re
 - `scablands-sand-ripples-colour.jpg`, `scablands-sand-ripples-relief.jpg`: **Sand 03** by **Charlotte Baglioni**, [Poly Haven](https://polyhaven.com/a/sand_03); the sand.
 - `scablands-river-pebbles-colour.jpg`, `scablands-river-pebbles-relief.jpg`: **Ganges River Pebbles** by **Amal Kumar**, [Poly Haven](https://polyhaven.com/a/ganges_river_pebbles); the dry river bed.
 - `scablands-gravel-road-colour.jpg`, `scablands-gravel-road-relief.jpg`: **Gravel Road** by **Amal Kumar**, [Poly Haven](https://polyhaven.com/a/gravel_road); the roads.
+
+## The Rat's jacket canvas
+
+`rat-jacket-canvas.jpg` is made from the game's own `tools/blender/references/town/patched-canvas.jpg`, an original
+material picture generated for the town with Codex Image Generation on 5 November 2026 (its prompt is in
+`tools/blender/references/town/CREDITS.md`, source 11). `tools/art/rat-jacket-canvas.py` turns it grey and evens out its
+broad light and dark, keeping its weave, creases and repairs (WALL-DRESS-LOOK, 9 December 2026). The jacket the Rats lend
+the player in Ratchet is cut from it and tinted, behind `under-the-wall`.

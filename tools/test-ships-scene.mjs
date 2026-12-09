@@ -14,7 +14,7 @@ import {IRON_PATHS} from '../src/world/iron-line-layout.js';
 import {ironLineLength, sampleIronLine} from '../src/world/iron-line.js';
 import {resetScablandsGroundEdit, setScablandsDeckTown, setScablandsIronLine, scablandsSurfaceHeightAt,
   scablandsFloorsAt} from '../src/world/scablands-ground.js';
-import {SCABLANDS_TOWN_REGION, cellIsReserved} from '../src/town/town-world-data.js';
+import {SCABLANDS_TOWN_REGION, cellIsReserved} from '../src/machines/work/town-world-data.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
 import {stepRoam} from '../src/world/open/roam-step.js';
 import {sweepObstacle} from '../src/collision.js';

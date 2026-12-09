@@ -1,9 +1,9 @@
 import {featureFlags} from '../feature-flags.js';
-import {WORKSHOP_CARS, isWorkshopCar} from './content/workshop-cars.js';
-import {recipeById} from './content/recipes.js';
-import {registerTownCommand} from './town-commands.js';
-import {registerTownSystem} from './town-sim.js';
-import {storeGood} from './town-goods.js';
+import {WORKSHOP_CARS, isWorkshopCar} from '../vehicles/content/workshop-cars.js';
+import {recipeById} from '../machines/work/content/recipes.js';
+import {registerTownCommand} from '../machines/work/town-commands.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {storeGood} from '../machines/work/town-goods.js';
 
 const enabledByDefault = () => featureFlags.enabled('wasteland-cars');
 const record = value => value != null && typeof value === 'object' && !Array.isArray(value);
