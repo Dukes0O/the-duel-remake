@@ -358,3 +358,4 @@
 - 8 December 2026, 16:59: RADIO-DESIGN closed: the radio's design is docs/story/the-radio.md, revised in round 2 with Kyle's answers, with fifteen build cards in backlog (RADIO-GOODS and RADIO-HOLDOUT-RULE wait on Kyle's reading of the summary).
 - 8 December 2026, 19:31: FAR-RAIN closed: rain on the far side of The Teeth now reads as rain, drawing and sound only, behind the dev switch far-rain; the laptop look is FAR-RAIN-LAPTOP-LOOK.
 - 8 December 2026, 20:11: ARCADE-CABINET-1 closed: Tin Town has its first arcade cabinet, with Hold the Wall paid in scrap, behind the dev switch tin-town-arcade; what is left is ARCADE-CABINET-MENDS, and Claude plays it before the switch goes on.
+- 8 December 2026, 20:55: CAR-PICTURES closed: Codex made five views each of the F40, the 959 and the 1969 Boss 429 (art library, `*/generated`); Claude passed all fifteen as reference for CAR-RECIPE.

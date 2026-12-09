@@ -32,9 +32,9 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 | Order | Car | Follows | Where it stands |
 | --- | --- | --- | --- |
 | done, round 1 | McLaren F1 | McLaren F1 | 35% to 76% as seen; the five faults left are in `docs/board/looks/car-recipe/round-1-review.md` |
-| 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Pictures from `CAR-PICTURES` |
-| 2 | Banshee Muscle, to become the '69 Boss 429 | 1969 Ford Mustang Boss 429 | Kyle, 8 December: "make the muscle car into a '69 BOSS 302 or 429, just an absolute beast". Pictures from `CAR-PICTURES` |
-| 3 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Pictures from `CAR-PICTURES` |
+| 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Codex's pictures in the art library |
+| 2 | Banshee Muscle, to become the '69 Boss 429 | 1969 Ford Mustang Boss 429 | Kyle, 8 December: "make the muscle car into a '69 BOSS 302 or 429, just an absolute beast". Codex's pictures in the art library |
+| 3 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Codex's pictures in the art library |
 | 4 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |
 | 5 | Viper Prototype | a circuit prototype | toy-like, a bubble canopy and a tall wing |
 | 6 | Ferrari Enzo (earned) | Ferrari Enzo | tracks 4% wide, front wheels 7% large; photographs in the art library |
@@ -42,9 +42,13 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 | 8 | Falcone Heritage and Aurora GTR | the earlier F42 body, a carbon GT | the best drawn of the list; one shared lofted body |
 | 9 | Titan Monster | a stadium monster truck | judged last: its course is its own |
 
-The F40, the 959 and the Boss 429 are judged against pictures Codex makes (`CAR-PICTURES`, Kyle, 8 December 2026),
-not downloaded photographs. Their sizes come from the factory figures, since a generated picture's sizes are only as
-good as the generator. The fictional cars are judged against pictures of their type of car.
+The F40, the 959 and the Boss 429 are judged against pictures Codex made on 8 December 2026 (Kyle: "ask codex to
+generate pics"), not downloaded photographs: five views each in the art library's `ferrari-f40/generated`,
+`porsche-959/generated` and `ford-mustang-boss-429-1969/generated`. Claude looked at all fifteen and passed them as
+reference. Each folder's `pictures.json` lists every prompt and the faults left: every side view stands 4 to 5 per
+cent too tall for its length, the F40's door intake and rear vents are not exact, and the Boss keeps small faults in
+its mirrors, bonnet pins, scoop, decal and lamps. So each car's sizes come from the factory figures, the pictures
+give its look, and the scorer is told the pictures are generated. The fictional cars are judged against pictures of their type of car.
 
 ## The Boss 429 (Kyle, 8 December 2026)
 
