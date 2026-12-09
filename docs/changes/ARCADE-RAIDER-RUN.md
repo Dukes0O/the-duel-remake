@@ -1,7 +1,8 @@
 # ARCADE-RAIDER-RUN: Raider Run, the arcade's third game
 
-Status: building round 1 (the game in live 3D, its registry line and cabinet place); the cabinet's keeping of progress
-comes next and stops for its independent review before it merges.
+Status: round 1 built for the look judge (`docs/board/looks/arcade-raider-run/round-1.jpg`); keeping progress passed its
+independent review; merges after Junk Giant, once the laptop's headed `arcade-games` scene passes (it cannot pass in
+this cloud container, which draws in software).
 
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.
@@ -107,3 +108,21 @@ players), I fixed that (433fa5198), and the reviewer passed the final state. Wha
 What is left as it is, on purpose: an entry that is not JSON at all reads as empty and the next keep writes afresh,
 the way the boards already behave. The game's wait for its record is checked by reading `main.js`, not by playing it in
 a cabinet; a browser check of that is a leftover.
+
+## The look sheet
+
+Round 1's sheet is `docs/board/looks/arcade-raider-run/round-1.jpg` (478 KB), with `round-1-review.md` beside it:
+twelve moments from real goes of the scripted players, drawn by the game's own scene at 1920 by 1080. Two fixes came
+from the first draft: a stranded person was hidden under the car holding over them (now a green ring with a column of
+light above), and the Everburn's and the Salt Crust's lighter patches read as grey smoke (now darker soot and cinder
+patches, and fainter salt). What a still cannot show (the scroll, the guns' rhythm, a ring filling) waits for the
+director's play.
+
+## The start and the frame rate
+
+The `arcade-games` scene times play from the moment the cabinet hears `ready` to 10.5 seconds after Space, and needs 9
+seconds of it, which Junk Giant's round 5 missed on the laptop. Raider Run was timed the same way here, alone in a tab:
+`ready` comes at about 1.2 seconds, and the first picture compiles only its 2 shadow shaders after the warm-up's 17 (it
+has no clipping plane, the cause of Junk Giant's). The frame rate itself needs the laptop: this container draws in
+software at about 5 frames a second. The scene as drawn costs 26 to 104 draw calls and 23,000 to 64,000 triangles a
+frame, from the look tool.
