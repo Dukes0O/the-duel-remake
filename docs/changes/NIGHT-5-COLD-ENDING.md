@@ -78,6 +78,13 @@ checked for drawing. Sheet and review: `docs/board/looks/night-5-cold-ending/rou
 - `test-deep-look-zone`, `test-board`, `test-repo-hygiene` and its rules, `test-boarding` and `test-browser-scenarios`: pass.
 - `npm run build`: passes.
 
+**Checks for rounds 2 and 3**, with `origin/integration/wasteland` merged in again (one conflict, the card file, kept with the picks):
+the four guards pass (core, `test-replays`, `test-combat-replays`, `test-world-composition`), and so do `test-night-5`,
+`test-night-5-last`, `test-ember-pot`, `test-scablands-scene`, `test-night-1`, `test-scablands-regions`, `test-crew-motion`,
+`test-braziers-walking`, every `test-story-*`, `test-board`, `test-repo-hygiene`, `test-boarding`, `test-deep-look-zone`, and
+`npm run build`. `test-first-person-gear` fails here only because it reads an old commit (6c23a2a69) that this shallow clone does not
+have; it is not this card's.
+
 **Owed on the laptop.** The full `story-night-5` scenario (and its `kiln` case) could not finish in this container: it draws
 about 1.4 frames a second, and the scenario's 90-second waits meet about 70 seconds per auto-advanced line. `node --check`
 passes on it; the endings were taken here through a scratch driver that steps the same job. It should be run once on the
