@@ -553,6 +553,45 @@ test('at the ships the fire is said, the ships stand, Imre thanks the player, an
   assert(easy.carFromHome < 25, 'the car stands by the gate at Tin Town, not at the ships (' + easy.carFromHome + ' m)');
 });
 
+test('boxed in on the ships road, handing the pot down also brings the car home with the cut', async () => {
+  await prepareShipsSolids({enabled: id => id === 'story-day-4'});
+  withApp(rig => {
+    const {app, job, step, tick, speak, choose} = rig;
+    app.duel.state.cpuDifficulty = 'medium';
+    tick();
+    speak();
+    choose('Not this week');
+    choose("I'm sorry, Miss Quill");
+    speak();
+    choose('Keep Bess');
+    choose('Keep the wood');
+    choose('Take the embers to the ships');
+    tick();
+    assert.equal(step().id, 'ships-drive');
+    const state = app.duel.state, spot = step().path[3].position;
+    const near = app.duel.course.nearest(spot.x, spot.z, state.s);
+    Object.assign(state, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral, speedMph: 0});
+    // The riders close on the car as raiders do; hold the two at its side each step, as a real pair does when it has boxed a car in.
+    for (let i = 0; i < 30 && step().id === 'ships-drive'; i++) {
+      const me = worldJobPosition(app.duel, state);
+      job().actors.filter(actor => actor.id.startsWith('day-4-ships-rider-')).forEach((rider, side) => {
+        rider.position = {...me, x: me.x + (side ? 7 : -7)};
+      });
+      tick(.25);
+    }
+    assert.equal(step().id, 'ships-surround', 'two riders at the car, the car at rest: boxed in');
+    speak();
+    choose('Hand the pot down');
+    for (let i = 0; i < 6 && step().id !== 'kiln-count'; i++) tick(.25);
+    assert.equal(step().id, 'kiln-count');
+    tick(.25);
+    const car = worldJobPosition(app.duel, state), home = NIGHT_2_SITES.car;
+    assert(Math.hypot(car.x - home.x, car.z - home.z) < 25, 'the car is at the gate, not on the ships road');
+    assert.equal(job().chapter.outingDone, true, 'the outing is settled');
+    assert.equal(job().chapter.shipsDelivered, false, 'a pot handed down is not delivered');
+  });
+});
+
 test('the App opens Day 4, asks the queue and banks the raid only once', () => {
   withApp(rig => {
     const {app, job} = rig;
