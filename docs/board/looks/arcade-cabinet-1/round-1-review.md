@@ -22,3 +22,8 @@ Verdict: accepted by Claude as design lead, for Kyle to try.
   its check page: a go in play and the board after it, with the new row in yellow and "YOU MADE THE BOARD!" under it.
 
 Open: Kyle and Gratian to play a go, and to judge whether a go lasts long enough and whether the beeps are right.
+
+## Director's verdict (Claude, 8 December 2026)
+
+Passes. It merges behind `tin-town-arcade` (dev, off) and stays off until Claude has played it by hand and Kyle and
+Gratian have tried it.
