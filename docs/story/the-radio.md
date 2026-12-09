@@ -244,7 +244,7 @@ this place pays for what he carries. Nothing on the board needs adding up.
 **Buying and selling.** F at the board shows the list large, as the board itself in the trader's own hand. A second F
 makes the one deal the car allows: with a load the place buys, he sells it at the board's price; with an empty car, he
 buys one load of what the place sells. Walking away leaves everything as it was. The person says the deal in one line,
-with the board's price: "Thirty-six, as the board says, and a pie for the road." The cue `open.trade.sold` plays. A
+with the board's price: "Thirty-six, as the board says, and a pie for the road." The cue `radio.trade.sold` plays. A
 load the place neither buys nor sells gets a kind line and no deal ("I've no use for water, love.").
 
 **Stock.** A place sells at most two loads of its good in one banked night; after that the row reads "Sold out till
@@ -1237,12 +1237,13 @@ first card that needs it and added to by the cards after.
 | `scablands-radio` | The switch for the whole line |
 | `trade/`, `radio/`, `holdout/`, `built/`, `turn/`, `goodwill/` | The beginnings of the marks and ids the line writes, so a reader knows who wrote them |
 
-**Sound cues**, named by the cards that add them, in `src/world/open/open-cues.js`: `open.trade.load` (a crate set
-down), `open.trade.crack` (eggs cracking), `open.trade.splat` (the windscreen), `open.trade.drum.burst`,
-`open.trade.board` (the board turned to the light), `open.trade.sold` (scrap counted onto a counter),
-`open.radio.call` (the set crackling into a voice), `open.radio.answer`, `open.holdout.horn` (a wave coming, from its
-side), `open.holdout.wave.broken`, `open.holdout.pickup`, `open.holdout.third` (the over-the-top moment),
-`open.holdout.won`, `open.holdout.lost`, `open.built.stage`, `open.built.flag`, `open.watch.lit` (a fire catching
-with a whoomph), `open.watch.warn` (a keeper's warning on the set), `open.map.unroll`, `open.goodwill.step` (a step
-reached), `open.forge.fitted` (wheels swapped in the bay), `open.arcade.unveil` (the sheet pulled off),
-`home.raid.keepers` (the keepers' cheer), `home.tall.stage`.
+**Sound cues**, named by the cards that add them, each card's in a file of its own under `src/world/radio/sounds/` (the
+director, 9 December 2026). Every radio cue starts `radio.`: `radio.trade.load` (a crate set down), `radio.trade.crack`
+(eggs cracking), `radio.trade.splat` (the windscreen), `radio.trade.drum.burst`, `radio.trade.board` (the board turned
+to the light), `radio.trade.sold` (scrap counted onto a counter), `radio.call` (the set crackling into a voice),
+`radio.answer`, `radio.holdout.horn` (a wave coming, from its side), `radio.holdout.wave.broken`,
+`radio.holdout.pickup`, `radio.holdout.third` (the over-the-top moment), `radio.holdout.won`, `radio.holdout.lost`,
+`radio.built.stage`, `radio.built.flag`, `radio.watch.lit` (a fire catching with a whoomph), `radio.watch.warn` (a
+keeper's warning on the set), `radio.map.unroll`, `radio.goodwill.step` (a step reached), `radio.forge.fitted` (wheels
+swapped in the bay), `radio.arcade.unveil` (the sheet pulled off), `home.raid.keepers` (the keepers' cheer),
+`home.tall.stage`.

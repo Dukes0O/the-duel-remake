@@ -13,9 +13,9 @@ for (const [dig, town] of [[false, false], [true, false], [false, true], [true, 
   assert.equal(html.includes('data-action="yard-the-dig"'), dig);
   assert.equal(html.includes('data-action="yard-the-town"'), town);
   assert.equal(html.includes(DIG_MACHINE_HELP), dig);
-  assert.equal(html.includes(digMachineNames(town)), dig);
+  assert.equal(html.includes(digMachineNames(dig)), dig);
   assert.equal(html.includes('FLAMETHROWER'), false);
-  if (dig) assert.equal(html.includes('road roller'), town);
+  if (dig) assert.equal(html.includes('road roller'), true, 'the Dig alone brings the road machines');
 }
 for (const town of [false, true]) {
   let sim = createDigSandbox({town});

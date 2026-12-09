@@ -212,16 +212,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PERF-HARBOUR-AO-HALF.md"
 
-  - id: QA-FACTORY-RECYCLE-JUNCTION
-    title: "Factory cleanup prompts on a Windows directory junction"
-    owner: "claude"
-    lane: "TOOLS"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/QA-FACTORY-RECYCLE-JUNCTION"
-    needs: []
-    details: "docs/board/cards/QA-FACTORY-RECYCLE-JUNCTION.md"
-
   - id: EIFEL-CROWN-C6
     title: "Eifel Crown: C6 finishing pass"
     owner: "claude"
@@ -1173,32 +1163,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
 
-  - id: TOWN-PARTS-REHOME
-    title: "Move the town parts the open land and Home Ground use out of src/town into folders named for their use"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Town parts, on branch lane/TOWN-PARTS-REHOME"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TOWN-PARTS-REHOME.md"
-
-  - id: TOWN-SWITCH-SPLIT
-    title: "Outposts, save points, tunnels, dust nights and paints take the switch of the work that uses them, not wasteland-town"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line Town parts, on branch lane/TOWN-SWITCH-SPLIT"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TOWN-SWITCH-SPLIT.md"
-
   - id: RUNNER-RETIRE-OLD
     title: "Remove the merge tier, the wide value, runSuites, --changed-since, the frozen suite order and integrate-lane.mjs"
     owner: "codex"
@@ -1359,7 +1323,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [RADIO-GOODS]
+    needs: []
     locks: [sound-bank]
     details: "docs/board/cards/RADIO-SOUNDS-WIRE.md"
 
@@ -1376,30 +1340,45 @@ tasks:
     locks: []
     details: "docs/board/cards/CAREER-IMPORT-MENDS.md"
 
-  - id: PAD-ARCADE-AND-PAUSE
-    title: "A pad plays an arcade go, and a pad's pause reaches the game during a talk"
+  - id: ARCADE-HOLD-THE-WALL-MECHANICS
+    title: "Hold the Wall put back to the mechanics of the 1978 invaders machines (Kyle: a central mechanic is never changed, only the assets)"
     owner: "claude-cloud"
     model: "sonnet"
     cloud: "yes"
     lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/PAD-ARCADE-AND-PAUSE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/PAD-ARCADE-AND-PAUSE.md"
-
-  - id: RADIO-GOODS
-    title: "The radio, trade 1: eggs, water, fuel and parts as loads carried in the car and on the flatbed"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
     size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/RADIO-GOODS"
+    status: "ready"
     needs: []
     locks: []
-    details: "docs/board/cards/RADIO-GOODS.md"
+    flag: "arcade-preview"
+    details: "docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md"
+
+  - id: ARCADE-RAIDER-RUN
+    title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "L"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "arcade-preview"
+    details: "docs/board/cards/ARCADE-RAIDER-RUN.md"
+
+  - id: ARCADE-JUNK-GIANT
+    title: "The arcade's second game: Junk Giant, two monsters of our own (one on the keyboard, one on the joystick) that climb, smash and eat their way through the Scablands' towns, the mechanics of the 1980s city-smashing machines"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/ARCADE-JUNK-GIANT"
+    needs: []
+    locks: []
+    flag: "arcade-preview"
+    details: "docs/board/cards/ARCADE-JUNK-GIANT.md"
 
   - id: RADIO-WANTS
     title: "The radio, trade 2: price lists at seven places, prices that move with dry spells, stopped wells, raids and gluts, and a spoken price only for a one-off job"
@@ -1408,33 +1387,9 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "backlog"
-    needs: [RADIO-GOODS]
+    needs: []
     locks: [save-shape]
     details: "docs/board/cards/RADIO-WANTS.md"
-
-  - id: RADIO-HOLDOUT-RULE
-    title: "The radio, fight 1: the hold-out's rule of growing waves, its pick-ups and the wrecker, measured on Easy"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio fight, on branch cloud/RADIO-HOLDOUT-RULE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-HOLDOUT-RULE.md"
-
-  - id: RADIO-HOLDOUT-HOME
-    title: "The radio, fight 2: Home Ground's raids in waves, sooner and in more waves as the Road Rats' feud grows"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio fight, on branch cloud/RADIO-HOLDOUT-HOME"
-    needs: [RADIO-HOLDOUT-RULE]
-    locks: []
-    details: "docs/board/cards/RADIO-HOLDOUT-HOME.md"
 
   - id: RADIO-CALLS
     title: "The radio, calls: a call about every 15 minutes from the first day, the first on the road home from Dot's, answered or not, and a hold-out at Dot's diner"
@@ -1443,7 +1398,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "backlog"
-    needs: [RADIO-WANTS, RADIO-HOLDOUT-HOME]
+    needs: [RADIO-WANTS]
     locks: []
     details: "docs/board/cards/RADIO-CALLS.md"
 
@@ -1497,10 +1452,23 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "backlog"
-    needs: [RADIO-HOLDOUT-HOME]
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio fight, on branch cloud/RADIO-HOME-KEEPERS"
+    needs: []
     locks: []
     details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
+
+  - id: RADIO-RAID-MATCHES-DEFENCE
+    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: ["RADIO-HOME-KEEPERS"]
+    locks: []
+    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
 
   - id: RADIO-HOME-TIMBER
     title: "The radio, home: timber builds a braced gate, firing steps, the gatehouse and a tall tower that works the egg thrower"
@@ -1520,7 +1488,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "backlog"
-    needs: [RADIO-GOODS, RADIO-CALLS]
+    needs: [RADIO-CALLS]
     locks: [save-shape]
     details: "docs/board/cards/RADIO-LOOKOUT.md"
 
@@ -1590,51 +1558,110 @@ tasks:
     lane: "QA"
     size: "L"
     status: "ready"
-    needs: [TOWN-PARTS-REHOME, TOWN-SWITCH-SPLIT]
+    needs: []
     locks: []
     details: "docs/board/cards/TOWN-SCREEN-REMOVE.md"
 
   # Left by NIGHT-1-WASH-LOOK, 8 December 2026.
   # Left by WALL-PEOPLE-POSTS, 8 December 2026.
   # Left by FIRST-CUT-PLAY's Day 3 play, 8 December 2026 (sheet docs/board/looks/first-cut-play/round-1.jpg).
-  - id: DAY-3-BRIDGE-FIGHT
-    title: "Day 3's bridge fight: riders that leave the road, a recover key, and a wreck that can happen and reads as one"
+  # Left by FIRST-CUT-PLAY's Day 4 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-2.jpg).
+  - id: DAY-4-RAID-STALLS
+    title: "Day 4's town raid stands still for seconds when a raider arrives and when it ends, and once did not come back from a knock-down"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line FIRST-CUT-PLAY, on branch lane/DAY-4-RAID-STALLS"
+    lane: "SIM"
+    size: "M"
+    needs: []
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-RAID-STALLS.md"
+
+  - id: DAY-4-SHIPS
+    title: "Day 4's ships outing: say the fire runs down, give the arrival a moment, and stop pointing at a car 7 km away"
     owner: "claude-cloud"
+    model: "sonnet"
     cloud: "yes"
+    status: "ready"
     lane: "SIM"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-BRIDGE-FIGHT"
     needs: []
-    locks: [story-day-3]
-    flag: "story-day-3"
-    details: "docs/board/cards/DAY-3-BRIDGE-FIGHT.md"
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-SHIPS.md"
 
-  - id: DAY-3-SCREENS
-    title: "Day 3's screens: the forge map beside its choices, the cut's keys named, a backed results page, true ending lines"
+  - id: DAY-4-SCREENS
+    title: "Day 4's screens: the rule's choices stop covering the speakers, the crane names its keys, the tower stands under its hook"
     owner: "claude-cloud"
+    model: "sonnet"
     cloud: "yes"
+    status: "ready"
     lane: "UI"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-SCREENS"
     needs: []
-    locks: [story-day-3]
-    flag: "story-day-3"
-    details: "docs/board/cards/DAY-3-SCREENS.md"
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-SCREENS.md"
 
-  - id: DAY-3-LOOKS
-    title: "Day 3's looks: a girder sack a player can follow, the ships drawn on the ships way, a dawn tow, Bess at the forge"
+  # Left by FIRST-CUT-PLAY's Night 5 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-3.jpg).
+  - id: NIGHT-5-ROADS
+    title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"
     owner: "claude-cloud"
+    model: "sonnet"
     cloud: "yes"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-ROADS"
+    lane: "SIM"
+    size: "M"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-ROADS.md"
+
+  - id: NIGHT-5-COLD-ENDING
+    title: "Night 5's cold-town ending shows 30 embers and a bonfire under the name 'The cold town'"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-COLD-ENDING"
+    lane: "SIM"
+    size: "S"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-COLD-ENDING.md"
+
+  - id: NIGHT-5-SCREENS
+    title: "Night 5's screens: the EMBERS tile on the logo, the caption over the mirror, a car pill 2.7 km away, ending names over the picture"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-SCREENS"
+    lane: "UI"
+    size: "S"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-SCREENS.md"
+
+  - id: NIGHT-5-BUGGY-LOOK
+    title: "Night 5's raider buggies (ash-vehicles on): seat a driver and let the wheels follow the ground"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-BUGGY-LOOK"
     lane: "ART"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-LOOKS"
     needs: []
-    locks: [story-day-3]
-    flag: "story-day-3"
-    details: "docs/board/cards/DAY-3-LOOKS.md"
+    locks: [story-night-5]
+    flag: "ash-vehicles"
+    details: "docs/board/cards/NIGHT-5-BUGGY-LOOK.md"
 
   - id: DAY-3-SCOUT
     title: "Day 3's empty roads get shorter and an Ash scout decides the road home"
@@ -1649,15 +1676,15 @@ tasks:
     flag: "story-day-3"
     details: "docs/board/cards/DAY-3-SCOUT.md"
 
-  # Left by RATCHET-WALKS-LEFT, 9 December 2026, from Claude's answer on that card. Line Ground and walks.
-  - id: RATCHET-WALKS-OUTLINES
-    title: "Ratchet's walks on the game's own walking outlines: the check loads them, and each blocker is cleared by its cause"
+  # Left by RATCHET-WALKS-OUTLINES, 9 December 2026: the people still stopped on the game's outlines. Line Ground and walks.
+  - id: RATCHET-WALKS-BODY
+    title: "Ratchet's people step as the body their routes are planned for, and find a way out of the bar seats and stalls"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "M"
     status: "ready"
     needs: []
-    locks: []
+    locks: [walk-solids]
     flag: "under-the-wall"
-    details: "docs/board/cards/RATCHET-WALKS-OUTLINES.md"
+    details: "docs/board/cards/RATCHET-WALKS-BODY.md"

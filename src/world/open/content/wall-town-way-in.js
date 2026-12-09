@@ -1,5 +1,7 @@
-// Local metres from Ratchet's origin. The gap is at the hut (positive-z) end.
-export const TOWN_GATE_GAP = 1;
+// Local metres from Ratchet's origin. The gap is at the hut (positive-z) end, measured between the middles of the latch
+// post and the hut post. 1.2 since RATCHET-WALKS-OUTLINES, so that the gap between the posts' steel bands is the metre the
+// story gives it: at 1 the bands left 0.81 m clear, and trader 1, 0.87 m across the shoulders, stood outside all day.
+export const TOWN_GATE_GAP = 1.2;
 
 // Follow the sunken approach until it reaches the Gate Yard floor. A straight
 // line between guards crosses the rock shoulder. The last turn meets the ramp.

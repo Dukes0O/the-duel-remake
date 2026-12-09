@@ -168,7 +168,9 @@ export function applyArmorDamage(duel, actor, source, options = {}) {
   const base = armorDamageFor(source, {...options, damageMultiplier: multiplier *
     warlordDefenseMultiplier(duel, actor, options.contactFace)});
   const factor = options.self ? T.maximumSelfDamageFraction : 1;
-  const damage = Math.min(T.maximumHitDamage, Math.max(0, base * factor));
+  // RADIO-HOLDOUT-HOME: armour plates taken in a hold-out take a quarter off each knock the player's car takes.
+  const plated = actor === state && state.holdoutCarTakes > 0 ? state.holdoutCarTakes : 1;
+  const damage = Math.min(T.maximumHitDamage, Math.max(0, base * factor * plated));
   if (!(damage > 0)) return 0;
   if (isConvoyRig(duel, actor)) {
     const removed = damageConvoyValves(duel, actor, damage,

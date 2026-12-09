@@ -474,7 +474,7 @@ async function dayThree(context, snapshots) {
   const men = (await call(context, menFrame)).men;
   if (men.length !== 4 || men.some(man => !Number.isFinite(man.along))) throw Error('Day 3 needs four men placed along her road: ' + JSON.stringify(men));
   const man = men.reduce((best, item) => Math.abs(item.along - 600) < Math.abs(best.along - 600) ? item : best);
-  const speed = 30 / 3.6, guess = 1.2, sackMetres = man.along - 2 - speed * (GIRDER_MEN.release + guess);
+  const speed = 30 / 3.6, guess = 2, sackMetres = man.along - 2 - speed * (GIRDER_MEN.release + guess);
   const pose = values => call(context, poseDay3, {sackMetres, ...values});
   // First, the throw's own length, read from the drawing: the sack is counted and his arm is going back.
   await pose({metres: sackMetres, since: 0});

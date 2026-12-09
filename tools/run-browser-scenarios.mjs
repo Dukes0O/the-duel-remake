@@ -73,7 +73,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['onfoot-','first-person-'], paths:['src/onfoot.js','src/onfoot-camera.js','src/onfoot-figures.js','src/onfoot-hints.js','src/onfoot-race.js','src/onfoot-transition.js','src/onfoot-weapons.js']},
   {prefixes:['machine-','the-dig'], paths:['src/machines/']},
   {prefixes:['bowl-'], paths:['src/bowl/']},
-  {prefixes:['town-'], paths:['src/town/']},
+  // The town screen also runs on the parts that moved out of src/town/ (TOWN-PARTS-REHOME).
+  {prefixes:['town-'], paths:['src/town/','src/machines/work/','src/vehicles/','src/world/neighbours/']},
   {prefixes:['armor-kit-','armored-ram','car-loadout-'], paths:['src/armor-kits.js','src/armor-kit-meshes.js','src/car-loadout.js','src/screen-armory.js']},
   {prefixes:['raider-'], paths:['src/raiders.js','src/raider-markers.js']},
   {prefixes:['grand-prix'], paths:['src/grand-prix-cups.js','src/grand-prix-career.js']},
@@ -133,11 +134,15 @@ export const SCENARIO_AREAS = [
   // ARCADE-CABINET-1: the cabinet in the forge shed, its screen and a go played through the talk view.
   {prefixes:['look-arcade-cabinet'], paths:['arcade/','src/arcade/','src/world/open/arcade-view.js','src/world/open/arcade-place.js',
     'src/world/open/parts/arcade.js','src/story/talk-view.js','src/story/talk.js']},
+  // PAD-ARCADE-AND-PAUSE: a go played with a pad alone, and the pad's pause during it.
+  {prefixes:['arcade-pad'], paths:['src/arcade/cabinet-screen.js','src/input-contexts.js','src/controller-layout.js',
+    'src/story/talk-view.js','tools/pretend-pads.mjs']},
   // ARCADE-CABINET-1: every game in the arcade's registry, opened alone and checked against docs/ARCADE.md's contract.
   {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js',
     'src/arcade/']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
+  {prefixes:['look-radio-goods'], paths:['src/world/open/looks/trade-loads-look.js','src/world/open/trade-rule.js','src/world/open/content/trade-goods.js','src/world/open/parts/trade.js','tools/scenarios/look-radio-goods.mjs']},
   {prefixes:['look-iron-line'], paths:['src/world/iron-line-scene.js','src/world/iron-line-layout.js','src/world/iron-line.js',
     'src/world/scablands-ground.js','public/assets/models/wasteland/scablands/mule.glb','public/assets/models/wasteland/scablands/dam.glb']},
   // HOME-GROUND-LOOK-1: the hens, the crate nest box, the tin coop and the egg, stood on his fenced ground.
@@ -150,11 +155,11 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-dace'], paths:['src/world/open/looks/dace-goes-looking-look.js','src/world/open/looks/dace-pickup-look.js',
     'src/world/open/looks/dace-sites-look.js','src/world/open/looks/dace-look-kit.js','tools/open-look-stand.js']},
   // TOWN-HAUL-LOAD-LOOK and TOWN-FIRE-STREAM-LOOK: look scenarios of the town's work trucks, run when their drawing changes.
-  {prefixes:['look-haul-load'], paths:['src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js']},
-  {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/town/view/work-vehicle-view.js']},
+  {prefixes:['look-haul-load'], paths:['src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js']},
+  {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/vehicles/view/work-vehicle-view.js']},
   // TOWN-JOBS-2-LOOK: the town jobs' wrecks, fence bundles, towed van, fuel bowser and Rats' flatbed.
   {prefixes:['look-town-jobs'], paths:['src/town/view/town-job-things-view.js','src/town/view/town-job-trucks.js',
-    'src/town/view/haul-load-look.js','src/town/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
+    'src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
   {prefixes:['open-map'], paths:['src/world/open/map-marks.js','src/world/open/parts/ground.js','src/world/scablands-map.js']},
   {prefixes:['open-find-camp'], paths:['src/world/open/parts/sites.js','src/world/open/site-rule.js','src/world/open/site-view.js','src/world/open/content/sites.js']},
   {prefixes:['open-forge-shed'], paths:['src/world/open/parts/buildings.js','src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},
@@ -196,6 +201,10 @@ export const SCENARIO_AREAS = [
   {prefixes:['open-home-sneaks'], paths:['src/world/open/home-sneak-rule.js','src/world/open/home-raid-rule.js',
     'src/world/open/home-rule.js','src/world/open/parts/home.js','src/world/open/looks/home-sneaks-look.js',
     'src/world/open/looks/home-garden-look.js','src/world/home-walking.js','src/arena/modes/home-ground.js']},
+  // RADIO-HOLDOUT-HOME: the dusk call starts a raid in waves, and pictures of it (the third wave, the screen, the
+  // pick-ups, the smoke, a climb).
+  {prefixes:['open-home-holdout'], paths:['src/world/open/looks/holdout-look.js','src/world/open/holdout-hud.js',
+    'src/world/open/looks/home-raiders-look.js','src/world/open/holdout-rule.js','tools/holdout-home-player.mjs']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',

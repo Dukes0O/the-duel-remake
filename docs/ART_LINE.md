@@ -591,11 +591,11 @@ on each side, and check that an open seat has supports underneath its photograph
 
 - **A bed measured from the model's own load is the load's size, not the deck's.** The flatbed's model carries a heap of sacks on
   the 1.8 m behind its cab, and the haul's stack was laid inside that heap's box: a full load stood as a tower on half the bed.
-  Take the deck from the truck's own figures (`tools.bed` in `src/town/content/work-vehicles.js`) and only its height and front
+  Take the deck from the truck's own figures (`tools.bed` in `src/vehicles/content/work-vehicles.js`) and only its height and front
   edge from the model.
 - **Things stacked by their outer boxes make a tower with air in it.** A gear leg's box is mostly air, so a spar laid on "its top"
   floats. A load of scrap is a heap: put each piece where the heap is lowest and let it settle half way between the mean height
-  and the highest point under it, tilted where the two halves differ (`stackHaulPieces` in `src/town/view/haul-load-look.js`).
+  and the highest point under it, tilted where the two halves differ (`stackHaulPieces` in `src/vehicles/view/haul-load-look.js`).
   Thin open things (seat frames, lattices) read as wires that the next piece floats on; fold or fill them into a solid thing.
 - **A thin piece laid at the rules' ground height is buried.** On sand the drawn ground stands some centimetres over the height the
   rules use, and a 2 cm steel plate vanished under it. Lay loose things on the ground as it is drawn
@@ -643,7 +643,7 @@ on each side, and check that an open seat has supports underneath its photograph
 - **A plot is not the building on it.** The rules land the water on the nearest side of the building's plot. The soup kitchen is
   drawn 4 m wide on a plot 16 m wide, so water drawn to the plot's side fell in the open three metres short. Carry the jet on
   along its own line, across the plot, to the first thing of the town it meets (`surface` in
-  `src/town/view/work-vehicle-view.js`), and call that a wall only when four more lines of sight round it end on the same face:
+  `src/vehicles/view/work-vehicle-view.js`), and call that a wall only when four more lines of sight round it end on the same face:
   a post or the edge of a roof wets the ground under it, never a patch hung in the air.
 - **A column of soft discs is a beam of light.** Steam drawn as discs rising in a line read as a searchlight. Tear each puff with
   the shared noise picture, give each its own drift and rise, and throw a cloud out as separate puffs over its first second.

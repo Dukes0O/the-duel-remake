@@ -1,4 +1,4 @@
-import {registerTownSystem} from './town-sim.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 
 const DAYS_PER_YEAR=360;
 const asBigInt=value=>typeof value==='bigint'?value:BigInt(value);

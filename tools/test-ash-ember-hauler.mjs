@@ -11,7 +11,7 @@ import {prepareVehicleGrounding} from '../src/vehicle-grounding.js';
 import {updateVehicleDamage} from '../src/vehicles.js';
 import {createMountedAsh} from '../src/world/ash-bodies.js';
 import {CARS} from '../src/config.js';
-import {WORKSHOP_CARS} from '../src/town/content/workshop-cars.js';
+import {WORKSHOP_CARS} from '../src/vehicles/content/workshop-cars.js';
 import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {createWorldJob, initializeWorldJob, stepWorldJob} from '../src/arena/modes/world-job.js';
 import {scablandsSurfaceHeightAt, scablandsActorHeightAt} from '../src/world/scablands-ground.js';
