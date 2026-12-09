@@ -4,3 +4,4 @@ One dated line each, from any session: what went wrong or right, and where the f
 director moves each lesson into the document it belongs in, or deletes it. Passing status goes on the bulletin, not
 here (`README.md`, "Three shelves of memory").
 
+- 9 December 2026: The look judge could not find the line building NIGHT-5-COLD-ENDING, because that cloud session still carries its first card's title ("Ratchet looks"). Belongs in: rule 24 or the roster (a line's title names its line, renamed when the line changes).
