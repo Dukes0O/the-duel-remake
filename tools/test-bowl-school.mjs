@@ -160,7 +160,13 @@ function freestyle(night, eventIndex) {
   const flags = {...base, enabled: flag => flag === 'titan-bowl' || base.enabled(flag)};
   flags.base = flags;
   app.duel.featureFlags = flags;
+  // Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK), so each driver here has found it.
+  const foundGate = () => {
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    assert.ok(app._saveProfile());
+  };
   assert.ok(app.addPlayer('School driver').ok);
+  foundGate();
   const first = app.player.id, credits = app.profile.credits, wallet = app.profile.wasteland;
   assert.equal(app.showNightChoices().offerSchool, true);
   assert.ok(app.skipBowlSchoolOffer());
@@ -179,6 +185,7 @@ function freestyle(night, eventIndex) {
   assert.equal(app.duel.state.bowlNight.event.lesson, 'stoppie', 'the School resumes at the next unfinished lesson');
   assert.ok(app.leaveShowNight());
   assert.ok(app.addPlayer('Second driver').ok);
+  foundGate();
   assert.equal(app.showNightChoices().offerSchool, true, 'the next driver gets their own offer');
   assert.ok(app.startBowlSchool());
   assert.equal(app.duel.state.bowlNight.event.lesson, 'wheelie', 'the next driver starts at the first lesson');
@@ -196,6 +203,7 @@ function freestyle(night, eventIndex) {
   assert.deepEqual(savedSchool(second).completed, ['wheelie'], 'leaving through Pause retries the lesson write');
 
   assert.ok(app.addPlayer('Night driver').ok);
+  foundGate();
   const third = app.player.id;
   blockPlayerWrites = true;
   assert.equal(app.skipBowlSchoolOffer(), false, 'the first-visit choice could not be saved');

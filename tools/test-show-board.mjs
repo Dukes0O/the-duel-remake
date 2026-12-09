@@ -10,7 +10,8 @@ import {showBoardMiddleware, showBoardPlugin, BOARD_FILE, BOARD_PATH, MAX_MESSAG
 import {ALL_EVENTS, BOARD_EVENTS, BOARD_FORMAT, MAX_PLAYERS, MAX_SCORE, bestsOf, boardKey, boardName, emptyBoard,
   mergeBests, rankBoard, readBoard, standing} from '../src/show-board.js';
 import {createShowBoard} from '../src/show-board-client.js';
-import {BOWL_EVENTS} from '../src/bowl/bowl-save.js';
+import {BOWL_EVENTS, holdsBowlRecord} from '../src/bowl/bowl-save.js';
+import {SECRETS} from '../src/bowl/bowl-secrets.js';
 import {SAVE_EVENT_IDS} from '../src/bowl/bowl-night.js';
 import {BOARD_LINES, BOWL_EVENT_NAMES} from '../src/bowl/bowl-lines.js';
 import {BOARD_TABS, boardPanel, boardRows, boardStandingLines} from '../src/bowl/bowl-board-screen.js';
@@ -434,6 +435,30 @@ try {
     assert.deepEqual(unsaved, []);
     assert.equal(lost._bowlRun.settled.saved, false);
     createBowlController({player: {name: 'Kyle'}, profile: {bowl: {bestScores: {freestyle: 1}}}})._shareBests(true);
+  });
+
+  // SHOW-NIGHT-EGG-LOCK: the menu button, the board link, the school and the turns show all ask this one answer.
+  const nightFor = (profile, titanBowl = true) => createBowlController({
+    profile, _switches: () => ({enabled: name => name === 'titan-bowl' && titanBowl})}).showNightAvailable();
+  await test('a fresh profile that has not found the Wasteland gate gets no Show Night, and nothing is written', () => {
+    const fresh = Object.freeze({wasteland: Object.freeze({version: 1, scrap: 0, discoveredGate: false})});
+    assert.equal(nightFor(fresh), false);
+    assert.equal(nightFor({}), false, 'a profile with no Wasteland and no Bowl record');
+    assert.deepEqual(fresh, {wasteland: {version: 1, scrap: 0, discoveredGate: false}}, 'the profile is untouched');
+  });
+  await test('a profile that has found the gate gets Show Night, and only while the titan-bowl switch is on', () => {
+    const found = {wasteland: {version: 1, scrap: 0, discoveredGate: true}};
+    assert.equal(nightFor(found), true);
+    assert.equal(nightFor(found, false), false, 'the switch still decides first');
+  });
+  await test('a profile with a Show Night record keeps Show Night without the gate', () => {
+    for (const bowl of [{nightsWon: [1]}, {bestScores: {freestyle: 700}}, {foundTricks: [SECRETS[0].id]},
+      {school: {version: 1, offered: true, completed: []}}]) {
+      const profile = {wasteland: {version: 1, discoveredGate: false}, bowl: {version: 1, ...bowl}};
+      assert.equal(holdsBowlRecord(profile), true, JSON.stringify(bowl));
+      assert.equal(nightFor(profile), true, JSON.stringify(bowl));
+    }
+    assert.equal(nightFor({bowl: {version: 1, nightsWon: [], bestScores: {}}}), false, 'an empty Bowl record is no record');
   });
 
   await test('a won night puts the player on the board and the night card says where they stand', async () => {
