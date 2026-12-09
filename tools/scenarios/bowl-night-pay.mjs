@@ -79,6 +79,9 @@ export const page = {
   ready: `(() => !!window.__qaApp && !!Object.getOwnPropertyDescriptor(window, 'localStorage')?.value && window.name.startsWith('__duel_qa_tab_v2:'))()`,
   enter: `(() => { const app = window.__qaApp; app.stop();
     if (!app.addPlayer('Show Night test').ok) throw Error('Could not create the memory-only player');
+    // Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK).
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    if (!app._saveProfile()) throw Error('Could not save the memory-only player');
     app.advance(1); app.onFrame?.(app.duel.state); return true; })()`,
   menuButton: `(() => { const button = document.querySelector('#show-night-visit'); return !!button && !button.hidden; })()`,
   frame: `(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))()`,
