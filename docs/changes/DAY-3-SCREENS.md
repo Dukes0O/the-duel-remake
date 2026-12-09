@@ -48,6 +48,9 @@ marks saved in the ledger are the same, and only the words a page shows for them
 
 ## Checks
 
+On this branch with `origin/integration/wasteland` at f54fd23c1 merged in (no conflicts), 62 suites and the build, all
+passing:
+
 - `tools/test-day-3-screens.mjs`, new, six cases: the map's marks match the talk's numbers with and without the ford
   and stand on their own stretches; the question list names one person or no one; the cut's words for the keyboard and
   for a standard pad; every dawn page has the panel, and a wrecked or towed day says the bridge was not crossed while a
@@ -55,8 +58,27 @@ marks saved in the ledger are the same, and only the words a page shows for them
   answer, back with the choices, shut for the rest of the talk once closed, gone on the road after it; the menu's rule
   that leaves a pad on the talk); Rell within 4 m of Cinder at the kiln and speaking there.
 - `tools/test-day-3.mjs`, `tools/test-day-3-mesa.mjs`, the four guards (`core`, `test-replays`, `test-combat-replays`,
-  `test-world-composition`) and `npm run build`.
-- The older suites that name what changed: CHECKS_OLDER
+  `test-world-composition`) and `npm run build`. Before the merge these also passed with `tools/test-night-1-easy.mjs`
+  and the story suites (`test-story-*`).
+- Every older suite that imports a changed file: `tools/test-arcade-cabinet.mjs`, `tools/test-barricades-walking.mjs`,
+  `tools/test-build-update.mjs`, `tools/test-controls-help.mjs`, `tools/test-course-access.mjs`,
+  `tools/test-course-kit.mjs`, `tools/test-day-4.mjs`, `tools/test-deep-look.mjs`, `tools/test-driver-ui.mjs`,
+  `tools/test-ember-pot.mjs`, `tools/test-ember-side-jobs.mjs`, `tools/test-everburn-job1.mjs`,
+  `tools/test-everburn-job2.mjs`, `tools/test-everburn-job3.mjs`, `tools/test-everburn-job4.mjs`,
+  `tools/test-everburn-play-fixes-a.mjs`, `tools/test-everburn-play-fixes-round4.mjs`,
+  `tools/test-ghost-save-message.mjs`, `tools/test-grand-prix-career-menu.mjs`, `tools/test-heli-lesson-core.mjs`,
+  `tools/test-heli-mode.mjs`, `tools/test-home-ground.mjs`, `tools/test-input-contexts.mjs`,
+  `tools/test-jump-height-hud.mjs`, `tools/test-mission-board.mjs`, `tools/test-night-1.mjs`,
+  `tools/test-night-2-polish.mjs`, `tools/test-night-2.mjs`, `tools/test-open-apprentice-run.mjs`,
+  `tools/test-open-dace-goes-looking.mjs`, `tools/test-open-doors.mjs`, `tools/test-open-map.mjs`,
+  `tools/test-open-market-day.mjs`, `tools/test-open-roam.mjs`, `tools/test-open-somebody-elses-flag.mjs`,
+  `tools/test-open-stranded-hauler.mjs`, `tools/test-race-field.mjs`, `tools/test-save-points.mjs`,
+  `tools/test-scablands-job-map.mjs`, `tools/test-scablands-map.mjs`, `tools/test-scablands-size.mjs`,
+  `tools/test-screen-places.mjs`, `tools/test-story-chapters.mjs`, `tools/test-story-ledger.mjs`,
+  `tools/test-story-replay-pick.mjs`, `tools/test-story-talk-input.mjs`, `tools/test-story-talk.mjs`,
+  `tools/test-talk-reads-whole.mjs`, `tools/test-the-dig.mjs`, `tools/test-town-hooks.mjs`, `tools/test-town-jobs.mjs`,
+  `tools/test-under-the-wall.mjs`, `tools/test-wasteland-beta.mjs`, `tools/test-world-hud.mjs`,
+  `tools/test-world-job-mode.mjs`.
 - Seen in the game (Chromium, `tools/menu-check.html` with `story-day-3` on, memory-only saves, 1600 by 900) before and
   after, on `docs/board/looks/day-3-screens/round-1.jpg`: the forge's choices, an answer and the choices after a
   question, the cut's caption, the wrecked results page and the towed ending at the kiln.
