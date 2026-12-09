@@ -135,9 +135,9 @@ All on `77e27685e` plus the sheet, its review and this note, with `integration/w
   and Mast Rise 0.48 s. All the same as round 1.
 - Reference laps (`tools/test-reference-laps.mjs`): 425 checks pass; Skylark's lap did not need building again.
 - Field check (`LINE_SKILL=.95 node tools/test-circuit-skylark.mjs --pace`, six seeded eight-car races a level):
-  Easy passes, every car finishing all six races, no computer car crashing on its own, 0 contacts (the same as round
-  1). Medium and Hard were still running when this part of the note was committed; their results follow in the next
-  commit.
+  passes at every level, the same as round 1. Every car finishes all 18 races and no computer car crashes on its own.
+  Contacts between cars: Easy 0, Medium 0, Hard 4. (A container restart stopped the first Hard run; Hard ran again
+  on its own.)
 - Browser scenario `circuit-skylark-views`: passes, 4 pictures, 0 warnings, 0 errors, the first lap clean in 87.9 s.
   The sheet `docs/board/looks/wheel-courses/round-2.jpg` was published by the harness with `SKYLARK_LOOK_ROUND=2`,
   with `round-2-review.md` beside it.
