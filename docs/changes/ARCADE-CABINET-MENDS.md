@@ -1,6 +1,6 @@
 # ARCADE-CABINET-MENDS
 
-Status: building (the guards and the independent review are still running)
+Status: building (the rerun of the look-arcade-cabinet scene on the final code is still running)
 
 Built by Claude in a cloud lane, 9 December 2026, on `cloud/ARCADE-CABINET-MENDS`, cut from `integration/wasteland`
 at `927a1b290` with round 1 of `ARCADE-CABINET-1` merged in, and with `integration/wasteland` at `f84e8ca2f` (round 1
