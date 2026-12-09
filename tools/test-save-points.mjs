@@ -707,11 +707,12 @@ test('the five outposts save and return only while the story is on', () => {
     assert.equal(jobOf(app).savePointVisit?.saved, true);
     assert.equal(store.getItem(PLAYERS_KEY), kept);
 
-    const fallback = appAtYard(store);
-    assert(fallback.startOpenRoam());
-    assert.equal(fallback.openRoamReturnPrompt(), null);
-    assert.deepEqual(jobOf(fallback).definition.steps[0].carStart, NIGHT_2_SITES.car);
-    const profile = profileOf(store), {open, ledger, scrap} = jobOf(fallback).open.world;
+    // TOWN-SWITCH-SPLIT: the stop shows whenever the story does, so a reload offers it again and leaves the save alone.
+    // (A saved stop the land cannot show falls back to the usual start; the missing-stop test above covers that.)
+    const reload = appAtYard(store);
+    assert(reload.startOpenRoam());
+    assert.equal(reload.openRoamReturnPrompt()?.name, outpost.name, outpost.name + ' is offered again after a reload');
+    const profile = profileOf(store), {open, ledger, scrap} = jobOf(reload).open.world;
     assert.deepEqual({open, ledger}, marksOf(profile));
     assert.equal(scrap, profile.wasteland.scrap);
     assert.equal(store.getItem(PLAYERS_KEY), kept);
