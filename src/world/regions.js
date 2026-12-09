@@ -1,5 +1,6 @@
 import {scablandsHeightAt} from './scablands-height.js';
 import {SCABLANDS_LAYOUT} from './scablands.js';
+import {FAR_SIDE_REGION} from './far-side/far-side-region.js';
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const smooth=value=>{value=clamp(value);return value*value*(3-2*value);};
@@ -92,6 +93,9 @@ export const REGIONS=Object.freeze([
     opensWith:'branch-open',heightAt:whitesHeightAt,
     join:Object.freeze({id:'whites-west-mesa-join',kind:'road-and-rail',from:'scablands-east-mesa',
       to:'the-whites-bank-foot',opensWith:'branch-open',roadStatus:'open through the whites-cut alongside the rail'})}),
+  // FAR-REGION: the Far Side, south of the wall, through the tunnel under The Teeth. Its mark is set only while far-side-open is on
+  // and a job asks for it (src/world/far-side/far-side-step.js).
+  FAR_SIDE_REGION,
 ]);
 
 export function regionAt(worldX,worldZ,openMarks=[]){

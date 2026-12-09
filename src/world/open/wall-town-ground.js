@@ -1,6 +1,6 @@
 import {canUseFrom} from '../jobs/steps/reach.js';
 import {KEPT_BUILDINGS} from './wall-town-kept-rule.js';
-import {buggyLineRoof, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
+import {buggyLineRoof, CHAIN_STEPS, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
 import {RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
 import {buildingWalls, roomAt} from './building-rule.js';
 
@@ -110,6 +110,11 @@ export function createWallTown(origin, naturalAt) {
         if (row.id === 'ratchet/chain-hut' && way.id === 'door') {
           addRamp(id + '/approach', {x: -28.5, z: 23, y: oldFloor(-28.5, 23)}, {x: -28.5, z: 32, y: row.floor}, way.width);
           addPlate(id + '/porch', -29.25, 34, 2.25, 2, row.floor);
+          // RATCHET-WALKS-LEFT: both ramps above start on the north bank, which nobody reaches from inside the gate. Steps
+          // cut into the gate yard's south bank climb from the yard floor to the porch's east edge (CHAIN_STEPS).
+          const [foot, head] = CHAIN_STEPS;
+          addRamp(id + '/steps', {x: foot[0], z: foot[1], y: oldFloor(...foot)}, {x: head[0], z: head[1], y: row.floor},
+            way.width, 'steps');
         } else {
           const foot = {x: px + normal.x * 18, z: pz + normal.z * 18};
           addRamp(id + '/approach', {...foot, y: oldFloor(foot.x, foot.z)}, exterior, way.width);

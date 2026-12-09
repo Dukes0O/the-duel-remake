@@ -119,6 +119,22 @@ test('the ford leaks when Bess drops a wheel and a dry or wrecked escort reports
   assert.equal(stepDay3Road(step, {gas: 80}, {...view, combatWrecking: true}, 1).events[0].type, 'day3Wrecked');
 });
 
+// FIRST-CUT-PLAY, 8 December 2026: in a hand drive Bess dropped a wheel 4.4 m short of the far bank. The car waiting
+// at the exit could never be 5 m ahead of her, because the lantern line ends there, so her gas drained to nothing.
+test('a Bess stuck in the last metres of the ford is let off when the car waits at the far bank', () => {
+  const definition = day3Job(37, {world: withWalkers(night3())});
+  const step = definition.steps.find(row => row.id === 'road-ford');
+  const last = step.path.at(-1).position, before = step.path.at(-2).position;
+  const share = 1 - 4.4 / Math.hypot(last.x - before.x, last.z - before.z);
+  const nearEnd = {x: before.x + (last.x - before.x) * share, z: before.z + (last.z - before.z) * share};
+  const truck = {id: 'big-bess', position: nearEnd, health: 100, pathIndex: step.path.length - 1, atDestination: false};
+  const freed = stepDay3Road(step, {gas: 60, fordStuck: true, fordMetres: step.fordLength - 4.4},
+    {actors: [truck], carPosition: last}, 1);
+  assert(!freed.state.fordStuck, 'she is let off at the far bank');
+  assert(freed.events.some(event => event.type === 'ford-free'));
+  assert(freed.state.gas > 59, 'her gas no longer drains while she waits there');
+});
+
 function withDay3(prepare, check) {
   const previousStorage = globalThis.localStorage, previousCancel = globalThis.cancelAnimationFrame;
   const memory = new Map();

@@ -8,7 +8,7 @@
 // The ground's shader (src/world/scrap-look.js) draws each region from the same data, so that the picture and the rules agree.
 import {LAND} from './scablands-names.js';
 import {SCABLANDS_PLACES} from './scablands.js';
-import {ROAD_NET} from './scablands-road.js';
+import {ROAD_NET, ROAD_HALF_WIDTH, ROAD_DRAWN_REACH} from './scablands-road.js';
 import {resampleRoad} from './scablands-road-geometry.js';
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
@@ -276,16 +276,47 @@ export function polygonMargin(points, x, z) {
   return inside ? edge : -edge;
 }
 
-// Soft sand remains at the Wash crossing; the rest of the bed is firm gravel.
+// Soft sand remains at the Wash crossing, within WASH_SOFT_RADIUS of its middle; the rest of the bed is firm gravel. The sand is
+// drawn wherever the land is (src/world/night-1-wash.js), from the same radius.
+export const WASH_SOFT_RADIUS = 75;
 export function riverSoftAt(x, z, river = RIVER_LAND) {
   const wash = river.crossings.find(crossing => crossing.kind === 'wash');
-  return !!wash && Math.hypot(x - wash.x, z - wash.z) < 75;
+  return !!wash && Math.hypot(x - wash.x, z - wash.z) < WASH_SOFT_RADIUS;
+}
+
+// How much of its full reach the drawn road's ribbon has at (x, z): 1, but less where a road crosses the river on a deck, since a
+// deck is only as wide as its slab (the Girder Bridge's 7.5 m each side, the Pipe's 4.2 m). The ribbon narrows where the gorge is
+// and widens again over the 40 m before its lip. The ribbon is drawn from this (src/world/scablands-draw.js).
+export function roadDrawnShare(x, z, river = RIVER_LAND) {
+  const here = river.nearest(x, z);
+  if (!here) return 1;
+  let narrow = 1;
+  for (const crossing of river.crossings) {
+    if (crossing.deckHalfWidth === undefined || Math.abs(here.along - crossing.along) > crossing.reach + 70) continue;
+    const slabHalfWidth = crossing.kind === 'bridge' ? 7.5 : 4.2;
+    const share = slabHalfWidth / (ROAD_HALF_WIDTH * ROAD_DRAWN_REACH);
+    const wide = Math.min(1, Math.max(0, (here.distance - RIVER.lipHalfWidth - 8) / 40));
+    narrow = Math.min(narrow, share + (1 - share) * wide * wide * (3 - 2 * wide));
+  }
+  return narrow;
+}
+
+// The firm road a car drives on (WASH-SAND-SEEN-ALWAYS): the graded road (14 m each side of its line), and beyond it out to the
+// drawn ribbon's edge (16.8 m), so that what looks like road drives as road. Where the ribbon narrows onto a deck the graded road
+// stands as it did. {road, distance, index, t} as ROAD_NET.nearest gives it, or null.
+export function firmRoadAt(x, z, river = RIVER_LAND) {
+  const hit = ROAD_NET.firm(x, z);
+  if (!hit || hit.distance <= hit.road.halfWidth) return hit;
+  const a = hit.road.points[hit.index], b = hit.road.points[hit.index + 1];
+  const share = roadDrawnShare(a.x + (b.x - a.x) * hit.t, a.z + (b.z - a.z) * hit.t, river);
+  return hit.distance <= hit.road.firmHalfWidth * share ? hit : null;
 }
 
 // What the ground under (x, z) is, in the order the card sets: roads, the river bed, the wreck fields, the sand, the burn, the salt
-// pan, the scab plates, then the flats. Returns one of the DRIVE records. Pure, and about a microsecond or two.
-export function scablandsDriveAt(x, z, areas = GROUND_AREAS, river = RIVER_LAND) {
-  if (ROAD_NET.nearest(x, z) !== null) return DRIVE.road;
+// pan, the scab plates, then the flats. Returns one of the DRIVE records. Pure, and about a microsecond or two. A road is firm out
+// to the drawn road's edge (firmRoadAt). `roadAt` is the road question asked; only the scattering below asks another.
+export function scablandsDriveAt(x, z, areas = GROUND_AREAS, river = RIVER_LAND, roadAt = firmRoadAt) {
+  if (roadAt(x, z) !== null) return DRIVE.road;
   const hit = river.nearest(x, z);
   if (hit && RIVER.bedHalfWidth + edgeWarp(x, z, .5) * .25 - hit.distance > 0) return riverSoftAt(x, z, river) ? DRIVE['river-bed-soft'] : DRIVE['river-bed'];
   if (hit && ledgeAt(x, z, river, hit)) return DRIVE.steps;
@@ -297,4 +328,7 @@ export function scablandsDriveAt(x, z, areas = GROUND_AREAS, river = RIVER_LAND)
   return DRIVE.flats;
 }
 export const scablandsRegionAt = (x, z) => scablandsDriveAt(x, z).id;
+// The ground a stone, a bush or a boulder is scattered on (src/world/scablands-things.js): the region as it drives, with a road only
+// as wide as its graded half width. The things along a road's drawn edge stand where they stood before the firm road reached it.
+export const scablandsScatterRegionAt = (x, z) => scablandsDriveAt(x, z, GROUND_AREAS, RIVER_LAND, ROAD_NET.nearest).id;
 
