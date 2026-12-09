@@ -422,13 +422,18 @@ async function heldTowns(storage,townStore,incoming){
 // the career can be put back from it alone.
 const importBackup=row=>!!row&&typeof row.id==='string'&&row.id.startsWith('career-')&&row.reason==='before-import'&&
   !!row.entries&&typeof row.entries==='object'&&!row.archives;
-// The newest one, for the Players menu, or null when there is none or the database cannot be read.
-export async function latestImportBackup(store){
+// The newest one, for the Players menu, or null when there is none or the database cannot be read. A backup that holds
+// exactly the career the player has now is skipped: that is what a load or restore that failed and was rolled back
+// leaves, and putting it back would change nothing while hiding the one before it.
+export async function latestImportBackup(store,storage){
   if(typeof store?.findBackup!=='function')return null;
   let newest=null;
+  const now=storage?captureCareer(storage):null;
+  const holdsNow=row=>!!now&&Object.keys(now).length===Object.keys(row.entries).length&&
+    Object.keys(now).every(key=>row.entries[key]===now[key]);
   try{
     await store.findBackup(row=>{
-      if(importBackup(row)&&(!newest||String(row.createdAt)>String(newest.createdAt)))newest=row;
+      if(importBackup(row)&&!holdsNow(row)&&(!newest||String(row.createdAt)>String(newest.createdAt)))newest=row;
       return false;
     });
   }catch{return null;}
@@ -444,8 +449,9 @@ export async function restoreImportBackup(id,{storage,store,townStore}={}){
   try{ids=JSON.parse(entries[TOWN_POINTER_KEY]??'null')?.ids??[];}catch{ids=[];}
   delete entries[TOWN_POINTER_KEY];
   const townRecords=(row.townRecords??[]).filter(record=>ids.includes(record.id));
-  // A town the backup could not hold stays as the game has it now.
-  const whole=ids.length>0&&townRecords.length===ids.length;
+  // A town the backup could not hold stays as the game has it now, and so does a town that load left alone: it may
+  // have been played on since.
+  const whole=!row.townsKept&&ids.length>0&&townRecords.length===ids.length;
   return importBudgetCareer(careerStringify({format:CAREER_FORMAT,version:1,exportedAt:row.createdAt,entries,
     ...(whole?{townRecords}:{})}),{storage,store,townStore});
 }
@@ -474,7 +480,7 @@ async function replaceCareer(imported,towns,{storage,store,townStore}){
   assertWriter();
   const recovery={id:'career-'+Date.now()+'-'+(globalThis.crypto?.randomUUID?.()??Math.random()),
     reason:'before-import',createdAt:new Date().toISOString(),entries:captureCareer(storage),archives:null,
-    ...(held.length?{townRecords:held}:{})};
+    ...(held.length?{townRecords:held}:{}),...(towns.length?{}:{townsKept:true})};
   await store.save(recovery);
   assertWriter();
   const verifiedRecovery=await store.load(recovery.id);

@@ -84,14 +84,14 @@ await test('the newest before-import backup is the one offered, and nothing else
   await career.store.save(row('career-migration', {reason: 'migration', createdAt: '2026-12-08T00:00:00.000Z'}));
   await career.store.save(row('career-archived', {archives: {id: 'x'}, createdAt: '2026-12-09T00:00:00.000Z'}));
   await career.store.save(row('not-a-career', {createdAt: '2026-12-09T00:00:00.000Z'}));
-  assert.deepEqual(await budget.latestImportBackup(career.store), {id: 'career-new', createdAt: '2026-12-05T09:30:00.000Z'});
+  assert.deepEqual(await budget.latestImportBackup(career.store, career.storage), {id: 'career-new', createdAt: '2026-12-05T09:30:00.000Z'});
   assert.equal(await budget.latestImportBackup(memoryTownStore()), null, 'a store that cannot search offers nothing');
   assert.equal(await budget.latestImportBackup({findBackup: async () => { throw new Error('unreadable'); }}), null);
 });
 
 await test('no backup is offered before any import', async () => {
   const career = await careerWithTown();
-  assert.equal(await budget.latestImportBackup(career.store), null);
+  assert.equal(await budget.latestImportBackup(career.store, career.storage), null);
 });
 
 await test('the career before an import, and its town, can be put back, and put back again', async () => {
@@ -99,14 +99,14 @@ await test('the career before an import, and its town, can be put back, and put 
   await load(career, file);
   assert.deepEqual(names(career.storage), ['File Driver']);
   assert.deepEqual(pointer(career.storage).ids, [town.id]);
-  const offered = await budget.latestImportBackup(career.store);
+  const offered = await budget.latestImportBackup(career.store, career.storage);
   assert.ok(offered);
   await restore(career, offered.id);
   assert.deepEqual(names(career.storage), ['Held Driver']);
   assert.deepEqual(pointer(career.storage).ids, ['town-held']);
   assert.equal(await tick(career.towns, 'town-held'), 5n);
   // The restore saved the file's career first, so it can be undone the same way.
-  const undo = await budget.latestImportBackup(career.store);
+  const undo = await budget.latestImportBackup(career.store, career.storage);
   assert.notEqual(undo.id, offered.id);
   await restore(career, undo.id);
   assert.deepEqual(names(career.storage), ['File Driver']);
@@ -119,7 +119,7 @@ await test('putting the career back with no town needs no town store', async () 
   const career = await emptyCareer();
   const noTown = {storage: career.storage, store: career.store};
   await budget.importBudgetCareer(plain, noTown);
-  const offered = await budget.latestImportBackup(career.store);
+  const offered = await budget.latestImportBackup(career.store, career.storage);
   await budget.restoreImportBackup(offered.id, noTown);
   assert.deepEqual(names(career.storage), ['Held Driver']);
   assert.equal(pointer(career.storage), null);
@@ -144,6 +144,32 @@ await test('a backup whose town was not kept puts the career back and leaves the
   await restore(career, backupId);
   assert.deepEqual(names(career.storage), ['Held Driver']);
   assert.deepEqual(pointer(career.storage).ids, [town.id], 'the career keeps the town it names now');
+});
+
+await test('a restore that failed and was rolled back does not offer the career the player still has', async () => {
+  const career = await careerWithTown();
+  const {backupId} = await load(career, file);
+  const save = career.store.save.bind(career.store);
+  let refused = false;
+  career.store.save = async value => {
+    if (value.id === PRIMARY && !refused) { refused = true; throw new Error('disk full'); }
+    return save(value);
+  };
+  await assert.rejects(restore(career, backupId), /disk full/);
+  const offered = await budget.latestImportBackup(career.store, career.storage);
+  assert.equal(offered.id, backupId, 'the menu still reaches the career from before the import');
+  await restore(career, offered.id);
+  assert.deepEqual(names(career.storage), ['Held Driver']);
+});
+
+await test('putting back a career whose import left the town alone does not roll the town back', async () => {
+  const career = await careerWithTown();
+  const {backupId} = await load(career, plain);
+  assert.equal(await tick(career.towns, 'town-held'), 5n);
+  await career.towns.save({...town, id: 'town-held', tick: 99n}, 'played on');
+  await restore(career, backupId);
+  assert.deepEqual(names(career.storage), ['Held Driver']);
+  assert.equal(await tick(career.towns, 'town-held'), 99n, 'the town was never changed by that import, so it is not changed now');
 });
 
 await test('when the career cannot be written, the restore leaves the career as it was', async () => {

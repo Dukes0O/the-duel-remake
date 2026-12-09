@@ -683,7 +683,7 @@ root.addEventListener('change',event=>{
       try{
         const content=await file.text(),archive=parseCareerExport(content,{allowUnheldTowns:true});
         const count=archive.entries['the-duel-players-v2']?JSON.parse(archive.entries['the-duel-players-v2']).players.length:1;
-        if(!window.confirm('Replace every local player, record, setting and town with the '+count+' player career in '+file.name+'? The current save will be backed up first.'))return;
+        if(!window.confirm(archive.townRecords?.length?'Replace every local player, record, setting and town with the '+count+' player career in '+file.name+'? The current save will be backed up first.':'Replace every local player, record and setting with the '+count+' player career in '+file.name+'? The file holds no town, so the town you have now stays as it is. The current save will be backed up first.'))return;
         await importBudgetCareer(content,{storage:budgetStorage.storage,store:backupStore});
         window.location.reload();
       }catch(error){backupMessage='Import failed: '+error.message;lastScreen=null;renderState(app.duel.state);root.querySelector('[data-action="career-import"]')?.focus();}
@@ -699,7 +699,7 @@ function backupDate(iso){
 }
 // Finds the "before import" backup the Players menu offers, each time that menu opens.
 async function refreshImportBackup(){
-  const found=await latestImportBackup(backupStore).catch(()=>null);
+  const found=await latestImportBackup(backupStore,budgetStorage.storage).catch(()=>null);
   if(found?.id===importBackup?.id&&found?.createdAt===importBackup?.createdAt)return;
   importBackup=found?{...found}:null;
   if(playersOpen&&app.duel.state.status==='menu'){lastScreen=null;renderState(app.duel.state);}
