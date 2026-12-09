@@ -81,6 +81,15 @@ tasks:
     needs: []
     locks: ["sim-core"]
     details: "docs/board/cards/PLAIN.md"
+  - id: MERGED
+    title: "A card still on the board whose branch is already merged"
+    owner: "claude"
+    lane: "TOOLS"
+    status: "building"
+    claimed_by: "on branch lane/MERGED"
+    needs: []
+    locks: []
+    details: "docs/board/cards/MERGED.md"
   - id: SHIPPED
     title: "A card whose branch is ready but the run log says it is closed"
     owner: "claude"
@@ -149,7 +158,7 @@ git(['checkout', '-q', '-b', 'lane/ALPHA']);
 note('ALPHA', 'ready to merge');
 git(['add', '-A']); git(['commit', '-q', '-m', 'alpha'], '2026-12-09T10:00:00-07:00');
 // A branch cut from ALPHA carries ALPHA's note without being ALPHA's: ALPHA is listed once, under its own branch.
-git(['checkout', '-q', '-b', 'lane/FOLLOW-UP']);
+git(['checkout', '-q', '-b', 'lane/AAA-FOLLOW-UP']);
 put('docs/other.txt', 'more');
 git(['add', '-A']); git(['commit', '-q', '-m', 'follow-up'], '2026-12-09T11:00:00-07:00');
 git(['checkout', '-q', 'integration/wasteland']);
@@ -194,7 +203,9 @@ await test('each seat shows its role, name, who holds it and its newest check-in
 
 await test('each card being built shows its branch, the time of its last commit and whether its note says ready', () => {
   const byId = Object.fromEntries(status.lines.map(line => [line.id, line]));
-  assert.deepEqual(Object.keys(byId).sort(), ['ALPHA', 'BETA', 'GAMMA', 'SHIPPED']);
+  assert.deepEqual(Object.keys(byId).sort(), ['ALPHA', 'BETA', 'GAMMA', 'MERGED', 'SHIPPED']);
+  assert.equal(byId.MERGED.status_line, 'Status: ready to merge');
+  assert.equal(byId.MERGED.ready, false, 'a merged branch is not waiting to merge');
   assert.equal(byId.ALPHA.branch, 'lane/ALPHA');
   assert.equal(byId.ALPHA.last_commit_at, '2026-12-09T10:00:00-07:00');
   assert.equal(byId.ALPHA.status_line, 'Status: ready to merge');
