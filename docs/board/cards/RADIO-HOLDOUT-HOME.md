@@ -40,11 +40,12 @@ loot, which is pay, so this card gets one independent review.
 ## Done when
 
 The director's targets (9 December 2026), measured at Home Ground with the probe's defences (a closed fence, a coop,
-a shed and one tower) at Raiding and at War party, 100 seeds each: a steady player, using the car's weapons and the
-rocket launcher, wins Easy between 55 and 70 times, Medium between 33 and 47 and Hard between 13 and 27. With the
-switch off, and at Watching on Easy and Medium, every raid is the raid as built, rider for rider. Every check under
-"Checks" passes, the independent review of the loot and the raid times is answered, and the change note says
-"Status: ready to merge".
+a shed and one tower), 100 seeds each: a steady player, using the car's weapons and the rocket launcher, wins Medium
+between 33 and 47 times and Hard between 13 and 27 at Raiding and at War party, and Easy between 55 and 70 at Hunting
+and at War party. Easy is measured at Hunting, not Raiding, because Easy at Raiding is one wave, the raid as built,
+which this card does not change. With the switch off, and at Watching on Easy and Medium, every raid is the raid as
+built, rider for rider. Every check under "Checks" passes, the independent review of the loot and the raid times is
+answered, and the change note says "Status: ready to merge".
 
 ## Design (settled 9 December 2026, before the code)
 
@@ -125,9 +126,12 @@ switch off, and at Watching on Easy and Medium, every raid is the raid as built,
   save already has; nothing new is saved. When a wave's horn sounds, the same voice says which side ("They're coming
   from the north side!").
 - **The screen.** A row of small pennants at the top, one for each wave, shown only for a raid of two waves or more;
-  a broken wave's pennant falls. The heart's bar sits beside the player's health, as section 5.2 says, from wave 2.
-  The coop and the shed show the heart's damage (smoke, then a door hanging). Pick-ups lie where they fall with a
+  a broken wave's pennant falls, and the wave's number sits under them ("WAVE 2 OF 3", or "WAVE 3 IN 6 S" in a
+  breath). The heart's bar ("COOP AND SHED") sits beside the player's health, as section 5.2 says, from wave 2. The
+  coop and the shed show the heart's damage as smoke, thicker as the bar falls. Pick-ups lie where they fall with a
   soft glow. Nothing else is added.
+- **A third, said.** When a third of a kind is taken, the lookout says it once ("That's three plates on the car.
+  They'll bounce off you like a tin can!"), so a player knows what the third does.
 - **Sounds.** The rule's `radio.holdout.*` cues, and this card's in `src/world/radio/sounds/radio-holdout-home.js`
   with one import line in the radio's index. The director's plan of 9 December replaces this card's `open-cues.js`
   and `src/sound-bank.js` entries: no radio card edits the bank, and the cues sound once RADIO-SOUNDS-WIRE wires the
@@ -137,18 +141,29 @@ switch off, and at Watching on Easy and Medium, every raid is the raid as built,
   caller.
 - **The switch.** `scablands-radio` (`dev`), added with the same lines as RADIO-GOODS so the two branches merge
   cleanly.
-- **The measurement's player at Home Ground.** The probe home (a closed fence with its gate shut, a finished coop,
-  shed and tower, no Finch), the car parked inside, the raid on seeds 1 to 100 at each difficulty, at Raiding and at
-  War party, through the real raid rule and Home Ground's mover. The player is the rule's steady driver (20 m/s at
+- **The measurement's player at Home Ground** (`tools/holdout-home-player.mjs`). The probe home (a closed fence with
+  its gate shut, a finished coop, shed and tower, no Finch), the car parked inside, the raid on seeds 1 to 100 at each
+  difficulty, through the real raid rule and Home Ground's mover. The player is the rule's steady driver (20 m/s at
   most, inside the fence, turning 1.5 rad/s, aim every 0.25 s off by a seeded ±0.08 rad, no leading) with the game's
-  own numbers for what he carries by default: a run-over at 4 m/s within 2.2 m knocks a rider down; the bomb storm
-  every 9 s throws eight bombs in a ring about 24 m round the car, each knocking down within 11 m and hurting 60 times
-  (1 less its share of 22 m) beyond; the crossbow every 4 s does 35 to the first rider within its homing cone ahead.
-  When a Rat on foot is at a door the car cannot reach, he gets out and fires the launcher (three rockets, 2.2 s to
-  reload, 80 on a direct hit and 55 times (1 less its share of 8 m) in the splash, a seeded aim error of ±0.15 rad), and
-  gets back in. In a breath he mends below 60%. He takes pick-ups he passes over. The tuning handles
-  are the heart's bar at Home Ground, by difficulty and by the number of waves, and the rule's own handles where
-  Home Ground differs. The rule's own measurement on its bare test place is kept and still reported.
+  own numbers for what he carries by default, read from the code: a run-over at 4 m/s within 2.2 m knocks a rider
+  down; the bomb storm every 9 s throws eight bombs round the car's heading at 27 m/s out and 13 m/s up, and each
+  bursts at 1.4 s about 41 m out, knocking down a rider within 11 m and hurting one within 22 m 60 times (1 less its
+  share of 22 m); the crossbow's targeting sees only cars, so at Home Ground its bolt flies straight from the nose
+  every 4 s and does 35 to the first rider within 0.6 m of its line. When a Rat on foot is at the heart's wall, where
+  the car cannot reach him, he parks 10 m off (a rocket does not burst within 8 m of its launch), gets out and fires
+  the launcher (three rockets and one more a rocket crate, 2.2 s between shots, 80 on a direct hit and 55 times (1
+  less its share of 8 m) in the splash, a seeded aim error of ±0.15 rad), and gets back in. In a breath he mends below
+  60%. He takes pick-ups he passes over.
+- **What the measurement changed.** With the raid as first built, the steady player won nearly every raid at every
+  difficulty: the closed fence let only buggies through, and riders turned for home early. So, in a raid in waves:
+  the Road Rats on foot climb a tin panel the way the sneaks do (3 s over, the sneaks' climb cue) and a braced panel
+  still stops them; a rider of a later wave fights on until he is knocked down (`HOME_RAID_WAVES.retreat` is 0 at
+  every difficulty, where the bare rule's Easy riders turn home at 0.8 of their health); and the heart's bar at Home
+  Ground is a table by difficulty and by the number of waves (`HOME_RAID_WAVES.bar`). Measured, 100 seeds each: Easy
+  64 at Hunting and 60 at War party; Medium 38 at Raiding, 46 at Hunting and 41 at War party; Hard 20 at Raiding, 18
+  at Hunting and 22 at War party. Hard at Watching wins about 35 in 100 whatever the bar, because in about a third of
+  those raids no rider of its second wave reaches the heart at all. The rule's own measurement on its bare test place
+  is kept and still reported.
 
 ## Files
 
@@ -160,20 +175,27 @@ line), `src/world/open/open-cues.js`, `src/sound-bank.js` (aliases, holding `sou
 
 As built, by the Design above: no job step here (RADIO-CALLS'), and in place of `open-cues.js` and
 `src/sound-bank.js`, `src/world/radio/sounds/radio-holdout-home.js` with one line in the radio's index, as the
-director planned. Also changed: `src/world/open/holdout-rule.js` (several heart parts, a way in, a give-up time),
-`src/arena/modes/home-ground.js` (the pick-ups' fields on the car and the launcher), the few combat lines that read
-those fields, the raid's look and the combat screen's pennants and bar, and `src/feature-flags.js` (the switch).
+director planned. Also changed: `src/world/open/holdout-rule.js` (several heart parts, a way in, a give-up time, a
+place's own retreat share), `src/arena/modes/home-ground.js` (the pick-ups' fields on the car and the launcher), the
+few combat lines that read those fields (`src/combat-armor.js`, `src/onfoot-weapons.js`, `src/crew-gear/signature.js`,
+`src/combat-projectiles.js` for the fireworks, `src/arena/modes/world-job.js` for the tin can and the hedgehog), the
+raid's look (`src/world/open/looks/holdout-look.js`, `home-raiders-look.js` for the Rats on foot), the combat
+screen's pennants and bar (`src/world/open/holdout-hud.js`, `src/combat-hud.js`, `src/combat-hud.css`), and
+`src/feature-flags.js` (the switch). New tools: `tools/holdout-home-player.mjs` (the measurement's player) and
+`tools/test-radio-holdout-home.mjs` (this card's checks).
 
 ## Checks
 
-- `tools/test-radio-holdout.mjs`: over many seeds, the time between raids falls within each feud's range and the
-  waves match the feud and the difficulty; Watching with the switch on gives the same raid, minute for minute and
+- `tools/test-radio-holdout-home.mjs`: over many seeds, the time between raids falls within each feud's range and
+  the waves match the feud and the difficulty; Watching with the switch on gives the same raid, minute for minute and
   rider for rider, as the switch off; a home raid never moves the feud and a loud raid-out raises it one word; wave 1
-  is the raid as built; Finch and the tower fire in later waves; loot grows by one wreck and one crate a wave; a lost
-  raid in waves takes at most a tenth of the eggs.
-- The measurement of RADIO-HOLDOUT-RULE, run again at Home Ground with the defences of the probe in
-  `tools/test-home-ground.mjs` (a closed fence, a coop, one tower), at Raiding and at War party: Easy wins between 55
-  and 70 of 100 at each.
+  is the raid as built; Finch and the tower fire in later waves; a Rat on foot climbs tin and not a braced panel; loot
+  grows by one wreck and one crate a wave; a lost raid in waves takes at most a tenth of the eggs; the pick-ups'
+  fields, the screen and the look read the raid; every sound alias names a sound the game has.
+- The measurement, in the same suite, with `tools/holdout-home-player.mjs` at Home Ground with the probe's defences:
+  Easy between 55 and 70 of 100 at Hunting and at War party, Medium between 33 and 47 and Hard between 13 and 27 at
+  Raiding and at War party, and the same seeds give the same results twice.
+- `tools/test-radio-holdout.mjs` (the rule, its bare place's measurement unchanged).
 - The older suites that name what changes: `tools/test-home-ground.mjs`, `tools/test-home-sneaks-2.mjs`,
   `tools/test-p4-audio.mjs` (every declared Home Ground cue has a sound), `tools/test-sound-bank.mjs`,
   `tools/test-open-state.mjs` (the feud effect).

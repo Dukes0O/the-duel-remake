@@ -9,7 +9,7 @@
 // It steps in thirtieths of a second whatever dt it is given, and every draw is a named draw from the seed.
 // A rider whose order is 'waiting' has not yet set off: he is not in the place, so the caller draws none of them and
 // can hit none of them.
-// Nothing here is saved, and nothing in the game calls it yet: its first caller checks `scablands-radio`.
+// Nothing here is saved. Its caller is Home Ground's raid in waves (RADIO-HOLDOUT-HOME), behind `scablands-radio`.
 import {makeRng} from '../../rng.js';
 import {FOOT_FIGHT_RULE} from '../jobs/foot-fight-rule.js';
 import {HOLDOUT as H, HOLDOUT_RIDERS, HOLDOUT_GROUPS, HOLDOUT_PICKUPS, HOLDOUT_CUES, MISS_PELL_CARDS} from './content/holdouts.js';
