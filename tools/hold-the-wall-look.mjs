@@ -1,4 +1,4 @@
-// Hold the Wall's look sheet (docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md): six pictures drawn by the game's own
+// Hold the Wall's look sheet (docs/arcade-hold-the-wall.md): six pictures drawn by the game's own
 // screen.js from real goes of its own rules: the formation as a wave opens, bunkers half eaten in the middle of a go, the
 // mystery raider crossing the top, both game overs and a later wave. Round 2: each is drawn on the kit's crisp screen
 // (arcade/kit/crisp.js) at 1920 by 1080, as on the laptop's window, and shrunk to half on the sheet; the first is also

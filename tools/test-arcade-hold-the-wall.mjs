@@ -1,5 +1,5 @@
 // ARCADE-HOLD-THE-WALL-MECHANICS: Hold the Wall plays the mechanics of the 1978 invaders machines, which are never
-// changed (docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md). This suite plays the pure rules headlessly: the march,
+// changed (docs/arcade-hold-the-wall.md). This suite plays the pure rules headlessly: the march,
 // its drop and speeding up, one shot at a time, the bombs, the bunkers eaten bit by bit, the mystery raider, the scores
 // and the extra gun, both endings, waves starting lower, and the go as a whole with three scripted players.
 import assert from 'node:assert/strict';

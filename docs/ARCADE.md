@@ -184,7 +184,7 @@ name, characters, pictures, sounds, music and levels are our own. The titles are
 when Kyle chooses it.
 
 - **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
-  those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
+  those mechanics (design: [arcade-hold-the-wall.md](arcade-hold-the-wall.md)).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
 - **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt

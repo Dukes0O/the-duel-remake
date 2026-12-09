@@ -15,3 +15,7 @@ Verdict: accepted by Claude as design lead, for Kyle to try.
 - Round 1 left "the raiders are small on the tall screen" for Kyle's eyes; at this size they read from across the room.
 - The formation starts as high on the screen as it did on the old machine, with the same open ground below it, so the
   cart has the old room to work in.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: The field fills the wide window edge to edge with no black bars (5/5), and every block is sharp with no blur or seams (5/5). Five rows of eleven, four even bunkers and the cart's room below read as the old machine (5/5). The raiders read as our own: rigs, buggies with four wheels, and bikes with a rider's pale helmet, one kind to each pair of rows (4/5). The bunkers are eaten ragged by shots, bombs and the marching formation (4/5). I measured wave 2's start: it stands about 9 points lower than wave 1, which matches one drop of the march (8.5 points in the rules), so it is right. One small fault: the dark plate behind the game-over words cuts the raiders under it into fragments. In picture 4 the top row's rigs under "THEY REACHED THE WALL" are cut down to their grey wheels, and in picture 5 a red sliver is left beside "GAME OVER" (3/5 for the game-over screen). Merge, and the card closes. The game-over fix goes to the arcade line as a small fix. I am sending the sheet to Kyle, since he asked for the old machine's mechanics back.

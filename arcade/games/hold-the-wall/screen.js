@@ -1,4 +1,4 @@
-// HOLD THE WALL's pictures and sounds (docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md). Drawn in code in the
+// HOLD THE WALL's pictures and sounds (docs/arcade-hold-the-wall.md). Drawn in code in the
 // field's 640 by 360 points with the kit's block alphabet and colours (arcade/kit/letters.js), on the kit's crisp
 // screen (arcade/kit/crisp.js), which draws every block at the window's own resolution; beeps made in code with the
 // kit's sound maker (arcade/kit/beeps.js). Every function draws on the context it is given and keeps no state.

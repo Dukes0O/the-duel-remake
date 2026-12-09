@@ -1,13 +1,11 @@
-# ARCADE-HOLD-THE-WALL-MECHANICS
-
-The short board entry controls current state, ownership, dependencies and locks.
+# Hold the Wall: the mechanics it matches
 
 Kyle, 9 December 2026: "I would like some old Atari like games such as space invaders and you cannot change a central
 mechanic of that game! you could change the assets, but not the game mechanic."
 
 Hold the Wall, the first cabinet's game, was built in the style of the 1978 invaders machines and then changed at its
 centre: each shot is a piece of scrap from a hopper of twelve, caught back as it falls; raiders arrive one by one and
-drive down; fire pots break a wall of planks. That broke Kyle's rule. This card puts the game back to the mechanics of
+drive down; fire pots break a wall of planks. That broke Kyle's rule. The card (closed 9 December 2026) put the game back to the mechanics of
 the invaders machines and keeps our assets. The game is still behind the `arcade-preview` switch, so no player has had
 it.
 

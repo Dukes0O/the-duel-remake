@@ -1,4 +1,4 @@
-// HOLD THE WALL, the first game in Tin Town's arcade (docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md; the contract
+// HOLD THE WALL, the first game in Tin Town's arcade (docs/arcade-hold-the-wall.md; the contract
 // between cabinet and game is docs/ARCADE.md). Pure rules: no DOM and no Three.js, so a headless suite can play a
 // whole go. The game's page (main.js) steps a go at a fixed rate, draws it (screen.js) and plays the sounds its events
 // name.
