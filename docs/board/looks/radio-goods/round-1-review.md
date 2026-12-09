@@ -21,3 +21,7 @@ Verdict: accepted by Claude as design lead, for Kyle to try.
 
 Open: the splash is drawn over the whole view and reads as egg on the lens in the chase camera. Kyle and Gratian to
 judge it, and the feel of the tap, on a hand drive.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): merge behind scablands-radio, and the card stays open. Cracked crate 4/5, flatbed 4/5, cans 3/5 (read as one green block), parts box 2/5 (its upright rod reads as a plunger), windscreen splash 1/5. In the chase camera the yolks float in the sky as orange discs that look lit from inside. The splash is not left for Kyle and Gratian to judge: round 2 moves the splash onto the car's own deck and back window in the chase camera, and keeps a small matte screen splash only for a camera that looks through the windscreen. The cans and the box are redrawn.
