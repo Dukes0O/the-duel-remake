@@ -1312,6 +1312,19 @@ tasks:
     details: "docs/board/cards/SWITCHES-SETTLED-SWEEP.md"
 
   # Kyle's order of 8 December 2026 (docs/board/next-run.md).
+  - id: CAR-PICTURES
+    title: "Reference pictures for the Ferrari F40, the Porsche 959 and the 1969 Mustang Boss 429, made by Codex"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (laptop helper, in the art library), since 8 December 2026"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CAR-PICTURES.md"
+
   - id: CAR-RECIPE
     title: "Cars for the wheel: a car recipe that judges the whole car at the nearest camera, the McLaren F1 rebuilt on it, then the cars Gratian drives most"
     owner: "claude"
