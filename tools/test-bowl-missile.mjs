@@ -307,7 +307,7 @@ for (let seed = 1; seed <= 12; seed++) {
   const event = (more = {}) => ({target: canvas, preventDefault() { this.stopped = true; }, stopImmediatePropagation() {}, ...more});
   ok(missileSightAvailable(run.state), 'the sight is there to use');
   listeners.mousedown(event({button: 0}));
-  equal(sight.read(), {sight: false, sightYaw: 0, sightPitch: 0, shots: 0}, 'a left click with the sight down fires nothing');
+  equal(sight.read(), {sight: false, sightYaw: 0, sightPitch: 0, shots: 0, skips: 0}, 'a left click with the sight down fires nothing');
   listeners.mousedown(event({button: 2}));
   ok(sight.up && page.pointerLockElement === canvas, 'a right click raises it and holds the mouse');
   listeners.mousemove(event({movementX: 100, movementY: -50}));
