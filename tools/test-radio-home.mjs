@@ -15,6 +15,7 @@ import {keeperPosts, stepKeepers, newKeepers, noteSaw, afterRaidLine, carryAt, c
 import {startHomeRaid, stepHomeRaid, raidSideName, openHomeSitting} from '../src/world/open/home-raid-rule.js';
 import {HOME_KEEPERS as K, HOME_CROSSBOW} from '../src/world/open/content/home-folk.js';
 import {HOME_KEEPER_WORDS as WORDS, HOME_CUES, HOME_TANK} from '../src/world/open/content/home-ground.js';
+import {keepersLookRows} from '../src/world/open/looks/home-keepers-look.js';
 import {HOME_SIDES} from '../src/world/open/content/home-bounds.js';
 import {buildInLand, groundPoint, groundCentre, pieceInLand, gateOf} from '../src/world/open/home-rule.js';
 import {homeFolkRows} from '../src/world/open/home-folk-rule.js';
@@ -354,6 +355,26 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
   same(standing.routine.day.task, 'stand', 'and one at his post stands');
   ok(standing.routine.day.at !== slack.routine.day.at || true, 'at the post the keepers\' rule gave him');
   ok(/homeKeepers/.test(source('arena/modes/world-job.js')), 'the open land hands the people the keepers\' figures');
+}
+
+// ---- The look: the cannon and the thrower ---------------------------------------------------------------------------------------------
+{
+  const penny = post(full, 'mr-penny').at, growers = post(full, 'growers').at;
+  const bike = rider('b', 'bike', aside(penny, 6)), buggy = rider('c', 'buggy', aside(growers, 9));
+  const none = {cannon: null, thrower: null};
+  same(keepersLookRows(full, raidOf([bike])), none, 'nothing is drawn for a raid the keepers do not work in');
+  same(keepersLookRows(full, {...raidOf([bike], {keepers: newKeepers()}), outcome: 'won'}), none, 'nor after it');
+  const rows = keepersLookRows(full, raidOf([bike, buggy], {keepers: newKeepers()}));
+  same([rows.cannon.x, rows.cannon.z], [penny.x, penny.z], 'the cannon stands at Mr Penny\'s post');
+  same(rows.cannon.yaw, Math.atan2(bike.position.x - penny.x, bike.position.z - penny.z), 'turned to the bike, not the buggy');
+  same(rows.thrower.yaw, Math.atan2(buggy.position.x - growers.x, buggy.position.z - growers.z), 'and the thrower to the buggy');
+  same([rows.cannon.spray, rows.thrower.eggs], [false, K.thrower.basket], 'with no spray before a shot and a full basket');
+  const fired = step(full, raidOf([bike, buggy]), 20).raid;
+  ok(keepersLookRows(full, {...fired, seconds: 20.2}).cannon.spray, 'the cannon sprays just after a shot');
+  ok(!keepersLookRows(full, {...fired, seconds: 21}).cannon.spray, 'and stops after under a second');
+  same(keepersLookRows(full, {...fired, keepers: {...fired.keepers, basket: 5}}).thrower.eggs, 5, 'the basket thins as the eggs go');
+  same(keepersLookRows({...full, builds: full.builds.filter(row => row.kind !== 'tank')}, raidOf([bike], {keepers: newKeepers()})).cannon, null, 'no cannon is drawn where no finished tank stands');
+  ok(/createKeepersLook/.test(source('world/open/looks/home-ground-look.js')), 'Home Ground\'s look carries it');
 }
 
 // ---- Sounds and words -----------------------------------------------------------------------------------------------------------------

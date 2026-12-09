@@ -32,6 +32,7 @@ import {createHomeSneaksLook} from './home-sneaks-look.js';
 import {homeWalkOwner} from '../home-rule.js';
 import {createHomeRaidersLook} from './home-raiders-look.js';
 import {createHoldoutLook} from './holdout-look.js';
+import {createKeepersLook} from './home-keepers-look.js';
 import {createHomeTimberLook} from './home-timber-look.js';
 import {createDrillCuttingsView} from '../../../machines/drill-view.js';
 import {createHomeFolkLook} from './home-folk-look.js';
@@ -207,6 +208,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   }
   const raiders = createHomeRaidersLook(loadAsset); group.add(raiders.group);
   const holdout = createHoldoutLook(); group.add(holdout.group);
+  const keepersLook = createKeepersLook(); group.add(keepersLook.group);
   const sneaks = createHomeSneaksLook(loadAsset); group.add(sneaks.group);
   const timber = createHomeTimberLook(loadAsset); group.add(timber.group);
   const cuttings = createDrillCuttingsView(group, scablandsSurfaceHeightAt);
@@ -528,6 +530,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       holdout.update(state.raid, seconds, drawnShift);
       timber.update(worldJob, here, seconds, drawnShift);
       const record = worldJob.open.world.open.home ?? null;
+      keepersLook.update(record, state.raid, seconds, drawnShift);
       sneaks.update(record, state, here, seconds, drawnShift);
       growing.update(record, (x, z) => ground(x, z, drawnShift));
       const edge = homeBounds(record), workEdge = workingBounds(record), supply = panelSupply(record);
@@ -977,7 +980,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
       towers.dispose();
       bracingLook.dispose();
       bracedPanels.forEach(mesh => mesh.dispose());
-      raiders.dispose(); holdout.dispose(); sneaks.dispose();
+      raiders.dispose(); holdout.dispose(); keepersLook.dispose(); sneaks.dispose();
       timber.dispose();
       moss.dispose();
       crew.dispose();
