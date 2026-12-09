@@ -107,7 +107,10 @@ const probe = probeHome();
   }
   for (let seed = 1; seed <= 6; seed++) ok(!startHomeRaid(probe, seed, false, 'hard', null).waves,
     `seed ${seed}: with no word, Hard is one wave`);
-  same(watching.raid, off.raid, 'with the switch on, a raid at Watching is the raid as built');
+  // RADIO-HOME-KEEPERS adds three bookkeeping fields to every real raid with the switch on (the player's hand, the keepers'
+  // state and what the rule saw); everything else about the raid at Watching is still the raid as built, field for field.
+  const bare = ({hand, keepers, saw, ...rest}) => rest;
+  same(bare(watching.raid), bare(off.raid), 'with the switch on, a raid at Watching is the raid as built');
   same(watching.home.raids, off.home.raids, 'and its next raid is due when the raid as built would be');
   same([war.raid.waves, war.raid.word], [4, 'War party'], 'with the switch on, War party at Medium brings four waves');
   same(war.raid.riders.map(row => row.id), off.raid.riders.map(row => row.id), 'and wave 1 is the raid as built');

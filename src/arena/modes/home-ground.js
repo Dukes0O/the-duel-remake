@@ -120,6 +120,12 @@ export function syncHomeGround(duel, world, dt = 0) {
       if (!fighter.health) knockdownFighter(fighter);
     }
     if (raid?.knockout !== undefined) fighter.knockdownRemaining = Math.max(fighter.knockdownRemaining, .15);
+    // RADIO-HOME-KEEPERS: the keepers carry him round the coop; the part says where he is and how high.
+    if (home.carry?.at) {
+      const at = home.carry.at, ground = scablandsSurfaceHeightAt(at.x, at.z), near = duel.course.nearest(at.x, at.z, fighter.s);
+      Object.assign(fighter, {x: at.x, z: at.z, y: ground + at.lift, groundY: ground, s: near.s, lateral: near.lateral,
+        airHeight: 0, verticalSpeed: 0, speed: 0});
+    }
     if (home.raidWake && world.homeRaidWoke !== home.raidWake.id) {
       world.homeRaidWoke = home.raidWake.id;
       const {x, z} = home.raidWake.at;
