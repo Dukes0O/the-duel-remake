@@ -8,7 +8,7 @@ import {night5Job} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
 import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
-import {enterLastNight, night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
+import {enterLastNight, night5RoadBattle, night5TownBattle, potGlow} from '../src/world/jobs/night-5-last.js';
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -141,6 +141,8 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(one.state.remembered, 'The cold town');
   assert.equal(one.rows['last-picture'].hearthEmbers, undefined, 'the hearth in the cold town has no fire');
   assert.equal(one.rows['last-picture'].potHeat, .2, 'one lump glows dull red');
+  assert.equal(one.rows['last-picture'].potEmbers, 1, 'the pot is told it holds one ember, so it shows one lump and a low flame');
+  assert.equal(one.rows['cold-arrive'].potEmbers, 1);
   assert.match(lines(one.rows['last-picture']), /^Take the last ember and go/);
   assert.equal(one.rows['cold-road'].what, 'Take the last ember to the Scrapdome yard.');
   assert.equal(one.rows['cold-arrive'].what, 'The last ember reached the Scrapdome yard.');
@@ -153,6 +155,9 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(three.state.remembered, 'The cold town');
   assert.match(lines(three.rows['last-picture']), /^Take the town's three embers and go/);
   assert.ok(three.rows['last-picture'].potHeat > one.rows['last-picture'].potHeat, 'three embers glow brighter than one');
+  assert.equal(three.rows['last-picture'].potEmbers, 3);
+  assert.equal(three.rows['cold-arrive'].potEmbers, 3);
+  assert.ok(potGlow(2) - potGlow(1) >= .25, 'the step from one ember to two is easy to see');
   assert.equal(three.rows['cold-road'].what, "Take the town's three embers to the Scrapdome yard.");
   assert.equal(three.rows['cold-arrive'].what, "The town's three embers reached the Scrapdome yard.");
   assert.deepEqual([three.state.page.embers, three.state.page.nights], [3, 3], 'the card counts the three the pot carried');
