@@ -85,7 +85,9 @@ import {createFuelRunView} from './arena/modes/fuel-run-view.js';
 import {createBountyHuntView} from './arena/modes/bounty-hunt-view.js';
 import {createAmbushAlleyView} from './arena/modes/ambush-alley-view.js';
 import {createBowlView} from './bowl/bowl-view.js';
-import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,stepBowlCamera} from './bowl/bowl-camera.js';
+import {createBowlReplayView} from './bowl/bowl-replay-view.js';
+import {createBowlFireworksView} from './bowl/bowl-fireworks.js';
+import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,createSightCamera,stepBowlCamera,stepSightCamera} from './bowl/bowl-camera.js';
 import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js';
 import { ARENA_FEEL } from './arena/arena-brains.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -570,7 +572,8 @@ export function attachRenderer(host, app) {
   const ambushView=createAmbushAlleyView(disposeTree);scene.add(ambushView.group);
   // The Bowl view owns only course art; its switch never participates in race rules.
   // Bowl art retires mid-session (a new event, a left fight); a warmup poll may still hold its materials, so free them when idle.
-  const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];
+  const bowlView=createBowlView({retire:release=>{if(warmup)warmup.releaseWhenIdle(release);else release();}});scene.add(bowlView.group);const bowlTrucks=[];const bowlReplay=createBowlReplayView(); // BOWL-REPLAY
+  const bowlFireworks=createBowlFireworksView();scene.add(bowlFireworks.group); // BOWL-FIREWORKS
   const bountyEntries=Array.from({length:4},()=>({id:null,mesh:null,actor:null}));
   let bopCord;
   const firstPersonGear=createFirstPersonGear();scene.add(firstPersonGear.group);
@@ -738,6 +741,8 @@ export function attachRenderer(host, app) {
   let ready = false, lastMenu = null, previousT = performance.now(), machineLiftNow = 0, machineLiftApplied = 0, landingBlend = 0;
   let homeLift = 0; // HOME-GROUND-1: how far the camera has risen over the player's ground, drawing only
   const bowlCamera = createBowlCamera(); let bowlFrame = 0; // BOWL-CAMERA: the show camera's own memory of the truck's path (drawing only)
+  const sightCamera = createSightCamera(); // BOWL-MISSILE
+  let sightRun = null; // the fight the sight's camera belongs to
   let lastPresentationSeconds = 0, lastSaltHeatEnabled = false;
   function frame(now = performance.now(),measure=false,presentation={}) {
     if(disposed)return;
@@ -1261,8 +1266,18 @@ export function attachRenderer(host, app) {
     const dustGround = buildings?.dustGround;
     const dust = dustGround === 'burn' ? 0x898681 : (DUST_GROUNDS[dustGround] ?? DUST_GROUNDS.flats).dust;
     drawRoadDirt(player, openLand?.world?.open.car.dirt ?? 0, dust);
+    // BOWL-MISSILE: the sight takes the camera from wherever it stands and hands it back the same way, never cutting.
+    if(menu||st.bowlMissile!==sightRun){sightRun=st.bowlMissile;sightCamera.share=0;}
+    const sightShot=!menu&&!st.bowlNight?.replay&&(st.bowlMissile||sightCamera.share)?stepSightCamera(sightCamera,
+      {x:player.position.x,y:player.position.y,z:player.position.z,heading:pp.heading+(st.headingError||0)},st.bowlMissile,st.paused?0:dt):null;
+    if(sightShot){
+      camera.position.lerp(new THREE.Vector3(sightShot.position.x,sightShot.position.y,sightShot.position.z),sightShot.share);
+      lookTarget.lerp(new THREE.Vector3(sightShot.target.x,sightShot.target.y,sightShot.target.z),sightShot.share);
+      camera.fov=THREE.MathUtils.lerp(camera.fov,sightShot.fov,sightShot.share);
+      if(sightShot.share>.6)player.visible=false;
+    }
     ready = true; camera.lookAt(lookTarget); camera.updateProjectionMatrix();
-    if(!menu&&!st.onFoot&&!st.catastrophic&&!deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&
+    if(!menu&&!sightShot&&!st.onFoot&&!st.catastrophic&&!deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&
         !yardHomePose&&!app.inspectionCamera&&!landingBlend&&!forgeHold&&!talk&&!chapterCamera&&!chapter?.camera&&['chase','wide'].includes(app.cameraMode||'chase')){
       camera.updateMatrixWorld();
       cameraBodyTarget.copy(player.position);cameraBodyTarget.y+=tall?1.65:1.05;
@@ -1334,6 +1349,8 @@ export function attachRenderer(host, app) {
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh,undefined,ON_TYRES);
       entry.mesh.userData.updateWorldRide?.(drawnGround);
+      // DAY-3-SCOUT: a bike whose rider was thrown falls on its side (its roll about its own length).
+      if(Number.isFinite(actor.lean))entry.mesh.rotation.z=actor.lean;
     }
     const refillCrate=st.arena?.mode==='world-job'?st.arena.worldJob?.refillCrate:null;
     worldJobCrate.visible=!menu&&!!refillCrate;
@@ -1437,7 +1454,17 @@ export function attachRenderer(host, app) {
     ambushView.update(st);
     const flags=app._switches?.()??app.duel.featureFlags;
     bowlTrucks.length=0;if(!menu){bowlTrucks.push(player,rival);for(const entry of extraOpponents)bowlTrucks.push(entry.mesh);}
-    bowlView.update(course,menu?{crushedProps:[]}:st,ambientNow,
+    // BOWL-REPLAY: during a replay the trucks stand where they stood, seen by the replay's own camera.
+    const replayShot=menu?null:bowlReplay.update(st,bowlTrucks);
+    if(replayShot){
+      player.visible=true;
+      camera.position.set(replayShot.pose.position.x,replayShot.pose.position.y,replayShot.pose.position.z);
+      camera.fov=55;camera.lookAt(replayShot.pose.target.x,replayShot.pose.target.y,replayShot.pose.target.z);camera.updateProjectionMatrix();
+    }
+    // BOWL-FIREWORKS: while shells go up after a won insane night the camera lifts its eyes to them.
+    const lift=bowlFireworks.update(menu?null:st,st.bowlNight?.turn?app.turnShowView?.():null,camera,dt);
+    if(lift)camera.lookAt(lookTarget.x,lookTarget.y+lift,lookTarget.z);
+    bowlView.update(course,menu?{crushedProps:[]}:replayShot?.state??st,ambientNow,
       flags?.enabled('titan-bowl')===true,menu?null:bowlTrucks); // BOWL-WEAPONS-LOOK: the drawn trucks carry the weapons
     firstPersonEntry.fighter=st.fighter;
     firstPersonEntry.input=st.fighterInput;
@@ -1530,6 +1557,7 @@ export function attachRenderer(host, app) {
     }
     trackKitsOf(world)?.update({high,position:camera.position,camera,state:menu?{status:'menu'}:st});
     if(farRain.update({app,state:menu?null:st,course,camera,renderer,dt})){sceneRevision++;ambientShading.refresh();}
+    world?.userData?.farSideRain?.(menu?0:farRain.levels.fall); // FAR-REGION: rain rings on the Far Side's water
     quality.update(high,adaptiveResolution.scale);host.dataset.ambientShading=String(ambientShading.enabled);
     const ratio=renderer.getPixelRatio();
     const metricsChanged=metricRevision!==sceneRevision||metricEnvironment!==scene.environment||metricQuality!==ambientShading.enabled||metricRatio!==ratio||metricMenu!==menu||metricCamera!==app.cameraMode||metricFootCamera!==`${!!st.onFoot}:${app.footCameraMode}`||metricMood!==app.lightingMood||metricInspection!==app.inspectionCamera||metricCar!==carKey;
@@ -1691,6 +1719,7 @@ export function attachRenderer(host, app) {
       bountyView.dispose();
       ambushView.dispose();
       bowlView.dispose();
+      bowlFireworks.dispose();
       fuelView.dispose();
       tanker?.dispose();
       rearView.dispose();

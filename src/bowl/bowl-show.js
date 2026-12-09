@@ -123,6 +123,8 @@ export function scoreStuntEvent(event, crowd = 0) {
       break;
     case 'busClear':
     case 'barClear':
+    case 'towDelivery':
+    case 'towDowned':
       base = finite(event.points);
       break;
     case 'crush':

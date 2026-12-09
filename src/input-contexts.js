@@ -31,6 +31,7 @@ const carActions = Object.freeze({
   steerRight: inputBinding('held', ['ArrowRight'], {axis: 0, direction: 1, deadZone: .12}),
   boost: inputBinding('held', ['Space'], {button: 0}),
   interact: inputBinding('held', ['KeyF'], {button: 2}), // Leave the car, lift a part in the dive, or work a Bowl weapon.
+  'tow-hook': inputBinding('held', ['KeyG'], {button: 10}), // BOWL-TOW: read only in an insane Show Night.
 });
 
 export const MENU_NAVIGATION = Object.freeze({
@@ -328,6 +329,7 @@ export function carGamepadDrive(pad, pressed, context = 'car') {
     steer: amount('steerRight') - amount('steerLeft'),
     boost: amount('boost') > 0,
     interact: amount('interact') > 0,
+    ...(amount('tow-hook') > 0 ? {tow: true} : {}),
   };
 }
 

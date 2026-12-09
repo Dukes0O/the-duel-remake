@@ -205,6 +205,9 @@ export const SCENARIO_AREAS = [
   // pick-ups, the smoke, a climb).
   {prefixes:['open-home-holdout'], paths:['src/world/open/looks/holdout-look.js','src/world/open/holdout-hud.js',
     'src/world/open/looks/home-raiders-look.js','src/world/open/holdout-rule.js','tools/holdout-home-player.mjs']},
+  // RADIO-HOME-KEEPERS: pictures of the keepers at post, a winded keeper and the shoulders.
+  {prefixes:['open-home-keepers'], paths:['src/world/open/looks/home-keepers-look.js','src/world/open/home-keepers-rule.js',
+    'src/world/open/home-folk-rule.js','src/world/open/home-raid-rule.js','src/world/open/parts/home.js','tools/holdout-home-player.mjs']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',
@@ -277,7 +280,6 @@ export const SCENARIO_AREAS = [
   {prefixes:['story-day-4','story-kogane'], paths:['src/story/','src/world/jobs/','src/world/story-people-view.js','src/screen-yard-home.js','src/lessons/']},
   {prefixes:['arms-skin-look'], paths:['src/first-person-gear.js','src/onfoot-figures.js','src/world/jobs/night-1.js','src/world/open/open-record.js','src/world/open/open-land.js','tools/scenarios/everburn-job2.mjs','tools/blender/people-arm-skin.mjs']},
   {prefixes:['art-source-current'], paths:['src/rigged-fighter.js','src/onfoot-figures.js','src/onfoot.js']},
-  {prefixes:['art-source-hands'], paths:['src/first-person-gear.js','src/onfoot-weapons.js','src/rigged-fighter.js']},
   {prefixes:['art-source-rustwall'], paths:['src/rustwall-scene.js','src/hidden-road.js','public/assets/models/wasteland/rustwall/']},
   {prefixes:['ash-scout-bike'], paths:['src/world/jobs/everburn.js','src/wasteland-vehicles.js','src/world/ash-bodies.js','tools/nights-things-stand.mjs','tools/scenarios/frame-pacing.mjs']},
   {prefixes:['blackiron'], paths:['src/warlords/blackiron.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','src/arena/warlord-settlement.js','tools/scenarios/audio-race.mjs']},
@@ -374,7 +376,7 @@ export const MAIN_GAME_SCENARIOS = Object.freeze([
 // night and --all leave them out; a usual night picks one only when its own scenario file or a file in its own area changed.
 // Each one's card is closed (its card id is not an open entry on the board).
 export const PICTURE_ONLY_SCENARIOS = Object.freeze([
-  'art-source-current', 'art-source-hands', 'art-source-rustwall',   // ART-SRC-CREW, ART-SRC-HANDS, ART-SRC-RUSTWALL
+  'art-source-current', 'art-source-rustwall',                       // ART-SRC-CREW, ART-SRC-RUSTWALL
   'arms-skin-look',                                                  // PEOPLE-ARMS-SKIN
   'arena-fuel-look',                                                 // SCRAPDOME-TANKER-FIX
   'car-whole-look',                                                  // CAR-RECIPE

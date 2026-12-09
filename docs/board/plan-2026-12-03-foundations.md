@@ -973,7 +973,8 @@ Cast list as one data file read by `sourceFor` in
 `src/world/story-people-view.js` and by `PROFILES` in
 `src/world/jobs/story-people.js`.
 
-**Step 6.** Today's six ways: `tools/blender/crew-fighters.py`,
+**Step 6.** Settled on 4 December: every person seen close is built one way (`docs/ART_LINE.md`, "A person on a
+jointed base body"). The six ways on 3 December: `tools/blender/crew-fighters.py`,
 `story-walkers.py` (with `open-figures.py`, `open-figures-2.py`),
 `scablands-folk.py`, `night-1.py`, `town-walkers.py`, `rescue-people.py`;
 hands in `first-person-gear.py`. Kits: `photo_model.py`, `hull_model.py`,

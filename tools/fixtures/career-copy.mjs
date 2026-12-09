@@ -16,6 +16,7 @@ export function memoryIdb(initial = []) {
   const rows = new Map(initial.map(row => [row.id, structuredClone(row)]));
   return {rows, async save(value) { rows.set(value.id, structuredClone(value)); },
     async load(id) { return structuredClone(rows.get(id)); },
+    async findBackup(matches) { return structuredClone([...rows.values()].find(matches)); },
     dump: () => [...rows.values()].map(value => structuredClone(value))};
 }
 

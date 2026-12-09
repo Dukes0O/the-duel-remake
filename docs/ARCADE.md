@@ -15,9 +15,16 @@ games still to make.
   plays on, the cabinet's owner, where the cabinet stands (a Tin Town building a player can enter, a spot on its
   floor and the way its screen faces), and who finds it (`reach`, below). The file itself explains each field.
 - **The kit**, `arcade/kit/`, holds what games share: the block letters and colours of an old arcade screen, beeps made
-  in code, the link to the cabinet, and a page that scales a small screen up to the whole window and steps a game at a
-  fixed rate. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
+  in code, the link to the cabinet, and a page that steps a game at a fixed rate. A game fills the whole window at the
+  window's own resolution: the player is not looking at a small screen inside the window (Kyle, 9 December 2026). A
+  game may still choose an old blocky look on purpose, drawn sharp at full size. The kit's page has two ways: a 2D
+  canvas of a game's own size for a blocky game, or `fill: true` for a game that draws for itself (Junk Giant, in
+  Three.js), whose `prepare` loads its files before the first step and before `ready`. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
   reads the registry and draws its own screens with the kit's letters.
+- **The crisp screen**, `arcade/kit/crisp.js`, is how a blocky game fills the window (`fill: true`): the game draws in
+  its own points, and the screen rounds every block to whole pixels of the real window, so the blocks stay sharp and
+  seamless at any size. The window's other shape is filled with the game's background colour, not black bars. Hold the
+  Wall draws on it, a field of 640 by 360 points. The launcher's own screens stay on the cabinet's tube, 224 by 288.
 - **The cabinet** is the part of the game in `src/`: the open land's part that takes the scrap
   (`src/world/open/parts/arcade.js`), the cabinet's model in its building (`src/world/open/arcade-view.js`), the
   launcher that opens a game (`src/arcade/cabinet-screen.js`) and the high-score boards (`src/arcade/cabinet-rule.js`).
@@ -63,6 +70,17 @@ from the pause, waits to be let go before it counts.
 - `{arcade: 'score', score}`, whenever the score changes. If the player leaves with Escape, the last score sent is the
   go's score.
 - `{arcade: 'over', score}`, once, when the go ends. The game sends nothing after it, and the cabinet closes the game.
+- A game for two players adds `second`, the second player's score, to `score` and `over` (only when two are playing).
+  After `over` the first player's row goes on the board at once, and the second player is asked for their initials on
+  a screen like the start screen's if their score earns a place; their row is added when they press fire (fire is
+  ignored for a second after the go ends, so a player still mashing it does not skip the screen). Escape on that screen
+  keeps their row as typed; Escape during the go puts it on as AAA; if the outing ends on that screen, only the first
+  player's row is kept.
+- `{arcade: 'continue', player}`, when a player who is out asks for another go (0 is the first player, 1 the second).
+  The cabinet takes the price again through the open land's own scrap effect, under the go's own id, and answers the
+  game with `{arcade: 'continued', player, ok}`: `ok` is true when the price was taken, false when the player has too
+  little scrap, when the go has had twenty continues already, or when the game is not playing (it always gets an answer). A continue is part
+  of its go: it stays spent when the outing ends, and Escape gives nothing back. The game may not send it before `ready`.
 
 A score is a whole number from 0 to 999,999. The cabinet sends the game `{arcade: 'pause'}` and `{arcade: 'resume'}`
 (the whole game paused, or the window lost) and `{arcade: 'muted', muted}`. While paused, a game's picture holds still
@@ -81,8 +99,9 @@ storage of its own.
 
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
-no file from outside its own folder, the kit and `package.json`'s libraries. Its pictures and sounds are made in code,
-or are files in its own folder that we made. It copies no existing game's name, characters, pictures, sounds, music,
+no file from outside its own folder, the kit, `package.json`'s libraries and The Duel's own model, texture and sound
+files that this server already serves (`public/assets/`), loaded from the same server. It imports no code from `src/`.
+Its pictures and sounds are made in code, are files in its own folder that we made, or are The Duel's own assets. It copies no existing game's name, characters, pictures, sounds, music,
 levels or look.
 
 **A game keeps the mechanics of the game it follows (Kyle, 9 December 2026).** A game made in the style of an old
@@ -164,8 +183,8 @@ Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows
 name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
 when Kyle chooses it.
 
-- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall is
-  being put back to those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
+- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
+  those mechanics (design: [arcade-hold-the-wall.md](arcade-hold-the-wall.md)).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
 - **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt

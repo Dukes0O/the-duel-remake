@@ -48,9 +48,11 @@ export function createHandcartView({spread=.23, height=.88, back=HANDCART.shaftB
   left.position.set(-w/2-.07,r,0); right.position.set(w/2+.07,r,0);
   const bed = finish(wood,plank), bands = finish(iron,forged);
   root.add(bed,bands,left,right);
-  return {root, update(cart, shift) {
-    root.position.set(cart.x,cart.y+shift,cart.z);
-    root.rotation.y = cart.yaw;
+  // `pitch` tips the barrow on its axle (positive lifts the handles): the wheels stay where they stand on the ground.
+  return {root, update(cart, shift, pitch = 0) {
+    const ahead = -r*Math.sin(pitch);
+    root.position.set(cart.x+ahead*Math.sin(cart.yaw),cart.y+shift+r*(1-Math.cos(pitch)),cart.z+ahead*Math.cos(cart.yaw));
+    root.rotation.set(pitch,cart.yaw,0,'YXZ');
     left.rotation.x = right.rotation.x = cart.travel / r;
   }, dispose() {
     left.geometry.dispose(); bed.geometry.dispose(); bands.geometry.dispose();

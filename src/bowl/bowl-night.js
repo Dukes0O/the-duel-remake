@@ -20,6 +20,10 @@ import {SHOW_NIGHTS, createShowNight, crowdAfter, finishShowEvent,
   scoreStuntEvent} from './bowl-show.js';
 import {observeBowlOutside} from './bowl-outside.js';
 import {recordBowlScore, settleBowlNight} from './bowl-save.js';
+import {insaneSwitchOn} from './bowl-insane.js';
+import {stepCrowdRamp} from './bowl-crowd-ramp.js';
+import {prepareTow, releaseTow, stepTow} from './bowl-tow.js';
+import {startDueReplay, stepReplayHold} from './bowl-replay.js';
 import {BIG_MO, BOWL_EVENT_NAMES, BOWL_GOALS, bowlCrushCues, bowlCrushHintLine, bowlCrushKind, freestyleLines} from './bowl-lines.js';
 import {BOWL_COURSE} from './bowl-course.js';
 import {BOWL_SCHOOL_REASONS, featuredSchoolTrick, isSchoolTrick, nextSchoolLesson} from './bowl-school.js';
@@ -398,6 +402,7 @@ export const bowlEventType = night => night.school ? 'trickSchool'
 // a stunt or the crowd is made only when Big Mo is not already talking.
 const REMARK = /^(moment|crowd)\./;
 export function sayBowlLine(duel, id, options) { say(duel, id, options); }
+export const scoreBowlFact = (duel, fact) => addFact(duel, fact);
 function say(duel, id, {once = false, text = BIG_MO[id], cue = 'bowl.mo'} = {}) {
   const night = duel.state.bowlNight;
   if (!night || !text || once && night.said.includes(id)) return;
@@ -420,8 +425,9 @@ function nextCaption(duel) {
 }
 
 // Starts a night. options: {night, playerId, driverId, difficulty, cpuDifficulty,
-// seed, owned, upgrades, eventIndex, turn, rivals}. `rivals` (rival ids, for
-// tests) chooses who drives against the player instead of the night's own.
+// seed, owned, upgrades, eventIndex, turn, rivals, insane}. `rivals` (rival ids, for
+// tests) chooses who drives against the player instead of the night's own. `insane` is
+// the player's choice of insane mode (BOWL-INSANE-MODE); it needs its switch as well.
 // `eventType` can start a standalone jump for a drive with no night result or purse.
 // Returns false when the night cannot run.
 export function startBowlNight(duel, options = {}) {
@@ -438,6 +444,9 @@ export function startBowlNight(duel, options = {}) {
   duel.state.bowlNight = {
     version: 1, night: number, show: createShowNight(number, eventIndex), phase: 'event', turn,
     ...(singleEvent ? {singleEvent} : {}),
+    // BOWL-TOW: a night whose bonus has been paid before says nothing about another.
+    ...(options.insane === true && insaneSwitchOn(duel.featureFlags)
+      ? {insane: true, towBonusPaid: options.towBonusPaid === true, towBonus: null} : {}),
     school: school ? {completed: [...new Set((Array.isArray(school.completed) ? school.completed : []).filter(isSchoolTrick))]} : null,
     featuredTricks: school ? [] : featuredBowlTricks(number),
     cpuDifficulty: school ? 'easy' : DIFFICULTIES.includes(options.cpuDifficulty) ? options.cpuDifficulty : 'medium',
@@ -459,6 +468,7 @@ function loadBowlEvent(duel) {
   duel._bowlEventCourse = {...BOWL_COURSE, laps: runner.laps,
     ...(dressing ? {bowlDressing: dressing} : {}),
     ...(floor ? {bowlFloor: floor} : {}),
+    ...(night.insane && type !== 'scrapasaurus' ? {bowlCrowdRamp: true} : {}),
     ...(!night.school ? {bowlColours: definition.colours, bowlNightName: definition.name} : {}),
   };
   duel.startCampaign({...night.start, startStage: standInStage(), mode: 'duel', opponentCount: 0,
@@ -466,6 +476,7 @@ function loadBowlEvent(duel) {
   const s = duel.state;
   s.bowlNight = night;
   delete s.bowlOutside;
+  if (night.insane) night.replay = null; // BOWL-REPLAY: a restart leaves the old replay behind
   night.phase = 'event';
   night.caption = null;
   night.captionQueue.length = 0;
@@ -473,6 +484,7 @@ function loadBowlEvent(duel) {
     crowdPeak: 0, crowdMark: 0,
     flight: null, metres: 0, playerDoneAt: null, rivalDoneAt: null};
   runner.place(duel, night);
+  prepareTow(duel, night);
   if (night.school) { s.status = 'racing'; s.countdown = 0; }
   else say(duel, night.turn ? 'turn.open' : `event.${type}.intro`, {text: night.event.freestyleLines?.intro});
 }
@@ -602,6 +614,7 @@ function finishEvent(duel, outcome) {
   const result = {...outcome, event: event.type, eventIndex: event.eventIndex, attempt: event.attempt,
     won: outcome.won === true, score: event.score, ...measured,
     ...(event.rexPoints ? {rexPoints: {...event.rexPoints}} : {}),
+    ...(event.towBonus ? {towBonus: {...event.towBonus}} : {}),
     metres: +event.metres.toFixed(1),
     crowdPeak: +event.crowdPeak.toFixed(1), playerId: night.playerId};
   night.attempts.push(result);
@@ -611,6 +624,9 @@ function finishEvent(duel, outcome) {
   night.captionQueue.length = 0;
   if (!night.singleEvent) night.show = finishShowEvent(night.show, event.type, result.won).state;
   night.phase = night.turn ? 'turn' : night.show.complete ? 'complete' : 'result';
+  releaseTow(duel);
+  if (night.insane) night.replay = night.event.replayDue = null; // BOWL-REPLAY
+  if (s.bowlMissile) Object.assign(s.bowlMissile, {sight: false, target: null, locked: false, flight: null}); // BOWL-MISSILE
   s.status = 'bowl_break'; s.boosting = false;
   duel.emit({bowlEventResult: result, cue: result.won ? 'bowl.event.won' : 'bowl.event.lost'});
   // A Turn Show go ends here: the Turn Show keeps the scores and pays any purse.
@@ -627,7 +643,9 @@ function finishEvent(duel, outcome) {
     for (const entry of night.attempts) bests[entry.event] = Math.max(bests[entry.event] ?? 0, entry.score);
     night.result = {night: night.night, won: true, score: won.reduce((sum, entry) => sum + entry.score, 0),
       events: won.map(entry => ({event: entry.event, score: entry.score})), bests,
-      purse: BOWL_PURSE[night.night - 1], lent: night.lent, playerId: night.playerId};
+      purse: BOWL_PURSE[night.night - 1], lent: night.lent, playerId: night.playerId,
+      ...(night.insane ? {insane: true} : {}),
+      ...(night.towBonus ? {towBonus: {...night.towBonus}} : {})};
     night.secretHint = secretHint((night.start.seed ?? 1989) + night.night, night.foundTricks);
     if (night.secretHint) duel.emit({bowlSecretHint: {cue: 'bowl.secret.hint'}});
     duel.emit({bowlNightResult: night.result});
@@ -640,13 +658,18 @@ function finishEvent(duel, outcome) {
 export function stepBowlNight(duel, dt) {
   const s = duel.state, night = s.bowlNight;
   if (!night) return false;
+  // BOWL-REPLAY: while a hit is shown again the whole night stands still, its clock with it.
+  if (night.replay) { stepReplayHold(duel, night, dt); return true; }
   night.clock += dt;
   if (night.caption && night.clock >= night.caption.until) nextCaption(duel);
   playCrushChainTick(duel, night);
   if (night.phase !== 'event') return true;
   const {event} = night, runner = RUNNERS.get(event.type);
   if (event.goFadeUntil != null) {
-    if (event.goResetAt != null && night.clock + 1e-8 >= event.goResetAt) runner.reset(duel, night);
+    if (event.goResetAt != null && night.clock + 1e-8 >= event.goResetAt) {
+      releaseTow(duel); // BOWL-TOW: the next go starts with an empty cable
+      runner.reset(duel, night);
+    }
     if (night.clock + 1e-8 < event.goFadeUntil) return true;
     event.goFadeUntil = null;
   }
@@ -660,8 +683,15 @@ export function stepBowlNight(duel, dt) {
   if (s.status !== 'racing') return false;
   observeBowlOutside(duel, dt, addFact, say);
   observeTruck(duel, dt);
+  if (s.bowlTow) {
+    stepCrowdRamp(duel, s, dt);
+    stepTow(duel, night, dt, {score: fact => addFact(duel, fact), say});
+  }
   const done = runner.step(duel, night, dt);
-  if (!done) return event.goFadeUntil != null || event.schoolDonutRelease === true;
+  if (!done) {
+    startDueReplay(duel, night); // BOWL-REPLAY: this step finishes; the next one holds
+    return event.goFadeUntil != null || event.schoolDonutRelease === true;
+  }
   finishEvent(duel, done);
   return true;
 }
@@ -694,7 +724,7 @@ export function settleShowNight(profile, result) {
   for (const [event, score] of Object.entries(result.bests || {})) {
     const id = SAVE_EVENT_IDS[event];
     if (!id || !Number.isSafeInteger(score)) continue;
-    const recorded = recordBowlScore(next, id, score);
+    const recorded = recordBowlScore(next, id, score, {insane: result.insane === true});
     if (recorded.changed) bests.push(event);
     next = recorded.profile;
   }

@@ -29,7 +29,7 @@ export const controllerLayout = {
       jobs: {'foot.use': 1, 'foot.enter-car': 1, 'machine.unload': 1}},
     {id: 'foot.jump', control: 'jump button', prompt: 'Press the wheel button you want for Jump.', jobs: {'machine.machine-send': 1, 'ski.pop': 1}},
     {id: 'foot.belt:draw', control: 'draw button', prompt: 'Press the wheel button you want to draw or put away what you are holding.',
-      jobs: {'machine.machine-home-job': 1, 'machine.machine-lever': 1}},
+      jobs: {'machine.machine-home-job': 1, 'machine.machine-lever': 1, 'car.tow-hook': 1}},
     {id: 'car.camera-cycle', control: 'camera button', prompt: 'Press the wheel button you want to change camera.', jobs: {'machine.camera-cycle': 1, 'ski.heli-camera': 1}},
     helpStep,
   ],

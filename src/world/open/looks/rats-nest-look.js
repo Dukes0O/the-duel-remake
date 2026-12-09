@@ -91,6 +91,9 @@ const CAR_STYLES=Object.freeze({
 });
 const STYLE_NAMES=Object.freeze(Object.keys(CAR_STYLES));
 const PEN=Object.freeze({x:2,z:-28,ring:7.3,gate:3.5});
+// The pen's wire stakes under the wall rise 3.13 m above the ground (`top` and 8 cm of tip): the pen's solids reach this high
+// for a car (wall-town-ground.js, RATCHET-WALKS-OUTLINES).
+export const PEN_WIRE_TOP=3.15;
 const BAY=Object.freeze({count:6,width:3.3,depth:5.5,z:35.3,first:-5.85});
 
 function makeLayout(){
@@ -1283,10 +1286,11 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
 
   // WALL-ASKS-LOOK, under the wall only: the pen's wire. An iron stake rises through each tyre plug between the wrecks
   // and beside each gate post, and three strands of barbed wire run from stake to stake over the wrecks, round the ring
-  // from one side of the gate to the other. Drawn last, on its own seed, so nothing placed before it moves; walked
-  // through, so the Nest's walking outlines and solids are unchanged.
+  // from one side of the gate to the other. Drawn last, on its own seed, so nothing placed before it moves. The stakes
+  // and wire are walking outlines of the Nest (RATCHET-WALKS-OUTLINES); for a car they stand within the pen's wrecks
+  // and plugs, whose solids reach the top of the stakes under the wall (wall-town-ground.js).
   if(underTheWall){
-    const random=mulberry(0x5eed),between=(low,high)=>low+(high-low)*random(),pen=L.pen,first=Object.fromEntries(Object.entries(kit.lists).map(([kind,list])=>[kind,list.length]));
+    const random=mulberry(0x5eed),between=(low,high)=>low+(high-low)*random(),pen=L.pen;
     const gateHalf=Math.asin(pen.gate.width/2/pen.ring),carAngle=2*Math.asin(2.29/pen.ring),slack=(2*Math.PI-2*gateHalf-9*carAngle)/2;
     const top=3.05,stakes=[];
     const stake=(x,z)=>{const y=ground(x,z),lean=[between(-.06,.06),between(-.06,.06)];tube('frame',[x,y-.2,z],[x+lean[0],y+top+.08,z+lean[1]],.024,P.iron,5);stakes.push([x+lean[0]*.97,y,z+lean[1]*.97]);};
@@ -1319,7 +1323,6 @@ export function buildRatsNest({stage='day',heightAt=null,wind=WIND, inspectPlace
         }
       }
     }
-    for(const [kind,list] of Object.entries(kit.lists))for(const geometry of list.slice(first[kind]))geometry.userData.walkThrough='the pen\'s wire';
   }
 
   // Merge each material's pieces, put the wear over the scrap, and add the fires, the smoke and (at night) the lights.

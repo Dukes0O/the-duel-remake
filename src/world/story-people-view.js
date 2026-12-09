@@ -334,6 +334,7 @@ function fitCart(figure, person) {
   Object.assign(figure,{seated:0,asleep:0,armReach:1,first:true,gait:null});
   poseFigure(figure,actor,null,false,0,0,0);
   figure.root.updateMatrixWorld(true);
+  figure.cartWrists = wristHeight(figure);
   const {body,joints} = figure, {position,skinIndex,skinWeight} = body.geometry.attributes;
   const hands = [joints.handL.index,joints.handR.index];
   const centre = new THREE.Vector3(), point = new THREE.Vector3();
@@ -353,6 +354,27 @@ function fitCart(figure, person) {
   if (!weight) return undefined;
   centre.divideScalar(weight);
   return {spread:centre.x, height:centre.y, back:centre.z-HANDCART.axleAhead+.055};
+}
+
+// How high the wrists are over the person's feet, on average: the measure `tipCart` follows.
+const wristAt = new THREE.Vector3();
+function wristHeight(figure) {
+  figure.root.updateMatrixWorld(true);
+  const left = figure.joints.handL.bone.getWorldPosition(wristAt).y;
+  return (left + figure.joints.handR.bone.getWorldPosition(wristAt).y) / 2 - figure.root.position.y;
+}
+
+// The barrow is placed from its pusher's hands (docs/ART_LINE.md, "Movement follows the ground"). Over a long stride
+// the legs bring the hips down, and the hands, held out on the grips, come down with them; the barrow tips on its axle
+// so that its handles stay at the hands' height (NIGHT-2-OUTLINES-RECUT, 8 December 2026: they left the grips by up to
+// 12 cm). The grips run along the shafts, so the little the hands move forward or back stays on them. Standing, or
+// letting go, it rests level as `fitCart` fitted it.
+function tipCart(figure, cart) {
+  const {grip} = figure.cart.root.userData, up = grip.height - HANDCART.wheelRadius, length = Math.hypot(up, grip.back);
+  const holding = Math.min(1, Math.max(0, (figure.armReach - .8) / .2));
+  const fall = figure.cartWrists === undefined ? 0 : (wristHeight(figure) - figure.cartWrists) * holding;
+  figure.cart.pitch = Math.asin(Math.max(-1, Math.min(1, (up + fall) / length))) - Math.asin(up / length);
+  figure.cart.update(cart, figure.cart.shift, figure.cart.pitch);
 }
 
 // --- Feet that carry the weight (PEOPLE-MOTION-STORY) ----------------------------------------------------------------
@@ -770,10 +792,12 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   figure.asleep += ((person.action === 'sleep' ? 1 : 0) - figure.asleep) * blend;
   figure.armReach += ((person.action === 'push-cart' ? 1 : 0) - figure.armReach) * blend;
   const sit = figure.seated, sleep = figure.asleep, push = figure.armReach;
-  const flatSleep = openResident || person.id === 'clinker';
+  // Asleep on a stool (Old Smoke at the shared fire, Dunk in his chair, which holds the stool inside its seat): the legs
+  // stay seated on it while the body slumps and the head drops. In the open land everyone else sleeps lying on a side.
+  const seatedSleep = person.seat === 'stool';
+  const flatSleep = (openResident || person.id === 'clinker') && !seatedSleep;
   const sideRest = flatSleep ? sleep : 0;
-  // Asleep on a stool (Old Smoke at the shared fire): the legs stay seated on it while the body slumps and the head drops.
-  const campSleep = flatSleep || person.seat === 'stool' ? 0 : sleep;
+  const campSleep = flatSleep || seatedSleep ? 0 : sleep;
   // The legs are drawn from where the feet are (fitLegs), except while the person lies or sleeps, or climbs, when the
   // old pose holds them and the lowest boot is put on the ground.
   const feet = sideRest <= .0001 && sleep < .02 && !person.homeSneak?.climb;
@@ -874,7 +898,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
-  else if (flatSleep) {
+  else if (flatSleep || seatedSleep) {
     model.rotation.set(0, 0, 0);
     model.position.x = 0;
   }
@@ -1614,7 +1638,10 @@ export function createStoryPeopleView(loadAsset) {
           }
           const c = person.cart;
           figure.cart.root.visible = Math.hypot(c.x-viewer.x,c.z-viewer.z) < 95;
-          if (figure.cart.root.visible) figure.cart.update(c, drawnShift?.(c.x,c.z,c.y,undefined,figure.cart.root,undefined,ON_FOOT) ?? 0);
+          if (figure.cart.root.visible) {
+            figure.cart.shift = drawnShift?.(c.x,c.z,c.y,undefined,figure.cart.root,undefined,ON_FOOT) ?? 0;
+            figure.cart.update(c, figure.cart.shift, figure.cart.pitch ?? 0);
+          }
         }
         const distance = Math.hypot(at.x - viewer.x, at.z - viewer.z);
         figure.root.visible = distance < 95;
@@ -1642,6 +1669,7 @@ export function createStoryPeopleView(loadAsset) {
             action: at.x === yieldPose.goal.x && at.z === yieldPose.goal.z ? 'stand' : 'walk'} : person;
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
+        if (figure.cart?.root.visible) tipCart(figure, person.cart);
         showStoryWrap(figure, posed.wrap);
         if (figure.rake) fitSaltRake(figure, posed.action);
         if (figure.lantern) fitLantern(figure, posed.action, clock, worldNight(worldJob));

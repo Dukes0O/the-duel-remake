@@ -220,7 +220,7 @@ check('existing Factory catalogue records actual valve inspection', () => {
     'actual 456-triangle valve inspection is missing from the existing catalogue');
 });
 check('reviewed non-Factory catalogue includes the approved Flame source', () => {
-  assert.equal(digest(catalog.assets.filter(asset => asset.id !== 'kenney-factory-kit' && asset.card !== 'WILD-ART-SRC' && asset.card !== 'SCABLANDS-LAND')), '6df6a61ed4f40b06c9dd7f4d4dd0e4e0286625af03d35ca5eebdb0e5574f8bea');
+  assert.equal(digest(catalog.assets.filter(asset => asset.id !== 'kenney-factory-kit' && asset.card !== 'WILD-ART-SRC' && asset.card !== 'SCABLANDS-LAND')), '76b201c5d60cb6db135b3e355cb4a6ec561924732b0f5db164a5a1f819275c22');
 });
 check('existing Factory provenance and other source uses stay exact', () => {
   const retained = structuredClone(factory);
