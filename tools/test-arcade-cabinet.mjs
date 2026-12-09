@@ -102,8 +102,8 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   const forge = BUILDINGS.find(row => row.id === 'forge-shed');
   check(roomAt({x: CABINET.x, z: CABINET.z})?.id === 'forge-shed' && roomAt(CABINET.use)?.id === 'forge-shed',
     'the cabinet and its place to stand are inside the forge shed');
-  equal([CABINET.room.halfX, CABINET.room.halfZ, CABINET.heading, CABINET.room.use], [.36, .33, -Math.PI / 2, [2.05 - .75, 1.2]],
-    'it stands against the east wall with its screen to the west, as the card settled');
+  equal([CABINET.room.halfX, CABINET.room.halfZ, CABINET.heading, CABINET.room.use], [.36, .33, -Math.PI / 2, [2.05 - .75, 1.35]],
+    'it stands against the east wall with its screen to the west, as the card settled (15 cm further south since Raider Run came)');
   const odessa = pointInBuilding(forge, forge.room.spots.work);
   check(Math.hypot(CABINET.use.x - odessa.x, CABINET.use.z - odessa.z) > 2.5, 'F at the cabinet is out of Odessa\'s reach');
   const door = pointInBuilding(forge, [0, forge.size[1] / 2]);

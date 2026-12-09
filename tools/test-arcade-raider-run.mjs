@@ -5,6 +5,7 @@
 // players.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {bot, humanly} from './raider-run-bot.mjs';
 import * as R from '../arcade/games/raider-run/rules.js';
 import {BOSSES, BOSS_SHOT_DAMAGE, CAR, CARD_PIECES, ENEMIES, FIELD, GARAGE_SECONDS, MEDAL_BITS, MEDAL_POINTS, MOST_LEVEL, RAM, RESCUE, SCROLL,
   SHOT_DAMAGE, SPECIAL, STAGES, STAR, STEP_SECONDS, UPGRADES, applyProgress, cleanProgress, hardOpen, medalKey, newGo, newProgress, secondScore,
@@ -43,7 +44,10 @@ const withUp = up => { const progress = newProgress(); Object.assign(progress.up
 {
   equal([STAGES.length, R.DIFFICULTIES, UPGRADES.length, FIELD.width, FIELD.height], [4, 2, 8, 480, 320], 'four stages on two difficulties, eight upgrades, a field 480 wide and 320 deep (the wide window)');
   equal([R.ACROSS, CAR.speed, CAR.left, CAR.right], [2, 90, 20, 460], 'twice the first design\'s width: the car has twice the room, and steers at the first design\'s speed');
-  equal(Object.values(BOSSES).map(boss => boss.sway), [64, 70, 26, 56], 'the bosses sway as far as in the first design');
+  equal(Object.values(BOSSES).map(boss => boss.sway), [112, 122, 46, 98], 'the bosses sway 1.75 times as far as in the first design');
+  equal([BOSSES.rig.halfWidth, BOSSES.rig.halfHeight, BOSSES.rig.parts[0].dx, BOSSES.rig.parts[0].dy], [60, 39, -44, 12],
+    'a boss is twice as wide and half again as deep as in the first design, its parts with it');
+  equal(STAR.magnet, 36, 'the magnet reaches half again as far');
   equal([0, 1, 2, 3, 4].map(upgradeCost), [30, 80, 160, 240, 340], 'a level costs 30 times (level+1) to the power 1.5, to the nearest 10');
   equal([0, 1, 2, 3, 4].reduce((sum, level) => sum + upgradeCost(level), 0), 850, 'an upgrade costs 850 in all');
   equal(STAGES.map(item => item.boss), ['rig', 'gunship', 'gate', 'doubleRig'], 'a boss at the end of each stage');
@@ -537,45 +541,7 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   const sweeps = seeds.map(seed => { const go = newGo(seed); let at60 = 0; for (let i = 0; i < 60 * 400 && !go.over; i++) { stepGo(go, [{dx: Math.floor(go.seconds / .7) % 2 ? -1 : 1, special: true}, {}]); if (i === 3600) at60 = go.score; } return {go, at60}; });
   check(sweeps.every(({at60}) => at60 > 0), 'a player who sweeps the arrows and mashes the special scores inside a minute');
   check(sweeps.every(({go}) => go.over && go.seconds < 180), 'and is wrecked inside three minutes');
-  // The scripted player: steers under the lowest raider, goes for people, dodges shots, uses the special when pressed.
-  // Its places across the field are the first design's, times ACROSS (the card's "The field").
-  const bot = go => {
-    const car = go.cars[0];
-    if (!car.alive) return {};
-    let threat = null, near2 = 1e9;
-    for (const s of go.shots) {
-      if (s.y > car.y + 10 || s.y < car.y - 70) continue;
-      const t = (car.y - s.y) / Math.max(20, s.vy), sx = s.x + s.vx * t;
-      if (Math.abs(sx - car.x) < 16 && Math.abs(car.y - s.y) < near2) { threat = sx; near2 = Math.abs(car.y - s.y); }
-    }
-    for (const e of go.enemies) if (!threat && !ENEMIES[e.kind].ground && e.y > car.y - 40 && e.y < car.y + 10 && Math.abs(e.x - car.x) < 16) threat = e.x;
-    let dx = 0, dy = 0;
-    if (threat !== null) { dx = threat >= car.x ? -1 : 1; if (car.x < 30 * R.ACROSS) dx = 1; if (car.x > 210 * R.ACROSS) dx = -1; }
-    else {
-      const person = go.people.filter(p => p.y > 60 && p.y < car.y + 20).sort((p, q) => q.y - p.y)[0];
-      const low = go.enemies.filter(e => e.y > 0 && e.y < car.y).sort((p, q) => q.y - p.y)[0];
-      let tx = FIELD.width / 2;
-      const rescue = person && !(low && low.y > car.y - 90);
-      if (rescue) tx = person.x;
-      else if (go.boss && !go.boss.down) { const part = go.boss.parts.find(q => q.alive && !go.boss.parts.some(r => r.alive && r.order < q.order)); if (part) tx = go.boss.x + part.dx; }
-      else if (low) tx = low.x;
-      if (rescue) {
-        dy = Math.abs(person.y + 6 - car.y) < 3 ? 0 : Math.sign(person.y + 6 - car.y);
-        dx = Math.hypot(person.x - car.x, person.y - car.y) < 10 ? 0 : Math.abs(tx - car.x) < 2 ? 0 : Math.sign(tx - car.x);
-        if (Math.hypot(person.x - car.x, person.y - car.y) < 10) dy = 0;
-      } else { dx = Math.abs(tx - car.x) < 2 ? 0 : Math.sign(tx - car.x); dy = car.y < 270 ? 1 : 0; }
-    }
-    return {dx, dy, special: (go.shots.length > 6 || (go.boss && !go.boss.down && go.stats.specials < 2) || car.health < 60) && go.stageTime % 1 < .02};
-  };
-  // A human's reactions: it looks again every 0.15 s or so, and now and then lets go of the stick.
-  const humanly = seed => {
-    let held = {}, until = 0, n = seed * 7919;
-    const rnd = () => { n = (n * 1103515245 + 12345) & 0x7fffffff; return n / 0x7fffffff; };
-    return go => {
-      if (go.seconds >= until) { held = bot(go); until = go.seconds + .15 * (.5 + rnd()); if (rnd() < .4) held = {...held, dx: 0}; }
-      const out = {...held}; held = {...held, special: false}; return out;
-    };
-  };
+  // The scripted players: tools/raider-run-bot.mjs.
   const first = (seed, policy, up = {}) => { const go = newGo(seed, withUp(up)); startStage(go, 1, 0); for (let i = 0; i < 60 * 260 && !go.over && go.phase !== 'clear'; i++) stepGo(go, [policy(go), {}]); return go; };
   const many = Array.from({length: 24}, (_, i) => i + 1);
   const humans = many.filter(seed => first(seed, humanly(seed)).phase === 'clear').length;

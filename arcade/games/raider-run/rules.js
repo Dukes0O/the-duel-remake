@@ -39,7 +39,8 @@ export const UPGRADE_NAMES = Object.freeze({gun: 'MAIN GUN', wings: 'WING GUNS',
   armour: 'ARMOUR', magnet: 'MAGNET', special: 'BIG ONE', shield: 'SHIELD'});
 // The price of the next level, from the one the upgrade is at: 30 times (level+1) to the power 1.5, to the nearest 10.
 export const upgradeCost = level => Math.round(30 * Math.pow(level + 1, 1.5) / 10) * 10;
-export const STAR = Object.freeze({magnet: 24, magnetStep: 14, pull: 150, pickup: 8, lucky: 1.25});
+// The magnet reaches 36 points (24 in the first design): on the wide field stars fall further from the car.
+export const STAR = Object.freeze({magnet: 36, magnetStep: 14, pull: 150, pickup: 8, lucky: 1.25});
 export const SPECIAL = Object.freeze({charges: 2, damage: 30, bossDamage: 10, flashSeconds: .45});
 export const RESCUE = Object.freeze({radius: 13, seconds: .5, speed: 30, points: 500});
 export const MEDAL_BITS = Object.freeze({most: 1, all: 2, clean: 4, people: 8, cleared: 16});
@@ -76,29 +77,31 @@ export const STAGES = Object.freeze([
 export const MOST_STAGE = STAGES.length;
 export const DIFFICULTIES = 2;
 
-// A boss sways across the middle of the field as far as in the first design: twice as far overshot the scripted player's aim
-// (the change note's tuning). A boss is parts: each has a place on the boss, a size, hit points, an order (a part is hit for nothing while a part of
-// a lower order stands) and how it fires.
+// A boss is parts: each has a place on the boss, a size, hit points, an order (a part is hit for nothing while a part of
+// a lower order stands) and how it fires. On the wide field a boss is drawn and hit at ACROSS times the first design's
+// width and DEEP times its depth, so it fills as much of the window as it did on the narrow one; it sways 1.75 times as
+// far (twice as far was too hard for the scripted player, as far too easy: the change note's tuning).
+export const DEEP = 1.5;
 export const BOSSES = Object.freeze({
-  rig: Object.freeze({name: 'THE WAR RIG', halfWidth: 30, halfHeight: 26, stops: 58, sway: 64, swayRate: .55, points: 3000, stars: 60, parts: Object.freeze([
-    Object.freeze({id: 'podL', dx: -22, dy: 8, halfWidth: 8, halfHeight: 9, hp: 46, order: 0, fire: Object.freeze({every: 1.5, kind: 'aimed'}), points: 500, stars: 16}),
-    Object.freeze({id: 'podR', dx: 22, dy: 8, halfWidth: 8, halfHeight: 9, hp: 46, order: 0, fire: Object.freeze({every: 1.5, kind: 'aimed', offset: .75}), points: 500, stars: 16}),
-    Object.freeze({id: 'core', dx: 0, dy: -6, halfWidth: 14, halfHeight: 16, hp: 130, order: 1, fire: Object.freeze({every: 2.2, kind: 'fan', n: 5}), points: 1000, stars: 16})])}),
-  gunship: Object.freeze({name: 'THE GUNSHIP', halfWidth: 32, halfHeight: 20, stops: 54, sway: 70, swayRate: .7, points: 4000, stars: 68, parts: Object.freeze([
-    Object.freeze({id: 'gunL', dx: -26, dy: 6, halfWidth: 7, halfHeight: 8, hp: 52, order: 0, fire: Object.freeze({every: 1.3, kind: 'aimed'}), points: 600, stars: 18}),
-    Object.freeze({id: 'gunR', dx: 26, dy: 6, halfWidth: 7, halfHeight: 8, hp: 52, order: 0, fire: Object.freeze({every: 1.3, kind: 'aimed', offset: .65}), points: 600, stars: 18}),
-    Object.freeze({id: 'tail', dx: 0, dy: -22, halfWidth: 5, halfHeight: 8, hp: 40, order: 0, fire: null, points: 400, stars: 12}),
-    Object.freeze({id: 'core', dx: 0, dy: 4, halfWidth: 12, halfHeight: 14, hp: 150, order: 1, fire: Object.freeze({every: 2, kind: 'fan', n: 5}), points: 1200, stars: 20})])}),
-  gate: Object.freeze({name: 'RATCHET\'S GATE', halfWidth: 54, halfHeight: 20, stops: 50, sway: 26, swayRate: .3, points: 5000, stars: 76, parts: Object.freeze([
-    Object.freeze({id: 'towerL', dx: -44, dy: 0, halfWidth: 9, halfHeight: 14, hp: 70, order: 0, fire: Object.freeze({every: 1.2, kind: 'aimed'}), points: 700, stars: 18}),
-    Object.freeze({id: 'towerR', dx: 44, dy: 0, halfWidth: 9, halfHeight: 14, hp: 70, order: 0, fire: Object.freeze({every: 1.2, kind: 'aimed', offset: .6}), points: 700, stars: 18}),
-    Object.freeze({id: 'door', dx: 0, dy: 2, halfWidth: 26, halfHeight: 14, hp: 170, order: 1, fire: Object.freeze({every: 1.9, kind: 'fan', n: 7}), points: 1500, stars: 24})])}),
-  doubleRig: Object.freeze({name: 'THE DOUBLE RIG', halfWidth: 44, halfHeight: 28, stops: 56, sway: 56, swayRate: .5, points: 6000, stars: 88, parts: Object.freeze([
-    Object.freeze({id: 'podA', dx: -36, dy: 10, halfWidth: 7, halfHeight: 8, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed'}), points: 600, stars: 16}),
-    Object.freeze({id: 'podB', dx: -12, dy: 12, halfWidth: 7, halfHeight: 8, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed', offset: .35}), points: 600, stars: 16}),
-    Object.freeze({id: 'podC', dx: 12, dy: 12, halfWidth: 7, halfHeight: 8, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed', offset: .7}), points: 600, stars: 16}),
-    Object.freeze({id: 'podD', dx: 36, dy: 10, halfWidth: 7, halfHeight: 8, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed', offset: 1.05}), points: 600, stars: 16}),
-    Object.freeze({id: 'core', dx: 0, dy: -10, halfWidth: 18, halfHeight: 16, hp: 210, order: 1, fire: Object.freeze({every: 1.8, kind: 'fan', n: 7}), points: 1600, stars: 24})])}),
+  rig: Object.freeze({name: 'THE WAR RIG', halfWidth: 30 * ACROSS, halfHeight: 26 * DEEP, stops: 58, sway: 112, swayRate: .55, points: 3000, stars: 60, parts: Object.freeze([
+    Object.freeze({id: 'podL', dx: -22 * ACROSS, dy: 8 * DEEP, halfWidth: 8 * ACROSS, halfHeight: 9 * DEEP, hp: 46, order: 0, fire: Object.freeze({every: 1.5, kind: 'aimed'}), points: 500, stars: 16}),
+    Object.freeze({id: 'podR', dx: 22 * ACROSS, dy: 8 * DEEP, halfWidth: 8 * ACROSS, halfHeight: 9 * DEEP, hp: 46, order: 0, fire: Object.freeze({every: 1.5, kind: 'aimed', offset: .75}), points: 500, stars: 16}),
+    Object.freeze({id: 'core', dx: 0 * ACROSS, dy: -6 * DEEP, halfWidth: 14 * ACROSS, halfHeight: 16 * DEEP, hp: 130, order: 1, fire: Object.freeze({every: 2.2, kind: 'fan', n: 5}), points: 1000, stars: 16})])}),
+  gunship: Object.freeze({name: 'THE GUNSHIP', halfWidth: 32 * ACROSS, halfHeight: 20 * DEEP, stops: 54, sway: 122, swayRate: .7, points: 4000, stars: 68, parts: Object.freeze([
+    Object.freeze({id: 'gunL', dx: -26 * ACROSS, dy: 6 * DEEP, halfWidth: 7 * ACROSS, halfHeight: 8 * DEEP, hp: 52, order: 0, fire: Object.freeze({every: 1.3, kind: 'aimed'}), points: 600, stars: 18}),
+    Object.freeze({id: 'gunR', dx: 26 * ACROSS, dy: 6 * DEEP, halfWidth: 7 * ACROSS, halfHeight: 8 * DEEP, hp: 52, order: 0, fire: Object.freeze({every: 1.3, kind: 'aimed', offset: .65}), points: 600, stars: 18}),
+    Object.freeze({id: 'tail', dx: 0 * ACROSS, dy: -22 * DEEP, halfWidth: 5 * ACROSS, halfHeight: 8 * DEEP, hp: 40, order: 0, fire: null, points: 400, stars: 12}),
+    Object.freeze({id: 'core', dx: 0 * ACROSS, dy: 4 * DEEP, halfWidth: 12 * ACROSS, halfHeight: 14 * DEEP, hp: 150, order: 1, fire: Object.freeze({every: 2, kind: 'fan', n: 5}), points: 1200, stars: 20})])}),
+  gate: Object.freeze({name: 'RATCHET\'S GATE', halfWidth: 54 * ACROSS, halfHeight: 20 * DEEP, stops: 50, sway: 46, swayRate: .3, points: 5000, stars: 76, parts: Object.freeze([
+    Object.freeze({id: 'towerL', dx: -44 * ACROSS, dy: 0 * DEEP, halfWidth: 9 * ACROSS, halfHeight: 14 * DEEP, hp: 70, order: 0, fire: Object.freeze({every: 1.2, kind: 'aimed'}), points: 700, stars: 18}),
+    Object.freeze({id: 'towerR', dx: 44 * ACROSS, dy: 0 * DEEP, halfWidth: 9 * ACROSS, halfHeight: 14 * DEEP, hp: 70, order: 0, fire: Object.freeze({every: 1.2, kind: 'aimed', offset: .6}), points: 700, stars: 18}),
+    Object.freeze({id: 'door', dx: 0 * ACROSS, dy: 2 * DEEP, halfWidth: 26 * ACROSS, halfHeight: 14 * DEEP, hp: 170, order: 1, fire: Object.freeze({every: 1.9, kind: 'fan', n: 7}), points: 1500, stars: 24})])}),
+  doubleRig: Object.freeze({name: 'THE DOUBLE RIG', halfWidth: 44 * ACROSS, halfHeight: 28 * DEEP, stops: 56, sway: 98, swayRate: .5, points: 6000, stars: 88, parts: Object.freeze([
+    Object.freeze({id: 'podA', dx: -36 * ACROSS, dy: 10 * DEEP, halfWidth: 7 * ACROSS, halfHeight: 8 * DEEP, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed'}), points: 600, stars: 16}),
+    Object.freeze({id: 'podB', dx: -12 * ACROSS, dy: 12 * DEEP, halfWidth: 7 * ACROSS, halfHeight: 8 * DEEP, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed', offset: .35}), points: 600, stars: 16}),
+    Object.freeze({id: 'podC', dx: 12 * ACROSS, dy: 12 * DEEP, halfWidth: 7 * ACROSS, halfHeight: 8 * DEEP, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed', offset: .7}), points: 600, stars: 16}),
+    Object.freeze({id: 'podD', dx: 36 * ACROSS, dy: 10 * DEEP, halfWidth: 7 * ACROSS, halfHeight: 8 * DEEP, hp: 50, order: 0, fire: Object.freeze({every: 1.4, kind: 'aimed', offset: 1.05}), points: 600, stars: 16}),
+    Object.freeze({id: 'core', dx: 0 * ACROSS, dy: -10 * DEEP, halfWidth: 18 * ACROSS, halfHeight: 16 * DEEP, hp: 210, order: 1, fire: Object.freeze({every: 1.8, kind: 'fan', n: 7}), points: 1600, stars: 24})])}),
 });
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
