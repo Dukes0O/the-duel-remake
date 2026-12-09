@@ -53,7 +53,8 @@ tasks:
     owner: "claude"
     lane: "TOOL"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/QA-AUDIO-BASELINE-CONTROL"
     priority: "low"
     needs: []
     details: "docs/board/cards/QA-AUDIO-BASELINE-CONTROL.md"
@@ -227,7 +228,8 @@ tasks:
     owner: "claude"
     lane: "TOOLS"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/QA-FACTORY-RECYCLE-JUNCTION"
     needs: []
     details: "docs/board/cards/QA-FACTORY-RECYCLE-JUNCTION.md"
 
