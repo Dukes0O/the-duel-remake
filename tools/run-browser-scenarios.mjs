@@ -134,6 +134,9 @@ export const SCENARIO_AREAS = [
   // ARCADE-CABINET-1: the cabinet in the forge shed, its screen and a go played through the talk view.
   {prefixes:['look-arcade-cabinet'], paths:['arcade/','src/arcade/','src/world/open/arcade-view.js','src/world/open/arcade-place.js',
     'src/world/open/parts/arcade.js','src/story/talk-view.js','src/story/talk.js']},
+  // PAD-ARCADE-AND-PAUSE: a go played with a pad alone, and the pad's pause during it.
+  {prefixes:['arcade-pad'], paths:['src/arcade/cabinet-screen.js','src/input-contexts.js','src/controller-layout.js',
+    'src/story/talk-view.js','tools/pretend-pads.mjs']},
   // ARCADE-CABINET-1: every game in the arcade's registry, opened alone and checked against docs/ARCADE.md's contract.
   {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js',
     'src/arcade/']},
