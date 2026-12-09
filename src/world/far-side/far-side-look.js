@@ -180,7 +180,10 @@ export function createFarGroundMaterial({mouths = [], photos = null} = {}) {
  * small waves.
  */
 export function createFarWaterMaterial() {
-  const material = new THREE.MeshPhysicalMaterial({color: 0x1b2523, roughness: .3, metalness: 0, specularIntensity: .45,
+  // `specularIntensity` also caps how much the water mirrors at a low angle (three.js: the reflectance there is this, not 1),
+  // so the low sun over the valley cannot turn a reach of the river into a pale glare (round 2's look at the ford, with 0.45
+  // and roughness 0.3).
+  const material = new THREE.MeshPhysicalMaterial({color: 0x1b2523, roughness: .5, metalness: 0, specularIntensity: .2,
     envMapIntensity: .5, transparent: true, depthWrite: false});
   const uniforms = {uFarNoise: {value: scrapNoise()}, uFarTime: {value: 0}};
   material.onBeforeCompile = shader => {
