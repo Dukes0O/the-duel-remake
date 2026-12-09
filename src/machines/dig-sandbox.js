@@ -153,7 +153,7 @@ const suppliedGroundWork = new WeakMap();
 
 /** Use the player's current difficulty for this visit, without reading a save. */
 export function createDigSandboxForApp(app) {
-  return createDigSandbox({playerId:app?.player?.id ?? 'player', easy:app?.cpuDifficulty === 'easy', town:(app?._switches?.() ?? app?.duel?.featureFlags)?.enabled('wasteland-town') === true});
+  return createDigSandbox({playerId:app?.player?.id ?? 'player', easy:app?.cpuDifficulty === 'easy', town:(app?._switches?.() ?? app?.duel?.featureFlags)?.enabled('the-dig') === true});
 }
 
 /** Make the free yard simulation. This module has no DOM, renderer or career-save access. */

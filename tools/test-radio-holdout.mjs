@@ -446,7 +446,12 @@ for (const group of Object.keys(HOLDOUT_GROUPS)) for (const difficulty of ['easy
     if (statSync(path).isDirectory()) walk(path); else if (/\.(m?js)$/.test(name)) files.push(path); } };
   walk('src');
   const callers = files.filter(path => !path.endsWith('holdout-rule.js') && /\/holdout-rule\.js['"]/.test(readFileSync(path, 'utf8')));
-  same(callers, [], 'nothing in the game calls the hold-out yet; its first caller checks scablands-radio');
+  // RADIO-HOLDOUT-HOME is the first caller: Home Ground's raid in waves, behind the radio's switch.
+  same(callers.map(path => path.replace(/\\/g, '/')).sort(), ['src/arena/modes/home-ground.js', 'src/world/open/home-raid-rule.js'],
+    'only Home Ground calls the hold-out');
+  ok(/homeRadio: duel\.featureFlags\?\.enabled\('scablands-radio'\) === true/.test(readFileSync('src/arena/modes/world-job.js', 'utf8'))
+    && /const ratsWord = view\.homeRadio === true \? feudOf\(world, 'road-rats'\) : null;/.test(readFileSync('src/world/open/parts/home.js', 'utf8')),
+    'Home Ground reaches the hold-out only with scablands-radio on (tools/test-radio-holdout-home.mjs checks the raid itself)');
   const text = ['src/world/open/holdout-rule.js', 'src/world/open/content/holdouts.js'].map(path => readFileSync(path, 'utf8')).join('\n');
   ok(!/localStorage|indexedDB|open-save|fetch\(/.test(text), 'the hold-out saves nothing and asks no network');
 }

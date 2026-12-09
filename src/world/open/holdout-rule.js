@@ -9,7 +9,7 @@
 // It steps in thirtieths of a second whatever dt it is given, and every draw is a named draw from the seed.
 // A rider whose order is 'waiting' has not yet set off: he is not in the place, so the caller draws none of them and
 // can hit none of them.
-// Nothing here is saved, and nothing in the game calls it yet: its first caller checks `scablands-radio`.
+// Nothing here is saved. Its caller is Home Ground's raid in waves (RADIO-HOLDOUT-HOME), behind `scablands-radio`.
 import {makeRng} from '../../rng.js';
 import {FOOT_FIGHT_RULE} from '../jobs/foot-fight-rule.js';
 import {HOLDOUT as H, HOLDOUT_RIDERS, HOLDOUT_GROUPS, HOLDOUT_PICKUPS, HOLDOUT_CUES, MISS_PELL_CARDS} from './content/holdouts.js';
@@ -28,21 +28,30 @@ export function holdoutDraw(seed, name) {
   return makeRng(hash >>> 0);
 }
 
+// A heart may stand in several parts with one bar (Home Ground's coop and store): `place.hearts`. Every distance is
+// to the nearer part's edge, and a rider goes for the nearer part.
+const heartsOf = holdout => holdout.place.hearts?.length ? holdout.place.hearts : [holdout.place.heart];
+const edge = (heart, point) => Math.max(0, gap(point, heart) - (heart.radius ?? 0));
+function nearestHeart(holdout, point) {
+  const hearts = heartsOf(holdout);
+  if (hearts.length === 1) return hearts[0];
+  return hearts.reduce((best, heart) => edge(heart, point) < edge(best, point) - EPSILON ? heart : best);
+}
+
 // How far a point is from the heart's edge.
 export function fromHeart(holdout, point) {
-  const heart = holdout.place.heart;
-  return Math.max(0, gap(point, heart) - (heart.radius ?? 0));
+  return edge(nearestHeart(holdout, point), point);
 }
 
 function outward(holdout, point, fallbackYaw = 0) {
-  const heart = holdout.place.heart, far = gap(point, heart);
+  const heart = nearestHeart(holdout, point), far = gap(point, heart);
   return far > EPSILON ? {x: (point.x - heart.x) / far, z: (point.z - heart.z) / far}
     : {x: Math.sin(fallbackYaw), z: Math.cos(fallbackYaw)};
 }
 
 // A point `metres` out from the heart's edge, on the line through `point`.
 function besideHeart(holdout, point, metres, fallbackYaw) {
-  const heart = holdout.place.heart, dir = outward(holdout, point, fallbackYaw), out = (heart.radius ?? 0) + metres;
+  const heart = nearestHeart(holdout, point), dir = outward(holdout, point, fallbackYaw), out = (heart.radius ?? 0) + metres;
   return {x: heart.x + dir.x * out, z: heart.z + dir.z * out};
 }
 
@@ -50,15 +59,20 @@ function approachOf(holdout, id) {
   return holdout.place.approaches.find(way => way.id === id) ?? holdout.place.approaches[0];
 }
 
-export function createHoldout({seed, group, difficulty = 'medium', place, id = 'holdout'}) {
+// `waves` (optional) is a caller's own run of the group's rows, as Home Ground's raid brings rows after its first wave;
+// `place.bar` (optional) is a place's own bar.
+// `firstHorn` (optional) is how long before the first horn, a breath, as after Home Ground's first wave.
+export function createHoldout({seed, group, difficulty = 'medium', place, id = 'holdout', waves = null, firstHorn = 0}) {
   const table = HOLDOUT_GROUPS[group];
   if (!table) throw new Error(`Unknown hold-out group: ${group}`);
   if (!place?.heart || !place.approaches?.length) throw new Error('A hold-out needs a heart and at least one approach.');
-  const level = table.waves[difficulty] ? difficulty : 'medium', bar = H.bar[level];
+  if (waves && (!waves.length || waves.some(row => !row.length || row.some(kind => !HOLDOUT_RIDERS[kind]))))
+    throw new Error('A hold-out\'s own waves need riders of known kinds.');
+  const level = table.waves[difficulty] ? difficulty : 'medium', bar = place.bar ?? H.bar[level];
   return {
-    id, seed: seed >>> 0, group, difficulty: level, place, waves: table.waves[level], bar, heart: bar,
+    id, seed: seed >>> 0, group, difficulty: level, place, waves: waves ?? table.waves[level], bar, heart: bar,
     tick: 0, carry: 0, seconds: 0,
-    wave: -1, horn: null, nextHorn: 0, waveEnded: null, breath: false,
+    wave: -1, horn: null, nextHorn: Math.max(0, firstHorn), waveEnded: null, breath: firstHorn > 0,
     riders: [],
     lamps: (place.lamps ?? []).map((lamp, index) => ({index, x: lamp.x, z: lamp.z, lit: true, smother: 0})),
     ground: [], stack: Object.fromEntries(HOLDOUT_PICKUP_KINDS.map(kind => [kind, 0])), over: {},
@@ -113,32 +127,48 @@ function soundHorn(h, events) {
   kinds.forEach((kind, index) => {
     const row = HOLDOUT_RIDERS[kind], way = ways[index % 2 ? second : first];
     const dir = {x: Math.sin(way.yaw), z: Math.cos(way.yaw)}, lane = ((index % 3) - 1) * 4;
-    const position = {x: heart.x + dir.x * start + dir.z * lane, z: heart.z + dir.z * start - dir.x * lane};
+    // An approach may name where its riders set off (`from`); otherwise they start on a ring round the heart.
+    const base = way.from ?? {x: heart.x + dir.x * start, z: heart.z + dir.z * start};
+    const position = {x: base.x + dir.z * lane, z: base.z - dir.x * lane};
     const health = row.health(h.difficulty);
     h.riders.push({id: `${h.id}/${k}/${index}`, kind, wave: k, body: row.body, look: row.look ?? null,
       name: row.name ?? null, approach: way.id, position, yaw: way.yaw + Math.PI, health, maxHealth: health,
       setOff: h.seconds + H.hornLead + H.spreadSeconds * index / kinds.length,
       order: 'waiting', crate: false, grab: 0, backOff: null, strike: null, strikeWait: 0, throwWait: 0,
       pushing: false, shoveFor: 0, ramOnce: false, waited: 0, retreat: false, home: false, leavingFor: 0,
-      dropped: false, gone: null});
+      dropped: false, gone: null, via: 0, heldBack: null, stuck: 0});
   });
   h.wave = k; h.horn = h.seconds; h.waveEnded = null; h.breath = false;
   h.nextHorn = h.horn + H.longestWave;   // the latest it can be; a wave broken sooner brings it forward
-  events.push({type: 'holdoutHorn', wave: k, approach: ways[first].id, last}, cue(HOLDOUT_CUES.horn));
+  events.push({type: 'holdoutHorn', wave: k, approach: ways[first].id, approaches: [...new Set([ways[first].id, ways[second].id])],
+    last}, cue(HOLDOUT_CUES.horn));
   if (h.group === 'water-men') events.push({type: 'holdoutCard', speaker: 'Miss Pell',
     line: MISS_PELL_CARDS[Math.min(k, MISS_PELL_CARDS.length - 1)]});
 }
 
+// `view.move` may stop a rider short (a wall) and may answer `back` (a wall that held a ram): he backs off to that point
+// before he goes on. A rider who makes almost no way counts the time, for a place's give-up time.
 function moveRider(h, rider, target, speed, view, stopAt = 0, face = null) {
   const from = rider.position, far = gap(from, target);
-  if (far <= stopAt + EPSILON) return true;
+  if (far <= stopAt + EPSILON) { rider.stuck = 0; return true; }
   const step = Math.min(far - stopAt, speed * H.tick), yaw = Math.atan2(target.x - from.x, target.z - from.z);
   let to = {x: from.x + Math.sin(yaw) * step, z: from.z + Math.cos(yaw) * step};
-  if (view.move) to = view.move(rider, from, to) ?? to;
+  if (view.move) {
+    const moved = view.move(rider, from, to, target);
+    if (moved) {
+      to = moved;
+      if (moved.back) rider.heldBack = {x: moved.back.x, z: moved.back.z};
+    }
+  }
   rider.position = {x: to.x, z: to.z};
   rider.yaw = face ?? yaw;
+  rider.stuck = gap(from, rider.position) < step * .2 ? rider.stuck + H.tick : 0;
   return gap(rider.position, target) <= stopAt + 1e-3;
 }
+
+const VIA_METRES = .75;
+const wayIn = way => way.via ?? [];
+const facing = (h, point) => { const heart = nearestHeart(h, point); return Math.atan2(heart.x - point.x, heart.z - point.z); };
 
 function hurtHeart(h, damage, events, why, id) {
   if (!(damage > 0)) return;
@@ -171,8 +201,38 @@ function stepRider(h, rider, view, events) {
   if (leaving(rider)) {
     rider.order = rider.crate ? 'away' : 'home';
     rider.leavingFor += H.tick;
+    rider.heldBack = null;
+    // Out the way he came in, then away along his approach; with no way in, straight out from the heart.
+    if (rider.via > 0) {
+      if (moveRider(h, rider, wayIn(way)[rider.via - 1], row.mps, view, VIA_METRES)) rider.via--;
+      return;
+    }
+    if (wayIn(way).length) {
+      const dir = {x: Math.sin(way.yaw), z: Math.cos(way.yaw)};
+      moveRider(h, rider, {x: rider.position.x + dir.x * 400, z: rider.position.z + dir.z * 400}, row.mps, view);
+      return;
+    }
     const dir = outward(h, rider.position, way.yaw), heart = h.place.heart;
     moveRider(h, rider, {x: heart.x + dir.x * 400, z: heart.z + dir.z * 400}, row.mps, view);
+    return;
+  }
+  if (rider.heldBack) {
+    rider.order = 'held';
+    // A back-off that a wall stops is over.
+    if (moveRider(h, rider, rider.heldBack, H.backOffMps, view, 0, facing(h, rider.position)) || rider.stuck > .5)
+      rider.heldBack = null;
+    return;
+  }
+  // A place's walls hold a rider who makes no way for its give-up time, and he turns for home.
+  if (h.place.giveUpSeconds && rider.stuck + EPSILON >= h.place.giveUpSeconds) {
+    rider.retreat = true; rider.stuck = 0;
+    events.push({type: 'holdoutGaveUp', id: rider.id});
+    shed(h, rider, events);
+    return;
+  }
+  if (rider.via < wayIn(way).length) {
+    rider.order = 'come';
+    if (moveRider(h, rider, wayIn(way)[rider.via], row.mps, view, VIA_METRES)) rider.via++;
     return;
   }
   if (row.smothers && anyLit(h)) {
@@ -211,9 +271,9 @@ function stepRider(h, rider, view, events) {
   if (row.does === 'ram' || row.does === 'shove') {
     rider.order = 'ram';
     if (rider.backOff) {
-      const heart = h.place.heart;
+      const heart = nearestHeart(h, rider.position);
       if (moveRider(h, rider, rider.backOff, H.backOffMps, view, 0,
-        Math.atan2(heart.x - rider.position.x, heart.z - rider.position.z))) rider.backOff = null;
+        Math.atan2(heart.x - rider.position.x, heart.z - rider.position.z)) || rider.stuck > .5) rider.backOff = null;
       return;
     }
     if (!moveRider(h, rider, besideHeart(h, rider.position, H.contactMetres, way.yaw), row.mps, view)) return;
@@ -268,7 +328,7 @@ function wreck(h, rider, events) {
 }
 
 function applyHits(h, hits, events) {
-  const share = H.retreat[h.difficulty];
+  const share = h.place.retreat ?? H.retreat[h.difficulty];
   for (const hit of hits ?? []) {
     const rider = h.riders.find(row => row.id === hit.id);
     if (!rider || out(rider) || !started(h, rider) || !(hit.damage > 0)) continue;
@@ -298,7 +358,7 @@ function stepLamps(h, events) {
 function stepShove(h, view, events) {
   const pushers = h.riders.filter(rider => !out(rider) && rider.pushing);
   h.shove = pushers.length && view.car ? (() => {
-    const heart = h.place.heart, far = gap(view.car, heart) || 1;
+    const heart = nearestHeart(h, view.car), far = gap(view.car, heart) || 1;
     return {x: (heart.x - view.car.x) / far, z: (heart.z - view.car.z) / far, mps: H.shove.mps, by: pushers.map(r => r.id)};
   })() : null;
   h.pinned = !!(h.shove && fromHeart(h, view.car) <= H.shove.pinMetres);

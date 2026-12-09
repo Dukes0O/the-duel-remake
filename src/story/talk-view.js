@@ -65,7 +65,7 @@ export function speechPlacement(point, width, height, bubbleWidth, bubbleHeight)
   return {left, top, below, tail: clamp(x - left, 4, bubbleWidth - 4)};
 }
 
-export function mountTalkView(stage, send, controlOptions = () => ({})) {
+export function mountTalkView(stage, send, controlOptions = () => ({}), padControls = () => null) {
   const doc = stage.ownerDocument, win = doc.defaultView;
   const gameCanvas = stage.querySelector('#view3d canvas');
   const create = (tag, cls, words) => {
@@ -508,7 +508,10 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
     let previousKind;
     page.options.forEach((option, index) => {
       if (grouped && option.kind !== previousKind) {
-        const speaker = page.history.findLast(line => line.speaker !== 'you')?.speaker;
+        // DAY-3-SCREENS: the page names who answers its questions (askOf), or no one when several people do. A page
+        // without that word asks the last person who spoke, as before.
+        const speaker = page.askOf !== undefined ? page.askOf
+          : page.history.findLast(line => line.speaker !== 'you')?.speaker;
         nodes.push(create('h3', 'story-option-heading', option.kind === 'ask'
           ? 'Ask ' + (speaker ? speakerName(speaker) : 'a question')
           : page.choiceHeading ?? 'Choose what to do'));
@@ -577,7 +580,9 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
       // itself once its page has gone for good (the outing ended).
       if (page?.cabinet) {
         cabinet ??= mountCabinetScreen(stage, {done: index => current?.cabinet ? send({type: 'select', index}, current) : false,
-          begun: () => current?.cabinet ? send({type: 'cabinetBegun'}, current) : false});
+          begun: () => current?.cabinet ? send({type: 'cabinetBegun'}, current) : false,
+          // PAD-ARCADE-AND-PAUSE: what the pad holds at the go, read by the app through the arcade's controls.
+          padControls});
         // A go the launcher put away while its talk was gone opens on its start screen again.
         if (page === cabinetPage && cabinet.phase) cabinet.show();
         else cabinet.start(page.cabinet);

@@ -43,9 +43,19 @@ and its sound on.
 cabinet keeps the keyboard itself and passes every key to the game as the same two events, so the game never needs the
 keyboard's focus or the mouse. During a go, Escape, `P` and `M` belong to the cabinet and never reach the game: Escape
 leaves, `P` pauses the whole game, and `M` mutes the cabinet and its game until it is pressed again (out in Tin Town `M`
-opens the map, so the cabinet keeps it). A game is complete on the keyboard: everything in it, from the start of a go to its end, is
-reached with keys. The joystick comes later (25 December) through the same keys: the cabinet will pass the stick as
-the arrow keys and the buttons as Space and `F`, so a game that answers the arrows, Space and `F` needs no change.
+opens the map, so the cabinet keeps it). A game is complete on the keyboard: everything in it, from the start of a go
+to its end, is reached with keys.
+
+**Pads and the joystick.** A pad plays through the same keys, so a game that answers the arrow keys, Space and `F`
+needs no change. The app reads the pad through the arcade's controls in the game's controls layer
+(`src/input-contexts.js`), and the cabinet turns each control pressed or let go into its key: the left stick or the
+direction pad is the arrow keys, A is Space, X is `F` and B is Escape. On the start screen the directions choose the
+initials, A starts and B leaves; during a go B reaches nothing, so a stray press never ends a paid go; on the board A
+or B returns to Tin Town. With the controls setup on, each player's own setup is read first: a taught joystick plays
+with its stick, its trigger is Space and its thumb button is `F` (and Escape where Escape is taken), and a set-up wheel
+plays with its direction pad and its confirm and use buttons. A wheel's Back button pauses the whole game, as it does
+everywhere, so it is not Escape at the cabinet. A button still down when the screen changes, or as the go comes back
+from the pause, waits to be let go before it counts.
 
 **Messages.** The game talks to the cabinet with `window.parent.postMessage(message, location.origin)`:
 
@@ -87,7 +97,8 @@ to the yard" saves the outing with that go's price given back, a save point neve
 last save" or a closed game come back to the last save. A go that started stays spent, as it does when Escape ends it.
 
 **During a go** the cabinet has the window and the controls to itself. The world behind it stops drawing and keeps its
-last picture, the keys go to the cabinet and its game, and a gamepad reaches nothing but the whole game's pause.
+last picture, the keys go to the cabinet and its game, and a pad reaches nothing but the cabinet (as above) and the
+whole game's pause.
 
 ## How a new game waits
 
@@ -156,6 +167,7 @@ when Kyle chooses it.
 - **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall is
   being put back to those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
+- **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt
   crust and the Everburn's ash.
 - **A climb-and-dodge game on girders: The Derrick.** A climber goes up a broken oil derrick while a raider crew at the

@@ -85,6 +85,40 @@ export const HOME_RAID = Object.freeze({
   medium: Object.freeze({bikeHealth: 60, buggyHealth: 140, retreatHealth: .3, blockedSeconds: 65}),
   hard: Object.freeze({bikeHealth: 75, buggyHealth: 170, retreatHealth: .2, blockedSeconds: 85}),
 });
+// RADIO-HOLDOUT-HOME: with the radio's switch on, the Road Rats' word, read when a raid starts, brings raids sooner and
+// in more waves (docs/story/the-radio.md, section 8.2; the card's Design). Watching is the raid as built.
+export const HOME_RAID_WAVES = Object.freeze({
+  gaps: Object.freeze({Watching: Object.freeze([HOME_RAID.earliest, HOME_RAID.latest]),
+    Raiding: Object.freeze([60 * 60, 85 * 60]), Hunting: Object.freeze([45 * 60, 65 * 60]),
+    'War party': Object.freeze([35 * 60, 50 * 60])}),
+  waves: Object.freeze({Watching: 1, Raiding: 2, Hunting: 3, 'War party': 4}),   // at Medium
+  more: Object.freeze({easy: -1, medium: 0, hard: 1}),
+  outsideMetres: 3,       // a later wave comes to its side's entry this far outside the fence, then this far in
+  insideMetres: 4,
+  startMetres: 80,        // and sets off this far out beyond the entry
+  lootMetres: 5,          // each wave after the first leaves a crate this far out beyond the entry, the next 2 m further
+  // The heart's bar at Home Ground by difficulty and by the raid's number of waves, set by the measurement
+  // (tools/test-radio-holdout-home.mjs): the last push of Lug and the ram truck does most of a raid's harm.
+  bar: Object.freeze({easy: Object.freeze({2: 40, 3: 285}), medium: Object.freeze({2: 20, 3: 65, 4: 240}),
+    hard: Object.freeze({2: 20, 3: 40, 4: 150, 5: 415})}),
+  // A later wave's rider turns for home when his health falls to this share (in place of the hold-out's own).
+  retreat: Object.freeze({easy: 0, medium: 0, hard: 0}),
+});
+// Said once at Home Ground when the Road Rats' word first reaches each of these, and at each later wave's horn.
+export const HOME_RAID_WAVE_WORDS = Object.freeze({
+  Raiding: "The Rats are raiding us now. They'll be back sooner, and more of them.",
+  Hunting: "The Rats are hunting us now. They'll be back sooner, and more of them.",
+  'War party': "The Rats have a war party out. They'll be back soon, and Lug will lead the last of them.",
+  horn: "They're coming at the {side} fence!",
+  hornTwo: "They're coming at the {side} fence and the {other} fence!",
+  // The third of a kind, said by the same lookout (docs/story/the-radio.md, the pick-ups' table).
+  thirds: Object.freeze({
+    tinCan: "That's your third plate on the car, so any Rat you run down now will bounce off with a clang and go flying.",
+    hedgehog: "That's your third set of spikes on the car, so any bike you run down now will throw its rider right over the coop.",
+    fireworks: "That's your third rocket crate, so every rocket you fire now will go off like fireworks and knock down the Rats around it.",
+    fullOfPie: "That's your third pie, so you'll be running at your fastest on foot until this raid is over.",
+  }),
+});
 // Auntie Solder has the panels stacked at the ground for him: 76 fence the edge round the gate, and four are over.
 export const HOME_PANELS = 80;
 // The lane runs from the gate straight across the ground to the far fence, as wide as the gate (section 6).

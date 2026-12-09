@@ -23,6 +23,28 @@ import {livePeopleForHarm, peopleHarmSolidGrid, reportPeopleBlast,
 import {reportWorldJobThingHit, worldJobHitTargets} from './arena/modes/world-job.js';
 
 const T = COMBAT_TUNING;
+const HOLDOUT_FIREWORK_COLOURS = [0xffcf46, 0x55eaff, 0xff65c8, 0x99ff66, 0xff864d];
+
+// RADIO-HOLDOUT-HOME: the fireworks third. The rocket bursts in colour (a fixed spread of stars, so no draw is spent)
+// and every raid rider within the ring is knocked off his bike, taking the fling an ambush knock-down takes.
+function launchHoldoutFireworks(duel, projectile, radius, owner) {
+  const combat = duel.state.combat;
+  const stars = Array.from({length: 24}, (_, n) => {
+    const angle = n * 2.399963, up = -.6 + 1.5 * ((n * 7) % 24) / 23, velocity = 8 + (n % 5) * 1.4;
+    const horizontal = Math.sqrt(Math.max(0, 1 - up * up)) * velocity;
+    return {vx: Math.sin(angle) * horizontal, vy: up * velocity, vz: Math.cos(angle) * horizontal,
+      colour: HOLDOUT_FIREWORK_COLOURS[n % HOLDOUT_FIREWORK_COLOURS.length], x: 0, y: 0, z: 0, fade: 1};
+  });
+  burst(combat, {x: projectile.x, y: projectile.y + 2, z: projectile.z, stars}, 'raider-fireworks');
+  duel.emit({arenaTell: {id: 'radio.holdout.fireworks', cue: 'radio.holdout.fireworks',
+    position: {x: projectile.x, y: projectile.y, z: projectile.z}}});
+  for (const zone of duel.state.raids?.zones || []) for (const raider of zone.raiders) {
+    if (!raider.homeRaid || raider.homeSneak || raider.knockedDown || !(raider.health > 0)) continue;
+    const distance = Math.hypot(raider.x - projectile.x, raider.z - projectile.z);
+    if (distance < radius) damageRaider(duel, raider, raider.health, {owner, source: 'onFoot',
+      impact: {x: raider.x - projectile.x, z: raider.z - projectile.z}});
+  }
+}
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
 const angleDifference = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
@@ -593,6 +615,10 @@ export function stepProjectiles(duel, dt, onPlayerCrossbowHit) {
         if (distance < rpgSplashRadius) hitCarFighter(duel, candidate.fighter, projectile,
           T.raider.splashDamage * (1 - distance / rpgSplashRadius), false, false, {source: 'onFoot'});
       }
+      // RADIO-HOLDOUT-HOME: fireworks, the third rocket crate, burst every rocket in colour and knock a raid's riders
+      // off their bikes in a ring half as wide again as the splash.
+      const fireworks = !projectile.enemy && !projectile.raid && state.holdoutThirds?.fireworks === true;
+      if (fireworks) launchHoldoutFireworks(duel, projectile, rpgSplashRadius * 1.5, owner);
       for (const zone of !projectile.enemy && !projectile.raid ? state.raids?.zones || [] : []) {
         for (const raider of zone.raiders) {
           if (raider === raiderTarget || raider.knockedDown) continue;

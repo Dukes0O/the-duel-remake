@@ -290,6 +290,12 @@ test('the view draws the truck only for a work vehicle with the switch on, and l
   assert.equal(workVehicleToDraw(openJob(flatbed), home), flatbed, 'the flatbed outing draws the flatbed');
   for (const [state, flags] of [[openJob(flatbed), off], [openJob(flatbed, 'night-2'), home], [openJob(fire), home]])
     assert.equal(workVehicleToDraw(state, flags), null, 'only the flatbed on an open outing with Home Ground on');
+  // TOWN-SWITCH-SPLIT: the flatbed Tin Town lends an exiled player is drawn with the exile switch (people-harm) alone.
+  const exile = {enabled:name => name === 'people-harm'};
+  const loanJob = (vehicle, loan) => ({arena:{mode:'world-job', worldJob:{vehicle, tinTownExileLoan:loan, definition:{id:'open-roam'}}}});
+  assert.equal(workVehicleToDraw(loanJob(flatbed, true), exile), flatbed, 'the lent flatbed is drawn with the exile switch alone');
+  for (const [state, flags] of [[loanJob(flatbed, true), off], [loanJob(flatbed, false), exile], [loanJob(null, true), exile], [loanJob(fire, false), exile]])
+    assert.equal(workVehicleToDraw(state, flags), null, 'no loan, no exile switch or no vehicle draws nothing');
   const state = jobState(fire), before = JSON.stringify(state);
   view.update({scene, player, camera, state, flags:on});
   assert.equal(player.visible, false, 'while the truck loads, no sports car is drawn');

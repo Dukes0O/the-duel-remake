@@ -5,3 +5,4 @@
 // src/sound-bank.js: RADIO-SOUNDS-WIRE imports this file into the bank once, and until then nothing plays these.
 export {RADIO_HOLDOUT_RULE_SOUNDS} from './radio-holdout-rule.js';
 export {GOODS_SOUNDS} from './goods.js';
+export {RADIO_HOLDOUT_HOME_SOUNDS} from './radio-holdout-home.js';
