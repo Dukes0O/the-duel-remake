@@ -86,6 +86,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['earned-cars'], paths:['src/earned-cars-ui.js','src/unlock-vehicles.js']},
   {prefixes:['skin-waste'], paths:['src/paint-finish-look.js','src/vehicle-paint.js','src/paint-presets.js']},
   {prefixes:['far-rain'], paths:['src/render/','src/scene-lighting.js']},
+  // FAR-REGION: the first look at the Far Side and its join.
+  {prefixes:['far-region'], paths:['src/world/far-side/','public/assets/models/wasteland/far-side/']},
   // OPEN-LOOK-RATS-NEST: a look scenario of the open Scablands runs when its look file or the QA page's stand changes.
   {prefixes:['look-rats-nest'], paths:['src/world/open/looks/rats-nest-look.js','tools/open-look-stand.js']},
   {prefixes:['look-wall-town'], paths:['src/world/open/wall-town-bell-rule.js',

@@ -98,6 +98,9 @@ export const FEATURE_STATES = Object.freeze({
   'far-rain': 'dev',
   // FAR-JOBS-1: the first three Far Side jobs. Pure rules first; story integration follows.
   'far-jobs': 'dev',
+  // FAR-REGION: the Far Side as a region through the tunnel under The Teeth (docs/board/cards/FAR-REGION.md), and the dev
+  // drive there from the yard. Off in the game; with it off the Scablands and every replay are as they were.
+  'far-side-open': 'dev',
   // The Wasteland town and its shop finishes are still in development.
   'wasteland-town': 'dev',
   'wasteland-cars': 'dev',

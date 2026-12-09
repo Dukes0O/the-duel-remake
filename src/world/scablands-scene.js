@@ -35,6 +35,7 @@ import {furnaceSighting, hotDeliveryGlass, FURNACE_GLASS} from './jobs/furnace-s
 import {BED_MIST, bedMistCorners, BRIDGE_ASH, bridgeAshFall} from './jobs/ember-rule.js';
 import {createGlassPatchMaterial, createGlassBeam, createMistMaterial, createMistGeometry, createAshFall} from './ember-ways-look.js';
 import {createTheWhitesScene} from './the-whites-scene.js';
+import {createFarSideScene, farSideDrawnFeet} from './far-side/far-side-scene.js';
 import {createScrapWear,createFlameMaterial,createSmokeMaterial,createGroundGlowMaterial,createSparks,createCinderArc,createGroundShade,createDustTrail} from './scrap-look.js';
 import {createTinTownGate,TIN_TOWN_GATE,tinTownDoorPose} from './tin-town-gate.js';
 import {createTinTownShacks,createTinTownChimneySmoke} from './tin-town-shacks.js';
@@ -649,6 +650,10 @@ export function createScablandsScene(course,options={}){
   let townDraw=null,townRoads=null,townRoadMaterial=null,townLife=null,townFx=null,townArt=null,townArtLibrary=null,townArtReplan=null,townLifeClock=0,townOutposts=null,townVane=null,townSeconds=0,lifeTown=null,lifeFireKey='';
   let whites=createTheWhitesScene({openMarks,loadAsset});
   if(whites)group.add(whites.group);
+  // FAR-REGION: the Far Side, on a course that has it open (src/world/far-side/far-side-step.js). Its land is shown only while the
+  // player is in it, and then the Scablands' own ground is not (see `sync`).
+  const farSide=course.farSide===true?createFarSideScene({tunnels:course.groundTunnels,loadAsset}):null;
+  if(farSide)group.add(farSide.group);
   const townLayout=getScablandsTownLayout();
   const addTown=async()=>{
     if(!townLayout)return;
@@ -1110,6 +1115,7 @@ export function createScablandsScene(course,options={}){
   registerSceneSystem(group,{
     animate(seconds){
       openLand?.animate(seconds);
+      farSide?.animate(seconds);
       if(bessRig&&bessEffects){
         bessWear.follow(bessRig);
         // Her wheels turn by the distance she has gone, and the dust behind them thickens with her speed.
@@ -1162,6 +1168,7 @@ export function createScablandsScene(course,options={}){
       const worldJob=state?.arena?.mode==='world-job'?state.arena.worldJob:null;
       if(things)things.setFallen(course.fallenFenceIds);
       if(locate(state)){
+        if(farSide){const inFar=farSide.update(here.x,here.z);near.mesh.visible=far.visible=!inFar;}
         ironLine?.update(worldJob?.ironLine,here,presentationDt);
         deckTown?.update(worldJob?.deckTown,here,presentationDt);
         placeNearGround(here.x,here.z);things?.update(here.x,here.z,worldJob?.open?.parts.sites?.clearings);tracks?.update(here.x,here.z);
@@ -1577,7 +1584,7 @@ export function createScablandsScene(course,options={}){
     storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
-    things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
+    things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();farSide?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();
     group.traverse(node=>{if(node.geometry)geometries.add(node.geometry);for(const material of [].concat(node.material||[]))materials.add(material);});
     for(const geometry of geometries)geometry.dispose();
@@ -1589,6 +1596,7 @@ export function createScablandsScene(course,options={}){
   // The road net, the gorge and the crossings are drawn in pieces built as the player nears them; a check or a picture can build them all.
   group.userData.roads=roads;group.userData.gorge=gorge;group.userData.crossings=crossings;group.userData.stepsWay=stepsWay;
   group.userData.drawnFeet=createScablandsDrawnFeet({near,gorge,riverField,course,roads});
+  if(farSide)group.userData.drawnFeet=farSideDrawnFeet(group.userData.drawnFeet); // FAR-REGION: no shift where the Far Side is drawn
   group.userData.drawnGroundHeightAt=(x,z)=>getScablandsIronLine()&&IRON_GROUND_PATCHES.some(p=>Math.abs(x-p.x)<p.halfX&&Math.abs(z-p.z)<p.halfZ)?
     scablandsSurfaceHeightAt(x,z)+.025:scablandsGroundEdit.siteGround?.hasChunkAt(x,z) ?
     scablandsGroundEdit.heightAt(x,z) + .035 :
