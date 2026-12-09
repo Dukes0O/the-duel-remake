@@ -141,7 +141,7 @@ const havens = () => ({
 });
 
 // NIGHT-5-COLD-ENDING: the pot's glow for what it holds. One lump is a dull red; a full store is as bright as the kiln.
-export const potGlow = count => Math.min(.92, .2 + .1 * (count - 1));
+export const potGlow = count => Math.min(.92, .2 + .28 * (count - 1));
 const capital = words => words[0].toUpperCase() + words.slice(1);
 const takeTo = (count, haven) => 'Take ' + potEmbers(count) + ' to ' + haven.name + '.';
 const reached = (count, haven) => capital(potEmbers(count)) + ' reached ' + haven.name + '.';
@@ -167,7 +167,7 @@ function coldEscape(chapter) {
     talk('cold-reserve', scenes.reserve, 'cold-arrive', {sceneLight: lamp(from),
       chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)], pose(near(from, 0, 4), from))}),
     {id: 'cold-arrive', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 4,
-      what: reached(count, haven), pot: point, potHeat: potGlow(count), sceneLight: lamp(point),
+      what: reached(count, haven), pot: point, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(point),
       camera: cut(raise(near(point, 1.8, -4), 1.6), raise(point, .9)),
       // The car is left behind the camera: the road ended on the pot's own spot, and a car burning from its damage there
       // read as a bonfire standing on the one ember.
@@ -182,7 +182,7 @@ function retellColdRoad(chapter, job) {
   const count = coldRoadEmbers(chapter);
   for (const row of [...job.steps]) {
     if (row.id === 'cold-breakout') put(job, {...row, what: takeTo(count, haven)});
-    if (row.id === 'cold-arrive') put(job, {...row, what: reached(count, haven), potHeat: potGlow(count)});
+    if (row.id === 'cold-arrive') put(job, {...row, what: reached(count, haven), potHeat: potGlow(count), potEmbers: count});
   }
 }
 
@@ -217,7 +217,7 @@ function endingPicture(chapter) {
   const next = shared ? 'shared-road' : coldTown ? 'cold-road' : 'done';
   const scene = coldTown ? night5ColdTown(coldRoadEmbers(chapter))
     : coldNight ? night5ColdNight(finishLastNight(chapter).page.nights) : scenes[ending];
-  const fire = coldTown ? {pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter))}
+  const fire = coldTown ? {pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter)), potEmbers: coldRoadEmbers(chapter)}
     : coldNight ? {hearthEmbers: 1, pot: near(point, -.4, .55), potHeat: .92}
     : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)};
   return talk('last-picture', scene, next, {...fire,

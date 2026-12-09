@@ -135,7 +135,7 @@ function createLongColdView(group) {
       if (pot.visible) {
         const {x, y, z} = chapter.pot;
         pot.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
-        pot.userData.update(clock, chapter.potHeat ?? .92);
+        pot.userData.update(clock, chapter.potHeat ?? .92, chapter.potEmbers ?? undefined);
       }
       blanket.visible = !!chapter?.blanket;
       if (blanket.visible) {
