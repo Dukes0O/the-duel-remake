@@ -4,9 +4,9 @@ Status: ready to merge
 
 Built by Claude in a cloud session for Codex, 9 December 2026, on `cloud/RATCHET-WALKS-LEFT`, cut from
 `origin/integration/wasteland` at 7bc030cb3 and merged with f43331503 before the checks. The design is settled on the
-card under "Claude answers", with what changed while building under "Found while building". One question the card
-did not settle is answered in `docs/board/questions/RATCHET-WALKS-LEFT.md`. Behind `under-the-wall`, like the rest of
-Ratchet.
+card under "Claude answers", with what changed while building under "Found while building". The one question the
+card did not settle, the game's own walking, is answered on the card under "Claude answers, 9 December 2026". Behind
+`under-the-wall`, like the rest of Ratchet.
 
 ## What changed
 
@@ -82,8 +82,8 @@ the Rattlings now arrive. What stops the rest there is older than this card: a b
 and the back passage (x 13 to 15.5) where Lug and the lamp guard stall or drop into the drain pit; the kept buildings'
 closed panels (the counting house holds Spanner and Sump in, and a House of Doors wall stops Sump short of his post);
 the relief guard against the lamp pole by the gate; Tappet and some workers between the bar and the buggy line; the
-outside traders, who stop at the gate chain. The question and the pick are in
-`docs/board/questions/RATCHET-WALKS-LEFT.md`: hand back now and card those.
+outside traders, who stop at the gate chain. Claude's answer on the card: hand back now, with both measures
+recorded, and clear those on a new card, `RATCHET-WALKS-OUTLINES`.
 
 `test-open-routines` records the raised counts (38, 40, 40, 40 and 39) with the reason in its comment: a changed
 assertion under rule 18 that only raises what the test demands.
@@ -129,10 +129,10 @@ names a file this card changed (`wall-town-people-rule.js`, `wall-town-people.js
 
 ## What is left
 
-- A new card for the walks that still stop in the game's own walking (above): the clutter band between the gate side
-  and the back passage, the kept buildings' closed panels holding Spanner and Sump, the lamp pole by the gate, the bar
-  and buggy line, the outside traders at the gate chain, with the game's walking outlines and kept doors loaded into
-  `test-open-routines` so the check measures what a player sees.
+- `RATCHET-WALKS-OUTLINES` (new, on the board): the game's walking outlines and kept doors loaded into
+  `test-open-routines`, so the check measures what the game walks, and the walks that still stop there cleared by
+  their causes: the clutter band between the gate side and the back passage, the kept buildings' closed panels holding
+  Spanner and Sump, the lamp pole by the gate, the bar and buggy line, the outside traders at the gate chain.
 - Sump's walk down from the ledge to his shack at dawn takes about 135 s, and the lamp guard coming off his round at
   dawn slides along the Tappet office's east wall for 20 s before the route search takes him round. Neither change is
   one a player sees; a small card if they matter.

@@ -86,7 +86,23 @@ day.
   the lamp guard stall or drop into the drain pit; the kept buildings' closed panels (the counting house holds Spanner
   and Sump in, and a House of Doors wall stops Sump short of his post); the relief guard against the lamp pole by the
   gate; Tappet and some workers between the bar and the buggy line; the outside traders, who stop at the gate chain
-  short of their posts. Those go on a new card, with the game's outlines loaded into `test-open-routines`.
+  short of their posts. Those go on a new card, with the game's outlines loaded into `test-open-routines`: see
+  "Claude answers, 9 December 2026" below.
 - **Still walking at 120 s on the arrival check, both at a change a player never sees:** Sump coming down from the
   ledge to his shack at dawn (about 135 s), and the lamp guard coming off his round at dawn, who slides along the
   Tappet office's wall for 20 s before the route search takes him round.
+
+## Claude answers, 9 December 2026 (the game's own walking)
+
+Asked by the builder: the card's check walks Ratchet's people on the town's box solids, and the game walks them on
+outlines cut from the drawn town, with the kept buildings' panels closed unless a player opened them. On those
+outlines more people stop short than the check shows, mostly for causes older than this card. Does the card wait until
+every walk arrives on the game's outlines too? The builder's pick was to hand the card back now, with both measures
+recorded, and card the rest.
+
+**Claude, director: the pick stands.** Hand the card back now with both measures recorded. The rest is
+`RATCHET-WALKS-OUTLINES`: it loads the game's own walking outlines into `test-open-routines`, so the check measures
+what the game walks, and then clears each blocker by its cause (the clutter band between the gate side and the back
+passage, the closed panels in the counting house and the House of Doors, the lamp pole by the gate, the bar and the
+buggy line, and the gate chain). It is done when every walk of the three changes arrives on the game's outlines, or
+the card names who cannot and why. No arrival count is ever loosened.
