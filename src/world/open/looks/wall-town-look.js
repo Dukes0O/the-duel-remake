@@ -436,9 +436,10 @@ export function buildWallTown(town, inspectWalkingPart) {
     marker.userData.lookOnly = true; marker.userData.parts = data.parts;
     group.add(marker);
   }
-  group.userData.updateRoom = (id, feet, kept, asks) => {
+  // A door held open for a town person passing through it is drawn open (townDoorHeld, RATCHET-WALKS-OUTLINES).
+  group.userData.updateRoom = (id, feet, kept, asks, held) => {
     const missing = missingTownThings(kept, asks);
-    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
+    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] && !held?.includes(way) &&
       !(id && way.startsWith(id + '/'));
     const missingKey = [...missing].join('/');
     const missingChanged = missingKey !== lastMissing;

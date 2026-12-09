@@ -49,7 +49,10 @@ export const WALL_TOWN_PEOPLE = Object.freeze([
   // Lug keeps the east end of the gate yard by day, beside the passage round the Nest and clear of its walkers, and
   // drinks at the seat by the street door, so that his walk to the bar and back fits in the time (RATCHET-WALKS-LEFT).
   row('lug', 'Lug', 'road-rat-lookout', post('gate-yard', 8, 22), bar(8), home(3, 0)),
-  row('sump', 'Sump', 'sump', post('sump-shack', -13, -6), post('house-of-doors', 138, 65, 'stand', 8), post('house-of-doors', 138, 65, 'stand', 8)),
+  // Sump stands on his porch in front of the House of Doors' first door, on the stair side of its open leaf: in front of
+  // the middle door, the leaf of the first stood across the porch between him and the stair, and he could neither reach
+  // his place at dusk nor leave it at dawn (RATCHET-WALKS-OUTLINES).
+  row('sump', 'Sump', 'sump', post('sump-shack', -13, -6), post('house-of-doors', 131.5, 65, 'stand', 8), post('house-of-doors', 131.5, 65, 'stand', 8)),
   ...Array.from({length: 5}, (_, i) => row('rattling-' + (i + 1), 'A Rattling', 'wim',
     children(i + 1), roofEdge(i, 'sit'), sleep('rattlings-den', 56 + i * 1.5, -41, 3.6))),
   // Worker 5 drinks at the seat Lug had before (RATCHET-WALKS-LEFT).
@@ -65,7 +68,9 @@ export const WALL_TOWN_PEOPLE = Object.freeze([
   // Bar seat 20 is worker 1's place by the band, so the back guard drinks at seat 19.
   row('ratchet-back-guard', 'A guard', 'road-rat-lookout', post('back-door', 26, -16), bar(19), home(4, 0)),
   row('ratchet-stores-guard', 'A guard', 'road-rat-lamp', post('stores-gate', 84, 14), post('pie', 150, -15), post('round', 84, 14)),
-  row('ratchet-relief-guard', 'A guard', 'road-rat-lookout', post('gate-yard', -8, 33), post('gate', -39, 29), post('chain-hut', -33, 35, 'sit')),
+  // The relief guard's day place is under the gate yard's lamp, on the side away from the gate: at (-8, 33), beside the
+  // pole, he caught its corner walking out to the gate at dusk and stood there (RATCHET-WALKS-OUTLINES).
+  row('ratchet-relief-guard', 'A guard', 'road-rat-lookout', post('gate-yard', -8, 31.5), post('gate', -39, 29), post('chain-hut', -33, 35, 'sit')),
   row('ratchet-lamp-guard', 'A guard', 'road-rat-lamp', post('gate-yard', -4, 33), post('back-door', 26, -16), post('round', 26, -16)),
 ]);
 

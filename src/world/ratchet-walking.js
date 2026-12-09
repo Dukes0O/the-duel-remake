@@ -38,13 +38,15 @@ export function installRatchetWalking(grid, job, initialClosed) {
       priorKept = kept;
       priorAsks = asks;
     }
+    // A kept door held open for a town person passing through it (townDoorHeld in wall-town-people-rule.js).
+    const held = job.open?.parts?.people?.doorsHeld;
     const nestPresent = job.open?.parts?.sites?.marketSites !== false && stageOf(world,'rats-nest') === 'den';
     return nearby.filter(s => {
       const id = s.walkState;
       if (id === 'gate-latch') return visit?.chainClosed ?? initialClosed;
       if (id === 'pen-chair') return !!visit?.notice?.bell?.inPen;
       if (id === 'nest') return nestPresent;
-      if (id.endsWith('/panel')) return !kept?.openings?.[id.slice(0,-6)];
+      if (id.endsWith('/panel')) return !kept?.openings?.[id.slice(0,-6)] && !held?.includes(id.slice(0,-6));
       return !missing.has(id);
     });
   }};
