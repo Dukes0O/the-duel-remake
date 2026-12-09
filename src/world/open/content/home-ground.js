@@ -115,6 +115,7 @@ export const HOME_KEEPER_WORDS = Object.freeze({
     noTower: "Nothing could shoot at the {side} side, so a tower near it would have thinned the riders out before the fence.",
     secondTower: "A second tower would give Rook and me somewhere to shoot from, so build one and we will use it.",
     well: "Nothing got past us this time, so keep the tin braced and the tank full.",
+    lost: "The Rats got through in the end, so put timber in every side of the fence and keep the tank full.",
   }),
   leader: "the Rats' leader",
   warPartyNoLug: "The Rats have a war party out. They'll be back soon, and the Rats' leader will bring the last of them.",

@@ -801,8 +801,9 @@ export const homePart = {
         if (view.homeRadio && stepped.raid.saw && !stepped.raid.test && stepped.raid.outcome !== 'left') {
           const line = afterRaidLine(record, stepped.raid);
           requests.push(say('raid-keepers/' + stepped.raid.id, keeperName(record, line.id) + ': “' + line.text + '”'));
-          if (stepped.raid.outcome === 'won' && stepped.raid.waves > 1 && !stepped.raid.hand &&
-              !world.ledger.marks.includes(HOME_KEEPERS.marks.graduated)) next.graduation = {id: stepped.raid.id};
+          // Each raid settles it: a pending carry from an earlier raid is dropped unless this one qualifies too.
+          next.graduation = stepped.raid.outcome === 'won' && stepped.raid.waves > 1 && !stepped.raid.hand &&
+            !world.ledger.marks.includes(HOME_KEEPERS.marks.graduated) ? {id: stepped.raid.id} : null;
         }
         next.raid = null;
       }

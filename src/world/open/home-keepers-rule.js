@@ -104,8 +104,9 @@ export function stepKeepers(home, raid, view, step, seconds, previous) {
     if (!ready) continue;
     const reach = K.hitMetres + (post.kind === 'tower' ? K.towerFoot : 0);
     if (live.some(row => gap(row.position, post.at) <= reach)) {
+      // A keeper who has got up once and is hit again sits down for the rest of the raid, and says nothing more.
       keepers.winded[post.id] = {at: seconds, upAt: view.homeVan && !keepers.gotUp[post.id] ? seconds + K.upSeconds : null};
-      events.push({type: 'homeKeeperWinded', id: post.id, kind: post.kind});
+      if (!keepers.gotUp[post.id]) events.push({type: 'homeKeeperWinded', id: post.id, kind: post.kind});
     }
   }
   riders = crossbow(home, raid, view, posts, seconds, previous, riders, events, keepers, works);
@@ -205,7 +206,7 @@ export function noteSaw(raid, before, after, events) {
 }
 
 // One line after a raid, from the cause the rule saw first: a tin panel that fell, a keeper winded, a dry tank, a post
-// with no piece to hold, a side no tower reached, and else a raid that went well. `id` is the keeper whose post it is about.
+// with no piece to hold, a side no tower reached, and else a raid that went well (or, if it was lost, one that needed more timber). `id` is the keeper whose post it is about.
 export function afterRaidLine(home, raid) {
   const saw = raid.saw ?? {}, posts = keeperPosts(home);
   const tin = (saw.fell ?? []).find(row => row.level !== 2);
@@ -221,7 +222,7 @@ export function afterRaidLine(home, raid) {
     if (entry && !towers.some(post => gap(post.at, entry) <= (post.tower.level === 2 ? HOME_BRACING.crossbowReach : HOME_CROSSBOW.reach)))
       return {id: 'finch', text: WORDS.after.noTower.replace('{side}', side)};
   }
-  return {id: 'finch', text: WORDS.after.well};
+  return raid.outcome === 'lost' ? {id: 'finch', text: WORDS.after.lost} : {id: 'finch', text: WORDS.after.well};
 }
 
 // ---- The carry -----------------------------------------------------------------------------------------------------

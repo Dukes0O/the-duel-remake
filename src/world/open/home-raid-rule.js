@@ -397,7 +397,8 @@ export function fireHomeTower(home, raid, view, seconds, previousSeconds) {
       player.y >= scablandsSurfaceHeightAt(post.x, post.z) + homeTowerHeight(tower) - .3);
   const lamps = !raid.collectionTarget ? homeLampPoints(home, view.partOfDay) : [];
   const night = !raid.collectionTarget && view.partOfDay === 'dark';
-  if (tower && !raid.test && !occupied) {
+  // RADIO-HOME-KEEPERS: a winded Finch sits down and does not shoot.
+  if (tower && !raid.test && !occupied && !raid.keepers?.winded?.finch) {
     const shots = Math.floor(seconds / HOME_CROSSBOW.seconds) - Math.floor(previousSeconds / HOME_CROSSBOW.seconds);
     for (let n = 0; n < shots; n++) {
       const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat &&

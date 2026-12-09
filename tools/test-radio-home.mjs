@@ -12,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 import {probeHome, keeperHome, KEEPER_FOLK, playHomeRaid, measureHome} from './holdout-home-player.mjs';
 import {keeperPosts, stepKeepers, newKeepers, noteSaw, afterRaidLine, carryAt, carryOver, keeperFigures, blindOf, sideOf,
   KEEPER_CUES} from '../src/world/open/home-keepers-rule.js';
-import {startHomeRaid, stepHomeRaid, raidSideName, openHomeSitting} from '../src/world/open/home-raid-rule.js';
+import {startHomeRaid, stepHomeRaid, raidSideName, openHomeSitting, fireHomeTower} from '../src/world/open/home-raid-rule.js';
 import {HOME_KEEPERS as K, HOME_CROSSBOW} from '../src/world/open/content/home-folk.js';
 import {HOME_KEEPER_WORDS as WORDS, HOME_CUES, HOME_TANK} from '../src/world/open/content/home-ground.js';
 import {keepersLookRows} from '../src/world/open/looks/home-keepers-look.js';
@@ -121,7 +121,7 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
   same(step(full, raidOf([buggy]), 20).raid.riders[0].health, 100, 'but never a car');
   same(step(full, raidOf([rider('far', 'bike', aside(at, 30))]), 20).raid.riders[0].health, 100, 'and nothing beyond the stream');
   const again = step(fired.home, {...fired.raid, riders: [bike, rider('next', 'bike', aside(at, 5))]}, 21);
-  same(again.raid.riders[1].health, 100, 'it fires every 8 s, not before');
+  same(again.raid.riders[1].health, 100, `it fires every ${K.cannon.seconds} s, not before`);
   same(step(again.home, again.raid, 28.2).raid.riders[1].health, 0, 'and again after them');
   const low = lit => ({...full, builds: full.builds.map(row => row === tank ? {...row, litres: lit} : row)});
   const quarter = HOME_TANK.litres * K.cannon.keep;
@@ -147,7 +147,7 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
   same(Object.keys(step(full, raidOf([rider('far', 'buggy', aside(at, 40))]), 20).raid.keepers.blind), [], 'nor a buggy beyond 26 m');
   same(blindOf(thrown.raid, 'buggy', 22.9)?.yaw, 1.2, 'the buggy is blind until 23 s');
   same(blindOf(thrown.raid, 'buggy', 23), null, 'and sees again then');
-  same(step(thrown.home, thrown.raid, 21).raid.keepers.basket, K.thrower.basket - 1, 'the growers throw every 8 s');
+  same(step(thrown.home, thrown.raid, 21).raid.keepers.basket, K.thrower.basket - 1, `the growers throw every ${K.thrower.seconds} s`);
   same(Object.keys(step(full, raidOf([buggy], {keepers: {...newKeepers(), basket: 0}}), 20).raid.keepers.blind), [], 'and stop when the basket is empty');
   // A blind buggy drives straight on: through the real raid step it keeps its heading and does not turn for the coop.
   const raid = startHomeRaid(full, 3, false, 'medium');
@@ -168,6 +168,10 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
   same(hit.events.filter(event => event.type === 'homeKeeperWinded').map(event => event.id), ['slack'], 'and the part is told once');
   same(Object.keys(step(full, raidOf([clear]), 20).raid.keepers.winded), [], 'a rider 5 m off does not');
   same(step(hit.home, hit.raid, 20.2).events.filter(event => event.type === 'homeKeeperWinded'), [], 'he is not winded twice');
+  const finchPost = post(full, 'finch').at, finchHit = step(full, raidOf([rider('onfinch', 'buggy', aside(finchPost, 1.5))]), 20);
+  same(finchHit.raid.keepers.winded.finch.at, 20, 'Finch is winded like the rest');
+  const every = HOME_CROSSBOW.seconds, loosed = raid => fireHomeTower(full, raid, view(), every + .01, every - .01).events.some(event => event.cue === HOME_CUES.crossbow);
+  ok(loosed({...finchHit.raid, keepers: newKeepers()}) && !loosed(finchHit.raid), 'and a winded Finch looses no bolt, where one on his feet does');
   const van = step(full, raidOf([touching]), 20, {homeVan: true});
   same(van.raid.keepers.winded.slack.upAt, 20 + K.upSeconds, 'with Dot\'s van he gets up five seconds later');
   const up = step(van.home, {...van.raid, riders: [clear]}, 20 + K.upSeconds + .1);
@@ -248,6 +252,7 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
   same(afterRaidLine(noTank, raidWith({saw: {came: []}})).id, 'mr-penny', 'or no tank at all');
   same(afterRaidLine(keeperHome(probe, {second: false}), raidWith({saw: {came: []}})), {id: 'wren', text: WORDS.after.secondTower}, 'then a second tower wanted');
   same(afterRaidLine(full, {...covered, saw: {came: [sideName]}}), {id: 'finch', text: WORDS.after.well}, 'a raid that went well says so');
+  same(afterRaidLine(full, {...covered, outcome: 'lost', saw: {came: [sideName]}}), {id: 'finch', text: WORDS.after.lost}, 'but a lost raid with no other cause asks for more timber');
   same(afterRaidLine(full, raidWith({saw: {came: [sideName]}, entry: groundPoint(0, 0)})).text, WORDS.after.noTower.replace('{side}', sideName),
     'a side that no tower reached is the next cause');
   same(afterRaidLine(full, raidWith({saw: {came: ['west']}, holdout: {place: {approaches: [{id: 'west', entry: post(full, 'rook').at}]}}, side: 0})).text,

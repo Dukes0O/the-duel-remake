@@ -3,6 +3,11 @@
 Claude (the radio's fight lane), 9 December 2026. Each pick is already in the card's Design, and the build goes on
 with it. The director can change any of them.
 
+**Director: all picks stand, 9 December 2026.** Two notes came with the answer. When the dog is built, its bark becomes
+one more warning for Slack and does not replace the mast call (row 1). If Easy at War party falls out of 55 to 70
+once the keepers stand, the keepers are tuned and never the raid's own numbers, and both measurements go in the change
+note (row 12).
+
 1. **No dog stands at Home Ground.** The card has Slack shut the gate "when the dog barks". Home Ground has no dog in
    the code, only in its plan. Pick: Slack shuts the gate from the warning (Hetty's mast call, later the lookout's) or,
    with none, 15 s into the raid, and the dog joins this row when it is built.
@@ -33,3 +38,17 @@ with it. The director can change any of them.
 12. **The measurement.** The card wants Easy at War party still between 55 and 70 with the steady player and keepers at
     post, and the keepers alone, with a braced fence, at a third or more. Pick: measure first, tune the keepers'
     numbers before the heart's bar, and report both honestly in the change note.
+13. **The 55 to 70 band cannot be held with Finch at post.** Raised by Claude after the measurement, 9 December 2026.
+    The card asks for Easy at War party at 55 to 70 of 100 with the steady player and every keeper at post, and for the
+    keepers alone with a braced fence at a third or more. The measured figures are in the change note. Finch's tower as
+    already built takes the steady player from 61 to 80 on its own, before any keeper this card adds, and every keeper
+    added after Finch lifts it further. The keepers alone can reach a third only through the crossbows (Finch, Rook and
+    Wren), and the same crossbows are what lift the player. The heart's bar was swept from 285 down to 70 and the two
+    numbers moved together (the player from 98 to 67, the keepers alone from 33 to 28), so the bar cannot reconcile
+    them either, and the director ruled the raid's own numbers out. Pick: the keepers are tuned as far as they can go
+    (the cannon and the thrower fire every 6 s, which takes the keepers alone from 33 to 42 and the player from 98 to
+    95), the test keeps the card's band as written and so fails on the steady-player figure, and the card does not
+    merge until Kyle chooses one of: (a) the band applies to a ground with no keeper moved in, where it holds (61); (b)
+    the band moves up to the measured figure for a ground with every keeper at post; or (c) a card for a heavier Easy
+    War party raid for grounds with keepers, which the director has to allow, since it changes the raid's numbers.
+    Claude recommends (a) with (c) as the next card.
