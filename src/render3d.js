@@ -1530,6 +1530,7 @@ export function attachRenderer(host, app) {
     }
     trackKitsOf(world)?.update({high,position:camera.position,camera,state:menu?{status:'menu'}:st});
     if(farRain.update({app,state:menu?null:st,course,camera,renderer,dt})){sceneRevision++;ambientShading.refresh();}
+    world?.userData?.farSideRain?.(menu?0:farRain.levels.fall); // FAR-REGION: rain rings on the Far Side's water
     quality.update(high,adaptiveResolution.scale);host.dataset.ambientShading=String(ambientShading.enabled);
     const ratio=renderer.getPixelRatio();
     const metricsChanged=metricRevision!==sceneRevision||metricEnvironment!==scene.environment||metricQuality!==ambientShading.enabled||metricRatio!==ratio||metricMenu!==menu||metricCamera!==app.cameraMode||metricFootCamera!==`${!!st.onFoot}:${app.footCameraMode}`||metricMood!==app.lightingMood||metricInspection!==app.inspectionCamera||metricCar!==carKey;

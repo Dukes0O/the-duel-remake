@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {FAR_JOIN} from './far-side-join.js';
 import {FAR_LAND, FAR_RIVER, FAR_TRACK, farSideHeightAt, farTrackDistance, inLongBottom, nearestOnLine, onTheTeeth} from './far-side-land.js';
-import {createFarGroundMaterial, createFarWaterMaterial, createMouthVeil, loadFarGroundPhotos, mouthVeilOpacity} from './far-side-look.js';
+import {createFarGroundMaterial, createFarWaterMaterial, createMouthVeil, FAR_WATER, loadFarGroundPhotos, mouthVeilOpacity} from './far-side-look.js';
 import {FAR_SIDE_REGION, farSideWorldHeightAt, inFarSide} from './far-side-region.js';
 import {FAR_KIT, PORTAL_ARCH} from './far-side-kit.js';
 
@@ -247,6 +247,7 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   const water = createFarWaterMaterial();
   const river = new THREE.Mesh(riverGeometry(), water.material); river.name = 'Far Side river';
   const pond = new THREE.Mesh(pondGeometry(), water.material); pond.name = 'The Top Pond';
+  river.renderOrder = pond.renderOrder = FAR_WATER.renderOrder;
   land.add(river, pond);
 
   // The veils at the bore's two mouths, a few metres in, across the bore (which falls 1 in 10 going south).
@@ -348,7 +349,9 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   }
   group.userData.assetStatus = 'loading'; group.userData.loadErrors = [];
   update(NaN, NaN);
-  return {group, land, scablandsSide, ready, update, animate, join, dispose, isInside: () => inside,
+  // How hard rain falls on the water (0 to 1), from the rain view each frame: the rings spread only while it rains.
+  const rain = level => water.rain(level);
+  return {group, land, scablandsSide, ready, update, animate, join, rain, dispose, isInside: () => inside,
     veilOpacity: () => veils[joinTo]?.material.opacity ?? 0};
 }
 
