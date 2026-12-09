@@ -1,4 +1,4 @@
-// DAY-3-BRIDGE-FIGHT: the run of an Ash rider car on a Day 3 road (docs/board/cards/DAY-3-BRIDGE-FIGHT.md, "Settled").
+// DAY-3-BRIDGE-FIGHT: the run of an Ash rider car on a Day 3 road (docs/story/day-3-bridge-fight.md, "Settled").
 // A rider the player has not touched goes for Bess. The first hit turns it on the player's car: it charges the car, pulls
 // back along the road and comes again, until its run is over. Then it leaves the road, off the deck first. These are the
 // rules; the arena moves the rider (src/arena/modes/world-job.js).
