@@ -14,19 +14,20 @@
 //   {vehicle      'car', 'flatbed' or null (a machine with no room), the vehicle being driven or left standing
 //    heading      that vehicle's heading
 //    landedDrop   the drop in metres of a landing on this step, or 0
+//    waterDepth   how deep the water under the vehicle is, 0 to 1 (a wash clears the yolk)
 //    burning      the car is alight (the flamer's burning effect)
 //    blasts       [{id, x, z}] the blasts the land has seen (a rocket's, a bomb's, a mortar's)
 //    timberEggs   eggs the Timber Road holds back from the store
 //    homeBusy     Home Ground offers the tap for a load of its own here; homeRun: its Timber Road run or a raid is on
 //    hail         a passing group can be hailed with the tap; mission: a storyline's mission is running}
 // What it leaves for the drawing, the HUD, the flatbed's weight, the car's pull and the checkpoints (they only read it):
-//   on, loads, vehicle, driving, pose {x, z, yaw}, prompt, splash {left, seconds, seed} or null, loadKg (on the flatbed), pull,
-//   partsAboard
+//   on, loads, vehicle, driving, pose {x, z, yaw}, prompt, splash {left, seconds, seed} or null, yolk {seed, bursts, vehicle}
+//   or null, loadKg (on the flatbed), pull, partsAboard
 import {controlKey} from '../../../control-text.js';
 import {readableHome} from '../home-rule.js';
 import {TRADE, TRADE_CUES, TRADE_GOODS, TRADE_WORDS} from '../content/trade-goods.js';
-import {applyTap, crackEggs, cracksEggs, drumShove, drumsHit, nextMode, partsAboard, ridingIn, splashes, tapAction,
-  tradeLoadKg, tradePull, wreckBoxes} from '../trade-rule.js';
+import {applyTap, crackEggs, cracksEggs, drumShove, drumsHit, landYolk, nextMode, partsAboard, ridingIn, splashes,
+  tapAction, tradeLoadKg, tradePull, washesOff, wreckBoxes} from '../trade-rule.js';
 
 const words = (key, fill = {}) => TRADE_WORDS[key].replace(/\{(\w+)\}/g, (_, name) =>
   name === 'key' ? controlKey('play', 'interact') : String(fill[name] ?? ''));
@@ -36,7 +37,7 @@ const say = (key, text) => ({type: 'say', lineId: 'open/trade/' + key, text});
 const SET_DOWN_AFTER = 1;
 
 function fresh(blasts) {
-  return {on: true, loads: [], serial: 0, down: false, held: null, mode: 'pack', stopped: 0, prompt: '', splash: null,
+  return {on: true, loads: [], serial: 0, down: false, held: null, mode: 'pack', stopped: 0, prompt: '', splash: null, yolk: null,
     blastSeen: Math.max(0, ...blasts.map(blast => blast.id)), fights: [], vehicle: null, pose: null,
     loadKg: 0, pull: 1, partsAboard: false};
 }
@@ -97,10 +98,16 @@ export const tradePart = {
       }
     }
 
-    // Eggs: a big jump splashes the windscreen; a hard landing or a knock cracks a quarter of each crate.
+    // Eggs: a big jump bursts them over the vehicle and its windscreen; a hard landing or a knock cracks a quarter of
+    // each crate. Water deep enough washes the yolk off.
+    if (driving && washesOff(next.yolk, trade.waterDepth)) {
+      next.yolk = null;
+      requests.push(say('washed', TRADE_WORDS.washed));
+    }
     const landedDrop = Number.isFinite(trade.landedDrop) ? trade.landedDrop : 0;
     if (driving && splashes(next.loads, driving, landedDrop)) {
       next.splash = {left: TRADE.splashSeconds, seconds: TRADE.splashSeconds, seed: next.serial * 7919 + (next.fights.length + 1) * 104729 + Math.round(landedDrop * 1000)};
+      next.yolk = landYolk(next.yolk, next.splash.seed, driving);
       events.push(cue(TRADE_CUES.splat));
     } else if (next.splash) {
       const left = next.splash.left - dt;

@@ -9,8 +9,12 @@
 //   mill's water wheel seen from the track across the river; Maud and Wick from the driver's seat; the Top Pond and its bank.
 //
 // The valley pictures are in the Far Side's rain, played to full through the rain's QA handle. The report is `far-region.json`
-// in the scenario's output folder; with FAR_REGION_SHEET=1 it also makes the sheet at docs/board/looks/far-region/round-1.jpg
+// in the scenario's output folder; with FAR_REGION_SHEET=1 it also makes the sheet at docs/board/looks/far-region/round-N.jpg
 // (JPEG, 500 KB at most).
+//
+// Round 2 (slice 2) adds the far mouth's fade after the join, from the driver's seat: at the join, part way through and
+// once it has cleared, each with the veil's darkness as the picture was taken. With FAR_REGION_BEFORE set to a folder of an
+// earlier round's pictures (the same names), the sheet sets each picture beside the earlier one, before and after.
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
@@ -20,7 +24,7 @@ import {FAR_SIDE_REGION} from '../../src/world/far-side/far-side-region.js';
 
 const A = RAIN_LOOK.arrival;
 const RAIN_FULL = Math.max(A.dropsFullAt, A.fallFullAt, A.greyFullAt, A.wetFullAt, A.puddlesFullAt, A.soundFullAt) + 5;
-const SHEET_ROUND = 1;
+const SHEET_ROUND = 2;
 
 // The valley's views: where the car stands in the Far Side's own frame, which way it faces (0 is south, +z) and the camera.
 export const VIEWS = Object.freeze([
@@ -55,15 +59,21 @@ async function hold(context) {
     window.__qaApp.duel.setInput({throttle: 0, brake: 1, steer: 0}); return true; })()`);
 }
 
+// How dark the veil over the mouth ahead is (1 at the join, 0 once cleared).
+const VEIL = `(() => { let v = 0; window.__render.scene.traverse(n => { if (/mouth veil$/.test(n.name) && n.visible) v = Math.max(v, n.material.opacity); }); return v; })()`;
+
 async function picture(context, name, extra = {}) {
+  const veil = await evaluate(context, VEIL);
   const file = await context.screenshot(name);
   const frame = await evaluate(context, `(() => { const info = window.__render.renderer.info, s = window.__qaApp.duel.state,
     p = window.__qaApp.duel.course.worldAt(s.s, s.lateral), c = window.__render.camera.position;
     const tunnels = window.__qaApp.duel.course.groundTunnels, bore = tunnels?.tubeAt(c, c.y, .6);
+    const host = document.querySelector('[data-frame-ms-p50]')?.dataset ?? {};
     return {draws: info.render.calls, triangles: info.render.triangles, at: {x: p.x, z: p.z, feet: s.groundHeight},
+      frame: {fps: Number(host.fps), msP50: Number(host.frameMsP50), cpuMsP50: Number(host.cpuRenderMsP50)},
       camera: {x: c.x, y: c.y, z: c.z, inBore: !!bore, floor: bore?.floor ?? null},
       join: s.farSideJoin ?? null, region: s.weatherRegion ?? null, ground: s.groundRegion ?? null}; })()`);
-  return {name, file, ...extra, ...frame};
+  return {name, file, ...extra, ...frame, veil: Math.round(veil * 100) / 100};
 }
 
 export async function run(context) {
@@ -112,6 +122,13 @@ export async function run(context) {
         report.pictures.push(await picture(context, `far-region-join-${moment}-${camera}`, {view: `join-${moment}`, camera,
           label: `${moment === 'before' ? 'Before' : 'Just after'} the join, ${camera === 'hood' ? 'driver’s seat' : 'chase camera'}`}));
         await persist();
+        // The far mouth's fade, from the driver's seat: part way through, and cleared.
+        if (moment === 'after' && camera === 'hood') for (const [stage, until] of [['part way', 'v < .7 && v > .15'], ['cleared', 'v === 0']]) {
+          await context.waitFor(`(() => { const v = ${VEIL}; return ${until}; })()`, `the veil ${stage}`, 60000);
+          report.pictures.push(await picture(context, `far-region-fade-${stage.replace(' ', '-')}`, {view: `fade-${stage}`, camera,
+            label: `The far mouth after the join, ${stage}`}));
+          await persist();
+        }
       }
     }
 
@@ -126,7 +143,8 @@ export async function run(context) {
       if (await evaluate(context, '!!window.__rain')) {
         await evaluate(context, `window.__rain.start('far-side')`);
         await evaluate(context, `window.__rain.advance(${RAIN_FULL})`);
-        await context.waitFor('(() => { const r = window.__rain.status(); return r.tiles === 0 || r.tilesReady === r.tiles; })()', 'the wet ground laid', 120000);
+        // The software browser draws the valley slowly, and the rain lays its wet ground a little each frame.
+        await context.waitFor('(() => { const r = window.__rain.status(); return r.tiles === 0 || r.tilesReady === r.tiles; })()', 'the wet ground laid', 600000);
       }
       await pause(1500);
       report.pictures.push(await picture(context, `far-region-${view.name}`, {view: view.name, camera: view.camera, label: view.label}));
@@ -141,15 +159,26 @@ export async function run(context) {
   }
 }
 
-// The sheet: every picture, three to a row, each named, as a JPEG of 500 KB or less.
+// The sheet: every picture named, as a JPEG of 500 KB or less. With an earlier round's pictures (FAR_REGION_BEFORE), each
+// picture that has one stands beside it, before then after, two pairs to a row; the pictures with none follow.
 async function makeSheet(context, rows) {
-  const cell = {width: 640, height: 360}, columns = 3, lines = Math.ceil(rows.length / columns);
-  await evaluate(context, 'window.__sheet = {images: []}');
+  const before = process.env.FAR_REGION_BEFORE || null, cells = [];
+  const veiled = row => row.view?.startsWith('fade') || row.view === 'join-after' && row.camera === 'hood' ? ` (veil ${row.veil.toFixed(2)})` : '';
+  const singles = [];
   for (const row of rows) {
+    const earlier = before ? join(before, `${row.name}.png`) : null;
+    const has = earlier ? await readFile(earlier).then(() => true, () => false) : false;
+    if (has) cells.push({file: earlier, label: `Round 1: ${row.label}`}, {file: row.file, label: `Round 2: ${row.label}${veiled(row)}`});
+    else singles.push({file: row.file, label: `${before ? 'Round 2: ' : ''}${row.label}${veiled(row)}`});
+  }
+  cells.push(...singles);
+  const columns = before ? 4 : 3, cell = before ? {width: 480, height: 270} : {width: 640, height: 360}, lines = Math.ceil(cells.length / columns);
+  await evaluate(context, 'window.__sheet = {images: []}');
+  for (const row of cells) {
     const base64 = (await readFile(row.file)).toString('base64');
     await context.evaluate(`(async () => { const image = new Image(); image.src = 'data:image/png;base64,${base64}'; await image.decode(); window.__sheet.images.push(image); return true; })()`);
   }
-  const names = rows.map(row => row.label);
+  const names = cells.map(row => row.label);
   const data = await evaluate(context, `(() => {
     const names = ${JSON.stringify(names)}, cell = ${JSON.stringify(cell)}, canvas = document.createElement('canvas');
     canvas.width = cell.width * ${columns}; canvas.height = cell.height * ${lines};
@@ -157,8 +186,9 @@ async function makeSheet(context, rows) {
     window.__sheet.images.forEach((image, index) => {
       const x = (index % ${columns}) * cell.width, y = Math.floor(index / ${columns}) * cell.height;
       g.drawImage(image, x, y, cell.width, cell.height);
-      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y + cell.height - 22, cell.width, 22);
-      g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(names[index], x + 8, y + cell.height - 7);
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x, y + cell.height - 22, cell.width, 22);
+      g.fillStyle = '#fff'; g.font = '13px sans-serif'; g.fillText(names[index], x + 8, y + cell.height - 7);
+      g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, cell.width - 2, cell.height - 2);
     });
     for (let quality = .86; quality >= .4; quality -= .06) {
       const url = canvas.toDataURL('image/jpeg', quality);
@@ -171,5 +201,5 @@ async function makeSheet(context, rows) {
   const folder = new URL('../../docs/board/looks/far-region/', import.meta.url);
   await mkdir(folder, {recursive: true});
   await writeFile(new URL(`round-${SHEET_ROUND}.jpg`, folder), buffer);
-  return {file: `docs/board/looks/far-region/round-${SHEET_ROUND}.jpg`, bytes: buffer.length};
+  return {file: `docs/board/looks/far-region/round-${SHEET_ROUND}.jpg`, bytes: buffer.length, before};
 }

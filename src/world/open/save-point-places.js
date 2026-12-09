@@ -36,7 +36,7 @@ const outpostPoints = OUTPOSTS_WORLD.map(outpost => {
   // can also be used as an arrival location.
   let approach;
   return row(outpost.id, outpost.name, 16, (_open, {flags}) => {
-    if (flags?.enabled('wasteland-town') !== true) return null;
+    if (flags?.enabled('story-choices') !== true) return null;
     if (!approach) {
       const {x, z, faces} = placeOutpost(outpost);
       const distance = Math.hypot(faces.x - x, faces.z - z) || 1;

@@ -359,7 +359,7 @@ export class Duel {
     const definition = laps === original.laps ? original : {...original, laps};
     this.course = new Course(definition, this.seed, {
       hiddenRoad: hiddenRoadInRace(this.featureFlags, s),
-      tunnelsEnabled: this.featureFlags.enabled('wasteland-town'),
+      tunnelsEnabled: this.featureFlags.enabled('the-dig'),
       muddyHollow: s.wastelandGateDiscovered === true,
       ...(this.deepProviders.length ? {deep:{providers:this.deepProviders,enabled:this.featureFlags.enabled('the-deep'),kit:this._deepKit,mode:s.mode,found:this._deepFound,qualifying:!!s.qualifying&&s.qualifying.phase!=='complete'}} : {}),
     });
@@ -647,7 +647,7 @@ export class Duel {
       (job?.groundTunnels || job?.steps?.some(step => step.kind === 'mesa-bore'));
     // FAR-REGION: a job that asks for the Far Side opens it, while far-side-open is on (src/world/far-side/far-side-step.js).
     const farSide = mode === 'world-job' && farSideWanted(this.featureFlags, venue, job);
-    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town') || !!mesaGround || farSide,
+    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('the-dig') || !!mesaGround || farSide,
       scablandsRealism: this.featureFlags.enabled('scablands-realism')});
     if (mesaGround && job.groundTunnels?.length) this.course.setGroundTunnels(job.groundTunnels);
     if (farSide) openFarSide(this.course);

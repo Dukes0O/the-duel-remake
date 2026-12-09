@@ -7,7 +7,8 @@ import { prepareHomeDrillControls } from '../src/arena/modes/home-ground.js';
 globalThis.cancelAnimationFrame ??= () => {};
 
 // TOWN-FIRE-JOB: the fire truck's own context, the car's keys with H holding the water.
-assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'lesson', 'photo', 'machine', 'firetruck']);
+// PAD-ARCADE-AND-PAUSE: the arcade's controls, for a go at a cabinet.
+assert.deepEqual(Object.keys(INPUT_CONTEXTS), ['car', 'menu', 'foot', 'heli', 'lesson', 'photo', 'machine', 'firetruck', 'arcade']);
 assert.equal(keyboardAction('firetruck', 'KeyH'), null, 'spray only has a held binding');
 assert.equal(heldInput('firetruck', 'spray', { KeyH: true }), true);
 assert.equal(heldInput('car', 'spray', { KeyH: true }), false, 'H never sprays in any other car');

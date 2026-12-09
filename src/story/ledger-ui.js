@@ -55,12 +55,22 @@ const DAY_3_MARK_LINES = Object.freeze({
   'ash-men-know-tunnel': 'The Ash Men know the tunnel under the mesa.',
 });
 
-export function day3LedgerMemories(ledger) {
-  return Object.entries(DAY_3_MARK_LINES).filter(([id]) => ledger?.marks.includes(id)).map(([, line]) => line);
+// DAY-3-SCREENS: the fight is remembered as a crossing only when one was made. A wrecked car (its mark) or Bess towed in
+// at dawn (the day's outcome, when the page is made at the day's end) never crossed, so the line says the fight was
+// chosen. The marks in the ledger stay as they are.
+export const DAY_3_FOUGHT_NOT_CROSSED = 'You refused the toll and fought at the Girder Bridge.';
+export const day3CrossedBridge = (ledger, outcome = null) => !!ledger?.marks.includes('fought-the-bridge') &&
+  !ledger.marks.includes('day-3-player-car-wrecked') && !outcome?.wrecked && !outcome?.stopped;
+
+export function day3LedgerMemories(ledger, outcome = null) {
+  return Object.entries(DAY_3_MARK_LINES).filter(([id]) => ledger?.marks.includes(id))
+    .map(([id, line]) => id === 'fought-the-bridge' && !day3CrossedBridge(ledger, outcome) ? DAY_3_FOUGHT_NOT_CROSSED : line);
 }
 
 export const LEDGER_MARK_LINES = Object.freeze({
   ...DAY_3_MARK_LINES,
+  // Comparing two tellings reads the mark alone, which is true of every fought bridge, crossed or not.
+  'fought-the-bridge': DAY_3_FOUGHT_NOT_CROSSED,
   ...NIGHT_1_MARKS,
   'know-south-ford': 'The Walkers told you about the South Ford.',
   'dace-knows-the-count': 'You told Dace how many embers the town has left.',
@@ -117,7 +127,9 @@ export function ledgerReplayMarkup({differences, confirming, issue, discoveryPen
 // STORY-NIGHT-2-FLOW: the end of a night in the world. One line of what people remember at the top of the screen and a
 // Continue at the foot; the dawn over the hearth stays in view between them.
 export function night2DawnMarkup({remembered, issue = '', page, retry = false}, escapeHTML) {
-  return '<section class="story-dawn' + (page?.night === 1 ? ' night-one-dawn' : '') + '" aria-label="Dawn">' +
+  // DAY-3-SCREENS: every dawn that shows the page has its paper panel, as Night 1's always had.
+  return '<section class="story-dawn' + (page ? ' story-dawn-page' : '') + (page?.night === 1 ? ' night-one-dawn' : '') +
+    '" aria-label="Dawn">' +
     (page ? ledgerPageMarkup(page, escapeHTML) : '') +
     (remembered ? '<p class="story-dawn-note" role="status">' + escapeHTML(remembered) + '</p>' : '') +
     (issue ? '<p class="story-dawn-issue" role="status">' + escapeHTML(issue) + '</p>' : '') +
