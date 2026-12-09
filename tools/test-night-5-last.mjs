@@ -159,6 +159,9 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(card.hearthEmbers, undefined, 'the hearth on the card is dead');
   assert.equal(card.potEmbers, 1, 'the pot on the card holds what the count left');
   assert.equal(card.showYard, undefined, 'the card is Tin Town, not the yard');
+  assert.ok(Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) > 8 &&
+    Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) < 40,
+    'the car is back in Tin Town (the hearth is drawn only while it is near), behind the camera and clear of the pot');
   assert.ok(Math.hypot(card.pot.x - arrive.pot.x, card.pot.z - arrive.pot.z) > 1000, 'the card is at the hearth, a long way from the yard');
   assert.deepEqual([one.state.page.embers, one.state.page.nights], [1, 1]);
   const three = drive({embers: 5, lostHearth: true});

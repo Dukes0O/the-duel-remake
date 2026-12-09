@@ -190,7 +190,9 @@ function coldCard(chapter) {
     // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
     // pot all stand in the lower half, under it.
     camera: cut(raise(near(hearth, 2.9, 6.9), 3.4), raise(near(hearth, .6, 1.2), 3.2), 51),
-    chapterStage: stage([person('auntie-solder', near(hearth, .9, 1.4), .45)])};
+    // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
+    // the camera (as at the arrival).
+    chapterStage: stage([person('auntie-solder', near(hearth, .9, 1.4), .45)], null, pose(near(hearth, 5.6, 13.5), hearth))};
 }
 
 // Once the pot is handed down, only Cinder's kept-back ember goes on: the rest of the road and its arrival say so.
