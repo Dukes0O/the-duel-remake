@@ -41,7 +41,9 @@ const withUp = up => { const progress = newProgress(); Object.assign(progress.up
 
 // 1. The shape: four stages, two difficulties, eight upgrades whose levels cost what the card says.
 {
-  equal([STAGES.length, R.DIFFICULTIES, UPGRADES.length, FIELD.width, FIELD.height], [4, 2, 8, 240, 320], 'four stages on two difficulties, eight upgrades, a 240 by 320 screen');
+  equal([STAGES.length, R.DIFFICULTIES, UPGRADES.length, FIELD.width, FIELD.height], [4, 2, 8, 480, 320], 'four stages on two difficulties, eight upgrades, a field 480 wide and 320 deep (the wide window)');
+  equal([R.ACROSS, CAR.speed, CAR.left, CAR.right], [2, 90, 20, 460], 'twice the first design\'s width: the car has twice the room, and steers at the first design\'s speed');
+  equal(Object.values(BOSSES).map(boss => boss.sway), [64, 70, 26, 56], 'the bosses sway as far as in the first design');
   equal([0, 1, 2, 3, 4].map(upgradeCost), [30, 80, 160, 240, 340], 'a level costs 30 times (level+1) to the power 1.5, to the nearest 10');
   equal([0, 1, 2, 3, 4].reduce((sum, level) => sum + upgradeCost(level), 0), 850, 'an upgrade costs 850 in all');
   equal(STAGES.map(item => item.boss), ['rig', 'gunship', 'gate', 'doubleRig'], 'a boss at the end of each stage');
@@ -78,7 +80,7 @@ const withUp = up => { const progress = newProgress(); Object.assign(progress.up
     const a = stageScript(number, difficulty), b = stageScript(number, difficulty);
     equal(a, b, `stage ${number}.${difficulty}: the same pattern every time`);
     check(a.every((item, i) => !i || a[i - 1].t <= item.t), `stage ${number}.${difficulty}: in order of time`);
-    check(a.every(item => (ENEMIES[item.kind] || item.kind === 'person') && item.x >= 10 && item.x <= 230 && item.t >= 2 && item.t <= STAGES[number - 1].seconds + 8), `stage ${number}.${difficulty}: known things, on the screen, in time`);
+    check(a.every(item => (ENEMIES[item.kind] || item.kind === 'person') && item.x >= 10 * R.ACROSS && item.x <= 230 * R.ACROSS && item.t >= 2 && item.t <= STAGES[number - 1].seconds + 8), `stage ${number}.${difficulty}: known things, on the field, in time`);
     equal(a.filter(item => item.kind === 'person').length, STAGES[number - 1].people, `stage ${number}.${difficulty}: its stranded people`);
   }
   check(stageScript(1, 1).filter(item => item.kind !== 'person').length > stageScript(1, 0).filter(item => item.kind !== 'person').length, 'the second difficulty brings more raiders');
@@ -101,7 +103,10 @@ const withUp = up => { const progress = newProgress(); Object.assign(progress.up
   const car = go.cars[0];
   const x = car.x;
   steps(go, 30, [{dx: 1}, {}]);
-  near(car.x - x, CAR.speed * .5, 'the car steers at its speed', 1e-6);
+  near(car.x - x, CAR.speed * .5, 'the car steers across at its speed', 1e-6);
+  const y = car.y;
+  steps(go, 30, [{dy: -1}, {}]);
+  near(y - car.y, CAR.speed * .5, 'and up and down at its own', 1e-6);
   steps(go, 300, [{dx: 1, dy: -1}, {}]);
   equal([car.x, car.y], [CAR.right, CAR.top], 'and stops at the right side and the top of its ground');
   steps(go, 400, [{dx: -5, dy: 5}, {}]);
@@ -533,6 +538,7 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   check(sweeps.every(({at60}) => at60 > 0), 'a player who sweeps the arrows and mashes the special scores inside a minute');
   check(sweeps.every(({go}) => go.over && go.seconds < 180), 'and is wrecked inside three minutes');
   // The scripted player: steers under the lowest raider, goes for people, dodges shots, uses the special when pressed.
+  // Its places across the field are the first design's, times ACROSS (the card's "The field").
   const bot = go => {
     const car = go.cars[0];
     if (!car.alive) return {};
@@ -544,11 +550,11 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
     }
     for (const e of go.enemies) if (!threat && !ENEMIES[e.kind].ground && e.y > car.y - 40 && e.y < car.y + 10 && Math.abs(e.x - car.x) < 16) threat = e.x;
     let dx = 0, dy = 0;
-    if (threat !== null) { dx = threat >= car.x ? -1 : 1; if (car.x < 30) dx = 1; if (car.x > 210) dx = -1; }
+    if (threat !== null) { dx = threat >= car.x ? -1 : 1; if (car.x < 30 * R.ACROSS) dx = 1; if (car.x > 210 * R.ACROSS) dx = -1; }
     else {
       const person = go.people.filter(p => p.y > 60 && p.y < car.y + 20).sort((p, q) => q.y - p.y)[0];
       const low = go.enemies.filter(e => e.y > 0 && e.y < car.y).sort((p, q) => q.y - p.y)[0];
-      let tx = 120;
+      let tx = FIELD.width / 2;
       const rescue = person && !(low && low.y > car.y - 90);
       if (rescue) tx = person.x;
       else if (go.boss && !go.boss.down) { const part = go.boss.parts.find(q => q.alive && !go.boss.parts.some(r => r.alive && r.order < q.order)); if (part) tx = go.boss.x + part.dx; }

@@ -17,12 +17,17 @@ import {makeRng} from '../../kit/seeded.js';
 
 export const GAME_ID = 'raider-run';
 export const GAME_TITLE = 'RAIDER RUN';
-export const FIELD = Object.freeze({width: 240, height: 320});
+// The field is 480 points across and 320 deep (the card's "The field"): twice the first design's width, so the game fills a
+// wide window. ACROSS is that doubling: every number across the field below is the first design's, times ACROSS.
+export const ACROSS = 2;
+export const FIELD = Object.freeze({width: 240 * ACROSS, height: 320});
 export const SCROLL = 36;
 export const STEP_SECONDS = 1 / 60;
 export const MOST_SCORE = 999999;
 
-export const CAR = Object.freeze({halfWidth: 6, halfHeight: 8, hit: 5, speed: 90, left: 10, right: 230, top: 150, bottom: 302,
+// The car steers at 90 points a second every way, as in the first design (27 metres a second), so it takes about five
+// seconds to cross the wide field; a faster car overshot the parts of a swaying boss (the change note's tuning).
+export const CAR = Object.freeze({halfWidth: 6, halfHeight: 8, hit: 5, speed: 90, left: 10 * ACROSS, right: 230 * ACROSS, top: 150, bottom: 302,
   startY: 280, health: 150, armourStep: 20, invulnerable: 1.2, blinkSeconds: 1.2});
 export const RAM = 10;
 export const SHOT_DAMAGE = 8;
@@ -71,7 +76,8 @@ export const STAGES = Object.freeze([
 export const MOST_STAGE = STAGES.length;
 export const DIFFICULTIES = 2;
 
-// A boss is parts: each has a place on the boss, a size, hit points, an order (a part is hit for nothing while a part of
+// A boss sways across the middle of the field as far as in the first design: twice as far overshot the scripted player's aim
+// (the change note's tuning). A boss is parts: each has a place on the boss, a size, hit points, an order (a part is hit for nothing while a part of
 // a lower order stands) and how it fires.
 export const BOSSES = Object.freeze({
   rig: Object.freeze({name: 'THE WAR RIG', halfWidth: 30, halfHeight: 26, stops: 58, sway: 64, swayRate: .55, points: 3000, stars: 60, parts: Object.freeze([
@@ -151,7 +157,7 @@ const stageRng = stage => makeRng(7000 + stage * 101);
 export function stageScript(stage, difficulty = 0) {
   const spec = STAGES[stage - 1], rng = stageRng(stage), events = [];
   const hard = difficulty === 1;
-  const spread = (n, left = 30, right = 210) => Array.from({length: n}, (_, i) => n === 1 ? (left + right) / 2 : left + (right - left) * i / (n - 1));
+  const spread = (n, left = 30 * ACROSS, right = 210 * ACROSS) => Array.from({length: n}, (_, i) => n === 1 ? (left + right) / 2 : left + (right - left) * i / (n - 1));
   let t = 3;
   while (t < spec.seconds) {
     const group = rng.pick(spec.groups);
@@ -161,30 +167,30 @@ export function stageScript(stage, difficulty = 0) {
       for (const x of spread(n)) events.push({t, kind: 'bike', x, path: 'drop', amp: 0, dir: 0});
       t += 4.6;
     } else if (group === 'vee') {
-      const n = 5 + more, mid = rng.int(70, 170);
-      for (let i = 0; i < n; i++) events.push({t: t + Math.abs(i - (n - 1) / 2) * .35, kind: 'bike', x: mid + (i - (n - 1) / 2) * 14, path: 'drop', amp: 0, dir: 0});
+      const n = 5 + more, mid = rng.int(70 * ACROSS, 170 * ACROSS);
+      for (let i = 0; i < n; i++) events.push({t: t + Math.abs(i - (n - 1) / 2) * .35, kind: 'bike', x: mid + (i - (n - 1) / 2) * 14 * ACROSS, path: 'drop', amp: 0, dir: 0});
       t += 5;
     } else if (group === 'sweep') {
-      const n = 4 + more, x = rng.int(70, 170), dir = rng.chance(.5) ? 1 : -1;
-      for (let i = 0; i < n; i++) events.push({t: t + i * .5, kind: 'bike', x, path: 'sweep', amp: 55, dir});
+      const n = 4 + more, x = rng.int(70 * ACROSS, 170 * ACROSS), dir = rng.chance(.5) ? 1 : -1;
+      for (let i = 0; i < n; i++) events.push({t: t + i * .5, kind: 'bike', x, path: 'sweep', amp: 55 * ACROSS, dir});
       t += 5;
     } else if (group === 'pair') {
       const kind = rng.chance(.5 + .1 * stage) ? 'buggy' : 'bike', n = hard ? 3 : 2;
-      for (let i = 0; i < n; i++) events.push({t: t + i * .9, kind: 'buggy', x: i % 2 ? 205 : 35, path: 'swoop', amp: 0, dir: i % 2 ? -1 : 1});
+      for (let i = 0; i < n; i++) events.push({t: t + i * .9, kind: 'buggy', x: (i % 2 ? 205 : 35) * ACROSS, path: 'swoop', amp: 0, dir: i % 2 ? -1 : 1});
       void kind;
       t += 5.5;
     } else if (group === 'truck') {
       const n = hard ? 2 : 1;
-      for (let i = 0; i < n; i++) events.push({t: t + i * 1.2, kind: 'truck', x: rng.int(60, 180), path: 'drop', amp: 0, dir: 0});
+      for (let i = 0; i < n; i++) events.push({t: t + i * 1.2, kind: 'truck', x: rng.int(60 * ACROSS, 180 * ACROSS), path: 'drop', amp: 0, dir: 0});
       t += 6;
     } else if (group === 'turrets') {
-      const n = 2 + more + (stage > 2 ? 1 : 0), xs = spread(n, 40, 200);
-      xs.forEach((x, i) => events.push({t: t + i * .35, kind: 'turret', x: clamp(x + rng.int(-14, 14), 20, 220), path: 'ground', amp: 0, dir: 0}));
+      const n = 2 + more + (stage > 2 ? 1 : 0), xs = spread(n, 40 * ACROSS, 200 * ACROSS);
+      xs.forEach((x, i) => events.push({t: t + i * .35, kind: 'turret', x: clamp(x + rng.int(-14, 14) * ACROSS, 20 * ACROSS, 220 * ACROSS), path: 'ground', amp: 0, dir: 0}));
       t += 4.4;
     }
   }
   // The stranded people, spread over the stage, never in the first or last seconds.
-  for (let i = 0; i < spec.people; i++) events.push({t: 6 + (spec.seconds - 12) * (i + .5) / spec.people, kind: 'person', x: rng.int(36, 204), path: 'ground', amp: 0, dir: 0});
+  for (let i = 0; i < spec.people; i++) events.push({t: 6 + (spec.seconds - 12) * (i + .5) / spec.people, kind: 'person', x: rng.int(36 * ACROSS, 204 * ACROSS), path: 'ground', amp: 0, dir: 0});
   events.sort((a, b) => a.t - b.t);
   return events;
 }
@@ -195,7 +201,7 @@ export function stageScript(stage, difficulty = 0) {
 function newCar(go, index) {
   const w = weapons(go.progress.up), boost = go.boost;
   const maxHealth = w.maxHealth + (boost.thick ? 25 : 0);
-  return {index, x: index === 0 ? 112 : 132, y: CAR.startY, health: maxHealth, maxHealth, alive: true, invulnerable: 0,
+  return {index, x: (index === 0 ? 112 : 132) * ACROSS, y: CAR.startY, health: maxHealth, maxHealth, alive: true, invulnerable: 0,
     shield: w.shield, charges: w.charges + (boost.bang ? 2 : 0), fire: 0, sideFire: .1, rocketIn: 1, vx: 0, vy: 0, hurt: 0};
 }
 
@@ -357,7 +363,7 @@ function hurtEnemy(go, enemy, dmg, owner, events) {
 
 function spawnBoss(go, events) {
   const def = BOSSES[STAGES[go.stage - 1].boss], hard = go.difficulty === 1;
-  go.boss = {kind: STAGES[go.stage - 1].boss, def, x: 120, y: -50, age: 0, down: false, parts: def.parts.map(part => ({...part, hp: part.hp * (hard ? 1.3 : 1),
+  go.boss = {kind: STAGES[go.stage - 1].boss, def, x: FIELD.width / 2, y: -50, age: 0, down: false, parts: def.parts.map(part => ({...part, hp: part.hp * (hard ? 1.3 : 1),
     maxHp: part.hp * (hard ? 1.3 : 1), alive: true, fireIn: (part.fire?.offset ?? 0) + 1.8, hit: 0}))};
   events.push({type: 'bossIn', kind: go.boss.kind});
 }
@@ -392,7 +398,7 @@ function stepBoss(go, dt, events) {
   boss.age += dt;
   if (boss.down) return;
   boss.y = Math.min(boss.def.stops, boss.y + 40 * dt);
-  boss.x = 120 + Math.sin(boss.age * boss.def.swayRate) * boss.def.sway;
+  boss.x = FIELD.width / 2 + Math.sin(boss.age * boss.def.swayRate) * boss.def.sway;
   const hard = go.difficulty === 1, speed = hard ? BULLET.enemyHardSpeed : BULLET.enemySpeed;
   for (const part of boss.parts) {
     part.hit = Math.max(0, part.hit - dt);
@@ -523,7 +529,7 @@ function stepPlay(go, inputs, dt, events) {
     enemy.age += dt;
     enemy.hit = Math.max(0, enemy.hit - dt);
     if (enemy.path === 'sweep') { enemy.x = enemy.x0 + enemy.dir * enemy.amp * Math.sin(enemy.age * 1.4); enemy.y += kind.speed * dt; }
-    else if (enemy.path === 'swoop') { enemy.x += enemy.dir * 34 * dt; enemy.y += kind.speed * dt; }
+    else if (enemy.path === 'swoop') { enemy.x += enemy.dir * 34 * ACROSS * dt; enemy.y += kind.speed * dt; }
     else if (enemy.path === 'ground') enemy.y += SCROLL * dt;
     else enemy.y += kind.speed * dt;
     if (enemy.y > FIELD.height + 20 || enemy.x < -24 || enemy.x > FIELD.width + 24) {

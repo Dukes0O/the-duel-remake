@@ -97,11 +97,13 @@ as the card lists them; everything below is the numbers and the shape.
 **The field** (the wide window, settled 9 December 2026 after Kyle's "no screen on a screen"; this replaces the first
 design's upright 240 by 320 screen): the rules play on a field 480 points wide and 320 deep, twice the first design's
 width, because the game fills a wide laptop window and Sky Force Reloaded on a wide screen plays across all of it. Every
-number across the field doubles with it (where the raiders come in, how far they sweep and swoop, the bosses' sway, the
-car's room), and the car steers at 180 points a second across and 90 up and down, so it crosses the field in the same
-time as before. Nothing up and down the field changes: the ground still scrolls down at 36 points a second, and the car
-keeps the lower half of the field. The scripted player is scaled the same way and must still clear stage 1 on a first
-go about half the time.
+number across the field doubles with it (where the raiders come in, how far they sweep and swoop, the car's room). Two
+things keep the first design's numbers, because the scripted player's runs showed that doubling them made the bosses
+too hard to hit (a swaying boss's parts got past a gun that fires straight up): the car steers at 90 points a second
+every way, so it takes about five seconds to cross the field, and each boss sways as far as before, across the middle.
+Nothing up and down the field changes: the ground still scrolls down at 36 points a second, and the car keeps the lower
+half of the field. The scripted player is scaled the same way and still clears stage 1 on a first go about half the
+time.
 
 **The picture** is live 3D, drawn with Three.js at the window's own size and resolution, as Junk Giant is. One point is
 0.3 metres, so The Duel's own models are drawn at their own size: a buggy is about the size of its hit box. The camera
