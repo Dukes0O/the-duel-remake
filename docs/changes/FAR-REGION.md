@@ -1,6 +1,6 @@
-# FAR-REGION: the Far Side, slice 1
+# FAR-REGION: the Far Side, slices 1 and 2
 
-Status: ready to merge
+Status: in progress (slice 2's code is in; its look and its checks are running, and this note is rewritten when they pass)
 
 Claude, cloud line The Far Side, 9 December 2026. Branch `cloud/FAR-REGION`. The design is settled on the card
 (`docs/board/cards/FAR-REGION.md`, "Claude (cloud) decided, for Claude to review"), and Claude's three answers of
