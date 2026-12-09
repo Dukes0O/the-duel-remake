@@ -1,6 +1,6 @@
 // WHEEL-COURSES: Skylark Downs, the course made for the steering wheel (docs/board/cards/WHEEL-COURSES.md "Design").
 // The road's numbers, the corners that tighten and open, the braking point, the two crests, the scenery's distance
-// from the road, the switch, and two drives through the real Duel rules with memory-only saves: a child's pace on
+// from the road, the far land, the mature beeches and the beech hedge, the switch, and two drives through the real Duel rules with memory-only saves: a child's pace on
 // Easy and the manifest's test driver. `--pace [easy|medium|hard]` adds a field check of six seeded races a level.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -13,6 +13,7 @@ import {circuitsEnabled} from '../src/circuits/index.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {COURSE_PRICES} from '../src/course-access.js';
 import {normalizeKitPlacements} from '../src/track-kits.js';
+import {kitStandsClearOfRoad} from '../src/kit-footprints.js';
 import {driveCircuit} from './track-script-drive.mjs';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -35,6 +36,9 @@ const NAMES = ['Paddock Straight', 'Hilltop', 'Hedgerow 1', 'Hedgerow 2', 'Hedge
 // The corners whose inside must stay open, so the road ahead shows across them.
 const LONG_ACRE_END = road.pieces.find(piece => piece.name === 'Long Acre 3').s1;
 const OPEN_INSIDE = ['Skylark 1', 'Skylark 2', 'Skylark 3', 'Dew Pond', 'Long Acre 1', 'Long Acre 2', 'Long Acre 3', 'Beacon'];
+// The Hedgerows' hedges run from 60 m before Hedgerow 1 to 40 m after Hedgerow 4.
+const HEDGES_FROM = road.pieces.find(piece => piece.name === 'Hedgerow 1').s0 - 60;
+const HEDGES_TO = road.pieces.find(piece => piece.name === 'Hedgerow 4').s1 + 40;
 
 test('the road: 22 pieces, 4.79 km, clockwise, closed with changes too small to see', () => {
   assert.equal(road.closed, true);
@@ -164,7 +168,9 @@ test('scenery stands clear of the road, its run-off and the insides of the long 
 test('the downs: low round hills, beech woods with a few firs, hedges with broken tops', () => {
   // The course's own relief: from 20 m beyond the edge the alpine hills fall to a third, so no ground within 400 m
   // stands more than 35 m above its own road (84 m without it), and the road and its first 20 m are as they were.
-  const alpine = new Course({...SKYLARK_DOWNS, relief: undefined}, 1989);
+  // The far land's swells (the next test) stand on that relief and keep within the same 35 m; the alpine course here
+  // has neither.
+  const alpine = new Course({...SKYLARK_DOWNS, relief: undefined, farLand: undefined}, 1989);
   let highest = 0, alpineHighest = 0;
   for (let s = 0; s < course.length; s += 10) for (const off of [-400, -250, -150, 150, 250, 400]) {
     highest = Math.max(highest, renderedGroundHeight(course, course.groundAt(s, off)) - course.groundAt(s, 0).y);
@@ -188,10 +194,282 @@ test('the downs: low round hills, beech woods with a few firs, hedges with broke
   const heights = hedges.map(row => row.scale[1]), shades = new Set(hedges.map(row => row.bands[0][1].toFixed(2)));
   assert.ok(Math.max(...heights) - Math.min(...heights) > .4, 'hedge heights vary');
   assert.ok(shades.size > 15, `hedge shades ${shades.size}`);
-  const mastHedge = hedges.filter(row => row.s > LONG_ACRE_END && row.s < named('Mast Rise').s1 && row.lateral > 0)
-    .map(row => row.s).sort((a, b) => a - b);
-  const steps = mastHedge.slice(1).map((s, i) => s - mastHedge[i]);
-  assert.ok(steps.filter(step => step > 6 && step < 12).length >= 3, 'single pieces missing beside Mast Rise');
+  for (const side of [-1, 1]) {
+    const ridge = hedges.filter(row => row.s > HEDGES_FROM && row.s < HEDGES_TO && Math.sign(row.lateral) === side)
+      .map(row => row.s).sort((a, b) => a - b);
+    const steps = ridge.slice(1).map((s, i) => s - ridge[i]);
+    assert.ok(steps.filter(step => step > 6 && step < 12).length >= 3, `single pieces missing along the Hedgerows (side ${side})`);
+  }
+});
+
+// The skyline from 4 m above the road at a place, every 2 degrees across 40 degrees either side of the road ahead: the
+// highest angle of drawn ground out to 1,650 m, where the clear look's fog closes.
+function skyline(target, s) {
+  const at = target.worldAt(s, 0), eye = target.groundAt(s, 0).y + 4, row = [];
+  for (let degrees = -40; degrees <= 40; degrees += 2) {
+    const heading = at.heading + degrees * Math.PI / 180;
+    let top = -90;
+    for (let d = 20; d <= 1650; d += 8) {
+      const x = at.x + Math.sin(heading) * d, z = at.z + Math.cos(heading) * d, near = target.nearest(x, z);
+      const y = renderedGroundHeight(target, {x, z, s: near.s, off: near.lateral});
+      if (Number.isFinite(y)) top = Math.max(top, Math.atan2(y - eye, d) * 180 / Math.PI);
+    }
+    row.push(top);
+  }
+  // How often the skyline turns from rising to falling or back, each swing at least 0.3 degrees, and how many
+  // stretches of 20 degrees stay within 0.2 degrees of level.
+  let turns = 0, low = row[0], high = row[0], going = 0, level = 0;
+  for (const angle of row) {
+    if (going >= 0) high = Math.max(high, angle);
+    if (going <= 0) low = Math.min(low, angle);
+    if (going >= 0 && high - angle >= .3) { turns += going > 0; going = -1; low = angle; }
+    else if (going <= 0 && angle - low >= .3) { turns += going < 0; going = 1; high = angle; }
+  }
+  for (let i = 0; i + 10 < row.length; i++) level += Math.max(...row.slice(i, i + 11)) - Math.min(...row.slice(i, i + 11)) < .2;
+  return {turns, level};
+}
+
+test('the far land: swells and low ridges beyond 80 m, walls and beech clumps over them, the lap untouched', () => {
+  const {farLand} = SKYLARK_DOWNS, swells = farLand.domes.filter(dome => !dome.ridge), humps = farLand.domes.filter(dome => dome.ridge);
+  // Swells 8 to 25 m high and 300 to 1,500 m across; three skyline ridges of seven humps, none above 36 m.
+  assert.ok(swells.length >= 40, `swells ${swells.length}`);
+  for (const dome of swells) {
+    assert.ok(dome.height >= 8 && dome.height <= 25, `a swell ${dome.height} m high`);
+    assert.ok(2 * Math.min(dome.along, dome.across) >= 300 && 2 * Math.max(dome.along, dome.across) <= 1500,
+      `a swell ${2 * dome.along} by ${2 * dome.across} m`);
+  }
+  assert.equal(humps.length, 21, 'three ridges of seven humps');
+  for (const hump of humps) assert.ok(hump.height >= 18 && hump.height <= 36, `a ridge hump ${hump.height} m high`);
+  const xs = course.samples.map(p => p.x), zs = course.samples.map(p => p.z);
+  let tallest = 0, raised = 0, points = 0;
+  for (let x = Math.min(...xs) - 1100; x < Math.max(...xs) + 1100; x += 40)
+    for (let z = Math.min(...zs) - 1100; z < Math.max(...zs) + 1100; z += 40, points++) {
+      const height = course.farLandAt(x, z);
+      tallest = Math.max(tallest, height);
+      raised += height > 4;
+    }
+  assert.ok(tallest <= 36, `the far land stands ${tallest.toFixed(1)} m at most`);
+  assert.ok(raised / points > .4, `${(100 * raised / points).toFixed(0)}% of the far land raised more than 4 m`);
+  // The road and the ground a car can reach (a car is put back on the road at 78 m) are exactly as without the far land.
+  const own = new Course({...SKYLARK_DOWNS, farLand: undefined}, 1989);
+  for (let s = 0; s < course.length; s += 10) for (const out of [-7.5, 0, 20, 40, 60, 78]) for (const side of [-1, 1]) {
+    const off = side * (road.halfWidthAt(s) + out);
+    assert.equal(course.groundAt(s, off).y, own.groundAt(s, off).y, `ground ${out} m out at ${s}`);
+  }
+  // The drawn far ground carries the swells where they stand: 300 m and more beyond the road, it stands above the same
+  // land without domes by the swells' own height, within half a metre (its grid is 16 m), behind the hairpins too.
+  const level = new Course({...SKYLARK_DOWNS, farLand: {...farLand, domes: []}}, 1989);
+  let checked = 0;
+  for (let x = Math.min(...xs) - 1000; x < Math.max(...xs) + 1000; x += 37) for (let z = Math.min(...zs) - 1000; z < Math.max(...zs) + 1000; z += 37) {
+    const near = course.nearest(x, z);
+    if (Math.abs(near.lateral) - road.halfWidthAt(near.s) < 300) continue;
+    const at = {x, z, s: near.s, off: near.lateral}, lift = renderedGroundHeight(course, at) - renderedGroundHeight(level, at);
+    if (!Number.isFinite(lift)) continue;
+    checked++;
+    assert.ok(Math.abs(lift - course.farLandAt(x, z)) < .5, `drawn ground at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  }
+  assert.ok(checked > 5000, `${checked} places checked`);
+  // The skyline is never level across 20 degrees from the four places on the sheet, and beyond Dew Pond and from the
+  // top of Mast Rise it rises and falls again and again. Without the far land, beyond Dew Pond it runs level.
+  const places = {start: 0, brow: named('Downs Straight').s0 + 265, dewPond: named('Dew Pond').s0 - 40, beacon: named('Beacon').s0 - 60};
+  for (const [name, s] of Object.entries(places)) {
+    const line = skyline(course, s);
+    assert.equal(line.level, 0, `${name}: a level skyline`);
+    if (name === 'dewPond' || name === 'beacon') assert.ok(line.turns >= 4, `${name}: the skyline turns ${line.turns} times`);
+  }
+  assert.ok(skyline(own, places.dewPond).level > 10, 'without the far land, the skyline beyond Dew Pond is level');
+  // Walls: seven long field walls, each piece 60 m or more beyond any road's edge, each wall over 600 m long and
+  // climbing at least 8 m of swell, so the walls draw the land's rise and fall.
+  const runs = [];
+  let last = null;
+  for (const wall of SKYLARK_DOWNS.kitPlacements.filter(row => row.id === 'drystone-wall' && row.scale?.[0] === 1.5)) {
+    const p = course.worldAt(wall.s, wall.lateral), near = course.nearest(p.x, p.z);
+    assert.ok(Math.abs(near.lateral) - road.halfWidthAt(near.s) >= 60, `a far wall ${Math.abs(near.lateral).toFixed(0)} m out`);
+    if (!last || Math.hypot(p.x - last.x, p.z - last.z) > 6.5) runs.push([]);
+    runs.at(-1).push(course.farLandAt(p.x, p.z));
+    last = p;
+  }
+  assert.equal(runs.length, 7, 'seven far walls');
+  for (const run of runs) {
+    assert.ok(run.length * 6 >= 600, `a far wall ${run.length * 6} m long`);
+    assert.ok(Math.max(...run) - Math.min(...run) >= 8, `a far wall climbs ${(Math.max(...run) - Math.min(...run)).toFixed(1)} m`);
+  }
+  // Beech clumps stand on the swells: every tree of the far forest stands on land the swells raise more than 4 m (the
+  // mature beeches and the beech hedge, placed one by one, have their own test below).
+  const farTrees = course.features.trees.filter(tree => tree.farForest && !tree.mature);
+  assert.ok(farTrees.length >= 300, `far trees ${farTrees.length}`);
+  for (const tree of farTrees) assert.ok(course.farLandAt(tree.x, tree.z) > 4, `${tree.id} off the swells`);
+  // The lap: the test driver's three laps take exactly as long with and without the far land.
+  const drive = def => driveCircuit(def, {car: manifest.driver.car, difficulty: 'pro', cpuDifficulty: 'medium',
+    skill: manifest.driver.skill, maxSeconds: 600});
+  const withLand = drive(SKYLARK_DOWNS), without = drive({...SKYLARK_DOWNS, farLand: undefined});
+  assert.ok(withLand.completed && withLand.laps === 3);
+  assert.deepEqual(withLand.lapTimes, without.lapTimes);
+  console.log(`far land: ${swells.length} swells, ${humps.length} ridge humps, highest ${tallest.toFixed(1)} m; ` +
+    `${runs.length} far walls; ${farTrees.length} far trees; laps ${withLand.lapTimes.map(t => t.toFixed(2)).join(', ')} s`);
+});
+
+test('a far wall stands only clear of the road it is built on: a reverse from the same rows leaves out the rest', async () => {
+  // Each far wall piece is read along the road, so on a road built backwards from the same rows (the layout suite's
+  // reverse drive) its place lands somewhere else, and some would stand on that road. Those pieces get no box and are
+  // never drawn, and every other row keeps its index. On its own road every piece stands.
+  const far = SKYLARK_DOWNS.kitPlacements.map((row, index) => ({row, index})).filter(({row}) => row.roadClear !== undefined);
+  assert.ok(far.length > 900 && far.every(({row}) => row.id === 'drystone-wall' && row.roadClear === 60));
+  assert.ok(far.every(({row}) => kitStandsClearOfRoad(course, row)), 'every far wall piece stands on its own road');
+  assert.equal(course.features.kitSolids.length, SKYLARK_DOWNS.kitPlacements.filter(row => row.solid).length);
+  const reverse = new Course({...SKYLARK_DOWNS, id: 'skylark-downs-reverse-test', reverse: true, noTraffic: true}, 1989);
+  const leftOut = new Set(far.filter(({row}) => !kitStandsClearOfRoad(reverse, row)).map(({index}) => index));
+  assert.ok(leftOut.size > 0, 'the reverse leaves some pieces out');
+  const solidRows = new Set(reverse.features.kitSolids.map(solid => Number(/^kit-solid-(\d+)-/.exec(solid.id)[1])));
+  for (const index of leftOut) assert.ok(!solidRows.has(index), `row ${index} has no box on the reverse`);
+  for (const solid of reverse.features.kitSolids) {
+    const index = Number(/^kit-solid-(\d+)-/.exec(solid.id)[1]);
+    if (SKYLARK_DOWNS.kitPlacements[index].roadClear === undefined) continue;
+    assert.ok(Math.abs(solid.off) - road.halfWidthAt(solid.s) >= 60, `row ${index} stands ${Math.abs(solid.off).toFixed(0)} m out`);
+  }
+  assert.throws(() => normalizeKitPlacements(course, [{...far[0].row, roadClear: 0}]), /roadClear/);
+  // The drawing: a left-out piece is never drawn; every other far piece is, from a view with no camera limits.
+  globalThis.self ??= globalThis;
+  const loader = new GLTFLoader();
+  const kits = createTrackKits(reverse, {validateClearance: false, loadAsset: async path => {
+    const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+    return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  }});
+  try {
+    assert.equal(await kits.ready, true, kits.error?.message);
+    assert.equal(kits.placements.length, SKYLARK_DOWNS.kitPlacements.length + beechTreePlacements(reverse).length, 'every row kept');
+    kits.update({high: false});
+    const drawn = new Set();
+    kits.group.traverse(node => { for (const index of node.userData?.trackKitDrawnPlacementIndices ?? []) drawn.add(index); });
+    for (const index of leftOut) assert.ok(!drawn.has(index), `row ${index} is not drawn on the reverse`);
+    for (const {index} of far) if (!leftOut.has(index)) assert.ok(drawn.has(index), `row ${index} is drawn`);
+  } finally { kits.dispose(); }
+});
+
+// The Ardennes beech kit, measured from its file: its height at scale 1, and how far its crown reaches from the trunk.
+async function beechKit() {
+  globalThis.self ??= globalThis;
+  const bytes = readFileSync(new URL('../public/assets/models/circuits/kits/ardennes-beech.glb', import.meta.url));
+  const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  gltf.scene.updateMatrixWorld(true);
+  let tall = 0, reach = 0;
+  const v = new THREE.Vector3();
+  gltf.scene.traverse(node => {
+    const position = node.geometry?.attributes.position;
+    for (let i = 0; position && i < position.count; i++) {
+      v.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
+      tall = Math.max(tall, v.y); reach = Math.max(reach, Math.hypot(v.x, v.z));
+    }
+  });
+  disposeTree(gltf.scene);
+  return {tall, reach};
+}
+const segmentDistance = (p, a, b) => {
+  const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+};
+
+test('mature beeches: 15 to 25 m, on the swells and along a far wall, off every sight line into a braking point', async () => {
+  const {tall, reach} = await beechKit();
+  const mature = course.features.trees.filter(tree => tree.mature && tree.scale > 1);
+  const beeches = new Map(beechTreePlacements(course).map(row => [row.scenery.id, row]));
+  // Old beech, each at its own height, 15 to 25 m (to the centimetre the scale is written in).
+  assert.ok(mature.length >= 30, `mature beeches ${mature.length}`);
+  for (const tree of mature) {
+    const height = tree.scale * tall;
+    assert.ok(height >= 14.99 && height <= 25.01, `${tree.id} ${height.toFixed(2)} m tall`);
+    assert.equal(beeches.get(tree.id)?.scale, tree.scale, `${tree.id} is a beech at its own size`);
+  }
+  // Far from the road: 80 m or more beyond the nearest edge, 160 m on the inside of a corner, so none stands at a
+  // corner's apex or where a car leaving the road could reach (a car is put back on the road at 78 m).
+  for (const tree of mature) {
+    const at = course.nearest(tree.x, tree.z), out = Math.abs(at.lateral) - road.halfWidthAt(at.s), piece = road.pieceAt(at.s);
+    assert.ok(out >= 80, `${tree.id} ${out.toFixed(0)} m beyond the edge`);
+    if (piece.kind === 'turn' && Math.sign(at.lateral) === piece.dir) assert.ok(out >= 160, `${tree.id} inside ${piece.name}`);
+  }
+  // In clumps on the swells, and in a line along a far wall: most stand on land the swells raise 8 m or more, in at
+  // least six clumps (trees within 35 m of each other); eight or more stand within 7 m of a far wall.
+  const onSwells = mature.filter(tree => course.farLandAt(tree.x, tree.z) >= 8);
+  const clumps = [];
+  for (const tree of onSwells) {
+    const clump = clumps.find(group => group.some(other => Math.hypot(other.x - tree.x, other.z - tree.z) < 35));
+    if (clump) clump.push(tree); else clumps.push([tree]);
+  }
+  assert.ok(clumps.filter(clump => clump.length >= 3).length >= 6, `clumps ${clumps.map(clump => clump.length)}`);
+  const farWall = SKYLARK_DOWNS.kitPlacements.filter(row => row.roadClear !== undefined).map(row => course.worldAt(row.s, row.lateral));
+  const byWall = mature.filter(tree => farWall.some(p => Math.hypot(p.x - tree.x, p.z - tree.z) < 7));
+  assert.ok(byWall.length >= 8, `beside a far wall ${byWall.length}`);
+  // Off the sight lines: the racing line brakes from the highest speed before each corner to the lowest in it. From
+  // the racing line over the 300 m before that braking point, the line of sight to any place on the racing line
+  // between the braking point and the slowest place passes 2 m or more clear of every mature crown.
+  const line = course.racingLine, step = 5, braking = [];
+  const speed = s => line.speedAt(((s % road.length) + road.length) % road.length);
+  for (let s = 0; s < road.length; s += step)
+    if (speed(s) < speed(s - step) && speed(s) <= speed(s + step) && speed(s - 150) - speed(s) > 1) {
+      let start = s;
+      while (speed(start - step) > speed(start) && s - start < 600) start -= step;
+      braking.push({start, slowest: s});
+    }
+  assert.ok(braking.length >= 10, `braking zones ${braking.length}`);
+  const on = s => course.worldAt(((s % road.length) + road.length) % road.length, line.offsetAt(((s % road.length) + road.length) % road.length));
+  let lines = 0;
+  for (const {start, slowest} of braking) for (let eye = start - 300; eye <= start; eye += 10)
+    for (let mark = start; mark <= slowest; mark += 10, lines++) {
+      const a = on(eye), b = on(mark);
+      for (const tree of mature) {
+        const clear = segmentDistance(tree, a, b) - reach * tree.scale;
+        assert.ok(clear >= 2, `${tree.id} stands ${clear.toFixed(1)} m from the line into the braking point at ${start}`);
+      }
+    }
+  // Planted only clear of the road they are read along: on a road built backwards from the same rows (the layout
+  // suite's reverse drive) every one that is planted stands as far out as its list asks.
+  const reverse = new Course({...SKYLARK_DOWNS, id: 'skylark-downs-reverse-test', reverse: true, noTraffic: true}, 1989);
+  const {mature: list} = SKYLARK_DOWNS.scenery;
+  for (const tree of reverse.features.trees.filter(item => item.mature)) {
+    const at = reverse.nearest(tree.x, tree.z), row = list.trees[Number(tree.id.slice('mature-'.length))];
+    assert.ok(Math.abs(at.lateral) - reverse.roadHalfWidthAt(at.s) >= (row.clear ?? list.clear) - 1e-9, `${tree.id} on the reverse`);
+  }
+  // The lap: the test driver's three laps take exactly as long with and without them.
+  const drive = def => driveCircuit(def, {car: manifest.driver.car, difficulty: 'pro', cpuDifficulty: 'medium',
+    skill: manifest.driver.skill, maxSeconds: 600});
+  const withTrees = drive(SKYLARK_DOWNS), without = drive({...SKYLARK_DOWNS, scenery: {...SKYLARK_DOWNS.scenery, mature: undefined}});
+  assert.ok(withTrees.completed && withTrees.laps === 3);
+  assert.deepEqual(withTrees.lapTimes, without.lapTimes);
+  console.log(`mature beeches: ${mature.length} (${clumps.filter(clump => clump.length >= 3).length} clumps, ${byWall.length} by a wall), ` +
+    `${Math.min(...mature.map(tree => tree.scale * tall)).toFixed(1)} to ${Math.max(...mature.map(tree => tree.scale * tall)).toFixed(1)} m; ` +
+    `${braking.length} braking zones, ${lines} sight lines`);
+});
+
+test('the beech hedge beside Mast Rise: a ragged, leafy top over a dark foot, with gaps, after a wall', () => {
+  const rise = named('Mast Rise'), hedge = course.features.trees.filter(tree => tree.mature && tree.scale < 1);
+  const beeches = new Map(beechTreePlacements(course).map(row => [row.scenery.id, row]));
+  // Small beeches along the left of the rise, 17 m beyond the edge, each its own size (3 to 5 m): the top is uneven.
+  assert.ok(hedge.length >= 35, `hedge trees ${hedge.length}`);
+  for (const tree of hedge) {
+    assert.ok(tree.s > rise.s0 && tree.s < rise.s1 && tree.off > 0, `${tree.id} beside the rise`);
+    assert.ok(Math.abs(tree.off - road.halfWidthAt(tree.s) - 17) < .5, `${tree.id} on the field edge`);
+    assert.equal(beeches.get(tree.id)?.scale, tree.scale, `${tree.id} is a beech`);
+    assert.ok(tree.scale * 7.477 > 3 && tree.scale * 7.477 < 5);
+  }
+  const sizes = hedge.map(tree => tree.scale);
+  assert.ok(Math.max(...sizes) - Math.min(...sizes) > .1, 'the hedge trees differ in size');
+  // Gaps: single trees missing (steps of 5 m and more where the trees stand 2.6 m apart) and gateways of 8 m or more.
+  const at = hedge.map(tree => tree.s).sort((a, b) => a - b), steps = at.slice(1).map((s, i) => s - at[i]);
+  assert.ok(steps.filter(step => step > 4.5 && step < 6).length >= 3, 'single trees missing');
+  assert.ok(steps.some(step => step >= 8), 'a gateway');
+  // Its foot: a solid, low base of the hedge kit, darker than any hedge on the Hedgerows, every piece its own height.
+  const base = SKYLARK_DOWNS.kitPlacements.filter(row => row.id === 'hedge-row' && row.s > rise.s0 && row.s < rise.s1 && row.lateral > 0);
+  const ridge = SKYLARK_DOWNS.kitPlacements.filter(row => row.id === 'hedge-row' && row.s > HEDGES_FROM && row.s < HEDGES_TO);
+  assert.ok(base.length >= 25 && base.every(row => row.solid), `hedge base ${base.length}`);
+  const shade = rows => rows.map(row => row.bands[0][1]);
+  assert.ok(Math.max(...shade(base)) < .45 && Math.min(...shade(ridge)) > .55, 'a dark foot');
+  assert.ok(new Set(base.map(row => row.scale[1].toFixed(3))).size > 10, 'the base varies in height');
+  // Every tree stands inside the stretch of the base and the base runs only where the trees do: the hedge is beech.
+  assert.ok(Math.min(...base.map(row => row.s)) < at[0] + 6 && Math.max(...base.map(row => row.s)) > at.at(-1) - 6);
+  // Below it, from the end of Long Acre, a drystone wall carries the field edge on.
+  const wall = SKYLARK_DOWNS.kitPlacements.filter(row => row.id === 'drystone-wall' && row.roadClear === undefined &&
+    row.s > LONG_ACRE_END && row.s < at[0] && row.lateral > 0);
+  assert.ok(wall.length >= 10, `wall below the hedge ${wall.length}`);
 });
 
 test('the pit lane shares the road surface, grip unchanged, and the start says THE DUEL once', async () => {

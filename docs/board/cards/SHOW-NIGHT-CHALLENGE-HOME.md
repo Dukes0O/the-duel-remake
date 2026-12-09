@@ -5,7 +5,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Session:** the Show Night challenge line, after SHOW-NIGHT-CHALLENGE-WAGON, in the same session.
 
 Kyle, 8 December 2026: "or you could even go up against your own townsfolk in a friendly rivalry too." The design is
-`docs/board/cards/SHOW-NIGHT-CHALLENGE.md`, sections 1, 2 and 6. This card brings the people who live at Home Ground
+`docs/story/show-night-challenge.md`, sections 1, 2 and 6. This card brings the people who live at Home Ground
 into it: Slack, Dace, Finch and Mr Penny challenge him, his own people fill a block of the stands, and the pennants of
 everybody he beats hang on a trophy board by his gate.
 
@@ -59,6 +59,6 @@ pennants from the marks), `src/world/scablands-solids.js` and Home Ground's walk
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
 - Write `docs/changes/SHOW-NIGHT-CHALLENGE-HOME.md` for each round: what was built, what differs from the card, each
   check and its result.
-- Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, `docs/board/cards/SHOW-NIGHT-CHALLENGE.md` and `docs/HOME_GROUND.md` first.
+- Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, `docs/story/show-night-challenge.md` and `docs/HOME_GROUND.md` first.
   Never read or write a real player's save (checks use memory-only storage), never add network requests, accounts,
   keys or libraries, never weaken a test, never make a world signature again without a reviewed picture.

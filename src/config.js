@@ -5,7 +5,7 @@ import { FREESTYLE_COURSE } from './freestyle-course.js';
 import { applyCircuits } from './circuits/index.js';
 import { BOWL_COURSE } from './bowl/bowl-course.js';
 import { featureFlags } from './feature-flags.js';
-import {WORKSHOP_CARS} from './town/content/workshop-cars.js';
+import {WORKSHOP_CARS} from './vehicles/content/workshop-cars.js';
 
 // Five crash slots; a stage win restores up to two, never above the starting reserve.
 export const LIVES = {

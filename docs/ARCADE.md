@@ -12,11 +12,12 @@ games still to make.
   not in a separate one, because the game must work offline with no network requests.
 - **The registry** is one file, `arcade/registry.js`, with one line for each game: its id, title, price, best score
   (the top of its starting board), up to four short lines on how to play for the start screen, the kind of cabinet it
-  plays on, the cabinet's owner, and where the cabinet stands (a Tin Town building a player can enter, a spot on its
-  floor and the way its screen faces). The file itself explains each field.
+  plays on, the cabinet's owner, where the cabinet stands (a Tin Town building a player can enter, a spot on its
+  floor and the way its screen faces), and who finds it (`reach`, below). The file itself explains each field.
 - **The kit**, `arcade/kit/`, holds what games share: the block letters and colours of an old arcade screen, beeps made
-  in code, the link to the cabinet, and a page that scales a small screen up to the whole window and steps a game at a
-  fixed rate. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
+  in code, the link to the cabinet, and a page that steps a game at a fixed rate. A game fills the whole window at the
+  window's own resolution: the player is not looking at a small screen inside the window (Kyle, 9 December 2026). A
+  game may still choose an old blocky look on purpose, drawn sharp at full size. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
   reads the registry and draws its own screens with the kit's letters.
 - **The cabinet** is the part of the game in `src/`: the open land's part that takes the scrap
   (`src/world/open/parts/arcade.js`), the cabinet's model in its building (`src/world/open/arcade-view.js`), the
@@ -43,9 +44,19 @@ and its sound on.
 cabinet keeps the keyboard itself and passes every key to the game as the same two events, so the game never needs the
 keyboard's focus or the mouse. During a go, Escape, `P` and `M` belong to the cabinet and never reach the game: Escape
 leaves, `P` pauses the whole game, and `M` mutes the cabinet and its game until it is pressed again (out in Tin Town `M`
-opens the map, so the cabinet keeps it). A game is complete on the keyboard: everything in it, from the start of a go to its end, is
-reached with keys. The joystick comes later (25 December) through the same keys: the cabinet will pass the stick as
-the arrow keys and the buttons as Space and `F`, so a game that answers the arrows, Space and `F` needs no change.
+opens the map, so the cabinet keeps it). A game is complete on the keyboard: everything in it, from the start of a go
+to its end, is reached with keys.
+
+**Pads and the joystick.** A pad plays through the same keys, so a game that answers the arrow keys, Space and `F`
+needs no change. The app reads the pad through the arcade's controls in the game's controls layer
+(`src/input-contexts.js`), and the cabinet turns each control pressed or let go into its key: the left stick or the
+direction pad is the arrow keys, A is Space, X is `F` and B is Escape. On the start screen the directions choose the
+initials, A starts and B leaves; during a go B reaches nothing, so a stray press never ends a paid go; on the board A
+or B returns to Tin Town. With the controls setup on, each player's own setup is read first: a taught joystick plays
+with its stick, its trigger is Space and its thumb button is `F` (and Escape where Escape is taken), and a set-up wheel
+plays with its direction pad and its confirm and use buttons. A wheel's Back button pauses the whole game, as it does
+everywhere, so it is not Escape at the cabinet. A button still down when the screen changes, or as the go comes back
+from the pause, waits to be let go before it counts.
 
 **Messages.** The game talks to the cabinet with `window.parent.postMessage(message, location.origin)`:
 
@@ -59,9 +70,8 @@ A score is a whole number from 0 to 999,999. The cabinet sends the game `{arcade
 and its time stands still.
 
 **Leaving.** Escape always returns the player to Tin Town. Before the go starts, Escape gives the go's scrap back, at
-once, and the next press of the use key pays for a new go. Nothing paid waits in a cabinet, so nothing is lost when an
-outing ends. During a go, Escape closes the game
-at once and the go's last score goes on the board if it earns a place. After `over`, the cabinet shows the board with
+once, and the next press of the use key pays for a new go. During a go, Escape closes the game at once and the go's
+last score goes on the board if it earns a place. After `over`, the cabinet shows the board with
 the new row flashing, and fire or Escape returns the player to Tin Town. If a game has not sent `ready` within ten
 seconds, the cabinet says so, closes it and gives the scrap back.
 
@@ -72,23 +82,55 @@ storage of its own.
 
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
-no file from outside its own folder, the kit and `package.json`'s libraries. Its pictures and sounds are made in code,
-or are files in its own folder that we made. It copies no existing game's name, characters, pictures, sounds, music,
-levels or look, and differs from the best-known game of its kind in theme and at least one central rule.
+no file from outside its own folder, the kit, `package.json`'s libraries and The Duel's own model, texture and sound
+files that this server already serves (`public/assets/`), loaded from the same server. It imports no code from `src/`.
+Its pictures and sounds are made in code, are files in its own folder that we made, or are The Duel's own assets. It copies no existing game's name, characters, pictures, sounds, music,
+levels or look.
+
+**A game keeps the mechanics of the game it follows (Kyle, 9 December 2026).** A game made in the style of an old
+machine plays as that machine played: its controls, its central mechanics, how a go grows harder and how it ends. Only
+the assets change: the name, the characters, the pictures, the sounds, the music and the levels are our own, from The
+Duel and the Scablands. Kyle never asked a game to differ from the game it follows, and a builder never changes a
+central mechanic to make one differ.
+
+**When the outing ends first.** A go has started once its game has sent `ready` and the player has seen it playing;
+the cabinet tells the outing so. A go that never started gives its scrap back on every way out: the pause menu's "Home
+to the yard" saves the outing with that go's price given back, a save point never keeps it spent, and "Restart from
+last save" or a closed game come back to the last save. A go that started stays spent, as it does when Escape ends it.
+
+**During a go** the cabinet has the window and the controls to itself. The world behind it stops drawing and keeps its
+last picture, the keys go to the cabinet and its game, and a pad reaches nothing but the cabinet (as above) and the
+whole game's pause.
+
+## How a new game waits
+
+From the card `ARCADE-CABINET-MENDS`: a game added later stays out of players' reach until Claude has played it. Each
+registry line says who finds its cabinet, in `reach`:
+
+- `'preview'`: the cabinet stands only where the development switch `arcade-preview` is on. Only Preview turns it on
+  (`start-preview.bat`), and the players' build never reads development switches, so the game cannot reach a player.
+  Every new game is added with `'preview'`.
+- `'players'`: the cabinet stands wherever the arcade is on.
+
+A line moves from `'preview'` to `'players'` once Claude has played a go of the game at its cabinet in Preview, and the
+change note that moves it says so. The open land's part, the cabinet's solid and its model all hold only the cabinets
+these switches allow (`cabinetsFor` in `src/world/open/arcade-place.js`). Hold the Wall starts at `'preview'`. The
+arcade's own switch, `tin-town-arcade`, still decides whether there is an arcade at all.
 
 ## Adding a game in one session
 
-1. Write the game's design on its card first: its kind, its Scablands theme, its one central difference, how a go grows
-   harder, its price, its best score, and where its cabinet stands. Pitch it for a pre-teen: easy to start, hard to
+1. Write the game's design on its card first: the old game it follows and that game's mechanics, kept as they were, its
+   Scablands theme and assets, how a go grows harder, its price, its best score, and where its cabinet stands. Pitch it for a pre-teen: easy to start, hard to
    master, a go of two to five minutes for a player who tries.
 2. Make the folder `arcade/games/<game-id>/`: `index.html` that loads one module from the folder, the rules in a pure
    file (no DOM, no Three.js) so a headless suite can test them, and a page file that draws, plays sounds and talks to
    the cabinet. Hold the Wall (`arcade/games/hold-the-wall/`) is the pattern: `rules.js`, `screen.js` and `main.js`.
-3. Add its line to `arcade/registry.js`. Nothing else changes: the builds, the cabinet, its model, its board and the
-   checks all read the registry.
+3. Add its line to `arcade/registry.js`, with `reach: 'preview'`. Nothing else changes: the builds, the cabinet, its
+   model, its board and the checks all read the registry.
 4. Write the game's own headless suite for its rules (`tools/test-arcade-<game-id>.mjs`).
 5. Run `node tools/test-arcade-games.mjs` and the browser scene `arcade-games`, play a go in the game at
-   `/arcade/games/<game-id>/index.html` and then at its cabinet, and record pictures as the card asks.
+   `/arcade/games/<game-id>/index.html` and then at its cabinet in Preview, and record pictures as the card asks. The
+   line stays at `'preview'` until Claude has played that go at the cabinet.
 
 ## The checks every game passes
 
@@ -115,31 +157,26 @@ and checks that it:
 - **is complete on the keyboard**: the whole go above is played with keys only.
 
 The scene `look-arcade-cabinet` checks the cabinet's side for the first game: the price taken once, the start screen,
-the go in the frame, pause and back, Escape, the board written, and the player back in the shed.
+the go in the frame, the world behind it not drawn during the go, pause and back, Escape, the board written, and the
+player back in the shed.
 
 ## Kyle's list: games still to make
 
-Kyle's ideas of 8 December 2026, each as a game of our own in that style, never a copy: no names, characters, art,
-music, levels or look of the old games. The titles are working titles. Each one becomes a card when Kyle chooses it.
+Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows, with its mechanics kept; the
+name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
+when Kyle chooses it.
 
+- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall is
+  being put back to those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
+- **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
+- **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt
-  crust and the Everburn's ash. Its difference: what the runner carries is the runner's weight. Each piece of scrap
-  picked up shortens the jumps, and dropping the pack makes one long leap and leaves the scrap behind.
+  crust and the Everburn's ash.
 - **A climb-and-dodge game on girders: The Derrick.** A climber goes up a broken oil derrick while a raider crew at the
-  top rolls tyres down the sloping girders. Its difference: the climber carries planks and lays one across a gap, which
-  opens a new way up and also a new path for the tyres.
-- **A side-scrolling brawler: Mall Rats.** One or two friends clear the Dead Mall, shop by shop, of a raider gang. Its
-  difference: no food restores strength; a raider knocked down drops scrap, and between shops the player spends it at
-  a stall, so a fight saved is a fight paid for.
+  top rolls tyres down the sloping girders.
+- **A side-scrolling brawler: Mall Rats.** One or two friends clear the Dead Mall, shop by shop, of a raider gang.
 - **A small ice-hockey game: Cold Pan.** Three against three on the reservoir behind the dam, frozen for one winter
-  night. Its difference: a hard shot cracks the ice where it lands, cracks grow into open water, and the rink shrinks as
-  the match goes on.
-- **A kart racer: Junk Karts.** Karts built from scrap race round Tin Town's yards and the wall. Its difference: there
-  are no prize boxes; a kart sheds parts when it is hit and runs faster for every part it picks back up from the track.
+  night.
+- **A kart racer: Junk Karts.** Karts built from scrap race round Tin Town's yards and the wall.
 - **An artillery duel over hills: Long Guns.** Two guns on two hills, angle and power, with the wind shown on a
-  windsock; two players take turns on one keyboard. Its difference: a turn is spent either firing or digging, and
-  digging raises the earth in front of the gun or lowers it under the other one.
-- **A giant-monster game: Salt Titan.** A giant of salt and scrap climbs the towers of a dead city and brings them down
-  against the clock while helicopters attack and people lean out of the windows. Its difference: the giant never harms
-  the people; a person at a window is lifted down to the street for points, and the giant grows from the scrap of every
-  tower it brings down and sheds it when the helicopters hit.
+  windsock; two players take turns.

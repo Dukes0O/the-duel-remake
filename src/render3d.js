@@ -58,8 +58,10 @@ import { updateDriver } from './driver.js';
 import { createAmbientShading } from './ambient-shading.js';
 import { styleGhostVehicle } from './ghost-vehicle.js';
 import { renderedGroundHeight } from './rendered-ground.js';
-import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids } from './camera-clearance.js';
+import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids, inNarrowBore, narrowBoreChase, stepNarrowBore } from './camera-clearance.js';
+import {FAR_CAMERA_RISE} from './world/far-side/far-side-join.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
+import {cabinetGoUp} from './world/open/parts/arcade.js';
 import {createTalkSpeakerLookup, mountTalkView, talkCameraPose, talkRoomPose} from './story/talk-view.js';
 import { facingChaseView, machineLift, easeMachineLift, machineLookBlend, forgeHoldView, townEndingView, townEveningAmount, openEveningAmount, night2LightBlend } from './world-job-camera.js';
 import { brandThiefPose } from './world/jobs/brand-rule.js';
@@ -71,10 +73,11 @@ import { renderMainView } from './scene-presentation.js';
 import { createSceneLighting } from './scene-lighting.js';
 import { animateScene, syncScene } from './scene-systems.js';
 import {createEmberPot} from './world/ember-pot.js';
+import {createRidingLoads, createWindscreenSplash, windscreenSplashFor} from './world/open/looks/trade-loads-look.js';
 import {setSaltFlatsHeatEnabled} from './arena/venues/salt-flats.js';
 import { environmentKey } from './environment-key.js';
 import { createRenderWarmup, compileWarmupPipeline, compileWarmupScene, compileWarmupLighting, guardLightingWarmup, isRenderWarmupEnabled, preparationKey } from './render-warmup.js';
-import { placeGroundedVehicle, placeWorldJobVehicle, vehicleGroundPoint, vehicleGroundSlope, applyVehicleTerrainPose as applyPhysicalVehicleTerrainPose } from './vehicle-grounding.js';
+import { placeGroundedVehicle, placeWorldJobVehicle, vehicleGroundPoint, vehicleGroundSlope, boreGroundSlope, applyVehicleTerrainPose as applyPhysicalVehicleTerrainPose } from './vehicle-grounding.js';
 import { createFrameMetrics } from './frame-metrics.js';
 import { createRearView } from './rear-view.js';
 import { createRoadsideDebris } from './roadside-debris.js';
@@ -88,7 +91,7 @@ import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,createSight
 import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js';
 import { ARENA_FEEL } from './arena/arena-brains.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createWorkVehicleView} from './town/view/work-vehicle-view.js'; // TOWN-VEHICLES
+import {createWorkVehicleView} from './vehicles/view/work-vehicle-view.js'; // TOWN-VEHICLES
 import {createTownJobThingsView} from './town/view/town-job-things-view.js'; // TOWN-JOBS-2-LOOK
 import {createTankerModel} from './arena/tanker-model.js';
 import {trackSnapshotPose, SNAPSHOT_FOV, buildTrackDossier} from './track-analysis.js';
@@ -216,7 +219,7 @@ export function attachRenderer(host, app) {
   renderer.domElement.setAttribute('aria-label', 'The Duel three-dimensional racing scene');
   const fightView = createFightImpactView(host, renderer);
   const scene = new THREE.Scene();
-  let talkView, heldWorldSeconds, litChapter, chapterNightShare = 0;
+  let talkView, heldWorldSeconds, litChapter, litCut = null, chapterNightShare = 0;
   const talkHead = new THREE.Vector3(), talkProjection = new THREE.Vector3(), daceProjection = new THREE.Vector3();
   const findTalkSpeaker = createTalkSpeakerLookup(scene);
   function speakerHead(step, speaker, now) {
@@ -536,6 +539,7 @@ export function attachRenderer(host, app) {
   const vehicleAttachments=createVehicleAttachmentRegistry();
   // EVERBURN-REMAKE: Cinder's ember pot rides on the player's car in Hot Delivery. It only reads the job's state.
   const emberPot=createEmberPot(),emberPotAt=new THREE.Vector3();
+  const ridingLoads=createRidingLoads(),windscreenSplash=createWindscreenSplash(); // RADIO-GOODS: the radio's loads ride on the player's vehicle; eggs splash its windscreen
   // A neutral multiplier on the fur alone (the accepted white factor would darken below 1): at night the yeti reads dark
   // grey-green against the snow, and 2.6 lifts it to a pale grey-white while the texture and vertex-colour detail stay.
   const yetiAssets=createYetiAssets(),yetiView=createYetiView(yetiAssets,{furTint:new THREE.Color(2.6,2.6,2.6)});scene.add(yetiView.group);
@@ -645,6 +649,8 @@ export function attachRenderer(host, app) {
     host.dataset.worldBuildMs=(performance.now()-buildStart).toFixed(0);firstWorldFrame=true;
   }
   const camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
+  let farSideJoinSeen = null; // FAR-REGION: the last join move the camera followed (state.farSideJoin.count)
+  let narrowBoreShare = 0; // FAR-REGION: how far the chase camera has come in for a narrow bore (src/camera-clearance.js)
   const cameraBodyTarget = new THREE.Vector3(), cameraBodyProjection = new THREE.Vector3();
   const rearKitForward = new THREE.Vector3();
   const nightWorldInput = {};
@@ -740,7 +746,16 @@ export function attachRenderer(host, app) {
   let lastPresentationSeconds = 0, lastSaltHeatEnabled = false;
   function frame(now = performance.now(),measure=false,presentation={}) {
     if(disposed)return;
+    windscreenSplash.hide(); // RADIO-GOODS: drawn again below while an outing is driven, so a frame that ends early never leaves a splash up
     if(app.labOpen===true){frameMetrics.suspend();previousT=now;return;} // LAB-VIEW: the Lab draws its own room, so this view rests
+    // ARCADE-CABINET-MENDS: while a cabinet's go fills the window the world behind it rests and keeps its last picture.
+    // The talk view alone hears its page, so the go ends as before; the pause menu draws the world again.
+    const cabinetGo = talkView?.cabinetOpen ? cabinetGoUp(app.duel.state) : null;
+    if (cabinetGo) {
+      const resting = app.duel.state;
+      talkView.update(resting.arena.worldJob.job.stepState.screen, null, cabinetGo.id, resting.onFoot);
+      frameMetrics.suspend(); previousT = now; return;
+    }
     if (trackSnapshot) {
       if (['menu', 'stage_result', 'complete'].includes(app.duel.state.status)) {drawTrackSnapshot(now);return;}
       clearTrackSnapshot();
@@ -798,7 +813,7 @@ export function attachRenderer(host, app) {
     if (menu !== lastMenu) { ready = false; lastMenu = menu; }
     if (carKey !== loadedCar || player?.userData.finish !== (modelFinish ?? undefined)) {
       if(ghost){const style=ghostStyle;retireObject(ghost,()=>style.restore());ghost=null;ghostStyle=null;}
-      if (player) {emberPot.detach();roadRoof.detachVehicle(player);retireObject(player);}
+      if (player) {emberPot.detach();ridingLoads.detach();roadRoof.detachVehicle(player);retireObject(player);}
       if(rival){retireObject(rival);rival=null;}
       for(const entry of extraOpponents)retireObject(entry.mesh, () => entry.droneStyle?.restore());
       extraOpponents.length=0;
@@ -928,12 +943,20 @@ export function attachRenderer(host, app) {
     const lightsNight = choices?.checkpointsEnabled && choices.partOfDay === 'dark' &&
       !!open.world.open.threads[LIGHTS_ID] && !open.world.open.threads[LIGHTS_ID].end;
     const dustNight = lightsWeather(open) ??
-      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
+      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('deck-town') ? dustNightOf(st) : null);
     chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
+    // DAY-3-LOOKS: a step marked `lightCut` is a cut to another time of day (Day 3's tow at dawn after the night ford), so
+    // its light is whole from its first frame instead of fading in over the night's dusk seconds and the sky's blend.
+    const lightStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+    const cutTo = lightStep?.lightCut ? worldJob.job.stepIndex + ':' + lightStep.id : null;
+    const lightCutNow = !!cutTo && (litCut?.worldJob !== worldJob || litCut.key !== cutTo);
+    if (lightCutNow) { litCut = {worldJob, key: cutTo}; chapterNightShare = chapter?.night ? 1 : 0; }
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
-        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1) : Math.max(townEveningAmount(st), openEveningAmount(st)),
+        winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1)
+          // DAY-3-LOOKS: a day that ends at dawn (`dawnLight`) has The Long Cold's dawn light.
+          : chapter?.dawnLight ? .25 : Math.max(townEveningAmount(st), openEveningAmount(st)),
       chapterNight: chapterNightShare,
-      blend: 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
+      blend: lightCutNow ? 1 : 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
       menu, weather: farRain.lighting});
     // Arena event weather only closes the fog in.
@@ -968,7 +991,11 @@ export function attachRenderer(host, app) {
     const motionTime = st.stageTimeSec;
     player.rotation.y += menu ? 0 : (st.headingError || 0) + (st.slipAngle || 0) + (st.crashSpin || 0);
     player.rotation.z = steering * Math.min(speed / 160, 1) * .045;
-    const slope=groundSlope(physicalCourse,distance,lateral,player.rotation.y-pp.heading);
+    // FAR-REGION: in the Far Side's bores the car tilts with the bore's floor, not with the hill over it (round 2's look: at the
+    // far mouth the Teeth's face stands over the bore, and a road car was drawn nose down showing its underside).
+    const boreFeet=!menu&&physicalCourse.farSide===true?scablandsActorFeet(st,pp.y):NaN;
+    const bore=Number.isFinite(boreFeet)?physicalCourse.groundTunnels?.tubeAt(pp,boreFeet,.6):null;
+    const slope=bore?boreGroundSlope(bore.tube,player.rotation.y):groundSlope(physicalCourse,distance,lateral,player.rotation.y-pp.heading);
     player.rotation.x=slope.pitch;player.rotation.z+=slope.roll;
     if (!menu) {
       applyVehicleTerrainPose(player,physicalCourse,st);
@@ -1028,8 +1055,11 @@ export function attachRenderer(host, app) {
       camera.fov=THREE.MathUtils.damp(camera.fov,55+Math.min(speed/200,1)*10+(st.boosting?7:0)+impact*7,4,dt);
     } else {
       const mode = app.cameraMode || 'chase';
-      const back = mode === 'hood' ? .8 : mode === 'wide' ? -16 : tall?-12:-8.7;
-      const height = mode === 'hood' ? (tall?3.2:1.38) : mode === 'wide' ? (tall?7.5:5.6) : tall?5.8:3.65;
+      const farSide=course.farSide===true;
+      // FAR-REGION: in the Far Side's narrow bore the chase and wide cameras come in closer and lower (src/camera-clearance.js).
+      narrowBoreShare=farSide?stepNarrowBore(narrowBoreShare,(mode==='chase'||mode==='wide')&&inNarrowBore(course.groundTunnels,pp,scablandsActorFeet(st,pp.y)),st.paused?0:dt):0;
+      const {back,height}=narrowBoreChase(mode,tall,narrowBoreShare,mode === 'hood' ? .8 : mode === 'wide' ? -16 : tall?-12:-8.7,
+        mode === 'hood' ? (tall?3.2:1.38) : mode === 'wide' ? (tall?7.5:5.6) : tall?5.8:3.65);
       const cp = worldAtExtended(course, distance + back, lateral);
       const supportLift=(Number.isFinite(st.groundHeight)?st.groundHeight-course.groundAt(distance,lateral).y:0)+carShift(pp.x,pp.z,st,player);
       const groundLift = pp.y - course.at(distance).y+supportLift+(st.airHeight||0)*.65;
@@ -1037,12 +1067,14 @@ export function attachRenderer(host, app) {
       const aim = worldAtExtended(course, distance + (mode === 'hood' ? 42 : 26), lateral);
       lookTarget.set(aim.x, aim.y + (tall?1.65:1.05) + groundLift, aim.z);
       // EVERBURN-PLAY-FIXES: a world job's chase camera stands behind the car along the car's own facing, not along the oval.
-      if(st.arena?.mode==='world-job'&&(mode==='chase'||mode==='wide'||mode==='hood'&&carFightEnabled(app.duel))){
+      // FAR-REGION: the Far Side's drive is far from the oval, whose frame no longer points the way the car does, so its driver's
+      // seat looks along the car's facing too; and in its bore the camera stands on the bore's floor, not the hill above it.
+      if(st.arena?.mode==='world-job'&&(mode==='chase'||mode==='wide'||mode==='hood'&&(carFightEnabled(app.duel)||farSide))){
         const facing=facingChaseView({x:pp.x,y:pp.y+supportLift+(st.airHeight||0)*.65,z:pp.z},pp.heading+(st.headingError||0),
           {back:-back,height,ahead:mode==='hood'?42:26,aimHeight:tall?1.65:1.05});
         camTarget.set(facing.position.x,facing.position.y,facing.position.z);lookTarget.set(facing.target.x,facing.target.y,facing.target.z);
         const behind=course.nearest(camTarget.x,camTarget.z,distance);
-        camTarget.y=Math.max(camTarget.y,course.groundAt(behind.s,behind.lateral).y+.65);
+        camTarget.y=Math.max(camTarget.y,(farSide?course.groundAt(behind.s,behind.lateral,scablandsActorFeet(st,pp.y)+FAR_CAMERA_RISE):course.groundAt(behind.s,behind.lateral)).y+.65);
       }
       // BOWL-CAMERA: in a Show Night event the camera stands behind the way the truck is travelling, not the lap, and
       // rises over the walls and stands (src/bowl/bowl-camera.js). Drawing only: it reads the state and changes nothing.
@@ -1106,8 +1138,16 @@ export function attachRenderer(host, app) {
     const groundChase=!menu&&!st.onFoot&&['chase','wide'].includes(app.cameraMode||'chase')&&
       !deepPose&&!heliPose&&!rampCamera&&!journeyView.camera&&!spurCamera&&!yardHomePose&&!app.inspectionCamera;
     const cameraFeet=scablandsActorFeet(st,pp.y)+carShift(pp.x,pp.z,st,player), drawnGround=world?.userData?.drawnFeet?.groundAt??world?.userData?.drawnGroundHeightAt;
-    if(groundChase)raiseScablandsCamera(course,camTarget,player.position,cameraFeet,drawnGround);
+    const boreRise=course.farSide===true?FAR_CAMERA_RISE:0;
+    if(groundChase)raiseScablandsCamera(course,camTarget,player.position,cameraFeet,drawnGround,boreRise);
     camera.position.y-=machineLiftApplied;machineLiftApplied=0; // the height a big machine gave the camera last frame is not part of where it stands
+    // FAR-REGION: a car moved across the bore's join takes the camera with it, by the same offset, so that the camera does not
+    // swing through the hills to catch it up (src/world/far-side/far-side-step.js). Drawing only.
+    {
+      const join=st.farSideJoin,count=join?.count??0;
+      if(farSideJoinSeen!==null&&count>farSideJoinSeen&&join?.offset){camera.position.x+=join.offset.x;camera.position.y+=join.offset.y;camera.position.z+=join.offset.z;}
+      farSideJoinSeen=count;
+    }
     if (!ready || menu || st.onFoot || journeyView.camera || spurCamera || yardHomePose || deepPose || heliPose || rampCamera ||
         bowlShot?.hold === 'rexFall') camera.position.copy(camTarget);
     else {
@@ -1144,7 +1184,7 @@ export function attachRenderer(host, app) {
         pp.heading + (st.headingError || 0), mode === 'wide' ? 16 : (tall ? 12 : 8.7), height, st.airHeight || 0, st.airborne, landingBlend, dt,
         drawnGround || scablandsSurfaceHeightAt);
     } else landingBlend = 0;
-    if(groundChase)raiseScablandsCamera(course,camera.position,player.position,cameraFeet,drawnGround);
+    if(groundChase)raiseScablandsCamera(course,camera.position,player.position,cameraFeet,drawnGround,boreRise);
     const forgeHold = !menu && st.arena?.mode === 'world-job' && st.arena.worldJob?.arrivalHold;
     if (forgeHold) {
       const pose = forgeHoldView(player.position, forgePlan(), drawnGround || scablandsSurfaceHeightAt);
@@ -1259,7 +1299,8 @@ export function attachRenderer(host, app) {
         projected = {x: .5 + talkProjection.x * .5, y: .5 - talkProjection.y * .5};
       }
       talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
-        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
+        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {},
+        () => app.arcadePad?.() ?? null);
       talkView.update(talk, storyCut?.caption ?? projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
@@ -1440,8 +1481,8 @@ export function attachRenderer(host, app) {
     firstPersonOptions.active = !menu && st.onFoot && st.status === 'racing' &&
       (!!belt || !st.arena?.worldJob?.night2?.holstered);
     if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
-    // The kiln handoff and the mission board are watched with empty hands.
-    if (townStep?.kind === 'day-3-kiln' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
+    // The kiln handoff, the rides home on Bess and the mission board are watched with empty hands.
+    if (townStep?.kind === 'day-3-kiln' || townStep?.kind === 'day-3-ride' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
       firstPersonOptions.active = false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;
@@ -1464,6 +1505,11 @@ export function attachRenderer(host, app) {
         const pot = night1CarPot(worldJob, st.onFoot);
         emberPot.update(pot ? player : null, pot, presentationSeconds);
       } else emberPot.update(carry?.ember&&(!carry.pickup||held.loaded)&&(!st.onFoot||carry.potOnSeat)&&!worldJob.forgeFire?player:null,carry?.ember&&(!carry.pickup||held.loaded)?{ember:held.ember??carry.ember.start,max:carry.ember.start,out:held.out===true,rate:held.rate??0,jolts:held.joltCount??0}:null,presentationSeconds);
+      const trade=worldJob?.open?.parts.trade;
+      ridingLoads.update(trade?.on === true ? player : null, trade, workVehicleView.deck());
+      // The windscreen splash shows only in the hood view while the outing is driven, so it never outlives the outing;
+      // in the chase and wide views the eggs burst on the car itself (the riding loads above).
+      windscreenSplash.update(windscreenSplashFor(trade,{cameraMode:app.cameraMode,status:st.status,settled:worldJob?.settled===true,onFoot:st.onFoot===true},camera.aspect));
       // Where the pot stands on the car, in the world's own metres, for the forge's crane to find it (src/world/forge-look.js).
       // It is forgotten whenever the pot is off the car for any other reason, so that a later job never reads an old place.
       if(emberPot.group.visible&&emberPot.group.parent)world.userData.emberPotAt=world.worldToLocal(emberPot.group.getWorldPosition(emberPotAt));
@@ -1678,6 +1724,8 @@ export function attachRenderer(host, app) {
       firstPersonGear.dispose();
       night1WorldCarry.dispose();
       emberPot.dispose();
+      ridingLoads.dispose();
+      windscreenSplash.dispose();
       combatScene.dispose();
       combatEffects?.dispose();
       vehicleAttachments.clear();

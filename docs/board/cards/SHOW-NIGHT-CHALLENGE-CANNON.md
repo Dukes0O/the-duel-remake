@@ -6,7 +6,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 SHOW-NIGHT-CHALLENGE-WAGON, because the two hold no lock in common.
 
 Kyle, 29 November 2026: every new mechanic gets one surprising or comically exaggerated moment, a challenge needs a
-visible risk and a reward, and people fly comically far. The design is `docs/board/cards/SHOW-NIGHT-CHALLENGE.md`,
+visible risk and a reward, and people fly comically far. The design is `docs/story/show-night-challenge.md`,
 section 6. This card makes the bout's moment: the loser of every bout, the player included, goes out of Big Mo's
 forfeit cannon into a heap of tyres.
 
@@ -57,6 +57,6 @@ New suite cases in `tools/test-bowl-challenge.mjs`.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
 - Write `docs/changes/SHOW-NIGHT-CHALLENGE-CANNON.md` for each round: what was built, what differs from the card, each
   check and its result.
-- Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/board/cards/SHOW-NIGHT-CHALLENGE.md` first. Never read or write a
+- Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/show-night-challenge.md` first. Never read or write a
   real player's save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never
   weaken a test, never make a world signature again without a reviewed picture.

@@ -61,8 +61,8 @@ const {createTownScene} = await import('../src/town/view/town-scene.js');
 const {pageTownStore} = await import('../src/town/town-page-store.js');
 const {createMenuNavigation} = await import('../src/menu-navigation.js');
 const {TOWN_HAUL_CHAPTER} = await import('../src/world/jobs/town-jobs.js');
-const {TOWN_DEEDS} = await import('../src/town/content/deeds.js');
-const {TOWN_CELL_METRES} = await import('../src/town/town-world-data.js');
+const {TOWN_DEEDS} = await import('../src/machines/work/content/deeds.js');
+const {TOWN_CELL_METRES} = await import('../src/machines/work/town-world-data.js');
 const {scablandsSurfaceHeightAt} = await import('../src/world/scablands-ground.js');
 
 const entryURL = new URL('../src/town/town-entry.js', import.meta.url).href;
