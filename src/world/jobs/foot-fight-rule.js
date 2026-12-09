@@ -11,6 +11,9 @@ export const FOOT_FIGHT_RULE = Object.freeze({
     'ash-searcher': Object.freeze({pace: 3.2, health: 40, reach: 1.2, damage: 16, throws: null}),
     'home-sneak': Object.freeze({pace: 3, run: 5.2, health: 40, reach: 1.2, damage: 15, fixedDamage: true, throws: null}),
     'ash-thrower': Object.freeze({pace: 3.5, health: 40, reach: 1.2, damage: 20, throws: sack}),
+    // RADIO-HOLDOUT-RULE: a Road Rat on foot with a crowbar. He goes for the hold-out's heart rather than the player
+    // (src/world/open/holdout-rule.js gives his orders).
+    'wrecker': Object.freeze({pace: 3.2, health: 60, reach: 1.2, damage: 20, throws: null}),
   }),
   difficulty: Object.freeze({
     easy: Object.freeze({damage: 1.1, recoverySeconds: 1.05}),
