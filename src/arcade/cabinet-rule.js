@@ -207,7 +207,6 @@ function cleanEntry(entry, game) {
     if (!plainObject(player) || !Number.isSafeInteger(player.n) || player.n < 0) continue;
     const progress = plainProgress(player.progress);
     if (progress !== null) kept.push({initials, n: player.n, progress});
-    if (kept.length > PROGRESS_PLAYERS * 4) break;
   }
   kept.sort((a, b) => a.n - b.n);
   const players = {};
@@ -215,24 +214,27 @@ function cleanEntry(entry, game) {
   return {version: PROGRESS_VERSION, game: game.id, next: Object.keys(players).length, players};
 }
 
+// The entry, or null if the storage would not be read (so a keep cannot write over what it could not see).
 function readEntry(storage, game) {
   let text = null;
-  try { text = storage?.getItem?.(progressKey(game)) ?? null; } catch { text = null; }
+  try { text = storage?.getItem?.(progressKey(game)) ?? null; } catch { return null; }
   if (typeof text !== 'string') return cleanEntry(null, game);
   try { return cleanEntry(JSON.parse(text), game); } catch { return cleanEntry(null, game); }
 }
 
 // The record kept for these initials, or null.
 export function readProgress(storage, game, initials) {
-  const kept = readEntry(storage, game).players[cleanInitials(initials)];
+  const kept = readEntry(storage, game)?.players[cleanInitials(initials)];
   return kept ? plainProgress(kept.progress) : null;
 }
 
-// Keeps a record for these initials. False, and nothing written, if the record is not plain or there is no storage.
+// Keeps a record for these initials. False, and nothing written, if the record is not plain, there is no storage or
+// the storage would not be read.
 export function keepProgress(storage, game, initials, progress) {
   const record = plainProgress(progress);
   if (record === null || !game) return false;
   const entry = readEntry(storage, game), who = cleanInitials(initials);
+  if (entry === null) return false;
   const players = {...entry.players, [who]: {n: entry.next, progress: record}};
   while (Object.keys(players).length > PROGRESS_PLAYERS) {
     const oldest = Object.keys(players).reduce((a, b) => (players[a].n <= players[b].n ? a : b));

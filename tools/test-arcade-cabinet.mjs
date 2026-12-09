@@ -1320,9 +1320,17 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   const wide = {};
   for (let i = 0; i < 5000; i++) Object.defineProperty(wide, 'k' + i, {enumerable: true, get: () => { looked++; return 1; }});
   check(plainProgress(wide) === null && looked < 400, 'a very wide record is refused early (' + looked + ' of 5000 keys read)');
-  // A storage that throws on reading still keeps.
+  // A storage that throws on reading reads as nothing, and keeps nothing: a keep cannot write over what it could not read.
+  const before = memory.get(progressKey(RR));
   const throwing = {getItem() { throw new Error('denied'); }, setItem: (key, value) => memory.set(key, String(value))};
-  check(readProgress(throwing, RR, 'GRA') === null && keepProgress(throwing, RR, 'GRA', record), 'a storage that throws on reading reads as nothing and does not stop a keep');
+  check(readProgress(throwing, RR, 'GRA') === null && !keepProgress(throwing, RR, 'GRA', record) && memory.get(progressKey(RR)) === before,
+    'a storage that throws on reading reads as nothing, and a keep then writes nothing over the others');
+  // A tampered entry with many players still keeps the eight written last.
+  memory.set(progressKey(RR), JSON.stringify({version: 1, game: 'raider-run', next: 0,
+    players: Object.fromEntries(Array.from({length: 52}, (_, i) => ['Z' + String.fromCharCode(65 + (i >> 2) % 26) + String.fromCharCode(65 + i % 26), {n: i, progress: {stars: i}}]))}));
+  const many = JSON.parse(memory.get(progressKey(RR))).players;
+  const newest = Object.entries(many).sort((a, b) => b[1].n - a[1].n).slice(0, PROGRESS_PLAYERS).map(([letters]) => letters);
+  check(newest.every(letters => readProgress(storage, RR, letters)?.stars === many[letters].n), 'a tampered entry of fifty-two players reads as the eight written last');
   check(ARCADE_GAMES.every(game => !game.id.endsWith('-progress') && !game.id.endsWith('_progress')), 'no game\'s id could make its board key another game\'s progress key');
   memory.set(progressKey(RR), '{"version":1,"game":"raider-run","next":3,"players":{"GRA":{"n":1,"progress":{"stars":"x"}}}}');
   check(readProgress(storage, RR, 'GRA') === null, 'a damaged entry reads as empty');
