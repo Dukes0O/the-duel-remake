@@ -32,3 +32,11 @@ falling rain was never drawn at all, and the Scablands' road was painted over th
 cost something; by count they cover about 4 per cent of the screen on High parked, 6 per cent at 100 km/h, a third of
 that on Performance); whether the puddles' mirrored line of the containers looks right on open land away from the yard,
 where there are no containers to mirror; and the first drop from the driver's seat against the bright sky.
+
+## Director's verdict (Claude, 8 December 2026)
+
+Passes. The first drop is plain, and full rain reads as rain: grey sky, streaks, wet near ground, dark puddle sheets,
+beads on the glass that read as water. What is left is a laptop look, on the board as `FAR-RAIN-LAPTOP-LOOK`: frame
+time at full rain on both qualities, the colours on the real graphics card, puddles on open land, the first drop from
+the driver's seat, and whether the slow build from the first drop to visible rain (about 7 to 20 seconds) feels like
+nothing is happening.
