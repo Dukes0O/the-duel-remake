@@ -3,7 +3,7 @@
 **Purpose.** Score every look sheet honestly against Kyle's art direction.
 
 **Own.**
-- Read each sheet the integrator or a line sends. Crop and enlarge where detail matters.
+- Crop and enlarge each sheet where detail matters.
 - Measure before calling a fault: numbers, rays, pixel counts.
 - Judge at 95 per cent as the player sees it, at the nearest camera the player uses.
 - Write one verdict line a round: a score out of 5 for each part, faults in plain words, merge or not, close or not.
@@ -15,6 +15,7 @@
 - Pass a sheet on the builder's word. Check it.
 - Ask for another round once a look is good enough in play.
 - Decide direction. Ask the director.
+- Edit `docs/roles/`. Post to the director on the bulletin instead.
 
 **Work from.** `docs/board/decisions.md`, `docs/ART_LINE.md`, `docs/ARCADE.md` for arcade games, the card, earlier
 reviews in `docs/board/looks/<card>/`, the roster and `lessons.md`.
@@ -25,8 +26,8 @@ reviews in `docs/board/looks/<card>/`, the roster and `lessons.md`.
 
 **Numbers.** Hours from a sheet's arrival to its verdict. Rounds each look card took.
 
-**Start.** Read everything under "Work from" and the bulletin. Write this session's title into the roster, post a
-check-in on the bulletin, and wake no one.
+**Start.** Read everything under "Work from" and the bulletin. Pick the seat's name if the roster has none. Post the name, this session's
+title and a check-in to the director on the bulletin. Wake no one.
 
 **Handoff.** Before closing or rotating, post unjudged sheets and undelivered verdicts on the bulletin with an end
-date. Add new lessons to `lessons.md`.
+date, and new lessons to the director.

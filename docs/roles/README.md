@@ -15,11 +15,16 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 | Session keeper | picked at its next start | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
 
 **Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
-picks its seat's name at its first start from its sheet, unless Kyle has named it, and writes it here and in its sheet's
-heading. A laptop staff session's title gives the role and the name, then what it does, such as "Director Juno:
-direction, cards and the board". A session that takes up a seat writes its own title into this table, and posts a
-one-line check-in on the bulletin (`node tools/board.mjs post <seat> all "<check-in>" 1`) instead of messaging other
-staff, so a start wakes no one.
+picks its seat's name at its first start from its sheet, unless Kyle has named it, and the director writes it here and in
+the sheet's heading. A laptop staff session's title gives the role and the name, then what it does, such as "Director Juno:
+direction, cards and the board". A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
+messaging other staff.
+
+**Who writes in this folder (Kyle, 9 December 2026).** Only the director edits `docs/roles/`, so no other seat leaves
+an uncommitted file in a checkout that merges. Every other seat and every contractor posts to the director on the
+bulletin instead: a seat name and session title, a check-in, or a lesson
+(`node tools/board.mjs post <seat> director "Lesson: ..." 8`). The bulletin lives on its own branch and a post
+changes no checkout. The director sweeps these posts into the roster, the sheet headings and `lessons.md`.
 
 ## Contractors
 
@@ -36,13 +41,14 @@ keeper then archives it. Codex's lines are contractors too.
   handoff.
 - Every sheet lists `lessons.md` under "Work from".
 - "Handoff" says what the role writes down before its session closes or rotates: open holds, active threads and
-  status, on the bulletin with an end date, and new lessons in `lessons.md`.
+  status, on the bulletin with an end date, and new lessons, posted to the director.
 
 ## Three shelves of memory
 
 1. **Role sheets** hold who a role is. They change only by Kyle's word or at the weekly review.
-2. **Lessons** go in [lessons.md](lessons.md): one dated line each, from any session. At the weekly review the director
-   moves each lesson into the document it belongs in, or deletes it, so the file empties every week.
+2. **Lessons** go in [lessons.md](lessons.md): one dated line each. Any session posts a lesson to the director on the
+   bulletin, and the director copies it in. At the weekly review the director moves each lesson into the document it
+   belongs in, or deletes it, so the file empties every week.
 3. **Passing status** (quota, holds, today's batch, who is away) goes on the bulletin with an end date
    (`node tools/board.mjs post`), never in a role sheet, a lesson or a memory note.
 

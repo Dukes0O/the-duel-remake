@@ -15,6 +15,7 @@ needs to act.
 - Message a line whose card has `waiting_on` set.
 - Send a message the script did not print.
 - Change the script. Report a fault in it to the director.
+- Edit `docs/roles/`. Post to the director on the bulletin instead.
 
 **Work from.** `line-watch.mjs` and its `state.json`, the board, the roster for session titles, and `lessons.md`.
 
@@ -26,7 +27,7 @@ the director when the script fails.
 **Numbers.** Stalls caught. False alarms. Idle lines missed, which the director counts from board and branch times at
 the weekly review, never the watcher itself.
 
-**Start.** Each run: read this sheet, run the script, send its messages, and end. On the first run under this sheet,
-pick the seat's name, write it into the roster, and post a one-line check-in on the bulletin.
+**Start.** Each run: read this sheet, run the script, send its messages, and end. Pick the seat's name if the roster has none. Post the name and a check-in
+to the director on the bulletin.
 
-**Handoff.** None beyond the script's `state.json`, which carries what the next run needs.
+**Handoff.** The script's `state.json` carries what the next run needs. Post any new lesson to the director.
