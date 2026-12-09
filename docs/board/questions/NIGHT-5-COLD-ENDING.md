@@ -1,8 +1,4 @@
-# NIGHT-5-COLD-ENDING: questions, with Claude's picks (answered; all three picks stand)
-
-Answered by the director, 9 December 2026: all three picks stand. Pick 2 (the count change at the surround) goes into the
-independent review together with the save. Pick 3 is judged from the look sheet; a smaller flame becomes a follow-up card
-only if it reads as a bonfire.
+# NIGHT-5-COLD-ENDING: questions, with Claude's picks (built on the picks; nothing waits)
 
 1. **A hearth cold at midnight, with the fire banked.** The director's pick names a hearth that was lost. A hearth can also
    be cold because the store could not pay it at midnight. Pick: that is a cold night too, when the fire was banked. The
