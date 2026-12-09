@@ -115,7 +115,7 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, CONTROLLER_HELP, sameControl} from './input-setup.js';
-import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
+import {INPUT_CONTEXTS,MENU_NAVIGATION,arcadeControls,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
   configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,controlsHelpButton,inputActions,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
@@ -613,6 +613,10 @@ export class App {
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
+      // PAD-ARCADE-AND-PAUSE: during any other talk the pad still pauses the game, as the keyboard's Escape does, and
+      // reaches nothing else. With the controls setup on, the setup's reader lets the pause through where no menu holds
+      // the pad (a cabinet's go hides its talk's menu).
+      else this._readGamepad(SIMULATION_STEP);
       this._frameStepping = true;
       try { this.duel.step(SIMULATION_STEP); }
       finally { this._frameStepping = false; }
@@ -3282,10 +3286,14 @@ export class App {
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
     catch (_) { return neutral; } // Some embedded browsers disable gamepad permission.
     if (!pad) { this._gamepadButtons = []; this._releasedSkiInput = null; return neutral; }
+    // ARCADE-CABINET-MENDS: during a cabinet's go only the cabinet reads the controls; the pad's pause still pauses.
+    // PAD-ARCADE-AND-PAUSE: so too during any talk that is not walked through. The buttons are still noted, so a button
+    // held through the talk is not taken for a fresh press after it, and it waits to be let go before it holds anything.
+    const talking = !!activeTalkStep(this.duel.state) && !walkDuringTalk(this.duel.state);
+    const cabinet = !!cabinetGoUp(this.duel.state) || talking;
+    pad = this._heldThroughTalk(pad, cabinet);
     const pressed = pad.buttons.map(b => b.pressed);
     if (pressed.some(Boolean)) this.audio.unlock();
-    // ARCADE-CABINET-MENDS: during a cabinet's go only the cabinet reads the controls; the pad's pause still pauses.
-    const cabinet = !!cabinetGoUp(this.duel.state);
     const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)
       .filter(action => !cabinet || action === 'pause');
     if (this.heliSession?.phase === 'skiing' && pad.mapping === 'standard') {
@@ -3303,6 +3311,36 @@ export class App {
     if (context === 'heli') return {...neutral, pad};
     if (context === 'foot') return footGamepadInput(pad, pressed, dt);
     return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
+  }
+
+  // PAD-ARCADE-AND-PAUSE: a button down as a talk ends (the A that closed a cabinet's board, say) is not the player's
+  // again until it is let go, as the cabinet keeps a key held as it closes: the pad is read with it up until then.
+  _heldThroughTalk(pad, talking) {
+    const slot = controllerSlot(pad);
+    const down = pad.buttons.map(button => button?.pressed === true || button?.value >= .5);
+    this._talkButtons ??= new Map();
+    if (talking) {
+      this._talkButtons.set(slot, new Set(down.flatMap((on, index) => on ? [index] : [])));
+      return pad;
+    }
+    const waiting = this._talkButtons.get(slot);
+    if (!waiting) return pad;
+    for (const index of [...waiting]) if (!down[index]) waiting.delete(index);
+    if (!waiting.size) { this._talkButtons.delete(slot); return pad; }
+    return {id: pad.id, index: pad.index, mapping: pad.mapping, connected: pad.connected, timestamp: pad.timestamp,
+      axes: pad.axes, buttons: pad.buttons.map((button, index) => waiting.has(index) ? {pressed: false, touched: false, value: 0} : button)};
+  }
+
+  // PAD-ARCADE-AND-PAUSE: what the controllers hold at a cabinet's go, read through the arcade's controls
+  // (src/input-contexts.js). The cabinet's launcher asks each frame and passes them to its game as keys. Nothing outside
+  // a go, while the whole game is paused, or while the controller setup holds the pad.
+  arcadePad() {
+    if (!cabinetGoUp(this.duel.state)) return null;
+    const setup = this._switches().enabled('controls-setup');
+    if (setup && (this._controllerSetupCaptured || this.controllerSetup?.open)) return null;
+    const pads = setup ? this._controllerFrame ?? connectedControllers() : connectedControllers();
+    return arcadeControls(pads, {controlsSetup: setup, bindingsFor: id => this.controllerSetup?.bindingsFor?.(id),
+      context: this.activeInputContext()});
   }
 
   _readMenuNavigation(pads, now) {
@@ -3401,7 +3439,8 @@ export class App {
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
     // ARCADE-CABINET-MENDS: during a cabinet's go the pad drives, walks and opens nothing; its pause still pauses.
-    const cabinet = !!cabinetGoUp(this.duel.state);
+    // PAD-ARCADE-AND-PAUSE: so too during any talk that is not walked through.
+    const cabinet = !!cabinetGoUp(this.duel.state) || (!!activeTalkStep(this.duel.state) && !walkDuringTalk(this.duel.state));
     const drive = {...neutral, interact: false};
     const foot = {};
     const flight = {};
@@ -3409,7 +3448,8 @@ export class App {
     const stronger = (old, value) => Math.abs(value) > Math.abs(old ?? 0) ? value : old;
     let liftPosition;
     const sliderReadings = new Map();
-    for (const pad of pads) {
+    for (const connected of pads) {
+      const pad = this._heldThroughTalk(connected, cabinet);
       const slot = controllerSlot(pad);
       const previous = this._controllerButtons.get(slot);
       const bindings = this.controllerSetup?.bindingsFor?.(pad.id);

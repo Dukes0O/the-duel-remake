@@ -27,7 +27,8 @@ before the app sees them.
   (docs/ARCADE.md, "Keys"): up, down, left and right (the arrow keys), fire (Space), use (F) and back (Escape). On a
   standard pad the left stick gives the four directions, A fires, X is use and B is back. Each also takes the menu's
   matching control, so the direction pad moves as well, and a set-up wheel plays with its direction pad and its
-  confirm and back buttons; use also takes the walking use control.
+  confirm button; use also takes the walking use control. A set-up wheel's Back button is the whole game's pause, so
+  at the cabinet it pauses and is not back (changed after the review: at first it did both).
 - With `controls-setup` on, each control is read through the player's own setup first, as every other set of controls
   is. A taught joystick plays with its stick (left and right, forward and back), its trigger fires and its thumb button
   is use: new jobs for those three steps of the joystick in `src/controller-layout.js`, and an Arcade group in the
@@ -41,14 +42,18 @@ before the app sees them.
     paid go (Escape on the keyboard still does);
   - on the board fire and back return to Tin Town, and use does not, so a use button still held as the talk closes
     cannot pay for the next go.
-- A stick held through the pause is pressed again when the go comes back, and everything the pad holds is let go
-  when the game is put away, as the keyboard's keys are.
+- A stick held through the pause is pressed again when play comes back, and everything the pad holds is let go
+  when the game is put away, as the keyboard's keys are. Outside play, a button down as the go comes back from the
+  pause, or already down when the screen changes (start to play, play to board), waits to be let go before it counts,
+  so the A that closed the pause card never starts a go and a B held as the go ends never skips the board (added after
+  the review).
 - No game changes: Hold the Wall already answers the arrows, Space and F.
 
 **2. The pad's pause during a talk.** During a talk that is not walked through, the app's step now reads the pad for
 its pause and nothing else. With `controls-setup` off, Start pauses the game and, pressed again, carries on, as Escape
 does. The pad still walks, drives and opens nothing during a talk, and a button held through the talk is not taken
-for a fresh press when the talk ends.
+for a fresh press when the talk ends, nor held: it counts as up until it is let go, so the A that closed a cabinet's
+board is not a held jump on the land (the last part added after the review).
 
 With `controls-setup` on (Preview), a talk is a menu for the pad and its Back button already pauses, as before. A
 cabinet's go hides that menu, though, and the arcade stands only in Preview, so without more a pad could not pause a

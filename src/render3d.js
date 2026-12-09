@@ -1266,7 +1266,8 @@ export function attachRenderer(host, app) {
         projected = {x: .5 + talkProjection.x * .5, y: .5 - talkProjection.y * .5};
       }
       talkView ??= mountTalkView(host.parentElement, (action, screen) => app.duel.talkInput(action, screen),
-        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {});
+        () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {},
+        () => app.arcadePad?.() ?? null);
       talkView.update(talk, storyCut?.caption ?? projected, townStep.id, st.onFoot);
     } else talkView?.update(null);
     const inSight = !menu && st.status === 'racing' && !st.paused && chapter?.daceTrack?.visible;
