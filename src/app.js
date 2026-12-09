@@ -2608,6 +2608,8 @@ export class App {
   }
   showNightAvailable(...args) { return this._bowl.showNightAvailable(...args); }
   showNightChoices(...args) { return this._bowl.showNightChoices(...args); }
+  showNightInsane(...args) { return this._bowl.showNightInsane(...args); }
+  setShowNightInsane(...args) { return this._bowl.setShowNightInsane(...args); }
   clearShowNightMessage(...args) { return this._bowl.clearShowNightMessage(...args); }
   skipBowlSchoolOffer(...args) { return this._bowl.skipBowlSchoolOffer(...args); }
   startBowlSchool(...args) { return this._bowl.startBowlSchool(...args); }

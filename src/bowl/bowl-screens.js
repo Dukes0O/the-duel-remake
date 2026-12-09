@@ -5,9 +5,9 @@
 import {SHOW_NIGHTS} from './bowl-show.js';
 import {bowlHudView, featuredBowlTricks} from './bowl-night.js';
 import {BOWL_SCHOOL_LESSONS} from './bowl-school.js';
-import {BIG_MO, BOARD_LINES, BOWL_EVENT_NAMES, BOWL_RESULTS as WORDS, BOWL_TURN_LINES} from './bowl-lines.js';
+import {BIG_MO, BOARD_LINES, BOWL_EVENT_NAMES, BOWL_INSANE_LINES, BOWL_RESULTS as WORDS, BOWL_TURN_LINES} from './bowl-lines.js';
 import {boardPanel, boardStandingLines} from './bowl-board-screen.js'; // SHOW-LEADERBOARD
-import {ALL_EVENTS, bestsOf} from '../show-board.js';
+import {ALL_EVENTS, bestsOf, insaneBestsOf} from '../show-board.js';
 import {createTurnScreens} from './bowl-turns-screens.js'; // BOWL-TURNS: the Turn Show
 import {chooseShowWeapon, SHOW_WEAPONS} from './bowl-weapons.js';
 import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: the weapons as drawn
@@ -116,7 +116,10 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     }).join('');
     const levels = LEVELS.map(([id, label]) =>
       `<button type="button" class="choice${id === level ? ' on' : ''}" data-action="show-night-level" data-level="${id}" aria-pressed="${id === level}">${label}</button>`).join('');
-    return `<section class="bowl-panel" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.pickTitle}</h2></header>${say(WORDS.pickIntro)}${say(choices.lent ? WORDS.pickTruckLent : WORDS.pickTruckOwned)}<div class="segmented" role="group" aria-label="How hard the show is">${levels}</div><ol class="bowl-nights">${rows}</ol>${choices.message ? `<p class="bowl-message" role="status">${escapeHTML(choices.message)}</p>` : ''}${say(BOWL_TURN_LINES.pickerNote)}<footer>${button('Trick School', 'show-night-school')}${button(BOWL_TURN_LINES.pickerButton, 'show-turns-open')}${button(BOARD_LINES.openButton, 'show-board-open')}${button(WORDS.closeButton, 'show-night-close')}</footer></section>`;
+    // BOWL-INSANE-MODE: one switch beside the list of nights.
+    const insane = choices.insane === undefined ? ''
+      : `<div class="bowl-insane"><button type="button" class="choice${choices.insane ? ' on' : ''}" data-action="show-night-insane" aria-pressed="${choices.insane}">${BOWL_INSANE_LINES.button(choices.insane)}</button>${say(BOWL_INSANE_LINES.note)}</div>`;
+    return `<section class="bowl-panel" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.pickTitle}</h2></header>${say(WORDS.pickIntro)}${say(choices.lent ? WORDS.pickTruckLent : WORDS.pickTruckOwned)}<div class="segmented" role="group" aria-label="How hard the show is">${levels}</div>${insane}<ol class="bowl-nights">${rows}</ol>${choices.message ? `<p class="bowl-message" role="status">${escapeHTML(choices.message)}</p>` : ''}${say(BOWL_TURN_LINES.pickerNote)}<footer>${button('Trick School', 'show-night-school')}${button(BOWL_TURN_LINES.pickerButton, 'show-turns-open')}${button(BOARD_LINES.openButton, 'show-board-open')}${button(WORDS.closeButton, 'show-night-close')}</footer></section>`;
   }
 
   function lessonPanel(state, visible) {
@@ -222,8 +225,9 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     if (settled?.saved === false || settled?.ok === false) {
       lines.push(settled.purse > 0 ? WORDS.nightPurseUnsaved : WORDS.nightResultsUnsaved);
     }
-    for (const event of settled?.bests || []) lines.push(WORDS.nightBest(BOWL_EVENT_NAMES[event] ?? event));
-    lines.push(...boardStandingLines(app.showBoard, app.player.name, settled?.bests));
+    const wild = result.insane === true;
+    for (const event of settled?.bests || []) lines.push((wild ? WORDS.nightBestInsane : WORDS.nightBest)(BOWL_EVENT_NAMES[event] ?? event));
+    lines.push(...boardStandingLines(app.showBoard, app.player.name, settled?.bests, {insane: wild}));
     if (state.bowlNight.secretHint) lines.push('Secret trick hint: ' + state.bowlNight.secretHint);
     if (state.bowlNight.foundTricks?.length === 7) lines.push('You found all seven secret tricks.');
     if (result.lent) lines.push(WORDS.nightTruckBack);
@@ -238,7 +242,8 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     key(state) {
       const show = night();
       const prompts = openingNight || help?.state === state ? promptKey(promptOptions()) : '';
-      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}`;
+      const insane = pickerFrom && app.showNightInsane?.() ? 'insane' : '';
+      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}:${insane}`;
     },
     modal(state, {yardActive = false} = {}) {
       if (state.status === 'bowl_weapon_pick') {
@@ -302,7 +307,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       if (action === 'show-board-open') {
         boardView = {event: ALL_EVENTS};
         // Opening the board also puts a player who already has records on it, and reads what the others have.
-        void app.showBoard.sync(app.player.name, bestsOf(app.profile)).catch(() => {});
+        void app.showBoard.sync(app.player.name, bestsOf(app.profile), insaneBestsOf(app.profile)).catch(() => {});
         return true;
       }
       if (action === 'show-board-event') { if (boardView) boardView.event = target.dataset.event; return true; }
@@ -315,6 +320,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
         app.clearShowNightMessage?.();
       } else if (action === 'show-night-close') { pickerFrom = null; openingNight = null; }
       else if (action === 'show-night-level') level = target.dataset.level;
+      else if (action === 'show-night-insane') app.setShowNightInsane?.(!app.showNightInsane?.());
       else if (action === 'show-night-start') {
         const selected = Number(target.dataset.night);
         if (!SHOW_NIGHTS[selected - 1]) return false;

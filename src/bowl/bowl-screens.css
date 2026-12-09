@@ -35,6 +35,13 @@
 .bowl-panel .segmented { display: flex; gap: 6px; margin: 12px 0; }
 .bowl-panel .choice.on { background: #6d4524; border-color: #ffc75f; }
 .bowl-panel footer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+/* BOWL-INSANE-MODE: the switch beside the list of nights, and the bolt that marks an insane mode score. */
+.bowl-insane { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
+.bowl-insane button { flex: none; min-width: 190px; }
+.bowl-insane button.on { background: #8c2f14; border-color: #ffc75f; }
+.bowl-insane p { margin: 0; font-size: 13px; color: #d9c7a4; }
+.bowl-board-insane-title { margin: 14px 0 0; font-size: 14px; letter-spacing: .12em; color: #ffc06a; }
+.bowl-board-bolt { width: 9px; height: 13px; margin-right: 6px; fill: #ff8a1f; vertical-align: -1px; }
 .bowl-nights { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
 .bowl-night-row {
   display: grid;

@@ -73,13 +73,30 @@ export function recordBowlSchool(profile, {offered = false, completed = []} = {}
     completed: [...(school?.completed ?? []), ...added]}}}, true);
 }
 
-export function recordBowlScore(profile, event, score) {
+// BOWL-INSANE-MODE: the player's choice of insane mode, remembered with the rest of Show Night. A save without it reads
+// as off.
+export const bowlInsaneChoice = profile => profile?.bowl?.insane === true;
+
+export function setBowlInsane(profile, on) {
+  if (ownsNewerBowl(profile)) return result(profile, false, 'This Bowl save belongs to a newer version of the game.');
+  if (!object(profile) || profile.bowl != null && !object(profile.bowl) || typeof on !== 'boolean')
+    return result(profile, false, 'Unknown Bowl record.');
+  if (bowlInsaneChoice(profile) === on) return result(profile);
+  return result({...profile, bowl: {...profile.bowl, insane: on}}, true);
+}
+
+const wholeScores = saved => Object.fromEntries(Object.entries(object(saved) ? saved : {})
+  .filter(([event, score]) => BOWL_EVENTS.includes(event) && Number.isSafeInteger(score) && score >= 0));
+
+// An insane run's scores are kept apart, in insaneScores, so one never replaces an ordinary record.
+export function recordBowlScore(profile, event, score, {insane = false} = {}) {
   if (ownsNewerBowl(profile)) return result(profile, false, 'This Bowl save belongs to a newer version of the game.');
   if (!BOWL_EVENTS.includes(event) || !Number.isSafeInteger(score) || score < 0)
     return result(profile, false, 'Choose a Bowl event and a whole, non-negative score.');
-  const bowl = bowlOf(profile), previous = bowl.bestScores[event] ?? -1;
-  if (score <= previous) return result(profile);
-  return result({...profile, bowl: {...bowl, bestScores: {...bowl.bestScores, [event]: score}}}, true);
+  const bowl = bowlOf(profile), field = insane === true ? 'insaneScores' : 'bestScores';
+  const scores = insane === true ? wholeScores(bowl.insaneScores) : bowl.bestScores;
+  if (score <= (scores[event] ?? -1)) return result(profile);
+  return result({...profile, bowl: {...bowl, [field]: {...scores, [event]: score}}}, true);
 }
 
 // Pay each of the five show nights at most once. A loss remains retryable.

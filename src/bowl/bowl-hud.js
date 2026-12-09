@@ -443,7 +443,8 @@ export function createBowlHud({stage, app, projectPlayer = () => null}) {
     ['.bowl-hud-chain', view => view.chainLabel],
     ['.bowl-hud-best-go', view => view.bestGoLabel],
     ['.bowl-hud-rival-trick', view => view.freestylePopup],
-    ['.bowl-hud-freestyle-best', view => freestyleBestLabel(view, app.profile?.bowl?.bestScores?.freestyle)],
+    ['.bowl-hud-freestyle-best', view => freestyleBestLabel(view, // BOWL-INSANE-MODE: the best of the same kind
+      app.profile?.bowl?.[app.duel?.state?.bowlNight?.insane ? 'insaneScores' : 'bestScores']?.freestyle)],
     ['.bowl-hud-event', view => view.driver ? `${view.driver} IS DRIVING · ${view.name.toUpperCase()}` : view.name.toUpperCase()],
     ['.bowl-hud-crowd span', view => view.crowdLabel],
   ].map(([selector, value]) => [find(selector), value]);

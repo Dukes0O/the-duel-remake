@@ -20,6 +20,7 @@ import {SHOW_NIGHTS, createShowNight, crowdAfter, finishShowEvent,
   scoreStuntEvent} from './bowl-show.js';
 import {observeBowlOutside} from './bowl-outside.js';
 import {recordBowlScore, settleBowlNight} from './bowl-save.js';
+import {insaneSwitchOn} from './bowl-insane.js';
 import {BIG_MO, BOWL_EVENT_NAMES, BOWL_GOALS, bowlCrushCues, bowlCrushHintLine, bowlCrushKind, freestyleLines} from './bowl-lines.js';
 import {BOWL_COURSE} from './bowl-course.js';
 import {BOWL_SCHOOL_REASONS, featuredSchoolTrick, isSchoolTrick, nextSchoolLesson} from './bowl-school.js';
@@ -420,8 +421,9 @@ function nextCaption(duel) {
 }
 
 // Starts a night. options: {night, playerId, driverId, difficulty, cpuDifficulty,
-// seed, owned, upgrades, eventIndex, turn, rivals}. `rivals` (rival ids, for
-// tests) chooses who drives against the player instead of the night's own.
+// seed, owned, upgrades, eventIndex, turn, rivals, insane}. `rivals` (rival ids, for
+// tests) chooses who drives against the player instead of the night's own. `insane` is
+// the player's choice of insane mode (BOWL-INSANE-MODE); it needs its switch as well.
 // `eventType` can start a standalone jump for a drive with no night result or purse.
 // Returns false when the night cannot run.
 export function startBowlNight(duel, options = {}) {
@@ -438,6 +440,7 @@ export function startBowlNight(duel, options = {}) {
   duel.state.bowlNight = {
     version: 1, night: number, show: createShowNight(number, eventIndex), phase: 'event', turn,
     ...(singleEvent ? {singleEvent} : {}),
+    ...(options.insane === true && insaneSwitchOn(duel.featureFlags) ? {insane: true} : {}),
     school: school ? {completed: [...new Set((Array.isArray(school.completed) ? school.completed : []).filter(isSchoolTrick))]} : null,
     featuredTricks: school ? [] : featuredBowlTricks(number),
     cpuDifficulty: school ? 'easy' : DIFFICULTIES.includes(options.cpuDifficulty) ? options.cpuDifficulty : 'medium',
@@ -627,7 +630,8 @@ function finishEvent(duel, outcome) {
     for (const entry of night.attempts) bests[entry.event] = Math.max(bests[entry.event] ?? 0, entry.score);
     night.result = {night: night.night, won: true, score: won.reduce((sum, entry) => sum + entry.score, 0),
       events: won.map(entry => ({event: entry.event, score: entry.score})), bests,
-      purse: BOWL_PURSE[night.night - 1], lent: night.lent, playerId: night.playerId};
+      purse: BOWL_PURSE[night.night - 1], lent: night.lent, playerId: night.playerId,
+      ...(night.insane ? {insane: true} : {})};
     night.secretHint = secretHint((night.start.seed ?? 1989) + night.night, night.foundTricks);
     if (night.secretHint) duel.emit({bowlSecretHint: {cue: 'bowl.secret.hint'}});
     duel.emit({bowlNightResult: night.result});
@@ -694,7 +698,7 @@ export function settleShowNight(profile, result) {
   for (const [event, score] of Object.entries(result.bests || {})) {
     const id = SAVE_EVENT_IDS[event];
     if (!id || !Number.isSafeInteger(score)) continue;
-    const recorded = recordBowlScore(next, id, score);
+    const recorded = recordBowlScore(next, id, score, {insane: result.insane === true});
     if (recorded.changed) bests.push(event);
     next = recorded.profile;
   }

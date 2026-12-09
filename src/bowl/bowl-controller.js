@@ -1,9 +1,11 @@
 import {getEquippedDriverId} from '../drivers.js';
 import {getUpgradeLevels, isCarUnlocked, replacePlayerProfile} from '../progression.js';
-import {bestsOf} from '../show-board.js';
-import {BOWL_SOUND_CUES} from './bowl-lines.js';
+import {bestsOf, insaneBestsOf} from '../show-board.js';
+import {BOWL_INSANE_LINES, BOWL_SOUND_CUES} from './bowl-lines.js';
 import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
-import {bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret} from './bowl-save.js';
+import {insaneSwitchOn} from './bowl-insane.js';
+import {bowlInsaneChoice, bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret,
+  setBowlInsane} from './bowl-save.js';
 import {beginGo, createTurnShow, currentTurn, noteSettled, passKeyboard, recordGo,
   settleTurnGo, turnScoreboard, turnShowNights} from './bowl-turns.js';
 
@@ -21,6 +23,7 @@ class BowlController {
     this._showNightMessage = '';
     this._pendingSecrets = new Map();
     this._pendingBowlSchool = new Map();
+    this._pendingInsane = new Map();
   }
 
   showNightAvailable() {
@@ -40,10 +43,49 @@ class BowlController {
       return {night, state: night === 1 || won.has(night - 1) ? 'open' : 'locked'};
     });
     const school = this._bowlSchoolForDriver();
+    this._flushInsane(host.player.id);
     return {
       nights, lent: !isCarUnlocked(host.profile, SHOW_TRUCK), level: host.cpuDifficulty,
       message: this._showNightMessage || '', offerSchool: !won.size && !school.offered,
+      ...(this.insaneAvailable() ? {insane: this.showNightInsane()} : {}),
     };
+  }
+
+  // BOWL-INSANE-MODE: the switch on the Show Night screen, one choice for each player.
+  insaneAvailable() {
+    return this.showNightAvailable() && insaneSwitchOn(this.host._switches());
+  }
+
+  showNightInsane() {
+    if (!this.insaneAvailable()) return false;
+    return this._pendingInsane.get(this.host.player.id) ?? bowlInsaneChoice(this.host.profile);
+  }
+
+  setShowNightInsane(on) {
+    const host = this.host;
+    if (!this.insaneAvailable() || this._turnShow || host.duel.state.bowlNight || typeof on !== 'boolean' ||
+        (host.duel.state.status !== 'menu' && !host.isYardHomeActive())) return false;
+    this._pendingInsane.set(host.player.id, on);
+    this._showNightMessage = this._flushInsane(host.player.id) ? '' : BOWL_INSANE_LINES.unsaved;
+    return true;
+  }
+
+  _flushInsane(id) {
+    if (!this._pendingInsane.has(id)) return true;
+    const on = this._pendingInsane.get(id);
+    const durable = this._durableBowlOwner(id);
+    if (!durable) return false;
+    const {registry, owner} = durable;
+    const edit = setBowlInsane(owner.profile, on);
+    if (!edit.ok) return false;
+    const saved = this.host._saveProfile({
+      registry: edit.changed ? replacePlayerProfile(registry, id, edit.profile) : registry,
+      changed: edit.changed,
+      mergeUnsaved: profile => setBowlInsane(profile, on).profile,
+    });
+    if (!saved) return false;
+    this._pendingInsane.delete(id);
+    return true;
   }
 
   clearShowNightMessage() {
@@ -83,7 +125,7 @@ class BowlController {
   }
 
   // One run for the active player, either a whole night or one Turn Show go.
-  _launchBowlNight(night, {from = 'menu', cpuDifficulty, eventIndex = 0, turn = null, school = false} = {}) {
+  _launchBowlNight(night, {from = 'menu', cpuDifficulty, eventIndex = 0, turn = null, school = false, insane = null} = {}) {
     const host = this.host;
     host._refreshPlayer();
     const owned = isCarUnlocked(host.profile, SHOW_TRUCK);
@@ -93,6 +135,7 @@ class BowlController {
       playerId: host.player.id, driverId: getEquippedDriverId(host.profile), difficulty: host.difficulty,
       cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
       seed: 1989, eventIndex, turn, school: school ? this._bowlSchoolForDriver() : null,
+      insane: insane ?? this.showNightInsane(),
     });
     if (!started) return false;
     this._bowlRun = {
@@ -141,8 +184,9 @@ class BowlController {
   // SHOW-LEADERBOARD: the player's saved bests go to the board everyone on this laptop shares. A failure is no loss: the
   // next save or the next opening of the board sends the whole set again.
   _shareBests(saved) {
-    const host = this.host, bests = bestsOf(host.profile);
-    if (saved !== false && host.showBoard && Object.keys(bests).length) host.showBoard.submit(host.player.name, bests).catch(() => {});
+    const host = this.host, bests = bestsOf(host.profile), insane = insaneBestsOf(host.profile);
+    if (saved !== false && host.showBoard && (Object.keys(bests).length || Object.keys(insane).length))
+      host.showBoard.submit(host.player.name, bests, insane).catch(() => {});
   }
 
   _showNightCue(id) {
@@ -161,7 +205,8 @@ class BowlController {
     const players = host.players.players.map(player => ({id: player.id, name: player.name}));
     const picked = (Array.isArray(pickedIds) ? pickedIds : []).filter(id => players.some(player => player.id === id));
     const profiles = picked.map(id => host.players.players.find(player => player.id === id).profile);
-    return {players, picked, nights: turnShowNights(profiles), level: host.cpuDifficulty};
+    return {players, picked, nights: turnShowNights(profiles), level: host.cpuDifficulty,
+      ...(this.showNightInsane() ? {insane: true} : {})};
   }
 
   turnShowView() {
@@ -181,7 +226,7 @@ class BowlController {
       .map(player => ({id: player.id, name: player.name, profile: player.profile}));
     if (players.length !== ids.length) return false;
     const created = createTurnShow({
-      night, players, hostId: host.player.id,
+      night, players, hostId: host.player.id, insane: this.showNightInsane(),
       cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
     });
     if (!created.ok) return false;
@@ -215,6 +260,7 @@ class BowlController {
     if (!started.ok) return false;
     if (!this._launchBowlNight(show.night, {
       cpuDifficulty: show.cpuDifficulty, eventIndex: turn.eventIndex, turn: {driver: turn.name},
+      insane: show.insane === true,
     })) return false;
     this._turnShow = started.show;
     return true;

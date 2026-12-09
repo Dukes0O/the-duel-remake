@@ -377,6 +377,7 @@ export const BOWL_RESULTS = Object.freeze({
   nightPurseUnsaved: 'The purse could not be saved, so it lasts only until you close the game.',
   nightResultsUnsaved: 'The new results could not be saved.',
   nightBest: name => `That is your best ever score in ${name}.`,
+  nightBestInsane: name => `That is your best ever score in ${name} in insane mode.`,
   nightTruckBack: 'The show truck goes back to the show until your next night.',
   yardButton: 'BACK TO THE YARD',
   menuButton: 'MAIN MENU',
@@ -432,6 +433,7 @@ export const BOWL_TURN_LINES = Object.freeze({
           : knockouts > 1 ? `${name} knocked out ${['two', 'three'][knockouts - 2] ?? knockouts} trucks before their own truck was knocked out.`
             : `${name}'s truck was knocked out before it could knock anyone else out.`,
   goBest: (name, event) => `That is ${name}'s best ever score in ${event}.`,
+  goBestInsane: (name, event) => `That is ${name}'s best ever score in ${event} in insane mode.`,
   goNightWon: (name, night) => `${name} won every event, so night ${night} is won in ${name}'s own save.`,
   goPurse: (name, scrap) => `Big Mo paid ${name} a purse of ${scrap.toLocaleString()} scrap, and it is in ${name}'s own wallet now.`,
   goPurseAlready: name => `${name} already won the purse for this night, so this time the points were for the scoreboard.`,
@@ -453,6 +455,14 @@ export const BOWL_TURN_LINES = Object.freeze({
   closeButton: 'CLOSE',
 });
 
+// BOWL-INSANE-MODE: the switch on the Show Night screen. None of these says what is in the stands or beyond the wall.
+export const BOWL_INSANE_LINES = Object.freeze({
+  button: on => `INSANE MODE: ${on ? 'ON' : 'OFF'}`,
+  note: 'Insane mode adds over-the-top extras to Show Night and keeps its scores apart from the ordinary ones.',
+  turnNote: 'Insane mode is on for this show, so every player gets the same extras.',
+  unsaved: 'Your insane mode choice could not be saved, so it lasts only until you close the game.',
+});
+
 // SHOW-LEADERBOARD: the words of the board everyone on this laptop shares. None of them says how to reach the Bowl.
 const ordinal = number => {
   const tens = number % 100, ones = number % 10;
@@ -467,6 +477,7 @@ export const BOARD_LINES = Object.freeze({
   scoreHeading: 'SCORE', rankHeading: 'RANK', playerHeading: 'PLAYER', eventsHeading: 'EVENTS',
   eventsCount: (count, of) => `${count} of ${of}`,
   empty: 'Nobody is on this board yet.',
+  emptyOrdinary: 'Nobody has an ordinary score on this board yet.',
   notOn: 'Win a night, or take a go in a Turn Show, and your name goes on the board.',
   you: 'YOU',
   gap: 'and more below',
@@ -475,6 +486,11 @@ export const BOARD_LINES = Object.freeze({
   behind: 'The board could not be reached just now, so the names below may be out of date.',
   loading: 'Reading the board.',
   standing: (event, rank, of) => rank === 1 ? `You are first on the ${event} board.` : `You are ${ordinal(rank)} of ${of} on the ${event} board.`,
+  insaneHeading: 'INSANE MODE',
+  insaneMark: 'Insane mode score',
+  youAreInsane: (rank, of) => rank === 1 ? 'You are first in insane mode on this board.' : `You are ${ordinal(rank)} of ${of} in insane mode on this board.`,
+  standingInsane: (event, rank, of) => rank === 1 ? `You are first on the ${event} board in insane mode.`
+    : `You are ${ordinal(rank)} of ${of} on the ${event} board in insane mode.`,
   openButton: 'THE BOARD',
   leaderboardButton: 'SHOW NIGHT BOARD',
   closeButton: 'CLOSE',
