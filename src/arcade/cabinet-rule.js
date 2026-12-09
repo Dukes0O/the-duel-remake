@@ -152,8 +152,8 @@ export function stepLetter(letter, by) {
 //
 // A record is kept only if it is plain: an object whose keys are short lower-case words (letters, digits and dashes,
 // up to 12) and whose values are whole numbers from 0 to 99,999,999 or more such objects, at most three deep, at most
-// 1,500 characters written out. Anything else is refused and nothing is written. Reading never writes, and a damaged
-// entry reads as empty.
+// 1,500 characters written out. Anything else is refused and nothing is written. Reading never writes; a damaged
+// entry reads as empty, and a damaged player's record within it as nothing for those initials.
 export const PROGRESS_VERSION = 1;
 export const PROGRESS_PLAYERS = 8;
 export const PROGRESS_CHARS = 1500;
@@ -167,13 +167,17 @@ export const progressKey = game => 'duel_arcade_' + game.id.replaceAll('-', '_')
 const plainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value) &&
   Object.getPrototypeOf(value) === Object.prototype;
 
-// A clean copy of a plain record, or null if it is not one.
+// A clean copy of a plain record, or null if it is not one. Each key counts against the length as it is read, so a
+// very wide record is refused early rather than walked to its end.
 export function plainProgress(value) {
+  let budget = PROGRESS_CHARS;
   const copy = (item, depth) => {
     if (!plainObject(item) || depth > PROGRESS_DEPTH) return null;
     const out = {};
-    for (const key of Object.keys(item)) {
-      if (!PROGRESS_KEY.test(key)) return null;
+    for (const key in item) {
+      if (!Object.hasOwn(item, key)) continue;
+      budget -= key.length + 4;
+      if (budget < 0 || !PROGRESS_KEY.test(key)) return null;
       const entry = item[key];
       if (Number.isSafeInteger(entry) && entry >= 0 && entry <= PROGRESS_MOST) out[key] = entry;
       else {
@@ -190,21 +194,32 @@ export function plainProgress(value) {
   return JSON.stringify(record).length <= PROGRESS_CHARS ? record : null;
 }
 
-const readableEntry = (entry, game) => plainObject(entry) && entry.version === PROGRESS_VERSION && entry.game === game.id &&
-  Number.isSafeInteger(entry.next) && entry.next >= 0 && plainObject(entry.players) &&
-  Object.keys(entry.players).length <= PROGRESS_PLAYERS &&
-  Object.entries(entry.players).every(([initials, kept]) => /^[A-Z]{3}$/.test(initials) && plainObject(kept) &&
-    Number.isSafeInteger(kept.n) && kept.n >= 0 && plainProgress(kept.progress) !== null);
+// The entry as kept, cleaned as it is read: a player whose record is damaged is left out and the others kept, at most
+// the eight written most lately, numbered afresh from 0 in the order they were written, so `next` is always past every
+// one of them. Anything that is not an entry of this game reads as empty.
+function cleanEntry(entry, game) {
+  const empty = {version: PROGRESS_VERSION, game: game.id, next: 0, players: {}};
+  if (!plainObject(entry) || entry.version !== PROGRESS_VERSION || entry.game !== game.id || !plainObject(entry.players)) return empty;
+  const kept = [];
+  for (const initials in entry.players) {
+    if (!Object.hasOwn(entry.players, initials) || !/^[A-Z]{3}$/.test(initials)) continue;
+    const player = entry.players[initials];
+    if (!plainObject(player) || !Number.isSafeInteger(player.n) || player.n < 0) continue;
+    const progress = plainProgress(player.progress);
+    if (progress !== null) kept.push({initials, n: player.n, progress});
+    if (kept.length > PROGRESS_PLAYERS * 4) break;
+  }
+  kept.sort((a, b) => a.n - b.n);
+  const players = {};
+  kept.slice(-PROGRESS_PLAYERS).forEach(({initials, progress}, n) => { players[initials] = {n, progress}; });
+  return {version: PROGRESS_VERSION, game: game.id, next: Object.keys(players).length, players};
+}
 
 function readEntry(storage, game) {
-  const empty = {version: PROGRESS_VERSION, game: game.id, next: 0, players: {}};
   let text = null;
-  try { text = storage?.getItem?.(progressKey(game)) ?? null; } catch { return empty; }
-  if (typeof text !== 'string') return empty;
-  try {
-    const entry = JSON.parse(text);
-    return readableEntry(entry, game) ? entry : empty;
-  } catch { return empty; }
+  try { text = storage?.getItem?.(progressKey(game)) ?? null; } catch { text = null; }
+  if (typeof text !== 'string') return cleanEntry(null, game);
+  try { return cleanEntry(JSON.parse(text), game); } catch { return cleanEntry(null, game); }
 }
 
 // The record kept for these initials, or null.

@@ -1296,12 +1296,34 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   check(!keepProgress(null, RR, 'KYL', record) && !keepProgress({getItem: () => null}, RR, 'KYL', record), 'with no storage, nothing is kept');
   check(!keepProgress({getItem: () => null, setItem() { throw new Error('full'); }}, RR, 'KYL', record), 'a full storage says no');
   for (const letters of ['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF', 'GGG']) keepProgress(storage, RR, letters, {stars: 1});
-  check(readProgress(storage, RR, 'GRA') !== null, 'eight sets of initials are all kept');
+  check(['GRA', 'AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF', 'GGG'].every(letters => readProgress(storage, RR, letters) !== null), 'eight sets of initials are all kept');
   keepProgress(storage, RR, 'GRA', {stars: 2});
   keepProgress(storage, RR, 'HHH', {stars: 3});
   const entry = JSON.parse(memory.get(progressKey(RR)));
   check(Object.keys(entry.players).length === PROGRESS_PLAYERS && readProgress(storage, RR, 'AAA') === null && readProgress(storage, RR, 'GRA')?.stars === 2,
     'a ninth set pushes out the one written longest ago (a set written again is newest)');
+  memory.set(progressKey(RR), '{"version":1,"game":"raider-run","next":3,"players":{"GRA":{"n":1,"progress":{"stars":"x"}},"KYL":{"n":2,"progress":{"stars":7}}}}');
+  check(readProgress(storage, RR, 'GRA') === null && readProgress(storage, RR, 'KYL')?.stars === 7, 'a damaged record reads as nothing, and the others in the entry are still read');
+  keepProgress(storage, RR, 'ZED', {stars: 1});
+  check(readProgress(storage, RR, 'KYL')?.stars === 7, 'and kept when the next record is written');
+  // A tampered count: `next` behind the players' numbers, or at the largest safe number, still keeps the one written.
+  const tampered = next => JSON.stringify({version: 1, game: 'raider-run', next,
+    players: Object.fromEntries(['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF', 'GGG', 'HHH'].map((letters, i) => [letters, {n: 100 + i, progress: {stars: i}}]))});
+  memory.set(progressKey(RR), tampered(0));
+  check(keepProgress(storage, RR, 'GRA', {stars: 9}) && readProgress(storage, RR, 'GRA')?.stars === 9 && readProgress(storage, RR, 'AAA') === null &&
+    readProgress(storage, RR, 'BBB')?.stars === 1, 'a count behind the players\' numbers still keeps the one just written, and pushes out the oldest');
+  memory.set(progressKey(RR), tampered(Number.MAX_SAFE_INTEGER));
+  check(keepProgress(storage, RR, 'GRA', {stars: 9}) && keepProgress(storage, RR, 'KYL', {stars: 8}) &&
+    readProgress(storage, RR, 'GRA')?.stars === 9 && readProgress(storage, RR, 'KYL')?.stars === 8, 'a count at the largest safe number never makes the entry unreadable');
+  // A very wide record is refused after a few hundred keys, not walked to its end.
+  let looked = 0;
+  const wide = {};
+  for (let i = 0; i < 5000; i++) Object.defineProperty(wide, 'k' + i, {enumerable: true, get: () => { looked++; return 1; }});
+  check(plainProgress(wide) === null && looked < 400, 'a very wide record is refused early (' + looked + ' of 5000 keys read)');
+  // A storage that throws on reading still keeps.
+  const throwing = {getItem() { throw new Error('denied'); }, setItem: (key, value) => memory.set(key, String(value))};
+  check(readProgress(throwing, RR, 'GRA') === null && keepProgress(throwing, RR, 'GRA', record), 'a storage that throws on reading reads as nothing and does not stop a keep');
+  check(ARCADE_GAMES.every(game => !game.id.endsWith('-progress') && !game.id.endsWith('_progress')), 'no game\'s id could make its board key another game\'s progress key');
   memory.set(progressKey(RR), '{"version":1,"game":"raider-run","next":3,"players":{"GRA":{"n":1,"progress":{"stars":"x"}}}}');
   check(readProgress(storage, RR, 'GRA') === null, 'a damaged entry reads as empty');
   memory.set(progressKey(RR), 'not json');
@@ -1313,7 +1335,9 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   const origin = 'http://127.0.0.1:5175';
   let now = 0, nextFrame = 1;
   const frames = new Map(), listeners = {}, posted = [];
-  const gameWin = {postMessage: message => posted.push(message), dispatchEvent() {}, KeyboardEvent: class { constructor(type, init) { Object.assign(this, {type}, init); } }};
+  // Each go's frame is a new window, so a message from an earlier go's frame can be told apart.
+  const newWin = () => ({postMessage: message => posted.push(message), dispatchEvent() {}, KeyboardEvent: class { constructor(type, init) { Object.assign(this, {type}, init); } }});
+  let gameWin = null;
   const win = {location: {origin}, performance: {now: () => now},
     addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: type => { delete listeners[type]; },
     requestAnimationFrame: fn => { frames.set(nextFrame, fn); return nextFrame++; }, cancelAnimationFrame: id => frames.delete(id)};
@@ -1322,7 +1346,7 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
       append(...kids) { for (const kid of kids) Object.assign(kid, {isConnected: true, parent: made}) && made.children.push(kid); },
       setAttribute() {}, remove() { made.isConnected = false; if (made.parent) made.parent.children = made.parent.children.filter(kid => kid !== made); },
       getContext: () => ({fillRect() {}, set fillStyle(colour) {}})};
-    if (tag === 'iframe') made.contentWindow = gameWin;
+    if (tag === 'iframe') made.contentWindow = gameWin = newWin();
     return made;
   };
   const doc = {createElement: node, defaultView: win, hidden: false};
@@ -1353,10 +1377,13 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   say({arcade: 'keep', progress: {stars: 2}});
   equal(readProgress(store, RR, 'GRA'), {stars: 150, up: {gun: 3}}, 'nothing is kept after the go is over');
   launcher.key(press('Escape')); tick(); launcher.hide(); tick();
-  check(play('NEW') === 'loading', 'a player with new initials');
+  const earlier = gameWin;
+  check(play('NEW') === 'loading' && gameWin !== earlier, 'a player with new initials, in a new frame');
   posted.length = 0;
   say({arcade: 'ready'});
   equal(posted.filter(m => m.arcade === 'progress'), [{arcade: 'progress', progress: null}], 'is handed nothing');
+  say({arcade: 'keep', progress: {stars: 77}}, earlier);
+  check(readProgress(store, RR, 'NEW') === null && readProgress(store, RR, 'GRA')?.stars === 150, 'a keep from an earlier go\'s frame is not heard');
   launcher.key(press('Escape')); tick(); launcher.hide(); tick();
   // The kit's side: the link hands the record on and sends keep until the go is over.
   const sent = [], heard = {};
@@ -1375,8 +1402,10 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   equal(sent.filter(m => m.arcade === 'keep'), [{arcade: 'keep', progress: {stars: 5}}], 'and sends keep until the go is over');
   // The game's page hands on its kept record and keeps what changes.
   const main = readFileSync(new URL('../arcade/games/raider-run/main.js', import.meta.url), 'utf8');
-  check(/page\.link\.on\('progress', record => applyProgress\(current\.go, record\)\)/.test(main) && /page\.link\.keep\?\.\(event\.progress\)/.test(main),
-    'Raider Run takes the kept record before its go opens and hands each keep to the cabinet');
+  check(/page\.link\.on\('progress', record => \{ if \(applyProgress\(current\.go, record\)\) current\.heard = true; \}\)/.test(main) &&
+    /heard: !page\.link\.inCabinet/.test(main) && /!state\.heard && go\.phase === 'wait' && state\.held < HOLD_SECONDS/.test(main) &&
+    /event\.type === 'keep' && state\.heard\) page\.link\.keep\?\.\(event\.progress\)/.test(main),
+    'Raider Run in a cabinet waits at its start for the kept record and hands the cabinet no keep until it has it');
 }
 
 console.log(`Arcade cabinet: ${checks} checks passed.`);

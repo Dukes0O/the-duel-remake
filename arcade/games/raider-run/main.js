@@ -41,15 +41,20 @@ function inputsFor(go, held, pressed) {
   });
 }
 
+// In a cabinet the go waits at its start until the cabinet has sent the record kept for these initials (it always
+// sends one after `ready`, null for new initials), and keeps nothing until then: a go started without its record and
+// then kept would wipe the stars and upgrades already kept. If none comes within HOLD_SECONDS, the go plays and keeps
+// nothing.
+const HOLD_SECONDS = 3;
 let current = null, listening = false;
 function begin(page, seed, progress = null) {
-  current = {go: newGo(seed, progress), endSeconds: 0};
+  current = {go: newGo(seed, progress), endSeconds: 0, heard: !page.link.inCabinet, held: 0};
   events = [];
   scene.reset();
   if (!listening) {
     listening = true;
     // The cabinet's kept record for these initials, if it sends one before the go opens.
-    page.link.on('progress', record => applyProgress(current.go, record));
+    page.link.on('progress', record => { if (applyProgress(current.go, record)) current.heard = true; });
   }
   return current;
 }
@@ -59,11 +64,12 @@ startGamePage({
   begin: page => begin(page, page.address.seed),
   step(state, {held, pressed}, seconds, page) {
     const go = state.go;
+    if (!state.heard && go.phase === 'wait' && state.held < HOLD_SECONDS) { state.held += seconds; return state; }
     if (!go.over) {
       const before = go.garage?.cursor;
       for (const event of stepGo(go, inputsFor(go, held, pressed), seconds)) {
         page.play(cueFor(event));
-        if (event.type === 'keep') page.link.keep?.(event.progress);
+        if (event.type === 'keep' && state.heard) page.link.keep?.(event.progress);
         events.push(event);
       }
       if (go.garage && before != null && go.garage.cursor !== before) page.play('arcade.move');
