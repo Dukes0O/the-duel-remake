@@ -15,6 +15,15 @@ stated once. Only Kyle adds a rule (`AGENTS.md`, "Rules are added only by Kyle")
 - **Limits (rule 14).** At most six build lanes at once, no more than three of them course lanes. A lane is one card's
   own folder. A card lists its locks (`locks:`, `docs/FACTORY.md` section 2), and two cards with the same lock never
   build at once. Edits to the board, the inbox and `STATUS.md` on integration are committed at once.
+- **The hiring check (rule 24, Kyle, 9 December 2026).** Before starting any new agent session, answer these in the
+  message or card that starts it:
+  1. Do we even need a new agent session, or can a plain script, a checklist or an existing session's turn do it?
+  2. Is it a contractor (one card or one line, ending with its work) or staff (a standing role)?
+  3. Does a staff role on the roster (`docs/roles/README.md`) already cover it?
+  4. For staff: is its role sheet written first?
+  5. Are its model and effort set? A cloud session's first turn waits until Kyle has set them and typed "go".
+  6. Is it on the roster, or named as a line in `docs/board/next-run.md`?
+  7. When does it end, and who archives it?
 - **Questions (rule 16).** Claude answers a question in the card's own file, under "Claude answers", and clears its
   `waiting_on` in the same commit. The inbox carries only questions and notes that have no card.
 

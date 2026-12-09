@@ -141,14 +141,8 @@ quota resets on Thursday at 10 p.m. The 4 a.m. full check is skipped tonight; it
 4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
 free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
 
-| Role | Who | When it works |
-| --- | --- | --- |
-| Director | Claude's directing session, "Night one character/animation issues" | answers questions of direction, drives plays, gives each line its next card, keeps the board; works whenever a message reaches it |
-| Integration | the session "Integration: merge the lanes' hand-backs" | merges each hand-back and closes its card; checks every 30 to 45 minutes, and at once when a message reaches it. Its checks at a merge are those of `docs/HOW_WE_WORK.md` section 4, "The merge" (rule 12): the four guards, each card's own suites, the laptop-only suites for areas a card touches, each card's browser scenario and look, and the build, never the whole lane tier; a resolved code conflict reruns only the suites for those files; a cloud-built card's own suites also run on the laptop. The wide suites belong to the night check (rule 23) |
-| Look judge | the session "Look judge: score every look sheet" (Opus, high effort) | scores every look sheet that integration or a line sends it, writes the verdict line, sends faults to the line and sheets Kyle should see to Kyle (Kyle, 9 December 2026) |
-| Lines | one session for each line in the table above | build their cards in order, hand each one back, and go straight on to the next |
-| Alarm clock | a scheduled task on Haiku, every 30 minutes | builds nothing; messages integration when a branch is ready and not merged, the director when a branch stops or asks a question, and an idle line that still has an open card |
-| Session review | a scheduled task, once a day at 9 a.m. | finds finished Duel sessions and archives them, after unlinking each worktree's `node_modules` junction, and reports to the director |
+The staff (director, integrator, look judge, watcher and session keeper), their sheets and their models are listed
+in `docs/roles/README.md`. The lines in the table above are contractors.
 
 **Models and effort (Kyle, 8 December 2026, night: "if extra effort isn't required, let's tone it down. if sonnet 5.5
 can do the work, then it should.").** Sonnet 5.5 builds, merges and plays: integration, the clear-out, tools and
