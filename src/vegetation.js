@@ -49,8 +49,8 @@ export function beechTreePlacements(course) {
     // Far-band trees (ARDENNES-FAR-FOREST) are never beeches, so the Ardennes and Eifel beech sets stay the accepted
     // ones. A course whose own hills are beech woods (`beech.farForest`, Skylark Downs) lets its far groves turn too.
     if (tree.farForest && spec.farForest!==true) continue;
-    // A mature tree a circuit placed (`scenery.mature`, track-script-course.js) is always a beech wherever it stands,
-    // at its own scale.
+    // On such a course a mature tree the circuit placed (`scenery.mature`, track-script-course.js) is a beech wherever
+    // it stands, at its own scale.
     if (!tree.mature && !spec.groves.some(grove=>Math.abs(tree.s-grove.s)<=grove.reach) ||
         Math.abs(tree.off)<course.roadHalfWidthAt(tree.s)+Math.max(course.def.scenery.forest?.from??0,spec.setback??0)) continue;
     let hash=2166136261;

@@ -368,7 +368,8 @@ function scatterScenery(course) {
   // beyond the edge of the road nearest it on the course being built:
   // its place is read along the road, and on another road built from the same list (a reverse) it lands somewhere
   // else. Planted last and with no random draw, so every other tree stands where it did and a circuit without them is
-  // as it was. A course that draws beeches makes every one a beech at its own scale (vegetation.js).
+  // as it was. A course whose beeches reach its far forest (`beech.farForest`) makes every one a beech at its own scale
+  // (vegetation.js); on any other course they are drawn as the far forest's firs.
   const mature = course.def.scenery?.mature;
   if (mature) mature.trees.forEach((row, index) => {
     const p = course.worldAt(row.s, row.lateral), n = course.nearest(p.x, p.z);
