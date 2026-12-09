@@ -15,3 +15,7 @@ Big Henny's peck from real goes: the wind-up, the dart, the bob back, and a pers
 - **People in the street** are lighter (about 60% brighter) with a pale outline, so they read against the road.
 
 The picture-only fields change nothing in the rules: the suite and the scripted player's numbers are the same.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes. Both monsters stand broad and about three floors tall, and Big Henny's peck reads at a glance: wind-up, dart with the spark, bob back, a person in her beak (4/5). The towers falling window by window, the count and the continue play as the era's machines did. Behind arcade-preview until Claude has played a go and Kyle and Gratian have tried it.
