@@ -177,8 +177,8 @@ Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows
 name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
 when Kyle chooses it.
 
-- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall is
-  being put back to those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
+- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
+  those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
 - **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt
