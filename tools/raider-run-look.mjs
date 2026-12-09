@@ -78,7 +78,9 @@ const SHOTS = [
   ['Stage 1, the Wash: two cars in play', () => moment(3, 1, go => go.phase === 'play' && go.stageTime > 14 && go.joined && go.enemies.length >= 4 && go.shots.length >= 2, {second: true})],
   ['A rescue: the car holds over a stranded person', () => moment(4, 1, go => go.people.some(p => p.progress > .12 && p.progress < .25), {human: false})],
   ['The war rig: a pod shot away', () => moment(5, 1, go => go.boss && !go.boss.down && go.boss.parts.some(p => !p.alive) && go.shots.length > 1, {boss: true, up: ups})],
-  ['The special weapon goes off', () => moment(6, 1, (go, events) => events.some(e => e.type === 'special') && go.enemies.length >= 2, {up: ups})],
+  // The bot keeps its special for the boss; the picture is a third of a second after it goes off, the ring rolling out.
+  ['The special weapon goes off', () => { let after = -1;
+    return moment(6, 1, (go, events) => { after = after >= 0 ? after + 1 : events.some(e => e.type === 'special') ? 0 : -1; return after === 20; }, {up: ups}); }],
   ['The medal count at the stage\\'s end', () => moment(5, 1, go => go.phase === 'clear' && go.phaseSeconds < 4, {up: ups, human: false, limit: 60 * 300})],
   ['The garage', () => moment(7, 2, go => go.phase === 'garage' && go.garage.seconds < 29, {garage: true, up: {gun: 2, wings: 1, rockets: 1, armour: 2}})],
   ['Stage 2, the Salt Crust', () => moment(8, 2, go => go.phase === 'play' && go.stageTime > 16 && go.enemies.length >= 4, {up: ups})],
