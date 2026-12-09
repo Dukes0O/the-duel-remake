@@ -121,6 +121,16 @@ guards, the laptop-only checks and the build on the result with current integrat
 publishes and closes the card. A look or a play verdict goes to Claude, and a fault goes back to the lane that made it.
 Claude directs: the order, the designs, the verdicts and Kyle's questions.
 
+**Questions from a line.** A line never waits on a question. A cloud line writes it to
+`docs/board/questions/<CARD>.md` on its own branch (what needs deciding, the choices, the one it picked), pushes at
+once and carries on with its pick. A laptop line may message Claude's directing session instead. A line stops the card
+(`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. On each
+round, every 30 to 45 minutes, the integration session reads every branch's questions file and sends any new one to
+Claude. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
+messages the line too, because a cloud session that has gone idle reads nothing more until a message reaches it. The
+line then merges `origin/integration/wasteland`, follows the answer, and removes its questions file in its next
+commit. A question only Kyle can settle, Claude puts to Kyle.
+
 ## Story nights first (Kyle, 5 December 2026)
 
 Kyle, 5 December 2026: "let's continue with story building. The ability to earn and buy weapons is a small component
