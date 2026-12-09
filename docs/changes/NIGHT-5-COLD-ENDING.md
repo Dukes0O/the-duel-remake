@@ -47,6 +47,15 @@ and `tools/test-night-5.mjs`: driving on with a pot of several embers arrives wh
 retelling and leaves the store at 30. One downgrade nit stands and is in the code comment: an older build drops the name
 `cold-night` from the discoveries when it next writes the entry (a Story Wall discovery only; the ledger mark stays).
 
+**Round 2 (pictures only), 9 December 2026.** The director asked for three picture fixes. The cold town's card and the
+two-ember card now both stand on the arrival (Cinder and the ground pot at the Scrapdome yard) instead of a flame in the sky
+and bare ground. The ground pot is now told its count (`potEmbers` on the step, `chapter.potEmbers`) and draws one glowing
+lump per ember and a flame that grows with it (`src/world/ember-pot.js`, `src/world/scablands-scene.js`,
+`src/world/jobs/night-5.js`, `night-5-last.js`); the glow steps from .2 for one ember to .48 for two. A pot told nothing is
+unchanged. Sheet and review: `docs/board/looks/night-5-cold-ending/round-2.jpg` and `round-2-review.md`. One question, with my
+pick, is at the end of the review (the card stands at the yard, not on the dead hearth). Tests: `tools/test-night-5-last.mjs`
+and `tools/test-ember-pot.mjs` extended. Integration is merged in again.
+
 **Checks**, with `origin/integration/wasteland` merged in at 3810e9c70 (docs only since the last merge):
 
 - The four guards: all pass. Core 804 checks, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65.
