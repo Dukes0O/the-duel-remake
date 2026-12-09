@@ -248,11 +248,11 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   // round it and one thin thread of smoke, so that it can be picked out from the crates and the bench beside it.
   const ashGroup = new THREE.Group(); ashGroup.name = 'Cold ash on the hearth'; ashGroup.visible = false; group.add(ashGroup);
   {
-    const grey = new THREE.MeshStandardMaterial({color: 0x817e78, roughness: 1, emissive: 0x3a3936}), pale = new THREE.MeshStandardMaterial({color: 0x9a968e, roughness: 1, emissive: 0x4a4946});
+    const grey = new THREE.MeshStandardMaterial({color: 0x6a6761, roughness: 1, emissive: 0x201f1d}), pale = new THREE.MeshStandardMaterial({color: 0x7b7770, roughness: 1, emissive: 0x292826});
     const black = new THREE.MeshStandardMaterial({color: 0x1a1816, roughness: .95});
     const floor = FORGE.pit.y - .03;
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.1), grey); bed.rotation.x = -Math.PI / 2; bed.position.set(0, floor + .02, .25); ashGroup.add(bed);
-    const heap = (x, z, r, material) => { const mound = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material); mound.scale.set(1, .85, 1); mound.position.set(x, floor + .04, z); ashGroup.add(mound); };
+    const heap = (x, z, r, material) => { const mound = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material); mound.scale.set(1.15, .6, 1.15); mound.position.set(x, floor + .04, z); ashGroup.add(mound); };
     [[-.5, .05, .5], [.45, .3, .44], [0, .7, .38], [-.2, -.35, .34], [.7, -.25, .3]].forEach(([x, z, r], i) => heap(x, z, r, i % 2 ? pale : grey));
     // Blackened stones: a ring round the bed, and a few that have rolled out over the front sill.
     [[-1.05, -.4, .22], [-1.1, .3, .2], [-.8, 1.0, .17], [1.05, -.35, .2], [1.1, .4, .21], [.85, 1.0, .16], [-.3, -.95, .19], [.4, -.95, .18],
