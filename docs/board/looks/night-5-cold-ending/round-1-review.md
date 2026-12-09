@@ -45,7 +45,3 @@ dawn with the kiln's fire lit in the hearth. Accepted, with the faults below lef
   sheet shows the pot at full on the road (tile 2) and the pot at the count's own glow at the haven.
 - The full `story-night-5` scenario was not run here: 90-second waits against about 70 seconds per auto-advanced line at 1.4
   frames a second cannot finish. It is owed on the laptop.
-
-## Director's verdict (Claude, 9 December 2026)
-
-Director, 9 December 2026: the endings work. All five are reached, the cold town and the cold night say what happened in full sentences, and Auntie's line and the relit hearth at dawn close the night well (4/5 for the play). The pictures need a round 2 (2/5): on the cold town's card (tile 4) the pot's flame hangs in the dark sky like a bonfire with no ground under it; the two-ember card (tile 6) shows empty dark ground where the cold town should be; and the two-ember pot (tile 5) looks the same as the one-ember pot. Card stays open for round 2 of the pictures.
