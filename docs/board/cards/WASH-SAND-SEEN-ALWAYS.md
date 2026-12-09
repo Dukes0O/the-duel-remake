@@ -30,6 +30,13 @@ Night 1, and the build. A hand drive of the road's edge at the Wash goes on `CLA
   Only the drive rule (`scablandsDriveAt`) asks it. The graded 14 m stays for everything else that means "the road":
   where things stand clear of it, which road a job or sign means, the surface flag, and the check that a car at top
   speed holds the road inside 14 m.
+- **Over a deck the graded road stands (found while building).** Where a road crosses the gorge on the Girder Bridge or
+  the Pipe the ribbon narrows to the deck's slab (7.5 m and 4.2 m each side), so there the drawn edge lies inside the
+  graded road. A firm road of 16.8 m reached a cold-mist patch on the bed under the Girder Bridge, 16 m from the road's
+  line (`test-everburn-job1`). So the firm road is `firmRoadAt` in `src/world/scablands-regions.js`: the graded road,
+  and beyond it out to the drawn edge only where the ribbon is wider than the graded road. The ribbon's narrowing moved
+  from `scablands-draw.js` to the same file (`roadDrawnShare`), unchanged, so the picture and the rule read one sum. At
+  a deck nothing changes from before.
 - **Scattered things stay where they are.** Measured before deciding: if the stones, scrub and lone boulders asked the
   firm road, 949 of the 17,946 small things near the roads would go or change and 2 of the 1,428 lone boulders (which
   are solid) would go. That is a change to every road's edge that this card does not ask for, so they ask
