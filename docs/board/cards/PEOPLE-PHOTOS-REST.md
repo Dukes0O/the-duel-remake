@@ -54,21 +54,21 @@ Part 2 (batch 1):
 - **Gasket**, a woman (`docs/board/cards/PEOPLE-FIRST-SHEET.md`), who leads the Bus Ring tinkers and mends anything
   with a wheel. Chosen: about forty, strong forearms, hair cut short with a bandanna over it, oil-black overalls tied
   at the waist by the sleeves over a vest, a tool belt, heavy boots. Her spanner is built later.
-- **Pim**, old, "and still on time" (`docs/story/the-sea-works.md`). Keeper of the Rail Halt, who keeps the only
+- **Pim**, old, "and still on time" (the old Sea Works page, in git before 8 December 2026). Keeper of the Rail Halt, who keeps the only
   working clock in the Wasteland and a timetable for trains that do not exist (`docs/story/the-long-dry.md`). Chosen:
   small and upright, a railway porter's waistcoat and jacket with brass buttons, a stationmaster's cap, a watch chain
   across the waistcoat, trousers pressed with a crease.
 
 Part 3 (batch 2):
 
-- **Old Tam**, older than anyone knows (`docs/story/the-sea-works.md`). A hermit on the Ridge who keeps goats and was
-  once the driver of the 2:15; he calls everyone "driver" (`docs/story/there-is-no-2-15.md`). Chosen: bent and thin, a
+- **Old Tam**, older than anyone knows (the old Sea Works page, in git before 8 December 2026). A hermit on the Ridge who keeps goats and was
+  once the driver of the 2:15; he calls everyone "driver" (`docs/story/strands-set-aside.md`, There Is No 2:15). Chosen: bent and thin, a
   wild grey beard, a goatskin waistcoat over layers of wool, a train driver's old cap gone shapeless, a rope belt,
   wrapped boots.
 - **Lug**, a man, a rider of the Road Rats who wants a fan belt (`docs/story/threads/market-day.md`). The Rats'
   dress: "A Rat's jacket and goggles" (`docs/story/under-the-wall.md`). Chosen: young, rangy, the Rat
   jacket patched with tyre rubber, goggles pushed up on his head, fingerless gloves, a scarf, riding boots.
-- **Mrs Vane**, a woman; nobody knows her age, and she looks the same by Year 22 (`docs/story/the-sea-works.md`).
+- **Mrs Vane**, a woman; nobody knows her age, and she looks the same by Year 22 (the old Sea Works page, in git before 8 December 2026).
   The water men's leader, drawn as "a walker model in white" who walks up, speaks and walks away. Chosen:
   tall, composed, a long clean white coat (the only clean person in the Scablands), white gloves, grey hair in a
   neat roll, pale low boots.
@@ -90,7 +90,7 @@ Part 4 (batch 3):
 - **Mr Pell**, "Pell, Accounts" (`docs/story/iron-mule.md`), who works through Mrs Vane's invoices at a desk.
   Chosen: short and round-shouldered, a grey clerk's suit with ink on the cuffs, sleeve protectors, a pencil behind
   one ear, spectacles. The ledger is built later.
-- **The Tollkeeper**, a man who loves paperwork, once a ticket collector on the 2:15 (`docs/story/there-is-no-2-15.md`).
+- **The Tollkeeper**, a man who loves paperwork, once a ticket collector on the 2:15 (`docs/story/strands-set-aside.md`, There Is No 2:15).
   Chosen: broad and heavy, a conductor's long coat with brass buttons, a conductor's cap, a pen behind his ear. No
   ticket punch: the player finds his old punch and gives it back to him (`rail.9.toll.give`).
 

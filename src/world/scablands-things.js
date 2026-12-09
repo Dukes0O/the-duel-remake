@@ -9,6 +9,7 @@ import {sampleLine, nearestOnLine, HOT_DELIVERY_WAYS, routeFor} from './scabland
 import {SCABLANDS_PLACES} from './scablands.js';
 import {stepsWayFor, RIVER} from './scablands-regions.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './jobs/everburn.js';
+import {CHAPTER_CLEAR_PLACES} from '../story/chapter-places.js';
 import {GAS_RUN_PATHS} from './jobs/gas-run.js';
 import {LAND} from './scablands-names.js';
 import {IRON_LINE, ironLineLength, sampleIronLine} from './iron-line.js';
@@ -280,6 +281,8 @@ function getRouteCells() {
   for (const path of Object.values(GAS_RUN_PATHS)) for (const place of path) {
     if (place.position) jobPlaces.push(place.position);
   }
+  // The chapters' own places (src/story/chapter-places.js) are kept clear in the same way, whatever happens to the Everburn's jobs.
+  jobPlaces.push(...CHAPTER_CLEAR_PLACES);
   for (const points of jobDrivingLegs()) for (let n = 1; n < points.length; n++) {
     const a = points[n - 1], b = points[n], reach = 7 + 28;
     for (let i = Math.floor((Math.min(a.x, b.x) - reach) / ROAD_CELL); i <= Math.floor((Math.max(a.x, b.x) + reach) / ROAD_CELL); i++)

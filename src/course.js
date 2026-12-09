@@ -26,6 +26,7 @@ import {createGroundTunnels} from './world/ground-tunnels.js';
 import {featureFlags} from './feature-flags.js';
 import {SCABLANDS_LAYOUT} from './world/scablands.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './world/jobs/everburn.js';
+import {CHAPTER_CLEAR_STARTS} from './story/chapter-places.js';
 import {gasRunJob, GAS_RUN_ROADS, fieldBattleJob} from './world/jobs/gas-run.js';
 import {realismThingsData, thingSolids} from './world/scablands-things.js';
 import {SCABLANDS_SOLIDS, createSolidGrid} from './world/scablands-solids.js';
@@ -89,6 +90,8 @@ export class Course {
     if(def.scablands && (scablandsRealism ?? featureFlags.enabled('scablands-realism'))){
       const jobs=[...EVERBURN_JOBS,...EVERBURN_SIDE_JOBS,...GAS_RUN_ROADS.map(road=>gasRunJob({road})),fieldBattleJob()];
       const jobStarts=jobs.map(job=>job.steps[0]?.carStart).filter(Boolean);
+      // The chapters' own starts too, unless a job already starts on the same spot (src/story/chapter-places.js).
+      for(const start of CHAPTER_CLEAR_STARTS)if(!jobStarts.some(other=>other.x===start.x&&other.z===start.z))jobStarts.push(start);
       this.realismThings={jobStarts,...realismThingsData({enabled:true,seed:this.seed,jobStarts,...SCABLANDS_LAYOUT})};
       this.fallenFenceIds=new Set();
       this.solidGrid=createSolidGrid([...SCABLANDS_SOLIDS,...thingSolids(this.realismThings.fixed,this.realismThings.loneBoulders)],this.fallenFenceIds);

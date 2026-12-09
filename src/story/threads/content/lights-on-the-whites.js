@@ -4,7 +4,7 @@
 // with its own id. Conditions and effects are those of section 12. The keys are those of "The one shape of a
 // storyline's file" (section 18); what the shape has no key for is kept under `notes`.
 //
-// It keeps to docs/story/ships-in-the-sand.md: Captain Imre never has anything to report, nobody climbs his mast,
+// It keeps to the Ships in the Sand idea (docs/story/strands-set-aside.md): Captain Imre never has anything to report, nobody climbs his mast,
 // and nothing is said of the lighthouse or of any ship's log.
 //
 // How a beat is written here:

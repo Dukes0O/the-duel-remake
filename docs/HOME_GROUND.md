@@ -353,7 +353,7 @@ Each needs a hut and brings a skill.
 
 ## 14. With the story, and without it
 
-Everything above plays with no storyline. Act 3 (`docs/story/the-polite-letter.md`) is laid over it and is rewritten
+Everything above plays with no storyline. Act 3 (the Polite Letter, set aside as one paragraph in `docs/story/strands-set-aside.md`) is laid over it and is rewritten
 onto this ground as choices with consequences, in the open land's form.
 
 1. **Not My Hand.** A very nice note, signed V., is pinned to his gate. A man with a measuring tape walks his fence.

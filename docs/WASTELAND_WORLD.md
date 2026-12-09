@@ -184,7 +184,7 @@ the kinds Everburn does not use:
 
 ## 6. More stories after that
 
-**Changed 5 November 2026:** `docs/story/the-long-dry.md` is now the map of every Wasteland story and wins over this section where they differ (section 7 there). The Iron Mule is Vane's secret water train, and Ships in the Sand no longer leads to The Deep. Their full scripts are `docs/story/iron-mule.md` and `docs/story/ships-in-the-sand.md`.
+**Changed 5 November 2026:** `docs/story/the-long-dry.md` is now the map of every Wasteland story and wins over this section where they differ (section 7 there). The Iron Mule is Vane's secret water train, and Ships in the Sand no longer leads to The Deep. The Iron Mule's full script is `docs/story/iron-mule.md`; Ships in the Sand was set aside on 8 December 2026 (`docs/story/strands-set-aside.md`).
 
 Claude writes every line of each before its cards go on the board. Each uses a kind
 of job the one before did not lean on.

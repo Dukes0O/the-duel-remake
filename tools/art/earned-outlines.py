@@ -49,7 +49,8 @@ CARS = {
     },
     'mclaren_f1': {
         'folder': 'mclaren-f1',
-        'axles': [1.23, -1.30], 'length': 4.28,
+        # CAR-RECIPE: the car file's axles are now the real car's (2.718 m apart); they were 1.23 and -1.30.
+        'axles': [1.15, -1.568], 'length': 4.28,
         'real': {'length': 4.287, 'width': 1.820, 'height': 1.140, 'wheelbase': 2.718},
         'side': {
             # Seen square on from the right (nose to the right): the rims are the same size,
