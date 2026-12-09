@@ -69,3 +69,5 @@ A makes Kyle's half hour the first one every player meets. Every later call keep
 
 Plain names a child can say, from the places they stand over, and none taken from a film or a book. Kyle and Gratian
 can rename any of them, and a player names each watchtower he builds anyway.
+
+Claude answers, 9 December 2026: all seven picks stand.

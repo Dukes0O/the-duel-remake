@@ -1028,8 +1028,16 @@ roof at that point), with smooth curves between them, real wheel wells cut by th
 - Draw glass, lamps, vents and grilles as `region`s: an outline in a side, top or front view cuts the skin's triangles
   cleanly along the outline, with an optional dark frame inset from its edge. Marking whole triangles instead gave
   staircase edges.
-- Press a recess (an intake, a lamp pod) a short way into the skin with `press`, eased to nothing at its edge. A deep
-  press along the normals of a curved nose folded the surface into an X; draw a deep mouth as a dark region instead.
+- Press only a shallow recess (a lamp pod) a short way into the skin with `press`, eased to nothing at its edge. A
+  deep press along the normals of a curved nose folded the surface into an X, and a pressed scoop on the F1's door
+  rippled in its reflections however its ramp was eased, because the skin's rows there are 4 to 5 cm apart.
+- Give an opening real depth with a hole and a `pocket`: a `region` with no name cuts the hole cleanly, and `pocket`
+  builds dark walls and a back behind the outline, set on the skin as drawn. A dark region on the surface reads as a
+  painted slot; the F1's tail band, valance slots and door intakes are pockets 3.5 to 17 cm deep, with the lamps set
+  back inside the band.
+- Draw a scoop or a recessed panel as a hole with its own floor behind it, meshed finer than the skin and curved
+  smoothly (the F1's `scoopFloor`): a step under its top edge gives a crease a real shadow line, and the floor runs a
+  few millimetres under the skin at its other edges, so no crack shows.
 - Place small parts from the skin, not from numbers: the F1's headlamps are found by a ray from ahead and set on the
   surface they hit, at its angle.
 - `roadWheel` builds a wheel from the real tyre size (section, aspect, rim): the rim fills the tyre to its bead, and a
@@ -1040,7 +1048,9 @@ Faults found in the F1's rounds, the costliest first: a tail drawn as a panel wi
 full black band holding four round lamps under a sharp deck shelf; a side scoop drawn as a box on the flank, where the
 real one runs along the door into a deep intake; flat lamp slits on top of the wings, where the real lamps sit in
 teardrop pods in the wings' fronts; swollen flanks with dents in them, where the real car is taut and flat (still the
-F1's worst fault after round 1).
+F1's worst fault after round 1); the intake drawn at the wrong end of the door in round 1, because its place was read
+from one photograph. Read a part's place from two views before drawing it: the F1's side and rear three-quarter
+photographs both put the deep end of the door's scoop just behind the front wheel.
 
 ### A person, whole, before any detail (Kyle, 8 December 2026)
 
@@ -1551,7 +1561,7 @@ which these entries keep.
 - **When a person is finished.** At 95% as the player sees that person (Kyle, 6 December 2026), judged at talk
   distance (about 2.8 m from the head) and at 8 m by an independent judge who did not build the body, on one scale
   for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those
-  distances. Every round's sheet and score is in `docs/board/looks/people-night-2-*/`.
+  distances. Every round's score and the last sheet are in `docs/board/looks/people-night-2-*/`.
 
 ### A new face on an old shared figure (MARIGOLD-FACE, 8 December 2026)
 

@@ -1,7 +1,7 @@
 import {CIRCUIT_MANIFESTS} from './circuit-manifests.js';
 
-// Each new player feature starts here. Release Manager changes dev -> beta -> on
-// only after the checks and play-test rules in SPEC.md section 4.4 are met.
+// Each new player feature starts here. A switch goes on when Claude decides it,
+// after the release gate in docs/HOW_WE_WORK.md section 6.
 export const FEATURE_STATES = Object.freeze({
   'fight-hit-feel': 'dev',
   'raider-flight-seen': 'dev',
@@ -76,7 +76,7 @@ export const FEATURE_STATES = Object.freeze({
   'controls-setup': 'dev',
   'control-courses': 'dev',
   belt: 'dev',
-  // Everburn story screens and Scablands jobs. Off for players since 14 November 2026: Kyle played it and found it not ready to be seen (docs/board/cards/EVERBURN-REMAKE.md says what must be true before it comes back).
+  // Everburn story screens and Scablands jobs, retired. Off for players since 14 November 2026; on 8 December 2026 Kyle asked for the jobs to be removed (docs/board/cards/RETIRED-EVERBURN-REMOVE.md). The current story is docs/story/five-cold-nights.md.
   'story-everburn': 'dev',
   'road-riders': 'dev',
   // Five Cold Nights and the shared Wasteland ledger.
@@ -85,7 +85,7 @@ export const FEATURE_STATES = Object.freeze({
   'mission-board': 'dev',
   'save-points': 'dev',
   'people-harm': 'dev',
-  // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run on the story wall once Everburn job 6 is won, and the Ash Men's feud. Needs story-everburn. Off for players since 14 November 2026, with the story.
+  // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run and the Ash Men's feud. Today it is reached through the retired Everburn and needs story-everburn; the gas run stays when those jobs go. Off for players since 14 November 2026.
   'scablands-runs': 'dev',
   // SCABLANDS-LAND, "Kyle on realism": the realism trial on the Scablands (light and air first, then photographed surfaces, then things at every size). Off in the game.
   'scablands-realism': 'dev',
@@ -115,6 +115,12 @@ export const FEATURE_STATES = Object.freeze({
   // HOME-GROUND-1: the player's own ground beside Tin Town, fenced by hand in the open Scablands (docs/HOME_GROUND.md).
   'home-ground': 'dev',
   'under-the-wall': 'dev', // Ratchet's ground; also requires home-ground.
+  // ARCADE-CABINET-1: the cabinet in Odessa's forge shed and its game, Hold the Wall, paid in scrap. Needs story-choices
+  // for the sheds. Off in the game until Claude has played it.
+  'tin-town-arcade': 'dev',
+  // ARCADE-CABINET-MENDS: arcade games whose registry line says reach 'preview' (docs/ARCADE.md, "How a new game
+  // waits"): on only in Preview, so a new game stands only there until Claude has played it.
+  'arcade-preview': 'dev',
 });
 export const EXPERIMENTAL_KEY = 'duel_experimental_v1';
 

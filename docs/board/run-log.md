@@ -357,3 +357,14 @@
 - 8 December 2026, 15:50: RETIRED-STRANDS-REMOVE closed: the Ships, Sea Works, railway, Notice Board and peace strands are gone (their line files, suites, pages, eight unloaded models with their scripts and look sheets, 142 files and about 43.7 MB), and each idea is one paragraph in docs/story/strands-set-aside.md. The Far Side, the Iron Mule, every save reader and Deck Town's scene stay; rail-trains stays as the audit's worked example.
 - 8 December 2026, 16:59: RADIO-DESIGN closed: the radio's design is docs/story/the-radio.md, revised in round 2 with Kyle's answers, with fifteen build cards in backlog (RADIO-GOODS and RADIO-HOLDOUT-RULE wait on Kyle's reading of the summary).
 - 8 December 2026, 19:31: FAR-RAIN closed: rain on the far side of The Teeth now reads as rain, drawing and sound only, behind the dev switch far-rain; the laptop look is FAR-RAIN-LAPTOP-LOOK.
+- 8 December 2026, 20:11: ARCADE-CABINET-1 closed: Tin Town has its first arcade cabinet, with Hold the Wall paid in scrap, behind the dev switch tin-town-arcade; what is left is ARCADE-CABINET-MENDS, and Claude plays it before the switch goes on.
+- 8 December 2026, 20:55: CAR-PICTURES closed: Codex made five views each of the F40, the 959 and the 1969 Boss 429 (art library, `*/generated`); Claude passed all fifteen as reference for CAR-RECIPE.
+- 8 December 2026, 20:57: RELEASE-COVER-RULE-19 closed: the status page's release answer now follows rule 19 and names what is left open.
+- 8 December 2026, 20:57: SHOW-NIGHT-CHALLENGE closed: the design is settled and stays in its card file, with five build cards in the backlog.
+- 8 December 2026, 20:57: DOCS-STORY-CHECKS-TIDY closed: the story, town, lesson and check pages now describe the current ways.
+- 8 December 2026, 20:57: JANITOR-RETIRED closed: unreached town files, two Lab models, dead scene names and 96 old look pictures are gone.
+- 8 December 2026, 20:57: P4-AUDIO-PIN-TODAY closed: each released sound is now recorded one by one, so a new sound needs no test change.
+- 8 December 2026, 21:24: CAREER-IMPORT-TOWNS closed: the career export and the recovery screen's Load this copy now carry the towns a career names; the Players menu buttons stay behind the career-backup switch.
+- 8 December 2026, 21:24: ARCADE-CABINET-MENDS closed: an unplayed go's scrap is given back on a quit or a save, the world rests behind the cabinet, the pad reads nothing under it, and a new game waits in Preview behind arcade-preview.
+- 8 December 2026, 21:24: WALL-ASKS-LOOK closed: Sump sits in his chair in the pen with its wire and stakes, and Dunk has a chair and a lamp on a crate, behind under-the-wall.
+- 8 December 2026, 21:24: RADIO-DESIGN closed: round 3 of the radio's design (a reason to climb the Rim, the watch line, price lists) passes with all seven picks standing; its build cards wait for Kyle to read the new summary.

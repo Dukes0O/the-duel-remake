@@ -60,6 +60,7 @@ import { styleGhostVehicle } from './ghost-vehicle.js';
 import { renderedGroundHeight } from './rendered-ground.js';
 import { constrainTunnelCamera, constrainScablandsCamera, raiseScablandsCamera, clearCameraSightline, selectCameraAim, scablandsLandingCamera, raiseCameraOutOfSolids } from './camera-clearance.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
+import {cabinetGoUp} from './world/open/parts/arcade.js';
 import {createTalkSpeakerLookup, mountTalkView, talkCameraPose, talkRoomPose} from './story/talk-view.js';
 import { facingChaseView, machineLift, easeMachineLift, machineLookBlend, forgeHoldView, townEndingView, townEveningAmount, openEveningAmount, night2LightBlend } from './world-job-camera.js';
 import { brandThiefPose } from './world/jobs/brand-rule.js';
@@ -736,6 +737,14 @@ export function attachRenderer(host, app) {
   function frame(now = performance.now(),measure=false,presentation={}) {
     if(disposed)return;
     if(app.labOpen===true){frameMetrics.suspend();previousT=now;return;} // LAB-VIEW: the Lab draws its own room, so this view rests
+    // ARCADE-CABINET-MENDS: while a cabinet's go fills the window the world behind it rests and keeps its last picture.
+    // The talk view alone hears its page, so the go ends as before; the pause menu draws the world again.
+    const cabinetGo = talkView?.cabinetOpen ? cabinetGoUp(app.duel.state) : null;
+    if (cabinetGo) {
+      const resting = app.duel.state;
+      talkView.update(resting.arena.worldJob.job.stepState.screen, null, cabinetGo.id, resting.onFoot);
+      frameMetrics.suspend(); previousT = now; return;
+    }
     if (trackSnapshot) {
       if (['menu', 'stage_result', 'complete'].includes(app.duel.state.status)) {drawTrackSnapshot(now);return;}
       clearTrackSnapshot();
