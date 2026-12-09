@@ -2618,6 +2618,7 @@ export class App {
   showNightInsane(...args) { return this._bowl.showNightInsane(...args); }
   setShowNightInsane(...args) { return this._bowl.setShowNightInsane(...args); }
   clearShowNightMessage(...args) { return this._bowl.clearShowNightMessage(...args); }
+  towBonusPending(...args) { return this._bowl.towBonusPending(...args); }
   skipBowlSchoolOffer(...args) { return this._bowl.skipBowlSchoolOffer(...args); }
   startBowlSchool(...args) { return this._bowl.startBowlSchool(...args); }
   showNightRun(...args) { return this._bowl.showNightRun(...args); }
@@ -3043,6 +3044,7 @@ export class App {
     st.hiddenRoadJourney = null; st.hiddenRoadVisit = null;
     st.muddyHollowDeparture = null; st.arena = null;
     delete st.bowlNight; // Leaving the night hands the show truck back.
+    delete st.bowlTow;
     this._bowl.clearRun();
     if (wasVisit) this._applyRaceSettings(this._raceSettings);
     st.driverId=getEquippedDriverId(this.profile);

@@ -91,6 +91,7 @@ class BowlController {
 
   clearShowNightMessage() {
     this._showNightMessage = '';
+    this.retryTowBonus();
   }
 
   skipBowlSchoolOffer() {
@@ -195,8 +196,17 @@ class BowlController {
     });
     if (!saved) return false;
     this._pendingTowBonus.delete(id);
+    if (this._bowlRun?.playerId === id) this._bowlRun.towBonusUnsaved = false;
     return true;
   }
+
+  // Only the player at the wheel can be written to, so a bonus still waiting is tried again for whoever that is.
+  retryTowBonus() {
+    const id = this.host.player?.id;
+    if (this._pendingTowBonus.has(id)) this._flushTowBonus(id);
+  }
+
+  towBonusPending(id) { return this._pendingTowBonus.has(id); }
 
   // Save the purse and records once for the run that earned them.
   _settleShowNight(result, state) {
@@ -310,6 +320,7 @@ class BowlController {
     if (!show || show.phase !== 'driving' || !run?.turn || run.runId !== host.runId ||
         state !== host.duel.state || !turn || state.playerId !== turn.playerId ||
         host.player.id !== turn.playerId || run.playerId !== turn.playerId) return false;
+    this.retryTowBonus();
     const recorded = recordGo(show, {...result, lent: state.bowlNight.lent === true});
     if (!recorded.ok) return false;
     this._turnShow = recorded.show;
@@ -476,6 +487,7 @@ class BowlController {
   }
 
   clearRun() {
+    this.retryTowBonus();
     this._bowlRun = null;
     if (this._turnShow && !this._turnPassing) this._turnShowLeft = true;
   }

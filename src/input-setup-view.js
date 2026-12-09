@@ -252,7 +252,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
       if (currentBinding(pad, id)) return true;
       const [context, name] = id.split('.');
       return name === 'pause' && availablePauseBinding(context, pad, bindings(pad));
-    });
+    }).filter(id => !without.includes(id));
     const withoutPause = pauseGaps();
     reportedPauseGaps = withoutPause.join(', ');
     const finished = missingJobs.length || withoutPause.length ? 'Setup finished.' : 'All set.';
