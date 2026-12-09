@@ -119,6 +119,7 @@ import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteer
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
 import {createBowlController} from './bowl/bowl-controller.js';
+import {createBowlSight} from './bowl/bowl-sight-input.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
@@ -170,6 +171,8 @@ export class App {
     this.keys = {};
     this._footPointer={lookX:0,lookY:0,fire:false,aim:false};
     this._footPointerReleasedAt=-Infinity;
+    // BOWL-MISSILE: the mouse while the missile's sight is up.
+    this._bowlSight = createBowlSight({duel: () => this.duel, onMouse: () => { this.activePromptDevice = null; }});
     this._keyboardSteering=createKeyboardSteering();
     this._arenaKeyboardSteering=createKeyboardSteering({arena:true});
     this._keyboardThrottle=createKeyboardThrottle();
@@ -354,6 +357,7 @@ export class App {
       }
       if(event.bowlEventResult&&state.bowlNight?.turn)this._recordTurnGo(event.bowlEventResult,state); // BOWL-TURNS
       if(event.bowlWeaponCue)this._showNightCue(event.bowlWeaponCue);
+      if(event.bowlMissileCue)this._showNightCue(event.bowlMissileCue); // BOWL-MISSILE
       if(event.bowlOutsideCue)this._showNightCue(event.bowlOutsideCue);
       if(event.bowlWall?.cue)this._showNightCue(event.bowlWall.cue);
       if(event.bowlRex?.cue)this._showNightCue(event.bowlRex.cue); // BOWL-REX-FIGHT: each thing the Scrapasaurus does has its sound
@@ -2987,6 +2991,7 @@ export class App {
     if (!wasHelpOpen) this.controlCourse?.visitOverlay('pause', st.paused);
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
+    this._bowlSight?.lower();
     if (st.paused) {
       this._footPointer.capture = null;
       if (footMouseLocked()) document.exitPointerLock();
@@ -3021,6 +3026,7 @@ export class App {
     this._footPointer.fire = this._footPointer.aim = false;
     this._footPointer.capture = null;
     if (footMouseLocked()) document.exitPointerLock();
+    this._bowlSight?.lower();
     this.keys = {};
     this._resetKeyboardInput();
     const st = this.duel.state;
@@ -3206,6 +3212,8 @@ export class App {
   }
   _applyInput(dt) {
     const st = this.duel.state;
+    // BOWL-MISSILE: read first, so the sight comes down (and the mouse is freed) when its fight ends or pauses.
+    const sight = this._bowlSight?.read();
     const pad = this._readGamepad(dt);
     const context = this.activeInputContext();
     if (st.paused) {this._resetKeyboardInput();return;}
@@ -3259,6 +3267,7 @@ export class App {
       steering: arena ? this._arenaKeyboardSteering : this._keyboardSteering,
       throttle: this._keyboardThrottle,
     }));
+    if (sight) this.duel.setInput(sight);
     if (context === 'firetruck') {
       const spray = actionAmount(context, 'spray', {keys: k}) > 0;
       setJobVehicleSpray(this.duel, spray || !!pad.spray);
@@ -3645,6 +3654,7 @@ export class App {
   _bindKeys() {
     if (typeof window === 'undefined') return;
     this._inputEvents=new AbortController();const signal=this._inputEvents.signal;
+    this._bowlSight?.listen(window, globalThis.document, signal); // BOWL-MISSILE: first, so its Esc is its own
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
       const preview = this._switches()?.enabled?.('controls-setup') === true;
@@ -3738,6 +3748,7 @@ export class App {
     // Headless tests provide a window without a document; pointer lock needs both.
     if(typeof document!=='undefined')document.addEventListener('pointerlockchange',()=>{
       const pointer = this._footPointer;
+      if (this._bowlSight?.up) return; // BOWL-MISSILE: the sight holds the mouse, not the fighter on foot.
       if (footMouseLocked()) {
         // A capture is the player's whenever the fighter is walking, even if its request's state was lost on the way.
         if (footMouseActive(this.duel.state)) {

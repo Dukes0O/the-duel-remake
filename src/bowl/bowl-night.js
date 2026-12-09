@@ -623,6 +623,7 @@ function finishEvent(duel, outcome) {
   if (!night.singleEvent) night.show = finishShowEvent(night.show, event.type, result.won).state;
   night.phase = night.turn ? 'turn' : night.show.complete ? 'complete' : 'result';
   releaseTow(duel);
+  if (s.bowlMissile) Object.assign(s.bowlMissile, {sight: false, target: null, locked: false, flight: null}); // BOWL-MISSILE
   s.status = 'bowl_break'; s.boosting = false;
   duel.emit({bowlEventResult: result, cue: result.won ? 'bowl.event.won' : 'bowl.event.lost'});
   // A Turn Show go ends here: the Turn Show keeps the scores and pays any purse.

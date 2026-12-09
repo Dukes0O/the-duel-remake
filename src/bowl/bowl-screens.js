@@ -11,6 +11,7 @@ import {ALL_EVENTS, bestsOf, insaneBestsOf} from '../show-board.js';
 import {createTurnScreens} from './bowl-turns-screens.js'; // BOWL-TURNS: the Turn Show
 import {chooseShowWeapon, SHOW_WEAPONS} from './bowl-weapons.js';
 import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: the weapons as drawn
+import {createBowlSightHud} from './bowl-sight-hud.js';
 import {BOWL_RIVALS} from './bowl-rivals.js';
 import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlLessonInstruction, bowlLessonReason, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTowControlLine, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
 import {helpBindingName, promptControlOptions} from '../controls-help.js';
@@ -23,6 +24,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   let pickerFrom = null, level = null, openingNight = null, help = null, boardView = null;
   let jumpFade = null, schoolPanel = null, renderedLesson = null, openingSound = null;
   const renderHud = createBowlHud({stage: ui.stage, app, projectPlayer});
+  const renderSight = createBowlSightHud(ui.stage); // BOWL-MISSILE
   const turns = createTurnScreens({app, escapeHTML, eventGuide});
   const say = text => `<p>${escapeHTML(text)}</p>`;
   // A card shows Big Mo's line for what just happened, whatever he is still saying aloud.
@@ -303,12 +305,16 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       }
       if (strip && view?.event === 'lastTruckRolling' && state.bowlWeapon?.kind) {
         const weapon = state.bowlWeapon, warning = state.opponents.find(rival => rival.bowlWeapon?.phase === 'tell');
-        const use = helpBindingName('car', ['interact'], options);
-        const ready = weapon.phase === 'rest' ? ` · ${Math.max(0,weapon.time).toFixed(1)} s` : '';
+        // BOWL-MISSILE: the mouse works the missile, and it loads on its own clock.
+        const missile = weapon.kind === 'missile';
+        const use = missile ? 'Right click' : helpBindingName('car', ['interact'], options);
+        const wait = missile ? state.bowlMissile?.load ?? 0 : weapon.phase === 'rest' ? Math.max(0, weapon.time) : 0;
+        const ready = wait > 0 ? ` · ${wait.toFixed(1)} s` : '';
         strip.gapLabel = warning ? `${BOWL_RIVALS[warning.bowlRival].name}: ${warning.bowlWeapon.kind}!`
           : [use, SHOW_WEAPONS[weapon.kind].name].filter(Boolean).join(' · ') + ready;
       }
       renderHud(state, course, strip, !!(show?.school && view && state.bowlOutside?.gate));
+      renderSight(state);
     },
     // A Show Night button. Returns true when it was one.
     handle(target) {

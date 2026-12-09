@@ -992,6 +992,10 @@ export class Duel {
       input.interact = !!partial.interact;
     // BOWL-TOW: G is read only in an insane night, so nothing else's inputs change.
     if (partial.tow != null && night?.insane) input.tow = !!partial.tow;
+    // BOWL-MISSILE: the sight's state, its two angles and the count of clicks, in an insane night only.
+    if (night?.insane && partial.sight != null) Object.assign(input,
+      {sight: !!partial.sight, sightYaw: Number(partial.sightYaw) || 0, sightPitch: Number(partial.sightPitch) || 0,
+        shots: Number.isSafeInteger(partial.shots) ? partial.shots : 0});
     if (partial.interact != null) this._deepLift = !!partial.interact && this.state.deepJourney?.phase === 'underwater'; // DEEP-SIRENA-VIEW: F lifts
   }
 

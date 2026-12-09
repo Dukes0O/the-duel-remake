@@ -1014,6 +1014,11 @@ const sawTeeth = (() => {
   return points.join(' ');
 })();
 export const WEAPON_PICTURES = Object.freeze({
+  // BOWL-MISSILE: a tube on the roof and a missile just out of it; BOWL-SHOW-3-LOOK draws both properly.
+  missile: frame('missile', `<g stroke="#15120f" stroke-width="1.4"><circle cx="18" cy="55" r="11" fill="#1d1b1a"/><circle cx="50" cy="55" r="11" fill="#1d1b1a"/>
+<path d="M4 46v-9h16l5 -12h20l6 12h13v9z" fill="#5d3d8e"/><rect x="22" y="15" width="30" height="9" rx="3" fill="#55595a"/>
+<path d="M68 16h18l9 4l-9 4h-18z" fill="#8d918f"/><path d="M68 17l-12 3l12 3z" fill="#ffa030" stroke="none"/></g>
+<circle cx="100" cy="20" r="11" fill="none" stroke="#ffe27a" stroke-width="1.5"/><path d="M100 5v10M100 25v10M85 20h10M105 20h10" stroke="#ffe27a" stroke-width="1.5"/>`),
   hammer: frame('hammer', `${truck}<path d="M58 37l2 -9h6l2 9z" fill="#26221f" stroke="#15120f"/>
 <path d="M44 10a40 40 0 0 1 58 30" stroke="#d8c7a4" stroke-width="1.2" fill="none" stroke-dasharray="3 3" opacity=".7"/>
 <path d="M63 28l30 26" stroke="#15120f" stroke-width="8" stroke-linecap="round"/><path d="M63 28l30 26" stroke="#7a4a2c" stroke-width="5" stroke-linecap="round"/>

@@ -19,6 +19,8 @@ export const MISSILE_RULES = Object.freeze({
   hitRadius: 2.4, damage: .25, throwHeight: 2, smokeSeconds: 2, blast: 3, blastPush: 7,
   // Half of a show truck's speed on this floor while the sight is up.
   topMph: 25, dragMphPerSec: 40, roof: 2.9,
+  // The sight's lens, in degrees of the screen's height.
+  fov: 55,
 });
 // Sounds the game already has, until the Show Night sound card records the missile's own.
 export const MISSILE_CUES = Object.freeze({sight: 'bowl.card.open', seek: 'bowl.secret.armed', lock: 'bowl.race.lights',

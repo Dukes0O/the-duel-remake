@@ -8,6 +8,18 @@ graphics and physics go to Astra, the rest to Sol.
 A missile aimed through a sight with the mouse. Design: [BOWL-SHOW-3](BOWL-SHOW-3.md), section 5, with Kyle's words. After
 the first release (needs BOWL-FINISH). The replay of a hit is BOWL-REPLAY's; this card sends the events it needs.
 
+## Settled by the builder, 8 December 2026
+
+- **Insane mode only.** The missile is on the weapon card in Last Truck Rolling on Night 5 when the insane switch is on,
+  and nowhere else. The tour nights this card names do not exist yet, so none offers it.
+- **The click alone.** Q already shifts down a gear, so a right click raises and lowers the sight.
+- **No wheel or controller aim in this card.** The missile needs a mouse; the other weapons work as before. Aiming from
+  the wheel and joystick is left for a later card.
+- **Sound:** the missile borrows sounds the Show Night already has. Its own recordings, the quicker lock beeps and the
+  flying loop are BOWL-SOUND's.
+- **"Recorded as keys are":** the sight's state, its two angles and a count of clicks are race inputs, so the same seed
+  and the same inputs give the same fight.
+
 ## What to build
 
 1. **The weapon** `missile` in `src/bowl/bowl-weapons.js`, open in Last Truck Rolling on Night 5 (with the launcher) and

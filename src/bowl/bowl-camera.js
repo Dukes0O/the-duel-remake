@@ -430,7 +430,7 @@ export const bowlCameraKey = state => state?.bowlNight?.event ?? null;
 
 // BOWL-MISSILE: the sight's camera, on the truck's roof looking where the sight points. It eases in and out over 0.4
 // seconds from whatever camera was drawing, so it never cuts. `truck` is the drawn truck: {x, y, z, heading}.
-export const SIGHT_CAMERA = Object.freeze({seconds: .4, fov: 55});
+export const SIGHT_CAMERA = Object.freeze({seconds: .4, fov: MISSILE_RULES.fov});
 export const createSightCamera = () => ({share: 0, yaw: 0, pitch: 0});
 export function stepSightCamera(cam, truck, sight, dt) {
   const up = sight?.sight === true;

@@ -16,6 +16,7 @@ import {prepareShowWeapons, stepShowWeapons} from './bowl-weapons.js';
 import {BOWL_GOALS} from './bowl-lines.js';
 import {SHOW_NIGHTS} from './bowl-show.js';
 import {DRIVE} from '../config.js';
+import {stepMissile} from './bowl-missile.js';
 
 const LEVELS = ['easy', 'medium', 'hard'];
 
@@ -345,6 +346,7 @@ registerBowlEventRunner('lastTruckRolling', {
       for (const truck of s.opponents) stepCrowdRamp(duel, truck, dt);
     }
     stepShowWeapons(duel, night, dt);
+    stepMissile(duel, night, dt); // BOWL-MISSILE (insane mode): nothing unless the driver chose it
     if (!event.rivalSaid) { event.rivalSaid = true; sayBowlLine(duel, `rivals.night.${night.night}`); }
     event.rivals.forEach((entry, index) => {
       const truck = s.opponents[index];
