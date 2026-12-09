@@ -53,3 +53,36 @@ it.
   controls.
 - A look sheet shows a formation, the bunkers half eaten, the mystery raider and a game over.
 - The four guards and the build pass.
+
+## Round 2: the wide window (the director, 9 December 2026)
+
+Round 1's field was the old upright tube, 224 by 288, a tall screen in the middle of the wide window with black bars
+down the sides. Round 2 makes it fill the laptop's wide window and keeps every mechanic above. Settled before building:
+
+- **The field** is 640 by 360 points, the shape of a wide screen. It is drawn at the window's own resolution by a new
+  kit helper, `arcade/kit/crisp.js`: every block of a letter or a sprite is rounded to whole pixels of the real
+  screen, so the look stays sharp and blocky at any size, with no small screen scaled up and no seams between blocks.
+  A window of another shape gets the night colour round the field, not black bars.
+- **Five rows of eleven, spread across the width** as the old formation was across its screen: the old layout
+  widened by the field's width, 48 points between columns (16 before), the formation 504 points across of the 608
+  inside the margins. It starts as high on the screen as on the old one (64 points down, 22 between rows), its bottom
+  row about two fifths down.
+- **Bigger pieces, sized to the screen**: raiders, the cart, the gunship, shots and bombs are drawn at two points to the
+  sprite pixel, and their hit boxes are the drawn sizes; each bunker keeps its 12 by 8 cells at 4 points a cell (48 by
+  32), and the four stand at 80, 240, 400 and 560, evenly across the width.
+- **A crossing takes the old machine's time.** On the old field the full formation had room for 9 steps before its
+  first drop; here it has room for 13 steps of 8 points. Each step's time is scaled by 9/13, so the full formation
+  crosses in the same 8.1 seconds, and it still speeds up as raiders fall, to the last one racing. Because the layout
+  is the old one widened, a narrower formation's room grows by about the same share, so every crossing keeps the old
+  time (a lone raider's about 1.5 seconds) and the formation drifts past the cart at the old rate of columns a second.
+  The formation starts on the step grid, so that every crossing is exactly 13 steps. The four-note beat keeps the old
+  pace (one note each 0.9 seconds at full, faster as they fall), and the raiders' legs move on the beat, as on the
+  machines, where the march sound was never one note for each step.
+- **The same times elsewhere**: the formation needs 18 drops to reach the cart, as before (8.5 points a drop). From the
+  bottom row to the cart is 152 points, 144 on the old screen, so a shot (255 a second) and the bombs (80, 97 and 74)
+  are about a twentieth faster than round 1's and take the old times: a shot reaches the formation in about 0.6
+  seconds, a bomb falls to the cart in about 1.8. The gunship flies at 123 a second, 5.5 seconds a crossing as before;
+  the cart at 230, 2.6 seconds from side to side as before, so it keeps up with the racing last raider.
+- The rules suite keeps every check; its coordinates and numbers change with the field, and it adds the crossing
+  time, the steps between drops and the beat. Its aiming bot clears a wave as round 1's did, with its distances scaled
+  to the field. The look sheet is drawn at 1920 by 1080.

@@ -8,7 +8,65 @@ Built by Claude (cloud), 9 December 2026, on `cloud/ARCADE-HOLD-THE-WALL-MECHANI
 (merged again before the checks). Kyle's word: "you cannot change a central mechanic of that game! you could change the
 assets, but not the game mechanic." The card is `docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md`.
 
-## What changed
+## Round 2: the wide window (9 December 2026)
+
+Round 1 has not merged yet, so this branch carries both rounds, and they merge together. Round 2 is the director's:
+"Make it fill the laptop's wide window: keep five rows of eleven and four bunkers, spread across the width, with bigger
+raiders, the cart and the bunkers sized to the screen, and the march's speed scaled so a crossing takes the same time as
+the old machine's. Keep the crisp blocky look." The design, with every number, is the card's section "Round 2: the wide
+window"; in short:
+
+- **The field is 640 by 360 points** (224 by 288 before) and fills the window. A new kit file, `arcade/kit/crisp.js`,
+  draws a game's points on a canvas the size of the window and rounds every block to whole pixels, so the blocks are
+  sharp and seamless at any size; a window of another shape gets the night colour round the field. The game's page
+  uses the kit's `fill: true`.
+- **The same game, spread and sized**: five rows of eleven, 48 points between columns; raiders, cart, gunship, shots
+  and bombs at two points to the sprite pixel, with hit boxes the drawn sizes; four bunkers of 4-point cells at 80, 240,
+  400 and 560. The formation starts as high on the screen as on the old one and needs 18 drops to reach the cart.
+- **The old times**: the full formation has room for 13 steps here (9 on the old screen), so each step takes 9/13 of
+  the old time and a crossing takes the old 8.1 seconds; every narrower formation's crossing keeps its old time too.
+  The beat keeps its old pace and the raiders' legs move on it. The shot, the bombs, the gunship and the cart keep
+  their old times across the bigger distances.
+- `arcade/kit/letters.js`: `sprite` takes a scale. `arcade/kit/page.js` is Junk Giant's round-4 file, byte for byte
+  (it came in with the card's design commit), so the two branches merge cleanly. `docs/ARCADE.md` has the same kit
+  paragraph as Junk Giant's branch and a new line for the crisp screen.
+- The launcher's start and board screens stay on the cabinet's own tube, 224 by 288, in its bezel: it is the same for
+  every game. The cabinet suite's check that the launcher drew "on the game's size" held only while the two were
+  the same; it now checks the launcher on the tube and the game on its own wide field. The rules' comment no longer
+  says "window", a word the cabinet suite rightly bars from the pure rules.
+
+### What the scripted players show
+
+The rules suite's aiming player is round 1's, with its distances doubled with the pieces, and it watches bombs down to
+the cart's foot (with the taller cart, round 1's limit at the cart's middle had it step into bombs level with it). On
+the eight seeds, round 1 against round 2:
+
+- left alone, a go ends in 12 to 29 seconds against 16 to 31;
+- the sweeping player, firing blind, lasts 28 to 90 seconds against 24 to 45;
+- the aiming player clears the first screen on 3 goes in 8 against 1 in 8, and scores 850 to 1870 against 780 to 2190
+  (about 1300 against 1100 on average).
+
+The cause is the shape of the field, not the pace: an old raider covered three quarters of its column (12 points in
+16), a wide one covers half (24 in 48), so more blind shots fly through the gaps. Drawing raiders at three points a
+pixel would give back the three quarters, but on a field this short the rows would overlap. Whether it feels harder
+in the hands is for Kyle and Gratian; it is on the board below.
+
+### Round 2's checks
+
+- `tools/test-arcade-hold-the-wall.mjs`: 125 checks (119 in round 1), none dropped. Its coordinates follow the field; it
+  adds the room for 13 steps, the 8.1-second crossing, the steps between drops and the time between them, and the
+  beat's notes, legs and quickening.
+- `tools/test-arcade-cabinet.mjs` (285) and `tools/test-arcade-games.mjs` (224) pass.
+- Browser scenes `arcade-games`, `look-arcade-cabinet` and `arcade-pad` pass; the cabinet's go fills a 1440 by 900
+  window.
+- Look sheet `docs/board/looks/arcade-hold-the-wall/round-2.jpg`, with `round-2-review.md`: the same six moments as
+  round 1, drawn for a 1920 by 1080 window.
+- The lane run (`run-tests.mjs --tier lane --since origin/integration/wasteland`), after merging the current
+  integration (which now holds Junk Giant round 3): 27 passed and 1 failed. The one failure is `test-full-check`, which
+  needs `pwsh` (`spawnSync pwsh ENOENT`) and fails the same way without this card. The four guards (`src/test.js`,
+  `test-replays`, `test-combat-replays`, `test-world-composition`) passed, and `npm run build` passes.
+
+## Round 1: what changed
 
 `arcade/games/hold-the-wall/rules.js` is rewritten. The old hopper, catching, fire pots, plank wall and one-by-one
 raiders are gone, not switched off. In their place:
@@ -36,7 +94,7 @@ to 8000, so the starting board is 8000, 6000, 4800, 3600, 2800, 2000, 800, 300 (
 
 Nothing touches scrap, saves or pay, so no independent review was needed; the cabinet's payment code is unchanged.
 
-## Checks
+## Round 1: checks
 
 - `tools/test-arcade-hold-the-wall.mjs` (new, 119 checks): the formation and its kinds, the march and its note cycle,
   the drop and turn at both sides, speeding up, one shot at a time, shot scores by row, the three bombs and the cap of
@@ -56,7 +114,7 @@ Nothing touches scrap, saves or pay, so no independent review was needed; the ca
   guards (`src/test.js`, `test-replays`, `test-combat-replays`, `test-world-composition`) all passed, and `npm run
   build` passes.
 
-## Look sheet
+## Round 1: look sheet
 
 `docs/board/looks/arcade-hold-the-wall/round-1.jpg`, with `round-1-review.md`, drawn by `tools/hold-the-wall-look.mjs`:
 a wave opening, the march with bunkers half eaten, the mystery raider, both game-over screens and wave two a row lower.
@@ -66,4 +124,10 @@ a wave opening, the march with bunkers half eaten, the mystery raider, both game
 - A hand drive on the real cabinet by Kyle and Gratian: how the pace and the bomb rate feel to a person (calibrated with
   scripted players only: an idle go ends in 12 to 29 seconds, a sweeper scores inside a minute, a dodging aimer clears
   the first screen on about three goes in eight).
+- Round 2: a hand drive on the wide window. The scripted players find the wide field harder (the aiming player clears
+  the first screen on 1 go in 8, against 3 in round 1), because a raider covers half its column instead of three
+  quarters. If it feels harder in the hands, the card to follow weighs a wider raider drawn for the wide field (wider
+  pixels, or a new sprite 18 pixels across) against keeping the old sprites.
+- Round 2: the look sheet at full size on the laptop's own screen (`tools/hold-the-wall-look.mjs` writes
+  `full-size.png` beside its sheet).
 - `test-full-check` needs `pwsh`, which the cloud container lacks; it is not from this card.
