@@ -14,9 +14,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--pictures', type=Path, required=True, help='the scenario output folder')
 parser.add_argument('--commit', required=True)
 parser.add_argument('--card', default='ratchet-walks-left', choices=['ratchet-walks-left', 'ratchet-walks-outlines'])
+parser.add_argument('--round', type=int, default=1, choices=[1, 2], help='round 2 of ratchet-walks-outlines is Dunk asleep')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-out = root / 'docs/board/looks' / args.card / 'round-1.jpg'
+out = root / 'docs/board/looks' / args.card / f'round-{args.round}.jpg'
 SHEETS = {
     'ratchet-walks-left': ("RATCHET'S WALKS AT DAY TO DUSK: RATCHET-WALKS-LEFT",
                            ['chain-steps-day', 'chain-on-the-steps-dusk', 'chain-at-the-porch-dusk', 'lug-east-gate-yard-day',
@@ -25,6 +26,10 @@ SHEETS = {
                                ['gate-gap-day', 'relief-guard-day', 'back-guard-day', 'counting-house-door-dusk',
                                 'sump-ledge-stairs-dusk', 'sump-porch-dusk', 'dunk-post-day', 'dunk-asleep-dark']),
 }
+# Round 2 of RATCHET-WALKS-OUTLINES: Dunk by day, at dusk and in the dark from one stand and one camera, and a close view.
+if args.card == 'ratchet-walks-outlines' and args.round == 2:
+    SHEETS['ratchet-walks-outlines'] = ("DUNK ASLEEP IN HIS CHAIR: RATCHET-WALKS-OUTLINES, ROUND 2",
+                                        ['dunk-post-day', 'dunk-post-dusk', 'dunk-asleep-dark', 'dunk-asleep-dark-close'])
 
 
 def face(bold, size):
@@ -48,13 +53,15 @@ CAPTIONS = {
     'back-guard-day': 'The back guard beside the back door, the passage clear',
     'counting-house-door-dusk': "Dusk: Spanner in the counting house's door, held open",
     'sump-porch-dusk': "Dusk: Sump on his porch, beside the first door",
-    'dunk-post-day': "Dunk's post beside the armoury door, the way in clear",
-    'dunk-asleep-dark': 'Dark: Dunk asleep at his post, the chair by the wall',
+    'dunk-post-day': "Day: Dunk in his chair at his post, the way in clear",
+    'dunk-post-dusk': 'Dusk: Dunk in his chair, the same place',
+    'dunk-asleep-dark': 'Dark: Dunk asleep, slumped in his chair, the same place',
+    'dunk-asleep-dark-close': 'Dark: the same, closer, from the doorway side',
 }
 report = json.loads((args.pictures / 'look-ratchet-walks.json').read_text())
 title_text, names = SHEETS[args.card]
 views = [view for name in names for view in report['views'] if view['name'] == name]
-cols, cell_w, cell_h, gap = 3, 628, 353, 8
+cols, cell_w, cell_h, gap = (2, 940, 529, 8) if args.round == 2 else (3, 628, 353, 8)
 rows = (len(views) + cols - 1) // cols
 sheet = Image.new('RGB', (gap + cols * (cell_w + gap), 100 + rows * (cell_h + 70)), '#202626')
 draw = ImageDraw.Draw(sheet)
@@ -74,6 +81,8 @@ for index, view in enumerate(views):
     who = ', '.join(f"{name} {where}" for name, where in view['people'].items())
     if 'inside' in view:
         who = f"{view['inside']} people inside, {view['atTheDoor']} within 2.5 m of the street door"
+    if view.get('dunk'):
+        who += f" | drawn: {view['dunk']['action']}" + (f", seat {view['dunk']['seat']}" if view['dunk']['seat'] else '')
     if args.card == 'ratchet-walks-outlines' and view.get('doorsHeld'):
         who = 'held open: ' + ', '.join(way.split('/')[1].replace('-', ' ') for way in view['doorsHeld']) + ' | ' + who
     draw.text((left + 6, top + cell_h + 34), who[:86], fill='#c2c8c3', font=font)

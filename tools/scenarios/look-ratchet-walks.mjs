@@ -74,12 +74,18 @@ const VIEWS = [
   {name: 'counting-house-door-dusk', clock: DUSK_START - 1, stand: [80, 22], who: ['spanner'],
     until: {id: 'spanner', at: [88, 29], within: 1, seconds: 40}, from: [80.5, 3, 23.5], to: [88.5, 1.2, 29]},
   // Dunk keeps the armoury door from beside it, a metre east of its middle, and his chair stands clear of the door's way
-  // in; in the dark he sleeps there and the chair stands against the wall west of the door (RATCHET-WALKS-OUTLINES).
-  {name: 'dunk-post-day', clock: 300, stand: [49, 33], who: ['dunk'], until: {id: 'dunk', at: [55, 39], within: .15, seconds: 20},
-    from: [50.5, 2.4, 34.5], to: [55, 1, 39]},
-  // A sleeper is drawn only within 6 m of the player (wallTownRows), so the player stands 5.6 m from Dunk, out of frame.
-  {name: 'dunk-asleep-dark', clock: DARK_START + 30, stand: [60, 36.5], who: ['dunk'], until: {seconds: 3},
-    from: [50.5, 2.4, 34.5], to: [53.5, .6, 39.5]},
+  // in and 0.4 m short of the door's open leaf, which ends at z 39.55. He sits in it by day and at dusk and sleeps slumped
+  // in it in the dark, the chair never moving (RATCHET-WALKS-OUTLINES, round 2). The three views share a stand and a
+  // camera. A sleeper is drawn only within 6 m of the player (wallTownRows), so the player stands 5.1 m from Dunk, out of
+  // frame; the close view looks at him from the doorway's side.
+  {name: 'dunk-post-day', clock: 300, stand: [53, 34], who: ['dunk'], until: {id: 'dunk', at: [55, 38.7], within: .15, seconds: 20},
+    from: [50.5, 2.4, 34.5], to: [55, 1, 38.7]},
+  {name: 'dunk-post-dusk', clock: DUSK_START + 30, stand: [53, 34], who: ['dunk'],
+    until: {id: 'dunk', at: [55, 38.7], within: .15, seconds: 20}, from: [50.5, 2.4, 34.5], to: [55, 1, 38.7]},
+  {name: 'dunk-asleep-dark', clock: DARK_START + 30, stand: [53, 34], who: ['dunk'], until: {seconds: 3},
+    from: [50.5, 2.4, 34.5], to: [55, 1, 38.7]},
+  {name: 'dunk-asleep-dark-close', clock: DARK_START + 30, stand: [53, 34], who: ['dunk'], until: {seconds: 3},
+    from: [53.1, 1.7, 36.3], to: [55, 1, 38.7]},
   {name: 'flat-tyre-door-dusk', clock: DUSK_START - 1, stand: [138, -12], who: ['spanner', 'ratchet-worker-1', 'ratchet-stallholder-1'],
     until: {seconds: 40}, from: [143, 2.6, -9.5], to: [153, 1.2, -16]},
 ];
@@ -156,6 +162,9 @@ export async function run(context) {
         return {name: view.name, part: job.open.partOfDay, ...(view.open ? {opened: view.open} : {}),
           ...(job.open.parts.people.doorsHeld ? {doorsHeld: job.open.parts.people.doorsHeld} : {}), clock: +job.open.daySeconds.toFixed(1), seconds,
           player: local(f), people: Object.fromEntries(view.who.map(id => [id, local(person(id)?.position) ?? 'not live'])),
+          // What is drawn of Dunk: asleep in his seat is action sleep with the stool (townSleepSeat), not lying down.
+          ...(view.name.startsWith('dunk') ? {dunk: (drawn => drawn && {task: person('dunk')?.task, action: drawn.action, seat: drawn.seat ?? null})(
+            job.storyPeople?.find(p => p.id === 'dunk'))} : {}),
           ...(view.name.startsWith('flat-tyre') ? {
             inside: cast().filter(row => town.roomAt(row.position)?.id === 'ratchet/flat-tyre').length,
             atTheDoor: cast().filter(row => Math.hypot(row.position.x - door.x, row.position.z - door.z) < 2.5).length} : {})};

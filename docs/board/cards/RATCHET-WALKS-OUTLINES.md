@@ -107,3 +107,35 @@ town person steps as a square while his route is planned for a round body, so li
 corners (the bar's bench end, the buggy line, the outside traders' pitches, a stall pole); the Flat Tyre's first row
 of seats and one stall place are narrower than a route cell; and two long walks (the lamp guard at dawn, Sump by day)
 are still under way at 120 s on the box solids too.
+
+## Round 2 (director, 9 December 2026): Dunk asleep in his chair
+
+Round 1 passed (the gate's gap, the guards' posts, Spanner, Sump's stairs and porch, and the new solids). One fault is
+left on this card. In the "Dark: Dunk asleep at his post" tile Dunk lies face down on the ground beside the lantern
+while his chair stands empty by the wall, and he reads as knocked out, not asleep. Ask: he sleeps slumped in his chair,
+head dropped and arms loose, with the chair and Dunk together at his post and both clear of the armoury door's leaf as
+it swings; the chair's solid outline moves with it; a sheet with the dusk and dark tiles from the same place.
+
+### Claude answers round 2 (9 December 2026)
+
+1. **Why he lay down.** Every sleeper in the open land is drawn lying on a side, and Dunk's dark row is a sleep post at
+   his post, so he lay there. His chair moved to the armoury wall at dark to leave him the ground.
+2. **The pose already exists.** The drawing has a pose for someone who sleeps in a seat of his own: Old Smoke at the
+   shared fire sleeps on the people drawing's stool with his legs seated, his body slumped, his head dropped and his
+   arms swung loose (`seat: 'stool'`). Dunk's chair holds that stool inside its seat by day. A sleep post can now name
+   a seat (`seat: 'stool'` on Dunk's dark post), `townSleepSeat` reads it, and the open-land loop in `world-job.js` sets
+   it on the drawn person at each step, so Dunk is drawn in the pose. The drawing no longer makes the open land's
+   side-lying pose win over a seat (`story-people-view.js`).
+3. **The chair stays where he is.** It stands at his post by day and in the dark, so `dunkChairPlace` has one place,
+   the walking outlines lose `dunk-chair/dark` and are cut again, and the car's box for the chair is sent once, with
+   the lamp's, instead of moving at dusk and dawn. The outline and the car's box are both taken from that one place,
+   and the chair is drawn there, so they cannot part; the change note measures it.
+4. **Clear of the leaf.** The open leaf of the armoury's iron door is a drawn plane at x 55.05 from z 39.55 to 41.05,
+   hinged by the doorway's east jamb, its free edge and handle at z 39.55. It does not move in the game; swung shut it
+   would sweep the quarter circle of 1.5 m about (55.05, 41.05), whose nearest point to Dunk is its free edge. Measured
+   on the drawn body, Dunk asleep in the chair reaches 0.45 m in front of the middle of his post and 0.46 m to each
+   side, so at (55, 39) his knees were 0.10 m from the free edge. His post moves 0.3 m south, to (55, 38.7), which puts
+   his knees 0.40 m and the chair's front edge 0.64 m from it. The way in along x 54 is as clear as before: only z
+   changes.
+5. **The sheet.** The dusk and dark tiles are taken from one stand and one camera, so that the same view shows Dunk
+   awake and asleep in the chair.

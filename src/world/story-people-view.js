@@ -769,10 +769,12 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   figure.asleep += ((person.action === 'sleep' ? 1 : 0) - figure.asleep) * blend;
   figure.armReach += ((person.action === 'push-cart' ? 1 : 0) - figure.armReach) * blend;
   const sit = figure.seated, sleep = figure.asleep, push = figure.armReach;
-  const flatSleep = openResident || person.id === 'clinker';
+  // Asleep on a stool (Old Smoke at the shared fire, Dunk in his chair, which holds the stool inside its seat): the legs
+  // stay seated on it while the body slumps and the head drops. In the open land everyone else sleeps lying on a side.
+  const seatedSleep = person.seat === 'stool';
+  const flatSleep = (openResident || person.id === 'clinker') && !seatedSleep;
   const sideRest = flatSleep ? sleep : 0;
-  // Asleep on a stool (Old Smoke at the shared fire): the legs stay seated on it while the body slumps and the head drops.
-  const campSleep = flatSleep || person.seat === 'stool' ? 0 : sleep;
+  const campSleep = flatSleep || seatedSleep ? 0 : sleep;
   // The legs are drawn from where the feet are (fitLegs), except while the person lies or sleeps, or climbs, when the
   // old pose holds them and the lowest boot is put on the ground.
   const feet = sideRest <= .0001 && sleep < .02 && !person.homeSneak?.climb;
@@ -873,7 +875,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
-  else if (flatSleep) {
+  else if (flatSleep || seatedSleep) {
     model.rotation.set(0, 0, 0);
     model.position.x = 0;
   }

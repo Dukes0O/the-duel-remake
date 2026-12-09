@@ -268,20 +268,24 @@ export function townDoorHeld(town, position, aim) {
   return way?.id ?? null;
 }
 
-// Dunk's chair (WALL-ASKS-LOOK) stands at his post, facing north, until dark, and in the dark against the armoury wall
-// west of the door, beside his lamp. Metres from the Nest's middle; heading 0 faces +z. The drawing, the walking
-// outlines and the car's solid all take its place from here (RATCHET-WALKS-OUTLINES).
+// Dunk's chair (WALL-ASKS-LOOK) stands at his post, facing north, and he sits in it by day and sleeps slumped in it in the
+// dark, so it never moves (RATCHET-WALKS-OUTLINES, round 2). Metres from the Nest's middle; heading 0 faces +z. The
+// drawing, the walking outlines and the car's solid all take its place from here.
 export const DUNK_CHAIR = Object.freeze({halfX: .31, halfZ: .25, z: -.01, height: 1.05});
-export function dunkChairPlace(dark) {
+export function dunkChairPlace() {
   const [x, z] = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day.at;
-  return dark ? {x: 51.5, z: 40.62, heading: Math.PI} : {x, z: z - .033, heading: 0};
+  return {x, z: z - .033, heading: 0};
 }
 
-// Dunk's chair and his lamp as a car meets them: the chair moves when the town goes dark and back at dawn, as the gate
-// chain does, and the lamp on its crate on its stand stays. People on foot meet both in the walking outlines instead
+// The seat a sleeper sleeps in, if his sleeping post names one: Dunk sleeps in his chair, on the people drawing's stool
+// inside its seat, drawn slumped with his head dropped and his arms loose, not lying down like the rest of the open land.
+export const townSleepSeat = person =>
+  person.task === 'sleep' ? WALL_TOWN_PEOPLE.find(row => row.id === person.id)?.routine.dark.seat : undefined;
+
+// Dunk's chair and his lamp as a car meets them. People on foot meet both in the walking outlines instead
 // (installRatchetWalking). Every solid in town.solids is drawn as a box, so these two are sent here.
-export function townDunkPostRequest(town, dark) {
-  const at = dunkChairPlace(dark), {halfX, halfZ, z, height} = DUNK_CHAIR;
+export function townDunkPostRequest(town) {
+  const at = dunkChairPlace(), {halfX, halfZ, z, height} = DUNK_CHAIR;
   const middle = {x: at.x - Math.sin(at.heading) * z, z: at.z + Math.cos(at.heading) * z};
   const box = (id, x, z, heading, halfX, halfZ, height) => ({id, kind: 'post', shape: 'box', x: town.origin.x + x,
     z: town.origin.z + z, heading, halfX, halfZ, base: town.floor, height, verticalClearance: true});
@@ -521,9 +525,8 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   const closed = !isDay(part) || noticed.state?.bell?.remaining > 0 || noticed.waitSeconds > 0 || waitSeconds > 0;
   if (closed !== previous.chainClosed) requests.push(townGateChainRequest(town, closed));
   state.chainClosed = closed;
-  const chairAtWall = part === 'dark';
-  if (chairAtWall !== previous.chairAtWall) requests.push(townDunkPostRequest(town, chairAtWall));
-  state.chairAtWall = chairAtWall;
+  if (!previous.dunkPost) requests.push(townDunkPostRequest(town));
+  state.dunkPost = true;
   const townRecord = noticed.choices.findLast(c => c.effects.some(e => e.type === 'wallTown'))?.effects.find(e => e.type === 'wallTown')?.record ?? world.open.wallTown;
   const trade = stepWallTownTrade(previous.trade, state, {...context,
     view: {...view, jobEvents: [...(view.jobEvents ?? []), ...(kept?.events ?? [])]},
