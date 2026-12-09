@@ -22,7 +22,7 @@ import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {installSiteGround} from '../src/world/open/site-ground.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
 import {sampleWorld} from '../src/world/open/samples.js';
-import {TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
+import {TOWN_GATE_GAP, TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
 import {WALL_TOWN} from '../src/world/open/content/wall-town.js';
 import {CAMP_CRATES, KEPT_BUILDINGS, KEPT_CUES, stepWallTownKept, settleTownCounts, takeTownFirework,
   townDressShelter, townKeptWay, grantTownKeptAsk, WALL_ASKS_KEPT} from '../src/world/open/wall-town-kept-rule.js';
@@ -2642,7 +2642,9 @@ check('first visit: a foot gap by day, and real car impacts at the gate and gap'
     const out = f.tick({onFoot: false, carPosition: world(-55, 29)});
     const solid = out.requests.find(row => row.id === 'ratchet/gate-chain')?.solids[0];
     assert(solid, part + ' chain');
-    assert(Math.abs(solid.z + solid.halfZ - (town.origin.z + (part === 'day' ? 31.8 : 32.8))) < 1e-8);
+    // By day the chain's end stands the gate's gap short of the hut post (32.8). The gap was 1 m (end at 31.8) until
+    // RATCHET-WALKS-OUTLINES widened it to 1.2 m, so that a metre stays clear between the posts' steel bands.
+    assert(Math.abs(solid.z + solid.halfZ - (town.origin.z + (part === 'day' ? 32.8 - TOWN_GATE_GAP : 32.8))) < 1e-8);
   }
 
   const ringing = bellFixFixture([1, -24], 'day', false);

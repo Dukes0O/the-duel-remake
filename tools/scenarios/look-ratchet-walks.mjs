@@ -5,7 +5,10 @@
 // where its walkers stand. A walker counts only while he is one of the town's live people, within 95 m of the player.
 // Everyone in town remembers the memory-only player as a friend: a person who notices a stranger walks over to him, and
 // with the gate tag still hung at dusk the guards would take him to the pen, but nobody steps up a notice on a friend.
-// Picture-only: it takes the pictures for `docs/board/looks/ratchet-walks-left/`.
+// RATCHET-WALKS-OUTLINES adds the gate's wider gap, the back guard beside the back door, the relief guard clear of the
+// lamp pole, Spanner leaving the counting house through its kept door, held open for him, and Sump on his porch; the
+// counting house is no longer opened for Sump's view, as its door opens for him.
+// Picture-only: it takes the pictures for `docs/board/looks/ratchet-walks-left/` and `ratchet-walks-outlines/`.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pageSource as roam} from './open-roam.mjs';
@@ -53,10 +56,23 @@ const VIEWS = [
   {name: 'rattlings-roofs-dusk', clock: DUSK_START + 200, stand: [66, -16], who: ['rattling-1', 'rattling-2', 'rattling-3'],
     from: [58, 11, -10], to: [70, 3.6, -27]},
   // Late in the day Sump is at the counting house, so at dusk he walks to the Stores gate and up the stairs. The counting
-  // house is kept, and its door stays shut until a player opens it: shut, it holds Sump in (left on the board), so this
-  // view opens it.
-  {name: 'sump-ledge-stairs-dusk', clock: DUSK_START - 1, stand: [84, 18], who: ['sump'], open: 'counting-house',
+  // house is kept, and its door stays shut until a player opens it; it opens for Sump as he passes and shuts behind him
+  // (RATCHET-WALKS-OUTLINES).
+  {name: 'sump-ledge-stairs-dusk', clock: DUSK_START - 1, stand: [84, 18], who: ['sump'],
     until: {id: 'sump', on: 'ledge-stairs', seconds: 90}, from: [91, 7, 49], to: [108, 5, 60]},
+  {name: 'sump-porch-dusk', keep: true, stand: [118, 60], who: ['sump'],
+    until: {id: 'sump', at: [131.5, 65], seconds: 60}, from: [124, 11.5, 57], to: [133, 8.8, 66]},
+  // RATCHET-WALKS-OUTLINES.
+  // The gap is taken from the outside, where a trader meets the chain. The cutting's floor there is 1.8 m to 2.9 m
+  // above the town's floor.
+  {name: 'gate-gap-day', clock: 300, stand: [-30, 26], who: ['chain'],
+    from: [-51, 4.9, 27.5], to: [-45, 2.7, 32.2]},
+  {name: 'relief-guard-day', clock: 300, stand: [-2, 28], who: ['ratchet-relief-guard'],
+    from: [-2.5, 3, 26.5], to: [-9, 1, 32]},
+  {name: 'back-guard-day', clock: 300, stand: [36, -13], who: ['ratchet-back-guard'],
+    from: [34.5, 3.2, -11], to: [24, 1, -16]},
+  {name: 'counting-house-door-dusk', clock: DUSK_START - 1, stand: [80, 22], who: ['spanner'],
+    until: {id: 'spanner', at: [88, 29], within: 1, seconds: 40}, from: [80.5, 3, 23.5], to: [88.5, 1.2, 29]},
   {name: 'flat-tyre-door-dusk', clock: DUSK_START - 1, stand: [138, -12], who: ['spanner', 'ratchet-worker-1', 'ratchet-stallholder-1'],
     until: {seconds: 40}, from: [143, 2.6, -9.5], to: [153, 1.2, -16]},
 ];
@@ -65,7 +81,7 @@ export async function run(context) {
   const screenshot = context.screenshot;
   context = {...context, screenshot: async name => { await peopleDrawn(context); return screenshot(name); }};
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  const report = {card: 'RATCHET-WALKS-LEFT', recipe: 'look-ratchet-walks', quality: 'performance', pictureOnly: true, views: []};
+  const report = {card: 'RATCHET-WALKS-OUTLINES', recipe: 'look-ratchet-walks', quality: 'performance', pictureOnly: true, views: []};
   const persist = () => writeFile(join(context.outputDir, 'look-ratchet-walks.json'), JSON.stringify(report, null, 2) + '\n');
   try {
     await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,home-ground,under-the-wall,warlord-cards&harness=look-ratchet-walks');
@@ -123,14 +139,15 @@ export async function run(context) {
           app.advance(.5); seconds += .5;
           const p = until.id && person(until.id)?.position;
           done = !until.id ? seconds >= until.seconds : !!p && (until.on ? onWay(p, until.on)
-            : Math.hypot(p.x - town.origin.x - until.at[0], p.z - town.origin.z - until.at[1]) < .6);
+            : Math.hypot(p.x - town.origin.x - until.at[0], p.z - town.origin.z - until.at[1]) < (until.within ?? .6));
         }
         if (until?.id && !done) throw Error(`${until.id} did not reach ${until.on ?? until.at} in ${until.seconds} s: at ${JSON.stringify(local(person(until.id)?.position))}`);
         const point = ([x, up, z]) => [town.origin.x + x, town.floor + up, town.origin.z + z];
         app.inspectionCamera = {position: point(view.from), target: point(view.to)};
         app.advance(.05);
         const door = {x: town.origin.x + 152, z: town.origin.z - 16};
-        return {name: view.name, part: job.open.partOfDay, ...(view.open ? {opened: view.open} : {}), clock: +job.open.daySeconds.toFixed(1), seconds,
+        return {name: view.name, part: job.open.partOfDay, ...(view.open ? {opened: view.open} : {}),
+          ...(job.open.parts.people.doorsHeld ? {doorsHeld: job.open.parts.people.doorsHeld} : {}), clock: +job.open.daySeconds.toFixed(1), seconds,
           player: local(f), people: Object.fromEntries(view.who.map(id => [id, local(person(id)?.position) ?? 'not live'])),
           ...(view.name.startsWith('flat-tyre') ? {
             inside: cast().filter(row => town.roomAt(row.position)?.id === 'ratchet/flat-tyre').length,

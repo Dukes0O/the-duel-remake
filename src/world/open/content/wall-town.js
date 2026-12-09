@@ -9,6 +9,10 @@ export const WALL_TOWN = Object.freeze({
   stores: {west: 28, east: 102, north: 16, south: 62, gate: 84, width: 6},
 });
 
+// Dunk's lamp on its crate on its stand, beside his chair (WALL-ASKS-LOOK): the middle of the stand, its half width and
+// the top of the lamp's handle above the floor. Drawn by wall-town-detail.js; a car meets it as one box (wall-town-ground.js).
+export const DUNK_LAMP = Object.freeze({x: 52.6, z: 39, half: .225, height: 1.65});
+
 // Chain's steps, foot then head, in metres from the Nest centre: from the gate yard floor up the south bank to the east
 // edge of his porch (RATCHET-WALKS-LEFT). The walkers' rule aims at the same two points.
 export const CHAIN_STEPS = Object.freeze([Object.freeze([-15, 34.6]), Object.freeze([-27, 34.6])]);

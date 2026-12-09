@@ -10,7 +10,7 @@ import {corrugatedSurface} from './home-hens-look.js';
 import {dressTown, isTownBus, townWreck} from './wall-town-detail.js';
 import {createKeptCarry} from './wall-town-kept-look.js';
 import {roomCamera} from '../building-view.js';
-import {townBandPlaying} from '../wall-town-people-rule.js';
+import {dunkChairPlace, townBandPlaying} from '../wall-town-people-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
 import {STORY_FIGURES} from '../../jobs/story-people.js';
 
@@ -397,19 +397,20 @@ export function buildWallTown(town, inspectWalkingPart) {
   // Dunk's chair stands at his post and faces the way he sits there (WALL-PEOPLE-POSTS gives the post no heading, so
   // he faces north, to the armoury door). Anyone seated with no seat of their own sits on the people drawing's
   // folding stool, which stays inside this chair's seat. When the town is dark he sleeps on that spot, and the chair
-  // stands against the armoury wall beside him. Not a walking outline: walked through.
-  const dunkPost = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day.at;
+  // stands against the armoury wall beside him (dunkChairPlace). It is cut into the walking outlines at both places
+  // (tools/ratchet-outlines.mjs, through userData.place), and the car meets it as townDunkChairRequest's box.
   const dunkStature = STORY_FIGURES[WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').figure].height;
   // In its own group, as the pen chair is: the town's twelve batches stay twelve.
   const dunkChair = new THREE.Group(), dunkSeat = new THREE.Mesh(woodenChair(dunkStature * .263 + .012), chairWood);
   dunkChair.name = 'Ratchet/Dunk-chair';
-  dunkSeat.userData.walkThrough = 'Dunk\'s chair';
   dunkSeat.castShadow = dunkSeat.receiveShadow = true;
   dunkChair.add(dunkSeat);
   const placeDunkChair = phase => {
-    if (phase === 'dark') { dunkChair.position.set(dunkPost[0] - 2.5, floor, 40.62); dunkChair.rotation.y = Math.PI; }
-    else { dunkChair.position.set(dunkPost[0], floor, dunkPost[1] - .033); dunkChair.rotation.y = 0; }
+    const at = dunkChairPlace(phase === 'dark');
+    dunkChair.position.set(at.x, floor, at.z);
+    dunkChair.rotation.y = at.heading;
   };
+  dunkChair.userData.place = placeDunkChair;
   placeDunkChair('day');
   group.add(dunkChair);
   const penLamp = new THREE.PointLight(0xffc27d, 36, 10, 2);

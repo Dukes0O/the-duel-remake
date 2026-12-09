@@ -81,8 +81,8 @@ const aimAt = (point, target) => ({x: point.x, y: point.y, z: point.z, yaw: targ
 // to each side: on the old corners, laid on the town's box solids, Lug, the guards and the traders met the clutter and
 // stood there or stepped down into the drain pit (RATCHET-WALKS-OUTLINES). Where the first line crosses the gate yard it
 // passes north of a low piece of the Nest's clutter at (-1.3, 29.2).
-const GATE_WAY = [[-30, 29], [10.5, 31.5], [10.4, 15], [10.4, 9.5], [11.75, 7.75], [16.75, 7.75], [18.4, 8], [18.25, 3],
-  [18, 0.25], [16, 0.25], [16.25, -4.5], [16.5, -12.5], [17, -16], [32, -16]];
+const GATE_WAY = [[-30, 29], [10.5, 31.5], [10.4, 15], [10.4, 9.5], [11.75, 7.75], [16.75, 7.75], [18.4, 8], [18, 1.75],
+  [16.4, -1.25], [16.25, -4.5], [16.5, -12.5], [17, -16], [32, -16]];
 // The back passage, between its rock walls from x 17.5 to 30 with the back door's posts at x 24, is part of the way: a
 // walker counted in the town as soon as he passed x 20 turned for his place inside the passage and met the door's north
 // post (RATCHET-WALKS-OUTLINES).
@@ -266,6 +266,25 @@ export function townDoorHeld(town, position, aim) {
   const way = keptDoors.get(town).find(way => (at(aim, way.inside) < .05 || at(aim, way.outside) < .05) &&
     at(position, way.at) < DOOR_REACH && Math.abs(position.y - way.at.y) < 1.5);
   return way?.id ?? null;
+}
+
+// Dunk's chair (WALL-ASKS-LOOK) stands at his post, facing north, until dark, and against the armoury wall beside his
+// bed in the dark. Metres from the Nest's middle; heading 0 faces +z. The drawing, the walking outlines and the car's
+// solid all take its place from here (RATCHET-WALKS-OUTLINES).
+export const DUNK_CHAIR = Object.freeze({halfX: .31, halfZ: .25, z: -.01, height: 1.05});
+export function dunkChairPlace(dark) {
+  const [x, z] = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day.at;
+  return dark ? {x: x - 2.5, z: 40.62, heading: Math.PI} : {x, z: z - .033, heading: 0};
+}
+
+// The chair as a car meets it, moved when the town goes dark and back at dawn, as the gate chain is. People on foot meet
+// it in the walking outlines instead (installRatchetWalking).
+export function townDunkChairRequest(town, dark) {
+  const at = dunkChairPlace(dark), {halfX, halfZ, z, height} = DUNK_CHAIR;
+  const middle = {x: at.x - Math.sin(at.heading) * z, z: at.z + Math.cos(at.heading) * z};
+  return {type: 'solids', id: 'ratchet/dunk-chair', solids: [{id: 'ratchet/dunk-chair', kind: 'post', shape: 'box',
+    x: town.origin.x + middle.x, z: town.origin.z + middle.z, heading: at.heading, halfX, halfZ, base: town.floor, height,
+    verticalClearance: true}]};
 }
 
 export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part === 'dusk' || part === 'dark' && darkSeconds < LAST_SONG_SECONDS + extraSong;
@@ -500,6 +519,9 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   const closed = !isDay(part) || noticed.state?.bell?.remaining > 0 || noticed.waitSeconds > 0 || waitSeconds > 0;
   if (closed !== previous.chainClosed) requests.push(townGateChainRequest(town, closed));
   state.chainClosed = closed;
+  const chairAtWall = part === 'dark';
+  if (chairAtWall !== previous.chairAtWall) requests.push(townDunkChairRequest(town, chairAtWall));
+  state.chairAtWall = chairAtWall;
   const townRecord = noticed.choices.findLast(c => c.effects.some(e => e.type === 'wallTown'))?.effects.find(e => e.type === 'wallTown')?.record ?? world.open.wallTown;
   const trade = stepWallTownTrade(previous.trade, state, {...context,
     view: {...view, jobEvents: [...(view.jobEvents ?? []), ...(kept?.events ?? [])]},

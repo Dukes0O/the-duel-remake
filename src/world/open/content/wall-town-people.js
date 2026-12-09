@@ -66,7 +66,10 @@ export const WALL_TOWN_PEOPLE = Object.freeze([
   ...Array.from({length: 3}, (_, i) => row('ratchet-mother-' + (i + 1), 'A mother', 'walker-2',
     post('wash-house', 46 + i * 3, -61, 'scrub'), motherHome(i, 'sit'), motherHome(i, 'sleep'))),
   // Bar seat 20 is worker 1's place by the band, so the back guard drinks at seat 19.
-  row('ratchet-back-guard', 'A guard', 'road-rat-lookout', post('back-door', 26, -16), bar(19), home(4, 0)),
+  // The back guard keeps the back door from beside its north post. In the middle of the passage he stood on the one way
+  // between the gate side and the town, and walkers going each way met in the gap beside him and stood there
+  // (RATCHET-WALKS-OUTLINES).
+  row('ratchet-back-guard', 'A guard', 'road-rat-lookout', post('back-door', 26, -14.6), bar(19), home(4, 0)),
   row('ratchet-stores-guard', 'A guard', 'road-rat-lamp', post('stores-gate', 84, 14), post('pie', 150, -15), post('round', 84, 14)),
   // The relief guard's day place is under the gate yard's lamp, on the side away from the gate: at (-8, 33), beside the
   // pole, he caught its corner walking out to the gate at dusk and stood there (RATCHET-WALKS-OUTLINES).
