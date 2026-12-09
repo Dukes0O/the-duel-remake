@@ -118,6 +118,9 @@ export const FEATURE_STATES = Object.freeze({
   // ARCADE-CABINET-1: the cabinet in Odessa's forge shed and its game, Hold the Wall, paid in scrap. Needs story-choices
   // for the sheds. Off in the game until Claude has played it.
   'tin-town-arcade': 'dev',
+  // ARCADE-CABINET-MENDS: arcade games whose registry line says reach 'preview' (docs/ARCADE.md, "How a new game
+  // waits"): on only in Preview, so a new game stands only there until Claude has played it.
+  'arcade-preview': 'dev',
 });
 export const EXPERIMENTAL_KEY = 'duel_experimental_v1';
 

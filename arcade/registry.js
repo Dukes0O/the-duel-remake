@@ -15,6 +15,9 @@
 //   at       the spot on that building's floor, in metres from its centre: across (east positive), then down the
 //            room (south, the door's side, positive).
 //   facing   the way its screen faces into the room: 'north', 'east', 'south' or 'west'.
+//   reach    who finds its cabinet: 'preview' while it waits for Claude to play a go of it, when it stands only where
+//            the development switch arcade-preview is on (Preview); 'players' after, wherever the arcade is on
+//            (docs/ARCADE.md, "How a new game waits"). A new game is added with 'preview'.
 const line = row => Object.freeze({...row, how: Object.freeze([...row.how]), at: Object.freeze([...row.at])});
 
 export const ARCADE_GAMES = Object.freeze([
@@ -23,11 +26,12 @@ export const ARCADE_GAMES = Object.freeze([
   // Ten scrap a go: a hundredth of an hour's arena pay, and more than a wash.
   line({id: 'hold-the-wall', title: 'Hold the Wall', price: 10, best: 4000,
     how: ['LEFT AND RIGHT MOVE', 'SPACE OR F FIRES', 'EVERY SHOT IS SCRAP', 'CATCH IT BACK'],
-    cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, 1.2], facing: 'west'}),
+    cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, 1.2], facing: 'west', reach: 'preview'}),
 ]);
 
 export const CABINET_KINDS = Object.freeze(['upright']);
 export const FACINGS = Object.freeze(['north', 'east', 'south', 'west']);
+export const REACHES = Object.freeze(['preview', 'players']);
 
 export const arcadeGame = id => ARCADE_GAMES.find(game => game.id === id) ?? null;
 // The game's entry page, from the root the game is served at.
