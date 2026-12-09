@@ -103,6 +103,15 @@ function createLongColdView(group) {
     group.add(sprite);
     lights.set(id, {sprite, index, scale: shownAt * (index === 3 ? .031 : .037)});
   });
+  // NIGHT-5-ROADS: Clinker's pot-light, seen from the East Road. A warm halo drawn over the pot, as big on the screen as a lantern
+  // would be at any distance (kept inside 1.5 km, as the far fires are, so the far plane does not cut it), and fading out
+  // over the last 160 m as the real pot, its coals and its light take over.
+  const farLampSprite = new THREE.Sprite(new THREE.SpriteMaterial({map: halo, transparent: true, depthTest: false,
+    depthWrite: false, fog: false, toneMapped: false, color: 0xffb967}));
+  farLampSprite.name = "Clinker's pot-light, from far off";
+  farLampSprite.visible = false;
+  farLampSprite.renderOrder = 8;
+  group.add(farLampSprite);
   const pot = createLoosePot();
   pot.visible = false;
   group.add(pot);
@@ -123,7 +132,20 @@ function createLongColdView(group) {
   lamp.name = 'Long Cold near light';
   group.add(lamp);
   return {
-    update(chapter, clock, deckAt) {
+    update(chapter, clock, deckAt, viewer) {
+      farLampSprite.visible = false;
+      if (chapter?.farLamp && viewer) {
+        const lamp = chapter.farLamp, dx = lamp.x - viewer.x, dz = lamp.z - viewer.z, distance = Math.hypot(dx, dz);
+        const fade = Math.max(0, Math.min(1, (distance - 60) / 100));
+        if (fade > 0) {
+          const shownAt = Math.min(1500, distance), share = shownAt / distance;
+          const flicker = Math.sin(clock * 1.7) * .1 + Math.sin(clock * 2.9 + 1) * .06;
+          farLampSprite.position.set(viewer.x + dx * share, (lamp.y ?? 0) + 1.2, viewer.z + dz * share);
+          farLampSprite.material.opacity = (.9 + flicker) * fade;
+          farLampSprite.scale.setScalar(shownAt * .034 * (1 + flicker));
+          farLampSprite.visible = true;
+        }
+      }
       for (const [id, {sprite, index, scale}] of lights) {
         sprite.visible = chapter?.farFires?.includes(id) === true;
         if (!sprite.visible) continue;
@@ -154,6 +176,7 @@ function createLongColdView(group) {
       }
     },
     dispose() {
+      farLampSprite.material.dispose();
       for (const {sprite} of lights.values()) sprite.material.dispose();
       halo.dispose();
       pot.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
@@ -1204,7 +1227,7 @@ export function createScablandsScene(course,options={}){
       const longColdBridge = inLongCold && worldJob.chapter?.blanket
         ? crossings.made.find(item => item.crossing.id === 'girder-bridge')?.mesh : null;
       const longColdDeck = longColdBridge ? drawnDeckHeight(longColdBridge) : null;
-      longCold?.update(inLongCold ? worldJob.chapter : null, peopleSeconds, longColdDeck);
+      longCold?.update(inLongCold ? worldJob.chapter : null, peopleSeconds, longColdDeck, here);
       const chapterStep = worldJob?.job.steps[worldJob.job.stepIndex];
       if (chapterStep?.showMesa) mesaLook ??= createMesaLook(group, loadAsset, editedMaterial);
       mesaLook?.update(worldJob, chapterStep, clock, presentationDt);

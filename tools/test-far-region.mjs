@@ -17,8 +17,9 @@ import {SCABLANDS_LAYOUT} from '../src/world/scablands.js';
 import {FAR_CAMERA_RISE, FAR_JOIN, JOIN, joinMove} from '../src/world/far-side/far-side-join.js';
 import {inNarrowBore, NARROW_BORE, narrowBoreChase, raiseScablandsCamera, stepNarrowBore} from '../src/camera-clearance.js';
 import {FAR_LAND, FAR_PLACES, FAR_RIVER, FAR_TRACK, farPlace, farPondEdge, farSideHeightAt, farSideWaterAt, inLongBottom, nearestOnLine, pondShoreAt} from '../src/world/far-side/far-side-land.js';
-import {createFarSideScene} from '../src/world/far-side/far-side-scene.js';
-import {createFarWaterMaterial, FAR_MOUTH_FADE_SECONDS, FAR_WATER, mouthVeilOpacity} from '../src/world/far-side/far-side-look.js';
+import {createFarSideScene, needsFineGround} from '../src/world/far-side/far-side-scene.js';
+import {createFarWaterMaterial, createReeds, FAR_MOUTH_FADE_SECONDS, FAR_REEDS, FAR_WATER, mouthVeilOpacity, reedSwayAt} from '../src/world/far-side/far-side-look.js';
+import {RAIN_LOOK} from '../src/render/rain-look.js';
 import * as THREE from 'three';
 import {atFarSide, drawFarSideBigMap, drawFarSideMap, farBigView, farFloorEdge, farSideWayHome, FAR_MAP_HOME, FAR_MAP_NAMES} from '../src/world/far-side/far-side-map.js';
 import {toScreen} from '../src/world/scablands-map.js';
@@ -422,7 +423,33 @@ check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.r
     if (Math.min(...values) < 0 && Math.max(...values) > 0 && Math.min(...values.map(Math.abs)) > 3) flips++;
     tris++;
   }
-  check(tris > 200000, `the near ground is a fine grid (${tris} triangles)`);
+  // Slice 5: 2 m only where the ground shows its detail, 4 m blocks on the open meadow, and no crack where they meet: every
+  // edge inside the mesh is shared by two triangles, and an edge used once lies on the mesh's outer edge.
+  check(tris > 70000 && tris < 120000, `the near ground is fine only where it shows detail (${tris} triangles, 218,240 at 2 m everywhere)`);
+  const edges = new Map(), key = (p, q) => p < q ? `${p},${q}` : `${q},${p}`;
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    for (let k = 0; k < 3; k++) { const edge = key(corners[k], corners[(k + 1) % 3]); edges.set(edge, (edges.get(edge) ?? 0) + 1); }
+  }
+  let inner = 0, over = 0;
+  for (const [edge, uses] of edges) {
+    if (uses > 2) over++;
+    if (uses !== 1) continue;
+    const [p, q] = edge.split(',').map(Number), onRim = n => [position.getX(n) === -260, position.getX(n) === 360, position.getZ(n) === -452, position.getZ(n) === 252];
+    if (!onRim(p).some((on, side) => on && onRim(q)[side])) inner++;
+  }
+  check(inner === 0 && over === 0, `the near ground has no cracks (${inner} open edges inside it, ${over} edges used three times)`);
+  // Every triangle faces up.
+  let down = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const [p, q, r] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    const ax = position.getX(q) - position.getX(p), az = position.getZ(q) - position.getZ(p), bx = position.getX(r) - position.getX(p), bz = position.getZ(r) - position.getZ(p);
+    if (az * bx - ax * bz <= 0) down++;
+  }
+  check(down === 0, `every triangle of the near ground faces up (${down} do not)`);
+  for (const [x, z, what] of [[6, -104, 'the ford'], [-180, 150, 'the Top Pond'], [0, -400, 'the mouth'], [160, -60, 'the Long Bottom'], [-11, -250, 'the track']])
+    check(needsFineGround(x, z), `the ground at ${what} is drawn at 2 m`);
+  check(!needsFineGround(-150, -200) && !needsFineGround(250, 200), 'and the open meadow at 4 m');
   check(flips === 0, `the track's measure flips only on the track (${flips} triangles flip away from it)`);
   let onLine = 0;
   for (let i = 0; i < position.count; i += 97) {
@@ -464,6 +491,47 @@ check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.r
   check(shader.uniforms.uFarRain === water.uniforms.uFarRain && water.rain(.25) === .25 && shader.uniforms.uFarRain.value === .25, 'its rain level reaches the shader');
   water.material.dispose();
   scene.dispose(); later.dispose();
+}
+
+// --- The reeds sway: in still air a little, in the rain more, and leaning with the wind that drives the rain. ---
+{
+  const {sway} = FAR_REEDS, wind = Math.hypot(...RAIN_LOOK.fall.wind), down = RAIN_LOOK.fall.wind.map(v => v / wind);
+  const edge = farPondEdge(), tallest = 1.9 * Math.max(...edge.reeds.map(reed => reed.size));
+  let biggest = 0, still = 0, along = 0, samples = 0;
+  const clumps = new Set();
+  for (const reed of edge.reeds.slice(0, 30)) for (let seconds = 0; seconds < 12; seconds += .25) {
+    const foot = reedSwayAt(reed.x, reed.z, 0, seconds, 1), calm = reedSwayAt(reed.x, reed.z, tallest, seconds, 0), storm = reedSwayAt(reed.x, reed.z, tallest, seconds, 1);
+    check(foot.x === 0 && foot.z === 0 && foot.drop === 0, 'a reed\'s foot stays where it stands');
+    biggest = Math.max(biggest, Math.hypot(storm.x, storm.z)); still = Math.max(still, Math.hypot(calm.x, calm.z));
+    along += storm.x * down[0] + storm.z * down[1]; samples++;
+    check(storm.drop >= 0 && storm.drop < .1, `the tip stays on its blade as it bends (drops ${storm.drop.toFixed(3)} m)`);
+    if (seconds === 3) clumps.add(Math.round(Math.hypot(storm.x, storm.z) * 100));
+  }
+  check(biggest > .2 && biggest < .5, `in the rain the tallest tip sways up to ${biggest.toFixed(2)} m, under half a metre`);
+  check(still > .02 && still < .12, `in still air it sways a little (${still.toFixed(2)} m)`);
+  check(along / samples > sway.lean * .5, `in the rain the reeds lean on the whole with the wind that drives it (${(along / samples).toFixed(2)} m downwind)`);
+  check(clumps.size > 8, `the clumps do not sway in step (${clumps.size} different bends at one moment)`);
+  const middle = reedSwayAt(edge.reeds[0].x, edge.reeds[0].z, tallest / 2, 3, 1), tip = reedSwayAt(edge.reeds[0].x, edge.reeds[0].z, tallest, 3, 1);
+  check(Math.hypot(middle.x, middle.z) < Math.hypot(tip.x, tip.z) * .3, 'a blade bends most at its tip');
+  const reeds = createReeds([new THREE.Matrix4()]), shader = {uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader,
+    fragmentShader: THREE.ShaderLib.standard.fragmentShader};
+  reeds.material.onBeforeCompile(shader);
+  check(shader.vertexShader.includes('mvPosition.xyz=farReedBend(') && !shader.vertexShader.includes('#include <project_vertex>'), 'the reeds\' shader bends them');
+  const depth = {uniforms: {}, vertexShader: THREE.ShaderLib.depth.vertexShader, fragmentShader: THREE.ShaderLib.depth.fragmentShader};
+  reeds.customDepthMaterial.onBeforeCompile(depth);
+  check(depth.vertexShader.includes('mvPosition.xyz=farReedBend(') && depth.uniforms.uFarReedTime === shader.uniforms.uFarReedTime, 'and their shadows bend with them');
+  check(reeds.userData.excludeAmbientOcclusion === true, 'the contact shading leaves the reeds out, as its pass does not bend them');
+  reeds.userData.farReeds.animate(4.5); reeds.userData.farReeds.rain(2);
+  check(shader.uniforms.uFarReedTime.value === 4.5 && shader.uniforms.uFarReedRain.value === 1, 'the time and the rain reach the shader');
+  reeds.geometry.dispose(); reeds.material.dispose(); reeds.customDepthMaterial.dispose();
+  const scene = createFarSideScene({tunnels: startVisit(true).course.groundTunnels, loadAsset: async () => null});
+  const inScene = scene.land.getObjectByName('Top Pond reeds');
+  const pondAt = farToWorld(-180, 150);
+  scene.update(pondAt.x, pondAt.z); scene.animate(7); scene.rain(.6);
+  check(inScene.userData.farReeds.uniforms.uFarReedTime.value === 7 && inScene.userData.farReeds.uniforms.uFarReedRain.value === .6, 'the scene sways its reeds with the race\'s time and the rain');
+  let depthFreed = false; inScene.customDepthMaterial.addEventListener('dispose', () => { depthFreed = true; });
+  scene.dispose();
+  check(depthFreed, 'the scene frees the reeds\' shadow material when it goes');
 }
 
 // --- The small map draws the Far Side when the car is in it, and only then. ---

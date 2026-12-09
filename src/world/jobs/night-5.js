@@ -10,7 +10,7 @@ import {scablandsActorHeightAt} from '../scablands-ground.js';
 import {nearestOnLine, sliceLine} from '../scablands-ways.js';
 import {NIGHT_1_SITES} from './night-1.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
-import {advanceLastNight, enterLastNight} from './night-5-last.js';
+import {advanceLastNight, enterLastNight, ROAD_WATCH_CAPTIONS} from './night-5-last.js';
 import {NIGHT_5_ENDING_NAMES, seeLastNightChoices} from './night-5-last-rule.js';
 import {mesaTunnelSegments} from './day-3-mesa-rule.js';
 import {OLD_SMOKE} from './old-smoke.js';
@@ -43,6 +43,10 @@ const gateAlong = nearestOnLine(east, town.x, town.z).along;
 const roadAt = along => sliceLine(east, along, along + .1)[0];
 const carStart = roadAt(gateAlong - 14);
 const nearBridge = roadAt(bridgeAlong + 32);
+// NIGHT-5-ROADS: the carry to Clinker is about 1,400 m, not the 2,730 m from the gate. As Day 3's stretches do
+// (docs/story/day-3-pace.md), the drive starts partway along the road, at a cut from the boy's run at the gate.
+export const BRIDGE_ROAD_METRES = 1400;
+const bridgeRoadStart = bridgeAlong + 32 + BRIDGE_ROAD_METRES;
 const roadHeading = facing(nearBridge, roadAt(bridgeAlong - 10));
 const bridgeSide = (point, metres) => {
   const x = point.x + Math.cos(roadHeading) * metres;
@@ -53,10 +57,10 @@ const clinkerAt = bridgeSide(nearBridge, 6.3);
 const bridgeListener = bridgeSide(roadAt(bridgeAlong + 29), 2.6);
 const clinkerYaw = facing(clinkerAt, bridgeListener);
 const potAtBridge = bridgeSide(roadAt(bridgeAlong + 30.7), 5.55);
-const bridgeRoad = sliceLine(east, bridgeAlong + 32, gateAlong - 14).reverse();
+const bridgeRoad = sliceLine(east, bridgeAlong + 32, bridgeRoadStart + 12).reverse();
 const bridgeside = place('night-5-bridge-end', nearBridge, 12);
 const roadMarks = [];
-for (let at = gateAlong - 70; at > bridgeAlong + 55; at -= 85)
+for (let at = bridgeRoadStart - 44; at > bridgeAlong + 55; at -= 85)
   roadMarks.push(place('night-5-road-' + roadMarks.length, roadAt(at), 37));
 roadMarks.push(bridgeside);
 
@@ -177,7 +181,7 @@ function prepareStep(state, job) {
   }
   const farFires = ['tower-view', 'tower-tin-town'].includes(step.id) ? state.tower.fires : null;
   job.steps[job.stepIndex] = {...step, scene};
-  return {...state, camera: step.camera ?? null, farFires, pot: step.pot ?? null, potHeat: step.potHeat ?? null, potEmbers: step.potEmbers ?? null, blanket: step.blanket ?? null,
+  return {...state, camera: step.camera ?? null, farFires, farLamp: step.farLamp ?? null, pot: step.pot ?? null, potHeat: step.potHeat ?? null, potEmbers: step.potEmbers ?? null, blanket: step.blanket ?? null,
     sceneLight: step.sceneLight === hearthLight && state.hearth?.low ? {...hearthLight, intensity: 9} : step.sceneLight ?? null,
     ...(step.id === 'walk-to-gate' && {night: true}),
     greyDawn: step.greyDawn === true,
@@ -267,6 +271,8 @@ export function night5Job(seed, {world, snapshot = null}) {
   return {id: NIGHT_5_ID, seed, name: 'The Long Cold', startsAtOnce: true,
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
     furnaceActor: FURNACE_ID, escortTruck: 'big-bess',
+    // NIGHT-5-ROADS: the East Road's three watch lines (see roadWatch in night-5-last.js), each a whole sentence with one job.
+    captions: {...ROAD_WATCH_CAPTIONS},
     ...(world.ledger.marks.includes('tunnel-open') && {groundTunnels: mesaTunnelSegments()}),
     mapWays: [{id: 'bridge', name: 'East Road to the Girder Bridge', points: bridgeRoad}],
     steps: [
@@ -280,7 +286,10 @@ export function night5Job(seed, {world, snapshot = null}) {
           {figure: 'tin-child', action: 'run', path: boyRunPath})])}),
       {id: 'bridge-road', kind: 'night-5-road', then: 'bridge-talk', path: roadMarks, ember: {start: 100}, braziers: [],
         what: 'Carry the ember to Clinker along the East Road.',
-        chapterStage: stage([], null, pose(carStart, roadAt(gateAlong - 26)))},
+        // NIGHT-5-ROADS: Clinker's pot-light is up on the bridge from the first metre, with Clinker beside it, so the road
+        // has a goal in sight (the far halo is drawn over the pot while it is a speck).
+        pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerAt, yaw: clinkerYaw}, farLamp: potAtBridge,
+        chapterStage: stage([clinker()], null, pose(roadAt(bridgeRoadStart), roadAt(bridgeRoadStart - 12)))},
       talk('bridge-talk', NIGHT_5_CLINKER, 'walk-hearth',
         {camera: bridgeCut, pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerAt, yaw: clinkerYaw},
           chapterStage: stage([clinker()], approachBridge)}),
