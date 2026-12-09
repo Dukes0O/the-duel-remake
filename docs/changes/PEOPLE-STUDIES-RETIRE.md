@@ -19,7 +19,7 @@ only row edited is the kept Quaternius base body, which now names the recipes th
 **Review.** One independent reviewer: first verdict not clear, because the `rigged-fighter` scene still asked for a
 walk, which Rook's body draws as a run, so the scene would have stopped. Fixed; the reviewer then found it clear.
 
-**Checks.** 46 of 47 suites passed in the first run: `core`, `test-replays`, `test-combat-replays`,
+**Checks.** 45 of 47 suites passed in the first run: `core`, `test-replays`, `test-combat-replays`,
 `test-world-composition`, the repository rules, `test-board`, the browser, runner, crew, people, first-person, Blender
 output, night 2 and art suites and every older suite naming a changed file. The two catalogue fingerprints above were
 the only failures; with them recomputed, `test-tanker-valve-source`, `test-p4-kits`, `test-art-sourcing` and
