@@ -1,4 +1,4 @@
-import {WORKSHOP_CARS} from '../content/workshop-cars.js';
+import {WORKSHOP_CARS} from '../../vehicles/content/workshop-cars.js';
 import {finishedWorkshops, workshopStock, readableWorkshop, readableWorkshopOrder} from '../town-workshop.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, c =>

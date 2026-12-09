@@ -1,6 +1,6 @@
 import {CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
 import {TOWN_ZOOM} from '../../src/town/view/town-camera.js';
-import {cellIsReserved, TOWN_CELL_METRES} from '../../src/town/town-world-data.js';
+import {cellIsReserved, TOWN_CELL_METRES} from '../../src/machines/work/town-world-data.js';
 import {createPretendPads} from '../pretend-pads.mjs';
 
 const entry='/tools/menu-check.html?flags=wasteland-town,controls-setup';

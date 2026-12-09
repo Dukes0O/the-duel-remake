@@ -1,4 +1,4 @@
-import {buildingById} from '../content/registry.js';
+import {buildingById} from '../../machines/work/content/registry.js';
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const entries = value => value && typeof value === 'object' ? Object.entries(value) : [];

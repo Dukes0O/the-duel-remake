@@ -3,7 +3,7 @@ import {borerApprenticeControls, borerCutLesson, borerSpoilGridChanges, borerSur
 import {boreBoard, boreBoardWords, borerLandRefusal, borerSpoilRefusal, borerWatchingWords, canSendBorer, sendBorer, closeDigSandbox, createDigSandbox, createDigSandboxForApp, importDigTunnels, rememberDigTunnel, stepDelegatedBore, stepDigSandbox, teachBorerForCheck, toggleBoreLever, visitBore, switchDigMachine, watchBorerCut} from '../src/machines/dig-sandbox.js';
 import {createGroundTunnels} from '../src/world/ground-tunnels.js';
 import {createGroundEdit} from '../src/world/ground-edit.js';
-import {canDelegate, recordBorerLesson} from '../src/town/town-apprentices.js';
+import {canDelegate, recordBorerLesson} from '../src/machines/work/town-apprentices.js';
 
 const sim = createDigSandbox();
 const town = sim.apprenticeTown;

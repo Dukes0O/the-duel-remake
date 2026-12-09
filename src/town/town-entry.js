@@ -1,8 +1,8 @@
 import {cacheControlWords, promptControlOptions} from '../controls-help.js';
 import * as THREE from 'three';
 import {createTown, stepTown} from './index.js';
-import {TOWN_DEEDS} from './content/deeds.js';
-import {cellIsReserved, getTownChunk} from './town-world-data.js';
+import {TOWN_DEEDS} from '../machines/work/content/deeds.js';
+import {cellIsReserved, getTownChunk} from '../machines/work/town-world-data.js';
 import {createTownStore, readTownPointer, saveTown, withTownSaveLock, expectTownRecord, backupTownFile, StaleTownSaveError, TownSavePruningError, STALE_TOWN_SAVE_NOTICE} from './town-store.js';
 import {createTownScene} from './view/town-scene.js';
 import {TOWN_ZOOM} from './view/town-camera.js';

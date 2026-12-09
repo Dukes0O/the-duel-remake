@@ -1,7 +1,7 @@
 // TOWN-HAUL-JOB: the haul step (docs/WASTELAND_TOWN.md sections 7 and 11). Load at a pile, carry the load home with the
 // risk of shedding it, unload at the drop. Pure: no DOM, no Three.js, nothing from app.js; repeatable from the job's seed
 // and what the car did. The World Job mode reads `state.loadKg` and puts that weight on the work vehicle, so the truck the
-// player drives is as heavy as what is on its bed (src/town/work-vehicles.js does the sums).
+// player drives is as heavy as what is on its bed (src/vehicles/work-vehicles.js does the sums).
 //
 // The decision is the stack. While the truck stands still at the pile the gang keeps lifting pieces on, one every few
 // seconds, until the bed is full. The player drives off when they have enough. A taller stack is heavier (slower away,
@@ -21,7 +21,7 @@
 //   plate is 157 kg (steel is 7,850 kg a cubic metre), so a pallet of four sheets is about 630 kg.
 // - A gang with a chain hoist and a frame lifts and settles one piece in about half a minute. The game's clock runs a
 //   lift every 3 seconds, as the town's building runs faster than life (section 2: "nothing makes you wait around").
-// - The flatbed carries 9,000 kg (src/town/content/work-vehicles.js).
+// - The flatbed carries 9,000 kg (src/vehicles/content/work-vehicles.js).
 import {makeRng} from '../../../rng.js';
 import {stepLongLoad} from './long-load.js';
 

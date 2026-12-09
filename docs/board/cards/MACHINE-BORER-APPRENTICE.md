@@ -33,7 +33,7 @@ tunnel through the Ridge is over a kilometre, forty minutes by hand, and nobody 
 **Sending.**
 - At any face the face rule accepts, with a survey line that finds a far side, the Dig offers "Send {name}". That makes a
   work order of kind `bore`: the mouth, the heading, the grade the survey gives and the metres to the far side. It uses the
-  town's own orders and `advanceDelegatedWork` (`src/town/town-apprentices.js`); no second apprentice system.
+  town's own orders and `advanceDelegatedWork` (`src/machines/work/town-apprentices.js`); no second apprentice system.
 - There is one Mabel, so bores are done one after another, in the order they were sent. The player may not take her for
   another bore while one is being cut, but may take her over at the working face (below).
 - A delegated bore goes on while the player does anything else in the game, at the pace `docs/MACHINES.md` section 2 sets

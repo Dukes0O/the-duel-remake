@@ -8,7 +8,7 @@ import '../town-fire.js';
 import '../town-weather.js';
 import '../town-food.js';
 import '../town-outposts.js';
-import '../town-deeds.js';
+import '../../machines/work/town-deeds.js';
 import '../town-vane.js';
 import '../town-dispatch.js';
 import '../town-heli.js';

@@ -2,7 +2,7 @@ import {digStepControls, readMachineInput} from '../src/machines/input.js';
 import assert from 'node:assert/strict';
 import {createDrillState, createDrillRigState, DRILL_FEED_RATES_MPS, drillMaterialAt, drillSite, stepDrill, stepDrillRig} from '../src/machines/drill.js';
 import {createTown, deserializeTown, dispatchTownCommand, serializeTown, stepTown} from '../src/town/index.js';
-import {groundWaterFieldAt} from '../src/town/town-ground.js';
+import {groundWaterFieldAt} from '../src/machines/work/town-ground.js';
 import * as THREE from 'three';
 import {createDrillSounds, createYardWellheadView, createDrillCuttingsView} from '../src/machines/drill-view.js';
 const drillYardControls = (keys, mode) => digStepControls('drill', mode, readMachineInput(keys)).controls;

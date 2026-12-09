@@ -1,6 +1,6 @@
 import {TOWN_SAVE_VERSION, migrateTownData} from './town-migrate.js';
-import {townCalendarAt} from './town-calendar.js';
-import {TOWN_REGIONS} from './town-world-data.js';
+import {townCalendarAt} from '../machines/work/town-calendar.js';
+import {TOWN_REGIONS} from '../machines/work/town-world-data.js';
 
 export function createTownRegions() {
   return Object.fromEntries([...TOWN_REGIONS.keys()].map(id=>[id,{chunks:{}}]));

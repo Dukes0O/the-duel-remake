@@ -1,12 +1,12 @@
 // SHIPS-DECKS: the job-level `vehicle` field (the strand is in docs/story/strands-set-aside.md). A job picks what the player drives:
-//   'tow-rig' (or {id, loadKg, tankL})       a town work vehicle, run by TOWN-VEHICLES (src/town/work-vehicles.js) as before;
+//   'tow-rig' (or {id, loadKg, tankL})       a town work vehicle, run by TOWN-VEHICLES (src/vehicles/work-vehicles.js) as before;
 //   {oneOf:[cars], lendIfNone, lendLineId}   one of the player's own garage cars: the car they have chosen if it is in the list,
 //                                            else the first of the list they own; with none of them, `lendIfNone` is lent for
 //                                            this run only, and `lendLineId` is said as the job starts. With `lendInsteadOf`
 //                                            (TOWN-JOBS-2) the loan's line is said in place of that line of the job's steps.
 // A loan is never written anywhere: the profile, its cars, its chosen car and its upgrades are left exactly as they were.
 // Pure: no DOM, no Three.js, nothing from src/app.js.
-import {isWorkVehicle} from '../../town/work-vehicles.js';
+import {isWorkVehicle} from '../../vehicles/work-vehicles.js';
 
 const isWorkSpec = vehicle => typeof vehicle === 'string' ? isWorkVehicle(vehicle) : isWorkVehicle(vehicle?.id);
 

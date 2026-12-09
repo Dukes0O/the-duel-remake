@@ -29,7 +29,7 @@ import {createFighter, stepFighter} from '../src/onfoot.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {HILLS} from '../src/world/scablands-height.js';
-import {townOutpostWorld} from '../src/town/town-outpost-world.js';
+import {townOutpostWorld} from '../src/world/neighbours/town-outpost-world.js';
 import {run as browserScenario} from './scenarios/open-find-camp.mjs';
 import toll from '../src/story/threads/content/mall-road-toll.js';
 

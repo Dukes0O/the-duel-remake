@@ -1,4 +1,4 @@
-import {makeRng} from '../rng.js';
+import {makeRng} from '../../rng.js';
 import {townCalendarAt} from './town-calendar.js';
 import {dispatchTownCommand} from './town-commands.js';
 

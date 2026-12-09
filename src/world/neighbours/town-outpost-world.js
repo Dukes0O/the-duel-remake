@@ -1,10 +1,10 @@
 // The neighbours' outposts placed in the Scablands for one town (TOWN-OUTPOST-SCENE). Pure: no DOM and no Three.js. The town drive reads
 // it once at its start (src/town/town-world.js), so that a replay is repeatable from seed, inputs and this layout, and the job makes each
-// outpost solid from it; the drawing (src/town/view/town-outposts-scene.js) is made from the same rows. It changes no job's rules.
-import {LAND} from '../world/scablands-names.js';
-import {IRON_LINE, nearestIronLineDistance, sampleIronLine} from '../world/iron-line.js';
-import {scablandsSurfaceHeightAt} from '../world/scablands-ground.js';
-import {makeRng} from '../rng.js';
+// outpost solid from it; the drawing (src/world/neighbours/view/town-outposts-scene.js) is made from the same rows. It changes no job's rules.
+import {LAND} from '../scablands-names.js';
+import {IRON_LINE, nearestIronLineDistance, sampleIronLine} from '../iron-line.js';
+import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
+import {makeRng} from '../../rng.js';
 import {OUTPOSTS_WORLD, OUTPOST_FENCE, OUTPOST_GROUND_MARGIN} from './content/outposts-world.js';
 import {boxSolids, fenceRing, fenceSolid, headingToward, nearestRoadPoint, thingBase, thingPoint, thingSeed} from './town-world-things.js';
 
@@ -27,7 +27,7 @@ export function placeOutpost(row, {land = LAND, heightAt = scablandsSurfaceHeigh
 
 // The ground town planning keeps clear round each outpost (TOWN-RESERVED-OUTPOSTS): the fenced ground (the fence's own bounds, or the
 // outpost's), out to where the fence stands and OUTPOST_GROUND_MARGIN past it, turned with the outpost. Each is a reserved shape of the
-// town's region (src/town/town-world-data.js), with the sentence that says whose place it is. It reads no town, so every town keeps the
+// town's region (src/machines/work/town-world-data.js), with the sentence that says whose place it is. It reads no town, so every town keeps the
 // same ground clear.
 export function outpostReservedGround({land = LAND, heightAt = scablandsSurfaceHeightAt, rows = OUTPOSTS_WORLD} = {}) {
   return Object.freeze(rows.map(row => {

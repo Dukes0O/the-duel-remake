@@ -7,7 +7,7 @@
 // Nothing is lost by it and there is no clock. Driving out of the ring part way through keeps what is already on the ground.
 //
 // Real numbers, and where they come from:
-// - The fence is the town's own wooden one, 1.4 m tall (src/town/content/outposts-world.js). Softwood is about 500 kg a cubic
+// - The fence is the town's own wooden one, 1.4 m tall (src/world/neighbours/content/outposts-world.js). Softwood is about 500 kg a cubic
 //   metre: posts of 100 mm square every 2.4 m, three rails of 38 by 100 mm and pales of 20 by 100 mm come to about 24 kg for
 //   each metre of fence. A side of about 25 m is a bundle of 600 kg, and four sides are 2,400 kg, well inside the supply
 //   truck's 9,000 kg.

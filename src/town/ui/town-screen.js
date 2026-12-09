@@ -1,4 +1,4 @@
-import {townCalendarAt} from '../town-calendar.js';
+import {townCalendarAt} from '../../machines/work/town-calendar.js';
 import {townBuildMenuModel,townBuildMenuMarkup} from './town-build-menu.js';
 
 const overlays=['Water','Pressure','Clean','Food','Goods','Safety','Fire','Mood','Reach','Underground'];

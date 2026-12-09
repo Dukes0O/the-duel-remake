@@ -6,7 +6,7 @@ import {createResultsScreen} from '../src/screen-results.js';
 import {arenaPauseScreen} from '../src/screen-arena.js';
 import {worldMapFrame} from '../src/world/world-hud.js';
 import {runOpenRoamAction, yardHomeScreen} from '../src/screen-yard-home.js';
-import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
+import {OUTPOSTS_WORLD} from '../src/world/neighbours/content/outposts-world.js';
 import {ROAD_NET} from '../src/world/scablands-road.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {ROAD_SAVE_POINTS, SAVE_POINT_PLACES} from '../src/world/open/save-point-places.js';

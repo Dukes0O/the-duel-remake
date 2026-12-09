@@ -1,6 +1,6 @@
 import {FARM_CONTENT} from './content/farm.js';
-import {runTownRecipe,stockpileAt,takeGood,storeGood} from './town-goods.js';
-import {registerTownSystem} from './town-sim.js';
+import {runTownRecipe,stockpileAt,takeGood,storeGood} from '../machines/work/town-goods.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 
 const DAY_TICKS=24;
 const farmBuildings=new Set(Object.keys(FARM_CONTENT.buildings));
