@@ -33,6 +33,56 @@ save. The loads are also what the first watchtower is built from: the box of par
 - **Behind the switch** `scablands-radio` (`dev`), as well as `story-choices` and, for the Home Ground taps,
   `home-ground`.
 
+## Design (Claude, 9 December 2026)
+
+Settled before the code, from the code as it stands. The picks on the three open points are in
+`docs/board/questions/RADIO-GOODS.md`.
+
+- **The goods** live in `src/world/open/content/trade-goods.js`: for each good its words, its weight and what it is
+  made of (12 eggs, 80 litres in four cans, 200 litres, a box), and each vehicle's room: the car 1, the flatbed 10,
+  Dace's pickup 4. The pickup is a drawn prop today, so its room waits for the card that lets him drive it.
+- **Rules** in `src/world/open/trade-rule.js`, pure: room, what is free to pack, a tap, a crack, a drum going up, the
+  weight a load adds. **The part**, `src/world/open/parts/trade.js`, runs after Home Ground's and before the arcade's.
+  Its loads live only in the part's own state, which is never saved, and it writes nothing to the world or to Home
+  Ground's record.
+- **The tap.** From the driver's seat of the car or the flatbed, stopped (under 2 km/h), a short F tap (let go within
+  0.4 s; stepping out needs a longer hold) does the first of these that applies:
+  1. a load lying within 4 m goes in, if there is room;
+  2. at Home Ground's finished shed (within 6 m of its door) a crate of eggs is packed, if 12 eggs are free; at a
+     finished tank (within its reach of 8 m) four cans are filled, if 80 litres are free;
+  3. otherwise the last load in comes out and lies beside the vehicle. Eggs or water set down at the shed or the tank
+     go back into the store or the tank.
+  The tap is Home Ground's own, and the trade part does nothing with it, while the Timber Road run or a raid is on,
+  or while the flatbed carries Home Ground's loot or stands within 4 m of it.
+- **Reserved, never taken.** Free eggs are the store's eggs less those in the Timber Road's cargo and less 12 for
+  each crate of eggs out of the store, riding or lying. Free water is the tank's litres less 80 for each crate of cans.
+  Nothing is taken from the store or the tank, so at the end of an outing everything is where it was. Eggs a crack
+  spoils are spent only once RADIO-WANTS can sell a crate. A box of parts is dropped and gone at the end of the outing.
+- **A box of parts** lies beside each buggy wrecked in a won checkpoint fight (the fight's `riderFight` event, at the
+  wrecks the road still shows), in addition to the fight's scrap.
+- **Eggs crack** when the car lands from more than 1 m (the land's own free drop) or takes a knock above 25 km/h:
+  each crate aboard loses a quarter of its eggs (three), once a step, and its side is stained. The view gets one new
+  field for this, the drop of a landing on this step, beside the hit it already has. **A big jump** (a landing from
+  more than 3 m, the land's long fall) with eggs aboard splashes the windscreen: yellow blobs drawn in code over the
+  window, and wipers that sweep and smear them for four seconds.
+- **Water** in the car makes it slower off the line: its acceleration is four fifths while cans ride. On the flatbed,
+  every load's weight joins Home Ground's on the truck, which already slows it.
+- **A drum goes up** when the car is burning (the flamer's `burning` effect) or a blast lands within 6 m of it: the
+  drum is gone, the car is shoved sideways at 6 m/s, and the trade part takes no armour. The drum itself comes with
+  RADIO-WANTS; this card makes its rule and checks it.
+- **Parts draw the Road Rats.** `arrivalChance` takes one more argument; a box aboard makes a checkpoint held by the
+  Road Rats a tenth likelier (the chance times 1.1, within the same bounds), and changes no other group's.
+- **Drawn** by `src/world/open/looks/trade-loads-look.js`, added to the open view's list: one load on the car's roof,
+  up to ten on the flatbed's bed in the Timber Road's grid, loads lying on the ground, a crack's stain, and the
+  windscreen splash.
+- **Sounds** are written as aliases of sounds the game has in `src/world/radio/sounds/goods.js`, listed in
+  `src/world/radio/sounds/index.js` (the director's change of 9 December: no radio card edits `src/sound-bank.js`).
+  The cues are named `radio.trade.*`, not `open.trade.*`, so the open land's audio checks stay as they are until
+  RADIO-SOUNDS-WIRE puts the radio's sounds in the bank. Until then a cue plays nothing, as the land already does for a
+  cue the bank lacks.
+- **Behind** `scablands-radio` (dev) and `story-choices`; the shed and tank taps also need `home-ground`. Preview turns
+  `scablands-radio` on.
+
 ## Files
 
 New: `src/world/open/trade-rule.js`, `src/world/open/content/trade-goods.js`, `src/world/open/parts/trade.js`,
