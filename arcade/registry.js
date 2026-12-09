@@ -23,9 +23,10 @@ const line = row => Object.freeze({...row, how: Object.freeze([...row.how]), at:
 export const ARCADE_GAMES = Object.freeze([
   // ARCADE-CABINET-1: Odessa found the cabinet dead at the Dead Mall, carried it home and made it run. It stands
   // against the east wall of her forge shed, in the south half of the room, out of the way of her work and the door.
-  // Ten scrap a go: a hundredth of an hour's arena pay, and more than a wash.
-  line({id: 'hold-the-wall', title: 'Hold the Wall', price: 10, best: 4000,
-    how: ['LEFT AND RIGHT MOVE', 'SPACE OR F FIRES', 'EVERY SHOT IS SCRAP', 'CATCH IT BACK'],
+  // Ten scrap a go: a hundredth of an hour's arena pay, and more than a wash. ARCADE-HOLD-THE-WALL-MECHANICS: it plays
+  // the mechanics of the 1978 invaders machines, and Odessa's best is set to their scoring (about eight waves).
+  line({id: 'hold-the-wall', title: 'Hold the Wall', price: 10, best: 8000,
+    how: ['LEFT AND RIGHT MOVE', 'SPACE OR F FIRES', 'SHOOT THE MARCHING RAIDERS', 'HIDE BEHIND THE BUNKERS'],
     cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, 1.2], facing: 'west', reach: 'preview'}),
   // ARCADE-JUNK-GIANT: Odessa's scrap giant, and Big Henny, climb the towns and smash them. Fifteen scrap a go, and the
   // same to continue; it stands by the forge shed's north wall, clear of the door and the work.

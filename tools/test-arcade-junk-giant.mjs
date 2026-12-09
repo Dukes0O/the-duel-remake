@@ -352,7 +352,8 @@ const punch = {...none, punch: true};
   check(!events.some(e => e.type === 'shot'), 'and not at one out of range');
   go.shots = [];
   tower.folk[index] = null;
-  monster.x = 100;
+  // The fist lands in the street's gap after the first building, so the punch reaches no window.
+  monster.x = towerRight(tower) + 3 - MONSTER.reach;
   monster.facing = 1;
   monster.stun = 0;
   monster.punchGap = 0;
@@ -556,7 +557,12 @@ function GUARDRANGE() { return 130; }
 
 // 14. The page's numbers are the card's.
 {
-  equal([FIELD.width, FIELD.height, SQUARE, MONSTER.halfWidth * 2, MONSTER.height], [320, 200, 10, 28, 56], 'a 320 by 200 screen, 10-point windows and a 28 by 56 monster');
+  equal([FIELD.width, FIELD.height, SQUARE, MONSTER.halfWidth * 2, MONSTER.height], [320, 260, 10, 28, 56], 'a 320 by 260 field, 10-point windows and a 28 by 56 monster');
+  // Round 4: the buildings dwarf the monsters, a short one about twice a monster's height and a tall one about three times.
+  const short = dayPlan(1).rowsLeast * SQUARE / MONSTER.height, tall = TOWER.mostRows * SQUARE / MONSTER.height;
+  check(short >= 1.9 && short <= 2.1 && tall >= 2.9 && tall <= 3.1, `a short building is twice a monster, a tall one three times (${short.toFixed(2)}, ${tall.toFixed(2)})`);
+  check(dayPlan(40).rowsMost === TOWER.mostRows && FIELD.ground - reachHeight({rows: TOWER.mostRows}) - MONSTER.height >= 0,
+    'the days reach the tallest building, and a monster on its roof is still inside the field');
   equal([HEALTH.max, SCORE.food, SCORE.heli, TOWER.fallShare], [100, 200, 500, .4], 'a bar of 100, food 200, a helicopter 500, two fifths of a building');
 }
 

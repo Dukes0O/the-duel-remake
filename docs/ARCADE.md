@@ -15,8 +15,9 @@ games still to make.
   plays on, the cabinet's owner, where the cabinet stands (a Tin Town building a player can enter, a spot on its
   floor and the way its screen faces), and who finds it (`reach`, below). The file itself explains each field.
 - **The kit**, `arcade/kit/`, holds what games share: the block letters and colours of an old arcade screen, beeps made
-  in code, the link to the cabinet, and a page that scales a small screen up to the whole window and steps a game at a
-  fixed rate. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
+  in code, the link to the cabinet, and a page that steps a game at a fixed rate. A game fills the whole window at the
+  window's own resolution: the player is not looking at a small screen inside the window (Kyle, 9 December 2026). A
+  game may still choose an old blocky look on purpose, drawn sharp at full size. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
   reads the registry and draws its own screens with the kit's letters.
 - **The cabinet** is the part of the game in `src/`: the open land's part that takes the scrap
   (`src/world/open/parts/arcade.js`), the cabinet's model in its building (`src/world/open/arcade-view.js`), the
@@ -92,8 +93,9 @@ storage of its own.
 
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
-no file from outside its own folder, the kit and `package.json`'s libraries. Its pictures and sounds are made in code,
-or are files in its own folder that we made. It copies no existing game's name, characters, pictures, sounds, music,
+no file from outside its own folder, the kit, `package.json`'s libraries and The Duel's own model, texture and sound
+files that this server already serves (`public/assets/`), loaded from the same server. It imports no code from `src/`.
+Its pictures and sounds are made in code, are files in its own folder that we made, or are The Duel's own assets. It copies no existing game's name, characters, pictures, sounds, music,
 levels or look.
 
 **A game keeps the mechanics of the game it follows (Kyle, 9 December 2026).** A game made in the style of an old
@@ -175,8 +177,8 @@ Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows
 name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
 when Kyle chooses it.
 
-- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall is
-  being put back to those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
+- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
+  those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
 - **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt

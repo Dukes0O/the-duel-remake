@@ -185,7 +185,7 @@ export function createBowlView({loadModel = url => loader.loadAsync(url),
         }
         if (prop) {
           group.add(prop);
-          authored.set(feature.id, {mesh: prop, raisedY: feature.y, floorY: feature.bowlStackBase});
+          authored.set(feature.id, {mesh: prop, feature, raisedY: feature.y, floorY: feature.bowlStackBase});
         }
         if (feature.bowlFire) {
           // The fire burns out of the top of its stack, its foot a little below the top.
@@ -236,12 +236,16 @@ export function createBowlView({loadModel = url => loader.loadAsync(url),
     }
     if (crushShells) crushShells.userData.updateSimulation(state || {}, 0);
     const crushed = state?.crushedProps || [];
-    for (const [id, {mesh, raisedY, floorY}] of authored) {
+    for (const [id, {mesh, feature, raisedY, floorY}] of authored) {
       const flat = crushed.includes(id);
       const scale = flat ? .5 : 1;
       mesh.scale.y += (scale - mesh.scale.y) * .2;
       if (Math.abs(scale - mesh.scale.y) < .002) mesh.scale.y = scale;
-      if (floorY != null) {
+      // BOWL-TOW: a hooked bus is drawn where the rules now have it.
+      if (feature.bowlMoved) {
+        mesh.position.set(feature.x, feature.y, feature.z);
+        mesh.rotation.y = feature.heading;
+      } else if (floorY != null) {
         const y = flat ? floorY + .25 : raisedY;
         mesh.position.y += (y - mesh.position.y) * .2;
         if (Math.abs(y - mesh.position.y) < .002) mesh.position.y = y;

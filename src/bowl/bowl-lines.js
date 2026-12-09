@@ -10,6 +10,12 @@
 import {SECRETS} from './bowl-secrets.js';
 
 export const BOWL_SOUND_CUES = Object.freeze({
+  // BOWL-SOUND, insane mode: the tow, the missile, the replay of a hit and the fireworks; then BOWL-REX-3's.
+  ...Object.fromEntries(['tow.fire', 'tow.bite', 'tow.drag', 'tow.snap', 'tow.letgo', 'tow.bonus', 'crowd.delivered',
+    'missile.sight', 'missile.seek', 'missile.lock', 'missile.fire', 'missile.fly', 'missile.hit', 'missile.miss',
+    'missile.loaded', 'replay.start', 'replay.end', 'firework.burst', 'firework.crowd', 'rex.eyes.aim', 'rex.eyes.lock',
+    'rex.beam', 'rex.beam.over', 'rex.bomb.hatch', 'rex.bomb.launch', 'rex.bomb.whistle', 'rex.bomb.land',
+    'rex.bomb.tick', 'rex.bomb.burst', 'rex.stagger'].map(name => [`bowl.${name}`, `bowl.${name}`])),
   // BOWL-REX-FIGHT and BOWL-REX-2: the Scrapasaurus (src/bowl/bowl-rex.js REX_CUES).
   'bowl.rex.roar': 'bowl.rex.roar',             // it rears up and its chest glows: fire is coming (the tell)
   'bowl.rex.fire': 'bowl.rex.fire',    // the fire comes out, into the cone drawn on the floor
@@ -312,6 +318,17 @@ export const BIG_MO = Object.freeze({
   'out.big-kettle': 'Big Kettle is out, and all the steam has gone out of it.',
   'out.tin-lizard': 'Tin Lizard is out! It was not quick enough to get away this time.',
   'out.dragon-wagon': 'Dragon Wagon is out, and its fire has gone out too.',
+  // BOWL-TOW: said only after the driver has dragged something up there. Nothing names the stands before it.
+  'tow.car': 'That car has a better seat than I do now.',
+  'tow.bus': 'That bus has a better seat than I do now.',
+  'tow.rv': 'That camper has a better seat than I do now.',
+  'tow.truck.old-bess': 'Did that truck just drag Old Bess into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.rust-rhino': 'Did that truck just drag Rust Rhino into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.big-kettle': 'Did that truck just drag Big Kettle into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.tin-lizard': 'Did that truck just drag Tin Lizard into the crowd? Somebody give our driver a bonus!',
+  'tow.truck.dragon-wagon': 'Did that truck just drag Dragon Wagon into the crowd? Somebody give our driver a bonus!',
+  'tow.again': 'There goes another one, and the people up there had better make some room.',
+  'tow.snapped': 'The cable caught on something and snapped, so fire the hook again.',
   'night.won': 'That is the end of the show, and what a show it was. Thank you all for coming, and that includes the dogs.',
   // A Turn Show go (BOWL-TURNS): one go each, so nobody is told to try again.
   'turn.open': 'Here comes the next driver, so give them a big cheer!',
@@ -332,6 +349,8 @@ export const BOWL_RESULTS = Object.freeze({
   // A missing or partial record reads as nought, so the result card can never fail on it (release check, 21 November).
   eventRexPoints: ({boxes, fall} = {}) => `The battery boxes earned ${(Number(boxes) || 0).toLocaleString()} points, and the fall earned ${(Number(fall) || 0).toLocaleString()}.`,
   eventRexYard: 'The Scrapasaurus is going to stand in your yard from now on.',
+  towBonus: (rival, scrap) => `You dragged ${rival} into the crowd, and Big Mo paid you a bonus of ${scrap} scrap.`,
+  towBonusUnsaved: scrap => `Your bonus of ${scrap} scrap is waiting to be saved.`,
   pickTitle: 'SHOW NIGHT',
   pickIntro: 'Big Mo runs three events every night. Choose a night to see what is on.',
   pickTruckOwned: 'You will drive your own Titan tonight.',
@@ -377,6 +396,7 @@ export const BOWL_RESULTS = Object.freeze({
   nightPurseUnsaved: 'The purse could not be saved, so it lasts only until you close the game.',
   nightResultsUnsaved: 'The new results could not be saved.',
   nightBest: name => `That is your best ever score in ${name}.`,
+  nightBestInsane: name => `That is your best ever score in ${name} in insane mode.`,
   nightTruckBack: 'The show truck goes back to the show until your next night.',
   yardButton: 'BACK TO THE YARD',
   menuButton: 'MAIN MENU',
@@ -432,8 +452,10 @@ export const BOWL_TURN_LINES = Object.freeze({
           : knockouts > 1 ? `${name} knocked out ${['two', 'three'][knockouts - 2] ?? knockouts} trucks before their own truck was knocked out.`
             : `${name}'s truck was knocked out before it could knock anyone else out.`,
   goBest: (name, event) => `That is ${name}'s best ever score in ${event}.`,
+  goBestInsane: (name, event) => `That is ${name}'s best ever score in ${event} in insane mode.`,
   goNightWon: (name, night) => `${name} won every event, so night ${night} is won in ${name}'s own save.`,
   goPurse: (name, scrap) => `Big Mo paid ${name} a purse of ${scrap.toLocaleString()} scrap, and it is in ${name}'s own wallet now.`,
+  goTowBonus: (name, rival, scrap) => `${name} dragged ${rival} into the crowd, and Big Mo paid ${name} a bonus of ${scrap} scrap.`,
   goPurseAlready: name => `${name} already won the purse for this night, so this time the points were for the scoreboard.`,
   goUnsaved: name => `${name}'s save could not be written, so this go lasts only until you close the game.`,
   goNext: (name, event) => `${name} is up next in ${event}.`,
@@ -453,6 +475,14 @@ export const BOWL_TURN_LINES = Object.freeze({
   closeButton: 'CLOSE',
 });
 
+// BOWL-INSANE-MODE: the switch on the Show Night screen. None of these says what is in the stands or beyond the wall.
+export const BOWL_INSANE_LINES = Object.freeze({
+  button: on => `INSANE MODE: ${on ? 'ON' : 'OFF'}`,
+  note: 'Insane mode adds over-the-top extras to Show Night and keeps its scores apart from the ordinary ones.',
+  turnNote: 'Insane mode is on for this show, so every player gets the same extras.',
+  unsaved: 'Your insane mode choice could not be saved, so it lasts only until you close the game.',
+});
+
 // SHOW-LEADERBOARD: the words of the board everyone on this laptop shares. None of them says how to reach the Bowl.
 const ordinal = number => {
   const tens = number % 100, ones = number % 10;
@@ -467,6 +497,7 @@ export const BOARD_LINES = Object.freeze({
   scoreHeading: 'SCORE', rankHeading: 'RANK', playerHeading: 'PLAYER', eventsHeading: 'EVENTS',
   eventsCount: (count, of) => `${count} of ${of}`,
   empty: 'Nobody is on this board yet.',
+  emptyOrdinary: 'Nobody has an ordinary score on this board yet.',
   notOn: 'Win a night, or take a go in a Turn Show, and your name goes on the board.',
   you: 'YOU',
   gap: 'and more below',
@@ -475,6 +506,11 @@ export const BOARD_LINES = Object.freeze({
   behind: 'The board could not be reached just now, so the names below may be out of date.',
   loading: 'Reading the board.',
   standing: (event, rank, of) => rank === 1 ? `You are first on the ${event} board.` : `You are ${ordinal(rank)} of ${of} on the ${event} board.`,
+  insaneHeading: 'INSANE MODE',
+  insaneMark: 'Insane mode score',
+  youAreInsane: (rank, of) => rank === 1 ? 'You are first in insane mode on this board.' : `You are ${ordinal(rank)} of ${of} in insane mode on this board.`,
+  standingInsane: (event, rank, of) => rank === 1 ? `You are first on the ${event} board in insane mode.`
+    : `You are ${ordinal(rank)} of ${of} on the ${event} board in insane mode.`,
   openButton: 'THE BOARD',
   leaderboardButton: 'SHOW NIGHT BOARD',
   closeButton: 'CLOSE',

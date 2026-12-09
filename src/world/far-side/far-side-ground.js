@@ -10,7 +10,7 @@
 // tyres, and let some air out of them, so that you're standing on more of it", far.8.mud). No car carries a tyre width, so the
 // table below holds one for each, in metres, the width of its driven tyre (Claude, 8 December 2026: the widths stay in this file
 // until a second ground needs them).
-import {farSideWaterAt, farTrackDistance, inLongBottom, onTheTeeth, FAR_LAND} from './far-side-land.js';
+import {farSideWaterAt, farTrackDistance, inLongBottom, onTheTeeth, pondMarginAt, FAR_LAND} from './far-side-land.js';
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const freeze = Object.freeze;
@@ -53,12 +53,13 @@ export const FAR_DRIVE = freeze({
 export const MUD = freeze({narrowM: .2, wideM: 1.09, top: freeze([.2, .6]), grip: freeze([.42, .75]), scrub: freeze([.18, .07]),
   sink: freeze([1, .4]), safeKmh: 40, dust: 0x3b2f22});
 const mudCache = new Map();
-export function mudDrive(widthM) {
+// `where` names the mud: the Long Bottom's, or the Top Pond's margin (slice 4), which is the same mud.
+export function mudDrive(widthM, where = 'The Long Bottom') {
   const width = Number.isFinite(widthM) ? widthM : DEFAULT_WIDTH;
-  const key = Math.round(width * 1000);
+  const key = `${where}:${Math.round(width * 1000)}`;
   if (mudCache.has(key)) return mudCache.get(key);
   const float = clamp((width - MUD.narrowM) / (MUD.wideM - MUD.narrowM)), at = ([narrow, wide]) => narrow + (wide - narrow) * float;
-  const drive = record('far-mud', 'The Long Bottom', at(MUD.top), at(MUD.grip), at(MUD.scrub), .3, MUD.dust, 'world.ground.river-soft',
+  const drive = record('far-mud', where, at(MUD.top), at(MUD.grip), at(MUD.scrub), .3, MUD.dust, 'world.ground.river-soft',
     {soft: true, mud: at(MUD.sink), safeKmh: MUD.safeKmh, shake: .06, tyreWidthM: width});
   mudCache.set(key, drive);
   return drive;
@@ -71,6 +72,7 @@ export function farSideDriveAt(x, z, car = null) {
   if (water?.kind === 'river') return water.depth < .45 ? FAR_DRIVE.ford : FAR_DRIVE.river;
   if (farTrackDistance(x, z) <= FAR_LAND.trackHalfWidth) return FAR_DRIVE.track;
   if (inLongBottom(x, z)) return mudDrive(tyreWidthFor(car));
+  if (pondMarginAt(x, z) > .5) return mudDrive(tyreWidthFor(car), 'The Top Pond’s margin');
   if (onTheTeeth(x, z)) return FAR_DRIVE.rock;
   return FAR_DRIVE.meadow;
 }

@@ -173,7 +173,8 @@ for (const {night, events} of SHOW_NIGHTS) {
 
 const ana = createProfile();
 ana.credits = 777; ana.wasteland = {...ana.wasteland, scrap: 12};
-const kyleStart = {...createProfile(), credits: 321, wasteland: {...createProfile().wasteland, scrap: 40}};
+// Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK); Kyle sets up the show, so he has found it.
+const kyleStart = {...createProfile(), credits: 321, wasteland: {...createProfile().wasteland, scrap: 40, discoveredGate: true}};
 const registry = {version: 2, activePlayerId: 'kyle', players: [
   {id: 'kyle', name: 'Kyle', profile: kyleStart},
   {id: 'gratian', name: 'Gratian', profile: createProfile()},
@@ -316,7 +317,7 @@ ok(createPlayerRegistry().players.every(entry => !Object.hasOwn(entry.profile, '
     goCrush: [['Kyle', {count: 5, total: 31}], ['Gratian', {count: 31, total: 31}]], goRace: [['Gratian', true], ['Gratian', false], ['Gratian', true, 'Old Bess'], ['Gratian', false, 'Old Bess']],
     goKnockouts: [['Kyle', {won: true}], ['Kyle', {won: true, timeUp: true}], ['Kyle', {won: false, timeUp: true}],
       ['Kyle', {won: false}], ['Kyle', {won: false, knockouts: 1}], ['Kyle', {won: false, knockouts: 2}]],
-    goBest: [['Kyle', 'Side by Side']], goNightWon: [['Gratian', 1]], goPurse: [['Gratian', 250]],
+    goBest: [['Kyle', 'Side by Side']], goBestInsane: [['Kyle', 'Side by Side']], goTowBonus: [['Kyle', 'Old Bess', 300]], goNightWon: [['Gratian', 1]], goPurse: [['Gratian', 250]],
     goPurseAlready: [['Gratian']], goUnsaved: [['Kyle']], goNext: [['Kyle', 'Car Crush']],
     boardWinner: [['Gratian', 3, 900], ['Kyle', 1, 10], ['Kyle', 0, 0]], boardLeading: [['Gratian', 2, 640]],
     boardTie: [[['Kyle', 'Gratian']], [['Kyle', 'Gratian', 'Ana']]], boardLevel: [[['Kyle', 'Gratian']]]};

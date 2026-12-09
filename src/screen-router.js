@@ -189,11 +189,15 @@ root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML,
   controlsSetup: app._switches?.().enabled('controls-setup') === true, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
 const controlCoursesOn = app._switches?.().enabled('controls-setup') &&
   app._switches?.().enabled('control-courses');
-const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root, controlCoursesOn ? {
-  controlCourses: CONTROL_COURSES,
-  startCourse: (id, pad) => app.startControlCourse(id, pad),
-  coursesAvailable: () => app.duel.state.status === 'menu' && !app.labOpen,
-} : undefined) : null;
+const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root, {
+  // BOWL-TOW: the tow hook is a job only while insane mode's switch is on.
+  without: app._switches().enabled('bowl-insane') ? [] : ['car.tow-hook'],
+  ...(controlCoursesOn ? {
+    controlCourses: CONTROL_COURSES,
+    startCourse: (id, pad) => app.startControlCourse(id, pad),
+    coursesAvailable: () => app.duel.state.status === 'menu' && !app.labOpen,
+  } : {}),
+}) : null;
 const coursePrompt = controlCoursesOn ? root.ownerDocument.createElement('aside') : null;
 const coursePromptText = coursePrompt?.appendChild(root.ownerDocument.createElement('p'));
 if (coursePrompt) {
