@@ -617,8 +617,8 @@ export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
   await test('filtered, listed and night runs preserve full evidence', async () => {
     const f = fixture('runner-partial'); f.evidence({ passed: false });
     const before = readFileSync(f.evidencePath, 'utf8');
-    for (const args of [['--tier', 'full', '--filter', 'fixture'], ['--tier', 'full', '--list'], ['--tier', 'night', '--since', 'HEAD']]) {
-      await runFixture(f, args);
+    for (const args of [['--tier', 'full', '--filter', 'fixture'], ['--tier', 'full', '--list'], ['--tier', 'night', '--since', 'HEAD', '--also', 'tools/test-fixture.mjs']]) {
+      same(await runFixture(f, args), 0, `${args.join(' ')} completes`);
       same(readFileSync(f.evidencePath, 'utf8'), before, `${args.join(' ')} never overwrites complete full-tier evidence`);
     }
   });

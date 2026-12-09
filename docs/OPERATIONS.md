@@ -79,14 +79,9 @@ with at most six build lanes across all lines, no more than three course lanes.
 Cards name shared locks; cards with the same lock never build at once.
 Test runs use at most four jobs. Lanes may link node_modules only to integration.
 
-A frozen clean lane needs one targeted lane run, production build and one clear
-review. Merge it immediately; unrelated green lanes do not wait in a queue.
-A conflict-free union does not rerun the gate. A real conflict returns to the
-lane for its fix and one fresh targeted lane/build plus review.
-
-Merge as `docs/HOW_WE_WORK.md` section 4 describes: which checks run on the merged result, what the merge commit
-message carries and what happens to the change note and the card's file. Board, inbox and STATUS must never remain
-dirty on integration. The Director supplies those decisions.
+`docs/HOW_WE_WORK.md` sections 3 and 4 say what a lane runs before it is merged, which checks run on the merged
+result, what the merge commit message carries and what happens to the change note and the card's file. Board, inbox
+and STATUS must never remain dirty on integration. The Director supplies those decisions.
 
 Full tier, frames, combat balance --check (current rules) and browser scenarios run
 as the full check, once a day, on a copy of one commit, so builders keep merging

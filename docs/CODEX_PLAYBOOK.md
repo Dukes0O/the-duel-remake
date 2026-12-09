@@ -263,7 +263,7 @@ Integrator. Do not add daytime full-check work.
 Integrator: validate exact clean lane evidence, same repository and one review;
 merge promptly. A clean union keeps its existing green evidence. Send a conflict
 back for one fresh lane/build after its fix. Commit one run-log sentence and
-shared metadata immediately. Recycle only caller-proven newly created clean lanes.
+shared metadata immediately. Remove a finished lane as HOW_WE_WORK section 8 and OPERATIONS describe.
 
 Full check: Claude's, not Codex's (Kyle, 18 November 2026, to save Codex's allowance). The Windows task runs
 `node tools/full-check.mjs --idle-awake --no-push` once a day; Claude reads the report, names the first merge after the
