@@ -51,3 +51,16 @@ Night 1, and the build. A hand drive of the road's edge at the Wash goes on `CLA
   the road 150 m and 100 m from the sand's middle, before (`origin/integration/wasteland`) and after, on a look sheet
   in `docs/board/looks/wash-sand-seen-always/`. The Scablands is not one of the scenes `test-world-composition`
   signs, so no world signature is expected to move; the guard runs to confirm it.
+
+## Claude answers, 8 December 2026 (the two stops of round 1)
+
+1. **The Salt-pan rams count in `tools/test-everburn-job1.mjs`, 6 to 7: re-record it.** The card deliberately widens
+   the firm road to the drawn edge, the scripted drive spends 110 more ticks on it at the Salt Road join, and every
+   other assertion on that drive holds. That is a pinned count a deliberate change moves (rule 18), not a test made
+   weaker. Change the 6 to 7 with a one-line reason beside it. If the builder's permission check refuses the edit
+   again, the integration session makes it at the merge. `RETIRED-EVERBURN-REMOVE` deletes this suite soon in any case.
+2. **Night 1's Boneyard road: tune the sheet, keep the wider firm road and keep the bound.** The road must drive the way
+   it looks, so the graded road does not come back as the firm road on the Boneyard approach. Tune the sliding sheet's
+   timing or range in `NIGHT_1_ROAD_RISK.boneyard` until the careful driver is costed in at most 2 of 10 drives again,
+   while the plain driver is still costed in at least 8 of 10 (10 of 10 today). Measure all ten seeds before and after,
+   put both counts in the change note, and run `test-night-1`, `test-night-1-easy` and the `night-1-look` scene again.
