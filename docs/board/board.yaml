@@ -1385,8 +1385,8 @@ tasks:
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE.md"
 
-  # The radio's fifteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
-  # answers of 8 December. The first two wait until the director has taken the revised summary to Kyle.
+  # The radio's sixteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
+  # answers and notes of 8 December. The first two wait until the director has taken the revised summary to Kyle.
   - id: RADIO-DESIGN
     title: "The radio, round 3: a reason to climb to the Rim, a chain of beacons, and price lists"
     owner: "claude-cloud"
@@ -1412,7 +1412,7 @@ tasks:
     details: "docs/board/cards/RADIO-GOODS.md"
 
   - id: RADIO-WANTS
-    title: "The radio, trade 2: seven places that want different goods, wants that move, errands, and hearing who wants what"
+    title: "The radio, trade 2: price lists at seven places, prices that move with dry spells, stopped wells, raids and gluts, and a spoken price only for a one-off job"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
@@ -1446,7 +1446,7 @@ tasks:
     details: "docs/board/cards/RADIO-HOLDOUT-HOME.md"
 
   - id: RADIO-CALLS
-    title: "The radio, calls: a call about every 15 minutes from the first day, answered or not, and a hold-out at Dot's diner (first slice for Kyle)"
+    title: "The radio, calls: a call about every 15 minutes from the first day, the first on the road home from Dot's, answered or not, and a hold-out at Dot's diner"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
@@ -1468,7 +1468,7 @@ tasks:
     details: "docs/board/cards/RADIO-CALLS-PLACES.md"
 
   - id: RADIO-GOODWILL
-    title: "The radio, goodwill: good turns remembered, prices that fall step by step, first in line, and favours from Dot, Hetty, Marigold and Gasket"
+    title: "The radio, goodwill: good turns remembered, services that fall step by step to nothing, a friend's price on the board, first in line, and favours from Dot, Hetty, Marigold and Gasket"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
@@ -1523,29 +1523,40 @@ tasks:
     details: "docs/board/cards/RADIO-HOME-TIMBER.md"
 
   - id: RADIO-LOOKOUT
-    title: "The radio, marks 1: build a lookout and a beacon by hand at a building spot, and name it"
+    title: "The radio, marks 1: a watchtower (a lookout with its beacon) built by hand, kept by a keeper, warning of riders before they arrive"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "M"
     status: "backlog"
-    needs: [RADIO-GOODS]
+    needs: [RADIO-GOODS, RADIO-CALLS]
     locks: [save-shape, sound-bank]
     details: "docs/board/cards/RADIO-LOOKOUT.md"
 
   - id: RADIO-RIM
-    title: "The radio, marks 2: find the Rim, the cliff nearest Tin Town that a car climbs across the face, build there, and unroll the big map"
+    title: "The radio, marks 2: Dot says why the Rim, the player finds the way up across the face and lights the first watchtower's fire (first slice for Kyle)"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
-    size: "S"
+    size: "M"
     status: "backlog"
     needs: [RADIO-LOOKOUT]
     locks: [sound-bank]
     details: "docs/board/cards/RADIO-RIM.md"
 
+  - id: RADIO-WATCH-LINE
+    title: "The radio, marks 3: the watch line, a warning passed fire to fire, and the Lookout, Mall Knob and Burn Knob as the next links"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-RIM]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-WATCH-LINE.md"
+
   - id: RADIO-OUTPOST-MAST
-    title: "The radio, marks 3: an outpost to save at and a mast that brings farther places into reach"
+    title: "The radio, marks 4: an outpost to save at and a mast that brings farther places into reach"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
@@ -1556,7 +1567,7 @@ tasks:
     details: "docs/board/cards/RADIO-OUTPOST-MAST.md"
 
   - id: RADIO-MARKS-TROUBLE
-    title: "The radio, marks 4: riders round the player's marks, and the Road Rats at Home Ground's fence while the player is out"
+    title: "The radio, marks 5: riders round the player's marks, and the Road Rats at Home Ground's fence while the player is out"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"

@@ -2,12 +2,14 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-**Session:** the radio's trade lane, one Claude cloud session, which goes on to RADIO-WANTS and then RADIO-LOOKOUT.
+**Session:** the radio's trade lane, one Claude cloud session, which goes on to RADIO-WANTS and then, once
+RADIO-CALLS has merged, to RADIO-LOOKOUT, RADIO-RIM and RADIO-WATCH-LINE.
 Kyle reads the one-page summary at the top of `docs/story/the-radio.md` before this card starts.
 
 Kyle, 8 December 2026: a player runs an errand, a box of eggs down to Dot's diner. The design is
 `docs/story/the-radio.md`, section 3.1. This card makes the four goods into loads a player can pack, carry and lose
-on the road. Nothing is bought or sold yet (RADIO-WANTS does that), so nothing here touches pay or the save.
+on the road. Nothing is bought or sold yet (RADIO-WANTS makes the price lists), so nothing here touches pay or the
+save. The loads are also what the first watchtower is built from: the box of parts off a wreck and a drum of fuel.
 
 ## What is settled
 
@@ -26,8 +28,8 @@ on the road. Nothing is bought or sold yet (RADIO-WANTS does that), so nothing h
   Parts: an armed checkpoint of the Road Rats is a tenth likelier to bring somebody while the car carries a box.
 - **Nothing is saved.** Eggs and water are reserved in Home Ground's store and tank while they ride, as Timber Road
   food is reserved, and go back when the outing ends unsold. A box of parts left in a vehicle at the outing's end
-  goes into Home Ground's store as its scrap worth only once RADIO-WANTS has a price for it; until then it is dropped
-  where it lies and is gone, which costs nothing earned.
+  goes into Home Ground's store as 10 scrap, half its set price, once RADIO-WANTS has set prices; until then it is
+  dropped where it lies and is gone, which costs nothing earned. This card names no price.
 - **Behind the switch** `scablands-radio` (`dev`), as well as `story-choices` and, for the Home Ground taps,
   `home-ground`.
 
@@ -51,11 +53,12 @@ line), `src/world/open/open-cues.js`, `src/feature-flags.js`, `src/world/open/ch
 
 ## How this lane works
 
-- Branch `cloud/RADIO-GOODS` from `origin/integration/wasteland`, once the cards it needs have merged. Push that branch when
-  a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's integration session
-  merges after its checks.
+- Branch `cloud/RADIO-GOODS` from `origin/integration/wasteland`, once the cards it needs have merged. Push that
+  branch when a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's
+  integration session merges after its checks.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
-- Write `docs/changes/RADIO-GOODS.md` for each round: what was built, what differs from the card, each check and its result.
+- Write `docs/changes/RADIO-GOODS.md` for each round: what was built, what differs from the card, each check and its
+  result.
 - Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/the-radio.md` first. Never read or write a real player's
   save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never weaken a
   test, never make a world signature again without a reviewed picture.
