@@ -572,10 +572,12 @@ export function mountTalkView(stage, send, controlOptions = () => ({})) {
       root.hidden = !page;
       stage.classList.toggle('in-story-talk', !!page);
       // ARCADE-CABINET-1: the cabinet's page carries its go. The game hands no page while it is paused, and the same
-      // page again after, so the go waits hidden and carries on; any other page ends it.
+      // page again after, so the go waits hidden and carries on; any other page ends it. The launcher puts a go away
+      // itself once its page has gone for good (the outing ended).
       if (page?.cabinet) {
         cabinet ??= mountCabinetScreen(stage, {done: index => current?.cabinet ? send({type: 'select', index}, current) : false});
-        if (page === cabinetPage) cabinet.show();
+        // A go the launcher put away while its talk was gone opens on its start screen again.
+        if (page === cabinetPage && cabinet.phase) cabinet.show();
         else cabinet.start(page.cabinet);
         cabinetPage = page;
         root.hidden = true;

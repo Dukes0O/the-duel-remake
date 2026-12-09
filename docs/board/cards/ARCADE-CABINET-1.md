@@ -75,7 +75,8 @@ down out of the dark on bikes and buggies, each heading for one section of the w
   (`arcade.high-score`). None plays while the game is muted or paused. Paying in the shed uses the open land's
   existing `open.scrap.paid`.
 - **Controls.** Left and right arrows, or A and D, move the cart. Space or F fires, and holding it keeps firing.
-  Escape leaves the go and returns to Tin Town, and the score so far still counts; P pauses and M mutes, as everywhere.
+  Escape leaves the go and returns to Tin Town, and the score so far still counts; P pauses the whole game; M mutes the
+  cabinet and its game (out in Tin Town M opens the map, so the cabinet keeps it during a go).
   The joystick comes later through the same keys (the stick as the arrows, the buttons as Space and F), as
   `docs/ARCADE.md` says.
 
@@ -126,9 +127,10 @@ contract, the way to add a game and the checks every game passes are in `docs/AR
   and whether the sound is muted. The cabinet keeps the keyboard and passes keys to the frame, so the window never
   loses focus (losing it pauses the whole game). The game sends `ready`, its score as it changes, and `over` with the
   final score; the cabinet then shows the board with the new row flashing and returns the player to Tin Town.
-- Escape always returns the player to Tin Town: before the go, the paid go waits in the cabinet; during a go, the last
-  score sent counts. P pauses the whole game and the cabinet pauses the frame with it; M mutes, and the cabinet tells
-  the frame.
+- Escape always returns the player to Tin Town: before the go, the go's scrap comes back at once (second review: a go
+  left waiting in the cabinet was lost when the outing ended); during a go, the last score sent counts. A game that will
+  not start gives the scrap back too. P pauses the whole game and the cabinet pauses the frame with it; M mutes the
+  cabinet, and the cabinet tells the frame.
 - The cabinet keeps the high-score boards, one for each game under the game's own key. A game keeps no storage and
   makes no network request. Libraries: only those already in the repository.
 - `tools/test-arcade-games.mjs` checks every registry line and folder against the contract without a browser, and the

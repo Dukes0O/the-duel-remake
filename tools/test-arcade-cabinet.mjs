@@ -10,7 +10,8 @@ import {BANNER_SECONDS, CART, EXTRA_CART_EVERY, FIELD, FIREPOT, PATCH_PLANKS, PL
 import {EVENT_CUES, SOUNDS, drawGo} from '../arcade/games/hold-the-wall/screen.js';
 import {ARCADE_GAMES, arcadeGame, gamePage} from '../arcade/registry.js';
 import {createCabinetLink, readAddress} from '../arcade/kit/cabinet-link.js';
-import {BOARD_ROWS, STARTING_PEOPLE, boardKey, canPay, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
+import {startGamePage} from '../arcade/kit/page.js';
+import {BOARD_ROWS, STARTING_PEOPLE, backLine, boardKey, canPay, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
   readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard} from '../src/arcade/cabinet-rule.js';
 import {ARCADE_SWITCH, CABINET_SCENE, arcadePart, atCabinet, cabinetScene} from '../src/world/open/parts/arcade.js';
 import {CABINETS, FACING, UPRIGHT, placeCabinet} from '../src/world/open/arcade-place.js';
@@ -23,7 +24,7 @@ import {forgePosts} from '../src/world/open/content/people-forge.js';
 import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
 import {startTalk, talkScreen, validateTalkScene} from '../src/story/talk.js';
 import {CABINET_CUES} from '../src/arcade/cabinet-sound.js';
-import {GAME_KEYS, LEFT, PLAYED, gameAddress} from '../src/arcade/cabinet-screen.js';
+import {GAME_KEYS, LEFT, MUTE_KEY, PLAYED, READY_SECONDS, gameAddress, mountCabinetScreen} from '../src/arcade/cabinet-screen.js';
 import {SCREEN, drawAttract, drawBoard, drawNotice, drawStart} from '../src/arcade/cabinet-draw.js';
 
 const GAME = arcadeGame('hold-the-wall');
@@ -355,7 +356,7 @@ const raider = (go, kind, x, y) => {
   check(rich.scrap === 15 && rich.journal.length === 1, 'holding F never pays twice');
   // The land stands still while the launcher is up, and hears how it closed on its next step.
   rich.step(chose(1));
-  check(rich.state.credits[GAME.id] == null && rich.state.showing == null && rich.state.played === 1, 'the go is played');
+  check(rich.state.showing == null && rich.state.played === 1 && rich.scrap === 15, 'the go is played, and its scrap stays paid');
   rich.step();
   rich.step({interact: true});
   const second = rich.step();
@@ -377,26 +378,38 @@ const raider = (go, kind, x, y) => {
   const broke = rich.step({interact: true});
   check(rich.scrap === 5 && broke.requests.find(r => r.type === 'say')?.text === shortLine(5, 10), 'and with 5 left, the sentence again');
 
-  // A go waits in its cabinet, and opens later without a second payment, when: another talk pushed it off the screen;
-  // the player left the launcher before the go started; the talk closed without a choice; or the game dropped the
-  // talk without a word.
+  // A go that never starts gives its scrap back at once, so nothing paid waits in a cabinet when an outing ends: when
+  // another talk pushed it off the screen; the player left the launcher before the go started, or the game would not
+  // start; the talk closed without a choice; or the game dropped the talk without a word.
   for (const [why, events] of [['pushed off the screen', [{type: 'openTalkSkipped', scene: CABINET_SCENE}]],
     ['left before it started', chose(1, 'back').jobEvents], ['closed without a choice', [{type: 'openTalkClosed', scene: CABINET_SCENE}]],
     ['dropped without a word', null]]) {
-    const waiting = cabinet(30);
-    waiting.step();
-    waiting.step({interact: true});
-    waiting.step();
-    check(waiting.state.showing?.go === 1, why + ': the launcher was asked for');
-    if (events) waiting.step({jobEvents: events});
-    else for (let i = 0; i < 2; i++) waiting.step();
-    check(waiting.state.credits[GAME.id] === 1 && waiting.state.showing == null && /your go/.test(waiting.state.prompt) &&
-      !waiting.state.played, why + ': the go waits in the cabinet');
-    waiting.step();
-    const again = waiting.step({interact: true});
-    check(again.requests.find(r => r.type === 'talk')?.scene.cabinet.go === 1 && waiting.scrap === 20,
-      why + ': it opens on the next press, unpaid');
+    const left = cabinet(30);
+    left.step();
+    left.step({interact: true});
+    left.step();
+    check(left.state.showing?.go === 1 && left.scrap === 20, why + ': the launcher was asked for, and the go paid');
+    const outs = [];
+    if (events) outs.push(left.step({jobEvents: events}));
+    else for (let i = 0; i < 2; i++) outs.push(left.step());
+    left.step();
+    check(left.scrap === 30 && left.journal.filter(change => change.choiceId === 'arcade/go/1/refund').length === 1 &&
+      left.state.showing == null && !left.state.played && /for 10 scrap/.test(left.state.prompt), why + ': the scrap comes back, once');
+    check(outs.some(out => out.requests.some(r => r.type === 'say' && r.text === backLine(10))), why + ': with a plain sentence');
+    for (let i = 0; i < 3; i++) left.step();
+    check(left.scrap === 30, why + ': and never twice');
+    left.step({interact: true});
+    const again = left.step();
+    check(again.requests.find(r => r.type === 'talk')?.scene.cabinet.go === 2 && left.scrap === 20,
+      why + ': the next press pays for a new go');
   }
+  equal(backLine(10), 'Your 10 scrap drops back out of the cabinet.', 'the sentence says what came back');
+  // The player who pays and steps away in the same moment still gets the launcher.
+  const away = cabinet(30);
+  away.step();
+  away.step({interact: true});
+  const moved = away.step({fighter: {position: {x: CABINET.use.x + 4, z: CABINET.use.z}}});
+  check(moved.requests.find(r => r.type === 'talk')?.scene.cabinet.go === 1, 'a paid go opens even a step away from the cabinet');
 
   // From the car, or from outside the shed's wall, F does nothing at the cabinet.
   const car = cabinet(30);
@@ -440,7 +453,7 @@ const raider = (go, kind, x, y) => {
   equal(readAddress(''), {initials: 'AAA', high: 0, seed: 1, muted: false}, 'a page opened alone plays with plain defaults');
   equal(readAddress('?initials=<b>&high=-5&seed=99999999999&muted=yes'), {initials: 'AAA', high: 0, seed: 1, muted: false},
     'and anything else in the address is read as the defaults');
-  equal(GAME_KEYS, ['KeyP', 'KeyM'], 'during a go, P and M stay with the whole game');
+  equal([GAME_KEYS, MUTE_KEY], [['KeyP'], 'KeyM'], 'during a go P stays with the whole game, and M mutes the cabinet');
   // The link: ready once, the score when it changes, over once, and nothing after it; it hears only its own cabinet.
   const sent = [], heard = [];
   const listeners = {};
@@ -472,7 +485,7 @@ const raider = (go, kind, x, y) => {
   check(drawAttract(ctx, startingBoard(GAME), 1, GAME) === 'title' && drawAttract(ctx, startingBoard(GAME), 7, GAME) === 'board',
     'between goes the cabinet shows its title page, then its board');
   drawBoard(ctx, startingBoard(GAME), {highlight: 2, game: GAME, foot: ['A NEW HIGH SCORE!', 'FIRE: BACK TO TIN TOWN']});
-  drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR GO WAITS IN IT']);
+  drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR SCRAP COMES BACK']);
   check(fills > 2000 && SCREEN.width === FIELD.width && SCREEN.height === FIELD.height, 'the launcher\'s screens draw, on the game\'s size');
   check(Object.values(EVENT_CUES).every(cue => SOUNDS[cue]) && !Object.keys(SOUNDS).some(cue => CABINET_CUES[cue]),
     'the game\'s events play its own beeps, apart from the cabinet\'s');
@@ -489,9 +502,131 @@ const raider = (go, kind, x, y) => {
   equal([placed.room.use, placed.room.halfX, placed.room.halfZ, placed.heading],
     [[-1.2, 1.4 - UPRIGHT.stand], UPRIGHT.width / 2, UPRIGHT.depth / 2, FACING.north.heading], 'a cabinet facing north');
   check(atCabinet(placed.use, [CABINET, placed]) === placed && atCabinet(CABINET.use, [CABINET, placed]) === CABINET,
-    'and the player plays the cabinet whose front they stand at');
+    'and the player plays the cabinet whose front the player stands at');
   check(placeCabinet({...second, house: 'nowhere'}) === null && placeCabinet({...second, facing: 'up'}) === null,
     'a line with no such building or facing places no cabinet');
+}
+
+// 14. The launcher itself, on a stand-in page: the keys it keeps, the keys it lets go, a pause while the game is still
+// opening, and a go put away when its outing ends (the second review's findings).
+{
+  const origin = 'http://127.0.0.1:5175';
+  let now = 0, nextFrame = 1;
+  const frames = new Map(), listeners = {}, posted = [], dispatched = [];
+  const gameWin = {postMessage: message => posted.push(message), dispatchEvent: event => dispatched.push(event),
+    KeyboardEvent: class { constructor(type, init) { Object.assign(this, {type}, init); } }};
+  const win = {location: {origin}, performance: {now: () => now},
+    addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: type => { delete listeners[type]; },
+    requestAnimationFrame: fn => { frames.set(nextFrame, fn); return nextFrame++; }, cancelAnimationFrame: id => frames.delete(id)};
+  const node = tag => {
+    const made = {tag, style: {}, dataset: {}, children: [], hidden: false, isConnected: false, parent: null,
+      append(...kids) { for (const kid of kids) Object.assign(kid, {isConnected: true, parent: made}) && made.children.push(kid); },
+      setAttribute() {}, remove() { made.isConnected = false; if (made.parent) made.parent.children = made.parent.children.filter(kid => kid !== made); },
+      getContext: () => ({fillRect() {}, set fillStyle(colour) {}})};
+    if (tag === 'iframe') made.contentWindow = gameWin;
+    return made;
+  };
+  const doc = {createElement: node, defaultView: win, hidden: false};
+  const overlay = {dataset: {paused: 'false', muted: 'false'}};
+  const stage = Object.assign(node('div'), {ownerDocument: doc, querySelector: () => overlay});
+  const tick = (count = 1) => { for (let i = 0; i < count; i++) { now += 1000 / 60; const due = [...frames.values()]; frames.clear(); for (const fn of due) fn(now); } };
+  let stopped = 0;
+  const press = (code, type = 'keydown', extra = {}) => ({type, code, key: code, repeat: false, ctrlKey: false, metaKey: false,
+    altKey: false, preventDefault() {}, stopImmediatePropagation() { stopped++; }, ...extra});
+  const done = [];
+  const launcher = mountCabinetScreen(stage, {storage: null, done: index => { done.push(index); return true; }});
+  const say = data => listeners.message({source: gameWin, origin, data});
+  const begin = () => {
+    launcher.start({game: GAME.id, go: 1, seed: 7, price: 10, initials: 'KYL'});
+    launcher.key(press('Space'));
+    return launcher.frame;
+  };
+  // A pause while the game's page is still opening is said again once the game is ready.
+  begin();
+  check(launcher.phase === 'loading' && launcher.frame?.src.includes('initials=KYL'), 'Space opens the game in its frame');
+  overlay.dataset.paused = 'true';
+  launcher.hide();
+  posted.length = 0;
+  say({arcade: 'ready'});
+  check(launcher.phase === 'play' && posted.some(m => m.arcade === 'pause') && posted.some(m => m.arcade === 'muted'),
+    'a game that becomes ready behind the pause is told to pause, and whether it is muted');
+  tick(40);
+  check(launcher.phase === 'play' && launcher.frame, 'and its go waits behind the pause');
+  overlay.dataset.paused = 'false';
+  posted.length = 0;
+  launcher.show();
+  tick();
+  check(posted.some(m => m.arcade === 'resume') && posted.some(m => m.arcade === 'muted' && m.muted === false),
+    'back from the pause, the game is told to carry on, with its sound');
+  // M mutes the cabinet and never reaches the game or the land, where M opens the map.
+  dispatched.length = 0; posted.length = 0; stopped = 0;
+  check(launcher.key(press(MUTE_KEY)) && launcher.muted && stopped === 1 && !dispatched.length, 'M mutes the cabinet, and goes no further');
+  tick();
+  check(posted.some(m => m.arcade === 'muted' && m.muted === true), 'and the game hears that it is muted');
+  launcher.key(press(MUTE_KEY, 'keyup'));
+  launcher.key(press(MUTE_KEY));
+  check(!launcher.muted, 'pressed again, it is heard again');
+  // P stays with the whole game, which pauses; the game never sees it.
+  stopped = 0;
+  check(launcher.key(press('KeyP')) && stopped === 0 && !dispatched.length, 'P goes on to the whole game, not to the frame');
+  // A key let go with Ctrl down is still let go in the game.
+  launcher.key(press('ArrowLeft'));
+  launcher.key(press('ArrowLeft', 'keyup', {ctrlKey: true}));
+  check(dispatched.map(event => event.type + ' ' + event.code).join() === 'keydown ArrowLeft,keyup ArrowLeft',
+    'a key let go with Ctrl down is let go in the game');
+  check(!launcher.key(press('KeyS', 'keydown', {ctrlKey: true})), 'a key pressed with Ctrl stays with the whole game');
+  // Escape ends the go; its repeats are kept from the shed, but a fresh press is the player's again.
+  say({arcade: 'score', score: 120});
+  launcher.key(press('Escape'));
+  check(launcher.phase === 'done', 'Escape during the go ends it');
+  tick();
+  equal(done, [PLAYED], 'and the go counts as played');
+  stopped = 0;
+  check(launcher.key(press('Escape', 'keydown', {repeat: true})) && stopped === 1, 'the held Escape\'s repeats stay with the cabinet');
+  launcher.hide();
+  tick();
+  check(launcher.phase === null && !launcher.frame, 'once its talk is gone, the ended go is put away');
+  check(!launcher.key(press('Escape')), 'a fresh Escape, its key-up missed, is the player\'s again');
+  // A go whose talk went away while the whole game is not paused (its outing ended) is put away with its frame.
+  begin();
+  say({arcade: 'ready'});
+  launcher.hide();
+  tick(29);
+  check(launcher.phase === 'play', 'a talk away for a moment keeps its go');
+  tick(2);
+  check(launcher.phase === null && !launcher.frame, 'a talk gone with its outing takes the game away with it');
+  // A game that never says ready: the go is closed after READY_SECONDS and its scrap comes back.
+  done.length = 0;
+  begin();
+  tick(Math.ceil(READY_SECONDS * 60) + 2);
+  check(launcher.phase === 'broken' && !launcher.frame, 'a game that never says ready is closed');
+  tick(4 * 60);
+  equal(done, [LEFT], 'and the go is left, so its scrap comes back');
+  launcher.dispose();
+  check(!listeners.message, 'the launcher stops listening when it is let go');
+
+  // The game's side: a key already down when the go opened reaches the game as repeats, and counts as held.
+  const on = {}, steps = [];
+  let drawn = null;
+  const style = () => ({});
+  const pageWin = {location: {origin, search: ''}, postMessage() {}, addEventListener: (type, fn) => { on[type] = fn; },
+    requestAnimationFrame: fn => { drawn = fn; },
+    document: {documentElement: {style: style()}, body: {style: style(), append() {}},
+      createElement: () => ({style: style(), getContext: () => ({})})}};
+  pageWin.parent = pageWin;
+  startGamePage({win: pageWin, width: 224, height: 288, begin: () => ({}), draw() {},
+    step: (state, keys) => { steps.push([[...keys.held], [...keys.pressed]]); return state; }});
+  const keyEvent = (type, code, repeat) => ({type, code, repeat, preventDefault() {}});
+  on.keydown(keyEvent('keydown', 'ArrowLeft', true));
+  drawn(0); drawn(1000 / 60 + 1);
+  equal(steps.at(-1), [['ArrowLeft'], []], 'a key held from before the go counts as held, not as a fresh press');
+  on.keydown(keyEvent('keydown', 'Space', false));
+  drawn(2000 / 60 + 2);
+  equal(steps.at(-1), [['ArrowLeft', 'Space'], ['Space']], 'a fresh press is both');
+  on.keyup(keyEvent('keyup', 'ArrowLeft', false));
+  on.blur();
+  drawn(3000 / 60 + 3);
+  equal(steps.at(-1), [[], []], 'and a key let go, or the window lost, lets go');
 }
 
 console.log(`Arcade cabinet: ${checks} checks passed.`);

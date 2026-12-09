@@ -26,8 +26,10 @@ record.start = () => {
   record.said.length = 0;
   launcher.start({game: game?.id ?? '', go: ++go, seed: 7, price: game?.price ?? 0, initials: 'TST'});
 };
-record.pause = () => launcher.hide();
-record.resume = () => launcher.show();
+// As the whole game does: the overlay says it is paused, and the talk goes away until it comes back.
+const overlay = document.querySelector('#overlay');
+record.pause = () => { overlay.dataset.paused = 'true'; launcher.hide(); };
+record.resume = () => { overlay.dataset.paused = 'false'; launcher.show(); };
 record.phase = () => launcher.phase;
 record.frame = () => launcher.frame;
 record.start();

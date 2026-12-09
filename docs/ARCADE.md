@@ -42,7 +42,8 @@ and its sound on.
 **Keys.** The game reads the keyboard with `keydown` and `keyup` listeners on its own `window`, by `event.code`. The
 cabinet keeps the keyboard itself and passes every key to the game as the same two events, so the game never needs the
 keyboard's focus or the mouse. During a go, Escape, `P` and `M` belong to the cabinet and never reach the game: Escape
-leaves, `P` pauses and `M` mutes. A game is complete on the keyboard: everything in it, from the start of a go to its end, is
+leaves, `P` pauses the whole game, and `M` mutes the cabinet and its game until it is pressed again (out in Tin Town `M`
+opens the map, so the cabinet keeps it). A game is complete on the keyboard: everything in it, from the start of a go to its end, is
 reached with keys. The joystick comes later (25 December) through the same keys: the cabinet will pass the stick as
 the arrow keys and the buttons as Space and `F`, so a game that answers the arrows, Space and `F` needs no change.
 
@@ -57,11 +58,12 @@ A score is a whole number from 0 to 999,999. The cabinet sends the game `{arcade
 (the whole game paused, or the window lost) and `{arcade: 'muted', muted}`. While paused, a game's picture holds still
 and its time stands still.
 
-**Leaving.** Escape always returns the player to Tin Town. Before the go starts, Escape leaves the paid go waiting in
-the cabinet, and the next press of the use key opens it without a second payment. During a go, Escape closes the game
+**Leaving.** Escape always returns the player to Tin Town. Before the go starts, Escape gives the go's scrap back, at
+once, and the next press of the use key pays for a new go. Nothing paid waits in a cabinet, so nothing is lost when an
+outing ends. During a go, Escape closes the game
 at once and the go's last score goes on the board if it earns a place. After `over`, the cabinet shows the board with
 the new row flashing, and fire or Escape returns the player to Tin Town. If a game has not sent `ready` within ten
-seconds, the cabinet says so, closes it and keeps the go waiting.
+seconds, the cabinet says so, closes it and gives the scrap back.
 
 **The board.** The cabinet keeps each game's high-score board: eight rows of initials and a score, starting with Tin
 Town's people from the line's best score down, kept in the browser's game storage under the game's own key

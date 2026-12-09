@@ -8,8 +8,8 @@
 // window never loses its focus (losing it pauses the whole game). Escape always returns the player to Tin Town.
 // When the game says the go is over, the launcher puts the score on the game's board and shows the board.
 //
-// `done(index)` closes the talk: 0 when the go was played, 1 when the player left before it started, so the paid go
-// waits in the cabinet. The boards are kept in the browser's game storage under each game's own key
+// `done(index)` closes the talk: 0 when the go was played, 1 when the player left before it started, so the open land
+// gives the go's scrap back. The boards are kept in the browser's game storage under each game's own key
 // (src/arcade/cabinet-rule.js), in no player's profile.
 import {arcadeGame, gamePage} from '../../arcade/registry.js';
 import {INITIALS, LETTERS, cleanInitials, cleanScore, placeFor, readBoard, stepLetter, withScore,
@@ -18,15 +18,19 @@ import {createCabinetSound} from './cabinet-sound.js';
 import {COLOURS, SCREEN, drawBoard, drawNotice, drawStart} from './cabinet-draw.js';
 import {pad} from '../../arcade/kit/letters.js';
 
-// A game that has not said `ready` in this long is closed, and the go waits in the cabinet.
+// A game that has not said `ready` in this long is closed, and the go's scrap comes back.
 export const READY_SECONDS = 10;
 const BOARD_SECONDS = 8, BROKEN_SECONDS = 3, BOARD_GRACE = 1;
+// Frames the talk may be away while the whole game is not paused before the go counts as gone with its outing.
+const AWAY_FRAMES = 30;
 export const PLAYED = 0, LEFT = 1;
 // On the start screen F is a letter, so Space and Enter start. On the board, F steps back too.
 const START_KEYS = ['Space', 'Enter', 'NumpadEnter'];
 const BOARD_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyF'];
-// During a go these stay with the whole game and never reach the frame: P pauses and M mutes.
-export const GAME_KEYS = Object.freeze(['KeyP', 'KeyM']);
+// During a go P stays with the whole game, which pauses, and never reaches the frame. M mutes the cabinet: out in the
+// land M opens the map, so the cabinet keeps it.
+export const GAME_KEYS = Object.freeze(['KeyP']);
+export const MUTE_KEY = 'KeyM';
 const browserStorage = win => { try { return win?.localStorage ?? null; } catch { return null; } };
 const base = () => import.meta.env?.BASE_URL ?? '/';
 
@@ -65,11 +69,13 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
   const owner = make('p', {margin: '0', color: '#cfc4ad', fontSize: '1.7vh', letterSpacing: '.1vh', fontFamily: 'inherit'});
   root.append(marquee, bezel, owner);
   const ctx = canvas.getContext('2d');
-  const audible = () => overlay().muted !== 'true' && overlay().paused !== 'true';
+  // M at the cabinet mutes the cabinet and its games until it is pressed again, for as long as the game runs.
+  let cabinetMuted = false;
+  const audible = () => !cabinetMuted && overlay().muted !== 'true' && overlay().paused !== 'true';
   const sound = createCabinetSound(win, audible);
   // Keys passed down to the game and still held there, so they can be let go when the game is put away.
   const passed = new Set();
-  let run = null, frame = null, tick = 0, last = 0, shown = false, escapeHeld = false;
+  let run = null, frame = null, tick = 0, last = 0, shown = false, escapeHeld = false, away = 0, awayFrames = 0;
 
   function start(cabinet) {
     stop();
@@ -156,7 +162,13 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     if (!run || !frame || event.source !== frame.contentWindow || event.origin !== win.location.origin) return;
     const data = event.data;
     if (!data || typeof data !== 'object') return;
-    if (data.arcade === 'ready' && run.phase === 'loading') run.phase = 'play';
+    if (data.arcade === 'ready' && run.phase === 'loading') {
+      run.phase = 'play';
+      // A pause or mute sent while the page was still opening may have reached its blank first page: say both again.
+      run.muted = !audible();
+      post({arcade: 'muted', muted: run.muted});
+      if (!shown) post({arcade: 'pause'});
+    }
     else if (data.arcade === 'score' && run.phase === 'play') run.score = cleanScore(data.score);
     else if (data.arcade === 'over' && (run.phase === 'play' || run.phase === 'loading')) over(data.score);
   }
@@ -173,10 +185,28 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     post({arcade: 'pause'});
     root.hidden = true;
     root.style.display = 'none';
+    awayFrames = 0;
+    if (run && !away) away = win.requestAnimationFrame(watchAway);
+  }
+
+  // While its talk is away, the launcher watches the whole game. A pause keeps the go waiting. A go that has ended, or
+  // a talk gone for AWAY_FRAMES frames while the game is not paused (its outing ended), puts the game away for good.
+  function watchAway() {
+    away = 0;
+    if (shown || !run) return;
+    awayFrames = overlay().paused === 'true' ? 0 : awayFrames + 1;
+    if (run.phase === 'done' || awayFrames >= AWAY_FRAMES) return stop();
+    away = win.requestAnimationFrame(watchAway);
+  }
+
+  function unwatch() {
+    if (away) win.cancelAnimationFrame(away);
+    away = 0;
   }
 
   function show() {
     if (!run || shown) return;
+    unwatch();
     shown = true;
     root.hidden = false;
     root.style.display = 'flex';
@@ -187,6 +217,7 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
 
   function stop() {
     hide();
+    unwatch();
     closeGame();
     run = null;
   }
@@ -195,7 +226,7 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     if (run.phase === 'done') return;
     if (run.phase === 'start') return drawStart(ctx, {game: run.game, letters: run.letters, at: run.at, seconds: run.seconds});
     if (run.phase === 'loading') return drawNotice(ctx, ['STARTING ' + run.game.title.toUpperCase()], run.seconds);
-    if (run.phase === 'broken') return drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR GO WAITS IN IT'], run.seconds);
+    if (run.phase === 'broken') return drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR SCRAP COMES BACK'], run.seconds);
     if (run.phase === 'board') drawBoard(ctx, run.board, {highlight: run.highlight, seconds: run.seconds, game: run.game,
       foot: [run.highlight === 0 ? 'A NEW HIGH SCORE!' : run.highlight > 0 ? 'YOU MADE THE BOARD!' :
         'YOUR SCORE ' + pad(run.score), 'FIRE: BACK TO TIN TOWN']});
@@ -253,19 +284,31 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
 
   // Every key while the launcher is up. Returns true when the talk underneath must not see the key.
   function key(event) {
-    // An Escape that closed the cabinet may still be held: its repeats must not pause the game in the shed.
+    // An Escape that closed the cabinet may still be held: its repeats must not pause the game in the shed. A fresh
+    // press is the player's again, even if the key-up was missed while the window was away.
     if (escapeHeld && event.code === 'Escape') {
-      if (event.type === 'keyup') escapeHeld = false;
-      else swallow(event);
-      return true;
+      if (event.type === 'keyup') {
+        escapeHeld = false;
+        return true;
+      }
+      if (event.repeat) {
+        swallow(event);
+        return true;
+      }
+      escapeHeld = false;
     }
-    if (!run || !shown || event.ctrlKey || event.metaKey || event.altKey) return false;
     const down = event.type === 'keydown';
+    // A key let go with Ctrl, Alt or the system key down still reaches a game that was holding it.
+    if (!run || !shown || (down && (event.ctrlKey || event.metaKey || event.altKey))) return false;
     if (run.phase === 'play' || run.phase === 'loading') {
       if (GAME_KEYS.includes(event.code)) return true;
       swallow(event);
       if (event.code === 'Escape') {
         if (down && !event.repeat) escape();
+        return true;
+      }
+      if (event.code === MUTE_KEY) {
+        if (down && !event.repeat) cabinetMuted = !cabinetMuted;
         return true;
       }
       if (down) passed.add(event.code);
@@ -289,6 +332,7 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     get isOpen() { return !!run && shown; },
     get phase() { return run?.phase ?? null; },
     get frame() { return frame; },
+    get muted() { return cabinetMuted; },
     start, show, hide, stop, key,
     dispose() {
       stop();

@@ -32,9 +32,10 @@ export function startGamePage({win = globalThis.window, width, height, stepSecon
   win.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
-    if (event.repeat) return;
+    // A key already down when the go opened, or after a pause, reaches the game only as repeats: it counts as held,
+    // but not as a fresh press.
     held.add(event.code);
-    pressed.add(event.code);
+    if (!event.repeat) pressed.add(event.code);
   });
   win.addEventListener('keyup', event => held.delete(event.code));
   // Alone in a tab, a key let go in another window never comes back up here.

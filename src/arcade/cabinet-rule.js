@@ -29,6 +29,11 @@ export function startingBoard(game) {
 }
 
 // "A go on the cabinet costs 10 scrap. You have 4, so you need 6 more."
+// The sentence when a go that never started gives its scrap back.
+export function backLine(paid) {
+  return `Your ${Math.max(0, Math.floor(Number(paid) || 0))} scrap drops back out of the cabinet.`;
+}
+
 export function shortLine(scrap, price) {
   const have = Math.max(0, Math.floor(Number(scrap) || 0));
   const need = price - have;

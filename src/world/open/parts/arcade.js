@@ -7,13 +7,14 @@
 // the cabinet's launcher opens as a talk that fills the screen (src/story/talk-view.js hands it to
 // src/arcade/cabinet-screen.js), so the land and the player stand still while it is up.
 //
-// A go that was paid for is the player's until it is played. If another talk takes the screen on that tick, if the
-// player leaves the launcher before the go starts, or if the game drops the talk without a word, the go stays in its
-// cabinet and opens at the next press of the use key, without a second payment. The high-score boards are not kept
-// here: the launcher keeps each game's under its own key (src/arcade/cabinet-rule.js).
+// A go that was paid for and never started gives its scrap back at once, by the same scrap effect: when another talk
+// takes the screen on that tick, when the player leaves the launcher before the go starts, when the game will not
+// start, or when the talk ends without a word. Nothing paid waits in a cabinet, so nothing is lost when an outing
+// ends. The high-score boards are not kept here: the launcher keeps each game's under its own key
+// (src/arcade/cabinet-rule.js).
 import {controlKey} from '../../../control-text.js';
 import {arcadeGame} from '../../../../arcade/registry.js';
-import {canPay, initialsFrom, payChoice, shortLine} from '../../../arcade/cabinet-rule.js';
+import {backLine, canPay, initialsFrom, payChoice, shortLine} from '../../../arcade/cabinet-rule.js';
 import {CABINETS} from '../arcade-place.js';
 import {roomAt} from '../building-rule.js';
 
@@ -46,7 +47,7 @@ export function cabinetScene(world, count, game, initials = 'AAA') {
   return {id: CABINET_SCENE, title: game.title, lines: [], walking: false,
     cabinet: {game: game.id, go: count, seed: goSeed(world, count), price: game.price, initials},
     choices: [{id: CABINET_SCENE + '/' + count + '/done', words: 'Step back from the cabinet.'},
-      {id: CABINET_SCENE + '/' + count + '/back', words: 'Leave the go in the cabinet for later.'}]};
+      {id: CABINET_SCENE + '/' + count + '/back', words: 'Take your scrap back.'}]};
 }
 
 function nextCount(state, world) {
@@ -61,11 +62,16 @@ export const arcadePart = {
   id: 'arcade',
   step(previous, {world, view, changes = [], events = []}) {
     if (!arcadeOn(view)) return;
-    const state = {...previous, on: true, credits: {...previous.credits}}, choices = [], requests = [];
+    const state = {...previous, on: true}, choices = [], requests = [];
     if (!state.solids) {
       requests.push({type: 'solids', id: CABINET_SCENE, solids: CABINETS.map(cabinet => cabinet.solid)});
       state.solids = true;
     }
+    // A go that never started: its scrap goes back, once, under the payment's own id.
+    const giveBack = go => {
+      if (go.paid > 0) choices.push({id: go.id + '/refund', effects: [{type: 'scrap', by: go.paid}]});
+      requests.push(say('back', backLine(go.paid)));
+    };
     // What became of the launcher asked for on an earlier tick the land moved.
     let held = !!previous.held, heard = false;
     for (const event of view.jobEvents ?? []) {
@@ -73,45 +79,43 @@ export const arcadePart = {
       heard = true;
       // The use key that closed the launcher (a pad's button can be both) must be let go before it pays again.
       held = true;
-      if (!state.showing) continue;
-      if (event.type === 'talkChoice' && !String(event.id ?? '').endsWith('/back')) {
-        if (state.credits[state.showing.game] === state.showing.go) delete state.credits[state.showing.game];
-        state.played = (state.played ?? 0) + 1;
-      }
-      if (['talkChoice', 'openTalkClosed', 'openTalkSkipped'].includes(event.type)) state.showing = null;
+      if (!state.showing || !['talkChoice', 'openTalkClosed', 'openTalkSkipped'].includes(event.type)) continue;
+      if (event.type === 'talkChoice' && !String(event.id ?? '').endsWith('/back')) state.played = (state.played ?? 0) + 1;
+      else giveBack(state.showing);
+      state.showing = null;
     }
     if (state.showing && !heard) {
       const unheard = (state.showing.unheard ?? 0) + 1;
-      state.showing = unheard >= UNHEARD_STEPS ? null : {...state.showing, unheard};
+      if (unheard < UNHEARD_STEPS) state.showing = {...state.showing, unheard};
+      else {
+        giveBack(state.showing);
+        state.showing = null;
+      }
     }
-    // The go paid for on the tick before. A price that fell short is given back (it cannot, as canPay checks first).
-    let paidNow = null;
+    // The go paid for on the tick before opens its launcher. A price that fell short is given back (it cannot, as
+    // canPay checks first).
     if (state.paying) {
       const {id, go, game: paidFor} = state.paying;
       const receipt = changes.find(change => change.choiceId === id && change.type === 'scrap');
+      const paidGame = arcadeGame(paidFor);
       state.paying = null;
       if (receipt?.owed) {
         const taken = receipt.before - receipt.after;
         if (taken) choices.push({id: id + '/refund', effects: [{type: 'scrap', by: taken}]});
-        requests.push(say('short', shortLine(receipt.before, arcadeGame(paidFor)?.price ?? 0)));
+        requests.push(say('short', shortLine(receipt.before, paidGame?.price ?? 0)));
       } else if (receipt) {
-        state.credits[paidFor] = go;
-        paidNow = paidFor;
+        state.showing = {game: paidFor, go, id, paid: receipt.before - receipt.after};
         requests.push(cue('open.scrap.paid'));
+        if (paidGame) requests.push({type: 'talk', id: CABINET_SCENE, speaker: 'you', radio: true, threadPriority: true,
+          scene: cabinetScene(world, go, paidGame, initialsFrom(view.playerName))});
       }
     }
     const feet = view.onFoot ? view.fighter?.position ?? view.player?.position : null;
     const cabinet = atCabinet(feet);
     const game = cabinet ? arcadeGame(cabinet.game) : null;
-    const owed = game ? state.credits[game.id] ?? null : null;
     const pressed = !!view.interact && !held && !events.some(event => event.type === 'routineInteraction');
     state.held = !!view.interact;
-    if (game && owed != null && !state.showing && (pressed || paidNow === game.id)) {
-      // The launcher opens on the go that was paid for at this cabinet.
-      state.showing = {game: game.id, go: owed};
-      requests.push({type: 'talk', id: CABINET_SCENE, speaker: 'you', radio: true, threadPriority: true,
-        scene: cabinetScene(world, owed, game, initialsFrom(view.playerName))});
-    } else if (game && pressed && owed == null && !state.showing && !state.paying) {
+    if (game && pressed && !state.showing && !state.paying) {
       if (!canPay(world.scrap, game.price)) requests.push(say('short', shortLine(world.scrap, game.price)));
       else {
         state.count = nextCount(state, world);
@@ -120,9 +124,8 @@ export const arcadePart = {
         state.paying = {id: choice.id, go: state.count, game: game.id};
       }
     }
-    state.prompt = game && !state.showing && !state.paying ? (owed != null
-      ? `Press ${controlKey('play', 'interact')} to play your go of ${game.title}.`
-      : `Press ${controlKey('play', 'interact')} to play ${game.title} for ${game.price} scrap.`) : '';
+    state.prompt = game && !state.showing && !state.paying ?
+      `Press ${controlKey('play', 'interact')} to play ${game.title} for ${game.price} scrap.` : '';
     return {state, choices, requests};
   },
 };
