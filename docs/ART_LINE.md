@@ -1551,7 +1551,7 @@ which these entries keep.
 - **When a person is finished.** At 95% as the player sees that person (Kyle, 6 December 2026), judged at talk
   distance (about 2.8 m from the head) and at 8 m by an independent judge who did not build the body, on one scale
   for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those
-  distances. Every round's sheet and score is in `docs/board/looks/people-night-2-*/`.
+  distances. Every round's score and the last sheet are in `docs/board/looks/people-night-2-*/`.
 
 ### A new face on an old shared figure (MARIGOLD-FACE, 8 December 2026)
 

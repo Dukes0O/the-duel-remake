@@ -18,8 +18,8 @@ const read = path => readFileSync(new URL(path, root));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const catalog = JSON.parse(read('tools/audio/catalog.json'));
 
-// The card's line list is the exact recording/subtitle contract (14.11).
-const design = String(read('docs/changes/LESSONS-V2-LINES.md'));
+// The line list in DRIVING_LESSONS 14.11 is the exact recording and subtitle contract.
+const design = String(read('docs/DRIVING_LESSONS.md'));
 const table = Object.fromEntries([...design.matchAll(/^\| `(drive\.radio\.v2\.[a-z.-]+)` \| (.+?) \|$/gm)].map(m => [m[1], m[2]]));
 same(Object.keys(table).length, 22, 'the v2 script has twenty-two distinct recordings');
 same(Object.fromEntries(Object.entries(DRIVE_RADIO_LINES).map(([id, line]) => [id, line.text])), table, 'the lines match the approved script word for word');
