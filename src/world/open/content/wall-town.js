@@ -9,6 +9,11 @@ export const WALL_TOWN = Object.freeze({
   stores: {west: 28, east: 102, north: 16, south: 62, gate: 84, width: 6},
 });
 
+// Dunk's lamp on its crate on its stand by the armoury door (WALL-ASKS-LOOK): the middle of the stand, its half width
+// and the top of the lamp's handle above the floor. Drawn by wall-town-detail.js; a car meets it as one box, sent with
+// Dunk's chair (townDunkPostRequest in wall-town-people-rule.js) so that the town's drawing of its solids leaves it out.
+export const DUNK_LAMP = Object.freeze({x: 52.6, z: 39, half: .225, height: 1.65});
+
 // Chain's steps, foot then head, in metres from the Nest centre: from the gate yard floor up the south bank to the east
 // edge of his porch (RATCHET-WALKS-LEFT). The walkers' rule aims at the same two points.
 export const CHAIN_STEPS = Object.freeze([Object.freeze([-15, 34.6]), Object.freeze([-27, 34.6])]);
@@ -90,7 +95,7 @@ export const WALL_TOWN_SPOTS = Object.freeze({
   'tunnel-door-2': {x: 48, z: -61, building: 'wash-house'},
   'tunnel-door-3': {x: 81, z: 56, building: 'show-night-box'},
   'guard-gate': {x: -39, z: 29}, 'guard-back-door': {x: 26, z: -16},
-  'guard-stores': {x: 84, z: 14}, 'guard-armoury': {x: 54, z: 39},
+  'guard-stores': {x: 84, z: 14}, 'guard-armoury': {x: 55, z: 38.7},
   bell: {x: 103, z: -10},
   'trader-1': {x: 38, z: -7}, 'trader-2': {x: 49, z: -7}, 'trader-3': {x: 60, z: -7},
   'hen-run': {x: 65, z: -62}, 'scrap-heap': {x: 101, z: -54}, 'hook-crane': {x: 167, z: -59},

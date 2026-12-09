@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {backupCareer} from '../src/career-backup.js';
 import {createProfile, loadPlayers, PLAYERS_KEY, savePlayers} from '../src/progression.js';
-import {bowlSchoolRecord, foundBowlTricks, recordBowlSchool, recordBowlSecret, recordBowlScore, settleBowlNight} from '../src/bowl/bowl-save.js';
+import {BOWL_TOW_BONUS, bowlSchoolRecord, bowlTowBonusPaid, foundBowlTricks, payBowlTowBonus, recordBowlSchool, recordBowlSecret,
+  recordBowlScore, settleBowlNight} from '../src/bowl/bowl-save.js';
 
 let checks = 0;
 const equal = (actual, expected, label) => { assert.deepEqual(actual, expected, label); checks++; };
@@ -182,6 +183,9 @@ const memory = (initial = {}) => {
     app.addPlayer('Other');
     const other = app.player.id;
     app.addPlayer('Finder');
+    // Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK), so the finder has found it.
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    assert.ok(app._saveProfile());
     app.startShowNight(1, {cpuDifficulty:'easy'});
     app.advance(5);
     const duel = app.duel, state = duel.state;
@@ -224,5 +228,19 @@ const memory = (initial = {}) => {
       ok(state.bowlSecretSavePending,situation+' keeps the session save warning');
     }
   }
+}
+// BOWL-TOW: the tow bonus pays a night once, into the Wasteland wallet, and leaves the rest of the profile alone.
+{
+  const profile = {...createProfile(), credits: 123, bowl: {version: 1, nightsWon: [1], keepField: 'stays'}};
+  const paid = payBowlTowBonus(profile, 3);
+  ok(paid.ok && paid.changed, 'the first tow of a night pays');
+  equal(paid.profile.wasteland.scrap, (profile.wasteland?.scrap ?? 0) + BOWL_TOW_BONUS, 'the bonus goes to the scrap wallet');
+  equal([paid.profile.credits, paid.profile.bowl.keepField, paid.profile.bowl.nightsWon], [123, 'stays', [1]], 'nothing else moves');
+  ok(bowlTowBonusPaid(paid.profile, 3) && !bowlTowBonusPaid(paid.profile, 4), 'only that night is marked paid');
+  const again = payBowlTowBonus(paid.profile, 3);
+  ok(again.ok && !again.changed && again.profile === paid.profile, 'the same night never pays twice');
+  const newer = {...createProfile(), bowl: {version: 2}};
+  ok(!payBowlTowBonus(newer, 1).ok && payBowlTowBonus(newer, 1).profile === newer, 'a newer Bowl save is read-only');
+  for (const night of [0, 6, 1.5, '1']) ok(!payBowlTowBonus(profile, night).ok, `night ${night} is refused`);
 }
 console.log(`test-bowl-save: ${checks} checks passed`);

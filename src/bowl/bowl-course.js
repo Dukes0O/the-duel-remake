@@ -10,6 +10,7 @@
 
 import {createBowlOutside, outsideGateAt, terraceHeight} from './bowl-outside.js';
 import {dressBowlEvent} from './bowl-crush-field.js';
+import {BOWL_CROWD_RAMP, crowdRampHeight} from './bowl-crowd-ramp.js';
 
 // The centre line: two straights and two half circles. Lap distance `s` starts at
 // the beginning of the Jump Straight; `off` is minus towards the Spine. Each half
@@ -170,6 +171,8 @@ export function bowlReliefAt(course, s, off) {
   }
   let height = bowlBankHeight(phase, off);
   for (const ramp of course.features.ramps) height = Math.max(height, bowlRampHeight(ramp, phase, off));
+  const crowd = course.features.bowl?.crowdRamp;
+  if (crowd) height = Math.max(height, crowdRampHeight(crowd, phase, off));
   return height;
 }
 
@@ -197,6 +200,8 @@ export function buildBowlFeatures(course) {
   const outside = createBowlOutside(course, BOWL_FLOOR, BOWL_STADIUM, (6 + RAMPS[0].start) / 2);
   features.bowl = Object.freeze({
     outside, gates: outside.gates,
+    // BOWL-TOW: the ramp into the stands is there only in an insane night.
+    ...(course.def.bowlCrowdRamp === true ? {crowdRamp: BOWL_CROWD_RAMP} : {}),
     ring: BOWL_RING, length: BOWL_LENGTH, halfLap: BOWL_HALF_LAP, zones: BOWL_ZONES, bank: BOWL_BANK,
     start: Object.freeze({s: 6, lateral: 0}),
     // Car Crush: start at the head of the Crush Straight on the stand side, 20 m from the

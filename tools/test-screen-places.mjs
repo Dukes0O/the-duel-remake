@@ -40,6 +40,9 @@ const PLACES = new Map(Object.entries({
   'combat-hud.css|.combat-slot-bar': 'bottom',
   'combat-hud.css|.combat-marker-pointer': 'world',
   'combat-hud.css|.combat-hit-marker': 'aim',
+  'bowl/bowl-screens.css|.bowl-sight-ring': 'aim', // BOWL-MISSILE: the missile's sight
+  'bowl/bowl-screens.css|.bowl-sight-ring i': 'aim',
+  'bowl/bowl-screens.css|.bowl-sight-text': 'aim',
   'combat-hud.css|.combat-damage-direction': 'aim',
   'combat-hud.css|.convoy-prompt': 'objective',
   'combat-hud.css|.combat-holdout-waves': 'top',

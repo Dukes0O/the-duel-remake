@@ -34,7 +34,8 @@ export function turnShowNights(profiles) {
 
 // Starts a show. players: [{id, name, profile}] in the order they were picked.
 // Returns {ok: true, show} or {ok: false, reason}.
-export function createTurnShow({night, players, cpuDifficulty = 'medium', hostId = null} = {}) {
+// `insane` is the choice of the player who sets the show up (BOWL-INSANE-MODE): every go plays the same way.
+export function createTurnShow({night, players, cpuDifficulty = 'medium', hostId = null, insane = false} = {}) {
   const picked = Array.isArray(players) ? players : [];
   const ids = picked.map(player => player?.id);
   if (picked.length < TURN_SHOW_RULES.minPlayers) return {ok: false, reason: 'tooFew'};
@@ -46,6 +47,7 @@ export function createTurnShow({night, players, cpuDifficulty = 'medium', hostId
   return {ok: true, show: Object.freeze({
     version: 1, night, cpuDifficulty: LEVELS.includes(cpuDifficulty) ? cpuDifficulty : 'medium',
     hostId: typeof hostId === 'string' ? hostId : null,
+    ...(insane === true ? {insane: true} : {}),
     players: Object.freeze(picked.map(({id, name}) => Object.freeze({id, name: name.trim()}))),
     turn: 0, phase: 'handoff', goes: Object.freeze([]),
   })};
@@ -90,6 +92,7 @@ export function recordGo(show, result) {
     // BOWL-RIVALS: who the go raced in Side by Side, and how Last Truck Rolling ended.
     rival: result.rival ?? null, knockouts: result.knockouts ?? 0, timeUp: result.timeUp === true,
     ...(healthDecided ? {decidedBy: 'health'} : {}),
+    ...(result.towBonus ? {towBonus: Object.freeze({...result.towBonus})} : {}),
     settled: null});
   return {ok: true, go, show: Object.freeze({...show, phase: 'result', goes: Object.freeze([...show.goes, go])})};
 }
@@ -137,7 +140,8 @@ export function playerNightResult(show, playerId) {
   for (const go of goes) bests[go.event] = Math.max(bests[go.event] ?? 0, go.score);
   return {night: show.night, won: true, score: goes.reduce((sum, go) => sum + go.score, 0),
     events: goes.map(go => ({event: go.event, score: go.score})), bests,
-    purse: BOWL_PURSE[show.night - 1], lent: goes.some(go => go.lent), playerId};
+    purse: BOWL_PURSE[show.night - 1], lent: goes.some(go => go.lent), playerId,
+    ...(show.insane ? {insane: true} : {})};
 }
 
 // One go into its driver's own profile: the event's best score, and on their
@@ -151,7 +155,7 @@ export function settleTurnGo(profile, show, go, profileId) {
   const fightFinale = go.event === BOWL_EVENTS.SCRAPASAURUS && events(show)[go.eventIndex] === go.event;
   // The finale counts towards the night. Its trophy serves as the record.
   if (!fightFinale) {
-    const recorded = recordBowlScore(next, SAVE_EVENT_IDS[go.event], go.score);
+    const recorded = recordBowlScore(next, SAVE_EVENT_IDS[go.event], go.score, {insane: show.insane === true});
     if (!recorded.ok) return none(recorded.reason);
     if (recorded.changed) bests.push(go.event);
     next = recorded.profile;

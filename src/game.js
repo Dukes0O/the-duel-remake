@@ -67,7 +67,7 @@ import {warlordEnabled} from './warlords/index.js';
 import {initializeArenaJunk, stepArenaJunk} from './arena/arena-junk.js';
 import {ARENA_MODES, applyArenaArmor, createArenaEvent, placeActor, startingSlots, stepArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
-import {beginCabinetGo} from './world/open/parts/arcade.js';
+import {beginCabinetGo, continueCabinetGo} from './world/open/parts/arcade.js';
 import './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: night five's Scrapasaurus registers its Show Night runner
 import {initializeWorldJob, nameHomeGround} from './arena/modes/world-job.js';
 import {startBowlNight, continueBowlNight, retryBowlEvent, stepBowlNight, observeBowlNight} from './bowl/bowl-night.js';
@@ -353,6 +353,8 @@ export class Duel {
     // Show Night (src/bowl/bowl-night.js) loads each event on the Bowl; any other load ends the night.
     const bowlEvent = this._bowlEventCourse ?? null; this._bowlEventCourse = null;
     if (!bowlEvent) delete s.bowlNight;
+    if (!bowlEvent) delete s.bowlTow;
+    delete s.bowlMissile; // BOWL-MISSILE: every load starts with a fresh tube
     const original = bowlEvent ?? (grandPrix ? courseForGrandPrix(COURSE[idx]) : COURSE[idx]);
     const laps = bowlEvent ? bowlEvent.laps : this.featureFlags.enabled('lap-choice') && supportsLapChoice(COURSE[idx],s.mode)
       ? chosenRaceLaps(COURSE[idx],s.mode,this._requestedLaps,true) : original.laps;
@@ -637,6 +639,8 @@ export class Duel {
 
   _loadArena(venue, mode, opponentSpecs, job = null) {
     delete this.state.bowlNight;
+    delete this.state.bowlTow; // BOWL-TOW: another floor has no stands to tow into
+    delete this.state.bowlMissile;
     delete this.state.wildCrossing; // WILD-PLENTY: an arena has no crossing
     clearArsenalState(this);
     const s = this.state;
@@ -977,6 +981,8 @@ export class Duel {
     if (this.state.paused || !screen || !activeTalkStep(this.state) || world.job.stepState.screen !== screen) return false;
     // ARCADE-CABINET-MENDS: the cabinet's game is playing; the go is no longer one that never started.
     if (action?.type === 'cabinetBegun') return beginCabinetGo(world, screen);
+    // ARCADE-JUNK-GIANT: a monster that is out asks for another go; true when the cabinet took the scrap.
+    if (action?.type === 'cabinetContinue') return continueCabinetGo(world, screen, action.player);
     if (world.talkAction) return false;
     world.talkAction = action;
     return true;
@@ -999,6 +1005,14 @@ export class Duel {
       (night.event?.type === 'scrapasaurus' || night.event?.type === 'lastTruckRolling') && this.featureFlags.enabled('titan-bowl');
     if (partial.interact != null && (this.state.footTransition || bowlFight))
       input.interact = !!partial.interact;
+    // BOWL-TOW: G is read only in an insane night, so nothing else's inputs change.
+    if (partial.tow != null && night?.insane) input.tow = !!partial.tow;
+    // BOWL-MISSILE: the sight's state, its two angles and the count of clicks, in an insane night only.
+    // BOWL-REPLAY: the count of keys and clicks pressed to skip a replay.
+    if (night?.insane && partial.skips != null) input.skips = Number.isSafeInteger(partial.skips) ? partial.skips : 0;
+    if (night?.insane && partial.sight != null) Object.assign(input,
+      {sight: !!partial.sight, sightYaw: Number(partial.sightYaw) || 0, sightPitch: Number(partial.sightPitch) || 0,
+        shots: Number.isSafeInteger(partial.shots) ? partial.shots : 0});
     if (partial.interact != null) this._deepLift = !!partial.interact && this.state.deepJourney?.phase === 'underwater'; // DEEP-SIRENA-VIEW: F lifts
   }
 

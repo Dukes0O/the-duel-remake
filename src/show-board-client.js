@@ -47,8 +47,8 @@ export function createShowBoard({live = false, fetchImpl = globalThis.fetch?.bin
   }
 
   // The player's whole set of bests goes in each time, so a message that was lost is made up by the next one.
-  async function submit(name, bests) {
-    const message = {name, bests};
+  async function submit(name, bests, insane) {
+    const message = {name, bests, ...(insane && Object.keys(insane).length ? {insane} : {})};
     if (!live) { local(message); return true; }
     return inTurn(async () => {
       try {
@@ -62,14 +62,15 @@ export function createShowBoard({live = false, fetchImpl = globalThis.fetch?.bin
   }
 
   // Opening the board: the player's bests go in (registering a player who has records but no row), or the board is read.
-  const sync = (name, bests) => Object.keys(bests ?? {}).length ? submit(name, bests) : refresh();
+  const sync = (name, bests, insane) => Object.keys(bests ?? {}).length || Object.keys(insane ?? {}).length
+    ? submit(name, bests, insane) : refresh();
 
   return {
     get board() { return board; },
     get status() { return status; },
     get version() { return version; },
     refresh, submit, sync,
-    standing: (name, event) => standing(board, name, event),
+    standing: (name, event, options) => standing(board, name, event, options),
     onChange(run) { listeners.add(run); return () => listeners.delete(run); },
   };
 }

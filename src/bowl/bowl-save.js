@@ -43,6 +43,16 @@ const ownsNewerWasteland = profile => Number.isSafeInteger(profile?.wasteland?.v
 export function foundBowlTricks(profile) {
   return uniqueIds(profile?.bowl?.foundTricks).filter(id => secretOf(id));
 }
+// Any Show Night record the profile already holds: a won night, a Bowl event score, a found trick, or the school
+// offered or begun. Show Night stays open to a player who holds one, with or without the Wasteland's gate.
+export function holdsBowlRecord(profile) {
+  const bowl = profile?.bowl;
+  if (!object(bowl)) return false;
+  const school = bowlSchoolRecord(profile);
+  return bowlOf(profile).nightsWon.length > 0 || Object.keys(bowlOf(profile).bestScores).length > 0 ||
+    foundBowlTricks(profile).length > 0 || school.offered || school.completed.length > 0;
+}
+
 export function recordBowlSecret(profile, kind) {
   if (!object(profile) || profile.bowl != null && !object(profile.bowl) ||
       profile.bowl?.foundTricks != null && !Array.isArray(profile.bowl.foundTricks) || ownsNewerBowl(profile) || !secretOf(kind)) return result(profile, false, 'Unknown Bowl record.');
@@ -73,13 +83,51 @@ export function recordBowlSchool(profile, {offered = false, completed = []} = {}
     completed: [...(school?.completed ?? []), ...added]}}}, true);
 }
 
-export function recordBowlScore(profile, event, score) {
+// BOWL-INSANE-MODE: the player's choice of insane mode, remembered with the rest of Show Night. A save without it reads
+// as off.
+export const bowlInsaneChoice = profile => profile?.bowl?.insane === true;
+
+export function setBowlInsane(profile, on) {
+  if (ownsNewerBowl(profile)) return result(profile, false, 'This Bowl save belongs to a newer version of the game.');
+  if (!object(profile) || profile.bowl != null && !object(profile.bowl) || typeof on !== 'boolean')
+    return result(profile, false, 'Unknown Bowl record.');
+  if (bowlInsaneChoice(profile) === on) return result(profile);
+  return result({...profile, bowl: {...profile.bowl, insane: on}}, true);
+}
+
+const wholeScores = saved => Object.fromEntries(Object.entries(object(saved) ? saved : {})
+  .filter(([event, score]) => BOWL_EVENTS.includes(event) && Number.isSafeInteger(score) && score >= 0));
+
+// An insane run's scores are kept apart, in insaneScores, so one never replaces an ordinary record.
+export function recordBowlScore(profile, event, score, {insane = false} = {}) {
   if (ownsNewerBowl(profile)) return result(profile, false, 'This Bowl save belongs to a newer version of the game.');
   if (!BOWL_EVENTS.includes(event) || !Number.isSafeInteger(score) || score < 0)
     return result(profile, false, 'Choose a Bowl event and a whole, non-negative score.');
-  const bowl = bowlOf(profile), previous = bowl.bestScores[event] ?? -1;
-  if (score <= previous) return result(profile);
-  return result({...profile, bowl: {...bowl, bestScores: {...bowl.bestScores, [event]: score}}}, true);
+  const bowl = bowlOf(profile), field = insane === true ? 'insaneScores' : 'bestScores';
+  const scores = insane === true ? wholeScores(bowl.insaneScores) : bowl.bestScores;
+  if (score <= (scores[event] ?? -1)) return result(profile);
+  return result({...profile, bowl: {...bowl, [field]: {...scores, [event]: score}}}, true);
+}
+
+// BOWL-TOW: the scrap Big Mo pays for a knocked-out rival truck dragged into the crowd. Each night pays it once,
+// however often it is played, into the wallet its purse goes into.
+export const BOWL_TOW_BONUS = 300;
+export const bowlTowBonusPaid = (profile, night) =>
+  Array.isArray(profile?.bowl?.towBonusNights) && profile.bowl.towBonusNights.includes(night);
+
+export function payBowlTowBonus(profile, night) {
+  if (ownsNewerBowl(profile)) return result(profile, false, 'This Bowl save belongs to a newer version of the game.');
+  if (!object(profile) || profile.bowl != null && !object(profile.bowl) ||
+      profile.bowl?.towBonusNights != null && !Array.isArray(profile.bowl.towBonusNights) ||
+      !Number.isSafeInteger(night) || night < 1 || night > 5) return result(profile, false, 'Unknown Bowl record.');
+  if (bowlTowBonusPaid(profile, night)) return result(profile);
+  if (ownsNewerWasteland(profile)) return result(profile, false, 'This Wasteland save belongs to a newer version of the game.');
+  const oldScrap = Number.isSafeInteger(profile.wasteland?.scrap) && profile.wasteland.scrap >= 0
+    ? Math.min(profile.wasteland.scrap, MAX_SCRAP) : 0;
+  const wasteland = {...(object(profile.wasteland) ? profile.wasteland : {}),
+    scrap: Math.min(MAX_SCRAP, oldScrap + BOWL_TOW_BONUS)};
+  return result({...profile, wasteland, bowl: {...profile.bowl,
+    towBonusNights: [...(profile.bowl?.towBonusNights ?? []), night]}}, true);
 }
 
 // Pay each of the five show nights at most once. A loss remains retryable.

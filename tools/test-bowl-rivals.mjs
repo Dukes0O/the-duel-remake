@@ -14,6 +14,7 @@ import {beginGo, createTurnShow, currentTurn, passKeyboard, recordGo} from '../s
 import {createProfile} from '../src/progression.js';
 import {SHOW_NIGHTS} from '../src/bowl/bowl-show.js';
 import {worldPose} from '../src/arena/arena-floor.js';
+import {BOWL_CLIMB_MOST, BOWL_CROWD_RAMP, stepClimbers} from '../src/bowl/bowl-crowd-ramp.js';
 import {bowlFightPilotGoal} from '../src/arena/arena-event.js';
 
 let checks = 0;
@@ -696,4 +697,50 @@ for (const night of [1, 2]) {
   ok(wide.event.dragonFlipped, 'Dragon Wagon flips on the last kicker');
 }
 checkEasyChasers();
+// BOWL-TOW, insane mode: a rival follows the driver up the crowd ramp, by level, and never goes up first.
+for (const [level, most] of Object.entries(BOWL_CLIMB_MOST)) {
+  const duel = new Duel({seed: 1989});
+  duel.featureFlags = {enabled: name => name === 'titan-bowl' || name === 'bowl-insane'};
+  ok(duel.startBowlNight({night: 3, eventIndex: SHOW_NIGHTS[2].events.indexOf('lastTruckRolling'), cpuDifficulty: level,
+    seed: 1989, insane: true}) && chooseShowWeapon(duel, 'hammer'), `${level}: an insane Last Truck Rolling`);
+  while (duel.state.status === 'countdown') duel.step(DT);
+  const s = duel.state, night = s.bowlNight, outside = duel.course.features.bowl.outside;
+  const hunt = () => s.arena.participants.slice(1).forEach(participant => { participant.targetId = 'player'; });
+  hunt();
+  stepClimbers(duel, night);
+  ok(s.opponents.every(truck => !truck.bowlClimb), `${level}: no rival goes up while the driver is on the floor`);
+  Object.assign(s, {lateral: outside.wall + 6, bowlRampPass: false});
+  stepClimbers(duel, night);
+  ok(s.opponents.every(truck => !truck.bowlClimb), `${level}: a driver thrown up there is not followed up the ramp`);
+  s.bowlRampPass = true;
+  stepClimbers(duel, night);
+  stepClimbers(duel, night);
+  ok(s.opponents.filter(truck => truck.bowlClimb).length === Math.min(most, s.opponents.length),
+    `${level}: ${most} may follow at once`);
+}
+{
+  // Driven: the player goes up the ramp, and a rival comes up after it.
+  const duel = new Duel({seed: 1989});
+  duel.featureFlags = {enabled: name => name === 'titan-bowl' || name === 'bowl-insane'};
+  ok(duel.startBowlNight({night: 3, eventIndex: SHOW_NIGHTS[2].events.indexOf('lastTruckRolling'), cpuDifficulty: 'hard',
+    seed: 1989, insane: true}) && chooseShowWeapon(duel, 'hammer'), 'a Hard insane fight');
+  while (duel.state.status === 'countdown') duel.step(DT);
+  const s = duel.state, course = duel.course, outside = course.features.bowl.outside;
+  const y = course.groundAt(BOWL_CROWD_RAMP.s, -2).y;
+  const from = course.worldAt(BOWL_CROWD_RAMP.s, -2), to = course.worldAt(BOWL_CROWD_RAMP.s, 40);
+  Object.assign(s, {s: BOWL_CROWD_RAMP.s, prevS: BOWL_CROWD_RAMP.s, lateral: -2, prevLateral: -2, groundHeight: y, _jumpY: y,
+    speedMph: 20, pushVelocity: 0, airborne: false,
+    headingError: Math.atan2(to.x - from.x, to.z - from.z) - course.at(BOWL_CROWD_RAMP.s).heading});
+  let highest = 0, wentFirst = false;
+  for (let tick = 0; tick < 12 / DT && s.status === 'racing'; tick++) {
+    const up = s.lateral > outside.wall;
+    duel.setInput({steer: 0, throttle: s.lateral < 32 && s.speedMph < 30 ? 1 : 0, brake: s.lateral >= 32 && s.speedMph > 1 ? 1 : 0});
+    s.armor = s.maxArmor;
+    duel.step(DT);
+    if (!up && highest === 0) wentFirst ||= s.opponents.some(truck => truck.lateral > outside.wall);
+    highest = Math.max(highest, ...s.opponents.map(truck => truck.lateral));
+  }
+  ok(!wentFirst, 'no rival was up there before the driver');
+  ok(highest > outside.wall + 1, `a rival follows up onto the terraces (${highest.toFixed(1)} m out)`);
+}
 console.log(`test-bowl-rivals: ${checks} checks passed`);

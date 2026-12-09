@@ -16,12 +16,14 @@ import {scablandsHeightAt} from '../src/world/scablands-height.js';
 import {SCABLANDS_LAYOUT} from '../src/world/scablands.js';
 import {FAR_CAMERA_RISE, FAR_JOIN, JOIN, joinMove} from '../src/world/far-side/far-side-join.js';
 import {inNarrowBore, NARROW_BORE, narrowBoreChase, raiseScablandsCamera, stepNarrowBore} from '../src/camera-clearance.js';
-import {FAR_LAND, FAR_PLACES, FAR_RIVER, FAR_TRACK, farPlace, farSideHeightAt, farSideWaterAt, inLongBottom, nearestOnLine} from '../src/world/far-side/far-side-land.js';
+import {FAR_LAND, FAR_PLACES, FAR_RIVER, FAR_TRACK, farPlace, farPondEdge, farSideHeightAt, farSideWaterAt, inLongBottom, nearestOnLine, pondShoreAt} from '../src/world/far-side/far-side-land.js';
 import {createFarSideScene} from '../src/world/far-side/far-side-scene.js';
-import {FAR_MOUTH_FADE_SECONDS, mouthVeilOpacity} from '../src/world/far-side/far-side-look.js';
-import {atFarSide, drawFarSideMap, farFloorEdge, FAR_MAP_NAMES} from '../src/world/far-side/far-side-map.js';
+import {createFarWaterMaterial, FAR_MOUTH_FADE_SECONDS, FAR_WATER, mouthVeilOpacity} from '../src/world/far-side/far-side-look.js';
+import * as THREE from 'three';
+import {atFarSide, drawFarSideBigMap, drawFarSideMap, farBigView, farFloorEdge, farSideWayHome, FAR_MAP_HOME, FAR_MAP_NAMES} from '../src/world/far-side/far-side-map.js';
+import {toScreen} from '../src/world/scablands-map.js';
 import {FAR_KIT, kitCorners} from '../src/world/far-side/far-side-kit.js';
-import {FAR_DRIVE, MUD, mudDrive, TYRE_WIDTH_M, tyreWidthFor} from '../src/world/far-side/far-side-ground.js';
+import {FAR_DRIVE, farSideDriveAt, MUD, mudDrive, TYRE_WIDTH_M, tyreWidthFor} from '../src/world/far-side/far-side-ground.js';
 import {FAR_SIDE_MARK, FAR_SIDE_PLACES, FAR_SIDE_REGION, farSideWorldDriveAt, farToWorld, inFarSide} from '../src/world/far-side/far-side-region.js';
 import {moveCarAcross, moveFighterAcross} from '../src/world/far-side/far-side-step.js';
 import {FAR_SIDE_VISIT} from '../src/world/far-side/far-side-visit.js';
@@ -356,13 +358,49 @@ check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.r
     return most;
   };
   const pond = farPlace('top-pond');
-  for (const angle of [0, 1.1, 2.3, 3.6, 5]) {
-    const along = r => farSideHeightAt(pond.x + r * Math.cos(angle), pond.z + r * Math.sin(angle));
-    const slope = steepest(along, FAR_LAND.pondBasin - 3, FAR_LAND.pondBasin + 3);
-    check(slope < .3, `the Top Pond's shore at ${angle} rad is a slope, not a step (steepest ${slope.toFixed(2)})`);
-    check(along(FAR_LAND.pondBasin - .5) < FAR_LAND.pondWater && along(FAR_LAND.pondBasin + 1) > FAR_LAND.pondWater,
-      `and the water's edge is at the dish's rim (${angle} rad)`);
+  // Slice 4: the shore wanders, so each direction's rim is its own (pondShoreAt); the bank must still be a slope, at most 0.3.
+  const radii = [];
+  for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 18) {
+    const along = r => farSideHeightAt(pond.x + r * Math.cos(angle), pond.z + r * Math.sin(angle)), shore = pondShoreAt(angle);
+    radii.push(shore.radius);
+    const slope = steepest(along, shore.radius - 3, shore.radius + 14);
+    check(slope < .3, `the Top Pond's shore at ${angle.toFixed(2)} rad is a slope, not a step (steepest ${slope.toFixed(2)})`);
+    check(along(shore.radius - .5) < FAR_LAND.pondWater && along(shore.radius + 1) > FAR_LAND.pondWater,
+      `and the water's edge is at the dish's rim (${angle.toFixed(2)} rad)`);
+    check(farSideWaterAt(pond.x + (shore.radius - .5) * Math.cos(angle), pond.z + (shore.radius - .5) * Math.sin(angle))?.kind === 'pond'
+      && farSideWaterAt(pond.x + (shore.radius + 1.5) * Math.cos(angle), pond.z + (shore.radius + 1.5) * Math.sin(angle)) === null, 'and the water ends there');
+    // The ground dips down to the water: 6 m back from it, it stands well above it.
+    check(along(shore.radius + 6) > FAR_LAND.pondWater + .6, `the bank stands up from the water at ${angle.toFixed(2)} rad (${(along(shore.radius + 6) - FAR_LAND.pondWater).toFixed(2)} m at 6 m)`);
   }
+  check(Math.max(...radii) - Math.min(...radii) > 4, `the Top Pond's shore is uneven (${Math.min(...radii).toFixed(1)} to ${Math.max(...radii).toFixed(1)} m out)`);
+  // Along the built stone bank the shore keeps its line, and the bank's foot stands in the water.
+  const dam = FAR_KIT.find(item => item.part === 'top-pond-bank'), damAngle = Math.atan2(dam.z - pond.z, dam.x - pond.x);
+  near(pondShoreAt(damAngle).radius, FAR_LAND.pondBasin, .05, 'the shore keeps its line along the stone bank');
+  check(Math.hypot(dam.x - pond.x, dam.z - pond.z) > pondShoreAt(damAngle).radius, 'and the stone bank stands at the water\'s edge');
+  // Reeds stand at the water's edge in patches, never along the stone bank; stones sit half in the water where the bank is steep.
+  const edge = farPondEdge();
+  check(edge.reeds.length >= 40 && edge.stones.length >= 6, `the pond's edge has reeds and stones (${edge.reeds.length} reed clumps, ${edge.stones.length} stones)`);
+  for (const [kind, rows, deepest] of [['reed', edge.reeds, .55], ['stone', edge.stones, .6]]) for (const row of rows) {
+    const out = Math.hypot(row.x - pond.x, row.z - pond.z) - pondShoreAt(row.angle).radius;
+    check(Math.abs(out) < 1.6 && row.y > FAR_LAND.pondWater - deepest && Math.abs(row.y - farSideHeightAt(row.x, row.z)) < 1e-9,
+      `a ${kind} stands at the water's edge on the ground (${out.toFixed(2)} m out)`);
+    check(pondShoreAt(row.angle).natural > .55, `and not along the stone bank`);
+  }
+  // The muddy margin drives as mud, as the Long Bottom does; the shore past it and the water do not.
+  let margins = 0;
+  for (let angle = 0; angle < Math.PI * 2; angle += .05) {
+    const shore = pondShoreAt(angle);
+    if (shore.margin < 1.5) continue;
+    const at = r => [pond.x + r * Math.cos(angle), pond.z + r * Math.sin(angle)];
+    const inMargin = farSideDriveAt(...at(shore.radius + shore.margin * .3)), past = farSideDriveAt(...at(shore.radius + shore.margin + 3));
+    check(inMargin.id === 'far-mud' && inMargin.name === 'The Top Pond’s margin' && inMargin.soft === true, `the pond's margin at ${angle.toFixed(2)} rad drives as mud`);
+    check(past.id === 'far-meadow', `and past it is meadow (${past.id})`);
+    margins++;
+  }
+  check(margins > 10, `the pond has a muddy margin in places (${margins} directions)`);
+  check(mudDrive(.3).name === 'The Long Bottom' && mudDrive(.3) !== mudDrive(.3, 'The Top Pond’s margin'), 'the Long Bottom\'s mud keeps its name');
+  const patches = new Set(edge.reeds.map(row => Math.round(Math.atan2(Math.sin(row.angle), Math.cos(row.angle)) * 2)));
+  check(patches.size >= 3 && patches.size < 12, `the reeds stand in patches, not all round (${patches.size} half-radian stretches)`);
   for (const [x, z] of [[33, -320], [27, -180], [130, -106], [250, -96], [420, 60]]) {
     const river = nearestOnLine(FAR_RIVER, x, z), point = river.index;
     const a = FAR_RIVER.points[point - 1], b = FAR_RIVER.points[point], length = Math.hypot(b.x - a.x, b.z - a.z);
@@ -405,6 +443,26 @@ check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.r
   check(!scene.group.getObjectByName('Far Side mouth veil').visible, 'and the far one is not');
   const later = createFarSideScene({tunnels: startVisit(true).course.groundTunnels, loadAsset: async () => null});
   check(later.join({count: 3, to: 'far-side'}, 0) === 0, 'a scene made after a join shows no veil');
+  // The water (round 3): drawn after rain's wet ground, so the wet ground's puddles in the river's bed do not darken it.
+  const wetGround = /'Rain wet ground';[^\n]*?renderOrder = ([\d.]+)/.exec(readFileSync(new URL('../src/render/rain-view.js', import.meta.url), 'utf8'));
+  check(wetGround && FAR_WATER.renderOrder > Number(wetGround[1]), `the water is drawn after rain's wet ground (${FAR_WATER.renderOrder} after ${wetGround?.[1]})`);
+  for (const name of ['Far Side river', 'The Top Pond'])
+    check(scene.land.getObjectByName(name)?.renderOrder === FAR_WATER.renderOrder, `${name} is drawn at the water's order`);
+  check(scene.rain(.5) === .5 && scene.rain(3) === 1 && scene.rain(-1) === 0 && scene.rain(NaN) === 0, 'the rain on the water runs 0 to 1');
+  // It mirrors less than the whole sky (darker than the sky), more the lower the eye looks across it, less at the bank.
+  const {mirror, edge} = FAR_WATER;
+  check(0 < mirror.facing && mirror.facing < mirror.low && mirror.low < 1, `it mirrors ${mirror.facing} of the sky from above and ${mirror.low} across`);
+  check(0 < edge.dark && edge.dark < 1 && 0 < edge.from && edge.from < edge.to, 'and is darker in a band at the shore');
+  // Every piece of three's shader it adds to is there (a missing one would leave the water unlit or the rings unmade).
+  const water = createFarWaterMaterial(), shader = {uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader,
+    fragmentShader: THREE.ShaderLib.physical.fragmentShader};
+  water.material.onBeforeCompile(shader);
+  check(shader.vertexShader.includes('vFarDepth=aDepth'), 'the water\'s depth reaches its fragments');
+  for (const [mark, what] of [['diffuseColor.a=smoothstep', 'the shore line'], ['fRing=exp', 'the rain rings'],
+    ['totalEmissiveRadiance+=fSky*fMirror', 'the mirrored sky'], ['vec3 fSky=fogColor', 'the sky\'s grey from the fog']])
+    check(shader.fragmentShader.includes(mark), `the water's shader makes ${what}`);
+  check(shader.uniforms.uFarRain === water.uniforms.uFarRain && water.rain(.25) === .25 && shader.uniforms.uFarRain.value === .25, 'its rain level reaches the shader');
+  water.material.dispose();
   scene.dispose(); later.dispose();
 }
 
@@ -415,28 +473,45 @@ check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.r
   check(atFarSide(duel.course, {x: valley.x, z: valley.z}), 'the small map draws the Far Side for a car in it');
   check(!atFarSide(duel.course, {x: FAR_JOIN.scablands.mouth.x, z: FAR_JOIN.scablands.mouth.z - 50}), 'and the Scablands for a car there');
   check(!atFarSide(startVisit(false).course, {x: valley.x, z: valley.z}), 'and never with the switch off');
-  const draw = car => {
-    const drawn = {texts: [], at: [], fills: 0, strokes: 0}, state = {};
-    const context = new Proxy({fillText: (text, x, y) => { drawn.texts.push(String(text)); drawn.at.push({text: String(text), x, y}); },
-      fill: () => drawn.fills++, stroke: () => drawn.strokes++, measureText: text => ({width: String(text).length * 7})},
+  // A context that records what is written, and where, at the font's size (a letter is 0.6 of the size wide).
+  const letter = state => .6 * Number(/(\d+)px/.exec(state.font ?? '')?.[1] ?? 12);
+  const draw = (car, drawMap = drawFarSideMap, size = undefined) => {
+    const drawn = {texts: [], at: [], fills: 0, strokes: 0, arrows: 0}, state = {};
+    const context = new Proxy({fillText: (text, x, y) => { drawn.texts.push(String(text)); drawn.at.push({text: String(text), x, y, letter: letter(state)}); },
+      fill: () => drawn.fills++, stroke: () => drawn.strokes++, measureText: text => ({width: String(text).length * letter(state)})},
     {get: (target, key) => key in target ? target[key] : key in state ? state[key] : () => {}, set: (target, key, value) => (state[key] = value, true)});
-    drawFarSideMap(context, {car: {...car, heading: 0}, target: null});
+    drawMap(context, {car: {...car, heading: 0}, target: null}, size);
     return drawn;
   };
+  const boxesOf = (drawn, names) => drawn.at.filter(item => names.has(item.text))
+    .map(item => ({x: item.x - item.text.length * item.letter / 2 - 3, y: item.y - item.letter * 1.25, w: item.text.length * item.letter + 6, h: item.letter * 2.5}));
+  const crossing = boxes => boxes.some((box, index) => boxes.some((other, j) => j > index &&
+    box.x < other.x + other.w && other.x < box.x + box.w && box.y < other.y + other.h && other.y < box.y + box.h));
   const west = farToWorld(-60, -250), drawn = draw(west);
   for (const name of ['HIGHWATER MILL', 'THE LONG BOTTOM', 'THE FAR SIDE']) check(drawn.texts.includes(name), `the small map names ${name}`);
   check(drawn.fills >= 5 && drawn.strokes > 5, 'and draws the valley, the water and the track');
   // Its names never lie on top of each other, wherever the car is (round 1's names piled up at the valley's foot).
   const names = new Set(Object.values(FAR_MAP_NAMES));
   for (const [x, z] of [[-60, -250], [0, -380], [40, -120], [180, -60], [-180, 150], [120, 40], [0, 0]]) {
-    const car = farToWorld(x, z), boxes = draw(car).at.filter(item => names.has(item.text))
-      .map(item => ({x: item.x - item.text.length * 3.5 - 3, y: item.y - 7.5, w: item.text.length * 7 + 6, h: 15}));
-    const crossing = boxes.some((box, index) => boxes.some((other, j) => j > index &&
-      box.x < other.x + other.w && other.x < box.x + box.w && box.y < other.y + other.h && other.y < box.y + box.h));
-    check(boxes.length >= 2 && !crossing, `the small map's names stand apart with the car at (${x}, ${z}) (${boxes.length} names)`);
+    const boxes = boxesOf(draw(farToWorld(x, z)), names);
+    check(boxes.length >= 2 && !crossing(boxes), `the small map's names stand apart with the car at (${x}, ${z}) (${boxes.length} names)`);
   }
   const edge = farFloorEdge();
   check(edge.length === 180 && edge.every(point => !inLongBottom(point.x, point.z)), 'the valley floor has its edge');
+  // The big map (M, slice 3): the whole valley floor on it, every place named and the way home, wherever the car is.
+  const BIG = {width: 1400, height: 1000}, view = farBigView(BIG);
+  check(edge.every(point => { const p = toScreen(view, point.x + FAR_SIDE_REGION.origin.x, point.z + FAR_SIDE_REGION.origin.z);
+    return p.x >= 0 && p.x <= BIG.width && p.y >= 0 && p.y <= BIG.height; }), 'the big map shows the whole valley floor');
+  const bigNames = new Set([...Object.values(FAR_MAP_NAMES), `▲ ${FAR_MAP_HOME}`]);
+  for (const [x, z] of [[0, -400], [40, -120], [180, -60], [-180, 150], [300, 20]]) {
+    const drawn = draw(farToWorld(x, z), drawFarSideBigMap, BIG), boxes = boxesOf(drawn, bigNames);
+    check(boxes.length === bigNames.size && !crossing(boxes), `the big map names every place and the way home apart with the car at (${x}, ${z}) (${boxes.length} of ${bigNames.size})`);
+    check(drawn.at.every(item => !bigNames.has(item.text) || item.letter >= 12), 'in writing larger than the small map\'s');
+  }
+  // The way home is the drive up the track to the tunnel's mouth: nothing at the mouth, longer the further down the valley.
+  const home = [[0, -415], [-11, -190], [40, -110], [120, 40], [300, 20]].map(([x, z]) => farSideWayHome(farToWorld(x, z)).metres);
+  check(home[0] < 10 && home.every((metres, index) => !index || metres > home[index - 1]), `the way home lengthens down the valley (${home.map(Math.round).join(', ')} m)`);
+  near(home[1], 412 - 190, 3, 'and runs along the track');
 }
 setScablandsOpenMarks([]);
 
