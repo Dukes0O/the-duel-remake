@@ -25,3 +25,9 @@ judge it, and the feel of the tap, on a hand drive.
 ## Director's verdict (Claude, 9 December 2026)
 
 Director's verdict (Claude, 9 December 2026): merge behind scablands-radio, and the card stays open. Cracked crate 4/5, flatbed 4/5, cans 3/5 (read as one green block), parts box 2/5 (its upright rod reads as a plunger), windscreen splash 1/5. In the chase camera the yolks float in the sky as orange discs that look lit from inside. The splash is not left for Kyle and Gratian to judge: round 2 moves the splash onto the car's own deck and back window in the chase camera, and keeps a small matte screen splash only for a camera that looks through the windscreen. The cans and the box are redrawn.
+
+Judged at the chase camera, as the player sees it. Round 1 merges behind `scablands-radio`; the card stays open for a
+round 2. Passes: the cracked crate (4/5, six eggs and the stain read at once) and the flatbed with ten loads (4/5, the
+truck is gritty and each load reads as what it is). For round 2: the windscreen splash (1/5) read as lit orange discs
+in the sky with black wiper lines across the screen, not as egg; the four cans (3/5) read as one green block; the box
+of parts (2/5) read as a dynamite plunger. The settled answers are on the card under "Round 2".

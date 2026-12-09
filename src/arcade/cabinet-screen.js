@@ -8,6 +8,10 @@
 // window never loses its focus (losing it pauses the whole game). Escape always returns the player to Tin Town.
 // When the game says the go is over, the launcher puts the score on the game's board and shows the board.
 //
+// PAD-ARCADE-AND-PAUSE: a pad plays too. Each frame the launcher asks `padControls()` what the controllers hold, read by the app
+// through the arcade's controls (src/input-contexts.js), and turns each control pressed or let go into the key it
+// stands for, which it then treats as that key.
+//
 // A game for two says so in its `score` and `over` messages, which then carry the second player's score as `second`: the
 // board takes both rows, and the second player is asked for their initials when their score earns a place. A game whose
 // monster or cart is out may ask `{arcade: 'continue', player}`; the cabinet answers `{arcade: 'continued', player, ok}`
@@ -36,6 +40,20 @@ const BOARD_KEYS = ['Space', 'Enter', 'NumpadEnter', 'KeyF'];
 // land M opens the map, so the cabinet keeps it.
 export const GAME_KEYS = Object.freeze(['KeyP']);
 export const MUTE_KEY = 'KeyM';
+// PAD-ARCADE-AND-PAUSE: the key each arcade control stands for, and the controls each phase takes from a pad. On the
+// start screen use is not taken, since F is a letter of the initials. During a go back is not, so a stray press never
+// ends a paid go (Escape on the keyboard still does). On the board use is not, so a use button still held as the talk
+// closes cannot pay for the next go.
+export const PAD_KEYS = Object.freeze({up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+  fire: 'Space', use: 'KeyF', back: 'Escape'});
+const PLAYING = Object.freeze(['up', 'down', 'left', 'right', 'fire', 'use']);
+export const PAD_PHASES = Object.freeze({start: Object.freeze(['up', 'down', 'left', 'right', 'fire', 'back']),
+  loading: PLAYING, play: PLAYING, board: Object.freeze(['fire', 'back']), broken: Object.freeze(['back'])});
+
+// The keys a pad holds in a phase.
+export function padKeys(controls, phase) {
+  return new Set((PAD_PHASES[phase] ?? []).filter(name => controls?.[name] === true).map(name => PAD_KEYS[name]));
+}
 const browserStorage = win => { try { return win?.localStorage ?? null; } catch { return null; } };
 const base = () => import.meta.env?.BASE_URL ?? '/';
 
@@ -46,7 +64,7 @@ export function gameAddress(game, {initials, high, seed, muted}) {
   return base() + gamePage(game.id) + '?' + query;
 }
 
-export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}) {
+export function mountCabinetScreen(stage, {done, begun, continued, storage, padControls} = {}) {
   const doc = stage.ownerDocument, win = doc.defaultView;
   const store = () => storage ?? browserStorage(win);
   const overlay = () => stage.querySelector('#overlay')?.dataset ?? {};
@@ -86,9 +104,17 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
   // for a fresh press (a held F would pay for another go). A fresh press is the player's again, even if its key-up was
   // missed while the window was away.
   const heldKeys = new Set(), kept = new Set();
+  // The keys the pad holds, as the launcher last heard them; the keys it held when the phase changed, a go opened or the
+  // launcher came back from the pause, which wait to be let go before they count; everything the pad held at the last
+  // read; and the phase of that read.
+  const padHeld = new Set(), padWaits = new Set();
+  let padLast = new Set(), padPhase = null, padBack = false;
 
   function start(cabinet) {
     stop();
+    // What the pad holds as a go opens (the button that paid for it, say) waits to be let go.
+    padWaits.clear();
+    padBack = true;
     const game = arcadeGame(cabinet.game);
     const board = game ? readBoard(store(), game) : null;
     marquee.textContent = game ? game.title.toUpperCase() : 'OUT OF ORDER';
@@ -226,6 +252,9 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
     shown = false;
     if (run?.phase === 'done') for (const code of heldKeys) kept.add(code);
     heldKeys.clear();
+    // What the pad holds when the launcher comes back is read again then (see readPad).
+    padHeld.clear();
+    padBack = true;
     letGo();
     post({arcade: 'pause'});
     root.hidden = true;
@@ -284,6 +313,8 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
     const dt = Math.max(0, Math.min(.1, ((now ?? last) - last) / 1000));
     last = now ?? last;
     if (!run) return;
+    readPad();
+    if (!run) return;
     if (overlay().paused !== 'true' && !doc.hidden) {
       run.seconds += dt;
       if (['loading', 'board', 'broken'].includes(run.phase)) run.left -= dt;
@@ -311,6 +342,32 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
   }
 
   const swallow = event => { event.preventDefault(); event.stopImmediatePropagation(); };
+
+  // The pad's controls, as keys: each one let go, then each one newly pressed, through the same path as the keyboard's.
+  const padEvent = (type, code) => ({type, code, key: '', repeat: false, pad: true, ctrlKey: false, metaKey: false,
+    altKey: false, preventDefault() {}, stopImmediatePropagation() {}});
+  function readPad() {
+    const controls = padControls?.() ?? null;
+    const down = new Set(Object.keys(PAD_KEYS).filter(name => controls?.[name] === true).map(name => PAD_KEYS[name]));
+    // A control already down when the phase changes, or when the launcher comes back from the pause, waits to be let go
+    // before it counts: A or B pressed on the pause card never starts or leaves a go, a button held as a go ends never
+    // skips its board, and X held from the start screen never reaches the game. During a go, what the player held
+    // through the pause is pressed again, as a player still holding the stick expects.
+    if (padBack) {
+      if (PAD_PHASES[run.phase] !== PLAYING) for (const code of down) padWaits.add(code);
+    } else if (run.phase !== padPhase) for (const code of down) if (padLast.has(code) && !padHeld.has(code)) padWaits.add(code);
+    padPhase = run.phase;
+    padBack = false;
+    padLast = down;
+    for (const code of [...padWaits]) if (!down.has(code)) padWaits.delete(code);
+    const holding = new Set([...padKeys(controls, run.phase)].filter(code => !padWaits.has(code)));
+    // A key the keyboard still holds stays held in the game when the pad lets go of it.
+    for (const code of [...padHeld]) if (!holding.has(code)) {
+      padHeld.delete(code);
+      if (!heldKeys.has(code)) key(padEvent('keyup', code));
+    }
+    for (const code of holding) if (!padHeld.has(code) && run && shown) { padHeld.add(code); key(padEvent('keydown', code)); }
+  }
 
   function escape() {
     // The second player's row is put on as it stands: they had played their go.
@@ -352,7 +409,7 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
   // Every key while the launcher is up. Returns true when the talk underneath must not see the key.
   function key(event) {
     const down = event.type === 'keydown';
-    if (kept.has(event.code)) {
+    if (!event.pad && kept.has(event.code)) {
       if (!down) {
         kept.delete(event.code);
         return true;
@@ -364,8 +421,9 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
       kept.delete(event.code);
     }
     if (!run || !shown) return false;
-    if (down) heldKeys.add(event.code);
-    else heldKeys.delete(event.code);
+    // The pad's keys are not the keyboard's: they never stay kept for the land after the launcher closes.
+    if (!event.pad && down) heldKeys.add(event.code);
+    else if (!event.pad) heldKeys.delete(event.code);
     // A key let go with Ctrl, Alt or the system key down still reaches a game that was holding it.
     if (down && (event.ctrlKey || event.metaKey || event.altKey)) return false;
     if (run.phase === 'play' || run.phase === 'loading') {
@@ -379,6 +437,8 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage} = {}
         if (down && !event.repeat) cabinetMuted = !cabinetMuted;
         return true;
       }
+      // A key the pad still holds stays held in the game when the keyboard lets go of it.
+      if (!down && !event.pad && padHeld.has(event.code)) return true;
       if (down) passed.add(event.code);
       else passed.delete(event.code);
       pass(event);

@@ -27,9 +27,11 @@ export const TRADE = Object.freeze({
   shedReach: 6,
   // A landing from more than this many metres, or a knock harder than this, cracks a quarter of each crate of eggs.
   crackDrop: 1, crackKmh: 25, crackShare: .25,
-  // A landing from more than this many metres (the land's long fall) splashes the windscreen while eggs ride; the
-  // splash stays this many seconds while the wipers smear it.
-  splashDrop: 3, splashSeconds: 4,
+  // A landing from more than this many metres (the land's long fall) bursts the eggs riding: for this many seconds the
+  // hood view's windscreen carries the splash while the wipers smear it, and for the first of those seconds bits of
+  // shell fly from the crate. Yolk lands on the vehicle in marks, this many a burst, up to this many bursts, and stays
+  // until the vehicle drives through water at least this deep (the driving's own `waterDepth`, 0 to 1).
+  splashDrop: 3, splashSeconds: 4, shells: 8, shellSeconds: 1, yolkMarks: 5, yolkBursts: 3, washDepth: .25,
   // Water in the car: its pull off the line is this share of its own.
   waterPull: .8,
   // A drum goes up in a blast this close, or when the car burns, and shoves the car sideways this hard.
@@ -60,4 +62,5 @@ export const TRADE_WORDS = Object.freeze({
   noWater: 'The tank has no eighty litres to spare.',
   cracked: 'Eggs cracked in the crate: {count} left.',
   burst: 'The drum went up. The fuel is gone.',
+  washed: 'The water washes the egg off the car.',
 });
