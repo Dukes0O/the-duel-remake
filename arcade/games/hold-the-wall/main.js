@@ -1,8 +1,10 @@
 // HOLD THE WALL's page: one go, played with the keys, drawn and heard (docs/board/cards/ARCADE-CABINET-1.md and
-// docs/ARCADE.md). The rules are rules.js, the pictures and beeps screen.js; the kit scales the screen, reads the keys
-// and talks to the cabinet. The page tells the cabinet the score as it changes and, a few seconds after the last cart
+// docs/ARCADE.md). The rules are rules.js, the pictures and beeps screen.js; the kit reads the keys, talks to the
+// cabinet and draws the field crisp at the window's own resolution (arcade/kit/crisp.js). The page tells the cabinet the score as it changes and, a few seconds after the last cart
 // is lost, the final score.
 import {startGamePage} from '../../kit/page.js';
+import {createCrispScreen} from '../../kit/crisp.js';
+import {COLOURS} from '../../kit/letters.js';
 import {FIELD, STEP_SECONDS, newGo, stepGo} from './rules.js';
 import {SOUNDS, cueFor, drawGo} from './screen.js';
 
@@ -14,8 +16,9 @@ const KEYS = Object.freeze({left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', '
 const OVER_SECONDS = 3;
 const any = (keys, codes) => codes.some(code => keys.has(code));
 
+let screen = null;
 startGamePage({
-  width: FIELD.width, height: FIELD.height, stepSeconds: STEP_SECONDS, sounds: SOUNDS,
+  fill: true, stepSeconds: STEP_SECONDS, sounds: SOUNDS,
   begin: page => ({go: newGo(page.address.seed), endSeconds: 0}),
   step(state, {held, pressed}, seconds, page) {
     const go = state.go;
@@ -33,7 +36,9 @@ startGamePage({
       return {go: newGo((go.seed + 1) >>> 0), endSeconds: 0};
     return state;
   },
-  draw(ctx, state, clock, page) {
-    drawGo(ctx, state.go, {initials: page.address.initials, high: page.address.high, seconds: clock, over: state.go.over});
+  draw(_, state, clock, page) {
+    screen ??= createCrispScreen(page, {width: FIELD.width, height: FIELD.height, background: COLOURS.night});
+    screen.begin();
+    drawGo(screen.ctx, state.go, {initials: page.address.initials, high: page.address.high, seconds: clock, over: state.go.over});
   },
 });

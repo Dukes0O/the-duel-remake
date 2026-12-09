@@ -49,8 +49,8 @@ async function downloadCareer(){
   const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='the-duel-career-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  // The caller shows this instead of saying the career file is complete.
-  if(warning)throw new Error(warning);
+  // The caller shows this instead of saying the career file is complete: the file was saved, so it is no failure.
+  return warning;
 }
 await (async()=>{
   // Private QA careers are tab-scoped; production tabs share one durable career.
@@ -109,7 +109,8 @@ await (async()=>{
     ?'The game could not verify the stored career. '+error.message+' Do not clear site data. Restore IndexedDB access and reload. A complete export can download only when every stored part is readable.'
     :'The game could not verify an automatic backup before updating this save. '+error.message+' Free browser storage or enable IndexedDB, then reload.';
   root.querySelector('#backup-export').addEventListener('click',event=>{
-    void downloadCareer().catch(exportError=>event.target.insertAdjacentText('afterend',' Export failed: '+exportError.message));
+    void downloadCareer().then(warning=>{if(warning)event.target.insertAdjacentText('afterend',' '+warning);})
+      .catch(exportError=>event.target.insertAdjacentText('afterend',' Export failed: '+exportError.message));
   });
   if(lost?.status==='none')addStartNewCareer(root,{onStart:()=>startNewCareer({
     physical:globalThis.localStorage,store:backupStore,writer:writerLease})});

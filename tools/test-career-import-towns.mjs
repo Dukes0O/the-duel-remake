@@ -84,11 +84,11 @@ await test('the town the file replaces goes into the backup first', async () => 
   assert.deepEqual(JSON.parse(backup.entries[TOWN_POINTER_KEY]).ids, [town.id]);
 });
 
-await test('a file with no town leaves the held town in the backup and in town storage', async () => {
+await test('a file with no town leaves the held town in the backup, in town storage and in the career', async () => {
   const career = await careerWithTown();
   const plain = await createCareerCopy((await budgetCareer({[PLAYERS_KEY]: playersValue(['No Town'])})).storage);
   const {backupId} = await load(career, plain);
-  assert.equal(pointer(career.storage), null);
+  assert.deepEqual(pointer(career.storage).ids, [town.id], 'CAREER-IMPORT-MENDS: the career still names its town');
   assert.deepEqual((await career.store.load(backupId)).townRecords.map(record => record.id), [town.id]);
   assert.equal((await career.towns.towns([town.id]))[0].town.tick, 5n, 'nothing was deleted');
 });
@@ -139,13 +139,14 @@ await test('a tab closed just after the career is written keeps the loaded town'
   assert.equal((await townNow(career.towns)).tick, town.tick);
 });
 
-await test('a file that names a town it does not hold is refused', async () => {
+await test('a file that names a town it does not hold loads, and the held town stays (CAREER-IMPORT-MENDS)', async () => {
   const career = await careerWithTown();
-  const before = career.store.dump();
   const archive = JSON.parse(file);
   delete archive.townRecords;
-  await assert.rejects(load(career, JSON.stringify(archive)), /omits its saved towns/);
-  assert.deepEqual(career.store.dump(), before);
+  await load(career, JSON.stringify(archive));
+  assert.deepEqual(names(career.storage), ['File Driver']);
+  assert.deepEqual(pointer(career.storage).ids, [town.id]);
+  assert.equal((await townNow(career.towns)).tick, 5n, 'the town the career held is as it was');
 });
 
 await test('a damaged town record gives the backup the good copy the game opens', async () => {
@@ -255,6 +256,7 @@ await test('the Players menu file holds the towns, and says so when one cannot b
   const unreadable = {...career.towns, load: async () => { throw new Error('town storage is busy'); }};
   const part = await createCareerFile(career.storage, {townStore: unreadable});
   assert.match(part.warning, /town could not be read/);
+  assert.match(part.warning, /^The career file was saved, but without its town/);
   assert.deepEqual(names(career.storage), ['Held Driver']);
   assert.equal(JSON.parse(part.text).entries[PLAYERS_KEY], career.storage.getItem(PLAYERS_KEY));
   assert.equal(JSON.parse(part.text).townRecords, undefined);

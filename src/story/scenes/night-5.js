@@ -167,13 +167,36 @@ export const NIGHT_5_LAST_SCENES = Object.freeze({
   friends: scene(auntie("I'm not cooking for all of these people. Well, I'm cooking for most of them. Sit down, whoever you are.")),
   alone: scene(auntie("Well, we're still here."), auntie("It's very tidy, isn't it, with just us left.")),
   'shared-fire': scene(auntie("Old Smoke is asleep on my stool. Nobody wake him up, because I want to see his face when he wakes.")),
-  'cold-town': scene(auntie("Take the last ember and go wherever somebody will have you. We'll still be here. We'll be cold, but we'll be here.")),
-  surround: {
-    lines: [clinker('Put the lump down, and drive on.')],
-    choices: [choice('hand-down-last-lump', 'Hand down the last lump.'), choice('drive-last-lump', 'Drive on with the lump.')],
-  },
   reserve: scene(cinder('I kept one back. We still have one to carry.')),
 });
+
+// NIGHT-5-COLD-ENDING: the cold endings name the store's true count, in words.
+const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+export const countWords = count => count < 20 ? SMALL[count]
+  : count < 100 ? TENS[Math.floor(count / 10)] + (count % 10 ? '-' + SMALL[count % 10] : '') : String(count);
+// What the pot holds on the cold road, as the caption and the lines say it: one is the last ember.
+export const potEmbers = count => count > 1 ? "the town's " + countWords(count) + ' embers' : 'the last ember';
+
+// The cold town: the hearth is out and nothing was banked, so the pot carries the store out to a friend.
+export const night5ColdTown = count => scene(auntie('Take ' + potEmbers(count) +
+  " and go wherever somebody will have you. We'll still be here. We'll be cold, but we'll be here."));
+
+// A cold night: the hearth was lost, but the furnace's fire is banked in the kiln, and Cinder lights the hearth from it at dawn.
+export const night5ColdNight = count => scene(
+  auntie('That was one cold night, with the hearth out and all of us wrapped in blankets, but the town got through it.'),
+  cinder("I've carried fire over from the kiln to light the hearth again, and there's enough banked in there for " +
+    countWords(count) + (count === 1 ? ' night.' : ' nights.')));
+
+// Riders stop the car on the cold road. With more than one ember in it, Clinker asks for the pot.
+export const night5Surround = count => count > 1 ? {
+  lines: [clinker('Put the pot down, and drive on.')],
+  choices: [choice('hand-down-last-lump', 'Hand down the pot.'), choice('drive-last-lump', 'Drive on with the pot.')],
+} : {
+  lines: [clinker('Put the lump down, and drive on.')],
+  choices: [choice('hand-down-last-lump', 'Hand down the last lump.'), choice('drive-last-lump', 'Drive on with the lump.')],
+};
 
 export function night5LastAidLines(aid, midnight) {
   return [

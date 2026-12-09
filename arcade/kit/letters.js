@@ -47,15 +47,16 @@ export function drawText(ctx, text, x, y, colour = COLOURS.bone, scale = 1, alig
   }
 }
 
-// A small picture as rows of letters, one letter for each colour of the palette and a dot for nothing.
-export function sprite(ctx, rows, x, y, flip = false) {
-  const left = Math.round(x - rows[0].length / 2), top = Math.round(y - rows.length / 2);
+// A small picture as rows of letters, one letter for each colour of the palette and a dot for nothing, centred on x
+// and y, each letter `scale` points square.
+export function sprite(ctx, rows, x, y, flip = false, scale = 1) {
+  const left = Math.round(x - rows[0].length * scale / 2), top = Math.round(y - rows.length * scale / 2);
   rows.forEach((row, j) => {
     for (let i = 0; i < row.length; i++) {
       const colour = palette[row[flip ? row.length - 1 - i : i]];
       if (!colour) continue;
       ctx.fillStyle = colour;
-      ctx.fillRect(left + i, top + j, 1, 1);
+      ctx.fillRect(left + i * scale, top + j * scale, scale, scale);
     }
   });
 }

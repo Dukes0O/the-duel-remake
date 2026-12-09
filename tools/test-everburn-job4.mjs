@@ -613,6 +613,13 @@ townLamps.update(arrivalView); townLamps.animate(0);
 assert.ok(forgeView.flame.scale.y > smallFire);
 assert.ok(firstLamp.getObjectByName('Lamp flame').scale.y > smallLamp);
 assert.equal(furnaceSighting(arrivalView).z, leavingStart.z - GAS_LOAD_RULE.arrivalFurnaceAwayMetres);
+// NIGHT-5-COLD-ENDING: the ending pictures name the hearth's embers (share = embers / 4). Two embers must light the forge's named
+// flames (the scenario looks for 'Forge flame'; the middle tongue is renamed for the Hot Delivery), one ember does not.
+const namedFlames = () => forgeView.group.getObjectsByProperty('name', 'Forge flame').filter(flame => flame.visible && flame !== forgeView.flame).length;
+forgeView.gas(1 / 4); forgeView.animate(0);
+assert.equal(namedFlames(), 0, 'one ember lights only the middle tongue (forge.flame)');
+forgeView.gas(2 / 4); forgeView.animate(0);
+assert.ok(namedFlames() >= 1, 'two embers light the forge\'s named flames');
 forgeView.gas(null); forgeView.animate(0);
 assert.equal(forgeView.flame.visible, false, 'Gas fire does not remain in another job.');
 forgeView.dispose(); townLamps.dispose();

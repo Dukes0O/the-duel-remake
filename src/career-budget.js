@@ -1,4 +1,4 @@
-import {CAREER_FORMAT,LEGACY_SHARED_BEST_KEY,TOWN_POINTER_KEY,captureCareer,openedTownRecords,parseCareerExport} from './career-backup.js';
+import {CAREER_FORMAT,LEGACY_SHARED_BEST_KEY,TOWN_POINTER_KEY,captureCareer,careerStringify,openedTownRecords,parseCareerExport} from './career-backup.js';
 import {ARCHIVE_POINTER_KEY,readCareerArchivePointer} from './career-archives.js';
 import {loadLeaderboard} from './leaderboard.js';
 import {loadGhosts} from './ghost.js';
@@ -418,10 +418,47 @@ async function heldTowns(storage,townStore,incoming){
   const saved=others.length?await townStore.towns(others):[];
   return (await openedTownRecords(townStore,[...named,...others.filter((_id,index)=>saved[index])])).filter(Boolean);
 }
+// The "before import" backups this page keeps: each load saves the career it replaces first. A row is one only when
+// the career can be put back from it alone.
+const importBackup=row=>!!row&&typeof row.id==='string'&&row.id.startsWith('career-')&&row.reason==='before-import'&&
+  !!row.entries&&typeof row.entries==='object'&&!row.archives;
+// The newest one, for the Players menu, or null when there is none or the database cannot be read. A backup that holds
+// exactly the career the player has now is skipped: that is what a load or restore that failed and was rolled back
+// leaves, and putting it back would change nothing while hiding the one before it.
+export async function latestImportBackup(store,storage){
+  if(typeof store?.findBackup!=='function')return null;
+  let newest=null;
+  const now=storage?captureCareer(storage):null;
+  const holdsNow=row=>!!now&&Object.keys(now).length===Object.keys(row.entries).length&&
+    Object.keys(now).every(key=>row.entries[key]===now[key]);
+  try{
+    await store.findBackup(row=>{
+      if(importBackup(row)&&!holdsNow(row)&&(!newest||String(row.createdAt)>String(newest.createdAt)))newest=row;
+      return false;
+    });
+  }catch{return null;}
+  return newest?{id:newest.id,createdAt:newest.createdAt}:null;
+}
+// Puts a "before import" backup back as the career. The career it replaces is saved first as another backup, so this
+// can be undone the same way.
+export async function restoreImportBackup(id,{storage,store,townStore}={}){
+  const row=await store?.load?.(id);
+  if(!importBackup(row))throw new Error('That backup was not found.');
+  const entries={...row.entries};
+  let ids=[];
+  try{ids=JSON.parse(entries[TOWN_POINTER_KEY]??'null')?.ids??[];}catch{ids=[];}
+  delete entries[TOWN_POINTER_KEY];
+  const townRecords=(row.townRecords??[]).filter(record=>ids.includes(record.id));
+  // A town the backup could not hold stays as the game has it now, and so does a town that load left alone: it may
+  // have been played on since.
+  const whole=!row.townsKept&&ids.length>0&&townRecords.length===ids.length;
+  return importBudgetCareer(careerStringify({format:CAREER_FORMAT,version:1,exportedAt:row.createdAt,entries,
+    ...(whole?{townRecords}:{})}),{storage,store,townStore});
+}
 export async function importBudgetCareer(text,{storage,store,townStore}={}){
   if(!storage?.physical||!store?.save||!store?.load)throw new Error('Career budget import is unavailable.');
   storage.assertWriter();
-  const archive=parseCareerExport(text),entries=importedEntries(archive),towns=archive.townRecords??[];
+  const archive=parseCareerExport(text,{allowUnheldTowns:true}),entries=importedEntries(archive),towns=archive.townRecords??[];
   if(!towns.length&&storage.getItem(TOWN_POINTER_KEY)===null)return replaceCareer(entries,towns,{storage,store});
   const {withTownSaveLock}=await import('./town/town-store.js');
   townStore??=await careerTownStore();
@@ -437,11 +474,13 @@ async function replaceCareer(imported,towns,{storage,store,townStore}){
   assertWriter();
   const prior=validateSnapshot(await store.load(PRIMARY_ID));
   assertWriter();
+  // A file with no town leaves the towns the career names now as they are.
+  if(!towns.length){const named=storage.getItem(TOWN_POINTER_KEY);if(named!==null)imported={...imported,[TOWN_POINTER_KEY]:named};}
   const held=townStore?await heldTowns(storage,townStore,towns):[];
   assertWriter();
   const recovery={id:'career-'+Date.now()+'-'+(globalThis.crypto?.randomUUID?.()??Math.random()),
     reason:'before-import',createdAt:new Date().toISOString(),entries:captureCareer(storage),archives:null,
-    ...(held.length?{townRecords:held}:{})};
+    ...(held.length?{townRecords:held}:{}),...(towns.length?{}:{townsKept:true})};
   await store.save(recovery);
   assertWriter();
   const verifiedRecovery=await store.load(recovery.id);

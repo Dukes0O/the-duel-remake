@@ -8,14 +8,14 @@ import {night5Job} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
 import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
-import {enterLastNight, night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
+import {enterLastNight, night5RoadBattle, night5TownBattle, potGlow} from '../src/world/jobs/night-5-last.js';
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
 const allies = [word('walkers', 'Friendly'), word('deck-folk', 'Sworn'), mark('ships-watch'), mark('dot-pies')];
 
 function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 'refuse-last-toll', shared = false,
-    fire = 'leave-his-fire', surround = false} = {}) {
+    fire = 'leave-his-fire', surround = false, lostHearth = false, driveOn = false} = {}) {
   const start = newWorld({night: 5, seed: 45, embers});
   const {ledger} = applyChoice(start.ledger, {id: 'last-night-test', effects});
   const world = {...start, ledger};
@@ -29,17 +29,18 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     chapter = chooseNight5(chapter, 'invite-smoke');
   }
   live.chapter = enterLastNight(night5Midnight(chapter), live.job);
-  const steps = [], events = [], cues = [];
+  const steps = [], events = [], cues = [], rows = {};
   let budget = 900;
   while (!live.job.done && budget-- > 0) {
     const previous = live.job.stepIndex;
     const row = live.job.steps[previous], progress = live.job.stepState, view = {};
     if (!steps.includes(row.id)) steps.push(row.id);
-    if (row.id === 'last-picture' && row.potOnSeat) assert.deepEqual(brazierSpotsFor(row), []);
+    rows[row.id] = row;
+    if (row.ember) assert.deepEqual(brazierSpotsFor(row), [], 'the pot on the cold road brings no braziers with it');
     if (row.kind === 'talk' && progress.screen) {
       if (progress.screen.phase === 'options') {
         const answer = {'last-stand': standing, 'last-bill': bill, 'his-fire': fire,
-          'cold-surround': 'hand-down-last-lump'}[row.id];
+          'cold-surround': driveOn ? 'drive-last-lump' : 'hand-down-last-lump'}[row.id];
         assert.ok(answer, 'fixture choice for ' + row.id);
         view.talkAction = {type: 'select', index: row.scene.choices.findIndex(choice => choice.id === answer)};
       } else view.talkAction = {type: 'advance'};
@@ -56,6 +57,9 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
       view.combatWrecking = surround;
     }
     const job = stepJob(live.job, view, 1);
+    // A raid the town lost: the hearth is put out (the chapter reads a raid with no result as smothered).
+    if (lostHearth && row.id === 'last-town' && job.stepIndex !== previous)
+      job.events = job.events.filter(event => event.type !== 'townRaidResult');
     events.push(...job.events);
     definition.chapterLifecycle.advance(live, previous, job);
     cues.push(...job.requests.filter(row => row.type === 'chapterCue').map(row => row.cue));
@@ -63,7 +67,7 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   }
   assert.ok(live.job.done, 'finished from ' + live.job.steps[live.job.stepIndex]?.id);
   assert.ok(live.chapter.completed);
-  return {steps, cues, events, state: live.chapter};
+  return {steps, cues, events, rows, state: live.chapter};
 }
 
 {
@@ -102,7 +106,102 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
       [[word('deck-folk', 'Friendly')], 'ships'], [[], 'yard']]) {
     const delivery = drive({effects, embers: 1});
     assert.equal(delivery.state.lastNight.coldRoad, haven);
-    assert.deepEqual(delivery.steps.slice(-2), ['cold-road', 'cold-arrive'], 'the last lump can be driven to ' + haven);
+    assert.deepEqual(delivery.steps.slice(-3), ['cold-road', 'cold-arrive', 'cold-card'], 'the last lump can be driven to ' + haven);
+    assert.equal(delivery.rows['cold-arrive'].showYard, haven === 'yard' ? true : undefined,
+      'only the road that ends at the Scrapdome yard has the yard drawn');
+  }
+}
+
+// NIGHT-5-COLD-ENDING: each ending's title, count and picture agree.
+{
+  const lines = row => row.scene.lines.map(line => line.words).join(' ');
+  // The furnace's fire banked into the kiln and the hearth lost: one cold night, and the kiln holds thirty.
+  for (const [banked, how] of [[drive({embers: 1, fire: 'bank-his-fire'}), 'cold at midnight'],
+      [drive({embers: 5, fire: 'bank-his-fire', lostHearth: true}), 'smothered in the raid']]) {
+    const {state, steps, rows} = banked;
+    assert.equal(state.lastNight.ending, 'cold-night', 'a banked kiln under a ' + how + ' hearth is a cold night');
+    assert.equal(state.remembered, 'A cold night');
+    assert.equal(state.ledger.stocks.embers, 30);
+    assert.deepEqual([state.page.embers, state.page.nights], [30, 30], 'the card counts the kiln');
+    assert.ok(state.ledger.marks.includes('long-cold-ending/cold-night'));
+    assert.ok(!state.ledger.marks.some(id => id.startsWith('cold-road/')), 'a cold night has no cold road');
+    assert.deepEqual(steps.slice(-2), ['last-dawn', 'last-picture']);
+    const picture = rows['last-picture'];
+    assert.equal(rows['last-dawn'].hearthEmbers, 2, 'the dawn shows a fire caught in the hearth, enough for the forge to light its named flames');
+    assert.equal(picture.hearthEmbers, 2);
+    // Tin Town's forge (its flames, its glow) is drawn and run only while the car is near the town. After the road fight the car is
+    // out on the East Road, so the lit hearth showed a pot and a glow but never a flame: the picture brings the car back, behind the camera.
+    for (const row of [rows['last-dawn'], picture]) {
+      const car = row.chapterStage.carStart, pot = row.pot, apart = Math.hypot(car.x - pot.x, car.z - pot.z);
+      assert.ok(apart > 8 && apart < 45, 'the car is back in Tin Town, clear of the pot (' + apart.toFixed(1) + ' m) so the hearth fire is drawn');
+    }
+    assert.equal(picture.potHeat, .92, 'the kiln pot beside the hearth is bright');
+    assert.deepEqual(picture.dawnLamps, [], 'the raid took the lamps');
+    assert.match(lines(picture), /one cold night/);
+    assert.match(lines(picture), /enough banked in there for thirty nights\./);
+    const wrapped = picture.chapterStage.positions.filter(row => row.wrap);
+    assert.equal(wrapped.length, 3, "three of the town's people wrapped in blankets");
+    assert.ok(wrapped.every(row => !['auntie-solder', 'cinder'].includes(row.id)), 'the speakers wear no blanket');
+  }
+  // A lost hearth with nothing banked: the cold town, a dead hearth and the true count all the way to the haven.
+  const one = drive({embers: 1, surround: true});
+  assert.equal(one.state.lastNight.ending, 'cold-town');
+  assert.equal(one.state.remembered, 'The cold town');
+  assert.equal(one.rows['last-picture'].hearthEmbers, undefined, 'the hearth in the cold town has no fire');
+  assert.equal(one.rows['last-picture'].potHeat, .2, 'one lump glows dull red');
+  assert.equal(one.rows['last-picture'].potEmbers, 1, 'the pot is told it holds one ember, so it shows one lump and a low flame');
+  assert.equal(one.rows['cold-arrive'].potEmbers, 1);
+  assert.match(lines(one.rows['last-picture']), /^Take the last ember and go/);
+  assert.equal(one.rows['cold-road'].what, 'Take the last ember to the Scrapdome yard.');
+  assert.equal(one.rows['cold-arrive'].what, 'The last ember reached the Scrapdome yard.');
+  const arrive = one.rows['cold-arrive'], car = arrive.chapterStage.carStart;
+  assert.ok(Math.hypot(car.x - arrive.pot.x, car.z - arrive.pot.z) > 8,
+    'the car is parked clear of the pot: its damage fire on the pot\'s own spot read as a bonfire over one ember');
+  assert.equal(arrive.showYard, true, 'the road that ends at the Scrapdome yard has the yard drawn (it was open ground under the night sky)');
+  assert.equal(one.rows['cold-road'].showYard, true);
+  const card = one.rows['cold-card'];
+  assert.ok(card, 'the cold town ends on its own picture');
+  assert.deepEqual(card.chapterStage.positions.map(row => row.id), ['auntie-solder'], 'Auntie Solder at the dead hearth');
+  assert.equal(card.hearthEmbers, undefined, 'the hearth on the card is dead');
+  assert.equal(card.potEmbers, 1, 'the pot on the card holds what the count left');
+  assert.equal(card.showYard, undefined, 'the card is Tin Town, not the yard');
+  assert.ok(Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) > 8 &&
+    Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) < 40,
+    'the car is back in Tin Town (the hearth is drawn only while it is near), behind the camera and clear of the pot');
+  assert.ok(Math.hypot(card.pot.x - arrive.pot.x, card.pot.z - arrive.pot.z) > 1000, 'the card is at the hearth, a long way from the yard');
+  assert.deepEqual([one.state.page.embers, one.state.page.nights], [1, 1]);
+  const three = drive({embers: 5, lostHearth: true});
+  assert.equal(three.state.lastNight.ending, 'cold-town', 'a smothered hearth with nothing banked is the cold town');
+  assert.equal(three.state.remembered, 'The cold town');
+  assert.match(lines(three.rows['last-picture']), /^Take the town's three embers and go/);
+  assert.ok(three.rows['last-picture'].potHeat > one.rows['last-picture'].potHeat, 'three embers glow brighter than one');
+  assert.equal(three.rows['last-picture'].potEmbers, 3);
+  assert.equal(three.rows['cold-arrive'].potEmbers, 3);
+  assert.ok(potGlow(2) - potGlow(1) >= .25, 'the step from one ember to two is easy to see');
+  assert.equal(three.rows['cold-road'].what, "Take the town's three embers to the Scrapdome yard.");
+  assert.equal(three.rows['cold-arrive'].what, "The town's three embers reached the Scrapdome yard.");
+  assert.deepEqual([three.state.page.embers, three.state.page.nights], [3, 3], 'the card counts the three the pot carried');
+  const handed = drive({embers: 5, lostHearth: true, surround: true});
+  assert.match(handed.rows['cold-surround'].scene.lines[0].words, /Put the pot down/);
+  assert.equal(handed.state.lastNight.potHandedDown, true);
+  assert.equal(handed.rows['cold-breakout'].what, 'Take the last ember to the Scrapdome yard.',
+    'after the pot is handed down only Cinder\'s kept-back ember goes on');
+  assert.equal(handed.rows['cold-arrive'].what, 'The last ember reached the Scrapdome yard.');
+  assert.deepEqual([handed.state.page.embers, handed.state.page.nights], [1, 1]);
+  assert.match(one.rows['cold-surround'].scene.lines[0].words, /Put the lump down/);
+  const droveOn = drive({embers: 5, lostHearth: true, surround: true, driveOn: true});
+  assert.ok(!droveOn.state.lastNight.potHandedDown, 'driving on keeps the whole pot');
+  assert.equal(droveOn.rows['cold-arrive'].what, "The town's three embers reached the Scrapdome yard.");
+  assert.deepEqual([droveOn.state.page.embers, droveOn.state.page.nights], [3, 3], 'the pot driven on arrives whole');
+  // The other endings keep the hearth lit behind their people, and their cards count the store left after the dawn bank.
+  for (const [run, ending, name] of [[drive({effects: allies}), 'friends', 'The hearth holds, with friends on the fence'],
+      [drive({standing: 'stand-in-town'}), 'alone', 'The hearth holds, alone'],
+      [drive({effects: [...allies, mark('school-fire-long-cold')], shared: true}), 'shared-fire', 'Shared fire']]) {
+    assert.equal(run.state.lastNight.ending, ending);
+    assert.equal(run.state.remembered, name);
+    assert.ok(run.rows['last-picture'].hearthEmbers >= 2, ending + ' has the hearth burning behind its people');
+    assert.ok(run.rows['last-picture'].dawnLamps.length > 0, ending + ' is lit at dawn');
+    assert.equal(run.state.page.embers, run.state.ledger.stocks.embers);
   }
 }
 
@@ -164,4 +263,4 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     'a past telling changes what the night read, while the saved Night 5 ending remains');
 }
 
-console.log('Night 5 last: both job routes, four endings, furnace, reserve road and midnight heat passed.');
+console.log('Night 5 last: both job routes, five endings, furnace, reserve road and midnight heat passed.');

@@ -986,6 +986,29 @@ tasks:
     locks: ["crew-rig"]
     details: "docs/board/cards/CREW-BOOT-SOLES.md"
 
+  - id: NIGHT-5-COLD-ENDING-POLISH
+    title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["story-night-5"]
+    details: "docs/board/cards/NIGHT-5-COLD-ENDING-POLISH.md"
+  - id: ASH-BOOT-SOLES
+    title: "The Ash men's boot soles in worn dark rubber, not a black cap, as the crew's now are"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: ["CREW-BOOT-SOLES"]
+    locks: ["crew-rig"]
+    details: "docs/board/cards/ASH-BOOT-SOLES.md"
+
   # Left by PEOPLE-MOTION-STORY, 8 December 2026.
   - id: PEOPLE-MOTION-HOME-SHEET
     title: "Home Ground's builders hold the tin sheet and the hammer in their palms, not at the wrists"
@@ -1064,19 +1087,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
 
-  - id: PEOPLE-STUDIES-RETIRE
-    title: "Delete the Rook studies, the first-person hand proofs and the September source sheets; the fighter scene checks a current crew body"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/PEOPLE-STUDIES-RETIRE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/PEOPLE-STUDIES-RETIRE.md"
-
   - id: ARMOR-KIT-NO-BOXES
     title: "A kit that is loading or missing draws nothing and is reported; the box kit and its tests go"
     owner: "codex"
@@ -1137,6 +1147,7 @@ tasks:
     size: "L"
     status: "building"
     claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/WHEEL-COURSES"
+    waiting_on: "claude"
     needs: []
     locks: []
     details: "docs/board/cards/WHEEL-COURSES.md"
@@ -1256,33 +1267,6 @@ tasks:
     locks: [sound-bank]
     details: "docs/board/cards/RADIO-SOUNDS-WIRE.md"
 
-  - id: CAREER-IMPORT-MENDS
-    title: "Career copies: an import never drops a town, a way back from the backup, older copies read, a true export message"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/CAREER-IMPORT-MENDS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/CAREER-IMPORT-MENDS.md"
-
-  - id: ARCADE-HOLD-THE-WALL-MECHANICS
-    title: "Hold the Wall put back to the mechanics of the 1978 invaders machines (Kyle: a central mechanic is never changed, only the assets)"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/ARCADE-HOLD-THE-WALL-MECHANICS"
-    needs: []
-    locks: []
-    flag: "arcade-preview"
-    details: "docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md"
-
   - id: ARCADE-RAIDER-RUN
     title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
     owner: "claude-cloud"
@@ -1376,18 +1360,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
-  - id: RADIO-HOME-KEEPERS
-    title: "The radio, home: the people who moved in keep posts in a raid, so the ground holds with less of the player"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio fight, on branch cloud/RADIO-HOME-KEEPERS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
-
   - id: FACTORY-STATUS-FEED
     title: "The factory's status in Kyle's Command Center: a plain script prints the staff, lines, merge queue and what waits for Kyle, and Command Center shows it"
     owner: "claude"
@@ -1406,7 +1378,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: ["RADIO-HOME-KEEPERS"]
+    needs: []
     locks: []
     details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
 
@@ -1417,7 +1389,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "backlog"
-    needs: [RADIO-HOME-KEEPERS]
+    needs: []
     locks: [walk-solids]
     details: "docs/board/cards/RADIO-HOME-TIMBER.md"
 
@@ -1472,7 +1444,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST, RADIO-HOME-KEEPERS]
+    needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST]
     locks: []
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
 
