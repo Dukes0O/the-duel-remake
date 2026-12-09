@@ -129,7 +129,7 @@ zone; climbing in at the pickup switches back.
 | Each powder stash found | 700 |
 | The group job | 3,150 each time, +800 for a clean delivery (a job, like the dispatch jobs) |
 
-Four runs give at most 9,200 credits in medals. (HELI-PAY-CONTINUE: all helicopter pay now follows the race rate; see docs/changes/HELI-PAY-CONTINUE.md.) The Lab's two snow lessons
+Four runs give at most 9,200 credits in medals. (HELI-PAY-CONTINUE: all helicopter pay now follows the race rate; see docs/HELICOPTER.md section 6.1.) The Lab's two snow lessons
 (Launch angles, Ski wax; `docs/LAB.md` 4.3) open the aerials tips and a wax
 kit; the altitude tune (`docs/LAB.md` 4.1) adds thrust at every height
 (257 kg to spare at the summit pad with a full group).

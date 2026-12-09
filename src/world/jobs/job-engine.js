@@ -34,6 +34,7 @@ import {stepClear} from './steps/clear.js';
 import {stepHold} from './steps/hold.js';
 import { stepLines, stepLineTriggers } from './step-lines.js';
 import { stepRoam } from '../open/roam-step.js';
+import {stepFarSideDrive} from '../far-side/far-side-visit.js';
 
 const runners = {'mesa-bore': stepMesaBore, 'day-3-road': stepDay3Road, 'day-3-kiln': stepDay3Kiln, 'day-3-ride': stepDay3Ride, 'night-1-hearth': stepNight1Hearth, 'night-1-drive': stepNight1Drive, 'night-1-lamp': stepNight1Lamp, 'night-1-carried': stepCarriedFootFighter, 'night-2-carried': stepCarriedFootFighter,  'rider-fight': stepRiderJob, reach: stepReach, carry: stepCarry, chase: stepChase, escort: stepEscort,
   'day-4-ships': stepDay4Ships, 'day-4-girders': stepDay4Girders, 'day-4-crane': stepDay4Crane,
@@ -42,7 +43,9 @@ const runners = {'mesa-bore': stepMesaBore, 'day-3-road': stepDay3Road, 'day-3-k
   board: stepBoard, drivetrain: stepDrivetrain, runaway: stepRunaway, dig: stepDig, whistle: stepWhistle, haul: stepHaul, douse: stepDouse, talk: stepTalk, 'night-2-action': stepNight2Action,
   roam: stepRoam, dispatch:stepDispatch, heliceiling:stepHeliceiling,
   // TOWN-JOBS-2: the town's jobs that are not fights (docs/WASTELAND_TOWN.md section 11).
-  tow:stepTow, repair:stepRepair, fence:stepFence, clear:stepClear, hold:stepHold };
+  tow:stepTow, repair:stepRepair, fence:stepFence, clear:stepClear, hold:stepHold,
+  // FAR-REGION: the dev drive to the Far Side (src/world/far-side/far-side-visit.js), behind far-side-open.
+  'far-side-drive':stepFarSideDrive };
 
 function clone(value) {
   if (Array.isArray(value)) return value.map(clone);

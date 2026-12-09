@@ -518,6 +518,11 @@ root.addEventListener('click',e => {
         .catch(error=>{garageMessage='The machine yard could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);console.warn('THE DIG failed to open:',error?.message||error);});
       return;
     }
+    // FAR-REGION: the dev drive to the Far Side.
+    case 'yard-far-side':
+      if(!app.isYardHomeActive?.()||app._switches().enabled('far-side-open')!==true)return;
+      if(app.startFarSideVisit?.()){yardPanel='home';lastScreen=null;}
+      return;
     case 'yard-the-town': {
       if(!app.isYardHomeActive?.()||app._switches().enabled('wasteland-town')!==true)return;
       const onOpenError=error=>{garageMessage=error?.message||'The town could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);};
@@ -671,7 +676,7 @@ root.addEventListener('change',event=>{
       try{
         const content=await file.text(),archive=parseCareerExport(content);
         const count=archive.entries['the-duel-players-v2']?JSON.parse(archive.entries['the-duel-players-v2']).players.length:1;
-        if(!window.confirm('Replace every local player, record and setting with the '+count+' player career in '+file.name+'? The current save will be backed up first.'))return;
+        if(!window.confirm('Replace every local player, record, setting and town with the '+count+' player career in '+file.name+'? The current save will be backed up first.'))return;
         await importBudgetCareer(content,{storage:budgetStorage.storage,store:backupStore});
         window.location.reload();
       }catch(error){backupMessage='Import failed: '+error.message;lastScreen=null;renderState(app.duel.state);root.querySelector('[data-action="career-import"]')?.focus();}

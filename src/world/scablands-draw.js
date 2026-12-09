@@ -8,8 +8,8 @@
 // No file is loaded and nothing here changes a height a car touches.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {RIVER, RIVER_LAND, riverDepthAt, riverGorgeDepthAt, riverDistanceAt, stepsWayFor} from './scablands-regions.js';
-import {ROAD_NET, ROAD_HALF_WIDTH} from './scablands-road.js';
+import {RIVER, RIVER_LAND, riverDepthAt, riverGorgeDepthAt, riverDistanceAt, stepsWayFor, roadDrawnShare} from './scablands-regions.js';
+import {ROAD_NET, ROAD_HALF_WIDTH, ROAD_DRAWN_REACH} from './scablands-road.js';
 import {resampleRoad} from './scablands-road-geometry.js';
 import {NEAR_GROUND, nearGroundHeightAt} from './near-ground.js';
 
@@ -60,24 +60,13 @@ function createDrawnGround(plainAt) {
 }
 
 // ---- Roads ------------------------------------------------------------------------------------------------------------------------------
-const ROAD_STEP = 12, ROAD_LIFT = .06, ROAD_REACH = 1.2, PIECE_SECTIONS = 80;
+// The ribbon reaches ROAD_DRAWN_REACH of the half width: the firm road a car drives on reaches the same edge.
+const ROAD_STEP = 12, ROAD_LIFT = .06, ROAD_REACH = ROAD_DRAWN_REACH, PIECE_SECTIONS = 80;
 const ROAD_ACROSS = Object.freeze([-1, -.66, -.33, 0, .33, .66, 1].map(share => share * ROAD_REACH));
-// How wide the ribbon is where it crosses the river on a deck: a deck is only as wide as its road, so the ribbon narrows to it.
+// How wide the ribbon is where it crosses the river on a deck: a share of its full reach (src/world/scablands-regions.js), which the
+// firm road in the drive rule reads too.
 const decks = river => river.crossings.filter(crossing => crossing.deckHalfWidth !== undefined);
-function narrowing(x, z, river) {
-  const here = river.nearest(x, z);
-  if (!here) return 1;
-  let narrow = 1;
-  for (const crossing of decks(river)) {
-    if (Math.abs(here.along - crossing.along) > crossing.reach + 70) continue;
-    const slabHalfWidth = crossing.kind === 'bridge' ? 7.5 : 4.2;
-    const share = slabHalfWidth / (ROAD_HALF_WIDTH * ROAD_REACH);
-    // Narrow where the gorge is, widening over the 40 m before its lip.
-    const wide = Math.min(1, Math.max(0, (here.distance - RIVER.lipHalfWidth - 8) / 40));
-    narrow = Math.min(narrow, share + (1 - share) * wide * wide * (3 - 2 * wide));
-  }
-  return narrow;
-}
+const narrowing = roadDrawnShare;
 
 // `material` carries the road's look (createRoadLook). Returns {group, update, refresh, dispose, pieces}.
 export function createRoadsDraw({net = ROAD_NET, river = RIVER_LAND, plainAt, material, range = 3000}) {

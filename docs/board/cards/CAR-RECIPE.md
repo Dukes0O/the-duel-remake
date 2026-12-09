@@ -31,17 +31,33 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 
 | Order | Car | Follows | Where it stands |
 | --- | --- | --- | --- |
-| done, round 1 | McLaren F1 | McLaren F1 | 35% to 76% as seen; the five faults left are in `docs/board/looks/car-recipe/round-1-review.md` |
-| 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Needs photographs |
-| 2 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Needs photographs |
-| 3 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |
-| 4 | Viper Prototype | a circuit prototype | toy-like, a bubble canopy and a tall wing |
-| 5 | Banshee Muscle | a muscle coupe | closest of the bought cars to its type; boxy panels |
+| done, rounds 1 and 2 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2; the five faults left are in `docs/board/looks/car-recipe/round-2-review.md` |
+| 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Codex's pictures in the art library |
+| 2 | Banshee Muscle, to become the '69 Boss 429 | 1969 Ford Mustang Boss 429 | Kyle, 8 December: "make the muscle car into a '69 BOSS 302 or 429, just an absolute beast". Codex's pictures in the art library |
+| 3 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Codex's pictures in the art library |
+| 4 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |
+| 5 | Viper Prototype | a circuit prototype | toy-like, a bubble canopy and a tall wing |
 | 6 | Ferrari Enzo (earned) | Ferrari Enzo | tracks 4% wide, front wheels 7% large; photographs in the art library |
 | 7 | Bugatti Bolide (earned) | Bugatti Bolide | 19% too tall, 3% too wide; photographs in the art library |
 | 8 | Falcone Heritage and Aurora GTR | the earlier F42 body, a carbon GT | the best drawn of the list; one shared lofted body |
 | 9 | Titan Monster | a stadium monster truck | judged last: its course is its own |
 
-Photographs needed before the starters' rounds (none is in the art library): the Ferrari F40 and the Porsche 959, each
-in the views the F1's folder has: square side, front, front three-quarter, rear three-quarter and straight behind. The fictional cars are judged against photographs of their type of car, also not yet in
-the library. Until those arrive, round 2 is the F1's second round or the Enzo, whose photographs are there.
+The F40, the 959 and the Boss 429 are judged against pictures Codex made on 8 December 2026 (Kyle: "ask codex to
+generate pics"), not downloaded photographs: five views each in the art library's `ferrari-f40/generated`,
+`porsche-959/generated` and `ford-mustang-boss-429-1969/generated`. Claude looked at all fifteen and passed them as
+reference. Each folder's `pictures.json` lists every prompt and the faults left: every side view stands 4 to 5 per
+cent too tall for its length, the F40's door intake and rear vents are not exact, and the Boss keeps small faults in
+its mirrors, bonnet pins, scoop, decal and lamps. So each car's sizes come from the factory figures, the pictures
+give its look, and the scorer is told the pictures are generated. The fictional cars are judged against pictures of their type of car.
+
+## The Boss 429 (Kyle, 8 December 2026)
+
+Kyle: "make the muscle car into a '69 BOSS 302 or 429, just an absolute beast." Claude chose the Boss 429: the bigger
+engine and the car people mean when they call a Mustang a beast, with the huge black scoop on its bonnet, the wide
+tyres and the heavy, low stance. The Banshee Muscle becomes the 1969 Mustang Boss 429, judged whole against its
+pictures like every car here.
+
+- The menu calls it "'69 Boss 429". Its id stays `banshee_muscle`, so a player who bought it still owns it, and Jules
+  Reyes's bonus still applies to it.
+- This card changes how it looks. How it drives (power, weight, grip) stays as it is, because those numbers set races,
+  replays and its price; making it drive like a beast too would be a card of its own with a balance check.
