@@ -178,20 +178,34 @@ they were. All of it is in. The test driver's three laps take the same time with
   the rises with open grass between them. 357 beeches and 173 firs in all.
 - **The road and the lap unchanged.** The ground at the road and out to 78 m from its edge, where a car is put back on
   the road, is identical with and without the far land. Lap times are the same to the hundredth.
-- **Checks added** to `tools/test-circuit-skylark.mjs`, one new test: the swell and ridge sizes; more than 40% of the
-  far ground raised more than 4 m; the ground a car can reach unchanged; the drawn far ground following the swells;
-  the skyline from the four places on the sheet, every 2 degrees across 40 degrees either side of the road ahead, out
-  to the fog at 1,650 m; the walls' distance from the road and their climb; the far trees on the swells; and the test
-  driver's lap times with and without the far land. The skyline is never level across 20 degrees from any of the four
-  places, and it turns 8 times beyond Dew Pond and 5 times from the top of Mast Rise (3 at The Brow, 1 at the start).
-  Without the far land the skyline beyond Dew Pond does not turn at all and has 25 level stretches of 20 degrees. The
-  round 2 land test now builds its alpine comparison without the far land as well. Its claim for this course is
-  unchanged and still holds with the swells: no ground within 400 m stands more than 35 m above its own road (31.1 m).
+- **A far piece stands only clear of the road it is built beside** (`roadClear` on a kit row, a new generic option in
+  `src/kit-footprints.js`, read by `src/track-script-course.js` and `src/track-kits.js`). The layout suite
+  (`tools/test-circuit-layouts.mjs`) drives every circuit backwards on a reverse built from its own kit rows, each read
+  along the reversed road. A wall 300 m out from one stretch then lands somewhere else, and on Skylark's reverse one
+  landed on the road: the car stopped against it and never finished. That suite had been left to the night in rounds 1
+  and 2, and it found the fault in round 3. Each far wall piece now carries `roadClear: 60`. Where a piece would stand
+  nearer than that to the edge of the road it is built beside, it gets no box and is never drawn, and it keeps its row,
+  so every other row keeps its index (the code that seats the stands' crowds and moves the lift's chairs looks pieces up
+  by index). On Skylark's own road every piece stands, so the forward course, its boxes and its drawing are unchanged
+  (tested). On the layout suite's reverse 54 pieces are left out, and the reverse drives three clean laps in the same
+  times as in round 2 (85.7, 80.6 and 80.6 s). No other course sets `roadClear`.
+- **Checks added** to `tools/test-circuit-skylark.mjs`, two new tests. The first covers the swell and ridge sizes; more
+  than 40% of the far ground raised more than 4 m; the ground a car can reach unchanged; the drawn far ground following
+  the swells; the skyline from the four places on the sheet, every 2 degrees across 40 degrees either side of the road
+  ahead, out to the fog at 1,650 m; the walls' distance from the road and their climb; the far trees on the swells; and
+  the test driver's lap times with and without the far land. The skyline is never level across 20 degrees from any of
+  the four places, and it turns 8 times beyond Dew Pond and 5 times from the top of Mast Rise (3 at The Brow, 1 at the
+  start). Without the far land the skyline beyond Dew Pond does not turn at all and has 25 level stretches of 20
+  degrees. The round 2 land test now builds its alpine comparison without the far land as well. Its claim for this
+  course is unchanged and still holds with the swells: no ground within 400 m stands more than 35 m above its own road
+  (31.1 m). The second checks that every far wall piece stands on Skylark's own road, and that on a reverse built from
+  the same rows the pieces that would stand within 60 m of the road get no box and are not drawn, while every other far
+  piece is drawn and every row keeps its place.
 
 ### What differs from the request
 
-- The ridge humps stand 18 to 36 m, higher than the swells' 8 to 25 m, so that they show as a skyline at 900 to 1,100
-  m. From the four places on the sheet the skyline stands at most 3 degrees above the eye, a low line, not hills.
+- The ridge humps stand 18 to 36 m, higher than the swells' 8 to 25 m, so that they show as a skyline at 900 m to
+  1,100 m. From the four places on the sheet the skyline stands at most 3 degrees above the eye, a low line, not hills.
 - A far wall reads only where it crosses a slope that faces the camera. Beyond Dew Pond the walls on the left and
   right slopes show the land's shape; the wall that runs straight away from the hairpin is seen end on and does not
   show. From the top of Mast Rise no far wall reads in the frame, and the swells and beech clumps carry the shape
