@@ -147,7 +147,8 @@ it, and `test-run-gas-medium.mjs` when the card does not change the gas run,
 are left to the night. Short rounds that run only the
 suites being worked on never meet these. At the merge of the remade Hot
 Delivery (16 November 2026) six older suites failed that no round had run. A
-new sound cue joins the old pin's exclusion list in `test-p4-audio.mjs`. A thing
+new sound cue needs no change in `test-p4-audio.mjs`; changing a released one
+replaces its line in `tools/audio/released-sounds.json`, with the reason. A thing
 placed beside a road's own line needs its own check in
 `test-scablands-size.mjs`; a thing placed from a named place uses whole eighths
 of a metre, so that it keeps its exact offset when that suite moves the place.
