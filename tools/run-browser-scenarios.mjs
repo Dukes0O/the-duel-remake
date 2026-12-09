@@ -67,7 +67,7 @@ export const SCENARIO_AREAS = [
     'src/input-setup.css','src/menu-navigation.js','tools/pretend-pads.mjs']},
   {prefixes:['controls-two-sets-'], paths:['tools/controls-two-sets.mjs','tools/fixtures/key-drive-pin.json',
     'src/heli/heli-flight.js','src/heli/heli-session.js']},
-  {prefixes:['ardennes-','eifel-','kogane-','p4-','tremblant-','harbour-','stavelot-','summit-'], paths:['src/circuits/','src/circuit-intel/','src/circuit-landmarks.js','src/circuit-variants.js','src/circuit-winter.js','src/course.js']},
+  {prefixes:['circuit-','ardennes-','eifel-','kogane-','p4-','tremblant-','harbour-','stavelot-','summit-'], paths:['src/circuits/','src/circuit-intel/','src/circuit-landmarks.js','src/circuit-variants.js','src/circuit-winter.js','src/course.js']},
   {prefixes:['combat-','field-battle'], paths:['src/combat.js','src/combat-actors.js','src/combat-ai.js','src/combat-armor.js','src/combat-effects.js','src/combat-hud.js','src/combat-pickups.js','src/combat-projectiles.js','src/combat-scene.js','src/combat-scoring.js','src/combat-teams.js','src/combat-weapons.js']},
   {prefixes:['audio-','weapon-audio','fight-voices'], paths:['src/audio.js','src/audio-output.js']},
   {prefixes:['onfoot-','first-person-'], paths:['src/onfoot.js','src/onfoot-camera.js','src/onfoot-figures.js','src/onfoot-hints.js','src/onfoot-race.js','src/onfoot-transition.js','src/onfoot-weapons.js']},
