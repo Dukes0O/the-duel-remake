@@ -40,7 +40,7 @@ and Trick School list G as "the tow hook: G pulls a car or a knocked-out truck b
    `src/bowl/bowl-lines.js`: the pop-up "INTO THE CROWD! +500"; Big Mo for a truck: "Did that truck just drag Rust Rhino
    into the crowd? Somebody give our driver a bonus!" (the rival by name); for a car: "That car has a better seat than I
    do now."; the result card: "You dragged Rust Rhino into the crowd, and Big Mo paid you a bonus of 300 scrap."; when the
-   cable snaps: "The cable caught on something and snapped, so press G to fire it again."
+   cable snaps: "The cable caught on something and snapped, so fire the hook again." (the trick card names the key)
 8. **Events:** `bowlTow {phase: 'fire' | 'bite' | 'snap' | 'letgo', what}`, `bowlDelivered {what, points}`,
    `bowlTowBonus {rival, scrap}`.
 
