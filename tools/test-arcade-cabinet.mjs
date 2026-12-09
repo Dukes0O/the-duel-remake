@@ -17,7 +17,8 @@ import {ARCADE_GAMES, arcadeGame, gamePage} from '../arcade/registry.js';
 import {createCabinetLink, readAddress} from '../arcade/kit/cabinet-link.js';
 import {startGamePage} from '../arcade/kit/page.js';
 import {BOARD_ROWS, STARTING_PEOPLE, backLine, boardKey, canPay, refundChoice, cleanInitials, initialsFrom, payChoice, placeFor, readBoard,
-  readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard, MOST_CONTINUES, continueChoice, withSecond} from '../src/arcade/cabinet-rule.js';
+  readableBoard, shortLine, startingBoard, stepLetter, withScore, writeBoard, MOST_CONTINUES, continueChoice, withSecond,
+  PROGRESS_CHARS, PROGRESS_PLAYERS, keepProgress, plainProgress, progressKey, readProgress} from '../src/arcade/cabinet-rule.js';
 import {ARCADE_SWITCH, CABINET_SCENE, REST_SECONDS, arcadePart, atCabinet, beginCabinetGo, cabinetGoUp, cabinetScene, unplayedGo,
   withUnplayedScrap} from '../src/world/open/parts/arcade.js';
 import {ARCADE_PREVIEW, CABINETS, FACING, UPRIGHT, placeCabinet} from '../src/world/open/arcade-place.js';
@@ -1261,6 +1262,121 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
     'the game\'s link sends the second score only when there is one, and each change once');
   link.askContinue(1);
   equal(sent.at(-1), {arcade: 'continue', player: 1}, 'and asks the cabinet for a continue');
+}
+
+// 18. ARCADE-RAIDER-RUN: the cabinet keeps a game's progress between goes (docs/ARCADE.md, "Keeping progress"), with
+// memory-only storage: plain records only, under the player's initials, eight sets at most, and never in a profile.
+{
+  const RR = arcadeGame('raider-run');
+  check(RR && RR.price === 10 && RR.reach === 'preview' && RR.house === 'forge-shed', 'Raider Run is on the registry at ten scrap, in the forge shed, waiting for Claude\'s play');
+  equal(progressKey(RR), 'duel_arcade_raider_run_progress_v1', 'its progress has its own key, beside its board');
+  check(progressKey(RR) !== boardKey(RR), 'apart from the board');
+  // What counts as plain.
+  const record = {stars: 120, up: {gun: 2, wings: 0}, medals: {'1-0': 17}, cards: {lucky: 1}};
+  equal(plainProgress(record), record, 'a record of short lower-case keys and whole numbers is plain');
+  check(plainProgress(record) !== record, 'and is copied, not kept as given');
+  for (const [bad, what] of [[null, 'nothing'], [[1, 2], 'a list'], [7, 'a number'], ['text', 'words'], [{Stars: 1}, 'a capital in a key'],
+    [{'a key with spaces': 1}, 'a long key with spaces'], [{abcdefghijklm: 1}, 'a key of thirteen letters'], [{stars: -1}, 'a number below 0'],
+    [{stars: 1.5}, 'a fraction'], [{stars: 100000000}, 'a number past 99,999,999'], [{stars: '5'}, 'a number written as words'],
+    [{stars: true}, 'a yes or no'], [{a: {b: {c: {d: 1}}}}, 'a record four deep'], [{a: null}, 'an empty value'], [{a: [1]}, 'a list inside'],
+    [Object.create({stars: 1}), 'an object of another kind'], [{['__proto__']: 1}, 'a key that is not plain']])
+    check(plainProgress(bad) === null, `${what} is not plain`);
+  check(plainProgress({a: {b: {c: 1}}}) !== null, 'three deep is plain');
+  const long = Object.fromEntries(Array.from({length: 200}, (_, i) => ['k' + i, 99999999]));
+  check(JSON.stringify(long).length > PROGRESS_CHARS && plainProgress(long) === null, 'a record longer than ' + PROGRESS_CHARS + ' characters is not kept');
+  // Keeping and reading, with memory-only storage.
+  const memory = new Map(), writes = [];
+  const storage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => { writes.push(key); memory.set(key, String(value)); }};
+  check(readProgress(storage, RR, 'GRA') === null && writes.length === 0, 'nothing kept reads as nothing, and reading writes nothing');
+  check(keepProgress(storage, RR, 'GRA', record) && writes.length === 1 && writes[0] === progressKey(RR), 'a plain record is kept under the game\'s own key');
+  equal(readProgress(storage, RR, 'gra'), record, 'and read back for the same initials');
+  check(readProgress(storage, RR, 'KYL') === null, 'other initials have nothing yet');
+  check(!keepProgress(storage, RR, 'KYL', {stars: 'lots'}) && writes.length === 1 && readProgress(storage, RR, 'KYL') === null,
+    'a record that is not plain is refused, and nothing is written');
+  check(!keepProgress(null, RR, 'KYL', record) && !keepProgress({getItem: () => null}, RR, 'KYL', record), 'with no storage, nothing is kept');
+  check(!keepProgress({getItem: () => null, setItem() { throw new Error('full'); }}, RR, 'KYL', record), 'a full storage says no');
+  for (const letters of ['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF', 'GGG']) keepProgress(storage, RR, letters, {stars: 1});
+  check(readProgress(storage, RR, 'GRA') !== null, 'eight sets of initials are all kept');
+  keepProgress(storage, RR, 'GRA', {stars: 2});
+  keepProgress(storage, RR, 'HHH', {stars: 3});
+  const entry = JSON.parse(memory.get(progressKey(RR)));
+  check(Object.keys(entry.players).length === PROGRESS_PLAYERS && readProgress(storage, RR, 'AAA') === null && readProgress(storage, RR, 'GRA')?.stars === 2,
+    'a ninth set pushes out the one written longest ago (a set written again is newest)');
+  memory.set(progressKey(RR), '{"version":1,"game":"raider-run","next":3,"players":{"GRA":{"n":1,"progress":{"stars":"x"}}}}');
+  check(readProgress(storage, RR, 'GRA') === null, 'a damaged entry reads as empty');
+  memory.set(progressKey(RR), 'not json');
+  check(readProgress(storage, RR, 'GRA') === null && keepProgress(storage, RR, 'GRA', record) && readProgress(storage, RR, 'GRA')?.stars === 120,
+    'and is written afresh by the next keep');
+  check(!memory.has(boardKey(RR)), 'keeping progress never touches the board');
+
+  // The launcher, on a stand-in page: the record goes to the game after `ready`, and `keep` is kept only in play.
+  const origin = 'http://127.0.0.1:5175';
+  let now = 0, nextFrame = 1;
+  const frames = new Map(), listeners = {}, posted = [];
+  const gameWin = {postMessage: message => posted.push(message), dispatchEvent() {}, KeyboardEvent: class { constructor(type, init) { Object.assign(this, {type}, init); } }};
+  const win = {location: {origin}, performance: {now: () => now},
+    addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: type => { delete listeners[type]; },
+    requestAnimationFrame: fn => { frames.set(nextFrame, fn); return nextFrame++; }, cancelAnimationFrame: id => frames.delete(id)};
+  const node = tag => {
+    const made = {tag, style: {}, dataset: {}, children: [], hidden: false, isConnected: false, parent: null,
+      append(...kids) { for (const kid of kids) Object.assign(kid, {isConnected: true, parent: made}) && made.children.push(kid); },
+      setAttribute() {}, remove() { made.isConnected = false; if (made.parent) made.parent.children = made.parent.children.filter(kid => kid !== made); },
+      getContext: () => ({fillRect() {}, set fillStyle(colour) {}})};
+    if (tag === 'iframe') made.contentWindow = gameWin;
+    return made;
+  };
+  const doc = {createElement: node, defaultView: win, hidden: false};
+  const overlay = {dataset: {paused: 'false', muted: 'false'}};
+  const stage = Object.assign(node('div'), {ownerDocument: doc, querySelector: () => overlay});
+  const tick = (count = 1) => { for (let i = 0; i < count; i++) { now += 1000 / 60; const due = [...frames.values()]; frames.clear(); for (const fn of due) fn(now); } };
+  const press = code => ({type: 'keydown', code, key: code, repeat: false, ctrlKey: false, metaKey: false, altKey: false,
+    preventDefault() {}, stopImmediatePropagation() {}});
+  const kept = new Map(), store = {getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value))};
+  keepProgress(store, RR, 'GRA', record);
+  const launcher = mountCabinetScreen(stage, {storage: store, done: () => true, begun: () => true, continued: () => false});
+  const say = (data, source = gameWin, from = origin) => listeners.message({source, origin: from, data});
+  const play = initials => { launcher.start({game: RR.id, go: 1, seed: 7, price: RR.price, initials}); launcher.key(press('Space')); return launcher.phase; };
+  check(play('GRA') === 'loading', 'Space opens Raider Run in its frame');
+  say({arcade: 'keep', progress: {stars: 999}});
+  equal(readProgress(store, RR, 'GRA'), record, 'a keep before the game is ready is ignored');
+  posted.length = 0;
+  say({arcade: 'ready'});
+  equal(posted.filter(m => m.arcade === 'progress'), [{arcade: 'progress', progress: record}], 'after ready the game is handed the record kept for its initials');
+  say({arcade: 'keep', progress: {stars: 150, up: {gun: 3}}});
+  equal(readProgress(store, RR, 'GRA'), {stars: 150, up: {gun: 3}}, 'a keep in play is kept');
+  say({arcade: 'keep', progress: {stars: 150, up: [3]}});
+  equal(readProgress(store, RR, 'GRA'), {stars: 150, up: {gun: 3}}, 'a keep that is not plain is ignored');
+  say({arcade: 'keep', progress: {stars: 1}}, {});
+  say({arcade: 'keep', progress: {stars: 1}}, gameWin, 'http://elsewhere.example');
+  equal(readProgress(store, RR, 'GRA'), {stars: 150, up: {gun: 3}}, 'only the game\'s own frame, on this server, is heard');
+  say({arcade: 'over', score: 500});
+  say({arcade: 'keep', progress: {stars: 2}});
+  equal(readProgress(store, RR, 'GRA'), {stars: 150, up: {gun: 3}}, 'nothing is kept after the go is over');
+  launcher.key(press('Escape')); tick(); launcher.hide(); tick();
+  check(play('NEW') === 'loading', 'a player with new initials');
+  posted.length = 0;
+  say({arcade: 'ready'});
+  equal(posted.filter(m => m.arcade === 'progress'), [{arcade: 'progress', progress: null}], 'is handed nothing');
+  launcher.key(press('Escape')); tick(); launcher.hide(); tick();
+  // The kit's side: the link hands the record on and sends keep until the go is over.
+  const sent = [], heard = {};
+  const fakeParent = {postMessage: message => sent.push(message)};
+  const linkWin = {parent: fakeParent, location: {origin}, addEventListener: (type, fn) => { heard[type] = fn; }, removeEventListener() {}};
+  const link = createCabinetLink(linkWin);
+  const got = [];
+  link.on('progress', value => got.push(value));
+  heard.message({origin, source: fakeParent, data: {arcade: 'progress', progress: {stars: 4}}});
+  heard.message({origin, source: fakeParent, data: {arcade: 'progress', progress: 'junk'}});
+  heard.message({origin: 'http://elsewhere.example', source: fakeParent, data: {arcade: 'progress', progress: {stars: 9}}});
+  equal(got, [{stars: 4}, null], 'the game\'s link hands on the kept record, nothing for a record that is not one, and nothing from elsewhere');
+  link.keep({stars: 5});
+  link.over(10);
+  link.keep({stars: 6});
+  equal(sent.filter(m => m.arcade === 'keep'), [{arcade: 'keep', progress: {stars: 5}}], 'and sends keep until the go is over');
+  // The game's page hands on its kept record and keeps what changes.
+  const main = readFileSync(new URL('../arcade/games/raider-run/main.js', import.meta.url), 'utf8');
+  check(/page\.link\.on\('progress', record => applyProgress\(current\.go, record\)\)/.test(main) && /page\.link\.keep\?\.\(event\.progress\)/.test(main),
+    'Raider Run takes the kept record before its go opens and hands each keep to the cabinet');
 }
 
 console.log(`Arcade cabinet: ${checks} checks passed.`);

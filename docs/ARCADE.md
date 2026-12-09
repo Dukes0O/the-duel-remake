@@ -78,6 +78,9 @@ from the pause, waits to be let go before it counts.
   little scrap, when the go has had twenty continues already, or when the game is not playing (it always gets an answer). A continue is part
   of its go: it stays spent when the outing ends, and Escape gives nothing back. The game may not send it before `ready`.
 
+- `{arcade: 'keep', progress}`, from a game that keeps progress between goes (Raider Run), whenever its record changes,
+  at most every two seconds in play and at once at a stage's end, a purchase and a wreck. See "Keeping progress".
+
 A score is a whole number from 0 to 999,999. The cabinet sends the game `{arcade: 'pause'}` and `{arcade: 'resume'}`
 (the whole game paused, or the window lost) and `{arcade: 'muted', muted}`. While paused, a game's picture holds still
 and its time stands still.
@@ -92,6 +95,16 @@ seconds, the cabinet says so, closes it and gives the scrap back.
 Town's people from the line's best score down, kept in the browser's game storage under the game's own key
 (`duel_arcade_<game_id>_v1`, with the id's dashes written as underscores), one board for the laptop. A game keeps no
 storage of its own.
+
+**Keeping progress** (ARCADE-RAIDER-RUN). A game may keep a small record between goes, such as Raider Run's stars,
+upgrades, medals and bonus cards. Right after `ready` the cabinet sends every game `{arcade: 'progress', progress}`:
+the record kept for the player's initials, or `null`. A game that keeps nothing ignores it. The game hands the cabinet
+its record with `keep` (above) during the go, and the cabinet keeps it under the player's initials (the first player's,
+in a game for two) in the game's own entry, `duel_arcade_<game_id>_progress_v1`, beside its board, in the browser's game
+storage and in no player's profile. It keeps a record only if it is plain: keys of up to twelve lower-case letters,
+digits and dashes, values whole numbers from 0 to 99,999,999 or more such records, at most three deep and 1,500
+characters written out; anything else is ignored and nothing is written. An entry holds records for at most eight sets
+of initials; the one written longest ago goes first.
 
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
