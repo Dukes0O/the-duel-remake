@@ -35,6 +35,11 @@ window"; in short:
   the same; it now checks the launcher on the tube and the game on its own wide field. The rules' comment no longer
   says "window", a word the cabinet suite rightly bars from the pure rules.
 
+- **The look judge's verdict**: round 2 passes and the card closes. One small fix, made after: the dark plate behind
+  the game-over words cut the raiders under it into pieces, so the whole field now dims evenly behind the words and
+  the raiders show whole, only darker. The look tool now also writes every picture at full size
+  (`picture-1.png` to `picture-6.png`), and the sheet is redrawn with the fix.
+
 ### What the scripted players show
 
 The rules suite's aiming player is round 1's, with its distances doubled with the pieces, and it watches bombs down to

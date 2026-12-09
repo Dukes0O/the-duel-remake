@@ -72,6 +72,7 @@ const screen = createCrispScreen({win: {innerWidth: WIDTH, innerHeight: HEIGHT, 
 screen.canvas.style.display = 'none';
 const failures = [];
 let full = null;
+const pictures = [];
 scenes.forEach(([name, make, look], i) => {
   const x = gap + (i % columns) * (w + gap), y = gap + Math.floor(i / columns) * (h + bar + gap);
   try {
@@ -79,11 +80,12 @@ scenes.forEach(([name, make, look], i) => {
     screen.begin();
     drawGo(screen.ctx, go, {initials: 'KYL', high: 8000, ...look});
     out.drawImage(screen.canvas, x, y + bar, w, h);
-    if (i === 0) full = screen.canvas.toDataURL('image/png');
+    pictures[i] = screen.canvas.toDataURL('image/png');
+    if (i === 0) full = pictures[i];
   } catch (error) { failures.push(name + ': ' + error.message); }
   out.fillStyle = '#f2e6c8'; out.font = '16px sans-serif'; out.fillText((i + 1) + '  ' + name, x, y + 17);
 });
-window.__done = {url: sheet.toDataURL('image/jpeg', .9), full, failures};
+window.__done = {url: sheet.toDataURL('image/jpeg', .9), full, pictures, failures};
 </script>`;
 
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png'};
@@ -109,6 +111,8 @@ try {
   mkdirSync(dirname(output), {recursive: true});
   writeFileSync(output, Buffer.from(done.url.split(',')[1], 'base64'));
   if (done.full) writeFileSync(join(dirname(output), 'full-size.png'), Buffer.from(done.full.split(',')[1], 'base64'));
+  // Every picture at the window's full size, beside the sheet.
+  done.pictures.forEach((picture, i) => { if (picture) writeFileSync(join(dirname(output), `picture-${i + 1}.png`), Buffer.from(picture.split(',')[1], 'base64')); });
   console.log('Sheet:', output);
   if (done.failures.length || problems.length) { console.error([...done.failures, ...problems].join('\n')); process.exitCode = 1; }
 } finally { await browser.close(); server.close(); }

@@ -98,8 +98,10 @@ export function drawGo(ctx, go, look = {}) {
     }
   }
   if (look.over) {
-    ctx.fillStyle = COLOURS.night;
-    ctx.fillRect(middle - 180, 128, 360, 96);
+    // The whole field dims evenly behind the words, so the raiders under them show whole, only darker (a plate
+    // behind the words alone cut them into pieces).
+    ctx.fillStyle = 'rgba(7, 6, 10, .62)';
+    ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     drawText(ctx, 'GAME OVER', middle, 142, COLOURS.ember, 6, 'center');
     drawText(ctx, go.overrun ? 'THEY REACHED THE WALL' : 'THE LAST CART IS GONE', middle, 196, COLOURS.steel, 2, 'center');
   }
