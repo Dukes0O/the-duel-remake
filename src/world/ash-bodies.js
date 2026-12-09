@@ -48,18 +48,21 @@ export function ashCoat(material, coatUv, sleeves = []) {
   return dark;
 }
 
-function makeMan(asset, role, dark) {
+// `coats` belongs to the figures: the grey-coat materials are made once for each body and kept until the figures go. Made
+// and thrown away with every man, they took the shader programs with them whenever the last charcoal man left, and the
+// next one to arrive stood the game still while three compiled them again (DAY-4-RAID-STALLS).
+function makeMan(asset, role, dark, coats) {
   const model = clone(asset.scene), mixer = new THREE.AnimationMixer(model);
   const actions = new Map(asset.animations.map(c=>[c.name,mixer.clipAction(c)]));
-  const levels = [], materials = new Map();
+  const levels = [], materials = coats;
   model.traverse(mesh=>{
     if (!mesh.isSkinnedMesh) return;
     levels.push(mesh);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     if (dark) {
-      if (!materials.has(mesh.material)) materials.set(mesh.material,ashCoat(mesh.material,mesh.userData.coatUv,mesh.userData.coatSleeves));
-      mesh.material = materials.get(mesh.material);
+      if (!coats.has(mesh.material)) coats.set(mesh.material,ashCoat(mesh.material,mesh.userData.coatUv,mesh.userData.coatSleeves));
+      mesh.material = coats.get(mesh.material);
     }
   });
   model.name = 'Ash '+role+' · '+(dark?'charcoal':'grey');
@@ -182,7 +185,6 @@ function releaseMan(man) {
   man.mixer.stopAllAction();man.mixer.uncacheRoot(man.model);
   const skeletons=new Set(man.levels.map(mesh=>mesh.skeleton));
   for(const skeleton of skeletons) skeleton.dispose();
-  for(const material of man.materials.values()) material.dispose();
   man.model.removeFromParent();
 }
 
@@ -190,7 +192,7 @@ export function createAshFigures({capacity,loadAsset,defaultRole,showBoxes=true}
   const boxes=createOnFootFigures({capacity}), group=new THREE.Group();
   group.name='Ash body drawings';
   group.add(boxes.group);
-  const assets=new Map(), men=new Map(), appearances=new WeakMap();
+  const assets=new Map(), men=new Map(), appearances=new WeakMap(), coats=new Map();
   const soles=Array.from({length:capacity},()=>({userData:{}}));
   const shifts=new Float64Array(capacity);
   // The way each drawn man fell: he falls backwards, away from the player, whatever way he was facing.
@@ -239,7 +241,7 @@ export function createAshFigures({capacity,loadAsset,defaultRole,showBoxes=true}
         const id=actor.id??actor, key=men.get(id);
         if(key && (key.role!==appearance.role || key.dark!==appearance.dark)) {releaseMan(key);men.delete(id);}
         if(!men.has(id)) {
-          const man=makeMan(asset,appearance.role,appearance.dark);men.set(id,man);group.add(man.model);
+          const man=makeMan(asset,appearance.role,appearance.dark,coats);men.set(id,man);group.add(man.model);
         }
         const man=men.get(id);
         showPose(man,actor,entry,options,shift);
@@ -259,8 +261,9 @@ export function createAshFigures({capacity,loadAsset,defaultRole,showBoxes=true}
       disposed=true;
       boxes.dispose();
       for(const man of men.values())releaseMan(man);
+      for(const material of coats.values())material.dispose();
       for(const record of assets.values())if(record.asset)disposeFigureAsset(record.asset);
-      men.clear();assets.clear();group.clear();group.visible=false;
+      men.clear();assets.clear();coats.clear();group.clear();group.visible=false;
     }};
 }
 

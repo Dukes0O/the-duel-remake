@@ -105,6 +105,10 @@ import {sprayWater, waterStreamStart} from '../../arsenal/water-cannon.js';
 import {point as combatPoint} from '../../combat-actors.js';
 import {targetIdentity} from '../../arsenal/targeting.js';
 
+// DAY-4-RAID-STALLS: the collision samples a raider's route search may spend in one step, so that a man arriving does not
+// stand the game still while his way across the town is worked out.
+const RAID_ROUTE_SAMPLES_PER_STEP = 1000;
+
 export const worldJobPosition = (duel, actor) => {
   const at = duel.course.worldAt(actor.s, actor.lateral);
   const feet = scablandsActorFeet(actor, at.y);
@@ -1810,8 +1814,10 @@ export function applyBrandRequest(duel, worldJob, request) {
       const exact = raid && !raidLamp || step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer';
       // Bound raid routes by the whole town so opposite-side alleys remain in reach.
       const entries = raid ? step.entries : step.ashEntries ?? [];
+      // A raider's route across the whole town is worked out over a few steps, not all in the one the man arrives in.
+      const routeOptions = {...(actor.footFightKind ? {grade: FOOT_GRADE, exact} : {}), ...(raid ? {budget: RAID_ROUTE_SAMPLES_PER_STEP} : {})};
       actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, entries, grid,
-        actor.footFightKind ? {grade: FOOT_GRADE, exact} : undefined)};
+        Object.keys(routeOptions).length ? routeOptions : undefined)};
     }
     return true;
   }

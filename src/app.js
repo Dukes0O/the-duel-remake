@@ -436,19 +436,24 @@ export class App {
         this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
         this._readMenuNavigation(this._controllerFrame, t);
       }
-      const diagnostics=this.frameDiagnostics;
-      if(diagnostics?.active){
-        const started=diagnostics.now();
-        this._simulate(dt);const simulated=diagnostics.now();
-        this._updateAudio();const sounded=diagnostics.now();
-        this.onFrame?.(this.duel.state,dt);const presented=diagnostics.now();
-        diagnostics.recordAppFrame(t,simulated-started,sounded-simulated,presented-sounded);
-      }else{
-        this._simulate(dt);
-        this._updateAudio();
-        this.onFrame?.(this.duel.state, dt);
+      // The next frame is asked for whatever this one does: a frame that throws is reported by the browser, but must not end
+      // the loop, which left the page drawing nothing new for good after one fault (DAY-4-RAID-STALLS).
+      try{
+        const diagnostics=this.frameDiagnostics;
+        if(diagnostics?.active){
+          const started=diagnostics.now();
+          this._simulate(dt);const simulated=diagnostics.now();
+          this._updateAudio();const sounded=diagnostics.now();
+          this.onFrame?.(this.duel.state,dt);const presented=diagnostics.now();
+          diagnostics.recordAppFrame(t,simulated-started,sounded-simulated,presented-sounded);
+        }else{
+          this._simulate(dt);
+          this._updateAudio();
+          this.onFrame?.(this.duel.state, dt);
+        }
+      }finally{
+        if(this.running)this.raf = requestAnimationFrame(loop);
       }
-      this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
   }

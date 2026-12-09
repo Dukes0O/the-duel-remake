@@ -51,13 +51,19 @@ export function createCarriedBrand() {
   });
   const light = new THREE.PointLight(0xffa64a, 0, R.brandLightRadius);
   light.position.y = R.brandLength;
+  // A light at nothing that stands in for the brand's own while the brand is not shown (the scene adds this group beside
+  // the brand's), so that the number of lights in view does not change (see `update`).
+  const stand = new THREE.Group();
+  stand.name = 'Light standing in for the carried town brand';
+  stand.visible = false;
+  stand.add(new THREE.PointLight(0xffa64a, 0, R.brandLightRadius));
   // A pool of its light on the ground under it.
   const glowMaterial = createGroundGlowMaterial(), poolShape = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const pool = new THREE.Mesh(poolShape, glowMaterial);
   pool.name = 'The light of the brand on the ground'; pool.renderOrder = 1; pool.scale.setScalar(5);
   group.add(stick, flame, light, pool);
-  let seconds = 0;
-  return {group,
+  let seconds = 0, lit = false;
+  return {group, stand,
     update(state, drawnShift) {
       const worldJob = state?.arena?.mode === 'world-job' ? state.arena.worldJob : null;
       const job = worldJob?.job;
@@ -68,13 +74,19 @@ export function createCarriedBrand() {
       const brandSeconds = defenceBrand
         ? belt ? defenceBrandSeconds(worldJob.threadDefence, state.stageTimeSec ?? 0) : 15
         : carried?.brandSeconds;
-      group.visible = brandShown(state);
-      const burning = group.visible && brandSeconds > 0;
+      const shown = brandShown(state);
+      // Once a step has used the brand, a light at nothing stands in for the brand's own whenever the brand is not shown.
+      // Three compiles every material again whenever the number of visible lights changes, and a knock-down, the walk back
+      // from the car or the relight at the hearth would each stand the game still for seconds (DAY-4-RAID-STALLS).
+      lit ||= shown || step?.brand === true;
+      group.visible = shown;
+      stand.visible = lit && !shown;
+      const burning = shown && brandSeconds > 0;
       light.intensity = burning ? R.brandLightIntensity : 0;
       flame.visible = burning; pool.visible = burning;
       // The rag itself stays black: only a dull glow shows where it burns.
       rag.emissiveIntensity = burning ? .35 : 0;
-      if (!group.visible) return;
+      if (!shown) return;
       const age = worldJob?.clockSec - worldJob?.brandSwungAt;
       const swing = step?.townEnding && age >= 0 && age < .43 ? Math.sin(Math.PI * age / .43) : 0;
       // A swing sweeps it across the front, from the left towards the right.
@@ -110,7 +122,7 @@ export function createCarriedBrand() {
     dispose() {
       stickShape.dispose(); headShape.dispose(); wireShape.dispose(); standing.dispose(); poolShape.dispose();
       wood.dispose(); rag.dispose(); wire.dispose(); flameMaterial.dispose(); glowMaterial.dispose();
-      group.clear(); group.visible = false; light.intensity = 0;
+      group.clear(); group.visible = false; stand.clear(); stand.visible = false; light.intensity = 0;
     },
   };
 }
