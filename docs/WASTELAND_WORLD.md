@@ -107,6 +107,10 @@ Gratian each have their own story in their own save.
 
 ## 5. The first story: The Everburn
 
+> **Retired.** Kyle rejected this fixed route on 18 November 2026 and on 8 December asked for its jobs to be removed
+> (card `RETIRED-EVERBURN-REMOVE`). The current story is `docs/story/five-cold-nights.md`; its section 6 lists the
+> parts it reuses.
+
 **The idea.** The water is flowing, but the camp's boiler needs parts, and the parts
 come from the forge at Tin Town. That forge has gone cold. **Cinder Ruiz**, a fire
 specialist who has never once burned her eyebrows, rolls up to the yard in a scorched
@@ -379,9 +383,9 @@ These are settled. A card's own open question goes in writing first (AGENTS.md).
   scoreboard ranks events won, then points. The host is the active player again when the show ends.
 - **Air control** only when `def.bowl`, and the launch off cars (FUN-TITAN-LAUNCH) is
   unchanged and tested.
-- **Switches** (`src/feature-flags.js`): `gear-find` (on at its release), `scablands`,
-  `story-everburn` and `scablands-runs` (both on since 13 November 2026, no Preview step),
-  `titan-bowl` (dev until finished). A dev switch also needs its line in the Preview launcher.
+- **Switches** (`src/feature-flags.js`): `gear-find` and `titan-bowl` are on.
+  `story-everburn` and `scablands-runs` were on for 13 November 2026 only and have been
+  off (`dev`) since 14 November. A dev switch also needs its line in the Preview launcher.
 - **Top rule in code:** one line on screen says what to do now; the world compass and map
   always agree with it. Renderer, HUD and menus never change race state.
 

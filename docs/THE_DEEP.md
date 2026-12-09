@@ -169,8 +169,19 @@ The Kelp Coast's creatures come from the zone's `spots` and are drawn by
 per type with a hard cap each, reacting to the car's position only and never
 touching race state or its random streams. The otter floats on its back at the
 surface (DEEP-ART-FINAL gave it its model). The whale passes once per dive, when the car nears the Drop-off or
-when the Sirena is raised (`deepRaised`). Details and numbers:
-`docs/changes/DEEP-LIFE.md`.
+when the Sirena is raised (`deepRaised`).
+
+| Animal | Cap | What it does near the car |
+| --- | --- | --- |
+| Turtle | 6 | Turns away and slides off up to 6 m (2.5 m/s at most); every 80 s rises over about 11 s to breathe |
+| Bat ray | 4 | Within 11 m lifts up to 2.4 m, flaps, moves off up to 7 m and settles again |
+| Kelp crab | 12 | Within 7 m goes sideways up to 3.5 m, legs running only while it moves |
+| Sea lion | 4 | Loops at 4.5 to 6 m/s, comes up to half way to the car within 70 m, never closer than 3.5 m |
+| Sardines | 800 (480 High, 320 Performance) | Part round the car; a school over 170 m from the camera is not drawn |
+| Gray whale | 1 | One pass a dive: 220 m at 3 m/s, 22 m out on the deeper side, about 6 m above the ground |
+
+The whale starts when the car comes within 70 m of its spot, or when the Sirena comes up, and then passes beside the
+car. In headless Chrome on the look page the creatures cost under 1.5 ms of work a frame.
 
 ## 6. The story and goals (Claude, 24 October 2026)
 
