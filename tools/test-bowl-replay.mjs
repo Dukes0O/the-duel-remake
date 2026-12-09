@@ -48,7 +48,7 @@ function play(run, seconds, {skips = () => 0, each = () => {}} = {}) {
   for (let i = 0; i < seconds / dt && run.state.status === 'racing'; i++) {
     const held = !!night.replay;
     if (!held) run.duel.setInput({throttle: 0, brake: 0, steer: 0, sight: true, ...aimAt(run), shots: Math.floor(night.clock)});
-    run.duel.setInput({sight: true, skips: skips(run, i)});
+    run.duel.setInput({skips: skips(run, i)});
     run.state.armor = run.state.maxArmor;
     run.duel.step(dt);
     each(run, held);
