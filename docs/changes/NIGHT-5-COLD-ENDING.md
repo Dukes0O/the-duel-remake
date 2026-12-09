@@ -64,6 +64,16 @@ steps, read in `src/world/scablands-scene.js`), so the arrival shows the wall, t
 walls are not made solid. The caption's name for the place stays "the Scrapdome yard". The other three havens are unchanged and were not
 checked for drawing. Sheet and review: `docs/board/looks/night-5-cold-ending/round-3.jpg` and `round-3-review.md`.
 
+**Round 4 (hearth flame), 9 December 2026.** The director's laptop run of `story-night-5` showed the pot and the glow but no "Forge flame" at
+the relit hearth of "A cold night". The cause was in the picture's own number: it named one ember (`hearthEmbers: 1`), which the forge
+(`src/world/forge-look.js`) turns into a quarter fire. A quarter fire lights only the middle tongue, and the scene renames that tongue
+"Hot Delivery forge fire", so the two side tongues (the ones named "Forge flame", the ones the scenario looks for) stay off until the fire
+is past about one and a half embers. The other endings already name two or more. Fix: the cold night's hearth now burns two embers, driven by
+the picture's own `hearthEmbers`; the forge's threshold is untouched, so no other forge changes. `tools/test-night-5-last.mjs` now expects two
+embers at `last-dawn` and `last-picture`, and `tools/test-everburn-job4.mjs` checks that a quarter fire lights none of the named tongues and
+a half fire lights them. Checked in the cloud with the kiln route of the scenario driver (`last-dawn` and `last-picture`): see the
+note below on what ran. The full `story-night-5` still needs one pass on the laptop.
+
 **Checks**, with `origin/integration/wasteland` merged in at 3810e9c70 (docs only since the last merge):
 
 - The four guards: all pass. Core 804 checks, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65.

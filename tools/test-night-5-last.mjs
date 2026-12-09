@@ -127,8 +127,8 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     assert.ok(!state.ledger.marks.some(id => id.startsWith('cold-road/')), 'a cold night has no cold road');
     assert.deepEqual(steps.slice(-2), ['last-dawn', 'last-picture']);
     const picture = rows['last-picture'];
-    assert.equal(rows['last-dawn'].hearthEmbers, 1, 'the dawn shows a fire just caught in the hearth');
-    assert.equal(picture.hearthEmbers, 1);
+    assert.equal(rows['last-dawn'].hearthEmbers, 2, 'the dawn shows a fire caught in the hearth, enough for the forge to light its named flames');
+    assert.equal(picture.hearthEmbers, 2);
     // Tin Town's forge (its flames, its glow) is drawn and run only while the car is near the town. After the road fight the car is
     // out on the East Road, so the lit hearth showed a pot and a glow but never a flame: the picture brings the car back, behind the camera.
     for (const row of [rows['last-dawn'], picture]) {
