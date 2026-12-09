@@ -6,8 +6,9 @@ import * as THREE from 'three';
 export const FIREWORKS = Object.freeze({
   // The results card waits this long, so the first shells are seen with a clear screen; they go on behind it.
   before: 4, shells: 20, every: .45, rise: .9, hang: 1.6,
-  // Where a shell bursts, from the camera: how far ahead, how far to either side and how high above it.
-  ahead: 55, side: 40, low: 13, high: 25,
+  // Where a shell bursts, from the camera: how far ahead, how far to either side (never nearer the middle than sideMin,
+  // where the results card stands) and how high above it.
+  ahead: 55, side: 42, sideMin: 28, low: 13, high: 25,
   // How far the camera lifts its eyes while they go up, in metres at the point it looks at.
   lift: 5,
 });
@@ -39,6 +40,11 @@ export function fireworksSince(state, turnView = null) {
 }
 
 const part = (index, salt) => { const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453; return value - Math.floor(value); };
+// How far ahead of the camera and how far to the side shell `index` bursts. Each is the same every time.
+export function shellOffset(index) {
+  return {far: FIREWORKS.ahead + (part(index, 1) - .5) * 20,
+    side: (part(index, 4) < .5 ? -1 : 1) * (FIREWORKS.sideMin + part(index, 2) * (FIREWORKS.side - FIREWORKS.sideMin))};
+}
 export const burstAt = index => index * FIREWORKS.every + FIREWORKS.rise;
 // How many shells have burst by now.
 export const burstsBy = since => since == null ? 0
@@ -74,7 +80,7 @@ export function createBowlFireworksView() {
   function placeOf(index, camera) {
     camera.getWorldDirection(ahead);
     const flat = Math.hypot(ahead.x, ahead.z) || 1, x = ahead.x / flat, z = ahead.z / flat;
-    const far = FIREWORKS.ahead + (part(index, 1) - .5) * 20, side = (part(index, 2) - .5) * 2 * FIREWORKS.side;
+    const {far, side} = shellOffset(index);
     place.x = camera.position.x + x * far - z * side;
     place.z = camera.position.z + z * far + x * side;
     place.y = camera.position.y + FIREWORKS.low + part(index, 3) * (FIREWORKS.high - FIREWORKS.low);
