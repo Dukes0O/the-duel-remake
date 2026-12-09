@@ -29,8 +29,14 @@ const WATCH = `(() => {
     try { fn(now); } finally { record.frames.push([now, performance.now() - start]); }
   });
   const note = name => record.network.push(name);
+  // A game may fetch The Duel's own files from this server's /assets/ (docs/ARCADE.md); any other fetch is noted.
   const realFetch = window.fetch;
-  window.fetch = (...args) => { note('fetch'); return realFetch.apply(window, args); };
+  window.fetch = (...args) => {
+    let address = null;
+    try { address = new URL(args[0] instanceof Request ? args[0].url : String(args[0]), location.href); } catch {}
+    if (!address || address.origin !== location.origin || !address.pathname.startsWith('/assets/')) note('fetch');
+    return realFetch.apply(window, args);
+  };
   for (const name of ['XMLHttpRequest', 'WebSocket', 'EventSource']) {
     const Real = window[name];
     if (Real) window[name] = function (...args) { note(name); return new Real(...args); };
@@ -52,14 +58,26 @@ export async function run(context) {
     const record = window.__arcadeCabinet, frame = record.frame();
     return {phase: record.phase(), said: record.said, done: record.done, open: !!frame};
   });
-  // A short fingerprint of the picture on the game's canvas.
-  const picture = () => read(() => {
-    const canvas = window.__arcadeCabinet.frame().contentDocument.querySelector('canvas');
-    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    let hash = 2166136261;
-    for (let i = 0; i < data.length; i += 4) hash = Math.imul(hash ^ (data[i] + data[i + 1] * 3 + data[i + 2] * 7), 16777619);
-    return hash >>> 0;
-  });
+  // A short fingerprint of the picture on the game's canvas: a 2D canvas is read directly; a WebGL canvas is copied in a
+  // frame callback that runs after the game's own, while its newest picture is still there to copy.
+  const picture = () => context.evaluate(`new Promise(done => {
+    const win = window.__arcadeCabinet.frame().contentWindow, canvas = win.document.querySelector('canvas');
+    const hash = data => {
+      let h = 2166136261;
+      for (let i = 0; i < data.length; i += 4) h = Math.imul(h ^ (data[i] + data[i + 1] * 3 + data[i + 2] * 7), 16777619);
+      return h >>> 0;
+    };
+    const flat = canvas.getContext('2d');
+    if (flat) { done(hash(flat.getImageData(0, 0, canvas.width, canvas.height).data)); return; }
+    win.requestAnimationFrame(() => {
+      const copy = win.document.createElement('canvas');
+      copy.width = 320;
+      copy.height = 180;
+      const c = copy.getContext('2d');
+      c.drawImage(canvas, 0, 0, 320, 180);
+      done(hash(c.getImageData(0, 0, 320, 180).data));
+    });
+  })`);
   const tell = arcade => read(message => window.__arcadeCabinet.frame().contentWindow.postMessage(message, location.origin), {arcade});
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
   await context.command('Page.addScriptToEvaluateOnNewDocument', {source: WATCH});
