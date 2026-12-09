@@ -1,6 +1,6 @@
 # PAD-ARCADE-AND-PAUSE: a pad plays an arcade go, and a pad's pause reaches the game during a talk
 
-Status: CHECKS_PENDING
+Status: ready to merge
 
 Built by Claude (cloud), 9 December 2026, on `cloud/PAD-ARCADE-AND-PAUSE`, from `origin/integration/wasteland`. The
 design is on the card, `docs/board/cards/PAD-ARCADE-AND-PAUSE.md`, under "Design". No switch is added: the arcade stays
@@ -85,7 +85,30 @@ gained `firetruck` with TOWN-FIRE-JOB. Nothing was loosened, and every other che
 
 ## Checks
 
-CHECKS_RESULTS
+Run on `cloud/PAD-ARCADE-AND-PAUSE` with `origin/integration/wasteland` at 1c2e89da4 merged in, in a cloud Linux
+container, with memory-only storage throughout.
+
+`tools/test-arcade-cabinet.mjs` passes 398 checks, the new section included. Each of the review's five mends was taken
+out in turn and a check failed each time; with each one put back, every check passed.
+
+The lane tier (`node tools/run-tests.mjs --tier lane --since origin/integration/wasteland --also
+tools/test-boarding.mjs --jobs 3 --keep-going`) ran 99 suites, and 98 passed. They include the four guards (`core`,
+`test-replays`, `test-combat-replays`, `test-world-composition`), the card's own suites (`test-arcade-cabinet`,
+`test-arcade-games`, `test-input-contexts`, `test-controls-setup`, `test-controls-help`), the other suites that read
+the changed files (`test-story-talk-input`, `test-machine-input`, `test-browser-scenarios` and the rest), and the board
+and hygiene suites (`test-board`, `test-boarding`, `test-repo-hygiene`, `test-repo-hygiene-rules`,
+`test-review-evidence`). Every replay stays the same byte for byte. The one that failed, `test-full-check`, fails in
+its test 42, which starts PowerShell to make a Windows junction; the container has no PowerShell (`spawnSync pwsh
+ENOENT`), as FAR-REGION, SCABLANDS-LAND and WHEEL-COURSES also recorded. This card changes neither `tools/full-check.mjs`
+nor its suite. The lane leaves three long suites to the night: `test-arena-shove`, `test-convoy-tanker-art` and
+`test-first-person-polish`.
+
+`npm run build` passes.
+
+The browser scene `arcade-pad` passes in a memory-only tab with the setup off. A pretend standard pad alone paid
+(60 scrap to 50), stepped the first initial (PLA to QLA), started the go, scored 24 in Hold the Wall, pressed B during
+play without ending it, and paused and carried on with Start. Its report and picture stay in the run's own
+`.evidence/arcade-pad/` folder, which the repository does not keep; the scene writes them again on any run.
 
 ## Left for later
 
