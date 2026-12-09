@@ -27,6 +27,11 @@ export const ARCADE_GAMES = Object.freeze([
   line({id: 'hold-the-wall', title: 'Hold the Wall', price: 10, best: 4000,
     how: ['LEFT AND RIGHT MOVE', 'SPACE OR F FIRES', 'EVERY SHOT IS SCRAP', 'CATCH IT BACK'],
     cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, 1.2], facing: 'west', reach: 'preview'}),
+  // ARCADE-JUNK-GIANT: Odessa's scrap giant, and Big Henny, climb the towns and smash them. Fifteen scrap a go, and the
+  // same to continue; it stands by the forge shed's north wall, clear of the door and the work.
+  line({id: 'junk-giant', title: 'Junk Giant', price: 15, best: 20000,
+    how: ['ARROWS MOVE AND CLIMB', 'SPACE PUNCHES F JUMPS', 'EAT PEOPLE AND FOOD', 'PLAYER 2 IJKL U O'],
+    cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [1.9, 0.2], facing: 'north', reach: 'preview'}),
 ]);
 
 export const CABINET_KINDS = Object.freeze(['upright']);

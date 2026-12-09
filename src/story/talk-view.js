@@ -581,6 +581,7 @@ export function mountTalkView(stage, send, controlOptions = () => ({}), padContr
       if (page?.cabinet) {
         cabinet ??= mountCabinetScreen(stage, {done: index => current?.cabinet ? send({type: 'select', index}, current) : false,
           begun: () => current?.cabinet ? send({type: 'cabinetBegun'}, current) : false,
+          continued: player => current?.cabinet ? send({type: 'cabinetContinue', player}, current) : false,
           // PAD-ARCADE-AND-PAUSE: what the pad holds at the go, read by the app through the arcade's controls.
           padControls});
         // A go the launcher put away while its talk was gone opens on its start screen again.

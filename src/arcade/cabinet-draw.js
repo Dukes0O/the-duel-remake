@@ -26,11 +26,11 @@ function drawTitle(ctx, title, y) {
 }
 
 // Before a go: the game, how it plays, and the initials its score will carry.
-export function drawStart(ctx, {game, letters, at, seconds = 0}) {
+export function drawStart(ctx, {game, letters, at, seconds = 0, label = 'YOUR INITIALS', go = 'SPACE OR ENTER STARTS'}) {
   clear(ctx);
   const below = drawTitle(ctx, game.title, 24);
   game.how.forEach((text, i) => drawText(ctx, text, 112, below + 12 + i * 12, i < 2 ? COLOURS.bone : COLOURS.steel, 1, 'center'));
-  drawText(ctx, 'YOUR INITIALS', 112, 156, COLOURS.ember, 1, 'center');
+  drawText(ctx, label, 112, 156, COLOURS.ember, 1, 'center');
   letters.forEach((letter, i) => {
     const x = 112 + (i - 1) * 36;
     const now = i === at;
@@ -41,11 +41,12 @@ export function drawStart(ctx, {game, letters, at, seconds = 0}) {
     }
   });
   drawText(ctx, 'TYPE THEM, OR UP AND DOWN', 112, 218, COLOURS.steel, 1, 'center');
-  if (Math.floor(seconds * 2) % 2 === 0) drawText(ctx, 'SPACE OR ENTER STARTS', 112, 240, COLOURS.flame, 1, 'center');
+  if (Math.floor(seconds * 2) % 2 === 0) drawText(ctx, go, 112, 240, COLOURS.flame, 1, 'center');
   drawText(ctx, 'ESC: BACK TO TIN TOWN', 112, 262, COLOURS.steel, 1, 'center');
 }
 
-// A game's board. The new row flashes between yellow and white, and never goes out.
+// A game's board. The new row flashes between yellow and white, and never goes out; two players' rows flash together
+// (`highlight` is one place or a list of them).
 export function drawBoard(ctx, board, {highlight = -1, seconds = 0, title = 'THE BEST OF TIN TOWN', foot = [], game = null} = {}) {
   clear(ctx);
   if (game) drawText(ctx, game.title, 112, 14, COLOURS.ember, 1, 'center');
@@ -53,7 +54,7 @@ export function drawBoard(ctx, board, {highlight = -1, seconds = 0, title = 'THE
   drawText(ctx, 'NO  NAME   SCORE', 112, 54, COLOURS.ember, 1, 'center');
   const blink = Math.floor(seconds * 3) % 2 === 0;
   board.rows.forEach((row, i) => {
-    const colour = i === highlight ? (blink ? COLOURS.flame : COLOURS.bone) : i === 0 ? COLOURS.bone : COLOURS.steel;
+    const colour = [highlight].flat().includes(i) ? (blink ? COLOURS.flame : COLOURS.bone) : i === 0 ? COLOURS.bone : COLOURS.steel;
     drawText(ctx, `${i + 1}   ${row.initials}   ${pad(row.score)}`, 112, 72 + i * 18, colour, 1, 'center');
   });
   [foot].flat().filter(Boolean).forEach((text, i) => drawText(ctx, text, 112, 230 + i * 14, COLOURS.bone, 1, 'center'));
