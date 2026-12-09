@@ -25,7 +25,7 @@ stuck session.
 
 **Numbers.** Finished sessions still open a day later.
 
-**Start.** Each run: read this sheet, the roster and the board, then the sessions. Pick the seat's name if the roster has none. Post the name and a check-in
-to the director on the bulletin.
+**Start.** Each run: read this sheet, the roster and the board, then the sessions. Only while the roster has no name for
+this seat: pick one, and give it once, as the check-in, in that run's bulletin report.
 
 **Handoff.** The run's bulletin report is the handoff. Post any new lesson to the director.
