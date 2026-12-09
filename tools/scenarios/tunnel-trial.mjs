@@ -36,7 +36,7 @@ export async function run(context) {
   };
   try {
     await context.command('Emulation.setDeviceMetricsOverride', {width:1280,height:720,deviceScaleFactor:1,mobile:false});
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,wasteland-town&harness=tunnel-trial');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,the-dig&harness=tunnel-trial');
     await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render', 'memory-only menu', 90000);
     await context.evaluate(`(() => {
       if(!window.name.startsWith('__duel_qa_tab_v2:') || !Object.getOwnPropertyDescriptor(window,'localStorage')?.value) throw Error('Memory-only fixture required');

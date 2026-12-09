@@ -45,6 +45,7 @@ const PLACES = new Map(Object.entries({
   'bowl/bowl-screens.css|.bowl-sight-text': 'aim',
   'combat-hud.css|.combat-damage-direction': 'aim',
   'combat-hud.css|.convoy-prompt': 'objective',
+  'combat-hud.css|.combat-holdout-waves': 'top',
   'deep/deep-ui.css|.deep-choice': 'choice',
   'deep/sirena-ui.css|.sirena-caption': 'spoken',
   'deep/sirena-ui.css|.sirena-title': 'card',

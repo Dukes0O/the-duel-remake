@@ -56,6 +56,11 @@ const actionGroups = [
     'machine-send': 'Send the apprentice', 'machine-lever': 'Take or hand back the borer lever',
     'machine-home-job': 'Choose the Home Ground bucket job', interact: 'Step out of a borrowed rig', pause: 'Pause or leave The Dig',
   }],
+  // PAD-ARCADE-AND-PAUSE: a go at an arcade cabinet in Tin Town.
+  ['Arcade cabinet', 'arcade', {
+    up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', fire: 'Fire or start',
+    use: 'Second button', back: 'Leave before or after a go',
+  }],
   ['Fire truck', 'firetruck', {
     throttle: 'Accelerate', brake: 'Brake', boost: 'Boost', steerLeft: 'Steer left', steerRight: 'Steer right',
     'camera-cycle': 'Change camera', spray: 'Spray water', 'shift-up': 'Shift up', 'shift-down': 'Shift down',

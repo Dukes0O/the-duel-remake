@@ -1,7 +1,7 @@
 // Read-only dressing for Carry it in, using the game's diner and pot assets.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createTownOutpostsScene} from '../town/view/town-outposts-scene.js';
+import {createTownOutpostsScene} from './neighbours/view/town-outposts-scene.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
 import {createFlameMaterial, createScrapWear} from './scrap-look.js';
 import {createSmokeColumn} from './smoke-column.js';

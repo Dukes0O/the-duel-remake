@@ -2,13 +2,13 @@
 // territory's site for the deeds she holds, and Vane Reach beyond the Dry Dam. Pure: no DOM and no Three.js. The town drive reads it once
 // at its start (src/town/town-world.js), so a replay is repeatable from seed, inputs and this layout; the job makes them solid from it, and
 // src/town/view/town-vane-scene.js draws the same rows. It changes no rule of hers: the kiosks and deeds are the sim's (src/town/town-vane.js,
-// src/town/town-deeds.js), and when the town's water runs clean or a deed is won back, her things are simply not in the next layout.
+// src/machines/work/town-deeds.js), and when the town's water runs clean or a deed is won back, her things are simply not in the next layout.
 import {LAND} from '../world/scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../world/scablands-ground.js';
-import {TOWN_CELL_METRES} from './town-world-data.js';
-import {TOWN_DEEDS} from './content/deeds.js';
+import {TOWN_CELL_METRES} from '../machines/work/town-world-data.js';
+import {TOWN_DEEDS} from '../machines/work/content/deeds.js';
 import {VANE_KIOSK_PITCHES, VANE_KIOSK_REACH, VANE_PIECES, VANE_REACH, VANE_SITE_PLAN, VANE_SITES} from './content/vane-world.js';
-import {boxSolids, headingToward, nearestRoadPoint, thingBase, thingPoint, thingSeed} from './town-world-things.js';
+import {boxSolids, headingToward, nearestRoadPoint, thingBase, thingPoint, thingSeed} from '../world/neighbours/town-world-things.js';
 
 const DEED_KINDS = Object.freeze(['road', 'works', 'outpost']);
 // Where the town is when it has no buildings yet: the Scrapdome's gate, which the town grows out from.

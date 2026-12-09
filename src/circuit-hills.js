@@ -128,6 +128,49 @@ export function installReliefScale(course) {
   };
 }
 
+// The far land (`farLand: { from, to, keep, domes: [{ x, z, along, across, turn, height, ridge }] }` on a circuit):
+// round swells and low ridges on the open land well beyond the road. Each dome stands at world `x`, `z`, `along` by
+// `across` m from its centre to its foot (its long axis turned `turn` from north), and rises `height` m in a smooth,
+// round-topped shape, (1 - r^2)^2. `ridge` only names a dome as one hump of a skyline ridge, for the course's suite.
+// Where domes overlap they join as a rounded maximum (the fourth root of the sum of their heights' fourth powers), so
+// two make one broader swell, not a taller one. The land rises into them from `from` to `to` m beyond the road's
+// edge, so the road, its run-off and everything within `from` m of it stand exactly where they were. Over the same
+// distance the course's own relief eases to `keep` of itself (1 keeps all of it): far from the road that relief is
+// read by distance from the road, and behind a hairpin it draws rings round the bend. Adds `course.farLandAt(x, z)`,
+// the domes' full height at a place. Wraps the course's relief like the basins, so a course without this option never
+// reaches this code.
+// The far ground's grid reads each corner by its nearest road place, and behind a hairpin a whole fan of corners
+// shares one: rebuilt from that place they would all fall on one line, and the swells would be read there, in flat
+// steps. So the far ground (`farGroundY`, which is given the corner itself) reads the swells at the corner.
+export function installFarLand(course) {
+  const natural = course._relief.bind(course), { from = 110, to = 300, keep = 1, domes } = course.def.farLand;
+  const shapes = domes.map(dome => ({x: dome.x, z: dome.z, along: dome.along, across: dome.across, height: dome.height,
+    cos: Math.cos(dome.turn ?? 0), sin: Math.sin(dome.turn ?? 0)}));
+  course.farLandAt = (x, z) => {
+    let height = 0;
+    for (const dome of shapes) {
+      const dx = x - dome.x, dz = z - dome.z, u = (dx * dome.sin + dz * dome.cos) / dome.along, v = (dx * dome.cos - dz * dome.sin) / dome.across;
+      const r = u * u + v * v;
+      if (r < 1) height += (dome.height * (1 - r) * (1 - r)) ** 4;
+    }
+    return height ** .25;
+  };
+  const rise = (s, off) => smooth((Math.abs(off) - course.roadHalfWidthAt(course.phase(s)) - from) / (to - from));
+  course._relief = (s, off) => {
+    const height = natural(s, off), share = rise(s, off);
+    if (!share) return height;
+    const p = course.worldAt(s, off);
+    return height * (1 - (1 - keep) * share) + share * course.farLandAt(p.x, p.z);
+  };
+  const ground = course.farGroundY ?? ((x, z, s, off) => course.groundAt(s, off).y);
+  course.farGroundY = (x, z, s, off) => {
+    const height = ground(x, z, s, off), share = rise(s, off);
+    if (!share) return height;
+    const p = course.worldAt(s, off);
+    return height + share * (course.farLandAt(x, z) - course.farLandAt(p.x, p.z));
+  };
+}
+
 // Far ground between two stretches of road at different heights (`farGround: { band, apart }`
 // on a circuit). The far ground takes its height from the nearest road, so where the nearest road
 // changes, halfway between two stretches that run at different heights, it stepped: a wall tens of

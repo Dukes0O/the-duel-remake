@@ -5,7 +5,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Session:** the Show Night challenge line, after SHOW-NIGHT-CHALLENGE-BOUT, in the same session.
 
 Kyle, 8 December 2026: "someone is getting challenged to a battle in show night, and so you go up against your
-opponents in a friendly rivalry." The design is `docs/board/cards/SHOW-NIGHT-CHALLENGE.md`, sections 2, 4 and 7. This
+opponents in a friendly rivalry." The design is `docs/story/show-night-challenge.md`, sections 2, 4 and 7. This
 card makes the route from inside the Scablands: Cinder, Lug and the show's rivals challenge him, the challenge stands
 on Big Mo's bill, and Big Mo's wagon takes him to the Bowl and brings him back. It adds a save point, so it gets one
 independent review.
@@ -81,6 +81,6 @@ holding `walk-solids`), `src/world/open/open-cues.js`, `src/sound-bank.js` (`ope
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
 - Write `docs/changes/SHOW-NIGHT-CHALLENGE-WAGON.md` for each round: what was built, what differs from the card, each
   check and its result.
-- Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, `docs/board/cards/SHOW-NIGHT-CHALLENGE.md` and `docs/SAVE_POINTS.md` first.
+- Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, `docs/story/show-night-challenge.md` and `docs/SAVE_POINTS.md` first.
   Never read or write a real player's save (checks use memory-only storage), never add network requests, accounts,
   keys or libraries, never weaken a test, never make a world signature again without a reviewed picture.

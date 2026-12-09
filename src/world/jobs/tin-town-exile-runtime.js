@@ -1,4 +1,4 @@
-import {workVehicleDefinition} from '../../town/work-vehicles.js';
+import {workVehicleDefinition} from '../../vehicles/work-vehicles.js';
 import {STORY_PEOPLE} from '../../story/people.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../open/content/people-town.js';
 import {WALL_TOWN_PEOPLE} from '../open/content/wall-town-people.js';
