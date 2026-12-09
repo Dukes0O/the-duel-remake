@@ -1364,7 +1364,7 @@ tasks:
     details: "docs/board/cards/CAREER-IMPORT-MENDS.md"
 
   - id: ARCADE-JUNK-GIANT
-    title: "The arcade's second game: Junk Giant, a scrap giant that pulls down the Dead City's towers, in the style of the 1980s city-smashing machines"
+    title: "The arcade's second game: Junk Giant, two monsters of our own (one on the keyboard, one on the joystick) that climb, smash and eat their way through the Scablands' towns, the mechanics of the 1980s city-smashing machines"
     owner: "claude-cloud"
     model: "sonnet"
     cloud: "yes"

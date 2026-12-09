@@ -4,74 +4,72 @@ The short board entry controls current state, ownership, dependencies and locks.
 
 Kyle, 9 December 2026: "I'd love it to build the 2018 arcade version of The Rampage ... Gratian would love playing that
 game. If we can't properly recreate it, it should adopt the game mechanics of that era and can use existing assets from
-our game like buildings, cars, people, helicopter."
+our game like buildings, cars, people, helicopter." Then, on the first design: "the people can be eaten. there needs to
+very close match of the mechanics and progressions. the monsters can heal. you can use the joystick as a 2nd player so
+we don't pass the keyboard back and forth ... We have buildings from the duel that could be used too."
 
-We do not recreate another company's game: `docs/ARCADE.md` forbids copying an existing game's name, characters,
-pictures, sounds, music, levels or look, and asks for a different theme and at least one different central rule. So
-this card makes an original game in the style of the mid-1980s "giant monster smashes the city" machines, the second
-game for Tin Town's arcade. Its pictures come from our own game's models.
+**The line between ours and theirs.** The mechanics and the progression match the 1980s city-smashing arcade machines
+as closely as we can make them. The name, the monsters, the pictures, the sounds, the music and the cities are our own,
+taken from The Duel. No other company's name, characters, art or audio goes in.
 
-## Design (Claude, director, 9 December 2026)
+## Design (Claude, director, 9 December 2026, rewritten to Kyle's word the same day)
 
 **Working title: Junk Giant.** Kyle and Gratian may rename it; the id stays `junk-giant`.
 
-**The idea.** The player is a giant that Odessa bolted together from scrap. Each go is a day in the Dead City, the
-empty towers beyond the Dead Mall. The giant pulls the towers down for Tin Town's scrap, while the city's old guards
-try to stop it.
+**Two players at once.** Player 1 uses the keyboard: the arrows or WASD, Space to punch, F to jump. Player 2 uses the
+joystick (25 December): the cabinet passes the stick and two buttons to the game as a second key set (I, J, K, L, U to
+punch, O to jump), so the game reads keys only and player 2 can be tested on the keyboard before Christmas. Either
+player can join at any time, and either can play alone.
 
-**What the player does (one player; Kyle and Gratian take turns and share the board).**
-- Left and right walk the street. Up and down climb a tower's side when the giant stands against it.
-- Space punches. Each punch breaks the wall square in front of the fist, floor by floor. When enough of a tower is
-  broken, it shakes, then falls into a cloud of dust, worth a bonus.
-- F grabs. It picks up a car from the street, a crate from a ledge, or a person from a window.
-- A screen is one city block, seen from the side, with three to five towers. When every tower is down, the giant walks
-  off the right edge to the next block, and the blocks get harder through the day.
+**The two monsters are our own,** from the Scablands:
+- the Junk Giant, Odessa's scrap giant (barrel chest, girder legs, bucket head);
+- Big Henny, a Home Ground hen grown huge.
 
-**The central rule that differs: the giant's health is its own body.** The giant has no bar. Every hit knocks a piece
-of scrap off its body, which the player sees fall away (an arm plate, a shoulder, the head's bucket). A car or crate
-grabbed with F is bolted back on, and the piece shows. When the last piece falls, the frame collapses and the go
-ends. So the city's cars are the giant's food, and grabbing one is a choice: mend now, or keep punching.
+Each has its own walk, climb, punch, eat and fall pictures. When a monster's health runs out, it shrinks back to its
+small self: a heap of scrap that rattles away, or an ordinary hen that runs off clucking.
 
-**People are rescued, never eaten.** Squatters wave from windows. Grab one with F and the giant sets the person down
-safely at the street's edge, and they run off waving, worth points. A tower that falls with people still inside costs
-points and shows them climbing out of the dust, shaking their fists. No one is hurt on screen.
+**The mechanics, matched to the era's machines:**
+- **Climb and punch.** A monster walks the street, jumps, climbs any building's side and punches holes in it, window
+  by window. When enough of a building is broken, it shakes, cracks and falls in a cloud of dust.
+- **Eat to heal.** People appear in the windows and on the street: guards, workers, squatters. A monster grabs and
+  eats them, and that heals it. Windows also hold food (a pie, a roast hen leg, a can of beans) that heals more. Some
+  windows hold harm: a live wire, a lit stick of dynamite, a cactus pot. Eating those hurts.
+- **Health** is a bar that drains with every hit and with time spent in the day. Eating refills it.
+- **What fights back:** guards fire from windows, trucks fire from the street, and helicopters (our gunship) fly in and
+  fire. A monster can punch a truck or a helicopter, or grab and eat a helicopter's pilot. Monsters can punch each other.
+- **The city's days.** A screen is one city of the Scablands (Tin Town, the Dead Mall, Ratchet's wall, the Boneyard
+  sheds), built from The Duel's own buildings. When every building is down, the day ends with a count of what was
+  eaten and destroyed, and the monsters travel to the next place. The days count up, the cities get bigger and the
+  guards get more and fiercer. Every few days a bonus day gives food for a short while.
+- **Continue.** When a monster is out, its player can pay to go on: the cabinet asks for another go's scrap and the
+  monster climbs back in at full health with its score kept. This changes the cabinet's contract (a game may ask the
+  cabinet for a continue), and scrap is taken through the open land's own scrap effect as for a go. It touches the
+  player's scrap, so the change needs one independent review.
+- **Score** comes from every punch, every bite, every building down and every helicopter.
 
-**What fights back.**
-- Guards in windows throw bottles and fire slings.
-- Trucks drive in and fire from the street.
-- From block 3, the gunship helicopter crosses the sky and fires bursts. A punch when it is in reach knocks it
-  spinning off the screen, worth a big bonus.
-- From block 5, a crane-truck arrives to mend towers floor by floor unless the giant stops it.
+**The look.** A side view in the style of an 1980s arcade screen (the kit's page scales the small screen up). The
+pictures are sprite sheets rendered from our own models into `arcade/games/junk-giant/art/` by a tool script committed
+with them:
+- The Duel's buildings: Tin Town's shacks and gate, the Dead Mall, Ratchet's wall and huts, the Boneyard sheds;
+- our cars and trucks;
+- the crew bodies, for people;
+- our gunship.
 
-**Score.** Scrap per broken square, a bonus per tower down, more per rescue, and the most for the helicopter. A go lasts
-about 3 to 8 minutes for a steady player. The best score on the starting board is 20,000.
+The two monsters are new. Sounds come from the kit's beeps and our own arcade samples. No network, no storage, nothing
+imported from `src/` (`docs/ARCADE.md`).
 
-**Keys** follow `docs/ARCADE.md`: arrows or WASD, Space and F, so the joystick works through the same keys on 25 December.
-
-**The look.** 1980s arcade: a side view, a low-resolution screen (the kit's page scales it up), and a limited palette
-per block. The pictures are sprite sheets rendered from our own models into the game's own folder (`arcade/games/
-junk-giant/art/`), made by a tool script that is committed with them:
-- towers from the Dead Mall and Tin Town shells;
-- cars from the game's own roster;
-- people from the crew bodies;
-- the helicopter from our gunship.
-
-The giant itself is new, drawn in code from junk pieces (barrel chest, girder legs, bucket head, plate arms), so its
-pieces can fall off and bolt back on. Sounds come from the kit's beeps and our own arcade samples. No network, no
-storage, and nothing imported from `src/`, as `docs/ARCADE.md` requires.
-
-**The cabinet.** A second upright, owned by Odessa or by someone the arcade line picks with a reason, standing in
-another Tin Town building a player can enter. It goes in with `reach: 'preview'` until Claude has played a go. Price:
-15 scrap.
+**The cabinet.** A second upright, priced at 15 scrap a go and the same again to continue. It stands in a Tin Town
+building a player can enter. It has two high-score rows per go when two play, and the second player's initials are
+asked after the go. It goes in with `reach: 'preview'` until Claude has played a go of it.
 
 ## Done when
 
-- The game's folder, its registry line, and the sprite tool with its rendered sheets are in.
-- `tools/test-arcade-games.mjs` covers the contract, and a rules suite covers the body rule, the rescues, the towers
-  falling, the helicopter and the score.
-- A look sheet shows a block in play: the giant whole and the giant losing pieces, a tower falling, a rescue, and the
-  helicopter.
-- A scripted go reaches block 3 on its first try about half the time, so a tween can see the helicopter.
+- The game's folder, its registry line, and the sprite tool with its rendered sheets are in. The cabinet change for
+  player 2's keys and for continues is in, with its independent review.
+- `tools/test-arcade-games.mjs` covers the contract. A rules suite covers climbing, punching, buildings falling, eating
+  and healing, harmful windows, the attackers, a monster's end, continues, two players at once, and the days.
+- A look sheet shows a city in play with both monsters, a building falling, a bite, a helicopter, and the day's count.
+- A scripted player alone reaches day 3 about half the time on one go.
 - The four guards and the build pass.
 
 ## Design details (Claude, cloud arcade line, 9 December 2026)

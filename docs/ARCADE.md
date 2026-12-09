@@ -73,7 +73,8 @@ storage of its own.
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
 no file from outside its own folder, the kit and `package.json`'s libraries. Its pictures and sounds are made in code,
 or are files in its own folder that we made. It copies no existing game's name, characters, pictures, sounds, music,
-levels or look, and differs from the best-known game of its kind in theme and at least one central rule.
+levels or look. Its mechanics and progression may match the machines of its era as closely as we like (Kyle, 9
+December 2026).
 
 **When the outing ends first.** A go has started once its game has sent `ready` and the player has seen it playing;
 the cabinet tells the outing so. A go that never started gives its scrap back on every way out: the pause menu's "Home
