@@ -225,7 +225,7 @@ function endingPicture(chapter) {
   // burns behind them (`hearthEmbers`, at least half a fire, read by the scene's forge).
   // NIGHT-5-COLD-ENDING. The cold town: night at the dead hearth (no `hearthEmbers`, so the forge has no fire), Auntie Solder
   // beside it and the pot at her feet glowing for what it holds. A cold night: grey dawn, the lamps still out, Cinder beside
-  // the kiln's pot and a fire just caught in the hearth, and three of the town's people close round it in blankets.
+  // the kiln's pot and a fire caught in the hearth (two embers' worth: the forge's own flames are lit only from about one and a half), and three of the town's people close round it in blankets.
   const listener = near(point, coldTown ? 1.9 : coldNight ? 4.2 : quiet ? 2.4 : 3.7, coldTown ? 4.6 : coldNight ? 7.4 : quiet ? 5.6 : 7);
   const cast = coldTown ? [person('auntie-solder', near(point, .9, 1.4), .45)]
     : coldNight ? [auntie(), person('cinder', near(point, -1.1, 1.1), 2.6), ...wrapped(point)]
@@ -238,13 +238,17 @@ function endingPicture(chapter) {
   const scene = coldTown ? night5ColdTown(coldRoadEmbers(chapter))
     : coldNight ? night5ColdNight(finishLastNight(chapter).page.nights) : scenes[ending];
   const fire = coldTown ? {pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter)), potEmbers: coldRoadEmbers(chapter)}
-    : coldNight ? {hearthEmbers: 1, pot: near(point, -.4, .55), potHeat: .92}
+    : coldNight ? {hearthEmbers: 2, pot: near(point, -.4, .55), potHeat: .92}
     : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)};
   return talk('last-picture', scene, next, {...fire,
     sceneLight: coldTown ? lamp(near(point, .2, 1.6), 5) : lamp(hearth, coldNight ? 12 : 25),
     camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: coldTown || coldNight ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
-    chapterStage: {...stage(cast), ...(quiet && {townGateOpen: false})}});
+    // Tin Town's hearth, its flames and its shacks are drawn and run only while the car is near the town. After the road fight the
+    // car is out on the East Road, so the lit hearth of a cold night showed its pot and glow but never a flame. The car comes back
+    // to the town for the picture, behind the camera (twice as far from the hearth as the camera, on the same line).
+    chapterStage: {...stage(cast, null, pose(near(point, (listener.x - point.x) * 2.4, (listener.z - point.z) * 2.4), point)),
+      ...(quiet && {townGateOpen: false})}});
 }
 
 function sharedRoad() {

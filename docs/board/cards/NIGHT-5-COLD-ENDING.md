@@ -60,7 +60,7 @@ old lines fitted). With more than one in the pot Clinker asks for "the pot", not
 
 **The pictures.**
 - "A cold night": a dawn still, then the talk, at the hearth in a grey dawn. The lamps are out (the raid took them). Cinder
-  stands at the hearth with the kiln's pot glowing beside her and a small new fire just caught in the hearth. Three of Tin
+  stands at the hearth with the kiln's pot glowing beside her and a new fire caught in the hearth (two embers' worth, so its flames show). Three of Tin
   Town's people stand close round it wrapped in blankets. Auntie Solder speaks first, then Cinder:
   - Auntie: "That was one cold night, with the hearth out and all of us wrapped in blankets, but the town got through it."
   - Cinder: "I've carried fire over from the kiln to light the hearth again, and there's enough banked in there for
