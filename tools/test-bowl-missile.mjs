@@ -327,7 +327,30 @@ for (let seed = 1; seed <= 12; seed++) {
   sight.read();
   ok(!sight.up, 'a pause lowers it');
   run.state.paused = false;
+  // The weapon stays mounted after its fight; the next event has no sight.
+  run.state.bowlNight.event.type = 'scrapasaurus';
+  ok(!missileSightAvailable(run.state) && sight.read() === null, 'no sight in another event with the missile left mounted');
+  listeners.mousedown(event({button: 2}));
+  ok(!sight.up && page.pointerLockElement === null, 'a right click there does not take the mouse');
   globalThis.document = before;
+}
+
+// A knock-out hit still throws the truck, and the wreck comes down.
+{
+  const run = range();
+  const {rival} = run;
+  rival.armor = 1;
+  lock(run);
+  tick(run, aimed(run, {shots: 1}));
+  flyOut(run, aimed(run, {shots: 1}));
+  ok(rival.armor <= 0 && rival.bowlFlight, 'knocked out and thrown');
+  let highest = 0;
+  for (let i = 0; i < 240; i++) {
+    run.duel.setInput({sight: false, sightYaw: 0, sightPitch: 0, shots: 1});
+    run.duel.step(dt);
+    highest = Math.max(highest, rival.airHeight || 0);
+  }
+  ok(rival.combatWrecking && highest > 1 && !rival.airborne && !rival.bowlFlight, `the wreck flew ${highest.toFixed(1)} m up and landed`);
 }
 
 console.log(`test-bowl-missile: ${checks} checks passed`);

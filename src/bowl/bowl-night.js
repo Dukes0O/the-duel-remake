@@ -476,6 +476,7 @@ function loadBowlEvent(duel) {
   const s = duel.state;
   s.bowlNight = night;
   delete s.bowlOutside;
+  if (night.insane) night.replay = null; // BOWL-REPLAY: a restart leaves the old replay behind
   night.phase = 'event';
   night.caption = null;
   night.captionQueue.length = 0;

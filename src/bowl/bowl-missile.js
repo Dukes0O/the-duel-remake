@@ -7,7 +7,7 @@ import {combatOwnerId} from '../combat-teams.js';
 import {BOWL_FLOOR, BOWL_STADIUM} from './bowl-course.js';
 import {truckPoint} from './bowl-hook.js';
 import {outsideGateAt} from './bowl-outside.js';
-import {bowlHealthLoss} from './bowl-weapons.js';
+import {bowlHealthLoss, showMotion} from './bowl-weapons.js';
 import {queueReplay} from './bowl-replay.js';
 
 const DEG = Math.PI / 180;
@@ -180,7 +180,7 @@ function hit(duel, night, missile, target) {
   const feet = truck._jumpY ?? duel.course.groundAt(truck.s, truck.lateral).y;
   truck.bowlFlight = {x: at.x, z: at.z, y: feet, heading: at.heading, height: MISSILE_RULES.throwHeight, range: 0,
     elapsed: 0, duration: Math.sqrt(8 * MISSILE_RULES.throwHeight / 18), owner: null, side: 'front',
-    turn: flight.dodgeSide * Math.PI / 2, from: truck.headingError || 0};
+    turn: flight.dodgeSide * Math.PI / 2, from: truck.headingError || 0, missile: true};
   Object.assign(truck, {knock: null, _jumpOrigin: null, airTime: 0, airDistance: 0, airborne: true,
     bowlSmoke: MISSILE_RULES.smokeSeconds});
   missile.burst = {...to, at: night.clock, hit: true};
@@ -206,12 +206,19 @@ function miss(duel, night, missile) {
   emit(duel, 'miss', {from: flight.from, to, at: night.clock, distance: flight.travelled});
 }
 
+// A truck the hit knocked out finishes its throw: the arena slides a wreck and never steps the show's flight.
+function landWrecks(duel, dt) {
+  for (const truck of duel.state.opponents)
+    if (truck.combatWrecking && truck.bowlFlight?.missile) showMotion(duel, truck, dt, () => {});
+}
+
 // One fixed step of Last Truck Rolling, after the show weapons.
 export function stepMissile(duel, night, dt) {
   const state = duel.state;
   if (!night.insane || state.bowlWeapon?.kind !== 'missile') return;
   const missile = state.bowlMissile ??= newMissile(state.input.shots ?? 0);
   for (const truck of state.opponents) if (truck.bowlSmoke > 0) truck.bowlSmoke = Math.max(0, truck.bowlSmoke - dt);
+  landWrecks(duel, dt);
 
   const up = !!state.input.sight && !state.combatWrecking;
   if (up && !missile.sight) emit(duel, 'sight', {at: night.clock});
