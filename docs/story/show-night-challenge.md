@@ -1,17 +1,15 @@
-# SHOW-NIGHT-CHALLENGE
-
-The short board entry controls current state, ownership, dependencies and locks.
+# The Show Night challenge (design)
 
 Kyle, 8 December 2026: "we should have another route to play show night, and that might be from inside the Scablands,
 where someone is getting challenged to a battle in show night, and so you go up against your opponents in a friendly
 rivalry, or you could even go up against your own townsfolk in a friendly rivalry too."
 
-Show Night opens from the menu once the Wasteland's easter egg is found (`SHOW-NIGHT-EGG-LOCK`). This card adds a
+Show Night opens from the menu once the Wasteland's easter egg is found (`SHOW-NIGHT-EGG-LOCK`). This design adds a
 second way in, from inside the open Scablands.
 
 The card asked five things: who challenges him, how a challenge reaches him, what is at stake, how he gets to the Bowl,
 and the build cards. Claude settled them on 9 December 2026 (cloud line "Show Night challenge"), below. The choices
-behind the six picks, and the director's answer, are under "Claude answers, 8 December 2026" at the foot of this card.
+behind the six picks, and the director's answer, are under "Claude answers, 8 December 2026" at the foot of this page.
 Nothing here is built yet. Kyle and Gratian can overrule anything.
 
 ## For Kyle: the whole design in one paragraph

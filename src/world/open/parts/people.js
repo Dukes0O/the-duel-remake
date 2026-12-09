@@ -236,10 +236,13 @@ export const peoplePart = {
       const bell = townVisit.state.notice?.bell;
       const pen = townPenPlace(view.wallTown);
       const captive = world.open.wallTown?.bell;
+      // WALL-ASKS-LOOK: a seated pose in the pen needs a heading, or the drawn figure's turn is not a number and
+      // nothing is drawn. Sump faces the way his chair does (north, to the gate: wall-town-look.js); the penned
+      // face the player's place. Only the drawing reads these headings.
       if (bell?.inPen) {
         const at = townPenChair(view.wallTown);
         const sump = WALL_TOWN_PEOPLE.find(row => row.id === 'sump');
-        townRows.splice(0, townRows.length, {...sump, target: {...at, task: 'sit'}, position: at,
+        townRows.splice(0, townRows.length, {...sump, target: {...at, yaw: 0, task: 'sit'}, position: at,
           awake: true, pace: 0, fixedPenPose: true});
       }
       if (bell?.inPen || bell?.leading || driver && Math.hypot(driver.x - pen.x, driver.z - pen.z) < 30) {
@@ -249,7 +252,8 @@ export const peoplePart = {
         for (const [index, figure] of [...figures, ...friends].entries()) {
           const position = {...pen, x: pen.x - 1 - index % 4, z: pen.z - 3 - Math.floor(index / 4)};
           const follows = bell?.leading && !bell.inPen && driver;
-          const target = follows ? {...driver, z: driver.z - 2 - index, task: 'walk'} : {...position, task: 'sit'};
+          const target = follows ? {...driver, z: driver.z - 2 - index, task: 'walk'} :
+            {...position, yaw: Math.atan2(pen.x - position.x, pen.z - position.z), task: 'sit'};
           const harmId = index >= figures.length || captive?.prisoner === 'growers' ? figure : 'ratchet/prisoner/tinker';
           townRows.push({id: 'ratchet/prisoner/' + index, figure, position, target,
             awake: true, pace: 2.5, fixedPenPose: !follows, fromPen: true, ...(view.peopleHarm ? {harmId} : {})});

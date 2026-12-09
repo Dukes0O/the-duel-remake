@@ -185,6 +185,50 @@ export function region({name, outline, project, applies = () => true, frame = 0,
   return {name, frameName, project, applies, outline: ring, inset: frame > 0 ? insetConvex(ring, frame) : null};
 }
 
+// A pocket behind a hole cut in the skin (a region named null): straight walls from the hole's rim into the car, and a
+// flat back `depth` past the deepest point of the rim, so an intake or a recessed grille has real depth and no view runs
+// into the empty body. `outline` is the hole's outline as [u, v]; `place(u, v, w)` gives the point in the car, w being
+// the coordinate along the pocket's depth; `surface(u, v)` gives the skin's w at a point of the rim; `inward` is the
+// sign of w going into the car. The walls start `lip` outside the skin, so no crack shows at the rim. Returns
+// {walls, back}, each a BufferGeometry with flat normals facing the open side.
+export function pocket({outline, place, surface, depth, inward, lip = .004, steps = 4}) {
+  const ring = convex(outline), centre = [0, 1].map(k => ring.reduce((sum, point) => sum + point[k], 0) / ring.length);
+  const rim = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    for (let s = 0; s < steps; s++) rim.push([a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps]);
+  }
+  const outer = rim.map(([u, v]) => surface(u, v) - inward * lip);
+  const deepest = inward > 0 ? Math.max(...outer) : Math.min(...outer), back = deepest + inward * depth;
+  const vector = (u, v, w) => new THREE.Vector3(...place(u, v, w));
+  const walls = [], backFaces = [];
+  const axis = vector(centre[0], centre[1], back).sub(vector(centre[0], centre[1], deepest));
+  const add = (list, a, b, c, towards) => {
+    const normal = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    if (normal.lengthSq() < 1e-14) return;
+    if (normal.dot(towards) < 0) [b, c] = [c, b], normal.negate();
+    normal.normalize();
+    list.push([a, b, c, normal]);
+  };
+  for (let i = 0; i < rim.length; i++) {
+    const j = (i + 1) % rim.length, [u0, v0] = rim[i], [u1, v1] = rim[j];
+    const a = vector(u0, v0, outer[i]), b = vector(u1, v1, outer[j]), c = vector(u1, v1, back), d = vector(u0, v0, back);
+    // Each wall faces the pocket's middle line.
+    const mid = vector((u0 + u1) / 2, (v0 + v1) / 2, (outer[i] + back) / 2);
+    const middle = vector(centre[0], centre[1], (outer[i] + back) / 2);
+    const towards = middle.sub(mid);
+    add(walls, a, b, c, towards); add(walls, a, c, d, towards);
+    add(backFaces, vector(centre[0], centre[1], back), d, c, axis.clone().negate());
+  }
+  const geometry = faces => {
+    const g = new THREE.BufferGeometry(), position = [], normal = [];
+    for (const [a, b, c, n] of faces) { position.push(...a.toArray(), ...b.toArray(), ...c.toArray()); for (let k = 0; k < 3; k++) normal.push(n.x, n.y, n.z); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+    return g;
+  };
+  return {walls: geometry(walls), back: geometry(backFaces)};
+}
+
 // The outline turned anticlockwise, checked convex (a concave outline would cut wrongly, so it is refused).
 function convex(outline) {
   let area = 0;

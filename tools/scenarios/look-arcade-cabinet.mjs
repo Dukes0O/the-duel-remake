@@ -37,7 +37,7 @@ export async function run(context) {
     shots.push({label, uri: 'data:image/png;base64,' + (await readFile(path)).toString('base64')});
   };
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,tin-town-arcade&harness=look-arcade-cabinet');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,tin-town-arcade,arcade-preview&harness=look-arcade-cabinet');
   await context.waitFor(forge('ready'), 'menu', 90000);
   await context.evaluate(forge('enter'));
   await context.waitFor(forge('yard'), 'yard', 90000);
@@ -117,12 +117,22 @@ export async function run(context) {
   await sweep(8);
   for (let i = 0; i < 40 && Number((await context.evaluate(screenData)).score) < 20; i++) await sweep(2);
   await shoot('a-go-in-play', 'A go of Hold the Wall in its frame, in play');
+  // ARCADE-CABINET-MENDS: the world behind the cabinet draws nothing during the go, while the go itself plays on.
+  const drawn = () => context.evaluate('window.__render.renderer.info.render.frame');
+  const world = {atGo: await drawn(), scoreAtGo: Number((await context.evaluate(screenData)).score)};
+  await sweep(4);
+  Object.assign(world, {laterInGo: await drawn(), scoreLater: Number((await context.evaluate(screenData)).score)});
+  if (world.laterInGo !== world.atGo || (await context.evaluate(screenData)).phase !== 'play')
+    throw Error('The world drew behind the cabinet during the go: ' + JSON.stringify(world));
   // P pauses the whole game: the launcher goes so the pause menu shows, and the same go comes back after Escape.
   await key('Space', false);
   const paused = await context.evaluate(screenData);
   await tap('KeyP');
   await wait(() => document.querySelector('#overlay')?.dataset.paused === 'true' &&
     getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'none', 'paused, with the launcher out of sight', 30000);
+  // The pause menu draws the world again.
+  await context.waitFor(`window.__render.renderer.info.render.frame > ${world.laterInGo}`, 'the world drawn under the pause menu', 30000);
+  world.paused = await drawn();
   await tap('Escape');
   await wait(() => document.querySelector('#overlay')?.dataset.paused === 'false' &&
     getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'flex', 'the go back after the pause', 30000);
@@ -177,6 +187,6 @@ export async function run(context) {
   const jpeg = await context.evaluate(forge('sheet', shots, MAX_REVIEW_BYTES));
   await writeFile(join(context.outputDir, 'round-1.jpg'), Buffer.from(jpeg, 'base64'));
   await writeFile(join(context.outputDir, 'arcade-cabinet.json'), JSON.stringify({card: 'ARCADE-CABINET-1', memoryOnly: true,
-    scrap: {before, paid, back: back.scrap, after: after.scrap}, address, pause: {paused, resumed}, ended,
+    scrap: {before, paid, back: back.scrap, after: after.scrap}, address, pause: {paused, resumed}, ended, world,
     board: board.rows}, null, 2) + '\n');
 }

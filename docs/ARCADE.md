@@ -12,8 +12,8 @@ games still to make.
   not in a separate one, because the game must work offline with no network requests.
 - **The registry** is one file, `arcade/registry.js`, with one line for each game: its id, title, price, best score
   (the top of its starting board), up to four short lines on how to play for the start screen, the kind of cabinet it
-  plays on, the cabinet's owner, and where the cabinet stands (a Tin Town building a player can enter, a spot on its
-  floor and the way its screen faces). The file itself explains each field.
+  plays on, the cabinet's owner, where the cabinet stands (a Tin Town building a player can enter, a spot on its
+  floor and the way its screen faces), and who finds it (`reach`, below). The file itself explains each field.
 - **The kit**, `arcade/kit/`, holds what games share: the block letters and colours of an old arcade screen, beeps made
   in code, the link to the cabinet, and a page that scales a small screen up to the whole window and steps a game at a
   fixed rate. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
@@ -59,9 +59,8 @@ A score is a whole number from 0 to 999,999. The cabinet sends the game `{arcade
 and its time stands still.
 
 **Leaving.** Escape always returns the player to Tin Town. Before the go starts, Escape gives the go's scrap back, at
-once, and the next press of the use key pays for a new go. Nothing paid waits in a cabinet, so nothing is lost when an
-outing ends. During a go, Escape closes the game
-at once and the go's last score goes on the board if it earns a place. After `over`, the cabinet shows the board with
+once, and the next press of the use key pays for a new go. During a go, Escape closes the game at once and the go's
+last score goes on the board if it earns a place. After `over`, the cabinet shows the board with
 the new row flashing, and fire or Escape returns the player to Tin Town. If a game has not sent `ready` within ten
 seconds, the cabinet says so, closes it and gives the scrap back.
 
@@ -76,6 +75,29 @@ no file from outside its own folder, the kit and `package.json`'s libraries. Its
 or are files in its own folder that we made. It copies no existing game's name, characters, pictures, sounds, music,
 levels or look, and differs from the best-known game of its kind in theme and at least one central rule.
 
+**When the outing ends first.** A go has started once its game has sent `ready` and the player has seen it playing;
+the cabinet tells the outing so. A go that never started gives its scrap back on every way out: the pause menu's "Home
+to the yard" saves the outing with that go's price given back, a save point never keeps it spent, and "Restart from
+last save" or a closed game come back to the last save. A go that started stays spent, as it does when Escape ends it.
+
+**During a go** the cabinet has the window and the controls to itself. The world behind it stops drawing and keeps its
+last picture, the keys go to the cabinet and its game, and a gamepad reaches nothing but the whole game's pause.
+
+## How a new game waits
+
+From the card `ARCADE-CABINET-MENDS`: a game added later stays out of players' reach until Claude has played it. Each
+registry line says who finds its cabinet, in `reach`:
+
+- `'preview'`: the cabinet stands only where the development switch `arcade-preview` is on. Only Preview turns it on
+  (`start-preview.bat`), and the players' build never reads development switches, so the game cannot reach a player.
+  Every new game is added with `'preview'`.
+- `'players'`: the cabinet stands wherever the arcade is on.
+
+A line moves from `'preview'` to `'players'` once Claude has played a go of the game at its cabinet in Preview, and the
+change note that moves it says so. The open land's part, the cabinet's solid and its model all hold only the cabinets
+these switches allow (`cabinetsFor` in `src/world/open/arcade-place.js`). Hold the Wall starts at `'preview'`. The
+arcade's own switch, `tin-town-arcade`, still decides whether there is an arcade at all.
+
 ## Adding a game in one session
 
 1. Write the game's design on its card first: its kind, its Scablands theme, its one central difference, how a go grows
@@ -84,11 +106,12 @@ levels or look, and differs from the best-known game of its kind in theme and at
 2. Make the folder `arcade/games/<game-id>/`: `index.html` that loads one module from the folder, the rules in a pure
    file (no DOM, no Three.js) so a headless suite can test them, and a page file that draws, plays sounds and talks to
    the cabinet. Hold the Wall (`arcade/games/hold-the-wall/`) is the pattern: `rules.js`, `screen.js` and `main.js`.
-3. Add its line to `arcade/registry.js`. Nothing else changes: the builds, the cabinet, its model, its board and the
-   checks all read the registry.
+3. Add its line to `arcade/registry.js`, with `reach: 'preview'`. Nothing else changes: the builds, the cabinet, its
+   model, its board and the checks all read the registry.
 4. Write the game's own headless suite for its rules (`tools/test-arcade-<game-id>.mjs`).
 5. Run `node tools/test-arcade-games.mjs` and the browser scene `arcade-games`, play a go in the game at
-   `/arcade/games/<game-id>/index.html` and then at its cabinet, and record pictures as the card asks.
+   `/arcade/games/<game-id>/index.html` and then at its cabinet in Preview, and record pictures as the card asks. The
+   line stays at `'preview'` until Claude has played that go at the cabinet.
 
 ## The checks every game passes
 
@@ -115,7 +138,8 @@ and checks that it:
 - **is complete on the keyboard**: the whole go above is played with keys only.
 
 The scene `look-arcade-cabinet` checks the cabinet's side for the first game: the price taken once, the start screen,
-the go in the frame, pause and back, Escape, the board written, and the player back in the shed.
+the go in the frame, the world behind it not drawn during the go, pause and back, Escape, the board written, and the
+player back in the shed.
 
 ## Kyle's list: games still to make
 

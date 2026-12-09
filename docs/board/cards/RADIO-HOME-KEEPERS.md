@@ -13,11 +13,12 @@ independent review.
 ## What is settled
 
 - **Posts by a fixed rule,** never chosen from a menu: Finch the first tower (as built); Rook and Wren a second tower
-  or a firing step, with crossbows as Finch's; Slack the gate, shut when the dog barks or the lookout calls and opened
-  for the player's car; Mr Penny the water cannon by the tank, while the tank is more than a quarter full; Marigold's
-  growers the egg thrower, which blinds a buggy hit in the windscreen for three seconds; Dace mends knocked-down
-  panels between waves; Hetty calls the raid a minute early and says the side; Lug, if he moved in, rams once in the
-  last wave. A person who has not moved in leaves the post empty.
+  or a firing step, with crossbows as Finch's; Slack the gate, shut when the dog barks or a watchtower's warning of
+  the raid comes (RADIO-LOOKOUT's, read by fact, so either card may merge first), and opened for the player's car;
+  with a warning, every keeper is at a post before the first wave; Mr Penny the water cannon by the tank, while the
+  tank is more than a quarter full; Marigold's growers the egg thrower, which blinds a buggy hit in the windscreen for
+  three seconds; Dace mends knocked-down panels between waves; Hetty calls the raid a minute early and says the side;
+  Lug, if he moved in, rams once in the last wave. A person who has not moved in leaves the post empty.
 - **The water cannon and the egg thrower** are the working pieces from Mrs Vane's collection, set as raid defences
   where they stand, each fired by its keeper.
 - **Keepers are never killed.** A keeper hit hard enough sits down for the rest of the raid ("I'm all right, just
@@ -58,11 +59,12 @@ the thrower shared with raids), `src/world/open/parts/home.js`, `src/world/open/
 
 ## How this lane works
 
-- Branch `cloud/RADIO-HOME-KEEPERS` from `origin/integration/wasteland`, once the cards it needs have merged. Push that branch when
-  a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's integration session
-  merges after its checks.
+- Branch `cloud/RADIO-HOME-KEEPERS` from `origin/integration/wasteland`, once the cards it needs have merged. Push
+  that branch when a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's
+  integration session merges after its checks.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
-- Write `docs/changes/RADIO-HOME-KEEPERS.md` for each round: what was built, what differs from the card, each check and its result.
+- Write `docs/changes/RADIO-HOME-KEEPERS.md` for each round: what was built, what differs from the card, each check
+  and its result.
 - Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/the-radio.md` first. Never read or write a real player's
   save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never weaken a
   test, never make a world signature again without a reviewed picture.

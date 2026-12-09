@@ -1,39 +1,45 @@
-# CAR-RECIPE, round 1: the recipe and the McLaren F1
+# CAR-RECIPE, round 2: the McLaren F1's snorkel, scoop, stance and tail
 
-Built by Claude, 8 December 2026, on `lane/CAR-RECIPE`. No switch: the F1 is drawn anew wherever it appears.
+Built by Claude, 8 December 2026, on `lane/CAR-RECIPE`, on the director's four points after round 1, each measured
+against the photographs first.
 
-- **The recipe.** `docs/ART_LINE.md`, "A car, whole, before any detail", beside the people's section: judge the whole
-  car at the menu and chase cameras against photographs; proportions, stance, wheels, glass, lights and shut lines
-  first; a measuring check; a reviewer who is not the builder; done at 95% as seen.
-- **The tools.** `src/car-body.js` lofts one closed skin through stations, cuts glass, lamps and vents into it as clean
-  outlines, presses shallow recesses and builds wheels from real tyre sizes. `tools/scenarios/car-whole-look.mjs` takes
-  five pictures of any car; `tools/art/car-whole-sheet.py` lays them out, and stops with an error before writing licensed
-  photographs inside the repository.
-- **The F1** (`src/mclaren-f1-vehicle.js`) rebuilt on them: real wheelbase (2.718 m; it was 2.53), body width 1.82 m (it
-  was stretched to the 2.00 m collision box, which stays as it is), real tyres front and rear, a solid roof, lamps in
-  pods, the tail's black band. The reviewer scored it 35% before and 76% after as the player sees it; the five faults
-  left are in `docs/board/looks/car-recipe/round-1-review.md`. Its armour kit (`mclaren_f1.glb`,
-  `tools/blender/armor-kits.py`) was rebuilt at the real width; `tools/art/earned-outlines.py` now fits the F1's side
-  trace to the real axles.
-- **The measuring check.** `tools/test-car-whole.mjs` measures six cars that follow real ones against the makers' sizes.
-  The F1 passes; the F42, 959-S, Enzo, Bolide and Skyline are listed as waiting, and the list may only shrink.
-- **The car list,** worst first, is on the card. The two starters need photographs of the Ferrari F40 and the Porsche
-  959.
+- **Snorkel.** The roof's air scoop now has a wide black mouth right at the top of the windscreen, a third of its
+  width (round 1's narrow mouth sat 17 cm behind it), and a wider hood faired into the roof.
+- **Side scoop.** Round 1 drew the intake ahead of the rear wheel; the side and rear three-quarter photographs both put
+  its deep end just behind the front wheel. The door now has a hole with a smooth recessed floor behind it, under a
+  crease that runs down from the door's rear top, opening into a pocket 17 cm deep with one blade across it (`pocket`
+  in `src/car-body.js`). A first try pressed the skin in and made a wavy, dented patch; the scorer caught it.
+- **Stance.** The arches stand 3.4 cm over the front tyres and 4.25 cm over the rear (they were 6.35 and 5.25; the
+  photograph shows about 2.9 and 4.8).
+- **Tail.** The black band is a pocket 12 cm deep under the deck's shelf, with slats; the four lamps stand back inside
+  it, and the valance's slots are pockets too.
+- Also: a thin dark pillar between the side windows, leaning back (round 1's fault 4), and darker lamp pods.
+- **The recipe** (`docs/ART_LINE.md`) gains three lessons: an opening gets a hole and a pocket, not a dark patch; a
+  scoop gets a hole and its own fine floor, not a press; and a part's place is read from two photographs.
 
-Changed assertions in `tools/test-mclaren-f1-vehicle.mjs`, each with its reason in the file: the model's width (the real
-1.82 m body, mirrors inside the 2.00 m box), the tyre radii (.3215 and .3575 m, both were .335), the beak, wing, pillar,
-mirror, intake, headlamp and brake-lamp probes moved to where the photographed car has those parts, the helmet measured
-against the roof's lining, and the snorkel's mouth ray moved to the photographed roof height. None was loosened: the
-budget (73,600 triangles, 66 draws) is unchanged.
+The same reviewer, shown only the photographs and the pictures, scored the car 74% before (round 1, corrected) and 79%
+after as the player sees it, with nothing worse in any view. Sheet `docs/board/looks/car-recipe/round-2.jpg`, review
+and the five faults left beside it in `round-2-review.md`.
 
-Checks, run once from PowerShell on this branch: the four guards (core, test-replays, test-combat-replays,
-test-world-composition); test-car-whole; test-mclaren-f1-vehicle (407 checks); the car suites naming the changed files
-(vehicle-assets, vehicle-grounding, vehicle-sockets, vehicle-paint, vehicle-crush-graphics, npc-vehicle-damage,
-paint-finish-look, wasteland-vehicles, ghost-vehicle, earned-cars-anywhere, earned-cars-ui, armor-kits, armor-kit-fit,
-combat-armor and its three neighbours, blender-output, browser-scenarios); test-review-evidence, test-board,
-test-repo-hygiene, feature-flags, preview-launcher, course-kit; `npm run build`. All passed. test-board failed once when
-another suite cleared `.qa-dist` under it, and passed alone. The armour kit was pictured on the new body
-(armor-kit-visuals, F1 only) and sits on it.
+Changed assertions in `tools/test-mclaren-f1-vehicle.mjs`, with reasons in the file: the side-intake ray moved from
+ahead of the rear wheel to the front of the door, and now also requires the intake's back to lie deep inside the flank;
+the snorkel's mouth is looked for at the windscreen's top (z .28 to .30, it was .12 to .15). Added: the brake lamps
+stand back in the band, and the band is recessed. None was loosened; the budget is unchanged (72,448 triangles and
+64 draws against 73,600 and 66).
 
-Removed: `tools/scenarios/mclaren-f1-look.mjs` (replaced by `car-whole-look`) and `tools/art/mclaren-f1-sheet.py`
-(replaced by `car-whole-sheet.py`).
+Checks, run once from PowerShell on this branch (31 suites, all passed): the four guards (core, test-replays,
+test-combat-replays, test-world-composition); test-car-whole; test-mclaren-f1-vehicle (423 checks); vehicle-assets,
+vehicle-grounding, vehicle-sockets, vehicle-paint, vehicle-crush-graphics, npc-vehicle-damage, paint-finish-look,
+wasteland-vehicles, ghost-vehicle, earned-cars-anywhere, earned-cars-ui, armor-kits, armor-kit-fit, combat-armor and
+its three neighbours, browser-scenarios; review-evidence, board, repo-hygiene and its rules, feature-flags,
+preview-launcher, course-kit; and `npm run build`. The body's width is unchanged, so the armour kit was not rebuilt;
+armor-kit-fit passes on the new body.
+
+Removed: round 1's side-intake outlines, its 'shade' frame and the door's press, replaced in place.
+
+## Round 1 (commit a9a7488d7, merged)
+
+The recipe in `docs/ART_LINE.md`, `src/car-body.js`, the measuring check `tools/test-car-whole.mjs`, the picture and
+sheet tools (`car-whole-look`, `car-whole-sheet.py`, replacing `mclaren-f1-look` and `mclaren-f1-sheet.py`), and the
+F1 rebuilt at its real sizes, with its armour kit rebuilt at the real width. Scored 35% before and 76% after (74% once
+the scorer found the intake drawn at the wrong end of the door); review in `docs/board/looks/car-recipe/round-1-review.md`.

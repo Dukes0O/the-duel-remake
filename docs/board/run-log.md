@@ -364,3 +364,7 @@
 - 8 December 2026, 20:57: DOCS-STORY-CHECKS-TIDY closed: the story, town, lesson and check pages now describe the current ways.
 - 8 December 2026, 20:57: JANITOR-RETIRED closed: unreached town files, two Lab models, dead scene names and 96 old look pictures are gone.
 - 8 December 2026, 20:57: P4-AUDIO-PIN-TODAY closed: each released sound is now recorded one by one, so a new sound needs no test change.
+- 8 December 2026, 21:24: CAREER-IMPORT-TOWNS closed: the career export and the recovery screen's Load this copy now carry the towns a career names; the Players menu buttons stay behind the career-backup switch.
+- 8 December 2026, 21:24: ARCADE-CABINET-MENDS closed: an unplayed go's scrap is given back on a quit or a save, the world rests behind the cabinet, the pad reads nothing under it, and a new game waits in Preview behind arcade-preview.
+- 8 December 2026, 21:24: WALL-ASKS-LOOK closed: Sump sits in his chair in the pen with its wire and stakes, and Dunk has a chair and a lamp on a crate, behind under-the-wall.
+- 8 December 2026, 21:24: RADIO-DESIGN closed: round 3 of the radio's design (a reason to climb the Rim, the watch line, price lists) passes with all seven picks standing; its build cards wait for Kyle to read the new summary.
