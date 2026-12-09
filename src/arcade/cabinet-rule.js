@@ -54,6 +54,17 @@ export function payChoice(count, price) {
   return {id: 'arcade/go/' + count, effects: [{type: 'scrap', by: -price}]};
 }
 
+// ARCADE-JUNK-GIANT: a monster that is out may continue for the price again. The continue is a part of its go and, once
+// paid, is never given back: it has its own id, the go's number and the continue's, ending in the count the way the
+// payment's does. A go has at most MOST_CONTINUES of them, so a page that kept asking could not empty the purse.
+export const MOST_CONTINUES = 20;
+export function continueChoice(go, count, price) {
+  if (!Number.isSafeInteger(go) || go < 1) throw new TypeError('A continue belongs to a go counted from 1.');
+  if (!Number.isSafeInteger(count) || count < 1 || count > MOST_CONTINUES) throw new TypeError('A continue is counted from 1.');
+  if (!Number.isSafeInteger(price) || price < 1) throw new TypeError('A continue has a price.');
+  return {id: 'arcade/continue/' + go + '/' + count, effects: [{type: 'scrap', by: -price}]};
+}
+
 // The scrap of go `count` given back. Its id ends in the count, as the payment's does, so a banked save folds every
 // refund into one summary row (src/world/open/open-save.js folds a trailing number).
 export function refundChoice(count, paid) {
@@ -117,6 +128,15 @@ export function withScore(board, {initials, score}) {
   const row = {initials: cleanInitials(initials), score: Math.min(MOST_SCORE, score)};
   const rows = [...board.rows.slice(0, place), row, ...board.rows.slice(place)].slice(0, BOARD_ROWS);
   return {...board, rows};
+}
+
+// The second player's row put on a board that already holds the first player's, at `firstPlace` (or -1): a tie leaves
+// the second below, and the second may push the first's row one place down, or off. `places` is where each finished,
+// or -1 when it earned none.
+export function withSecond(board, second, firstPlace) {
+  const place = placeFor(board, second.score);
+  const moved = firstPlace >= 0 && place >= 0 && place <= firstPlace ? firstPlace + 1 : firstPlace;
+  return {board: withScore(board, second), places: [moved >= BOARD_ROWS ? -1 : moved, place]};
 }
 
 // Letters on the start screen: up and down step through A to Z and round again.

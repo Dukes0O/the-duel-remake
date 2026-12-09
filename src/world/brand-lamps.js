@@ -30,6 +30,11 @@ export function createBrandLamps({surface = null} = {}) {
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   });
   let places = null, seconds = 0;
+  // Lights at nothing that stand in for the lamps' own while the lamps are not shown, one for each lamp the last time
+  // they were (the scene adds this group beside the lamps').
+  const stand = new THREE.Group();
+  stand.name = 'Lights standing in for the town lamps';
+  stand.visible = false;
   // A lit lamp is seen from across the town by the glow round its lantern: one soft round patch that always faces the
   // view, added to what is behind it (the ending is watched from 80 m, where the lantern itself is a few pixels).
   const glowMap = (() => {
@@ -49,14 +54,20 @@ export function createBrandLamps({surface = null} = {}) {
     lamps.length = 0;
     group.clear();
   }
-  return {group,
+  return {group, stand,
     // Night 1's only lamp is also the anchor while its defender falls.
     get firstLantern() { return lamps[0]?.burner; },
     update(worldJob) {
       const step = worldJob?.job?.steps?.[worldJob.job.stepIndex];
       const chapter = worldJob?.night1 ?? worldJob?.night2;
-      group.visible = Boolean(chapter || step?.brand || step?.gasLoad || step?.dawnLamps);
-      if (!group.visible) return;
+      const shown = Boolean(chapter || step?.brand || step?.gasLoad || step?.dawnLamps);
+      group.visible = shown;
+      // When the lamps go, as a job ends, as many lights at nothing take their place in the scene. Three compiles every
+      // material again when the number of lights in view changes, and the lamps' lights going away as the raid ended stood
+      // the game still for seconds just as the results came up (DAY-4-RAID-STALLS).
+      stand.visible = !shown && lamps.length > 0;
+      for (let index = 0; index < stand.children.length; index++) stand.children[index].visible = index < lamps.length;
+      if (!shown) return;
       const sites = step?.kind === 'town-raid' || step?.dawnLamps ? step.places ?? NIGHT_2_LAMPS : worldJob?.night1 ? worldJob.definition.steps.find(s => s.id === 'light-gate').places : chapter ? NIGHT_2_LAMPS : step.gasLoad ? step.gasLamps : step.places;
       if (places !== sites) {
         clear();
@@ -98,6 +109,7 @@ export function createBrandLamps({surface = null} = {}) {
           const burner = glow.position.clone().add(lamp.position);
           lamps.push({id: place.id, look, glow, halo, ring, night, burner, lit: false, wasLit: false, smotheredAt: null});
         });
+        while (stand.children.length < lamps.length) stand.add(new THREE.PointLight(0xffa64a, 0, BRAND_RULE.lanternLightRadius));
       }
       for (const lamp of lamps) {
         const alleyLamp = chapter?.night && ALLEY_LAMPS.has(lamp.id);
@@ -134,6 +146,6 @@ export function createBrandLamps({surface = null} = {}) {
       seconds = now;
       if (group.visible) for (const lamp of lamps) { lamp.look.setLit(lamp.lit, now, lamp.brightness); lamp.night.animate(now); }
     },
-    dispose() { clear(); glowMap.dispose(); ringShape.dispose(); ringMaterial.dispose(); },
+    dispose() { clear(); stand.clear(); glowMap.dispose(); ringShape.dispose(); ringMaterial.dispose(); },
   };
 }

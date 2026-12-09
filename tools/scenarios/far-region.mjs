@@ -15,6 +15,13 @@
 // Round 2 (slice 2) adds the far mouth's fade after the join, from the driver's seat: at the join, part way through and
 // once it has cleared, each with the veil's darkness as the picture was taken. With FAR_REGION_BEFORE set to a folder of an
 // earlier round's pictures (the same names), the sheet sets each picture beside the earlier one, before and after.
+//
+// Round 3 (slice 3) is the water's: FAR_REGION_ONLY=river-ford,mill-wheel,top-pond with FAR_REGION_BEFORE set to round 2's
+// pictures shows the ford, the mill race and the Top Pond from the chase camera, before and after; `big-map` adds the big map
+// (M) drawn in the Far Side, with the HUD shown for that one picture.
+//
+// Round 4 (slice 4) is the Top Pond's bank: FAR_REGION_ONLY=top-pond,pond-from-track,pond-shore with FAR_REGION_BEFORE set to
+// a folder of the earlier pictures of those three views.
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
@@ -24,16 +31,19 @@ import {FAR_SIDE_REGION} from '../../src/world/far-side/far-side-region.js';
 
 const A = RAIN_LOOK.arrival;
 const RAIN_FULL = Math.max(A.dropsFullAt, A.fallFullAt, A.greyFullAt, A.wetFullAt, A.puddlesFullAt, A.soundFullAt) + 5;
-const SHEET_ROUND = 2;
+const SHEET_ROUND = 4;
 
 // The valley's views: where the car stands in the Far Side's own frame, which way it faces (0 is south, +z) and the camera.
 export const VIEWS = Object.freeze([
   {name: 'out-of-the-tunnel', label: 'Out of the tunnel', x: 0, z: -432, heading: 0, camera: 'chase'},
   {name: 'long-bottom', label: 'The Long Bottom’s mud', x: 92, z: -58, heading: Math.PI / 2, camera: 'chase'},
   {name: 'river-ford', label: 'The river at the ford', x: 6, z: -104, heading: Math.PI / 2, camera: 'chase'},
-  {name: 'mill-wheel', label: 'The mill’s wheel from the track', x: -6, z: -121, heading: Math.PI / 2, camera: 'chase'},
+  {name: 'mill-wheel', label: 'The mill race and its wheel from the track', x: -6, z: -121, heading: Math.PI / 2, camera: 'chase'},
   {name: 'maud-and-wick', label: 'Maud and Wick, driver’s seat', x: 43.2, z: -104.8, heading: 2.31, camera: 'hood'},
   {name: 'top-pond', label: 'The Top Pond and its bank', x: -207, z: 173.8, heading: 2.29, camera: 'chase'},
+  // Round 4: from the track's nearest point to the pond, 300 m off and 43 m below it, facing it; and close at its east shore.
+  {name: 'pond-from-track', label: 'The Top Pond from the track’s nearest point', x: 78, z: -6, heading: -1.027, camera: 'chase'},
+  {name: 'pond-shore', label: 'The Top Pond’s east shore, close', x: -142, z: 158, heading: -1.75, camera: 'chase'},
 ]);
 
 const evaluate = (context, expression) => { new Script(expression); return context.evaluate(expression); };
@@ -100,7 +110,7 @@ export async function run(context) {
     report.job = await evaluate(context, 'window.__qaApp.duel.state.arena.worldJob.definition.id');
     await evaluate(context, PLACE);
     // Only the 3D view is in the pictures: the HUD and captions are hidden.
-    await evaluate(context, `(() => { const style = document.createElement('style'); style.textContent = 'body *{visibility:hidden !important} canvas{visibility:visible !important}'; document.head.appendChild(style); return true; })()`);
+    await evaluate(context, `(() => { const style = document.createElement('style'); style.id = 'far-region-only-3d'; style.textContent = 'body *{visibility:hidden !important} canvas{visibility:visible !important}'; document.head.appendChild(style); return true; })()`);
     await evaluate(context, 'window.__rain?.stop()');
 
     // The join: drive south through the Scablands tube at 40 mph and stop just before the join, then just after it.
@@ -150,6 +160,25 @@ export async function run(context) {
       report.pictures.push(await picture(context, `far-region-${view.name}`, {view: view.name, camera: view.camera, label: view.label}));
       await persist();
     }
+    // The big map (M) in the Far Side (slice 3): the whole valley, with the car at the mill and the way home beside it. The
+    // page is shown whole for this one picture, and the map is closed again after it.
+    if (wanted('big-map')) {
+      await evaluate(context, `window.__farPlace({x: ${origin.x + 40}, z: ${origin.z - 104}, heading: ${Math.PI / 2}})`);
+      await hold(context);
+      // The harness's own panels (test saves, frame samples) are not the game's, and are hidden for the picture.
+      await evaluate(context, `(() => { document.getElementById('far-region-only-3d').disabled = true;
+        const style = document.createElement('style'); style.id = 'far-region-no-qa'; style.textContent = '.qa-temporary-saves, body > details {display: none !important}';
+        document.head.appendChild(style);
+        document.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyM', key: 'm', bubbles: true})); return true; })()`);
+      await context.waitFor(`(() => { const map = document.querySelector('.world-hud-map'); return !!map && !map.hidden && map.querySelector('header b')?.textContent === 'THE FAR SIDE'; })()`, 'the big map of the Far Side', 60000);
+      await pause(1500);
+      report.pictures.push({...await picture(context, 'far-region-big-map', {view: 'big-map', camera: 'map', label: 'The big map (M) in the Far Side'}),
+        mapWords: await evaluate(context, `(() => { const map = document.querySelector('.world-hud-map'); return {title: map.querySelector('header b').textContent,
+          ways: map.querySelector('.world-hud-ways').textContent, label: map.querySelector('canvas').getAttribute('aria-label')}; })()`)});
+      await persist();
+      await evaluate(context, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', {code: 'Escape', key: 'Escape', bubbles: true}));
+        document.getElementById('far-region-no-qa').remove(); document.getElementById('far-region-only-3d').disabled = false; return true; })()`);
+    }
     await evaluate(context, 'window.__rain?.stop()');
     report.savedUnchanged = savedBefore === await evaluate(context, 'JSON.stringify(window.__qaApp.profile)');
     if (process.env.FAR_REGION_SHEET === '1') report.sheet = await makeSheet(context, report.pictures);
@@ -168,8 +197,9 @@ async function makeSheet(context, rows) {
   for (const row of rows) {
     const earlier = before ? join(before, `${row.name}.png`) : null;
     const has = earlier ? await readFile(earlier).then(() => true, () => false) : false;
-    if (has) cells.push({file: earlier, label: `Round 1: ${row.label}`}, {file: row.file, label: `Round 2: ${row.label}${veiled(row)}`});
-    else singles.push({file: row.file, label: `${before ? 'Round 2: ' : ''}${row.label}${veiled(row)}`});
+    if (has) cells.push({file: earlier, label: `Round ${SHEET_ROUND - 1}: ${row.label}`},
+      {file: row.file, label: `Round ${SHEET_ROUND}: ${row.label}${veiled(row)}`});
+    else singles.push({file: row.file, label: `${before ? `Round ${SHEET_ROUND}: ` : ''}${row.label}${veiled(row)}`});
   }
   cells.push(...singles);
   const columns = before ? 4 : 3, cell = before ? {width: 480, height: 270} : {width: 640, height: 360}, lines = Math.ceil(cells.length / columns);

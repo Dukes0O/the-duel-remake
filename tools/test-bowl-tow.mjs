@@ -420,7 +420,9 @@ for (const [mph, up] of [[19, false], [32, true]]) {
     night.towBonus = {rival: 'old-bess', scrap: BOWL_TOW_BONUS};
     app.duel.emit({bowlTowBonus: {...night.towBonus}});
   };
-  ok(app.addPlayer('Gratian').ok && app.setShowNightInsane(true), 'a player with insane mode on');
+  ok(app.addPlayer('Gratian').ok, 'a player');
+  app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+  ok(app._saveProfile() && app.setShowNightInsane(true), 'a player with insane mode on (the Wasteland gate open)');
   const before = scrap('Gratian');
   ok(app.startShowNight(1, {cpuDifficulty: 'easy'}) && app.duel.state.bowlNight.towBonusPaid === false, 'the night has its bonus to pay');
   earn();

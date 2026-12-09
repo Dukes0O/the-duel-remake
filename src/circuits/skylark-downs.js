@@ -333,9 +333,12 @@ const FAR_LAND = farLand();
 // far wall's line, and clear of every sight line into a braking point: from 300 m before each corner to the corner,
 // the line to any place on the road through its first 150 m passes 4 m or more beyond the crown, measured from the
 // road's edge, so the racing line anywhere on the road sees past it. The course plants them last
-// (track-script-course.js `scenery.mature`); each is always a beech at its own height (vegetation.js).
-// The Ardennes beech kit stands 7.477 m tall at scale 1, and its crown reaches 5.15 m from the trunk, 0.69 of its
-// height (measured from public/assets/models/circuits/kits/ardennes-beech.glb).
+// (track-script-course.js `scenery.mature`). Each is drawn as an old beech (vegetation.js `matureBeechCrown`): a
+// full, rounded dome as broad as two thirds of its height, the crown coming down low (`crown: 'low'`) on the outer
+// trees of a clump and on half the wall's trees, and starting at a third of the height on a clump's middle tree.
+// The distances are measured with the Ardennes beech kit's wider crown: the kit stands 7.477 m tall at scale 1 and
+// its crown reaches 5.15 m from the trunk, 0.69 of its height (measured from
+// public/assets/models/circuits/kits/ardennes-beech.glb); the old beech's dome reaches about a third.
 const MATURE_CLEAR = 80, BEECH_TALL = 7.477, CROWN = .69;
 const segmentDistance = (x, z, a, b) => {
   const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
@@ -353,7 +356,7 @@ function sightLines() {
 }
 function matureBeeches() {
   const lines = sightLines(), widest = Math.max(...road.samples.map(p => road.halfWidthAt(p.s))), trees = [];
-  const plant = (x, z, height, n) => {
+  const plant = (x, z, height, n, form) => {
     const place = roadPlace(x, z), out = Math.abs(place.lateral) - road.halfWidthAt(place.s), crown = CROWN * height;
     if (out < MATURE_CLEAR) return;
     if (place.piece.kind === 'turn' && Math.sign(place.lateral) === place.piece.dir && out < 2 * MATURE_CLEAR) return;
@@ -363,7 +366,7 @@ function matureBeeches() {
     if (lines.some(([a, b]) => segmentDistance(x, z, a, b) < crown + widest + 4)) return;
     if (trees.some(tree => Math.hypot(tree.x - x, tree.z - z) < 8)) return;
     trees.push({x, z, row: Object.freeze({s: place.s, lateral: place.lateral, scale: Math.round(height / BEECH_TALL * 1000) / 1000,
-      angle: Math.round(unit(n * 3.3 + .7) * Math.PI * 2000) / 1000})});
+      angle: Math.round(unit(n * 3.3 + .7) * Math.PI * 2000) / 1000, crown: form})});
   };
   // Clumps on the tops of the higher swells (15 m and more) that stand 120 to 600 m from the road: three or four
   // trees round the crest, the tallest near the middle.
@@ -375,7 +378,8 @@ function matureBeeches() {
     const count = 3 + Math.floor(unit(n * 1.9 + .3) * 2);
     for (let i = 0; i < count; i++, n++) {
       const radius = i ? 9 + 22 * unit(n * 2.3 + .1) : 0, turn = i * 2.4 + unit(n * 4.1 + .5);
-      plant(dome.x + Math.sin(turn) * radius, dome.z + Math.cos(turn) * radius, 25 - 7 * (radius / 31) * unit(n * 5.3 + .2) - 3 * unit(n * 6.1 + .9), n);
+      plant(dome.x + Math.sin(turn) * radius, dome.z + Math.cos(turn) * radius, 25 - 7 * (radius / 31) * unit(n * 5.3 + .2) - 3 * unit(n * 6.1 + .9), n,
+        i ? 'low' : 'high');
     }
   }
   // Along the far wall beyond Dew Pond: a tree every 50 to 65 m, 5 m to one side or the other, some places left open.
@@ -384,15 +388,17 @@ function matureBeeches() {
     for (let d = 20; d < length; d += 50 + 15 * unit(n * 7.7 + .4), n++) {
       if (unit(n * 8.9 + .6) < .25) continue;
       const aside = (unit(n * 9.1 + .2) < .5 ? -1 : 1) * (4.5 + unit(n * 2.9 + .8));
-      plant(ax + ux * d + uz * aside, az + uz * d - ux * aside, 15 + 8 * unit(n * 3.7 + .5), n);
+      plant(ax + ux * d + uz * aside, az + uz * d - ux * aside, 15 + 8 * unit(n * 3.7 + .5), n, unit(n * 6.7 + .3) < .5 ? 'low' : 'high');
     }
   }
   return Object.freeze(trees.map(tree => tree.row));
 }
 const MATURE_BEECHES = matureBeeches();
 
-// Beech woods on the downs: every clump on the hills and every tree beyond 16 m of the road edge is the Ardennes
-// beech, with a fir kept among every few (vegetation.js), so the hills read as beech hangers, not pine forest.
+// Beech woods on the downs: every clump on the hills and every tree beyond 16 m of the road edge is a beech, with a
+// fir kept among every few (vegetation.js), so the hills read as beech hangers, not pine forest. Each grove's beech is
+// drawn as a beech's rounded dome (`domes`, vegetation.js `oldBeeches`), not the Ardennes kit's young beech, whose
+// flat crown read as an umbrella from every camera place; the hedge beside Mast Rise keeps the kit's small beeches.
 const BEECH_EVERY = 120;
 export const SKYLARK_DOWNS = defineScriptedCourse({
   ...base,
@@ -411,7 +417,7 @@ export const SKYLARK_DOWNS = defineScriptedCourse({
       houseStyle: 'ardennes-stone', roofColours: Object.freeze([0x4a3a30, 0x553f33, 0x3f342d]),
       houses: farmLayout.houses, lamps: Object.freeze([])}),
   ]),
-  beech: Object.freeze({scales: Object.freeze([.9, 1, 1.15]), setback: 16, farForest: true,
+  beech: Object.freeze({scales: Object.freeze([.9, 1, 1.15]), setback: 16, farForest: true, domes: true,
     groves: Object.freeze(Array.from({length: Math.ceil(road.length / BEECH_EVERY)},
       (_, i) => Object.freeze({s: i * BEECH_EVERY, reach: BEECH_EVERY / 2 + 1})))}),
   kitLook: Object.freeze({'ardennes-beech': Object.freeze({leafColour: 0x5d8a3c})}),

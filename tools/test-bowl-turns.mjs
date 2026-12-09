@@ -173,7 +173,8 @@ for (const {night, events} of SHOW_NIGHTS) {
 
 const ana = createProfile();
 ana.credits = 777; ana.wasteland = {...ana.wasteland, scrap: 12};
-const kyleStart = {...createProfile(), credits: 321, wasteland: {...createProfile().wasteland, scrap: 40}};
+// Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK); Kyle sets up the show, so he has found it.
+const kyleStart = {...createProfile(), credits: 321, wasteland: {...createProfile().wasteland, scrap: 40, discoveredGate: true}};
 const registry = {version: 2, activePlayerId: 'kyle', players: [
   {id: 'kyle', name: 'Kyle', profile: kyleStart},
   {id: 'gratian', name: 'Gratian', profile: createProfile()},

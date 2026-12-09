@@ -2,6 +2,7 @@ import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 import {stepEscort, alongPath} from './steps/escort.js';
 import {mesaCanStart} from './day-3-mesa-rule.js';
+import {plateBump, secondRiderStart, stepSecondRider} from './day-3-scout.js';
 
 const DAY = 3;
 const friendly = ledger => ['Friendly', 'Sworn'].includes(ledger.words.walkers);
@@ -24,6 +25,10 @@ export const day3GaveWalkersEmber = ledger => ledger.marks.includes('gave-rell-a
   ledger.history.some(change => change.night === 2 && change.choiceId === 'watch' &&
     change.type === 'stock' && change.key === 'embers' && change.after < change.before);
 export const day3RaidCount = ledger => Math.min(3, Math.max(1, FEUD_WORDS.indexOf(ledger.feud) + 1));
+// DAY-3-SCOUT: the riders waiting at the bend before the gate when the scout got home: two at Watching, three at Raiding
+// or worse, one fewer on Easy.
+export const day3BendRiders = (ledger, difficulty) =>
+  (FEUD_WORDS.indexOf(ledger.feud) >= 1 ? 3 : 2) - (difficulty === 'easy' ? 1 : 0);
 export const day3HasWatch = (ledger, dark) => !ledger.marks.includes('imre-promise-broken') &&
   (ledger.marks.includes('ships-watch') || !dark && ledger.marks.includes('ships-watch-day'));
 
@@ -92,15 +97,45 @@ export function stepDay3Road(step, previous, view, dt) {
   const inRookGap = actual.rookGap || !!(driverRoad && driverRoad.gap < 2.5 &&
     Math.abs(driverRoad.metres - step.ashOnBridge.gapMetres) < 8);
   const roadMetres = truck ? alongPath(step.path, truck.position).metres : 0;
-  const ashState = {...actual, roadMetres, roadSeconds, rookGap: inRookGap, ...(ashCovered && {plugElapsed: 0})};
+  const extra = [], said = [];
+  let scouted = {};
+  // DAY-3-SCOUT: the plate's bumps, each a unit out of her filler as she reaches it (never her last unit).
+  if (step.plate && truck) {
+    let gas = actual.gas, bumps = actual.plateBumps ?? 0, bumpAt = actual.plateBumpAt;
+    while (bumps < step.plate.bumps.length && roadMetres >= step.plate.bumps[bumps]) {
+      gas = plateBump(gas);
+      bumps++;
+      bumpAt = roadSeconds;
+      extra.push({type: 'day3Bump', index: bumps, actorId: step.actorId});
+      if (bumps === 1) said.push('day-3-plate.first');
+      if (bumps === step.plate.bumps.length) said.push('day-3-plate.last');
+    }
+    scouted = {gas, plateBumps: bumps, ...(bumpAt != null && {plateBumpAt: bumpAt})};
+  }
+  // The second rider comes at her tank once the car has been far from her long enough, and only once.
+  if (step.secondRider && truck && view.carPosition) {
+    const carToBess = Math.hypot(view.carPosition.x - truck.position.x, view.carPosition.z - truck.position.z);
+    const rider = stepSecondRider(actual, {carToBess, dt, easy: view.difficulty === 'easy'});
+    said.push(...rider.said);
+    scouted = {...scouted, ...rider.state};
+    if (rider.comes) {
+      const raid = step.gasRaids.find(row => row.id === step.secondRider);
+      const from = secondRiderStart(step.path.map(row => row.position), roadMetres, raid.side);
+      scouted = {...scouted, gasRaids: [...(actual.gasRaids ?? []), step.secondRider], secondRiderFrom: from};
+      extra.push({type: 'day3SecondRider', position: from});
+    }
+  }
+  const ashState = {...actual, ...scouted, roadMetres, roadSeconds, rookGap: inRookGap, ...(ashCovered && {plugElapsed: 0})};
   const outcome = stepEscort({...step, speed: ford?.speed ?? step.speed, dryEndsRun: true,
     ...(ashCovered && {plugUnderAsh: false}),
     ...(inRookGap && {holeInterval: 2})}, ashState, view, dt);
   if (outcome.events?.some(event => event.type === 'gasDry') || outcome.state?.gas <= 0)
     return finish('day3Stopped', 0);
   const gas = outcome.state?.gas ?? actual.gas;
-  if (outcome.complete) return finish('day3Arrived', gas, {holes: outcome.state?.holes ?? actual.holes});
-  const events = [...(outcome.events ?? [])];
+  // Whether the well road's scout was stopped goes on with her into the day (src/world/jobs/day-3.js).
+  if (outcome.complete) return finish('day3Arrived', gas, {holes: outcome.state?.holes ?? actual.holes,
+    ...(step.day3Scout && {scoutStopped: actual.scout?.phase === 'stopped'})});
+  const events = [...(outcome.events ?? []), ...extra];
   // Each sack is kept with the road's clock and Bess's place when it was counted, so that the men on the girders throw
   // it (src/world/girder-men-look.js). Nothing in the rules reads it.
   const sack = ashFalling && !previous.ashFalling ? {seconds: roadSeconds, metres: roadMetres} : null;
@@ -110,6 +145,7 @@ export function stepDay3Road(step, previous, view, dt) {
     ? {...request, actorId: step.actorId, ...(ford && {track: actual.fordTrack})} : request);
   if (openGap) requests.push({type: 'marker', place: step.ashOnBridge.marker});
   if (ford?.outcome) requests.push({type: 'say', lineId: ford.outcome});
+  for (const lineId of said) requests.push({type: 'say', lineId});
   const mark = step.fordWidth && truck && step.path.find(place => alongPath(step.path, place.position).metres >= (actual.fordMetres ?? 0) + 18);
   if (mark) requests.push({type: 'marker', place: mark});
   return {...outcome, state: {...outcome.state, ashFalling: !!ashFalling, ...(sack && {sack})}, requests, events};

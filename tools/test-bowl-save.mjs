@@ -183,6 +183,9 @@ const memory = (initial = {}) => {
     app.addPlayer('Other');
     const other = app.player.id;
     app.addPlayer('Finder');
+    // Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK), so the finder has found it.
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    assert.ok(app._saveProfile());
     app.startShowNight(1, {cpuDifficulty:'easy'});
     app.advance(5);
     const duel = app.duel, state = duel.state;

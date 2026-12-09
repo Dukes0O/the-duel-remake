@@ -1,5 +1,5 @@
 // BOWL-SOUND: every other Show Night cue, cut and layered from CC0 Freesound recordings kept in the library outside
-// the repository (docs/board/cards/BOWL-SOUND.md). The crush set has its own script (build-bowl-crush.mjs), whose
+// the repository; each cue is a recipe in tools/audio/catalog.json. The crush set has its own script (build-bowl-crush.mjs), whose
 // renderer this one shares.
 //   node tools/audio/build-bowl-sound.mjs              rebuild every take and its catalog rows
 //   node tools/audio/build-bowl-sound.mjs --sheet DIR  render a listening sheet beside the car-to-car crash
