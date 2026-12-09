@@ -3,8 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 Left by DAY-4-RAID-STALLS (9 December 2026), which cleared the stalls inside the raid. Two stalls remain, both measured in the
-same hand drive (`node tools/hand-drive.mjs raid watching|hunting|dark`, the recorder described in
-`docs/changes/DAY-4-RAID-STALLS.md`):
+same hand drive (`node tools/hand-drive.mjs raid watching|hunting|dark`, the recorder in `tools/hand-drive.mjs`; its raid modes were added by the DAY-4-RAID-STALLS merge):
 
 1. **The job's start.** When the job that holds a raid begins, the lamps', carried brand's, flame's and embers' lights join the
    town's ten at once (10 to 22 lights in view). Three builds every visible material's shader again for the new count: 1.3 to
