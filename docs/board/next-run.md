@@ -294,7 +294,7 @@ card that is already building is finished. Claude reviews what Codex hands back 
 (a future idea); the Cockpit's "Background" view; everything in "when a boss comes out" (`docs/FEUDS_AND_RUNS.md`), which
 waits for a job Kyle calls worth playing.
 
-Nothing on integration is released since 14 November. `story-everburn`, `scablands-runs` and `scablands-realism` are
+Nothing on integration is released since 14 November. `scablands-runs` and `scablands-realism` are
 `dev`; `titan-bowl`, `wasteland-town`, `menu-front-door` and `deep-vasca` stay off.
 
 ## Looking back on Thursday 19 November
@@ -329,7 +329,7 @@ cards are cut, not to the checks.
 
 ## Switched off, and staying off until its card says otherwise
 
-`story-everburn`, `scablands-runs`, `scablands-realism`, `titan-bowl`, `wasteland-town` and `menu-front-door`. The front door was pulled
+`scablands-runs`, `scablands-realism`, `titan-bowl`, `wasteland-town` and `menu-front-door`. The front door was pulled
 on 30 October at Gratian's request; do not switch it on unasked.
 
 ## Start prompt for Codex

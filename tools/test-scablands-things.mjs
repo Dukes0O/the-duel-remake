@@ -8,7 +8,7 @@ import {HOT_DELIVERY_WAYS, routeFor, nearestOnLine} from '../src/world/scablands
 import {RIVER_LAND, riverDepthAt, stepsWayFor} from '../src/world/scablands-regions.js';
 import {createRiverDraw} from '../src/world/scablands-draw.js';
 import {GAS_RUN_PATHS} from '../src/world/jobs/gas-run.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 import {FIRST_NIGHT_PLACES, firstNightPlaces, CHAPTER_CLEAR_PLACES, CHAPTER_CLEAR_STARTS} from '../src/story/chapter-places.js';
 import {SCARPS, scarpsFor} from '../src/world/scablands-scarps.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
@@ -923,12 +923,13 @@ test('the new solid index leaves the named driving corridors clear', async () =>
       routes.push({width: 8, points: step.path.map(place => place.position)});
   const jobLegs = jobDrivingLegs();
   const survey = EVERBURN_SIDE_JOBS.find(job => job.id === 'everburn-survey-flags').steps[0];
+  const same = (a, b) => a.x === b.x && a.z === b.z;
   assert.ok(jobLegs.some(points => points.length === survey.finds.length + 1 &&
-    points[0] === survey.carStart && survey.finds.every((place, i) => points[i + 1] === place.position)),
+    same(points[0], survey.carStart) && survey.finds.every((place, i) => same(points[i + 1], place.position))),
   'all survey legs must follow the flags in order');
   const defend = EVERBURN_JOBS.flatMap(job => job.steps).find(step => step.raiderEntries?.length);
   for (const entry of defend.raiderEntries) {
-    assert.ok(jobLegs.some(points => points.length === 2 && points[0] === entry.position && points[1] === defend.raiderHold.position));
+    assert.ok(jobLegs.some(points => points.length === 2 && same(points[0], entry.position) && same(points[1], defend.raiderHold.position)));
   }
   routes.push(...jobLegs.map(points => ({width: 7, points})));
   const steps = stepsWayFor();
@@ -1065,4 +1066,32 @@ test('the chapters\' own places and starts are listed for the land to keep clear
   for (const place of CHAPTER_CLEAR_PLACES) {
     assert.equal(thingFootprintClear(place.x + 12, place.z, .3, jobStarts, {jobLegs: false}), false, 'a thing may not stand 12 m from a chapter place');
   }
+});
+
+test('the ground kept clear is plain data and still matches the tables of the retired jobs', async () => {
+  const data = await import('../src/world/scablands-clear-ground.js');
+  const jobs = [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS];
+  const pair = point => [(point.position ?? point).x, (point.position ?? point).z];
+  const places = [];
+  for (const job of jobs) for (const step of job.steps) {
+    for (const key of ['origin', 'destination', 'place', 'zone', 'carPlace', 'escapePlace', 'home', 'returnToCar'])
+      if (step[key]?.position) places.push(pair(step[key].position));
+    for (const key of ['places', 'finds', 'people', 'safePoints', 'path', 'returnPath'])
+      for (const place of step[key] ?? []) if (place?.position) places.push(pair(place.position));
+  }
+  assert.deepEqual(data.CLEAR_PLACES, places, 'the places kept clear match the jobs');
+  const lines = [];
+  for (const job of jobs) for (const step of job.steps)
+    if (step.path && (step.kind === 'escort' || step.actor?.id === 'old-smoke-furnace')) lines.push(step.path.map(place => pair(place.position)));
+  assert.deepEqual(data.CLEAR_ROUTE_LINES, lines, 'the route lines kept clear match the jobs');
+  assert.deepEqual(data.CLEAR_CAR_STARTS, jobs.map(job => job.steps[0]?.carStart).filter(Boolean).map(s => ({x: s.x, z: s.z, heading: s.heading})),
+    'the car starts kept clear match the jobs');
+  const after = [];
+  for (const job of jobs) for (const step of job.steps) {
+    for (const entry of step.raiderEntries ?? []) if (step.raiderHold) after.push([pair(entry.position), pair(step.raiderHold.position)]);
+    for (const path of [step.path, step.actor?.path]) if (path?.length > 1) after.push(path.map(place => pair(place)));
+  }
+  assert.deepEqual(data.CLEAR_LEGS_AFTER_GAS, after, 'the legs after the gas run match the jobs');
+  assert.equal(data.CLEAR_LEGS_BEFORE_GAS.length, 10);
+  assert.ok(Object.isFrozen(data.CLEAR_PLACES) && Object.isFrozen(data.CLEAR_PLACES[0]));
 });

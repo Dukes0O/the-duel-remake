@@ -43,7 +43,7 @@ export async function run(context) {
     shots.push({label, uri: 'data:image/png;base64,' + (await readFile(path)).toString('base64')});
   };
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,tin-town-arcade,arcade-preview&harness=look-arcade-cabinet');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,tin-town-arcade,arcade-preview&harness=look-arcade-cabinet');
   await context.waitFor(forge('ready'), 'menu', 90000);
   await context.evaluate(forge('enter'));
   await context.waitFor(forge('yard'), 'yard', 90000);

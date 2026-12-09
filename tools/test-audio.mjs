@@ -12,7 +12,7 @@ import {Course} from '../src/course.js';
 import {ENGINE_CURVE} from '../src/engine-curve.js';
 import {setCarEffect} from '../src/arsenal/car-effects.js';
 import {NITRO_RULES} from '../src/arsenal/nitro-ram.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
 import { App } from '../src/app.js';
 import { CARS, COURSE } from '../src/config.js';
@@ -350,7 +350,7 @@ const { audio, context } = await makeAudio();
 }
 // Finding 4 and finding 3: two real Duel steps across the ground edge west of the town gate.
 {
-  const duel = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'story-everburn': true, arsenal: true}});
+  const duel = new Duel({seed: 1989, featureFlags: {'hidden-road': true, 'scablands-runs': true, arsenal: true}});
   duel.state.wastelandGateDiscovered = true;
   assert(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'falcone_f42', seed: 1989,
     opponents: [], job: EVERBURN_JOBS.find(job => job.id === 'everburn-get-out-and-walk')}));
@@ -606,7 +606,7 @@ check(
   audio._updateAmbience(state(), environment, audio.context.currentTime);
   check(!audio.ambience.scablands && audio.ambience.arena.gain.gain.value === 0,
     'a hidden Scablands bed never falls back to the crowd');
-  audio.flags = {enabled:id => id === 'story-everburn'};
+  audio.flags = {enabled:id => id === 'scablands-runs'};
   const before = audio.context.nodes.length;
   audio._updateAmbience(state(), environment, audio.context.currentTime);
   const wind = audio.ambience.scablands;
@@ -1698,7 +1698,7 @@ console.log(seamRows.join('\n'));
     theme: 'alpine', noTraffic: true, hasRival: false, hasRadar: false, script: [['straight', 20000]]};
   const makeDrive = async (car, road = false, curve = false) => {
     const seed = 1989;
-    const duel = new Duel({seed, featureFlags: {'hidden-road': true, 'story-everburn': true,
+    const duel = new Duel({seed, featureFlags: {'hidden-road': true, 'scablands-runs': true,
       'nissan-skyline': true, 'engine-curve': curve, arsenal: true}});
     const st = duel.state;
     if (road) {
