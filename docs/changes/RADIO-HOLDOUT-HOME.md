@@ -5,7 +5,9 @@ Built by Claude (cloud session, the radio's fight lane), 9 December 2026, on `cl
 RADIO-HOLDOUT-RULE was not yet in integration at that merge, so this branch carries it; merge the rule first or
 together. The design is the card's (`docs/board/cards/RADIO-HOLDOUT-HOME.md`, its Design section settled before the
 code and brought up to date after the measurement and the review) and `docs/story/the-radio.md`, sections 5 and 8.2.
-Claude's picks are in `docs/board/questions/RADIO-HOLDOUT-HOME.md`, seventeen of them; the build goes on with each.
+Claude raised seventeen questions, each with a pick. The director answered them on 9 December: every pick stands,
+each third's line is now one full sentence that says what the third gives, and the hanging doors go under "What is
+left". The answers are on the card under "Claude answers, 9 December 2026", and the questions file is removed.
 
 Status: ready to merge.
 
@@ -35,7 +37,9 @@ Status: ready to merge.
   crate outside, each by a named draw. A lost raid takes what a lost raid takes today. A knock-out is settled as the
   sneaks rule settles one. A home raid never moves the feud; a loud raid-out raises the Rats' word one step.
 - **The line.** When the Rats' word first reaches Raiding, Hunting or War party and he is at Home Ground, the first
-  resident (or Cinder) says it once, kept said by a ledger mark. Each wave's horn says which side.
+  resident (or Cinder) says it once, kept said by a ledger mark. Each wave's horn says which side. When a third of a
+  kind is taken, the lookout says one full sentence that says what it gives, such as "That's your third pie, so
+  you'll be running at your fastest on foot until this raid is over."
 - **The screen and the look.** Pennants at the top, one a wave, with "WAVE 2 OF 3" or "WAVE 3 IN 6 S" under them
   (`src/world/open/holdout-hud.js`, `src/combat-hud.js`, `src/combat-hud.css`). The heart's bar, "COOP AND SHED",
   sits under the fighter's health from wave 2. Pick-ups lie where they fall, each a small model over a glowing ring,
@@ -52,12 +56,14 @@ With the switch off, every raid is the raid as built on every difficulty, and th
 
 ## What differs from the card
 
-The card's Design gives each difference; the questions file gives the reason for each pick.
+The card's Design gives each difference and the reason for each pick, and its answers of 9 December record the
+director's word on them.
 
 - **Easy is measured at Hunting and War party,** not Raiding: Easy at Raiding is one wave, the raid as built.
 - **The bomb and the crossbow in the measurement** follow the code, not the card's first numbers: each bomb bursts
   about 41 m out, and the crossbow's targeting sees only cars, so at Home Ground its bolt flies straight.
-- **The heart's damage** shows as smoke only. A door hanging off the coop and the shed is left for a look card.
+- **The heart's damage** shows as smoke only. A door hanging off the coop and the shed is left for a card of its own
+  ("What is left").
 - **No job step:** `src/world/jobs/steps/holdout.js` waits for RADIO-CALLS, as the card's Design says.
 
 ## The measurement
@@ -140,9 +146,11 @@ the cart rows, the failure integration's own last merge names. The lane tier lef
 
 - **The thirds in play** (the tin can, the hedgehog, the fireworks, full of pie) are moments of the car and the
   launcher; they are pictured in Claude's drive.
-- **A look card:** a door hanging off the coop and the shed as the heart runs down; a climbing pose for a Rat on foot
-  (he stands upright through the sneaks' arc, as a sneak does); and the car's plate, spikes and crate drawn on the car,
-  which the card already leaves to a card of its own.
+- **The hanging doors, for the integration session to card:** a door hanging off the coop and a door hanging off the
+  shed as the heart's bar runs down, beside the smoke this card draws. The director's answer to pick 17 puts them
+  here. The coop's and the shed's models need opening up so a door can swing free, which is a look card's work.
+- **A look card:** a climbing pose for a Rat on foot (he stands upright through the sneaks' arc, as a sneak does),
+  and the car's plate, spikes and crate drawn on the car, which the card already leaves to a card of its own.
 - **RADIO-CALLS** brings the job step and the whistle.
 
 ## For the integration session
@@ -155,4 +163,5 @@ the cart rows, the failure integration's own last merge names. The lane tier lef
   car's own parts, and the suite passes.
 - `tools/test-first-person-gear.mjs` reads crew models from commit 6c23a2a69, which this cloud clone lacked; with that
   commit fetched it passes all 41 checks. The laptop's full clone has it.
-- The questions file stays for the director's answers; the board's radio entries are untouched.
+- The director's answers are on the card, and the questions file is removed in the same commit. Please card the
+  hanging doors from "What is left". The board's radio entries are untouched.

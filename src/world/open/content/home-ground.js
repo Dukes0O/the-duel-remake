@@ -113,10 +113,10 @@ export const HOME_RAID_WAVE_WORDS = Object.freeze({
   hornTwo: "They're coming at the {side} fence and the {other} fence!",
   // The third of a kind, said by the same lookout (docs/story/the-radio.md, the pick-ups' table).
   thirds: Object.freeze({
-    tinCan: "That's three plates on the car. They'll bounce off you like a tin can!",
-    hedgehog: "That's three lots of spikes. Hit a bike now and it goes over the coop!",
-    fireworks: "That's three rocket crates. Every rocket you fire goes up like fireworks!",
-    fullOfPie: "That's three pies. You're full of pie, so run!",
+    tinCan: "That's your third plate on the car, so any Rat you run down now will bounce off with a clang and go flying.",
+    hedgehog: "That's your third set of spikes on the car, so any bike you run down now will throw its rider right over the coop.",
+    fireworks: "That's your third rocket crate, so every rocket you fire now will go off like fireworks and knock down the Rats around it.",
+    fullOfPie: "That's your third pie, so you'll be running at your fastest on foot until this raid is over.",
   }),
 });
 // Auntie Solder has the panels stacked at the ground for him: 76 fence the edge round the gate, and four are over.

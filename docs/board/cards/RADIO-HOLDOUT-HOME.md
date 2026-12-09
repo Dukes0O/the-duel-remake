@@ -130,8 +130,9 @@ answered, and the change note says "Status: ready to merge".
   breath). The heart's bar ("COOP AND SHED") sits beside the player's health, as section 5.2 says, from wave 2. The
   coop and the shed show the heart's damage as smoke, thicker as the bar falls. Pick-ups lie where they fall with a
   soft glow. Nothing else is added.
-- **A third, said.** When a third of a kind is taken, the lookout says it once ("That's three plates on the car.
-  They'll bounce off you like a tin can!"), so a player knows what the third does.
+- **A third, said.** When a third of a kind is taken, the lookout says it once, in one full sentence that says what
+  the third gives ("That's your third pie, so you'll be running at your fastest on foot until this raid is over."), so
+  a player knows what the third does.
 - **Sounds.** The rule's `radio.holdout.*` cues, and this card's in `src/world/radio/sounds/radio-holdout-home.js`
   with one import line in the radio's index. The director's plan of 9 December replaces this card's `open-cues.js`
   and `src/sound-bank.js` entries: no radio card edits the bank, and the cues sound once RADIO-SOUNDS-WIRE wires the
@@ -164,6 +165,21 @@ answered, and the change note says "Status: ready to merge".
   at Hunting and 22 at War party. Hard at Watching wins about 35 in 100 whatever the bar, because in about a third of
   those raids no rider of its second wave reaches the heart at all. The rule's own measurement on its bare test place
   is kept and still reported.
+
+## Claude answers, 9 December 2026
+
+The director read the seventeen questions this card raised and kept every pick, with one change to the sixteenth:
+
+- **The measured bands are right:** Easy 64 at Hunting and 60 at War party, Medium 38 to 46 and Hard 18 to 22. Hard
+  at Watching near 35 is fine.
+- **A third, said (pick 16).** Kyle wants every line to be a full conversational sentence with a clear job, never a
+  burst of short phrases. Each third's line is one sentence, in the lookout's voice, that says what the third gives
+  the player: with the tin can, a Rat the car runs down bounces off with a clang and goes flying; with the hedgehog, a
+  bike the car runs down throws its rider over the coop; with the fireworks, every rocket goes off like fireworks and
+  knocks down the Rats around it; and full of pie gives his fastest speed on foot until the raid is over. The suite
+  checks that each line is one sentence.
+- **The hanging doors (pick 17)** go in the change note's "What is left", so the integration session makes them a
+  card. This card draws the smoke.
 
 ## Files
 

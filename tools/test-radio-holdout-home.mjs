@@ -377,6 +377,10 @@ const probe = probeHome();
   for (const line of allLines) ok(!/—|load-bearing|\bquiet|\bsilent/.test(line), 'the lines keep the writing rules');
   same(Object.keys(HOME_RAID_WAVE_WORDS.thirds).sort(), ['fireworks', 'fullOfPie', 'hedgehog', 'tinCan'],
     'each third that Home Ground can reach has its line');
+  for (const [third, line] of Object.entries(HOME_RAID_WAVE_WORDS.thirds)) {
+    ok(/^That's your third /.test(line) && /[.!]$/.test(line) && !/[.!?;:]/.test(line.slice(0, -1)) && line.split(' ').length >= 12,
+      `the ${third} line is one full sentence that says what the third gives`);
+  }
   const say = (word, radio, marks = []) => {
     let world = newWorld({seed: 5, night: 2});
     world = {...world, ledger: {...world.ledger, marks: [...world.ledger.marks, ...marks]},
@@ -423,7 +427,7 @@ const probe = probeHome();
 // ---- The measurement ----------------------------------------------------------------------------------------------
 // The card's targets: at Home Ground with the probe's defences, 100 seeds each, the steady player wins Easy 55 to 70,
 // Medium 33 to 47 and Hard 13 to 27. Easy is measured at Hunting and War party, where its raid has waves: at Raiding
-// Easy's raid is one wave, the raid as built, which this card leaves alone (docs/board/questions/RADIO-HOLDOUT-HOME.md).
+// Easy's raid is one wave, the raid as built, which this card leaves alone (the card's Design and its answers of 9 December).
 // The six settings run side by side, one process each, as many at once as the machine has cores.
 if (!process.argv.includes('--no-measure')) {
   const bands = {easy: [55, 70], medium: [33, 47], hard: [13, 27]};
