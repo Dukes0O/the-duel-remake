@@ -279,7 +279,8 @@ export async function run(context) {
       await wait('bridge-road');
       await context.screenshot('ember-on-the-east-road');
       proofs.road = await context.evaluate(js(finishRoad));
-      assert.ok(proofs.road.length >= 20);
+      // NIGHT-5-ROADS cut the bridge road to about 1,400 m (a marker every 85 m, so 17 markers, was 20 or more).
+      assert.ok(proofs.road.length >= 15);
       await wait('bridge-talk', 'lines');
       await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker')?.visible === true", 'Clinker drawn');
       proofs.bridge = await see('bridge');
