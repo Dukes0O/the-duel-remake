@@ -3,6 +3,7 @@
 // A headless car crosses the join both ways with its speed, heading and armour kept; mud slows a narrow tyre more than a wide
 // one; every place of the region's data sits on its ground; the lining's lamps stand where they stood across the join; and with
 // the switch off nothing of this is read: no mark, no bore, the Scablands' ground as it was.
+import {boreGroundSlope, vehicleGroundSlope} from '../src/vehicle-grounding.js';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {Duel} from '../src/game.js';
@@ -297,6 +298,25 @@ check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.r
       near(course.groundAt(behind.s, behind.lateral, feet + FAR_CAMERA_RISE).y, feet + back * JOIN.grade, .05,
         `${label}, ${back} m back: the ground behind the car is the bore's floor`);
     }
+  }
+}
+// --- A car in the bore is drawn tilted with the bore's floor, not with the hill over it (round 2's look: 12 m inside the far
+// mouth the Teeth's face stands over the bore, and a road car was drawn nose down, showing its underside). ---
+{
+  const duel = startVisit(true), course = duel.course, grade = Math.atan(JOIN.grade), deg = value => (value * 180 / Math.PI).toFixed(1);
+  for (const [label, z, mouth] of [['the Far Side tube by its mouth', farMouth.z - 12, farMouth],
+    ['the Far Side tube at its join', FAR_JOIN.farSide.join.z, farMouth],
+    ['the Scablands tube by its join', FAR_JOIN.scablands.join.z - 4, FAR_JOIN.scablands.mouth]]) {
+    const feet = mouth.y - (z - mouth.z) * JOIN.grade, at = course.nearest(mouth.x, z, duel.state.s);
+    const bore = course.groundTunnels.tubeAt({x: mouth.x, y: feet, z}, feet, .6);
+    check(!!bore, `${label}: the car stands in the bore`);
+    const hill = vehicleGroundSlope(course, at.s, at.lateral, 0 - course.at(at.s).heading);
+    for (const [way, yaw, sign] of [['going south', 0, 1], ['going north', Math.PI, -1], ['across', Math.PI / 2, 0]]) {
+      const slope = boreGroundSlope(bore.tube, yaw);
+      check(Math.abs(slope.pitch - sign * grade) < 1e-6 && Math.abs(Math.abs(slope.roll) - (sign ? 0 : grade)) < 1e-6,
+        `${label}, ${way}: the car tilts with the floor (pitch ${deg(slope.pitch)}°, roll ${deg(slope.roll)}°)`);
+    }
+    if (label.endsWith('mouth')) check(Math.abs(hill.pitch) > .5, `${label}: the hill over it would have tipped the car ${deg(hill.pitch)}°`);
   }
 }
 // --- In the narrow bore the chase and wide cameras come in closer and lower over a little over half a second, and go back out

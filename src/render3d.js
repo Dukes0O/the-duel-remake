@@ -76,7 +76,7 @@ import {createEmberPot} from './world/ember-pot.js';
 import {setSaltFlatsHeatEnabled} from './arena/venues/salt-flats.js';
 import { environmentKey } from './environment-key.js';
 import { createRenderWarmup, compileWarmupPipeline, compileWarmupScene, compileWarmupLighting, guardLightingWarmup, isRenderWarmupEnabled, preparationKey } from './render-warmup.js';
-import { placeGroundedVehicle, placeWorldJobVehicle, vehicleGroundPoint, vehicleGroundSlope, applyVehicleTerrainPose as applyPhysicalVehicleTerrainPose } from './vehicle-grounding.js';
+import { placeGroundedVehicle, placeWorldJobVehicle, vehicleGroundPoint, vehicleGroundSlope, boreGroundSlope, applyVehicleTerrainPose as applyPhysicalVehicleTerrainPose } from './vehicle-grounding.js';
 import { createFrameMetrics } from './frame-metrics.js';
 import { createRearView } from './rear-view.js';
 import { createRoadsideDebris } from './roadside-debris.js';
@@ -975,7 +975,11 @@ export function attachRenderer(host, app) {
     const motionTime = st.stageTimeSec;
     player.rotation.y += menu ? 0 : (st.headingError || 0) + (st.slipAngle || 0) + (st.crashSpin || 0);
     player.rotation.z = steering * Math.min(speed / 160, 1) * .045;
-    const slope=groundSlope(physicalCourse,distance,lateral,player.rotation.y-pp.heading);
+    // FAR-REGION: in the Far Side's bores the car tilts with the bore's floor, not with the hill over it (round 2's look: at the
+    // far mouth the Teeth's face stands over the bore, and a road car was drawn nose down showing its underside).
+    const boreFeet=!menu&&physicalCourse.farSide===true?scablandsActorFeet(st,pp.y):NaN;
+    const bore=Number.isFinite(boreFeet)?physicalCourse.groundTunnels?.tubeAt(pp,boreFeet,.6):null;
+    const slope=bore?boreGroundSlope(bore.tube,player.rotation.y):groundSlope(physicalCourse,distance,lateral,player.rotation.y-pp.heading);
     player.rotation.x=slope.pitch;player.rotation.z+=slope.roll;
     if (!menu) {
       applyVehicleTerrainPose(player,physicalCourse,st);

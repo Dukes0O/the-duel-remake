@@ -90,6 +90,17 @@ export function vehicleGroundSlope(course,s,lateral,angle=0){
   return{pitch:Math.atan2(nx*sin+nz*cos,ny),roll:-Math.asin(Math.max(-1,Math.min(1,nx*cos-nz*sin)))};
 }
 
+// FAR-REGION: the tilt of a car standing in a ground bore (`tube`, as src/world/ground-tunnels.js tubeAt finds it), facing
+// `yaw`, in vehicleGroundSlope's terms. A bore's floor is level across and climbs only along the bore, so the tilt is the
+// bore's own grade, whatever the hill over it does.
+export function boreGroundSlope(tube,yaw){
+  const dx=tube.end.x-tube.start.x,dz=tube.end.z-tube.start.z,run=Math.hypot(dx,dz)||1,grade=(tube.end.y-tube.start.y)/run;
+  let nx=-grade*dx/run,ny=1,nz=-grade*dz/run;
+  const length=Math.hypot(nx,ny,nz);nx/=length;ny/=length;nz/=length;
+  const cos=Math.cos(yaw),sin=Math.sin(yaw);
+  return{pitch:Math.atan2(nx*sin+nz*cos,ny),roll:-Math.asin(Math.max(-1,Math.min(1,nx*cos-nz*sin)))};
+}
+
 export function placeGroundedVehicle(vehicle,p,turn=0,travel=0){
   const grounding=prepareVehicleGrounding(vehicle);
   vehicle.position.set(p.x,p.y+TIRE_CLEARANCE-grounding.contactY,p.z);
