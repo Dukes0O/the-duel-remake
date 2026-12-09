@@ -180,6 +180,7 @@ function prepareStep(state, job) {
   return {...state, camera: step.camera ?? null, farFires, pot: step.pot ?? null, potHeat: step.potHeat ?? null, potEmbers: step.potEmbers ?? null, blanket: step.blanket ?? null,
     sceneLight: step.sceneLight === hearthLight && state.hearth?.low ? {...hearthLight, intensity: 9} : step.sceneLight ?? null,
     ...(step.id === 'walk-to-gate' && {night: true}),
+    greyDawn: step.greyDawn === true,
     ...(step.id === 'last-dawn' && {night: false, dawn: true})};
 }
 
