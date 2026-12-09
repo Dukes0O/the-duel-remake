@@ -42,8 +42,10 @@ export const WALL_TOWN_PEOPLE = Object.freeze([
   row('magpie', 'Magpie', 'walker-2', post('magpie-shed', 72, -4), post('magpie-shed', 72, -4), sleep('magpie-shed', 72, -3, 3.6)),
   row('spanner', 'Spanner', 'dace', post('counting-house', 93, 27, 'inspect'), bar(0), home(0, 0)),
   // Dunk keeps the armoury door from beside it. In front of its middle, his chair stood on the door's way in, 2 m short
-  // of the door, and the player and the search pair met it there (RATCHET-WALKS-OUTLINES).
-  row('dunk', 'Dunk', 'road-rat-lookout', post('armoury', 55, 39, 'sit'), post('armoury', 55, 39, 'sit'), sleep('armoury', 55, 39)),
+  // of the door, and the player and the search pair met it there (RATCHET-WALKS-OUTLINES). He sleeps where he sits, slumped
+  // in his chair (the stool inside its seat, `seat: 'stool'`), 0.4 m clear of the door's open leaf, which ends at z 39.55.
+  row('dunk', 'Dunk', 'road-rat-lookout', post('armoury', 55, 38.7, 'sit'), post('armoury', 55, 38.7, 'sit'),
+    {...sleep('armoury', 55, 38.7), seat: 'stool'}),
   row('tappet', 'Tappet', 'grower-1', post('tappet-office', 113, -36, 'inspect'), bar(1), home(1, 0)),
   row('bonnet-bill', 'Bonnet Bill', 'walker-3', bar(2), post('band', 157, -13.5, 'inspect'), home(2, 0)),
   row('jinx', 'Jinx', 'wim', children(0), post('nan-bus', 36, -40, 'sit'), sleep('nan-bus', 36, -40)),

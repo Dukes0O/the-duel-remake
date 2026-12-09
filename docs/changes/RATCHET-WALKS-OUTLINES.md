@@ -42,23 +42,22 @@ like the rest of Ratchet.
   him and the stair. The relief guard's day post moves 1.5 m south of the lamp pole by the gate, to (-8, 31.5). The back
   guard keeps the back door from beside its north post, (26, -14.6): in the middle of the passage at (26, -16) he stood
   on the only way between the gate side and the town, and walkers going each way met beside him and stood there (Lug, on
-  the box solids too). Dunk keeps the armoury door from a metre east of its middle, (55, 39), and sleeps there in the
-  dark; the armoury guard's place (`guard-armoury` in `content/wall-town.js`) moves with him. At (54, 39) his chair,
-  once solid, stood on the door's way in, 2 m short of the door: the player walking in from the door's outside point
-  stopped against it, and the search pair, sent round it, met the door's open leaf and stood there. The chair now stands
-  0.29 m clear of a walker on that line. Its place in the dark, against the wall west of the door, does not move. The
-  lamp stays where WALL-ASKS-LOOK put it, now across the doorway from him. The point where a player lifts Jinx's kite
-  off the armoury roof stays at (54, 39): it is not Dunk's post.
+  the box solids too). Dunk keeps the armoury door from a metre east of its middle and sleeps there in the dark (round 2
+  moves him to (55, 38.7) and sits him in his chair: see "Round 2"); the armoury guard's place (`guard-armoury` in
+  `content/wall-town.js`) moves with him. At (54, 39) his chair, once solid, stood on the door's way in, 2 m short of
+  the door: the player walking in from the door's outside point stopped against it, and the search pair, sent round it,
+  met the door's open leaf and stood there. The chair now stands 0.29 m clear of a walker on that line. In round 1 its
+  place in the dark was against the wall west of the door; round 2 removes that. The lamp stays where WALL-ASKS-LOOK put
+  it, now across the doorway from him. The point where a player lifts Jinx's kite off the armoury roof stays at (54,
+  39): it is not Dunk's post.
 - **Chain on the stair to his porch.** Pushed back by a guard, he stood where the stair's side band flipped him between
   two aims. The band is narrower on the stair's first leg (`stairAim`).
 - **The director's three things** (`walk-solids`).
-  - *Dunk's chair* is cut into the walking outlines at both its places, at his post and against the armoury wall
-    (`dunk-chair`, `dunk-chair/dark`), from the drawing's own placement (`dunkChairPlace`, used by the drawing too). The
-    walking grid stands the one the part of day uses (`parts.sites.partOfDay`, the sites part's own record). Whoever
-    sits in it is solid himself, so the chair gives way to anyone within 1.1 m of its middle, and Dunk, or the guard who
-    keeps his post, can sit down and get up. A car can reach it through the Stores gate, so the car meets it as a box
-    that moves with it when the town goes dark and back at dawn, as the gate chain's solid does (`townDunkPostRequest`);
-    people on foot meet the outlines instead.
+  - *Dunk's chair* is cut into the walking outlines at its place, from the drawing's own placement (`dunkChairPlace`,
+    used by the drawing too; round 1 cut a second place against the armoury wall for the dark, which round 2 removes).
+    Whoever sits in it is solid himself, so the chair gives way to anyone within 1.1 m of its middle, and Dunk, or the
+    guard who keeps his post, can sit down and get up. A car can reach it through the Stores gate, so the car meets it
+    as a box sent with the lamp's (`townDunkPostRequest`); people on foot meet the outlines instead.
   - *The lamp's crate* (Dunk's lamp, the only lamp crate WALL-ASKS-LOOK drew) is a walking outline with the stand and
     the cage. The car met none of them; it now meets the lamp on its crate on its stand as one box (`DUNK_LAMP`), sent
     with the chair's box (`townDunkPostRequest`). The town draws every box in `town.solids`, so the lamp's box is not
@@ -70,11 +69,9 @@ like the rest of Ratchet.
   - The outlines are cut again (`node tools/world-outlines.mjs ratchet --write`, `tools/ratchet-outlines.mjs` now cuts
     Dunk's chair): the gate's latch post moves, and the crate adds 21 boxes, the stakes 19 and the chair 2 at each
     place.
-- **Checks that name what moved.** `test-under-the-wall`'s town search walks on a grid that never had a part of day, so
-  the chair stood at its day place through a search that runs in the dark; the grid now takes the part of day from the
-  open land at each step, as the game's does. `ratchet-reach-check`'s list of named posts a player cannot stand on gains
-  Dunk's post, the relief guard's turn at it and the armoury guard's place, all at (55, 39) under the chair by day: each
-  is still talked to or used from beside it, which the check measures. `look-wall-town-people` (the WALL-ASKS-LOOK
+- **Checks that name what moved.** `ratchet-reach-check`'s list of named posts a player cannot stand on gains Dunk's
+  post, the relief guard's turn at it and the armoury guard's place, all under the chair (at (55, 38.7) since round 2):
+  each is still talked to or used from beside it, which the check measures. `look-wall-town-people` (the WALL-ASKS-LOOK
   pictures) frames and stands beside Dunk at his moved post.
 
 ## Measured
@@ -102,11 +99,12 @@ times, more stopped in the bar.
 `docs/board/looks/ratchet-walks-outlines/round-1.jpg`, with the builder's verdict beside it in `round-1-review.md`: the
 gate's gap from outside the chain, the relief guard's and the back guard's moved posts, Spanner in the counting house's
 door held open for him at dusk, Sump on the ledge stairs and at his moved porch post, and Dunk at his moved post by day
-and asleep there in the dark. They are the `look-ratchet-walks` scenario's own pictures (14 views, 0 warnings, 0
-errors), taken at 91a9ee138 in a memory-only open roam under the wall; the scenario now also reports the doors the town
-holds open. RATCHET-WALKS-LEFT's seven views are retaken in the same run and look as they did. Earlier takes found the
-gate's camera inside the rock and the lamp's car box drawn as a post over the lamp; both are fixed, and the review says
-how. The world signatures do not move (`test-world-composition`, below), so no signature is regenerated.
+and asleep there in the dark (round 1's tile, which round 2 replaces). They are the `look-ratchet-walks` scenario's own
+pictures (14 views, 0 warnings, 0 errors), taken at 91a9ee138 in a memory-only open roam under the wall; the scenario
+now also reports the doors the town holds open. RATCHET-WALKS-LEFT's seven views are retaken in the same run and look as
+they did. Earlier takes found the gate's camera inside the rock and the lamp's car box drawn as a post over the lamp;
+both are fixed, and the review says how. The world signatures do not move (`test-world-composition`, below), so no
+signature is regenerated.
 
 ## Checks
 
@@ -144,6 +142,54 @@ In this cloud session, with memory-only storage. The last run is at 20374e389, t
   and hands the chair over; its `dunk-seated` and `dunk-chair` pictures show the doorway clear between his chair and the
   lamp, and no box drawn over the lamp. After the merge the jacket views change with WALL-DRESS-LOOK's new jacket cloth,
   and the street views with the sky's clouds; the town is the same.
+
+Round 2, at d8791ea9f (this card's branch, with `origin/integration/wasteland` as merged above; integration has since
+gained 109 commits, which merge into this branch with no conflicts (`git merge-tree`), but the checks below were not run
+on that merge, so the merge's own guards stay to do):
+
+- **Lane tier**: the pose change reaches the shared people drawing and the open world job, so the lane picked 543 suites
+  this time. The runner was stopped by this session's 40-minute limit at suite 434, with 3 failures; the other 110 were
+  then run by hand, three at a time, with one failure. In all, 540 passed and 4 failed, none of them from this change:
+  `test-full-check` (no `pwsh` here), `test-salt-flats` and `test-salt-flats-art` (they read `C:\Users\...` art library
+  paths that this container does not have) and `test-walk-solids` (the known Night 2 cart rows, as before).
+- The four guards passed (`src/test.js`, `test-replays`, `test-combat-replays`, `test-world-composition`), and so did
+  `test-open-routines` with its arrivals unchanged, `test-under-the-wall` with the new Dunk check inside it,
+  `test-people-motion` and `test-people-whole` (the pose is the one the drawing already had), `test-story-people`,
+  `test-rats-nest-look`, `test-board` and `test-repo-hygiene`.
+- `npm run build` passed. `walk-low-headroom-check`, run on its own as before, passed.
+- `look-ratchet-walks` passed (16 views, 0 warnings, 0 errors) and `look-wall-town-people` passed (35 pictures, 0
+  warnings, 0 errors) with Dunk at his new post.
+
+## Round 2: Dunk asleep in his chair
+
+The director passed round 1 and asked for one more thing. In round 1's dark tile Dunk lay face down on the ground beside
+the lantern while his chair stood empty by the wall, and he read as knocked out. He now sleeps slumped in his chair at
+his post, with the chair and Dunk together and clear of the armoury door's leaf. The design is on the card under "Claude
+answers round 2".
+
+- **The pose** (`src/world/story-people-view.js`, `src/world/open/wall-town-people-rule.js`,
+  `src/world/open/content/wall-town-people.js`, `src/arena/modes/world-job.js`). Every sleeper in the open land is drawn
+  lying on a side. The drawing already had a pose for someone asleep in a seat of his own, Old Smoke on his stool at the
+  shared fire: legs seated, body slumped, head dropped, arms loose. Dunk's dark post now names that seat (`seat:
+  'stool'`; his chair holds the stool inside its seat by day), `townSleepSeat` reads it, and the open town's loop sets
+  it on the drawn person each step. The drawing lets a seat win over the open land's side-lying pose.
+- **The chair does not move.** `dunkChairPlace` has one place, the walking outlines lose `dunk-chair/dark` (24,784 boxes
+  now, 2 fewer), and the car's box for the chair is sent once with the lamp's, not moved at dusk and dawn. The walking
+  grid no longer needs the part of day, so round 1's change to `test-under-the-wall`'s search is taken out.
+- **Clear of the leaf.** The open leaf is a drawn plane at x 55.05, z 39.55 to 41.05; it does not move in the game, and
+  swung shut it would sweep 1.5 m about (55.05, 41.05). Dunk asleep reaches 0.45 m in front of his post's middle, so at
+  (55, 39) his knees were 0.10 m from the leaf's free edge. His post, the armoury guard's place and every check that
+  names them (`test-under-the-wall`, `ratchet-reach-check`, the two look scenarios) move 0.3 m south to (55, 38.7): his
+  knees are 0.40 m and the chair's front edge 0.64 m from the free edge. Only z changes, so the way in along x 54 is as
+  clear as before.
+- **A new check** in `test-under-the-wall`: at every part of day Dunk keeps one post and sleeps in a seat while nobody
+  else does; the chair is drawn, cut and boxed round one middle; the outline lies inside the car's box; the car's box is
+  sent once and never again at dusk or dawn; and the chair's front edge stays half a metre short of the leaf.
+- **Pictures.** `docs/board/looks/ratchet-walks-outlines/round-2.jpg`, with `round-2-review.md`: Dunk by day, at dusk
+  and in the dark from one stand and one camera, and a closer view of the dark. The scenario reports what is drawn:
+  `sit` by day and at dusk, `sleep` with `seat stool` in the dark. The first run of the scenario found a leftover call
+  to the removed placing function in the town's drawing, which the node suites do not reach; it is fixed and the
+  scenario passes (16 views, 0 warnings, 0 errors).
 
 ## What is left
 

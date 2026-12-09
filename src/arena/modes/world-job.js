@@ -89,6 +89,7 @@ import {installSiteGround} from '../../world/open/site-ground.js';
 import {townGateChainRequest} from '../../world/open/wall-town-bell-rule.js';
 import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
 import {townGuard} from '../../world/open/wall-town-notice-rule.js';
+import {townSleepSeat} from '../../world/open/wall-town-people-rule.js';
 import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
 import {timberEggs} from '../../world/open/trade-rule.js';
@@ -2634,6 +2635,8 @@ function syncOpenPeople(worldJob) {
     if (worldJob.wallTown) {
       const notice = worldJob.open.parts.people?.townVisit?.notice?.people?.[person.id];
       people[i].holdsRatchetPost = townGuard(person.id) || !!notice?.retreat || notice?.step >= 2;
+      // Dunk sleeps slumped in his chair, not lying down (townSleepSeat).
+      people[i].seat = townSleepSeat(person);
     }
   });
   if (worldJob.peopleHarmOn)
