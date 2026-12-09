@@ -19,8 +19,8 @@ const FRONT = Object.freeze({ z: 1.131, track: .797, tyre: [.245, .40, 17] });
 const REAR = Object.freeze({ z: -1.319, track: .803, tyre: [.335, .35, 17] });
 // The arches stand about 2.5 cm over the front tyres and 3.5 cm over the rear ones.
 const WHEELS = [{ z: FRONT.z, arch: .355, archY: .30 }, { z: REAR.z, arch: .38, archY: .32 }];
-// The hard lines: the sill all along; the shoulder (the belt) along the doors and the rear haunches, softer over the front wings;
-// the roof's edge and the engine cover's edges.
+// The hard lines: the sill all along; the shoulder (the belt) along the doors and the rear haunches, softer over the
+// front wings; the roof's edge and the engine cover's edges.
 const CREASES = { sill: () => 1, belt: z => .75 - .4 * THREE.MathUtils.smoothstep(z, .6, 1.2), top: () => .5 };
 const TAIL_SKIN = TAIL + .02;
 

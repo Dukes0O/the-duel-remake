@@ -21,7 +21,8 @@ import * as reviewScenario from './scenarios/gunn.mjs';
 
 // These pins are the approved nine kits, before the isolated Gunn recipe.
 const OLD_KITS = {
-  falcone_f42: '4af3739c82062697012e4708bacbc2d6409c2c17873f9e645c4554a94404705e',
+  // CAR-RECIPE rebuilt the F42's kit to its new F40 body on 8 December 2026.
+  falcone_f42: 'de4c201ebabab81f9c6b9bd748a1158d449cff419e8248f2ec76c3ee3807b051',
   stuttgart_959s: 'e224c1dda1f720cdf022ce9ee50f636eeaef49af26a43e88b821da45dca3ddcf',
   falcone_heritage: '32b7f792d85ab2cbcd1d21d3a5b058ddfef13eeb37d8bb1a6b8a3b71739cdbde',
   aurora_gt: '886106e2bd67489db8fb6f490e38c9a2c38a2336adadfe3c9696181567895a8d',
