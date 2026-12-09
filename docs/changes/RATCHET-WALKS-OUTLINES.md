@@ -143,7 +143,9 @@ In this cloud session, with memory-only storage. The last run is at 20374e389, t
   lamp, and no box drawn over the lamp. After the merge the jacket views change with WALL-DRESS-LOOK's new jacket cloth,
   and the street views with the sky's clouds; the town is the same.
 
-Round 2, at d8791ea9f (this card's branch, with `origin/integration/wasteland` unchanged since the merge above):
+Round 2, at d8791ea9f (this card's branch, with `origin/integration/wasteland` as merged above; integration has since
+gained 109 commits, which merge into this branch with no conflicts (`git merge-tree`), but the checks below were not run
+on that merge, so the merge's own guards stay to do):
 
 - **Lane tier**: the pose change reaches the shared people drawing and the open world job, so the lane picked 543 suites
   this time. The runner was stopped by this session's 40-minute limit at suite 434, with 3 failures; the other 110 were
