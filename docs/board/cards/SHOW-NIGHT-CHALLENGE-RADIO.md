@@ -5,7 +5,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Session:** the Show Night challenge line, after SHOW-NIGHT-CHALLENGE-WAGON, and only once the radio's RADIO-CALLS and
 RADIO-GOODWILL have merged.
 
-The design is `docs/board/cards/SHOW-NIGHT-CHALLENGE.md`, sections 2 and 4, and the radio's design,
+The design is `docs/story/show-night-challenge.md`, sections 2 and 4, and the radio's design,
 `docs/story/the-radio.md`, sections 4 and 7. This card joins the challenge to the radio through facts: a standing
 challenge can be heard on Tin Town's set, a bout with a Tin Town challenger counts as a good turn, and the wagon will
 not take a load.
@@ -51,6 +51,6 @@ radio's cards have merged.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
 - Write `docs/changes/SHOW-NIGHT-CHALLENGE-RADIO.md` for each round: what was built, what differs from the card, each
   check and its result.
-- Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, `docs/board/cards/SHOW-NIGHT-CHALLENGE.md` and `docs/story/the-radio.md`
+- Read `AGENTS.md`, `docs/HOW_WE_WORK.md`, `docs/story/show-night-challenge.md` and `docs/story/the-radio.md`
   first. Never read or write a real player's save (checks use memory-only storage), never add network requests,
   accounts, keys or libraries, never weaken a test, never make a world signature again without a reviewed picture.
