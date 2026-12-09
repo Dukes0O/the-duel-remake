@@ -1357,7 +1357,8 @@ export function createScablandsScene(course,options={}){
       if(!delivered&&forgeGiven){forgeGiven=false;forge.reset();}
       // The crane and the fire keep the job's own count of its hold, so a pause stops them with the game and the cue lands with the ember.
       if(forgeGiven)forge.hold(worldJob.arrivalHold?.elapsed??null,state.paused===true);
-      if(worldJob?.definition?.yard){
+      // NIGHT-5-COLD-ENDING round 3: a step may ask for the yard to be drawn (`showYard`), as the cold road's end at the Scrapdome does.
+      if(worldJob?.definition?.yard||worldJob?.job?.steps?.[worldJob.job.stepIndex]?.showYard===true){
         if(!yard){
           yard=createYard({heightAt:(x,z)=>scablandsSurfaceHeightAt(LAND.yard.x+x,LAND.yard.z+z)});
           yard.position.set(LAND.yard.x,0,LAND.yard.z);

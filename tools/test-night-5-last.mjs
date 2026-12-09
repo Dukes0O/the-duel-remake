@@ -106,7 +106,9 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
       [[word('deck-folk', 'Friendly')], 'ships'], [[], 'yard']]) {
     const delivery = drive({effects, embers: 1});
     assert.equal(delivery.state.lastNight.coldRoad, haven);
-    assert.deepEqual(delivery.steps.slice(-2), ['cold-road', 'cold-arrive'], 'the last lump can be driven to ' + haven);
+    assert.deepEqual(delivery.steps.slice(-3), ['cold-road', 'cold-arrive', 'cold-card'], 'the last lump can be driven to ' + haven);
+    assert.equal(delivery.rows['cold-arrive'].showYard, haven === 'yard' ? true : undefined,
+      'only the road that ends at the Scrapdome yard has the yard drawn');
   }
 }
 
@@ -149,6 +151,15 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   const arrive = one.rows['cold-arrive'], car = arrive.chapterStage.carStart;
   assert.ok(Math.hypot(car.x - arrive.pot.x, car.z - arrive.pot.z) > 8,
     'the car is parked clear of the pot: its damage fire on the pot\'s own spot read as a bonfire over one ember');
+  assert.equal(arrive.showYard, true, 'the road that ends at the Scrapdome yard has the yard drawn (it was open ground under the night sky)');
+  assert.equal(one.rows['cold-road'].showYard, true);
+  const card = one.rows['cold-card'];
+  assert.ok(card, 'the cold town ends on its own picture');
+  assert.deepEqual(card.chapterStage.positions.map(row => row.id), ['auntie-solder'], 'Auntie Solder at the dead hearth');
+  assert.equal(card.hearthEmbers, undefined, 'the hearth on the card is dead');
+  assert.equal(card.potEmbers, 1, 'the pot on the card holds what the count left');
+  assert.equal(card.showYard, undefined, 'the card is Tin Town, not the yard');
+  assert.ok(Math.hypot(card.pot.x - arrive.pot.x, card.pot.z - arrive.pot.z) > 1000, 'the card is at the hearth, a long way from the yard');
   assert.deepEqual([one.state.page.embers, one.state.page.nights], [1, 1]);
   const three = drive({embers: 5, lostHearth: true});
   assert.equal(three.state.lastNight.ending, 'cold-town', 'a smothered hearth with nothing banked is the cold town');
