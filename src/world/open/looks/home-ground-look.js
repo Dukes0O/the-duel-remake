@@ -35,6 +35,7 @@ import {createHoldoutLook} from './holdout-look.js';
 import {createHomeTimberLook} from './home-timber-look.js';
 import {createDrillCuttingsView} from '../../../machines/drill-view.js';
 import {createHomeFolkLook} from './home-folk-look.js';
+import {createHomeCrewProp, placeCrewProp} from './home-crew-props.js';
 import {createHomeDigLook} from './home-dig-look.js';
 import {createHomePump} from './home-pump-look.js';
 import {createHomeBracingLook} from './home-bracing-look.js';
@@ -221,21 +222,7 @@ export function createHomeGroundView({course, loadAsset} = {}) {
   const hole = cylinder(.17, .025, materials.post); hole.name = 'home-well-hole'; hole.position.y = .03; well.add(hole);
   const pumpLook = createHomePump(), pump = pumpLook.group; well.add(pump);
   materials.building = yardSurface();
-  const crewProps = ['rook', 'wren'].map(id => {
-    const prop = new THREE.Group(); prop.name = 'home-tool-' + id;
-    if (id === 'rook') {
-      for (let n = 0; n < 3; n++) {
-        const sheet = new THREE.Mesh(keep(buildingTin(.8, 1.2, {seed: n + 90})), materials.tin);
-        sheet.position.set(0,-.6,n*.03); prop.add(sheet);
-      }
-    } else {
-      const handle = new THREE.Mesh(keep(new THREE.BoxGeometry(.035, .32, .035)), materials.post);
-      handle.position.y = .13; prop.add(handle);
-      const head = new THREE.Mesh(keep(new THREE.BoxGeometry(.18, .075, .075)), materials.tin);
-      head.position.y = .3; prop.add(head);
-    }
-    group.add(prop); return prop;
-  });
+  const crewProps = ['rook', 'wren'].map(id => { const prop = createHomeCrewProp(id, {tin: materials.tin, post: materials.post, buildingTin}, keep); group.add(prop); return prop; });
   function buildingDraw(kind, key, level = 1) {
     if (buildings.has(key)) return buildings.get(key);
     const drawn = new THREE.Group(); drawn.name = 'home-' + kind; group.add(drawn);
@@ -718,26 +705,13 @@ export function createHomeGroundView({course, loadAsset} = {}) {
         const person = crewCast[index], at = people[index];
         prop.visible = !!person && !state.crewTalk && (index === 1 || at.carrying);
         if (!person) return;
-        // The figures and their implements are presentation only. No work is counted by this stroke.
+        // The figures and their implements are presentation only. No work is counted by this stroke. The builders hold
+        // them from their palms (PEOPLE-MOTION-HOME-SHEET).
         const root = crew.group.getObjectByName('home-person-' + person.id) ??
           crew.group.getObjectByName('story-person-' + person.id);
-        if (root) {
-          root.name = 'home-person-' + person.id;
-          root.updateMatrixWorld(true);
-          const hands = {};
-          root.traverse(node => {
-            if (node.isBone) hands[node.name.replace(/_\d+$/, '').replace(/\./g, '')] = node;
-          });
-          if (hands.handR) {
-            hands.handR.getWorldPosition(prop.position);
-            if (!index && hands.handL) {
-              const left = new THREE.Vector3(); hands.handL.getWorldPosition(left); prop.position.add(left).multiplyScalar(.5);
-            }
-            group.worldToLocal(prop.position);
-          }
-        }
-        const lift = Math.sin(person.workPhase * Math.PI);
-        prop.rotation.set(index ? .5 - lift * 1.8 : 0, person.yaw, 0);
+        if (root) root.name = 'home-person-' + person.id;
+        group.updateWorldMatrix(true, false);
+        placeCrewProp(prop, index, person, (side, out) => crew.palm(person.id, side, out));
       });
       // The bounds and the stack: drawn once, again when the drawn ground moves.
       const shiftKey = String(drawnShift?.(HOME_CORNER.x, HOME_CORNER.z) ?? 0);
