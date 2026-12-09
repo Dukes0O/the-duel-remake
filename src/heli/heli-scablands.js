@@ -25,9 +25,9 @@ export const SCABLANDS_HELI = Object.freeze({
   // The flying area is the whole land, 14 by 10 km. Its ceiling is the usual 300 m over the pad, and never less than this far
   // over the highest ground on the land (the rim and the wall, about 195 m, then the Lookout, about 79 m).
   ceilingAbove: 300, clearAbove: 100, highestGround: 196,
-  // The 4 by 4 cell Helipad (src/town/content/buildings.js) is 32 m across; the landing circle is the usual 12 m one.
+  // The 4 by 4 cell Helipad (src/machines/work/content/buildings.js) is 32 m across; the landing circle is the usual 12 m one.
   padRadius: CABLE.landingRadius, parkingDistance: 25,
-  // A Reservoir holds 2,000,000 litres over its 32 m square: about 2 m of water (src/town/content/buildings.js).
+  // A Reservoir holds 2,000,000 litres over its 32 m square: about 2 m of water (src/machines/work/content/buildings.js).
   reservoirDepth: 2,
   // A folding dip tank, the kind fire crews set up near a fire for helicopter buckets: about 45,000 litres (12,000 US
   // gallons) in a tank about 6.4 m across and 1.37 m deep (makers' tables). The fire truck fills it at the foot of the Ridge,

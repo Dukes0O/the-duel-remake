@@ -3,7 +3,7 @@
 // footprint, its front faces -Z (the road side), and its parts are `<id>:<part>` children. The pieces and their parts
 // are the ones `tools/test-blender-output.mjs` checks in each family file.
 //
-// Adding a building is a row in `src/town/content/buildings.js`, a row here and a test row (docs/WASTELAND_TOWN.md
+// Adding a building is a row in `src/machines/work/content/buildings.js`, a row here and a test row (docs/WASTELAND_TOWN.md
 // section 10). A building with no row here is drawn as a staked plot and is reported by `townArtMissing`.
 
 export const TOWN_ART_FOLDER = '/assets/models/wasteland/town/';
@@ -150,6 +150,6 @@ export const TOWN_STREET_RULE = Object.freeze({
 export const TOWN_WORLD_ART = Object.freeze({
   dome:Object.freeze([Object.freeze({family:'dome', node:'dome-outer', x:0, z:-168.5, turn:Math.PI, size:[28, 20]}),
     Object.freeze({family:'dome', node:'dome-gate', x:0, z:-168.5, turn:Math.PI, size:[6, 3], authoredAt:[0, -92]})]),
-  // The neighbours' outposts stand where the drive puts them (src/town/content/outposts-world.js, TOWN-OUTPOST-SCENE).
+  // The neighbours' outposts stand where the drive puts them (src/world/neighbours/content/outposts-world.js, TOWN-OUTPOST-SCENE).
   // Mrs Vane's kiosks, deed sites and Vane Reach stand where the drive puts them (src/town/content/vane-world.js, TOWN-VANE-SCENE).
 });

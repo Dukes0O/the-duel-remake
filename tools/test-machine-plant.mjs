@@ -5,8 +5,8 @@ import {binsKg, createPlant, createPlantLedger, drumKg, drumM3, formCapacityKg, 
   mixerChuteTip, mixerUnderPlant, pileKg, pileRadiusM, placeLocal, plantMassKg, siloKg, stepCrusher, stepLoader,
   stepMixer, stepPlant, stepSetting, tipIntoHopper} from '../src/machines/plant.js';
 import {machineLoadMassKg} from '../src/machines/tools.js';
-import {stockpileAt, priceForGood} from '../src/town/town-goods.js';
-import {GOODS} from '../src/town/content/goods.js';
+import {stockpileAt, priceForGood} from '../src/machines/work/town-goods.js';
+import {GOODS} from '../src/machines/work/content/goods.js';
 import {createTown, deserializeTown, serializeTown} from '../src/town/index.js';
 import {closeDigSandbox, createDigSandbox, digSandboxMachineState, stepDigSandbox, switchDigMachine} from '../src/machines/dig-sandbox.js';
 import {plantCameraOrbit, plantYardWords} from '../src/machines/plant-yard.js';

@@ -86,7 +86,7 @@ import {bowlCameraKey,bowlRexFallFrame,bowlSolidTop,createBowlCamera,stepBowlCam
 import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js';
 import { ARENA_FEEL } from './arena/arena-brains.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createWorkVehicleView} from './town/view/work-vehicle-view.js'; // TOWN-VEHICLES
+import {createWorkVehicleView} from './vehicles/view/work-vehicle-view.js'; // TOWN-VEHICLES
 import {createTownJobThingsView} from './town/view/town-job-things-view.js'; // TOWN-JOBS-2-LOOK
 import {createTankerModel} from './arena/tanker-model.js';
 import {trackSnapshotPose, SNAPSHOT_FOV, buildTrackDossier} from './track-analysis.js';

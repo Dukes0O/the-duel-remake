@@ -1,5 +1,5 @@
-import {BUILDINGS} from '../content/buildings.js';
-import {GOODS} from '../content/goods.js';
+import {BUILDINGS} from '../../machines/work/content/buildings.js';
+import {GOODS} from '../../machines/work/content/goods.js';
 
 export const TOWN_BUILD_TABS = Object.freeze([
   {id:'roads',label:'Roads',test:id=>id.startsWith('road-')},

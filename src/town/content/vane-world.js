@@ -43,7 +43,7 @@ export const VANE_SITE_PLAN = row({
 export const VANE_SITE_REACH = 26;
 
 // One site a territory, on the road out toward it (docs/WASTELAND_TOWN.md section 8; the territories' places are in
-// src/town/content/deeds.js), 40 to 66 m off the road's middle.
+// src/machines/work/content/deeds.js), 40 to 66 m off the road's middle.
 export const VANE_SITES = Object.freeze([
   row({territoryId: 'sal', at: Object.freeze(['ships-in-sand', 1346, 1972])}),
   row({territoryId: 'dustmonger', at: Object.freeze(['tin-town', -1004, 602])}),

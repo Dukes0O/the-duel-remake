@@ -5,11 +5,11 @@ import {controlKey} from '../../control-text.js';
 // src/town/town-missions.js applies its result. A new job of a kind that is already here is one more row.
 //
 // Real numbers, and where they come from:
-// - Flour travels in 50 kg sacks. A pie weighs 0.35 kg (src/town/content/goods.js), so a wooden tray of a dozen is about 6 kg.
+// - Flour travels in 50 kg sacks. A pie weighs 0.35 kg (src/machines/work/content/goods.js), so a wooden tray of a dozen is about 6 kg.
 // - A carton of thirty school books weighs about 20 kg, and a box of chalk and slates about 12 kg.
 // - A grown dairy goat weighs about 60 kg. Salt for the goats goes up in 25 kg sacks.
-// - The water tanker holds 5,600 litres and pumps 600 litres a minute (src/town/content/work-vehicles.js).
-// - A small fuel bowser carries 2,000 litres. Fuel weighs 0.836 kg a litre (src/town/content/goods.js).
+// - The water tanker holds 5,600 litres and pumps 600 litres a minute (src/vehicles/content/work-vehicles.js).
+// - A small fuel bowser carries 2,000 litres. Fuel weighs 0.836 kg a litre (src/machines/work/content/goods.js).
 // - The fence is 24 kg a metre (src/world/jobs/steps/fence.js): 600 kg for each of four sides.
 const row = value => Object.freeze(value);
 const list = values => Object.freeze(values.map(value => typeof value === 'object' && value !== null ? Object.freeze(value) : value));

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createTown, serializeTown, deserializeTown, dispatchTownCommand} from '../src/town/index.js';
-import {WORKSHOP_CARS} from '../src/town/content/workshop-cars.js';
+import {WORKSHOP_CARS} from '../src/vehicles/content/workshop-cars.js';
 import {beginWorkshopCar, stepWorkshop, collectWorkshopCar, workshopStock} from '../src/town/town-workshop.js';
 import {createProfile, normalizeProfile} from '../src/progression.js';
-import {storeGood} from '../src/town/town-goods.js';
+import {storeGood} from '../src/machines/work/town-goods.js';
 import {createTownStore, saveTown} from '../src/town/town-store.js';
 import {workshopMarkup} from '../src/town/ui/town-workshop.js';
 

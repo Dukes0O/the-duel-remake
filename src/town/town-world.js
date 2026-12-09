@@ -1,5 +1,5 @@
-import {TOWN_CELL_METRES, TOWN_REGIONS} from './town-world-data.js';
-import {townOutpostWorld} from './town-outpost-world.js';
+import {TOWN_CELL_METRES, TOWN_REGIONS} from '../machines/work/town-world-data.js';
+import {townOutpostWorld} from '../world/neighbours/town-outpost-world.js';
 import {townVaneWorld} from './town-vane-world.js';
 
 function oldRoads(){

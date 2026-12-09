@@ -5,15 +5,15 @@
 // Old Tam's hut, and the map chunks seen from the air.
 //
 // The helicopter's own rules never import the town: scablandsHeliInputs() hands them the land as plain data.
-import {registerTownCommand} from './town-commands.js';
-import {registerTownSystem} from './town-sim.js';
-import {TOWN_TIME} from './town-calendar.js';
-import {raiseTownReport} from './town-reports.js';
+import {registerTownCommand} from '../machines/work/town-commands.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {TOWN_TIME} from '../machines/work/town-calendar.js';
+import {raiseTownReport} from '../machines/work/town-reports.js';
 import {TOWN_NEIGHBOURS} from './content/neighbours.js';
 import {changeTownNeighbourStanding} from './town-outposts.js';
 import {addExploredChunks} from './town-dispatch.js';
 import {createTownWorld} from './town-world.js';
-import {TOWN_CELL_METRES, TOWN_CHUNK_CELLS} from './town-world-data.js';
+import {TOWN_CELL_METRES, TOWN_CHUNK_CELLS} from '../machines/work/town-world-data.js';
 import {SCABLANDS_PLACES, SCABLANDS_LAYOUT} from '../world/scablands.js';
 import {SCABLANDS_SOLIDS} from '../world/scablands-solids.js';
 import {scablandsSurfaceHeightAt, scablandsRoadDistance} from '../world/scablands-ground.js';

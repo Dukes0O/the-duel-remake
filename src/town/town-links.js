@@ -1,4 +1,4 @@
-import {BUILDINGS} from './content/buildings.js';
+import {BUILDINGS} from '../machines/work/content/buildings.js';
 
 const WARLORDS = Object.freeze([
   ['sal', 'Sal'], ['dustmonger', 'Dustmonger'], ['mirage', 'Mirage'],

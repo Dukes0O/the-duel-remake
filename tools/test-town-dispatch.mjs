@@ -3,7 +3,7 @@ import {createTown, deserializeTown, dispatchTownCommand, stepTown, serializeTow
   townDispatchChanceWords, townDispatchRecords, registeredTownSystems} from '../src/town/index.js';
 import {TOWN_DISPATCH_LOGS, TOWN_DISPATCH_LOG_COUNT} from '../src/town/content/logs.js';
 import {completeTownNeighbourTrade} from '../src/town/town-outposts.js';
-import {storeGood} from '../src/town/town-goods.js';
+import {storeGood} from '../src/machines/work/town-goods.js';
 import {stepTownBook} from '../src/town/town-book.js';
 
 let checks = 0;

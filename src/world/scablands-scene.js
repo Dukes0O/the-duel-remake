@@ -688,7 +688,7 @@ export function createScablandsScene(course,options={}){
     group.add(townLife.group,townFx.group);
     // The neighbours' outposts, drawn from the same layout that makes them solid (TOWN-OUTPOST-SCENE).
     if(townLayout.outposts?.outposts?.length&&featureFlags.enabled('wasteland-town')){
-      const {createTownOutpostsScene}=await import('../town/view/town-outposts-scene.js');
+      const {createTownOutpostsScene}=await import('./neighbours/view/town-outposts-scene.js');
       if(retired)return;
       townOutposts=createTownOutpostsScene({outposts:townLayout.outposts.outposts,loadAsset,
         drawnHeightAt:(x,z)=>group.userData.drawnGroundHeightAt?.(x,z)});

@@ -12,10 +12,10 @@ import {cleanupWorldJobLoan, ringJobVehicleBell} from '../src/arena/modes/world-
 import {keyboardAction} from '../src/input-contexts.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import * as THREE from 'three';
-import {createWorkVehicleView, workVehicleToDraw, WORK_VEHICLE_LAYER} from '../src/town/view/work-vehicle-view.js';
+import {createWorkVehicleView, workVehicleToDraw, WORK_VEHICLE_LAYER} from '../src/vehicles/view/work-vehicle-view.js';
 import {defineMachine} from '../src/machines/content/machines.js';
 import {WORK_VEHICLE_DEFINITIONS, WORK_VEHICLE_IDS, startWorkVehicle, loadWorkVehicle, unloadWorkVehicle,
-  fillWorkVehicleTank, pumpWorkVehicleTank, workVehicleTurnRadiusM} from '../src/town/work-vehicles.js';
+  fillWorkVehicleTank, pumpWorkVehicleTank, workVehicleTurnRadiusM} from '../src/vehicles/work-vehicles.js';
 
 const dt = 1 / 120;
 const FIVE = ['fire-truck', 'flatbed', 'supply-truck', 'water-tanker', 'tow-rig'];

@@ -2086,7 +2086,7 @@ export class App {
     const playerId=this.player.id;
     const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},
       {loadTownForFlight,saveTownAfterFlight}]=await Promise.all([
-      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./town/town-commands.js'),import('./town/town-page-store.js')]);
+      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./machines/work/town-commands.js'),import('./town/town-page-store.js')]);
     let record;
     try { ({town,record}=await loadTownForFlight(town,playerId,departureRecord)); }
     catch(error){

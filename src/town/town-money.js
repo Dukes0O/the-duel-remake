@@ -1,8 +1,8 @@
-import {BUILDINGS} from './content/registry.js';
-import {registerTownCommand} from './town-commands.js';
-import {registerTownSystem} from './town-sim.js';
+import {BUILDINGS} from '../machines/work/content/registry.js';
+import {registerTownCommand} from '../machines/work/town-commands.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 import {townOutpostProtectionIncome} from './town-outposts.js';
-import {hasTownDeedPerk} from './town-deeds.js';
+import {hasTownDeedPerk} from '../machines/work/town-deeds.js';
 
 const GRANT = 1_500n;
 const INTEREST_BASIS_POINTS = 100n;

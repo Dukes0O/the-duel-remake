@@ -4,7 +4,7 @@ import {bestRun} from './timing-guard.mjs';
 await import('../src/town/systems/modules/people.js');
 const {createTown, stepTown, dispatchTownCommand, serializeTown, deserializeTown, registeredTownSystems, TOWN_TIME} = await import('../src/town/index.js');
 import {TOWN_THOUGHTS, TOWN_SEASON_THOUGHTS} from '../src/town/content/thoughts.js';
-import {storeGood} from '../src/town/town-goods.js';
+import {storeGood} from '../src/machines/work/town-goods.js';
 
 let checks = 0;
 function check(value, message) { assert.ok(value, message); checks++; }

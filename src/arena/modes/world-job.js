@@ -69,7 +69,7 @@ import {FOOT_FIGHT_RULE, footFightBody, isCarriedFootFighter} from '../../world/
 import {crewPerks} from '../../crew.js';
 import {footItemRaised, footRocketCapacity, heldFootItem, resetFootWeaponUser, showFootGear, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
-import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../town/work-vehicles.js';
+import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../vehicles/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
 import {BUILDINGS} from '../../world/open/content/buildings.js';
 import {buildingWalls} from '../../world/open/building-rule.js';
@@ -290,7 +290,7 @@ function douseCallout(event) {
   if (event.type === 'douseFull') return 'The tank is full.';
   return null;
 }
-// The tank's water is the truck's weight too: 1 kg a litre (src/town/work-vehicles.js). Changed in steps of 10 litres or more.
+// The tank's water is the truck's weight too: 1 kg a litre (src/vehicles/work-vehicles.js). Changed in steps of 10 litres or more.
 function syncDouseVehicle(worldJob) {
   const vehicle = worldJob.vehicle, tankL = worldJob.job.stepState?.tankL;
   if (!vehicle || !Number.isFinite(tankL)) return;

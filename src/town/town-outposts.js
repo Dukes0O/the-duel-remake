@@ -1,8 +1,8 @@
 import {TOWN_NEIGHBOURS, OUTPOST_CHAPTERS} from './content/neighbours.js';
-import {raiseTownReport} from './town-reports.js';
-import {takeGood, storeGood} from './town-goods.js';
-import {registerTownCommand} from './town-commands.js';
-import {registerTownSystem} from './town-sim.js';
+import {raiseTownReport} from '../machines/work/town-reports.js';
+import {takeGood, storeGood} from '../machines/work/town-goods.js';
+import {registerTownCommand} from '../machines/work/town-commands.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 
 const byId = new Map(TOWN_NEIGHBOURS.map(neighbour=>[neighbour.id, neighbour]));
 const clampStanding = value => Math.max(-100, Math.min(100, value));
@@ -32,7 +32,7 @@ export function changeTownNeighbourStanding(town, neighbourId, change) {
   const before=state.standing;
   state.standing=clampStanding(before+change);
   const definition=byId.get(neighbourId);
-  // The town's command dispatcher accepts only an answer with a sentence (src/town/town-commands.js).
+  // The town's command dispatcher accepts only an answer with a sentence (src/machines/work/town-commands.js).
   const message=state.standing>before?`${definition.name} thinks better of the town now.`:state.standing<before?`${definition.name} thinks worse of the town now.`:`${definition.name} feels the same about the town.`;
   return {ok:true,standing:state.standing,change:state.standing-before,message};
 }
