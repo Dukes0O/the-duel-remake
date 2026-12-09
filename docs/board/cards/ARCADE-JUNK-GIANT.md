@@ -195,3 +195,30 @@ quicker and jerkier, and her head bobs as she walks. A peck at a person is a bit
 a flap: both wings strike the street both ways within 30 points of her. Off a falling building she flutters down at 55
 points a second where the Giant slides at 130. No central rule differs between the two monsters; only these moves and
 their look do.
+
+## Round 5: the look judge's list (9 December 2026)
+
+Round 4 merges once the laptop's headed `arcade-games` scene passes; the card stays open for round 5. The look judge
+passed the full-window 3D, the towers, the buildings' height beside the monsters, Big Henny and her peck, and the crisp
+words. Round 5 fixes six things. Settled before building:
+
+1. **The Giant reads as a giant at the play camera.** He is rebuilt as one upright figure of a few big pieces, with an
+   outline as clear as the hen's: a bucket head on top with two glowing ember eyes (lit, so they show from the play
+   camera), broad tyre shoulders set wider than the chest, a barrel chest, two thick arms hanging at his sides and
+   ending in engine-block fists, and girder legs set apart under the chest. No plank sticks out at an odd angle. The
+   rusted metal and wood stay as his surfaces, on fewer, bigger pieces. His moves (climb, punch, bite, slide) move
+   these pieces.
+2. **The hit flash is a short red blink**, not a pale wash: when struck he blinks red a few times in a short burst and
+   his rust and scrap show between blinks. Henny's flash is the same.
+3. **The continue box never covers the day's count.** It sits below the count, in the lower part of the screen, and the
+   count ("DAY 1 DONE", "BUILDINGS") stays whole above it.
+4. **People and the things in windows are big enough to aim at**: at least about a fifth of a monster's height on
+   screen, and each has a light outline so a player picks it out against the walls. The food and the harmful things in
+   windows grow and get the same outline.
+5. **The helicopter reads as an attacker**: larger, and flying nearer the camera, at the monsters' depth, not behind
+   the towers.
+6. Lower priority, done if it costs little: a little rock grain on the mesas, and dust and tyre marks on the ground,
+   drawn in code.
+
+The rules do not change; the rules suite and the bot stay as they are. The sheet for round 5: the same eight moments,
+plus the Giant at the play camera standing on the street, climbing, punching, and while he is hit.
