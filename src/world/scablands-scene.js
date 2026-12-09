@@ -141,7 +141,7 @@ function createLongColdView(group) {
           const flicker = Math.sin(clock * 1.7) * .1 + Math.sin(clock * 2.9 + 1) * .06;
           farLampSprite.position.set(viewer.x + dx * share, (lamp.y ?? 0) + 1.2, viewer.z + dz * share);
           farLampSprite.material.opacity = (.9 + flicker) * fade;
-          farLampSprite.scale.setScalar(shownAt * .02 * (1 + flicker));
+          farLampSprite.scale.setScalar(shownAt * .034 * (1 + flicker));
           farLampSprite.visible = true;
         }
       }
