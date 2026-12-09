@@ -1380,19 +1380,6 @@ tasks:
     flag: "arcade-preview"
     details: "docs/board/cards/ARCADE-JUNK-GIANT.md"
 
-  - id: PAD-ARCADE-AND-PAUSE
-    title: "A pad plays an arcade go, and a pad's pause reaches the game during a talk"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/PAD-ARCADE-AND-PAUSE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/PAD-ARCADE-AND-PAUSE.md"
-
   - id: RADIO-WANTS
     title: "The radio, trade 2: price lists at seven places, prices that move with dry spells, stopped wells, raids and gluts, and a spoken price only for a one-off job"
     owner: "claude-cloud"
