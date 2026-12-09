@@ -388,7 +388,7 @@ function spine(course, centre, wear) {
 // dirt, so a truck that hits a wall is seen to hit rubber. Their backs are flush with the walls' faces, where the
 // rules turn a truck back (src/bowl/bowl-course.js, BOWL_FLOOR).
 function tyreWalls(course) {
-  const places = [];
+  const places = [], ramp = course.features.bowl.crowdRamp;
   const row = (from, to, off, side) => {
     let last = null, along = 0;
     for (let s = from; s <= to; s += .1) {
@@ -398,6 +398,8 @@ function tyreWalls(course) {
       if (along < 1.72 && s > from) continue;
       along = 0;
       if (side > 0 && gateDistance(course, s) < throatHalf(course) + 1) continue;
+      // BOWL-TOW: none across the head of an insane night's crowd ramp, where the wall is open.
+      if (side > 0 && ramp && Math.abs(s - ramp.s) < ramp.halfWidth + ramp.flank) continue;
       places.push({p, side, k: places.length});
     }
   };
