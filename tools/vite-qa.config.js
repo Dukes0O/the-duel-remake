@@ -7,6 +7,7 @@ import {createReadStream} from 'node:fs';
 import {stat,realpath} from 'node:fs/promises';
 import {extname,sep} from 'node:path';
 import {buildVersionPlugin} from './build-version-plugin.mjs';
+import {arcadePages} from './arcade-pages.mjs';
 
 const MIME_TYPES = {
   '.avif':'image/avif','.bin':'application/octet-stream','.css':'text/css; charset=utf-8',
@@ -125,6 +126,10 @@ const input = {
   audio:fileURLToPath(new URL('./audio-race-check.html',import.meta.url)),
   listening:fileURLToPath(new URL('./audio/listening.html',import.meta.url)),
   deeplook:fileURLToPath(new URL('./deep-look.html',import.meta.url)),
+  // The arcade's games, one page each from the registry, and the page that checks each against the contract
+  // (docs/ARCADE.md).
+  ...arcadePages,
+  arcadecheck:fileURLToPath(new URL('./arcade-check.html',import.meta.url)),
 };
 
 export default defineConfig({

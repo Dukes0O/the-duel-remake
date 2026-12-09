@@ -8,4 +8,4 @@ Independent review: clear. Both results offer Start challenge after passing
 the same four rules. The approach image shows cone 1 on The Spur. The runtime
 course and inside cone are unchanged. No art was regenerated or frame timing
 run. Measurements and limits are in
-[the change note](../../../changes/DRIVE-LESSON-FINISH.md).
+[the driving lessons design](../../../DRIVING_LESSONS.md).

@@ -66,6 +66,7 @@ import {warlordEnabled} from './warlords/index.js';
 import {initializeArenaJunk, stepArenaJunk} from './arena/arena-junk.js';
 import {ARENA_MODES, applyArenaArmor, createArenaEvent, placeActor, startingSlots, stepArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
+import {beginCabinetGo} from './world/open/parts/arcade.js';
 import './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: night five's Scrapasaurus registers its Show Night runner
 import {initializeWorldJob, nameHomeGround} from './arena/modes/world-job.js';
 import {startBowlNight, continueBowlNight, retryBowlEvent, stepBowlNight, observeBowlNight} from './bowl/bowl-night.js';
@@ -968,7 +969,10 @@ export class Duel {
   // Accept one action for the displayed screen. A click from an old bubble cannot answer a new question.
   talkInput(action, screen) {
     const world = this.state.arena?.worldJob;
-    if (this.state.paused || !screen || !activeTalkStep(this.state) || world.job.stepState.screen !== screen || world.talkAction) return false;
+    if (this.state.paused || !screen || !activeTalkStep(this.state) || world.job.stepState.screen !== screen) return false;
+    // ARCADE-CABINET-MENDS: the cabinet's game is playing; the go is no longer one that never started.
+    if (action?.type === 'cabinetBegun') return beginCabinetGo(world, screen);
+    if (world.talkAction) return false;
     world.talkAction = action;
     return true;
   }
