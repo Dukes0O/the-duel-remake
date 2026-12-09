@@ -18,7 +18,8 @@ import {SOUND_BANK} from '../src/sound-bank.js';
 import * as RADIO_SOUNDS from '../src/world/radio/sounds/index.js';
 import {GOODS_SOUNDS} from '../src/world/radio/sounds/goods.js';
 import {FEATURE_STATES, createFeatureFlags} from '../src/feature-flags.js';
-import {eggSplashFrame, bedSlot, CAR_ROOF} from '../src/world/open/looks/trade-loads-look.js';
+import {eggSplashFrame, bedSlot, carBack, CAR_BACK, createRidingLoads, createTradeLoadsView} from '../src/world/open/looks/trade-loads-look.js';
+import * as THREE from 'three';
 
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
@@ -246,10 +247,49 @@ check(land.parts.trade.partsAboard, 'a box in the car does');
 equal(JSON.stringify(land.world), before, 'the whole outing changed nothing in the world');
 
 // ---- The look ---------------------------------------------------------------------------------------------------------
-check(CAR_ROOF.y > 1 && CAR_ROOF.y < 2, 'the car\'s load rides on its roof');
-const slots = Array.from({length: 10}, (_, n) => bedSlot(n));
-check(new Set(slots.map(slot => slot.x + '/' + slot.z)).size === 10 && slots.every(slot => Math.abs(slot.x) < 1 && slot.z < 0 && slot.z > -3),
-  'ten places on the flatbed\'s bed');
+// Mounted on the player's model: a riding load is the model's child; set down, it leaves the model for the ground's view.
+{
+  // A car of two boxes, a body and a cabin, with a boost flame behind it that is not part of the car.
+  const car = new THREE.Group(); car.add(new THREE.Mesh(new THREE.BoxGeometry(1.8, .8, 4.4).translate(0, .4, 0)));
+  car.add(new THREE.Mesh(new THREE.BoxGeometry(1.5, .5, 1.6).translate(0, 1.05, .2)));
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(.13, .95, 8).translate(0, 0, -2.9), new THREE.MeshBasicMaterial({transparent: true, blending: THREE.AdditiveBlending}));
+  flame.visible = false; car.add(flame);
+  const spot = carBack(car);
+  check(Math.abs(spot.z - (-2.2 + CAR_BACK.fromRear)) < 1e-6 && Math.abs(spot.y - .8) < 1e-6,
+    'the car\'s load stands on its back deck, measured from the body and not its boost flame');
+  const riding = createRidingLoads(), onGround = createTradeLoadsView();
+  const part = {on: true, vehicle: 'car', driving: true, pose: {x: 0, z: 0, yaw: 0}, splash: null,
+    loads: [{id: 'r', good: 'eggs', riding: 'car', eggs: 12, stained: 0, at: null}, {id: 'g', good: 'parts', riding: null, at: {x: 3, z: 1, yaw: 0}}]};
+  riding.update(car, part);
+  onGround.update({open: {parts: {trade: part}}}, null, 0, null);
+  check(riding.group.parent === car && riding.group.children.length === 1, 'the crate of eggs rides on the car\'s model');
+  check(Math.abs(riding.group.children[0].position.z - spot.z) < 1e-6 && Math.abs(riding.group.children[0].position.y - spot.y) < 1e-6, 'at its back');
+  check(onGround.group.children.length === 1 && onGround.group.children[0].name === 'trade-box-of-parts', 'the box lies on the ground');
+  riding.update(car, {...part, loads: [{...part.loads[0], eggs: 9, stained: 1}]});
+  const stains = riding.group.children[0]?.children.filter(mesh => mesh.material?.color?.getHex() === 0xe0a21c) ?? [];
+  check(riding.group.children.length === 1 && stains.length === 2 && stains.some(mesh => mesh.position.z < -.265) && stains.some(mesh => mesh.position.z > .265),
+    'a cracked crate shows its stain on both long sides, outside the slats, so the chase camera sees it from behind');
+  riding.update(car, {...part, loads: []});
+  check(riding.group.parent === null, 'with nothing riding the model carries nothing');
+  // The flatbed: the work vehicle's view hides the car's model and draws the truck, so its loads stand on the truck's deck.
+  const truck = new THREE.Group(), deckBox = new THREE.Box3(new THREE.Vector3(-1.15, 1.2, -1.75), new THREE.Vector3(1.15, 1.7, 1.75));
+  const onBed = {...part, vehicle: 'flatbed', loads: Array.from({length: 10}, (_, n) => ({id: 'f' + n, good: ['eggs', 'water', 'fuel', 'parts'][n % 4],
+    riding: 'flatbed', eggs: 12, stained: 0, at: null}))};
+  riding.update(car, onBed, null);
+  check(riding.group.parent === null, 'while the truck is not drawn its loads are not drawn on the hidden car either');
+  riding.update(car, onBed, {object: truck, box: deckBox});
+  check(riding.group.parent === truck && riding.group.children.length === 10, 'the flatbed\'s ten loads stand on the drawn truck');
+  check(riding.group.children.every(model => deckBox.containsPoint(model.position.clone().setY(1.5)) && model.position.y === 1.2),
+    'each on the deck\'s floor, inside the deck');
+  riding.update(car, part);
+  check(riding.group.parent === car && riding.group.children.length === 1, 'back in the car, the crate rides on the car again');
+  riding.dispose(); onGround.dispose();
+}
+{
+  const box = {min: {x: -1.15, y: 1.2, z: -1.75}, max: {x: 1.15, y: 1.7, z: 1.75}}, slots = Array.from({length: 10}, (_, n) => bedSlot(n, box));
+  check(new Set(slots.map(slot => slot.x + '/' + slot.z)).size === 10 && slots.every(slot => Math.abs(slot.x) + .3 < box.max.x &&
+    slot.z - .3 > box.min.z && slot.z + .3 < box.max.z && slot.y === box.min.y), 'ten places on the flatbed\'s deck, a crate\'s half clear of its edges');
+}
 
 // ---- The game, end to end ----------------------------------------------------------------------------------------------
 const memory = new Map();

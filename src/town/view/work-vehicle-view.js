@@ -427,5 +427,9 @@ export function createWorkVehicleView({loadModel = url => new GLTFLoader().loadA
   /** True while a work vehicle is driven: the renderer then sets its cameras as it does for the tall Titan. */
   const drawsFor = (state, flags) => workVehicleToDraw(state, flags) !== null;
 
-  return {update, drawsFor, get shown() { return shown?.id ?? null; }};
+  /** RADIO-GOODS: the drawn truck's deck, read-only, for loads that ride on it: the object to stand them in (the truck's turned
+   *  frame) and the deck's box in that frame. Null while no truck with a bed is drawn. */
+  const deck = () => shown?.bedBox ? {object: shown.turned, box: shown.bedBox} : null;
+
+  return {update, drawsFor, deck, get shown() { return shown?.id ?? null; }};
 }

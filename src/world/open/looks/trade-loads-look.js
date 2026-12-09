@@ -1,17 +1,48 @@
-// RADIO-GOODS: the radio's loads drawn where they ride (docs/board/cards/RADIO-GOODS.md): a load on the car's roof,
-// up to ten on the borrowed flatbed's bed, loads lying on the ground, a crack's yellow stain on a crate's side, and the
-// egg splash on the windscreen after a big jump, with the wipers smearing it. Everything is drawn in code. The view only
-// reads the trade part's state (src/world/open/parts/trade.js) and changes nothing.
+// RADIO-GOODS: the radio's loads drawn where they ride (docs/board/cards/RADIO-GOODS.md): the car's one load on its back,
+// where Cinder's ember pot rides, up to ten on the borrowed flatbed's bed, loads lying on the ground, a crack's yellow
+// stain on a crate's side, and the egg splash on the windscreen after a big jump, with the wipers smearing it. Everything
+// is drawn in code. A riding load is a child of the player's own vehicle model (src/render3d.js mounts it, as it does the
+// pot), so it moves with the body; a load on the ground belongs to the open land's view. Both only read the trade part's
+// state (src/world/open/parts/trade.js) and change nothing.
 import * as THREE from 'three';
 import {makeRng} from '../../../rng.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 
-// Where a load rides, in the vehicle's own frame (x to its right, z ahead, y up from the ground under it). The car's
-// load is strapped to its roof; the flatbed's stand three across and four deep on its bed, as the Timber Road's crates.
-export const CAR_ROOF = Object.freeze({x: 0, y: 1.42, z: -.25});
-export const BED = Object.freeze({y: 1.64, across: 3, gap: .66, first: -.4, row: .74});
-export function bedSlot(index) {
-  return {x: (index % BED.across - (BED.across - 1) / 2) * BED.gap, y: BED.y, z: BED.first - Math.floor(index / BED.across) * BED.row};
+// Where a load rides, in the vehicle model's own frame (x to its right, z ahead, y up from the ground under it). The
+// car's one load stands on its back, on the body itself: a ray cast straight down onto the car finds the deck behind
+// the cabin, so each car carries it on its own shape. The flatbed's stand three across and four deep on its bed, as the
+// Timber Road's crates.
+export const CAR_BACK = Object.freeze({fromRear: .9});
+const shown = node => { for (let at = node; at; at = at.parent) if (!at.visible) return false; return true; };
+const bodyMesh = node => node.isMesh && !!node.geometry && shown(node) &&
+  ![node.material].flat().some(material => material?.blending === THREE.AdditiveBlending || material?.transparent);
+// The visible body's box in the model's own frame: a boost flame, hidden or glowing, is not the car.
+export function bodyBox(root) {
+  root.updateWorldMatrix(true, true);
+  const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert(), box = new THREE.Box3(), part = new THREE.Box3(), matrix = new THREE.Matrix4();
+  root.traverse(node => {
+    if (!bodyMesh(node)) return;
+    if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+    box.union(part.copy(node.geometry.boundingBox).applyMatrix4(matrix.multiplyMatrices(inverse, node.matrixWorld)));
+  });
+  return box;
+}
+// Where the car's load stands: on the centre line, `fromRear` metres in from the back of the body, on top of whatever
+// the ray meets first coming down.
+export function carBack(root) {
+  const box = bodyBox(root), z = box.min.z + CAR_BACK.fromRear;
+  const origin = new THREE.Vector3(0, box.max.y + 1, z).applyMatrix4(root.matrixWorld);
+  const down = new THREE.Vector3(0, -1, 0).transformDirection(root.matrixWorld);
+  const hit = new THREE.Raycaster(origin, down).intersectObject(root, true).find(row => bodyMesh(row.object));
+  const y = hit ? hit.point.applyMatrix4(new THREE.Matrix4().copy(root.matrixWorld).invert()).y : box.min.y + (box.max.y - box.min.y) * .6;
+  return {x: 0, y, z};
+}
+// The flatbed's loads stand on the drawn truck's own deck (src/town/view/work-vehicle-view.js `deck()`), in the truck's
+// turned frame, where the deck runs from just behind the cab (`box.min.z`) towards the tail: three across, row by row.
+export const BED = Object.freeze({across: 3, gap: .66, first: .5, row: .74});
+export function bedSlot(index, box) {
+  const across = index % BED.across - (BED.across - 1) / 2, row = Math.floor(index / BED.across);
+  return {x: (box.min.x + box.max.x) / 2 + across * BED.gap, y: box.min.y, z: box.min.z + BED.first + row * BED.row};
 }
 
 // Each good's model: a group with its foot at y = 0, facing +z.
@@ -51,9 +82,12 @@ function makeKit() {
       part(group, G.straw, M.straw, 0, .345, 0);
       const whole = Math.max(0, Math.min(6, Math.ceil((load.eggs ?? 12) / 2)));
       for (let n = 0; n < whole; n++) part(group, G.egg, M.egg, (n % 3 - 1) * .15, .37, (Math.floor(n / 3) - .5) * .16);
+      // Each crack leaves a yolk stain on both long sides, outside the slats, so the chase camera sees it from behind.
       for (let n = 0; n < Math.min(4, load.stained ?? 0); n++) {
-        const stain = part(group, G.stain, M.stain, -.18 + n * .13, .12 + (n % 2) * .09, .256);
-        stain.scale.set(1 + n * .15, .7 + (n % 3) * .2, 1);
+        for (const side of [1, -1]) {
+          const stain = part(group, G.stain, M.stain, side * (-.18 + n * .13), .12 + (n % 2) * .09, side * .27, 0, side > 0 ? 0 : Math.PI);
+          stain.scale.set(1 + n * .15, .7 + (n % 3) * .2, 1);
+        }
       }
       return group;
     },
@@ -115,23 +149,23 @@ function drawSplash(ctx, width, height, frame) {
     ctx.beginPath();
     ctx.arc(wiper.x * width, wiper.y * height, .42 * height, Math.PI, 2 * Math.PI);
     ctx.lineWidth = .36 * height;
-    ctx.strokeStyle = `rgba(226, 178, 52, ${.22 * frame.smear})`;
+    ctx.strokeStyle = `rgba(226, 178, 52, ${.1 * frame.smear})`;
     ctx.stroke();
   }
   for (const blob of frame.blobs) {
     const cx = blob.x * width, cy = blob.y * height, r = blob.r * height;
-    const stretch = 1 + frame.smear * 2.4, along = Math.atan2(cy - 1.03 * height, cx - .5 * width) + Math.PI / 2;
+    const stretch = 1 + frame.smear * 1.1, along = Math.atan2(cy - 1.03 * height, cx - .5 * width) + Math.PI / 2;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(frame.smear > 0 ? along : blob.turn);
-    ctx.scale(stretch, 1 - frame.smear * .45);
+    ctx.scale(stretch, 1 - frame.smear * .25);
     // The white, then the yolk, each a little uneven.
     const white = ctx.createRadialGradient(0, 0, r * .2, 0, 0, r * 1.5);
     white.addColorStop(0, 'rgba(250, 238, 200, .75)'); white.addColorStop(1, 'rgba(250, 238, 200, 0)');
     ctx.fillStyle = white;
     ctx.beginPath(); ctx.ellipse(0, 0, r * 1.5, r * 1.15, .4, 0, 2 * Math.PI); ctx.fill();
     const yolk = ctx.createRadialGradient(-r * .2, -r * .25, r * .05, 0, 0, r * .75);
-    yolk.addColorStop(0, `rgba(255, 214, 80, ${.95 - frame.smear * .45})`); yolk.addColorStop(.7, `rgba(236, 150, 20, ${.9 - frame.smear * .45})`);
+    yolk.addColorStop(0, `rgba(255, 214, 80, ${.95 - frame.smear * .3})`); yolk.addColorStop(.7, `rgba(236, 150, 20, ${.9 - frame.smear * .3})`);
     yolk.addColorStop(1, 'rgba(220, 130, 10, 0)');
     ctx.fillStyle = yolk;
     ctx.beginPath(); ctx.ellipse(0, 0, r * .75, r * .62, 0, 0, 2 * Math.PI); ctx.fill();
@@ -168,17 +202,47 @@ function createSplashLayer() {
   };
 }
 
+// The loads riding in the player's vehicle, mounted on its model. `car` is the player's car model (null takes the loads
+// off), `part` the trade part's state and `deck` the drawn flatbed's deck, when the flatbed is drawn: the work vehicle's
+// view hides the car's model while it draws the truck, so the flatbed's loads stand on the truck itself.
+export function createRidingLoads() {
+  const group = new THREE.Group(); group.name = 'radio-trade-riding';
+  const kit = makeKit(), drawn = new Map(), backs = new WeakMap();
+  let mountedOn = null;
+  const detach = () => { if (mountedOn) { mountedOn.remove(group); mountedOn = null; } };
+  return {
+    group,
+    update(car, part, deck = null) {
+      const mount = !car ? null : part?.vehicle === 'flatbed' ? deck?.object ?? null : car;
+      const riding = mount && part?.on === true && part.vehicle ? part.loads.filter(load => load.riding === part.vehicle) : [];
+      if (!riding.length) { detach(); return; }
+      if (mountedOn !== mount) { detach(); mount.add(group); mountedOn = mount; }
+      if (part.vehicle === 'car' && !backs.has(car)) backs.set(car, carBack(car));
+      const back = part.vehicle === 'car' ? backs.get(car) : null, seen = new Set();
+      riding.forEach((load, index) => {
+        const look = load.good + '/' + (load.eggs ?? '') + '/' + (load.stained ?? 0);
+        let entry = drawn.get(load.id);
+        if (entry?.look !== look) {
+          if (entry) group.remove(entry.model);
+          entry = {look, model: kit.models[load.good](load)};
+          drawn.set(load.id, entry); group.add(entry.model);
+        }
+        const at = back ?? bedSlot(index, deck.box);
+        entry.model.position.set(at.x, at.y, at.z);
+        seen.add(load.id);
+      });
+      for (const [id, entry] of drawn) if (!seen.has(id)) { group.remove(entry.model); drawn.delete(id); }
+    },
+    dispose() { detach(); group.clear(); drawn.clear(); kit.dispose(); },
+  };
+}
+
 export function createTradeLoadsView() {
-  const group = new THREE.Group(); group.name = 'radio-trade-loads';
+  const group = new THREE.Group(); group.name = 'radio-trade-loads-on-the-ground';
   const kit = makeKit(), splash = createSplashLayer();
-  // Each load's model, kept while the load looks the same (its eggs and stains); moved every frame.
+  // Each load's model, kept while the load looks the same (its eggs and stains).
   const drawn = new Map();
   const ground = (x, z, shift) => scablandsSurfaceHeightAt(x, z) + (shift?.(x, z) ?? 0);
-  function place(model, frame, local, shift) {
-    const cos = Math.cos(frame.yaw), sin = Math.sin(frame.yaw);
-    model.position.set(frame.x + local.x * cos + local.z * sin, ground(frame.x, frame.z, shift) + local.y, frame.z - local.x * sin + local.z * cos);
-    model.rotation.y = frame.yaw;
-  }
   return {
     group,
     update(worldJob, here, seconds, shift) {
@@ -186,10 +250,9 @@ export function createTradeLoadsView() {
       group.visible = part?.on === true;
       splash.update(part?.on && part.driving ? eggSplashFrame(part.splash) : null);
       if (!group.visible) return;
-      const seen = new Set(), counts = {car: 0, flatbed: 0};
+      const seen = new Set();
       for (const load of part.loads) {
-        const riding = load.riding !== null;
-        if (riding && (load.riding !== part.vehicle || !part.pose)) continue;
+        if (load.riding !== null || !load.at) continue;
         const look = load.good + '/' + (load.eggs ?? '') + '/' + (load.stained ?? 0);
         let entry = drawn.get(load.id);
         if (entry?.look !== look) {
@@ -201,8 +264,8 @@ export function createTradeLoadsView() {
           group.add(model);
         }
         seen.add(load.id);
-        if (!riding) place(entry.model, {x: load.at.x, z: load.at.z, yaw: load.at.yaw ?? 0}, {x: 0, y: 0, z: 0}, shift);
-        else place(entry.model, part.pose, load.riding === 'car' ? CAR_ROOF : bedSlot(counts[load.riding]++), shift);
+        entry.model.position.set(load.at.x, ground(load.at.x, load.at.z, shift), load.at.z);
+        entry.model.rotation.y = load.at.yaw ?? 0;
       }
       for (const [id, entry] of drawn) if (!seen.has(id)) { group.remove(entry.model); drawn.delete(id); }
     },
