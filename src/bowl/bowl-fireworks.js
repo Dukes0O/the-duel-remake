@@ -12,9 +12,8 @@ export const FIREWORKS = Object.freeze({
   lift: 5,
 });
 const STARS = 56, TRAIL = 3;
-// Sounds the game already has, until the Show Night sound card records the fireworks' own: the crowd once, then one
-// thump for every shell that bursts.
-export const FIREWORK_CUES = Object.freeze({crowd: 'bowl.secret.cheer', burst: 'bowl.launcher.fire'});
+// The crowd once, then one bang for every shell that bursts.
+export const FIREWORK_CUES = Object.freeze({crowd: 'bowl.firework.crowd', burst: 'bowl.firework.burst'});
 
 // Call once a frame; it plays each burst's cue as the burst happens, and nothing while the clock stands still.
 export function createFireworksSound(play) {

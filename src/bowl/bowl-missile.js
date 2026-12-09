@@ -24,8 +24,9 @@ export const MISSILE_RULES = Object.freeze({
   fov: 55,
 });
 // Sounds the game already has, until the Show Night sound card records the missile's own.
-export const MISSILE_CUES = Object.freeze({sight: 'bowl.card.open', seek: 'bowl.secret.armed', lock: 'bowl.race.lights',
-  fire: 'bowl.launcher.fire', hit: 'bowl.rex.burst', miss: 'bowl.rex.throw.land', loaded: 'bowl.launcher.fill'});
+export const MISSILE_CUES = Object.freeze({sight: 'bowl.missile.sight', seek: 'bowl.missile.seek', lock: 'bowl.missile.lock',
+  fire: 'bowl.missile.fire', fly: 'bowl.missile.fly', hit: 'bowl.missile.hit', miss: 'bowl.missile.miss',
+  loaded: 'bowl.missile.loaded'});
 
 const clamp = (value, least, most) => Math.max(least, Math.min(most, Number.isFinite(value) ? value : 0));
 const newMissile = shots => ({sight: false, yaw: 0, pitch: 0, target: null, progress: 0, locked: false, load: 0, shots,
@@ -128,6 +129,7 @@ function fire(duel, night, missile, from, direction) {
     asked: false, dodged: null, s: duel.state.s};
   Object.assign(missile, {load: MISSILE_RULES.loadSeconds, target: null, progress: 0, locked: false});
   emit(duel, 'fire', {from: start, at: night.clock, to: target == null ? null : night.event.rivals[target].id});
+  duel.emit({bowlMissileCue: MISSILE_CUES.fly}); // the round's own rush through the air
 }
 
 // Turns a unit direction towards another by at most `most` radians.

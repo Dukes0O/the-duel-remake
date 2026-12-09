@@ -14,6 +14,7 @@ import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: th
 import {createBowlSightHud} from './bowl-sight-hud.js';
 import {createBowlReplayHud} from './bowl-replay-hud.js';
 import {FIREWORKS, createFireworksSound, fireworksSince} from './bowl-fireworks.js';
+import {createTowDragSound} from './bowl-tow.js';
 import {BOWL_RIVALS} from './bowl-rivals.js';
 import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlLessonInstruction, bowlLessonReason, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTowControlLine, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
 import {helpBindingName, promptControlOptions} from '../controls-help.js';
@@ -29,6 +30,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   const renderSight = createBowlSightHud(ui.stage); // BOWL-MISSILE
   const renderReplay = createBowlReplayHud(ui.stage); // BOWL-REPLAY
   const soundFireworks = createFireworksSound(id => app._showNightCue?.(id)); // BOWL-FIREWORKS
+  const soundTowDrag = createTowDragSound(id => app._showNightCue?.(id)); // BOWL-SOUND
   const turns = createTurnScreens({app, escapeHTML, eventGuide});
   const say = text => `<p>${escapeHTML(text)}</p>`;
   // A card shows Big Mo's line for what just happened, whatever he is still saying aloud.
@@ -325,6 +327,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       renderSight(state);
       renderReplay(state);
       soundFireworks(state, app.turnShowView?.());
+      soundTowDrag(state);
     },
     // A Show Night button. Returns true when it was one.
     handle(target) {

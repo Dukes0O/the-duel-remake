@@ -345,7 +345,7 @@ export class App {
         this._bowl.recordSecret(state, secret.kind);
         this._showNightCue('bowl.secret.cheer');
       }
-      for (const message of [secret, event.bowlSecretStart, event.bowlSecretArmed, event.bowlTrickLate, event.bowlSecretHint])
+      for (const message of [secret, event.bowlSecretStart, event.bowlSecretArmed, event.bowlTrickLate, event.bowlSecretHint, event.bowlTrickGo])
         if (message?.cue) this._showNightCue(message.cue);
       if(event.bowlTrick)for(const cue of event.bowlTrick.cues)this._showNightCue(cue);
       if(event.bowlEventResult)this._showNightCue(event.cue);

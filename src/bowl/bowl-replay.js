@@ -9,8 +9,8 @@ export const REPLAY_RULES = Object.freeze({
   behind: 4, up: 1, shortFlight: .8, side: 14, sideUp: 4, floor: 3.2,
 });
 // Sounds the game already has (the missile's own launch and blast among them), until the sound card records the replay's.
-export const REPLAY_CUES = Object.freeze({start: 'bowl.card.open', fire: 'bowl.launcher.fire', hit: 'bowl.rex.burst',
-  end: 'bowl.secret.cheer'});
+export const REPLAY_CUES = Object.freeze({start: 'bowl.replay.start', fire: 'bowl.missile.fire', hit: 'bowl.missile.hit',
+  end: 'bowl.replay.end'});
 
 // ---- The rule -------------------------------------------------------------
 

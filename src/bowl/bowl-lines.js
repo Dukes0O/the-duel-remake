@@ -10,6 +10,12 @@
 import {SECRETS} from './bowl-secrets.js';
 
 export const BOWL_SOUND_CUES = Object.freeze({
+  // BOWL-SOUND, insane mode: the tow, the missile, the replay of a hit and the fireworks; then BOWL-REX-3's.
+  ...Object.fromEntries(['tow.fire', 'tow.bite', 'tow.drag', 'tow.snap', 'tow.letgo', 'tow.bonus', 'crowd.delivered',
+    'missile.sight', 'missile.seek', 'missile.lock', 'missile.fire', 'missile.fly', 'missile.hit', 'missile.miss',
+    'missile.loaded', 'replay.start', 'replay.end', 'firework.burst', 'firework.crowd', 'rex.eyes.aim', 'rex.eyes.lock',
+    'rex.beam', 'rex.beam.over', 'rex.bomb.hatch', 'rex.bomb.launch', 'rex.bomb.whistle', 'rex.bomb.land',
+    'rex.bomb.tick', 'rex.bomb.burst', 'rex.stagger'].map(name => [`bowl.${name}`, `bowl.${name}`])),
   // BOWL-REX-FIGHT and BOWL-REX-2: the Scrapasaurus (src/bowl/bowl-rex.js REX_CUES).
   'bowl.rex.roar': 'bowl.rex.roar',             // it rears up and its chest glows: fire is coming (the tell)
   'bowl.rex.fire': 'bowl.rex.fire',    // the fire comes out, into the cone drawn on the floor

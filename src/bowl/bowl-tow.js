@@ -18,9 +18,21 @@ export const TOW_RULES = Object.freeze({
   bonusScrap: 300,
 });
 
-// Sounds the game already has, until the Show Night sound card records the tow's own.
-export const TOW_CUES = Object.freeze({fire: 'bowl.hook.fire', bite: 'bowl.hook.bite', snap: 'bowl.hook.jerk',
-  letgo: 'bowl.hook.letgo', delivered: 'bowl.secret.cheer', bonus: 'bowl.purse'});
+export const TOW_CUES = Object.freeze({fire: 'bowl.tow.fire', bite: 'bowl.tow.bite', snap: 'bowl.tow.snap',
+  letgo: 'bowl.tow.letgo', delivered: 'bowl.crowd.delivered', bonus: 'bowl.tow.bonus', drag: 'bowl.tow.drag'});
+
+// The scrape of the thing on the cable, once every 1.8 seconds while it is being dragged along. Call once a frame.
+export function createTowDragSound(play) {
+  let next = 0, last = null;
+  return state => {
+    const tow = state?.bowlTow, thing = tow?.phase === 'towing' ? tow.things[tow.id] : null;
+    const clock = state?.bowlNight?.clock ?? 0;
+    const moving = !!thing && !!last && last.id === tow.id && Math.hypot(thing.x - last.x, thing.z - last.z) > .02;
+    last = thing ? {id: tow.id, x: thing.x, z: thing.z} : null;
+    if (!thing) next = 0;
+    else if (moving && !state.paused && (clock >= next || next - clock > 2)) { play(TOW_CUES.drag); next = clock + 1.8; }
+  };
+}
 
 const newTow = () => ({phase: 'idle', held: false, id: null, kind: null, time: 0, length: TOW_LENGTH,
   trail: [], snag: 0, rest: 0, tip: null, origin: null, things: {}, delivered: [], capMph: null, pullIn: false});

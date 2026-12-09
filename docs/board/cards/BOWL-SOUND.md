@@ -95,3 +95,18 @@ all of which were made after P4. The hash and its expected value are unchanged, 
 **28 November 2026:** set back to ready (it was idle, holding the `sound-bank` lock). Still owed: BOWL-REX-3's eleven cues when it
 merges, the `bowl.trick.go` hook and the by-ear lines in the final drive (95 cues merged 21 November). HOME-SOUND takes
 the lock meanwhile.
+
+## Built on 8 December 2026 (Claude, with Show Night round 3)
+
+Thirty more cues play recordings of their own, cut by `tools/audio/build-bowl-sound.mjs` from CC0 recordings already in
+the library: the tow's (fire, bite, drag, snap, let go, bonus, the crowd at a delivery), the missile's (sight, seek,
+lock, fire, fly, hit, miss, loaded), the replay's start and end, the fireworks' bang and crowd, and BOWL-REX-3's eleven.
+`bowl.trick.go` now plays (`src/app.js`). The seek is one low beep and the lock three quick high ones. The takes were
+chosen by their measurements and by the recordings' names, not by ear.
+
+**Still owed on this card:** the listening. Claude, or whoever drives each night with sound on, writes one line here for
+each cue changed after listening.
+
+**Changed assertion (8 December 2026):** `tools/test-bowl-rex.mjs` pinned that BOWL-REX-3's events play nothing "until
+BOWL-SOUND records it". This card records them, so the check now asks that each event has a cue of its own, shared with
+no other event; `tools/test-bowl-sound.mjs` checks that each such cue plays its own recording.
