@@ -213,9 +213,39 @@ they were. All of it is in. The test driver's three laps take the same time with
 
 ### Checks and results (round 3)
 
-Status: checks running. With `integration/wasteland` at `dfe8c1608` merged in: the four guards pass (4 of 4),
-`npm run build` passes, `tools/test-circuit-skylark.mjs` passes 11 of 11, the reference laps pass (425 checks) and
-`tools/test-circuits.mjs` passes. The lane tier, the sheet and its review follow.
+**Status: ready to merge.** All on `ea9b924d8`, with `integration/wasteland` at `f43331503` merged in (it already
+holds rounds 1 and 2).
+
+- **Lane tier** (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`): 216 suites picked, 213 pass.
+  The three that fail need Kyle's laptop and fail before they check anything, as in round 2: `test-full-check`
+  (`spawnSync pwsh ENOENT`), `test-salt-flats-art` (Blender at its Windows path) and `test-salt-flats` (the art library
+  at its Windows path). Among the 213: `test-circuit-skylark`, `test-circuits` (the hand-run check), `test-course-kit`,
+  `test-feature-flags`, `test-preview-launcher`, `test-track-kits` (Skylark's 2,987 drawn placements validated),
+  `test-track-script`, `test-reference-laps`, `test-circuit-ardennes`, `test-circuit-eifel`, `test-circuit-ground`,
+  `test-pit-lane`, `test-vegetation-cells` and `test-world-composition`.
+- **The four guards** (`node tools/run-tests.mjs --jobs 4 --filter core --filter test-replays --filter
+  test-combat-replays --filter test-world-composition`): 4 of 4 pass. Every existing course replays byte for byte the
+  same, and no world signature was made again.
+- **Left to the night by the tier, run by hand on the same head:** `test-circuit-layouts` 19 of 19 (it found the
+  reverse fault above, and passes with the fix), `test-terrain` passes, `test-grand-prix-existing` passes (11,774
+  checks), `test-opponents` passes (404 checks across 31 courses). Left to the night, not run here and unrelated to
+  this card's files: `test-convoy-tanker-art`, `test-first-person-cloth`, `test-first-person-polish`,
+  `test-rustwall-p2`.
+- `npm run build`: passes.
+- `tools/test-circuit-skylark.mjs`: 12 of 12. A child's pace on Easy: 346.1 s (118.1, 114.0, 114.0), no crash, no
+  reset, never off the road or in the air. The test driver: 237.8 s, best lap 77.2 s, flights over The Brow 0.53 s
+  and Mast Rise 0.48 s. All the same as rounds 1 and 2.
+- Reference laps (`tools/test-reference-laps.mjs`): 425 checks pass; Skylark's lap did not need building again.
+- Field check (`LINE_SKILL=.95 node tools/test-circuit-skylark.mjs --pace easy|medium|hard`, six seeded eight-car
+  races a level): passes at every level. Every car finishes, and no computer car crashes on its own. Contacts between
+  cars: Easy 0, Medium 0, Hard 4, the same as round 2. It ran on `c40a6cff9`, before the `roadClear` fix, which does
+  not change the forward course: every far piece stands and the course's boxes are the same (tested).
+- Browser scenario `circuit-skylark-views`: passes, 4 pictures, 0 warnings, 0 errors, the first lap clean in 87.9 s.
+  The sheet `docs/board/looks/wheel-courses/round-3.jpg` was published by the harness with `SKYLARK_LOOK_ROUND=3` on
+  `c40a6cff9` (the forward world is unchanged since), with `round-3-review.md` beside it.
+- Cost: 2,630 kit rows (Ardennes Forest has 2,232) and up to 307 obstacles in one contact query, 139 on average
+  (Ardennes Forest 820 and 471, Kogane Pass 755 and 484). A far wall piece beyond 160 m is drawn with the kit's own
+  low-detail model (146 triangles).
 
 ## Left for later cards
 
