@@ -34,18 +34,26 @@ before; `tools/test-day-4.mjs` passes and a new case checks it.
 
 ## Checks
 
-On this branch with current `origin/integration/wasteland` merged in:
+On this branch with `origin/integration/wasteland` at cfb88a249 merged in (the only conflict was the run log, where
+integration's trimming and both sides' new lines were kept):
 
 - `tools/test-day-3.mjs` with four new cases: the leave route (off the deck, past a bank on its open side, out of the
   road, each to its own spot, Day 4's riders unchanged); a knocked rider on the deck charging three times on Medium for
   45 armour and then stopping out of the road and off the deck; a car at 30 armour wrecked by a rider's charges on
   Medium, held where it stopped through the wrecked talk, banked with armour 0 and the wrecked mark; a car dropped into
   the river channel offered R, put back 20 m behind Bess with its armour as it was.
-- `tools/test-day-3-mesa.mjs`, `tools/test-day-4.mjs`, `tools/test-run-gas.mjs`, `tools/test-run-gas-medium.mjs`,
-  `tools/test-everburn-job4.mjs` (the gas riders' other users), `tools/test-night-1.mjs` (the shared recover key),
-  `tools/test-input-contexts.mjs`, `tools/test-controls-help.mjs`, `tools/test-prompt-names.mjs`,
-  `tools/test-onfoot-hints.mjs`, the Everburn play-fix suites and `tools/test-scablands-map.mjs`.
-- The four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`) and `npm run build`.
+- `tools/test-day-3-mesa.mjs`, `tools/test-day-4.mjs`, `tools/test-run-gas.mjs`, `tools/test-everburn-job4.mjs` (the
+  gas riders' other users), `tools/test-night-1.mjs` and `tools/test-night-1-easy.mjs` (the shared recover key),
+  `tools/test-input-contexts.mjs` and `tools/test-controls-help.mjs`, after the merge; before it also
+  `tools/test-prompt-names.mjs`, `tools/test-onfoot-hints.mjs`, the Everburn play-fix suites and
+  `tools/test-scablands-map.mjs`.
+- The four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`) and `npm run build`, after
+  the merge.
+- `tools/test-run-gas-medium.mjs` is a night suite (about an hour). Before the merge it was stopped by the session's
+  half-hour limit after seven of its cases, every one 10 of 10 brought home: the fighting driver on the long road
+  (Watching, Raiding, Hunting, War party) and on the boneyard road (Watching, Raiding, Hunting). Only riders marked
+  `turnsOnCar`, which only Day 3's roads make, take the new paths, so the gas run's riders behave as before. A full run
+  on this card's commit was still going at the hand-back; the night check runs it.
 - Driven headless through the real App with a simple autopilot (follow Bess, ram riders, burn the banks with the
   flamethrower, press R when the line offers it), toll refused: on Easy, fighting the riders on the approach and on the
   deck, Bess reached the far bank both times and every rider ended 68 to 88 m out of the road; on Medium from a car at
