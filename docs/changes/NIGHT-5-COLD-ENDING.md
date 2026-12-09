@@ -86,6 +86,11 @@ which also keeps it behind the result card). Tests: `tools/test-night-5-last.mjs
 picture and card, not on the cold night) and `tools/test-everburn-job4.mjs` (the ash shows only while the hearth has no fire). Sheet and review:
 `docs/board/looks/night-5-cold-ending/round-5.jpg` and `round-5-review.md`. The look judge's laptop session was not reachable from here. After round 5: the four guards (core 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65), `test-night-5-last`, `test-night-5`, `test-ember-pot`, `test-everburn-job4`, `test-scablands-scene`, `test-browser-scenarios`, `test-forge-hold-camera` (11 of 11) and `npm run build` pass.
 
+**Closed by the look judge, 9 December 2026.** Round 5 passes and this card closes. Left for one small card
+(`docs/board/cards/NIGHT-5-COLD-ENDING-LOOKS.md`, no new round here): the smoke over the dead hearth should be a thin, soft, grey wisp and the ash a
+low grey heap with dark coals; the pot on "The cold town" card should be whole in the frame beside Auntie; and "A cold night" should be lit as
+the grey dawn the director picked, not midday. These are looks and do not hold the merge.
+
 **Checks**, with `origin/integration/wasteland` merged in at 3810e9c70 (docs only since the last merge):
 
 - The four guards: all pass. Core 804 checks, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65.
