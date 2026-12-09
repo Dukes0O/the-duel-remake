@@ -375,4 +375,5 @@
 - 8 December 2026, 22:13: WALL-DRESS-LOOK closed: the Rat's jacket is one patched-canvas cloth with seams, pockets and turned edges, and the tag and goggles read, behind under-the-wall.
 - 8 December 2026, 22:13: WASH-SAND-SEEN-ALWAYS closed: the Wash's sand, ruts and wreck are drawn whenever the land is, the firm road reaches the drawn road's edge, and Night 1's boneyard sheet starts at 65 m so the careful driver is never costed.
 - 8 December 2026, 22:13: DAY-3-PACE closed: Day 3's two empty roads get shorter and an Ash scout decides the road home (design on docs/story/day-3-pace.md); its build card DAY-3-SCOUT is on the board.
+- 9 December 2026, 07:31: DAY-3-BRIDGE-FIGHT closed: Day 3's riders leave the road when their run is over, a lost car gets the recover key, and a wreck can happen and reads as one, behind story-day-3 (design on docs/story/day-3-bridge-fight.md).
 - 9 December 2026: FIRST-CUT-PLAY round 2: Day 4 played by hand to the end of the raid (Easy in the chapter, Medium in the raid trial), no code mended; three cards: DAY-4-RAID-STALLS, DAY-4-SHIPS, DAY-4-SCREENS (sheet docs/board/looks/first-cut-play/round-2.jpg).

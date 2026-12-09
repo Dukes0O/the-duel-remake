@@ -7,6 +7,7 @@ import {feudOf} from './open-record.js';
 import {FEUD_WORDS, SITES} from './register.js';
 import {RADIO_MARK} from './content/radio-hill-voice-places.js';
 import {CHECKPOINTS, ROAD_GROUPS} from './content/checkpoints.js';
+import {TRADE} from './content/trade-goods.js';
 
 export const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const TIN_TOWN_CLEARANCE = 1200;
@@ -72,11 +73,14 @@ export function mastheadWatches(checkpoint, world) {
 }
 
 const feudRank = (world, group) => Math.max(0, FEUD_WORDS.indexOf(feudOf(world, group)));
-export function arrivalChance(checkpoint, world, camps) {
+// RADIO-GOODS: a box of parts aboard makes a checkpoint of the Road Rats a tenth likelier to bring somebody, and no
+// other group's.
+export function arrivalChance(checkpoint, world, camps, {partsAboard = false} = {}) {
   const {position, feud, chance} = checkpoint;
   const weighted = chance + (feud ? .10 * feudRank(world, feud) : 0) + .03 * world.ledger.roadWord
     - (towerSees(world, position) ? .15 : 0) - (mastheadWatches(checkpoint, world) ? .15 : 0) - (camps.some(camp => gap(position, camp.position) <= 2000) ? .10 : 0);
-  return Math.max(.05, Math.min(.75, weighted));
+  const smelt = partsAboard && feud === 'road-rats' ? weighted * TRADE.partsDraw : weighted;
+  return Math.max(.05, Math.min(.75, smelt));
 }
 
 const RIDER_CAR_WEIGHTS = [[45, 35, 15, 5], [30, 40, 20, 10], [20, 35, 30, 15], [10, 30, 35, 25]];
@@ -88,11 +92,11 @@ function weightedIndex(weights, draw, name) {
   return weights.findIndex(weight => draw(name, (below += weight) / total));
 }
 
-export function drawCheckpoint(checkpoint, world, crossing, {difficulty, camps = friendlyCamps(world)} = {}) {
+export function drawCheckpoint(checkpoint, world, crossing, {difficulty, camps = friendlyCamps(world), partsAboard = false} = {}) {
   const first = Object.values(world.open.crossings).every(count => count === 0);
   const subject = {draw: 'checkpoint/' + checkpoint.id + '/crossing-' + crossing};
   const draw = (name, chance) => isTrue({fact: 'draw', name, chance}, world, subject);
-  if (!draw('arrival', first ? 1 : arrivalChance(checkpoint, world, camps))) return null;
+  if (!draw('arrival', first ? 1 : arrivalChance(checkpoint, world, camps, {partsAboard}))) return null;
   const who = checkpoint.who.filter(row => !row.needs || isTrue(row.needs, world));
   const {group} = who[weightedIndex(who.map(row => row.weight), draw, 'group')];
   const {intent, bait} = ROAD_GROUPS[group], feud = feudRank(world, group);
