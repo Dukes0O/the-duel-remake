@@ -7,7 +7,8 @@ tasks:
     owner: "claude"
     lane: "SIM"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/CAREER-IMPORT-TOWNS"
     needs: [SAVE-COPY-FILES]
     locks: [career-storage]
     details: "docs/board/cards/CAREER-IMPORT-TOWNS.md"
@@ -236,7 +237,7 @@ tasks:
     lane: "FINISH"
     size: "M"
     status: "backlog"
-    needs: [EIFEL-CROWN-C3]
+    needs: [EIFEL-CROWN-C3, WHEEL-COURSES]
     locks: []
     details: "docs/board/cards/EIFEL-CROWN-C6.md"
 
@@ -256,7 +257,7 @@ tasks:
     lane: "OPS"
     size: "S"
     status: "ready"
-    needs: []
+    needs: [WHEEL-COURSES]
     locks: [release]
     details: "docs/board/cards/KOGANE-PASS-C7.md"
 
@@ -266,7 +267,7 @@ tasks:
     lane: "OPS"
     size: "S"
     status: "backlog"
-    needs: []
+    needs: [CAR-RECIPE]
     locks: [release]
     details: "docs/board/cards/NISSAN-SKYLINE-GTR-R34-V7.md"
 
@@ -426,10 +427,11 @@ tasks:
 
   - id: BOWL-SOUND
     title: "Bowl: every other new cue chosen and listened to"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "AUDIO"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Insane mode, on branch lane/BOWL-SOUND"
     waiting_on: "claude"
     needs: [BOWL-WALLS, BOWL-TRICKS, BOWL-OUT-SIM, BOWL-WEAPONS, BOWL-REX-2, BOWL-JUMP-EVENTS, BOWL-NIGHTS, BOWL-SOUND-CRUSH, BOWL-NIGHT-4, BOWL-FREESTYLE-NIGHTS]
     locks: [sound-bank]
@@ -442,43 +444,64 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "backlog"
-    waiting_on: "kyle"
-    needs: [BOWL-FINISH, BOWL-TOW, BOWL-MISSILE, BOWL-REPLAY, BOWL-SHOW-3-LOOK]
+    needs: [BOWL-INSANE-MODE, BOWL-TOW, BOWL-MISSILE, BOWL-REPLAY, BOWL-FIREWORKS, BOWL-SHOW-3-LOOK]
     locks: []
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-SHOW-3.md"
 
+  - id: BOWL-INSANE-MODE
+    title: "Show Night's insane mode: one switch on the Show Night screen, remembered for each player, that the round 3 parts ask"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Insane mode, on branch lane/BOWL-INSANE-MODE"
+    needs: []
+    locks: [bowl-night, save-shape]
+    flag: "bowl-insane"
+    details: "docs/board/cards/BOWL-INSANE-MODE.md"
+
+  - id: BOWL-FIREWORKS
+    title: "Show Night's insane mode: fireworks over the Bowl after a won night"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    needs: [BOWL-INSANE-MODE]
+    locks: [bowl-night]
+    flag: "bowl-insane"
+    details: "docs/board/cards/BOWL-FIREWORKS.md"
+
   - id: BOWL-TOW
     title: "Bowl: the tow hook for every truck, the crowd ramp, delivery to the crowd and its bonus, rivals on the terraces"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "SIM"
     size: "L"
     status: "backlog"
-    waiting_on: "kyle"
-    needs: [BOWL-FINISH]
+    needs: [BOWL-INSANE-MODE]
     locks: [bowl-night, bowl-rivals, bowl-floor, save-shape]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-TOW.md"
 
   - id: BOWL-MISSILE
     title: "Bowl: a missile aimed through a sight with the mouse, a lock, a flight across the arena and a hit"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "SIM"
     size: "L"
     status: "backlog"
-    waiting_on: "kyle"
-    needs: [BOWL-FINISH]
+    needs: [BOWL-INSANE-MODE]
     locks: [bowl-night, bowl-rivals]
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-MISSILE.md"
 
   - id: BOWL-REPLAY
     title: "Bowl: the replay of a missile hit, the camera following the missile half way and then watching from there"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "UI"
     size: "M"
     status: "backlog"
-    waiting_on: "kyle"
     needs: [BOWL-MISSILE]
     locks: [bowl-night]
     flag: "titan-bowl"
@@ -486,11 +509,10 @@ tasks:
 
   - id: BOWL-SHOW-3-LOOK
     title: "Bowl: the crowd ramp, towed things in the crowd, the missile and its sight drawn, and every round 3 cue listened to"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "ART"
     size: "M"
     status: "backlog"
-    waiting_on: "kyle"
     needs: [BOWL-TOW, BOWL-MISSILE]
     locks: []
     flag: "titan-bowl"
@@ -530,7 +552,7 @@ tasks:
     lane: "UI"
     size: "S"
     status: "ready"
-    needs: []
+    needs: [CAR-RECIPE]
     locks: []
     details: "docs/board/cards/SKIN-WASTE.md"
 
@@ -572,17 +594,29 @@ tasks:
     owner: "claude-cloud"
     lane: "UI"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Rain, on branch cloud/FAR-RAIN"
     needs: ["TUNNEL-TRIAL"]
     locks: []
     details: "docs/board/cards/FAR-RAIN.md"
 
+  - id: FAR-RAIN-LAPTOP-LOOK
+    title: "Rain on the laptop: frame time, colours and the first minute"
+    owner: "claude"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: ["FAR-RAIN"]
+    locks: []
+    details: "docs/board/cards/FAR-RAIN-LAPTOP-LOOK.md"
+
   - id: FAR-REGION
     title: "The Far Side: a new region through the tunnel"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "SIM"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line The Far Side, on branch cloud/FAR-REGION"
     needs: ["MACHINE-BORER"]
     locks: []
     details: "docs/board/cards/FAR-REGION.md"
@@ -716,11 +750,12 @@ tasks:
   # Left over from WALL-KEPT-LOOK (closed 8 December 2026).
   - id: WALL-DRESS-LOOK
     title: "Ratchet: the work jacket and the hung tag drawn on him"
-    owner: "claude"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-DRESS-LOOK"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -728,11 +763,12 @@ tasks:
 
   - id: WALL-ASKS-LOOK
     title: "Ratchet: Spanner drawn as herself, Dunk's chair with a back and a standing lamp, Sump seated in a pen with wire"
-    owner: "claude"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-ASKS-LOOK"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -1045,7 +1081,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-CARRY-VALVE-LAMP"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
@@ -1058,7 +1095,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/CREW-BOOT-SOLES"
     needs: []
     locks: ["crew-rig"]
     details: "docs/board/cards/CREW-BOOT-SOLES.md"
@@ -1071,7 +1109,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/NIGHT-2-OUTLINES-RECUT"
     needs: []
     locks: []
     details: "docs/board/cards/NIGHT-2-OUTLINES-RECUT.md"
@@ -1084,7 +1123,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-MOTION-HOME-SHEET"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-MOTION-HOME-SHEET.md"
@@ -1149,7 +1189,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: []
+    needs: [CAR-RECIPE]
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
 
@@ -1160,7 +1200,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/PEOPLE-STUDIES-RETIRE"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-STUDIES-RETIRE.md"
@@ -1172,7 +1213,8 @@ tasks:
     cloud: "no"
     lane: "RENDER"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/ARMOR-KIT-NO-BOXES"
     needs: []
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
@@ -1184,7 +1226,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Town parts, on branch lane/TOWN-PARTS-REHOME"
     needs: []
     locks: []
     details: "docs/board/cards/TOWN-PARTS-REHOME.md"
@@ -1196,7 +1239,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Town parts, on branch lane/TOWN-SWITCH-SPLIT"
     needs: []
     locks: []
     details: "docs/board/cards/TOWN-SWITCH-SPLIT.md"
@@ -1208,7 +1252,8 @@ tasks:
     cloud: "yes"
     lane: "DESIGN"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/DOCS-STORY-CHECKS-TIDY"
     needs: []
     locks: []
     details: "docs/board/cards/DOCS-STORY-CHECKS-TIDY.md"
@@ -1220,7 +1265,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line Tools and saves, on branch lane/RELEASE-COVER-RULE-19"
     needs: []
     locks: []
     details: "docs/board/cards/RELEASE-COVER-RULE-19.md"
@@ -1232,7 +1278,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/RUNNER-RETIRE-OLD"
     needs: []
     locks: []
     details: "docs/board/cards/RUNNER-RETIRE-OLD.md"
@@ -1244,7 +1291,8 @@ tasks:
     cloud: "yes"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/P4-AUDIO-PIN-TODAY"
     needs: []
     locks: []
     details: "docs/board/cards/P4-AUDIO-PIN-TODAY.md"
@@ -1256,7 +1304,8 @@ tasks:
     cloud: "yes"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/JANITOR-RETIRED"
     needs: []
     locks: []
     details: "docs/board/cards/JANITOR-RETIRED.md"
@@ -1341,22 +1390,180 @@ tasks:
     cloud: "yes"
     lane: "DESIGN"
     size: "S"
-    status: "backlog"
-    needs: [RADIO-DESIGN]
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Show Night challenge, on branch cloud/SHOW-NIGHT-CHALLENGE"
+    needs: []
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE.md"
 
-  - id: RADIO-DESIGN
-    title: "The radio: trade and trouble in the open Scablands, a hold-out fight of growing waves, and marks that stay on the land (design and cards)"
+  # The radio's fifteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
+  # answers of 8 December. The first two wait until the director has taken the revised summary to Kyle.
+  - id: RADIO-GOODS
+    title: "The radio, trade 1: eggs, water, fuel and parts as loads carried in the car and on the flatbed"
     owner: "claude-cloud"
     cloud: "yes"
-    lane: "DESIGN"
+    lane: "SIM"
     size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/RADIO-DESIGN"
+    status: "backlog"
+    waiting_on: "kyle"
+    needs: []
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-GOODS.md"
+
+  - id: RADIO-WANTS
+    title: "The radio, trade 2: seven places that want different goods, wants that move, errands, and hearing who wants what"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODS]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-WANTS.md"
+
+  - id: RADIO-HOLDOUT-RULE
+    title: "The radio, fight 1: the hold-out's rule of growing waves, its pick-ups and the wrecker, measured on Easy"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    waiting_on: "kyle"
     needs: []
     locks: []
-    details: "docs/board/cards/RADIO-DESIGN.md"
+    details: "docs/board/cards/RADIO-HOLDOUT-RULE.md"
+
+  - id: RADIO-HOLDOUT-HOME
+    title: "The radio, fight 2: Home Ground's raids in waves, sooner and in more waves as the Road Rats' feud grows"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-HOLDOUT-RULE]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-HOLDOUT-HOME.md"
+
+  - id: RADIO-CALLS
+    title: "The radio, calls: a call about every 15 minutes from the first day, answered or not, and a hold-out at Dot's diner (first slice for Kyle)"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-WANTS, RADIO-HOLDOUT-HOME]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-CALLS.md"
+
+  - id: RADIO-CALLS-PLACES
+    title: "The radio, calls from the Glasshouse, Radio Hill, the Bus Ring, the ships and Old Tam"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-CALLS]
+    locks: []
+    details: "docs/board/cards/RADIO-CALLS-PLACES.md"
+
+  - id: RADIO-GOODWILL
+    title: "The radio, goodwill: good turns remembered, prices that fall step by step, first in line, and favours from Dot, Hetty, Marigold and Gasket"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-CALLS]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-GOODWILL.md"
+
+  - id: RADIO-FORGE-UPGRADES
+    title: "The radio, goodwill: Odessa fits sand tyres and new springs, faster on loose and rough ground with a steadier ember, open land only"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODWILL]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
+
+  - id: RADIO-ARCADE-TREAT
+    title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODWILL, ARCADE-CABINET-1]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
+
+  - id: RADIO-HOME-KEEPERS
+    title: "The radio, home: the people who moved in keep posts in a raid, so the ground holds with less of the player"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-HOLDOUT-HOME]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
+
+  - id: RADIO-HOME-TIMBER
+    title: "The radio, home: timber builds a braced gate, firing steps, the gatehouse and a tall tower that works the egg thrower"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-HOME-KEEPERS]
+    locks: [save-shape, sound-bank, walk-solids]
+    details: "docs/board/cards/RADIO-HOME-TIMBER.md"
+
+  - id: RADIO-LOOKOUT
+    title: "The radio, marks 1: build a lookout and a beacon by hand at a building spot, and name it"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-GOODS]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-LOOKOUT.md"
+
+  - id: RADIO-RIM
+    title: "The radio, marks 2: find the Rim, the cliff nearest Tin Town that a car climbs across the face, build there, and unroll the big map"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "backlog"
+    needs: [RADIO-LOOKOUT]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-RIM.md"
+
+  - id: RADIO-OUTPOST-MAST
+    title: "The radio, marks 3: an outpost to save at and a mast that brings farther places into reach"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-LOOKOUT]
+    locks: [save-shape, sound-bank]
+    details: "docs/board/cards/RADIO-OUTPOST-MAST.md"
+
+  - id: RADIO-MARKS-TROUBLE
+    title: "The radio, marks 4: riders round the player's marks, and the Road Rats at Home Ground's fence while the player is out"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "backlog"
+    needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST, RADIO-HOME-KEEPERS]
+    locks: [sound-bank]
+    details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
 
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
   - id: RETIRED-EVERBURN-REMOVE
@@ -1391,7 +1598,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/WASH-SAND-SEEN-ALWAYS"
     needs: []
     locks: []
     details: "docs/board/cards/WASH-SAND-SEEN-ALWAYS.md"
@@ -1404,7 +1612,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud) for Codex, since 8 December 2026, line Ground and walks, on branch cloud/RATCHET-WALKS-LEFT"
     needs: []
     locks: []
     flag: "under-the-wall"

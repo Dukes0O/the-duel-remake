@@ -11,9 +11,6 @@ of each day now goes into play and pictures.
 
 A hold stays until Kyle lifts it. Delete a line here when its work is done or Kyle has given the word.
 
-- **Show Night:** round 3 is held until Gratian has played the existing nights and Kyle gives the word. The hold
-  covers the building too (Kyle, 5 December 2026), no sooner than 12 December; it is then built as a mode of its own
-  that the player switches on (`BOWL-SHOW-3`).
 - **The story of choices:** Claude maps the choices and works a chapter in full, and Kyle reads the design before the
   mechanics and art are built.
 - **The Dig:** on hold pending Kyle's decision.
@@ -64,9 +61,7 @@ request, runs what it lists and the merge's checks, and merges. A fix round is b
   BOWL-SOUND, BOWL-FINISH, EVERBURN-FURNACE-LOOK.
 - **It needs a browser, a frame check or Windows:** QA-STANDING-BROWSER, QA-RESCUE-FINISH-FLAKY,
   QA-REVIEW-RUNUP-START, WILD-FRAMES, EARN-FRAMES, QA-FIRE-VIEW-FRAMES, QA-FACTORY-RECYCLE-JUNCTION and every release.
-- **A hold of Kyle's covers it** (the list above): Show Night round 3, the Everburn's jobs, the Dig,
-  the helicopter's story, and the 28 older story cards written for the town screen (Ships in the Sand's jobs, the
-  railway, the Sea Works, the Far Side, the Notice Board and the older town cards).
+- **A hold of Kyle's covers it** (the list above): the Dig and the helicopter's story.
 
 **The laptop sets the size of a wave, not the cloud.** Each finished card needs Claude's reading of the whole
 change, what it lists under "For Claude to run", the four guards, its own suites and the build, and at most two heavy
@@ -101,11 +96,66 @@ merging, so that Claude does not hold up the work. Fixed job lists, and items ma
 | 4 | The radio: trade and trouble in the open Scablands, a hold-out fight of growing waves, and marks that stay on the land | `RADIO-DESIGN`, then its build cards | Cloud session, design first; Kyle reads a short summary before the build |
 | 5 | The forest: the Far Side's green land, where timber for Home Ground comes from | Later | |
 
+**Every ready card whose groundwork exists (Kyle, 8 December 2026, later).** Kyle asked for every ready card to be
+built now, except the cards that rest on a recipe still being refined, which wait for it: the car cards wait for
+`CAR-RECIPE` (the Skyline, the Wasteland paints, the art pages) and the course cards for `WHEEL-COURSES` (Eifel Crown,
+Kogane Pass). Show Night round 3 is built now as insane mode. Each line is one session that works through its cards in
+order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `cloud/<CARD>` in the cloud), with
+`Status: ready to merge` at the top of its change note:
+
+| Line | Where | Cards, in order |
+| --- | --- | --- |
+| Insane mode | laptop | `BOWL-INSANE-MODE`, `BOWL-TOW`, `BOWL-MISSILE`, `BOWL-REPLAY`, `BOWL-FIREWORKS`, `BOWL-SHOW-3-LOOK`, `BOWL-SOUND` |
+| Clear-out (Codex's cards until Friday) | laptop | `P4-AUDIO-PIN-TODAY`, `JANITOR-RETIRED`, `PEOPLE-STUDIES-RETIRE`, `ARMOR-KIT-NO-BOXES`, `RUNNER-RETIRE-OLD` |
+| Town parts | laptop | `TOWN-PARTS-REHOME`, `TOWN-SWITCH-SPLIT`, then `TOWN-SCREEN-REMOVE` |
+| Tools and saves | laptop | `RELEASE-COVER-RULE-19`, `DOCS-STORY-CHECKS-TIDY`, `CAREER-IMPORT-TOWNS` |
+| People's motion | laptop | `NIGHT-2-OUTLINES-RECUT` first (`test-walk-solids` fails on integration until it merges), `CREW-BOOT-SOLES`, `PEOPLE-MOTION-HOME-SHEET`, `PEOPLE-CARRY-VALVE-LAMP` |
+| Car recipe | laptop | `CAR-RECIPE`, round by round |
+| First cut play | laptop | `FIRST-CUT-PLAY` |
+| Ground and walks | cloud | `WASH-SAND-SEEN-ALWAYS` (round 2, from Claude's answers), `RATCHET-WALKS-LEFT` |
+| Wheel courses | cloud | `WHEEL-COURSES`, round 3 (the far land) |
+| Ratchet looks | cloud | `WALL-DRESS-LOOK`, `WALL-ASKS-LOOK` |
+| Show Night challenge | cloud | `SHOW-NIGHT-CHALLENGE`: the design, then its build cards in backlog |
+| The Far Side | cloud | `FAR-REGION` |
+
+Rain's round 2 and the arcade cabinet's round 1 passed Claude's look and merge.
+
+**Overnight, 8 to 10 December 2026 (Kyle, 8 December, evening).** Kyle asked to build as much as possible until the
+quota resets on Thursday at 10 p.m. The 4 a.m. full check is skipped tonight; its next run is Thursday 10 December at
+4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
+free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
+
+| Role | Who | When it works |
+| --- | --- | --- |
+| Director | Claude's directing session, "Night one character/animation issues" | answers questions, judges looks and plays, gives each line its next card, keeps the board; works whenever a message reaches it |
+| Integration | the integration session | merges each hand-back and closes its card; checks every 30 to 45 minutes, and at once when a message reaches it |
+| Lines | one session for each line in the table above | build their cards in order, hand each one back, and go straight on to the next |
+| Alarm clock | a scheduled task on Haiku, every 30 minutes | builds nothing; messages integration when a branch is ready and not merged, the director when a branch stops or asks a question, and an idle line that still has an open card |
+| Session review | a scheduled task, once a day at 9 a.m. | finds finished Duel sessions and archives them, after unlinking each worktree's `node_modules` junction, and reports to the director |
+
+A laptop line that has to wait for a free heavy-job slot ends its turn, and the alarm clock wakes it within 30
+minutes to count again. When a card waits on something outside its line, the director sets `waiting_on` on the board,
+and the alarm clock leaves that line alone.
+
+**Waiting for Kyle:** reading the radio's one-page summary at the top of `docs/story/the-radio.md` before its build
+starts; the F40 and 959 photographs the car line lists, before any download; trying the arcade cabinet and Skylark
+Downs once Claude has played them.
+
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
 branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four
 guards, the laptop-only checks and the build on the result with current integration merged in. Then it merges,
 publishes and closes the card. A look or a play verdict goes to Claude, and a fault goes back to the lane that made it.
 Claude directs: the order, the designs, the verdicts and Kyle's questions.
+
+**Questions from a line.** A line never waits on a question. A cloud line writes it to
+`docs/board/questions/<CARD>.md` on its own branch (what needs deciding, the choices, the one it picked), pushes at
+once and carries on with its pick. A laptop line may message Claude's directing session instead. A line stops the card
+(`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. On each
+round, every 30 to 45 minutes, the integration session reads every branch's questions file and sends any new one to
+Claude. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
+messages the line too, because a cloud session that has gone idle reads nothing more until a message reaches it. The
+line then merges `origin/integration/wasteland`, follows the answer, and removes its questions file in its next
+commit. A question only Kyle can settle, Claude puts to Kyle.
 
 ## Story nights first (Kyle, 5 December 2026)
 
@@ -166,7 +216,7 @@ learnt.** Lines run side by side, because they are unrelated to each other.
 - A card with several parts (the OPEN-T cards) hands each part over as it passes and goes straight on to the next.
 - Claude checks and merges one line's hand-over at a time, so that a fault in one line does not hold another.
 
-Not in any line, because each waits for Kyle: Show Night round 3, Under the Wall
+Not in any line, because each waits for Kyle: Under the Wall
 slice 3, and the three storylines that need the join with the town.
 
 ## Who does what
