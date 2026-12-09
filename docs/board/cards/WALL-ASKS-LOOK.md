@@ -24,3 +24,7 @@ Sound: none.
 
 **Checks:** the pictures `spanner-counting-house`, `dunk-chair` and `sump-in-the-pen` retaken; a look sheet under
 `docs/board/looks/`; rule 23's small test set.
+
+**Claude answers, 8 December 2026.** Spanner's own body belongs to `PEOPLE-REBUILD-BORROWERS-7`, and no stopgap body
+is drawn here. This card draws Dunk's chair and lamp, seats Sump, gives the pen its wire and gate, and retakes
+`spanner-counting-house` to show where she stands today.
