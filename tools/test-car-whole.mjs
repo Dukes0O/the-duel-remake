@@ -30,7 +30,6 @@ const REAL = {
 const TOLERANCE = { length: .01, width: .015, height: .02, wheelbase: .01, track: .02, diameter: .03 };
 // Cars still drawn to an earlier model's sizes, each with the card that rebuilds it (listed worst first on the card).
 const WAITING = {
-  falcone_f42: 'CAR-RECIPE, a later round',
   stuttgart_959s: 'CAR-RECIPE, a later round',
   ferrari_enzo: 'CAR-RECIPE, a later round',
   bugatti_bolide: 'CAR-RECIPE, a later round',

@@ -12,7 +12,8 @@ import sys
 from pathlib import Path
 
 SIZES = {
-    'falcone_f42': (2.30, 4.80, 1.36),
+    # CAR-RECIPE: the F42 is drawn at the Ferrari F40's sizes (its race footprint stays 2.04 by 4.70).
+    'falcone_f42': (1.97, 4.358, 1.124),
     'stuttgart_959s': (2.30, 4.80, 1.48),
     'falcone_heritage': (2.36, 4.80, 1.36),
     'aurora_gt': (2.34, 4.80, 1.32),

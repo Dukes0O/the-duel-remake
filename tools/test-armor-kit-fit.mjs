@@ -30,8 +30,9 @@ test('Falcone rear armor lies outside the actual painted body rather than inside
   vehicle.updateMatrixWorld(true);
   const ray=new THREE.Raycaster(), observations=[];
   try {
+    // CAR-RECIPE drew the F42 after the F40, whose tail is open mesh from .48 to .72 m: the painted bumper below it.
     for(const x of [-.6,0,.6]) {
-      ray.set(new THREE.Vector3(x,.55,-10),new THREE.Vector3(0,0,1));
+      ray.set(new THREE.Vector3(x,.38,-10),new THREE.Vector3(0,0,1));
       const body=ray.intersectObjects(paint,false)[0], armor=ray.intersectObject(shell,true)[0];
       assert.ok(body && armor,`rear painted coverage at x=${x}`);
       const clearance=body.point.z-armor.point.z;
