@@ -14,7 +14,7 @@ import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
 import {atSawpit,drawSawpitMap} from './open/sawpit-map.js';
-import {atFarSide, drawFarSideMap} from './far-side/far-side-map.js';
+import {atFarSide, drawFarSideBigMap, drawFarSideMap, farSideWayHome} from './far-side/far-side-map.js';
 import {HOT_DELIVERY_WAYS, WATCH, routeFor, roadWay, describeWay, sees, nearestOnLine} from './scablands-ways.js';
 import {LAND} from './scablands-names.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
@@ -882,8 +882,28 @@ export function createWorldHud({host, app = null, picture = null}) {
   // making the picture of the land took.
   const stats = root.worldMapStats = {smallDraws: 0, smallMs: 0, smallMaxMs: 0, bigDraws: 0, bigMs: 0, waysMs: 0, pictureMs: 0, updateMs: 0, updates: 0};
   const clock = () => globalThis.performance?.now?.() ?? Date.now();
+  // FAR-REGION: in the Far Side the big map draws the valley and its way home (the Far Side lies outside the Scablands' picture).
+  const mapHeader = map?.querySelector?.('header b'), mapSub = map?.querySelector?.('.world-hud-map-sub');
+  const mapWords = {scablands: {title: 'THE SCABLANDS', sub: 'The whole land, north at the top. The game stands still while this is open.',
+    dialog: 'Scablands map', canvas: "Map of the whole land with your car, the job's place and the ways to it", ways: "Ways to the job's place"},
+  farSide: {title: 'THE FAR SIDE', sub: 'The valley through the tunnel, north at the top. The game stands still while this is open.',
+    dialog: 'Far Side map', canvas: 'Map of the Far Side with your car: the valley, the river, the Top Pond, the track and the tunnel home', ways: 'The way home'}};
+  const nameMap = words => {
+    if (mapHeader && mapHeader.textContent !== words.title) mapHeader.textContent = words.title;
+    if (mapSub && mapSub.textContent !== words.sub) mapSub.textContent = words.sub;
+    map?.setAttribute?.('aria-label', words.dialog); canvas?.setAttribute?.('aria-label', words.canvas); ways?.setAttribute?.('aria-label', words.ways);
+  };
   const drawBig = frame => {
     const began = clock();
+    nameMap(frame.farSide ? mapWords.farSide : mapWords.scablands);
+    if (frame.farSide) {
+      const home = farSideWayHome(frame.car);
+      ways.innerHTML = `<h3>THE WAY HOME</h3><ol><li class="world-hud-way" style="--way:${wayColour(0)}"><b>A</b><div><strong>${escapeText(home.name)}</strong> <em>${wayKm(home.metres)}</em><ul>${home.lines.map(line => `<li>${escapeText(line)}</li>`).join('')}</ul></div></li></ol>`;
+      amendsLine.hidden = true;
+      if (context) drawFarSideBigMap(context, frame, BIG_MAP);
+      stats.bigDraws++; stats.bigMs = clock() - began;
+      return;
+    }
     const hotDelivery = frame.worldJob?.definition?.id === 'everburn-hot-delivery';
     const target = hotDelivery ? LAND.at('tin-town') : frame.target;
     displayedNight1Plan = frame.worldJob?.night1?.plannedRoute;
@@ -1097,6 +1117,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (!knowledge) knowledgeOf.set(worldJob, knowledge = createKnowledge());
       const frame = worldMapFrame({state, course: duel.course, model, knowledge, picture: land, canvas: landCanvas?.canvas ?? null});
       frame.landmarkLines = duel.course.realismThings?.landmarkLines ?? [];
+      frame.farSide = atFarSide(duel.course, frame.car); // FAR-REGION: the maps draw the valley there
       learn(knowledge, {car: frame.car, ...jobFacts(worldJob), crossings: land.marks.crossings, tunnels: duel.course.groundTunnels});
       if (worldJob?.definition?.id === 'everburn-hot-delivery') {
         let result = hotWaysOf.get(worldJob);
@@ -1147,7 +1168,7 @@ export function createWorldHud({host, app = null, picture = null}) {
         const before = clock();
         const sawpit = atSawpit(worldJob);
         // FAR-REGION: in the Far Side the small map draws the valley (it lies outside the Scablands' picture).
-        const farSideMap = !sawpit && atFarSide(duel.course, frame.car);
+        const farSideMap = !sawpit && frame.farSide;
         const marker = sawpit ? drawSawpitMap(smallContext,frame,SMALL_MAP) : farSideMap ? drawFarSideMap(smallContext, frame, SMALL_MAP) : drawSmallMap(smallContext, frame, SMALL_MAP);
         const cost = clock() - before;
         stats.smallDraws++; stats.smallMs += cost; stats.smallMaxMs = Math.max(stats.smallMaxMs, cost);

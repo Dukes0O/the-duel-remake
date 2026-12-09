@@ -91,3 +91,102 @@ asked after the go. It goes in with `reach: 'preview'` until Claude has played a
 - A look sheet shows a city in play with both monsters, a building falling, a bite, a helicopter, and the day's count.
 - A scripted player alone reaches day 3 about half the time on one go.
 - The four guards and the build pass.
+
+## Design details (Claude, cloud arcade line, 9 December 2026, for the rewritten design)
+
+The design above stands. These are the numbers and rules it left open, settled before the code. Every number is a
+first setting that the scripted-player check tunes.
+
+**Screen.** 320 by 200 points, scaled by the kit's page (exactly four times in a 1280 by 800 window). A strip of two
+health bars and scores on top, the street along the bottom 24 points, the buildings between. A window is a square of 10
+points; a monster is 28 points wide and 56 tall.
+
+**Players and keys.** One go, one or two players. Player 1: arrows or WASD move and climb, Space punches, F jumps.
+Player 2: I, J, K, L move and climb, U punches, O jumps. Player 1 is in from the start. Player 2 joins by pressing any
+of their keys at any time during a day, drops in at full health with a score of nothing, and is a second row on the
+board. Player 1 is the Junk Giant and player 2 is Big Henny; the monsters play the same.
+
+**Climbing and jumping.** On the street a monster walks anywhere. Up, against a building (its middle within 6 points of the
+building's sides), starts a climb; a climbing monster moves along the face and up and down it, and cannot walk off it.
+Jump on the street is a hop of 30 points that clears a truck's shell; jump on a wall is a leap off it, away from the
+wall, down to the street.
+
+**Windows, in two punches.** A building's face is a grid of windows, 4 or 5 across and 6 to 11 high. A punch lands on
+the window in front of the fist (20 points ahead, 26 above the feet, so the street reaches the third row and a hop the
+fourth). A glass window takes two punches: the first smashes the glass, the second knocks a hole. A steel window
+(from day 3) takes three. A building with two fifths of its windows holed shakes for a second, falls for under a second
+in dust, and leaves a low heap; a monster hanging on it slides to the street unhurt.
+
+**Eat to heal.** Windows from the third floor up hold, one at a time and for a few seconds, then they duck away: a guard,
+a worker or a squatter; a food (a pie, a ham bone or a can of beans); or a harm (a live wire, a lit stick of dynamite,
+a cactus pot). Punching a window with a person or a food eats it: the monster bites, the person or food is gone, and the
+health bar refills (squatter and worker 6, guard 8, beans 14, pie 18, ham 22, out of 100); the punch smashes the window
+as well. Punching a harm hurts (wire 12 and a stun, dynamite 16, cactus 7); it goes with the punch. People also run
+along the street, and a monster on the street eats one with a punch (5). New ones appear in the windows as long as
+fewer than a day's limit are showing, so there is always something to eat, but only in a window that still has glass.
+
+**Health is a bar** of 100 that drains 1.05 a second, and by every hit: a guard's shot 6, a truck's shell 11, a
+helicopter's bullet 7, a punch from the other monster 5 (numbers tuned so the scripted player reaches day 3 about half the time). It refills by eating. At nothing the monster shrinks for 1.2
+seconds (the Junk Giant to a heap of scrap that rattles away, Big Henny to a hen that runs off clucking) and its player
+has 9.9 seconds to continue. A monster just hit is struck-proof for 0.5 s.
+
+**What fights back.** Guards in windows fire at the nearest monster within 130 points. Trucks (from day 2) drive in,
+stop 96 points from a monster and fire shells; a monster punches one three times to wreck it. Helicopters (from day 3,
+our Kestrel in the guards' paint) fly in at a height a climbing monster reaches, stop over it and fire three-shot
+bursts. A punch at its cockpit, the front half, eats the pilot (12 health, 500 points) and sends it spinning off; a
+punch at the body takes three to bring it down (500 points). From day 5 more of everything. A punch knocks any shot out
+of the air (5 points). Monsters can punch each other: 5 health and a stagger, 20 points.
+
+**The days.** Day 1 is Tin Town, day 2 the Dead Mall, day 3 Ratchet's wall, day 4 the Boneyard sheds, then round again, with
+the day number going up. A day has 3 buildings, then 4 from day 4 and 5 from day 7, taller as the days go on, with more
+guards (3 plus the day's number, up to 9) and a faster fire, steel windows from day 3, trucks from day 2, helicopters
+from day 3 and, from day 6, two helicopters at once. When every building is down the day ends with a count of what was
+eaten and what was destroyed (3 seconds, 300 times the day's number as a bonus), and the next day opens. Every fourth day
+is a bonus day: all windows hold food, nothing fights back and the bar does not drain, for 20 seconds; no building
+falls, and each food eaten scores 200. Then the next place.
+
+**Continue.** When a player has pressed their punch key within the 9.9 seconds, the game sends the cabinet `{arcade:
+'continue', player}`. The cabinet takes the price again if the player has the scrap (through the open land's own scrap
+effect, as for a go) and answers `{arcade: 'continued', player, ok}`. On ok the monster climbs back in at full health with
+its score kept, struck-proof for 2 seconds; on not ok, or when the seconds run out, the player is out. When both players
+are out the go ends. A continue counts as part of the go: it stays spent when the outing ends, as a go does once it
+has started.
+
+**Score.** 10 a smashed window, 20 a hole, 100 for a person eaten (150 a guard), 200 a food, 50 a car smashed, 300 a
+truck, 500 for a building down, plus 100 for each day, 500 a helicopter (and 500 for the pilot), 20 a punch on the
+other monster, 5 a shot knocked down, and 300 times the day's number when a day ends (nothing at a bonus day's end). No score is ever taken away. The best score on the starting board is 20,000.
+
+**The cabinet changes, in src/ (slice 3).** The cabinet sends the game nothing new for player 2: it already passes every
+key but Escape, P and M. It gains the continue (the message above, the scrap, the refund rules) and two players on the
+board: the game's `score` and `over` messages carry an optional `second`, the second player's score. After `over` the
+board takes the first player's row with their initials, and when there is a `second` it asks the second player for their
+initials (a screen like the start screen's) and adds that row. The joystick's keys for player 2 are the controls layer's
+job on 25 December (PAD-ARCADE-AND-PAUSE gives player 1 their pad keys). This change takes scrap, so it gets one
+independent review.
+
+**The scripted player and what the suite checks.** A scripted player alone (it climbs, punches windows, eats what it
+reaches, rests at the street when the bar is low and never dodges) must reach day 3 on one go about half the time, from
+a fresh seed (between 35 and 65 in 100). A monster left alone must be out within three minutes. A monster that only
+sweeps left and right with punch held must score inside a minute and stay in the game for 25 seconds, because the browser
+scene `arcade-games` needs that. The rules suite checks every mechanic named on the card, and the two-player and continue
+rules.
+
+**The cabinet's place.** It stands in Odessa's forge shed, on the east wall to the north of the first, its screen facing
+north, owner Odessa, 15 scrap a go and the same again for a continue. The card says another building, but the only other
+one a player can enter, Bess's wash shed (4 by 3 metres), cannot hold a cabinet (see the questions file). It goes in with
+`reach: 'preview'`.
+
+**Pictures, in three slices.** Slice 1: the rules, the suite and a playable day, drawn in code with plain shapes so it can be
+played and tuned (not the finished look). Slice 2: the sprite tool and its sheets, rendered from The Duel's own models:
+buildings from the town shells (`models/wasteland/town/*.glb`), cars and trucks from `cars/*.glb`, people from the crew
+bodies, the helicopter from the Kestrel (`heli/kestrel-one.glb`; the game has no other gunship). The two monsters are
+drawn in code from their parts. Slice 3: the cabinet's continue and second row, its independent review, the contract
+suite, the browser scenes and the hand back.
+
+### Big Henny's moves, as built (Claude, 9 December 2026, after Kyle's "peck, flap, flutter")
+
+Her punch is a peck: the head darts in and out, the gap between pecks is 0.2 s against the Giant's 0.26 s, so she is
+quicker and jerkier, and her head bobs as she walks. A peck at a person is a bite with a squawk. On the ground her hop is
+a flap: both wings strike the street both ways within 30 points of her. Off a falling building she flutters down at 55
+points a second where the Giant slides at 130. No central rule differs between the two monsters; only these moves and
+their look do.

@@ -1458,6 +1458,18 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
 
+  - id: RADIO-RAID-MATCHES-DEFENCE
+    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: ["RADIO-HOME-KEEPERS"]
+    locks: []
+    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
+
   - id: RADIO-HOME-TIMBER
     title: "The radio, home: timber builds a braced gate, firing steps, the gatehouse and a tall tower that works the egg thrower"
     owner: "claude-cloud"
@@ -1664,15 +1676,15 @@ tasks:
     flag: "story-day-3"
     details: "docs/board/cards/DAY-3-SCOUT.md"
 
-  # Left by RATCHET-WALKS-LEFT, 9 December 2026, from Claude's answer on that card. Line Ground and walks.
-  - id: RATCHET-WALKS-OUTLINES
-    title: "Ratchet's walks on the game's own walking outlines: the check loads them, and each blocker is cleared by its cause"
+  # Left by RATCHET-WALKS-OUTLINES, 9 December 2026: the people still stopped on the game's outlines. Line Ground and walks.
+  - id: RATCHET-WALKS-BODY
+    title: "Ratchet's people step as the body their routes are planned for, and find a way out of the bar seats and stalls"
     owner: "claude-cloud"
     cloud: "yes"
     lane: "SIM"
     size: "M"
     status: "ready"
     needs: []
-    locks: []
+    locks: [walk-solids]
     flag: "under-the-wall"
-    details: "docs/board/cards/RATCHET-WALKS-OUTLINES.md"
+    details: "docs/board/cards/RATCHET-WALKS-BODY.md"
