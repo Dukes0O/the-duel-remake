@@ -7,7 +7,11 @@ import {MISSILE_RULES} from './bowl-missile.js';
 const PER_PIXEL = .0022;
 const clamp = (value, least, most) => Math.max(least, Math.min(most, value));
 
-export const missileSightAvailable = state => !!state?.bowlNight?.insane && state.bowlWeapon?.kind === 'missile' &&
+// The mounted weapon stays on the state after its fight, so the event is asked too.
+const missileFight = state => !!state?.bowlNight?.insane && state.bowlNight.event?.type === 'lastTruckRolling' &&
+  state.bowlWeapon?.kind === 'missile';
+
+export const missileSightAvailable = state => missileFight(state) &&
   state.status === 'racing' && !state.paused && !state.combatWrecking;
 
 export function createBowlSight({duel, onMouse = () => {}}) {
@@ -43,8 +47,7 @@ export function createBowlSight({duel, onMouse = () => {}}) {
     read() {
       settle();
       const state = duel().state;
-      return state.bowlNight?.insane && state.bowlWeapon?.kind === 'missile'
-        ? {sight: up, sightYaw: yaw, sightPitch: pitch, shots, skips} : null;
+      return missileFight(state) ? {sight: up, sightYaw: yaw, sightPitch: pitch, shots, skips} : null;
     },
     listen(target, page, signal) {
       const picture = element => element?.closest?.('#view3d canvas') ?? null;
