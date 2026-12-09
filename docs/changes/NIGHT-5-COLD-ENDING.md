@@ -71,8 +71,10 @@ the relit hearth of "A cold night". The cause was in the picture's own number: i
 is past about one and a half embers. The other endings already name two or more. Fix: the cold night's hearth now burns two embers, driven by
 the picture's own `hearthEmbers`; the forge's threshold is untouched, so no other forge changes. `tools/test-night-5-last.mjs` now expects two
 embers at `last-dawn` and `last-picture`, and `tools/test-everburn-job4.mjs` checks that a quarter fire lights none of the named tongues and
-a half fire lights them. Checked in the cloud with the kiln route of the scenario driver (`last-dawn` and `last-picture`): see the
-note below on what ran. The full `story-night-5` still needs one pass on the laptop.
+a half fire lights them. Checked in the cloud with the kiln route of the scenario driver (the cold-night case, `last-dawn` and `last-picture`): before the fix
+`flames` read 0 in both; after it, `{pot: true, flames: 1 (the named tongue), glow: true, wraps: 3}` in both, which is what `story-night-5`
+asserts for the kiln case, and the picture shows the hearth burning behind Auntie Solder. The full `story-night-5` cannot finish in this
+container (about 1.4 frames a second), so it still needs one pass on the laptop.
 
 **Checks**, with `origin/integration/wasteland` merged in at 3810e9c70 (docs only since the last merge):
 
