@@ -1348,6 +1348,29 @@ tasks:
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
 
+  - id: ARCADE-CABINET-MENDS
+    title: "The arcade cabinet's leftovers: scrap kept on a quit, the world behind the cabinet, the pad during a go, how a new game waits"
+    owner: "claude-cloud"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Arcade, on branch cloud/ARCADE-CABINET-MENDS"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-CABINET-MENDS.md"
+
+  - id: RAIDER-DOWN-SOUND
+    title: "A raider going down is heard again: raider.down no longer waits on the retired wasteland2 switch"
+    owner: "claude"
+    model: "sonnet"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [sound-bank]
+    details: "docs/board/cards/RAIDER-DOWN-SOUND.md"
+
   - id: ARCADE-CABINET-1
     title: "The arcade in Tin Town: one cabinet with a game of our own in an old arcade style, paid in scrap, with a high-score board"
     owner: "claude-cloud"
