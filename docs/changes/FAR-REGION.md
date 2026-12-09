@@ -279,9 +279,10 @@ lane tier 87 of 89 with the same two failures as below. Slice 4's checks passed 
   cleared, 0. In the cloud the fade runs slowly, as before; the catch is what makes it hold on the laptop too, and the
   director's next run there is its proof.
 - **The round 6 look** (`FAR_REGION_ONLY=reeds,top-pond`, `FAR_REGION_BEFORE` set to the same views on slice 5's code):
-  the reed view is taken after this commit and pushed with its review as `round-6.jpg`. A first run timed out waiting
-  for the rain's wet ground at the reed view while the lane tier ran beside it; its Top Pond picture, drawn with the
-  swaying reeds, showed them in place and the page logged no error.
+  passes, 2 pictures, no warnings, no errors, and the saved profile is the same before and after. The sheet
+  `docs/board/looks/far-region/round-6.jpg` is 95 KB, each picture beside round 5's. Claude's cloud verdict is in
+  `round-6-review.md`: the reeds bend from the foot up with the rain's wind, their feet still. A first run timed out
+  waiting for the rain's wet ground at the reed view while the lane tier ran beside it; run alone, it passed.
 - **Saves, money and pay:** none touched. The drive pays nothing and saves nothing, and the looks' saved profile did not
   change.
 
