@@ -205,6 +205,9 @@ export const SCENARIO_AREAS = [
   // pick-ups, the smoke, a climb).
   {prefixes:['open-home-holdout'], paths:['src/world/open/looks/holdout-look.js','src/world/open/holdout-hud.js',
     'src/world/open/looks/home-raiders-look.js','src/world/open/holdout-rule.js','tools/holdout-home-player.mjs']},
+  // RADIO-HOME-KEEPERS: pictures of the keepers at post, a winded keeper and the shoulders.
+  {prefixes:['open-home-keepers'], paths:['src/world/open/looks/home-keepers-look.js','src/world/open/home-keepers-rule.js',
+    'src/world/open/home-folk-rule.js','src/world/open/home-raid-rule.js','src/world/open/parts/home.js','tools/holdout-home-player.mjs']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',

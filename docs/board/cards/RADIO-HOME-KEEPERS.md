@@ -34,6 +34,85 @@ independent review.
   so it happens once.
 - **Behind** `home-ground` and `scablands-radio`. Nothing new is saved but the one mark.
 
+## Done when
+
+With `scablands-radio` on, each person who has moved in keeps the post the table below gives, and a raid is held by them
+as well as by the player. Measured on seeds 1 to 100: Easy at War party, with the steady player of RADIO-HOLDOUT-HOME
+and every keeper at post, still wins between 55 and 70 of 100, and the keepers alone, with the fence braced, win at
+least a third. The first raid in waves won without the player's hand ends in the carry, once, and the line after every
+raid names a cause the rule saw. With the switch off the game plays as before.
+
+## Design (settled 9 December 2026, before the code)
+
+**One rule, two callers.** `src/world/open/home-keepers-rule.js` is pure. `keeperPosts(home, marks)` gives the fixed
+table below, and `stepKeepers(home, raid, view, step, seconds)` returns the home, the raid and the events. Both of the
+raid's steppers call it straight after Finch's `fireHomeTower`: `stepHomeRaid` for wave 1 and `stepRaidWaves` for the
+waves after it. Finch's own code is untouched. The raid keeps its keepers' state in `raid.keepers` (who sits winded,
+when each piece next fires, the thrower's basket, Dace's clock, Lug's ram) and what the rule saw in `raid.saw`. All of
+it is outing state and none of it is saved. Nothing is saved but the one ledger mark, `home-ground/graduated`.
+
+**The posts.** Fixed by rule, never chosen from a menu.
+
+| Keeper | Post and what it needs | In the raid |
+| --- | --- | --- |
+| Finch | The first finished tower | As built: his crossbow, 25 m (30 m braced) |
+| Rook and Wren | The second finished tower | One crossbow each, half a cooldown apart, Finch's reach and damage. A firing step joins this row when RADIO-HOME-TIMBER builds one |
+| Slack | The gate, if there is one | Shuts it from the warning, opens it for the player only |
+| Mr Penny | The water cannon, 2.2 m from the finished tank | A bike rider or a Rat on foot in the stream is knocked down, every 8 s, 20 litres a shot, while the tank would still hold a quarter after the shot |
+| Marigold's growers | The egg thrower, beside the finished greenhouse | An egg at the nearest buggy within 26 m every 8 s, from a basket of 12 that is theirs: it blinds the buggy for 3 s |
+| Dace | None | Between waves stands one fallen panel up every 3 s, the one nearest the heart |
+| Hetty | The mast | Calls the raid a minute early, as built, and now says the side |
+| Lug | His buggy | In the last wave, 12 s after its horn, rams the nearest buggy-class rider once and wrecks it |
+
+A person who has not moved in leaves the post empty and the post does nothing; Rook and Wren are the crew and are
+always at Home Ground. The cannon and the thrower are the collection's pieces: `collectionStations` is for the
+appointment and stays as it is, and a keeper's piece stands where the table says, drawn by `home-keepers-look.js`
+while its keeper holds it. The shared parts (the stream's cone, the egg's flight) are read from the collection, not
+copied.
+
+**Warning and walking.** With a warning every keeper is at a post before the first wave. A warning is Hetty's mast
+call, or the lookout's (RADIO-LOOKOUT, read by fact: the part passes `view.homeWarned`, which that card will also
+set). Without one the keepers set off when the raid does and are at their posts 15 s in, so wave 1's first riders find
+the posts empty. The people part's rows send each keeper to his post for the length of a raid.
+
+**Hit and winded.** A rider whose body comes within 2.2 m of a keeper's post (at a tower's foot for a tower keeper)
+winds him: he sits down, does nothing more for the raid, and says "I'm all right, just winded." once. With the ledger
+mark `goodwill/dot/van` each keeper gets up once, 5 s after he sits. Nobody is ever killed or hurt in the save.
+
+**Spending.** The cannon takes its 20 litres from the finished tank, as the collection's cannon does, and never takes
+the tank below a quarter (250 of 1,000 litres); that is the only thing a keeper spends. The thrower's basket is the
+growers' own and costs the store nothing. Both the tank's litres and the ledger's mark are saved fields, so this card
+gets one independent review.
+
+**The gate.** While a raid is on and Slack stands at the gate, folk no longer open it; only the player near it does
+(7 m, as built). With no warning Slack is at the gate 15 s in.
+
+**The player's hand.** A raid has `raid.hand` once any rider's body was damaged by the player's own weapons or car (the
+arena's bodies report a health below the rule's own row) or a fight power was used. Keepers' hits go into the rule's
+rows directly, so they never count as his.
+
+**The graduation.** The first raid in waves, `raid.waves > 1`, that ends won with no `raid.hand` and no ledger mark
+`home-ground/graduated` is due. It plays once he is on foot on his ground and not up a tower, in the same outing: the
+keepers carry him, 8 s round the coop on a ring 4 m out, and drop him in the pond if he has dug one, else at the
+coop's door. Finch says "We didn't need you this time. Next time, bring sandwiches." The mark is written when it plays,
+and the gate board's news then carries a line for the night. A raid he wins by hand never takes the moment. If he
+leaves in a car before it plays, the next raid that qualifies takes it.
+
+**The line after a raid.** One keeper says one line, drawn from `raid.saw` in this order: a tin panel that fell (its
+side), a post that stood empty or a keeper who sat down winded, a side the riders came from that no tower reached, and
+else the raid went well. The speaker is the keeper whose post it is about, else the first resident. The lines are in
+plain words, one full sentence, in `content/home-ground.js`.
+
+**Lug.** When Lug has moved in, the Rats' last wave is led by "the Rats' leader" instead of Lug, and the War party line
+says so.
+
+**Easy and the bar.** The measurement runs first and the bar table is touched only if the keepers push the steady
+player past 70 on Easy at War party; Medium and Hard get more winnable with keepers, as the design intends.
+
+**Sounds.** `radio.keepers.cannon`, `radio.keepers.egg` and `radio.keepers.cheer` in
+`src/world/radio/sounds/radio-home-keepers.js`, each an alias of a sound the game has, with one import line in the
+radio's index. `src/sound-bank.js` is not touched.
+
 ## Files
 
 New: `src/world/open/home-keepers-rule.js` (posts, what each keeper does, the line after a raid),
@@ -41,7 +120,7 @@ New: `src/world/open/home-keepers-rule.js` (posts, what each keeper does, the li
 `tools/test-radio-home.mjs`. Changed: `src/world/open/home-raid-rule.js` (the keepers stepped with the raid),
 `src/world/open/content/home-folk.js` (each person's post), `src/world/open/home-collection-rule.js` (the cannon and
 the thrower shared with raids), `src/world/open/parts/home.js`, `src/world/open/content/home-ground.js` (lines),
-`src/world/open/open-cues.js`, `src/sound-bank.js` (aliases, holding `sound-bank`).
+`src/world/open/open-cues.js`, and the radio's sound table (`src/world/radio/sounds/radio-home-keepers.js`, one import line; `src/sound-bank.js` is not touched).
 
 ## Checks
 
