@@ -1,6 +1,6 @@
 // WALL-KEPT-LOOK: what the player wears and carries in Ratchet. The town draws these; the fighter rig draws his body.
-// The apron and the armband are cut from the drawn body he walks in and follow its bones each frame. This drawing only
-// reads the figure's bones and never moves them. Sizes are metres; +z is the way he faces and +x his left side, where the rig's
+// The apron, the armband, the jacket with its goggles and the trader's tag (WALL-DRESS-LOOK) are cut from the drawn body
+// he walks in and follow its bones each frame. This drawing only reads the figure's bones and never moves them. Sizes are metres; +z is the way he faces and +x his left side, where the rig's
 // bones named R lie.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,11 +9,14 @@ import {loadHold, placeHeld} from '../../../hold-pose.js';
 
 // The canvas, leather and steel of Ratchet's works, and the paper of its guards' armbands.
 const CANVAS = 0x66523b, WEBBING = 0x43372a, LEATHER = 0x3e352b, STEEL = 0x50544f, PAPER = 0xb6a37c, INK = 0x202825;
-const BONES = ['pelvis', 'chest', 'neck', 'thighL', 'thighR', 'shinL', 'shinR', 'upper_armL', 'forearmL'];
+// The Rats' riding jackets: heavy canvas gone dark with oil and dust. The tags are tin, like those on Chain's tally board.
+const DUCK = 0x3c3229, RUBBER = 0x24211d, LENS = 0x3b4744, TIN = 0x8a877d, STRING = 0x7f6f52, RUST = 0x6a3f26;
+const BONES = ['pelvis', 'chest', 'neck', 'thighL', 'thighR', 'shinL', 'shinR', 'upper_armL', 'forearmL', 'upper_armR', 'forearmR', 'handL', 'handR'];
 const B = Object.fromEntries(BONES.map((name, i) => [name, i]));
 // Rook's bones at rest. They stand in when no drawn figure is found (the plain stand-in body).
 const STAND_IN = {pelvis: [0, .94, 0], chest: [0, 1.09, 0], neck: [0, 1.47, 0], thighL: [-.108, .94, 0], thighR: [.108, .94, 0],
-  shinL: [-.15, .56, .033], shinR: [.15, .56, .033], upper_armL: [-.209, 1.425, .008], forearmL: [-.279, 1.18, .014]};
+  shinL: [-.15, .56, .033], shinR: [.15, .56, .033], upper_armL: [-.209, 1.425, .008], forearmL: [-.279, 1.18, .014],
+  upper_armR: [.235, 1.425, .008], forearmR: [.279, 1.18, .014], handL: [-.293, .95, .043], handR: [.293, .95, .043]};
 // Rook's front by height, for the stand-in body.
 const STAND_IN_FRONT = [[.4, .09], [.6, .13], [.8, .15], [.95, .16], [1.05, .19], [1.3, .18], [1.45, .15], [1.6, .14]];
 const clean = name => name.replace(/_\d+$/, '').replace(/\./g, '');
@@ -40,11 +43,48 @@ function measureBody(mesh) {
     rest[name] = index < 0 ? new THREE.Vector3(...STAND_IN[name])
       : new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[index].clone().invert());
   }
-  return {trunk: new Float32Array(trunk), arm: new Float32Array(arm), rest};
+  let skin = null;
+  return {trunk: new Float32Array(trunk), arm: new Float32Array(arm), rest, skin: () => skin ??= sampleSkin(mesh)};
 }
 
 function standInBody() {
-  return {trunk: null, arm: null, rest: Object.fromEntries(BONES.map(name => [name, new THREE.Vector3(...STAND_IN[name])]))};
+  return {trunk: null, arm: null, rest: Object.fromEntries(BONES.map(name => [name, new THREE.Vector3(...STAND_IN[name])])),
+    skin: () => ({trunk: null, neck: null})};
+}
+
+/**
+ * Points spread over the drawn body's skin about a centimetre apart, in its bind space, by the bone that carries them
+ * most: the trunk (with the neck), the neck alone, and each upper arm and forearm. A body's corners lie far apart on
+ * its broad faces (Rook's chest), so the jacket is cut from these rather than from the corners alone.
+ */
+function sampleSkin(mesh, spacing = .013) {
+  const g = mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  const names = mesh.skeleton.bones.map(bone => clean(bone.name));
+  const boneOf = i => {
+    let most = -1, bone = 0;
+    for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > most) { most = sw.getComponent(i, k); bone = si.getComponent(i, k); }
+    return names[bone] ?? '';
+  };
+  const groups = {trunk: [], neck: [], upper_armL: [], forearmL: [], upper_armR: [], forearmR: []};
+  const index = g.index ? g.index.array : Array.from({length: p.count}, (_, i) => i);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3(), e = new THREE.Vector3();
+  for (let t = 0; t < index.length; t += 3) {
+    const ia = index[t], ib = index[t + 1], ic = index[t + 2];
+    a.fromBufferAttribute(p, ia).applyMatrix4(mesh.bindMatrix);
+    b.fromBufferAttribute(p, ib).applyMatrix4(mesh.bindMatrix);
+    c.fromBufferAttribute(p, ic).applyMatrix4(mesh.bindMatrix);
+    const area = e.subVectors(b, a).cross(q.subVectors(c, a)).length() / 2;
+    const steps = Math.min(40, Math.max(1, Math.ceil(Math.sqrt(2 * area) / spacing)));
+    const corners = [boneOf(ia), boneOf(ib), boneOf(ic)];
+    for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps - i; j++) {
+      const u = i / steps, v = j / steps, w = 1 - u - v;
+      const name = corners[w >= u && w >= v ? 0 : u >= v ? 1 : 2];
+      q.set(0, 0, 0).addScaledVector(a, w).addScaledVector(b, u).addScaledVector(c, v);
+      if (groups[name]) groups[name].push(q.x, q.y, q.z);
+      if (!/^(upper_arm|forearm|hand|head)/.test(name)) groups.trunk.push(q.x, q.y, q.z);
+    }
+  }
+  return Object.fromEntries(Object.entries(groups).map(([name, list]) => [name, list.length ? new Float32Array(list) : null]));
 }
 
 /** How far from `p` along `d` the body's surface lies, within `reach` of that line; null where nothing is near it. */
@@ -73,7 +113,8 @@ function frontAt(body, x, y) {
 
 // Each point keeps its place on the body at rest and how it follows the bones: firmly on one or two bones, as part of
 // the skirt (hanging from the hips, pushed out by the forward knee), or firmly on the hips with the skirt's push.
-const FIRM = 0, SKIRT = 1, RIDES_SKIRT = 2;
+// A jacket's lower edge (HEM) rides the hips, and the thigh that swings into it pushes it out of the way.
+const FIRM = 0, SKIRT = 1, RIDES_SKIRT = 2, HEM = 3;
 function riggedSheet() {
   const rest = [], colour = [], rule = [], index = [];
   const point = (p, c, how) => {
@@ -306,6 +347,323 @@ function armbandShape(body) {
   return finishSheet(sheet);
 }
 
+// --- The jacket and its goggles (WALL-DRESS-LOOK) ------------------------------------------------------------------
+
+// The jacket is cut round a line through the trunk's middle, this far in front of the hips' bone.
+const MIDDLE = .03;
+const round = angle => new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
+
+/** The points of a cloud within `half` of a height. */
+function slab(cloud, y, half) {
+  if (!cloud) return null;
+  const out = [];
+  for (let i = 0; i < cloud.length; i += 3) if (Math.abs(cloud[i + 1] - y) < half) out.push(cloud[i], cloud[i + 1], cloud[i + 2]);
+  return out.length ? out : null;
+}
+
+/**
+ * The outer hull of the body at one height: its distance from `centre` along `count` rays, round from straight ahead
+ * through his left. Like the apron's skirt, it runs straight across a hollow between two points of the body.
+ */
+function hullRound(cloud, centre, count, fallback) {
+  const near = slab(cloud, centre.y, .02), rays = Array.from({length: count}, (_, k) => round(k / count * Math.PI * 2));
+  const hits = rays.map(d => {
+    const s = surfaceAlong(near, centre, d, .016);
+    return s === null || s <= 0 ? null : centre.clone().addScaledVector(d, s);
+  });
+  const span = Math.floor(count / 3);
+  return rays.map((d, k) => {
+    let reach = hits[k] ? hits[k].distanceTo(centre) : 0;
+    for (let i = 1; i <= span; i++) for (let j = 1; j <= span; j++) {
+      const a = hits[(k - i + count) % count], b = hits[(k + j) % count];
+      if (!a || !b) continue;
+      const ex = b.x - a.x, ez = b.z - a.z, den = d.x * ez - d.z * ex;
+      if (Math.abs(den) < 1e-6) continue;
+      const along = ((a.x - centre.x) * ez - (a.z - centre.z) * ex) / den;
+      const between = -(d.x * (a.z - centre.z) - d.z * (a.x - centre.x)) / den;
+      if (between >= 0 && between <= 1 && along > reach) reach = along;
+    }
+    return reach || fallback(d);
+  });
+}
+const radiusAt = (hull, angle) => {
+  const u = ((angle / (Math.PI * 2)) % 1 + 1) % 1 * hull.length, i = Math.floor(u) % hull.length;
+  return lerp(hull[i], hull[(i + 1) % hull.length], u - Math.floor(u));
+};
+// The stand-in body's trunk, an ellipse a little deeper in front than behind.
+const ellipse = (wide, front, back) => d => 1 / Math.hypot(d.x / wide, d.z / (d.z > 0 ? front : back));
+
+/** A cloth's colour with a little of its own unevenness, so that no two panels match. */
+function mottle(seed) {
+  const random = seeded(seed);
+  return (colour, by) => new THREE.Color(colour).multiplyScalar(by * (.94 + random() * .12)).getHex();
+}
+
+function jacketShape(body) {
+  const r = body.rest, skin = body.skin(), sheet = riggedSheet(), shade = mottle('ratchet-rat-jacket');
+  const span = Math.min(1.3, Math.max(.85, Math.abs(r.upper_armL.x) / .209));
+  // A rider's jacket ends at his belt, clear of his hands where his arms hang.
+  const waist = r.pelvis.y + .06, hem = r.pelvis.y - .03, shoulder = Math.min(r.upper_armL.y, r.upper_armR.y) - .02;
+  const collar = r.neck.y + .065, pad = .02;
+  const trunk = ellipse(.2 * span, .15, .11);
+  // The body of the jacket: rows round the trunk from the shoulders to the belt, open at the front. `gap` is half the
+  // opening between the fronts: a hand's width at the chest, a little wider where it hangs at the hem.
+  const rows = 14, cols = 31, gap = s => lerp(.055, .085, s) * span, panel = [];
+  for (let k = 0; k < rows; k++) {
+    const s = k / (rows - 1), y = lerp(shoulder, hem, s), centre = new THREE.Vector3(0, y, MIDDLE);
+    const hull = hullRound(skin.trunk, centre, 48, trunk);
+    const edge = side => {
+      let angle = .04;
+      while (angle < 1.2 && (radiusAt(hull, side * angle) + pad) * Math.sin(angle) < gap(s)) angle += .01;
+      return angle;
+    };
+    const from = edge(1), to = Math.PI * 2 - edge(-1);
+    panel.push(Array.from({length: cols}, (_, i) => {
+      const angle = lerp(from, to, i / (cols - 1)), d = round(angle);
+      // The back hangs a little looser than the front.
+      return centre.clone().addScaledVector(d, radiusAt(hull, angle) + pad + .008 * Math.max(0, -d.z));
+    }));
+  }
+  // Cloth hangs from what is above it rather than tucking in under it, and heavy cloth stands out above whatever
+  // it is pushed out over (the pouch on the back of his belt), as a tent does.
+  const reach = p => Math.hypot(p.x, p.z - MIDDLE);
+  const atLeast = (p, from, slope) => {
+    const least = reach(from) - slope * Math.abs(from.y - p.y), now = reach(p);
+    if (now < least) { p.x *= least / now; p.z = MIDDLE + (p.z - MIDDLE) * least / now; }
+  };
+  for (let k = 1; k < rows; k++) panel[k].forEach((p, i) => atLeast(p, panel[k - 1][i], .3));
+  for (let k = rows - 2; k >= 0; k--) panel[k].forEach((p, i) => atLeast(p, panel[k + 1][i], .45));
+
+  // The yoke: from the shoulders' row up over the shoulders to the neckline. The neckline rises round the back of his
+  // neck and comes down in front to where the fronts begin; each point clears the body and the tops of his arms.
+  const shoulderTops = [skin.trunk, skin.upper_armL, skin.upper_armR].filter(Boolean)
+    .map(cloud => slab(cloud, shoulder + .1, .14)).filter(Boolean).flat();
+  const necks = [shoulder + .05, (shoulder + .05 + collar) / 2, collar].map(y =>
+    ({y, hull: hullRound(skin.trunk, new THREE.Vector3(0, y, MIDDLE), 48, ellipse(.075, .09, .07))}));
+  const neckAt = (angle, y) => {
+    const t = Math.min(1, Math.max(0, (y - necks[0].y) / (collar - necks[0].y))) * 2, k = Math.min(1, Math.floor(t));
+    return lerp(radiusAt(necks[k].hull, angle), radiusAt(necks[k + 1].hull, angle), t - k);
+  };
+  const top = panel[0], neckOpen = .78, yokeRows = 4, yoke = [];
+  const neckline = top.map((p, i) => {
+    const angle = lerp(neckOpen, Math.PI * 2 - neckOpen, i / (cols - 1));
+    const y = lerp(collar, shoulder + .06, smooth(.3, .9, Math.cos(angle)));
+    return new THREE.Vector3(0, y, MIDDLE).addScaledVector(round(angle), neckAt(angle, y) + .012);
+  });
+  const inner = new THREE.Vector3(0, shoulder - .06, MIDDLE);
+  for (let k = 1; k <= yokeRows; k++) yoke.push(top.map((p, i) => {
+    const q = p.clone().lerp(neckline[i], k / yokeRows);
+    if (k === yokeRows) return q;
+    const d = q.clone().sub(inner), length = d.length();
+    d.divideScalar(length);
+    const s = surfaceAlong(shoulderTops, inner, d, .016);
+    return s !== null && s + pad > length ? inner.clone().addScaledVector(d, s + pad) : q;
+  }));
+  const coat = [...yoke.slice().reverse(), ...panel];
+
+  // Worn paler over the shoulders where the sun falls, darker down the fronts' facings, at the side seams, along the
+  // seam across his back below the yoke, and at the hem.
+  const yokeSeam = panel.reduce((k, row, j) => Math.abs(row[0].y - (shoulder - .1)) < Math.abs(panel[k][0].y - (shoulder - .1)) ? j : k, 0);
+  const tone = (row, i) => {
+    const y = coat[row][i].y, facing = i < 2 || i > cols - 3, across = row === yoke.length + yokeSeam && coat[row][i].z < MIDDLE - .05;
+    const seam = across || Math.abs(i - (cols - 1) / 4) < .6 || Math.abs(i - 3 * (cols - 1) / 4) < .6;
+    const by = (y > shoulder ? 1.2 : 1) * (facing ? .78 : seam ? .86 : 1) * (row === coat.length - 1 ? .72 : 1 - .18 * smooth(waist, hem, y));
+    return shade(DUCK, by);
+  };
+  // Low on the jacket his forearms and hands hang against it; there it gives way behind them, as far in as his body.
+  const dodge = p => p.y < waist + .2 ? {least: Math.max(.06, reach(p) - pad + .004)} : {};
+  const ride = p => p.y >= waist ? {how: FIRM, a: B.chest, b: B.pelvis, w: 1 - smooth(waist, waist + .18, p.y), ...dodge(p)}
+    : {how: HEM, t: smooth(0, 1, (waist - p.y) / (waist - hem)), ...dodge(p)};
+  sheet.grid(coat, tone, ride);
+  // The hem and the fronts turn under, so the cloth shows its thickness at the edges.
+  const under = (p, by) => p.clone().add(new THREE.Vector3(p.x, 0, p.z - MIDDLE).setLength(-by));
+  sheet.grid([panel.at(-1), panel.at(-1).map(p => under(p, .012).add(new THREE.Vector3(0, .012, 0)))], () => shade(DUCK, .6), ride);
+  for (const i of [0, cols - 1]) {
+    const edge = coat.map(row => row[i]), toward = i === 0 ? 1 : -1;
+    sheet.grid(edge.map(p => [p, under(p, .011).add(new THREE.Vector3(toward * .004, 0, 0))]), () => shade(DUCK, .62), ride);
+  }
+
+  // The collar, turned down round the back of his neck: up from the neckline to a fold, then down onto the yoke.
+  const out = p => new THREE.Vector3(p.x, 0, p.z - MIDDLE).normalize();
+  // It is lowest at its two ends, where the fronts begin.
+  const stand = i => lerp(.3, 1, smooth(0, .22, Math.min(i, cols - 1 - i) / (cols - 1)));
+  const fold = neckline.map((p, i) => p.clone().add(new THREE.Vector3(0, .036 * stand(i), 0)).addScaledVector(out(p), .01));
+  const lies = neckline.map((p, i) => p.clone().lerp(yoke[yokeRows - 2][i], .65 * stand(i)).addScaledVector(out(p), .012));
+  sheet.grid([neckline, fold, lies], (row, i) => shade(DUCK, row === 2 ? .85 : 1.08), () => ({how: FIRM, a: B.chest, b: B.chest, w: 0}));
+
+  // A point on the jacket's front, by its height and how far it lies to one side.
+  const onFront = (x, y, lift) => {
+    const t = Math.min(rows - 1, Math.max(0, (shoulder - y) / (shoulder - hem) * (rows - 1))), k = Math.min(rows - 2, Math.floor(t));
+    const zAt = row => {
+      for (let i = 0; i < row.length - 1; i++) {
+        const a = row[i], b = row[i + 1];
+        if (a.z > MIDDLE && b.z > MIDDLE && (a.x - x) * (b.x - x) <= 0) return lerp(a.z, b.z, (x - a.x) / (b.x - a.x || 1));
+      }
+      return Math.max(...row.map(p => p.z));
+    };
+    return new THREE.Vector3(x, y, lerp(zAt(panel[k]), zAt(panel[k + 1]), t - k) + lift);
+  };
+  const patch = (x0, x1, y0, y1, colour, lift) => sheet.grid([0, 1, 2].map(row => [0, 1, 2].map(i =>
+    onFront(lerp(x0, x1, i / 2), lerp(y0, y1, row / 2), lift))), () => shade(colour, 1), ride);
+  // A flapped pocket on each side of his chest, and buttons down his right front with their holes down his left.
+  for (const side of [-1, 1]) {
+    const high = shoulder - .1, low = high - .12, inside = gap((shoulder - low) / (shoulder - hem)) + .03, outside = inside + .1 * span;
+    patch(side * inside, side * outside, high, low, DUCK, .005);
+    patch(side * (inside - .006), side * (outside + .006), high + .012, high - .032, 0x2e2720, .009);
+  }
+  for (let y = shoulder - .05; y > hem + .04; y -= .1) {
+    const s = (shoulder - y) / (shoulder - hem), at = onFront(-(gap(s) + .022), y, .006), hole = onFront(gap(s) + .022, y, .004);
+    sheet.solid(new THREE.CylinderGeometry(.009, .009, .006, 8).rotateX(Math.PI / 2).translate(at.x, at.y, at.z), 0x2b2823, () => ride(at));
+    sheet.solid(new THREE.BoxGeometry(.024, .005, .002).translate(hole.x, hole.y, hole.z), 0x1d1b17, () => ride(hole));
+  }
+
+  for (const side of ['L', 'R']) sleeve(sheet, body, skin, side, shade);
+  // His forearm and hand at rest, each side, for the jacket to give way behind them.
+  sheet.thighs = ['L', 'R'].map(side => ({bone: B['thigh' + side], hip: r['thigh' + side], knee: r['shin' + side]}));
+  sheet.hands = ['L', 'R'].map(side => {
+    const elbow = r['forearm' + side], wrist = r['hand' + side];
+    return {forearm: B['forearm' + side], hand: B['hand' + side], elbow, wrist,
+      tip: wrist.clone().add(wrist.clone().sub(elbow).setLength(.1))};
+  });
+  sheet.knee = -Infinity;
+  return finishSheet(sheet);
+}
+
+/** A sleeve: a tube cut round the arm's own drawn points, from over the shoulder to the wrist, with a turned cuff. */
+function sleeve(sheet, body, skin, side, shade) {
+  const r = body.rest, top = r['upper_arm' + side], elbow = r['forearm' + side], wrist = r['hand' + side];
+  const upper = elbow.clone().sub(top), lower = wrist.clone().sub(elbow);
+  const upperLength = upper.length(), lowerLength = lower.length();
+  upper.normalize(); lower.normalize();
+  const clouds = [skin['upper_arm' + side], skin['forearm' + side]].filter(Boolean);
+  const arm = clouds.length ? clouds.flatMap(cloud => Array.from(cloud)) : null;
+  const start = -.035, end = upperLength + lowerLength - .028, stations = 13, around = 14, radii = [], rings = [];
+  for (let k = 0; k < stations; k++) {
+    const u = lerp(start, end, k / (stations - 1)), bend = smooth(upperLength - .05, upperLength + .05, u);
+    const centre = u <= upperLength ? top.clone().addScaledVector(upper, u) : elbow.clone().addScaledVector(lower, u - upperLength);
+    const axis = upper.clone().lerp(lower, bend).normalize();
+    const across = new THREE.Vector3().crossVectors(axis, new THREE.Vector3(0, 0, 1)).normalize();
+    const ahead = new THREE.Vector3().crossVectors(across, axis).normalize();
+    const ring = Array.from({length: around}, (_, i) => {
+      const a = i / around * Math.PI * 2;
+      return across.clone().multiplyScalar(Math.cos(a)).addScaledVector(ahead, Math.sin(a));
+    });
+    radii.push(ring.map(d => surfaceAlong(arm, centre, d, .013)));
+    rings.push({u, centre, ring, bend});
+  }
+  // Where nothing of the arm was found, and to smooth the folds, each radius takes its neighbours' along the arm.
+  const fallback = u => lerp(.05, .04, u / end);
+  const smoothRadius = (k, i) => {
+    const near = [k - 1, k, k + 1].filter(j => j >= 0 && j < stations).map(j => radii[j][i]).filter(x => x !== null && x > 0);
+    return near.length ? near.reduce((a, b) => a + b) / near.length : fallback(rings[k].u);
+  };
+  const rule = u => u < .07 ? {how: FIRM, a: B['upper_arm' + side], b: B.chest, w: .4 * (1 - smooth(start, .07, u))}
+    : {how: FIRM, a: B['upper_arm' + side], b: B['forearm' + side], w: smooth(upperLength - .05, upperLength + .05, u)};
+  const tube = rings.map(({u, centre, ring}, k) => {
+    // Heavy cloth stands off the arm, more at the cuff, where it is turned back.
+    const cuff = k >= stations - 2 ? .007 : 0;
+    const points = ring.map((d, i) => centre.clone().addScaledVector(d, Math.max(smoothRadius(k, i) + .013 + cuff, fallback(u) * .8)));
+    return [...points, points[0].clone()];
+  });
+  const worn = (row, i) => {
+    const {u} = rings[row], elbowBack = Math.abs(u - upperLength) < .06 && Math.sin(i / around * Math.PI * 2) < -.3;
+    return shade(DUCK, row >= stations - 2 ? .7 : elbowBack ? 1.18 : row === 0 ? 1.15 : 1);
+  };
+  sheet.grid(tube, worn, (p, row) => rule(rings[row].u));
+  // The cuff's turned edge, inside the opening.
+  const last = rings.at(-1), edge = tube.at(-1).map(p => p.clone().lerp(last.centre, .22));
+  sheet.grid([tube.at(-1), edge], () => shade(DUCK, .55), () => rule(last.u));
+}
+
+/** Riding goggles on their strap round his neck, the lenses lying at his throat between the open fronts. */
+function gogglesShape(body) {
+  const r = body.rest, skin = body.skin(), sheet = riggedSheet();
+  const shoulder = Math.min(r.upper_armL.y, r.upper_armR.y) - .02, y = shoulder + .005;
+  const chest = slab(skin.trunk, y, .03);
+  const front = x => {
+    const s = surfaceAlong(chest, new THREE.Vector3(x, y, -.4), new THREE.Vector3(0, 0, 1), .014);
+    return s === null ? frontAt(body, x, y) : s - .4;
+  };
+  const firm = () => ({how: FIRM, a: B.chest, b: B.chest, w: 0});
+  const z = Math.max(front(-.045), front(0), front(.045)) + .012;
+  const cups = [];
+  for (const side of [-1, 1]) {
+    const x = side * .043, tilt = new THREE.Matrix4().makeRotationX(-.35);
+    // Each cup lies with its lens tipped up a little, as goggles lie on a chest.
+    const place = g => g.applyMatrix4(tilt).translate(x, y, z);
+    sheet.solid(place(new THREE.CylinderGeometry(.03, .026, .022, 14).rotateX(Math.PI / 2).translate(0, 0, .011)), RUBBER, firm);
+    sheet.solid(place(new THREE.CylinderGeometry(.023, .023, .003, 14).rotateX(Math.PI / 2).translate(0, 0, .0225)), LENS, firm);
+    sheet.solid(place(new THREE.TorusGeometry(.0245, .0035, 5, 14).translate(0, 0, .022)), 0x4a4a44, firm);
+    cups.push(new THREE.Vector3(x + side * .03, y, z + .008));
+  }
+  sheet.solid(new THREE.BoxGeometry(.03, .009, .01).translate(0, y + .004, z + .012), RUBBER, firm);
+  // The strap: from each cup's outer side up beside his neck and round behind it.
+  const neckY = r.neck.y + .03, hull = hullRound(skin.trunk, new THREE.Vector3(0, neckY, MIDDLE), 36, ellipse(.075, .09, .07));
+  const onNeck = angle => new THREE.Vector3(0, neckY, MIDDLE).addScaledVector(round(angle), radiusAt(hull, angle) + .008);
+  const behind = [.9, 1.6, 2.4, Math.PI, Math.PI * 2 - 2.4, Math.PI * 2 - 1.6, Math.PI * 2 - .9].map(onNeck);
+  const between = (cup, neck) => cup.clone().lerp(neck, .5).setZ(Math.max(cup.z, neck.z) + .004);
+  // cups[1] lies on his left (+x), where the strap's first point beside his neck is.
+  const path = [cups[1], between(cups[1], behind[0]), ...behind, between(cups[0], behind.at(-1)), cups[0]];
+  const outward = path.map(p => new THREE.Vector3(p.x, 0, p.z - MIDDLE).normalize());
+  sheet.ribbon(path, outward, .02, 0x2e2b26, firm);
+  return finishSheet(sheet);
+}
+
+// --- The trader's tag (WALL-DRESS-LOOK) ----------------------------------------------------------------------------
+
+// Chain's stamped numbers, as strokes in a cell one unit high and half a unit wide.
+const DIGITS = {1: [[.25, 0, .25, 1], [.1, .8, .25, 1]], 7: [[0, 1, .5, 1], [.5, 1, .15, 0]]};
+
+/** A tin tag of the kind on Chain's tally board, on a string round his neck, lying on his breastbone. */
+function tagShape(body) {
+  const r = body.rest, skin = body.skin(), sheet = riggedSheet();
+  const firm = () => ({how: FIRM, a: B.chest, b: B.chest, w: 0});
+  const span = Math.min(1.3, Math.max(.85, Math.abs(r.upper_armL.x) / .209));
+  const y = r.neck.y - .2, x = .012, high = .094, wide = .066;
+  const chest = slab(skin.trunk, y, .08);
+  const front = (px, py) => {
+    const s = surfaceAlong(chest, new THREE.Vector3(px, py, -.4), new THREE.Vector3(0, 0, 1), .014);
+    return new THREE.Vector3(px, py, (s === null ? frontAt(body, px, py) + .4 : s) - .4);
+  };
+  // The tag lies on the chest's slope, held off it by the cloth he wears.
+  const upper = front(x, y + high / 2), lower = front(x, y - high / 2);
+  const up = upper.clone().sub(lower).normalize(), across = new THREE.Vector3(1, 0, 0);
+  const normal = new THREE.Vector3().crossVectors(across, up).normalize();
+  const centre = upper.clone().lerp(lower, .5).addScaledVector(normal, .006);
+  const basis = new THREE.Matrix4().makeBasis(across, up, normal);
+  const onTag = (g, u, v, lift) => g.applyMatrix4(basis).translate(...centre.clone().addScaledVector(across, u).addScaledVector(up, v).addScaledVector(normal, lift).toArray());
+  sheet.solid(onTag(new THREE.BoxGeometry(wide + .005, high + .005, .0016), 0, 0, -.0006), 0x5d5a52, firm);
+  sheet.solid(onTag(new THREE.BoxGeometry(wide, high, .0022), 0, 0, 0), TIN, firm);
+  // The punched hole with a ring of rust round it, and Chain's number stamped below.
+  sheet.solid(onTag(new THREE.TorusGeometry(.0065, .0022, 5, 10), 0, high / 2 - .012, .0013), RUST, firm);
+  sheet.solid(onTag(new THREE.CircleGeometry(.0045, 10), 0, high / 2 - .012, .00125), 0x15130f, firm);
+  [1, 7].forEach((digit, k) => {
+    for (const [x0, y0, x1, y1] of DIGITS[digit]) {
+      const size = .036, left = -.017 + k * .022, base = -.03;
+      const from = new THREE.Vector2(left + x0 * size, base + y0 * size), to = new THREE.Vector2(left + x1 * size, base + y1 * size);
+      const length = from.distanceTo(to), mid = from.clone().add(to).multiplyScalar(.5);
+      const g = new THREE.BoxGeometry(length + .004, .0045, .0008).rotateZ(Math.atan2(to.y - from.y, to.x - from.x));
+      sheet.solid(onTag(g, mid.x, mid.y, .0013), INK, firm);
+    }
+  });
+  sheet.solid(onTag(new THREE.BoxGeometry(.04, .003, .0008), 0, high / 2 - .026, .0013), INK, firm);
+  // The string: through the hole, up both sides of his chest to beside his neck, and round behind it, loose on a
+  // bare neck and under a scarf where he wears one.
+  const hole = centre.clone().addScaledVector(up, high / 2 - .012).addScaledVector(normal, .002);
+  const neckY = r.neck.y + .03, rising = slab(skin.trunk, (hole.y + neckY) / 2, (neckY - hole.y) / 2 + .02);
+  const onChest = (px, py) => {
+    const s = surfaceAlong(rising, new THREE.Vector3(px, py, -.4), new THREE.Vector3(0, 0, 1), .014);
+    return new THREE.Vector3(px, py, (s === null ? frontAt(body, px, py) + .4 : s) - .4 + .006);
+  };
+  const rise = side => [[.035, .3], [.058, .62]].map(([dx, f]) => onChest(x + side * dx, lerp(hole.y, neckY - .04, f)));
+  const behind = [.5, 1.3, 2.2, Math.PI, Math.PI * 2 - 2.2, Math.PI * 2 - 1.3, Math.PI * 2 - .5]
+    .map(angle => new THREE.Vector3(0, neckY, MIDDLE).addScaledVector(round(angle), .085 * span));
+  const points = [hole, ...rise(1), ...behind, ...rise(-1).reverse()];
+  const curve = new THREE.CatmullRomCurve3(points, true, 'centripetal');
+  sheet.solid(new THREE.TubeGeometry(curve, 64, .0024, 5, true), STRING, firm);
+  return finishSheet(sheet);
+}
+
 function finishSheet(sheet) {
   const geometry = new THREE.BufferGeometry();
   const rest = new Float32Array(sheet.rest);
@@ -314,13 +672,15 @@ function finishSheet(sheet) {
   geometry.setIndex(sheet.index);
   geometry.computeVertexNormals();
   const n = rest.length / 3, how = new Uint8Array(n), a = new Uint8Array(n), b = new Uint8Array(n), w = new Float32Array(n),
-    t = new Float32Array(n), x = new Float32Array(n), ref = rest.slice();
+    t = new Float32Array(n), x = new Float32Array(n), ref = rest.slice(), least = new Float32Array(n);
   sheet.rule.forEach((rule, i) => {
     how[i] = rule.how; a[i] = rule.a ?? 0; b[i] = rule.b ?? 0; w[i] = rule.w ?? 0; t[i] = rule.t ?? 0; x[i] = rule.x ?? 0;
+    least[i] = rule.least ?? 0;
     // A firm piece on the skirt (the spanner) moves as the skirt does at one point, so that it keeps its shape.
     if (rule.ref) rule.ref.toArray(ref, i * 3);
   });
-  return {geometry, rest, ref, how, a, b, w, t, x, knee: sheet.knee ?? -Infinity};
+  return {geometry, rest, ref, how, a, b, w, t, x, least, hands: sheet.hands ?? null, thighs: sheet.thighs ?? [],
+    knee: sheet.knee ?? -Infinity};
 }
 
 // --- Following the drawn figure ------------------------------------------------------------------------------------
@@ -342,19 +702,83 @@ function pushOf(shape, matrices, i, out) {
   }
   return out.copy(best).multiplyScalar(smooth(0, .35, t));
 }
-const delta = new THREE.Vector3(), mixed = new THREE.Vector3();
+const delta = new THREE.Vector3(), mixed = new THREE.Vector3(), towards = new THREE.Vector3(), from = new THREE.Vector3();
+/** How far a point lies from the segment between `a` and `b`. */
+function toSegment(point, a, b) {
+  towards.subVectors(b, a);
+  const u = Math.min(1, Math.max(0, from.subVectors(point, a).dot(towards) / (towards.lengthSq() || 1)));
+  return from.addScaledVector(towards, -u).length();
+}
+// His forearms and hands as they hang this frame: each a segment and how far round it the cloth keeps away.
+const limbs = Array.from({length: 4}, () => ({a: new THREE.Vector3(), b: new THREE.Vector3(), radius: 0}));
+const inward = new THREE.Vector3(), along = new THREE.Vector3(), off = new THREE.Vector3(), slide = new THREE.Vector3(), here = new THREE.Vector3();
+function placeLimbs(shape, matrices) {
+  shape.hands.forEach((arm, k) => {
+    const forearm = limbs[k * 2], hand = limbs[k * 2 + 1];
+    forearm.a.copy(arm.elbow).applyMatrix4(matrices[arm.forearm]);
+    forearm.b.copy(arm.wrist).applyMatrix4(matrices[arm.hand]);
+    hand.a.copy(forearm.b);
+    hand.b.copy(arm.tip).applyMatrix4(matrices[arm.hand]);
+    forearm.radius = .05; hand.radius = .058;
+  });
+}
+/** Moves the cloth at `point` in toward his middle until it lies behind each limb, but never deeper than `least`. */
+function dodgeLimbs(point, restY, least, pelvis) {
+  here.set(0, restY, MIDDLE).applyMatrix4(pelvis);
+  inward.set(here.x - point.x, 0, here.z - point.z);
+  const room = inward.length() - least;
+  if (room <= 0) return;
+  inward.normalize();
+  let move = 0;
+  for (const {a, b, radius} of limbs) {
+    along.subVectors(b, a);
+    const length = along.length();
+    if (length < 1e-5) continue;
+    along.divideScalar(length);
+    const u = Math.min(length, Math.max(0, off.subVectors(point, a).dot(along)));
+    off.subVectors(point, a).addScaledVector(along, -u);
+    if (off.lengthSq() >= radius * radius) continue;
+    // Across the limb, the cloth's distance from its middle line grows as it moves in; it is clear at `radius`.
+    slide.copy(inward).addScaledVector(along, -inward.dot(along));
+    const A = slide.lengthSq(), B = 2 * off.dot(slide), C = off.lengthSq() - radius * radius;
+    if (A < 1e-4) continue;
+    move = Math.max(move, (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A));
+  }
+  if (move > 0) point.addScaledVector(inward, Math.min(move, room));
+}
 function poseShape(shape, matrices) {
   const p = shape.geometry.attributes.position, n = shape.how.length;
+  if (shape.hands) placeLimbs(shape, matrices);
   for (let i = 0; i < n; i++) {
     if (shape.how[i] === FIRM) {
       v.fromArray(shape.rest, i * 3);
       mixed.copy(v).applyMatrix4(matrices[shape.a[i]]).multiplyScalar(1 - shape.w[i]);
       if (shape.w[i] > 0) mixed.add(hang.copy(v).applyMatrix4(matrices[shape.b[i]]).multiplyScalar(shape.w[i]));
       p.setXYZ(i, mixed.x, mixed.y, mixed.z);
+    } else if (shape.how[i] === HEM) {
+      // The jacket below the belt rides the hips, and keeps at least as far from each thigh's bone as it lies at rest:
+      // a thigh that swings into its cloth, front or back, pushes it out.
+      v.fromArray(shape.rest, i * 3);
+      hang.copy(v).applyMatrix4(matrices[B.pelvis]);
+      const ox = v.x, oz = v.z - MIDDLE, length = Math.hypot(ox, oz) || 1;
+      let most = 0;
+      for (const thigh of shape.thighs) {
+        const atRest = toSegment(v, thigh.hip, thigh.knee);
+        leg.copy(thigh.hip).applyMatrix4(matrices[thigh.bone]);
+        best.copy(thigh.knee).applyMatrix4(matrices[thigh.bone]);
+        most = Math.max(most, atRest - toSegment(hang, leg, best));
+      }
+      const push = most * shape.t[i] / length;
+      p.setXYZ(i, hang.x + ox * push, hang.y, hang.z + oz * push);
     } else {
       pushOf(shape, matrices, i, delta);
       v.fromArray(shape.rest, i * 3).applyMatrix4(matrices[B.pelvis]);
       p.setXYZ(i, v.x + delta.x, v.y + delta.y, v.z + delta.z);
+    }
+    if (shape.hands && shape.least[i] > 0) {
+      mixed.fromBufferAttribute(p, i);
+      dodgeLimbs(mixed, shape.rest[i * 3 + 1], shape.least[i], matrices[B.pelvis]);
+      p.setXYZ(i, mixed.x, mixed.y, mixed.z);
     }
   }
   p.needsUpdate = true;
@@ -522,6 +946,9 @@ export function createKeptCarry() {
   };
   const cloth = finish({bleach: .12, blotch: .28, dusty: .12}, {side: THREE.DoubleSide});
   const band = finish({bleach: .12, blotch: .28, dusty: .12}, {side: THREE.DoubleSide});
+  const coat = finish({bleach: .16, blotch: .34, dusty: .16}, {side: THREE.DoubleSide});
+  // The goggles and the tin tag: rubber, glass and tin, a little glossier than cloth.
+  const kit = finish({bleach: .08, blotch: .22, dusty: .1}, {roughness: .55, metalness: .25, side: THREE.DoubleSide});
   const eye = new THREE.Vector3();
   // In the first-person view the body is not drawn, and neither is what he wears.
   const hiddenNearEye = mesh => {
@@ -535,7 +962,15 @@ export function createKeptCarry() {
   apron.name = 'Ratchet/worn apron';
   const armband = new THREE.Mesh(new THREE.BufferGeometry(), band.material);
   armband.name = 'Ratchet/worn armband';
-  for (const mesh of [apron, armband]) {
+  const jacket = new THREE.Mesh(new THREE.BufferGeometry(), coat.material);
+  jacket.name = 'Ratchet/worn jacket';
+  const goggles = new THREE.Mesh(new THREE.BufferGeometry(), kit.material);
+  goggles.name = 'Ratchet/worn goggles';
+  const tag = new THREE.Mesh(new THREE.BufferGeometry(), kit.material);
+  tag.name = 'Ratchet/worn tag';
+  const worn = [[apron, 'apron', cloth, apronShape], [armband, 'armband', band, armbandShape], [jacket, 'jacket', coat, jacketShape],
+    [goggles, 'goggles', kit, gogglesShape], [tag, 'tag', kit, tagShape]];
+  for (const [mesh] of worn) {
     mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false; hiddenNearEye(mesh); group.add(mesh);
   }
@@ -565,9 +1000,10 @@ export function createKeptCarry() {
 
   const shapes = new WeakMap(), figures = new WeakMap();
   let standIn = null, fighters = null, lookedFor = 0;
-  // A body is measured once, the first time he wears something on it.
+  // A body is measured once, the first time he wears something on it, and each thing he wears is cut from it the
+  // first time he wears that.
   const shapesFor = (key, measure) => {
-    if (!shapes.has(key)) { const body = measure(); shapes.set(key, {apron: apronShape(body), armband: armbandShape(body)}); }
+    if (!shapes.has(key)) shapes.set(key, {body: measure()});
     return shapes.get(key);
   };
   const figureOf = root => {
@@ -599,29 +1035,33 @@ export function createKeptCarry() {
   };
   const place = new THREE.Matrix4(), turn = new THREE.Matrix4(), chestAt = new THREE.Vector3();
 
-  function hide() { apron.visible = armband.visible = load.visible = false; }
+  function hide() { for (const [mesh] of worn) mesh.visible = false; load.visible = false; }
 
   /**
    * kept/asks/worn: the town record's kept goods, asks and his dress. at: where his feet are drawn in the town's
    * own space and which way he faces. world: his feet on the map, to find the drawn figure there.
    */
-  function update({kept, asks, worn, at, world}) {
+  function update({kept, asks, worn: dress, at, world}) {
     const bonnetCarried = asks?.bonnet === 'carried', cargo = kept?.cargo ?? [];
     load.visible = bonnetCarried || cargo.length > 0;
-    apron.visible = worn === 'apron';
-    armband.visible = worn === 'armband';
-    if (!load.visible && !apron.visible && !armband.visible) return false;
+    apron.visible = dress === 'apron';
+    armband.visible = dress === 'armband';
+    jacket.visible = goggles.visible = dress === 'jacket';
+    tag.visible = dress === 'tag';
+    const dressed = worn.some(([mesh]) => mesh.visible);
+    if (!load.visible && !dressed) return false;
     place.makeTranslation(at.x, at.y, at.z).multiply(turn.makeRotationY(at.yaw));
     const figure = findFigure(world);
     // The look scenario reads this to prove that what he wears follows his drawn figure.
     group.userData.following = figure?.root.name ?? null;
     if (figure) figureMatrices(figure, matrices);
     else for (const m of matrices) m.identity();
-    if (apron.visible || armband.visible) {
+    if (dressed) {
       const shape = figure ? shapesFor(figure.mesh.geometry, () => measureBody(figure.mesh))
         : shapesFor(standIn ??= {}, standInBody);
-      for (const [mesh, part, finishOf] of [[apron, shape.apron, cloth], [armband, shape.armband, band]]) {
+      for (const [mesh, name, finishOf, cut] of worn) {
         if (!mesh.visible) continue;
+        const part = shape[name] ??= cut(shape.body);
         if (mesh.geometry !== part.geometry) mesh.geometry = part.geometry;
         poseShape(part, matrices);
         mesh.matrix.copy(place); mesh.matrixWorldNeedsUpdate = true;
