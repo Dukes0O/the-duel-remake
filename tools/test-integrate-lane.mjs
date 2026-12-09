@@ -182,3 +182,18 @@ test('cleanup refuses a dependency link to anywhere else, or a real folder, and 
     assert.ok(kept(own) && kept(elsewhere) && kept(modules));
   }
 });
+
+test('a junction that cannot be unlinked stops the cleanup before the Recycle Bin', windows, async t => {
+  const f = fixture(t), options = f.lane('stuck'), modules = join(f.integration, 'node_modules');
+  const link = join(options.lane, 'node_modules');
+  dependencies(modules);
+  symlinkSync(modules, link, 'junction');
+  // A read-only link refuses to be deleted. /L sets the mark on the link, not on the folder it points at.
+  const mark = flag => execFileSync('attrib', [flag, link, '/L'], {windowsHide: true});
+  mark('+r');
+  t.after(() => { if (existsSync(link)) mark('-r'); });
+  await assert.rejects(integrateLane({...owned(options, 'stuck'), recycle: () => assert.fail('nothing may be recycled')}),
+    /powershell\.exe/);
+  assert.ok(existsSync(options.lane) && lstatSync(link).isSymbolicLink() && kept(modules));
+});
+
