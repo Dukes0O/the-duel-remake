@@ -140,14 +140,17 @@ function emit(duel, phase, what) {
   duel.emit({bowlTow: {phase, what}, bowlTowCue: TOW_CUES[phase]});
 }
 
-// A thing let go in the air, or frozen there by a go reset, is set down on what is under it: the floor, or the
-// terraces, whose deck also runs over a gate's tunnel.
+// What is under a thing: the floor, or the terraces, whose deck also runs over a gate's tunnel.
+function restHeight(course, thing) {
+  const deck = inTheCrowd(course, thing) ? terraceHeight(course.features.bowl.outside, thing.lateral) : 0;
+  return Math.max(deck, course.groundAt(thing.s, thing.lateral).y);
+}
+
+// A thing let go in the air, or frozen there by a go reset, is set down on what is under it.
 function setDown(duel, id) {
   const thing = duel.state.bowlTow.things[id];
   if (!thing) return;
-  const course = duel.course;
-  const deck = inTheCrowd(course, thing) ? terraceHeight(course.features.bowl.outside, thing.lateral) : 0;
-  const rest = Math.max(deck, course.groundAt(thing.s, thing.lateral).y);
+  const rest = restHeight(duel.course, thing);
   if (thing.y > rest + .05) place(duel, id, {...thing, y: rest});
 }
 
@@ -218,8 +221,8 @@ function follow(duel, tow, from, dt) {
   // A thing in the air with a slack cable falls to what is under it.
   if (!moved) {
     const road = course.nearest(at.x, at.z, at.s);
-    const ground = course.groundAt(road.s, road.lateral).y;
-    if (at.y > ground) at.y = Math.max(ground, at.y - 9 * dt);
+    const rest = restHeight(course, {s: road.s, lateral: road.lateral, y: at.y});
+    if (at.y > rest) at.y = Math.max(rest, at.y - 9 * dt);
   }
   place(duel, tow.id, at);
   tow.snag = caught || stretch() > tow.length + TOW_RULES.snagStretch ? tow.snag + dt : 0;
