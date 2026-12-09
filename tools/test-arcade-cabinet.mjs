@@ -469,8 +469,8 @@ const raider = (go, kind, x, y) => {
   check(fills > 800, 'the game\'s go draws');
   fills = 0;
   drawStart(ctx, {game: GAME, letters: ['K', 'Y', 'L'], at: 1, seconds: 0});
-  drawAttract(ctx, startingBoard(GAME), 1, GAME);
-  drawAttract(ctx, startingBoard(GAME), 7, GAME);
+  check(drawAttract(ctx, startingBoard(GAME), 1, GAME) === 'title' && drawAttract(ctx, startingBoard(GAME), 7, GAME) === 'board',
+    'between goes the cabinet shows its title page, then its board');
   drawBoard(ctx, startingBoard(GAME), {highlight: 2, game: GAME, foot: ['A NEW HIGH SCORE!', 'FIRE: BACK TO TIN TOWN']});
   drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR GO WAITS IN IT']);
   check(fills > 2000 && SCREEN.width === FIELD.width && SCREEN.height === FIELD.height, 'the launcher\'s screens draw, on the game\'s size');

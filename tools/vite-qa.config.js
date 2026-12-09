@@ -126,8 +126,10 @@ const input = {
   audio:fileURLToPath(new URL('./audio-race-check.html',import.meta.url)),
   listening:fileURLToPath(new URL('./audio/listening.html',import.meta.url)),
   deeplook:fileURLToPath(new URL('./deep-look.html',import.meta.url)),
-  // The arcade's games, one page each from the registry (docs/ARCADE.md).
+  // The arcade's games, one page each from the registry, and the page that checks each against the contract
+  // (docs/ARCADE.md).
   ...arcadePages,
+  arcadecheck:fileURLToPath(new URL('./arcade-check.html',import.meta.url)),
 };
 
 export default defineConfig({

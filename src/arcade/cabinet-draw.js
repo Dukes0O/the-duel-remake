@@ -69,10 +69,13 @@ export function drawNotice(ctx, lines, seconds = 0) {
   }
 }
 
-// The screen in the building between goes: the game's title and price, then its board, turn about.
+// The screen in the building between goes takes turns: six seconds of the game's title page and price, six of its
+// board. It returns which it drew.
 export function drawAttract(ctx, board, seconds, game) {
-  if (Math.floor(seconds / 6) % 2 === 1)
-    return drawBoard(ctx, board, {seconds, game, foot: game.price + ' SCRAP A GO'});
+  if (Math.floor(seconds / 6) % 2 === 1) {
+    drawBoard(ctx, board, {seconds, game, foot: game.price + ' SCRAP A GO'});
+    return 'board';
+  }
   clear(ctx);
   const below = drawTitle(ctx, game.title, 40);
   game.how.forEach((text, i) => drawText(ctx, text, 112, below + 20 + i * 14, i < 2 ? COLOURS.bone : COLOURS.steel, 1, 'center'));
@@ -80,4 +83,5 @@ export function drawAttract(ctx, board, seconds, game) {
   drawText(ctx, `${board.rows[0].initials}  ${pad(board.rows[0].score)}`, 112, 208, COLOURS.bone, 1, 'center');
   if (Math.floor(seconds * 2) % 2 === 0) drawText(ctx, 'INSERT ' + game.price + ' SCRAP', 112, 248, COLOURS.flame, 1, 'center');
   drawText(ctx, 'MADE GOOD BY ' + game.owner, 112, 270, COLOURS.steel, 1, 'center');
+  return 'title';
 }

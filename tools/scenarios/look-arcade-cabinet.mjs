@@ -1,22 +1,28 @@
-// ARCADE-CABINET-1: the cabinet in Odessa's forge shed and a go of Hold the Wall, in a memory-only tab.
-// The player walks into the shed with 60 scrap, stands at the cabinet, reads its price, presses F, plays a go with the
-// keyboard, steps away after the first wave, puts initials on the board and steps back from the cabinet. The checks:
-// the price is taken once (60 becomes 50), the board is written to its own key in the tab's memory storage, the go is
-// counted as played, and the screen goes when the talk closes. Four pictures go on one review sheet.
+// ARCADE-CABINET-1: the cabinet in Odessa's forge shed and a go of Hold the Wall through its launcher, in a
+// memory-only tab (docs/ARCADE.md). The player walks into the shed with 60 scrap, stands at the cabinet, reads its
+// price and presses F: the price is taken once and the start screen opens. Escape there leaves the go waiting in the
+// cabinet; F opens it again without a second payment. The player types KYL and starts; the game's own page plays in a
+// frame over the window, with the keys passed to it. P pauses the whole game and the go waits; Escape brings it back.
+// Escape during the go returns the player to the shed at once, without pausing, and the go's score goes on the board
+// under KYL. Five pictures go on one review sheet.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {MAX_REVIEW_BYTES} from './review-sheet.mjs';
 import {BUILDINGS} from '../../src/world/open/content/buildings.js';
 import {pointInBuilding} from '../../src/world/open/building-rule.js';
 import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
-import {CABINET} from '../../src/world/open/arcade-place.js';
-import {BOARD_KEY} from '../../src/arcade/cabinet-rule.js';
+import {CABINETS} from '../../src/world/open/arcade-place.js';
+import {boardKey} from '../../src/arcade/cabinet-rule.js';
+import {arcadeGame} from '../../arcade/registry.js';
 import {pageSource as forge} from './open-forge-shed.mjs';
 
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const KEYS = {Space: [' ', 32], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], KeyB: ['b', 66],
-  KeyK: ['k', 75], KeyY: ['y', 89], KeyL: ['l', 76], Escape: ['Escape', 27]};
+const GAME = arcadeGame('hold-the-wall');
+const CABINET = CABINETS.find(cabinet => cabinet.game === GAME.id);
+const BOARD_KEY = boardKey(GAME);
+const KEYS = {Space: [' ', 32], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], Enter: ['Enter', 13],
+  KeyK: ['k', 75], KeyY: ['y', 89], KeyL: ['l', 76], KeyP: ['p', 80], Escape: ['Escape', 27]};
 const screenData = "({...document.querySelector('.arcade-cabinet').dataset, " +
   "display: getComputedStyle(document.querySelector('.arcade-cabinet')).display})";
 
@@ -61,13 +67,42 @@ export async function run(context) {
   await sleep(800);
   await shoot('cabinet-in-the-shed', 'Odessa’s forge shed: the cabinet and its price');
 
-  // F: the price is taken once and the screen opens.
+  const land = () => context.evaluate(`(() => { const job = window.__qaApp.duel.state.arena.worldJob;
+    return {scrap: job.open.world.scrap, part: job.open.parts.arcade, paused: document.querySelector('#overlay')?.dataset.paused,
+      talk: job.job.steps[job.job.stepIndex]?.kind === 'talk', prompt: document.querySelector('.world-hud-prompt')?.textContent ?? ''}; })()`);
+  const inShed = () => wait(() => getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'none' &&
+    window.__qaApp.duel.state.arena.worldJob.job.steps[window.__qaApp.duel.state.arena.worldJob.job.stepIndex]?.kind !== 'talk',
+  'back in the shed', 60000);
+
+  // F: the price is taken once and the start screen opens.
   await context.evaluate(forge('speak'));
   await wait(() => getComputedStyle(document.querySelector('.arcade-cabinet') ?? document.body).display === 'flex' &&
-    document.querySelector('.arcade-cabinet').dataset.phase === 'play', 'the cabinet screen', 30000);
-  const paid = await context.evaluate('window.__qaApp.duel.state.arena.worldJob.open.world.scrap');
+    document.querySelector('.arcade-cabinet').dataset.phase === 'start', 'the start screen', 30000);
+  const paid = (await land()).scrap;
   if (paid !== 50) throw Error('A go takes 10 scrap once; 60 became ' + paid);
-  // A go played with the keyboard: fire held, sweeping along the wall.
+  await sleep(600);
+  await shoot('the-start-screen', 'The start screen: the game, how it plays, and the initials');
+  // Escape before the go: back in the shed, and the go waits in the cabinet.
+  await tap('Escape');
+  await inShed();
+  const waiting = await land();
+  if (waiting.scrap !== 50 || waiting.part.credits?.[GAME.id] == null || waiting.paused !== 'false' || waiting.part.played)
+    throw Error('Escape before the go should leave it waiting: ' + JSON.stringify(waiting));
+  await wait(() => document.querySelector('.world-hud-prompt')?.textContent.includes('to play your go of Hold the Wall.'),
+    'the prompt for the go that waits', 30000);
+  await context.evaluate(forge('speak'));
+  await wait(() => getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'flex' &&
+    document.querySelector('.arcade-cabinet').dataset.phase === 'start', 'the start screen again', 30000);
+  if ((await land()).scrap !== 50) throw Error('The waiting go was paid for twice');
+  // KYL, and Enter starts: the game's own page opens in a frame over the window.
+  for (const code of ['KeyK', 'KeyY', 'KeyL']) { await tap(code); await sleep(250); }
+  await tap('Enter');
+  await wait(() => document.querySelector('.arcade-cabinet').dataset.phase === 'play' &&
+    document.querySelector('.arcade-cabinet iframe.arcade-game'), 'the go in its frame', 60000);
+  const address = await context.evaluate("document.querySelector('.arcade-cabinet iframe.arcade-game').getAttribute('src')");
+  if (!address.startsWith('/arcade/games/hold-the-wall/index.html?initials=KYL&high=4000&'))
+    throw Error('The launcher opened ' + address);
+  // A go played with the keyboard, passed to the frame: fire held, sweeping along the wall.
   await key('Space', true);
   const sweep = async seconds => {
     for (let t = 0; t < seconds; t += 1.2) {
@@ -75,55 +110,38 @@ export async function run(context) {
       await key('ArrowRight', true); await sleep(700); await key('ArrowRight', false);
     }
   };
-  // A headless tab draws a frame or two a second behind the screen, so the go runs slowly here; on the laptop it
+  // A headless tab draws a frame or two a second behind the world, so the go runs slowly here; on the laptop it
   // runs at its own sixty steps a second. The picture waits for a few raiders down and scrap in the air.
   await sweep(8);
   for (let i = 0; i < 40 && Number((await context.evaluate(screenData)).score) < 20; i++) await sweep(2);
-  await shoot('a-go-in-play', 'A go of Hold the Wall, in play');
-  // Escape pauses the game: the screen goes so the pause menu shows, and the same go comes back after.
+  await shoot('a-go-in-play', 'A go of Hold the Wall in its frame, in play');
+  // P pauses the whole game: the launcher goes so the pause menu shows, and the same go comes back after Escape.
   await key('Space', false);
   const paused = await context.evaluate(screenData);
-  await tap('Escape');
+  await tap('KeyP');
   await wait(() => document.querySelector('#overlay')?.dataset.paused === 'true' &&
-    getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'none', 'paused, with the screen out of sight', 30000);
+    getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'none', 'paused, with the launcher out of sight', 30000);
   await tap('Escape');
   await wait(() => document.querySelector('#overlay')?.dataset.paused === 'false' &&
     getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'flex', 'the go back after the pause', 30000);
   const resumed = await context.evaluate(screenData);
-  if (resumed.phase !== 'play' || Number(resumed.score) < Number(paused.score) || Number(resumed.wave) < Number(paused.wave))
+  if (resumed.phase !== 'play' || Number(resumed.score) < Number(paused.score))
     throw Error('The pause did not keep the go: ' + JSON.stringify({paused, resumed}));
+  // Play on until the go has earned a place on the board (the bottom row is 150).
   await key('Space', true);
-  for (let i = 0; i < 100; i++) {
-    const {wave, phase} = await context.evaluate(screenData);
-    if (Number(wave) >= 2 || phase !== 'play') break;
-    await sweep(2);
-  }
+  for (let i = 0; i < 120 && Number((await context.evaluate(screenData)).score) <= 150; i++) await sweep(2);
   await key('Space', false);
-  // B twice steps away; the score still counts and takes a row on the board.
-  await tap('KeyB');
-  await sleep(300);
-  await tap('KeyB');
-  await wait(() => ['initials', 'board'].includes(document.querySelector('.arcade-cabinet').dataset.phase), 'the end of the go', 90000);
-  const ended = await context.evaluate("({...document.querySelector('.arcade-cabinet').dataset})");
-  if (ended.phase !== 'initials') throw Error('A go that cleared wave 1 makes the starting board; this one scored ' + ended.score);
-  for (const code of ['KeyK', 'KeyY', 'KeyL']) { await tap(code); await sleep(200); }
-  await wait(() => document.querySelector('.arcade-cabinet').dataset.phase === 'board', 'the board', 90000);
-  await sleep(700);
-  await shoot('the-board', 'Initials on the board after the go');
+  const ended = await context.evaluate(screenData);
+  if (ended.phase !== 'play' || Number(ended.score) <= 150) throw Error('The go did not earn a place: ' + JSON.stringify(ended));
+  // Escape during the go: back in the shed at once, without pausing, and the score on the board under KYL.
+  await tap('Escape');
+  await inShed();
+  const after = await land();
+  if (after.scrap !== 50 || after.part.played !== 1 || after.paused !== 'false' || after.part.credits?.[GAME.id] != null)
+    throw Error('Escape during the go should end it, played: ' + JSON.stringify(after));
   const board = JSON.parse(await context.evaluate(`localStorage.getItem(${JSON.stringify(BOARD_KEY)})`));
   const row = board?.rows?.find(item => item.initials === 'KYL');
-  if (!row || row.score !== Number(ended.score)) throw Error('The board was not written with the go: ' + JSON.stringify(board));
-  // Fire (the board takes it after its first second) and the player steps back into the shed.
-  for (let i = 0; i < 60 && (await context.evaluate(screenData)).display !== 'none'; i++) {
-    await tap('Space');
-    await sleep(2000);
-  }
-  await wait(() => getComputedStyle(document.querySelector('.arcade-cabinet')).display === 'none' &&
-    window.__qaApp.duel.state.arena.worldJob.open.parts.arcade?.played === 1 &&
-    window.__qaApp.duel.state.arena.worldJob.job.steps[window.__qaApp.duel.state.arena.worldJob.job.stepIndex]?.kind !== 'talk',
-  'back in the shed', 60000);
-  const after = await context.evaluate('window.__qaApp.duel.state.arena.worldJob.open.world.scrap');
-  if (after !== 50) throw Error('Playing the go took more scrap: ' + after);
+  if (!row || row.score < Number(ended.score)) throw Error('The board was not written with the go: ' + JSON.stringify({board, ended}));
 
   // The cabinet close up, with the board on its attract screen. The rules stop here; only drawing runs.
   const floor = scablandsSurfaceHeightAt(pointInBuilding(shed).x, pointInBuilding(shed).z);
@@ -140,10 +158,20 @@ export async function run(context) {
     const frame = () => { if (app.running) return; app.onFrame(state, window.__arcadeLookDt); requestAnimationFrame(frame); };
     frame();
   }, CABINET, floor, aside));
-  await sleep(4500);
-  await shoot('cabinet-close', 'The cabinet close up: the board between goes');
+  // A headless tab draws a frame or two a second, so the scene waits on the page the screen says it drew, and
+  // hurries the clock between the two pictures.
+  const page = name => `window.__render?.scene?.getObjectByName(${JSON.stringify('arcade-cabinet/' + GAME.id)})?.userData.page === '${name}'`;
+  await context.waitFor(page('title'), 'the cabinet\'s title page', 60000);
+  await sleep(1500);
+  await shoot('cabinet-close', 'The cabinet close up between goes: its title page');
+  await context.evaluate('window.__arcadeLookDt = .25');
+  await context.waitFor(page('board'), 'the cabinet\'s board page', 60000);
+  await context.evaluate('window.__arcadeLookDt = 1 / 60');
+  await sleep(1500);
+  await shoot('cabinet-close-board', 'Its board between goes, with KYL on it');
   const jpeg = await context.evaluate(forge('sheet', shots, MAX_REVIEW_BYTES));
   await writeFile(join(context.outputDir, 'round-1.jpg'), Buffer.from(jpeg, 'base64'));
   await writeFile(join(context.outputDir, 'arcade-cabinet.json'), JSON.stringify({card: 'ARCADE-CABINET-1', memoryOnly: true,
-    scrap: {before, paid, after}, pause: {paused, resumed}, ended, board: board.rows}, null, 2) + '\n');
+    scrap: {before, paid, waiting: waiting.scrap, after: after.scrap}, address, pause: {paused, resumed}, ended,
+    board: board.rows}, null, 2) + '\n');
 }

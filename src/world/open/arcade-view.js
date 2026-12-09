@@ -158,7 +158,7 @@ export function createArcadeView({storage} = {}) {
       }
       if (seconds - shown.drawnAt < 1 / SCREEN_FPS) continue;
       shown.drawnAt = seconds;
-      drawAttract(shown.screen.ctx, shown.board, seconds, shown.game);
+      shown.group.userData.page = drawAttract(shown.screen.ctx, shown.board, seconds, shown.game);
       shown.screen.texture.needsUpdate = true;
     }
   }, dispose() {

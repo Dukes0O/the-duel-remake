@@ -11,8 +11,9 @@ games still to make.
   imports nothing from `src/`, and nothing in `src/` imports from `arcade/games/`. The games live in this repository,
   not in a separate one, because the game must work offline with no network requests.
 - **The registry** is one file, `arcade/registry.js`, with one line for each game: its id, title, price, best score
-  (the top of its starting board), the kind of cabinet it plays on, the cabinet's owner, and where the cabinet stands
-  (a Tin Town building a player can enter, a spot on its floor and the way its screen faces).
+  (the top of its starting board), up to four short lines on how to play for the start screen, the kind of cabinet it
+  plays on, the cabinet's owner, and where the cabinet stands (a Tin Town building a player can enter, a spot on its
+  floor and the way its screen faces). The file itself explains each field.
 - **The kit**, `arcade/kit/`, holds what games share: the block letters and colours of an old arcade screen, beeps made
   in code, the link to the cabinet, and a page that scales a small screen up to the whole window and steps a game at a
   fixed rate. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
@@ -96,13 +97,16 @@ building's own people, and no two cabinets overlap; its folder has an `index.htm
 folder; its code imports only from its own folder, the kit and `package.json`'s libraries; nothing in `src/` imports
 from `arcade/games/`; and its code holds none of the network or storage calls named above.
 
-The browser scene `arcade-games` opens each game alone, with keys sent as a player sends them, and checks that it:
+The browser scene `arcade-games` opens each game through the cabinet's real launcher, on a check page of its own
+(`tools/arcade-check.html`, with the sound off and the board in memory only), with keys sent as a player sends them,
+and checks that it:
 
-- **starts**: sends `ready` within five seconds, with no click;
+- **starts**: sends `ready` within five seconds of Space on the start screen, with no click;
 - **plays**: a player who sweeps the arrows and holds fire scores within a minute, and the game sends that score;
 - **pauses**: the picture holds still after `pause` and moves again after `resume`;
 - **ends and reports**: a go left alone ends within three minutes and sends `over` with a whole score, and nothing
-  after it;
+  after it, and the launcher closes it and shows the board;
+- **exits**: Escape closes it at once, before a go and during one;
 - **keeps a smooth frame rate**: at least 55 frames a second over ten seconds of play, and the game's own work takes
   under 8 milliseconds in 95 frames of every 100;
 - **makes no network request**: every file the page fetched came from this server, and none of the network calls ran;

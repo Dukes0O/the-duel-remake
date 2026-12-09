@@ -197,7 +197,8 @@ export function mountCabinetScreen(stage, {done, storage} = {}) {
     if (run.phase === 'loading') return drawNotice(ctx, ['STARTING ' + run.game.title.toUpperCase()], run.seconds);
     if (run.phase === 'broken') return drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR GO WAITS IN IT'], run.seconds);
     if (run.phase === 'board') drawBoard(ctx, run.board, {highlight: run.highlight, seconds: run.seconds, game: run.game,
-      foot: [run.highlight >= 0 ? 'A NEW HIGH SCORE!' : 'YOUR SCORE ' + pad(run.score), 'FIRE: BACK TO TIN TOWN']});
+      foot: [run.highlight === 0 ? 'A NEW HIGH SCORE!' : run.highlight > 0 ? 'YOU MADE THE BOARD!' :
+        'YOUR SCORE ' + pad(run.score), 'FIRE: BACK TO TIN TOWN']});
   }
 
   function step(now) {
