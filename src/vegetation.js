@@ -49,13 +49,15 @@ export function beechTreePlacements(course) {
     // Far-band trees (ARDENNES-FAR-FOREST) are never beeches, so the Ardennes and Eifel beech sets stay the accepted
     // ones. A course whose own hills are beech woods (`beech.farForest`, Skylark Downs) lets its far groves turn too.
     if (tree.farForest && spec.farForest!==true) continue;
-    if (!spec.groves.some(grove=>Math.abs(tree.s-grove.s)<=grove.reach) ||
+    // On such a course a mature tree the circuit placed (`scenery.mature`, track-script-course.js) is a beech wherever
+    // it stands, at its own scale.
+    if (!tree.mature && !spec.groves.some(grove=>Math.abs(tree.s-grove.s)<=grove.reach) ||
         Math.abs(tree.off)<course.roadHalfWidthAt(tree.s)+Math.max(course.def.scenery.forest?.from??0,spec.setback??0)) continue;
     let hash=2166136261;
     for (let i=0;i<tree.id.length;i++) hash=Math.imul(hash^tree.id.charCodeAt(i),16777619)>>>0;
-    if (hash%3===0) continue; // Keep actual firs interleaved inside each group.
+    if (!tree.mature && hash%3===0) continue; // Keep actual firs interleaved inside each group.
     rows.push(Object.freeze({id:'ardennes-beech',s:tree.s,lateral:tree.off,
-      heading:tree.heading-course.at(tree.s).heading,scale:tree.scale*spec.scales[Math.floor(hash/3)%3],
+      heading:tree.heading-course.at(tree.s).heading,scale:tree.mature?tree.scale:tree.scale*spec.scales[Math.floor(hash/3)%3],
       scenery:Object.freeze({kind:'tree',id:tree.id})}));
   }
   return rows;

@@ -1,7 +1,7 @@
 import {ACT3_CHAPTERS} from './content/lines-act3.js';
 import {VANE_LETTERS} from './content/vane-letters.js';
-import {TOWN_DEEDS} from './content/deeds.js';
-import {registerTownSystem} from './town-sim.js';
+import {TOWN_DEEDS} from '../machines/work/content/deeds.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 
 const records=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const emptyState=()=>({started:false,startedAt:null,kiosks:[],brownStreets:[],letters:[],pendingLetters:[],lastLetterMonth:null,lastVisitMonth:null,events:{},chapterFacts:{}});

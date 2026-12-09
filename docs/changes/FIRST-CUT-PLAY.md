@@ -1,0 +1,198 @@
+# FIRST-CUT-PLAY
+
+Claude plays Day 3, Day 4 and Night 5 by hand, one chapter a round, mends the small faults the play finds and puts
+the larger ones on cards. No chapter is switched on for players by this card. No save, pay or money change.
+
+## Round 1: Day 3
+
+### How it was played
+
+`tools/hand-drive.mjs` in a visible Chrome on a private port, sound on, memory-only saves, with only Day 3's switches
+on (`hidden-road`, `story-choices`, `story-day-3`, `crew-gear`, `warlord-cards`). Eight plays from the forge to the
+results page: the bridge fought on Easy and on Medium, the ships way, the South Ford, under the mesa, the toll paid,
+and the toll refused on Easy and on Medium. The riders never damaged the car on either difficulty, so the wrecked
+ending was reached by setting the wreck by script; that one ending was seen, not played. The way "Turn back for the
+long road" joins the ships way, which was played, and was not played again on its own.
+
+The pictures are on one sheet, `docs/board/looks/first-cut-play/round-1.jpg`, with its note beside it.
+
+### What a player meets
+
+- **Fun:** the bridge raid and burning the ash banks ("get within 9 m and hold 4" matches the flamethrower's key),
+  Mabel's cut under the mesa, Dace's lantern line through the dark ford, Imre's radio call and its warning of riders,
+  and the endings that remember the choice ("Clinker remembers the ember you gave him at the bridge").
+- **Bored:** the well road and the road home are each about two minutes behind Bess with nothing in them
+  (DAY-3-PACE).
+- **Stuck:** in the ford, Bess could be left stuck in the last metres with no way to free her (mended); at the bridge,
+  parked rider cars can box the car in while her gas drains (DAY-3-BRIDGE-FIGHT).
+- **Unclear on screen:** the forge's map opens over the choices and letters the ways A to D while the choices number
+  them 5 to 8; the cut's caption names no keys; the results page has no backing; the map called each road's end
+  "ROAD WELL/18" (mended) (DAY-3-SCREENS).
+- **Unfair:** the wrecked ending is almost out of reach, because the riders aim only at Bess; and a fight lost at the
+  first bank ends the day in the tow within a minute (DAY-3-BRIDGE-FIGHT).
+- **Faults seen:** Clinker stood inside the car at the toll; his last word after a fought crossing came from nobody,
+  630 m past the bridge; the kiln count faced away from the kiln; the rides home held a raised rocket launcher (all
+  mended); the girder sack still cannot be followed, the ships are not drawn on the ships way, and the tow at dawn
+  starts in the night (DAY-3-LOOKS).
+
+### Mended
+
+| What | Where | Seen again |
+| --- | --- | --- |
+| Bess stuck in the ford's last 12 m is let off when the car waits at the far bank, instead of draining dry | `src/world/jobs/day-3-rule.js`; new case in `tools/test-day-3.mjs` (failed before the mend, passes after) | rule test |
+| Each of Bess's roads names its end on the map and road arrow ("Across the bridge") | `src/world/jobs/day-3.js` | sheet tile 16 |
+| The car stops 14 m before Clinker at the toll talk | `src/world/jobs/day-3.js` | tile 3 |
+| Clinker stands at the bridge's far end for the fought crossing's last word, the girders behind him | `src/world/jobs/day-3.js` (the deck's end measured at 667 m along the road) | tile 4 |
+| The kiln count is staged and framed as Day 4's: Cinder at the kiln, the player beside her | `src/world/jobs/day-3.js` | tile 10 |
+| The tow and the running-board ride are watched with empty hands, as the kiln count is | `src/render3d.js` | tile 12 |
+
+`tools/hand-drive.mjs` also changed: it captures the whole window (a clipped capture returned old frames on a screen
+scaled to 150%), and before a key it waits 350 ms for the pause screen to clear, as it already did before a mouse
+press.
+
+### Cards
+
+DAY-3-BRIDGE-FIGHT (Codex Sol), DAY-3-SCREENS (Codex Sol), DAY-3-LOOKS (Codex Astra, with the decision that the ships
+are drawn whenever `story-day-3` is on), DAY-3-PACE (Claude, design).
+
+### Verdict
+
+Day 3 plays from start to end on every way, but it is not ready for Kyle and Gratian until DAY-3-BRIDGE-FIGHT is
+done: a refused toll can end with the car boxed in and the day lost through no choice of the player's.
+
+### Checks
+
+Run once on the branch with `integration/wasteland` merged in (8 December, 19:57 to 20:11), output kept in the lane's
+ignored `.evidence`:
+
+- 35 suites in one run: the four guards (`src/test.js` 804 passed, `test-replays`, `test-combat-replays`,
+  `test-world-composition`), `test-day-3`, `test-day-3-mesa`, `test-day-4`, `test-barricades-walking`, the 22 suites
+  that name `src/render3d.js`, `test-board`, `test-repo-hygiene` and `test-review-evidence`. 34 passed. The hygiene
+  suite failed on the sheet's name, `day-3.jpg`, which the placement rule reads as a raw capture; the sheet was renamed
+  `round-1.jpg` and the suite passed on its rerun.
+- Browser scenarios `story-day-3` and `story-day-4` passed. `story-day-3-mesa` failed: the mesa way's dusk talk threw
+  "hearth is not defined", because this round's kiln change had removed the hearth helper that the talk still uses. No
+  node suite reaches that step change. The helper was put back, and `story-day-3-mesa` passed on its rerun (21:22).
+- `npm run build` passed.
+
+## Round 2: Day 4
+
+### How it was played
+
+`tools/hand-drive.mjs` in a visible Chrome on a private port, sound on, memory-only saves, with only Day 4's switches on
+(`hidden-road`, `story-choices`, `story-day-3`, `story-day-4`, `crew-gear`, `warlord-cards`). Two plays on Easy: the tower
+outing from the gate through Dot, Odessa, the woodpile, the girder haul, the crane, the kiln and the hearth rule to the
+raid and its results; and the ships outing (Imre's promise on, no toll paid) over the whole 7.2 km road to the ships,
+then the kiln, the rule and a raid fought by a script that closes in and burns. Medium was played in the raid through its
+trial (`node tools/hand-drive.mjs raid dark`), three times. Not played: the gas outing, the boxed-in branch of the ships
+road, and a whole Day 4 on Medium. The cars and the people were driven and walked with real key presses; a walking
+route finder over the town's solid boxes was written to reach the lamps.
+
+The pictures are on one sheet, `docs/board/looks/first-cut-play/round-2.jpg`, with its note beside it.
+
+### What a player meets
+
+- **Fun:** the queue at the gate and Dot's priced answers, the radio call from Imre that sets the ships outing up, the
+  girder haul's leading marker (it stays 55 to 155 m ahead and is right as designed), the crane lift and its cue, and
+  the clear "Down. Returning to the hearth." with the brand's relight.
+- **Bored:** nothing long. The ships road is about five minutes of driving with the fire running down, which keeps the
+  driver busy.
+- **Stuck:** nothing a player met. The walker stalled on the town's solids; that was the walking script's fault, not the
+  game's.
+- **Unclear on screen:** the pot's fire runs down and no line says so; the rule's choices cover the people at the hearth;
+  the crane line names no key; a pill points at a car 7,426 m away (DAY-4-SHIPS, DAY-4-SCREENS).
+- **Unfair:** nothing found. A lost raid costs the store's embers and is plain about it.
+- **Faults seen:** the arrival at the ships is no moment, and the town raid stands still for seconds when a raider
+  arrives and when it ends; once the page stopped answering after a knock-down (DAY-4-SHIPS, DAY-4-RAID-STALLS).
+
+### Mended
+
+Nothing in `src`. Each fault found needs a design or a look, or a measured fix, and went to a card.
+
+### What went to cards
+
+| Card | What |
+| --- | --- |
+| DAY-4-RAID-STALLS | Gaps of 0.5 to 4.5 s, one of 17.9 s, at each raider and at the end; the knock-down hang |
+| DAY-4-SHIPS | The pot's fire unexplained, no arrival, the car pill at 7 km |
+| DAY-4-SCREENS | The rule's choices over the speakers, the crane's keys, the tower beside its crane |
+
+### Verdict
+
+Day 4 plays from the gate to the raid and its end on the tower and ships outings. It is not ready for Kyle and Gratian
+until DAY-4-RAID-STALLS is understood: a game that stands still for seconds inside a fight is not one to hand over.
+
+### Checks
+
+No file under `src` or `tools` changed in this round, so no suite was run for it. The round merges
+`integration/wasteland` (158 commits) without a conflict. The merge's own checks are the integration session's.
+
+## Round 3: Night 5
+
+### How it was played
+
+`tools/hand-drive.mjs` in a visible Chrome on a private port, sound on, memory-only saves, with only Night 5's switches on
+(`hidden-road`, `story-choices`, `story-night-5`, `crew-gear`, `warlord-cards`; `ash-vehicles` added for the buggy look).
+Two plays on Easy. The peace branch ran from the hearth, the gate and Clinker's boy, the bridge road, Clinker's pot, the
+parley, the tower and the midnight talk to the shared-fire ending and the yard after it. The fight branch ran from the last
+stand talk through the East Road (Big Bess, the furnace and the ambush riders), the town raid, the "his fire" choice
+(bank it) and the cold road to the cold-town ending. A third short run with `ash-vehicles` on took pictures of the raider
+buggies. Not played: the friends and alone endings, refusing the parley, paying for peace, and a whole Night 5 on Medium.
+The cold road's 74 checkpoints were reached by placing the car at each, not by driving the 5.9 km, so its look at speed
+was seen only in its first kilometre. The fight on the road was won by ramming the glowing door; a mouse-held fixed aim
+scored no hit, which proves nothing about the guns.
+
+The pictures are on one sheet, `docs/board/looks/first-cut-play/round-3.jpg`, with its note beside it.
+
+### What a player meets
+
+- **Fun:** Clinker's boy at the gate (his questions cost nothing), Clinker beside the pot on the girder bridge, the parley
+  on the bridge and the tower's "They're all still lit." with the lamps on the horizon, the furnace glowing door by door,
+  the open furnace with Old Smoke on its steps, and the peace ending's end card with everyone on it.
+- **Bored:** the bridge road, about 170 s with nothing on it (NIGHT-5-ROADS); the cold road, 5.9 km with the riders
+  trailing.
+- **Stuck:** a driver who goes ahead of Big Bess leaves the fight 950 m behind in 80 s, and no line says to go back
+  (NIGHT-5-ROADS).
+- **Unclear on screen:** the EMBERS tile sits on the logo at the gate; the top caption reaches the mirror; "YOUR CAR 2,776 m"
+  on foot; the ending names lie over the picture (NIGHT-5-SCREENS); the road caption does not say how to break a door.
+- **Unfair:** nothing found. The third ambush group took 48 of the car's 121 armor in about 10 s on Easy, with no call-out.
+- **Faults seen:** after banking the furnace's fire the cold-town ending shows 30 embers beside a bonfire under "The cold
+  town" (NIGHT-5-COLD-ENDING); the raider buggies have no driver in the seat and the wheels on one side hang in the air
+  (NIGHT-5-BUGGY-LOOK); the game clock stood still for about 100 s after a knock-down in the town raid, as on Day 4
+  (second sighting, added to DAY-4-RAID-STALLS).
+
+### Mended
+
+Nothing in `src`. Each fault found needs a decision or a measured fix, and went to a card.
+
+### What went to cards
+
+| Card | What |
+| --- | --- |
+| NIGHT-5-ROADS | The empty bridge road, the driver who outruns Big Bess and is told nothing, the door caption, the ambush riders |
+| NIGHT-5-COLD-ENDING | 30 embers and a bonfire under "The cold town" |
+| NIGHT-5-SCREENS | The EMBERS tile, the caption over the mirror, the car pill at 2.7 km, the ending names |
+| NIGHT-5-BUGGY-LOOK | A driver in the buggy's seat, wheels that follow the ground |
+| DAY-4-RAID-STALLS | The clock freeze after a knock-down, second sighting |
+
+### CLAUDE-HAND-DRIVES items taken
+
+- **ASH-VEHICLES, Night 5's buggies:** with `ash-vehicles` on, two buggies wait by the East Road 560 m from its start, one on
+  each side, and their firepots show them from about 35 m in the dark (sheet tile 12). Up close there is no driver and the
+  wheels on one side hang in the air (tile 13). Only two buggies were in view, so the frame rate with four in view was not
+  measured. The scout bike and the Everburn chase were not part of this round. The switch should stay off until
+  NIGHT-5-BUGGY-LOOK is done.
+- **DAY-4-HAUL-MARKER:** seen in round 2 (the marker stays 55 to 155 m ahead and reads right). **DAY-4-CRANE-AND-KILN:** seen
+  in round 2 (the crane line names no key, the tower stands beside its crane; both on DAY-4-SCREENS).
+
+### Verdict
+
+Night 5 plays from the hearth to an ending on both branches, and its best moments are among the best in the game. It is not
+ready for Kyle and Gratian until NIGHT-5-ROADS and NIGHT-5-COLD-ENDING are done: a driver can lose the whole fight without
+being told, and the cold-town ending contradicts itself on screen.
+
+### Checks
+
+No file under `src` or `tools` changed in this round, so no suite was run for it beyond the board and hygiene suites that
+read the new cards and the sheet (see the run log line for their result). The round merges `integration/wasteland` with one
+conflict in the run log, mended by keeping both lines.

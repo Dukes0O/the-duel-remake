@@ -5,10 +5,10 @@ import {cleanupWorldJobLoan} from '../src/arena/modes/world-job.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {scablandsSurfaceHeightAt as floor, setScablandsTownLayout, clearScablandsTownLayout} from '../src/world/scablands-ground.js';
-import {TOWN_DEEDS} from '../src/town/content/deeds.js';
+import {TOWN_DEEDS} from '../src/machines/work/content/deeds.js';
 import {createTown} from '../src/town/town-state.js';
 import {createTownWorld} from '../src/town/town-world.js';
-import {thingPoint} from '../src/town/town-world-things.js';
+import {thingPoint} from '../src/world/neighbours/town-world-things.js';
 
 // A town where Mrs Vane holds every deed and has a kiosk on each of two brown streets.
 function vaneTown() {

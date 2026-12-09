@@ -13,8 +13,8 @@ player when Tin Town reaches Family. It keeps scores and changes what a go costs
 
 - **A completely different game,** of another old arcade kind from the first cabinet's (if the first is a shooter,
   the second is a driving or a digging game), under ARCADE-CABINET-1's own rules: a game of our own on a Scablands
-  theme that copies no existing game's name, characters, pictures, sounds, levels or layout, and differs from the
-  best-known game of its kind in its theme and at least one central rule; drawn in code on the cabinet's screen; two to
+  theme that copies no existing game's name, characters, pictures, sounds, levels or layout, and keeps the mechanics of
+  the old game it follows (docs/ARCADE.md); drawn in code on the cabinet's screen; two to
   five minutes a go; easy to start and hard to master; the keyboard, and the joystick through the same controls.
 - **The game is chosen on this card's first commit,** after the first cabinet has been played, so it is chosen
   knowing what Gratian liked. That choice is written under "Design" before any code.
@@ -42,11 +42,12 @@ check (from ARCADE-CABINET-1), `src/world/open/open-cues.js`, `src/sound-bank.js
 
 ## How this lane works
 
-- Branch `cloud/RADIO-ARCADE-TREAT` from `origin/integration/wasteland`, once the cards it needs have merged. Push that branch when
-  a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's integration session
-  merges after its checks.
+- Branch `cloud/RADIO-ARCADE-TREAT` from `origin/integration/wasteland`, once the cards it needs have merged. Push
+  that branch when a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's
+  integration session merges after its checks.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
-- Write `docs/changes/RADIO-ARCADE-TREAT.md` for each round: what was built, what differs from the card, each check and its result.
+- Write `docs/changes/RADIO-ARCADE-TREAT.md` for each round: what was built, what differs from the card, each check
+  and its result.
 - Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/the-radio.md` first. Never read or write a real player's
   save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never weaken a
   test, never make a world signature again without a reviewed picture.

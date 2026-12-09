@@ -93,7 +93,7 @@ export async function run(context) {
   ]};
   const page = (name, ...args) => context.evaluate(pageSource(name, ...args));
   for (const quality of ['performance', 'high']) for (const stormy of [true, false]) {
-    await context.navigate('/tools/menu-check.html?flags=wasteland-town&harness=ships-decks');
+    await context.navigate('/tools/menu-check.html?flags=deck-town&harness=ships-decks');
     await context.waitFor(pageSource('ready'), 'the memory-only menu', 60000);
     await page('start', quality, stormy);
     await context.waitFor(pageSource('loaded'), 'the Scablands and the storm job', 120000);

@@ -1,9 +1,9 @@
-import {buildingById} from './content/registry.js';
+import {buildingById} from '../machines/work/content/registry.js';
 import {TOWN_HOME_TYPES} from './content/homes.js';
 import {townThoughtFor} from './content/thoughts.js';
 import {TOWN_PACE} from './content/pace.js';
 import {townFamilyName, townPersonName} from './town-names.js';
-import {TOWN_TIME} from './town-calendar.js';
+import {TOWN_TIME} from '../machines/work/town-calendar.js';
 
 const HOURS_PER_YEAR = TOWN_TIME.ticksPerDay * TOWN_TIME.daysPerMonth * TOWN_TIME.monthsPerYear;
 const FOUNDERS = 12;

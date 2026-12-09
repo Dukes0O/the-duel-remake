@@ -5,7 +5,7 @@ import {createMachineState, machineToolPosition} from '../../src/machines/machin
 import {machineDefinition} from '../../src/machines/content/machines.js';
 import {newWorld} from '../../src/world/open/open-record.js';
 import {applyEffects} from '../../src/world/open/open-effects.js';
-import {startWorkVehicle} from '../../src/town/work-vehicles.js';
+import {startWorkVehicle} from '../../src/vehicles/work-vehicles.js';
 
 export async function run(context) {
   const wait = (name, ...args) => context.waitFor(pageSource(name, ...args), name, 90000);
