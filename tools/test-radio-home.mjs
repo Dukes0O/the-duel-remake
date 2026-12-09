@@ -1,4 +1,4 @@
-// RADIO-HOME-KEEPERS: the people who have moved in to Home Ground keep posts in a raid (docs/board/cards/RADIO-HOME-KEEPERS.md).
+// RADIO-HOME-KEEPERS: the people who have moved in to Home Ground keep posts in a raid (docs/story/the-radio.md).
 // The posts table, each keeper's work (the second tower's crossbows, the water cannon, the egg thrower, the mender, Lug's
 // ram), the warning and walking, the winded keeper and Dot's van, what the rule saw and the line after a raid, the gate,
 // Hetty's side, the carry and its ledger mark, the sounds and the words, and the measurement: Easy at War party with the
