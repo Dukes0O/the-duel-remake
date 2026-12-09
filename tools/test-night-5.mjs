@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import {createProfile} from '../src/progression.js';
 import {savedLedger} from '../src/story/ledger-save.js';
-import {discoverNight5Replay, keepNight5Replay, night5Count, night5Record, night5ReplayWorld, settleNight5} from '../src/story/night-5-save.js';
+import {discoverNight5Replay, keepNight5Replay, NIGHT_5_ENDINGS_TOTAL, night5Count, night5Record, night5ReplayWorld,
+  settleNight5} from '../src/story/night-5-save.js';
 import {night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, finishLastNightFight, lastNightFightStart,
   seeLastNightChoices, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
 import {applyChoice} from '../src/story/ledger.js';
 import {night5Gate, night5ParleyMemories, night5Tower} from '../src/story/scenes/night-5.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
-import {night5Job, NIGHT_5_PLACES} from '../src/world/jobs/night-5.js';
+import {night5Job, NIGHT_5_PLACES, night5Remembered} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Fires, night5Lenders, night5Midnight,
   seeNight5Lights, warmNight5Hearth} from '../src/world/jobs/night-5-rule.js';
 import {newWorld} from '../src/world/open/open-record.js';
@@ -361,6 +362,29 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
     assert.equal(ending(fireAnswer).lastNight.ending, 'alone');
   }
   assert.equal(ending(hearthHolds).ledger.stocks.embers, 2, 'the dawn bank advances without charging the hearth twice');
+  // NIGHT-5-COLD-ENDING: a lost hearth with the furnace's fire banked is one cold night, and the kiln holds thirty.
+  const lostHearth = finishLastNightFight(finishLastNightFight(last(world([], 4)), 'road', {stopped: true}), 'town',
+    {hearthSmothered: true});
+  const kiln = ending(decideLastNight(lostHearth, 'bank-his-fire'));
+  assert.equal(kiln.lastNight.ending, 'cold-night');
+  assert.equal(kiln.remembered, 'A cold night');
+  assert.equal(night5Remembered(kiln.ledger), 'A cold night');
+  assert.equal(kiln.ledger.stocks.embers, 30);
+  assert.deepEqual([kiln.page.embers, kiln.page.nights], [30, 30]);
+  assert.ok(marked(kiln, 'long-cold-ending/cold-night'));
+  assert.ok(!kiln.ledger.marks.some(id => id.startsWith('cold-road/')), 'a cold night sends no ember away');
+  for (const id of ['leave-his-fire', 'put-out-his-fire']) {
+    const left = ending(decideLastNight(lostHearth, id));
+    assert.equal(left.lastNight.ending, 'cold-town', 'with nothing banked a lost hearth is the cold town');
+    assert.equal(left.ledger.stocks.embers, 2, 'the cold town keeps its true count');
+  }
+  assert.equal(ending(decideLastNight(finishLastNightFight(last(world([], 1)), 'road', {stopped: true}), 'bank-his-fire'))
+    .lastNight.ending, 'cold-night', 'a hearth cold at midnight is also saved by a banked kiln');
+  // The pot carries the whole store: handed down, it leaves only Cinder's kept-back ember.
+  const handed = ending(decideLastNight(finishLastNightFight(last(world([], 5)), 'town', {hearthSmothered: true}),
+    'hand-down-last-lump'));
+  assert.equal(handed.lastNight.ending, 'cold-town');
+  assert.equal(handed.ledger.stocks.embers, 1);
 }
 
 {
@@ -419,5 +443,20 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
     assert.equal(discoverNight5Replay(candidate, retelling, comparison.replay.expected, {ownerId: id}).ok, false);
     assert.equal(keepNight5Replay(candidate, retelling, comparison.replay.expected, {ownerId: id}).ok, false);
   }
+  // NIGHT-5-COLD-ENDING: the fifth ending is kept as a discovery like the others, and the Story Wall counts five.
+  assert.equal(NIGHT_5_ENDINGS_TOTAL, 5);
+  const kilnRun = seeLastNightChoices(decideLastNight(finishLastNightFight(finishLastNightFight(last(replayWorld), 'road',
+    {stopped: true}), 'town', {hearthSmothered: true}), 'bank-his-fire'), ['bank-his-fire']);
+  const kilnTelling = {...ending(kilnRun), savedAtStart: snapshot(comparison.profile)};
+  assert.equal(kilnTelling.lastNight.ending, 'cold-night');
+  const kilnFound = settleNight5(comparison.profile, kilnTelling, {pay: 80, ownerId});
+  assert.ok(kilnFound.changed);
+  assert.deepEqual(night5Record(kilnFound.profile).endings, [...night5Record(comparison.profile).endings, 'cold-night']);
+  assert.equal(night5Count(kilnFound.profile).endings, 3);
+  assert.deepEqual(kilnFound.profile.wasteland, first.profile.wasteland, 'the discovery pays nothing');
+  const kilnKept = keepNight5Replay(kilnFound.profile, kilnTelling, kilnFound.replay.expected, {ownerId});
+  assert.equal(kilnKept.ok, true, 'the cold night can be kept as the telling, like the other endings');
+  assert.ok(savedLedger(kilnKept.profile).marks.includes('long-cold-ending/cold-night'));
+  assert.equal(savedLedger(kilnKept.profile).stocks.embers, 30, 'the kiln holds thirty nights');
   assert.deepEqual(profile, before, 'input profile is never mutated');
 }

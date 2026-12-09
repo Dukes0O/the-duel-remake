@@ -65,7 +65,7 @@ const TASK_CAST = {
 
 export function createStoryPeople(placements) {
   const cast = [], ids = new Set();
-  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop} of placements) {
+  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop, wrap} of placements) {
     if (!Object.hasOwn(STORY_FIGURES, figure) || ids.has(id))
       throw new Error('Unknown or repeated story figure: ' + id);
     if (![position?.x, position?.y, position?.z, yaw].every(Number.isFinite))
@@ -75,6 +75,8 @@ export function createStoryPeople(placements) {
     const person = {id, position: {...position}, height, radius, yaw, distance: 0, action: 'stand', seat, pace};
     if (figure !== id) person.figure = figure;
     if (framePartner) person.framePartner = framePartner;
+    // A blanket over the shoulders (src/world/story-wrap.js names the colours), for someone who stands still and listens.
+    if (typeof wrap === 'string') person.wrap = wrap;
     if (cart) placeCart(person);
     setStoryPersonAction(person, action, path, loop);
     cast.push(person);
