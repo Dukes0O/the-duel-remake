@@ -189,6 +189,24 @@ for (const [kind, sourceKind] of [['car', 'junkCar'], ['bus', 'bowlBus']]) {
   ok(state.bowlTow.phase === 'idle' && Math.abs(prop.y - floor()) < .1, `it comes down (${prop.y.toFixed(2)} m up)`);
 }
 
+// Left lying on the deck over a gate's tunnel, it stays on the deck.
+{
+  const run = show(), {state, course} = run, outside = course.features.bowl.outside;
+  const prop = course.features.crushables.find(entry => entry.sourceKind === 'junkCar');
+  move(course, prop, AT, 8);
+  place(run, AT, -2, [AT, 30]);
+  press(run);
+  wait(run, .5);
+  const gate = outside.gates[0].s, lateral = outside.wall + 5, deck = course.groundAt(gate - 10, lateral).y;
+  const at = course.worldAt(gate, lateral);
+  Object.assign(state.bowlTow.things[prop.id], {x: at.x, y: deck, z: at.z, s: gate, lateral});
+  place(run, gate - 10, lateral, [gate, lateral]);
+  state.bowlTow.trail = [];
+  wait(run, 1);
+  ok(state.bowlTow.phase === 'towing' && state.bowlTow.things[prop.id].y > deck - .5,
+    `the car stays up there (${state.bowlTow.things[prop.id].y.toFixed(1)} m up)`);
+}
+
 // Behind a solid the cable is caught and snaps.
 {
   const run = show(), {state, course} = run;

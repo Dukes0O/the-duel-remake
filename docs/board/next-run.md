@@ -99,10 +99,9 @@ merging, so that Claude does not hold up the work. Fixed job lists, and items ma
 **Every ready card whose groundwork exists (Kyle, 8 December 2026, later).** Kyle asked for every ready card to be
 built now, except the cards that rest on a recipe still being refined, which wait for it: the car cards wait for
 `CAR-RECIPE` (the Skyline, the Wasteland paints, the art pages) and the course cards for `WHEEL-COURSES` (Eifel Crown,
-Kogane Pass). Show Night round 3 is built now as insane mode. Each line is one laptop session (a cloud session cannot
-be started over Remote Control) that works through its cards in order and hands each one back on its own branch
-`lane/<CARD>`, with `Status: ready to merge` at the top of its change note. Ground and walks and Rain wait for a free
-laptop slot:
+Kogane Pass). Show Night round 3 is built now as insane mode. Each line is one session that works through its cards in
+order and hands each one back on its own branch, with `Status: ready to merge` at the top of its change note. Ground and
+walks and Rain run in the cloud on `cloud/<CARD>`; the others run on the laptop on `lane/<CARD>`:
 
 | Line | Cards, in order |
 | --- | --- |
