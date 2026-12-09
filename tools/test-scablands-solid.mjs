@@ -330,8 +330,10 @@ test('Run Him Down clears the gate straight and at 15, 30 and 45 degrees on eith
 test('Run Him Down asks for a landing thump on the rocky shoulders of Tin Town and the Boneyard road', () => {
   const duel = runHimDownDuel(), changes = [], gate = TIN_TOWN_GATE;
   duel.onChange((state, event) => { if (event.groundChanged) changes.push(event.groundChanged); });
+  // Each shoulder is about 18 m from the road's line: the firm road reaches the drawn ribbon's edge at 16.8 m, so the old
+  // shoulders 15 m out were drawn and driven as road (WASH-SAND-SEEN-ALWAYS).
   for (const [road, shoulder] of [
-    [[gate.x - 10, gate.z], [gate.x - 15, gate.z]], [[5192.89,1510.05], [5198.80,1529.16]],
+    [[gate.x - 10, gate.z], [gate.x - 17, gate.z]], [[5192.89,1510.05], [5199.98,1532.98]],
   ]) {
     changes.length = 0;
     for (const [x,z] of [road, shoulder]) {
