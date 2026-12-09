@@ -674,7 +674,7 @@ export class App {
   _setDriveLessonPaint(car) {
     this._racePaint = getPaintAppearance(this.profile, car, {muddyHollowEnabled: true,
       yetiEnabled: this._switches().enabled('yeti'), labEnabled: this._switches().enabled('lab'),
-      deepEnabled: this._switches().enabled('the-deep'), wastelandTownEnabled: this._switches().enabled('wasteland-town')});
+      deepEnabled: this._switches().enabled('the-deep'), wastelandPaintsEnabled: this._switches().enabled('wasteland-paints')});
     this._racePaintCar = car;
   }
 
@@ -960,7 +960,7 @@ export class App {
     const legacySeed=this.duel.state.status==='menu'&&this.duel.seed!==this.seed?this.duel.seed>>>0:null;
     const selectedSeed=isRouteVariant(options.routeVariant)?getRouteVariant(options.routeVariant).seed:explicitSeed??legacySeed??this.getMenuSeed(stageIndex);
     this.seed=supportsRouteVariants(stage)?selectedSeed:1989;
-    this._racePaint=getPaintAppearance(this.profile,car,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});this._racePaintCar=car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+    this._racePaint=getPaintAppearance(this.profile,car,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});this._racePaintCar=car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
     this.runId=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
     this._settledMuddyHollowDeparture = null;
     this._stageStartCrashes=0;
@@ -1133,7 +1133,7 @@ export class App {
   }
   getPaintPreset(car,{menu=false}={}){
     if(menu||this.duel.state.status==='menu')return getPaintAppearance(this.profile,car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});
     return car===this._racePaintCar?this._racePaint:null;
   }
   getRoofLook(car,{menu=false}={}){
@@ -1152,7 +1152,7 @@ export class App {
   _paintOperation(car,id,buy){
     if(this.duel.state.status!=='menu')return {ok:false,reason:'Return to the garage before changing paint.',cost:0};
     this._refreshPlayer();const result=(buy?buyPaint:equipPaint)(this.profile,car,id,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});
     if(result.ok&&result.changed){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true,paintChanged:true});
       if(result.purchased&&car==='falcone_sirena'&&id==='restored-1966'){this._labRestoreBody=true;this.openLab();}
     }return result;
@@ -2245,7 +2245,7 @@ export class App {
       this.driftNotice = this.checkpointNotice = null;
       this._clearHiddenRoadInput(); this._stepAccumulator = 0;
       this._racePaint = getPaintAppearance(profile, car,
-        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
       this.audio.unlock(); this.audio.setPaused(false);
     };
     if (!restartOwner) prepare();
@@ -2615,7 +2615,7 @@ export class App {
     this.driftNotice = this.checkpointNotice = null;
     this._clearHiddenRoadInput(); this._stepAccumulator = 0;
     this._racePaint = getPaintAppearance(this.profile, car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
     this.audio.unlock(); this.audio.setPaused(false);
     const started = this.duel.startHiddenRoadVisit({playerId: this.player.id, car, driverId,
       upgrades: getUpgradeLevels(this.profile, car), seed: this.getMenuSeed(0),
@@ -2668,7 +2668,7 @@ export class App {
     this._racePaint = getPaintAppearance(this.profile, car, {
       muddyHollowEnabled: true, yetiEnabled: this._switches().enabled('yeti'),
       labEnabled: this._switches().enabled('lab'), deepEnabled: this._switches().enabled('the-deep'),
-      wastelandTownEnabled: this._switches().enabled('wasteland-town'),
+      wastelandPaintsEnabled: this._switches().enabled('wasteland-paints'),
     });
     this._racePaintCar = car;
     this._raceRoof = getRoadRoofLook(this.profile, car, {yetiEnabled: this._switches().enabled('yeti')});

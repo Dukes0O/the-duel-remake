@@ -226,7 +226,7 @@ await test('the borer takes the device selected in setup as soon as setup closes
 
 await test('the mounted loader changes its pile hint and controls after a rebind or disconnect',
   () => withDigPage(async ({app, renderer, pads, frame, keyboard}) => {
-    app._switches = () => ({enabled: name => name === 'wasteland-town'});
+    app._switches = () => ({enabled: name => name === 'the-dig'});
     const wheel = {id: 'Test wheel', index: 0, connected: true, mapping: '', axes: [0],
       buttons: Array.from({length: 8}, () => ({pressed: false, value: 0}))};
     let bindings = {'car.throttle': {kind: 'axis', index: 0, center: 0, positive: 1},

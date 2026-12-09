@@ -63,7 +63,8 @@ function appAtYard(store) {
   return app;
 }
 
-const withTown = {enabled: id => id === 'wasteland-town' || flags.enabled(id)};
+// TOWN-SWITCH-SPLIT: the five outpost stops belong to the story's land, so `story-choices` shows them, not the town screen's switch.
+const withoutStory = {enabled: id => id !== 'story-choices' && flags.enabled(id)};
 
 function seedPoint(store, id) {
   const profile = profileOf(store);
@@ -677,20 +678,23 @@ test('Home Ground and Ratchet use their entrances, and a camp uses its discovere
   assert.equal(savedOpenRecord(profileOf(store)).savePointId, 'radio-hill');
 });
 
-test('the five outposts save and return only when the town draws them', () => {
+test('the five outposts save and return only while the story is on', () => {
   for (const outpost of OUTPOSTS_WORLD) {
     const store = memoryStorage(currentFixture), app = appAtYard(store);
     assert(app.startOpenRoam());
     assert(app.chooseOpenRoamReturn('tin-town'));
     app.advance(4);
     const row = SAVE_POINT_PLACES.find(point => point.id === outpost.id);
-    const approach = row.position(jobOf(app), withTown);
+    assert.equal(row.position(jobOf(app), withoutStory), null, outpost.name + ' has no stop without the story');
+    const approach = row.position(jobOf(app), flags);
+    assert(approach, outpost.name + ' has a stop with the story');
     const before = store.getItem(PLAYERS_KEY);
     moveTo(app, approach);
+    app.duel.featureFlags = withoutStory;
     app._checkOpenSavePoint(app.duel.state);
     assert.equal(store.getItem(PLAYERS_KEY), before, outpost.name + ' cannot save when hidden');
 
-    app.duel.featureFlags = withTown;
+    app.duel.featureFlags = flags;
     app._checkOpenSavePoint(app.duel.state);
     assert.equal(savedOpenRecord(profileOf(store)).savePointId, outpost.id);
     const kept = store.getItem(PLAYERS_KEY);
@@ -703,13 +707,11 @@ test('the five outposts save and return only when the town draws them', () => {
     assert.equal(jobOf(app).savePointVisit?.saved, true);
     assert.equal(store.getItem(PLAYERS_KEY), kept);
 
-    const fallback = appAtYard(store);
-    assert(fallback.startOpenRoam());
-    assert.equal(fallback.openRoamReturnPrompt(), null);
-    assert.deepEqual(jobOf(fallback).definition.steps[0].carStart, NIGHT_2_SITES.car);
-    const profile = profileOf(store), {open, ledger, scrap} = jobOf(fallback).open.world;
-    assert.deepEqual({open, ledger}, marksOf(profile));
-    assert.equal(scrap, profile.wasteland.scrap);
+    // TOWN-SWITCH-SPLIT: the stop shows whenever the story does, so a reload offers it again and leaves the save alone.
+    // (A saved stop the land cannot show falls back to the usual start; the missing-stop test above covers that.)
+    const reload = appAtYard(store);
+    assert(reload.startOpenRoam());
+    assert.equal(reload.openRoamReturnPrompt()?.name, outpost.name, outpost.name + ' is offered again after a reload');
     assert.equal(store.getItem(PLAYERS_KEY), kept);
   }
 });

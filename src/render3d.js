@@ -938,7 +938,7 @@ export function attachRenderer(host, app) {
     const lightsNight = choices?.checkpointsEnabled && choices.partOfDay === 'dark' &&
       !!open.world.open.threads[LIGHTS_ID] && !open.world.open.threads[LIGHTS_ID].end;
     const dustNight = lightsWeather(open) ??
-      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
+      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('deck-town') ? dustNightOf(st) : null);
     chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
     // DAY-3-LOOKS: a step marked `lightCut` is a cut to another time of day (Day 3's tow at dawn after the night ford), so
     // its light is whole from its first frame instead of fading in over the night's dusk seconds and the sky's blend.
