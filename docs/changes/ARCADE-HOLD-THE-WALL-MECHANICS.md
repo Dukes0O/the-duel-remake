@@ -10,10 +10,11 @@ assets, but not the game mechanic." The card is `docs/board/cards/ARCADE-HOLD-TH
 
 ## Round 2: the wide window (9 December 2026)
 
-Round 1 is on `integration/wasteland`. Round 2 is the director's: "Make it fill the laptop's wide window: keep five
-rows of eleven and four bunkers, spread across the width, with bigger raiders, the cart and the bunkers sized to the
-screen, and the march's speed scaled so a crossing takes the same time as the old machine's. Keep the crisp blocky
-look." The design, with every number, is the card's section "Round 2: the wide window"; in short:
+Round 1 has not merged yet, so this branch carries both rounds, and they merge together. Round 2 is the director's:
+"Make it fill the laptop's wide window: keep five rows of eleven and four bunkers, spread across the width, with bigger
+raiders, the cart and the bunkers sized to the screen, and the march's speed scaled so a crossing takes the same time as
+the old machine's. Keep the crisp blocky look." The design, with every number, is the card's section "Round 2: the wide
+window"; in short:
 
 - **The field is 640 by 360 points** (224 by 288 before) and fills the window. A new kit file, `arcade/kit/crisp.js`,
   draws a game's points on a canvas the size of the window and rounds every block to whole pixels, so the blocks are
