@@ -18,7 +18,8 @@ import {SOUND_BANK} from '../src/sound-bank.js';
 import * as RADIO_SOUNDS from '../src/world/radio/sounds/index.js';
 import {GOODS_SOUNDS} from '../src/world/radio/sounds/goods.js';
 import {FEATURE_STATES, createFeatureFlags} from '../src/feature-flags.js';
-import {eggSplashFrame, bedSlot, carBack, CAR_BACK, createRidingLoads, createTradeLoadsView} from '../src/world/open/looks/trade-loads-look.js';
+import {eggSplashFrame, bedSlot, carBack, CAR_BACK, createRidingLoads, createTradeLoadsView, createWindscreenSplash}
+  from '../src/world/open/looks/trade-loads-look.js';
 import * as THREE from 'three';
 
 let checks = 0;
@@ -81,7 +82,9 @@ equal(packed.length, 0, 'put back, the crate is gone and the eggs free again');
 equal(freeEggs(home, []), 30, 'the end of an outing leaves the store as it was');
 equal(freeEggs(home, [], 12), 18, 'eggs the Timber Road holds back are not free');
 equal(timberEggs({timberRun: {cargo: [{kind: 'food', store: 'eggs', count: 12}, {kind: 'timber', bundles: 2, tender: {store: 'eggs', count: 12}},
-  {kind: 'food', store: 'vegetables', food: 'beans', count: 8}]}}, {}), 24, 'a timber crate keeps its eggs as tender');
+  {kind: 'food', store: 'vegetables', food: 'beans', count: 8}]}}), 24, 'a timber crate keeps its eggs as tender');
+equal(timberEggs({apprenticeLoad: {cargo: [{kind: 'food', store: 'eggs', count: 12}]}}), 12, 'the load being packed for Wren holds its eggs back');
+equal(timberEggs({}), 0, 'once Wren has gone her crates are not counted: sending her spent their eggs from the store');
 
 // The flatbed packs until the store has no twelve to spare, then puts them back one a tap.
 let flat = [], mode = 'pack';
@@ -283,7 +286,45 @@ equal(JSON.stringify(land.world), before, 'the whole outing changed nothing in t
     'each on the deck\'s floor, inside the deck');
   riding.update(car, part);
   check(riding.group.parent === car && riding.group.children.length === 1, 'back in the car, the crate rides on the car again');
+  riding.detach();
+  check(riding.group.parent === null && car.children.every(child => child.name !== 'radio-trade-riding'),
+    'taken off before the renderer throws the car model away');
   riding.dispose(); onGround.dispose();
+  // A fresh car first met after a flatbed outing, with Cinder's ember pot standing over its back: the back is measured on
+  // the body alone, not on the bed's crates still in the group nor on the pot.
+  const later = createRidingLoads(), second = car.clone(false);
+  for (const child of car.children) if (child.isMesh) second.add(child.clone());
+  const pot = new THREE.Group(); pot.name = "Cinder's ember pot";
+  pot.add(new THREE.Mesh(new THREE.BoxGeometry(.5, .6, .5).translate(0, 1.2, -1.3))); second.add(pot);
+  later.update(car, onBed, {object: truck, box: deckBox});
+  later.update(second, part);
+  const crateAt = later.group.children[0]?.position;
+  check(later.group.parent === second && later.group.children.length === 1 && Math.abs(crateAt.y - spot.y) < 1e-6 && Math.abs(crateAt.z - spot.z) < 1e-6,
+    'the crate stands on the body\'s own back deck, measured before the bed\'s crates or the pot could count');
+  later.dispose();
+}
+
+// The windscreen splash: a layer over the 3D view, made only when a splash is first drawn, hidden whenever it is not.
+{
+  const made = [], host = {clientWidth: 800, clientHeight: 500, appendChild: node => { node.parent = host; made.push(node); }};
+  const brush = new Proxy({}, {get: (_, key) => key === 'canvas' ? null : () => ({addColorStop() {}})});
+  const before = globalThis.document;
+  globalThis.document = {getElementById: id => id === 'view3d' ? host : null,
+    createElement: () => ({style: {}, width: 0, height: 0, getContext: () => brush, remove() { made.splice(made.indexOf(this), 1); }})};
+  try {
+    const splash = createWindscreenSplash(), ground = createTradeLoadsView();
+    ground.update({open: {parts: {trade: {on: true, driving: true, loads: [], splash: {left: 2, seconds: 4, seed: 7}}}}}, null, 0, null);
+    splash.update(null); splash.hide();
+    equal(made.length, 0, 'no layer is made until a splash is drawn, and the open land\'s view makes none');
+    splash.update(eggSplashFrame({left: 2, seconds: 4, seed: 7}));
+    check(made.length === 1 && splash.canvas.style.display === 'block' && splash.canvas.width === 800, 'a splash makes the layer and shows it');
+    splash.hide();
+    equal(splash.canvas.style.display, 'none', 'each frame starts with it hidden, so a frame that ends early never leaves it up');
+    splash.update(null);
+    equal(splash.canvas.style.display, 'none', 'and with no splash it stays hidden');
+    splash.dispose(); ground.dispose();
+    equal(made.length, 0, 'the layer is removed with the renderer');
+  } finally { globalThis.document = before; }
 }
 {
   const box = {min: {x: -1.15, y: 1.2, z: -1.75}, max: {x: 1.15, y: 1.7, z: 1.75}}, slots = Array.from({length: 10}, (_, n) => bedSlot(n, box));
@@ -403,6 +444,15 @@ check(!!state.knock, 'the car was shoved sideways');
 equal(state.armor, armour, 'and nobody was hurt');
 app.advance(2);
 equal(JSON.stringify(app.profile.wasteland.scrap), JSON.stringify(120), 'nothing was paid or spent');
+// Leaving with water aboard: the pull ends with the outing, and the next stage starts without it.
+job.open.parts.trade = {...job.open.parts.trade, loads: [{id: 'w2', good: 'water', from: 'tank', riding: 'car', at: null}]};
+app.advance(1 / 60);
+equal(state.tradePull, TRADE.waterPull, 'water aboard as the outing ends');
 app.leaveWorldJob();
+app.advance(1);
+check(!Object.hasOwn(app.duel.state, 'tradePull'), 'once the outing is over the car pulls as it always does');
+app.duel.state.tradePull = TRADE.waterPull;
+app.duel.startCampaign({mode: 'duel', car: app.duel.state.car});
+check(!Object.hasOwn(app.duel.state, 'tradePull'), 'and a race never starts with the water\'s pull');
 
 console.log(`radio trade: ${checks} checks passed`);

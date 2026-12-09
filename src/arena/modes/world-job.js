@@ -603,6 +603,7 @@ function placeWorldFighter(duel, start) {
 }
 
 export function cleanupWorldJobLoan(duel) {
+  delete duel.state.tradePull; // RADIO-GOODS: the water's pull ends with the outing, however it ends
   const worldJob = duel.state.arena?.mode === 'world-job' ? duel.state.arena.worldJob : null;
   if (!worldJob || !Array.isArray(worldJob.originalWeaponLoadout)) return false;
   if(worldJob.ironLine)setScablandsIronLine(false);
@@ -1373,7 +1374,7 @@ function tradeViewOf(duel, worldJob, state, landedDrop) {
   return {vehicle: worldJob.vehicle ? worldJob.vehicle.id === 'flatbed' ? 'flatbed' : null : 'car',
     heading: worldPose(duel, state).heading, landedDrop, burning: !!carEffect(state, 'burning'),
     blasts: (state.combat?.bursts ?? []).filter(burst => burst.kind === 'blast').map(({id, x, z}) => ({id, x, z})),
-    timberEggs: home?.on ? timberEggs(home, worldJob.open.world.open.home) : 0,
+    timberEggs: home?.on ? timberEggs(home) : 0,
     homeBusy: home?.on === true && !!home.prompt, homeRun: !!(home?.timberRun || home?.raid || home?.raidOut),
     hail: !!encounter && ['pass', 'trouble'].includes(encounter.phase), mission: !!worldJob.open.parts.missions?.active,
     partsAboard: worldJob.open.parts.trade?.partsAboard === true};
@@ -2393,6 +2394,7 @@ function routeWorldNight2(duel, worldJob, previous, next) {
 function finishWorldJob(duel, worldJob) {
   const state = duel.state;
   worldJob.settled = true;
+  delete state.tradePull; // RADIO-GOODS: the water's pull ends with the outing
   if (worldJob.open) worldJob.open = abandonOpenMission(worldJob.open);
   if (worldJob.definition.battle === true) settleBattle(worldJob);
   state.weaponLoadout = [...(worldJob.originalWeaponLoadout || [])];

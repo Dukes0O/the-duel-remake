@@ -30,11 +30,11 @@ export const tradePull = (loads, vehicle) =>
 // Whether a box of parts rides in the vehicle being driven: the Road Rats smell it (checkpoint-rule.js, arrivalChance).
 export const partsAboard = (loads, vehicle) => ridingIn(loads, vehicle).some(load => load.good === 'parts');
 
-// The eggs the Timber Road has packed from the store and not yet spent, from Home Ground's own state and record. A
-// timber crate traded at the Sawpit carries its food as its tender until home, so the tender counts.
-export function timberEggs(homeState, record) {
-  const crates = [...(homeState?.timberRun?.cargo ?? []), ...(homeState?.apprenticeLoad?.cargo ?? []),
-    ...(record?.apprentice?.cargo ?? [])];
+// The eggs the Timber Road has packed from the store and not yet spent, from Home Ground's own state: the run's cargo
+// and the load being packed for Wren. A timber crate traded at the Sawpit carries its food as its tender until home, so
+// the tender counts. Wren's crates once she has gone are not counted: sending her spends their food from the store.
+export function timberEggs(homeState) {
+  const crates = [...(homeState?.timberRun?.cargo ?? []), ...(homeState?.apprenticeLoad?.cargo ?? [])];
   return crates.map(row => row.tender ?? row).filter(row => row?.store === 'eggs')
     .reduce((sum, row) => sum + (row.count ?? 0), 0);
 }

@@ -42,11 +42,29 @@ the game has, and `src/sound-bank.js` is not touched.
 - The car's load rides on its back deck, not its roof: the crossbow stands on the roof.
 - The card's file list named `src/world/open/open-cues.js` and `src/sound-bank.js`; neither changed. It did not name
   the engine files the manners need: `src/arena/modes/world-job.js` (the part's view, the shove, the flatbed's weight,
-  the pull), `src/sim-scablands.js` (the drop of a landing), `src/sim-driving.js` (the pull), `src/render3d.js` (the
+  the pull), `src/game.js` (the pull cleared at a stage's start), `src/sim-scablands.js` (the drop of a landing), `src/sim-driving.js` (the pull), `src/render3d.js` (the
   riding loads), `src/town/view/work-vehicle-view.js` (the deck), `src/world/world-hud.js` (the prompt),
   `src/world/open/open-view.js` and `src/world/open/parts/checkpoints.js`. With the switch off they leave the game as
-  it was: the landing's drop is noted and cleared within the same step, as the long fall already is, and everything
-  else is read only by the trade part, which is not given its view.
+  it was: the landing's drop is noted and cleared within the same step, as the long fall already is, the pull is never
+  set, no splash layer is made, and everything else is read only by the trade part, which is not given its view.
+
+## Independent review
+
+One reviewer read the whole change against the switch, the save and the part's rules, and found nothing wrong with
+the switch off or with the save. With the switch on it found five things, all fixed in this round:
+
+- The water's pull stayed on the car after the outing ended, so the next race or arena fight would have been driven
+  at four fifths, with its time, credits and records saved that way. The pull is now cleared whenever an outing ends,
+  however it ends, and at every stage's start; the suite leaves an outing with water aboard and starts a race.
+- The car's back was measured with the flatbed's crates still in the riding group, so after a flatbed outing the car's
+  load could float. It is now measured on the bare body, before anything of ours is mounted, and the ember pot is not
+  counted either.
+- The riding loads are now taken off before the renderer throws a car model away, and disposed with the renderer.
+- A splash in an outing's last seconds could stay frozen on the result screen. The renderer now draws the splash,
+  hides it at the start of every frame and shows it only while the outing is driven, and the layer is made only the
+  first time a splash is drawn.
+- A term for Wren's crates in the Timber Road's eggs read a field that never exists; her crates' food is already spent
+  from the store when she is sent. The term is gone and the comment says why, so nobody counts those eggs twice.
 
 ## Changed assertions (rule 18)
 
@@ -67,14 +85,15 @@ Run in the cloud on this branch, 9 December 2026, all passed:
 
 - The four guards: core (804), test-replays (306 fingerprints, every replay as it was), test-combat-replays (12) and
   test-world-composition (65).
-- The card's suite, `tools/test-radio-trade.mjs` (176 checks): the goods and each vehicle's room; the tap's every
+- The card's suite, `tools/test-radio-trade.mjs` (188 checks): the goods and each vehicle's room; the tap's every
   outcome, the shed's and the tank's direction, and reservation with the store and the tank unchanged; the crack, the
   splash and its frames, the pull, the drum and its shove; the Road Rats' tenth and no other group's; the boxes beside
   wrecks; the sound aliases name only sounds in the bank and `src/sound-bank.js` names none of them; the switch,
   Preview and the part order; the part alone through the open land (a held F is not a tap, getting in is not a tap,
   nothing while moving or while others are busy, each manner once); the look (the back deck measured without the boost
-  flame, the flatbed's ten on the truck's deck, the stain); and the whole game in memory-only storage, switch off and
-  on, with the player's profile and storage untouched.
+  flame, the flatbed's ten on the truck's deck, the stain, the back measured on a bare body, the splash layer made
+  only when needed and hidden each frame); and the whole game in memory-only storage, switch off and on, with the
+  player's profile and storage untouched and no pull left after the outing.
 - The older suites the card names and those that name what changed: test-home-ground (7472), test-open-checkpoints,
   test-feature-flags (154), test-sound-bank, test-p4-audio, test-open-shared, test-open-roam-start, test-open-roam,
   test-town-vehicles, test-water-cannon and test-arcade-cabinet (303).

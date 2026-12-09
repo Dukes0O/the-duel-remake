@@ -76,16 +76,16 @@ points are answered below, under "Claude answers, 9 December 2026".
   RADIO-WANTS; this card makes its rule and checks it.
 - **Parts draw the Road Rats.** `arrivalChance` takes one more argument; a box aboard makes a checkpoint held by the
   Road Rats a tenth likelier (the chance times 1.1, within the same bounds), and changes no other group's.
-- **Drawn** by `src/world/open/looks/trade-loads-look.js`. The open view's list draws the loads lying on the ground
-  and the windscreen splash, a layer over the view drawn in code. The loads riding are mounted by the renderer, as
-  the ember pot is: the car's one load on its back deck, 0.9 m in from the back of the body, clear of the crossbow on
+- **Drawn** by `src/world/open/looks/trade-loads-look.js`. The open view's list draws the loads lying on the ground.
+  The renderer draws the windscreen splash, a layer over the view drawn in code, only while the outing is driven, and
+  mounts the loads riding, as it does the ember pot: the car's one load on its back deck, 0.9 m in from the back of the body, clear of the crossbow on
   the roof; the flatbed's ten on the drawn truck's own deck, three across, which the work vehicle's view now hands out
   read-only. A cracked crate carries a yolk stain on both long sides.
 - **What the land tells the part.** The world job hands the trade part a view of its own (the vehicle, the heading,
   the drop of a landing on this step, whether the car burns, the blasts, the Timber Road's eggs, and whether Home
   Ground, a hail or a mission is busy). The Scablands' landing records the drop; a drum's shove is the knock the land
   already has, which takes no armour; the flatbed's weight joins Home Ground's; and the car's acceleration takes the
-  water's four fifths.
+  water's four fifths. The pull is cleared when the outing ends, however it ends, and at every stage's start.
 - **Sounds** are written as aliases of sounds the game has in `src/world/radio/sounds/goods.js`, listed in
   `src/world/radio/sounds/index.js` (the director's change of 9 December: no radio card edits `src/sound-bank.js`).
   The cues are named `radio.trade.*`, not `open.trade.*`, so the open land's audio checks stay as they are until
@@ -110,7 +110,7 @@ New: `src/world/open/trade-rule.js`, `src/world/open/content/trade-goods.js`, `s
 `tools/test-radio-trade.mjs`, `tools/scenarios/look-radio-goods.mjs`. Changed: `src/world/open/parts.js` (one line),
 `src/feature-flags.js`, `start-preview.bat`, `src/world/open/checkpoint-rule.js` (the load's term in `arrivalChance`),
 `src/world/open/parts/checkpoints.js`, `src/arena/modes/world-job.js` (the part's view, the shove, the weight, the
-pull), `src/sim-scablands.js` (the landing's drop), `src/sim-driving.js` (the pull), `src/world/world-hud.js` (the
+pull), `src/game.js` (the pull cleared at a stage's start), `src/sim-scablands.js` (the landing's drop), `src/sim-driving.js` (the pull), `src/world/world-hud.js` (the
 prompt), `src/world/open/open-view.js`, `src/render3d.js` (the riding loads), `src/town/view/work-vehicle-view.js`
 (the deck, read-only). `src/sound-bank.js` is not touched.
 

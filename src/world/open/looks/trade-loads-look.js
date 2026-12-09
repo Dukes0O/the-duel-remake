@@ -1,20 +1,22 @@
 // RADIO-GOODS: the radio's loads drawn where they ride (docs/board/cards/RADIO-GOODS.md): the car's one load on its back,
-// where Cinder's ember pot rides, up to ten on the borrowed flatbed's bed, loads lying on the ground, a crack's yellow
-// stain on a crate's side, and the egg splash on the windscreen after a big jump, with the wipers smearing it. Everything
-// is drawn in code. A riding load is a child of the player's own vehicle model (src/render3d.js mounts it, as it does the
-// pot), so it moves with the body; a load on the ground belongs to the open land's view. Both only read the trade part's
-// state (src/world/open/parts/trade.js) and change nothing.
+// up to ten on the borrowed flatbed's deck, loads lying on the ground, a crack's yellow stain on a crate's sides, and the
+// egg splash on the windscreen after a big jump, with the wipers smearing it. Everything is drawn in code. A riding load
+// is mounted by the renderer (src/render3d.js), as the ember pot is, on the car's model or on the drawn truck, so it
+// moves with the body; the renderer also draws the splash. A load on the ground belongs to the open land's view. All of
+// it only reads the trade part's state (src/world/open/parts/trade.js) and changes nothing.
 import * as THREE from 'three';
 import {makeRng} from '../../../rng.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 
 // Where a load rides, in the vehicle model's own frame (x to its right, z ahead, y up from the ground under it). The
 // car's one load stands on its back, on the body itself: a ray cast straight down onto the car finds the deck behind
-// the cabin, so each car carries it on its own shape. The flatbed's stand three across and four deep on its bed, as the
-// Timber Road's crates.
+// the cabin, so each car carries it on its own shape. The flatbed's stand three across on the truck's deck (`bedSlot`).
 export const CAR_BACK = Object.freeze({fromRear: .9});
 const shown = node => { for (let at = node; at; at = at.parent) if (!at.visible) return false; return true; };
-const bodyMesh = node => node.isMesh && !!node.geometry && shown(node) &&
+// What other code mounts on the car is not the car: these loads themselves and Cinder's ember pot (src/world/ember-pot.js).
+const RIDERS = new Set(['radio-trade-riding', "Cinder's ember pot"]);
+const mounted = node => { for (let at = node; at; at = at.parent) if (RIDERS.has(at.name)) return true; return false; };
+const bodyMesh = node => node.isMesh && !!node.geometry && shown(node) && !mounted(node) &&
   ![node.material].flat().some(material => material?.blending === THREE.AdditiveBlending || material?.transparent);
 // The visible body's box in the model's own frame: a boost flame, hidden or glowing, is not the car.
 export function bodyBox(root) {
@@ -182,23 +184,33 @@ function drawSplash(ctx, width, height, frame) {
   ctx.restore();
 }
 
-function createSplashLayer() {
-  const host = globalThis.document?.getElementById?.('view3d');
-  const canvas = host ? globalThis.document.createElement('canvas') : null;
-  const ctx = canvas?.getContext?.('2d') ?? null;
-  if (!canvas || !ctx) return {update() {}, dispose() {}};
-  canvas.className = 'trade-egg-splash';
-  Object.assign(canvas.style, {position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', display: 'none'});
-  host.appendChild(canvas);
+// The splash as a layer over the 3D view. The renderer calls `update` every frame (src/render3d.js), with a frame only
+// while an outing is being driven, so a splash never outlives its outing. The canvas is made the first time a splash
+// is drawn, so a game that never splashes has none.
+export function createWindscreenSplash() {
+  let canvas = null, ctx = null, host = null;
+  const make = () => {
+    host = globalThis.document?.getElementById?.('view3d') ?? null;
+    const made = host ? globalThis.document.createElement('canvas') : null, brush = made?.getContext?.('2d') ?? null;
+    if (!made || !brush) { host = null; return false; }
+    made.className = 'trade-egg-splash';
+    Object.assign(made.style, {position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', display: 'none'});
+    host.appendChild(made);
+    canvas = made; ctx = brush;
+    return true;
+  };
   return {
     update(frame) {
+      if (!canvas && (!frame || !make())) return;
       canvas.style.display = frame ? 'block' : 'none';
       if (!frame) return;
       const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       drawSplash(ctx, width, height, frame);
     },
-    dispose() { canvas.remove(); },
+    hide() { if (canvas) canvas.style.display = 'none'; },
+    get canvas() { return canvas; },
+    dispose() { canvas?.remove(); canvas = ctx = host = null; },
   };
 }
 
@@ -216,8 +228,9 @@ export function createRidingLoads() {
       const mount = !car ? null : part?.vehicle === 'flatbed' ? deck?.object ?? null : car;
       const riding = mount && part?.on === true && part.vehicle ? part.loads.filter(load => load.riding === part.vehicle) : [];
       if (!riding.length) { detach(); return; }
+      // The car's back is measured once for each car model, before anything of ours is on it.
+      if (part.vehicle === 'car' && !backs.has(car)) { detach(); backs.set(car, carBack(car)); }
       if (mountedOn !== mount) { detach(); mount.add(group); mountedOn = mount; }
-      if (part.vehicle === 'car' && !backs.has(car)) backs.set(car, carBack(car));
       const back = part.vehicle === 'car' ? backs.get(car) : null, seen = new Set();
       riding.forEach((load, index) => {
         const look = load.good + '/' + (load.eggs ?? '') + '/' + (load.stained ?? 0);
@@ -233,13 +246,15 @@ export function createRidingLoads() {
       });
       for (const [id, entry] of drawn) if (!seen.has(id)) { group.remove(entry.model); drawn.delete(id); }
     },
+    // Taken off before the renderer throws a car model away, so that the kit's shared shapes are not disposed with it.
+    detach,
     dispose() { detach(); group.clear(); drawn.clear(); kit.dispose(); },
   };
 }
 
 export function createTradeLoadsView() {
   const group = new THREE.Group(); group.name = 'radio-trade-loads-on-the-ground';
-  const kit = makeKit(), splash = createSplashLayer();
+  const kit = makeKit();
   // Each load's model, kept while the load looks the same (its eggs and stains).
   const drawn = new Map();
   const ground = (x, z, shift) => scablandsSurfaceHeightAt(x, z) + (shift?.(x, z) ?? 0);
@@ -248,7 +263,6 @@ export function createTradeLoadsView() {
     update(worldJob, here, seconds, shift) {
       const part = worldJob?.open?.parts?.trade;
       group.visible = part?.on === true;
-      splash.update(part?.on && part.driving ? eggSplashFrame(part.splash) : null);
       if (!group.visible) return;
       const seen = new Set();
       for (const load of part.loads) {
@@ -269,6 +283,6 @@ export function createTradeLoadsView() {
       }
       for (const [id, entry] of drawn) if (!seen.has(id)) { group.remove(entry.model); drawn.delete(id); }
     },
-    dispose() { group.clear(); drawn.clear(); kit.dispose(); splash.dispose(); },
+    dispose() { group.clear(); drawn.clear(); kit.dispose(); },
   };
 }
