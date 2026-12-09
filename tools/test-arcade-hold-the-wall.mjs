@@ -5,8 +5,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as rules from '../arcade/games/hold-the-wall/rules.js';
-import {BOMBS, BUNKER, EXTRA_GUN_AT, FIELD, FORMATION, GUN, KINDS, MARCH, MOST_SCORE, MYSTERY, POINTS, SHOT, STEP_SECONDS,
-  bunkerCellsLeft, bunkersLeft, lowestRaider, marchSeconds, newGo, raiderX, raiderY, stepGo, wavePlan} from '../arcade/games/hold-the-wall/rules.js';
+import {BEAT, BOMBS, BUNKER, CROSSING_STEPS, EXTRA_GUN_AT, FIELD, FORMATION, GUN, KINDS, MARCH, MOST_SCORE, MYSTERY,
+  OLD_CROSSING_STEPS, POINTS, SHOT, STEP_SECONDS, beatSeconds, bunkerCellsLeft, bunkersLeft, lowestRaider, marchSeconds, newGo,
+  raiderX, raiderY, stepGo, wavePlan} from '../arcade/games/hold-the-wall/rules.js';
 
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
@@ -20,7 +21,7 @@ const steps = (go, n, input = {}) => {
   return events;
 };
 const ofType = (events, type) => events.filter(event => event.type === type);
-const columnX = col => (FIELD.width - (FORMATION.cols - 1) * FORMATION.gapX) / 2 + col * FORMATION.gapX;
+const columnX = col => rules.START_X + col * FORMATION.gapX;
 const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wave, seconds: +go.seconds.toFixed(6), over: go.over,
   raiders: go.raiders.map(raider => [raider.row, raider.col]), formation: go.formation, gun: go.gun, shot: go.shot,
   bombs: go.bombs.map(bomb => [bomb.kind, bomb.x, bomb.y]), bunkers: go.bunkers.map(bunker => bunker.cells.join('')), mystery: go.mystery});
@@ -51,21 +52,33 @@ const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wav
   equal(go.phase, 'play', 'the banner ends');
 }
 
-// 2. The march: together, one step at a time, with a four-note beat.
+// 2. The march: together, one step at a time, with a four-note beat at the old machine's pace.
 {
   const go = playing(4);
   const x0 = go.formation.x, offsets = go.raiders.map(raider => raiderX(go, raider) - go.formation.x);
   const every = marchSeconds(55);
-  equal(every, MARCH.full, 'the full formation steps every ' + MARCH.full + ' seconds');
+  equal(every, MARCH.full, 'the full formation steps every ' + MARCH.full.toFixed(3) + ' seconds');
   const events = steps(go, Math.round(every * 3.5 / STEP_SECONDS) + 2);
   const marches = ofType(events, 'march');
   equal(marches.length, 3, 'three steps in three and a half step-lengths');
-  equal(marches.map(event => event.note), [0, 1, 2], 'the notes go round');
   check(go.formation.x - x0 === 3 * FORMATION.stepX, 'each step moves the whole formation along by one step');
   equal(go.raiders.map(raider => raiderX(go, raider) - go.formation.x), offsets, 'the raiders keep their places in the formation');
-  equal(marches.map(event => event.frame), [1, 0, 1], 'the raiders\' feet change at each step');
-  const more = ofType(steps(go, Math.round(every * 2 / STEP_SECONDS)), 'march');
+  // The wide field (round 2): room for more steps, each shorter in time, so a crossing takes the old machine's time.
+  const room = FIELD.width - 2 * FORMATION.margin - (FORMATION.cols - 1) * FORMATION.gapX - 2 * FORMATION.halfWidth;
+  equal([room % FORMATION.stepX, room / FORMATION.stepX, CROSSING_STEPS, OLD_CROSSING_STEPS], [0, 13, 13, 9], 'the full formation has room for 13 steps across the wide field, where the old one had 9');
+  check(Math.abs(CROSSING_STEPS * marchSeconds(55) - OLD_CROSSING_STEPS * BEAT.full) < 1e-9 && Math.abs(CROSSING_STEPS * marchSeconds(55) - 8.1) < 1e-9,
+    'so the full formation crosses in the old 8.1 seconds');
+  // The beat: a note of four at the old pace, and the raiders' feet change on it.
+  const beat = playing(4);
+  beat.timers.bomb = 1e9;
+  beat.timers.mystery = 1e9;
+  equal(beatSeconds(55), BEAT.full, 'the full formation\'s beat is a note every ' + BEAT.full + ' seconds');
+  const beats = ofType(steps(beat, Math.round(BEAT.full * 3.5 / STEP_SECONDS) + 2), 'beat');
+  equal(beats.map(event => event.note), [0, 1, 2], 'three notes in three and a half beats, going round');
+  equal(beats.map(event => event.frame), [1, 0, 1], 'the raiders\' feet change on each note');
+  const more = ofType(steps(beat, Math.round(BEAT.full * 2 / STEP_SECONDS)), 'beat');
   equal(more.map(event => event.note), [3, 0], 'a fourth note, then round again');
+  check(beatSeconds(1) * 20 < beatSeconds(55) && beatSeconds(28) < beatSeconds(55) * .55, 'and the beat quickens as raiders fall, as the march does');
 }
 
 // 3. The drop: at a side the whole formation goes down a row and turns back.
@@ -89,6 +102,19 @@ const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wav
   check(drops.every(drop => drop.x === drop.was.x), 'the drop is the step: it does not slide as well');
   check(drops[0].was.dir === 1 && drops[0].right + FORMATION.stepX > FIELD.width - FORMATION.margin, 'the first drop is at the right side, with no room for another step');
   check(drops[1].was.dir === -1 && drops[1].left - FORMATION.stepX < FORMATION.margin, 'the second is at the left side');
+  // Between the first two drops the full formation crosses the field: the old machine's time.
+  const crossing = playing(5);
+  crossing.timers.bomb = 1e9;
+  crossing.timers.mystery = 1e9;
+  const at = [];
+  let stepsBetween = 0;
+  for (let i = 0; i < 60 * 40 && at.length < 2; i++) {
+    const events = stepGo(crossing, {});
+    if (at.length === 1) stepsBetween += ofType(events, 'march').length - ofType(events, 'drop').length;
+    if (ofType(events, 'drop').length) at.push(crossing.seconds);
+  }
+  equal(stepsBetween, CROSSING_STEPS, 'between the first two drops the formation takes ' + CROSSING_STEPS + ' steps across');
+  check(Math.abs(at[1] - at[0] - (CROSSING_STEPS + 1) * MARCH.full) < .05, 'in ' + (at[1] - at[0]).toFixed(2) + ' seconds, the old machine\'s crossing and its drop');
 }
 
 // 4. Speeding up: the fewer the raiders, the faster the steps, until the last one races.
@@ -143,7 +169,7 @@ const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wav
   const top = playing(9);
   top.raiders = [];
   top.raiders.push({id: 999, row: 0, col: 0, kind: 'rig'});
-  top.formation.x = 400; // out of the way
+  top.formation.x = 500; // out of the way
   top.timers.mystery = 1e9;
   top.timers.bomb = 1e9;
   top.gun.x = 100;
@@ -170,6 +196,9 @@ const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wav
     test.timers.bomb = 1e9;
     test.timers.mystery = 1e9;
     test.raiders = test.raiders.filter(raider => raider.col !== 5 || raider.row <= row);
+    // The march held for the shot's flight: on the wide field it would carry the column off the gun before a shot at
+    // the higher rows arrives.
+    test.march.seconds = -60;
     test.gun.x = columnX(5);
     const first = ofType(steps(test, 120, {fire: true}), 'raiderDown')[0];
     equal([first.row, first.kind, first.points], [row, kind, POINTS[kind]], 'row ' + row + ' is worth ' + POINTS[kind] + ' as ' + kind);
@@ -256,7 +285,7 @@ const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wav
   const bomb = playing(15);
   bomb.timers.bomb = 1e9;
   bomb.timers.mystery = 1e9;
-  bomb.gun.x = 8;
+  bomb.gun.x = GUN.left;
   const target = bomb.bunkers[2];
   const hole = bunkerCellsLeft(target);
   bomb.bombs.push({id: 970, kind: 'pot', x: target.left + 12, y: target.top - 14, startX: target.left + 12, age: 0});
@@ -267,7 +296,7 @@ const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wav
   const march = playing(16);
   march.timers.bomb = 1e9;
   march.timers.mystery = 1e9;
-  march.formation.y = 160;
+  march.formation.y = BUNKER.top - (FORMATION.rows - 1) * FORMATION.gapY; // the bottom row level with the bunkers' tops
   march.formation.x = columnX(0) + 3;
   march.gun.x = 112;
   const heaps = bunkersLeft(march);
@@ -470,14 +499,17 @@ const shape = go => JSON.stringify({score: go.score, guns: go.guns, wave: go.wav
       const score = Math.abs(raiderX(go, raider) - gun.x) - raiderY(go, raider) * .05;
       if (score < bestScore) { bestScore = score; best = raider; }
     }
-    const threat = go.bombs.filter(bomb => Math.abs(bomb.x - gun.x) < 13 && bomb.y < GUN.y && GUN.y - bomb.y < 70).sort((p, q) => q.y - p.y)[0];
+    // Its distances are the round-1 player's, scaled with the pieces (twice the size). It watches every bomb that can
+    // still hit the cart, down to the cart's foot: round 1's stopped at the cart's middle, and with the taller cart
+    // that gap had it step sideways into bombs level with it.
+    const threat = go.bombs.filter(bomb => Math.abs(bomb.x - gun.x) < 26 && bomb.y < GUN.y + GUN.halfHeight && GUN.y - bomb.y < 88).sort((p, q) => q.y - p.y)[0];
     if (threat) {
       const side = threat.x >= gun.x ? -1 : 1;
-      const out = gun.x + side * 20 < GUN.left || gun.x + side * 20 > GUN.right ? -side : side;
+      const out = gun.x + side * 40 < GUN.left || gun.x + side * 40 > GUN.right ? -side : side;
       return {move: out, fire: false};
     }
     const dx = raiderX(go, best) - gun.x;
-    return {move: Math.abs(dx) < 2 ? 0 : Math.sign(dx), fire: Math.abs(dx) < 4};
+    return {move: Math.abs(dx) < 4 ? 0 : Math.sign(dx), fire: Math.abs(dx) < 8};
   };
   const play = (seed, policy, limit = 60 * 60 * 5) => { const go = newGo(seed); for (let i = 0; i < limit && !go.over; i++) stepGo(go, policy(go)); return go; };
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
