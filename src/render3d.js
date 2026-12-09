@@ -1334,6 +1334,8 @@ export function attachRenderer(host, app) {
       placeWorldJobVehicle(entry.mesh,actor,course,st.s);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh,undefined,ON_TYRES);
       entry.mesh.userData.updateWorldRide?.(drawnGround);
+      // DAY-3-SCOUT: a bike whose rider was thrown falls on its side (its roll about its own length).
+      if(Number.isFinite(actor.lean))entry.mesh.rotation.z=actor.lean;
     }
     const refillCrate=st.arena?.mode==='world-job'?st.arena.worldJob?.refillCrate:null;
     worldJobCrate.visible=!menu&&!!refillCrate;
