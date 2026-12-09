@@ -1484,7 +1484,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Radio fight, on branch cloud/RADIO-HOME-KEEPERS"
     needs: [RADIO-HOLDOUT-HOME]
     locks: []
     details: "docs/board/cards/RADIO-HOME-KEEPERS.md"
