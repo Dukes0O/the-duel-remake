@@ -41,7 +41,7 @@ import {findsPeople, findsWaitAtPost} from '../content/finds-threads.js';
 import {flagPeople} from '../content/somebody-elses-flag-places.js';
 import {homeFolkRows, homeFolkTalk} from '../home-folk-rule.js';
 import {buildInLand, outsideBy, outsideGarlic, powerStrength} from '../home-rule.js';
-import {stepWallTownVisit, wallTownRows, wallTownGreeting, wallTownWayTo} from '../wall-town-people-rule.js';
+import {stepWallTownVisit, townDoorHeld, wallTownRows, wallTownGreeting, wallTownWayTo} from '../wall-town-people-rule.js';
 import {townAskBandTime} from '../wall-town-asks-rule.js';
 import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
 import {townNoticeTarget, townSearchClimb, townSees} from '../wall-town-notice-rule.js';
@@ -270,6 +270,9 @@ export const peoplePart = {
         position: collectionStations(world.open.home).crisp}];
       crispDone = false;
     }
+    // Kept doors held open this step for town people passing through them (townDoorHeld), read by the walking outlines
+    // and the drawing on the next.
+    const doorsHeld = [];
     let cast = vaneRows.flatMap(row => {
       if (row.id === 'mr-crisp' && crispDone) return [];
       if (view.homeGround && view.homeRaidParty?.includes(row.id)) return [];
@@ -304,6 +307,8 @@ export const peoplePart = {
         // On an ordinary walk a resident goes in and out of a room by its door (WALL-PEOPLE-POSTS).
         const aim = escort || retreat || search || notice?.step ? target
           : wallTownWayTo(view.wallTown, person.position, target);
+        const door = aim === target ? null : townDoorHeld(view.wallTown, person.position, aim);
+        if (door && !doorsHeld.includes(door)) doorsHeld.push(door);
         return [walkRoutine(person, aim, {pace: notice?.step === 3 ? 4.5 : row.pace, radius: person.radius,
           car: carPosition, grid: patrol, routeGrid: peopleGrid?.movers?.walking ?? peopleGrid, routeExact: true,
           routeGrade: search ? FOOT_GRADE : undefined,
@@ -451,7 +456,8 @@ export const peoplePart = {
       }
     }
     return {routeStep, state: {cast, active, asked, heard, crispDone, useHeld: !!interact, ...(market.length ? {staged} : {}),
-      ...(armedWarnings ? {armedWarnings} : {}), ...(townVisit ? {townVisit: townVisit.state} : {})}, choices, requests, events,
+      ...(armedWarnings ? {armedWarnings} : {}), ...(townVisit ? {townVisit: townVisit.state} : {}),
+      ...(doorsHeld.length ? {doorsHeld} : {})}, choices, requests, events,
     ...(townVisit ? {waitSeconds: townVisit.waitSeconds} : {})};
   },
 };

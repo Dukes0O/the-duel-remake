@@ -22,7 +22,7 @@ import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {installSiteGround} from '../src/world/open/site-ground.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
 import {sampleWorld} from '../src/world/open/samples.js';
-import {TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
+import {TOWN_GATE_GAP, TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
 import {WALL_TOWN} from '../src/world/open/content/wall-town.js';
 import {CAMP_CRATES, KEPT_BUILDINGS, KEPT_CUES, stepWallTownKept, settleTownCounts, takeTownFirework,
   townDressShelter, townKeptWay, grantTownKeptAsk, WALL_ASKS_KEPT} from '../src/world/open/wall-town-kept-rule.js';
@@ -746,6 +746,9 @@ try {
     let elapsed = 0, lastStop = -1, stalled = 0;
     try { while (elapsed < 600 && searched.size < 25) {
       const result = checkedOpenStep(open, view, .2, [peoplePart]); open = result.open;
+      // The walking outlines stand Dunk's chair where the game's part of day stands it (RATCHET-WALKS-OUTLINES): this
+      // search runs in the dark, when the chair is against the armoury wall and not in front of its door.
+      walkJob.open.parts = {sites: {partOfDay: open.partOfDay}};
       const search = open.parts.people.townVisit.notice.search;
       assert(search, 'search runs while watched from the rim');
       const guards = open.parts.people.cast.filter(p => ['ratchet-stores-guard', 'ratchet-lamp-guard'].includes(p.id));
@@ -760,7 +763,7 @@ try {
     assert.equal(searched.size, 25, 'pair finishes every building; last=' + JSON.stringify(open.parts.people.townVisit.notice.search) +
       ', guards=' + JSON.stringify(open.parts.people.cast.filter(p => p.id.includes('lamp-guard') || p.id.includes('stores-guard')).map(p => p.position)));
     assert(elapsed < 600, 'the whole search finishes in one dark');
-    } finally { grid.setStoryPeople([]); }
+    } finally { grid.setStoryPeople([]); delete walkJob.open.parts; }
     const ladder = town.climbs.find(c => c.id === 'children-ladder');
     const climbed = townSearchClimb({position: ladder.from}, {climb: ladder}, .1);
     assert(Math.hypot(climbed.position.x - ladder.from.x, climbed.position.y - ladder.from.y, climbed.position.z - ladder.from.z) <= .180001);
@@ -1015,7 +1018,7 @@ check('a jacket, the right answer, a fizz and Dunk’s chair leave one lamp at d
   for (const choice of notice.choices) session = applyEffects(session, choice).world;
   context.world = session;
   assert.equal(session.open.wallTown.memories.spanner.word, 'The new lad');
-  const dunk = {id: 'dunk', awake: true, position: world(54, 39), task: 'sit'};
+  const dunk = {id: 'dunk', awake: true, position: world(55, 39), task: 'sit'};
   context.townPeople = [dunk];
   view.fighter.position = dunk.position;
   const visit = {notice: {...notice.state, inside: true}};
@@ -1672,7 +1675,7 @@ check('firecrackers draw everybody within thirty metres for twenty seconds', () 
 function checkRoundTwoMenus() {
 for (const [person, name, part, seconds, at] of [
   ['spanner', 'Spanner', 'day', 300, [93, 27]],
-  ['dunk', 'Dunk', 'dusk', DUSK_START, [54, 39]],
+  ['dunk', 'Dunk', 'dusk', DUSK_START, [55, 39]],
   ['sump', 'Sump', 'day', 540, [95, 31]],
 ]) check('round 2 shared kept menu: ' + person, () => {
   let session = sampleWorld('first-night'), state = peoplePart.begin();
@@ -2642,7 +2645,9 @@ check('first visit: a foot gap by day, and real car impacts at the gate and gap'
     const out = f.tick({onFoot: false, carPosition: world(-55, 29)});
     const solid = out.requests.find(row => row.id === 'ratchet/gate-chain')?.solids[0];
     assert(solid, part + ' chain');
-    assert(Math.abs(solid.z + solid.halfZ - (town.origin.z + (part === 'day' ? 31.8 : 32.8))) < 1e-8);
+    // By day the chain's end stands the gate's gap short of the hut post (32.8). The gap was 1 m (end at 31.8) until
+    // RATCHET-WALKS-OUTLINES widened it to 1.2 m, so that a metre stays clear between the posts' steel bands.
+    assert(Math.abs(solid.z + solid.halfZ - (town.origin.z + (part === 'day' ? 32.8 - TOWN_GATE_GAP : 32.8))) < 1e-8);
   }
 
   const ringing = bellFixFixture([1, -24], 'day', false);

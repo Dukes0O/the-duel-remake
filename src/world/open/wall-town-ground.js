@@ -1,7 +1,7 @@
 import {canUseFrom} from '../jobs/steps/reach.js';
 import {KEPT_BUILDINGS} from './wall-town-kept-rule.js';
 import {buggyLineRoof, CHAIN_STEPS, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
-import {RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
+import {PEN_WIRE_TOP, RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
 import {buildingWalls, roomAt} from './building-rule.js';
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -280,8 +280,11 @@ export function createWallTown(origin, naturalAt) {
     roomAt: point => roomAt(point, rooms),
     clearing: {x: origin.x + 60, z: origin.z, radius: 165},
     replacedSolids: new Set(['rats-nest-sump-shack']),
+    // Under the wall the pen's stakes and barbed wire stand within its wrecks and tyre plugs, 3.13 m above the ground at
+    // the most: those solids reach that high, so a car in the air meets the wire too (RATCHET-WALKS-OUTLINES).
     nestSolids: RATS_NEST_LAYOUT.solids.filter(row => row.id !== 'rats-nest-sump-shack').map(row => ({...row,
-      ...world(row), base: oldFloor(row.x, row.z), verticalClearance: true})),
+      ...world(row), base: oldFloor(row.x, row.z), verticalClearance: true,
+      ...(/^rats-nest-pen-(wreck|plug)-/.test(row.id) ? {height: Math.max(row.height, PEN_WIRE_TOP)} : {})})),
   };
 }
 

@@ -49,6 +49,12 @@ export function cutRatchet() {
     }
     const chair = look.getObjectByName('Ratchet/Sump-chair').clone(true);
     chair.userData.walkState = 'pen-chair'; measured.add(chair);
+    // Dunk's chair at his post and, in the dark, against the armoury wall: ratchet-walking.js stands one of them.
+    const dunkChair = look.getObjectByName('Ratchet/Dunk-chair');
+    for (const [phase, walkState] of [['day', 'dunk-chair'], ['dark', 'dunk-chair/dark']]) {
+      dunkChair.userData.place(phase);
+      const placed = dunkChair.clone(true); placed.userData.walkState = walkState; measured.add(placed);
+    }
     group.add(measured);
     const yard = new Group();
     yard.position.set(origin.x, 0, origin.z);
