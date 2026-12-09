@@ -1,6 +1,6 @@
 # ARCADE-CABINET-MENDS
 
-Status: building (the rerun of the look-arcade-cabinet scene on the final code is still running)
+Status: ready to merge
 
 Built by Claude in a cloud lane, 9 December 2026, on `cloud/ARCADE-CABINET-MENDS`, cut from `integration/wasteland`
 at `927a1b290` with round 1 of `ARCADE-CABINET-1` merged in, and with `integration/wasteland` at `f84e8ca2f` (round 1
@@ -58,7 +58,7 @@ On `c982e48f6` (this branch with current `integration/wasteland` merged in), all
   below does not touch its path.
 - Browser scene `look-arcade-cabinet`, now with `arcade-preview` in its switches: passed. Scrap 60, 50 paid, 60 back
   after Escape on the start screen, 50 after a played go. During the go the world drew no frame (the renderer's count
-  stayed at REPLACE_ATGO while the go's score went from REPLACE_SCORES), and the pause menu drew it again (REPLACE_PAUSED).
+  stayed at 275 while the go's score went from 242 to 244), and the pause menu drew it again (279).
 - `npm run build`: passed.
 
 ## Independent review of the scrap change
