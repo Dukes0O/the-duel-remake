@@ -358,6 +358,26 @@ function buildSaw(root, m) {
 // The launcher: a wide steel wedge hinged ahead of the front tyres, thrown up by two air rams, with an air tank on the
 // bed and a gauge on the tank that faces the driver's camera.
 const LAUNCH_HINGE = [0, .62, 2.62], LAUNCH_LENGTH = 1.35;
+// BOWL-SHOW-3-LOOK: a length of drain pipe made into a launcher: rusty bands, a flared tail, a gunsight on a stalk
+// and two welded saddles bolted through the cab roof.
+function buildMissileTube(root, m) {
+  const fixed = batch(), y = 3.62, along = [Math.PI / 2, 0, 0];
+  for (const z of [-.75, .35]) {
+    fixed.box(m.dark, [.92, .06, .2], [0, 3.34, z], [0, 0, 0], .015);
+    for (const side of [-1, 1]) fixed.box(m.rust, [.07, .26, .14], [side * .2, 3.46, z], [0, 0, side * D(18)], .01);
+    fixed.add(m.dark, new THREE.TorusGeometry(.215, .035, 6, 20), [0, y, z]);
+  }
+  fixed.add(m.steel, new THREE.CylinderGeometry(.2, .2, 1.9, 18, 1, true), [0, y, -.15], along);
+  fixed.add(m.dark, new THREE.CylinderGeometry(.17, .17, 1.88, 18, 1, true), [0, y, -.15], along);
+  fixed.add(m.rust, new THREE.TorusGeometry(.19, .04, 8, 24), [0, y, .8]);
+  fixed.add(m.rust, new THREE.CylinderGeometry(.2, .3, .3, 18, 1, true), [0, y, -1.24], along);
+  for (const z of [-.2, .02]) fixed.add(m.brass, new THREE.TorusGeometry(.205, .018, 6, 24), [0, y, z]);
+  fixed.box(m.dark, [.05, .2, .06], [.2, y + .18, .15], [0, 0, D(-30)], .01);
+  fixed.box(m.dark, [.12, .12, .22], [.28, y + .3, .15], [0, 0, 0], .02);
+  fixed.tube(m.hose, [[-.18, y - .05, -.9], [-.45, 3.36, -.7], [-.5, 3.32, -.1]], .025, 12, 6);
+  fixed.finish(root, 'Bowl missile tube');
+}
+
 function buildLauncher(root, m) {
   const fixed = batch();
   fixed.box(m.dark, [1.3, .22, .3], [0, 1.38, 1.95], [0, 0, 0], .04);
@@ -614,14 +634,7 @@ function buildRig(look, mesh) {
     rig.sparks = createSpray(120, 'Saw sparks'); rig.sparks.visible = false;
   }
   if (look.weapon === 'launcher') rig.built.launcher = buildLauncher(root, m);
-  // BOWL-MISSILE: a plain tube on the roof; BOWL-SHOW-3-LOOK draws it properly.
-  if (look.weapon === 'missile') {
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1.6, 12, 1, true).rotateX(Math.PI / 2),
-      new THREE.MeshStandardMaterial({color: 0x55595a, metalness: .7, roughness: .5, side: THREE.DoubleSide}));
-    tube.name = 'Bowl missile tube';
-    tube.position.set(0, 3, -.2);
-    root.add(tube);
-  }
+  if (look.weapon === 'missile') buildMissileTube(root, m); // BOWL-MISSILE
   // Fire: the dragon's breath, and tongues of flame for a burning truck.
   rig.flame = createFlameMaterial();
   rig.breath = look.weapon === 'fire' ? [false, true].map(hot => {
