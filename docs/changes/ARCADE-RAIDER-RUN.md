@@ -126,3 +126,28 @@ seconds of it, which Junk Giant's round 5 missed on the laptop. Raider Run was t
 has no clipping plane, the cause of Junk Giant's). The frame rate itself needs the laptop: this container draws in
 software at about 5 frames a second. The scene as drawn costs 26 to 104 draw calls and 23,000 to 64,000 triangles a
 frame, from the look tool.
+
+## Checks
+
+On the branch with integration 9851afdb8 and Junk Giant 0bfd5caf5 merged in:
+
+- the card's suites: `test-arcade-raider-run` 190 (the rules, the wide field, the scripted players' clears),
+  `test-arcade-cabinet` 383 (with section 18, keeping progress, and Hold the Wall's new use spot), `test-arcade-games`
+  603 for three games, `test-arcade-junk-giant` 174, `test-review-evidence` 11;
+- the four guards: `core` 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65;
+- the lane (`run-tests --tier lane --since origin/integration/wasteland`): 45 passed and 2 failed, neither from this
+  branch. `test-full-check` needs `pwsh`, which this container lacks, and `test-repo-hygiene` fails on integration
+  9851afdb8 itself (`docs/changes/QA-AUDIO-BASELINE-CONTROL.md` has no active card since its card was closed);
+- `npm run build` passes.
+
+Left to the night by the lane: `test-arena-shove` and `test-convoy-tanker-art`.
+
+## What is left
+
+- **The laptop's headed `arcade-games` scene** for Raider Run's frame rate (and Junk Giant's): this container draws in
+  software.
+- **The director's play in Preview and Kyle's try**, then `reach` moves on from `'preview'`.
+- **A browser check of the go waiting for its kept record** in a cabinet: section 18 checks it by reading `main.js`.
+- **The raiders' size at this camera** (bikes and buggies read small on a field this wide): for the look judge to say.
+- **Hold the Wall's game-over fix** (the dark plate behind the words cutting the raiders), which the look judge
+  thought still owed, was made earlier: 891c3e11b on `cloud/ARCADE-HOLD-THE-WALL-MECHANICS`.
