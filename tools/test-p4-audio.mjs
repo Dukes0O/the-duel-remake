@@ -124,15 +124,16 @@ assert.equal(SOUND_BANK['fight.boof'].layers.length, 3, 'two falling tones and a
 // needs nothing here. A deliberate change to a recorded sound replaces its line there, with the reason (rule 18).
 const released = JSON.parse(readFileSync(new URL('./audio/released-sounds.json', import.meta.url)));
 const print = value => hashObject(value).slice(0, 16);
-assert.ok(Object.keys(released.sounds).length >= 547 && Object.keys(released.credits).length >= 414,
-  'the record of released sounds and credits keeps every line it was recorded with');
+assert.ok(Object.keys(released.sounds).length >= 547 && Object.values(released.credits).flat().length >= 492,
+  'the record of released sounds and credit rows keeps every line it was recorded with');
 const changedSounds = Object.entries(released.sounds).filter(([id, was]) => !SOUND_BANK[id] || print(SOUND_BANK[id]) !== was)
   .map(([id, was]) => `${id} (recorded ${was}, now ${SOUND_BANK[id] ? print(SOUND_BANK[id]) : 'gone'})`);
 assert.deepEqual(changedSounds, [], 'a released sound changed');
-const creditRows = new Set(catalog.sounds.map(row => (row.cue || row.key || row.file) + ' ' + print(row)));
-const changedCredits = Object.entries(released.credits).flatMap(([name, rows]) => rows.map(was => name + ' ' + was))
-  .filter(row => !creditRows.has(row));
-assert.deepEqual(changedCredits, [], 'a released sound has a changed or missing credit row in tools/audio/catalog.json');
+const rowsNow = {};
+for (const row of catalog.sounds) (rowsNow[row.cue || row.key || row.file] ??= []).push(print(row));
+const changedCredits = Object.entries(released.credits).filter(([name, was]) => String((rowsNow[name] ?? []).sort()) !== String(was))
+  .map(([name]) => `${name} (now ${rowsNow[name] ?? 'gone'})`);
+assert.deepEqual(changedCredits, [], 'a released sound has a changed, missing or extra credit row in tools/audio/catalog.json');
 assert.equal(catalog.version, 1, 'the catalog keeps its shape');
 
 // Real FIELD emits feed the production event handler. Only the audio sink is
