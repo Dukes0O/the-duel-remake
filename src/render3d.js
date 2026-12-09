@@ -1415,8 +1415,8 @@ export function attachRenderer(host, app) {
     firstPersonOptions.active = !menu && st.onFoot && st.status === 'racing' &&
       (!!belt || !st.arena?.worldJob?.night2?.holstered);
     if (!belt && st.arena?.worldJob?.night1 && !firstPersonEntry.night1Carry) firstPersonOptions.active = false;
-    // The kiln handoff and the mission board are watched with empty hands.
-    if (townStep?.kind === 'day-3-kiln' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
+    // The kiln handoff, the rides home on Bess and the mission board are watched with empty hands.
+    if (townStep?.kind === 'day-3-kiln' || townStep?.kind === 'day-3-ride' || (talk && townStep.id === 'mission-board/read') || (longCold && storyCut?.keepFrame))
       firstPersonOptions.active = false;
     firstPersonOptions.firstPerson=firstPersonView;
     firstPersonOptions.time=st.stageTimeSec;

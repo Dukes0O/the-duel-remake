@@ -43,7 +43,19 @@ const fordWidth = 3.2;
 const boatLamp = {id: 'ships-watch-lamp', position: {...night2Point(shipsAt.x + 12, shipsAt.z + 17), lamp: true}, radius: 8};
 const pose = (point, heading = 0) => ({...point, heading});
 const forge = () => night2Point(5980, 12);
-const hearth = () => NIGHT_2_SITES.hearthApproach.position;
+// Where a road is `metres` along, facing the way it runs.
+const roadPose = (points, metres) => {
+  const piece = sliceLine(points, metres, metres + 2);
+  return pose(piece[0], Math.atan2(piece.at(-1).x - piece[0].x, piece.at(-1).z - piece[0].z));
+};
+// What the map and the road arrow call the end of each of Bess's roads; without a name they read "ROAD WELL/18".
+const ROAD_ENDS = {well: 'Clear of the well', bridge: 'Across the bridge', ships: 'Past the ships',
+  ford: 'Across the ford', home: 'Tin Town'};
+// The kiln count is watched as Day 4 watches it (src/world/jobs/day-4.js): Cinder at the kiln mouth, the player beside
+// her and the camera behind them both. Standing at the hearth, a player faced north with the kiln behind.
+const kiln = night2Point(6027.25, 2.375);
+const kilnCamera = {position: {x: kiln.x + 6.5, y: kiln.y + 2.35, z: kiln.z + 10},
+  target: {x: kiln.x + .8, y: kiln.y + 1.35, z: kiln.z + 2.4}, fov: 51};
 
 export const day3FirstScene = () => forge();
 export function day3Page(ledger) {
@@ -75,7 +87,7 @@ function gasRoad(id, key, then, base, extra = {}) {
   const actor = {...base.actor, path, speed, start: escortTruckStart(path, startAlong)};
   const car = escortCarStart(path, key === 'ford' ? -13 : 13, key === 'bridge' || key === 'ford' ? 0 : 5, startAlong);
   const light = key === 'ford' ? 'dark' : 'day';
-  return {...base, kind: 'day-3-road', id, then, actor, path, speed, destination: path.at(-1),
+  return {...base, kind: 'day-3-road', id, then, actor, path, speed, destination: {...path.at(-1), name: ROAD_ENDS[key]},
     gasLoad: true, lentWeapon: 'flamethrower', dryEndsRun: true, ambushes: [],
     arrival: null, startLineId: null, gasRaids: [], gasRaiders: [], chapterStage: stage([], light, car),
     what: key === 'ford' ? "Stay on Dace's lantern line. Drive slowly enough for Moss to follow."
@@ -240,9 +252,16 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     ...(roads.includes('ford') ? [person('rell', forge(), -3.2, 2.2)] : [])], 'dawn', null, pose(forge()));
   const bridgeFront = {x: bridgeAt.x - 72, z: bridgeAt.z + 12};
   const bridgeHeading = escortCarStart(crossroads.bridge).heading;
+  // The car stops 14 m short of Clinker: posed on his own spot, it stood around him through the talk.
+  const bridgeCar = {x: bridgeFront.x - Math.sin(bridgeHeading) * 14, z: bridgeFront.z - Math.cos(bridgeHeading) * 14};
   const bridgeStage = stage([person('clinker', bridgeFront, 0, 0, bridgeHeading + Math.PI),
     ...(ledger.marks.includes('rook-car-fetched') ? [person('rook', bridgeFront, 8, 4)] : [])],
-    'day', pose(bridgeFront, bridgeHeading), null);
+    'day', pose(bridgeCar, bridgeHeading), null);
+  // Clinker waits at the far end of the bridge for the fought crossing's last word, and the car has just passed him, so
+  // the talk looks back at him with the girders behind. The deck ends about 667 m along Bess's bridge road (measured in
+  // the game, 8 December 2026), so both stand on the ground past it.
+  const farClinker = roadPose(crossroads.bridge, 672), farCar = roadPose(crossroads.bridge, 694);
+  const foughtStage = stage([person('clinker', farClinker, 0, 0, farClinker.heading)], 'day', farCar, null);
   const fordStage = stage([person('dace', crossroads.ford[0], 0, -3)], 'dark',
     escortCarStart(crossroads.ford, -13, 0), null);
   const ashBanks = bridge.barriers.map(row => ({...row, burnable: true}));
@@ -254,7 +273,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     .map((point, index) => place(point, 'day-3-return/' + index));
   const rideStart = escortCarStart(ridePath, 0, -2, 3);
   const riderTruck = {...base.actor, path: ridePath, speed: mps, start: escortTruckStart(ridePath, 3)};
-  const atForge = stage([person('cinder', hearth(), .9, 2), person('moss', hearth(), -1.5, 0)], 'dusk', null, pose(hearth()));
+  const atKiln = stage([person('cinder', kiln, 1.5, 3.9, .76)], 'dusk', null, pose(night2Point(kiln.x + 3.8, kiln.z + 6.3), Math.PI));
   return {
     id: DAY_3_ID, seed: ledger.seed, name: 'Bess goes for gas', startsAtOnce: true, escortTruck: 'big-bess',
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
@@ -280,7 +299,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
         // The Ash Men up on the girders, who throw the sacks, are drawn by src/world/girder-men-look.js.
         chapterStage: stage([], 'day', escortCarStart(crossroads.bridge, 13, 0, 3), null),
         what: 'Burn both ash banks and get Bess across the Girder Bridge.'}),
-      talk('bridge-fought', DAY_3_SCENES.fought, 'road-home'),
+      talk('bridge-fought', DAY_3_SCENES.fought, 'road-home', {chapterStage: foughtStage}),
       talk('meet-ships', day3Ships(ledger.stocks.embers >= 1), 'road-ships',
         {chapterStage: stage([], 'day', escortCarStart(crossroads.ships), null), signalLamp: boatLamp.position,
           branches: {'refuse-imre': 'ships-refused'}}),
@@ -304,7 +323,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
         what: 'Bess is towed in at dawn.', speed: 5, path: ridePath, actor: riderTruck,
         chapterStage: stage([], 'dawn', null, pose(NIGHT_2_SITES.gateOutside.position))},
       {id: 'kiln-count', kind: 'day-3-kiln', then: 'kiln', what: 'Watch Cinder count the embers at the kiln.', stationary: true,
-        chapterStage: atForge},
+        chapterStage: atKiln, sceneCamera: kilnCamera},
       talk('kiln', day3Kiln(day3Outcome(started)), 'done'),
     ],
   };
