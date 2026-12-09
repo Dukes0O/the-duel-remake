@@ -44,3 +44,44 @@ Sound: none.
   it (under a scarf, where he wears one), the tag lying on his breastbone.
 - *What is not drawn here.* His arms through a carried crate stay PEOPLE-MOTION-CREW's. In the first-person view
   nothing he wears is drawn, as with the apron.
+
+**The director's verdict on round 1 (9 December 2026).** The tag and the goggles pass. The jacket does not yet: on the
+sheet it is a flat, blotchy fill laid over him, so it reads as a cardboard shell rather than canvas; its two fronts are
+different tones; from behind and in the talk camera it is one dark mass. Round 1 merges behind its switch and the card
+stays open for a round 2: one cloth across both fronts; a real cloth surface at his body's level of detail, from a
+credited texture already in the repository rather than noise; folds at the elbows, under the arms and across the back
+above the belt; thickness at the front edges and the hem; a back that reads, with a yoke seam, side seams and lighter
+wear at the shoulders; and the tag's string darker and thinner. If the jacket cannot reach his body's look without a
+Blender pass on the laptop, the card stops and the jacket moves to the people's motion line.
+
+**Round 2, settled before the code (Claude, cloud line "Ratchet looks", 9 December 2026).**
+
+- *Why the fronts differ and the cloth looks blotchy.* The round 1 jacket was tinted by the town's grain wear, a noise
+  laid over the world whose broad blotches are metres across: one front fell in a dark blotch and the other did not.
+  Each point of the cloth also had a random shade of its own. Neither is cloth.
+- *The cloth.* No canvas or duck picture with an outside licence is in the repository, and a download is not allowed
+  here. The town's own canvas pictures are (original, generated for the game and credited in
+  `tools/blender/references/town/CREDITS.md`). Pick: `patched-canvas.jpg`, a seamless worn army canvas with a tight
+  weave, creases and hand-sewn repairs. A recipe (`tools/art/rat-jacket-canvas.py`) makes it grey, evens out its
+  broad light and dark so pieces cut from different places match, and softens its weave, which at a jacket's size
+  reads as sacking; the jacket's own colour tints it. It ships as `public/assets/textures/rat-jacket-canvas.jpg`
+  (89 KB), credited beside the other textures. The jacket's pieces
+  are laid on it inside a window clear of the tent's long repair seams, at about 0.58 m to the picture, each piece
+  in a different place so the weave does not run on across a seam. The same picture gives the cloth its relief under
+  the light.
+- *Pieces and seams.* The jacket is sewn from four pieces: a front each side from the hem over the shoulder to the
+  collar, a yoke across the back, and the back below it. The side seams lie a little behind his sides and run on over
+  the shoulders; the yoke's seam crosses his back a hand below the collar. Each seam stands a couple of millimetres
+  proud, with a shadow beside it. The sleeves' seams run under the arms.
+- *Folds.* The cloth is cut finer (rows a little over a centimetre apart) and folds: three soft folds across the back
+  above the belt, fading toward the sides; folds that fan out from each armpit to the chest and back; folds across
+  the inside of each elbow; rings gathered above each cuff; and long soft folds hanging down each front below the
+  pocket, which do not mirror each other. The hollows are darker and the crests paler, so the folds
+  read in shade as well as in sun.
+- *Edges.* The fronts and the hem are turned: a rolled lip a few millimetres thick, rubbed paler, with a stitched band
+  beside it.
+- *Colour.* One brown for the whole jacket, paler than round 1 so the back reads in shade; paler over the tops of the
+  shoulders, darker toward the hem.
+- *The tag's string.* Darker (a dirty brown cord) and thinner (1.4 mm rather than 2.4 mm).
+- *Stop line.* If the pictures do not reach the look of his body's own clothes, the card stops (as the director
+  said) rather than shipping a jacket that only passes on a crop.
