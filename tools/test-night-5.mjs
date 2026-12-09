@@ -8,6 +8,7 @@ import {chooseLastNightEnding, decideLastNight, finishLastNight, finishLastNight
 import {applyChoice} from '../src/story/ledger.js';
 import {night5Gate, night5ParleyMemories, night5Tower} from '../src/story/scenes/night-5.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
+import {talkScreen} from '../src/story/talk.js';
 import {night5Job, NIGHT_5_PLACES} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Fires, night5Lenders, night5Midnight,
   seeNight5Lights, warmNight5Hearth} from '../src/world/jobs/night-5-rule.js';
@@ -18,6 +19,9 @@ import {allowsCastBody, bodyIdFor} from '../src/world/cast.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {brazierSpotsFor} from '../src/world/ember-pot.js';
+
+// The ids of a scene's options in the order its screen lists them (`actionsFirst` puts the actions before the questions).
+const shownOrder = scene => (scene.actionsFirst ? [...scene.choices, ...(scene.questions ?? [])] : [...(scene.questions ?? []), ...scene.choices]).map(row => row.id);
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -59,12 +63,12 @@ function play(opening, decisions, ask) {
     const view = automatic(row, state);
     if (row.kind === 'talk' && state.screen) {
       if (state.screen.phase === 'options') {
-        const asked = row.id === 'gate' && row.scene.questions.findIndex(question =>
-          askedAtGate.has(question.id) && !state.talk.asked.includes(question.id));
-        const index = ask && Number.isInteger(asked) && asked >= 0 ? asked
-          : (row.scene.questions?.length ?? 0) + row.scene.choices.findIndex(choice => choice.id === decisions[row.id]);
-        if (index < (row.scene.questions?.length ?? 0) && !(ask && Number.isInteger(asked) && asked >= 0))
-          throw new Error('Test must answer ' + row.id);
+        // The screen lists a scene's options in `shownOrder` (its questions first, or its actions first when it says so).
+        const shown = shownOrder(row.scene);
+        const asked = row.id === 'gate' && row.scene.questions.find(question =>
+          askedAtGate.has(question.id) && !state.talk.asked.includes(question.id))?.id;
+        const index = ask && asked ? shown.indexOf(asked) : shown.indexOf(decisions[row.id]);
+        if (index < 0) throw new Error('Test must answer ' + row.id);
         view.talkAction = {type: 'select', index};
       } else view.talkAction = {type: 'advance'};
     }
@@ -94,6 +98,17 @@ function play(opening, decisions, ask) {
   const start = createNight5(world(example));
   const gate = night5Gate(start);
   assert.equal(gate.questions.length, 4);
+  assert.equal(gate.actionsFirst, true, 'the gate lists what to do before the questions');
+  {
+    const screen = talkScreen(gate, {phase: 'options', history: [], asked: []}, []);
+    const kinds = screen.options.map(option => option.kind);
+    const firstAsk = kinds.indexOf('ask');
+    assert.ok(firstAsk > 0 && kinds.slice(0, firstAsk).every(kind => kind === 'say') && kinds.slice(firstAsk).every(kind => kind === 'ask'),
+      'actions first, then the questions: ' + kinds.join(','));
+    assert.equal(screen.options.length, 8, 'eight options in all');
+    const plain = talkScreen({...gate, actionsFirst: undefined}, {phase: 'options', history: [], asked: []}, []).options.map(option => option.kind);
+    assert.deepEqual(plain.slice(0, 4), ['ask', 'ask', 'ask', 'ask'], 'any other scene keeps its questions first');
+  }
   assert.ok(gate.questions.every(question => !question.effects?.length));
   assert.match(gate.questions.at(-1).lines[0].words, /Miss Quill/);
   assert.ok(gate.lines.some(line => line.speaker === 'bo'));
@@ -113,8 +128,8 @@ function play(opening, decisions, ask) {
   job.stepIndex = job.steps.findIndex(step => step.id === 'gate');
   const gate = job.steps[job.stepIndex];
   job.stepState = {talk: {phase: 'options', index: 0, history: [], asked: ['smoke-knows']}};
-  const select = gate.scene.questions.length + gate.scene.choices.findIndex(row => row.id === 'carry-clinker-ember');
-  assert.ok(select >= gate.scene.questions.length, 'the running car was offered');
+  const select = shownOrder(gate.scene).indexOf('carry-clinker-ember');
+  assert.ok(select >= 0, 'the running car was offered');
   const live = {definition, job};
   definition.chapterLifecycle.begin(live);
   live.chapter.world = {...opening, open: {...opening.open, outingNight: 5}};
@@ -123,7 +138,7 @@ function play(opening, decisions, ask) {
   assert.equal(next.steps[next.stepIndex].id, 'gate', 'losing the car leaves the gate open for another answer');
   assert.equal(live.chapter.gateAnswer, null);
   assert.equal(next.stepState.screen.phase, 'options');
-  assert.ok(next.stepState.screen.options[0].disabled, 'the question remains answered');
+  assert.ok(next.stepState.screen.options.some(option => option.kind === 'ask' && option.disabled), 'the question remains answered');
   assert.ok(!next.steps[next.stepIndex].scene.choices.some(row => row.id === 'carry-clinker-ember'));
 }
 
