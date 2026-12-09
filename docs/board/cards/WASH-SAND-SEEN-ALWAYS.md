@@ -19,3 +19,28 @@ the Wash's rule changes; Night 1's risk tuning (`NIGHT_1_ROAD_RISK`) is checked 
 **Checks:** the four guards, `test-night-1`, `test-night-1-easy`, `test-scablands-scene`, every suite naming
 `scablands-regions.js` or `night-1-wash.js`, the `night-1-look` scene, a picture of the Wash from the road outside
 Night 1, and the build. A hand drive of the road's edge at the Wash goes on `CLAUDE-HAND-DRIVES`.
+
+## Claude answers
+
+**How it is built (Claude, cloud session for Codex, 9 December 2026), settled before code.**
+
+- **The firm road.** The road net gains a second question, `firm(x, z)`: a road out to `ROAD_FIRM_HALF_WIDTH`, which is
+  the graded half width (14 m) times the drawn ribbon's reach (1.2), so 16.8 m. The ribbon in
+  `src/world/scablands-draw.js` reads the same reach from `src/world/scablands-road.js`, so the two cannot drift apart.
+  Only the drive rule (`scablandsDriveAt`) asks it. The graded 14 m stays for everything else that means "the road":
+  where things stand clear of it, which road a job or sign means, the surface flag, and the check that a car at top
+  speed holds the road inside 14 m.
+- **Scattered things stay where they are.** Measured before deciding: if the stones, scrub and lone boulders asked the
+  firm road, 949 of the 17,946 small things near the roads would go or change and 2 of the 1,428 lone boulders (which
+  are solid) would go. That is a change to every road's edge that this card does not ask for, so they ask
+  `scablandsScatterRegionAt`, the same ground with the road at its graded width. With it, none change.
+- **The Wash's sand everywhere.** The Scablands scene makes the Wash drawing on its first frame in every mode, from
+  the same `washDanger` Night 1 carries (now exported as `NIGHT_1_WASH_DANGER`), so the ruts, the wreck and the flow
+  are the reviewed ones. Its radius is `riverSoftAt`'s own, now named `WASH_SOFT_RADIUS` (75 m, the same number as
+  `NIGHT_1_ROAD_RISK.wash.sandRadius`). Its edge by the road follows the firm road, so no sand is drawn on ground that
+  drives firm. The ruts still start 14.5 m from the road's middle, under the ribbon's worn edge, as before. Night 1's
+  top line and speed warning are untouched.
+- **Checks** as the card names them. The picture outside Night 1 is a free drive in the Scablands with no job, from
+  the road 150 m and 100 m from the sand's middle, before (`origin/integration/wasteland`) and after, on a look sheet
+  in `docs/board/looks/wash-sand-seen-always/`. The Scablands is not one of the scenes `test-world-composition`
+  signs, so no world signature is expected to move; the guard runs to confirm it.
