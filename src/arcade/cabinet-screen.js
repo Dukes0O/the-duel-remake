@@ -11,6 +11,7 @@
 // PAD-ARCADE-AND-PAUSE: a pad plays too. Each frame the launcher asks `padControls()` what the controllers hold, read by the app
 // through the arcade's controls (src/input-contexts.js), and turns each control pressed or let go into the key it
 // stands for, which it then treats as that key.
+//
 // A game for two says so in its `score` and `over` messages, which then carry the second player's score as `second`: the
 // board takes both rows, and the second player is asked for their initials when their score earns a place. A game whose
 // monster or cart is out may ask `{arcade: 'continue', player}`; the cabinet answers `{arcade: 'continued', player, ok}`

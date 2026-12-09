@@ -97,9 +97,10 @@ asked after the go. It goes in with `reach: 'preview'` until Claude has played a
 The design above stands. These are the numbers and rules it left open, settled before the code. Every number is a
 first setting that the scripted-player check tunes.
 
-**Screen.** 320 by 200 points, scaled by the kit's page (exactly four times in a 1280 by 800 window). A strip of two
-health bars and scores on top, the street along the bottom 24 points, the buildings between. A window is a square of 10
-points; a monster is 28 points wide and 56 tall.
+**The field.** Round 4: 320 by 260 points, drawn in 3D at the window's own size (a point is a quarter of a metre in the
+picture); round 3's 320 by 200 pixel screen is gone. Health bars and scores across the top of the window, the street
+along the bottom 20 points, the buildings between. A window is a square of 10 points; a monster is 28 points wide and 56
+tall.
 
 **Players and keys.** One go, one or two players. Player 1: arrows or WASD move and climb, Space punches, F jumps.
 Player 2: I, J, K, L move and climb, U punches, O jumps. Player 1 is in from the start. Player 2 joins by pressing any
@@ -111,7 +112,8 @@ building's sides), starts a climb; a climbing monster moves along the face and u
 Jump on the street is a hop of 30 points that clears a truck's shell; jump on a wall is a leap off it, away from the
 wall, down to the street.
 
-**Windows, in two punches.** A building's face is a grid of windows, 4 or 5 across and 6 to 11 high. A punch lands on
+**Windows, in two punches.** A building's face is a grid of windows, 3 or 4 across and 11 to 17 high (round 4: a short
+building about twice a monster's height, a tall one about three times; round 3's were 4 or 5 across and 6 to 11 high). A punch lands on
 the window in front of the fist (20 points ahead, 26 above the feet, so the street reaches the third row and a hop the
 fourth). A glass window takes two punches: the first smashes the glass, the second knocks a hole. A steel window
 (from day 3) takes three. A building with two fifths of its windows holed shakes for a second, falls for under a second
@@ -125,12 +127,15 @@ as well. Punching a harm hurts (wire 12 and a stun, dynamite 16, cactus 7); it g
 along the street, and a monster on the street eats one with a punch (5). New ones appear in the windows as long as
 fewer than a day's limit are showing, so there is always something to eat, but only in a window that still has glass.
 
-**Health is a bar** of 100 that drains 1.05 a second, and by every hit: a guard's shot 6, a truck's shell 11, a
+**Health is a bar** of 100 that drains 0.9 a second (1.05 before round 4), and by every hit: a guard's shot 6, a truck's shell 11, a
 helicopter's bullet 7, a punch from the other monster 5 (numbers tuned so the scripted player reaches day 3 about half the time). It refills by eating. At nothing the monster shrinks for 1.2
 seconds (the Junk Giant to a heap of scrap that rattles away, Big Henny to a hen that runs off clucking) and its player
 has 9.9 seconds to continue. A monster just hit is struck-proof for 0.5 s.
 
-**What fights back.** Guards in windows fire at the nearest monster within 130 points. Trucks (from day 2) drive in,
+**What fights back.** Guards in windows fire at the nearest monster within 130 points, measured straight (across and
+up or down the tall faces, from round 4). Round 4's taller buildings make a day about a fifth longer, so the gaps
+between the attackers' shots and arrivals are 1.2 times round 3's (`STRETCH` in `rules.js`), and climbing is 48 points
+a second (36 before), sliding and leaping down faster to match. Trucks (from day 2) drive in,
 stop 96 points from a monster and fire shells; a monster punches one three times to wreck it. Helicopters (from day 3,
 our Kestrel in the guards' paint) fly in at a height a climbing monster reaches, stop over it and fire three-shot
 bursts. A punch at its cockpit, the front half, eats the pilot (12 health, 500 points) and sends it spinning off; a
