@@ -25,9 +25,9 @@ as it is; no change.
   the lift 4.2 s of throttle, the hold 3 s (`DAY_4_CRANE_SWING_SECONDS`, `DAY_4_CRANE_LIFT_SECONDS`).
 - **The tower and the watchers** (`src/world/jobs/day-4-outing.js`). The hook already ran out to hang over the standing
   tower's top; what the sheet shows is the picture's composition. The crane's camera now looks between the standing tower and
-  the crane's mast (aimed at 6015.7, 4.6, 1.7), so that the tower stands 45 percent of the way across, with the mast at 64 and the
+  the crane's mast (aimed at 6015.7, 4.6, 1.7), so that the tower stands 45 percent of the way across, with the mast at 65 and the
   hook between, where it stood at 36 beside the screen's map with the mast at 55. The three watchers, who stood 1 percent
-  apart in a line the camera looked along, stand in a row across the view at 73, 80 and 87 percent, 3.4 to 3.8 m apart on the
+  apart in a line the camera looked along, stand in a row across the view at 73, 81 and 86 percent, 3.4 to 3.8 m apart on the
   ground, south of the sector the crane's arm sweeps, so that none stands in its way.
 
 ## Checks
