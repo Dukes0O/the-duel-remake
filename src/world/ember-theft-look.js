@@ -119,7 +119,7 @@ export function createEmberTheft({capacity = 6} = {}) {
     // `active`: whether a raid is on. The lights come into the scene with the first raid and stay at nothing after it: taking
     // them out again would be one more change of the lights in view, which is the stall this set exists to avoid.
     update(carriers = [], seconds = 0, active = true) {
-      raided ||= active;
+      raided ||= active || carriers.length > 0;
       group.visible = raided;
       const now = new Set();
       for (const carrier of carriers.slice(0, capacity)) {
