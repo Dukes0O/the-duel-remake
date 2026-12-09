@@ -45,10 +45,12 @@ plane becomes a car on the ground.
 - **The stages** run in order. Each one opens when the one before it is cleared.
 
 **Our assets.**
-- **The ground.** The Scablands land is rendered from straight above, in long strips, by a tool script, from The Duel's
-  own scenes: the Wash, the salt crust, the Everburn's ash, the Dead Mall's roads and Ratchet's wall. The strips and
-  the script go in the game's folder.
-- **Enemies.** The raiders and their cars come from The Duel's roster and crew bodies, rendered from above. The bosses
+- **Full window, full resolution, live 3D** (Kyle, 9 December 2026: no screen on a screen). The game draws with Three.js
+  at the window's own size, from a camera high above and a little behind, as Sky Force Reloaded does.
+- **The ground.** The ground is The Duel's own Scablands ground, with its textures and props: the Wash, the salt crust,
+  the Everburn's ash, the Dead Mall's roads and Ratchet's wall.
+- **Enemies.** The raiders and their cars are The Duel's own car models and crew bodies, loaded from the files the game
+  already serves. The bosses
   are a raider war rig, Ratchet's gate and the gunship.
 - **The player's car** is a scrap buggy with a roof gun, and its upgrades show on it.
 - **Sounds** come from the kit's beeps and our own arcade samples.
@@ -65,7 +67,7 @@ independent review with memory-only storage, and the contract in `docs/ARCADE.md
 
 ## Done when
 
-- The game's folder, its registry line, the rendering tool with its strips and sprites, and the cabinet's keeping of
+- The game's folder, its registry line, the stages built from The Duel's own assets, and the cabinet's keeping of
   progress (reviewed) are in.
 - A rules suite covers:
   - the scroll and the steering;

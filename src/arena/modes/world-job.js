@@ -26,9 +26,9 @@ import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
 import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
-import {setScablandsDeckTown} from '../../world/scablands-ground.js';
+import {setScablandsDeckTown, setScablandsShipsDrawn} from '../../world/scablands-ground.js';
 import {shipsSceneState} from '../../world/ships-layout.js';
-import {shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
+import {shipsHullSolids, shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
 import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
@@ -419,7 +419,15 @@ function syncIronLine(duel, worldJob) {
   worldJob.ironLine = {...next, solidsReady: true};
 }
 
+function syncDay3Ships(duel, worldJob) {
+  if (!worldJob.day3Ships || worldJob.day3Ships.solidsReady) return;
+  worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+  worldJob.solidGrid.setOpenSolids('day-3-ships', shipsHullSolids());
+  worldJob.day3Ships = {solidsReady: true};
+}
+
 function syncDeckTown(duel, worldJob) {
+  syncDay3Ships(duel, worldJob);
   if (!worldJob.deckTown) return;
   const next = shipsSceneState(worldJob.open?.world ?? worldJob.definition.open?.world);
   if (!worldJob.deckTown.solidsReady || next.boatHome !== worldJob.deckTown.boatHome) {
@@ -441,6 +449,12 @@ export function initializeWorldJob(duel, definition) {
   if(ironEnabled)worldJob.ironLine={owned:false,gateBroken:false,solidsReady:false};
   setScablandsDeckTown(shipsEnabled);
   if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
+  // DAY-3-LOOKS: with story-day-3 on and Deck Town off, Day 3 stands the three ships of the Ships in the Sand beside its
+  // ships way, drawn and solid, and no other job has them. Their collision data is loaded with the page (src/main.js); a
+  // Day 3 started before it is loaded has no ships, never ships that cannot be hit.
+  const shipsDrawn=!shipsEnabled&&!!duel.course.def?.scablands&&duel.featureFlags?.enabled('story-day-3')===true;
+  setScablandsShipsDrawn(shipsDrawn);
+  if(shipsDrawn&&definition.id==='story-day-3'&&shipsSolidsReady())worldJob.day3Ships={solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed, undefined, {underTheWall: wallTownEnabled(duel.featureFlags)});
     if (release.wallTown) {
@@ -1489,7 +1503,7 @@ function furnaceHurts(duel, furnace, amount) {
 function tradeViewOf(duel, worldJob, state, landedDrop) {
   const home = worldJob.open.parts.home, encounter = worldJob.open.parts.checkpoints?.encounter;
   return {vehicle: worldJob.vehicle ? worldJob.vehicle.id === 'flatbed' ? 'flatbed' : null : 'car',
-    heading: worldPose(duel, state).heading, landedDrop, burning: !!carEffect(state, 'burning'),
+    heading: worldPose(duel, state).heading, landedDrop, waterDepth: state.waterDepth ?? 0, burning: !!carEffect(state, 'burning'),
     blasts: (state.combat?.bursts ?? []).filter(burst => burst.kind === 'blast').map(({id, x, z}) => ({id, x, z})),
     timberEggs: home?.on ? timberEggs(home) : 0,
     homeBusy: home?.on === true && !!home.prompt, homeRun: !!(home?.timberRun || home?.raid || home?.raidOut),
@@ -1742,9 +1756,24 @@ export function runDownRaiders(duel, worldJob, car) {
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !(raider.health > 0) || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
     if (raider.ambushKey === 'night-1-scavengers' && raider.grabTime > 0 && !raider.tookLump) continue;
-    if (Math.hypot(raider.x - car.x, raider.z - car.z) <= AMBUSH_RUN_DOWN_METRES)
-      damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player'});
+    if (Math.hypot(raider.x - car.x, raider.z - car.z) > AMBUSH_RUN_DOWN_METRES) continue;
+    const thirds = raider.homeRaid ? state.holdoutThirds : null;
+    if (thirds?.tinCan || thirds?.hedgehog && raider.homeKind === 'bike') holdoutFling(duel, raider, car, thirds);
+    damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player'});
   }
+}
+
+// RADIO-HOLDOUT-HOME: the thirds of a Home Ground hold-out. With the tin can a rider the car runs over bounces off with
+// a clang and takes the raider flight's big fling; with the hedgehog a bike's rider sails toward the coop and over its
+// roof. The fling is the one an ambush knock-down takes, aimed and lengthened; the knock-down itself is unchanged.
+function holdoutFling(duel, raider, car, thirds) {
+  const heart = duel.state.holdoutHeart;
+  const over = thirds.hedgehog && raider.homeKind === 'bike' && heart;
+  const impact = over ? {x: heart.x - raider.x, z: heart.z - raider.z} : {x: raider.x - car.x, z: raider.z - car.z};
+  const speed = Math.abs(duel.state.speedMph || 0) * DRIVE.mphToWorld;
+  launchRaider(duel, raider, {impact, speedMps: Math.max(speed, over ? 40 : 50), carHit: false});
+  if (thirds.tinCan) duel.emit({arenaTell: {id: 'radio.holdout.tincan', cue: 'radio.holdout.tincan',
+    position: {x: raider.x, y: raider.y + 1, z: raider.z}}});
 }
 
 // FIELD-BATTLE-ASH: the battle is over. It pays its four shares only when it was won; Big Bess arriving with the furnace still
@@ -3329,7 +3358,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       onRoad: ground.id === 'road', ashHit: worldJob.ashHit, clockSec: worldJob.clockSec, jobEvents: worldJob.openJobEvents ?? [],
       // HOME-GROUND-1: the player's own ground reads its switch, the keys held this tick and a name typed in its box;
       // HOME-GROUND-2: and the clock read once as the outing opened (src/app.js).
-      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
+      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, homeRadio: duel.featureFlags?.enabled('scablands-radio') === true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
         muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: resumeTalk ? {} : homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],

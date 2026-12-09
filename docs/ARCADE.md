@@ -15,8 +15,9 @@ games still to make.
   plays on, the cabinet's owner, where the cabinet stands (a Tin Town building a player can enter, a spot on its
   floor and the way its screen faces), and who finds it (`reach`, below). The file itself explains each field.
 - **The kit**, `arcade/kit/`, holds what games share: the block letters and colours of an old arcade screen, beeps made
-  in code, the link to the cabinet, and a page that scales a small screen up to the whole window and steps a game at a
-  fixed rate. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
+  in code, the link to the cabinet, and a page that steps a game at a fixed rate. A game fills the whole window at the
+  window's own resolution: the player is not looking at a small screen inside the window (Kyle, 9 December 2026). A
+  game may still choose an old blocky look on purpose, drawn sharp at full size. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
   reads the registry and draws its own screens with the kit's letters.
 - **The cabinet** is the part of the game in `src/`: the open land's part that takes the scrap
   (`src/world/open/parts/arcade.js`), the cabinet's model in its building (`src/world/open/arcade-view.js`), the
@@ -43,9 +44,19 @@ and its sound on.
 cabinet keeps the keyboard itself and passes every key to the game as the same two events, so the game never needs the
 keyboard's focus or the mouse. During a go, Escape, `P` and `M` belong to the cabinet and never reach the game: Escape
 leaves, `P` pauses the whole game, and `M` mutes the cabinet and its game until it is pressed again (out in Tin Town `M`
-opens the map, so the cabinet keeps it). A game is complete on the keyboard: everything in it, from the start of a go to its end, is
-reached with keys. The joystick comes later (25 December) through the same keys: the cabinet will pass the stick as
-the arrow keys and the buttons as Space and `F`, so a game that answers the arrows, Space and `F` needs no change.
+opens the map, so the cabinet keeps it). A game is complete on the keyboard: everything in it, from the start of a go
+to its end, is reached with keys.
+
+**Pads and the joystick.** A pad plays through the same keys, so a game that answers the arrow keys, Space and `F`
+needs no change. The app reads the pad through the arcade's controls in the game's controls layer
+(`src/input-contexts.js`), and the cabinet turns each control pressed or let go into its key: the left stick or the
+direction pad is the arrow keys, A is Space, X is `F` and B is Escape. On the start screen the directions choose the
+initials, A starts and B leaves; during a go B reaches nothing, so a stray press never ends a paid go; on the board A
+or B returns to Tin Town. With the controls setup on, each player's own setup is read first: a taught joystick plays
+with its stick, its trigger is Space and its thumb button is `F` (and Escape where Escape is taken), and a set-up wheel
+plays with its direction pad and its confirm and use buttons. A wheel's Back button pauses the whole game, as it does
+everywhere, so it is not Escape at the cabinet. A button still down when the screen changes, or as the go comes back
+from the pause, waits to be let go before it counts.
 
 **Messages.** The game talks to the cabinet with `window.parent.postMessage(message, location.origin)`:
 
@@ -71,8 +82,9 @@ storage of its own.
 
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
-no file from outside its own folder, the kit and `package.json`'s libraries. Its pictures and sounds are made in code,
-or are files in its own folder that we made. It copies no existing game's name, characters, pictures, sounds, music,
+no file from outside its own folder, the kit, `package.json`'s libraries and The Duel's own model, texture and sound
+files that this server already serves (`public/assets/`), loaded from the same server. It imports no code from `src/`.
+Its pictures and sounds are made in code, are files in its own folder that we made, or are The Duel's own assets. It copies no existing game's name, characters, pictures, sounds, music,
 levels or look.
 
 **A game keeps the mechanics of the game it follows (Kyle, 9 December 2026).** A game made in the style of an old
@@ -87,7 +99,8 @@ to the yard" saves the outing with that go's price given back, a save point neve
 last save" or a closed game come back to the last save. A go that started stays spent, as it does when Escape ends it.
 
 **During a go** the cabinet has the window and the controls to itself. The world behind it stops drawing and keeps its
-last picture, the keys go to the cabinet and its game, and a gamepad reaches nothing but the whole game's pause.
+last picture, the keys go to the cabinet and its game, and a pad reaches nothing but the cabinet (as above) and the
+whole game's pause.
 
 ## How a new game waits
 

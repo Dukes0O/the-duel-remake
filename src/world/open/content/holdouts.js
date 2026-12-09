@@ -1,6 +1,6 @@
 // RADIO-HOLDOUT-RULE: the hold-out's tables (docs/story/the-radio.md, section 5; the card's Design section).
-// The rule is src/world/open/holdout-rule.js. Nothing here is saved, and nothing in the game calls it yet: its first
-// caller, RADIO-HOLDOUT-HOME, checks the `scablands-radio` flag.
+// The rule is src/world/open/holdout-rule.js. Nothing here is saved. Its caller is Home Ground's raid in waves
+// (RADIO-HOLDOUT-HOME), behind the `scablands-radio` flag.
 import {HOME_RAID} from './home-ground.js';
 import {FOOT_FIGHT_RULE} from '../../jobs/foot-fight-rule.js';
 import {RIDER_RULE} from '../../jobs/rider-rule.js';

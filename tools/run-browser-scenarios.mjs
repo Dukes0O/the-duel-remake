@@ -134,6 +134,9 @@ export const SCENARIO_AREAS = [
   // ARCADE-CABINET-1: the cabinet in the forge shed, its screen and a go played through the talk view.
   {prefixes:['look-arcade-cabinet'], paths:['arcade/','src/arcade/','src/world/open/arcade-view.js','src/world/open/arcade-place.js',
     'src/world/open/parts/arcade.js','src/story/talk-view.js','src/story/talk.js']},
+  // PAD-ARCADE-AND-PAUSE: a go played with a pad alone, and the pad's pause during it.
+  {prefixes:['arcade-pad'], paths:['src/arcade/cabinet-screen.js','src/input-contexts.js','src/controller-layout.js',
+    'src/story/talk-view.js','tools/pretend-pads.mjs']},
   // ARCADE-CABINET-1: every game in the arcade's registry, opened alone and checked against docs/ARCADE.md's contract.
   {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js',
     'src/arcade/']},
@@ -198,6 +201,10 @@ export const SCENARIO_AREAS = [
   {prefixes:['open-home-sneaks'], paths:['src/world/open/home-sneak-rule.js','src/world/open/home-raid-rule.js',
     'src/world/open/home-rule.js','src/world/open/parts/home.js','src/world/open/looks/home-sneaks-look.js',
     'src/world/open/looks/home-garden-look.js','src/world/home-walking.js','src/arena/modes/home-ground.js']},
+  // RADIO-HOLDOUT-HOME: the dusk call starts a raid in waves, and pictures of it (the third wave, the screen, the
+  // pick-ups, the smoke, a climb).
+  {prefixes:['open-home-holdout'], paths:['src/world/open/looks/holdout-look.js','src/world/open/holdout-hud.js',
+    'src/world/open/looks/home-raiders-look.js','src/world/open/holdout-rule.js','tools/holdout-home-player.mjs']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',

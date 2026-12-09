@@ -101,8 +101,10 @@ export const FEATURE_STATES = Object.freeze({
   // FAR-REGION: the Far Side as a region through the tunnel under The Teeth (docs/board/cards/FAR-REGION.md), and the dev
   // drive there from the yard. Off in the game; with it off the Scablands and every replay are as they were.
   'far-side-open': 'dev',
-  // The Wasteland town and its shop finishes are still in development.
+  // The stand-alone town screen (docs/WASTELAND_TOWN.md), which has ended: only the screen still reads this switch.
   'wasteland-town': 'dev',
+  // TOWN-SWITCH-SPLIT: the garage's Wasteland paint finishes, bought with scrap. They had the town's switch before.
+  'wasteland-paints': 'dev',
   'wasteland-cars': 'dev',
   'ash-vehicles': 'dev',
   // WEAPON-WATER-CANNON: the water cannon as a car weapon, offered in the Armory once your town has a Fire Station

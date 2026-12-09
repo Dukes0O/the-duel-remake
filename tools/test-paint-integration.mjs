@@ -19,10 +19,10 @@ memory.clear();app=new App();app.profile.credits=1000;app._saveProfile();const s
 app.profile.credits=1000;app._saveProfile();check(stale.purchasePaint(car,'copper_metallic').ok&&stale.profile.credits===750,'stale garage can buy after valid wallet refresh');const reloaded=new App();check(reloaded.getPaintPreset(car)===copper&&reloaded.profile.credits===750,'fresh instance restores exact debit and selected finish');
 // Wasteland finishes stay saved while the town is off, and race setup reads them only when it is on.
 memory.clear();app=new App();app.profile.wasteland={version:1,discoveredGate:true,scrap:500};app._saveProfile();
-let wastelandTownEnabled=true;app._switches=()=>({enabled:name=>name==='wasteland-town'&&wastelandTownEnabled});
+let wastelandPaintsEnabled=true;app._switches=()=>({enabled:name=>name==='wasteland-paints'&&wastelandPaintsEnabled});
 check(app.purchasePaint(car,'rust-patina').ok&&app.profile.wasteland.scrap===250,'Wasteland finish is bought for 250 scrap');
-app.startCampaign({startStage:normal,car});check(app.getPaintPreset(car)===getPaintAppearance(app.profile,car,{wastelandTownEnabled:true}),'enabled Wasteland finish reaches the race appearance');
-app.returnToMenu();wastelandTownEnabled=false;app.startCampaign({startStage:normal,car});
+app.startCampaign({startStage:normal,car});check(app.getPaintPreset(car)===getPaintAppearance(app.profile,car,{wastelandPaintsEnabled:true}),'enabled Wasteland finish reaches the race appearance');
+app.returnToMenu();wastelandPaintsEnabled=false;app.startCampaign({startStage:normal,car});
 check(app.getPaintPreset(car)===null,'disabled Wasteland town keeps the race in factory paint');
 app.returnToMenu();check(app.profile.cosmetics[car].selected==='rust-patina'&&app.profile.wasteland.scrap===250,'disabled town preserves the saved finish and scrap');
 // Session-only careers must retain owned finishes across profile switches.
