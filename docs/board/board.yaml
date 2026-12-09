@@ -1173,19 +1173,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
 
-  - id: TOWN-PARTS-REHOME
-    title: "Move the town parts the open land and Home Ground use out of src/town into folders named for their use"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Town parts, on branch lane/TOWN-PARTS-REHOME"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TOWN-PARTS-REHOME.md"
-
   - id: TOWN-SWITCH-SPLIT
     title: "Outposts, save points, tunnels, dust nights and paints take the switch of the work that uses them, not wasteland-town"
     owner: "claude"
@@ -1590,7 +1577,7 @@ tasks:
     lane: "QA"
     size: "L"
     status: "ready"
-    needs: [TOWN-PARTS-REHOME, TOWN-SWITCH-SPLIT]
+    needs: [TOWN-SWITCH-SPLIT]
     locks: []
     details: "docs/board/cards/TOWN-SCREEN-REMOVE.md"
 
