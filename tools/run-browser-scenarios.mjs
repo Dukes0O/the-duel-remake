@@ -51,8 +51,6 @@ export const SCENARIO_AREAS = [
     'src/arena/modes/road-riders.js', 'src/arena/arena-tell-view.js', 'src/world/brand-ash-view.js']},
   {prefixes:['arena-'], paths:['src/arena/','src/arena-props.js','src/screen-arena.js']},
   {prefixes:['arsenal-'], paths:['src/arsenal/']},
-  // WEAPON-WATER-CANNON: the water cannon's scenario also guards the Armory's town gear and the town's Fire Station read.
-  {prefixes:['arsenal-water-cannon'], paths:['src/weapon-upgrades.js','src/screen-armory.js','src/town/town-gear.js']},
   {prefixes:['crew-'], paths:['src/crew-gear/','src/crew.js','src/crew-ui.js']},
   {prefixes:['warlord-'], paths:['src/warlords/','src/warlords.js','src/warlord-cards.js','src/arena/warlord-settlement.js']},
   {prefixes:['control-course-yard'], paths:['src/control-courses.js','src/control-course-view.js','src/app.js',
@@ -154,12 +152,6 @@ export const SCENARIO_AREAS = [
     'src/world/open/sawpit-map.js','src/world/world-hud.js','src/screen-hud.js','src/world/story-people-view.js']},
   {prefixes:['look-dace'], paths:['src/world/open/looks/dace-goes-looking-look.js','src/world/open/looks/dace-pickup-look.js',
     'src/world/open/looks/dace-sites-look.js','src/world/open/looks/dace-look-kit.js','tools/open-look-stand.js']},
-  // TOWN-HAUL-LOAD-LOOK and TOWN-FIRE-STREAM-LOOK: look scenarios of the town's work trucks, run when their drawing changes.
-  {prefixes:['look-haul-load'], paths:['src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js']},
-  {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/vehicles/view/work-vehicle-view.js']},
-  // TOWN-JOBS-2-LOOK: the town jobs' wrecks, fence bundles, towed van, fuel bowser and Rats' flatbed.
-  {prefixes:['look-town-jobs'], paths:['src/town/view/town-job-things-view.js','src/town/view/town-job-trucks.js',
-    'src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
   {prefixes:['open-map'], paths:['src/world/open/map-marks.js','src/world/open/parts/ground.js','src/world/scablands-map.js']},
   {prefixes:['open-find-camp'], paths:['src/world/open/parts/sites.js','src/world/open/site-rule.js','src/world/open/site-view.js','src/world/open/content/sites.js']},
   {prefixes:['open-forge-shed'], paths:['src/world/open/parts/buildings.js','src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},

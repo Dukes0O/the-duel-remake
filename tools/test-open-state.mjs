@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {App} from '../src/app.js';
-import {createTown} from '../src/town/town-state.js';
 import {createResultsScreen} from '../src/screen-results.js';
 import {PLAYERS_KEY, activePlayer, createPlayer, loadPlayers, replacePlayerProfile, savePlayers, selectPlayer} from '../src/progression.js';
 import {applyChoice, bankHearth, createLedger, ledgerPageData, namedThrow} from '../src/story/ledger.js';
@@ -655,30 +654,6 @@ for (const auntieNear of [true, false]) {
   assert.equal(store.getItem(PLAYERS_KEY), before);
 }
 
-// A town driving outing keeps its original accepted plan when the save-point switch is off.
-{
-  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'wasteland-town'].includes(id)};
-  const app = appAtYard(newFixture, flags), duel = app.duel;
-  assert(await app.startTownDrive(createTown(67, 'Failure fixture')));
-  const state = duel.state, failed = runningJob(app);
-  const original = localStorage.getItem(PLAYERS_KEY);
-  const layout = failed.definition.layout;
-  state.countdown = 0;
-  for (let i = 0; i < 4; i++) duel.step(1 / 120);
-  const auntie = failed.storyPeople.find(person => person.id === 'auntie-solder');
-  assert(auntie);
-  for (let i = 0; i < 3; i++) {
-    duel.emit({personInjured: {personId: auntie.id, cause: 'blast', item: 'rpg', damage: 40, at: i + 1, position: auntie.position}});
-    duel.step(1 / 120);
-  }
-  assert.equal(state.arena.result.reason, 'people-harm-failed');
-  assert.equal(await app.worldJobAgain(), true);
-  assert.notEqual(failed, runningJob(app));
-  assert.equal(runningJob(app).definition.layout, layout);
-  assert.equal(runningJob(app).peopleHarm, null);
-  assert.equal(localStorage.getItem(PLAYERS_KEY), original);
-}
-
 function failCurrentMission(app) {
   const {duel} = app, {state} = duel, job = runningJob(app);
   state.countdown = 0;
@@ -766,7 +741,6 @@ for (const [jobId, points, start] of [
   ['gas-run-long', false, app => app.gasRun('long')],
   ['everburn-get-out-and-walk', false, app => app.everburnStep('get-out-and-walk')],
   ['open-roam', false, app => app.startOpenRoam()],
-  ['town-drive', true, app => app.startTownDrive(createTown(67, 'Failure fixture'))],
   ['everburn-get-out-and-walk', true, app => app.everburnStep('get-out-and-walk')],
 ]) {
   const flags = {enabled: id => on.enabled(id) || id === 'save-points' && points ||
@@ -776,7 +750,7 @@ for (const [jobId, points, start] of [
   const app = appAtYard(fixture, flags);
   assert(await start(app), jobId + ' starts with save-points ' + points);
   const started = runningJob(app), {state, course} = app.duel;
-  assert.equal(started.definition.kind === 'town-drive' ? 'town-drive' : started.definition.id, jobId);
+  assert.equal(started.definition.id, jobId);
   const openingAt = state.onFoot ? {...state.fighter} : course.worldAt(state.s, state.lateral);
   const before = localStorage.getItem(PLAYERS_KEY);
   started.tinTownExile = {version: 1, gateClosed: true, amends: [{personId: 'tin-cook', deliveredKg: 400}]};

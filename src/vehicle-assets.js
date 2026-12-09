@@ -14,7 +14,7 @@ import { loadHeroVehicle } from './hero-vehicle.js';
 import { loadSpeirlingVehicle } from './speirling-vehicle.js';
 import {isWorldVehicle, loadWastelandVehicle} from './wasteland-vehicles.js';
 import {isWorkshopCar} from './vehicles/content/workshop-cars.js';
-import {isTownJobTruck} from './town/view/town-job-trucks.js';
+import {isTownJobTruck} from './vehicles/view/town-job-trucks.js';
 
 // One source of model selection for the player, rival and personal-best ghost.
 // Nine original models are ready synchronously. Heritage and Aurora share the

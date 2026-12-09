@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {CONTROLLER_HELP, CONTROLLER_INPUT_STORAGE_KEY} from '../../src/input-setup.js';
 import {createPretendPads} from '../pretend-pads.mjs';
 
-const entry = '/tools/menu-check.html?flags=controls-setup,helicopter,wasteland-town&memory-backups=1';
+const entry = '/tools/menu-check.html?flags=controls-setup,helicopter&memory-backups=1';
 const button = index => ({kind: 'button', index});
 const wheelHelp = 12, joystickHelp = 9;
 const axis = (index, center, positive, negative) => ({kind: 'axis', index, center, positive, negative});
@@ -203,54 +203,6 @@ export async function run({command, navigate, waitFor, evaluate, screenshot}) {
     () => pressKeyboard('/'), 'helicopter-keyboard');
   await checkHelp('KESTREL ONE', {'Hook or release a load': 'Joystick button 1', 'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
     () => pressController('joystick', joystickHelp), 'helicopter-joystick');
-
-  await evaluate(`(() => {
-    const app = __qaApp;
-    app.returnToMenu();
-    if (!app.visitWasteland()) throw Error('Could not enter the yard.');
-    app.advance(8);
-  })()`);
-  await waitFor('document.querySelector("[data-action=yard-the-town]")', 'Wasteland yard', 60_000);
-  await evaluate('document.querySelector("[data-action=yard-the-town]").click()');
-  await waitFor('document.querySelector(".town-onboard form")', 'town naming form');
-  await evaluate(`document.querySelector('#town-name').value = 'Fire QA';
-    document.querySelector('.town-onboard form button').click()`);
-  await waitFor('document.querySelector(".town-screen")', 'town opened');
-  await evaluate(`(() => {
-    const host = document.querySelector('.town-entry'), town = host.__town;
-    for (const [buildingId, x, z] of [['soup-kitchen', 1, -6], ['hand-well', -4, -6], ['chicken-run', -1, -6]]) {
-      const placed = host.__townCommand({type:'placeBuilding', buildingId, x, z})[0];
-      if (!placed?.ok) throw Error(buildingId + ': ' + placed?.message);
-    }
-    for (const building of town.buildings) building.state = 'finished';
-    town.story = {facts:{pitsDug:true, wellBuilt:true, salvageDelivered:true, soupBuilt:true, latrineBuilt:true, winterPassed:true},
-      completed:{'town.act1.twelve':true, 'town.act1.water':true, 'town.act1.salvage':true,
-      'town.act1.soup':true, 'town.act1.smell':true, 'town.act1.winter':true}};
-    host.__townCommand({type:'setSpeed', speed:1});
-  })()`);
-  await waitFor('document.querySelector(".town-mission-card [data-town-mission-go]")', 'fire call button');
-  await evaluate('document.querySelector(".town-mission-card [data-town-mission-go]").click()');
-  await waitFor('__qaApp.activeInputContext() === "firetruck" && __qaApp.visualReady && __qaApp.duel.state.status === "racing"',
-    'real fire truck ready', 120_000);
-  await pressKeyboard('B');
-  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'H', 'Show or hide this card': '/'},
-    () => pressKeyboard('/'), 'fire-truck');
-  const jobPrompt = await evaluate('document.querySelector(".world-hud-line").textContent');
-  assert.match(jobPrompt, /hold H to spray/i);
-  await pressController('wheel', 3);
-  await waitFor('/hold Wheel button 4 to spray/i.test(document.querySelector(".world-hud-line").textContent)',
-    'douse names the wheel button');
-  await evaluate('__pretendPads.connect("standard")');
-  await pressController('standard', 1);
-  await waitFor('document.querySelector(".world-hud-line").textContent.includes("hold B to spray")',
-    'douse names the standard pad spray button');
-  await evaluate('__pretendPads.disconnect("standard")');
-  await checkHelp('FIRE TRUCK', {'Hold to spray water': 'Wheel button 4', 'Show or hide this card': 'Wheel button 13 / Joystick button 10'},
-    () => pressController('wheel', wheelHelp));
-  await pressController('wheel', wheelHelp);
-  await waitFor(visible, 'the wheel opens the card');
-  await pressController('wheel', 6);
-  await waitFor('!(' + visible + ') && !__qaApp.duel.state.paused', 'controller Back closes help and resumes');
 
   await navigate('/tools/menu-check.html?memory-backups=1');
   await waitFor('window.__qaApp?.visualReady && window.__duelQaBackupStore', 'memory-only game with setup off', 90_000);
