@@ -104,16 +104,16 @@ Everburn (ash; squads of bikes and trucks; Ratchet's gate) and the Dead Mall roa
 difficulty of a stage opens when all four of its medals are won on the first; the next stage opens when the one before it
 is cleared.
 
-**Health and hits.** 100 health, and 15 more for each level of armour. A bullet takes 10, a ram 20, a boss's shell 15;
+**Health and hits.** 150 health, and 20 more for each level of armour. A bullet takes 8, a ram 10, a boss's shell 10;
 a hit gives 1.2 seconds in which nothing hurts. The special weapon (Space, or U for the second car) clears the enemy
 shots, hits everything on the screen for 30 and a boss's parts for 10, and has 2 charges a stage, one more at special
 levels 2 and 4.
 
-**Stars and upgrades.** A bike drops 1 star, a buggy 2, a turret 3, a truck 5, a boss part 8 and a boss 30. The magnet
+**Stars and upgrades.** A bike drops 2 stars, a buggy 4, a turret 6, a truck 10, a boss part 12 to 18 and a boss 60 to 90. The magnet
 pulls in stars within 24 points, 14 more for each level. Eight upgrades of five levels each, in the garage: the main
 gun, wing guns, side guns, homing rockets, armour, the magnet, the special weapon and the stage-opening shield. A level
-costs 30 times (level+1) to the power 1.5, rounded to 10: 30, 80, 150, 240, 340 (each upgrade costs 840 in all; a clear
-of the first stage earns about 80 to 120 stars, so the first purchases come quickly and the last take many goes).
+costs 30 times (level+1) to the power 1.5, rounded to 10: 30, 80, 160, 240, 340 (each upgrade costs 850 in all; a clear
+of the first stage earns about 80 to 150 stars, so the first purchases come quickly and the last take many goes).
 
 **Medals.** Down 70 per cent of the stage's raiders and turrets; down all of them; take no hit; rescue every stranded
 person (4 to 6 a stage). A raider that drives off the bottom of the screen has got away. A person is rescued by the car
