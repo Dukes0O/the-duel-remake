@@ -2,54 +2,37 @@
 
 Design packet D1 for Cockpit task T-040, written 14 October 2026 by Claude
 from Kyle's storyboard ("Helicopter Storyboard Ideas", sections "First
-driving lesson: the sharp corner" and "Lessons stay open"). It settles
-lesson 1, the sharp corner, enough to build, and the shared lesson pieces
-it takes from the helicopter's lessons (H1). Lessons 2 to 4 and the helipad
-entry are packet D2, section 12 (24 October 2026). The
-cards are in section 10; Kyle's answer on the reward is in section 11.
-Sections 4 and 5 are written for the builder.
+driving lesson: the sharp corner" and "Lessons stay open"), and packet D2 for
+lessons 2 to 4 and the helipad (section 12, 24 October 2026). **Section 14 is
+how the lessons play** (27 October 2026, after Kyle's first play); sections 2
+to 13 hold what still stands beside it. Section numbers are kept, because code
+and checks cite them, so some numbers are missing. Sections 4 and 5 are
+written for the builder.
 
-## 0. What the game does today (checked on integration 5047d6ff)
+## 0. What the game does today (checked 8 December 2026)
 
-- **Helicopter lessons exist** (`docs/HELICOPTER.md` section 7). The
-  instructor is the stock voice Brian, recorded clean and played through a
-  radio filter (`createRadioChain` in `src/heli/heli-audio.js`; voice and
-  lines in `src/heli/heli-radio-lines.js`). `src/heli/heli-lessons.js`
-  checks each lesson's goal every step and answers "running", "passed" or
-  "try again" with a radio line; `lessonOpen(done, id)` opens a lesson when
-  the one before it is done; a coach timer stops the instructor nagging.
-  The instructor's board (`lessonsMarkup` in `src/heli/heli-ui.js`) shows
-  on the home pad and lists each lesson as open, done ("Retake") or later.
-  Lessons are saved as `profile.heli.lessons`. `tools/test-heli-mode.mjs`
-  checks that helicopter files import only each other and a short list of
-  outside files.
+- **Helicopter lessons** (`docs/HELICOPTER.md` section 7) and driving lessons
+  share the pieces in `src/lessons/` (section 2). The instructor is the stock
+  voice Brian, recorded clean and played through a radio filter.
+- **Driving lessons are on for players** (`driving-lessons`): the Instructor
+  button on the main menu, and the helipad's board (12.6).
+- **A lesson run always uses the tyre-slip rules** (sliding costs grip and
+  speed, and the squeal follows the real slide), although the `tyre-slip`
+  switch itself is still `dev`.
+- **Lesson 3, the gearbox, is not open to players yet:** it needs
+  `engine-curve` (12.5), still `dev`. Its row says it is waiting for the new
+  engines.
 - **Which sharp corners can teach sliding.** A car can turn at most
   1.35 radians a second (`src/config.js`), so its tightest circle is about
   10 m whatever its speed. Harbour Lights' Lantern Hairpin (9 m radius) is
   tighter than that: the steering, not the tyres, sets its speed, and
   coming in too fast only runs wide without a slide. A lesson about tyre
   grip needs a corner where the tyres are the limit and the approach is a
-  long straight. Two owned-course hairpins fit:
-  - **Panorama Ridge, The Cutting:** 110 degrees at a 20 m radius, about
-    55 mph, at the end of the 912 m Mountain Straight, the Griffin Bend
-    (a 110 m radius) and a 142 m straight. A big stop from high speed.
-  - **Tremblant Woods, Beaver Hairpin:** 170 degrees at 22 m, about 57 mph,
-    after Beaver Kink and an 80 m spur. A smaller stop.
-  Tremblant Snow's Beaver Hairpin is on snow (lesson 4's place). Panorama's
-  Forrest Elbow (22 m) can join later as one more row. The classic courses
-  have no corner tighter than about 200 m radius. Panorama Ridge and
-  Tremblant Woods cost 1,600 credits each; Pacific Canyon, the free course,
-  has no hairpin.
-- **Time Trial** is `startCampaign` with `mode: 'timetrial'` and no rival;
-  `startHeliVisit` (`src/game.js` about 253) already starts one that way.
+  long straight.
+- **Time Trial** is `startCampaign` with `mode: 'timetrial'` and no rival.
 - **Upgrades**: seven per car, three levels each, 350, 600 and 950 credits.
-  Brakes add 12% braking per level (`src/game.js:158`).
+  Brakes add 12% braking per level.
 - **Ghosts** replay recorded positions, not key presses (`src/ghost.js`).
-- **TYRE-SLIP** (card ready, dev switch `tyre-slip`) makes sliding cost
-  grip and speed, adds `s.tyreSlip` (1.0 is the tyre's best grip), makes
-  braking while turning leave 80% of the cornering grip, and makes the tyre
-  squeal follow the real slide. Without it a screech costs nothing, so
-  lesson 1 cannot teach the truth until it is built.
 
 ## 1. Kyle's decisions
 
@@ -69,6 +52,10 @@ Sections 4 and 5 are written for the builder.
   the tyres are past their grip.
 - One keyboard; players take turns.
 
+Kyle's first play changed the shape (section 14): the late try is now
+something you watch, and one clean run faster than the instructor replaced
+three in a row.
+
 ## 2. One instructor, one board, one voice (what is reused from H1)
 
 Driving lessons do not build a second lesson system. Three pieces move out
@@ -87,115 +74,30 @@ What stays separate: the helicopter's goal checks, session and save field;
 driving's goal checks (section 4), lesson run (section 5) and save field
 (section 7).
 
-**Where you meet the instructor.** In D1, on a new **Instructor** button on
-the main menu, shown when both the `driving-lessons` and `tyre-slip`
-switches are on. It opens the board with the Driving group. Driving lessons
-never need the helicopter. Showing the Driving group on the helipad too
-(and starting a driving lesson from the pad like "Race here") touches the
-helicopter's session and screen, which are Claude's; it comes after lesson
-1 is played, in the cards that DRIVE-LESSONS-NEXT writes.
+**Where you meet the instructor.** On the **Instructor** button on
+the main menu, shown when the `driving-lessons` switch is on. Driving lessons
+never need the helicopter; the helipad's board also lists them (12.6).
 
-## 3. Lesson 1, the sharp corner
+## 3. Lesson 1, braking
 
-### 3.1 Where
+The roads each lesson uses are in 14.3 and 14.13, and the four runs and what
+passes each one are in 14.4 and 14.6.
 
-The lesson runs on a course you own that has a lesson corner; the board
-lists them and you pick:
-
-| Course | Corner | Start gate | Rolling start |
-| --- | --- | --- | --- |
-| Panorama Ridge | The Cutting | 180 m before turn-in, leaving Griffin Bend | 100 mph |
-| Tremblant Woods | Beaver Hairpin | 75 m before turn-in, on The Spur after Beaver Kink | 75 mph |
-
-Panorama Ridge is first in the list (the longer, faster approach makes the
-lesson clearest). If you own neither, lesson 1 shows "Opens later: buy
-Panorama Ridge or Tremblant Woods". A later corner joins by adding one row
-to the lesson corner table, not by changing the lesson. The course's own
-braking boards stay where they are; the instructor's first line tells you
-to watch the cones today.
-
-### 3.2 The run
+### 3.2 The lesson run
 
 A lesson run is a Time Trial on that course with no rival, no traffic, no
 police and no combat. It never pays credits, sets records, saves ghosts or
 counts toward medals, and a crash costs no repair. Tyre slip rules are
-always on in a lesson run (it teaches what TYRE-SLIP makes true). Your own
-car, its upgrades and your Casual or Pro setting are used.
+always on in a lesson run (it teaches what they make true). Your own car, its
+upgrades and your Casual or Pro setting are used, without tuning
+(`docs/LAB.md` 5).
 
-Each attempt is short: the car appears at the start gate already rolling
-at the table's speed, you drive through the corner, and the attempt ends at
-the finish gate, 60 m past the exit cone. The time is from gate to gate, to
-a hundredth of a second. Between attempts the result card shows; Enter
-starts the next one at the start gate again. Pause (Esc) has a Leave lesson
-button. Except in try 1 (3.4), a wall hit, going off the road for more than
-1 s, or stopping ends the attempt as "try again".
+### 3.3 The cones and the red board
 
-### 3.3 The instructor's run, the cones and the red board
-
-Everything is computed when the lesson starts, from one run of the
-instructor through the same corner that the player does not see, in **your**
-car with your upgrades and setting, so the target is always fair and always
-repeatable:
-
-- The instructor follows the course's planned racing line at **92%** of
-  the speed that line allows on Casual and **97%** on Pro (whichever limit
-  sets it, steering or tyres), braking in a straight line and never sliding
-  (TYRE-SLIP's `steerForYaw`, which never asks for more than the tyre's best
-  grip). Its gate-to-gate time is the **instructor's time**.
-- **Cone 1, brake here:** where the instructor starts braking, on the
-  outside edge of the road.
-- **Cone 2, the inside:** at the instructor's closest point to the inside
-  edge, on that line.
-- **Cone 3, finish wide:** where the instructor's line reaches the outside
-  edge after the apex.
-- **The red board** (try 1 only): **25 m after cone 1**, the same late
-  braking point TYRE-SLIP's own test uses, but never past the turn-in
-  point. On The Cutting it stands 25 m late, before turn-in. On Beaver
-  Hairpin the board stays 25 m after cone 1, capped at turn-in. The 26 October
-  keyboard fix starts after Beaver Kink; the brake cone is recomputed for
-  that straight approach. See `docs/changes/DRIVE-LESSON-FINISH.md` for the
-  measured keyboard tries.
-
-Cones are drawn only; they never touch race physics. A cone "counts" when
-the car's centre passes within 2.5 m of it; driving right over it (within
-0.8 m) tips it over in the drawing and plays the cone sound. The
-instructor's own run must count all three cones.
-
-### 3.4 Try 1: brake late
-
-Instructor: "Let us see what happens when you leave it late. Keep your foot
-down and brake at the red board." The red board and the cones show. The
-try counts however it ends: at the finish gate, against a wall, or off the
-road. The result card shows your time against the instructor's (or how far
-you got), the time lost, and how long the tyres screeched (seconds with
-`s.tyreSlip` above 1.0), for example: "You 8.42 s. Instructor 7.31 s. Lost
-1.11 s. Tyres screeched 1.6 s." Then the car goes back to the start gate.
-If you braked early anyway, the instructor says so and the try still counts.
-
-### 3.5 Try 2: do it right
-
-Instructor: "Now the right way. Brake hard at the first cone while the car
-is straight, turn in, touch the inside cone, and accelerate out wide past
-the third." It passes when all four hold:
-
-1. **Braked at cone 1:** the first brake press of 50% or more comes no more
-   than 15 m before and 5 m after cone 1 (the red board is 25 m after).
-2. **Touched cone 2.**
-3. **Finished wide:** throttle at 80% or more before cone 3, and the car
-   passes cone 3 on the outside half of the road.
-4. **No long screech:** `s.tyreSlip` above 1.0 for less than 0.3 s in total.
-
-A miss gets one coaching line naming the first rule that failed, then
-another go. There is no limit on goes.
-
-### 3.6 The challenge: beat the instructor three times in a row
-
-Instructor: "Good. Now beat my time through the corner. Three in a row."
-The instructor's car runs beside you as a ghost (drawn with the existing
-ghost drawing from its recorded positions). An attempt faster than the
-instructor's time adds one to the streak; a slower attempt or one that ends
-as "try again" resets it to 0. The cones stay as a guide but are not
-checked. Three in a row passes the lesson.
+Cones and the red board are drawn only; they never touch race physics. Driving
+right over a cone (within 0.8 m) tips it over in the drawing and plays the
+cone sound. The red board shows only while Watch me plays its late clip
+(14.4), where the instructor brakes late on purpose.
 
 ### 3.7 What passing gives
 
@@ -206,24 +108,22 @@ checked. Three in a row passes the lesson.
 - The board shows the lesson as done, with your best margin over the
   instructor ("Best: 0.42 s faster"). Retaking it never pays again.
 
+Which run opens the next lesson and which wins the reward is in 14.4.
+
 ### 3.8 Why this teaches the truth
 
-On both lesson corners the tyres, not the steering, set the corner speed.
-With TYRE-SLIP, braking at the red board leaves you two bad choices: keep
+On the lesson's hairpins the tyres, not the steering, set the corner speed.
+With the tyre-slip rules, braking late leaves you two bad choices: keep
 braking into the turn, or turn in too fast. Braking while turning leaves
 only 80% of the cornering grip, so the tyres go past their best grip, slide,
 run wide and rub off speed; the screech is that slide. Turning in too fast
 without braking runs wide; on the keyboard it does not slide by itself,
 because a held key never steers harder than today (TYRE-SLIP amendment 5),
-so the screech in the late try comes from braking into the turn. The
-lesson's own test (section 10) requires the late try to screech at least
-0.5 s on both corners and its radio line to play; TYRE-SLIP's test 8 checks a
-similar late entry. Without TYRE-SLIP there would be no screech at all, which
-is why lesson 1 waits for it. Sliding throws away grip; brake at the board
-and the car turns in clean. Measured (24 October 2026): on these tyres a late
-entry costs screech, not time (the late try finishes 0.4 to 0.6 s *faster*
-than the instructor until it hits the wall), so the lesson never promises a
-time loss; the result card shows the actual numbers.
+so the screech comes from braking into the turn. The late clip must screech
+at least 0.5 s or leave the road (`tools/test-drive-lesson-2.mjs`). Measured
+(24 October 2026): on these tyres a late entry costs screech, not time, so
+the lesson never promises a time loss; the result card shows the actual
+numbers.
 
 ## 4. Lesson rules (for the builder: `src/lessons/drive-lessons.js`)
 
@@ -232,15 +132,15 @@ The driving goal checks follow the shared answer from `lesson-core.js`.
 view, events, dt)` read a plain picture of the car each 120 Hz step
 (distance along the course, lateral position, speed, brake, throttle,
 `tyreSlip`, contact events) and answer "running", "passed" or "try again"
-with a radio line id. The module also holds the lesson corner table (3.1),
-the instructor's run, `placeCones(corner, instructorRun)` and the attempt
-timer. It reads race state and never changes it, like drift scoring.
+with a radio line id. The module also holds the lesson rows (14.3), the
+instructor's run, the placing of the brake zones and cones (14.8) and the
+attempt timer. It reads race state and never changes it, like drift scoring.
 
 **The instructor's run** belongs to this module (DRIVE-LESSON-1): a run of
 the race rules from the start gate, in the player's car, steering along the
 course's planned racing line (`src/track-script.js` and the line the course
 builds from `src/course.js`) through `steerForYaw`, with a speed plan at
-92% or 97% of the speed the line allows and braking in a straight line. It
+the pace in 14.12 and braking in a straight line. It
 records positions (for the ghost) and the path (for the cones). It does not
 use the App autopilot.
 
@@ -255,47 +155,23 @@ use the App autopilot.
 - Placing the car at the start gate for each attempt uses the existing safe
   reset, with the rolling speed set; the attempt timer starts at the gate.
 - Cones, the red board and the instructor's ghost are drawn by the renderer
-  from the lesson's lists; the result card and the lesson panel (try, rules
-  met, streak 0/3) are screen elements like the race HUD. None of it
-  changes race state.
+  from the lesson's lists; the result card and the lesson screens (14.5 to
+  14.7) are screen elements like the race HUD. None of it changes race
+  state.
 
 ## 6. Sounds and radio lines
 
-- **Radio** (Brian, through `src/lessons/radio-voice.js`): 15 lines, below. Lessons 2 to 4 and the true late-try lines add 32 more (12.7).
-  Each kept take is recorded with the same voice and settings as the
-  helicopter's lines, kept in `audio-src/voices/`, recorded as one entry in
+- **Radio** (Brian, through `src/lessons/radio-voice.js`). The lines are in
+  `src/lessons/drive-radio-lines.js` and 14.11 says which play when. Each kept
+  take is recorded with the same voice and settings as the helicopter's lines,
+  kept in `audio-src/voices/`, recorded as one entry in
   `tools/audio/catalog.json` (text, file and hash), and copied to
   `public/assets/audio/voices/` by a small build step, within the month's
-  voice credits. Ids are `drive.radio.<lesson>.<step>`. Lines never name
-  times or prices; the card shows numbers.
-- **Cone tipped:** new cue `lesson.cone`, a soft plastic knock, a CC0
+  voice credits. Lines never name times or prices; the card shows numbers.
+- **Cone tipped:** cue `lesson.cone`, a soft plastic knock, a CC0
   library sound recorded in `tools/audio/catalog.json`.
-- **Streak and pass:** the existing interface confirm sound; no new cue.
-- **Tyres:** TYRE-SLIP's squeal, unchanged. The lesson adds nothing to it.
-
-| Id | Line |
-| --- | --- |
-| `drive.radio.corner.intro` | Welcome to the track. Today is the most important corner skill there is: braking. Forget the course boards today and watch my cones. |
-| `drive.radio.corner.late.start` | Let us see what happens when you leave it late. Keep your foot down and brake at the red board. |
-| `drive.radio.corner.late.early` | You braked early. Good instinct, but this time I wanted you to feel it. That one still counts. |
-| `drive.radio.corner.right.start` | Now the right way. Brake hard at the first cone while the car is straight, turn in, touch the inside cone, and accelerate out wide past the third. |
-| `drive.radio.corner.coach.brake` | Brake at the first cone. Not before, not after. |
-| `drive.radio.corner.coach.inside` | Get closer to the inside cone. Use the whole road. |
-| `drive.radio.corner.coach.exit` | Back on the gas sooner, and let the car run out wide. |
-| `drive.radio.corner.coach.screech` | I heard the tyres. Brake a little earlier and keep it smooth. |
-| `drive.radio.corner.right.pass` | That is it. Quiet tyres, clean line, and quicker too. |
-| `drive.radio.corner.challenge.start` | Good. Now beat my time through the corner. Three in a row. |
-| `drive.radio.corner.challenge.one` | That is one. Again. |
-| `drive.radio.corner.challenge.two` | Two. One more. |
-| `drive.radio.corner.challenge.reset` | Not that time. Back to zero. You know how. |
-| `drive.radio.corner.pass` | Three in a row. You have earned better brakes, and the next lesson is open. |
-| `drive.radio.retake` | Back for more? Good. Practice is how the fast drivers got fast. |
-
-The late try plays `drive.radio.corner.late.slid` after a screech of at least 0.5 s,
-`drive.radio.corner.late.off` when it ends against a wall or off the road, and
-`drive.radio.corner.late.early` if it braked early (12.7). The old
-`drive.radio.corner.late.result` promised lost time, which the tyres do not
-cost; it is removed.
+- **Pass:** the existing interface confirm sound; no cue of its own.
+- **Tyres:** the tyre-slip squeal, unchanged. The lesson adds nothing to it.
 
 ## 7. The save (`save-shape`)
 
@@ -309,31 +185,14 @@ checker. An old save without the field reads as no lessons done. Nothing
 else in the profile changes, except the reward (one brake level or the
 credits) when lesson 1 first passes.
 
-## 8. Switch, files, locks
+## 8. Switch and files
 
-- **Switch:** `driving-lessons: 'dev'` in `src/feature-flags.js`; the count
-  in `tools/test-feature-flags.mjs` rises by one. It never turns on before
-  `tyre-slip` is on.
-- **New files:** in `src/lessons/`: `lesson-core.js`, `radio-voice.js`,
-  `lesson-board.js`, `lesson-board.css`, `drive-lessons.js`,
-  `drive-lesson-save.js`, `drive-radio-lines.js`, `drive-lesson-ui.js`,
-  `drive-lesson-ui.css`. Tests: `tools/test-heli-lesson-core.mjs`,
-  `test-drive-lessons.mjs`, `test-drive-lesson-save.mjs`,
-  `test-drive-lesson-run.mjs`, and a browser scenario. Audio: takes in
-  `audio-src/voices/`, the build step `tools/audio/build-drive-lessons.mjs`,
-  runtime files in `public/assets/audio/voices/`.
-- **Styles:** the shared board's styles are imported from
-  `src/screen-router.js` by DRIVE-LESSON-CORE, so the helipad board keeps
-  its look from the first card; the hooks card adds only the lesson
-  screen's own styles.
-- **Locks:** `busy-game-files` once, in the hooks card (`app.js`,
-  `game.js`, `render3d.js`); `save-shape` in the save card; `sound-bank` in
-  the lines card (one line maps the driving cue list, as the helicopter's
-  does). The shared-pieces card moves helicopter code, so it is Claude's
-  (the Flying line is Claude's) and needs no lock.
-- **Not touched:** race physics (TYRE-SLIP owns it), replays, world
-  signatures, course registry, mastering. Race replays and world signatures
-  stay identical.
+- **Switch:** `driving-lessons` in `src/feature-flags.js`.
+- **Files:** `src/lessons/` holds the shared pieces (section 2) and the
+  driving lessons; the checks are `tools/test-drive-*.mjs`,
+  `tools/test-heli-lesson-core.mjs` and `tools/test-lessons-v2-view.mjs`.
+- **Not touched:** race physics, replays, world signatures, course registry,
+  mastering.
 
 ## 9. Lessons 2 to 4
 
@@ -341,57 +200,6 @@ Settled in section 12 (packet D2, 24 October 2026): the racing line, the
 gearbox (with ENGINE-CURVE) and snow, plus the helipad entry. The Lantern
 Hairpin, too tight for tyre grip to matter, still suits a later lesson on
 slow corners and patience.
-
-## 10. Cards and order
-
-```mermaid
-flowchart LR
-  TS[X: TYRE-SLIP] --> L1[X: DRIVE-LESSON-1]
-  CORE[C: DRIVE-LESSON-CORE] --> L1
-  CORE --> LN[C: DRIVE-LESSON-LINES]
-  SV[X: DRIVE-LESSON-SAVE]
-  L1 & SV & LN --> HK[X: DRIVE-LESSON-HOOKS]
-  HK --> FN[C: DRIVE-LESSON-FINISH]
-  FN --> NX[C: DRIVE-LESSONS-NEXT]
-```
-
-| Card | Who | Holds | What |
-| --- | --- | --- | --- |
-| DRIVE-LESSON-CORE | Claude | none | Section 2: move the three shared pieces out of `src/heli/`, helicopter unchanged |
-| DRIVE-LESSON-SAVE | Codex | `save-shape` | Section 7 and the reward function in 3.7 |
-| DRIVE-LESSON-1 | Codex | none | Sections 3 and 4: the lesson rules, corner table, instructor's run, cones, tests |
-| DRIVE-LESSON-LINES | Claude | `sound-bank` | Section 6: record the lines, the cone sound |
-| DRIVE-LESSON-HOOKS | Codex | `busy-game-files` | Section 5 and the menu board: Instructor button, lesson run, drawing, panel |
-| DRIVE-LESSON-FINISH | Claude | none | Drive the lesson as a player, check it teaches, pictures to Kyle |
-| DRIVE-LESSONS-NEXT | Claude | none | Packet for lessons 2 to 4 and the helipad entry (sections 2 and 9) |
-
-DRIVE-LESSON-CORE and DRIVE-LESSON-SAVE start at once. DRIVE-LESSON-1 waits
-for TYRE-SLIP.
-
-**Acceptance for D1:**
-- With `driving-lessons` and `tyre-slip` on and Panorama Ridge owned, a
-  player can open the Instructor board from the main menu, take lesson 1,
-  do the late try, pass the right way and beat the instructor three times;
-  the reward lands once; lesson 2 shows as open; retaking works.
-- `tools/test-drive-lessons.mjs`, on both corners, Casual and Pro, without
-  drawing: the instructor's run is the same every time and at 30, 60 and
-  144 FPS, and it counts all three cones; a scripted late try (brakes at the
-  red board and keeps braking until it is down to the instructor's corner
-  speed, steering for the line with up to full steering, not held to the
-  tyre's best grip) screeches at least 0.5 s and its radio line plays
-  (Claude's reviewed change, 24 October 2026: the old "0.25 s slower or ends
-  against the wall" clause is gone, since late braking costs no time on these
-  tyres); a scripted right try passes
-  all four rules; a scripted driver at 100% of the line's speed beats the
-  instructor; the streak resets on a slow attempt; nothing in a lesson run
-  pays, records or damages.
-- The helicopter's lesson, session, audio and screen tests pass; the only
-  changed assertion is the import check's allowed list.
-- Race replays, world signatures and combat balance unchanged (lane guards).
-- The save checker passes with the new fixture; old saves read as no
-  lessons done.
-- DRIVE-LESSON-FINISH: Claude plays it on the keyboard on Casual and Pro;
-  the release waits for Kyle's word, after or with TYRE-SLIP's.
 
 ## 11. Kyle's answer (14 October 2026)
 
@@ -410,12 +218,9 @@ than the computer racers expect.
 ## 12. Lessons 2 to 4 and the helipad (packet D2, Claude, 24 October 2026)
 
 Written before lesson 1 was played, at Kyle's word of 24 October ("the
-driving lessons too"). Each lesson keeps lesson 1's shape: a wrong try that
-shows the problem, a right try with rules, then beating the instructor three
-times in a row. Everything in section 3.2 (the lesson run) and 3.3 (the
-instructor's own run in your car at 92% or 97%) holds unless a lesson says
-otherwise. Lesson runs use tuning 0 (`docs/LAB.md` 5) and never pay, record
-or damage.
+driving lessons too"). Each lesson plays as section 14 says; the lesson run is
+3.2. Lesson runs use tuning 0 (`docs/LAB.md` 5) and never pay, record or
+damage.
 
 ### 12.1 What lesson 1 taught us (and what is true in the game)
 
@@ -435,39 +240,20 @@ or damage.
 
 ### 12.2 Lesson 2, the racing line
 
-| Course | Corners | Start gate | Rolling start |
-| --- | --- | --- | --- |
-| Tremblant Woods | Fir Esses 1 and 2 (55 and 60 m radius) | 150 m before Fir Esses 1 | the instructor's speed there |
-| Harbour Lights | Old Town Esses 1 to 4 (30 to 41 m) | 150 m before Esses 1, on the 192 m straight | the instructor's speed there |
-
 - **The idea (true):** through linked corners the fastest way is not the
   middle of the road. A line that uses the whole width is a gentler curve,
   and a gentler curve can be taken faster, because the speed a tyre can hold
   in a corner grows with the corner's radius.
 - **The instructor's line** runs from the outside edge through an apex cone
-  on the inside of each corner (1.0 m in from the edge) and out to an exit
-  cone on the outside after the last corner (1.5 m in), using the smooth-line
-  steering that lesson 1 built.
-- **Try 1, the middle:** a row of small markers down the middle of the
-  road. "Stay on the markers." It counts however it ends; the card shows
-  your time against the instructor's.
-- **Try 2, the line:** passes when every apex cone is touched, the exit cone
-  is passed on the outside half of the road, and the tyres screech for less
-  than 0.3 s in total.
-- **Challenge:** beat the instructor three in a row.
+  on the inside of each corner and out to an exit cone on the outside, using
+  the smooth-line steering that lesson 1 built.
 - **Passing gives:** lesson 3 opens; one free handling level on that car, or
   600 credits if it is already at level 3.
-- **Proof before it ships:** in Node, a scripted driver on the middle line at
-  the most speed that line allows is at least 0.3 s slower than the
-  instructor through each row's corners. A row that fails is dropped (the
-  board names the other course); if both fail, stop and report the numbers.
+- **Proof:** a driver on the middle line at the most speed that line allows is
+  at least 0.3 s slower than the instructor on every row
+  (`tools/test-drive-lesson-2.mjs`).
 
 ### 12.3 Lesson 3, the gearbox (needs ENGINE-CURVE)
-
-| Course | Stretch | Start | Finish |
-| --- | --- | --- | --- |
-| Panorama Ridge | Mountain Straight into The Cutting | 30 mph in 2nd at the start of the straight | 60 m past the exit cone |
-| Tremblant Woods | Beaver Run into Beaver Hairpin | 30 mph in 2nd, 400 m before the hairpin | 60 m past the exit cone |
 
 - **The run is always manual,** on Casual too (Casual goes back to the
   automatic box afterwards). E changes up, Q changes down. The rev counter
@@ -476,49 +262,21 @@ or damage.
   and hardest high up, and a lower gear multiplies its pull. Change up as the
   lights come on near the red line; change down while braking, so you leave
   the corner in a gear where the engine pulls.
-- **Try 1, change up early:** "Change up as soon as the needle passes the
-  green mark." Counts however it ends.
-- **Try 2, the right way:** passes when every upshift comes at 90% revs or
-  more, the engine sits on the limiter for under 0.5 s in total, the car
-  passes the exit cone in the instructor's gear, and no long screech. The
-  braking and apex cones are lesson 1's, as guides.
-- **Challenge:** beat the instructor three in a row (the instructor shifts
-  at the lights).
 - **Passing gives:** lesson 4 opens; one free engine level, or 600 credits.
-- **Proof before it ships:** in Node, with ENGINE-CURVE on, the early-shift
-  try is at least 0.3 s slower than the instructor on both rows, and a run in
-  too high a gear out of the corner is slower than the instructor's gear.
-- **As built (DRIVE-LESSON-3):** the rules, instructor and tests are in `src/lessons/drive-lessons.js` and
-  `tools/test-drive-lesson-3.mjs`. The run is Lesson 1's line from the new gate. Both stretches have a bend in
-  the middle (Griffin Bend, Beaver Kink). The gear rule is measured at the apex cone (no higher than the
-  instructor) as well as at the exit cone (his gear or the next one up); see `docs/changes/DRIVE-LESSON-3.md`
-  for the proof numbers.
+- **Proof:** a clean run faster than the instructor passes the lesson on both
+  rows, on Casual and on Pro (`tools/test-drive-lesson-3.mjs`).
 
 ### 12.4 Lesson 4, snow
 
-| Course | Corner | Start gate | Rolling start |
-| --- | --- | --- | --- |
-| Tremblant Snow | Beaver Hairpin (with the ice patch on the spur before it) | 150 m before Beaver Kink | the instructor's speed there on summer tyres |
-
-- **Summer tyres** for tries 1 and 2 and the challenge; the instructor's run
-  is on summer tyres too.
+- **Summer tyres,** for the player and for the instructor's run.
 - **The idea (true):** on snow the tyres have about half the grip they have
   on a dry road, so you brake about twice as far back, turn in gently and
   feed the power in. On ice, do the braking before it, never on it.
-- **Try 1, the dry board:** a red board where the instructor would brake on
-  a dry road. "Brake at the dry board." It counts however it ends.
-- **Try 2, the snow way:** the snow cone (the instructor's braking point on
-  snow), the inside cone and the exit cone. Passes when braking starts within
-  15 m before to 5 m after the snow cone, brake pressure stays under 20%
-  while on the ice, the inside cone is touched, and no long screech.
-- **Challenge:** beat the instructor three in a row on summer tyres.
-- **Then one run on winter tyres,** against the instructor's winter time; it
-  passes however fast it is. Brian explains why it felt different.
 - **Passing gives:** one free tyre level, or 600 credits. This is the last
   driving lesson for now.
-- **Proof before it ships:** in Node, the dry-board try screeches at least
-  0.5 s or leaves the road; the winter instructor is faster than the summer
-  instructor.
+- **Proof:** braking where a dry road would let you screeches at least 0.5 s
+  or leaves the road, and the instructor on winter tyres is faster than on
+  summer tyres (`tools/test-drive-lesson-4.mjs`).
 
 ### 12.5 ENGINE-CURVE: engines that pull like real ones
 
@@ -558,57 +316,11 @@ setup like `tyre-slip`, so old replays play under their own rules.
   lesson on that course, beside "Race here".
 - Driving lessons still never need the helicopter.
 
-### 12.7 Lines (Brian, over the radio)
-
-Ids `drive.radio.<lesson>.<step>`; lesson 1's challenge lines (`one`, `two`,
-`reset`) and `retake` are reused. Lines never name times or prices.
-
-| Id | Line |
-| --- | --- |
-| `line.intro` | Lesson two: the racing line. Through linked corners, the fastest way is not the shortest. |
-| `line.middle.start` | First, stay in the middle of the road. Follow the markers. |
-| `line.middle.result` | Felt tight, didn't it? The middle of the road makes every bend sharper, so you have to go slower. |
-| `line.right.start` | Now use the whole road. Start wide, touch each inside cone, and let the car run out wide between them. |
-| `line.coach.apex` | Closer to the inside cone. Use every bit of road. |
-| `line.coach.early` | You turned in too early and ran out of road. Wait a moment longer, then turn. |
-| `line.right.pass` | Feel how straight that was? A wider line is a gentler curve, and a gentler curve is a faster one. |
-| `line.challenge.start` | Now beat my time through the esses. Three in a row. |
-| `line.pass` | Three in a row. Better handling for your car, and the next lesson is open. |
-| `gears.intro` | Lesson three: the gearbox. Today you change gear yourself. E is up, Q is down. |
-| `gears.early.start` | First, change up as soon as the needle passes the green mark. |
-| `gears.early.result` | Sluggish, wasn't it? An engine is weak at low revs. Changing up early drops it below where it pulls. |
-| `gears.right.start` | Now hold each gear until the lights come on, then change up. Change down while you brake, so you leave the corner in my gear. |
-| `gears.coach.limiter` | That was the limiter. Change up when the lights come on, not after. |
-| `gears.coach.down` | Too high a gear coming out. Change down while you brake. |
-| `gears.right.pass` | Hear it pull out of the corner? That's the right gear. |
-| `gears.challenge.start` | Now beat my time, changing gear yourself. Three in a row. |
-| `gears.pass` | Three in a row. More power for your car, and the next lesson is open. |
-| `snow.intro` | Lesson four: snow. On summer tyres you have about half the grip you have on a dry road. |
-| `snow.late.start` | First, brake where you would on a dry road. The red board shows it. |
-| `snow.late.result` | Half the grip means about twice the road to stop. That's why you ran out of corner. |
-| `snow.right.start` | Now brake at the snow cone, gently. Do your braking before the ice, never on it. Then turn in smooth. |
-| `snow.coach.brake` | Earlier. On snow, start braking at the cone. |
-| `snow.coach.ice` | You braked on the ice. Brake before it, roll across it, then turn. |
-| `snow.coach.turn` | Turn in more gently. Sudden steering on snow slides the front. |
-| `snow.right.pass` | Smooth and early. That's how you drive on snow. |
-| `snow.challenge.start` | Now beat my time, three in a row, on summer tyres. |
-| `snow.winter.start` | Same corner, now on winter tyres. Feel the difference. |
-| `snow.winter.result` | Winter tyres use softer rubber that stays grippy in the cold, and deep cuts that bite into the snow. |
-| `snow.pass` | That's every driving lesson I have for now. Better tyres for your car. Well driven. |
-| `corner.late.slid` | Hear that screech? Your tyres slid past their best grip, so the car could not steer or stop as well. You got away with it here. On snow you won't. |
-| `corner.late.off` | That's where a slide takes you. Brake at the first cone, and keep it clean. |
-
-The last two replace `drive.radio.corner.late.result`, which promised lost
-time (DRIVE-LESSON-LATE-LINE): `late.slid` plays when the late try finishes
-after at least 0.5 s of screech, `late.off` when it ends against a wall or off
-the road, and `late.early` stays for an early brake. `late.result` is removed
-from the catalogue and the voices folder in the same change.
-
 ### 12.8 Sounds
 
 - **Shift lights:** `lesson.shift-light`, a short soft tick as each light
   comes on (three rising pitches). New cue.
-- **Middle markers and cones:** the existing `lesson.cone` when one is hit.
+- **Cones:** the existing `lesson.cone` when one is hit.
 - Everything else reuses lesson 1's sounds and the race's own engine,
   limiter and tyre sounds.
 
@@ -618,36 +330,6 @@ from the catalogue and the voices folder in the same change.
 `done`, `best` and `rewarded` maps (section 7 planned this). Old saves read
 as not done. The reward functions give handling, engine and tyre levels the
 same way lesson 1 gives brakes.
-
-### 12.10 Cards
-
-```mermaid
-flowchart LR
-  HK[cloud: DRIVE-LESSON-HOOKS] --> L2[cloud: DRIVE-LESSON-2]
-  HK --> L4[cloud: DRIVE-LESSON-4]
-  FL[cloud: FIX-LAUNCH] --> EC[cloud: ENGINE-CURVE]
-  EC & HK --> L3[cloud: DRIVE-LESSON-3]
-  SV[cloud: DRIVE-LESSONS-SAVE-2]
-  LN[X: DRIVE-LESSONS-LINES-2]
-  L2 & L3 & L4 & SV & LN --> V[X: DRIVE-LESSONS-VIEW-2]
-  HK --> HP[cloud: DRIVE-LESSON-HELIPAD]
-  V & HP --> F[C: DRIVE-LESSONS-FINISH-2]
-```
-
-| Card | Owner | Holds | What |
-| --- | --- | --- | --- |
-| DRIVE-LESSON-2 | claude-cloud | none | 12.2: corner rows, the line, markers, cones, rules, proof |
-| ENGINE-CURVE | claude-cloud | `busy-game-files` | 12.5, behind `engine-curve` |
-| DRIVE-LESSON-3 | claude-cloud | none | 12.3: rows, manual run, shift rules, proof |
-| DRIVE-LESSON-4 | claude-cloud | none | 12.4: snow row, dry board, ice rule, winter run, proof |
-| DRIVE-LESSONS-SAVE-2 | claude-cloud | `save-shape` | 12.9 |
-| DRIVE-LESSONS-LINES-2 | codex | `sound-bank` | 12.7 and 12.8: record the lines, remove `late.result`, the shift-light cue |
-| DRIVE-LESSONS-VIEW-2 | codex | `busy-game-files` | Markers, apex cones, the green mark and shift lights, the snow and dry boards, the winter run, the board rows |
-| DRIVE-LESSON-HELIPAD | claude-cloud | none | 12.6 in the helicopter's board and session |
-| DRIVE-LESSONS-FINISH-2 | Claude | none | Drive all three as a player; pictures to Kyle |
-
-DRIVE-LESSONS-LINES-2 takes over DRIVE-LESSON-LATE-LINE (its wording is
-`corner.late.slid` and `corner.late.off` above).
 
 ## 13. Picked for Kyle (24 October 2026)
 
@@ -662,9 +344,8 @@ DRIVE-LESSONS-LINES-2 takes over DRIVE-LESSON-LATE-LINE (its wording is
 
 ## 14. Lessons, second version (Claude, 27 October 2026, from Kyle's first play)
 
-This section replaces sections 3.2 to 3.6 and the matching parts of 12.2 to
-12.4 wherever they disagree. Section 3.7 (the rewards), 7 (the save), 12.5
-(ENGINE-CURVE) and 12.6 (the helipad) stay.
+This section is how the lessons play. It replaced the first version's single
+corners, tries and streak, which are no longer on this page.
 
 ### 14.1 What Kyle found (27 October, live build 26.10.27 02:01)
 
@@ -886,6 +567,31 @@ screen shows the numbers. One intro per lesson, one start line per step, one
 line per kind of miss (late, early, too fast, slid, off the road), one pass
 line per lesson. The old lines that no longer play are removed with their
 files. Voice lines ship without Kyle listening first.
+
+| Id | Words |
+| --- | --- |
+| `drive.radio.v2.corner.intro` | Welcome to the track. Brake while the car is straight, then release the brake as you turn. |
+| `drive.radio.v2.line.intro` | Today we use the whole road. Start wide, touch the inside of each bend, then let the car run wide as you leave. |
+| `drive.radio.v2.gears.intro` | Today you change gear yourself. Change up at the lights and change down while you brake. |
+| `drive.radio.v2.snow.intro` | Snow gives your tyres less grip. Brake early and steer gently, and do your slowing before the ice. |
+| `drive.radio.v2.shared.watch` | Watch my line and where I brake. This run is just to show you how. |
+| `drive.radio.v2.corner.watch-late` | Watch what happens when I brake late. The tyres slide and the car runs wide. |
+| `drive.radio.v2.shared.follow` | Follow my car and use the guides. This is practice, so nothing is scored. |
+| `drive.radio.v2.shared.your-turn` | Your turn, with the guides on. Keep it clean, and hit every brake zone or beat my time. |
+| `drive.radio.v2.shared.beat` | Now beat me with a clean run. The painted line is gone, but the brake zones and targets stay. |
+| `drive.radio.v2.shared.late` | You braked late and left too little room to slow. Brake in the zone while the car is straight. |
+| `drive.radio.v2.shared.early` | You braked early. Wait for the brake zone so you keep your speed along the straight. |
+| `drive.radio.v2.shared.fast` | You carried too much speed into the corner. Slow while straight so the tyres have grip left to turn. |
+| `drive.radio.v2.shared.slid` | I heard the tyres slide. Sliding tyres grip less, so slow before turning and keep it smooth. |
+| `drive.radio.v2.shared.off` | You ran out of road. Slow before turning and keep the car on the road. |
+| `drive.radio.v2.shared.slow` | You slowed too much in the corner. Use the target on screen to keep the car moving smoothly. |
+| `drive.radio.v2.shared.lift` | This bend needs a lift of the accelerator. Leave the brakes alone and let the car settle. |
+| `drive.radio.v2.shared.pace` | That run still needs to be quicker. Keep it clean and use the whole road. |
+| `drive.radio.v2.shared.clean` | Clean on every corner. Same again, a little quicker. |
+| `drive.radio.v2.corner.pass` | Well driven. You kept it clean and beat me, and you have earned your braking reward. |
+| `drive.radio.v2.line.pass` | Well driven. You used the road and beat me, and you have earned your handling reward. |
+| `drive.radio.v2.gears.pass` | Well driven. You kept the engine pulling and beat me, and you have earned your engine reward. |
+| `drive.radio.v2.snow.pass` | Smooth and clean on snow, and quicker than me. Well driven, you have earned your tyre reward. |
 
 ### 14.12 Room to beat him (Claude, 27 October 2026, night)
 
