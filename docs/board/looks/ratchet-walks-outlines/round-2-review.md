@@ -29,3 +29,7 @@ and the sheet prints it under each tile.
 **Verdict.** The dark tile no longer reads as knocked out: he reads as a man asleep on his watch. Accepted as the
 builder's look. Camera and wide tiles keep Dunk small; the close tile is the one to judge the pose by. A hand look at
 the real game stays with Kyle on `CLAUDE-HAND-DRIVES`. The world signatures do not move.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes. Dunk now sleeps slumped in his chair at his post, head dropped and arms loose, with the chair and Dunk in the same place by day, at dusk and in the dark, and both clear of the armoury door (4/5). The card closes; the hand walk through the gate's gap stays in What is left.
