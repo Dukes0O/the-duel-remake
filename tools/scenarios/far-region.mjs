@@ -19,6 +19,9 @@
 // Round 3 (slice 3) is the water's: FAR_REGION_ONLY=river-ford,mill-wheel,top-pond with FAR_REGION_BEFORE set to round 2's
 // pictures shows the ford, the mill race and the Top Pond from the chase camera, before and after; `big-map` adds the big map
 // (M) drawn in the Far Side, with the HUD shown for that one picture.
+//
+// Round 4 (slice 4) is the Top Pond's bank: FAR_REGION_ONLY=top-pond,pond-from-track,pond-shore with FAR_REGION_BEFORE set to
+// a folder of the earlier pictures of those three views.
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
@@ -28,7 +31,7 @@ import {FAR_SIDE_REGION} from '../../src/world/far-side/far-side-region.js';
 
 const A = RAIN_LOOK.arrival;
 const RAIN_FULL = Math.max(A.dropsFullAt, A.fallFullAt, A.greyFullAt, A.wetFullAt, A.puddlesFullAt, A.soundFullAt) + 5;
-const SHEET_ROUND = 3;
+const SHEET_ROUND = 4;
 
 // The valley's views: where the car stands in the Far Side's own frame, which way it faces (0 is south, +z) and the camera.
 export const VIEWS = Object.freeze([
@@ -38,6 +41,9 @@ export const VIEWS = Object.freeze([
   {name: 'mill-wheel', label: 'The mill race and its wheel from the track', x: -6, z: -121, heading: Math.PI / 2, camera: 'chase'},
   {name: 'maud-and-wick', label: 'Maud and Wick, driver’s seat', x: 43.2, z: -104.8, heading: 2.31, camera: 'hood'},
   {name: 'top-pond', label: 'The Top Pond and its bank', x: -207, z: 173.8, heading: 2.29, camera: 'chase'},
+  // Round 4: from the track's nearest point to the pond, 300 m off and 43 m below it, facing it; and close at its east shore.
+  {name: 'pond-from-track', label: 'The Top Pond from the track’s nearest point', x: 78, z: -6, heading: -1.027, camera: 'chase'},
+  {name: 'pond-shore', label: 'The Top Pond’s east shore, close', x: -142, z: 158, heading: -1.75, camera: 'chase'},
 ]);
 
 const evaluate = (context, expression) => { new Script(expression); return context.evaluate(expression); };

@@ -8,7 +8,7 @@
 // places by name, the bore back to the Scablands, the job's place if it has one, and the car's arrow. The big map draws the
 // whole valley the same way, larger (slice 3).
 import {FAR_JOIN} from './far-side-join.js';
-import {FAR_PLACES, FAR_RIVER, FAR_TRACK, FAR_LAND, LONG_BOTTOM, nearestOnLine, onTheTeeth} from './far-side-land.js';
+import {FAR_PLACES, FAR_RIVER, FAR_TRACK, FAR_LAND, LONG_BOTTOM, nearestOnLine, onTheTeeth, pondShoreAt} from './far-side-land.js';
 import {FAR_KIT} from './far-side-kit.js';
 import {FAR_SIDE_REGION, inFarSide} from './far-side-region.js';
 import {SMALL_MAP, drawCarArrow, drawTargetMark, edgeMarker, smallView, toScreen} from '../scablands-map.js';
@@ -74,7 +74,13 @@ function drawValley(ctx, frame, view, {k = 1, arrow = 13, keepClear = [], homeLa
   line(FAR_RIVER.points); ctx.strokeStyle = INK.waterEdge; ctx.lineWidth = Math.max(5 * k, metres(FAR_LAND.riverHalfWidth * 2) + 2 * k); ctx.stroke();
   ctx.strokeStyle = INK.water; ctx.lineWidth = Math.max(3 * k, metres(FAR_LAND.riverHalfWidth * 2)); ctx.stroke();
   const pond = FAR_PLACES.find(place => place.id === 'top-pond'), pondAt = at(pond.x, pond.z);
-  ctx.beginPath(); ctx.arc(pondAt.x, pondAt.y, Math.max(5 * k, metres(FAR_LAND.pondBasin)), 0, Math.PI * 2);
+  // Its shore as it wanders (at least a small disc, where the map is too small to show the pond's shape).
+  ctx.beginPath();
+  for (let i = 0; i < 48; i++) {
+    const angle = i / 48 * Math.PI * 2, r = Math.max(5 * k, metres(pondShoreAt(angle).radius));
+    if (i) ctx.lineTo(pondAt.x + r * Math.cos(angle), pondAt.y + r * Math.sin(angle)); else ctx.moveTo(pondAt.x + r * Math.cos(angle), pondAt.y + r * Math.sin(angle));
+  }
+  ctx.closePath();
   ctx.fillStyle = INK.water; ctx.fill(); ctx.strokeStyle = INK.waterEdge; ctx.lineWidth = 1.5 * k; ctx.stroke();
   // The bore back to the Scablands: dashed, from the mouth into the Teeth.
   const mouth = at(FAR_JOIN.farSide.mouth.x - ORIGIN.x, FAR_JOIN.farSide.mouth.z - ORIGIN.z);

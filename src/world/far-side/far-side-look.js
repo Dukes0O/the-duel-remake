@@ -246,6 +246,56 @@ export function createFarWaterMaterial() {
 }
 
 /**
+ * Reeds at the Top Pond's edge (slice 4), drawn in code: one clump is two dozen tapering blades, 1.1 to 1.9 m tall, leaning
+ * a little every way from a hand's width of ground, dark olive at the foot and a dull olive-straw at the tip, and three seed heads on
+ * stalks of their own. `createReeds(transforms)` gives one instanced mesh of every clump (a THREE.Matrix4 each: where it
+ * stands, its turn and its size). About 70 triangles a clump.
+ */
+export const FAR_REEDS = Object.freeze({blades: 24, heads: 3, foot: 0x2f3b1c, tip: 0x77764a, head: 0x3a2a1b});
+export function reedClumpGeometry() {
+  let n = 7;
+  const next = () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
+  const positions = [], colours = [], foot = new THREE.Color(FAR_REEDS.foot), tip = new THREE.Color(FAR_REEDS.tip), head = new THREE.Color(FAR_REEDS.head);
+  const push = (x, y, z, colour) => { positions.push(x, y, z); colours.push(colour.r, colour.g, colour.b); };
+  for (let i = 0; i < FAR_REEDS.blades; i++) {
+    const a = next() * Math.PI * 2, r = next() * .22, x = r * Math.cos(a), z = r * Math.sin(a), height = 1.1 + next() * .8;
+    const lean = .05 + next() * .2, leanTo = next() * Math.PI * 2, face = next() * Math.PI, w = .018 + next() * .014;
+    const topX = x + Math.cos(leanTo) * lean * height, topZ = z + Math.sin(leanTo) * lean * height;
+    const sx = Math.cos(face) * w, sz = Math.sin(face) * w, midX = x + (topX - x) * .5, midZ = z + (topZ - z) * .5;
+    const mid = foot.clone().lerp(tip, .45), top = foot.clone().lerp(tip, .85 + next() * .15);
+    // Two quads up to the middle and a point at the tip.
+    push(x - sx, 0, z - sz, foot); push(x + sx, 0, z + sz, foot); push(midX + sx * .7, height * .5, midZ + sz * .7, mid);
+    push(x - sx, 0, z - sz, foot); push(midX + sx * .7, height * .5, midZ + sz * .7, mid); push(midX - sx * .7, height * .5, midZ - sz * .7, mid);
+    push(midX - sx * .7, height * .5, midZ - sz * .7, mid); push(midX + sx * .7, height * .5, midZ + sz * .7, mid); push(topX, height, topZ, top);
+  }
+  for (let i = 0; i < FAR_REEDS.heads; i++) {
+    const a = next() * Math.PI * 2, r = .05 + next() * .12, x = r * Math.cos(a), z = r * Math.sin(a), height = 1.5 + next() * .4;
+    const stalk = foot.clone().lerp(tip, .5), sx = .008, low = height - .26;
+    push(x - sx, 0, z, foot); push(x + sx, 0, z, foot); push(x, low, z, stalk);
+    // The head: a thin six-sided spindle.
+    for (let k = 0; k < 6; k++) {
+      const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2, hr = .028;
+      const p0 = [x + Math.cos(a0) * hr, z + Math.sin(a0) * hr], p1 = [x + Math.cos(a1) * hr, z + Math.sin(a1) * hr];
+      push(p0[0], low, p0[1], head); push(p1[0], low, p1[1], head); push(p1[0], height, p1[1], head);
+      push(p0[0], low, p0[1], head); push(p1[0], height, p1[1], head); push(p0[0], height, p0[1], head);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+  return geometry;
+}
+export function createReeds(transforms) {
+  const material = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide});
+  const mesh = new THREE.InstancedMesh(reedClumpGeometry(), material, transforms.length);
+  transforms.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+  mesh.instanceMatrix.needsUpdate = true; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'Top Pond reeds';
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+
+/**
  * A dark disc a few metres inside a mouth of the bore, which hides the daylight beyond it. After the join the mouth the car is
  * driving toward is veiled and the veil clears over `FADE_SECONDS`, so that the daylight comes up rather than popping in.
  */
