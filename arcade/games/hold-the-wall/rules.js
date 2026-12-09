@@ -1,362 +1,394 @@
-// HOLD THE WALL, the first game in Tin Town's arcade (docs/board/cards/ARCADE-CABINET-1.md, "Design"; the contract
+// HOLD THE WALL, the first game in Tin Town's arcade (docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md; the contract
 // between cabinet and game is docs/ARCADE.md). Pure rules: no DOM and no Three.js, so a headless suite can play a
-// whole go. The game's page (main.js) steps a go at a fixed rate, draws it (screen.js) and plays the sounds its
-// events name.
+// whole go. The game's page (main.js) steps a go at a fixed rate, draws it (screen.js) and plays the sounds its events
+// name.
+//
+// The mechanics are those of the 1978 invaders machines, and are never changed (Kyle, 9 December 2026: "you cannot
+// change a central mechanic of that game! you could change the assets, but not the game mechanic"). Five rows of eleven
+// raiders march across the screen together, one step at a time; when the end of the formation reaches a side the whole
+// formation drops a row and turns back; the march speeds up as raiders fall, until the last one races. The gun moves
+// along the bottom and has one shot on screen at a time. The raiders drop bombs from the bottom raider of a column, in
+// three kinds. Four bunkers stand above the gun and are eaten away, bit by bit, by shots and bombs from either side
+// and by raiders that march into them. A mystery raider crosses the top now and then for a varying bonus. The rows
+// are worth more the higher they stand; an extra gun comes at a set score. The go ends when the last gun is lost or
+// when the formation reaches the bottom. A cleared screen brings a new formation, a row lower each wave, to a limit.
 //
 // A go is one plain object, changed in place by stepGo. Its randomness comes from the kit's seeded generator, so the
-// same seed and the same inputs always play the same go.
-//
-// THE ONE CENTRAL RULE: every shot is a piece of scrap. The cart's hopper holds HOPPER pieces. A raider who is shot
-// drops the scrap he was made of, and the cart catches it back by being under it.
+// same seed and the same inputs always play the same go. Our assets are only a look: the raiders are Scablands raiders
+// on rigs, buggies and bikes, the gun is Tin Town's cart, the bunkers are heaps of the wall's planks, and the mystery
+// raider is a gunship (screen.js).
 import {makeRng} from '../../kit/seeded.js';
 
 export const GAME_ID = 'hold-the-wall';
 export const GAME_TITLE = 'HOLD THE WALL';
 // The screen, in screen points: 224 across and 288 down, like an old upright cabinet's tube turned on its side.
-export const FIELD = Object.freeze({width: 224, height: 288, top: 30});
-export const WALL = Object.freeze({sections: 7, planks: 4, top: 252, depth: 12, sectionWidth: 32});
-export const CART = Object.freeze({y: 244, halfWidth: 8, speed: 100, carts: 3, mostCarts: 5, hopper: 12,
-  fireGap: .25, bolts: 3, downSeconds: 1.6, shieldSeconds: 1.2});
-export const BOLT = Object.freeze({speed: 240, halfWidth: 1, halfHeight: 4});
-export const RAIDERS = Object.freeze({
-  bike: Object.freeze({hits: 1, points: 10, scrap: 2, halfWidth: 5, halfHeight: 6}),
-  buggy: Object.freeze({hits: 2, points: 25, scrap: 3, halfWidth: 7, halfHeight: 6}),
-  rig: Object.freeze({hits: 12, points: 250, scrap: 8, halfWidth: 18, halfHeight: 9}),
-});
-export const SCRAP = Object.freeze({fall: 60, drift: 18, catchPoints: 2, yardSeconds: 1, yardHeight: 70, halfWidth: 3});
-export const FIREPOT = Object.freeze({points: 5, halfWidth: 3, halfHeight: 3, rigGap: 1.4, nearest: 5, aimError: 14});
-export const PLANK_BONUS = 10;
-export const PATCH_PLANKS = 2;
-export const EXTRA_CART_EVERY = 3000;
+export const FIELD = Object.freeze({width: 224, height: 288, top: 30, ground: 276});
+
+// The formation: five rows of eleven, one kind to each pair of rows (the top row alone, then two and two).
+export const FORMATION = Object.freeze({rows: 5, cols: 11, gapX: 16, gapY: 14, stepX: 4, drop: 8, margin: 8, top: 52,
+  lowestStart: 8, halfWidth: 6, halfHeight: 5});
+export const KINDS = Object.freeze(['rig', 'buggy', 'buggy', 'bike', 'bike']);
+export const POINTS = Object.freeze({rig: 30, buggy: 20, bike: 10});
+// Seconds between steps of the march: a full formation takes MARCH_FULL seconds to step all its raiders once, and the
+// last one steps every MARCH_LEAST seconds, so it races.
+export const MARCH = Object.freeze({full: .9, least: .03});
+
+export const GUN = Object.freeze({y: 262, halfWidth: 7, halfHeight: 5, speed: 80, guns: 3, downSeconds: 1.6, shield: 1.2,
+  left: 8, right: 216});
+export const SHOT = Object.freeze({speed: 230, halfHeight: 4});
+export const BOMBS = Object.freeze({most: 3, pot: Object.freeze({speed: 76}), rolling: Object.freeze({speed: 92}),
+  zigzag: Object.freeze({speed: 70, wobble: 2.5, rate: 9})});
+// Bunkers: four, each a grid of 2-point cells with a notch cut out of the bottom, standing above the gun.
+export const BUNKER = Object.freeze({count: 4, cols: 12, rows: 8, cell: 2, top: 214, centreFirst: 28, centreGap: 56});
+export const MYSTERY = Object.freeze({y: 36, speed: 44, firstSeconds: 12, gapSeconds: 25, fewest: 8, halfWidth: 9,
+  halfHeight: 4, bonuses: Object.freeze([50, 100, 150, 300])});
+export const EXTRA_GUN_AT = 1500;
 export const BANNER_SECONDS = 2.2;
 export const MOST_SCORE = 999999;
 export const STEP_SECONDS = 1 / 60;
+export const MOST_START_ROWS = 8;
 
-// What wave n asks of the player. Every number moves the same way as the waves go on, to a limit.
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+// What wave n asks of the player: how far down the formation starts, and how often it drops bombs. The mechanics are
+// the same in every wave; only the start and the bombs' pace move, to a limit.
 export function wavePlan(wave) {
   const n = Math.max(1, Math.floor(wave));
   return Object.freeze({
     wave: n,
-    count: Math.min(30, 4 + 2 * n),
-    bikeSpeed: Math.min(72, 20 + 2.5 * n),
-    buggySpeed: Math.min(58, 16 + 2 * n),
-    gap: Math.max(.5, 1.7 - .1 * n),
-    buggyShare: Math.min(.6, .1 * (n - 1)),
-    potGap: Math.max(1.4, 4.4 - .3 * n),
-    potSpeed: Math.min(140, 70 + 5 * n),
-    rig: n % 4 === 0,
+    startRows: Math.min(MOST_START_ROWS, n - 1),
+    bombGap: Math.max(.5, 1.6 - .08 * n),
+    rollingShare: Math.min(.5, .2 + .03 * n),
   });
 }
 
-const sectionAt = x => Math.max(0, Math.min(WALL.sections - 1, Math.floor(x / WALL.sectionWidth)));
-const sectionCentre = index => (index + .5) * WALL.sectionWidth;
-const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const overlap = (a, aw, ah, b, bw, bh) => Math.abs(a.x - b.x) <= aw + bw && Math.abs(a.y - b.y) <= ah + bh;
+// The seconds one step of the march takes with `alive` raiders left.
+export const marchSeconds = alive => alive <= 0 ? MARCH.full : Math.max(MARCH.least, MARCH.full * alive / (FORMATION.rows * FORMATION.cols));
 
-export function newGo(seed = 1) {
-  return {
-    seed: seed >>> 0, rng: makeRng(seed), seconds: 0,
-    score: 0, carts: CART.carts, nextExtra: EXTRA_CART_EVERY, over: false,
-    wave: 1, plan: wavePlan(1), phase: 'banner', phaseSeconds: BANNER_SECONDS,
-    spawned: 0, spawnSeconds: 0,
-    wall: Array.from({length: WALL.sections}, () => WALL.planks),
-    cart: {x: FIELD.width / 2, hopper: CART.hopper, fireSeconds: 0, downSeconds: 0, shieldSeconds: 0},
-    raiders: [], bolts: [], pots: [], scrap: [], rig: null, yardSeconds: SCRAP.yardSeconds,
-    stats: {shots: 0, caught: 0, downed: 0, wavesCleared: 0},
-    nextId: 1,
-  };
+// One bunker: its cells (1 where a bit of plank still stands), kept as a flat list of 0 and 1 by row.
+function newBunker(index) {
+  const cells = new Array(BUNKER.cols * BUNKER.rows).fill(1);
+  const gone = (col, row) => (row === 0 && (col < 2 || col > 9)) || (row === 1 && (col < 1 || col > 10)) || (row >= 6 && col >= 4 && col <= 7);
+  for (let row = 0; row < BUNKER.rows; row++) for (let col = 0; col < BUNKER.cols; col++) if (gone(col, row)) cells[row * BUNKER.cols + col] = 0;
+  const width = BUNKER.cols * BUNKER.cell;
+  return {index, left: BUNKER.centreFirst + index * BUNKER.centreGap - width / 2, top: BUNKER.top, cells};
+}
+export const bunkerCellsLeft = bunker => bunker.cells.reduce((sum, cell) => sum + cell, 0);
+export const bunkersLeft = go => go.bunkers.reduce((sum, bunker) => sum + bunkerCellsLeft(bunker), 0);
+const bunkerWidth = BUNKER.cols * BUNKER.cell, bunkerHeight = BUNKER.rows * BUNKER.cell;
+
+// The cell of a bunker at a point, or null when the point is outside it.
+function cellAt(bunker, x, y) {
+  const col = Math.floor((x - bunker.left) / BUNKER.cell), row = Math.floor((y - bunker.top) / BUNKER.cell);
+  return col < 0 || row < 0 || col >= BUNKER.cols || row >= BUNKER.rows ? null : {col, row};
 }
 
-export const planksStanding = go => go.wall.reduce((sum, planks) => sum + planks, 0);
+// A hit on the bunker at a cell: that cell goes, and the cells around it go too, ragged, for as far as `reach` says.
+function bite(go, bunker, hit, reach) {
+  let eaten = 0;
+  for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) {
+    const col = hit.col + dc, row = hit.row + dr;
+    if (col < 0 || row < 0 || col >= BUNKER.cols || row >= BUNKER.rows) continue;
+    const index = row * BUNKER.cols + col;
+    if (!bunker.cells[index]) continue;
+    if ((dc !== 0 || dr !== 0) && !go.rng.chance(.62)) continue;
+    bunker.cells[index] = 0;
+    eaten++;
+  }
+  return eaten;
+}
+
+// The first bunker with a standing cell at a point, and the cell.
+function bunkerHitAt(go, x, y) {
+  for (const bunker of go.bunkers) {
+    if (x < bunker.left || x >= bunker.left + bunkerWidth || y < bunker.top || y >= bunker.top + bunkerHeight) continue;
+    const hit = cellAt(bunker, x, y);
+    if (hit && bunker.cells[hit.row * BUNKER.cols + hit.col]) return {bunker, hit};
+  }
+  return null;
+}
+
+export function newGo(seed = 1) {
+  const go = {
+    seed: seed >>> 0, rng: makeRng(seed), seconds: 0, score: 0, guns: GUN.guns, extraGiven: false, over: false, overrun: false,
+    wave: 1, plan: wavePlan(1), phase: 'banner', phaseSeconds: BANNER_SECONDS, nextWave: 1,
+    gun: {x: FIELD.width / 2, downSeconds: 0, shieldSeconds: 0},
+    formation: null, raiders: [], bunkers: [], shot: null, bombs: [], mystery: null,
+    timers: {bomb: 0, mystery: MYSTERY.firstSeconds}, march: {seconds: 0, note: 0, frame: 0}, popup: null,
+    stats: {shots: 0, hits: 0, bombs: 0, wavesCleared: 0, raiders: 0, mystery: 0, mysteryCrossings: 0, bunkerCells: 0},
+    nextId: 1,
+  };
+  startWave(go, 1);
+  return go;
+}
+
+// A fresh screen: the formation a row lower for each wave already won, the bunkers whole again, the bombs gone.
+function startWave(go, wave) {
+  go.wave = wave;
+  go.plan = wavePlan(wave);
+  go.raiders = [];
+  for (let row = 0; row < FORMATION.rows; row++) for (let col = 0; col < FORMATION.cols; col++)
+    go.raiders.push({id: go.nextId++, row, col, kind: KINDS[row]});
+  const span = (FORMATION.cols - 1) * FORMATION.gapX;
+  go.formation = {x: (FIELD.width - span) / 2, y: FORMATION.top + go.plan.startRows * FORMATION.drop, dir: 1, seconds: 0};
+  go.bunkers = Array.from({length: BUNKER.count}, (_, index) => newBunker(index));
+  go.shot = null;
+  go.bombs = [];
+  go.mystery = null;
+  go.timers = {bomb: go.plan.bombGap, mystery: MYSTERY.firstSeconds};
+  go.march = {seconds: 0, note: 0, frame: 0};
+  go.phase = 'banner';
+  go.phaseSeconds = BANNER_SECONDS;
+  go.nextWave = wave;
+}
+
+export const raiderX = (go, raider) => go.formation.x + raider.col * FORMATION.gapX;
+export const raiderY = (go, raider) => go.formation.y + raider.row * FORMATION.gapY;
+export const lowestRaider = go => go.raiders.reduce((low, raider) => raiderY(go, raider) > low ? raiderY(go, raider) : low, -Infinity);
 
 function addScore(go, points, events) {
   go.score = Math.min(MOST_SCORE, go.score + points);
-  while (go.score >= go.nextExtra) {
-    go.nextExtra += EXTRA_CART_EVERY;
-    if (go.carts < CART.mostCarts) {
-      go.carts++;
-      events.push({type: 'extraCart'});
-    }
+  // An extra gun comes once, at a set score.
+  if (!go.extraGiven && go.score >= EXTRA_GUN_AT) {
+    go.extraGiven = true;
+    go.guns++;
+    events.push({type: 'extraGun'});
   }
 }
 
-function spawnRaider(go) {
-  const {rng, plan} = go;
-  const kind = rng.chance(plan.buggyShare) ? 'buggy' : 'bike';
-  const x = rng.range(16, FIELD.width - 16);
-  const target = rng.int(0, WALL.sections - 1);
-  go.raiders.push({id: go.nextId++, kind, hits: RAIDERS[kind].hits, x, y: FIELD.top, startX: x,
-    targetX: sectionCentre(target), speed: kind === 'bike' ? plan.bikeSpeed : plan.buggySpeed,
-    weave: rng.range(6, 18), turn: rng.range(1.6, 3), phase: rng.range(0, Math.PI * 2), age: 0,
-    potSeconds: kind === 'buggy' ? plan.potGap * rng.range(.5, 1) : Infinity});
-}
-
-function throwPot(go, from, speed) {
-  const fall = Math.max(1, CART.y - from.y);
-  // Near the cart but never dead on: to one side or the other, by a few points or more.
-  const side = go.rng.chance(.5) ? 1 : -1;
-  const aim = go.cart.x + side * go.rng.range(FIREPOT.nearest, FIREPOT.aimError);
-  const vx = clamp((aim - from.x) * speed / fall, -30, 30);
-  go.pots.push({id: go.nextId++, x: from.x, y: from.y + 6, vx, vy: speed});
-}
-
-function dropScrap(go, from, count) {
-  for (let i = 0; i < count; i++)
-    go.scrap.push({id: go.nextId++, x: from.x + go.rng.range(-6, 6), y: from.y, vx: go.rng.range(-SCRAP.drift, SCRAP.drift)});
-}
-
-function down(go, raider, events) {
-  const kind = RAIDERS[raider.kind];
-  addScore(go, kind.points, events);
-  dropScrap(go, raider, kind.scrap);
-  go.stats.downed++;
-  events.push({type: 'raiderDown', kind: raider.kind, points: kind.points});
-}
-
-function loseCart(go, events, cause) {
-  go.carts--;
-  go.cart.downSeconds = CART.downSeconds;
-  go.pots = [];
-  go.bolts = [];
-  events.push({type: 'cartLost', cause});
-  if (go.carts <= 0) {
-    go.carts = 0;
-    go.over = true;
-    events.push({type: 'gameOver', score: go.score, wave: go.wave});
-  }
-}
-
-function hitWall(go, x, events) {
-  const index = sectionAt(x);
-  if (go.wall[index] <= 0) return false;
-  go.wall[index]--;
-  events.push({type: 'wallHit', section: index, planks: go.wall[index]});
-  return true;
-}
-
-// The cart, its gun, and what it catches.
-function stepCart(go, input, dt, events) {
-  const cart = go.cart;
-  const move = clamp(Number(input?.move) || 0, -1, 1);
-  cart.x = clamp(cart.x + move * CART.speed * dt, CART.halfWidth, FIELD.width - CART.halfWidth);
-  cart.fireSeconds = Math.max(0, cart.fireSeconds - dt);
-  cart.shieldSeconds = Math.max(0, cart.shieldSeconds - dt);
-  if (input?.fire && cart.fireSeconds <= 0 && go.bolts.length < CART.bolts) {
-    cart.fireSeconds = CART.fireGap;
-    if (cart.hopper > 0) {
-      cart.hopper--;
-      go.stats.shots++;
-      go.bolts.push({id: go.nextId++, x: cart.x, y: CART.y - 6});
-      events.push({type: 'shot', hopper: cart.hopper});
-    } else events.push({type: 'empty'});
-  }
-}
-
-function stepBolts(go, dt, events) {
-  for (const bolt of go.bolts) bolt.y -= BOLT.speed * dt;
-  go.bolts = go.bolts.filter(bolt => {
-    if (bolt.y < FIELD.top - 4) return false;
-    const pot = go.pots.find(pot => overlap(bolt, BOLT.halfWidth, BOLT.halfHeight, pot, FIREPOT.halfWidth, FIREPOT.halfHeight));
-    if (pot) {
-      go.pots = go.pots.filter(other => other !== pot);
-      addScore(go, FIREPOT.points, events);
-      events.push({type: 'potDown', points: FIREPOT.points});
-      return false;
-    }
-    const targets = go.rig ? [...go.raiders, go.rig] : go.raiders;
-    const raider = targets.find(r => overlap(bolt, BOLT.halfWidth, BOLT.halfHeight, r,
-      RAIDERS[r.kind].halfWidth, RAIDERS[r.kind].halfHeight));
-    if (!raider) return true;
-    raider.hits--;
-    if (raider.hits > 0) {
-      events.push({type: 'raiderHit', kind: raider.kind, hits: raider.hits});
-      return false;
-    }
-    down(go, raider, events);
-    if (raider === go.rig) go.rig = null;
-    else go.raiders = go.raiders.filter(other => other !== raider);
-    return false;
-  });
-}
-
-function stepRaiders(go, dt, events) {
-  const plan = go.plan;
-  if (go.spawned < plan.count) {
-    go.spawnSeconds -= dt;
-    if (go.spawnSeconds <= 0) {
-      spawnRaider(go);
-      go.spawned++;
-      go.spawnSeconds = plan.gap;
-    }
-  }
-  const run = WALL.top - FIELD.top;
+// The raiders that can drop a bomb: the lowest in each column.
+function bottomOfColumns(go) {
+  const lowest = new Map();
   for (const raider of go.raiders) {
-    raider.age += dt;
-    raider.y += raider.speed * dt;
-    const along = clamp((raider.y - FIELD.top) / run, 0, 1);
-    const base = raider.startX + (raider.targetX - raider.startX) * along;
-    // The weave narrows as a raider closes on the wall, so he hits the section he rode at.
-    raider.x = clamp(base + raider.weave * (1 - along) * Math.sin(raider.phase + raider.turn * raider.age), 4, FIELD.width - 4);
-    raider.potSeconds -= dt;
-    if (raider.potSeconds <= 0 && raider.y < CART.y - 50) {
-      throwPot(go, raider, plan.potSpeed);
-      events.push({type: 'pot'});
-      raider.potSeconds = plan.potGap * go.rng.range(.8, 1.2);
-    }
+    const held = lowest.get(raider.col);
+    if (!held || raider.row > held.row) lowest.set(raider.col, raider);
   }
-  const arrived = go.raiders.filter(raider => raider.y + RAIDERS[raider.kind].halfHeight >= WALL.top);
-  go.raiders = go.raiders.filter(raider => !arrived.includes(raider));
-  for (let i = 0; i < arrived.length && !go.over; i++) {
-    const raider = arrived[i];
-    if (!hitWall(go, raider.x, events)) {
-      events.push({type: 'through', section: sectionAt(raider.x)});
-      loseCart(go, events, 'through');
-      // The field holds still while the cart is down; the riders who arrived with this one wait at the wall and
-      // ram it, or ride through, when it moves again.
-      if (go.cart.downSeconds > 0) {
-        go.raiders.push(...arrived.slice(i + 1));
-        break;
+  return [...lowest.values()];
+}
+
+function dropBomb(go, events) {
+  const bottoms = bottomOfColumns(go);
+  if (!bottoms.length || go.bombs.length >= BOMBS.most) return;
+  const plan = go.plan, rng = go.rng;
+  // A rolling bomb comes from the column nearest the gun; the others from any column.
+  let kind = rng.chance(plan.rollingShare) ? 'rolling' : rng.chance(.5) ? 'pot' : 'zigzag';
+  let from;
+  if (kind === 'rolling') {
+    from = bottoms.reduce((best, raider) => Math.abs(raiderX(go, raider) - go.gun.x) < Math.abs(raiderX(go, best) - go.gun.x) ? raider : best);
+  } else from = rng.pick(bottoms);
+  const x = raiderX(go, from);
+  go.bombs.push({id: go.nextId++, kind, x, y: raiderY(go, from) + FORMATION.halfHeight + 1, startX: x, age: 0});
+  go.stats.bombs++;
+  events.push({type: 'bomb', kind});
+}
+
+function loseGun(go, events, cause) {
+  go.guns--;
+  go.gun.downSeconds = GUN.downSeconds;
+  go.shot = null;
+  go.bombs = [];
+  events.push({type: 'gunLost', cause});
+  if (go.guns <= 0) {
+    go.over = true;
+    go.phase = 'over';
+    events.push({type: 'gameOver', overrun: false});
+  }
+}
+
+function raiderRect(go, raider) {
+  return {x: raiderX(go, raider), y: raiderY(go, raider)};
+}
+
+// The step of the march: the formation moves a step along its row, or, when its end has reached a side, drops a row
+// and turns back. A raider that has marched into a bunker eats the planks it stands in. A raider that has reached the
+// gun's row ends the go whatever guns are left.
+function marchStep(go, events) {
+  const f = go.formation;
+  if (!go.raiders.length) return;
+  const left = Math.min(...go.raiders.map(raider => f.x + raider.col * FORMATION.gapX)) - FORMATION.halfWidth;
+  const right = Math.max(...go.raiders.map(raider => f.x + raider.col * FORMATION.gapX)) + FORMATION.halfWidth;
+  const next = f.dir * FORMATION.stepX;
+  if (right + next > FIELD.width - FORMATION.margin + 1e-9 && f.dir > 0 || left + next < FORMATION.margin - 1e-9 && f.dir < 0) {
+    f.y += FORMATION.drop;
+    f.dir = -f.dir;
+    events.push({type: 'drop'});
+  } else f.x += next;
+  go.march.frame = 1 - go.march.frame;
+  events.push({type: 'march', note: go.march.note, frame: go.march.frame});
+  go.march.note = (go.march.note + 1) % 4;
+  // Marching into the bunkers.
+  for (const raider of go.raiders) {
+    const at = raiderRect(go, raider);
+    for (const bunker of go.bunkers) {
+      if (at.x + FORMATION.halfWidth <= bunker.left || at.x - FORMATION.halfWidth >= bunker.left + bunkerWidth ||
+          at.y + FORMATION.halfHeight <= bunker.top || at.y - FORMATION.halfHeight >= bunker.top + bunkerHeight) continue;
+      for (let row = 0; row < BUNKER.rows; row++) for (let col = 0; col < BUNKER.cols; col++) {
+        const cx = bunker.left + (col + .5) * BUNKER.cell, cy = bunker.top + (row + .5) * BUNKER.cell;
+        if (Math.abs(cx - at.x) <= FORMATION.halfWidth && Math.abs(cy - at.y) <= FORMATION.halfHeight && bunker.cells[row * BUNKER.cols + col]) {
+          bunker.cells[row * BUNKER.cols + col] = 0;
+          go.stats.bunkerCells++;
+        }
       }
     }
   }
-}
-
-function stepRig(go, dt, events) {
-  const rig = go.rig;
-  if (!rig) return;
-  rig.x += rig.vx * dt;
-  if (rig.x < RAIDERS.rig.halfWidth || rig.x > FIELD.width - RAIDERS.rig.halfWidth) {
-    rig.vx = -rig.vx;
-    rig.x = clamp(rig.x, RAIDERS.rig.halfWidth, FIELD.width - RAIDERS.rig.halfWidth);
-  }
-  rig.potSeconds -= dt;
-  if (rig.potSeconds <= 0) {
-    throwPot(go, rig, go.plan.potSpeed);
-    events.push({type: 'pot'});
-    rig.potSeconds = FIREPOT.rigGap;
-  }
-  // The rig drives off when its wave's riders are all spent, and pays nothing.
-  if (go.spawned >= go.plan.count && !go.raiders.length) {
-    rig.leaving = true;
-    rig.vx = Math.sign(rig.vx || 1) * 60;
-  }
-  if (rig.leaving && (rig.x <= RAIDERS.rig.halfWidth || rig.x >= FIELD.width - RAIDERS.rig.halfWidth)) {
-    go.rig = null;
-    events.push({type: 'rigGone'});
+  if (lowestRaider(go) + FORMATION.halfHeight >= GUN.y - GUN.halfHeight) {
+    go.over = true;
+    go.overrun = true;
+    go.phase = 'over';
+    events.push({type: 'overrun'});
+    events.push({type: 'gameOver', overrun: true});
   }
 }
 
-function stepPots(go, dt, events) {
-  const cart = go.cart;
-  const kept = [];
-  for (const pot of go.pots) {
-    pot.x = clamp(pot.x + pot.vx * dt, 2, FIELD.width - 2);
-    pot.y += pot.vy * dt;
-    if (cart.shieldSeconds <= 0 && overlap(pot, FIREPOT.halfWidth, FIREPOT.halfHeight, {x: cart.x, y: CART.y},
-      CART.halfWidth, 4)) {
-      loseCart(go, events, 'firepot');
+function hitRaider(go, raider, events) {
+  const points = POINTS[raider.kind];
+  go.raiders.splice(go.raiders.indexOf(raider), 1);
+  go.stats.raiders++;
+  go.stats.hits++;
+  addScore(go, points, events);
+  events.push({type: 'raiderDown', kind: raider.kind, points, row: raider.row, col: raider.col});
+}
+
+function stepShot(go, dt, events) {
+  const shot = go.shot;
+  if (!shot) return;
+  const travel = SHOT.speed * dt, pieces = Math.max(1, Math.ceil(travel / 2));
+  for (let i = 0; i < pieces && go.shot; i++) {
+    shot.y -= travel / pieces;
+    const tip = {x: shot.x, y: shot.y - SHOT.halfHeight};
+    if (tip.y <= FIELD.top) { go.shot = null; events.push({type: 'shotSpent'}); return; }
+    // A mystery raider, a raider, a bomb, then the bunkers' planks.
+    const mystery = go.mystery;
+    if (mystery && Math.abs(tip.x - mystery.x) <= MYSTERY.halfWidth && Math.abs(tip.y - MYSTERY.y) <= MYSTERY.halfHeight + 2) {
+      go.mystery = null;
+      go.shot = null;
+      go.stats.mystery++;
+      addScore(go, mystery.points, events);
+      go.popup = {x: mystery.x, points: mystery.points, seconds: 1};
+      events.push({type: 'mysteryDown', points: mystery.points, x: mystery.x});
       return;
     }
-    if (pot.y >= WALL.top) {
-      hitWall(go, pot.x, events);
-      continue;
+    const raider = go.raiders.find(item => {
+      const at = raiderRect(go, item);
+      return Math.abs(tip.x - at.x) <= FORMATION.halfWidth && Math.abs(tip.y - at.y) <= FORMATION.halfHeight;
+    });
+    if (raider) { go.shot = null; hitRaider(go, raider, events); return; }
+    const bomb = go.bombs.find(item => Math.abs(tip.x - item.x) <= 3 && Math.abs(tip.y - item.y) <= 5);
+    if (bomb) {
+      go.bombs.splice(go.bombs.indexOf(bomb), 1);
+      go.shot = null;
+      events.push({type: 'bombDown', kind: bomb.kind});
+      return;
     }
-    kept.push(pot);
-  }
-  go.pots = kept;
-}
-
-function stepScrap(go, dt, events) {
-  const cart = go.cart;
-  const kept = [];
-  for (const piece of go.scrap) {
-    piece.x = clamp(piece.x + piece.vx * dt, 3, FIELD.width - 3);
-    piece.y += SCRAP.fall * dt;
-    if (Math.abs(piece.x - cart.x) <= CART.halfWidth + SCRAP.halfWidth && piece.y >= CART.y - 7 && piece.y <= CART.y + 4) {
-      cart.hopper = Math.min(CART.hopper, cart.hopper + 1);
-      go.stats.caught++;
-      addScore(go, SCRAP.catchPoints, events);
-      events.push({type: 'catch', hopper: cart.hopper});
-      continue;
+    const wall = bunkerHitAt(go, tip.x, tip.y);
+    if (wall) {
+      go.stats.bunkerCells += bite(go, wall.bunker, wall.hit, 1);
+      go.shot = null;
+      events.push({type: 'bunkerHit', from: 'gun'});
+      return;
     }
-    if (piece.y <= WALL.top + WALL.depth) kept.push(piece);
   }
-  go.scrap = kept;
-  // The yard throws a piece up near the cart when the gun is empty and nothing is falling, so a go never stalls.
-  if (cart.hopper === 0 && !go.scrap.length) {
-    go.yardSeconds -= dt;
-    if (go.yardSeconds <= 0) {
-      go.scrap.push({id: go.nextId++, x: clamp(cart.x + go.rng.range(-40, 40), 16, FIELD.width - 16),
-        y: CART.y - SCRAP.yardHeight, vx: 0});
-      go.yardSeconds = SCRAP.yardSeconds;
-      events.push({type: 'yard'});
+}
+
+function stepBombs(go, dt, events) {
+  for (const bomb of go.bombs.slice()) {
+    const speed = BOMBS[bomb.kind].speed;
+    const travel = speed * dt, pieces = Math.max(1, Math.ceil(travel / 2));
+    bomb.age += dt;
+    let gone = false;
+    for (let i = 0; i < pieces && !gone; i++) {
+      bomb.y += travel / pieces;
+      if (bomb.kind === 'zigzag') bomb.x = bomb.startX + Math.sign(Math.sin(bomb.age * BOMBS.zigzag.rate)) * BOMBS.zigzag.wobble;
+      if (bomb.kind === 'rolling') bomb.x = bomb.startX;
+      const wall = bunkerHitAt(go, bomb.x, bomb.y + 3);
+      if (wall) {
+        go.stats.bunkerCells += bite(go, wall.bunker, wall.hit, 2);
+        go.bombs.splice(go.bombs.indexOf(bomb), 1);
+        events.push({type: 'bunkerHit', from: 'raiders'});
+        gone = true;
+      } else if (go.gun.downSeconds <= 0 && go.gun.shieldSeconds <= 0 && Math.abs(bomb.x - go.gun.x) <= GUN.halfWidth + 1 &&
+        Math.abs(bomb.y + 3 - GUN.y) <= GUN.halfHeight + 3) {
+        go.bombs.splice(go.bombs.indexOf(bomb), 1);
+        loseGun(go, events, 'bomb');
+        gone = true;
+      } else if (bomb.y >= FIELD.ground) {
+        go.bombs.splice(go.bombs.indexOf(bomb), 1);
+        events.push({type: 'bombSpent'});
+        gone = true;
+      }
     }
-  } else go.yardSeconds = SCRAP.yardSeconds;
-}
-
-function startWave(go, wave, events) {
-  go.wave = wave;
-  go.plan = wavePlan(wave);
-  go.phase = 'fight';
-  go.spawned = 0;
-  go.spawnSeconds = 0;
-  events.push({type: 'wave', wave});
-  if (go.plan.rig) {
-    const fromLeft = go.rng.chance(.5);
-    go.rig = {id: go.nextId++, kind: 'rig', hits: RAIDERS.rig.hits, x: fromLeft ? RAIDERS.rig.halfWidth : FIELD.width - RAIDERS.rig.halfWidth,
-      y: FIELD.top + 16, vx: (fromLeft ? 1 : -1) * (22 + wave), potSeconds: FIREPOT.rigGap, leaving: false};
-    events.push({type: 'rig'});
+    if (go.over) return;
   }
 }
 
-function clearWave(go, events) {
-  const bonus = PLANK_BONUS * planksStanding(go);
-  addScore(go, bonus, events);
-  go.stats.wavesCleared++;
-  // Then Odessa puts planks back, one at a time on the weakest section (the first of the weakest, from the left).
-  for (let i = 0; i < PATCH_PLANKS; i++) {
-    const weakest = Math.min(...go.wall);
-    if (weakest < WALL.planks) go.wall[go.wall.indexOf(weakest)]++;
+function stepMystery(go, dt, events) {
+  if (go.mystery) {
+    go.mystery.x += go.mystery.dir * MYSTERY.speed * dt;
+    if ((go.mystery.dir > 0 && go.mystery.x > FIELD.width + MYSTERY.halfWidth) || (go.mystery.dir < 0 && go.mystery.x < -MYSTERY.halfWidth)) {
+      go.mystery = null;
+      events.push({type: 'mysteryGone'});
+    }
+    return;
   }
-  events.push({type: 'waveClear', wave: go.wave, bonus});
-  go.pots = [];
-  go.bolts = [];
-  go.phase = 'banner';
-  go.phaseSeconds = BANNER_SECONDS;
-  go.nextWave = go.wave + 1;
+  go.timers.mystery -= dt;
+  if (go.timers.mystery > 0 || go.raiders.length < MYSTERY.fewest) return;
+  const dir = go.stats.mysteryCrossings % 2 === 0 ? 1 : -1;
+  go.stats.mysteryCrossings++;
+  go.mystery = {id: go.nextId++, dir, x: dir > 0 ? -MYSTERY.halfWidth : FIELD.width + MYSTERY.halfWidth,
+    points: go.rng.pick(MYSTERY.bonuses)};
+  go.timers.mystery = MYSTERY.gapSeconds;
+  events.push({type: 'mysteryIn'});
 }
 
-// One step of a go. `input` is {move: -1 to 1, fire: true or false}. Returns the events of this step, in order.
+// One step of a go. `input` is {move: -1..1, fire: boolean}. Returns the step's events.
 export function stepGo(go, input = {}, dt = STEP_SECONDS) {
   const events = [];
-  if (go.over || !(dt > 0)) return events;
+  if (go.over) return events;
   go.seconds += dt;
-  const cart = go.cart;
-  // A lost cart: the field holds still while the next one comes up, with a full hopper and a moment of cover.
-  if (cart.downSeconds > 0) {
-    cart.downSeconds = Math.max(0, cart.downSeconds - dt);
-    if (cart.downSeconds === 0) {
-      cart.x = FIELD.width / 2;
-      cart.hopper = CART.hopper;
-      cart.shieldSeconds = CART.shieldSeconds;
-      events.push({type: 'cartUp'});
-    }
-    return events;
-  }
-  stepCart(go, go.phase === 'banner' ? {move: input?.move, fire: false} : input, dt, events);
   if (go.phase === 'banner') {
-    stepScrap(go, dt, events);
     go.phaseSeconds -= dt;
-    if (go.phaseSeconds <= 0) startWave(go, go.nextWave ?? 1, events);
+    if (go.phaseSeconds <= 0) go.phase = 'play';
     return events;
   }
-  stepBolts(go, dt, events);
-  stepRaiders(go, dt, events);
-  if (go.over || cart.downSeconds > 0) return events;
-  stepRig(go, dt, events);
-  stepPots(go, dt, events);
-  if (go.over || cart.downSeconds > 0) return events;
-  stepScrap(go, dt, events);
-  if (go.spawned >= go.plan.count && !go.raiders.length && !go.rig) clearWave(go, events);
+  if (go.popup && (go.popup.seconds -= dt) <= 0) go.popup = null;
+  const gun = go.gun;
+  gun.shieldSeconds = Math.max(0, gun.shieldSeconds - dt);
+  if (gun.downSeconds > 0) {
+    // The march holds still while the gun is down, as on the machines.
+    gun.downSeconds -= dt;
+    if (gun.downSeconds <= 0) { gun.downSeconds = 0; gun.x = FIELD.width / 2; gun.shieldSeconds = GUN.shield; events.push({type: 'gunBack'}); }
+    return events;
+  }
+  gun.x = clamp(gun.x + clamp(input.move || 0, -1, 1) * GUN.speed * dt, GUN.left, GUN.right);
+  if (input.fire && !go.shot) {
+    go.shot = {x: gun.x, y: GUN.y - GUN.halfHeight};
+    go.stats.shots++;
+    events.push({type: 'shot'});
+  }
+  stepShot(go, dt, events);
+  // The march.
+  go.march.seconds += dt;
+  const every = marchSeconds(go.raiders.length);
+  while (go.march.seconds >= every && go.raiders.length && !go.over) {
+    go.march.seconds -= every;
+    marchStep(go, events);
+  }
+  if (go.over) return events;
+  // Bombs, from the bottom raider of a column, never more than BOMBS.most on the screen.
+  go.timers.bomb -= dt;
+  if (go.timers.bomb <= 0) {
+    go.timers.bomb = go.plan.bombGap * go.rng.range(.6, 1.4);
+    dropBomb(go, events);
+  }
+  stepBombs(go, dt, events);
+  if (go.over) return events;
+  stepMystery(go, dt, events);
+  // A cleared screen brings the next formation, a row lower.
+  if (!go.raiders.length) {
+    go.stats.wavesCleared++;
+    events.push({type: 'waveCleared', wave: go.wave});
+    startWave(go, go.wave + 1);
+    events.push({type: 'wave', wave: go.wave});
+  }
   return events;
 }

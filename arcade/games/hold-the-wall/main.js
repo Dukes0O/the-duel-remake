@@ -4,7 +4,7 @@
 // is lost, the final score.
 import {startGamePage} from '../../kit/page.js';
 import {FIELD, STEP_SECONDS, newGo, stepGo} from './rules.js';
-import {EVENT_CUES, SOUNDS, drawGo} from './screen.js';
+import {SOUNDS, cueFor, drawGo} from './screen.js';
 
 // Left and right, or A and D, move the cart; Space, F or Enter fires, and holding it keeps firing. The joystick will
 // come through the same keys (docs/ARCADE.md, "Keys").
@@ -22,7 +22,7 @@ startGamePage({
     if (!go.over) {
       const input = {move: (any(held, KEYS.right) ? 1 : 0) - (any(held, KEYS.left) ? 1 : 0),
         fire: any(held, KEYS.fire) || any(pressed, KEYS.fire)};
-      for (const event of stepGo(go, input, seconds)) page.play(EVENT_CUES[event.type]);
+      for (const event of stepGo(go, input, seconds)) page.play(cueFor(event));
       page.link.score(go.score);
       return state;
     }
