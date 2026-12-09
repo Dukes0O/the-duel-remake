@@ -986,6 +986,17 @@ tasks:
     locks: ["crew-rig"]
     details: "docs/board/cards/CREW-BOOT-SOLES.md"
 
+  - id: NIGHT-5-COLD-ENDING-POLISH
+    title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["story-night-5"]
+    details: "docs/board/cards/NIGHT-5-COLD-ENDING-POLISH.md"
   - id: ASH-BOOT-SOLES
     title: "The Ash men's boot soles in worn dark rubber, not a black cap, as the crew's now are"
     owner: "claude"
