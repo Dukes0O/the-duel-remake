@@ -184,6 +184,8 @@ function driven(names, insane, {night = 1, eventIndex = 0} = {}) {
   };
   const first = open('bowl-insane');
   ok(first.addPlayer('Gratian').ok, 'a player');
+  first.profile = {...first.profile, wasteland: {...first.profile.wasteland, discoveredGate: true}};
+  ok(first._saveProfile(), 'the Wasteland gate is open (the show night waits for it)');
   equal(first.showNightChoices().insane, false, 'the switch is off until the player turns it on');
   ok(first.setShowNightInsane(true) && first.showNightChoices().insane === true, 'one press turns it on');
   ok(bowlInsaneChoice(loadPlayers(store).players.find(player => player.name === 'Gratian').profile), 'and the save has it');
@@ -194,7 +196,9 @@ function driven(names, insane, {night = 1, eventIndex = 0} = {}) {
   ok(reloaded.startShowNight(1, {cpuDifficulty: 'easy'}) && insaneNight(reloaded.duel.state), 'and the night is insane');
   ok(!reloaded.setShowNightInsane(false), 'the switch cannot be changed in the middle of a night');
   reloaded.leaveShowNight('menu');
-  ok(reloaded.addPlayer('Kyle').ok && reloaded.showNightChoices().insane === false, 'another player has their own choice');
+  ok(reloaded.addPlayer('Kyle').ok, 'another player');
+  reloaded.profile = {...reloaded.profile, wasteland: {...reloaded.profile.wasteland, discoveredGate: true}};
+  ok(reloaded._saveProfile() && reloaded.showNightChoices().insane === false, 'the other player has their own choice (their gate open)');
   const kyle = reloaded.player.id, gratian = reloaded.players.players.find(player => player.name === 'Gratian').id;
   equal(reloaded.turnShowChoices([kyle, gratian]).insane, undefined, 'a Turn Show follows the one who sets it up');
   ok(reloaded.selectPlayer(gratian) && reloaded.turnShowChoices([kyle, gratian]).insane === true, 'here with insane mode on');
