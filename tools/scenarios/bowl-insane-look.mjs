@@ -27,6 +27,7 @@ const stepFor = (seconds, input = '{throttle: 0, brake: 0, steer: 0}') => `(() =
   for (let i = 0; i < ${Math.round(seconds / dt)}; i++) { app.duel.setInput(${input}); app.duel.step(${dt}); }
   app.onFrame?.(app.duel.state); return true; })()`;
 const picture = async (context, name) => {
+  await context.evaluate(page.clean);
   for (let i = 0; i < 4; i++) await context.evaluate(page.frame);
   await context.screenshot(name);
 };
@@ -110,18 +111,27 @@ export async function run(context) {
   const aim = (sight, shots) => driver(`{throttle: 0, brake: 0, steer: 0, sight: ${sight}, sightYaw: 0, sightPitch: -.02, shots: ${shots}, skips: 0}`, hold);
   await context.evaluate(place(46, 0, 70, 0));
   await context.evaluate(aim(true, 0));
-  await context.evaluate(drawFrames);
-  await picture(context, 'insane-look-sight');
+  // The ring on a rival in range: open at first, closing as the lock comes, then whole and red.
+  await context.evaluate(liveUntil('app.duel.state.bowlMissile?.target != null'));
+  await picture(context, 'insane-look-sight-open');
+  await context.evaluate(liveUntil('app.duel.state.bowlMissile.progress > .22 && !app.duel.state.bowlMissile.locked'));
+  await picture(context, 'insane-look-sight-closing');
   await context.evaluate(liveUntil('app.duel.state.bowlMissile?.locked'));
   await picture(context, 'insane-look-sight-locked');
   // Fire, drop the sight, and watch the round go from behind the truck.
   await context.evaluate(aim(true, 1));
   await context.evaluate(liveUntil('app.duel.state.bowlMissile.flight'));
   await context.evaluate(aim(false, 1));
+  await context.evaluate(liveUntil('(app.duel.state.bowlMissile.flight?.age ?? 9) > .12'));
+  await picture(context, 'insane-look-missile-launch');
   await context.evaluate(liveUntil('(app.duel.state.bowlMissile.flight?.age ?? 9) > .42'));
   await picture(context, 'insane-look-missile-flying');
   await context.evaluate(liveUntil('app.duel.state.bowlMissile.burst && app.duel.state.bowlNight.clock - app.duel.state.bowlMissile.burst.at > .08'));
   await picture(context, 'insane-look-burst');
+  await context.evaluate(liveUntil("(o => o.visible && o.material.uniforms.uFade.value < .85)(window.__render.scene.getObjectByName('Bowl missile fireball 6'))"));
+  await picture(context, 'insane-look-burst-largest');
+  await context.evaluate(liveUntil("!window.__render.scene.getObjectByName('Bowl missile fireball 5').visible"));
+  await picture(context, 'insane-look-burst-smoke');
   await context.evaluate(liveUntil('app.duel.state.bowlNight.replay?.elapsed > .5'));
   await picture(context, 'insane-look-replay');
   await context.evaluate(liveUntil('app.duel.state.bowlNight.replay && app.duel.state.bowlNight.replay.elapsed > app.duel.state.bowlNight.replay.length - .9'));

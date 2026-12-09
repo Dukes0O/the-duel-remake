@@ -440,6 +440,17 @@ tasks:
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-SHOW-3-LOOK.md"
 
+  - id: BOWL-SHOW-3-ROUND-2
+    title: "Bowl: round 2 of the look judge's list (fireworks, missile, fireball, sight ring, replay) and what is left of it"
+    owner: "claude-cloud"
+    lane: "ART"
+    size: "M"
+    status: "review"
+    needs: []
+    locks: []
+    flag: "bowl-insane"
+    details: "docs/board/cards/BOWL-SHOW-3-ROUND-2.md"
+
   - id: BOWL-TOUR
     title: "Bowl: nights 6 to 8, the tour (after the first release)"
     owner: "claude"
