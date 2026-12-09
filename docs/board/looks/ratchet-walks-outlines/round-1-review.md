@@ -38,3 +38,7 @@ The world signatures do not move: `test-world-composition` passes on the branch.
 further from the hut. The crate and the wire look as WALL-ASKS-LOOK drew them, and the chair too, a metre east of where
 it stood by day; only their solids are new. A hand walk through the gate's gap and the back passage stays on
 `CLAUDE-HAND-DRIVES` if Kyle wants one.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: the walks pass. The gate's gap reads as a way through, the guards stand clear of the walkers' line, Spanner holds the counting house door, Sump climbs the ledge stairs to his porch, and Dunk's day post leaves the armoury door clear (4/5). One fault (2/5): in the dark tile, Dunk lies face down on the ground beside the lantern while his chair stands empty by the wall, so he reads as knocked out, not asleep at his post. Round 2: Dunk sleeps slumped in his chair, the chair and Dunk together, both clear of the door's leaf. The hand walk through the gap goes to What is left.

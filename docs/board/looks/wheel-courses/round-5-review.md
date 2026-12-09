@@ -45,3 +45,7 @@ Not right yet, measured before naming:
 Verdict: from every camera place the beeches now read as rounded, dense, dark green beech crowns, not umbrellas, and
 the clump in the crop matches the guide's proportion, its outer trees crowned low. The road, the lap and the replays
 are untouched. Round 5 is ready to merge.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes. The old beeches now stand as full, rounded domes on clear trunks, and from the Brow, Dew Pond and Beacon they read as broadleaf trees on English downs, not flat-topped savanna trees (4/5). The road, the lap and the sight lines are unchanged. No more look rounds. The card stays open only for Claude's hand drive with the wheel's lines, then Kyle's try.

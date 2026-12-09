@@ -50,3 +50,7 @@ before.
 **What to look at on the laptop:** the water's grey against the sky and the grass on the real graphics card; the rings
 in motion, at the ford from the chase camera and at the pond on foot; the darker band at the pond's shore at speed;
 the big map in the valley and once back in the Scablands (it must show the Scablands again there).
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: the water passes. At the ford and the mill race the river now reads as water, pale grey under the rain with a darker band at the bank, where in round 2 it vanished into the ground (4/5). The big map draws the valley clearly. One fault: the Top Pond is a perfect ellipse with a clean edge, so it reads as a made disc, not a pond (2/5 for its shape). Next round: give the Top Pond an uneven shore with a muddy margin, reeds and stones in places, and the ground dipping to it; then the next item of the slice 1 and 2 review. (The green panel at the top of every picture is the car's mirror, not a fault.)
