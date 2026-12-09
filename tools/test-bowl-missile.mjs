@@ -278,6 +278,17 @@ for (let seed = 1; seed <= 12; seed++) {
   ok(SIGHT_RING_SHARE > .12 && SIGHT_RING_SHARE < .15, 'the 4 degree ring');
 }
 
+// A new fight starts with a fresh tube, and another floor has none.
+{
+  const run = range();
+  tick(run, aimed(run, {shots: 1}));
+  ok(run.state.bowlMissile.load > 0, 'fired, so loading');
+  run.state.wastelandGateDiscovered = true;
+  run.duel.featureFlags = {enabled: () => false};
+  ok(run.duel.startArenaEvent({car: 'banshee_muscle', seed: 1989, opponents: [{car: 'dusthawk_rally'}]}), 'a Scrapdome fight');
+  ok(!run.duel.state.bowlMissile, 'with no missile');
+}
+
 // The mouse: a right click raises and lowers, the mouse turns, a left click counts a shot, Esc lowers and frees.
 {
   const run = range();

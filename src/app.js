@@ -3045,6 +3045,7 @@ export class App {
     st.muddyHollowDeparture = null; st.arena = null;
     delete st.bowlNight; // Leaving the night hands the show truck back.
     delete st.bowlTow;
+    delete st.bowlMissile;
     this._bowl.clearRun();
     if (wasVisit) this._applyRaceSettings(this._raceSettings);
     st.driverId=getEquippedDriverId(this.profile);
