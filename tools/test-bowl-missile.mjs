@@ -110,7 +110,12 @@ function flyOut(run, input, most = 5) {
   ok(run.state.bowlMissile.locked, 'a lock holds within 8 degrees');
   tick(run, {...off, sightYaw: off.sightYaw + 10 * DEG, shots: 0});
   ok(!run.state.bowlMissile.locked, 'and drops outside it');
-  const far = range({}, 100);
+  // Two places on the floor 150 m apart in a straight line; a hundred metres along the oval is only fifty across it.
+  const far = range();
+  stand(far, far.state, 104, 18);
+  stand(far, far.rival, 248, 18);
+  const here = truckPoint(far.course, far.state), there = truckPoint(far.course, far.rival);
+  ok(Math.hypot(there.x - here.x, there.z - here.z) > MISSILE_RULES.range + 20, 'the rival is well past 90 m');
   for (let i = 0; i < 240; i++) tick(far, aimed(far));
   equal(far.state.bowlMissile.target, null, 'nothing locks past 90 m');
   equal(run.events.filter(event => event.phase === 'sight').length, 1, 'the sight coming up is told once');
