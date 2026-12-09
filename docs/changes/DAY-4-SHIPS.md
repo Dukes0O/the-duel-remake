@@ -52,6 +52,13 @@ With the riders' ambush (post at 36 percent of the road) the autopilot, which dr
 once at 65 and at 140 km/h: the ram costs 45 ember on Easy, so the 65 km/h Easy drive arrives short and the 140 km/h one
 (244 s) arrives with 41 left. See the question file.
 
+## Checks run
+
+With current integration merged: the lane tier since the card's base with `tools/test-day-4.mjs`, `test-day-3`,
+`test-day-3-looks` and `test-world-composition` added is 125 suites, 124 passed; the one failure is `test-full-check`
+(`spawnSync pwsh ENOENT`, this container has no PowerShell), as on integration. The four guards (`src/test.js`,
+`test-replays`, `test-combat-replays`, `test-world-composition`) and `npm run build` pass.
+
 ## What I did not run
 
 The `story-day-4` browser scenario (it times out in this container), and the hand drive the card asks for: the road, the
